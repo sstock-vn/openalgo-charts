@@ -5,6 +5,36 @@ import { widgetText } from './localization';
 export type { SymbolMatch };
 
 /**
+ * A result row's ticker, name and exchange. The typed text is marked inside the
+ * ticker and the name, so a match is read at a glance rather than found; the
+ * exchange gets a column of its own instead of prefixing the ticker.
+ */
+function rowText(doc: Document, row: HTMLElement, hit: SymbolMatch, query: string): void {
+  const symbol = h(doc, 'span', 'oac-menu__label oac-symbol-picker__symbol');
+  markMatch(doc, symbol, hit.symbol, query);
+  row.appendChild(symbol);
+  if (hit.name) { const name = h(doc, 'span', 'oac-menu__sub oac-symbol-picker__name'); markMatch(doc, name, hit.name, query); row.appendChild(name); }
+  if (hit.exchange) { const exchange = h(doc, 'span', 'oac-symbol-picker__exchange'); exchange.textContent = hit.exchange; row.appendChild(exchange); }
+}
+
+/** Write `text` into `el`, with each case-insensitive occurrence of `query` in a `mark`. */
+function markMatch(doc: Document, el: HTMLElement, text: string, query: string): void {
+  const needle = query.trim().toLowerCase();
+  if (needle === '') { el.textContent = text; return; }
+  const hay = text.toLowerCase();
+  let from = 0;
+  for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) {
+    if (at > from) el.appendChild(doc.createTextNode(text.slice(from, at)));
+    const mark = doc.createElement('mark');
+    mark.className = 'oac-symbol-picker__match';
+    mark.textContent = text.slice(at, at + needle.length);
+    el.appendChild(mark);
+    from = at + needle.length;
+  }
+  if (from < text.length) el.appendChild(doc.createTextNode(text.slice(from)));
+}
+
+/**
  * A host's lookup. The original query-only callback remains valid; `signal`
  * aborts once a newer query or a closed picker makes the answer stale.
  */
@@ -166,10 +196,7 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
       if (mobile) button.dataset.mobileAction = 'pick-symbol';
       const icon = safeSymbolIconUrl(hit.iconUrl);
       if (icon !== null) { const image = h(doc, 'img', 'oac-symbol-picker__icon', { src: icon, alt: '' }); button.appendChild(image); }
-      const symbol = h(doc, 'span', 'oac-menu__label');
-      symbol.textContent = hit.exchange ? `${hit.exchange}:${hit.symbol}` : hit.symbol;
-      button.appendChild(symbol);
-      if (hit.name) { const name = h(doc, 'span', 'oac-menu__sub'); name.textContent = hit.name; button.appendChild(name); }
+      rowText(doc, button, hit, query);
       if (hit.contractGroup) { const groupHint = h(doc, 'span', 'oac-symbol-picker__group'); groupHint.textContent = widgetText(ctx, 'schema.ui.showContracts', {}, 'Contracts'); button.appendChild(groupHint); }
       button.addEventListener('click', event => {
         event.stopPropagation();
@@ -273,6 +300,10 @@ export const SYMBOL_PICKER_CSS = `
 .oac-widget .oac-symbol-picker__category,.oac-widget .oac-symbol-picker__back{background:transparent;border:0;color:inherit;cursor:pointer;padding:4px 7px;font:inherit}
 .oac-widget .oac-symbol-picker__category[aria-pressed=true]{background:var(--oac-elev);border-radius:4px}
 .oac-widget .oac-symbol-picker__row{display:flex;align-items:center;gap:7px;width:100%;text-align:left}
+.oac-widget .oac-symbol-picker__symbol{flex:none;font-weight:600;color:var(--oac-acc)}
+.oac-widget .oac-symbol-picker__name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.oac-widget .oac-symbol-picker__exchange{flex:none;margin-left:auto;color:var(--oac-faint);font-size:11px}
+.oac-widget .oac-symbol-picker__match{background:transparent;color:var(--oac-acc);font-weight:600}
 .oac-widget .oac-symbol-picker__icon{width:18px;height:18px;object-fit:contain}
 .oac-widget .oac-symbol-picker__group{margin-left:auto;opacity:.7}
 .oac-widget .oac-symbol-picker__empty,.oac-widget .oac-symbol-picker__status{padding:9px;color:var(--oac-mut)}

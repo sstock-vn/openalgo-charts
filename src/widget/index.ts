@@ -27,6 +27,7 @@ export { createTimeframePreferences, customTimeframeCode } from './timeframe-pre
 export type { TimeframePreferences, TimeframePreferencesOptions, TimeframeUnit } from './timeframe-preferences';
 export { openTimeframeMenu, openCustomTimeframeDialog } from './timeframe-menu';
 export type { TimeframeMenuOptions, TimeframeMenuContext } from './timeframe-menu';
+export type { WidgetDialogOptions, WidgetSurfaceName } from './dialog-dismiss';
 
 export { widgetText } from './localization';
 export type { WidgetBuiltinMessage, WidgetMessageKey, WidgetMessageValues, WidgetMessageParameters, WidgetTranslator, WidgetTranslationOptions } from './localization';

@@ -36,7 +36,7 @@ import {
   createOverlayStack, createTipController, h, widgetDialog, type WidgetStorage,
   type AsyncStorageLike, type OverlayOptions, type OverlayStack, type TipController, type StorageLike, type WidgetBus, type WidgetBusEvents, type WidgetContext, type WidgetDialogName,
 } from './context';
-import { defaultWidgetStore } from './storage';
+import { defaultWidgetStore } from './storage'; import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
 import { flushLeaving } from './widget-storage';
 import { storedTimeframePreferences, type TimeframePreferences } from './timeframe-preferences';
 import { ChartHistory } from './history';
@@ -110,7 +110,7 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions {
+export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /** Unclaimed letters and digits open symbol and interval entry on the focused chart. Default true. */
@@ -1205,7 +1205,7 @@ class WidgetImpl implements Widget {
   private _openAlerts(anchor?: HTMLElement): boolean {
     if (this._destroyed) return false;
     if (this._alertsPanel?.isOpen()) { this._alertsPanel.el.focus(); return true; }
-    this._alertsPanel = mountAlertsPanel(this.context, anchor, { onClose: () => { this._alertsPanel = null; } });
+    this._alertsPanel = mountAlertsPanel(surfaceContext(this.context, this._opts.dismissOnOutside, 'alerts'), anchor, { onClose: () => { this._alertsPanel = null; } });
     return true;
   }
 
@@ -1220,7 +1220,7 @@ class WidgetImpl implements Widget {
   private _openDialog(name: WidgetDialogName, anchor?: HTMLElement): boolean {
     const mount = widgetDialog(name);
     if (mount === null) return false;
-    mount(this.context, anchor);
+    mount(surfaceContext(this.context, this._opts.dismissOnOutside, name), anchor);
     return true;
   }
 

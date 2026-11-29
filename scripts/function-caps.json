@@ -93,7 +93,7 @@
       "mountStatusline": 209
     },
     "src/widget/symbol-picker.ts": {
-      "mountSymbolPicker": 205
+      "mountSymbolPicker": 202
     },
     "src/widget/topbar.ts": {
       "mountTopbar": 321

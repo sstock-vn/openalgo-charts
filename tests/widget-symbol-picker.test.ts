@@ -258,10 +258,25 @@ describe('search through the feed', () => {
     expect(requests[0].signal).toBeInstanceOf(AbortSignal);
     const rows = root.querySelectorAll('.oac-symbol-picker__row');
     // The exact symbol on the chart's own exchange comes first, so Enter keeps the venue.
-    expect(rows.map(row => row.querySelector('.oac-menu__label')!.textContent)).toEqual(['NSE:INFY', 'BSE:INFY']);
+    expect(rows.map(row => row.querySelector('.oac-menu__label')!.textContent)).toEqual(['INFY', 'INFY']);
+    // The exchange tells the two listings apart, in a column of its own.
+    expect(rows.map(row => row.querySelector('.oac-symbol-picker__exchange')!.textContent)).toEqual(['NSE', 'BSE']);
     fireKey(input, 'Enter');
     expect(widget.symbol()).toBe('INFY');
     expect(widget.exchange()).toBe('NSE');
+  });
+
+  it('marks the typed text inside the ticker and the name, whatever its case', async () => {
+    vi.useFakeTimers();
+    const { root, input } = feedWidget({ feed: { getBars: async () => [], searchSymbols: async () => [
+      { symbol: 'TATAMOTORS', exchange: 'NSE', name: 'Tata Motors Limited' },
+    ] } });
+    input.focus(); input.value = 'mot'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    const row = root.querySelector('.oac-symbol-picker__row')!;
+    expect(row.querySelector('.oac-symbol-picker__symbol')!.querySelectorAll('mark').map(m => m.textContent)).toEqual(['MOT']);
+    expect(row.querySelector('.oac-symbol-picker__name')!.querySelectorAll('mark').map(m => m.textContent)).toEqual(['Mot']);
+    // The marks only split the text: the label still reads as the whole ticker.
+    expect(row.querySelector('.oac-symbol-picker__symbol')!.textContent).toBe('TATAMOTORS');
   });
 
   it('prefers the host lookup over the feed', async () => {

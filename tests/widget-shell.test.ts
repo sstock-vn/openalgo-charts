@@ -861,7 +861,7 @@ describe('dialogs and the toolbar', () => {
       return Promise.resolve().then(() => {
         const rows = root.querySelectorAll('.oac-sym__results .oac-menu__row');
         expect(rows).toHaveLength(2);
-        expect(rows[0].textContent).toBe('NSE:HDFCBANKA bank');
+        expect(rows[0].textContent).toBe('HDFCBANKA bankNSE');
         // The caret stays in the box; the arrows move the highlight.
         expect(doc.activeElement).toBe(input);
         fireKey(input, 'ArrowDown');

@@ -14,6 +14,20 @@ All notable changes to OpenAlgo Charts.
   `setIndicatorLegendCollapsed` still folds them. `indicatorLegendLabel`
   returns the row's text for a count. Both default to the existing behaviour.
   Base engine +90 B Brotli, chart-only import +50 B.
+- **Picking dialogs can close on a press outside.** A dialog opens modal and
+  closes only by Escape or its own buttons, which suits one that edits and
+  would revert on a stray press, but not one that only picks from a list.
+  `dismissOnOutside` on the widget (and on `createLayoutsWidget`) lists the
+  surfaces a press on the scrim closes, for example
+  `['indicatorPicker', 'alerts', 'layouts']`. Only the surface itself takes it: a
+  confirmation it opens stays modal, and so does a dialog that set
+  `dismissOnOutside` itself. Default none.
+- **Symbol search rows read as ticker, name and exchange.** The ticker is
+  bold in the accent colour, the name follows in the muted colour, the
+  exchange sits at the row's right edge, and the typed text is marked in the
+  ticker and the name whatever its case. Rows used to repeat the exchange in
+  the label (`NSE:INFY`). With the entry above, widget tier +341 B Brotli,
+  chart-only import unchanged.
 
 ## 2.7.5
 
