@@ -194,6 +194,19 @@ export interface ChartOptions {
   /** Collapse study legend rows into a count without hiding their plots or stopping calculations. Default false. */
   indicatorLegendCollapsed?: boolean;
   /**
+   * Draw the row that counts the studies and folds their legends. Default true.
+   * False leaves it out, so the study rows start at `legendOffset`: for a host
+   * that offers folding elsewhere, or not at all. `setIndicatorLegendCollapsed`
+   * still folds the rows either way.
+   */
+  indicatorLegendToggle?: boolean;
+  /**
+   * The fold row's text for `count` studies. Default `Indicators ${count}`.
+   * The row is painted on the canvas, out of reach of a host's DOM
+   * translation, so a host showing the chart in another language words it here.
+   */
+  indicatorLegendLabel?: (count: number) => string;
+  /**
    * Optional chrome on the axis strips: the corner clock and the bar-close
    * countdown. Both are off unless asked for, so a chart that omits this block
    * draws the axes it always drew.

@@ -406,8 +406,7 @@ export class Chart {
     this._priceAxisWidth = options.priceAxisWidth ?? 56;
     this._rightAxisWidth = this._priceAxisWidth; // the right axis is the default one
 
-    if (options.legendOffset?.top !== undefined) this._legendStack._legendOffset.top = options.legendOffset.top;
-    if (options.legendOffset?.left !== undefined) this._legendStack._legendOffset.left = options.legendOffset.left;
+    this._legendStack._configure(options);
     this._timeAxisHeight = options.timeAxisHeight ?? 22;
     this._crosshairMode = options.crosshairMode ?? 'normal';
     this._crosshairSnapToBar = options.crosshairSnapToBar === true;

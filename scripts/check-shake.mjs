@@ -288,7 +288,11 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 // more than 2.7.2, which kept the 2.6.8 figure; retain the exact ceiling.
 // 2.7.5 remembers the right offset a host configures, so a fit returns to
 // it. The final build measures 90343 bytes, 14 more than 2.7.3 and 2.7.4.
-const LIMIT_BYTES = 90343;
+// The indicatorLegendToggle and indicatorLegendLabel options let a host leave
+// out or word the canvas-painted fold row, which a plain chart with studies
+// draws. The build measures 90393 bytes, 50 more than 2.7.5; retain the
+// exact ceiling.
+const LIMIT_BYTES = 90393;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.

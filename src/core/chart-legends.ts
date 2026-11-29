@@ -16,6 +16,7 @@
  */
 import { InvalidationLevel } from './invalidate-mask';
 import type { Chart } from './chart';
+import type { ChartOptions } from './chart-types';
 import { paneLegendRowHeight, type PaneLegend, type PaneLegendAction } from '../primitives/pane-legend';
 import { IndicatorLegendToggle, INDICATOR_LEGEND_TOGGLE } from '../primitives/indicator-legend-toggle';
 
@@ -73,6 +74,17 @@ export class ChartLegends {
   private _indicatorLegendRow = 0;
   /** Where indicator legend rows start inside a pane (see `legendOffset`). */
   public readonly _legendOffset: { top: number; left: number } = { top: 6, left: 8 };
+  /** Whether the fold row is drawn, and the host's wording of it (`indicatorLegendToggle`, `indicatorLegendLabel`). */
+  private _foldRow = true;
+  private _foldLabel: ((count: number) => string) | undefined;
+
+  /** The construction options this stack owns, read once from the chart's constructor. */
+  public _configure(options: Pick<ChartOptions, 'legendOffset' | 'indicatorLegendToggle' | 'indicatorLegendLabel'>): void {
+    if (options.legendOffset?.top !== undefined) this._legendOffset.top = options.legendOffset.top;
+    if (options.legendOffset?.left !== undefined) this._legendOffset.left = options.legendOffset.left;
+    this._foldRow = options.indicatorLegendToggle !== false;
+    this._foldLabel = typeof options.indicatorLegendLabel === 'function' ? options.indicatorLegendLabel : undefined;
+  }
 
   public constructor(host: LegendsHost) {
     this._host = host;
@@ -90,6 +102,7 @@ export class ChartLegends {
   public _restackLegends(): void {
     const rowByPane = new Map<number, number>();
     const top = this._host._primitives._priceCornerIndex(), count = this._host._indicators.length;
+    const folding = count > 0 && this._foldRow;
     const leads = new Map<number, PaneLegend>();
     for (const { legend, paneIndex } of this._host._legends) if (this._host._studyLegends.has(legend) && !leads.has(paneIndex)) leads.set(paneIndex, legend);
     // A study pane's first study row carries the pane controls, open or folded,
@@ -112,7 +125,8 @@ export class ChartLegends {
       const owned = this._host._studyLegends.has(entry.legend);
       const folded = owned && this._host._indicatorLegendCollapsed && !strip(entry);
       entry.legend.setSuppressed(folded || row > 0 && this._host._layout._collapsedShown(entry.paneIndex));
-      if (count > 0 && entry.paneIndex === top && owned && !reserved) {
+      // A host that turned the fold row off gets no row reserved for it.
+      if (folding && entry.paneIndex === top && owned && !reserved) {
         this._indicatorLegendRow = row++;
         reserved = true;
       }
@@ -132,10 +146,10 @@ export class ChartLegends {
       rowByPane.set(entry.paneIndex, row + (!folded && entry.legend.options().visible !== false ? 1 : 0));
     }
     if (!reserved) this._indicatorLegendRow = rowByPane.get(top) ?? 0;
-    if (count > 0 && this._indicatorLegendToggle === null) {
+    if (folding && this._indicatorLegendToggle === null) {
       this._indicatorLegendToggle = new IndicatorLegendToggle();
       this._host.addPrimitive(this._indicatorLegendToggle, { anchor: 'primary-pane' });
-    } else if (count === 0 && this._indicatorLegendToggle !== null) {
+    } else if (!folding && this._indicatorLegendToggle !== null) {
       const toggle = this._indicatorLegendToggle;
       this._indicatorLegendToggle = null;
       this._host.removePrimitive(toggle);
@@ -177,7 +191,7 @@ export class ChartLegends {
       );
     }
     this._indicatorLegendToggle?.setOptions({ count: this._host._indicators.length, collapsed: this._host._indicatorLegendCollapsed,
-      left: this._legendOffset.left, top: toggleTop, height });
+      left: this._legendOffset.left, top: toggleTop, height, label: this._foldLabel });
   }
 
   /**

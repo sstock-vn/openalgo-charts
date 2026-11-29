@@ -2,6 +2,19 @@
 
 All notable changes to OpenAlgo Charts.
 
+## Unreleased
+
+### Added
+
+- **The study fold row can be left out or worded by the host.** The row that
+  counts the studies and folds their legends is painted on the canvas, so a
+  host translating its chrome could not reach its `Indicators N` text, and a
+  host offering folding elsewhere could not drop it. `indicatorLegendToggle:
+  false` leaves the row out and starts the study rows at `legendOffset`;
+  `setIndicatorLegendCollapsed` still folds them. `indicatorLegendLabel`
+  returns the row's text for a count. Both default to the existing behaviour.
+  Base engine +90 B Brotli, chart-only import +50 B.
+
 ## 2.7.5
 
 2026-11-24
