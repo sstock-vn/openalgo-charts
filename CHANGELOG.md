@@ -23,10 +23,10 @@ All notable changes to OpenAlgo Charts.
   confirmation it opens stays modal, and so does a dialog that set
   `dismissOnOutside` itself. Default none.
 - **Symbol search rows read as ticker, name and exchange.** The ticker is
-  bold in the accent colour, the name follows in the muted colour, the
-  exchange sits at the row's right edge, and the typed text is marked in the
-  ticker and the name whatever its case. Rows used to repeat the exchange in
-  the label (`NSE:INFY`). With the entry above, widget tier +341 B Brotli,
+  bold, the name follows it, the exchange sits muted at the row's right edge,
+  and the typed text is marked in the accent colour in the ticker and the
+  name whatever its case. Rows used to repeat the exchange in
+  the label (`NSE:INFY`). With the entry above, widget tier +349 B Brotli,
   chart-only import unchanged.
 
 ## 2.7.5
