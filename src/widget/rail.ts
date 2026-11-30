@@ -22,11 +22,12 @@ import {
   iconSprite, iconUse, chromeIconSvg, toolCursor, DRAWING_TOOL_ICONS,
   type MagnetMode,
 } from 'openalgo-charts/draw';
-import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type TipSpec, type WidgetContext } from './context';
+import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type WidgetContext } from './context';
 import { commandChord } from './keymap';
 import { chromeGlyph } from './form';
 import { openMenu, type MenuRow } from './menu';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
+import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs } from './rail-controls';
 
 export const MAGNET_MODES: readonly MagnetMode[] = ['off', 'weak', 'strong'];
 
@@ -120,7 +121,7 @@ export const RAIL_GROUPS: readonly RailGroup[] = [
 export const toolName = (id: string | null): string =>
   (id === null ? null : drawingToolOf(id))?.name ?? String(id ?? 'Cursor');
 
-export interface RailPrefs {
+export interface RailPrefs extends RailModePrefs {
   favorites: string[];
   magnet: MagnetMode;
   stay: boolean;
@@ -199,7 +200,8 @@ function styledFlyout(el: HTMLElement, s: RailFlyoutStyle | undefined): HTMLElem
  * own button (`{ tool }`), a separator (`'|'`) or a spacer (`'~'`).
  */
 export type RailControl =
-  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string };
+  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string }
+  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all';
 
 export interface RailMetrics {
   /** The rail's width. */
@@ -334,6 +336,7 @@ export function sanitizeRailPrefs(raw: unknown, groups: readonly RailGroup[], to
   if (typeof r.magnet === 'string' && (MAGNET_MODES as readonly string[]).includes(r.magnet)) out.magnet = r.magnet as MagnetMode;
   out.stay = r.stay === true;
   if (r.collapsed === true) out.collapsed = true;
+  sanitizeModePrefs(r, out);
   if (r.last !== null && typeof r.last === 'object') {
     const last = r.last as Record<string, unknown>;
     for (const g of groups) {
@@ -558,14 +561,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   host.setAttribute('aria-orientation', 'vertical');
   host.setAttribute('aria-label', widgetText(ctx, 'Drawing tools'));
 
-  interface BtnSpec {
-    cls?: string;
-    glyphEl: HTMLElement;
-    tip: () => TipSpec | null;
-    onClick: (e: MouseEvent) => void;
-    onContext?: (e: MouseEvent) => void;
-  }
-  const makeBtn = (spec: BtnSpec): HTMLButtonElement => {
+  const makeBtn = (spec: RailBtnSpec): HTMLButtonElement => {
     const b = h(doc, 'button', 'oac-rail__btn' + (spec.cls ? ' ' + spec.cls : ''), { type: 'button' });
     b.tabIndex = -1;
     b.appendChild(spec.glyphEl);
@@ -850,7 +846,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       onClick: () => { setCollapsed(true); },
     });
     const names: Record<string, string> = { hide: 'eye', delete: 'trash' };
-    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton() : ctl[names[name] ?? name]), toolControl);
+    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton() : modes.button(name) ?? ctl[names[name] ?? name]), toolControl);
     return box;
   };
   const objectsButton = (): HTMLButtonElement | undefined => (opts.onObjects === undefined ? undefined : makeBtn({
@@ -910,6 +906,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     // The accessible name follows the tip now, not what it said when it was
     // built or last hovered (the trash counts what it deletes).
     for (const b of Object.values(ctl)) ctx.tips.refreshLabel(b);
+    modes.refresh();
   };
 
   // ── favourites ───────────────────────────────────────────────────────
@@ -998,6 +995,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── follow the controller ────────────────────────────────────────────
   const offs: Array<() => void> = [];
+  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs });
   offs.push(chart.on('draw:tool', (p) => { sync((p as { tool: string | null }).tool); }));
   for (const ev of ['draw:select', 'drawing:select', 'drawing:change', 'draw:add', 'draw:remove', 'draw:update', 'draw:paste', 'draw:cut'] as const) {
     offs.push(chart.on(ev, refreshControls));
@@ -1007,6 +1005,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   applyMagnet();
   applyStay();
+  modes.apply();
   build();
   fold.apply();
 
@@ -1016,13 +1015,14 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     refresh: refreshControls,
     prefs: () => ({
       favorites: prefs.favorites.slice(), magnet: prefs.magnet, stay: prefs.stay, last: { ...prefs.last },
-      ...(prefs.collapsed === true ? { collapsed: true } : {}),
+      ...(prefs.collapsed === true ? { collapsed: true } : {}), ...modePrefsOf(prefs),
     }),
     restorePrefs: (raw) => {
       prefs = sanitizeRailPrefs(raw, groups, toolsOf);
       savePrefs();
       applyMagnet();
       applyStay();
+      modes.apply();
       build();
       fold.apply();
     },

@@ -189,6 +189,14 @@ export class DrawingLayer implements IPrimitive {
     this._host?.requestUpdate();
   }
 
+  /** Every drawing held (`DrawingControllerOptions.locked`): none answers a hit or shows a handle. */
+  public setLockedAll(on: boolean): void {
+    if (this._lockedAll === on) return;
+    this._lockedAll = on;
+    this._host?.requestUpdate();
+  }
+  private _lockedAll = false;
+
   public setSelected(ids: readonly string[]): void {
     if (ids.length === this._selected.length && ids.every((id, i) => id === this._selected[i])) return;
     this._selected = ids.slice();
@@ -293,7 +301,7 @@ export class DrawingLayer implements IPrimitive {
   private _handled(): Drawing[] {
     if (this._selected.length === 0) return [];
     const sel = new Set(this._selected);
-    return this._drawings.filter((d) => sel.has(d.id) && d.locked !== true && d.visible !== false && runnable(d));
+    return this._lockedAll ? [] : this._drawings.filter((d) => sel.has(d.id) && d.locked !== true && d.visible !== false && runnable(d));
   }
 
   /**
@@ -304,7 +312,7 @@ export class DrawingLayer implements IPrimitive {
     const id = this._hovered;
     if (id === null || this._selected.includes(id)) return null;
     const d = this._drawings.find((x) => x.id === id);
-    return d === undefined || d.locked === true || d.visible === false || readOnly(d) || !runnable(d) ? null : d;
+    return d === undefined || d.locked === true || this._lockedAll || d.visible === false || readOnly(d) || !runnable(d) ? null : d;
   }
 
   public draw(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext): void {
@@ -483,7 +491,7 @@ export class DrawingLayer implements IPrimitive {
    * tool the box table does not know, else its tool's box at this radius.
    */
   private _measure(d: Drawing, rc: PrimitiveRenderContext, grab: number): HitBox {
-    if (d.visible === false || d.locked === true || d.policy?.selectable === false || !runnable(d)) return NOWHERE;
+    if (d.visible === false || d.locked === true || this._lockedAll || d.policy?.selectable === false || !runnable(d)) return NOWHERE;
     const tool = getDrawingTool(d.tool);
     if (anchorCount(d) < Math.max(1, tool.points)) return NOWHERE;
     return toolHitBox(tool, this._points(rc, d), d, rc, grab) ?? EVERYWHERE;

@@ -126,7 +126,7 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures'>>
+type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked'>>
   & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> };
 
 /** Every gesture on, and a host's choice over it. */
@@ -195,7 +195,7 @@ export class DrawingController {
       preview: () => this._layerSet._syncPreview(),
       emit: (event, payload) => this._chart.emit(event, payload),
       // What the interval hides is not on the chart, so no box or sweep reaches it.
-      drawings: () => this._drawings.filter(this._shownFilter()),
+      drawings: () => (this._layerSet._hiddenAll || this._layerSet._lockedAll ? [] : this._drawings.filter(this._shownFilter())),
       selection: () => this._selection,
       select: (ids) => this.select(ids),
       layer: (pane, make) => make === true ? this._layerSet._layerFor(pane).top : this._layerSet._layers.get(pane)?.top,
@@ -327,7 +327,7 @@ export class DrawingController {
     // clipboard so a host can hand one over after the user grants permission,
     // and the memory fallback goes to the same place. `inputAnchors` is read
     // once, when the controller is built.
-    const { clipboard, clipboardFallbackToMemory, inputAnchors: _built, magnet, gestures, ...rest } = patch;
+    const { clipboard, clipboardFallbackToMemory, inputAnchors: _built, magnet, gestures, hidden, locked, ...rest } = patch;
     void _built;
     this._opts = {
       ...this._opts, ...rest,
@@ -337,7 +337,7 @@ export class DrawingController {
     };
     if (clipboard !== undefined) this._clipboard.setPort(clipboard);
     if (clipboardFallbackToMemory !== undefined) this._clipboard.setFallbackToMemory(clipboardFallbackToMemory);
-    this._layerSet._syncSnapRing();
+    this._layerSet._syncOptions(hidden, locked);
   }
 
   /** The snap mode in force, after the boolean form has been folded. */

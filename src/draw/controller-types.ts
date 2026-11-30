@@ -133,6 +133,18 @@ export interface DrawingControllerOptions {
    * tool is armed the layer paints a ring where the next click will land.
    */
   magnet?: boolean | MagnetMode;
+  /**
+   * Every drawing off the chart at once, each one's own switches untouched:
+   * nothing paints and nothing can be picked, and the selection empties.
+   * Turning it off brings them all back as they were. Default false.
+   */
+  hidden?: boolean;
+  /**
+   * Every drawing held where it is at once, whatever its own lock says: none
+   * can be picked, dragged or reshaped, and the selection empties. Drawing a
+   * new one still works. Default false.
+   */
+  locked?: boolean;
   /** Style merged under every tool's own defaults. */
   defaultStyle?: DrawingStyle;
   /** Stay in the active tool after finishing a drawing. Default false. */

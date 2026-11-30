@@ -58,6 +58,8 @@ export interface LayerSetHost {
   _isFreehand: DrawingController['_isFreehand'];
   _lockedPoint: DrawingController['_lockedPoint'];
   _snapPoint: DrawingController['_snapPoint'];
+  cancelDrag: DrawingController['cancelDrag'];
+  select: DrawingController['select'];
 }
 
 export class PaneLayerSet {
@@ -138,7 +140,7 @@ export class PaneLayerSet {
     const off: string[] = [];
     for (const committed of this._host._drawings) {
       if (!shown(committed)) { off.push(committed.id); continue; }
-      if (this._hidden.has(committed.id)) continue;
+      if (this._hidden.has(committed.id) || this._hiddenAll) continue;
       const d = this._host._linkedPreviews.get(committed.id) ?? committed;
       let lists = byPane.get(d.paneIndex);
       if (lists === undefined) {
@@ -189,7 +191,7 @@ export class PaneLayerSet {
         l.top.setDrawings([]);
         this._syncSeriesLayers(pane, l, new Map(), []);
       }
-      for (const layer of [l.bottom, l.top, ...l.series.values()]) layer.setSelected(this._host._selection);
+      for (const layer of [l.bottom, l.top, ...l.series.values()]) { layer.setSelected(this._host._selection); layer.setLockedAll(this._lockedAll); }
     }
     this._offInterval = off.join('\u0000');
   }
@@ -239,6 +241,26 @@ export class PaneLayerSet {
       id: '__preview', tool: this._host._tool, points, style: this._host._opts.defaultStyle,
       paneIndex: this._host._pendingPane, zIndex: 0,
     });
+  }
+
+  /** Every drawing off the chart (`hidden`) or held (`locked`), as `setOptions` last set them. */
+  public _hiddenAll = false;
+  public _lockedAll = false;
+
+  /**
+   * Take `setOptions`'s `hidden` and `locked` (undefined leaves one as it is).
+   * Either one turning on drops a drag in progress and the selection, since
+   * neither may stay in the user's hands; a change lists the layers again.
+   */
+  public _syncOptions(hidden: boolean | undefined, locked: boolean | undefined): void {
+    const was = `${this._hiddenAll}${this._lockedAll}`;
+    if (hidden !== undefined) this._hiddenAll = hidden === true;
+    if (locked !== undefined) this._lockedAll = locked === true;
+    if (`${this._hiddenAll}${this._lockedAll}` !== was) {
+      if (this._hiddenAll || this._lockedAll) { this._host.cancelDrag(); this._host.select(null); }
+      this._syncLayers();
+    }
+    this._syncSnapRing();
   }
 
   /**

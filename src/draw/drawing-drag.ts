@@ -117,7 +117,7 @@ export class DrawingDrag {
     if (!p.id.startsWith('draw:')) return;
     const [rawId, handleStr] = p.id.slice('draw:'.length).split('#') as [string, ...string[]]; // a split has a first part
     const d = this._host.get(rawId);
-    if (d === undefined || d.locked === true || readOnly(d) || !this._host._selectable(rawId)) return;
+    if (d === undefined || d.locked === true || this._host._layerSet._lockedAll || readOnly(d) || !this._host._selectable(rawId)) return;
     const handle = handleStr === undefined ? null : Number(handleStr);
 
     this._host._notePointer(p);

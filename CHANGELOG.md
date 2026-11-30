@@ -68,6 +68,14 @@ All notable changes to OpenAlgo Charts.
   Mac, `Alt + T` elsewhere) in tips, lists and the shortcuts panel. Without
   them nothing changes. Widget tier +290 B Brotli, chart-only import unchanged.
 
+- **Hide or lock every drawing at once.** `DrawingController.setOptions`
+  takes `hidden` and `locked`, which act on all drawings without touching
+  each one's own switches. The rail's new controls use them:
+  `magnet-toggle`, `lock-all`, `hide-all` (drawings, studies or both, also
+  on Mod+Alt+H) and `remove-all` (drawings, studies or both, locked
+  drawings on request), each with its other choices behind a chevron.
+  Widget tier +1.31 kB Brotli, draw tier +49 B, chart-only import unchanged.
+
 ## 2.7.5
 
 2026-11-24

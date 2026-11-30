@@ -1496,3 +1496,7 @@ history like any other forced patch.
   what it knows is kept and the rest dropped, since refusing it would empty
   the chart on load. The clipboard, which can refuse without losing anything,
   refuses a payload newer than `DRAWING_CLIPBOARD_VERSION`.
+
+### Every drawing at once
+
+`DrawingController.setOptions({ hidden })` takes every drawing off the chart and `setOptions({ locked })` holds every one where it is, each drawing's own `visible` and `locked` untouched: hidden, nothing paints and nothing can be picked or erased; locked, nothing can be picked, dragged, reshaped or erased, while a new drawing can still be made. Either one turning on empties the selection; off again, every drawing is as it was.
