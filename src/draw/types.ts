@@ -439,6 +439,12 @@ export interface SettingsSchema {
 export interface DrawingTool {
   id: string;
   name: string;
+  /**
+   * Placed by time alone, so it reads in every pane: it paints, and is
+   * grabbed, in all of them, while its anchor's price stays in the pane it
+   * was placed in. A tool whose drawing uses an anchor's height must not set it.
+   */
+  spansPanes?: boolean;
   /** Opt in only when the geometry defines a numeric level or band at one time. */
   alertValue?(context: DrawingValueContext, level?: string): Omit<AlertDrawingValue, 'paneIndex'> | undefined;
   /** Named boundaries or active rungs, for a host's explicit level selector. */

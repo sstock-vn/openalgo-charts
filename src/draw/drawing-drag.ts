@@ -14,7 +14,7 @@ import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types'
 import type { DrawingController, DragPayload } from './controller';
 import type { DrawingHistoryEntry } from './drawing-history';
 import { placeViewportAnchors, readOnly } from './layer';
-import { getDrawingTool, hasDrawingTool } from './registry';
+import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { cloneDrawing, freshCopy } from './clipboard';
 import { clamp } from '../helpers/math';
 import { barAt } from './snap';
@@ -278,7 +278,8 @@ export class DrawingDrag {
       }
     } else if (handle >= 0 && handle < d.points.length) {
       const item = start.items[0]!; // a handle drag carries its one drawing, and handle is one of its anchors
-      const target: DrawingPoint = { time: p.time, price: p.price };
+      // From another pane only the time is read: a price there is on that pane's scale.
+      const target: DrawingPoint = { time: p.time, price: p.paneIndex === d.paneIndex ? p.price : item.points[handle]!.price };
       // Shift on the handle of a two-anchor line locks it to the 45 degree
       // step about the other anchor, the same way placement does, and the
       // lock wins over the magnet there too.
@@ -328,12 +329,14 @@ export class DrawingDrag {
   private _syncDrag(): void {
     const start = this._dragStart;
     if (start === null) return;
-    const panes = new Set(start.items.map((i) => i.paneIndex));
+    // A drawing that paints in every pane is re-listed in every pane.
+    const everywhere = start.items.some((i) => { const d = this._host.get(i.id); return d !== undefined && spansPanes(d); });
+    const panes = everywhere ? new Set(this._host._layerSet._layers.keys()) : new Set(start.items.map((i) => i.paneIndex));
     const shown = this._host._shownFilter();
     for (const pane of panes) {
       const l = this._host._layerSet._layers.get(pane);
       if (l === undefined) continue;
-      l.top.setDrawings(this._host._drawings.filter((d) => d.paneIndex === pane && this._host._layerSet._onTop(d) && shown(d)));
+      l.top.setDrawings(this._host._drawings.filter((d) => (d.paneIndex === pane || spansPanes(d)) && this._host._layerSet._onTop(d) && shown(d)));
     }
     this._host._chart.setDrawingState(this._host.toJSON());
   }

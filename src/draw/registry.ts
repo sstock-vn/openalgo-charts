@@ -24,6 +24,11 @@ export function hasDrawingTool(id: string): boolean {
   return registry.has(id);
 }
 
+/** Whether a drawing's tool paints in every pane (`DrawingTool.spansPanes`). */
+export function spansPanes(d: { tool: string }): boolean {
+  return registry.get(d.tool)?.spansPanes === true;
+}
+
 /** Whether a registered tool can be anchored to the viewport (`DrawingTool.viewport`). */
 export function viewportDrawingTool(id: string): boolean {
   return registry.get(id)?.viewport === true;

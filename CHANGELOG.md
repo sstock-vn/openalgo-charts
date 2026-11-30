@@ -54,6 +54,12 @@ All notable changes to OpenAlgo Charts.
   `rail.metrics` sizes the rail, its buttons and its tool glyphs. Left out,
   the rail is the built-in one. Widget tier +421 B Brotli, chart-only import unchanged.
 
+- **A vertical line runs through every pane.** A tool descriptor's
+  `spansPanes` paints the drawing, and lets it be selected and dragged, in
+  all panes, while its anchor stays in the pane it was placed in; the
+  vertical line sets it, so one drawn in a study pane marks the same time on
+  the price pane too. Draw tier +267 B Brotli (61.86 kB to 62.13 kB).
+
 ## 2.7.5
 
 2026-11-24

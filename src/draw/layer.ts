@@ -37,7 +37,7 @@
  */
 import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
 import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
-import { getDrawingTool, hasDrawingTool } from './registry';
+import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { withDrawingTextMetrics } from './text-metrics';
 import { anchorCount, containInPlot, viewportToPlot, type PlotBox } from './viewport';
 import { boundsOf } from './geometry';
@@ -114,7 +114,10 @@ export function toolBounds(d: Drawing, pts: readonly ScreenPoint[]): PlotBox | u
  */
 export function projectAnchors(rc: PrimitiveRenderContext, d: Drawing): ScreenPoint[] {
   if (d.space === 'viewport') return placeViewportAnchors(d, d.viewportPoints ?? [], rc.plotWidth, rc.plotHeight);
-  return d.points.map((p) => projectPoint(rc, p));
+  const pts = d.points.map((p) => projectPoint(rc, p));
+  // In a pane other than its own the anchor's price means nothing: the
+  // handles sit on the line, inside the plot, wherever that price would land.
+  return spansPanes(d) ? pts.map((p) => ({ ...p, y: Math.min(Math.max(p.y, HANDLE), rc.plotHeight - HANDLE) })) : pts;
 }
 
 /**

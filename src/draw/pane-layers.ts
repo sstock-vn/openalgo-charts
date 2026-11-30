@@ -13,6 +13,7 @@
 import type { Drawing, DrawingPoint } from './types';
 import type { DrawingController } from './controller';
 import { DrawingLayer } from './layer';
+import { spansPanes } from './registry';
 import { GestureLayer } from './gesture-layer';
 
 /**
@@ -159,6 +160,21 @@ export class PaneLayerSet {
     // layout with more panes) gets no layer: it would conjure an empty pane,
     // which the next save writes into the layout.
     const panes = this._paneCount();
+    // A drawing placed by time alone paints in every pane: in the others it
+    // keeps its side of the series (under or over), not a band it has no entry in.
+    if (Number.isFinite(panes)) {
+      for (const lists of [...byPane.values()]) {
+        const across = [...lists.below, ...lists.above, ...[...lists.series.values()].flat()].filter(spansPanes);
+        for (const d of across) {
+          for (let pane = 0; pane < panes; pane++) {
+            if (pane === d.paneIndex) continue;
+            let other = byPane.get(pane);
+            if (other === undefined) byPane.set(pane, other = { below: [], above: [], series: new Map() });
+            (lists.below.includes(d) ? other.below : other.above).push(d);
+          }
+        }
+      }
+    }
     for (const [pane, lists] of byPane) {
       if (pane >= panes) { byPane.delete(pane); continue; }
       const l = this._layerFor(pane);

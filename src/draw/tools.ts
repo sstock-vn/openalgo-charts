@@ -231,7 +231,7 @@ export const HORIZONTAL_RAY: DrawingTool = {
 } satisfies AnchoredTool<1>;
 
 export const VERTICAL_LINE: DrawingTool = {
-  id: 'vertical-line', name: 'Vertical Line', points: 1, shortcut: 'Alt+V',
+  id: 'vertical-line', name: 'Vertical Line', points: 1, shortcut: 'Alt+V', spansPanes: true,
   settings: LINE_SETTINGS,
   draw: (c) => {
     const x = Math.round(c.pts[0].x) + 0.5;
