@@ -23,6 +23,8 @@ export interface CrosshairOptions {
   style?: CanvasLineStyle;
   /** Line width in device px (1 = hairline). Unset falls back to the theme. */
   width?: number;
+  /** False leaves the lines out, for a plain pointer; the axis tags still follow it. Default true. */
+  lines?: boolean;
 }
 
 /** Resolved crosshair line style, ready for `drawCrosshair`. */

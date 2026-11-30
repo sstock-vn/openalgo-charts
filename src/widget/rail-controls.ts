@@ -38,6 +38,8 @@ export interface RailModePrefs {
   locking?: boolean;
   /** The trash takes locked drawings too. */
   removeLocked?: boolean;
+  /** How the pointer reads on the chart (`RailOptions.cursors`). */
+  cursorMode?: 'cross' | 'dot' | 'arrow' | 'demo';
 }
 
 /** Read the stored fields, dropping what is not of the right kind. */
@@ -48,6 +50,7 @@ export function sanitizeModePrefs(r: Record<string, unknown>, out: RailModePrefs
   if (Array.isArray(r.hiddenStudies)) out.hiddenStudies = r.hiddenStudies.filter((id): id is string => typeof id === 'string');
   if (r.locking === true) out.locking = true;
   if (r.removeLocked === true) out.removeLocked = true;
+  if (r.cursorMode === 'cross' || r.cursorMode === 'dot' || r.cursorMode === 'arrow' || r.cursorMode === 'demo') out.cursorMode = r.cursorMode;
 }
 
 /** The stored fields of `p`, for the handle's copy of the preferences. */

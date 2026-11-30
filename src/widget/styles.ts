@@ -199,7 +199,7 @@ export const WIDGET_CSS = `
 /* Stage: the rail on the left, the chart filling the rest. */
 .oac-widget .oac-stage { grid-row: 2; position: relative; min-height: 0; min-width: 0; display: flex; }
 .oac-widget .oac-chart { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0;
-  cursor: var(--oac-tool-cursor, crosshair); }
+  cursor: var(--oac-tool-cursor, var(--oac-pointer-cursor, crosshair)); }
 .oac-widget .oac-chart:focus-visible { outline-offset: -2px; }
 
 /* Data state stays compact inside a chart, including narrow embedded widgets. */

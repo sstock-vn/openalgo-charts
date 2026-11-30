@@ -1415,7 +1415,7 @@ export class Pane {
     if (cross !== null) {
       const style = resolveCrosshairStyle(ctx.theme, ctx.canvasOptions?.crosshair, dpr);
       // A strip has no plot to cross; its time tag below still follows the pointer.
-      if (ctx.collapsed !== true) drawCrosshair(g, cross.x, cross.yLocal, layout.plotWidth, layout.plotHeight, dpr,
+      if (ctx.collapsed !== true && ctx.canvasOptions?.crosshair?.lines !== false) drawCrosshair(g, cross.x, cross.yLocal, layout.plotWidth, layout.plotHeight, dpr,
         style.color, style.width, style.dash);
 
       // An overridden crosshair colour tints its value tags too, the way the

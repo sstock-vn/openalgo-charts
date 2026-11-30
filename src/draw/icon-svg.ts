@@ -190,7 +190,19 @@ function contrastOf(color: string): string {
  * `url("data:image/svg+xml,...") x y, fallback`, ready for `canvas.style.cursor`.
  */
 export function toolCursor(id: string, opts: ToolCursorOptions = {}): string {
-  const d = glyph(drawingToolIcon, id, 'tool');
+  return cursorOf(glyph(drawingToolIcon, id, 'tool'), ICON_ATTRS, DRAWING_TOOL_ACCENTS[id], opts);
+}
+
+/**
+ * The same kind of cursor from a chrome glyph (`CHROME_ICONS`): the eraser,
+ * a dot, any control's mark, for a mode of the pointer rather than a tool.
+ */
+export function chromeCursor(id: string, opts: ToolCursorOptions = {}): string {
+  return cursorOf(glyph(chromeIcon, id, 'chrome'), CHROME_ICON_ATTRS, undefined, opts);
+}
+
+/** The cursor value for path `d` drawn on the grid of `attrs`, haloed, with its marks filled from `accent`. */
+function cursorOf(d: string, attrs: IconAttrs, accent: string | undefined, opts: ToolCursorOptions): string {
   const size = opts.size ?? 20;
   if (!(Number.isFinite(size) && size > 0 && size <= 128)) {
     throw new RangeError(`openalgo-charts: cursor size ${size} is outside 1..128`);
@@ -201,15 +213,14 @@ export function toolCursor(id: string, opts: ToolCursorOptions = {}): string {
   const fallback = opts.fallback ?? 'crosshair';
   // One CSS pixel is this many grid units at the requested size; the halo
   // clears the glyph by a pixel on each side.
-  const unit = gridOf(ICON_ATTRS) / size;
+  const unit = gridOf(attrs) / size;
   const haloWidth = Math.round((CURSOR_STROKE + 2 * unit) * 100) / 100;
   // The glyph's path outlines its marks, so the halo around it clears the
   // dots and heads as well, and a dot keeps its edge on a chart of its own
   // colour. The accent then fills the marks in the glyph's colour, so the
   // cursor draws the same tool as the rail button that picked it.
-  const accent = DRAWING_TOOL_ACCENTS[id];
-  const svg = `<svg xmlns="${XMLNS}" viewBox="${ICON_ATTRS.viewBox}" width="${size}" height="${size}"`
-    + ` fill="none" stroke-linecap="${ICON_ATTRS.strokeLinecap}" stroke-linejoin="${ICON_ATTRS.strokeLinejoin}">`
+  const svg = `<svg xmlns="${XMLNS}" viewBox="${attrs.viewBox}" width="${size}" height="${size}"`
+    + ` fill="none" stroke-linecap="${attrs.strokeLinecap}" stroke-linejoin="${attrs.strokeLinejoin}">`
     + `<path d="${d}" stroke="${attr(halo)}" stroke-width="${haloWidth}"/>`
     + `<path d="${d}" stroke="${attr(color)}" stroke-width="${CURSOR_STROKE}"/>`
     + (accent === undefined ? '' : `<path d="${accent}" fill="${attr(color)}"/>`)

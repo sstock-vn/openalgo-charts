@@ -28,6 +28,7 @@ import { chromeGlyph } from './form';
 import { openMenu, type MenuRow } from './menu';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
 import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs } from './rail-controls';
+import { railCursors } from './rail-cursors';
 
 export const MAGNET_MODES: readonly MagnetMode[] = ['off', 'weak', 'strong'];
 
@@ -155,6 +156,12 @@ export interface RailOptions {
   onObjects?: () => void;
   /** Sizes in CSS pixels. Default: the built-in compact rail. */
   metrics?: RailMetrics;
+  /**
+   * The cursor as a group: its list picks a cross, a dot, a plain arrow (no
+   * crosshair lines) or the presenter's ring, or the eraser. Default false: a
+   * single cursor button.
+   */
+  cursors?: boolean;
   /** The look of a group's list. Default: the built-in compact list. */
   flyout?: RailFlyoutStyle;
   /**
@@ -940,7 +947,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   const build = (): void => {
     host.textContent = '';
-    host.appendChild(cursorButton());
+    host.appendChild(cursors?.button ?? cursorButton());
     favWrap = h(doc, 'div', 'oac-rail__favs');
     host.appendChild(favWrap);
     renderFavorites();
@@ -995,6 +1002,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── follow the controller ────────────────────────────────────────────
   const offs: Array<() => void> = [];
+  const cursors = opts.cursors === true ? railCursors({ ctx, makeBtn, openMenu: openRailMenu, mode: () => prefs.cursorMode ?? 'cross',
+    setMode: (m) => { prefs.cursorMode = m; savePrefs(); }, disarm: () => { setDrawLock(false); arm(null); }, target: opts.cursorTarget, cleanups: offs }) : null;
   const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs, target: opts.cursorTarget });
   offs.push(chart.on('draw:tool', (p) => { sync((p as { tool: string | null }).tool); }));
   for (const ev of ['draw:select', 'drawing:select', 'drawing:change', 'draw:add', 'draw:remove', 'draw:update', 'draw:paste', 'draw:cut'] as const) {
@@ -1005,7 +1014,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   applyMagnet();
   applyStay();
-  modes.apply();
+  modes.apply(); cursors?.apply();
   build();
   fold.apply();
 
@@ -1022,7 +1031,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       savePrefs();
       applyMagnet();
       applyStay();
-      modes.apply();
+      modes.apply(); cursors?.apply();
       build();
       fold.apply();
     },

@@ -82,6 +82,15 @@ All notable changes to OpenAlgo Charts.
   Escape or picking a drawing tool ends the mode. Widget tier +633 B Brotli,
   draw tier +59 B (two glyphs), chart-only import unchanged.
 
+- **Cursor modes and the eraser on the rail.** `rail.cursors` makes the
+  cursor button a group: a cross, a dot, a plain arrow with no crosshair
+  lines, a presenter's ring under the pressed pointer, and the drawing
+  controller's eraser. The crosshair's new `lines` canvas option (default
+  true) is what the arrow turns off; its axis tags still follow the pointer.
+  `chromeCursor(id)` makes a CSS cursor from a chrome glyph, as `toolCursor`
+  does from a tool's. Base engine +70 B Brotli, draw tier +37 B, widget tier
+  +863 B; chart-only import 70 B smaller.
+
 ## 2.7.5
 
 2026-11-24

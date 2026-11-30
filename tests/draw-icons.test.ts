@@ -42,7 +42,7 @@ const CHROME_ID_LIST = [
   // Shipped through 2.5.9.
   'cursor', 'magnet', 'lock', 'unlock', 'eye', 'eye-off', 'star', 'star-filled', 'trash', 'settings',
   'undo', 'redo', 'copy', 'paste', 'duplicate', 'front', 'back', 'text', 'chevron-down', 'chevron-right',
-  'close', 'plus', 'minus', 'search', 'zoom-in', 'zoom-out', 'grid', 'link', 'unlink', 'camera', 'download',
+  'close', 'plus', 'minus', 'search', 'zoom-in', 'zoom-out', 'cursor-dot', 'cursor-demo', 'grid', 'link', 'unlink', 'camera', 'download',
   // Capture, navigation and the grid of charts.
   'capture-grid', 'chevron-up', 'chevron-left', 'chevrons-left', 'chevrons-right', 'check', 'more', 'grip', 'refresh', 'swap',
   'layout', 'maximize', 'restore', 'fullscreen', 'fullscreen-exit',

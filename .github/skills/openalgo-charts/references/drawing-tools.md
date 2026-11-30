@@ -233,6 +233,7 @@ raw path data may do the same, and loses only the fill if it does not.
 | `iconSvg(id, opts?)` / `chromeIconSvg(id, opts?)` | A complete inline `<svg>` string in `currentColor`, the accent included; `size` in px or `'1em'` (an `IconSvgOptions`). Throws on an unknown id |
 | `iconSprite(ids?)` / `iconUse(id, opts?)` | One hidden symbol sheet (ids `oac-icon-<id>`, `ICON_SYMBOL_PREFIX`) and the per-glyph `<use>`; symbols carry no stroke weight, so it inherits from the frame, and an accent carries only `fill="currentColor" stroke="none"` |
 | `toolCursor(id, opts?)` | A CSS `cursor` value carrying the glyph over a contrasting halo, its accent filled; `size` 1..128 (default 20), `hotspot` (default the centre), `color`, `halo`, `fallback` (a `ToolCursorOptions`) |
+| `chromeCursor(id, opts?)` | The same kind of cursor from a chrome glyph (`CHROME_ICONS`), for a mode of the pointer rather than a tool: the eraser, the dot cursor. Same options |
 
 The chrome ids a host may code against, besides the chart types, are
 (the 29 of the first row since 2.5.9, the rest since 2.5.10):

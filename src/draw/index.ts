@@ -122,7 +122,7 @@ export {
   type IconAttrs, type LayoutIconSlot,
 } from './icons';
 export {
-  iconSvg, chromeIconSvg, iconSprite, iconUse, toolCursor, ICON_SYMBOL_PREFIX,
+  iconSvg, chromeIconSvg, iconSprite, iconUse, toolCursor, chromeCursor, ICON_SYMBOL_PREFIX,
   type IconSvgOptions, type ToolCursorOptions,
 } from './icon-svg';
 

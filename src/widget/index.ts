@@ -105,6 +105,7 @@ export type {
 
 export { mountRail, toolGlyph, toolName, sanitizeRailPrefs, RAIL_GROUPS, MAGNET_MODES, RAIL_PREFS_KEY } from './rail';
 export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailMetrics, RailFlyoutStyle } from './rail';
+export type { RailCursorMode } from './rail-cursors';
 
 export { mountTopbar, chartTypeChoices, chartTypeLabel, intervalLabel, CHART_TYPE_LABELS, SEARCH_DEBOUNCE_MS } from './topbar';
 export type { TopbarOptions, TopbarHandle, TopbarState, SymbolMatch, SymbolSearch } from './topbar';

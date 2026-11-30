@@ -728,6 +728,8 @@ export const CHROME_ICONS: Readonly<Record<string, string>> = {
   search: 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3',
   'zoom-in': 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3M5 7h4M7 5v4',
   'zoom-out': 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3M5 7h4',
+  'cursor-dot': 'M7 8h2M8 7v2M8 3v2M8 11v2M3 8h2M11 8h2',
+  'cursor-demo': 'M8 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM6 5l5 3-2 1-1 3z',
   grid: 'M2 2h12v12H2zM2 8h12M8 2v12',
   // Two half links and the bar between them; unlinked drops the bar and
   // marks the break.
