@@ -98,6 +98,11 @@ All notable changes to OpenAlgo Charts.
   fill colour, a gradient fill and their own dash, and a label can sit on a
   box in its colour. Draw tier +1.67 kB Brotli, chart-only import unchanged.
 
+- **Merge a study into a neighbouring pane.** A study's right-click menu has
+  `ind-merge-up` and `ind-merge-down`, which move it into the pane above or
+  below, so two studies read on one scale; with `movablePrimaryPane` the
+  merged pane can then go above the candles.
+
 ## 2.7.5
 
 2026-11-24

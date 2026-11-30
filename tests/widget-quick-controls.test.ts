@@ -190,12 +190,26 @@ describe('a study placed and stacked from its menu', () => {
     expect(widget.chart.indicators().map(i => i.id)).toEqual([first.id, second.id]);
   });
 
+  it('merges a study into the study pane above or below it, never into the price pane', () => {
+    const widget = make();
+    const rsi = widget.chart.addIndicator('rsi');
+    const macd = widget.chart.addIndicator('macd');
+    expect(rsi.paneIndex).not.toBe(macd.paneIndex);
+    // The pane above the first study is the price pane, which a study on its own scale is not offered.
+    expect(ids(widget, on(rsi.id))).not.toContain('ind-merge-up');
+    expect(ids(widget, on(rsi.id))).toContain('ind-merge-down');
+    expect(ids(widget, on(macd.id))).not.toContain('ind-merge-down');
+    run(widget, on(macd.id), 'ind-merge-up');
+    expect(macd.paneIndex).toBe(rsi.paneIndex);
+    expect(widget.chart.panes()).toHaveLength(2);
+  });
+
   it('withholds every placement row from a study its host pinned', () => {
     const widget = make();
     const ema = widget.chart.addIndicator('ema');
     widget.chart.addIndicator('sma');
     ema.setPolicy({ movable: false });
-    expect(ids(widget, on(ema.id)).filter(id => /^ind-(new-pane|price-pane|forward|backward)$/.test(id))).toEqual([]);
+    expect(ids(widget, on(ema.id)).filter(id => /^ind-(new-pane|price-pane|merge-up|merge-down|forward|backward)$/.test(id))).toEqual([]);
   });
 });
 

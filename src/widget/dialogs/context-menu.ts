@@ -447,6 +447,16 @@ function indicatorEntries(ctx: WidgetContext, inst: ReturnType<Chart['indicators
       rows.push({ id: 'ind-price-pane', label: widgetText(ctx, 'Move {name} to the price pane', name),
         run: () => { if (!chart.moveIndicator(inst.id, chart.primaryPaneIndex())) failed(); } });
     }
+    // Into a neighbouring study pane, to read on one scale with its studies.
+    // The price pane is offered only to an overlay, for the reason above.
+    const overlay = getIndicator(inst.indicatorId)?.placement === 'onchart';
+    for (const [id, to, label, fallback] of [
+      ['ind-merge-up', inst.paneIndex - 1, 'schema.ui.mergeUp', 'Merge {name} into the pane above'],
+      ['ind-merge-down', inst.paneIndex + 1, 'schema.ui.mergeDown', 'Merge {name} into the pane below'],
+    ] as const) {
+      if (inst.paneIndex === pricePane || to < 0 || to >= chart.panes().length || (to === pricePane && !overlay)) continue;
+      rows.push({ id, label: widgetText(ctx, label, name, fallback), run: () => { if (!chart.moveIndicator(inst.id, to)) failed(); } });
+    }
     // Later in the list paints on top.
     const at = peers.indexOf(inst);
     if (at < peers.length - 1) rows.push({ id: 'ind-forward', label: widgetText(ctx, 'Bring {name} forward', name),

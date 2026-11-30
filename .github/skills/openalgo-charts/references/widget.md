@@ -119,6 +119,9 @@ or full screen hides it. The same release adds, with no option, placement rows o
 `chart.moveIndicator` and `chart.reorderIndicator`. A study whose descriptor is not
 `onchart` is never offered the price pane, and `policy.movable === false` withholds all
 four. `ind-remove` stays the last of a study's rows.
+`ind-merge-up` and `ind-merge-down` move a study into the pane above or below it, to read on one
+scale with the studies there; they follow the same rules (no price pane for a study that is not
+`onchart`, none at all from the price pane or under `policy.movable === false`).
 
 Since 2.7.5 the right-click menu has a `chart-reset` row ("Reset view") after `chart-fit`,
 which runs `chart.resetScale()` and is disabled with `zoomEnabled: false`. A host that
