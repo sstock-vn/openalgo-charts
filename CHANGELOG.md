@@ -40,6 +40,12 @@ All notable changes to OpenAlgo Charts.
   of the small entry box. Default unchanged. Widget tier +800 B Brotli,
   chart-only import unchanged.
 
+- **The view can be kept on the data.** `timeScale.minVisibleBars` keeps that
+  many bars in view through a pan, inertia, a zoom and an explicit range,
+  so a drag past the newest bar (or a saved view taken there and restored
+  after a reload) no longer leaves an empty chart with no time or price
+  labels. Default 0, unchanged. Base engine +23 B Brotli, chart-only import +93 B.
+
 ## 2.7.5
 
 2026-11-24

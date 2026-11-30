@@ -478,6 +478,12 @@ fits all loaded bars. The count does not change history requests or discard load
 Apply a host's custom viewport after loading data when it should take precedence. The
 widget's ordinary load views use the configured count.
 
+`timeScale.minVisibleBars` (default `0`, off) keeps that many bars of the data in view
+through a pan, inertia, a zoom and `setVisibleLogicalRange`, the newest ones against
+the left edge and the oldest against the right. Off, the view can leave the data
+altogether: an empty pane with no time or price labels, which a widget with `persist`
+restores as it was after a reload.
+
 The Axes / Navigation settings fields include `navigation.panEnabled`,
 `navigation.zoomEnabled`, `navigation.mousePan` and
 `navigation.defaultVisibleBars`, plus `navigation.defaultBarSpacing`. They round-trip through `readChartSettings` /
