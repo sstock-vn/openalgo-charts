@@ -156,9 +156,9 @@ function sampleFor(field: SettingsField): unknown {
 // ── every tool ────────────────────────────────────────────────────────────
 
 describe('every built-in tool declares a settings schema', () => {
-  it('registers 90 tools, each with at least one field', () => {
+  it('registers 97 tools, each with at least one field', () => {
     const tools = registeredDrawingTools();
-    expect(tools.length).toBe(90);
+    expect(tools.length).toBe(97);
     for (const t of tools) {
       expect(t.settings, t.id).toBeDefined();
       expect(t.settings?.fields.length, t.id).toBeGreaterThan(0);
@@ -198,7 +198,7 @@ describe('every built-in tool declares a settings schema', () => {
 
   it('marks the tools whose text is their content, and only those', () => {
     const content = BUILTIN_DRAWING_TOOLS.filter((t) => t.settings?.textIsContent === true).map((t) => t.id).sort();
-    expect(content).toEqual(['balloon', 'callout', 'comment', 'note', 'price-note', 'signpost', 'table', 'text']);
+    expect(content).toEqual(['anchored-text', 'balloon', 'callout', 'comment', 'note', 'price-note', 'signpost', 'table', 'text']);
   });
 
   it('gives every content tool a default text to start from', () => {

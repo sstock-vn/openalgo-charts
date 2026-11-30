@@ -19,6 +19,12 @@ export interface GeometryPath {
   /** False permits fill polygons without introducing visible end caps. */
   stroke?: boolean;
   color?: string | undefined;
+  /** This path's fill, over the drawing's fill colour; the drawing's fill switch and opacity still apply. */
+  fillColor?: string | undefined;
+  /** A fill that runs from one colour at `from` to the other at `to`, in place of a flat one. */
+  fillGradient?: { from: ScreenPoint; to: ScreenPoint; colors: readonly [string, string] } | undefined;
+  /** This path's stroke dash, over the drawing's line style: a guide line beside the solid legs. */
+  dash?: 'solid' | 'dashed' | 'dotted' | undefined;
 }
 interface GeometryArc {
   center: ScreenPoint;
@@ -47,6 +53,8 @@ export interface GeometryLabel {
   gap?: number;
   /** The text size in CSS px, where the drawing's own text sets none. */
   size?: number;
+  /** Set on a filled box in the label's colour, the text in white: a point's letter, a ratio's value. */
+  box?: boolean;
 }
 export interface DrawingGeometry { paths: GeometryPath[]; labels?: GeometryLabel[] }
 /** Builds from media-px anchors, as many as the tool declares (`ToolAnchors`). */
@@ -245,11 +253,22 @@ export function paintGeometry(c: DrawContext, geometry: DrawingGeometry): void {
     if (path.fill === true && style.fill === true) {
       ctx.save();
       ctx.globalAlpha *= Math.max(0, Math.min(1, style.fillOpacity ?? 0.12));
-      ctx.fillStyle = style.fillColor ?? style.color;
+      const g = path.fillGradient;
+      if (g !== undefined && finitePoint(g.from) && finitePoint(g.to)) {
+        const gradient = ctx.createLinearGradient(g.from.x * dpr, g.from.y * dpr, g.to.x * dpr, g.to.y * dpr);
+        gradient.addColorStop(0, g.colors[0]);
+        gradient.addColorStop(1, g.colors[1]);
+        ctx.fillStyle = gradient;
+      } else ctx.fillStyle = path.fillColor ?? style.fillColor ?? style.color;
       ctx.fill('evenodd');
       ctx.restore();
     }
-    if (path.stroke !== false) { ctx.strokeStyle = path.color ?? style.color; ctx.stroke(); }
+    if (path.stroke !== false) {
+      ctx.strokeStyle = path.color ?? style.color;
+      if (path.dash !== undefined) ctx.setLineDash(dashFor(path.dash, dpr));
+      ctx.stroke();
+      if (path.dash !== undefined) ctx.setLineDash(dashFor(style.lineStyle, dpr));
+    }
   }
   const text = c.drawing.text, font = textOf(c.drawing);
   ctx.textAlign = 'left';
@@ -296,6 +315,11 @@ export function paintGeometry(c: DrawContext, geometry: DrawingGeometry): void {
       if (!placed) continue;
     }
     ctx.fillStyle = text?.color ?? label.color ?? style.color;
+    if (label.box === true) {
+      // The box takes the label's colour and the text goes white on it, so it reads on any chart.
+      ctx.fillRect((x - 4) * dpr, (y - em - 2) * dpr, (width + 8) * dpr, (em + 5) * dpr);
+      ctx.fillStyle = '#ffffff';
+    }
     ctx.fillText(label.text, x * dpr, y * dpr);
     if (label.ring === true) {
       // Solid whatever the line's dash.

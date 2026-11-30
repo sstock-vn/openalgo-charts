@@ -985,7 +985,7 @@ describe('drawing links', () => {
 describe('the settings schema', () => {
   it('offers the anchor field on exactly the tools that can be anchored to the screen', () => {
     const viewport = BUILTIN_DRAWING_TOOLS.filter(t => t.viewport === true).map(t => t.id).sort();
-    expect(viewport).toEqual(['ellipse', 'rectangle', 'table', 'text']);
+    expect(viewport).toEqual(['anchored-text', 'ellipse', 'rectangle', 'table', 'text']);
     const offering = BUILTIN_DRAWING_TOOLS.filter(t => drawingSettingsSchema(t.id).fields.some(f => f.path === 'space')).map(t => t.id).sort();
     expect(offering).toEqual(viewport);
     expect(SPACE_FIELD.options?.map(o => o.value)).toEqual(['data', 'viewport']);

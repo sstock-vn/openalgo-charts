@@ -91,6 +91,13 @@ All notable changes to OpenAlgo Charts.
   does from a tool's. Base engine +70 B Brotli, draw tier +37 B, widget tier
   +863 B; chart-only import 70 B smaller.
 
+- **Seven more drawing tools.** `arrow-marker`, `anchored-text` (text pinned to
+  the screen, through a descriptor's new `placeIn: 'viewport'`),
+  `triangle-pattern`, `three-drives`, `projection`, `pitchfan` and
+  `gann-square-fixed`, 97 tools in all. Geometry paths can now carry their own
+  fill colour, a gradient fill and their own dash, and a label can sit on a
+  box in its colour. Draw tier +1.67 kB Brotli, chart-only import unchanged.
+
 ## 2.7.5
 
 2026-11-24

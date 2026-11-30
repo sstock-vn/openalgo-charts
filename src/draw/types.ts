@@ -445,6 +445,12 @@ export interface DrawingTool {
    * was placed in. A tool whose drawing uses an anchor's height must not set it.
    */
   spansPanes?: boolean;
+  /**
+   * Where a pick places the drawing when the caller names no space:
+   * `'viewport'` pins it to the screen (the tool must allow `viewport`).
+   * Default the data.
+   */
+  placeIn?: 'viewport';
   /** Opt in only when the geometry defines a numeric level or band at one time. */
   alertValue?(context: DrawingValueContext, level?: string): Omit<AlertDrawingValue, 'paneIndex'> | undefined;
   /** Named boundaries or active rungs, for a host's explicit level selector. */

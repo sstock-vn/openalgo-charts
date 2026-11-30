@@ -274,7 +274,7 @@ export class DrawingController {
     if (toolId !== null && !hasDrawingTool(toolId)) {
       throw new Error(`openalgo-charts: unknown drawing tool "${toolId}"`);
     }
-    const space: DrawingSpace = toolId !== null && options.space === 'viewport' ? 'viewport' : 'data';
+    const space: DrawingSpace = toolId !== null && (options.space ?? (hasDrawingTool(toolId) && getDrawingTool(toolId).placeIn === 'viewport' ? 'viewport' : 'data')) === 'viewport' ? 'viewport' : 'data';
     if (space === 'viewport' && !viewportDrawingTool(toolId as string)) {
       throw new Error(`openalgo-charts: drawing tool "${toolId}" cannot be anchored to the viewport`);
     }

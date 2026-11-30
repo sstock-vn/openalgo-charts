@@ -423,6 +423,16 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   'fib-speed-resistance-arcs': link(10, 14, 20, 4, 2, 2) + 'M3.5 7.5a9 9 0 0 1 13 13M6.5 10.5a4 4 0 0 1 7 7' + ring(10, 14) + ring(20, 4),
   'gann-square': 'M17.5 4.5h-13v13M6.5 19.5h13v-13M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15'
     + link(4.5, 19.5, 19.5, 4.5, 2, 2) + ring(4.5, 19.5) + ring(19.5, 4.5),
+  // About its corner: the frame's two sides and its two arcs.
+  'gann-square-fixed': 'M4.5 17.5v-13M6.5 19.5h13M4.5 9.5a10 10 0 0 1 10 10M4.5 4.5a15 15 0 0 1 15 15' + ring(4.5, 19.5),
+  // Rays out of the pivot through the handle's ends and middle.
+  pitchfan: link(4.5, 12, 19.5, 12, 4) + link(4.5, 12, 19.5, 3.5, 4) + link(4.5, 12, 19.5, 20.5, 4) + 'M16.5 5.5v13' + ring(4.5, 12),
+  // A sector swept about its centre.
+  projection: 'M4.5 19.5L8.5 5a15 15 0 0 1 9.5 8z',
+  // A broad head on a tapering shaft.
+  'arrow-marker': 'M4 20l9-8.5-1.5-1.5L19.5 4.5l-3.5 9-1.5-1.5L4.5 20.5z',
+  // Text with a pin: it keeps its place on the screen.
+  'anchored-text': 'M5 7V4.5h11V7M10.5 4.5v15M8 19.5h5M17.5 13.5v6M15.5 13.5h4',
   // The tool's own figure: a square as tall as the unit arcs, which stand on
   // its bottom corners, arcs a third as high on the same base, and the wall
   // at half. The half rings under a pole it replaced read as an umbrella.
@@ -468,6 +478,10 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   'xabcd-pattern': harmonic(18.5, 3.5, 16.5, 6.5, 20.5) + link(7.75, 3.5, 16.25, 6.5, PIVOT, PIVOT),
   'abcd-pattern': zigzag([[3.5, 4], [9, 15], [15, 8], [20.5, 20]])
     + link(3.5, 4, 15, 8, PIVOT, PIVOT) + link(9, 15, 20.5, 20, PIVOT, PIVOT),
+  // Four turns, and the two sides run on from C and D to where they meet.
+  'triangle-pattern': zigzag([[3.5, 4.5], [8, 19.5], [13, 9], [16, 15]]) + link(13, 9, 20.4, 12.5, PIVOT) + link(16, 15, 20.4, 12.5, PIVOT),
+  // Three rising drives, the dotted joins between their ends left out at this size.
+  'three-drives': zigzag([[3.5, 20.5], [7, 13], [9.5, 17], [13, 9], [15.5, 13], [20.5, 3.5]]),
   'elliott-impulse': count([[3.5, 20.5], [7, 16], [10.5, 19], [13.5, 12], [17, 15.5], [20.5, 11.5]], '1', '5'),
   'elliott-correction': count([[3.5, 11.5], [9, 18], [15, 14], [20.5, 20.5]], 'A', 'C'),
   'elliott-triangle': count([[3.5, 11.5], [7, 20.5], [10.5, 13], [13.5, 19], [17, 14.5], [20.5, 17.5]], 'A', 'E'),

@@ -114,11 +114,11 @@ describe('a tool box covers every point the tool calls a hit', () => {
     // Rays out of the anchors in every direction, or geometry read off the
     // bars: nothing a box short of the whole plot can hold.
     expect(left).toEqual([
-      'anchored-vwap', 'cross-line', 'dedekind-tessellation', 'disjoint-channel', 'fib-circles', 'fib-extension-two-point',
+      'anchored-vwap', 'arrow-marker', 'cross-line', 'dedekind-tessellation', 'disjoint-channel', 'fib-circles', 'fib-extension-two-point',
       'fib-speed-resistance-arcs', 'fib-speed-resistance-fan', 'fib-spiral', 'fib-wedge', 'fixed-range-volume-profile',
-      'flat-top-bottom', 'gann-square', 'golden-sonic', 'golden-supersonic', 'icon-stamp', 'info-line',
-      'inside-pitchfork', 'modified-schiff-pitchfork', 'pitchfork', 'regression-channel', 'schiff-pitchfork', 'sonic',
-      'supersonic', 'trend-angle', 'trend-fib-time',
+      'flat-top-bottom', 'gann-square', 'gann-square-fixed', 'golden-sonic', 'golden-supersonic', 'icon-stamp', 'info-line',
+      'inside-pitchfork', 'modified-schiff-pitchfork', 'pitchfan', 'pitchfork', 'projection', 'regression-channel', 'schiff-pitchfork', 'sonic',
+      'supersonic', 'trend-angle', 'trend-fib-time', 'triangle-pattern',
     ]);
     expect(covered.length).toBe(BUILTIN_DRAWING_TOOLS.length - left.length);
   });

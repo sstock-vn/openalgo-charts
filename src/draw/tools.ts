@@ -37,6 +37,7 @@ import { insidePolygon } from './advanced-shared';
 import { ADVANCED_LINE_TOOLS } from './advanced-lines';
 import { ADVANCED_GEOMETRY_TOOLS } from './advanced-geometry';
 import { PATTERN_DRAWING_TOOLS } from './pattern-tools';
+import { EXTRA_DRAWING_TOOLS } from './extra-tools';
 import { registerDrawingTool, LINE_SETTINGS } from './registry';
 import {
   OPACITY_FIELD, applyStroke, withFill, label, grouped, arrowHead, tintOf, shapeLabel, shapeBounds,
@@ -767,6 +768,7 @@ export const BUILTIN_DRAWING_TOOLS: readonly DrawingTool[] = [
   ...ADVANCED_GEOMETRY_TOOLS,
   ...PATTERN_DRAWING_TOOLS,
   ANCHORED_VWAP, FIXED_RANGE_VOLUME_PROFILE,
+  ...EXTRA_DRAWING_TOOLS,
 ];
 
 let _registered = false;

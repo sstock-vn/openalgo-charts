@@ -360,6 +360,13 @@ list in the unit test, since hosts name these ids in their own code.
 | Patterns | `head-shoulders` | 7 | 7 | |
 | Analysis | `anchored-vwap` | 1 | 1 | |
 | Analysis | `fixed-range-volume-profile` | 2 | 2 | |
+| Arrows | `arrow-marker`: a filled arrow, a fine tail widening to a broad head | 2 | 2 | |
+| Text / notes | `anchored-text`: the text tool pinned to the screen (`placeIn: 'viewport'`) | 1 | 1 | |
+| Patterns | `triangle-pattern`: A to D, the sides A to C and B to D run on, dotted, to their apex, the triangle shaded | 4 | 4 | |
+| Patterns | `three-drives`: three drives and two corrections, each drive's dotted join labelled with its run over the correction | 7 | 7 | |
+| Forecasting | `projection`: a sector about the first anchor, its radius to the second, swept towards the third | 3 | 3 | |
+| Pitchforks | `pitchfan`: the pitchfork's levels as rays from the pivot, each band shaded in its level's colour | 3 | 3 | |
+| Gann | `gann-square-fixed`: a square of fixed proportions about the first anchor, the second on its first arc | 2 | 2 | |
 
 Those five are the only shortcuts. `registeredDrawingTools()` returns every descriptor (`id`, `name`, `points`, `shortcut`, `defaultStyle`); `BUILTIN_DRAWING_TOOLS` is the same list in toolbar order.
 
@@ -743,6 +750,7 @@ Five optional descriptor fields change *placement*; `progressive` also changes w
 | `progressive: true` | Paint the tool itself while it is placed, from its second anchor on, in place of the dashed guide. Only for a `draw` that paints whatever anchors it is given, from two up to `points`; the finished tool may take any number. The Elliott counts set it. |
 | `angleLock: true` | Shift snaps the free end of a two-anchor tool to 45 degree steps on screen, while placing and while dragging a handle. The line family sets it; a rectangle's opposite corner is not a line end, so shapes leave it off. |
 | `spansPanes: true` | Placed by time alone, so the drawing paints, and is grabbed, in every pane, while its anchor's price stays in the pane it was placed in (a drag or handle from another pane moves only the time). The vertical line sets it; a tool whose geometry reads an anchor's height must not. |
+| `placeIn: 'viewport'` | A pick places the drawing pinned to the screen when the caller names no space (`setTool(id)` alone); the tool must allow `viewport`. `anchored-text` sets it |
 | `expand(clicked, { barSeconds, visibleBars, toPixel?, fromPixel? })` | Turn the clicked anchors into the full anchor set, so fewer clicks can drop a complete editable default. Every returned point stays a draggable handle. `toPixel` / `fromPixel` are present only when the host can map coordinates; a tool that sizes in pixels falls back to chart units without them. |
 | `constrain(points, handle)` | The anchors to keep after one moved: `handle` is the dragged index, or `null` for a `points` patch. Pure. The position tools reflect the level that was NOT moved across the entry when both land on one side, so the one under the hand stays put. |
 
