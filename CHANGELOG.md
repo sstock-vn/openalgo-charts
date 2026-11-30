@@ -103,6 +103,13 @@ All notable changes to OpenAlgo Charts.
   below, so two studies read on one scale; with `movablePrimaryPane` the
   merged pane can then go above the candles.
 
+- **Axis tags can read the last bar on screen.** `setCanvasOptions({ scales:
+  { valuesAt: 'visible' } })` tags each series' value at the last bar on
+  screen, coloured by that bar, so a chart scrolled back into history labels
+  what it shows; the last-price line and its tag stay on the latest price,
+  and a histogram (a volume) then carries no last-price line. Default
+  `'latest'`, unchanged. Base engine +169 B Brotli, chart-only import +214 B.
+
 ## 2.7.5
 
 2026-11-24

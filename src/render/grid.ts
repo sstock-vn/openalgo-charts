@@ -177,6 +177,12 @@ export interface ScaleCanvasOptions {
   fontSize?: number;
   /** Axis line and tick colour. Unset falls back to `theme.axisLine`. */
   lineColor?: string;
+  /**
+   * Which bar the axis tags read: `'latest'` (the default), or `'visible'`,
+   * the last bar on screen, so a chart scrolled back into history tags the
+   * values it shows. The last-price line and its tag stay on the latest price.
+   */
+  valuesAt?: 'latest' | 'visible';
 }
 
 /** Bounds of the "Scales: Text" size control. */

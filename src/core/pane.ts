@@ -39,7 +39,6 @@ import type { PriceScaleState } from '../model/chart-state';
 import { PriceAxisLayout, isPriceScaleId, type PriceAxisPlacement, type PriceAxisSide, type PriceAxisSlot } from '../model/price-axis-layout';
 import { computeGridLines, drawGrid, resolveGridStyle, resolveScaleStyle, type CanvasOptions } from '../render/grid';
 import { getChartType, registeredChartTypes, type SeriesRenderContext } from '../model/chart-type-registry';
-import type { SeriesStyle } from '../render/series-style';
 import { lodActive, lodColumnWidth, lodKind } from '../model/conflation';
 import { createSeriesDrawItems, type LodRequest, type SeriesDrawItems } from '../render/draw-items';
 import { announcingHost, createHitBoxes, inHitBox } from '../render/hit-boxes';
@@ -51,7 +50,7 @@ import {
   type SessionClockOptions, type BarCountdownOptions, type AxisStyle,
 } from '../render/axis';
 import { crosshairTagWidth, drawCrosshair, drawCrosshairTag, resolveCrosshairStyle } from '../render/crosshair';
-import { isInvisible } from '../render/pill';
+import { seriesValueTags, type LastPriceEntry, type ValueTag } from './pane-value-tags';
 import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
 import { PaneLegend } from '../primitives/pane-legend';
 import { backendDegradation, type IRenderBackend, type RendererFallbackReason } from '../render/backend';
@@ -141,21 +140,6 @@ export interface PaneRenderContext {
   stackSlot?(entry: string): SeriesRecord | undefined;
 }
 
-/**
- * The one colour that stands for a series, for a tag that is too small to carry
- * more than one. Line-family series say it outright; a candle or bar family says
- * it per direction, so the current bar picks the side.
- *
- * Undefined means the series has no colour of its own to borrow, and no tag is
- * worth inventing one for.
- */
-function seriesTagColor(style: SeriesStyle, up: boolean): string | undefined {
-  if (typeof style.color === 'string') return style.color;
-  const directional = up ? style.upColor : style.downColor;
-  if (typeof directional === 'string') return directional;
-  if (typeof style.closeColor === 'string') return style.closeColor;
-  return undefined;
-}
 
 /** Where a z-order band paints, back to front; the series band sits between 1 and 2. */
 const HIT_RANK: Record<ZOrder, number> = { bottom: 0, normal: 2, top: 3 };
@@ -203,11 +187,6 @@ function drawPrimitive(p: IPrimitive, g: CanvasRenderingContext2D, rc: Primitive
 const SPAN: VisibleSpan = { start: 0, lastTime: 0 };
 const LOD: LodRequest = { kind: 'ohlc', dpr: 1, factor: 1 };
 
-/** The instrument's last bar, for the last-price line and its axis tag. */
-interface LastPriceEntry { close: number; up: boolean; showLine: boolean; showTag: boolean }
-
-/** Another series' last value, tagged on the strip its scale is drawn in. */
-interface ValueTag { price: number; color: string; scaleId: PriceScaleId }
 
 /**
  * The renderers the level of detail may hand merged bars to: the built-in ones,
@@ -1234,7 +1213,7 @@ export class Pane {
    */
   private _paintSeriesPass(g: CanvasRenderingContext2D, ctx: PaneRenderContext, layout: PlotLayout, open: boolean,
     prc: PrimitiveRenderContext, slotted: Map<IPrimitive, SeriesRecord> | null, target: CanvasRenderingContext2D | undefined,
-  ): { readout: PriceScale; lastEntry: LastPriceEntry | null; valueTags: ValueTag[] } {
+  ): { readout: PriceScale; lastEntry: LastPriceEntry | null; valueTags: ValueTag<PriceScaleId>[] } {
     const dpr = ctx.dpr;
     // series (registry-driven: the core never switches on type)
     const range = ctx.timeScale.visibleRange();
@@ -1249,7 +1228,7 @@ export class Pane {
     let lastEntry: LastPriceEntry | null = null;
     // Every visible axis describes its own sources, even when the pane's main
     // readout belongs to the other side or a hidden scale.
-    const valueTags: ValueTag[] = [];
+    const valueTags: ValueTag<PriceScaleId>[] = [];
     // The level of detail is decided once for the frame: every series shares
     // the time scale, so they all cross the threshold together.
     const spacing = ctx.timeScale.barSpacing;
@@ -1293,28 +1272,13 @@ export class Pane {
       const rc: SeriesRenderContext = { plotHeight: layout.plotHeight, maxVolume, theme: ctx.theme };
       if (target === undefined) this._backend.drawSeries(entry, items, priceToY, drawSpacing, dpr, s.style, rc);
       else entry.draw(g, items, priceToY, drawSpacing, dpr, s.style, rc);
-      const last = ctx.dataLayer.lastIndexedBar(s.dataId);
-      if (last !== null) {
-        const color = seriesTagColor(s.style, last.bar.close >= last.bar.open);
-        if (s === instrument && lastEntry === null) {
-          // The first price series on the readout scale is the instrument, and
-          // it owns the last-price line and the countdown tag.
-          lastEntry = {
-            close: last.bar.close,
-            up: last.bar.close >= last.bar.open,
-            showLine: s.style.priceLineVisible !== false,
-            showTag: s.style.lastValueVisible !== false && (color === undefined || !isInvisible(color)),
-          };
-        } else if (s.style.lastValueVisible !== false) {
-          // A plot that is currently `na` writes NaN rather than dropping the
-          // point, and a tag for it would either be blank or, worse, the stale
-          // value from whenever the line last had one. A flipped Supertrend's
-          // dormant half shows no tag, which is the honest answer.
-          if (color !== undefined && !isInvisible(color) && Number.isFinite(last.bar.close)) {
-            valueTags.push({ price: last.bar.close, color, scaleId: s.scaleId });
-          }
-        }
-      }
+      // The first price series on the readout scale is the instrument, and it
+      // owns the last-price line and the countdown tag.
+      const onScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' ? items[items.length - 1]?.bar : undefined;
+      // Reading the bar on screen, a histogram (a volume) is a value like any study's, with no last-price line.
+      const owns: boolean = s === instrument && lastEntry === null && !(onScreen !== undefined && s.type === 'histogram');
+      lastEntry = seriesValueTags(s, owns, ctx.dataLayer.lastIndexedBar(s.dataId), onScreen, valueTags,
+        { up: ctx.theme.lastPriceUp, down: ctx.theme.lastPriceDown }) ?? lastEntry;
       this._paintSlot(slotted, s, g, prc, ctx, target);
     }
     return { readout, lastEntry, valueTags };
@@ -1322,7 +1286,7 @@ export class Pane {
 
   /** The tick ladder of each axis strip, with the value tags that fit beside the readout tag. */
   private _paintAxisLadders(g: CanvasRenderingContext2D, layout: PlotLayout, dpr: number, slots: readonly PriceAxisSlot[],
-    valueTags: readonly ValueTag[], last: LastPriceEntry | null, lastTagOn: (scale: PriceScale) => boolean,
+    valueTags: readonly ValueTag<PriceScaleId>[], last: LastPriceEntry | null, lastTagOn: (scale: PriceScale) => boolean,
     countdown: BarCountdownOptions | undefined, axisStyle: AxisStyle): void {
     // Resolve each strip independently: equal prices on opposite scales do not
     // overlap. The readout tag outranks series tags, which outrank axis ticks.

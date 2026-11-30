@@ -478,6 +478,10 @@ fits all loaded bars. The count does not change history requests or discard load
 Apply a host's custom viewport after loading data when it should take precedence. The
 widget's ordinary load views use the configured count.
 
+`setCanvasOptions({ scales: { valuesAt: 'visible' } })` makes the price-axis value tags read the last bar on
+screen instead of the latest one (default `'latest'`); the instrument's last-price line and tag stay on the latest
+price, with the on-screen value tagged beside them, and a histogram carries no last-price line in that mode.
+
 `timeScale.minVisibleBars` (default `0`, off) keeps that many bars of the data in view
 through a pan, inertia, a zoom and `setVisibleLogicalRange`, the newest ones against
 the left edge and the oldest against the right. Off, the view can leave the data
