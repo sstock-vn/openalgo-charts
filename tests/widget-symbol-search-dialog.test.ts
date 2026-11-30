@@ -56,6 +56,21 @@ describe('symbol search dialog', () => {
     expect(dialog(root)).toBeNull();
   });
 
+  it('lists what an empty search returns, on opening and after the field is cleared', async () => {
+    vi.useFakeTimers();
+    const { widget, root } = make();
+    const search = vi.fn(() => HITS);
+    openSymbolSearchDialog(widget.context, { search, onSelect: () => {} });
+    await vi.advanceTimersByTimeAsync(150);
+    expect(search).toHaveBeenCalledWith('', expect.anything());
+    expect(texts(root, '.oac-symbol-search .oac-symbol-picker__row .oac-symbol-picker__symbol')).toEqual(['HPG', 'HPA']);
+    const input = root.querySelector('.oac-symbol-search__input')!;
+    expect(input.getAttribute('placeholder')).toBe('Search');
+    input.value = 'hpg'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.value = ''; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    expect(root.querySelectorAll('.oac-symbol-search .oac-symbol-picker__row')).toHaveLength(2);
+  });
+
   it('says so when nothing matches instead of dropping the list', async () => {
     vi.useFakeTimers();
     const { widget, root } = make();

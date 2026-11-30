@@ -37,6 +37,7 @@ export function openSymbolSearchDialog(ctx: WidgetContext, options: SymbolSearch
   icon.innerHTML = chromeIconSvg('search');
   const input = h(doc, 'input', 'oac-symbol-search__input', {
     type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': widgetText(ctx, 'schema.ui.symbol', {}, 'Symbol'),
+    placeholder: widgetText(ctx, 'schema.ui.searchPlaceholder', {}, 'Search'),
   });
   input.value = options.initial ?? '';
   field.append(icon, input);
@@ -67,6 +68,7 @@ const SYMBOL_SEARCH_DIALOG_CSS = `
 .oac-widget .oac-symbol-search .oac-dialog__title{font-size:18px}
 .oac-widget .oac-symbol-search__field{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--oac-bd-soft);cursor:text}
 .oac-widget .oac-symbol-search__icon{display:flex;color:var(--oac-mut)}
+.oac-widget .oac-symbol-search .oac-symbol-search__input::placeholder{color:var(--oac-faint);text-transform:none}
 .oac-widget .oac-symbol-search .oac-symbol-search__input{flex:1 1 auto;min-width:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;color:var(--oac-tx);font:inherit;font-size:16px;text-transform:uppercase;padding:4px 0}
 .oac-widget .oac-symbol-search .oac-symbol-search__field>input[type=text].oac-symbol-search__input:focus-visible{border:0;box-shadow:none;outline:0}
 .oac-widget .oac-symbol-search__results{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}

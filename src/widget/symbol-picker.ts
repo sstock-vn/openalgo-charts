@@ -65,7 +65,8 @@ export interface SymbolPickerOptions {
   /**
    * Show the results inside this element, under column labels, instead of in a
    * list under the field: for a dialog that is itself the search. They stay
-   * until the field is cleared, and a search with no match says so.
+   * with the field empty too (what the search returns for no text), and a
+   * search with no match says so.
    */
   container?: HTMLElement;
 }
@@ -237,7 +238,7 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   const search = (value: string): void => {
     invalidate();
     query = value.trim();
-    if (query === '') { close(); return; }
+    if (query === '' && !inline) { close(); return; }
     category = '';
     expanded = null;
     hits = [];
@@ -305,7 +306,7 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   const offSymbol = ctx.bus.on('symbol', close);
   const offInterval = ctx.bus.on('interval', close);
   return {
-    open: (value?: string) => { if (destroyed) return; input.focus(); if (value !== undefined) input.value = value; if (input.value.trim() !== '') search(input.value); },
+    open: (value?: string) => { if (destroyed) return; input.focus(); if (value !== undefined) input.value = value; if (inline || input.value.trim() !== '') search(input.value); },
     canCommitRaw: () => !searching && visible.length === 0,
     close,
     destroy: () => { if (destroyed) return; destroyed = true; close(); offSymbol(); offInterval(); input.removeEventListener('input', onInput); input.removeEventListener('keydown', onKey); input.removeEventListener('blur', onBlur); },

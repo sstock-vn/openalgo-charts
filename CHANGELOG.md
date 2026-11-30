@@ -37,8 +37,9 @@ All notable changes to OpenAlgo Charts.
   then says when nothing matches rather than closing. With
   `symbolSearchDialog: true` on the widget (`dialog: true` on
   `mountQuickEntry`) a letter typed on the chart opens the dialog instead
-  of the small entry box. Default unchanged. Widget tier +800 B Brotli,
-  chart-only import unchanged.
+  of the small entry box. An empty field lists what the search returns for
+  no text, under a Search placeholder. Default unchanged. Widget tier
+  +800 B Brotli, chart-only import unchanged.
 
 - **The view can be kept on the data.** `timeScale.minVisibleBars` keeps that
   many bars in view through a pan, inertia, a zoom and an explicit range,
