@@ -67,6 +67,8 @@ export type { NewsReaderOptions, NewsSnapshot, NewsStatus } from './news-reader'
 export { mountSymbolPicker, safeSymbolIconUrl, SYMBOL_PICKER_CSS } from './symbol-picker';
 export type { SymbolPickerOptions, SymbolPickerHandle } from './symbol-picker';
 export { mountQuickEntry, QUICK_ENTRY_CSS } from './quick-entry';
+export { openSymbolSearchDialog } from './symbol-search-dialog';
+export type { SymbolSearchDialogOptions } from './symbol-search-dialog';
 export type { QuickEntryOptions, QuickEntryHandle } from './quick-entry';
 export { createColorPicker, COLOR_PICKER_CSS } from './color-picker';
 export type { ColorPickerOptions, ColorPickerHandle } from './color-picker';

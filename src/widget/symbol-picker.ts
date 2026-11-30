@@ -62,6 +62,12 @@ export interface SymbolPickerOptions {
   /** Changes to this key invalidate answers for the previous chart context. */
   context?: () => unknown;
   variant?: 'desktop' | 'mobile';
+  /**
+   * Show the results inside this element, under column labels, instead of in a
+   * list under the field: for a dialog that is itself the search. They stay
+   * until the field is cleared, and a search with no match says so.
+   */
+  container?: HTMLElement;
 }
 
 export interface SymbolPickerHandle {
@@ -82,12 +88,39 @@ export function safeSymbolIconUrl(value: string | undefined): string | null {
   return /^\/(?!\/)[\w./%-]+(?:\?[\w=&.%-]+)?$/.test(candidate) ? candidate : null;
 }
 
+/** The phone layout's title and Close above the results. */
+function mobileHead(ctx: WidgetContext, close: () => void): HTMLElement {
+  const doc = ctx.document;
+  const header = h(doc, 'div', 'oac-mobile-results__head');
+  const title = h(doc, 'strong');
+  title.textContent = widgetText(ctx, 'schema.ui.symbolResults', {}, 'Symbols');
+  const button = h(doc, 'button', 'oac-mobile__action', { type: 'button' });
+  button.dataset.mobileAction = 'close-search';
+  button.textContent = widgetText(ctx, 'schema.ui.closeSearch', {}, 'Close');
+  button.addEventListener('click', close);
+  header.append(title, button);
+  return header;
+}
+
+/** Labels over the inline results, laid out on the rows' own columns. */
+function columnHead(ctx: WidgetContext): HTMLElement {
+  const head = h(ctx.document, 'div', 'oac-symbol-picker__columns', { 'aria-hidden': 'true' });
+  const columns = [['symbol', 'schema.ui.symbolColumn', 'Symbol'], ['name', 'schema.ui.descriptionColumn', 'Description'], ['exchange', 'schema.ui.exchangeColumn', 'Exchange']] as const;
+  for (const [column, key, fallback] of columns) {
+    const cell = h(ctx.document, 'span', `oac-symbol-picker__${column}`);
+    cell.textContent = widgetText(ctx, key, {}, fallback);
+    head.appendChild(cell);
+  }
+  return head;
+}
+
 let nextListId = 0;
 
 /** Attach the same result controller to either widget input or a host input. */
 export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, options: SymbolPickerOptions): SymbolPickerHandle {
   const doc = ctx.document;
   const mobile = options.variant === 'mobile';
+  const inline = options.container;
   let destroyed = false;
   let sequence = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -123,26 +156,16 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   };
   const ensurePanel = (): void => {
     if (panel !== null) return;
-    panel = h(doc, 'div', `oac-symbol-picker ${mobile ? 'oac-mobile-results' : 'oac-menu oac-sym__results'}`, {
+    panel = h(doc, 'div', `oac-symbol-picker ${inline ? 'oac-symbol-picker--inline' : mobile ? 'oac-mobile-results' : 'oac-menu oac-sym__results'}`, {
       role: mobile ? 'region' : 'listbox', 'aria-label': widgetText(ctx, 'schema.ui.symbolResults', {}, 'Symbols'),
     });
     // Focus stays in the field, as in any combobox: the top bar puts the
     // chart's symbol back into its field on blur, and a selection is refused
     // once the field no longer holds the text that was searched.
     panel.addEventListener('mousedown', event => event.preventDefault());
-    if (mobile) {
-      const header = h(doc, 'div', 'oac-mobile-results__head');
-      const title = h(doc, 'strong');
-      title.textContent = widgetText(ctx, 'schema.ui.symbolResults', {}, 'Symbols');
-      const button = h(doc, 'button', 'oac-mobile__action', { type: 'button' });
-      button.dataset.mobileAction = 'close-search';
-      button.textContent = widgetText(ctx, 'schema.ui.closeSearch', {}, 'Close');
-      button.addEventListener('click', close);
-      header.append(title, button);
-      panel.appendChild(header);
-    }
-    const categories = h(doc, 'div', 'oac-symbol-picker__categories');
-    panel.appendChild(categories);
+    if (mobile) panel.appendChild(mobileHead(ctx, close));
+    panel.appendChild(h(doc, 'div', 'oac-symbol-picker__categories'));
+    if (inline) panel.appendChild(columnHead(ctx));
     list = h(doc, 'div', mobile ? 'oac-mobile-results__list' : 'oac-menu__body');
     list.setAttribute('role', 'listbox');
     list.id = `oac-symbol-picker-${++nextListId}`;
@@ -150,6 +173,7 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
     input.setAttribute('aria-controls', list.id);
     input.setAttribute('aria-expanded', 'true');
     const currentPanel = panel;
+    if (inline) { inline.appendChild(panel); closeOverlay = () => currentPanel.remove(); return; }
     closeOverlay = ctx.openOverlay(panel, {
       anchor: input, placement: 'below', initialFocus: null, dismissOnOutside: true,
       onClose: () => { if (panel === currentPanel) close(); },
@@ -243,7 +267,7 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
         if (destroyed || ticket !== sequence || panel === null || input.value.trim() !== query || (options.context === undefined ? undefined : JSON.stringify(options.context())) !== contextAtQuery) return;
         searching = false;
         hits = next.filter(hit => typeof hit.symbol === 'string' && hit.symbol.trim() !== '');
-        if (hits.length === 0) { close(); return; }
+        if (hits.length === 0 && !inline) { close(); return; }
         active = 0;
         paint();
       }, failed);
@@ -270,7 +294,7 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   };
   const onBlur = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null | undefined;
-    if (!next || panel?.contains(next) !== true) close();
+    if (!inline && (!next || panel?.contains(next) !== true)) close();
   };
   input.addEventListener('input', onInput);
   input.addEventListener('keydown', onKey);
@@ -306,5 +330,15 @@ export const SYMBOL_PICKER_CSS = `
 .oac-widget .oac-symbol-picker__match{background:transparent;color:var(--oac-acc);font-weight:600}
 .oac-widget .oac-symbol-picker__icon{width:18px;height:18px;object-fit:contain}
 .oac-widget .oac-symbol-picker__group{margin-left:auto;opacity:.7}
+.oac-widget .oac-symbol-picker--inline{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0;max-width:none}
+.oac-widget .oac-symbol-picker--inline .oac-menu__body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+.oac-widget .oac-symbol-picker__columns{display:flex;gap:12px;padding:8px 20px 6px;color:var(--oac-mut);font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.oac-widget .oac-symbol-picker__columns>span{font-weight:400;color:inherit;font-size:inherit}
+.oac-widget .oac-symbol-picker--inline .oac-symbol-picker__row{gap:12px;min-height:40px;padding:0 20px;border-radius:0;border-bottom:1px solid var(--oac-bd-soft);font-size:13px}
+.oac-widget .oac-symbol-picker--inline .oac-symbol-picker__row .oac-symbol-picker__symbol{width:64px;font-size:14px}
+.oac-widget .oac-symbol-picker--inline .oac-symbol-picker__name{color:var(--oac-tx)}
+.oac-widget .oac-symbol-picker--inline .oac-symbol-picker__exchange{font-size:12px}
+.oac-widget .oac-symbol-picker__columns>.oac-symbol-picker__symbol{width:64px}
+.oac-widget .oac-symbol-picker--inline .oac-symbol-picker__empty,.oac-widget .oac-symbol-picker--inline .oac-symbol-picker__status{padding:12px 20px}
 .oac-widget .oac-symbol-picker__empty,.oac-widget .oac-symbol-picker__status{padding:9px;color:var(--oac-mut)}
 `;

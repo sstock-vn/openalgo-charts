@@ -695,6 +695,12 @@ view and width; old records stay valid. No saved-state version bump is needed.
   with explicit contract SymbolMatch records. `SymbolSearch` stays query-only.
   `safeSymbolIconUrl` accepts HTTPS and root-relative URLs, rejects credentials.
   Async queries are fenced by query, chart context and mounted lifetime.
+- `openSymbolSearchDialog(ctx, SymbolSearchDialogOptions)` opens the symbol search
+  as a centred dialog (title, field, results listed inside it under column labels;
+  a pick, Escape, the close button or a press outside closes it) and returns the
+  closer. `mountSymbolPicker`'s `container` option is what lists the results inline.
+  `symbolSearchDialog: true` on the widget (or `dialog: true` on `mountQuickEntry`)
+  makes a letter typed on the chart open it instead of the small entry box.
 - `mountQuickEntry` uses `QuickEntryOptions` and returns `QuickEntryHandle`. The
   host's enabled() decides chart ownership. `typingNavigation: false` opts a widget
   out. Existing shortcuts, overlays, drawing placement, editors, modifiers and IME

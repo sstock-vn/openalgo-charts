@@ -29,6 +29,17 @@ All notable changes to OpenAlgo Charts.
   the label (`NSE:INFY`). With the entry above, widget tier +349 B Brotli,
   chart-only import unchanged.
 
+- **The symbol search as a dialog of its own.** `openSymbolSearchDialog`
+  opens a centred dialog with a title, the field and the results listed
+  inside it under Symbol, Description and Exchange labels; a pick, Escape,
+  its close button or a press outside closes it. `mountSymbolPicker` takes a
+  `container` to list its results there instead of under the field, and
+  then says when nothing matches rather than closing. With
+  `symbolSearchDialog: true` on the widget (`dialog: true` on
+  `mountQuickEntry`) a letter typed on the chart opens the dialog instead
+  of the small entry box. Default unchanged. Widget tier +800 B Brotli,
+  chart-only import unchanged.
+
 ## 2.7.5
 
 2026-11-24

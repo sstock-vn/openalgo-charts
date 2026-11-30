@@ -3,6 +3,7 @@ import { h, type WidgetContext } from './context';
 import { eventKeyCombo, fromChartCombo } from './keymap';
 import { widgetText } from './localization';
 import { mountSymbolPicker, type SymbolPickerHandle, type SymbolSearch } from './symbol-picker';
+import { openSymbolSearchDialog } from './symbol-search-dialog';
 
 export interface QuickEntryOptions {
   /** The host decides whether this chart currently owns direct typing. */
@@ -10,6 +11,8 @@ export interface QuickEntryOptions {
   onSymbol(symbol: string, exchange?: string): void;
   onInterval(code: string): void;
   search?: SymbolSearch | undefined;
+  /** A letter opens the symbol search dialog instead of the small entry box (needs `search`). */
+  dialog?: boolean | undefined;
 }
 
 export interface QuickEntryHandle { close(): void; destroy(): void }
@@ -40,6 +43,13 @@ export function mountQuickEntry(ctx: WidgetContext, options: QuickEntryOptions):
   };
   const open = (mode: 'symbol' | 'interval', initial: string): void => {
     close();
+    if (mode === 'symbol' && options.dialog === true && options.search) {
+      closer = openSymbolSearchDialog(ctx, {
+        search: options.search, initial, context: () => `${ctx.symbol().exchange}:${ctx.symbol().symbol}:${ctx.interval()}`,
+        onSelect: (symbol, exchange) => { closer = null; options.onSymbol(symbol, exchange); },
+      });
+      return;
+    }
     panel = h(doc, 'section', 'oac-quick-entry', { role: 'dialog', 'aria-label': widgetText(ctx, mode === 'symbol' ? 'schema.ui.enterSymbol' : 'schema.ui.enterInterval', {}, mode === 'symbol' ? 'Enter symbol' : 'Enter interval') });
     input = h(doc, 'input', 'oac-quick-entry__input', {
       type: 'text', autocomplete: 'off', spellcheck: 'false',

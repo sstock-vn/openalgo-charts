@@ -12,6 +12,11 @@ export interface WidgetDialogOptions {
    * Default none, so every modal keeps that rule.
    */
   dismissOnOutside?: readonly WidgetSurfaceName[];
+  /**
+   * A letter typed on the chart opens the symbol search dialog (title, field,
+   * results listed in the dialog) instead of the small entry box. Default false.
+   */
+  symbolSearchDialog?: boolean;
 }
 
 /**
