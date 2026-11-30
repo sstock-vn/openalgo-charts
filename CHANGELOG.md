@@ -107,8 +107,9 @@ All notable changes to OpenAlgo Charts.
   { valuesAt: 'visible' } })` tags each series' value at the last bar on
   screen, coloured by that bar, so a chart scrolled back into history labels
   what it shows; the last-price line and its tag stay on the latest price,
-  and a histogram (a volume) then carries no last-price line. Default
-  `'latest'`, unchanged. Base engine +169 B Brotli, chart-only import +214 B.
+  and only the price source or a series of bars keeps a last-price line
+  then (a study's line or histogram is a value like any other). Default
+  `'latest'`, unchanged. Base engine about +0.2 kB Brotli, chart-only import +245 B.
 
 ## 2.7.5
 

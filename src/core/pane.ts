@@ -1275,8 +1275,10 @@ export class Pane {
       // The first price series on the readout scale is the instrument, and it
       // owns the last-price line and the countdown tag.
       const onScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' ? items[items.length - 1]?.bar : undefined;
-      // Reading the bar on screen, a histogram (a volume) is a value like any study's, with no last-price line.
-      const owns: boolean = s === instrument && lastEntry === null && !(onScreen !== undefined && s.type === 'histogram');
+      // Reading the bar on screen, only the price source or a series of bars (a compared symbol) keeps a line at
+      // its latest price; a study's line or histogram (a volume and its average) is a value like any other.
+      const owns: boolean = s === instrument && lastEntry === null
+        && (onScreen === undefined || s === source || (getChartType(s.type).connectsBars !== true && s.type !== 'histogram'));
       lastEntry = seriesValueTags(s, owns, ctx.dataLayer.lastIndexedBar(s.dataId), onScreen, valueTags,
         { up: ctx.theme.lastPriceUp, down: ctx.theme.lastPriceDown }) ?? lastEntry;
       this._paintSlot(slotted, s, g, prc, ctx, target);

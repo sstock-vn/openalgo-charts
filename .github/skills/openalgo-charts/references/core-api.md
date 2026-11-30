@@ -480,7 +480,8 @@ widget's ordinary load views use the configured count.
 
 `setCanvasOptions({ scales: { valuesAt: 'visible' } })` makes the price-axis value tags read the last bar on
 screen instead of the latest one (default `'latest'`); the instrument's last-price line and tag stay on the latest
-price, with the on-screen value tagged beside them, and a histogram carries no last-price line in that mode.
+price, with the on-screen value tagged beside them; in that mode only the price source or a series of bars keeps a
+last-price line, and a study's line or histogram is tagged like any other value.
 
 `timeScale.minVisibleBars` (default `0`, off) keeps that many bars of the data in view
 through a pan, inertia, a zoom and `setVisibleLogicalRange`, the newest ones against
