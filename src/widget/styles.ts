@@ -279,12 +279,16 @@ export const WIDGET_CSS = `
 .oac-widget .oac-rail-tab[hidden] { display: none; }
 
 /* Rail flyout: a group's tools, with a pin star and the chord on each row. */
-.oac-widget .oac-fly { min-width: 244px; max-width: 320px; max-height: calc(100% - 16px); overflow-y: auto; padding: 6px;
+.oac-widget .oac-fly { min-width: 244px; max-width: var(--oac-fly-max-w, 320px); max-height: calc(100% - 16px); overflow-y: auto; padding: var(--oac-fly-pad, 6px);
   background: ${v('panel')}; border: 1px solid ${v('bd')}; border-radius: 10px; box-shadow: ${v('shadow')}; outline: none; }
-.oac-widget .oac-fly__row { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 8px; border-radius: 7px;
-  color: ${v('tx')}; font-size: 13px; cursor: pointer; outline: none; user-select: none; }
+.oac-widget .oac-fly__row { display: flex; align-items: center; gap: 8px; padding: 4px var(--oac-fly-row-pad, 6px) 4px var(--oac-fly-row-pad, 8px);
+  min-height: var(--oac-fly-row-h, auto); box-sizing: border-box; border-radius: var(--oac-fly-row-r, 7px);
+  color: ${v('tx')}; font-size: var(--oac-fly-font, 13px); cursor: pointer; outline: none; user-select: none; }
+.oac-widget .oac-fly .oac-glyph--tool > svg { width: var(--oac-fly-glyph, ${ICON_SIZE}px); height: var(--oac-fly-glyph, ${ICON_SIZE}px); }
+.oac-widget .oac-fly > .oac-head { padding-left: var(--oac-fly-row-pad, 10px); padding-right: var(--oac-fly-row-pad, 10px); }
+.oac-widget .oac-fly--rules > .oac-head ~ .oac-head { border-top: 1px solid ${v('bd-soft')}; margin-top: 4px; padding-top: 12px; }
 .oac-widget .oac-fly__row:hover, .oac-widget .oac-fly__row:focus-visible { background: ${v('elev-2')}; }
-.oac-widget .oac-fly__row[aria-checked="true"] { background: ${v('on-bg')}; color: ${v('acc-2')}; }
+.oac-widget .oac-fly__row[aria-checked="true"] { background: var(--oac-fly-on-bg, ${v('on-bg')}); color: var(--oac-fly-on-tx, ${v('acc-2')}); }
 .oac-widget .oac-fly__name { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oac-widget .oac-fly__chord { min-width: 40px; text-align: right; color: ${v('faint')}; }
 .oac-widget .oac-fly__star { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0;

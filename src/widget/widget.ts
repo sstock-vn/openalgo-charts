@@ -40,7 +40,7 @@ import { defaultWidgetStore } from './storage'; import { surfaceContext, type Wi
 import { flushLeaving } from './widget-storage';
 import { storedTimeframePreferences, type TimeframePreferences } from './timeframe-preferences';
 import { ChartHistory } from './history';
-import { Keymap } from './keymap';
+import { Keymap, type WidgetKeyOptions } from './keymap';
 import { mountRail, toolName, type RailHandle, type RailOptions, type RailPrefs } from './rail';
 import { mountStatusline, type StatuslineHandle } from './statusline';
 import { isChartTypeChoice } from './chart-type-choice';
@@ -110,7 +110,7 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions {
+export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /** Unclaimed letters and digits open symbol and interval entry on the focused chart. Default true. */
@@ -846,7 +846,7 @@ class WidgetImpl implements Widget {
     this._toasts = mountToasts(toastEl, doc, options);
     const sc = this.chart.shortcuts;
     // The manager itself, not a listing of it: the shortcuts editor rebinds the chart's commands through it.
-    this._keymap = new Keymap({ chart: sc, scopes: () => keyScopes.call(this as unknown as KeysHost) });
+    this._keymap = new Keymap({ chart: sc, scopes: () => keyScopes.call(this as unknown as KeysHost), chordStyle: options.chordStyle });
     this._keymap.onConflict((c) => this._bus.emit('keymap:conflict', { combo: c.combo, kept: c.kept, shadowed: c.shadowed }));
     this.context = this._createContext(root, doc, options, overlays, tips);
     this._cleanups.push(() => { tips.destroy(); overlays.destroy(); });

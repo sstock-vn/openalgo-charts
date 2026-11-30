@@ -60,6 +60,14 @@ All notable changes to OpenAlgo Charts.
   vertical line sets it, so one drawn in a study pane marks the same time on
   the price pane too. Draw tier +267 B Brotli (61.86 kB to 62.13 kB).
 
+- **A group's list and its chords take the host's look.** `rail.flyout`
+  sizes the list (row height, font, padding, glyph, widest), rules its
+  sections and colours the armed row; `rail.chords` names the chord a row
+  shows for a tool whose key does something else than arm it; and
+  `chordStyle: 'symbols'` writes chords as key symbols (`⌥ T`, `⌥ ⇧ R` on a
+  Mac, `Alt + T` elsewhere) in tips, lists and the shortcuts panel. Without
+  them nothing changes. Widget tier +290 B Brotli, chart-only import unchanged.
+
 ## 2.7.5
 
 2026-11-24

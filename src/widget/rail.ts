@@ -154,6 +154,44 @@ export interface RailOptions {
   onObjects?: () => void;
   /** Sizes in CSS pixels. Default: the built-in compact rail. */
   metrics?: RailMetrics;
+  /** The look of a group's list. Default: the built-in compact list. */
+  flyout?: RailFlyoutStyle;
+  /**
+   * The chord a tip and a list row show for a tool, by tool id, in place of
+   * the one that arms it: for a host whose key for the tool does something
+   * else (draws it at once, say) and so is not the tool's own.
+   */
+  chords?: Readonly<Record<string, string>>;
+}
+
+/** A group's list: sizes in CSS pixels, the armed tool's row in CSS colours. */
+export interface RailFlyoutStyle {
+  rowHeight?: number;
+  fontSize?: number;
+  /** Space between the list's edge and its rows. */
+  padding?: number;
+  /** Space either side of a row's content, which the section headings line up with. */
+  rowPadding?: number;
+  rowRadius?: number;
+  /** A tool glyph's box in the list. */
+  glyph?: number;
+  /** The widest the list grows before a long name is cut short. */
+  maxWidth?: number;
+  /** A rule above every section heading after the first. */
+  headRules?: boolean;
+  activeBackground?: string;
+  activeColor?: string;
+}
+
+/** The host's list style as the custom properties the list's rules read, on the list itself: it lives in the overlay, not the rail. */
+function styledFlyout(el: HTMLElement, s: RailFlyoutStyle | undefined): HTMLElement {
+  if (s === undefined) return el;
+  const px: Array<[string, number | undefined]> = [['row-h', s.rowHeight], ['font', s.fontSize], ['pad', s.padding], ['row-pad', s.rowPadding], ['row-r', s.rowRadius], ['glyph', s.glyph], ['max-w', s.maxWidth]];
+  for (const [name, v] of px) if (v !== undefined) el.style.setProperty(`--oac-fly-${name}`, `${v}px`);
+  if (s.activeBackground !== undefined) el.style.setProperty('--oac-fly-on-bg', s.activeBackground);
+  if (s.activeColor !== undefined) el.style.setProperty('--oac-fly-on-tx', s.activeColor);
+  if (s.headRules === true) el.classList.add('oac-fly--rules');
+  return el;
 }
 
 /**
@@ -455,7 +493,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const chordOf = (id: string | null): string | undefined => {
     if (id === null) return undefined;
     if (chords === null) chords = drawingShortcuts();
-    return chordFor(`tool:${id}`, chords[id]);
+    return opts.chords?.[id] !== undefined ? ctx.keymap.format(opts.chords[id]) : chordFor(`tool:${id}`, chords[id]);
   };
 
   // ── controller plumbing ──────────────────────────────────────────────
@@ -626,7 +664,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const openGroupFlyout = (g: RailGroup, anchor: HTMLElement, viaKeyboard: boolean): void => {
     closeFlyout();
     ctx.tips.hide();
-    const m = h(doc, 'div', 'oac-fly', { role: 'menu', 'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) });
+    const m = styledFlyout(h(doc, 'div', 'oac-fly', { role: 'menu', 'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }), opts.flyout);
     const armed = draw.activeTool();
     const rows: HTMLElement[] = [];
     for (const it of g.items ?? []) {

@@ -270,15 +270,31 @@ const DISPLAY_KEYS: Readonly<Record<string, string>> = {
   Escape: 'Esc', Delete: 'Del', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down',
 };
 
-/** A chord as a user reads it: `Ctrl+Shift+Z`, or `Cmd+Shift+Z` on a Mac. */
-export function formatKeyCombo(combo: string, isMac: boolean = detectMac()): string {
+/**
+ * How a chord is written: `'plus'` (`Ctrl+Shift+Z`, `Opt+T` on a Mac) or
+ * `'symbols'`, as a Mac's own menus write it (`⌥ T`, `⌥ ⇧ R`), and with spaced
+ * plus signs elsewhere (`Alt + T`).
+ */
+export type ChordStyle = 'plus' | 'symbols';
+
+/** The widget option that picks the style its tips, lists and panels write chords in. */
+export interface WidgetKeyOptions {
+  /** Default `'plus'`. */
+  chordStyle?: ChordStyle;
+}
+
+const MAC_SYMBOLS: Readonly<Record<string, string>> = { Mod: '⌘', Alt: '⌥', Shift: '⇧' };
+
+/** A chord as a user reads it: `Ctrl+Shift+Z`, or `Cmd+Shift+Z` on a Mac; see `ChordStyle` for the other style. */
+export function formatKeyCombo(combo: string, isMac: boolean = detectMac(), style: ChordStyle = 'plus'): string {
   const c = parseKeyCombo(combo);
   if (c === '') return '';
   const parts = c.split('+');
   const key = parts[parts.length - 1]!; // a split always returns at least one part
-  const mods = parts.slice(0, -1).map((m) => (m === 'Mod' ? (isMac ? 'Cmd' : 'Ctrl') : m === 'Alt' ? (isMac ? 'Opt' : 'Alt') : 'Shift'));
   const shown = DISPLAY_KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key);
-  return [...mods, shown].join('+');
+  if (style === 'symbols' && isMac) return [...parts.slice(0, -1).map((m) => MAC_SYMBOLS[m] ?? m), shown].join(' ');
+  const mods = parts.slice(0, -1).map((m) => (m === 'Mod' ? (isMac ? 'Cmd' : 'Ctrl') : m === 'Alt' ? (isMac ? 'Opt' : 'Alt') : 'Shift'));
+  return [...mods, shown].join(style === 'symbols' ? ' + ' : '+');
 }
 
 /**
@@ -344,6 +360,7 @@ export interface KeymapOptions {
   chart?: ChartShortcutSource | null;
   /** Which scopes are active right now, narrowest first. Default: `['global']`. */
   scopes?: () => readonly KeyScope[];
+  chordStyle?: ChordStyle | undefined;
 }
 
 /** One row of the shortcuts panel. */
@@ -385,6 +402,7 @@ const sameList = (a: readonly string[] | null, b: readonly string[] | null): boo
 
 export class Keymap {
   private readonly _isMac: boolean;
+  private readonly _chordStyle: ChordStyle;
   private readonly _chart: ChartShortcutSource | null;
   private _scopes: () => readonly KeyScope[];
   private readonly _bindings: Entry[] = [];
@@ -405,6 +423,7 @@ export class Keymap {
 
   public constructor(opts: KeymapOptions = {}) {
     this._isMac = opts.isMac ?? detectMac();
+    this._chordStyle = opts.chordStyle ?? 'plus';
     this._chart = opts.chart ?? null;
     this._scopes = opts.scopes ?? (() => ['global']);
   }
@@ -438,7 +457,7 @@ export class Keymap {
       command,
       rebindable,
       scope,
-      label: opts.label ?? formatKeyCombo(combo, this._isMac),
+      label: opts.label ?? formatKeyCombo(combo, this._isMac, this._chordStyle),
       group: opts.group ?? 'Widget',
       hidden: opts.hidden === true,
       inText: opts.inText === true,
@@ -609,7 +628,7 @@ export class Keymap {
     return out;
   }
 
-  public format(combo: string): string { return formatKeyCombo(combo, this._isMac); }
+  public format(combo: string): string { return formatKeyCombo(combo, this._isMac, this._chordStyle); }
 
   // ── rebinding ────────────────────────────────────────────────────────
 

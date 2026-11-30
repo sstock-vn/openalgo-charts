@@ -97,13 +97,14 @@ export { createIndexedDbWidgetStorage } from './storage';
 export type { IndexedDbWidgetStorage, IndexedDbWidgetStorageOptions } from './storage';
 
 export { Keymap, openShortcutsPanel, parseKeyCombo, eventKeyCombo, formatKeyCombo, fromChartCombo, KEYMAP_KEY } from './keymap';
+export type { ChordStyle, WidgetKeyOptions } from './keymap';
 export type {
   KeyScope, KeyEventLike, KeyAction, KeyBinding, KeyBindingOptions, KeyConflict, KeymapOptions, KeymapGroup, KeymapRow, ChartShortcutSource,
   KeyChordUse, KeyRebindResult, KeymapOverrides, KeymapChange, ShortcutsPanelOptions,
 } from './keymap';
 
 export { mountRail, toolGlyph, toolName, sanitizeRailPrefs, RAIL_GROUPS, MAGNET_MODES, RAIL_PREFS_KEY } from './rail';
-export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailMetrics } from './rail';
+export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailMetrics, RailFlyoutStyle } from './rail';
 
 export { mountTopbar, chartTypeChoices, chartTypeLabel, intervalLabel, CHART_TYPE_LABELS, SEARCH_DEBOUNCE_MS } from './topbar';
 export type { TopbarOptions, TopbarHandle, TopbarState, SymbolMatch, SymbolSearch } from './topbar';

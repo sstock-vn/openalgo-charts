@@ -46,8 +46,11 @@ const FIXTURE = (import.meta as unknown as Glob).glob('../scripts/fixtures/writi
 /** Characters that stand in for words: dashes, arrows, ticks and crosses, pictographs. */
 // Written by code point and name, so this file holds none of the characters or
 // entities it forbids: the en and em dash, the arrows block, and the tick and
-// cross marks.
-const FORBIDDEN = [[0x2013, 0x2014], [0x2190, 0x21ff], [0x2713, 0x2713], [0x2715, 0x2715]]
+// cross marks. One code point of the arrows block is let through: 0x21e7, the
+// Shift key's own symbol as a Mac's menus print it (`chordStyle: 'symbols'`).
+// It names a key, as the Option and Command symbols beside it do, rather than
+// standing in for a word.
+const FORBIDDEN = [[0x2013, 0x2014], [0x2190, 0x21e6], [0x21e8, 0x21ff], [0x2713, 0x2713], [0x2715, 0x2715]]
   .map(([from, to]) => `${String.fromCharCode(from)}-${String.fromCharCode(to)}`).join('');
 const ENTITIES = ['mdash', 'ndash', 'rarr', 'larr'].map(name => `&${name};`).join('|');
 const SYMBOL = new RegExp(`[${FORBIDDEN}]|${ENTITIES}|${/\p{Extended_Pictographic}/u.source}`, 'u');
