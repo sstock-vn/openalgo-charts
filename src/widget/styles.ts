@@ -217,7 +217,7 @@ export const WIDGET_CSS = `
   gap: 2px; padding: 6px 0 0; background: ${v('panel-2')}; border-right: 1px solid ${v('bd-soft')};
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none; container: oac-rail / size; }
 .oac-widget .oac-rail::-webkit-scrollbar { width: 0; height: 0; }
-.oac-widget .oac-rail__btn { position: relative; width: 32px; height: 30px; padding: 0; display: grid; place-items: center;
+.oac-widget .oac-rail__btn { position: relative; width: var(--oac-rail-btn-w, 32px); height: var(--oac-rail-btn-h, 30px); padding: 0; display: grid; place-items: center;
   flex: none; background: transparent; border: 1px solid transparent; border-radius: 6px; color: ${v('mut')};
   transition: background .09s, color .09s, border-color .09s; }
 .oac-widget .oac-rail__btn:hover { background: ${v('elev')}; color: ${v('tx')}; }
@@ -248,6 +248,11 @@ export const WIDGET_CSS = `
 .oac-widget .oac-rail__btn[data-mode="weak"]::after { border: 1.5px solid ${v('acc-2')}; width: 4px; height: 4px; }
 .oac-widget .oac-rail__sep { width: 22px; height: 1px; background: ${v('bd-soft')}; margin: 4px 0; flex: none; }
 .oac-widget .oac-rail__favs { display: contents; }
+.oac-widget .oac-rail .oac-glyph--tool > svg { width: var(--oac-rail-glyph, ${ICON_SIZE}px); height: var(--oac-rail-glyph, ${ICON_SIZE}px); }
+/* A host's own control order follows the groups; a spacer sends the rest to the foot. */
+.oac-widget .oac-rail .oac-rail__ctl--flow { margin-top: 0; position: static; flex: 1 0 auto; border-top: 0; padding-top: 0; }
+.oac-widget .oac-rail .oac-rail__ctl--flow::before { content: none; }
+.oac-widget .oac-rail__spacer { flex: 1 1 auto; min-height: 8px; }
 .oac-widget .oac-rail__ctl { margin-top: auto; position: sticky; bottom: 0; display: flex; flex-direction: column;
   align-items: center; gap: 2px; width: 100%; padding: 4px 0 6px; background: ${v('panel-2')};
   border-top: 1px solid ${v('bd-soft')}; flex: none; }

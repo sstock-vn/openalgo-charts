@@ -202,7 +202,7 @@ Scopes resolve narrowest first: `['overlay']` alone while any overlay is open (n
 | `toolGlyph(doc, id)` | function | A tool's glyph from the draw tier's sprite; a tool without an icon still gets its name. |
 | `toolName(id)` | function | A tool's display name from the registry, or the id itself. |
 | `sanitizeRailPrefs(raw, groups, toolsOf)` | function | Validate a stored preference object field by field, dropping what this build cannot honour. |
-| `RailOptions`, `RailHandle`, `RailPrefs`, `RailGroup`, `RailGroupItem` | types | |
+| `RailOptions`, `RailHandle`, `RailPrefs`, `RailGroup`, `RailGroupItem`, `RailControl`, `RailMetrics` | types | `RailControl` is one entry of `RailOptions.controls`: a built-in control by name (`magnet`, `stay`, `lock`, `hide`, `delete`, `undo`, `redo`, `collapse`, `objects`), `{ tool }` for a tool's own button, `'|'` for a separator, `'~'` for a spacer. `RailMetrics` sizes the rail (`width`, `buttonWidth`, `buttonHeight`, `glyph`, CSS pixels). |
 
 The sprite is injected once per document on the body (`id="oac-rail-sprite"`), so it outlives any one widget.
 
@@ -382,7 +382,7 @@ Color swatches stay compact. Theme overrides should target these tokens.
 | `chartType` | `string` | `'candlestick'` | The primary chart type: a registered renderer or a transform the chart applies (`heikin-ashi`, `renko`, `range-bars`, `line-break`, `point-figure`, `kagi`). |
 | `theme` | `'dark' \| 'light' \| ChartTheme` | `'dark'` | Drives the canvas and the chrome tokens. Note the engine's own default is light; the widget's is dark. |
 | `navigation`, `zoomAnchor` | engine options | `{ mousePan: 'horizontal' }`, `'right'` | (since 2.6.3) The widget's own defaults for the engine's navigation: a drag pans time alone, so the price scale keeps fitting what is in view, and the wheel zooms about the latest bar (Ctrl or Cmd: the cursor). A host's own values win; the engine defaults stay `'both'` and `'cursor'`. |
-| `rail` | `boolean \| RailOptions` | on | `false` hides it. `RailOptions.tools` restricts which ids appear (order still follows `RAIL_GROUPS`); `favorites` seeds the pins when nothing is stored. |
+| `rail` | `boolean \| RailOptions` | on | `false` hides it. `RailOptions.tools` restricts which ids appear (order still follows `RAIL_GROUPS`); `favorites` seeds the pins when nothing is stored. `groups` replaces `RAIL_GROUPS` (same shape, same filtering of unregistered tools). `controls` replaces the block under the groups, in order; given, it follows the groups instead of sitting at the rail's foot, and a `'~'` spacer sends what follows to the foot. `onObjects` is what the `objects` control opens (the widget passes its objects list). `metrics` sets the sizes through the `--oac-rail-*` custom properties on the rail. |
 | `topbar` | `boolean` | on | |
 | `statusline` | `boolean` | on | With `bottombar: false` it also shows the market status from the chart's calendar (since 2.5.10). |
 | `bottombar` | `boolean` | on | (since 2.5.10) The strip under the chart (see The bottom bar). `false` leaves it out and puts Go to back in the top bar. |

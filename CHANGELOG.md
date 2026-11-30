@@ -47,6 +47,13 @@ All notable changes to OpenAlgo Charts.
   after a reload) no longer leaves an empty chart with no time or price
   labels. Default 0, unchanged. Base engine +23 B Brotli, chart-only import +93 B.
 
+- **A host lays the drawing rail out.** `rail.groups` replaces the built-in
+  groups, `rail.controls` orders the block under them (built-in controls by
+  name, a tool's own button, separators, a spacer that sends the rest to the
+  foot, and an `objects` button that opens the objects list), and
+  `rail.metrics` sizes the rail, its buttons and its tool glyphs. Left out,
+  the rail is the built-in one. Widget tier +421 B Brotli, chart-only import unchanged.
+
 ## 2.7.5
 
 2026-11-24

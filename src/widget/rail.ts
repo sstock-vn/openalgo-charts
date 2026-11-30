@@ -141,6 +141,86 @@ export interface RailOptions {
    * cursor, which the engine owns for its own hover hints.
    */
   cursorTarget?: HTMLElement;
+  /** The groups, in order, in place of `RAIL_GROUPS`. Unregistered tools drop out, and a group left empty with them. */
+  groups?: readonly RailGroup[];
+  /**
+   * The block under the groups, in order, in place of the built-in one (magnet,
+   * stay, lock, hide, delete, undo, redo, fold). Given, it follows the groups
+   * instead of sitting at the rail's foot, and a `'~'` spacer pushes what
+   * comes after it there.
+   */
+  controls?: readonly RailControl[];
+  /** What the `'objects'` control opens. The widget passes its objects list. */
+  onObjects?: () => void;
+  /** Sizes in CSS pixels. Default: the built-in compact rail. */
+  metrics?: RailMetrics;
+}
+
+/**
+ * One entry of `RailOptions.controls`: a built-in control by name, a tool's
+ * own button (`{ tool }`), a separator (`'|'`) or a spacer (`'~'`).
+ */
+export type RailControl =
+  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string };
+
+export interface RailMetrics {
+  /** The rail's width. */
+  width?: number;
+  buttonWidth?: number;
+  buttonHeight?: number;
+  /** A tool glyph's box. The controls keep their chrome glyphs, drawn for a smaller box. */
+  glyph?: number;
+}
+
+const DEFAULT_CONTROLS: readonly RailControl[] = ['magnet', 'stay', '|', 'lock', 'hide', 'delete', '|', 'undo', 'redo', '|', 'collapse'];
+
+/** The host's sizes as the custom properties the rail's rules read, on the rail itself. */
+function applyRailMetrics(host: HTMLElement, m: RailMetrics | undefined): void {
+  const set = (name: string, px: number | undefined): void => { if (px !== undefined) host.style.setProperty(`--oac-rail-${name}`, `${px}px`); };
+  set('w', m?.width);
+  set('btn-w', m?.buttonWidth);
+  set('btn-h', m?.buttonHeight);
+  set('glyph', m?.glyph);
+}
+
+/**
+ * The trash's right-click rows. Each count is what the row would act on: an
+ * unselectable drawing never joins a selection and a read-only one survives a clear.
+ */
+function removeAllRows(ctx: WidgetContext, refresh: () => void): MenuRow[] {
+  const draw = ctx.draw;
+  const all = draw.drawings();
+  const picked = all.filter((d) => d.policy?.selectable !== false).length;
+  const n = editableIds(draw, all.map((d) => d.id)).length;
+  return [
+    { label: widgetText(ctx, 'Select all ({count})', { count: picked }), icon: 'cursor', disabled: picked === 0, onSelect: () => {
+      draw.select(all.map((d) => d.id));
+      refresh();
+    } },
+    { label: widgetText(ctx, 'Remove all drawings ({count})', { count: n }), icon: 'trash', danger: true, disabled: n === 0, onSelect: () => {
+      draw.clear();   // one undo step, so it is recoverable
+      refresh();
+      ctx.status(n > 0 ? widgetText(ctx, n === 1 ? 'Removed {count} drawing' : 'Removed {count} drawings', { count: n }) : widgetText(ctx, 'No drawings to remove'));
+    } },
+  ];
+}
+
+/**
+ * Append the controls in `order`, each marked with its name. A built-in one
+ * comes from `button`, a tool's from `tool`; either may decline (no objects
+ * list, an unregistered tool) and the entry is skipped.
+ */
+function layoutControls(
+  doc: Document, box: HTMLElement, order: readonly RailControl[],
+  button: (name: string) => HTMLElement | undefined, tool: (id: string) => HTMLElement | null,
+): void {
+  for (const c of order) {
+    if (c === '|' || c === '~') { box.appendChild(h(doc, 'div', c === '|' ? 'oac-rail__sep' : 'oac-rail__spacer', c === '|' ? { role: 'separator' } : {})); continue; }
+    const el = typeof c === 'object' ? tool(c.tool) : button(c);
+    if (el === null || el === undefined) continue;
+    if (typeof c === 'string') el.dataset.control = c;
+    box.appendChild(el);
+  }
 }
 
 export interface RailHandle {
@@ -355,10 +435,11 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const toolsOf = (g: RailGroup): string[] =>
     (g.items ?? []).filter((i) => i.tool !== undefined && hasDrawingTool(i.tool) && (allowed === null || allowed.has(i.tool)))
       .map((i) => i.tool as string);
-  const groupById = (id: string): RailGroup | undefined => RAIL_GROUPS.find((g) => g.id === id);
+  const groups = opts.groups ?? RAIL_GROUPS;
+  const groupById = (id: string): RailGroup | undefined => groups.find((g) => g.id === id);
 
   // ── preferences ──────────────────────────────────────────────────────
-  let prefs = sanitizeRailPrefs(ctx.storage.get(RAIL_PREFS_KEY), RAIL_GROUPS, toolsOf);
+  let prefs = sanitizeRailPrefs(ctx.storage.get(RAIL_PREFS_KEY), groups, toolsOf);
   if (ctx.storage.get(RAIL_PREFS_KEY) === null && opts.favorites) {
     prefs.favorites = opts.favorites.filter((id, i, a) => hasDrawingTool(id) && a.indexOf(id) === i);
   }
@@ -434,6 +515,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── building ─────────────────────────────────────────────────────────
   host.classList.add('oac-rail');
+  applyRailMetrics(host, opts.metrics);
   host.setAttribute('role', 'toolbar');
   host.setAttribute('aria-orientation', 'vertical');
   host.setAttribute('aria-label', widgetText(ctx, 'Drawing tools'));
@@ -641,7 +723,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   // ── controls block ───────────────────────────────────────────────────
   const ctl: Record<string, HTMLButtonElement> = {};
   const controlsBlock = (): HTMLElement => {
-    const box = h(doc, 'div', 'oac-rail__ctl');
+    const box = h(doc, 'div', opts.controls === undefined ? 'oac-rail__ctl' : 'oac-rail__ctl oac-rail__ctl--flow');
     ctl.magnet = makeBtn({
       cls: 'oac-rail__btn--chrome oac-rail__btn--magnet',
       glyphEl: chromeGlyph(doc, 'magnet'),
@@ -654,7 +736,6 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       }),
       onClick: () => { cycleMagnet(); },
     });
-    box.appendChild(ctl.magnet);
     ctl.stay = makeBtn({
       cls: 'oac-rail__btn--chrome',
       glyphEl: chromeGlyph(doc, 'link'),
@@ -665,8 +746,6 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       }),
       onClick: () => setStayMode(!prefs.stay),
     });
-    box.appendChild(ctl.stay);
-    box.appendChild(sep());
     // Lock and the eye keep one name each; the pressed state and the glyph say locked or hidden.
     ctl.lock = makeBtn({
       cls: 'oac-rail__btn--chrome',
@@ -680,7 +759,6 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
         refreshControls();
       },
     });
-    box.appendChild(ctl.lock);
     ctl.eye = makeBtn({
       cls: 'oac-rail__btn--chrome',
       glyphEl: chromeGlyph(doc, 'eye'),
@@ -695,7 +773,6 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
         refreshControls();
       },
     });
-    box.appendChild(ctl.eye);
     ctl.trash = makeBtn({
       cls: 'oac-rail__btn--chrome oac-rail__btn--danger',
       glyphEl: chromeGlyph(doc, 'trash'),
@@ -713,34 +790,14 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
         runDrawingAction(ctx, 'delete', selectionOf());
         refreshControls();
       },
-      onContext: () => {
-        // Each count is what the row would act on: an unselectable drawing
-        // never joins a selection and a read-only one survives a clear.
-        const all = draw.drawings();
-        const picked = all.filter((d) => d.policy?.selectable !== false).length;
-        const n = editableIds(draw, all.map((d) => d.id)).length;
-        openRailMenu(ctl.trash!, [ // set by the makeBtn call this handler is part of
-          { label: widgetText(ctx, 'Select all ({count})', { count: picked }), icon: 'cursor', disabled: picked === 0, onSelect: () => {
-            draw.select(all.map((d) => d.id));
-            refreshControls();
-          } },
-          { label: widgetText(ctx, 'Remove all drawings ({count})', { count: n }), icon: 'trash', danger: true, disabled: n === 0, onSelect: () => {
-            draw.clear();   // one undo step, so it is recoverable
-            refreshControls();
-            ctx.status(n > 0 ? widgetText(ctx, n === 1 ? 'Removed {count} drawing' : 'Removed {count} drawings', { count: n }) : widgetText(ctx, 'No drawings to remove'));
-          } },
-        ]);
-      },
+      onContext: () => openRailMenu(ctl.trash!, removeAllRows(ctx, refreshControls)), // set by the makeBtn call this handler is part of
     });
-    box.appendChild(ctl.trash);
-    box.appendChild(sep());
     ctl.undo = makeBtn({
       cls: 'oac-rail__btn--chrome',
       glyphEl: chromeGlyph(doc, 'undo'),
       tip: () => ({ title: widgetText(ctx, 'Undo'), chord: chordFor('undo', 'Mod+Z'), side: 'right' }),
       onClick: () => { historyPress(ctx, 'undo'); refreshControls(); },
     });
-    box.appendChild(ctl.undo);
     ctl.redo = makeBtn({
       cls: 'oac-rail__btn--chrome',
       glyphEl: chromeGlyph(doc, 'redo'),
@@ -748,16 +805,30 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       tip: () => ({ title: widgetText(ctx, 'Redo'), chord: chordFor('redo-alt', 'Mod+Y') ?? chordFor('redo', undefined), side: 'right' }),
       onClick: () => { historyPress(ctx, 'redo'); refreshControls(); },
     });
-    box.appendChild(ctl.redo);
-    box.appendChild(sep());
     ctl.collapse = makeBtn({
       cls: 'oac-rail__btn--chrome oac-rail__collapse',
       glyphEl: chromeGlyph(doc, 'chevrons-left'),
       tip: () => ({ title: widgetText(ctx, 'Hide drawing tools'), sub: widgetText(ctx, 'The chart takes the space. The tab at its bottom left brings them back'), side: 'right' }),
       onClick: () => { setCollapsed(true); },
     });
-    box.appendChild(ctl.collapse);
+    const names: Record<string, string> = { hide: 'eye', delete: 'trash' };
+    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton() : ctl[names[name] ?? name]), toolControl);
     return box;
+  };
+  const objectsButton = (): HTMLButtonElement | undefined => (opts.onObjects === undefined ? undefined : makeBtn({
+    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'panels'),
+    tip: () => ({ title: widgetText(ctx, 'Objects'), side: 'right' }), onClick: () => opts.onObjects?.(),
+  }));
+  // A tool of its own in the block (a measure, say): a click arms it, another disarms it.
+  const toolControl = (id: string): HTMLButtonElement | null => {
+    if (!hasDrawingTool(id)) return null;
+    const b = makeBtn({
+      cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id),
+      tip: () => ({ title: translatedTool(id), chord: chordOf(id), side: 'right' }),
+      onClick: () => { setDrawLock(false); arm(draw.activeTool() === id ? null : id); },
+    });
+    b.dataset.tools = id;
+    return b;
   };
 
   const fold = railFold(ctx, host, {
@@ -839,7 +910,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     host.appendChild(favWrap);
     renderFavorites();
     host.appendChild(sep());
-    for (const g of RAIL_GROUPS) {
+    for (const g of groups) {
       if (g.sep) { host.appendChild(sep()); continue; }
       if (toolsOf(g).length > 0) host.appendChild(groupButton(g));
     }
@@ -910,7 +981,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       ...(prefs.collapsed === true ? { collapsed: true } : {}),
     }),
     restorePrefs: (raw) => {
-      prefs = sanitizeRailPrefs(raw, RAIL_GROUPS, toolsOf);
+      prefs = sanitizeRailPrefs(raw, groups, toolsOf);
       savePrefs();
       applyMagnet();
       applyStay();

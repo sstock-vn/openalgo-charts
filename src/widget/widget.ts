@@ -881,7 +881,7 @@ class WidgetImpl implements Widget {
 
     // ── chrome ─────────────────────────────────────────────────────────
     if (options.rail !== false) {
-      const railOpts: RailOptions = { ...(typeof options.rail === 'object' ? options.rail : {}), cursorTarget: chartEl };
+      const railOpts: RailOptions = { onObjects: () => { this.openObjects(); }, ...(typeof options.rail === 'object' ? options.rail : {}), cursorTarget: chartEl };
       this._rail = mountRail(this.context, railEl, railOpts);
     }
     this.drawingTemplates = options.drawingTemplates ? createDrawingTemplates(this.context, options.drawingTemplates) : null;

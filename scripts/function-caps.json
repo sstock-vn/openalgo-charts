@@ -87,7 +87,7 @@
       "createOverlayStack": 154
     },
     "src/widget/rail.ts": {
-      "mountRail": 602
+      "mountRail": 593
     },
     "src/widget/statusline.ts": {
       "mountStatusline": 209
