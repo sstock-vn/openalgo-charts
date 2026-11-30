@@ -76,6 +76,12 @@ All notable changes to OpenAlgo Charts.
   drawings on request), each with its other choices behind a chevron.
   Widget tier +1.31 kB Brotli, draw tier +49 B, chart-only import unchanged.
 
+- **Zoom to a box from the rail.** The `zoom` control arms a drag across the
+  chart that fits its span of time to the plot, then ends; `zoom-out`, shown
+  once there is a view to go back to, walks back one view at a time.
+  Escape or picking a drawing tool ends the mode. Widget tier +633 B Brotli,
+  draw tier +59 B (two glyphs), chart-only import unchanged.
+
 ## 2.7.5
 
 2026-11-24

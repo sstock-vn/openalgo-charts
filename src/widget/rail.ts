@@ -201,7 +201,7 @@ function styledFlyout(el: HTMLElement, s: RailFlyoutStyle | undefined): HTMLElem
  */
 export type RailControl =
   | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string }
-  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all';
+  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out';
 
 export interface RailMetrics {
   /** The rail's width. */
@@ -995,7 +995,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── follow the controller ────────────────────────────────────────────
   const offs: Array<() => void> = [];
-  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs });
+  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs, target: opts.cursorTarget });
   offs.push(chart.on('draw:tool', (p) => { sync((p as { tool: string | null }).tool); }));
   for (const ev of ['draw:select', 'drawing:select', 'drawing:change', 'draw:add', 'draw:remove', 'draw:update', 'draw:paste', 'draw:cut'] as const) {
     offs.push(chart.on(ev, refreshControls));

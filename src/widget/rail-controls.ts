@@ -13,6 +13,8 @@ import { h, editableIds, type TipSpec, type WidgetContext } from './context';
 import { chromeGlyph } from './form';
 import { widgetText } from './localization';
 import type { MenuRow } from './menu';
+import { addWidgetStyles } from './styles';
+import { createZoomBox, ZOOM_BOX_CSS } from './zoom-box';
 
 export interface RailBtnSpec {
   cls?: string;
@@ -65,6 +67,8 @@ export interface RailModeDeps {
   setMagnet(mode: MagnetMode): void;
   /** Where the controls leave what has to be undone when the rail goes. */
   cleanups: Array<() => void>;
+  /** The chart element a zoom box is dragged on; without it there is no zoom. */
+  target?: HTMLElement | undefined;
 }
 
 export interface RailModeControls {
@@ -76,7 +80,46 @@ export interface RailModeControls {
   refresh(): void;
 }
 
-const NAMES = ['magnet-toggle', 'lock-all', 'hide-all', 'remove-all'] as const;
+const NAMES = ['magnet-toggle', 'lock-all', 'hide-all', 'remove-all', 'zoom', 'zoom-out'] as const;
+
+type Say = (key: string, fallback: string, values?: Record<string, string | number>) => string;
+
+/** A control's pressed state, and its glyph when that says the state too (a shut eye, a closed lock). */
+function pressState(ctx: WidgetContext, b: HTMLButtonElement | undefined, on: boolean, glyph?: string): void {
+  if (b === undefined) return;
+  b.classList.toggle('is-on', on);
+  b.setAttribute('aria-pressed', String(on));
+  if (glyph !== undefined && b.dataset.glyph !== glyph) {
+    b.dataset.glyph = glyph;
+    b.querySelector('.oac-glyph')?.replaceWith(chromeGlyph(ctx.document, glyph));
+  }
+  ctx.tips.refreshLabel(b);
+}
+
+/** Zoom in (arm a box) and zoom out (back one view), which shows only when there is a view to go back to. */
+function zoomControls(d: RailModeDeps, target: HTMLElement, t: Say, refresh: () => void): { button(name: string): HTMLButtonElement; refresh(): void } {
+  const doc = d.ctx.document;
+  addWidgetStyles(doc, ZOOM_BOX_CSS);
+  const zoom = createZoomBox(d.ctx, target, refresh);
+  d.cleanups.push(() => zoom.destroy());
+  const inBtn = d.makeBtn({
+    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'zoom-in'),
+    tip: () => ({ title: t('zoomIn', 'Zoom in'), sub: t('zoomInHow', 'Drag across the chart'), side: 'right' }),
+    onClick: () => zoom.setArmed(!zoom.armed()),
+  });
+  const outBtn = d.makeBtn({
+    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'zoom-out'),
+    tip: () => ({ title: t('zoomOut', 'Zoom out'), side: 'right' }), onClick: () => zoom.zoomOut(),
+  });
+  return {
+    button: (name) => (name === 'zoom' ? inBtn : outBtn),
+    refresh: () => {
+      inBtn.classList.toggle('is-on', zoom.armed());
+      inBtn.setAttribute('aria-pressed', String(zoom.armed()));
+      outBtn.hidden = !zoom.canZoomOut();
+    },
+  };
+}
 
 interface TrashKit {
   t(key: string, fallback: string, values?: Record<string, string | number>): string;
@@ -112,6 +155,9 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
   const t = (key: string, fallback: string, values: Record<string, string | number> = {}): string =>
     widgetText(ctx, `schema.rail.control.${key}`, values, fallback);
   const built = new Map<string, HTMLButtonElement>();
+  let zooms: ReturnType<typeof zoomControls> | null | undefined;
+  const zoomKit = (): ReturnType<typeof zoomControls> | null =>
+    (zooms ??= d.target === undefined ? null : zoomControls(d, d.target, t, () => refresh()));
 
   /** A face that does `act`, and a chevron (or a right-click) that lists `rows`. */
   const split = (cls: string, glyph: string, tip: () => TipSpec, act: () => void, rows: () => MenuRow[]): HTMLButtonElement => {
@@ -182,6 +228,7 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
   const removeStudies = (): void => { for (const s of [...studies()]) ctx.chart.removeIndicator(s.id); };
 
   const make = (name: string): HTMLButtonElement | undefined => {
+    if (name === 'zoom' || name === 'zoom-out') return zoomKit()?.button(name);
     if (name === 'magnet-toggle') {
       return split('oac-rail__btn--magnet', 'magnet',
         () => ({ title: t('magnet', 'Magnet snaps anchors near a bar to its nearest OHLC value'), side: 'right' }),
@@ -217,17 +264,8 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
   };
 
   const refresh = (): void => {
-    const set = (name: string, on: boolean, glyph?: string): void => {
-      const b = built.get(name);
-      if (b === undefined) return;
-      b.classList.toggle('is-on', on);
-      b.setAttribute('aria-pressed', String(on));
-      if (glyph !== undefined && b.dataset.glyph !== glyph) {
-        b.dataset.glyph = glyph;
-        b.querySelector('.oac-glyph')?.replaceWith(chromeGlyph(doc, glyph));
-      }
-      ctx.tips.refreshLabel(b);
-    };
+    const set = (name: string, on: boolean, glyph?: string): void => { pressState(ctx, built.get(name), on, glyph); };
+    zooms?.refresh();
     set('magnet-toggle', d.magnet() !== 'off');
     built.get('magnet-toggle')?.setAttribute('data-mode', d.magnet());
     set('lock-all', d.prefs().locking === true, d.prefs().locking === true ? 'lock' : 'unlock');

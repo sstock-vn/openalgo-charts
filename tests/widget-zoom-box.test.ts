@@ -1,0 +1,82 @@
+/**
+ * The rail's zoom (`RailOptions.controls` `'zoom'`, `'zoom-out'`): armed, a
+ * drag across the chart fits that span to the plot and ends the mode; a zoom
+ * out goes back one view and shows only while there is one to go back to.
+ */
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { Bar } from '../src/index';
+import { createWidget, type Widget } from '../src/widget/index';
+import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
+
+beforeAll(ensureWindowGlobal);
+
+const T0 = 1_700_000_000;
+const bars = (n = 200): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 + i * 60, open: 99, high: 102, low: 98, close: 100 }));
+const live: Widget[] = [];
+afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+
+function make(): { w: Widget; doc: FakeDocument; chartEl: FakeElement; btn(name: string): FakeElement } {
+  const doc = fakeWidgetDocument();
+  const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
+    document: doc as unknown as Document, pixelRatio: () => 1,
+    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    rail: { controls: ['zoom', 'zoom-out'] },
+  });
+  w.chart.applySize(800, 600);
+  w.series.setData(bars());
+  live.push(w);
+  const root = w.root as unknown as FakeElement;
+  const chartEl = root.querySelector('.oac-chart') as FakeElement;
+  chartEl.rect = { left: 0, top: 0, width: 800, height: 600 };
+  return { w, doc, chartEl, btn: (name) => root.querySelector(`.oac-rail [data-control="${name}"]`)! };
+}
+
+/** A left-button drag on the chart from `x0` to `x1`, in client pixels. */
+function drag(doc: FakeDocument, chartEl: FakeElement, x0: number, x1: number): void {
+  fire(chartEl, 'pointerdown', { button: 0, clientX: x0, clientY: 200 });
+  fire(doc, 'pointermove', { clientX: (x0 + x1) / 2, clientY: 200 });
+  fire(doc, 'pointerup', { clientX: x1, clientY: 200 });
+}
+
+describe('zoom box', () => {
+  it('fits the dragged span to the plot, ends the mode, and zooms back out', () => {
+    const { w, doc, chartEl, btn } = make();
+    const before = w.chart.getVisibleLogicalRange();
+    expect(btn('zoom-out').hidden).toBe(true);
+    fire(btn('zoom'), 'click');
+    expect(btn('zoom').getAttribute('aria-pressed')).toBe('true');
+    expect(chartEl.className).toContain('oac-zoom-on');
+    const left = w.chart.plotRect(0)!.left;
+    const ts = w.chart.timeScale;
+    const want = { from: ts.xToIndex(200 - left), to: ts.xToIndex(400 - left) };
+    drag(doc, chartEl, 200, 400);
+    const after = w.chart.getVisibleLogicalRange();
+    expect(after.from).toBeCloseTo(want.from, 6);
+    expect(after.to).toBeCloseTo(want.to, 6);
+    expect(btn('zoom').getAttribute('aria-pressed')).toBe('false');
+    expect(chartEl.className).not.toContain('oac-zoom-on');
+    expect(btn('zoom-out').hidden).toBe(false);
+    fire(btn('zoom-out'), 'click');
+    expect(w.chart.getVisibleLogicalRange().from).toBeCloseTo(before.from, 6);
+    expect(btn('zoom-out').hidden).toBe(true);
+  });
+
+  it('zooms nothing on a click, and stays armed for the drag', () => {
+    const { w, doc, chartEl, btn } = make();
+    const before = w.chart.getVisibleLogicalRange();
+    fire(btn('zoom'), 'click');
+    drag(doc, chartEl, 300, 302);
+    expect(w.chart.getVisibleLogicalRange()).toEqual(before);
+    expect(btn('zoom').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ends on Escape and when a drawing tool is picked', () => {
+    const { w, doc, btn } = make();
+    fire(btn('zoom'), 'click');
+    fireKey(doc as unknown as FakeElement, 'Escape');
+    expect(btn('zoom').getAttribute('aria-pressed')).toBe('false');
+    fire(btn('zoom'), 'click');
+    w.draw.setTool('trend-line');
+    expect(btn('zoom').getAttribute('aria-pressed')).toBe('false');
+  });
+});

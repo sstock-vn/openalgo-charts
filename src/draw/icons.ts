@@ -726,6 +726,8 @@ export const CHROME_ICONS: Readonly<Record<string, string>> = {
   plus: 'M8 2v12M2 8h12',
   minus: 'M2 8h12',
   search: 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3',
+  'zoom-in': 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3M5 7h4M7 5v4',
+  'zoom-out': 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3M5 7h4',
   grid: 'M2 2h12v12H2zM2 8h12M8 2v12',
   // Two half links and the bar between them; unlinked drops the bar and
   // marks the break.
