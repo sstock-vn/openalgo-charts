@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The measure label can be the host's.** Its lines were built in English on
+  the canvas, out of reach of the widget's translator. `createMeasureTool({
+  labels })` returns the tool with a host label over the measured facts
+  (change, percent, bars, seconds, volume); registered as `measure` it
+  replaces the default. `MEASURE` is unchanged.
 - **A double-click on an axis can reset that axis alone.** `doubleClick` also
   takes `{ plot, axes }`: `plot` is the action on a plot, and `axes: 'axis'`
   turns a price axis back to auto-fit, or the time axis back to the default
