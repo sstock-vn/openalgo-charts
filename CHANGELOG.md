@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A first-visit interval that does not outrank the saved one.** `interval`
+  always wins over the saved interval, so a host passing it to seed a first
+  visit reset the user's choice on every reload. `defaultInterval` opens a
+  first visit only; a saved interval wins over it and `interval` over both.
 - **A first load can fill the view.** A sparse listing opened with the handful
   of bars its first window held, and older history loaded only on a gesture.
   `DataLoadingOptions.minLoadBars` pages older history before the first

@@ -715,6 +715,10 @@ view and width; old records stay valid. No saved-state version bump is needed.
   `canSelect` on `mountQuickEntry`) commits the offered code that bars the same way
   (`1d` is `D`, `60` is `1h`) instead of the parser's code. `typingSymbolKeys`
   (`symbolKeys`) lists digits that open symbol entry instead of interval entry.
+- `WidgetStartOptions.defaultInterval` (on `WidgetOptions`) is the interval a first
+  visit opens with: a saved interval wins over it, and `interval` wins over both.
+  A host that passed `interval` only to seed a first visit should pass this instead,
+  or every reload resets the user's interval.
 - `createColorPicker` uses `ColorPickerOptions`, returns `ColorPickerHandle`, and
   preserves existing alpha. Pass openOverlay from the context inside a dialog.
   `FormOptions.openOverlay` threads the same opener through generated forms;

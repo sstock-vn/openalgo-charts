@@ -73,7 +73,7 @@ import { dataVariantLabel } from './data-status';
 import { installKeys, keyScopes, trackPointer, type KeysHost } from './widget-keys';
 import {
   ShellBus, applySavedLayout, flushOnPageHide, openStorage, readSaved, restoreWhenLoaded, restoreWidgetState, saveNow, scheduleSave,
-  savesOnLeave, scopeDrawings, stripView as stripSavedView, type PersistHost,
+  savesOnLeave, scopeDrawings, stripView as stripSavedView, type PersistHost, type WidgetStartOptions,
 } from './widget-persist';
 // The bar, the ranges, the session calendar and the shading live in bottombar-shell.ts.
 import { attachBottombar, BOTTOMBAR_OPTION_KEYS, type BottombarHost, type ShellBottombar, type WidgetBottombarOptions } from './bottombar-shell';
@@ -110,7 +110,7 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions {
+export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /**
@@ -409,7 +409,7 @@ export interface Widget {
 /** The options the shell consumes; the rest of `WidgetOptions` is the chart's. */
 const WIDGET_ONLY_KEYS: ReadonlyArray<keyof WidgetOptions> = [
   'feed', 'symbol', 'exchange', 'interval', 'variant', 'intervals', 'chartType', 'theme', 'rail', 'topbar', 'fullscreen', 'statusline',
-  'mobile', 'loading', 'persist', 'storage', 'timeframePreferences', 'canSelectInterval', 'drawingScope', 'drawingStore', 'locale', 'translate', 'indicators', 'symbolSearch', 'lookbackBars', 'now', 'onOrder', 'styleNonce',
+  'mobile', 'loading', 'persist', 'defaultInterval', 'storage', 'timeframePreferences', 'canSelectInterval', 'drawingScope', 'drawingStore', 'locale', 'translate', 'indicators', 'symbolSearch', 'lookbackBars', 'now', 'onOrder', 'styleNonce',
   'tradingCapabilities', 'tradingMode', 'tradingLocked', 'contextMenuItems', 'account',
   'eventDetails', 'captureRows',
   'panels', 'typingNavigation', 'typedInterval', 'typingSymbolKeys', 'keyboardRoute', 'watchlist', 'news', 'drawingTemplates', 'drawingToolbar',
@@ -514,9 +514,8 @@ function initialInterval(options: WidgetOptions, saved: { interval: string } | n
   // A code nothing recognises is an error at the call site (the engine's
   // own rule: a chart showing the wrong timeframe is a wrong trade), and a
   // unknown non-calendar saved code still falls back to the default.
-  if (options.interval !== undefined) resolveInterval(options.interval);
-  for (const code of options.intervals ?? []) resolveInterval(code);
-  const savedInterval = saved !== null && isKnownInterval(saved.interval) ? saved.interval : '1d';
+  for (const code of [options.interval, options.defaultInterval, ...options.intervals ?? []]) if (code !== undefined) resolveInterval(code);
+  const savedInterval = saved !== null && isKnownInterval(saved.interval) ? saved.interval : options.defaultInterval ?? '1d';
   return options.interval ?? savedInterval;
 }
 
