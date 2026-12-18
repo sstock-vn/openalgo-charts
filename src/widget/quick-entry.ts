@@ -45,7 +45,7 @@ export function mountQuickEntry(ctx: WidgetContext, options: QuickEntryOptions):
     close();
     if (mode === 'symbol' && options.dialog === true && options.search) {
       closer = openSymbolSearchDialog(ctx, {
-        search: options.search, initial, context: () => `${ctx.symbol().exchange}:${ctx.symbol().symbol}:${ctx.interval()}`,
+        search: options.search, initial, selectInitial: false, context: () => `${ctx.symbol().exchange}:${ctx.symbol().symbol}:${ctx.interval()}`,
         onSelect: (symbol, exchange) => { closer = null; options.onSymbol(symbol, exchange); },
       });
       return;

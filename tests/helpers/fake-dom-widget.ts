@@ -355,7 +355,10 @@ export class FakeElement extends FakeNode {
   public clientWidth = 0;
   public clientHeight = 0;
   public rect: { left: number; top: number; width: number; height: number } | null = null;
-  public value = '';
+  private _value = '';
+  /** As in a browser, writing the value puts the caret at its end. */
+  public get value(): string { return this._value; }
+  public set value(next: string) { this._value = String(next); this.selectionStart = this.selectionEnd = this._value.length; }
   public checked = false;
   public disabled = false;
   public placeholder = '';
@@ -505,7 +508,11 @@ export class FakeElement extends FakeNode {
     this.dispatchEvent(new FakeEvent('click', { detail: 1 }));
   }
 
-  public select(): void {}
+  /** Caret and selection, as a text field keeps them; `typeInto` reads and moves them. */
+  public selectionStart = 0;
+  public selectionEnd = 0;
+  public select(): void { this.selectionStart = 0; this.selectionEnd = this.value.length; }
+  public setSelectionRange(start: number, end: number): void { this.selectionStart = start; this.selectionEnd = end; }
   public setPointerCapture(): void {}
   public releasePointerCapture(): void {}
   public scrollIntoView(): void {}
@@ -563,6 +570,21 @@ export function fireKey(target: FakeNode, key: string, init: FakeEventInit = {})
   const e = new FakeEvent('keydown', { key, ...init });
   target.dispatchEvent(e);
   return e;
+}
+
+/**
+ * Type into a text field the way a browser does: each character replaces the
+ * selection (or goes in at the caret) and fires `input`. A field whose
+ * selection was never set has its caret at the end.
+ */
+export function typeInto(el: FakeElement, text: string): void {
+  for (const ch of text) {
+    const start = Math.min(el.selectionStart, el.value.length);
+    const end = Math.max(start, Math.min(el.selectionEnd, el.value.length));
+    el.value = el.value.slice(0, start) + ch + el.value.slice(end);
+    el.selectionStart = el.selectionEnd = start + 1;
+    el.dispatchEvent(new FakeEvent('input'));
+  }
 }
 
 /** Dispatch any event on `target`. */

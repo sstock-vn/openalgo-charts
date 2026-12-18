@@ -7,7 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createWidget, type Widget } from '../src/widget/widget';
 import { mountQuickEntry } from '../src/widget/quick-entry';
 import { openSymbolSearchDialog } from '../src/widget/symbol-search-dialog';
-import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeElement } from './helpers/fake-dom-widget';
+import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, typeInto, type FakeElement } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
@@ -89,6 +89,23 @@ describe('symbol search dialog', () => {
     expect(root.querySelectorAll('.oac-symbol-search .oac-symbol-picker__row')).toHaveLength(2);
   });
 
+  it('selects the initial text it is given, so the first key replaces it', () => {
+    const { widget, root } = make();
+    openSymbolSearchDialog(widget.context, { search: () => HITS, onSelect: () => {}, initial: 'NTL' });
+    const input = root.querySelector('.oac-symbol-search__input')!;
+    typeInto(input, 'h');
+    expect(input.value).toBe('h');
+  });
+
+  it('selectInitial false puts the caret after the initial text', () => {
+    const { widget, root } = make();
+    openSymbolSearchDialog(widget.context, { search: () => HITS, onSelect: () => {}, initial: 'h', selectInitial: false });
+    const input = root.querySelector('.oac-symbol-search__input')!;
+    expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1]);
+    typeInto(input, 'p');
+    expect(input.value).toBe('hp');
+  });
+
   it('closes on a press outside, on its close button, and its closer', () => {
     const { widget, root } = make();
     openSymbolSearchDialog(widget.context, { search: () => HITS, onSelect: () => {} });
@@ -115,6 +132,10 @@ describe('symbol search dialog', () => {
     expect(root.querySelector('.oac-quick-entry')).toBeNull();
     const input = root.querySelector('.oac-symbol-search__input')!;
     expect(input.value).toBe('h');
+    // The next keys go after the letter that opened it, not over it.
+    typeInto(input, 'pg');
+    expect(input.value).toBe('hpg');
+    await vi.advanceTimersByTimeAsync(150);
     fireKey(input, 'Enter');
     expect(onSymbol).toHaveBeenCalledWith('HPG', 'HOSE');
     expect(dialog(root)).toBeNull();

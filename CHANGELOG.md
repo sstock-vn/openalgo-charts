@@ -117,6 +117,13 @@ All notable changes to OpenAlgo Charts.
   then (a study's line or histogram is a value like any other). Default
   `'latest'`, unchanged. Base engine about +0.2 kB Brotli, chart-only import +245 B.
 
+### Fixed
+
+- **A search opened by typing on the chart keeps the first letter.** The dialog
+  selected the letter it opened with, so the second key replaced it and `hpg`
+  searched for `pg`. `SymbolSearchDialogOptions.selectInitial: false` puts the
+  caret after the initial text; quick entry uses it. Default true, as before.
+
 ## 2.7.5
 
 2026-11-24

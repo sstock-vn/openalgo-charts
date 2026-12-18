@@ -705,6 +705,8 @@ view and width; old records stay valid. No saved-state version bump is needed.
   closer. `mountSymbolPicker`'s `container` option is what lists the results inline.
   `symbolSearchDialog: true` on the widget (or `dialog: true` on `mountQuickEntry`)
   makes a letter typed on the chart open it instead of the small entry box.
+  The `initial` text is selected so the first key replaces it; `selectInitial: false`
+  puts the caret after it instead, which is what the typed-letter path uses.
 - `mountQuickEntry` uses `QuickEntryOptions` and returns `QuickEntryHandle`. The
   host's enabled() decides chart ownership. `typingNavigation: false` opts a widget
   out. Existing shortcuts, overlays, drawing placement, editors, modifiers and IME
