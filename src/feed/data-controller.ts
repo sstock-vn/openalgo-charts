@@ -35,6 +35,15 @@ export interface DataLoadingOptions {
   /** Empty windows inspected per gesture, without claiming permanent exhaustion. */
   maxEmptyPages?: number;
   maxBars?: number;
+  /**
+   * Bars a first load should hold before it reports ready. When the first
+   * window comes back shorter (a sparse or young listing, a narrow window),
+   * older pages are fetched the way `loadMore` fetches them, until this many
+   * bars, the provider has no more, `maxBars`, or `maxEmptyPages` empty pages
+   * in a row; then one `'load'` snapshot goes out. A failed page keeps what
+   * the first window held. Unset loads one window, as before.
+   */
+  minLoadBars?: number;
   /** Optional history repair cadence. Zero disables polling. */
   pollIntervalMs?: number;
   /**
@@ -187,6 +196,9 @@ export class DataLoadingController {
       if (!Number.isInteger(value)) throw new RangeError(`${key} must be an integer`);
     }
     if (options.pageWindowSec !== undefined) positive(options.pageWindowSec, 'pageWindowSec');
+    if (options.minLoadBars !== undefined && !Number.isInteger(positive(options.minLoadBars, 'minLoadBars'))) {
+      throw new RangeError('minLoadBars must be an integer');
+    }
     if (options.timeoutMs !== undefined) positive(options.timeoutMs, 'timeoutMs');
     if (!Number.isFinite(this._options.pollIntervalMs) || this._options.pollIntervalMs! < 0) throw new RangeError('pollIntervalMs must be nonnegative');
     if (options.refreshWindowBars !== undefined && !Number.isInteger(positive(options.refreshWindowBars, 'refreshWindowBars'))) {
@@ -291,7 +303,9 @@ export class DataLoadingController {
       this._bars = this._replaceWindow(this._normalize(fresh), from, req.to);
       this._limit();
       this._before = this._bars[0]?.time ?? req.from;
-      this._publish('load', { status: this._bars.length ? 'ready' : 'empty', error: undefined });
+      const filled = await this._fill(generation, req, scope.signal);
+      if (!this._current(generation)) return this._bars;
+      this._publish('load', { status: this._bars.length ? 'ready' : 'empty', error: undefined, ...filled });
       this._startStream(generation);
       if (this._current(generation)) this._schedulePoll();
     } catch (error) {
@@ -630,6 +644,43 @@ export class DataLoadingController {
     this._listeners.clear();
   }
 
+  /**
+   * Page older history into a first load until it holds `minLoadBars`, before
+   * anything is published, so the first snapshot already fills the view the
+   * host asked for. Returns the history fields that snapshot should carry.
+   */
+  private async _fill(generation: number, req: BarsRequest, signal: AbortSignal): Promise<SnapshotPatch> {
+    const target = this._options.minLoadBars;
+    if (target === undefined) return {};
+    const pageWindow = this._options.pageWindowSec ?? Math.max(1, (req.to ?? 0) - (req.from ?? 0) || 86400);
+    const max = this._options.maxBars!;
+    let patch: SnapshotPatch = {};
+    for (let empty = 0; this._bars.length < Math.min(target, max) && empty < this._options.maxEmptyPages!;) {
+      const before = this._before ?? this._bars[0]?.time ?? req.from;
+      if (before === undefined) break;
+      const request = { ...req, from: before - pageWindow, to: before - 0.000001, before, countBack: this._options.pageSize!, signal };
+      let page;
+      try {
+        page = this._feed.getBarsPage ? await this._pool.getBarsPage(request)
+          : { bars: await this._pool.getBars(request), hasMore: undefined, nextBefore: undefined };
+      } catch (error) {
+        if (signal.aborted) throw error;
+        return { historyStatus: 'error', historyError: asError(error) };
+      }
+      if (!this._current(generation)) return {};
+      const older = this._normalize(page.bars).filter(bar => bar.time < before);
+      const cursor = page.nextBefore ?? older[0]?.time ?? before - pageWindow;
+      if (!Number.isFinite(cursor) || cursor >= before) return { historyStatus: 'error', historyError: new Error('History page did not advance its cursor') };
+      this._before = cursor;
+      if (older.length) {
+        empty = 0;
+        this._bars = this._merge(older.slice(-Math.max(0, max - this._bars.length)), this._bars);
+      } else empty++;
+      if (page.hasMore === false) return { hasMore: false, historyStatus: 'exhausted' };
+      patch = { hasMore: page.hasMore ?? null };
+    }
+    return this._bars.length >= max ? { ...patch, historyStatus: 'limited' } : patch;
+  }
   private _current(generation: number): boolean { return !this._destroyed && generation === this._generation; }
   /** Every batch passes the OHLC rules here, in the mode the host chose, and reports what it changed. */
   private _normalize(bars: readonly Bar[]): Bar[] {

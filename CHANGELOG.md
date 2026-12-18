@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A first load can fill the view.** A sparse listing opened with the handful
+  of bars its first window held, and older history loaded only on a gesture.
+  `DataLoadingOptions.minLoadBars` pages older history before the first
+  snapshot until it holds that many bars, the provider has no more, `maxBars`
+  or `maxEmptyPages` empty pages in a row. Unset loads one window, as before.
 - **Typed intervals commit a code the host offers.** Typing `1d` or `60` on the
   chart committed `1d` or `60m`, codes a host listing `D` and `1h` may not
   serve. `typedInterval: 'listed'` commits the listed code that bars the same
