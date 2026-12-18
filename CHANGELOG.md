@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A double-click on an axis can reset that axis alone.** `doubleClick` also
+  takes `{ plot, axes }`: `plot` is the action on a plot, and `axes: 'axis'`
+  turns a price axis back to auto-fit, or the time axis back to the default
+  view, without touching the rest. A plain action string keeps its meaning.
 - **A first-visit interval that does not outrank the saved one.** `interval`
   always wins over the saved interval, so a host passing it to seed a first
   visit reset the user's choice on every reload. `defaultInterval` opens a
