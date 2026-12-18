@@ -293,7 +293,7 @@ export {
 export type {
   DataVariant, DataSession, DataAdjustment, DataVariantDimension, DataVariantCapabilities, DataVariantQuery, DataContextTarget,
 } from './feed/data-variant';
-export type { DataLoadingOptions, DataLoadingSnapshot, DataLoadingStatus, HistoryLoadingStatus, DataUpdateReason } from './feed/data-controller';
+export type { DataLoadingOptions, DataLoadingSnapshot, DataLoadingStatus, HistoryLoadingStatus, DataUpdateReason, InvalidBarsMode, InvalidBarsReport } from './feed/data-controller';
 export type { ChartDataContext, IndicatorDataChange, IndicatorDataStatus } from './model/indicator-registry';
 export { OpenAlgoDataFeed, mapHistoryResponse, rowTimeToUtcSeconds } from './feed/openalgo-rest';
 export type { OpenAlgoConfig } from './feed/openalgo-rest';

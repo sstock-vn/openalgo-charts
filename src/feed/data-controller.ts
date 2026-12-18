@@ -62,8 +62,27 @@ export interface DataLoadingOptions {
    * interval keeps the whole window.
    */
   refreshWindowBars?: number;
+  /**
+   * What to do with a bar that breaks the OHLC rules (a high under the body,
+   * a low over it, a non-finite price, a negative volume). `'reject'` fails
+   * the whole batch, as before. `'repair'` widens high and low to cover the
+   * body, drops the volume when it is negative, and drops only a bar whose
+   * time or prices are not finite. `'drop'` removes every bar that breaks a
+   * rule. A live bar that would be dropped is ignored rather than failing the
+   * chart. Defaults to `'reject'`.
+   */
+  invalidBars?: InvalidBarsMode;
+  /** Called once per batch that repaired or dropped bars, with the counts. */
+  onInvalidBars?: (report: InvalidBarsReport) => void;
   /** UTC seconds. */
   now?: () => number;
+}
+
+export type InvalidBarsMode = 'reject' | 'repair' | 'drop';
+export interface InvalidBarsReport {
+  readonly request: Readonly<BarsRequest> | null;
+  readonly repaired: number;
+  readonly dropped: number;
 }
 
 /** A patch clears an error by writing undefined, which a snapshot reads as none. */
@@ -87,20 +106,28 @@ function positive(value: number, name: string): number {
   if (!Number.isFinite(value) || value <= 0) throw new RangeError(`${name} must be positive and finite`);
   return value;
 }
-function normalize(bars: readonly Bar[]): Bar[] {
+interface Sanitized { readonly bars: Bar[]; readonly repaired: number; readonly dropped: number }
+function sanitize(bars: readonly Bar[], mode: InvalidBarsMode): Sanitized {
   const result = new Map<number, Bar>();
+  let repaired = 0;
+  let dropped = 0;
   for (const bar of bars) {
-    if (![bar.time, bar.open, bar.high, bar.low, bar.close].every(Number.isFinite)
-      || bar.high < Math.max(bar.open, bar.close, bar.low) || bar.low > Math.min(bar.open, bar.close)
-      || (bar.volume !== undefined && (!Number.isFinite(bar.volume) || bar.volume < 0))) {
-      throw new Error('History contains an invalid candle');
+    const finite = [bar.time, bar.open, bar.high, bar.low, bar.close].every(Number.isFinite);
+    const badVolume = bar.volume !== undefined && (!Number.isFinite(bar.volume) || bar.volume < 0);
+    const badRange = finite && (bar.high < Math.max(bar.open, bar.close, bar.low) || bar.low > Math.min(bar.open, bar.close));
+    if (finite && !badVolume && !badRange) { result.set(bar.time, { ...bar }); continue; }
+    if (mode === 'reject') throw new Error('History contains an invalid candle');
+    if (mode === 'drop' || !finite) { dropped++; continue; }
+    const fixed: Bar = { ...bar };
+    if (badRange) {
+      fixed.high = Math.max(bar.open, bar.high, bar.low, bar.close);
+      fixed.low = Math.min(bar.open, bar.high, bar.low, bar.close);
     }
-    result.set(bar.time, { ...bar });
+    if (badVolume) delete (fixed as { volume?: number }).volume;
+    repaired++;
+    result.set(bar.time, fixed);
   }
-  return [...result.values()].sort((a, b) => a.time - b.time);
-}
-function merge(...parts: readonly (readonly Bar[])[]): Bar[] {
-  return normalize(parts.flat());
+  return { bars: [...result.values()].sort((a, b) => a.time - b.time), repaired, dropped };
 }
 
 /**
@@ -244,7 +271,7 @@ export class DataLoadingController {
         try {
           const snapshot = await withHistoryDeadline({ signal: scope.signal, timeoutMs: Math.min(req.timeoutMs ?? 500, 500) },
             signal => this._feed.getCachedBars!({ ...req, signal }));
-          cached = snapshot ? normalize(snapshot) : undefined;
+          cached = snapshot ? this._normalize(snapshot) : undefined;
         } catch { /* A cache failure cannot prevent authoritative history loading. */ }
       }
       if (!this._current(generation)) return this._bars;
@@ -261,7 +288,7 @@ export class DataLoadingController {
       // Nothing back for a window the cache holds bars in, as in a refresh, is
       // a failure: replacing the window with it deleted closed bars and said ready.
       if (fresh.length === 0 && this._bars.length) throw new Error('History returned no bars');
-      this._bars = this._replaceWindow(normalize(fresh), from, req.to);
+      this._bars = this._replaceWindow(this._normalize(fresh), from, req.to);
       this._limit();
       this._before = this._bars[0]?.time ?? req.from;
       this._publish('load', { status: this._bars.length ? 'ready' : 'empty', error: undefined });
@@ -394,7 +421,7 @@ export class DataLoadingController {
    * newest bar time the answer held.
    */
   private _mergeRefresh(fresh: Bar[], from: number | undefined, to: number, held: Bar | undefined, ticked: boolean): number {
-    const arrived = normalize(fresh);
+    const arrived = this._normalize(fresh);
     // REST is authoritative for the bars it returned and for nothing past
     // them. The bar the stream just completed is routinely a few seconds
     // ahead of a broker's history endpoint, and a refresh that fires inside
@@ -431,7 +458,7 @@ export class DataLoadingController {
       // Absence on the newer observation must not inherit an older open interest.
       byTime.set(live.time, historical ? { ...widenBar(historical, live), close: live.close, oi: live.oi } satisfies LooseOptional<Bar> as Bar : live);
     }
-    this._bars = normalize([...byTime.values()]);
+    this._bars = this._normalize([...byTime.values()]);
     return newest;
   }
 
@@ -447,7 +474,12 @@ export class DataLoadingController {
   public pushBar(value: Bar, meta?: LiveBarMeta): void {
     if (this._destroyed || !this._state.request || this._state.status === 'unsupported') return;
     let bar: Bar;
-    try { bar = normalize([value])[0]!; } catch (error) { // one valid bar in is one out; an invalid one throws
+    try {
+      // In the reject mode an invalid bar throws; in the others it comes back repaired, or not at all.
+      const checked = this._normalize([value])[0];
+      if (!checked) return;
+      bar = checked;
+    } catch (error) {
       this._publish('state', { status: this._bars.length ? 'stale' : 'error', error: asError(error) });
       return;
     }
@@ -553,7 +585,7 @@ export class DataLoadingController {
         const page = this._feed.getBarsPage ? await this._pool.getBarsPage(request)
           : { bars: await this._pool.getBars(request), hasMore: undefined, nextBefore: undefined };
         if (!this._current(generation) || abort.signal.aborted) return this._bars;
-        const older = normalize(page.bars).filter(bar => bar.time < before);
+        const older = this._normalize(page.bars).filter(bar => bar.time < before);
         const cursor = page.nextBefore ?? older[0]?.time ?? before - window;
         if (!Number.isFinite(cursor) || cursor >= before) throw new Error('History page did not advance its cursor');
         this._before = cursor;
@@ -561,7 +593,7 @@ export class DataLoadingController {
           const retained = new Set(this._bars.map(bar => bar.time));
           const additions = older.filter(bar => !retained.has(bar.time));
           const room = Math.max(0, this._options.maxBars! - this._bars.length);
-          this._bars = merge(room ? additions.slice(-room) : [], this._bars);
+          this._bars = this._merge(room ? additions.slice(-room) : [], this._bars);
           const limited = additions.length > room || this._bars.length >= this._options.maxBars!;
           // Retention is a local limit, not evidence of provider exhaustion.
           this._publish('prepend', { hasMore: additions.length > room ? true : page.hasMore ?? null,
@@ -599,9 +631,20 @@ export class DataLoadingController {
   }
 
   private _current(generation: number): boolean { return !this._destroyed && generation === this._generation; }
+  /** Every batch passes the OHLC rules here, in the mode the host chose, and reports what it changed. */
+  private _normalize(bars: readonly Bar[]): Bar[] {
+    const out = sanitize(bars, this._options.invalidBars ?? 'reject');
+    if (out.repaired || out.dropped) {
+      this._options.onInvalidBars?.({ request: this._state.request, repaired: out.repaired, dropped: out.dropped });
+    }
+    return out.bars;
+  }
+  private _merge(...parts: readonly (readonly Bar[])[]): Bar[] {
+    return this._normalize(parts.flat());
+  }
   private _replaceWindow(fresh: Bar[], from?: number, to?: number): Bar[] {
     if (from === undefined || to === undefined) return fresh;
-    return merge(this._bars.filter(bar => bar.time < from || bar.time > to), fresh);
+    return this._merge(this._bars.filter(bar => bar.time < from || bar.time > to), fresh);
   }
   private _limit(): void {
     if (this._bars.length > this._options.maxBars!) this._bars = this._bars.slice(-this._options.maxBars!);

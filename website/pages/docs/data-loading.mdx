@@ -114,6 +114,16 @@ const navigator = new DateNavigator({
 const result = await navigator.goTo({ from: zonedStringToUtcSeconds('2024-01-15', chart.timezone()) });
 ```
 
+### Bars that break OHLC rules
+
+By default one invalid bar (a high under the body, a low over it, a price that is
+not finite, a negative volume) fails the whole load. `invalidBars: 'repair'`
+widens high and low to cover the body, drops a negative volume and removes only a
+bar whose time or prices are not finite; `invalidBars: 'drop'` removes every bar
+that breaks a rule. Live bars follow the same mode, and one that would be removed
+is ignored instead of failing the chart. `onInvalidBars` reports the counts once
+per batch.
+
 ### Repair that follows the stream (2.3.2)
 
 `pollIntervalMs` re-fetches the whole load window on a clock whether or not

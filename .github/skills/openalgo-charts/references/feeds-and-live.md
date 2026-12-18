@@ -261,6 +261,23 @@ ws.onLtp((e) => {
 ws.subscribe('LTP', 'RELIANCE', 'NSE');
 ```
 
+## Bars that break OHLC rules (unreleased)
+
+Base exports added: `InvalidBarsMode`, `InvalidBarsReport`. Existing exports gained
+members: `DataLoadingOptions.invalidBars`, `.onInvalidBars`.
+
+A provider that sends one bar with a high under its body used to fail the whole
+history with `History contains an invalid candle`. `invalidBars` picks what happens:
+
+| Mode | Effect |
+|---|---|
+| `'reject'` (default) | The batch fails, as before. A live bar fails the chart into `stale`. |
+| `'repair'` | High and low widen to cover the body, a negative volume is dropped, and only a bar whose time or prices are not finite is removed. |
+| `'drop'` | Every bar that breaks a rule is removed. A live bar is ignored. |
+
+`onInvalidBars({ request, repaired, dropped })` is called once per batch that changed
+anything, so a host can log data quality without failing the chart.
+
 ## Stream-driven repair and provisional bars (2.3.2)
 
 Base exports added: `LiveBarMeta`. Existing exports gained members:

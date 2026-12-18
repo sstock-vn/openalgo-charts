@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **One bad bar no longer fails the history.** A provider that sent a single
+  bar with its high under the body made the whole load fail with `History
+  contains an invalid candle`. `DataLoadingOptions.invalidBars` chooses
+  `'reject'` (default, as before), `'repair'` (widen high and low to the body,
+  drop a negative volume, remove only non-finite bars) or `'drop'`; live bars
+  follow it, and `onInvalidBars` reports the counts once per batch.
 - **The study fold row can be left out or worded by the host.** The row that
   counts the studies and folds their legends is painted on the canvas, so a
   host translating its chrome could not reach its `Indicators N` text, and a
