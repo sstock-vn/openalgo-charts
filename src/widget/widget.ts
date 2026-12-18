@@ -963,9 +963,8 @@ class WidgetImpl implements Widget {
       this._quickEntry = mountQuickEntry(this.context, {
         enabled: () => !this._destroyed && this._doc.activeElement !== null
           && this._chartEl.contains(this._doc.activeElement) && this.draw.selection().length === 0,
-        onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange),
-        onInterval: code => this.setInterval(code), search: this.context.symbolSearch, dialog: options.symbolSearchDialog,
-        intervals: () => this._intervals, canSelect: canSelectInterval, match: options.typedInterval, symbolKeys: options.typingSymbolKeys,
+        onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange), onInterval: code => this.setInterval(code), search: this.context.symbolSearch,
+        dialog: options.symbolSearchDialog, intervals: () => this._intervals, canSelect: canSelectInterval, match: options.typedInterval, symbolKeys: options.typingSymbolKeys,
       });
     }
     trackPointer.call(this as unknown as KeysHost);
