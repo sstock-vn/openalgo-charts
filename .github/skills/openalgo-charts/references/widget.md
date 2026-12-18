@@ -711,6 +711,10 @@ view and width; old records stay valid. No saved-state version bump is needed.
   host's enabled() decides chart ownership. `typingNavigation: false` opts a widget
   out. Existing shortcuts, overlays, drawing placement, editors, modifiers and IME
   retain precedence. Bare numeric input means minutes; invalid intervals stay open.
+  `typedInterval: 'listed'` on the widget (`match: 'listed'` with `intervals` and
+  `canSelect` on `mountQuickEntry`) commits the offered code that bars the same way
+  (`1d` is `D`, `60` is `1h`) instead of the parser's code. `typingSymbolKeys`
+  (`symbolKeys`) lists digits that open symbol entry instead of interval entry.
 - `createColorPicker` uses `ColorPickerOptions`, returns `ColorPickerHandle`, and
   preserves existing alpha. Pass openOverlay from the context inside a dialog.
   `FormOptions.openOverlay` threads the same opener through generated forms;

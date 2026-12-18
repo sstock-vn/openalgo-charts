@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Typed intervals commit a code the host offers.** Typing `1d` or `60` on the
+  chart committed `1d` or `60m`, codes a host listing `D` and `1h` may not
+  serve. `typedInterval: 'listed'` commits the listed code that bars the same
+  way, then an unlisted one `canSelectInterval` accepts, else keeps the box
+  open with its message. `typingSymbolKeys` sends chosen digits to symbol
+  entry. Both default to the existing behaviour.
 - **One bad bar no longer fails the history.** A provider that sent a single
   bar with its high under the body made the whole load fail with `History
   contains an invalid candle`. `DataLoadingOptions.invalidBars` chooses

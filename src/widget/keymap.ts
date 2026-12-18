@@ -281,6 +281,17 @@ export type ChordStyle = 'plus' | 'symbols';
 export interface WidgetKeyOptions {
   /** Default `'plus'`. */
   chordStyle?: ChordStyle;
+  /** Unclaimed letters and digits open symbol and interval entry on the focused chart. Default true. */
+  typingNavigation?: boolean;
+  /**
+   * What a typed interval commits. `'parsed'` keeps the parser's code (`1d`).
+   * `'listed'` commits the code from `intervals` that bars the same way (`D`
+   * for `1d`, `1h` for `60`), then an unlisted one `canSelectInterval`
+   * accepts. Default `'parsed'`.
+   */
+  typedInterval?: 'parsed' | 'listed';
+  /** Digits that open symbol entry instead of interval entry when typed on the chart. Default none. */
+  typingSymbolKeys?: string;
 }
 
 const MAC_SYMBOLS: Readonly<Record<string, string>> = { Mod: '⌘', Alt: '⌥', Shift: '⇧' };

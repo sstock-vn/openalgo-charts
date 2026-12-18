@@ -113,8 +113,6 @@ export type WidgetNewsOptions = NewsPanelOptions;
 export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
-  /** Unclaimed letters and digits open symbol and interval entry on the focused chart. Default true. */
-  typingNavigation?: boolean;
   /**
    * The `?` panel lets the user change the widget's and the chart's chords,
    * kept in `storage` when `persist` is on. False lists them only and applies
@@ -414,7 +412,7 @@ const WIDGET_ONLY_KEYS: ReadonlyArray<keyof WidgetOptions> = [
   'mobile', 'loading', 'persist', 'storage', 'timeframePreferences', 'canSelectInterval', 'drawingScope', 'drawingStore', 'locale', 'translate', 'indicators', 'symbolSearch', 'lookbackBars', 'now', 'onOrder', 'styleNonce',
   'tradingCapabilities', 'tradingMode', 'tradingLocked', 'contextMenuItems', 'account',
   'eventDetails', 'captureRows',
-  'panels', 'typingNavigation', 'keyboardRoute', 'watchlist', 'news', 'drawingTemplates', 'drawingToolbar',
+  'panels', 'typingNavigation', 'typedInterval', 'typingSymbolKeys', 'keyboardRoute', 'watchlist', 'news', 'drawingTemplates', 'drawingToolbar',
   'shortcutsEditor',
   'workspaces', 'layouts',
   // The bottom bar's options are the widget's, not the chart's.
@@ -968,6 +966,7 @@ class WidgetImpl implements Widget {
           && this._chartEl.contains(this._doc.activeElement) && this.draw.selection().length === 0,
         onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange),
         onInterval: code => this.setInterval(code), search: this.context.symbolSearch, dialog: options.symbolSearchDialog,
+        intervals: () => this._intervals, canSelect: canSelectInterval, match: options.typedInterval, symbolKeys: options.typingSymbolKeys,
       });
     }
     trackPointer.call(this as unknown as KeysHost);
