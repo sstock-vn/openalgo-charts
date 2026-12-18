@@ -261,6 +261,33 @@ ws.onLtp((e) => {
 ws.subscribe('LTP', 'RELIANCE', 'NSE');
 ```
 
+## First loads that fill the view (unreleased)
+
+Existing exports gained a member: `DataLoadingOptions.minLoadBars`. When the first
+window comes back with fewer bars (a sparse or young listing, a narrow window),
+older pages are fetched the way `loadMore` fetches them, before anything is
+published, until that many bars, `hasMore: false`, `maxBars` or `maxEmptyPages`
+empty pages in a row. One `'load'` snapshot then carries the filled history, so an
+initial view of N bars fits N bars. A failed page keeps the first window
+(`status: 'ready'`, `historyStatus: 'error'`). Unset loads one window, as before.
+
+## Bars that break OHLC rules (unreleased)
+
+Base exports added: `InvalidBarsMode`, `InvalidBarsReport`. Existing exports gained
+members: `DataLoadingOptions.invalidBars`, `.onInvalidBars`.
+
+A provider that sends one bar with a high under its body used to fail the whole
+history with `History contains an invalid candle`. `invalidBars` picks what happens:
+
+| Mode | Effect |
+|---|---|
+| `'reject'` (default) | The batch fails, as before. A live bar fails the chart into `stale`. |
+| `'repair'` | High and low widen to cover the body, a negative volume is dropped, and only a bar whose time or prices are not finite is removed. |
+| `'drop'` | Every bar that breaks a rule is removed. A live bar is ignored. |
+
+`onInvalidBars({ request, repaired, dropped })` is called once per batch that changed
+anything, so a host can log data quality without failing the chart.
+
 ## Stream-driven repair and provisional bars (2.3.2)
 
 Base exports added: `LiveBarMeta`. Existing exports gained members:

@@ -850,6 +850,12 @@ The 2.0 entry also names the measurement, shape, freehand, fib and cycle familie
 `SINE_LINE`. The remaining tools are registered by `registerBuiltinDrawingTools()` and reachable
 through `getDrawingTool(id)` / `hasDrawingTool(id)` / `registeredDrawingTools()`.
 
+`createMeasureTool(MeasureToolOptions)` builds the `measure` tool with a host label:
+`labels(facts: MeasureFacts, format)` returns the lines (`facts` holds `change`,
+`percent`, `bars`, `seconds` and, when the pane has volume, `volume`). Register the
+result under `measure` with `registerDrawingTool` to translate or reword the label;
+`MEASURE` is `createMeasureTool()`.
+
 Clipboard persistence uses `DRAWING_CLIPBOARD_KEY` (`'openalgo-charts/drawings'`)
 and `DRAWING_CLIPBOARD_VERSION` (`3`, tracking `DRAWING_STATE_VERSION`: the newest payload version
 read. A payload is written as the lowest version that holds it, 3 only when a drawing carries an

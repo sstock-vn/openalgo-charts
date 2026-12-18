@@ -40,6 +40,13 @@ export type ZoomAnchor = 'cursor' | 'right';
 /** What a double-click on a pane does. See {@link ChartOptions.doubleClick}. */
 export type DoubleClickAction = 'reset' | 'maximize' | 'none';
 /**
+ * A double-click split by where it lands. `plot` is what a press on a plot
+ * does (default `'reset'`). `axes: 'chart'` (default) runs that same action on
+ * an axis; `'axis'` scopes it to the axis: a price axis goes back to auto-fit,
+ * the time axis back to the default view, and nothing else moves.
+ */
+export interface DoubleClickOptions { plot?: DoubleClickAction; axes?: 'chart' | 'axis' }
+/**
  * The `dblclick` event. `paneIndex` is the pane under the pointer. A listener
  * that acts on the double-click itself (opening a text editor for the selected
  * drawing, say) sets `handled` to true, and the chart's own action is skipped
@@ -243,7 +250,7 @@ export interface ChartOptions {
    * usually wants from the gesture. `'none'` only emits the event. While a
    * tool is being placed a double-click finishes the shape whatever this says.
    */
-  doubleClick?: DoubleClickAction;
+  doubleClick?: DoubleClickAction | DoubleClickOptions;
   /**
    * Level of detail for a zoomed-out chart (§4.4). Default true: once bars are
    * narrower than the stick a candle is drawn with (about one CSS px; exactly

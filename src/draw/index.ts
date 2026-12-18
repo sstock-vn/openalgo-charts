@@ -80,7 +80,8 @@ export {
   FIB_RETRACEMENT, FIB_EXTENSION,
   FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX,
 } from './fib-tools';
-export { LONG_POSITION, SHORT_POSITION, MEASURE, FORECAST, PRICE_RANGE, DATE_RANGE } from './measure-tools';
+export { LONG_POSITION, SHORT_POSITION, MEASURE, FORECAST, PRICE_RANGE, DATE_RANGE, createMeasureTool } from './measure-tools';
+export type { MeasureFacts, MeasureToolOptions } from './measure-tools';
 export {
   TEXT,
   // Annotations: the marks whose job is a human sentence on the chart.

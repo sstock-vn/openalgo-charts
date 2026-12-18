@@ -59,6 +59,15 @@ const STATE_KEY: typeof StateKey = 'state';
 const DRAWINGS_KEY_PREFIX: typeof DrawingsKeyPrefix = 'drawings:';
 const WIDGET_STATE_VERSION: typeof StateVersion = 1;
 
+/** What a widget opens with when nothing was saved, without outranking what was. */
+export interface WidgetStartOptions {
+  /**
+   * The interval a first visit opens with. A saved interval wins over it,
+   * and `interval` wins over both. Default `1d`.
+   */
+  defaultInterval?: string | undefined;
+}
+
 /** The slice of the shell the persistence reads and drives. */
 export interface PersistHost {
   readonly chart: WidgetImpl['chart'];

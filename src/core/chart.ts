@@ -11,7 +11,7 @@ import { type Pane, type PaneRenderContext } from './pane';
 import { ChartMotion, type MotionHost } from './chart-motion';
 import { ChartPixels, type PixelsHost } from './chart-pixels';
 import {
-  type ZoomAnchor, type DoubleClickAction, type ChartWatermarkOptions,
+  type ZoomAnchor, type DoubleClickAction, type DoubleClickOptions, type ChartWatermarkOptions,
   type PlotRect, type ChartEventOptions, type AxisChromeOptions, type ExportSvgOptions,
   type ChartNavigationOptions, type ChartOptions, type AddSeriesOptions, type CrosshairMoveEvent,
   type PointerInfo, type LayoutSetter,
@@ -23,7 +23,7 @@ import {
 // and its test record chart.ts as the home of their deprecated members.
 export { compactVolume, PRICE_SCALE_MODES } from './chart-types';
 export type {
-  ZoomAnchor, DoubleClickAction, DoubleClickEvent, ChartWatermarkOptions, PlotRect, BrandingChangedEvent,
+  ZoomAnchor, DoubleClickAction, DoubleClickOptions, DoubleClickEvent, ChartWatermarkOptions, PlotRect, BrandingChangedEvent,
   ChartEventOptions, AxisChromeOptions, ExportSvgOptions, ChartNavigationOptions, ChartOptions,
   AddSeriesOptions, CrosshairMoveEvent, PointerModifiers, PointerKind, PointerSample, PointerInfo,
   ChartEventClick, ChartDragEvent, ChartDragEndEvent, ContextMenuTargetKind,
@@ -283,7 +283,7 @@ export class Chart {
   private readonly _motion: ChartMotion;
   private readonly _animZoom: boolean;
   private readonly _zoomAnchor: ZoomAnchor;
-  private readonly _doubleClick: DoubleClickAction;
+  private readonly _doubleClick: DoubleClickAction | DoubleClickOptions;
   /** `movablePrimaryPane`: without it the price pane stays pinned at slot 0. */
   private readonly _movablePrimaryPane: boolean;
   private readonly _firstDataId: { value: number | null } = { value: null };

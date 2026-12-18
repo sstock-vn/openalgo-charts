@@ -98,6 +98,7 @@ export type { IndexedDbWidgetStorage, IndexedDbWidgetStorageOptions } from './st
 
 export { Keymap, openShortcutsPanel, parseKeyCombo, eventKeyCombo, formatKeyCombo, fromChartCombo, KEYMAP_KEY } from './keymap';
 export type { ChordStyle, WidgetKeyOptions } from './keymap';
+export type { WidgetStartOptions } from './widget-persist';
 export type {
   KeyScope, KeyEventLike, KeyAction, KeyBinding, KeyBindingOptions, KeyConflict, KeymapOptions, KeymapGroup, KeymapRow, ChartShortcutSource,
   KeyChordUse, KeyRebindResult, KeymapOverrides, KeymapChange, ShortcutsPanelOptions,
