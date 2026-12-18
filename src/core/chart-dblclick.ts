@@ -1,22 +1,25 @@
-import type { Chart } from './chart';
-import { InvalidationLevel } from './invalidate-mask';
-import type { PriceAxisSlot } from '../model/price-axis-layout';
+import { InvalidationLevel, type InvalidateMask } from './invalidate-mask';
+import type { LogicalRange } from '../scale/time-scale';
 
-/** The members of the chart an axis double-click reads and drives. */
+/**
+ * The members of the chart an axis double-click reads and drives, written out
+ * rather than taken from `Chart` so this module stays off the chart's import loop.
+ */
 export interface AxisDoubleClickHost {
-  readonly _width: Chart['_width'];
-  readonly _leftAxisWidth: Chart['_leftAxisWidth'];
-  readonly _rightAxisWidth: Chart['_rightAxisWidth'];
-  readonly _timeAxisHeight: Chart['_timeAxisHeight'];
-  readonly _timeScale: Chart['_timeScale'];
-  readonly _navigation: Chart['_navigation'];
-  readonly _motion: Chart['_motion'];
-  _hasFitContent: Chart['_hasFitContent'];
-  _bottomPaneIndex: Chart['_bottomPaneIndex'];
-  _fitDefaultView: Chart['_fitDefaultView'];
-  _emitViewportIfMoved: Chart['_emitViewportIfMoved'];
-  setPriceAxisAutoFit: Chart['setPriceAxisAutoFit'];
-  invalidate: Chart['invalidate'];
+  readonly _width: number;
+  readonly _leftAxisWidth: number;
+  readonly _rightAxisWidth: number;
+  readonly _timeAxisHeight: number;
+  readonly _timeScale: { visibleRange(): LogicalRange };
+  readonly _navigation: { readonly zoomEnabled?: boolean };
+  readonly _motion: { _stopNavigationMotion(): void };
+  _hasFitContent: boolean;
+  _bottomPaneIndex(): number;
+  _fitDefaultView(): boolean;
+  _emitViewportIfMoved(before: LogicalRange): void;
+  /** Method syntax on purpose: it accepts the chart's narrower scale id type. */
+  setPriceAxisAutoFit(paneIndex: number, scaleId: string, on: boolean): void;
+  invalidate(build: (mask: InvalidateMask) => void): void;
 }
 
 /**
@@ -28,7 +31,7 @@ export interface AxisDoubleClickHost {
 export function axisDoubleClick(
   host: AxisDoubleClickHost,
   p: { x: number; pane: number; localY: number; paneHeight: number },
-  slot: PriceAxisSlot | undefined,
+  slot: { readonly scaleId: string } | undefined,
 ): boolean {
   const onRightAxis = p.x >= host._width - host._rightAxisWidth;
   // The time axis spans the full width but the bottom-right corner, which is the price axis'.
