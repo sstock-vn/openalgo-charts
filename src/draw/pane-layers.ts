@@ -202,6 +202,7 @@ export class PaneLayerSet {
         layer.setLabelPlaceholder(this._host._opts.labelPlaceholder);
         layer.setSelectionStyle(this._host._opts.selection ?? NO_LOOK);
         layer.setPlacementStyle(this._host._opts.placement ?? NO_LOOK);
+        layer.setHitOptions(this._host._opts.hitInteriors !== false, this._host._opts.hitTolerance, this._host._opts.lockedSelectable === true);
       }
     }
     this._offInterval = off.join('\u0000');

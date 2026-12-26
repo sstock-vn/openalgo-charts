@@ -234,6 +234,27 @@ export class DrawingLayer implements IPrimitive {
   }
   private _placing: DrawingPlacementStyle = {};
 
+  /**
+   * How the pointer finds drawings: whether a fill is a hit target
+   * (`interiors`), the body grab radius in media px (`tolerance`, undefined
+   * for the built-in 6), and whether a locked drawing still takes a click
+   * that selects it. Nothing paints differently, so nothing repaints.
+   */
+  public setHitOptions(interiors: boolean, tolerance: number | undefined, lockedSelectable: boolean): void {
+    if (lockedSelectable !== this._lockedSelectable) this._index.reset(this._drawings);
+    this._interiors = interiors;
+    this._tolerance = tolerance !== undefined && Number.isFinite(tolerance) && tolerance > 0 ? tolerance : undefined;
+    this._lockedSelectable = lockedSelectable;
+  }
+  private _interiors = true;
+  private _tolerance: number | undefined;
+  private _lockedSelectable = false;
+
+  /** Whether a lock keeps the pointer off `d`: always, unless locked drawings stay selectable. */
+  private _lockedOut(d: Drawing): boolean {
+    return (d.locked === true || this._lockedAll) && !this._lockedSelectable;
+  }
+
   /** The marks this layer's drawings put on the axes (see axis-marks.ts); the shape being placed counts as selected. */
   public axisMarks(rc: PrimitiveRenderContext): AxisMarks | null {
     const p = this._preview;
@@ -330,7 +351,8 @@ export class DrawingLayer implements IPrimitive {
   }
 
   private _grabRadius(rc: PrimitiveRenderContext): number {
-    return this._isTouch(rc) ? GRAB * TOUCH_SCALE : GRAB;
+    const grab = this._tolerance ?? GRAB;
+    return this._isTouch(rc) ? grab * TOUCH_SCALE : grab;
   }
 
   private _handleRadius(rc: PrimitiveRenderContext): number {
@@ -549,7 +571,7 @@ export class DrawingLayer implements IPrimitive {
    * tool the box table does not know, else its tool's box at this radius.
    */
   private _measure(d: Drawing, rc: PrimitiveRenderContext, grab: number): HitBox {
-    if (d.visible === false || d.locked === true || this._lockedAll || d.policy?.selectable === false || !runnable(d)) return NOWHERE;
+    if (d.visible === false || this._lockedOut(d) || d.policy?.selectable === false || !runnable(d)) return NOWHERE;
     const tool = getDrawingTool(d.tool);
     if (anchorCount(d) < Math.max(1, tool.points)) return NOWHERE;
     return toolHitBox(tool, this._points(rc, d), d, rc, grab) ?? EVERYWHERE;
@@ -584,10 +606,14 @@ export class DrawingLayer implements IPrimitive {
       if (!inHitBox(this._index.bodies[i] ??= this._measure(d, rc, grab), x, y)) continue;
       // An unselectable drawing is not there to the pointer: the click goes
       // through to whatever lies under it.
-      if (d.visible === false || d.locked === true || d.policy?.selectable === false || !runnable(d)) continue;
+      if (d.visible === false || this._lockedOut(d) || d.policy?.selectable === false || !runnable(d)) continue;
       const tool = getDrawingTool(d.tool);
       if (anchorCount(d) < Math.max(1, tool.points)) continue;
-      const dist = tool.distance(x, y, { pts: this._points(rc, d), drawing: d, rc });
+      // Every built-in tool hits its inside exactly when `style.fill` is on,
+      // so with interiors off the tool is asked about the unfilled shape: one
+      // seam instead of a flag threaded through each tool's distance.
+      const asked = this._interiors || tool.hitInterior === true || d.style.fill !== true ? d : { ...d, style: { ...d.style, fill: false } };
+      const dist = tool.distance(x, y, { pts: this._points(rc, d), drawing: asked, rc });
       // A non-finite distance must miss, not hit: `NaN > GRAB` is false, so a
       // drawing with an unmappable anchor would otherwise swallow every click
       // on the pane.
@@ -600,7 +626,8 @@ export class DrawingLayer implements IPrimitive {
     // A read-only body selects on a click, and a press-drag on it pans the
     // chart as it would on empty space, rather than arming a drag that the
     // controller would refuse and leaving the chart frozen under the hand.
-    const fixed = readOnly(best.d);
+    // A locked drawing that answers (`lockedSelectable`) selects and does not move.
+    const fixed = readOnly(best.d) || best.d.locked === true || this._lockedAll;
     return {
       externalId: `draw:${best.d.id}`,
       zOrder: 'top', distance: best.distance, cursor: fixed ? 'pointer' : 'move', draggable: !fixed,

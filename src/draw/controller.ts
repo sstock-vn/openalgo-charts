@@ -126,9 +126,10 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive'>>
+type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive' | 'hitInteriors' | 'hitTolerance' | 'lockedSelectable'>>
   & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> }
-  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive'>;
+  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive'
+    | 'hitInteriors' | 'hitTolerance' | 'lockedSelectable'>;
 
 /** Every gesture on, and a host's choice over it. */
 const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
@@ -216,6 +217,7 @@ export class DrawingController {
       pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
       placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius, selectAdditive: options.selectAdditive,
+      hitInteriors: options.hitInteriors, hitTolerance: options.hitTolerance, lockedSelectable: options.lockedSelectable,
     };
     this._clipboard = new DrawingClipboard({
       ...(options.clipboard === undefined ? {} : { port: options.clipboard }),

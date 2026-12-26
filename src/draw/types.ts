@@ -531,6 +531,11 @@ export interface DrawingTool {
    */
   freehand?: boolean;
   /**
+   * A click inside this tool's filled shape still picks it when the
+   * controller's `hitInteriors` is false. Since 2.7.5.
+   */
+  hitInterior?: boolean;
+  /**
    * Paint the tool itself while it is placed, from its second anchor on, in
    * place of the dashed guide every other multi-anchor tool shows. Declare it
    * only when `draw` paints whatever anchors it is given, from two up to

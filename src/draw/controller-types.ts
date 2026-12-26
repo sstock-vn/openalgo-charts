@@ -234,6 +234,20 @@ export interface DrawingControllerOptions {
    */
   selectAdditive?: 'shift-or-mod' | 'mod' | undefined;
   /**
+   * Whether a click inside a filled shape picks it (default true). False
+   * leaves only its outline as a target, unless its tool sets
+   * `DrawingTool.hitInterior`. Since 2.7.5.
+   */
+  hitInteriors?: boolean | undefined;
+  /** How far from a drawing's line a click still picks it, in media px (default 6; touch scales it). Since 2.7.5. */
+  hitTolerance?: number | undefined;
+  /**
+   * Whether a click selects a locked drawing (default false: the click goes
+   * through). Selected, it still does not move, nudge, delete or erase, and
+   * shows no handles; the toolbar's lock button unlocks it. Since 2.7.5.
+   */
+  lockedSelectable?: boolean | undefined;
+  /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.
    * `setOptions` merges it flag by flag.

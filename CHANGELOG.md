@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **How the pointer finds drawings is configurable.**
+  `DrawingControllerOptions.hitInteriors: false` picks a filled shape by its
+  outline only (a tool opts back in with `DrawingTool.hitInterior`),
+  `hitTolerance` sets the line grab radius, and `lockedSelectable` lets a
+  click select a locked drawing that still does not move or delete.
+  Defaults as before.
 - **Copy and add-to-selection keys are options.** `gestures.dragCopy: 'mod'`
   copies a dragged drawing on Ctrl or Cmd instead of Alt;
   `DrawingControllerOptions.selectAdditive: 'mod'` adds to the selection on
