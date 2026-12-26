@@ -15,12 +15,12 @@ const bars = (n = 200): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0
 const live: Widget[] = [];
 afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
 
-function make(): { w: Widget; doc: FakeDocument; chartEl: FakeElement; btn(name: string): FakeElement } {
+function make(rail: Record<string, unknown> = {}): { w: Widget; doc: FakeDocument; chartEl: FakeElement; btn(name: string): FakeElement } {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
     document: doc as unknown as Document, pixelRatio: () => 1,
     raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    rail: { controls: ['zoom', 'zoom-out'] },
+    rail: { controls: ['zoom', 'zoom-out'], ...rail },
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars());
@@ -32,10 +32,10 @@ function make(): { w: Widget; doc: FakeDocument; chartEl: FakeElement; btn(name:
 }
 
 /** A left-button drag on the chart from `x0` to `x1`, in client pixels. */
-function drag(doc: FakeDocument, chartEl: FakeElement, x0: number, x1: number): void {
-  fire(chartEl, 'pointerdown', { button: 0, clientX: x0, clientY: 200 });
-  fire(doc, 'pointermove', { clientX: (x0 + x1) / 2, clientY: 200 });
-  fire(doc, 'pointerup', { clientX: x1, clientY: 200 });
+function drag(doc: FakeDocument, chartEl: FakeElement, x0: number, x1: number, y0 = 200, y1 = 200): void {
+  fire(chartEl, 'pointerdown', { button: 0, clientX: x0, clientY: y0 });
+  fire(doc, 'pointermove', { clientX: (x0 + x1) / 2, clientY: (y0 + y1) / 2 });
+  fire(doc, 'pointerup', { clientX: x1, clientY: y1 });
 }
 
 describe('zoom box', () => {
@@ -91,5 +91,30 @@ describe('zoom box', () => {
     fire(btn('zoom'), 'click');
     w.draw.setTool('trend-line');
     expect(btn('zoom').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('with zoomPrice, fits the prices in the box to the plot too, and zooms back to auto-fit', () => {
+    const { w, doc, chartEl, btn } = make({ zoomPrice: true });
+    const top = w.chart.plotRect(0)!.top;
+    const p0 = w.chart.coordinateToPrice(150)!, p1 = w.chart.coordinateToPrice(300)!;
+    fire(btn('zoom'), 'click');
+    drag(doc, chartEl, 200, 400, 150, 300);
+    const scale = w.series.priceScale();
+    expect(scale.autoScale).toBe(false);
+    expect(scale.priceRange().max).toBeCloseTo(p0, 6);
+    expect(scale.priceRange().min).toBeCloseTo(p1, 6);
+    // The box's top edge now sits on the plot's top edge.
+    expect(w.chart.priceToCoordinate(p0)!).toBeCloseTo(top, 3);
+    fire(btn('zoom-out'), 'click');
+    expect(scale.autoScale).toBe(true);
+  });
+
+  it('keeps the price range without zoomPrice', () => {
+    const { w, doc, chartEl, btn } = make();
+    const range = w.series.priceScale().priceRange();
+    fire(btn('zoom'), 'click');
+    drag(doc, chartEl, 200, 400, 150, 300);
+    expect(w.series.priceScale().autoScale).toBe(true);
+    expect(w.series.priceScale().priceRange()).toEqual(range);
   });
 });

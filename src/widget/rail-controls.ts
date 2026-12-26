@@ -85,6 +85,8 @@ export interface RailModeDeps {
   cleanups: Array<() => void>;
   /** The chart element a zoom box is dragged on; without it there is no zoom. */
   target?: HTMLElement | undefined;
+  /** `RailOptions.zoomPrice`: the zoom box fits prices as well as time. */
+  zoomPrice?: boolean | undefined;
 }
 
 export interface RailModeControls {
@@ -116,7 +118,7 @@ function pressState(ctx: WidgetContext, b: HTMLButtonElement | undefined, on: bo
 function zoomControls(d: RailModeDeps, target: HTMLElement, t: Say, refresh: () => void): { button(name: string): HTMLButtonElement; refresh(): void } {
   const doc = d.ctx.document;
   addWidgetStyles(doc, ZOOM_BOX_CSS);
-  const zoom = createZoomBox(d.ctx, target, refresh);
+  const zoom = createZoomBox(d.ctx, target, refresh, d.zoomPrice === true);
   d.cleanups.push(() => zoom.destroy());
   const inBtn = d.makeBtn({
     cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'zoom-in'),

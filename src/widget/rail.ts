@@ -148,6 +148,14 @@ export interface RailOptions {
    * cursor, which the engine owns for its own hover hints.
    */
   cursorTarget?: HTMLElement;
+  /**
+   * The `'zoom'` control's box takes prices as well as time: the drag draws a
+   * rectangle, and its release fits both its span of bars and its prices to
+   * the plot, turning the price axis' auto-fit off; a zoom out puts the axis
+   * back as it was. Default false: the box spans the plot's height and only
+   * the time axis zooms. Since 2.7.5.
+   */
+  zoomPrice?: boolean;
   /** The groups, in order, in place of `RAIL_GROUPS`. Unregistered tools drop out, and a group left empty with them. */
   groups?: readonly RailGroup[];
   /**
@@ -1102,7 +1110,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const offs: Array<() => void> = [];
   const cursors = opts.cursors === true ? railCursors({ ctx, makeBtn, openMenu: openRailMenu, mode: () => prefs.cursorMode ?? 'cross',
     setMode: (m) => { prefs.cursorMode = m; savePrefs(); }, disarm: () => { setDrawLock(false); arm(null); }, target: opts.cursorTarget, cleanups: offs }) : null;
-  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs, target: opts.cursorTarget });
+  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs, target: opts.cursorTarget, zoomPrice: opts.zoomPrice });
   offs.push(chart.on('draw:tool', (p) => { sync((p as { tool: string | null }).tool); }));
   for (const ev of ['draw:select', 'drawing:select', 'drawing:change', 'draw:add', 'draw:remove', 'draw:update', 'draw:paste', 'draw:cut'] as const) {
     offs.push(chart.on(ev, refreshControls));

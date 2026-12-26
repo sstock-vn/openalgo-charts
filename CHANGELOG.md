@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`RailOptions.zoomPrice`**: the rail's zoom box becomes a rectangle
+  that fits its prices to the plot as well as its bars, as TradingView's
+  does, turning the price axis' auto-fit off; a zoom out puts the axis
+  back as it was. Off by default: the box zooms time only, as before.
+
 - **`RailControl` `{ tool, label }`**: a tool button in the rail's
   controls block can carry its own name (`label`) for its tip and
   accessible name, while the same tool in a group list keeps the tool's
