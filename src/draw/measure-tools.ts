@@ -3,7 +3,7 @@
  * forecast and the long and short position calculators. Measurers are tinted
  * by direction, so they read width, dash and opacity but not a colour.
  */
-import type { AnchoredTool, AtLeast, DrawingPoint, DrawingTool, ExpandContext } from './types';
+import type { AnchoredTool, AtLeast, DrawContext, DrawingPoint, DrawingTextKey, DrawingTool, ExpandContext } from './types';
 import { distToSegment, distToRect, rectOf } from './geometry';
 import {
   type SettingsField, type SettingsSchema,
@@ -266,6 +266,11 @@ function sizeText(qty: number): string {
   return qty.toPrecision(3).replace(/\.?0+$/, '');
 }
 
+/** A label's lines: the host's words for `key` (`DrawContext.text`), else the tool's English. */
+function worded(c: DrawContext, key: DrawingTextKey, vars: Record<string, string>, english: string): string[] {
+  return (c.text?.(key, vars) ?? english).split('\n');
+}
+
 /**
  * Long / short position calculator: entry, target, stop, anchored in that
  * order (the order 1.9.x saved, so an old layout loads unchanged).
@@ -351,18 +356,20 @@ function positionTool(id: string, name: string, long: boolean, size: PositionSiz
       // The header and the loss/size line stack above the box, out of the way
       // of the candles; each zone carries its own reading at its centre.
       let above = top;
+      const ratio = rr.toFixed(2);
       if (props.showLossSize !== false && loss > 0) {
-        above -= chip(c, [`Loss ${grouped(loss, 2)}  Size ${sizeText(qty)}`], cx, above, c.rc.theme.background,
-          { align: 'center', place: 'above' }) + 4 * d;
+        above -= chip(c, worded(c, 'position.footer', { money: grouped(loss, 2), qty: sizeText(qty), rr: ratio }, `Loss ${grouped(loss, 2)}  Size ${sizeText(qty)}`),
+          cx, above, c.rc.theme.background, { align: 'center', place: 'above' }) + 4 * d;
       }
       if (props.showHeader !== false) {
-        chip(c, [`${direction}  R:R ${rr.toFixed(2)}`], cx, above, c.rc.theme.background, { align: 'center', place: 'above' });
+        chip(c, worded(c, 'position.header', { direction, rr: ratio }, `${direction}  R:R ${ratio}`), cx, above, c.rc.theme.background, { align: 'center', place: 'above' });
       }
+      const zone = (delta: number, price: number) => ({ amount: c.formatPrice(delta), percent: pctOf(delta), price: c.formatPrice(price), rr: ratio });
       if (props.showTargetLabel !== false && reward > 0) {
-        chip(c, [`Target +${pctOf(reward)}%${at(target.price)}`], cx, (yE + yT) / 2, profitColor, { align: 'center', place: 'middle' });
+        chip(c, worded(c, 'position.target', zone(reward, target.price), `Target +${pctOf(reward)}%${at(target.price)}`), cx, (yE + yT) / 2, profitColor, { align: 'center', place: 'middle' });
       }
       if (props.showStopLabel !== false && risk > 0) {
-        chip(c, [`Stop -${pctOf(risk)}%${at(stop.price)}`], cx, (yE + yS) / 2, lossColor, { align: 'center', place: 'middle' });
+        chip(c, worded(c, 'position.stop', zone(risk, stop.price), `Stop -${pctOf(risk)}%${at(stop.price)}`), cx, (yE + yS) / 2, lossColor, { align: 'center', place: 'middle' });
       }
     },
     distance: (x, y, h) => {

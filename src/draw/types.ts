@@ -442,7 +442,20 @@ export interface DrawContext {
   selected: boolean;
   /** Format a price the way the pane's axis does. */
   formatPrice(price: number): string;
+  /**
+   * The host's words for a text the tool prints (`DrawingControllerOptions.text`),
+   * or undefined for the tool's English. Since 2.7.5.
+   */
+  text?(key: DrawingTextKey, vars: Readonly<Record<string, string>>): string | undefined;
 }
+
+/**
+ * A text the drawing tier prints that a host may reword: the position tools'
+ * header (`direction`, `rr`), target and stop (`amount`, `percent`, `price`,
+ * `rr`) and the loss and size line (`money`, `qty`, `rr`). A line break in
+ * the host's text starts a new line of the label. Since 2.7.5.
+ */
+export type DrawingTextKey = 'position.header' | 'position.target' | 'position.stop' | 'position.footer';
 
 /** One handle a tool offers (`DrawingTool.handles`). Since 2.7.5. */
 export interface DrawingHandle {

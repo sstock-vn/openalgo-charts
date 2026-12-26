@@ -10,7 +10,7 @@
 import type {
   IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi,
 } from 'openalgo-charts';
-import type { Drawing, DrawingCursors, DrawingSelectionStyle, DrawingStyle, DrawingSpace, MagnetMode, MagnetRadius } from './types';
+import type { Drawing, DrawingCursors, DrawingSelectionStyle, DrawingStyle, DrawingTextKey, DrawingSpace, MagnetMode, MagnetRadius } from './types';
 import type { ClipboardPort } from './clipboard';
 
 /**
@@ -217,6 +217,11 @@ export interface DrawingControllerOptions {
   labelPlaceholder?: string | undefined;
   /** The selection's look: axis marks, handle size and colours. Since 2.7.5. */
   selection?: DrawingSelectionStyle | undefined;
+  /**
+   * The words of the texts tools print (`DrawingTextKey`): return the text
+   * for a key and its values, or undefined to keep the tool's English. Since 2.7.5.
+   */
+  text?: ((key: DrawingTextKey, vars: Readonly<Record<string, string>>) => string | undefined) | undefined;
   /** How a shape is placed. Every key defaults to placement before the option existed. Since 2.7.5. */
   placement?: DrawingPlacementStyle | undefined;
   /**

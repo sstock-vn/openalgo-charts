@@ -202,6 +202,8 @@ export type {
   DrawingIntervalRange,
   DrawingIntervalUnits,
   IntervalUnit,
+  // The texts a tool prints that a host may reword (`DrawingControllerOptions.text`).
+  DrawingTextKey,
   DrawingGroup,
   DrawingStyle,
   DrawingText,

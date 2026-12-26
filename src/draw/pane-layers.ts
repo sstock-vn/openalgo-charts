@@ -201,6 +201,7 @@ export class PaneLayerSet {
         layer.setLockedAll(this._lockedAll);
         layer.setLabelPlaceholder(this._host._opts.labelPlaceholder);
         layer.setSelectionStyle(this._host._opts.selection ?? NO_LOOK);
+        layer.setText(this._host._opts.text);
         layer.setPlacementStyle(this._host._opts.placement ?? NO_LOOK);
         layer.setCursors(this._host._opts.cursors ?? NO_LOOK);
         layer.setHitOptions(this._host._opts.hitInteriors !== false, this._host._opts.hitTolerance, this._host._opts.lockedSelectable === true);

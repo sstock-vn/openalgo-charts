@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`DrawingControllerOptions.text`** rewords the position tools' labels
+  (`DrawingTextKey`: header, target, stop, footer, with their values); no
+  hook keeps the English.
+
 - **Fib retracement and extension take TradingView's options:**
   `levelsFrom`, `levelLabel`, `levelPrice`, `levelLabelSide`, `legStyle`
   and `legColor`, in their schema; an alert on a level follows

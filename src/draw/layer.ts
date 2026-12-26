@@ -36,7 +36,7 @@
  * gives, because a box covers every point its tool would report as a hit.
  */
 import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
-import type { Drawing, DrawingCursors, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
+import type { DrawContext, Drawing, DrawingCursors, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingPlacementStyle } from './controller-types';
 import { drawingAxisMarks } from './axis-marks';
 import { clamp } from '../helpers/math';
@@ -217,6 +217,14 @@ export class DrawingLayer implements IPrimitive {
     this._host?.requestUpdate();
   }
   private _placeholder: string | undefined;
+
+  /** The host's words for the texts tools print (`DrawingControllerOptions.text`). */
+  public setText(text: DrawContext['text'] | undefined): void {
+    if (text === this._text) return;
+    this._text = text;
+    this._host?.requestUpdate();
+  }
+  private _text: DrawContext['text'] | undefined;
 
   /** How a selection looks: its axis marks and its handles. */
   public setSelectionStyle(look: DrawingSelectionStyle): void {
@@ -437,6 +445,7 @@ export class DrawingLayer implements IPrimitive {
         pts: media.map((p) => ({ x: p.x * dpr, y: p.y * dpr })),
         style: { ...style, color: style.color, lineWidth: style.lineWidth },
         formatPrice: (v) => rc.priceScale.format(v),
+        ...(this._text === undefined ? {} : { text: this._text }),
       });
       ctx.restore();
       if (this._placeholder && tool.labelFrame && selected.has(d.id) && (d.text?.value ?? '') === '') {
