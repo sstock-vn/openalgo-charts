@@ -6,6 +6,8 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Anchors can be typed as bar numbers.** `drawingProperties.coordinates:
+  'bar'` lists and takes each anchor's bar index in the Coordinates tab.
 - **The drawing properties dialog takes a host layout.** `WidgetOptions.
   drawingProperties` (`DrawingPropertiesLayout`): `placement: 'center'`,
   `actionsRow: false`, `rememberTab`, and `footer: 'ok-cancel'`, where OK is

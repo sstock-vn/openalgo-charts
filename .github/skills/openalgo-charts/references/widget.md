@@ -119,7 +119,9 @@ no array leaves the built menu. The shared popup menu takes the same second leve
 
 Since 2.7.5 `WidgetOptions.drawingProperties?: DrawingPropertiesLayout` lays out the drawing
 properties dialog: `{ placement?: 'anchored' | 'center'; actionsRow?: boolean (true); footer?:
-'done' | 'ok-cancel'; rememberTab?: boolean }`. Under `'ok-cancel'` edits preview live inside one
+'done' | 'ok-cancel'; rememberTab?: boolean; coordinates?: 'time' | 'bar' }`. `coordinates: 'bar'`
+lists each anchor's bar index from the first loaded bar instead of its date and time, and a typed
+index moves the anchor to that bar (a future slot past the last). Under `'ok-cancel'` edits preview live inside one
 `ChartHistory.group`; OK keeps them as one undo step, and Cancel, Escape, the close button or a
 click outside puts every drawing back and leaves no step.
 

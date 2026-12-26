@@ -27,6 +27,8 @@ export interface DrawingPropertiesLayout {
   footer?: 'done' | 'ok-cancel';
   /** Open on the tab last shown, for the life of the widget. Default false (the Style tab). */
   rememberTab?: boolean;
+  /** The Coordinates tab lists each anchor's `'time'` (default: date and time) or `'bar'`: its index from the first loaded bar. */
+  coordinates?: 'time' | 'bar';
 }
 
 const layouts = new WeakMap<object, DrawingPropertiesLayout>();

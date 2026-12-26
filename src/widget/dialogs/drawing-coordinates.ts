@@ -18,6 +18,7 @@
  * writes nothing. A drawing pinned to the screen has no time or price, and a
  * freehand stroke has a point per sample, so neither lists its anchors.
  */
+import { drawingPropertiesLayout } from './drawing-properties-layout';
 import type { Drawing, DrawingPoint } from 'openalgo-charts/draw';
 import { drawingToolOf, editableIds, type WidgetContext } from '../context';
 import { el } from '../form';
@@ -47,6 +48,29 @@ export function formatAnchorPrice(price: number, digits: number): string {
   return String(Number(price.toFixed(10)));
 }
 
+/** An anchor's bar as the bar field shows it: its index from the first loaded bar, in the clock's shape. */
+function barWall(chart: WidgetContext['chart'], time: number): { date: string; time: string; seconds: boolean } {
+  return { date: String(Math.round(chart.dataLayer.timeToIndexFloat(time))), time: '', seconds: false };
+}
+
+/** The time of the bar typed as its index from the first loaded bar (a future slot past the last), or null. */
+function barTime(chart: WidgetContext['chart'], text: string): number | null {
+  const n = Number(text.trim());
+  if (text.trim() === '' || !Number.isInteger(n) || n < 0) return null;
+  const time = chart.dataLayer.indexToTimeFloat(n);
+  return Number.isFinite(time) ? time : null;
+}
+
+/** The price field: text with a decimal keypad, so a separator or a pasted figure reads as typed. */
+function priceInput(doc: Document): HTMLInputElement {
+  const price = el(doc, 'input', 'oac-coords__price');
+  price.type = 'text';
+  price.setAttribute('inputmode', 'decimal');
+  price.setAttribute('spellcheck', 'false');
+  price.autocomplete = 'off';
+  return price;
+}
+
 interface Row {
   el: HTMLElement;
   date: HTMLInputElement;
@@ -73,6 +97,7 @@ export function mountDrawingCoordinates(
   const rows = new Map<string, Row>();
   let zone = chart.timezone();
   let destroyed = false;
+  const bars = drawingPropertiesLayout(ctx).coordinates === 'bar';
 
   // The axis may print whole numbers on a wide range; a price typed here is a
   // price, so it gets the status line's two decimals at least.
@@ -83,7 +108,7 @@ export function mountDrawingCoordinates(
   const logarithmic = (d: Drawing): boolean => chart.panes()[d.paneIndex]?.priceScale.options.mode === 'logarithmic';
 
   function fill(row: Row, d: Drawing, point: DrawingPoint): void {
-    const wall = formatWallClock(point.time, zone);
+    const wall = bars ? barWall(chart, point.time) : formatWallClock(point.time, zone);
     const price = formatAnchorPrice(point.price, digitsOf(d));
     row.date.value = wall.date;
     row.time.step = wall.seconds ? '1' : '60';
@@ -110,11 +135,11 @@ export function mountDrawingCoordinates(
     row.error.hidden = true;
     let time = point.time;
     if (row.date.value !== row.shown.date || row.time.value !== row.shown.time) {
-      const typed = parseWallClock(row.date.value, row.time.value, zone);
+      const typed = bars ? barTime(chart, row.date.value) : parseWallClock(row.date.value, row.time.value, zone);
       if (typed === null) {
         // The field to fix: the date when it names no day, else the time.
         const dateReads = parseWallClock(row.date.value, '00:00', zone) !== null;
-        fail(row, dateReads ? row.time : row.date, widgetText(ctx, 'Enter a date and a time on the chart clock'));
+        fail(row, dateReads && !bars ? row.time : row.date, widgetText(ctx, bars ? 'Enter a bar number' : 'Enter a date and a time on the chart clock'));
         return;
       }
       time = typed;
@@ -143,21 +168,18 @@ export function mountDrawingCoordinates(
     const label = el(doc, 'label', 'oac-coords__label', widgetText(ctx, 'Point {number}', { number: index + 1 }));
     label.htmlFor = `${key}-date`;
     const date = el(doc, 'input', 'oac-coords__date');
-    date.type = 'date';
+    date.type = bars ? 'number' : 'date';
     date.id = `${key}-date`;
     const time = el(doc, 'input', 'oac-coords__time');
     time.type = 'time';
-    const price = el(doc, 'input', 'oac-coords__price');
-    price.type = 'text';
-    price.setAttribute('inputmode', 'decimal');
-    price.setAttribute('spellcheck', 'false');
-    price.autocomplete = 'off';
+    time.hidden = bars;
+    const price = priceInput(doc);
     const error = el(doc, 'p', 'oac-input-error');
     error.setAttribute('role', 'alert');
     error.hidden = true;
     const row: Row = { el: line, date, time, price, error, shown: { date: '', time: '', price: '' } };
     const name = (field: string): string => widgetText(ctx, '{field} of point {number}', { field, number: index + 1 });
-    date.setAttribute('aria-label', name(widgetText(ctx, 'Date')));
+    date.setAttribute('aria-label', name(widgetText(ctx, bars ? 'Bar' : 'Date')));
     time.setAttribute('aria-label', name(widgetText(ctx, 'Time')));
     price.setAttribute('aria-label', name(widgetText(ctx, 'Price')));
     for (const input of [date, time, price]) {
@@ -202,8 +224,8 @@ export function mountDrawingCoordinates(
       root.replaceChildren();
       const head = el(doc, 'div', 'oac-coords__head');
       head.append(
-        el(doc, 'span', '', widgetText(ctx, 'Date')),
-        el(doc, 'span', '', widgetText(ctx, 'Time')),
+        el(doc, 'span', '', widgetText(ctx, bars ? 'Bar' : 'Date')),
+        ...bars ? [] : [el(doc, 'span', '', widgetText(ctx, 'Time'))],
         el(doc, 'span', '', widgetText(ctx, 'Price')),
       );
       root.append(head, el(doc, 'p', 'oac-coords__zone', widgetText(ctx, 'Times are on the chart clock, {zone}.', { zone })));

@@ -98,6 +98,8 @@ export type WidgetBuiltinMessage =
   | "Add level"
   | "Add text"
   | "Fill color"
+  | "Bar"
+  | "Enter a bar number"
   | "Text color"
   | "Added {name}"
   | "Account"

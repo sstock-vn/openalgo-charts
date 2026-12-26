@@ -263,3 +263,30 @@ describe('the coordinates tab', () => {
     expect((el.querySelector('.oac-props__anchors') as FakeElement).hidden).toBe(true);
   });
 });
+
+describe("coordinates: 'bar'", () => {
+  it('bar mode lists price and bar', () => {
+    const { w } = make({ drawingProperties: { coordinates: 'bar' } });
+    const d = trend(w);
+    const { el, row } = open(w, [d.id]);
+    expect(row(d.id, 0).date.type).toBe('number');
+    expect(row(d.id, 0).date.value).toBe('12');
+    expect(row(d.id, 1).date.value).toBe('48');
+    expect(row(d.id, 0).time.hidden).toBe(true);
+    expect(el.querySelector('.oac-coords__head')!.textContent).not.toContain('Time');
+  });
+
+  it('typing a bar moves the anchor to that bar', () => {
+    const { w } = make({ drawingProperties: { coordinates: 'bar' } });
+    const d = trend(w);
+    const { row } = open(w, [d.id]);
+    const r = row(d.id, 0);
+    r.date.value = '20';
+    fireKey(r.date, 'Enter');
+    expect(w.draw.get(d.id)!.points[0]!.time).toBe(bars[20].time);
+    r.date.value = 'x';
+    fireKey(r.date, 'Enter');
+    expect(r.error.hidden).toBe(false);
+    expect(w.draw.get(d.id)!.points[0]!.time).toBe(bars[20].time);
+  });
+});
