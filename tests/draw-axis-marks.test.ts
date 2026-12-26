@@ -42,6 +42,17 @@ describe('drawing axis marks', () => {
     expect(marks.priceBand?.fill).not.toBe('#2962ff');
   });
 
+  it('a selected position tags its target, entry and stop in their zone colours', () => {
+    const long = drawing('long-position', [[100, 120], [300, 130], [300, 115]], { style: { color: '#787b86' } });
+    const marks = layerWith(long, true).axisMarks(rc)!;
+    expect(marks.prices?.map(p => [p.price, p.fill])).toEqual([[130, darkTheme.upColor], [120, '#787b86'], [115, darkTheme.downColor]]);
+    for (const p of marks.prices ?? []) expect(p.ink).not.toBe('#fff');
+    // The host's own zone colours win, and a short's target sits below.
+    const short = drawing('short-position', [[100, 120], [300, 110], [300, 125]], { props: { profitColor: '#00ff00', lossColor: '#ff0000' } });
+    const fills = layerWith(short, true).axisMarks(rc)!.prices?.map(p => [p.price, p.fill]);
+    expect(fills).toEqual([[110, '#00ff00'], [120, '#2962ff'], [125, '#ff0000']]);
+  });
+
   it('horizontal line 1 price, no time', () => {
     const marks = layerWith(drawing('horizontal-line', [[100, 120]]), true).axisMarks(rc)!;
     expect(marks.prices?.map(p => p.price)).toEqual([120]);

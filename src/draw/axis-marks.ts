@@ -6,7 +6,7 @@
  * left to the pane, which formats it as the crosshair readout.
  */
 import type { AxisMarks, PrimitiveRenderContext } from 'openalgo-charts';
-import type { Drawing, DrawingSelectionStyle } from './types';
+import type { Drawing, DrawingSelectionStyle, DrawingTool } from './types';
 import { getDrawingTool, hasDrawingTool } from './registry';
 import { contrastText, withAlpha } from '../render/pill';
 
@@ -14,9 +14,9 @@ type Mark = { fill: string; ink: string };
 type Marks = { prices: Array<{ price: number } & Mark>; times: Array<{ time: number } & Mark> };
 
 /** The prices and times a drawing names on the axes: its tool's choice, else every anchor's. */
-export function axisAnchorsOf(d: Drawing): { prices: number[]; times: number[] } {
+function axisAnchorsOf(d: Drawing, theme: PrimitiveRenderContext['theme']): ReturnType<NonNullable<DrawingTool['axisAnchors']>> {
   const tool = getDrawingTool(d.tool);
-  return tool.axisAnchors?.(d) ?? { prices: d.points.map(p => p.price), times: d.points.map(p => p.time) };
+  return tool.axisAnchors?.(d, theme) ?? { prices: d.points.map(p => p.price), times: d.points.map(p => p.time) };
 }
 
 /** One band over the stretch `values` span, or none for fewer than two distinct values. */
@@ -38,9 +38,12 @@ export function drawingAxisMarks(
   for (const d of drawings) {
     // A drawing pinned to the screen has no price or time to name.
     if (d.visible === false || d.space === 'viewport' || !hasDrawingTool(d.tool)) continue;
-    const at = axisAnchorsOf(d);
+    const at = axisAnchorsOf(d, rc.theme);
     if (look.axisMarks === true && sel.has(d.id)) {
-      for (const price of at.prices) out.prices.push({ price, ...chosen });
+      at.prices.forEach((price, i) => {
+        const own = at.priceColors?.[i];
+        out.prices.push({ price, ...(own === undefined ? chosen : { fill: own, ink: contrastText(own) }) });
+      });
       for (const time of at.times) out.times.push({ time, ...chosen });
       spanned.prices.push(...at.prices);
       spanned.times.push(...at.times);

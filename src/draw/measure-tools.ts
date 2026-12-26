@@ -383,6 +383,16 @@ function positionTool(id: string, name: string, long: boolean, size: PositionSiz
         chip(c, worded(c, 'position.stop', zone(risk, stop.price), `Stop -${pctOf(risk)}%${at(stop.price)}`), cx, (yE + yS) / 2, lossColor, { align: 'center', place: 'middle' });
       }
     },
+    // Selected, the three levels tag the price axis in their zones' colours
+    // and the entry in its line's; the box's two edges tag the time axis.
+    axisAnchors: (d, theme) => {
+      const [entry, target, stop] = d.points;
+      if (entry === undefined || target === undefined) return { prices: d.points.map((p) => p.price), times: d.points.map((p) => p.time) };
+      const props = d.props ?? {};
+      const zone = (key: string, up: boolean): string => (typeof props[key] === 'string' ? props[key] as string : up ? theme.upColor : theme.downColor);
+      const levels = stop === undefined ? [target.price, entry.price] : [target.price, entry.price, stop.price];
+      return { prices: levels, times: [entry.time, target.time], priceColors: [zone('profitColor', true), d.style.color, zone('lossColor', false)] };
+    },
     distance: (x, y, h) => {
       const pts = h.drawing.points;
       if (h.pts.length < 2 || pts.length < 2) return null;

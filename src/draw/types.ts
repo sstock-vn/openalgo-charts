@@ -647,8 +647,13 @@ export interface DrawingTool {
    * `DrawingSelectionStyle.axisMarks`), and with `priceTag: 'axis'` or
    * `showTime`. Default every anchor's price and time; a horizontal line
    * names its price only, a vertical line its time only. Since 2.7.5.
+   *
+   * `priceColors`, beside `prices`, fills a selected drawing's tag in that
+   * colour instead of the selection's (`undefined` keeps the selection's):
+   * a position's target, entry and stop in their zones' colours. `theme` is
+   * the chart's, for a colour that defaults to one of its own.
    */
-  axisAnchors?(drawing: Drawing): { prices: number[]; times: number[] };
+  axisAnchors?(drawing: Drawing, theme: PrimitiveRenderContext['theme']): { prices: number[]; times: number[]; priceColors?: ReadonlyArray<string | undefined> };
   /**
    * Every handle the drawing offers at `pts` (its anchors in media px), in
    * order: the first `points.length` are its anchors, where they are; any

@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A selected long or short position tags its levels on the price axis in
+  their colours**, as TradingView's: the target in the profit colour, the
+  entry in its line's, the stop in the loss colour, with the box's two
+  edges on the time axis (`selection.axisMarks`). `DrawingTool.axisAnchors`
+  takes the chart theme and may return `priceColors` for any tool.
+
 - **The rail's look, as TradingView's:** `RailOptions.look` colours the
   rail and its armed button and can drop the rule under the cursor
   (`cursorSeparator: false`); `flyoutArrow: 'hover-strip'` shows a strip
