@@ -152,6 +152,12 @@ export interface RailOptions {
    * comes after it there.
    */
   controls?: readonly RailControl[];
+  /**
+   * False drops the dot that marks the magnet's mode on its button (weak a
+   * ring, strong a disc), as TradingView's rail; the mode still shows in its
+   * menu. Default true. Since 2.7.5.
+   */
+  modeMarks?: boolean;
   /** What the `'objects'` control opens. The widget passes its objects list. */
   onObjects?: () => void;
   /** Sizes in CSS pixels. Default: the built-in compact rail. */
@@ -568,7 +574,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   };
 
   // ── building ─────────────────────────────────────────────────────────
-  host.classList.add('oac-rail');
+  host.classList.add('oac-rail', ...(opts.modeMarks === false ? ['oac-rail--plain-modes'] : []));
   applyRailMetrics(host, opts.metrics);
   host.setAttribute('role', 'toolbar');
   host.setAttribute('aria-orientation', 'vertical');
@@ -762,7 +768,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── small context menu ───────────────────────────────────────────────
   // The chrome's own menu, opened beside the rail rather than under a button.
-  const openRailMenu = (anchor: HTMLElement, rows: MenuRow[]): void => {
+  const openRailMenu = (anchor: HTMLElement, rows: ReadonlyArray<MenuRow | string>): void => {
     ctx.tips.hide();
     openMenu(ctx, anchor, rows, { placement: 'beside', edge: host });
   };

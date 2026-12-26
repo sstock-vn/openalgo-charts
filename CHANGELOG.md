@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Switch rows in menus** (`MenuRow.mark: 'switch'`, and an empty string
+  for a rule): the rail's "Always remove locked drawings" is one, and the
+  magnet list gains "Snap to indicators". `RailOptions.modeMarks: false`
+  drops the magnet's mode dot.
+
 - **`DrawingControllerOptions.magnetIndicators`**: on the price pane the
   magnet also snaps to the visible overlay studies' values at the bar, as
   TradingView's "Snap to indicators". Off by default.

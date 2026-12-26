@@ -26,6 +26,12 @@ export interface MenuRow {
   key?: string | undefined;
   /** Makes the row one of a set of choices, true for the current one; a row without it is an action. */
   on?: boolean;
+  /**
+   * `'switch'`: an on/off row with a switch at its right edge, as
+   * TradingView's "Always..." rows; `on` is its state. A pick flips it in
+   * place and the menu stays open. Since 2.7.5.
+   */
+  mark?: 'switch' | undefined;
   disabled?: boolean;
   danger?: boolean;
   /**
@@ -107,6 +113,12 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
     // the filter, so it is held back until the first matching row appears.
     let pending: string | null = null;
     for (const r of rows) {
+      // An empty heading is a rule between groups, drawn only while nothing filters.
+      if (r === '') {
+        if (needle === '' && shown > 0) body.appendChild(h(doc, 'div', 'oac-menu__sep', { role: 'separator' }));
+        pending = null;
+        continue;
+      }
       if (typeof r === 'string') { pending = r; continue; }
       if (needle !== '' && !r.label.toLowerCase().includes(needle) && !(r.sub ?? '').toLowerCase().includes(needle)) continue;
       if (pending !== null) {
@@ -117,7 +129,8 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
       }
       // A row with an `on` is one of a set of choices; any other is an action, which has no checked state.
       const b = h(doc, 'button', 'oac-menu__row' + (r.danger ? ' is-danger' : ''), {
-        type: 'button', role: r.on === undefined ? 'menuitem' : 'menuitemradio', 'aria-disabled': String(r.disabled === true),
+        type: 'button', role: r.mark === 'switch' ? 'menuitemcheckbox' : r.on === undefined ? 'menuitem' : 'menuitemradio',
+        'aria-disabled': String(r.disabled === true),
       });
       if (r.on !== undefined) b.setAttribute('aria-checked', String(r.on));
       if (glyphs) b.appendChild(glyph(doc, rowGlyph(r.icon, r.iconStroke), 'chrome'));
@@ -136,6 +149,10 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
         b.appendChild(k);
         b.setAttribute('aria-keyshortcuts', ariaKeys(r.key));
       }
+      if (r.mark === 'switch') {
+        b.setAttribute('aria-checked', String(r.on === true));
+        b.appendChild(h(doc, 'span', 'oac-menu__switch', { 'aria-hidden': 'true' }));
+      }
       if (r.children) {
         kids.set(b, r);
         b.setAttribute('aria-haspopup', 'menu');
@@ -150,6 +167,11 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
         e.stopPropagation();
         if (r.disabled) return;
         if (r.children) { openChild(r, b, true); return; }
+        if (r.mark === 'switch') {
+          r.onSelect();
+          b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
+          return;
+        }
         closeChild();
         close();
         r.onSelect();

@@ -186,6 +186,18 @@ export const WIDGET_CSS = `
 .oac-widget .oac-menu__row[aria-checked="true"]::before { content: ''; width: 6px; height: 6px; border-radius: 50%;
   background: ${v('acc-2')}; margin: 0 2px 0 -2px; flex: none; }
 .oac-widget .oac-menu__row[aria-checked="false"]::before { content: ''; width: 6px; height: 6px; margin: 0 2px 0 -2px; flex: none; }
+/* A switch row keeps its label colour and shows its state in the switch, not a dot. */
+.oac-widget .oac-menu__row[role="menuitemcheckbox"] { color: ${v('tx')}; }
+.oac-widget .oac-menu__row[role="menuitemcheckbox"]::before { content: none; }
+.oac-widget .oac-menu__switch { position: relative; margin-left: auto; width: 28px; height: 16px; border-radius: 8px;
+  background: ${v('bd')}; flex: none; transition: background .15s; }
+.oac-widget .oac-menu__switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: ${v('panel')}; transition: transform .15s; }
+.oac-widget .oac-menu__row[aria-checked="true"] > .oac-menu__switch { background: ${v('acc')}; }
+.oac-widget .oac-menu__row[aria-checked="true"] > .oac-menu__switch::after { transform: translateX(12px); }
+.oac-widget .oac-menu__sep { height: 1px; margin: 4px 2px; background: ${v('bd-soft')}; }
+/* RailOptions.modeMarks false: the magnet's mode shows in its menu only. */
+.oac-widget .oac-rail--plain-modes .oac-rail__btn[data-mode]::after { content: none; }
 .oac-widget .oac-menu__row[aria-disabled="true"] { color: ${v('faint')}; cursor: default; background: transparent; }
 .oac-widget .oac-menu__row.is-danger:hover { color: ${v('danger')}; }
 .oac-widget .oac-menu__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

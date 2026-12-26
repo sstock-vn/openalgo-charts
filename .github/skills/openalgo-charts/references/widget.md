@@ -118,7 +118,9 @@ no array leaves the built menu. Two drawing rows are built for the hook only, so
 one stays as it was: `draw-visibility`, TradingView's Visibility submenu (`draw-visibility-<preset>`
 rows writing `visibilityPreset` from the chart's interval, one undo step), and `draw-objects`,
 which opens the objects list when the widget has one. The shared popup menu takes the same second level as
-`MenuRow.children`.
+`MenuRow.children`. `MenuRow.mark: 'switch'` (since 2.7.5) makes a row an on/off switch
+(`menuitemcheckbox`, `on` its state) that flips in place and keeps the menu open, and an empty
+string among the rows draws a rule between groups.
 
 Since 2.7.5 `WidgetOptions.drawingProperties?: DrawingPropertiesLayout` lays out the drawing
 properties dialog: `{ placement?: 'anchored' | 'center'; actionsRow?: boolean (true); footer?:
@@ -155,6 +157,8 @@ a duplicate or a host `add` opens nothing. Default false.
 with those options (change them later with `widget.draw.setOptions`); the rail keeps owning
 `magnet` and `stayInDrawingMode`, so the user's saved choice wins over these.
 `RailOptions.armedCursor?: 'tool' | 'crosshair'` (since 2.7.5, default `'tool'`) picks the cursor over the chart while a tool is armed.
+`RailOptions.modeMarks?: boolean` (since 2.7.5, default true): false drops the dot that marks the magnet's mode on its button, as TradingView's rail.
+The `magnet-toggle` list ends with a "Snap to indicators" switch (`DrawingControllerOptions.magnetIndicators`, kept in the rail's preferences once the user flips it) and the `remove-all` list's "Always remove locked drawings" is a switch after a rule.
 `WidgetOptions.clickSelectedEditsText?: boolean` (default false): a click on the one drawing
 already selected opens its text in place, a note's content or the label of a tool with
 `labelFrame` (the box turned along a line, "Add text" placeholder); the selecting click only

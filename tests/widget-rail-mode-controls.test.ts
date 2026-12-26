@@ -21,12 +21,12 @@ const bars = (n = 40): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 
 const live: Widget[] = [];
 afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
 
-function make() {
+function make(rail: Record<string, unknown> = {}) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
     document: doc as unknown as Document, pixelRatio: () => 1,
     raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    rail: { controls: ['magnet-toggle', 'lock-all', 'hide-all', 'remove-all'] },
+    rail: { controls: ['magnet-toggle', 'lock-all', 'hide-all', 'remove-all'], ...rail },
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars());
@@ -132,5 +132,41 @@ describe('remove-all', () => {
     w.chart.addIndicator('mode-osc');
     pick('remove-all', 'Remove 2 indicators');
     expect(w.chart.indicators()).toHaveLength(0);
+  });
+});
+
+describe('switch rows and mode marks (I5.5, I5.6)', () => {
+  it('remove-all ends with a switch row', () => {
+    const { root, btn } = make();
+    fire(btn('remove-all'), 'contextmenu');
+    const body = root.querySelector('.oac-menu__body')!;
+    const kids = body.children as FakeElement[];
+    const last = kids[kids.length - 1]!;
+    expect(kids[kids.length - 2]!.classList.contains('oac-menu__sep')).toBe(true);
+    expect(last.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(last.getAttribute('aria-checked')).toBe('false');
+    expect(last.querySelector('.oac-menu__switch')).not.toBeNull();
+    // A switch flips in place and leaves the list open, as TradingView's.
+    fire(last, 'click');
+    expect(last.getAttribute('aria-checked')).toBe('true');
+    expect(root.querySelector('.oac-menu')).not.toBeNull();
+  });
+
+  it('the magnet list switches snapping to indicators, and the choice is kept', () => {
+    const { w, root, btn } = make();
+    fire(btn('magnet-toggle'), 'contextmenu');
+    const row = root.querySelectorAll('.oac-menu__row').find(r => (r.textContent ?? '').startsWith('Snap to indicators'))!;
+    expect(row.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(w.draw.magnetIndicators()).toBe(false);
+    fire(row, 'click');
+    expect(w.draw.magnetIndicators()).toBe(true);
+    expect(row.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('modeMarks false shows no dot', () => {
+    const on = make();
+    expect((on.root.querySelector('.oac-rail') as FakeElement).classList.contains('oac-rail--plain-modes')).toBe(false);
+    const off = make({ modeMarks: false });
+    expect((off.root.querySelector('.oac-rail') as FakeElement).classList.contains('oac-rail--plain-modes')).toBe(true);
   });
 });

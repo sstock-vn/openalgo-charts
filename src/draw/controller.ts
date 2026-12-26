@@ -108,8 +108,7 @@ interface CrosshairPayload extends PointerFacts {
 
 /** Minted ids go on from a random point per page: two tabs adding to one instrument's stored drawings mint different ids, and their writes merge keeping both. */
 let nextId = 1 + Math.floor(Math.random() * 1e9) * 1000;
-const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((id, i) => id === b[i]);
+const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id, i) => id === b[i]);
 
 /**
  * Whether a key is held, from either form the payload carries it in. The flat
@@ -215,8 +214,7 @@ export class DrawingController {
       stayInDrawingMode: options.stayInDrawingMode ?? false,
       historyLimit: options.historyLimit ?? 50,
       pasteOffsetBars: options.pasteOffsetBars ?? 2,
-      pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
-      magnetIndicators: options.magnetIndicators ?? false,
+      pasteOffsetPixels: options.pasteOffsetPixels ?? 16, magnetIndicators: options.magnetIndicators ?? false,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
       placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius, selectAdditive: options.selectAdditive,
       hitInteriors: options.hitInteriors, hitTolerance: options.hitTolerance, lockedSelectable: options.lockedSelectable, cursors: options.cursors,
@@ -353,6 +351,9 @@ export class DrawingController {
   public magnetMode(): MagnetMode {
     return this._opts.magnet;
   }
+
+  /** Whether the magnet also snaps to the overlay studies (`magnetIndicators`). Since 2.7.5. */
+  public magnetIndicators(): boolean { return this._opts.magnetIndicators; }
 
   /**
    * Whether a temporary measure (Shift+click on empty space) is on the chart.
