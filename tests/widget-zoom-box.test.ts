@@ -48,7 +48,7 @@ describe('zoom box', () => {
     expect(chartEl.className).toContain('oac-zoom-on');
     const left = w.chart.plotRect(0)!.left;
     const ts = w.chart.timeScale;
-    const want = { from: ts.xToIndex(200 - left), to: ts.xToIndex(400 - left) };
+    const want = { from: Math.round(ts.xToIndex(200 - left)) - 0.5, to: Math.round(ts.xToIndex(400 - left)) + 0.5 };
     drag(doc, chartEl, 200, 400);
     const after = w.chart.getVisibleLogicalRange();
     expect(after.from).toBeCloseTo(want.from, 6);
@@ -59,6 +59,19 @@ describe('zoom box', () => {
     fire(btn('zoom-out'), 'click');
     expect(w.chart.getVisibleLogicalRange().from).toBeCloseTo(before.from, 6);
     expect(btn('zoom-out').hidden).toBe(true);
+  });
+
+  it('shows the bars at both ends of the box whole', () => {
+    const { w, doc, chartEl, btn } = make();
+    const left = w.chart.plotRect(0)!.left;
+    const ts = w.chart.timeScale;
+    // From one bar's centre to another's: both stay in view with half a bar to spare.
+    const i0 = Math.round(ts.xToIndex(200 - left)), i1 = Math.round(ts.xToIndex(400 - left));
+    fire(btn('zoom'), 'click');
+    drag(doc, chartEl, ts.indexToX(i0) + left, ts.indexToX(i1) + left);
+    const range = w.chart.getVisibleLogicalRange();
+    expect(range.from).toBeCloseTo(i0 - 0.5, 6);
+    expect(range.to).toBeCloseTo(i1 + 0.5, 6);
   });
 
   it('zooms nothing on a click, and stays armed for the drag', () => {

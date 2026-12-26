@@ -353,6 +353,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Changed
 
+- **The zoom box shows the bars it ends on whole.** It fitted the box's own
+  edges, which put the end bars' centres on the plot's edges and cut the
+  last bar in half; the range now runs from half a bar before the first bar
+  the box took to half a bar after the last.
+
 - **The measure's label stays inside the pane**: it goes above the box when
   below would leave the pane, and is clamped to the plot. The Shift+click
   ruler no longer tags the axes under `selection.axisMarks` alone; that is

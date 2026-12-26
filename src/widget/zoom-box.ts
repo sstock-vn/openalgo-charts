@@ -80,7 +80,11 @@ export function createZoomBox(ctx: WidgetContext, target: HTMLElement, onChange:
     e.stopPropagation();
     const ts = chart.timeScale;
     back.push(chart.getVisibleLogicalRange());
-    chart.setVisibleLogicalRange({ from: ts.xToIndex(Math.min(from, x)), to: ts.xToIndex(Math.max(from, x)) });
+    // The bars the box ends on show whole, half a bar to spare on each side:
+    // fitting the box's own edges put those bars' centres on the plot's edges,
+    // so the last bar the box took was cut in half.
+    const i0 = Math.round(ts.xToIndex(Math.min(from, x))), i1 = Math.round(ts.xToIndex(Math.max(from, x)));
+    chart.setVisibleLogicalRange({ from: i0 - 0.5, to: Math.max(i1, i0 + 1) + 0.5 });
     setArmed(false);
   };
   const onKey = (e: Event): void => {
