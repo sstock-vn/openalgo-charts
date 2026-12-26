@@ -35,8 +35,9 @@
  * it costs four comparisons. The answer is the one a test of every drawing
  * gives, because a box covers every point its tool would report as a hit.
  */
-import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
-import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
+import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
+import type { Drawing, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
+import { drawingAxisMarks } from './axis-marks';
 import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { withDrawingTextMetrics } from './text-metrics';
 import { anchorCount, containInPlot, viewportToPlot, type PlotBox } from './viewport';
@@ -205,6 +206,19 @@ export class DrawingLayer implements IPrimitive {
     this._host?.requestUpdate();
   }
   private _placeholder: string | undefined;
+
+  /** How a selection looks: its axis marks and its handles. */
+  public setSelectionStyle(look: DrawingSelectionStyle): void {
+    if (look === this._look) return;
+    this._look = look;
+    this._host?.requestUpdate();
+  }
+  private _look: DrawingSelectionStyle = {};
+
+  /** The marks this layer's drawings put on the axes (see axis-marks.ts). */
+  public axisMarks(rc: PrimitiveRenderContext): AxisMarks | null {
+    return drawingAxisMarks(this._drawings, this._selected, this._look, rc);
+  }
 
   public setSelected(ids: readonly string[]): void {
     if (ids.length === this._selected.length && ids.every((id, i) => id === this._selected[i])) return;

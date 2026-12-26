@@ -34,7 +34,9 @@ const POSITIONS = ['inside', 'outside'] as const;
 /** The style keys by the type they hold; `lineStyle` and `levels` are read on their own. */
 export const STYLE_STRINGS = ['color', 'fillColor'] as const;
 export const STYLE_NUMBERS = ['lineWidth', 'fillOpacity', 'accountSize', 'risk'] as const;
-export const STYLE_FLAGS = ['fill', 'extendLeft', 'extendRight', 'showLabels', 'showStats', 'pressure'] as const;
+export const STYLE_FLAGS = ['fill', 'extendLeft', 'extendRight', 'showLabels', 'showStats', 'pressure', 'showTime'] as const;
+/** Where a horizontal line's price reads (`DrawingStyle.priceTag`). */
+export const PRICE_TAGS = ['pane', 'axis', 'none'] as const;
 
 const TEXT_STRINGS = ['color', 'fontFamily', 'backgroundColor', 'borderColor'] as const;
 const TEXT_NUMBERS = ['fontSize', 'wrapWidth', 'backgroundOpacity'] as const;

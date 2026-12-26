@@ -156,6 +156,39 @@ export interface DrawingStyle {
   showStats?: boolean;
   /** Brush: let pen pressure drive the stroke width. */
   pressure?: boolean;
+  /**
+   * Horizontal line and ray: where the price reads. `'pane'` (default) on
+   * the line, `'axis'` as a tag in the price axis in the line's colour,
+   * `'none'` nowhere. Since 2.7.5.
+   */
+  priceTag?: 'pane' | 'axis' | 'none';
+  /** Vertical line: a date pill on the time axis in the line's colour. Since 2.7.5. */
+  showTime?: boolean;
+}
+
+/**
+ * How a selection looks: its marks on the axes and its handles. Every key
+ * defaults to the look before the option existed. Since 2.7.5.
+ */
+export interface DrawingSelectionStyle {
+  /** Tag each anchor's price and time of a selected drawing on the axes, with a band between. Default false. */
+  axisMarks?: boolean;
+  /** The tags' fill. Default the theme's line colour. */
+  markFill?: string;
+  /** The tags' text. Default the theme's last-price text colour. */
+  markInk?: string;
+  /** The bands' fill. Default `markFill` at 15% opacity. */
+  bandFill?: string;
+  /** Handle radius in px. Default 5. */
+  handleRadius?: number;
+  /** Handle fill. Default the theme background. */
+  handleFill?: string;
+  /** Handle outline. Default the drawing's colour. */
+  handleStroke?: string;
+  /** Handle outline width in px. Default 1.5. */
+  handleStrokeWidth?: number;
+  /** A soft ring behind the handle under the pointer, or null for none (default). */
+  hoverHalo?: string | null;
 }
 
 /**
@@ -524,6 +557,13 @@ export interface DrawingTool {
    * without it has no label to edit in place. Since 2.7.5.
    */
   labelFrame?(pts: readonly ScreenPoint[], drawing: Drawing): LabelFrame;
+  /**
+   * The prices and times the drawing marks on the axes when selected (see
+   * `DrawingSelectionStyle.axisMarks`), and with `priceTag: 'axis'` or
+   * `showTime`. Default every anchor's price and time; a horizontal line
+   * names its price only, a vertical line its time only. Since 2.7.5.
+   */
+  axisAnchors?(drawing: Drawing): { prices: number[]; times: number[] };
   /**
    * Turn the anchors actually clicked into the full anchor set. Lets a tool drop
    * a complete, immediately editable default from fewer clicks: the position

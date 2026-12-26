@@ -82,8 +82,13 @@ export function paintTimeMarks<S>(
     g.fillStyle = m.timeBand.fill;
     g.fillRect(a * dpr, at.top * dpr, (b - a) * dpr, at.height * dpr);
   }
+  // A mark from a drawing drawn in every pane comes once from each; one pill is enough.
+  const seen = new Set<string>();
   for (const m of marks) {
     for (const t of m.times ?? []) {
+      const key = `${t.time}|${t.fill}|${t.text ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       const cx = x(t.time);
       if (!Number.isFinite(cx) || cx < 0 || cx > at.width) continue;
       const text = t.text ?? (label ? label(t.time) : formatZonedCrosshairLabel(t.time, timezone ?? DEFAULT_TIMEZONE));

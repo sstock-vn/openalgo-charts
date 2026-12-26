@@ -53,6 +53,11 @@ import { ANCHORED_VWAP, FIXED_RANGE_VOLUME_PROFILE } from './analysis-tools';
 
 /** `showLabels` on a horizontal line toggles exactly one thing: the price tag. */
 const PRICE_TAG_FIELD: SettingsField = { ...SHOW_LABELS_FIELD, label: 'Show price' };
+const PRICE_PLACE_FIELD: SettingsField = { path: 'style.priceTag', label: 'Price reads', kind: 'select', group: 'text', options: [
+  { value: 'pane', label: 'On the line' }, { value: 'axis', label: 'On the price axis' }, { value: 'none', label: 'Nowhere' },
+] };
+/** A horizontal line's price reads on it unless it is turned off or moved to the axis. */
+const priceOnLine = (c: DrawContext): boolean => c.style.showLabels !== false && (c.style.priceTag ?? 'pane') === 'pane';
 
 /** The midpoint readout of a two-anchor line: change, percent, bars, angle. */
 const STATS_FIELD: SettingsField = { path: 'style.showStats', label: 'Show stats', kind: 'boolean', group: 'behavior' };
@@ -200,7 +205,7 @@ export const HORIZONTAL_LINE: DrawingTool = {
   id: 'horizontal-line', name: 'Horizontal Line', points: 1, shortcut: 'Alt+H',
   alertValue: horizontalAlertValue(),
   defaultStyle: { showLabels: true },
-  settings: composeSettings([LINE_FIELDS, PRICE_TAG_FIELD, FONT_FIELDS]),
+  settings: composeSettings([LINE_FIELDS, PRICE_TAG_FIELD, PRICE_PLACE_FIELD, FONT_FIELDS]),
   draw: (c) => {
     const y = Math.round(c.pts[0].y) + 0.5;
     applyStroke(c);
@@ -209,10 +214,9 @@ export const HORIZONTAL_LINE: DrawingTool = {
     c.ctx.lineTo(c.rc.plotWidth * c.rc.dpr, y);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
-    if (c.style.showLabels !== false) {
-      label(c, c.formatPrice(c.drawing.points[0].price), 4 * c.rc.dpr, y - 8 * c.rc.dpr);
-    }
+    if (priceOnLine(c)) label(c, c.formatPrice(c.drawing.points[0].price), 4 * c.rc.dpr, y - 8 * c.rc.dpr);
   },
+  axisAnchors: (d) => ({ prices: d.points.slice(0, 1).map(p => p.price), times: [] }),
   distance: (_x, y, h) => distToHorizontal(y, h.pts[0].y),
 } satisfies AnchoredTool<1>;
 
@@ -220,7 +224,7 @@ export const HORIZONTAL_RAY: DrawingTool = {
   id: 'horizontal-ray', name: 'Horizontal Ray', points: 1, shortcut: 'Alt+J',
   alertValue: horizontalAlertValue(true),
   defaultStyle: { showLabels: true },
-  settings: composeSettings([LINE_FIELDS, PRICE_TAG_FIELD, FONT_FIELDS]),
+  settings: composeSettings([LINE_FIELDS, PRICE_TAG_FIELD, PRICE_PLACE_FIELD, FONT_FIELDS]),
   draw: (c) => {
     const y = Math.round(c.pts[0].y) + 0.5;
     applyStroke(c);
@@ -229,16 +233,17 @@ export const HORIZONTAL_RAY: DrawingTool = {
     c.ctx.lineTo(c.rc.plotWidth * c.rc.dpr, y);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
-    if (c.style.showLabels !== false) {
-      label(c, c.formatPrice(c.drawing.points[0].price), c.pts[0].x + 4 * c.rc.dpr, y - 8 * c.rc.dpr);
-    }
+    if (priceOnLine(c)) label(c, c.formatPrice(c.drawing.points[0].price), c.pts[0].x + 4 * c.rc.dpr, y - 8 * c.rc.dpr);
   },
+  axisAnchors: (d) => ({ prices: d.points.slice(0, 1).map(p => p.price), times: [] }),
   distance: (x, y, h) => (x < h.pts[0].x ? null : distToHorizontal(y, h.pts[0].y)),
 } satisfies AnchoredTool<1>;
 
 export const VERTICAL_LINE: DrawingTool = {
   id: 'vertical-line', name: 'Vertical Line', points: 1, shortcut: 'Alt+V', spansPanes: true,
+  // `style.showTime` is not a declared field: it marks the axis, not the pane, and the schema lists what the pane paints.
   settings: LINE_SETTINGS,
+  axisAnchors: (d) => ({ prices: [], times: d.points.slice(0, 1).map(p => p.time) }),
   draw: (c) => {
     const x = Math.round(c.pts[0].x) + 0.5;
     applyStroke(c);

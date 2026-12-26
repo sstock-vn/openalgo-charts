@@ -56,7 +56,7 @@ import { drawingsDocumentVersion, readIntervalRange } from './intervals';
 import { withWaveOrigin } from './elliott';
 import {
   isNum, isRecord, isString, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
-  LINE_STYLES, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
+  LINE_STYLES, PRICE_TAGS, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
 } from './drawing-fields';
 
 const POLICY_FLAGS = ['selectable', 'editable', 'persistent', 'listed'] as const;
@@ -221,6 +221,7 @@ function migrateStyle(value: Record<string, unknown>, tool: string): DrawingStyl
     if (typeof v === 'boolean') out[key] = v;
   }
   if (oneOf(value.lineStyle, LINE_STYLES)) out.lineStyle = value.lineStyle;
+  if (oneOf(value.priceTag, PRICE_TAGS)) out.priceTag = value.priceTag;
   const levels = migrateLevels(value.levels, tool);
   if (levels !== null) out.levels = levels;
   return out;

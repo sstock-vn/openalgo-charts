@@ -10,7 +10,7 @@
 import type {
   IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi,
 } from 'openalgo-charts';
-import type { Drawing, DrawingStyle, DrawingSpace, MagnetMode } from './types';
+import type { Drawing, DrawingSelectionStyle, DrawingStyle, DrawingSpace, MagnetMode } from './types';
 import type { ClipboardPort } from './clipboard';
 
 /**
@@ -190,6 +190,8 @@ export interface DrawingControllerOptions {
    * Unset paints nothing. Since 2.7.5.
    */
   labelPlaceholder?: string | undefined;
+  /** The selection's look: axis marks, handle size and colours. Since 2.7.5. */
+  selection?: DrawingSelectionStyle | undefined;
   /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.

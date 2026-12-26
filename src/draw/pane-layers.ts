@@ -10,7 +10,7 @@
  * `LayerSetHost`. Members the controller calls are public on this internal
  * class; the tier entry does not export it.
  */
-import type { Drawing, DrawingPoint } from './types';
+import type { Drawing, DrawingPoint, DrawingSelectionStyle } from './types';
 import type { DrawingController } from './controller';
 import { DrawingLayer } from './layer';
 import { spansPanes } from './registry';
@@ -34,10 +34,14 @@ export function slotOf(d: Drawing, entries: readonly string[]): string {
   return d.stackAbove !== undefined && entries.includes(d.stackAbove) ? 'entry:' + d.stackAbove : d.zIndex < 0 ? 'below' : 'above';
 }
 
+/** A selection look with every key at its default; one object, so an unchanged look is not a change. */
+const NO_LOOK: DrawingSelectionStyle = Object.freeze({});
+
 /**
  * The slice of the controller the layers read, typed from the controller's
  * own members as `HistoryHost` is.
  */
+
 export interface LayerSetHost {
   readonly _chart: DrawingController['_chart'];
   readonly _opts: DrawingController['_opts'];
@@ -191,7 +195,12 @@ export class PaneLayerSet {
         l.top.setDrawings([]);
         this._syncSeriesLayers(pane, l, new Map(), []);
       }
-      for (const layer of [l.bottom, l.top, ...l.series.values()]) { layer.setSelected(this._host._selection); layer.setLockedAll(this._lockedAll); layer.setLabelPlaceholder(this._host._opts.labelPlaceholder); }
+      for (const layer of [l.bottom, l.top, ...l.series.values()]) {
+        layer.setSelected(this._host._selection);
+        layer.setLockedAll(this._lockedAll);
+        layer.setLabelPlaceholder(this._host._opts.labelPlaceholder);
+        layer.setSelectionStyle(this._host._opts.selection ?? NO_LOOK);
+      }
     }
     this._offInterval = off.join('\u0000');
   }

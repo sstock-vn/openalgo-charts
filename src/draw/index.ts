@@ -208,6 +208,8 @@ export type {
   ExpandContext,
   // What `DrawingTool.labelFrame` returns: an editor lies over it.
   LabelFrame,
+  // `DrawingControllerOptions.selection`: the selection's look.
+  DrawingSelectionStyle,
   DrawingValueContext,
 } from './types';
 

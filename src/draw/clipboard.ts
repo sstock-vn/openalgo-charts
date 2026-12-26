@@ -37,7 +37,7 @@ import { readViewportPoints } from './viewport';
 import { drawingsDocumentVersion, readIntervalRange } from './intervals';
 import {
   isNum, isRecord, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
-  LINE_STYLES, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
+  LINE_STYLES, PRICE_TAGS, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
 } from './drawing-fields';
 
 /**
@@ -235,6 +235,8 @@ function sanitizeStyle(value: unknown): DrawingStyle | null {
       if (typeof v === 'boolean') out[key] = v;
     } else if (key === 'lineStyle') {
       if (oneOf(v, LINE_STYLES)) out[key] = v;
+    } else if (key === 'priceTag') {
+      if (oneOf(v, PRICE_TAGS)) out[key] = v;
     } else if (key === 'levels') {
       const levels = sanitizeLevels(v);
       if (levels !== null) out[key] = levels;

@@ -6,6 +6,14 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A selection can show on the axes.** `DrawingControllerOptions.selection`
+  (`DrawingSelectionStyle`) with `axisMarks: true` tags each anchor's price
+  and time of a selected drawing on the axes, with a band between them, in
+  `markFill` / `markInk` / `bandFill`; `DrawingTool.axisAnchors` says which
+  values a tool names (a horizontal line its price, a vertical line its
+  time). A horizontal line or ray with `style.priceTag: 'axis'` keeps its
+  price as an axis tag in its own colour (`'none'` shows it nowhere), and a
+  vertical line with `style.showTime` keeps a date pill. Off by default.
 - **Primitives can mark the axes.** `IPrimitive.axisMarks(rc)` returns price
   tags for its pane's price strip, date pills for the time strip and a band
   over either (`AxisMarks`). They paint on the overlay, under the crosshair's
