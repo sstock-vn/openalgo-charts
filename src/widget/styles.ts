@@ -191,6 +191,7 @@ export const WIDGET_CSS = `
 .oac-widget .oac-menu__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .oac-widget .oac-menu__sub { color: ${v('faint')}; font-size: 11px; }
 .oac-widget .oac-menu__key { margin-left: auto; color: ${v('faint')}; }
+.oac-widget .oac-menu__more { margin-left: auto; color: ${v('mut')}; }
 .oac-widget .oac-menu__empty { padding: 8px 10px; color: ${v('faint')}; }
 /* A hovered row is elev-2, where faint text no longer reads: its hints brighten with it. */
 .oac-widget .oac-menu__row:is(:hover, :focus-visible, .is-active) :is(.oac-menu__sub, .oac-menu__key),

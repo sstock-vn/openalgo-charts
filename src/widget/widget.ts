@@ -37,7 +37,7 @@ import {
   type AsyncStorageLike, type OverlayOptions, type OverlayStack, type TipController, type StorageLike, type WidgetBus, type WidgetBusEvents, type WidgetContext, type WidgetDialogName,
 } from './context';
 import { defaultWidgetStore } from './storage'; import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
-import { flushLeaving } from './widget-storage';
+import { flushLeaving } from './widget-storage'; import { EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
 import { storedTimeframePreferences, type TimeframePreferences } from './timeframe-preferences';
 import { ChartHistory } from './history';
 import { Keymap, type WidgetKeyOptions } from './keymap';
@@ -110,7 +110,7 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions {
+export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions, WidgetEditingOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /**
@@ -416,7 +416,7 @@ const WIDGET_ONLY_KEYS: ReadonlyArray<keyof WidgetOptions> = [
   'shortcutsEditor',
   'workspaces', 'layouts',
   // The bottom bar's options are the widget's, not the chart's.
-  ...BOTTOMBAR_OPTION_KEYS,
+  ...BOTTOMBAR_OPTION_KEYS, ...EDITING_OPTION_KEYS,
 ];
 
 /**
@@ -872,7 +872,7 @@ class WidgetImpl implements Widget {
     // The right-click menu is the one dialog nothing in the chrome opens, so
     // the shell subscribes it to the chart itself.
     this._cleanups.push(attachContextMenu(this.context, {
-      ...(options.onOrder ? { onOrder: options.onOrder } : {}), tradingCapabilities: options.tradingCapabilities, tradingMode: options.tradingMode, items: options.contextMenuItems,
+      ...(options.onOrder ? { onOrder: options.onOrder } : {}), tradingCapabilities: options.tradingCapabilities, tradingMode: options.tradingMode, items: options.contextMenuItems, arrange: options.contextMenuArrange,
       ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}),
     }));
 

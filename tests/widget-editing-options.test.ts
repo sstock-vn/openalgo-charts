@@ -1,0 +1,56 @@
+/**
+ * The widget options for placing, editing and offering drawings reach the
+ * parts that read them, and leave the widget as it was when absent.
+ */
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { Bar, ContextMenuEvent } from '../src/index';
+import { createWidget, type Widget, type WidgetOptions } from '../src/widget/index';
+import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeElement } from './helpers/fake-dom-widget';
+
+beforeAll(ensureWindowGlobal);
+
+const T0 = 1700000100;
+const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 300, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 1000 }));
+
+const live: Widget[] = [];
+afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+
+function makeEditingWidget(opts: WidgetOptions = {}): { w: Widget; root: FakeElement } {
+  const doc = fakeWidgetDocument();
+  const w = createWidget(fakeContainer(doc, 1000, 640) as unknown as HTMLElement, {
+    document: doc as unknown as Document, persist: false, mobile: 'never', pixelRatio: () => 1,
+    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    ...opts,
+  });
+  w.chart.applySize(900, 560);
+  w.series.setData(bars);
+  live.push(w);
+  const root = w.root as unknown as FakeElement;
+  fire(root, 'pointerenter');
+  return { w, root };
+}
+
+const rightClick = (w: Widget): void => {
+  const e: ContextMenuEvent = { paneIndex: 0, point: { x: 120, y: 120 }, price: 110, time: bars[10]!.time, index: 10,
+    target: { kind: 'empty', id: null }, preventDefault: () => {} };
+  w.chart.emit('contextmenu', e);
+};
+const acts = (root: FakeElement): string[] => root.querySelectorAll('.oac-ctx [data-act]').map((r) => r.dataset.act!);
+
+describe('contextMenuArrange', () => {
+  it('shapes the right-click menu the widget opens', () => {
+    const { w, root } = makeEditingWidget({
+      contextMenuItems: () => [{ id: 'host-x', label: 'X' }],
+      contextMenuArrange: (entries) => entries.filter((e) => e.kind === 'item' || e.kind === undefined ? ['chart-settings', 'host-x'].includes(e.id ?? '') : false).reverse(),
+    });
+    rightClick(w);
+    expect(acts(root)).toEqual(['host-x', 'chart-settings']);
+  });
+
+  it('absent, the menu is the built one', () => {
+    const { w, root } = makeEditingWidget();
+    rightClick(w);
+    expect(acts(root).slice(-1)[0]).toBe('chart-settings');
+    expect(acts(root)).toContain('chart-fit');
+  });
+});

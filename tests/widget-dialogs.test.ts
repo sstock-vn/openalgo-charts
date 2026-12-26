@@ -1047,6 +1047,95 @@ describe('mountContextMenu', () => {
   });
 });
 
+describe('context menu arrange hook and submenus', () => {
+  const host = (ran: string[]): MenuItem => ({
+    id: 'host-more', label: 'More', submenu: [
+      { id: 'sub-a', label: 'First', run: () => { ran.push('a'); } },
+      { kind: 'separator' },
+      { id: 'sub-b', label: 'Second', run: () => { ran.push('b'); } },
+    ],
+  });
+  const ids = (entries: readonly MenuEntry[]): string[] => entries.flatMap((e) => (e.kind === undefined || e.kind === 'item') && e.id !== undefined ? [e.id] : []);
+
+  it('arrange reorders and filters the built rows and the host rows, on every target', () => {
+    const rig = makeRig();
+    const seen: string[][] = [];
+    const arrange = (entries: MenuEntry[]): MenuEntry[] => {
+      seen.push(ids(entries));
+      return [...entries].reverse().filter((e) => e.kind === undefined || e.kind === 'item');
+    };
+    const empty = contextMenuEntries(rig.ctx, event(rig, { kind: 'empty', id: null }), { arrange, items: () => [{ id: 'host-x', label: 'X' }] });
+    expect(seen[0]![seen[0]!.length - 1]).toBe('host-x');
+    expect(ids(empty)).toEqual([...seen[0]!].reverse());
+    expect(empty.every((e) => e.kind !== 'separator')).toBe(true);
+    const axis = contextMenuEntries(rig.ctx, event(rig, { kind: 'price-scale', id: null, side: 'right', scaleId: 'right' }), { arrange });
+    expect(ids(axis)[0]).toBe('axis-settings');
+  });
+
+  it('keeps the built rows when arrange throws or returns nothing usable', () => {
+    const rig = makeRig();
+    const e = event(rig, { kind: 'empty', id: null });
+    const plain = ids(contextMenuEntries(rig.ctx, e));
+    expect(ids(contextMenuEntries(rig.ctx, e, { arrange: () => { throw new Error('boom'); } }))).toEqual(plain);
+    expect(ids(contextMenuEntries(rig.ctx, e, { arrange: () => undefined as unknown as MenuEntry[] }))).toEqual(plain);
+  });
+
+  it('opens a submenu beside its row on hover, and a pick runs once and closes every level', () => {
+    const rig = makeRig();
+    const ran: string[] = [];
+    mountContextMenu(rig.ctx, undefined, { event: event(rig, { kind: 'empty', id: null }), hooks: { items: () => [host(ran)] } });
+    const parent = rig.q('[data-act="host-more"]') as FakeElement;
+    expect(parent.getAttribute('aria-haspopup')).toBe('menu');
+    expect(parent.getAttribute('aria-expanded')).toBe('false');
+    expect(parent.querySelector('.oac-ctx__more')).not.toBeNull();
+    parent.fire('pointerenter');
+    const sub = rig.q('.oac-ctx--sub') as FakeElement;
+    expect(sub).not.toBeNull();
+    expect(parent.getAttribute('aria-expanded')).toBe('true');
+    expect(rig.stack.size()).toBe(2);
+    // Hovering the parent again does not stack a second flyout.
+    parent.fire('pointerenter');
+    expect(rig.qa('.oac-ctx--sub').length).toBe(1);
+    (sub.querySelector('[data-act="sub-b"]') as FakeElement).click();
+    expect(ran).toEqual(['b']);
+    expect(rig.stack.size()).toBe(0);
+  });
+
+  it('opens on ArrowRight with focus on the first row, and ArrowLeft or Escape closes only the submenu', () => {
+    const rig = makeRig();
+    const ran: string[] = [];
+    mountContextMenu(rig.ctx, undefined, { event: event(rig, { kind: 'empty', id: null }), hooks: { items: () => [host(ran)] } });
+    const menu = rig.q('.oac-ctx') as FakeElement;
+    const parent = menu.querySelector('[data-act="host-more"]') as FakeElement;
+    parent.focus();
+    menu.fire('keydown', { key: 'ArrowRight' });
+    const sub = rig.q('.oac-ctx--sub') as FakeElement;
+    expect(rig.dom.doc.activeElement).toBe(sub.querySelector('[data-act="sub-a"]'));
+    sub.fire('keydown', { key: 'ArrowDown' });
+    expect(rig.dom.doc.activeElement).toBe(sub.querySelector('[data-act="sub-b"]'));
+    sub.fire('keydown', { key: 'ArrowLeft' });
+    expect(rig.q('.oac-ctx--sub')).toBeNull();
+    expect(rig.stack.size()).toBe(1);
+    expect(rig.dom.doc.activeElement).toBe(parent);
+    parent.click();
+    expect(rig.q('.oac-ctx--sub')).not.toBeNull();
+    escape(rig);
+    expect(rig.q('.oac-ctx--sub')).toBeNull();
+    expect(rig.stack.size()).toBe(1);
+    expect(ran).toEqual([]);
+  });
+
+  it('closes an open submenu when the pointer moves onto another row', () => {
+    const rig = makeRig();
+    mountContextMenu(rig.ctx, undefined, { event: event(rig, { kind: 'empty', id: null }), hooks: { items: () => [host([])] } });
+    (rig.q('[data-act="host-more"]') as FakeElement).fire('pointerenter');
+    expect(rig.q('.oac-ctx--sub')).not.toBeNull();
+    (rig.q('[data-act="chart-settings"]') as FakeElement).fire('pointerenter');
+    expect(rig.q('.oac-ctx--sub')).toBeNull();
+    expect(rig.stack.size()).toBe(1);
+  });
+});
+
 describe('nested color overlay lifecycle', () => {
   it('keeps chart settings open on picker Escape and releases the picker on tab change or parent close', () => {
     const rig = makeRig();

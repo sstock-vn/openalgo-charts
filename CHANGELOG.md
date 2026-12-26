@@ -6,6 +6,13 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A host can arrange the right-click menu and group rows in submenus.**
+  `contextMenuItems` could only append rows. `contextMenuArrange(entries,
+  event)` gets every row, the host's included, and returns the menu to show:
+  rows keep stable ids, so a host reorders, relabels or drops them, and a row
+  with `submenu` opens a second level beside it on hover, a click or
+  ArrowRight. `MenuRow.children` gives the popup menus the same second level.
+  Absent, the menu is unchanged.
 - **The measure label can be the host's.** Its lines were built in English on
   the canvas, out of reach of the widget's translator. `createMeasureTool({
   labels })` returns the tool with a host label over the measured facts

@@ -26,6 +26,11 @@ export interface MenuRow {
   on?: boolean;
   disabled?: boolean;
   danger?: boolean;
+  /**
+   * A second level, opened beside the row on hover, a click or ArrowRight; the
+   * row's own `onSelect` then never runs. A pick closes both levels. Since 2.7.5.
+   */
+  children?: ReadonlyArray<MenuRow | string>;
   onSelect: () => void;
 }
 
@@ -37,11 +42,16 @@ export interface MenuOptions {
   placement?: 'below' | 'beside';
   /** Beside only: a wider element the menu clears as well as the anchor (the rail, not one button in it). Since 2.6.0. */
   edge?: HTMLElement | undefined;
+  /** False leaves focus where it is, as a submenu opened by hover wants. Default true. Since 2.7.5. */
+  focus?: boolean;
 }
 
 /** A menu row's glyph: the registry's, or an empty slot the stylesheet sizes like one. */
 const rowGlyph = (id: string | undefined): string =>
   id !== undefined && chromeIcon(id) !== undefined ? chromeIconSvg(id) : '<svg aria-hidden="true"></svg>';
+
+/** Rows whose children a menu opened beside them; a menu anchored on one is a submenu. */
+const SUBMENU_ROWS = new WeakSet<HTMLElement>();
 
 /**
  * A popup menu under `anchor`, or beside it. Rows are buttons; a `{ head }` string starts a
@@ -65,6 +75,27 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
   m.appendChild(body);
   let close: () => void = () => {};
   const glyphs = rows.some((r) => typeof r !== 'string' && r.icon !== undefined);
+  // The row whose children are open beside this menu, and their closer.
+  let child: { row: HTMLElement; close: () => void } | null = null;
+  const closeChild = (): void => {
+    const open = child;
+    if (open === null) return;
+    child = null;
+    open.row.setAttribute('aria-expanded', 'false');
+    open.close();
+  };
+  const kids = new Map<HTMLElement, MenuRow>();
+  const openChild = (r: MenuRow, b: HTMLElement, focus: boolean): void => {
+    // Still open (the stack marks a closed anchor collapsed): hovering it again keeps it.
+    if (child?.row === b && b.getAttribute('aria-expanded') === 'true' && !focus) return;
+    closeChild();
+    SUBMENU_ROWS.add(b);
+    // A pick below runs, then closes this level too: the child closes itself first.
+    const rowsBelow = (r.children ?? []).map((c) => typeof c === 'string' ? c : { ...c, onSelect: () => { child = null; close(); c.onSelect(); } });
+    const closer = openMenu(ctx, b, rowsBelow, { placement: 'beside', focus, ariaLabel: r.label });
+    b.setAttribute('aria-expanded', 'true');
+    child = { row: b, close: closer };
+  };
 
   const paint = (q: string): void => {
     const needle = q.trim().toLowerCase();
@@ -103,9 +134,21 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
         b.appendChild(k);
         b.setAttribute('aria-keyshortcuts', ariaKeys(r.key));
       }
+      if (r.children) {
+        kids.set(b, r);
+        b.setAttribute('aria-haspopup', 'menu');
+        b.setAttribute('aria-expanded', 'false');
+        b.appendChild(glyph(doc, chromeIconSvg('chevron-right'), 'chrome')).classList.add('oac-menu__more');
+      }
+      b.addEventListener('pointerenter', () => {
+        if (r.children && !r.disabled) openChild(r, b, false);
+        else closeChild();
+      });
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         if (r.disabled) return;
+        if (r.children) { openChild(r, b, true); return; }
+        closeChild();
         close();
         r.onSelect();
       });
@@ -138,8 +181,16 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
     const at = items.indexOf(doc.activeElement as HTMLElement);
     if (ke.key === 'ArrowDown') { items[(at + 1) % items.length]?.focus(); ke.preventDefault(); ke.stopPropagation(); }
     else if (ke.key === 'ArrowUp') { items[(at - 1 + items.length) % items.length]?.focus(); ke.preventDefault(); ke.stopPropagation(); }
+    else if (ke.key === 'ArrowRight' && kids.has(items[at]!)) { openChild(kids.get(items[at]!)!, items[at]!, true); ke.preventDefault(); ke.stopPropagation(); }
+    else if (ke.key === 'ArrowLeft' && SUBMENU_ROWS.has(anchor)) {
+      // A submenu: back to the row it hangs from, which closes it.
+      ke.preventDefault(); ke.stopPropagation(); anchor.focus(); close();
+    }
   });
-  close = ctx.openOverlay(m, { anchor, placement: opts.placement ?? 'below', edge: opts.edge, initialFocus: find ?? (body.querySelector('.oac-menu__row[aria-checked="true"]') as HTMLElement | null) ?? undefined });
+  const shut = ctx.openOverlay(m, { anchor, placement: opts.placement ?? 'below', edge: opts.edge,
+    initialFocus: opts.focus === false ? null : find ?? (body.querySelector('.oac-menu__row[aria-checked="true"]') as HTMLElement | null) ?? undefined,
+    onClose: closeChild });
+  close = shut;
   return close;
 }
 

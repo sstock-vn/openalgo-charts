@@ -198,6 +198,7 @@ export const DIALOG_CSS = `
 .oac-widget .oac-ctx__note { color: ${v('faint')}; font-size: 11px; }
 .oac-widget .oac-ctx__key { margin-left: 8px; color: ${v('faint')}; }
 .oac-widget .oac-ctx__hr { height: 1px; background: ${v('bd-soft')}; margin: 4px 6px; }
+.oac-widget .oac-ctx__more { display: inline-grid; place-items: center; margin-left: 8px; color: ${v('mut')}; }
 
 @container oac-widget (max-width: 720px) {
   .oac-widget .oac-settings__main { grid-template-columns: 1fr; }

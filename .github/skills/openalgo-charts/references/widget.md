@@ -107,6 +107,16 @@ routes are hidden; replay and host selection locks disable placement. Callbacks
 recheck capabilities, replay and chart context immediately before `onOrder`.
 Throwing capability/lock providers refuse the action. Execution remains host-owned.
 
+Since 2.7.5 `WidgetOptions.contextMenuArrange?: (entries: MenuEntry[], event:
+ContextMenuEvent) => MenuEntry[]` (`ContextMenuHooks.arrange`) receives every row of the
+right-click menu, the host's `contextMenuItems` included, and returns the rows to show:
+reorder, relabel or drop rows by their stable `id`, or group them under a row with
+`submenu: MenuEntry[]`, which opens beside its row on hover, a click or ArrowRight
+(ArrowLeft and Escape close only the submenu; a pick runs once and closes every level).
+Separators a filter leaves at an end or doubled are dropped; a hook that throws or returns
+no array leaves the built menu. The shared popup menu takes the same second level as
+`MenuRow.children`.
+
 Since 2.7.4 `WidgetOptions.contextMenuItems?: (event: ContextMenuEvent) => MenuEntry[]`
 appends host rows to the right-click menu (it is `ContextMenuHooks.items`, forwarded); a
 hook that throws adds none. `WidgetOptions.fullscreen?: boolean | HTMLElement` (default
