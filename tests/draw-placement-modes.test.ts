@@ -6,7 +6,7 @@
 import { describe, expect, it, beforeAll } from 'vitest';
 import { Chart } from '../src/core/chart';
 import { fakeDocument } from './helpers/fake-dom';
-import { DrawingController } from '../src/draw/index';
+import { DrawingController, DrawingLayer } from '../src/draw/index';
 import type { DrawingControllerOptions } from '../src/draw/controller-types';
 import type { Bar } from '../src/model/bar';
 
@@ -118,3 +118,72 @@ describe('placement.snapTimeToBars', () => {
     expect(draw.get(d.id)!.points[1]!.time).toBe(bars[30]!.time);
   });
 });
+
+describe('press-drag placement previews while the pointer is held', () => {
+  const move = (chart: Chart, time: number, price: number, pressed: boolean): void =>
+    chart.emit('crosshair:move', { time, price, paneIndex: 0, point: { x: 0, y: 0 }, bar: null, pressed });
+  const preview = (chart: Chart): { points: Array<{ time: number; price: number }> } | null => {
+    const top = chart.panes()[0]!.primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as unknown as { _preview: { points: Array<{ time: number; price: number }> } | null };
+    // No layer yet means nothing was ever previewed on the pane.
+    return top === undefined ? null : top._preview;
+  };
+
+  it('a press-drag shows the preview following the pointer before release', () => {
+    const { chart, draw } = rig();
+    draw.setTool('trend-line');
+    move(chart, bars[10]!.time, 100, false);     // the pointer goes down here
+    move(chart, bars[14]!.time, 101, true);
+    expect(preview(chart)?.points).toEqual([{ time: bars[10]!.time, price: 100 }, { time: bars[14]!.time, price: 101 }]);
+    move(chart, bars[18]!.time, 102, true);
+    expect(preview(chart)?.points[1]).toEqual({ time: bars[18]!.time, price: 102 });
+    expect(draw.drawings()).toHaveLength(0);
+  });
+
+  it('drag release does not add a duplicate first anchor', () => {
+    const { chart, draw } = rig({ placement: { snapTimeToBars: true } });
+    draw.setTool('parallel-channel');
+    move(chart, bars[10]!.time, 100, false);
+    move(chart, bars[20]!.time, 101, true);
+    // The release replays the gesture: the press point, then the release point.
+    click(chart, bars[10]!.time + 30, 100);
+    click(chart, bars[20]!.time, 101, { viaDrag: true });
+    expect(draw.drawings()).toHaveLength(0);     // a channel takes a third click
+    expect(preview(chart)?.points.slice(0, 2)).toEqual([{ time: bars[10]!.time, price: 100 }, { time: bars[20]!.time, price: 101 }]);
+    const { draw: d2, chart: c2 } = rig();
+    d2.setTool('trend-line');
+    move(c2, bars[10]!.time, 100, false);
+    move(c2, bars[20]!.time, 101, true);
+    click(c2, bars[10]!.time, 100);
+    click(c2, bars[20]!.time, 101, { viaDrag: true });
+    expect(d2.drawings()).toHaveLength(1);
+    expect(d2.drawings()[0]!.points.map((p) => p.time)).toEqual([bars[10]!.time, bars[20]!.time]);
+  });
+
+  it('press-release in place still starts click-move-click', () => {
+    const { chart, draw } = rig();
+    draw.setTool('trend-line');
+    move(chart, bars[10]!.time, 100, false);
+    move(chart, bars[10]!.time, 100, true);      // a jitter under the click slop
+    click(chart, bars[10]!.time, 100);
+    expect(draw.drawings()).toHaveLength(0);
+    move(chart, bars[20]!.time, 101, false);
+    expect(preview(chart)?.points).toEqual([{ time: bars[10]!.time, price: 100 }, { time: bars[20]!.time, price: 101 }]);
+    click(chart, bars[20]!.time, 101);
+    expect(draw.drawings()).toHaveLength(1);
+    expect(draw.drawings()[0]!.points.map((p) => p.time)).toEqual([bars[10]!.time, bars[20]!.time]);
+  });
+
+  it('a single-anchor tool and dragCommits false are unchanged', () => {
+    const { chart, draw } = rig();
+    draw.setTool('horizontal-line');
+    move(chart, bars[10]!.time, 100, false);
+    move(chart, bars[14]!.time, 101, true);
+    expect(preview(chart)).toBeNull();
+    const off = rig({ placement: { dragCommits: false } });
+    off.draw.setTool('trend-line');
+    move(off.chart, bars[10]!.time, 100, false);
+    move(off.chart, bars[14]!.time, 101, true);
+    expect(preview(off.chart)).toBeNull();
+  });
+});
+

@@ -98,6 +98,28 @@ export function systemClipboard(): ClipboardPort | null {
 }
 
 /**
+ * Drawings as the clipboard carries them: panes counted price pane first,
+ * the study panes after it in their order, the way a portable template
+ * counts them. A price pane at the top, where every build before the move
+ * kept it, is written exactly as before, and a drawing copied beside the
+ * candles pastes beside the candles on any chart in any arrangement.
+ */
+export function portablePanes(list: readonly Drawing[], price: number): Drawing[] {
+  return list.map((d) => ({ ...d, paneIndex: d.paneIndex === price ? 0 : d.paneIndex < price ? d.paneIndex + 1 : d.paneIndex }));
+}
+
+/**
+ * Fold a clipboard pane onto a pane a chart of `count` panes with its price
+ * pane at `price` actually has: clamped to the pane count in clipboard order,
+ * so a study drawing from a taller stack lands on the last study pane rather
+ * than on the price pane, then put in the chart's own slots around its price pane.
+ */
+export function clampClipboardPane(paneIndex: number, count: number, price: number): number {
+  const slot = count === 0 ? 0 : Math.min(paneIndex, count - 1);
+  return slot === 0 ? price : slot <= price ? slot - 1 : slot;
+}
+
+/**
  * A deep copy of `d` to insert as the user's own new drawing: no id, no
  * creation time and no policy, as a duplicate or a drag that copies makes.
  */

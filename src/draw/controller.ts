@@ -30,7 +30,7 @@ import type {
 import { placeViewportAnchors, readOnly, sortByZIndex, type DrawingPointerKind } from './layer';
 import { getDrawingTool, hasDrawingTool, viewportDrawingTool } from './registry';
 import { readViewportPoints } from './viewport';
-import { DrawingClipboard, cloneDrawing, freshCopy } from './clipboard';
+import { DrawingClipboard, clampClipboardPane, cloneDrawing, freshCopy, portablePanes } from './clipboard';
 import { migrateDrawings, migrateGroups, remapDocumentPanes } from './migrate';
 import { InputAnchors, type InputAnchorStep } from './input-anchors';
 import { DrawingScreen, type PaneProjection, type PointerSample } from './screen';
@@ -156,6 +156,9 @@ export class DrawingController {
   private _toolSpace: DrawingSpace = 'data';
   private _pending: DrawingPoint[] = [];
   private _pendingPane = 0;
+  /** The first anchor a press put down before its click arrived (see `_pressPlace`), and whether the pointer was down at the last move. */
+  private _pressAnchor: DrawingPoint | null = null;
+  private _held = false;
   /** Selected ids, in the order they were picked. The first is the primary. */
   private _selection: string[] = [];
   /** The drawing under the pointer, from the chart's own hit-test. */
@@ -1144,7 +1147,7 @@ export class DrawingController {
   public async copy(target?: string | readonly string[] | null): Promise<boolean> {
     const list = this._targets(target);
     if (list.length === 0) return false;
-    const ok = await this._clipboard.write(this._portable(list));
+    const ok = await this._clipboard.write(portablePanes(list, this._pricePane()));
     if (ok) this._chart.emit('draw:copy', { drawings: list.map(cloneDrawing) });
     return ok;
   }
@@ -1158,7 +1161,7 @@ export class DrawingController {
   public async cut(target?: string | readonly string[] | null): Promise<boolean> {
     const list = this._targets(target).filter((d) => !readOnly(d));
     if (list.length === 0) return false;
-    const ok = await this._clipboard.write(this._portable(list));
+    const ok = await this._clipboard.write(portablePanes(list, this._pricePane()));
     if (!ok) return false;
     // One undo step for the whole cut, and the drawings are re-read here
     // because the await above gave other code a chance to change the model.
@@ -1191,7 +1194,7 @@ export class DrawingController {
     }
     const shown = this._shownFilter();
     const prepared = entries.map((e) => {
-      const paneIndex = this._clampPane(e.paneIndex);
+      const paneIndex = clampClipboardPane(e.paneIndex, this._chart.panes?.call(this._chart).length ?? e.paneIndex + 1, this._pricePane());
       // A paste never lands hidden: a range leaving out this chart's interval
       // would make the paste look like it did nothing, so it is not carried.
       return { ...e, paneIndex, ...this._offsetAnchors(e, paneIndex), ...(shown(e) ? {} : { intervals: undefined }) } as DrawingInput; // `_insert` reads no range there
@@ -1221,31 +1224,6 @@ export class DrawingController {
   /** The slot this chart keeps its price pane in, read at each use because a host can move it. */
   private _pricePane(): number {
     return this._chart.primaryPaneIndex?.() ?? 0;
-  }
-
-  /**
-   * Drawings as the clipboard carries them: panes counted price pane first,
-   * the study panes after it in their order, the way a portable template
-   * counts them. A price pane at the top, where every build before the move
-   * kept it, is written exactly as before, and a drawing copied beside the
-   * candles pastes beside the candles on any chart in any arrangement.
-   */
-  private _portable(list: readonly Drawing[]): Drawing[] {
-    const price = this._pricePane();
-    return list.map((d) => ({ ...d, paneIndex: d.paneIndex === price ? 0 : d.paneIndex < price ? d.paneIndex + 1 : d.paneIndex }));
-  }
-
-  /**
-   * Fold a clipboard pane onto a pane this chart actually has: clamped to the
-   * pane count in clipboard order, so a study drawing from a taller stack
-   * lands on the last study pane rather than on the price pane, then put in
-   * this chart's own slots around its price pane.
-   */
-  private _clampPane(paneIndex: number): number {
-    const panes = this._chart.panes;
-    const n = panes === undefined ? paneIndex + 1 : panes.call(this._chart).length;
-    const slot = n === 0 ? 0 : Math.min(paneIndex, n - 1), price = this._pricePane();
-    return slot === 0 ? price : slot <= price ? slot - 1 : slot;
   }
 
   /**
@@ -1420,6 +1398,8 @@ export class DrawingController {
   // ── interaction ─────────────────────────────────────────────────────────
 
   private _onCrosshair(p: CrosshairPayload): void {
+    if (p.pressed === true && !this._held) this._pressPlace();
+    this._held = p.pressed === true;
     const barTime = p.time ?? null;
     // No hovered bar does not mean the pointer left the plot. Empty time-axis
     // space still has a drawable position, while legends retain their null bar.
@@ -1638,6 +1618,13 @@ export class DrawingController {
         if (p.viaDrag === true) this._finishFreehand();
         return;
       }
+      // The press half of a replayed drag (or a jittered click): the press's anchor moves to the exact press, no second one.
+      if (p.viaDrag !== true && this._pressAnchor !== null && this._pending.length === 1 && this._pending[0] === this._pressAnchor) {
+        if (p.price !== null && Number.isFinite(p.price) && Number.isFinite(p.time)) this._pending[0] = this._aimPoint({ time: p.time, price: p.price }, p.paneIndex);
+        this._pressAnchor = null;
+        this._layerSet._syncPreview();
+        return;
+      }
       // The release half of a drag only means something while a shape is part
       // way through. A single-anchor tool (text, horizontal line) is already
       // finished by the press, so treating the release as another anchor would
@@ -1659,6 +1646,19 @@ export class DrawingController {
     // A click on empty space clears, unless it is the additive gesture, which
     // on nothing means nothing.
     if (p.id === null && !additive) this.select(null);
+  }
+
+  /**
+   * A press puts a shape's first anchor down where the pointer went down (its last hover), so a press-drag
+   * previews while held: the chart replays the clicks only on release. Not one-anchor, freehand or `dragCommits: false`.
+   */
+  private _pressPlace(): void {
+    const at = this._lastCursor, tool = this._tool;
+    if (tool === null || at === null || this._pending.length > 0 || this._isFreehand() || this._opts.placement?.dragCommits === false) return;
+    if (getDrawingTool(tool).points === 1) return;
+    this._pendingPane = at.paneIndex;
+    this._pressAnchor = this._aimPoint({ time: at.time, price: at.price }, at.paneIndex);
+    this._pending.push(this._pressAnchor);
   }
 
   private _placePoint(point: DrawingPoint, paneIndex: number): void {

@@ -390,6 +390,14 @@ All notable changes to OpenAlgo Charts.
 
 ### Fixed
 
+- **A press-drag placement previews while the pointer is held.** The chart
+  replays a press-drag-release as two clicks only on release, so nothing
+  showed until then. A press with a shape's tool armed now puts its first
+  anchor down where the pointer went down and the shape follows the
+  pointer; the release lands the last anchor, with no duplicate first one.
+  A press released in place still starts click, move, click; one-anchor
+  and freehand tools and `placement.dragCommits: false` are unchanged.
+
 - **Shift's 45 degree lock stays exact when anchors land on bar times.**
   With `placement.snapTimeToBars` the end's time was snapped after the
   lock, which moved it sideways and bent the line by up to a degree. The
