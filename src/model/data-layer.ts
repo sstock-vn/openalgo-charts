@@ -7,6 +7,7 @@
 import type { Bar } from './bar';
 import type { InstrumentSession } from '../feed/instrument';
 import type { SessionPhaseSpan } from '../feed/market-status';
+import { weekPatternSlots } from './future-week';
 
 export type SeriesId = number;
 
@@ -525,6 +526,8 @@ export class DataLayer {
         // A calendar that cannot answer, such as a window in a daylight-saving
         // gap, must not stop a chart painting: the median answers instead.
       }
+      // Without a calendar, a daily feed's own week: days it never trades stay out of the future.
+      if (!next && !this._calendar) next = weekPatternSlots(tail, median);
       // Only the two readers above ask, and both hold two bars or more.
       p = this._future = { version: this._version, tail, slots: [tail[tail.length - 1]!], next, step: median };
     }

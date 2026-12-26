@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Future slots follow a daily feed's own week.** Without a session
+  calendar, a daily feed whose recent bars never trade on some days of the
+  week leaves those days out of the time axis past the last bar: three slots
+  after a Friday are Wednesday, not Monday. Intraday, weekly and seven-day
+  feeds keep the median spacing; a host calendar still decides first.
+
 - **Anchors can be typed as bar numbers.** `drawingProperties.coordinates:
   'bar'` lists and takes each anchor's bar index in the Coordinates tab.
 - **The drawing properties dialog takes a host layout.** `WidgetOptions.
