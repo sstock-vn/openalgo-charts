@@ -185,6 +185,12 @@ export interface DrawingControllerOptions {
    */
   inputAnchors?: boolean;
   /**
+   * Shown, dimmed, where the label of a selected line or shape would go while
+   * it has none: the hint that it takes one (see `DrawingTool.labelFrame`).
+   * Unset paints nothing. Since 2.7.5.
+   */
+  labelPlaceholder?: string | undefined;
+  /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.
    * `setOptions` merges it flag by flag.

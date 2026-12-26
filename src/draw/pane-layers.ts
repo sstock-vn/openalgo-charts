@@ -191,7 +191,7 @@ export class PaneLayerSet {
         l.top.setDrawings([]);
         this._syncSeriesLayers(pane, l, new Map(), []);
       }
-      for (const layer of [l.bottom, l.top, ...l.series.values()]) { layer.setSelected(this._host._selection); layer.setLockedAll(this._lockedAll); }
+      for (const layer of [l.bottom, l.top, ...l.series.values()]) { layer.setSelected(this._host._selection); layer.setLockedAll(this._lockedAll); layer.setLabelPlaceholder(this._host._opts.labelPlaceholder); }
     }
     this._offInterval = off.join('\u0000');
   }
@@ -258,8 +258,9 @@ export class PaneLayerSet {
     if (locked !== undefined) this._lockedAll = locked === true;
     if (`${this._hiddenAll}${this._lockedAll}` !== was) {
       if (this._hiddenAll || this._lockedAll) { this._host.cancelDrag(); this._host.select(null); }
-      this._syncLayers();
     }
+    // Every option a layer paints from goes over on each change; a layer that did not change asks for no repaint.
+    this._syncLayers();
     this._syncSnapRing();
   }
 

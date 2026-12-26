@@ -6,7 +6,7 @@
  */
 import type { ContextMenuEvent } from 'openalgo-charts';
 import type { DrawingEvent } from 'openalgo-charts/draw';
-import type { WidgetContext } from './context';
+import { drawingToolOf, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import type { MenuEntry } from './dialogs/context-menu';
 import { isTextContent, mountTextEditor } from './dialogs/text-editor';
@@ -29,10 +29,18 @@ export interface WidgetEditingOptions {
    * Default false. Since 2.7.5.
    */
   editTextOnPlace?: boolean | { emptyCommit?: 'keep' | 'remove' };
+  /**
+   * A click on the one drawing already selected edits its text in place: the
+   * content of a text drawing or a note, or the label of a line or shape that
+   * takes one (turned along a line, with an "Add text" placeholder while it
+   * has none). The click that selects it only selects. Default false.
+   * Since 2.7.5.
+   */
+  clickSelectedEditsText?: boolean;
 }
 
 /** The keys above, which the shell keeps out of the chart's options. */
-export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
 
 /** Wires the options above that act on chart events; returns the unsubscriber. */
 export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions): () => void {
@@ -51,5 +59,36 @@ export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions)
       });
     }));
   }
+  if (options.clickSelectedEditsText === true) offs.push(...editOnSecondClick(ctx));
   return () => { for (const off of offs.splice(0)) off(); };
+}
+
+/**
+ * The second click on a selected drawing opens its text editor. The controller
+ * takes the click first (it subscribed first) and selects on it, so a
+ * selection change in the same dispatch marks the click that selected; the
+ * mark clears after the dispatch, so a drawing the host selected opens on the
+ * user's first click.
+ */
+function editOnSecondClick(ctx: WidgetContext): Array<() => void> {
+  let selecting = false;
+  return [
+    ctx.chart.on('drawing:select', () => { selecting = true; queueMicrotask(() => { selecting = false; }); }),
+    ctx.chart.on('click', (payload) => {
+      const hit = (payload as { id: string | null }).id;
+      const selected = selecting;
+      selecting = false;
+      // A drawing's hit id is `draw:<id>`, with `#part` for a piece of one (the controller's own reading).
+      const id = hit?.startsWith('draw:') === true ? hit.slice('draw:'.length).split('#')[0] : undefined;
+      const sel = ctx.draw.selection();
+      if (selected || id === undefined || sel.length !== 1 || sel[0] !== id) return;
+      const d = ctx.draw.get(id);
+      if (d === undefined || d.locked === true || d.policy?.editable === false) return;
+      const labelled = drawingToolOf(d.tool)?.labelFrame !== undefined;
+      if (isTextContent(d)) mountTextEditor(ctx, undefined, { id });
+      else if (labelled) {
+        mountTextEditor(ctx, undefined, { id, target: 'label', placeholder: widgetText(ctx, 'Add text') });
+      }
+    }),
+  ];
 }

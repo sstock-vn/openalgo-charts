@@ -12,7 +12,7 @@
  */
 import { widgetText } from '../localization';
 import { drawingSettingsSchema } from 'openalgo-charts/draw';
-import type { Drawing, DrawingText } from 'openalgo-charts/draw';
+import type { Drawing, DrawingText, DrawingTool, ScreenPoint } from 'openalgo-charts/draw';
 import type { Chart } from 'openalgo-charts';
 import { boxIn, drawingToolOf, type WidgetContext } from '../context';
 import { declinedPanel, el, openPanel, type PanelHandle } from '../form';
@@ -35,6 +35,12 @@ export interface TextEditorOptions {
    * with its text as it was, `'remove'` deletes the drawing. Since 2.7.5.
    */
   emptyCommit?: 'keep' | 'remove';
+  /**
+   * What to edit: the drawing's text content (the text tool, a note), or the
+   * label a line or shape carries, framed where its tool's `labelFrame` says
+   * and turned with it. Default `'content'`. Since 2.7.5.
+   */
+  target?: 'content' | 'label';
 }
 
 export interface TextEditorHandle extends PanelHandle {
@@ -101,6 +107,8 @@ function measurer(doc: Document, font: string, size: number): (s: string) => num
 }
 
 interface TextFrame {
+  /** Set on a label's box: the turn it shares with its line. */
+  angle?: number;
   x: number;
   y: number;
   width: number;
@@ -141,6 +149,22 @@ export function textFrame(
   const v = t.valign ?? 'top';
   const top = v === 'middle' ? y - height / 2 : v === 'bottom' ? y - height : y;
   return { x, y: top, width: width + TEXT_PAD * 2, height, lineHeight, lines, font, size };
+}
+
+/**
+ * The editor's box for a label: the tool's frame (centre, size, turn) grown by
+ * the box's own pad, sized for the placeholder while the label is empty.
+ */
+function labelBox(
+  pts: readonly ScreenPoint[] | null, d: Drawing, frameOf: DrawingTool['labelFrame'], value: string | undefined, placeholder?: string,
+): { x: number; y: number; width: number; height: number; lineHeight: number; angle: number } | null {
+  if (pts === null || frameOf === undefined) return null;
+  const shown = value === undefined || value === '' ? placeholder || ' ' : value;
+  const f = frameOf(pts, { ...d, text: { ...d.text, value: shown } });
+  const width = Math.max(f.width, 40) + TEXT_PAD * 2;
+  const height = f.height + TEXT_PAD * 2;
+  const lines = shown.split('\n').length;
+  return { x: f.x - width / 2, y: f.y - height / 2, width, height, lineHeight: f.height / lines, angle: f.angle };
 }
 
 /**
@@ -193,7 +217,11 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   const sel = draw.selection();
   const id = opts.id ?? (sel.length === 1 ? sel[0] : undefined);
   const d = id === undefined ? undefined : draw.get(id);
-  if (!isTextContent(d)) return declined(ctx, widgetText(ctx, 'Select a text drawing first'), opts.onDone);
+  const label = opts.target === 'label';
+  const labelFrame = d === undefined ? undefined : drawingToolOf(d.tool)?.labelFrame;
+  if (d === undefined || (label ? labelFrame === undefined : !isTextContent(d))) {
+    return declined(ctx, widgetText(ctx, 'Select a text drawing first'), opts.onDone);
+  }
   // A box whose commit the controller would refuse is not offered.
   if (d.policy?.editable === false) return declined(ctx, widgetText(ctx, 'read-only'), opts.onDone);
   const tool = drawingToolOf(d.tool);
@@ -204,7 +232,8 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   const font = fontOf(t, size);
   const measure = measurer(doc, font, size);
   // A pinned note has no time and price to map; the controller knows where it is.
-  const frame = textFrame(chart, d, measure, fallback, d.space === 'viewport' ? draw.screenPoints(d.id)?.[0] ?? null : undefined);
+  const frame = label ? labelBox(draw.screenPoints(d.id), d, labelFrame, opts.startEmpty === true ? '' : t.value, opts.placeholder)
+    : textFrame(chart, d, measure, fallback, d.space === 'viewport' ? draw.screenPoints(d.id)?.[0] ?? null : undefined);
   const container = chartContainer(chart);
   if (frame === null || container === null) return declined(ctx, widgetText(ctx, 'That text is off the chart'), opts.onDone);
 
@@ -236,6 +265,12 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   // makes the box as wide as its longest line, the same as the plate.
   s.whiteSpace = wrapping ? 'pre-wrap' : 'pre';
   if (wrapping) s.width = `${Math.ceil(frame.width)}px`;
+  if (frame.angle !== undefined) {
+    // A label along a line turns with it, about its own centre.
+    s.textAlign = 'center';
+    s.transformOrigin = '50% 50%';
+    s.transform = `rotate(${Number(frame.angle.toFixed(4))}rad)`;
+  }
   const original = t.value ?? '';
   box.textContent = opts.startEmpty === true ? '' : original;
 

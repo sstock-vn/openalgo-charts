@@ -123,6 +123,10 @@ the user places it (`draw:add` with `placed: true`), empty, with a translatable 
 placeholder. A commit with nothing typed keeps the drawing with its tool's text, or with
 `emptyCommit: 'remove'` deletes it; Escape on the fresh box counts as an empty commit. A paste,
 a duplicate or a host `add` opens nothing. Default false.
+`WidgetOptions.clickSelectedEditsText?: boolean` (default false): a click on the one drawing
+already selected opens its text in place, a note's content or the label of a tool with
+`labelFrame` (the box turned along a line, "Add text" placeholder); the selecting click only
+selects. The inline editor's `TextEditorOptions.target?: 'content' | 'label'` is the same switch.
 
 Since 2.7.4 `WidgetOptions.contextMenuItems?: (event: ContextMenuEvent) => MenuEntry[]`
 appends host rows to the right-click menu (it is `ContextMenuHooks.items`, forwarded); a

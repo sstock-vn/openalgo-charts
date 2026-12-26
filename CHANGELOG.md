@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A label is edited where it is painted.** `clickSelectedEditsText` makes a
+  click on the one selected drawing open its text in place: a note's content,
+  or the label of a line or shape, the box turned along a line. The inline
+  editor takes `target: 'label'` for the same. `DrawingControllerOptions.
+  labelPlaceholder` paints a dimmed hint where a selected shape's empty label
+  would go. All off by default.
 - **Lines carry a label.** The trend line, ray, extended line and arrow take
   `text` like the shapes do (`LINE_TEXT_FIELDS`): it reads along the segment,
   kept upright, above, on or below the stroke by `text.valign`, and aligned

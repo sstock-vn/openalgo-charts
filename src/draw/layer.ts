@@ -42,6 +42,7 @@ import { withDrawingTextMetrics } from './text-metrics';
 import { anchorCount, containInPlot, viewportToPlot, type PlotBox } from './viewport';
 import { boundsOf } from './geometry';
 import { projectPoint } from './tool-paint';
+import { labelPlaceholder } from './line-label';
 import { createDrawingHitIndex, EVERYWHERE, NOWHERE, inHitBox, spanOf, toolHitBox, type HitBox } from './hit-index';
 
 /** Grab radius for a shape, in media px. */
@@ -196,6 +197,14 @@ export class DrawingLayer implements IPrimitive {
     this._host?.requestUpdate();
   }
   private _lockedAll = false;
+
+  /** What a selected drawing with an empty label shows where the label goes. */
+  public setLabelPlaceholder(text: string | undefined): void {
+    if (text === this._placeholder) return;
+    this._placeholder = text;
+    this._host?.requestUpdate();
+  }
+  private _placeholder: string | undefined;
 
   public setSelected(ids: readonly string[]): void {
     if (ids.length === this._selected.length && ids.every((id, i) => id === this._selected[i])) return;
@@ -365,6 +374,9 @@ export class DrawingLayer implements IPrimitive {
         formatPrice: (v) => rc.priceScale.format(v),
       });
       ctx.restore();
+      if (this._placeholder && tool.labelFrame && selected.has(d.id) && (d.text?.value ?? '') === '') {
+        labelPlaceholder(ctx, dpr, tool.labelFrame(media, { ...d, text: { ...d.text, value: this._placeholder } }), this._placeholder, d, style.color);
+      }
     }
 
     // Handles go on after every body so they are never painted over by a

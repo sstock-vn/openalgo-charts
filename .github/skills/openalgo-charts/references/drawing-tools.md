@@ -869,7 +869,7 @@ copy or a `duplicate` makes. `DRAW_TIER` is the tier constant.
 |---|---|
 | `DrawingChartHost` | What `new DrawingController(chart)` accepts. Wire the controller to something other than a `Chart` by satisfying this |
 | `ExpandContext` | The argument to `DrawingTool.expand`, so a custom tool can type its own implementation |
-| `LabelFrame` | Since 2.7.5, what `DrawingTool.labelFrame(pts, drawing)` returns: `{ x, y, width, height, angle, align }`, the label's centre, size and turn in media px. The trend line, ray, extended line and arrow label along the segment (kept upright, above by default); the rectangle and the ellipse report their level label. An editor lies over it |
+| `LabelFrame` | Since 2.7.5 (with `DrawingControllerOptions.labelPlaceholder?: string`, a dimmed hint painted in the frame of a selected drawing whose label is empty; unset paints nothing), what `DrawingTool.labelFrame(pts, drawing)` returns: `{ x, y, width, height, angle, align }`, the label's centre, size and turn in media px. The trend line, ray, extended line and arrow label along the segment (kept upright, above by default); the rectangle and the ellipse report their level label. An editor lies over it |
 | `DrawingInput` / `DrawingPatch` / `DrawingsDocument` | What `add` accepts, what `update` accepts, what `toJSON` returns |
 | `DrawingText` / `FibLevel` | The text block and one level of a ladder (see the 2.0 model above) |
 | `MagnetMode` | `'off' | 'weak' | 'strong'`, what `magnet` resolves to and `magnetMode()` returns |

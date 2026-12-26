@@ -69,3 +69,24 @@ export function lineLabel(c: DrawContext, a: ScreenPoint, b: ScreenPoint): void 
   lines.forEach((line, i) => ctx.fillText(line, x, -f.height / 2 + i * lineHeight));
   ctx.restore();
 }
+
+/**
+ * `text`, dimmed, in the label's place on a selected drawing that has none:
+ * `frame` is in media px, laid out for `text` itself.
+ */
+export function labelPlaceholder(
+  ctx: CanvasRenderingContext2D, dpr: number, frame: LabelFrame, text: string, drawing: Drawing, color: string,
+): void {
+  const t = textOf(drawing);
+  ctx.save();
+  ctx.globalAlpha *= 0.45;
+  ctx.setLineDash([]);
+  ctx.font = fontOf(t, (t.fontSize ?? TEXT_SIZE) * dpr);
+  ctx.fillStyle = t.color ?? color;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  ctx.translate(frame.x * dpr, frame.y * dpr);
+  ctx.rotate(frame.angle);
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
