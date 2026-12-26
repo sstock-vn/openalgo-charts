@@ -133,9 +133,15 @@ export class DrawingScreen {
 
   /** The pane's price step (its readout scale's `minMove`), or undefined when it declares none or the host shows no panes. */
   public tickSize(paneIndex: number): number | undefined {
-    const panes = (this._chart as { panes?(): ReadonlyArray<{ readonly priceScale: { readonly options: { minMove?: number } } }> }).panes;
-    const step = typeof panes === 'function' ? panes.call(this._chart)[paneIndex]?.priceScale.options.minMove : undefined;
-    return step !== undefined && step > 0 ? step : undefined;
+    type PaneLike = { readonly priceScale: { readonly options: { minMove?: number } }; series?(): ReadonlyArray<{ readonly style: { readonly precision?: number } }> };
+    const panes = (this._chart as { panes?(): ReadonlyArray<PaneLike> }).panes;
+    const pane = typeof panes === 'function' ? panes.call(this._chart)[paneIndex] : undefined;
+    const step = pane?.priceScale.options.minMove;
+    if (step !== undefined && step > 0) return step;
+    // No declared tick (the axis infers its labels): the step a series quotes in, from its `precision`, as
+    // TradingView moves one price-scale unit. The first series on the pane that sets one decides.
+    const precision = pane?.series?.().find((record) => Number.isFinite(record.style.precision))?.style.precision;
+    return precision !== undefined ? Math.pow(10, -Math.max(0, Math.min(8, Math.round(precision)))) : undefined;
   }
 
   /**

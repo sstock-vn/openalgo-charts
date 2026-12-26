@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A tick nudge without a tick size uses the series' precision.** With
+  `nudge: 'tick'` and no `minMove` on the pane's scale, one arrow press moves
+  a drawing one unit of the first series' `precision` (2 gives 0.01) instead of a
+  pixel, as TradingView moves one price-scale unit.
+
 - **Future slots follow a daily feed's own week.** Without a session
   calendar, a daily feed whose recent bars never trade on some days of the
   week leaves those days out of the time axis past the last bar: three slots

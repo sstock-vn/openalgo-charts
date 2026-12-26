@@ -36,6 +36,22 @@ function rig(nudge?: 'pixel' | 'tick'): { chart: Chart; draw: DrawingController 
 const key = (k: string, shift = false) => keyToDrawingAction({ key: k, shiftKey: shift } as never, { hasSelection: true, hasTarget: true, editingText: false });
 
 describe('nudge tick', () => {
+  it('without a tick size, one step is the series precision', () => {
+    // The oac demo's case: no minMove (so the axis infers its labels), the candles at precision 2. TradingView moves
+    // one hundredth; one pixel would move whatever the zoom makes it (0.02 at the d-keys scale).
+    const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
+      document: fakeDocument(), raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } }, pixelRatio: () => 1, shortcuts: false,
+    });
+    chart.applySize(800, 600);
+    const series = chart.addSeries('candlestick');
+    series.setData(bars);
+    series.applyOptions({ precision: 2 });
+    const draw = new DrawingController(chart, { nudge: 'tick' });
+    const d = draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: bars[10]!.time, price: 100 }] });
+    draw.nudge([d.id], 0, -1);
+    expect(draw.get(d.id)!.points[0]!.price).toBeCloseTo(100.01, 10);
+  });
+
   it('tick mode adds minMove', () => {
     const { chart, draw } = rig('tick');
     const step = chart.panes()[0]!.priceScale.options.minMove ?? 0;
