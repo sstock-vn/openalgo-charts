@@ -37,7 +37,9 @@
  */
 import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
 import type { Drawing, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
+import type { DrawingPlacementStyle } from './controller-types';
 import { drawingAxisMarks } from './axis-marks';
+import { clamp } from '../helpers/math';
 import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { withDrawingTextMetrics } from './text-metrics';
 import { anchorCount, containInPlot, viewportToPlot, type PlotBox } from './viewport';
@@ -224,9 +226,19 @@ export class DrawingLayer implements IPrimitive {
   }
   private _look: DrawingSelectionStyle = {};
 
-  /** The marks this layer's drawings put on the axes (see axis-marks.ts). */
+  /** How the shape being placed paints: its opacity and the ring on its first anchor. */
+  public setPlacementStyle(look: DrawingPlacementStyle): void {
+    if (look === this._placing) return;
+    this._placing = look;
+    this._host?.requestUpdate();
+  }
+  private _placing: DrawingPlacementStyle = {};
+
+  /** The marks this layer's drawings put on the axes (see axis-marks.ts); the shape being placed counts as selected. */
   public axisMarks(rc: PrimitiveRenderContext): AxisMarks | null {
-    return drawingAxisMarks(this._drawings, this._selected, this._look, rc);
+    const p = this._preview;
+    return p === null ? drawingAxisMarks(this._drawings, this._selected, this._look, rc)
+      : drawingAxisMarks([...this._drawings, p], [...this._selected, p.id], this._look, rc);
   }
 
   public setSelected(ids: readonly string[]): void {
@@ -391,7 +403,7 @@ export class DrawingLayer implements IPrimitive {
       };
       const dpr = rc.dpr;
       ctx.save();
-      if (d === this._preview) ctx.globalAlpha = 0.7;
+      if (d === this._preview) ctx.globalAlpha = clamp(this._placing.previewOpacity ?? 0.7, 0, 1);
       tool.draw({
         ctx, rc, drawing: d, selected: selected.has(d.id),
         pts: media.map((p) => ({ x: p.x * dpr, y: p.y * dpr })),
@@ -418,6 +430,8 @@ export class DrawingLayer implements IPrimitive {
       for (const d of layer._handled()) this._drawHandles(ctx, rc, this._points(rc, d), d, readOnly(d));
     }
     if (this._snap !== null) this._drawSnapRing(ctx, rc, projectPoint(rc, this._snap));
+    const first = this._preview === null || this._placing.anchorRing !== true ? undefined : this._points(rc, this._preview)[0];
+    if (first !== undefined) this._drawSnapRing(ctx, rc, first);
   }
 
   private _drawPlacementGuide(

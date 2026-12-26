@@ -6,6 +6,15 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Placement can be tuned.** `DrawingControllerOptions.placement`
+  (`DrawingPlacementStyle`): `dragCommits: false` places a shape's next
+  anchor only on a click, never on the release of a drag; `previewOpacity`
+  sets the opacity of the shape being placed; `anchorRing` rings its first
+  anchor; `snapTimeToBars` lands every placed or dragged anchor on the
+  nearest bar's time, or the nearest projected slot past the last bar, so a
+  dragged shape no longer ends between bars. The shape being placed gives
+  axis marks when `selection.axisMarks` is on. `RailOptions.armedCursor:
+  'crosshair'` shows the plain cross while a tool is armed.
 - **A rectangle has eight handles.** Its other two corners and its four
   mid-edges are handles now, each with a resize cursor: a mid-edge moves one
   side, a corner keeps the opposite one. `DrawingTool.handles` and

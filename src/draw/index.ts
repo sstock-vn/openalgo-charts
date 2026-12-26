@@ -135,6 +135,7 @@ export {
   type DrawingChangeEvent,
   type DrawingEditOptions,
   type DrawingPlacementOptions,
+  type DrawingPlacementStyle,
   type DrawingGestureOptions,
 } from './controller';
 

@@ -123,6 +123,25 @@ export interface DrawingChartHost {
   getDataContext?(): { readonly symbol?: string; readonly exchange?: string; readonly interval?: string } | undefined;
 }
 
+/** `DrawingControllerOptions.placement`. Since 2.7.5. */
+export interface DrawingPlacementStyle {
+  /**
+   * Whether the release of a press-drag places a shape's next anchor. False:
+   * only a click does, and the free end follows the pointer until it comes.
+   * Default true.
+   */
+  dragCommits?: boolean;
+  /** The opacity of the shape being placed, 0..1. Default 0.7. */
+  previewOpacity?: number;
+  /** A ring on the first anchor while the rest are placed. Default false. */
+  anchorRing?: boolean;
+  /**
+   * Every placed or dragged anchor takes the nearest bar's time; past the
+   * last bar, the nearest projected slot. Default false.
+   */
+  snapTimeToBars?: boolean;
+}
+
 export interface DrawingControllerOptions {
   /**
    * Snap new anchors to the O/H/L/C of the bar under the cursor. `'strong'`
@@ -192,6 +211,8 @@ export interface DrawingControllerOptions {
   labelPlaceholder?: string | undefined;
   /** The selection's look: axis marks, handle size and colours. Since 2.7.5. */
   selection?: DrawingSelectionStyle | undefined;
+  /** How a shape is placed. Every key defaults to placement before the option existed. Since 2.7.5. */
+  placement?: DrawingPlacementStyle | undefined;
   /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.

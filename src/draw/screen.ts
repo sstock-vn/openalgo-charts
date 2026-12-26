@@ -10,6 +10,7 @@
 import type { PlotRect } from 'openalgo-charts';
 import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingChartHost } from './controller-types';
+import type { DataLayer } from '../model/data-layer';
 import { placeViewportAnchors, toolBounds } from './layer';
 import { boundsOf } from './geometry';
 import { rdpSimplify } from './freehand';
@@ -101,6 +102,17 @@ export class DrawingScreen {
     const moved = toPrice.call(this._chart, y + px, paneIndex);
     if (moved === null || !Number.isFinite(moved)) return price;
     return moved;
+  }
+
+  /**
+   * The time of the bar nearest `time`, or past the last bar the nearest
+   * projected slot. A host whose data layer cannot project answers `time`.
+   */
+  public barTime(time: number): number {
+    const dl = this._chart.dataLayer as Partial<Pick<DataLayer, 'timeToIndexFloat' | 'indexToTimeFloat'>>;
+    if (typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function') return time;
+    const at = dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(time)));
+    return Number.isFinite(at) ? at : time;
   }
 
   /** Move a time right along the screen by `px`. */

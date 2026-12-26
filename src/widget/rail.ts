@@ -162,6 +162,11 @@ export interface RailOptions {
    * single cursor button.
    */
   cursors?: boolean;
+  /**
+   * The cursor over the chart while a tool is armed: `'tool'` (default) the
+   * tool's own glyph, `'crosshair'` the plain cross. Since 2.7.5.
+   */
+  armedCursor?: 'tool' | 'crosshair';
   /** The look of a group's list. Default: the built-in compact list. */
   flyout?: RailFlyoutStyle;
   /**
@@ -514,7 +519,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const armCursor = (tool: string | null): void => {
     const target = opts.cursorTarget;
     if (!target) return;
-    if (tool !== null && DRAWING_TOOL_ICONS[tool] !== undefined) target.style.setProperty('--oac-tool-cursor', toolCursor(tool));
+    if (tool !== null && opts.armedCursor === 'crosshair') target.style.setProperty('--oac-tool-cursor', 'crosshair');
+    else if (tool !== null && DRAWING_TOOL_ICONS[tool] !== undefined) target.style.setProperty('--oac-tool-cursor', toolCursor(tool));
     else target.style.removeProperty('--oac-tool-cursor');
   };
 

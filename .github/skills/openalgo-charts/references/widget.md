@@ -126,6 +126,7 @@ a duplicate or a host `add` opens nothing. Default false.
 `WidgetOptions.drawing?: Omit<DrawingControllerOptions, 'clipboard'>` builds `widget.draw`
 with those options (change them later with `widget.draw.setOptions`); the rail keeps owning
 `magnet` and `stayInDrawingMode`, so the user's saved choice wins over these.
+`RailOptions.armedCursor?: 'tool' | 'crosshair'` (since 2.7.5, default `'tool'`) picks the cursor over the chart while a tool is armed.
 `WidgetOptions.clickSelectedEditsText?: boolean` (default false): a click on the one drawing
 already selected opens its text in place, a note's content or the label of a tool with
 `labelFrame` (the box turned along a line, "Add text" placeholder); the selecting click only

@@ -44,7 +44,7 @@ import { DrawingDrag, type DragHost } from './drawing-drag';
 import { PaneLayerSet, slotOf, type LayerSetHost } from './pane-layers';
 
 export type {
-  DrawingChartHost, DrawingControllerOptions, DrawingGestureOptions, DrawingPlacementOptions,
+  DrawingChartHost, DrawingControllerOptions, DrawingGestureOptions, DrawingPlacementOptions, DrawingPlacementStyle,
   DrawingChangeKind, DrawingChangeEvent, DrawingEditOptions,
 } from './controller-types';
 
@@ -126,9 +126,9 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection'>>
+type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement'>>
   & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> }
-  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection'>;
+  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement'>;
 
 /** Every gesture on, and a host's choice over it. */
 const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
@@ -215,6 +215,7 @@ export class DrawingController {
       pasteOffsetBars: options.pasteOffsetBars ?? 2,
       pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
+      placement: options.placement,
     };
     this._clipboard = new DrawingClipboard({
       ...(options.clipboard === undefined ? {} : { port: options.clipboard }),
@@ -1637,7 +1638,7 @@ export class DrawingController {
       // way through. A single-anchor tool (text, horizontal line) is already
       // finished by the press, so treating the release as another anchor would
       // drop a second drawing wherever the user let go.
-      if (p.viaDrag === true && this._pending.length === 0) return;
+      if (p.viaDrag === true && (this._pending.length === 0 || this._opts.placement?.dragCommits === false)) return;
       // Reject an unmappable click outright: a NaN anchor serialises as null
       // and produces a drawing that can never be rendered or hit-tested.
       if (p.price === null || !Number.isFinite(p.price) || !Number.isFinite(p.time)) return;
@@ -1674,9 +1675,8 @@ export class DrawingController {
    * snapped price would bend the exact angle the lock exists to give.
    */
   private _aimPoint(point: DrawingPoint, paneIndex: number): DrawingPoint {
-    const locked = this._lockedPoint(point, paneIndex);
-    if (locked !== null) return locked;
-    return this._snapPoint(point, paneIndex) ?? point;
+    const aimed = this._lockedPoint(point, paneIndex) ?? this._snapPoint(point, paneIndex) ?? point;
+    return this._opts.placement?.snapTimeToBars === true ? { ...aimed, time: this._screen.barTime(aimed.time) } : aimed;
   }
 
   /**
