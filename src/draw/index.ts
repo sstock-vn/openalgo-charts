@@ -210,6 +210,8 @@ export type {
   LabelFrame,
   // `DrawingControllerOptions.selection`: the selection's look.
   DrawingSelectionStyle,
+  // What `DrawingTool.handles` returns.
+  DrawingHandle,
   DrawingValueContext,
 } from './types';
 

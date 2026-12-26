@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A rectangle has eight handles.** Its other two corners and its four
+  mid-edges are handles now, each with a resize cursor: a mid-edge moves one
+  side, a corner keeps the opposite one. `DrawingTool.handles` and
+  `DrawingTool.dragHandle` let any tool offer handles beyond its anchors;
+  without them a tool keeps one handle per anchor. A pinned rectangle keeps
+  its two.
 - **Handles take the selection look.** `selection.handleRadius`,
   `handleFill`, `handleStroke` and `handleStrokeWidth` size and colour the
   anchor handles (a larger handle is grabbable to its edge), and

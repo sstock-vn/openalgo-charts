@@ -19,7 +19,7 @@
  * tool reads it, because a control with nothing behind it is a defect.
  */
 import type {
-  AnchoredTool, DrawContext, DrawingTool, ScreenPoint, ToolAnchors,
+  AnchoredTool, DrawContext, DrawingHandle, DrawingPoint, DrawingTool, ScreenPoint, ToolAnchors,
 } from './types';
 import { lineAlertValue, horizontalAlertValue, channelAlertValue, channelAlertLevels } from './alert-values';
 import {
@@ -300,7 +300,39 @@ export const RECTANGLE: DrawingTool = {
   distance: (x, y, h) => distToRect(x, y, h.pts[0], h.pts[1], h.drawing.style.fill === true),
   bounds: shapeBounds('left', 'top'),
   labelFrame: shapeLabelFrame('left', 'top'),
+  handles: (pts) => boxHandles(pts[0], pts[1]),
+  dragHandle: dragBoxHandle,
 } satisfies AnchoredTool<2, true>;
+
+/**
+ * A box's eight handles from its two anchors `a` and `b`: the anchors, the
+ * corners (a.x, b.y) and (b.x, a.y), then the mid-edges on a's row, b's
+ * column, b's row and a's column. The order is what `dragBoxHandle` reads.
+ */
+function boxHandles(a: ScreenPoint, b: ScreenPoint): DrawingHandle[] {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const diag = (a.x - b.x) * (a.y - b.y) > 0 ? 'nwse-resize' : 'nesw-resize';
+  const anti = diag === 'nwse-resize' ? 'nesw-resize' : 'nwse-resize';
+  return [
+    { at: a, cursor: diag }, { at: b, cursor: diag }, { at: { x: a.x, y: b.y }, cursor: anti }, { at: { x: b.x, y: a.y }, cursor: anti },
+    { at: { x: mx, y: a.y }, cursor: 'ns-resize' }, { at: { x: b.x, y: my }, cursor: 'ew-resize' },
+    { at: { x: mx, y: b.y }, cursor: 'ns-resize' }, { at: { x: a.x, y: my }, cursor: 'ew-resize' },
+  ];
+}
+
+/** The two anchors after box handle `index` (see `boxHandles`) moves to `to`: a corner keeps the opposite one, an edge moves alone. */
+function dragBoxHandle(index: number, to: DrawingPoint, points: readonly DrawingPoint[]): DrawingPoint[] {
+  const [a, b] = points as readonly [DrawingPoint, DrawingPoint]; // a box has its two anchors
+  switch (index) {
+    case 2: return [{ ...a, time: to.time }, { ...b, price: to.price }];
+    case 3: return [{ ...a, price: to.price }, { ...b, time: to.time }];
+    case 4: return [{ ...a, price: to.price }, { ...b }];
+    case 5: return [{ ...a }, { ...b, time: to.time }];
+    case 6: return [{ ...a }, { ...b, price: to.price }];
+    case 7: return [{ ...a, time: to.time }, { ...b }];
+    default: return [{ ...a }, { ...b }];
+  }
+}
 
 export const ELLIPSE: DrawingTool = {
   id: 'ellipse', name: 'Ellipse', points: 2, viewport: true,

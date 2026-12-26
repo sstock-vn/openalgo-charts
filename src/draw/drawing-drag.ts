@@ -292,6 +292,15 @@ export class DrawingDrag {
       // already-constrained previous frame would let a flip feed on itself.
       const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
       d.points = tool?.constrain === undefined ? moved : tool.constrain(moved, handle);
+    } else {
+      // A virtual handle (a box's mid-edge): the tool turns it into anchors, from the gesture's snapshot.
+      const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
+      const item = start.items[0]!; // a handle drag carries its one drawing
+      const first = item.points[0];
+      if (tool?.dragHandle === undefined || first === undefined) return;
+      const target: DrawingPoint = { time: p.time, price: p.paneIndex === d.paneIndex ? p.price : first.price };
+      const landed = this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target;
+      d.points = tool.dragHandle(handle, landed, item.points.map(q => ({ ...q })), d);
     }
   }
 

@@ -390,6 +390,12 @@ export interface DrawContext {
   formatPrice(price: number): string;
 }
 
+/** One handle a tool offers (`DrawingTool.handles`). Since 2.7.5. */
+export interface DrawingHandle {
+  at: ScreenPoint;
+  cursor?: string;
+}
+
 /**
  * A label's box in media px: its centre, its size before turning, the turn in
  * radians (clockwise, 0 for level text) and how its lines align. Since 2.7.5.
@@ -565,6 +571,20 @@ export interface DrawingTool {
    */
   axisAnchors?(drawing: Drawing): { prices: number[]; times: number[] };
   /**
+   * Every handle the drawing offers at `pts` (its anchors in media px), in
+   * order: the first `points.length` are its anchors, where they are; any
+   * after them are virtual (a box's other corners, its mid-edges), dragged
+   * through `dragHandle`. `cursor` is the CSS cursor over one. Without it
+   * there is one handle per anchor. Asked only of a data-space drawing: a
+   * pinned one keeps its anchor handles. Since 2.7.5.
+   */
+  handles?(pts: readonly ScreenPoint[], drawing: Drawing): DrawingHandle[];
+  /**
+   * The anchors after virtual handle `index` (one past the anchors) is
+   * dragged to `to`, from the anchors as the drag found them. Pure. Since 2.7.5.
+   */
+  dragHandle?(index: number, to: DrawingPoint, points: readonly DrawingPoint[], drawing: Drawing): DrawingPoint[];
+  /**
    * Turn the anchors actually clicked into the full anchor set. Lets a tool drop
    * a complete, immediately editable default from fewer clicks: the position
    * tools place a 1:1 box off a single click, which the user then drags, rather
@@ -642,12 +662,13 @@ export type ToolAnchors<N extends number, V extends boolean = false> =
  * anchor set (layer.ts, `toolBounds`).
  */
 export type AnchoredTool<N extends number, V extends boolean = false> =
-  Omit<DrawingTool, 'points' | 'viewport' | 'expand' | 'bounds' | 'labelFrame' | 'draw' | 'distance'> & {
+  Omit<DrawingTool, 'points' | 'viewport' | 'expand' | 'bounds' | 'labelFrame' | 'handles' | 'draw' | 'distance'> & {
     points: N;
     viewport?: V;
     expand?(clicked: AtLeast<DrawingPoint, N>, ctx: ExpandContext): DrawingPoint[];
     bounds?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): { x0: number; y0: number; x1: number; y1: number };
     labelFrame?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): LabelFrame;
+    handles?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): DrawingHandle[];
     draw(c: DrawContext & ToolAnchors<N, V>): void;
     distance(x: number, y: number, c: HitContext & ToolAnchors<N, V>): number | null;
   };

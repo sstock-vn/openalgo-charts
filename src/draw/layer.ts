@@ -36,7 +36,7 @@
  * gives, because a box covers every point its tool would report as a hit.
  */
 import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
-import type { Drawing, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
+import type { Drawing, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
 import { drawingAxisMarks } from './axis-marks';
 import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { withDrawingTextMetrics } from './text-metrics';
@@ -141,6 +141,15 @@ function handleIndices(toolId: string, count: number): number[] {
     return [0, count - 1];
   }
   return Array.from({ length: count }, (_, i) => i);
+}
+
+/** The handles of `d` at `pts` with the index its hit id carries: the tool's own set, else its anchors. */
+function handlesOf(d: Drawing, pts: readonly ScreenPoint[]): Array<DrawingHandle & { index: number }> {
+  const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
+  if (tool?.handles !== undefined && d.space !== 'viewport' && pts.length >= tool.points) {
+    return tool.handles(pts, d).map((h, index) => ({ ...h, index }));
+  }
+  return handleIndices(d.tool, pts.length).map(index => ({ at: pts[index]!, index })); // an index from the anchor count
 }
 
 export class DrawingLayer implements IPrimitive {
@@ -449,8 +458,7 @@ export class DrawingLayer implements IPrimitive {
     ctx.setLineDash([]);
     ctx.lineWidth = Math.max(1, Math.round((light ? 1 : look.handleStrokeWidth ?? 1.5) * dpr));
     if (light) ctx.globalAlpha = 0.6;
-    for (const i of handleIndices(d.tool, pts.length)) {
-      const p = pts[i]!; // a handle is one of the anchors
+    for (const { at: p, index: i } of handlesOf(d, pts)) {
       // The handle under the pointer, as the hit test named it, gets the halo.
       if (look.hoverHalo && rc.hoverId === `draw:${d.id}#${i}`) {
         ctx.beginPath();
@@ -538,14 +546,14 @@ export class DrawingLayer implements IPrimitive {
     for (const at of this._selectedPositions()) {
       const sel = this._drawings[at]!; // a paint position in this list
       if (!runnable(sel) || readOnly(sel)) continue;
-      // Every handle is an anchor, so none is further out than the anchors reach.
-      if (!inHitBox(this._index.anchors[at] ??= spanOf(this._points(rc, sel), radius), x, y)) continue;
-      const pts = this._points(rc, sel);
-      for (const i of handleIndices(sel.tool, pts.length)) {
-        if (Math.hypot(x - pts[i]!.x, y - pts[i]!.y) <= radius) { // a handle is one of the anchors
+      const handles = handlesOf(sel, this._points(rc, sel));
+      // No handle is further out than the box the handles span.
+      if (!inHitBox(this._index.anchors[at] ??= spanOf(handles.map(h => h.at), radius), x, y)) continue;
+      for (const h of handles) {
+        if (Math.hypot(x - h.at.x, y - h.at.y) <= radius) {
           return {
-            externalId: `draw:${sel.id}#${i}`,
-            zOrder: 'top', distance: 0, cursor: 'grabbing', draggable: true,
+            externalId: `draw:${sel.id}#${h.index}`,
+            zOrder: 'top', distance: 0, cursor: h.cursor ?? 'grabbing', draggable: true,
           };
         }
       }
