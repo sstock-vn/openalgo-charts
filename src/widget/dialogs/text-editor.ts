@@ -175,12 +175,13 @@ function labelBox(
  */
 export function readEditable(node: Node): string {
   let out = '';
-  let lastBr = false;
+  let lastBr = false, lastText = false;
   const walk = (n: Node): void => {
     for (const c of Array.from(n.childNodes ?? [])) {
-      if (c.nodeType === 3) { out += c.nodeValue ?? ''; lastBr = false; continue; }
+      if (c.nodeType === 3) { out += c.nodeValue ?? ''; lastBr = false; lastText = true; continue; }
       if (c.nodeType !== 1) continue;
       const tag = String(c.nodeName).toUpperCase();
+      lastText = false;
       if (tag === 'BR') { out += '\n'; lastBr = true; continue; }
       if ((tag === 'DIV' || tag === 'P') && out !== '' && !out.endsWith('\n')) out += '\n';
       lastBr = false;
@@ -188,6 +189,9 @@ export function readEditable(node: Node): string {
     }
   };
   walk(node);
+  // A plaintext-only box (Chrome) types a line break at the very end as two newlines, the second only holding the
+  // caret on the empty last line, as the placeholder `<br>` does in a rich box.
+  if (lastText && out.endsWith('\n\n')) return out.slice(0, -1);
   return lastBr ? out.slice(0, -1) : out;
 }
 

@@ -728,6 +728,21 @@ describe('mountTextEditor', () => {
     expect(readEditable(box as unknown as Node)).toBe('one\ntwo');
   });
 
+  it('drops the newline a plaintext-only box adds after a line break at the end', () => {
+    // Chrome's plaintext-only editing types "abc", Enter as the text "abc\n\n": the second newline only holds the
+    // caret on the empty last line. TradingView keeps "abc\n" (d-text); a newline inside the text stays.
+    const { doc } = installDom();
+    const end = doc.createElement('div');
+    end.appendChild(doc.createTextNode('abc\n\n'));
+    expect(readEditable(end as unknown as Node)).toBe('abc\n');
+    const inside = doc.createElement('div');
+    inside.appendChild(doc.createTextNode('abc\nd'));
+    expect(readEditable(inside as unknown as Node)).toBe('abc\nd');
+    const plain = doc.createElement('div');
+    plain.appendChild(doc.createTextNode('abc'));
+    expect(readEditable(plain as unknown as Node)).toBe('abc');
+  });
+
   it('lays the box over the painted text, commits on blur, and cancels on Escape', () => {
     const rig = makeRig();
     const t = text(rig.draw, 'Hello');

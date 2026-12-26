@@ -289,6 +289,12 @@ its first-use parts are 21.07 kB. The widget terminal is 397.19 kB, all tiers
 460.86 kB, the nine classic scripts 474.10 kB and the widget classic script
 154.09 kB. The chart-only import is 91,435 bytes, 700 more.
 
+### Fixed
+
+- **Inline text keeps one newline for one Enter at the end.** Chrome's
+  plaintext-only editing types it as two newlines (the second holds the
+  caret); the editor now reads it back as one.
+
 ## 2.7.5
 
 2026-11-24
