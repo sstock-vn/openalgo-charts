@@ -10,7 +10,7 @@
  * `LayerSetHost`. Members the controller calls are public on this internal
  * class; the tier entry does not export it.
  */
-import type { Drawing, DrawingPoint, DrawingSelectionStyle } from './types';
+import type { Drawing, DrawingPoint, DrawingSelectionStyle, DrawingCursors } from './types';
 import type { DrawingPlacementStyle } from './controller-types';
 import type { DrawingController } from './controller';
 import { DrawingLayer } from './layer';
@@ -36,7 +36,7 @@ export function slotOf(d: Drawing, entries: readonly string[]): string {
 }
 
 /** A selection look with every key at its default; one object, so an unchanged look is not a change. */
-const NO_LOOK: DrawingSelectionStyle & DrawingPlacementStyle = Object.freeze({});
+const NO_LOOK: DrawingSelectionStyle & DrawingPlacementStyle & DrawingCursors = Object.freeze({});
 
 /**
  * The slice of the controller the layers read, typed from the controller's
@@ -202,6 +202,7 @@ export class PaneLayerSet {
         layer.setLabelPlaceholder(this._host._opts.labelPlaceholder);
         layer.setSelectionStyle(this._host._opts.selection ?? NO_LOOK);
         layer.setPlacementStyle(this._host._opts.placement ?? NO_LOOK);
+        layer.setCursors(this._host._opts.cursors ?? NO_LOOK);
         layer.setHitOptions(this._host._opts.hitInteriors !== false, this._host._opts.hitTolerance, this._host._opts.lockedSelectable === true);
       }
     }

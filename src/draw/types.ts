@@ -80,6 +80,13 @@ export interface MagnetRadius {
   strong?: number | undefined;
 }
 
+/** CSS cursors over drawings (`DrawingControllerOptions.cursors`). Since 2.7.5. */
+export interface DrawingCursors {
+  body?: string | undefined;
+  handle?: string | undefined;
+  dragging?: string | undefined;
+}
+
 /**
  * How new anchors snap to the bar under the cursor. `weak` snaps only when an
  * O/H/L/C sits within a few pixels of the pointer, so a click on empty space

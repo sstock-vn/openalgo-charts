@@ -62,6 +62,8 @@ export interface PrimitiveHit {
    */
   distance: number;
   cursor?: string;
+  /** The cursor while this primitive is held in a drag; `cursor` when unset. Since 2.7.5. */
+  dragCursor?: string;
   /** Coordinate scale for a bound primitive's drag prices. Unbound hits omit it. */
   priceScale?: PriceScale;
   /**

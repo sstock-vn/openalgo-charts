@@ -1329,7 +1329,8 @@ export class ChartInput {
   public _setHover(hit: PrimitiveHit | null): void {
     const id = hit?.externalId ?? null;
     const key = hit?.hoverKey ?? id;
-    this._host._container.style.cursor = this._dragging && hit?.cursor !== 'pointer' ? 'grabbing' : hit?.cursor ?? '';
+    const held = hit !== null && this._dragId !== null && hit.externalId === this._dragId ? hit.dragCursor : undefined;
+    this._host._container.style.cursor = held ?? (this._dragging && hit?.cursor !== 'pointer' ? 'grabbing' : hit?.cursor ?? '');
     if (id === this._hoverId && key === this._hoverKey) return;
     const changedId = id !== this._hoverId;
     // Hover-styled primitives on the base canvas need a light repaint, no

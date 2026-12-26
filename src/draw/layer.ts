@@ -36,7 +36,7 @@
  * gives, because a box covers every point its tool would report as a hit.
  */
 import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
-import type { Drawing, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
+import type { Drawing, DrawingCursors, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingPlacementStyle } from './controller-types';
 import { drawingAxisMarks } from './axis-marks';
 import { clamp } from '../helpers/math';
@@ -247,6 +247,12 @@ export class DrawingLayer implements IPrimitive {
     this._lockedSelectable = lockedSelectable;
   }
   private _interiors = true;
+
+  /** The pointer's look over a drawing's body, over a handle, and while one is dragged. */
+  public setCursors(cursors: DrawingCursors): void {
+    this._cursors = cursors;
+  }
+  private _cursors: DrawingCursors = {};
   private _tolerance: number | undefined;
   private _lockedSelectable = false;
 
@@ -589,7 +595,8 @@ export class DrawingLayer implements IPrimitive {
         if (Math.hypot(x - h.at.x, y - h.at.y) <= radius) {
           return {
             externalId: `draw:${sel.id}#${h.index}`,
-            zOrder: 'top', distance: 0, cursor: h.cursor ?? 'grabbing', draggable: true,
+            zOrder: 'top', distance: 0, cursor: h.cursor ?? this._cursors.handle ?? 'grabbing', draggable: true,
+            ...(this._cursors.dragging === undefined ? {} : { dragCursor: this._cursors.dragging }),
           };
         }
       }
@@ -630,7 +637,8 @@ export class DrawingLayer implements IPrimitive {
     const fixed = readOnly(best.d) || best.d.locked === true || this._lockedAll;
     return {
       externalId: `draw:${best.d.id}`,
-      zOrder: 'top', distance: best.distance, cursor: fixed ? 'pointer' : 'move', draggable: !fixed,
+      zOrder: 'top', distance: best.distance, cursor: fixed ? 'pointer' : this._cursors.body ?? 'move', draggable: !fixed,
+      ...(fixed || this._cursors.dragging === undefined ? {} : { dragCursor: this._cursors.dragging }),
     };
   }
 }

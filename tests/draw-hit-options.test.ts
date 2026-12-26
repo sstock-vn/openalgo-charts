@@ -100,3 +100,49 @@ describe('lockedSelectable', () => {
     expect(draw.get(d.id)!.points[0]!.price).toBe(100);
   });
 });
+
+describe('cursors', () => {
+  it('cursor map applies on hover, handle and drag', () => {
+    const layer = layerWith(rect({ style: {} }), true);
+    expect(layer.hitTest(200, 100, identity)?.cursor).toBe('move');
+    expect(layer.hitTest(200, 100, identity)?.dragCursor).toBeUndefined();
+    layer.setCursors({ body: 'pointer', handle: 'default', dragging: 'grabbing' });
+    const body = layer.hitTest(200, 100, identity);
+    expect(body?.cursor).toBe('pointer');
+    expect(body?.dragCursor).toBe('grabbing');
+    layer.setSelected(['r']);
+    // A rectangle's handles keep their resize cursors; a line's anchors take the map's.
+    expect(layer.hitTest(300, 150, identity)?.cursor).toBe('ew-resize');
+    const line = layerWith(rect({ tool: 'trend-line', style: {} }), true);
+    line.setCursors({ handle: 'default' });
+    line.setSelected(['r']);
+    expect(line.hitTest(100, 100, identity)?.cursor).toBe('default');
+  });
+});
+
+describe('dragCursor on the chart', () => {
+  it('a held primitive shows its dragCursor, and its cursor before the press', async () => {
+    const { vi } = await import('vitest');
+    const { fakeDocument: doc0, pointer } = await import('./helpers/fake-dom');
+    vi.stubGlobal('window', {});
+    const document = doc0();
+    const el = document.createElement('div') as unknown as { style: { cursor: string }; dispatch(t: string, e: unknown): void };
+    const chart = new Chart(el as unknown as HTMLElement, {
+      document, shortcuts: false, timeNavigator: false, raf: { schedule: (cb) => { cb(); return 1; }, cancel() {} },
+    });
+    chart.applySize(800, 600);
+    chart.addSeries('candlestick').setData(Array.from({ length: 100 }, (_, i) => ({ time: 1700000000 + i * 60, open: 100, high: 101, low: 99, close: 100 })));
+    chart.addPrimitive({
+      zOrder: () => 'top',
+      draw: () => {},
+      hitTest: () => ({ externalId: 'x', zOrder: 'top', distance: 0, cursor: 'pointer', dragCursor: 'grabbing', draggable: true }),
+    });
+    el.dispatch('pointermove', pointer('move', 300, 200));
+    expect(el.style.cursor).toBe('pointer');
+    el.dispatch('pointerdown', pointer('down', 300, 200));
+    expect(el.style.cursor).toBe('grabbing');
+    el.dispatch('pointerup', pointer('up', 300, 200));
+    chart.destroy();
+    vi.unstubAllGlobals();
+  });
+});

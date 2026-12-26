@@ -10,7 +10,7 @@
 import type {
   IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi,
 } from 'openalgo-charts';
-import type { Drawing, DrawingSelectionStyle, DrawingStyle, DrawingSpace, MagnetMode, MagnetRadius } from './types';
+import type { Drawing, DrawingCursors, DrawingSelectionStyle, DrawingStyle, DrawingSpace, MagnetMode, MagnetRadius } from './types';
 import type { ClipboardPort } from './clipboard';
 
 /**
@@ -247,6 +247,13 @@ export interface DrawingControllerOptions {
    * shows no handles; the toolbar's lock button unlocks it. Since 2.7.5.
    */
   lockedSelectable?: boolean | undefined;
+  /**
+   * CSS cursors over drawings: `body` (default `'move'`), `handle` (default
+   * `'grabbing'`; a tool's own handle cursor, such as a rectangle edge's
+   * resize, still wins) and `dragging`, while one is held (default: the one
+   * it was grabbed with). Since 2.7.5.
+   */
+  cursors?: DrawingCursors | undefined;
   /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.

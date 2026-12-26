@@ -65,6 +65,7 @@ interface PrimitiveHit {
   zOrder: ZOrder;
   distance: number;      // media px from the cursor; smaller wins; never negative
   cursor?: string;
+  dragCursor?: string;   // since 2.7.5: the cursor while this hit is held in a drag; `cursor` when unset
   draggable?: boolean;   // arms a two-axis drag on press
   priceScale?: PriceScale; // coordinate scale for bound drag prices
 }

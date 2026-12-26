@@ -6,6 +6,9 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Drawing cursors are an option.** `DrawingControllerOptions.cursors:
+  { body, handle, dragging }`; defaults as before. A primitive's hit can name
+  the cursor it shows while held: `PrimitiveHit.dragCursor`.
 - **How the pointer finds drawings is configurable.**
   `DrawingControllerOptions.hitInteriors: false` picks a filled shape by its
   outline only (a tool opts back in with `DrawingTool.hitInterior`),

@@ -208,6 +208,7 @@ export type {
   // wants the three names as one type.
   MagnetMode,
   MagnetRadius,
+  DrawingCursors,
   // `DrawingTool.expand` receives this; a custom tool cannot type its own
   // implementation without it.
   ExpandContext,
