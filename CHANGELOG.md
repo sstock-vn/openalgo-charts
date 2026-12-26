@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The Visibility presets submenu** (current interval and above, and
+  below, only, all) in the drawing toolbar's more menu (`'visibility'`)
+  and, for a `contextMenuArrange` hook, in the right-click menu
+  (`draw-visibility`), with an objects list row (`draw-objects`); a menu
+  without a hook stays as it was.
+
 - **A Visibility tab** (`DrawingPropertiesTab.kind: 'visibility'`): a row
   per interval unit with a switch and the counts it shows at, written as
   visibility per unit; `DrawingPropertiesLayout.visibilityUnits` names the

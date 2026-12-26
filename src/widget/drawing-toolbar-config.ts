@@ -12,12 +12,13 @@ import { button, el } from './form';
 import { widgetText, type WidgetBuiltinMessage } from './localization';
 import { openMenu, type MenuRow } from './menu';
 import type { DrawingAction } from './drawing-actions';
+import { applyVisibilityPreset, presetAvailable, VISIBILITY_PRESETS } from './visibility-presets';
 
 /** A control of the toolbar, or `'|'` for a separator. Since 2.7.5. */
 export type DrawingToolbarItem = 'handle' | 'line-color' | 'text-color' | 'fill' | 'width' | 'style' | 'font-size' | 'settings' | 'lock' | 'delete' | 'more' | '|';
 
-/** A row of the toolbar's "more" menu; `order` is a submenu. Since 2.7.5. */
-export type DrawingToolbarMoreItem = 'properties' | 'clone' | 'copy' | 'hide' | 'order' | 'templates';
+/** A row of the toolbar's "more" menu; `order` and `visibility` are submenus. Since 2.7.5. */
+export type DrawingToolbarMoreItem = 'properties' | 'clone' | 'copy' | 'hide' | 'order' | 'visibility' | 'templates';
 
 /** The toolbar as a host lays it out. Every field defaults to today's bar. Since 2.7.5. */
 export interface DrawingToolbarConfig {
@@ -180,6 +181,8 @@ export function moreMenuRows(ctx: WidgetContext, items: readonly DrawingToolbarM
       case 'hide': rows.push({ label: host.hidden ? t('Show') : t('Hide'), icon: host.hidden ? 'eye-off' : 'eye', disabled: host.readOnly !== null,
         sub: host.readOnly ?? undefined, onSelect: () => { host.run('visible', targets); } }); break;
       case 'order': rows.push({ label: t('Order'), onSelect: () => {}, children: orderRows(t, targets, host) }); break;
+      case 'visibility': rows.push({ label: t('Visibility'), onSelect: () => {}, disabled: host.readOnly !== null, children: VISIBILITY_PRESETS.map(({ preset, label }) => ({
+        label: t(label), disabled: !presetAvailable(ctx, preset), onSelect: () => { applyVisibilityPreset(ctx, preset, targets); } })) }); break;
       case 'order-section': rows.push(t('Order'), ...orderRows(t, targets, host)); break;
       case 'templates': rows.push(...host.templates()); break;
     }

@@ -36,6 +36,8 @@ import { mountLevelEditor } from './level-editor';
 import { mountSettingsDialog } from './settings';
 import { chartContainer, isTextContent, mountTextEditor } from './text-editor';
 import { mountAlertEditor, mountAlertsPanel } from './alerts';
+import { mountObjectsPanel } from '../objects-panel';
+import { applyVisibilityPreset, presetAvailable, VISIBILITY_PRESETS } from '../visibility-presets';
 
 /** What the menu asks a host to do when an order row is picked. */
 export interface OrderRequest {
@@ -170,6 +172,11 @@ function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly stri
   // Checkbox rows keep their names; the check says locked or hidden.
   out.push({ id: 'draw-lock', label: widgetText(ctx, 'Lock'), icon: state.locked ? 'lock' : 'unlock', mark: 'check', on: state.locked, disabled: fixed, note: why, run: act('lock') });
   out.push({ id: 'draw-hide', label: widgetText(ctx, 'Hide'), icon: state.hidden ? 'eye-off' : 'eye', mark: 'check', on: state.hidden, disabled: fixed, note: why, run: act('visible') });
+  // TradingView's rows a host takes through its arrange hook; the built menu leaves them out (ARRANGE_ONLY).
+  out.push({ id: 'draw-visibility', label: widgetText(ctx, 'Visibility'), disabled: fixed, note: why, run: () => {},
+    submenu: VISIBILITY_PRESETS.map(({ preset, label }) => ({ id: `draw-visibility-${preset}`, label: widgetText(ctx, label), disabled: !presetAvailable(ctx, preset),
+      run: () => { applyVisibilityPreset(ctx, preset, ids); } })) });
+  if (ctx.objects !== undefined) out.push({ id: 'draw-objects', label: widgetText(ctx, 'Object tree...'), run: () => { mountObjectsPanel(ctx); } });
   out.push(SEP);
   out.push(header(widgetText(ctx, 'Order')));
   out.push({ id: 'draw-front', label: widgetText(ctx, 'Bring to front'), icon: 'front', run: act('front') });
@@ -251,6 +258,9 @@ function axisEntries(ctx: WidgetContext, paneIndex: number, scaleId: PriceScaleI
   return out;
 }
 
+/** Rows built for a host's arrange hook only, so a menu without one stays as it was. */
+const ARRANGE_ONLY = new Set(['draw-visibility', 'draw-objects']);
+
 /**
  * Every row the menu shows for `e`, in order, after the host's `arrange`.
  * Pure apart from the closures: nothing is rendered, so a test (or a host
@@ -258,7 +268,7 @@ function axisEntries(ctx: WidgetContext, paneIndex: number, scaleId: PriceScaleI
  */
 export function contextMenuEntries(ctx: WidgetContext, e: ContextMenuEvent, hooks: ContextMenuHooks = {}): MenuEntry[] {
   const built = builtEntries(ctx, e, hooks);
-  if (hooks.arrange === undefined) return built;
+  if (hooks.arrange === undefined) return tidySeparators(built.filter((entry) => !('id' in entry && ARRANGE_ONLY.has(entry.id ?? ''))));
   let arranged: unknown;
   try { arranged = hooks.arrange(built.slice(), e); } catch { return built; }
   return Array.isArray(arranged) ? tidySeparators(arranged as MenuEntry[]) : built;

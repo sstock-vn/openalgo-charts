@@ -55,6 +55,39 @@ describe('contextMenuArrange', () => {
   });
 });
 
+describe('drawing rows only an arrange hook takes (H7.1, H8.3)', () => {
+  const onDrawing = (w: Widget, id: string): void => {
+    const e: ContextMenuEvent = { paneIndex: 0, point: { x: 120, y: 120 }, price: 110, time: bars[10]!.time, index: 10,
+      target: { kind: 'drawing', id: `draw:${id}` }, preventDefault: () => {} };
+    w.chart.emit('contextmenu', e);
+  };
+  const place = (w: Widget) => w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: bars[5]!.time, price: 105 }, { time: bars[20]!.time, price: 120 }] });
+
+  it('the default menu stays as it was', () => {
+    const { w, root } = makeEditingWidget();
+    const d = place(w);
+    w.draw.select(d.id);
+    onDrawing(w, d.id);
+    expect(acts(root)).not.toContain('draw-visibility');
+    expect(acts(root)).not.toContain('draw-objects');
+  });
+
+  it('a hook sees the visibility submenu and the objects row; a preset writes units in one step', () => {
+    let seen: string[] = [];
+    const { w, root } = makeEditingWidget({ contextMenuArrange: (entries) => { seen = entries.flatMap((e) => ('id' in e && e.id ? [e.id] : [])); return entries; } });
+    w.chart.setDataContext({ symbol: 'X', interval: '15m' });
+    const d = place(w);
+    w.draw.select(d.id);
+    onDrawing(w, d.id);
+    expect(seen).toEqual(expect.arrayContaining(['draw-visibility', 'draw-objects']));
+    (root.querySelector('.oac-ctx [data-act="draw-visibility"]') as FakeElement).click();
+    (root.querySelector('.oac-ctx [data-act="draw-visibility-current-and-above"]') as FakeElement).click();
+    expect(w.draw.get(d.id)!.intervals).toEqual({ units: { tick: false, second: false, minute: { from: 15 } } });
+    w.history!.undo();
+    expect(w.draw.get(d.id)!.intervals).toBeUndefined();
+  });
+});
+
 describe('drawing', () => {
   it('drawing options reach the controller', () => {
     const { w } = makeEditingWidget({ drawing: { historyLimit: 7, labelPlaceholder: 'Add text' } });

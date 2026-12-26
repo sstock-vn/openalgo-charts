@@ -523,6 +523,17 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
     expect(spot()).toEqual(moved);
   });
 
+  it('the visibility submenu of the more menu runs a preset', () => {
+    const { w, root } = make({ drawingToolbar: { moreItems: ['visibility', 'clone'] } });
+    w.chart.setDataContext({ symbol: 'X', interval: '5m' });
+    const d = line(w);
+    w.draw.select(d.id);
+    control(root, 'more').click();
+    menuRow(root, 'Visibility').click();
+    menuRow(root, 'Current interval only').click();
+    expect(w.draw.get(d.id)!.intervals?.units?.minute).toEqual({ from: 5, to: 5 });
+  });
+
   it('fixed toolbar stays put while the drawing pans', () => {
     const { w, root } = make({ drawingToolbar: { position: 'fixed' } });
     w.draw.select(line(w).id);
