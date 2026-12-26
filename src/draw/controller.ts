@@ -216,6 +216,7 @@ export class DrawingController {
       historyLimit: options.historyLimit ?? 50,
       pasteOffsetBars: options.pasteOffsetBars ?? 2,
       pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
+      magnetIndicators: options.magnetIndicators ?? false,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
       placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius, selectAdditive: options.selectAdditive,
       hitInteriors: options.hitInteriors, hitTolerance: options.hitTolerance, lockedSelectable: options.lockedSelectable, cursors: options.cursors,
@@ -1706,7 +1707,7 @@ export class DrawingController {
     // A drawing pinned to the screen lands where it is clicked: a bar's price
     // is no reference for something that will not follow the bars.
     if (mode === 'off' || this._toolSpace === 'viewport') return null;
-    return magnetPoint(this._chart, point, paneIndex, mode, this._pricePane(), bar, this._opts.magnetRadius);
+    return magnetPoint(this._chart, point, paneIndex, mode, this._pricePane(), bar, this._opts.magnetRadius, this._opts.magnetIndicators === true);
   }
 
   /** Shift and Ctrl (Cmd) as the last pointer report carried them: the angle lock and the strong magnet. */

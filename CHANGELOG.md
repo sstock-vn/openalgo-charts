@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`DrawingControllerOptions.magnetIndicators`**: on the price pane the
+  magnet also snaps to the visible overlay studies' values at the bar, as
+  TradingView's "Snap to indicators". Off by default.
+
 - **`DrawingStyle.curve`** on the brush and highlighter: `'centripetal'`
   strokes the ink with a centripetal Catmull-Rom spline, which cannot
   overshoot, so a straight drag stays straight; `'uniform'` (default) is

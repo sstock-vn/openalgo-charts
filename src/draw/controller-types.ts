@@ -159,6 +159,13 @@ export interface DrawingControllerOptions {
    */
   magnetRadius?: MagnetRadius | undefined;
   /**
+   * On the price pane, the magnet also offers the values the visible overlay
+   * studies (an EMA, Bollinger bands) plot at the bar, as TradingView's
+   * "Snap to indicators". A study pane always snaps to its plots. Default
+   * false. Since 2.7.5.
+   */
+  magnetIndicators?: boolean;
+  /**
    * Every drawing off the chart at once, each one's own switches untouched:
    * nothing paints and nothing can be picked, and the selection empties.
    * Turning it off brings them all back as they were. Default false.
