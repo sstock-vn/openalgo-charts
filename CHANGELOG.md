@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`WidgetOptions.keyDefaults`** (`KeymapOptions.defaults`): the host's
+  default chords by widget command, as TradingView's keymap where Cmd+Y
+  redoes and Cmd+Shift+Z does not (`{ redo: 'Mod+Y', 'redo-alt': null }`).
+  Reset returns to them and nothing is saved for them; a saved user chord
+  still wins.
+
 - **The measure, as TradingView's ruler:** `DrawingControllerOptions.measureBands`
   tags the Shift+click ruler's prices and times on the axes with a band
   between, and the measure's lines go through the text hook

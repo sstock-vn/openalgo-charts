@@ -844,7 +844,7 @@ class WidgetImpl implements Widget {
     this._toasts = mountToasts(toastEl, doc, options);
     const sc = this.chart.shortcuts;
     // The manager itself, not a listing of it: the shortcuts editor rebinds the chart's commands through it.
-    this._keymap = new Keymap({ chart: sc, scopes: () => keyScopes.call(this as unknown as KeysHost), chordStyle: options.chordStyle });
+    this._keymap = new Keymap({ chart: sc, scopes: () => keyScopes.call(this as unknown as KeysHost), chordStyle: options.chordStyle, defaults: options.keyDefaults });
     this._keymap.onConflict((c) => this._bus.emit('keymap:conflict', { combo: c.combo, kept: c.kept, shadowed: c.shadowed }));
     this.context = this._createContext(root, doc, options, overlays, tips);
     this._cleanups.push(() => { tips.destroy(); overlays.destroy(); });
