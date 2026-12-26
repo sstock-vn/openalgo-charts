@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`ChartOptions.legendHiddenWhileMeasuring`**: no legend row paints
+  while a drawing measure is live (`draw:measure`), the studies', the fold
+  row and a host's own `PaneLegend` alike, as TradingView hides its legend
+  under the ruler. Off by default.
+
 - **A selected long or short position tags its levels on the price axis in
   their colours**, as TradingView's: the target in the profit colour, the
   entry in its line's, the stop in the loss colour, with the box's two

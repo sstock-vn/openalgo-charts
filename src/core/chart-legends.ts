@@ -65,6 +65,7 @@ export interface LegendsHost {
   paneCollapsed: Chart['paneCollapsed'];
   maximizePane: Chart['maximizePane'];
   invalidate: Chart['invalidate'];
+  on: Chart['on'];
   _emit: Chart['_emit'];
 }
 
@@ -77,9 +78,18 @@ export class ChartLegends {
   /** Whether the fold row is drawn, and the host's wording of it (`indicatorLegendToggle`, `indicatorLegendLabel`). */
   private _foldRow = true;
   private _foldLabel: ((count: number) => string) | undefined;
+  /** No legend row paints: a measure is live under `legendHiddenWhileMeasuring`. Panes read it on every frame. */
+  public _hidden = false;
 
   /** The construction options this stack owns, read once from the chart's constructor. */
-  public _configure(options: Pick<ChartOptions, 'legendOffset' | 'indicatorLegendToggle' | 'indicatorLegendLabel'>): void {
+  public _configure(options: Pick<ChartOptions, 'legendOffset' | 'indicatorLegendToggle' | 'indicatorLegendLabel' | 'legendHiddenWhileMeasuring'>): void {
+    // The bus goes with the chart, so the subscription needs no disposer of its own.
+    if (options.legendHiddenWhileMeasuring === true) {
+      this._host.on('draw:measure', (p: { active?: boolean }) => {
+        this._hidden = p.active === true;
+        this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Light));
+      });
+    }
     if (options.legendOffset?.top !== undefined) this._legendOffset.top = options.legendOffset.top;
     if (options.legendOffset?.left !== undefined) this._legendOffset.left = options.legendOffset.left;
     this._foldRow = options.indicatorLegendToggle !== false;

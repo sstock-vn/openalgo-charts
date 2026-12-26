@@ -53,7 +53,7 @@ import { crosshairTagWidth, drawCrosshair, drawCrosshairTag, resolveCrosshairSty
 import { seriesValueTags, type LastPriceEntry, type ValueTag } from './pane-value-tags';
 import type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
 import { collectAxisMarks, paintPriceMarks, paintTimeMarks, type MarkPainters } from './axis-marks';
-import { PaneLegend } from '../primitives/pane-legend';
+import { paneLivePrimitives } from '../primitives/pane-legend';
 import { backendDegradation, type IRenderBackend, type RendererFallbackReason } from '../render/backend';
 import { Canvas2dBackend } from '../render/canvas2d-backend';
 import type { ChartTheme } from '../theme';
@@ -90,6 +90,8 @@ export interface PaneRenderContext {
    * neither paint nor hit-test until it opens again.
    */
   collapsed?: boolean;
+  /** No legend row paints or answers the pointer (`ChartOptions.legendHiddenWhileMeasuring`). */
+  legendsHidden?: boolean;
   /**
    * Draw one OHLC-preserving stick per device-pixel column once bars are
    * narrower than a column (§4.4); false draws every bar at every zoom.
@@ -784,7 +786,7 @@ export class Pane {
 
   /** What a frame draws and the pointer can reach: only the legend rows of a collapsed pane. */
   private _live(ctx: PaneRenderContext): readonly IPrimitive[] {
-    return ctx.collapsed === true ? this._primitives.filter(p => p instanceof PaneLegend) : this._primitives;
+    return paneLivePrimitives(this._primitives, ctx.collapsed === true, ctx.legendsHidden === true);
   }
 
   /**
