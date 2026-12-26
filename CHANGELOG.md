@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`RailControl` `{ tool, label }`**: a tool button in the rail's
+  controls block can carry its own name (`label`) for its tip and
+  accessible name, while the same tool in a group list keeps the tool's
+  name.
+
 - **`ChartOptions.legendHiddenWhileMeasuring`**: no legend row paints
   while a drawing measure is live (`draw:measure`), the studies', the fold
   row and a host's own `PaneLegend` alike, as TradingView hides its legend

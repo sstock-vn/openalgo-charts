@@ -77,6 +77,14 @@ describe('rail layout', () => {
     expect(measure.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('names a tool button by its own label, leaving the tool list wording alone', () => {
+    const { rail } = make({ controls: [{ tool: 'measure', label: 'Quick ruler' }, { tool: 'trend-line' }] });
+    expect(rail.querySelector('.oac-rail__ctl [data-tools="measure"]')!.getAttribute('aria-label')).toBe('Quick ruler');
+    expect(rail.querySelector('.oac-rail__ctl [data-tools="trend-line"]')!.getAttribute('aria-label')).toBe('Trend Line');
+    // Only that one button takes the label: the group buttons keep the tool's own name.
+    expect([...rail.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') === 'Quick ruler')).toHaveLength(1);
+  });
+
   it('leaves out a tool button the registry lacks', () => {
     const { rail } = make({ controls: ['magnet', { tool: 'no-such-tool' }] });
     expect(controls(rail)).toEqual(['magnet']);

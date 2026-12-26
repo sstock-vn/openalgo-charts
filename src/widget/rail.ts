@@ -286,10 +286,12 @@ function styledFlyout(el: HTMLElement, s: RailFlyoutStyle = {}, width?: number):
 
 /**
  * One entry of `RailOptions.controls`: a built-in control by name, a tool's
- * own button (`{ tool }`), a separator (`'|'`) or a spacer (`'~'`).
+ * own button (`{ tool }`), a separator (`'|'`) or a spacer (`'~'`). A tool
+ * button's `label` (since 2.7.5) replaces the tool's name in that button's
+ * tip and accessible name only; the tool lists keep the tool's own name.
  */
 export type RailControl =
-  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string }
+  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string; label?: string }
   | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out' | 'favorites-bar';
 
 export interface RailMetrics {
@@ -357,11 +359,11 @@ function objectsButton(ctx: WidgetContext, open: (() => void) | undefined, makeB
  */
 function layoutControls(
   doc: Document, box: HTMLElement, order: readonly RailControl[],
-  button: (name: string) => HTMLElement | undefined, tool: (id: string) => HTMLElement | null,
+  button: (name: string) => HTMLElement | undefined, tool: (id: string, label?: string) => HTMLElement | null,
 ): void {
   for (const c of order) {
     if (c === '|' || c === '~') { box.appendChild(h(doc, 'div', c === '|' ? 'oac-rail__sep' : 'oac-rail__spacer', c === '|' ? { role: 'separator' } : {})); continue; }
-    const el = typeof c === 'object' ? tool(c.tool) : button(c);
+    const el = typeof c === 'object' ? tool(c.tool, c.label) : button(c);
     if (el === null || el === undefined) continue;
     if (typeof c === 'string') el.dataset.control = c;
     box.appendChild(el);
@@ -956,11 +958,11 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     return box;
   };
   // A tool of its own in the block (a measure, say): a click arms it, another disarms it.
-  const toolControl = (id: string): HTMLButtonElement | null => {
+  const toolControl = (id: string, label?: string): HTMLButtonElement | null => {
     if (!hasDrawingTool(id)) return null;
     const b = makeBtn({
       cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id),
-      tip: () => ({ title: translatedTool(id), tool: id, chord: chordOf(id), side: 'right' }),
+      tip: () => ({ title: label ?? translatedTool(id), tool: id, chord: chordOf(id), side: 'right' }),
       onClick: () => { setDrawLock(false); arm(draw.activeTool() === id ? null : id); },
     });
     b.dataset.tools = id;
