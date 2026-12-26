@@ -70,3 +70,15 @@ describe('drawing', () => {
     expect(opts.labelPlaceholder).toBeUndefined();
   });
 });
+
+describe('doubleClickOpensProperties', () => {
+  it('opens properties when enabled, and not by default', () => {
+    for (const on of [true, false]) {
+      const { w, root } = makeEditingWidget(on ? { doubleClickOpensProperties: true } : {});
+      const d = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: bars[5]!.time, price: 105 }, { time: bars[20]!.time, price: 120 }] });
+      w.chart.emit('click', { id: `draw:${d.id}`, time: bars[10]!.time, price: 110, paneIndex: 0, point: { x: 1, y: 1 } });
+      w.chart.emit('dblclick', { paneIndex: 0, x: 1, y: 1, handled: false });
+      expect(root.querySelector('.oac-props') !== null).toBe(on);
+    }
+  });
+});

@@ -117,6 +117,9 @@ Separators a filter leaves at an end or doubled are dropped; a hook that throws 
 no array leaves the built menu. The shared popup menu takes the same second level as
 `MenuRow.children`.
 
+Since 2.7.5 `WidgetOptions.doubleClickOpensProperties?: boolean` (default false) opens the
+properties dialog on `drawing:dblclick`.
+
 Since 2.7.5 `WidgetOptions.editTextOnPlace?: boolean | { emptyCommit?: 'keep' | 'remove' }`
 opens the inline text editor on a drawing whose text is its content (text, notes) the moment
 the user places it (`draw:add` with `placed: true`), empty, with a translatable "Add text"

@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A double-click on a drawing is an event.** `drawing:dblclick` (`{ id }`)
+  fires with no tool armed and keeps the view where it is;
+  `WidgetOptions.doubleClickOpensProperties` opens the drawing's properties
+  on it. Default off.
 - **Arrow keys can move a drawing by a tick and a bar.**
   `DrawingControllerOptions.nudge: 'tick'` moves a selected data-space
   drawing one price step (the pane's `minMove`) up or down and one bar left

@@ -72,3 +72,28 @@ describe('draw:add placed', () => {
     expect(adds.map((e) => e.placed)).toEqual([undefined, true]);
   });
 });
+
+describe('drawing:dblclick', () => {
+  it('dblclick on a drawing emits drawing:dblclick and keeps the view', () => {
+    const { chart, draw } = rig();
+    const d = draw.add({ tool: 'trend-line', points: [{ time: bars[5]!.time, price: 100 }, { time: bars[30]!.time, price: 104 }], style: {}, paneIndex: 0 });
+    const seen: unknown[] = [];
+    chart.on('drawing:dblclick', (e) => { seen.push(e); });
+    chart.emit('click', { id: `draw:${d.id}`, time: bars[10]!.time, price: 101, paneIndex: 0, point: { x: 1, y: 1 } });
+    const ev = { paneIndex: 0, x: 1, y: 1, handled: false };
+    chart.emit('dblclick', ev);
+    expect(seen).toEqual([{ id: d.id }]);
+    expect(ev.handled).toBe(true);
+  });
+
+  it('a dblclick on empty space or while placing emits nothing', () => {
+    const { chart, draw } = rig();
+    const seen: unknown[] = [];
+    chart.on('drawing:dblclick', (e) => { seen.push(e); });
+    chart.emit('click', { id: null, time: bars[10]!.time, price: 101, paneIndex: 0, point: { x: 1, y: 1 } });
+    chart.emit('dblclick', { paneIndex: 0, x: 1, y: 1, handled: false });
+    draw.setTool('polyline');
+    chart.emit('dblclick', { paneIndex: 0, x: 1, y: 1, handled: false });
+    expect(seen).toEqual([]);
+  });
+});

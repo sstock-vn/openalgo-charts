@@ -10,6 +10,7 @@ import { drawingToolOf, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import type { MenuEntry } from './dialogs/context-menu';
 import { isTextContent, mountTextEditor } from './dialogs/text-editor';
+import { mountDrawingProperties } from './dialogs/drawing-properties';
 
 export interface WidgetEditingOptions {
   /**
@@ -46,10 +47,12 @@ export interface WidgetEditingOptions {
    * last choice of each. Since 2.7.5.
    */
   drawing?: Omit<DrawingControllerOptions, 'clipboard'>;
+  /** A double-click on a drawing opens its properties (`drawing:dblclick`). Default false. Since 2.7.5. */
+  doubleClickOpensProperties?: boolean;
 }
 
 /** The keys above, which the shell keeps out of the chart's options. */
-export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
 
 /** What the widget builds its drawing controller with: the host's options, without a clipboard port. */
 export function drawingOptions(options: WidgetEditingOptions): DrawingControllerOptions {
@@ -76,6 +79,9 @@ export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions)
     }));
   }
   if (options.clickSelectedEditsText === true) offs.push(...editOnSecondClick(ctx));
+  if (options.doubleClickOpensProperties === true) {
+    offs.push(ctx.chart.on('drawing:dblclick', ({ id }) => { if (id !== null && ctx.draw.get(id) !== undefined) mountDrawingProperties(ctx, undefined, { ids: [id] }); }));
+  }
   return () => { for (const off of offs.splice(0)) off(); };
 }
 

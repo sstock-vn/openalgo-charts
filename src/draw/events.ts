@@ -56,5 +56,7 @@ declare module 'openalgo-charts' {
     'drawing:select': DrawingIdsEvent;
     /** The unselected drawing under the pointer changed. */
     'drawing:hover': DrawingIdEvent;
+    /** A double-click on a drawing with no tool armed. Since 2.7.5. */
+    'drawing:dblclick': DrawingIdEvent;
   }
 }

@@ -148,6 +148,8 @@ export class DrawingGestures {
   private _ready = false;
   /** Swallow the release half of the gesture just finished. */
   private _swallow = false;
+  /** The drawing the last click landed on, which a double-click that follows is on. */
+  private _clicked: string | null = null;
   private _eraser = false;
   /** An eraser drag: where it last was on its pane, in plot px, and what it has touched. */
   private _sweep: { pane: number; last: { x: number; y: number }; ids: Set<string> } | null = null;
@@ -172,6 +174,7 @@ export class DrawingGestures {
    * to the selection.
    */
   public click(p: GestureClick): boolean {
+    this._clicked = p.id?.startsWith('draw:') === true ? p.id.slice('draw:'.length).split('#')[0]! : null; // a split has a first part
     if (this._box !== null) return this._boxClick(p);
     if (this._swallow && p.viaDrag === true) { this._swallow = false; return true; }
     this._swallow = false;
@@ -186,6 +189,18 @@ export class DrawingGestures {
     this._host.preview();
     this._host.emit('draw:measure', { active: true });
     return true;
+  }
+
+  /**
+   * A double-click with no tool armed, on the drawing its clicks landed on:
+   * `drawing:dblclick` (`{ id }`), and the chart's own double-click action
+   * (a view reset) is left out, as for any listener that took the press.
+   */
+  public doubleClick(e: { handled?: boolean }): void {
+    const id = this._clicked;
+    if (this._host.tool() !== null || id === null || !this._host.drawings().some(d => d.id === id)) return;
+    e.handled = true;
+    this._host.emit('drawing:dblclick', { id });
   }
 
   /**

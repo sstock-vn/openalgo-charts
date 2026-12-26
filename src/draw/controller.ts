@@ -230,7 +230,7 @@ export class DrawingController {
     this._off.push(chart.on('drag:end', () => this._drag._onDragEnd()));
     this._off.push(chart.on('drag:cancel', () => { this.cancelDrag(); }));
     this._off.push(chart.on('data:context', context => { this.cancelDrag(); this._gestures.reset(); this._followInterval(context); }));
-    this._off.push(chart.on('dblclick', () => { this.finish(); }));
+    this._off.push(chart.on('dblclick', (e) => { if (!this.finish()) this._gestures.doubleClick(e as { handled?: boolean }); }));
     this._off.push(chart.on('drawings:restore', document => this.fromJSON(document)));
     this._off.push(chart.on('pick:start', () => this._gestures.picking(true)));
     this._off.push(chart.on('pick:end', () => this._gestures.picking(false)));
