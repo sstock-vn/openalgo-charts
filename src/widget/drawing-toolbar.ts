@@ -231,7 +231,7 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     if (field === undefined) return;
     const now = valueAcross(live, field, ctx.chartTheme.lineColor);
     menuOf(width, (cfg.lineWidths ?? TOOLBAR_LINE_WIDTHS).map((w) => ({
-      label: widgetText(ctx, '{value} px', { value: w }), on: now === w, onSelect: () => setField('style.lineWidth', w),
+      label: widgetText(ctx, '{value} px', { value: w }), icon: 'minus', iconStroke: w, on: now === w, onSelect: () => setField('style.lineWidth', w),
     })), widgetText(ctx, 'Line width'));
   }
   function openStyles(): void {

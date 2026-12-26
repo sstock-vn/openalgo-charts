@@ -19,6 +19,8 @@ export interface MenuRow {
    * registry does not carry leaves its slot empty. Since 2.5.10.
    */
   icon?: string | undefined;
+  /** The glyph's stroke width in viewBox units (`IconSvgOptions.stroke`), for a row that pictures a width. Since 2.7.5. */
+  iconStroke?: number | undefined;
   sub?: string | undefined;
   /** Shown at the right edge, for a chord. */
   key?: string | undefined;
@@ -47,8 +49,8 @@ export interface MenuOptions {
 }
 
 /** A menu row's glyph: the registry's, or an empty slot the stylesheet sizes like one. */
-const rowGlyph = (id: string | undefined): string =>
-  id !== undefined && chromeIcon(id) !== undefined ? chromeIconSvg(id) : '<svg aria-hidden="true"></svg>';
+const rowGlyph = (id: string | undefined, stroke?: number): string =>
+  id !== undefined && chromeIcon(id) !== undefined ? chromeIconSvg(id, stroke === undefined ? {} : { stroke }) : '<svg aria-hidden="true"></svg>';
 
 /** Rows whose children a menu opened beside them; a menu anchored on one is a submenu. */
 const SUBMENU_ROWS = new WeakSet<HTMLElement>();
@@ -118,7 +120,7 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
         type: 'button', role: r.on === undefined ? 'menuitem' : 'menuitemradio', 'aria-disabled': String(r.disabled === true),
       });
       if (r.on !== undefined) b.setAttribute('aria-checked', String(r.on));
-      if (glyphs) b.appendChild(glyph(doc, rowGlyph(r.icon), 'chrome'));
+      if (glyphs) b.appendChild(glyph(doc, rowGlyph(r.icon, r.iconStroke), 'chrome'));
       const label = h(doc, 'span', 'oac-menu__label');
       label.textContent = r.label;
       b.appendChild(label);

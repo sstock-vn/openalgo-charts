@@ -10,6 +10,7 @@ All notable changes to OpenAlgo Charts.
   gains `'handle'` (drag a `'fixed'` bar; it keeps that spot across
   selections and reloads, in the widget's storage) and `'font-size'`
   (`TOOLBAR_FONT_SIZES` for drawings whose schema has `text.fontSize`).
+  Each row of the width menu pictures its width (`MenuRow.iconStroke`).
 
 - **The parallel channel has TradingView's six handles.** Both ends of both
   lines and both middles: an end of the second line moves that end of the

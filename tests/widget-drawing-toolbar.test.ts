@@ -429,6 +429,14 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
     expect(root.querySelectorAll('.oac-menu__row').length).toBe(4);
   });
 
+  it('each width in the menu is pictured at that width', () => {
+    const { w, root } = make({ drawingToolbar: { lineWidths: [1, 2, 4] } });
+    w.draw.select(line(w).id);
+    control(root, 'width').click();
+    const strokes = root.querySelectorAll('.oac-menu__row').map((r) => /stroke-width="([\d.]+)"/.exec(r.querySelector('.oac-glyph')?.innerHTML ?? '')?.[1]);
+    expect(strokes).toEqual(['1', '2', '4']);
+  });
+
   it('moreItems order, and the order submenu runs a reorder', () => {
     const { w, root } = make({ drawingToolbar: { moreItems: ['order', 'clone', 'hide'] } });
     const a = line(w);
