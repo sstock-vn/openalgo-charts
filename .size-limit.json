@@ -23,7 +23,7 @@
   {
     "name": "Draw tier (97 drawing tools + controller)",
     "path": "dist/openalgo-charts.draw.mjs",
-    "limit": "67730 B",
+    "limit": "67867 B",
     "brotli": true
   },
   {
@@ -64,7 +64,7 @@
       "dist/openalgo-charts.indicators.mjs",
       "dist/openalgo-charts.widget.mjs"
     ],
-    "limit": "400572 B",
+    "limit": "400709 B",
     "brotli": true
   },
   {
@@ -86,7 +86,7 @@
       "dist/openalgo-charts.widget.mjs",
       "dist/openalgo-charts.workspace.mjs"
     ],
-    "limit": "464251 B",
+    "limit": "464388 B",
     "brotli": true
   },
   {

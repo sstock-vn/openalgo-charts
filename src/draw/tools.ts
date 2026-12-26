@@ -29,10 +29,11 @@ import {
 import {
   type SettingsField, type SettingsSchema,
   LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, LINE_TEXT_FIELDS,
-  COLOR_FIELD, LINE_WIDTH_FIELD, SHOW_LABELS_FIELD, SPACE_FIELD,
+  COLOR_FIELD, LINE_WIDTH_FIELD, SHOW_LABELS_FIELD, SPACE_FIELD, MIDLINE_FIELDS,
   composeSettings,
 } from './schema';
 import { lineLabel, lineLabelFrame } from './line-label';
+import { dashFor } from '../render/line';
 import { catmullRom, pressureWidth } from './freehand';
 import { insidePolygon } from './advanced-shared';
 import { ADVANCED_LINE_TOOLS } from './advanced-lines';
@@ -41,7 +42,7 @@ import { PATTERN_DRAWING_TOOLS } from './pattern-tools';
 import { EXTRA_DRAWING_TOOLS } from './extra-tools';
 import { registerDrawingTool, LINE_SETTINGS } from './registry';
 import {
-  OPACITY_FIELD, applyStroke, withFill, label, grouped, arrowHead, tintOf, shapeLabel, shapeBounds, shapeLabelFrame,
+  OPACITY_FIELD, applyStroke, strokeWidth, withFill, label, grouped, arrowHead, tintOf, shapeLabel, shapeBounds, shapeLabelFrame,
 } from './tool-paint';
 import { FIB_RETRACEMENT, FIB_EXTENSION, FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX } from './fib-tools';
 import { MEASURE, LONG_POSITION, SHORT_POSITION, PRICE_RANGE, DATE_RANGE, FORECAST } from './measure-tools';
@@ -406,7 +407,7 @@ export const PARALLEL_CHANNEL: DrawingTool = {
   id: 'parallel-channel', name: 'Parallel Channel', points: 3,
   alertValue: channelAlertValue('parallel'), alertLevels: channelAlertLevels,
   defaultStyle: { fill: true },
-  settings: SHAPE_SETTINGS,
+  settings: composeSettings([LINE_FIELDS, MIDLINE_FIELDS, FILL_FIELDS, SHAPE_TEXT_FIELDS]),
   landAnchor: (index, at, pts) => {
     const [a, b] = pts;
     if (index !== 2 || a === undefined || b === undefined || b.x === a.x) return at;
@@ -436,6 +437,15 @@ export const PARALLEL_CHANNEL: DrawingTool = {
     c.ctx.moveTo(a2.x, a2.y); c.ctx.lineTo(b2.x, b2.y);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
+    if (c.style.midline === true) {
+      // Halfway between the lines, in the line colour, its own dash and width (TradingView's dashed middle line).
+      c.ctx.lineWidth = strokeWidth(c.style.midlineWidth ?? 1, c.rc.dpr);
+      c.ctx.setLineDash(dashFor(c.style.midlineStyle ?? 'dashed', c.rc.dpr));
+      c.ctx.beginPath();
+      c.ctx.moveTo(a.x, a.y + dy / 2); c.ctx.lineTo(b.x, b.y + dy / 2);
+      c.ctx.stroke();
+      c.ctx.setLineDash([]);
+    }
     shapeLabel(c, boundsOf([a, b, a2, b2]));
   },
   distance: (x, y, h) => {

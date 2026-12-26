@@ -82,6 +82,13 @@ export const FILL_FIELDS: readonly SettingsField[] = [
   { path: 'style.fillOpacity', label: 'Fill opacity', kind: 'opacity', min: 0, max: 1, step: 0.01, group: 'fill' },
 ];
 
+/** The parallel channel's midline: on, its dash and width. Since 2.7.5. */
+export const MIDLINE_FIELDS: readonly SettingsField[] = [
+  { path: 'style.midline', label: 'Middle line', kind: 'boolean', group: 'line' },
+  { path: 'style.midlineStyle', label: 'Middle line style', kind: 'lineStyle', options: LINE_STYLE_OPTIONS, group: 'line', defaultValue: 'dashed' },
+  { path: 'style.midlineWidth', label: 'Middle line width', kind: 'number', min: 1, max: 12, step: 0.5, group: 'line', defaultValue: 1 },
+];
+
 export const EXTEND_FIELDS: readonly SettingsField[] = [
   { path: 'style.extendLeft', label: 'Extend left', kind: 'boolean', group: 'behavior' },
   { path: 'style.extendRight', label: 'Extend right', kind: 'boolean', group: 'behavior' },

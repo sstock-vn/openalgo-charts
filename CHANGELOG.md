@@ -6,6 +6,9 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The parallel channel's midline** (`DrawingStyle.midline`,
+  `midlineStyle`, `midlineWidth`), off by default, dashed when on.
+
 - **The Visibility presets submenu** (current interval and above, and
   below, only, all) in the drawing toolbar's more menu (`'visibility'`)
   and, for a `contextMenuArrange` hook, in the right-click menu

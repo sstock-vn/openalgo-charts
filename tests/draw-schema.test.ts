@@ -116,6 +116,7 @@ function companions(path: string): Record<string, unknown> {
   if (path === 'text.wrapWidth') out['text.wrap'] = true;
   if (path === 'text.backgroundColor' || path === 'text.backgroundOpacity') out['text.background'] = true;
   if (path === 'text.borderColor') out['text.border'] = true;
+  if (path === 'style.midlineStyle' || path === 'style.midlineWidth') out['style.midline'] = true;
   return out;
 }
 
