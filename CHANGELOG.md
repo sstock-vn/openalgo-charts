@@ -6,6 +6,9 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The magnets' reach is an option.** `DrawingControllerOptions.
+  magnetRadius: { weak, strong }` in media px; defaults 8 and no limit, as
+  before. `MagnetRadius` names the shape.
 - **A double-click on a drawing is an event.** `drawing:dblclick` (`{ id }`)
   fires with no tool armed and keeps the view where it is;
   `WidgetOptions.doubleClickOpensProperties` opens the drawing's properties

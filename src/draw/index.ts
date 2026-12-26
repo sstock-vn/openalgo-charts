@@ -207,6 +207,7 @@ export type {
   // `DrawingControllerOptions.magnet` accepts it; a host with a snap picker
   // wants the three names as one type.
   MagnetMode,
+  MagnetRadius,
   // `DrawingTool.expand` receives this; a custom tool cannot type its own
   // implementation without it.
   ExpandContext,

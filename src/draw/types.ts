@@ -72,6 +72,15 @@ export interface ViewportPoint {
 }
 
 /**
+ * How far, in media px, each magnet reaches: `weak` defaults to
+ * 8, `strong` to no limit. Since 2.7.5.
+ */
+export interface MagnetRadius {
+  weak?: number | undefined;
+  strong?: number | undefined;
+}
+
+/**
  * How new anchors snap to the bar under the cursor. `weak` snaps only when an
  * O/H/L/C sits within a few pixels of the pointer, so a click on empty space
  * lands where it was made; `strong` always takes the nearest of the four.

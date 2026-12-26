@@ -126,9 +126,9 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge'>>
+type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius'>>
   & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> }
-  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge'>;
+  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius'>;
 
 /** Every gesture on, and a host's choice over it. */
 const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
@@ -215,7 +215,7 @@ export class DrawingController {
       pasteOffsetBars: options.pasteOffsetBars ?? 2,
       pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
-      placement: options.placement, nudge: options.nudge,
+      placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius,
     };
     this._clipboard = new DrawingClipboard({
       ...(options.clipboard === undefined ? {} : { port: options.clipboard }),
@@ -1702,7 +1702,7 @@ export class DrawingController {
     // A drawing pinned to the screen lands where it is clicked: a bar's price
     // is no reference for something that will not follow the bars.
     if (mode === 'off' || this._toolSpace === 'viewport') return null;
-    return magnetPoint(this._chart, point, paneIndex, mode, this._pricePane(), bar);
+    return magnetPoint(this._chart, point, paneIndex, mode, this._pricePane(), bar, this._opts.magnetRadius);
   }
 
   /** Shift and Ctrl (Cmd) as the last pointer report carried them: the angle lock and the strong magnet. */

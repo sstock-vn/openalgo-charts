@@ -10,7 +10,7 @@
 import type {
   IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi,
 } from 'openalgo-charts';
-import type { Drawing, DrawingSelectionStyle, DrawingStyle, DrawingSpace, MagnetMode } from './types';
+import type { Drawing, DrawingSelectionStyle, DrawingStyle, DrawingSpace, MagnetMode, MagnetRadius } from './types';
 import type { ClipboardPort } from './clipboard';
 
 /**
@@ -152,6 +152,12 @@ export interface DrawingControllerOptions {
    * tool is armed the layer paints a ring where the next click will land.
    */
   magnet?: boolean | MagnetMode;
+  /**
+   * How far each magnet reaches from the pointer, in media px: `weak`
+   * (default 8) and `strong` (default no limit, the nearest O/H/L/C always
+   * wins). Since 2.7.5.
+   */
+  magnetRadius?: MagnetRadius | undefined;
   /**
    * Every drawing off the chart at once, each one's own switches untouched:
    * nothing paints and nothing can be picked, and the selection empties.

@@ -94,6 +94,29 @@ describe('the magnet pulls a handle in hand', () => {
     expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time + 5, price: far });
   });
 
+  it('weak radius from options', () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { magnet: 'weak', magnetRadius: { weak: 48 } });
+    const d = trendLine(draw);
+    const lowest = Math.min(BARS[30].open, BARS[30].close, BARS[30].low);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time, price: below(chart, lowest, 40) });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time, price: BARS[30].low });
+    const far = below(chart, lowest, 60);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time + 5, price: far });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time + 5, price: far });
+  });
+
+  it('a strong radius lets go past it', () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { magnet: 'strong', magnetRadius: { strong: 20 } });
+    const d = trendLine(draw);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time, price: below(chart, BARS[30].low, 10) });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time, price: BARS[30].low });
+    const far = below(chart, BARS[30].low, 30);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time + 5, price: far });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time + 5, price: far });
+  });
+
   it('off: a handle follows the pointer exactly, as it always has', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
