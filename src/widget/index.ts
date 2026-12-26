@@ -73,7 +73,7 @@ export type { SymbolSearchDialogOptions } from './symbol-search-dialog';
 export type { QuickEntryOptions, QuickEntryHandle } from './quick-entry';
 export { createColorPicker, COLOR_PICKER_CSS } from './color-picker';
 export type { ColorPickerOptions, ColorPickerHandle, ColorPickerLook } from './color-picker';
-export type { DrawingPropertiesLayout } from './dialogs/drawing-properties-layout';
+export type { DrawingPropertiesLayout, DrawingPropertiesTab } from './dialogs/drawing-properties-layout';
 export { DateNavigator } from './date-navigator';
 export type { DateNavigatorOptions, DateNavigationTarget, DateNavigationResult, DateNavigationStatus, HistoryReach } from './date-navigator';
 export { openDateNavigation, DATE_NAVIGATION_CSS } from './date-navigation-dialog';

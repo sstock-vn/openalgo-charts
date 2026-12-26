@@ -26,9 +26,11 @@ export function readToolbarSpot(storage: Pick<WidgetStorage, 'get'> | undefined)
 /**
  * Drags `bar` by `grip`: a primary-button press, then every move on the
  * document shifts the bar by the pointer's travel through `move(dx, dy)`,
- * and the release hands the result to `done`. Returns the detach.
+ * and the release hands the result to `done`; a press `ignore` names (a
+ * button on the grip) is left alone. Returns the detach.
  */
-export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: number, dy: number) => void, done: () => void): () => void {
+export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: number, dy: number) => void, done: () => void,
+  ignore: (target: EventTarget | null) => boolean = () => false): () => void {
   let from: { x: number; y: number } | null = null;
   const onMove = (event: Event): void => {
     if (from === null) return;
@@ -45,7 +47,7 @@ export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: n
   };
   const onDown = (event: Event): void => {
     const e = event as PointerEvent;
-    if (e.button !== 0) return;
+    if (e.button !== 0 || ignore(e.target)) return;
     e.preventDefault();
     from = { x: e.clientX, y: e.clientY };
     doc.addEventListener('pointermove', onMove);

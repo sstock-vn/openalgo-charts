@@ -166,4 +166,59 @@ describe('drawingProperties layout', () => {
     const selected = first.root.querySelectorAll('[role="tab"]').find((t) => t.getAttribute('aria-selected') === 'true') as FakeElement;
     expect(selected.textContent).toContain('Coordinates');
   });
+
+  const tabNamed = (root: FakeElement, text: string): FakeElement =>
+    root.querySelectorAll('.oac-props [role="tab"]').find((t) => t.textContent.includes(text)) as FakeElement;
+  const shownKeys = (root: FakeElement): string[] => root.querySelectorAll('.oac-props .oac-props__pane')
+    .filter((p) => !p.hidden).flatMap((p) => p.querySelectorAll('[data-key]').map((r) => r.dataset.key!));
+
+  it('tabs split fields by group, a tab without groups taking the rest', () => {
+    const { root } = open({ doubleClickOpensProperties: true, drawingProperties: { tabs: [
+      { id: 'style', label: 'Format', kind: 'fields', groups: ['line', 'behavior'] },
+      { id: 'text', label: 'Text', kind: 'fields' },
+      { id: 'coords', label: 'Points', kind: 'coordinates' },
+    ] } });
+    expect(root.querySelectorAll('.oac-props [role="tab"]').map((t) => t.textContent)).toEqual(['Format', 'Text', 'Points']);
+    expect(shownKeys(root)).toContain('style.color');
+    expect(shownKeys(root)).not.toContain('text.value');
+    tabNamed(root, 'Text').click();
+    expect(shownKeys(root)).toContain('text.value');
+    expect(shownKeys(root)).not.toContain('style.color');
+    tabNamed(root, 'Points').click();
+    expect(shownKeys(root)).toEqual([]);
+    expect((root.querySelector('.oac-props__anchors') as FakeElement).hidden).toBe(false);
+  });
+
+  it('a fields tab with no field for the selection is left out', () => {
+    const { root } = open({ doubleClickOpensProperties: true, drawingProperties: { tabs: [
+      { id: 'style', label: 'Format', kind: 'fields', groups: ['line'] },
+      { id: 'levels', label: 'Levels', kind: 'fields', groups: ['levels'] },
+    ] } });
+    expect(root.querySelectorAll('.oac-props [role="tab"]').map((t) => t.textContent)).toEqual(['Format']);
+  });
+
+  it('center placement is draggable by its title', () => {
+    const { root } = open({ doubleClickOpensProperties: true, drawingProperties: { placement: 'center' } });
+    const panel = root.querySelector('.oac-props') as FakeElement;
+    const head = panel.querySelector('.oac-dialog__head') as FakeElement;
+    const at = [parseFloat(String(panel.style.left)), parseFloat(String(panel.style.top))];
+    fire(head, 'pointerdown', { clientX: 400, clientY: 100, button: 0, buttons: 1 });
+    fire(root.ownerDocument as never, 'pointermove', { clientX: 350, clientY: 140, buttons: 1 });
+    fire(root.ownerDocument as never, 'pointerup', { clientX: 350, clientY: 140 });
+    expect([parseFloat(String(panel.style.left)), parseFloat(String(panel.style.top))]).toEqual([at[0]! - 50, at[1]! + 40]);
+  });
+
+  it('rename writes props.name and the title follows', () => {
+    const { w, root, d } = open({ doubleClickOpensProperties: true, drawingProperties: { rename: true } });
+    const pencil = root.querySelector('.oac-props [data-act="rename"]') as FakeElement;
+    expect(pencil).not.toBeNull();
+    pencil.click();
+    const input = root.querySelector('.oac-props input.oac-props__name') as FakeElement;
+    input.value = 'Support';
+    fire(input, 'keydown', { key: 'Enter' });
+    expect((w.draw.get(d.id)!.props as { name?: string }).name).toBe('Support');
+    expect((root.querySelector('.oac-props .oac-dialog__title') as FakeElement).textContent).toBe('Support');
+    // Off by default.
+    expect(open({ doubleClickOpensProperties: true }).root.querySelector('.oac-props [data-act="rename"]')).toBeNull();
+  });
 });

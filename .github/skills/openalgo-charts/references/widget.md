@@ -123,7 +123,13 @@ properties dialog: `{ placement?: 'anchored' | 'center'; actionsRow?: boolean (t
 lists each anchor's bar index from the first loaded bar instead of its date and time, and a typed
 index moves the anchor to that bar (a future slot past the last). Under `'ok-cancel'` edits preview live inside one
 `ChartHistory.group`; OK keeps them as one undo step, and Cancel, Escape, the close button or a
-click outside puts every drawing back and leaves no step.
+click outside puts every drawing back and leaves no step. A `'center'` dialog moves by its title
+bar. `tabs?: DrawingPropertiesTab[]` lays out the tabs, each `{ id; label; kind: 'fields' |
+'coordinates'; groups?: string[]; icon? }`: a fields tab shows the schema groups it names (`line`,
+`fill`, `text`, `levels`, `behavior`...), one without `groups` every field no other tab names, and a
+tab with groups and no field for the selection is left out (default: Style and Coordinates).
+`rename?: boolean` (false) puts a pencil by the title that writes `props.name`; the title then
+shows the name.
 
 Since 2.7.5 `WidgetOptions.rightClickCancelsPlacement?: boolean` (default false; the
 `ContextMenuHooks.cancelsPlacement` it sets) makes a right-click while a drawing tool is armed

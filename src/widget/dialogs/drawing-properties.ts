@@ -18,29 +18,31 @@
  * look as the tool's default or by name, and applies a saved one, when the
  * widget was given a template store.
  */
-import { centredPoint, drawingPropertiesLayout, openingTab, propertiesFooter, rememberTab } from './drawing-properties-layout';
+import { centredPoint, drawingPropertiesLayout, propertiesFooter } from './drawing-properties-layout';
+import { mountPropertiesTabs } from './drawing-properties-tabs';
+import { attachDialogDrag, renameControl } from './drawing-properties-head';
 import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
 import { applyDrawingSettings, drawingSettingsSchema, readDrawingSettings } from 'openalgo-charts/draw';
-import type { Drawing, DrawingTool, SettingsSchema } from 'openalgo-charts/draw';
+import type { Drawing, DrawingTool, SettingsField, SettingsSchema } from 'openalgo-charts/draw';
 import { drawingToolOf, editableIds, type WidgetContext } from '../context';
 import { drawingActionState, runDrawingAction, type DrawingAction } from '../drawing-actions';
 import { commandChord } from '../keymap';
 import {
-  button, controlsFromFields, declinedPanel, dialogFrame, el, openPanel, placePanel, renderForm, selectionPoint, tabList,
+  button, controlsFromFields, declinedPanel, dialogFrame, el, openPanel, placePanel, renderForm, selectionPoint,
   type ButtonSpec, type FormHandle, type PanelHandle,
 } from '../form';
 import { openMenu } from '../menu';
 import { templateMenuRows } from '../drawing-templates';
-import { mountDrawingCoordinates, type DrawingCoordinatesHandle } from './drawing-coordinates';
+import { mountDrawingCoordinates } from './drawing-coordinates';
 import { mountLevelEditor } from './level-editor';
 import { mountTextEditor } from './text-editor';
 
 export interface DrawingPropertiesOptions {
   /** The drawings to edit; they become the selection. Default: the current selection. */
   ids?: readonly string[];
-  /** The tab to open on: the settings (default) or the anchors. */
-  tab?: 'style' | 'coordinates';
+  /** The id of the tab to open on: by default `'style'` (the settings, default) or `'coordinates'` (the anchors). */
+  tab?: string;
   /** Runs once when the dialog is gone. */
   onClose?(): void;
 }
@@ -123,9 +125,10 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   if (live.length === 0) return declinedPanel(ctx, widgetText(ctx, 'Select a drawing first'));
   let schema = commonSchema(live.map((d) => d.tool));
   let tool = drawingToolOf(live[0]!.tool);
-  let form: FormHandle | null = null, shownWhy: string | null = null;
+  let shownWhy: string | null = null;
 
-  const titleOf = (): string => (live.length === 1 ? widgetText(ctx, `schema.drawing.${live[0]!.tool}.name`, {}, tool?.name ?? live[0]!.tool) : widgetText(ctx, '{count} drawings', { count: live.length }));
+  const named = (): string | undefined => { const n = (live[0]!.props as { name?: unknown } | undefined)?.name; return live.length === 1 && typeof n === 'string' && n !== '' ? n : undefined; };
+  const titleOf = (): string => named() ?? (live.length === 1 ? widgetText(ctx, `schema.drawing.${live[0]!.tool}.name`, {}, tool?.name ?? live[0]!.tool) : widgetText(ctx, '{count} drawings', { count: live.length }));
   // A selection the user may not edit opens read-only: every value stays
   // readable, and every control that would change one is greyed with why.
   const lockedOut = (): string | null => editableIds(draw, ids).length === 0 ? widgetText(ctx, 'read-only') : null;
@@ -154,21 +157,8 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   tools.setAttribute('role', 'toolbar');
   tools.setAttribute('aria-label', widgetText(ctx, 'Drawing actions'));
   frame.el.insertBefore(tools, frame.body);
-  const pane = el(doc, 'div', 'oac-props__pane'), anchors = el(doc, 'div', 'oac-props__pane oac-props__anchors');
   tools.hidden = drawingPropertiesLayout(ctx).actionsRow === false;
-  let tab: 'style' | 'coordinates' = openingTab(ctx, opts.tab);
-  const tabs = tabList(doc, [
-    { id: 'style', label: widgetText(ctx, 'Style'), icon: 'brush' },
-    { id: 'coordinates', label: widgetText(ctx, 'Coordinates'), icon: 'coordinates' },
-  ], tab, 'row', (next) => { tab = next as 'style' | 'coordinates'; rememberTab(ctx, tab); showTab(); });
-  frame.body.append(tabs.el, pane, anchors);
-  let coords: DrawingCoordinatesHandle | null = null;
-  function showTab(): void {
-    pane.hidden = tab !== 'style';
-    anchors.hidden = tab !== 'coordinates';
-    // Built on first view: most edits never open it.
-    if (tab === 'coordinates' && coords === null) coords = mountDrawingCoordinates(ctx, anchors, () => ids, lockedOut);
-  }
+  if (drawingPropertiesLayout(ctx).rename === true) frame.head.insertBefore(renameControl(ctx, frame.head, () => named() ?? '', (name) => { draw.updateMany(editableIds(draw, ids).map((id) => ({ id, patch: { props: { name } } }))); frame.setTitle(titleOf()); }), frame.closeButton);
 
   function renderTools(): void {
     tools.innerHTML = '';
@@ -199,21 +189,18 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     restore.disabled = state.readOnly !== null;
   }
 
-  function renderPane(): void {
-    form?.destroy();
-    pane.innerHTML = '';
-    const controls = controlsFromFields(schema.fields, { translate: ctx.translate, scope: `drawing.${live[0]!.tool}` });
+  function renderFields(pane: HTMLElement, fields: SettingsField[]): FormHandle | null {
+    const controls = controlsFromFields(fields, { translate: ctx.translate, scope: `drawing.${live[0]!.tool}` });
     if (controls.length === 0) {
       pane.appendChild(el(doc, 'div', 'oac-empty', widgetText(ctx, 'These drawings share no settings.')));
-      form = null;
-      return;
+      return null;
     }
     const why = shownWhy = lockedOut();
-    form = renderForm(pane, controls, {
+    const form = renderForm(pane, controls, {
       values: values(), translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
       idPrefix: 'oac-props',
       unavailable: () => why,
-      onChange: (key, value) => { apply({ [key]: value }); form?.sync(values()); },
+      onChange: (key, value) => { apply({ [key]: value }); tabs.sync(values()); },
       custom: (c) => {
         if (c.custom !== 'levels') return null;
         const b = button(doc, { label: widgetText(ctx, 'Edit levels...'), onClick: (e) => { mountLevelEditor(ctx, e.currentTarget as HTMLElement, { ids }); } });
@@ -233,6 +220,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
         row.appendChild(b);
       }
     }
+    return form;
   }
 
   const restore = frame.lead.appendChild(button(doc, {
@@ -250,7 +238,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
         patch[f.path] = declared === undefined ? undefined : own[f.path];
       }
       apply(patch);
-      form?.sync(values());
+      tabs.sync(values());
     },
   }));
   // The template picker sits with Restore defaults, bottom left: both set the look as a whole.
@@ -263,9 +251,9 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     picker.setAttribute('aria-haspopup', 'menu');
   }
   const footer = propertiesFooter(ctx, frame.actions, ids, () => handle.close());
+  const tabs = mountPropertiesTabs(ctx, frame.body, { opening: opts.tab, fields: () => schema.fields, renderFields,
+    coordinates: (pane) => mountDrawingCoordinates(ctx, pane, () => ids, lockedOut) });
   renderTools();
-  renderPane();
-  showTab();
 
   /** Follow the selection: the same one refreshes in place, a new one rebuilds, none closes. */
   function refresh(): void {
@@ -277,10 +265,11 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
       if (live.length === 0) { handle.close(); return; }
       // A host that makes the selection read-only, or lifts that, mid-dialog
       // gets the form redrawn to match rather than controls that lie.
-      if (lockedOut() !== shownWhy) renderPane();
-      else form?.sync(values());
+      if (lockedOut() !== shownWhy) tabs.render();
+      else tabs.sync(values());
+      frame.setTitle(titleOf());
       renderTools();
-      coords?.refresh();
+      tabs.refresh();
       return;
     }
     ids = next;
@@ -290,8 +279,8 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     tool = drawingToolOf(live[0]!.tool);
     frame.setTitle(titleOf());
     renderTools();
-    renderPane();
-    coords?.refresh();
+    tabs.render();
+    tabs.refresh();
   }
   const off = [
     chart.on('draw:update', refresh),
@@ -303,8 +292,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   const cleanup = (): void => {
     if (closedOnce) return;
     closedOnce = true;
-    form?.destroy();
-    coords?.destroy();
+    tabs.destroy();
     for (const dispose of off) dispose();
     footer.finish();
     opts.onClose?.();
@@ -314,11 +302,14 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     { ...(anchor === undefined ? { placement: 'below' as const, dismissOnOutside: true } : { anchor, placement: 'below' as const }), onClose: cleanup },
     cleanup,
   );
-  if (anchor === undefined) placePanel(ctx.root, frame.el, drawingPropertiesLayout(ctx).placement === 'center' ? centredPoint(ctx.root, frame.el) : { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) });
+  const centre = drawingPropertiesLayout(ctx).placement === 'center';
+  if (anchor === undefined) placePanel(ctx.root, frame.el, centre ? centredPoint(ctx.root, frame.el) : { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) });
+  // A centred dialog moves by its title bar, as TradingView's.
+  if (centre) off.push(attachDialogDrag(doc, frame.head, frame.el));
   const handle: PanelHandle = {
     el: frame.el,
     isOpen: session.isOpen,
-    close: () => { form?.destroy(); session.close(); cleanup(); },
+    close: () => { tabs.destroy(); session.close(); cleanup(); },
   };
   return handle;
 }

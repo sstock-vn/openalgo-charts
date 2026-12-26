@@ -29,10 +29,33 @@ export interface DrawingPropertiesLayout {
   rememberTab?: boolean;
   /** The Coordinates tab lists each anchor's `'time'` (default: date and time) or `'bar'`: its index from the first loaded bar. */
   coordinates?: 'time' | 'bar';
+  /** The tabs, in order. Default: Style (every field) and Coordinates. */
+  tabs?: readonly DrawingPropertiesTab[];
+  /** A pencil by the title renames the drawing (`props.name`), which the title then shows. Default false. */
+  rename?: boolean;
 }
 
+/** One tab of the dialog. Since 2.7.5. */
+export interface DrawingPropertiesTab {
+  /** Its id: what `rememberTab` keeps and `DrawingPropertiesOptions.tab` names. */
+  id: string;
+  /** Its words, shown as given. */
+  label: string;
+  /** `'fields'`: settings rows; `'coordinates'`: every anchor's time and price. */
+  kind: 'fields' | 'coordinates';
+  /**
+   * `'fields'` only: the schema groups it shows (`SettingsField.group`:
+   * `line`, `fill`, `text`, `levels`, `behavior`...). Absent: every field no
+   * other tab names. A tab with groups and no field for the selection is left out.
+   */
+  groups?: readonly string[];
+  /** A chrome icon id before the label. */
+  icon?: string;
+}
+
+
 const layouts = new WeakMap<object, DrawingPropertiesLayout>();
-const lastTab = new WeakMap<object, 'style' | 'coordinates'>();
+const lastTab = new WeakMap<object, string>();
 
 /** Set the dialog layout for the widget at `ctx` (`WidgetOptions.drawingProperties`). */
 export function setDrawingPropertiesLayout(ctx: object, layout: DrawingPropertiesLayout | undefined): void {
@@ -46,12 +69,12 @@ export function drawingPropertiesLayout(ctx: object): DrawingPropertiesLayout {
 }
 
 /** The tab the dialog opens on: the one asked for, else the last shown under `rememberTab`, else Style. */
-export function openingTab(ctx: object, asked: 'style' | 'coordinates' | undefined): 'style' | 'coordinates' {
+export function openingTab(ctx: object, asked: string | undefined): string {
   return asked ?? (drawingPropertiesLayout(ctx).rememberTab === true ? lastTab.get(ctx) : undefined) ?? 'style';
 }
 
 /** Note the tab shown, for the next dialog under `rememberTab`. */
-export function rememberTab(ctx: object, tab: 'style' | 'coordinates'): void {
+export function rememberTab(ctx: object, tab: string): void {
   lastTab.set(ctx, tab);
 }
 

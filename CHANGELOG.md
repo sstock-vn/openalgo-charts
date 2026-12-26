@@ -6,6 +6,13 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The drawing properties dialog takes the host's tabs and a rename.**
+  `DrawingPropertiesLayout.tabs` splits the fields by schema group into
+  tabs (TradingView's Style, Text, Coordinates); `rename` writes
+  `props.name` from a pencil by the title, which then shows it; a centred
+  dialog moves by its title bar. `DrawingPropertiesOptions.tab` takes any
+  tab id.
+
 - **The vertical line has a handle in the middle of every pane**, as
   TradingView's; before, the handle sat where the anchor's price landed,
   clamped to an edge in the other panes.

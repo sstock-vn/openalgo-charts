@@ -60,7 +60,7 @@ const CHROME_ID_LIST = [
   'buy', 'sell', 'close-position', 'reverse', 'bracket', 'dom-ladder',
   // Settings tabs and menu marks.
   'legend', 'axes', 'panels', 'trading', 'brush', 'above-series', 'behind-series', 'fit', 'coordinates',
-  'line-dashed', 'line-dotted', 'line-mixed',
+  'line-dashed', 'line-dotted', 'line-mixed', 'pencil',
 ];
 
 /** The transforms, by the id a host names each by; two of them are chart types as well. */

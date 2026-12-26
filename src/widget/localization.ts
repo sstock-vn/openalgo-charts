@@ -98,6 +98,7 @@ export type WidgetBuiltinMessage =
   | "Add level"
   | "Add text"
   | "Font size"
+  | "Rename"
   | "Move"
   | "Fill color"
   | "Bar"
