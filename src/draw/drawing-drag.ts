@@ -289,7 +289,8 @@ export class DrawingDrag {
       const locked = this._host._shift && item.points.length === 2 && hasDrawingTool(d.tool) && getDrawingTool(d.tool).angleLock === true
         ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex) : null;
       const landed = this._onBar(locked ?? this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
-      const moved = item.points.map((q, i) => (i === handle ? { ...q, ...landed } : { ...q }));
+      const placed = this._host._screen.landAnchor(d.tool, handle, landed, item.points, d.paneIndex);
+      const moved = item.points.map((q, i) => (i === handle ? { ...q, ...placed } : { ...q }));
       // A tool with a constraint reads the whole set after the one anchor
       // moved, from the gesture's snapshot every frame: constraining the
       // already-constrained previous frame would let a flip feed on itself.

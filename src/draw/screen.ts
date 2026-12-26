@@ -13,6 +13,7 @@ import type { DrawingChartHost } from './controller-types';
 import type { DataLayer } from '../model/data-layer';
 import { placeViewportAnchors, toolBounds } from './layer';
 import { boundsOf } from './geometry';
+import { getDrawingTool, hasDrawingTool } from './registry';
 import { rdpSimplify } from './freehand';
 import { clamp } from '../helpers/math';
 
@@ -113,6 +114,28 @@ export class DrawingScreen {
     if (typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function') return time;
     const at = dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(time)));
     return Number.isFinite(at) ? at : time;
+  }
+
+  /**
+   * Anchor `index` of a `toolId` drawing where its tool lands it
+   * (`DrawingTool.landAnchor`), given the anchors before it; `point` as it
+   * is when the tool has no hook or a point cannot be mapped.
+   */
+  public landAnchor(toolId: string, index: number, point: DrawingPoint, before: readonly DrawingPoint[], paneIndex: number): DrawingPoint {
+    const land = hasDrawingTool(toolId) ? getDrawingTool(toolId).landAnchor : undefined;
+    if (land === undefined) return point;
+    const at = this.toPixel(point, paneIndex);
+    const pts = before.slice(0, index).map(p => this.toPixel(p, paneIndex));
+    if (at === null || pts.some(p => p === null)) return point;
+    const landed = this.fromPixel(land(index, at, pts as ScreenPoint[]), paneIndex);
+    return landed === null ? point : { ...point, ...landed };
+  }
+
+  /** The pane's price step (its readout scale's `minMove`), or undefined when it declares none or the host shows no panes. */
+  public tickSize(paneIndex: number): number | undefined {
+    const panes = (this._chart as { panes?(): ReadonlyArray<{ readonly priceScale: { readonly options: { minMove?: number } } }> }).panes;
+    const step = typeof panes === 'function' ? panes.call(this._chart)[paneIndex]?.priceScale.options.minMove : undefined;
+    return step !== undefined && step > 0 ? step : undefined;
   }
 
   /** Move a time right along the screen by `px`. */

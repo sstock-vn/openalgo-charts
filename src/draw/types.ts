@@ -435,6 +435,8 @@ export interface ExpandContext {
    */
   toPixel?(p: DrawingPoint): ScreenPoint | null;
   fromPixel?(at: ScreenPoint): DrawingPoint | null;
+  /** The placing pane's price step (its scale's `minMove`), when it declares one. Since 2.7.5. */
+  tickSize?: number | undefined;
 }
 
 /** Coordinate maps use the same pane and logical time axis as the rendered drawing. */
@@ -579,6 +581,14 @@ export interface DrawingTool {
    * pinned one keeps its anchor handles. Since 2.7.5.
    */
   handles?(pts: readonly ScreenPoint[], drawing: Drawing): DrawingHandle[];
+  /**
+   * Where anchor `index` lands when the pointer places it at `at` or drags its
+   * handle there, in media px; `pts` are the anchors before it. For a tool
+   * whose anchor means something other than where it was clicked: the
+   * channel's third anchor stores an offset at the base's midpoint, so it
+   * lands on that column with the parallel through the pointer. Pure. Since 2.7.5.
+   */
+  landAnchor?(index: number, at: ScreenPoint, pts: readonly ScreenPoint[]): ScreenPoint;
   /**
    * The anchors after virtual handle `index` (one past the anchors) is
    * dragged to `to`, from the anchors as the drag found them. Pure. Since 2.7.5.

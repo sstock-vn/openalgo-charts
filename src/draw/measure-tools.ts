@@ -179,23 +179,48 @@ const POSITION_MIN_WIDTH_PX = 48;
 /** Under this much vertical travel the second click is a bare click. */
 const POSITION_MIN_DRAG_PX = 6;
 
+/** How a position box is sized when it is dropped rather than dragged out (`createPositionTool`). */
+export interface PositionToolOptions {
+  /** Reward to risk: the target's distance from the entry over the stop's. Default 2. */
+  ratio?: number;
+  /** The stop's distance from the entry in px. Default 64. */
+  riskPx?: number;
+  /** The box's width in px. Default 150. */
+  widthPx?: number;
+  /**
+   * The stop's distance in ticks of the pane's price step (`ExpandContext.
+   * tickSize`) instead of `riskPx`; ignored where the pane declares no step.
+   */
+  ticks?: number;
+}
+
+type PositionSizing = Required<Omit<PositionToolOptions, 'ticks'>> & Pick<PositionToolOptions, 'ticks'>;
+const DEFAULT_SIZING: PositionSizing = { ratio: POSITION_RR, riskPx: POSITION_RISK_PX, widthPx: POSITION_WIDTH_PX };
+
 /**
  * The full anchor set from the two placed: entry and target as clicked (or a
  * default target for a bare click), the stop derived opposite at the ratio.
  */
-function positionAnchors(clicked: AtLeast<DrawingPoint, 1>, ctx: ExpandContext, long: boolean): DrawingPoint[] {
+function positionAnchors(clicked: AtLeast<DrawingPoint, 1>, ctx: ExpandContext, long: boolean, size: PositionSizing = DEFAULT_SIZING): DrawingPoint[] {
   const entry = clicked[0];
   const second = clicked[1] ?? entry;
   const face = long ? 1 : -1;
+  const rr = size.ratio;
   if (ctx.toPixel !== undefined && ctx.fromPixel !== undefined) {
     const e = ctx.toPixel(entry);
     const t = ctx.toPixel(second);
     if (e !== null && t !== null) {
       const dragged = Math.abs(t.y - e.y) >= POSITION_MIN_DRAG_PX;
+      const endX = e.x + (dragged ? Math.max(Math.abs(t.x - e.x), POSITION_MIN_WIDTH_PX) : size.widthPx);
+      const risk = size.ticks !== undefined && ctx.tickSize !== undefined && ctx.tickSize > 0 ? size.ticks * ctx.tickSize : null;
+      if (!dragged && risk !== null) {
+        // Sized in ticks: the prices are exact, only the box's right edge comes off the screen.
+        const end = ctx.fromPixel({ x: endX, y: e.y });
+        if (end !== null) return [{ ...entry }, { time: end.time, price: entry.price + face * risk * rr }, { time: end.time, price: entry.price - face * risk }];
+      }
       // Screen y grows downward, so a long's target sits at a smaller y.
-      const targetY = dragged ? t.y : e.y - face * POSITION_RISK_PX * POSITION_RR;
-      const endX = e.x + (dragged ? Math.max(Math.abs(t.x - e.x), POSITION_MIN_WIDTH_PX) : POSITION_WIDTH_PX);
-      const stopY = e.y - (targetY - e.y) / POSITION_RR;
+      const targetY = dragged ? t.y : e.y - face * size.riskPx * rr;
+      const stopY = e.y - (targetY - e.y) / rr;
       const target = ctx.fromPixel({ x: endX, y: targetY });
       const stop = ctx.fromPixel({ x: endX, y: stopY });
       if (target !== null && stop !== null) return [{ ...entry }, target, stop];
@@ -211,7 +236,7 @@ function positionAnchors(clicked: AtLeast<DrawingPoint, 1>, ctx: ExpandContext, 
   return [
     { ...entry },
     { time: far, price: entry.price + reward },
-    { time: far, price: entry.price - reward / POSITION_RR },
+    { time: far, price: entry.price - reward / rr },
   ];
 }
 
@@ -260,12 +285,12 @@ function sizeText(qty: number): string {
  * pane-filler with the zoom; 64 px of risk and 150 px of width read the same
  * everywhere. A host with no pixel mapping falls back to chart units.
  */
-function positionTool(id: string, name: string, long: boolean): DrawingTool {
+function positionTool(id: string, name: string, long: boolean, size: PositionSizing = DEFAULT_SIZING): DrawingTool {
   return {
     id, name, points: 2,
     defaultStyle: { showLabels: true, fillOpacity: 0.13, accountSize: 100000, risk: 1 },
     settings: composeSettings([LINE_FIELDS, OPACITY_FIELD, SHOW_LABELS_FIELD, POSITION_FIELDS, FONT_FIELDS]),
-    expand: (clicked, ctx) => positionAnchors(clicked, ctx, long),
+    expand: (clicked, ctx) => positionAnchors(clicked, ctx, long, size),
     constrain: (points, handle) => opposeLevels(points, handle),
     draw: (c) => {
       const pts = c.drawing.points;
@@ -274,7 +299,7 @@ function positionTool(id: string, name: string, long: boolean): DrawingTool {
       // Between the first click and the second the drawing has two anchors
       // and previews against the cursor: the stop is derived for the frame,
       // exactly where `expand` will put it. The third anchor is read only once it is there.
-      const stop = pts.length >= 3 ? pts[2]! : { time: target.time, price: entry.price - (target.price - entry.price) / POSITION_RR };
+      const stop = pts.length >= 3 ? pts[2]! : { time: target.time, price: entry.price - (target.price - entry.price) / size.ratio };
       const d = c.rc.dpr;
       const xs = c.pts.map((p) => p.x);
       const x0 = Math.min(...xs);
@@ -348,7 +373,7 @@ function positionTool(id: string, name: string, long: boolean): DrawingTool {
       const x1 = Math.max(...xs);
       if (x < x0 - 4 || x > x1 + 4) return null;
       const [entry, target] = pts;
-      const stopPrice = pts.length >= 3 ? pts[2]!.price : entry.price - (target.price - entry.price) / POSITION_RR; // by the length check
+      const stopPrice = pts.length >= 3 ? pts[2]!.price : entry.price - (target.price - entry.price) / size.ratio; // by the length check
       const ys = [entry.price, target.price, stopPrice].map((p) => h.rc.priceScale.priceToY(p));
       const lo = Math.min(...ys);
       const hi = Math.max(...ys);
@@ -358,6 +383,21 @@ function positionTool(id: string, name: string, long: boolean): DrawingTool {
 }
 
 export const LONG_POSITION = positionTool('long-position', 'Long Position', true);
+
+/**
+ * A long (`long` true) or short position tool sized the host's way when it
+ * is dropped with a click: `ratio` reward to risk, the stop `riskPx` from the
+ * entry or `ticks` of the pane's price step, `widthPx` wide. Registered under
+ * `long-position` or `short-position` it replaces the built-in; with no
+ * options it is the built-in. Since 2.7.5.
+ */
+export function createPositionTool(id: string, name: string, long: boolean, opts: PositionToolOptions = {}): DrawingTool {
+  const pos = (v: number | undefined, fallback: number): number => (v !== undefined && Number.isFinite(v) && v > 0 ? v : fallback);
+  return positionTool(id, name, long, {
+    ratio: pos(opts.ratio, POSITION_RR), riskPx: pos(opts.riskPx, POSITION_RISK_PX), widthPx: pos(opts.widthPx, POSITION_WIDTH_PX),
+    ...(opts.ticks !== undefined && opts.ticks > 0 ? { ticks: opts.ticks } : {}),
+  });
+}
 export const SHORT_POSITION = positionTool('short-position', 'Short Position', false);
 
 /**

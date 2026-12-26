@@ -367,6 +367,14 @@ export const PARALLEL_CHANNEL: DrawingTool = {
   alertValue: channelAlertValue('parallel'), alertLevels: channelAlertLevels,
   defaultStyle: { fill: true },
   settings: SHAPE_SETTINGS,
+  landAnchor: (index, at, pts) => {
+    const [a, b] = pts;
+    if (index !== 2 || a === undefined || b === undefined || b.x === a.x) return at;
+    // The offset is read at the base's midpoint: land there, at the pointer's distance from the base.
+    const lineY = (x: number): number => a.y + (b.y - a.y) * ((x - a.x) / (b.x - a.x));
+    const mid = (a.x + b.x) / 2;
+    return { x: mid, y: lineY(mid) + (at.y - lineY(at.x)) };
+  },
   draw: (c) => {
     const [a, b, t] = c.pts;
     // The third anchor sets the channel width as a vertical offset.

@@ -1482,7 +1482,7 @@ export class DrawingController {
       && this._chart.coordinateToTime !== undefined && this._chart.coordinateToPrice !== undefined;
     const expanded = tool.expand(clicked, {
       barSeconds: this._screen.barSeconds(),
-      visibleBars,
+      visibleBars, tickSize: this._screen.tickSize(pane),
       ...(mapped ? {
         toPixel: (p: DrawingPoint) => this._screen.toPixel(p, pane),
         fromPixel: (at: ScreenPoint) => this._screen.fromPixel(at, pane),
@@ -1676,7 +1676,8 @@ export class DrawingController {
    */
   private _aimPoint(point: DrawingPoint, paneIndex: number): DrawingPoint {
     const aimed = this._lockedPoint(point, paneIndex) ?? this._snapPoint(point, paneIndex) ?? point;
-    return this._opts.placement?.snapTimeToBars === true ? { ...aimed, time: this._screen.barTime(aimed.time) } : aimed;
+    const timed = this._opts.placement?.snapTimeToBars === true ? { ...aimed, time: this._screen.barTime(aimed.time) } : aimed;
+    return this._tool === null ? timed : this._screen.landAnchor(this._tool, this._pending.length, timed, this._pending, paneIndex);
   }
 
   /**

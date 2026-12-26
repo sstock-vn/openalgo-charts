@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Position tools can be sized by the host.** `createPositionTool(id, name,
+  long, { ratio, riskPx, widthPx, ticks })` builds a long or short position
+  dropped with one click at that reward to risk, its stop in px or in ticks
+  of the pane's price step (`ExpandContext.tickSize`, new).
+
 - **Placement can be tuned.** `DrawingControllerOptions.placement`
   (`DrawingPlacementStyle`): `dragCommits: false` places a shape's next
   anchor only on a click, never on the release of a drag; `previewOpacity`
@@ -203,6 +208,13 @@ All notable changes to OpenAlgo Charts.
   `'latest'`, unchanged. Base engine about +0.2 kB Brotli, chart-only import +245 B.
 
 ### Fixed
+
+- **A parallel channel's third click lands under the pointer on a sloped
+  base.** The width was read as the click's height over the base at its
+  midpoint, so a click away from the midpoint put the parallel elsewhere.
+  `DrawingTool.landAnchor` now lands the anchor on the midpoint column with
+  the parallel through the click, on placement and when its handle is
+  dragged. Saved channels paint as before.
 
 - **A search opened by typing on the chart keeps the first letter.** The dialog
   selected the letter it opened with, so the second key replaced it and `hpg`

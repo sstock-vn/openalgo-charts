@@ -856,6 +856,17 @@ through `getDrawingTool(id)` / `hasDrawingTool(id)` / `registeredDrawingTools()`
 result under `measure` with `registerDrawingTool` to translate or reword the label;
 `MEASURE` is `createMeasureTool()`.
 
+Since 2.7.5 `createPositionTool(id, name, long, PositionToolOptions)` builds a long or short
+position tool sized the host's way when dropped with one click: `PositionToolOptions` is
+`{ ratio?: number (2, reward over risk), riskPx?: number (64), widthPx?: number (150), ticks?: number }`;
+`ticks` sizes the stop in the pane's price step (`ExpandContext.tickSize`, the scale's
+`minMove`, also new) and the target `ratio` times that, falling back to `riskPx` on a pane
+without a step. Register it under `long-position` / `short-position` to replace the built-in;
+with no options it is the built-in. `DrawingTool.landAnchor(index, at, pts)` (since 2.7.5)
+places anchor `index` where the tool means it, in screen px, on placement and on its handle's
+drag: the parallel channel's third anchor lands on the base's midpoint column with the
+parallel through the pointer, so a channel on a sloped base no longer misses the click.
+
 Clipboard persistence uses `DRAWING_CLIPBOARD_KEY` (`'openalgo-charts/drawings'`)
 and `DRAWING_CLIPBOARD_VERSION` (`3`, tracking `DRAWING_STATE_VERSION`: the newest payload version
 read. A payload is written as the lowest version that holds it, 3 only when a drawing carries an
