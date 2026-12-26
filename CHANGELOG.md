@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Handles take the selection look.** `selection.handleRadius`,
+  `handleFill`, `handleStroke` and `handleStrokeWidth` size and colour the
+  anchor handles (a larger handle is grabbable to its edge), and
+  `hoverHalo` paints a ring behind the handle under the pointer.
 - **A selection can show on the axes.** `DrawingControllerOptions.selection`
   (`DrawingSelectionStyle`) with `axisMarks: true` tags each anchor's price
   and time of a selected drawing on the axes, with a band between them, in

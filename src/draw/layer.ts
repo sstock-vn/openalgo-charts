@@ -313,7 +313,9 @@ export class DrawingLayer implements IPrimitive {
   }
 
   private _handleRadius(rc: PrimitiveRenderContext): number {
-    return this._isTouch(rc) ? HANDLE * TOUCH_SCALE : HANDLE;
+    // A handle drawn larger than the default is grabbable to its edge.
+    const base = Math.max(HANDLE, this._look.handleRadius ?? HANDLE);
+    return this._isTouch(rc) ? base * TOUCH_SCALE : base;
   }
 
   private _points(rc: PrimitiveRenderContext, d: Drawing): ScreenPoint[] {
@@ -399,12 +401,12 @@ export class DrawingLayer implements IPrimitive {
     const layers: DrawingLayer[] = [this, ...this._below];
     for (const layer of layers) {
       const d = layer._hoverHandled();
-      if (d !== null) this._drawHandles(ctx, rc, this._points(rc, d), d.tool, true);
+      if (d !== null) this._drawHandles(ctx, rc, this._points(rc, d), d, true);
     }
     // A selected read-only drawing shows its anchors at the hover weight: the
     // selection is visible, and nothing claims it can be grabbed.
     for (const layer of layers) {
-      for (const d of layer._handled()) this._drawHandles(ctx, rc, this._points(rc, d), d.tool, readOnly(d));
+      for (const d of layer._handled()) this._drawHandles(ctx, rc, this._points(rc, d), d, readOnly(d));
     }
     if (this._snap !== null) this._drawSnapRing(ctx, rc, projectPoint(rc, this._snap));
   }
@@ -439,20 +441,28 @@ export class DrawingLayer implements IPrimitive {
    * that the shape can be grabbed; a selection shows them at full weight.
    */
   private _drawHandles(
-    ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, pts: readonly ScreenPoint[], toolId: string, light: boolean,
+    ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, pts: readonly ScreenPoint[], d: Drawing, light: boolean,
   ): void {
-    const dpr = rc.dpr;
+    const dpr = rc.dpr, look = this._look;
+    const radius = (look.handleRadius ?? HANDLE) * dpr;
     ctx.save();
     ctx.setLineDash([]);
-    ctx.lineWidth = Math.max(1, Math.round((light ? 1 : 1.5) * dpr));
+    ctx.lineWidth = Math.max(1, Math.round((light ? 1 : look.handleStrokeWidth ?? 1.5) * dpr));
     if (light) ctx.globalAlpha = 0.6;
-    for (const i of handleIndices(toolId, pts.length)) {
+    for (const i of handleIndices(d.tool, pts.length)) {
       const p = pts[i]!; // a handle is one of the anchors
+      // The handle under the pointer, as the hit test named it, gets the halo.
+      if (look.hoverHalo && rc.hoverId === `draw:${d.id}#${i}`) {
+        ctx.beginPath();
+        ctx.arc(p.x * dpr, p.y * dpr, radius * 2, 0, Math.PI * 2);
+        ctx.fillStyle = look.hoverHalo;
+        ctx.fill();
+      }
       ctx.beginPath();
-      ctx.arc(p.x * dpr, p.y * dpr, HANDLE * dpr, 0, Math.PI * 2);
-      ctx.fillStyle = rc.theme.background;
+      ctx.arc(p.x * dpr, p.y * dpr, radius, 0, Math.PI * 2);
+      ctx.fillStyle = look.handleFill ?? rc.theme.background;
       ctx.fill();
-      ctx.strokeStyle = rc.theme.lineColor;
+      ctx.strokeStyle = look.handleStroke ?? rc.theme.lineColor;
       ctx.stroke();
     }
     ctx.restore();

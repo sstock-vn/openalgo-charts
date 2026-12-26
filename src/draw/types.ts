@@ -183,7 +183,7 @@ export interface DrawingSelectionStyle {
   handleRadius?: number;
   /** Handle fill. Default the theme background. */
   handleFill?: string;
-  /** Handle outline. Default the drawing's colour. */
+  /** Handle outline. Default the theme's line colour. */
   handleStroke?: string;
   /** Handle outline width in px. Default 1.5. */
   handleStrokeWidth?: number;
