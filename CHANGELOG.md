@@ -9,7 +9,8 @@ All notable changes to OpenAlgo Charts.
 - **The drawing properties dialog takes the host's tabs and a rename.**
   `DrawingPropertiesLayout.tabs` splits the fields by schema group into
   tabs (TradingView's Style, Text, Coordinates); `rename` writes
-  `props.name` from a pencil by the title, which then shows it; a centred
+  `props.name` from a pencil by the title, which then shows it, as does the
+  drawing's row in the objects list; a centred
   dialog moves by its title bar. `DrawingPropertiesOptions.tab` takes any
   tab id.
 
