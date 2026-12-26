@@ -166,6 +166,13 @@ export interface DrawingControllerOptions {
    */
   magnetIndicators?: boolean;
   /**
+   * The Shift+click ruler tags its two prices and times on the axes with a
+   * band between, as TradingView's, in the selection look's colours
+   * (`selection.markFill`, `bandFill`). Default false: the ruler puts
+   * nothing on the axes. Since 2.7.5.
+   */
+  measureBands?: boolean;
+  /**
    * Every drawing off the chart at once, each one's own switches untouched:
    * nothing paints and nothing can be picked, and the selection empties.
    * Turning it off brings them all back as they were. Default false.

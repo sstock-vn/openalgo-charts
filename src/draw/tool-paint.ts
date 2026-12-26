@@ -130,7 +130,7 @@ export function chip(
   x: number,
   y: number,
   bg: string,
-  opts: { align?: 'left' | 'center' | 'right'; place?: 'above' | 'below' | 'middle' } = {},
+  opts: { align?: 'left' | 'center' | 'right'; place?: 'above' | 'below' | 'middle'; inside?: { flipY: number } } = {},
 ): number {
   const { ctx, rc } = c;
   const d = rc.dpr;
@@ -150,9 +150,15 @@ export function chip(
   const w = textW + padX * 2;
   const h = lh * lines.length + padY * 2;
   const align = opts.align ?? 'left';
-  const bx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  let bx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   const place = opts.place ?? 'above';
-  const by = place === 'above' ? y - h - 4 * d : place === 'below' ? y + 4 * d : y - h / 2;
+  let by = place === 'above' ? y - h - 4 * d : place === 'below' ? y + 4 * d : y - h / 2;
+  // Kept in the pane: a chip below that would run off its foot goes above `flipY`, then both are clamped to the plot.
+  if (opts.inside !== undefined && Number.isFinite(rc.plotWidth) && Number.isFinite(rc.plotHeight)) {
+    if (place === 'below' && by + h > rc.plotHeight * d) by = opts.inside.flipY - h - 4 * d;
+    bx = Math.max(0, Math.min(bx, rc.plotWidth * d - w));
+    by = Math.max(0, Math.min(by, rc.plotHeight * d - h));
+  }
   ctx.beginPath();
   roundRectPath(ctx, bx, by, w, h, 3 * d);
   ctx.fillStyle = bg;

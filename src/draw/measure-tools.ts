@@ -88,16 +88,26 @@ export interface MeasureToolOptions {
   labels?: (facts: MeasureFacts, format: (price: number) => string) => readonly string[];
 }
 
-function defaultMeasureLabels(f: MeasureFacts, format: (price: number) => string): string[] {
+/**
+ * The measure's own label: change and percent, then bars and span, then
+ * volume, each line worded by the host's text hook (`measure.change`,
+ * `measure.span`, `measure.volume`) when it gives one.
+ */
+function measureLines(c: DrawContext, f: MeasureFacts): string[] {
   const sign = f.change >= 0 ? '+' : '';
-  const lines = [`${sign}${format(f.change)} (${sign}${f.percent.toFixed(2)}%)`, `${grouped(f.bars)} bars, ${humanSpan(f.seconds)}`];
-  if (f.volume !== undefined) lines.push(`Vol ${compactNumber(f.volume)}`);
+  const step = (c.rc.priceScale as { options?: { minMove?: number } } | undefined)?.options?.minMove ?? 0;
+  const change = `${sign}${c.formatPrice(f.change)}`, percent = `${sign}${f.percent.toFixed(2)}%`;
+  const ticks = step > 0 ? `${sign}${grouped(Math.round(f.change / step))}` : '';
+  const s = Math.max(0, Math.round(f.seconds));
+  const span = { bars: grouped(f.bars), span: humanSpan(f.seconds), days: String(Math.floor(s / 86400)), hours: String(Math.floor((s % 86400) / 3600)), minutes: String(Math.floor((s % 3600) / 60)) };
+  const lines = [...worded(c, 'measure.change', { change, percent, ticks }, `${change} (${percent})`), ...worded(c, 'measure.span', span, `${span.bars} bars, ${span.span}`)];
+  if (f.volume !== undefined) lines.push(...worded(c, 'measure.volume', { volume: compactNumber(f.volume) }, `Vol ${compactNumber(f.volume)}`));
   return lines;
 }
 
 /** The measure tool, with the host's label when it gives one. Register it under `measure` to replace the default. */
 export function createMeasureTool(options: MeasureToolOptions = {}): DrawingTool {
-  const labels = options.labels ?? defaultMeasureLabels;
+  const labels = options.labels;
   return {
   id: 'measure', name: 'Measure', points: 2,
   defaultStyle: { fill: true, showLabels: true, fillOpacity: 0.14 },
@@ -160,7 +170,8 @@ export function createMeasureTool(options: MeasureToolOptions = {}): DrawingTool
       if (seen) volume = vol;
     }
     const facts: MeasureFacts = { change: chg, percent: pct, bars, seconds: Math.abs(p[1].time - p[0].time), ...(volume === undefined ? {} : { volume }) };
-    chip(c, [...labels(facts, c.formatPrice)], midX, Math.max(y0, y1) + 6 * d, tint, { align: 'center', place: 'below' });
+    const lines = labels === undefined ? measureLines(c, facts) : [...labels(facts, c.formatPrice)];
+    chip(c, lines, midX, Math.max(y0, y1) + 6 * d, tint, { align: 'center', place: 'below', inside: { flipY: Math.min(y0, y1) - 6 * d } });
   },
   distance: (x, y, h) => distToRect(x, y, h.pts[0], h.pts[1], true),
 } satisfies AnchoredTool<2>;

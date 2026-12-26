@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The measure, as TradingView's ruler:** `DrawingControllerOptions.measureBands`
+  tags the Shift+click ruler's prices and times on the axes with a band
+  between, and the measure's lines go through the text hook
+  (`measure.change`, `measure.span`, `measure.volume`).
+
 - **`WidgetOptions.objectsList`**: the objects list as TradingView's object
   tree, a floating draggable dialog (`form: 'dialog'`) with create group and
   close in its head, and one-line rows (`rows: 'compact'`) with lock, eye and
@@ -347,6 +352,11 @@ All notable changes to OpenAlgo Charts.
   `'latest'`, unchanged. Base engine about +0.2 kB Brotli, chart-only import +245 B.
 
 ### Changed
+
+- **The measure's label stays inside the pane**: it goes above the box when
+  below would leave the pane, and is clamped to the plot. The Shift+click
+  ruler no longer tags the axes under `selection.axisMarks` alone; that is
+  `measureBands` now.
 
 - **The arrow marker places in one click**, as TradingView's: the click is
   the tail and the head lands 60 px up and to the right; both ends stay

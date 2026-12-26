@@ -454,10 +454,13 @@ export interface DrawContext {
 /**
  * A text the drawing tier prints that a host may reword: the position tools'
  * header (`direction`, `rr`), target and stop (`amount`, `percent`, `price`,
- * `rr`) and the loss and size line (`money`, `qty`, `rr`). A line break in
- * the host's text starts a new line of the label. Since 2.7.5.
+ * `rr`) and the loss and size line (`money`, `qty`, `rr`); the measure's
+ * change (`change`, `percent`, `ticks`, empty without a price step), span
+ * (`bars`, `span`, `days`, `hours`, `minutes`) and volume (`volume`). A line
+ * break in the host's text starts a new line of the label. Since 2.7.5.
  */
-export type DrawingTextKey = 'position.header' | 'position.target' | 'position.stop' | 'position.footer';
+export type DrawingTextKey = 'position.header' | 'position.target' | 'position.stop' | 'position.footer'
+  | 'measure.change' | 'measure.span' | 'measure.volume';
 
 /** One handle a tool offers (`DrawingTool.handles`). Since 2.7.5. */
 export interface DrawingHandle {

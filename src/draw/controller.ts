@@ -214,7 +214,7 @@ export class DrawingController {
       stayInDrawingMode: options.stayInDrawingMode ?? false,
       historyLimit: options.historyLimit ?? 50,
       pasteOffsetBars: options.pasteOffsetBars ?? 2,
-      pasteOffsetPixels: options.pasteOffsetPixels ?? 16, magnetIndicators: options.magnetIndicators ?? false,
+      pasteOffsetPixels: options.pasteOffsetPixels ?? 16, magnetIndicators: options.magnetIndicators ?? false, measureBands: options.measureBands ?? false,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
       placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius, selectAdditive: options.selectAdditive,
       hitInteriors: options.hitInteriors, hitTolerance: options.hitTolerance, lockedSelectable: options.lockedSelectable, cursors: options.cursors,

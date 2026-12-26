@@ -245,7 +245,7 @@ export class PaneLayerSet {
   public _syncPreview(): void {
     for (const l of this._layers.values()) l.top.setPreview(null);
     const ruler = this._host._gestures.ruler();
-    if (ruler !== null) this._layerFor(ruler.paneIndex).top.setPreview(ruler);
+    if (ruler !== null) this._layerFor(ruler.paneIndex).top.setPreview(ruler, this._host._opts.measureBands ? 'own' : 'none');
     if (this._host._tool === null || this._host._pending.length === 0) return;
     const cursor = this._host._lastCursor;
     const points = cursor === null || cursor.paneIndex !== this._host._pendingPane

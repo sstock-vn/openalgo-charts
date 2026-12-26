@@ -6,9 +6,10 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Chart } from '../src/core/chart';
-import { DrawingController, DrawingLayer, createDrawingLinkGroup } from '../src/draw/index';
+import { DrawingController, DrawingLayer, createDrawingLinkGroup, getDrawingTool } from '../src/draw/index';
+import { RecordingContext } from './helpers/fake-ctx';
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
-import type { Drawing } from '../src/draw/types';
+import type { DrawContext, Drawing } from '../src/draw/types';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => { cleanups.splice(0).reverse().forEach((fn) => fn()); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -169,5 +170,87 @@ describe('Shift+click starts a temporary measure', () => {
     chart.emit('crosshair:move', { time: null, index: null, price: null, bar: null, point: null, paneIndex: null });
     expect(draw.measuring()).toBe(true);
     expect(preview()?.points[1].price).toBeCloseTo(at(chart, 520, 330).price, 6);
+  });
+});
+
+// ── J2: the label kept in the pane, worded by the host, and axis bands ──────
+
+describe('the measure label and bands (J2)', () => {
+  const RC = {
+    plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60,
+    theme: { background: '#0d0e12', lineColor: '#4f8cff', axisText: '#9aa0a6', upColor: '#26a69a', downColor: '#ef5350' },
+    priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2), options: { minMove: 0.5 } },
+    timeScale: { indexToX: (i: number) => i },
+    dataLayer: { timeToIndexFloat: (t: number) => t / 6 },
+  };
+  const paintMeasure = (points: { time: number; price: number }[], text?: DrawContext['text']): RecordingContext => {
+    const rec = new RecordingContext();
+    const tool = getDrawingTool('measure');
+    const d: Drawing = { id: 'm', tool: 'measure', paneIndex: 0, zIndex: 0, points, style: { ...tool.defaultStyle } };
+    tool.draw({
+      ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: points.map((p) => ({ x: p.time / 6, y: 400 - p.price })), drawing: d,
+      style: { color: '#4f8cff', lineWidth: 1, ...d.style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+      ...(text === undefined ? {} : { text }),
+    } as DrawContext);
+    return rec;
+  };
+  const textYs = (rec: RecordingContext): number[] => rec.ops.filter((o) => o.type === 'fillText').map((o) => o.args[1] as number);
+
+  it('label flips above when it would leave the pane', () => {
+    // The box ends 10 px off the pane's foot: below it there is no room for three lines.
+    const rec = paintMeasure([{ time: 300, price: 40 }, { time: 900, price: 10 }]);
+    const ys = textYs(rec);
+    expect(ys.length).toBeGreaterThan(0);
+    expect(Math.max(...ys)).toBeLessThan(400 - 40);
+  });
+
+  it('stays below the box with room', () => {
+    const ys = textYs(paintMeasure([{ time: 300, price: 300 }, { time: 900, price: 200 }]));
+    expect(Math.min(...ys)).toBeGreaterThan(400 - 200);
+  });
+
+  it('keeps the label inside the pane sideways', () => {
+    const rec = paintMeasure([{ time: 0, price: 300 }, { time: 6, price: 200 }]);
+    const lefts = rec.ops.filter((o) => o.type === 'fillText').map((o) => o.args[0] as number);
+    expect(Math.min(...lefts)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('label lines use the text hook', () => {
+    const seen: Record<string, Readonly<Record<string, string>>> = {};
+    const rec = paintMeasure([{ time: 300, price: 300 }, { time: 900, price: 200 }], (key, vars) => {
+      seen[key] = vars;
+      return key === 'measure.change' ? `${vars.change} (${vars.percent}) ${vars.ticks}` : key === 'measure.span' ? `${vars.bars} thanh, ${vars.span}` : undefined;
+    });
+    const lines = rec.ops.filter((o) => o.type === 'fillText').map((o) => String(o.text));
+    expect(lines[0]).toBe('-100.00 (-33.33%) -200');
+    expect(lines[1]).toBe('100 thanh, 10m');
+    expect(seen['measure.span']).toMatchObject({ bars: '100', days: '0', hours: '0', minutes: '10' });
+  });
+
+  const marksOf = (chart: Chart) => {
+    const top = chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
+    return top.axisMarks({ theme: { lineColor: '#2962ff', lastPriceText: '#fff' } } as never);
+  };
+
+  it('bands drawn only with measureBands', () => {
+    const off = mount();
+    off.click(200, 300, true);
+    off.move(400, 200);
+    expect(marksOf(off.chart)).toBeNull();
+    const on = mount({ measureBands: true });
+    on.click(200, 300, true);
+    on.move(400, 200);
+    const marks = marksOf(on.chart)!;
+    expect(marks.priceBand).toBeDefined();
+    expect(marks.timeBand).toBeDefined();
+  });
+
+  it('ruler end removes bands', () => {
+    const on = mount({ measureBands: true });
+    on.click(200, 300, true);
+    on.move(400, 200);
+    expect(marksOf(on.chart)).not.toBeNull();
+    on.click(420, 220);
+    expect(marksOf(on.chart)).toBeNull();
   });
 });

@@ -272,7 +272,8 @@ export class DrawingLayer implements IPrimitive {
   /** The marks this layer's drawings put on the axes (see axis-marks.ts); the shape being placed counts as selected. */
   public axisMarks(rc: PrimitiveRenderContext): AxisMarks | null {
     const p = this._preview;
-    return p === null ? drawingAxisMarks(this._drawings, this._selected, this._look, rc)
+    if (p !== null && this._previewMarks === 'own') return drawingAxisMarks([p], [p.id], { ...this._look, axisMarks: true }, rc);
+    return p === null || this._previewMarks === 'none' ? drawingAxisMarks(this._drawings, this._selected, this._look, rc)
       : drawingAxisMarks([...this._drawings, p], [...this._selected, p.id], this._look, rc);
   }
 
@@ -324,10 +325,18 @@ export class DrawingLayer implements IPrimitive {
     this._touch = kind === 'touch';
   }
 
-  public setPreview(drawing: Drawing | null): void {
+  /**
+   * Paint `drawing` as the shape in progress. `marks` says what it puts on
+   * the axes: `'selected'` (default) as a selected drawing, `'own'` its own
+   * tags and bands whatever the selection look (the ruler under
+   * `measureBands`), `'none'` nothing.
+   */
+  public setPreview(drawing: Drawing | null, marks: 'selected' | 'own' | 'none' = 'selected'): void {
     this._preview = drawing;
+    this._previewMarks = marks;
     this._host?.requestUpdate();
   }
+  private _previewMarks: 'selected' | 'own' | 'none' = 'selected';
 
   /**
    * Adopt the layers under this one, front to back: the order they paint in,
