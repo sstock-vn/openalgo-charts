@@ -6,6 +6,14 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Visibility per interval unit (document version 4).** `Drawing.intervals`
+  may be `{ units }`: per unit (ticks to months) a switch and a range of
+  counts, as TradingView's Visibility tab, so minutes 1 to 15 and days but
+  no hours can be said. `intervalUnitOf`, `INTERVAL_UNIT_BOUNDS`,
+  `visibilityPreset` and `rangeToUnits` come with it. `DRAWING_STATE_VERSION`
+  is 4, written only while a drawing carries units: version 2 and 3
+  documents stay byte for byte as they were, and a range filters as before.
+
 - **The drawing properties dialog takes the host's tabs and a rename.**
   `DrawingPropertiesLayout.tabs` splits the fields by schema group into
   tabs (TradingView's Style, Text, Coordinates); `rename` writes

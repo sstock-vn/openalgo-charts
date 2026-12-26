@@ -394,7 +394,7 @@ Tool-specific `defaultStyle` values that change behaviour, not just colour:
 - **`zIndex` is paint order.** Below zero paints under the series, at or above zero over it; ties break by list order, so `drawings()` is the paint order. `sortByZIndex(list)` is the stable sort the layer uses, and `DrawingLayerOrder` (`'bottom' | 'series' | 'top'`) is which layer a pane primitive is. A default of 0 paints exactly where 1.9.2 painted.
 - **`stackAbove` places a drawing in the series band.** It names an entry of `chart.seriesStack(paneIndex)` (`'source:primary'` or `'indicator:<id>'`); the drawing paints right after that entry's series and before the next entry's, and `zIndex` orders the drawings on the same entry. The controller keeps a `'series'` layer per used entry, placed with `chart.setPrimitiveStackAbove`, and the front layer answers hits for every layer of the pane, front to back (body hits from a lower layer carry `paintedBy`). While the entry plots no series on the drawing's pane it paints in front by `zIndex`; `stackAbove` is kept, saved, migrated (a non-string is dropped) and carried by duplicate and the clipboard. `DrawingPatch.stackAbove` sets it or, with `null`, clears it. A host without `seriesStack` / `setPrimitiveStackAbove` (both optional on `DrawingChartHost`) paints every drawing by `zIndex`.
 - **`props`** is a JSON-safe bag for a tool's extras (a table's cells, a callout's tail side), persisted verbatim.
-- **`intervals`** (`DrawingIntervalRange`, `{ from?, to? }`) is the range of chart intervals the drawing is shown on; absent means every interval. See the Visibility per interval section below.
+- **`intervals`** (`DrawingIntervalRange`, `{ from?, to? }`, or since 2.7.5 `DrawingIntervalUnits`, `{ units }`) is the chart intervals the drawing is shown on; absent means every interval. See the Visibility per interval section below.
 - **`DRAWING_STATE_VERSION`** (`3`) is the newest document version this build reads and writes. A document is written as the lowest version that holds it: `3` when a drawing carries an interval range, else `2`, so a save without one is byte for byte what 2.5.8 wrote.
 
 ### Settings schema
@@ -1450,6 +1450,34 @@ How intervals compare:
   chart interval of that kind, or none at all, shows every drawing.
 - A stored or requested range keeps only ends that are non-blank strings, and
   one naming neither end is no range.
+
+### Visibility per interval unit (since 2.7.5)
+
+`Drawing.intervals` may instead be a `DrawingIntervalUnits`, TradingView's
+Visibility rows: `{ units: { minute: { from: 1, to: 15 }, hour: false } }`.
+Per `IntervalUnit` (`'tick' | 'second' | 'minute' | 'hour' | 'day' | 'week' |
+'month'`), `false` hides the drawing at every count, a range shows it at the
+counts inside (ends included), and an absent unit shows it at every count. A
+range cannot say "minutes 1 to 15 and days, but no hours"; this form can.
+
+- `intervalUnitOf(code)` reads the chart interval as a unit and a count: a
+  fixed length to the largest of week, day, hour, minute and second dividing
+  it (`60m` is hour 1), a calendar interval to months (a quarter is month 3,
+  a year month 12), a tick interval to ticks. A volume interval, or a code
+  nothing resolves, is no unit and never hides a drawing.
+- `INTERVAL_UNIT_BOUNDS` are the counts each unit offers (seconds and minutes
+  1 to 59, hours 1 to 24, days 1 to 366, weeks 1 to 52, months 1 to 12, ticks
+  1 to 1000). A stored count that is not a whole number inside them is
+  dropped, so is an unknown unit, and a form left limiting nothing is none.
+- `visibilityPreset('current-and-above' | 'current-and-below' | 'current-only'
+  | 'all', interval)` is what the Visibility submenu writes; `'all'` is null.
+- `rangeToUnits(range)` shows a version 3 range as units, for a tab that
+  edits it in rows. A range is never rewritten on load: it filters as before.
+- **Documents:** `toJSON()`, the clipboard and `migrateDrawings` write version
+  4 only while a drawing carries `units`, so a document without one stays the
+  version 2 or 3 an earlier build reads. `DRAWING_STATE_VERSION` is 4. An
+  earlier build reading a version 4 document drops the units it cannot read
+  and shows the drawing everywhere; its clipboard refuses the payload.
 
 **The chart's interval is its data context's.** The controller reads
 `chart.getDataContext()?.interval` (optional on `DrawingChartHost`) when it is

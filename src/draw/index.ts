@@ -182,6 +182,11 @@ export { DRAWING_STATE_VERSION } from './types';
 // Visibility per interval, for a host marking what a range hides without a
 // controller at hand; the controller's own answer is `shownOnInterval`.
 export { drawingShownOnInterval } from './intervals';
+// Visibility per interval unit (document version 4): the chart interval as a unit and a count, the
+// presets of the Visibility submenu, and a version 3 range read as units for the Visibility tab.
+export {
+  INTERVAL_UNITS, INTERVAL_UNIT_BOUNDS, intervalUnitOf, rangeToUnits, visibilityPreset, type VisibilityPreset,
+} from './interval-units';
 export type {
   Drawing,
   DrawingInput,
@@ -195,6 +200,8 @@ export type {
   ViewportPoint,
   // The chart intervals a drawing is shown on.
   DrawingIntervalRange,
+  DrawingIntervalUnits,
+  IntervalUnit,
   DrawingGroup,
   DrawingStyle,
   DrawingText,

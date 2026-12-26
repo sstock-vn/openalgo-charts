@@ -255,6 +255,25 @@ export interface DrawingIntervalRange {
   from?: string;
   /** The longest interval the drawing is shown on. */
   to?: string;
+  /** Absent on a range: set only on the units form. */
+  units?: undefined;
+}
+
+/** A unit of chart interval, as TradingView's Visibility rows list them. Since 2.7.5. */
+export type IntervalUnit = 'tick' | 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month';
+
+/**
+ * Visibility per interval unit (document version 4): per unit, `false` hides
+ * the drawing at every count, a range shows it at the counts inside (ends
+ * included), and an absent unit shows it at every count. A volume interval
+ * is no unit, so it never hides a drawing. See `src/draw/interval-units.ts`.
+ * Since 2.7.5.
+ */
+export interface DrawingIntervalUnits {
+  units: Partial<Record<IntervalUnit, false | { from?: number; to?: number }>>;
+  /** Absent on the units form, so a reader of a range's ends compiles against either. */
+  from?: undefined;
+  to?: undefined;
 }
 
 export interface Drawing {
@@ -296,7 +315,7 @@ export interface Drawing {
    * on the chart: it is not painted, hit-tested, boxed or erased there, and
    * the object inventory marks it. `visible` stays the user's own switch.
    */
-  intervals?: DrawingIntervalRange;
+  intervals?: DrawingIntervalRange | DrawingIntervalUnits;
   /**
    * Paint order. Below zero paints under the series, at or above zero paints
    * over it. Ties break by array order, so two drawings at 0 paint in the
@@ -350,7 +369,7 @@ export type DrawingPatch = Partial<Pick<Drawing,
      * The intervals to show the drawing on, replacing any range it had, or
      * null (or a range with neither end) to show it on every interval.
      */
-    intervals?: DrawingIntervalRange | null;
+    intervals?: DrawingIntervalRange | DrawingIntervalUnits | null;
   };
 
 /**
@@ -364,7 +383,7 @@ export type DrawingStackTarget = { drawing: string } | { entry: string };
  * {@link Drawing} changes in a way an earlier build would lose. A document is
  * written as the lowest version that holds it (see {@link DrawingsDocument}).
  */
-export const DRAWING_STATE_VERSION = 3;
+export const DRAWING_STATE_VERSION = 4;
 
 /** A named set of drawing ids. A drawing belongs to at most one group. */
 export interface DrawingGroup {
@@ -379,11 +398,12 @@ export interface DrawingGroup {
  */
 export interface DrawingsDocument {
   /**
-   * 3 when a drawing carries an interval range, else 2: the lowest version
-   * that holds the content, so an earlier build reads a document without a
-   * range exactly as it wrote one.
+   * 4 when a drawing carries visibility per interval unit, 3 when one
+   * carries an interval range, else 2: the lowest version that holds the
+   * content, so an earlier build reads a document without them exactly as it
+   * wrote one.
    */
-  version: 2 | 3;
+  version: 2 | 3 | 4;
   drawings: Drawing[];
   groups?: DrawingGroup[];
 }

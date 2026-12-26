@@ -29,12 +29,13 @@
  * its price pane below its studies. On a chart with the price pane on top,
  * the default, that is the chart's own slot, as it always was.
  */
-import type { Drawing, DrawingIntervalRange, DrawingPoint, DrawingStyle, DrawingText, FibLevel } from './types';
+import type { Drawing, DrawingIntervalRange, DrawingIntervalUnits, DrawingPoint, DrawingStyle, DrawingText, FibLevel } from './types';
 import { DRAWING_STATE_VERSION } from './types';
 import { hasDrawingTool, viewportDrawingTool } from './registry';
 import { isColor, migrateDrawings } from './migrate';
 import { readViewportPoints } from './viewport';
-import { drawingsDocumentVersion, readIntervalRange } from './intervals';
+import { drawingsDocumentVersion } from './intervals';
+import { cloneIntervals, readIntervalVisibility } from './interval-units';
 import {
   isNum, isRecord, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
   LINE_STYLES, PRICE_TAGS, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
@@ -117,7 +118,7 @@ export function cloneDrawing(d: Drawing): Drawing {
   if (d.text !== undefined) out.text = { ...d.text };
   if (d.props !== undefined) out.props = JSON.parse(JSON.stringify(d.props)) as Record<string, unknown>;
   if (d.policy !== undefined) out.policy = { ...d.policy };
-  if (d.intervals !== undefined) out.intervals = { ...d.intervals };
+  if (d.intervals !== undefined) out.intervals = cloneIntervals(d.intervals);
   return out;
 }
 
@@ -156,7 +157,7 @@ export function encodeClipboardPayload(drawings: readonly Drawing[]): string {
         ...(d.stackAbove === undefined ? {} : { stackAbove: d.stackAbove }),
         ...(d.locked === undefined ? {} : { locked: d.locked }),
         ...(d.visible === undefined ? {} : { visible: d.visible }),
-        ...(d.intervals === undefined ? {} : { intervals: { ...d.intervals } }),
+        ...(d.intervals === undefined ? {} : { intervals: cloneIntervals(d.intervals) }),
         // No `policy`: it binds the drawing the host placed, and a paste is
         // the user's own drawing.
       })),
@@ -301,11 +302,13 @@ function sanitizePropValue(v: unknown, depth: number): unknown {
  * The interval range, all or nothing like the rest of an entry: a bound that
  * was written and cannot be read, or a range naming none, refuses the paste.
  */
-function sanitizeIntervals(value: unknown): DrawingIntervalRange | null {
-  const range = readIntervalRange(value);
-  if (range === null || !isRecord(value)) return null;
-  const kept = (key: 'from' | 'to'): boolean => (value[key] === undefined) === (range[key] === undefined);
-  return kept('from') && kept('to') ? range : null;
+function sanitizeIntervals(value: unknown): DrawingIntervalRange | DrawingIntervalUnits | null {
+  const read = readIntervalVisibility(value);
+  if (read === null || !isRecord(value)) return null;
+  // The units form: every unit written must read back as written.
+  if (read.units !== undefined) return JSON.stringify(read.units) === JSON.stringify(value.units) ? read : null;
+  const kept = (key: 'from' | 'to'): boolean => (value[key] === undefined) === (read[key] === undefined);
+  return kept('from') && kept('to') ? read : null;
 }
 
 /**

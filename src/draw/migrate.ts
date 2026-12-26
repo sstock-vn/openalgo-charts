@@ -52,7 +52,8 @@ import type {
 } from './types';
 import { cycleColor, levelColor } from './levels';
 import { readViewportPoints } from './viewport';
-import { drawingsDocumentVersion, readIntervalRange } from './intervals';
+import { drawingsDocumentVersion } from './intervals';
+import { readIntervalVisibility } from './interval-units';
 import { withWaveOrigin } from './elliott';
 import {
   isNum, isRecord, isString, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
@@ -184,7 +185,7 @@ function migrateEntry(raw: unknown): Drawing | null {
   if (isRecord(raw.props)) out.props = jsonRecord(raw.props, 0);
   if (typeof raw.locked === 'boolean') out.locked = raw.locked;
   if (typeof raw.visible === 'boolean') out.visible = raw.visible;
-  const intervals = readIntervalRange(raw.intervals);
+  const intervals = readIntervalVisibility(raw.intervals);
   if (intervals !== null) out.intervals = intervals;
   // History snapshots come through here too, so a policy the migration
   // dropped would be a policy one undo could strip.

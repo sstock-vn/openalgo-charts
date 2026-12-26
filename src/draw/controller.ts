@@ -36,7 +36,8 @@ import { InputAnchors, type InputAnchorStep } from './input-anchors';
 import { DrawingScreen, type PaneProjection, type PointerSample } from './screen';
 import { magnetModeOf, magnetPoint, type SnapBar } from './snap';
 import { DrawingGestures, type GestureKeys } from './gestures';
-import { contextInterval, drawingsDocumentVersion, intervalFilter, passingContext, readIntervalRange } from './intervals';
+import { contextInterval, drawingsDocumentVersion, intervalFilter, passingContext } from './intervals';
+import { cloneIntervals, readIntervalVisibility } from './interval-units';
 import { changedAnchor } from './patches';
 import { drawingFromInput } from './drawing-input';
 import { DrawingHistory, type DrawingHistoryEntry, type HistoryHost } from './drawing-history';
@@ -825,7 +826,7 @@ export class DrawingController {
       // Likewise a drawing taken out of the series band.
       if (rest.stackAbove !== undefined) (held as DrawingPatch).stackAbove = rest.stackAbove;
       // And a range, cleared or set, as the drawing now holds it.
-      if (rest.intervals !== undefined) (held as DrawingPatch).intervals = d.intervals === undefined ? null : { ...d.intervals };
+      if (rest.intervals !== undefined) (held as DrawingPatch).intervals = d.intervals === undefined ? null : cloneIntervals(d.intervals);
       if (points) held.points = d.points;
       this._history._hostPatches.set(d.id, held);
       // History cannot reach a read-only drawing's content until its policy
@@ -884,7 +885,7 @@ export class DrawingController {
     if (patch.locked !== undefined) d.locked = patch.locked;
     if (patch.visible !== undefined) d.visible = patch.visible;
     if (patch.intervals !== undefined) {
-      const range = patch.intervals === null ? null : readIntervalRange(patch.intervals);
+      const range = patch.intervals === null ? null : readIntervalVisibility(patch.intervals);
       if (range === null) delete d.intervals;
       else d.intervals = range;
     }
