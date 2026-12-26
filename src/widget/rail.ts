@@ -27,6 +27,7 @@ import { commandChord } from './keymap';
 import { chromeGlyph } from './form';
 import { openMenu, type MenuRow } from './menu';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
+import { mountFavoritesBar } from './favorites-bar';
 import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs, type RailTip } from './rail-controls';
 import { railCursors } from './rail-cursors';
 
@@ -165,6 +166,13 @@ export interface RailOptions {
    * "Click and drag" hints; undefined keeps the rail's own. Since 2.7.5.
    */
   tips?: RailTipOptions;
+  /**
+   * True puts the starred tools in a floating bar over the chart, as
+   * TradingView's favourites toolbar, instead of pinning them in the rail;
+   * its grip drags it, the `'favorites-bar'` control shows and hides it, and
+   * both are kept in the rail's preferences. Default false. Since 2.7.5.
+   */
+  favoritesBar?: boolean;
   /** What the `'objects'` control opens. The widget passes its objects list. */
   onObjects?: () => void;
   /** Sizes in CSS pixels. Default: the built-in compact rail. */
@@ -245,7 +253,7 @@ function styledFlyout(el: HTMLElement, s: RailFlyoutStyle | undefined): HTMLElem
  */
 export type RailControl =
   | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string }
-  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out';
+  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out' | 'favorites-bar';
 
 export interface RailMetrics {
   /** The rail's width. */
@@ -287,6 +295,14 @@ function removeAllRows(ctx: WidgetContext, refresh: () => void): MenuRow[] {
       ctx.status(n > 0 ? widgetText(ctx, n === 1 ? 'Removed {count} drawing' : 'Removed {count} drawings', { count: n }) : widgetText(ctx, 'No drawings to remove'));
     } },
   ];
+}
+
+/** The `'objects'` control, or undefined when the host gave nothing for it to open. */
+function objectsButton(ctx: WidgetContext, open: (() => void) | undefined, makeBtn: (spec: RailBtnSpec) => HTMLButtonElement): HTMLButtonElement | undefined {
+  return open === undefined ? undefined : makeBtn({
+    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(ctx.document, 'panels'),
+    tip: () => ({ title: widgetText(ctx, 'Objects'), side: 'right' }), onClick: () => open(),
+  });
 }
 
 /**
@@ -645,7 +661,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
         setDrawLock(false);
         arm(id);
       },
-      onContext: () => openRailMenu(b, [{ label: widgetText(ctx, 'Unpin from rail'), icon: 'star', onSelect: () => toggleFavorite(id, false) }]),
+      onContext: () => openRailMenu(b, [{ label: widgetText(ctx, opts.favoritesBar === true ? 'Remove from favorites' : 'Unpin from rail'), icon: 'star', onSelect: () => toggleFavorite(id, false) }]),
     });
     b.dataset.tools = id;
     return b;
@@ -727,7 +743,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       const pinned = isFavorite(tool);
       // One name; the pressed state says pinned.
       const star = h(doc, 'button', 'oac-fly__star', {
-        type: 'button', 'aria-pressed': String(pinned), 'aria-label': widgetText(ctx, 'Pin to rail'),
+        type: 'button', 'aria-pressed': String(pinned), 'aria-label': widgetText(ctx, opts.favoritesBar === true ? 'Add to favorites' : 'Pin to rail'),
       });
       star.tabIndex = -1;
       star.innerHTML = chromeIconSvg(pinned ? 'star-filled' : 'star');
@@ -891,13 +907,9 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       onClick: () => { setCollapsed(true); },
     });
     const names: Record<string, string> = { hide: 'eye', delete: 'trash' };
-    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton() : modes.button(name) ?? ctl[names[name] ?? name]), toolControl);
+    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton(ctx, opts.onObjects, makeBtn) : name === 'favorites-bar' ? favBar.control() : modes.button(name) ?? ctl[names[name] ?? name]), toolControl);
     return box;
   };
-  const objectsButton = (): HTMLButtonElement | undefined => (opts.onObjects === undefined ? undefined : makeBtn({
-    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'panels'),
-    tip: () => ({ title: widgetText(ctx, 'Objects'), side: 'right' }), onClick: () => opts.onObjects?.(),
-  }));
   // A tool of its own in the block (a measure, say): a click arms it, another disarms it.
   const toolControl = (id: string): HTMLButtonElement | null => {
     if (!hasDrawingTool(id)) return null;
@@ -955,13 +967,14 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   };
 
   // ── favourites ───────────────────────────────────────────────────────
+  const favBar = mountFavoritesBar(ctx, { on: opts.favoritesBar === true, frame: opts.cursorTarget, prefs: () => prefs, save: savePrefs, makeBtn });
   let favWrap: HTMLElement | null = null;
   const favorites = (): string[] => prefs.favorites.slice();
   const isFavorite = (id: string): boolean => prefs.favorites.includes(id);
   const renderFavorites = (): void => {
-    if (favWrap === null) return;
-    favWrap.textContent = '';
     const favs = prefs.favorites.filter((id) => hasDrawingTool(id));
+    if (favBar.render(favs.map(favoriteButton)) || favWrap === null) return;
+    favWrap.textContent = '';
     if (favs.length === 0) return;
     favWrap.appendChild(sep());
     for (const id of favs) favWrap.appendChild(favoriteButton(id));
@@ -1001,7 +1014,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const sync = (toolIn: string | null): void => {
     const tool = toolIn ?? null;
     let armed: HTMLElement | null = null;
-    for (const b of Array.from(host.querySelectorAll('.oac-rail__tool')) as HTMLElement[]) {
+    for (const b of [...Array.from(host.querySelectorAll('.oac-rail__tool')) as HTMLElement[], ...favBar.buttons()]) {
       const tools = (b.dataset.tools ?? '').split(',').filter(Boolean);
       const on = tool === null ? tools.length === 0 : tools.includes(tool);
       b.classList.toggle('is-on', on);
@@ -1097,7 +1110,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       for (const off of offs) off();
       keys.destroy();
       armCursor(null);
-      fold.destroy();
+      fold.destroy(); favBar.destroy();
       host.textContent = '';
     },
   };

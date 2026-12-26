@@ -43,6 +43,10 @@ export interface RailModePrefs {
   removeLocked?: boolean;
   /** The magnet snaps to overlay studies too; unset leaves the host's `magnetIndicators`. */
   magnetIndicators?: boolean;
+  /** The favourites bar (`RailOptions.favoritesBar`) was hidden by its control. */
+  favoritesBarHidden?: boolean;
+  /** Where the favourites bar was dragged to, from the chart's top left, in px. */
+  favoritesBarSpot?: { x: number; y: number };
   /** How the pointer reads on the chart (`RailOptions.cursors`). */
   cursorMode?: 'cross' | 'dot' | 'arrow' | 'demo';
 }
@@ -56,6 +60,9 @@ export function sanitizeModePrefs(r: Record<string, unknown>, out: RailModePrefs
   if (r.locking === true) out.locking = true;
   if (r.removeLocked === true) out.removeLocked = true;
   if (typeof r.magnetIndicators === 'boolean') out.magnetIndicators = r.magnetIndicators;
+  if (r.favoritesBarHidden === true) out.favoritesBarHidden = true;
+  const spot = r.favoritesBarSpot as { x?: unknown; y?: unknown } | null | undefined;
+  if (spot !== null && typeof spot === 'object' && Number.isFinite(spot.x) && Number.isFinite(spot.y)) out.favoritesBarSpot = { x: spot.x as number, y: spot.y as number };
   if (r.cursorMode === 'cross' || r.cursorMode === 'dot' || r.cursorMode === 'arrow' || r.cursorMode === 'demo') out.cursorMode = r.cursorMode;
 }
 

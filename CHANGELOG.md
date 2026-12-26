@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`RailOptions.favoritesBar`**: the starred tools in a floating,
+  draggable bar over the chart, as TradingView's favourites toolbar, with a
+  `'favorites-bar'` rail control; the spot and shown state are kept in the
+  rail's preferences. Off by default: pins stay in the rail.
+
 - **`RailOptions.tips`**: inline rail tips (`TipSpec.layout`), no chord,
   and a host hint per tool, as TradingView's rail; the default tips are
   unchanged.
