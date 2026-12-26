@@ -34,7 +34,11 @@ import { railCursors } from './rail-cursors';
 export const MAGNET_MODES: readonly MagnetMode[] = ['off', 'weak', 'strong'];
 
 export interface RailGroupItem { head?: string; tool?: string }
-export interface RailGroup { id?: string; title?: string; items?: RailGroupItem[]; sep?: boolean }
+export interface RailGroup {
+  id?: string; title?: string; items?: RailGroupItem[]; sep?: boolean;
+  /** The group's list width in CSS pixels, over `RailFlyoutStyle.maxWidth`. Since 2.7.5. */
+  width?: number;
+}
 
 /**
  * Rail groups. Only registered tools are shown, so a build that predates a
@@ -190,6 +194,15 @@ export interface RailOptions {
   armedCursor?: 'tool' | 'crosshair';
   /** The look of a group's list. Default: the built-in compact list. */
   flyout?: RailFlyoutStyle;
+  /** The rail's own colours and the rule under the cursor. Default: the theme's. Since 2.7.5. */
+  look?: RailLook;
+  /**
+   * How a group button shows it holds a list: `'corner'` (default) a notch in
+   * its corner and a chevron there on hover, `'hover-strip'` no notch and an
+   * 11 by 34 px strip down its right edge on hover, its chevron turned while
+   * the list is open. Since 2.7.5.
+   */
+  flyoutArrow?: 'corner' | 'hover-strip';
   /**
    * The chord a tip and a list row show for a tool, by tool id, in place of
    * the one that arms it: for a host whose key for the tool does something
@@ -215,6 +228,26 @@ export interface RailFlyoutStyle {
   headRules?: boolean;
   activeBackground?: string;
   activeColor?: string;
+  /** Space between the rail and the list. Default 6. Since 2.7.5. */
+  offset?: number;
+  /** The list's top relative to its button's, then held inside the widget. Default 0. Since 2.7.5. */
+  offsetY?: number;
+  /** Corner radius in CSS pixels. Since 2.7.5. */
+  radius?: number;
+  /** CSS values for the list's `box-shadow`, `border` and `background`. Since 2.7.5. */
+  shadow?: string;
+  border?: string;
+  background?: string;
+}
+
+/** {@link RailOptions.look}: CSS colours; the active ones dress an armed or switched-on button. */
+export interface RailLook {
+  background?: string;
+  activeBackground?: string;
+  activeColor?: string;
+  activeBorder?: string;
+  /** The rule under the cursor button. Default true. */
+  cursorSeparator?: boolean;
 }
 
 /** {@link RailOptions.tips}. */
@@ -237,13 +270,17 @@ function shapeRailTip(tip: () => RailTip | null, o: RailTipOptions | undefined):
 }
 
 /** The host's list style as the custom properties the list's rules read, on the list itself: it lives in the overlay, not the rail. */
-function styledFlyout(el: HTMLElement, s: RailFlyoutStyle | undefined): HTMLElement {
-  if (s === undefined) return el;
-  const px: Array<[string, number | undefined]> = [['row-h', s.rowHeight], ['font', s.fontSize], ['pad', s.padding], ['row-pad', s.rowPadding], ['row-r', s.rowRadius], ['glyph', s.glyph], ['max-w', s.maxWidth]];
+function styledFlyout(el: HTMLElement, s: RailFlyoutStyle = {}, width?: number): HTMLElement {
+  const px: Array<[string, number | undefined]> = [
+    ['row-h', s.rowHeight], ['font', s.fontSize], ['pad', s.padding], ['row-pad', s.rowPadding], ['row-r', s.rowRadius], ['glyph', s.glyph],
+    ['max-w', s.maxWidth], ['r', s.radius], ['w', width],
+  ];
   for (const [name, v] of px) if (v !== undefined) el.style.setProperty(`--oac-fly-${name}`, `${v}px`);
-  if (s.activeBackground !== undefined) el.style.setProperty('--oac-fly-on-bg', s.activeBackground);
-  if (s.activeColor !== undefined) el.style.setProperty('--oac-fly-on-tx', s.activeColor);
+  const css: Array<[string, string | undefined]> = [['on-bg', s.activeBackground], ['on-tx', s.activeColor], ['shadow', s.shadow], ['bd', s.border], ['bg', s.background]];
+  for (const [name, v] of css) if (v !== undefined) el.style.setProperty(`--oac-fly-${name}`, v);
   if (s.headRules === true) el.classList.add('oac-fly--rules');
+  // A group's width is the list's outer width, border and padding inside it.
+  if (width !== undefined) el.style.boxSizing = 'border-box';
   return el;
 }
 
@@ -266,13 +303,21 @@ export interface RailMetrics {
 
 const DEFAULT_CONTROLS: readonly RailControl[] = ['magnet', 'stay', '|', 'lock', 'hide', 'delete', '|', 'undo', 'redo', '|', 'collapse'];
 
-/** The host's sizes as the custom properties the rail's rules read, on the rail itself. */
-function applyRailMetrics(host: HTMLElement, m: RailMetrics | undefined): void {
-  const set = (name: string, px: number | undefined): void => { if (px !== undefined) host.style.setProperty(`--oac-rail-${name}`, `${px}px`); };
-  set('w', m?.width);
-  set('btn-w', m?.buttonWidth);
-  set('btn-h', m?.buttonHeight);
-  set('glyph', m?.glyph);
+/** The host's sizes, colours and arrow as the custom properties and classes the rail's rules read, on the rail itself. */
+function applyRailLook(host: HTMLElement, o: RailOptions): void {
+  const set = (name: string, v: string | undefined): void => { if (v !== undefined) host.style.setProperty(`--oac-rail-${name}`, v); };
+  const px = (v: number | undefined): string | undefined => (v === undefined ? undefined : `${v}px`);
+  const m = o.metrics, look = o.look;
+  set('w', px(m?.width));
+  set('btn-w', px(m?.buttonWidth));
+  set('btn-h', px(m?.buttonHeight));
+  set('glyph', px(m?.glyph));
+  set('bg', look?.background);
+  set('on-bg', look?.activeBackground);
+  set('on-tx', look?.activeColor);
+  set('on-bd', look?.activeBorder);
+  host.classList.toggle('oac-rail--flat', look?.cursorSeparator === false);
+  host.classList.toggle('oac-rail--strip', o.flyoutArrow === 'hover-strip');
 }
 
 /**
@@ -617,7 +662,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── building ─────────────────────────────────────────────────────────
   host.classList.add('oac-rail', ...(opts.modeMarks === false ? ['oac-rail--plain-modes'] : []));
-  applyRailMetrics(host, opts.metrics);
+  applyRailLook(host, opts);
   host.setAttribute('role', 'toolbar');
   host.setAttribute('aria-orientation', 'vertical');
   host.setAttribute('aria-label', widgetText(ctx, 'Drawing tools'));
@@ -721,7 +766,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const openGroupFlyout = (g: RailGroup, anchor: HTMLElement, viaKeyboard: boolean): void => {
     closeFlyout();
     ctx.tips.hide();
-    const m = styledFlyout(h(doc, 'div', 'oac-fly', { role: 'menu', 'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }), opts.flyout);
+    const m = styledFlyout(h(doc, 'div', 'oac-fly', { role: 'menu', 'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }), opts.flyout, g.width);
     const armed = draw.activeTool();
     const rows: HTMLElement[] = [];
     for (const it of g.items ?? []) {
@@ -801,7 +846,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     });
     const first = rows.find((r) => r.getAttribute('aria-checked') === 'true') ?? rows[0] ?? null;
     const close = ctx.openOverlay(m, {
-      anchor, placement: 'beside', edge: host,
+      anchor, placement: 'beside', edge: host, gap: opts.flyout?.offset, offsetY: opts.flyout?.offsetY,
       initialFocus: viaKeyboard ? first : m,
       onClose: () => { if (fly !== null && fly.el === m) fly = null; },
     });
@@ -1002,7 +1047,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     favWrap = h(doc, 'div', 'oac-rail__favs');
     host.appendChild(favWrap);
     renderFavorites();
-    host.appendChild(sep());
+    host.appendChild(h(doc, 'div', 'oac-rail__sep oac-rail__sep--cursor', { role: 'separator' }));
     for (const g of groups) {
       if (g.sep) { host.appendChild(sep()); continue; }
       if (toolsOf(g).length > 0) host.appendChild(groupButton(g));

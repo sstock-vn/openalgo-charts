@@ -6,6 +6,14 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The rail's look, as TradingView's:** `RailOptions.look` colours the
+  rail and its armed button and can drop the rule under the cursor
+  (`cursorSeparator: false`); `flyoutArrow: 'hover-strip'` shows a strip
+  down a group button's edge on hover instead of the corner notch;
+  `RailFlyoutStyle` gains `offset`, `offsetY`, `radius`, `shadow`, `border`
+  and `background`, and `RailGroup.width` sizes one group's list
+  (`OverlayOptions.gap` and `offsetY` underneath). Defaults unchanged.
+
 - **`WidgetOptions.keyDefaults`** (`KeymapOptions.defaults`): the host's
   default chords by widget command, as TradingView's keymap where Cmd+Y
   redoes and Cmd+Shift+Z does not (`{ redo: 'Mod+Y', 'redo-alt': null }`).

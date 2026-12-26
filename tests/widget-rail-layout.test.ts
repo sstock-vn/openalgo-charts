@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Bar } from '../src/index';
+import { WIDGET_CSS } from '../src/widget/styles';
 import { createWidget, type RailOptions, type Widget, type WidgetOptions } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -97,3 +98,40 @@ describe('rail layout', () => {
     expect(style.getPropertyValue('--oac-rail-glyph')).toBe('28px');
   });
 });
+
+describe('rail look', () => {
+  const prop = (el: FakeElement, name: string): string => (el.style as unknown as { getPropertyValue(n: string): string }).getPropertyValue(name);
+
+  it('sets nothing by default, and keeps the corner arrow and the rule under the cursor', () => {
+    const { rail } = make(undefined);
+    expect(prop(rail, '--oac-rail-bg')).toBe('');
+    expect(rail.className).not.toContain('oac-rail--strip');
+    expect(rail.className).not.toContain('oac-rail--flat');
+    expect(rail.querySelector('.oac-rail__sep--cursor')).not.toBeNull();
+  });
+
+  it('look sets the rail\'s custom properties', () => {
+    const { rail } = make({ look: { background: '#ffffff', activeBackground: '#f0f3fa', activeColor: '#131722', activeBorder: 'transparent' } });
+    expect(prop(rail, '--oac-rail-bg')).toBe('#ffffff');
+    expect(prop(rail, '--oac-rail-on-bg')).toBe('#f0f3fa');
+    expect(prop(rail, '--oac-rail-on-tx')).toBe('#131722');
+    expect(prop(rail, '--oac-rail-on-bd')).toBe('transparent');
+    expect(WIDGET_CSS).toContain('background: var(--oac-rail-on-bg,');
+  });
+
+  it('cursorSeparator false drops the rule', () => {
+    const { rail } = make({ look: { cursorSeparator: false } });
+    expect(rail.className).toContain('oac-rail--flat');
+    expect(WIDGET_CSS).toMatch(/\.oac-rail--flat > \.oac-rail__sep--cursor \{ display: none; \}/);
+  });
+
+  it('hover-strip shows only on hover and flips while open', () => {
+    const { rail } = make({ flyoutArrow: 'hover-strip' });
+    expect(rail.className).toContain('oac-rail--strip');
+    // No corner notch at rest; a strip down the right edge that shows on hover, its chevron turned while the list is open.
+    expect(WIDGET_CSS).toMatch(/\.oac-rail--strip \.oac-rail__group::before \{ content: none; \}/);
+    expect(WIDGET_CSS).toMatch(/\.oac-rail--strip \.oac-rail__chev \{[^}]*width: 11px; height: 34px;/);
+    expect(WIDGET_CSS).toMatch(/\.oac-rail--strip \.oac-rail__btn\[aria-expanded="true"\] \.oac-rail__chev > svg \{ transform: rotate\(180deg\); \}/);
+  });
+});
+

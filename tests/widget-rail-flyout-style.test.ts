@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Bar } from '../src/index';
+import { WIDGET_CSS } from '../src/widget/styles';
 import { createWidget, formatKeyCombo, type RailOptions, type Widget, type WidgetOptions } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -78,4 +79,55 @@ describe('rail flyout style', () => {
     expect(chords.length).toBeGreaterThan(0);
     for (const c of chords) expect(c).not.toContain('+T');
   });
+
+  it('a group width wins over maxWidth', () => {
+    const fly = openLines({ flyout: { maxWidth: 400 }, groups: [{ id: 'lines', title: 'Lines', width: 292, items: [{ tool: 'trend-line' }, { tool: 'ray' }] }] });
+    expect(prop(fly, '--oac-fly-w')).toBe('292px');
+    expect(WIDGET_CSS).toMatch(/\.oac-fly \{[^}]*width: var\(--oac-fly-w, auto\)/);
+  });
+
+  it('dresses the list from rail.flyout: radius, shadow, border, background', () => {
+    const fly = openLines({ flyout: { radius: 6, shadow: '0 2px 4px rgba(0,0,0,.2)', border: 'none', background: '#fff' } });
+    expect(prop(fly, '--oac-fly-r')).toBe('6px');
+    expect(prop(fly, '--oac-fly-shadow')).toBe('0 2px 4px rgba(0,0,0,.2)');
+    expect(prop(fly, '--oac-fly-bd')).toBe('none');
+    expect(prop(fly, '--oac-fly-bg')).toBe('#fff');
+  });
 });
+
+describe('rail flyout offsets', () => {
+  /** Opens the lines list beside its button, the rail 52 px wide and the button 300 px down. */
+  function placed(flyout: RailOptions['flyout'], top = 300): FakeElement {
+    const doc = fakeWidgetDocument();
+    const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
+      document: doc as unknown as Document, pixelRatio: () => 1,
+      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      ...(flyout === undefined ? {} : { rail: { flyout } }),
+    });
+    w.chart.applySize(800, 600);
+    w.series.setData(bars());
+    live.push(w);
+    const root = w.root as unknown as FakeElement;
+    root.rect = { left: 0, top: 0, width: 800, height: 600 };
+    (root.querySelector('.oac-rail') as FakeElement).rect = { left: 0, top: 0, width: 52, height: 600 };
+    const btn = root.querySelector('.oac-rail__group[data-group="lines"]') as FakeElement;
+    btn.rect = { left: 7, top, width: 38, height: 38 };
+    fire(btn, 'contextmenu');
+    return root.querySelector('.oac-fly') as FakeElement;
+  }
+  const at = (fly: FakeElement): { left: number; top: number } => ({ left: Number.parseFloat(fly.style.left as string), top: Number.parseFloat(fly.style.top as string) });
+
+  it('sits 6 px off the rail, its top on the button, by default', () => {
+    expect(at(placed(undefined))).toEqual({ left: 58, top: 300 });
+  });
+
+  it('offset 0 sits flush with the rail', () => {
+    expect(at(placed({ offset: 0 })).left).toBe(52);
+  });
+
+  it('offsetY -6 lifts it, then the chart clamps it', () => {
+    expect(at(placed({ offsetY: -6 })).top).toBe(294);
+    expect(at(placed({ offsetY: -6 }, 4)).top).toBe(8);
+  });
+});
+

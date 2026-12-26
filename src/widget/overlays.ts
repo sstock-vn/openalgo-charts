@@ -15,6 +15,10 @@ export interface OverlayOptions {
   placement?: 'below' | 'beside' | 'center';
   /** A second element the panel should clear when placed beside (the rail, not just the button in it). */
   edge?: HTMLElement | undefined;
+  /** Space between a panel placed beside and what it clears. Default 6. Since 2.7.5. */
+  gap?: number | undefined;
+  /** A panel placed beside starts this far below its anchor's top (negative: above), then is held inside. Default 0. Since 2.7.5. */
+  offsetY?: number | undefined;
   /** Draw a scrim and refuse outside dismissal. Default false; `center` placement implies it. */
   modal?: boolean;
   /** Where focus lands: an element, `null` to leave focus where it is, or the first control (default). */
@@ -162,7 +166,7 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     layer.appendChild(el);
     if (placement === 'center') dragDialog(root, el);
-    else if (opts.anchor) placeAtAnchor(root, el, opts.anchor, placement, opts.edge);
+    else if (opts.anchor) placeAtAnchor(root, el, opts.anchor, placement, opts);
     stack.push(entry);
     listen();
     if (opts.initialFocus !== null) {
@@ -214,16 +218,17 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
 }
 
 /** Put a popover below or beside the control it opened from, inside the widget. */
-function placeAtAnchor(root: HTMLElement, el: HTMLElement, anchor: HTMLElement, placement: 'below' | 'beside', edge: HTMLElement | undefined): void {
+function placeAtAnchor(root: HTMLElement, el: HTMLElement, anchor: HTMLElement, placement: 'below' | 'beside', o: OverlayOptions): void {
   const bounds = root.getBoundingClientRect();
   let anchorBox = boxIn(root, anchor);
-  if (placement === 'beside' && edge) {
-    const far = boxIn(root, edge);
+  if (placement === 'beside' && o.edge) {
+    const far = boxIn(root, o.edge);
     const right = Math.max(anchorBox.right, far.right);
     anchorBox = { ...anchorBox, right, width: right - anchorBox.left };
   }
+  const dy = o.offsetY ?? 0;
   const size = { width: el.offsetWidth, height: el.offsetHeight };
-  const at = placement === 'beside' ? placeBeside(anchorBox, size, bounds) : placeBelow(anchorBox, size, bounds);
+  const at = placement === 'beside' ? placeBeside({ ...anchorBox, top: anchorBox.top + dy }, size, bounds, o.gap) : placeBelow(anchorBox, size, bounds);
   el.style.left = at.left + 'px';
   el.style.top = at.top + 'px';
   anchor.setAttribute('aria-expanded', 'true');
