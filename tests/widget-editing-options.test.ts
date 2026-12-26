@@ -82,3 +82,23 @@ describe('doubleClickOpensProperties', () => {
     }
   });
 });
+
+describe('rightClickCancelsPlacement', () => {
+  it('right-click during placement cancels and shows no menu', () => {
+    const { w, root } = makeEditingWidget({ rightClickCancelsPlacement: true });
+    w.draw.setTool('trend-line');
+    rightClick(w);
+    expect(w.draw.activeTool()).toBeNull();
+    expect(acts(root)).toEqual([]);
+    rightClick(w);
+    expect(acts(root).length).toBeGreaterThan(0);
+  });
+
+  it('default unchanged: the menu opens over a placement', () => {
+    const { w, root } = makeEditingWidget();
+    w.draw.setTool('trend-line');
+    rightClick(w);
+    expect(w.draw.activeTool()).toBe('trend-line');
+    expect(acts(root).length).toBeGreaterThan(0);
+  });
+});

@@ -117,6 +117,10 @@ Separators a filter leaves at an end or doubled are dropped; a hook that throws 
 no array leaves the built menu. The shared popup menu takes the same second level as
 `MenuRow.children`.
 
+Since 2.7.5 `WidgetOptions.rightClickCancelsPlacement?: boolean` (default false; the
+`ContextMenuHooks.cancelsPlacement` it sets) makes a right-click while a drawing tool is armed
+cancel the placement, as Escape does, and open no menu.
+
 Since 2.7.5 `WidgetOptions.doubleClickOpensProperties?: boolean` (default false) opens the
 properties dialog on `drawing:dblclick`.
 

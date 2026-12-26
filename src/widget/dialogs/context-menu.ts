@@ -97,6 +97,11 @@ export interface ContextMenuHooks {
    * hook that throws or returns no array leaves the rows as built. Since 2.7.5.
    */
   arrange?: ((entries: MenuEntry[], e: ContextMenuEvent) => MenuEntry[]) | undefined;
+  /**
+   * A right-click while a drawing tool is armed cancels the placement (as
+   * Escape does) and opens no menu. Default false. Since 2.7.5.
+   */
+  cancelsPlacement?: boolean | undefined;
 }
 
 export interface ContextMenuOptions {
@@ -718,6 +723,7 @@ export function attachContextMenu(ctx: WidgetContext, hooks: ContextMenuHooks = 
   return ctx.chart.on('contextmenu', (payload) => {
     const e = payload as ContextMenuEvent;
     e.preventDefault();
+    if (hooks.cancelsPlacement === true && ctx.draw.activeTool() !== null) { ctx.draw.cancel(); return; }
     mountContextMenu(ctx, undefined, { event: e, hooks });
   });
 }

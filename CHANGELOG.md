@@ -6,6 +6,9 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A right-click can cancel a placement.** `WidgetOptions.
+  rightClickCancelsPlacement` (`ContextMenuHooks.cancelsPlacement`) cancels
+  the shape being placed and opens no menu. Default off.
 - **Drawing cursors are an option.** `DrawingControllerOptions.cursors:
   { body, handle, dragging }`; defaults as before. A primitive's hit can name
   the cursor it shows while held: `PrimitiveHit.dragCursor`.

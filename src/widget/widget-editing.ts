@@ -49,10 +49,12 @@ export interface WidgetEditingOptions {
   drawing?: Omit<DrawingControllerOptions, 'clipboard'>;
   /** A double-click on a drawing opens its properties (`drawing:dblclick`). Default false. Since 2.7.5. */
   doubleClickOpensProperties?: boolean;
+  /** A right-click while a drawing tool is armed cancels the placement and opens no menu. Default false. Since 2.7.5. */
+  rightClickCancelsPlacement?: boolean;
 }
 
 /** The keys above, which the shell keeps out of the chart's options. */
-export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties', 'rightClickCancelsPlacement'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
 
 /** What the widget builds its drawing controller with: the host's options, without a clipboard port. */
 export function drawingOptions(options: WidgetEditingOptions): DrawingControllerOptions {

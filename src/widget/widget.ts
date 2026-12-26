@@ -873,7 +873,7 @@ class WidgetImpl implements Widget {
     // the shell subscribes it to the chart itself.
     this._cleanups.push(attachEditing(this.context, options), attachContextMenu(this.context, {
       ...(options.onOrder ? { onOrder: options.onOrder } : {}), tradingCapabilities: options.tradingCapabilities, tradingMode: options.tradingMode, items: options.contextMenuItems, arrange: options.contextMenuArrange,
-      ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}),
+      ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}), cancelsPlacement: options.rightClickCancelsPlacement === true,
     }));
 
     // ── chrome ─────────────────────────────────────────────────────────
