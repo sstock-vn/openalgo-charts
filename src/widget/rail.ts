@@ -22,12 +22,12 @@ import {
   iconSprite, iconUse, chromeIconSvg, toolCursor, DRAWING_TOOL_ICONS,
   type MagnetMode,
 } from 'openalgo-charts/draw';
-import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type WidgetContext } from './context';
+import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type TipSpec, type WidgetContext } from './context';
 import { commandChord } from './keymap';
 import { chromeGlyph } from './form';
 import { openMenu, type MenuRow } from './menu';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
-import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs } from './rail-controls';
+import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs, type RailTip } from './rail-controls';
 import { railCursors } from './rail-cursors';
 
 export const MAGNET_MODES: readonly MagnetMode[] = ['off', 'weak', 'strong'];
@@ -158,6 +158,13 @@ export interface RailOptions {
    * menu. Default true. Since 2.7.5.
    */
   modeMarks?: boolean;
+  /**
+   * The rail's tips: `layout` `'inline'` puts the second line beside the
+   * name (default `'stacked'`), `chord: false` leaves the chord out (default
+   * true), and `hint` words the second line for a tool, as TradingView's
+   * "Click and drag" hints; undefined keeps the rail's own. Since 2.7.5.
+   */
+  tips?: RailTipOptions;
   /** What the `'objects'` control opens. The widget passes its objects list. */
   onObjects?: () => void;
   /** Sizes in CSS pixels. Default: the built-in compact rail. */
@@ -200,6 +207,25 @@ export interface RailFlyoutStyle {
   headRules?: boolean;
   activeBackground?: string;
   activeColor?: string;
+}
+
+/** {@link RailOptions.tips}. */
+export interface RailTipOptions {
+  layout?: 'stacked' | 'inline';
+  chord?: boolean;
+  hint?: (tool: string) => string | undefined;
+}
+
+/** A rail button's tip source shaped by {@link RailOptions.tips}; the spec itself without options. */
+function shapeRailTip(tip: () => RailTip | null, o: RailTipOptions | undefined): () => TipSpec | null {
+  if (o === undefined) return tip;
+  return () => {
+    const spec = tip();
+    if (spec === null) return null;
+    const { tool, ...rest } = spec;
+    const hint = tool === undefined ? undefined : o.hint?.(tool);
+    return { ...rest, ...(o.chord === false ? { chord: undefined } : {}), ...(hint === undefined ? {} : { sub: hint }), layout: o.layout ?? 'stacked' };
+  };
 }
 
 /** The host's list style as the custom properties the list's rules read, on the list itself: it lives in the overlay, not the rail. */
@@ -584,7 +610,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     const b = h(doc, 'button', 'oac-rail__btn' + (spec.cls ? ' ' + spec.cls : ''), { type: 'button' });
     b.tabIndex = -1;
     b.appendChild(spec.glyphEl);
-    ctx.tips.attach(b, spec.tip, TIP_DWELL_MS);
+    ctx.tips.attach(b, shapeRailTip(spec.tip, opts.tips), TIP_DWELL_MS);
     b.addEventListener('click', (e) => { if (!b.classList.contains('is-off')) spec.onClick(e as MouseEvent); });
     if (spec.onContext) {
       b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); spec.onContext?.(e as MouseEvent); });
@@ -613,7 +639,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__tool oac-rail__fav',
       glyphEl: toolGlyph(doc, id),
       // Its name is not the group button's, which may show the same tool.
-      tip: () => ({ title: widgetText(ctx, '{name} (pinned)', { name: translatedTool(id) }), chord: chordOf(id), sub: widgetText(ctx, 'Pinned. Right-click to unpin'), side: 'right' }),
+      tip: () => ({ title: widgetText(ctx, '{name} (pinned)', { name: translatedTool(id) }), tool: id, chord: chordOf(id), sub: widgetText(ctx, 'Pinned. Right-click to unpin'), side: 'right' }),
       onClick: (e) => {
         if (e.detail >= 2 && !prefs.stay) { hold(id); return; }
         setDrawLock(false);
@@ -636,7 +662,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__tool oac-rail__group',
       glyphEl: toolGlyph(doc, lastOf(g) ?? tools[0]!), // the rail builds a group button only for a group with tools
       tip: () => ({
-        title: translatedTool(lastOf(g)),
+        title: translatedTool(lastOf(g)), tool: lastOf(g) ?? undefined,
         chord: chordOf(lastOf(g)),
         sub: widgetText(ctx, prefs.stay ? '{group}: chevron for the rest' : '{group}: chevron for the rest. Double-click keeps it active', { group: g.title === undefined ? '' : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }),
         side: 'right',
@@ -877,7 +903,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     if (!hasDrawingTool(id)) return null;
     const b = makeBtn({
       cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id),
-      tip: () => ({ title: translatedTool(id), chord: chordOf(id), side: 'right' }),
+      tip: () => ({ title: translatedTool(id), tool: id, chord: chordOf(id), side: 'right' }),
       onClick: () => { setDrawLock(false); arm(draw.activeTool() === id ? null : id); },
     });
     b.dataset.tools = id;

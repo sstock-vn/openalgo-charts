@@ -16,10 +16,13 @@ import type { MenuRow } from './menu';
 import { addWidgetStyles } from './styles';
 import { createZoomBox, ZOOM_BOX_CSS } from './zoom-box';
 
+/** A rail button's tip, with the tool it stands for so `RailOptions.tips.hint` can word it. */
+export type RailTip = TipSpec & { tool?: string | undefined };
+
 export interface RailBtnSpec {
   cls?: string;
   glyphEl: HTMLElement;
-  tip: () => TipSpec | null;
+  tip: () => RailTip | null;
   onClick: (e: MouseEvent) => void;
   onContext?: (e: MouseEvent) => void;
 }

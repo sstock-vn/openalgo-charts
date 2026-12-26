@@ -250,6 +250,8 @@ export interface TipSpec {
   /** A second, muted line. */
   sub?: string | undefined;
   side?: TipSide;
+  /** `'inline'` puts `sub` on the title's line, as TradingView's rail tips. Default `'stacked'`. Since 2.7.5. */
+  layout?: 'stacked' | 'inline' | undefined;
 }
 
 /** A spec, or a function read at show time for a control whose label follows its state. */
@@ -302,6 +304,7 @@ export function createTipController(root: HTMLElement, layer: HTMLElement, doc: 
     }
     if (node.parentNode !== layer) layer.appendChild(node);
     tipFor = target;
+    node.classList.toggle('oac-tip--inline', spec.layout === 'inline');
     node.textContent = '';
     node.appendChild(doc.createTextNode(spec.title));
     if (spec.chord) {

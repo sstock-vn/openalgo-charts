@@ -324,6 +324,8 @@ export const WIDGET_CSS = `
 .oac-widget .oac-tip__chord { margin-left: 10px; color: ${v('mut')}; }
 /* The tip sits on elev-2, a step above the surfaces faint text is measured on. */
 .oac-widget .oac-tip__sub { display: block; margin-top: 2px; color: ${v('mut')}; font-size: 11px; }
+.oac-widget .oac-tip--inline { white-space: nowrap; }
+.oac-widget .oac-tip--inline .oac-tip__sub { display: inline; margin: 0 0 0 8px; font-size: inherit; }
 
 /* Status line */
 .oac-widget .oac-statusline { grid-row: 3; display: flex; align-items: center; gap: 12px; height: ${v('status-h')}; padding: 0 10px;

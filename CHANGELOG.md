@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`RailOptions.tips`**: inline rail tips (`TipSpec.layout`), no chord,
+  and a host hint per tool, as TradingView's rail; the default tips are
+  unchanged.
+
 - **Switch rows in menus** (`MenuRow.mark: 'switch'`, and an empty string
   for a rule): the rail's "Always remove locked drawings" is one, and the
   magnet list gains "Snap to indicators". `RailOptions.modeMarks: false`
