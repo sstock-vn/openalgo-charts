@@ -8,7 +8,7 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { Chart } from '../src/core/chart';
 import { fakeDocument } from './helpers/fake-dom';
 import { DrawingController, DrawingLayer, registerBuiltinDrawingTools } from '../src/draw/index';
-import { RECTANGLE } from '../src/draw/tools';
+import { PARALLEL_CHANNEL, RECTANGLE } from '../src/draw/tools';
 import type { Drawing } from '../src/draw/types';
 import type { Bar } from '../src/model/bar';
 import { darkTheme } from '../src/theme';
@@ -97,5 +97,37 @@ describe('virtual handles', () => {
     expect(draw.get(d.id)?.points).toEqual([{ time: bars[10]!.time, price: 99 }, { time: bars[60]!.time, price: 101 }]);
     draw.undo();
     expect(draw.get(d.id)?.points[1]?.time).toBe(bars[40]!.time);
+  });
+});
+
+describe('parallel channel handles', () => {
+  // Base line a (100, 100) to b (300, 200); the third anchor 40 px below the base's midpoint sets the width.
+  const chan = (): Drawing => ({
+    id: 'c', tool: 'parallel-channel', paneIndex: 0, zIndex: 0, style: {},
+    points: [{ time: 100, price: 100 }, { time: 300, price: 200 }, { time: 200, price: 190 }],
+  });
+
+  it('offers six: both ends of both lines and both midpoints', () => {
+    const hs = PARALLEL_CHANNEL.handles!([{ x: 100, y: 100 }, { x: 300, y: 200 }, { x: 200, y: 190 }], chan());
+    expect(hs.map(h => h.at)).toEqual([
+      { x: 100, y: 100 }, { x: 300, y: 200 }, { x: 200, y: 190 },
+      { x: 100, y: 140 }, { x: 300, y: 240 }, { x: 200, y: 150 },
+    ]);
+  });
+
+  it('a corner of the second line moves that end of the channel, width kept', () => {
+    // Handle 3 is the second line's first end (time 100, price 140): dragged to (50, 160), the base end follows 40 below.
+    const next = PARALLEL_CHANNEL.dragHandle!(3, { time: 50, price: 160 }, chan().points, chan());
+    expect(next[0]).toEqual({ time: 50, price: 120 });
+    expect(next[1]).toEqual({ time: 300, price: 200 });
+    // The width anchor sits at the new base's midpoint, still 40 off it.
+    const mid = (50 + 300) / 2, baseMid = 120 + (200 - 120) * ((mid - 50) / 250);
+    expect(next[2]!.time).toBeCloseTo(mid, 9);
+    expect(next[2]!.price).toBeCloseTo(baseMid + 40, 9);
+  });
+
+  it('the base midpoint moves the base alone, parallel, and the width changes', () => {
+    const next = PARALLEL_CHANNEL.dragHandle!(5, { time: 999, price: 170 }, chan().points, chan());
+    expect(next).toEqual([{ time: 100, price: 120 }, { time: 300, price: 220 }, { time: 200, price: 190 }]);
   });
 });

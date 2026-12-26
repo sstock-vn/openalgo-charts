@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The parallel channel has TradingView's six handles.** Both ends of both
+  lines and both middles: an end of the second line moves that end of the
+  channel with the width kept; the base's middle moves the base alone,
+  parallel, and the width anchor still moves the second line.
+
 - **A tick nudge without a tick size uses the series' precision.** With
   `nudge: 'tick'` and no `minMove` on the pane's scale, one arrow press moves
   a drawing one unit of the first series' `precision` (2 gives 0.01) instead of a

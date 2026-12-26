@@ -362,6 +362,46 @@ export const ELLIPSE: DrawingTool = {
   labelFrame: shapeLabelFrame('center', 'middle'),
 } satisfies AnchoredTool<2, true>;
 
+/**
+ * A parallel channel's six handles, as TradingView's: its anchors where they
+ * are (both ends of the base, and the width anchor on the second line's
+ * middle), then the second line's two ends and the base's middle. The order
+ * is what `dragChannelHandle` reads.
+ */
+function channelHandles(a: ScreenPoint, b: ScreenPoint, t: ScreenPoint): DrawingHandle[] {
+  const dy = t.y - (a.y + b.y) / 2;
+  return [
+    { at: a }, { at: b }, { at: t },
+    { at: { x: a.x, y: a.y + dy } }, { at: { x: b.x, y: b.y + dy } }, { at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, cursor: 'ns-resize' },
+  ];
+}
+
+/**
+ * The anchors after channel handle `index` (see `channelHandles`) moves to
+ * `to`. An end of the second line moves that end of the channel: the base's
+ * end goes under it, the width kept. The base's middle moves the base alone,
+ * parallel, so the width changes, as the width anchor does for the other
+ * line. Prices along the base are read by time.
+ */
+function dragChannelHandle(index: number, to: DrawingPoint, points: readonly DrawingPoint[]): DrawingPoint[] {
+  const [a, b, t] = points as readonly [DrawingPoint, DrawingPoint, DrawingPoint]; // a channel has its three anchors
+  const along = (p: DrawingPoint, q: DrawingPoint, time: number): number => (q.time === p.time ? p.price : p.price + (q.price - p.price) * ((time - p.time) / (q.time - p.time)));
+  const width = t.price - along(a, b, (a.time + b.time) / 2);
+  const relanded = (na: DrawingPoint, nb: DrawingPoint): DrawingPoint[] => {
+    const mid = (na.time + nb.time) / 2;
+    return [na, nb, { ...t, time: mid, price: along(na, nb, mid) + width }];
+  };
+  switch (index) {
+    case 3: return relanded({ ...a, time: to.time, price: to.price - width }, { ...b });
+    case 4: return relanded({ ...a }, { ...b, time: to.time, price: to.price - width });
+    case 5: {
+      const shift = to.price - along(a, b, (a.time + b.time) / 2);
+      return [{ ...a, price: a.price + shift }, { ...b, price: b.price + shift }, { ...t }];
+    }
+    default: return [{ ...a }, { ...b }, { ...t }];
+  }
+}
+
 export const PARALLEL_CHANNEL: DrawingTool = {
   id: 'parallel-channel', name: 'Parallel Channel', points: 3,
   alertValue: channelAlertValue('parallel'), alertLevels: channelAlertLevels,
@@ -375,6 +415,8 @@ export const PARALLEL_CHANNEL: DrawingTool = {
     const mid = (a.x + b.x) / 2;
     return { x: mid, y: lineY(mid) + (at.y - lineY(at.x)) };
   },
+  handles: (pts) => channelHandles(pts[0], pts[1], pts[2]),
+  dragHandle: dragChannelHandle,
   draw: (c) => {
     const [a, b, t] = c.pts;
     // The third anchor sets the channel width as a vertical offset.
