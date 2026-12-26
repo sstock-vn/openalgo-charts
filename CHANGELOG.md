@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Arrow keys can move a drawing by a tick and a bar.**
+  `DrawingControllerOptions.nudge: 'tick'` moves a selected data-space
+  drawing one price step (the pane's `minMove`) up or down and one bar left
+  or right, across gaps in the data, with or without Shift. A pinned drawing
+  still moves in pixels. Default `'pixel'`, as before.
 - **Position tools can be sized by the host.** `createPositionTool(id, name,
   long, { ratio, riskPx, widthPx, ticks })` builds a long or short position
   dropped with one click at that reward to risk, its stop in px or in ticks

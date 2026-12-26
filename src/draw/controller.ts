@@ -126,9 +126,9 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement'>>
+type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge'>>
   & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> }
-  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement'>;
+  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge'>;
 
 /** Every gesture on, and a host's choice over it. */
 const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
@@ -215,7 +215,7 @@ export class DrawingController {
       pasteOffsetBars: options.pasteOffsetBars ?? 2,
       pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
-      placement: options.placement,
+      placement: options.placement, nudge: options.nudge,
     };
     this._clipboard = new DrawingClipboard({
       ...(options.clipboard === undefined ? {} : { port: options.clipboard }),
@@ -1085,7 +1085,8 @@ export class DrawingController {
   /**
    * Move drawings by a screen distance, `dx` right and `dy` down in media px,
    * as one undo entry. Pixels rather than data units so an arrow key moves a
-   * shape the same visible amount on every pane and scale. Locked and
+   * shape the same visible amount on every pane and scale; with `nudge:
+   * 'tick'` only the direction counts (a bar, a price step). Locked and
    * read-only drawings stay put.
    */
   public nudge(ids: readonly string[], dxPx: number, dyPx: number): void {
@@ -1099,10 +1100,7 @@ export class DrawingController {
         if (frame !== null) d.viewportPoints = this._screen.shiftPinned(d, d.viewportPoints ?? [], dxPx, dyPx, frame);
         continue;
       }
-      d.points = d.points.map((p) => ({
-        time: this._screen.offsetTime(p.time, dxPx),
-        price: this._screen.offsetPrice(p.price, d.paneIndex, dyPx),
-      }));
+      d.points = d.points.map((p) => this._screen.nudgePoint(p, d.paneIndex, dxPx, dyPx, this._opts.nudge === 'tick'));
     }
     this._sync();
     for (const d of list) this._chart.emit('draw:update', { drawing: d });

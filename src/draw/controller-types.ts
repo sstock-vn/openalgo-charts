@@ -214,6 +214,14 @@ export interface DrawingControllerOptions {
   /** How a shape is placed. Every key defaults to placement before the option existed. Since 2.7.5. */
   placement?: DrawingPlacementStyle | undefined;
   /**
+   * What an arrow key (`nudge`) moves a data-space drawing by: `'pixel'`
+   * (default) the distance asked, `'tick'` one price step up or down (the
+   * pane's `minMove`, a pixel where it declares none) and one bar left or
+   * right, across gaps, whatever the distance. A pinned drawing moves in
+   * pixels either way. Since 2.7.5.
+   */
+  nudge?: 'pixel' | 'tick' | undefined;
+  /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.
    * `setOptions` merges it flag by flag.

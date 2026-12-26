@@ -138,6 +138,22 @@ export class DrawingScreen {
     return step !== undefined && step > 0 ? step : undefined;
   }
 
+  /**
+   * One nudge of an anchor: `dx` right and `dy` down in px, or with `byTick`
+   * one bar along and one price step up or down in the direction they give.
+   */
+  public nudgePoint(p: DrawingPoint, paneIndex: number, dx: number, dy: number, byTick: boolean): DrawingPoint {
+    if (!byTick) return { time: this.offsetTime(p.time, dx), price: this.offsetPrice(p.price, paneIndex, dy) };
+    const dl = this._chart.dataLayer as Partial<Pick<DataLayer, 'timeToIndexFloat' | 'indexToTimeFloat'>>;
+    const along = dx === 0 || typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function' ? NaN
+      : dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(p.time)) + Math.sign(dx));
+    const tick = this.tickSize(paneIndex);
+    return {
+      time: dx === 0 ? p.time : Number.isFinite(along) ? along : this.offsetTime(p.time, dx),
+      price: dy === 0 ? p.price : tick !== undefined ? p.price - Math.sign(dy) * tick : this.offsetPrice(p.price, paneIndex, Math.sign(dy)),
+    };
+  }
+
   /** Move a time right along the screen by `px`. */
   public offsetTime(time: number, px: number): number {
     if (px === 0) return time;
