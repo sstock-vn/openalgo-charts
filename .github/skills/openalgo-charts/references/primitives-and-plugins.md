@@ -52,6 +52,7 @@ interface IPrimitive {
   hitTest?(x: number, y: number, rc: PrimitiveRenderContext): PrimitiveHit | null;
   // The box, in hitTest's coordinates, outside which hitTest answers null; null: never hit.
   hitBounds?(rc: PrimitiveRenderContext): { left: number; top: number; right: number; bottom: number } | null;
+  axisMarks?(rc: PrimitiveRenderContext): AxisMarks | null; // since 2.7.5
   attached?(host: PrimitiveHost): void;
   detached?(): void;
 }
@@ -186,6 +187,10 @@ Namespacing convention used by the built-ins, one primitive, several targets:
 | `EventMarkers` | a unique caller `event.id` for a single event; a generated stable handle for anonymous events, duplicate IDs and clusters; details retain original event IDs |
 
 Record hit geometry during `draw` and read it in `hitTest`, that is how `PriceLine`, `BuySellButtons`, and `PaneLegend` stay in sync with what was actually painted, and it means a primitive that has not drawn yet correctly reports no hit.
+
+### Axis marks (`axisMarks`)
+
+Since 2.7.5 a primitive can put marks on the axes. `axisMarks(rc)` returns `AxisMarks`, `{ prices?, priceBand?, times?, timeBand? }`: `prices` are `{ price, text?, fill, ink }` tags in the price strip of the primitive's pane, `times` are `{ time, text?, fill, ink }` pills on the time strip under the bottom pane (whichever pane the primitive is on), and each band is `{ from, to, fill }`, a wash over that stretch of the strip. A mark without `text` is formatted as the crosshair readout is (the pane's price format, the chart's `timeFormatter` or zone). They paint on the overlay canvas, before the crosshair: its tags paint over them, and a price mark the crosshair tag would overlap is left out. `requestUpdate` from such a primitive also repaints the bottom pane's overlay. A primitive that throws contributes no marks; one without the method costs nothing.
 
 ### Hit boxes (`hitBounds`)
 

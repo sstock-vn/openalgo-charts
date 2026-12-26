@@ -9,6 +9,9 @@ import type { PriceScale } from '../scale/price-scale';
 import type { DataLayer } from '../model/data-layer';
 import type { Bar } from '../model/bar';
 import type { ChartTheme } from '../theme';
+import type { AxisMarks } from './axis-marks';
+
+export type { AxisMarks };
 
 export type ZOrder = 'bottom' | 'normal' | 'top';
 
@@ -107,6 +110,12 @@ export interface IPrimitive {
   /** Layer order vs series: 'bottom' (behind), 'normal' (over), 'top' (overlay). */
   zOrder(): ZOrder;
   draw(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext): void;
+  /**
+   * Optional: marks on the axes, painted on the overlay canvas under the
+   * crosshair's own tags, which win where they meet. Prices go in this
+   * primitive's pane, times on the chart's time axis. Since 2.7.5.
+   */
+  axisMarks?(rc: PrimitiveRenderContext): AxisMarks | null;
   /** Optional: expand the pane's autoscale range so this primitive isn't clipped. */
   autoscaleInfo?(): { min: number; max: number } | null;
   /**

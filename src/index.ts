@@ -203,7 +203,7 @@ export type { SeriesApi, PriceScaleId, PriceFormat, BarConfirmationOptions, Seri
 
 // primitives / plugin API
 export { bestHit } from './primitives/primitive';
-export type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, PrimitiveAnchor, PrimitivePlacement, ZOrder } from './primitives/primitive';
+export type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, PrimitiveAnchor, PrimitivePlacement, ZOrder } from './primitives/primitive';
 export { IndicatorFill } from './primitives/indicator-fill';
 export type { IndicatorFillOptions, FillPoint, FillGradient } from './primitives/indicator-fill';
 export { IndicatorDrawings } from './primitives/indicator-draws';

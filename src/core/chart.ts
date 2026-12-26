@@ -2215,6 +2215,7 @@ export class Chart {
       sessionClock: this._sessionClockOptions(),
       barCountdown: this._barCountdownOptions(),
       stackSlot: (entry: string) => this._primitives._stackSlot(paneIndex, entry),
+      axisTimeMarks: () => this._panes.flatMap((pane, i) => pane.axisMarks(this._renderContext(i))),
     };
   }
 

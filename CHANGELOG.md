@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Primitives can mark the axes.** `IPrimitive.axisMarks(rc)` returns price
+  tags for its pane's price strip, date pills for the time strip and a band
+  over either (`AxisMarks`). They paint on the overlay, under the crosshair's
+  own tags, which win where they meet. A chart without them paints as before.
 - **The widget passes drawing options through.** It built its drawing
   controller with none. `WidgetOptions.drawing` hands the controller its
   options at construction; `widget.draw.setOptions` changes them later. The
