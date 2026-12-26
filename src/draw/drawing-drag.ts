@@ -130,10 +130,12 @@ export class DrawingDrag {
       let moving = handle === null
         ? this._host._targets(this._host._selection).filter((m) => m.locked !== true && !readOnly(m))
         : [d];
-      // Alt on a body moves copies instead, and only once the pointer has
+      // The copy key (Alt, or Ctrl/Cmd under `'mod'`) on a body moves copies instead, and only once the pointer has
       // really travelled: a copy dropped by a jitter would sit unseen under
       // the drawing it copies.
-      const copy = handle === null && this._host._opts.gestures.dragCopy && p.modifiers?.alt === true;
+      const how = this._host._opts.gestures.dragCopy;
+      const copy = handle === null && how !== false
+        && (how === 'mod' ? p.modifiers?.ctrl === true || p.modifiers?.meta === true : p.modifiers?.alt === true);
       if (copy && !this._travelled(p)) return;
       // Snapshot once per gesture so undo restores the pre-drag position, not
       // an intermediate frame.

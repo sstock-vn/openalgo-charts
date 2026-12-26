@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Copy and add-to-selection keys are options.** `gestures.dragCopy: 'mod'`
+  copies a dragged drawing on Ctrl or Cmd instead of Alt;
+  `DrawingControllerOptions.selectAdditive: 'mod'` adds to the selection on
+  Ctrl or Cmd only, so a Shift click replaces it. Defaults as before.
 - **The magnets' reach is an option.** `DrawingControllerOptions.
   magnetRadius: { weak, strong }` in media px; defaults 8 and no limit, as
   before. `MagnetRadius` names the shape.

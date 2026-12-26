@@ -126,13 +126,13 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius'>>
+type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive'>>
   & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> }
-  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius'>;
+  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive'>;
 
 /** Every gesture on, and a host's choice over it. */
 const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
-  ({ ...base, ...Object.fromEntries(Object.entries(patch).filter(([key, on]) => key in base && typeof on === 'boolean')) });
+  ({ ...base, ...Object.fromEntries(Object.entries(patch).filter(([key, on]) => key in base && (typeof on === 'boolean' || (key === 'dragCopy' && (on === 'alt' || on === 'mod'))))) });
 const ALL_GESTURES: Required<DrawingGestureOptions> = { snapModifier: true, measure: true, boxSelect: true, dragCopy: true };
 
 export class DrawingController {
@@ -215,7 +215,7 @@ export class DrawingController {
       pasteOffsetBars: options.pasteOffsetBars ?? 2,
       pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
       defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
-      placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius,
+      placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius, selectAdditive: options.selectAdditive,
     };
     this._clipboard = new DrawingClipboard({
       ...(options.clipboard === undefined ? {} : { port: options.clipboard }),
@@ -1644,8 +1644,8 @@ export class DrawingController {
       this._placePoint(this._aimPoint({ time: p.time, price: p.price }, p.paneIndex), p.paneIndex);
       return;
     }
-    // Shift, Ctrl or Cmd adds to the selection.
-    const additive = (['shift', 'ctrl', 'meta'] as const).some(key => held(p, key));
+    // Shift, Ctrl or Cmd adds to the selection; Ctrl or Cmd only under `selectAdditive: 'mod'`.
+    const additive = (this._opts.selectAdditive === 'mod' ? ['ctrl', 'meta'] as const : ['shift', 'ctrl', 'meta'] as const).some(key => held(p, key));
     if (p.id !== null && p.id.startsWith('draw:')) {
       this.select(p.id.slice('draw:'.length).split('#')[0]!, additive); // a split has a first part
       return;

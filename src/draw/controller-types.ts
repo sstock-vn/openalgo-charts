@@ -228,6 +228,12 @@ export interface DrawingControllerOptions {
    */
   nudge?: 'pixel' | 'tick' | undefined;
   /**
+   * Which keys make a click on a drawing add it to the selection (or take it
+   * out): `'shift-or-mod'` (default) Shift, Ctrl or Cmd; `'mod'` Ctrl or Cmd
+   * only, and a Shift click then replaces the selection. Since 2.7.5.
+   */
+  selectAdditive?: 'shift-or-mod' | 'mod' | undefined;
+  /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.
    * `setOptions` merges it flag by flag.
@@ -266,8 +272,10 @@ export interface DrawingGestureOptions {
    * selection is copied, as a plain drag would move it, and each copy is the
    * user's own drawing, with no policy and no link lineage. A copy waits for
    * the pointer to travel three pixels, so a jitter leaves none behind.
+   * `'mod'` (since 2.7.5) copies on Ctrl or Cmd instead, and Alt then moves;
+   * `true` is `'alt'`.
    */
-  dragCopy?: boolean;
+  dragCopy?: boolean | 'alt' | 'mod';
 }
 
 /** How `DrawingController.setTool` arms a tool. */
