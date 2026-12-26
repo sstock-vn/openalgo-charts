@@ -117,6 +117,13 @@ Separators a filter leaves at an end or doubled are dropped; a hook that throws 
 no array leaves the built menu. The shared popup menu takes the same second level as
 `MenuRow.children`.
 
+Since 2.7.5 `WidgetOptions.editTextOnPlace?: boolean | { emptyCommit?: 'keep' | 'remove' }`
+opens the inline text editor on a drawing whose text is its content (text, notes) the moment
+the user places it (`draw:add` with `placed: true`), empty, with a translatable "Add text"
+placeholder. A commit with nothing typed keeps the drawing with its tool's text, or with
+`emptyCommit: 'remove'` deletes it; Escape on the fresh box counts as an empty commit. A paste,
+a duplicate or a host `add` opens nothing. Default false.
+
 Since 2.7.4 `WidgetOptions.contextMenuItems?: (event: ContextMenuEvent) => MenuEntry[]`
 appends host rows to the right-click menu (it is `ContextMenuHooks.items`, forwarded); a
 hook that throws adds none. `WidgetOptions.fullscreen?: boolean | HTMLElement` (default

@@ -22,6 +22,19 @@ export interface TextEditorOptions {
   id?: string;
   /** Runs once after the box is gone; `committed` is true when the text changed. */
   onDone?(committed: boolean): void;
+  /**
+   * The drawing was just placed: the box opens empty over an opaque plate
+   * (the tool's stand-in word is not the user's text), and Escape counts as
+   * an empty commit. Since 2.7.5.
+   */
+  startEmpty?: boolean;
+  /** Shown, dimmed, while the box is empty. Since 2.7.5. */
+  placeholder?: string;
+  /**
+   * What committing an empty box does: `'keep'` (default) leaves the drawing
+   * with its text as it was, `'remove'` deletes the drawing. Since 2.7.5.
+   */
+  emptyCommit?: 'keep' | 'remove';
 }
 
 export interface TextEditorHandle extends PanelHandle {
@@ -184,7 +197,8 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   // A box whose commit the controller would refuse is not offered.
   if (d.policy?.editable === false) return declined(ctx, widgetText(ctx, 'read-only'), opts.onDone);
   const tool = drawingToolOf(d.tool);
-  const fallback = tool?.defaultText?.value !== undefined && tool.defaultText.value !== '' ? tool.defaultText.value : widgetText(ctx, 'Text');
+  const fallback = opts.startEmpty === true && opts.placeholder ? opts.placeholder
+    : tool?.defaultText?.value !== undefined && tool.defaultText.value !== '' ? tool.defaultText.value : widgetText(ctx, 'Text');
   const t: TextLike = d.text ?? { value: '' };
   const size = t.fontSize ?? TEXT_SIZE;
   const font = fontOf(t, size);
@@ -199,7 +213,8 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   // further right when the rail is up.
   const off = boxIn(ctx.root, container);
 
-  const box = el(doc, 'div', 'oac-textedit');
+  const box = el(doc, 'div', 'oac-textedit' + (opts.startEmpty === true ? ' is-fresh' : ''));
+  if (opts.placeholder) box.dataset.placeholder = opts.placeholder;
   box.setAttribute('contenteditable', 'plaintext-only');
   box.setAttribute('spellcheck', 'false');
   box.setAttribute('role', 'textbox');
@@ -222,7 +237,7 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   s.whiteSpace = wrapping ? 'pre-wrap' : 'pre';
   if (wrapping) s.width = `${Math.ceil(frame.width)}px`;
   const original = t.value ?? '';
-  box.textContent = original;
+  box.textContent = opts.startEmpty === true ? '' : original;
 
   let settled = false;
   const settle = (committed: boolean): void => {
@@ -234,11 +249,18 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   const commit = (): void => {
     if (settled) return;
     const value = readEditable(box);
+    if (value === '' && (opts.startEmpty === true || opts.emptyCommit === 'remove')) {
+      // An empty box keeps what was there, or takes the drawing with it.
+      const removed = opts.emptyCommit === 'remove' && draw.get(d.id) !== undefined && draw.remove(d.id);
+      settle(removed);
+      return;
+    }
     const changed = value !== original;
     if (changed && draw.get(d.id) !== undefined) draw.update(d.id, { text: { ...(draw.get(d.id)?.text ?? { value: '' }), value } });
     settle(changed);
   };
-  const cancel = (): void => settle(false);
+  // A fresh drawing has no text of the user's to go back to.
+  const cancel = (): void => { if (opts.startEmpty === true) { box.textContent = ''; commit(); } else settle(false); };
 
   // The chart's pointer capture and the widget's chords both live outside
   // this box; nothing that happens inside it is theirs.

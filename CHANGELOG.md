@@ -6,6 +6,13 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A placed text drawing can open its editor at once.** Placing the text
+  tool or a note left the tool's stand-in word on the chart until the user
+  found the settings dialog. `editTextOnPlace` opens the inline editor on the
+  fresh drawing, empty, with an "Add text" placeholder; `{ emptyCommit:
+  'remove' }` deletes a drawing left empty. `draw:add` carries `placed: true`
+  when the user completed the drawing with a tool, so a host can tell a
+  placement from a paste, a duplicate, an undo or its own `add`.
 - **A host can arrange the right-click menu and group rows in submenus.**
   `contextMenuItems` could only append rows. `contextMenuArrange(entries,
   event)` gets every row, the host's included, and returns the menu to show:

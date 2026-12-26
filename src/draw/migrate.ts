@@ -113,6 +113,23 @@ export function migrateDrawings(input: unknown): DrawingsDocument {
   return { version: drawingsDocumentVersion(drawings), drawings, ...(groups.length ? { groups } : {}) };
 }
 
+/**
+ * A saved drawings document (an undo snapshot) with every drawing moved to the
+ * pane `map` names, and those whose pane `map` drops removed along with their
+ * group memberships. For a pane that moved or closed after the snapshot.
+ */
+export function remapDocumentPanes(value: string, map: (index: number) => number | null): string {
+  const document = migrateDrawings(JSON.parse(value));
+  document.drawings = document.drawings.filter(drawing => {
+    const pane = map(drawing.paneIndex);
+    if (pane === null) return false;
+    drawing.paneIndex = pane;
+    return true;
+  });
+  document.groups = migrateGroups(document.groups, document.drawings);
+  return JSON.stringify(document);
+}
+
 /** Ignore stale or malformed group records, with the first valid membership winning. */
 export function migrateGroups(input: unknown, drawings: readonly Drawing[]): DrawingGroup[] {
   if (!Array.isArray(input)) return [];

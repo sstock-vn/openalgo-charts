@@ -268,6 +268,11 @@ export interface DrawingChangeEvent {
 export interface DrawingEvent {
   drawing: Drawing;
   history?: true | undefined;
+  /**
+   * On `draw:add` only: the user completed this drawing with a tool. A paste,
+   * a duplicate, an undo or redo and a host's `add` leave it out. Since 2.7.5.
+   */
+  placed?: true | undefined;
 }
 
 /** Payload of `draw:copy`, `draw:cut`, `draw:paste` and `draw:preview`. */

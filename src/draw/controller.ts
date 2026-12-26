@@ -31,7 +31,7 @@ import { placeViewportAnchors, readOnly, sortByZIndex, type DrawingPointerKind }
 import { getDrawingTool, hasDrawingTool, viewportDrawingTool } from './registry';
 import { readViewportPoints } from './viewport';
 import { DrawingClipboard, cloneDrawing, freshCopy } from './clipboard';
-import { migrateDrawings, migrateGroups } from './migrate';
+import { migrateDrawings, migrateGroups, remapDocumentPanes } from './migrate';
 import { InputAnchors, type InputAnchorStep } from './input-anchors';
 import { DrawingScreen, type PaneProjection, type PointerSample } from './screen';
 import { magnetModeOf, magnetPoint, type SnapBar } from './snap';
@@ -164,6 +164,8 @@ export class DrawingController {
   private _strong = false;
   /** Placement mode as this controller last set it. */
   private _placing = false;
+  /** The next `add` completes a placement: its `draw:add` says `placed`. */
+  private _placed = false;
   /** The chart interval drawings are shown for; see `interval()`. */
   private _interval: string | null = null;
   /** The device behind the last pointer report, for target sizing. */
@@ -550,20 +552,9 @@ export class DrawingController {
     this._lastCursor = null;
     this._gestures.reset();
     this._linkedPreviews.clear();
-    const remapSnapshot = (value: string): string => {
-      const document = migrateDrawings(JSON.parse(value));
-      document.drawings = document.drawings.filter(drawing => {
-        const pane = map(drawing.paneIndex);
-        if (pane === null) return false;
-        drawing.paneIndex = pane;
-        return true;
-      });
-      document.groups = migrateGroups(document.groups, document.drawings);
-      return JSON.stringify(document);
-    };
     for (const entry of new Set([...this._history._undo, ...this._history._redo])) {
-      entry.before = remapSnapshot(entry.before);
-      entry.after = remapSnapshot(entry.after);
+      entry.before = remapDocumentPanes(entry.before, map);
+      entry.after = remapDocumentPanes(entry.after, map);
     }
     const removed: Drawing[] = [];
     this._drawings = this._drawings.filter(drawing => {
@@ -749,6 +740,8 @@ export class DrawingController {
    * user can take back, so it is not recorded.
    */
   public add(drawing: DrawingInput): Drawing {
+    const placed = this._placed;
+    this._placed = false;
     // Refused before anything is recorded: a bad viewport drawing is the
     // caller's mistake, and leaves no undo step behind.
     if (drawing.space === 'viewport' && (!viewportDrawingTool(drawing.tool) || readViewportPoints(drawing.viewportPoints) === null)) {
@@ -757,7 +750,7 @@ export class DrawingController {
     this._history._begin(!Object.values(drawing.policy ?? {}).includes(false));
     const created = this._insert(drawing);
     this._sync();
-    this._chart.emit('draw:add', { drawing: created });
+    this._chart.emit('draw:add', placed ? { drawing: created, placed } : { drawing: created });
     this._emitChange([created.id], 'add');
     return created;
   }
@@ -1531,6 +1524,7 @@ export class DrawingController {
     const viewportAnchors = this._toolSpace === 'viewport'
       ? this._screen.toViewport(pts, pane, { id: '', tool: tool.id, points: [], style: {}, paneIndex: pane, zIndex: 0, ...text })
       : null;
+    this._placed = true;
     const created = this.add(viewportAnchors === null
       ? { tool: tool.id, points: pts, style: {}, paneIndex: pane }
       : { tool: tool.id, points: [], space: 'viewport', viewportPoints: viewportAnchors, style: {}, paneIndex: pane });

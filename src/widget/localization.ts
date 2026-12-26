@@ -96,6 +96,7 @@ export type WidgetBuiltinMessage =
   | "The value could not be picked"
   | "Add a study to the chart"
   | "Add level"
+  | "Add text"
   | "Added {name}"
   | "Account"
   | "Accounts"

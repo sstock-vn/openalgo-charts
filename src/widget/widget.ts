@@ -37,7 +37,7 @@ import {
   type AsyncStorageLike, type OverlayOptions, type OverlayStack, type TipController, type StorageLike, type WidgetBus, type WidgetBusEvents, type WidgetContext, type WidgetDialogName,
 } from './context';
 import { defaultWidgetStore } from './storage'; import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
-import { flushLeaving } from './widget-storage'; import { EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
+import { flushLeaving } from './widget-storage'; import { attachEditing, EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
 import { storedTimeframePreferences, type TimeframePreferences } from './timeframe-preferences';
 import { ChartHistory } from './history';
 import { Keymap, type WidgetKeyOptions } from './keymap';
@@ -871,7 +871,7 @@ class WidgetImpl implements Widget {
     }
     // The right-click menu is the one dialog nothing in the chrome opens, so
     // the shell subscribes it to the chart itself.
-    this._cleanups.push(attachContextMenu(this.context, {
+    this._cleanups.push(attachEditing(this.context, options), attachContextMenu(this.context, {
       ...(options.onOrder ? { onOrder: options.onOrder } : {}), tradingCapabilities: options.tradingCapabilities, tradingMode: options.tradingMode, items: options.contextMenuItems, arrange: options.contextMenuArrange,
       ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}),
     }));

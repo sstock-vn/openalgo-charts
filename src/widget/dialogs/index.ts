@@ -173,6 +173,8 @@ export const DIALOG_CSS = `
 .oac-widget .oac-textedit { position: absolute; z-index: 70; box-sizing: border-box; margin: 0; outline: none; padding: 4px;
   border: 1px solid ${v('acc')}; border-radius: 4px; background: color-mix(in srgb, ${v('bg')} 58%, transparent);
   box-shadow: 0 0 0 3px ${v('ring-soft')}; caret-color: ${v('acc-2')}; cursor: text; overflow: hidden; }
+.oac-widget .oac-textedit.is-fresh { background: ${v('bg')}; }
+.oac-widget .oac-textedit:empty::before { content: attr(data-placeholder); color: ${v('faint')}; pointer-events: none; }
 
 /* Drawing properties */
 .oac-widget .oac-props { width: 340px; }

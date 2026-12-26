@@ -271,6 +271,8 @@ export class FakeText extends FakeNode {
   public constructor(doc: FakeDocument, data: string) { super(doc); this.nodeType = 3; this.data = data; }
   public override get textContent(): string { return this.data; }
   public override set textContent(v: string) { this.data = v; }
+  /** What the inline text editor reads a typed line back from. */
+  public get nodeValue(): string { return this.data; }
 }
 
 interface Compound { tag: string | null; id: string | null; classes: string[]; attrs: { name: string; value: string | null }[] }
