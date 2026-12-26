@@ -7,6 +7,8 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { registerIndicator, type Bar } from '../src/index';
 import { getDrawingTool, type DrawingInput } from '../src/draw/index';
 import { createWidget, type Widget } from '../src/widget/index';
+import { projectAnchors } from '../src/draw/layer';
+import { darkTheme } from '../src/theme';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
@@ -73,5 +75,19 @@ describe('drawings that span panes', () => {
     for (const ids of Object.values(painted(w))) expect(ids).toEqual(['v']);
     w.draw.remove('v');
     for (const ids of Object.values(painted(w))) expect(ids).toEqual([]);
+  });
+
+  it('puts the handle in the middle of every pane, whatever the anchor price reads there (TradingView)', () => {
+    const rc = (height: number) => ({
+      plotWidth: 800, plotHeight: height, dpr: 1, priceAxisWidth: 60, theme: darkTheme,
+      priceScale: { priceToY: (p: number) => 400 - p }, timeScale: { indexToX: (i: number) => i * 10 },
+      dataLayer: { timeToIndexFloat: () => 12 }, bars: () => [],
+    }) as never;
+    const line = { id: 'v', tool: 'vertical-line', paneIndex: 0, zIndex: 0, style: {}, points: [{ time: T0, price: 380 }] };
+    expect(projectAnchors(rc(400), line)).toEqual([expect.objectContaining({ x: 120, y: 200 })]);
+    // Another pane, whose scale would put the price far off its plot.
+    expect(projectAnchors(rc(120), line)).toEqual([expect.objectContaining({ x: 120, y: 60 })]);
+    // A tool that reads its anchor's height keeps it.
+    expect(projectAnchors(rc(400), { ...line, tool: 'horizontal-line' })[0]!.y).toBe(20);
   });
 });

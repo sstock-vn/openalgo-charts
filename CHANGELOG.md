@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The vertical line has a handle in the middle of every pane**, as
+  TradingView's; before, the handle sat where the anchor's price landed,
+  clamped to an edge in the other panes.
+
 - **The drawing toolbar takes a grip and a font size.** `DrawingToolbarItem`
   gains `'handle'` (drag a `'fixed'` bar; it keeps that spot across
   selections and reloads, in the widget's storage) and `'font-size'`
