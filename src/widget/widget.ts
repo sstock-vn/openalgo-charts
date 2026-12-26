@@ -51,7 +51,7 @@ import { applyTokens, themeMode, widgetTokens, type WidgetThemeName } from './to
 import { injectWidgetStyles } from './styles';
 import { mountDataStatus, type DataStatusHandle } from './data-status';
 import { attachContextMenu, mountIndicatorSettings, mountDrawingProperties, mountAlertsPanel, type MenuEntry, type OrderRequest, type PanelHandle } from './dialogs/index';
-import { mountObjectsPanel, createObjectsPanelContent } from './objects-panel';
+import { mountObjectsPanel, createObjectsPanelContent, type WidgetObjectsOptions } from './objects-panel';
 import { mountMobile, type MobileHandle, type MobileMode } from './mobile';
 import { mountDrawingToolbar, type DrawingToolbarHandle } from './drawing-toolbar';
 import type { DrawingToolbarConfig } from './drawing-toolbar-config';
@@ -111,7 +111,7 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions, WidgetEditingOptions {
+export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions, WidgetEditingOptions, WidgetObjectsOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /**
@@ -855,7 +855,7 @@ class WidgetImpl implements Widget {
       this._dock = mountPanelDock(this.context, stage, {
         data: host => mountDataWindow(this.context, host),
         objects: host => {
-          const content = createObjectsPanelContent(this.context);
+          const content = createObjectsPanelContent(this.context, { rows: options.objectsList?.rows ?? 'cards' });
           host.appendChild(content.element);
           return content;
         },
@@ -1209,9 +1209,9 @@ class WidgetImpl implements Widget {
 
   private _openObjects(anchor?: HTMLElement): boolean {
     if (this._destroyed) return false;
-    if (this._dock) { this._dock.open('objects'); return true; }
+    if (this._dock && this._opts.objectsList?.form !== 'dialog') { this._dock.open('objects'); return true; }
     if (this._objectsPanel?.isOpen()) { this._objectsPanel.el.focus(); return true; }
-    this._objectsPanel = mountObjectsPanel(this.context, anchor, { onClose: () => { this._objectsPanel = null; } });
+    this._objectsPanel = mountObjectsPanel(this.context, anchor, { ...this._opts.objectsList, onClose: () => { this._objectsPanel = null; } });
     return true;
   }
 

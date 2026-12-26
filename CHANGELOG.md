@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`WidgetOptions.objectsList`**: the objects list as TradingView's object
+  tree, a floating draggable dialog (`form: 'dialog'`) with create group and
+  close in its head, and one-line rows (`rows: 'compact'`) with lock, eye and
+  delete on hover. The panel with card rows stays the default.
+
 - **`RailOptions.favoritesBar`**: the starred tools in a floating,
   draggable bar over the chart, as TradingView's favourites toolbar, with a
   `'favorites-bar'` rail control; the spot and shown state are kept in the

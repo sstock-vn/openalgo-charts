@@ -566,6 +566,14 @@ ChartObjects` and `onClose`. The explicit model overrides optional
 missing-model error. Closing the panel releases only its subscription, and calls
 `onClose` once. The host retains ownership of the model.
 
+Since 2.7.5, `WidgetOptions.objectsList?: ObjectsListLook` (`{ form?: 'panel' | 'dialog'; rows?: 'cards' | 'compact' }`)
+shapes it as TradingView's object tree, and `ObjectsPanelOptions` takes the same two fields. `form: 'dialog'` opens a
+floating dialog centred on the widget, moved by its title bar, not modal, with create group (the selected drawings
+under a numbered "Group", `ObjectsPanelContent.groupSelected(name?)`) and close in its head and no footer; the widget
+opens it even when the dock is on. `rows: 'compact'` lists each object on one line, the tool's glyph and its name
+(`props.name` once renamed), with lock, show/hide and delete as icons on hover or focus; a click selects and a
+double-click opens the drawing's settings. The defaults are the panel and the card rows, as before.
+
 ```ts
 import { mountObjectsPanel } from 'openalgo-charts/widget';
 

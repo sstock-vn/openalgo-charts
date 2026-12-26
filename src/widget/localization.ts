@@ -105,6 +105,8 @@ export type WidgetBuiltinMessage =
   | "Show favorite drawing tools toolbar"
   | "Add to favorites"
   | "Remove from favorites"
+  | "Group {number}"
+  | "Create group of drawings"
   | "Current interval and above"
   | "Current interval and below"
   | "Current interval only"
