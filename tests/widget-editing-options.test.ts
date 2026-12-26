@@ -54,3 +54,19 @@ describe('contextMenuArrange', () => {
     expect(acts(root)).toContain('chart-fit');
   });
 });
+
+describe('drawing', () => {
+  it('drawing options reach the controller', () => {
+    const { w } = makeEditingWidget({ drawing: { historyLimit: 7, labelPlaceholder: 'Add text' } });
+    const opts = (w.draw as unknown as { _opts: { historyLimit: number; labelPlaceholder?: string } })._opts;
+    expect(opts.historyLimit).toBe(7);
+    expect(opts.labelPlaceholder).toBe('Add text');
+  });
+
+  it('absent leaves the controller at its defaults', () => {
+    const { w } = makeEditingWidget();
+    const opts = (w.draw as unknown as { _opts: { historyLimit: number; labelPlaceholder?: string } })._opts;
+    expect(opts.historyLimit).toBe(50);
+    expect(opts.labelPlaceholder).toBeUndefined();
+  });
+});

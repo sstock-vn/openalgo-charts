@@ -37,7 +37,7 @@ import {
   type AsyncStorageLike, type OverlayOptions, type OverlayStack, type TipController, type StorageLike, type WidgetBus, type WidgetBusEvents, type WidgetContext, type WidgetDialogName,
 } from './context';
 import { defaultWidgetStore } from './storage'; import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
-import { flushLeaving } from './widget-storage'; import { attachEditing, EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
+import { flushLeaving } from './widget-storage'; import { attachEditing, drawingOptions, EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
 import { storedTimeframePreferences, type TimeframePreferences } from './timeframe-preferences';
 import { ChartHistory } from './history';
 import { Keymap, type WidgetKeyOptions } from './keymap';
@@ -808,7 +808,7 @@ class WidgetImpl implements Widget {
     this._series = this.chart.addSeries((transform === null ? this._chartType : getSeriesTransform(transform.type).renderer) as SeriesType,
       transform === null ? {} : { transform });
     this._publishDataContext();
-    this.draw = new DrawingController(this.chart, {});
+    this.draw = new DrawingController(this.chart, drawingOptions(options));
     // Before the alerts and before the saved layout lands: the drawings on the
     // chart are the current instrument's from the first moment anything reads them.
     this.instrumentDrawings = options.drawingScope === 'chart' ? null : scopeDrawings.call(this as unknown as PersistHost, saved);

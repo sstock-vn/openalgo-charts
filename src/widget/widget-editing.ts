@@ -5,7 +5,7 @@
  * to the widget's behaviour before it existed.
  */
 import type { ContextMenuEvent } from 'openalgo-charts';
-import type { DrawingEvent } from 'openalgo-charts/draw';
+import type { DrawingControllerOptions, DrawingEvent } from 'openalgo-charts/draw';
 import { drawingToolOf, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import type { MenuEntry } from './dialogs/context-menu';
@@ -37,10 +37,26 @@ export interface WidgetEditingOptions {
    * Since 2.7.5.
    */
   clickSelectedEditsText?: boolean;
+  /**
+   * The drawing controller's options (magnet, selection look, placement,
+   * nudge and the rest), handed to it when the widget builds it. Change them
+   * later on the controller itself: `widget.draw.setOptions(...)`. The
+   * clipboard port stays the controller's own default, and the magnet and
+   * stay-in-drawing-mode switches stay the rail's, which keeps the user's
+   * last choice of each. Since 2.7.5.
+   */
+  drawing?: Omit<DrawingControllerOptions, 'clipboard'>;
 }
 
 /** The keys above, which the shell keeps out of the chart's options. */
-export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+
+/** What the widget builds its drawing controller with: the host's options, without a clipboard port. */
+export function drawingOptions(options: WidgetEditingOptions): DrawingControllerOptions {
+  const { clipboard: _port, ...rest } = (options.drawing ?? {}) as DrawingControllerOptions;
+  void _port;
+  return rest;
+}
 
 /** Wires the options above that act on chart events; returns the unsubscriber. */
 export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions): () => void {

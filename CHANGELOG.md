@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The widget passes drawing options through.** It built its drawing
+  controller with none. `WidgetOptions.drawing` hands the controller its
+  options at construction; `widget.draw.setOptions` changes them later. The
+  magnet and stay-in-drawing-mode switches remain the rail's.
 - **A label is edited where it is painted.** `clickSelectedEditsText` makes a
   click on the one selected drawing open its text in place: a note's content,
   or the label of a line or shape, the box turned along a line. The inline
