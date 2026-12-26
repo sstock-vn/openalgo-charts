@@ -265,6 +265,19 @@ All notable changes to OpenAlgo Charts.
   searched for `pg`. `SymbolSearchDialogOptions.selectInitial: false` puts the
   caret after the initial text; quick entry uses it. Default true, as before.
 
+### Size
+
+Budgets move only to the measured build. The base engine is 143.37 kB
+Brotli, 528 bytes more, for primitive axis marks and the held-drag cursor
+(base + trade 160.66 kB; base classic script 143.50 kB). The draw tier is
+66.83 kB, 2.75 kB more, for the selection marks, virtual handles, placement
+modes, tick nudge and the new controller options. The widget tier is
+140.99 kB, 3.14 kB more, for the toolbar layout, the colour picker look, the
+properties layout and Ok/Cancel, text on placement and the label editor;
+its first-use parts are 21.07 kB. The widget terminal is 397.19 kB, all tiers
+460.86 kB, the nine classic scripts 474.10 kB and the widget classic script
+154.09 kB. The chart-only import is 91,435 bytes, 700 more.
+
 ## 2.7.5
 
 2026-11-24
