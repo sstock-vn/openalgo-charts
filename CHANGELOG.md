@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The drawing toolbar takes a grip and a font size.** `DrawingToolbarItem`
+  gains `'handle'` (drag a `'fixed'` bar; it keeps that spot across
+  selections and reloads, in the widget's storage) and `'font-size'`
+  (`TOOLBAR_FONT_SIZES` for drawings whose schema has `text.fontSize`).
+
 - **The parallel channel has TradingView's six handles.** Both ends of both
   lines and both middles: an end of the second line moves that end of the
   channel with the width kept; the base's middle moves the base alone,

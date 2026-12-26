@@ -10,11 +10,11 @@ import type { WidgetContext } from './context';
 import { colorPickerLook, createColorPicker, type ColorPickerHandle } from './color-picker';
 import { button, el } from './form';
 import { widgetText, type WidgetBuiltinMessage } from './localization';
-import type { MenuRow } from './menu';
+import { openMenu, type MenuRow } from './menu';
 import type { DrawingAction } from './drawing-actions';
 
 /** A control of the toolbar, or `'|'` for a separator. Since 2.7.5. */
-export type DrawingToolbarItem = 'line-color' | 'text-color' | 'fill' | 'width' | 'style' | 'settings' | 'lock' | 'delete' | 'more' | '|';
+export type DrawingToolbarItem = 'handle' | 'line-color' | 'text-color' | 'fill' | 'width' | 'style' | 'font-size' | 'settings' | 'lock' | 'delete' | 'more' | '|';
 
 /** A row of the toolbar's "more" menu; `order` is a submenu. Since 2.7.5. */
 export type DrawingToolbarMoreItem = 'properties' | 'clone' | 'copy' | 'hide' | 'order' | 'templates';
@@ -30,6 +30,9 @@ export interface DrawingToolbarConfig {
   /** The rows of the "more" menu, in order. Default: today's rows. */
   moreItems?: readonly DrawingToolbarMoreItem[];
 }
+
+/** The text sizes the font-size menu offers, in px (TradingView's list). */
+export const TOOLBAR_FONT_SIZES: readonly number[] = [10, 11, 12, 14, 16, 20, 24, 28, 32, 40];
 
 /** Today's controls, in today's order. */
 export const DEFAULT_TOOLBAR_ITEMS: readonly DrawingToolbarItem[] = ['line-color', 'width', 'style', '|', 'lock', 'delete', '|', 'more'];
@@ -70,6 +73,29 @@ export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly Dr
     nodes[spec.item] = picker.el;
     focus[spec.item] = picker.trigger;
   }
+  let fontSize: HTMLButtonElement | null = null;
+  let fontNow: unknown;
+  if (items.includes('font-size')) {
+    const sizeButton = button(doc, { label: '', onClick: () => {
+      openMenu(ctx, sizeButton, TOOLBAR_FONT_SIZES.map((size) => ({
+        label: String(size), on: fontNow === size, onSelect: () => { setField('text.fontSize', size); },
+      })), { ariaLabel: widgetText(ctx, 'Font size') });
+    } });
+    sizeButton.classList.add('oac-drawbar__width');
+    sizeButton.setAttribute('aria-haspopup', 'menu');
+    sizeButton.dataset.drawbar = 'font-size';
+    fontSize = sizeButton;
+    nodes['font-size'] = sizeButton;
+    focus['font-size'] = sizeButton;
+  }
+  if (items.includes('handle')) {
+    // The grip a fixed bar is dragged by (drawing-toolbar-spot.ts); not a tab stop, as TradingView's is not.
+    const grip = el(doc, 'span', 'oac-drawbar__handle');
+    grip.dataset.drawbar = 'handle';
+    grip.setAttribute('aria-hidden', 'true');
+    grip.title = widgetText(ctx, 'Move');
+    nodes.handle = grip;
+  }
   if (items.includes('settings')) {
     const gear = button(doc, { label: widgetText(ctx, 'Settings...'), icon: 'settings', iconOnly: true, onClick: openProperties });
     gear.dataset.drawbar = 'settings';
@@ -88,6 +114,16 @@ export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly Dr
         if (now !== undefined) picker.write(now);
         picker.trigger.disabled = why !== null;
         picker.trigger.title = why === null ? label : `${label} (${why})`;
+      }
+      if (fontSize !== null) {
+        const field = fields.get('text.fontSize');
+        fontSize.hidden = field === undefined;
+        if (field !== undefined) {
+          fontNow = valueOf(field);
+          fontSize.textContent = fontNow === undefined ? widgetText(ctx, 'mixed') : String(fontNow);
+          fontSize.disabled = why !== null;
+          fontSize.setAttribute('aria-label', widgetText(ctx, 'Font size'));
+        }
       }
     },
     destroy: () => { for (const { picker } of pickers) picker.destroy(); },

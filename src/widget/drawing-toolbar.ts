@@ -28,6 +28,7 @@ import { widgetText } from './localization';
 import { openMenu, type MenuRow } from './menu';
 import { commonSchema, mountDrawingProperties, resolvedDrawingValues } from './dialogs/drawing-properties';
 import { chartContainer } from './dialogs/text-editor';
+import { fixedToolbarSpot } from './drawing-toolbar-spot';
 import { templateMenuRows, type DrawingTemplates } from './drawing-templates';
 import { formatColor, parseColor } from './tokens';
 import {
@@ -172,6 +173,9 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
   const items = cfg.items ?? DEFAULT_TOOLBAR_ITEMS;
   const extras = toolbarExtras(ctx, id, items, setField, () => { mountDrawingProperties(ctx, undefined, { ids: ids.slice() }); });
   bar.append(...layoutToolbar(doc, items, { 'line-color': color.el, width, style, lock, delete: remove, more, ...extras.nodes }));
+  // A fixed bar dragged by its grip keeps that spot (relative to the chart frame), in the widget's storage.
+  const spotOf = fixedToolbarSpot({ doc, storage: ctx.storage, fixed: cfg.position === 'fixed', grip: extras.nodes.handle, bar,
+    frame: () => { const box = container(); return box === null ? null : boxIn(host, box); }, place: () => { place(); } });
   for (const [name, node] of [['color', colorTrigger], ['width', width], ['style', style], ['lock', lock], ['delete', remove], ['more', more]] as const) {
     node.dataset.drawbar = name;
   }
@@ -335,7 +339,9 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     const maxY = Math.max(minY, frame.bottom - PAD - h);
     let x: number;
     let y: number;
-    if (cfg.position === 'fixed' || !Number.isFinite(left)) {
+    const spot = spotOf.spot();
+    if (spot !== null) ({ x, y } = { x: frame.left + spot.x, y: frame.top + spot.y });
+    else if (cfg.position === 'fixed' || !Number.isFinite(left)) {
       // Pinned by the host, or nothing of the selection on screen (a folded pane): the top of the chart, still reachable.
       ({ x, y } = fixedSpot(frame, w, PAD));
     } else {
@@ -412,6 +418,7 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
       observer?.disconnect();
       color.destroy();
       extras.destroy();
+      spotOf.detach();
       bar.removeEventListener('pointerdown', stop);
       bar.removeEventListener('dblclick', stop);
       bar.remove();
@@ -426,6 +433,9 @@ export const DRAWING_TOOLBAR_CSS = `
 .oac-widget .oac-drawbar .oac-btn { height: 28px; }
 .oac-widget .oac-drawbar .oac-sep { height: 18px; margin: 0 3px; }
 .oac-widget .oac-drawbar__color { margin: 0 2px; }
+.oac-widget .oac-drawbar__handle { align-self: stretch; width: 10px; margin: -3px 0 -3px -3px; cursor: grab; border-radius: 4px 0 0 4px;
+  background: radial-gradient(circle, var(--oac-tx-2, #9598a1) 1px, transparent 1.5px) 1px 2px / 4px 4px; opacity: .7; }
+.oac-widget .oac-drawbar__handle:active { cursor: grabbing; }
 .oac-widget .oac-drawbar__width { min-width: 44px; padding: 0 7px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--oac-tx); }
 .oac-widget .oac-drawbar .is-mixed { color: var(--oac-mut); font-style: italic; }
 .oac-widget .oac-drawbar .oac-btn[aria-pressed="mixed"] { border-color: var(--oac-on-bd); border-style: dashed; }

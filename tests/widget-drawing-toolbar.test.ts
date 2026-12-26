@@ -444,6 +444,55 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
     expect(all[all.length - 1]!.id).toBe(a.id);
   });
 
+  it('text tool shows its font size, and a size from the menu writes text.fontSize', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['text-color', 'font-size', 'lock'] } });
+    const t = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { content: 'hi' }, points: [{ time: bars[20].time, price: bars[20].low }] } as never);
+    w.draw.select(t.id);
+    expect(names(root)).toContain('font-size');
+    control(root, 'font-size').click();
+    menuRow(root, '20').click();
+    expect((w.draw.get(t.id)!.text as { fontSize?: number }).fontSize).toBe(20);
+    // A rectangle's text sits in its schema too; a brush stroke has none, so the item stands down.
+    const stroke = w.draw.add({ tool: 'brush', paneIndex: 0, style: {},
+      points: [{ time: bars[20].time, price: bars[20].low }, { time: bars[22].time, price: bars[22].high }, { time: bars[24].time, price: bars[24].low }] });
+    w.draw.select(stroke.id);
+    expect(names(root)).not.toContain('font-size');
+  });
+
+  it('drag handle moves a fixed toolbar and the spot persists', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+    const layout = { drawingToolbar: { position: 'fixed', items: ['handle', 'line-color', 'lock'] }, persist: 'spot-test', storage } as const;
+    const first = make(layout as unknown as WidgetOptions);
+    const chartEl = first.root.querySelector('.oac-chart') as FakeElement;
+    chartEl.parentElement!.rect = { left: 0, top: 40, width: 1000, height: 576 };
+    chartEl.rect = { left: 42, top: 40, width: 900, height: 560 };
+    bar(first.root).offsetWidth = 120;
+    bar(first.root).offsetHeight = 36;
+    first.w.draw.select(line(first.w).id);
+    const grip = control(first.root, 'handle');
+    expect(grip).not.toBeNull();
+    const at = [parseFloat(String(bar(first.root).style.left)), parseFloat(String(bar(first.root).style.top))];
+    fire(grip, 'pointerdown', { clientX: 500, clientY: 20, button: 0, buttons: 1 });
+    fire(first.doc as never, 'pointermove', { clientX: 400, clientY: 120, buttons: 1 });
+    fire(first.doc as never, 'pointerup', { clientX: 400, clientY: 120 });
+    const moved = [parseFloat(String(bar(first.root).style.left)), parseFloat(String(bar(first.root).style.top))];
+    expect(moved).toEqual([at[0]! - 100, at[1]! + 100]);
+    // Another selection keeps the spot.
+    first.w.draw.select(line(first.w, {}, 30, 60).id);
+    expect([parseFloat(String(bar(first.root).style.left)), parseFloat(String(bar(first.root).style.top))]).toEqual(moved);
+    // And the widget's storage brings it back for the next widget on the same store.
+    first.w.destroy();
+    const second = make(layout as unknown as WidgetOptions);
+    const el2 = second.root.querySelector('.oac-chart') as FakeElement;
+    el2.parentElement!.rect = { left: 0, top: 40, width: 1000, height: 576 };
+    el2.rect = { left: 42, top: 40, width: 900, height: 560 };
+    bar(second.root).offsetWidth = 120;
+    bar(second.root).offsetHeight = 36;
+    second.w.draw.select(line(second.w).id);
+    expect([parseFloat(String(bar(second.root).style.left)), parseFloat(String(bar(second.root).style.top))]).toEqual(moved);
+  });
+
   it('fixed toolbar stays put while the drawing pans', () => {
     const { w, root } = make({ drawingToolbar: { position: 'fixed' } });
     w.draw.select(line(w).id);
