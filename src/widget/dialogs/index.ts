@@ -122,6 +122,11 @@ export const DIALOG_CSS = `
 .oac-widget .oac-inline__item--off > .oac-inline__label { color: ${v('faint')}; cursor: not-allowed; }
 .oac-widget .oac-row--inline .oac-select, .oac-widget .oac-row--inline select { width: auto; }
 .oac-widget .oac-row--inline input[type=text] { width: 96px; }
+.oac-widget .oac-toggle { min-width: ${v('ctl-h')}; height: ${v('ctl-h')}; padding: 0 6px; border: 1px solid ${v('bd')}; border-radius: ${v('radius')};
+  background: ${v('bg')}; color: ${v('tx')}; font: inherit; cursor: pointer; }
+.oac-widget .oac-toggle[data-toggle=B] { font-weight: 700; }
+.oac-widget .oac-toggle[data-toggle=I] { font-style: italic; font-family: serif; }
+.oac-widget .oac-toggle[aria-pressed=true] { background: ${v('on-bg')}; border-color: ${v('on-bd')}; color: ${v('tx-strong')}; }
 
 /* Tab lists: a rail down the left of a settings dialog, or a row above a form. */
 .oac-widget .oac-tabs { min-width: 0; display: flex; gap: 2px; }

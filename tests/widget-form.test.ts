@@ -468,6 +468,32 @@ suite('controlsFromFields', () => {
   });
 });
 
+suite('bold and italic toggles (H6.6)', () => {
+  it('put the text size, bold and italic on one row, bold and italic as pressed buttons', () => {
+    const fields: SettingsField[] = [
+      { path: 'text.fontSize', label: 'Font size', kind: 'number', min: 6, max: 96, step: 1, group: 'text' },
+      { path: 'text.bold', label: 'Bold', kind: 'boolean', group: 'text' },
+      { path: 'text.italic', label: 'Italic', kind: 'boolean', group: 'text' },
+    ];
+    const c = controlsFromFields(fields);
+    expect(c.map((x) => x.toggle)).toEqual([undefined, 'B', 'I']);
+    expect(new Set(c.map((x) => x.inline)).size).toBe(1);
+    const d = doc();
+    const host = d.createElement('div');
+    const changes: Array<[string, unknown]> = [];
+    renderForm(host, c, { values: { 'text.fontSize': 12, 'text.bold': true }, idPrefix: 't', onChange: (k, v) => changes.push([k, v]) });
+    const root = host as unknown as FakeElement;
+    expect(root.querySelectorAll('.oac-row').length).toBe(1);
+    const [bold, italic] = root.querySelectorAll('button.oac-toggle');
+    expect([bold!.textContent, italic!.textContent]).toEqual(['B', 'I']);
+    expect([bold!.getAttribute('aria-pressed'), italic!.getAttribute('aria-pressed')]).toEqual(['true', 'false']);
+    expect(italic!.getAttribute('aria-label')).toBe('Italic');
+    italic!.click();
+    expect(changes).toEqual([['text.italic', true]]);
+    expect(italic!.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
 suite('renderForm', () => {
   const controls: FormControl[] = [
     { key: 'a.on', kind: 'boolean', label: 'Switch', group: 'One' },

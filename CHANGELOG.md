@@ -11,6 +11,8 @@ All notable changes to OpenAlgo Charts.
   selections and reloads, in the widget's storage) and `'font-size'`
   (`TOOLBAR_FONT_SIZES` for drawings whose schema has `text.fontSize`).
   Each row of the width menu pictures its width (`MenuRow.iconStroke`).
+- **Bold and italic are B and I buttons** on the text size's row of the
+  drawing properties dialog, as TradingView's (`FormControl.toggle`).
 
 - **The parallel channel has TradingView's six handles.** Both ends of both
   lines and both middles: an end of the second line moves that end of the

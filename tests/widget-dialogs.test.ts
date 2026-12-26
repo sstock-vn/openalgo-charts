@@ -569,7 +569,8 @@ describe('mountDrawingProperties', () => {
     const shared = commonSchema(['trend-line', 'rectangle']).fields.map((f) => f.path);
     expect(shared).toContain('style.color');
     expect(shared).not.toContain('style.fillColor');
-    expect(rig.qa('.oac-row').map((r) => r.dataset.key)).toEqual(shared);
+    // The font, bold and italic share the text size's row (H6.6).
+    expect(rig.qa('.oac-row').map((r) => r.dataset.key)).toEqual(shared.filter((p) => !['text.fontFamily', 'text.bold', 'text.italic'].includes(p)));
     const width = rig.q('#oac-props-style-lineWidth') as FakeElement;
     width.value = '3';
     width.fire('change');
