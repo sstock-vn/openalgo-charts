@@ -406,6 +406,13 @@ All notable changes to OpenAlgo Charts.
 
 ### Fixed
 
+- **Closing an inline text editor no longer throws.** A browser blurs a
+  focused field while it removes it; the editor's blur commits and closes
+  its own panel, so the overlay's removal threw NotFoundError, and Escape
+  committed the edit instead of cancelling it. The overlay stack now blurs
+  the field before taking its node out and removes only what is still
+  attached, and the editor's own Escape cancels before the panel closes.
+
 - **A press-drag placement previews while the pointer is held.** The chart
   replays a press-drag-release as two clicks only on release, so nothing
   showed until then. A press with a shape's tool armed now puts its first

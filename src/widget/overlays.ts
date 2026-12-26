@@ -57,6 +57,19 @@ export interface OverlayStack {
 }
 
 /**
+ * Take an overlay out once. A browser blurs a focused field while it removes
+ * it, and a blur handler that takes the node out itself (an inline editor's
+ * commit closing its panel) made that removal throw NotFoundError. So the
+ * field is blurred first, on an intact tree, and only what is still attached
+ * is removed.
+ */
+function detach(entry: OverlayEntry, focused: HTMLElement | null): void {
+  focused?.blur();
+  if (entry.el.parentNode !== null) entry.el.remove();
+  if (entry.scrim?.parentNode != null) entry.scrim.remove();
+}
+
+/**
  * One stack per widget. Each module opens and closes its own panel; what none
  * of them can know is what else is open. The stack knows: Escape closes only
  * the newest thing, Tab stays inside it, a press outside closes a popover but
@@ -75,8 +88,7 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
     if (i >= 0) stack.splice(i, 1);
     const active = doc.activeElement as HTMLElement | null;
     const inside = active !== null && entry.el.contains(active);
-    entry.el.remove();
-    entry.scrim?.remove();
+    detach(entry, inside ? active : null);
     entry.opts.anchor?.setAttribute('aria-expanded', 'false');
     // Only when focus was still in the overlay, or was lost with it: a click
     // that opened something else has already decided where focus goes next.

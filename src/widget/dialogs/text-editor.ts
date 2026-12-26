@@ -325,8 +325,9 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   }
 
   // Not dismissed by an outside press: the press blurs the box, and blur is
-  // the commit. Escape through the stack is the cancel.
-  const handle = openPanel(ctx, box, { placement: 'below', modal: false, dismissOnOutside: false, initialFocus: box }, cancel);
+  // the commit. Nor by the stack's Escape: closing the panel first would blur
+  // the box, which commits; the box's own Escape cancels, then closes it.
+  const handle = openPanel(ctx, box, { placement: 'below', modal: false, dismissOnOutside: false, dismissOnEscape: false, initialFocus: box }, cancel);
 
   // Caret at the end: a click on the text is how the edit began, and the
   // usual next keystroke continues it.

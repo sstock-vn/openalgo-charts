@@ -776,6 +776,27 @@ describe('mountTextEditor', () => {
     expect(h2.isOpen()).toBe(false);
   });
 
+  it('cancels on Escape and closes once when removal blurs the box, as a browser does', () => {
+    const rig = makeRig();
+    const t = text(rig.draw, 'Kept');
+    const done: boolean[] = [];
+    mountTextEditor(rig.ctx, undefined, { id: t.id, onDone: (c) => done.push(c) });
+    const box = rig.q('.oac-textedit') as FakeElement;
+    // A browser fires blur while it removes a focused node, and throws if that blur took the node out.
+    const native = box.remove.bind(box);
+    box.remove = (): void => {
+      if (box.parentNode === null) return;
+      if (rig.dom.doc.activeElement === box) box.blur();
+      if (box.parentNode === null) throw new Error('NotFoundError');
+      native();
+    };
+    box.textContent = 'Discarded';
+    expect(() => escape(rig)).not.toThrow();
+    expect(rig.draw.get(t.id)?.text?.value).toBe('Kept');
+    expect(done).toEqual([false]);
+    expect(rig.stack.size()).toBe(0);
+  });
+
   it('keeps every key inside the box, and commits on Ctrl+Enter', () => {
     const rig = makeRig();
     const t = text(rig.draw, 'A');
