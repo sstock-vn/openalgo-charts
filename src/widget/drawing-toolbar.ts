@@ -22,7 +22,7 @@ import type { Drawing, SettingsField } from 'openalgo-charts/draw';
 import { boxIn, drawingToolOf, editableIds, historyStep, type WidgetContext } from './context';
 import { drawingActionState, runDrawingAction, type DrawingAction } from './drawing-actions';
 import { commandChord } from './keymap';
-import { createColorPicker } from './color-picker';
+import { colorPickerLook, createColorPicker } from './color-picker';
 import { button, chromeGlyph, el } from './form';
 import { widgetText } from './localization';
 import { openMenu, type MenuRow } from './menu';
@@ -146,7 +146,7 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
 
   // ── controls ───────────────────────────────────────────────────────────
   const color = createColorPicker(doc, {
-    id: `${id}-color`, label: widgetText(ctx, 'Color'), value: '#000000', translate: ctx.translate,
+    ...colorPickerLook(ctx), id: `${id}-color`, label: widgetText(ctx, 'Color'), value: '#000000', translate: ctx.translate,
     openOverlay: ctx.openOverlay, onChange: (value) => { setField('style.color', value); },
   });
   color.el.classList.add('oac-drawbar__color');

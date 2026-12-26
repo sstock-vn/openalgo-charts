@@ -27,7 +27,7 @@ import { chromeIconSvg, CHROME_ICON_STROKE } from 'openalgo-charts/draw';
 import type { SettingsField } from 'openalgo-charts/draw';
 import { boxIn, glyph, h, type OverlayOptions } from './context';
 import { widgetText, type WidgetTranslationOptions } from './localization';
-import { createColorPicker, type ColorPickerOptions } from './color-picker';
+import { createColorPicker, type ColorPickerLook, type ColorPickerOptions } from './color-picker';
 import { inputStates } from './input-conditions';
 
 // ── the unified control model ─────────────────────────────────────────────
@@ -73,6 +73,8 @@ export interface FormOptions extends WidgetTranslationOptions {
   values: FormValues;
   /** Shared overlay owner for nested colour pickers. */
   openOverlay?: ColorPickerOptions['openOverlay'];
+  /** How its colour pickers look. Since 2.7.5. */
+  colorPicker?: ColorPickerLook | undefined;
   /** Every edit, with the value in the control's declared type. */
   onChange(key: string, value: unknown): void;
   /**
@@ -844,7 +846,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
       }
       case 'color': {
         const picker = createColorPicker(doc, {
-          id: idFor(key), label: spec.label, value, live: opts.live, translate: opts.translate,
+          ...opts.colorPicker, id: idFor(key), label: spec.label, value, live: opts.live, translate: opts.translate,
           openOverlay: opts.openOverlay, onChange: next => emit(key, next),
         });
         disposers.push(picker.destroy);

@@ -64,7 +64,49 @@ function remember(hex: string): void {
   recent.length = Math.min(recent.length, RECENT_LIMIT);
 }
 
-export interface ColorPickerOptions extends WidgetTranslationOptions {
+/**
+ * How every colour picker of a widget looks (`WidgetOptions.colorPicker`).
+ * Since 2.7.5.
+ */
+export interface ColorPickerLook {
+  /** The swatches, in order. Default the built-in ten. */
+  palette?: readonly string[] | undefined;
+  /** Swatches per row (default 5); past five they shrink to fit. */
+  columns?: number | undefined;
+  /**
+   * `'auto'` (default) shows the opacity slider only for a colour that
+   * already carries alpha; `'always'` shows it for every colour, and a hex
+   * colour given an opacity under 100% is written as rgba.
+   */
+  opacity?: 'auto' | 'always' | undefined;
+  /**
+   * The way to a colour outside the palette: `'native'` (default) a full
+   * width button that opens the system picker, `'add'` a plus swatch after
+   * the palette that does the same, `false` none.
+   */
+  custom?: 'native' | 'add' | false | undefined;
+  /** Ring the swatch of the current colour. Default false. */
+  markCurrent?: boolean | undefined;
+}
+
+/**
+ * The look set for a widget's pickers, kept beside its context so a custom
+ * context, which carries no such field, needs nothing new.
+ */
+const looks = new WeakMap<object, ColorPickerLook>();
+
+/** Give every picker the widget at `ctx` opens the look `look` (`WidgetOptions.colorPicker`). */
+export function setColorPickerLook(ctx: object, look: ColorPickerLook | undefined): void {
+  if (look === undefined) looks.delete(ctx);
+  else looks.set(ctx, look);
+}
+
+/** The look for pickers opened from `ctx`: empty when the widget set none. */
+export function colorPickerLook(ctx: object): ColorPickerLook {
+  return looks.get(ctx) ?? {};
+}
+
+export interface ColorPickerOptions extends WidgetTranslationOptions, ColorPickerLook {
   id: string;
   label: string;
   value: unknown;
@@ -82,6 +124,34 @@ export interface ColorPickerHandle {
   read(): unknown;
   write(value: unknown): void;
   destroy(): void;
+}
+
+/** Ring the swatch of the colour in force. */
+function markCurrent(choice: HTMLElement): void {
+  choice.classList.add('is-current');
+  choice.setAttribute('aria-current', 'true');
+}
+
+/** Shape the popover and the custom button by the host's look; returns the swatches to offer. */
+function applyLook(look: ColorPickerLook, doc: Document, popup: HTMLElement, customName: string, onCustom: () => void): { custom: HTMLButtonElement; colors: readonly string[] } {
+  const custom = doc.createElement('button');
+  custom.className = 'oac-color__custom';
+  custom.type = 'button';
+  custom.textContent = customName;
+  custom.addEventListener('click', onCustom);
+  const columns = look.columns !== undefined && Number.isInteger(look.columns) && look.columns > 0 ? look.columns : 5;
+  if (columns !== 5) {
+    popup.style.setProperty('--oac-color-cols', String(columns));
+    if (columns > 5) popup.style.setProperty('--oac-color-swatch', '18px');
+    popup.classList.add('oac-color__popover--fit');
+  }
+  if (look.custom === 'add') {
+    custom.className = 'oac-color__choice oac-color__add';
+    custom.textContent = '+';
+    custom.setAttribute('aria-label', customName);
+    custom.title = customName;
+  }
+  return { custom, colors: look.palette !== undefined && look.palette.length > 0 ? look.palette : PALETTE };
 }
 
 /** A compact colour swatch with an optional alpha channel retained in its original format. */
@@ -124,13 +194,10 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
   palette.setAttribute('aria-label', text('Palette'));
   const recentRow = make('div', 'oac-color__recent');
   recentRow.setAttribute('aria-label', text('Recent'));
-  const custom = make('button', 'oac-color__custom');
-  custom.type = 'button';
-  custom.textContent = text('Custom');
-  custom.addEventListener('click', () => { if (!destroyed) input.click(); });
+  const { custom, colors } = applyLook(options, doc, popup, text('Custom'), () => { if (!destroyed) input.click(); });
   popup.appendChild(palette);
   popup.appendChild(recentRow);
-  popup.appendChild(custom);
+  if (options.custom !== false && options.custom !== 'add') popup.appendChild(custom);
   wrap.appendChild(popup);
 
   let raw: unknown = options.value;
@@ -153,7 +220,8 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
   };
   const commit = (hex: string, a = alpha): void => {
     if (destroyed || trigger.disabled || !/^#[\da-f]{6}$/i.test(hex)) return;
-    const format = parsed?.format ?? 'hex';
+    // A plain hex has no room for alpha: under `opacity: 'always'` a hex given one becomes rgba.
+    const format = (parsed?.format ?? 'hex') === 'hex' && a < 1 ? 'rgba' : parsed?.format ?? 'hex';
     raw = compose(hex.toLowerCase(), a, format);
     parsed = { hex: hex.toLowerCase(), alpha: a, format };
     alpha = a;
@@ -169,6 +237,7 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
       choice.setAttribute('aria-label', color);
       choice.title = color;
       choice.style.backgroundColor = color;
+      if (options.markCurrent === true && parsed !== null && parse(color)?.hex === parsed.hex) markCurrent(choice);
       choice.addEventListener('click', () => { commit(color); close(); trigger.focus(); });
       container.appendChild(choice);
     }
@@ -199,7 +268,8 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
     open = true;
     ensureOpacity();
     paint();
-    choices(palette, PALETTE);
+    choices(palette, colors);
+    if (options.custom === 'add') palette.appendChild(custom);
     choices(recentRow, recent);
     recentRow.hidden = recent.length === 0;
     popup.hidden = false;
@@ -237,7 +307,7 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
   input.addEventListener('input', () => { if (options.live) commit(input.value); });
   input.addEventListener('change', () => commit(input.value));
   function ensureOpacity(): void {
-    if (opacity !== undefined || parsed === null || parsed.format === 'hex') return;
+    if (opacity !== undefined || parsed === null || (parsed.format === 'hex' && options.opacity !== 'always')) return;
     const line = make('label', 'oac-color__opacity');
     line.appendChild(doc.createTextNode(text('Opacity')));
     opacity = make('input', 'oac-color__range');
@@ -283,8 +353,11 @@ export const COLOR_PICKER_CSS = `
 .oac-widget .oac-color__popover--above { top: auto; bottom: 30px; }
 .oac-widget .oac-color__popover.oac-pop { right: auto; bottom: auto; min-width: 0; max-width: calc(100% - 16px); max-height: calc(100% - 16px); overflow: auto; }
 .oac-widget .oac-color__popover[hidden], .oac-widget .oac-color__recent[hidden] { display: none; }
-.oac-widget .oac-color__palette, .oac-widget .oac-color__recent { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 7px; }
-.oac-widget .oac-color__choice { width: 28px; height: 28px; padding: 0; border: 1px solid var(--oac-bd); border-radius: 5px; background: transparent; overflow: hidden; cursor: pointer; }
+.oac-widget .oac-color__palette, .oac-widget .oac-color__recent { display: grid; grid-template-columns: repeat(var(--oac-color-cols, 5), 1fr); gap: 5px; margin-bottom: 7px; }
+.oac-widget .oac-color__popover--fit { width: max-content; }
+.oac-widget .oac-color__choice { width: var(--oac-color-swatch, 28px); height: var(--oac-color-swatch, 28px); padding: 0; border: 1px solid var(--oac-bd); border-radius: 5px; background: transparent; overflow: hidden; cursor: pointer; }
+.oac-widget .oac-color__choice.is-current { outline: 2px solid var(--oac-ring); outline-offset: 1px; }
+.oac-widget .oac-color__add { display: inline-flex; align-items: center; justify-content: center; color: inherit; font-size: 14px; line-height: 1; }
 .oac-widget .oac-color__custom { width: 100%; padding: 5px; border: 1px solid var(--oac-bd); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
 .oac-widget .oac-color__opacity { display: flex; align-items: center; gap: 5px; margin-top: 7px; font-size: 11px; }
 .oac-widget .oac-color__range { min-width: 0; flex: 1; }

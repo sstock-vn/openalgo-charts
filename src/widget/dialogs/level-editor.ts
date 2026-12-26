@@ -17,7 +17,7 @@ import {
 import type { Drawing, FibLevel, SettingsSchema } from 'openalgo-charts/draw';
 import { drawingToolOf, type WidgetContext } from '../context';
 import { button, chromeGlyph, declinedPanel, el, openPanel, placePanel, selectionPoint, stopOwnKeys, type PanelHandle } from '../form';
-import { createColorPicker, type ColorPickerHandle } from '../color-picker';
+import { colorPickerLook, createColorPicker, type ColorPickerHandle } from '../color-picker';
 
 export interface LevelEditorOptions {
   /** The drawings to edit. Default: the controller's selection. */
@@ -160,7 +160,7 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
     r.appendChild(ratio);
 
     const color = createColorPicker(doc, {
-      id: `oac-level-${primary.id}-${i}`,
+      ...colorPickerLook(ctx), id: `oac-level-${primary.id}-${i}`,
       label: widgetText(ctx, 'Level {level} color', { level: fmt(lv.ratio) }),
       value: lv.color ?? primary.style.color ?? levelColor(lv.ratio) ?? LEVEL_NEUTRAL,
       translate: ctx.translate, openOverlay: ctx.openOverlay,

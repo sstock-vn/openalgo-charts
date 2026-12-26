@@ -102,3 +102,16 @@ describe('rightClickCancelsPlacement', () => {
     expect(acts(root).length).toBeGreaterThan(0);
   });
 });
+
+describe('colorPicker', () => {
+  it('reaches the floating toolbar picker', () => {
+    const { w, root } = makeEditingWidget({ colorPicker: { palette: ['#010203', '#040506'], custom: false } });
+    const d = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: bars[5]!.time, price: 105 }, { time: bars[20]!.time, price: 120 }] });
+    w.draw.select(d.id);
+    const trigger = root.querySelector('.oac-drawbar__color .oac-color__trigger') as FakeElement;
+    expect(trigger).not.toBeNull();
+    trigger.click();
+    expect(root.querySelectorAll('.oac-color__palette button').length).toBe(2);
+    expect(root.querySelector('.oac-color__custom')).toBeNull();
+  });
+});

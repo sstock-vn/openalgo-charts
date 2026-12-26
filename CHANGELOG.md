@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The colour picker takes a host look.** `WidgetOptions.colorPicker`
+  (`ColorPickerLook`: `palette`, `columns`, `opacity: 'always'`, `custom:
+  'add' | false`, `markCurrent`) reaches every picker the widget opens;
+  `FormOptions.colorPicker` does the same for a generated form. Defaults as
+  before.
 - **A right-click can cancel a placement.** `WidgetOptions.
   rightClickCancelsPlacement` (`ContextMenuHooks.cancelsPlacement`) cancels
   the shape being placed and opens no menu. Default off.

@@ -11,6 +11,7 @@ import { widgetText } from './localization';
 import type { MenuEntry } from './dialogs/context-menu';
 import { isTextContent, mountTextEditor } from './dialogs/text-editor';
 import { mountDrawingProperties } from './dialogs/drawing-properties';
+import { setColorPickerLook, type ColorPickerLook } from './color-picker';
 
 export interface WidgetEditingOptions {
   /**
@@ -51,10 +52,12 @@ export interface WidgetEditingOptions {
   doubleClickOpensProperties?: boolean;
   /** A right-click while a drawing tool is armed cancels the placement and opens no menu. Default false. Since 2.7.5. */
   rightClickCancelsPlacement?: boolean;
+  /** How every colour picker of the widget looks: palette, columns, opacity, custom colour, current ring. Since 2.7.5. */
+  colorPicker?: ColorPickerLook;
 }
 
 /** The keys above, which the shell keeps out of the chart's options. */
-export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties', 'rightClickCancelsPlacement'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties', 'rightClickCancelsPlacement', 'colorPicker'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
 
 /** What the widget builds its drawing controller with: the host's options, without a clipboard port. */
 export function drawingOptions(options: WidgetEditingOptions): DrawingControllerOptions {
@@ -66,6 +69,7 @@ export function drawingOptions(options: WidgetEditingOptions): DrawingController
 /** Wires the options above that act on chart events; returns the unsubscriber. */
 export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions): () => void {
   const offs: Array<() => void> = [];
+  setColorPickerLook(ctx, options.colorPicker);
   const onPlace = options.editTextOnPlace;
   if (onPlace !== undefined && onPlace !== false) {
     const emptyCommit = onPlace === true ? 'keep' : onPlace.emptyCommit ?? 'keep';

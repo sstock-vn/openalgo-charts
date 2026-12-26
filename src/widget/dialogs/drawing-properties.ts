@@ -18,6 +18,7 @@
  * look as the tool's default or by name, and applies a saved one, when the
  * widget was given a template store.
  */
+import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
 import { applyDrawingSettings, drawingSettingsSchema, readDrawingSettings } from 'openalgo-charts/draw';
 import type { Drawing, DrawingTool, SettingsSchema } from 'openalgo-charts/draw';
@@ -209,7 +210,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     }
     const why = shownWhy = lockedOut();
     form = renderForm(pane, controls, {
-      values: values(), translate: ctx.translate, openOverlay: ctx.openOverlay,
+      values: values(), translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
       idPrefix: 'oac-props',
       unavailable: () => why,
       onChange: (key, value) => { apply({ [key]: value }); form?.sync(values()); },

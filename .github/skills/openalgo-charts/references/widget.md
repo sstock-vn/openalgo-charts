@@ -755,6 +755,13 @@ view and width; old records stay valid. No saved-state version bump is needed.
   preserves existing alpha. Pass openOverlay from the context inside a dialog.
   `FormOptions.openOverlay` threads the same opener through generated forms;
   `FormHandle.destroy()` disposes child controls. Destroy before removing a form.
+  Since 2.7.5 `ColorPickerOptions` extends `ColorPickerLook`: `palette?: string[]`,
+  `columns?: number` (5; past five the swatches shrink to 18 px), `opacity?: 'auto' | 'always'`
+  (`'always'` shows the slider for a hex too and writes rgba under 100%), `custom?: 'native' |
+  'add' | false` (the full-width button, a plus swatch after the palette, or none) and
+  `markCurrent?: boolean` (rings the current colour's swatch). `WidgetOptions.colorPicker` sets
+  one look for every picker of the widget (toolbar, properties, settings, levels, alerts), and
+  `FormOptions.colorPicker` for a generated form.
 - The indicator picker lists running instances and removes only the chosen ID.
 - `AlertUi.context` exposes the context for hosts reusing other widget controls.
 

@@ -13,6 +13,7 @@
  * inputs lead with the bars the study computes on, which is not a setting of
  * the descriptor but of the study (`IndicatorApi.setBarSource`).
  */
+import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
 import { getIndicator, indicatorDefaults, indicatorStyleInputs } from 'openalgo-charts';
 import type { Chart, IndicatorApi, IndicatorBarSource, IndicatorDescriptor, IndicatorInput, IndicatorSettings, IndicatorStudySource } from 'openalgo-charts';
@@ -204,7 +205,7 @@ export function mountIndicatorSettings(
       return result;
     };
     form = renderForm(body, controls, {
-      values: shown(), translate: ctx.translate, openOverlay: ctx.openOverlay,
+      values: shown(), translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
       idPrefix: `oac-ind-${inst.id}`,
       live: true,
       onChange: (key, value) => {
