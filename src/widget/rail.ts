@@ -254,6 +254,8 @@ export interface RailLook {
   activeBackground?: string;
   activeColor?: string;
   activeBorder?: string;
+  /** A button's background under the pointer. Since 2.7.5. */
+  hoverBackground?: string;
   /** The rule under the cursor button. Default true. */
   cursorSeparator?: boolean;
 }
@@ -326,6 +328,7 @@ function applyRailLook(host: HTMLElement, o: RailOptions): void {
   set('on-bg', look?.activeBackground);
   set('on-tx', look?.activeColor);
   set('on-bd', look?.activeBorder);
+  set('hover-bg', look?.hoverBackground);
   host.classList.toggle('oac-rail--flat', look?.cursorSeparator === false);
   host.classList.toggle('oac-rail--strip', o.flyoutArrow === 'hover-strip');
 }

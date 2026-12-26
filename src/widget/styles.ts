@@ -233,7 +233,7 @@ export const WIDGET_CSS = `
 .oac-widget .oac-rail__btn { position: relative; width: var(--oac-rail-btn-w, 32px); height: var(--oac-rail-btn-h, 30px); padding: 0; display: grid; place-items: center;
   flex: none; background: transparent; border: 1px solid transparent; border-radius: 6px; color: ${v('mut')};
   transition: background .09s, color .09s, border-color .09s; }
-.oac-widget .oac-rail__btn:hover { background: ${v('elev')}; color: ${v('tx')}; }
+.oac-widget .oac-rail__btn:hover { background: var(--oac-rail-hover-bg, ${v('elev')}); color: ${v('tx')}; }
 .oac-widget .oac-rail__btn:focus-visible { outline: 2px solid ${v('acc-2')}; outline-offset: -2px; }
 .oac-widget .oac-rail__btn.is-on { background: var(--oac-rail-on-bg, ${v('on-bg')}); border-color: var(--oac-rail-on-bd, ${v('on-bd')});
   color: var(--oac-rail-on-tx, ${v('acc-2')}); }

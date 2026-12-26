@@ -127,6 +127,12 @@ describe('rail look', () => {
     expect(WIDGET_CSS).toContain('background: var(--oac-rail-on-bg,');
   });
 
+  it('look.hoverBackground colours a button under the pointer', () => {
+    const { rail } = make({ look: { hoverBackground: '#f0f3fa' } });
+    expect(prop(rail, '--oac-rail-hover-bg')).toBe('#f0f3fa');
+    expect(WIDGET_CSS).toMatch(/\.oac-rail__btn:hover \{ background: var\(--oac-rail-hover-bg, /);
+  });
+
   it('cursorSeparator false drops the rule', () => {
     const { rail } = make({ look: { cursorSeparator: false } });
     expect(rail.className).toContain('oac-rail--flat');

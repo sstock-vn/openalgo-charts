@@ -28,7 +28,8 @@ All notable changes to OpenAlgo Charts.
   takes the chart theme and may return `priceColors` for any tool.
 
 - **The rail's look, as TradingView's:** `RailOptions.look` colours the
-  rail and its armed button and can drop the rule under the cursor
+  rail, its armed button and a button under the pointer
+  (`hoverBackground`) and can drop the rule under the cursor
   (`cursorSeparator: false`); `flyoutArrow: 'hover-strip'` shows a strip
   down a group button's edge on hover instead of the corner notch;
   `RailFlyoutStyle` gains `offset`, `offsetY`, `radius`, `shadow`, `border`
