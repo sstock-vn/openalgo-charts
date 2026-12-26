@@ -186,6 +186,18 @@ export interface DrawingStyle {
   midlineStyle?: 'solid' | 'dashed' | 'dotted';
   /** The midline's width in px. Default 1. Since 2.7.5. */
   midlineWidth?: number;
+  /** Fib retracement and extension: where ratio 0 sits, the leg's start (default) or its end. Since 2.7.5. */
+  levelsFrom?: 'start' | 'end';
+  /** Fib levels' text: `'percent'` (default, 23.6%) or `'ratio'` (0.236). Since 2.7.5. */
+  levelLabel?: 'percent' | 'ratio';
+  /** Fib levels' price: `'after'` the text (default), in `'parens'`, or `'none'`. Since 2.7.5. */
+  levelPrice?: 'after' | 'parens' | 'none';
+  /** Fib labels: `'inside'` the ladder (default) or `'left'` of it, ending at its left edge. Since 2.7.5. */
+  levelLabelSide?: 'inside' | 'left';
+  /** Fib trend leg's dash. Default the drawing's line style. Since 2.7.5. */
+  legStyle?: 'solid' | 'dashed' | 'dotted';
+  /** Fib trend leg's colour. Default the drawing's colour. Since 2.7.5. */
+  legColor?: string;
 }
 
 /**

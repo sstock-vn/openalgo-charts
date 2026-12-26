@@ -89,6 +89,24 @@ export const MIDLINE_FIELDS: readonly SettingsField[] = [
   { path: 'style.midlineWidth', label: 'Middle line width', kind: 'number', min: 1, max: 12, step: 0.5, group: 'line', defaultValue: 1 },
 ];
 
+/** The fib retracement's and extension's trend leg: its dash and colour over the drawing's. Since 2.7.5. */
+export const FIB_LEG_FIELDS: readonly SettingsField[] = [
+  { path: 'style.legStyle', label: 'Trend line style', kind: 'lineStyle', options: LINE_STYLE_OPTIONS, group: 'line' },
+  { path: 'style.legColor', label: 'Trend line color', kind: 'color', group: 'line' },
+];
+
+/** How the fib retracement and extension read their levels: from which end, and how each label prints. Since 2.7.5. */
+export const FIB_LABEL_FIELDS: readonly SettingsField[] = [
+  { path: 'style.levelsFrom', label: 'Levels from', kind: 'select', group: 'levels', defaultValue: 'start',
+    options: [{ value: 'start', label: 'Start' }, { value: 'end', label: 'End' }] },
+  { path: 'style.levelLabel', label: 'Level text', kind: 'select', group: 'levels', defaultValue: 'percent',
+    options: [{ value: 'percent', label: 'Percent' }, { value: 'ratio', label: 'Ratio' }] },
+  { path: 'style.levelPrice', label: 'Level price', kind: 'select', group: 'levels', defaultValue: 'after',
+    options: [{ value: 'after', label: 'After' }, { value: 'parens', label: 'In parentheses' }, { value: 'none', label: 'None' }] },
+  { path: 'style.levelLabelSide', label: 'Labels', kind: 'select', group: 'levels', defaultValue: 'inside',
+    options: [{ value: 'inside', label: 'Inside' }, { value: 'left', label: 'Left' }] },
+];
+
 export const EXTEND_FIELDS: readonly SettingsField[] = [
   { path: 'style.extendLeft', label: 'Extend left', kind: 'boolean', group: 'behavior' },
   { path: 'style.extendRight', label: 'Extend right', kind: 'boolean', group: 'behavior' },

@@ -92,7 +92,7 @@ export function contentOf(d: Drawing, fallback: string): string {
  */
 export function label(
   c: DrawContext, text: string, x: number, y: number, color?: string,
-  opts: { tint?: string; center?: boolean } = {},
+  opts: { tint?: string; center?: boolean; right?: boolean } = {},
 ): void {
   const { ctx, rc, style } = c;
   const t = textOf(c.drawing);
@@ -103,7 +103,7 @@ export function label(
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   const w = drawingTextWidth(ctx, text);
-  const left = opts.center === true ? x - w / 2 : x;
+  const left = opts.center === true ? x - w / 2 : opts.right === true ? x - w : x;
   ctx.globalAlpha = 0.85;
   ctx.fillStyle = rc.theme.background;
   ctx.fillRect(left - 2 * rc.dpr, y - size * 0.75, w + 4 * rc.dpr, size * 1.5);

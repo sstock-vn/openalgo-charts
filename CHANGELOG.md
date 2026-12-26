@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Fib retracement and extension take TradingView's options:**
+  `levelsFrom`, `levelLabel`, `levelPrice`, `levelLabelSide`, `legStyle`
+  and `legColor`, in their schema; an alert on a level follows
+  `levelsFrom`. The defaults paint as before.
+
 - **The parallel channel's midline** (`DrawingStyle.midline`,
   `midlineStyle`, `midlineWidth`), off by default, dashed when on.
 
