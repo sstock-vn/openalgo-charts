@@ -7,7 +7,7 @@
  * The layout is kept beside the widget context, as the colour picker's look
  * is, so a custom context needs nothing new and the dialog reads it at mount.
  */
-import type { Drawing, DrawingPatch } from 'openalgo-charts/draw';
+import type { Drawing, DrawingPatch, IntervalUnit } from 'openalgo-charts/draw';
 import type { WidgetContext } from '../context';
 import { button } from '../form';
 import { widgetText } from '../localization';
@@ -33,6 +33,8 @@ export interface DrawingPropertiesLayout {
   tabs?: readonly DrawingPropertiesTab[];
   /** A pencil by the title renames the drawing (`props.name`), which the title then shows. Default false. */
   rename?: boolean;
+  /** The rows of a `'visibility'` tab, shortest first. Default: the units the host's intervals fall in. */
+  visibilityUnits?: readonly IntervalUnit[];
 }
 
 /** One tab of the dialog. Since 2.7.5. */
@@ -41,8 +43,8 @@ export interface DrawingPropertiesTab {
   id: string;
   /** Its words, shown as given. */
   label: string;
-  /** `'fields'`: settings rows; `'coordinates'`: every anchor's time and price. */
-  kind: 'fields' | 'coordinates';
+  /** `'fields'`: settings rows; `'coordinates'`: every anchor's time and price; `'visibility'`: the interval units it shows on. */
+  kind: 'fields' | 'coordinates' | 'visibility';
   /**
    * `'fields'` only: the schema groups it shows (`SettingsField.group`:
    * `line`, `fill`, `text`, `levels`, `behavior`...). Absent: every field no

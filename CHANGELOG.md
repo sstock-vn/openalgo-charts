@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **A Visibility tab** (`DrawingPropertiesTab.kind: 'visibility'`): a row
+  per interval unit with a switch and the counts it shows at, written as
+  visibility per unit; `DrawingPropertiesLayout.visibilityUnits` names the
+  rows (default: the units of the host's intervals).
+
 - **Visibility per interval unit (document version 4).** `Drawing.intervals`
   may be `{ units }`: per unit (ticks to months) a switch and a range of
   counts, as TradingView's Visibility tab, so minutes 1 to 15 and days but

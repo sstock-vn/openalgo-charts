@@ -35,6 +35,7 @@ import {
 import { openMenu } from '../menu';
 import { templateMenuRows } from '../drawing-templates';
 import { mountDrawingCoordinates } from './drawing-coordinates';
+import { mountDrawingVisibility } from './drawing-visibility';
 import { mountLevelEditor } from './level-editor';
 import { mountTextEditor } from './text-editor';
 
@@ -252,7 +253,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   }
   const footer = propertiesFooter(ctx, frame.actions, ids, () => handle.close());
   const tabs = mountPropertiesTabs(ctx, frame.body, { opening: opts.tab, fields: () => schema.fields, renderFields,
-    coordinates: (pane) => mountDrawingCoordinates(ctx, pane, () => ids, lockedOut) });
+    coordinates: (pane) => mountDrawingCoordinates(ctx, pane, () => ids, lockedOut), visibility: (pane) => mountDrawingVisibility(ctx, pane, () => ids, lockedOut) });
   renderTools();
 
   /** Follow the selection: the same one refreshes in place, a new one rebuilds, none closes. */

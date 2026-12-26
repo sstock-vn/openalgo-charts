@@ -127,7 +127,11 @@ click outside puts every drawing back and leaves no step. A `'center'` dialog mo
 bar. `tabs?: DrawingPropertiesTab[]` lays out the tabs, each `{ id; label; kind: 'fields' |
 'coordinates'; groups?: string[]; icon? }`: a fields tab shows the schema groups it names (`line`,
 `fill`, `text`, `levels`, `behavior`...), one without `groups` every field no other tab names, and a
-tab with groups and no field for the selection is left out (default: Style and Coordinates).
+tab with groups and no field for the selection is left out (default: Style and Coordinates). A
+`'visibility'` tab lists TradingView's Visibility rows, one per interval unit (`visibilityUnits?:
+IntervalUnit[]`, default the units the host's `intervals` fall in), each a switch and the lowest and
+highest count; an edit writes `Drawing.intervals` `{ units }` (a row on over its whole span writes
+nothing), and a version 3 range opens as the rows it amounts to.
 `rename?: boolean` (false) puts a pencil by the title that writes `props.name`; the title then
 shows the name.
 
