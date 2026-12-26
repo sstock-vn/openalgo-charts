@@ -323,6 +323,12 @@ All notable changes to OpenAlgo Charts.
   then (a study's line or histogram is a value like any other). Default
   `'latest'`, unchanged. Base engine about +0.2 kB Brotli, chart-only import +245 B.
 
+### Changed
+
+- **The arrow marker places in one click**, as TradingView's: the click is
+  the tail and the head lands 60 px up and to the right; both ends stay
+  handles. A saved arrow keeps its two anchors.
+
 ### Fixed
 
 - **A parallel channel's third click lands under the pointer on a sloped

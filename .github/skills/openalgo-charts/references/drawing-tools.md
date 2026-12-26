@@ -360,7 +360,7 @@ list in the unit test, since hosts name these ids in their own code.
 | Patterns | `head-shoulders` | 7 | 7 | |
 | Analysis | `anchored-vwap` | 1 | 1 | |
 | Analysis | `fixed-range-volume-profile` | 2 | 2 | |
-| Arrows | `arrow-marker`: a filled arrow, a fine tail widening to a broad head | 2 | 2 | |
+| Arrows | `arrow-marker`: a filled arrow, a fine tail widening to a broad head; one click is the tail, the head lands 60 px up and right (since 2.7.5) | 1 | 2 (via `expand`) | |
 | Text / notes | `anchored-text`: the text tool pinned to the screen (`placeIn: 'viewport'`) | 1 | 1 | |
 | Patterns | `triangle-pattern`: A to D, the sides A to C and B to D run on, dotted, to their apex, the triangle shaded | 4 | 4 | |
 | Patterns | `three-drives`: three drives and two corrections, each drive's dotted join labelled with its run over the correction | 7 | 7 | |
