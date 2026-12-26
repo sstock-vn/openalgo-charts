@@ -386,3 +386,70 @@ describe('drawing toolbar', () => {
     fire(root, 'pointerdown');
   });
 });
+
+describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
+  const names = (root: FakeElement): string[] => bar(root).children
+    .filter((c) => !c.hidden && !c.classList.contains('oac-sep'))
+    .map((c) => c.dataset.drawbar ?? c.querySelector('[data-drawbar]')?.dataset.drawbar ?? '?');
+  const rect = (w: Widget) => w.draw.add({ tool: 'rectangle', paneIndex: 0, style: {},
+    points: [{ time: bars[20].time, price: bars[20].low }, { time: bars[50].time, price: bars[50].high }] });
+
+  it('default layout unchanged', () => {
+    const { w, root } = make();
+    w.draw.select(line(w).id);
+    expect(names(root)).toEqual(['color', 'width', 'style', 'lock', 'delete', 'more']);
+  });
+
+  it('rectangle shows fill; a line does not', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['line-color', 'fill', 'width', '|', 'settings', 'lock', 'delete'] } });
+    w.draw.select(rect(w).id);
+    expect(names(root)).toEqual(['color', 'fill', 'width', 'settings', 'lock', 'delete']);
+    w.draw.select(line(w).id);
+    expect(names(root)).toEqual(['color', 'width', 'settings', 'lock', 'delete']);
+  });
+
+  it('text tool shows text colour', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['line-color', 'text-color', 'lock'] } });
+    const t = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { content: 'hi' }, points: [{ time: bars[20].time, price: bars[20].low }] } as never);
+    w.draw.select(t.id);
+    expect(names(root)).toContain('text-color');
+  });
+
+  it('gear opens properties', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['settings'] } });
+    w.draw.select(line(w).id);
+    control(root, 'settings').click();
+    expect(root.querySelector('.oac-props')).not.toBeNull();
+  });
+
+  it('line widths from the host', () => {
+    const { w, root } = make({ drawingToolbar: { lineWidths: [1, 2, 3, 4] } });
+    w.draw.select(line(w).id);
+    control(root, 'width').click();
+    expect(root.querySelectorAll('.oac-menu__row').length).toBe(4);
+  });
+
+  it('moreItems order, and the order submenu runs a reorder', () => {
+    const { w, root } = make({ drawingToolbar: { moreItems: ['order', 'clone', 'hide'] } });
+    const a = line(w);
+    line(w, {}, 30, 60);
+    w.draw.select(a.id);
+    control(root, 'more').click();
+    const rows = root.querySelectorAll('.oac-menu__row').map((r) => r.textContent);
+    expect(rows[0]).toMatch(/^Order/);
+    expect(rows[1]).toMatch(/^Duplicate/);
+    menuRow(root, 'Order').click();
+    menuRow(root, 'Bring to front').click();
+    const all = w.draw.drawings();
+    expect(all[all.length - 1]!.id).toBe(a.id);
+  });
+
+  it('fixed toolbar stays put while the drawing pans', () => {
+    const { w, root } = make({ drawingToolbar: { position: 'fixed' } });
+    w.draw.select(line(w).id);
+    const before = [bar(root).style.left, bar(root).style.top];
+    w.chart.timeScale.scrollByPixels(-120);
+    w.chart.emit('pan', {});
+    expect([bar(root).style.left, bar(root).style.top]).toEqual(before);
+  });
+});

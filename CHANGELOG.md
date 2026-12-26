@@ -6,6 +6,10 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The floating drawing toolbar takes a host layout.** `WidgetOptions.
+  drawingToolbar` as a `DrawingToolbarConfig`: `items` (adds text colour,
+  fill and a properties gear to today's controls), `position: 'fixed'`,
+  `lineWidths` and `moreItems` (with an `order` submenu). Defaults as before.
 - **The colour picker takes a host look.** `WidgetOptions.colorPicker`
   (`ColorPickerLook`: `palette`, `columns`, `opacity: 'always'`, `custom:
   'add' | false`, `markCurrent`) reaches every picker the widget opens;

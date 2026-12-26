@@ -140,6 +140,7 @@ export type { WidgetRange, WidgetRangeUnit, WidgetRangeWindow, RangeWindowOption
 export type { WidgetBottombarOptions, WidgetSessionCalendar } from './bottombar-shell';
 export type { MobileMode, MobileOptions, MobileHandle } from './mobile';
 export { mountDrawingToolbar, TOOLBAR_LINE_WIDTHS, DRAWING_TOOLBAR_CSS } from './drawing-toolbar';
+export { DEFAULT_TOOLBAR_ITEMS, type DrawingToolbarConfig, type DrawingToolbarItem, type DrawingToolbarMoreItem } from './drawing-toolbar-config';
 export type { DrawingToolbarOptions, DrawingToolbarHandle } from './drawing-toolbar';
 export { createDrawingTemplates, DRAWING_TEMPLATES_CSS } from './drawing-templates';
 export type { DrawingTemplates } from './drawing-templates';

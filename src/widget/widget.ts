@@ -54,6 +54,7 @@ import { attachContextMenu, mountIndicatorSettings, mountDrawingProperties, moun
 import { mountObjectsPanel, createObjectsPanelContent } from './objects-panel';
 import { mountMobile, type MobileHandle, type MobileMode } from './mobile';
 import { mountDrawingToolbar, type DrawingToolbarHandle } from './drawing-toolbar';
+import type { DrawingToolbarConfig } from './drawing-toolbar-config';
 import { createDrawingTemplates, type DrawingTemplates } from './drawing-templates';
 import type { DrawingTemplateStore } from 'openalgo-charts/workspace';
 import { errorText, widgetText, type WidgetTranslator } from './localization';
@@ -213,8 +214,8 @@ export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottom
   workspaces?: WorkspaceStore;
   /** What the Layouts menu drives: default a controller over this widget; false for no menu. A chart grid decides what its charts get (`ChartGridOptions.layouts`). */
   layouts?: LayoutsController | false;
-  /** The floating toolbar over the selected drawings on a desktop layout. Default: shown with the rail. */
-  drawingToolbar?: boolean;
+  /** The floating toolbar over the selected drawings on a desktop layout, or (since 2.7.5) its layout. Default: shown with the rail. */
+  drawingToolbar?: boolean | DrawingToolbarConfig;
   /**
    * More rows at the end of the capture menu, read each time it opens; a
    * string starts a group. The chart grid adds its whole-grid capture here.
@@ -883,7 +884,7 @@ class WidgetImpl implements Widget {
     }
     this.drawingTemplates = options.drawingTemplates ? createDrawingTemplates(this.context, options.drawingTemplates) : null;
     (this.context as WidgetContextImpl).drawingTemplates = this.drawingTemplates ?? undefined;
-    if (options.drawingToolbar ?? options.rail !== false) this._drawbar = mountDrawingToolbar(this.context, stage, { chart: chartEl, templates: this.drawingTemplates });
+    if (options.drawingToolbar ?? options.rail !== false) this._drawbar = mountDrawingToolbar(this.context, stage, { chart: chartEl, templates: this.drawingTemplates, config: typeof options.drawingToolbar === 'object' ? options.drawingToolbar : undefined });
     // With no bottom bar, here or under a grid, Go to and the market status stay in the chart's own bars.
     const gridBar = GRID_BAR_CHARTS.has(options);
     const barless = options.bottombar === false && !gridBar;

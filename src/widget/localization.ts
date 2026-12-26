@@ -97,6 +97,8 @@ export type WidgetBuiltinMessage =
   | "Add a study to the chart"
   | "Add level"
   | "Add text"
+  | "Fill color"
+  | "Text color"
   | "Added {name}"
   | "Account"
   | "Accounts"
