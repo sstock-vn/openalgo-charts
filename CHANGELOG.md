@@ -72,9 +72,10 @@ All notable changes to OpenAlgo Charts.
   without a hook stays as it was.
 
 - **A Visibility tab** (`DrawingPropertiesTab.kind: 'visibility'`): a row
-  per interval unit with a switch and the counts it shows at, written as
-  visibility per unit; `DrawingPropertiesLayout.visibilityUnits` names the
-  rows (default: the units of the host's intervals).
+  per interval unit with a switch, the counts it shows at and a two-ended
+  slider between them, written as visibility per unit;
+  `DrawingPropertiesLayout.visibilityUnits` names the rows (default: the
+  units of the host's intervals).
 
 - **Visibility per interval unit (document version 4).** `Drawing.intervals`
   may be `{ units }`: per unit (ticks to months) a switch and a range of

@@ -135,7 +135,7 @@ bar. `tabs?: DrawingPropertiesTab[]` lays out the tabs, each `{ id; label; kind:
 tab with groups and no field for the selection is left out (default: Style and Coordinates). A
 `'visibility'` tab lists TradingView's Visibility rows, one per interval unit (`visibilityUnits?:
 IntervalUnit[]`, default the units the host's `intervals` fall in), each a switch and the lowest and
-highest count; an edit writes `Drawing.intervals` `{ units }` (a row on over its whole span writes
+highest count with a two-ended slider between them (`.oac-vis__range`, a handle writes on release); an edit writes `Drawing.intervals` `{ units }` (a row on over its whole span writes
 nothing), and a version 3 range opens as the rows it amounts to.
 `rename?: boolean` (false) puts a pencil by the title that writes `props.name`; the title then
 shows the name.

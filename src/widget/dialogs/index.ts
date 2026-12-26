@@ -123,8 +123,19 @@ export const DIALOG_CSS = `
 .oac-widget .oac-row--inline .oac-select, .oac-widget .oac-row--inline select { width: auto; }
 .oac-widget .oac-row--inline input[type=text] { width: 96px; }
 .oac-widget .oac-vis { gap: 8px; }
-.oac-widget .oac-vis > .oac-row__label { flex: 1 1 auto; }
+.oac-widget .oac-vis > .oac-row__label { flex: 0 0 auto; min-width: 64px; white-space: nowrap; }
 .oac-widget .oac-vis > .oac-input--num { width: 64px; }
+/* Two range inputs over one track: only their thumbs take the pointer, and the stretch between them is filled. */
+.oac-widget .oac-vis__range { position: relative; flex: 1 1 120px; min-width: 80px; height: 22px;
+  background: linear-gradient(${v('acc')}, ${v('acc')}) var(--oac-vis-lo, 0%) 50% / calc(var(--oac-vis-hi, 100%) - var(--oac-vis-lo, 0%)) 3px no-repeat,
+    linear-gradient(${v('elev-3')}, ${v('elev-3')}) 0 50% / 100% 3px no-repeat; }
+.oac-widget .oac-vis__range > input[type=range] { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+.oac-widget .oac-vis__range > input[type=range]::-webkit-slider-runnable-track { background: transparent; }
+.oac-widget .oac-vis__range > input[type=range]::-moz-range-track { background: transparent; }
+.oac-widget .oac-vis__range > input[type=range]::-webkit-slider-thumb { pointer-events: auto; }
+.oac-widget .oac-vis__range > input[type=range]::-moz-range-thumb { pointer-events: auto; }
+.oac-widget .oac-vis__range > input[type=range]:disabled::-webkit-slider-thumb { background: ${v('faint')}; }
+.oac-widget .oac-vis__range > input[type=range]:disabled::-moz-range-thumb { background: ${v('faint')}; }
 .oac-widget .oac-toggle { min-width: ${v('ctl-h')}; height: ${v('ctl-h')}; padding: 0 6px; border: 1px solid ${v('bd')}; border-radius: ${v('radius')};
   background: ${v('bg')}; color: ${v('tx')}; font: inherit; cursor: pointer; }
 .oac-widget .oac-toggle[data-toggle=B] { font-weight: 700; }
