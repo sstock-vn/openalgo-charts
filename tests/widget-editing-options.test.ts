@@ -115,3 +115,55 @@ describe('colorPicker', () => {
     expect(root.querySelector('.oac-color__custom')).toBeNull();
   });
 });
+
+describe('drawingProperties layout', () => {
+  const open = (opts: WidgetOptions) => {
+    const made = makeEditingWidget(opts);
+    const d = made.w.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#111111' }, points: [{ time: bars[5]!.time, price: 105 }, { time: bars[20]!.time, price: 120 }] });
+    made.w.draw.select(d.id);
+    made.w.chart.emit('drawing:dblclick', { id: d.id });
+    return { ...made, d };
+  };
+  const buttonLabelled = (root: FakeElement, text: string): FakeElement =>
+    root.querySelectorAll('.oac-props button').find((b) => b.textContent === text) as FakeElement;
+
+  it('default = today: Done, the action row, the Style tab', () => {
+    const { root } = open({ doubleClickOpensProperties: true });
+    expect(buttonLabelled(root, 'Done')).toBeDefined();
+    expect((root.querySelector('.oac-props__tools') as FakeElement).hidden).toBe(false);
+  });
+
+  it('Cancel restores every edited field, and leaves no undo step', () => {
+    const { w, root, d } = open({ doubleClickOpensProperties: true, drawingProperties: { footer: 'ok-cancel', actionsRow: false } });
+    expect((root.querySelector('.oac-props__tools') as FakeElement).hidden).toBe(true);
+    const canUndo = w.history?.canUndo() ?? false;
+    w.draw.update(d.id, { style: { color: '#ff0000', lineWidth: 4 } });
+    w.draw.update(d.id, { style: { lineStyle: 'dashed' } });
+    buttonLabelled(root, 'Cancel').click();
+    expect(w.draw.get(d.id)!.style.color).toBe('#111111');
+    expect(w.draw.get(d.id)!.style.lineWidth).toBeUndefined();
+    expect(w.draw.get(d.id)!.style.lineStyle).toBeUndefined();
+    expect(w.history?.canUndo() ?? false).toBe(canUndo);
+  });
+
+  it('Ok records one undo step', () => {
+    const { w, root, d } = open({ doubleClickOpensProperties: true, drawingProperties: { footer: 'ok-cancel' } });
+    w.draw.update(d.id, { style: { color: '#ff0000' } });
+    w.draw.update(d.id, { style: { lineWidth: 4 } });
+    buttonLabelled(root, 'OK').click();
+    expect(w.draw.get(d.id)!.style.color).toBe('#ff0000');
+    w.history!.undo();
+    expect(w.draw.get(d.id)!.style.color).toBe('#111111');
+    expect(w.draw.get(d.id)!.style.lineWidth).toBeUndefined();
+  });
+
+  it('last tab remembered', () => {
+    const first = open({ doubleClickOpensProperties: true, drawingProperties: { rememberTab: true } });
+    const coordTab = first.root.querySelectorAll('[role="tab"]').find((t) => t.textContent.includes('Coordinates')) as FakeElement;
+    coordTab.click();
+    buttonLabelled(first.root, 'Done').click();
+    first.w.chart.emit('drawing:dblclick', { id: first.d.id });
+    const selected = first.root.querySelectorAll('[role="tab"]').find((t) => t.getAttribute('aria-selected') === 'true') as FakeElement;
+    expect(selected.textContent).toContain('Coordinates');
+  });
+});

@@ -18,6 +18,7 @@
  * look as the tool's default or by name, and applies a saved one, when the
  * widget was given a template store.
  */
+import { centredPoint, drawingPropertiesLayout, openingTab, propertiesFooter, rememberTab } from './drawing-properties-layout';
 import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
 import { applyDrawingSettings, drawingSettingsSchema, readDrawingSettings } from 'openalgo-charts/draw';
@@ -122,8 +123,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   if (live.length === 0) return declinedPanel(ctx, widgetText(ctx, 'Select a drawing first'));
   let schema = commonSchema(live.map((d) => d.tool));
   let tool = drawingToolOf(live[0]!.tool);
-  let form: FormHandle | null = null;
-  let shownWhy: string | null = null;
+  let form: FormHandle | null = null, shownWhy: string | null = null;
 
   const titleOf = (): string => (live.length === 1 ? widgetText(ctx, `schema.drawing.${live[0]!.tool}.name`, {}, tool?.name ?? live[0]!.tool) : widgetText(ctx, '{count} drawings', { count: live.length }));
   // A selection the user may not edit opens read-only: every value stays
@@ -154,13 +154,13 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   tools.setAttribute('role', 'toolbar');
   tools.setAttribute('aria-label', widgetText(ctx, 'Drawing actions'));
   frame.el.insertBefore(tools, frame.body);
-  const pane = el(doc, 'div', 'oac-props__pane');
-  const anchors = el(doc, 'div', 'oac-props__pane oac-props__anchors');
-  let tab: 'style' | 'coordinates' = opts.tab ?? 'style';
+  const pane = el(doc, 'div', 'oac-props__pane'), anchors = el(doc, 'div', 'oac-props__pane oac-props__anchors');
+  tools.hidden = drawingPropertiesLayout(ctx).actionsRow === false;
+  let tab: 'style' | 'coordinates' = openingTab(ctx, opts.tab);
   const tabs = tabList(doc, [
     { id: 'style', label: widgetText(ctx, 'Style'), icon: 'brush' },
     { id: 'coordinates', label: widgetText(ctx, 'Coordinates'), icon: 'coordinates' },
-  ], tab, 'row', (next) => { tab = next as 'style' | 'coordinates'; showTab(); });
+  ], tab, 'row', (next) => { tab = next as 'style' | 'coordinates'; rememberTab(ctx, tab); showTab(); });
   frame.body.append(tabs.el, pane, anchors);
   let coords: DrawingCoordinatesHandle | null = null;
   function showTab(): void {
@@ -262,7 +262,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     picker.dataset.act = 'templates';
     picker.setAttribute('aria-haspopup', 'menu');
   }
-  frame.actions.appendChild(button(doc, { label: widgetText(ctx, 'Done'), variant: 'primary', onClick: () => handle.close() }));
+  const footer = propertiesFooter(ctx, frame.actions, ids, () => handle.close());
   renderTools();
   renderPane();
   showTab();
@@ -306,6 +306,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     form?.destroy();
     coords?.destroy();
     for (const dispose of off) dispose();
+    footer.finish();
     opts.onClose?.();
   };
   const session = openPanel(
@@ -313,7 +314,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     { ...(anchor === undefined ? { placement: 'below' as const, dismissOnOutside: true } : { anchor, placement: 'below' as const }), onClose: cleanup },
     cleanup,
   );
-  if (anchor === undefined) placePanel(ctx.root, frame.el, { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) });
+  if (anchor === undefined) placePanel(ctx.root, frame.el, drawingPropertiesLayout(ctx).placement === 'center' ? centredPoint(ctx.root, frame.el) : { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) });
   const handle: PanelHandle = {
     el: frame.el,
     isOpen: session.isOpen,

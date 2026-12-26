@@ -11,6 +11,7 @@ import { widgetText } from './localization';
 import type { MenuEntry } from './dialogs/context-menu';
 import { isTextContent, mountTextEditor } from './dialogs/text-editor';
 import { mountDrawingProperties } from './dialogs/drawing-properties';
+import { setDrawingPropertiesLayout, type DrawingPropertiesLayout } from './dialogs/drawing-properties-layout';
 import { setColorPickerLook, type ColorPickerLook } from './color-picker';
 
 export interface WidgetEditingOptions {
@@ -54,10 +55,12 @@ export interface WidgetEditingOptions {
   rightClickCancelsPlacement?: boolean;
   /** How every colour picker of the widget looks: palette, columns, opacity, custom colour, current ring. Since 2.7.5. */
   colorPicker?: ColorPickerLook;
+  /** How the drawing properties dialog is laid out: placement, action row, Ok/Cancel, remembered tab. Since 2.7.5. */
+  drawingProperties?: DrawingPropertiesLayout;
 }
 
 /** The keys above, which the shell keeps out of the chart's options. */
-export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties', 'rightClickCancelsPlacement', 'colorPicker'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties', 'rightClickCancelsPlacement', 'colorPicker', 'drawingProperties'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
 
 /** What the widget builds its drawing controller with: the host's options, without a clipboard port. */
 export function drawingOptions(options: WidgetEditingOptions): DrawingControllerOptions {
@@ -70,6 +73,7 @@ export function drawingOptions(options: WidgetEditingOptions): DrawingController
 export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions): () => void {
   const offs: Array<() => void> = [];
   setColorPickerLook(ctx, options.colorPicker);
+  setDrawingPropertiesLayout(ctx, options.drawingProperties);
   const onPlace = options.editTextOnPlace;
   if (onPlace !== undefined && onPlace !== false) {
     const emptyCommit = onPlace === true ? 'keep' : onPlace.emptyCommit ?? 'keep';

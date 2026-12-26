@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The drawing properties dialog takes a host layout.** `WidgetOptions.
+  drawingProperties` (`DrawingPropertiesLayout`): `placement: 'center'`,
+  `actionsRow: false`, `rememberTab`, and `footer: 'ok-cancel'`, where OK is
+  one undo step and Cancel or Escape takes every edit back. Defaults as
+  before.
 - **The floating drawing toolbar takes a host layout.** `WidgetOptions.
   drawingToolbar` as a `DrawingToolbarConfig`: `items` (adds text colour,
   fill and a properties gear to today's controls), `position: 'fixed'`,

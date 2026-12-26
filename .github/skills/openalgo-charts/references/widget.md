@@ -117,6 +117,12 @@ Separators a filter leaves at an end or doubled are dropped; a hook that throws 
 no array leaves the built menu. The shared popup menu takes the same second level as
 `MenuRow.children`.
 
+Since 2.7.5 `WidgetOptions.drawingProperties?: DrawingPropertiesLayout` lays out the drawing
+properties dialog: `{ placement?: 'anchored' | 'center'; actionsRow?: boolean (true); footer?:
+'done' | 'ok-cancel'; rememberTab?: boolean }`. Under `'ok-cancel'` edits preview live inside one
+`ChartHistory.group`; OK keeps them as one undo step, and Cancel, Escape, the close button or a
+click outside puts every drawing back and leaves no step.
+
 Since 2.7.5 `WidgetOptions.rightClickCancelsPlacement?: boolean` (default false; the
 `ContextMenuHooks.cancelsPlacement` it sets) makes a right-click while a drawing tool is armed
 cancel the placement, as Escape does, and open no menu.
