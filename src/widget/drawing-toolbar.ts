@@ -28,7 +28,7 @@ import { widgetText } from './localization';
 import { openMenu, type MenuRow } from './menu';
 import { commonSchema, mountDrawingProperties, resolvedDrawingValues } from './dialogs/drawing-properties';
 import { chartContainer } from './dialogs/text-editor';
-import { fixedToolbarSpot } from './drawing-toolbar-spot';
+import { toolbarSpot } from './drawing-toolbar-spot';
 import { templateMenuRows, type DrawingTemplates } from './drawing-templates';
 import { formatColor, parseColor } from './tokens';
 import {
@@ -173,8 +173,8 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
   const items = cfg.items ?? DEFAULT_TOOLBAR_ITEMS;
   const extras = toolbarExtras(ctx, id, items, setField, () => { mountDrawingProperties(ctx, undefined, { ids: ids.slice() }); });
   bar.append(...layoutToolbar(doc, items, { 'line-color': color.el, width, style, lock, delete: remove, more, ...extras.nodes }));
-  // A fixed bar dragged by its grip keeps that spot (relative to the chart frame), in the widget's storage.
-  const spotOf = fixedToolbarSpot({ doc, storage: ctx.storage, fixed: cfg.position === 'fixed', grip: extras.nodes.handle, bar,
+  // A bar dragged by its grip keeps that spot (relative to the chart frame), in the widget's storage.
+  const spotOf = toolbarSpot({ doc, storage: ctx.storage, grip: extras.nodes.handle, bar,
     frame: () => { const box = container(); return box === null ? null : boxIn(host, box); }, place: () => { place(); } });
   for (const [name, node] of [['color', colorTrigger], ['width', width], ['style', style], ['lock', lock], ['delete', remove], ['more', more]] as const) {
     node.dataset.drawbar = name;

@@ -501,6 +501,28 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
     expect([parseFloat(String(bar(second.root).style.left)), parseFloat(String(bar(second.root).style.top))]).toEqual(moved);
   });
 
+  it('dragging the grip of a following bar pins it there, as TradingView', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['handle', 'line-color', 'lock'] } });
+    const chartEl = root.querySelector('.oac-chart') as FakeElement;
+    chartEl.parentElement!.rect = { left: 0, top: 40, width: 1000, height: 576 };
+    chartEl.rect = { left: 42, top: 40, width: 900, height: 560 };
+    bar(root).offsetWidth = 120;
+    bar(root).offsetHeight = 36;
+    w.draw.select(line(w).id);
+    const spot = (): number[] => [parseFloat(String(bar(root).style.left)), parseFloat(String(bar(root).style.top))];
+    const at = spot();
+    fire(control(root, 'handle'), 'pointerdown', { clientX: 300, clientY: 300, button: 0, buttons: 1 });
+    fire(root.ownerDocument as never, 'pointermove', { clientX: 280, clientY: 330, buttons: 1 });
+    fire(root.ownerDocument as never, 'pointerup', { clientX: 280, clientY: 330 });
+    const moved = spot();
+    expect(moved).toEqual([at[0]! - 20, at[1]! + 30]);
+    // A selection elsewhere no longer pulls the bar after it, and neither does a pan.
+    w.draw.select(line(w, {}, 60, 75).id);
+    w.chart.timeScale.scrollByPixels(-120);
+    w.chart.emit('pan', {});
+    expect(spot()).toEqual(moved);
+  });
+
   it('fixed toolbar stays put while the drawing pans', () => {
     const { w, root } = make({ drawingToolbar: { position: 'fixed' } });
     w.draw.select(line(w).id);

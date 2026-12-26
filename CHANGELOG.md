@@ -11,7 +11,7 @@ All notable changes to OpenAlgo Charts.
   clamped to an edge in the other panes.
 
 - **The drawing toolbar takes a grip and a font size.** `DrawingToolbarItem`
-  gains `'handle'` (drag a `'fixed'` bar; it keeps that spot across
+  gains `'handle'` (drag the bar, following or fixed; it keeps that spot across
   selections and reloads, in the widget's storage) and `'font-size'`
   (`TOOLBAR_FONT_SIZES` for drawings whose schema has `text.fontSize`).
   Each row of the width menu pictures its width (`MenuRow.iconStroke`).

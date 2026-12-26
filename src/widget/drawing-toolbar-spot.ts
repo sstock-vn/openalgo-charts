@@ -1,7 +1,7 @@
 /**
- * Where a `'fixed'` drawing toolbar sits once a trader has dragged it by its
- * grip (the `'handle'` item), as TradingView's floating toolbar keeps the spot
- * it was put in: across selections, across reloads (in the widget's storage),
+ * Where the drawing toolbar sits once a trader has dragged it by its grip
+ * (the `'handle'` item), as TradingView's floating toolbar keeps the spot it
+ * was put in: across selections, across reloads (in the widget's storage),
  * clamped inside the chart when the chart shrinks.
  */
 import type { WidgetStorage } from './widget-storage';
@@ -60,17 +60,17 @@ export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: n
 }
 
 /**
- * The spot of a `'fixed'` bar and its grip in one: `spot()` is null until the
- * bar is dragged or a spot was saved; a drag re-places the bar through
- * `place()` and saves where it ends. With no grip or no fixed bar, it only
- * reads nothing and detaches nothing.
+ * The spot of a bar and its grip in one: `spot()` is null until the bar is
+ * dragged or a spot was saved; a drag re-places the bar through `place()` and
+ * saves where it ends. A following bar that is dragged stays where it was put
+ * from then on, as TradingView's. With no grip, only a saved spot applies.
  */
-export function fixedToolbarSpot(opts: {
-  doc: Document; storage: WidgetStorage | undefined; fixed: boolean; grip: HTMLElement | undefined; bar: HTMLElement;
+export function toolbarSpot(opts: {
+  doc: Document; storage: WidgetStorage | undefined; grip: HTMLElement | undefined; bar: HTMLElement;
   frame: () => Frame | null; place: () => void;
 }): { spot(): ToolbarSpot | null; detach(): void } {
-  let spot: ToolbarSpot | null = opts.fixed ? readToolbarSpot(opts.storage) : null;
-  const detach = opts.grip === undefined || !opts.fixed ? () => {} : attachToolbarGrip(opts.doc, opts.grip, (dx, dy) => {
+  let spot: ToolbarSpot | null = opts.grip === undefined ? null : readToolbarSpot(opts.storage);
+  const detach = opts.grip === undefined ? () => {} : attachToolbarGrip(opts.doc, opts.grip, (dx, dy) => {
     const frame = opts.frame();
     if (frame === null) return;
     const left = parseFloat(opts.bar.style.left) || 0, top = parseFloat(opts.bar.style.top) || 0;
