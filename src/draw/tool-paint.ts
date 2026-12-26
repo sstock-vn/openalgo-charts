@@ -4,7 +4,7 @@
  * layout a shape label and the text tool share. Internal to the tier.
  */
 import type { PrimitiveRenderContext } from 'openalgo-charts';
-import type { AnchoredTool, DrawContext, Drawing, DrawingText, ScreenPoint } from './types';
+import type { AnchoredTool, DrawContext, Drawing, DrawingText, LabelFrame, ScreenPoint } from './types';
 import { rectOf } from './geometry';
 import { roundRectPath, contrastText } from '../render/pill';
 // The one dash table, which series lines and study drawings read too: a pure function, by path.
@@ -323,6 +323,20 @@ export function shapeBounds(align: LabelAlign, valign: LabelValign): NonNullable
     for (const l of at.lines) w = Math.max(w, probe === null ? l.length * (t.fontSize ?? TEXT_SIZE) * 0.6 : probe.measureText(l).width);
     const x0 = at.align === 'center' ? at.x - w / 2 : at.align === 'right' ? at.x - w : at.x;
     return { x0: Math.min(r.x0, x0), y0: Math.min(r.y0, at.y), x1: Math.max(r.x1, x0 + w), y1: Math.max(r.y1, at.y + at.height) };
+  };
+}
+
+/** A two-anchor shape's label box, level, from the same layout it paints. */
+export function shapeLabelFrame(align: LabelAlign, valign: LabelValign): NonNullable<AnchoredTool<2, true>['labelFrame']> {
+  return (pts, drawing) => {
+    const t = textOf(drawing);
+    const probe = measureContext();
+    const at = labelLayout(probe, t, rectOf(pts[0], pts[1]), 1, align, valign);
+    let w = 0;
+    for (const l of at.lines) w = Math.max(w, probe === null ? l.length * (t.fontSize ?? TEXT_SIZE) * 0.6 : probe.measureText(l).width);
+    const x0 = at.align === 'center' ? at.x - w / 2 : at.align === 'right' ? at.x - w : at.x;
+    const frame: LabelFrame = { x: x0 + w / 2, y: at.y + at.height / 2, width: w, height: at.height, angle: 0, align: at.align };
+    return frame;
   };
 }
 

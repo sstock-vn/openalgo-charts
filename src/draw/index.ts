@@ -96,7 +96,7 @@ export {
 // schema does not declare.
 export {
   composeSettings, readDrawingSetting, readDrawingSettings, coerceSettingValue, applyDrawingSettings,
-  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, LEVEL_FIELDS, TEXT_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, PLATE_TEXT_FIELDS,
+  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, LEVEL_FIELDS, TEXT_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, PLATE_TEXT_FIELDS, LINE_TEXT_FIELDS,
   COLOR_FIELD, LINE_WIDTH_FIELD, LINE_STYLE_FIELD, SHOW_LABELS_FIELD, TEXT_VALUE_FIELD, SPACE_FIELD, INTERVAL_FIELDS,
   LINE_STYLE_OPTIONS, ALIGN_OPTIONS, VALIGN_OPTIONS, TEXT_POSITION_OPTIONS, FONT_OPTIONS, SPACE_OPTIONS,
   type FieldKind, type FieldGroup, type SettingsField, type SettingsSchema,
@@ -206,6 +206,8 @@ export type {
   // `DrawingTool.expand` receives this; a custom tool cannot type its own
   // implementation without it.
   ExpandContext,
+  // What `DrawingTool.labelFrame` returns: an editor lies over it.
+  LabelFrame,
   DrawingValueContext,
 } from './types';
 

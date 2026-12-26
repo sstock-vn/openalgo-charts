@@ -28,10 +28,11 @@ import {
 } from './geometry';
 import {
   type SettingsField, type SettingsSchema,
-  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS,
+  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, LINE_TEXT_FIELDS,
   COLOR_FIELD, LINE_WIDTH_FIELD, SHOW_LABELS_FIELD, SPACE_FIELD,
   composeSettings,
 } from './schema';
+import { lineLabel, lineLabelFrame } from './line-label';
 import { catmullRom, pressureWidth } from './freehand';
 import { insidePolygon } from './advanced-shared';
 import { ADVANCED_LINE_TOOLS } from './advanced-lines';
@@ -40,7 +41,7 @@ import { PATTERN_DRAWING_TOOLS } from './pattern-tools';
 import { EXTRA_DRAWING_TOOLS } from './extra-tools';
 import { registerDrawingTool, LINE_SETTINGS } from './registry';
 import {
-  OPACITY_FIELD, applyStroke, withFill, label, grouped, arrowHead, tintOf, shapeLabel, shapeBounds,
+  OPACITY_FIELD, applyStroke, withFill, label, grouped, arrowHead, tintOf, shapeLabel, shapeBounds, shapeLabelFrame,
 } from './tool-paint';
 import { FIB_RETRACEMENT, FIB_EXTENSION, FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX } from './fib-tools';
 import { MEASURE, LONG_POSITION, SHORT_POSITION, PRICE_RANGE, DATE_RANGE, FORECAST } from './measure-tools';
@@ -145,7 +146,8 @@ function lineTool(id: string, name: string, left: boolean, right: boolean): Draw
     id, name, points: 2, angleLock: true,
     alertValue: lineAlertValue(left, right),
     defaultStyle: { extendLeft: left, extendRight: right },
-    settings: composeSettings([LINE_FIELDS, EXTEND_FIELDS, STATS_FIELD]),
+    settings: composeSettings([LINE_FIELDS, EXTEND_FIELDS, STATS_FIELD, LINE_TEXT_FIELDS]),
+    labelFrame: (pts, drawing) => lineLabelFrame(pts[0], pts[1], drawing),
     draw: (c) => {
       const [a, b] = extendSegment(
         c.pts[0], c.pts[1], c.rc.plotWidth * c.rc.dpr,
@@ -158,6 +160,7 @@ function lineTool(id: string, name: string, left: boolean, right: boolean): Draw
       c.ctx.stroke();
       c.ctx.setLineDash([]);
       lineStats(c);
+      lineLabel(c, c.pts[0], c.pts[1]);
     },
     distance: (x, y, h) => {
       const el = h.drawing.style.extendLeft ?? left;
@@ -175,7 +178,8 @@ export const EXTENDED_LINE = lineTool('extended-line', 'Extended Line', true, tr
 
 export const ARROW: DrawingTool = {
   id: 'arrow', name: 'Arrow', points: 2, angleLock: true,
-  settings: composeSettings([LINE_FIELDS, STATS_FIELD]),
+  settings: composeSettings([LINE_FIELDS, STATS_FIELD, LINE_TEXT_FIELDS]),
+  labelFrame: (pts, drawing) => lineLabelFrame(pts[0], pts[1], drawing),
   draw: (c) => {
     const [a, b] = c.pts;
     applyStroke(c);
@@ -187,6 +191,7 @@ export const ARROW: DrawingTool = {
     arrowHead(c, a, b);
     c.ctx.setLineDash([]);
     lineStats(c);
+    lineLabel(c, a, b);
   },
   distance: (x, y, h) => distToSegment(x, y, h.pts[0], h.pts[1]),
 } satisfies AnchoredTool<2>;
@@ -289,6 +294,7 @@ export const RECTANGLE: DrawingTool = {
   },
   distance: (x, y, h) => distToRect(x, y, h.pts[0], h.pts[1], h.drawing.style.fill === true),
   bounds: shapeBounds('left', 'top'),
+  labelFrame: shapeLabelFrame('left', 'top'),
 } satisfies AnchoredTool<2, true>;
 
 export const ELLIPSE: DrawingTool = {
@@ -316,6 +322,7 @@ export const ELLIPSE: DrawingTool = {
   },
   distance: (x, y, h) => distToEllipse(x, y, h.pts[0], h.pts[1], h.drawing.style.fill === true),
   bounds: shapeBounds('center', 'middle'),
+  labelFrame: shapeLabelFrame('center', 'middle'),
 } satisfies AnchoredTool<2, true>;
 
 export const PARALLEL_CHANNEL: DrawingTool = {

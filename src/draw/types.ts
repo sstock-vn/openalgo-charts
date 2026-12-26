@@ -357,6 +357,19 @@ export interface DrawContext {
   formatPrice(price: number): string;
 }
 
+/**
+ * A label's box in media px: its centre, its size before turning, the turn in
+ * radians (clockwise, 0 for level text) and how its lines align. Since 2.7.5.
+ */
+export interface LabelFrame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  angle: number;
+  align: 'left' | 'center' | 'right';
+}
+
 export interface HitContext {
   /** Anchors in **media** px, the same space as the incoming x/y. */
   pts: ScreenPoint[];
@@ -506,6 +519,12 @@ export interface DrawingTool {
    */
   bounds?(pts: readonly ScreenPoint[], drawing: Drawing): { x0: number; y0: number; x1: number; y1: number };
   /**
+   * Where the drawing's label sits at `pts` (media px), for an editor laid
+   * over it. Reported for an empty label too: that is where one opens. A tool
+   * without it has no label to edit in place. Since 2.7.5.
+   */
+  labelFrame?(pts: readonly ScreenPoint[], drawing: Drawing): LabelFrame;
+  /**
    * Turn the anchors actually clicked into the full anchor set. Lets a tool drop
    * a complete, immediately editable default from fewer clicks: the position
    * tools place a 1:1 box off a single click, which the user then drags, rather
@@ -583,11 +602,12 @@ export type ToolAnchors<N extends number, V extends boolean = false> =
  * anchor set (layer.ts, `toolBounds`).
  */
 export type AnchoredTool<N extends number, V extends boolean = false> =
-  Omit<DrawingTool, 'points' | 'viewport' | 'expand' | 'bounds' | 'draw' | 'distance'> & {
+  Omit<DrawingTool, 'points' | 'viewport' | 'expand' | 'bounds' | 'labelFrame' | 'draw' | 'distance'> & {
     points: N;
     viewport?: V;
     expand?(clicked: AtLeast<DrawingPoint, N>, ctx: ExpandContext): DrawingPoint[];
     bounds?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): { x0: number; y0: number; x1: number; y1: number };
+    labelFrame?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): LabelFrame;
     draw(c: DrawContext & ToolAnchors<N, V>): void;
     distance(x: number, y: number, c: HitContext & ToolAnchors<N, V>): number | null;
   };

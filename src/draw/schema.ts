@@ -134,6 +134,21 @@ export const FONT_FIELDS: readonly SettingsField[] = [
 
 export const TEXT_VALUE_FIELD: SettingsField = { path: 'text.value', label: 'Text', kind: 'text', group: 'text' };
 
+/** Where a line's label sits against the stroke. */
+const LINE_VALIGN_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'top', label: 'Above' },
+  { value: 'middle', label: 'On the line' },
+  { value: 'bottom', label: 'Below' },
+];
+
+/** A line's label: its text, face, and which side of the stroke it reads on. */
+export const LINE_TEXT_FIELDS: readonly SettingsField[] = [
+  TEXT_VALUE_FIELD,
+  ...FONT_FIELDS,
+  { path: 'text.align', label: 'Align', kind: 'select', options: ALIGN_OPTIONS, group: 'text' },
+  { path: 'text.valign', label: 'Label position', kind: 'select', options: LINE_VALIGN_OPTIONS, group: 'text' },
+];
+
 /** The full surface of the text tool: content, face, layout, plate. */
 export const TEXT_FIELDS: readonly SettingsField[] = [
   TEXT_VALUE_FIELD,

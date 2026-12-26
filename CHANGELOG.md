@@ -6,6 +6,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Lines carry a label.** The trend line, ray, extended line and arrow take
+  `text` like the shapes do (`LINE_TEXT_FIELDS`): it reads along the segment,
+  kept upright, above, on or below the stroke by `text.valign`, and aligned
+  toward either end. `DrawingTool.labelFrame(pts, drawing)` reports where a
+  tool's label sits (`LabelFrame`), for an editor to lie over it. A line
+  without text paints exactly as before.
 - **A placed text drawing can open its editor at once.** Placing the text
   tool or a note left the tool's stand-in word on the chart until the user
   found the settings dialog. `editTextOnPlace` opens the inline editor on the
