@@ -7,6 +7,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { rdpSimplify, catmullRom, pressureWidth } from '../src/draw/freehand';
+import { darkTheme } from '../src/theme';
+import { getDrawingTool, registerBuiltinDrawingTools, type DrawContext, type Drawing } from '../src/draw/index';
+import { projectAnchors } from '../src/draw/layer';
+import { RecordingContext } from './helpers/fake-ctx';
 import { distToPolyline } from '../src/draw/geometry';
 import { makeCtx } from './helpers/fake-ctx';
 import type { Op } from './helpers/fake-ctx';
@@ -55,9 +59,9 @@ function bezierAt(from: ScreenPoint, op: Op, t: number): ScreenPoint {
   };
 }
 
-function record(points: ScreenPoint[], tension?: number): Op[] {
+function record(points: ScreenPoint[], tension?: number, curve?: 'uniform' | 'centripetal'): Op[] {
   const { ctx, rec } = makeCtx();
-  catmullRom(ctx, points, tension);
+  catmullRom(ctx, points, tension, curve);
   return rec.ops;
 }
 
@@ -233,6 +237,60 @@ describe('catmullRom', () => {
   });
 });
 
+// ── catmullRom, centripetal (I1.7) ──────────────────────────────────────────
+
+describe('catmullRom curve', () => {
+  // A straight drag sampled unevenly: a pointer that pauses, then flicks.
+  const uneven: ScreenPoint[] = [0, 1, 2, 120, 121, 240].map((x) => ({ x, y: 10 + x / 4 }));
+
+  it('collinear samples stay within 0.5px of the line (centripetal)', () => {
+    const curves = record(uneven, undefined, 'centripetal').slice(1);
+    expect(curves).toHaveLength(uneven.length - 1);
+    curves.forEach((op, i) => {
+      const a = uneven[i]!;
+      const b = uneven[i + 1]!;
+      for (let t = 0; t <= 1; t += 0.05) {
+        const q = bezierAt(a, op, t);
+        expect(Math.abs(q.y - (10 + q.x / 4))).toBeLessThan(0.5);
+        // No run back past either sample: the segment covers its own span only.
+        expect(q.x).toBeGreaterThanOrEqual(a.x - 0.5);
+        expect(q.x).toBeLessThanOrEqual(b.x + 0.5);
+      }
+    });
+  });
+
+  it('the uniform spline overshoots that same drag, which is why centripetal exists', () => {
+    const curves = record(uneven, undefined, 'uniform').slice(1);
+    const spans = curves.map((op, i) => {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let t = 0; t <= 1; t += 0.05) {
+        const x = bezierAt(uneven[i]!, op, t).x;
+        lo = Math.min(lo, x);
+        hi = Math.max(hi, x);
+      }
+      return { lo, hi, a: uneven[i]!.x, b: uneven[i + 1]!.x };
+    });
+    expect(spans.some((s) => s.hi > s.b + 0.5 || s.lo < s.a - 0.5)).toBe(true);
+  });
+
+  it('uniform unchanged', () => {
+    const pts = rdpSimplify(jitteryStroke(), 2);
+    expect(record(pts, undefined, 'uniform')).toEqual(record(pts));
+    expect(record(pts, 0.5, 'uniform')).toEqual(record(pts, 0.5));
+  });
+
+  it('passes through every point and survives repeated points (centripetal)', () => {
+    const pts: ScreenPoint[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 5 }, { x: 30, y: -5 }, { x: 30, y: -5 }];
+    const ops = record(pts, undefined, 'centripetal');
+    const curves = ops.slice(1);
+    curves.forEach((op, i) => {
+      expect(op.args.every(Number.isFinite)).toBe(true);
+      expect(op.args.slice(4)).toEqual([pts[i + 1]!.x, pts[i + 1]!.y]);
+    });
+  });
+});
+
 // ── pressureWidth ─────────────────────────────────────────────────────────
 
 describe('pressureWidth', () => {
@@ -271,4 +329,35 @@ describe('pressureWidth', () => {
       last = w;
     }
   });
+});
+
+// ── the brush and highlighter read DrawingStyle.curve (I1.7) ──────────────────
+
+describe('freehand tools follow DrawingStyle.curve', () => {
+  registerBuiltinDrawingTools();
+  const RC = {
+    plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60, theme: darkTheme,
+    priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
+    timeScale: { indexToX: (i: number) => i },
+    dataLayer: { timeToIndexFloat: (t: number) => t },
+    bars: () => [],
+  };
+  const curves = (tool: string, style: Drawing['style']): number[][] => {
+    const d: Drawing = { id: 'f', tool, paneIndex: 0, zIndex: 0, style,
+      points: [0, 1, 2, 120, 121, 240].map((t) => ({ time: t, price: 100 + t / 4 })) };
+    const rec = new RecordingContext();
+    getDrawingTool(tool).draw({
+      ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: projectAnchors(RC as never, d), drawing: d,
+      style: { color: '#4f8cff', lineWidth: 2, ...style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+    } as DrawContext);
+    return rec.ops.filter((o) => o.type === 'bezierCurveTo').map((o) => o.args);
+  };
+
+  for (const tool of ['brush', 'highlighter']) {
+    it(`${tool}: centripetal changes the spline, no key keeps today's`, () => {
+      expect(curves(tool, {})).toEqual(curves(tool, { curve: 'uniform' }));
+      expect(curves(tool, { curve: 'centripetal' })).not.toEqual(curves(tool, {}));
+      expect(curves(tool, { curve: 'centripetal', pressure: true })).not.toEqual(curves(tool, { pressure: true }));
+    });
+  }
 });

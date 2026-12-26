@@ -6,6 +6,11 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **`DrawingStyle.curve`** on the brush and highlighter: `'centripetal'`
+  strokes the ink with a centripetal Catmull-Rom spline, which cannot
+  overshoot, so a straight drag stays straight; `'uniform'` (default) is
+  the spline as before. `catmullRom` takes the same choice.
+
 - **`DrawingControllerOptions.text`** rewords the position tools' labels
   (`DrawingTextKey`: header, target, stop, footer, with their values); no
   hook keeps the English.

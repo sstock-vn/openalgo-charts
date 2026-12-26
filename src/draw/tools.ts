@@ -112,7 +112,7 @@ function ink(c: DrawContext, width: number, alpha: number): void {
     ctx.strokeStyle = style.color;
     ctx.lineWidth = width;
     ctx.beginPath();
-    catmullRom(ctx, pts);
+    catmullRom(ctx, pts, undefined, style.curve);
     ctx.stroke();
     ctx.restore();
     return;
@@ -138,7 +138,7 @@ function ink(c: DrawContext, width: number, alpha: number): void {
   right.reverse();
   ctx.fillStyle = style.color;
   ctx.beginPath();
-  catmullRom(ctx, left.concat(right));
+  catmullRom(ctx, left.concat(right), undefined, style.curve);
   ctx.closePath();
   ctx.fill();
   ctx.restore();

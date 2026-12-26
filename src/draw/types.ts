@@ -198,6 +198,8 @@ export interface DrawingStyle {
   legStyle?: 'solid' | 'dashed' | 'dotted';
   /** Fib trend leg's colour. Default the drawing's colour. Since 2.7.5. */
   legColor?: string;
+  /** Brush and highlighter: the spline through the samples. `'uniform'` (default) or `'centripetal'`, which cannot overshoot, so a straight drag stays straight. Since 2.7.5. */
+  curve?: 'uniform' | 'centripetal';
 }
 
 /**
