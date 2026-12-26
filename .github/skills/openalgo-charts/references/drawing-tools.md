@@ -1465,6 +1465,8 @@ Per `IntervalUnit` (`'tick' | 'second' | 'minute' | 'hour' | 'day' | 'week' |
 'month'`), `false` hides the drawing at every count, a range shows it at the
 counts inside (ends included), and an absent unit shows it at every count. A
 range cannot say "minutes 1 to 15 and days, but no hours"; this form can.
+`INTERVAL_UNITS` lists every `IntervalUnit` shortest first (ticks, which
+have no length, before seconds): the order the Visibility rows come in.
 
 - `intervalUnitOf(code)` reads the chart interval as a unit and a count: a
   fixed length to the largest of week, day, hour, minute and second dividing
