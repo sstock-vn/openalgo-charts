@@ -364,6 +364,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Fixed
 
+- **Shift's 45 degree lock stays exact when anchors land on bar times.**
+  With `placement.snapTimeToBars` the end's time was snapped after the
+  lock, which moved it sideways and bent the line by up to a degree. The
+  end now lands on the bar and its price is read off the locked ray there,
+  on placement and on a handle drag.
+
 - **A parallel channel's third click lands under the pointer on a sloped
   base.** The width was read as the click's height over the base at its
   midpoint, so a click away from the midpoint put the parallel elsewhere.

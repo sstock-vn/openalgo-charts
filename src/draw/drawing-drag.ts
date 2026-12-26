@@ -289,7 +289,7 @@ export class DrawingDrag {
       // step about the other anchor, the same way placement does, and the
       // lock wins over the magnet there too.
       const locked = this._host._shift && item.points.length === 2 && hasDrawingTool(d.tool) && getDrawingTool(d.tool).angleLock === true
-        ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex) : null;
+        ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex, this._host._opts.placement?.snapTimeToBars === true) : null;
       const landed = this._onBar(locked ?? this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
       const placed = this._host._screen.landAnchor(d.tool, handle, landed, item.points, d.paneIndex);
       const moved = item.points.map((q, i) => (i === handle ? { ...q, ...placed } : { ...q }));

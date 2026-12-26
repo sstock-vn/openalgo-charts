@@ -1693,7 +1693,7 @@ export class DrawingController {
   private _lockedPoint(point: DrawingPoint, paneIndex: number): DrawingPoint | null {
     if (!this._shift || this._tool === null || this._pending.length !== 1) return null;
     if (getDrawingTool(this._tool).angleLock !== true || paneIndex !== this._pendingPane) return null;
-    return this._screen.lockAngle(this._pending[0]!, point, paneIndex); // exactly one, checked above
+    return this._screen.lockAngle(this._pending[0]!, point, paneIndex, this._opts.placement?.snapTimeToBars === true); // one, checked above
   }
 
   /**

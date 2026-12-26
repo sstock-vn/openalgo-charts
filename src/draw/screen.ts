@@ -211,8 +211,13 @@ export class DrawingScreen {
    * projection rather than a rotation, so a level line still ends under the
    * pointer's x and a vertical one under its y; only the stray axis is
    * dropped. Null when the host cannot map pixels, or the two coincide.
+   *
+   * With `onBars` the end's time lands on the nearest bar and its price is
+   * read off the same ray at that bar's x, so the angle stays exact: snapping
+   * the time after the lock moved the end sideways and bent it by a degree.
+   * Since 2.7.5.
    */
-  public lockAngle(anchor: DrawingPoint, free: DrawingPoint, paneIndex: number): DrawingPoint | null {
+  public lockAngle(anchor: DrawingPoint, free: DrawingPoint, paneIndex: number, onBars = false): DrawingPoint | null {
     const a = this.toPixel(anchor, paneIndex);
     const b = this.toPixel(free, paneIndex);
     if (a === null || b === null) return null;
@@ -223,7 +228,19 @@ export class DrawingScreen {
     const ux = Math.cos(angle);
     const uy = Math.sin(angle);
     const along = dx * ux + dy * uy;
-    return this.fromPixel({ x: a.x + along * ux, y: a.y + along * uy }, paneIndex);
+    const end = this.fromPixel({ x: a.x + along * ux, y: a.y + along * uy }, paneIndex);
+    return end === null || !onBars ? end : this._onRay(a, ux, uy, end, paneIndex);
+  }
+
+  /** `end` moved to the nearest bar's time and back onto the ray from `a` along (ux, uy). */
+  private _onRay(a: ScreenPoint, ux: number, uy: number, end: DrawingPoint, paneIndex: number): DrawingPoint {
+    const time = this.barTime(end.time);
+    // A vertical ray has no slope to follow: its time is the anchor's.
+    if (Math.abs(ux) < 1e-9) return { ...end, time };
+    const x = this._chart.timeToCoordinate?.call(this._chart, time);
+    if (x === undefined || !Number.isFinite(x)) return end;
+    const price = this._chart.coordinateToPrice?.call(this._chart, a.y + (x - a.x) * uy / ux, paneIndex);
+    return price === null || price === undefined || !Number.isFinite(price) ? end : { time, price };
   }
 
   // ── freehand samples ────────────────────────────────────────────────────
