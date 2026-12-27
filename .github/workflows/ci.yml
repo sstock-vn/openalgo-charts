@@ -17,9 +17,50 @@ concurrency:
 
 # The jobs do not wait for each other. The library builds in under a second, so
 # each job that needs dist/ builds its own.
+#
+# `unit` and `checks` together run what `bun run verify` runs, a step per gate,
+# so the run's page says which one failed. A gate added to one goes in the other.
 jobs:
-  test:
-    name: typecheck · unit · build · size
+  unit:
+    name: unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # `shell: bash` adds pipefail: a failing suite fails its step through tee.
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      # Every suite runs even when an earlier one failed.
+      - name: Engine
+        run: bun run test 2>&1 | tee engine.log
+      - name: Reference demo
+        if: ${{ !cancelled() }}
+        run: bun run test:demo 2>&1 | tee demo.log
+      - name: Endurance harness
+        if: ${{ !cancelled() }}
+        run: bun run test:endurance 2>&1 | tee endurance.log
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          count() { sed 's/\x1b\[[0-9;]*m//g' "$1.log" | awk -v kind="$2" '$2 == kind && NF == 2 { n = $1 } END { print (n == "" ? "-" : n) }'; }
+          {
+            echo '| Suite | Passed | Failed |'
+            echo '| --- | ---: | ---: |'
+            for suite in engine demo endurance; do echo "| $suite | $(count $suite pass) | $(count $suite fail) |"; done
+            if grep -qh '(fail)' ./*.log; then
+              printf '\n**Failed**\n\n```\n'
+              sed 's/\x1b\[[0-9;]*m//g' ./*.log | grep '(fail)' | sort -u
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: format · lint · types · build · size
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
@@ -27,7 +68,17 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun run verify
+      - run: bun run format:check
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run check:cycles
+      - run: bun run check:unused-exports
+      - run: bun run build
+      - run: bun run check:dts
+      - run: bun run check:exports
+      - run: bun run check:compat
+      - run: bun run size
+      - run: bun run shake
       - name: Verify skill reference coverage
         run: bun run skills:coverage
       - name: Indicator performance
