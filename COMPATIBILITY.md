@@ -20,6 +20,24 @@ security fixes can change incorrect behavior within a patch; explain affected
 inputs and the resulting behavior in release notes instead of silently preserving
 a defect. Experimental or host-specific examples do not imply a permanent API.
 
+### Versioning
+
+SStock Charts restarted its version line at 0.1.0 when the package was renamed
+from `openalgo-charts` (last release 2.7.5); 0.1.0 is that code under the new
+name, with the import paths, the `OpenAlgoCharts` global and the CSS prefixes
+unchanged. The line follows semver: while it is 0.x, a patch release (0.1.x) is
+additive, and a minor release (0.2.0) may remove or narrow a public API. A
+minor that does so names each break in its release notes and the table under
+[Deprecated APIs](#deprecated-apis), and an API already listed there keeps the
+removal release it names. From 1.0.0 the major rule above applies.
+
+`npm run check:compat` holds the tree to the releases in `BASELINES`
+(`scripts/compat-packages.mjs`). Those are releases of this package only: the
+2.x releases of `openalgo-charts` are no longer an API baseline, though the
+documents they saved stay in the saved-document test. 0.1.0 has none, so the
+declarations half checks nothing for it; each later release adds the one before
+it, and a 0.x minor that breaks drops the earlier minor's releases.
+
 A deprecated declaration carries a `@deprecated` tag, so editors strike the name
 through and the API reference marks it. The tag names the release that removes
 the API, which is the next major, and the replacement with the release it
@@ -251,11 +269,12 @@ application deployment available for rollback; never replace an immutable packag
 version with different files. Downgrading does not guarantee that newer saved
 documents can be read by an older host.
 
-Every release is checked against the previous release and the version OpenAlgo
-pins, before it is tagged: `npm run check:compat` fails a public name removed or a
+Every release is checked against the previous release of its line (see
+[Versioning](#versioning)), before it is tagged: `npm run check:compat` fails a public name removed or a
 type narrowed in any tier unless the table under [Deprecated APIs](#deprecated-apis)
 lists it for the next major, and `tests/saved-documents.test.ts` loads the chart
-states, drawings, widget layouts, workspaces and alert lists those releases saved and
+states, drawings, widget layouts, workspaces and alert lists those releases, and the
+`openalgo-charts` 2.x releases before them, saved and
 saves them again, naming every field that changes. [CONTRIBUTING.md](CONTRIBUTING.md)
 describes both.
 

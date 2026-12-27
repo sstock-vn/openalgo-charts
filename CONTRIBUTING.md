@@ -111,10 +111,12 @@ or an unrelated screenshot refresh.
 
 ## The compatibility gate
 
-Within a major version a release is additive ([compatibility](COMPATIBILITY.md)), and
-two checks hold every change to that against the previous published release, the one
-OpenAlgo pins and retained 2.x baselines. These are listed in `BASELINES` in
-`scripts/compat-packages.mjs`, which fetches each with `npm pack` into a cache outside the
+Within a major version a release is additive, and on 0.x within a minor
+([compatibility](COMPATIBILITY.md#versioning)), and two checks hold every change to that.
+The declarations check compares against the previous published releases of this package,
+listed in `BASELINES` in `scripts/compat-packages.mjs` (none yet for 0.1.0, the first
+under the new name). The saved-document check also loads what the `openalgo-charts` 2.x
+releases in `LEGACY_BASELINES` saved. The module fetches each with `npm pack` into a cache outside the
 repository (the system temporary folder, or `OAC_COMPAT_CACHE`). Nothing is installed or
 published; the registry is needed once per version.
 
@@ -157,7 +159,7 @@ tells what it already changes on its own documents from what this change does, a
 which is what a rollback meets.
 
 After a release is published, the next release is held to it: set the previous release in
-`BASELINES` to the new version (and the pinned one, when OpenAlgo upgrades), run
+`BASELINES` to the new version (on 0.x, drop the releases of an earlier minor that broke), run
 `node scripts/generate-saved-documents.mjs` to add its documents, name in
 `tests/saved-documents.test.ts` any change the working tree makes to them, and commit
 both.

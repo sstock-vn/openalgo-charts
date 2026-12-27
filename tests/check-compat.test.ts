@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { comparePackages, deprecations, KINDS } from '../scripts/check-compat.mjs';
+import pkg from '../package.json';
 
 // Same root derivation as line-caps.test.ts: the suite carries no Node typings.
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, '$1');
@@ -71,14 +72,16 @@ describe('deprecations from COMPATIBILITY.md', () => {
   });
 
   it('skips a row whose removal falls in the current major, which would be no deprecation at all', () => {
+    // Relative to the package's own major, so the case holds on a 0.x line as on any other.
+    const major = Number(pkg.version.split('.')[0]);
     const text = [
       '## Deprecated APIs', '',
       '| Deprecated | Declared in | Replacement since | Removed in | Use instead |',
       '| --- | --- | --- | --- | --- |',
-      '| `soonGone` | `src/a.ts` | 2.0.0 | 2.9.0 | `other` |',
-      '| `laterGone` | `src/b.ts` | 2.0.0 | 3.0.0 | `other` |',
+      `| \`soonGone\` | \`src/a.ts\` | ${major}.0.0 | ${major}.9.0 | \`other\` |`,
+      `| \`laterGone\` | \`src/b.ts\` | ${major}.0.0 | ${major + 1}.0.0 | \`other\` |`,
       '', '## Next section',
     ].join('\n');
-    expect(deprecations(text)).toEqual([{ names: ['laterGone'], removedIn: '3.0.0' }]);
+    expect(deprecations(text)).toEqual([{ names: ['laterGone'], removedIn: `${major + 1}.0.0` }]);
   });
 });
