@@ -44,6 +44,10 @@ be installed beside Node.js. `bun run format` writes the TypeScript and JavaScri
 `git config blame.ignoreRevsFile .git-blame-ignore-revs` once, so `git blame` skips the
 commit that first formatted them.
 
+`bun check` is a TypeScript 7 checker. The `typescript` package stays on 5.7.3: TypeScript 7
+has no JavaScript compiler API, which ESLint, the declaration bundler, TypeDoc and the
+repository's own gates call. Move it once they run on a version that has one.
+
 The type check runs twice, and `bun run typecheck` runs both. `tsconfig.json` compiles
 `src`, the code that ships, with `strict` and two more flags:
 `noUncheckedIndexedAccess` (an index read may be `undefined`) and
