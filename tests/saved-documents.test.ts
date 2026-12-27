@@ -19,7 +19,7 @@ import {
   WorkspaceRepository, parseWorkspaceCatalog, parseWorkspaceDocument,
   type WorkspaceCatalog, type WorkspaceStorage,
 } from '../src/workspace/index';
-import { BASELINES } from '../scripts/compat-packages.mjs';
+import { DOCUMENT_RELEASES } from '../scripts/compat-packages.mjs';
 import { fakeDocument } from './helpers/fake-dom';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -287,8 +287,8 @@ function catalogStorage(seed: Json = null): WorkspaceStorage & { stored(): Json 
 // ---------------------------------------------------------------------------
 
 it('has documents from every release the gate compares against', () => {
-  // A release added to BASELINES needs its documents: run scripts/generate-saved-documents.mjs.
-  expect([...VERSIONS].sort()).toEqual(BASELINES.map((b) => b.version).sort());
+  // A release added to BASELINES or LEGACY_BASELINES needs its documents: run scripts/generate-saved-documents.mjs.
+  expect([...VERSIONS].sort()).toEqual(DOCUMENT_RELEASES.map((b) => b.version).sort());
 });
 
 describe.each(VERSIONS)('documents saved by %s', (version) => {
