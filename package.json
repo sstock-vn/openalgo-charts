@@ -1,16 +1,16 @@
 {
-  "name": "openalgo-charts",
-  "version": "2.7.5",
-  "description": "From-scratch, dependency-free canvas charting engine for OpenAlgo: professional-grade interactive rendering, advanced on-chart trading, and a one-call widget tier that adds the toolbar, drawing rail, dialogs and shortcuts.",
+  "name": "@sstock/charts",
+  "version": "0.1.0",
+  "description": "Dependency-free canvas charting engine maintained by SStock (a fork of OpenAlgo Charts): professional-grade interactive rendering, advanced on-chart trading, and a one-call widget tier that adds the toolbar, drawing rail, dialogs and shortcuts.",
   "license": "Apache-2.0",
-  "author": "marketcalls",
-  "homepage": "https://github.com/marketcalls/openalgo-charts#readme",
+  "author": "SStock",
+  "homepage": "https://github.com/sstock-vn/sstock-charts#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/marketcalls/openalgo-charts.git"
+    "url": "git+https://github.com/sstock-vn/sstock-charts.git"
   },
   "bugs": {
-    "url": "https://github.com/marketcalls/openalgo-charts/issues"
+    "url": "https://github.com/sstock-vn/sstock-charts/issues"
   },
   "keywords": [
     "charts",
@@ -19,7 +19,6 @@
     "trading",
     "finance",
     "canvas",
-    "openalgo",
     "technical-analysis",
     "indicators",
     "drawing-tools",
