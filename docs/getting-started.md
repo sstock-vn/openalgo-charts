@@ -1,8 +1,8 @@
 # Getting started
 
 OpenAlgo Charts is a dependency-free, canvas-based financial charting engine.
-The base engine is **141.95 kB Brotli**; all nine tiers total **446.40 kB Brotli**,
-measured with `size-limit` on the 2.7.5 build. Optional tiers are separate imports.
+The base engine is **146.12 kB Brotli**; all nine tiers total **495.40 kB Brotli**,
+measured with `size-limit` on the 0.2.0 build. Optional tiers are separate imports.
 
 ## Install
 
@@ -64,7 +64,7 @@ Only pay for what you use: each of the nine tiers is a separate entry point.
 | `@sstock/charts/transform` | Renko, Range, Point &amp; Figure, Kagi, Line Break, Heikin Ashi |
 | `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow |
 | `@sstock/charts/indicators` | 113 built-in indicators (SMA/EMA/MACD/Bollinger/RSI/ADX/...) + the Tier-2 contract |
-| `@sstock/charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, a headless controller and opt-in drawing linking |
+| `@sstock/charts/draw` | 97 drawing tools, including Anchored VWAP and fixed-range Volume Profile, a headless controller and opt-in drawing linking |
 | `@sstock/charts/webgl` | the WebGL2 series backend behind `renderer: 'auto'` |
 | `@sstock/charts/workspace` | portable layouts, indicator templates, revisioned catalogs and asynchronous storage |
 | `@sstock/charts/widget` | the chart with its chrome in one `createWidget` call: top bar, drawing rail, status line, dialogs, shortcuts, persistence. The only tier that supplies application controls |

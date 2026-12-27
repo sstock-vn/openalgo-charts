@@ -262,7 +262,7 @@ export function Features() {
           <div className="oac-feature__copy">
             <span className="oac-feature__index">02 / EXPRESS</span>
             <h3>Give your ideas a shape.</h3>
-            <p>Mark a level. Map a scenario. Tell the story you see with 90 drawing tools that put your thinking right on the chart.</p>
+            <p>Mark a level. Map a scenario. Tell the story you see with 97 drawing tools that put your thinking right on the chart.</p>
             <Link href="/examples#drawing-tools" className="oac-text-link">
               Try the drawing tools <Arrow />
             </Link>
@@ -618,7 +618,7 @@ const widget = createWidget('#terminal', {
 // Brotli sizes and release-bench frame times shown on the home page. They change
 // with every release: CLAUDE.md lists them among the files a size change or a
 // release benchmark updates.
-const STATS = { release: '2.7.5', base: '141.95 kB', terminal: '382.72 kB' } as const;
+const STATS = { release: '0.2.0', base: '146.12 kB', terminal: '430.63 kB' } as const;
 const BENCH = { release: '2.7.5', pan: '4.7 ms', zoomOut: '82.8 ms', tick: '112.9 ms' } as const;
 
 export function Integrate() {

@@ -17,7 +17,7 @@ const draw = new DrawingController(chart, { magnet: 'weak' });   // or 'strong',
 draw.setTool('trend-line');   // the next two clicks place it
 ```
 
-Importing `@sstock/charts/draw` calls `registerBuiltinDrawingTools()` as a side effect, registering all 90 tools into the tier's own tool registry. No separate registration call is needed.
+Importing `@sstock/charts/draw` calls `registerBuiltinDrawingTools()` as a side effect, registering all 97 tools into the tier's own tool registry. No separate registration call is needed.
 
 **The controller is headless: it ships no toolbar, no dialogs, no key listener.** It owns the model (`Drawing[]`), placement, selection, dragging, undo, and serialisation. Every button, flyout, colour picker, and text prompt is the host's.
 
@@ -318,7 +318,7 @@ list in the unit test, since hosts name these ids in their own code.
 
 ## Tool catalogue
 
-90 built-in tools. `Clicks` is what the user does; `Anchors` is what ends up in `drawing.points` (they differ only where `expand` is involved).
+97 built-in tools. `Clicks` is what the user does; `Anchors` is what ends up in `drawing.points` (they differ only where `expand` is involved).
 
 | Family | `id` | Clicks | Anchors | Shortcut |
 |---|---|---|---|---|
@@ -825,7 +825,7 @@ Individual tools are exported too, under the UPPER_SNAKE form of the id:
 `NOTE`, `BALLOON`, `COMMENT`, `SIGNPOST`, `PRICE_NOTE`, `TABLE`, `CALLOUT`,
 `FLAG_MARK`, `ARROW_UP`, `ARROW_DOWN`, `ARROW_LEFT`, `ARROW_RIGHT`.
 
-As with the indicator tier, importing `@sstock/charts/draw` registers all 90 tools,
+As with the indicator tier, importing `@sstock/charts/draw` registers all 97 tools,
 but each descriptor is also exported by name for selective registration:
 
 ```ts

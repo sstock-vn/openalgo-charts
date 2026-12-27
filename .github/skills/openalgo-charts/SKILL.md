@@ -58,17 +58,17 @@ Import only what you use. Each tier is a separate entry point, so a feature you 
 
 | Import | Contents | Brotli limit |
 |---|---|---|
-| `@sstock/charts` | Engine, 13 chart types, panes and scales, primitives, registries, chart state and settings schema, market replay, symbol comparison, chart linking with appearance adapters, grouped timeline events, shared loading controller, request pool, warm-load bar cache, interval registry, chart timezone, trading visualization, OpenAlgo feeds, EMA/RSI/ATR/Supertrend calculators, vector SVG export, the render backend port | 141.95 kB |
-| `@sstock/charts/indicators` | 113 built-in indicators + the Tier-2 external-data contract | 46.00 kB |
-| `@sstock/charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, opt-in drawing links and a headless `DrawingController` with multi-select, z-order, a per-tool settings schema, the 1.9.x migration, the clipboard and the icon builders | 61.86 kB |
-| `@sstock/charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point and Figure, Kagi | 6.55 kB |
-| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow | 20.96 kB |
-| `@sstock/charts/trade` | Order engine, state machine, order/position/bracket lines, DOM ladder | 159.24 kB with base |
-| `@sstock/charts/webgl` | The WebGL2 series backend behind `renderer: 'auto' \| 'webgl2'`; composites into the pane's canvas, falls back to 2D for the session on context loss | 6.99 kB |
-| `@sstock/charts/widget` | `createWidget`: the chart with a top bar, drawing rail, responsive mobile controls with drawing search, tool groups and shared Favorites, status line, settings and indicator dialogs with Running studies first, drawing properties, event details, right-click menu, keymap and optional persistence. The only tier that ships DOM; imports the draw tier itself | 131.31 kB |
-| `@sstock/charts/workspace` | Portable workspace/template documents, asynchronous catalog repository and atomic IndexedDB adapter; no UI or market data | 11.89 kB |
+| `@sstock/charts` | Engine, 13 chart types, panes and scales, primitives, registries, chart state and settings schema, market replay, symbol comparison, chart linking with appearance adapters, grouped timeline events, shared loading controller, request pool, warm-load bar cache, interval registry, chart timezone, trading visualization, OpenAlgo feeds, EMA/RSI/ATR/Supertrend calculators, vector SVG export, the render backend port | 146.12 kB |
+| `@sstock/charts/indicators` | 113 built-in indicators + the Tier-2 external-data contract | 48.02 kB |
+| `@sstock/charts/draw` | 97 drawing tools, including Anchored VWAP and fixed-range Volume Profile, opt-in drawing links and a headless `DrawingController` with multi-select, z-order, a per-tool settings schema, the 1.9.x migration, the clipboard and the icon builders | 71.19 kB |
+| `@sstock/charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point and Figure, Kagi | 6.48 kB |
+| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow | 21.32 kB |
+| `@sstock/charts/trade` | Order engine, state machine, order/position/bracket lines, DOM ladder | 163.52 kB with base |
+| `@sstock/charts/webgl` | The WebGL2 series backend behind `renderer: 'auto' \| 'webgl2'`; composites into the pane's canvas, falls back to 2D for the session on context loss | 7.03 kB |
+| `@sstock/charts/widget` | `createWidget`: the chart with a top bar, drawing rail, responsive mobile controls with drawing search, tool groups and shared Favorites, status line, settings and indicator dialogs with Running studies first, drawing properties, event details, right-click menu, keymap and optional persistence. The only tier that ships DOM; imports the draw tier itself | 165.31 kB |
+| `@sstock/charts/workspace` | Portable workspace/template documents, asynchronous catalog repository and atomic IndexedDB adapter; no UI or market data | 12.54 kB |
 
-Limits are the CI-enforced budgets in `.size-limit.json`. This reference targets 2.7.5.
+Limits are the CI-enforced budgets in `.size-limit.json`. This reference targets 0.2.0.
 In a source checkout, run `bun run size` before quoting byte counts. In a consumer app,
 check the installed version and measure its actual imports with the app's bundler.
 Reference measurements and every budget row live in [bundling-and-tiers](references/bundling-and-tiers.md).
@@ -126,7 +126,7 @@ Detailed reference for each topic is in `references/`. Read the one that matches
 | [alerts](references/alerts.md) | Headless trader alerts, confirmed versus intrabar timing, lifecycle, expiry and host delivery |
 | [indicators](references/indicators.md) | The 113 built-ins with exact ids, placements and input defaults, the settings model, levels/ranges/fills, signal markers, `registerIndicator`, the Tier-2 external-data contract |
 | [transforms](references/transforms.md) | Heikin Ashi, Renko, Range, Line Break, Point and Figure, Kagi |
-| [drawing-tools](references/drawing-tools.md) | The 90 tools, `DrawingController`, anchors, magnet, undo, copy/cut/paste and the clipboard payload, persistence, shortcuts, custom tools |
+| [drawing-tools](references/drawing-tools.md) | The 97 tools, `DrawingController`, anchors, magnet, undo, copy/cut/paste and the clipboard payload, persistence, shortcuts, custom tools |
 | [primitives-and-plugins](references/primitives-and-plugins.md) | `IPrimitive`, z-order, hit-testing, the dpr contract, built-in primitives including the `PriceLevels` reference-level family, `registerChartType` |
 | [replay-and-compare](references/replay-and-compare.md) | `ReplayController` and its transport events, `addComparison`, the overlay-scale mechanism, timestamp alignment |
 | [chart-linking](references/chart-linking.md) | `createLinkGroup`, the sync-by-instant rule, `followerIndex` / `followerRange`, the linked crosshair, host-driven symbol, interval and chart type sync, appearance adapters, the drawings channel over `DrawingLinkGroup`, and saved link groups (`WorkspaceSync`) |

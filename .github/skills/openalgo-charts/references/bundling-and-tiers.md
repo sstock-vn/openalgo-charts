@@ -18,15 +18,15 @@ Source of truth: `package.json` (`exports`, `sideEffects`, `files`), `scripts/bu
 
 | Specifier | Emitted file | Contents | Brotli measured / limit | Import has side effects |
 |---|---|---|---|---|
-| `@sstock/charts` | `dist/openalgo-charts.mjs` | engine, 13 chart types, indicator + chart-type registries, primitives, feeds, trading controller, shortcuts, TimeNavigator, `ReplayController`, comparison controller, appearance links, grouped timeline events, settings schema, chart timezone | 141.95 kB / 141.95 kB | no |
-| `@sstock/charts/trade` | `dist/openalgo-charts.trade.mjs` | order/position/bracket primitives, DOM ladder, `OrderEngine`, `TradeController`, `FakeBroker` | 17.29 kB standalone; 159.24 kB limit for base + trade | no |
-| `@sstock/charts/transform` | `dist/openalgo-charts.transform.mjs` | Renko, Range, Point & Figure, Kagi, Line Break, Heikin Ashi, `runTransform`, symbol arithmetic (`parseExpression`, `evaluateExpression`) | 6.55 kB / 6.56 kB | **yes**, registers the `point-figure` and `kagi` chart types and the six series transforms |
-| `@sstock/charts/profile` | `dist/openalgo-charts.profile.mjs` | Volume Profile, TPO / Market Profile, Footprint, orderflow | 20.96 kB / 20.97 kB | no |
-| `@sstock/charts/indicators` | `dist/openalgo-charts.indicators.mjs` | 113 Tier-1 built-ins plus the Tier-2 contract | 46.00 kB / 46.01 kB | **yes**, registers all 113 descriptors |
-| `@sstock/charts/draw` | `dist/openalgo-charts.draw.mjs` | 97 drawing tools including Anchored VWAP and fixed-range Volume Profile, `DrawingController`, `DrawingLinkGroup`, `DrawingLayer` | 61.86 kB / 61.86 kB | **yes**, registers every built-in tool |
-| `@sstock/charts/webgl` | `dist/openalgo-charts.webgl.mjs` | the WebGL2 series backend, `createWebGL2Backend`, `isWebGL2Supported`, `WebGL2Backend`, `GlDevice` | 6.99 kB / 6.99 kB | **yes**, registers the `webgl2` render backend |
-| `@sstock/charts/widget` | `dist/openalgo-charts.widget.mjs` | `createWidget`, the chrome (top bar, rail, status line, toasts), the dialogs, event details, the keymap, the tokens and stylesheet; the only tier that ships DOM. Imports `@sstock/charts/draw` itself | 132.91 kB / 132.91 kB; first-use parts 21.04 kB / 21.05 kB | **yes**, registers the nine dialog mounts with the shell |
-| `@sstock/charts/workspace` | `dist/openalgo-charts.workspace.mjs` | Validated workspace and template documents, `WorkspaceRepository`, revision conflicts and an IndexedDB adapter | 11.89 kB / 11.89 kB | no |
+| `@sstock/charts` | `dist/openalgo-charts.mjs` | engine, 13 chart types, indicator + chart-type registries, primitives, feeds, trading controller, shortcuts, TimeNavigator, `ReplayController`, comparison controller, appearance links, grouped timeline events, settings schema, chart timezone | 146.12 kB / 146.14 kB | no |
+| `@sstock/charts/trade` | `dist/openalgo-charts.trade.mjs` | order/position/bracket primitives, DOM ladder, `OrderEngine`, `TradeController`, `FakeBroker` | 17.41 kB standalone; 163.52 kB limit for base + trade | no |
+| `@sstock/charts/transform` | `dist/openalgo-charts.transform.mjs` | Renko, Range, Point & Figure, Kagi, Line Break, Heikin Ashi, `runTransform`, symbol arithmetic (`parseExpression`, `evaluateExpression`) | 6.48 kB / 6.48 kB | **yes**, registers the `point-figure` and `kagi` chart types and the six series transforms |
+| `@sstock/charts/profile` | `dist/openalgo-charts.profile.mjs` | Volume Profile, TPO / Market Profile, Footprint, orderflow | 21.32 kB / 21.32 kB | no |
+| `@sstock/charts/indicators` | `dist/openalgo-charts.indicators.mjs` | 113 Tier-1 built-ins plus the Tier-2 contract | 48.02 kB / 48.02 kB | **yes**, registers all 113 descriptors |
+| `@sstock/charts/draw` | `dist/openalgo-charts.draw.mjs` | 97 drawing tools including Anchored VWAP and fixed-range Volume Profile, `DrawingController`, `DrawingLinkGroup`, `DrawingLayer` | 71.19 kB / 71.19 kB | **yes**, registers every built-in tool |
+| `@sstock/charts/webgl` | `dist/openalgo-charts.webgl.mjs` | the WebGL2 series backend, `createWebGL2Backend`, `isWebGL2Supported`, `WebGL2Backend`, `GlDevice` | 7.03 kB / 7.03 kB | **yes**, registers the `webgl2` render backend |
+| `@sstock/charts/widget` | `dist/openalgo-charts.widget.mjs` | `createWidget`, the chrome (top bar, rail, status line, toasts), the dialogs, event details, the keymap, the tokens and stylesheet; the only tier that ships DOM. Imports `@sstock/charts/draw` itself | 165.31 kB / 165.31 kB; first-use parts 19.20 kB / 19.20 kB | **yes**, registers the nine dialog mounts with the shell |
+| `@sstock/charts/workspace` | `dist/openalgo-charts.workspace.mjs` | Validated workspace and template documents, `WorkspaceRepository`, revision conflicts and an IndexedDB adapter | 12.54 kB / 12.54 kB | no |
 
 Types resolve per tier: `dist/index.d.ts`, `dist/trade/index.d.ts`, `dist/transform/index.d.ts`, `dist/profile/index.d.ts`, `dist/indicators/index.d.ts`, `dist/draw/index.d.ts`, `dist/webgl/index.d.ts`, `dist/widget/index.d.ts`, `dist/workspace/index.d.ts`.
 
@@ -158,25 +158,25 @@ An import map is optional here. Because the tier bundles reference `./openalgo-c
 
 ## Size budgets
 
-Enforced by `bun run size` (`size-limit`, Brotli, `@size-limit/file`), from `.size-limit.json`. Current measurements are from 2.7.5 and use decimal kB:
+Enforced by `bun run size` (`size-limit`, Brotli, `@size-limit/file`), from `.size-limit.json`. Current measurements are from 0.2.0 and use decimal kB:
 
 | Budget row | Files measured | Limit | Measured |
 |---|---|---|---|
-| Base engine | `openalgo-charts.mjs` | 141.95 kB | 141.95 kB |
-| Base + trade layer | base + `trade.mjs` | 159.24 kB | 159.24 kB |
-| Indicator tier | `indicators.mjs` | 46.01 kB | 46.00 kB |
-| Draw tier | `draw.mjs` | 61.86 kB | 61.86 kB |
-| Transform tier | `transform.mjs` | 6.56 kB | 6.55 kB |
-| Profile tier | `profile.mjs` | 20.97 kB | 20.96 kB |
-| WebGL2 tier | `webgl.mjs` | 6.99 kB | 6.99 kB |
-| Widget tier | `widget.mjs` | 132.91 kB | 132.91 kB |
-| Widget first-use parts | `widget.<part>-<hash>.mjs`, eight files | 21.05 kB | 21.04 kB |
-| Widget terminal | base + `draw.mjs` + `indicators.mjs` + `widget.mjs` | 382.73 kB | 382.72 kB |
-| Workspace tier | `workspace.mjs` | 11.89 kB | 11.89 kB |
-| Everything | all nine bundles | 446.40 kB | 446.40 kB |
-| Script tags | the nine classic-script files | 460.03 kB | 460.03 kB |
-| Base classic script | `openalgo-charts.standalone.js` | 142.00 kB | 142.00 kB |
-| Widget classic script | `openalgo-charts.widget.standalone.js`, first-use parts inlined | 146.34 kB | 146.33 kB |
+| Base engine | `openalgo-charts.mjs` | 146.14 kB | 146.12 kB |
+| Base + trade layer | base + `trade.mjs` | 163.55 kB | 163.52 kB |
+| Indicator tier | `indicators.mjs` | 48.02 kB | 48.02 kB |
+| Draw tier | `draw.mjs` | 71.19 kB | 71.19 kB |
+| Transform tier | `transform.mjs` | 6.48 kB | 6.48 kB |
+| Profile tier | `profile.mjs` | 21.32 kB | 21.32 kB |
+| WebGL2 tier | `webgl.mjs` | 7.03 kB | 7.03 kB |
+| Widget tier | `widget.mjs` and `widget.index-<hash>.mjs` | 165.31 kB | 165.31 kB |
+| Widget first-use parts | `widget.<part>-<hash>.mjs`, eight files | 19.20 kB | 19.20 kB |
+| Widget terminal | base + `draw.mjs` + `indicators.mjs` + `widget.mjs` | 430.66 kB | 430.63 kB |
+| Workspace tier | `workspace.mjs` | 12.54 kB | 12.54 kB |
+| Everything | all nine bundles | 495.43 kB | 495.40 kB |
+| Script tags | the nine classic-script files | 500.26 kB | 500.25 kB |
+| Base classic script | `openalgo-charts.standalone.js` | 146.20 kB | 146.20 kB |
+| Widget classic script | `openalgo-charts.widget.standalone.js`, first-use parts inlined | 168.26 kB | 168.26 kB |
 
 Version 2.1.2 raises the full-package budget from 187 KB to 188 KB for the feed, indicator lifecycle and recovery fixes. Version 2.1.3 raises base, widget and widget-terminal ceilings to 68 KB, 37 KB and 157 KB for navigation controls, and the chart-only tree-shaking ceiling to 45 KiB. Version 2.1.6 raises the base, base-plus-trade, widget-terminal and total ceilings
 to 73 KB, 81 KB, 165 KB and 197 KB for shared loading, resilient caching and

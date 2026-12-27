@@ -17,7 +17,7 @@ with no runtime dependencies.
 [![npm version](https://img.shields.io/npm/v/openalgo-charts.svg?color=cb3837&label=npm)](https://www.npmjs.com/package/openalgo-charts)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 [![npm downloads](https://img.shields.io/npm/dm/openalgo-charts.svg?color=0ea5e9&label=npm%20downloads)](https://www.npmjs.com/package/openalgo-charts)
-[![tests](https://img.shields.io/badge/engine%20tests-12553%20passing-brightgreen.svg)](#develop)
+[![tests](https://img.shields.io/badge/engine%20tests-13015%20passing-brightgreen.svg)](#develop)
 [![dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](#principles)
 
 [**Documentation**](https://marketcalls.github.io/openalgo-charts/) &nbsp;·&nbsp; [**Live examples**](https://marketcalls.github.io/openalgo-charts/examples) &nbsp;·&nbsp; [**Getting started**](./docs/getting-started.md) &nbsp;·&nbsp; [**Migrating to 2.0**](./docs/migrating-to-2.md) &nbsp;·&nbsp; [**Architecture**](./ARCHITECTURE.md)
@@ -30,7 +30,7 @@ with no runtime dependencies.
 npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
-Current version: **2.7.5**. Three reports fixed: a fit keeps the right offset its host configured, the widget's right-click menu has Reset view, and its dialogs move by their title bar. 2.7.4 added: Pivot points in six level sets (Traditional, Fibonacci, Woodie, Classic, DeMark and Camarilla), and in the widget: rows a host adds to the right-click menu, an opt-in full screen button, a study's placement from its own menu, a choice of regular or extended hours where the feed serves both, and thirty timezones. 2.7.3 was a correctness release: saved drawings and layouts survive reloads, a second tab and a reopened layout; alerts fire across history refreshes; live candles follow the history they continue; the price axis labels only tradable prices; and orders and positions keep the exchange and product that identify them. 2.7.2 numbered Elliott wave counts from the point after their origin, as a count is read, with each label centred on its point, and 2.7.1 added the five Elliott wave counts, each drawn from its origin and labelled by degree, for 90 drawing tools.
+Current version: **0.2.0**. The import paths are `@sstock/charts` and `@sstock/charts/<tier>`, `dist` is built with Bun and is ES2022, and three widget faults are fixed. 0.1.0 was the first release as Sstock Chart: OpenAlgo Charts 2.7.5 with the drawing, rail, dialog and measure options SStock needs and seven more drawing tools. 2.7.5 fixed three reports: a fit keeps the right offset its host configured, the widget's right-click menu has Reset view, and its dialogs move by their title bar. 2.7.4 added: Pivot points in six level sets (Traditional, Fibonacci, Woodie, Classic, DeMark and Camarilla), and in the widget: rows a host adds to the right-click menu, an opt-in full screen button, a study's placement from its own menu, a choice of regular or extended hours where the feed serves both, and thirty timezones. 2.7.3 was a correctness release: saved drawings and layouts survive reloads, a second tab and a reopened layout; alerts fire across history refreshes; live candles follow the history they continue; the price axis labels only tradable prices; and orders and positions keep the exchange and product that identify them. 2.7.2 numbered Elliott wave counts from the point after their origin, as a count is read, with each label centred on its point, and 2.7.1 added the five Elliott wave counts, each drawn from its origin and labelled by degree, for 90 drawing tools.
 
 2.6.4 was an order flow release: a footprint finds the imbalances beside a row that never traded, prints volume shaded by delta, alerts once when price comes back to a zone, extends only the zone kinds you pick, and takes a colour for each of its parts or one of six named themes; the website gains an Order flow page of live footprint and market profile examples. 2.6.3 was a finish release: finer glyphs at one line weight, a drawing rail that folds away, a smoother wheel and trackpad zoom, a widget whose drag keeps the price scale fitting, and a log scale that fills the pane. 2.6.2 was a fix for the bottom bar's ranges and Go to, which reported missing history across a weekend or another gap no session trades in. 2.6.1 was order flow analytics for the footprint (trade classification, a trade size filter, imbalance and delta views, zones, unfinished auctions, delta flips and session statistics), rows aligned on the even boundary, Renko and point and figure sizing from price or the ATR, and settings dialogs for both chart types in the widget and the reference host. 2.6.0 was analysis depth and a stricter API: the chart applies Heikin Ashi, Renko, range bars, line break, point and figure and Kagi to the bars you feed, live, with each study on the elements or the underlying bars; seven new built-ins and a timeframe input on 29 of them; symbol search through the OpenAlgo feed; rich event details with host actions; a typed event map for `chart.on`; a classic-script build of every tier and `require()` of the ESM files; and declarations that hold for a host compiling with both strict flags. 2.5.10 was the persistence, saved layouts and chart grid release.
 See the [changelog](./CHANGELOG.md) for release notes.
@@ -186,17 +186,17 @@ Unused optional tiers stay out of the base chart download.
 
 | Import | Contents | Brotli |
 |---|---|---|
-| `@sstock/charts` | Engine, 13 chart types, panes and scales, custom indicator registry, primitives, alerts, replay, comparisons, chart linking, state, feeds, bar cache, trading overlays, CSV and SVG export | 141.95 kB |
-| `@sstock/charts/indicators` | 113 built-in indicators, calculation helpers and helpers for studies that use external data | 46.00 kB |
-| `@sstock/charts/draw` | 97 drawing tools + a headless drawing controller, clipboard, settings schema, level palette, freehand geometry and SVG icons | 61.86 kB |
-| `@sstock/charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point &amp; Figure, Kagi, and symbol arithmetic (`AAPL/MSFT`) | 6.55 kB |
-| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO) with compact pixel letters, Footprint, order flow | 20.96 kB |
-| `@sstock/charts/trade` | Order, position and bracket tools, account state, order preview and position commands, plus a depth-of-market ladder | 17.29 kB |
-| `@sstock/charts/webgl` | GPU drawing for supported series, with Canvas 2D fallback | 6.99 kB |
-| `@sstock/charts/widget` | `createWidget`: toolbar, bottom bar, Data, Objects, Watchlist and News dock, account summary, symbol search, dialogs, mobile controls, a shortcuts editor, saved layouts, the chart grid (`createChartGrid`) and optional persistence in IndexedDB | 132.91 kB |
-| `@sstock/charts/workspace` | Validated workspace and indicator-template documents, named watchlists, named catalogs with revision checks, asynchronous storage and an IndexedDB adapter; no DOM | 11.89 kB |
+| `@sstock/charts` | Engine, 13 chart types, panes and scales, custom indicator registry, primitives, alerts, replay, comparisons, chart linking, state, feeds, bar cache, trading overlays, CSV and SVG export | 146.12 kB |
+| `@sstock/charts/indicators` | 113 built-in indicators, calculation helpers and helpers for studies that use external data | 48.02 kB |
+| `@sstock/charts/draw` | 97 drawing tools + a headless drawing controller, clipboard, settings schema, level palette, freehand geometry and SVG icons | 71.19 kB |
+| `@sstock/charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point &amp; Figure, Kagi, and symbol arithmetic (`AAPL/MSFT`) | 6.48 kB |
+| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO) with compact pixel letters, Footprint, order flow | 21.32 kB |
+| `@sstock/charts/trade` | Order, position and bracket tools, account state, order preview and position commands, plus a depth-of-market ladder | 17.41 kB |
+| `@sstock/charts/webgl` | GPU drawing for supported series, with Canvas 2D fallback | 7.03 kB |
+| `@sstock/charts/widget` | `createWidget`: toolbar, bottom bar, Data, Objects, Watchlist and News dock, account summary, symbol search, dialogs, mobile controls, a shortcuts editor, saved layouts, the chart grid (`createChartGrid`) and optional persistence in IndexedDB | 165.31 kB |
+| `@sstock/charts/workspace` | Validated workspace and indicator-template documents, named watchlists, named catalogs with revision checks, asynchronous storage and an IndexedDB adapter; no DOM | 12.54 kB |
 
-Everything together is **446.40 kB Brotli**; a widget terminal with built-in indicators (base + draw + indicators + widget) is 382.72 kB. The widget's eight first-use parts (the shortcuts editor, the Layouts menu, the templates list, the chart data dialog, the chart type settings dialog, the grid bar and its menus, and the IndexedDB store) add 21.04 kB in files of their own, fetched only when a widget first uses one. The nine classic-script files together are 460.03 kB. Figures are measured from the 2.7.3 release build. The trade tier is 17.29 kB on its own; base + trade costs 159.24 kB. Sizes use decimal kB.
+Everything together is **495.40 kB Brotli**; a widget terminal with built-in indicators (base + draw + indicators + widget) is 430.63 kB. The widget's eight first-use parts (the shortcuts editor, the Layouts menu, the templates list, the chart data dialog, the chart type settings dialog, the grid bar and its menus, and the IndexedDB store) add 19.20 kB in files of their own, fetched only when a widget first uses one. The nine classic-script files together are 500.25 kB. Figures are measured from the 0.2.0 release build. The trade tier is 17.41 kB on its own; base + trade costs 163.52 kB. Sizes use decimal kB.
 
 ## What's built
 
@@ -522,19 +522,19 @@ Enforced in CI by [`size-limit`](./.size-limit.json). Nothing is excluded, becau
 
 | Bundle | Limit | Actual |
 |---|---|---|
-| Base engine | 141.95 kB | 141.95 kB |
-| Base + trade | 159.24 kB | 159.24 kB |
-| Indicators tier | 46.01 kB | 46.00 kB |
-| Draw tier | 61.86 kB | 61.86 kB |
-| Transform tier | 6.56 kB | 6.55 kB |
-| Profile tier | 20.97 kB | 20.96 kB |
-| WebGL2 tier | 6.99 kB | 6.99 kB |
-| Widget tier | 132.91 kB | 132.91 kB |
-| Widget first-use parts (eight files beside the widget tier) | 21.05 kB | 21.04 kB |
-| Widget terminal (base + draw + indicators + widget) | 382.73 kB | 382.72 kB |
-| Workspace tier | 11.89 kB | 11.89 kB |
-| Script tags (the nine classic-script files) | 460.03 kB | 460.03 kB |
-| **Everything** | 446.40 kB | 446.40 kB |
+| Base engine | 146.14 kB | 146.12 kB |
+| Base + trade | 163.55 kB | 163.52 kB |
+| Indicators tier | 48.02 kB | 48.02 kB |
+| Draw tier | 71.19 kB | 71.19 kB |
+| Transform tier | 6.48 kB | 6.48 kB |
+| Profile tier | 21.32 kB | 21.32 kB |
+| WebGL2 tier | 7.03 kB | 7.03 kB |
+| Widget tier | 165.31 kB | 165.31 kB |
+| Widget first-use parts (eight files beside the widget tier) | 19.20 kB | 19.20 kB |
+| Widget terminal (base + draw + indicators + widget) | 430.66 kB | 430.63 kB |
+| Workspace tier | 12.54 kB | 12.54 kB |
+| Script tags (the nine classic-script files) | 500.26 kB | 500.25 kB |
+| **Everything** | 495.43 kB | 495.40 kB |
 
 ## Documentation
 
@@ -606,7 +606,7 @@ bun run verify     # lint + types + cycles + unused exports + unit + endurance h
 
 ## Status &amp; limitations
 
-Version **2.7.5**. All engine build phases are implemented. Upgrading a 1.9.x host: [Migrating to 2.0](./docs/migrating-to-2.md).
+Version **0.2.0**. All engine build phases are implemented. Upgrading a 1.9.x host: [Migrating to 2.0](./docs/migrating-to-2.md).
 
 Known gaps, stated plainly:
 
