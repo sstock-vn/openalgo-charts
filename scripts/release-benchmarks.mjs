@@ -34,6 +34,16 @@ export function compareVersions(a, b) {
   return 0;
 }
 
+/**
+ * Releases newest first. The package was renamed at 0.1.0 and its versions
+ * restarted, so an entry names its `package` (absent: `openalgo-charts`, the
+ * package it grew from): the date orders across the two, the version within one.
+ */
+export function newestFirst(a, b) {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  return (a.package ?? 'openalgo-charts') === (b.package ?? 'openalgo-charts') ? compareVersions(b.version, a.version) : 0;
+}
+
 const ms = (n) => `${n} ms`;
 
 /**
@@ -54,14 +64,14 @@ function cell(previous, current) {
 /** The generated block: every release, newest first. */
 export function renderBlock(data) {
   const lines = [START];
-  const releases = [...data.releases].sort((a, b) => compareVersions(b.version, a.version));
+  const releases = [...data.releases].sort(newestFirst);
   for (const r of releases) {
     const head = ['Renderer', 'Bars', ...BENCH_METRICS.map((m) => COLUMNS[m])];
     lines.push(
       '',
       `## ${r.version}`,
       '',
-      `Measured ${r.date} against ${r.comparedWith}, both run in one session on one machine: each cell is the lowest p95 of ${r.runs.release} runs of ${r.version} and ${r.runs.previous} of ${r.comparedWith}.`,
+      `Measured ${r.date} against ${r.comparedWithPackage ? `${r.comparedWithPackage} ` : ''}${r.comparedWith}, both run in one session on one machine: each cell is the lowest p95 of ${r.runs.release} runs of ${r.version} and ${r.runs.previous} of ${r.comparedWith}.`,
       '',
       `Machine: ${r.machine.cpu} (${r.machine.logicalCpus} logical CPUs), ${r.machine.os}, ${r.machine.browser}, ${r.machine.gl}, device pixel ratio ${r.machine.dpr}.`,
       '',

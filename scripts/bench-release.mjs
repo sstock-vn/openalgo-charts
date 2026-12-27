@@ -3,9 +3,9 @@
  * the release before it, measured in one session on one machine, into
  * benchmarks/releases.json and the website's Benchmarks page.
  *
- *   npm run build && npm run bench:release
- *   npm run bench:release -- --previous v2.5.7 --runs 5 --previous-runs 5
- *   npm run bench:release -- --reuse     # aggregate runs already on disk
+ *   bun run build && bun run bench:release
+ *   bun run bench:release -- --previous v2.5.7 --runs 5 --previous-runs 5
+ *   bun run bench:release -- --reuse     # aggregate runs already on disk
  *
  * Run it after the version bump and the final build, like the size
  * measurement, on the reference machine with nothing else running: load only
@@ -26,7 +26,7 @@ import { cpus, release as osRelease, type as osType } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BENCH_BAR_COUNTS, BENCH_METRICS, BENCH_RENDERERS } from './render-bench-budgets.mjs';
-import { DATA_FILE, compareVersions, readReleases, writePage } from './release-benchmarks.mjs';
+import { DATA_FILE, compareVersions, newestFirst, readReleases, writePage } from './release-benchmarks.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
@@ -39,19 +39,22 @@ const fail = (message) => {
   process.exit(1);
 };
 
-const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+const { name, version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+/** The package this one grew from: its tags (v2.x) are older releases than this package's restarted 0.x line. */
+const LEGACY = 'openalgo-charts';
 const runs = Number(arg('--runs', '5'));
 const previousRuns = Number(arg('--previous-runs', '5'));
 if (!(runs >= 1 && previousRuns >= 1)) fail('--runs and --previous-runs must be at least 1');
 
-/** The highest release tag below this version. */
+/** The highest release tag below this version, or, with none below it yet, the last release of the package it grew from. */
 function previousTag() {
-  const tags = execFileSync('git', ['tag', '--list', 'v*'], { cwd: root, encoding: 'utf8' })
+  const all = execFileSync('git', ['tag', '--list', 'v*'], { cwd: root, encoding: 'utf8' })
     .split('\n').map((t) => t.trim()).filter((t) => /^v\d+\.\d+\.\d+$/.test(t))
-    .map((t) => t.slice(1)).filter((v) => compareVersions(v, version) < 0)
-    .sort(compareVersions);
-  if (tags.length === 0) fail(`no release tag below ${version}`);
-  return `v${tags[tags.length - 1]}`;
+    .map((t) => t.slice(1)).sort(compareVersions);
+  const tags = all.filter((v) => compareVersions(v, version) < 0);
+  const pick = tags.length > 0 ? tags[tags.length - 1] : all[all.length - 1];
+  if (pick === undefined) fail(`no release tag below ${version}`);
+  return `v${pick}`;
 }
 
 const tag = arg('--previous', previousTag());
@@ -123,8 +126,11 @@ const env = releaseRuns[0][0].env;
 const cpu = cpus();
 const entry = {
   version,
+  ...(name === LEGACY ? {} : { package: name }),
   date: new Date().toISOString().slice(0, 10),
   comparedWith: previous,
+  // A higher version than this one is a release of the package this one grew from.
+  ...(name !== LEGACY && compareVersions(previous, version) > 0 ? { comparedWithPackage: LEGACY } : {}),
   runs: { release: releaseRuns.length, previous: previousRunsData.length },
   machine: {
     cpu: cpu[0]?.model.trim() ?? 'unknown CPU',
@@ -138,8 +144,8 @@ const entry = {
 };
 
 const data = readReleases();
-data.releases = [entry, ...data.releases.filter((r) => r.version !== version)]
-  .sort((a, b) => compareVersions(b.version, a.version));
+data.releases = [entry, ...data.releases.filter((r) => r.version !== version || (r.package ?? LEGACY) !== name)]
+  .sort(newestFirst);
 writeFileSync(DATA_FILE, `${JSON.stringify(data, null, 2)}\n`);
 writePage(data);
 console.log(`bench:release: wrote the ${version} entry (against ${previous}) to benchmarks/releases.json and website/pages/benchmarks.mdx`);
