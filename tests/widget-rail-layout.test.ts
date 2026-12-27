@@ -85,6 +85,18 @@ describe('rail layout', () => {
     expect([...rail.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') === 'Quick ruler')).toHaveLength(1);
   });
 
+  it('a ruler control arms the temporary ruler, not the measure shape', () => {
+    const { w, rail } = make({ controls: [{ tool: 'measure', label: 'Quick ruler', ruler: true }] });
+    const b = rail.querySelector('.oac-rail__ctl [data-ruler="measure"]')!;
+    expect(b.getAttribute('aria-label')).toBe('Quick ruler');
+    fire(b, 'click');
+    expect(w.draw.ruling()).toBe(true);
+    expect(w.draw.activeTool()).toBeNull();
+    expect(b.getAttribute('aria-pressed')).toBe('true');
+    w.draw.setRuler(false);
+    expect(b.getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('leaves out a tool button the registry lacks', () => {
     const { rail } = make({ controls: ['magnet', { tool: 'no-such-tool' }] });
     expect(controls(rail)).toEqual(['magnet']);

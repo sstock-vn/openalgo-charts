@@ -20,7 +20,7 @@
 // so this survives as `from 'openalgo-charts'` and stays one identity.
 import type { AlertDrawingValue, AlertDrawingInfo } from 'openalgo-charts';
 import type {
-  Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingStyle, DrawingTool, DrawingsDocument,
+  Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingStyle, DrawingsDocument,
   MagnetMode, ScreenPoint, DrawingGroup, DrawingSpace, DrawingStackTarget,
 } from './types';
 import type {
@@ -290,7 +290,7 @@ export class DrawingController {
     }
     this.cancelDrag();
     this._gestures.reset();
-    this._gestures.setEraser(false);
+    this._gestures.setEraser(false); this._gestures.setRuler(false);
     this._tool = toolId;
     this._toolSpace = space;
     this._pending = [];
@@ -378,19 +378,41 @@ export class DrawingController {
    */
   public setEraser(active: boolean): void {
     if (this._destroyed || active === this._gestures.erasing()) return;
-    if (active) {
-      this.cancelDrag();
-      this._gestures.reset();
-      if (this._tool !== null) {
-        this._tool = null;
-        this._toolSpace = 'data';
-        this._pending = [];
-        this._layerSet._syncPreview();
-        this._layerSet._syncSnapRing();
-        this._emitTool();
-      }
-    }
+    if (active) this._disarm();
     this._gestures.setEraser(active);
+  }
+
+  /**
+   * Ruler mode, a measure that is not a drawing: the next click, or a
+   * press-drag, puts down a temporary ruler that reads as a Shift+click one
+   * does; a second click, or the drag's release, holds it still, and the
+   * click after takes it away and ends the mode. Nothing enters the model,
+   * the undo history or a save. Turning it on disarms any tool and the
+   * eraser; arming a tool, `cancel()` and `setRuler(false)` end it.
+   * `draw:ruler` (`{ active }`) fires on each change. Since 2.7.5.
+   */
+  public setRuler(active: boolean): void {
+    if (this._destroyed || active === this._gestures.ruling()) return;
+    if (active) this._disarm();
+    this._gestures.setRuler(active);
+  }
+
+  /** Whether ruler mode is on. Since 2.7.5. */
+  public ruling(): boolean {
+    return this._gestures.ruling();
+  }
+
+  /** Drop what is in hand and disarm any tool, for a mode that takes the pointer (eraser, ruler). */
+  private _disarm(): void {
+    this.cancelDrag();
+    this._gestures.reset();
+    if (this._tool === null) return;
+    this._tool = null;
+    this._toolSpace = 'data';
+    this._pending = [];
+    this._layerSet._syncPreview();
+    this._layerSet._syncSnapRing();
+    this._emitTool();
   }
 
   /** Whether eraser mode is on. */
@@ -815,7 +837,7 @@ export class DrawingController {
       .filter((p): p is { d: Drawing; patch: DrawingPatch } => p.d !== undefined && (options.force === true || !readOnly(p.d)))
       // A change of space the controller cannot make leaves nothing for that
       // drawing to do, and it is not an edit to record.
-      .map(({ d, patch }) => ({ d, patch: this._spacePatch(d, patch), asked: Object.keys(patch).length }))
+      .map(({ d, patch }) => ({ d, patch: this._screen.spacePatch(d, patch), asked: Object.keys(patch).length }))
       .filter(({ patch, asked }) => asked === 0 || Object.keys(patch).length > 0);
     if (live.length === 0) return;
     this._history._begin(!options.force && live.some(({ patch }) => !patch.policy));
@@ -845,29 +867,6 @@ export class DrawingController {
     this._sync();
     for (const { d } of live) this._chart.emit('draw:update', { drawing: d });
     this._emitChange(live.map((p) => p.d.id), 'update');
-  }
-
-  /**
-   * A patch as it applies to `d`. A change of space comes out complete, with
-   * the anchors of the new space (converted at the view on screen unless the
-   * patch gives them), or is left out when it cannot be made; anchors of the
-   * space the drawing will not be in are left out too, so one drawing never
-   * carries two positions.
-   */
-  private _spacePatch(d: Drawing, patch: DrawingPatch): DrawingPatch {
-    const { space, points, viewportPoints, ...rest } = patch;
-    const from: DrawingSpace = d.space === 'viewport' ? 'viewport' : 'data';
-    let to: DrawingSpace = space === undefined ? from : space === 'viewport' ? 'viewport' : 'data';
-    if (to === 'viewport' && from === 'data' && !viewportDrawingTool(d.tool)) to = 'data';
-    if (to === 'viewport') {
-      const given = viewportPoints === undefined ? null : readViewportPoints(viewportPoints);
-      if (to === from) return given === null ? rest : { ...rest, viewportPoints: given };
-      const anchors = given ?? this._screen.toViewport(points ?? d.points, d.paneIndex, d);
-      return anchors === null ? rest : { ...rest, space: 'viewport', points: [], viewportPoints: anchors };
-    }
-    if (to === from) return points === undefined ? rest : { ...rest, points };
-    const anchors = points ?? this._screen.fromViewport(readViewportPoints(viewportPoints) ?? d.viewportPoints ?? [], d.paneIndex, d);
-    return anchors === null ? rest : { ...rest, space: 'data', points: anchors };
   }
 
   private _applyPatch(d: Drawing, patch: DrawingPatch): void {
@@ -1378,7 +1377,7 @@ export class DrawingController {
     if (this._destroyed) return;
     this.cancelDrag();
     this._gestures.reset();
-    this._gestures.setEraser(false);
+    this._gestures.setEraser(false); this._gestures.setRuler(false);
     this._destroyed = true;
     this._linkedPreviews.clear();
     this._chart.emit('draw:destroy', { controller: this });
@@ -1449,30 +1448,6 @@ export class DrawingController {
     if (kind === this._pointerKind) return;
     this._pointerKind = kind;
     for (const layer of this._layerSet._allLayers()) layer.setPointerType(kind);
-  }
-
-  /**
-   * Let a tool turn the clicked anchors into its full set (the position tools
-   * build a 1:1 box off one click). Identity for tools without the hook.
-   */
-  private _expand(tool: DrawingTool, clicked: DrawingPoint[]): DrawingPoint[] {
-    if (tool.expand === undefined) return clicked;
-    const range = this._chart.getVisibleLogicalRange();
-    const visibleBars = range === null ? 60 : Math.max(1, range.to - range.from);
-    const pane = this._pendingPane;
-    // The pixel mapping is offered only when the host has one, so a tool can
-    // tell "cannot map" from "mapped to nothing" and size in chart units.
-    const mapped = this._chart.timeToCoordinate !== undefined && this._chart.priceToCoordinate !== undefined
-      && this._chart.coordinateToTime !== undefined && this._chart.coordinateToPrice !== undefined;
-    const expanded = tool.expand(clicked, {
-      barSeconds: this._screen.barSeconds(),
-      visibleBars, tickSize: this._screen.tickSize(pane),
-      ...(mapped ? {
-        toPixel: (p: DrawingPoint) => this._screen.toPixel(p, pane),
-        fromPixel: (at: ScreenPoint) => this._screen.fromPixel(at, pane),
-      } : {}),
-    });
-    return tool.constrain === undefined ? expanded : tool.constrain(expanded, null);
   }
 
   private _isFreehand(): boolean {
@@ -1574,7 +1549,7 @@ export class DrawingController {
    * did nothing.
    */
   public cancel(): boolean {
-    if (this.cancelDrag() || this._gestures.endMeasure() || this._gestures.setEraser(false)) return true;
+    if (this.cancelDrag() || this._gestures.setRuler(false) || this._gestures.endMeasure() || this._gestures.setEraser(false)) return true;
     if (this._tool === null) return false;
     const hadPending = this._pending.length > 0;
     this._pending = [];
@@ -1654,6 +1629,7 @@ export class DrawingController {
    */
   private _pressPlace(): void {
     const at = this._lastCursor, tool = this._tool;
+    if (at !== null && this._gestures.press(at)) return;
     if (tool === null || at === null || this._pending.length > 0 || this._isFreehand() || this._opts.placement?.dragCommits === false) return;
     if (getDrawingTool(tool).points === 1) return;
     this._pendingPane = at.paneIndex;
@@ -1666,7 +1642,7 @@ export class DrawingController {
     this._pending.push(point);
     const tool = getDrawingTool(this._tool as string);
     if (tool.points > 0 && this._pending.length >= tool.points) {
-      this._commit(this._expand(tool, this._pending));
+      this._commit(this._screen.expand(tool, this._pending, this._pendingPane));
     } else {
       this._layerSet._syncPreview();
     }

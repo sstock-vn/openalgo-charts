@@ -6,6 +6,15 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **Ruler mode, `DrawingController.setRuler` / `ruling()`**: a measure
+  that is never a drawing, as TradingView's ruler. The next click or a
+  press-drag puts down a temporary ruler that reads like the Shift+click
+  one; a second click or the release holds it, and the click after takes
+  it away and ends the mode. Nothing is saved or undoable. `draw:ruler`
+  fires on each change. The rail's `{ tool: 'measure', ruler: true }`
+  control arms it (type `RailToolControl`); without `ruler` the button
+  still arms the measure shape.
+
 - **`RailOptions.zoomPrice`**: the rail's zoom box becomes a rectangle
   that fits its prices to the plot as well as its bars, as TradingView's
   does, turning the price axis' auto-fit off; a zoom out puts the axis

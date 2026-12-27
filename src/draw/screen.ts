@@ -8,12 +8,13 @@
  * of `DrawingChartHost`, each of which a host may lack.
  */
 import type { PlotRect } from 'openalgo-charts';
-import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
+import type { Drawing, DrawingPatch, DrawingPoint, DrawingSpace, DrawingTool, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingChartHost } from './controller-types';
 import type { DataLayer } from '../model/data-layer';
 import { placeViewportAnchors, toolBounds } from './layer';
 import { boundsOf } from './geometry';
-import { getDrawingTool, hasDrawingTool } from './registry';
+import { getDrawingTool, hasDrawingTool, viewportDrawingTool } from './registry';
+import { readViewportPoints } from './viewport';
 import { rdpSimplify } from './freehand';
 import { clamp } from '../helpers/math';
 
@@ -433,5 +434,51 @@ export class DrawingScreen {
   public shiftPinned(d: Drawing, points: readonly ViewportPoint[], dxPx: number, dyPx: number, frame: PlotRect): ViewportPoint[] {
     const at = placeViewportAnchors(d, points, frame.width, frame.height);
     return this.pinPlot(d, at.map((p) => ({ x: p.x + dxPx, y: p.y + dyPx })), frame);
+  }
+
+  /**
+   * Let a tool turn the clicked anchors into its full set (the position tools
+   * build a 1:1 box off one click) on `pane`. Identity for tools without the hook.
+   */
+  public expand(tool: DrawingTool, clicked: DrawingPoint[], pane: number): DrawingPoint[] {
+    if (tool.expand === undefined) return clicked;
+    const range = this._chart.getVisibleLogicalRange();
+    const visibleBars = range === null ? 60 : Math.max(1, range.to - range.from);
+    // The pixel mapping is offered only when the host has one, so a tool can
+    // tell "cannot map" from "mapped to nothing" and size in chart units.
+    const mapped = this._chart.timeToCoordinate !== undefined && this._chart.priceToCoordinate !== undefined
+      && this._chart.coordinateToTime !== undefined && this._chart.coordinateToPrice !== undefined;
+    const expanded = tool.expand(clicked, {
+      barSeconds: this.barSeconds(),
+      visibleBars, tickSize: this.tickSize(pane),
+      ...(mapped ? {
+        toPixel: (p: DrawingPoint) => this.toPixel(p, pane),
+        fromPixel: (at: ScreenPoint) => this.fromPixel(at, pane),
+      } : {}),
+    });
+    return tool.constrain === undefined ? expanded : tool.constrain(expanded, null);
+  }
+
+  /**
+   * A patch as it applies to `d`. A change of space comes out complete, with
+   * the anchors of the new space (converted at the view on screen unless the
+   * patch gives them), or is left out when it cannot be made; anchors of the
+   * space the drawing will not be in are left out too, so one drawing never
+   * carries two positions.
+   */
+  public spacePatch(d: Drawing, patch: DrawingPatch): DrawingPatch {
+    const { space, points, viewportPoints, ...rest } = patch;
+    const from: DrawingSpace = d.space === 'viewport' ? 'viewport' : 'data';
+    let to: DrawingSpace = space === undefined ? from : space === 'viewport' ? 'viewport' : 'data';
+    if (to === 'viewport' && from === 'data' && !viewportDrawingTool(d.tool)) to = 'data';
+    if (to === 'viewport') {
+      const given = viewportPoints === undefined ? null : readViewportPoints(viewportPoints);
+      if (to === from) return given === null ? rest : { ...rest, viewportPoints: given };
+      const anchors = given ?? this.toViewport(points ?? d.points, d.paneIndex, d);
+      return anchors === null ? rest : { ...rest, space: 'viewport', points: [], viewportPoints: anchors };
+    }
+    if (to === from) return points === undefined ? rest : { ...rest, points };
+    const anchors = points ?? this.fromViewport(readViewportPoints(viewportPoints) ?? d.viewportPoints ?? [], d.paneIndex, d);
+    return anchors === null ? rest : { ...rest, space: 'data', points: anchors };
   }
 }

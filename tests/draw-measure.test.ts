@@ -254,3 +254,74 @@ describe('the measure label and bands (J2)', () => {
     expect(marksOf(on.chart)).toBeNull();
   });
 });
+
+describe('ruler mode (setRuler): a measure that is not a drawing', () => {
+  const drag = (el: FakeElement, move: (x: number, y: number) => void, from: [number, number], to: [number, number], during?: () => void) => {
+    move(from[0], from[1]);
+    el.dispatch('pointerdown', pointer('down', from[0], from[1]));
+    el.dispatch('pointermove', pointer('move', (from[0] + to[0]) / 2, (from[1] + to[1]) / 2, { buttons: 1 }));
+    el.dispatch('pointermove', pointer('move', to[0], to[1], { buttons: 1 }));
+    during?.();
+    el.dispatch('pointerup', pointer('up', to[0], to[1]));
+  };
+
+  it('click starts, the next click holds it, the click after takes it away and ends the mode', () => {
+    const { chart, draw, move, click, events } = mount();
+    const preview = previewOf(chart);
+    const modes: unknown[] = [];
+    chart.on('draw:ruler', (p) => modes.push(p));
+    draw.setRuler(true);
+    expect(draw.ruling()).toBe(true);
+    click(300, 200);
+    expect(draw.measuring()).toBe(true);
+    move(500, 320);
+    click(500, 320);
+    const held = preview();
+    move(650, 100);
+    // Held: the far end no longer follows the pointer.
+    expect(preview()?.points[1]).toEqual(held?.points[1]);
+    expect(held?.tool).toBe('measure');
+    click(650, 100);
+    expect(draw.measuring()).toBe(false);
+    expect(draw.ruling()).toBe(false);
+    expect(draw.drawings()).toHaveLength(0);
+    expect(events.some((e) => e.name === 'draw:add' || e.name === 'drawing:change')).toBe(false);
+    expect(modes).toEqual([{ active: true }, { active: false }]);
+  });
+
+  it('a press-drag reads while held and the release holds it', () => {
+    const { chart, draw, el, move } = mount();
+    const preview = previewOf(chart);
+    // Read before the drag: a conversion is what scales a pane no frame has painted.
+    const start = at(chart, 300, 200), end = at(chart, 520, 330);
+    draw.setRuler(true);
+    let during: Drawing | null = null;
+    drag(el, move, [300, 200], [520, 330], () => { during = preview(); });
+    expect(during).not.toBeNull();
+    expect(during!.points[1].price).toBeCloseTo(end.price, 6);
+    expect(draw.measuring()).toBe(true);
+    const held = preview();
+    expect(held?.points[0].price).toBeCloseTo(start.price, 6);
+    move(100, 500);
+    expect(preview()?.points[1]).toEqual(held?.points[1]);
+    expect(draw.drawings()).toHaveLength(0);
+  });
+
+  it('Escape and arming a tool end it; it disarms a tool and the eraser', () => {
+    const { draw, click } = mount();
+    draw.setTool('trend-line');
+    draw.setRuler(true);
+    expect(draw.activeTool()).toBeNull();
+    click(300, 200);
+    expect(draw.cancel()).toBe(true);
+    expect(draw.ruling()).toBe(false);
+    expect(draw.measuring()).toBe(false);
+    draw.setRuler(true);
+    draw.setEraser(true);
+    expect(draw.ruling()).toBe(false);
+    draw.setRuler(true);
+    expect(draw.erasing()).toBe(false);
+    draw.setTool('trend-line');
+    expect(draw.ruling()).toBe(false);
+  });
+});

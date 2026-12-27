@@ -107,7 +107,7 @@ export type {
 } from './keymap';
 
 export { mountRail, toolGlyph, toolName, sanitizeRailPrefs, RAIL_GROUPS, MAGNET_MODES, RAIL_PREFS_KEY } from './rail';
-export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailMetrics, RailFlyoutStyle, RailLook, RailTipOptions } from './rail';
+export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailToolControl, RailMetrics, RailFlyoutStyle, RailLook, RailTipOptions } from './rail';
 export type { RailCursorMode } from './rail-cursors';
 
 export { mountTopbar, chartTypeChoices, chartTypeLabel, intervalLabel, CHART_TYPE_LABELS, SEARCH_DEBOUNCE_MS } from './topbar';

@@ -50,6 +50,8 @@ declare module 'openalgo-charts' {
     'draw:measure': DrawingModeEvent;
     /** The eraser was switched on or off. */
     'draw:eraser': DrawingModeEvent;
+    /** Ruler mode (`setRuler`) was switched on or off. Since 2.7.5. */
+    'draw:ruler': DrawingModeEvent;
     /** One per mutation, after the per-drawing `draw:*` events. */
     'drawing:change': DrawingChangeEvent;
     /** The whole selection, when it changed. */

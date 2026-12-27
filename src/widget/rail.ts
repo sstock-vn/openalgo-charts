@@ -299,10 +299,16 @@ function styledFlyout(el: HTMLElement, s: RailFlyoutStyle = {}, width?: number):
  * own button (`{ tool }`), a separator (`'|'`) or a spacer (`'~'`). A tool
  * button's `label` (since 2.7.5) replaces the tool's name in that button's
  * tip and accessible name only; the tool lists keep the tool's own name.
+ * `ruler: true` (since 2.7.5) on `{ tool: 'measure' }` makes the button arm
+ * the controller's ruler mode (`DrawingController.setRuler`), a temporary
+ * measure that is never a drawing, in place of the measure shape.
  */
 export type RailControl =
-  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string; label?: string }
+  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | RailToolControl
   | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out' | 'favorites-bar';
+
+/** A tool's own button in `RailOptions.controls` (see {@link RailControl}). */
+export interface RailToolControl { tool: string; label?: string; ruler?: boolean }
 
 export interface RailMetrics {
   /** The rail's width. */
@@ -370,15 +376,26 @@ function objectsButton(ctx: WidgetContext, open: (() => void) | undefined, makeB
  */
 function layoutControls(
   doc: Document, box: HTMLElement, order: readonly RailControl[],
-  button: (name: string) => HTMLElement | undefined, tool: (id: string, label?: string) => HTMLElement | null,
+  button: (name: string) => HTMLElement | undefined, tool: (c: RailToolControl) => HTMLElement | null,
 ): void {
   for (const c of order) {
     if (c === '|' || c === '~') { box.appendChild(h(doc, 'div', c === '|' ? 'oac-rail__sep' : 'oac-rail__spacer', c === '|' ? { role: 'separator' } : {})); continue; }
-    const el = typeof c === 'object' ? tool(c.tool, c.label) : button(c);
+    const el = typeof c === 'object' ? tool(c) : button(c);
     if (el === null || el === undefined) continue;
     if (typeof c === 'string') el.dataset.control = c;
     box.appendChild(el);
   }
+}
+
+/** The ruler control: arms ruler mode and shows it pressed while the mode is on. */
+function rulerButton(ctx: WidgetContext, makeBtn: (spec: RailBtnSpec) => HTMLButtonElement, tip: () => RailTip, offs: Array<() => void>): HTMLButtonElement {
+  const draw = ctx.draw;
+  const b = makeBtn({ cls: 'oac-rail__ruler', glyphEl: toolGlyph(ctx.document, 'measure'), tip, onClick: () => { draw.setRuler(!draw.ruling()); } });
+  b.dataset.ruler = 'measure';
+  const sync = (): void => { b.classList.toggle('is-on', draw.ruling()); b.setAttribute('aria-pressed', String(draw.ruling())); };
+  sync();
+  offs.push(ctx.chart.on('draw:ruler', sync));
+  return b;
 }
 
 export interface RailHandle {
@@ -969,11 +986,12 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     return box;
   };
   // A tool of its own in the block (a measure, say): a click arms it, another disarms it.
-  const toolControl = (id: string, label?: string): HTMLButtonElement | null => {
+  const toolControl = ({ tool: id, label, ruler }: RailToolControl): HTMLButtonElement | null => {
     if (!hasDrawingTool(id)) return null;
+    const tip = (): RailTip => ({ title: label ?? translatedTool(id), tool: id, chord: chordOf(id), side: 'right' });
+    if (ruler === true && id === 'measure') return rulerButton(ctx, makeBtn, tip, offs);
     const b = makeBtn({
-      cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id),
-      tip: () => ({ title: label ?? translatedTool(id), tool: id, chord: chordOf(id), side: 'right' }),
+      cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id), tip,
       onClick: () => { setDrawLock(false); arm(draw.activeTool() === id ? null : id); },
     });
     b.dataset.tools = id;
