@@ -20,8 +20,8 @@ const NAME = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)
 /**
  * Each published release of this package the declarations gate compares
  * against, and why (COMPATIBILITY.md, Versioning). 0.1.0 is the first release
- * under this name, so there is none yet: from 0.1.1 the release step adds the
- * previous release here (CONTRIBUTING.md, Compatibility gate).
+ * under this name and 0.2.0 breaks its import paths, so there is none yet: from
+ * 0.2.1 the release step adds the previous release here (CONTRIBUTING.md, Compatibility gate).
  */
 export const BASELINES = [];
 

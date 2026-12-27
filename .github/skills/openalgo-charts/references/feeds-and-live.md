@@ -261,7 +261,7 @@ ws.onLtp((e) => {
 ws.subscribe('LTP', 'RELIANCE', 'NSE');
 ```
 
-## First loads that fill the view (unreleased)
+## First loads that fill the view (0.1.0)
 
 Existing exports gained a member: `DataLoadingOptions.minLoadBars`. When the first
 window comes back with fewer bars (a sparse or young listing, a narrow window),
@@ -271,7 +271,7 @@ empty pages in a row. One `'load'` snapshot then carries the filled history, so 
 initial view of N bars fits N bars. A failed page keeps the first window
 (`status: 'ready'`, `historyStatus: 'error'`). Unset loads one window, as before.
 
-## Bars that break OHLC rules (unreleased)
+## Bars that break OHLC rules (0.1.0)
 
 Base exports added: `InvalidBarsMode`, `InvalidBarsReport`. Existing exports gained
 members: `DataLoadingOptions.invalidBars`, `.onInvalidBars`.

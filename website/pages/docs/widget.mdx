@@ -996,14 +996,14 @@ exact version, never a range or no version at all (see
 
 ## Size
 
-Budgets from `.size-limit.json` and measurements from the 2.7.5 build, decimal
+Budgets from `.size-limit.json` and measurements from the 0.2.0 build, decimal
 Brotli kB, enforced by `bun run size`:
 
 | Row | Files | Budget | Measured |
 |---|---|--:|--:|
-| Widget tier | `openalgo-charts.widget.mjs` | 132.91 kB | 132.91 kB |
-| Widget first-use parts | `openalgo-charts.widget.<part>-<hash>.mjs`, eight files | 21.05 kB | 21.04 kB |
-| Widget terminal | base + draw + indicators + widget | 382.73 kB | 382.72 kB |
+| Widget tier | `openalgo-charts.widget.mjs`, `openalgo-charts.widget.index-<hash>.mjs` | 165.31 kB | 165.31 kB |
+| Widget first-use parts | `openalgo-charts.widget.<part>-<hash>.mjs`, eight files | 19.20 kB | 19.20 kB |
+| Widget terminal | base + draw + indicators + widget | 430.66 kB | 430.63 kB |
 
 The widget is a tier because of these rows. A host that never calls `createWidget`
 downloads none of it, and the base engine's own budget is unchanged.

@@ -127,8 +127,8 @@ or an unrelated screenshot refresh.
 Within a major version a release is additive, and on 0.x within a minor
 ([compatibility](COMPATIBILITY.md#versioning)), and two checks hold every change to that.
 The declarations check compares against the previous published releases of this package,
-listed in `BASELINES` in `scripts/compat-packages.mjs` (none yet for 0.1.0, the first
-under the new name). The saved-document check also loads what the `openalgo-charts` 2.x
+listed in `BASELINES` in `scripts/compat-packages.mjs` (none for 0.2.0, whose import
+paths broke from 0.1.0). The saved-document check also loads what the `openalgo-charts` 2.x
 releases in `LEGACY_BASELINES` saved. The module fetches each with `npm pack` into a cache outside the
 repository (the system temporary folder, or `OAC_COMPAT_CACHE`). Nothing is installed or
 published; the registry is needed once per version.

@@ -25,7 +25,7 @@ a defect. Experimental or host-specific examples do not imply a permanent API.
 Sstock Chart restarted its version line at 0.1.0 when the package was renamed
 from `openalgo-charts` (last release 2.7.5); 0.1.0 is that code under the new
 name, with the import paths, the `OpenAlgoCharts` global and the CSS prefixes
-unchanged. The release after it moves the import paths to `@sstock/charts`; the
+unchanged. 0.2.0 moves the import paths to `@sstock/charts`; the
 global and the CSS prefixes stay. The line follows semver: while it is 0.x, a patch release (0.1.x) is
 additive, and a minor release (0.2.0) may remove or narrow a public API. A
 minor that does so names each break in its release notes and the table under
@@ -35,9 +35,10 @@ removal release it names. From 1.0.0 the major rule above applies.
 `bun run check:compat` holds the tree to the releases in `BASELINES`
 (`scripts/compat-packages.mjs`). Those are releases of this package only: the
 2.x releases of `openalgo-charts` are no longer an API baseline, though the
-documents they saved stay in the saved-document test. 0.1.0 has none, so the
-declarations half checks nothing for it; each later release adds the one before
-it, and a 0.x minor that breaks drops the earlier minor's releases.
+documents they saved stay in the saved-document test. A release adds the one before
+it, and a 0.x minor that breaks drops the earlier minor's releases. 0.2.0 breaks the
+import paths, so it drops 0.1.0 and has none: the declarations half checks nothing
+for it.
 
 A deprecated declaration carries a `@deprecated` tag, so editors strike the name
 through and the API reference marks it. The tag names the release that removes
@@ -82,6 +83,8 @@ this table is where they are recorded.
 
 | Deprecated | Declared in | Replacement since | Removed in | Use instead |
 | --- | --- | --- | --- | --- |
+| Import paths `openalgo-charts` and `openalgo-charts/<tier>` | `package.json`, the package's name and `exports` | 0.2.0 | 0.2.0 | `@sstock/charts` and `@sstock/charts/<tier>`, in imports, in `declare module` blocks and as the dependency key |
+| `dist` lowered to ES2020 | `scripts/build.mjs`, the build output | 0.2.0 | 0.2.0 | The ES2022 files, transpiled by the host's own bundler where it supports older browsers |
 | `mapOrder` | `src/feed/openalgo-trade.ts` | 1.6.0 | 3.0.0 | `decodeOrder`, which returns why a row could not be read, or `OpenAlgoTradeFeed.getOrderBook()`, which sets such rows aside as `quarantined` |
 | `IndicatorHost.addIndicatorLevel` argument `level.dashed` | `src/model/indicator-instance.ts` | 1.7.1 | 3.0.0 | `level.lineStyle`, which a study always resolves and which also carries `'dotted'` |
 | `depth_level` key in a depth subscribe frame | `src/feed/openalgo-ws.ts` (`formatSubscribe`), a wire key | 2.0.1 | 3.0.0 | `depth`, the key the OpenAlgo proxy reads, which is sent beside it today |
