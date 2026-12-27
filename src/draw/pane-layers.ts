@@ -14,7 +14,7 @@ import type { Drawing, DrawingPoint, DrawingSelectionStyle, DrawingCursors } fro
 import type { DrawingPlacementStyle } from './controller-types';
 import type { DrawingController } from './controller';
 import { DrawingLayer } from './layer';
-import { spansPanes } from './registry';
+import { getDrawingTool, spansPanes } from './registry';
 import { GestureLayer } from './gesture-layer';
 
 /**
@@ -252,7 +252,8 @@ export class PaneLayerSet {
       ? this._host._pending
       : [...this._host._pending, this._host._aimPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex)];
     this._layerFor(this._host._pendingPane).top.setPreview({
-      id: '__preview', tool: this._host._tool, points, style: this._host._opts.defaultStyle,
+      // Composed as `drawingFromInput` composes a placed drawing, so the shape does not change look on its last click.
+      id: '__preview', tool: this._host._tool, points, style: { ...this._host._opts.defaultStyle, ...getDrawingTool(this._host._tool).defaultStyle },
       paneIndex: this._host._pendingPane, zIndex: 0,
     });
   }
