@@ -619,7 +619,7 @@ const widget = createWidget('#terminal', {
 // with every release: CLAUDE.md lists them among the files a size change or a
 // release benchmark updates.
 const STATS = { release: '0.2.0', base: '146.12 kB', terminal: '430.63 kB' } as const;
-const BENCH = { release: '2.7.5', pan: '4.7 ms', zoomOut: '82.8 ms', tick: '112.9 ms' } as const;
+const BENCH = { release: '0.2.0', pan: '6.6 ms', zoomOut: '113.9 ms', tick: '115.3 ms' } as const;
 
 export function Integrate() {
   return (
