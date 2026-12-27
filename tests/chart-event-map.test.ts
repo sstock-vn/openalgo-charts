@@ -15,7 +15,6 @@
  * not hold, or a `@ts-expect-error` over a line that compiles, fails
  * `bun run typecheck`.
  */
-/// <reference types="vite/client" />
 import ts from 'typescript';
 import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
 import { Chart } from '../src/core/chart';

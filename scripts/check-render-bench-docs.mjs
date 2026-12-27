@@ -6,8 +6,8 @@
  * failure CLAUDE.md records for every other repeated fact in this repository.
  * So the block is generated, and this check fails when it no longer matches.
  *
- *   node scripts/check-render-bench-docs.mjs           # check, exit 1 on drift
- *   node scripts/check-render-bench-docs.mjs --write   # regenerate the block
+ *   bun scripts/check-render-bench-docs.mjs           # check, exit 1 on drift
+ *   bun scripts/check-render-bench-docs.mjs --write   # regenerate the block
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -74,7 +74,7 @@ if (process.argv.includes('--write')) {
   console.log(current === wanted ? 'render bench docs: already current' : 'render bench docs: block rewritten');
 } else if (current !== wanted) {
   console.error('render bench docs: docs/performance-notes.md does not quote scripts/render-bench-budgets.mjs.');
-  console.error('Run: node scripts/check-render-bench-docs.mjs --write');
+  console.error('Run: bun scripts/check-render-bench-docs.mjs --write');
   process.exit(1);
 } else {
   console.log('render bench docs: the budget table and the docs agree');

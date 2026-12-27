@@ -3,8 +3,8 @@
  * earlier releases (CLAUDE.md, Quality gates: Compatibility). The second half
  * is the saved-document round trip in tests/saved-documents.test.ts.
  *
- *   node scripts/check-compat.mjs [--against 2.5.1,2.5.10] [--verbose] [--json out.json]
- *   node scripts/check-compat.mjs --current 2.5.1 --against 2.5.10   # a published release in place of the build
+ *   bun scripts/check-compat.mjs [--against 2.5.1,2.5.10] [--verbose] [--json out.json]
+ *   bun scripts/check-compat.mjs --current 2.5.1 --against 2.5.10   # a published release in place of the build
  *
  * Runs after `build`. A minor release is additive, so for every release in
  * `BASELINES` (scripts/compat-packages.mjs) it requires:

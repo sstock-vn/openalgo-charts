@@ -11,15 +11,15 @@
  * backend all claim to paint what the current path paints, and that claim needs
  * a pixel-level check rather than a code review.
  *
- *   node scripts/build-baseline.mjs [ref]     # default: master
+ *   bun scripts/build-baseline.mjs [ref]     # default: master
  *
- * The build runs in a detached git worktree, so the working tree is never
- * stashed or checked out from under an editor. `node_modules` is shared with
- * the main checkout by symlink where the platform allows it (a junction on
- * Windows), and copied when it does not.
+ * It runs in a detached git worktree, so the working tree is never stashed or
+ * checked out from under an editor. A release tag carries the `dist/` it
+ * shipped, which is taken as it is. Any other ref is built with the tools its
+ * own package.json names, whichever bundler it used.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -27,8 +27,7 @@ const ref = process.argv[2] ?? 'master';
 const root = resolve(import.meta.dirname, '..');
 const out = join(root, 'dist-baseline');
 
-// No shell: a shell would need the args escaped, and every command here is
-// either a real binary (git) or a JS entry point run through this same node.
+// No shell: a shell would need the args escaped, and git and this same Bun are both real binaries.
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 
 // Fail early with a useful message rather than deep inside a worktree add.
@@ -46,23 +45,13 @@ try {
   console.log(`build-baseline: checking out ${ref}`);
   run('git', ['worktree', 'add', '--detach', tree, ref], root);
 
-  // Reuse the installed toolchain: a fresh `bun install` here would take minutes and
-  // could resolve different patch versions, which is its own source of pixel drift.
-  const deps = join(tree, 'node_modules');
-  try {
-    symlinkSync(join(root, 'node_modules'), deps, 'junction');
-  } catch {
-    console.log('build-baseline: symlink unavailable, copying node_modules');
-    cpSync(join(root, 'node_modules'), deps, { recursive: true });
+  if (existsSync(join(tree, 'dist', 'openalgo-charts.mjs'))) {
+    console.log(`build-baseline: ${ref} ships its dist/`);
+  } else {
+    console.log('build-baseline: building');
+    run(process.execPath, ['install', '--ignore-scripts'], tree);
+    run(process.execPath, ['run', 'build'], tree);
   }
-
-  console.log('build-baseline: building');
-  // The heap `bun run build` gives rollup: a release's full build outgrew the
-  // default one on a CI runner, which killed the render-parity job before a test ran.
-  execFileSync(process.execPath, ['--max-old-space-size=4096', join(root, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'), '-c'], {
-    cwd: tree,
-    stdio: 'inherit',
-  });
 
   rmSync(out, { recursive: true, force: true });
   cpSync(join(tree, 'dist'), out, { recursive: true });

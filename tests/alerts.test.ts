@@ -12,6 +12,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const chart of charts.splice(0)) chart.destroy();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function setup(initial = [bar(60, 99), bar(120, 99)]) {
@@ -188,12 +189,15 @@ describe('trader alert timing', () => {
   });
 
   it('does not trigger once again after a delivery listener throws', () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
     const { chart, alerts, series, fired } = setup();
     alerts.add(input({ policy: 'onTouch' }));
     const off = chart.on('alert:triggered', () => {
       throw new Error('Host delivery failed');
     });
     expect(() => series.update({ ...bar(120, 99), high: 102 })).not.toThrow();
+    expect(reported).toEqual([new Error('Host delivery failed')]);
     off();
     series.update({ ...bar(120, 99), high: 103 });
     expect(fired).toHaveLength(1);

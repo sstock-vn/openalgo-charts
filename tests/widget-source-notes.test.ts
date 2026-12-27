@@ -4,7 +4,6 @@
  * release ("Hook (chart grid, 2.5.10): ..."), which says where a line came
  * from rather than why it is there, and once reached the API reference.
  */
-/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 
 const SOURCES = (

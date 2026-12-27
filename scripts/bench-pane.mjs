@@ -38,6 +38,9 @@
  *
  *   node scripts/bench-pane.mjs [--dist=dist] [--compare=dist-baseline] [--json]
  *
+ * This one needs Node.js, whichever runtime starts it: what it measures is V8's young generation, the browser engine
+ * the numbers are about, and Bun has another collector.
+ *
  * The script restarts itself with `--expose-gc` and a young generation large
  * enough that a measured loop runs without a scavenge, so a heap delta is the
  * bytes the loop allocated.
@@ -50,7 +53,7 @@ import v8 from 'node:v8';
 
 const NODE_FLAGS = ['--expose-gc', '--min-semi-space-size=64', '--max-semi-space-size=64'];
 if (typeof globalThis.gc !== 'function') {
-  const run = spawnSync(process.execPath, [...NODE_FLAGS, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit' });
+  const run = spawnSync('node', [...NODE_FLAGS, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit' });
   process.exit(run.status ?? 1);
 }
 

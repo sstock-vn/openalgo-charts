@@ -216,7 +216,7 @@ function coversEveryHit(tool: DrawingTool, boxOf: typeof toolHitBox): void {
         if (dist === null || !Number.isFinite(dist) || dist > grab) continue;
         checked++;
         if (!inHitBox(box, x, y)) {
-          expect.fail(
+          throw new Error(
             `${tool.id}: a hit at (${x}, ${y}), distance ${dist}, grab ${grab}, lies outside ${JSON.stringify(box)} for ${JSON.stringify(d)} at ${JSON.stringify(pts)}`,
           );
         }
@@ -462,7 +462,7 @@ describe('a layer with the prefilter answers every hover as before', () => {
             // The painting layer by identity; everything else by value.
             const plain = (hit: PrimitiveHit | null): string => JSON.stringify(hit === null ? null : { ...hit, paintedBy: undefined });
             if (plain(got) !== plain(want) || got?.paintedBy !== want?.paintedBy) {
-              expect.fail(`${label}: hover at (${x}, ${y}) answered ${plain(got)}, not ${plain(want)}`);
+              throw new Error(`${label}: hover at (${x}, ${y}) answered ${plain(got)}, not ${plain(want)}`);
             }
             compared++;
             if (want !== null) hits++;

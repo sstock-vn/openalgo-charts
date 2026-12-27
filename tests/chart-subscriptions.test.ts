@@ -10,7 +10,7 @@
  * the moment the trade layer was built. The reference host lost its volume
  * legend eye the same way, to a second subscription of its own.
  */
-import { describe, it, expect, beforeAll } from 'vitest';
+import { afterEach, describe, it, expect, beforeAll, vi } from 'vitest';
 import { Chart } from '../src/core/chart';
 import type { CrosshairMoveEvent } from '../src/core/chart-types';
 import type { TradingOrder } from '../src/core/trading-controller';
@@ -92,6 +92,10 @@ function drag(el: FakeElement, at: { x: number; y: number }, dy: number): void {
 const PRICE = 1490;
 const order = (): TradingOrder => ({ id: 'o1', side: 'buy', type: 'limit', price: PRICE, size: 25 });
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('host subscriptions beside the trade layer', () => {
   it('a host click subscription made after the trade layer leaves order cancel working', () => {
     const { chart, el } = makeChart();
@@ -170,6 +174,8 @@ describe('host subscriptions beside the trade layer', () => {
   });
 
   it('a throwing host callback does not stop the trade layer', () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
     const { chart, el } = makeChart();
     chart.subscribeClick(() => {
       throw new Error('host bug');
@@ -180,6 +186,7 @@ describe('host subscriptions beside the trade layer', () => {
 
     expect(() => click(el, xOf(chart, 'ord:o1::close', PRICE))).not.toThrow();
     expect(cancels).toEqual([{ orderId: 'o1' }]);
+    expect(reported).toEqual([new Error('host bug')]);
   });
 
   it('an unsubscribed drag leaves a plain price line to pan the chart again', () => {

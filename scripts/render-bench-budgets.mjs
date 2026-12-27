@@ -13,7 +13,7 @@
  * The table holds measurements rather than budgets so that tightening one is a
  * measurement, not a judgement: after a cheaper path lands, run
  * `bun run bench:render` five times on the reference machine, put each cell's
- * lowest p95 here, then run `node scripts/check-render-bench-docs.mjs --write`
+ * lowest p95 here, then run `bun scripts/check-render-bench-docs.mjs --write`
  * so docs/performance-notes.md quotes the same figures (CI fails until it
  * does). The margin is a separate policy and changes on its own, with its
  * reason in the commit.

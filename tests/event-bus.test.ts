@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { Chart } from '../src/core/chart';
 import { RecordingContext } from './helpers/fake-ctx';
 import type { Bar } from '../src/model/bar';
@@ -48,6 +48,10 @@ function makeChart(): Chart {
   });
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('unified event bus', () => {
   it('on() delivers emitted payloads and returns an unsubscribe', () => {
     const chart = makeChart();
@@ -86,6 +90,8 @@ describe('unified event bus', () => {
   });
 
   it('a throwing listener does not stop the others', () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
     const chart = makeChart();
     let reached = false;
     chart.on('boom', () => {
@@ -96,6 +102,7 @@ describe('unified event bus', () => {
     });
     expect(() => chart.emit('boom', null)).not.toThrow();
     expect(reached).toBe(true);
+    expect(reported).toEqual([new Error('nope')]);
   });
 
   it('emits resize when the chart is resized', () => {

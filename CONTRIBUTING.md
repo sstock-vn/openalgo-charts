@@ -158,7 +158,7 @@ saves it again: a chart state with its studies, drawings and alerts, the drawing
 alert documents, the widget's persisted layout and its `getState`, and a workspace with
 its catalog. The documents in `tests/fixtures/saved-documents/<version>/` were written by
 that release as published, in Chromium, through its public API
-(`node scripts/generate-saved-documents.mjs`). A load that refuses a document, drops a
+(`bun scripts/generate-saved-documents.mjs`). A load that refuses a document, drops a
 study, drawing or alert, or changes a field fails, unless the test names that change with
 its reason. A named change that stops happening fails too, so the list stays exact. When
 a change of yours fails it, either it is a regression to fix or it is a deliberate new
@@ -171,7 +171,7 @@ which is what a rollback meets.
 
 After a release is published, the next release is held to it: set the previous release in
 `BASELINES` to the new version (on 0.x, drop the releases of an earlier minor that broke), run
-`node scripts/generate-saved-documents.mjs` to add its documents, name in
+`bun scripts/generate-saved-documents.mjs` to add its documents, name in
 `tests/saved-documents.test.ts` any change the working tree makes to them, and commit
 both.
 
@@ -196,9 +196,9 @@ Treat TypeDoc warnings as defects in API documentation or exported types.
 With the static preview running, execute the relevant checks from another terminal:
 
 ```sh
-node scripts/check-depth-demo.mjs
-node scripts/check-profile-website.mjs
-node scripts/check-navigation-website.mjs
+bun scripts/check-depth-demo.mjs
+bun scripts/check-profile-website.mjs
+bun scripts/check-navigation-website.mjs
 ```
 
 For loading or drawing changes, run the managed-loading Playwright projects in
@@ -209,7 +209,7 @@ For a drawing descriptor change, run `bunx playwright test drawing-catalog`
 against the built package. The catalogue sweep covers visible pixels, persistence,
 pointer placement, touch placement, body and handle movement, and undo. Inspect
 the screenshots as well as the assertions. Open `/examples/drawings/index.html`
-for a sample of every tool; use `node scripts/check-drawing-demo.mjs` for the
+for a sample of every tool; use `bun scripts/check-drawing-demo.mjs` for the
 website's embedded playground and standalone gallery. Keep registry, rail and
 icon coverage in step, and preserve the version-2 drawing document.
 
@@ -228,8 +228,8 @@ debugging failures. Other targeted checks are listed in [website/README.md](webs
 When a source listed in
 [the profile capture manifest](website/public/screenshots/market-profile-v2.1.1/captures.json)
 changes, regenerate its screenshots and fingerprints from the newly built library:
-start `node tests/e2e/serve.cjs`, then run
-`node scripts/capture-profile-screenshots.mjs` in another terminal. Review the PNGs and
+start `bun tests/e2e/serve.cjs`, then run
+`bun scripts/capture-profile-screenshots.mjs` in another terminal. Review the PNGs and
 manifest together, rebuild the website, and rerun the profile check. Keep compressed
 overviews and enlarged session close-ups faithful to their documented framing. The
 capture directory identifies a capture generation, not the current package version.

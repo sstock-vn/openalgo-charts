@@ -152,7 +152,7 @@ test('labels on a whipsaw keep their whole plates, in the dark and the light the
 
 test('against the baseline build, only the labels that collided move', async ({ page, request }, info) => {
   const probe = await request.get('/dist-baseline/openalgo-charts.mjs');
-  test.skip(!probe.ok(), 'no dist-baseline/: run node scripts/build-baseline.mjs');
+  test.skip(!probe.ok(), 'no dist-baseline/: run bun scripts/build-baseline.mjs');
   const next = await render(page, '/dist/openalgo-charts.mjs', 'dark', 'next');
   const base = await render(page, '/dist-baseline/openalgo-charts.mjs', 'dark', 'base');
   await page.locator('#scene').screenshot({ path: info.outputPath('marker-lanes-baseline.png') });

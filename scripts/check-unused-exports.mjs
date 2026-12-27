@@ -1,7 +1,7 @@
 /**
  * The unused-export gate (CLAUDE.md, Quality gates: Surface).
  *
- *   node scripts/check-unused-exports.mjs [--verbose]
+ *   bun scripts/check-unused-exports.mjs [--verbose]
  *
  * An export of a tier entry (the tsconfig.json paths) is public, and so is
  * anything an entry re-exports, through any chain of re-exports. Every other

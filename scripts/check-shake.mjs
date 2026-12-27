@@ -8,11 +8,9 @@
  * imports them.
  *
  * This measures the number that matters to such a host: bundle an entry that
- * imports only `createChart`, let rollup shake, and brotli the result. It also
+ * imports only `createChart`, let the bundler shake, and brotli the result. It also
  * asserts the adapters are genuinely gone rather than merely small, because a
  * stray side effect would keep them and the byte count alone would not say why.
- *
- * Rollup is already a direct devDependency, so this adds nothing to the tree.
  *
  * It also holds each built tier to the list of tier files it imports
  * (TIER_IMPORTS below), which decides whether a tier can be loaded without the
@@ -22,8 +20,6 @@
  * the page and the build cannot part again unnoticed.
  */
 import { readFileSync } from 'node:fs';
-import { rollup } from 'rollup';
-import { parseAst } from 'rollup/parseAst';
 import { brotliCompressSync } from 'node:zlib';
 
 const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -305,7 +301,10 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 // names, 140 bytes (2.7.5-sstock.19); the legend hidden under a measure, 47
 // (2.7.5-sstock.21); the clean-up before 0.1.0, 31; the import paths renamed to
 // @sstock/charts, 90. 91743 bytes (89.59 KiB), up 308 from 91435; allow 89.59 KiB.
-const LIMIT_BYTES = 91743;
+//
+// Bun replaced rollup and terser as the bundler, here and for dist/. The same source measures 92944 bytes
+// (90.77 KiB), 1201 more; the script now minifies what it shook, as a host's build does. Allow 90.77 KiB.
+const LIMIT_BYTES = 92944;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.
@@ -331,17 +330,14 @@ const MUST_BE_SHAKEN = [
   ['managed requested indicator', 'Requested indicator:'],
 ];
 
-const virtual = {
-  name: 'virtual-entry',
-  resolveId: (id) => (id === '\0entry' ? id : null),
-  load: (id) => (id === '\0entry' ? `export { createChart } from ${JSON.stringify(BUNDLE)};` : null),
-};
-
-const bundle = await rollup({ input: '\0entry', plugins: [virtual], logLevel: 'silent' });
-const { output } = await bundle.generate({ format: 'es' });
-await bundle.close();
-
-const code = output.map((c) => (c.type === 'chunk' ? c.code : '')).join('');
+const entry = new URL('../dist/chart-only.mjs', import.meta.url).pathname;
+const { outputs } = await Bun.build({
+  entrypoints: [entry],
+  files: { [entry]: `export { createChart } from ${JSON.stringify(BUNDLE)};` },
+  target: 'browser',
+  minify: true,
+});
+const code = (await Promise.all(outputs.map((output) => output.text()))).join('');
 const size = brotliCompressSync(Buffer.from(code)).length;
 
 let failed = false;
@@ -377,15 +373,19 @@ const tierImportErrors = [];
 if (tierFiles.join() !== Object.keys(TIER_IMPORTS).sort().join()) {
   tierImportErrors.push(`TIER_IMPORTS names ${Object.keys(TIER_IMPORTS).sort().join(', ')}; package.json exports ${tierFiles.join(', ')}`);
 }
+const transpiler = new Bun.Transpiler({ loader: 'js' });
+/** The tier files `file` imports statically, itself or through the chunks it shares with its first-use parts. */
+function tierImports(file, seen = new Set()) {
+  for (const { kind, path } of transpiler.scanImports(readFileSync(new URL(file, DIST), 'utf8'))) {
+    const name = path.replace(/^\.\//, '');
+    if (kind !== 'import-statement' || seen.has(name)) continue;
+    seen.add(name);
+    if (!tierFiles.includes(name)) tierImports(name, seen);
+  }
+  return [...seen].filter((name) => tierFiles.includes(name)).sort();
+}
 for (const file of tierFiles) {
-  const body = parseAst(readFileSync(new URL(file, DIST), 'utf8')).body;
-  const imported = [
-    ...new Set(
-      body
-        .filter((n) => n.source && ['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(n.type))
-        .map((n) => n.source.value.replace(/^\.\//, '')),
-    ),
-  ].sort();
+  const imported = tierImports(file);
   const expected = [...(TIER_IMPORTS[file] ?? [])].sort();
   if (imported.join() !== expected.join()) {
     tierImportErrors.push(

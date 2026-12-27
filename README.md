@@ -575,7 +575,7 @@ python server.py --fixture   # no yfinance, no network: deterministic synthetic 
 A **Vue 3 example** ([`examples/vue`](./examples/vue)) runs with no build step from Vue's
 browser build: a composable, a component with symbol, interval and theme props, a bare
 chart and the widget under one `KeepAlive`, and a switch that unmounts both. Serve the
-repository root after `bun run build` (for example `node tests/e2e/serve.cjs`) and open
+repository root after `bun run build` (for example `bun tests/e2e/serve.cjs`) and open
 `/examples/vue/index.html`.
 
 ## Develop

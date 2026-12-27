@@ -18,13 +18,13 @@ If Chromium is missing, install it with `bunx playwright install chromium`.
 node --test scripts/browser-endurance.test.mjs
 
 # One-minute smoke, including the same rendering and memory gates.
-node scripts/browser-endurance.mjs --duration-seconds 60 --sample-seconds 15 --cycles 5 --output /absolute/artifacts/p3-smoke
+bun scripts/browser-endurance.mjs --duration-seconds 60 --sample-seconds 15 --cycles 5 --output /absolute/artifacts/p3-smoke
 
 # Thirty minutes of measured wall time after warmup and teardown checks.
-node scripts/browser-endurance.mjs --duration-seconds 1800 --sample-seconds 30 --output /absolute/artifacts/p3-candidate
+bun scripts/browser-endurance.mjs --duration-seconds 1800 --sample-seconds 30 --output /absolute/artifacts/p3-candidate
 
 # A separately declared, longer workload. It only counts after it finishes.
-node scripts/browser-endurance.mjs --duration-seconds 22500 --sample-seconds 60 --output /absolute/artifacts/p3-session
+bun scripts/browser-endurance.mjs --duration-seconds 22500 --sample-seconds 60 --output /absolute/artifacts/p3-session
 ```
 
 On Windows, an output such as `D:/OpenAlgo-Voice/artifacts/p3-candidate` works. The
@@ -166,9 +166,9 @@ Three runs of the default live workload, changing only the bar count, on the
 2.5.5 build on 2026-09-26:
 
 ```sh
-node scripts/browser-endurance.mjs --bars 2000 --duration-seconds 120 --sample-seconds 30 --cycles 5 --output /absolute/p3-2k-bars
-node scripts/browser-endurance.mjs --bars 10000 --duration-seconds 120 --sample-seconds 30 --cycles 5 --output /absolute/p3-10k-bars
-node scripts/browser-endurance.mjs --bars 50000 --duration-seconds 120 --sample-seconds 30 --cycles 5 --output /absolute/p3-50k-bars
+bun scripts/browser-endurance.mjs --bars 2000 --duration-seconds 120 --sample-seconds 30 --cycles 5 --output /absolute/p3-2k-bars
+bun scripts/browser-endurance.mjs --bars 10000 --duration-seconds 120 --sample-seconds 30 --cycles 5 --output /absolute/p3-10k-bars
+bun scripts/browser-endurance.mjs --bars 50000 --duration-seconds 120 --sample-seconds 30 --cycles 5 --output /absolute/p3-50k-bars
 ```
 
 Each run had two charts, 150 bars in view, ten requested forming-bar replacements
@@ -201,7 +201,7 @@ render bench, which times the pan, zoom-out and tick paths directly;
 the day's `master`, on a hosted Linux runner, with the defaults above:
 
 ```sh
-node scripts/browser-endurance.mjs --duration-seconds 1800 --sample-seconds 30 --output "$RUNNER_TEMP/p3-nightly-endurance"
+bun scripts/browser-endurance.mjs --duration-seconds 1800 --sample-seconds 30 --output "$RUNNER_TEMP/p3-nightly-endurance"
 ```
 
 A failed gate fails the run, and the output directory is uploaded as the
@@ -249,7 +249,7 @@ Optional package aliases for the integrating maintainer:
 
 ```json
 {
-  "endurance:browser": "node scripts/browser-endurance.mjs",
+  "endurance:browser": "bun scripts/browser-endurance.mjs",
   "test:endurance": "node --test scripts/browser-endurance.test.mjs"
 }
 ```

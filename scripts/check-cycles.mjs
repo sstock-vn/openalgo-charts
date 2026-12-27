@@ -1,7 +1,7 @@
 /**
  * The import-cycle gate (CLAUDE.md, Quality gates: Structure).
  *
- *   node scripts/check-cycles.mjs [--verbose]
+ *   bun scripts/check-cycles.mjs [--verbose]
  *
  * Reads every module under src/ with the repository's own TypeScript and
  * builds the import graph, resolving each specifier the way the compiler does

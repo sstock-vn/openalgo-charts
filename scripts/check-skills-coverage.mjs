@@ -12,7 +12,7 @@
  * chart type and drawing tool id is at least named somewhere in the skills. Being
  * named is not the same as being explained, so a pass here is a floor, not a ceiling.
  *
- * Usage: node scripts/check-skills-coverage.mjs
+ * Usage: bun scripts/check-skills-coverage.mjs
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
@@ -42,7 +42,7 @@ for (const [tier, file] of Object.entries(TIERS)) {
     if (err?.code === 'ERR_MODULE_NOT_FOUND') {
       console.error(`cannot read ${p}. Run \`bun run build\` first.`);
     } else {
-      // This is Node, and the widget is the DOM tier: a ReferenceError here
+      // There is no DOM here, and the widget is the DOM tier: a ReferenceError here
       // means the module reached for `document` or `window` while being
       // evaluated, which would also break every host that imports it on a
       // server. Importing a tier must be free; only its factory may build DOM.
@@ -67,33 +67,9 @@ const text = files.map((f) => readFileSync(f, 'utf8')).join('\n');
 /** An id counts as named however the prose happens to quote it. */
 const namedId = (id) => text.includes(`\`${id}\``) || text.includes(`'${id}'`) || text.includes(`| ${id} `);
 
-/**
- * The names a tier's declarations export: its public surface. A bundle can
- * export more at runtime: the widget's parts that load on first use import
- * the shell's helpers from the tier file under minified names (rollup's
- * internal exports), which are no API and match any text, so only declared
- * names are counted.
- */
-function declared(tier) {
-  const file = tier === 'base' ? 'index.d.ts' : `${tier}/index.d.ts`;
-  const names = new Set();
-  for (const clause of readFileSync(join(ROOT, 'dist', file), 'utf8').matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
-    for (const part of clause[1].split(',')) {
-      const name = part
-        .trim()
-        .replace(/^type\s+/, '')
-        .split(/\s+as\s+/)
-        .pop();
-      if (name) names.add(name);
-    }
-  }
-  return names;
-}
-
 const groups = [];
 for (const [tier, m] of Object.entries(mods)) {
-  const surface = declared(tier);
-  groups.push([`exports:${tier}`, Object.keys(m).filter((n) => surface.has(n)), (n) => text.includes(n)]);
+  groups.push([`exports:${tier}`, Object.keys(m), (n) => text.includes(n)]);
 }
 groups.push(['indicator ids', mods.base.registeredIndicators().map((d) => d.id), namedId]);
 groups.push(['chart types', mods.base.registeredChartTypes(), namedId]);

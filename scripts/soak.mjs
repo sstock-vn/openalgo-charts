@@ -6,7 +6,7 @@
  * bound. Both are asked of an operator before an engine goes into a terminal,
  * and neither is answerable from `bun run test`.
  *
- * Run:  node --expose-gc scripts/soak.mjs
+ * Run:  bun --expose-gc scripts/soak.mjs
  *
  * Needs --expose-gc. Heap numbers without a forced collection measure when the
  * collector last happened to run, which is noise, not evidence.
@@ -24,7 +24,7 @@
 import { performance } from 'node:perf_hooks';
 
 if (typeof global.gc !== 'function') {
-  console.error('run with --expose-gc:  node --expose-gc scripts/soak.mjs');
+  console.error('run with --expose-gc:  bun --expose-gc scripts/soak.mjs');
   process.exit(2);
 }
 

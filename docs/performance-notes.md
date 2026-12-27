@@ -199,7 +199,7 @@ publishes the bench measured on its own build and on the release before it,
 both built from their tags and timed in one session on the reference machine:
 `bun run bench:release` writes the entry into `benchmarks/releases.json` and the
 website's Benchmarks page, `tests/release-benchmarks.test.ts` fails a package
-version that has no entry, and `node scripts/check-benchmark-page.mjs` fails CI
+version that has no entry, and `bun scripts/check-benchmark-page.mjs` fails CI
 when the page and the data disagree. The bench loads `dist/` by default and
 another build folder through `OAC_RENDER_BENCH_DIST`.
 
@@ -208,7 +208,7 @@ another build folder through `OAC_RENDER_BENCH_DIST`.
 After a cheaper path lands, run `bun run bench:render` five times on the
 reference machine, put the lowest p95 of each cell into `measuredP95Ms` in
 `scripts/render-bench-budgets.mjs`, update `reference`, and run
-`node scripts/check-render-bench-docs.mjs --write` so the block above follows;
+`bun scripts/check-render-bench-docs.mjs --write` so the block above follows;
 CI fails while the two disagree. Each run leaves its figures in
 `artifacts/render-bench/`, or wherever `OAC_RENDER_BENCH_OUT` points. The margin
 is a policy of its own and changes separately, with its reason in the commit.

@@ -6,9 +6,10 @@ import { test, expect, type Page, type Request } from '@playwright/test';
 // fetch none of them, a part is slowed and failed on the wire, and a grid's
 // bar arrives into a strip that already has its height.
 
-// A part's file name carries a content hash (rollup.config.js), so a request
+// A part's file name carries a content hash (scripts/build.mjs), so a request
 // is routed and recorded by the part's name, whatever its hash in this build.
-const PART = /\/dist\/openalgo-charts\.widget\.([a-z-]+)-[\w-]{8}\.mjs$/;
+// `index` is the shell's own chunk, which the tier file imports.
+const PART = /\/dist\/openalgo-charts\.widget\.(?!index-)([a-z-]+)-[\w-]{8}\.mjs$/;
 const part = (name: string): string => `**/dist/openalgo-charts.widget.${name}-*.mjs`;
 const DIALOG = '.oac-keys-dialog';
 

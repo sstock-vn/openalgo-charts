@@ -31,7 +31,7 @@ const { values } = parseArgs({
 
 if (values.help) {
   console.log(
-    'Usage: node scripts/browser-endurance.mjs [--duration-seconds 1800] [--sample-seconds 30] [--warmup-seconds 5] [--cycles 30] [--bars 2000] [--charts 2] [--tick-hz 10] [--headed] [--heap-snapshot] [--memory-mode uninterrupted|quiescent] [--dist-directory <existing dist>] [--output <new p3- directory>]',
+    'Usage: bun scripts/browser-endurance.mjs [--duration-seconds 1800] [--sample-seconds 30] [--warmup-seconds 5] [--cycles 30] [--bars 2000] [--charts 2] [--tick-hz 10] [--headed] [--heap-snapshot] [--memory-mode uninterrupted|quiescent] [--dist-directory <existing dist>] [--output <new p3- directory>]',
   );
   process.exit(0);
 }

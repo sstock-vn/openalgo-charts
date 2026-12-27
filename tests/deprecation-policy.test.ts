@@ -15,7 +15,6 @@
  * - every comment in src that announces an old form kept beside a new one is
  *   classified, so a shim nobody listed fails here instead of passing quietly.
  */
-/// <reference types="vite/client" />
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { ESLint } from 'eslint';

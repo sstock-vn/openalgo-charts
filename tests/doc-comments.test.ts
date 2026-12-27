@@ -6,7 +6,6 @@
  * more had drifted the same way across the tiers. Held over all of src; a
  * file's opening block may precede its first doc.
  */
-/// <reference types="vite/client" />
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 

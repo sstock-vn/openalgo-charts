@@ -16,7 +16,6 @@
  * the engine without updating the document fails here just as surely as the
  * reverse.
  */
-/// <reference types="vite/client" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import readme from '../README.md?raw';
 import architecture from '../ARCHITECTURE.md?raw';

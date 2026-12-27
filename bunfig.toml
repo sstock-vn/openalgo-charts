@@ -1,3 +1,13 @@
+# Everything runs on Bun, the tools whose bin asks for Node.js too (ESLint, Playwright, TypeDoc, size-limit).
+# It holds for `bun run <bin>`; `bunx <bin>` still starts Node.js.
+[run]
+bun = true
+
+# `bun run test`. The test files import from "vitest", which `bun test` answers itself: the package is not installed.
+[test]
+preload = ["./tests/setup/widget-parts.ts"]
+pathIgnorePatterns = ["tests/e2e/**"] # Playwright's
+
 # `bun fmt` formats the TypeScript and JavaScript files only. Markdown, JSON, HTML and CSS are written by hand, and
 # fixtures are compared byte for byte.
 [fmt]

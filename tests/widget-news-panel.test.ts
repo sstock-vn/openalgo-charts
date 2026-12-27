@@ -83,8 +83,9 @@ describe('news panel', () => {
     expect(item.querySelector('.oac-news__headline')!.textContent).toBe('<img src=x onerror="alert(1)">Rates <b>cut</b>');
     expect(item.querySelector('.oac-news__source')!.textContent).toBe('Wire <i>desk</i>');
     const time = item.querySelector('time')!;
+    // Engines join the date and the time with a comma or with "at", as their locale data has it.
     // 1700000000 is 22:13 UTC on the 14th: the chart's default zone, IST, reads it on the 15th.
-    expect(time.textContent).toBe('Nov 15, 2023, 3:43 AM');
+    expect(time.textContent).toMatch(/^Nov 15, 2023(?:,| at) 3:43\sAM$/);
     expect(time.getAttribute('datetime')).toBe('2023-11-14T22:13:20.000Z');
     r.panel.destroy();
   });
@@ -209,9 +210,9 @@ describe('news panel', () => {
     await flush();
     r.all('.oac-news__open')[0].click();
     r.chart.setTimezone('UTC');
-    expect(r.q('.oac-news__detail-meta time').textContent).toBe('Nov 14, 2023, 10:13 PM');
+    expect(r.q('.oac-news__detail-meta time').textContent).toMatch(/^Nov 14, 2023(?:,| at) 10:13\sPM$/);
     r.byText('Back to news').click();
-    expect(r.all('.oac-news__item time')[0].textContent).toBe('Nov 14, 2023, 10:13 PM');
+    expect(r.all('.oac-news__item time')[0].textContent).toMatch(/^Nov 14, 2023(?:,| at) 10:13\sPM$/);
     r.panel.destroy();
   });
 

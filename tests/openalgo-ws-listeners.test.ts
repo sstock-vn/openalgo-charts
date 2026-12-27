@@ -62,6 +62,8 @@ describe('OpenAlgoWsFeed listeners that throw', () => {
   });
 
   it('delivers a tick to every listener when one throws', () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
     const s = socket();
     const ws = new OpenAlgoWsFeed({ url: 'ws://x', apiKey: 'k', socketFactory: () => s });
     const ticks: LtpEvent[] = [];
@@ -77,6 +79,7 @@ describe('OpenAlgoWsFeed listeners that throw', () => {
     expect(() =>
       frame(s, { type: 'market_data', symbol: 'RELIANCE', exchange: 'NSE', mode: 1, data: { ltp: 1424.5, timestamp: 1756376445123 } }),
     ).not.toThrow();
+    expect(reported).toEqual([new Error('first pane')]);
     expect(ticks).toHaveLength(1);
     expect(ticks[0]!.ltp).toBe(1424.5);
     ws.close();

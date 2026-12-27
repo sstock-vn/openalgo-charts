@@ -13,7 +13,6 @@
  * digests were recorded before targets existed, so any change to the default
  * path fails here rather than in someone's chart.
  */
-/// <reference types="vite/client" />
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Chart } from '../src/core/chart';
 import { InvalidationLevel } from '../src/core/invalidate-mask';

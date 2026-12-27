@@ -20,7 +20,6 @@
  * The deprecated message keys that still say armed are listed there one by
  * one, so a new one is caught.
  */
-/// <reference types="vite/client" />
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import allow from './writing-rules-allow.json';

@@ -27,7 +27,7 @@ for (const scale of [1, 1.25]) {
 
     test('studies paint the same pixels as the baseline build through live ticks', async ({ page, request }) => {
       const probe = await request.get('/dist-baseline/openalgo-charts.indicators.mjs');
-      test.skip(!probe.ok(), 'no dist-baseline/, run: node scripts/build-baseline.mjs');
+      test.skip(!probe.ok(), 'no dist-baseline/, run: bun scripts/build-baseline.mjs');
 
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(String(e)));

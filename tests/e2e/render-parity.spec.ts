@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
 // this branch started from) in one real browser, then compares the canvases
 // pixel for pixel.
 //
-// Run `node scripts/build-baseline.mjs` to refresh the baseline; the spec skips
+// Run `bun scripts/build-baseline.mjs` to refresh the baseline; the spec skips
 // itself when it is absent, so a fresh clone does not fail on a missing artifact.
 //
 // A change that is MEANT to alter pixels updates the baseline ref and says so in
@@ -45,7 +45,7 @@ const MIN_DISTINCT_COLORS = 10;
 
 test('paints the same pixels as the baseline build at every zoom', async ({ page, request }) => {
   const probe = await request.get('/dist-baseline/openalgo-charts.mjs');
-  test.skip(!probe.ok(), 'no dist-baseline/; run node scripts/build-baseline.mjs');
+  test.skip(!probe.ok(), 'no dist-baseline/; run bun scripts/build-baseline.mjs');
 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -196,7 +196,7 @@ for (const dpr of [1, 2]) {
     const context = await browser.newContext({ deviceScaleFactor: dpr, viewport: { width: W + 40, height: H + 40 } });
     const page = await context.newPage();
     const probe = await page.request.get('/dist-baseline/openalgo-charts.mjs');
-    test.skip(!probe.ok(), 'no dist-baseline/ (run: node scripts/build-baseline.mjs)');
+    test.skip(!probe.ok(), 'no dist-baseline/ (run: bun scripts/build-baseline.mjs)');
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto('/');

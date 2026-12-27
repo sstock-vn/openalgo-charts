@@ -5,7 +5,6 @@
  * every host keeps paying for with no date for its removal; 2.5.10 found six
  * such keys from earlier releases and two new ones that nothing ever showed.
  */
-/// <reference types="vite/client" />
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import compatibility from '../COMPATIBILITY.md?raw';

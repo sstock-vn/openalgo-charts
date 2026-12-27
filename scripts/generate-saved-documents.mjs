@@ -1,11 +1,11 @@
 /**
  * The compatibility gate, second half: the documents earlier releases saved.
  *
- *   node scripts/generate-saved-documents.mjs             # rewrite tests/fixtures/saved-documents/<version>/
- *   node scripts/generate-saved-documents.mjs --check     # this build loads each fixture in a real browser
- *   node scripts/generate-saved-documents.mjs --self      # each release loads the fixtures it wrote
- *   node scripts/generate-saved-documents.mjs --reverse   # this build writes, the previous release loads
- *   node scripts/generate-saved-documents.mjs --reverse 2.5.1   # or the release named
+ *   bun scripts/generate-saved-documents.mjs             # rewrite tests/fixtures/saved-documents/<version>/
+ *   bun scripts/generate-saved-documents.mjs --check     # this build loads each fixture in a real browser
+ *   bun scripts/generate-saved-documents.mjs --self      # each release loads the fixtures it wrote
+ *   bun scripts/generate-saved-documents.mjs --reverse   # this build writes, the previous release loads
+ *   bun scripts/generate-saved-documents.mjs --reverse 2.5.1   # or the release named
  *
  * A host keeps what the chart hands it: a chart state with its studies, a
  * drawings document, the widget's persisted layout, a workspace and an alert

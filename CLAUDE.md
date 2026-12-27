@@ -277,7 +277,7 @@ Figures and substitutions:
 
 OpenAlgo dry run:
 
-- The harness is this repo's runner, not OpenAlgo's: `node scripts/check-openalgo-compat.mjs
+- The harness is this repo's runner, not OpenAlgo's: `bun scripts/check-openalgo-compat.mjs
   --frontend <worktree>/frontend --browser <chromium|firefox|webkit> --navigation true`
   runs 14 checks. Without `--navigation true` it runs 13 and skips the wheel and
   trackpad check.

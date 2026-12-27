@@ -133,9 +133,15 @@ function coordinates(chart: Chart, el: FakeElement): unknown {
   return { origins, host, pointer: heard };
 }
 
-/** SHA-256 of the JSON form, through the platform digest so the suite needs no runtime typings. */
+/**
+ * SHA-256 of the JSON form, through the platform digest so the suite needs no runtime typings. Numbers are taken to a
+ * millionth of a px: the bars come from `Math.sin`, whose last digit is each JavaScript engine's own.
+ */
 const digest = async (value: unknown): Promise<string> => {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
+  const bytes = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(value, (_, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))),
+  );
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 };
 
@@ -187,9 +193,11 @@ describe('panes at a whole-number device pixel ratio', () => {
 // are one restore, save, beginPath, rect, clip and translate per pane, where
 // the first pass now ends and the second begins: no op that draws moved or
 // changed, and no tick label here sits near enough to an edge to be dropped.
+// The frames and coordinates were recorded once more when numbers were first rounded for the digest (see `digest`):
+// the same streams, whose unrounded digests still were the ones recorded before.
 const RATIO_1_LAYOUT = 'bd1455549dc7857ae92474247590dc228a56c18ccb554149d23045aeee3e73f2';
 // Each primitive draws inside its own save and restore since 2.7.3.
-const RATIO_1_FRAME = '2f66361a1ba764c368787d84a7989c182ad731e741002fb51e2b1217b233e8ea';
-const RATIO_1_COORDINATES = 'e040a4f3863f6dc97925f6bd5af6871c5700c9e1062810a2b99caa3855968e03';
+const RATIO_1_FRAME = '7b2dcdc92400fdeb7d9b2704e1dd789330768088849434b821976f69d8b5d0a3';
+const RATIO_1_COORDINATES = '895de249e202948862b22148ff740a1fffb94c08fe18ea3832ec933f637b8ca7';
 const RATIO_2_LAYOUT = '9e5b14d0efc2eb945d62b04efceb2b8a5fb986a1d3d0073f22a7ce3bbb7f4b97';
-const RATIO_2_FRAME = 'c81f30384196425517b44107a43e2eb550745010de1b64e9d4d8da6d08b3e7af';
+const RATIO_2_FRAME = '7bc9067669b4a622ca41b00bec092d9ee9a1fecbc09828b046c5ea1ddb2be25b';

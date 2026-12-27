@@ -35,7 +35,7 @@ const IDS = [
 for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
   test(`live studies hold the baseline's full calculation in ${name}`, async ({ request, baseURL }) => {
     const probe = await request.get('/dist-baseline/openalgo-charts.indicators.mjs');
-    test.skip(!probe.ok(), 'no dist-baseline/: run node scripts/build-baseline.mjs');
+    test.skip(!probe.ok(), 'no dist-baseline/: run bun scripts/build-baseline.mjs');
     // The baseline recomputes sixteen studies in full on every event, and one
     // engine launch sits inside the test as well.
     test.setTimeout(120_000);

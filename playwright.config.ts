@@ -49,14 +49,14 @@ export default defineConfig({
   use: { baseURL: ENGINE_URL },
   webServer: [
     {
-      command: 'node tests/e2e/serve.cjs',
+      command: 'bun tests/e2e/serve.cjs',
       env: { OAC_E2E_PORT: ENGINE_PORT },
       url: `${ENGINE_URL}/dist/openalgo-charts.mjs`,
       reuseExistingServer: false,
       timeout: 30_000,
     },
     {
-      command: 'node tests/e2e/serve.cjs',
+      command: 'bun tests/e2e/serve.cjs',
       env: { OAC_E2E_PORT: WIDGET_PORT },
       url: `${WIDGET_URL}/dist/openalgo-charts.mjs`,
       reuseExistingServer: false,

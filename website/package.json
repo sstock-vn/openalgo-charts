@@ -4,14 +4,14 @@
   "private": true,
   "description": "Documentation site for OpenAlgo Charts (Nextra + Next.js, static-exported to GitHub Pages).",
   "scripts": {
-    "sync-lib": "node scripts/sync-lib.mjs",
+    "sync-lib": "bun scripts/sync-lib.mjs",
     "predev": "bun run sync-lib",
     "prebuild": "bun run sync-lib",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "preview": "node scripts/serve-preview.mjs",
-    "check:profile": "node ../scripts/check-profile-website.mjs"
+    "preview": "bun scripts/serve-preview.mjs",
+    "check:profile": "bun ../scripts/check-profile-website.mjs"
   },
   "dependencies": {
     "next": "^15.5.28",

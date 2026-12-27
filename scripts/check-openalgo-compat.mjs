@@ -1,7 +1,7 @@
 /**
  * Exercise the actual OpenAlgo /trading app with its installed Charts package.
  * Run only against an isolated OpenAlgo worktree with its own node_modules:
- * node scripts/check-openalgo-compat.mjs --frontend /tmp/openalgo/frontend
+ * bun scripts/check-openalgo-compat.mjs --frontend /tmp/openalgo/frontend
  * Add --objects true only when the host includes the shared Objects integration.
  * Add --navigation true to validate the wheel routing introduced in 2.1.8.
  * Add --branding true to validate corner branding and optional watermark settings.
