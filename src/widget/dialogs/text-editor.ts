@@ -12,7 +12,7 @@
  */
 import { widgetText } from '../localization';
 import { drawingSettingsSchema } from 'openalgo-charts/draw';
-import type { Drawing, DrawingText } from 'openalgo-charts/draw';
+import type { Drawing, DrawingText, DrawingTool, ScreenPoint } from 'openalgo-charts/draw';
 import type { Chart } from 'openalgo-charts';
 import { boxIn, drawingToolOf, type WidgetContext } from '../context';
 import { declinedPanel, el, openPanel, type PanelHandle } from '../form';
@@ -22,6 +22,25 @@ export interface TextEditorOptions {
   id?: string;
   /** Runs once after the box is gone; `committed` is true when the text changed. */
   onDone?(committed: boolean): void;
+  /**
+   * The drawing was just placed: the box opens empty over an opaque plate
+   * (the tool's stand-in word is not the user's text), and Escape counts as
+   * an empty commit. Since 2.7.5.
+   */
+  startEmpty?: boolean;
+  /** Shown, dimmed, while the box is empty. Since 2.7.5. */
+  placeholder?: string;
+  /**
+   * What committing an empty box does: `'keep'` (default) leaves the drawing
+   * with its text as it was, `'remove'` deletes the drawing. Since 2.7.5.
+   */
+  emptyCommit?: 'keep' | 'remove';
+  /**
+   * What to edit: the drawing's text content (the text tool, a note), or the
+   * label a line or shape carries, framed where its tool's `labelFrame` says
+   * and turned with it. Default `'content'`. Since 2.7.5.
+   */
+  target?: 'content' | 'label';
 }
 
 export interface TextEditorHandle extends PanelHandle {
@@ -88,6 +107,8 @@ function measurer(doc: Document, font: string, size: number): (s: string) => num
 }
 
 interface TextFrame {
+  /** Set on a label's box: the turn it shares with its line. */
+  angle?: number;
   x: number;
   y: number;
   width: number;
@@ -131,6 +152,22 @@ export function textFrame(
 }
 
 /**
+ * The editor's box for a label: the tool's frame (centre, size, turn) grown by
+ * the box's own pad, sized for the placeholder while the label is empty.
+ */
+function labelBox(
+  pts: readonly ScreenPoint[] | null, d: Drawing, frameOf: DrawingTool['labelFrame'], value: string | undefined, placeholder?: string,
+): { x: number; y: number; width: number; height: number; lineHeight: number; angle: number } | null {
+  if (pts === null || frameOf === undefined) return null;
+  const shown = value === undefined || value === '' ? placeholder || ' ' : value;
+  const f = frameOf(pts, { ...d, text: { ...d.text, value: shown } });
+  const width = Math.max(f.width, 40) + TEXT_PAD * 2;
+  const height = f.height + TEXT_PAD * 2;
+  const lines = shown.split('\n').length;
+  return { x: f.x - width / 2, y: f.y - height / 2, width, height, lineHeight: f.height / lines, angle: f.angle };
+}
+
+/**
  * The text in a contentEditable, with the browser's line structure folded
  * back to newlines: a `<br>` is one, and a `<div>` or `<p>` the browser
  * opened for a new line starts on one. The placeholder `<br>` a browser
@@ -138,12 +175,13 @@ export function textFrame(
  */
 export function readEditable(node: Node): string {
   let out = '';
-  let lastBr = false;
+  let lastBr = false, lastText = false;
   const walk = (n: Node): void => {
     for (const c of Array.from(n.childNodes ?? [])) {
-      if (c.nodeType === 3) { out += c.nodeValue ?? ''; lastBr = false; continue; }
+      if (c.nodeType === 3) { out += c.nodeValue ?? ''; lastBr = false; lastText = true; continue; }
       if (c.nodeType !== 1) continue;
       const tag = String(c.nodeName).toUpperCase();
+      lastText = false;
       if (tag === 'BR') { out += '\n'; lastBr = true; continue; }
       if ((tag === 'DIV' || tag === 'P') && out !== '' && !out.endsWith('\n')) out += '\n';
       lastBr = false;
@@ -151,6 +189,9 @@ export function readEditable(node: Node): string {
     }
   };
   walk(node);
+  // A plaintext-only box (Chrome) types a line break at the very end as two newlines, the second only holding the
+  // caret on the empty last line, as the placeholder `<br>` does in a rich box.
+  if (lastText && out.endsWith('\n\n')) return out.slice(0, -1);
   return lastBr ? out.slice(0, -1) : out;
 }
 
@@ -180,17 +221,23 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   const sel = draw.selection();
   const id = opts.id ?? (sel.length === 1 ? sel[0] : undefined);
   const d = id === undefined ? undefined : draw.get(id);
-  if (!isTextContent(d)) return declined(ctx, widgetText(ctx, 'Select a text drawing first'), opts.onDone);
+  const label = opts.target === 'label';
+  const labelFrame = d === undefined ? undefined : drawingToolOf(d.tool)?.labelFrame;
+  if (d === undefined || (label ? labelFrame === undefined : !isTextContent(d))) {
+    return declined(ctx, widgetText(ctx, 'Select a text drawing first'), opts.onDone);
+  }
   // A box whose commit the controller would refuse is not offered.
   if (d.policy?.editable === false) return declined(ctx, widgetText(ctx, 'read-only'), opts.onDone);
   const tool = drawingToolOf(d.tool);
-  const fallback = tool?.defaultText?.value !== undefined && tool.defaultText.value !== '' ? tool.defaultText.value : widgetText(ctx, 'Text');
+  const fallback = opts.startEmpty === true && opts.placeholder ? opts.placeholder
+    : tool?.defaultText?.value !== undefined && tool.defaultText.value !== '' ? tool.defaultText.value : widgetText(ctx, 'Text');
   const t: TextLike = d.text ?? { value: '' };
   const size = t.fontSize ?? TEXT_SIZE;
   const font = fontOf(t, size);
   const measure = measurer(doc, font, size);
   // A pinned note has no time and price to map; the controller knows where it is.
-  const frame = textFrame(chart, d, measure, fallback, d.space === 'viewport' ? draw.screenPoints(d.id)?.[0] ?? null : undefined);
+  const frame = label ? labelBox(draw.screenPoints(d.id), d, labelFrame, opts.startEmpty === true ? '' : t.value, opts.placeholder)
+    : textFrame(chart, d, measure, fallback, d.space === 'viewport' ? draw.screenPoints(d.id)?.[0] ?? null : undefined);
   const container = chartContainer(chart);
   if (frame === null || container === null) return declined(ctx, widgetText(ctx, 'That text is off the chart'), opts.onDone);
 
@@ -199,7 +246,8 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   // further right when the rail is up.
   const off = boxIn(ctx.root, container);
 
-  const box = el(doc, 'div', 'oac-textedit');
+  const box = el(doc, 'div', 'oac-textedit' + (opts.startEmpty === true ? ' is-fresh' : ''));
+  if (opts.placeholder) box.dataset.placeholder = opts.placeholder;
   box.setAttribute('contenteditable', 'plaintext-only');
   box.setAttribute('spellcheck', 'false');
   box.setAttribute('role', 'textbox');
@@ -221,8 +269,14 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   // makes the box as wide as its longest line, the same as the plate.
   s.whiteSpace = wrapping ? 'pre-wrap' : 'pre';
   if (wrapping) s.width = `${Math.ceil(frame.width)}px`;
+  if (frame.angle !== undefined) {
+    // A label along a line turns with it, about its own centre.
+    s.textAlign = 'center';
+    s.transformOrigin = '50% 50%';
+    s.transform = `rotate(${Number(frame.angle.toFixed(4))}rad)`;
+  }
   const original = t.value ?? '';
-  box.textContent = original;
+  box.textContent = opts.startEmpty === true ? '' : original;
 
   let settled = false;
   const settle = (committed: boolean): void => {
@@ -234,11 +288,18 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   const commit = (): void => {
     if (settled) return;
     const value = readEditable(box);
+    if (value === '' && (opts.startEmpty === true || opts.emptyCommit === 'remove')) {
+      // An empty box keeps what was there, or takes the drawing with it.
+      const removed = opts.emptyCommit === 'remove' && draw.get(d.id) !== undefined && draw.remove(d.id);
+      settle(removed);
+      return;
+    }
     const changed = value !== original;
     if (changed && draw.get(d.id) !== undefined) draw.update(d.id, { text: { ...(draw.get(d.id)?.text ?? { value: '' }), value } });
     settle(changed);
   };
-  const cancel = (): void => settle(false);
+  // A fresh drawing has no text of the user's to go back to.
+  const cancel = (): void => { if (opts.startEmpty === true) { box.textContent = ''; commit(); } else settle(false); };
 
   // The chart's pointer capture and the widget's chords both live outside
   // this box; nothing that happens inside it is theirs.
@@ -264,8 +325,9 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   }
 
   // Not dismissed by an outside press: the press blurs the box, and blur is
-  // the commit. Escape through the stack is the cancel.
-  const handle = openPanel(ctx, box, { placement: 'below', modal: false, dismissOnOutside: false, initialFocus: box }, cancel);
+  // the commit. Nor by the stack's Escape: closing the panel first would blur
+  // the box, which commits; the box's own Escape cancels, then closes it.
+  const handle = openPanel(ctx, box, { placement: 'below', modal: false, dismissOnOutside: false, dismissOnEscape: false, initialFocus: box }, cancel);
 
   // Caret at the end: a click on the text is how the edit began, and the
   // usual next keystroke continues it.

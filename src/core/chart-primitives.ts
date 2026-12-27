@@ -278,7 +278,12 @@ export class ChartPrimitives {
         const index = this._host._panes.findIndex(pane => pane.hasPrimitive(primitive));
         // One placed in the series band paints on the base canvas, whatever its own band.
         const top = primitive.zOrder() === 'top' && this._host._panes[index]?.primitiveStackAbove(primitive) == null;
-        this._host.invalidate((m) => m.invalidatePane(index, { level: top ? InvalidationLevel.Cursor : InvalidationLevel.Light, autoScale: false }));
+        this._host.invalidate((m) => {
+          m.invalidatePane(index, { level: top ? InvalidationLevel.Cursor : InvalidationLevel.Light, autoScale: false });
+          // Its time marks are painted under the bottom pane, wherever it sits.
+          const bottom = primitive.axisMarks === undefined ? index : this._host._bottomPaneIndex();
+          if (bottom !== index) m.invalidatePane(bottom, { level: InvalidationLevel.Cursor, autoScale: false });
+        });
       },
     };
     this._host._panes[paneIndex]!.addPrimitive(primitive, host); // made by `_ensurePane` above, which refuses an index with no slot

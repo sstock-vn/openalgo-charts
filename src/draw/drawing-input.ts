@@ -5,7 +5,7 @@
  */
 import type { Drawing, DrawingInput, DrawingStyle, DrawingTool } from './types';
 import { readViewportPoints } from './viewport';
-import { readIntervalRange } from './intervals';
+import { readIntervalVisibility } from './interval-units';
 import { withWaveOrigin } from './elliott';
 
 /** @internal Reserved persistence metadata; a duplicate is a new drawing lineage. */
@@ -36,7 +36,7 @@ export function drawingFromInput(drawing: DrawingInput, id: string, tool: Drawin
     created.points = withWaveOrigin(created.tool, created.points);
   }
   // A copy, and only a range that names a bound: an empty one limits nothing.
-  const intervals = readIntervalRange(drawing.intervals);
+  const intervals = readIntervalVisibility(drawing.intervals);
   if (intervals === null) delete created.intervals;
   else created.intervals = intervals;
   if (created.props?.[DRAWING_LINK_METADATA_KEY] !== undefined) {

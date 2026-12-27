@@ -281,6 +281,8 @@ export type ChordStyle = 'plus' | 'symbols';
 export interface WidgetKeyOptions {
   /** Default `'plus'`. */
   chordStyle?: ChordStyle;
+  /** The host's default chords by widget command (`{ redo: null }`); see `KeymapOptions.defaults`. Since 2.7.5. */
+  keyDefaults?: KeymapOverrides;
   /** Unclaimed letters and digits open symbol and interval entry on the focused chart. Default true. */
   typingNavigation?: boolean;
   /**
@@ -372,6 +374,14 @@ export interface KeymapOptions {
   /** Which scopes are active right now, narrowest first. Default: `['global']`. */
   scopes?: () => readonly KeyScope[];
   chordStyle?: ChordStyle | undefined;
+  /**
+   * The host's own chords by widget command, put in place of the built-in
+   * ones as their defaults: `reset` returns to them, the panel does not mark
+   * them changed and nothing is saved for them. Null unbinds. A saved user
+   * chord still wins. Engine commands keep the chart's `shortcuts` option.
+   * Since 2.7.5.
+   */
+  defaults?: KeymapOverrides | undefined;
 }
 
 /** One row of the shortcuts panel. */
@@ -416,6 +426,7 @@ export class Keymap {
   private readonly _chordStyle: ChordStyle;
   private readonly _chart: ChartShortcutSource | null;
   private _scopes: () => readonly KeyScope[];
+  private readonly _defaults: KeymapOverrides;
   private readonly _bindings: Entry[] = [];
   private readonly _byCombo = new Map<string, Entry[]>();
   private readonly _conflictListeners = new Set<(c: KeyConflict) => void>();
@@ -437,6 +448,7 @@ export class Keymap {
     this._chordStyle = opts.chordStyle ?? 'plus';
     this._chart = opts.chart ?? null;
     this._scopes = opts.scopes ?? (() => ['global']);
+    this._defaults = opts.defaults ?? {};
   }
 
   public get isMac(): boolean { return this._isMac; }
@@ -461,10 +473,11 @@ export class Keymap {
     }
     const rebindable = command !== null && opts.rebindable !== false;
     const saved = command !== null && rebindable ? this._overrides.get(command) : undefined;
+    const base = rebindable ? this._hostDefault(command as string, combo) : combo; // a rebindable binding has a command
     const entry: Entry = {
       id: this._nextId++,
-      combo: saved === undefined ? combo : saved ?? '',
-      defaultCombo: combo,
+      combo: saved === undefined ? base : saved ?? '',
+      defaultCombo: base,
       command,
       rebindable,
       scope,
@@ -481,6 +494,15 @@ export class Keymap {
     this._index(entry);
     if (before !== null) this._announce(before);
     return () => this._unregister(entry);
+  }
+
+  /** The host's default for a widget command, else `combo`; a chord the grammar cannot read is ignored. */
+  private _hostDefault(command: string, combo: string): string {
+    if (!Object.prototype.hasOwnProperty.call(this._defaults, command)) return combo;
+    const chord = this._defaults[command];
+    if (chord === null) return '';
+    const parsed = typeof chord === 'string' ? parseKeyCombo(chord) : '';
+    return parsed === '' ? combo : parsed;
   }
 
   private _index(entry: Entry): void {

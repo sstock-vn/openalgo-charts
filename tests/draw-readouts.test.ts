@@ -174,3 +174,41 @@ describe('the direction tints', () => {
     expect(verdict(250)).toBe('#dc2626');
   });
 });
+
+describe('position labels through the host text (I1.5)', () => {
+  // Entry 100, target 120, stop 90: reward 20 (20%), risk 10 (10%), R:R 2.
+  const POS: DrawingPoint[] = [{ time: 300, price: 100 }, { time: 900, price: 120 }, { time: 900, price: 90 }];
+  const withText = (text: DrawContext['text']): RecordingContext => {
+    const rec = new RecordingContext();
+    const d: Drawing = { id: 'p', tool: LONG_POSITION.id, paneIndex: 0, zIndex: 0, points: POS, style: { ...LONG_POSITION.defaultStyle } };
+    LONG_POSITION.draw({
+      ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: POS.map(toPt), drawing: d,
+      style: { color: '#4f8cff', lineWidth: 1.5, ...d.style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+      ...(text === undefined ? {} : { text }),
+    } as DrawContext);
+    return rec;
+  };
+
+  it('no hook = today\'s English', () => {
+    const words = texts(withText(undefined)).map((o) => o.text);
+    expect(words).toContain('Target +20.00%');
+    expect(words).toContain('Stop -10.00%');
+    expect(words.some((t) => t!.startsWith('Long  R:R 2.00'))).toBe(true);
+  });
+
+  it('position labels use the host text', () => {
+    const seen: Array<[string, Record<string, string>]> = [];
+    const words = texts(withText((key, vars) => {
+      seen.push([key, vars]);
+      if (key === 'position.target') return `Mục tiêu: ${vars.amount} (${vars.percent}%)`;
+      if (key === 'position.stop') return `Dừng: ${vars.amount}\nline two`;
+      return undefined;
+    })).map((o) => o.text);
+    expect(words).toContain('Mục tiêu: 20.00 (20.00%)');
+    expect(words).toEqual(expect.arrayContaining(['Dừng: 10.00', 'line two']));
+    // A key the hook leaves undefined keeps the English.
+    expect(words.some((t) => t!.startsWith('Long  R:R 2.00'))).toBe(true);
+    const header = seen.find(([key]) => key === 'position.header')![1];
+    expect(header).toMatchObject({ direction: 'Long', rr: '2.00' });
+  });
+});

@@ -310,6 +310,12 @@ export interface ChartOptions {
    * 12..28. Applied to every pane legend, because the rows stack against it.
    */
   legendIconSize?: number;
+  /**
+   * While a drawing measure is live (`draw:measure` active), paint no legend
+   * row: the studies', the fold row and any `PaneLegend` a host added. They
+   * come back when it ends. Read at construction. Default false. Since 2.7.5.
+   */
+  legendHiddenWhileMeasuring?: boolean;
   /** Accessible label for the chart container (screen readers). */
   ariaLabel?: string;
   /**

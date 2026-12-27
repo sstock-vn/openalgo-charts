@@ -295,7 +295,11 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 // invalidBars and minLoadBars in the data controller and the axis-scoped
 // double-click are reached from a plain chart. The build measures 90735
 // bytes, 74 over the previous ceiling; retain the exact ceiling.
-const LIMIT_BYTES = 90735;
+// Primitive axis marks (`IPrimitive.axisMarks`, painted on the overlay by
+// every pane) and the held-drag cursor (`PrimitiveHit.dragCursor`) are core
+// input and paint paths a plain chart reaches. The build measures 91435
+// bytes, 700 over the previous ceiling; retain the exact ceiling.
+const LIMIT_BYTES = 91435;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.

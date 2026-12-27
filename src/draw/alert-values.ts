@@ -1,6 +1,6 @@
 import type { AlertDrawingLevel, AlertDrawingValue } from 'openalgo-charts';
 import type { AtLeast, Drawing, DrawingValueContext, FibLevel, ScreenPoint } from './types';
-import { activeLevels, formatRatio } from './levels';
+import { activeLevels, fibLevelPrice, formatRatio } from './levels';
 
 type Value = Omit<AlertDrawingValue, 'paneIndex'>;
 
@@ -86,9 +86,7 @@ export function fibAlertValue(anchors: 2 | 3 | 'channel', fallback: readonly Fib
     }
     const end = c.pts[anchors - 1]!;
     if ((!left && c.x < Math.min(a.x, end.x)) || (!right && c.x > Math.max(a.x, end.x))) return undefined;
-    const points = c.drawing.points;
-    const from = anchors === 2 ? points[0]!.price : points[2]!.price;
     // Horizontal fib rungs are defined in price units even on logarithmic panes.
-    return { price: from + (points[1]!.price - points[0]!.price) * rung.ratio };
+    return { price: fibLevelPrice(c.drawing.points, anchors, rung.ratio, c.drawing.style.levelsFrom) };
   };
 }

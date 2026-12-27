@@ -37,7 +37,7 @@ import {
   type AsyncStorageLike, type OverlayOptions, type OverlayStack, type TipController, type StorageLike, type WidgetBus, type WidgetBusEvents, type WidgetContext, type WidgetDialogName,
 } from './context';
 import { defaultWidgetStore } from './storage'; import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
-import { flushLeaving } from './widget-storage';
+import { flushLeaving } from './widget-storage'; import { attachEditing, drawingOptions, EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
 import { storedTimeframePreferences, type TimeframePreferences } from './timeframe-preferences';
 import { ChartHistory } from './history';
 import { Keymap, type WidgetKeyOptions } from './keymap';
@@ -51,9 +51,10 @@ import { applyTokens, themeMode, widgetTokens, type WidgetThemeName } from './to
 import { injectWidgetStyles } from './styles';
 import { mountDataStatus, type DataStatusHandle } from './data-status';
 import { attachContextMenu, mountIndicatorSettings, mountDrawingProperties, mountAlertsPanel, type MenuEntry, type OrderRequest, type PanelHandle } from './dialogs/index';
-import { mountObjectsPanel, createObjectsPanelContent } from './objects-panel';
+import { mountObjectsPanel, createObjectsPanelContent, type WidgetObjectsOptions } from './objects-panel';
 import { mountMobile, type MobileHandle, type MobileMode } from './mobile';
 import { mountDrawingToolbar, type DrawingToolbarHandle } from './drawing-toolbar';
+import type { DrawingToolbarConfig } from './drawing-toolbar-config';
 import { createDrawingTemplates, type DrawingTemplates } from './drawing-templates';
 import type { DrawingTemplateStore } from 'openalgo-charts/workspace';
 import { errorText, widgetText, type WidgetTranslator } from './localization';
@@ -110,7 +111,7 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions {
+export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions, WidgetEditingOptions, WidgetObjectsOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /**
@@ -213,8 +214,8 @@ export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottom
   workspaces?: WorkspaceStore;
   /** What the Layouts menu drives: default a controller over this widget; false for no menu. A chart grid decides what its charts get (`ChartGridOptions.layouts`). */
   layouts?: LayoutsController | false;
-  /** The floating toolbar over the selected drawings on a desktop layout. Default: shown with the rail. */
-  drawingToolbar?: boolean;
+  /** The floating toolbar over the selected drawings on a desktop layout, or (since 2.7.5) its layout. Default: shown with the rail. */
+  drawingToolbar?: boolean | DrawingToolbarConfig;
   /**
    * More rows at the end of the capture menu, read each time it opens; a
    * string starts a group. The chart grid adds its whole-grid capture here.
@@ -416,7 +417,7 @@ const WIDGET_ONLY_KEYS: ReadonlyArray<keyof WidgetOptions> = [
   'shortcutsEditor',
   'workspaces', 'layouts',
   // The bottom bar's options are the widget's, not the chart's.
-  ...BOTTOMBAR_OPTION_KEYS,
+  ...BOTTOMBAR_OPTION_KEYS, ...EDITING_OPTION_KEYS,
 ];
 
 /**
@@ -808,7 +809,7 @@ class WidgetImpl implements Widget {
     this._series = this.chart.addSeries((transform === null ? this._chartType : getSeriesTransform(transform.type).renderer) as SeriesType,
       transform === null ? {} : { transform });
     this._publishDataContext();
-    this.draw = new DrawingController(this.chart, {});
+    this.draw = new DrawingController(this.chart, drawingOptions(options));
     // Before the alerts and before the saved layout lands: the drawings on the
     // chart are the current instrument's from the first moment anything reads them.
     this.instrumentDrawings = options.drawingScope === 'chart' ? null : scopeDrawings.call(this as unknown as PersistHost, saved);
@@ -843,7 +844,7 @@ class WidgetImpl implements Widget {
     this._toasts = mountToasts(toastEl, doc, options);
     const sc = this.chart.shortcuts;
     // The manager itself, not a listing of it: the shortcuts editor rebinds the chart's commands through it.
-    this._keymap = new Keymap({ chart: sc, scopes: () => keyScopes.call(this as unknown as KeysHost), chordStyle: options.chordStyle });
+    this._keymap = new Keymap({ chart: sc, scopes: () => keyScopes.call(this as unknown as KeysHost), chordStyle: options.chordStyle, defaults: options.keyDefaults });
     this._keymap.onConflict((c) => this._bus.emit('keymap:conflict', { combo: c.combo, kept: c.kept, shadowed: c.shadowed }));
     this.context = this._createContext(root, doc, options, overlays, tips);
     this._cleanups.push(() => { tips.destroy(); overlays.destroy(); });
@@ -854,7 +855,7 @@ class WidgetImpl implements Widget {
       this._dock = mountPanelDock(this.context, stage, {
         data: host => mountDataWindow(this.context, host),
         objects: host => {
-          const content = createObjectsPanelContent(this.context);
+          const content = createObjectsPanelContent(this.context, { rows: options.objectsList?.rows ?? 'cards' });
           host.appendChild(content.element);
           return content;
         },
@@ -871,9 +872,9 @@ class WidgetImpl implements Widget {
     }
     // The right-click menu is the one dialog nothing in the chrome opens, so
     // the shell subscribes it to the chart itself.
-    this._cleanups.push(attachContextMenu(this.context, {
-      ...(options.onOrder ? { onOrder: options.onOrder } : {}), tradingCapabilities: options.tradingCapabilities, tradingMode: options.tradingMode, items: options.contextMenuItems,
-      ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}),
+    this._cleanups.push(attachEditing(this.context, options), attachContextMenu(this.context, {
+      ...(options.onOrder ? { onOrder: options.onOrder } : {}), tradingCapabilities: options.tradingCapabilities, tradingMode: options.tradingMode, items: options.contextMenuItems, arrange: options.contextMenuArrange,
+      ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}), cancelsPlacement: options.rightClickCancelsPlacement === true,
     }));
 
     // ── chrome ─────────────────────────────────────────────────────────
@@ -883,7 +884,7 @@ class WidgetImpl implements Widget {
     }
     this.drawingTemplates = options.drawingTemplates ? createDrawingTemplates(this.context, options.drawingTemplates) : null;
     (this.context as WidgetContextImpl).drawingTemplates = this.drawingTemplates ?? undefined;
-    if (options.drawingToolbar ?? options.rail !== false) this._drawbar = mountDrawingToolbar(this.context, stage, { chart: chartEl, templates: this.drawingTemplates });
+    if (options.drawingToolbar ?? options.rail !== false) this._drawbar = mountDrawingToolbar(this.context, stage, { chart: chartEl, templates: this.drawingTemplates, config: typeof options.drawingToolbar === 'object' ? options.drawingToolbar : undefined });
     // With no bottom bar, here or under a grid, Go to and the market status stay in the chart's own bars.
     const gridBar = GRID_BAR_CHARTS.has(options);
     const barless = options.bottombar === false && !gridBar;
@@ -1208,9 +1209,9 @@ class WidgetImpl implements Widget {
 
   private _openObjects(anchor?: HTMLElement): boolean {
     if (this._destroyed) return false;
-    if (this._dock) { this._dock.open('objects'); return true; }
+    if (this._dock && this._opts.objectsList?.form !== 'dialog') { this._dock.open('objects'); return true; }
     if (this._objectsPanel?.isOpen()) { this._objectsPanel.el.focus(); return true; }
-    this._objectsPanel = mountObjectsPanel(this.context, anchor, { onClose: () => { this._objectsPanel = null; } });
+    this._objectsPanel = mountObjectsPanel(this.context, anchor, { ...this._opts.objectsList, onClose: () => { this._objectsPanel = null; } });
     return true;
   }
 

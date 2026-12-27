@@ -4,7 +4,7 @@
  * and a fixed-proportion Gann square. Geometry stays in media pixels, built
  * by `geometryTool` like the other analysis tools.
  */
-import type { DrawingTool, FibLevel, ScreenPoint } from './types';
+import type { DrawingPoint, DrawingTool, ExpandContext, FibLevel, ScreenPoint } from './types';
 import { composeSettings, FILL_FIELDS, FONT_FIELDS, LEVEL_FIELDS, LINE_FIELDS, SHOW_LABELS_FIELD } from './schema';
 import { activeLevels, cloneLevels } from './levels';
 import {
@@ -38,12 +38,36 @@ function crossing(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: ScreenPoint
   return { x: a.x + r.x * t, y: a.y + r.y * t };
 }
 
-/** A filled arrow from the first anchor to the second: a fine tail widening to a broad head. */
+/** The arrow marker's head from a one-click tail: this many px right and up. */
+const ARROW_REACH_PX = 60;
+
+/**
+ * The arrow marker's anchors from one click, as TradingView places it: the
+ * click is the tail and the head sits {@link ARROW_REACH_PX} up and to the
+ * right on screen, or a few visible bars on and a percent up without a
+ * pixel mapping. Both stay handles.
+ */
+function arrowAnchors(clicked: readonly [DrawingPoint, ...DrawingPoint[]], ctx: ExpandContext): DrawingPoint[] {
+  const tail = clicked[0];
+  const at = ctx.toPixel?.(tail) ?? null;
+  const head = at === null ? null : ctx.fromPixel?.({ x: at.x + ARROW_REACH_PX, y: at.y - ARROW_REACH_PX }) ?? null;
+  if (head !== null) return [{ ...tail }, head];
+  const bars = Math.max(3, Math.round(ctx.visibleBars * 0.05));
+  return [{ ...tail }, { time: tail.time + Math.max(1, ctx.barSeconds) * bars, price: tail.price + (Math.abs(tail.price) * 0.01 || 1) }];
+}
+
+/**
+ * A filled arrow from the first anchor to the second: a fine tail widening to
+ * a broad head. One click places it (`expand` adds the head); `angleLock`
+ * still holds Shift's 45 degree steps when either end is dragged.
+ */
 const arrowMarker = geometryTool({
-  id: 'arrow-marker', name: 'Arrow Marker', points: 2, angleLock: true,
+  id: 'arrow-marker', name: 'Arrow Marker', points: 1, angleLock: true,
   defaultStyle: { fill: true, fillOpacity: 1 }, settings: composeSettings([LINE_FIELDS, FILL_FIELDS]),
+  expand: arrowAnchors,
 }, c => {
   const [a, b] = c.pts;
+  if (b === undefined) return empty();
   const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
   if (!(len >= 1)) return empty();
   const ux = dx / len, uy = dy / len;

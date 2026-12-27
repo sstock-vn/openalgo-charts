@@ -52,11 +52,12 @@ import type {
 } from './types';
 import { cycleColor, levelColor } from './levels';
 import { readViewportPoints } from './viewport';
-import { drawingsDocumentVersion, readIntervalRange } from './intervals';
+import { drawingsDocumentVersion } from './intervals';
+import { readIntervalVisibility } from './interval-units';
 import { withWaveOrigin } from './elliott';
 import {
   isNum, isRecord, isString, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
-  LINE_STYLES, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
+  LINE_STYLES, PRICE_TAGS, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
 } from './drawing-fields';
 
 const POLICY_FLAGS = ['selectable', 'editable', 'persistent', 'listed'] as const;
@@ -113,6 +114,23 @@ export function migrateDrawings(input: unknown): DrawingsDocument {
   return { version: drawingsDocumentVersion(drawings), drawings, ...(groups.length ? { groups } : {}) };
 }
 
+/**
+ * A saved drawings document (an undo snapshot) with every drawing moved to the
+ * pane `map` names, and those whose pane `map` drops removed along with their
+ * group memberships. For a pane that moved or closed after the snapshot.
+ */
+export function remapDocumentPanes(value: string, map: (index: number) => number | null): string {
+  const document = migrateDrawings(JSON.parse(value));
+  document.drawings = document.drawings.filter(drawing => {
+    const pane = map(drawing.paneIndex);
+    if (pane === null) return false;
+    drawing.paneIndex = pane;
+    return true;
+  });
+  document.groups = migrateGroups(document.groups, document.drawings);
+  return JSON.stringify(document);
+}
+
 /** Ignore stale or malformed group records, with the first valid membership winning. */
 export function migrateGroups(input: unknown, drawings: readonly Drawing[]): DrawingGroup[] {
   if (!Array.isArray(input)) return [];
@@ -167,7 +185,7 @@ function migrateEntry(raw: unknown): Drawing | null {
   if (isRecord(raw.props)) out.props = jsonRecord(raw.props, 0);
   if (typeof raw.locked === 'boolean') out.locked = raw.locked;
   if (typeof raw.visible === 'boolean') out.visible = raw.visible;
-  const intervals = readIntervalRange(raw.intervals);
+  const intervals = readIntervalVisibility(raw.intervals);
   if (intervals !== null) out.intervals = intervals;
   // History snapshots come through here too, so a policy the migration
   // dropped would be a policy one undo could strip.
@@ -204,6 +222,7 @@ function migrateStyle(value: Record<string, unknown>, tool: string): DrawingStyl
     if (typeof v === 'boolean') out[key] = v;
   }
   if (oneOf(value.lineStyle, LINE_STYLES)) out.lineStyle = value.lineStyle;
+  if (oneOf(value.priceTag, PRICE_TAGS)) out.priceTag = value.priceTag;
   const levels = migrateLevels(value.levels, tool);
   if (levels !== null) out.levels = levels;
   return out;

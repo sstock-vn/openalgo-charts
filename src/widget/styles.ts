@@ -186,11 +186,24 @@ export const WIDGET_CSS = `
 .oac-widget .oac-menu__row[aria-checked="true"]::before { content: ''; width: 6px; height: 6px; border-radius: 50%;
   background: ${v('acc-2')}; margin: 0 2px 0 -2px; flex: none; }
 .oac-widget .oac-menu__row[aria-checked="false"]::before { content: ''; width: 6px; height: 6px; margin: 0 2px 0 -2px; flex: none; }
+/* A switch row keeps its label colour and shows its state in the switch, not a dot. */
+.oac-widget .oac-menu__row[role="menuitemcheckbox"] { color: ${v('tx')}; }
+.oac-widget .oac-menu__row[role="menuitemcheckbox"]::before { content: none; }
+.oac-widget .oac-menu__switch { position: relative; margin-left: auto; width: 28px; height: 16px; border-radius: 8px;
+  background: ${v('bd')}; flex: none; transition: background .15s; }
+.oac-widget .oac-menu__switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: ${v('panel')}; transition: transform .15s; }
+.oac-widget .oac-menu__row[aria-checked="true"] > .oac-menu__switch { background: ${v('acc')}; }
+.oac-widget .oac-menu__row[aria-checked="true"] > .oac-menu__switch::after { transform: translateX(12px); }
+.oac-widget .oac-menu__sep { height: 1px; margin: 4px 2px; background: ${v('bd-soft')}; }
+/* RailOptions.modeMarks false: the magnet's mode shows in its menu only. */
+.oac-widget .oac-rail--plain-modes .oac-rail__btn[data-mode]::after { content: none; }
 .oac-widget .oac-menu__row[aria-disabled="true"] { color: ${v('faint')}; cursor: default; background: transparent; }
 .oac-widget .oac-menu__row.is-danger:hover { color: ${v('danger')}; }
 .oac-widget .oac-menu__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .oac-widget .oac-menu__sub { color: ${v('faint')}; font-size: 11px; }
 .oac-widget .oac-menu__key { margin-left: auto; color: ${v('faint')}; }
+.oac-widget .oac-menu__more { margin-left: auto; color: ${v('mut')}; }
 .oac-widget .oac-menu__empty { padding: 8px 10px; color: ${v('faint')}; }
 /* A hovered row is elev-2, where faint text no longer reads: its hints brighten with it. */
 .oac-widget .oac-menu__row:is(:hover, :focus-visible, .is-active) :is(.oac-menu__sub, .oac-menu__key),
@@ -214,15 +227,16 @@ export const WIDGET_CSS = `
 
 /* Rail */
 .oac-widget .oac-rail { flex: none; width: ${v('rail-w')}; display: flex; flex-direction: column; align-items: center;
-  gap: 2px; padding: 6px 0 0; background: ${v('panel-2')}; border-right: 1px solid ${v('bd-soft')};
+  gap: 2px; padding: 6px 0 0; background: var(--oac-rail-bg, ${v('panel-2')}); border-right: 1px solid ${v('bd-soft')};
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none; container: oac-rail / size; }
 .oac-widget .oac-rail::-webkit-scrollbar { width: 0; height: 0; }
 .oac-widget .oac-rail__btn { position: relative; width: var(--oac-rail-btn-w, 32px); height: var(--oac-rail-btn-h, 30px); padding: 0; display: grid; place-items: center;
   flex: none; background: transparent; border: 1px solid transparent; border-radius: 6px; color: ${v('mut')};
   transition: background .09s, color .09s, border-color .09s; }
-.oac-widget .oac-rail__btn:hover { background: ${v('elev')}; color: ${v('tx')}; }
+.oac-widget .oac-rail__btn:hover { background: var(--oac-rail-hover-bg, ${v('elev')}); color: ${v('tx')}; }
 .oac-widget .oac-rail__btn:focus-visible { outline: 2px solid ${v('acc-2')}; outline-offset: -2px; }
-.oac-widget .oac-rail__btn.is-on { background: ${v('on-bg')}; border-color: ${v('on-bd')}; color: ${v('acc-2')}; }
+.oac-widget .oac-rail__btn.is-on { background: var(--oac-rail-on-bg, ${v('on-bg')}); border-color: var(--oac-rail-on-bd, ${v('on-bd')});
+  color: var(--oac-rail-on-tx, ${v('acc-2')}); }
 .oac-widget .oac-rail__btn.is-weak { color: ${v('acc-2')}; }
 .oac-widget .oac-rail__btn.is-off { color: ${v('faint')}; cursor: default; }
 .oac-widget .oac-rail__btn.is-off:hover { background: transparent; color: ${v('faint')}; }
@@ -246,6 +260,11 @@ export const WIDGET_CSS = `
   width: 5px; height: 5px; border-radius: 50%; }
 .oac-widget .oac-rail__btn.is-held::after, .oac-widget .oac-rail__btn[data-mode="strong"]::after { background: ${v('acc-2')}; }
 .oac-widget .oac-rail__btn[data-mode="weak"]::after { border: 1.5px solid ${v('acc-2')}; width: 4px; height: 4px; }
+.oac-widget .oac-rail--flat > .oac-rail__sep--cursor { display: none; }
+/* The strip: no notch at rest, a bar down the right edge on hover, its chevron turned while the list is open. */
+.oac-widget .oac-rail--strip .oac-rail__group::before { content: none; }
+.oac-widget .oac-rail--strip .oac-rail__chev { top: 50%; bottom: auto; transform: translateY(-50%); width: 11px; height: 34px; max-height: 100%; border-radius: 0 6px 6px 0; }
+.oac-widget .oac-rail--strip .oac-rail__btn[aria-expanded="true"] .oac-rail__chev > svg { transform: rotate(180deg); }
 .oac-widget .oac-rail__sep { width: 22px; height: 1px; background: ${v('bd-soft')}; margin: 4px 0; flex: none; }
 .oac-widget .oac-rail__favs { display: contents; }
 .oac-widget .oac-rail .oac-glyph--tool > svg { width: var(--oac-rail-glyph, ${ICON_SIZE}px); height: var(--oac-rail-glyph, ${ICON_SIZE}px); }
@@ -254,11 +273,11 @@ export const WIDGET_CSS = `
 .oac-widget .oac-rail .oac-rail__ctl--flow::before { content: none; }
 .oac-widget .oac-rail__spacer { flex: 1 1 auto; min-height: 8px; }
 .oac-widget .oac-rail__ctl { margin-top: auto; position: sticky; bottom: 0; display: flex; flex-direction: column;
-  align-items: center; gap: 2px; width: 100%; padding: 4px 0 6px; background: ${v('panel-2')};
+  align-items: center; gap: 2px; width: 100%; padding: 4px 0 6px; background: var(--oac-rail-bg, ${v('panel-2')});
   border-top: 1px solid ${v('bd-soft')}; flex: none; }
 /* Tools that scroll under the controls fade out instead of being cut through. */
 .oac-widget .oac-rail__ctl::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 14px;
-  background: linear-gradient(to bottom, transparent, ${v('panel-2')}); pointer-events: none; }
+  background: linear-gradient(to bottom, transparent, var(--oac-rail-bg, ${v('panel-2')})); pointer-events: none; }
 .oac-widget .oac-rail__ctl .oac-rail__sep { margin: 3px 0; }
 /* The controls are as tall as a short chart's whole rail: pinned to its foot in
    one cell of a two by two grid, they covered every tool, and the rail showed
@@ -279,8 +298,10 @@ export const WIDGET_CSS = `
 .oac-widget .oac-rail-tab[hidden] { display: none; }
 
 /* Rail flyout: a group's tools, with a pin star and the chord on each row. */
-.oac-widget .oac-fly { min-width: 244px; max-width: var(--oac-fly-max-w, 320px); max-height: calc(100% - 16px); overflow-y: auto; padding: var(--oac-fly-pad, 6px);
-  background: ${v('panel')}; border: 1px solid ${v('bd')}; border-radius: 10px; box-shadow: ${v('shadow')}; outline: none; }
+.oac-widget .oac-fly { width: var(--oac-fly-w, auto); min-width: var(--oac-fly-w, 244px); max-width: var(--oac-fly-w, var(--oac-fly-max-w, 320px));
+  max-height: calc(100% - 16px); overflow-y: auto; padding: var(--oac-fly-pad, 6px);
+  background: var(--oac-fly-bg, ${v('panel')}); border: var(--oac-fly-bd, 1px solid ${v('bd')}); border-radius: var(--oac-fly-r, 10px);
+  box-shadow: var(--oac-fly-shadow, ${v('shadow')}); outline: none; }
 .oac-widget .oac-fly__row { display: flex; align-items: center; gap: 8px; padding: 4px var(--oac-fly-row-pad, 6px) 4px var(--oac-fly-row-pad, 8px);
   min-height: var(--oac-fly-row-h, auto); box-sizing: border-box; border-radius: var(--oac-fly-row-r, 7px);
   color: ${v('tx')}; font-size: var(--oac-fly-font, 13px); cursor: pointer; outline: none; user-select: none; }
@@ -311,6 +332,8 @@ export const WIDGET_CSS = `
 .oac-widget .oac-tip__chord { margin-left: 10px; color: ${v('mut')}; }
 /* The tip sits on elev-2, a step above the surfaces faint text is measured on. */
 .oac-widget .oac-tip__sub { display: block; margin-top: 2px; color: ${v('mut')}; font-size: 11px; }
+.oac-widget .oac-tip--inline { white-space: nowrap; }
+.oac-widget .oac-tip--inline .oac-tip__sub { display: inline; margin: 0 0 0 8px; font-size: inherit; }
 
 /* Status line */
 .oac-widget .oac-statusline { grid-row: 3; display: flex; align-items: center; gap: 12px; height: ${v('status-h')}; padding: 0 10px;

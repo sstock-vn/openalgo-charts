@@ -4,7 +4,7 @@
  * layout a shape label and the text tool share. Internal to the tier.
  */
 import type { PrimitiveRenderContext } from 'openalgo-charts';
-import type { AnchoredTool, DrawContext, Drawing, DrawingText, ScreenPoint } from './types';
+import type { AnchoredTool, DrawContext, Drawing, DrawingText, LabelFrame, ScreenPoint } from './types';
 import { rectOf } from './geometry';
 import { roundRectPath, contrastText } from '../render/pill';
 // The one dash table, which series lines and study drawings read too: a pure function, by path.
@@ -92,7 +92,7 @@ export function contentOf(d: Drawing, fallback: string): string {
  */
 export function label(
   c: DrawContext, text: string, x: number, y: number, color?: string,
-  opts: { tint?: string; center?: boolean } = {},
+  opts: { tint?: string; center?: boolean; right?: boolean } = {},
 ): void {
   const { ctx, rc, style } = c;
   const t = textOf(c.drawing);
@@ -103,7 +103,7 @@ export function label(
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   const w = drawingTextWidth(ctx, text);
-  const left = opts.center === true ? x - w / 2 : x;
+  const left = opts.center === true ? x - w / 2 : opts.right === true ? x - w : x;
   ctx.globalAlpha = 0.85;
   ctx.fillStyle = rc.theme.background;
   ctx.fillRect(left - 2 * rc.dpr, y - size * 0.75, w + 4 * rc.dpr, size * 1.5);
@@ -130,7 +130,7 @@ export function chip(
   x: number,
   y: number,
   bg: string,
-  opts: { align?: 'left' | 'center' | 'right'; place?: 'above' | 'below' | 'middle' } = {},
+  opts: { align?: 'left' | 'center' | 'right'; place?: 'above' | 'below' | 'middle'; inside?: { flipY: number } } = {},
 ): number {
   const { ctx, rc } = c;
   const d = rc.dpr;
@@ -150,9 +150,15 @@ export function chip(
   const w = textW + padX * 2;
   const h = lh * lines.length + padY * 2;
   const align = opts.align ?? 'left';
-  const bx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  let bx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   const place = opts.place ?? 'above';
-  const by = place === 'above' ? y - h - 4 * d : place === 'below' ? y + 4 * d : y - h / 2;
+  let by = place === 'above' ? y - h - 4 * d : place === 'below' ? y + 4 * d : y - h / 2;
+  // Kept in the pane: a chip below that would run off its foot goes above `flipY`, then both are clamped to the plot.
+  if (opts.inside !== undefined && Number.isFinite(rc.plotWidth) && Number.isFinite(rc.plotHeight)) {
+    if (place === 'below' && by + h > rc.plotHeight * d) by = opts.inside.flipY - h - 4 * d;
+    bx = Math.max(0, Math.min(bx, rc.plotWidth * d - w));
+    by = Math.max(0, Math.min(by, rc.plotHeight * d - h));
+  }
   ctx.beginPath();
   roundRectPath(ctx, bx, by, w, h, 3 * d);
   ctx.fillStyle = bg;
@@ -323,6 +329,20 @@ export function shapeBounds(align: LabelAlign, valign: LabelValign): NonNullable
     for (const l of at.lines) w = Math.max(w, probe === null ? l.length * (t.fontSize ?? TEXT_SIZE) * 0.6 : probe.measureText(l).width);
     const x0 = at.align === 'center' ? at.x - w / 2 : at.align === 'right' ? at.x - w : at.x;
     return { x0: Math.min(r.x0, x0), y0: Math.min(r.y0, at.y), x1: Math.max(r.x1, x0 + w), y1: Math.max(r.y1, at.y + at.height) };
+  };
+}
+
+/** A two-anchor shape's label box, level, from the same layout it paints. */
+export function shapeLabelFrame(align: LabelAlign, valign: LabelValign): NonNullable<AnchoredTool<2, true>['labelFrame']> {
+  return (pts, drawing) => {
+    const t = textOf(drawing);
+    const probe = measureContext();
+    const at = labelLayout(probe, t, rectOf(pts[0], pts[1]), 1, align, valign);
+    let w = 0;
+    for (const l of at.lines) w = Math.max(w, probe === null ? l.length * (t.fontSize ?? TEXT_SIZE) * 0.6 : probe.measureText(l).width);
+    const x0 = at.align === 'center' ? at.x - w / 2 : at.align === 'right' ? at.x - w : at.x;
+    const frame: LabelFrame = { x: x0 + w / 2, y: at.y + at.height / 2, width: w, height: at.height, angle: 0, align: at.align };
+    return frame;
   };
 }
 

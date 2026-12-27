@@ -913,6 +913,7 @@ export const CHROME_ICONS: Readonly<Record<string, string>> = {
   'line-dashed': 'M3 8h2M11 8h2',
   'line-dotted': pip(2, 8) + pip(6, 8) + pip(10, 8) + pip(14, 8),
   'line-mixed': 'M2 5h12M3 11h2M11 11h2',
+  pencil: 'M3 13l1-3 7-7 2 2-7 7zM9 5l2 2',
 
   // ── chart types and transforms ──────────────────────────────────────────
   // One per registered chart type and per transform, read through

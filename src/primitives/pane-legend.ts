@@ -22,6 +22,7 @@
  */
 import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from './primitive';
 import { withAlpha } from '../render/pill';
+import { IndicatorLegendToggle } from './indicator-legend-toggle';
 import type { LooseOptional } from '../helpers/types';
 
 export type PaneLegendAction = 'hide' | 'settings' | 'source' | 'up' | 'down' | 'collapse' | 'maximize' | 'close';
@@ -662,4 +663,14 @@ export class PaneLegend implements IPrimitive {
     }
     return null;
   }
+}
+
+/**
+ * @internal What a pane's frame draws and the pointer can reach: a folded
+ * pane only its legend rows, and with `legendsHidden` no legend row and no
+ * fold row at all (`ChartOptions.legendHiddenWhileMeasuring`).
+ */
+export function paneLivePrimitives(all: readonly IPrimitive[], collapsed: boolean, legendsHidden: boolean): readonly IPrimitive[] {
+  const live = collapsed ? all.filter(p => p instanceof PaneLegend) : all;
+  return legendsHidden ? live.filter(p => !(p instanceof PaneLegend) && !(p instanceof IndicatorLegendToggle)) : live;
 }

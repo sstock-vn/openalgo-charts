@@ -115,7 +115,7 @@ describe('a 1.9.2 layout', () => {
     const doc = migrateDrawings(v1Layout());
     // No drawing carries an interval range, so the lowest version that holds it.
     expect(doc.version).toBe(2);
-    expect(DRAWING_STATE_VERSION).toBe(3);
+    expect(DRAWING_STATE_VERSION).toBe(4);
     expect(doc.drawings.map((d) => d.id)).toEqual(['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
     expect(doc.drawings.map((d) => d.tool)).toEqual([
       'text', 'callout', 'fib-retracement', 'long-position', 'trend-line', 'brush',
@@ -356,7 +356,6 @@ describe('version 2 to version 3', () => {
     draw.fromJSON(v2Document());
     draw.update('d3', { intervals: { from: '1m', to: '1h' } });
     expect(draw.toJSON().version).toBe(3);
-    expect(draw.toJSON().version).toBe(DRAWING_STATE_VERSION);
     draw.update('d3', { intervals: null });
     expect(draw.toJSON()).toEqual(v2Document());
   });

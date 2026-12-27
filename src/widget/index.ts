@@ -28,6 +28,7 @@ export type { TimeframePreferences, TimeframePreferencesOptions, TimeframeUnit }
 export { openTimeframeMenu, openCustomTimeframeDialog } from './timeframe-menu';
 export type { TimeframeMenuOptions, TimeframeMenuContext } from './timeframe-menu';
 export type { WidgetDialogOptions, WidgetSurfaceName } from './dialog-dismiss';
+export type { WidgetEditingOptions } from './widget-editing';
 
 export { widgetText } from './localization';
 export type { WidgetBuiltinMessage, WidgetMessageKey, WidgetMessageValues, WidgetMessageParameters, WidgetTranslator, WidgetTranslationOptions } from './localization';
@@ -71,7 +72,8 @@ export { openSymbolSearchDialog } from './symbol-search-dialog';
 export type { SymbolSearchDialogOptions } from './symbol-search-dialog';
 export type { QuickEntryOptions, QuickEntryHandle } from './quick-entry';
 export { createColorPicker, COLOR_PICKER_CSS } from './color-picker';
-export type { ColorPickerOptions, ColorPickerHandle } from './color-picker';
+export type { ColorPickerOptions, ColorPickerHandle, ColorPickerLook } from './color-picker';
+export type { DrawingPropertiesLayout, DrawingPropertiesTab } from './dialogs/drawing-properties-layout';
 export { DateNavigator } from './date-navigator';
 export type { DateNavigatorOptions, DateNavigationTarget, DateNavigationResult, DateNavigationStatus, HistoryReach } from './date-navigator';
 export { openDateNavigation, DATE_NAVIGATION_CSS } from './date-navigation-dialog';
@@ -105,7 +107,7 @@ export type {
 } from './keymap';
 
 export { mountRail, toolGlyph, toolName, sanitizeRailPrefs, RAIL_GROUPS, MAGNET_MODES, RAIL_PREFS_KEY } from './rail';
-export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailMetrics, RailFlyoutStyle } from './rail';
+export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailToolControl, RailMetrics, RailFlyoutStyle, RailLook, RailTipOptions } from './rail';
 export type { RailCursorMode } from './rail-cursors';
 
 export { mountTopbar, chartTypeChoices, chartTypeLabel, intervalLabel, CHART_TYPE_LABELS, SEARCH_DEBOUNCE_MS } from './topbar';
@@ -139,6 +141,7 @@ export type { WidgetRange, WidgetRangeUnit, WidgetRangeWindow, RangeWindowOption
 export type { WidgetBottombarOptions, WidgetSessionCalendar } from './bottombar-shell';
 export type { MobileMode, MobileOptions, MobileHandle } from './mobile';
 export { mountDrawingToolbar, TOOLBAR_LINE_WIDTHS, DRAWING_TOOLBAR_CSS } from './drawing-toolbar';
+export { DEFAULT_TOOLBAR_ITEMS, TOOLBAR_FONT_SIZES, type DrawingToolbarConfig, type DrawingToolbarItem, type DrawingToolbarMoreItem } from './drawing-toolbar-config';
 export type { DrawingToolbarOptions, DrawingToolbarHandle } from './drawing-toolbar';
 export { createDrawingTemplates, DRAWING_TEMPLATES_CSS } from './drawing-templates';
 export type { DrawingTemplates } from './drawing-templates';

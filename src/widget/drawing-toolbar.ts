@@ -22,20 +22,26 @@ import type { Drawing, SettingsField } from 'openalgo-charts/draw';
 import { boxIn, drawingToolOf, editableIds, historyStep, type WidgetContext } from './context';
 import { drawingActionState, runDrawingAction, type DrawingAction } from './drawing-actions';
 import { commandChord } from './keymap';
-import { createColorPicker } from './color-picker';
+import { colorPickerLook, createColorPicker } from './color-picker';
 import { button, chromeGlyph, el } from './form';
 import { widgetText } from './localization';
 import { openMenu, type MenuRow } from './menu';
 import { commonSchema, mountDrawingProperties, resolvedDrawingValues } from './dialogs/drawing-properties';
 import { chartContainer } from './dialogs/text-editor';
+import { toolbarSpot } from './drawing-toolbar-spot';
 import { templateMenuRows, type DrawingTemplates } from './drawing-templates';
 import { formatColor, parseColor } from './tokens';
+import {
+  DEFAULT_TOOLBAR_ITEMS, fixedSpot, layoutToolbar, moreMenuRows, tidySeparators, toolbarExtras, type DrawingToolbarConfig, type DrawingToolbarItem,
+} from './drawing-toolbar-config';
 
 export interface DrawingToolbarOptions {
   /** The chart's container; the toolbar keeps inside it. Default: the chart's own. */
   chart?: HTMLElement;
   /** Saved looks, for the template rows of the more menu. */
   templates?: DrawingTemplates | null;
+  /** The host's layout: controls, position, widths, more rows. Since 2.7.5. */
+  config?: DrawingToolbarConfig | undefined;
 }
 
 export interface DrawingToolbarHandle {
@@ -146,7 +152,7 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
 
   // ── controls ───────────────────────────────────────────────────────────
   const color = createColorPicker(doc, {
-    id: `${id}-color`, label: widgetText(ctx, 'Color'), value: '#000000', translate: ctx.translate,
+    ...colorPickerLook(ctx), id: `${id}-color`, label: widgetText(ctx, 'Color'), value: '#000000', translate: ctx.translate,
     openOverlay: ctx.openOverlay, onChange: (value) => { setField('style.color', value); },
   });
   color.el.classList.add('oac-drawbar__color');
@@ -163,21 +169,27 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
   const remove = button(doc, { label: widgetText(ctx, 'Delete'), icon: 'trash', iconOnly: true, variant: 'danger', onClick: () => { run('delete'); } });
   const more = button(doc, { label: widgetText(ctx, 'More drawing actions'), icon: 'more', iconOnly: true, onClick: () => openMore() });
   more.setAttribute('aria-haspopup', 'menu');
-  const sep = (): HTMLElement => el(doc, 'span', 'oac-sep');
-  const lineSep = sep();
-  bar.append(color.el, width, style, lineSep, lock, remove, sep(), more);
+  const cfg = opts.config ?? {};
+  const items = cfg.items ?? DEFAULT_TOOLBAR_ITEMS;
+  const extras = toolbarExtras(ctx, id, items, setField, () => { mountDrawingProperties(ctx, undefined, { ids: ids.slice() }); });
+  bar.append(...layoutToolbar(doc, items, { 'line-color': color.el, width, style, lock, delete: remove, more, ...extras.nodes }));
+  // A bar dragged by its grip keeps that spot (relative to the chart frame), in the widget's storage.
+  const spotOf = toolbarSpot({ doc, storage: ctx.storage, grip: extras.nodes.handle, bar,
+    frame: () => { const box = container(); return box === null ? null : boxIn(host, box); }, place: () => { place(); } });
   for (const [name, node] of [['color', colorTrigger], ['width', width], ['style', style], ['lock', lock], ['delete', remove], ['more', more]] as const) {
     node.dataset.drawbar = name;
   }
-
-  const controls = (): HTMLElement[] => [colorTrigger, width, style, lock, remove, more]
-    .filter((node) => !(node as HTMLButtonElement).disabled && !node.hidden && !(node === colorTrigger && color.el.hidden));
+  const focusables: Partial<Record<DrawingToolbarItem, HTMLElement>> = { 'line-color': colorTrigger, width, style, lock, delete: remove, more, ...extras.focus };
+  const order = items.flatMap((item) => focusables[item] ?? []);
+  // A colour trigger stands down with its swatch, which is what a missing field hides.
+  const controls = (): HTMLElement[] => order.filter((node) => !(node as HTMLButtonElement).disabled && !node.hidden && bar.contains(node)
+    && !(node.parentElement as HTMLElement | null)?.hidden);
 
   /** One tab stop for the whole bar, on the control last used. */
   let current: HTMLElement = more;
   const setRoving = (target: HTMLElement): void => {
     current = target;
-    for (const node of [colorTrigger, width, style, lock, remove, more]) node.tabIndex = node === target ? 0 : -1;
+    for (const node of order) node.tabIndex = node === target ? 0 : -1;
   };
   bar.addEventListener('focusin', (event) => {
     const target = (event.target as HTMLElement | null)?.closest?.('[data-drawbar]') as HTMLElement | null;
@@ -218,8 +230,8 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     const field = fields.get('style.lineWidth');
     if (field === undefined) return;
     const now = valueAcross(live, field, ctx.chartTheme.lineColor);
-    menuOf(width, TOOLBAR_LINE_WIDTHS.map((w) => ({
-      label: widgetText(ctx, '{value} px', { value: w }), on: now === w, onSelect: () => setField('style.lineWidth', w),
+    menuOf(width, (cfg.lineWidths ?? TOOLBAR_LINE_WIDTHS).map((w) => ({
+      label: widgetText(ctx, '{value} px', { value: w }), icon: 'minus', iconStroke: w, on: now === w, onSelect: () => setField('style.lineWidth', w),
     })), widgetText(ctx, 'Line width'));
   }
   function openStyles(): void {
@@ -234,19 +246,9 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
   function openMore(): void {
     const targets = ids.slice();
     const { hidden, readOnly: why } = drawingActionState(ctx, targets);
-    const rows: Array<MenuRow | string> = [
-      { label: widgetText(ctx, 'Properties...'), icon: 'settings', onSelect: () => { mountDrawingProperties(ctx, undefined, { ids: targets }); } },
-      { label: widgetText(ctx, 'Duplicate'), icon: 'duplicate', key: commandChord(ctx.keymap, 'duplicate', 'Mod+D'), onSelect: () => { run('duplicate', targets); } },
-      { label: hidden ? widgetText(ctx, 'Show') : widgetText(ctx, 'Hide'), icon: hidden ? 'eye-off' : 'eye', disabled: why !== null, sub: why ?? undefined,
-        onSelect: () => { run('visible', targets); } },
-      widgetText(ctx, 'Order'),
-      { label: widgetText(ctx, 'Bring to front'), icon: 'front', onSelect: () => { run('front', targets); } },
-      { label: widgetText(ctx, 'Send to back'), icon: 'back', onSelect: () => { run('back', targets); } },
-      { label: widgetText(ctx, 'In front of the series'), icon: 'above-series', onSelect: () => { run('above', targets); } },
-      { label: widgetText(ctx, 'Behind the series'), icon: 'behind-series', onSelect: () => { run('behind', targets); } },
-    ];
-    if (opts.templates) rows.push(...templateMenuRows(ctx, opts.templates, targets, more));
-    menuOf(more, rows, widgetText(ctx, 'More drawing actions'));
+    menuOf(more, moreMenuRows(ctx, cfg.moreItems, targets, { run, hidden, readOnly: why, duplicateKey: commandChord(ctx.keymap, 'duplicate', 'Mod+D'),
+      openProperties: (t) => { mountDrawingProperties(ctx, undefined, { ids: t }); }, copy: (t) => { void draw.copy(t); },
+      templates: () => opts.templates ? templateMenuRows(ctx, opts.templates, targets, more) : [] }), widgetText(ctx, 'More drawing actions'));
   }
 
   // ── state ──────────────────────────────────────────────────────────────
@@ -300,7 +302,8 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
       style.disabled = why !== null;
       style.title = why === null ? widgetText(ctx, 'Line style: {style}', { style: said }) : `${widgetText(ctx, 'Line style')} (${why})`;
     }
-    lineSep.hidden = color.el.hidden && width.hidden && style.hidden;
+    extras.paint(fields, (f) => { const v = valueAcross(live, f, theme); return v === MIXED ? undefined : v; }, why);
+    tidySeparators(bar);
     lock.replaceChildren(chromeGlyph(doc, state.locked ? 'lock' : 'unlock'));
     // One name; the pressed state says locked, and a partly locked selection is neither.
     lock.setAttribute('aria-label', widgetText(ctx, 'Lock'));
@@ -336,10 +339,11 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     const maxY = Math.max(minY, frame.bottom - PAD - h);
     let x: number;
     let y: number;
-    if (!Number.isFinite(left)) {
-      // Nothing of the selection on screen (a folded pane): the top of the chart, still reachable.
-      x = frame.left + (frame.right - frame.left - w) / 2;
-      y = minY;
+    const spot = spotOf.spot();
+    if (spot !== null) ({ x, y } = { x: frame.left + spot.x, y: frame.top + spot.y });
+    else if (cfg.position === 'fixed' || !Number.isFinite(left)) {
+      // Pinned by the host, or nothing of the selection on screen (a folded pane): the top of the chart, still reachable.
+      ({ x, y } = fixedSpot(frame, w, PAD));
     } else {
       // Centred on the part of the selection in view: an anchor scrolled off
       // one side would otherwise pull the bar to the edge.
@@ -413,6 +417,8 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
       for (const off of unbind.splice(0)) off();
       observer?.disconnect();
       color.destroy();
+      extras.destroy();
+      spotOf.detach();
       bar.removeEventListener('pointerdown', stop);
       bar.removeEventListener('dblclick', stop);
       bar.remove();
@@ -427,6 +433,9 @@ export const DRAWING_TOOLBAR_CSS = `
 .oac-widget .oac-drawbar .oac-btn { height: 28px; }
 .oac-widget .oac-drawbar .oac-sep { height: 18px; margin: 0 3px; }
 .oac-widget .oac-drawbar__color { margin: 0 2px; }
+.oac-widget .oac-drawbar__handle { align-self: stretch; width: 10px; margin: -3px 0 -3px -3px; cursor: grab; border-radius: 4px 0 0 4px;
+  background: radial-gradient(circle, var(--oac-tx-2, #9598a1) 1px, transparent 1.5px) 1px 2px / 4px 4px; opacity: .7; }
+.oac-widget .oac-drawbar__handle:active { cursor: grabbing; }
 .oac-widget .oac-drawbar__width { min-width: 44px; padding: 0 7px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--oac-tx); }
 .oac-widget .oac-drawbar .is-mixed { color: var(--oac-mut); font-style: italic; }
 .oac-widget .oac-drawbar .oac-btn[aria-pressed="mixed"] { border-color: var(--oac-on-bd); border-style: dashed; }

@@ -16,10 +16,13 @@ import type { MenuRow } from './menu';
 import { addWidgetStyles } from './styles';
 import { createZoomBox, ZOOM_BOX_CSS } from './zoom-box';
 
+/** A rail button's tip, with the tool it stands for so `RailOptions.tips.hint` can word it. */
+export type RailTip = TipSpec & { tool?: string | undefined };
+
 export interface RailBtnSpec {
   cls?: string;
   glyphEl: HTMLElement;
-  tip: () => TipSpec | null;
+  tip: () => RailTip | null;
   onClick: (e: MouseEvent) => void;
   onContext?: (e: MouseEvent) => void;
 }
@@ -38,6 +41,12 @@ export interface RailModePrefs {
   locking?: boolean;
   /** The trash takes locked drawings too. */
   removeLocked?: boolean;
+  /** The magnet snaps to overlay studies too; unset leaves the host's `magnetIndicators`. */
+  magnetIndicators?: boolean;
+  /** The favourites bar (`RailOptions.favoritesBar`) was hidden by its control. */
+  favoritesBarHidden?: boolean;
+  /** Where the favourites bar was dragged to, from the chart's top left, in px. */
+  favoritesBarSpot?: { x: number; y: number };
   /** How the pointer reads on the chart (`RailOptions.cursors`). */
   cursorMode?: 'cross' | 'dot' | 'arrow' | 'demo';
 }
@@ -50,6 +59,10 @@ export function sanitizeModePrefs(r: Record<string, unknown>, out: RailModePrefs
   if (Array.isArray(r.hiddenStudies)) out.hiddenStudies = r.hiddenStudies.filter((id): id is string => typeof id === 'string');
   if (r.locking === true) out.locking = true;
   if (r.removeLocked === true) out.removeLocked = true;
+  if (typeof r.magnetIndicators === 'boolean') out.magnetIndicators = r.magnetIndicators;
+  if (r.favoritesBarHidden === true) out.favoritesBarHidden = true;
+  const spot = r.favoritesBarSpot as { x?: unknown; y?: unknown } | null | undefined;
+  if (spot !== null && typeof spot === 'object' && Number.isFinite(spot.x) && Number.isFinite(spot.y)) out.favoritesBarSpot = { x: spot.x as number, y: spot.y as number };
   if (r.cursorMode === 'cross' || r.cursorMode === 'dot' || r.cursorMode === 'arrow' || r.cursorMode === 'demo') out.cursorMode = r.cursorMode;
 }
 
@@ -63,7 +76,7 @@ export function modePrefsOf(p: RailModePrefs): RailModePrefs {
 export interface RailModeDeps {
   ctx: WidgetContext;
   makeBtn(spec: RailBtnSpec): HTMLButtonElement;
-  openMenu(anchor: HTMLElement, rows: MenuRow[]): void;
+  openMenu(anchor: HTMLElement, rows: ReadonlyArray<MenuRow | string>): void;
   prefs(): RailModePrefs;
   save(): void;
   magnet(): MagnetMode;
@@ -72,6 +85,8 @@ export interface RailModeDeps {
   cleanups: Array<() => void>;
   /** The chart element a zoom box is dragged on; without it there is no zoom. */
   target?: HTMLElement | undefined;
+  /** `RailOptions.zoomPrice`: the zoom box fits prices as well as time. */
+  zoomPrice?: boolean | undefined;
 }
 
 export interface RailModeControls {
@@ -103,7 +118,7 @@ function pressState(ctx: WidgetContext, b: HTMLButtonElement | undefined, on: bo
 function zoomControls(d: RailModeDeps, target: HTMLElement, t: Say, refresh: () => void): { button(name: string): HTMLButtonElement; refresh(): void } {
   const doc = d.ctx.document;
   addWidgetStyles(doc, ZOOM_BOX_CSS);
-  const zoom = createZoomBox(d.ctx, target, refresh);
+  const zoom = createZoomBox(d.ctx, target, refresh, d.zoomPrice === true);
   d.cleanups.push(() => zoom.destroy());
   const inBtn = d.makeBtn({
     cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'zoom-in'),
@@ -135,19 +150,39 @@ interface TrashKit {
   refresh(): void;
 }
 
-/** The trash's list: what each row takes, counted, and the switch that lets it take locked drawings. */
-function trashRows(k: TrashKit): MenuRow[] {
+/** The trash's list: what each row takes, counted, and after a rule the switch that lets it take locked drawings. */
+function trashRows(k: TrashKit): Array<MenuRow | string> {
   const { t, drawings: n, studies: m } = k;
   return [
     { label: t('removeDrawings', 'Remove {count} drawings', { count: n }), disabled: n === 0, onSelect: () => { k.removeDrawings(); k.refresh(); } },
     { label: t('removeStudies', 'Remove {count} indicators', { count: m }), disabled: m === 0, onSelect: () => { k.removeStudies(); k.refresh(); } },
     { label: t('removeBoth', 'Remove {drawings} drawings and {indicators} indicators', { drawings: n, indicators: m }), disabled: n + m === 0,
       onSelect: () => { k.removeDrawings(); k.removeStudies(); k.refresh(); } },
-    { label: t('removeLocked', 'Always remove locked drawings'), on: k.prefs.removeLocked === true, onSelect: () => {
+    '',
+    { label: t('removeLocked', 'Always remove locked drawings'), mark: 'switch', on: k.prefs.removeLocked === true, onSelect: () => {
       if (k.prefs.removeLocked === true) delete k.prefs.removeLocked; else k.prefs.removeLocked = true;
       k.save();
       k.refresh();
     } },
+  ];
+}
+
+/** The magnet's list: its two strengths, and after a rule the switch that snaps to the studies too. */
+function magnetRows(d: RailModeDeps, t: Say): Array<MenuRow | string> {
+  const draw = d.ctx.draw;
+  const strength = d.prefs().magnetStrength ?? 'weak';
+  const pick = (s: 'weak' | 'strong'): void => { d.prefs().magnetStrength = s; d.save(); d.setMagnet(s); };
+  const snapStudies = (): void => {
+    const on = !draw.magnetIndicators();
+    draw.setOptions({ magnetIndicators: on });
+    d.prefs().magnetIndicators = on;
+    d.save();
+  };
+  return [
+    { label: t('magnetWeak', 'Weak magnet'), icon: 'magnet', on: strength === 'weak', onSelect: () => pick('weak') },
+    { label: t('magnetStrong', 'Strong magnet'), icon: 'magnet', on: strength === 'strong', onSelect: () => pick('strong') },
+    '',
+    { label: t('magnetIndicators', 'Snap to indicators'), mark: 'switch', on: draw.magnetIndicators(), onSelect: snapStudies },
   ];
 }
 
@@ -163,7 +198,7 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
     (zooms ??= d.target === undefined ? null : zoomControls(d, d.target, t, () => refresh()));
 
   /** A face that does `act`, and a chevron (or a right-click) that lists `rows`. */
-  const split = (cls: string, glyph: string, tip: () => TipSpec, act: () => void, rows: () => MenuRow[]): HTMLButtonElement => {
+  const split = (cls: string, glyph: string, tip: () => TipSpec, act: () => void, rows: () => ReadonlyArray<MenuRow | string>): HTMLButtonElement => {
     const b = d.makeBtn({
       cls: `oac-rail__btn--chrome ${cls}`, glyphEl: chromeGlyph(doc, glyph), tip,
       onClick: (e) => {
@@ -182,7 +217,6 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
 
   // ── the magnet: on at the last strength, off ───────────────────────────
   const strength = (): 'weak' | 'strong' => d.prefs().magnetStrength ?? 'weak';
-  const pickStrength = (s: 'weak' | 'strong'): void => { d.prefs().magnetStrength = s; d.save(); d.setMagnet(s); };
 
   // ── the eye: drawings, studies or both ─────────────────────────────────
   const mode = (): RailHideMode => d.prefs().hideMode ?? 'drawings';
@@ -236,10 +270,7 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
       return split('oac-rail__btn--magnet', 'magnet',
         () => ({ title: t('magnet', 'Magnet snaps anchors near a bar to its nearest OHLC value'), side: 'right' }),
         () => d.setMagnet(d.magnet() === 'off' ? strength() : 'off'),
-        () => [
-          { label: t('magnetWeak', 'Weak magnet'), icon: 'magnet', on: strength() === 'weak', onSelect: () => pickStrength('weak') },
-          { label: t('magnetStrong', 'Strong magnet'), icon: 'magnet', on: strength() === 'strong', onSelect: () => pickStrength('strong') },
-        ]);
+        () => magnetRows(d, t));
     }
     if (name === 'lock-all') {
       return d.makeBtn({
@@ -291,7 +322,8 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
       return b;
     },
     apply: () => {
-      draw.setOptions({ locked: d.prefs().locking === true, hidden: d.prefs().hiding === true && mode() !== 'indicators' });
+      const { locking, hiding, magnetIndicators: snap } = d.prefs();
+      draw.setOptions({ locked: locking === true, hidden: hiding === true && mode() !== 'indicators', ...(snap === undefined ? {} : { magnetIndicators: snap }) });
     },
     refresh,
   };

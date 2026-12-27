@@ -84,6 +84,23 @@ export function cycleColor(i: number): string {
   return CYCLE_PALETTE[((k % n) + n) % n]!; // in 0..n-1
 }
 
+/**
+ * The price of a fib retracement's or extension's level: from the base (the
+ * first anchor, or an extension's third) along the leg, or with `'end'` from
+ * the far end back, so ratio 0 sits on the leg's end, as TradingView's
+ * reversed levels.
+ */
+export function fibLevelPrice(points: readonly { price: number }[], anchors: 2 | 3, ratio: number, from: 'start' | 'end' = 'start'): number {
+  const base = anchors === 2 ? points[0]!.price : points[2]!.price; // the anchors the tool declares
+  const span = points[1]!.price - points[0]!.price;
+  return from === 'end' ? base + span - span * ratio : base + span * ratio;
+}
+
+/** A level's text by `levelLabel`: a percentage (23.6%) or the ratio itself (0.236). */
+export function fibRatioText(ratio: number, as: 'percent' | 'ratio' = 'percent'): string {
+  return as === 'ratio' ? String(Math.round(ratio * 1000) / 1000) : formatRatio(ratio);
+}
+
 /** `0.618` as `61.8%`: the text a level prints when it carries no label. */
 export function formatRatio(ratio: number): string {
   return `${(ratio * 100).toFixed(1)}%`;

@@ -154,6 +154,22 @@ describe('clicking', () => {
     expect(draw.selection()).toEqual([b.id]);
   });
 
+  it("mod mode: Shift click replaces, Ctrl/Cmd click adds", () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { selectAdditive: 'mod' });
+    const a = line(draw);
+    const b = line(draw);
+    const c = line(draw);
+    const modified = (id: string, modifiers: Record<string, boolean>): void =>
+      chart.emit('click', { id, time: 1, price: 1, paneIndex: 0, point: { x: 1, y: 1 }, modifiers });
+    click(chart, `draw:${a.id}`);
+    modified(`draw:${b.id}`, { shift: true });
+    expect(draw.selection()).toEqual([b.id]);
+    modified(`draw:${c.id}`, { ctrl: true });
+    modified(`draw:${a.id}`, { meta: true });
+    expect(draw.selection()).toEqual([b.id, c.id, a.id]);
+  });
+
   it('reads the additive gesture from `modifiers`, which outlives the flat flags', () => {
     // The flat shiftKey, ctrlKey and metaKey on a click are deprecated for
     // removal in the next major; the draw tier must not depend on them.

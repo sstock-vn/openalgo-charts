@@ -14,7 +14,7 @@
  */
 import { getIndicator } from 'openalgo-charts';
 import type { Bar } from 'openalgo-charts';
-import type { DrawingPoint, MagnetMode } from './types';
+import type { DrawingPoint, MagnetMode, MagnetRadius } from './types';
 import type { DrawingChartHost } from './controller-types';
 
 /** How close, in media px, a value must be for the weak magnet to pull. */
@@ -138,20 +138,35 @@ function plotCandidates(host: MagnetHost, pane: StudyPane, time: number): { y: n
 }
 
 /**
+ * The prices the overlay studies on the price pane plot at the bar of
+ * `time`: a plot on the pane's own scale gives its value, one on another
+ * scale the price its place reads through the pane's own.
+ */
+function overlayPrices(host: MagnetHost, pricePane: number, time: number): number[] {
+  const pane = studyPane(host, pricePane);
+  if (pane === null) return [];
+  return plotCandidates(host, pane, time).map((c) => (c.own ? c.value : pane.yToPrice(c.y))).filter(Number.isFinite);
+}
+
+/**
  * Where the magnet lands `point` on `paneIndex`, or null when it does not
  * pull. `bar` is the price bar the anchor is on: the one the chart reported
  * under the pointer, or `barAt` for a drag. `strong` always takes the nearest
  * value; `weak` only one within {@link WEAK_MAGNET_PX} on screen, so a click
- * on open space stays where it was made.
+ * on open space stays where it was made. `indicators` adds, on the price
+ * pane, the values the overlay studies plot at that bar
+ * (`DrawingControllerOptions.magnetIndicators`).
  */
 export function magnetPoint(
   host: MagnetHost, point: DrawingPoint, paneIndex: number, mode: 'weak' | 'strong', pricePane: number, bar: SnapBar | null,
+  radius: MagnetRadius = {}, indicators = false,
 ): DrawingPoint | null {
+  const reach = mode === 'strong' ? radius.strong ?? Infinity : radius.weak ?? WEAK_MAGNET_PX;
   if (bar === null) return null;
   const toY = host.priceToCoordinate;
   if (paneIndex === pricePane) {
-    const values = [bar.open, bar.high, bar.low, bar.close];
-    if (mode === 'strong') {
+    const values = [bar.open, bar.high, bar.low, bar.close, ...(indicators ? overlayPrices(host, pricePane, bar.time) : [])];
+    if (mode === 'strong' && reach === Infinity) {
       let best = values[0]!; // four values
       let bestD = Infinity;
       for (const v of values) {
@@ -160,13 +175,14 @@ export function magnetPoint(
       }
       return { time: bar.time, price: best };
     }
-    // Weak: the nearest value by screen distance, and only when it is close.
-    // Without a pixel mapping there is no "close", so nothing pulls.
+    // Weak, or strong with a reach: the nearest value by screen distance, and
+    // only when it is close. Without a pixel mapping there is no "close", so
+    // nothing pulls.
     if (toY === undefined) return null;
     const y = toY.call(host, point.price, paneIndex);
     if (y === null || !Number.isFinite(y)) return null;
     let best: number | null = null;
-    let bestD = WEAK_MAGNET_PX;
+    let bestD = reach;
     for (const v of values) {
       const vy = toY.call(host, v, paneIndex);
       if (vy === null || !Number.isFinite(vy)) continue;
@@ -179,7 +195,7 @@ export function magnetPoint(
   const y = pane?.priceToY(point.price) ?? Number.NaN;
   if (pane === null || !Number.isFinite(y)) return null;
   let best: { y: number; value: number; own: boolean } | null = null;
-  let bestD = mode === 'strong' ? Infinity : WEAK_MAGNET_PX;
+  let bestD = reach;
   for (const c of plotCandidates(host, pane, bar.time)) {
     const d = Math.abs(c.y - y);
     if (d <= bestD) { bestD = d; best = c; }

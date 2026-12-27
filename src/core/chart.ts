@@ -2197,9 +2197,8 @@ export class Chart {
       priceAxisWidth: this._rightAxisWidth,
       axisColumnWidth: this._axisColumnWidth,
       emptyPriceAxis: this._emptyPriceAxis,
-      timeAxisHeight: this._timeAxisHeight,
-      showTimeAxis: paneIndex === this._bottomPaneIndex(),
-      collapsed: this._layout._collapsedShown(paneIndex),
+      timeAxisHeight: this._timeAxisHeight, showTimeAxis: paneIndex === this._bottomPaneIndex(),
+      collapsed: this._layout._collapsedShown(paneIndex), legendsHidden: this._legendStack._hidden,
       conflate: this._conflate,
       conflationFactor: this._conflationFactor,
       theme: this._theme,
@@ -2215,6 +2214,7 @@ export class Chart {
       sessionClock: this._sessionClockOptions(),
       barCountdown: this._barCountdownOptions(),
       stackSlot: (entry: string) => this._primitives._stackSlot(paneIndex, entry),
+      axisTimeMarks: () => this._panes.flatMap((pane, i) => pane.axisMarks(this._renderContext(i))),
     };
   }
 

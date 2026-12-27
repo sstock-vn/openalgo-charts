@@ -569,7 +569,8 @@ describe('mountDrawingProperties', () => {
     const shared = commonSchema(['trend-line', 'rectangle']).fields.map((f) => f.path);
     expect(shared).toContain('style.color');
     expect(shared).not.toContain('style.fillColor');
-    expect(rig.qa('.oac-row').map((r) => r.dataset.key)).toEqual(shared);
+    // The size, font, bold and italic share the text colour's row (H6.6).
+    expect(rig.qa('.oac-row').map((r) => r.dataset.key)).toEqual(shared.filter((p) => !['text.fontSize', 'text.fontFamily', 'text.bold', 'text.italic'].includes(p)));
     const width = rig.q('#oac-props-style-lineWidth') as FakeElement;
     width.value = '3';
     width.fire('change');
@@ -728,6 +729,21 @@ describe('mountTextEditor', () => {
     expect(readEditable(box as unknown as Node)).toBe('one\ntwo');
   });
 
+  it('drops the newline a plaintext-only box adds after a line break at the end', () => {
+    // Chrome's plaintext-only editing types "abc", Enter as the text "abc\n\n": the second newline only holds the
+    // caret on the empty last line. TradingView keeps "abc\n" (d-text); a newline inside the text stays.
+    const { doc } = installDom();
+    const end = doc.createElement('div');
+    end.appendChild(doc.createTextNode('abc\n\n'));
+    expect(readEditable(end as unknown as Node)).toBe('abc\n');
+    const inside = doc.createElement('div');
+    inside.appendChild(doc.createTextNode('abc\nd'));
+    expect(readEditable(inside as unknown as Node)).toBe('abc\nd');
+    const plain = doc.createElement('div');
+    plain.appendChild(doc.createTextNode('abc'));
+    expect(readEditable(plain as unknown as Node)).toBe('abc');
+  });
+
   it('lays the box over the painted text, commits on blur, and cancels on Escape', () => {
     const rig = makeRig();
     const t = text(rig.draw, 'Hello');
@@ -758,6 +774,27 @@ describe('mountTextEditor', () => {
     expect(rig.draw.get(t.id)?.text?.value).toBe('Changed');
     expect(done).toEqual([true, false]);
     expect(h2.isOpen()).toBe(false);
+  });
+
+  it('cancels on Escape and closes once when removal blurs the box, as a browser does', () => {
+    const rig = makeRig();
+    const t = text(rig.draw, 'Kept');
+    const done: boolean[] = [];
+    mountTextEditor(rig.ctx, undefined, { id: t.id, onDone: (c) => done.push(c) });
+    const box = rig.q('.oac-textedit') as FakeElement;
+    // A browser fires blur while it removes a focused node, and throws if that blur took the node out.
+    const native = box.remove.bind(box);
+    box.remove = (): void => {
+      if (box.parentNode === null) return;
+      if (rig.dom.doc.activeElement === box) box.blur();
+      if (box.parentNode === null) throw new Error('NotFoundError');
+      native();
+    };
+    box.textContent = 'Discarded';
+    expect(() => escape(rig)).not.toThrow();
+    expect(rig.draw.get(t.id)?.text?.value).toBe('Kept');
+    expect(done).toEqual([false]);
+    expect(rig.stack.size()).toBe(0);
   });
 
   it('keeps every key inside the box, and commits on Ctrl+Enter', () => {
@@ -1044,6 +1081,95 @@ describe('mountContextMenu', () => {
     const menu = rig.q('.oac-ctx') as FakeElement;
     expect(menu.style.left).toBe('500px');
     expect(menu.querySelectorAll('[data-act]').map((r) => r.dataset.act)).toEqual(['draw-paste', 'chart-fit', 'chart-reset', 'chart-indicators', 'chart-settings']);
+  });
+});
+
+describe('context menu arrange hook and submenus', () => {
+  const host = (ran: string[]): MenuItem => ({
+    id: 'host-more', label: 'More', submenu: [
+      { id: 'sub-a', label: 'First', run: () => { ran.push('a'); } },
+      { kind: 'separator' },
+      { id: 'sub-b', label: 'Second', run: () => { ran.push('b'); } },
+    ],
+  });
+  const ids = (entries: readonly MenuEntry[]): string[] => entries.flatMap((e) => (e.kind === undefined || e.kind === 'item') && e.id !== undefined ? [e.id] : []);
+
+  it('arrange reorders and filters the built rows and the host rows, on every target', () => {
+    const rig = makeRig();
+    const seen: string[][] = [];
+    const arrange = (entries: MenuEntry[]): MenuEntry[] => {
+      seen.push(ids(entries));
+      return [...entries].reverse().filter((e) => e.kind === undefined || e.kind === 'item');
+    };
+    const empty = contextMenuEntries(rig.ctx, event(rig, { kind: 'empty', id: null }), { arrange, items: () => [{ id: 'host-x', label: 'X' }] });
+    expect(seen[0]![seen[0]!.length - 1]).toBe('host-x');
+    expect(ids(empty)).toEqual([...seen[0]!].reverse());
+    expect(empty.every((e) => e.kind !== 'separator')).toBe(true);
+    const axis = contextMenuEntries(rig.ctx, event(rig, { kind: 'price-scale', id: null, side: 'right', scaleId: 'right' }), { arrange });
+    expect(ids(axis)[0]).toBe('axis-settings');
+  });
+
+  it('keeps the built rows when arrange throws or returns nothing usable', () => {
+    const rig = makeRig();
+    const e = event(rig, { kind: 'empty', id: null });
+    const plain = ids(contextMenuEntries(rig.ctx, e));
+    expect(ids(contextMenuEntries(rig.ctx, e, { arrange: () => { throw new Error('boom'); } }))).toEqual(plain);
+    expect(ids(contextMenuEntries(rig.ctx, e, { arrange: () => undefined as unknown as MenuEntry[] }))).toEqual(plain);
+  });
+
+  it('opens a submenu beside its row on hover, and a pick runs once and closes every level', () => {
+    const rig = makeRig();
+    const ran: string[] = [];
+    mountContextMenu(rig.ctx, undefined, { event: event(rig, { kind: 'empty', id: null }), hooks: { items: () => [host(ran)] } });
+    const parent = rig.q('[data-act="host-more"]') as FakeElement;
+    expect(parent.getAttribute('aria-haspopup')).toBe('menu');
+    expect(parent.getAttribute('aria-expanded')).toBe('false');
+    expect(parent.querySelector('.oac-ctx__more')).not.toBeNull();
+    parent.fire('pointerenter');
+    const sub = rig.q('.oac-ctx--sub') as FakeElement;
+    expect(sub).not.toBeNull();
+    expect(parent.getAttribute('aria-expanded')).toBe('true');
+    expect(rig.stack.size()).toBe(2);
+    // Hovering the parent again does not stack a second flyout.
+    parent.fire('pointerenter');
+    expect(rig.qa('.oac-ctx--sub').length).toBe(1);
+    (sub.querySelector('[data-act="sub-b"]') as FakeElement).click();
+    expect(ran).toEqual(['b']);
+    expect(rig.stack.size()).toBe(0);
+  });
+
+  it('opens on ArrowRight with focus on the first row, and ArrowLeft or Escape closes only the submenu', () => {
+    const rig = makeRig();
+    const ran: string[] = [];
+    mountContextMenu(rig.ctx, undefined, { event: event(rig, { kind: 'empty', id: null }), hooks: { items: () => [host(ran)] } });
+    const menu = rig.q('.oac-ctx') as FakeElement;
+    const parent = menu.querySelector('[data-act="host-more"]') as FakeElement;
+    parent.focus();
+    menu.fire('keydown', { key: 'ArrowRight' });
+    const sub = rig.q('.oac-ctx--sub') as FakeElement;
+    expect(rig.dom.doc.activeElement).toBe(sub.querySelector('[data-act="sub-a"]'));
+    sub.fire('keydown', { key: 'ArrowDown' });
+    expect(rig.dom.doc.activeElement).toBe(sub.querySelector('[data-act="sub-b"]'));
+    sub.fire('keydown', { key: 'ArrowLeft' });
+    expect(rig.q('.oac-ctx--sub')).toBeNull();
+    expect(rig.stack.size()).toBe(1);
+    expect(rig.dom.doc.activeElement).toBe(parent);
+    parent.click();
+    expect(rig.q('.oac-ctx--sub')).not.toBeNull();
+    escape(rig);
+    expect(rig.q('.oac-ctx--sub')).toBeNull();
+    expect(rig.stack.size()).toBe(1);
+    expect(ran).toEqual([]);
+  });
+
+  it('closes an open submenu when the pointer moves onto another row', () => {
+    const rig = makeRig();
+    mountContextMenu(rig.ctx, undefined, { event: event(rig, { kind: 'empty', id: null }), hooks: { items: () => [host([])] } });
+    (rig.q('[data-act="host-more"]') as FakeElement).fire('pointerenter');
+    expect(rig.q('.oac-ctx--sub')).not.toBeNull();
+    (rig.q('[data-act="chart-settings"]') as FakeElement).fire('pointerenter');
+    expect(rig.q('.oac-ctx--sub')).toBeNull();
+    expect(rig.stack.size()).toBe(1);
   });
 });
 

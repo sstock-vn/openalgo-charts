@@ -10,7 +10,7 @@
 import type {
   IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi,
 } from 'openalgo-charts';
-import type { Drawing, DrawingStyle, DrawingSpace, MagnetMode } from './types';
+import type { Drawing, DrawingCursors, DrawingSelectionStyle, DrawingStyle, DrawingTextKey, DrawingSpace, MagnetMode, MagnetRadius } from './types';
 import type { ClipboardPort } from './clipboard';
 
 /**
@@ -123,6 +123,25 @@ export interface DrawingChartHost {
   getDataContext?(): { readonly symbol?: string; readonly exchange?: string; readonly interval?: string } | undefined;
 }
 
+/** `DrawingControllerOptions.placement`. Since 2.7.5. */
+export interface DrawingPlacementStyle {
+  /**
+   * Whether the release of a press-drag places a shape's next anchor. False:
+   * only a click does, and the free end follows the pointer until it comes.
+   * Default true.
+   */
+  dragCommits?: boolean;
+  /** The opacity of the shape being placed, 0..1. Default 0.7. */
+  previewOpacity?: number;
+  /** A ring on the first anchor while the rest are placed. Default false. */
+  anchorRing?: boolean;
+  /**
+   * Every placed or dragged anchor takes the nearest bar's time; past the
+   * last bar, the nearest projected slot. Default false.
+   */
+  snapTimeToBars?: boolean;
+}
+
 export interface DrawingControllerOptions {
   /**
    * Snap new anchors to the O/H/L/C of the bar under the cursor. `'strong'`
@@ -133,6 +152,26 @@ export interface DrawingControllerOptions {
    * tool is armed the layer paints a ring where the next click will land.
    */
   magnet?: boolean | MagnetMode;
+  /**
+   * How far each magnet reaches from the pointer, in media px: `weak`
+   * (default 8) and `strong` (default no limit, the nearest O/H/L/C always
+   * wins). Since 2.7.5.
+   */
+  magnetRadius?: MagnetRadius | undefined;
+  /**
+   * On the price pane, the magnet also offers the values the visible overlay
+   * studies (an EMA, Bollinger bands) plot at the bar, as TradingView's
+   * "Snap to indicators". A study pane always snaps to its plots. Default
+   * false. Since 2.7.5.
+   */
+  magnetIndicators?: boolean;
+  /**
+   * The Shift+click ruler tags its two prices and times on the axes with a
+   * band between, as TradingView's, in the selection look's colours
+   * (`selection.markFill`, `bandFill`). Default false: the ruler puts
+   * nothing on the axes. Since 2.7.5.
+   */
+  measureBands?: boolean;
   /**
    * Every drawing off the chart at once, each one's own switches untouched:
    * nothing paints and nothing can be picked, and the selection empties.
@@ -185,6 +224,56 @@ export interface DrawingControllerOptions {
    */
   inputAnchors?: boolean;
   /**
+   * Shown, dimmed, where the label of a selected line or shape would go while
+   * it has none: the hint that it takes one (see `DrawingTool.labelFrame`).
+   * Unset paints nothing. Since 2.7.5.
+   */
+  labelPlaceholder?: string | undefined;
+  /** The selection's look: axis marks, handle size and colours. Since 2.7.5. */
+  selection?: DrawingSelectionStyle | undefined;
+  /**
+   * The words of the texts tools print (`DrawingTextKey`): return the text
+   * for a key and its values, or undefined to keep the tool's English. Since 2.7.5.
+   */
+  text?: ((key: DrawingTextKey, vars: Readonly<Record<string, string>>) => string | undefined) | undefined;
+  /** How a shape is placed. Every key defaults to placement before the option existed. Since 2.7.5. */
+  placement?: DrawingPlacementStyle | undefined;
+  /**
+   * What an arrow key (`nudge`) moves a data-space drawing by: `'pixel'`
+   * (default) the distance asked, `'tick'` one price step up or down (the
+   * pane's `minMove`, a pixel where it declares none) and one bar left or
+   * right, across gaps, whatever the distance. A pinned drawing moves in
+   * pixels either way. Since 2.7.5.
+   */
+  nudge?: 'pixel' | 'tick' | undefined;
+  /**
+   * Which keys make a click on a drawing add it to the selection (or take it
+   * out): `'shift-or-mod'` (default) Shift, Ctrl or Cmd; `'mod'` Ctrl or Cmd
+   * only, and a Shift click then replaces the selection. Since 2.7.5.
+   */
+  selectAdditive?: 'shift-or-mod' | 'mod' | undefined;
+  /**
+   * Whether a click inside a filled shape picks it (default true). False
+   * leaves only its outline as a target, unless its tool sets
+   * `DrawingTool.hitInterior`. Since 2.7.5.
+   */
+  hitInteriors?: boolean | undefined;
+  /** How far from a drawing's line a click still picks it, in media px (default 6; touch scales it). Since 2.7.5. */
+  hitTolerance?: number | undefined;
+  /**
+   * Whether a click selects a locked drawing (default false: the click goes
+   * through). Selected, it still does not move, nudge, delete or erase, and
+   * shows no handles; the toolbar's lock button unlocks it. Since 2.7.5.
+   */
+  lockedSelectable?: boolean | undefined;
+  /**
+   * CSS cursors over drawings: `body` (default `'move'`), `handle` (default
+   * `'grabbing'`; a tool's own handle cursor, such as a rectangle edge's
+   * resize, still wins) and `dragging`, while one is held (default: the one
+   * it was grabbed with). Since 2.7.5.
+   */
+  cursors?: DrawingCursors | undefined;
+  /**
    * The pointer gestures a held modifier key starts, each on unless set to
    * false here, for a host whose own chart gestures already use that key.
    * `setOptions` merges it flag by flag.
@@ -223,8 +312,10 @@ export interface DrawingGestureOptions {
    * selection is copied, as a plain drag would move it, and each copy is the
    * user's own drawing, with no policy and no link lineage. A copy waits for
    * the pointer to travel three pixels, so a jitter leaves none behind.
+   * `'mod'` (since 2.7.5) copies on Ctrl or Cmd instead, and Alt then moves;
+   * `true` is `'alt'`.
    */
-  dragCopy?: boolean;
+  dragCopy?: boolean | 'alt' | 'mod';
 }
 
 /** How `DrawingController.setTool` arms a tool. */
@@ -268,6 +359,11 @@ export interface DrawingChangeEvent {
 export interface DrawingEvent {
   drawing: Drawing;
   history?: true | undefined;
+  /**
+   * On `draw:add` only: the user completed this drawing with a tool. A paste,
+   * a duplicate, an undo or redo and a host's `add` leave it out. Since 2.7.5.
+   */
+  placed?: true | undefined;
 }
 
 /** Payload of `draw:copy`, `draw:cut`, `draw:paste` and `draw:preview`. */

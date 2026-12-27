@@ -27,7 +27,7 @@ import { chromeIconSvg, CHROME_ICON_STROKE } from 'openalgo-charts/draw';
 import type { SettingsField } from 'openalgo-charts/draw';
 import { boxIn, glyph, h, type OverlayOptions } from './context';
 import { widgetText, type WidgetTranslationOptions } from './localization';
-import { createColorPicker, type ColorPickerOptions } from './color-picker';
+import { createColorPicker, type ColorPickerLook, type ColorPickerOptions } from './color-picker';
 import { inputStates } from './input-conditions';
 
 // ── the unified control model ─────────────────────────────────────────────
@@ -65,6 +65,8 @@ export interface FormControl extends IndicatorInputPresentation {
   } | undefined;
   /** `custom` only: what the dialog renders in the control column. */
   custom?: string | undefined;
+  /** `boolean` only: a pressed button showing this text (TradingView's B and I) in place of a switch. Since 2.7.5. */
+  toggle?: string | undefined;
 }
 
 type FormValues = Readonly<Record<string, unknown>>;
@@ -73,6 +75,8 @@ export interface FormOptions extends WidgetTranslationOptions {
   values: FormValues;
   /** Shared overlay owner for nested colour pickers. */
   openOverlay?: ColorPickerOptions['openOverlay'];
+  /** How its colour pickers look. Since 2.7.5. */
+  colorPicker?: ColorPickerLook | undefined;
   /** Every edit, with the value in the control's declared type. */
   onChange(key: string, value: unknown): void;
   /**
@@ -244,6 +248,13 @@ const DRAWING_GROUP_LABELS: Readonly<Record<string, string>> = {
   line: 'Line', fill: 'Fill', text: 'Text', levels: 'Levels', behavior: 'Behavior',
 };
 
+/** The row the text colour, size and font share with bold and italic. */
+const TEXT_FONT_ROW = 'text-font';
+const TEXT_TOGGLES: Readonly<Record<string, { toggle: string; inline: string }>> = {
+  'text.bold': { toggle: 'B', inline: TEXT_FONT_ROW },
+  'text.italic': { toggle: 'I', inline: TEXT_FONT_ROW },
+};
+
 /**
  * Draw-tier fields. `lineStyle` is a select with a fixed option list, an
  * `opacity` is a slider read in percent, `levels` is left to the dialog (the
@@ -257,20 +268,21 @@ export function controlsFromFields(fields: readonly SettingsField[], translation
     const base = { key: f.path, label: f.label, group };
     switch (f.kind) {
       case 'color':
-        out.push({ ...base, kind: 'color' });
+        out.push({ ...base, kind: 'color', ...(f.path === 'text.color' ? { inline: TEXT_FONT_ROW } : {}) });
         break;
       case 'number':
-        out.push({ ...base, kind: 'number', min: f.min, max: f.max, step: f.step });
+        out.push({ ...base, kind: 'number', min: f.min, max: f.max, step: f.step, ...(f.path === 'text.fontSize' ? { inline: TEXT_FONT_ROW } : {}) });
         break;
       case 'opacity':
         out.push({ ...base, kind: 'opacity' });
         break;
       case 'boolean':
-        out.push({ ...base, kind: 'boolean' });
+        out.push({ ...base, kind: 'boolean', ...TEXT_TOGGLES[f.path] });
         break;
       case 'select':
       case 'lineStyle':
-        out.push(f.options === undefined ? { ...base, kind: 'text' } : { ...base, kind: 'select', options: f.options });
+        out.push(f.options === undefined ? { ...base, kind: 'text' }
+          : { ...base, kind: 'select', options: f.options, ...(f.path === 'text.fontFamily' ? { inline: TEXT_FONT_ROW } : {}) });
         break;
       case 'text':
         out.push({ ...base, kind: f.path === 'text.value' ? 'multiline' : 'text' });
@@ -710,6 +722,29 @@ interface Member {
 
 const activeForms = new WeakMap<HTMLElement, () => void>();
 
+/** A boolean's switch: a checkbox. */
+function checkbox(doc: Document, value: unknown, onChange: (on: boolean) => void): { control: HTMLInputElement; read(): boolean; write(v: unknown): void } {
+  const control = el(doc, 'input');
+  control.type = 'checkbox';
+  control.checked = value === true;
+  control.addEventListener('change', () => onChange(control.checked));
+  return { control, read: () => control.checked, write: (v) => { control.checked = v === true; } };
+}
+
+/** A `toggle` boolean: a button whose pressed state is the value, named by its label for assistive technology. */
+function toggleButton(doc: Document, text: string, label: string, value: unknown, onToggle: (on: boolean) => void):
+  { control: HTMLButtonElement; read(): boolean; write(v: unknown): void } {
+  const control = el(doc, 'button', 'oac-toggle', text);
+  control.type = 'button';
+  control.setAttribute('aria-label', label);
+  control.dataset.toggle = text;
+  const write = (v: unknown): void => { control.setAttribute('aria-pressed', String(v === true)); };
+  const read = (): boolean => control.getAttribute('aria-pressed') === 'true';
+  write(value);
+  control.addEventListener('click', () => { write(!read()); onToggle(read()); });
+  return { control, read, write };
+}
+
 /**
  * Render `controls` into `host` (emptied first). Rows sit under small
  * uppercase group headers; a boolean sits in the switch column in front of its
@@ -803,12 +838,8 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         break;
       }
       case 'boolean': {
-        const input = el(doc, 'input');
-        input.type = 'checkbox';
-        input.checked = value === true;
-        input.addEventListener('change', () => emit(key, input.checked));
-        ctl = input;
-        b = { key, control: input, read: () => input.checked, write: (v) => { input.checked = v === true; }, title: plain };
+        const t = spec.toggle !== undefined ? toggleButton(doc, spec.toggle, spec.label, value, (on) => emit(key, on)) : checkbox(doc, value, (on) => emit(key, on));
+        ctl = t.control; b = { key, ...t, title: plain };
         break;
       }
       case 'number': {
@@ -844,7 +875,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
       }
       case 'color': {
         const picker = createColorPicker(doc, {
-          id: idFor(key), label: spec.label, value, live: opts.live, translate: opts.translate,
+          ...opts.colorPicker, id: idFor(key), label: spec.label, value, live: opts.live, translate: opts.translate,
           openOverlay: opts.openOverlay, onChange: next => emit(key, next),
         });
         disposers.push(picker.destroy);
@@ -998,7 +1029,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
       bound.push(f.b);
       const item = el(doc, 'span', 'oac-inline__item');
       item.dataset.key = c.key;
-      if (c.kind === 'boolean') { item.appendChild(f.ctl); item.appendChild(label); }
+      if (c.kind === 'boolean') item.append(...(c.toggle === undefined ? [f.ctl, label] : [f.ctl])); // a B or I names itself
       else { item.appendChild(label); item.appendChild(f.ctl); }
       inline.ctl.appendChild(item);
       errorLine(c.key, f.b, inline.row);

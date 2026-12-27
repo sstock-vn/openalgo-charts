@@ -72,6 +72,22 @@ export interface ViewportPoint {
 }
 
 /**
+ * How far, in media px, each magnet reaches: `weak` defaults to
+ * 8, `strong` to no limit. Since 2.7.5.
+ */
+export interface MagnetRadius {
+  weak?: number | undefined;
+  strong?: number | undefined;
+}
+
+/** CSS cursors over drawings (`DrawingControllerOptions.cursors`). Since 2.7.5. */
+export interface DrawingCursors {
+  body?: string | undefined;
+  handle?: string | undefined;
+  dragging?: string | undefined;
+}
+
+/**
  * How new anchors snap to the bar under the cursor. `weak` snaps only when an
  * O/H/L/C sits within a few pixels of the pointer, so a click on empty space
  * lands where it was made; `strong` always takes the nearest of the four.
@@ -156,6 +172,59 @@ export interface DrawingStyle {
   showStats?: boolean;
   /** Brush: let pen pressure drive the stroke width. */
   pressure?: boolean;
+  /**
+   * Horizontal line and ray: where the price reads. `'pane'` (default) on
+   * the line, `'axis'` as a tag in the price axis in the line's colour,
+   * `'none'` nowhere. Since 2.7.5.
+   */
+  priceTag?: 'pane' | 'axis' | 'none';
+  /** Vertical line: a date pill on the time axis in the line's colour. Since 2.7.5. */
+  showTime?: boolean;
+  /** Parallel channel: a line halfway between its two lines, as TradingView's. Default false. Since 2.7.5. */
+  midline?: boolean;
+  /** The midline's dash. Default `'dashed'`. Since 2.7.5. */
+  midlineStyle?: 'solid' | 'dashed' | 'dotted';
+  /** The midline's width in px. Default 1. Since 2.7.5. */
+  midlineWidth?: number;
+  /** Fib retracement and extension: where ratio 0 sits, the leg's start (default) or its end. Since 2.7.5. */
+  levelsFrom?: 'start' | 'end';
+  /** Fib levels' text: `'percent'` (default, 23.6%) or `'ratio'` (0.236). Since 2.7.5. */
+  levelLabel?: 'percent' | 'ratio';
+  /** Fib levels' price: `'after'` the text (default), in `'parens'`, or `'none'`. Since 2.7.5. */
+  levelPrice?: 'after' | 'parens' | 'none';
+  /** Fib labels: `'inside'` the ladder (default) or `'left'` of it, ending at its left edge. Since 2.7.5. */
+  levelLabelSide?: 'inside' | 'left';
+  /** Fib trend leg's dash. Default the drawing's line style. Since 2.7.5. */
+  legStyle?: 'solid' | 'dashed' | 'dotted';
+  /** Fib trend leg's colour. Default the drawing's colour. Since 2.7.5. */
+  legColor?: string;
+  /** Brush and highlighter: the spline through the samples. `'uniform'` (default) or `'centripetal'`, which cannot overshoot, so a straight drag stays straight. Since 2.7.5. */
+  curve?: 'uniform' | 'centripetal';
+}
+
+/**
+ * How a selection looks: its marks on the axes and its handles. Every key
+ * defaults to the look before the option existed. Since 2.7.5.
+ */
+export interface DrawingSelectionStyle {
+  /** Tag each anchor's price and time of a selected drawing on the axes, with a band between. Default false. */
+  axisMarks?: boolean;
+  /** The tags' fill. Default the theme's line colour. */
+  markFill?: string;
+  /** The tags' text. Default the theme's last-price text colour. */
+  markInk?: string;
+  /** The bands' fill. Default `markFill` at 15% opacity. */
+  bandFill?: string;
+  /** Handle radius in px. Default 5. */
+  handleRadius?: number;
+  /** Handle fill. Default the theme background. */
+  handleFill?: string;
+  /** Handle outline. Default the theme's line colour. */
+  handleStroke?: string;
+  /** Handle outline width in px. Default 1.5. */
+  handleStrokeWidth?: number;
+  /** A soft ring behind the handle under the pointer, or null for none (default). */
+  hoverHalo?: string | null;
 }
 
 /**
@@ -206,6 +275,25 @@ export interface DrawingIntervalRange {
   from?: string;
   /** The longest interval the drawing is shown on. */
   to?: string;
+  /** Absent on a range: set only on the units form. */
+  units?: undefined;
+}
+
+/** A unit of chart interval, as TradingView's Visibility rows list them. Since 2.7.5. */
+export type IntervalUnit = 'tick' | 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month';
+
+/**
+ * Visibility per interval unit (document version 4): per unit, `false` hides
+ * the drawing at every count, a range shows it at the counts inside (ends
+ * included), and an absent unit shows it at every count. A volume interval
+ * is no unit, so it never hides a drawing. See `src/draw/interval-units.ts`.
+ * Since 2.7.5.
+ */
+export interface DrawingIntervalUnits {
+  units: Partial<Record<IntervalUnit, false | { from?: number; to?: number }>>;
+  /** Absent on the units form, so a reader of a range's ends compiles against either. */
+  from?: undefined;
+  to?: undefined;
 }
 
 export interface Drawing {
@@ -247,7 +335,7 @@ export interface Drawing {
    * on the chart: it is not painted, hit-tested, boxed or erased there, and
    * the object inventory marks it. `visible` stays the user's own switch.
    */
-  intervals?: DrawingIntervalRange;
+  intervals?: DrawingIntervalRange | DrawingIntervalUnits;
   /**
    * Paint order. Below zero paints under the series, at or above zero paints
    * over it. Ties break by array order, so two drawings at 0 paint in the
@@ -301,7 +389,7 @@ export type DrawingPatch = Partial<Pick<Drawing,
      * The intervals to show the drawing on, replacing any range it had, or
      * null (or a range with neither end) to show it on every interval.
      */
-    intervals?: DrawingIntervalRange | null;
+    intervals?: DrawingIntervalRange | DrawingIntervalUnits | null;
   };
 
 /**
@@ -315,7 +403,7 @@ export type DrawingStackTarget = { drawing: string } | { entry: string };
  * {@link Drawing} changes in a way an earlier build would lose. A document is
  * written as the lowest version that holds it (see {@link DrawingsDocument}).
  */
-export const DRAWING_STATE_VERSION = 3;
+export const DRAWING_STATE_VERSION = 4;
 
 /** A named set of drawing ids. A drawing belongs to at most one group. */
 export interface DrawingGroup {
@@ -330,11 +418,12 @@ export interface DrawingGroup {
  */
 export interface DrawingsDocument {
   /**
-   * 3 when a drawing carries an interval range, else 2: the lowest version
-   * that holds the content, so an earlier build reads a document without a
-   * range exactly as it wrote one.
+   * 4 when a drawing carries visibility per interval unit, 3 when one
+   * carries an interval range, else 2: the lowest version that holds the
+   * content, so an earlier build reads a document without them exactly as it
+   * wrote one.
    */
-  version: 2 | 3;
+  version: 2 | 3 | 4;
   drawings: Drawing[];
   groups?: DrawingGroup[];
 }
@@ -355,6 +444,41 @@ export interface DrawContext {
   selected: boolean;
   /** Format a price the way the pane's axis does. */
   formatPrice(price: number): string;
+  /**
+   * The host's words for a text the tool prints (`DrawingControllerOptions.text`),
+   * or undefined for the tool's English. Since 2.7.5.
+   */
+  text?(key: DrawingTextKey, vars: Readonly<Record<string, string>>): string | undefined;
+}
+
+/**
+ * A text the drawing tier prints that a host may reword: the position tools'
+ * header (`direction`, `rr`), target and stop (`amount`, `percent`, `price`,
+ * `rr`) and the loss and size line (`money`, `qty`, `rr`); the measure's
+ * change (`change`, `percent`, `ticks`, empty without a price step), span
+ * (`bars`, `span`, `days`, `hours`, `minutes`) and volume (`volume`). A line
+ * break in the host's text starts a new line of the label. Since 2.7.5.
+ */
+export type DrawingTextKey = 'position.header' | 'position.target' | 'position.stop' | 'position.footer'
+  | 'measure.change' | 'measure.span' | 'measure.volume';
+
+/** One handle a tool offers (`DrawingTool.handles`). Since 2.7.5. */
+export interface DrawingHandle {
+  at: ScreenPoint;
+  cursor?: string;
+}
+
+/**
+ * A label's box in media px: its centre, its size before turning, the turn in
+ * radians (clockwise, 0 for level text) and how its lines align. Since 2.7.5.
+ */
+export interface LabelFrame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  angle: number;
+  align: 'left' | 'center' | 'right';
 }
 
 export interface HitContext {
@@ -383,6 +507,8 @@ export interface ExpandContext {
    */
   toPixel?(p: DrawingPoint): ScreenPoint | null;
   fromPixel?(at: ScreenPoint): DrawingPoint | null;
+  /** The placing pane's price step (its scale's `minMove`), when it declares one. Since 2.7.5. */
+  tickSize?: number | undefined;
 }
 
 /** Coordinate maps use the same pane and logical time axis as the rendered drawing. */
@@ -468,6 +594,11 @@ export interface DrawingTool {
    */
   freehand?: boolean;
   /**
+   * A click inside this tool's filled shape still picks it when the
+   * controller's `hitInteriors` is false. Since 2.7.5.
+   */
+  hitInterior?: boolean;
+  /**
    * Paint the tool itself while it is placed, from its second anchor on, in
    * place of the dashed guide every other multi-anchor tool shows. Declare it
    * only when `draw` paints whatever anchors it is given, from two up to
@@ -505,6 +636,46 @@ export interface DrawingTool {
    * of it, so the other anchors stay where they are.
    */
   bounds?(pts: readonly ScreenPoint[], drawing: Drawing): { x0: number; y0: number; x1: number; y1: number };
+  /**
+   * Where the drawing's label sits at `pts` (media px), for an editor laid
+   * over it. Reported for an empty label too: that is where one opens. A tool
+   * without it has no label to edit in place. Since 2.7.5.
+   */
+  labelFrame?(pts: readonly ScreenPoint[], drawing: Drawing): LabelFrame;
+  /**
+   * The prices and times the drawing marks on the axes when selected (see
+   * `DrawingSelectionStyle.axisMarks`), and with `priceTag: 'axis'` or
+   * `showTime`. Default every anchor's price and time; a horizontal line
+   * names its price only, a vertical line its time only. Since 2.7.5.
+   *
+   * `priceColors`, beside `prices`, fills a selected drawing's tag in that
+   * colour instead of the selection's (`undefined` keeps the selection's):
+   * a position's target, entry and stop in their zones' colours. `theme` is
+   * the chart's, for a colour that defaults to one of its own.
+   */
+  axisAnchors?(drawing: Drawing, theme: PrimitiveRenderContext['theme']): { prices: number[]; times: number[]; priceColors?: ReadonlyArray<string | undefined> };
+  /**
+   * Every handle the drawing offers at `pts` (its anchors in media px), in
+   * order: the first `points.length` are its anchors, where they are; any
+   * after them are virtual (a box's other corners, its mid-edges), dragged
+   * through `dragHandle`. `cursor` is the CSS cursor over one. Without it
+   * there is one handle per anchor. Asked only of a data-space drawing: a
+   * pinned one keeps its anchor handles. Since 2.7.5.
+   */
+  handles?(pts: readonly ScreenPoint[], drawing: Drawing): DrawingHandle[];
+  /**
+   * Where anchor `index` lands when the pointer places it at `at` or drags its
+   * handle there, in media px; `pts` are the anchors before it. For a tool
+   * whose anchor means something other than where it was clicked: the
+   * channel's third anchor stores an offset at the base's midpoint, so it
+   * lands on that column with the parallel through the pointer. Pure. Since 2.7.5.
+   */
+  landAnchor?(index: number, at: ScreenPoint, pts: readonly ScreenPoint[]): ScreenPoint;
+  /**
+   * The anchors after virtual handle `index` (one past the anchors) is
+   * dragged to `to`, from the anchors as the drag found them. Pure. Since 2.7.5.
+   */
+  dragHandle?(index: number, to: DrawingPoint, points: readonly DrawingPoint[], drawing: Drawing): DrawingPoint[];
   /**
    * Turn the anchors actually clicked into the full anchor set. Lets a tool drop
    * a complete, immediately editable default from fewer clicks: the position
@@ -583,11 +754,13 @@ export type ToolAnchors<N extends number, V extends boolean = false> =
  * anchor set (layer.ts, `toolBounds`).
  */
 export type AnchoredTool<N extends number, V extends boolean = false> =
-  Omit<DrawingTool, 'points' | 'viewport' | 'expand' | 'bounds' | 'draw' | 'distance'> & {
+  Omit<DrawingTool, 'points' | 'viewport' | 'expand' | 'bounds' | 'labelFrame' | 'handles' | 'draw' | 'distance'> & {
     points: N;
     viewport?: V;
     expand?(clicked: AtLeast<DrawingPoint, N>, ctx: ExpandContext): DrawingPoint[];
     bounds?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): { x0: number; y0: number; x1: number; y1: number };
+    labelFrame?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): LabelFrame;
+    handles?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): DrawingHandle[];
     draw(c: DrawContext & ToolAnchors<N, V>): void;
     distance(x: number, y: number, c: HitContext & ToolAnchors<N, V>): number | null;
   };

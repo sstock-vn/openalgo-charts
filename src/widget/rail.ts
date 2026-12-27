@@ -22,18 +22,23 @@ import {
   iconSprite, iconUse, chromeIconSvg, toolCursor, DRAWING_TOOL_ICONS,
   type MagnetMode,
 } from 'openalgo-charts/draw';
-import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type WidgetContext } from './context';
+import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type TipSpec, type WidgetContext } from './context';
 import { commandChord } from './keymap';
 import { chromeGlyph } from './form';
 import { openMenu, type MenuRow } from './menu';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
-import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs } from './rail-controls';
+import { mountFavoritesBar } from './favorites-bar';
+import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs, type RailTip } from './rail-controls';
 import { railCursors } from './rail-cursors';
 
 export const MAGNET_MODES: readonly MagnetMode[] = ['off', 'weak', 'strong'];
 
 export interface RailGroupItem { head?: string; tool?: string }
-export interface RailGroup { id?: string; title?: string; items?: RailGroupItem[]; sep?: boolean }
+export interface RailGroup {
+  id?: string; title?: string; items?: RailGroupItem[]; sep?: boolean;
+  /** The group's list width in CSS pixels, over `RailFlyoutStyle.maxWidth`. Since 2.7.5. */
+  width?: number;
+}
 
 /**
  * Rail groups. Only registered tools are shown, so a build that predates a
@@ -143,6 +148,14 @@ export interface RailOptions {
    * cursor, which the engine owns for its own hover hints.
    */
   cursorTarget?: HTMLElement;
+  /**
+   * The `'zoom'` control's box takes prices as well as time: the drag draws a
+   * rectangle, and its release fits both its span of bars and its prices to
+   * the plot, turning the price axis' auto-fit off; a zoom out puts the axis
+   * back as it was. Default false: the box spans the plot's height and only
+   * the time axis zooms. Since 2.7.5.
+   */
+  zoomPrice?: boolean;
   /** The groups, in order, in place of `RAIL_GROUPS`. Unregistered tools drop out, and a group left empty with them. */
   groups?: readonly RailGroup[];
   /**
@@ -152,6 +165,26 @@ export interface RailOptions {
    * comes after it there.
    */
   controls?: readonly RailControl[];
+  /**
+   * False drops the dot that marks the magnet's mode on its button (weak a
+   * ring, strong a disc), as TradingView's rail; the mode still shows in its
+   * menu. Default true. Since 2.7.5.
+   */
+  modeMarks?: boolean;
+  /**
+   * The rail's tips: `layout` `'inline'` puts the second line beside the
+   * name (default `'stacked'`), `chord: false` leaves the chord out (default
+   * true), and `hint` words the second line for a tool, as TradingView's
+   * "Click and drag" hints; undefined keeps the rail's own. Since 2.7.5.
+   */
+  tips?: RailTipOptions;
+  /**
+   * True puts the starred tools in a floating bar over the chart, as
+   * TradingView's favourites toolbar, instead of pinning them in the rail;
+   * its grip drags it, the `'favorites-bar'` control shows and hides it, and
+   * both are kept in the rail's preferences. Default false. Since 2.7.5.
+   */
+  favoritesBar?: boolean;
   /** What the `'objects'` control opens. The widget passes its objects list. */
   onObjects?: () => void;
   /** Sizes in CSS pixels. Default: the built-in compact rail. */
@@ -162,8 +195,22 @@ export interface RailOptions {
    * single cursor button.
    */
   cursors?: boolean;
+  /**
+   * The cursor over the chart while a tool is armed: `'tool'` (default) the
+   * tool's own glyph, `'crosshair'` the plain cross. Since 2.7.5.
+   */
+  armedCursor?: 'tool' | 'crosshair';
   /** The look of a group's list. Default: the built-in compact list. */
   flyout?: RailFlyoutStyle;
+  /** The rail's own colours and the rule under the cursor. Default: the theme's. Since 2.7.5. */
+  look?: RailLook;
+  /**
+   * How a group button shows it holds a list: `'corner'` (default) a notch in
+   * its corner and a chevron there on hover, `'hover-strip'` no notch and an
+   * 11 by 34 px strip down its right edge on hover, its chevron turned while
+   * the list is open. Since 2.7.5.
+   */
+  flyoutArrow?: 'corner' | 'hover-strip';
   /**
    * The chord a tip and a list row show for a tool, by tool id, in place of
    * the one that arms it: for a host whose key for the tool does something
@@ -189,26 +236,79 @@ export interface RailFlyoutStyle {
   headRules?: boolean;
   activeBackground?: string;
   activeColor?: string;
+  /** Space between the rail and the list. Default 6. Since 2.7.5. */
+  offset?: number;
+  /** The list's top relative to its button's, then held inside the widget. Default 0. Since 2.7.5. */
+  offsetY?: number;
+  /** Corner radius in CSS pixels. Since 2.7.5. */
+  radius?: number;
+  /** CSS values for the list's `box-shadow`, `border` and `background`. Since 2.7.5. */
+  shadow?: string;
+  border?: string;
+  background?: string;
+}
+
+/** {@link RailOptions.look}: CSS colours; the active ones dress an armed or switched-on button. */
+export interface RailLook {
+  background?: string;
+  activeBackground?: string;
+  activeColor?: string;
+  activeBorder?: string;
+  /** A button's background under the pointer. Since 2.7.5. */
+  hoverBackground?: string;
+  /** The rule under the cursor button. Default true. */
+  cursorSeparator?: boolean;
+}
+
+/** {@link RailOptions.tips}. */
+export interface RailTipOptions {
+  layout?: 'stacked' | 'inline';
+  chord?: boolean;
+  hint?: (tool: string) => string | undefined;
+}
+
+/** A rail button's tip source shaped by {@link RailOptions.tips}; the spec itself without options. */
+function shapeRailTip(tip: () => RailTip | null, o: RailTipOptions | undefined): () => TipSpec | null {
+  if (o === undefined) return tip;
+  return () => {
+    const spec = tip();
+    if (spec === null) return null;
+    const { tool, ...rest } = spec;
+    const hint = tool === undefined ? undefined : o.hint?.(tool);
+    return { ...rest, ...(o.chord === false ? { chord: undefined } : {}), ...(hint === undefined ? {} : { sub: hint }), layout: o.layout ?? 'stacked' };
+  };
 }
 
 /** The host's list style as the custom properties the list's rules read, on the list itself: it lives in the overlay, not the rail. */
-function styledFlyout(el: HTMLElement, s: RailFlyoutStyle | undefined): HTMLElement {
-  if (s === undefined) return el;
-  const px: Array<[string, number | undefined]> = [['row-h', s.rowHeight], ['font', s.fontSize], ['pad', s.padding], ['row-pad', s.rowPadding], ['row-r', s.rowRadius], ['glyph', s.glyph], ['max-w', s.maxWidth]];
+function styledFlyout(el: HTMLElement, s: RailFlyoutStyle = {}, width?: number): HTMLElement {
+  const px: Array<[string, number | undefined]> = [
+    ['row-h', s.rowHeight], ['font', s.fontSize], ['pad', s.padding], ['row-pad', s.rowPadding], ['row-r', s.rowRadius], ['glyph', s.glyph],
+    ['max-w', s.maxWidth], ['r', s.radius], ['w', width],
+  ];
   for (const [name, v] of px) if (v !== undefined) el.style.setProperty(`--oac-fly-${name}`, `${v}px`);
-  if (s.activeBackground !== undefined) el.style.setProperty('--oac-fly-on-bg', s.activeBackground);
-  if (s.activeColor !== undefined) el.style.setProperty('--oac-fly-on-tx', s.activeColor);
+  const css: Array<[string, string | undefined]> = [['on-bg', s.activeBackground], ['on-tx', s.activeColor], ['shadow', s.shadow], ['bd', s.border], ['bg', s.background]];
+  for (const [name, v] of css) if (v !== undefined) el.style.setProperty(`--oac-fly-${name}`, v);
   if (s.headRules === true) el.classList.add('oac-fly--rules');
+  // A group's width is the list's outer width, border and padding inside it.
+  if (width !== undefined) el.style.boxSizing = 'border-box';
   return el;
 }
 
 /**
  * One entry of `RailOptions.controls`: a built-in control by name, a tool's
- * own button (`{ tool }`), a separator (`'|'`) or a spacer (`'~'`).
+ * own button (`{ tool }`), a separator (`'|'`) or a spacer (`'~'`). A tool
+ * button's `label` (since 2.7.5) replaces the tool's name in that button's
+ * tip and accessible name only; the tool lists keep the tool's own name.
+ * `ruler: true` (since 2.7.5) on `{ tool: 'measure' }` makes the button arm
+ * the controller's ruler mode (`DrawingController.setRuler`), a temporary
+ * measure that is never a drawing, in place of the measure shape.
  */
 export type RailControl =
-  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | { tool: string }
-  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out';
+  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | RailToolControl
+  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out' | 'favorites-bar';
+
+/** A tool's own button in `RailOptions.controls` (see {@link RailControl}). */
+export interface RailToolControl { tool: string; label?: string; ruler?: boolean }
 
 export interface RailMetrics {
   /** The rail's width. */
@@ -221,13 +321,22 @@ export interface RailMetrics {
 
 const DEFAULT_CONTROLS: readonly RailControl[] = ['magnet', 'stay', '|', 'lock', 'hide', 'delete', '|', 'undo', 'redo', '|', 'collapse'];
 
-/** The host's sizes as the custom properties the rail's rules read, on the rail itself. */
-function applyRailMetrics(host: HTMLElement, m: RailMetrics | undefined): void {
-  const set = (name: string, px: number | undefined): void => { if (px !== undefined) host.style.setProperty(`--oac-rail-${name}`, `${px}px`); };
-  set('w', m?.width);
-  set('btn-w', m?.buttonWidth);
-  set('btn-h', m?.buttonHeight);
-  set('glyph', m?.glyph);
+/** The host's sizes, colours and arrow as the custom properties and classes the rail's rules read, on the rail itself. */
+function applyRailLook(host: HTMLElement, o: RailOptions): void {
+  const set = (name: string, v: string | undefined): void => { if (v !== undefined) host.style.setProperty(`--oac-rail-${name}`, v); };
+  const px = (v: number | undefined): string | undefined => (v === undefined ? undefined : `${v}px`);
+  const m = o.metrics, look = o.look;
+  set('w', px(m?.width));
+  set('btn-w', px(m?.buttonWidth));
+  set('btn-h', px(m?.buttonHeight));
+  set('glyph', px(m?.glyph));
+  set('bg', look?.background);
+  set('on-bg', look?.activeBackground);
+  set('on-tx', look?.activeColor);
+  set('on-bd', look?.activeBorder);
+  set('hover-bg', look?.hoverBackground);
+  host.classList.toggle('oac-rail--flat', look?.cursorSeparator === false);
+  host.classList.toggle('oac-rail--strip', o.flyoutArrow === 'hover-strip');
 }
 
 /**
@@ -252,6 +361,14 @@ function removeAllRows(ctx: WidgetContext, refresh: () => void): MenuRow[] {
   ];
 }
 
+/** The `'objects'` control, or undefined when the host gave nothing for it to open. */
+function objectsButton(ctx: WidgetContext, open: (() => void) | undefined, makeBtn: (spec: RailBtnSpec) => HTMLButtonElement): HTMLButtonElement | undefined {
+  return open === undefined ? undefined : makeBtn({
+    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(ctx.document, 'panels'),
+    tip: () => ({ title: widgetText(ctx, 'Objects'), side: 'right' }), onClick: () => open(),
+  });
+}
+
 /**
  * Append the controls in `order`, each marked with its name. A built-in one
  * comes from `button`, a tool's from `tool`; either may decline (no objects
@@ -259,15 +376,26 @@ function removeAllRows(ctx: WidgetContext, refresh: () => void): MenuRow[] {
  */
 function layoutControls(
   doc: Document, box: HTMLElement, order: readonly RailControl[],
-  button: (name: string) => HTMLElement | undefined, tool: (id: string) => HTMLElement | null,
+  button: (name: string) => HTMLElement | undefined, tool: (c: RailToolControl) => HTMLElement | null,
 ): void {
   for (const c of order) {
     if (c === '|' || c === '~') { box.appendChild(h(doc, 'div', c === '|' ? 'oac-rail__sep' : 'oac-rail__spacer', c === '|' ? { role: 'separator' } : {})); continue; }
-    const el = typeof c === 'object' ? tool(c.tool) : button(c);
+    const el = typeof c === 'object' ? tool(c) : button(c);
     if (el === null || el === undefined) continue;
     if (typeof c === 'string') el.dataset.control = c;
     box.appendChild(el);
   }
+}
+
+/** The ruler control: arms ruler mode and shows it pressed while the mode is on. */
+function rulerButton(ctx: WidgetContext, makeBtn: (spec: RailBtnSpec) => HTMLButtonElement, tip: () => RailTip, offs: Array<() => void>): HTMLButtonElement {
+  const draw = ctx.draw;
+  const b = makeBtn({ cls: 'oac-rail__ruler', glyphEl: toolGlyph(ctx.document, 'measure'), tip, onClick: () => { draw.setRuler(!draw.ruling()); } });
+  b.dataset.ruler = 'measure';
+  const sync = (): void => { b.classList.toggle('is-on', draw.ruling()); b.setAttribute('aria-pressed', String(draw.ruling())); };
+  sync();
+  offs.push(ctx.chart.on('draw:ruler', sync));
+  return b;
 }
 
 export interface RailHandle {
@@ -514,7 +642,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const armCursor = (tool: string | null): void => {
     const target = opts.cursorTarget;
     if (!target) return;
-    if (tool !== null && DRAWING_TOOL_ICONS[tool] !== undefined) target.style.setProperty('--oac-tool-cursor', toolCursor(tool));
+    if (tool !== null && opts.armedCursor === 'crosshair') target.style.setProperty('--oac-tool-cursor', 'crosshair');
+    else if (tool !== null && DRAWING_TOOL_ICONS[tool] !== undefined) target.style.setProperty('--oac-tool-cursor', toolCursor(tool));
     else target.style.removeProperty('--oac-tool-cursor');
   };
 
@@ -562,8 +691,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   };
 
   // ── building ─────────────────────────────────────────────────────────
-  host.classList.add('oac-rail');
-  applyRailMetrics(host, opts.metrics);
+  host.classList.add('oac-rail', ...(opts.modeMarks === false ? ['oac-rail--plain-modes'] : []));
+  applyRailLook(host, opts);
   host.setAttribute('role', 'toolbar');
   host.setAttribute('aria-orientation', 'vertical');
   host.setAttribute('aria-label', widgetText(ctx, 'Drawing tools'));
@@ -572,7 +701,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     const b = h(doc, 'button', 'oac-rail__btn' + (spec.cls ? ' ' + spec.cls : ''), { type: 'button' });
     b.tabIndex = -1;
     b.appendChild(spec.glyphEl);
-    ctx.tips.attach(b, spec.tip, TIP_DWELL_MS);
+    ctx.tips.attach(b, shapeRailTip(spec.tip, opts.tips), TIP_DWELL_MS);
     b.addEventListener('click', (e) => { if (!b.classList.contains('is-off')) spec.onClick(e as MouseEvent); });
     if (spec.onContext) {
       b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); spec.onContext?.(e as MouseEvent); });
@@ -601,13 +730,13 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__tool oac-rail__fav',
       glyphEl: toolGlyph(doc, id),
       // Its name is not the group button's, which may show the same tool.
-      tip: () => ({ title: widgetText(ctx, '{name} (pinned)', { name: translatedTool(id) }), chord: chordOf(id), sub: widgetText(ctx, 'Pinned. Right-click to unpin'), side: 'right' }),
+      tip: () => ({ title: widgetText(ctx, '{name} (pinned)', { name: translatedTool(id) }), tool: id, chord: chordOf(id), sub: widgetText(ctx, 'Pinned. Right-click to unpin'), side: 'right' }),
       onClick: (e) => {
         if (e.detail >= 2 && !prefs.stay) { hold(id); return; }
         setDrawLock(false);
         arm(id);
       },
-      onContext: () => openRailMenu(b, [{ label: widgetText(ctx, 'Unpin from rail'), icon: 'star', onSelect: () => toggleFavorite(id, false) }]),
+      onContext: () => openRailMenu(b, [{ label: widgetText(ctx, opts.favoritesBar === true ? 'Remove from favorites' : 'Unpin from rail'), icon: 'star', onSelect: () => toggleFavorite(id, false) }]),
     });
     b.dataset.tools = id;
     return b;
@@ -624,7 +753,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__tool oac-rail__group',
       glyphEl: toolGlyph(doc, lastOf(g) ?? tools[0]!), // the rail builds a group button only for a group with tools
       tip: () => ({
-        title: translatedTool(lastOf(g)),
+        title: translatedTool(lastOf(g)), tool: lastOf(g) ?? undefined,
         chord: chordOf(lastOf(g)),
         sub: widgetText(ctx, prefs.stay ? '{group}: chevron for the rest' : '{group}: chevron for the rest. Double-click keeps it active', { group: g.title === undefined ? '' : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }),
         side: 'right',
@@ -667,7 +796,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const openGroupFlyout = (g: RailGroup, anchor: HTMLElement, viaKeyboard: boolean): void => {
     closeFlyout();
     ctx.tips.hide();
-    const m = styledFlyout(h(doc, 'div', 'oac-fly', { role: 'menu', 'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }), opts.flyout);
+    const m = styledFlyout(h(doc, 'div', 'oac-fly', { role: 'menu', 'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }), opts.flyout, g.width);
     const armed = draw.activeTool();
     const rows: HTMLElement[] = [];
     for (const it of g.items ?? []) {
@@ -689,7 +818,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       const pinned = isFavorite(tool);
       // One name; the pressed state says pinned.
       const star = h(doc, 'button', 'oac-fly__star', {
-        type: 'button', 'aria-pressed': String(pinned), 'aria-label': widgetText(ctx, 'Pin to rail'),
+        type: 'button', 'aria-pressed': String(pinned), 'aria-label': widgetText(ctx, opts.favoritesBar === true ? 'Add to favorites' : 'Pin to rail'),
       });
       star.tabIndex = -1;
       star.innerHTML = chromeIconSvg(pinned ? 'star-filled' : 'star');
@@ -747,7 +876,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     });
     const first = rows.find((r) => r.getAttribute('aria-checked') === 'true') ?? rows[0] ?? null;
     const close = ctx.openOverlay(m, {
-      anchor, placement: 'beside', edge: host,
+      anchor, placement: 'beside', edge: host, gap: opts.flyout?.offset, offsetY: opts.flyout?.offsetY,
       initialFocus: viaKeyboard ? first : m,
       onClose: () => { if (fly !== null && fly.el === m) fly = null; },
     });
@@ -756,7 +885,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── small context menu ───────────────────────────────────────────────
   // The chrome's own menu, opened beside the rail rather than under a button.
-  const openRailMenu = (anchor: HTMLElement, rows: MenuRow[]): void => {
+  const openRailMenu = (anchor: HTMLElement, rows: ReadonlyArray<MenuRow | string>): void => {
     ctx.tips.hide();
     openMenu(ctx, anchor, rows, { placement: 'beside', edge: host });
   };
@@ -853,19 +982,16 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       onClick: () => { setCollapsed(true); },
     });
     const names: Record<string, string> = { hide: 'eye', delete: 'trash' };
-    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton() : modes.button(name) ?? ctl[names[name] ?? name]), toolControl);
+    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton(ctx, opts.onObjects, makeBtn) : name === 'favorites-bar' ? favBar.control() : modes.button(name) ?? ctl[names[name] ?? name]), toolControl);
     return box;
   };
-  const objectsButton = (): HTMLButtonElement | undefined => (opts.onObjects === undefined ? undefined : makeBtn({
-    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'panels'),
-    tip: () => ({ title: widgetText(ctx, 'Objects'), side: 'right' }), onClick: () => opts.onObjects?.(),
-  }));
   // A tool of its own in the block (a measure, say): a click arms it, another disarms it.
-  const toolControl = (id: string): HTMLButtonElement | null => {
+  const toolControl = ({ tool: id, label, ruler }: RailToolControl): HTMLButtonElement | null => {
     if (!hasDrawingTool(id)) return null;
+    const tip = (): RailTip => ({ title: label ?? translatedTool(id), tool: id, chord: chordOf(id), side: 'right' });
+    if (ruler === true && id === 'measure') return rulerButton(ctx, makeBtn, tip, offs);
     const b = makeBtn({
-      cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id),
-      tip: () => ({ title: translatedTool(id), chord: chordOf(id), side: 'right' }),
+      cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id), tip,
       onClick: () => { setDrawLock(false); arm(draw.activeTool() === id ? null : id); },
     });
     b.dataset.tools = id;
@@ -917,13 +1043,14 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   };
 
   // ── favourites ───────────────────────────────────────────────────────
+  const favBar = mountFavoritesBar(ctx, { on: opts.favoritesBar === true, frame: opts.cursorTarget, prefs: () => prefs, save: savePrefs, makeBtn });
   let favWrap: HTMLElement | null = null;
   const favorites = (): string[] => prefs.favorites.slice();
   const isFavorite = (id: string): boolean => prefs.favorites.includes(id);
   const renderFavorites = (): void => {
-    if (favWrap === null) return;
-    favWrap.textContent = '';
     const favs = prefs.favorites.filter((id) => hasDrawingTool(id));
+    if (favBar.render(favs.map(favoriteButton)) || favWrap === null) return;
+    favWrap.textContent = '';
     if (favs.length === 0) return;
     favWrap.appendChild(sep());
     for (const id of favs) favWrap.appendChild(favoriteButton(id));
@@ -951,7 +1078,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     favWrap = h(doc, 'div', 'oac-rail__favs');
     host.appendChild(favWrap);
     renderFavorites();
-    host.appendChild(sep());
+    host.appendChild(h(doc, 'div', 'oac-rail__sep oac-rail__sep--cursor', { role: 'separator' }));
     for (const g of groups) {
       if (g.sep) { host.appendChild(sep()); continue; }
       if (toolsOf(g).length > 0) host.appendChild(groupButton(g));
@@ -963,7 +1090,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const sync = (toolIn: string | null): void => {
     const tool = toolIn ?? null;
     let armed: HTMLElement | null = null;
-    for (const b of Array.from(host.querySelectorAll('.oac-rail__tool')) as HTMLElement[]) {
+    for (const b of [...Array.from(host.querySelectorAll('.oac-rail__tool')) as HTMLElement[], ...favBar.buttons()]) {
       const tools = (b.dataset.tools ?? '').split(',').filter(Boolean);
       const on = tool === null ? tools.length === 0 : tools.includes(tool);
       b.classList.toggle('is-on', on);
@@ -1004,7 +1131,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const offs: Array<() => void> = [];
   const cursors = opts.cursors === true ? railCursors({ ctx, makeBtn, openMenu: openRailMenu, mode: () => prefs.cursorMode ?? 'cross',
     setMode: (m) => { prefs.cursorMode = m; savePrefs(); }, disarm: () => { setDrawLock(false); arm(null); }, target: opts.cursorTarget, cleanups: offs }) : null;
-  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs, target: opts.cursorTarget });
+  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs, target: opts.cursorTarget, zoomPrice: opts.zoomPrice });
   offs.push(chart.on('draw:tool', (p) => { sync((p as { tool: string | null }).tool); }));
   for (const ev of ['draw:select', 'drawing:select', 'drawing:change', 'draw:add', 'draw:remove', 'draw:update', 'draw:paste', 'draw:cut'] as const) {
     offs.push(chart.on(ev, refreshControls));
@@ -1059,7 +1186,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       for (const off of offs) off();
       keys.destroy();
       armCursor(null);
-      fold.destroy();
+      fold.destroy(); favBar.destroy();
       host.textContent = '';
     },
   };

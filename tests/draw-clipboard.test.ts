@@ -570,12 +570,13 @@ describe('payload encoding', () => {
     // still pastes a copy with no interval range.
     expect(parsed[DRAWING_CLIPBOARD_KEY].version).toBe(2);
     // The body is a drawings document, so it tracks the model version.
-    expect(DRAWING_CLIPBOARD_VERSION).toBe(3);
+    expect(DRAWING_CLIPBOARD_VERSION).toBe(4);
     const ranged = JSON.parse(encodeClipboardPayload([{
       id: 'x', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {}, intervals: { from: '1m', to: '1h' },
       points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
     }])) as Record<string, { version: number; drawings: { intervals?: unknown }[] }>;
-    expect(ranged[DRAWING_CLIPBOARD_KEY].version).toBe(DRAWING_CLIPBOARD_VERSION);
+    // A range is version 3, so a 2.7.4 build still pastes it; the units form is the one that needs 4.
+    expect(ranged[DRAWING_CLIPBOARD_KEY].version).toBe(3);
     expect(ranged[DRAWING_CLIPBOARD_KEY].drawings[0].intervals).toEqual({ from: '1m', to: '1h' });
   });
 

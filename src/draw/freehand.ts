@@ -69,14 +69,32 @@ export function rdpSimplify(points: ReadonlyArray<ScreenPoint>, epsilonPx: numbe
  * collapses every segment to a straight line. Values outside 0..1 are clamped,
  * since past 1 the tangents grow long enough for a segment to fold back on
  * itself.
+ *
+ * `curve` picks the parameterization. `'uniform'` (default) spaces every
+ * point one step apart whatever their distance, so a short segment next to a
+ * long one overshoots: a straight drag that pauses and then flicks loops back
+ * past its own samples. `'centripetal'` (alpha 0.5) steps by the square root
+ * of each distance, which cannot form a cusp or overshoot inside a segment;
+ * it ignores `tension`.
  */
-export function catmullRom(ctx: CanvasRenderingContext2D, points: ReadonlyArray<ScreenPoint>, tension = 0.5): void {
+export function catmullRom(
+  ctx: CanvasRenderingContext2D,
+  points: ReadonlyArray<ScreenPoint>,
+  tension = 0.5,
+  curve: 'uniform' | 'centripetal' = 'uniform',
+): void {
   const n = points.length;
   if (n < 2) return;
   // Two points or more from here, and every index below is in 0..n-1.
   ctx.moveTo(points[0]!.x, points[0]!.y);
   if (n === 2) {
     ctx.lineTo(points[1]!.x, points[1]!.y);
+    return;
+  }
+  if (curve === 'centripetal') {
+    for (let i = 0; i < n - 1; i++) {
+      centripetalSegment(ctx, points[i === 0 ? 0 : i - 1]!, points[i]!, points[i + 1]!, points[i + 2 < n ? i + 2 : n - 1]!);
+    }
     return;
   }
   // The spline's tangent at a point is `tension * (next - previous)`; a cubic
@@ -97,6 +115,35 @@ export function catmullRom(ctx: CanvasRenderingContext2D, points: ReadonlyArray<
       p2.x, p2.y,
     );
   }
+}
+
+/**
+ * One centripetal Catmull-Rom segment from `p1` to `p2` as a cubic bezier,
+ * after Yuksel, Schaefer and Keyser, "Parameterization and applications of
+ * Catmull-Rom curves" (2011): with `d` the square root of each neighbour
+ * distance, a control point is a weighted blend of three points. A missing
+ * neighbour (a doubled end, a repeated sample) has `d` 0 and its control
+ * point falls a third of the way along the segment, so the curve leaves and
+ * arrives along it.
+ */
+function centripetalSegment(ctx: CanvasRenderingContext2D, p0: ScreenPoint, p1: ScreenPoint, p2: ScreenPoint, p3: ScreenPoint): void {
+  const d1 = Math.sqrt(Math.hypot(p1.x - p0.x, p1.y - p0.y));
+  const d2 = Math.sqrt(Math.hypot(p2.x - p1.x, p2.y - p1.y));
+  const d3 = Math.sqrt(Math.hypot(p3.x - p2.x, p3.y - p2.y));
+  if (d2 === 0) {
+    ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p2.x, p2.y);
+    return;
+  }
+  const blend = (d: number, near: ScreenPoint, far: ScreenPoint, from: ScreenPoint, axis: 'x' | 'y'): number => {
+    if (d === 0) return from[axis] + (near[axis] - from[axis]) / 3;
+    const w = 2 * d * d + 3 * d * d2 + d2 * d2;
+    return (d * d * near[axis] - d2 * d2 * far[axis] + w * from[axis]) / (3 * d * (d + d2));
+  };
+  ctx.bezierCurveTo(
+    blend(d1, p2, p0, p1, 'x'), blend(d1, p2, p0, p1, 'y'),
+    blend(d3, p1, p3, p2, 'x'), blend(d3, p1, p3, p2, 'y'),
+    p2.x, p2.y,
+  );
 }
 
 /**

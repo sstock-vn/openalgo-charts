@@ -130,10 +130,12 @@ export class DrawingDrag {
       let moving = handle === null
         ? this._host._targets(this._host._selection).filter((m) => m.locked !== true && !readOnly(m))
         : [d];
-      // Alt on a body moves copies instead, and only once the pointer has
+      // The copy key (Alt, or Ctrl/Cmd under `'mod'`) on a body moves copies instead, and only once the pointer has
       // really travelled: a copy dropped by a jitter would sit unseen under
       // the drawing it copies.
-      const copy = handle === null && this._host._opts.gestures.dragCopy && p.modifiers?.alt === true;
+      const how = this._host._opts.gestures.dragCopy;
+      const copy = handle === null && how !== false
+        && (how === 'mod' ? p.modifiers?.ctrl === true || p.modifiers?.meta === true : p.modifiers?.alt === true);
       if (copy && !this._travelled(p)) return;
       // Snapshot once per gesture so undo restores the pre-drag position, not
       // an intermediate frame.
@@ -237,7 +239,10 @@ export class DrawingDrag {
       // cursor delta. A shape on another pane cannot take the price delta (its
       // scale is a different quantity), so it takes the same screen distance.
       const pull = this._pullShape(start, p.time - start.from.time, p.price - start.from.price);
-      const dt = pull?.dt ?? p.time - start.from.time;
+      let dt = pull?.dt ?? p.time - start.from.time;
+      // On bar times: the first data anchor lands on a bar, and the rest keep their distance from it.
+      const lead = start.items.find(item => item.viewportPoints === undefined)?.points[0];
+      if (this._host._opts.placement?.snapTimeToBars === true && lead !== undefined) dt = this._host._screen.barTime(lead.time + dt) - lead.time;
       const dp = pull?.dp ?? p.price - start.from.price;
       const dy = this._host._screen.pixelDelta(start.from.price, pull === null ? p.price : start.from.price + dp, p.paneIndex);
       // A pinned shape takes the pointer's travel on screen, as a fraction of
@@ -284,15 +289,30 @@ export class DrawingDrag {
       // step about the other anchor, the same way placement does, and the
       // lock wins over the magnet there too.
       const locked = this._host._shift && item.points.length === 2 && hasDrawingTool(d.tool) && getDrawingTool(d.tool).angleLock === true
-        ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex) : null;
-      const landed = locked ?? this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target;
-      const moved = item.points.map((q, i) => (i === handle ? { ...q, ...landed } : { ...q }));
+        ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex, this._host._opts.placement?.snapTimeToBars === true) : null;
+      const landed = this._onBar(locked ?? this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
+      const placed = this._host._screen.landAnchor(d.tool, handle, landed, item.points, d.paneIndex);
+      const moved = item.points.map((q, i) => (i === handle ? { ...q, ...placed } : { ...q }));
       // A tool with a constraint reads the whole set after the one anchor
       // moved, from the gesture's snapshot every frame: constraining the
       // already-constrained previous frame would let a flip feed on itself.
       const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
       d.points = tool?.constrain === undefined ? moved : tool.constrain(moved, handle);
+    } else {
+      // A virtual handle (a box's mid-edge): the tool turns it into anchors, from the gesture's snapshot.
+      const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
+      const item = start.items[0]!; // a handle drag carries its one drawing
+      const first = item.points[0];
+      if (tool?.dragHandle === undefined || first === undefined) return;
+      const target: DrawingPoint = { time: p.time, price: p.paneIndex === d.paneIndex ? p.price : first.price };
+      const landed = this._onBar(this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
+      d.points = tool.dragHandle(handle, landed, item.points.map(q => ({ ...q })), d);
     }
+  }
+
+  /** A dragged anchor on the nearest bar's time, when the placement asks for it. */
+  private _onBar(p: DrawingPoint): DrawingPoint {
+    return this._host._opts.placement?.snapTimeToBars === true ? { ...p, time: this._host._screen.barTime(p.time) } : p;
   }
 
   /** Put a drawing's anchors back as a gesture found them. */

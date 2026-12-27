@@ -218,7 +218,7 @@ describe('toJSON and fromJSON', () => {
     const doc = draw.toJSON();
     // Version 3 only for an interval range; this drawing has none.
     expect(doc.version).toBe(2);
-    expect(DRAWING_STATE_VERSION).toBe(3);
+    expect(DRAWING_STATE_VERSION).toBe(4);
     expect(doc.drawings).toHaveLength(1);
     expect(doc.drawings[0]).toEqual(d);
     // A host mutating the snapshot must not reach the model.

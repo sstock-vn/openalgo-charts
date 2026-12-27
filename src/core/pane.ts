@@ -51,14 +51,18 @@ import {
 } from '../render/axis';
 import { crosshairTagWidth, drawCrosshair, drawCrosshairTag, resolveCrosshairStyle } from '../render/crosshair';
 import { seriesValueTags, type LastPriceEntry, type ValueTag } from './pane-value-tags';
-import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
-import { PaneLegend } from '../primitives/pane-legend';
+import type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
+import { collectAxisMarks, paintPriceMarks, paintTimeMarks, type MarkPainters } from './axis-marks';
+import { paneLivePrimitives } from '../primitives/pane-legend';
 import { backendDegradation, type IRenderBackend, type RendererFallbackReason } from '../render/backend';
 import { Canvas2dBackend } from '../render/canvas2d-backend';
 import type { ChartTheme } from '../theme';
 import { DEFAULT_TIMEZONE, formatZonedCrosshairLabel } from '../feed/time';
 import type { LooseOptional } from '../helpers/types';
 import { reportError } from '../helpers/dispatch';
+
+/** The crosshair's tag and pill, which axis marks paint with (axis-marks.ts says why they are handed over). */
+const MARK_PAINTERS: MarkPainters<AxisStyle> = { tag: drawCrosshairTag, tagWidth: crosshairTagWidth, tagHeight: lastPriceTagHeight, pill: drawTimeAxisPill };
 
 export interface PaneRenderContext {
   timeScale: TimeScale;
@@ -75,6 +79,8 @@ export interface PaneRenderContext {
   /** Empty panes show the default column only when the whole chart has no scale users. */
   emptyPriceAxis?: boolean;
   timeAxisHeight: number;
+  /** Every pane's axis marks, read by the bottom pane for the time strip it paints. */
+  axisTimeMarks?: () => AxisMarks[];
   /** Only the bottom pane draws the time axis. */
   showTimeAxis: boolean;
   /**
@@ -84,6 +90,8 @@ export interface PaneRenderContext {
    * neither paint nor hit-test until it opens again.
    */
   collapsed?: boolean;
+  /** No legend row paints or answers the pointer (`ChartOptions.legendHiddenWhileMeasuring`). */
+  legendsHidden?: boolean;
   /**
    * Draw one OHLC-preserving stick per device-pixel column once bars are
    * narrower than a column (§4.4); false draws every bar at every zoom.
@@ -778,7 +786,7 @@ export class Pane {
 
   /** What a frame draws and the pointer can reach: only the legend rows of a collapsed pane. */
   private _live(ctx: PaneRenderContext): readonly IPrimitive[] {
-    return ctx.collapsed === true ? this._primitives.filter(p => p instanceof PaneLegend) : this._primitives;
+    return paneLivePrimitives(this._primitives, ctx.collapsed === true, ctx.legendsHidden === true);
   }
 
   /**
@@ -1378,6 +1386,7 @@ export class Pane {
     // every pointer move, and a drawing's series layers are not top primitives.
     const slotted = this._stackAbove.size === 0 ? null : this._slotted(live.filter(p => p.zOrder() === 'top' && this._stackAbove.has(p)), ctx);
     for (const p of live) if (p.zOrder() === 'top' && !slotted?.has(p)) drawPrimitive(p, g, this._boundPrimitiveContext(p, prc, ctx));
+    this._paintAxisMarks(g, ctx, layout, cross?.yLocal ?? null);
     if (cross !== null) {
       const style = resolveCrosshairStyle(ctx.theme, ctx.canvasOptions?.crosshair, dpr);
       // A strip has no plot to cross; its time tag below still follows the pointer.
@@ -1426,6 +1435,30 @@ export class Pane {
     }
     g.restore();
     if (target === undefined) this._paintedHitBoxes(ctx);
+  }
+
+  /** What this pane's primitives put on the axes (`IPrimitive.axisMarks`). */
+  public axisMarks(ctx: PaneRenderContext): AxisMarks[] {
+    const prc = this._primitiveContext(ctx);
+    return collectAxisMarks(this._live(ctx), p => this._boundPrimitiveContext(p, prc, ctx));
+  }
+
+  /** Axis marks under the crosshair's tags: this pane's prices, and every pane's times on the bottom one. */
+  private _paintAxisMarks(g: CanvasRenderingContext2D, ctx: PaneRenderContext, layout: PlotLayout, crossY: number | null): void {
+    const own = this.axisMarks(ctx), dpr = ctx.dpr;
+    const axisStyle = resolveScaleStyle(ctx.theme, ctx.canvasOptions?.scales);
+    const scale = this._readoutScale();
+    const slot = own.length === 0 ? undefined : this.axisSlots(ctx).find(s => this._scaleFor(s.scaleId) === scale);
+    if (slot !== undefined) {
+      const start = Math.round(slot.x * dpr), end = Math.round((slot.x + slot.width) * dpr);
+      g.save(); g.beginPath(); g.rect(start, 0, end - start, Math.round(layout.plotHeight * dpr)); g.clip();
+      paintPriceMarks(g, own, scale, MARK_PAINTERS, { start, end, side: slot.side }, dpr, axisStyle, crossY);
+      g.restore();
+    }
+    const times = ctx.showTimeAxis ? ctx.axisTimeMarks?.() ?? own : [];
+    if (times.length === 0) return;
+    const strip = { timeScale: ctx.timeScale, dataLayer: ctx.dataLayer, theme: ctx.theme, top: layout.plotHeight, height: ctx.timeAxisHeight };
+    paintTimeMarks(g, times, MARK_PAINTERS, { ...strip, width: layout.plotWidth }, dpr, axisStyle, ctx.timeFormatter, ctx.timezone);
   }
 
   /**

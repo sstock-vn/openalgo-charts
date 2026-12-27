@@ -97,6 +97,8 @@ export interface ChartObjectDrawing {
    * `editable` false withholds hide, lock and remove.
    */
   policy?: { readonly selectable?: boolean; readonly editable?: boolean; readonly listed?: boolean };
+  /** The drawing's props; a string `name` there (the properties dialog's rename) names its row. Since 2.7.5. */
+  props?: Readonly<Record<string, unknown>>;
 }
 
 export interface ChartObjectDrawingGroup {
@@ -163,6 +165,10 @@ const sameRows = (a: readonly ChartObjectSnapshot[], b: readonly ChartObjectSnap
       && (Object.keys(x.capabilities) as (keyof ChartObjectCapabilities)[])
         .every(key => x.capabilities[key] === y.capabilities[key]);
   });
+
+/** The name a trader gave the drawing (`props.name`, the properties dialog's rename), if any. */
+const ownName = (drawing: { readonly props?: Readonly<Record<string, unknown>> }): string | undefined =>
+  typeof drawing.props?.name === 'string' && drawing.props.name !== '' ? drawing.props.name : undefined;
 
 /** Shared object operations for widgets and custom terminals. No DOM is created. */
 export class ChartObjects {
@@ -570,7 +576,7 @@ export class ChartObjects {
           && drawing.points.every(p => Number.isFinite(p.time) && Number.isFinite(p.price))
           && chart.panes()[drawing.paneIndex] !== undefined;
         add(id, drawing.id, {
-          kind: 'drawing', groupId: membership.get(drawing.id), name: this._options.drawingName?.(drawing.tool) ?? drawing.tool.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()),
+          kind: 'drawing', groupId: membership.get(drawing.id), name: ownName(drawing) ?? this._options.drawingName?.(drawing.tool) ?? drawing.tool.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()),
           paneIndex: drawing.paneIndex, visible: drawing.visible !== false,
           locked: drawing.locked === true, selected: selected.includes(drawing.id), hiddenOnInterval,
         }, {

@@ -80,7 +80,10 @@ export {
   FIB_RETRACEMENT, FIB_EXTENSION,
   FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX,
 } from './fib-tools';
-export { LONG_POSITION, SHORT_POSITION, MEASURE, FORECAST, PRICE_RANGE, DATE_RANGE, createMeasureTool } from './measure-tools';
+export {
+  LONG_POSITION, SHORT_POSITION, MEASURE, FORECAST, PRICE_RANGE, DATE_RANGE, createMeasureTool, createPositionTool,
+  type PositionToolOptions,
+} from './measure-tools';
 export type { MeasureFacts, MeasureToolOptions } from './measure-tools';
 export {
   TEXT,
@@ -96,7 +99,7 @@ export {
 // schema does not declare.
 export {
   composeSettings, readDrawingSetting, readDrawingSettings, coerceSettingValue, applyDrawingSettings,
-  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, LEVEL_FIELDS, TEXT_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, PLATE_TEXT_FIELDS,
+  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, LEVEL_FIELDS, TEXT_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, PLATE_TEXT_FIELDS, LINE_TEXT_FIELDS,
   COLOR_FIELD, LINE_WIDTH_FIELD, LINE_STYLE_FIELD, SHOW_LABELS_FIELD, TEXT_VALUE_FIELD, SPACE_FIELD, INTERVAL_FIELDS,
   LINE_STYLE_OPTIONS, ALIGN_OPTIONS, VALIGN_OPTIONS, TEXT_POSITION_OPTIONS, FONT_OPTIONS, SPACE_OPTIONS,
   type FieldKind, type FieldGroup, type SettingsField, type SettingsSchema,
@@ -135,6 +138,7 @@ export {
   type DrawingChangeEvent,
   type DrawingEditOptions,
   type DrawingPlacementOptions,
+  type DrawingPlacementStyle,
   type DrawingGestureOptions,
 } from './controller';
 
@@ -178,6 +182,11 @@ export { DRAWING_STATE_VERSION } from './types';
 // Visibility per interval, for a host marking what a range hides without a
 // controller at hand; the controller's own answer is `shownOnInterval`.
 export { drawingShownOnInterval } from './intervals';
+// Visibility per interval unit (document version 4): the chart interval as a unit and a count, the
+// presets of the Visibility submenu, and a version 3 range read as units for the Visibility tab.
+export {
+  INTERVAL_UNITS, INTERVAL_UNIT_BOUNDS, intervalUnitOf, rangeToUnits, visibilityPreset, type VisibilityPreset,
+} from './interval-units';
 export type {
   Drawing,
   DrawingInput,
@@ -191,6 +200,10 @@ export type {
   ViewportPoint,
   // The chart intervals a drawing is shown on.
   DrawingIntervalRange,
+  DrawingIntervalUnits,
+  IntervalUnit,
+  // The texts a tool prints that a host may reword (`DrawingControllerOptions.text`).
+  DrawingTextKey,
   DrawingGroup,
   DrawingStyle,
   DrawingText,
@@ -203,9 +216,17 @@ export type {
   // `DrawingControllerOptions.magnet` accepts it; a host with a snap picker
   // wants the three names as one type.
   MagnetMode,
+  MagnetRadius,
+  DrawingCursors,
   // `DrawingTool.expand` receives this; a custom tool cannot type its own
   // implementation without it.
   ExpandContext,
+  // What `DrawingTool.labelFrame` returns: an editor lies over it.
+  LabelFrame,
+  // `DrawingControllerOptions.selection`: the selection's look.
+  DrawingSelectionStyle,
+  // What `DrawingTool.handles` returns.
+  DrawingHandle,
   DrawingValueContext,
 } from './types';
 

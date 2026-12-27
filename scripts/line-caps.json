@@ -1,7 +1,7 @@
 {
   "maxLines": 1500,
   "caps": {
-    "src/core/chart.ts": 2511,
+    "src/core/chart.ts": 2510,
     "src/draw/controller.ts": 1764,
     "src/model/indicator-instance.ts": 1962
   }

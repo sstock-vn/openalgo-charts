@@ -36,7 +36,7 @@
       "openDateNavigation": 152
     },
     "src/widget/dialogs/context-menu.ts": {
-      "contextMenuEntries": 155
+      "builtEntries": 155
     },
     "src/widget/dialogs/drawing-coordinates.ts": {
       "mountDrawingCoordinates": 189

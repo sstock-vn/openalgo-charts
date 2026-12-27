@@ -35,13 +35,17 @@
  * it costs four comparisons. The answer is the one a test of every drawing
  * gives, because a box covers every point its tool would report as a hit.
  */
-import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
-import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
+import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
+import type { DrawContext, Drawing, DrawingCursors, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
+import type { DrawingPlacementStyle } from './controller-types';
+import { drawingAxisMarks } from './axis-marks';
+import { clamp } from '../helpers/math';
 import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { withDrawingTextMetrics } from './text-metrics';
 import { anchorCount, containInPlot, viewportToPlot, type PlotBox } from './viewport';
 import { boundsOf } from './geometry';
 import { projectPoint } from './tool-paint';
+import { labelPlaceholder } from './line-label';
 import { createDrawingHitIndex, EVERYWHERE, NOWHERE, inHitBox, spanOf, toolHitBox, type HitBox } from './hit-index';
 
 /** Grab radius for a shape, in media px. */
@@ -115,9 +119,9 @@ export function toolBounds(d: Drawing, pts: readonly ScreenPoint[]): PlotBox | u
 export function projectAnchors(rc: PrimitiveRenderContext, d: Drawing): ScreenPoint[] {
   if (d.space === 'viewport') return placeViewportAnchors(d, d.viewportPoints ?? [], rc.plotWidth, rc.plotHeight);
   const pts = d.points.map((p) => projectPoint(rc, p));
-  // In a pane other than its own the anchor's price means nothing: the
-  // handles sit on the line, inside the plot, wherever that price would land.
-  return spansPanes(d) ? pts.map((p) => ({ ...p, y: Math.min(Math.max(p.y, HANDLE), rc.plotHeight - HANDLE) })) : pts;
+  // A drawing placed by time alone reads no height: its handle sits in the
+  // middle of each pane it paints in, one per pane, as TradingView's vertical line.
+  return spansPanes(d) ? pts.map((p) => ({ ...p, y: rc.plotHeight / 2 })) : pts;
 }
 
 /**
@@ -139,6 +143,15 @@ function handleIndices(toolId: string, count: number): number[] {
     return [0, count - 1];
   }
   return Array.from({ length: count }, (_, i) => i);
+}
+
+/** The handles of `d` at `pts` with the index its hit id carries: the tool's own set, else its anchors. */
+function handlesOf(d: Drawing, pts: readonly ScreenPoint[]): Array<DrawingHandle & { index: number }> {
+  const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
+  if (tool?.handles !== undefined && d.space !== 'viewport' && pts.length >= tool.points) {
+    return tool.handles(pts, d).map((h, index) => ({ ...h, index }));
+  }
+  return handleIndices(d.tool, pts.length).map(index => ({ at: pts[index]!, index })); // an index from the anchor count
 }
 
 export class DrawingLayer implements IPrimitive {
@@ -197,6 +210,73 @@ export class DrawingLayer implements IPrimitive {
   }
   private _lockedAll = false;
 
+  /** What a selected drawing with an empty label shows where the label goes. */
+  public setLabelPlaceholder(text: string | undefined): void {
+    if (text === this._placeholder) return;
+    this._placeholder = text;
+    this._host?.requestUpdate();
+  }
+  private _placeholder: string | undefined;
+
+  /** The host's words for the texts tools print (`DrawingControllerOptions.text`). */
+  public setText(text: DrawContext['text'] | undefined): void {
+    if (text === this._text) return;
+    this._text = text;
+    this._host?.requestUpdate();
+  }
+  private _text: DrawContext['text'] | undefined;
+
+  /** How a selection looks: its axis marks and its handles. */
+  public setSelectionStyle(look: DrawingSelectionStyle): void {
+    if (look === this._look) return;
+    this._look = look;
+    this._host?.requestUpdate();
+  }
+  private _look: DrawingSelectionStyle = {};
+
+  /** How the shape being placed paints: its opacity and the ring on its first anchor. */
+  public setPlacementStyle(look: DrawingPlacementStyle): void {
+    if (look === this._placing) return;
+    this._placing = look;
+    this._host?.requestUpdate();
+  }
+  private _placing: DrawingPlacementStyle = {};
+
+  /**
+   * How the pointer finds drawings: whether a fill is a hit target
+   * (`interiors`), the body grab radius in media px (`tolerance`, undefined
+   * for the built-in 6), and whether a locked drawing still takes a click
+   * that selects it. Nothing paints differently, so nothing repaints.
+   */
+  public setHitOptions(interiors: boolean, tolerance: number | undefined, lockedSelectable: boolean): void {
+    if (lockedSelectable !== this._lockedSelectable) this._index.reset(this._drawings);
+    this._interiors = interiors;
+    this._tolerance = tolerance !== undefined && Number.isFinite(tolerance) && tolerance > 0 ? tolerance : undefined;
+    this._lockedSelectable = lockedSelectable;
+  }
+  private _interiors = true;
+
+  /** The pointer's look over a drawing's body, over a handle, and while one is dragged. */
+  public setCursors(cursors: DrawingCursors): void {
+    this._cursors = cursors;
+  }
+  private _cursors: DrawingCursors = {};
+  private _tolerance: number | undefined;
+  private _lockedSelectable = false;
+
+  /** Whether a lock keeps the pointer off `d`: always, unless locked drawings stay selectable. */
+  private _lockedOut(d: Drawing): boolean {
+    return (d.locked === true || this._lockedAll) && !this._lockedSelectable;
+  }
+
+  /** The marks this layer's drawings put on the axes (see axis-marks.ts); the shape being placed counts as selected. */
+  public axisMarks(rc: PrimitiveRenderContext): AxisMarks | null {
+    const p = this._preview;
+    if (p !== null && this._previewMarks === 'own') return drawingAxisMarks([p], [p.id], { ...this._look, axisMarks: true }, rc);
+    return p === null || this._previewMarks === 'none' ? drawingAxisMarks(this._drawings, this._selected, this._look, rc)
+      : drawingAxisMarks([...this._drawings, p], [...this._selected, p.id], this._look, rc);
+  }
+
   public setSelected(ids: readonly string[]): void {
     if (ids.length === this._selected.length && ids.every((id, i) => id === this._selected[i])) return;
     this._selected = ids.slice();
@@ -245,10 +325,18 @@ export class DrawingLayer implements IPrimitive {
     this._touch = kind === 'touch';
   }
 
-  public setPreview(drawing: Drawing | null): void {
+  /**
+   * Paint `drawing` as the shape in progress. `marks` says what it puts on
+   * the axes: `'selected'` (default) as a selected drawing, `'own'` its own
+   * tags and bands whatever the selection look (the ruler under
+   * `measureBands`), `'none'` nothing.
+   */
+  public setPreview(drawing: Drawing | null, marks: 'selected' | 'own' | 'none' = 'selected'): void {
     this._preview = drawing;
+    this._previewMarks = marks;
     this._host?.requestUpdate();
   }
+  private _previewMarks: 'selected' | 'own' | 'none' = 'selected';
 
   /**
    * Adopt the layers under this one, front to back: the order they paint in,
@@ -286,11 +374,14 @@ export class DrawingLayer implements IPrimitive {
   }
 
   private _grabRadius(rc: PrimitiveRenderContext): number {
-    return this._isTouch(rc) ? GRAB * TOUCH_SCALE : GRAB;
+    const grab = this._tolerance ?? GRAB;
+    return this._isTouch(rc) ? grab * TOUCH_SCALE : grab;
   }
 
   private _handleRadius(rc: PrimitiveRenderContext): number {
-    return this._isTouch(rc) ? HANDLE * TOUCH_SCALE : HANDLE;
+    // A handle drawn larger than the default is grabbable to its edge.
+    const base = Math.max(HANDLE, this._look.handleRadius ?? HANDLE);
+    return this._isTouch(rc) ? base * TOUCH_SCALE : base;
   }
 
   private _points(rc: PrimitiveRenderContext, d: Drawing): ScreenPoint[] {
@@ -357,14 +448,18 @@ export class DrawingLayer implements IPrimitive {
       };
       const dpr = rc.dpr;
       ctx.save();
-      if (d === this._preview) ctx.globalAlpha = 0.7;
+      if (d === this._preview) ctx.globalAlpha = clamp(this._placing.previewOpacity ?? 0.7, 0, 1);
       tool.draw({
         ctx, rc, drawing: d, selected: selected.has(d.id),
         pts: media.map((p) => ({ x: p.x * dpr, y: p.y * dpr })),
         style: { ...style, color: style.color, lineWidth: style.lineWidth },
         formatPrice: (v) => rc.priceScale.format(v),
+        ...(this._text === undefined ? {} : { text: this._text }),
       });
       ctx.restore();
+      if (this._placeholder && tool.labelFrame && selected.has(d.id) && (d.text?.value ?? '') === '') {
+        labelPlaceholder(ctx, dpr, tool.labelFrame(media, { ...d, text: { ...d.text, value: this._placeholder } }), this._placeholder, d, style.color);
+      }
     }
 
     // Handles go on after every body so they are never painted over by a
@@ -373,14 +468,16 @@ export class DrawingLayer implements IPrimitive {
     const layers: DrawingLayer[] = [this, ...this._below];
     for (const layer of layers) {
       const d = layer._hoverHandled();
-      if (d !== null) this._drawHandles(ctx, rc, this._points(rc, d), d.tool, true);
+      if (d !== null) this._drawHandles(ctx, rc, this._points(rc, d), d, true);
     }
     // A selected read-only drawing shows its anchors at the hover weight: the
     // selection is visible, and nothing claims it can be grabbed.
     for (const layer of layers) {
-      for (const d of layer._handled()) this._drawHandles(ctx, rc, this._points(rc, d), d.tool, readOnly(d));
+      for (const d of layer._handled()) this._drawHandles(ctx, rc, this._points(rc, d), d, readOnly(d));
     }
     if (this._snap !== null) this._drawSnapRing(ctx, rc, projectPoint(rc, this._snap));
+    const first = this._preview === null || this._placing.anchorRing !== true ? undefined : this._points(rc, this._preview)[0];
+    if (first !== undefined) this._drawSnapRing(ctx, rc, first);
   }
 
   private _drawPlacementGuide(
@@ -413,20 +510,27 @@ export class DrawingLayer implements IPrimitive {
    * that the shape can be grabbed; a selection shows them at full weight.
    */
   private _drawHandles(
-    ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, pts: readonly ScreenPoint[], toolId: string, light: boolean,
+    ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, pts: readonly ScreenPoint[], d: Drawing, light: boolean,
   ): void {
-    const dpr = rc.dpr;
+    const dpr = rc.dpr, look = this._look;
+    const radius = (look.handleRadius ?? HANDLE) * dpr;
     ctx.save();
     ctx.setLineDash([]);
-    ctx.lineWidth = Math.max(1, Math.round((light ? 1 : 1.5) * dpr));
+    ctx.lineWidth = Math.max(1, Math.round((light ? 1 : look.handleStrokeWidth ?? 1.5) * dpr));
     if (light) ctx.globalAlpha = 0.6;
-    for (const i of handleIndices(toolId, pts.length)) {
-      const p = pts[i]!; // a handle is one of the anchors
+    for (const { at: p, index: i } of handlesOf(d, pts)) {
+      // The handle under the pointer, as the hit test named it, gets the halo.
+      if (look.hoverHalo && rc.hoverId === `draw:${d.id}#${i}`) {
+        ctx.beginPath();
+        ctx.arc(p.x * dpr, p.y * dpr, radius * 2, 0, Math.PI * 2);
+        ctx.fillStyle = look.hoverHalo;
+        ctx.fill();
+      }
       ctx.beginPath();
-      ctx.arc(p.x * dpr, p.y * dpr, HANDLE * dpr, 0, Math.PI * 2);
-      ctx.fillStyle = rc.theme.background;
+      ctx.arc(p.x * dpr, p.y * dpr, radius, 0, Math.PI * 2);
+      ctx.fillStyle = look.handleFill ?? rc.theme.background;
       ctx.fill();
-      ctx.strokeStyle = rc.theme.lineColor;
+      ctx.strokeStyle = look.handleStroke ?? rc.theme.lineColor;
       ctx.stroke();
     }
     ctx.restore();
@@ -491,7 +595,7 @@ export class DrawingLayer implements IPrimitive {
    * tool the box table does not know, else its tool's box at this radius.
    */
   private _measure(d: Drawing, rc: PrimitiveRenderContext, grab: number): HitBox {
-    if (d.visible === false || d.locked === true || this._lockedAll || d.policy?.selectable === false || !runnable(d)) return NOWHERE;
+    if (d.visible === false || this._lockedOut(d) || d.policy?.selectable === false || !runnable(d)) return NOWHERE;
     const tool = getDrawingTool(d.tool);
     if (anchorCount(d) < Math.max(1, tool.points)) return NOWHERE;
     return toolHitBox(tool, this._points(rc, d), d, rc, grab) ?? EVERYWHERE;
@@ -502,14 +606,15 @@ export class DrawingLayer implements IPrimitive {
     for (const at of this._selectedPositions()) {
       const sel = this._drawings[at]!; // a paint position in this list
       if (!runnable(sel) || readOnly(sel)) continue;
-      // Every handle is an anchor, so none is further out than the anchors reach.
-      if (!inHitBox(this._index.anchors[at] ??= spanOf(this._points(rc, sel), radius), x, y)) continue;
-      const pts = this._points(rc, sel);
-      for (const i of handleIndices(sel.tool, pts.length)) {
-        if (Math.hypot(x - pts[i]!.x, y - pts[i]!.y) <= radius) { // a handle is one of the anchors
+      const handles = handlesOf(sel, this._points(rc, sel));
+      // No handle is further out than the box the handles span.
+      if (!inHitBox(this._index.anchors[at] ??= spanOf(handles.map(h => h.at), radius), x, y)) continue;
+      for (const h of handles) {
+        if (Math.hypot(x - h.at.x, y - h.at.y) <= radius) {
           return {
-            externalId: `draw:${sel.id}#${i}`,
-            zOrder: 'top', distance: 0, cursor: 'grabbing', draggable: true,
+            externalId: `draw:${sel.id}#${h.index}`,
+            zOrder: 'top', distance: 0, cursor: h.cursor ?? this._cursors.handle ?? 'grabbing', draggable: true,
+            ...(this._cursors.dragging === undefined ? {} : { dragCursor: this._cursors.dragging }),
           };
         }
       }
@@ -526,10 +631,14 @@ export class DrawingLayer implements IPrimitive {
       if (!inHitBox(this._index.bodies[i] ??= this._measure(d, rc, grab), x, y)) continue;
       // An unselectable drawing is not there to the pointer: the click goes
       // through to whatever lies under it.
-      if (d.visible === false || d.locked === true || d.policy?.selectable === false || !runnable(d)) continue;
+      if (d.visible === false || this._lockedOut(d) || d.policy?.selectable === false || !runnable(d)) continue;
       const tool = getDrawingTool(d.tool);
       if (anchorCount(d) < Math.max(1, tool.points)) continue;
-      const dist = tool.distance(x, y, { pts: this._points(rc, d), drawing: d, rc });
+      // Every built-in tool hits its inside exactly when `style.fill` is on,
+      // so with interiors off the tool is asked about the unfilled shape: one
+      // seam instead of a flag threaded through each tool's distance.
+      const asked = this._interiors || tool.hitInterior === true || d.style.fill !== true ? d : { ...d, style: { ...d.style, fill: false } };
+      const dist = tool.distance(x, y, { pts: this._points(rc, d), drawing: asked, rc });
       // A non-finite distance must miss, not hit: `NaN > GRAB` is false, so a
       // drawing with an unmappable anchor would otherwise swallow every click
       // on the pane.
@@ -542,10 +651,12 @@ export class DrawingLayer implements IPrimitive {
     // A read-only body selects on a click, and a press-drag on it pans the
     // chart as it would on empty space, rather than arming a drag that the
     // controller would refuse and leaving the chart frozen under the hand.
-    const fixed = readOnly(best.d);
+    // A locked drawing that answers (`lockedSelectable`) selects and does not move.
+    const fixed = readOnly(best.d) || best.d.locked === true || this._lockedAll;
     return {
       externalId: `draw:${best.d.id}`,
-      zOrder: 'top', distance: best.distance, cursor: fixed ? 'pointer' : 'move', draggable: !fixed,
+      zOrder: 'top', distance: best.distance, cursor: fixed ? 'pointer' : this._cursors.body ?? 'move', draggable: !fixed,
+      ...(fixed || this._cursors.dragging === undefined ? {} : { dragCursor: this._cursors.dragging }),
     };
   }
 }

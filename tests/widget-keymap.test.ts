@@ -452,6 +452,41 @@ describe('overrides and applyOverrides', () => {
   });
 });
 
+describe('host defaults', () => {
+  it('move or unbind a command without saving an override', () => {
+    const km = new Keymap({ isMac: true, defaults: { redo: null, 'redo-alt': 'Mod+Y', 'chart:zoomIn': null } });
+    const redo = vi.fn();
+    km.register('Mod+Shift+Z', redo, 'global', { command: 'redo' });
+    km.register('Mod+Y', redo, 'global', { command: 'redo-alt' });
+    expect(km.chord('redo')).toBe('');
+    expect(km.chord('redo-alt')).toBe('Mod+y');
+    expect(km.overrides()).toEqual({});
+    expect(km.handle(key('Z', { metaKey: true, shiftKey: true }))).toBe(false);
+    expect(redo).not.toHaveBeenCalled();
+    expect(km.handle(key('y', { metaKey: true }))).toBe(true);
+    expect(redo).toHaveBeenCalledTimes(1);
+    expect(km.describe().flatMap((g) => g.rows).find((r) => r.command === 'redo')?.changed).toBe(false);
+  });
+
+  it('are what reset returns to', () => {
+    const km = new Keymap({ isMac: false, defaults: { redo: null } });
+    km.register('Mod+Shift+Z', () => {}, 'widget', { command: 'redo' });
+    km.rebind('redo', 'Alt+R');
+    expect(km.overrides()).toEqual({ redo: 'Alt+r' });
+    km.reset('redo');
+    expect(km.chord('redo')).toBe('');
+    expect(km.overrides()).toEqual({});
+  });
+
+  it('give way to a saved user override', () => {
+    const km = new Keymap({ isMac: false, defaults: { redo: null } });
+    km.applyOverrides({ redo: 'Mod+Shift+Z' });
+    km.register('Mod+Shift+Z', () => {}, 'widget', { command: 'redo' });
+    expect(km.chord('redo')).toBe('Mod+Shift+z');
+    expect(km.overrides()).toEqual({ redo: 'Mod+Shift+z' });
+  });
+});
+
 describe('commandChord', () => {
   it('shows the chord in force, the fallback for a command nothing registered, and none once unbound', () => {
     const km = new Keymap({ isMac: false });

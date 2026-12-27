@@ -10,10 +10,11 @@
  * `LayerSetHost`. Members the controller calls are public on this internal
  * class; the tier entry does not export it.
  */
-import type { Drawing, DrawingPoint } from './types';
+import type { Drawing, DrawingPoint, DrawingSelectionStyle, DrawingCursors } from './types';
+import type { DrawingPlacementStyle } from './controller-types';
 import type { DrawingController } from './controller';
 import { DrawingLayer } from './layer';
-import { spansPanes } from './registry';
+import { getDrawingTool, spansPanes } from './registry';
 import { GestureLayer } from './gesture-layer';
 
 /**
@@ -34,10 +35,14 @@ export function slotOf(d: Drawing, entries: readonly string[]): string {
   return d.stackAbove !== undefined && entries.includes(d.stackAbove) ? 'entry:' + d.stackAbove : d.zIndex < 0 ? 'below' : 'above';
 }
 
+/** A selection look with every key at its default; one object, so an unchanged look is not a change. */
+const NO_LOOK: DrawingSelectionStyle & DrawingPlacementStyle & DrawingCursors = Object.freeze({});
+
 /**
  * The slice of the controller the layers read, typed from the controller's
  * own members as `HistoryHost` is.
  */
+
 export interface LayerSetHost {
   readonly _chart: DrawingController['_chart'];
   readonly _opts: DrawingController['_opts'];
@@ -191,7 +196,16 @@ export class PaneLayerSet {
         l.top.setDrawings([]);
         this._syncSeriesLayers(pane, l, new Map(), []);
       }
-      for (const layer of [l.bottom, l.top, ...l.series.values()]) { layer.setSelected(this._host._selection); layer.setLockedAll(this._lockedAll); }
+      for (const layer of [l.bottom, l.top, ...l.series.values()]) {
+        layer.setSelected(this._host._selection);
+        layer.setLockedAll(this._lockedAll);
+        layer.setLabelPlaceholder(this._host._opts.labelPlaceholder);
+        layer.setSelectionStyle(this._host._opts.selection ?? NO_LOOK);
+        layer.setText(this._host._opts.text);
+        layer.setPlacementStyle(this._host._opts.placement ?? NO_LOOK);
+        layer.setCursors(this._host._opts.cursors ?? NO_LOOK);
+        layer.setHitOptions(this._host._opts.hitInteriors !== false, this._host._opts.hitTolerance, this._host._opts.lockedSelectable === true);
+      }
     }
     this._offInterval = off.join('\u0000');
   }
@@ -231,14 +245,15 @@ export class PaneLayerSet {
   public _syncPreview(): void {
     for (const l of this._layers.values()) l.top.setPreview(null);
     const ruler = this._host._gestures.ruler();
-    if (ruler !== null) this._layerFor(ruler.paneIndex).top.setPreview(ruler);
+    if (ruler !== null) this._layerFor(ruler.paneIndex).top.setPreview(ruler, this._host._opts.measureBands ? 'own' : 'none');
     if (this._host._tool === null || this._host._pending.length === 0) return;
     const cursor = this._host._lastCursor;
     const points = cursor === null || cursor.paneIndex !== this._host._pendingPane
       ? this._host._pending
       : [...this._host._pending, this._host._aimPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex)];
     this._layerFor(this._host._pendingPane).top.setPreview({
-      id: '__preview', tool: this._host._tool, points, style: this._host._opts.defaultStyle,
+      // Composed as `drawingFromInput` composes a placed drawing, so the shape does not change look on its last click.
+      id: '__preview', tool: this._host._tool, points, style: { ...this._host._opts.defaultStyle, ...getDrawingTool(this._host._tool).defaultStyle },
       paneIndex: this._host._pendingPane, zIndex: 0,
     });
   }
@@ -258,8 +273,9 @@ export class PaneLayerSet {
     if (locked !== undefined) this._lockedAll = locked === true;
     if (`${this._hiddenAll}${this._lockedAll}` !== was) {
       if (this._hiddenAll || this._lockedAll) { this._host.cancelDrag(); this._host.select(null); }
-      this._syncLayers();
     }
+    // Every option a layer paints from goes over on each change; a layer that did not change asks for no repaint.
+    this._syncLayers();
     this._syncSnapRing();
   }
 

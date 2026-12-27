@@ -109,6 +109,13 @@ describe('arming a tool', () => {
     expect(chartEl.style.getPropertyValue('--oac-tool-cursor')).toBe('');
   });
 
+  it('armedCursor crosshair sets the cursor to crosshair', () => {
+    const { w, rail, chartEl } = make({ rail: { armedCursor: 'crosshair' } });
+    groupBtn(rail, 'lines').click();
+    expect(w.draw.activeTool()).toBe('trend-line');
+    expect(chartEl.style.getPropertyValue('--oac-tool-cursor')).toBe('crosshair');
+  });
+
   it('the chevron opens the list for a press that went down on it, and a touch landing there picks the tool', () => {
     const { w, rail, root } = make();
     const lines = groupBtn(rail, 'lines');

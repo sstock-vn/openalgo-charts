@@ -39,7 +39,7 @@ describe('extra drawing tools', () => {
   it('registers each with its anchors', () => {
     expect(['arrow-marker', 'anchored-text', 'triangle-pattern', 'three-drives', 'projection', 'pitchfan', 'gann-square-fixed']
       .map(id => [id, getDrawingTool(id).points])).toEqual([
-      ['arrow-marker', 2], ['anchored-text', 1], ['triangle-pattern', 4], ['three-drives', 7], ['projection', 3], ['pitchfan', 3], ['gann-square-fixed', 2],
+      ['arrow-marker', 1], ['anchored-text', 1], ['triangle-pattern', 4], ['three-drives', 7], ['projection', 3], ['pitchfan', 3], ['gann-square-fixed', 2],
     ]);
     expect(getDrawingTool('anchored-text').placeIn).toBe('viewport');
   });
