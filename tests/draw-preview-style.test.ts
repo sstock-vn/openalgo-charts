@@ -69,7 +69,8 @@ describe('placement preview style', () => {
     move(420, 300);
     expect(preview()?.style).toMatchObject({ color: '#9C27B0', fillOpacity: 1, lineWidth: 2 });
     click(420, 300);
-    const placed = draw.drawings().at(-1);
+    const all = draw.drawings();
+    const placed = all[all.length - 1];
     expect(placed?.style).toMatchObject({ color: '#9C27B0', fillOpacity: 1, lineWidth: 2 });
     registerDrawingTool(tool);
   });
