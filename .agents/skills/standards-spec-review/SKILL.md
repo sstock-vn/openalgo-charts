@@ -1,23 +1,22 @@
 ---
 name: standards-spec-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along three axes: Standards (does the code follow this repo's documented coding standards?), Spec (does the code match what the originating issue/spec asked for?) and Security (does the change open a vulnerability? via /security-review). Runs the reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs the reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
-Three-axis review of the changes since a fixed point the user supplies:
+Two-axis review of the changes since a fixed point the user supplies:
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
-- **Security**: does the change open a vulnerability? Claude Code's built-in `/security-review` answers this one.
 
 The axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
-The review reports and never edits. It does not run the gates either: `CONTRIBUTING.md` (Choose the relevant checks) says which ones a change needs, so name them in the report when the diff calls for them.
+The review reports and never edits. It does not run the gates either: `CONTRIBUTING.md` (Choose the relevant checks) says which ones a change needs, so name them in the report when the diff calls for them. Nor does it look for vulnerabilities: suggest `/security-review` for that.
 
 ## Process
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `HEAD~5`, etc.). For a PR, use its base. For "this branch" or "my changes", use `origin/sstock`, where feature branches merge before `sstock` goes to `master`, and say so. Otherwise ask.
+Whatever the user said is the fixed point (a commit SHA, branch name, tag, `HEAD~5`, etc.). For a PR, use its base. For "this branch" or "my changes", use `origin/master` (local `master` is often behind) and say so. Otherwise ask.
 
 Run from the repo root. The diff is every tracked change since the merge-base, uncommitted ones included, plus the untracked files:
 
@@ -32,7 +31,7 @@ The exclusions are generated or measured files. `dist` is committed on release b
 
 For a PR that isn't checked out, `git fetch origin pull/<n>/head`, diff `origin/<base>...FETCH_HEAD` with the same exclusions, and have the sub-agents read files with `git show <sha>:<path>`, since the working tree is another branch.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside three parallel sub-agents.
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
 ### 2. Identify the spec source
 
@@ -99,16 +98,9 @@ Issue all the sub-agent calls together, in the foreground, and aggregate the rep
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
-**Security sub-agent prompt** should include:
-
-- The diff and untracked-file commands from step 1, exclusions included, and the commit list.
-- The brief: "Invoke the `security-review` skill with the Skill tool and follow it, keeping its severity and confidence rules. It picks its own diff, the current branch against `origin/HEAD`, so match it to the commands above: drop findings outside that diff, and review by the same rules any part of it the skill didn't cover (uncommitted or untracked files, another base, a PR that isn't checked out). If the skill isn't available, review the diff yourself for exploitable vulnerabilities the change introduces, and say so on the first line. Give `file:line`, severity, the exploit scenario and the fix for each finding. List findings only, with no preamble or restated diff."
-
-If the diff touches only prose (specs, docs), skip the Security sub-agent and note this in the final report.
-
 ### 5. Aggregate
 
-Present the reports under `## Standards`, `## Spec` and `## Security` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the axes are deliberately separate (see _Why separate axes_). Write in the language the user is using, and keep code, paths and quotes as they are.
+Present the reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the axes are deliberately separate (see _Why separate axes_). Write in the language the user is using, and keep code, paths and quotes as they are.
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
@@ -118,6 +110,5 @@ A change can pass one axis and fail another:
 
 - Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
 - Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
-- Code that is clean and does what was asked but puts a host's text into the page as markup → **Standards and Spec pass, Security fail.**
 
 Reporting them separately stops one axis from masking another.
