@@ -125,11 +125,11 @@ should adapt their own harness rather than expect the scripts in the package tar
 
 | Scenario | Existing check |
 |---|---|
-| Current bundles and real axis drags in gallery/profile/orderflow embeds | `node scripts/check-navigation-website.mjs <preview-base-url>` |
-| Profile screenshot fingerprints, themes, split controls and orderflow table/lots | `node scripts/check-profile-website.mjs <preview-base-url>` |
-| Depth grouping without changing candle axes | `node scripts/check-depth-demo.mjs <preview-base-url>` |
-| Drawing placement, keyboard and responsive controls | `node scripts/check-drawing-demo.mjs <preview-base-url>` |
-| Actual OpenAlgo consumer workflows with synthetic HTTP/WebSocket traffic | `node scripts/check-openalgo-compat.mjs --frontend /path/to/isolated-openalgo/frontend --probe-host true --output /tmp/openalgo-compatibility.json` |
+| Current bundles and real axis drags in gallery/profile/orderflow embeds | `bun scripts/check-navigation-website.mjs <preview-base-url>` |
+| Profile screenshot fingerprints, themes, split controls and orderflow table/lots | `bun scripts/check-profile-website.mjs <preview-base-url>` |
+| Depth grouping without changing candle axes | `bun scripts/check-depth-demo.mjs <preview-base-url>` |
+| Drawing placement, keyboard and responsive controls | `bun scripts/check-drawing-demo.mjs <preview-base-url>` |
+| Actual OpenAlgo consumer workflows with synthetic HTTP/WebSocket traffic | `bun scripts/check-openalgo-compat.mjs --frontend /path/to/isolated-openalgo/frontend --probe-host true --output /tmp/openalgo-compatibility.json` |
 
 The compatibility harness requires a linked OpenAlgo worktree with its own copied
 dependencies and the candidate package installed. It starts the frontend with backend
