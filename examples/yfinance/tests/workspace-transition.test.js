@@ -102,7 +102,7 @@ describe('reference workspace preparation', () => {
     await expect(
       prepareReferenceWorkspace(withDrawings({ version: 3, drawings: [{ ...line, intervals: { to: '1h' } }] }), { fetch }),
     ).resolves.toBeTruthy();
-    await expect(prepareReferenceWorkspace(withDrawings({ version: 4, drawings: [line] }), { fetch })).rejects.toThrow(/drawing document version/);
+    await expect(prepareReferenceWorkspace(withDrawings({ version: 5, drawings: [line] }), { fetch })).rejects.toThrow(/drawing document version/);
   });
 
   it('stops waiting promptly on cancellation and consumes a late rejected request', async () => {

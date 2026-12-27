@@ -591,6 +591,7 @@ describe('the properties bar', () => {
     bar.apply({ 'style.color': '#000000', 'style.fillColor': '#111111', 'text.value': 'x' });
     expect(readDrawingSetting(draw.get(a.id), 'style.color')).toBe('#000000');
     expect(draw.get(a.id).style.fillColor).toBeUndefined();
-    expect(draw.get(a.id).text).toBeUndefined();
+    // A line carries text of its own since 0.1.0, so its schema declares it.
+    expect(draw.get(a.id).text).toEqual({ value: 'x' });
   });
 });
