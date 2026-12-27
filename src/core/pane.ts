@@ -80,7 +80,7 @@ export interface PaneRenderContext {
   emptyPriceAxis?: boolean;
   timeAxisHeight: number;
   /** Every pane's axis marks, read by the bottom pane for the time strip it paints. */
-  axisTimeMarks?: () => AxisMarks[];
+  axisTimeMarks?: (own: AxisMarks[]) => AxisMarks[];
   /** Only the bottom pane draws the time axis. */
   showTimeAxis: boolean;
   /**
@@ -1455,7 +1455,7 @@ export class Pane {
       paintPriceMarks(g, own, scale, MARK_PAINTERS, { start, end, side: slot.side }, dpr, axisStyle, crossY);
       g.restore();
     }
-    const times = ctx.showTimeAxis ? ctx.axisTimeMarks?.() ?? own : [];
+    const times = ctx.showTimeAxis ? ctx.axisTimeMarks?.(own) ?? own : [];
     if (times.length === 0) return;
     const strip = { timeScale: ctx.timeScale, dataLayer: ctx.dataLayer, theme: ctx.theme, top: layout.plotHeight, height: ctx.timeAxisHeight };
     paintTimeMarks(g, times, MARK_PAINTERS, { ...strip, width: layout.plotWidth }, dpr, axisStyle, ctx.timeFormatter, ctx.timezone);

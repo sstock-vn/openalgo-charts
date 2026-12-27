@@ -28,7 +28,7 @@ import { chromeGlyph } from './form';
 import { openMenu, type MenuRow } from './menu';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
 import { mountFavoritesBar } from './favorites-bar';
-import { modePrefsOf, railModeControls, sanitizeModePrefs, type RailBtnSpec, type RailModePrefs, type RailTip } from './rail-controls';
+import { modePrefsOf, railChevron, railModeControls, sanitizeModePrefs, setFace, setPressed, type RailBtnSpec, type RailModePrefs, type RailTip } from './rail-controls';
 import { railCursors } from './rail-cursors';
 
 export const MAGNET_MODES: readonly MagnetMode[] = ['off', 'weak', 'strong'];
@@ -392,7 +392,7 @@ function rulerButton(ctx: WidgetContext, makeBtn: (spec: RailBtnSpec) => HTMLBut
   const draw = ctx.draw;
   const b = makeBtn({ cls: 'oac-rail__ruler', glyphEl: toolGlyph(ctx.document, 'measure'), tip, onClick: () => { draw.setRuler(!draw.ruling()); } });
   b.dataset.ruler = 'measure';
-  const sync = (): void => { b.classList.toggle('is-on', draw.ruling()); b.setAttribute('aria-pressed', String(draw.ruling())); };
+  const sync = (): void => { setPressed(b, draw.ruling()); };
   sync();
   offs.push(ctx.chart.on('draw:ruler', sync));
   return b;
@@ -783,9 +783,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     b.dataset.face = lastOf(g) ?? '';
     b.setAttribute('aria-haspopup', 'menu');
     b.setAttribute('aria-expanded', 'false');
-    const chev = h(doc, 'span', 'oac-rail__chev', { 'aria-hidden': 'true' });
-    chev.innerHTML = chromeIconSvg('chevron-right');
-    b.appendChild(chev);
+    b.appendChild(railChevron(doc));
     return b;
   };
 
@@ -1015,10 +1013,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     b.classList.toggle('is-off', s.off === true);
     b.setAttribute('aria-disabled', s.off === true ? 'true' : 'false');
     if (s.pressed !== undefined) b.setAttribute('aria-pressed', String(s.pressed));
-    if (s.glyph !== undefined && b.dataset.glyph !== s.glyph) {
-      b.dataset.glyph = s.glyph;
-      setGlyph(b, chromeGlyph(doc, s.glyph));
-    }
+    if (s.glyph !== undefined) setFace(b, s.glyph);
   };
 
   /** The controls follow the controller: cheap class flips, no rebuild. */
@@ -1049,7 +1044,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const isFavorite = (id: string): boolean => prefs.favorites.includes(id);
   const renderFavorites = (): void => {
     const favs = prefs.favorites.filter((id) => hasDrawingTool(id));
-    if (favBar.render(favs.map(favoriteButton)) || favWrap === null) return;
+    if (favBar.render(() => favs.map(favoriteButton)) || favWrap === null) return;
     favWrap.textContent = '';
     if (favs.length === 0) return;
     favWrap.appendChild(sep());

@@ -4,7 +4,7 @@
  * layout a shape label and the text tool share. Internal to the tier.
  */
 import type { PrimitiveRenderContext } from 'openalgo-charts';
-import type { AnchoredTool, DrawContext, Drawing, DrawingText, LabelFrame, ScreenPoint } from './types';
+import type { AnchoredTool, DrawContext, Drawing, DrawingText, ScreenPoint } from './types';
 import { rectOf } from './geometry';
 import { roundRectPath, contrastText } from '../render/pill';
 // The one dash table, which series lines and study drawings read too: a pure function, by path.
@@ -312,6 +312,20 @@ function labelLayout(
   return { lines, align: a, x, y, lineHeight, height };
 }
 
+/** The widest of `lines` at `size` px in the font `ctx` is set to; with no context, an estimate from the character count. */
+export function blockWidth(ctx: CanvasRenderingContext2D | null, lines: readonly string[], size: number): number {
+  return lines.reduce((w, l) => Math.max(w, ctx === null ? l.length * size * 0.6 : ctx.measureText(l).width), 0);
+}
+
+/** The box a shape's label fills in `r`, in media px: its top left corner and size. */
+function labelBox(drawing: Drawing, r: Box, align: LabelAlign, valign: LabelValign): { x: number; y: number; width: number; height: number; align: LabelAlign } {
+  const t = textOf(drawing);
+  const probe = measureContext();
+  const at = labelLayout(probe, t, r, 1, align, valign);
+  const width = blockWidth(probe, at.lines, t.fontSize ?? TEXT_SIZE);
+  return { x: at.align === 'center' ? at.x - width / 2 : at.align === 'right' ? at.x - width : at.x, y: at.y, width, height: at.height, align: at.align };
+}
+
 /**
  * A two-anchor shape's box with its label in it. An `outside` label sits above
  * the shape and a long one runs past its sides, so a shape pinned to the
@@ -321,28 +335,17 @@ function labelLayout(
 export function shapeBounds(align: LabelAlign, valign: LabelValign): NonNullable<AnchoredTool<2, true>['bounds']> {
   return (pts, drawing) => {
     const r = rectOf(pts[0], pts[1]);
-    const t = textOf(drawing);
-    if (t.value === '') return r;
-    const probe = measureContext();
-    const at = labelLayout(probe, t, r, 1, align, valign);
-    let w = 0;
-    for (const l of at.lines) w = Math.max(w, probe === null ? l.length * (t.fontSize ?? TEXT_SIZE) * 0.6 : probe.measureText(l).width);
-    const x0 = at.align === 'center' ? at.x - w / 2 : at.align === 'right' ? at.x - w : at.x;
-    return { x0: Math.min(r.x0, x0), y0: Math.min(r.y0, at.y), x1: Math.max(r.x1, x0 + w), y1: Math.max(r.y1, at.y + at.height) };
+    if (textOf(drawing).value === '') return r;
+    const b = labelBox(drawing, r, align, valign);
+    return { x0: Math.min(r.x0, b.x), y0: Math.min(r.y0, b.y), x1: Math.max(r.x1, b.x + b.width), y1: Math.max(r.y1, b.y + b.height) };
   };
 }
 
 /** A two-anchor shape's label box, level, from the same layout it paints. */
 export function shapeLabelFrame(align: LabelAlign, valign: LabelValign): NonNullable<AnchoredTool<2, true>['labelFrame']> {
   return (pts, drawing) => {
-    const t = textOf(drawing);
-    const probe = measureContext();
-    const at = labelLayout(probe, t, rectOf(pts[0], pts[1]), 1, align, valign);
-    let w = 0;
-    for (const l of at.lines) w = Math.max(w, probe === null ? l.length * (t.fontSize ?? TEXT_SIZE) * 0.6 : probe.measureText(l).width);
-    const x0 = at.align === 'center' ? at.x - w / 2 : at.align === 'right' ? at.x - w : at.x;
-    const frame: LabelFrame = { x: x0 + w / 2, y: at.y + at.height / 2, width: w, height: at.height, angle: 0, align: at.align };
-    return frame;
+    const b = labelBox(drawing, rectOf(pts[0], pts[1]), align, valign);
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2, width: b.width, height: b.height, angle: 0, align: b.align };
   };
 }
 

@@ -11,11 +11,8 @@ import { h, type WidgetContext } from './context';
 import { chromeGlyph } from './form';
 import { widgetText } from './localization';
 import type { MenuRow } from './menu';
-import type { RailBtnSpec } from './rail-controls';
+import { RAIL_CURSOR_MODES, setFace, splitButton, type RailBtnSpec, type RailCursorMode } from './rail-controls';
 import { addWidgetStyles } from './styles';
-
-export type RailCursorMode = 'cross' | 'dot' | 'arrow' | 'demo';
-export const RAIL_CURSOR_MODES: readonly RailCursorMode[] = ['cross', 'dot', 'arrow', 'demo'];
 
 const GLYPH: Readonly<Record<RailCursorMode, string>> = { cross: 'crosshair', dot: 'cursor-dot', arrow: 'cursor', demo: 'cursor-demo' };
 
@@ -34,7 +31,7 @@ export const RAIL_CURSORS_CSS = `
 export interface RailCursorDeps {
   ctx: WidgetContext;
   makeBtn(spec: RailBtnSpec): HTMLButtonElement;
-  openMenu(anchor: HTMLElement, rows: MenuRow[]): void;
+  openMenu(anchor: HTMLElement, rows: ReadonlyArray<MenuRow | string>): void;
   /** The stored mode, and where a new one is kept. */
   mode(): RailCursorMode;
   setMode(mode: RailCursorMode): void;
@@ -62,25 +59,18 @@ export function railCursors(d: RailCursorDeps): RailCursors {
     : m === 'arrow' ? t('arrow', 'Arrow') : t('demo', 'Demonstration'));
   const erasing = (): boolean => draw.erasing();
 
-  const button = d.makeBtn({
+  const button = splitButton(d, {
     cls: 'oac-rail__tool oac-rail__btn--cursors', glyphEl: chromeGlyph(doc, GLYPH[d.mode()]),
     tip: () => ({ title: erasing() ? t('eraser', 'Eraser') : name(d.mode()), chord: 'Esc', side: 'right' }),
-    onClick: (e) => {
-      if (e.detail !== 0 && (e.target as Element | null)?.closest?.('.oac-rail__chev') != null) { d.openMenu(button, rows()); return; }
-      if (erasing()) draw.setEraser(false);
-      d.disarm();
-    },
-    onContext: () => d.openMenu(button, rows()),
-  });
+  }, () => toPointer(), () => rows());
   button.dataset.tools = '';
-  const chev = h(doc, 'span', 'oac-rail__chev', { 'aria-hidden': 'true' });
-  chev.appendChild(chromeGlyph(doc, 'chevron-right'));
-  button.appendChild(chev);
-  button.setAttribute('aria-haspopup', 'menu');
 
-  const pick = (m: RailCursorMode): void => {
+  const toPointer = (): void => {
     if (erasing()) draw.setEraser(false);
     d.disarm();
+  };
+  const pick = (m: RailCursorMode): void => {
+    toPointer();
     d.setMode(m);
     apply();
   };
@@ -122,12 +112,7 @@ export function railCursors(d: RailCursorDeps): RailCursors {
     refresh();
   };
   const refresh = (): void => {
-    const glyph = erasing() ? 'eraser' : GLYPH[d.mode()];
-    if (button.dataset.glyph !== glyph) {
-      button.dataset.glyph = glyph;
-      // The face's glyph comes first; the chevron's comes after it.
-      button.querySelector('.oac-glyph')?.replaceWith(chromeGlyph(doc, glyph));
-    }
+    setFace(button, erasing() ? 'eraser' : GLYPH[d.mode()]);
     // The eraser's cursor rides the armed tool's property, which the rail clears when a tool goes.
     if (erasing()) target?.style.setProperty('--oac-tool-cursor', eraserCursor());
     ctx.tips.refreshLabel(button);

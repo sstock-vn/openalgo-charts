@@ -6,6 +6,7 @@
  */
 import type { ContextMenuEvent } from 'openalgo-charts';
 import type { DrawingControllerOptions, DrawingEvent } from 'openalgo-charts/draw';
+import { readHitId } from '../helpers/hit-id';
 import { drawingToolOf, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import type { MenuEntry } from './dialogs/context-menu';
@@ -107,11 +108,9 @@ function editOnSecondClick(ctx: WidgetContext): Array<() => void> {
   return [
     ctx.chart.on('drawing:select', () => { selecting = true; queueMicrotask(() => { selecting = false; }); }),
     ctx.chart.on('click', (payload) => {
-      const hit = (payload as { id: string | null }).id;
+      const id = readHitId((payload as { id: string | null }).id)?.id;
       const selected = selecting;
       selecting = false;
-      // A drawing's hit id is `draw:<id>`, with `#part` for a piece of one (the controller's own reading).
-      const id = hit?.startsWith('draw:') === true ? hit.slice('draw:'.length).split('#')[0] : undefined;
       const sel = ctx.draw.selection();
       if (selected || id === undefined || sel.length !== 1 || sel[0] !== id) return;
       const d = ctx.draw.get(id);

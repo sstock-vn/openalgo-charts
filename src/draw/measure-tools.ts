@@ -212,7 +212,7 @@ const DEFAULT_SIZING: PositionSizing = { ratio: POSITION_RR, riskPx: POSITION_RI
  * The full anchor set from the two placed: entry and target as clicked (or a
  * default target for a bare click), the stop derived opposite at the ratio.
  */
-function positionAnchors(clicked: AtLeast<DrawingPoint, 1>, ctx: ExpandContext, long: boolean, size: PositionSizing = DEFAULT_SIZING): DrawingPoint[] {
+function positionAnchors(clicked: AtLeast<DrawingPoint, 1>, ctx: ExpandContext, long: boolean, size: PositionSizing): DrawingPoint[] {
   const entry = clicked[0];
   const second = clicked[1] ?? entry;
   const face = long ? 1 : -1;
@@ -422,7 +422,7 @@ export const LONG_POSITION = positionTool('long-position', 'Long Position', true
 export function createPositionTool(id: string, name: string, long: boolean, opts: PositionToolOptions = {}): DrawingTool {
   const pos = (v: number | undefined, fallback: number): number => (v !== undefined && Number.isFinite(v) && v > 0 ? v : fallback);
   return positionTool(id, name, long, {
-    ratio: pos(opts.ratio, POSITION_RR), riskPx: pos(opts.riskPx, POSITION_RISK_PX), widthPx: pos(opts.widthPx, POSITION_WIDTH_PX),
+    ratio: pos(opts.ratio, DEFAULT_SIZING.ratio), riskPx: pos(opts.riskPx, DEFAULT_SIZING.riskPx), widthPx: pos(opts.widthPx, DEFAULT_SIZING.widthPx),
     ...(opts.ticks !== undefined && opts.ticks > 0 ? { ticks: opts.ticks } : {}),
   });
 }

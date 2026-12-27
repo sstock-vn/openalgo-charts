@@ -27,30 +27,10 @@
  * migration that calls it stays pure: a host may register its intervals after
  * a layout is restored, as it may register a plugin tool.
  */
-import { tryResolveInterval } from 'openalgo-charts';
 import type { Drawing } from './types';
-import { intervalUnitOf, unitsShow } from './interval-units';
+import { intervalLength, intervalUnitOf, rangeBounds, unitsShow } from './interval-units';
 
-/** A mean Gregorian month, in seconds: 365.2425 days over 12. Only ever compared, never counted. */
-const MONTH_SECONDS = 2629746;
-const CALENDAR_MONTHS = { month: 1, quarter: 3, year: 12 } as const;
-
-export { readIntervalRange } from './interval-units';
-
-/**
- * The length of an interval's bars in seconds, for comparison only, or null
- * when it has none: an unknown code, a blank one, or bars that close on trade
- * flow rather than on the clock.
- */
-export function intervalLength(code: string | null | undefined): number | null {
-  if (typeof code !== 'string' || code.trim() === '') return null;
-  const found = tryResolveInterval(code);
-  if (found === null) return null;
-  const b = found.bucketing;
-  if (b.mode === 'interval') return b.seconds;
-  if (b.mode === 'calendar') return CALENDAR_MONTHS[b.unit] * Math.max(1, Math.floor(b.count ?? 1)) * MONTH_SECONDS;
-  return null;
-}
+export { intervalLength, readIntervalRange } from './interval-units';
 
 /**
  * The interval a data context names, or null when it names none: no context,
@@ -90,11 +70,8 @@ export function intervalFilter(interval: string | null | undefined): (drawing: P
     // The units form (version 4) reads the chart as a unit and a count.
     if (range.units !== undefined) return unitsShow(range.units, at);
     if (length === null) return true;
-    const a = intervalLength(range.from);
-    const b = intervalLength(range.to);
-    const lo = a !== null && b !== null ? Math.min(a, b) : a;
-    const hi = a !== null && b !== null ? Math.max(a, b) : b;
-    return (lo === null || length >= lo) && (hi === null || length <= hi);
+    const [lo, hi] = rangeBounds(range);
+    return length >= lo && length <= hi;
   };
 }
 

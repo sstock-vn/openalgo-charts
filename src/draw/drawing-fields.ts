@@ -35,13 +35,18 @@ const POSITIONS = ['inside', 'outside'] as const;
 export const STYLE_COLORS = ['color', 'fillColor', 'legColor'] as const;
 export const STYLE_NUMBERS = ['lineWidth', 'fillOpacity', 'accountSize', 'risk', 'midlineWidth'] as const;
 export const STYLE_FLAGS = ['fill', 'extendLeft', 'extendRight', 'showLabels', 'showStats', 'pressure', 'showTime', 'midline'] as const;
-/** The style keys that take one of a few words, with the words. */
+type Listed = (typeof STYLE_COLORS | typeof STYLE_NUMBERS | typeof STYLE_FLAGS)[number] | 'levels';
+/**
+ * The style keys that take one of a few words, with the words. Every key the
+ * tables above do not list has to be here, so a new one that no reader knows,
+ * and a load would drop, does not compile.
+ */
 const STYLE_ENUMS: Readonly<Record<string, readonly string[]>> = {
   lineStyle: LINE_STYLES, midlineStyle: LINE_STYLES, legStyle: LINE_STYLES,
   priceTag: ['pane', 'axis', 'none'],
   levelsFrom: ['start', 'end'], levelLabel: ['percent', 'ratio'], levelPrice: ['after', 'parens', 'none'], levelLabelSide: ['inside', 'left'],
   curve: ['uniform', 'centripetal'],
-} satisfies { [K in keyof DrawingStyle]?: readonly DrawingStyle[K][] };
+} satisfies { [K in Exclude<keyof DrawingStyle, Listed>]-?: readonly NonNullable<DrawingStyle[K]>[] };
 export const STYLE_ENUM_KEYS = Object.keys(STYLE_ENUMS);
 
 /** Whether `v` is one of the words the style key `key` takes. */

@@ -4,6 +4,7 @@
  * selections, across reloads (in the widget's storage), clamped inside the
  * chart when the chart shrinks.
  */
+import { isRecord } from '../helpers/validate';
 import type { WidgetStorage } from './widget-storage';
 
 interface Frame { left: number; top: number }
@@ -16,21 +17,24 @@ export interface ToolbarSpot {
   y: number;
 }
 
-/** The saved spot, or null when there is none or it is not two finite numbers. */
+/** A stored spot as a fresh record, or null when it is not two finite numbers. */
+export function readSpot(raw: unknown): ToolbarSpot | null {
+  if (!isRecord(raw)) return null;
+  const { x, y } = raw;
+  return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+}
+
+/** The drawing toolbar's saved spot, or null when there is none. */
 export function readToolbarSpot(storage: Pick<WidgetStorage, 'get'> | undefined): ToolbarSpot | null {
-  const raw = storage?.get(TOOLBAR_SPOT_KEY) as { x?: unknown; y?: unknown } | null | undefined;
-  if (raw === null || raw === undefined || typeof raw !== 'object') return null;
-  return typeof raw.x === 'number' && typeof raw.y === 'number' && Number.isFinite(raw.x) && Number.isFinite(raw.y) ? { x: raw.x, y: raw.y } : null;
+  return readSpot(storage?.get(TOOLBAR_SPOT_KEY));
 }
 
 /**
  * Drags `bar` by `grip`: a primary-button press, then every move on the
  * document shifts the bar by the pointer's travel through `move(dx, dy)`,
- * and the release hands the result to `done`; a press `ignore` names (a
- * button on the grip) is left alone. Returns the detach.
+ * and the release hands the result to `done`. Returns the detach.
  */
-export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: number, dy: number) => void, done: () => void,
-  ignore: (target: EventTarget | null) => boolean = () => false): () => void {
+export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: number, dy: number) => void, done: () => void): () => void {
   let from: { x: number; y: number } | null = null;
   const onMove = (event: Event): void => {
     if (from === null) return;
@@ -47,7 +51,7 @@ export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: n
   };
   const onDown = (event: Event): void => {
     const e = event as PointerEvent;
-    if (e.button !== 0 || ignore(e.target)) return;
+    if (e.button !== 0) return;
     e.preventDefault();
     from = { x: e.clientX, y: e.clientY };
     doc.addEventListener('pointermove', onMove);

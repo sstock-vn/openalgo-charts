@@ -407,18 +407,20 @@ export interface Widget {
   readonly isDestroyed: boolean;
 }
 
-/** The options the shell consumes; the rest of `WidgetOptions` is the chart's. */
-const WIDGET_ONLY_KEYS: ReadonlyArray<keyof WidgetOptions> = [
-  'feed', 'symbol', 'exchange', 'interval', 'variant', 'intervals', 'chartType', 'theme', 'rail', 'topbar', 'fullscreen', 'statusline',
-  'mobile', 'loading', 'persist', 'defaultInterval', 'storage', 'timeframePreferences', 'canSelectInterval', 'drawingScope', 'drawingStore', 'locale', 'translate', 'indicators', 'symbolSearch', 'lookbackBars', 'now', 'onOrder', 'styleNonce',
-  'tradingCapabilities', 'tradingMode', 'tradingLocked', 'contextMenuItems', 'account',
-  'eventDetails', 'captureRows',
-  'panels', 'typingNavigation', 'typedInterval', 'typingSymbolKeys', 'keyboardRoute', 'watchlist', 'news', 'drawingTemplates', 'drawingToolbar',
-  'shortcutsEditor',
-  'workspaces', 'layouts',
-  // The bottom bar's options are the widget's, not the chart's.
-  ...BOTTOMBAR_OPTION_KEYS, ...EDITING_OPTION_KEYS,
-];
+/**
+ * The options the shell consumes; the rest is the chart's. An option neither
+ * the chart declares nor these or the two lists below name does not compile.
+ */
+const OWN_OPTIONS = {
+  feed: true, symbol: true, exchange: true, interval: true, variant: true, intervals: true, chartType: true, theme: true, rail: true, topbar: true, fullscreen: true, statusline: true, mobile: true,
+  loading: true, persist: true, defaultInterval: true, storage: true, timeframePreferences: true, canSelectInterval: true, drawingScope: true, drawingStore: true, locale: true, translate: true,
+  indicators: true, symbolSearch: true, lookbackBars: true, now: true, onOrder: true, styleNonce: true, tradingCapabilities: true, tradingMode: true, tradingLocked: true, contextMenuItems: true,
+  account: true, eventDetails: true, captureRows: true, panels: true, typingNavigation: true, typedInterval: true, typingSymbolKeys: true, keyboardRoute: true, watchlist: true, news: true,
+  drawingTemplates: true, drawingToolbar: true, shortcutsEditor: true, workspaces: true, layouts: true, dismissOnOutside: true, symbolSearchDialog: true, chordStyle: true, keyDefaults: true,
+  objectsList: true,
+} satisfies Partial<Record<keyof WidgetOptions, true>>
+  & Record<Exclude<keyof WidgetOptions, keyof ChartOptions | (typeof BOTTOMBAR_OPTION_KEYS | typeof EDITING_OPTION_KEYS)[number]>, true>;
+const WIDGET_ONLY_KEYS: readonly string[] = [...Object.keys(OWN_OPTIONS), ...BOTTOMBAR_OPTION_KEYS, ...EDITING_OPTION_KEYS];
 
 /**
  * The saved chart state without what describes the old view: the viewport

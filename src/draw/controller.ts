@@ -20,7 +20,7 @@
 // so this survives as `from 'openalgo-charts'` and stays one identity.
 import type { AlertDrawingValue, AlertDrawingInfo } from 'openalgo-charts';
 import type {
-  Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingStyle, DrawingsDocument,
+  Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingsDocument,
   MagnetMode, ScreenPoint, DrawingGroup, DrawingSpace, DrawingStackTarget,
 } from './types';
 import type {
@@ -33,6 +33,7 @@ import { readViewportPoints } from './viewport';
 import { DrawingClipboard, clampClipboardPane, cloneDrawing, freshCopy, portablePanes } from './clipboard';
 import { migrateDrawings, migrateGroups, remapDocumentPanes } from './migrate';
 import { InputAnchors, type InputAnchorStep } from './input-anchors';
+import { readHitId } from '../helpers/hit-id';
 import { DrawingScreen, type PaneProjection, type PointerSample } from './screen';
 import { magnetModeOf, magnetPoint, type SnapBar } from './snap';
 import { DrawingGestures, type GestureKeys } from './gestures';
@@ -126,10 +127,10 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures' | 'hidden' | 'locked' | 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive' | 'hitInteriors' | 'hitTolerance' | 'lockedSelectable' | 'cursors' | 'text'>>
-  & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> }
-  & Pick<DrawingControllerOptions, 'labelPlaceholder' | 'selection' | 'placement' | 'nudge' | 'magnetRadius' | 'selectAdditive'
-    | 'hitInteriors' | 'hitTolerance' | 'lockedSelectable' | 'cursors' | 'text'>;
+/** The options as kept: the ones applied elsewhere left out, and a value for each that has a default. */
+type ControllerOptions = Omit<DrawingControllerOptions, 'clipboard' | 'clipboardFallbackToMemory' | 'inputAnchors' | 'hidden' | 'locked' | 'magnet' | 'gestures'>
+  & Required<Pick<DrawingControllerOptions, 'stayInDrawingMode' | 'historyLimit' | 'pasteOffsetBars' | 'pasteOffsetPixels' | 'magnetIndicators' | 'measureBands' | 'defaultStyle'>>
+  & { magnet: MagnetMode; gestures: Required<DrawingGestureOptions> };
 
 /** Every gesture on, and a host's choice over it. */
 const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
@@ -169,8 +170,6 @@ export class DrawingController {
   private _strong = false;
   /** Placement mode as this controller last set it. */
   private _placing = false;
-  /** The next `add` completes a placement: its `draw:add` says `placed`. */
-  private _placed = false;
   /** The chart interval drawings are shown for; see `interval()`. */
   private _interval: string | null = null;
   /** The device behind the last pointer report, for target sizing. */
@@ -211,23 +210,23 @@ export class DrawingController {
       plotRect: (pane) => this._chart.plotRect?.(pane) ?? null,
       placement: () => { if (!this._destroyed && this._placementWanted() !== this._placing) this._setPlacementMode(!this._placing); },
     });
+    const { clipboard, clipboardFallbackToMemory, inputAnchors: _anchors, hidden: _hidden, locked: _locked, magnet, gestures, ...rest } = options;
+    void [_anchors, _hidden, _locked];   // applied at the end, once there are layers
     this._opts = {
-      magnet: magnetModeOf(options.magnet),
-      gestures: gesturesOf(ALL_GESTURES, options.gestures),
-      stayInDrawingMode: options.stayInDrawingMode ?? false,
-      historyLimit: options.historyLimit ?? 50,
-      pasteOffsetBars: options.pasteOffsetBars ?? 2,
-      pasteOffsetPixels: options.pasteOffsetPixels ?? 16, magnetIndicators: options.magnetIndicators ?? false, measureBands: options.measureBands ?? false,
-      defaultStyle: options.defaultStyle ?? {}, labelPlaceholder: options.labelPlaceholder, selection: options.selection,
-      placement: options.placement, nudge: options.nudge, magnetRadius: options.magnetRadius, selectAdditive: options.selectAdditive,
-      hitInteriors: options.hitInteriors, hitTolerance: options.hitTolerance, lockedSelectable: options.lockedSelectable, cursors: options.cursors,
-      text: options.text,
+      ...rest,
+      magnet: magnetModeOf(magnet),
+      gestures: gesturesOf(ALL_GESTURES, gestures),
+      stayInDrawingMode: rest.stayInDrawingMode ?? false,
+      historyLimit: rest.historyLimit ?? 50,
+      pasteOffsetBars: rest.pasteOffsetBars ?? 2,
+      pasteOffsetPixels: rest.pasteOffsetPixels ?? 16,
+      magnetIndicators: rest.magnetIndicators ?? false,
+      measureBands: rest.measureBands ?? false,
+      defaultStyle: rest.defaultStyle ?? {},
     };
     this._clipboard = new DrawingClipboard({
-      ...(options.clipboard === undefined ? {} : { port: options.clipboard }),
-      ...(options.clipboardFallbackToMemory === undefined
-        ? {}
-        : { fallbackToMemory: options.clipboardFallbackToMemory }),
+      ...(clipboard === undefined ? {} : { port: clipboard }),
+      ...(clipboardFallbackToMemory === undefined ? {} : { fallbackToMemory: clipboardFallbackToMemory }),
     });
     this._off.push(chart.on('click', (p) => this._onClick(p as ClickPayload)));
     this._off.push(chart.on('crosshair:move', (p) => this._onCrosshair(p as CrosshairPayload)));
@@ -284,7 +283,7 @@ export class DrawingController {
     if (toolId !== null && !hasDrawingTool(toolId)) {
       throw new Error(`openalgo-charts: unknown drawing tool "${toolId}"`);
     }
-    const space: DrawingSpace = toolId !== null && (options.space ?? (hasDrawingTool(toolId) && getDrawingTool(toolId).placeIn === 'viewport' ? 'viewport' : 'data')) === 'viewport' ? 'viewport' : 'data';
+    const space: DrawingSpace = toolId === null ? 'data' : options.space ?? getDrawingTool(toolId).placeIn ?? 'data';
     if (space === 'viewport' && !viewportDrawingTool(toolId as string)) {
       throw new Error(`openalgo-charts: drawing tool "${toolId}" cannot be anchored to the viewport`);
     }
@@ -773,8 +772,11 @@ export class DrawingController {
    * user can take back, so it is not recorded.
    */
   public add(drawing: DrawingInput): Drawing {
-    const placed = this._placed;
-    this._placed = false;
+    return this._add(drawing, false);
+  }
+
+  /** `add`, with `placed` saying in `draw:add` that it completes a placement. */
+  private _add(drawing: DrawingInput, placed: boolean): Drawing {
     // Refused before anything is recorded: a bad viewport drawing is the
     // caller's mistake, and leaves no undo step behind.
     if (drawing.space === 'viewport' && (!viewportDrawingTool(drawing.tool) || readViewportPoints(drawing.viewportPoints) === null)) {
@@ -1430,7 +1432,7 @@ export class DrawingController {
   private _onHover(p: { id?: string | null }): void {
     const id = p.id ?? null;
     this._gestures.hover(id);
-    const hit = id !== null && id.startsWith('draw:') ? id.slice('draw:'.length).split('#')[0]! : null; // a split has a first part
+    const hit = readHitId(id)?.id ?? null;
     // What cannot be selected is not a target for the keys either.
     this._setHovered(hit !== null && this._selectable(hit) ? hit : null);
   }
@@ -1485,10 +1487,9 @@ export class DrawingController {
     const viewportAnchors = this._toolSpace === 'viewport'
       ? this._screen.toViewport(pts, pane, { id: '', tool: tool.id, points: [], style: {}, paneIndex: pane, zIndex: 0, ...text })
       : null;
-    this._placed = true;
-    const created = this.add(viewportAnchors === null
+    const created = this._add(viewportAnchors === null
       ? { tool: tool.id, points: pts, style: {}, paneIndex: pane }
-      : { tool: tool.id, points: [], space: 'viewport', viewportPoints: viewportAnchors, style: {}, paneIndex: pane });
+      : { tool: tool.id, points: [], space: 'viewport', viewportPoints: viewportAnchors, style: {}, paneIndex: pane }, true);
     this._pending = [];
     if (!this._opts.stayInDrawingMode) {
       this._tool = null;
@@ -1614,8 +1615,9 @@ export class DrawingController {
     }
     // Shift, Ctrl or Cmd adds to the selection; Ctrl or Cmd only under `selectAdditive: 'mod'`.
     const additive = (this._opts.selectAdditive === 'mod' ? ['ctrl', 'meta'] as const : ['shift', 'ctrl', 'meta'] as const).some(key => held(p, key));
-    if (p.id !== null && p.id.startsWith('draw:')) {
-      this.select(p.id.slice('draw:'.length).split('#')[0]!, additive); // a split has a first part
+    const hit = readHitId(p.id);
+    if (hit !== null) {
+      this.select(hit.id, additive);
       return;
     }
     // A click on empty space clears, unless it is the additive gesture, which

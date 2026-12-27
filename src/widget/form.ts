@@ -250,9 +250,12 @@ const DRAWING_GROUP_LABELS: Readonly<Record<string, string>> = {
 
 /** The row the text colour, size and font share with bold and italic. */
 const TEXT_FONT_ROW = 'text-font';
-const TEXT_TOGGLES: Readonly<Record<string, { toggle: string; inline: string }>> = {
-  'text.bold': { toggle: 'B', inline: TEXT_FONT_ROW },
-  'text.italic': { toggle: 'I', inline: TEXT_FONT_ROW },
+const TEXT_FONT_FIELDS: Readonly<Record<string, { inline: string; toggle?: string }>> = {
+  'text.color': { inline: TEXT_FONT_ROW },
+  'text.fontSize': { inline: TEXT_FONT_ROW },
+  'text.fontFamily': { inline: TEXT_FONT_ROW },
+  'text.bold': { inline: TEXT_FONT_ROW, toggle: 'B' },
+  'text.italic': { inline: TEXT_FONT_ROW, toggle: 'I' },
 };
 
 /**
@@ -265,24 +268,24 @@ export function controlsFromFields(fields: readonly SettingsField[], translation
   const out: FormControl[] = [];
   for (const f of fields) {
     const group = f.group === undefined ? undefined : (DRAWING_GROUP_LABELS[f.group] ?? f.group);
-    const base = { key: f.path, label: f.label, group };
+    const base = { key: f.path, label: f.label, group, ...TEXT_FONT_FIELDS[f.path] };
     switch (f.kind) {
       case 'color':
-        out.push({ ...base, kind: 'color', ...(f.path === 'text.color' ? { inline: TEXT_FONT_ROW } : {}) });
+        out.push({ ...base, kind: 'color' });
         break;
       case 'number':
-        out.push({ ...base, kind: 'number', min: f.min, max: f.max, step: f.step, ...(f.path === 'text.fontSize' ? { inline: TEXT_FONT_ROW } : {}) });
+        out.push({ ...base, kind: 'number', min: f.min, max: f.max, step: f.step });
         break;
       case 'opacity':
         out.push({ ...base, kind: 'opacity' });
         break;
       case 'boolean':
-        out.push({ ...base, kind: 'boolean', ...TEXT_TOGGLES[f.path] });
+        out.push({ ...base, kind: 'boolean' });
         break;
       case 'select':
       case 'lineStyle':
         out.push(f.options === undefined ? { ...base, kind: 'text' }
-          : { ...base, kind: 'select', options: f.options, ...(f.path === 'text.fontFamily' ? { inline: TEXT_FONT_ROW } : {}) });
+          : { ...base, kind: 'select', options: f.options });
         break;
       case 'text':
         out.push({ ...base, kind: f.path === 'text.value' ? 'multiline' : 'text' });

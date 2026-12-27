@@ -203,13 +203,14 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
     const ke = e as KeyboardEvent;
     const items = Array.from(body.querySelectorAll('.oac-menu__row')) as HTMLElement[];
     const at = items.indexOf(doc.activeElement as HTMLElement);
-    if (ke.key === 'ArrowDown') { items[(at + 1) % items.length]?.focus(); ke.preventDefault(); ke.stopPropagation(); }
-    else if (ke.key === 'ArrowUp') { items[(at - 1 + items.length) % items.length]?.focus(); ke.preventDefault(); ke.stopPropagation(); }
-    else if (ke.key === 'ArrowRight' && kids.has(items[at]!)) { openChild(kids.get(items[at]!)!, items[at]!, true); ke.preventDefault(); ke.stopPropagation(); }
-    else if (ke.key === 'ArrowLeft' && SUBMENU_ROWS.has(anchor)) {
-      // A submenu: back to the row it hangs from, which closes it.
-      ke.preventDefault(); ke.stopPropagation(); anchor.focus(); close();
-    }
+    const row = items[at], child = row === undefined ? undefined : kids.get(row);
+    if (ke.key === 'ArrowDown') items[(at + 1) % items.length]?.focus();
+    else if (ke.key === 'ArrowUp') items[(at - 1 + items.length) % items.length]?.focus();
+    else if (ke.key === 'ArrowRight' && row !== undefined && child !== undefined) openChild(child, row, true);
+    // A submenu: back to the row it hangs from, which closes it.
+    else if (ke.key === 'ArrowLeft' && SUBMENU_ROWS.has(anchor)) { anchor.focus(); close(); }
+    else return;
+    ke.preventDefault(); ke.stopPropagation();
   });
   const shut = ctx.openOverlay(m, { anchor, placement: opts.placement ?? 'below', edge: opts.edge,
     initialFocus: opts.focus === false ? null : find ?? (body.querySelector('.oac-menu__row[aria-checked="true"]') as HTMLElement | null) ?? undefined,

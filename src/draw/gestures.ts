@@ -25,6 +25,7 @@ import { getDrawingTool, hasDrawingTool } from './registry';
 import type { DrawingGestureOptions } from './controller-types';
 import type { GestureLayer } from './gesture-layer';
 import { boxSamples, normalizeBox, touchesBox, touchesPath } from './hit-geometry';
+import { readHitId } from '../helpers/hit-id';
 import { readOnly } from './layer';
 import { clamp } from '../helpers/math';
 
@@ -180,7 +181,7 @@ export class DrawingGestures {
    * to the selection.
    */
   public click(p: GestureClick): boolean {
-    this._clicked = p.id?.startsWith('draw:') === true ? p.id.slice('draw:'.length).split('#')[0]! : null; // a split has a first part
+    this._clicked = readHitId(p.id)?.id ?? null;
     if (this._box !== null) return this._boxClick(p);
     if (this._swallow && p.viaDrag === true) { this._swallow = false; return true; }
     this._swallow = false;
@@ -332,10 +333,10 @@ export class DrawingGestures {
       this._swallow = p.viaDrag !== true;
       return true;
     }
-    if (p.viaDrag !== true && p.id !== null && p.id.startsWith('draw:')) {
-      const id = p.id.slice('draw:'.length).split('#')[0]!; // a split has a first part
-      const d = this._host.drawings().find((x) => x.id === id);
-      if (d !== undefined && erasable(d)) this._host.erase([id]);
+    const hit = readHitId(p.id);
+    if (p.viaDrag !== true && hit !== null) {
+      const d = this._host.drawings().find((x) => x.id === hit.id);
+      if (d !== undefined && erasable(d)) this._host.erase([hit.id]);
     }
     return true;
   }

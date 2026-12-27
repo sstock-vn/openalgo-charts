@@ -1,5 +1,5 @@
 import type { Bar } from '../model/bar';
-import type { BarSubscriptionOptions, BarsRequest, DataFeed, LiveBarMeta, UnsubscribeFn } from './types';
+import type { BarSubscriptionOptions, BarsPage, BarsRequest, DataFeed, LiveBarMeta, UnsubscribeFn } from './types';
 import { type HistoryRequestPool, sharedHistoryRequests, withHistoryDeadline } from './request-pool';
 import { tryResolveInterval } from './intervals';
 import { widenBar } from './candle-builder';
@@ -115,6 +115,8 @@ function positive(value: number, name: string): number {
   if (!Number.isFinite(value) || value <= 0) throw new RangeError(`${name} must be positive and finite`);
   return value;
 }
+const STUCK_CURSOR = 'History page did not advance its cursor';
+
 interface Sanitized { readonly bars: Bar[]; readonly repaired: number; readonly dropped: number }
 function sanitize(bars: readonly Bar[], mode: InvalidBarsMode): Sanitized {
   const result = new Map<number, Bar>();
@@ -581,7 +583,7 @@ export class DataLoadingController {
 
   private async _loadMore(generation: number, until?: number): Promise<readonly Bar[]> {
     const req = this._state.request!;
-    const pageWindow = this._options.pageWindowSec ?? Math.max(1, (req.to ?? 0) - (req.from ?? 0) || 86400);
+    const pageWindow = this._pageWindow(req);
     // A paged feed counts back from `before`, so widening its dates buys nothing.
     // A date feed's window stops at what retention could keep: anything older is
     // fetched only to be dropped, and one very wide request can outlast the pool.
@@ -594,15 +596,10 @@ export class DataLoadingController {
         const before = this._before ?? this._bars[0]?.time ?? req.from;
         if (before === undefined) throw new Error('Older history needs a starting time');
         const window = reach > 0 ? Math.max(pageWindow, Math.min(reach, before - until!)) : pageWindow;
-        const request = { ...req, from: before - window, to: before - 0.000001, before,
-          countBack: this._options.pageSize!, signal: abort.signal };
-        const page = this._feed.getBarsPage ? await this._pool.getBarsPage(request)
-          : { bars: await this._pool.getBars(request), hasMore: undefined, nextBefore: undefined };
+        const page = await this._fetchOlder(req, before, window, abort.signal);
         if (!this._current(generation) || abort.signal.aborted) return this._bars;
-        const older = this._normalize(page.bars).filter(bar => bar.time < before);
-        const cursor = page.nextBefore ?? older[0]?.time ?? before - window;
-        if (!Number.isFinite(cursor) || cursor >= before) throw new Error('History page did not advance its cursor');
-        this._before = cursor;
+        const older = this._takePage(page, before, window);
+        if (older === null) throw new Error(STUCK_CURSOR);
         if (older.length) {
           const retained = new Set(this._bars.map(bar => bar.time));
           const additions = older.filter(bar => !retained.has(bar.time));
@@ -652,26 +649,22 @@ export class DataLoadingController {
   private async _fill(generation: number, req: BarsRequest, signal: AbortSignal): Promise<SnapshotPatch> {
     const target = this._options.minLoadBars;
     if (target === undefined) return {};
-    const pageWindow = this._options.pageWindowSec ?? Math.max(1, (req.to ?? 0) - (req.from ?? 0) || 86400);
+    const pageWindow = this._pageWindow(req);
     const max = this._options.maxBars!;
     let patch: SnapshotPatch = {};
     for (let empty = 0; this._bars.length < Math.min(target, max) && empty < this._options.maxEmptyPages!;) {
       const before = this._before ?? this._bars[0]?.time ?? req.from;
       if (before === undefined) break;
-      const request = { ...req, from: before - pageWindow, to: before - 0.000001, before, countBack: this._options.pageSize!, signal };
       let page;
       try {
-        page = this._feed.getBarsPage ? await this._pool.getBarsPage(request)
-          : { bars: await this._pool.getBars(request), hasMore: undefined, nextBefore: undefined };
+        page = await this._fetchOlder(req, before, pageWindow, signal);
       } catch (error) {
         if (signal.aborted) throw error;
         return { historyStatus: 'error', historyError: asError(error) };
       }
       if (!this._current(generation)) return {};
-      const older = this._normalize(page.bars).filter(bar => bar.time < before);
-      const cursor = page.nextBefore ?? older[0]?.time ?? before - pageWindow;
-      if (!Number.isFinite(cursor) || cursor >= before) return { historyStatus: 'error', historyError: new Error('History page did not advance its cursor') };
-      this._before = cursor;
+      const older = this._takePage(page, before, pageWindow);
+      if (older === null) return { historyStatus: 'error', historyError: new Error(STUCK_CURSOR) };
       if (older.length) {
         empty = 0;
         this._bars = this._merge(older.slice(-Math.max(0, max - this._bars.length)), this._bars);
@@ -680,6 +673,22 @@ export class DataLoadingController {
       patch = { hasMore: page.hasMore ?? null };
     }
     return this._bars.length >= max ? { ...patch, historyStatus: 'limited' } : patch;
+  }
+  private _pageWindow(req: BarsRequest): number {
+    return this._options.pageWindowSec ?? Math.max(1, (req.to ?? 0) - (req.from ?? 0) || 86400);
+  }
+  /** Ask the feed for the bars in the `window` seconds before `before`. */
+  private async _fetchOlder(req: BarsRequest, before: number, window: number, signal: AbortSignal): Promise<BarsPage> {
+    const request = { ...req, from: before - window, to: before - 0.000001, before, countBack: this._options.pageSize!, signal };
+    return this._feed.getBarsPage ? this._pool.getBarsPage(request) : { bars: await this._pool.getBars(request) };
+  }
+  /** The bars a page adds, with the cursor moved past it; null when the page leaves the cursor where it was. */
+  private _takePage(page: BarsPage, before: number, window: number): Bar[] | null {
+    const older = this._normalize(page.bars).filter(bar => bar.time < before);
+    const cursor = page.nextBefore ?? older[0]?.time ?? before - window;
+    if (!Number.isFinite(cursor) || cursor >= before) return null;
+    this._before = cursor;
+    return older;
   }
   private _current(generation: number): boolean { return !this._destroyed && generation === this._generation; }
   /** Every batch passes the OHLC rules here, in the mode the host chose, and reports what it changed. */

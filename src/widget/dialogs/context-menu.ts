@@ -25,6 +25,7 @@ import { checkTradingCapability, getIndicator, isReplaying, PRICE_SCALE_MODES } 
 import type { Chart, ContextMenuEvent, ContextMenuTarget, PriceScaleId, PriceScaleMode, TradingCapabilityRequest, TradingCapabilitySource } from 'openalgo-charts';
 import { drawingSettingsSchema } from 'openalgo-charts/draw';
 import type { Drawing } from 'openalgo-charts/draw';
+import { readHitId } from '../../helpers/hit-id';
 import { boxIn, historyStep, type WidgetContext } from '../context';
 import { drawingActionState, runDrawingAction } from '../drawing-actions';
 import { ariaKeys, commandChord } from '../keymap';
@@ -125,10 +126,7 @@ const SCALE_MODE_LABELS: Readonly<Record<PriceScaleMode, string>> = {
 
 /** The drawing id behind a `drawing` target: `draw:<id>` for the body, `draw:<id>#<n>` for an anchor. */
 export function drawingIdOf(target: ContextMenuTarget): string | null {
-  if (target.kind !== 'drawing' || target.id === null || !target.id.startsWith('draw:')) return null;
-  const rest = target.id.slice('draw:'.length);
-  const hash = rest.indexOf('#');
-  return hash < 0 ? rest : rest.slice(0, hash);
+  return target.kind === 'drawing' ? readHitId(target.id)?.id ?? null : null;
 }
 
 /** A price the way the pane's own axis prints it. */
@@ -137,8 +135,12 @@ function priceText(chart: Chart, paneIndex: number, price: number): string {
   return pane === undefined ? String(price) : pane.readoutScale().format(price);
 }
 
-/** The rows for a drawing under the pointer, acting on the whole selection it belongs to. */
-function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly string[]): MenuEntry[] {
+/**
+ * The rows for a drawing under the pointer, acting on the whole selection it
+ * belongs to. `arranged` adds the rows only a host's arrange hook places, so a
+ * menu without one stays as it was.
+ */
+function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly string[], arranged: boolean): MenuEntry[] {
   const { draw } = ctx;
   const schema = drawingSettingsSchema(primary.tool);
   const out: MenuEntry[] = [];
@@ -172,11 +174,12 @@ function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly stri
   // Checkbox rows keep their names; the check says locked or hidden.
   out.push({ id: 'draw-lock', label: widgetText(ctx, 'Lock'), icon: state.locked ? 'lock' : 'unlock', mark: 'check', on: state.locked, disabled: fixed, note: why, run: act('lock') });
   out.push({ id: 'draw-hide', label: widgetText(ctx, 'Hide'), icon: state.hidden ? 'eye-off' : 'eye', mark: 'check', on: state.hidden, disabled: fixed, note: why, run: act('visible') });
-  // Rows a host takes through its arrange hook; the built menu leaves them out (ARRANGE_ONLY).
-  out.push({ id: 'draw-visibility', label: widgetText(ctx, 'Visibility'), disabled: fixed, note: why, run: () => {},
-    submenu: VISIBILITY_PRESETS.map(({ preset, label }) => ({ id: `draw-visibility-${preset}`, label: widgetText(ctx, label), disabled: !presetAvailable(ctx, preset),
-      run: () => { applyVisibilityPreset(ctx, preset, ids); } })) });
-  if (ctx.objects !== undefined) out.push({ id: 'draw-objects', label: widgetText(ctx, 'Object tree...'), run: () => { mountObjectsPanel(ctx); } });
+  if (arranged) {
+    out.push({ id: 'draw-visibility', label: widgetText(ctx, 'Visibility'), disabled: fixed, note: why, run: () => {},
+      submenu: VISIBILITY_PRESETS.map(({ preset, label }) => ({ id: `draw-visibility-${preset}`, label: widgetText(ctx, label), disabled: !presetAvailable(ctx, preset),
+        run: () => { applyVisibilityPreset(ctx, preset, ids); } })) });
+  }
+  if (arranged && ctx.objects !== undefined) out.push({ id: 'draw-objects', label: widgetText(ctx, 'Object tree...'), run: () => { mountObjectsPanel(ctx); } });
   out.push(SEP);
   out.push(header(widgetText(ctx, 'Order')));
   out.push({ id: 'draw-front', label: widgetText(ctx, 'Bring to front'), icon: 'front', run: act('front') });
@@ -258,9 +261,6 @@ function axisEntries(ctx: WidgetContext, paneIndex: number, scaleId: PriceScaleI
   return out;
 }
 
-/** Rows built for a host's arrange hook only, so a menu without one stays as it was. */
-const ARRANGE_ONLY = new Set(['draw-visibility', 'draw-objects']);
-
 /**
  * Every row the menu shows for `e`, in order, after the host's `arrange`.
  * Pure apart from the closures: nothing is rendered, so a test (or a host
@@ -268,7 +268,7 @@ const ARRANGE_ONLY = new Set(['draw-visibility', 'draw-objects']);
  */
 export function contextMenuEntries(ctx: WidgetContext, e: ContextMenuEvent, hooks: ContextMenuHooks = {}): MenuEntry[] {
   const built = builtEntries(ctx, e, hooks);
-  if (hooks.arrange === undefined) return tidySeparators(built.filter((entry) => !('id' in entry && ARRANGE_ONLY.has(entry.id ?? ''))));
+  if (hooks.arrange === undefined) return tidySeparators(built);
   let arranged: unknown;
   try { arranged = hooks.arrange(built.slice(), e); } catch { return built; }
   return Array.isArray(arranged) ? tidySeparators(arranged as MenuEntry[]) : built;
@@ -384,7 +384,7 @@ function builtEntries(ctx: WidgetContext, e: ContextMenuEvent, hooks: ContextMen
     if (!draw.selection().includes(hit.id)) draw.select(hit.id);
     const ids = draw.selection().includes(hit.id) ? draw.selection().slice() : [hit.id];
     sep();
-    out.push(...drawingEntries(ctx, hit, ids));
+    out.push(...drawingEntries(ctx, hit, ids, hooks.arrange !== undefined));
   }
 
   if (target.kind === 'indicator' && target.instanceId !== undefined) {
