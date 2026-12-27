@@ -46,7 +46,7 @@ for (const name of (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit
     expect(await demo.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await expect.poll(candlePixels).toBeGreaterThan(200);
     await demo.screenshot({ path: join(output, `custom-intervals-${name}-mobile.png`) });
-    await expect(page.getByText(`OpenAlgo Charts ${version}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Sstock Chart ${version}`, { exact: true })).toBeVisible();
     expect(errors).toEqual([]);
     console.log(`${name}: custom candles, both themes and narrow layout passed`);
   } finally {

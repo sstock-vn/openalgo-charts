@@ -118,7 +118,7 @@ const config = {
           </a>
         </div>
         <div className="oac-site-footer__bottom">
-          <Link href="/docs/release-notes#275">OpenAlgo Charts 2.7.5</Link>
+          <Link href="/docs/release-notes">Sstock Chart 0.1.0</Link>
           <a href={`${REPO}/blob/master/LICENSE`} target="_blank" rel="noreferrer">
             Free and open source · Apache-2.0
           </a>
