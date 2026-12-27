@@ -42,7 +42,7 @@ function crossing(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: ScreenPoint
 const ARROW_REACH_PX = 60;
 
 /**
- * The arrow marker's anchors from one click, as TradingView places it: the
+ * The arrow marker's anchors from one click: the
  * click is the tail and the head sits {@link ARROW_REACH_PX} up and to the
  * right on screen, or a few visible bars on and a percent up without a
  * pixel mapping. Both stay handles.

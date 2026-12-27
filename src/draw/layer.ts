@@ -120,7 +120,7 @@ export function projectAnchors(rc: PrimitiveRenderContext, d: Drawing): ScreenPo
   if (d.space === 'viewport') return placeViewportAnchors(d, d.viewportPoints ?? [], rc.plotWidth, rc.plotHeight);
   const pts = d.points.map((p) => projectPoint(rc, p));
   // A drawing placed by time alone reads no height: its handle sits in the
-  // middle of each pane it paints in, one per pane, as TradingView's vertical line.
+  // middle of each pane it paints in, one per pane.
   return spansPanes(d) ? pts.map((p) => ({ ...p, y: rc.plotHeight / 2 })) : pts;
 }
 

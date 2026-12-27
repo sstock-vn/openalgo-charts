@@ -1,6 +1,6 @@
 /**
- * The parallel channel's midline (I1.2): a line halfway between the two
- * channel lines, off by default, dashed by default when on, as TradingView's.
+ * The parallel channel's midline: a line halfway between the two channel
+ * lines, off by default, dashed by default when on.
  */
 import { describe, expect, it } from 'vitest';
 import { darkTheme } from '../src/theme';

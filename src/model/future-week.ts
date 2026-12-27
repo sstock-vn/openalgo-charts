@@ -2,7 +2,7 @@
  * Future bar times for a daily feed without a session calendar, from the
  * feed's own week: a day of the week on which the recent bars never trade is
  * left out of the future too, so three slots past a Friday land on a
- * Wednesday, as TradingView counts, rather than on a Monday.
+ * Wednesday, counting trading days only, rather than on a Monday.
  *
  * The days are read relative to the last bar (`round((t - last) / day) mod 7`),
  * never from a clock or a zone: a Vietnamese session-day bar stamped at 17:00

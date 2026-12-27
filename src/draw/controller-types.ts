@@ -160,14 +160,13 @@ export interface DrawingControllerOptions {
   magnetRadius?: MagnetRadius | undefined;
   /**
    * On the price pane, the magnet also offers the values the visible overlay
-   * studies (an EMA, Bollinger bands) plot at the bar, as TradingView's
-   * "Snap to indicators". A study pane always snaps to its plots. Default
+   * studies (an EMA, Bollinger bands) plot at the bar. A study pane always snaps to its plots. Default
    * false. Since 2.7.5.
    */
   magnetIndicators?: boolean;
   /**
    * The Shift+click ruler tags its two prices and times on the axes with a
-   * band between, as TradingView's, in the selection look's colours
+   * band between, in the selection look's colours
    * (`selection.markFill`, `bandFill`). Default false: the ruler puts
    * nothing on the axes. Since 2.7.5.
    */

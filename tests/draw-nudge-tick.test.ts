@@ -37,8 +37,8 @@ const key = (k: string, shift = false) => keyToDrawingAction({ key: k, shiftKey:
 
 describe('nudge tick', () => {
   it('without a tick size, one step is the series precision', () => {
-    // The oac demo's case: no minMove (so the axis infers its labels), the candles at precision 2. TradingView moves
-    // one hundredth; one pixel would move whatever the zoom makes it (0.02 at the d-keys scale).
+    // No minMove (so the axis infers its labels), the candles at precision 2: one step moves one hundredth;
+    // one pixel would move whatever the zoom makes it (0.02 at that scale).
     const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
       document: fakeDocument(), raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } }, pixelRatio: () => 1, shortcuts: false,
     });

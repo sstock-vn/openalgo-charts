@@ -267,7 +267,7 @@ export interface TipSpec {
   /** A second, muted line. */
   sub?: string | undefined;
   side?: TipSide;
-  /** `'inline'` puts `sub` on the title's line, as TradingView's rail tips. Default `'stacked'`. Since 2.7.5. */
+  /** `'inline'` puts `sub` on the title's line, for a compact rail tip. Default `'stacked'`. Since 2.7.5. */
   layout?: 'stacked' | 'inline' | undefined;
 }
 

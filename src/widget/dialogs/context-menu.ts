@@ -172,7 +172,7 @@ function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly stri
   // Checkbox rows keep their names; the check says locked or hidden.
   out.push({ id: 'draw-lock', label: widgetText(ctx, 'Lock'), icon: state.locked ? 'lock' : 'unlock', mark: 'check', on: state.locked, disabled: fixed, note: why, run: act('lock') });
   out.push({ id: 'draw-hide', label: widgetText(ctx, 'Hide'), icon: state.hidden ? 'eye-off' : 'eye', mark: 'check', on: state.hidden, disabled: fixed, note: why, run: act('visible') });
-  // TradingView's rows a host takes through its arrange hook; the built menu leaves them out (ARRANGE_ONLY).
+  // Rows a host takes through its arrange hook; the built menu leaves them out (ARRANGE_ONLY).
   out.push({ id: 'draw-visibility', label: widgetText(ctx, 'Visibility'), disabled: fixed, note: why, run: () => {},
     submenu: VISIBILITY_PRESETS.map(({ preset, label }) => ({ id: `draw-visibility-${preset}`, label: widgetText(ctx, label), disabled: !presetAvailable(ctx, preset),
       run: () => { applyVisibilityPreset(ctx, preset, ids); } })) });

@@ -1,5 +1,5 @@
 /**
- * `RailOptions.tips` (I5.3): the rail's tips as TradingView's, one line with a
+ * `RailOptions.tips`: the rail's tips as one line with a
  * host hint per tool and no chord, or the stacked default as before.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';

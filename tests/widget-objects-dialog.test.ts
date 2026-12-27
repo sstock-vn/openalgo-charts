@@ -1,6 +1,6 @@
 /**
- * `WidgetOptions.objectsList` (I6.1): the objects list as TradingView's object
- * tree, a floating dialog with compact rows, or the panel with card rows as
+ * `WidgetOptions.objectsList`: the objects list as a floating dialog with
+ * compact rows, or the panel with card rows as
  * before.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';

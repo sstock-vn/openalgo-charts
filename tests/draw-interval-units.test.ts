@@ -1,6 +1,6 @@
 /**
- * Visibility per interval unit (H8): a drawing may carry, per unit, a switch
- * and a range of counts, as TradingView's Visibility tab: minutes 1 to 15 and
+ * Visibility per interval unit: a drawing may carry, per unit, a switch
+ * and a range of counts: minutes 1 to 15 and
  * days, but no hours, which one range of bar lengths cannot say.
  */
 import { describe, expect, it } from 'vitest';

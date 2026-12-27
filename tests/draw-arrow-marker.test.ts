@@ -1,5 +1,5 @@
 /**
- * The arrow marker in one click (I7), as TradingView's: the click is the
+ * The arrow marker in one click: the click is the
  * tail and the head lands a fixed screen offset up and to the right, both
  * anchors still draggable.
  */

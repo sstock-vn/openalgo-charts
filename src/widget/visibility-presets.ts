@@ -1,5 +1,5 @@
 /**
- * The presets of TradingView's Visibility submenu, shared by the drawing
+ * The presets of the Visibility submenu, shared by the drawing
  * toolbar's "more" menu and the right-click menu: each writes the selection's
  * visibility per interval unit (`visibilityPreset` from the chart's interval)
  * as one undo step.
@@ -8,7 +8,7 @@ import { intervalUnitOf, visibilityPreset, type VisibilityPreset } from 'openalg
 import { editableIds, historyStep, type WidgetContext } from './context';
 import type { WidgetBuiltinMessage } from './localization';
 
-/** The presets in TradingView's order, with their words. */
+/** The presets in the order the menu lists them, with the words it shows. */
 export const VISIBILITY_PRESETS: ReadonlyArray<{ readonly preset: VisibilityPreset; readonly label: WidgetBuiltinMessage }> = [
   { preset: 'current-and-above', label: 'Current interval and above' },
   { preset: 'current-and-below', label: 'Current interval and below' },

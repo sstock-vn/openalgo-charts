@@ -146,7 +146,7 @@ describe('switch rows and mode marks (I5.5, I5.6)', () => {
     expect(last.getAttribute('role')).toBe('menuitemcheckbox');
     expect(last.getAttribute('aria-checked')).toBe('false');
     expect(last.querySelector('.oac-menu__switch')).not.toBeNull();
-    // A switch flips in place and leaves the list open, as TradingView's.
+    // A switch flips in place and leaves the list open.
     fire(last, 'click');
     expect(last.getAttribute('aria-checked')).toBe('true');
     expect(root.querySelector('.oac-menu')).not.toBeNull();

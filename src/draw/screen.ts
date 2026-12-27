@@ -139,8 +139,8 @@ export class DrawingScreen {
     const pane = typeof panes === 'function' ? panes.call(this._chart)[paneIndex] : undefined;
     const step = pane?.priceScale.options.minMove;
     if (step !== undefined && step > 0) return step;
-    // No declared tick (the axis infers its labels): the step a series quotes in, from its `precision`, as
-    // TradingView moves one price-scale unit. The first series on the pane that sets one decides.
+    // No declared tick (the axis infers its labels): the step a series quotes in, from its `precision`, so a
+    // nudge moves one price-scale unit. The first series on the pane that sets one decides.
     const precision = pane?.series?.().find((record) => Number.isFinite(record.style.precision))?.style.precision;
     return precision !== undefined ? Math.pow(10, -Math.max(0, Math.min(8, Math.round(precision)))) : undefined;
   }

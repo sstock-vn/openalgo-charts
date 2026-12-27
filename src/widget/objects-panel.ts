@@ -9,8 +9,7 @@ export interface ObjectsListLook {
   /**
    * `'panel'` (default): the dock's panel, or a modal card with Done when
    * there is no dock. `'dialog'`: a floating, draggable dialog with create
-   * group and close in its head, as TradingView's object tree, opened even
-   * when the dock is on.
+   * group and close in its head, opened even when the dock is on.
    */
   form?: 'panel' | 'dialog';
   /**
@@ -51,7 +50,7 @@ interface ObjectRow {
 
 const KINDS = { source: 'Source', indicator: 'Indicator', drawing: 'Drawing', profile: 'Profile', group: 'Group' };
 const ACTIONS = ['visibility', 'lock', 'settings', 'focus', 'remove'] as const;
-/** A compact row's actions, in TradingView's order, each an icon. */
+/** A compact row's actions, lock first and remove last, each an icon. */
 const COMPACT_ACTIONS = ['lock', 'visibility', 'remove'] as const;
 const STATUS = { loading: 'Loading', ready: 'Ready', empty: 'No data', unsupported: 'Unsupported', error: 'Could not load' };
 const FAILURES = { select: 'Could not select {name}', visibility: 'Could not change visibility for {name}', lock: 'Could not change lock for {name}', settings: 'Could not open settings for {name}', focus: 'Could not focus {name}', remove: 'Could not remove {name}' } as const;

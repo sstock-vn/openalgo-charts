@@ -1,6 +1,6 @@
 /**
- * Future slots without a calendar follow the data's own week (H17, the oac
- * demo's `d-future`): TradingView counts trading days past the last bar, so
+ * Future slots without a calendar follow the data's own week: they count
+ * trading days past the last bar, so
  * three slots after a Friday are Wednesday, not Monday. A daily feed that
  * never trades on two days of the week leaves those days out of the future
  * too; intraday and weekly feeds keep the median spacing; a host calendar

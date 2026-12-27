@@ -65,7 +65,7 @@ export interface FormControl extends IndicatorInputPresentation {
   } | undefined;
   /** `custom` only: what the dialog renders in the control column. */
   custom?: string | undefined;
-  /** `boolean` only: a pressed button showing this text (TradingView's B and I) in place of a switch. Since 2.7.5. */
+  /** `boolean` only: a pressed button showing this text (a B or an I) in place of a switch. Since 2.7.5. */
   toggle?: string | undefined;
 }
 
