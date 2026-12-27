@@ -18,7 +18,11 @@ import type { Bar } from '../src/model/bar';
 
 const BARS: Bar[] = Array.from({ length: 6 }, (_, i) => ({
   time: 1700000000 + i * 60,
-  open: 100 + i, high: 103 + i, low: 97 + i, close: 101 + i, volume: 10,
+  open: 100 + i,
+  high: 103 + i,
+  low: 97 + i,
+  close: 101 + i,
+  volume: 10,
 }));
 const ITEMS: LineDrawItem[] = BARS.map((bar, i) => ({ x: 10 + i * 10, bar }));
 const toY = (v: number): number => 300 - v;
@@ -30,21 +34,20 @@ const draw = (style: Parameters<typeof drawHlcArea>[4]): RecordingContext => {
 };
 
 /** Every stroke colour the op stream carries, in order. */
-const strokes = (rec: RecordingContext): string[] =>
-  rec.ops.filter((o) => o.type === 'stroke').map((o) => o.strokeStyle ?? '');
+const strokes = (rec: RecordingContext): string[] => rec.ops.filter((o) => o.type === 'stroke').map((o) => o.strokeStyle ?? '');
 
 describe('the HLC band edges are drawn, not just declared', () => {
   it('strokes the high edge in highColor and the low edge in lowColor', () => {
     // Three strokes: high edge, low edge, close line, in that order.
-    expect(strokes(draw({ highColor: '#111111', lowColor: '#222222', closeColor: '#333333' })))
-      .toEqual(['#111111', '#222222', '#333333']);
+    expect(strokes(draw({ highColor: '#111111', lowColor: '#222222', closeColor: '#333333' }))).toEqual(['#111111', '#222222', '#333333']);
   });
 
   it('traces the high edge through the highs and the low edge through the lows', () => {
     // A copy-paste that stroked the highs twice would pass a colour-only
     // assertion, so check each polyline actually starts on its own series.
     const moves = draw({ highColor: '#111111', lowColor: '#222222' })
-      .ops.filter((o) => o.type === 'moveTo').map((o) => o.args[1]);
+      .ops.filter((o) => o.type === 'moveTo')
+      .map((o) => o.args[1]);
     expect(moves).toContain(toY(BARS[0].high));
     expect(moves).toContain(toY(BARS[0].low));
   });
@@ -56,7 +59,6 @@ describe('the HLC band edges are drawn, not just declared', () => {
   });
 
   it('honours one edge without the other', () => {
-    expect(strokes(draw({ lowColor: '#222222', closeColor: '#333333' })))
-      .toEqual(['#222222', '#333333']);
+    expect(strokes(draw({ lowColor: '#222222', closeColor: '#333333' }))).toEqual(['#222222', '#333333']);
   });
 });

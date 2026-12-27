@@ -55,10 +55,15 @@ export const KAMA: IndicatorDescriptor = withTimeframe({
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     { key: 'color', type: 'color', label: 'KAMA', default: '#2962ff' },
   ],
-  plots: [{
-    key: 'kama', type: 'line', title: 'KAMA', colorKey: 'color',
-    style: { color: '#2962ff', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'kama',
+      type: 'line',
+      title: 'KAMA',
+      colorKey: 'color',
+      style: { color: '#2962ff', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const source = sourceValues(bars, src(s));
     const erLength = int(s, 'erLength', 10);
@@ -118,98 +123,122 @@ const CHANNEL_FILL_OPACITY = 0.05;
  * ignoring gaps entirely. Each has its own warmup, and the plotted band starts at
  * whichever of the rail and the basis is slower.
  */
-export const KELTNER_CHANNEL: IndicatorDescriptor = withTimeframe(withTail({
-  id: 'keltner-channel',
-  name: 'Keltner Channels',
-  category: 'Volatility',
-  placement: 'onchart',
-  inputs: [
-    { key: 'length', type: 'number', label: 'Length', default: 20, min: 1, max: 1000, step: 1 },
-    { key: 'mult', type: 'number', label: 'Multiplier', default: 2, min: 0.1, max: 50, step: 0.1 },
-    { key: 'source', type: 'source', label: 'Source', default: 'close' },
-    { key: 'exp', type: 'boolean', label: 'Use Exponential MA', default: true },
+export const KELTNER_CHANNEL: IndicatorDescriptor = withTimeframe(
+  withTail(
     {
-      key: 'bandsStyle', type: 'select', label: 'Bands Style', default: 'Average True Range',
-      options: [
-        { label: 'Average True Range', value: 'Average True Range' },
-        { label: 'True Range', value: 'True Range' },
-        { label: 'Range', value: 'Range' },
+      id: 'keltner-channel',
+      name: 'Keltner Channels',
+      category: 'Volatility',
+      placement: 'onchart',
+      inputs: [
+        { key: 'length', type: 'number', label: 'Length', default: 20, min: 1, max: 1000, step: 1 },
+        { key: 'mult', type: 'number', label: 'Multiplier', default: 2, min: 0.1, max: 50, step: 0.1 },
+        { key: 'source', type: 'source', label: 'Source', default: 'close' },
+        { key: 'exp', type: 'boolean', label: 'Use Exponential MA', default: true },
+        {
+          key: 'bandsStyle',
+          type: 'select',
+          label: 'Bands Style',
+          default: 'Average True Range',
+          options: [
+            { label: 'Average True Range', value: 'Average True Range' },
+            { label: 'True Range', value: 'True Range' },
+            { label: 'Range', value: 'Range' },
+          ],
+        },
+        { key: 'atrlength', type: 'number', label: 'ATR Length', default: 10, min: 1, max: 1000, step: 1 },
+        { key: 'basisColor', type: 'color', label: 'Basis', default: '#2962ff' },
+        { key: 'bandColor', type: 'color', label: 'Bands', default: '#2962ff' },
+        { key: 'fillColor', type: 'color', label: 'Background', default: '#2196f3' },
       ],
-    },
-    { key: 'atrlength', type: 'number', label: 'ATR Length', default: 10, min: 1, max: 1000, step: 1 },
-    { key: 'basisColor', type: 'color', label: 'Basis', default: '#2962ff' },
-    { key: 'bandColor', type: 'color', label: 'Bands', default: '#2962ff' },
-    { key: 'fillColor', type: 'color', label: 'Background', default: '#2196f3' },
-  ],
-  plots: [
-    { key: 'upper', type: 'line', title: 'Upper', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
-    { key: 'basis', type: 'line', title: 'Basis', colorKey: 'basisColor', style: { color: '#2962ff', lineWidth: 1.5 } },
-    { key: 'lower', type: 'line', title: 'Lower', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
-  ],
-  fills: [{
-    between: ['upper', 'lower'],
-    colorUpKey: 'fillColor',
-    colorDownKey: 'fillColor',
-    opacity: CHANNEL_FILL_OPACITY,
-  }],
-  calc: (bars, s) => {
-    const n = bars.length;
-    const length = int(s, 'length', 20);
-    const mult = num(s, 'mult', 2);
-    const values = sourceValues(bars, src(s));
-    const basis = flag(s, 'exp', true) ? smaSeededEma(values, length) : sma(values, length);
+      plots: [
+        { key: 'upper', type: 'line', title: 'Upper', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
+        { key: 'basis', type: 'line', title: 'Basis', colorKey: 'basisColor', style: { color: '#2962ff', lineWidth: 1.5 } },
+        { key: 'lower', type: 'line', title: 'Lower', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
+      ],
+      fills: [
+        {
+          between: ['upper', 'lower'],
+          colorUpKey: 'fillColor',
+          colorDownKey: 'fillColor',
+          opacity: CHANNEL_FILL_OPACITY,
+        },
+      ],
+      calc: (bars, s) => {
+        const n = bars.length;
+        const length = int(s, 'length', 20);
+        const mult = num(s, 'mult', 2);
+        const values = sourceValues(bars, src(s));
+        const basis = flag(s, 'exp', true) ? smaSeededEma(values, length) : sma(values, length);
 
-    const high = bars.map((b) => b.high);
-    const low = bars.map((b) => b.low);
-    const close = bars.map((b) => b.close);
-    const style = str(s, 'bandsStyle', 'Average True Range');
-    let rail: number[];
-    if (style === 'True Range') {
-      // the reference `tr(true)`: the first bar falls back to high - low rather than
-      // going `na`, which is exactly what the shared `trueRange` already does.
-      rail = trueRange(high, low, close);
-    } else if (style === 'Range') {
-      rail = rma(zip(high, low, (h, l) => h - l), length);
-    } else {
-      rail = atr(high, low, close, int(s, 'atrlength', 10));
-    }
+        const high = bars.map((b) => b.high);
+        const low = bars.map((b) => b.low);
+        const close = bars.map((b) => b.close);
+        const style = str(s, 'bandsStyle', 'Average True Range');
+        let rail: number[];
+        if (style === 'True Range') {
+          // the reference `tr(true)`: the first bar falls back to high - low rather than
+          // going `na`, which is exactly what the shared `trueRange` already does.
+          rail = trueRange(high, low, close);
+        } else if (style === 'Range') {
+          rail = rma(
+            zip(high, low, (h, l) => h - l),
+            length,
+          );
+        } else {
+          rail = atr(high, low, close, int(s, 'atrlength', 10));
+        }
 
-    const upper = new Array<number>(n).fill(NaN);
-    const lower = new Array<number>(n).fill(NaN);
-    // Every rail and the basis hold one value per bar.
-    for (let i = 0; i < n; i++) {
-      const offset = rail[i]! * mult;
-      upper[i] = basis[i]! + offset;
-      lower[i] = basis[i]! - offset;
-    }
-    return { upper: nulls(upper), basis: nulls(basis), lower: nulls(lower) };
-  },
-}, (calc) => (bars, s, from, previous, store) => {
-  const length = int(s, 'length', 20);
-  const atrLength = int(s, 'atrlength', 10);
-  if (!whole(length) || !whole(atrLength)) return null;
-  const mult = num(s, 'mult', 2);
-  const source = src(s);
-  const exp = flag(s, 'exp', true);
-  const style = str(s, 'bandsStyle', 'Average True Range');
-  // Read at `i` and, once `i` has warmed up, over the whole window before it.
-  const at = (j: number): number => sourceValue(bars[j]!, source);
-  return machineTail(calc, `${length}|${atrLength}|${mult}|${source}|${exp}|${style}`, {
-    keys: ['upper', 'basis', 'lower'],
-    start: () => ({ basis: seeded(), range: seeded(), atr: wilder() }),
-    step: (st, i, row) => {
-      const bar = bars[i]!;
-      const basis = exp ? smooth(st.basis, at(i), length, true) : meanAt(at, i, length);
-      const rail = style === 'True Range' ? trueRangeAt(bars, i)
-        : style === 'Range' ? smooth(st.range, bar.high - bar.low, length, false)
-          : atrStep(st.atr, trueRangeAt(bars, i), atrLength);
-      const offset = rail * mult;
-      row[0] = cell(basis + offset);
-      row[1] = cell(basis);
-      row[2] = cell(basis - offset);
+        const upper = new Array<number>(n).fill(NaN);
+        const lower = new Array<number>(n).fill(NaN);
+        // Every rail and the basis hold one value per bar.
+        for (let i = 0; i < n; i++) {
+          const offset = rail[i]! * mult;
+          upper[i] = basis[i]! + offset;
+          lower[i] = basis[i]! - offset;
+        }
+        return { upper: nulls(upper), basis: nulls(basis), lower: nulls(lower) };
+      },
     },
-  }, bars, from, previous, store);
-}));
+    (calc) => (bars, s, from, previous, store) => {
+      const length = int(s, 'length', 20);
+      const atrLength = int(s, 'atrlength', 10);
+      if (!whole(length) || !whole(atrLength)) return null;
+      const mult = num(s, 'mult', 2);
+      const source = src(s);
+      const exp = flag(s, 'exp', true);
+      const style = str(s, 'bandsStyle', 'Average True Range');
+      // Read at `i` and, once `i` has warmed up, over the whole window before it.
+      const at = (j: number): number => sourceValue(bars[j]!, source);
+      return machineTail(
+        calc,
+        `${length}|${atrLength}|${mult}|${source}|${exp}|${style}`,
+        {
+          keys: ['upper', 'basis', 'lower'],
+          start: () => ({ basis: seeded(), range: seeded(), atr: wilder() }),
+          step: (st, i, row) => {
+            const bar = bars[i]!;
+            const basis = exp ? smooth(st.basis, at(i), length, true) : meanAt(at, i, length);
+            const rail =
+              style === 'True Range'
+                ? trueRangeAt(bars, i)
+                : style === 'Range'
+                  ? smooth(st.range, bar.high - bar.low, length, false)
+                  : atrStep(st.atr, trueRangeAt(bars, i), atrLength);
+            const offset = rail * mult;
+            row[0] = cell(basis + offset);
+            row[1] = cell(basis);
+            row[2] = cell(basis - offset);
+          },
+        },
+        bars,
+        from,
+        previous,
+        store,
+      );
+    },
+  ),
+);
 
 /**
  * Least Squares Moving Average: the endpoint of a least-squares line fitted over
@@ -231,16 +260,17 @@ export const LSMA: IndicatorDescriptor = withTimeframe({
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     { key: 'color', type: 'color', label: 'LSMA', default: '#2962ff' },
   ],
-  plots: [{
-    key: 'lsma', type: 'line', title: 'LSMA', colorKey: 'color',
-    style: { color: '#2962ff', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'lsma',
+      type: 'line',
+      title: 'LSMA',
+      colorKey: 'color',
+      style: { color: '#2962ff', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => ({
-    lsma: nulls(linreg(
-      sourceValues(bars, src(s)),
-      int(s, 'length', 25, 2),
-      offsetOf(s, 'offset', 0),
-    )),
+    lsma: nulls(linreg(sourceValues(bars, src(s)), int(s, 'length', 25, 2), offsetOf(s, 'offset', 0))),
   }),
 });
 
@@ -272,11 +302,17 @@ export const KLINGER_OSCILLATOR: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'kvo', type: 'line', title: 'Klinger Oscillator', colorKey: 'kvoColor',
+      key: 'kvo',
+      type: 'line',
+      title: 'Klinger Oscillator',
+      colorKey: 'kvoColor',
       style: { color: '#2962ff', lineWidth: 1.5 },
     },
     {
-      key: 'signal', type: 'line', title: 'Signal', colorKey: 'signalColor',
+      key: 'signal',
+      type: 'line',
+      title: 'Signal',
+      colorKey: 'signalColor',
       style: { color: '#43a047', lineWidth: 1.5 },
     },
   ],
@@ -337,7 +373,10 @@ export const KNOW_SURE_THING: IndicatorDescriptor = {
   plots: [
     { key: 'kst', type: 'line', title: 'KST', colorKey: 'kstColor', style: { color: '#009688', lineWidth: 1.5 } },
     {
-      key: 'signal', type: 'line', title: 'Signal', colorKey: 'signalColor',
+      key: 'signal',
+      type: 'line',
+      title: 'Signal',
+      colorKey: 'signalColor',
       style: { color: '#f44336', lineWidth: 1.5 },
     },
   ],
@@ -387,10 +426,15 @@ export const LINREG_SLOPE: IndicatorDescriptor = {
     { key: 'periods', type: 'number', label: 'Periods', default: 14, min: 2, max: 1000, step: 1 },
     { key: 'color', type: 'color', label: 'Slope', default: '#ff5252' },
   ],
-  plots: [{
-    key: 'slope', type: 'line', title: 'Slope', colorKey: 'color',
-    style: { color: '#ff5252', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'slope',
+      type: 'line',
+      title: 'Slope',
+      colorKey: 'color',
+      style: { color: '#ff5252', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, 'close');
     const n = values.length;
@@ -418,6 +462,4 @@ export const LINREG_SLOPE: IndicatorDescriptor = {
   levels: () => [{ price: 0, color: '#787b86', title: 'Zero', dashed: true }],
 };
 
-export const ADAPTIVE_INDICATORS: readonly IndicatorDescriptor[] = [
-  KAMA, KELTNER_CHANNEL, LSMA, KLINGER_OSCILLATOR, KNOW_SURE_THING, LINREG_SLOPE,
-];
+export const ADAPTIVE_INDICATORS: readonly IndicatorDescriptor[] = [KAMA, KELTNER_CHANNEL, LSMA, KLINGER_OSCILLATOR, KNOW_SURE_THING, LINREG_SLOPE];

@@ -9,7 +9,7 @@ const base = (process.argv[2] ?? 'http://127.0.0.1:4174/openalgo-charts').replac
 const manifest = JSON.parse(await readFile(new URL('../website/public/screenshots/market-profile-v2.1.1/captures.json', import.meta.url), 'utf8'));
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 assert.equal(existsSync(new URL('../website/public/screenshots/market-profile/', import.meta.url)), false, 'Remove the legacy screenshot directory');
-const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 for (const [path, hash] of Object.entries(manifest.sources)) {
   assert.equal(digest(await readFile(new URL(`../${path}`, import.meta.url))), hash, `Regenerate screenshots after changing ${path}`);
 }
@@ -22,15 +22,15 @@ try {
   // would; the light default is checked on its own page further down.
   await page.addInitScript(() => localStorage.setItem('oac-theme', 'dark'));
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  for (const file of [...Object.values(manifest.captures).map(capture => capture.file), 'captures.json']) {
+  page.on('pageerror', (error) => errors.push(error.message));
+  for (const file of [...Object.values(manifest.captures).map((capture) => capture.file), 'captures.json']) {
     const oldImage = await page.request.get(`${base}/screenshots/market-profile/${file}`);
     assert.equal(oldImage.status(), 404, `Legacy image URL must no longer be published: ${file}`);
   }
   await page.goto(`${base}/docs/market-profile-examples/`);
   await expect(page.getByRole('heading', { level: 1, name: 'Profile demo & themes' })).toBeVisible();
   await expect(page.locator('.oac-profile-gallery .oac-profile-shot')).toHaveCount(5);
-  const images = await page.locator('.oac-profile-shot img, .oac-profile-overview img').evaluateAll(nodes => nodes.map(node => node.src));
+  const images = await page.locator('.oac-profile-shot img, .oac-profile-overview img').evaluateAll((nodes) => nodes.map((node) => node.src));
   assert.equal(images.length, 8);
   for (const src of images) {
     const response = await page.request.get(src);
@@ -49,7 +49,11 @@ try {
   await iframe.scrollIntoViewIfNeeded();
   const frame = await (await iframe.elementHandle()).contentFrame();
   assert.ok(frame);
-  assert.equal(await frame.evaluate(async () => (await import(new URL('../dist/openalgo-charts.mjs', location.href).href)).version()), version, 'Embedded demo must use the current library build');
+  assert.equal(
+    await frame.evaluate(async () => (await import(new URL('../dist/openalgo-charts.mjs', location.href).href)).version()),
+    version,
+    'Embedded demo must use the current library build',
+  );
   await expect(frame.locator('#theme')).toHaveValue('blue');
   await expect(frame.locator('#block')).toHaveValue('compact');
   await expect(frame.locator('#markers')).toBeChecked();
@@ -57,14 +61,12 @@ try {
   await frame.waitForFunction(() => {
     const chart = window.__chart();
     const s = window.__profileResult().sessions[5];
-    return window.__mp().hoverAt(chart.timeScale.indexToX(375) + 18,
-      chart.panes()[0].priceScale.priceToY(s.poc))?.sessionIndex === 5;
+    return window.__mp().hoverAt(chart.timeScale.indexToX(375) + 18, chart.panes()[0].priceScale.priceToY(s.poc))?.sessionIndex === 5;
   });
   const rightClick = async () => {
     const point = await frame.evaluate(() => {
       const chart = window.__chart();
-      return { x: chart.timeScale.indexToX(375) + 18,
-        y: chart.panes()[0].priceScale.priceToY(window.__profileResult().sessions[5].poc) };
+      return { x: chart.timeScale.indexToX(375) + 18, y: chart.panes()[0].priceScale.priceToY(window.__profileResult().sessions[5].poc) };
     });
     await frame.locator('#chart').click({ button: 'right', position: point });
   };
@@ -73,8 +75,14 @@ try {
   await frame.getByRole('menuitem', { name: 'Split this day', exact: true }).click();
   for (const theme of ['ivory', 'graphite', 'emerald', 'dark', 'blue']) {
     await frame.locator('#theme').selectOption(theme);
-    assert.deepEqual(await frame.evaluate(() => window.__profileResult().sessions.map((_, i) => window.__mp().isSessionSplit(i))),
-      [false, false, false, false, false, true]);
+    assert.deepEqual(await frame.evaluate(() => window.__profileResult().sessions.map((_, i) => window.__mp().isSessionSplit(i))), [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
   }
   assert.equal(await frame.evaluate(() => JSON.stringify(window.__profileResult())), before);
   await rightClick();
@@ -114,7 +122,7 @@ try {
   assert.match(await api.text(), /setSessionSplit/);
   assert.match(await api.text(), /isSessionSplit/);
   await page.goto(`${base}/docs/profiles-and-orderflow/`);
-  const standaloneLinks = await page.locator('a[href*="/demos/"]').evaluateAll(nodes => nodes.map(node => node.href));
+  const standaloneLinks = await page.locator('a[href*="/demos/"]').evaluateAll((nodes) => nodes.map((node) => node.href));
   assert.ok(standaloneLinks.length >= 2, 'Orderflow guide must link to its standalone demos');
   for (const href of standaloneLinks) {
     assert.ok(!href.includes('/openalgo-charts/openalgo-charts/'), `Standalone links must apply the website base path once: ${href}`);
@@ -151,8 +159,16 @@ try {
   assert.equal(await orderflow.evaluate(() => window.__footprint().options().volumeDivisor), 65);
   await expect(orderflow.locator('#volume-label')).toContainText('LOTS');
   await expect(orderflow.locator('#s-vol')).toHaveText(await orderflow.evaluate(() => String(window.__footprint().stats().at(-1).volume / 65)));
-  assert.equal(await orderflow.evaluate(() => JSON.stringify({ data: window.__orderflowData(), stats: window.__footprint().stats() })), rawData, 'Table, styles and lots must preserve raw executions and analytics');
-  assert.deepEqual(await orderflow.evaluate(() => window.__chart().timeScale.visibleRange()), range, 'Changing quantity units must preserve the viewport');
+  assert.equal(
+    await orderflow.evaluate(() => JSON.stringify({ data: window.__orderflowData(), stats: window.__footprint().stats() })),
+    rawData,
+    'Table, styles and lots must preserve raw executions and analytics',
+  );
+  assert.deepEqual(
+    await orderflow.evaluate(() => window.__chart().timeScale.visibleRange()),
+    range,
+    'Changing quantity units must preserve the viewport',
+  );
   await orderflow.locator('footer').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'artifacts/website-orderflow-table-lots.png' });
   await orderflow.locator('#units').selectOption('raw');
@@ -160,11 +176,18 @@ try {
   await orderflow.locator('#table').uncheck();
   assert.deepEqual(await orderflow.evaluate(() => window.__footprint().options().tableRows), []);
   await orderflow.locator('#table').check();
-  assert.deepEqual(await orderflow.evaluate(() => window.__footprint().options().tableRows), tableRows, 'Toggling the table must remember its selected metrics');
+  assert.deepEqual(
+    await orderflow.evaluate(() => window.__footprint().options().tableRows),
+    tableRows,
+    'Toggling the table must remember its selected metrics',
+  );
   for (const width of [390, 768]) {
     await page.setViewportSize({ width, height: 1000 });
     await orderflowEmbed.scrollIntoViewIfNeeded();
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Orderflow docs at ${width}px must not overflow horizontally`);
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      `Orderflow docs at ${width}px must not overflow horizontally`,
+    );
     await expect(orderflow.locator('#chart canvas').first()).toBeVisible();
   }
   for (const route of ['/docs/market-profile/', '/docs/market-profile-examples/', '/examples/']) {
@@ -175,14 +198,17 @@ try {
       for (const shot of await shots.all()) {
         await shot.scrollIntoViewIfNeeded();
         await expect(shot).toBeVisible();
-        await shot.evaluate(node => node.decode());
-        const metrics = await shot.evaluate(node => ({ width: node.getBoundingClientRect().width, sourceWidth: node.naturalWidth }));
+        await shot.evaluate((node) => node.decode());
+        const metrics = await shot.evaluate((node) => ({ width: node.getBoundingClientRect().width, sourceWidth: node.naturalWidth }));
         assert.equal(metrics.sourceWidth, 800);
         // Captures use 16 CSS pixel letters at DPR 2. Check the actual rendered
         // font size, including responsive card and thumbnail scaling.
-        assert.ok(32 * metrics.width / metrics.sourceWidth >= 12.7, `${route} at ${width}px must keep readable letters`);
+        assert.ok((32 * metrics.width) / metrics.sourceWidth >= 12.7, `${route} at ${width}px must keep readable letters`);
       }
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route} at ${width}px must not overflow horizontally`);
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        `${route} at ${width}px must not overflow horizontally`,
+      );
       if (route === '/docs/market-profile-examples/' && (width === 390 || width === 1440)) {
         await shots.nth(1).scrollIntoViewIfNeeded();
         await page.screenshot({ path: `artifacts/website-profile-gallery-${width}.png` });
@@ -192,7 +218,7 @@ try {
   // With no saved choice the site opens light, and both embedded demos open in
   // their light Ivory palettes instead of a dark panel on a white page.
   const light = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  light.on('pageerror', error => errors.push(error.message));
+  light.on('pageerror', (error) => errors.push(error.message));
   await light.goto(`${base}/docs/market-profile-examples/`);
   await expect(light.locator('html')).toHaveClass(/(?:^|\s)light(?:\s|$)/);
   await expect(light.getByRole('link', { name: /^Open full-size demo/ })).toHaveAttribute('href', /[?&]theme=ivory(?:&|$)/);
@@ -212,7 +238,9 @@ try {
   await light.screenshot({ path: 'artifacts/website-orderflow-embed-light.png' });
   await light.close();
   assert.deepEqual(errors, []);
-  console.log('Website checks passed: compact guide examples, embedded split/unsplit, five themes, unchanged analytics, eight fingerprinted screenshots, removed legacy URLs, orderflow styles/text/themes, optional seven-row table, lots divided by 65 with raw data preserved, current runtime, release/API references, mobile layout and light-default demo palettes.');
+  console.log(
+    'Website checks passed: compact guide examples, embedded split/unsplit, five themes, unchanged analytics, eight fingerprinted screenshots, removed legacy URLs, orderflow styles/text/themes, optional seven-row table, lots divided by 65 with raw data preserved, current runtime, release/API references, mobile layout and light-default demo palettes.',
+  );
 } finally {
   await browser.close();
 }

@@ -93,13 +93,19 @@ export class WidgetBus<Events extends Record<string, unknown> = Record<string, u
 
   public on<K extends keyof Events & string>(event: K, handler: BusHandler<Events[K]>): () => void {
     let set = this._handlers.get(event);
-    if (set === undefined) { set = new Set(); this._handlers.set(event, set); }
+    if (set === undefined) {
+      set = new Set();
+      this._handlers.set(event, set);
+    }
     set.add(handler as BusHandler);
     return () => this.off(event, handler);
   }
 
   public off<K extends keyof Events & string>(event: K, handler?: BusHandler<Events[K]>): void {
-    if (handler === undefined) { this._handlers.delete(event); return; }
+    if (handler === undefined) {
+      this._handlers.delete(event);
+      return;
+    }
     this._handlers.get(event)?.delete(handler as BusHandler);
   }
 
@@ -108,18 +114,26 @@ export class WidgetBus<Events extends Record<string, unknown> = Record<string, u
     if (set === undefined) return;
     const errors: unknown[] = [];
     for (const fn of Array.from(set)) {
-      try { fn(payload); } catch (e) { errors.push(e); }
+      try {
+        fn(payload);
+      } catch (e) {
+        errors.push(e);
+      }
     }
     if (errors.length > 0) throw errors[0];
   }
 
-  public clear(): void { this._handlers.clear(); }
+  public clear(): void {
+    this._handlers.clear();
+  }
 }
 
 // ── dialog registry ────────────────────────────────────────────────────
 
 /** What a dialog module's mount function returns. */
-export interface DialogHandle { close(): void }
+export interface DialogHandle {
+  close(): void;
+}
 
 /** The mount signature every dialog exports: `(ctx, anchor?) => { close }`. */
 export type DialogMount = (ctx: WidgetContext, anchor?: HTMLElement) => DialogHandle;
@@ -130,21 +144,32 @@ export type DialogMount = (ctx: WidgetContext, anchor?: HTMLElement) => DialogHa
  * that would open it disabled, with its state visible, rather than dead.
  */
 export type WidgetDialogName =
-  | 'settings' | 'indicatorPicker' | 'indicatorSettings' | 'drawingProperties'
-  | 'contextMenu' | 'levelEditor' | 'textEditor' | 'alertEditor' | 'alerts';
+  | 'settings'
+  | 'indicatorPicker'
+  | 'indicatorSettings'
+  | 'drawingProperties'
+  | 'contextMenu'
+  | 'levelEditor'
+  | 'textEditor'
+  | 'alertEditor'
+  | 'alerts';
 
 const DIALOGS = new Map<WidgetDialogName, DialogMount>();
 
 /** Make a dialog's mount function known to every shell. Returns a disposer. */
 export function registerWidgetDialog(name: WidgetDialogName, mount: DialogMount): () => void {
   DIALOGS.set(name, mount);
-  return () => { if (DIALOGS.get(name) === mount) DIALOGS.delete(name); };
+  return () => {
+    if (DIALOGS.get(name) === mount) DIALOGS.delete(name);
+  };
 }
 
 /** Register several at once, from a module's exports. */
 export function registerWidgetDialogs(mounts: Partial<Record<WidgetDialogName, DialogMount>>): () => void {
   const undo = Object.entries(mounts).map(([n, m]) => registerWidgetDialog(n as WidgetDialogName, m as DialogMount));
-  return () => { for (const u of undo) u(); };
+  return () => {
+    for (const u of undo) u();
+  };
 }
 
 /** Take a dialog out of the registry. False when nothing was registered under the name. */

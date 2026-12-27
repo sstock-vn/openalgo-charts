@@ -1,5 +1,11 @@
 import { number, string, WorkspaceDocumentError } from './json';
-import { parseWorkspaceCatalog, WorkspaceConflictError, type WorkspaceStorage, type WorkspaceCatalog, type WorkspaceOperationOptions } from './repository';
+import {
+  parseWorkspaceCatalog,
+  WorkspaceConflictError,
+  type WorkspaceStorage,
+  type WorkspaceCatalog,
+  type WorkspaceOperationOptions,
+} from './repository';
 
 export interface IndexedDbWorkspaceStorage extends WorkspaceStorage {
   /** Release the connection. Existing transactions may finish; new calls reject. */
@@ -19,7 +25,11 @@ export interface IndexedDbCatalogStorage<C extends { revision: number }> {
  * candidate and the stored value, so a corrupt record is never replaced.
  */
 export function createIndexedDbCatalogStorage<C extends { revision: number }>(
-  factory: IDBFactory, databaseName: string, label: string, parse: (input: unknown) => C, conflict: () => Error,
+  factory: IDBFactory,
+  databaseName: string,
+  label: string,
+  parse: (input: unknown) => C,
+  conflict: () => Error,
 ): IndexedDbCatalogStorage<C> {
   const name = string(databaseName, 'database name');
   let opening: Promise<IDBDatabase> | null = null;
@@ -36,17 +46,37 @@ export function createIndexedDbCatalogStorage<C extends { revision: number }>(
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains('catalogs')) request.result.createObjectStore('catalogs');
       };
-      request.onblocked = () => { failed = true; reject(new Error(`${label} database is blocked by another session. Close that session and retry.`)); };
-      request.onerror = () => { failed = true; reject(request.error ?? new Error(`Cannot open ${label.toLowerCase()} database`)); };
+      request.onblocked = () => {
+        failed = true;
+        reject(new Error(`${label} database is blocked by another session. Close that session and retry.`));
+      };
+      request.onerror = () => {
+        failed = true;
+        reject(request.error ?? new Error(`Cannot open ${label.toLowerCase()} database`));
+      };
       request.onsuccess = () => {
         const db = request.result;
-        if (closed || failed) { db.close(); reject(closedError()); return; }
+        if (closed || failed) {
+          db.close();
+          reject(closedError());
+          return;
+        }
         connection = db;
-        db.onversionchange = () => { closed = true; db.close(); connection = null; };
-        db.onclose = () => { closed = true; connection = null; };
+        db.onversionchange = () => {
+          closed = true;
+          db.close();
+          connection = null;
+        };
+        db.onclose = () => {
+          closed = true;
+          connection = null;
+        };
         resolve(db);
       };
-    }).catch(error => { opening = null; throw error; });
+    }).catch((error) => {
+      opening = null;
+      throw error;
+    });
     return opening;
   }
 
@@ -58,7 +88,9 @@ export function createIndexedDbCatalogStorage<C extends { revision: number }>(
         const transaction = db.transaction('catalogs', 'readonly');
         const request = transaction.objectStore('catalogs').get(key);
         let value: unknown = null;
-        request.onsuccess = () => { value = request.result ?? null; };
+        request.onsuccess = () => {
+          value = request.result ?? null;
+        };
         transaction.oncomplete = () => resolve(value);
         transaction.onabort = () => reject(transaction.error ?? new Error(`${label} read was aborted`));
       });
@@ -81,7 +113,9 @@ export function createIndexedDbCatalogStorage<C extends { revision: number }>(
           try {
             transaction.abort();
             failure = signal?.reason;
-          } catch { /* A committed transaction cannot be undone by cancellation. */ }
+          } catch {
+            /* A committed transaction cannot be undone by cancellation. */
+          }
         };
         const cleanup = () => signal?.removeEventListener('abort', cancel);
         signal?.addEventListener('abort', cancel, { once: true });
@@ -96,13 +130,22 @@ export function createIndexedDbCatalogStorage<C extends { revision: number }>(
             transaction.abort();
           }
         };
-        transaction.oncomplete = () => { cleanup(); resolve(); };
-        transaction.onabort = () => { cleanup(); reject(failure ?? transaction.error ?? new Error(`${label} save was aborted`)); };
+        transaction.oncomplete = () => {
+          cleanup();
+          resolve();
+        };
+        transaction.onabort = () => {
+          cleanup();
+          reject(failure ?? transaction.error ?? new Error(`${label} save was aborted`));
+        };
       });
     },
     async close() {
       closed = true;
-      if (connection) { connection.close(); connection = null; }
+      if (connection) {
+        connection.close();
+        connection = null;
+      }
       // An open already in flight closes its result in onsuccess.
       if (opening) await opening.catch(() => {});
     },
@@ -113,9 +156,12 @@ export function createIndexedDbCatalogStorage<C extends { revision: number }>(
  * Browser persistence with one atomic compare-and-write transaction per catalog.
  * Pass the host's indexedDB explicitly; importing this module needs no browser.
  */
-export function createIndexedDbWorkspaceStorage(
-  factory: IDBFactory,
-  databaseName = 'openalgo-chart-workspaces',
-): IndexedDbWorkspaceStorage {
-  return createIndexedDbCatalogStorage<WorkspaceCatalog>(factory, databaseName, 'Workspace', parseWorkspaceCatalog, () => new WorkspaceConflictError());
+export function createIndexedDbWorkspaceStorage(factory: IDBFactory, databaseName = 'openalgo-chart-workspaces'): IndexedDbWorkspaceStorage {
+  return createIndexedDbCatalogStorage<WorkspaceCatalog>(
+    factory,
+    databaseName,
+    'Workspace',
+    parseWorkspaceCatalog,
+    () => new WorkspaceConflictError(),
+  );
 }

@@ -19,8 +19,7 @@
  * first six are the ones 2.5.9 shipped.
  */
 export type ChartGridPreset =
-  | '1x1' | '1x2' | '1x3' | '2x1' | '3x1' | '2x2'
-  | '1x4' | '4x1' | '2x3' | '3x2' | '2x4' | '4x2' | '3x3' | '3x4' | '4x3' | '4x4';
+  '1x1' | '1x2' | '1x3' | '2x1' | '3x1' | '2x2' | '1x4' | '4x1' | '2x3' | '3x2' | '2x4' | '4x2' | '3x3' | '3x4' | '4x3' | '4x4';
 
 /**
  * The uneven layouts, named for where the large chart sits and how many
@@ -28,8 +27,7 @@ export type ChartGridPreset =
  * stacked beside it, `corner-5` a large chart in the top left corner with
  * five around it on a three by three grid.
  */
-export type ChartGridUnevenLayout =
-  | 'left-2' | 'right-2' | 'top-2' | 'bottom-2' | 'left-3' | 'top-3' | 'left-4' | 'top-4' | 'corner-5' | 'corner-7';
+export type ChartGridUnevenLayout = 'left-2' | 'right-2' | 'top-2' | 'bottom-2' | 'left-3' | 'top-3' | 'left-4' | 'top-4' | 'corner-5' | 'corner-7';
 
 /** Any layout the grid can take: a uniform preset or an uneven layout. */
 export type ChartGridLayoutId = ChartGridPreset | ChartGridUnevenLayout;
@@ -54,9 +52,22 @@ export interface ChartGridLayoutSpec {
 
 /** Rows and columns of each uniform preset. The first six keep their 2.5.9 order. */
 export const CHART_GRID_PRESETS: Readonly<Record<ChartGridPreset, readonly [rows: number, columns: number]>> = {
-  '1x1': [1, 1], '1x2': [1, 2], '1x3': [1, 3], '2x1': [2, 1], '3x1': [3, 1], '2x2': [2, 2],
-  '1x4': [1, 4], '4x1': [4, 1], '2x3': [2, 3], '3x2': [3, 2], '2x4': [2, 4], '4x2': [4, 2],
-  '3x3': [3, 3], '3x4': [3, 4], '4x3': [4, 3], '4x4': [4, 4],
+  '1x1': [1, 1],
+  '1x2': [1, 2],
+  '1x3': [1, 3],
+  '2x1': [2, 1],
+  '3x1': [3, 1],
+  '2x2': [2, 2],
+  '1x4': [1, 4],
+  '4x1': [4, 1],
+  '2x3': [2, 3],
+  '3x2': [3, 2],
+  '2x4': [2, 4],
+  '4x2': [4, 2],
+  '3x3': [3, 3],
+  '3x4': [3, 4],
+  '4x3': [4, 3],
+  '4x4': [4, 4],
 };
 
 const slot = (row: number, column: number, rowSpan = 1, columnSpan = 1): ChartGridLayoutSlot => ({ row, column, rowSpan, columnSpan });
@@ -69,7 +80,13 @@ function uniform(rows: number, columns: number): ChartGridLayoutSpec {
 }
 
 /** A layout whose charts are spelt out; weights default to even tracks. */
-function uneven(rows: number, columns: number, slots: ChartGridLayoutSlot[], rowWeights = even(rows), columnWeights = even(columns)): ChartGridLayoutSpec {
+function uneven(
+  rows: number,
+  columns: number,
+  slots: ChartGridLayoutSlot[],
+  rowWeights = even(rows),
+  columnWeights = even(columns),
+): ChartGridLayoutSpec {
   return { rows, columns, slots, rowWeights, columnWeights };
 }
 
@@ -98,25 +115,32 @@ function corner(n: number): ChartGridLayoutSpec {
  */
 export const CHART_GRID_LAYOUTS: Readonly<Record<ChartGridLayoutId, ChartGridLayoutSpec>> = {
   '1x1': uniform(1, 1),
-  '1x2': uniform(1, 2), '2x1': uniform(2, 1),
-  '1x3': uniform(1, 3), '3x1': uniform(3, 1),
+  '1x2': uniform(1, 2),
+  '2x1': uniform(2, 1),
+  '1x3': uniform(1, 3),
+  '3x1': uniform(3, 1),
   'left-2': uneven(2, 2, [slot(0, 0, 2), slot(0, 1), slot(1, 1)]),
   'right-2': uneven(2, 2, [slot(0, 0), slot(0, 1, 2), slot(1, 0)]),
   'top-2': uneven(2, 2, [slot(0, 0, 1, 2), slot(1, 0), slot(1, 1)]),
   'bottom-2': uneven(2, 2, [slot(0, 0), slot(0, 1), slot(1, 0, 1, 2)]),
-  '2x2': uniform(2, 2), '1x4': uniform(1, 4), '4x1': uniform(4, 1),
+  '2x2': uniform(2, 2),
+  '1x4': uniform(1, 4),
+  '4x1': uniform(4, 1),
   // Three stacked beside a chart as wide as they are would leave the large one
   // no larger than a quarter of the desk: it takes two thirds of the width.
   'left-3': leftOf(3, [2, 1]),
   'top-3': topOf(3, [2, 1]),
   'left-4': uneven(2, 3, [slot(0, 0, 2), slot(0, 1), slot(0, 2), slot(1, 1), slot(1, 2)], even(2), [2, 1, 1]),
   'top-4': topOf(4, [2, 1]),
-  '2x3': uniform(2, 3), '3x2': uniform(3, 2),
+  '2x3': uniform(2, 3),
+  '3x2': uniform(3, 2),
   'corner-5': corner(3),
-  '2x4': uniform(2, 4), '4x2': uniform(4, 2),
+  '2x4': uniform(2, 4),
+  '4x2': uniform(4, 2),
   'corner-7': corner(4),
   '3x3': uniform(3, 3),
-  '3x4': uniform(3, 4), '4x3': uniform(4, 3),
+  '3x4': uniform(3, 4),
+  '4x3': uniform(4, 3),
   '4x4': uniform(4, 4),
 };
 
@@ -131,9 +155,9 @@ export function isChartGridLayout(id: unknown): id is ChartGridLayoutId {
  * chart simply keeps its reading order.
  */
 export function focusSlot(spec: ChartGridLayoutSpec): number {
-  const areas = spec.slots.map(s => span(spec.rowWeights, s.row, s.rowSpan) * span(spec.columnWeights, s.column, s.columnSpan));
+  const areas = spec.slots.map((s) => span(spec.rowWeights, s.row, s.rowSpan) * span(spec.columnWeights, s.column, s.columnSpan));
   const most = Math.max(...areas);
-  return areas.every(a => a === most) ? -1 : areas.indexOf(most);
+  return areas.every((a) => a === most) ? -1 : areas.indexOf(most);
 }
 
 /** The share of the desk a run of tracks takes, in weight units. */

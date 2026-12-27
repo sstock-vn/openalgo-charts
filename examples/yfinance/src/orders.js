@@ -2,7 +2,9 @@ import { el, fmt, round2, pnlText } from './ui.js';
 import { snapPrice, tickNote } from './ticks.js';
 
 let app;
-export function initOrders(a) { app = a; }
+export function initOrders(a) {
+  app = a;
+}
 
 export function executionAllowed() {
   if (!app.workspaceLoading && !app.replay && !app.replayPicking && !app.replayLoading && !app.loading && !app.loadFailed) return true;
@@ -10,7 +12,7 @@ export function executionAllowed() {
   return false;
 }
 
-export const TRADE_EXTENT = 0.30; // order/bracket lines span only the rightmost 30% (broker-style)
+export const TRADE_EXTENT = 0.3; // order/bracket lines span only the rightmost 30% (broker-style)
 
 /**
  * The trade palette the Trading tab of chart settings writes. The demo draws
@@ -23,8 +25,13 @@ export const TRADE_EXTENT = 0.30; // order/bracket lines span only the rightmost
  * reading it here does not create one.
  */
 export const TRADE_FALLBACK = {
-  long: '#2f6df6', short: '#ef5350', order: '#3b82f6',
-  tp: '#26a69a', sl: '#ef5350', buy: '#26a69a', sell: '#ef5350',
+  long: '#2f6df6',
+  short: '#ef5350',
+  order: '#3b82f6',
+  tp: '#26a69a',
+  sl: '#ef5350',
+  buy: '#26a69a',
+  sell: '#ef5350',
 };
 export function tradeColors() {
   return app.chart && typeof app.chart.tradingSettings === 'function' ? app.chart.tradingSettings() : TRADE_FALLBACK;
@@ -35,15 +42,23 @@ export const STORE_KEY = (sym) => 'oa-charts-trade:' + sym;
 export function saveState() {
   if (!app.req.symbol) return;
   try {
-    localStorage.setItem(STORE_KEY(app.req.symbol), JSON.stringify({
-      orders: app.orders.map((o) => ({ id: o.id, side: o.side, type: o.type, price: o.price, qty: o.qty, product: o.product })),
-      nextOrderId: app.nextOrderId, bracket: app.bracket, position: app.position, fills: app.fills,
-    }));
+    localStorage.setItem(
+      STORE_KEY(app.req.symbol),
+      JSON.stringify({
+        orders: app.orders.map((o) => ({ id: o.id, side: o.side, type: o.type, price: o.price, qty: o.qty, product: o.product })),
+        nextOrderId: app.nextOrderId,
+        bracket: app.bracket,
+        position: app.position,
+        fills: app.fills,
+      }),
+    );
   } catch (_) {}
 }
 export function restoreState(sym) {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(STORE_KEY(sym)) || 'null'); } catch (_) {}
+  try {
+    s = JSON.parse(localStorage.getItem(STORE_KEY(sym)) || 'null');
+  } catch (_) {}
   app.orders = s && s.orders ? s.orders.map((o) => ({ ...o, line: null })) : [];
   app.nextOrderId = s && s.nextOrderId ? s.nextOrderId : 1;
   app.bracket = s ? s.bracket || null : null;
@@ -54,12 +69,19 @@ export function restoreState(sym) {
 // ── Resting orders (right-click) - each a draggable broker-style line ──
 export function orderLine(o) {
   return app.chart.addPriceLine({
-    price: o.price, color: tradeColors().order, lineWidth: 1, dashed: true,
-    id: `order:${o.id}`, cursor: 'ns-resize', extentFromRight: TRADE_EXTENT,
-    leftLabel: `${o.side} ${o.qty} ${o.type}`, closeButton: true, // click the box to cancel
+    price: o.price,
+    color: tradeColors().order,
+    lineWidth: 1,
+    dashed: true,
+    id: `order:${o.id}`,
+    cursor: 'ns-resize',
+    extentFromRight: TRADE_EXTENT,
+    leftLabel: `${o.side} ${o.qty} ${o.type}`,
+    closeButton: true, // click the box to cancel
   });
 }
-export function cancelOrder(id) { // id = "order:<n>"
+export function cancelOrder(id) {
+  // id = "order:<n>"
   const o = app.orders.find((x) => `order:${x.id}` === id);
   if (!o) return;
   if (o.line && app.chart) app.chart.removePrimitive(o.line);
@@ -70,11 +92,15 @@ export function cancelOrder(id) { // id = "order:<n>"
 export function placeOrder(side, type, price) {
   if (!executionAllowed()) return;
   const qty = Math.max(1, Number(el('qty').value) || 1);
-  if (type === 'MARKET') { fillMarket(side, qty); return; } // executes into a position
+  if (type === 'MARKET') {
+    fillMarket(side, qty);
+    return;
+  } // executes into a position
   const o = { id: app.nextOrderId++, side, type, price: snapPrice(app.ticks, price), qty, product: el('product').value };
   o.line = app.chart ? orderLine(o) : null;
   app.orders.push(o);
-  el('status').textContent = `${side} ${type} ${qty} ${app.req.symbol} @ ${fmt(o.price)} (${o.product})${tickNote(app.ticks, o.price)} - drag the line to modify`;
+  el('status').textContent =
+    `${side} ${type} ${qty} ${app.req.symbol} @ ${fmt(o.price)} (${o.product})${tickNote(app.ticks, o.price)} - drag the line to modify`;
   saveState();
 }
 // A dragged order line (id = "order:<n>") takes the price the pointer is on,
@@ -88,7 +114,9 @@ export function repriceOrder(id, price) {
   el('status').textContent = `${o.side} ${o.type} order -> ${fmt(o.price)}${tickNote(app.ticks, o.price)}`;
   saveState();
 }
-export function attachOrderLines() { for (const o of app.orders) o.line = orderLine(o); } // on chart rebuild
+export function attachOrderLines() {
+  for (const o of app.orders) o.line = orderLine(o);
+} // on chart rebuild
 export function removeAllOrders() {
   if (app.chart) for (const o of app.orders) if (o.line) app.chart.removePrimitive(o.line);
   app.orders = [];
@@ -110,15 +138,21 @@ export function fillMarket(side, qty) {
     app.position.netQty = net;
   } else {
     const net = app.position.netQty + signed; // reducing / flipping
-    app.position = net === 0 ? null
-      : Math.sign(net) === Math.sign(app.position.netQty) ? { netQty: net, avgPrice: app.position.avgPrice }
-      : { netQty: net, avgPrice: price };
+    app.position =
+      net === 0
+        ? null
+        : Math.sign(net) === Math.sign(app.position.netQty)
+          ? { netQty: net, avgPrice: app.position.avgPrice }
+          : { netQty: net, avgPrice: price };
   }
   const tc = tradeColors();
   app.fills.push({
-    time: last.time, position: side === 'BUY' ? 'belowBar' : 'aboveBar',
-    shape: side === 'BUY' ? 'arrowUp' : 'arrowDown', size: 'small',
-    color: side === 'BUY' ? tc.buy : tc.sell, text: `${side[0]} ${qty}`,
+    time: last.time,
+    position: side === 'BUY' ? 'belowBar' : 'aboveBar',
+    shape: side === 'BUY' ? 'arrowUp' : 'arrowDown',
+    size: 'small',
+    color: side === 'BUY' ? tc.buy : tc.sell,
+    text: `${side[0]} ${qty}`,
   });
   if (app.markersApi) app.markersApi.setMarkers(app.fills);
   updatePositionLine();
@@ -129,20 +163,31 @@ export function fillMarket(side, qty) {
   saveState();
 }
 // P&L of the open position marked at `mp` (defaults to the latest close).
-export function markPrice() { return app.currentBars.length ? app.currentBars[app.currentBars.length - 1].close : 0; }
+export function markPrice() {
+  return app.currentBars.length ? app.currentBars[app.currentBars.length - 1].close : 0;
+}
 export function positionLabel(mp) {
   const long = app.position.netQty > 0;
   const pnl = (mp - app.position.avgPrice) * app.position.netQty;
   return `${long ? 'LONG' : 'SHORT'} ${Math.abs(app.position.netQty)} @ ${fmt(app.position.avgPrice)}  ${pnlText(pnl)}`;
 }
 export function updatePositionLine() {
-  if (app.posLine && app.chart) { app.chart.removePrimitive(app.posLine); app.posLine = null; }
+  if (app.posLine && app.chart) {
+    app.chart.removePrimitive(app.posLine);
+    app.posLine = null;
+  }
   if (!app.position || app.position.netQty === 0 || !app.chart) return;
   const long = app.position.netQty > 0;
   const tc = tradeColors();
   app.posLine = app.chart.addPriceLine({
-    price: round2(app.position.avgPrice), color: long ? tc.long : tc.short, lineWidth: 2, dashed: false,
-    id: 'position', extentFromRight: TRADE_EXTENT, leftLabel: positionLabel(markPrice()), closeButton: true,
+    price: round2(app.position.avgPrice),
+    color: long ? tc.long : tc.short,
+    lineWidth: 2,
+    dashed: false,
+    id: 'position',
+    extentFromRight: TRADE_EXTENT,
+    leftLabel: positionLabel(markPrice()),
+    closeButton: true,
   });
 }
 
@@ -168,6 +213,8 @@ export function restyleTradeChrome() {
 }
 export function clearPosition() {
   if (app.posLine && app.chart) app.chart.removePrimitive(app.posLine);
-  app.posLine = null; app.position = null; app.fills = [];
+  app.posLine = null;
+  app.position = null;
+  app.fills = [];
   if (app.markersApi) app.markersApi.setMarkers([]);
 }

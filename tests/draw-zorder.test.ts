@@ -32,8 +32,14 @@ const bars = (n: number): Bar[] =>
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -45,7 +51,11 @@ const rc = {
   timeScale: { indexToX: (i: number) => i },
   priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
   dataLayer: { timeToIndexFloat: (t: number) => t },
-  plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+  plotWidth: W,
+  plotHeight: H,
+  priceAxisWidth: 60,
+  dpr: 1,
+  theme: darkTheme,
 } as never;
 
 /** A host that keeps the primitives it is handed, so the layers are inspectable. */
@@ -55,7 +65,9 @@ function capturingHost(): DrawingChartHost & { layers: { layer: DrawingLayer; pa
     layers,
     on: () => () => {},
     emit: () => {},
-    addPrimitive: (p: IPrimitive, pane = 0) => { layers.push({ layer: p as DrawingLayer, pane }); },
+    addPrimitive: (p: IPrimitive, pane = 0) => {
+      layers.push({ layer: p as DrawingLayer, pane });
+    },
     removePrimitive: (p: IPrimitive) => {
       const i = layers.findIndex((l) => l.layer === p);
       if (i >= 0) layers.splice(i, 1);
@@ -68,8 +80,15 @@ function capturingHost(): DrawingChartHost & { layers: { layer: DrawingLayer; pa
 }
 
 const lineAt = (id: string, color: string, zIndex = 0, extra: Partial<Drawing> = {}): Drawing => ({
-  id, tool: 'trend-line', paneIndex: 0, zIndex, style: { color },
-  points: [{ time: 100, price: 100 }, { time: 300, price: 300 }],
+  id,
+  tool: 'trend-line',
+  paneIndex: 0,
+  zIndex,
+  style: { color },
+  points: [
+    { time: 100, price: 100 },
+    { time: 300, price: 300 },
+  ],
   ...extra,
 });
 
@@ -90,9 +109,25 @@ describe('two layers per pane', () => {
   it('adds a bottom and a top layer for each pane a drawing lands on', () => {
     const host = capturingHost();
     const draw = new DrawingController(host);
-    draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] });
+    draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+    });
     expect(host.layers.map((l) => `${l.pane}:${l.layer.zOrder()}`)).toEqual(['0:bottom', '0:top']);
-    draw.add({ tool: 'trend-line', paneIndex: 2, style: {}, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] });
+    draw.add({
+      tool: 'trend-line',
+      paneIndex: 2,
+      style: {},
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+    });
     expect(host.layers.map((l) => `${l.pane}:${l.layer.zOrder()}`)).toEqual(['0:bottom', '0:top', '2:bottom', '2:top']);
     draw.destroy();
     expect(host.layers).toEqual([]);
@@ -102,8 +137,14 @@ describe('two layers per pane', () => {
     const host = capturingHost();
     const draw = new DrawingController(host);
     const d = draw.add({
-      tool: 'trend-line', paneIndex: 0, zIndex: -1, style: { color: '#c0ffee' },
-      points: [{ time: 100, price: 100 }, { time: 300, price: 300 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      zIndex: -1,
+      style: { color: '#c0ffee' },
+      points: [
+        { time: 100, price: 100 },
+        { time: 300, price: 300 },
+      ],
     });
     const bottom = host.layers[0].layer;
     const top = host.layers[1].layer;
@@ -121,12 +162,10 @@ describe('two layers per pane', () => {
 
   it('paints in z-order, then array order', () => {
     const layer = new DrawingLayer('top');
-    layer.setDrawings([
-      lineAt('a', '#a', 2), lineAt('b', '#b', 0), lineAt('c', '#c', 1), lineAt('d', '#d', 0),
-    ]);
+    layer.setDrawings([lineAt('a', '#a', 2), lineAt('b', '#b', 0), lineAt('c', '#c', 1), lineAt('d', '#d', 0)]);
     const order = strokes(layer);
     const at = (c: string) => order.indexOf(c);
-    expect(at('#b')).toBeLessThan(at('#d'));   // equal z: array order
+    expect(at('#b')).toBeLessThan(at('#d')); // equal z: array order
     expect(at('#d')).toBeLessThan(at('#c'));
     expect(at('#c')).toBeLessThan(at('#a'));
     expect(sortByZIndex([lineAt('x', '#x', 1), lineAt('y', '#y', -1)]).map((d) => d.id)).toEqual(['y', 'x']);
@@ -147,8 +186,8 @@ describe('handles across the pair', () => {
     top.setDrawings([lineAt('over', '#o', 0)]);
     bottom.setSelected(['under']);
     top.setSelected(['under']);
-    expect(arcs(top)).toBe(2);       // the two anchors
-    expect(arcs(bottom)).toBe(0);    // never under the candles
+    expect(arcs(top)).toBe(2); // the two anchors
+    expect(arcs(bottom)).toBe(0); // never under the candles
   });
 
   it('paints handles for every selected drawing', () => {
@@ -175,8 +214,15 @@ describe('handles across the pair', () => {
 
 describe('hit-testing across the pair', () => {
   const filledBox = (id: string, zIndex: number): Drawing => ({
-    id, tool: 'rectangle', paneIndex: 0, zIndex, style: { fill: true },
-    points: [{ time: 100, price: 100 }, { time: 300, price: 300 }],
+    id,
+    tool: 'rectangle',
+    paneIndex: 0,
+    zIndex,
+    style: { fill: true },
+    points: [
+      { time: 100, price: 100 },
+      { time: 300, price: 300 },
+    ],
   });
 
   it('the adopted bottom layer answers nothing; the top answers for both', () => {
@@ -196,10 +242,10 @@ describe('hit-testing across the pair', () => {
     const bottom = new DrawingLayer('bottom');
     const top = new DrawingLayer('top');
     top.setBelow(bottom);
-    bottom.setDrawings([filledBox('under', -1)]);        // distance 0 anywhere inside
-    top.setDrawings([lineAt('over', '#o')]);            // the diagonal of that box
-    expect(top.hitTest(200, 204, rc)?.externalId).toBe('draw:over');   // 3 px off the line
-    expect(top.hitTest(120, 280, rc)?.externalId).toBe('draw:under');  // far from the line
+    bottom.setDrawings([filledBox('under', -1)]); // distance 0 anywhere inside
+    top.setDrawings([lineAt('over', '#o')]); // the diagonal of that box
+    expect(top.hitTest(200, 204, rc)?.externalId).toBe('draw:over'); // 3 px off the line
+    expect(top.hitTest(120, 280, rc)?.externalId).toBe('draw:under'); // far from the line
   });
 
   it('a handle of a selected under-series drawing beats every body', () => {
@@ -223,9 +269,33 @@ describe('hit-testing across the pair', () => {
 
 describe('controller z-order calls', () => {
   const three = (draw: DrawingController): [Drawing, Drawing, Drawing] => [
-    draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] }),
-    draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] }),
-    draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] }),
+    draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+    }),
+    draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+    }),
+    draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+    }),
   ];
   const order = (draw: DrawingController) => draw.drawings().map((d) => `${d.id}@${d.zIndex}`);
 
@@ -254,13 +324,13 @@ describe('controller z-order calls', () => {
     draw.sendBehindSeries(a.id);
     expect(draw.get(a.id)?.zIndex).toBe(-1);
     draw.bringToFront(a.id);
-    expect(draw.get(a.id)?.zIndex).toBe(-1);     // still under the series
+    expect(draw.get(a.id)?.zIndex).toBe(-1); // still under the series
     draw.sendToBack(b.id);
-    expect(draw.get(b.id)?.zIndex).toBe(0);      // still over it
+    expect(draw.get(b.id)?.zIndex).toBe(0); // still over it
     draw.bringAboveSeries(a.id);
     expect(draw.get(a.id)?.zIndex).toBe(0);
     // Already on that side: no change, no history.
-    draw.fromJSON(draw.toJSON());                // keeps the drawings, clears the history
+    draw.fromJSON(draw.toJSON()); // keeps the drawings, clears the history
     draw.bringAboveSeries(a.id);
     expect(draw.canUndo()).toBe(false);
     draw.sendBehindSeries(a.id);
@@ -286,10 +356,10 @@ describe('controller z-order calls', () => {
   it('records nothing for a call that changes nothing', () => {
     const draw = new DrawingController(makeChart());
     const [a, , c] = three(draw);
-    draw.fromJSON(draw.toJSON());                // keeps the drawings, clears the history
-    draw.bringToFront(c.id);      // already last at the band's max
-    draw.sendToBack(a.id);        // already first at the band's min
-    draw.setZIndex(a.id, 0);      // already 0
+    draw.fromJSON(draw.toJSON()); // keeps the drawings, clears the history
+    draw.bringToFront(c.id); // already last at the band's max
+    draw.sendToBack(a.id); // already first at the band's min
+    draw.setZIndex(a.id, 0); // already 0
     draw.setZIndex(a.id, Number.POSITIVE_INFINITY);
     draw.bringToFront('nope');
     expect(draw.drawings()).toHaveLength(3);
@@ -299,7 +369,16 @@ describe('controller z-order calls', () => {
   it('keeps bands per pane: a drawing on another pane does not set the ceiling', () => {
     const draw = new DrawingController(makeChart());
     const [a] = three(draw);
-    const far = draw.add({ tool: 'trend-line', paneIndex: 1, zIndex: 9, style: {}, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] });
+    const far = draw.add({
+      tool: 'trend-line',
+      paneIndex: 1,
+      zIndex: 9,
+      style: {},
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+    });
     draw.bringToFront(a.id);
     expect(a.zIndex).toBe(0);
     expect(far.zIndex).toBe(9);

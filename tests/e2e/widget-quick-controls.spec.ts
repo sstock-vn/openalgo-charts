@@ -7,21 +7,29 @@ import { VERSION } from '../../src/version';
 
 async function mount(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1100, height: 700 });
   await page.goto('/tests/e2e/widget-quick-controls-fixture.html' + query);
-  await page.waitForFunction(version => (window as any).fixture?.version === version, VERSION);
+  await page.waitForFunction((version) => (window as any).fixture?.version === version, VERSION);
   await expect.poll(() => count(page)).toBe(40);
   return errors;
 }
 const count = (page: Page): Promise<number> => page.evaluate(() => (window as any).fixture.widget.series.getData().length);
 const panes = (page: Page): Promise<number> => page.evaluate(() => (window as any).fixture.widget.chart.panes().length);
 /** Raise the widget's menu on a study, the way the chart's own right-click does. */
-const menuOn = (page: Page, instanceId: string): Promise<void> => page.evaluate((id) => {
-  const chart = (window as any).fixture.widget.chart;
-  chart.emit('contextmenu', { target: { kind: 'indicator', id, instanceId: id }, paneIndex: chart.primaryPaneIndex(),
-    price: 100, time: null, index: null, point: { x: 300, y: 200 }, preventDefault() {} });
-}, instanceId);
+const menuOn = (page: Page, instanceId: string): Promise<void> =>
+  page.evaluate((id) => {
+    const chart = (window as any).fixture.widget.chart;
+    chart.emit('contextmenu', {
+      target: { kind: 'indicator', id, instanceId: id },
+      paneIndex: chart.primaryPaneIndex(),
+      price: 100,
+      time: null,
+      index: null,
+      point: { x: 300, y: 200 },
+      preventDefault() {},
+    });
+  }, instanceId);
 
 test('a host row rides the right-click menu and runs with the event', async ({ page }, info) => {
   const errors = await mount(page);
@@ -94,12 +102,20 @@ test('the full screen button is offered where the page may enter full screen', a
   const errors = await mount(page);
   const enabled = await page.evaluate(() => document.fullscreenEnabled === true);
   const button = page.locator('.oac-topbar__fullscreen');
-  if (!enabled) { await expect(button).toHaveCount(0); return; }
+  if (!enabled) {
+    await expect(button).toHaveCount(0);
+    return;
+  }
   await expect(button).toBeVisible();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await button.click();
   // A headless engine may refuse the request; the widget then says so and stays as it was.
-  const entered = await page.waitForFunction(() => document.fullscreenElement !== null, null, { timeout: 2000 }).then(() => true, () => false);
+  const entered = await page
+    .waitForFunction(() => document.fullscreenElement !== null, null, { timeout: 2000 })
+    .then(
+      () => true,
+      () => false,
+    );
   if (entered) {
     expect(await page.evaluate(() => document.fullscreenElement === (window as any).fixture.widget.root)).toBe(true);
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -118,18 +134,23 @@ test('the chart opens with the right offset its host configured', async ({ page 
   const errors = await mount(page, '?offset=27');
   const offset = (): Promise<number> => page.evaluate(() => (window as any).fixture.widget.chart.timeScale.rightOffset);
   expect(await offset()).toBe(27);
-  await page.evaluate(() => { const chart = (window as any).fixture.widget.chart; chart.timeScale.setRightOffset(-10); chart.fitContent(); });
+  await page.evaluate(() => {
+    const chart = (window as any).fixture.widget.chart;
+    chart.timeScale.setRightOffset(-10);
+    chart.fitContent();
+  });
   expect(await offset()).toBe(27);
   expect(errors).toEqual([]);
 });
 
 test('Reset view on the right-click menu returns a panned chart and a dragged axis to the default', async ({ page }, info) => {
   const errors = await mount(page);
-  const view = (): Promise<{ from: number; to: number; auto: boolean }> => page.evaluate(() => {
-    const chart = (window as any).fixture.widget.chart;
-    const range = chart.getVisibleLogicalRange();
-    return { from: Math.round(range.from * 100) / 100, to: Math.round(range.to * 100) / 100, auto: chart.priceAxisState(0, 'right').autoFit };
-  });
+  const view = (): Promise<{ from: number; to: number; auto: boolean }> =>
+    page.evaluate(() => {
+      const chart = (window as any).fixture.widget.chart;
+      const range = chart.getVisibleLogicalRange();
+      return { from: Math.round(range.from * 100) / 100, to: Math.round(range.to * 100) / 100, auto: chart.priceAxisState(0, 'right').autoFit };
+    });
   const home = await view();
   expect(home.auto).toBe(true);
   const box = (await page.locator('.oac-widget canvas').first().boundingBox())!;
@@ -159,7 +180,10 @@ test('a settings dialog is dragged by its title bar, stays reachable, and opens 
   const errors = await mount(page);
   const id = await page.evaluate(() => (window as any).fixture.widget.chart.addIndicator('ema').id as string);
   for (const open of [
-    async () => { await menuOn(page, id); await page.locator('[data-act="ind-settings"]').click(); },
+    async () => {
+      await menuOn(page, id);
+      await page.locator('[data-act="ind-settings"]').click();
+    },
     async () => {
       const box = (await page.locator('.oac-widget canvas').first().boundingBox())!;
       await page.mouse.click(box.x + 400, box.y + 300, { button: 'right' });

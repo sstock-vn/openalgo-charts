@@ -23,7 +23,11 @@ import type { Widget } from '../../src/widget/widget';
  * the horizontal line at 0.86 overlap for such a host.
  */
 
-interface Glyph { id: string; svg: string; px: number }
+interface Glyph {
+  id: string;
+  svg: string;
+  px: number;
+}
 type Tier = 'tools' | 'chrome';
 type Rendering = 'markup' | 'path';
 interface Measured {
@@ -57,14 +61,22 @@ declare global {
 const CEILING = 0.85;
 
 /**
- * One control in two states, drawn alike on purpose: the second state is the
- * first with a mark added. Nothing else may pass the ceiling.
+ * Drawn alike on purpose: one control in two states, where the second state is
+ * the first with a mark added, and the magnifier, whose sign alone says search,
+ * zoom in or zoom out. Nothing else may pass the ceiling.
  */
-const STATE_PAIRS = new Set(['star~star-filled', 'eye~eye-off', 'link~unlink', 'pin~pin-filled']);
+const STATE_PAIRS = new Set([
+  'star~star-filled',
+  'eye~eye-off',
+  'link~unlink',
+  'pin~pin-filled',
+  'search~zoom-in',
+  'search~zoom-out',
+  'zoom-in~zoom-out',
+]);
 
 /** Every pair among one family's ids. */
-const allPairs = (ids: readonly string[]): [string, string][] =>
-  ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b] as [string, string]));
+const allPairs = (ids: readonly string[]): [string, string][] => ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b] as [string, string]));
 
 /**
  * Siblings that sit next to each other in one flyout or menu and were
@@ -80,29 +92,50 @@ const allPairs = (ids: readonly string[]): [string, string][] =>
  */
 const SIBLINGS: Record<Tier, [string, string][]> = {
   tools: [
-    ['long-position', 'short-position'], ['risk-reward-long', 'risk-reward-short'],
-    ['long-position', 'risk-reward-long'], ['short-position', 'risk-reward-short'],
-    ['path', 'polyline'], ['cursor', 'cross-line'],
-    ['trend-line', 'ray'], ['trend-line', 'extended-line'], ['trend-line', 'info-line'], ['trend-line', 'arrow'],
-    ['ray', 'extended-line'], ['ray', 'info-line'], ['extended-line', 'info-line'],
-    ['horizontal-line', 'horizontal-ray'], ['callout', 'balloon'], ['callout', 'comment'], ['balloon', 'comment'],
+    ['long-position', 'short-position'],
+    ['risk-reward-long', 'risk-reward-short'],
+    ['long-position', 'risk-reward-long'],
+    ['short-position', 'risk-reward-short'],
+    ['path', 'polyline'],
+    ['cursor', 'cross-line'],
+    ['trend-line', 'ray'],
+    ['trend-line', 'extended-line'],
+    ['trend-line', 'info-line'],
+    ['trend-line', 'arrow'],
+    ['ray', 'extended-line'],
+    ['ray', 'info-line'],
+    ['extended-line', 'info-line'],
+    ['horizontal-line', 'horizontal-ray'],
+    ['callout', 'balloon'],
+    ['callout', 'comment'],
+    ['balloon', 'comment'],
     ...allPairs(['pitchfork', 'schiff-pitchfork', 'modified-schiff-pitchfork', 'inside-pitchfork']),
     ...allPairs(['xabcd-pattern', 'gartley', 'bat', 'butterfly', 'crab', 'shark', 'cypher']),
     ...allPairs(['elliott-impulse', 'elliott-correction', 'elliott-triangle', 'elliott-double-combo', 'elliott-triple-combo']),
-    ['supersonic', 'golden-supersonic'], ['sonic', 'supersonic'], ['golden-sonic', 'golden-supersonic'],
-    ['fib-speed-resistance-fan', 'fib-speed-fan'], ['fib-speed-resistance-fan', 'gann-box'],
-    ['fib-speed-resistance-fan', 'gann-square'], ['fib-wedge', 'fib-speed-resistance-arcs'],
-    ['fib-wedge', 'fib-fan'], ['fib-circles', 'circle'],
+    ['supersonic', 'golden-supersonic'],
+    ['sonic', 'supersonic'],
+    ['golden-sonic', 'golden-supersonic'],
+    ['fib-speed-resistance-fan', 'fib-speed-fan'],
+    ['fib-speed-resistance-fan', 'gann-box'],
+    ['fib-speed-resistance-fan', 'gann-square'],
+    ['fib-wedge', 'fib-speed-resistance-arcs'],
+    ['fib-wedge', 'fib-fan'],
+    ['fib-circles', 'circle'],
   ],
   chrome: [
-    ['lock', 'unlock'], ['cursor', 'plus'], ['trash', 'paste'],
+    ['lock', 'unlock'],
+    ['cursor', 'plus'],
+    ['trash', 'paste'],
     // The families 2.5.10 added, each the members of one menu or bar: the
     // replay controls, the corner controls of a grid, the market session,
     // the scale modes, the three levels, the layout menu, the trading
     // actions, the line styles, the link channels, the capture menu and the
     // text styles. The chart types share one menu, so all of them are held.
     ...allPairs(['replay', 'play', 'pause', 'stop', 'step-forward', 'step-back']),
-    ['fullscreen', 'fullscreen-exit'], ['maximize', 'restore'], ['maximize', 'fullscreen'], ['restore', 'fullscreen-exit'],
+    ['fullscreen', 'fullscreen-exit'],
+    ['maximize', 'restore'],
+    ['maximize', 'fullscreen'],
+    ['restore', 'fullscreen-exit'],
     ...allPairs(['market-open', 'market-pre', 'market-post', 'market-closed', 'market-holiday']),
     ...allPairs(['scale-auto', 'scale-log', 'scale-percent']),
     ...allPairs(['info', 'warning', 'error']),
@@ -110,13 +143,40 @@ const SIBLINGS: Record<Tier, [string, string][]> = {
     ...allPairs(['buy', 'sell', 'close-position', 'reverse', 'bracket', 'dom-ladder']),
     ...allPairs(['minus', 'line-dashed', 'line-dotted', 'line-mixed']),
     ...allPairs(['link', 'link-group', 'drawing-sync', 'crosshair', 'time-range', 'palette']),
-    ['grid', 'layout'], ['camera', 'capture-grid'], ['download', 'capture-grid'], ['grid', 'capture-grid'],
+    ['grid', 'layout'],
+    ['camera', 'capture-grid'],
+    ['download', 'capture-grid'],
+    ['grid', 'capture-grid'],
     ...allPairs(['chevron-up', 'chevron-down', 'chevron-left', 'chevron-right']),
     ...allPairs(['text', 'bold', 'italic']),
-    ['clock', 'recent'], ['refresh', 'recent'], ['refresh', 'autosave'], ['more', 'grip'], ['sun', 'moon'],
-    ...allPairs(['candlestick', 'hollow-candle', 'volume-candle', 'heikin-ashi', 'bar', 'high-low', 'line',
-      'line-markers', 'step', 'area', 'hlc-area', 'baseline', 'column', 'histogram', 'point-figure', 'kagi',
-      'renko', 'range-bars', 'line-break'].map((t) => `chart-${t}`)),
+    ['clock', 'recent'],
+    ['refresh', 'recent'],
+    ['refresh', 'autosave'],
+    ['more', 'grip'],
+    ['sun', 'moon'],
+    ...allPairs(
+      [
+        'candlestick',
+        'hollow-candle',
+        'volume-candle',
+        'heikin-ashi',
+        'bar',
+        'high-low',
+        'line',
+        'line-markers',
+        'step',
+        'area',
+        'hlc-area',
+        'baseline',
+        'column',
+        'histogram',
+        'point-figure',
+        'kagi',
+        'renko',
+        'range-bars',
+        'line-break',
+      ].map((t) => `chart-${t}`),
+    ),
   ],
 };
 const SIBLING_CEILING = 0.7;
@@ -172,7 +232,10 @@ function rasterise(page: Page, which: 'tools' | 'chrome' | 'toolsPath' | 'chrome
       for (let i = 0; i < mask.length; i++) {
         const a = data[i * 4 + 3] / 255;
         mask[i] = a > 0.3 ? 1 : 0;
-        if (a > 0.05) { lit++; ink += a; }
+        if (a > 0.05) {
+          lit++;
+          ink += a;
+        }
       }
       rows.push({ id: g.id, mask, lit, ink });
     }
@@ -183,12 +246,16 @@ function rasterise(page: Page, which: 'tools' | 'chrome' | 'toolsPath' | 'chrome
         let union = 0;
         const A = rows[i].mask;
         const B = rows[j].mask;
-        for (let k = 0; k < A.length; k++) { inter += A[k] & B[k]; union += A[k] | B[k]; }
+        for (let k = 0; k < A.length; k++) {
+          inter += A[k] & B[k];
+          union += A[k] | B[k];
+        }
         pairs.push({ a: rows[i].id, b: rows[j].id, iou: union === 0 ? 0 : inter / union, diff: union - inter });
       }
     }
     return {
-      pairs, n: rows.length,
+      pairs,
+      n: rows.length,
       // Ink per inked pixel: how dark the line reads, whatever its length.
       weight: rows.reduce((s, r) => s + (r.lit === 0 ? 0 : r.ink / r.lit), 0) / rows.length,
       blank: rows.filter((r) => r.lit === 0).map((r) => r.id),
@@ -198,8 +265,15 @@ function rasterise(page: Page, which: 'tools' | 'chrome' | 'toolsPath' | 'chrome
 
 const key = (a: string, b: string): string => `${a}~${b}`;
 
-for (const [tier, rendering] of [['tools', 'markup'], ['chrome', 'markup'], ['tools', 'path'], ['chrome', 'path']] as const) {
-  test(`no two ${tier} glyphs rasterise to the same shape, drawn as ${rendering === 'path' ? 'bare path data' : 'markup'}`, async ({ page }, info) => {
+for (const [tier, rendering] of [
+  ['tools', 'markup'],
+  ['chrome', 'markup'],
+  ['tools', 'path'],
+  ['chrome', 'path'],
+] as const) {
+  test(`no two ${tier} glyphs rasterise to the same shape, drawn as ${rendering === 'path' ? 'bare path data' : 'markup'}`, async ({
+    page,
+  }, info) => {
     const errors = await mount(page);
     const m = await measure(page, tier, rendering);
     expect(m.n).toBeGreaterThan(20);
@@ -208,7 +282,11 @@ for (const [tier, rendering] of [['tools', 'markup'], ['chrome', 'markup'], ['to
       .filter((p) => p.iou >= CEILING && !STATE_PAIRS.has(key(p.a, p.b)) && !STATE_PAIRS.has(key(p.b, p.a)))
       .map((p) => `${key(p.a, p.b)} ${p.iou.toFixed(2)}`);
     await info.attach(`${tier}-${rendering}-closest.txt`, {
-      body: [...m.pairs].sort((p, q) => q.iou - p.iou).slice(0, 20).map((p) => `${key(p.a, p.b)} ${p.iou.toFixed(3)}`).join('\n'),
+      body: [...m.pairs]
+        .sort((p, q) => q.iou - p.iou)
+        .slice(0, 20)
+        .map((p) => `${key(p.a, p.b)} ${p.iou.toFixed(3)}`)
+        .join('\n'),
       contentType: 'text/plain',
     });
     expect(close, `pairs at IoU ${CEILING} or more`).toEqual([]);
@@ -248,7 +326,11 @@ test('every two layout tiles differ by a divider, and weigh what the chrome set 
   expect(m.blank, 'tiles that ink no pixel').toEqual([]);
   const nearest = [...m.pairs].sort((p, q) => p.diff - q.diff);
   await info.attach('layouts-nearest.txt', {
-    body: nearest.slice(0, 10).map((p) => `${key(p.a, p.b)} ${p.diff}px ${p.iou.toFixed(3)}`).join('\n') + `\nweight ${m.weight.toFixed(3)}`,
+    body:
+      nearest
+        .slice(0, 10)
+        .map((p) => `${key(p.a, p.b)} ${p.diff}px ${p.iou.toFixed(3)}`)
+        .join('\n') + `\nweight ${m.weight.toFixed(3)}`,
     contentType: 'text/plain',
   });
   expect(nearest.filter((p) => p.diff < 6).map((p) => `${key(p.a, p.b)} ${p.diff}px`)).toEqual([]);
@@ -282,12 +364,16 @@ test('the widget shows the glyphs as the tier ships them, in the rail, a flyout 
     expect(accents).toEqual({ magnet: 1, trend: 0 });
     // The widget's own stylesheet sets each tier's width; it has to match the
     // tier, or the rail draws a weight the set was not drawn for.
-    const widths = await page.evaluate(() => [...document.querySelectorAll('.oac-widget .oac-glyph--chrome > svg')]
-      .map((svg) => getComputedStyle(svg).strokeWidth));
+    const widths = await page.evaluate(() =>
+      [...document.querySelectorAll('.oac-widget .oac-glyph--chrome > svg')].map((svg) => getComputedStyle(svg).strokeWidth),
+    );
     expect(widths.length).toBeGreaterThan(3);
     expect(new Set(widths)).toEqual(new Set([CHROME_PX]));
-    const toolWidths = await page.evaluate(() => [...document.querySelectorAll('.oac-widget .oac-glyph--tool > svg')]
-      .map((svg) => `${getComputedStyle(svg).strokeWidth} ${svg.getBoundingClientRect().width}`));
+    const toolWidths = await page.evaluate(() =>
+      [...document.querySelectorAll('.oac-widget .oac-glyph--tool > svg')].map(
+        (svg) => `${getComputedStyle(svg).strokeWidth} ${svg.getBoundingClientRect().width}`,
+      ),
+    );
     expect(toolWidths.length).toBeGreaterThan(3);
     expect(new Set(toolWidths)).toEqual(new Set([`${TOOL_PX} 20`]));
 
@@ -306,8 +392,10 @@ test('the widget shows the glyphs as the tier ships them, in the rail, a flyout 
       await expect(fly).toBeVisible();
       const box = (await fly.boundingBox())!;
       const railBox = (await rail.boundingBox())!;
-      await page.screenshot({ path: info.outputPath(`flyout-${group}-${theme}.png`),
-        clip: { x: 0, y: Math.max(0, box.y - 8), width: box.x + box.width + 8, height: box.height + 16 } });
+      await page.screenshot({
+        path: info.outputPath(`flyout-${group}-${theme}.png`),
+        clip: { x: 0, y: Math.max(0, box.y - 8), width: box.x + box.width + 8, height: box.height + 16 },
+      });
       expect(box.x).toBeGreaterThanOrEqual(railBox.x + railBox.width - 1);
       await page.keyboard.press('Escape');
       await expect(fly).toHaveCount(0);
@@ -333,12 +421,18 @@ test('the widget shows the glyphs as the tier ships them, in the rail, a flyout 
     await page.locator('.oac-topbar__type').click();
     const typeMenu = page.getByRole('menu', { name: 'Chart type' });
     await expect(typeMenu).toBeVisible();
-    const rows = await typeMenu.locator('.oac-menu__row').evaluateAll((els) => els.map((row) => {
-      const svg = row.querySelector('.oac-glyph--chrome > svg');
-      const box = svg?.getBoundingClientRect();
-      return { label: row.textContent, d: svg?.querySelector('path')?.getAttribute('d') ?? '',
-        size: box === undefined ? '' : `${box.width}x${box.height}`, stroke: svg === null ? '' : getComputedStyle(svg!).strokeWidth };
-    }));
+    const rows = await typeMenu.locator('.oac-menu__row').evaluateAll((els) =>
+      els.map((row) => {
+        const svg = row.querySelector('.oac-glyph--chrome > svg');
+        const box = svg?.getBoundingClientRect();
+        return {
+          label: row.textContent,
+          d: svg?.querySelector('path')?.getAttribute('d') ?? '',
+          size: box === undefined ? '' : `${box.width}x${box.height}`,
+          stroke: svg === null ? '' : getComputedStyle(svg!).strokeWidth,
+        };
+      }),
+    );
     expect(rows.length).toBeGreaterThan(8);
     for (const row of rows) expect(row, row.label ?? '').toMatchObject({ size: '16x16', stroke: CHROME_PX, d: expect.stringMatching(/^M/) });
     expect(new Set(rows.map((row) => row.d)).size).toBe(rows.length);

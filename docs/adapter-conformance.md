@@ -3,7 +3,7 @@
 Run the reusable history and lifecycle contract with:
 
 ```sh
-npx vitest run tests/adapter-conformance.test.ts
+bun test tests/adapter-conformance.test.ts
 ```
 
 The reference cases use production code with deterministic, authored transport
@@ -107,12 +107,12 @@ runner that accepts fixture output without actually checking the contract.
 For a machine-readable report, create `artifacts/candidate` first, then run:
 
 ```sh
-npx vitest run tests/adapter-conformance.test.ts --reporter=verbose --reporter=json --outputFile=artifacts/candidate/p2-conformance.json
+bun test tests/adapter-conformance.test.ts --reporter=junit --reporter-outfile=artifacts/candidate/p2-conformance.xml
 ```
 
 Keep raw reports outside committed source. Include the tested source revision,
 command, runtime and evidence class when recording a result. The synthetic
-reference labels are present in the JSON test names. A green synthetic result
+reference labels are present in the report's suite names. A green synthetic result
 must not be relabelled as a connected-feed validation.
 
 A separate connected-feed report should record the source and adapter version,
@@ -125,8 +125,8 @@ provenance and sanitization recorded separately from authored fixtures.
 The existing detailed regressions remain useful alongside the shared contract:
 
 ```sh
-npx vitest run tests/openalgo-rest-request.test.ts tests/hardening-live-feed.test.ts tests/data-controller.test.ts tests/data-controller-review.test.ts tests/data-controller-repair.test.ts tests/data-controller-lagging-refresh.test.ts
-node --test scripts/check-btc-usd-feed.test.mjs
+bun test tests/openalgo-rest-request.test.ts tests/hardening-live-feed.test.ts tests/data-controller.test.ts tests/data-controller-review.test.ts tests/data-controller-repair.test.ts tests/data-controller-lagging-refresh.test.ts
+bun test ./scripts/check-btc-usd-feed.test.mjs
 ```
 
 Those suites cover additional provider parsing, request deadlines, aggregation,

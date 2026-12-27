@@ -33,7 +33,11 @@ const UNREADABLE = /(^|\+)(Dead|Process|Compose)$/;
 function joinNames(names: readonly string[], locale: string | undefined): string {
   const LF = (Intl as unknown as { ListFormat?: new (l?: string, o?: { type: string }) => { format(v: readonly string[]): string } }).ListFormat;
   if (LF === undefined) return names.join(', ');
-  try { return new LF(locale, { type: 'conjunction' }).format(names); } catch { return names.join(', '); }
+  try {
+    return new LF(locale, { type: 'conjunction' }).format(names);
+  } catch {
+    return names.join(', ');
+  }
 }
 
 /**
@@ -88,15 +92,17 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
   const controls = new Map<string, { change?: HTMLButtonElement; reset?: HTMLButtonElement; replace?: HTMLButtonElement }>();
 
   const nameOf = (u: KeyChordUse): string => (u.command !== null ? names.get(u.command) : undefined) ?? u.label;
-  const say = (text: string): void => { message = text; status.textContent = text; };
+  const say = (text: string): void => {
+    message = text;
+    status.textContent = text;
+  };
   const stopCapture = (): void => {
     release?.();
     release = null;
     if (pending?.kind === 'capture') pending = null;
   };
 
-  const rowLabel = (group: string, r: KeymapRow): string =>
-    widgetText(ctx, `schema.shortcuts.${group}.${r.defaultCombo ?? r.combo}`, {}, r.label);
+  const rowLabel = (group: string, r: KeymapRow): string => widgetText(ctx, `schema.shortcuts.${group}.${r.defaultCombo ?? r.combo}`, {}, r.label);
 
   const draw = (focus?: { command: string; part: 'change' | 'reset' | 'replace' }): void => {
     cols.textContent = '';
@@ -142,9 +148,16 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
         if (command === undefined || r.rebindable !== true) continue;
         const change = h(doc, 'button', 'oac-btn oac-keys__change', { type: 'button' });
         change.textContent = listening ? widgetText(ctx, 'Cancel') : widgetText(ctx, 'Change');
-        change.setAttribute('aria-label', listening ? widgetText(ctx, 'Cancel changing {name}', { name }) : widgetText(ctx, 'Change {name}', { name }));
+        change.setAttribute(
+          'aria-label',
+          listening ? widgetText(ctx, 'Cancel changing {name}', { name }) : widgetText(ctx, 'Change {name}', { name }),
+        );
         change.addEventListener('click', () => {
-          if (listening) { stopCapture(); say(''); draw({ command, part: 'change' }); } else capture(command);
+          if (listening) {
+            stopCapture();
+            say('');
+            draw({ command, part: 'change' });
+          } else capture(command);
         });
         const reset = h(doc, 'button', 'oac-btn oac-keys__reset', { type: 'button' });
         reset.textContent = widgetText(ctx, 'Reset');
@@ -154,7 +167,9 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
         // and reader alike while there is nothing to reset.
         reset.disabled = r.changed !== true;
         reset.classList.toggle('is-idle', r.changed !== true);
-        reset.addEventListener('click', () => { attempt(command, null, back, true, false); });
+        reset.addEventListener('click', () => {
+          attempt(command, null, back, true, false);
+        });
         acts.appendChild(change);
         acts.appendChild(reset);
         controls.set(command, { change, reset });
@@ -162,9 +177,16 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
       }
       cols.appendChild(box);
     }
-    note.textContent = shadowed === 0 ? '' : widgetText(ctx, shadowed === 1
-      ? '{count} chart shortcut struck through: another shortcut uses the same chord here and takes precedence.'
-      : '{count} chart shortcuts struck through: another shortcut uses the same chord here and takes precedence.', { count: shadowed });
+    note.textContent =
+      shadowed === 0
+        ? ''
+        : widgetText(
+            ctx,
+            shadowed === 1
+              ? '{count} chart shortcut struck through: another shortcut uses the same chord here and takes precedence.'
+              : '{count} chart shortcuts struck through: another shortcut uses the same chord here and takes precedence.',
+            { count: shadowed },
+          );
     note.hidden = shadowed === 0;
     drawFoot();
     if (focus !== undefined) {
@@ -184,8 +206,14 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
     const replace = h(doc, 'button', 'oac-btn oac-btn--primary', { type: 'button' });
     replace.textContent = widgetText(ctx, 'Replace');
     box.setAttribute('aria-label', text.textContent);
-    cancel.addEventListener('click', () => { pending = null; say(''); draw({ command: p.command, part: 'change' }); });
-    replace.addEventListener('click', () => { attempt(p.command, p.combo, p.chord, p.reset, true); });
+    cancel.addEventListener('click', () => {
+      pending = null;
+      say('');
+      draw({ command: p.command, part: 'change' });
+    });
+    replace.addEventListener('click', () => {
+      attempt(p.command, p.combo, p.chord, p.reset, true);
+    });
     box.appendChild(text);
     box.appendChild(cancel);
     box.appendChild(replace);
@@ -212,14 +240,20 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
   const attempt = (command: string, combo: string | null, chord: string, reset: boolean, replace: boolean): void => {
     own = true;
     let r: KeyRebindResult;
-    try { r = reset ? km.reset(command, { replace }) : km.rebind(command, combo, { replace }); } finally { own = false; }
+    try {
+      r = reset ? km.reset(command, { replace }) : km.rebind(command, combo, { replace });
+    } finally {
+      own = false;
+    }
     const holders = joinNames(r.conflicts.map(nameOf), ctx.locale);
     if (r.ok) {
       stopCapture();
       pending = null;
       const name = names.get(command) ?? command;
-      say((reset ? widgetText(ctx, '{name} is back to {chord}.', { name, chord }) : widgetText(ctx, '{name} is now {chord}.', { name, chord }))
-        + (r.conflicts.length > 0 ? ' ' + widgetText(ctx, 'Taken from {names}.', { names: holders }) : ''));
+      say(
+        (reset ? widgetText(ctx, '{name} is back to {chord}.', { name, chord }) : widgetText(ctx, '{name} is now {chord}.', { name, chord })) +
+          (r.conflicts.length > 0 ? ' ' + widgetText(ctx, 'Taken from {names}.', { names: holders }) : ''),
+      );
       draw({ command, part: 'change' });
     } else if (r.reason === 'taken' && r.conflicts.every((u) => u.rebindable)) {
       stopCapture();
@@ -237,43 +271,62 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
     }
   };
 
-  const onKey = (command: string) => (e: KeyEventLike): boolean | void => {
-    const mods = e.ctrlKey === true || e.metaKey === true || e.altKey === true || e.shiftKey === true;
-    if (e.key === 'Tab') {
-      // Leaving the row by keyboard ends the recording. The focus goes back to
-      // the row first, so the Tab itself moves on from there.
-      stopCapture();
-      say('');
-      draw({ command, part: 'change' });
-      return false;
-    }
-    if (e.key === 'Escape' && !mods) {
-      stopCapture();
-      say(widgetText(ctx, 'Nothing changed.'));
-      draw({ command, part: 'change' });
-      return;
-    }
-    const combo = eventKeyCombo(e);
-    // A modifier on its own is the start of a chord, not one.
-    if (combo === '') return;
-    if (UNREADABLE.test(combo)) { say(widgetText(ctx, 'That key cannot be used here. Press another.')); return; }
-    const chord = km.format(combo);
-    // Letters and digits alone start typing a symbol or an interval on the
-    // chart, and Space alone presses the focused button: a binding there
-    // would run in place of every control in the widget.
-    const mod = km.isMac ? 'Cmd' : 'Ctrl';
-    const alt = km.isMac ? 'Opt' : 'Alt';
-    if (/^(Shift\+)?[a-z0-9]$/.test(combo)) { say(widgetText(ctx, '{chord} types into the chart. Add {mod} or {alt}.', { chord, mod, alt })); return; }
-    if (/^(Shift\+)?Space$/.test(combo)) { say(widgetText(ctx, '{chord} presses the focused control. Add {mod} or {alt}.', { chord, mod, alt })); return; }
-    const chart = command.startsWith('chart:');
-    // The row shows the chord in this keymap's grammar, which folds Control
-    // and Cmd into Mod; the engine keeps them apart on macOS (and Windows
-    // keeps Meta), so fold them here too or Control+G is stored and Cmd+G shown.
-    const held = e.ctrlKey || e.metaKey;
-    const code = chart ? eventToCombo({ code: e.code, key: e.key, altKey: e.altKey, shiftKey: e.shiftKey, ctrlKey: !km.isMac && held, metaKey: km.isMac && held }, km.isMac) : '';
-    if (chart && code === '') { say(widgetText(ctx, 'That key cannot be used here. Press another.')); return; }
-    attempt(command, chart ? code : combo, chord, false, false);
-  };
+  const onKey =
+    (command: string) =>
+    (e: KeyEventLike): boolean | void => {
+      const mods = e.ctrlKey === true || e.metaKey === true || e.altKey === true || e.shiftKey === true;
+      if (e.key === 'Tab') {
+        // Leaving the row by keyboard ends the recording. The focus goes back to
+        // the row first, so the Tab itself moves on from there.
+        stopCapture();
+        say('');
+        draw({ command, part: 'change' });
+        return false;
+      }
+      if (e.key === 'Escape' && !mods) {
+        stopCapture();
+        say(widgetText(ctx, 'Nothing changed.'));
+        draw({ command, part: 'change' });
+        return;
+      }
+      const combo = eventKeyCombo(e);
+      // A modifier on its own is the start of a chord, not one.
+      if (combo === '') return;
+      if (UNREADABLE.test(combo)) {
+        say(widgetText(ctx, 'That key cannot be used here. Press another.'));
+        return;
+      }
+      const chord = km.format(combo);
+      // Letters and digits alone start typing a symbol or an interval on the
+      // chart, and Space alone presses the focused button: a binding there
+      // would run in place of every control in the widget.
+      const mod = km.isMac ? 'Cmd' : 'Ctrl';
+      const alt = km.isMac ? 'Opt' : 'Alt';
+      if (/^(Shift\+)?[a-z0-9]$/.test(combo)) {
+        say(widgetText(ctx, '{chord} types into the chart. Add {mod} or {alt}.', { chord, mod, alt }));
+        return;
+      }
+      if (/^(Shift\+)?Space$/.test(combo)) {
+        say(widgetText(ctx, '{chord} presses the focused control. Add {mod} or {alt}.', { chord, mod, alt }));
+        return;
+      }
+      const chart = command.startsWith('chart:');
+      // The row shows the chord in this keymap's grammar, which folds Control
+      // and Cmd into Mod; the engine keeps them apart on macOS (and Windows
+      // keeps Meta), so fold them here too or Control+G is stored and Cmd+G shown.
+      const held = e.ctrlKey || e.metaKey;
+      const code = chart
+        ? eventToCombo(
+            { code: e.code, key: e.key, altKey: e.altKey, shiftKey: e.shiftKey, ctrlKey: !km.isMac && held, metaKey: km.isMac && held },
+            km.isMac,
+          )
+        : '';
+      if (chart && code === '') {
+        say(widgetText(ctx, 'That key cannot be used here. Press another.'));
+        return;
+      }
+      attempt(command, chart ? code : combo, chord, false, false);
+    };
 
   const capture = (command: string): void => {
     stopCapture();
@@ -291,11 +344,19 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
     draw();
     confirmNo.focus();
   });
-  confirmNo.addEventListener('click', () => { confirming = false; drawFoot(); resetAll.focus(); });
+  confirmNo.addEventListener('click', () => {
+    confirming = false;
+    drawFoot();
+    resetAll.focus();
+  });
   confirmYes.addEventListener('click', () => {
     confirming = false;
     own = true;
-    try { km.resetAll(); } finally { own = false; }
+    try {
+      km.resetAll();
+    } finally {
+      own = false;
+    }
     say(widgetText(ctx, 'Every shortcut is back to its default.'));
     draw();
     done.focus();
@@ -312,7 +373,9 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
     }
     return undefined;
   };
-  const offChange = km.onChange(() => { if (!own) draw(focused()); });
+  const offChange = km.onChange(() => {
+    if (!own) draw(focused());
+  });
 
   draw();
   const close = ctx.openOverlay(el, {
@@ -323,7 +386,10 @@ export function mountShortcutsPanel(ctx: WidgetContext, edit: boolean): () => vo
     // focus, so it opens at the top and a reader hears its name, and Tab
     // walks the controls from there.
     initialFocus: edit ? el : undefined,
-    onClose: () => { stopCapture(); offChange(); },
+    onClose: () => {
+      stopCapture();
+      offChange();
+    },
   });
   x.addEventListener('click', close);
   done.addEventListener('click', close);

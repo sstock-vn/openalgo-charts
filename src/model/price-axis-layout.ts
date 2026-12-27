@@ -36,9 +36,7 @@ function defaultSide(id: PriceScaleId): PriceAxisSide {
 /** Retains placement for vacant scales; a pane decides which registered scales are active. */
 export class PriceAxisLayout {
   private readonly _configured = new Set<PriceScaleId>();
-  private readonly _placements = new Map<PriceScaleId, PriceAxisPlacement>([
-    ['right', { side: 'right', order: 0 }],
-  ]);
+  private readonly _placements = new Map<PriceScaleId, PriceAxisPlacement>([['right', { side: 'right', order: 0 }]]);
 
   register(id: PriceScaleId): void {
     if (isPriceScaleId(id) && !this._placements.has(id)) this._placements.set(id, this.get(id));
@@ -56,15 +54,18 @@ export class PriceAxisLayout {
 
   /** Insert at a clamped rank. An omitted rank retains the current side's order or appends. */
   set(id: PriceScaleId, side: PriceAxisSide, order?: number): boolean {
-    if (!isPriceScaleId(id) || !sides.includes(side)
-      || (order !== undefined && (!Number.isSafeInteger(order) || order < 0))) return false;
+    if (!isPriceScaleId(id) || !sides.includes(side) || (order !== undefined && (!Number.isSafeInteger(order) || order < 0))) return false;
     const previous = this.get(id);
-    const destination = this._sideIds(side).filter(value => value !== id);
+    const destination = this._sideIds(side).filter((value) => value !== id);
     const rank = Math.min(order ?? (previous.side === side ? previous.order : destination.length), destination.length);
     if (previous.side === side && previous.order === rank) return false;
     this.register(id);
     destination.splice(rank, 0, id);
-    if (previous.side !== side) this._reorder(previous.side, this._sideIds(previous.side).filter(value => value !== id));
+    if (previous.side !== side)
+      this._reorder(
+        previous.side,
+        this._sideIds(previous.side).filter((value) => value !== id),
+      );
     this._reorder(side, destination);
     return true;
   }
@@ -94,8 +95,10 @@ export class PriceAxisLayout {
   }
 
   private _sideIds(side: PriceAxisSide): PriceScaleId[] {
-    return this.entries().filter(placement => placement.side === side)
-      .sort((a, b) => a.order - b.order).map(placement => placement.scaleId);
+    return this.entries()
+      .filter((placement) => placement.side === side)
+      .sort((a, b) => a.order - b.order)
+      .map((placement) => placement.scaleId);
   }
 
   private _reorder(side: PriceAxisSide, ids: readonly PriceScaleId[]): void {

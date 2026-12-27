@@ -153,7 +153,9 @@ export class OpenAlgoTradeFeed implements OrderFeed {
       try {
         const j = (await res.json()) as { message?: string };
         if (typeof j.message === 'string' && j.message !== '') detail = `: ${j.message}`;
-      } catch { /* non-JSON error body */ }
+      } catch {
+        /* non-JSON error body */
+      }
       throw new Error(`openalgo-charts: ${path} failed (${res.status})${detail}`);
     }
     const json: unknown = await res.json();
@@ -164,7 +166,10 @@ export class OpenAlgoTradeFeed implements OrderFeed {
     // evidence of live and only an explicit word counts. This is what keeps
     // the guard in `place` off the network for a host that already polls.
     const mode = readMode(json);
-    if (mode !== undefined) { this._mode = mode; this._modeAt = this._now(); }
+    if (mode !== undefined) {
+      this._mode = mode;
+      this._modeAt = this._now();
+    }
     return json;
   }
 
@@ -233,9 +238,7 @@ export class OpenAlgoTradeFeed implements OrderFeed {
       }
     }
     if (actual === undefined || actual === expected) return;
-    throw preflight(
-      `openalgo-charts: refusing to place, caller expects ${expected} mode but the OpenAlgo server is in ${actual} mode`,
-    );
+    throw preflight(`openalgo-charts: refusing to place, caller expects ${expected} mode but the OpenAlgo server is in ${actual} mode`);
   }
 
   /* ── writes ───────────────────────────────────────────────────────────── */
@@ -297,7 +300,9 @@ export class OpenAlgoTradeFeed implements OrderFeed {
     return token;
   }
 
-  public get capabilities(): TradingCapabilitySource | undefined { return this._config.capabilities; }
+  public get capabilities(): TradingCapabilitySource | undefined {
+    return this._config.capabilities;
+  }
 
   /**
    * Place an order through OpenAlgo's placeorder route.
@@ -321,8 +326,7 @@ export class OpenAlgoTradeFeed implements OrderFeed {
     if (req.account !== undefined || req.duration !== undefined || req.expiresAt !== undefined || req.leverage !== undefined) {
       throw preflight('openalgo-charts: the OpenAlgo placeorder route has no account, duration, expiry or leverage field; nothing was sent');
     }
-    const capabilityRequest = { operation: 'place' as const, symbol: req.symbol,
-      exchange: req.exchange ?? 'NSE', type: req.type, mode: req.mode };
+    const capabilityRequest = { operation: 'place' as const, symbol: req.symbol, exchange: req.exchange ?? 'NSE', type: req.type, mode: req.mode };
     assertTradingCapability(this.capabilities, capabilityRequest);
     // `mode` is a guard, not a payload field: OpenAlgo routes on its own global
     // and would ignore a mode in the body, so putting one there would look like
@@ -400,44 +404,70 @@ export class OpenAlgoTradeFeed implements OrderFeed {
     const previous = this._modifies.get(orderId) ?? Promise.resolve();
     const pending = previous.catch(() => {}).then(() => this._modify(orderId, patch));
     this._modifies.set(orderId, pending);
-    try { await pending; }
-    finally { if (this._modifies.get(orderId) === pending) this._modifies.delete(orderId); }
+    try {
+      await pending;
+    } finally {
+      if (this._modifies.get(orderId) === pending) this._modifies.delete(orderId);
+    }
   }
 
   private async _modify(orderId: string, patch: { price?: number; triggerPrice?: number; qty?: number }): Promise<void> {
     const ctx = this._ctx.get(orderId);
     // An order with no cached context asks without a symbol, which a request reads as absent.
-    assertTradingCapability(this.capabilities, { operation: 'modify', orderId,
-      symbol: ctx?.symbol, exchange: ctx?.exchange, type: ctx?.pricetype } satisfies LooseOptional<TradingCapabilityRequest> as TradingCapabilityRequest);
+    assertTradingCapability(this.capabilities, {
+      operation: 'modify',
+      orderId,
+      symbol: ctx?.symbol,
+      exchange: ctx?.exchange,
+      type: ctx?.pricetype,
+    } satisfies LooseOptional<TradingCapabilityRequest> as TradingCapabilityRequest);
     if (ctx === undefined || ctx.uncertain === true) {
       // Missing or uncertain context cannot supply honest whole-order defaults.
-      const reason = ctx?.uncertain === true ? 'previous modification outcome is unknown (load a new order book first)'
-        : 'unknown order context (place it or load the order book first)';
+      const reason =
+        ctx?.uncertain === true
+          ? 'previous modification outcome is unknown (load a new order book first)'
+          : 'unknown order context (place it or load the order book first)';
       throw preflight(`openalgo-charts: cannot modify ${orderId}, ${reason}`);
     }
     // The checks place runs, for hosts that call this directly. Outside the try
     // below: a refusal here sent nothing, so it must not mark the order uncertain,
     // and JSON would carry a NaN to the broker as null.
-    for (const [field, value] of [['price', patch.price], ['trigger price', patch.triggerPrice]] as const) {
+    for (const [field, value] of [
+      ['price', patch.price],
+      ['trigger price', patch.triggerPrice],
+    ] as const) {
       if (value !== undefined && !Number.isFinite(value)) {
         throw preflight(`openalgo-charts: cannot modify ${orderId}, ${field} ${value} is not a finite number`);
       }
     }
     if (patch.qty !== undefined) this._assertQuantity(ctx.symbol, ctx.exchange, patch.qty);
     try {
-      assertAcknowledged(await this._post('/api/v1/modifyorder', {
-        orderid: orderId, strategy: this._strategy,
-        symbol: ctx.symbol, action: ctx.action, exchange: ctx.exchange,
-        pricetype: ctx.pricetype, product: ctx.product,
-        quantity: patch.qty ?? ctx.quantity, price: patch.price ?? ctx.price,
-        trigger_price: patch.triggerPrice ?? ctx.triggerPrice, disclosed_quantity: 0,
-      }), orderId, 'modifyorder');
+      assertAcknowledged(
+        await this._post('/api/v1/modifyorder', {
+          orderid: orderId,
+          strategy: this._strategy,
+          symbol: ctx.symbol,
+          action: ctx.action,
+          exchange: ctx.exchange,
+          pricetype: ctx.pricetype,
+          product: ctx.product,
+          quantity: patch.qty ?? ctx.quantity,
+          price: patch.price ?? ctx.price,
+          trigger_price: patch.triggerPrice ?? ctx.triggerPrice,
+          disclosed_quantity: 0,
+        }),
+        orderId,
+        'modifyorder',
+      );
       // Apply only acknowledged deltas to the current context, never an awaited snapshot.
       const current = this._ctx.get(orderId);
-      if (current !== undefined) this._ctx.set(orderId, {
-        ...current, quantity: patch.qty ?? current.quantity,
-        price: patch.price ?? current.price, triggerPrice: patch.triggerPrice ?? current.triggerPrice,
-      });
+      if (current !== undefined)
+        this._ctx.set(orderId, {
+          ...current,
+          quantity: patch.qty ?? current.quantity,
+          price: patch.price ?? current.price,
+          triggerPrice: patch.triggerPrice ?? current.triggerPrice,
+        });
     } catch (error) {
       // OpenAlgo can return an internal error after dispatching to the broker.
       // An uncertain outcome needs a newly started book read before another write.
@@ -449,8 +479,13 @@ export class OpenAlgoTradeFeed implements OrderFeed {
 
   public async cancel(orderId: string): Promise<void> {
     const ctx = this._ctx.get(orderId);
-    assertTradingCapability(this.capabilities, { operation: 'cancel', orderId, // see modify
-      symbol: ctx?.symbol, exchange: ctx?.exchange, type: ctx?.pricetype } satisfies LooseOptional<TradingCapabilityRequest> as TradingCapabilityRequest);
+    assertTradingCapability(this.capabilities, {
+      operation: 'cancel',
+      orderId, // see modify
+      symbol: ctx?.symbol,
+      exchange: ctx?.exchange,
+      type: ctx?.pricetype,
+    } satisfies LooseOptional<TradingCapabilityRequest> as TradingCapabilityRequest);
     assertAcknowledged(await this._post('/api/v1/cancelorder', { orderid: orderId, strategy: this._strategy }), orderId, 'cancelorder');
   }
 
@@ -472,7 +507,10 @@ export class OpenAlgoTradeFeed implements OrderFeed {
     for (let i = 0; i < rows.length; i++) {
       const raw = rows[i]!;
       const res = decodeOrder(raw, `orders[${i}]`);
-      if (!res.ok) { quarantined.push({ issue: res.issue, raw }); continue; }
+      if (!res.ok) {
+        quarantined.push({ issue: res.issue, raw });
+        continue;
+      }
       orders.push(res.order);
       // Cache context so a later modify() of a book-loaded order can build its
       // payload, including the price fields, so a drag of an order this session
@@ -483,11 +521,21 @@ export class OpenAlgoTradeFeed implements OrderFeed {
       // MCX order to NSE, or turns a CNC order into MIS. With no context,
       // modify() refuses by name, which is a failure the trader can act on.
       const { exchange, product } = res.order;
-      if (exchange !== undefined && product !== undefined && read === this._bookRead &&
-        !this._modifies.has(res.order.id) && this._ctx.get(res.order.id) === contexts.get(res.order.id)) {
+      if (
+        exchange !== undefined &&
+        product !== undefined &&
+        read === this._bookRead &&
+        !this._modifies.has(res.order.id) &&
+        this._ctx.get(res.order.id) === contexts.get(res.order.id)
+      ) {
         this._ctx.set(res.order.id, {
-          symbol: res.order.symbol, exchange, action: res.order.side, pricetype: res.order.type,
-          product, quantity: res.order.qty, price: res.order.price,
+          symbol: res.order.symbol,
+          exchange,
+          action: res.order.side,
+          pricetype: res.order.type,
+          product,
+          quantity: res.order.qty,
+          price: res.order.price,
           triggerPrice: res.order.triggerPrice ?? 0,
         });
       }
@@ -523,12 +571,13 @@ export class OpenAlgoTradeFeed implements OrderFeed {
  */
 function bookRows(json: unknown, route: 'orderbook' | 'positionbook'): unknown[] {
   const o = (typeof json === 'object' && json !== null ? json : {}) as { status?: unknown; message?: unknown; data?: unknown };
-  const rows = Array.isArray(o.data) ? o.data
-    : route === 'orderbook' ? (o.data as { orders?: unknown } | null | undefined)?.orders : undefined;
+  const rows = Array.isArray(o.data) ? o.data : route === 'orderbook' ? (o.data as { orders?: unknown } | null | undefined)?.orders : undefined;
   if ((o.status === undefined || o.status === 'success') && Array.isArray(rows)) return rows as unknown[];
-  throw new Error(o.status === 'error'
-    ? `openalgo-charts: ${route} failed: ${String(o.message ?? 'no reason given')}`
-    : `openalgo-charts: ${route} returned no readable book`);
+  throw new Error(
+    o.status === 'error'
+      ? `openalgo-charts: ${route} failed: ${String(o.message ?? 'no reason given')}`
+      : `openalgo-charts: ${route} returned no readable book`,
+  );
 }
 
 /**
@@ -614,9 +663,7 @@ export interface DecodedOrder extends Omit<Order, 'status'> {
   rawStatus?: string;
 }
 
-export type OrderDecodeResult =
-  | { ok: true; order: DecodedOrder }
-  | { ok: false; issue: OrderDecodeIssue };
+export type OrderDecodeResult = { ok: true; order: DecodedOrder } | { ok: false; issue: OrderDecodeIssue };
 
 /** Decode OpenAlgo's string-or-number numerics. Unreadable is undefined, not 0. */
 function decNum(v: unknown): number | undefined {
@@ -640,9 +687,13 @@ function bad(path: string, code: OrderDecodeCode, expected: string, got: unknown
 }
 
 const STATUS_MAP: Record<string, OrderStatus | undefined> = {
-  open: 'working', pending: 'pending', trigger_pending: 'working',
+  open: 'working',
+  pending: 'pending',
+  trigger_pending: 'working',
   'trigger pending': 'working',
-  complete: 'filled', cancelled: 'cancelled', rejected: 'rejected',
+  complete: 'filled',
+  cancelled: 'cancelled',
+  rejected: 'rejected',
 };
 
 /**
@@ -708,7 +759,13 @@ export function decodeOrder(r: RawOrder, path = 'order'): OrderDecodeResult {
   const rawStatus = str(r.order_status) ?? '';
   const status = STATUS_MAP[rawStatus.toLowerCase()];
   const order: DecodedOrder = {
-    id, symbol, side, type, qty, filledQty: filled, price,
+    id,
+    symbol,
+    side,
+    type,
+    qty,
+    filledQty: filled,
+    price,
     // trigger_price 0 means "no trigger" (a plain LIMIT/MARKET): keep it undefined
     // so `triggerPrice ?? price` doesn't render the line at 0 (?? ignores undefined, not 0).
     triggerPrice: trigger > 0 ? trigger : undefined,
@@ -725,7 +782,8 @@ export function decodeOrder(r: RawOrder, path = 'order'): OrderDecodeResult {
  * an order by name rather than guess a venue for it.
  */
 function withVenue(target: { exchange?: string | undefined; product?: string | undefined }, r: { exchange?: unknown; product?: unknown }): void {
-  const exchange = str(r.exchange), product = str(r.product);
+  const exchange = str(r.exchange),
+    product = str(r.product);
   if (exchange !== undefined) target.exchange = exchange;
   if (product !== undefined) target.product = product;
 }

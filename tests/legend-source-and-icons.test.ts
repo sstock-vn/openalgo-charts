@@ -37,8 +37,15 @@ import type { LegendValue } from '../src/primitives/pane-legend';
 function paint(legend: PaneLegend, width: number, hoverId?: string, dpr = 1): RecordingContext {
   const { ctx, rec } = makeCtx();
   const rc: PrimitiveRenderContext = {
-    priceScale: new PriceScale(), timeScale: new TimeScale(), dataLayer: new DataLayer(),
-    plotWidth: width, plotHeight: 200, priceAxisWidth: 60, dpr, theme: darkTheme, hoverId,
+    priceScale: new PriceScale(),
+    timeScale: new TimeScale(),
+    dataLayer: new DataLayer(),
+    plotWidth: width,
+    plotHeight: 200,
+    priceAxisWidth: 60,
+    dpr,
+    theme: darkTheme,
+    hoverId,
   };
   legend.draw(ctx, rc);
   return rec;
@@ -56,12 +63,22 @@ function rig(source: Bar[]): { host: IndicatorHost; printed: LegendValue[][] } {
   const printed: LegendValue[][] = [];
   const host: IndicatorHost = {
     addIndicatorLegend: () =>
-      ({ setOptions: () => {}, setValues: (v: LegendValue[]) => { printed.push(v); } }) as never,
+      ({
+        setOptions: () => {},
+        setValues: (v: LegendValue[]) => {
+          printed.push(v);
+        },
+      }) as never,
     removeIndicatorLegend: () => {},
     legendRowsOn: () => 0,
     addIndicatorSeries: (): SeriesApi => ({
-      setData: () => {}, prependData: () => {}, update: () => {}, getData: () => [],
-      applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+      setData: () => {},
+      prependData: () => {},
+      update: () => {},
+      getData: () => [],
+      applyOptions: () => {},
+      remove: () => {},
+      priceScale: () => ({}) as never,
       createMarkers: () => ({ setMarkers: () => {} }) as never,
     }),
     addIndicatorLevel: () => ({}) as never,
@@ -79,15 +96,16 @@ function rig(source: Bar[]): { host: IndicatorHost; printed: LegendValue[][] } {
   return { host, printed };
 }
 
-const bars = (closes: number[]): Bar[] =>
-  closes.map((c, i) => ({ time: 1000 + i * 60, open: c, high: c, low: c, close: c }));
+const bars = (closes: number[]): Bar[] => closes.map((c, i) => ({ time: 1000 + i * 60, open: c, high: c, low: c, close: c }));
 
 /** Two constant columns, coloured by the caller, so only the colours differ. */
 function twoPlots(id: string, colors: [string, string]): IndicatorDescriptor {
-  const plot = (key: string, color: string): IndicatorPlot =>
-    ({ key, type: 'line', title: key, style: { color } });
+  const plot = (key: string, color: string): IndicatorPlot => ({ key, type: 'line', title: key, style: { color } });
   return {
-    id, name: id, placement: 'onchart', inputs: [],
+    id,
+    name: id,
+    placement: 'onchart',
+    inputs: [],
     plots: [plot('anchor', colors[0]), plot('band', colors[1])],
     calc: (b) => ({ anchor: b.map(() => 101), band: b.map(() => 99) }),
   };
@@ -158,16 +176,30 @@ function glyphPoints(rec: RecordingContext): [number, number][] {
 
 /** The bounding box of everything stroked between the hover plate and the end. */
 function glyphExtent(rec: RecordingContext): { w: number; h: number } {
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
   for (const op of rec.ops) {
     const pairs: [number, number][] =
-      op.type === 'moveTo' || op.type === 'lineTo' ? [[op.args[0], op.args[1]]]
-      : op.type === 'quadraticCurveTo' ? [[op.args[0], op.args[1]], [op.args[2], op.args[3]]]
-      : op.type === 'arc' ? [[op.args[0] - op.args[2], op.args[1] - op.args[2]], [op.args[0] + op.args[2], op.args[1] + op.args[2]]]
-      : [];
+      op.type === 'moveTo' || op.type === 'lineTo'
+        ? [[op.args[0], op.args[1]]]
+        : op.type === 'quadraticCurveTo'
+          ? [
+              [op.args[0], op.args[1]],
+              [op.args[2], op.args[3]],
+            ]
+          : op.type === 'arc'
+            ? [
+                [op.args[0] - op.args[2], op.args[1] - op.args[2]],
+                [op.args[0] + op.args[2], op.args[1] + op.args[2]],
+              ]
+            : [];
     for (const [x, y] of pairs) {
-      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
     }
   }
   return { w: maxX - minX, h: maxY - minY };
@@ -201,14 +233,12 @@ describe('an action glyph is sized from its button, not from the text', () => {
   it('grows the glyph, the button and the row together when the host asks', () => {
     const plain = new PaneLegend({ id: 'a', title: 'A', actions: ['settings'] });
     const big = new PaneLegend({ id: 'b', title: 'B', actions: ['settings'], iconSize: 24 });
-    expect(glyphExtent(paint(big, 400, 'b::row')).w)
-      .toBeGreaterThan(glyphExtent(paint(plain, 400, 'a::row')).w);
+    expect(glyphExtent(paint(big, 400, 'b::row')).w).toBeGreaterThan(glyphExtent(paint(plain, 400, 'a::row')).w);
 
     // The hit box follows the drawing, or the button is bigger only to look at.
     const button = buttonsOf(big)[0];
     expect(big.hitTest(button.x + 22, button.y + 8)?.externalId).toBe('b::settings');
-    expect(plain.hitTest(buttonsOf(plain)[0].x + 22, buttonsOf(plain)[0].y + 8)?.externalId)
-      .not.toBe('a::settings');
+    expect(plain.hitTest(buttonsOf(plain)[0].x + 22, buttonsOf(plain)[0].y + 8)?.externalId).not.toBe('a::settings');
   });
 
   it('stacks rows against the taller row so they cannot overlap', () => {
@@ -217,8 +247,7 @@ describe('an action glyph is sized from its button, not from the text', () => {
     // if this is wrong two legends draw through each other.
     const row0 = new PaneLegend({ id: 'a', title: 'A', row: 0, iconSize: 24, actions: [] });
     const row1 = new PaneLegend({ id: 'b', title: 'B', row: 1, iconSize: 24, actions: [] });
-    const titleY = (rec: RecordingContext): number =>
-      rec.ops.filter((op) => op.type === 'fillText')[0].args[1];
+    const titleY = (rec: RecordingContext): number => rec.ops.filter((op) => op.type === 'fillText')[0].args[1];
     const first = titleY(paint(row0, 400));
     const second = titleY(paint(row1, 400));
     expect(second - first).toBeGreaterThanOrEqual(24);
@@ -244,13 +273,13 @@ describe('an action glyph is sized from its button, not from the text', () => {
 describe('the source button', () => {
   it('draws, hit-tests and sits beside the gear', () => {
     const legend = new PaneLegend({
-      id: 'indicator:1', title: 'S', actions: ['hide', 'settings', 'source', 'close'],
+      id: 'indicator:1',
+      title: 'S',
+      actions: ['hide', 'settings', 'source', 'close'],
     });
     paint(legend, 400, 'indicator:1::row');
     const ids = buttonsOf(legend).map((b) => b.id);
-    expect(ids).toEqual([
-      'indicator:1::hide', 'indicator:1::settings', 'indicator:1::source', 'indicator:1::close',
-    ]);
+    expect(ids).toEqual(['indicator:1::hide', 'indicator:1::settings', 'indicator:1::source', 'indicator:1::close']);
     const button = buttonsOf(legend).find((b) => b.id.endsWith('::source'))!;
     expect(legend.hitTest(button.x + 8, button.y + 8)?.externalId).toBe('indicator:1::source');
   });
@@ -295,9 +324,7 @@ describe('the source button', () => {
   it('is left out of a row that did not ask for one', () => {
     const legend = new PaneLegend({ id: 'plain', title: 'P' });
     paint(legend, 400, 'plain::row');
-    expect(buttonsOf(legend).map((b) => b.id)).toEqual([
-      'plain::hide', 'plain::settings', 'plain::close',
-    ]);
+    expect(buttonsOf(legend).map((b) => b.id)).toEqual(['plain::hide', 'plain::settings', 'plain::close']);
   });
 });
 
@@ -305,17 +332,29 @@ describe('the source button', () => {
 
 describe('a descriptor that says it has source gets a button that reaches the host', () => {
   const charts: Chart[] = [];
-  afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+  afterEach(() => {
+    for (const chart of charts.splice(0)) chart.destroy();
+  });
 
   const makeChart = (legendIconSize?: number): Chart => {
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, raf: { schedule: () => 0 }, legendIconSize,
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: { schedule: () => 0 },
+      legendIconSize,
     });
     chart.applySize(800, 600);
-    chart.addSeries('candlestick').setData(Array.from({ length: 60 }, (_, i) => ({
-      time: 1700000000 + i * 60, open: 100 + i, high: 104 + i, low: 98 + i, close: 102 + i,
-    })));
+    chart.addSeries('candlestick').setData(
+      Array.from({ length: 60 }, (_, i) => ({
+        time: 1700000000 + i * 60,
+        open: 100 + i,
+        high: 104 + i,
+        low: 98 + i,
+        close: 102 + i,
+      })),
+    );
     charts.push(chart);
     return chart;
   };
@@ -323,7 +362,11 @@ describe('a descriptor that says it has source gets a button that reaches the ho
   /** A minimal study, with or without source, registered under its own id. */
   const register = (id: string, hasSource: boolean): void => {
     registerIndicator({
-      id, name: id, placement: 'onchart', hasSource, inputs: [],
+      id,
+      name: id,
+      placement: 'onchart',
+      hasSource,
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'V', style: { color: '#26a69a' } }],
       calc: (b) => ({ v: b.map((bar) => bar.close) }),
     });
@@ -332,7 +375,9 @@ describe('a descriptor that says it has source gets a button that reaches the ho
   /** The actions the legend of a freshly added indicator was given. */
   const actionsFor = (chart: Chart, id: string): readonly string[] => {
     const instance = chart.addIndicator(id);
-    const legend = chart.panes()[instance.paneIndex].primitives()
+    const legend = chart
+      .panes()
+      [instance.paneIndex].primitives()
       .find((p) => p instanceof PaneLegend && p.options().id === `indicator:${instance.id}`) as PaneLegend;
     return legend.options().actions ?? [];
   };
@@ -342,7 +387,9 @@ describe('a descriptor that says it has source gets a button that reaches the ho
     registerIndicator(twoPlots(id, [color, '#ef5350']));
     const chart = makeChart();
     const legend = chart.addIndicator(id).legend()!;
-    const text = paint(legend, 800).ops.filter((op) => op.type === 'fillText').map((op) => op.text);
+    const text = paint(legend, 800)
+      .ops.filter((op) => op.type === 'fillText')
+      .map((op) => op.text);
     expect(text).toContain('99.00');
     expect(text).not.toContain('101.00');
   });
@@ -387,14 +434,17 @@ describe('a descriptor that says it has source gets a button that reaches the ho
     const instance = chart.addIndicator('emitting-study');
     const seen: unknown[] = [];
     chart.on('indicatorSource', (p) => seen.push(p));
-    const handled = (chart as unknown as { _handleLegendAction(id: string): boolean })
-      ._handleLegendAction(`indicator:${instance.id}::source`);
+    const handled = (chart as unknown as { _handleLegendAction(id: string): boolean })._handleLegendAction(`indicator:${instance.id}::source`);
     // Unhandled would fall through to the host as a phantom click id, which is
     // how a new action ships looking dead.
     expect(handled).toBe(true);
-    expect(seen).toEqual([{
-      instanceId: instance.id, indicatorId: 'emitting-study', paneIndex: instance.paneIndex,
-    }]);
+    expect(seen).toEqual([
+      {
+        instanceId: instance.id,
+        indicatorId: 'emitting-study',
+        paneIndex: instance.paneIndex,
+      },
+    ]);
   });
 
   it('applies a chart-wide button size to the rows it already has and the next one', () => {
@@ -404,7 +454,9 @@ describe('a descriptor that says it has source gets a button that reaches the ho
     chart.setLegendIconSize(24);
     const after = chart.addIndicator('sized-study');
     const sizeOf = (instanceId: string): number | undefined => {
-      const legend = chart.panes()[0].primitives()
+      const legend = chart
+        .panes()[0]
+        .primitives()
         .find((p) => p instanceof PaneLegend && p.options().id === `indicator:${instanceId}`) as PaneLegend;
       return legend.options().iconSize;
     };

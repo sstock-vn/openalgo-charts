@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  AVERAGE_INDICATORS, MA_CROSS, ALLIGATOR, SMMA, MCGINLEY_DYNAMIC, TEMA, VWMA,
-} from '../src/indicators/averages';
+import { AVERAGE_INDICATORS, MA_CROSS, ALLIGATOR, SMMA, MCGINLEY_DYNAMIC, TEMA, VWMA } from '../src/indicators/averages';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -19,13 +17,23 @@ import type { Bar } from '../src/model/bar';
 /** `high = close + 1`, `low = close - 1`, so `hl2` equals `close`. */
 const bars = (closes: readonly number[], volume = 1000): Bar[] =>
   closes.map((c, i) => ({
-    time: 1700000000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume,
+    time: 1700000000 + i * 60,
+    open: c,
+    high: c + 1,
+    low: c - 1,
+    close: c,
+    volume,
   }));
 
 /** `low = close` and `high = close + 4`, so `hl2` is `close + 2` and the two sources differ. */
 const skewed = (closes: readonly number[]): Bar[] =>
   closes.map((c, i) => ({
-    time: 1700000000 + i * 60, open: c, high: c + 4, low: c, close: c, volume: 1000,
+    time: 1700000000 + i * 60,
+    open: c,
+    high: c + 4,
+    low: c,
+    close: c,
+    volume: 1000,
   }));
 
 const ramp = (n: number): Bar[] => bars(Array.from({ length: n }, (_, i) => i));
@@ -127,9 +135,9 @@ describe('Williams Alligator, smoothing length defaults', () => {
 
   it('first prints each line at its own length - 1, displaced by its offset', () => {
     const out = run(ALLIGATOR, ramp(60));
-    expect(firstLive(out.jaw)).toBe(28);   // 21 - 1 + 8
+    expect(firstLive(out.jaw)).toBe(28); // 21 - 1 + 8
     expect(firstLive(out.teeth)).toBe(17); // 13 - 1 + 5
-    expect(firstLive(out.lips)).toBe(10);  //  8 - 1 + 3
+    expect(firstLive(out.lips)).toBe(10); //  8 - 1 + 3
   });
 
   it('seeds each line on the plain mean of its own window', () => {
@@ -158,7 +166,10 @@ describe('averages whose kernels the parity run confirmed unchanged', () => {
 
   it('starts VWMA at length - 1 and goes blank on a window of no volume', () => {
     expect(firstLive(run(VWMA, data).vwma)).toBe(19);
-    const dead = bars(Array.from({ length: 40 }, (_, i) => 100 + i), 0);
+    const dead = bars(
+      Array.from({ length: 40 }, (_, i) => 100 + i),
+      0,
+    );
     expect(run(VWMA, dead, { length: 5 }).vwma.every((v) => v === null)).toBe(true);
   });
 });

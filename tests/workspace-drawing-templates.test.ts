@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DrawingTemplateRepository, DrawingTemplateConflictError, WorkspaceDocumentError, createMemoryDrawingTemplateStorage,
-  parseDrawingTemplateCatalog, parseDrawingTemplateValues,
-  type DrawingTemplateCatalog, type DrawingTemplateStorage,
+  DrawingTemplateRepository,
+  DrawingTemplateConflictError,
+  WorkspaceDocumentError,
+  createMemoryDrawingTemplateStorage,
+  parseDrawingTemplateCatalog,
+  parseDrawingTemplateValues,
+  type DrawingTemplateCatalog,
+  type DrawingTemplateStorage,
 } from '../src/workspace/index';
 
 function rig(storage: DrawingTemplateStorage = createMemoryDrawingTemplateStorage()) {
@@ -17,7 +22,9 @@ const thick = { 'style.color': '#f0a020', 'style.lineWidth': 3, 'style.lineStyle
 describe('drawing template values', () => {
   it('keeps schema paths under style, text and props with bounded values', () => {
     const values = parseDrawingTemplateValues({
-      ...thick, 'text.fontSize': 14, 'props.showPrices': false,
+      ...thick,
+      'text.fontSize': 14,
+      'props.showPrices': false,
       'style.levels': [{ ratio: 0.618, color: '#2962ff', enabled: true, label: '' }, { ratio: 1 }],
     });
     expect(values['style.levels']).toEqual([{ ratio: 0.618, color: '#2962ff', enabled: true, label: '' }, { ratio: 1 }]);
@@ -55,7 +62,10 @@ describe('drawing template repository', () => {
     await expect(repo.renameTemplate('tpl-3', 'THICK amber')).rejects.toThrow(/already exists/);
     await repo.removeTemplate(first.id);
     const catalog = await repo.load();
-    expect(catalog.templates.map(item => [item.name, item.tool])).toEqual([['Thin', 'rectangle'], ['Other', 'trend-line']]);
+    expect(catalog.templates.map((item) => [item.name, item.tool])).toEqual([
+      ['Thin', 'rectangle'],
+      ['Other', 'trend-line'],
+    ]);
     // Six writes: the refused rename wrote nothing.
     expect(catalog.revision).toBe(6);
     // Another repository over the same storage sees the committed catalog; another namespace sees none of it.
@@ -76,14 +86,16 @@ describe('drawing template repository', () => {
     ]);
     await repo.setDefault('trend-line', null);
     catalog = await repo.load();
-    expect(catalog.defaults.map(item => item.tool)).toEqual(['rectangle']);
+    expect(catalog.defaults.map((item) => item.tool)).toEqual(['rectangle']);
     await expect(repo.setDefault('rectangle', { 'text.value': 'x' })).rejects.toBeInstanceOf(WorkspaceDocumentError);
   });
 
   it('tells subscribers each committed catalog before the change resolves', async () => {
     const { repo } = rig();
     const seen: number[] = [];
-    const off = repo.subscribe(catalog => { seen.push(catalog.revision); });
+    const off = repo.subscribe((catalog) => {
+      seen.push(catalog.revision);
+    });
     await repo.setDefault('ray', thick);
     await repo.saveTemplate('A', 'ray', thick);
     off();
@@ -102,12 +114,12 @@ describe('drawing template repository', () => {
     const memory = createMemoryDrawingTemplateStorage();
     let race = false;
     const storage: DrawingTemplateStorage = {
-      read: namespace => memory.read(namespace),
+      read: (namespace) => memory.read(namespace),
       async write(namespace, catalog, expected, options) {
         if (race) {
           race = false;
           // Another tab commits between this session's read and its write.
-          const current = parseDrawingTemplateCatalog(await memory.read(namespace) ?? { version: 1, revision: 0, templates: [], defaults: [] });
+          const current = parseDrawingTemplateCatalog((await memory.read(namespace)) ?? { version: 1, revision: 0, templates: [], defaults: [] });
           await memory.write(namespace, { ...current, revision: current.revision + 1 }, current.revision);
         }
         return memory.write(namespace, catalog, expected, options);
@@ -122,13 +134,24 @@ describe('drawing template repository', () => {
 
   it('never replaces corrupt storage and validates every candidate before writing', async () => {
     const corrupt: Record<string, unknown> = {
-      'account-a': { version: 1, revision: 2, templates: [], defaults: [{ tool: 'ray', values: {}, updatedAt: 0 }, { tool: 'ray', values: {}, updatedAt: 0 }] },
+      'account-a': {
+        version: 1,
+        revision: 2,
+        templates: [],
+        defaults: [
+          { tool: 'ray', values: {}, updatedAt: 0 },
+          { tool: 'ray', values: {}, updatedAt: 0 },
+        ],
+      },
     };
     const memory = createMemoryDrawingTemplateStorage(corrupt);
     const writes: number[] = [];
     const storage: DrawingTemplateStorage = {
-      read: namespace => memory.read(namespace),
-      write: async (namespace, catalog, expected) => { writes.push(expected); return memory.write(namespace, catalog, expected); },
+      read: (namespace) => memory.read(namespace),
+      write: async (namespace, catalog, expected) => {
+        writes.push(expected);
+        return memory.write(namespace, catalog, expected);
+      },
     };
     const repo = new DrawingTemplateRepository(storage, 'account-a', { id: () => 'x' });
     await expect(repo.load()).rejects.toThrow(/Duplicate tool default/);

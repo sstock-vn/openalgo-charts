@@ -7,15 +7,15 @@ async function mount(page: Page) {
 }
 
 async function settle(page: Page) {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 test('the gallery exposes every registered drawing in both its picker and rail', async ({ page }) => {
   await mount(page);
   const ids = await page.evaluate(() => (window as any).drawingGallery.tools.map((t: any) => t.id));
-  expect(ids.length).toBe(90);
-  expect(new Set(ids).size).toBe(90);
-  expect(await page.locator('#tool option').count()).toBe(90);
+  expect(ids.length).toBe(97);
+  expect(new Set(ids).size).toBe(97);
+  expect(await page.locator('#tool option').count()).toBe(97);
   const missing = await page.evaluate(async () => {
     const path = '/dist/openalgo-charts.widget.mjs';
     const module = await import(path);
@@ -35,7 +35,7 @@ test('the status line says what opens the properties of a drawing, and double-cl
 test('every drawing paints, restores and stays clipped inside the chart', async ({ page }, info) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(e.message));
   await mount(page);
   const tools = await page.evaluate(() => (window as any).drawingGallery.tools.map((t: any) => ({ id: t.id, name: t.name })));
   for (const tool of tools) {
@@ -58,11 +58,14 @@ test('every drawing paints, restores and stays clipped inside the chart', async 
       const dpr = canvas.width / canvas.getBoundingClientRect().width;
       const width = Math.round(widget.chart.timeScale.width * dpr);
       const height = Math.round((canvas.getBoundingClientRect().height - 22) * dpr);
-      let changed = 0, outside = 0;
+      let changed = 0,
+        outside = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         if (pixels[i] === clean[i] && pixels[i + 1] === clean[i + 1] && pixels[i + 2] === clean[i + 2] && pixels[i + 3] === clean[i + 3]) continue;
-        const x = (i / 4) % canvas.width, y = Math.floor((i / 4) / canvas.width);
-        if (x >= width || y >= height) outside++; else changed++;
+        const x = (i / 4) % canvas.width,
+          y = Math.floor(i / 4 / canvas.width);
+        if (x >= width || y >= height) outside++;
+        else changed++;
       }
       const savedDocument = widget.draw.toJSON();
       widget.draw.fromJSON(JSON.parse(JSON.stringify(savedDocument)));
@@ -81,9 +84,11 @@ test('every drawing paints, restores and stays clipped inside the chart', async 
 test('every tool can be placed with pointer input and undone', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(e.message));
   await mount(page);
-  const tools = await page.evaluate(() => (window as any).drawingGallery.tools.map((t: any) => ({ id: t.id, points: t.points, freehand: t.freehand })));
+  const tools = await page.evaluate(() =>
+    (window as any).drawingGallery.tools.map((t: any) => ({ id: t.id, points: t.points, freehand: t.freehand })),
+  );
   for (const tool of tools) {
     await page.keyboard.press('Escape');
     const points = await page.evaluate((id: string) => {
@@ -118,7 +123,10 @@ test('every tool can be placed with pointer input and undone', async ({ page }) 
       return { drawings, undo, afterUndo, redo, afterRedo: draw.toJSON().drawings };
     });
     expect(result.drawings.length, tool.id + ' placed').toBe(1);
-    expect(result.drawings[0].points.every((p: any) => Number.isFinite(p.time) && Number.isFinite(p.price)), tool.id).toBe(true);
+    expect(
+      result.drawings[0].points.every((p: any) => Number.isFinite(p.time) && Number.isFinite(p.price)),
+      tool.id,
+    ).toBe(true);
     expect(result.undo, tool.id).toBe(true);
     expect(result.afterUndo, tool.id).toBe(0);
     expect(result.redo, tool.id).toBe(true);
@@ -138,8 +146,13 @@ test('every sample exposes a movable anchor with one-step undo', async ({ page }
       const { widget } = (window as any).drawingGallery;
       const drawing = widget.draw.drawings()[0];
       widget.draw.select(drawing.id);
-      const p = drawing.points[0], rect = document.querySelectorAll('#chart canvas')[1].getBoundingClientRect();
-      return { x: rect.left + widget.chart.timeToCoordinate(p.time), y: rect.top + widget.chart.priceToCoordinate(p.price), before: JSON.stringify(drawing.points) };
+      const p = drawing.points[0],
+        rect = document.querySelectorAll('#chart canvas')[1].getBoundingClientRect();
+      return {
+        x: rect.left + widget.chart.timeToCoordinate(p.time),
+        y: rect.top + widget.chart.priceToCoordinate(p.price),
+        before: JSON.stringify(drawing.points),
+      };
     });
     await page.mouse.move(anchor.x, anchor.y);
     await page.mouse.down();
@@ -168,11 +181,14 @@ test('every drawing can be moved by its painted body without changing its shape'
       const { chart, draw } = widget;
       draw.select(null);
       const drawing = draw.drawings()[0];
-      const pane = chart._panes[0], rc = chart._renderContext(0);
+      const pane = chart._panes[0],
+        rc = chart._renderContext(0);
       const anchors = drawing.points.map((p: any) => ({ x: chart.timeToCoordinate(p.time), y: chart.priceToCoordinate(p.price) }));
       const canvas = document.querySelectorAll('#chart canvas')[1].getBoundingClientRect();
       const points: { x: number; y: number }[] = [];
-      for (const p of anchors) for (const radius of [24, 12, 4]) for (let angle = 0; angle < 6.28; angle += .3) points.push({ x: p.x + Math.cos(angle) * radius, y: p.y + Math.sin(angle) * radius });
+      for (const p of anchors)
+        for (const radius of [24, 12, 4])
+          for (let angle = 0; angle < 6.28; angle += 0.3) points.push({ x: p.x + Math.cos(angle) * radius, y: p.y + Math.sin(angle) * radius });
       for (let y = 25; y < canvas.height - 50; y += 8) for (let x = 20; x < chart.timeScale.width - 25; x += 8) points.push({ x, y });
       for (const p of points) {
         // Mouse drivers in some browsers quantize client coordinates. Choose
@@ -183,7 +199,15 @@ test('every drawing can be moved by its painted body without changing its shape'
         if (anchors.length > 1 && anchors.some((a: any) => Math.hypot(a.x - p.x, a.y - p.y) < 10)) continue;
         const hit = pane.hitTestPrimitives(p.x, p.y, rc);
         if (hit?.externalId !== 'draw:' + drawing.id) continue;
-        if ([[-.75, 0], [.75, 0], [0, -.75], [0, .75]].some(([dx, dy]) => pane.hitTestPrimitives(p.x + dx, p.y + dy, rc)?.externalId !== hit.externalId)) continue;
+        if (
+          [
+            [-0.75, 0],
+            [0.75, 0],
+            [0, -0.75],
+            [0, 0.75],
+          ].some(([dx, dy]) => pane.hitTestPrimitives(p.x + dx, p.y + dy, rc)?.externalId !== hit.externalId)
+        )
+          continue;
         return { x: canvas.left + p.x, y: canvas.top + p.y, before: JSON.stringify(drawing.points) };
       }
       return null;
@@ -200,7 +224,8 @@ test('every drawing can be moved by its painted body without changing its shape'
       return { after, restored: JSON.stringify(draw.drawings()[0]?.points) };
     });
     expect(moved.after, id + ' body moves').not.toEqual(target!.before);
-    const original = JSON.parse(target!.before), translated = JSON.parse(moved.after);
+    const original = JSON.parse(target!.before),
+      translated = JSON.parse(moved.after);
     expect(translated.length, id + ' retains every anchor').toBe(original.length);
     for (let i = 1; i < original.length; i++) {
       expect(translated[i].time - translated[0].time, id + ' retains time offsets').toBeCloseTo(original[i].time - original[0].time, 3);
@@ -216,7 +241,7 @@ test.describe('touch drawing catalog', () => {
   test('all tools support phone placement and touch anchor adjustment', async ({ page, browserName }, info) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/examples/drawings/index.html');
     await page.waitForFunction(() => (window as any).drawingGallery);
@@ -232,7 +257,9 @@ test.describe('touch drawing catalog', () => {
       }
       await touch!.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     }
-    const tools = await page.evaluate(() => (window as any).drawingGallery.tools.map((t: any) => ({ id: t.id, points: t.points, freehand: t.freehand })));
+    const tools = await page.evaluate(() =>
+      (window as any).drawingGallery.tools.map((t: any) => ({ id: t.id, points: t.points, freehand: t.freehand })),
+    );
     for (const tool of tools) {
       await page.evaluate((id: string) => {
         const api = (window as any).drawingGallery;
@@ -247,21 +274,45 @@ test.describe('touch drawing catalog', () => {
         const { chart } = api.widget;
         const rect = document.querySelectorAll('#chart canvas')[1].getBoundingClientRect();
         return api.samplePoints(api.tools.find((t: any) => t.id === id)).map((p: any) => ({
-          x: rect.left + chart.timeToCoordinate(p.time), y: rect.top + chart.priceToCoordinate(p.price),
+          x: rect.left + chart.timeToCoordinate(p.time),
+          y: rect.top + chart.priceToCoordinate(p.price),
         }));
       }, tool.id);
       if (tool.freehand) {
         if (touch) await dragTouch(points);
-        else await page.evaluate(points => {
-          const target = document.elementFromPoint(points[0].x, points[0].y)!;
-          points.forEach((p: any, i: number) => target.dispatchEvent(new PointerEvent(i === 0 ? 'pointerdown' : 'pointermove', {
-            bubbles: true, pointerId: 31, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1, clientX: p.x, clientY: p.y,
-          })));
-          const p = points.at(-1);
-          target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 31, pointerType: 'touch', isPrimary: true, button: 0, buttons: 0, clientX: p.x, clientY: p.y }));
-        }, points);
+        else
+          await page.evaluate((points) => {
+            const target = document.elementFromPoint(points[0].x, points[0].y)!;
+            points.forEach((p: any, i: number) =>
+              target.dispatchEvent(
+                new PointerEvent(i === 0 ? 'pointerdown' : 'pointermove', {
+                  bubbles: true,
+                  pointerId: 31,
+                  pointerType: 'touch',
+                  isPrimary: true,
+                  button: 0,
+                  buttons: 1,
+                  clientX: p.x,
+                  clientY: p.y,
+                }),
+              ),
+            );
+            const p = points.at(-1);
+            target.dispatchEvent(
+              new PointerEvent('pointerup', {
+                bubbles: true,
+                pointerId: 31,
+                pointerType: 'touch',
+                isPrimary: true,
+                button: 0,
+                buttons: 0,
+                clientX: p.x,
+                clientY: p.y,
+              }),
+            );
+          }, points);
       } else {
-        for (const p of (tool.points === 0 ? points.slice(0, 5) : points.slice(0, tool.points))) await page.touchscreen.tap(p.x, p.y);
+        for (const p of tool.points === 0 ? points.slice(0, 5) : points.slice(0, tool.points)) await page.touchscreen.tap(p.x, p.y);
         if (tool.points === 0) await page.evaluate(() => (window as any).drawingGallery.widget.draw.finish());
       }
       expect(await page.evaluate(() => (window as any).drawingGallery.widget.draw.drawings().length), tool.id + ' touch placement').toBe(1);
@@ -269,24 +320,47 @@ test.describe('touch drawing catalog', () => {
         const api = (window as any).drawingGallery;
         const drawing = api.widget.draw.drawings()[0];
         api.widget.draw.select(drawing.id);
-        return JSON.stringify(drawing.points);
+        return JSON.stringify(drawing.viewportPoints ?? drawing.points);
       });
       await settle(page);
       const anchor = await page.evaluate(() => {
         const { widget } = (window as any).drawingGallery;
-        const p = widget.draw.drawings()[0].points[0];
+        const drawing = widget.draw.drawings()[0];
         const rect = document.querySelectorAll('#chart canvas')[1].getBoundingClientRect();
-        const x = rect.left + widget.chart.timeToCoordinate(p.time), y = rect.top + widget.chart.priceToCoordinate(p.price);
-        return { x, y };
+        // A drawing pinned to the screen has no time or price: its anchor is where it shows.
+        const at =
+          drawing.space === 'viewport'
+            ? widget.draw.screenPoints(drawing.id)[0]
+            : { x: widget.chart.timeToCoordinate(drawing.points[0].time), y: widget.chart.priceToCoordinate(drawing.points[0].price) };
+        return { x: rect.left + at.x, y: rect.top + at.y };
       });
       if (touch) await dragTouch([anchor, { x: anchor.x + 9, y: anchor.y + 6 }, { x: anchor.x + 18, y: anchor.y + 12 }]);
-      else await page.evaluate(({ x, y }) => {
-        const target = document.elementFromPoint(x, y)!;
-        for (const [type, dx, dy] of [['pointerdown', 0, 0], ['pointermove', 18, 12], ['pointerup', 18, 12]] as const) {
-          target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 32, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x + dx, clientY: y + dy }));
-        }
-      }, anchor);
-      const after = await page.evaluate(() => JSON.stringify((window as any).drawingGallery.widget.draw.drawings()[0].points));
+      else
+        await page.evaluate(({ x, y }) => {
+          const target = document.elementFromPoint(x, y)!;
+          for (const [type, dx, dy] of [
+            ['pointerdown', 0, 0],
+            ['pointermove', 18, 12],
+            ['pointerup', 18, 12],
+          ] as const) {
+            target.dispatchEvent(
+              new PointerEvent(type, {
+                bubbles: true,
+                pointerId: 32,
+                pointerType: 'touch',
+                isPrimary: true,
+                button: 0,
+                buttons: type === 'pointerup' ? 0 : 1,
+                clientX: x + dx,
+                clientY: y + dy,
+              }),
+            );
+          }
+        }, anchor);
+      const after = await page.evaluate(() => {
+        const drawing = (window as any).drawingGallery.widget.draw.drawings()[0];
+        return JSON.stringify(drawing.viewportPoints ?? drawing.points);
+      });
       expect(after, tool.id + ' touch handle').not.toEqual(before);
       if (['fib-circles', 'pitchfork', 'gartley'].includes(tool.id)) await page.screenshot({ path: info.outputPath('phone-' + tool.id + '.png') });
     }

@@ -8,10 +8,7 @@ import type { Bar } from '../src/index';
 import { createWidget, type Widget, type WidgetOptions } from '../src/widget/index';
 import { valueAcross } from '../src/widget/drawing-toolbar';
 import { chromeIconSvg, LINE_WIDTH_FIELD } from '../src/draw/index';
-import {
-  ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey,
-  type FakeDocument, type FakeElement,
-} from './helpers/fake-dom-widget';
+import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
 
@@ -19,7 +16,10 @@ const T0 = 1700000100;
 // A small random walk, so anchors sit on bars a trader would draw on.
 const bars: Bar[] = (() => {
   let seed = 7;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647 - 0.5;
+  };
   let close = 1500;
   return Array.from({ length: 80 }, (_, i) => {
     const open = close;
@@ -28,16 +28,30 @@ const bars: Bar[] = (() => {
   });
 })();
 
-interface Made { w: Widget; doc: FakeDocument; root: FakeElement }
+interface Made {
+  w: Widget;
+  doc: FakeDocument;
+  root: FakeElement;
+}
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions = {}): Made {
   const doc = fakeWidgetDocument();
   const container = fakeContainer(doc, 1000, 640);
   const w = createWidget(container as unknown as HTMLElement, {
-    document: doc as unknown as Document, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(900, 560);
@@ -46,10 +60,16 @@ function make(opts: WidgetOptions = {}): Made {
   return { w, doc, root: w.root as unknown as FakeElement };
 }
 
-const line = (w: Widget, style: Record<string, unknown> = {}, from = 20, to = 50) => w.draw.add({
-  tool: 'trend-line', paneIndex: 0, style,
-  points: [{ time: bars[from].time, price: bars[from].low }, { time: bars[to].time, price: bars[to].low }],
-});
+const line = (w: Widget, style: Record<string, unknown> = {}, from = 20, to = 50) =>
+  w.draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style,
+    points: [
+      { time: bars[from].time, price: bars[from].low },
+      { time: bars[to].time, price: bars[to].low },
+    ],
+  });
 const bar = (root: FakeElement): FakeElement => root.querySelector('.oac-drawbar') as FakeElement;
 const control = (root: FakeElement, name: string): FakeElement => root.querySelector(`[data-drawbar="${name}"]`) as FakeElement;
 /** Hidden itself or through the wrapper it sits in (the colour swatch's). */
@@ -90,19 +110,39 @@ describe('drawing toolbar', () => {
     w.draw.select(d.id);
     for (const name of ['color', 'width', 'style', 'lock', 'delete', 'more']) expect(hidden(root, name), name).toBe(false);
     // A note has a width and no line style; a callout has neither.
-    const note = w.draw.add({ tool: 'note', paneIndex: 0, style: {}, text: { value: 'Breakout' }, points: [{ time: bars[30].time, price: bars[30].high }] });
+    const note = w.draw.add({
+      tool: 'note',
+      paneIndex: 0,
+      style: {},
+      text: { value: 'Breakout' },
+      points: [{ time: bars[30].time, price: bars[30].high }],
+    });
     w.draw.select([d.id, note.id]);
     expect(hidden(root, 'style')).toBe(true);
     expect(hidden(root, 'width')).toBe(false);
-    const callout = w.draw.add({ tool: 'callout', paneIndex: 0, style: {}, text: { value: 'Gap fill' },
-      points: [{ time: bars[31].time, price: bars[31].high }, { time: bars[36].time, price: bars[36].high + 5 }] });
+    const callout = w.draw.add({
+      tool: 'callout',
+      paneIndex: 0,
+      style: {},
+      text: { value: 'Gap fill' },
+      points: [
+        { time: bars[31].time, price: bars[31].high },
+        { time: bars[36].time, price: bars[36].high + 5 },
+      ],
+    });
     w.draw.select([d.id, callout.id]);
     expect(hidden(root, 'style')).toBe(true);
     expect(hidden(root, 'width')).toBe(true);
     expect(hidden(root, 'color')).toBe(false);
     expect(hidden(root, 'lock')).toBe(false);
     // The text tool colours its words, not a stroke: no swatch.
-    const text = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { value: 'Open' }, points: [{ time: bars[33].time, price: bars[33].high }] });
+    const text = w.draw.add({
+      tool: 'text',
+      paneIndex: 0,
+      style: {},
+      text: { value: 'Open' },
+      points: [{ time: bars[33].time, price: bars[33].high }],
+    });
     w.draw.select([d.id, text.id]);
     expect(hidden(root, 'color')).toBe(true);
     expect(hidden(root, 'delete')).toBe(false);
@@ -139,8 +179,9 @@ describe('drawing toolbar', () => {
     w.draw.select([a.id, b.id]);
     expect(glyph(control(root, 'style'))).toBe(chromeIconSvg('line-mixed'));
     control(root, 'style').click();
-    expect(['Solid', 'Dashed', 'Dotted'].map((label) => glyph(menuRow(root, label))))
-      .toEqual(['minus', 'line-dashed', 'line-dotted'].map((id) => chromeIconSvg(id)));
+    expect(['Solid', 'Dashed', 'Dotted'].map((label) => glyph(menuRow(root, label)))).toEqual(
+      ['minus', 'line-dashed', 'line-dotted'].map((id) => chromeIconSvg(id)),
+    );
   });
 
   it('writes a width, a style, a colour and a lock to the whole selection as one step each', () => {
@@ -190,8 +231,16 @@ describe('drawing toolbar', () => {
 
   it('greys every edit on a read-only selection, with the reason', () => {
     const { w, root } = make();
-    const d = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: { lineWidth: 2 }, policy: { editable: false },
-      points: [{ time: bars[10].time, price: bars[10].low }, { time: bars[40].time, price: bars[40].low }] });
+    const d = w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { lineWidth: 2 },
+      policy: { editable: false },
+      points: [
+        { time: bars[10].time, price: bars[10].low },
+        { time: bars[40].time, price: bars[40].low },
+      ],
+    });
     w.draw.select(d.id);
     expect(bar(root).hidden).toBe(false);
     for (const name of ['color', 'width', 'style', 'lock', 'delete']) {
@@ -202,6 +251,20 @@ describe('drawing toolbar', () => {
     expect((control(root, 'more') as unknown as { disabled: boolean }).disabled).toBe(false);
     control(root, 'delete').click();
     expect(w.draw.get(d.id)).toBeDefined();
+  });
+
+  it('keeps its one tab stop on the control last used when the bar hides and comes back', () => {
+    const { w, root } = make();
+    const d = line(w);
+    const stops = () => root.querySelectorAll('[data-drawbar]').filter((c) => c.tabIndex === 0);
+    // The bar is still hidden while it first paints: that hides no control of its own.
+    w.draw.select(d.id);
+    expect(stops()).toEqual([control(root, 'more')]);
+    control(root, 'width').focus();
+    w.draw.select(null);
+    expect(bar(root).hidden).toBe(true);
+    w.draw.select(d.id);
+    expect(stops()).toEqual([control(root, 'width')]);
   });
 
   it('walks its controls with the arrows instead of nudging the drawing, and Escape goes back to the chart', () => {
@@ -266,7 +329,12 @@ describe('drawing toolbar', () => {
     expect(parseFloat(bar(root).style.left as string)).toBeCloseTo(42 + mid - 110, 0);
     expect(parseFloat(bar(root).style.top as string)).toBeCloseTo(top - 10 - 36, 0);
     // A drawing at the top edge: the bar goes under it.
-    const high = w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: bars[40].time, price: w.chart.coordinateToPrice(4)! }] });
+    const high = w.draw.add({
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      style: {},
+      points: [{ time: bars[40].time, price: w.chart.coordinateToPrice(4)! }],
+    });
     w.draw.select(high.id);
     const y = w.draw.screenPoints(high.id)![0].y;
     expect(parseFloat(bar(root).style.top as string)).toBeCloseTo(y + 10, 0);
@@ -315,7 +383,9 @@ describe('drawing toolbar', () => {
   });
 
   it('translates its words and can be turned off', () => {
-    const { w, root } = make({ translate: (key, fallback) => (key === 'Drawing toolbar' ? 'Barre de dessin' : key === 'More drawing actions' ? 'Plus' : fallback) });
+    const { w, root } = make({
+      translate: (key, fallback) => (key === 'Drawing toolbar' ? 'Barre de dessin' : key === 'More drawing actions' ? 'Plus' : fallback),
+    });
     line(w);
     expect(bar(root).getAttribute('aria-label')).toBe('Barre de dessin');
     expect(control(root, 'more').getAttribute('aria-label')).toBe('Plus');
@@ -350,8 +420,17 @@ describe('drawing toolbar', () => {
     expect(control(root, 'lock').getAttribute('aria-label')).toBe('Lock');
     expect(control(root, 'lock').getAttribute('aria-pressed')).toBe('true');
     expect(control(root, 'lock').title).toBe('Lock');
-    const fixed = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, locked: true, policy: { editable: false },
-      points: [{ time: bars[10].time, price: bars[10].low }, { time: bars[40].time, price: bars[40].low }] });
+    const fixed = w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      locked: true,
+      policy: { editable: false },
+      points: [
+        { time: bars[10].time, price: bars[10].low },
+        { time: bars[40].time, price: bars[40].low },
+      ],
+    });
     w.draw.select(fixed.id);
     expect(control(root, 'lock').getAttribute('aria-label')).toBe('Lock');
     expect(control(root, 'lock').title).toBe('Lock (read-only)');
@@ -388,11 +467,20 @@ describe('drawing toolbar', () => {
 });
 
 describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
-  const names = (root: FakeElement): string[] => bar(root).children
-    .filter((c) => !c.hidden && !c.classList.contains('oac-sep'))
-    .map((c) => c.dataset.drawbar ?? c.querySelector('[data-drawbar]')?.dataset.drawbar ?? '?');
-  const rect = (w: Widget) => w.draw.add({ tool: 'rectangle', paneIndex: 0, style: {},
-    points: [{ time: bars[20].time, price: bars[20].low }, { time: bars[50].time, price: bars[50].high }] });
+  const names = (root: FakeElement): string[] =>
+    bar(root)
+      .children.filter((c) => !c.hidden && !c.classList.contains('oac-sep'))
+      .map((c) => c.dataset.drawbar ?? c.querySelector('[data-drawbar]')?.dataset.drawbar ?? '?');
+  const rect = (w: Widget) =>
+    w.draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: bars[20].time, price: bars[20].low },
+        { time: bars[50].time, price: bars[50].high },
+      ],
+    });
 
   it('default layout unchanged', () => {
     const { w, root } = make();
@@ -410,7 +498,13 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
 
   it('text tool shows text colour', () => {
     const { w, root } = make({ drawingToolbar: { items: ['line-color', 'text-color', 'lock'] } });
-    const t = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { content: 'hi' }, points: [{ time: bars[20].time, price: bars[20].low }] } as never);
+    const t = w.draw.add({
+      tool: 'text',
+      paneIndex: 0,
+      style: {},
+      text: { content: 'hi' },
+      points: [{ time: bars[20].time, price: bars[20].low }],
+    } as never);
     w.draw.select(t.id);
     expect(names(root)).toContain('text-color');
   });
@@ -433,7 +527,9 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
     const { w, root } = make({ drawingToolbar: { lineWidths: [1, 2, 4] } });
     w.draw.select(line(w).id);
     control(root, 'width').click();
-    const strokes = root.querySelectorAll('.oac-menu__row').map((r) => /stroke-width="([\d.]+)"/.exec(r.querySelector('.oac-glyph')?.innerHTML ?? '')?.[1]);
+    const strokes = root
+      .querySelectorAll('.oac-menu__row')
+      .map((r) => /stroke-width="([\d.]+)"/.exec(r.querySelector('.oac-glyph')?.innerHTML ?? '')?.[1]);
     expect(strokes).toEqual(['1', '2', '4']);
   });
 
@@ -454,22 +550,44 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
 
   it('text tool shows its font size, and a size from the menu writes text.fontSize', () => {
     const { w, root } = make({ drawingToolbar: { items: ['text-color', 'font-size', 'lock'] } });
-    const t = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { content: 'hi' }, points: [{ time: bars[20].time, price: bars[20].low }] } as never);
+    const t = w.draw.add({
+      tool: 'text',
+      paneIndex: 0,
+      style: {},
+      text: { content: 'hi' },
+      points: [{ time: bars[20].time, price: bars[20].low }],
+    } as never);
     w.draw.select(t.id);
     expect(names(root)).toContain('font-size');
     control(root, 'font-size').click();
     menuRow(root, '20').click();
     expect((w.draw.get(t.id)!.text as { fontSize?: number }).fontSize).toBe(20);
     // A rectangle's text sits in its schema too; a brush stroke has none, so the item stands down.
-    const stroke = w.draw.add({ tool: 'brush', paneIndex: 0, style: {},
-      points: [{ time: bars[20].time, price: bars[20].low }, { time: bars[22].time, price: bars[22].high }, { time: bars[24].time, price: bars[24].low }] });
+    const stroke = w.draw.add({
+      tool: 'brush',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: bars[20].time, price: bars[20].low },
+        { time: bars[22].time, price: bars[22].high },
+        { time: bars[24].time, price: bars[24].low },
+      ],
+    });
     w.draw.select(stroke.id);
     expect(names(root)).not.toContain('font-size');
   });
 
   it('drag handle moves a fixed toolbar and the spot persists', () => {
     const store = new Map<string, string>();
-    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
     const layout = { drawingToolbar: { position: 'fixed', items: ['handle', 'line-color', 'lock'] }, persist: 'spot-test', storage } as const;
     const first = make(layout as unknown as WidgetOptions);
     const chartEl = first.root.querySelector('.oac-chart') as FakeElement;

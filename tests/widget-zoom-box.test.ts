@@ -13,13 +13,22 @@ beforeAll(ensureWindowGlobal);
 const T0 = 1_700_000_000;
 const bars = (n = 200): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 + i * 60, open: 99, high: 102, low: 98, close: 100 }));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(rail: Record<string, unknown> = {}): { w: Widget; doc: FakeDocument; chartEl: FakeElement; btn(name: string): FakeElement } {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     rail: { controls: ['zoom', 'zoom-out'], ...rail },
   });
   w.chart.applySize(800, 600);
@@ -66,7 +75,8 @@ describe('zoom box', () => {
     const left = w.chart.plotRect(0)!.left;
     const ts = w.chart.timeScale;
     // From one bar's centre to another's: both stay in view with half a bar to spare.
-    const i0 = Math.round(ts.xToIndex(200 - left)), i1 = Math.round(ts.xToIndex(400 - left));
+    const i0 = Math.round(ts.xToIndex(200 - left)),
+      i1 = Math.round(ts.xToIndex(400 - left));
     fire(btn('zoom'), 'click');
     drag(doc, chartEl, ts.indexToX(i0) + left, ts.indexToX(i1) + left);
     const range = w.chart.getVisibleLogicalRange();
@@ -96,7 +106,8 @@ describe('zoom box', () => {
   it('with zoomPrice, fits the prices in the box to the plot too, and zooms back to auto-fit', () => {
     const { w, doc, chartEl, btn } = make({ zoomPrice: true });
     const top = w.chart.plotRect(0)!.top;
-    const p0 = w.chart.coordinateToPrice(150)!, p1 = w.chart.coordinateToPrice(300)!;
+    const p0 = w.chart.coordinateToPrice(150)!,
+      p1 = w.chart.coordinateToPrice(300)!;
     fire(btn('zoom'), 'click');
     drag(doc, chartEl, 200, 400, 150, 300);
     const scale = w.series.priceScale();

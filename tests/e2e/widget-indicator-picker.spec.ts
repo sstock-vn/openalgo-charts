@@ -1,13 +1,18 @@
 import { test, expect } from '@playwright/test';
 
-for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 600 }]) {
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 600 },
+]) {
   test(`running studies stay reachable above the catalog at ${viewport.width}px`, async ({ page }, info) => {
     const errors: string[] = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', (error) => errors.push(error.message));
     await page.setViewportSize(viewport);
     await page.goto('/tests/e2e/widget-ui-253-fixture.html');
     await page.waitForFunction(() => Boolean((window as any).__ui253?.widget.chart.timeScale.width));
-    await page.locator('#host').evaluate(element => { element.style.height = '100vh'; });
+    await page.locator('#host').evaluate((element) => {
+      element.style.height = '100vh';
+    });
     const studies = await page.evaluate(() => {
       const { widget, first, second } = (window as any).__ui253;
       for (let i = 0; i < 7; i++) widget.chart.addIndicator('ema');
@@ -34,14 +39,17 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 600 
     expect(catalogBox.height).toBeLessThanOrEqual(300);
     expect(pickerBox.y).toBeGreaterThanOrEqual(0);
     expect(pickerBox.y + pickerBox.height).toBeLessThanOrEqual(viewport.height);
-    expect(await running.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
-    expect(await catalog.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
-    await catalog.evaluate(element => { element.scrollTop = element.scrollHeight; });
-    expect(await catalog.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
-    expect(await running.evaluate(element => element.scrollTop)).toBe(0);
+    expect(await running.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    expect(await catalog.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    await catalog.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect(await catalog.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await running.evaluate((element) => element.scrollTop)).toBe(0);
     expect(await find.boundingBox()).toEqual(searchBox);
     await info.attach('running controls above the scrolled catalog', {
-      body: await page.screenshot({ path: info.outputPath('indicator-picker-dark.png') }), contentType: 'image/png',
+      body: await page.screenshot({ path: info.outputPath('indicator-picker-dark.png') }),
+      contentType: 'image/png',
     });
     await running.locator(`[data-instance-id="${studies.first}"] button`).click();
     await expect(find).toBeFocused();
@@ -50,12 +58,14 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 600 
     expect(ids).toContain(studies.second);
     expect(ids).toContain(studies.hidden);
     expect(ids).toContain(studies.protectedId);
-    const catalogScroll = await catalog.evaluate(element => element.scrollTop);
-    await running.evaluate(element => { element.scrollTop = element.scrollHeight; });
-    expect(await running.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
-    expect(await catalog.evaluate(element => element.scrollTop)).toBe(catalogScroll);
+    const catalogScroll = await catalog.evaluate((element) => element.scrollTop);
+    await running.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect(await running.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await catalog.evaluate((element) => element.scrollTop)).toBe(catalogScroll);
     await find.fill('ema');
-    const matches = await catalog.locator('.oac-pick__row').evaluateAll(elements => elements.map(element => (element as HTMLElement).dataset.id));
+    const matches = await catalog.locator('.oac-pick__row').evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.id));
     expect(matches.length).toBeGreaterThan(1);
     await find.press('ArrowDown');
     await expect(catalog.locator('[aria-selected="true"]')).toHaveAttribute('data-id', matches[1]!);
@@ -67,7 +77,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 600 
     await expect(find).toBeFocused();
     await page.evaluate(() => (window as any).__ui253.widget.setTheme('light'));
     await info.attach('running controls in the light theme', {
-      body: await page.screenshot({ path: info.outputPath('indicator-picker-light.png') }), contentType: 'image/png',
+      body: await page.screenshot({ path: info.outputPath('indicator-picker-light.png') }),
+      contentType: 'image/png',
     });
     expect(errors).toEqual([]);
   });

@@ -46,8 +46,17 @@ import type { ChartTheme, DataFeed, DataVariant, LinkChart, LinkOptions, Resolve
 import type { WorkspaceChartState, WorkspacePane, WorkspacePayload, WorkspaceStore } from '@sstock/charts/workspace';
 import type { DrawingsDocument } from '@sstock/charts/draw';
 import {
-  WidgetBus, createOverlayStack, createTipController, h,
-  type AsyncStorageLike, type OverlayOptions, type OverlayStack, type StorageLike, type TipController, type WidgetContext, type WidgetStorage,
+  WidgetBus,
+  createOverlayStack,
+  createTipController,
+  h,
+  type AsyncStorageLike,
+  type OverlayOptions,
+  type OverlayStack,
+  type StorageLike,
+  type TipController,
+  type WidgetContext,
+  type WidgetStorage,
 } from './context';
 import { mountBottombar, type BottombarHandle } from './bottombar';
 import type { LayoutsController } from './layouts';
@@ -62,13 +71,18 @@ import { cellDrawingStore, checkWorkspace, type ChartDrawings } from './grid-pay
 import { flushLeaving } from './widget-storage';
 import { CHART_GRID_LAYOUTS, focusSlot, isChartGridLayout, type ChartGridLayoutId } from './grid-layouts';
 import {
-  ALL_OFF, GridLinks, channelsOf, describeGroups, instrument, linkMember,
-  type ChartGridLinkGroup, type GridGroup, type LinkChannel,
+  ALL_OFF,
+  GridLinks,
+  channelsOf,
+  describeGroups,
+  instrument,
+  linkMember,
+  type ChartGridLinkGroup,
+  type GridGroup,
+  type LinkChannel,
 } from './grid-links';
 import type { GridBarHandle, GridBarHost } from './grid-bar';
-import {
-  captureBlocked, captureRows, copyAll, downloadAll, downloadGridScreenshot, report, takeGridScreenshot,
-} from './grid-capture';
+import { captureBlocked, captureRows, copyAll, downloadAll, downloadGridScreenshot, report, takeGridScreenshot } from './grid-capture';
 import { groupMark, installGridKeys, installHeaderDrag, neighbour } from './grid-cells';
 import { catchUp, followChords, gridStorage, leaving, markChanged, openStoredDesk, saveNow, saveSoon, scheduleSave } from './grid-persist';
 import { density, solo, splitters, tracks } from './grid-tracks';
@@ -302,8 +316,12 @@ export interface Cell {
 }
 
 interface Source {
-  symbol?: string | undefined; exchange?: string | undefined; interval?: string | undefined; variant?: DataVariant | undefined;
-  chartType?: string | undefined; historyPeriod?: string | undefined;
+  symbol?: string | undefined;
+  exchange?: string | undefined;
+  interval?: string | undefined;
+  variant?: DataVariant | undefined;
+  chartType?: string | undefined;
+  historyPeriod?: string | undefined;
 }
 
 /**
@@ -312,7 +330,11 @@ interface Source {
  * with no bar and one link group never opens a menu, and its page keeps
  * exactly the elements it had.
  */
-interface ChromeLayer { el: HTMLElement; overlays: OverlayStack; tips: TipController }
+interface ChromeLayer {
+  el: HTMLElement;
+  overlays: OverlayStack;
+  tips: TipController;
+}
 
 /**
  * Everything one grid keeps between calls, in one object: the functions of
@@ -433,33 +455,73 @@ export function createChartGrid(container: HTMLElement | string, options: ChartG
   // `workspaces` store still gives every picker its templates. The desk's
   // Layouts control is the grid bar's; without the bar, a controller the host
   // passes drives the menu of every chart.
-  cellOptions.layouts = options.toolbar === true ? false : options.layouts ?? false;
+  cellOptions.layouts = options.toolbar === true ? false : (options.layouts ?? false);
 
   const root = h(doc, 'div', 'oac-grid');
   const tabs = h(doc, 'div', 'oac-grid__tabs', { role: 'tablist', 'aria-label': widgetText(text, 'Charts') });
   const body = h(doc, 'div', 'oac-grid__cells');
   tabs.hidden = true;
   // The strip is laid out at the bar's height now, so the charts keep their size when the bar arrives.
-  const barEl = options.toolbar === true ? h(doc, 'div', 'oac-widget oac-grid__bar', { role: 'toolbar', 'aria-label': widgetText(text, 'Chart grid') }) : null;
+  const barEl =
+    options.toolbar === true ? h(doc, 'div', 'oac-widget oac-grid__bar', { role: 'toolbar', 'aria-label': widgetText(text, 'Chart grid') }) : null;
   // The bottom bar's rules are scoped under `.oac-widget`, like every piece of the widget's chrome.
   const footEl = options.bottombar === true ? h(doc, 'div', 'oac-widget oac-grid__foot') : null;
   root.append(...(barEl === null ? [] : [barEl]), tabs, body, ...(footEl === null ? [] : [footEl]));
 
   // `storage`, `grid`, `barHost` and `restoring` are filled in just below: each reads the state.
   const s = {
-    doc, options, text, cellOptions, bus: new WidgetBus<ChartGridEvents>(), links: new GridLinks<Cell>(options.links), offs: [],
-    root, tabs, body, barEl, footEl, splits: [], given: false, cells: [], chords: null, sharing: false, active: null,
-    rows: 1, cols: 1, rowW: [1], colW: [1], preset: null, theme: options.theme ?? 'dark',
-    themeSync: false, compact: false, maxed: false, pointerIn: false, destroyed: false, syncing: false, nextId: 0,
-    saveTimer: 0, saveQueued: false, saveRefused: false, held: false, restored: null, drawings: new Map(),
-    changed: new Map(), behind: false, following: false, chromeLayer: null, bar: null, foot: null, saved: null, ready: Promise.resolve(),
+    doc,
+    options,
+    text,
+    cellOptions,
+    bus: new WidgetBus<ChartGridEvents>(),
+    links: new GridLinks<Cell>(options.links),
+    offs: [],
+    root,
+    tabs,
+    body,
+    barEl,
+    footEl,
+    splits: [],
+    given: false,
+    cells: [],
+    chords: null,
+    sharing: false,
+    active: null,
+    rows: 1,
+    cols: 1,
+    rowW: [1],
+    colW: [1],
+    preset: null,
+    theme: options.theme ?? 'dark',
+    themeSync: false,
+    compact: false,
+    maxed: false,
+    pointerIn: false,
+    destroyed: false,
+    syncing: false,
+    nextId: 0,
+    saveTimer: 0,
+    saveQueued: false,
+    saveRefused: false,
+    held: false,
+    restored: null,
+    drawings: new Map(),
+    changed: new Map(),
+    behind: false,
+    following: false,
+    chromeLayer: null,
+    bar: null,
+    foot: null,
+    saved: null,
+    ready: Promise.resolve(),
   } as Omit<GridState, 'storage' | 'grid' | 'barHost' | 'restoring' | 'timeframePreferences'> as GridState;
   s.storage = gridStorage(s);
   s.timeframePreferences = options.timeframePreferences ?? storedTimeframePreferences(s.storage, options.intervals ?? DEFAULT_INTERVALS);
   s.cellOptions.timeframePreferences = s.timeframePreferences;
   if (!options.timeframePreferences) s.offs.push(() => s.timeframePreferences.destroy());
   s.restoring = !s.storage.loaded;
-  const grid = s.grid = gridApi(s);
+  const grid = (s.grid = gridApi(s));
   s.barHost = barHostOf(s);
 
   paintTheme(s);
@@ -471,23 +533,40 @@ export function createChartGrid(container: HTMLElement | string, options: ChartG
   if (footEl !== null) {
     const { tips, overlays } = chrome(s);
     const strip = footEl.appendChild(h(doc, 'div'));
-    s.foot = mountBottombar({
-      document: doc, locale: options.locale, translate: options.translate, tips, openOverlay: overlays.open,
-      status: (message, kind) => s.active?.widget.context.status(message, kind),
-    }, strip, { target: () => s.active?.widget ?? null, ranges: options.ranges, now: options.now, onGoTo: () => s.active?.widget.openDateNavigation() });
+    s.foot = mountBottombar(
+      {
+        document: doc,
+        locale: options.locale,
+        translate: options.translate,
+        tips,
+        openOverlay: overlays.open,
+        status: (message, kind) => s.active?.widget.context.status(message, kind),
+      },
+      strip,
+      { target: () => s.active?.widget ?? null, ranges: options.ranges, now: options.now, onGoTo: () => s.active?.widget.openDateNavigation() },
+    );
     s.offs.push(s.bus.on('active', () => s.foot?.refresh()));
   }
   // The desk's saved layouts come with the bar that shows them, and load with it.
   if (barEl !== null) {
-    usePart(gridBarPart, module => {
-      s.saved = module.attachGridSaved({
-        grid, ready: s.ready, workspaces: options.workspaces, layouts: options.layouts,
-        context: () => overGrid(s, (s.active as Cell).widget.context), opened: () => s.given,
-        // Copied, since a layout the grid refuses must leave them as they were.
-        apply: payload => openDesk(s, payload, new Map([...s.drawings].map(([id, docs]) => [id, new Map(docs)]))),
-      });
-      s.bar = module.mountGridBar(s.barHost, barEl);
-    }, error => report(s, partFailed(text, widgetText(text, 'Chart grid'), error), 'error'), () => !s.destroyed);
+    usePart(
+      gridBarPart,
+      (module) => {
+        s.saved = module.attachGridSaved({
+          grid,
+          ready: s.ready,
+          workspaces: options.workspaces,
+          layouts: options.layouts,
+          context: () => overGrid(s, (s.active as Cell).widget.context),
+          opened: () => s.given,
+          // Copied, since a layout the grid refuses must leave them as they were.
+          apply: (payload) => openDesk(s, payload, new Map([...s.drawings].map(([id, docs]) => [id, new Map(docs)]))),
+        });
+        s.bar = module.mountGridBar(s.barHost, barEl);
+      },
+      (error) => report(s, partFailed(text, widgetText(text, 'Chart grid'), error), 'error'),
+      () => !s.destroyed,
+    );
   }
   measure(s);
   return grid;
@@ -498,8 +577,12 @@ function gridApi(s: GridState): ChartGrid {
   const { links } = s;
   const grid: ChartGrid = {
     root: s.root,
-    get ready() { return s.ready; },
-    get isDestroyed() { return s.destroyed; },
+    get ready() {
+      return s.ready;
+    },
+    get isDestroyed() {
+      return s.destroyed;
+    },
     restored: () => s.restored,
     cells: () => s.cells.slice() as unknown as ChartGridCell[],
     active: () => s.active as unknown as ChartGridCell,
@@ -511,10 +594,10 @@ function gridApi(s: GridState): ChartGrid {
     layout: () => ({ rows: s.rows, columns: s.cols, preset: s.preset, rowWeights: s.rowW.slice(), columnWeights: s.colW.slice() }),
     on: (event, cb) => s.bus.on(event, cb),
     setActive: (id, opts) => setActive(s, id, opts),
-    setPreset: next => setPreset(s, next),
+    setPreset: (next) => setPreset(s, next),
 
     maximize(id) {
-      const cell = id === undefined ? s.active : s.cells.find(c => c.id === id);
+      const cell = id === undefined ? s.active : s.cells.find((c) => c.id === id);
       if (s.destroyed || cell == null || s.cells.length < 2) return false;
       grid.setActive(cell.id);
       setMaxed(s, true);
@@ -536,7 +619,7 @@ function gridApi(s: GridState): ChartGrid {
     },
 
     setLinkGroup(cellId, groupId) {
-      const cell = s.cells.find(c => c.id === cellId);
+      const cell = s.cells.find((c) => c.id === cellId);
       const group = groupId === null ? null : links.find(groupId);
       if (s.destroyed || cell === undefined || group === undefined) return false;
       if (group === null) links.leave(cell);
@@ -546,7 +629,7 @@ function gridApi(s: GridState): ChartGrid {
     },
 
     addLinkGroup(cellId, opts = {}) {
-      const cell = s.cells.find(c => c.id === cellId);
+      const cell = s.cells.find((c) => c.id === cellId);
       if (s.destroyed || cell === undefined) return null;
       const name = opts.name?.trim();
       const group = links.create({ name: name === undefined || name === '' ? null : name.slice(0, 120), links: opts.links });
@@ -576,7 +659,7 @@ function gridApi(s: GridState): ChartGrid {
     },
 
     shareDrawings(cellId) {
-      const cell = s.cells.find(c => c.id === cellId);
+      const cell = s.cells.find((c) => c.id === cellId);
       const group = cell?.group;
       if (s.destroyed || cell === undefined || group == null || !group.links.options().drawings) return 0;
       return group.drawings.share(cell.widget.chart);
@@ -586,17 +669,20 @@ function gridApi(s: GridState): ChartGrid {
       s.theme = next;
       paintTheme(s);
       s.themeSync = true;
-      try { for (const c of s.cells) c.widget.setTheme(next); }
-      finally { s.themeSync = false; }
+      try {
+        for (const c of s.cells) c.widget.setTheme(next);
+      } finally {
+        s.themeSync = false;
+      }
       saveSoon(s);
       emit(s, 'theme', { theme: resolveTheme(next).name });
     },
 
     takeScreenshot: () => takeGridScreenshot(s),
-    downloadScreenshot: filename => downloadGridScreenshot(s, filename),
+    downloadScreenshot: (filename) => downloadGridScreenshot(s, filename),
     getWorkspace: () => getWorkspace(s),
 
-    applyWorkspace: payload => openDesk(s, payload, new Map()),
+    applyWorkspace: (payload) => openDesk(s, payload, new Map()),
 
     destroy: () => destroyGrid(s),
   };
@@ -630,10 +716,13 @@ function paintTheme(s: GridState): void {
  * whole grid, next to the control that opened it, where one small chart
  * would clip it. One opened with no anchor hangs from `anchor`.
  */
-const overGrid = (s: GridState, ctx: WidgetContext, anchor?: () => HTMLElement | null): WidgetContext => Object.create(ctx, {
-  root: { value: chrome(s).el },
-  openOverlay: { value: (el: HTMLElement, o: OverlayOptions = {}) => chrome(s).overlays.open(el, { ...o, anchor: o.anchor ?? anchor?.() ?? undefined }) },
-}) as WidgetContext;
+const overGrid = (s: GridState, ctx: WidgetContext, anchor?: () => HTMLElement | null): WidgetContext =>
+  Object.create(ctx, {
+    root: { value: chrome(s).el },
+    openOverlay: {
+      value: (el: HTMLElement, o: OverlayOptions = {}) => chrome(s).overlays.open(el, { ...o, anchor: o.anchor ?? anchor?.() ?? undefined }),
+    },
+  }) as WidgetContext;
 
 // ── focus ──────────────────────────────────────────────────────────────
 /**
@@ -646,7 +735,7 @@ function route(s: GridState, cell: Cell): boolean | undefined {
   if (cell !== s.active) return false;
   const focus = s.doc.activeElement;
   if (focus === null || focus === s.doc.body || focus === s.doc.documentElement) return s.pointerIn ? true : undefined;
-  return s.root.contains(focus) && !s.cells.some(c => c.element.contains(focus)) ? false : undefined;
+  return s.root.contains(focus) && !s.cells.some((c) => c.element.contains(focus)) ? false : undefined;
 }
 
 function syncCompact(s: GridState): void {
@@ -655,15 +744,24 @@ function syncCompact(s: GridState): void {
   for (const split of s.splits) split.hidden = solo(s);
   tabs.hidden = !solo(s) || s.cells.length < 2;
   const said = (c: Cell): string => `${c.widget.symbol()} ${c.widget.interval()}`.trim();
-  tabs.replaceChildren(...(tabs.hidden ? [] : s.cells.map((c, i) => {
-    // One tab stop for the row; the arrows walk it (see `listenGrid`).
-    const tab = h(doc, 'button', 'oac-grid__tab', { type: 'button', role: 'tab', 'aria-selected': String(c === s.active), tabindex: c === s.active ? '0' : '-1' });
-    tab.textContent = said(c);
-    // Two charts of one symbol and interval are told apart by their place.
-    if (s.cells.some(o => o !== c && said(o) === said(c))) tab.setAttribute('aria-label', `${said(c)} (${i + 1})`);
-    tab.addEventListener('click', () => s.grid.setActive(c.id, { focus: true }));
-    return tab;
-  })));
+  tabs.replaceChildren(
+    ...(tabs.hidden
+      ? []
+      : s.cells.map((c, i) => {
+          // One tab stop for the row; the arrows walk it (see `listenGrid`).
+          const tab = h(doc, 'button', 'oac-grid__tab', {
+            type: 'button',
+            role: 'tab',
+            'aria-selected': String(c === s.active),
+            tabindex: c === s.active ? '0' : '-1',
+          });
+          tab.textContent = said(c);
+          // Two charts of one symbol and interval are told apart by their place.
+          if (s.cells.some((o) => o !== c && said(o) === said(c))) tab.setAttribute('aria-label', `${said(c)} (${i + 1})`);
+          tab.addEventListener('click', () => s.grid.setActive(c.id, { focus: true }));
+          return tab;
+        })),
+  );
   s.bar?.refresh();
 }
 
@@ -718,8 +816,8 @@ function toggleMaximize(s: GridState, cell: Cell | null = s.active): void {
 
 // ── link group marks ───────────────────────────────────────────────────
 const groupName = (s: GridState, group: GridGroup<Cell>): string => group.name ?? widgetText(s.text, 'Group {letter}', { letter: group.letter });
-const describe = (s: GridState): ChartGridLinkGroup[] => describeGroups(s.links, s.cells, group => groupName(s, group));
-const describeOf = (s: GridState, group: GridGroup<Cell> | null): ChartGridLinkGroup | null => describe(s).find(g => g.id === group?.id) ?? null;
+const describe = (s: GridState): ChartGridLinkGroup[] => describeGroups(s.links, s.cells, (group) => groupName(s, group));
+const describeOf = (s: GridState, group: GridGroup<Cell> | null): ChartGridLinkGroup | null => describe(s).find((g) => g.id === group?.id) ?? null;
 
 /**
  * Each chart's name for assistive technology, and its group mark. The marks
@@ -731,16 +829,31 @@ function paintMarks(s: GridState): void {
   const plain = s.links.trivial(s.cells);
   s.cells.forEach((c, i) => {
     const index = i + 1;
-    c.element.setAttribute('aria-label', plain ? widgetText(text, 'Chart {index}', { index })
-      : c.group === null ? widgetText(text, 'Chart {index}, not linked', { index })
-        : widgetText(text, 'Chart {index}, linked in {name}', { index, name: groupName(s, c.group) }));
-    if (plain) { c.mark?.remove(); c.mark = null; return; }
+    c.element.setAttribute(
+      'aria-label',
+      plain
+        ? widgetText(text, 'Chart {index}', { index })
+        : c.group === null
+          ? widgetText(text, 'Chart {index}, not linked', { index })
+          : widgetText(text, 'Chart {index}, linked in {name}', { index, name: groupName(s, c.group) }),
+    );
+    if (plain) {
+      c.mark?.remove();
+      c.mark = null;
+      return;
+    }
     if (c.mark === null) {
-      const mark = c.mark = h(doc, 'button', 'oac-grid__mark', { type: 'button', 'aria-haspopup': 'menu' });
-      mark.addEventListener('click', () => { s.grid.setActive(c.id); s.barHost.openMenu('link', mark); });
+      const mark = (c.mark = h(doc, 'button', 'oac-grid__mark', { type: 'button', 'aria-haspopup': 'menu' }));
+      mark.addEventListener('click', () => {
+        s.grid.setActive(c.id);
+        s.barHost.openMenu('link', mark);
+      });
       const head = c.widget.root.querySelector('.oac-topbar');
       if (head !== null) head.prepend(mark);
-      else { mark.classList.add('oac-grid__mark--float'); c.element.appendChild(mark); }
+      else {
+        mark.classList.add('oac-grid__mark--float');
+        c.element.appendChild(mark);
+      }
     }
     c.mark.replaceChildren(groupMark(doc, describeOf(s, c.group)));
     const title = c.group === null ? widgetText(text, 'Not linked') : widgetText(text, 'Linked in {name}', { name: groupName(s, c.group) });
@@ -774,7 +887,7 @@ function render(s: GridState): void {
     const at = body.children[i] ?? null;
     if (at !== c.element) body.insertBefore(c.element, at);
   });
-  if (focused !== null && focused !== doc.activeElement && s.cells.some(c => c.element.contains(focused))) focused.focus({ preventScroll: true });
+  if (focused !== null && focused !== doc.activeElement && s.cells.some((c) => c.element.contains(focused))) focused.focus({ preventScroll: true });
   splitters(s, 'column');
   splitters(s, 'row');
   s.root.dataset.single = String(s.cells.length === 1);
@@ -789,15 +902,37 @@ function makeCell(s: GridState, id: string, source: Source, parent: HTMLElement,
   const element = h(s.doc, 'div', 'oac-grid__cell', { role: 'group' });
   element.dataset.paneId = id;
   parent.appendChild(element);
-  const { historyPeriod } = source, feed = s.options.feed;
-  const cell = { id, element, row: 0, column: 0, rowSpan: 1, columnSpan: 1, offs: [], span: 0, hold: false, historyPeriod, group: null, mark: null, type: '' } as unknown as Cell;
+  const { historyPeriod } = source,
+    feed = s.options.feed;
+  const cell = {
+    id,
+    element,
+    row: 0,
+    column: 0,
+    rowSpan: 1,
+    columnSpan: 1,
+    offs: [],
+    span: 0,
+    hold: false,
+    historyPeriod,
+    group: null,
+    mark: null,
+    type: '',
+  } as unknown as Cell;
   const chartOptions: WidgetOptions = {
-    ...s.cellOptions, theme: cellTheme, symbol: s.restoring ? undefined : source.symbol, exchange: source.exchange, interval: source.interval,
-    variant: source.variant, chartType: source.chartType, keyboardRoute: () => route(s, cell),
-    feed: typeof feed === 'function' ? feed({ id, historyPeriod }) : feed, drawingStore: cellDrawingStore(id, docs, markChanged(s, id)),
+    ...s.cellOptions,
+    theme: cellTheme,
+    symbol: s.restoring ? undefined : source.symbol,
+    exchange: source.exchange,
+    interval: source.interval,
+    variant: source.variant,
+    chartType: source.chartType,
+    keyboardRoute: () => route(s, cell),
+    feed: typeof feed === 'function' ? feed({ id, historyPeriod }) : feed,
+    drawingStore: cellDrawingStore(id, docs, markChanged(s, id)),
   };
   // The bar under the grid carries this chart's Go to, which opens over the grid from that bar.
-  if (footEl !== null) GRID_BAR_CHARTS.set(chartOptions, ctx => overGrid(s, ctx, () => footEl.querySelector<HTMLElement>('.oac-bottombar__goto')));
+  if (footEl !== null) GRID_BAR_CHARTS.set(chartOptions, (ctx) => overGrid(s, ctx, () => footEl.querySelector<HTMLElement>('.oac-bottombar__goto')));
   try {
     cell.widget = createWidget(element, chartOptions);
   } catch (error) {
@@ -819,12 +954,21 @@ const span = (cell: Cell): number => {
 const keep = (cell: Cell): void => {
   const group = cell.group;
   if (group === null) return;
-  const chart = cell.widget.chart, range = chart.getVisibleLogicalRange(), data = chart.dataLayer;
-  const from = data.indexToTimeFloat(range.from), to = data.indexToTimeFloat(range.to);
-  if (to > from) { group.view = { from, to }; group.keeper = cell; }
+  const chart = cell.widget.chart,
+    range = chart.getVisibleLogicalRange(),
+    data = chart.dataLayer;
+  const from = data.indexToTimeFloat(range.from),
+    to = data.indexToTimeFloat(range.to);
+  if (to > from) {
+    group.view = { from, to };
+    group.keeper = cell;
+  }
 };
 const forget = (group: GridGroup<Cell> | null): void => {
-  if (group !== null) { group.view = null; group.keeper = null; }
+  if (group !== null) {
+    group.view = null;
+    group.keeper = null;
+  }
 };
 
 /**
@@ -837,7 +981,10 @@ const forget = (group: GridGroup<Cell> | null): void => {
  * shared window, and a resize is left to the engine.
  */
 function fit(s: GridState, cell: Cell): void {
-  const chart = cell.widget.chart, range = chart.getVisibleLogicalRange(), data = chart.dataLayer, had = cell.span;
+  const chart = cell.widget.chart,
+    range = chart.getVisibleLogicalRange(),
+    data = chart.dataLayer,
+    had = cell.span;
   const group = cell.group;
   const linked = group !== null && group.links.options().viewport ? group.view : null;
   const hold = cell.hold && had > 0;
@@ -845,9 +992,14 @@ function fit(s: GridState, cell: Cell): void {
   if (hold || (linked !== null && (had > 0 || cell !== group?.keeper))) {
     s.syncing = true;
     try {
-      chart.setVisibleLogicalRange(had > 0 || linked === null ? { from: range.to - had, to: range.to }
-        : { from: data.timeToIndexFloat(linked.from), to: data.timeToIndexFloat(linked.to) });
-    } finally { s.syncing = false; }
+      chart.setVisibleLogicalRange(
+        had > 0 || linked === null
+          ? { from: range.to - had, to: range.to }
+          : { from: data.timeToIndexFloat(linked.from), to: data.timeToIndexFloat(linked.to) },
+      );
+    } finally {
+      s.syncing = false;
+    }
   }
   cell.span = span(cell);
   if (cell === group?.keeper || (linked !== null && had === 0)) keep(cell);
@@ -858,24 +1010,37 @@ function join(s: GridState, cell: Cell): void {
   const { widget } = cell;
   const chart = widget.chart;
   followChords(s, cell);
-  let settling = false, following = false;
+  let settling = false,
+    following = false;
   // A window set by fresh bars, by the grid or by the link group following
   // another chart is not the user's navigation: the chart that was navigated
   // keeps the linked window, whichever of the two hears the pan first.
   const own = (): boolean => settling || s.syncing || following;
-  cell.offs.push(chart.on('data:update', () => {
-    settling = true;
-    queueMicrotask(() => { settling = false; });
-    cell.span = span(cell);
-    if (cell === cell.group?.keeper) keep(cell);
-  }));
-  cell.member = linkMember(chart, own, move => {
+  cell.offs.push(
+    chart.on('data:update', () => {
+      settling = true;
+      queueMicrotask(() => {
+        settling = false;
+      });
+      cell.span = span(cell);
+      if (cell === cell.group?.keeper) keep(cell);
+    }),
+  );
+  cell.member = linkMember(chart, own, (move) => {
     following = true;
-    try { move(); } finally { following = false; }
+    try {
+      move();
+    } finally {
+      following = false;
+    }
   });
   // A new instrument fits its own view, so the keeper's window is no longer
   // the linked one; the other charts still show it.
-  const changed = (): void => { if (cell === cell.group?.keeper) forget(cell.group); syncCompact(s); saveSoon(s); };
+  const changed = (): void => {
+    if (cell === cell.group?.keeper) forget(cell.group);
+    syncCompact(s);
+    saveSoon(s);
+  };
   const moved = (): void => {
     const mine = !own();
     cell.span = span(cell);
@@ -893,10 +1058,13 @@ function join(s: GridState, cell: Cell): void {
     cell.type = next;
     cell.group?.links.setChartType(cell.member, next);
   };
-  const soon = (): void => saveSoon(s), later = (): void => scheduleSave(s);
+  const soon = (): void => saveSoon(s),
+    later = (): void => scheduleSave(s);
   cell.offs.push(
     widget.on('interval', ({ interval }) => cell.group?.links.setInterval(cell.member, interval)),
-    widget.on('theme', ({ chartTheme }) => { if (!s.themeSync) s.grid.setTheme(chartTheme); }),
+    widget.on('theme', ({ chartTheme }) => {
+      if (!s.themeSync) s.grid.setTheme(chartTheme);
+    }),
     widget.on('symbol', changed),
     widget.on('interval', changed),
     widget.on('variant', changed),
@@ -906,22 +1074,26 @@ function join(s: GridState, cell: Cell): void {
     chart.on('zoom', moved),
     chart.on('resize', () => fit(s, cell)),
     ...installGridKeys({
-      keymap: widget.context.keymap, text: s.text, maximized: () => s.maxed,
+      keymap: widget.context.keymap,
+      text: s.text,
+      maximized: () => s.maxed,
       toggleMaximize: () => {
         if (!s.maxed && maximizeBlocked(s) !== null) return false;
         toggleMaximize(s, cell);
         return true;
       },
       restore: () => setMaxed(s, false),
-      focus: dir => {
+      focus: (dir) => {
         const next = neighbour(s.cells, cell, dir);
         if (next === undefined) return false;
         // After this key is done: every chart's keymap hears it on the
         // document, and the chart made active now would take it as its own.
-        queueMicrotask(() => { if (!s.destroyed) s.grid.setActive(next.id, { focus: true }); });
+        queueMicrotask(() => {
+          if (!s.destroyed) s.grid.setActive(next.id, { focus: true });
+        });
         return true;
       },
-      swap: dir => {
+      swap: (dir) => {
         const next = neighbour(s.cells, cell, dir);
         if (next === undefined || solo(s)) return false;
         s.grid.swap(cell.id, next.id);
@@ -943,12 +1115,13 @@ function drop(s: GridState, cell: Cell): void {
 }
 
 function activateFrom(s: GridState, target: EventTarget | null): void {
-  const cell = s.cells.find(c => c.element.contains(target as Node | null));
+  const cell = s.cells.find((c) => c.element.contains(target as Node | null));
   if (cell !== undefined) s.grid.setActive(cell.id);
 }
 
 /** The member the group follows when a switch goes on: the active chart when it is in the group, else its first chart. */
-const leaderOf = (s: GridState, group: GridGroup<Cell>): Cell | undefined => (s.active?.group === group ? s.active : s.cells.find(c => c.group === group));
+const leaderOf = (s: GridState, group: GridGroup<Cell>): Cell | undefined =>
+  s.active?.group === group ? s.active : s.cells.find((c) => c.group === group);
 /** Record the leader's instrument, interval and type, so a channel switched on converges on them. */
 function lead(s: GridState, group: GridGroup<Cell>, patch: LinkOptions): void {
   const leader = leaderOf(s, group);
@@ -972,20 +1145,29 @@ function barHostOf(s: GridState): GridBarHost {
   /** A menu on its way: of the bar's menus pressed meanwhile, the last one opens, once, as one press after another would leave it. */
   const menuSlot: PartSlot = { waiting: null };
   const barHost: GridBarHost = {
-    doc, text,
-    get overlays() { return chrome(s).overlays; },
-    get tips() { return chrome(s).tips; },
+    doc,
+    text,
+    get overlays() {
+      return chrome(s).overlays;
+    },
+    get tips() {
+      return chrome(s).tips;
+    },
     layouts: (options.presets ?? (Object.keys(CHART_GRID_LAYOUTS) as ChartGridLayoutId[])).filter(isChartGridLayout),
     layout: () => s.preset,
-    setLayout: id => s.grid.setPreset(id),
+    setLayout: (id) => s.grid.setPreset(id),
     maximized: () => s.maxed,
     maximizeBlocked: () => maximizeBlocked(s),
     toggleMaximize: () => toggleMaximize(s),
     links: {
       groups: () => describe(s),
       current: () => describeOf(s, s.active?.group ?? null),
-      setGroup: id => { if (s.active !== null) s.grid.setLinkGroup(s.active.id, id); },
-      newGroup: () => { if (s.active !== null) s.grid.addLinkGroup(s.active.id); },
+      setGroup: (id) => {
+        if (s.active !== null) s.grid.setLinkGroup(s.active.id, id);
+      },
+      newGroup: () => {
+        if (s.active !== null) s.grid.addLinkGroup(s.active.id);
+      },
       rename: (id, name) => s.grid.renameLinkGroup(id, name),
       setChannel: (channel: LinkChannel | 'nearest', on) => {
         const group = s.active?.group;
@@ -994,25 +1176,43 @@ function barHostOf(s: GridState): GridBarHost {
       },
       share: () => {
         const count = s.active === null ? 0 : s.grid.shareDrawings(s.active.id);
-        report(s, count > 0 ? widgetText(text, count === 1 ? 'Shared {count} drawing' : 'Shared {count} drawings', { count }) : widgetText(text, 'No drawing here can be shared'));
+        report(
+          s,
+          count > 0
+            ? widgetText(text, count === 1 ? 'Shared {count} drawing' : 'Shared {count} drawings', { count })
+            : widgetText(text, 'No drawing here can be shared'),
+        );
         return count;
       },
     },
     capture: { blocked: () => captureBlocked(s), download: () => downloadAll(s), copy: () => copyAll(s), canCopy: canCopyImage },
-    get saved() { return s.saved ?? undefined; },
-    openMenu: (which, anchor) => usePart(gridMenusPart, module => {
-      if (which === 'layouts') module.openLayoutPicker(barHost, anchor);
-      else if (which === 'link') module.openLinkMenu(barHost, anchor);
-      else module.openCaptureMenu(barHost, anchor);
-    }, error => report(s, partFailed(text, widgetText(text, which === 'layouts' ? 'Arrange charts' : which === 'link' ? 'Linking' : 'Capture every chart'), error), 'error'),
-    () => !s.destroyed && anchor.isConnected, { slot: menuSlot, doc, from: anchor }),
+    get saved() {
+      return s.saved ?? undefined;
+    },
+    openMenu: (which, anchor) =>
+      usePart(
+        gridMenusPart,
+        (module) => {
+          if (which === 'layouts') module.openLayoutPicker(barHost, anchor);
+          else if (which === 'link') module.openLinkMenu(barHost, anchor);
+          else module.openCaptureMenu(barHost, anchor);
+        },
+        (error) =>
+          report(
+            s,
+            partFailed(text, widgetText(text, which === 'layouts' ? 'Arrange charts' : which === 'link' ? 'Linking' : 'Capture every chart'), error),
+            'error',
+          ),
+        () => !s.destroyed && anchor.isConnected,
+        { slot: menuSlot, doc, from: anchor },
+      ),
   };
   return barHost;
 }
 
 // ── the grid's calls ───────────────────────────────────────────────────
 function setActive(s: GridState, id: string, opts: { focus?: boolean } = {}): boolean {
-  const cell = s.cells.find(c => c.id === id);
+  const cell = s.cells.find((c) => c.id === id);
   if (cell === undefined || s.destroyed) return false;
   const changed = cell !== s.active;
   const before = s.active?.group ?? null;
@@ -1041,36 +1241,56 @@ function setPreset(s: GridState, next: ChartGridLayoutId): void {
   if (focus >= 0 && s.active !== null && !kept.includes(s.active)) kept.splice(count - 1, 1, s.active);
   const before = s.active;
   // Read now: dropping a chart takes it out of its group.
-  const group = before === null ? links.groups[0] ?? links.create() : before.group;
+  const group = before === null ? (links.groups[0] ?? links.create()) : before.group;
   const from = s.active?.widget;
-  const source: Source = from === undefined ? s.options
-    : { symbol: from.symbol(), exchange: from.exchange(), interval: from.interval(), variant: from.variant(), chartType: from.chartType(), historyPeriod: s.active?.historyPeriod };
+  const source: Source =
+    from === undefined
+      ? s.options
+      : {
+          symbol: from.symbol(),
+          exchange: from.exchange(),
+          interval: from.interval(),
+          variant: from.variant(),
+          chartType: from.chartType(),
+          historyPeriod: s.active?.historyPeriod,
+        };
   const made: Cell[] = [];
   try {
     while (kept.length + made.length < count) {
       let id: string;
-      do id = `p${s.nextId++}`; while (s.cells.some(cell => cell.id === id));
+      do id = `p${s.nextId++}`;
+      while (s.cells.some((cell) => cell.id === id));
       made.push(makeCell(s, id, source, s.body, s.theme, s.drawings));
     }
   } catch (error) {
-    made.forEach(cell => drop(s, cell));
+    made.forEach((cell) => drop(s, cell));
     throw error;
   }
   s.maxed = false;
   s.root.dataset.maximized = 'false';
-  for (const cell of s.cells.filter(c => !kept.includes(c))) { drop(s, cell); s.drawings.delete(cell.id); }
+  for (const cell of s.cells.filter((c) => !kept.includes(c))) {
+    drop(s, cell);
+    s.drawings.delete(cell.id);
+  }
   if (s.active === null || !kept.includes(s.active)) s.active = kept[0] ?? made[0]!; // between them they hold every slot, and a layout has one
   // In an uneven layout the chart being worked on takes the large slot;
   // the others keep their reading order around it.
   const order = [...kept, ...made];
-  if (focus >= 0) { order.splice(order.indexOf(s.active), 1); order.splice(focus, 0, s.active); }
+  if (focus >= 0) {
+    order.splice(order.indexOf(s.active), 1);
+    order.splice(focus, 0, s.active);
+  }
   order.forEach((cell, i) => Object.assign(cell, spec.slots[i]));
   s.cells = order;
-  made.forEach(cell => join(s, cell));
+  made.forEach((cell) => join(s, cell));
   // A new chart copies the active chart's instrument and joins its group.
   if (group !== null) for (const cell of made) links.join(cell, group);
   links.prune(s.cells);
-  s.rows = spec.rows; s.cols = spec.columns; s.rowW = spec.rowWeights.slice(); s.colW = spec.columnWeights.slice(); s.preset = next;
+  s.rows = spec.rows;
+  s.cols = spec.columns;
+  s.rowW = spec.rowWeights.slice();
+  s.colW = spec.columnWeights.slice();
+  s.preset = next;
   render(s);
   saveSoon(s);
   emit(s, 'layout', { reason: 'preset' });
@@ -1078,9 +1298,15 @@ function setPreset(s: GridState, next: ChartGridLayoutId): void {
 }
 
 function swap(s: GridState, first: string, second: string): boolean {
-  const a = s.cells.find(c => c.id === first), b = s.cells.find(c => c.id === second);
+  const a = s.cells.find((c) => c.id === first),
+    b = s.cells.find((c) => c.id === second);
   if (s.destroyed || a === undefined || b === undefined || a === b) return false;
-  const place = (c: Cell): Pick<Cell, 'row' | 'column' | 'rowSpan' | 'columnSpan'> => ({ row: c.row, column: c.column, rowSpan: c.rowSpan, columnSpan: c.columnSpan });
+  const place = (c: Cell): Pick<Cell, 'row' | 'column' | 'rowSpan' | 'columnSpan'> => ({
+    row: c.row,
+    column: c.column,
+    rowSpan: c.rowSpan,
+    columnSpan: c.columnSpan,
+  });
   const [pa, pb] = [place(a), place(b)];
   Object.assign(a, pb);
   Object.assign(b, pa);
@@ -1095,17 +1321,23 @@ function getWorkspace(s: GridState): WorkspacePayload {
   const plain = s.links.trivial(s.cells);
   const payload: WorkspacePayload = {
     layout: {
-      rows: s.rows, columns: s.cols,
-      slots: s.cells.map(c => ({ paneId: c.id, row: c.row, column: c.column, rowSpan: c.rowSpan, columnSpan: c.columnSpan })),
-      ...(s.preset === null ? {} : { preset: s.preset }), rowWeights: s.rowW.slice(), columnWeights: s.colW.slice(),
+      rows: s.rows,
+      columns: s.cols,
+      slots: s.cells.map((c) => ({ paneId: c.id, row: c.row, column: c.column, rowSpan: c.rowSpan, columnSpan: c.columnSpan })),
+      ...(s.preset === null ? {} : { preset: s.preset }),
+      rowWeights: s.rowW.slice(),
+      columnWeights: s.colW.slice(),
     },
     panes: s.cells.map((c): WorkspacePane => {
       const w = c.widget.getState();
-      return { ...widgetPane(c.id, w, w.chart as WorkspaceChartState), historyPeriod: c.historyPeriod,
-        ...(plain || c.group === null ? {} : { linkGroup: c.group.id }) };
+      return {
+        ...widgetPane(c.id, w, w.chart as WorkspaceChartState),
+        historyPeriod: c.historyPeriod,
+        ...(plain || c.group === null ? {} : { linkGroup: c.group.id }),
+      };
     }),
     activePaneId: (s.active as Cell).id,
-    sync: s.links.sync(s.cells, group => groupName(s, group)),
+    sync: s.links.sync(s.cells, (group) => groupName(s, group)),
   };
   // Chart states carry absent optional fields; the portable form is plain JSON.
   return JSON.parse(JSON.stringify(payload)) as WorkspacePayload;
@@ -1126,7 +1358,7 @@ function destroyGrid(s: GridState): void {
   s.chromeLayer?.overlays.destroy();
   s.chromeLayer?.tips.destroy();
   s.bar?.destroy();
-  s.cells.splice(0).forEach(cell => drop(s, cell));
+  s.cells.splice(0).forEach((cell) => drop(s, cell));
   s.links.destroy();
   s.root.remove();
   s.bus.clear();
@@ -1153,13 +1385,13 @@ function apply(s: GridState, payload: WorkspacePayload, docs: ChartDrawings): Ch
   const reason = checkWorkspace(payload);
   if (reason !== '') return { applied: false, reason };
   const { links } = s;
-  const saved = payload.panes.find(p => p.id === payload.activePaneId)?.settings?.[THEME_SETTING];
+  const saved = payload.panes.find((p) => p.id === payload.activePaneId)?.settings?.[THEME_SETTING];
   const nextTheme = saved === 'dark' || saved === 'light' ? saved : s.theme;
   const staging = s.doc.createElement('div');
   const made: Cell[] = [];
   try {
     for (const slot of payload.layout.slots.slice().sort((a, b) => a.row - b.row || a.column - b.column)) {
-      const pane = payload.panes.find(p => p.id === slot.paneId) as WorkspacePane;
+      const pane = payload.panes.find((p) => p.id === slot.paneId) as WorkspacePane;
       const cell = makeCell(s, pane.id, pane, staging, nextTheme, docs);
       made.push(cell);
       Object.assign(cell, { row: slot.row, column: slot.column, rowSpan: slot.rowSpan ?? 1, columnSpan: slot.columnSpan ?? 1 });
@@ -1169,28 +1401,31 @@ function apply(s: GridState, payload: WorkspacePayload, docs: ChartDrawings): Ch
       cell.type = cell.widget.chartType();
     }
   } catch (error) {
-    made.reverse().forEach(cell => drop(s, cell));
+    made.reverse().forEach((cell) => drop(s, cell));
     return { applied: false, reason: error instanceof Error ? error.message : String(error) };
   }
   s.maxed = false;
   s.root.dataset.maximized = 'false';
-  s.cells.forEach(cell => drop(s, cell));
+  s.cells.forEach((cell) => drop(s, cell));
   links.destroy();
   s.cells = made;
   s.drawings = docs;
   const { layout, sync } = payload;
-  s.rows = layout.rows; s.cols = layout.columns;
+  s.rows = layout.rows;
+  s.cols = layout.columns;
   s.rowW = layout.rowWeights?.slice() ?? ones(s.rows);
   s.colW = layout.columnWeights?.slice() ?? ones(s.cols);
   s.preset = layout.preset ?? null;
   s.theme = nextTheme;
   paintTheme(s);
-  s.active = made.find(c => c.id === payload.activePaneId) as Cell;
-  made.forEach(cell => join(s, cell));
+  s.active = made.find((c) => c.id === payload.activePaneId) as Cell;
+  made.forEach((cell) => join(s, cell));
   // Every channel off while the charts join, so joining cannot overwrite a
   // saved chart; the checks above make the final switch-on agree already.
-  const groups = sync.groups === undefined ? [{ id: undefined, name: null, channels: channelsOf(sync), panes: payload.panes }]
-    : sync.groups.map(g => ({ id: g.id, name: g.name, channels: channelsOf(g), panes: payload.panes.filter(p => p.linkGroup === g.id) }));
+  const groups =
+    sync.groups === undefined
+      ? [{ id: undefined, name: null, channels: channelsOf(sync), panes: payload.panes }]
+      : sync.groups.map((g) => ({ id: g.id, name: g.name, channels: channelsOf(g), panes: payload.panes.filter((p) => p.linkGroup === g.id) }));
   for (const entry of groups) {
     const group = links.create({ id: entry.id, name: entry.name, links: ALL_OFF }) as GridGroup<Cell>;
     // A group is saved under the name it shows, because the schema needs one.
@@ -1198,7 +1433,7 @@ function apply(s: GridState, payload: WorkspacePayload, docs: ChartDrawings): Ch
     // one group would keep its marks and keep writing groups. It stays
     // unnamed, and shows the name in whatever language opens it.
     if (group.name === widgetText(s.text, 'Group {letter}', { letter: group.letter })) group.name = null;
-    for (const pane of entry.panes) links.join(made.find(c => c.id === pane.id) as Cell, group);
+    for (const pane of entry.panes) links.join(made.find((c) => c.id === pane.id) as Cell, group);
     // Record the leader's choices first, then switch on: the group converges on what it just heard.
     lead(s, group, { symbol: true, interval: true, chartType: true });
     group.links.setOptions(entry.channels);
@@ -1221,7 +1456,7 @@ function listenGrid(s: GridState): void {
     offs.push(() => target.removeEventListener(type, fn, capture));
   };
   // The tabs follow the arrows, Home and End, each one showing its chart as the focus lands.
-  listen(tabs, 'keydown', e => {
+  listen(tabs, 'keydown', (e) => {
     const list = Array.from(tabs.children);
     const to = rovingIndex((e as KeyboardEvent).key, list.indexOf(doc.activeElement as Element), list.length, ['ArrowLeft', 'ArrowRight']);
     const cell = s.cells[to];
@@ -1233,17 +1468,30 @@ function listenGrid(s: GridState): void {
     (tabs.children[to] as HTMLElement | undefined)?.focus();
   });
   // Capture, so a chart that stops its own pointer events still activates.
-  listen(root, 'pointerdown', e => activateFrom(s, e.target), true);
-  listen(root, 'focusin', e => activateFrom(s, e.target));
-  listen(root, 'pointerenter', () => { s.pointerIn = true; });
-  listen(root, 'pointerleave', () => { s.pointerIn = false; });
-  offs.push(installHeaderDrag({
-    doc, body: s.body, root,
-    cells: () => s.cells,
-    enabled: () => !solo(s) && s.cells.length > 1,
-    swap: (a, b) => s.grid.swap(a.id, b.id),
-    toggleMaximize: cell => { if (s.cells.length > 1 && !s.compact) { s.grid.setActive(cell.id); toggleMaximize(s, cell); } },
-  }));
+  listen(root, 'pointerdown', (e) => activateFrom(s, e.target), true);
+  listen(root, 'focusin', (e) => activateFrom(s, e.target));
+  listen(root, 'pointerenter', () => {
+    s.pointerIn = true;
+  });
+  listen(root, 'pointerleave', () => {
+    s.pointerIn = false;
+  });
+  offs.push(
+    installHeaderDrag({
+      doc,
+      body: s.body,
+      root,
+      cells: () => s.cells,
+      enabled: () => !solo(s) && s.cells.length > 1,
+      swap: (a, b) => s.grid.swap(a.id, b.id),
+      toggleMaximize: (cell) => {
+        if (s.cells.length > 1 && !s.compact) {
+          s.grid.setActive(cell.id);
+          toggleMaximize(s, cell);
+        }
+      },
+    }),
+  );
   const win = doc.defaultView as (Window & typeof globalThis) | null;
   const Observer = win?.ResizeObserver;
   if (Observer !== undefined) {

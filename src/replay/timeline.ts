@@ -23,10 +23,16 @@ interface ReplayPoint {
 
 function ends(bars: readonly Bar[], resolve: ReplayBarEndTime): number[] {
   return bars.map((bar, index) => {
-    const time = bar.time, end = resolve(bar, index), next = bars[index + 1]?.time;
-    if (!Number.isFinite(time) || !Number.isFinite(end) || end < time
-      || (index > 0 && time <= bars[index - 1]!.time)
-      || (next !== undefined && end > next)) {
+    const time = bar.time,
+      end = resolve(bar, index),
+      next = bars[index + 1]?.time;
+    if (
+      !Number.isFinite(time) ||
+      !Number.isFinite(end) ||
+      end < time ||
+      (index > 0 && time <= bars[index - 1]!.time) ||
+      (next !== undefined && end > next)
+    ) {
       throw new Error('openalgo-charts: replay time must be finite, ordered and within its candle interval');
     }
     return end;
@@ -51,11 +57,16 @@ export class ReplayTimeline {
     // read below is inside the list it indexes.
     let cursor = 0;
     for (let index = 0; index < bars.length; index++) {
-      const full = bars[index]!, end = this.ends[index]!, from = this.points.length;
+      const full = bars[index]!,
+        end = this.ends[index]!,
+        from = this.points.length;
       while (cursor < subs.length && subs[cursor]!.time < full.time) cursor++;
-      let partial: Bar | undefined, covered = full.time, gap = false;
+      let partial: Bar | undefined,
+        covered = full.time,
+        gap = false;
       while (cursor < subs.length && subs[cursor]!.time < end) {
-        const sub = subs[cursor]!, available = subEnds[cursor++]!;
+        const sub = subs[cursor]!,
+          available = subEnds[cursor++]!;
         // A gap or straddling observation cannot establish the whole candle's
         // high/low. Keep the last known prefix until the full bar is available.
         if (sub.time !== covered || available > end) gap = true;
@@ -95,10 +106,12 @@ export class ReplayTimeline {
 
   /** Last available observation, or -1 before any price is known. */
   public at(time: number): number {
-    let from = 0, to = this.points.length;
+    let from = 0,
+      to = this.points.length;
     while (from < to) {
       const mid = (from + to) >>> 1;
-      if (this.points[mid]!.time <= time) from = mid + 1; // from <= mid < to <= length
+      if (this.points[mid]!.time <= time)
+        from = mid + 1; // from <= mid < to <= length
       else to = mid;
     }
     return from - 1;

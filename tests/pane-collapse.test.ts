@@ -46,20 +46,31 @@ beforeAll(() => {
 });
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
-
-const bars = (n: number, from = 0): Bar[] => Array.from({ length: n }, (_, k) => {
-  const i = k + from;
-  const c = 100 + Math.sin(i / 4) * 5 + i * 0.05;
-  return { time: 1700000000 + i * 60, open: c - 0.5, high: c + 1, low: c - 1, close: c, volume: 10 + i };
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
 });
+
+const bars = (n: number, from = 0): Bar[] =>
+  Array.from({ length: n }, (_, k) => {
+    const i = k + from;
+    const c = 100 + Math.sin(i / 4) * 5 + i * 0.05;
+    return { time: 1700000000 + i * 60, open: c - 0.5, high: c + 1, low: c - 1, close: c, volume: 10 + i };
+  });
 
 function makeChart(options: Partial<ChartOptions> = {}): { chart: Chart; el: FakeElement } {
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...options,
   });
   chart.applySize(W, H);
@@ -78,11 +89,14 @@ function stacked(options: Partial<ChartOptions> = {}) {
 }
 
 /** Pane heights as the DOM boxes carry them, which is what hit testing reads. */
-const heights = (chart: Chart): number[] =>
-  chart.panes().map((pane) => parseFloat(pane.element.style.flex.split(' ')[2]));
+const heights = (chart: Chart): number[] => chart.panes().map((pane) => parseFloat(pane.element.style.flex.split(' ')[2]));
 const tops = (chart: Chart): number[] => {
   let top = 0;
-  return heights(chart).map((h) => { const t = top; top += h; return t; });
+  return heights(chart).map((h) => {
+    const t = top;
+    top += h;
+    return t;
+  });
 };
 const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
 /**
@@ -90,7 +104,8 @@ const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
  * the chart lays panes out at a pixel ratio of 1. The outer edge stays put.
  */
 const onPixels = (shares: number[]): number[] => {
-  let top = 0, running = 0;
+  let top = 0,
+    running = 0;
   return shares.map((share, i) => {
     running += share;
     const bottom = i === shares.length - 1 ? running : Math.round(running);
@@ -115,7 +130,10 @@ const hover = (el: FakeElement, x: number, y: number): void => el.dispatch('poin
 const touch = (el: FakeElement, type: 'down' | 'move' | 'up', id: number, x: number, y: number): void =>
   el.dispatch(`pointer${type}`, pointer(type, x, y, { pointerType: 'touch', pointerId: id }));
 const paneHolds = (chart: Chart, index: number, type: abstract new (...args: never[]) => unknown): boolean =>
-  chart.panes()[index].primitives().some((primitive) => primitive instanceof type);
+  chart
+    .panes()
+    [index].primitives()
+    .some((primitive) => primitive instanceof type);
 /** Where one of a row's controls sits, in container px, once the row has painted its buttons. */
 const rowControl = (chart: Chart, legend: PaneLegend, pane: number, action: string): { x: number; y: number } => {
   const buttons = (legend as unknown as { _buttons: { id: string; x: number; y: number }[] })._buttons;
@@ -133,7 +151,9 @@ const pressControl = (chart: Chart, el: FakeElement, legend: PaneLegend, pane: n
   press(el, x, y);
 };
 const texts = (ctx: CanvasRenderingContext2D): string[] =>
-  recorder(ctx).ops.filter((op) => op.type === 'fillText').map((op) => String(op.text));
+  recorder(ctx)
+    .ops.filter((op) => op.type === 'fillText')
+    .map((op) => String(op.text));
 
 describe('collapsing a pane', () => {
   it('lays it out as a header strip and gives its height to the open panes', () => {
@@ -168,7 +188,9 @@ describe('collapsing a pane', () => {
   it('keeps pane 0 open and refuses what it cannot do', () => {
     const { chart } = stacked();
     let fired = 0;
-    chart.on('paneCollapsed', () => { fired++; });
+    chart.on('paneCollapsed', () => {
+      fired++;
+    });
     expect(chart.setPaneCollapsed(0, true)).toBe(false);
     expect(chart.setPaneCollapsed(3, true)).toBe(false);
     expect(chart.setPaneCollapsed(-1, true)).toBe(false);
@@ -227,7 +249,9 @@ describe('what a collapsed pane keeps', () => {
     let painted = 0;
     const probe: IPrimitive = {
       zOrder: () => 'normal',
-      draw: () => { painted++; },
+      draw: () => {
+        painted++;
+      },
       hitTest: () => ({ externalId: 'probe', zOrder: 'normal', distance: 0 }),
     };
     chart.addPrimitive(probe, 1);
@@ -346,10 +370,16 @@ describe('what a collapsed pane keeps', () => {
 
     const menus: ContextMenuEvent[] = [];
     chart.on('contextmenu', (e) => menus.push(e as ContextMenuEvent));
-    for (const [px, py] of [[x, onLine], [W - 20, y]]) {
+    for (const [px, py] of [
+      [x, onLine],
+      [W - 20, y],
+    ]) {
       el.dispatch('contextmenu', { clientX: px, clientY: py, defaultPrevented: false, preventDefault() {} });
     }
-    expect(menus.map((e) => [e.paneIndex, e.price, e.target.kind])).toEqual([[1, null, 'empty'], [1, null, 'empty']]);
+    expect(menus.map((e) => [e.paneIndex, e.price, e.target.kind])).toEqual([
+      [1, null, 'empty'],
+      [1, null, 'empty'],
+    ]);
 
     const moves: CrosshairMoveEvent[] = [];
     chart.on('crosshair:move', (e) => moves.push(e as CrosshairMoveEvent));
@@ -450,7 +480,10 @@ describe('collapsing the bottom pane', () => {
   it('moves the chart furniture onto the lowest open pane and back', () => {
     const { chart } = stacked();
     const holds = (index: number, type: abstract new (...args: never[]) => unknown): boolean =>
-      chart.panes()[index].primitives().some((primitive) => primitive instanceof type);
+      chart
+        .panes()
+        [index].primitives()
+        .some((primitive) => primitive instanceof type);
     expect(holds(2, LogoWatermark)).toBe(true);
     chart.setPaneCollapsed(2, true);
     expect(holds(1, LogoWatermark)).toBe(true);
@@ -465,7 +498,10 @@ describe('collapsing the bottom pane', () => {
   it('reveals the navigator from the lowest open pane, where it now sits', () => {
     const { chart, el } = stacked({ timeNavigator: { fadeSeconds: 0 } });
     chart.setPaneCollapsed(2, true);
-    const nav = chart.panes()[1].primitives().find((p) => p instanceof TimeNavigator) as TimeNavigator;
+    const nav = chart
+      .panes()[1]
+      .primitives()
+      .find((p) => p instanceof TimeNavigator) as TimeNavigator;
     expect(nav).toBeDefined();
     // The band just above the pane's foot, where the controls fade in.
     const x = chart.timeScale.width / 2;
@@ -676,7 +712,10 @@ describe('the row a strip shows', () => {
 
   it.each([false, true])('moves the pane controls with the first study row of each pane (folded %s)', (folded) => {
     const { chart, rsi, cci, macd } = shared();
-    if (folded) { chart.setPaneCollapsed(1, true); chart.setPaneCollapsed(2, true); }
+    if (folded) {
+      chart.setPaneCollapsed(1, true);
+      chart.setPaneCollapsed(2, true);
+    }
     // RSI keeps its place ahead of MACD in the stacking order, so it leads the
     // pane it moves to, and CCI is left leading the pane it moved from.
     expect(chart.moveIndicator(rsi.id, macd.paneIndex)).toBe(true);
@@ -855,7 +894,10 @@ describe('saving and restoring collapse', () => {
 
   it('carries the flag through a workspace document', () => {
     const source = workspaceFixture();
-    const panes = [{ weight: 1, priceScale: scale }, { weight: 0.3, priceScale: scale, collapsed: true }];
+    const panes = [
+      { weight: 1, priceScale: scale },
+      { weight: 0.3, priceScale: scale, collapsed: true },
+    ];
     const input = { ...source, panes: source.panes.map((pane) => ({ ...pane, chart: { ...pane.chart, panes } })) };
     expect(parseWorkspaceDocument(input).panes[0].chart.panes?.map((pane) => pane.collapsed === true)).toEqual([false, true]);
   });
@@ -918,8 +960,17 @@ describe('the collapse control', () => {
   const glyph = (collapsed: boolean): number[][] => {
     const legend = new PaneLegend({ id: 'a', title: 'A', actions: ['collapse'], collapsed });
     const { ctx, rec } = makeCtx();
-    const rc: PrimitiveRenderContext = { priceScale: new PriceScale(), timeScale: new TimeScale(), dataLayer: new DataLayer(),
-      plotWidth: 400, plotHeight: 200, priceAxisWidth: 60, dpr: 1, theme: darkTheme, hoverId: 'a::row' };
+    const rc: PrimitiveRenderContext = {
+      priceScale: new PriceScale(),
+      timeScale: new TimeScale(),
+      dataLayer: new DataLayer(),
+      plotWidth: 400,
+      plotHeight: 200,
+      priceAxisWidth: 60,
+      dpr: 1,
+      theme: darkTheme,
+      hoverId: 'a::row',
+    };
     legend.draw(ctx, rc);
     return rec.ops.filter((op) => op.type === 'moveTo' || op.type === 'lineTo').map((op) => op.args);
   };
@@ -938,8 +989,15 @@ describe('the collapse control', () => {
   it('expands a strip to show a drawing the objects list focuses', () => {
     const { chart } = stacked();
     const draw = new DrawingController(chart);
-    const drawing = draw.add({ tool: 'trend-line', paneIndex: 1, style: {},
-      points: [{ time: bars(1, 40)[0].time, price: 40 }, { time: bars(1, 60)[0].time, price: 60 }] });
+    const drawing = draw.add({
+      tool: 'trend-line',
+      paneIndex: 1,
+      style: {},
+      points: [
+        { time: bars(1, 40)[0].time, price: 40 },
+        { time: bars(1, 60)[0].time, price: 60 },
+      ],
+    });
     chart.setPaneCollapsed(1, true);
     const objects = new ChartObjects(chart, { drawings: draw });
     expect(objects.focus('drawing:' + drawing.id)).toBe(true);
@@ -951,11 +1009,17 @@ describe('the collapse control', () => {
   it('is offered by the widget menu on a lower pane only', () => {
     const { chart } = stacked();
     const ctx = { chart, draw: { drawings: () => [] } } as unknown as WidgetContext;
-    const event = (paneIndex: number): ContextMenuEvent => ({ paneIndex, point: { x: 400, y: 10 }, price: null, time: null,
-      index: null, preventDefault() {}, target: { kind: 'empty', id: null } });
+    const event = (paneIndex: number): ContextMenuEvent => ({
+      paneIndex,
+      point: { x: 400, y: 10 },
+      price: null,
+      time: null,
+      index: null,
+      preventDefault() {},
+      target: { kind: 'empty', id: null },
+    });
     const row = (paneIndex: number, target: ContextMenuEvent['target'] = { kind: 'empty', id: null }): MenuItem | undefined =>
-      contextMenuEntries(ctx, { ...event(paneIndex), target })
-        .find((entry) => !entry.kind && entry.id === 'pane-collapse') as MenuItem | undefined;
+      contextMenuEntries(ctx, { ...event(paneIndex), target }).find((entry) => !entry.kind && entry.id === 'pane-collapse') as MenuItem | undefined;
     expect(row(0)).toBeUndefined();
     // The time axis under a bottom pane belongs to the whole chart, not to that pane.
     expect(row(1, { kind: 'time-scale', id: null })).toBeUndefined();
@@ -970,15 +1034,28 @@ describe('the collapse control', () => {
 
 describe('the packaged widget', () => {
   const widgets: Widget[] = [];
-  afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
+  afterEach(() => {
+    for (const widget of widgets.splice(0)) widget.destroy();
+  });
 
   it('saves a collapse and reports it as a layout change', () => {
     ensureWindowGlobal();
     const document = fakeWidgetDocument();
     const w = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-      document: document as unknown as Document, pixelRatio: () => 1,
-      rail: false, panels: false, mobile: 'never', animZoom: false, animAutoscale: false,
-      raf: { schedule: (cb) => { cb(); return 1; }, cancel() {} },
+      document: document as unknown as Document,
+      pixelRatio: () => 1,
+      rail: false,
+      panels: false,
+      mobile: 'never',
+      animZoom: false,
+      animAutoscale: false,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel() {},
+      },
     });
     widgets.push(w);
     w.chart.applySize(W, H);

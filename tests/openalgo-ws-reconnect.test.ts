@@ -3,15 +3,23 @@ import { OpenAlgoWsFeed, parseOrderUpdate, type OrderUpdateEvent } from '../src/
 
 function fakeSocket(): any {
   const s: any = {
-    sent: [] as string[], readyState: 1,
-    onopen: null, onclose: null, onerror: null, onmessage: null,
-    send(d: string) { s.sent.push(d); },
+    sent: [] as string[],
+    readyState: 1,
+    onopen: null,
+    onclose: null,
+    onerror: null,
+    onmessage: null,
+    send(d: string) {
+      s.sent.push(d);
+    },
     close() {},
   };
   return s;
 }
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /**
  * Answer the handshake, which openalgo-charts 1.6 requires before any data
@@ -27,8 +35,14 @@ describe('OpenAlgoWsFeed reconnect', () => {
     vi.useFakeTimers();
     const sockets: any[] = [];
     const ws = new OpenAlgoWsFeed({
-      url: 'ws://x', apiKey: 'k', reconnect: { baseDelayMs: 100 },
-      socketFactory: () => { const s = fakeSocket(); sockets.push(s); return s; },
+      url: 'ws://x',
+      apiKey: 'k',
+      reconnect: { baseDelayMs: 100 },
+      socketFactory: () => {
+        const s = fakeSocket();
+        sockets.push(s);
+        return s;
+      },
     });
     ws.connect();
     ack(sockets[0]);
@@ -52,8 +66,14 @@ describe('OpenAlgoWsFeed reconnect', () => {
     vi.useFakeTimers();
     const sockets: any[] = [];
     const ws = new OpenAlgoWsFeed({
-      url: 'ws://x', apiKey: 'k', reconnect: { baseDelayMs: 50 },
-      socketFactory: () => { const s = fakeSocket(); sockets.push(s); return s; },
+      url: 'ws://x',
+      apiKey: 'k',
+      reconnect: { baseDelayMs: 50 },
+      socketFactory: () => {
+        const s = fakeSocket();
+        sockets.push(s);
+        return s;
+      },
     });
     ws.connect();
     ws.subscribe('LTP', 'X', 'NSE');
@@ -67,8 +87,14 @@ describe('OpenAlgoWsFeed reconnect', () => {
     vi.useFakeTimers();
     const sockets: any[] = [];
     const ws = new OpenAlgoWsFeed({
-      url: 'ws://x', apiKey: 'k', reconnect: { enabled: false },
-      socketFactory: () => { const s = fakeSocket(); sockets.push(s); return s; },
+      url: 'ws://x',
+      apiKey: 'k',
+      reconnect: { enabled: false },
+      socketFactory: () => {
+        const s = fakeSocket();
+        sockets.push(s);
+        return s;
+      },
     });
     ws.connect();
     sockets[0].onclose();
@@ -80,11 +106,24 @@ describe('OpenAlgoWsFeed reconnect', () => {
 
 describe('OpenAlgoWsFeed order updates', () => {
   const rawUpdate = {
-    type: 'order_update', user_id: 'u', mode: 'analyze', broker: 'demo',
-    orderid: '240221025997024', symbol: 'RELIANCE', exchange: 'NSE', action: 'BUY',
-    quantity: 10, price: 1424.0, trigger_price: 0, pricetype: 'LIMIT', product: 'MIS',
-    order_status: 'Complete', filled_quantity: 10, pending_quantity: 0,
-    average_price: 1423.85, rejection_reason: '',
+    type: 'order_update',
+    user_id: 'u',
+    mode: 'analyze',
+    broker: 'demo',
+    orderid: '240221025997024',
+    symbol: 'RELIANCE',
+    exchange: 'NSE',
+    action: 'BUY',
+    quantity: 10,
+    price: 1424.0,
+    trigger_price: 0,
+    pricetype: 'LIMIT',
+    product: 'MIS',
+    order_status: 'Complete',
+    filled_quantity: 10,
+    pending_quantity: 0,
+    average_price: 1423.85,
+    rejection_reason: '',
   };
 
   it('parseOrderUpdate normalizes the documented payload (and only that type)', () => {
@@ -103,8 +142,14 @@ describe('OpenAlgoWsFeed order updates', () => {
     vi.useFakeTimers();
     const sockets: any[] = [];
     const ws = new OpenAlgoWsFeed({
-      url: 'ws://x', apiKey: 'k', reconnect: { baseDelayMs: 100 },
-      socketFactory: () => { const s = fakeSocket(); sockets.push(s); return s; },
+      url: 'ws://x',
+      apiKey: 'k',
+      reconnect: { baseDelayMs: 100 },
+      socketFactory: () => {
+        const s = fakeSocket();
+        sockets.push(s);
+        return s;
+      },
     });
     const events: OrderUpdateEvent[] = [];
     ws.onOrderUpdate((e) => events.push(e));

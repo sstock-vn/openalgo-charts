@@ -24,7 +24,10 @@ function lifecycle(refetchOn: readonly string[] = ['symbol']) {
   let settings: IndicatorSettings = { symbol: 'AAA' };
   const store: Record<string, unknown> = {};
   const descriptor = createTier2Indicator({
-    id: 'external-lifecycle', name: 'External', placement: 'pane', inputs: [],
+    id: 'external-lifecycle',
+    name: 'External',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'v', type: 'line', title: 'Value' }],
     refetchOn,
     fetch: (context) => {
@@ -35,20 +38,31 @@ function lifecycle(refetchOn: readonly string[] = ['symbol']) {
     subscribe: (context, push) => {
       const subscription = { context, push, stops: 0 };
       subscriptions.push(subscription);
-      return () => { subscription.stops += 1; };
+      return () => {
+        subscription.stops += 1;
+      };
     },
   });
   return {
-    descriptor, requests, subscriptions, recomputes,
+    descriptor,
+    requests,
+    subscriptions,
+    recomputes,
     attach(patch: IndicatorSettings = {}) {
       settings = { ...settings, ...patch };
       const attachment = recomputes.length;
       recomputes.push(0);
       const detach = descriptor.attach!({
-        settings: () => settings, bars: () => data, store,
-        requestRecompute: () => { recomputes[attachment] += 1; },
+        settings: () => settings,
+        bars: () => data,
+        store,
+        requestRecompute: () => {
+          recomputes[attachment] += 1;
+        },
       });
-      return () => { if (typeof detach === 'function') detach(); };
+      return () => {
+        if (typeof detach === 'function') detach();
+      };
     },
     values: () => descriptor.calc(data, settings, store).v,
   };
@@ -195,9 +209,7 @@ describe('Tier-2 history and live reconciliation', () => {
     h.subscriptions[0].push(point(4, 400));
     h.subscriptions[0].push(point(2, 200));
     h.subscriptions[0].push(point(2, 222));
-    h.requests[0].resolve([
-      point(3, 300), point(2, 20), point(1, 100), point(2, 21), point(3, 333),
-    ]);
+    h.requests[0].resolve([point(3, 300), point(2, 20), point(1, 100), point(2, 21), point(3, 333)]);
     await Promise.resolve();
     expect(h.values()).toEqual([100, 222, 333, 400]);
     h.subscriptions[0].push(point(3, 334));
@@ -267,15 +279,22 @@ describe('Tier-2 chart lifecycle integration', () => {
     registerIndicator(h.descriptor);
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, raf: { schedule: () => 0 }, pixelRatio: () => 1, shortcuts: false,
+      document: doc,
+      raf: { schedule: () => 0 },
+      pixelRatio: () => 1,
+      shortcuts: false,
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(data);
     const indicator = chart.addIndicator(h.descriptor.id, { symbol: 'AAA' });
     const states: string[] = [];
     const events: unknown[] = [];
-    chart.on('indicator:data-status', (event) => { events.push(event); });
-    const unsubscribe = indicator.subscribeDataStatus((status) => { states.push(status.state); });
+    chart.on('indicator:data-status', (event) => {
+      events.push(event);
+    });
+    const unsubscribe = indicator.subscribeDataStatus((status) => {
+      states.push(status.state);
+    });
     expect(indicator.dataStatus()).toEqual({ state: 'loading' });
     const failure = new Error('unavailable');
     h.requests[0].reject(failure);
@@ -307,7 +326,10 @@ describe('Tier-2 chart lifecycle integration', () => {
     registerIndicator(h.descriptor);
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, raf: { schedule: () => 0 }, pixelRatio: () => 1, shortcuts: false,
+      document: doc,
+      raf: { schedule: () => 0 },
+      pixelRatio: () => 1,
+      shortcuts: false,
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(data);

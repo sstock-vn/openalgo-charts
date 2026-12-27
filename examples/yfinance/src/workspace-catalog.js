@@ -1,10 +1,9 @@
-import { WorkspaceRepository, WorkspaceConflictError, parseWorkspaceCatalog, parseWorkspaceDocument }
-  from '/dist/openalgo-charts.workspace.mjs';
+import { WorkspaceRepository, WorkspaceConflictError, parseWorkspaceCatalog, parseWorkspaceDocument } from '/dist/openalgo-charts.workspace.mjs';
 import { workspaceFromLayout, layoutFromWorkspace, validateReferenceWorkspace } from './workspace-document.js';
 
-const fingerprint = payload => JSON.stringify(validateReferenceWorkspace(payload));
-const errorText = error => error instanceof AggregateError
-  ? `${error.message}: ${error.errors.map(errorText).join('; ')}` : String(error?.message || error);
+const fingerprint = (payload) => JSON.stringify(validateReferenceWorkspace(payload));
+const errorText = (error) =>
+  error instanceof AggregateError ? `${error.message}: ${error.errors.map(errorText).join('; ')}` : String(error?.message || error);
 
 /** Named saves have a separate owner from the recovery snapshot and recent list. */
 export class ReferenceWorkspaceCatalog {
@@ -23,15 +22,19 @@ export class ReferenceWorkspaceCatalog {
     this.pendingAutosave = null;
     this.autosaveTask = null;
     this.operationSignal = undefined;
-    this.repository = new WorkspaceRepository({
-      read: key => storage.read(key),
-      write: async (key, next, expectedRevision, operation) => {
-        // The repository reads fresh data; the page must also consent to that revision.
-        if (expectedRevision !== this.catalog?.revision) throw new WorkspaceConflictError();
-        await storage.write(key, next, expectedRevision, { signal: operation?.signal ?? this.operationSignal });
-        this.catalog = parseWorkspaceCatalog(next);
+    this.repository = new WorkspaceRepository(
+      {
+        read: (key) => storage.read(key),
+        write: async (key, next, expectedRevision, operation) => {
+          // The repository reads fresh data; the page must also consent to that revision.
+          if (expectedRevision !== this.catalog?.revision) throw new WorkspaceConflictError();
+          await storage.write(key, next, expectedRevision, { signal: operation?.signal ?? this.operationSignal });
+          this.catalog = parseWorkspaceCatalog(next);
+        },
       },
-    }, namespace, options);
+      namespace,
+      options,
+    );
   }
 
   async run(action, { changingOwner = false, recover = true } = {}) {
@@ -66,7 +69,7 @@ export class ReferenceWorkspaceCatalog {
   }
 
   find(id) {
-    const document = this.requireCatalog().workspaces.find(item => item.id === id);
+    const document = this.requireCatalog().workspaces.find((item) => item.id === id);
     if (!document) throw new Error('The saved layout no longer exists');
     return document;
   }
@@ -88,52 +91,64 @@ export class ReferenceWorkspaceCatalog {
       return { result, rollback: () => this.restoreCatalog(before, committedRevision) };
     } catch (error) {
       if (this.catalog.revision !== before.revision) {
-        try { await this.restoreCatalog(before, this.catalog.revision); }
-        catch (rollbackError) {
+        try {
+          await this.restoreCatalog(before, this.catalog.revision);
+        } catch (rollbackError) {
           throw new AggregateError([error, rollbackError], 'Layout operation and storage recovery failed');
         }
       }
       throw error;
-    } finally { this.operationSignal = undefined; }
+    } finally {
+      this.operationSignal = undefined;
+    }
   }
 
   async initialize(legacy) {
-    return this.run(async () => {
-      this.catalog = await this.repository.load();
-      if (this.catalog.revision === 0 && this.catalog.workspaces.length === 0 && legacy) {
-        const payload = workspaceFromLayout(legacy);
-        await this.transaction(async () => {
-          const document = await this.repository.createWorkspace('Previous layout', payload);
-          await this.repository.openWorkspace(document.id, { expectedRevision: this.catalog.revision });
-          await this.repository.setAutosave(true);
-        });
-      }
-      const document = this.catalog.workspaces.find(item => item.id === this.catalog.activeWorkspaceId);
-      const layout = document ? layoutFromWorkspace(document) : null;
-      this.currentId = document?.id ?? null;
-      return layout;
-    }, { changingOwner: true });
+    return this.run(
+      async () => {
+        this.catalog = await this.repository.load();
+        if (this.catalog.revision === 0 && this.catalog.workspaces.length === 0 && legacy) {
+          const payload = workspaceFromLayout(legacy);
+          await this.transaction(async () => {
+            const document = await this.repository.createWorkspace('Previous layout', payload);
+            await this.repository.openWorkspace(document.id, { expectedRevision: this.catalog.revision });
+            await this.repository.setAutosave(true);
+          });
+        }
+        const document = this.catalog.workspaces.find((item) => item.id === this.catalog.activeWorkspaceId);
+        const layout = document ? layoutFromWorkspace(document) : null;
+        this.currentId = document?.id ?? null;
+        return layout;
+      },
+      { changingOwner: true },
+    );
   }
 
   async refresh() {
-    return this.run(async () => {
-      this.catalog = await this.repository.load();
-      if (!this.catalog.workspaces.some(item => item.id === this.currentId)) this.currentId = null;
-      return this.catalog;
-    }, { changingOwner: true });
+    return this.run(
+      async () => {
+        this.catalog = await this.repository.load();
+        if (!this.catalog.workspaces.some((item) => item.id === this.currentId)) this.currentId = null;
+        return this.catalog;
+      },
+      { changingOwner: true },
+    );
   }
 
   async create(name) {
-    return this.run(async () => {
-      const payload = validateReferenceWorkspace(this.snapshot());
-      const receipt = await this.transaction(async () => {
-        const document = await this.repository.createWorkspace(name, payload);
-        await this.repository.openWorkspace(document.id, { expectedRevision: this.catalog.revision });
-        return document;
-      });
-      this.currentId = receipt.result.id;
-      return receipt.result;
-    }, { changingOwner: true });
+    return this.run(
+      async () => {
+        const payload = validateReferenceWorkspace(this.snapshot());
+        const receipt = await this.transaction(async () => {
+          const document = await this.repository.createWorkspace(name, payload);
+          await this.repository.openWorkspace(document.id, { expectedRevision: this.catalog.revision });
+          return document;
+        });
+        this.currentId = receipt.result.id;
+        return receipt.result;
+      },
+      { changingOwner: true },
+    );
   }
 
   async save() {
@@ -144,24 +159,35 @@ export class ReferenceWorkspaceCatalog {
   }
 
   async open(id) {
-    return this.run(async () => {
-      const document = this.find(id);
-      validateReferenceWorkspace(document);
-      await this.openChart(document, signal => this.transaction(() => this.repository.openWorkspace(id,
-        { signal, expectedRevision: this.catalog.revision }), signal));
-      this.currentId = id;
-      return document;
-    }, { changingOwner: true });
+    return this.run(
+      async () => {
+        const document = this.find(id);
+        validateReferenceWorkspace(document);
+        await this.openChart(document, (signal) =>
+          this.transaction(() => this.repository.openWorkspace(id, { signal, expectedRevision: this.catalog.revision }), signal),
+        );
+        this.currentId = id;
+        return document;
+      },
+      { changingOwner: true },
+    );
   }
 
-  rename(id, name) { return this.run(() => this.repository.rename('workspace', id, name), { recover: false }); }
-  duplicate(id, name) { return this.run(() => this.repository.duplicate('workspace', id, name), { recover: false }); }
+  rename(id, name) {
+    return this.run(() => this.repository.rename('workspace', id, name), { recover: false });
+  }
+  duplicate(id, name) {
+    return this.run(() => this.repository.duplicate('workspace', id, name), { recover: false });
+  }
 
   async remove(id) {
-    return this.run(async () => {
-      await this.repository.remove('workspace', id);
-      if (id === this.currentId) this.currentId = null;
-    }, { changingOwner: true, recover: false });
+    return this.run(
+      async () => {
+        await this.repository.remove('workspace', id);
+        if (id === this.currentId) this.currentId = null;
+      },
+      { changingOwner: true, recover: false },
+    );
   }
 
   setAutosave(enabled) {
@@ -173,17 +199,22 @@ export class ReferenceWorkspaceCatalog {
   }
 
   async import(text) {
-    return this.run(async () => {
-      const source = parseWorkspaceDocument(text);
-      validateReferenceWorkspace(source);
-      let document;
-      await this.openChart(source, signal => this.transaction(async () => {
-        document = await this.repository.importDocument(source);
-        await this.repository.openWorkspace(document.id, { signal, expectedRevision: this.catalog.revision });
-      }, signal));
-      this.currentId = document.id;
-      return document;
-    }, { changingOwner: true });
+    return this.run(
+      async () => {
+        const source = parseWorkspaceDocument(text);
+        validateReferenceWorkspace(source);
+        let document;
+        await this.openChart(source, (signal) =>
+          this.transaction(async () => {
+            document = await this.repository.importDocument(source);
+            await this.repository.openWorkspace(document.id, { signal, expectedRevision: this.catalog.revision });
+          }, signal),
+        );
+        this.currentId = document.id;
+        return document;
+      },
+      { changingOwner: true },
+    );
   }
 
   requestAutosave() {
@@ -203,19 +234,24 @@ export class ReferenceWorkspaceCatalog {
   drainAutosave() {
     if (this.busy || this.autosaveTask || !this.pendingAutosave) return;
     // Defer the first write so several synchronous changes become one snapshot.
-    this.autosaveTask = Promise.resolve().then(async () => {
-      while (this.pendingAutosave && !this.busy && !this.autosaveBlocked) {
-        const pending = this.pendingAutosave;
-        this.pendingAutosave = null;
-        if (!this.catalog.autosave || pending.id !== this.currentId) continue;
-        if (fingerprint(this.find(pending.id)) === pending.fingerprint) continue;
-        try { await this.run(() => this.repository.saveWorkspace(pending.id, pending.payload)); }
-        catch { break; }
-      }
-    }).finally(() => {
-      this.autosaveTask = null;
-      this.drainAutosave();
-    });
+    this.autosaveTask = Promise.resolve()
+      .then(async () => {
+        while (this.pendingAutosave && !this.busy && !this.autosaveBlocked) {
+          const pending = this.pendingAutosave;
+          this.pendingAutosave = null;
+          if (!this.catalog.autosave || pending.id !== this.currentId) continue;
+          if (fingerprint(this.find(pending.id)) === pending.fingerprint) continue;
+          try {
+            await this.run(() => this.repository.saveWorkspace(pending.id, pending.payload));
+          } catch {
+            break;
+          }
+        }
+      })
+      .finally(() => {
+        this.autosaveTask = null;
+        this.drainAutosave();
+      });
   }
 
   async flushAutosave() {

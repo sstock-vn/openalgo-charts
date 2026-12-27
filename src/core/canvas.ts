@@ -22,12 +22,9 @@ import { bitmapSize } from '../helpers/math';
  * boundary instead of letting it accumulate down the stack, and leaves the
  * outer edge where the caller put it: the container's own box is the browser's.
  */
-export function alignToDevicePixels(
-  boxes: readonly { top: number; height: number }[],
-  dpr: number,
-): { top: number; height: number }[] {
+export function alignToDevicePixels(boxes: readonly { top: number; height: number }[], dpr: number): { top: number; height: number }[] {
   const last = boxes[boxes.length - 1];
-  if (!(dpr > 0) || !Number.isFinite(dpr) || last === undefined) return boxes.map(box => ({ ...box }));
+  if (!(dpr > 0) || !Number.isFinite(dpr) || last === undefined) return boxes.map((box) => ({ ...box }));
   const end = last.top + last.height;
   let top = boxes[0]!.top; // a last box means a first one
   return boxes.map((box, i) => {

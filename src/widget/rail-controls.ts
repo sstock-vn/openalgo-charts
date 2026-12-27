@@ -127,13 +127,21 @@ export function railChevron(doc: Document): HTMLElement {
 
 /** A button whose face does `act`, and whose chevron (or a right-click) lists `rows`. */
 export function splitButton(
-  d: Pick<RailModeDeps, 'makeBtn' | 'openMenu'>, spec: Pick<RailBtnSpec, 'cls' | 'glyphEl' | 'tip'>, act: () => void, rows: () => ReadonlyArray<MenuRow | string>,
+  d: Pick<RailModeDeps, 'makeBtn' | 'openMenu'>,
+  spec: Pick<RailBtnSpec, 'cls' | 'glyphEl' | 'tip'>,
+  act: () => void,
+  rows: () => ReadonlyArray<MenuRow | string>,
 ): HTMLButtonElement {
-  const open = (): void => { d.openMenu(b, rows()); };
+  const open = (): void => {
+    d.openMenu(b, rows());
+  };
   const b = d.makeBtn({
     ...spec,
     // A click from the keyboard (detail 0) is the face's.
-    onClick: (e) => { if (e.detail !== 0 && (e.target as Element | null)?.closest?.('.oac-rail__chev') != null) open(); else act(); },
+    onClick: (e) => {
+      if (e.detail !== 0 && (e.target as Element | null)?.closest?.('.oac-rail__chev') != null) open();
+      else act();
+    },
     onContext: open,
   });
   b.appendChild(railChevron(b.ownerDocument));
@@ -142,19 +150,27 @@ export function splitButton(
 }
 
 /** Zoom in (arm a box) and zoom out (back one view), which shows only when there is a view to go back to. */
-function zoomControls(d: RailModeDeps, target: HTMLElement, t: Say, refresh: () => void): { button(name: string): HTMLButtonElement; refresh(): void } {
+function zoomControls(
+  d: RailModeDeps,
+  target: HTMLElement,
+  t: Say,
+  refresh: () => void,
+): { button(name: string): HTMLButtonElement; refresh(): void } {
   const doc = d.ctx.document;
   addWidgetStyles(doc, ZOOM_BOX_CSS);
   const zoom = createZoomBox(d.ctx, target, refresh, d.zoomPrice === true);
   d.cleanups.push(() => zoom.destroy());
   const inBtn = d.makeBtn({
-    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'zoom-in'),
+    cls: 'oac-rail__btn--chrome',
+    glyphEl: chromeGlyph(doc, 'zoom-in'),
     tip: () => ({ title: t('zoomIn', 'Zoom in'), sub: t('zoomInHow', 'Drag across the chart'), side: 'right' }),
     onClick: () => zoom.setArmed(!zoom.armed()),
   });
   const outBtn = d.makeBtn({
-    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'zoom-out'),
-    tip: () => ({ title: t('zoomOut', 'Zoom out'), side: 'right' }), onClick: () => zoom.zoomOut(),
+    cls: 'oac-rail__btn--chrome',
+    glyphEl: chromeGlyph(doc, 'zoom-out'),
+    tip: () => ({ title: t('zoomOut', 'Zoom out'), side: 'right' }),
+    onClick: () => zoom.zoomOut(),
   });
   return {
     button: (name) => (name === 'zoom' ? inBtn : outBtn),
@@ -180,16 +196,43 @@ interface TrashKit {
 function trashRows(k: TrashKit): Array<MenuRow | string> {
   const { t, drawings: n, studies: m } = k;
   return [
-    { label: t('removeDrawings', 'Remove {count} drawings', { count: n }), disabled: n === 0, onSelect: () => { k.removeDrawings(); k.refresh(); } },
-    { label: t('removeStudies', 'Remove {count} indicators', { count: m }), disabled: m === 0, onSelect: () => { k.removeStudies(); k.refresh(); } },
-    { label: t('removeBoth', 'Remove {drawings} drawings and {indicators} indicators', { drawings: n, indicators: m }), disabled: n + m === 0,
-      onSelect: () => { k.removeDrawings(); k.removeStudies(); k.refresh(); } },
+    {
+      label: t('removeDrawings', 'Remove {count} drawings', { count: n }),
+      disabled: n === 0,
+      onSelect: () => {
+        k.removeDrawings();
+        k.refresh();
+      },
+    },
+    {
+      label: t('removeStudies', 'Remove {count} indicators', { count: m }),
+      disabled: m === 0,
+      onSelect: () => {
+        k.removeStudies();
+        k.refresh();
+      },
+    },
+    {
+      label: t('removeBoth', 'Remove {drawings} drawings and {indicators} indicators', { drawings: n, indicators: m }),
+      disabled: n + m === 0,
+      onSelect: () => {
+        k.removeDrawings();
+        k.removeStudies();
+        k.refresh();
+      },
+    },
     '',
-    { label: t('removeLocked', 'Always remove locked drawings'), mark: 'switch', on: k.prefs.removeLocked === true, onSelect: () => {
-      if (k.prefs.removeLocked === true) delete k.prefs.removeLocked; else k.prefs.removeLocked = true;
-      k.save();
-      k.refresh();
-    } },
+    {
+      label: t('removeLocked', 'Always remove locked drawings'),
+      mark: 'switch',
+      on: k.prefs.removeLocked === true,
+      onSelect: () => {
+        if (k.prefs.removeLocked === true) delete k.prefs.removeLocked;
+        else k.prefs.removeLocked = true;
+        k.save();
+        k.refresh();
+      },
+    },
   ];
 }
 
@@ -197,7 +240,11 @@ function trashRows(k: TrashKit): Array<MenuRow | string> {
 function magnetRows(d: RailModeDeps, t: Say): Array<MenuRow | string> {
   const draw = d.ctx.draw;
   const strength = d.prefs().magnetStrength ?? 'weak';
-  const pick = (s: 'weak' | 'strong'): void => { d.prefs().magnetStrength = s; d.save(); d.setMagnet(s); };
+  const pick = (s: 'weak' | 'strong'): void => {
+    d.prefs().magnetStrength = s;
+    d.save();
+    d.setMagnet(s);
+  };
   const snapStudies = (): void => {
     const on = !draw.magnetIndicators();
     draw.setOptions({ magnetIndicators: on });
@@ -225,7 +272,15 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
 
   /** A face that does `act`, and a chevron (or a right-click) that lists `rows`. */
   const split = (cls: string, glyph: string, tip: () => TipSpec, act: () => void, rows: () => ReadonlyArray<MenuRow | string>): HTMLButtonElement =>
-    splitButton(d, { cls: `oac-rail__btn--chrome ${cls}`, glyphEl: chromeGlyph(doc, glyph), tip }, () => { act(); refresh(); }, rows);
+    splitButton(
+      d,
+      { cls: `oac-rail__btn--chrome ${cls}`, glyphEl: chromeGlyph(doc, glyph), tip },
+      () => {
+        act();
+        refresh();
+      },
+      rows,
+    );
 
   // ── the magnet: on at the last strength, off ───────────────────────────
   const strength = (): 'weak' | 'strong' => d.prefs().magnetStrength ?? 'weak';
@@ -246,7 +301,8 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
       for (const s of studies()) if (ids.has(s.id)) s.setVisible(true);
       delete p.hiddenStudies;
     }
-    if (on) p.hiding = true; else delete p.hiding;
+    if (on) p.hiding = true;
+    else delete p.hiding;
     d.save();
   };
   const pickMode = (m: RailHideMode): void => {
@@ -254,56 +310,112 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
     d.prefs().hideMode = m;
     hide(true);
   };
-  const hideTitle = (): string => (mode() === 'drawings' ? t('hideDrawingsAll', 'Hide all drawings')
-    : mode() === 'indicators' ? t('hideStudiesAll', 'Hide all indicators') : t('hideEverything', 'Hide all drawings and indicators'));
+  const hideTitle = (): string =>
+    mode() === 'drawings'
+      ? t('hideDrawingsAll', 'Hide all drawings')
+      : mode() === 'indicators'
+        ? t('hideStudiesAll', 'Hide all indicators')
+        : t('hideEverything', 'Hide all drawings and indicators');
 
   // ── the lock ──────────────────────────────────────────────────────────
   const lock = (on: boolean): void => {
     draw.setOptions({ locked: on });
-    if (on) d.prefs().locking = true; else delete d.prefs().locking;
+    if (on) d.prefs().locking = true;
+    else delete d.prefs().locking;
     d.save();
   };
 
   // ── the trash: drawings, studies or both ───────────────────────────────
   const removable = (): string[] => {
     const locked = d.prefs().removeLocked === true;
-    return draw.drawings().filter((x) => (locked || x.locked !== true) && x.policy?.editable !== false).map((x) => x.id);
+    return draw
+      .drawings()
+      .filter((x) => (locked || x.locked !== true) && x.policy?.editable !== false)
+      .map((x) => x.id);
   };
   const removeDrawings = (): void => {
     const ids = removable();
     if (ids.length > 0) draw.removeMany(ids);
   };
-  const removeStudies = (): void => { for (const s of [...studies()]) ctx.chart.removeIndicator(s.id); };
+  const removeStudies = (): void => {
+    for (const s of [...studies()]) ctx.chart.removeIndicator(s.id);
+  };
 
   const make = (name: string): HTMLButtonElement | undefined => {
     if (name === 'zoom' || name === 'zoom-out') return zoomKit()?.button(name);
     if (name === 'magnet-toggle') {
-      return split('oac-rail__btn--magnet', 'magnet',
+      return split(
+        'oac-rail__btn--magnet',
+        'magnet',
         () => ({ title: t('magnet', 'Magnet snaps anchors near a bar to its nearest OHLC value'), side: 'right' }),
         () => d.setMagnet(d.magnet() === 'off' ? strength() : 'off'),
-        () => magnetRows(d, t));
+        () => magnetRows(d, t),
+      );
     }
     if (name === 'lock-all') {
       return d.makeBtn({
-        cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'unlock'),
+        cls: 'oac-rail__btn--chrome',
+        glyphEl: chromeGlyph(doc, 'unlock'),
         tip: () => ({ title: t('lockAll', 'Lock all drawings'), side: 'right' }),
-        onClick: () => { lock(d.prefs().locking !== true); refresh(); },
+        onClick: () => {
+          lock(d.prefs().locking !== true);
+          refresh();
+        },
       });
     }
     if (name === 'hide-all') {
-      return split('', 'eye', () => ({ title: hideTitle(), chord: ctx.keymap.format('Mod+Alt+H'), side: 'right' }),
+      return split(
+        '',
+        'eye',
+        () => ({ title: hideTitle(), chord: ctx.keymap.format('Mod+Alt+H'), side: 'right' }),
         () => hide(d.prefs().hiding !== true),
         () => [
-          { label: t('hideDrawings', 'Hide drawings'), on: mode() === 'drawings', onSelect: () => { pickMode('drawings'); refresh(); } },
-          { label: t('hideStudies', 'Hide indicators'), on: mode() === 'indicators', onSelect: () => { pickMode('indicators'); refresh(); } },
-          { label: t('hideAll', 'Hide all'), on: mode() === 'all', onSelect: () => { pickMode('all'); refresh(); } },
-        ]);
+          {
+            label: t('hideDrawings', 'Hide drawings'),
+            on: mode() === 'drawings',
+            onSelect: () => {
+              pickMode('drawings');
+              refresh();
+            },
+          },
+          {
+            label: t('hideStudies', 'Hide indicators'),
+            on: mode() === 'indicators',
+            onSelect: () => {
+              pickMode('indicators');
+              refresh();
+            },
+          },
+          {
+            label: t('hideAll', 'Hide all'),
+            on: mode() === 'all',
+            onSelect: () => {
+              pickMode('all');
+              refresh();
+            },
+          },
+        ],
+      );
     }
     if (name === 'remove-all') {
       const drawingsLabel = (): string => t('removeDrawings', 'Remove {count} drawings', { count: removable().length });
-      return split('oac-rail__btn--danger', 'trash', () => ({ title: drawingsLabel(), side: 'right' }),
+      return split(
+        'oac-rail__btn--danger',
+        'trash',
+        () => ({ title: drawingsLabel(), side: 'right' }),
         removeDrawings,
-        () => trashRows({ t, drawings: removable().length, studies: studies().length, removeDrawings, removeStudies, prefs: d.prefs(), save: d.save, refresh }));
+        () =>
+          trashRows({
+            t,
+            drawings: removable().length,
+            studies: studies().length,
+            removeDrawings,
+            removeStudies,
+            prefs: d.prefs(),
+            save: d.save,
+            refresh,
+          }),
+      );
     }
     return undefined;
   };
@@ -331,15 +443,29 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
       const b = built.get(name) ?? make(name);
       if (b === undefined) return undefined;
       if (!built.has(name) && name === 'hide-all') {
-        d.cleanups.push(ctx.keymap.register('Mod+Alt+H', () => { hide(d.prefs().hiding !== true); refresh(); return true; },
-          'global', { label: hideTitle(), group: 'Drawing tools' }));
+        d.cleanups.push(
+          ctx.keymap.register(
+            'Mod+Alt+H',
+            () => {
+              hide(d.prefs().hiding !== true);
+              refresh();
+              return true;
+            },
+            'global',
+            { label: hideTitle(), group: 'Drawing tools' },
+          ),
+        );
       }
       built.set(name, b);
       return b;
     },
     apply: () => {
       const { locking, hiding, magnetIndicators: snap } = d.prefs();
-      draw.setOptions({ locked: locking === true, hidden: hiding === true && mode() !== 'indicators', ...(snap === undefined ? {} : { magnetIndicators: snap }) });
+      draw.setOptions({
+        locked: locking === true,
+        hidden: hiding === true && mode() !== 'indicators',
+        ...(snap === undefined ? {} : { magnetIndicators: snap }),
+      });
     },
     refresh,
   };

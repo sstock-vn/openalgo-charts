@@ -9,13 +9,97 @@ const API_KEY = 'placeholder-key';
 
 /** Rows in the platform's search shape, ranked the way it ranks them. */
 const ROWS = [
-  { symbol: 'NIFTY', brsymbol: 'Nifty 50', name: 'NIFTY', exchange: 'NSE_INDEX', brexchange: 'NSE_INDEX', token: '26000', expiry: '', strike: -1, lotsize: 1, instrumenttype: 'INDEX', tick_size: 0.05 },
-  { symbol: 'NIFTY28OCT26FUT', brsymbol: 'NIFTY FUT 28 OCT 26', name: 'NIFTY', exchange: 'NFO', brexchange: 'NSE_FO', token: '35001', expiry: '28-OCT-26', strike: -1, lotsize: 65, instrumenttype: 'FUT', tick_size: 0.1 },
-  { symbol: 'NIFTY28OCT2625000CE', brsymbol: 'NIFTY 25000 CE 28 OCT 26', name: 'NIFTY', exchange: 'NFO', brexchange: 'NSE_FO', token: '41001', expiry: '28-OCT-26', strike: 25000, lotsize: 65, instrumenttype: 'CE', tick_size: 0.05 },
-  { symbol: 'NIFTY28OCT2625000PE', brsymbol: 'NIFTY 25000 PE 28 OCT 26', name: 'NIFTY', exchange: 'NFO', brexchange: 'NSE_FO', token: '41002', expiry: '28-OCT-26', strike: 25000, lotsize: 65, instrumenttype: 'PE', tick_size: 0.05 },
-  { symbol: 'NIFTY25NOV2625500CE', brsymbol: 'NIFTY 25500 CE 25 NOV 26', name: 'NIFTY', exchange: 'NFO', brexchange: 'NSE_FO', token: '42001', expiry: '25-NOV-26', strike: 25500, lotsize: 65, instrumenttype: 'CE', tick_size: 0.05 },
-  { symbol: 'NIFTY28OCT2625100CE', brsymbol: 'NIFTY 25100 CE 28 OCT 26', name: 'NIFTY', exchange: 'NFO', brexchange: 'NSE_FO', token: '41003', expiry: '28-OCT-26', strike: 25100, lotsize: 65, instrumenttype: 'CE', tick_size: 0.05 },
-  { symbol: 'NIFTYBEES', brsymbol: 'NIFTYBEES-EQ', name: 'NIPPON INDIA ETF NIFTY BEES', exchange: 'NSE', brexchange: 'NSE', token: '10576', expiry: null, strike: -1, lotsize: 1, instrumenttype: 'EQ', tick_size: 0.01 },
+  {
+    symbol: 'NIFTY',
+    brsymbol: 'Nifty 50',
+    name: 'NIFTY',
+    exchange: 'NSE_INDEX',
+    brexchange: 'NSE_INDEX',
+    token: '26000',
+    expiry: '',
+    strike: -1,
+    lotsize: 1,
+    instrumenttype: 'INDEX',
+    tick_size: 0.05,
+  },
+  {
+    symbol: 'NIFTY28OCT26FUT',
+    brsymbol: 'NIFTY FUT 28 OCT 26',
+    name: 'NIFTY',
+    exchange: 'NFO',
+    brexchange: 'NSE_FO',
+    token: '35001',
+    expiry: '28-OCT-26',
+    strike: -1,
+    lotsize: 65,
+    instrumenttype: 'FUT',
+    tick_size: 0.1,
+  },
+  {
+    symbol: 'NIFTY28OCT2625000CE',
+    brsymbol: 'NIFTY 25000 CE 28 OCT 26',
+    name: 'NIFTY',
+    exchange: 'NFO',
+    brexchange: 'NSE_FO',
+    token: '41001',
+    expiry: '28-OCT-26',
+    strike: 25000,
+    lotsize: 65,
+    instrumenttype: 'CE',
+    tick_size: 0.05,
+  },
+  {
+    symbol: 'NIFTY28OCT2625000PE',
+    brsymbol: 'NIFTY 25000 PE 28 OCT 26',
+    name: 'NIFTY',
+    exchange: 'NFO',
+    brexchange: 'NSE_FO',
+    token: '41002',
+    expiry: '28-OCT-26',
+    strike: 25000,
+    lotsize: 65,
+    instrumenttype: 'PE',
+    tick_size: 0.05,
+  },
+  {
+    symbol: 'NIFTY25NOV2625500CE',
+    brsymbol: 'NIFTY 25500 CE 25 NOV 26',
+    name: 'NIFTY',
+    exchange: 'NFO',
+    brexchange: 'NSE_FO',
+    token: '42001',
+    expiry: '25-NOV-26',
+    strike: 25500,
+    lotsize: 65,
+    instrumenttype: 'CE',
+    tick_size: 0.05,
+  },
+  {
+    symbol: 'NIFTY28OCT2625100CE',
+    brsymbol: 'NIFTY 25100 CE 28 OCT 26',
+    name: 'NIFTY',
+    exchange: 'NFO',
+    brexchange: 'NSE_FO',
+    token: '41003',
+    expiry: '28-OCT-26',
+    strike: 25100,
+    lotsize: 65,
+    instrumenttype: 'CE',
+    tick_size: 0.05,
+  },
+  {
+    symbol: 'NIFTYBEES',
+    brsymbol: 'NIFTYBEES-EQ',
+    name: 'NIPPON INDIA ETF NIFTY BEES',
+    exchange: 'NSE',
+    brexchange: 'NSE',
+    token: '10576',
+    expiry: null,
+    strike: -1,
+    lotsize: 1,
+    instrumenttype: 'EQ',
+    tick_size: 0.01,
+  },
   // Rows the mapper must not turn into hits.
   { symbol: '', name: 'blank', exchange: 'NSE' },
   { name: 'no symbol', exchange: 'NSE' },
@@ -48,21 +132,34 @@ describe('OpenAlgoDataFeed.searchSymbols', () => {
     expect(hits).toEqual<SymbolMatch[]>([
       { symbol: 'NIFTY', exchange: 'NSE_INDEX', name: 'NIFTY', assetClass: 'Index' },
       { symbol: 'NIFTY28OCT26FUT', exchange: 'NFO', name: 'NIFTY', assetClass: 'Futures' },
-      { symbol: 'NIFTY 28-OCT-26', exchange: 'NFO', assetClass: 'Options', contractGroup: { label: 'NIFTY 28-OCT-26', contracts: [
-        { symbol: 'NIFTY28OCT2625000CE', exchange: 'NFO', name: 'NIFTY', assetClass: 'Options' },
-        { symbol: 'NIFTY28OCT2625000PE', exchange: 'NFO', name: 'NIFTY', assetClass: 'Options' },
-        { symbol: 'NIFTY28OCT2625100CE', exchange: 'NFO', name: 'NIFTY', assetClass: 'Options' },
-      ] } },
+      {
+        symbol: 'NIFTY 28-OCT-26',
+        exchange: 'NFO',
+        assetClass: 'Options',
+        contractGroup: {
+          label: 'NIFTY 28-OCT-26',
+          contracts: [
+            { symbol: 'NIFTY28OCT2625000CE', exchange: 'NFO', name: 'NIFTY', assetClass: 'Options' },
+            { symbol: 'NIFTY28OCT2625000PE', exchange: 'NFO', name: 'NIFTY', assetClass: 'Options' },
+            { symbol: 'NIFTY28OCT2625100CE', exchange: 'NFO', name: 'NIFTY', assetClass: 'Options' },
+          ],
+        },
+      },
       { symbol: 'NIFTY25NOV2625500CE', exchange: 'NFO', name: 'NIFTY', assetClass: 'Options' },
       { symbol: 'NIFTYBEES', exchange: 'NSE', name: 'NIPPON INDIA ETF NIFTY BEES', assetClass: 'Equity' },
     ]);
   });
 
   it('keeps an equity whose symbol ends like an option out of the option groups', async () => {
-    const { feed } = feedWith(() => ok({ status: 'success', data: [
-      { symbol: 'BAJFINANCE', name: 'BAJAJ FINANCE LIMITED', exchange: 'NSE', expiry: '' },
-      { symbol: 'BAJFINANCE', name: 'BAJAJ FINANCE LIMITED', exchange: 'BSE' },
-    ] }));
+    const { feed } = feedWith(() =>
+      ok({
+        status: 'success',
+        data: [
+          { symbol: 'BAJFINANCE', name: 'BAJAJ FINANCE LIMITED', exchange: 'NSE', expiry: '' },
+          { symbol: 'BAJFINANCE', name: 'BAJAJ FINANCE LIMITED', exchange: 'BSE' },
+        ],
+      }),
+    );
     expect(await feed.searchSymbols({ query: 'bajfinance' })).toEqual([
       { symbol: 'BAJFINANCE', exchange: 'NSE', name: 'BAJAJ FINANCE LIMITED', assetClass: 'Equity' },
       { symbol: 'BAJFINANCE', exchange: 'BSE', name: 'BAJAJ FINANCE LIMITED', assetClass: 'Equity' },
@@ -70,7 +167,12 @@ describe('OpenAlgoDataFeed.searchSymbols', () => {
   });
 
   it('shows at most fifty rows, the closest first', async () => {
-    const data = Array.from({ length: 500 }, (_, i) => ({ symbol: `S${String(i).padStart(3, '0')}`, name: `Stock ${i}`, exchange: 'NSE', expiry: '' }));
+    const data = Array.from({ length: 500 }, (_, i) => ({
+      symbol: `S${String(i).padStart(3, '0')}`,
+      name: `Stock ${i}`,
+      exchange: 'NSE',
+      expiry: '',
+    }));
     const { feed } = feedWith(() => ok({ status: 'success', data }));
     const hits = await feed.searchSymbols({ query: 'S' });
     expect(hits).toHaveLength(50);
@@ -126,13 +228,19 @@ describe('search through composed and wrapped feeds', () => {
       bodies.push(JSON.parse(String(init.body)));
       return ok({ status: 'success', data: [{ symbol: 'INFY', name: 'INFOSYS LIMITED', exchange: 'NSE', expiry: '' }] });
     }) as unknown as typeof fetch;
-    const feed = new OpenAlgoLiveDataFeed({ baseUrl: 'https://openalgo.test', apiKey: API_KEY, wsUrl: 'ws://openalgo.test', fetchImpl, socketFactory });
+    const feed = new OpenAlgoLiveDataFeed({
+      baseUrl: 'https://openalgo.test',
+      apiKey: API_KEY,
+      wsUrl: 'ws://openalgo.test',
+      fetchImpl,
+      socketFactory,
+    });
     expect(await feed.searchSymbols({ query: 'INFY' })).toEqual([{ symbol: 'INFY', exchange: 'NSE', name: 'INFOSYS LIMITED', assetClass: 'Equity' }]);
     expect(bodies).toEqual([{ apikey: API_KEY, query: 'INFY' }]);
   });
 
   it('the bar cache forwards search only when the wrapped feed has it', async () => {
-    const searching: DataFeed = { getBars: async () => [], searchSymbols: async request => [{ symbol: request.query, exchange: 'NSE' }] };
+    const searching: DataFeed = { getBars: async () => [], searchSymbols: async (request) => [{ symbol: request.query, exchange: 'NSE' }] };
     const cached = withBarCache(searching);
     const signal = new AbortController().signal;
     expect(await cached.searchSymbols?.({ query: 'TCS', signal })).toEqual([{ symbol: 'TCS', exchange: 'NSE' }]);

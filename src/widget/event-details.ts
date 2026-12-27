@@ -6,10 +6,7 @@ import { safeNewsUrl } from './news-panel';
 // A pure helper: importing it by path inlines the event layer's copy and nothing else of it.
 import { copyEvent } from '../primitives/event-markers';
 
-export type EventDetailsLoader = (
-  event: ChartEvent,
-  context: { signal: AbortSignal },
-) => Promise<ChartEventDetails | string | null>;
+export type EventDetailsLoader = (event: ChartEvent, context: { signal: AbortSignal }) => Promise<ChartEventDetails | string | null>;
 
 /** A button under an event's details. */
 export interface EventDetailAction {
@@ -82,8 +79,11 @@ export const EVENT_DETAILS_CSS = `
  */
 export function eventDetailsLabels(translation: WidgetTranslationOptions): EventDetailsLabels {
   return {
-    title: widgetText(translation, 'Event details'), close: widgetText(translation, 'Close'), events: widgetText(translation, 'Events'),
-    loading: widgetText(translation, 'Loading details...'), empty: widgetText(translation, 'No additional details.'),
+    title: widgetText(translation, 'Event details'),
+    close: widgetText(translation, 'Close'),
+    events: widgetText(translation, 'Events'),
+    loading: widgetText(translation, 'Loading details...'),
+    empty: widgetText(translation, 'No additional details.'),
     error: widgetText(translation, 'Unable to load additional details.'),
   };
 }
@@ -111,16 +111,23 @@ export class EventDetailsPopup {
   private _actions: HTMLElement;
   private _anchor: { x: number; y: number } | undefined;
 
-  public constructor(private readonly _container: HTMLElement, private readonly _options: EventDetailsPopupOptions = {}) {
+  public constructor(
+    private readonly _container: HTMLElement,
+    private readonly _options: EventDetailsPopupOptions = {},
+  ) {
     this._doc = _container.ownerDocument;
     this._labels = { ...eventDetailsLabels({}), ..._options.labels };
     const formatter = new Intl.DateTimeFormat(undefined, {
-      timeZone: DEFAULT_TIMEZONE, dateStyle: 'medium', timeStyle: 'short',
+      timeZone: DEFAULT_TIMEZONE,
+      dateStyle: 'medium',
+      timeStyle: 'short',
     });
-    this._formatTime = _options.formatTime ?? (time => {
-      const date = new Date(time * 1000);
-      return Number.isFinite(date.getTime()) ? formatter.format(date) : String(time);
-    });
+    this._formatTime =
+      _options.formatTime ??
+      ((time) => {
+        const date = new Date(time * 1000);
+        return Number.isFinite(date.getTime()) ? formatter.format(date) : String(time);
+      });
     this._ownOverlays = _options.overlays === undefined;
     this._overlays = _options.overlays ?? createOverlayStack(_container, this._doc);
     if (this._ownOverlays) this._overlays.layer.classList.add('oac-event-layer');
@@ -132,7 +139,7 @@ export class EventDetailsPopup {
     }
     this.element = h(this._doc, 'section', 'oac-event-details', { role: 'dialog', 'aria-label': this._labels.title });
     for (const name of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel', 'keydown']) {
-      this.element.addEventListener(name, event => event.stopPropagation());
+      this.element.addEventListener(name, (event) => event.stopPropagation());
     }
     this._content = h(this._doc, 'div', 'oac-event-details__content');
     this._status = h(this._doc, 'div', 'oac-event-details__status', { role: 'status', 'aria-live': 'polite' });
@@ -168,8 +175,13 @@ export class EventDetailsPopup {
     }
     this.element.append(this._content, this._status, this._actions);
     this._close = this._overlays.open(this.element, {
-      placement: 'below', modal: false, initialFocus: close,
-      onClose: () => { this._close = null; this._cancel(); },
+      placement: 'below',
+      modal: false,
+      initialFocus: close,
+      onClose: () => {
+        this._close = null;
+        this._cancel();
+      },
     });
     this._select(0);
     this._position();
@@ -202,13 +214,19 @@ export class EventDetailsPopup {
     const event = this._events[index]!;
     this._members.forEach((button, at) => button.setAttribute('aria-pressed', String(at === index)));
     this._render(event, event.details);
-    this._actions.replaceChildren(...(this._options.actions?.(copyEvent(event)) ?? []).map(action => {
-      const button = h(this._doc, 'button', undefined, { type: 'button' });
-      button.textContent = action.label;
-      // Closed first, so whatever the action opens is not closed under it.
-      button.addEventListener('click', () => { const shown = copyEvent(event); this.close(); action.run(shown); });
-      return button;
-    }));
+    this._actions.replaceChildren(
+      ...(this._options.actions?.(copyEvent(event)) ?? []).map((action) => {
+        const button = h(this._doc, 'button', undefined, { type: 'button' });
+        button.textContent = action.label;
+        // Closed first, so whatever the action opens is not closed under it.
+        button.addEventListener('click', () => {
+          const shown = copyEvent(event);
+          this.close();
+          action.run(shown);
+        });
+        return button;
+      }),
+    );
     this._status.textContent = '';
     this.element.removeAttribute('aria-busy');
     const loader = this._options.loadDetails;
@@ -226,13 +244,15 @@ export class EventDetailsPopup {
       this._position();
     };
     try {
-      Promise.resolve(loader(copyEvent(event), { signal: controller.signal })).then(details => {
+      Promise.resolve(loader(copyEvent(event), { signal: controller.signal })).then((details) => {
         if (!current()) return;
         this._status.textContent = '';
         this.element.removeAttribute('aria-busy');
         this._render(event, details ?? event.details);
       }, failed);
-    } catch { failed(); }
+    } catch {
+      failed();
+    }
   }
 
   private _render(event: ChartEvent, details: ChartEventDetails | string | undefined): void {
@@ -264,14 +284,22 @@ export class EventDetailsPopup {
     for (const block of blocks) {
       // Checked field by field: a feed can send any shape.
       const { type, text, items } = (block ?? {}) as { type?: unknown; text?: unknown; items?: unknown };
-      const node = type === 'heading' ? h(this._doc, 'h4', 'oac-event-details__subhead')
-        : type === 'paragraph' ? h(this._doc, 'p', 'oac-event-details__text')
-          : type === 'list' ? h(this._doc, 'ul', 'oac-event-details__list') : null;
+      const node =
+        type === 'heading'
+          ? h(this._doc, 'h4', 'oac-event-details__subhead')
+          : type === 'paragraph'
+            ? h(this._doc, 'p', 'oac-event-details__text')
+            : type === 'list'
+              ? h(this._doc, 'ul', 'oac-event-details__list')
+              : null;
       if (node === null) continue;
       if (type !== 'list') this._inline(node, text);
       else if (Array.isArray(items)) for (const item of items) this._inline(node.appendChild(h(this._doc, 'li')), item);
       // A block that carried no usable text leaves no empty box behind.
-      if (node.textContent) { this._content.appendChild(node); rich = true; }
+      if (node.textContent) {
+        this._content.appendChild(node);
+        rich = true;
+      }
     }
     if (!summary && !fields?.length && !rich) {
       const empty = h(this._doc, 'p', 'oac-event-details__summary');
@@ -283,13 +311,18 @@ export class EventDetailsPopup {
 
   /** Text only: a feed's string never reaches the page as markup, and a link only as a vetted URL. */
   private _inline(parent: HTMLElement, text: unknown): void {
-    if (typeof text === 'string') { parent.append(text); return; }
+    if (typeof text === 'string') {
+      parent.append(text);
+      return;
+    }
     if (!Array.isArray(text)) return;
     for (const span of text as Array<Partial<EventDetailSpan> | null>) {
       if (typeof span?.text !== 'string') continue;
       const url = safeNewsUrl(span.href);
-      let node: HTMLElement = url === null ? h(this._doc, 'span')
-        : h(this._doc, 'a', undefined, { href: url, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer' });
+      let node: HTMLElement =
+        url === null
+          ? h(this._doc, 'span')
+          : h(this._doc, 'a', undefined, { href: url, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer' });
       node.textContent = span.text;
       for (const tag of ['em', 'strong'] as const) {
         if (span[tag] !== true) continue;

@@ -64,9 +64,7 @@ export interface PointerSample {
 const cutInto = (b0: number, b1: number, a0: number, a1: number, size: number) => {
   const lead = Math.max(0, a0 - b0);
   const trail = Math.max(0, b1 - a1);
-  return (v: number): number => (b1 - b0 <= size ? v
-    : lead + trail < size ? Math.min(Math.max(v, lead), size - trail)
-    : clamp(v, 0, size));
+  return (v: number): number => (b1 - b0 <= size ? v : lead + trail < size ? Math.min(Math.max(v, lead), size - trail) : clamp(v, 0, size));
 };
 
 export class DrawingScreen {
@@ -98,7 +96,7 @@ export class DrawingScreen {
     if (px === 0) return price;
     const toY = this._chart.priceToCoordinate;
     const toPrice = this._chart.coordinateToPrice;
-    if (toY === undefined || toPrice === undefined) return price;   // time offset only
+    if (toY === undefined || toPrice === undefined) return price; // time offset only
     const y = toY.call(this._chart, price, paneIndex);
     if (y === null || !Number.isFinite(y)) return price;
     const moved = toPrice.call(this._chart, y + px, paneIndex);
@@ -109,7 +107,8 @@ export class DrawingScreen {
   /** The time `by` bars along from the bar nearest `time`, or NaN when the host's data layer cannot project. */
   private _barTimeAt(time: number, by: number): number {
     const dl = this._chart.dataLayer as Partial<Pick<DataLayer, 'timeToIndexFloat' | 'indexToTimeFloat'>>;
-    return typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function' ? NaN
+    return typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function'
+      ? NaN
       : dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(time)) + by);
   }
 
@@ -131,15 +130,18 @@ export class DrawingScreen {
     const land = hasDrawingTool(toolId) ? getDrawingTool(toolId).landAnchor : undefined;
     if (land === undefined) return point;
     const at = this.toPixel(point, paneIndex);
-    const pts = before.slice(0, index).map(p => this.toPixel(p, paneIndex));
-    if (at === null || pts.some(p => p === null)) return point;
+    const pts = before.slice(0, index).map((p) => this.toPixel(p, paneIndex));
+    if (at === null || pts.some((p) => p === null)) return point;
     const landed = this.fromPixel(land(index, at, pts as ScreenPoint[]), paneIndex);
     return landed === null ? point : { ...point, ...landed };
   }
 
   /** The pane's price step (its readout scale's `minMove`), or undefined when it declares none or the host shows no panes. */
   public tickSize(paneIndex: number): number | undefined {
-    type PaneLike = { readonly priceScale: { readonly options: { minMove?: number } }; series?(): ReadonlyArray<{ readonly style: { readonly precision?: number } }> };
+    type PaneLike = {
+      readonly priceScale: { readonly options: { minMove?: number } };
+      series?(): ReadonlyArray<{ readonly style: { readonly precision?: number } }>;
+    };
     const panes = (this._chart as { panes?(): ReadonlyArray<PaneLike> }).panes;
     const pane = typeof panes === 'function' ? panes.call(this._chart)[paneIndex] : undefined;
     const step = pane?.priceScale.options.minMove;
@@ -243,7 +245,7 @@ export class DrawingScreen {
     if (Math.abs(ux) < 1e-9) return { ...end, time };
     const x = this._chart.timeToCoordinate?.call(this._chart, time);
     if (x === undefined || !Number.isFinite(x)) return end;
-    const price = this._chart.coordinateToPrice?.call(this._chart, a.y + (x - a.x) * uy / ux, paneIndex);
+    const price = this._chart.coordinateToPrice?.call(this._chart, a.y + ((x - a.x) * uy) / ux, paneIndex);
     return price === null || price === undefined || !Number.isFinite(price) ? end : { time, price };
   }
 
@@ -259,14 +261,14 @@ export class DrawingScreen {
    */
   public coalesced(
     p: { point?: { x: number; y: number } | null; samples?: PointerSample[]; pressure?: number },
-    last: DrawingPoint, paneIndex: number,
+    last: DrawingPoint,
+    paneIndex: number,
   ): DrawingPoint[] {
     const samples = p.samples;
     const end = { ...last, ...this.pressureOf(p.pressure) };
     const toTime = this._chart.coordinateToTime;
     const toPrice = this._chart.coordinateToPrice;
-    if (!Array.isArray(samples) || samples.length < 2 || toTime === undefined || toPrice === undefined
-      || p.point === null || p.point === undefined) {
+    if (!Array.isArray(samples) || samples.length < 2 || toTime === undefined || toPrice === undefined || p.point === null || p.point === undefined) {
       return [end];
     }
     const tail = samples[samples.length - 1]!; // two or more, by the check above
@@ -309,7 +311,7 @@ export class DrawingScreen {
     let j = 0;
     for (const k of kept) {
       while (j < px.length && (px[j]!.x !== k.x || px[j]!.y !== k.y)) j++; // j < length, and pts pairs px
-      if (j >= px.length) return pts;   // cannot happen; keep everything rather than lose a sample
+      if (j >= px.length) return pts; // cannot happen; keep everything rather than lose a sample
       out.push(pts[j]!);
       j++;
     }
@@ -338,7 +340,7 @@ export class DrawingScreen {
    * since every gesture reads its y back through one.
    */
   public plotFrame(paneIndex: number): PlotRect | null {
-    const rect = this.pane(paneIndex) === null ? null : this._chart.plotRect?.(paneIndex) ?? null;
+    const rect = this.pane(paneIndex) === null ? null : (this._chart.plotRect?.(paneIndex) ?? null);
     return rect !== null && rect.width > 0 && rect.height > 0 ? rect : null;
   }
 
@@ -352,8 +354,12 @@ export class DrawingScreen {
     const pane = this.pane(paneIndex);
     const ts = this._chart.timeScale;
     if (pane === null || !Number.isFinite(p.price)) return null;
-    const x = p.point !== undefined && p.point !== null ? p.point.x - (this.plotFrame(paneIndex)?.left ?? Number.NaN)
-      : ts === undefined ? Number.NaN : ts.indexToX(this._chart.dataLayer.timeToIndexFloat(p.time));
+    const x =
+      p.point !== undefined && p.point !== null
+        ? p.point.x - (this.plotFrame(paneIndex)?.left ?? Number.NaN)
+        : ts === undefined
+          ? Number.NaN
+          : ts.indexToX(this._chart.dataLayer.timeToIndexFloat(p.time));
     const y = pane.priceToY(p.price);
     return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
   }
@@ -364,7 +370,14 @@ export class DrawingScreen {
    * the press and not from itself; a chart with fewer than two bars has no
    * time axis to read a position back from, so it measures from the first move.
    */
-  public dragOrigin(p: { time: number; price: number; paneIndex: number; point?: { x: number } | null; fromTime?: number; fromPrice?: number }): ScreenPoint | null {
+  public dragOrigin(p: {
+    time: number;
+    price: number;
+    paneIndex: number;
+    point?: { x: number } | null;
+    fromTime?: number;
+    fromPrice?: number;
+  }): ScreenPoint | null {
     if (p.fromTime !== undefined && p.fromPrice !== undefined && this._chart.dataLayer.length >= 2) {
       return this.gesturePlot({ time: p.fromTime, price: p.fromPrice }, p.paneIndex);
     }
@@ -395,7 +408,11 @@ export class DrawingScreen {
     const box = toolBounds(d, px) ?? own;
     const cutX = cutInto(box.x0, box.x1, own.x0, own.x1, frame.width);
     const cutY = cutInto(box.y0, box.y1, own.y0, own.y1, frame.height);
-    return this.pinPlot(d, px.map((p) => ({ x: cutX(p.x), y: cutY(p.y) })), frame);
+    return this.pinPlot(
+      d,
+      px.map((p) => ({ x: cutX(p.x), y: cutY(p.y) })),
+      frame,
+    );
   }
 
   /**
@@ -436,7 +453,11 @@ export class DrawingScreen {
    */
   public shiftPinned(d: Drawing, points: readonly ViewportPoint[], dxPx: number, dyPx: number, frame: PlotRect): ViewportPoint[] {
     const at = placeViewportAnchors(d, points, frame.width, frame.height);
-    return this.pinPlot(d, at.map((p) => ({ x: p.x + dxPx, y: p.y + dyPx })), frame);
+    return this.pinPlot(
+      d,
+      at.map((p) => ({ x: p.x + dxPx, y: p.y + dyPx })),
+      frame,
+    );
   }
 
   /**
@@ -449,15 +470,21 @@ export class DrawingScreen {
     const visibleBars = range === null ? 60 : Math.max(1, range.to - range.from);
     // The pixel mapping is offered only when the host has one, so a tool can
     // tell "cannot map" from "mapped to nothing" and size in chart units.
-    const mapped = this._chart.timeToCoordinate !== undefined && this._chart.priceToCoordinate !== undefined
-      && this._chart.coordinateToTime !== undefined && this._chart.coordinateToPrice !== undefined;
+    const mapped =
+      this._chart.timeToCoordinate !== undefined &&
+      this._chart.priceToCoordinate !== undefined &&
+      this._chart.coordinateToTime !== undefined &&
+      this._chart.coordinateToPrice !== undefined;
     const expanded = tool.expand(clicked, {
       barSeconds: this.barSeconds(),
-      visibleBars, tickSize: this.tickSize(pane),
-      ...(mapped ? {
-        toPixel: (p: DrawingPoint) => this.toPixel(p, pane),
-        fromPixel: (at: ScreenPoint) => this.fromPixel(at, pane),
-      } : {}),
+      visibleBars,
+      tickSize: this.tickSize(pane),
+      ...(mapped
+        ? {
+            toPixel: (p: DrawingPoint) => this.toPixel(p, pane),
+            fromPixel: (at: ScreenPoint) => this.fromPixel(at, pane),
+          }
+        : {}),
     });
     return tool.constrain === undefined ? expanded : tool.constrain(expanded, null);
   }

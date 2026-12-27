@@ -27,8 +27,7 @@ export const num = (s: Settings, k: string, d: number): number => {
  * catalogue. The kernels refuse a fractional length outright, which a study
  * would show as an empty pane.
  */
-export const int = (s: Settings, k: string, d: number, min = 1): number =>
-  Math.max(min, Math.round(num(s, k, d)));
+export const int = (s: Settings, k: string, d: number, min = 1): number => Math.max(min, Math.round(num(s, k, d)));
 
 /** A plot offset: whole bars, and the one whole-number setting that may be negative. */
 export const offsetOf = (s: Settings, k: string, d: number): number => Math.round(num(s, k, d));
@@ -46,8 +45,7 @@ export const flag = (s: Settings, k: string, d: boolean): boolean => {
 };
 
 /** A price source; a study reference passes through for the kernel to resolve. */
-export const src = (s: Settings, k = 'source', d: IndicatorSource = 'close'): IndicatorSource =>
-  (s[k] as IndicatorSource | undefined) ?? d;
+export const src = (s: Settings, k = 'source', d: IndicatorSource = 'close'): IndicatorSource => (s[k] as IndicatorSource | undefined) ?? d;
 
 /**
  * The chart's configured zone, as it reaches an indicator.

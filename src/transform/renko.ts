@@ -57,7 +57,8 @@ export class RenkoTransform implements ISeriesTransform {
     this._method = options.method ?? 'close';
     this._atr = new WilderAtr(options.atrPeriod ?? 14);
     if (this._mode === 'fixed' && !(this._fixed > 0)) throw new Error('openalgo-charts: Renko boxSize must be > 0');
-    if ((this._mode === 'percent' || this._mode === 'atrPercent') && !(this._percent > 0)) throw new Error('openalgo-charts: Renko percent must be > 0');
+    if ((this._mode === 'percent' || this._mode === 'atrPercent') && !(this._percent > 0))
+      throw new Error('openalgo-charts: Renko percent must be > 0');
   }
 
   public reset(): void {
@@ -80,9 +81,14 @@ export class RenkoTransform implements ISeriesTransform {
    * throws or forms a zero-height brick.
    */
   private _resolve(price: number): number {
-    const box = this._mode === 'fixed' ? this._fixed
-      : this._mode === 'percent' ? Math.abs(price) * this._percent / 100
-        : this._mode === 'atrPercent' ? this._atr.value() * this._percent / 100 : this._atr.value() * this._atrMult;
+    const box =
+      this._mode === 'fixed'
+        ? this._fixed
+        : this._mode === 'percent'
+          ? (Math.abs(price) * this._percent) / 100
+          : this._mode === 'atrPercent'
+            ? (this._atr.value() * this._percent) / 100
+            : this._atr.value() * this._atrMult;
     if (box > 0 && Number.isFinite(box)) return box;
     if (this._box > 0) return this._box;
     const pct = Math.abs(price) * 0.01;

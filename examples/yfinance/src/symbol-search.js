@@ -8,12 +8,15 @@ const METADATA = {
 };
 
 const CATALOG = Object.entries(LONG_NAMES).map(([symbol, name]) => ({
-  symbol, name, ...(METADATA[symbol] || {}),
+  symbol,
+  name,
+  ...(METADATA[symbol] || {}),
 }));
 
 export function referenceSymbolSearch(query) {
-  const needle = String(query || '').trim().toLowerCase();
+  const needle = String(query || '')
+    .trim()
+    .toLowerCase();
   if (!needle) return [];
-  return CATALOG.filter(({ symbol, name }) =>
-    symbol.toLowerCase().includes(needle) || name.toLowerCase().includes(needle));
+  return CATALOG.filter(({ symbol, name }) => symbol.toLowerCase().includes(needle) || name.toLowerCase().includes(needle));
 }

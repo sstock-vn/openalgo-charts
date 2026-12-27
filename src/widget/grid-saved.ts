@@ -65,11 +65,13 @@ export interface GridSaved {
 /** The layouts the grid bar drives, or null when the host gave neither a store nor a controller. */
 export function attachGridSaved(host: GridSavedHost): GridSaved | null {
   const { grid } = host;
-  const given = host.layouts === false ? null : host.layouts ?? null;
+  const given = host.layouts === false ? null : (host.layouts ?? null);
   if (host.layouts === false || (given === null && host.workspaces === undefined)) return null;
   const text = (key: string, fallback: string, values: Record<string, string | number> = {}): string =>
     widgetText(host.context(), `schema.ui.layouts.${key}`, values, fallback);
-  const report = (message: string): void => { if (!grid.isDestroyed) host.context().status(message, 'error'); };
+  const report = (message: string): void => {
+    if (!grid.isDestroyed) host.context().status(message, 'error');
+  };
 
   let heard: (() => void) | null = null;
   let chartOffs: Array<() => void> = [];
@@ -77,21 +79,27 @@ export function attachGridSaved(host: GridSavedHost): GridSaved | null {
   const wire = (): void => {
     for (const off of chartOffs.splice(0)) off();
     const listener = heard;
-    if (listener !== null) chartOffs = grid.cells().map(cell => widgetLayoutTarget(cell.widget).subscribe!(listener));
+    if (listener !== null) chartOffs = grid.cells().map((cell) => widgetLayoutTarget(cell.widget).subscribe!(listener));
   };
   const target: LayoutTarget = {
     capture(): WorkspacePayload {
       const payload = grid.getWorkspace(); // one pane per cell, and a grid is never without a cell
-      return { ...payload, activePaneId: payload.panes[0]!.id,
-        panes: payload.panes.map(pane => ({ ...pane, chart: layoutChartState(pane.chart as WidgetChartState) })) };
+      return {
+        ...payload,
+        activePaneId: payload.panes[0]!.id,
+        panes: payload.panes.map((pane) => ({ ...pane, chart: layoutChartState(pane.chart as WidgetChartState) })),
+      };
     },
-    apply: payload => host.apply(payload),
+    apply: (payload) => host.apply(payload),
     subscribe(listener) {
       heard = listener;
       wire();
       const offs = [
         // A new set of charts is heard afresh; a track, a swap or a link is a change of the desk's own.
-        grid.on('layout', ({ reason }) => { if (reason === 'preset' || reason === 'workspace') wire(); listener(); }),
+        grid.on('layout', ({ reason }) => {
+          if (reason === 'preset' || reason === 'workspace') wire();
+          listener();
+        }),
         grid.on('links', listener),
       ];
       return () => {
@@ -100,7 +108,7 @@ export function attachGridSaved(host: GridSavedHost): GridSaved | null {
         for (const off of offs) off();
       };
     },
-    suspended: () => grid.cells().some(cell => isReplaying(cell.widget.chart)),
+    suspended: () => grid.cells().some((cell) => isReplaying(cell.widget.chart)),
   };
   // A controller handed over belongs to its maker: used, never reopened, flushed or destroyed here.
   const own = given === null ? createLayoutsController(host.workspaces as WorkspaceStore, target) : null;
@@ -110,13 +118,17 @@ export function attachGridSaved(host: GridSavedHost): GridSaved | null {
   if (own !== null) {
     // Said on the active chart's status line, as one widget says it. The controller's destroy lets go of this listener.
     sayLayoutFailures(own, text, report);
-    void host.ready.then(() => (destroyed ? null : own.reload())).then(async catalog => {
-      if (destroyed || catalog == null || catalog.activeWorkspaceId === null || host.opened()) return;
-      const opened = await own.open(catalog.activeWorkspaceId);
-      if (!opened.applied && !destroyed) report(text('notReopened', 'The last layout could not open here: {error}', { error: opened.reason ?? '' }));
-    }).catch((error: unknown) => {
-      if (!destroyed) report(text('notLoaded', 'Saved layouts could not be read: {error}', { error: errorText(host.context(), error) }));
-    });
+    void host.ready
+      .then(() => (destroyed ? null : own.reload()))
+      .then(async (catalog) => {
+        if (destroyed || catalog == null || catalog.activeWorkspaceId === null || host.opened()) return;
+        const opened = await own.open(catalog.activeWorkspaceId);
+        if (!opened.applied && !destroyed)
+          report(text('notReopened', 'The last layout could not open here: {error}', { error: opened.reason ?? '' }));
+      })
+      .catch((error: unknown) => {
+        if (!destroyed) report(text('notLoaded', 'Saved layouts could not be read: {error}', { error: errorText(host.context(), error) }));
+      });
   }
   return {
     controller,
@@ -124,7 +136,9 @@ export function attachGridSaved(host: GridSavedHost): GridSaved | null {
       if (!destroyed) showLayoutsMenu(host.context(), controller, anchor, menu, () => !destroyed && !grid.isDestroyed);
     },
     status: () => layoutStatusText(host.context(), controller.state()),
-    flush() { if (!destroyed) void own?.flush(); },
+    flush() {
+      if (!destroyed) void own?.flush();
+    },
     // The menu lives in the grid's own layer, which the grid closes with everything in it.
     destroy() {
       if (destroyed) return;

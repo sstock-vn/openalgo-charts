@@ -18,8 +18,10 @@ const DAY = 86400;
 const NOW = Math.floor(Date.now() / 1000);
 // A date on a daily chart past the five years it opens with.
 const BACK = NOW - 6 * 366 * DAY;
-const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
-const ymd = time => {
+const flush = async () => {
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+};
+const ymd = (time) => {
   const p = utcSecondsToZonedParts(time, 'Asia/Kolkata');
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 };
@@ -38,14 +40,32 @@ const MAX_DAYS = 20 * 366;
 
 /** What render() leaves behind: a new chart and a new overlay layer for its panels. */
 function mountPane() {
-  const chart = new Chart(dom.chartEl, { document: dom.doc, pixelRatio: () => 1, shortcuts: false,
-    branding: false, timeNavigator: false, raf: { schedule: fn => { fn(); return 1; }, cancel() {} } });
+  const chart = new Chart(dom.chartEl, {
+    document: dom.doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    branding: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (fn) => {
+        fn();
+        return 1;
+      },
+      cancel() {},
+    },
+  });
   chart.applySize(900, 600);
   chart.addSeries('candlestick').setData(periodBars(Math.min(PERIOD_DAYS[app.req.period], MAX_DAYS)));
   chart.setDataContext({ symbol: app.req.symbol, exchange: '', interval: app.req.interval });
   const overlays = createOverlayStack(dom.root, dom.doc);
-  const context = { chart, root: dom.root, document: dom.doc, overlays,
-    openOverlay: (node, options) => overlays.open(node, options), interval: () => app.req.interval };
+  const context = {
+    chart,
+    root: dom.root,
+    document: dom.doc,
+    overlays,
+    openOverlay: (node, options) => overlays.open(node, options),
+    interval: () => app.req.interval,
+  };
   app.chart = chart;
   app.inspection1 = { context };
   return { chart, overlays };
@@ -55,7 +75,11 @@ function setup(interval, period) {
   dom = installDom();
   vi.stubGlobal('document', dom.doc);
   vi.stubGlobal('window', dom.win);
-  for (const [tag, id] of [['div', 'status'], ['input', 'period'], ['button', 'goto']]) {
+  for (const [tag, id] of [
+    ['div', 'status'],
+    ['input', 'period'],
+    ['button', 'goto'],
+  ]) {
     const node = dom.doc.createElement(tag);
     node.id = id;
     dom.root.appendChild(node);
@@ -91,12 +115,16 @@ function ask(date) {
   return panel;
 }
 
-const centre = chart => {
+const centre = (chart) => {
   const view = chart.getVisibleLogicalRange();
   return chart.dataLayer.indexToTime(Math.round((view.from + view.to) / 2));
 };
 
-afterEach(() => { pane?.overlays.destroy(); pane?.chart.destroy(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  pane?.overlays.destroy();
+  pane?.chart.destroy();
+  vi.unstubAllGlobals();
+});
 
 describe('reference go-to panel across a chart rebuild', () => {
   // Five years on screen, the shortest daily range, so six years back needs the longest.
@@ -110,13 +138,17 @@ describe('reference go-to panel across a chart rebuild', () => {
     expect(first.isConnected).toBe(false);
     expect(dom.doc.querySelector('.oac-goto')).toBeNull();
     expect(dom.doc.getElementById('status').textContent).toMatch(/^Showing /);
-    const expected = app.chart.primaryBars().find(bar => ymd(bar.time) === ymd(BACK)).time;
+    const expected = app.chart.primaryBars().find((bar) => ymd(bar.time) === ymd(BACK)).time;
     expect(centre(app.chart)).toBe(expected);
   });
 
   it('drops the request when the user closes the panel during the load', async () => {
     let release;
-    gate = { promise: new Promise(resolve => { release = resolve; }) };
+    gate = {
+      promise: new Promise((resolve) => {
+        release = resolve;
+      }),
+    };
     const panel = ask(ymd(BACK));
     await flush();
     expect(panel.querySelector('.oac-goto__message').textContent).toBe('Loading history');
@@ -128,7 +160,7 @@ describe('reference go-to panel across a chart rebuild', () => {
     expect(app.req.period).toBe('max');
     expect(dom.doc.querySelector('.oac-goto')).toBeNull();
     expect(dom.doc.getElementById('status').textContent).not.toMatch(/^Showing /);
-    const target = app.chart.primaryBars().find(bar => ymd(bar.time) === ymd(BACK)).time;
+    const target = app.chart.primaryBars().find((bar) => ymd(bar.time) === ymd(BACK)).time;
     expect(centre(app.chart)).not.toBe(target);
   });
 });
@@ -139,7 +171,11 @@ describe('reference go-to request and the view it would move', () => {
 
   it('drops the request when the user pans or zooms while the longer period loads', async () => {
     let release;
-    gate = { promise: new Promise(resolve => { release = resolve; }) };
+    gate = {
+      promise: new Promise((resolve) => {
+        release = resolve;
+      }),
+    };
     const panel = ask(ymd(BACK));
     await flush();
     const message = panel.querySelector('.oac-goto__message');
@@ -155,7 +191,7 @@ describe('reference go-to request and the view it would move', () => {
     expect(app.req.period).toBe('max');
     expect(dom.doc.querySelector('.oac-goto')).toBeNull();
     expect(dom.doc.getElementById('status').textContent).not.toMatch(/^Showing /);
-    const target = app.chart.primaryBars().find(bar => ymd(bar.time) === ymd(BACK)).time;
+    const target = app.chart.primaryBars().find((bar) => ymd(bar.time) === ymd(BACK)).time;
     expect(centre(app.chart)).not.toBe(target);
   });
 });

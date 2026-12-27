@@ -33,8 +33,14 @@ export { mountDrawingCoordinates, DRAWING_COORDINATES_CSS, type DrawingCoordinat
 export { mountLevelEditor, type LevelEditorOptions } from './level-editor';
 export { mountTextEditor, type TextEditorOptions, type TextEditorHandle } from './text-editor';
 export {
-  mountContextMenu, attachContextMenu, contextMenuEntries,
-  type ContextMenuHooks, type ContextMenuOptions, type MenuEntry, type MenuItem, type OrderRequest,
+  mountContextMenu,
+  attachContextMenu,
+  contextMenuEntries,
+  type ContextMenuHooks,
+  type ContextMenuOptions,
+  type MenuEntry,
+  type MenuItem,
+  type OrderRequest,
 } from './context-menu';
 export type { PanelHandle } from '../form';
 

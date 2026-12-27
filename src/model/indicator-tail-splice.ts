@@ -17,12 +17,7 @@ type Columns = Readonly<Record<string, readonly (number | null)[]>>;
  * tail without exactly the previous result's keys, or a column of either of the
  * wrong length, forces the caller back to a full recompute by returning `null`.
  */
-export function spliceTail(
-  previous: Columns,
-  tail: Columns,
-  from: number,
-  n: number,
-): Record<string, (number | null)[]> | null {
+export function spliceTail(previous: Columns, tail: Columns, from: number, n: number): Record<string, (number | null)[]> | null {
   const out: Record<string, (number | null)[]> = {};
   // Same count and every tail key held: the same keys, so no column is dropped.
   if (Object.keys(previous).length !== Object.keys(tail).length) return null;

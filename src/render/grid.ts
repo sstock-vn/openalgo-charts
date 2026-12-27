@@ -98,11 +98,7 @@ export interface GridStyle {
  * `theme.grid` / `theme.gridStyle` are the defaults for both axes; a per-axis
  * option replaces one of them without disturbing the other.
  */
-export function resolveGridStyle(
-  theme: Pick<ChartTheme, 'grid' | 'gridStyle'>,
-  opts: Partial<GridOptions> | undefined,
-  dpr: number,
-): GridStyle {
+export function resolveGridStyle(theme: Pick<ChartTheme, 'grid' | 'gridStyle'>, opts: Partial<GridOptions> | undefined, dpr: number): GridStyle {
   const themeDash = dashPattern(theme.gridStyle, dpr);
   return {
     color: theme.grid,
@@ -199,9 +195,7 @@ export function resolveScaleStyle(
   theme: Pick<ChartTheme, 'axisText' | 'axisLine' | 'axisFontSize'>,
   opts: ScaleCanvasOptions | undefined,
 ): AxisStyle {
-  const size = opts?.fontSize === undefined
-    ? theme.axisFontSize ?? 11
-    : clamp(Math.round(opts.fontSize), SCALE_FONT_MIN, SCALE_FONT_MAX);
+  const size = opts?.fontSize === undefined ? (theme.axisFontSize ?? 11) : clamp(Math.round(opts.fontSize), SCALE_FONT_MIN, SCALE_FONT_MAX);
   return {
     textColor: opts?.textColor ?? theme.axisText,
     lineColor: opts?.lineColor ?? theme.axisLine,

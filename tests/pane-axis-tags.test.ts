@@ -17,15 +17,20 @@ import type { Op, RecordingContext } from './helpers/fake-ctx';
 import type { SeriesStyle } from '../src/render/series-style';
 
 const charts: Chart[] = [];
-afterEach(() => { charts.splice(0).forEach((chart) => chart.destroy()); });
+afterEach(() => {
+  charts.splice(0).forEach((chart) => chart.destroy());
+});
 
 /** Five-minute bars from a random walk that runs up into the close, so RSI ends high. */
 function bars(count: number): { time: number; open: number; high: number; low: number; close: number }[] {
-  let s = 4242, price = 1840, vol = 1.2;
+  let s = 4242,
+    price = 1840,
+    vol = 1.2;
   const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
   return Array.from({ length: count }, (_, i) => {
     vol = Math.max(0.4, Math.min(6, vol * (0.9 + rnd() * 0.22)));
-    const open = price, close = open + (rnd() - 0.5) * 2 * vol + (i > count - 30 ? 1.1 : 0);
+    const open = price,
+      close = open + (rnd() - 0.5) * 2 * vol + (i > count - 30 ? 1.1 : 0);
     price = close;
     return { time: 1_758_000_000 + i * 300, open, high: Math.max(open, close) + rnd() * vol, low: Math.min(open, close) - rnd() * vol, close };
   });
@@ -38,8 +43,18 @@ function mount(axisChrome?: AxisChromeOptions, style?: Partial<SeriesStyle>): Ch
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as HTMLElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, theme: darkTheme,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    theme: darkTheme,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     axisChrome,
   });
   charts.push(chart);
@@ -55,11 +70,13 @@ function repaint(chart: Chart): void {
   for (const pane of chart.panes()) (pane.base.ctx as unknown as RecordingContext).ops.length = 0;
   chart.invalidate((m) => m.invalidateGlobal(3));
 }
-const texts = (chart: Chart, pane: number): string[] => ops(chart, pane).filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
+const texts = (chart: Chart, pane: number): string[] =>
+  ops(chart, pane)
+    .filter((o) => o.type === 'fillText')
+    .map((o) => o.text ?? '');
 const CLOCK = /^\d\d:\d\d:\d\d$/;
 /** The fills in the axis strip of a pane `plotWidth` px wide: its tags. */
-const tagFills = (chart: Chart, pane: number): Op[] =>
-  ops(chart, pane).filter((o) => o.type === 'fillRect' && o.args[0] >= chart.timeScale.width);
+const tagFills = (chart: Chart, pane: number): Op[] => ops(chart, pane).filter((o) => o.type === 'fillRect' && o.args[0] >= chart.timeScale.width);
 
 describe('the bar countdown', () => {
   it('rides on the price pane tag and not on a study pane tag', () => {

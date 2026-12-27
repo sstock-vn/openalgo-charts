@@ -15,7 +15,6 @@
  * - every comment in src that announces an old form kept beside a new one is
  *   classified, so a shim nobody listed fails here instead of passing quietly.
  */
-/// <reference types="vite/client" />
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { ESLint } from 'eslint';
@@ -32,9 +31,11 @@ const at = (rel: string): string => ROOT + rel;
 const RULE = 'oac/deprecation-version';
 
 type Sources = Record<string, string>;
-const SOURCES = (import.meta as unknown as {
-  glob(pattern: string, options: { query: string; import: string; eager: true }): Sources;
-}).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true });
+const SOURCES = (
+  import.meta as unknown as {
+    glob(pattern: string, options: { query: string; import: string; eager: true }): Sources;
+  }
+).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true });
 
 const [MAJOR] = pkg.version.split('.').map(Number);
 const NEXT = `${MAJOR + 1}.0.0`;
@@ -46,9 +47,10 @@ const NEXT = `${MAJOR + 1}.0.0`;
  */
 function compilerTags(doc: string): string[] {
   const source = ts.createSourceFile('probe.ts', `${doc}\nfunction probe() {}\n`, ts.ScriptTarget.Latest, true);
-  return ts.getJSDocTags(source.statements[0])
-    .filter(tag => tag.tagName.text === 'deprecated')
-    .map(tag => ts.getTextOfJSDocComment(tag.comment) ?? '');
+  return ts
+    .getJSDocTags(source.statements[0])
+    .filter((tag) => tag.tagName.text === 'deprecated')
+    .map((tag) => ts.getTextOfJSDocComment(tag.comment) ?? '');
 }
 
 describe('the deprecation lint rule', () => {
@@ -57,7 +59,7 @@ describe('the deprecation lint rule', () => {
   /** Lint `code` as if it lived at `file`; return what the deprecation rule says. */
   async function problems(code: string, file = 'src/core/probe.ts'): Promise<string[]> {
     const [result] = await eslint.lintText(code, { filePath: at(file) });
-    return result.messages.filter(m => m.ruleId === RULE).map(m => m.message);
+    return result.messages.filter((m) => m.ruleId === RULE).map((m) => m.message);
   }
 
   it('rejects a tag that names no removal release', async () => {
@@ -86,26 +88,12 @@ describe('the deprecation lint rule', () => {
   });
 
   it('reads a removal clause that wraps between its words', async () => {
-    const code = [
-      '/**',
-      ' * @deprecated Since 1.0.0, and removed',
-      ` *   in ${NEXT}. Use \`y\`.`,
-      ' */',
-      'export const x = 1;',
-      '',
-    ].join('\n');
+    const code = ['/**', ' * @deprecated Since 1.0.0, and removed', ` *   in ${NEXT}. Use \`y\`.`, ' */', 'export const x = 1;', ''].join('\n');
     expect(await problems(code)).toEqual([]);
   });
 
   it('does not let the version of the next tag stand in for this one', async () => {
-    const code = [
-      '/**',
-      ' * @deprecated Use `y`.',
-      ` * @see removed in ${NEXT}`,
-      ' */',
-      'export const x = 1;',
-      '',
-    ].join('\n');
+    const code = ['/**', ' * @deprecated Use `y`.', ` * @see removed in ${NEXT}`, ' */', 'export const x = 1;', ''].join('\n');
     expect(await problems(code)).toHaveLength(1);
   });
 
@@ -122,8 +110,7 @@ describe('the deprecation lint rule', () => {
 
   it('rejects a versionless tag that follows another tag on its line', async () => {
     expect(await problems('/**\n * @remarks going away @deprecated use y\n */\nexport const x = 1;\n')).toHaveLength(1);
-    expect(await problems('/**\n * @param z unused @deprecated use y\n */\nexport function x(z: number): number { return z; }\n'))
-      .toHaveLength(1);
+    expect(await problems('/**\n * @param z unused @deprecated use y\n */\nexport function x(z: number): number { return z; }\n')).toHaveLength(1);
   });
 
   it('rejects a removal inside the current major', async () => {
@@ -167,7 +154,7 @@ describe('the deprecation lint rule', () => {
       `/** {@link y} @deprecated Removed in ${NEXT}. */`,
     ];
     for (const doc of corpus) {
-      const expected = compilerTags(doc).filter(text => !/\bremoved\s+in\s+\d+\.\d+\.\d+/i.test(text)).length;
+      const expected = compilerTags(doc).filter((text) => !/\bremoved\s+in\s+\d+\.\d+\.\d+/i.test(text)).length;
       expect(await problems(`${doc}\nexport const x = 1;\n`), doc).toHaveLength(expected);
     }
   });
@@ -180,15 +167,28 @@ describe('the deprecation lint rule', () => {
 });
 
 /** One `@deprecated` tag in src: where it is, what it names, and the release it gives. */
-interface Tagged { file: string; name: string; removal: string | null }
+interface Tagged {
+  file: string;
+  name: string;
+  removal: string | null;
+}
 
 /** The declarations a tag can deprecate, each with a name a host would type. */
 const DECLARATIONS = new Set<ts.SyntaxKind>([
-  ts.SyntaxKind.FunctionDeclaration, ts.SyntaxKind.ClassDeclaration, ts.SyntaxKind.InterfaceDeclaration,
-  ts.SyntaxKind.TypeAliasDeclaration, ts.SyntaxKind.EnumDeclaration, ts.SyntaxKind.EnumMember,
-  ts.SyntaxKind.ModuleDeclaration, ts.SyntaxKind.VariableDeclaration, ts.SyntaxKind.PropertySignature,
-  ts.SyntaxKind.PropertyDeclaration, ts.SyntaxKind.MethodSignature, ts.SyntaxKind.MethodDeclaration,
-  ts.SyntaxKind.GetAccessor, ts.SyntaxKind.SetAccessor,
+  ts.SyntaxKind.FunctionDeclaration,
+  ts.SyntaxKind.ClassDeclaration,
+  ts.SyntaxKind.InterfaceDeclaration,
+  ts.SyntaxKind.TypeAliasDeclaration,
+  ts.SyntaxKind.EnumDeclaration,
+  ts.SyntaxKind.EnumMember,
+  ts.SyntaxKind.ModuleDeclaration,
+  ts.SyntaxKind.VariableDeclaration,
+  ts.SyntaxKind.PropertySignature,
+  ts.SyntaxKind.PropertyDeclaration,
+  ts.SyntaxKind.MethodSignature,
+  ts.SyntaxKind.MethodDeclaration,
+  ts.SyntaxKind.GetAccessor,
+  ts.SyntaxKind.SetAccessor,
 ]);
 
 /**
@@ -231,15 +231,20 @@ function section(heading: string): string {
 
 /** The rows of the deprecation table in COMPATIBILITY.md, as cell arrays. */
 function deprecationRows(): string[][] {
-  return section('## Deprecated APIs').split('\n')
-    .filter(line => line.startsWith('|') && !/^\|\s*-/.test(line))
+  return section('## Deprecated APIs')
+    .split('\n')
+    .filter((line) => line.startsWith('|') && !/^\|\s*-/.test(line))
     .slice(1)
-    .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
+    .map((line) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    );
 }
 
 /** The identifiers a table cell names in backticks, last segment of each. */
-const namesIn = (cell: string): string[] =>
-  [...cell.matchAll(/`([A-Za-z_$][\w$.]*)`/g)].map(m => m[1].split('.').pop() ?? '');
+const namesIn = (cell: string): string[] => [...cell.matchAll(/`([A-Za-z_$][\w$.]*)`/g)].map((m) => m[1].split('.').pop() ?? '');
 
 /**
  * Rows whose tag waits on a change to a file another stream of work owns.
@@ -284,15 +289,16 @@ describe('the compatibility shims', () => {
       ['src/core/chart.ts', 'emit'],
       ['src/core/chart-events.ts', 'priceAxisMoved'],
     ];
-    const found = tagged.map(t => `${t.file}#${t.name}`);
+    const found = tagged.map((t) => `${t.file}#${t.name}`);
     expect(found).toEqual(expect.arrayContaining(shims.map(([file, name]) => `${file}#${name}`)));
   });
 
   it('are each listed in COMPATIBILITY.md with the release the tag gives', () => {
     const rows = deprecationRows();
     expect(rows.length).toBeGreaterThan(0);
-    const unlisted = tagged.filter(t => !rows.some(row =>
-      row[1]?.includes(t.file) && new RegExp(`\\b${t.name}\\b`).test(row[0] ?? '') && row[3]?.includes(t.removal ?? '?')));
+    const unlisted = tagged.filter(
+      (t) => !rows.some((row) => row[1]?.includes(t.file) && new RegExp(`\\b${t.name}\\b`).test(row[0] ?? '') && row[3]?.includes(t.removal ?? '?')),
+    );
     expect(unlisted).toEqual([]);
   });
 
@@ -303,8 +309,8 @@ describe('the compatibility shims', () => {
       // A wire key, a union member or an event name has no declaration to carry a tag; the row says which.
       if (file === undefined || /a wire key|a union member|an event name/.test(row[1] ?? '')) continue;
       const names = namesIn(row[0] ?? '');
-      const isTagged = tagged.some(t => t.file === file && names.includes(t.name));
-      const isPending = PENDING_TAGS.some(p => p.file === file && names.includes(p.name));
+      const isTagged = tagged.some((t) => t.file === file && names.includes(t.name));
+      const isPending = PENDING_TAGS.some((p) => p.file === file && names.includes(p.name));
       if (!isTagged && !isPending) untagged.push(row[0] ?? '');
     }
     expect(untagged).toEqual([]);
@@ -316,9 +322,17 @@ describe('the compatibility shims', () => {
     // declaration, not the string a host passes to `on`, so the table and the
     // event pages have to say so themselves. The engine emits through `_emit`.
     const emitted = (node: ts.Node, out: string[]): string[] => {
-      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && /^_?emit$/.test(node.expression.name.text)
-        && node.arguments[0] !== undefined && ts.isStringLiteral(node.arguments[0])) out.push(node.arguments[0].text);
-      ts.forEachChild(node, child => { emitted(child, out); });
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        /^_?emit$/.test(node.expression.name.text) &&
+        node.arguments[0] !== undefined &&
+        ts.isStringLiteral(node.arguments[0])
+      )
+        out.push(node.arguments[0].text);
+      ts.forEachChild(node, (child) => {
+        emitted(child, out);
+      });
       return out;
     };
     const fromDeprecated = new Set<string>();
@@ -328,7 +342,7 @@ describe('the compatibility shims', () => {
       const source = ts.createSourceFile(key, text, ts.ScriptTarget.Latest, true);
       const visit = (node: ts.Node): void => {
         if (ts.isMethodDeclaration(node) || ts.isFunctionDeclaration(node)) {
-          const deprecated = ts.getJSDocTags(node).some(tag => tag.tagName.text === 'deprecated');
+          const deprecated = ts.getJSDocTags(node).some((tag) => tag.tagName.text === 'deprecated');
           for (const name of emitted(node, [])) (deprecated ? fromDeprecated : fromOthers).add(name);
           return;
         }
@@ -336,18 +350,20 @@ describe('the compatibility shims', () => {
       };
       visit(source);
     }
-    const onlyDeprecated = [...fromDeprecated].filter(name => !fromOthers.has(name));
+    const onlyDeprecated = [...fromDeprecated].filter((name) => !fromOthers.has(name));
     expect(onlyDeprecated).toContain('priceAxisMoved');
     const rows = deprecationRows();
     /** The table row an events page gives `name`, by its first cell. */
-    const rowOf = (text: string, name: string): string | undefined =>
-      text.split('\n').find(line => line.startsWith(`| \`${name}\` |`));
+    const rowOf = (text: string, name: string): string | undefined => text.split('\n').find((line) => line.startsWith(`| \`${name}\` |`));
     for (const name of onlyDeprecated) {
       // The release the table names, a later major than this one: the pages say the same.
-      const row = rows.find(r => namesIn(r[0] ?? '').includes(name) && /an event name/.test(r[1] ?? ''));
+      const row = rows.find((r) => namesIn(r[0] ?? '').includes(name) && /an event name/.test(r[1] ?? ''));
       expect(row, name).toBeDefined();
       expect(Number((row![3] ?? '').split('.')[0]), name).toBeGreaterThan(MAJOR);
-      for (const [page, text] of [['events-and-state.md', skillEvents], ['events.mdx', siteEvents]] as const) {
+      for (const [page, text] of [
+        ['events-and-state.md', skillEvents],
+        ['events.mdx', siteEvents],
+      ] as const) {
         expect(rowOf(text, name), `${name} in ${page}`).toContain(`Deprecated, removed in ${row![3]}`);
       }
     }
@@ -355,9 +371,12 @@ describe('the compatibility shims', () => {
 
   it('wait on another change only while the tag is still missing', () => {
     for (const p of PENDING_TAGS) {
-      const now = tagged.some(t => t.file === p.file && t.name === p.name);
+      const now = tagged.some((t) => t.file === p.file && t.name === p.name);
       expect(now, `${p.file}#${p.name} is tagged now: drop it from PENDING_TAGS`).toBe(false);
-      expect(deprecationRows().some(row => row[1]?.includes(p.file) && namesIn(row[0] ?? '').includes(p.name)), p.name).toBe(true);
+      expect(
+        deprecationRows().some((row) => row[1]?.includes(p.file) && namesIn(row[0] ?? '').includes(p.name)),
+        p.name,
+      ).toBe(true);
     }
   });
 });
@@ -368,7 +387,8 @@ describe('the compatibility shims', () => {
  * noticed; each must be classified in {@link CLASSIFIED}, so a new one fails
  * here until it is recorded as deprecated, kept, undecided or internal.
  */
-const COMPAT_MARKER = /\bpredat(?:e|es|ing) `|\bshipped under\b|\bold name\b|\blegacy (?:names?|topic)\b|\bpublic API since\b|\bkept for (?:hosts|the published surface)\b|\bretained so\b|\bback-?compat|\btyped against either\b/i;
+const COMPAT_MARKER =
+  /\bpredat(?:e|es|ing) `|\bshipped under\b|\bold name\b|\blegacy (?:names?|topic)\b|\bpublic API since\b|\bkept for (?:hosts|the published surface)\b|\bretained so\b|\bback-?compat|\btyped against either\b/i;
 
 interface Classified {
   file: string;
@@ -384,23 +404,38 @@ const CLASSIFIED: readonly Classified[] = [
   { file: 'src/core/chart.ts', line: /`rendererKind` shipped under/, status: 'deprecated', name: '`Chart.renderer`' },
   { file: 'src/core/chart-input.ts', line: /flat flags predate `modifiers`/, status: 'deprecated', name: '`shiftKey`' },
   { file: 'src/core/chart-input.ts', line: /typed against either/, status: 'deprecated', name: '`shiftKey`' },
-  { file: 'src/core/chart-input.ts', line: /`subscribeClick` stays hit-only/, status: 'internal',
-    name: 'the behaviour of a current helper beside the richer click event, not an older form of anything' },
-  { file: 'src/draw/controller.ts', line: /predating `setPlacementMode`/, status: 'internal',
-    name: 'a guard for a draw tier loaded beside an older base bundle; nothing public is kept' },
+  {
+    file: 'src/core/chart-input.ts',
+    line: /`subscribeClick` stays hit-only/,
+    status: 'internal',
+    name: 'the behaviour of a current helper beside the richer click event, not an older form of anything',
+  },
+  {
+    file: 'src/draw/controller.ts',
+    line: /predating `setPlacementMode`/,
+    status: 'internal',
+    name: 'a guard for a draw tier loaded beside an older base bundle; nothing public is kept',
+  },
   { file: 'src/feed/openalgo-trade.ts', line: /kept for the published surface/, status: 'deprecated', name: '`mapOrder`' },
   { file: 'src/feed/openalgo-ws.ts', line: /learned the old name/, status: 'deprecated', name: '`depth_level`' },
   { file: 'src/feed/openalgo-ws.ts', line: /legacy topic identity/, status: 'kept', name: '`topic`' },
   { file: 'src/feed/time.ts', line: /public API since/, status: 'kept', name: '`utcSecondsToIstParts`' },
   { file: 'src/model/indicator-instance.ts', line: /hosts predating `lineStyle`/, status: 'deprecated', name: '`level.dashed`' },
   { file: 'src/model/indicator-instance.ts', line: /`dashed` predates `lineStyle`/, status: 'kept', name: '`dashed`' },
-  { file: 'src/widget/localization.ts', line: /Retained so existing host translation catalogs/, status: 'deprecated',
-    name: 'Enter a valid expiry date and time in UTC' },
+  {
+    file: 'src/widget/localization.ts',
+    line: /Retained so existing host translation catalogs/,
+    status: 'deprecated',
+    name: 'Enter a valid expiry date and time in UTC',
+  },
   // One comment keeps several keys; each deprecation it covers is named, so a missing row fails.
-  { file: 'src/widget/localization.ts', line: /Retained so existing host translation catalogs/, status: 'deprecated',
-    name: 'Widget message keys "Dark" and "Light"' },
-  { file: 'src/widget/localization.ts', line: /catalogs written for the armed wording/, status: 'deprecated',
-    name: 'Keep tool armed' },
+  {
+    file: 'src/widget/localization.ts',
+    line: /Retained so existing host translation catalogs/,
+    status: 'deprecated',
+    name: 'Widget message keys "Dark" and "Light"',
+  },
+  { file: 'src/widget/localization.ts', line: /catalogs written for the armed wording/, status: 'deprecated', name: 'Keep tool armed' },
 ];
 
 /** Where COMPATIBILITY.md records each status. */
@@ -413,33 +448,35 @@ const SECTION_FOR: Record<Exclude<Classified['status'], 'internal'>, string> = {
 describe('the compatibility inventory', () => {
   const marked = Object.entries(SOURCES).flatMap(([key, text]) => {
     const file = key.replace(/^\.\.\//, '');
-    return text.split('\n').filter(line => COMPAT_MARKER.test(line)).map(line => ({ file, line: line.trim() }));
+    return text
+      .split('\n')
+      .filter((line) => COMPAT_MARKER.test(line))
+      .map((line) => ({ file, line: line.trim() }));
   });
 
   it('classifies every comment that marks an old form kept beside a new one', () => {
-    const unclassified = marked.filter(m => !CLASSIFIED.some(c => c.file === m.file && c.line.test(m.line)));
+    const unclassified = marked.filter((m) => !CLASSIFIED.some((c) => c.file === m.file && c.line.test(m.line)));
     expect(unclassified).toEqual([]);
   });
 
   it('holds no classification the code no longer marks', () => {
-    const stale = CLASSIFIED.filter(c => !marked.some(m => m.file === c.file && c.line.test(m.line)));
+    const stale = CLASSIFIED.filter((c) => !marked.some((m) => m.file === c.file && c.line.test(m.line)));
     expect(stale).toEqual([]);
   });
 
   it('names each deprecated, kept or undecided form in its part of COMPATIBILITY.md', () => {
-    const missing = CLASSIFIED
-      .filter(c => c.status !== 'internal')
-      .filter(c => !section(SECTION_FOR[c.status as Exclude<Classified['status'], 'internal'>]).includes(c.name))
-      .map(c => `${c.status}: ${c.name}`);
+    const missing = CLASSIFIED.filter((c) => c.status !== 'internal')
+      .filter((c) => !section(SECTION_FOR[c.status as Exclude<Classified['status'], 'internal'>]).includes(c.name))
+      .map((c) => `${c.status}: ${c.name}`);
     expect(missing).toEqual([]);
   });
 
   it('lists every IST helper among the forms kept on purpose', () => {
     // The helpers above the zone-aware divider are the IST special case.
     const istPart = timeSource.split('// Zone-aware time')[0];
-    const helpers = [...istPart.matchAll(/^export (?:function|const|interface) (\w*(?:Ist|IST)\w*)/gm)].map(m => m[1]);
+    const helpers = [...istPart.matchAll(/^export (?:function|const|interface) (\w*(?:Ist|IST)\w*)/gm)].map((m) => m[1]);
     expect(helpers.length).toBeGreaterThan(5);
     const kept = section('### Kept on purpose');
-    expect(helpers.filter(name => !kept.includes(`\`${name}\``))).toEqual([]);
+    expect(helpers.filter((name) => !kept.includes(`\`${name}\``))).toEqual([]);
   });
 });

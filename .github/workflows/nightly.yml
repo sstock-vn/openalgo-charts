@@ -33,12 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         with:
           name: nightly-dist
@@ -53,11 +52,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: nightly-dist
@@ -72,7 +70,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/soak
-          npm run soak 2>&1 | tee artifacts/soak/soak.txt
+          bun run soak 2>&1 | tee artifacts/soak/soak.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: always()
         with:
@@ -88,21 +86,20 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: nightly-dist
           path: dist/
-      - run: npx playwright install --with-deps chromium
+      - run: bun run playwright install --with-deps chromium
       - name: Thirty minutes of the default live workload
         # docs/browser-endurance.md: two charts, 2,000 bars each, ten forming-
         # bar updates a second, five studies, every gate in
         # scripts/browser-endurance-metrics.mjs. The report is kept pass or fail.
-        run: node scripts/browser-endurance.mjs --duration-seconds 1800 --sample-seconds 30 --output "$RUNNER_TEMP/p3-nightly-endurance"
+        run: bun scripts/browser-endurance.mjs --duration-seconds 1800 --sample-seconds 30 --output "$RUNNER_TEMP/p3-nightly-endurance"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: always()
         with:
@@ -118,18 +115,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: nightly-dist
           path: dist/
-      - run: npx playwright install --with-deps chromium
+      - run: bun run playwright install --with-deps chromium
       - name: Frame budgets at 10k, 50k and 200k bars, canvas2d and WebGL
-        run: npm run bench:render -- --reporter=line
+        run: bun run bench:render --reporter=line
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: always()
         with:
@@ -147,37 +143,31 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 22
-          cache: npm
+          bun-version-file: package.json
       - name: Prepare the requested candidate version without a commit or tag
         env:
           RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
-          node --input-type=module <<'NODE'
+          bun run - <<'JS'
           import assert from 'node:assert/strict';
           import { readFileSync, writeFileSync } from 'node:fs';
           const requested = process.env.RELEASE_VERSION;
           assert.match(requested, /^\d+\.\d+\.\d+$/);
-          for (const file of ['package.json', 'package-lock.json']) {
-            const data = JSON.parse(readFileSync(file, 'utf8'));
-            data.version = requested;
-            if (file === 'package-lock.json') data.packages[''].version = requested;
-            writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
-          }
+          const data = JSON.parse(readFileSync('package.json', 'utf8'));
+          data.version = requested;
+          writeFileSync('package.json', JSON.stringify(data, null, 2) + '\n');
           const file = 'src/version.ts';
           const source = readFileSync(file, 'utf8');
           assert.match(source, /export const VERSION = '[^']+';/);
           writeFileSync(file, source.replace(/export const VERSION = '[^']+';/, `export const VERSION = '${requested}';`));
-          NODE
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
+          JS
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run playwright install --with-deps chromium
       - name: Measure both builds alone with the existing runner budgets
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-        run: npm run bench:release
+        run: bun run bench:release
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: always()
         with:

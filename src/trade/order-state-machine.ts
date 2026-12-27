@@ -10,25 +10,9 @@
  *   any non-terminal -reconnectAbsent-> stale
  */
 export type ClientOrderState =
-  | 'pending_place'
-  | 'working'
-  | 'partial'
-  | 'filled'
-  | 'modify_pending'
-  | 'cancel_pending'
-  | 'rejected'
-  | 'cancelled'
-  | 'stale';
+  'pending_place' | 'working' | 'partial' | 'filled' | 'modify_pending' | 'cancel_pending' | 'rejected' | 'cancelled' | 'stale';
 
-export type OrderEvent =
-  | 'ack'
-  | 'partialFill'
-  | 'fill'
-  | 'reject'
-  | 'submitModify'
-  | 'submitCancel'
-  | 'cancelled'
-  | 'reconnectAbsent';
+export type OrderEvent = 'ack' | 'partialFill' | 'fill' | 'reject' | 'submitModify' | 'submitCancel' | 'cancelled' | 'reconnectAbsent';
 
 const TERMINAL: ReadonlySet<ClientOrderState> = new Set(['filled', 'cancelled', 'rejected', 'stale']);
 
@@ -42,8 +26,24 @@ const TRANSITIONS: Record<ClientOrderState, Partial<Record<OrderEvent, ClientOrd
   // already accepted (an AMO the exchange refuses at open, an RMS square-off).
   // Without the edge, an authoritative "rejected" left `state` reading working
   // while `brokerStatus` said otherwise, and the row never settled.
-  working: { partialFill: 'partial', fill: 'filled', reject: 'rejected', submitModify: 'modify_pending', submitCancel: 'cancel_pending', cancelled: 'cancelled', reconnectAbsent: 'stale' },
-  partial: { partialFill: 'partial', fill: 'filled', reject: 'rejected', submitModify: 'modify_pending', submitCancel: 'cancel_pending', cancelled: 'cancelled', reconnectAbsent: 'stale' },
+  working: {
+    partialFill: 'partial',
+    fill: 'filled',
+    reject: 'rejected',
+    submitModify: 'modify_pending',
+    submitCancel: 'cancel_pending',
+    cancelled: 'cancelled',
+    reconnectAbsent: 'stale',
+  },
+  partial: {
+    partialFill: 'partial',
+    fill: 'filled',
+    reject: 'rejected',
+    submitModify: 'modify_pending',
+    submitCancel: 'cancel_pending',
+    cancelled: 'cancelled',
+    reconnectAbsent: 'stale',
+  },
   modify_pending: { ack: 'working', reject: 'working', fill: 'filled', partialFill: 'partial', cancelled: 'cancelled', reconnectAbsent: 'stale' },
   cancel_pending: { cancelled: 'cancelled', reject: 'working', fill: 'filled', reconnectAbsent: 'stale' },
   // terminal states accept nothing

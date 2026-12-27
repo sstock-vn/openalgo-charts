@@ -1,15 +1,35 @@
 import {
-  getIndicator, parsePaneState, registeredIndicators,
-  type Chart, type ChartRestoreOptions, type IndicatorDescriptor, type IndicatorState, type IndicatorStudySource,
-  type PaneState, type PriceScaleId, type PriceScaleState,
+  getIndicator,
+  parsePaneState,
+  registeredIndicators,
+  type Chart,
+  type ChartRestoreOptions,
+  type IndicatorDescriptor,
+  type IndicatorState,
+  type IndicatorStudySource,
+  type PaneState,
+  type PriceScaleId,
+  type PriceScaleState,
 } from '@sstock/charts';
 import {
-  hostOwnedStudy, MAX_PANE_SLOT, parseIndicatorStates, parseIndicatorTemplatePayload, releaseScaleOwner,
-  type IndicatorTemplateInput, type IndicatorTemplateLayout, type IndicatorTemplatePayload, type IndicatorTemplatePlotBinding,
+  hostOwnedStudy,
+  MAX_PANE_SLOT,
+  parseIndicatorStates,
+  parseIndicatorTemplatePayload,
+  releaseScaleOwner,
+  type IndicatorTemplateInput,
+  type IndicatorTemplateLayout,
+  type IndicatorTemplatePayload,
+  type IndicatorTemplatePlotBinding,
 } from './documents';
 import { choice, readJson, record, WorkspaceDocumentError } from './json';
 import {
-  checkPlanned, fromTemplatePane, planIndicatorTemplate, remapTemplateIndicatorIds, toTemplatePane, type IndicatorTemplateMode,
+  checkPlanned,
+  fromTemplatePane,
+  planIndicatorTemplate,
+  remapTemplateIndicatorIds,
+  toTemplatePane,
+  type IndicatorTemplateMode,
 } from './templates';
 
 export interface IndicatorTemplateApplyOptions {
@@ -62,7 +82,9 @@ function templateOrder<T>(items: readonly T[], primary: number): [T, ...T[]] {
 /** A template-order pane list back in chart order, the price pane at `primary`. */
 function chartOrder<T>(items: readonly T[], primary: number): T[] {
   const out: T[] = [];
-  items.forEach((item, slot) => { out[fromTemplatePane(slot, primary)] = item; });
+  items.forEach((item, slot) => {
+    out[fromTemplatePane(slot, primary)] = item;
+  });
   return out;
 }
 
@@ -73,22 +95,30 @@ function chartOrder<T>(items: readonly T[], primary: number): T[] {
  * studies captures the same portable document as one whose price pane is on top.
  */
 export function captureIndicatorTemplate(chart: Chart): IndicatorTemplatePayload {
-  const state = chart.getState(), visual = state.panes;
+  const state = chart.getState(),
+    visual = state.panes;
   if (!visual?.length) throw new WorkspaceDocumentError('Cannot capture a destroyed chart');
-  const primary = chart.primaryPaneIndex(), panes = templateOrder(visual, primary);
+  const primary = chart.primaryPaneIndex(),
+    panes = templateOrder(visual, primary);
   const plots: IndicatorTemplatePlotBinding[] = [];
-  for (const instance of chart.indicators()) for (const plot of getIndicator(instance.indicatorId).plots) {
-    const handle = instance.series(plot.key), scaleId = instance.plotPriceScaleId(plot.key);
-    if (!handle || chart.seriesType(handle) === null || scaleId === null) {
-      throw new WorkspaceDocumentError('Cannot capture a removed indicator plot');
+  for (const instance of chart.indicators())
+    for (const plot of getIndicator(instance.indicatorId).plots) {
+      const handle = instance.series(plot.key),
+        scaleId = instance.plotPriceScaleId(plot.key);
+      if (!handle || chart.seriesType(handle) === null || scaleId === null) {
+        throw new WorkspaceDocumentError('Cannot capture a removed indicator plot');
+      }
+      plots.push({
+        instanceId: instance.id,
+        plotKey: plot.key,
+        paneIndex: plot.overlay === true ? 0 : toTemplatePane(instance.paneIndex, primary),
+        scaleId,
+      });
     }
-    plots.push({ instanceId: instance.id, plotKey: plot.key,
-      paneIndex: plot.overlay === true ? 0 : toTemplatePane(instance.paneIndex, primary), scaleId });
-  }
   const layout: IndicatorTemplateLayout = { panes, plots };
   const id = primaryId(chart, primary, panes[0]);
   if (id !== undefined) layout.primaryScaleId = id;
-  const indicators = (state.indicators ?? []).map(study => ({ ...study, paneIndex: toTemplatePane(study.paneIndex, primary) }));
+  const indicators = (state.indicators ?? []).map((study) => ({ ...study, paneIndex: toTemplatePane(study.paneIndex, primary) }));
   return parseIndicatorTemplatePayload({ indicators, layout });
 }
 
@@ -96,28 +126,35 @@ function validateBindings(studies: readonly IndicatorState[], layout: IndicatorT
   const byStudy = new Map<string, IndicatorTemplatePlotBinding[]>();
   for (const binding of layout.plots) {
     const group = byStudy.get(binding.instanceId) ?? [];
-    group.push(binding); byStudy.set(binding.instanceId, group);
+    group.push(binding);
+    byStudy.set(binding.instanceId, group);
   }
   for (const study of studies) {
-    const descriptor = getIndicator(study.indicatorId), bindings = byStudy.get(study.instanceId!) ?? [];
-    const inputs = descriptor.inputs.filter(input => input.type === 'source'
-      && typeof (Object.prototype.hasOwnProperty.call(study.settings, input.key) ? study.settings[input.key] : input.default) !== 'string');
+    const descriptor = getIndicator(study.indicatorId),
+      bindings = byStudy.get(study.instanceId!) ?? [];
+    const inputs = descriptor.inputs.filter(
+      (input) =>
+        input.type === 'source' &&
+        typeof (Object.prototype.hasOwnProperty.call(study.settings, input.key) ? study.settings[input.key] : input.default) !== 'string',
+    );
     const declared = new Set(study.studyInputs ?? []);
-    if (inputs.length !== declared.size || inputs.some(input => !declared.has(input.key)
-      || input.type !== 'source' || input.allowStudyOutputs !== true)) {
+    if (
+      inputs.length !== declared.size ||
+      inputs.some((input) => !declared.has(input.key) || input.type !== 'source' || input.allowStudyOutputs !== true)
+    ) {
       throw new WorkspaceDocumentError('Template dependency metadata disagrees with its source inputs');
     }
     for (const key of declared) {
       const reference = study.settings[key] as IndicatorStudySource;
-      const producer = studies.find(candidate => candidate.instanceId === reference.instanceId)!;
-      const selected = getIndicator(producer.indicatorId).plots.filter(plot => plot.key === reference.plotKey);
+      const producer = studies.find((candidate) => candidate.instanceId === reference.instanceId)!;
+      const selected = getIndicator(producer.indicatorId).plots.filter((plot) => plot.key === reference.plotKey);
       if (selected.length !== 1 || selected[0]!.ohlc !== undefined) {
         throw new WorkspaceDocumentError('Template study source must identify one declared scalar plot');
       }
     }
     if (bindings.length !== descriptor.plots.length) throw new WorkspaceDocumentError('Template needs every declared plot binding');
     for (const binding of bindings) {
-      const plot = descriptor.plots.find(item => item.key === binding.plotKey);
+      const plot = descriptor.plots.find((item) => item.key === binding.plotKey);
       if (!plot || binding.paneIndex !== (plot.overlay === true ? 0 : study.paneIndex)) {
         throw new WorkspaceDocumentError('Template plot key or pane disagrees with its descriptor');
       }
@@ -128,14 +165,15 @@ function validateBindings(studies: readonly IndicatorState[], layout: IndicatorT
 }
 
 function validateFills(descriptor: IndicatorDescriptor, study: IndicatorState, bindings: readonly IndicatorTemplatePlotBinding[]): void {
-  const firstLocal = descriptor.plots.find(plot => plot.overlay !== true);
-  const local = firstLocal ? bindings.find(binding => binding.plotKey === firstLocal.key)!.scaleId : study.priceScaleId ?? 'right';
+  const firstLocal = descriptor.plots.find((plot) => plot.overlay !== true);
+  const local = firstLocal ? bindings.find((binding) => binding.plotKey === firstLocal.key)!.scaleId : (study.priceScaleId ?? 'right');
   for (const fill of descriptor.fills ?? []) {
     const pane = fill.overlay === true ? 0 : study.paneIndex;
     // `between` is a pair, so there are two endpoints.
-    const endpoints = fill.between.map(key => bindings.find(binding => binding.plotKey === key)
-      ?? { paneIndex: pane, scaleId: fill.overlay === true ? 'right' : local });
-    if (endpoints.some(endpoint => endpoint.paneIndex !== pane) || endpoints[0]!.scaleId !== endpoints[1]!.scaleId) {
+    const endpoints = fill.between.map(
+      (key) => bindings.find((binding) => binding.plotKey === key) ?? { paneIndex: pane, scaleId: fill.overlay === true ? 'right' : local },
+    );
+    if (endpoints.some((endpoint) => endpoint.paneIndex !== pane) || endpoints[0]!.scaleId !== endpoints[1]!.scaleId) {
       throw new WorkspaceDocumentError('Template fill endpoints must share their pane and scale');
     }
   }
@@ -143,13 +181,15 @@ function validateFills(descriptor: IndicatorDescriptor, study: IndicatorState, b
 
 /** Panes holding host series, in template slots. */
 function hostPanes(chart: Chart): Set<number> {
-  const counts = chart.panes().map(pane => pane.series().length), primary = chart.primaryPaneIndex();
-  for (const instance of chart.indicators()) for (const plot of getIndicator(instance.indicatorId).plots) {
-    const handle = instance.series(plot.key);
-    // A study's pane, and the price pane, are both panes of the chart that `counts` lists.
-    if (handle && chart.seriesType(handle) !== null) counts[plot.overlay === true ? primary : instance.paneIndex]!--;
-  }
-  return new Set(counts.flatMap((count, index) => count > 0 ? [toTemplatePane(index, primary)] : []));
+  const counts = chart.panes().map((pane) => pane.series().length),
+    primary = chart.primaryPaneIndex();
+  for (const instance of chart.indicators())
+    for (const plot of getIndicator(instance.indicatorId).plots) {
+      const handle = instance.series(plot.key);
+      // A study's pane, and the price pane, are both panes of the chart that `counts` lists.
+      if (handle && chart.seriesType(handle) !== null) counts[plot.overlay === true ? primary : instance.paneIndex]!--;
+    }
+  return new Set(counts.flatMap((count, index) => (count > 0 ? [toTemplatePane(index, primary)] : [])));
 }
 
 function defaultScale(): PriceScaleState {
@@ -162,17 +202,22 @@ function copiedScale(source: PriceScaleState, owners: ReadonlyMap<string, string
     if (scale.indicatorRange) scale.indicatorRange.instanceId = owners.get(scale.indicatorRange.instanceId)!;
   } else {
     scale.autoScale = true;
-    delete scale.range; delete scale.ratioLock;
-    if (scale.indicatorRange) { delete scale.indicatorRange; delete scale.fixedRange; }
+    delete scale.range;
+    delete scale.ratioLock;
+    if (scale.indicatorRange) {
+      delete scale.indicatorRange;
+      delete scale.fixedRange;
+    }
   }
   return scale;
 }
 
 function clearOutgoingOwners(panes: PaneState[], outgoing: ReadonlySet<string>): void {
-  for (const pane of panes) for (const [, scale] of scaleEntries(pane)) {
-    const owner = scale.indicatorRange;
-    if (owner && outgoing.has(owner.instanceId)) releaseScaleOwner(scale);
-  }
+  for (const pane of panes)
+    for (const [, scale] of scaleEntries(pane)) {
+      const owner = scale.indicatorRange;
+      if (owner && outgoing.has(owner.instanceId)) releaseScaleOwner(scale);
+    }
 }
 
 /**
@@ -183,8 +228,12 @@ function clearOutgoingOwners(panes: PaneState[], outgoing: ReadonlySet<string>):
  * study panes take the slots around it in order. When that slot is not 0 the
  * plan carries it as `primaryPane`, and lists the destination's panes.
  */
-export function planIndicatorTemplateState(chart: Chart, incoming: IndicatorTemplateInput, mode: IndicatorTemplateMode,
-  options: IndicatorTemplateApplyOptions = {}): IndicatorTemplatePlan {
+export function planIndicatorTemplateState(
+  chart: Chart,
+  incoming: IndicatorTemplateInput,
+  mode: IndicatorTemplateMode,
+  options: IndicatorTemplateApplyOptions = {},
+): IndicatorTemplatePlan {
   if (mode !== 'replace' && mode !== 'append') throw new WorkspaceDocumentError('Unsupported indicator template mode');
   const primary = chart.primaryPaneIndex();
   const plan = planTemplateOrder(chart, incoming, mode, options, primary);
@@ -192,12 +241,17 @@ export function planIndicatorTemplateState(chart: Chart, incoming: IndicatorTemp
   // Back to the chart's order. Only a chart whose price pane moved gets here, so
   // a chart with its price pane on top receives exactly the plan it always did.
   const out: IndicatorTemplatePlan = {
-    indicators: plan.indicators.map(study => ({ ...study, paneIndex: fromTemplatePane(study.paneIndex, primary) })),
+    indicators: plan.indicators.map((study) => ({ ...study, paneIndex: fromTemplatePane(study.paneIndex, primary) })),
     panes: plan.panes ? chartOrder(plan.panes, primary) : listedPanes(chart, mode),
     primaryPane: primary,
   };
-  if (plan.restoreOptions) out.restoreOptions = { preserveScaleFormats: (plan.restoreOptions.preserveScaleFormats ?? [])
-    .map(selector => ({ ...selector, paneIndex: fromTemplatePane(selector.paneIndex, primary) })) };
+  if (plan.restoreOptions)
+    out.restoreOptions = {
+      preserveScaleFormats: (plan.restoreOptions.preserveScaleFormats ?? []).map((selector) => ({
+        ...selector,
+        paneIndex: fromTemplatePane(selector.paneIndex, primary),
+      })),
+    };
   return out;
 }
 
@@ -208,8 +262,10 @@ export function planIndicatorTemplateState(chart: Chart, incoming: IndicatorTemp
  * a layout plan does, so a new study that takes a slot does not inherit them.
  */
 function listedPanes(chart: Chart, mode: IndicatorTemplateMode): PaneState[] {
-  const state = chart.getState(), panes = (state.panes ?? []).map(pane => parsePaneState(pane));
-  if (mode === 'replace') clearOutgoingOwners(panes, new Set((state.indicators ?? []).flatMap(study => study.instanceId ? [study.instanceId] : [])));
+  const state = chart.getState(),
+    panes = (state.panes ?? []).map((pane) => parsePaneState(pane));
+  if (mode === 'replace')
+    clearOutgoingOwners(panes, new Set((state.indicators ?? []).flatMap((study) => (study.instanceId ? [study.instanceId] : []))));
   return panes;
 }
 
@@ -221,7 +277,7 @@ function listedPanes(chart: Chart, mode: IndicatorTemplateMode): PaneState[] {
 function templateSlots(additions: readonly IndicatorState[], reserved: ReadonlySet<number>, first: number): Map<number, number> {
   const paneMap = new Map<number, number>([[0, 0]]);
   let nextPane = first;
-  for (const sourcePane of [...new Set(additions.map(study => study.paneIndex).filter(index => index > 0))].sort((a, b) => a - b)) {
+  for (const sourcePane of [...new Set(additions.map((study) => study.paneIndex).filter((index) => index > 0))].sort((a, b) => a - b)) {
     while (reserved.has(nextPane)) nextPane++;
     if (nextPane > MAX_PANE_SLOT) throw new WorkspaceDocumentError('Indicator pane limit exceeded');
     paneMap.set(sourcePane, nextPane++);
@@ -234,59 +290,82 @@ function templateSlots(additions: readonly IndicatorState[], reserved: ReadonlyS
  * template's price pane to the destination's, with its scales as `copy`
  * makes them.
  */
-function copyTemplatePanes(panes: PaneState[], source: readonly PaneState[], paneMap: ReadonlyMap<number, number>,
-  copy: (pane: PaneState) => ReadonlyArray<readonly [PriceScaleId, PriceScaleState]>): void {
-  const main = panes[0]!, templateMain = source[0]!; // both sides always have a price pane (see the planner)
+function copyTemplatePanes(
+  panes: PaneState[],
+  source: readonly PaneState[],
+  paneMap: ReadonlyMap<number, number>,
+  copy: (pane: PaneState) => ReadonlyArray<readonly [PriceScaleId, PriceScaleState]>,
+): void {
+  const main = panes[0]!,
+    templateMain = source[0]!; // both sides always have a price pane (see the planner)
   for (const [sourcePane, targetPane] of paneMap) {
     if (!sourcePane) continue;
     const from = source[sourcePane]!;
-    const weight = from.weight / templateMain.weight * main.weight;
+    const weight = (from.weight / templateMain.weight) * main.weight;
     if (!(weight > 0) || !Number.isFinite(weight)) throw new WorkspaceDocumentError('Template pane weight is not representable');
     const entries = copy(from);
     // scaleEntries lists the right scale first, so a pane always has entry zero.
-    panes[targetPane] = { weight, priceScale: entries[0]![1],
-      ...(entries.length > 1 ? { scales: Object.fromEntries(entries.slice(1)) } : {}) };
+    panes[targetPane] = { weight, priceScale: entries[0]![1], ...(entries.length > 1 ? { scales: Object.fromEntries(entries.slice(1)) } : {}) };
   }
 }
 
 /** The planner proper, run with the destination read in template order. */
-function planTemplateOrder(chart: Chart, incoming: IndicatorTemplateInput, mode: IndicatorTemplateMode,
-  options: IndicatorTemplateApplyOptions, primary: number): IndicatorTemplatePlan {
+function planTemplateOrder(
+  chart: Chart,
+  incoming: IndicatorTemplateInput,
+  mode: IndicatorTemplateMode,
+  options: IndicatorTemplateApplyOptions,
+  primary: number,
+): IndicatorTemplatePlan {
   const settings = record(readJson(options), 'template apply options');
   const policy = choice(settings.scalePolicy, 'scale policy', ['copy', 'share'] as const, 'copy');
   const preserve = choice(settings.rangePolicy, 'range policy', ['auto', 'preserve'] as const, 'auto') === 'preserve';
-  const incomingState = parseIndicatorTemplatePayload(incoming), live = chart.getState();
+  const incomingState = parseIndicatorTemplatePayload(incoming),
+    live = chart.getState();
   if (!live.panes?.length) throw new WorkspaceDocumentError('Cannot plan for a destroyed chart');
-  const current = { ...live, panes: templateOrder(live.panes, primary),
-    indicators: (live.indicators ?? []).map(study => ({ ...study, paneIndex: toTemplatePane(study.paneIndex, primary) })) };
-  const available = new Set(registeredIndicators().map(item => item.id));
+  const current = {
+    ...live,
+    panes: templateOrder(live.panes, primary),
+    indicators: (live.indicators ?? []).map((study) => ({ ...study, paneIndex: toTemplatePane(study.paneIndex, primary) })),
+  };
+  const available = new Set(registeredIndicators().map((item) => item.id));
   if (!incomingState.layout) {
     return { indicators: planIndicatorTemplate(current.indicators, incomingState.indicators, mode, available, current.panes.length) };
   }
-  const layout = incomingState.layout, additions = incomingState.indicators, previous = parseIndicatorStates(current.indicators ?? []);
+  const layout = incomingState.layout,
+    additions = incomingState.indicators,
+    previous = parseIndicatorStates(current.indicators ?? []);
   // A study the host keeps from the user survives a replace, and its pane is kept out of the template's way.
-  const kept = mode === 'replace' ? previous.filter(study => hostOwnedStudy(study.policy)) : [];
+  const kept = mode === 'replace' ? previous.filter((study) => hostOwnedStudy(study.policy)) : [];
   const planned = mode === 'append' ? [...previous, ...additions] : [...kept, ...additions];
   checkPlanned(planned, available);
   const bindings = validateBindings(additions, layout);
   const reservedPanes = mode === 'replace' ? hostPanes(chart) : new Set<number>();
   for (const study of kept) if (study.paneIndex > 0) reservedPanes.add(study.paneIndex);
-  const restoreOptions: ChartRestoreOptions = { preserveScaleFormats: current.panes.flatMap((pane, paneIndex) =>
-    paneIndex === 0 || mode === 'append' || reservedPanes.has(paneIndex)
-      ? scaleEntries(pane).map(([scaleId]) => ({ paneIndex, scaleId })) : []) };
+  const restoreOptions: ChartRestoreOptions = {
+    preserveScaleFormats: current.panes.flatMap((pane, paneIndex) =>
+      paneIndex === 0 || mode === 'append' || reservedPanes.has(paneIndex) ? scaleEntries(pane).map(([scaleId]) => ({ paneIndex, scaleId })) : [],
+    ),
+  };
   if (mode === 'append' && !additions.length) return { indicators: previous, restoreOptions };
   const destinationPrimary = primaryId(chart, primary, current.panes[0]);
-  const panes = current.panes.map(pane => parsePaneState(pane));
-  if (mode === 'replace') clearOutgoingOwners(panes, new Set(previous.filter(study => !kept.includes(study))
-    .flatMap(study => study.instanceId ? [study.instanceId] : [])));
+  const panes = current.panes.map((pane) => parsePaneState(pane));
+  if (mode === 'replace')
+    clearOutgoingOwners(
+      panes,
+      new Set(previous.filter((study) => !kept.includes(study)).flatMap((study) => (study.instanceId ? [study.instanceId] : []))),
+    );
   const paneMap = templateSlots(additions, reservedPanes, mode === 'append' ? panes.length : 1);
-  const originalIds = additions.map(study => study.instanceId!);
+  const originalIds = additions.map((study) => study.instanceId!);
   const owners = remapTemplateIndicatorIds(previous, additions);
   // Parsing gave the template a pane zero and put every template study on one of
   // its panes; the destination always has its price pane. A study pane lands at
   // slot 1 or later, so `main` stays the destination's price pane.
-  const main = panes[0]!, templateMain = layout.panes[0]!;
-  copyTemplatePanes(panes, layout.panes, paneMap, pane => scaleEntries(pane).map(([id, scale]) => [id, copiedScale(scale, owners, preserve)] as const));
+  const main = panes[0]!,
+    templateMain = layout.panes[0]!;
+  copyTemplatePanes(panes, layout.panes, paneMap, (pane) =>
+    scaleEntries(pane).map(([id, scale]) => [id, copiedScale(scale, owners, preserve)] as const),
+  );
   const originalMainIds = new Set(scaleEntries(main).map(([id]) => id));
   const scaleMap = new Map<PriceScaleId, PriceScaleId>();
   const copiedColumns: { id: PriceScaleId; source: PriceScaleState }[] = [];
@@ -296,43 +375,67 @@ function planTemplateOrder(chart: Chart, incoming: IndicatorTemplateInput, mode:
     const cached = scaleMap.get(id);
     if (cached !== undefined) return cached;
     if (id === layout.primaryScaleId && destinationPrimary !== undefined) {
-      scaleMap.set(id, destinationPrimary); return destinationPrimary;
+      scaleMap.set(id, destinationPrimary);
+      return destinationPrimary;
     }
     let target = id;
     if (policy === 'copy') {
       // Only the loop over `additions` below calls this, so there is a first addition.
-      do { target = `overlay:template-scale-${additions[0]!.instanceId}-${nextScale++}`; } while (scaleState(main, target));
+      do {
+        target = `overlay:template-scale-${additions[0]!.instanceId}-${nextScale++}`;
+      } while (scaleState(main, target));
     }
     scaleMap.set(id, target);
     if (!scaleState(main, target)) {
       const source = scaleState(templateMain, id) ?? defaultScale();
       const scale = copiedScale(source, owners, preserve);
       if (target === 'right') main.priceScale = scale;
-      else { main.scales ??= {}; main.scales[target] = scale; }
-      if (policy === 'copy') copiedColumns.push({ id: target, source: { ...source,
-        placement: source.placement ?? { side: id === 'left' || id === 'right' ? id : 'hidden', order: 0 } } });
+      else {
+        main.scales ??= {};
+        main.scales[target] = scale;
+      }
+      if (policy === 'copy')
+        copiedColumns.push({
+          id: target,
+          source: { ...source, placement: source.placement ?? { side: id === 'left' || id === 'right' ? id : 'hidden', order: 0 } },
+        });
     }
     return target;
   };
   additions.forEach((study, index) => {
     // `originalIds` was mapped from `additions`, one id per study.
-    const original = originalIds[index]!, originalPane = study.paneIndex;
-    const maps = (bindings.get(original) ?? []).map(binding => [binding.plotKey, mapScale(binding.paneIndex, binding.scaleId)]);
+    const original = originalIds[index]!,
+      originalPane = study.paneIndex;
+    const maps = (bindings.get(original) ?? []).map((binding) => [binding.plotKey, mapScale(binding.paneIndex, binding.scaleId)]);
     if (maps.length) study.plotPriceScaleIds = Object.fromEntries(maps);
     if (study.priceScaleId !== undefined) study.priceScaleId = mapScale(originalPane, study.priceScaleId);
-    else if (!getIndicator(study.indicatorId).plots.some(plot => plot.overlay !== true)) study.priceScaleId = mapScale(originalPane, 'right');
+    else if (!getIndicator(study.indicatorId).plots.some((plot) => plot.overlay !== true)) study.priceScaleId = mapScale(originalPane, 'right');
     study.paneIndex = paneMap.get(originalPane)!;
     // Unplotted overlay fill columns always use the native right fallback.
     // A primary relation remap must remain representable by that same contract.
     // Every binding's plot key was written into plotPriceScaleIds just above.
-    validateFills(getIndicator(study.indicatorId), study, (bindings.get(original) ?? []).map(binding => ({ ...binding,
-      paneIndex: paneMap.get(binding.paneIndex)!, scaleId: study.plotPriceScaleIds![binding.plotKey]! })));
+    validateFills(
+      getIndicator(study.indicatorId),
+      study,
+      (bindings.get(original) ?? []).map((binding) => ({
+        ...binding,
+        paneIndex: paneMap.get(binding.paneIndex)!,
+        scaleId: study.plotPriceScaleIds![binding.plotKey]!,
+      })),
+    );
   });
   for (const side of ['left', 'right', 'hidden'] as const) {
-    let order = Math.max(-1, ...scaleEntries(main).filter(([id]) => originalMainIds.has(id))
-      .map(([id, scale]) => scale.placement ?? { side: id === 'left' || id === 'right' ? id : 'hidden', order: 0 })
-      .filter(placement => placement.side === side).map(placement => placement.order)) + 1;
-    for (const column of copiedColumns.filter(column => column.source.placement!.side === side)
+    let order =
+      Math.max(
+        -1,
+        ...scaleEntries(main)
+          .filter(([id]) => originalMainIds.has(id))
+          .map(([id, scale]) => scale.placement ?? { side: id === 'left' || id === 'right' ? id : 'hidden', order: 0 })
+          .filter((placement) => placement.side === side)
+          .map((placement) => placement.order),
+      ) + 1;
+    for (const column of copiedColumns
+      .filter((column) => column.source.placement!.side === side)
       .sort((a, b) => a.source.placement!.order - b.source.placement!.order)) {
       scaleState(main, column.id)!.placement = { side, order: order++ };
     }

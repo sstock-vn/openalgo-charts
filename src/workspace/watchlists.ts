@@ -42,7 +42,10 @@ export interface WatchlistStorage {
   write(namespace: string, catalog: WatchlistCatalog, expectedRevision: number, options?: WatchlistOperationOptions): Promise<void>;
 }
 
-export interface WatchlistRepositoryOptions { now?: () => number; id?: () => string }
+export interface WatchlistRepositoryOptions {
+  now?: () => number;
+  id?: () => string;
+}
 
 /**
  * What a watchlist panel calls, and nothing more. `WatchlistRepository`
@@ -67,7 +70,10 @@ export interface WatchlistStore {
 }
 
 export class WatchlistConflictError extends Error {
-  constructor() { super('The saved watchlists changed in another session. Reload and retry.'); this.name = 'WatchlistConflictError'; }
+  constructor() {
+    super('The saved watchlists changed in another session. Reload and retry.');
+    this.name = 'WatchlistConflictError';
+  }
 }
 
 /**
@@ -94,8 +100,11 @@ function parseList(input: Json): Watchlist {
   const source = record(input, 'watchlist');
   const createdAt = number(source.createdAt, 'createdAt', 0);
   return {
-    id: string(source.id, 'watchlist ID', 100), name: string(source.name, 'name', 120), entries: parseEntries(source.entries),
-    createdAt, updatedAt: number(source.updatedAt, 'updatedAt', createdAt),
+    id: string(source.id, 'watchlist ID', 100),
+    name: string(source.name, 'name', 120),
+    entries: parseEntries(source.entries),
+    createdAt,
+    updatedAt: number(source.updatedAt, 'updatedAt', createdAt),
   };
 }
 
@@ -104,7 +113,7 @@ export function parseWatchlistCatalog(input: unknown): WatchlistCatalog {
   const source = record(readJson(input, CATALOG), 'watchlist catalog');
   if (source.version !== 1) throw new WorkspaceDocumentError('Unsupported watchlist catalog version');
   const lists = list(source.lists, 'watchlists', MAX_LISTS).map(parseList);
-  const ids = new Set(lists.map(item => item.id));
+  const ids = new Set(lists.map((item) => item.id));
   if (ids.size !== lists.length) throw new WorkspaceDocumentError('Duplicate watchlist ID');
   const activeListId = source.activeListId === null ? null : string(source.activeListId, 'active watchlist ID', 100);
   if (activeListId !== null && !ids.has(activeListId)) throw new WorkspaceDocumentError('Active watchlist is missing');
@@ -112,7 +121,7 @@ export function parseWatchlistCatalog(input: unknown): WatchlistCatalog {
 }
 
 const emptyCatalog = (): WatchlistCatalog => ({ version: 1, revision: 0, lists: [], activeListId: null });
-const describe = (entry: WatchlistEntry): string => entry.exchange === '' ? entry.symbol : `${entry.symbol} on ${entry.exchange}`;
+const describe = (entry: WatchlistEntry): string => (entry.exchange === '' ? entry.symbol : `${entry.symbol} on ${entry.exchange}`);
 const KIND: CatalogKind<WatchlistCatalog> = { parse: parseWatchlistCatalog, conflict: () => new WatchlistConflictError() };
 
 /**
@@ -132,16 +141,22 @@ export class WatchlistRepository implements WatchlistStore {
     this._id = options.id ?? randomId;
   }
 
-  get namespace(): string { return this._catalog.namespace; }
+  get namespace(): string {
+    return this._catalog.namespace;
+  }
 
-  load(): Promise<WatchlistCatalog> { return this._catalog.load(); }
+  load(): Promise<WatchlistCatalog> {
+    return this._catalog.load();
+  }
 
-  subscribe(listener: (catalog: WatchlistCatalog) => void): () => void { return this._catalog.subscribe(listener); }
+  subscribe(listener: (catalog: WatchlistCatalog) => void): () => void {
+    return this._catalog.subscribe(listener);
+  }
 
   async createList(name: string, entries: readonly WatchlistEntry[] = [], options?: WatchlistOperationOptions): Promise<Watchlist> {
     const title = string(name, 'name', 120);
     const parsed = parseEntries(readJson(entries));
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const now = this._now();
       const doc: Watchlist = { id: this._newId(catalog), name: title, entries: parsed, createdAt: now, updatedAt: now };
       catalog.lists.push(doc);
@@ -151,61 +166,87 @@ export class WatchlistRepository implements WatchlistStore {
 
   async renameList(id: string, name: string, options?: WatchlistOperationOptions): Promise<Watchlist> {
     const title = string(name, 'name', 120);
-    return this._catalog.transact(catalog => this._touch(this._find(catalog, id), doc => { doc.name = title; }), options);
+    return this._catalog.transact(
+      (catalog) =>
+        this._touch(this._find(catalog, id), (doc) => {
+          doc.name = title;
+        }),
+      options,
+    );
   }
 
   async duplicateList(id: string, name: string, options?: WatchlistOperationOptions): Promise<Watchlist> {
     const title = string(name, 'name', 120);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const source = this._find(catalog, id);
       const now = this._now();
-      const doc: Watchlist = { id: this._newId(catalog), name: title, entries: source.entries.map(entry => ({ ...entry })), createdAt: now, updatedAt: now };
+      const doc: Watchlist = {
+        id: this._newId(catalog),
+        name: title,
+        entries: source.entries.map((entry) => ({ ...entry })),
+        createdAt: now,
+        updatedAt: now,
+      };
       catalog.lists.push(doc);
       return doc;
     }, options);
   }
 
   async removeList(id: string, options?: WatchlistOperationOptions): Promise<void> {
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const doc = this._find(catalog, id);
-      catalog.lists = catalog.lists.filter(item => item !== doc);
+      catalog.lists = catalog.lists.filter((item) => item !== doc);
       if (catalog.activeListId === doc.id) catalog.activeListId = null;
     }, options);
   }
 
   async setActiveList(id: string | null, options?: WatchlistOperationOptions): Promise<void> {
-    return this._catalog.transact(catalog => { catalog.activeListId = id === null ? null : this._find(catalog, id).id; }, options);
+    return this._catalog.transact((catalog) => {
+      catalog.activeListId = id === null ? null : this._find(catalog, id).id;
+    }, options);
   }
 
   async addEntry(id: string, entry: WatchlistEntry, options: WatchlistOperationOptions & { index?: number } = {}): Promise<Watchlist> {
     const item = parseEntry(readJson(entry));
-    return this._catalog.transact(catalog => this._touch(this._find(catalog, id), doc => {
-      if (doc.entries.some(existing => watchlistKey(existing) === watchlistKey(item))) {
-        throw new WorkspaceDocumentError(`${describe(item)} is already in this list`);
-      }
-      doc.entries.splice(this._index(options.index ?? doc.entries.length, doc.entries.length), 0, item);
-    }), options);
+    return this._catalog.transact(
+      (catalog) =>
+        this._touch(this._find(catalog, id), (doc) => {
+          if (doc.entries.some((existing) => watchlistKey(existing) === watchlistKey(item))) {
+            throw new WorkspaceDocumentError(`${describe(item)} is already in this list`);
+          }
+          doc.entries.splice(this._index(options.index ?? doc.entries.length, doc.entries.length), 0, item);
+        }),
+      options,
+    );
   }
 
   async removeEntry(id: string, entry: WatchlistEntry, options?: WatchlistOperationOptions): Promise<Watchlist> {
     const item = parseEntry(readJson(entry));
-    return this._catalog.transact(catalog => this._touch(this._find(catalog, id), doc => {
-      doc.entries.splice(this._position(doc, item), 1);
-    }), options);
+    return this._catalog.transact(
+      (catalog) =>
+        this._touch(this._find(catalog, id), (doc) => {
+          doc.entries.splice(this._position(doc, item), 1);
+        }),
+      options,
+    );
   }
 
   async moveEntry(id: string, entry: WatchlistEntry, index: number, options?: WatchlistOperationOptions): Promise<Watchlist> {
     const item = parseEntry(readJson(entry));
-    return this._catalog.transact(catalog => this._touch(this._find(catalog, id), doc => {
-      // _position throws unless the entry is in the list, so the splice took it out.
-      const [moved] = doc.entries.splice(this._position(doc, item), 1);
-      doc.entries.splice(this._index(index, doc.entries.length), 0, moved!);
-    }), options);
+    return this._catalog.transact(
+      (catalog) =>
+        this._touch(this._find(catalog, id), (doc) => {
+          // _position throws unless the entry is in the list, so the splice took it out.
+          const [moved] = doc.entries.splice(this._position(doc, item), 1);
+          doc.entries.splice(this._index(index, doc.entries.length), 0, moved!);
+        }),
+      options,
+    );
   }
 
   private _find(catalog: WatchlistCatalog, id: string): Watchlist {
     const key = string(id, 'watchlist ID', 100);
-    const doc = catalog.lists.find(item => item.id === key);
+    const doc = catalog.lists.find((item) => item.id === key);
     if (!doc) throw new WorkspaceDocumentError('Saved watchlist does not exist');
     return doc;
   }
@@ -217,7 +258,7 @@ export class WatchlistRepository implements WatchlistStore {
   }
 
   private _position(doc: Watchlist, entry: WatchlistEntry): number {
-    const index = doc.entries.findIndex(existing => watchlistKey(existing) === watchlistKey(entry));
+    const index = doc.entries.findIndex((existing) => watchlistKey(existing) === watchlistKey(entry));
     if (index < 0) throw new WorkspaceDocumentError(`${describe(entry)} is not in this list`);
     return index;
   }
@@ -228,7 +269,7 @@ export class WatchlistRepository implements WatchlistStore {
 
   private _newId(catalog: WatchlistCatalog): string {
     const id = string(this._id(), 'generated watchlist ID', 100);
-    if (catalog.lists.some(item => item.id === id)) throw new WorkspaceDocumentError('Generated watchlist ID collision');
+    if (catalog.lists.some((item) => item.id === id)) throw new WorkspaceDocumentError('Generated watchlist ID collision');
     return id;
   }
 }

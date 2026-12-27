@@ -4,11 +4,7 @@
  */
 
 /** True range series. tr[0] = high[0]-low[0]; thereafter the classic 3-way max. */
-export function trueRange(
-  high: readonly number[],
-  low: readonly number[],
-  close: readonly number[],
-): number[] {
+export function trueRange(high: readonly number[], low: readonly number[], close: readonly number[]): number[] {
   const n = high.length;
   const tr = new Array<number>(n);
   if (n === 0) return tr;
@@ -30,12 +26,7 @@ export function trueRange(
  * or overflowing true range leaves its own slot NaN and keeps the average, and
  * the next finite one carries on from it: a gap costs only the bars it covers.
  */
-export function atr(
-  high: readonly number[],
-  low: readonly number[],
-  close: readonly number[],
-  period = 14,
-): number[] {
+export function atr(high: readonly number[], low: readonly number[], close: readonly number[], period = 14): number[] {
   if (period <= 0) throw new Error('openalgo-charts: ATR period must be > 0');
   const tr = trueRange(high, low, close);
   const n = tr.length;
@@ -49,7 +40,10 @@ export function atr(
   // starts at zero or later.
   for (let i = 0; i < n; i++) {
     const t = tr[i]!;
-    if (!Number.isFinite(t)) { run = 0; continue; }
+    if (!Number.isFinite(t)) {
+      run = 0;
+      continue;
+    }
     run++;
     if (!Number.isNaN(a)) a = (a * (period - 1) + t) / period;
     else if (run >= period) {

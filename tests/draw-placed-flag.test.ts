@@ -23,14 +23,22 @@ const bars: Bar[] = Array.from({ length: 120 }, (_, i) => {
 function rig(): { chart: Chart; draw: DrawingController; adds: DrawingEvent[] } {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars);
   const draw = new DrawingController(chart);
   const adds: DrawingEvent[] = [];
-  chart.on('draw:add', (e) => { adds.push(e as DrawingEvent); });
+  chart.on('draw:add', (e) => {
+    adds.push(e as DrawingEvent);
+  });
   return { chart, draw, adds };
 }
 
@@ -76,9 +84,19 @@ describe('draw:add placed', () => {
 describe('drawing:dblclick', () => {
   it('dblclick on a drawing emits drawing:dblclick and keeps the view', () => {
     const { chart, draw } = rig();
-    const d = draw.add({ tool: 'trend-line', points: [{ time: bars[5]!.time, price: 100 }, { time: bars[30]!.time, price: 104 }], style: {}, paneIndex: 0 });
+    const d = draw.add({
+      tool: 'trend-line',
+      points: [
+        { time: bars[5]!.time, price: 100 },
+        { time: bars[30]!.time, price: 104 },
+      ],
+      style: {},
+      paneIndex: 0,
+    });
     const seen: unknown[] = [];
-    chart.on('drawing:dblclick', (e) => { seen.push(e); });
+    chart.on('drawing:dblclick', (e) => {
+      seen.push(e);
+    });
     chart.emit('click', { id: `draw:${d.id}`, time: bars[10]!.time, price: 101, paneIndex: 0, point: { x: 1, y: 1 } });
     const ev = { paneIndex: 0, x: 1, y: 1, handled: false };
     chart.emit('dblclick', ev);
@@ -89,7 +107,9 @@ describe('drawing:dblclick', () => {
   it('a dblclick on empty space or while placing emits nothing', () => {
     const { chart, draw } = rig();
     const seen: unknown[] = [];
-    chart.on('drawing:dblclick', (e) => { seen.push(e); });
+    chart.on('drawing:dblclick', (e) => {
+      seen.push(e);
+    });
     chart.emit('click', { id: null, time: bars[10]!.time, price: 101, paneIndex: 0, point: { x: 1, y: 1 } });
     chart.emit('dblclick', { paneIndex: 0, x: 1, y: 1, handled: false });
     draw.setTool('polyline');

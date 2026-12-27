@@ -7,7 +7,9 @@ import '../src/indicators/index';
 
 const cleanup: Chart[] = [];
 const bar = (time: number, close = 99): Bar => ({ time, open: close, high: close, low: close, close });
-afterEach(() => { for (const chart of cleanup.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of cleanup.splice(0)) chart.destroy();
+});
 
 function setup() {
   const doc = fakeDocument();
@@ -19,14 +21,17 @@ function setup() {
   series.setData([bar(0), bar(300), bar(600)]);
   const alerts = new AlertController(chart);
   const fired: AlertTriggeredPayload[] = [];
-  chart.on('alert:triggered', payload => fired.push(payload as AlertTriggeredPayload));
+  chart.on('alert:triggered', (payload) => fired.push(payload as AlertTriggeredPayload));
   const switchTo = (interval: string, bars: Bar[], symbol = 'ONE', exchange = 'EX') => {
     series.setData([]);
     chart.setDataContext({ symbol, exchange, interval });
     series.setData(bars);
   };
-  const lines = () => chart.panes().flatMap(pane => [...pane.primitives()])
-    .filter((primitive): primitive is PriceLine => primitive instanceof PriceLine);
+  const lines = () =>
+    chart
+      .panes()
+      .flatMap((pane) => [...pane.primitives()])
+      .filter((primitive): primitive is PriceLine => primitive instanceof PriceLine);
   return { chart, series, alerts, fired, switchTo, lines };
 }
 
@@ -36,10 +41,10 @@ describe('alert timeframe visibility and evaluation', () => {
     const alert = alerts.add({ source: { kind: 'price', price: 100, upperPrice: 110 }, condition: 'enteringRange', title: 'Watched range' });
     switchTo('1m', [bar(720), bar(780), bar(840)]);
     expect(chart.exportSVG()).toContain('Watched range');
-    expect(lines().map(line => line.price)).toEqual([100, 110]);
+    expect(lines().map((line) => line.price)).toEqual([100, 110]);
     expect(chart.exportSVG()).toContain('5m');
-    expect(lines().every(line => line.options().badge?.includes('Paused'))).toBe(true);
-    expect(lines().every(line => line.options().cursor === undefined)).toBe(true);
+    expect(lines().every((line) => line.options().badge?.includes('Paused'))).toBe(true);
+    expect(lines().every((line) => line.options().cursor === undefined)).toBe(true);
     expect(alerts.availability(alert.id)).toMatchObject({ available: false, reason: expect.stringContaining('5m') });
     series.update(bar(840, 105));
     series.update(bar(900, 105));
@@ -47,7 +52,10 @@ describe('alert timeframe visibility and evaluation', () => {
     expect(alerts.list()[0].scope.interval).toBe('5m');
   });
 
-  it.each([['TWO', 'EX'], ['ONE', 'OTHER']])('does not expose price levels for %s on %s', (symbol, exchange) => {
+  it.each([
+    ['TWO', 'EX'],
+    ['ONE', 'OTHER'],
+  ])('does not expose price levels for %s on %s', (symbol, exchange) => {
     const { chart, alerts, switchTo } = setup();
     alerts.add({ source: { kind: 'price', price: 100 }, title: 'Instrument-owned level' });
     switchTo('1m', [bar(720), bar(780)], symbol, exchange);
@@ -67,7 +75,7 @@ describe('alert timeframe visibility and evaluation', () => {
     expect(lines()[0].options().cursor).toBe('ns-resize');
     series.update(bar(600, 101));
     series.update(bar(900, 101));
-    expect(fired.map(event => [event.alertId, event.time])).toEqual([[alert.id, 600]]);
+    expect(fired.map((event) => [event.alertId, event.time])).toEqual([[alert.id, 600]]);
   });
 
   it('restores a price alert on another timeframe without consuming foreign history', () => {
@@ -83,7 +91,7 @@ describe('alert timeframe visibility and evaluation', () => {
     restored.switchTo('5m', [bar(0), bar(300), bar(600)]);
     restored.series.update(bar(600, 101));
     restored.series.update(bar(900, 101));
-    expect(restored.fired.map(event => event.alertId)).toEqual([alert.id]);
+    expect(restored.fired.map((event) => event.alertId)).toEqual([alert.id]);
   });
 
   it('preserves visible lifecycle states and never rearms a triggered once alert on another timeframe', () => {
@@ -96,10 +104,10 @@ describe('alert timeframe visibility and evaluation', () => {
     switchTo('1m', [bar(960), bar(1020), bar(1080)]);
     alerts.fromJSON(JSON.parse(JSON.stringify(alerts.toJSON())));
     expect(chart.exportSVG()).toContain('Once level (5m)');
-    expect(lines().map(line => line.options().badge)).toEqual(['Triggered', 'Disabled', 'Expired']);
+    expect(lines().map((line) => line.options().badge)).toEqual(['Triggered', 'Disabled', 'Expired']);
     series.update(bar(1080, 101));
-    expect(fired.map(event => event.alertId)).toEqual([once.id]);
-    expect(alerts.list().map(alert => alert.state)).toEqual(['triggered', 'disabled', 'expired']);
+    expect(fired.map((event) => event.alertId)).toEqual([once.id]);
+    expect(alerts.list().map((alert) => alert.state)).toEqual(['triggered', 'disabled', 'expired']);
   });
 
   it('keeps study and drawing evaluation on their source timeframe and cancels an unfinished price edit', () => {

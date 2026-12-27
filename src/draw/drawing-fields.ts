@@ -23,8 +23,7 @@ export const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): v is
   typeof v === 'string' && (allowed as readonly string[]).includes(v);
 
 /** A key that would reach Object.prototype through a spread or a dynamic assignment. */
-export const isUnsafeKey = (key: string): boolean =>
-  key === '__proto__' || key === 'constructor' || key === 'prototype';
+export const isUnsafeKey = (key: string): boolean => key === '__proto__' || key === 'constructor' || key === 'prototype';
 
 const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
 const ALIGNS = ['left', 'center', 'right'] as const;
@@ -42,9 +41,14 @@ type Listed = (typeof STYLE_COLORS | typeof STYLE_NUMBERS | typeof STYLE_FLAGS)[
  * and a load would drop, does not compile.
  */
 const STYLE_ENUMS: Readonly<Record<string, readonly string[]>> = {
-  lineStyle: LINE_STYLES, midlineStyle: LINE_STYLES, legStyle: LINE_STYLES,
+  lineStyle: LINE_STYLES,
+  midlineStyle: LINE_STYLES,
+  legStyle: LINE_STYLES,
   priceTag: ['pane', 'axis', 'none'],
-  levelsFrom: ['start', 'end'], levelLabel: ['percent', 'ratio'], levelPrice: ['after', 'parens', 'none'], levelLabelSide: ['inside', 'left'],
+  levelsFrom: ['start', 'end'],
+  levelLabel: ['percent', 'ratio'],
+  levelPrice: ['after', 'parens', 'none'],
+  levelLabelSide: ['inside', 'left'],
   curve: ['uniform', 'centripetal'],
 } satisfies { [K in Exclude<keyof DrawingStyle, Listed>]-?: readonly NonNullable<DrawingStyle[K]>[] };
 export const STYLE_ENUM_KEYS = Object.keys(STYLE_ENUMS);

@@ -13,15 +13,32 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeE
 
 beforeAll(ensureWindowGlobal);
 const widgets: Widget[] = [];
-afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
+afterEach(() => {
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
 
-const BARS: Bar[] = Array.from({ length: 300 }, (_, i) => ({ time: 1_700_000_000 + i * 300, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 10 }));
+const BARS: Bar[] = Array.from({ length: 300 }, (_, i) => ({
+  time: 1_700_000_000 + i * 300,
+  open: 100 + i,
+  high: 102 + i,
+  low: 99 + i,
+  close: 101 + i,
+  volume: 10,
+}));
 
 function chartWith(timeScale?: Record<string, unknown>): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...(timeScale === undefined ? {} : { timeScale }),
   });
   chart.applySize(800, 600);
@@ -59,16 +76,32 @@ describe('the right offset a host configures', () => {
 function make(): Widget {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, mobile: 'never', symbol: 'AAPL', exchange: 'US',
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document: document as unknown as Document,
+    mobile: 'never',
+    symbol: 'AAPL',
+    exchange: 'US',
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   widget.chart.applySize(800, 600);
   widget.series.setData(BARS);
   widgets.push(widget);
   return widget;
 }
-const event = { target: { kind: 'series', id: null, seriesType: 'candlestick' }, paneIndex: 0, price: 100, index: 0, time: BARS[0]!.time,
-  point: { x: 100, y: 100 }, preventDefault: () => {} } as unknown as ContextMenuEvent;
+const event = {
+  target: { kind: 'series', id: null, seriesType: 'candlestick' },
+  paneIndex: 0,
+  price: 100,
+  index: 0,
+  time: BARS[0]!.time,
+  point: { x: 100, y: 100 },
+  preventDefault: () => {},
+} as unknown as ContextMenuEvent;
 const row = (widget: Widget, id: string): MenuItem =>
   contextMenuEntries(widget.context, event, {}).find((item): item is MenuItem => 'id' in item && item.id === id)!;
 
@@ -167,9 +200,24 @@ describe('dragging a dialog by its title bar', () => {
 
   it('leaves a press on the close button, the body, a secondary button and a bottom sheet alone', () => {
     const cases: Array<[string, (f: ReturnType<typeof opened>) => void]> = [
-      ['close', f => { fire(f.close, 'pointerdown', { button: 0, clientX: 300, clientY: 160 }); }],
-      ['body', f => { fire(f.body, 'pointerdown', { button: 0, clientX: 300, clientY: 160 }); }],
-      ['secondary', f => { fire(f.title, 'pointerdown', { button: 2, clientX: 300, clientY: 160 }); }],
+      [
+        'close',
+        (f) => {
+          fire(f.close, 'pointerdown', { button: 0, clientX: 300, clientY: 160 });
+        },
+      ],
+      [
+        'body',
+        (f) => {
+          fire(f.body, 'pointerdown', { button: 0, clientX: 300, clientY: 160 });
+        },
+      ],
+      [
+        'secondary',
+        (f) => {
+          fire(f.title, 'pointerdown', { button: 2, clientX: 300, clientY: 160 });
+        },
+      ],
     ];
     for (const [, press] of cases) {
       const f = opened();

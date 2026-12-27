@@ -24,12 +24,22 @@ describe('buildLevelEditor', () => {
   const rows = () => root.querySelectorAll('.lved__row');
   const build = (opts = {}) => {
     root = buildLevelEditor({
-      levels: LEVELS, defaults: [{ ratio: 0.618, color: '#089981' }], showLabels: true, fallbackColor: '#2962ff',
-      onChange: (l) => changes.push(l), onLabels: (on) => labels.push(on), ...opts,
+      levels: LEVELS,
+      defaults: [{ ratio: 0.618, color: '#089981' }],
+      showLabels: true,
+      fallbackColor: '#2962ff',
+      onChange: (l) => changes.push(l),
+      onLabels: (on) => labels.push(on),
+      ...opts,
     });
     return root;
   };
-  beforeEach(() => { installDom(); changes = []; labels = []; build(); });
+  beforeEach(() => {
+    installDom();
+    changes = [];
+    labels = [];
+    build();
+  });
 
   it('names the controls of each row by its level, so no two rows read the same', () => {
     const names = (selector) => rows().map((row) => row.querySelector(selector).getAttribute('aria-label'));
@@ -114,7 +124,7 @@ describe('buildLevelEditor', () => {
     expect(root.querySelector('.lved__head input')).toBeNull();
   });
 
-  it('uses the tool\'s own label wording for the placeholders', () => {
+  it("uses the tool's own label wording for the placeholders", () => {
     build({ labelOf: (r) => `${r}x1` });
     expect(rows()[2].querySelector('input[type="text"]').placeholder).toBe('1x1');
   });

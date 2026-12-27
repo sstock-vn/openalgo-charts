@@ -64,10 +64,12 @@ export function foldFiner(into: Bar, sub: Bar): void {
 /** A running aggregate started from its first finer bar, stamped with the bucket's time. */
 export function startFiner(sub: Bar, time: number): Bar {
   const bar: Bar = {
-    time, open: sub.open,
+    time,
+    open: sub.open,
     high: Math.max(sub.high, sub.open, sub.close),
     low: Math.min(sub.low, sub.open, sub.close),
-    close: sub.close, volume: sub.volume ?? 0,
+    close: sub.close,
+    volume: sub.volume ?? 0,
   };
   if (sub.oi !== undefined) bar.oi = sub.oi;
   return bar;
@@ -97,7 +99,8 @@ export function simulatedForming(final: Bar, step: number, steps: number, oi?: n
   let price = open;
   let top = open;
   let bottom = open;
-  for (let i = 1; i < path.length && left > 0; i++) { // `i` and `i - 1` stay inside the path
+  for (let i = 1; i < path.length && left > 0; i++) {
+    // `i` and `i - 1` stay inside the path
     const leg = Math.abs(path[i]! - path[i - 1]!);
     if (left >= leg) {
       price = path[i]!;

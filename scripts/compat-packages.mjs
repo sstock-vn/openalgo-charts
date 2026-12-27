@@ -90,8 +90,10 @@ export function packedRelease(version) {
   } catch (error) {
     rmSync(staging, { recursive: true, force: true });
     if (existsSync(join(home, '.complete'))) return done; // another run finished first
-    throw new Error(`compat: cannot fetch ${name}@${version} (${error.message.split('\n')[0]}). `
-      + 'The gate needs the registry once per version; set OAC_COMPAT_CACHE to reuse an unpacked cache.');
+    throw new Error(
+      `compat: cannot fetch ${name}@${version} (${error.message.split('\n')[0]}). ` +
+        'The gate needs the registry once per version; set OAC_COMPAT_CACHE to reuse an unpacked cache.',
+    );
   }
   return done;
 }
@@ -110,16 +112,26 @@ function untar(buf, dest) {
   while (offset + 512 <= buf.length) {
     const header = buf.subarray(offset, offset + 512);
     if (header.every((b) => b === 0)) break;
-    const field = (at, length) => header.subarray(at, at + length).toString('utf8').replace(/\0[\s\S]*$/, '');
+    const field = (at, length) =>
+      header
+        .subarray(at, at + length)
+        .toString('utf8')
+        .replace(/\0[\s\S]*$/, '');
     const prefix = field(345, 155);
     let name = prefix ? `${prefix}/${field(0, 100)}` : field(0, 100);
     const size = parseInt(field(124, 12).trim() || '0', 8);
     const type = String.fromCharCode(header[156] || 0x30);
     const body = buf.subarray(offset + 512, offset + 512 + size);
     offset += 512 + Math.ceil(size / 512) * 512;
-    if (type === 'x') { longName = /\d+ path=([^\n]*)\n/.exec(body.toString('utf8'))?.[1] ?? null; continue; }
+    if (type === 'x') {
+      longName = /\d+ path=([^\n]*)\n/.exec(body.toString('utf8'))?.[1] ?? null;
+      continue;
+    }
     if (type === 'g') continue;
-    if (longName !== null) { name = longName; longName = null; }
+    if (longName !== null) {
+      name = longName;
+      longName = null;
+    }
     if (type !== '0' && type !== '7') continue;
     const target = resolve(root, name);
     if (!target.startsWith(root + sep)) throw new Error(`tarball entry "${name}" points outside the package`);

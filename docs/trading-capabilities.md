@@ -158,7 +158,7 @@ The capability regressions use memory feeds and injected HTTP responses; no
 broker connection or order delivery occurs. Run the focused regression set:
 
 ```sh
-npx vitest run tests/trading-request-races.test.ts tests/trading-capabilities.test.ts tests/order-engine.test.ts tests/hardening-order-engine.test.ts tests/hardening-trade-feed.test.ts tests/feed-guards.test.ts tests/hardening-validation.test.ts tests/openalgo-adapters.test.ts
+bun test tests/trading-request-races.test.ts tests/trading-capabilities.test.ts tests/order-engine.test.ts tests/hardening-order-engine.test.ts tests/hardening-trade-feed.test.ts tests/feed-guards.test.ts tests/hardening-validation.test.ts tests/openalgo-adapters.test.ts
 ```
 
 The new cases include capability changes during confirmation and mode lookup,

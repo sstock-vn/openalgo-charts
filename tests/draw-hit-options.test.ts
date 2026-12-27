@@ -22,12 +22,24 @@ const identity = {
   timeScale: { indexToX: (i: number) => i },
   priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
   dataLayer: { timeToIndexFloat: (t: number) => t },
-  plotWidth: 800, plotHeight: 600, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+  plotWidth: 800,
+  plotHeight: 600,
+  priceAxisWidth: 60,
+  dpr: 1,
+  theme: darkTheme,
 } as never;
 
 const rect = (extra: Partial<Drawing> = {}): Drawing => ({
-  id: 'r', tool: 'rectangle', paneIndex: 0, zIndex: 0, style: { fill: true },
-  points: [{ time: 100, price: 100 }, { time: 300, price: 200 }], ...extra,
+  id: 'r',
+  tool: 'rectangle',
+  paneIndex: 0,
+  zIndex: 0,
+  style: { fill: true },
+  points: [
+    { time: 100, price: 100 },
+    { time: 300, price: 200 },
+  ],
+  ...extra,
 });
 
 const layerWith = (d: Drawing, interiors: boolean, tolerance?: number, lockedSelectable = false): DrawingLayer => {
@@ -80,7 +92,15 @@ describe('lockedSelectable', () => {
   const rig = (lockedSelectable: boolean) => {
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div') as unknown as HTMLElement, {
-      document: doc, pixelRatio: () => 1, shortcuts: false, raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: (t: number) => void) => {
+          cb(0);
+          return 0;
+        },
+      },
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(bars);
@@ -128,10 +148,21 @@ describe('dragCursor on the chart', () => {
     const document = doc0();
     const el = document.createElement('div') as unknown as { style: { cursor: string }; dispatch(t: string, e: unknown): void };
     const chart = new Chart(el as unknown as HTMLElement, {
-      document, shortcuts: false, timeNavigator: false, raf: { schedule: (cb) => { cb(); return 1; }, cancel() {} },
+      document,
+      shortcuts: false,
+      timeNavigator: false,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel() {},
+      },
     });
     chart.applySize(800, 600);
-    chart.addSeries('candlestick').setData(Array.from({ length: 100 }, (_, i) => ({ time: 1700000000 + i * 60, open: 100, high: 101, low: 99, close: 100 })));
+    chart
+      .addSeries('candlestick')
+      .setData(Array.from({ length: 100 }, (_, i) => ({ time: 1700000000 + i * 60, open: 100, high: 101, low: 99, close: 100 })));
     chart.addPrimitive({
       zOrder: () => 'top',
       draw: () => {},

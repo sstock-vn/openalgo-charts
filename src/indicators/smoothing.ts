@@ -45,10 +45,7 @@ const BOLLINGER_MA = 'SMA + Bollinger Bands';
  * pairs the series with a second one (VWMA and its volumes). Later gaps stay
  * the smoother's responsibility.
  */
-export function fromFirstValue(
-  values: readonly number[],
-  smooth: (tail: readonly number[], start: number) => number[],
-): number[] {
+export function fromFirstValue(values: readonly number[], smooth: (tail: readonly number[], start: number) => number[]): number[] {
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   let start = 0;
@@ -80,18 +77,18 @@ export function emaOfGapped(values: readonly number[], period: number): number[]
  * answer either way. 'SMA', 'SMA + Bollinger Bands' and, because a settings
  * blob can carry anything, every unknown kind take the SMA branch.
  */
-export function smoothingMa(
-  kind: string,
-  values: readonly number[],
-  volumes: readonly number[],
-  length: number,
-): number[] {
+export function smoothingMa(kind: string, values: readonly number[], volumes: readonly number[], length: number): number[] {
   switch (kind) {
-    case 'EMA': return emaOfGapped(values, length);
-    case 'SMMA (RMA)': return fromFirstValue(values, (t) => rma(t, length));
-    case 'WMA': return fromFirstValue(values, (t) => wma(t, length));
-    case 'VWMA': return fromFirstValue(values, (t, start) => vwma(t, volumes.slice(start), length));
-    default: return fromFirstValue(values, (t) => sma(t, length));
+    case 'EMA':
+      return emaOfGapped(values, length);
+    case 'SMMA (RMA)':
+      return fromFirstValue(values, (t) => rma(t, length));
+    case 'WMA':
+      return fromFirstValue(values, (t) => wma(t, length));
+    case 'VWMA':
+      return fromFirstValue(values, (t, start) => vwma(t, volumes.slice(start), length));
+    default:
+      return fromFirstValue(values, (t) => sma(t, length));
   }
 }
 
@@ -134,15 +131,17 @@ export function smoothingFill(): IndicatorFillSpec {
  * average's does.
  */
 export function smoothingBlock(
-  values: readonly number[], volumes: readonly number[], s: Settings, kind: string, length: number,
+  values: readonly number[],
+  volumes: readonly number[],
+  s: Settings,
+  kind: string,
+  length: number,
 ): { ma: (number | null)[]; bbUpper: (number | null)[]; bbLower: (number | null)[] } {
   const n = values.length;
   const maType = str(s, 'maType', kind);
   const maLength = int(s, 'maLength', length);
   const mult = num(s, 'bbMult', 2);
   const ma = maType === 'None' ? new Array<number>(n).fill(NaN) : smoothingMa(maType, values, volumes, maLength);
-  const band = maType === BOLLINGER_MA
-    ? fromFirstValue(values, (t) => stdev(t, maLength)).map((v) => v * mult)
-    : new Array<number>(n).fill(NaN);
+  const band = maType === BOLLINGER_MA ? fromFirstValue(values, (t) => stdev(t, maLength)).map((v) => v * mult) : new Array<number>(n).fill(NaN);
   return { ma: nulls(ma), bbUpper: nulls(zip(ma, band, (v, b) => v + b)), bbLower: nulls(zip(ma, band, (v, b) => v - b)) };
 }

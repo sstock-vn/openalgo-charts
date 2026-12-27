@@ -7,14 +7,44 @@ import { EXTENDED, extendedSessionAvailable } from './session.js';
 import { VOLUME_DEFAULTS, volumeValues } from './volume.js';
 import { normalizeLegendIconSize } from './chart-settings.js';
 
-const CHART_FIELDS = ['version', 'timezone', 'navigation', 'canvas', 'statusLine', 'watermark',
-  'trading', 'events', 'axisChrome', 'viewport', 'barSpacing', 'grid', 'crosshairMode',
-  'crosshairSnapToBar', 'priceOnlyAutoScale', 'indicatorLegendCollapsed', 'indicators', 'alerts', 'drawings', 'panes', 'primaryPane', 'series'];
+const CHART_FIELDS = [
+  'version',
+  'timezone',
+  'navigation',
+  'canvas',
+  'statusLine',
+  'watermark',
+  'trading',
+  'events',
+  'axisChrome',
+  'viewport',
+  'barSpacing',
+  'grid',
+  'crosshairMode',
+  'crosshairSnapToBar',
+  'priceOnlyAutoScale',
+  'indicatorLegendCollapsed',
+  'indicators',
+  'alerts',
+  'drawings',
+  'panes',
+  'primaryPane',
+  'series',
+];
 const COMPARISON_MODES = ['percentage', 'indexed-to-100', 'none'];
 const SCALE_MODES = ['linear', 'logarithmic', 'percentage', 'indexed-to-100'];
-const HOST_SETTINGS = ['reference.pfmode', 'reference.compareMode', 'reference.compareBaseMode', 'reference.whenMissing', 'reference.legendIconSize',
-  'reference.inspectionPanel', 'reference.inspectionWidth'];
-const fail = message => { throw new WorkspaceDocumentError(message); };
+const HOST_SETTINGS = [
+  'reference.pfmode',
+  'reference.compareMode',
+  'reference.compareBaseMode',
+  'reference.whenMissing',
+  'reference.legendIconSize',
+  'reference.inspectionPanel',
+  'reference.inspectionWidth',
+];
+const fail = (message) => {
+  throw new WorkspaceDocumentError(message);
+};
 // Pane settings are scalars, so each transform option is a key of its own:
 // `reference.transform.renko.mode`. A workspace saved before the box settings
 // dialogs has `reference.pfmode` instead, which the layout reads as before.
@@ -22,45 +52,70 @@ const TRANSFORM_KEY = 'reference.transform.';
 
 /** The transform options a pane's settings hold, as a layout carries them. */
 function transformFields(settings) {
-  const entries = Object.entries(settings).filter(([key]) => key.startsWith(TRANSFORM_KEY)).map(([key, value]) => {
-    const rest = key.slice(TRANSFORM_KEY.length), dot = rest.indexOf('.');
-    return [rest.slice(0, dot), rest.slice(dot + 1), value];
-  });
+  const entries = Object.entries(settings)
+    .filter(([key]) => key.startsWith(TRANSFORM_KEY))
+    .map(([key, value]) => {
+      const rest = key.slice(TRANSFORM_KEY.length),
+        dot = rest.indexOf('.');
+      return [rest.slice(0, dot), rest.slice(dot + 1), value];
+    });
   if (!entries.length) return settings['reference.pfmode'] === undefined ? {} : { pfmode: settings['reference.pfmode'] };
   const kinds = [...new Set(entries.map(([kind]) => kind))];
   // fromEntries defines every key as the object's own, so a hostile key is
   // one more option for the check to refuse, never a prototype.
-  return { transforms: Object.fromEntries(kinds.map(kind => [kind,
-    Object.fromEntries(entries.filter(entry => entry[0] === kind).map(([, option, value]) => [option, value]))])) };
+  return {
+    transforms: Object.fromEntries(
+      kinds.map((kind) => [kind, Object.fromEntries(entries.filter((entry) => entry[0] === kind).map(([, option, value]) => [option, value]))]),
+    ),
+  };
 }
 
 function chartFields(state) {
-  return Object.fromEntries(CHART_FIELDS.filter(key => state[key] !== undefined).map(key => [key, state[key]]));
+  return Object.fromEntries(CHART_FIELDS.filter((key) => state[key] !== undefined).map((key) => [key, state[key]]));
 }
 
 function paneFromLayout(saved, state, id, rail, whenMissing) {
   const selection = primaryLayoutSelection({ ...saved, timezone: state.timezone });
   if (!selection.request) fail('A named workspace needs an explicit chart source request');
-  const settings = { ...volumeValues({ 'volume.visible': saved.volume !== false, ...saved.volumeSettings }),
-    ...Object.fromEntries(Object.entries(selection.transforms).flatMap(([kind, options]) =>
-      Object.entries(options).map(([option, value]) => [`${TRANSFORM_KEY}${kind}.${option}`, value]))),
+  const settings = {
+    ...volumeValues({ 'volume.visible': saved.volume !== false, ...saved.volumeSettings }),
+    ...Object.fromEntries(
+      Object.entries(selection.transforms).flatMap(([kind, options]) =>
+        Object.entries(options).map(([option, value]) => [`${TRANSFORM_KEY}${kind}.${option}`, value]),
+      ),
+    ),
     'reference.compareMode': saved.compareMode || 'percentage',
-    'reference.whenMissing': whenMissing, 'reference.legendIconSize': normalizeLegendIconSize(saved.legendIconSize) };
+    'reference.whenMissing': whenMissing,
+    'reference.legendIconSize': normalizeLegendIconSize(saved.legendIconSize),
+  };
   if (saved.compareBaseMode != null) settings['reference.compareBaseMode'] = saved.compareBaseMode;
   if (saved.inspection) {
     settings['reference.inspectionPanel'] = saved.inspection.panel || 'closed';
     settings['reference.inspectionWidth'] = saved.inspection.width;
   }
   const comparisons = (saved.comparisons || []).map((item, index) => ({
-    id: `${id}:comparison:${index}`, symbol: item.symbol, exchange: '', visible: item.hidden !== true,
+    id: `${id}:comparison:${index}`,
+    symbol: item.symbol,
+    exchange: '',
+    visible: item.hidden !== true,
     ...(item.color === undefined ? {} : { color: item.color }),
   }));
-  return { id, symbol: selection.request.symbol, interval: selection.request.interval,
-    historyPeriod: selection.request.period, exchange: '',
+  return {
+    id,
+    symbol: selection.request.symbol,
+    interval: selection.request.interval,
+    historyPeriod: selection.request.period,
+    exchange: '',
     ...(selection.request.session === 'extended' ? { variant: { ...EXTENDED } } : {}),
-    chartType: selection.chartType || 'candlestick', chart: chartFields(state), settings,
-    volume: settings['volume.visible'], magnet: rail.magnet, stay: rail.stay, comparisons,
-    comparisonMode: settings['reference.compareMode'] === 'none' ? 'price' : 'percent' };
+    chartType: selection.chartType || 'candlestick',
+    chart: chartFields(state),
+    settings,
+    volume: settings['volume.visible'],
+    magnet: rail.magnet,
+    stay: rail.stay,
+    comparisons,
+    comparisonMode: settings['reference.compareMode'] === 'none' ? 'price' : 'percent',
+  };
 }
 
 /** Convert a trusted host snapshot, never the application's runtime or trading state. */
@@ -70,39 +125,55 @@ export function workspaceFromLayout(layout, { magnet = layout.magnet || 'off', s
   const panes = [paneFromLayout(layout, layout, 'primary', { magnet, stay }, whenMissing)];
   if (layout.secondary) panes.push(paneFromLayout(layout.secondary, layout.secondary.state, 'secondary', { magnet, stay }, whenMissing));
   const width = layout.secondary?.width ?? 50;
-  const payload = { panes, activePaneId: panes.length === 2 && layout.focusPane === 2 ? 'secondary' : 'primary',
-    layout: { rows: 1, columns: panes.length,
+  const payload = {
+    panes,
+    activePaneId: panes.length === 2 && layout.focusPane === 2 ? 'secondary' : 'primary',
+    layout: {
+      rows: 1,
+      columns: panes.length,
       slots: panes.map((pane, column) => ({ paneId: pane.id, row: 0, column, rowSpan: 1, columnSpan: 1 })),
-      ...(panes.length === 2 ? { columnWeights: [100 - width, width] } : {}) },
-    sync: { crosshair: links.crosshair !== false, viewport: links.viewport !== false,
-      symbol: links.symbol === true, interval: links.interval === true,
-      ...(links.appearance === undefined ? {} : { appearance: links.appearance === true }) } };
+      ...(panes.length === 2 ? { columnWeights: [100 - width, width] } : {}),
+    },
+    sync: {
+      crosshair: links.crosshair !== false,
+      viewport: links.viewport !== false,
+      symbol: links.symbol === true,
+      interval: links.interval === true,
+      ...(links.appearance === undefined ? {} : { appearance: links.appearance === true }),
+    },
+  };
   // getState() can contain absent optional fields. Normalize that trusted state
   // before the portable boundary, which deliberately accepts only JSON values.
   return validateReferenceWorkspace(JSON.parse(JSON.stringify(payload)));
 }
 
 function orderedPanes(payload) {
-  return [...payload.layout.slots].sort((a, b) => a.column - b.column)
-    .map(slot => payload.panes.find(pane => pane.id === slot.paneId));
+  return [...payload.layout.slots].sort((a, b) => a.column - b.column).map((slot) => payload.panes.find((pane) => pane.id === slot.paneId));
 }
 
 function secondaryWidth(payload) {
   const weights = payload.layout.columnWeights || [1, 1];
-  return 100 * weights[1] / (weights[0] + weights[1]);
+  return (100 * weights[1]) / (weights[0] + weights[1]);
 }
 
 /** One chart, or two side by side: the geometry this page draws itself. */
-const singleOrSplit = payload => {
+const singleOrSplit = (payload) => {
   const grid = payload.layout;
-  return grid.rows === 1 && grid.columns === payload.panes.length && grid.columns <= 2
-    && grid.slots.every(slot => slot.row === 0 && slot.rowSpan === 1 && slot.columnSpan === 1);
+  return (
+    grid.rows === 1 &&
+    grid.columns === payload.panes.length &&
+    grid.columns <= 2 &&
+    grid.slots.every((slot) => slot.row === 0 && slot.rowSpan === 1 && slot.columnSpan === 1)
+  );
 };
 
 /** A valid layout whose geometry only the grid view (grid.html) can show. */
 export function needsGridView(input) {
-  try { return !singleOrSplit(parseWorkspacePayload(input)); }
-  catch { return false; }
+  try {
+    return !singleOrSplit(parseWorkspacePayload(input));
+  } catch {
+    return false;
+  }
 }
 
 // The grid view (grid.html) writes each chart's widget theme under this key.
@@ -110,7 +181,14 @@ const GRID_THEME = 'widget.theme';
 // The periods the grid view's server knows and this page has no range for, as
 // the range nearest in length, by ratio: twice and half as long are equally
 // near, and the year to date counts as the year it can reach.
-const NEAREST_PERIOD = new Map([['1d', '1mo'], ['5d', '1mo'], ['3mo', '6mo'], ['ytd', '1y'], ['2y', '1y'], ['10y', '5y']]);
+const NEAREST_PERIOD = new Map([
+  ['1d', '1mo'],
+  ['5d', '1mo'],
+  ['3mo', '6mo'],
+  ['ytd', '1y'],
+  ['2y', '1y'],
+  ['10y', '5y'],
+]);
 
 /**
  * A layout the grid view exported, in this page's terms. This page sets one
@@ -125,14 +203,23 @@ const NEAREST_PERIOD = new Map([['1d', '1mo'], ['5d', '1mo'], ['3mo', '6mo'], ['
  */
 export function fromGridView(input) {
   const panes = Array.isArray(input?.panes) ? input.panes : [];
-  if (!panes.some(pane => Object.prototype.hasOwnProperty.call(pane?.settings ?? {}, GRID_THEME))) return input;
-  return { ...input, panes: panes.map(pane => {
-    const settings = { ...pane?.settings }, interval = pane?.interval === '1w' ? '1wk' : pane?.interval;
-    const period = PERIODS.includes(pane?.historyPeriod) ? pane.historyPeriod : NEAREST_PERIOD.get(pane?.historyPeriod);
-    delete settings[GRID_THEME];
-    return { ...pane, settings, interval, chart: pane?.chart && typeof pane.chart === 'object' ? stripView(pane.chart) : pane?.chart,
-      ...(period === undefined ? {} : { historyPeriod: clampPeriod(interval, period) }) };
-  }) };
+  if (!panes.some((pane) => Object.prototype.hasOwnProperty.call(pane?.settings ?? {}, GRID_THEME))) return input;
+  return {
+    ...input,
+    panes: panes.map((pane) => {
+      const settings = { ...pane?.settings },
+        interval = pane?.interval === '1w' ? '1wk' : pane?.interval;
+      const period = PERIODS.includes(pane?.historyPeriod) ? pane.historyPeriod : NEAREST_PERIOD.get(pane?.historyPeriod);
+      delete settings[GRID_THEME];
+      return {
+        ...pane,
+        settings,
+        interval,
+        chart: pane?.chart && typeof pane.chart === 'object' ? stripView(pane.chart) : pane?.chart,
+        ...(period === undefined ? {} : { historyPeriod: clampPeriod(interval, period) }),
+      };
+    }),
+  };
 }
 
 /** Library validity does not imply the current host can honor every saved option. */
@@ -153,14 +240,17 @@ export function validateReferenceWorkspace(input) {
     // adjustment, currency or unit, or extended hours it does not have, would
     // reopen as some other series.
     if (pane.variant !== undefined) {
-      if (Object.keys(pane.variant).some(key => key !== 'session')) fail('This reference feed serves only regular or extended trading hours');
-      if (pane.variant.session === 'extended'
-        && !extendedSessionAvailable(pane.symbol, referenceSource(pane.interval, pane.symbol))) {
+      if (Object.keys(pane.variant).some((key) => key !== 'session')) fail('This reference feed serves only regular or extended trading hours');
+      if (pane.variant.session === 'extended' && !extendedSessionAvailable(pane.symbol, referenceSource(pane.interval, pane.symbol))) {
         fail(`Extended hours are not available for ${pane.symbol} ${pane.interval}`);
       }
     }
-    primaryLayoutSelection({ request: { symbol: pane.symbol, interval: pane.interval, period },
-      chartType: pane.chartType, ...transformFields(pane.settings), timezone: pane.chart.timezone });
+    primaryLayoutSelection({
+      request: { symbol: pane.symbol, interval: pane.interval, period },
+      chartType: pane.chartType,
+      ...transformFields(pane.settings),
+      timezone: pane.chart.timezone,
+    });
     // A period longer than the interval can serve would reopen with less
     // history than was saved, so it is refused. One shorter than the
     // interval's floor (a daily chart saved over a year, before daily charts
@@ -215,19 +305,35 @@ export function validateReferenceWorkspace(input) {
 }
 
 function paneToLayout(pane) {
-  const request = { symbol: pane.symbol, interval: pane.interval, period: pane.historyPeriod,
-    ...(pane.variant?.session === 'extended' ? { session: 'extended' } : {}) };
-  return { request, chartType: pane.chartType, ...transformFields(pane.settings),
+  const request = {
+    symbol: pane.symbol,
+    interval: pane.interval,
+    period: pane.historyPeriod,
+    ...(pane.variant?.session === 'extended' ? { session: 'extended' } : {}),
+  };
+  return {
+    request,
+    chartType: pane.chartType,
+    ...transformFields(pane.settings),
     legendIconSize: normalizeLegendIconSize(pane.settings['reference.legendIconSize']),
-    volume: pane.volume, volumeSettings: volumeValues({ 'volume.visible': pane.volume, ...pane.settings }),
-    comparisons: pane.comparisons.map(item => ({ symbol: item.symbol, hidden: !item.visible,
-      ...(item.color === undefined ? {} : { color: item.color }) })),
+    volume: pane.volume,
+    volumeSettings: volumeValues({ 'volume.visible': pane.volume, ...pane.settings }),
+    comparisons: pane.comparisons.map((item) => ({
+      symbol: item.symbol,
+      hidden: !item.visible,
+      ...(item.color === undefined ? {} : { color: item.color }),
+    })),
     compareMode: pane.settings['reference.compareMode'] || (pane.comparisonMode === 'price' ? 'none' : 'percentage'),
     ...(pane.settings['reference.compareBaseMode'] === undefined ? {} : { compareBaseMode: pane.settings['reference.compareBaseMode'] }),
-    ...(pane.settings['reference.inspectionPanel'] === undefined ? {} : { inspection: {
-      panel: pane.settings['reference.inspectionPanel'] === 'closed' ? null : pane.settings['reference.inspectionPanel'],
-      width: pane.settings['reference.inspectionWidth'] ?? 300,
-    } }) };
+    ...(pane.settings['reference.inspectionPanel'] === undefined
+      ? {}
+      : {
+          inspection: {
+            panel: pane.settings['reference.inspectionPanel'] === 'closed' ? null : pane.settings['reference.inspectionPanel'],
+            width: pane.settings['reference.inspectionWidth'] ?? 300,
+          },
+        }),
+  };
 }
 
 /** Validate the entire document before returning anything a live host can apply. */
@@ -235,9 +341,15 @@ export function layoutFromWorkspace(input) {
   const payload = validateReferenceWorkspace(input);
   const [first, second] = orderedPanes(payload);
   const primary = paneToLayout(first);
-  return { schema: LAYOUT_SCHEMA, ...first.chart, ...primary, dataset: datasetKey(primary.request),
-    magnet: first.magnet, stay: first.stay,
+  return {
+    schema: LAYOUT_SCHEMA,
+    ...first.chart,
+    ...primary,
+    dataset: datasetKey(primary.request),
+    magnet: first.magnet,
+    stay: first.stay,
     linkOptions: { ...payload.sync, whenMissing: first.settings['reference.whenMissing'] || 'nearest' },
     focusPane: second && payload.activePaneId === second.id ? 2 : 1,
-    ...(second ? { secondary: { ...paneToLayout(second), state: second.chart, width: secondaryWidth(payload) } } : {}) };
+    ...(second ? { secondary: { ...paneToLayout(second), state: second.chart, width: secondaryWidth(payload) } } : {}),
+  };
 }

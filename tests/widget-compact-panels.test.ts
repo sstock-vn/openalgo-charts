@@ -9,16 +9,29 @@ describe('compact panel tab navigation', () => {
     dom.win.innerWidth = 1440;
     let resized!: () => void;
     const disconnect = vi.fn();
-    Object.assign(dom.win, { ResizeObserver: class {
-      constructor(callback: () => void) { resized = callback; }
-      observe() {}
-      disconnect = disconnect;
-    } });
+    Object.assign(dom.win, {
+      ResizeObserver: class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    });
     const doc = asDoc(dom.doc);
     const stack = createOverlayStack(asEl(dom.root), doc);
     const frame = dialogFrame(doc, { title: 'Compact settings', onClose() {} });
     const picked: string[] = [];
-    const tabs = tabList(doc, [{ id: 'a', label: 'First' }, { id: 'b', label: 'Second' }], 'a', 'rail', id => picked.push(id));
+    const tabs = tabList(
+      doc,
+      [
+        { id: 'a', label: 'First' },
+        { id: 'b', label: 'Second' },
+      ],
+      'a',
+      'rail',
+      (id) => picked.push(id),
+    );
     frame.body.appendChild(tabs.el);
     const panel = openPanel({ openOverlay: stack.open }, frame.el, { placement: 'center' }, () => {});
     expect(tabs.el.getAttribute('aria-orientation')).toBe('horizontal');

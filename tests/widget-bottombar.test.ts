@@ -13,8 +13,15 @@ import { SessionCalendar } from '../src/feed/instrument';
 import { zonedWallClockToUtcSeconds } from '../src/feed/time';
 import { SessionShade } from '../src/primitives/session-shade';
 import {
-  createChartGrid, createWidget, mountBottombar, SAVE_DEBOUNCE_MS, STATE_KEY, STORAGE_PREFIX,
-  type StorageLike, type Widget, type WidgetOptions,
+  createChartGrid,
+  createWidget,
+  mountBottombar,
+  SAVE_DEBOUNCE_MS,
+  STATE_KEY,
+  STORAGE_PREFIX,
+  type StorageLike,
+  type Widget,
+  type WidgetOptions,
 } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -34,7 +41,10 @@ function sessionBars(interval: string, from: number, to: number, seed = 7): Bar[
   const out: Bar[] = [];
   let state = seed;
   let price = 1500;
-  const next = (): number => { state = (state * 1103515245 + 12345) % 2147483648; return state / 2147483648; };
+  const next = (): number => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
   for (let day = 1; day <= 45; day++) {
     const open = ist(2025, 9, day, 9, 15);
     const weekday = new Date((open + 5.5 * 3600) * 1000).getUTCDay();
@@ -44,7 +54,14 @@ function sessionBars(interval: string, from: number, to: number, seed = 7): Bar[
       const o = price;
       price = Math.max(1, price * (1 + (next() - 0.5) * 0.004));
       if (t < from || t > to) continue;
-      out.push({ time: t, open: o, high: Math.max(o, price) * 1.001, low: Math.min(o, price) * 0.999, close: price, volume: 1000 + Math.round(next() * 5000) });
+      out.push({
+        time: t,
+        open: o,
+        high: Math.max(o, price) * 1.001,
+        low: Math.min(o, price) * 0.999,
+        close: price,
+        volume: 1000 + Math.round(next() * 5000),
+      });
     }
   }
   return out;
@@ -55,12 +72,22 @@ function weeklyBars(from: number, to: number): Bar[] {
   const out: Bar[] = [];
   let state = 11;
   let price = 1200;
-  const next = (): number => { state = (state * 1103515245 + 12345) % 2147483648; return state / 2147483648; };
+  const next = (): number => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
   for (let t = ist(2005, 10, 3, 9, 15); t <= ist(2025, 9, 29, 9, 15); t += 7 * 86400) {
     const o = price;
     price = Math.max(1, price * (1 + (next() - 0.49) * 0.06));
     if (t < from || t > to) continue;
-    out.push({ time: t, open: o, high: Math.max(o, price) * 1.01, low: Math.min(o, price) * 0.99, close: price, volume: 1e6 + Math.round(next() * 5e6) });
+    out.push({
+      time: t,
+      open: o,
+      high: Math.max(o, price) * 1.01,
+      low: Math.min(o, price) * 0.99,
+      close: price,
+      volume: 1e6 + Math.round(next() * 5e6),
+    });
   }
   return out;
 }
@@ -68,7 +95,7 @@ const WEEKS = weeklyBars(-Infinity, Infinity).length;
 
 function recordingFeed(requests: BarsRequest[]): DataFeed {
   return {
-    getBars: async request => {
+    getBars: async (request) => {
       requests.push(request);
       return sessionBars(request.interval, request.from ?? -Infinity, request.to ?? Infinity, request.symbol.length);
     },
@@ -77,9 +104,15 @@ function recordingFeed(requests: BarsRequest[]): DataFeed {
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 /** Wednesday 1 October 2025, 15:30 IST: the close of a full session. */
@@ -91,14 +124,29 @@ afterEach(() => {
   nowMs = ist(2025, 10, 1, 15, 30) * 1000;
 });
 
-interface Made { w: Widget; doc: FakeDocument; root: FakeElement }
+interface Made {
+  w: Widget;
+  doc: FakeDocument;
+  root: FakeElement;
+}
 
 function make(opts: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocument()): Made {
   const container = fakeContainer(doc);
   const w = createWidget(container as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'NIFTY', exchange: 'NSE', interval: '1d', now: () => nowMs, lookbackBars: 60,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'NIFTY',
+    exchange: 'NSE',
+    interval: '1d',
+    now: () => nowMs,
+    lookbackBars: 60,
     ...opts,
   });
   w.chart.applySize(800, 600);
@@ -106,7 +154,9 @@ function make(opts: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocument()
   return { w, doc, root: w.root as unknown as FakeElement };
 }
 
-const flush = async (): Promise<void> => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 const bar = (root: FakeElement): FakeElement => root.querySelector('.oac-bottombar')!;
 const rangeButton = (root: FakeElement, id: string): FakeElement => root.querySelector(`.oac-bottombar__range[data-range="${id}"]`)!;
 const scaleButton = (root: FakeElement, id: string): FakeElement => root.querySelector(`.oac-bottombar__icon[data-scale="${id}"]`)!;
@@ -115,12 +165,22 @@ const axis = (w: Widget) => w.chart.priceAxisState(w.chart.primaryPaneIndex(), '
 describe('the frame', () => {
   it('puts the bar under the chart and above the status line, on by default', () => {
     const { root } = make();
-    const order = root.children.map(c => c.className.split(' ')[0]);
+    const order = root.children.map((c) => c.className.split(' ')[0]);
     expect(order.indexOf('oac-bottombar')).toBe(order.indexOf('oac-stage') + 1);
     expect(order.indexOf('oac-statusline')).toBe(order.indexOf('oac-bottombar') + 1);
     expect(root.classList.contains('has-bottombar')).toBe(true);
     expect(bar(root).getAttribute('role')).toBe('toolbar');
-    expect(root.querySelectorAll('.oac-bottombar__range').map(b => b.textContent)).toEqual(['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'All']);
+    expect(root.querySelectorAll('.oac-bottombar__range').map((b) => b.textContent)).toEqual([
+      '1D',
+      '5D',
+      '1M',
+      '3M',
+      '6M',
+      'YTD',
+      '1Y',
+      '5Y',
+      'All',
+    ]);
   });
 
   it('leaves the bar out, and Go to in the top bar, with the option off', () => {
@@ -147,7 +207,7 @@ describe('the frame', () => {
 
   it('takes a host list of ranges, and none leaves the range buttons out', () => {
     const custom = make({ ranges: [{ id: 'wk', label: 'Week', interval: '15m', unit: 'session', count: 5 }] }).root;
-    expect(custom.querySelectorAll('.oac-bottombar__range').map(b => b.textContent)).toEqual(['Week']);
+    expect(custom.querySelectorAll('.oac-bottombar__range').map((b) => b.textContent)).toEqual(['Week']);
     expect(make({ ranges: [] }).root.querySelector('.oac-bottombar__ranges')).toBeNull();
   });
 
@@ -157,7 +217,9 @@ describe('the frame', () => {
     try {
       expect(grid.cells()).toHaveLength(2);
       for (const cell of grid.cells()) expect((cell.widget.root as unknown as FakeElement).querySelector('.oac-bottombar')).toBeNull();
-    } finally { grid.destroy(); }
+    } finally {
+      grid.destroy();
+    }
   });
 });
 
@@ -238,7 +300,12 @@ describe('preset ranges', () => {
 
   it('asks the source for all its history on the interval already in force, and keeps the latest bars in view', async () => {
     const requests: BarsRequest[] = [];
-    const feed: DataFeed = { getBars: async (r) => { requests.push(r); return weeklyBars(r.from ?? -Infinity, r.to ?? Infinity); } };
+    const feed: DataFeed = {
+      getBars: async (r) => {
+        requests.push(r);
+        return weeklyBars(r.from ?? -Infinity, r.to ?? Infinity);
+      },
+    };
     const { w } = make({ feed, interval: '1w' });
     await flush();
     expect(w.series.getData()).toHaveLength(60);
@@ -254,7 +321,7 @@ describe('preset ranges', () => {
   });
 
   it('keeps the latest bars in view when a range from another interval is wider than the plot', async () => {
-    const feed: DataFeed = { getBars: async r => weeklyBars(r.from ?? -Infinity, r.to ?? Infinity) };
+    const feed: DataFeed = { getBars: async (r) => weeklyBars(r.from ?? -Infinity, r.to ?? Infinity) };
     const { w } = make({ feed, interval: '1d' });
     await flush();
     const result = await w.setRange('ALL');
@@ -288,14 +355,19 @@ describe('the session calendar', () => {
   it('applies a per-instrument calendar on the first symbol and on every change', () => {
     const us = new SessionCalendar({ timezone: 'America/New_York', sessions: ['0930-1600:23456'] });
     const asked: string[] = [];
-    const { w } = make({ sessionCalendar: ({ symbol, exchange }) => { asked.push(`${exchange}:${symbol}`); return exchange === 'NSE' ? NSE : us; } });
+    const { w } = make({
+      sessionCalendar: ({ symbol, exchange }) => {
+        asked.push(`${exchange}:${symbol}`);
+        return exchange === 'NSE' ? NSE : us;
+      },
+    });
     expect(w.chart.dataLayer.sessionCalendar).toBe(NSE);
     w.setSymbol('AAPL', 'NASDAQ');
     expect(w.chart.dataLayer.sessionCalendar).toBe(us);
     expect(asked).toEqual(['NSE:NIFTY', 'NASDAQ:AAPL']);
   });
 
-  it('leaves the chart\'s calendar to the host without the option', () => {
+  it("leaves the chart's calendar to the host without the option", () => {
     const { w } = make();
     w.chart.setSessionCalendar(NSE);
     w.setSymbol('INFY');
@@ -303,7 +375,11 @@ describe('the session calendar', () => {
   });
 
   it('attaches session shading by default and not with the option off', () => {
-    const shades = (w: Widget): number => w.chart.panes().flatMap(p => p.primitives()).filter(p => p instanceof SessionShade).length;
+    const shades = (w: Widget): number =>
+      w.chart
+        .panes()
+        .flatMap((p) => p.primitives())
+        .filter((p) => p instanceof SessionShade).length;
     expect(shades(make().w)).toBe(1);
     expect(shades(make({ sessionShading: false }).w)).toBe(0);
   });
@@ -337,7 +413,12 @@ describe('the market status and the clock', () => {
 
   it('shows no status without a calendar, and none from a calendar that cannot answer', () => {
     expect(make().root.querySelector('.oac-bottombar__status')!.hidden).toBe(true);
-    const broken = { sessionFrom: () => null, phaseSpans: (): never => { throw new Error('a window the clock change removes'); } };
+    const broken = {
+      sessionFrom: () => null,
+      phaseSpans: (): never => {
+        throw new Error('a window the clock change removes');
+      },
+    };
     expect(make({ sessionCalendar: broken }).root.querySelector('.oac-bottombar__status')!.hidden).toBe(true);
   });
 
@@ -350,8 +431,8 @@ describe('the market status and the clock', () => {
     clock.click();
     const menu = root.querySelector('.oac-menu')!;
     const rows = menu.querySelectorAll('.oac-menu__row');
-    expect(rows.find(r => r.getAttribute('aria-checked') === 'true')!.querySelector('.oac-menu__label')!.textContent).toBe('Asia/Kolkata');
-    rows.find(r => r.querySelector('.oac-menu__label')!.textContent === 'America/New_York')!.click();
+    expect(rows.find((r) => r.getAttribute('aria-checked') === 'true')!.querySelector('.oac-menu__label')!.textContent).toBe('Asia/Kolkata');
+    rows.find((r) => r.querySelector('.oac-menu__label')!.textContent === 'America/New_York')!.click();
     expect(w.chart.timezone()).toBe('America/New_York');
     expect(root.querySelector('.oac-bottombar__time')!.textContent).toBe('06:00:00');
     expect(root.querySelector('.oac-bottombar__clock small')!.textContent).toBe('UTC-4');
@@ -408,7 +489,7 @@ describe('the price scale toggles', () => {
 });
 
 describe('the phone layout', () => {
-  it('lists the bar\'s controls in the More sheet', async () => {
+  it("lists the bar's controls in the More sheet", async () => {
     const requests: BarsRequest[] = [];
     const { w, root } = make({ mobile: 'always', feed: recordingFeed(requests), sessionCalendar: NSE });
     await flush();
@@ -416,8 +497,18 @@ describe('the phone layout', () => {
     const sheet = root.querySelector('.oac-mobile-sheet')!;
     expect(sheet.querySelector('.oac-mobile-sheet__note')!.textContent).toContain('Market closed');
     expect(sheet.querySelector('.oac-mobile-sheet__note')!.textContent).toContain('15:30 UTC+5:30');
-    expect(sheet.querySelectorAll('[data-mobile-action="range"]').map(b => b.dataset.range)).toEqual(['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'ALL']);
-    expect(sheet.querySelectorAll('[data-mobile-action="scale"]').map(b => b.dataset.scale)).toEqual(['auto', 'log', 'percent']);
+    expect(sheet.querySelectorAll('[data-mobile-action="range"]').map((b) => b.dataset.range)).toEqual([
+      '1D',
+      '5D',
+      '1M',
+      '3M',
+      '6M',
+      'YTD',
+      '1Y',
+      '5Y',
+      'ALL',
+    ]);
+    expect(sheet.querySelectorAll('[data-mobile-action="scale"]').map((b) => b.dataset.scale)).toEqual(['auto', 'log', 'percent']);
     sheet.querySelector('[data-mobile-action="scale"][data-scale="log"]')!.click();
     expect(axis(w).mode).toBe('logarithmic');
     expect(root.querySelector('[data-mobile-action="scale"][data-scale="log"]')!.getAttribute('aria-pressed')).toBe('true');
@@ -465,7 +556,7 @@ describe('the status line without a bar', () => {
   });
 });
 
-describe('a bar over a host\'s own chart', () => {
+describe("a bar over a host's own chart", () => {
   it('follows a target getter, so one bar serves whichever chart is focused', () => {
     vi.useFakeTimers();
     const a = make({ sessionCalendar: NSE });
@@ -486,7 +577,9 @@ describe('a bar over a host\'s own chart', () => {
       handle.controls.toggleScale('log');
       expect(axis(b.w).mode).toBe('logarithmic');
       expect(axis(a.w).mode).toBe('linear');
-    } finally { handle.destroy(); }
+    } finally {
+      handle.destroy();
+    }
   });
 
   it('closes its open menu and acts on nothing once destroyed', () => {

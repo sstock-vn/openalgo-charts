@@ -34,8 +34,13 @@ function makeRc(dl: DataLayer): PrimitiveRenderContext {
   return { timeScale, priceScale, dataLayer: dl, plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, dpr: 1, theme: darkTheme };
 }
 
-const mark = (time: number, position: SeriesMarker['position'] = 'aboveBar'): SeriesMarker =>
-  ({ time, position, shape: 'arrowDown', size: 'small', color: '#e53935' });
+const mark = (time: number, position: SeriesMarker['position'] = 'aboveBar'): SeriesMarker => ({
+  time,
+  position,
+  shape: 'arrowDown',
+  size: 'small',
+  color: '#e53935',
+});
 
 /** The tip of each arrowDown glyph drawn, which sits `px / 2` below its centre. */
 const tips = (ops: Op[]): number[] => ops.filter((o) => o.type === 'moveTo').map((o) => o.args[1]);
@@ -50,7 +55,16 @@ describe('series markers paint', () => {
       // Every lookup of a bar's price goes through `close` first, so counting
       // those reads counts the bars a paint touched.
       let close = b.close;
-      Object.defineProperty(b, 'close', { get: () => { reads++; return close; }, set: (v: number) => { close = v; }, enumerable: true });
+      Object.defineProperty(b, 'close', {
+        get: () => {
+          reads++;
+          return close;
+        },
+        set: (v: number) => {
+          close = v;
+        },
+        enumerable: true,
+      });
       bars.push(b);
     }
     const dl = new DataLayer();

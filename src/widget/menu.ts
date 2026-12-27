@@ -68,7 +68,12 @@ const SUBMENU_ROWS = new WeakSet<HTMLElement>();
  * opener and the translations, so any widget context serves, and so does a
  * bottom bar context.
  */
-export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | 'openOverlay' | 'translate'>, anchor: HTMLElement, rows: ReadonlyArray<MenuRow | string>, opts: MenuOptions = {}): () => void {
+export function openMenu(
+  ctx: WidgetContext | Pick<WidgetContext, 'document' | 'openOverlay' | 'translate'>,
+  anchor: HTMLElement,
+  rows: ReadonlyArray<MenuRow | string>,
+  opts: MenuOptions = {},
+): () => void {
   const doc = ctx.document;
   const m = h(doc, 'div', 'oac-menu', { role: 'menu' });
   if (opts.ariaLabel) m.setAttribute('aria-label', opts.ariaLabel);
@@ -99,7 +104,18 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
     closeChild();
     SUBMENU_ROWS.add(b);
     // A pick below runs, then closes this level too: the child closes itself first.
-    const rowsBelow = (r.children ?? []).map((c) => typeof c === 'string' ? c : { ...c, onSelect: () => { child = null; close(); c.onSelect(); } });
+    const rowsBelow = (r.children ?? []).map((c) =>
+      typeof c === 'string'
+        ? c
+        : {
+            ...c,
+            onSelect: () => {
+              child = null;
+              close();
+              c.onSelect();
+            },
+          },
+    );
     const closer = openMenu(ctx, b, rowsBelow, { placement: 'beside', focus, ariaLabel: r.label });
     b.setAttribute('aria-expanded', 'true');
     child = { row: b, close: closer };
@@ -119,7 +135,10 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
         pending = null;
         continue;
       }
-      if (typeof r === 'string') { pending = r; continue; }
+      if (typeof r === 'string') {
+        pending = r;
+        continue;
+      }
       if (needle !== '' && !r.label.toLowerCase().includes(needle) && !(r.sub ?? '').toLowerCase().includes(needle)) continue;
       if (pending !== null) {
         const g = h(doc, 'div', 'oac-head');
@@ -129,7 +148,8 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
       }
       // A row with an `on` is one of a set of choices; any other is an action, which has no checked state.
       const b = h(doc, 'button', 'oac-menu__row' + (r.danger ? ' is-danger' : ''), {
-        type: 'button', role: r.mark === 'switch' ? 'menuitemcheckbox' : r.on === undefined ? 'menuitem' : 'menuitemradio',
+        type: 'button',
+        role: r.mark === 'switch' ? 'menuitemcheckbox' : r.on === undefined ? 'menuitem' : 'menuitemradio',
         'aria-disabled': String(r.disabled === true),
       });
       if (r.on !== undefined) b.setAttribute('aria-checked', String(r.on));
@@ -166,7 +186,10 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         if (r.disabled) return;
-        if (r.children) { openChild(r, b, true); return; }
+        if (r.children) {
+          openChild(r, b, true);
+          return;
+        }
         if (r.mark === 'switch') {
           r.onSelect();
           b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
@@ -203,18 +226,27 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
     const ke = e as KeyboardEvent;
     const items = Array.from(body.querySelectorAll('.oac-menu__row')) as HTMLElement[];
     const at = items.indexOf(doc.activeElement as HTMLElement);
-    const row = items[at], child = row === undefined ? undefined : kids.get(row);
+    const row = items[at],
+      child = row === undefined ? undefined : kids.get(row);
     if (ke.key === 'ArrowDown') items[(at + 1) % items.length]?.focus();
     else if (ke.key === 'ArrowUp') items[(at - 1 + items.length) % items.length]?.focus();
     else if (ke.key === 'ArrowRight' && row !== undefined && child !== undefined) openChild(child, row, true);
     // A submenu: back to the row it hangs from, which closes it.
-    else if (ke.key === 'ArrowLeft' && SUBMENU_ROWS.has(anchor)) { anchor.focus(); close(); }
-    else return;
-    ke.preventDefault(); ke.stopPropagation();
+    else if (ke.key === 'ArrowLeft' && SUBMENU_ROWS.has(anchor)) {
+      anchor.focus();
+      close();
+    } else return;
+    ke.preventDefault();
+    ke.stopPropagation();
   });
-  const shut = ctx.openOverlay(m, { anchor, placement: opts.placement ?? 'below', edge: opts.edge,
-    initialFocus: opts.focus === false ? null : find ?? (body.querySelector('.oac-menu__row[aria-checked="true"]') as HTMLElement | null) ?? undefined,
-    onClose: closeChild });
+  const shut = ctx.openOverlay(m, {
+    anchor,
+    placement: opts.placement ?? 'below',
+    edge: opts.edge,
+    initialFocus:
+      opts.focus === false ? null : (find ?? (body.querySelector('.oac-menu__row[aria-checked="true"]') as HTMLElement | null) ?? undefined),
+    onClose: closeChild,
+  });
   close = shut;
   return close;
 }

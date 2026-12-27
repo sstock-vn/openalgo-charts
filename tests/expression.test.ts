@@ -8,32 +8,30 @@
  * cannot quietly turn the bound into a guess.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  parseExpression, evaluateExpression, isPlainSymbol, ExpressionError,
-} from '../src/transform/expression';
+import { parseExpression, evaluateExpression, isPlainSymbol, ExpressionError } from '../src/transform/expression';
 import type { Bar } from '../src/model/bar';
 
-const bar = (time: number, o: number, h: number, l: number, c: number): Bar =>
-  ({ time, open: o, high: h, low: l, close: c });
+const bar = (time: number, o: number, h: number, l: number, c: number): Bar => ({ time, open: o, high: h, low: l, close: c });
 /** A flat bar, for the cases where only the close matters. */
 const flat = (time: number, v: number): Bar => bar(time, v, v, v, v);
 
 describe('optional combined leg volume', () => {
-  it.each(['A+B', 'A-B', '2*A+B', 'A+A+B', 'A/B'])(
-    'sums each distinct leg once for %s without weighting its traded activity', source => {
-      const expr = parseExpression(source);
-      const legs = { A: [{ ...flat(60, 10), volume: 20 }], B: [{ ...flat(60, 5), volume: 30 }] };
-      expect(evaluateExpression(expr, legs)[0]).not.toHaveProperty('volume');
-      expect(evaluateExpression(expr, legs, { volume: 'sum' })[0].volume).toBe(50);
-    },
-  );
+  it.each(['A+B', 'A-B', '2*A+B', 'A+A+B', 'A/B'])('sums each distinct leg once for %s without weighting its traded activity', (source) => {
+    const expr = parseExpression(source);
+    const legs = { A: [{ ...flat(60, 10), volume: 20 }], B: [{ ...flat(60, 5), volume: 30 }] };
+    expect(evaluateExpression(expr, legs)[0]).not.toHaveProperty('volume');
+    expect(evaluateExpression(expr, legs, { volume: 'sum' })[0].volume).toBe(50);
+  });
   it('retains zero but does not invent volume for a missing, invalid or overflowing leg amount', () => {
     const expr = parseExpression('A+B');
     for (const value of [undefined, NaN, Infinity, -1]) {
       const legs = { A: [{ ...flat(60, 10), volume: 20 }], B: [{ ...flat(60, 5), volume: value }] };
       expect(evaluateExpression(expr, legs, { volume: 'sum' })[0]).not.toHaveProperty('volume');
     }
-    for (const [amount, expected] of [[0, 0], [Number.MAX_VALUE, undefined]]) {
+    for (const [amount, expected] of [
+      [0, 0],
+      [Number.MAX_VALUE, undefined],
+    ]) {
       const legs = { A: [{ ...flat(60, 10), volume: amount }], B: [{ ...flat(60, 5), volume: amount }] };
       expect(evaluateExpression(expr, legs, { volume: 'sum' })[0].volume).toBe(expected);
     }
@@ -67,17 +65,17 @@ describe('parseExpression', () => {
   });
 
   it('accepts the glyphs the on-screen keypad prints', () => {
-    expect(evalOne('A÷B', { A: 10, B: 4 })).toBe(2.5);   // divide
-    expect(evalOne('A×B', { A: 10, B: 4 })).toBe(40);    // multiply
-    expect(evalOne('A−B', { A: 10, B: 4 })).toBe(6);     // minus
+    expect(evalOne('A÷B', { A: 10, B: 4 })).toBe(2.5); // divide
+    expect(evalOne('A×B', { A: 10, B: 4 })).toBe(40); // multiply
+    expect(evalOne('A−B', { A: 10, B: 4 })).toBe(6); // minus
   });
 
   it('honours precedence and associativity', () => {
     expect(evalOne('A+B*C', { A: 1, B: 2, C: 3 })).toBe(7);
     expect(evalOne('(A+B)*C', { A: 1, B: 2, C: 3 })).toBe(9);
-    expect(evalOne('A-B-C', { A: 10, B: 3, C: 2 })).toBe(5);       // left assoc
-    expect(evalOne('A/B/C', { A: 12, B: 3, C: 2 })).toBe(2);       // left assoc
-    expect(evalOne('A^B^C', { A: 2, B: 3, C: 2 })).toBe(512);      // right assoc: 2^(3^2)
+    expect(evalOne('A-B-C', { A: 10, B: 3, C: 2 })).toBe(5); // left assoc
+    expect(evalOne('A/B/C', { A: 12, B: 3, C: 2 })).toBe(2); // left assoc
+    expect(evalOne('A^B^C', { A: 2, B: 3, C: 2 })).toBe(512); // right assoc: 2^(3^2)
     expect(evalOne('-A+B', { A: 3, B: 10 })).toBe(7);
     expect(evalOne('1/A', { A: 4 })).toBe(0.25);
   });
@@ -93,11 +91,19 @@ describe('parseExpression', () => {
 
   it('points at the offending character so a search box can underline it', () => {
     const cases: [string, number][] = [
-      ['A//B', 2], ['A+', 2], ['(A+B', 0], ['A$B', 1], ['A+*B', 2],
+      ['A//B', 2],
+      ['A+', 2],
+      ['(A+B', 0],
+      ['A$B', 1],
+      ['A+*B', 2],
     ];
     for (const [src, pos] of cases) {
       let caught: ExpressionError | null = null;
-      try { parseExpression(src); } catch (e) { caught = e as ExpressionError; }
+      try {
+        parseExpression(src);
+      } catch (e) {
+        caught = e as ExpressionError;
+      }
       expect(caught, src).toBeInstanceOf(ExpressionError);
       expect(caught!.position, src).toBe(pos);
     }
@@ -162,15 +168,15 @@ describe('evaluateExpression', () => {
     expect(evaluateExpression(e, legs, { primary: 'B' }).map((b) => b.time)).toEqual([1000, 1060]);
   });
 
-  it("defaults to close-only, so the bar is flat and every value is exact", () => {
+  it('defaults to close-only, so the bar is flat and every value is exact', () => {
     const e = parseExpression('A/B');
     const out = evaluateExpression(e, {
       A: [bar(1000, 100, 150, 90, 120)],
       B: [bar(1000, 10, 12, 8, 10)],
     });
     const b = out[0];
-    expect(b.open).toBe(10);   // 100/10, both opens, simultaneous by definition
-    expect(b.close).toBe(12);  // 120/10
+    expect(b.open).toBe(10); // 100/10, both opens, simultaneous by definition
+    expect(b.close).toBe(12); // 120/10
     // No claim is made about the path between them beyond what open and close prove.
     expect(b.high).toBe(12);
     expect(b.low).toBe(10);
@@ -178,10 +184,14 @@ describe('evaluateExpression', () => {
 
   it("bounds the high and low under ohlc:'interval', and the bound contains the truth", () => {
     const e = parseExpression('A/B');
-    const out = evaluateExpression(e, {
-      A: [bar(1000, 100, 150, 90, 120)],
-      B: [bar(1000, 10, 12, 8, 10)],
-    }, { ohlc: 'interval' });
+    const out = evaluateExpression(
+      e,
+      {
+        A: [bar(1000, 100, 150, 90, 120)],
+        B: [bar(1000, 10, 12, 8, 10)],
+      },
+      { ohlc: 'interval' },
+    );
     const b = out[0];
     expect(b.open).toBe(10);
     expect(b.close).toBe(12);
@@ -249,21 +259,23 @@ describe('evaluateExpression', () => {
    */
   it('combines weighted legs, the shape an options spread takes', () => {
     const legs = {
-      CE25000: [flat(1000, 120)], CE25200: [flat(1000, 70)], PE25000: [flat(1000, 90)],
+      CE25000: [flat(1000, 120)],
+      CE25200: [flat(1000, 70)],
+      PE25000: [flat(1000, 90)],
     };
     const ev = (src: string): number => evaluateExpression(parseExpression(src), legs)[0].close;
 
-    expect(ev('2*CE25000 - 1*CE25200')).toBe(170);      // 1x2 ratio spread
-    expect(ev('CE25000 + PE25000')).toBe(210);          // long straddle
+    expect(ev('2*CE25000 - 1*CE25200')).toBe(170); // 1x2 ratio spread
+    expect(ev('CE25000 + PE25000')).toBe(210); // long straddle
     expect(ev('(CE25000 + PE25000)/2')).toBe(105);
-    expect(ev('75*(CE25000 - CE25200)')).toBe(3750);    // scaled by lot size
+    expect(ev('75*(CE25000 - CE25200)')).toBe(3750); // scaled by lot size
   });
 
   it('lets a combined premium go negative, because a sold spread is a credit', () => {
     const legs = { CE25000: [flat(1000, 120)], CE25200: [flat(1000, 70)], PE25000: [flat(1000, 90)] };
     const ev = (src: string): number => evaluateExpression(parseExpression(src), legs)[0].close;
-    expect(ev('-CE25000 - PE25000')).toBe(-210);        // short straddle
-    expect(ev('CE25000 - 2*CE25200')).toBe(-20);        // ratio spread paying a credit
+    expect(ev('-CE25000 - PE25000')).toBe(-210); // short straddle
+    expect(ev('CE25000 - 2*CE25200')).toBe(-20); // ratio spread paying a credit
   });
 
   it('gaps a spread when one leg did not print, rather than pricing it stale', () => {

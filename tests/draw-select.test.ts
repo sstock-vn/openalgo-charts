@@ -29,8 +29,14 @@ const bars = (n: number): Bar[] =>
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -45,9 +51,15 @@ function busHost(): DrawingChartHost {
       const list = handlers.get(event) ?? [];
       list.push(handler);
       handlers.set(event, list);
-      return () => handlers.set(event, (handlers.get(event) ?? []).filter((h) => h !== handler));
+      return () =>
+        handlers.set(
+          event,
+          (handlers.get(event) ?? []).filter((h) => h !== handler),
+        );
     },
-    emit: (event, payload) => { for (const h of handlers.get(event) ?? []) h(payload); },
+    emit: (event, payload) => {
+      for (const h of handlers.get(event) ?? []) h(payload);
+    },
     addPrimitive: () => {},
     removePrimitive: () => {},
     dataLayer: { baseIndex: 2, indexToTime: (i: number) => 1700000000 + i * 300 } as unknown as DataLayer,
@@ -59,8 +71,13 @@ function busHost(): DrawingChartHost {
 
 const line = (draw: DrawingController, extra: Partial<Drawing> = {}): Drawing =>
   draw.add({
-    tool: 'trend-line', paneIndex: 0, style: {},
-    points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }],
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: 1000, price: 10 },
+      { time: 2000, price: 20 },
+    ],
     ...extra,
   });
 
@@ -111,9 +128,9 @@ describe('the selection list', () => {
     draw.select([a.id, b.id]);
     draw.remove(a.id);
     expect(draw.selection()).toEqual([b.id]);
-    draw.undo();                         // a is back, but not re-selected
+    draw.undo(); // a is back, but not re-selected
     expect(draw.selection()).toEqual([b.id]);
-    draw.undo();                         // b was never added
+    draw.undo(); // b was never added
     expect(draw.selection()).toEqual([]);
   });
 
@@ -129,7 +146,7 @@ describe('the selection list', () => {
     multi.length = 0;
     single.length = 0;
     draw.select([a.id, b.id]);
-    draw.select([a.id, b.id]);           // same again: silence
+    draw.select([a.id, b.id]); // same again: silence
     draw.select(null);
     draw.select(null);
     expect(multi).toEqual([[a.id, b.id], []]);
@@ -148,13 +165,13 @@ describe('clicking', () => {
     click(chart, `draw:${b.id}`, { shiftKey: true });
     click(chart, `draw:${c.id}`, { ctrlKey: true });
     expect(draw.selection()).toEqual([a.id, b.id, c.id]);
-    click(chart, `draw:${b.id}`, { metaKey: true });    // toggles out
+    click(chart, `draw:${b.id}`, { metaKey: true }); // toggles out
     expect(draw.selection()).toEqual([a.id, c.id]);
     click(chart, `draw:${b.id}`);
     expect(draw.selection()).toEqual([b.id]);
   });
 
-  it("mod mode: Shift click replaces, Ctrl/Cmd click adds", () => {
+  it('mod mode: Shift click replaces, Ctrl/Cmd click adds', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart, { selectAdditive: 'mod' });
     const a = line(draw);
@@ -224,18 +241,35 @@ describe('multi-drag', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
     const a = line(draw);
-    const b = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const b = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.select([a.id, b.id]);
     drag(chart, `draw:${a.id}`, 1000, 10);
     drag(chart, `draw:${a.id}`, 1300, 13);
     drag(chart, `draw:${a.id}`, 1500, 15);
     chart.emit('drag:end', {});
-    expect(draw.get(a.id)?.points).toEqual([{ time: 1500, price: 15 }, { time: 2500, price: 25 }]);
-    expect(draw.get(b.id)?.points).toEqual([{ time: 5500, price: 55 }, { time: 6500, price: 65 }]);
-    expect(draw.selection()).toEqual([a.id, b.id]);   // the drag kept the selection
+    expect(draw.get(a.id)?.points).toEqual([
+      { time: 1500, price: 15 },
+      { time: 2500, price: 25 },
+    ]);
+    expect(draw.get(b.id)?.points).toEqual([
+      { time: 5500, price: 55 },
+      { time: 6500, price: 65 },
+    ]);
+    expect(draw.selection()).toEqual([a.id, b.id]); // the drag kept the selection
     expect(draw.undo()).toBe(true);
-    expect(draw.get(a.id)?.points).toEqual([{ time: 1000, price: 10 }, { time: 2000, price: 20 }]);
-    expect(draw.get(b.id)?.points).toEqual([{ time: 5000, price: 50 }, { time: 6000, price: 60 }]);
+    expect(draw.get(a.id)?.points).toEqual([
+      { time: 1000, price: 10 },
+      { time: 2000, price: 20 },
+    ]);
+    expect(draw.get(b.id)?.points).toEqual([
+      { time: 5000, price: 50 },
+      { time: 6000, price: 60 },
+    ]);
   });
 
   it('measures from the grab point the chart reports', () => {
@@ -252,7 +286,12 @@ describe('multi-drag', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
     const a = line(draw);
-    const b = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const b = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.select(a.id);
     drag(chart, `draw:${b.id}`, 5000, 50);
     drag(chart, `draw:${b.id}`, 5100, 51);
@@ -266,7 +305,13 @@ describe('multi-drag', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
     const a = line(draw);
-    const locked = line(draw, { locked: true, points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const locked = line(draw, {
+      locked: true,
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.select([a.id, locked.id]);
     drag(chart, `draw:${a.id}`, 1000, 10);
     drag(chart, `draw:${a.id}`, 1100, 11);
@@ -281,12 +326,21 @@ describe('multi-drag', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
     const a = line(draw);
-    const other = line(draw, { paneIndex: 1, points: [{ time: 1000, price: 30 }, { time: 2000, price: 70 }] });
+    const other = line(draw, {
+      paneIndex: 1,
+      points: [
+        { time: 1000, price: 30 },
+        { time: 2000, price: 70 },
+      ],
+    });
     draw.select([a.id, other.id]);
     drag(chart, `draw:${a.id}`, 1000, 10);
     drag(chart, `draw:${a.id}`, 1200, 14);
     chart.emit('drag:end', {});
-    expect(draw.get(other.id)?.points).toEqual([{ time: 1200, price: 30 }, { time: 2200, price: 70 }]);
+    expect(draw.get(other.id)?.points).toEqual([
+      { time: 1200, price: 30 },
+      { time: 2200, price: 70 },
+    ]);
   });
 
   it('follows the pane scale for a drawing on another pane when the host maps pixels', () => {
@@ -296,16 +350,27 @@ describe('multi-drag', () => {
     // below is read off the settled layout. The pane is made here, because a
     // drawing on a slot the chart does not have no longer creates one.
     chart.addPrimitive(new DrawingLayer('bottom'), 1);
-    const other = line(draw, { paneIndex: 1, points: [{ time: 1000, price: 0.25 }, { time: 2000, price: 0.5 }] });
+    const other = line(draw, {
+      paneIndex: 1,
+      points: [
+        { time: 1000, price: 0.25 },
+        { time: 2000, price: 0.5 },
+      ],
+    });
     const p0 = chart.coordinateToPrice(300, 0) as number;
     const p1 = chart.coordinateToPrice(200, 0) as number;
     const a = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: chart.coordinateToTime(200), price: p0 }, { time: chart.coordinateToTime(400), price: p1 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: chart.coordinateToTime(200), price: p0 },
+        { time: chart.coordinateToTime(400), price: p1 },
+      ],
     });
     const yBefore = chart.priceToCoordinate(0.25, 1) as number;
     draw.select([a.id, other.id]);
-    const target = chart.coordinateToPrice(340, 0) as number;   // 40 px down on pane 0
+    const target = chart.coordinateToPrice(340, 0) as number; // 40 px down on pane 0
     chart.emit('drag', { id: `draw:${a.id}`, time: a.points[0].time, price: p0, paneIndex: 0 });
     chart.emit('drag', { id: `draw:${a.id}`, time: a.points[0].time, price: target, paneIndex: 0 });
     chart.emit('drag:end', {});
@@ -318,14 +383,16 @@ describe('multi-drag', () => {
     const updated: string[] = [];
     let changed: { ids: string[]; kind: string } | null = null;
     chart.on('draw:update', (p) => updated.push((p as { drawing: Drawing }).drawing.id));
-    chart.on('drawing:change', (p) => { changed = p as { ids: string[]; kind: string }; });
+    chart.on('drawing:change', (p) => {
+      changed = p as { ids: string[]; kind: string };
+    });
     const draw = new DrawingController(chart);
     const a = line(draw);
     const b = line(draw);
     draw.select([a.id, b.id]);
     drag(chart, `draw:${a.id}`, 1000, 10);
     drag(chart, `draw:${a.id}`, 1100, 11);
-    expect(updated).toEqual([]);                 // nothing until release
+    expect(updated).toEqual([]); // nothing until release
     chart.emit('drag:end', {});
     expect(updated).toEqual([a.id, b.id]);
     expect(changed).toEqual({ ids: [a.id, b.id], kind: 'update', step: expect.any(Number) });
@@ -335,11 +402,19 @@ describe('multi-drag', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
     const a = line(draw);
-    const b = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const b = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.select([a.id, b.id]);
     drag(chart, `draw:${a.id}#1`, 3000, 33);
     chart.emit('drag:end', {});
-    expect(draw.get(a.id)?.points).toEqual([{ time: 1000, price: 10 }, { time: 3000, price: 33 }]);
+    expect(draw.get(a.id)?.points).toEqual([
+      { time: 1000, price: 10 },
+      { time: 3000, price: 33 },
+    ]);
     expect(draw.get(b.id)?.points[0]).toEqual({ time: 5000, price: 50 });
     expect(draw.selection()).toEqual([a.id, b.id]);
   });

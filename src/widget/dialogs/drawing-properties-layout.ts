@@ -93,7 +93,8 @@ export interface PropertiesSession {
 }
 
 /** The fields of a drawing Cancel puts back. */
-type Restorable = Pick<Drawing, 'style' | 'points'> & Partial<Pick<Drawing, 'text' | 'props' | 'viewportPoints' | 'space' | 'locked' | 'visible' | 'intervals'>>;
+type Restorable = Pick<Drawing, 'style' | 'points'> &
+  Partial<Pick<Drawing, 'text' | 'props' | 'viewportPoints' | 'space' | 'locked' | 'visible' | 'intervals'>>;
 
 /** A key set to undefined for every key `now` has and `then` does not, so a merge removes it. */
 function withRemovals<T extends object>(then: T | undefined, now: T | undefined): T {
@@ -125,11 +126,20 @@ export function openPropertiesSession(ctx: Pick<WidgetContext, 'draw' | 'history
         for (const [id, then] of saved) {
           const now = ctx.draw.get(id);
           if (now === undefined) continue;
-          patches.push({ id, patch: {
-            style: withRemovals(then.style, now.style), text: withRemovals(then.text, now.text), props: withRemovals(then.props, now.props),
-            points: then.points, locked: then.locked === true, visible: then.visible !== false, intervals: then.intervals ?? null,
-            space: then.space === 'viewport' ? 'viewport' : 'data', ...(then.viewportPoints === undefined ? {} : { viewportPoints: then.viewportPoints }),
-          } });
+          patches.push({
+            id,
+            patch: {
+              style: withRemovals(then.style, now.style),
+              text: withRemovals(then.text, now.text),
+              props: withRemovals(then.props, now.props),
+              points: then.points,
+              locked: then.locked === true,
+              visible: then.visible !== false,
+              intervals: then.intervals ?? null,
+              space: then.space === 'viewport' ? 'viewport' : 'data',
+              ...(then.viewportPoints === undefined ? {} : { viewportPoints: then.viewportPoints }),
+            },
+          });
         }
         if (patches.length > 0) ctx.draw.updateMany(patches);
       }
@@ -151,7 +161,20 @@ export function propertiesFooter(ctx: WidgetContext, actions: HTMLElement, ids: 
   }
   const edits = openPropertiesSession(ctx, ids);
   let keep = false;
-  actions.append(button(doc, { label: widgetText(ctx, 'Cancel'), onClick: close }),
-    button(doc, { label: widgetText(ctx, 'OK'), variant: 'primary', onClick: () => { keep = true; close(); } }));
-  return { finish: () => { edits.finish(keep); } };
+  actions.append(
+    button(doc, { label: widgetText(ctx, 'Cancel'), onClick: close }),
+    button(doc, {
+      label: widgetText(ctx, 'OK'),
+      variant: 'primary',
+      onClick: () => {
+        keep = true;
+        close();
+      },
+    }),
+  );
+  return {
+    finish: () => {
+      edits.finish(keep);
+    },
+  };
 }

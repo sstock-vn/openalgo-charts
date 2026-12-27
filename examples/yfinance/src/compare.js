@@ -18,7 +18,7 @@ let dialogTarget = null;
 
 export function comparisonState(pane = selectedPane(app)) {
   const key = pane === 2 ? 'comparisons2' : 'comparisons';
-  return { items: app[key] ||= [], mode: app[pane === 2 ? 'cmpMode2' : 'cmpMode'] || 'percentage' };
+  return { items: (app[key] ||= []), mode: app[pane === 2 ? 'cmpMode2' : 'cmpMode'] || 'percentage' };
 }
 
 function captureComparisonTarget(pane) {
@@ -30,9 +30,12 @@ function captureComparisonTarget(pane) {
 const actionTarget = () => dialogTarget || captureComparisonTarget();
 // A comparison is asked for in its chart's session, so it lines up with the
 // chart's bars; a session change is a new source for it too.
-const sourceKey = target => JSON.stringify([target.request.interval, target.request.period, sessionOf(target.request), target.timezone]);
-const available = target => target?.current() && target.chart.primaryBars().length > 0
-  && !app[target.pane === 2 ? 'loading2' : 'loading'] && !app[target.pane === 2 ? 'loadFailed2' : 'loadFailed'];
+const sourceKey = (target) => JSON.stringify([target.request.interval, target.request.period, sessionOf(target.request), target.timezone]);
+const available = (target) =>
+  target?.current() &&
+  target.chart.primaryBars().length > 0 &&
+  !app[target.pane === 2 ? 'loading2' : 'loading'] &&
+  !app[target.pane === 2 ? 'loadFailed2' : 'loadFailed'];
 
 /** Subscriptions and pending requests belong to a chart, never to current focus. */
 function runtime(target) {
@@ -44,13 +47,17 @@ function runtime(target) {
     for (const request of state.pending.values()) request.abort();
     state.pending.clear();
     for (const spec of comparisonState(target.pane).items) {
-      if (spec.chart === target.chart) { spec.handle = null; spec.legend = null; spec.chart = null; }
+      if (spec.chart === target.chart) {
+        spec.handle = null;
+        spec.legend = null;
+        spec.chart = null;
+      }
     }
     if (dialogTarget?.chart === target.chart) closeCompare();
   });
   target.chart.on('click', ({ id }) => {
     if (!id) return;
-    const spec = comparisonState(target.pane).items.find(item => id.startsWith('cmp:' + item.symbol + '::'));
+    const spec = comparisonState(target.pane).items.find((item) => id.startsWith('cmp:' + item.symbol + '::'));
     if (!spec || spec.chart !== target.chart) return;
     if (id.endsWith('::close')) removeComparison(spec, target.pane);
     if (id.endsWith('::hide')) {
@@ -60,7 +67,7 @@ function runtime(target) {
       autosave();
     }
   });
-  target.chart.on('crosshair:move', event => setCompareLegends(event.bar ?? target.chart.primaryBars().at(-1), target.pane));
+  target.chart.on('crosshair:move', (event) => setCompareLegends(event.bar ?? target.chart.primaryBars().at(-1), target.pane));
   target.chart.on('data:update', () => setCompareLegends(target.chart.primaryBars().at(-1), target.pane));
   return state;
 }
@@ -125,11 +132,20 @@ function attachComparisonNow(spec, pane) {
   }
   try {
     spec.handle = addComparison(target.chart, {
-      symbol: spec.symbol, bars: spec.bars, color: spec.color, style: { lineWidth: 1.5 },
+      symbol: spec.symbol,
+      bars: spec.bars,
+      color: spec.color,
+      style: { lineWidth: 1.5 },
     });
     spec.chart = target.chart;
-    spec.legend = new PaneLegend({ id: 'cmp:' + spec.symbol, title: spec.symbol,
-      params: '', color: spec.color, actions: ['hide', 'close'], hidden: spec.hidden === true });
+    spec.legend = new PaneLegend({
+      id: 'cmp:' + spec.symbol,
+      title: spec.symbol,
+      params: '',
+      color: spec.color,
+      actions: ['hide', 'close'],
+      hidden: spec.hidden === true,
+    });
     // Baselines settle during autoscale. Refresh after the controller's hook so
     // a pan or replay frame cannot leave a price for a now-suppressed source.
     spec.legend.afterAutoscale = () => {
@@ -140,7 +156,9 @@ function attachComparisonNow(spec, pane) {
     if (spec.hidden) spec.handle.series.applyOptions({ visible: false });
     spec.error = null;
     setCompareLegends(target.chart.primaryBars().at(-1), pane);
-  } catch (error) { spec.error = error.message; }
+  } catch (error) {
+    spec.error = error.message;
+  }
 }
 
 /** Legend values always use the displayed bar, including during replay. */
@@ -154,13 +172,15 @@ function setComparisonLegend(spec, bar) {
   if (!spec.legend) return;
   const hit = bar && spec.byTime?.get(bar.time);
   const aligned = bar && spec.handle?.barAt?.(bar.time);
-  if (!hit || aligned === null) { spec.legend.setValues([]); return; }
+  if (!hit || aligned === null) {
+    spec.legend.setValues([]);
+    return;
+  }
   const close = aligned?.close ?? hit.close;
   const change = hit.prevClose ? ((close - hit.prevClose) / hit.prevClose) * 100 : null;
   spec.legend.setValues([
     { text: fmt(close), color: spec.color, field: 'ohlc' },
-    ...(change === null ? [] : [{ text: `${change >= 0 ? '+' : ''}${change.toFixed(2)}%`,
-      color: change >= 0 ? UP : DOWN, field: 'change' }]),
+    ...(change === null ? [] : [{ text: `${change >= 0 ? '+' : ''}${change.toFixed(2)}%`, color: change >= 0 ? UP : DOWN, field: 'change' }]),
   ]);
 }
 
@@ -175,7 +195,9 @@ export function removeComparison(spec, pane = comparisonState(2).items.includes(
     spec.handle?.remove();
     if (spec.legend && spec.chart) spec.chart.removePrimitive(spec.legend);
   });
-  spec.handle = null; spec.legend = null; spec.chart = null;
+  spec.handle = null;
+  spec.legend = null;
+  spec.chart = null;
   items.splice(items.indexOf(spec), 1);
   if (!items.length) app[pane === 2 ? 'cmpBaseMode2' : 'cmpBaseMode'] = null;
   renderCompareList();
@@ -190,8 +212,11 @@ async function loadComparison(spec, target, stillWanted) {
   state.pending.set(spec.symbol, controller);
   const current = () => !controller.signal.aborted && target.current() && stillWanted();
   try {
-    const bars = await fetchBars(spec.symbol, target.request.interval, target.request.period,
-      { signal: controller.signal, timezone: target.timezone, variant: requestVariant(target.request) });
+    const bars = await fetchBars(spec.symbol, target.request.interval, target.request.period, {
+      signal: controller.signal,
+      timezone: target.timezone,
+      variant: requestVariant(target.request),
+    });
     if (!current()) return false;
     spec.bars = bars;
     spec.dataKey = sourceKey(target);
@@ -210,23 +235,30 @@ export async function syncComparisons(pane = 1) {
   const target = captureComparisonTarget(pane);
   if (!target?.current()) return;
   const items = comparisonState(pane).items;
-  await Promise.all(items.map(async spec => {
-    const wanted = () => comparisonState(pane).items === items && items.includes(spec);
-    if (runtime(target).pending.has(spec.symbol)) return;
-    if (!spec.bars?.length || spec.dataKey !== sourceKey(target)) {
-      if (!await loadComparison(spec, target, wanted)) return;
-    }
-    if (target.current() && wanted()) attachComparison(spec, pane);
-  }));
+  await Promise.all(
+    items.map(async (spec) => {
+      const wanted = () => comparisonState(pane).items === items && items.includes(spec);
+      if (runtime(target).pending.has(spec.symbol)) return;
+      if (!spec.bars?.length || spec.dataKey !== sourceKey(target)) {
+        if (!(await loadComparison(spec, target, wanted))) return;
+      }
+      if (target.current() && wanted()) attachComparison(spec, pane);
+    }),
+  );
   if (target.current()) renderCompareList();
 }
 
 export async function addCompareSymbol(symbol, target = actionTarget()) {
-  const sym = String(symbol || '').trim().toUpperCase();
+  const sym = String(symbol || '')
+    .trim()
+    .toUpperCase();
   if (!sym || !available(target)) return;
-  if (!addComparison) { el('status').textContent = 'Comparison is unavailable in this build'; return; }
+  if (!addComparison) {
+    el('status').textContent = 'Comparison is unavailable in this build';
+    return;
+  }
   const items = comparisonState(target.pane).items;
-  if (items.some(spec => spec.symbol === sym) || runtime(target).pending.has(sym)) {
+  if (items.some((spec) => spec.symbol === sym) || runtime(target).pending.has(sym)) {
     el('status').textContent = `${sym} is already added or loading on chart ${target.pane}`;
     return;
   }
@@ -258,9 +290,11 @@ export function setCompareMode(mode, target = actionTarget()) {
 
 export function comparisonSnapshot(pane) {
   const state = comparisonState(pane);
-  return { comparisons: state.items.map(spec => ({ symbol: spec.symbol, color: spec.color, hidden: spec.hidden === true })),
+  return {
+    comparisons: state.items.map((spec) => ({ symbol: spec.symbol, color: spec.color, hidden: spec.hidden === true })),
     compareMode: state.mode,
-    ...(state.items.length ? { compareBaseMode: app[pane === 2 ? 'cmpBaseMode2' : 'cmpBaseMode'] } : {}) };
+    ...(state.items.length ? { compareBaseMode: app[pane === 2 ? 'cmpBaseMode2' : 'cmpBaseMode'] } : {}),
+  };
 }
 
 export function restoreComparisons(saved, pane, replace = true) {
@@ -275,8 +309,12 @@ export function restoreComparisons(saved, pane, replace = true) {
       const symbol = value.symbol.trim().toUpperCase();
       if (!symbol || seen.has(symbol)) continue;
       seen.add(symbol);
-      items.push({ symbol, hidden: value.hidden === true, bars: [],
-        color: /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.color) ? value.color : CMP_COLORS[items.length % CMP_COLORS.length] });
+      items.push({
+        symbol,
+        hidden: value.hidden === true,
+        bars: [],
+        color: /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.color) ? value.color : CMP_COLORS[items.length % CMP_COLORS.length],
+      });
     }
     app[pane === 2 ? 'comparisons2' : 'comparisons'] = items;
     app[pane === 2 ? 'cmpBaseMode2' : 'cmpBaseMode'] = SCALE_MODES.includes(saved.compareBaseMode) ? saved.compareBaseMode : null;
@@ -294,26 +332,48 @@ export function renderCompareList() {
   host.innerHTML = '';
   if (!state.items.length) {
     const none = document.createElement('div');
-    none.className = 'hint'; none.textContent = 'No comparison symbols'; host.appendChild(none);
+    none.className = 'hint';
+    none.textContent = 'No comparison symbols';
+    host.appendChild(none);
   }
   for (const spec of state.items) {
     const coverage = spec.handle?.alignment();
     const row = document.createElement('div');
     row.className = 'cmp-row';
-    row.innerHTML = '<span class="sw" style="background:' + esc(spec.color) + '"></span><b>' + esc(spec.symbol) + '</b>'
-      + '<span class="cmp-cov">' + esc(spec.error || (noCommonStart ? 'No common starting bar' : coverage
-        ? `${coverage.matched} matched, ${coverage.gaps} gaps, ${coverage.dropped} dropped` : 'Loading')) + '</span>';
+    row.innerHTML =
+      '<span class="sw" style="background:' +
+      esc(spec.color) +
+      '"></span><b>' +
+      esc(spec.symbol) +
+      '</b>' +
+      '<span class="cmp-cov">' +
+      esc(
+        spec.error ||
+          (noCommonStart
+            ? 'No common starting bar'
+            : coverage
+              ? `${coverage.matched} matched, ${coverage.gaps} gaps, ${coverage.dropped} dropped`
+              : 'Loading'),
+      ) +
+      '</span>';
     if (spec.error) {
       const retry = document.createElement('button');
       retry.className = 'btn btn--ghost';
-      retry.textContent = 'Retry'; retry.addEventListener('click', () => { if (available(target)) syncComparisons(target.pane); });
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => {
+        if (available(target)) syncComparisons(target.pane);
+      });
       row.appendChild(retry);
     }
     const remove = document.createElement('button');
-    remove.className = 'btn btn--ghost cmp-del'; remove.textContent = 'Remove';
+    remove.className = 'btn btn--ghost cmp-del';
+    remove.textContent = 'Remove';
     remove.setAttribute('aria-label', 'Remove ' + spec.symbol);
-    remove.addEventListener('click', () => { if (target.current()) removeComparison(spec, target.pane); });
-    row.appendChild(remove); host.appendChild(row);
+    remove.addEventListener('click', () => {
+      if (target.current()) removeComparison(spec, target.pane);
+    });
+    row.appendChild(remove);
+    host.appendChild(row);
   }
   el('cmp-mode').value = state.mode;
 }
@@ -328,17 +388,25 @@ export function openCompare(target = captureComparisonTarget()) {
   el('cmp-sym').value = '';
   el('cmp-sym').focus();
 }
-export function closeCompare() { el('cmpmodal').hidden = true; dialogTarget = null; }
+export function closeCompare() {
+  el('cmpmodal').hidden = true;
+  dialogTarget = null;
+}
 
 export function initCompare(value) {
   app = value;
   dialogTarget = null;
   el('cmp-add').addEventListener('click', () => addCompareSymbol(el('cmp-sym').value));
-  el('cmp-sym').addEventListener('keydown', event => {
-    if (event.key === 'Enter') { event.preventDefault(); addCompareSymbol(el('cmp-sym').value); }
+  el('cmp-sym').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      addCompareSymbol(el('cmp-sym').value);
+    }
   });
   el('cmp-mode').addEventListener('change', () => setCompareMode(el('cmp-mode').value));
   el('cmp-x').addEventListener('click', closeCompare);
   el('cmp-close').addEventListener('click', closeCompare);
-  el('cmpmodal').addEventListener('click', event => { if (event.target.id === 'cmpmodal') closeCompare(); });
+  el('cmpmodal').addEventListener('click', (event) => {
+    if (event.target.id === 'cmpmodal') closeCompare();
+  });
 }

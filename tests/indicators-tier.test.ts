@@ -33,8 +33,14 @@ function fillRc(): PrimitiveRenderContext {
   const timeScale = new TimeScale();
   timeScale.setWidth(600);
   return {
-    timeScale, priceScale, dataLayer: new DataLayer(), plotWidth: 600, plotHeight: 400,
-    priceAxisWidth: 56, dpr: 1, theme: darkTheme,
+    timeScale,
+    priceScale,
+    dataLayer: new DataLayer(),
+    plotWidth: 600,
+    plotHeight: 400,
+    priceAxisWidth: 56,
+    dpr: 1,
+    theme: darkTheme,
   };
 }
 import { Chart } from '../src/core/chart';
@@ -206,8 +212,8 @@ describe('built-in descriptors', () => {
     const seq: Bar[] = [
       { time: 1, open: 10, high: 10, low: 10, close: 10, volume: 5 },
       { time: 2, open: 10, high: 11, low: 10, close: 11, volume: 7 }, // up: +7
-      { time: 3, open: 11, high: 11, low: 9, close: 9, volume: 4 },   // down: -4
-      { time: 4, open: 9, high: 9, low: 9, close: 9, volume: 9 },     // flat: 0
+      { time: 3, open: 11, high: 11, low: 9, close: 9, volume: 4 }, // down: -4
+      { time: 4, open: 9, high: 9, low: 9, close: 9, volume: 9 }, // flat: 0
     ];
     expect(getIndicator('obv').calc(seq, {}, {}).obv).toEqual([0, 7, 3, 3]);
   });
@@ -215,7 +221,7 @@ describe('built-in descriptors', () => {
   it('A/D contributes nothing on a doji bar (high === low)', () => {
     const seq: Bar[] = [
       { time: 1, open: 10, high: 10, low: 10, close: 10, volume: 100 }, // doji
-      { time: 2, open: 10, high: 12, low: 8, close: 12, volume: 10 },   // full accumulation
+      { time: 2, open: 10, high: 12, low: 8, close: 12, volume: 10 }, // full accumulation
     ];
     const out = getIndicator('adl').calc(seq, {}, {}).adl;
     expect(out[0]).toBe(0);
@@ -233,7 +239,7 @@ describe('built-in descriptors', () => {
     ];
     const session = d.calc(seq, { anchor: 'session', source: 'close' }, {}).vwap;
     expect(session[1]).toBeCloseTo(150, 10); // (100*10 + 200*10) / 20
-    expect(session[2]).toBeCloseTo(50, 10);  // reset on the new IST day
+    expect(session[2]).toBeCloseTo(50, 10); // reset on the new IST day
     const cont = d.calc(seq, { anchor: 'continuous', source: 'close' }, {}).vwap;
     expect(cont[2]).toBeCloseTo((100 * 10 + 200 * 10 + 50) / 21, 10);
   });
@@ -256,9 +262,16 @@ describe('built-in descriptors', () => {
 });
 
 function fakeHost(source: Bar[]): {
-  host: IndicatorHost; series: Map<string, unknown[]>; removed: string[]; levels: number;
-  markers: unknown[][]; markerLayers: number; markersRemoved: number;
-  tableLayers: number; tablesRemoved: number; tableRows: unknown[][];
+  host: IndicatorHost;
+  series: Map<string, unknown[]>;
+  removed: string[];
+  levels: number;
+  markers: unknown[][];
+  markerLayers: number;
+  markersRemoved: number;
+  tableLayers: number;
+  tablesRemoved: number;
+  tableRows: unknown[][];
 } {
   const series = new Map<string, unknown[]>();
   const removed: string[] = [];
@@ -271,49 +284,89 @@ function fakeHost(source: Bar[]): {
   let tablesRemoved = 0;
   const tableRows: unknown[][] = [];
   const tableLayer = {
-    setRows: (r: readonly unknown[]) => { tableRows.push(r.slice()); },
+    setRows: (r: readonly unknown[]) => {
+      tableRows.push(r.slice());
+    },
     setOptions: () => {},
   };
-  const markerLayer = { setMarkers: (m: readonly unknown[]) => { markers.push(m.slice()); } };
+  const markerLayer = {
+    setMarkers: (m: readonly unknown[]) => {
+      markers.push(m.slice());
+    },
+  };
   const host: IndicatorHost = {
     addIndicatorLegend: () => ({ setOptions: () => {}, setValue: () => {}, setValues: () => {} }) as never,
     removeIndicatorLegend: () => {},
     addIndicatorFill: () => {},
     removeIndicatorFill: () => {},
-    removeIndicatorMarkers: () => { markersRemoved += 1; },
-    addIndicatorTable: () => { tableLayers += 1; return tableLayer as never; },
-    removeIndicatorTable: () => { tablesRemoved += 1; },
+    removeIndicatorMarkers: () => {
+      markersRemoved += 1;
+    },
+    addIndicatorTable: () => {
+      tableLayers += 1;
+      return tableLayer as never;
+    },
+    removeIndicatorTable: () => {
+      tablesRemoved += 1;
+    },
     legendRowsOn: () => 0,
     addIndicatorSeries: (type): SeriesApi => {
       const key = `${type}-${n++}`;
       series.set(key, []);
       return {
-        setData: (d) => { series.set(key, d as unknown[]); },
-        prependData: () => {}, update: () => {}, getData: () => [],
-        applyOptions: () => {}, remove: () => { removed.push(key); },
+        setData: (d) => {
+          series.set(key, d as unknown[]);
+        },
+        prependData: () => {},
+        update: () => {},
+        getData: () => [],
+        applyOptions: () => {},
+        remove: () => {
+          removed.push(key);
+        },
         priceScale: () => ({}) as never,
-        createMarkers: () => { markerLayers += 1; return markerLayer as never; },
+        createMarkers: () => {
+          markerLayers += 1;
+          return markerLayer as never;
+        },
       };
     },
-    addIndicatorLevel: (): PriceLine => { levels += 1; return {} as PriceLine; },
-    removeIndicatorLevel: () => { levels -= 1; },
+    addIndicatorLevel: (): PriceLine => {
+      levels += 1;
+      return {} as PriceLine;
+    },
+    removeIndicatorLevel: () => {
+      levels -= 1;
+    },
     sourceBars: () => source,
     nextPaneIndex: () => 1,
     setPaneRange: () => {},
   };
   return {
-    host, series, removed, markers,
-    get levels() { return levels; },
-    get markerLayers() { return markerLayers; },
-    get markersRemoved() { return markersRemoved; },
-    get tableLayers() { return tableLayers; },
-    get tablesRemoved() { return tablesRemoved; },
+    host,
+    series,
+    removed,
+    markers,
+    get levels() {
+      return levels;
+    },
+    get markerLayers() {
+      return markerLayers;
+    },
+    get markersRemoved() {
+      return markersRemoved;
+    },
+    get tableLayers() {
+      return tableLayers;
+    },
+    get tablesRemoved() {
+      return tablesRemoved;
+    },
     tableRows,
   };
 }
 
 describe('IndicatorInstance runtime', () => {
-
   it('creates one series per plot and fills it on construction', () => {
     const data = wave();
     const h = fakeHost(data);
@@ -373,7 +426,10 @@ describe('IndicatorInstance runtime', () => {
     const h = fakeHost(data);
     let tailCalls = 0;
     const descriptor: IndicatorDescriptor = {
-      id: 'test-tail', name: 'Tail', placement: 'pane', inputs: [],
+      id: 'test-tail',
+      name: 'Tail',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close * 2) }),
       calcTail: (b, _s, from) => {
@@ -394,7 +450,10 @@ describe('IndicatorInstance runtime', () => {
     const data = wave(20);
     const h = fakeHost(data);
     const descriptor: IndicatorDescriptor = {
-      id: 'test-null-tail', name: 'NullTail', placement: 'pane', inputs: [],
+      id: 'test-null-tail',
+      name: 'NullTail',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
       calcTail: () => null,
@@ -413,7 +472,10 @@ describe('Tier-2 contract', () => {
   it('aligns external points to bars with last-known-value, never forward-looking', async () => {
     const data = bars(5, () => 100); // times 1700000000 + i*60
     const descriptor = createTier2Indicator({
-      id: 'test-oi', name: 'OI', placement: 'pane', inputs: [],
+      id: 'test-oi',
+      name: 'OI',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'oi', type: 'line', title: 'OI' }],
       // A point lands exactly on bar 1 and mid-way between bars 2 and 3.
       fetch: async () => [point(1700000060, 10), point(1700000150, 20)],
@@ -422,16 +484,20 @@ describe('Tier-2 contract', () => {
     const store: Record<string, unknown> = {};
     let recomputes = 0;
     const detach = descriptor.attach?.({
-      settings: () => ({}), bars: () => data,
-      requestRecompute: () => { recomputes += 1; }, store,
+      settings: () => ({}),
+      bars: () => data,
+      requestRecompute: () => {
+        recomputes += 1;
+      },
+      store,
     });
     await new Promise((r) => setTimeout(r, 0));
     expect(recomputes).toBe(1);
 
     const out = descriptor.calc(data, {}, store).oi;
-    expect(out[0]).toBeNull();  // before the first point
-    expect(out[1]).toBe(10);    // exactly on a point
-    expect(out[2]).toBe(10);    // carries forward, does NOT look ahead to 20
+    expect(out[0]).toBeNull(); // before the first point
+    expect(out[1]).toBe(10); // exactly on a point
+    expect(out[2]).toBe(10); // carries forward, does NOT look ahead to 20
     expect(out[3]).toBe(20);
     expect(out[4]).toBe(20);
     if (typeof detach === 'function') detach();
@@ -441,7 +507,10 @@ describe('Tier-2 contract', () => {
     const data = bars(3, () => 100);
     let attempt = 0;
     const descriptor = createTier2Indicator({
-      id: 'test-fail', name: 'Fail', placement: 'pane', inputs: [],
+      id: 'test-fail',
+      name: 'Fail',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'oi', type: 'line', title: 'OI' }],
       fetch: async () => {
         attempt += 1;
@@ -467,14 +536,25 @@ describe('Tier-2 contract', () => {
     let unsubscribed = false;
     let push: ((p: Tier2Point) => void) | null = null;
     const descriptor = createTier2Indicator({
-      id: 'test-live', name: 'Live', placement: 'pane', inputs: [],
+      id: 'test-live',
+      name: 'Live',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'oi', type: 'line', title: 'OI' }],
       fetch: async () => [point(1700000000, 1)],
-      subscribe: (_ctx, cb) => { push = cb; return () => { unsubscribed = true; }; },
+      subscribe: (_ctx, cb) => {
+        push = cb;
+        return () => {
+          unsubscribed = true;
+        };
+      },
     });
     const store: Record<string, unknown> = {};
     const detach = descriptor.attach?.({
-      settings: () => ({}), bars: () => data, requestRecompute: () => {}, store,
+      settings: () => ({}),
+      bars: () => data,
+      requestRecompute: () => {},
+      store,
     });
     await new Promise((r) => setTimeout(r, 0));
     // Out-of-order arrival still lands in time order.
@@ -533,7 +613,10 @@ describe('chart.addIndicator integration', () => {
   it('does not recurse when an indicator writes its own plots', () => {
     const chart = makeChart();
     chart.addSeries('candlestick').setData(wave(20));
-    expect(() => { chart.addIndicator('macd'); chart.addIndicator('bollinger'); }).not.toThrow();
+    expect(() => {
+      chart.addIndicator('macd');
+      chart.addIndicator('bollinger');
+    }).not.toThrow();
     expect(chart.indicators()).toHaveLength(2);
   });
 
@@ -547,7 +630,9 @@ describe('chart.addIndicator integration', () => {
 
   it('a custom descriptor registers and runs like a built-in', () => {
     registerIndicator({
-      id: 'test-double', name: 'Double', placement: 'onchart',
+      id: 'test-double',
+      name: 'Double',
+      placement: 'onchart',
       inputs: [{ key: 'factor', type: 'number', label: 'Factor', default: 2 }],
       plots: [{ key: 'out', type: 'line', title: 'Double' }],
       calc: (b, s) => ({ out: b.map((x) => x.close * (s.factor as number)) }),
@@ -610,7 +695,10 @@ describe('indicator fills (the Ichimoku cloud)', () => {
     fill.draw(a.ctx, fillRc());
     expect(a.rec.ops.filter((o) => o.type === 'fill')).toHaveLength(0);
 
-    fill.setPoints([{ index: 0, a: 1, b: 2 }, { index: 1, a: 3, b: 4 }]);
+    fill.setPoints([
+      { index: 0, a: 1, b: 2 },
+      { index: 1, a: 3, b: 4 },
+    ]);
     fill.setVisible(false);
     const b = makeCtx();
     fill.draw(b.ctx, fillRc());
@@ -624,8 +712,7 @@ describe('per-bar plot colour', () => {
     const hist = d.plots.find((p) => p.key === 'histogram');
     expect(hist?.colorBy).toBeTypeOf('function');
     const values = { histogram: [1, 2, 1.5, -0.5, -1.5, -1] } as Record<string, (number | null)[]>;
-    const at = (i: number) =>
-      hist?.colorBy?.({ value: values.histogram[i] as number, index: i, values, settings: {} });
+    const at = (i: number) => hist?.colorBy?.({ value: values.histogram[i] as number, index: i, values, settings: {} });
     // Above zero: building vs fading are different colours.
     expect(at(1)).not.toBe(at(2));
     // Below zero likewise, and neither matches the positive pair.
@@ -645,8 +732,7 @@ describe('per-bar plot colour', () => {
 
   it('falls back to the plot colour when a bar has none', () => {
     const { ctx, rec } = makeCtx();
-    drawHistogram(ctx, [{ x: 10, bar: toBar({ time: 1, value: 5 }) }], (v) => 100 - v, 8, 1,
-      { color: '#123456', base: 0 });
+    drawHistogram(ctx, [{ x: 10, bar: toBar({ time: 1, value: 5 }) }], (v) => 100 - v, 8, 1, { color: '#123456', base: 0 });
     expect(rec.ops.filter((o) => o.type === 'fillRect')[0]?.fillStyle).toBe('#123456');
   });
 });
@@ -664,7 +750,12 @@ describe('Williams VIX Fix', () => {
     // A hard drop on the last bar: wvf measures the low against the highest
     // close, so the spike belongs to the bar that made the low.
     const flat = Array.from({ length: 60 }, (_, i) => ({
-      time: 1700000000 + i * 60, open: 100, high: 100, low: 100, close: 100, volume: 1,
+      time: 1700000000 + i * 60,
+      open: 100,
+      high: 100,
+      low: 100,
+      close: 100,
+      volume: 1,
     }));
     flat[59] = { ...flat[59], low: 80, close: 82 };
     const out = d().calc(flat, { pd: 22, bbl: 20, mult: 2, lb: 50, ph: 0.85, pl: 1.01 }, {});
@@ -678,10 +769,11 @@ describe('Williams VIX Fix', () => {
     const hist = d().plots.find((p) => p.key === 'wvf');
     expect(hist?.colorBy).toBeTypeOf('function');
     const values = {
-      wvf: [5, 12], alertUpper: [10, 10], alertHigh: [20, 20],
+      wvf: [5, 12],
+      alertUpper: [10, 10],
+      alertHigh: [20, 20],
     } as Record<string, (number | null)[]>;
-    const at = (i: number) =>
-      hist?.colorBy?.({ value: values.wvf[i] as number, index: i, values, settings: {} });
+    const at = (i: number) => hist?.colorBy?.({ value: values.wvf[i] as number, index: i, values, settings: {} });
     // Below the band: normal. Above it: alert, even though 12 < rangeHigh.
     expect(at(0)).toBe('#808080');
     expect(at(1)).toBe('#00ff00');
@@ -726,7 +818,10 @@ describe('HalfTrend', () => {
     let prev: number | null = null;
     for (let i = 0; i < up.length; i++) {
       const v = up[i];
-      if (v === null) { prev = null; continue; } // trend ended, next run restarts
+      if (v === null) {
+        prev = null;
+        continue;
+      } // trend ended, next run restarts
       if (prev !== null) expect(v).toBeGreaterThanOrEqual(prev - 1e-9);
       prev = v;
     }
@@ -744,8 +839,7 @@ describe('HalfTrend', () => {
   it('brackets the level with the channel at the configured deviation', () => {
     const data = wave();
     const out = d().calc(data, { ...defaults(), channelDeviation: 3, atrPeriod: 14 }, {});
-    const level = (i: number): number | null =>
-      (out.up as (number | null)[])[i] ?? (out.down as (number | null)[])[i];
+    const level = (i: number): number | null => (out.up as (number | null)[])[i] ?? (out.down as (number | null)[])[i];
     const hi = out.atrHigh as (number | null)[];
     const lo = out.atrLow as (number | null)[];
     let checked = 0;
@@ -791,7 +885,10 @@ describe('HalfTrend', () => {
   it('exposes a restyleable colour key per plot and a ribbon per side', () => {
     const keys = d().plots.map((p) => p.colorKey);
     expect(keys).not.toContain(undefined);
-    expect(d().fills?.map((f) => f.between)).toEqual([['up', 'atrLow'], ['down', 'atrHigh']]);
+    expect(d().fills?.map((f) => f.between)).toEqual([
+      ['up', 'atrLow'],
+      ['down', 'atrHigh'],
+    ]);
   });
 });
 
@@ -854,8 +951,7 @@ describe('restored background fills', () => {
   const data = wave();
 
   /** Every column key the descriptor's fills name, deduplicated. */
-  const fillKeys = (d: IndicatorDescriptor): string[] =>
-    [...new Set((d.fills ?? []).flatMap((f) => [f.between[0], f.between[1]]))];
+  const fillKeys = (d: IndicatorDescriptor): string[] => [...new Set((d.fills ?? []).flatMap((f) => [f.between[0], f.between[1]]))];
 
   /** How many shaded regions each restored descriptor should now declare. */
   const expected: readonly (readonly [string, number])[] = [
@@ -897,7 +993,10 @@ describe('restored background fills', () => {
 
   it('shades the pane across the warmup, where the study itself is still empty', () => {
     const mains: readonly (readonly [string, string])[] = [
-      ['rsi', 'rsi'], ['mfi', 'mfi'], ['stochastic', 'k'], ['cci', 'cci'],
+      ['rsi', 'rsi'],
+      ['mfi', 'mfi'],
+      ['stochastic', 'k'],
+      ['cci', 'cci'],
     ];
     for (const [id, main] of mains) {
       const d = getIndicator(id);
@@ -923,14 +1022,29 @@ describe('restored background fills', () => {
       const d = getIndicator(id);
       for (const type of ['None', 'SMA', 'EMA', 'SMMA (RMA)', 'WMA', 'VWMA']) {
         const off = d.calc(data, { ...indicatorDefaults(d), maType: type }, {});
-        expect(off.bbUpper.every((v) => v === null), `${id} ${type} bbUpper`).toBe(true);
-        expect(off.bbLower.every((v) => v === null), `${id} ${type} bbLower`).toBe(true);
+        expect(
+          off.bbUpper.every((v) => v === null),
+          `${id} ${type} bbUpper`,
+        ).toBe(true);
+        expect(
+          off.bbLower.every((v) => v === null),
+          `${id} ${type} bbLower`,
+        ).toBe(true);
         // 'None' switches the average off too; every other kernel prints one.
-        expect(off.ma.some((v) => v !== null), `${id} ${type} ma`).toBe(type !== 'None');
+        expect(
+          off.ma.some((v) => v !== null),
+          `${id} ${type} ma`,
+        ).toBe(type !== 'None');
       }
       const on = d.calc(data, { ...indicatorDefaults(d), maType: 'SMA + Bollinger Bands' }, {});
-      expect(on.bbUpper.some((v) => v !== null), `${id} bbUpper on`).toBe(true);
-      expect(on.bbLower.some((v) => v !== null), `${id} bbLower on`).toBe(true);
+      expect(
+        on.bbUpper.some((v) => v !== null),
+        `${id} bbUpper on`,
+      ).toBe(true);
+      expect(
+        on.bbLower.some((v) => v !== null),
+        `${id} bbLower on`,
+      ).toBe(true);
       const i = data.length - 1;
       expect(on.bbUpper[i] as number, `${id} bbUpper straddles`).toBeGreaterThan(on.ma[i] as number);
       expect(on.bbLower[i] as number, `${id} bbLower straddles`).toBeLessThan(on.ma[i] as number);

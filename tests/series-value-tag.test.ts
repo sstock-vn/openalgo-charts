@@ -19,17 +19,18 @@ import { DataLayer } from '../src/model/data-layer';
 import { TimeScale } from '../src/scale/time-scale';
 import { PriceScale } from '../src/scale/price-scale';
 import { createSeriesRecord } from '../src/model/series';
-import {
-  drawSeriesValueTag, resolveAxisLabels, AXIS_LABEL_PRIORITY, lastPriceTagHeight,
-  type PlotLayout,
-} from '../src/render/axis';
+import { drawSeriesValueTag, resolveAxisLabels, AXIS_LABEL_PRIORITY, lastPriceTagHeight, type PlotLayout } from '../src/render/axis';
 import { darkTheme } from '../src/theme';
 import { fakeDocument } from './helpers/fake-dom';
 import { RecordingContext } from './helpers/fake-ctx';
 import type { Bar } from '../src/model/bar';
 
 const layout: PlotLayout = {
-  plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, timeAxisHeight: 22, plotLeft: 0,
+  plotWidth: 600,
+  plotHeight: 400,
+  priceAxisWidth: 56,
+  timeAxisHeight: 22,
+  plotLeft: 0,
 };
 
 function scale(min: number, max: number, height = 400): PriceScale {
@@ -39,8 +40,7 @@ function scale(min: number, max: number, height = 400): PriceScale {
   return ps;
 }
 
-const texts = (rec: RecordingContext): string[] =>
-  rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
+const texts = (rec: RecordingContext): string[] => rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
 
 /** The fill of the box drawn immediately before a given label. */
 function fillBehind(rec: RecordingContext, label: string): string | undefined {
@@ -93,19 +93,14 @@ describe('drawSeriesValueTag', () => {
 });
 
 describe('a series tag yields to the levels that outrank it', () => {
-  const band = (y: number, priority: number): { y: number; height: number; priority: number } =>
-    ({ y, height: lastPriceTagHeight(1), priority });
+  const band = (y: number, priority: number): { y: number; height: number; priority: number } => ({ y, height: lastPriceTagHeight(1), priority });
 
   it('loses its slot to the last price and keeps it against a tick', () => {
-    const [lastPrice, seriesValue] = resolveAxisLabels(
-      [band(200, AXIS_LABEL_PRIORITY.lastPrice), band(204, AXIS_LABEL_PRIORITY.seriesValue)], 2,
-    );
+    const [lastPrice, seriesValue] = resolveAxisLabels([band(200, AXIS_LABEL_PRIORITY.lastPrice), band(204, AXIS_LABEL_PRIORITY.seriesValue)], 2);
     expect(lastPrice).toBe(true);
     expect(seriesValue).toBe(false);
 
-    const [tick, value] = resolveAxisLabels(
-      [band(200, AXIS_LABEL_PRIORITY.tick), band(204, AXIS_LABEL_PRIORITY.seriesValue)], 2,
-    );
+    const [tick, value] = resolveAxisLabels([band(200, AXIS_LABEL_PRIORITY.tick), band(204, AXIS_LABEL_PRIORITY.seriesValue)], 2);
     expect(value).toBe(true);
     expect(tick).toBe(false);
   });
@@ -132,15 +127,26 @@ describe('the pane tags every series that plots a number', () => {
     pane.addSeries(createSeriesRecord(priceId, 'candlestick'));
     for (const o of overlays) {
       const id = dl.createSeries();
-      dl.setSeriesData(id, o.values.map((v, i) => flat(1000 + i * 60, v)));
+      dl.setSeriesData(
+        id,
+        o.values.map((v, i) => flat(1000 + i * 60, v)),
+      );
       pane.addSeries(createSeriesRecord(id, 'line', o.style));
     }
     pane.resize(600, 400, 1);
     ts.setBaseIndex(dl.baseIndex);
     const ctx: PaneRenderContext = {
-      timeScale: ts, dataLayer: dl, dpr: 1, priceAxisWidth: 56, timeAxisHeight: 22,
-      showTimeAxis: true, conflate: false, conflationFactor: 1, theme: darkTheme,
-      showVertGrid: false, showHorzGrid: false,
+      timeScale: ts,
+      dataLayer: dl,
+      dpr: 1,
+      priceAxisWidth: 56,
+      timeAxisHeight: 22,
+      showTimeAxis: true,
+      conflate: false,
+      conflationFactor: 1,
+      theme: darkTheme,
+      showVertGrid: false,
+      showHorzGrid: false,
     };
     // Without this the scale sits on its 0..1 placeholder and every tag bails
     // as out of plot, which is a green suite proving nothing.

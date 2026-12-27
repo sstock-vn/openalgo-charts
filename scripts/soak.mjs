@@ -4,9 +4,9 @@
  * Answers the two questions a unit suite cannot: does a chart leak when it is
  * destroyed, and does a chart left open for a trading session grow without
  * bound. Both are asked of an operator before an engine goes into a terminal,
- * and neither is answerable from `npm test`.
+ * and neither is answerable from `bun run test`.
  *
- * Run:  node --expose-gc scripts/soak.mjs
+ * Run:  bun --expose-gc scripts/soak.mjs
  *
  * Needs --expose-gc. Heap numbers without a forced collection measure when the
  * collector last happened to run, which is noise, not evidence.
@@ -24,7 +24,7 @@
 import { performance } from 'node:perf_hooks';
 
 if (typeof global.gc !== 'function') {
-  console.error('run with --expose-gc:  node --expose-gc scripts/soak.mjs');
+  console.error('run with --expose-gc:  bun --expose-gc scripts/soak.mjs');
   process.exit(2);
 }
 
@@ -54,14 +54,25 @@ function fakeDocument() {
       tagName: String(tag).toUpperCase(),
       style: {},
       children: [],
-      appendChild(c) { this.children.push(c); return c; },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setPointerCapture() {}, releasePointerCapture() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
-    if (tag === 'canvas') { el.width = 0; el.height = 0; el.getContext = () => noopCtx(); }
+    if (tag === 'canvas') {
+      el.width = 0;
+      el.height = 0;
+      el.getContext = () => noopCtx();
+    }
     return el;
   };
   return { createElement: make };
@@ -77,8 +88,14 @@ function makeChart() {
     pixelRatio: () => 1,
     shortcuts: false,
     raf: {
-      schedule: (cb) => { const h = next++; pending.set(h, cb); return h; },
-      cancel: (h) => { pending.delete(h); },
+      schedule: (cb) => {
+        const h = next++;
+        pending.set(h, cb);
+        return h;
+      },
+      cancel: (h) => {
+        pending.delete(h);
+      },
     },
   });
   chart.applySize(800, 600);
@@ -99,7 +116,10 @@ function bars(n) {
     const close = 1000 + Math.sin(i / 47) * 18 + (rnd() - 0.5) * 6;
     out.push({
       time: 1735689600 + i * 60,
-      open: close, high: close + 1, low: close - 1, close,
+      open: close,
+      high: close + 1,
+      low: close - 1,
+      close,
       volume: Math.floor(1000 + rnd() * 9000),
     });
   }
@@ -189,8 +209,12 @@ async function sessionSoak(ticks, perFrame) {
   const n = pts.length;
   const mx = pts.reduce((a, p) => a + p.tick, 0) / n;
   const my = pts.reduce((a, p) => a + p.heap, 0) / n;
-  let num = 0, den = 0;
-  for (const p of pts) { num += (p.tick - mx) * (p.heap - my); den += (p.tick - mx) ** 2; }
+  let num = 0,
+    den = 0;
+  for (const p of pts) {
+    num += (p.tick - mx) * (p.heap - my);
+    den += (p.tick - mx) ** 2;
+  }
   const slope = den === 0 ? 0 : num / den;
 
   return { samples, slope, ticks, ms, barsAfter };
@@ -218,7 +242,7 @@ console.log(`   ticks             ${b.ticks}`);
 console.log(`   wall              ${(b.ms / 1000).toFixed(1)} s`);
 console.log('   heap samples:');
 for (const s of b.samples) console.log(`     tick ${String(s.tick).padStart(7)}  ${mb(s.heap).padStart(8)} MB`);
-console.log(`\n   growth            ${b.slope >= 0 ? '+' : ''}${(b.slope).toFixed(2)} bytes/tick`);
+console.log(`\n   growth            ${b.slope >= 0 ? '+' : ''}${b.slope.toFixed(2)} bytes/tick`);
 console.log(`   extrapolated      ${((b.slope * 90000) / 1024 / 1024).toFixed(2)} MB over a 90k-tick session`);
 
 // A leak shows as sustained positive slope. The threshold is deliberately loose:

@@ -9,7 +9,11 @@ import { darkTheme } from '../src/theme';
 
 describe('watermarkRect', () => {
   it('anchors to each corner and center', () => {
-    const plotW = 800, plotH = 400, m = 10, w = 40, h = 20;
+    const plotW = 800,
+      plotH = 400,
+      m = 10,
+      w = 40,
+      h = 20;
     expect(watermarkRect('top-left', m, w, h, plotW, plotH)).toMatchObject({ x: 10, y: 10 });
     expect(watermarkRect('top-right', m, w, h, plotW, plotH)).toMatchObject({ x: 750, y: 10 });
     expect(watermarkRect('bottom-left', m, w, h, plotW, plotH)).toMatchObject({ x: 10, y: 370 });
@@ -26,16 +30,23 @@ describe('LogoWatermark', () => {
     const ctx = {
       canvas: { ownerDocument: undefined },
       globalAlpha: 1,
-      save() {}, restore() {},
-      drawImage(...args: unknown[]) { calls.push({ args }); },
+      save() {},
+      restore() {},
+      drawImage(...args: unknown[]) {
+        calls.push({ args });
+      },
     } as unknown as CanvasRenderingContext2D;
     return { ctx, calls };
   }
 
-  const rc = (dpr: number): PrimitiveRenderContext => ({
-    plotWidth: 600, plotHeight: 300, priceAxisWidth: 0, dpr,
-    // scales/dataLayer/theme are unused by the watermark
-  } as unknown as PrimitiveRenderContext);
+  const rc = (dpr: number): PrimitiveRenderContext =>
+    ({
+      plotWidth: 600,
+      plotHeight: 300,
+      priceAxisWidth: 0,
+      dpr,
+      // scales/dataLayer/theme are unused by the watermark
+    }) as unknown as PrimitiveRenderContext;
 
   it('draws a preloaded image at the bottom-right, scaled by dpr', () => {
     const wm = new LogoWatermark({ image: fakeImage, position: 'bottom-right', margin: 12, height: 30, opacity: 0.5 });
@@ -46,7 +57,7 @@ describe('LogoWatermark', () => {
     const [img, dx, dy, dw, dh] = calls[0].args as [unknown, number, number, number, number];
     expect(img).toBe(fakeImage);
     expect(dw).toBe(120); // 60 * 2
-    expect(dh).toBe(60);  // 30 * 2
+    expect(dh).toBe(60); // 30 * 2
     // bottom-right: x = 600 - 12 - 60 = 528 -> *2 = 1056 ; y = 300 - 12 - 30 = 258 -> *2 = 516
     expect(dx).toBe(1056);
     expect(dy).toBe(516);
@@ -62,8 +73,15 @@ describe('LogoWatermark', () => {
 
 describe('hover-revealed label', () => {
   const rc = (hoverId: string | null = null): PrimitiveRenderContext => ({
-    timeScale: new TimeScale(), priceScale: new PriceScale(), dataLayer: new DataLayer(),
-    plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, dpr: 1, theme: darkTheme, hoverId,
+    timeScale: new TimeScale(),
+    priceScale: new PriceScale(),
+    dataLayer: new DataLayer(),
+    plotWidth: 600,
+    plotHeight: 400,
+    priceAxisWidth: 56,
+    dpr: 1,
+    theme: darkTheme,
+    hoverId,
   });
   const img = { width: 40, height: 20, naturalWidth: 40, naturalHeight: 20 } as never;
 
@@ -83,8 +101,12 @@ describe('hover-revealed label', () => {
 
   it('draws no label at rest and text once hovered', () => {
     const w = new LogoWatermark({
-      image: img, position: 'bottom-left', margin: 10, height: 20,
-      label: 'OpenAlgo Charts', revealSeconds: 0,
+      image: img,
+      position: 'bottom-left',
+      margin: 10,
+      height: 20,
+      label: 'OpenAlgo Charts',
+      revealSeconds: 0,
     });
     const cold = makeCtx();
     w.draw(cold.ctx, rc());
@@ -98,10 +120,18 @@ describe('hover-revealed label', () => {
   it('eases rather than snapping, and asks for frames while moving', () => {
     let updates = 0;
     const w = new LogoWatermark({
-      image: img, position: 'bottom-left', margin: 10, height: 20,
-      label: 'OpenAlgo Charts', revealSeconds: 0.2,
+      image: img,
+      position: 'bottom-left',
+      margin: 10,
+      height: 20,
+      label: 'OpenAlgo Charts',
+      revealSeconds: 0.2,
     });
-    w.attached({ requestUpdate: () => { updates += 1; } } as never);
+    w.attached({
+      requestUpdate: () => {
+        updates += 1;
+      },
+    } as never);
     // Two frames in: still mid-reveal, so it must keep requesting frames.
     w.draw(makeCtx().ctx, rc('watermark'));
     w.draw(makeCtx().ctx, rc('watermark'));
@@ -113,16 +143,28 @@ describe('plate padding', () => {
   // A square mark, so `height` sizes both axes: the shape the hosts use.
   const square = { width: 128, height: 128, naturalWidth: 128, naturalHeight: 128 } as never;
 
-  const ctxFor = (dpr: number): PrimitiveRenderContext => ({
-    timeScale: new TimeScale(), priceScale: new PriceScale(), dataLayer: new DataLayer(),
-    plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, dpr, theme: darkTheme, hoverId: null,
-  } as PrimitiveRenderContext);
+  const ctxFor = (dpr: number): PrimitiveRenderContext =>
+    ({
+      timeScale: new TimeScale(),
+      priceScale: new PriceScale(),
+      dataLayer: new DataLayer(),
+      plotWidth: 600,
+      plotHeight: 400,
+      priceAxisWidth: 56,
+      dpr,
+      theme: darkTheme,
+      hoverId: null,
+    }) as PrimitiveRenderContext;
 
   /** The plate rect, in media px, as drawn. */
   function plate(padding: number | { x: number; y: number } | undefined, dpr: number) {
     const w = new LogoWatermark({
-      image: square, position: 'bottom-left', margin: 10, height: 40,
-      label: 'OpenAlgo Charts', padding,
+      image: square,
+      position: 'bottom-left',
+      margin: 10,
+      height: 40,
+      label: 'OpenAlgo Charts',
+      padding,
     });
     const { ctx, rec } = makeCtx();
     w.draw(ctx, ctxFor(dpr));
@@ -155,8 +197,12 @@ describe('plate padding', () => {
   it('grows the hit box with the padding', () => {
     const rc = ctxFor(1);
     const w = new LogoWatermark({
-      image: square, position: 'bottom-left', margin: 10, height: 40,
-      label: 'X', padding: 12,
+      image: square,
+      position: 'bottom-left',
+      margin: 10,
+      height: 40,
+      label: 'X',
+      padding: 12,
     });
     w.draw(makeCtx().ctx, rc);
     // Mark occupies x 10..50, y 350..390; 12px of plate extends that.
@@ -188,8 +234,15 @@ describe('link attribution', () => {
 
   it('reports a pointer cursor only when it links somewhere', () => {
     const rc = {
-      timeScale: new TimeScale(), priceScale: new PriceScale(), dataLayer: new DataLayer(),
-      plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, dpr: 1, theme: darkTheme, hoverId: null,
+      timeScale: new TimeScale(),
+      priceScale: new PriceScale(),
+      dataLayer: new DataLayer(),
+      plotWidth: 600,
+      plotHeight: 400,
+      priceAxisWidth: 56,
+      dpr: 1,
+      theme: darkTheme,
+      hoverId: null,
     } as PrimitiveRenderContext;
     const plain = new LogoWatermark({ image: img, position: 'bottom-left', margin: 10, height: 20, label: 'X' });
     const linked = new LogoWatermark({ image: img, position: 'bottom-left', margin: 10, height: 20, label: 'X', href: 'https://openalgo.in' });
@@ -201,9 +254,13 @@ describe('link attribution', () => {
 });
 
 describe('built-in vector geometry', () => {
-  const context = (plotWidth: number, plotHeight: number, dpr = 1): PrimitiveRenderContext => ({
-    plotWidth, plotHeight, dpr, theme: darkTheme,
-  }) as PrimitiveRenderContext;
+  const context = (plotWidth: number, plotHeight: number, dpr = 1): PrimitiveRenderContext =>
+    ({
+      plotWidth,
+      plotHeight,
+      dpr,
+      theme: darkTheme,
+    }) as PrimitiveRenderContext;
 
   it('keeps a full touch target around the smaller narrow-chart mark', () => {
     const mark = new LogoWatermark({ position: 'bottom-left', margin: 14, padding: 8, href: 'https://openalgo.in' });
@@ -217,8 +274,13 @@ describe('built-in vector geometry', () => {
   it('constrains oversized custom artwork and hover plates inside a small plot at every DPR', () => {
     for (const dpr of [1, 1.5, 2, 3]) {
       const mark = new LogoWatermark({
-        image: { width: 1000, height: 100 } as never, position: 'bottom-right',
-        height: 400, margin: 0, padding: 8, label: 'A long custom brand label', revealSeconds: 0,
+        image: { width: 1000, height: 100 } as never,
+        position: 'bottom-right',
+        height: 400,
+        margin: 0,
+        padding: 8,
+        label: 'A long custom brand label',
+        revealSeconds: 0,
       });
       const rc = { ...context(120, 60, dpr), hoverId: 'watermark' };
       const { ctx, rec } = makeCtx();

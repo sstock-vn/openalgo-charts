@@ -69,7 +69,7 @@ Import only what you use. Each tier is a separate entry point, so a feature you 
 | `@sstock/charts/workspace` | Portable workspace/template documents, asynchronous catalog repository and atomic IndexedDB adapter; no UI or market data | 11.89 kB |
 
 Limits are the CI-enforced budgets in `.size-limit.json`. This reference targets 2.7.5.
-In a source checkout, run `npm run size` before quoting byte counts. In a consumer app,
+In a source checkout, run `bun run size` before quoting byte counts. In a consumer app,
 check the installed version and measure its actual imports with the app's bundler.
 Reference measurements and every budget row live in [bundling-and-tiers](references/bundling-and-tiers.md).
 
@@ -100,7 +100,7 @@ chart.fitContent();
 3. **One bar per time per series, ascending.** Duplicate times collapse to the last one written.
 4. **Nothing crosses a chart boundary as a logical index. Sync by instant.** Because rule 2 makes the index a property of *that chart's own bars*, index 300 is a different moment on every chart in a grid. Any value passed between charts (a linked crosshair, a shared viewport, a highlighted bar) converts index to time on the sender with `indexToTimeFloat` and time back to index on the receiver with `timeToIndex` / `timeToIndexFloat`, against that chart's own `DataLayer`. `createLinkGroup`, `followerIndex` and `followerRange` do this; a hand-rolled `b.setVisibleLogicalRange(a.getVisibleLogicalRange())` does not, and it looks correct until the two charts hold different bars. An instant outside the receiver's first or last bar is an **absence**: draw nothing rather than clamping to an edge bar. See [chart-linking](references/chart-linking.md).
 5. **Never cache the forming bar.** A closed bar is immutable; the last bar is alive until its interval ends. Serving a snapshot of it puts a stale close on the last-price line, the axis tag, the header LTP and every indicator computed off it, with no spinner and no staleness badge. `withBarCache` drops trailing unclosed bars for this reason. A fast wrong price is a worse failure than a slow right one on a chart that draws Buy and Sell buttons.
-6. **Never deep-import.** `import { X } from '@sstock/charts'` or a published tier specifier only. A deep path into `dist/` internals inlines a second copy of the registry Map, and `createChart` will never see what your tier registered. See `rollup.config.js`.
+6. **Never deep-import.** `import { X } from '@sstock/charts'` or a published tier specifier only. A deep path into `dist/` internals inlines a second copy of the registry Map, and `createChart` will never see what your tier registered. See `scripts/build.mjs`.
 7. **A tier must be imported before its features resolve.** `chart.addIndicator('macd')` needs `import '@sstock/charts/indicators'`; `addSeries('kagi')` needs `import '@sstock/charts/transform'` and throws a specific tier-naming error without it.
 8. **Price-scale margins are fractions of the pane height, not padding on the data span.** The data band occupies `1 - marginTop - marginBottom` of the pane.
 9. **Drawing anchors are `{ time, price }`, never pixels.** Pixel anchors slide the moment a gap collapses or the user zooms.

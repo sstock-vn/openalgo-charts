@@ -87,6 +87,12 @@ controls.appendChild(counter);
 return widget;`;
 
 export default function DataLoadingDemo() {
-  return <RunnableExample height={440} tiers={['widget']} code={code}
-    caption="Simulated NIFTY around 23,800 with irregular candles, changing volume and live price ticks. Fail a refresh, then use Retry on the chart. Pause holds the display while live data continues; it does not start historical replay." />;
+  return (
+    <RunnableExample
+      height={440}
+      tiers={['widget']}
+      code={code}
+      caption="Simulated NIFTY around 23,800 with irregular candles, changing volume and live price ticks. Fail a refresh, then use Retry on the chart. Pause holds the display while live data continues; it does not start historical replay."
+    />
+  );
 }

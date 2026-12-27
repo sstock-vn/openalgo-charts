@@ -80,7 +80,10 @@ export function installKeys(this: KeysHost): void {
     const hov = draw.hovered();
     return hov === null ? [] : [hov];
   };
-  const refresh = (): true => { this._rail?.refresh(); return true; };
+  const refresh = (): true => {
+    this._rail?.refresh();
+    return true;
+  };
   // Alert deletion is a fallback: a drawing selection, hover or active
   // tool keeps ownership even when the pointer is over an alert line.
   const removeAlert = (): boolean => {
@@ -97,81 +100,175 @@ export function installKeys(this: KeysHost): void {
     if (action === null) return (e.key === 'Delete' || e.key === 'Backspace') && removeAlert();
     switch (action.type) {
       // A selection whose every drawing is locked stays, as it does on every other surface.
-      case 'delete': runDrawingAction(this.context, 'delete', targets()); break;
-      case 'nudge': draw.nudge(targets(), action.dx, action.dy); break;
-      case 'cancel': draw.cancel(); if (draw.activeTool() === null) this._rail?.setDrawLock(false); break;
-      case 'finish': draw.finish(); break;
-      case 'popAnchor': draw.popAnchor(); break;
-      default: return false;
+      case 'delete':
+        runDrawingAction(this.context, 'delete', targets());
+        break;
+      case 'nudge':
+        draw.nudge(targets(), action.dx, action.dy);
+        break;
+      case 'cancel':
+        draw.cancel();
+        if (draw.activeTool() === null) this._rail?.setDrawLock(false);
+        break;
+      case 'finish':
+        draw.finish();
+        break;
+      case 'popAnchor':
+        draw.popAnchor();
+        break;
+      default:
+        return false;
     }
     return refresh();
   };
   // A rebindable command cannot read the key: once moved, Undo arrives as
   // whatever chord the user chose. Each runs its own action and keeps the
   // tier's declines (with nothing to copy, the key is left to the browser).
-  const hasTarget = (): boolean => { const c = drawCtx(); return c.hasSelection || c.hasTarget; };
+  const hasTarget = (): boolean => {
+    const c = drawCtx();
+    return c.hasSelection || c.hasTarget;
+  };
   const onTarget = (run: (ids: string[]) => unknown) => (): boolean => {
     if (!hasTarget()) return false;
     run(targets());
     return refresh();
   };
   const G = 'Drawing';
-  const bind = (combo: string, action: (e: KeyEventLike) => boolean, label: string, command: string,
-    o: { group?: string; hidden?: boolean; layered?: boolean; fixed?: boolean } = {}): void => {
+  const bind = (
+    combo: string,
+    action: (e: KeyEventLike) => boolean,
+    label: string,
+    command: string,
+    o: { group?: string; hidden?: boolean; layered?: boolean; fixed?: boolean } = {},
+  ): void => {
     km.register(combo, action, 'widget', { label, group: o.group ?? G, hidden: o.hidden, layered: o.layered, command, rebindable: o.fixed !== true });
   };
   // Undo and redo reach every step on the chart, not only drawings.
-  const history = (direction: 'undo' | 'redo') => (): boolean => { historyPress(this.context, direction); return refresh(); };
+  const history = (direction: 'undo' | 'redo') => (): boolean => {
+    historyPress(this.context, direction);
+    return refresh();
+  };
   bind('Mod+Z', history('undo'), 'Undo', 'undo', { group: 'Widget' });
   bind('Mod+Shift+Z', history('redo'), 'Redo', 'redo', { group: 'Widget' });
   bind('Mod+Y', history('redo'), 'Redo', 'redo-alt', { group: 'Widget', hidden: true });
-  bind('Mod+C', onTarget((ids) => draw.copy(ids)), 'Copy the selected drawing', 'copy');
-  bind('Mod+X', onTarget((ids) => drawingActionState(this.context, ids).noDelete === null && draw.cut(ids)), 'Cut the selected drawing', 'cut');
-  bind('Mod+V', () => { void draw.paste(); return refresh(); }, 'Paste drawings', 'paste');
-  bind('Mod+D', onTarget((ids) => draw.duplicate(ids)), 'Duplicate the selected drawing', 'duplicate');
-  bind('Delete', () => {
-    if (!hasTarget()) return removeAlert();
-    runDrawingAction(this.context, 'delete', targets());
-    return refresh();
-  }, 'Delete the selected drawing', 'delete');
+  bind(
+    'Mod+C',
+    onTarget((ids) => draw.copy(ids)),
+    'Copy the selected drawing',
+    'copy',
+  );
+  bind(
+    'Mod+X',
+    onTarget((ids) => drawingActionState(this.context, ids).noDelete === null && draw.cut(ids)),
+    'Cut the selected drawing',
+    'cut',
+  );
+  bind(
+    'Mod+V',
+    () => {
+      void draw.paste();
+      return refresh();
+    },
+    'Paste drawings',
+    'paste',
+  );
+  bind(
+    'Mod+D',
+    onTarget((ids) => draw.duplicate(ids)),
+    'Duplicate the selected drawing',
+    'duplicate',
+  );
+  bind(
+    'Delete',
+    () => {
+      if (!hasTarget()) return removeAlert();
+      runDrawingAction(this.context, 'delete', targets());
+      return refresh();
+    },
+    'Delete the selected drawing',
+    'delete',
+  );
   bind('Backspace', editing, 'Delete, or drop the last anchor while placing', 'delete-back', { fixed: true });
   bind('Enter', editing, 'Finish the drawing being placed', 'finish', { fixed: true });
   // The arrows are layered: with nothing selected they decline and the
   // engine's pan runs, so they are not a conflict with it.
-  for (const [dir, key] of [['left', 'ArrowLeft'], ['right', 'ArrowRight'], ['up', 'ArrowUp'], ['down', 'ArrowDown']] as const) {
+  for (const [dir, key] of [
+    ['left', 'ArrowLeft'],
+    ['right', 'ArrowRight'],
+    ['up', 'ArrowUp'],
+    ['down', 'ArrowDown'],
+  ] as const) {
     bind(key, editing, `Nudge the selection ${dir} (Shift: ten pixels)`, `nudge-${dir}`, { layered: true, fixed: true });
   }
   for (const dir of ['left', 'right', 'up', 'down']) {
-    bind(`Shift+Arrow${dir[0]!.toUpperCase()}${dir.slice(1)}`, editing, 'Nudge ten pixels', `nudge-${dir}-far`, { hidden: true, layered: true, fixed: true }); // four non-empty names
+    bind(`Shift+Arrow${dir[0]!.toUpperCase()}${dir.slice(1)}`, editing, 'Nudge ten pixels', `nudge-${dir}-far`, {
+      hidden: true,
+      layered: true,
+      fixed: true,
+    }); // four non-empty names
   }
-  bind('Escape', (e) => {
-    if (draw.activeTool() !== null) {
-      if (editing(e)) return true;
-      draw.setTool(null);
-      this._rail?.setDrawLock(false);
-      return true;
-    }
-    if (draw.selection().length > 0) { draw.select(null); this._rail?.refresh(); return true; }
-    return false;
-  }, 'Leave the tool, then clear the selection', 'leave', { fixed: true });
+  bind(
+    'Escape',
+    (e) => {
+      if (draw.activeTool() !== null) {
+        if (editing(e)) return true;
+        draw.setTool(null);
+        this._rail?.setDrawLock(false);
+        return true;
+      }
+      if (draw.selection().length > 0) {
+        draw.select(null);
+        this._rail?.refresh();
+        return true;
+      }
+      return false;
+    },
+    'Leave the tool, then clear the selection',
+    'leave',
+    { fixed: true },
+  );
   for (const [id, chord] of Object.entries(drawingShortcuts())) {
-    bind(chord, () => { this._rail?.setDrawLock(false); draw.setTool(id); return true; }, toolName(id), `tool:${id}`, { group: 'Drawing tools' });
+    bind(
+      chord,
+      () => {
+        this._rail?.setDrawLock(false);
+        draw.setTool(id);
+        return true;
+      },
+      toolName(id),
+      `tool:${id}`,
+      { group: 'Drawing tools' },
+    );
   }
   const edit = this._opts.shortcutsEditor !== false;
-  bind('?', () => { openShortcutsPanel(this.context, { edit }); return true; }, 'Keyboard shortcuts', 'shortcuts', { group: 'Widget', fixed: true });
+  bind(
+    '?',
+    () => {
+      openShortcutsPanel(this.context, { edit });
+      return true;
+    },
+    'Keyboard shortcuts',
+    'shortcuts',
+    { group: 'Widget', fixed: true },
+  );
   // Without the editor a user could not see or reset a saved chord, so none is applied.
-  if (!edit) { markListOnly(km); return; }
+  if (!edit) {
+    markListOnly(km);
+    return;
+  }
 
   // The user's chords come back before the first key, and every change is
   // written through the widget's storage, which does nothing when the
   // widget does not persist.
   const storage = this.context.storage;
   restoreKeymap.call(this);
-  this._cleanups.push(km.onChange(() => {
-    const saved = km.overrides();
-    if (Object.keys(saved).length === 0) storage.remove(KEYMAP_KEY);
-    else storage.set(KEYMAP_KEY, saved);
-  }));
+  this._cleanups.push(
+    km.onChange(() => {
+      const saved = km.overrides();
+      if (Object.keys(saved).length === 0) storage.remove(KEYMAP_KEY);
+      else storage.set(KEYMAP_KEY, saved);
+    }),
+  );
 }
 
 /**
@@ -188,10 +285,19 @@ export function restoreKeymap(this: KeysHost): void {
 export function trackPointer(this: KeysHost): void {
   const root = this.root;
   const chartEl = this._chartEl;
-  const onRootEnter = (): void => { this._pointerInside = true; };
-  const onRootLeave = (): void => { this._pointerInside = false; this._pointerInChart = false; };
-  const onChartEnter = (): void => { this._pointerInChart = true; };
-  const onChartLeave = (): void => { this._pointerInChart = false; };
+  const onRootEnter = (): void => {
+    this._pointerInside = true;
+  };
+  const onRootLeave = (): void => {
+    this._pointerInside = false;
+    this._pointerInChart = false;
+  };
+  const onChartEnter = (): void => {
+    this._pointerInChart = true;
+  };
+  const onChartLeave = (): void => {
+    this._pointerInChart = false;
+  };
   root.addEventListener('pointerenter', onRootEnter);
   root.addEventListener('pointerleave', onRootLeave);
   chartEl.addEventListener('pointerenter', onChartEnter);

@@ -11,6 +11,21 @@ All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
   in the host's dependency key. The declarations in `dist` import each other by the new name too, so a dependency
   installed under the old key loses its types. Unchanged: the `OpenAlgoCharts` global, the `--oac-` CSS prefix, the
   file names in `dist`, and every key saved data is stored under.
+- **`dist` is built with Bun and is ES2022**, where it was lowered to ES2020. A host that supports older browsers has to
+  transpile the package with its own bundler.
+- **The widget tier file loads a second file at once**, `openalgo-charts.widget.index-<hash>.mjs`, which holds what it
+  shares with the parts that load on first use. A bundler, or a page served the whole of `dist`, needs no change; a
+  host that copies files out of `dist` by name has to copy every `openalgo-charts.widget.*.mjs`.
+
+### Fixed
+
+- **Cancel in the drawing properties dialog no longer stops a drawing without a label from painting.** Taking the edits
+  back left an empty text on the drawing, and it threw on every frame from then on.
+- **Tab from the chart reaches the drawing toolbar's control last used**, the more menu at first. It landed on the
+  colour each time the bar came back.
+- **Seven tools are on the default rail**: `arrow-marker`, `anchored-text`, `triangle-pattern`, `three-drives`,
+  `projection`, `pitchfan` and `gann-square-fixed` were registered, but only a host with its own `RailOptions.groups`
+  offered them. Widget tier +85 B Brotli.
 
 ## 0.1.0 (Sstock Chart)
 

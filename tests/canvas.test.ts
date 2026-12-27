@@ -6,7 +6,11 @@ import { fakeDocument } from './helpers/fake-dom';
 /** Stacked boxes of the given heights, top to bottom. */
 const stack = (heights: readonly number[]): { top: number; height: number }[] => {
   let top = 0;
-  return heights.map((height) => { const box = { top, height }; top += height; return box; });
+  return heights.map((height) => {
+    const box = { top, height };
+    top += height;
+    return box;
+  });
 };
 /** Whether a media coordinate lands on a device pixel. */
 const onDevicePixel = (media: number, dpr: number): boolean => Math.abs(media * dpr - Math.round(media * dpr)) < 1e-9;
@@ -173,7 +177,13 @@ describe('a canvas sized from the device-pixel box the browser reports', () => {
   it('refuses sizes that are not whole pixels or are empty', () => {
     const canvas = layer();
     canvas.resize(100, 100, 1);
-    for (const [w, h] of [[99.5, 100], [0, 100], [100, -1], [Number.NaN, 100]]) expect(canvas.setDeviceSize(w, h)).toBe(false);
+    for (const [w, h] of [
+      [99.5, 100],
+      [0, 100],
+      [100, -1],
+      [Number.NaN, 100],
+    ])
+      expect(canvas.setDeviceSize(w, h)).toBe(false);
     expect(canvas.element.width).toBe(100);
   });
 });

@@ -248,8 +248,7 @@ describe('calendar bucketing', () => {
     expect(bucketStartOf(bucketing, t, 'America/New_York')).toBe(utc(2024, 2, 1, 5)); // 00:00 EST
     expect(bucketStartOf(bucketing, t, 'Asia/Kolkata')).toBe(utc(2024, 3, 1) - 19800); // 00:00 IST
     // ... and the leap February is still 29 days long there.
-    expect((nextBucketStart(bucketing, t, 'America/New_York') as number)
-      - bucketStartOf(bucketing, t, 'America/New_York')).toBe(29 * DAY);
+    expect((nextBucketStart(bucketing, t, 'America/New_York') as number) - bucketStartOf(bucketing, t, 'America/New_York')).toBe(29 * DAY);
   });
 
   it('follows the zone pinned on the entry over the zone the caller asks in', () => {
@@ -404,10 +403,18 @@ interface FakeSocket {
 
 function fakeSocket(): FakeSocket {
   const s: FakeSocket = {
-    sent: [], readyState: 1,
-    onopen: null, onclose: null, onerror: null, onmessage: null,
-    send(d: string) { s.sent.push(d); },
-    close() { /* nothing to tear down in memory */ },
+    sent: [],
+    readyState: 1,
+    onopen: null,
+    onclose: null,
+    onerror: null,
+    onmessage: null,
+    send(d: string) {
+      s.sent.push(d);
+    },
+    close() {
+      /* nothing to tear down in memory */
+    },
   };
   return s;
 }
@@ -422,7 +429,9 @@ function makeFeed(extra: { volumeMode?: 'ltq-sum' | 'day-delta'; timezone?: stri
 } {
   let sock: FakeSocket | undefined;
   const feed = new OpenAlgoLiveDataFeed({
-    apiKey: 'k', baseUrl: '', wsUrl: 'ws://test',
+    apiKey: 'k',
+    baseUrl: '',
+    wsUrl: 'ws://test',
     volumeMode: extra.volumeMode ?? 'ltq-sum',
     timezone: extra.timezone,
     socketFactory: () => (sock = fakeSocket()) as never,
@@ -479,8 +488,7 @@ describe('OpenAlgoLiveDataFeed with registered intervals', () => {
 
   it('rejects a typo at subscribe time rather than drawing minute bars', () => {
     const { feed } = makeFeed();
-    expect(() => feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '15mn', from: 0 }, () => undefined))
-      .toThrow(UnknownIntervalError);
+    expect(() => feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '15mn', from: 0 }, () => undefined)).toThrow(UnknownIntervalError);
   });
 });
 

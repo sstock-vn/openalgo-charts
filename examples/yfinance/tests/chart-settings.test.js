@@ -28,8 +28,7 @@ describe('chart rebuild settings', () => {
 
   it('carries custom branding and omits APIs an older build does not expose', () => {
     const branding = { href: 'https://charts.example.test', label: 'Charts provider' };
-    expect(chartDecorationsForRebuild({ brandingOptions: () => ({ ...branding }) }))
-      .toEqual({ branding });
+    expect(chartDecorationsForRebuild({ brandingOptions: () => ({ ...branding }) })).toEqual({ branding });
     expect(chartDecorationsForRebuild(null)).toEqual({});
     expect(chartDecorationsForRebuild({})).toEqual({});
   });
@@ -37,8 +36,9 @@ describe('chart rebuild settings', () => {
 
 describe('chart settings availability', () => {
   it('names the chart that trades as Chart 1, the way the rest of the page names it', () => {
-    expect(chartSettingUnavailable('trading.longColor', undefined, { pane: 2, request: { symbol: 'AAPL' }, chart: {} }))
-      .toBe('Trading is available on Chart 1');
+    expect(chartSettingUnavailable('trading.longColor', undefined, { pane: 2, request: { symbol: 'AAPL' }, chart: {} })).toBe(
+      'Trading is available on Chart 1',
+    );
   });
 });
 

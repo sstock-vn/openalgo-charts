@@ -33,13 +33,23 @@ export class BracketGroup implements IPrimitive {
   }
 
   /** What its hit ids name after `bracket-sl:` and `bracket-tp:`: the `hitKey` it was built with, else the symbol. */
-  public get hitKey(): string { return this._hitKey ?? this._state.symbol; }
+  public get hitKey(): string {
+    return this._hitKey ?? this._state.symbol;
+  }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'bottom'; } // zones behind the candles
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'bottom';
+  } // zones behind the candles
 
-  public get state(): BracketState { return this._state; }
+  public get state(): BracketState {
+    return this._state;
+  }
 
   public update(state: BracketState): void {
     this._state = state;
@@ -87,7 +97,10 @@ export class BracketGroup implements IPrimitive {
       ctx.stroke();
       ctx.setLineDash([]);
       drawPill(ctx, 4 * dpr, y, `${tag} ${rc.priceScale.format(price)}`, 16 * dpr, 6 * dpr, {
-        fill: withAlpha(color, hovered ? 0.28 : 0.16), text: color, border: withAlpha(color, 0.55), radius: 3 * dpr,
+        fill: withAlpha(color, hovered ? 0.28 : 0.16),
+        text: color,
+        border: withAlpha(color, 0.55),
+        radius: 3 * dpr,
         backplate: rc.theme.background === 'transparent' ? undefined : rc.theme.background,
       });
     }
@@ -96,7 +109,9 @@ export class BracketGroup implements IPrimitive {
     const rr = riskReward(entry, stop, target);
     if (rr !== null) {
       drawPill(ctx, 4 * dpr, Math.round(yEntry) - 12 * dpr, `R:R ${rr.toFixed(2)}`, 16 * dpr, 6 * dpr, {
-        fill: withAlpha(rc.theme.axisText, 0.16), text: rc.theme.axisText, radius: 3 * dpr,
+        fill: withAlpha(rc.theme.axisText, 0.16),
+        text: rc.theme.axisText,
+        radius: 3 * dpr,
         backplate: rc.theme.background === 'transparent' ? undefined : rc.theme.background,
       });
     }

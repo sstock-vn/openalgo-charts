@@ -55,7 +55,7 @@ See [events-and-state](./events-and-state.md).
 
 ## Imports, tiers, and registries
 
-**Never deep-import into `dist/` or `src/`, a deep path inlines a second copy of the registry and your registration disappears.** Each tier is its own bundle with the package entry marked external; a relative or deep import gives the tier a private registry `Map` that `createChart` never reads. This is documented as a correctness bug in `rollup.config.js` and in every tier index.
+**Never deep-import into `dist/` or `src/`, a deep path inlines a second copy of the registry and your registration disappears.** Each tier is its own bundle with the package entry marked external; a relative or deep import gives the tier a private registry `Map` that `createChart` never reads. This is documented as a correctness bug in `scripts/build.mjs` and in every tier index.
 
 ```ts
 import { registerIndicator } from 'openalgo-charts/dist/index.mjs'; // wrong: second registry

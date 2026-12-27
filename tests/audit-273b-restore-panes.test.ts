@@ -13,7 +13,9 @@ const bars: Bar[] = Array.from({ length: 30 }, (_, i) => ({ time: T0 + i * 60, o
 const PANE = { weight: 1, priceScale: { autoScale: true, marginTop: 0.1, marginBottom: 0.1, minMove: 0.01, mode: 'linear', inverted: false } };
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 /**
  * A chart that never paints. These cases count panes, not pixels, and a
@@ -22,7 +24,9 @@ afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
  */
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
     raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
@@ -50,7 +54,7 @@ describe('S3 follow-up: studies that name no pane are counted against the pane l
     expect(report.applied).toBe(false);
     expect(report.reason).toBe(listReason());
     expect(start).not.toHaveBeenCalled();
-    expect(chart.indicators().map(item => item.id)).toEqual([study.id]);
+    expect(chart.indicators().map((item) => item.id)).toEqual([study.id]);
     expect(chart.panes()).toHaveLength(2);
     expect(JSON.stringify(chart.getState())).toBe(before);
   });

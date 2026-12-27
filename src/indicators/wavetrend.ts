@@ -33,9 +33,7 @@
  */
 import { sourceValues } from '@sstock/charts';
 import type { IndicatorDescriptor, SeriesMarker } from '@sstock/charts';
-import {
-  smaSeededEma, nulls, pivotHigh, pivotLow, barsSince, valueWhen,
-} from './calc';
+import { smaSeededEma, nulls, pivotHigh, pivotLow, barsSince, valueWhen } from './calc';
 import { windowMean } from './window-mean';
 import { fromFirstValue } from './smoothing';
 import { num, int, str, src } from './settings';
@@ -87,7 +85,10 @@ export const WAVETREND: IndicatorDescriptor = {
   // under it, which is the stacking the filled-area original relies on.
   plots: [
     {
-      key: 'mom', type: 'histogram', title: 'Momentum', colorKey: 'momUpColor',
+      key: 'mom',
+      type: 'histogram',
+      title: 'Momentum',
+      colorKey: 'momUpColor',
       style: { base: 0 },
       // The sign is the whole reading, and it is the half of the original's
       // per-bar area colour that survives into a shape the renderer can tint.
@@ -107,18 +108,27 @@ export const WAVETREND: IndicatorDescriptor = {
   fills: [
     {
       between: ['wt1', 'wt2'],
-      colorUp: '#4caf50', colorDown: '#ff5252',
-      colorUpKey: 'fillUpColor', colorDownKey: 'fillDownColor', opacity: 0.15,
+      colorUp: '#4caf50',
+      colorDown: '#ff5252',
+      colorUpKey: 'fillUpColor',
+      colorDownKey: 'fillDownColor',
+      opacity: 0.15,
     },
     {
       between: ['obUpper', 'obLower'],
-      colorUp: '#ff5252', colorDown: '#ff5252',
-      colorUpKey: 'obBandColor', colorDownKey: 'obBandColor', opacity: 0.08,
+      colorUp: '#ff5252',
+      colorDown: '#ff5252',
+      colorUpKey: 'obBandColor',
+      colorDownKey: 'obBandColor',
+      opacity: 0.08,
     },
     {
       between: ['osUpper', 'osLower'],
-      colorUp: '#4caf50', colorDown: '#4caf50',
-      colorUpKey: 'osBandColor', colorDownKey: 'osBandColor', opacity: 0.08,
+      colorUp: '#4caf50',
+      colorDown: '#4caf50',
+      colorUpKey: 'osBandColor',
+      colorDownKey: 'osBandColor',
+      opacity: 0.08,
     },
   ],
   calc: (bars, s) => {
@@ -211,8 +221,14 @@ export const WAVETREND: IndicatorDescriptor = {
     const plFound = pivotLow(wt2, lbL, lbR).map((v) => Number.isFinite(v));
     const phFound = pivotHigh(wt2, lbL, lbR).map((v) => Number.isFinite(v));
     const oscAt = shift(wt2, lbR);
-    const lowAt = shift(bars.map((b) => b.low), lbR);
-    const highAt = shift(bars.map((b) => b.high), lbR);
+    const lowAt = shift(
+      bars.map((b) => b.low),
+      lbR,
+    );
+    const highAt = shift(
+      bars.map((b) => b.high),
+      lbR,
+    );
     const sincePl = barsSince(shiftFlags(plFound, 1));
     const sincePh = barsSince(shiftFlags(phFound, 1));
     const prevOscLow = valueWhen(plFound, oscAt, 1);
@@ -257,12 +273,18 @@ export const WAVETREND: IndicatorDescriptor = {
     const bearColor = str(settings, 'bearColor', '#ff5252');
     const classes = [
       {
-        col: values.buy, shape: 'circle' as const, size: 'tiny' as const,
-        color: str(settings, 'buyColor', '#00e676'), text: undefined as string | undefined,
+        col: values.buy,
+        shape: 'circle' as const,
+        size: 'tiny' as const,
+        color: str(settings, 'buyColor', '#00e676'),
+        text: undefined as string | undefined,
       },
       {
-        col: values.sell, shape: 'circle' as const, size: 'tiny' as const,
-        color: str(settings, 'sellColor', '#ff5252'), text: undefined as string | undefined,
+        col: values.sell,
+        shape: 'circle' as const,
+        size: 'tiny' as const,
+        color: str(settings, 'sellColor', '#ff5252'),
+        text: undefined as string | undefined,
       },
       { col: values.bull, shape: 'labelUp' as const, size: 'small' as const, color: bullColor, text: 'R' },
       { col: values.bear, shape: 'labelDown' as const, size: 'small' as const, color: bearColor, text: 'R' },
@@ -277,8 +299,12 @@ export const WAVETREND: IndicatorDescriptor = {
         const v = c.col?.[i];
         if (v === null || v === undefined) continue;
         const marker: SeriesMarker = {
-          time: bars[i]!.time, position: 'atPrice', price: v,
-          shape: c.shape, size: c.size, color: c.color,
+          time: bars[i]!.time,
+          position: 'atPrice',
+          price: v,
+          shape: c.shape,
+          size: c.size,
+          color: c.color,
         };
         if (c.text !== undefined) marker.text = c.text;
         out.push(marker);

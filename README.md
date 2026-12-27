@@ -511,7 +511,7 @@ chart.rendererKind;                                     // what it actually pain
 chart.on('renderer:fallback', ({ from, to, reason }) => log(reason));
 ```
 
-The series pass on each pane goes through a render backend port. The shipped Canvas2D backend was pixel-identical to 1.9.2 when the port landed in 2.0.0, and the render-parity spec holds later changes to zero differing pixels against a baseline build from `npm run baseline` (it skips when no baseline is present). The `@sstock/charts/webgl` tier registers a WebGL2 backend that batches every standard chart type into one shared offscreen surface per page with analytic anti-aliasing and composites it into the pane's own canvas, so screenshots, the SVG export and the DOM are unchanged and a dashboard of panes never opens more than one GL context. `'webgl2'` throws until the tier is imported and falls back to the 2D path with one warning on a device without WebGL2; `'auto'` is the silent form. A lost context moves the chart to `canvas2d` for the session and emits `renderer:fallback`. Text, dashed lines, gradients, drawings and custom types stay on the 2D context, which already does them well.
+The series pass on each pane goes through a render backend port. The shipped Canvas2D backend was pixel-identical to 1.9.2 when the port landed in 2.0.0, and the render-parity spec holds later changes to zero differing pixels against a baseline build from `bun run baseline` (it skips when no baseline is present). The `@sstock/charts/webgl` tier registers a WebGL2 backend that batches every standard chart type into one shared offscreen surface per page with analytic anti-aliasing and composites it into the pane's own canvas, so screenshots, the SVG export and the DOM are unchanged and a dashboard of panes never opens more than one GL context. `'webgl2'` throws until the tier is imported and falls back to the 2D path with one warning on a device without WebGL2; `'auto'` is the silent form. A lost context moves the chart to `canvas2d` for the session and emits `renderer:fallback`. Text, dashed lines, gradients, drawings and custom types stay on the 2D context, which already does them well.
 
 ### Data
 OpenAlgo REST history + WebSocket ticks with auto-reconnect and resubscribe, live candle aggregation, tick/volume bars, a unified `chart.on(...)` event bus, markers and signals, earnings/dividend/expiry event markers, an IANA chart timezone, and custom price/time formatters. Regular and extended hours, adjusted and raw prices, and a quote currency or unit are each their own provider series (`BarsRequest.variant`, `DataFeed.dataVariants`): nothing is converted locally, and a variant the feed does not declare is reported rather than made up. A session calendar (`chart.setSessionCalendar`, `Instrument.applyTo`) lays the space past the last bar out in the venue's hours, so a drawing placed there lands on a real session time. The same calendar answers which part of the trading day an instant falls in (pre-open, regular, post-close, extended, closed or holiday) and a market status for now (`marketStatusAt`), and `attachSessionShading` washes the pre-open, post-close and extended-hours bars when a host asks for it.
@@ -545,8 +545,8 @@ Full docs, the interactive example gallery, and the generated API reference live
 The site is built with Nextra (in [`website/`](./website)) and statically exported to GitHub Pages on every push. Every code sample on a docs page is a *live* chart running the real library, so what you read is what runs. To run the site locally:
 
 ```bash
-npm run build                               # build the library (dist/) the live demos import
-cd website && npm install && npm run dev    # http://localhost:3000/openalgo-charts
+bun run build                               # build the library (dist/) the live demos import
+cd website && bun install && bun run dev    # http://localhost:3000/openalgo-charts
 ```
 
 For charts that remain open through a market session, see [Performance & Operations](https://marketcalls.github.io/openalgo-charts/docs/performance-and-operations/) for bounded history, canvas memory, feed cleanup, cache limits, and soak checks.
@@ -566,7 +566,7 @@ Installs six skills from [`.github/skills/`](./.github/skills) - a reference hub
 Runnable demos in [`examples/`](./examples), including a full **yfinance terminal** ([`examples/yfinance`](./examples/yfinance)) with a full terminal shell: symbol search, interval pills, chart-type picker, indicator menu, a vertical drawing rail, a floating properties bar, generated indicator settings, and layout persistence.
 
 ```bash
-npm run build
+bun run build
 cd examples/yfinance && pip install -r requirements.txt && python server.py
 # serves http://127.0.0.1:8000/examples/yfinance/index.html
 python server.py --fixture   # no yfinance, no network: deterministic synthetic bars
@@ -575,7 +575,7 @@ python server.py --fixture   # no yfinance, no network: deterministic synthetic 
 A **Vue 3 example** ([`examples/vue`](./examples/vue)) runs with no build step from Vue's
 browser build: a composable, a component with symbol, interval and theme props, a bare
 chart and the widget under one `KeepAlive`, and a switch that unmounts both. Serve the
-repository root after `npm run build` (for example `node tests/e2e/serve.cjs`) and open
+repository root after `bun run build` (for example `bun tests/e2e/serve.cjs`) and open
 `/examples/vue/index.html`.
 
 ## Develop
@@ -583,16 +583,16 @@ repository root after `npm run build` (for example `node tests/e2e/serve.cjs`) a
 See [Contributing](./CONTRIBUTING.md) for setup, targeted checks, documentation updates and the release workflow.
 
 ```bash
-npm install        # install dev toolchain
-npm run typecheck  # TypeScript: src with the stricter flags, then the tests
-npm test           # engine unit tests (Vitest): 12553 across 564 files
-npm run test:demo  # reference-host tests: 740 across 69 files
-npm run test:endurance # node endurance-harness tests: 7 cases
-npm run build      # Rollup -> dist/ (minified ESM per tier + types)
-npm run size       # size-limit (Brotli) against the budget
-npm run e2e        # Playwright Chromium smoke tests
-npm run bench:render # render bench: pan, zoom-out and tick frame budgets per bar count
-npm run verify     # lint + types + cycles + unused exports + unit + endurance harness + build + demo + dts + exports + compat + size + shake
+bun install        # install dev toolchain
+bun run typecheck  # TypeScript: src with the stricter flags, then the tests
+bun run test       # engine unit tests (bun test): 13015 across 611 files
+bun run test:demo  # reference-host tests: 743 across 69 files
+bun run test:endurance # endurance-harness tests: 7 cases
+bun run build      # Bun's bundler -> dist/ (minified ESM per tier + types)
+bun run size       # size-limit (Brotli) against the budget
+bun run e2e        # Playwright Chromium smoke tests
+bun run bench:render # render bench: pan, zoom-out and tick frame budgets per bar count
+bun run verify     # lint + types + cycles + unused exports + unit + endurance harness + build + demo + dts + exports + compat + size + shake
 ```
 
 ## Principles

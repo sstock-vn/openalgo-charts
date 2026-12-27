@@ -24,7 +24,14 @@ describe('H2: modify validation never sends an out-of-band price', () => {
   it('skips the modify and reports a validation error', async () => {
     const broker = new FakeBroker();
     let rejected = '';
-    const eng = new OrderEngine({ feed: broker, constraints: C, armed: true, onValidationError: (r) => { rejected = r; } });
+    const eng = new OrderEngine({
+      feed: broker,
+      constraints: C,
+      armed: true,
+      onValidationError: (r) => {
+        rejected = r;
+      },
+    });
     const r = await eng.placeOrder({ symbol: 'X', side: 'BUY', type: 'LIMIT', qty: 10, price: 100 });
     const brokerId = broker.orders()[0].id;
     const before = broker.orders().find((o) => o.id === brokerId)!.price;
@@ -89,7 +96,11 @@ describe('H4: order line repaints on LTP', () => {
   it('setLtp requests a host update', () => {
     let updates = 0;
     const line = new WorkingOrderLine({ id: 'o1', symbol: 'X', side: 'BUY', type: 'LIMIT', qty: 10, filledQty: 0, price: 100, status: 'working' });
-    line.attached({ requestUpdate: () => { updates++; } });
+    line.attached({
+      requestUpdate: () => {
+        updates++;
+      },
+    });
     line.setLtp(101);
     expect(updates).toBe(1);
   });
@@ -111,8 +122,8 @@ describe('H7: DataLayer.update reports change kind', () => {
     const dl = new DataLayer();
     const id = dl.createSeries();
     dl.setSeriesData(id, [bar(100, 1), bar(200, 2)]);
-    expect(dl.update(id, bar(300, 3))).toBe('append');         // newer
-    expect(dl.update(id, bar(300, 3.5))).toBe('replace');      // same time as last
-    expect(dl.update(id, bar(150, 1.5))).toBe('insert');       // older: historical insert
+    expect(dl.update(id, bar(300, 3))).toBe('append'); // newer
+    expect(dl.update(id, bar(300, 3.5))).toBe('replace'); // same time as last
+    expect(dl.update(id, bar(150, 1.5))).toBe('insert'); // older: historical insert
   });
 });

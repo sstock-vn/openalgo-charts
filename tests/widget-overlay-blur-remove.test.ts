@@ -37,7 +37,9 @@ describe('overlay close against a blur that removes the node', () => {
     stack.open(panel as unknown as HTMLElement, { placement: 'below', modal: false, onClose });
     field.focus();
     // The editor's own blur handler: commit, and take its box out.
-    field.addEventListener('blur', () => { panel.parentNode?.removeChild(panel); });
+    field.addEventListener('blur', () => {
+      panel.parentNode?.removeChild(panel);
+    });
 
     expect(() => fire(outside, 'pointerdown', { button: 0 })).not.toThrow();
     expect(panel.parentNode).toBeNull();

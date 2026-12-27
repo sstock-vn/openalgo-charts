@@ -21,14 +21,17 @@ beforeAll(() => {
   g.window ??= {};
 });
 
-const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5 + i * 0.1;
-  return { time: T0 + i * 60, open: c - 0.5, high: c + 2, low: c - 2, close: c, volume: 10 + i };
-});
+const bars = (n: number): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5 + i * 0.1;
+    return { time: T0 + i * 60, open: c - 0.5, high: c + 2, low: c - 2, close: c, volume: 10 + i };
+  });
 
 let failNext = false;
 registerIndicator({
-  id: 'hist-osc', name: 'History oscillator', placement: 'pane',
+  id: 'hist-osc',
+  name: 'History oscillator',
+  placement: 'pane',
   inputs: [
     { key: 'length', type: 'number', label: 'Length', default: 5 },
     { key: 'source', type: 'source', label: 'Source', default: 'close', allowStudyOutputs: true },
@@ -36,43 +39,56 @@ registerIndicator({
   plots: [{ key: 'value', title: 'Value', type: 'line' }],
   calc: (b) => {
     if (failNext) throw new Error('calculation refused');
-    return { value: b.map(x => x.close) };
+    return { value: b.map((x) => x.close) };
   },
 });
 registerIndicator({
-  id: 'hist-overlay', name: 'History overlay', placement: 'onchart',
+  id: 'hist-overlay',
+  name: 'History overlay',
+  placement: 'onchart',
   inputs: [{ key: 'length', type: 'number', label: 'Length', default: 3 }],
   plots: [{ key: 'value', title: 'Value', type: 'line' }],
-  calc: (b) => ({ value: b.map(x => x.high) }),
+  calc: (b) => ({ value: b.map((x) => x.high) }),
 });
 registerIndicator({
-  id: 'hist-alerting', name: 'History alerting', placement: 'pane',
+  id: 'hist-alerting',
+  name: 'History alerting',
+  placement: 'pane',
   inputs: [{ key: 'length', type: 'number', label: 'Length', default: 2 }],
   plots: [{ key: 'value', title: 'Value', type: 'line' }],
   // True on every bar: any evaluation of history would announce each one.
   alerts: [{ id: 'always', title: 'Always', when: () => true }],
-  calc: (b) => ({ value: b.map(x => x.close) }),
+  calc: (b) => ({ value: b.map((x) => x.close) }),
 });
 registerIndicator({
-  id: 'hist-bands', name: 'History bands', placement: 'onchart',
+  id: 'hist-bands',
+  name: 'History bands',
+  placement: 'onchart',
   inputs: [{ key: 'width', type: 'number', label: 'Width', default: 2 }],
-  plots: [{ key: 'upper', title: 'Upper', type: 'line' }, { key: 'lower', title: 'Lower', type: 'line' }],
-  calc: (b) => ({ upper: b.map(x => x.high + 1), lower: b.map(x => x.low - 1) }),
+  plots: [
+    { key: 'upper', title: 'Upper', type: 'line' },
+    { key: 'lower', title: 'Lower', type: 'line' },
+  ],
+  calc: (b) => ({ upper: b.map((x) => x.high + 1), lower: b.map((x) => x.low - 1) }),
 });
 let asyncWork: Promise<void> = Promise.resolve();
 registerIndicator({
-  id: 'hist-async', name: 'History async', placement: 'pane',
+  id: 'hist-async',
+  name: 'History async',
+  placement: 'pane',
   inputs: [{ key: 'length', type: 'number', label: 'Length', default: 4 }],
   plots: [{ key: 'value', title: 'Value', type: 'line' }],
-  calc: (b, _s, store) => ({ value: b.map(x => (store.ready === true ? x.close : null)) }),
+  calc: (b, _s, store) => ({ value: b.map((x) => (store.ready === true ? x.close : null)) }),
   attach: (ctx) => {
     ctx.setDataStatus?.({ state: 'loading' });
-    asyncWork = Promise.resolve().then(() => Promise.resolve()).then(() => {
-      if (ctx.signal?.aborted) return;
-      ctx.store.ready = true;
-      ctx.setDataStatus?.({ state: 'ready' });
-      ctx.requestRecompute();
-    });
+    asyncWork = Promise.resolve()
+      .then(() => Promise.resolve())
+      .then(() => {
+        if (ctx.signal?.aborted) return;
+        ctx.store.ready = true;
+        ctx.setDataStatus?.({ state: 'ready' });
+        ctx.requestRecompute();
+      });
   },
 });
 
@@ -80,31 +96,46 @@ const charts: Chart[] = [];
 function makeChart(options: Record<string, unknown> = {}): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false, ...options,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
+    ...options,
   });
   chart.applySize(800, 600);
   charts.push(chart);
   return chart;
 }
-afterEach(() => { failNext = false; for (const chart of charts.splice(0)) if (!chart.isDestroyed) chart.destroy(); });
+afterEach(() => {
+  failNext = false;
+  for (const chart of charts.splice(0)) if (!chart.isDestroyed) chart.destroy();
+});
 
-interface Rig { chart: Chart; draw: DrawingController; history: ChartHistory; errors: ChartHistoryError[] }
+interface Rig {
+  chart: Chart;
+  draw: DrawingController;
+  history: ChartHistory;
+  errors: ChartHistoryError[];
+}
 function rig(options: Record<string, unknown> = {}): Rig {
   const chart = makeChart(options);
   chart.addSeries('candlestick').setData(bars(80));
   const draw = new DrawingController(chart);
   const errors: ChartHistoryError[] = [];
-  const history = new ChartHistory(chart, { draw, onError: e => errors.push(e) });
+  const history = new ChartHistory(chart, { draw, onError: (e) => errors.push(e) });
   return { chart, draw, history, errors };
 }
 
 /** The turn an action ran in is over: observed changes are recorded then. */
-const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-const studyIds = (chart: Chart): string[] => chart.indicators().map(s => s.id);
+const studyIds = (chart: Chart): string[] => chart.indicators().map((s) => s.id);
 const layout = (chart: Chart) => ({
-  studies: chart.indicators().map(s => ({ id: s.id, pane: s.paneIndex, settings: s.settings(), visible: s.visible(), scale: s.priceScaleId() })),
+  studies: chart.indicators().map((s) => ({ id: s.id, pane: s.paneIndex, settings: s.settings(), visible: s.visible(), scale: s.priceScaleId() })),
   weights: chart.panes().map((_, i) => chart.paneWeight(i)),
   collapsed: chart.panes().map((_, i) => chart.paneCollapsed(i)),
 });
@@ -114,8 +145,13 @@ const line = (price: number, paneIndex = 0) => ({ tool: 'horizontal-line', paneI
  * panes is not a thing the chart lets anyone set; within a pane it is the
  * order the rows and the plots are drawn in.
  */
-const stacks = (chart: Chart) => chart.panes().map((_, slot) => chart.indicators().filter(s => s.paneIndex === slot)
-  .map(s => ({ indicatorId: s.indicatorId, settings: s.settings(), visible: s.visible(), scale: s.priceScaleId() })));
+const stacks = (chart: Chart) =>
+  chart.panes().map((_, slot) =>
+    chart
+      .indicators()
+      .filter((s) => s.paneIndex === slot)
+      .map((s) => ({ indicatorId: s.indicatorId, settings: s.settings(), visible: s.visible(), scale: s.priceScaleId() })),
+  );
 
 describe('studies', () => {
   it('takes an added study back and brings it again, settings and pane included', async () => {
@@ -154,8 +190,8 @@ describe('studies', () => {
     const before = layout(chart);
     const beforeStacks = stacks(chart);
 
-    history.group()();                    // an empty group is no step
-    chart.removeIndicator(b.id);          // the pane in the middle goes with it
+    history.group()(); // an empty group is no step
+    chart.removeIndicator(b.id); // the pane in the middle goes with it
     chart.removeIndicator(overlay.id);
     await settle();
     expect(chart.panes()).toHaveLength(3);
@@ -167,7 +203,7 @@ describe('studies', () => {
     expect(stacks(chart)).toEqual(beforeStacks);
     expect(layout(chart).weights).toEqual(before.weights);
     expect(layout(chart).collapsed).toEqual(before.collapsed);
-    const pricePane = chart.indicators().filter(s => s.paneIndex === 0);
+    const pricePane = chart.indicators().filter((s) => s.paneIndex === 0);
     expect(pricePane[0].priceScaleId()).toBe('left');
     expect(pricePane[1].id).toBe(second.id);
     expect(a.paneIndex).toBe(1);
@@ -194,7 +230,7 @@ describe('studies', () => {
     history.undo();
     // The id is asked for, so a chart that can reuse it answers to the same one.
     expect(add.mock.calls[0][2]).toMatchObject({ instanceId: source.id });
-    const other = (): ReturnType<Chart['indicators']>[number] => chart.indicators().find(s => s.id !== reader.id)!;
+    const other = (): ReturnType<Chart['indicators']>[number] => chart.indicators().find((s) => s.id !== reader.id)!;
     const readsFrom = (): string => (reader.settings().source as { instanceId: string }).instanceId;
     expect(readsFrom()).toBe(other().id);
     expect(other().paneIndex).toBe(1);
@@ -202,7 +238,7 @@ describe('studies', () => {
 
     // Removed and brought back again: the reader follows each time.
     history.redo();
-    expect(chart.indicators().map(s => s.id)).toEqual([reader.id]);
+    expect(chart.indicators().map((s) => s.id)).toEqual([reader.id]);
     history.undo();
     expect(readsFrom()).toBe(other().id);
     expect(other().settings().length).toBe(3);
@@ -235,8 +271,12 @@ describe('studies', () => {
     expect(studyIds(chart)).toEqual([study.id]);
   });
 
-  it.each([['of another kind', 'hist-overlay'], ['of the same kind', 'hist-osc']] as const)(
-    'brings a removed study back under a fresh id when a study %s holds its id by then, and leaves that one to the host', async (_kind, kind) => {
+  it.each([
+    ['of another kind', 'hist-overlay'],
+    ['of the same kind', 'hist-osc'],
+  ] as const)(
+    'brings a removed study back under a fresh id when a study %s holds its id by then, and leaves that one to the host',
+    async (_kind, kind) => {
       const { chart, history, errors } = rig();
       const source = chart.addIndicator('hist-osc', { length: 3 });
       const reader = chart.addIndicator('hist-osc', { source: { kind: 'indicator', instanceId: source.id, plotKey: 'value' } });
@@ -253,14 +293,14 @@ describe('studies', () => {
       expect(errors).toEqual([]);
       expect(add.mock.calls[0][2]).toMatchObject({ instanceId: source.id });
       const back = (): ReturnType<Chart['indicators']>[number] | undefined =>
-        chart.indicators().find(s => s.indicatorId === 'hist-osc' && s !== holder && s !== reader);
+        chart.indicators().find((s) => s.indicatorId === 'hist-osc' && s !== holder && s !== reader);
       expect(back()?.id).toBeDefined();
       expect(back()!.id).not.toBe(source.id);
       expect(back()!.settings().length).toBe(3);
       expect(back()!.paneIndex).toBe(1);
       expect((reader.settings().source as { instanceId: string }).instanceId).toBe(back()!.id);
       // The host's study keeps the id, its pane and its settings.
-      expect(chart.indicators().find(s => s.id === source.id)).toBe(holder);
+      expect(chart.indicators().find((s) => s.id === source.id)).toBe(holder);
       expect(chart.panes()[holder.paneIndex]).toBe(holderPane);
       expect(holder.settings().length).toBe(7);
 
@@ -281,7 +321,8 @@ describe('studies', () => {
       expect(holder.settings().length).toBe(7);
       expect(back()!.settings().length).toBe(3);
       expect(errors).toEqual([]);
-    });
+    },
+  );
 
   it('leaves a study the host protects under the freed id alone, and keeps every step behind the one that meets it', async () => {
     const { chart, history, errors } = rig();
@@ -292,20 +333,21 @@ describe('studies', () => {
     await settle();
     chart.removeIndicator(source.id);
     await settle();
-    const holder = history.ignore(() => chart.addIndicator('hist-osc', { length: 7 },
-      { instanceId: source.id, policy: { removable: false, movable: false, configurable: false } }));
-    const osc = (): ReturnType<Chart['indicators']>[number][] => chart.indicators().filter(s => s.indicatorId === 'hist-osc');
+    const holder = history.ignore(() =>
+      chart.addIndicator('hist-osc', { length: 7 }, { instanceId: source.id, policy: { removable: false, movable: false, configurable: false } }),
+    );
+    const osc = (): ReturnType<Chart['indicators']>[number][] => chart.indicators().filter((s) => s.indicatorId === 'hist-osc');
 
     expect(history.undo()).toBe(true);
     expect(errors).toEqual([]);
     expect(osc()).toHaveLength(2);
-    const back = osc().find(s => s !== holder)!;
+    const back = osc().find((s) => s !== holder)!;
     expect(back.settings().length).toBe(3);
     expect(holder.id).toBe(source.id);
     expect(holder.settings().length).toBe(7);
     expect(history.canUndo()).toBe(true);
     expect(history.undo()).toBe(true);
-    expect(chart.indicators().some(s => s.id === earlier.id)).toBe(false);
+    expect(chart.indicators().some((s) => s.id === earlier.id)).toBe(false);
     expect(history.redo()).toBe(true);
     expect(history.redo()).toBe(true);
     expect(osc()).toEqual([holder]);
@@ -406,7 +448,7 @@ describe('chart type and price scales', () => {
     history.transact(() => chart.setPriceAxisOptions(0, 'right', { mode: 'logarithmic', inverted: true }), 'Scale');
     history.transact(() => chart.setPriceAxisAutoFit(0, 'right', false));
     const settings = readChartSettings(chart);
-    const key = Object.keys(settings).find(k => k === 'grid.vertLines' || k.endsWith('vertLines'));
+    const key = Object.keys(settings).find((k) => k === 'grid.vertLines' || k.endsWith('vertLines'));
     expect(key).toBeDefined();
     history.transact(() => chart.setGridOptions({ vertLines: !settings[key!] }));
     expect(history.peekUndo()?.changes).toEqual(['settings']);
@@ -484,7 +526,7 @@ describe('chart type and price scales', () => {
     const { chart, history } = rig();
     history.clear();
     const heard: unknown[] = [];
-    chart.on('style:change', payload => heard.push(payload));
+    chart.on('style:change', (payload) => heard.push(payload));
     // From the axis menu: every pane there is moves, but the default a new pane starts from does not.
     history.transact(() => chart.setPriceAxisOptions(0, 'right', { mode: 'logarithmic' }), 'Axis menu');
     expect(history.undo()).toBe(true);
@@ -591,7 +633,7 @@ describe('panes', () => {
     await settle();
     history.transact(() => chart.setPaneWeight(2, 0.7), 'Resize');
     chart.setPaneWeight(1, 0.4);
-    chart.emit('paneResized', { paneIndex: 1 });   // a divider drag ends
+    chart.emit('paneResized', { paneIndex: 1 }); // a divider drag ends
     await settle();
     expect(history.peekUndo()?.changes).toEqual(['pane-weight']);
 
@@ -624,12 +666,12 @@ describe('panes', () => {
 
     history.undo();
     expect(chart.panes()).toHaveLength(3);
-    expect(stacks(chart).map(pane => pane.map(s => s.settings.length))).toEqual([[], [6, 7], [8]]);
+    expect(stacks(chart).map((pane) => pane.map((s) => s.settings.length))).toEqual([[], [6, 7], [8]]);
     expect(draw.get(marker.id)?.paneIndex).toBe(1);
     history.redo();
     expect(chart.panes()).toHaveLength(2);
     expect(draw.get(marker.id)).toBeUndefined();
-    expect(chart.indicators().some(s => s.id === a.id)).toBe(false);
+    expect(chart.indicators().some((s) => s.id === a.id)).toBe(false);
   });
 
   it('brings back a pane that held only drawings, as a step of its own, with its height and place', async () => {
@@ -638,7 +680,7 @@ describe('panes', () => {
     const b = chart.addIndicator('hist-osc');
     await settle();
     const mark = draw.add(line(50, 1));
-    chart.moveIndicator(a.id, 2);          // pane 1 keeps only the drawing
+    chart.moveIndicator(a.id, 2); // pane 1 keeps only the drawing
     await settle();
     history.ignore(() => chart.setPaneWeight(1, 0.45));
     // Nothing is plotted there: the range its scale kept from the study is
@@ -669,7 +711,7 @@ describe('panes', () => {
   it('leaves a pane a host makes for its own primitive or plots a series in to the host', async () => {
     const { chart, history } = rig();
     const visual = { zOrder: () => 'bottom' as const, draw: () => {} };
-    chart.addPrimitive(visual, 1);          // a pane with nothing plotted in it, made for the host's primitive
+    chart.addPrimitive(visual, 1); // a pane with nothing plotted in it, made for the host's primitive
     await settle();
     expect(chart.panes()).toHaveLength(2);
     expect(history.canUndo()).toBe(false);
@@ -827,7 +869,7 @@ describe('one timeline with drawings', () => {
     expect(chart.indicators()).toHaveLength(1);
     expect(history.peekUndo()?.changes).toEqual(['study-add']);
     history.undo();
-    expect(chart.indicators().some(s => s.id === study.id)).toBe(false);
+    expect(chart.indicators().some((s) => s.id === study.id)).toBe(false);
     expect(history.canUndo()).toBe(false);
     history.redo();
     history.redo();
@@ -877,7 +919,7 @@ describe('coalescing', () => {
     end = history.group('Dialog');
     study.setSettings({ length: 30 });
     await settle();
-    study.setSettings({ length: original });   // Cancel puts it back
+    study.setSettings({ length: original }); // Cancel puts it back
     end();
     expect(history.peekUndo()?.label).toBe('Colour');
     history.undo();
@@ -895,7 +937,7 @@ describe('coalescing', () => {
     const end = history.group('Dialog');
     study.setSettings({ length: 30 });
     await settle();
-    study.setSettings({ length: 5 });   // Cancel puts it back
+    study.setSettings({ length: 5 }); // Cancel puts it back
     await settle();
     end();
     expect(history.canRedo()).toBe(true);
@@ -953,7 +995,7 @@ describe('coalescing', () => {
     const b = chart.addIndicator('hist-overlay', { length: 2 });
     await settle();
     history.clear();
-    const lengths = (): unknown[] => chart.indicators().map(s => s.settings().length);
+    const lengths = (): unknown[] => chart.indicators().map((s) => s.settings().length);
     const end = history.group('Session');
     chart.reorderIndicator(b.id, -1);
     await settle();
@@ -1038,7 +1080,7 @@ describe('what history never does', () => {
     alerts.add({ source: { kind: 'price', price: 105 } });
     const fired: unknown[] = [];
     for (const event of ['indicator:alert', 'alert:triggered', 'alert:created', 'alert:removed', 'alerts:restored']) {
-      chart.on(event, payload => fired.push([event, payload]));
+      chart.on(event, (payload) => fired.push([event, payload]));
     }
     const study = chart.addIndicator('hist-alerting');
     await settle();
@@ -1052,7 +1094,7 @@ describe('what history never does', () => {
     expect(JSON.stringify(alerts.list())).toBe(alertState);
     // The study is live and still judges new bars; only history stays quiet.
     chart.primarySeries()!.update(bars(81)[80]);
-    expect(fired.some(entry => (entry as unknown[])[0] === 'indicator:alert')).toBe(true);
+    expect(fired.some((entry) => (entry as unknown[])[0] === 'indicator:alert')).toBe(true);
   });
 
   it('fires no trader alert keyed to a study when a step takes the study away and brings it back', async () => {
@@ -1063,7 +1105,8 @@ describe('what history never does', () => {
     alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'value', value: 90 }, condition: 'greaterThan', repeat: 'everyTime' });
     await settle();
     const fired: unknown[] = [];
-    for (const event of ['alert:triggered', 'alert:created', 'alert:removed', 'alerts:restored']) chart.on(event, payload => fired.push([event, payload]));
+    for (const event of ['alert:triggered', 'alert:created', 'alert:removed', 'alerts:restored'])
+      chart.on(event, (payload) => fired.push([event, payload]));
     const state = JSON.stringify(alerts.list());
     chart.removeIndicator(study.id);
     await settle();
@@ -1104,12 +1147,12 @@ describe('failures', () => {
     await settle();
     chart.setSeriesType(chart.primarySeries()!, 'line');
     await settle();
-    history.undo();                        // the chart type: fine
-    failNext = true;                       // the study can no longer be built
+    history.undo(); // the chart type: fine
+    failNext = true; // the study can no longer be built
     expect(history.undo()).toBe(false);
     expect(errors).toHaveLength(1);
     expect(errors[0].direction).toBe('undo');
-    expect(chart.indicators().map(s => s.indicatorId)).toEqual(['hist-overlay']);
+    expect(chart.indicators().map((s) => s.indicatorId)).toEqual(['hist-overlay']);
     // The steps behind the one that failed describe a chart this one no
     // longer leads back to; the redo branch still does.
     expect(history.canUndo()).toBe(false);
@@ -1123,7 +1166,15 @@ describe('failures', () => {
     const { chart, history, errors } = rig();
     let value = 0;
     history.transact(() => chart.addIndicator('hist-osc'));
-    history.push({ label: 'Host', undo: () => { throw new Error('host refused'); }, redo: () => { value = 1; } });
+    history.push({
+      label: 'Host',
+      undo: () => {
+        throw new Error('host refused');
+      },
+      redo: () => {
+        value = 1;
+      },
+    });
     expect(history.undo()).toBe(false);
     expect(errors[0]).toMatchObject({ direction: 'undo', step: { label: 'Host', changes: ['command'] } });
     expect(chart.indicators()).toHaveLength(1);
@@ -1134,7 +1185,15 @@ describe('failures', () => {
   it('undoes and redoes a host command in its place in the timeline', async () => {
     const { chart, history } = rig();
     let type = 'a';
-    history.push({ label: 'Type', undo: () => { type = 'a'; }, redo: () => { type = 'b'; } });
+    history.push({
+      label: 'Type',
+      undo: () => {
+        type = 'a';
+      },
+      redo: () => {
+        type = 'b';
+      },
+    });
     type = 'b';
     chart.addIndicator('hist-osc');
     await settle();
@@ -1159,7 +1218,15 @@ describe('failures', () => {
     // as an indicator template applied by the widget is.
     chart.restoreState({ ...before, indicators: [] });
     const after = chart.getState();
-    history.push({ label: 'Swap', undo: () => { chart.restoreState(before); }, redo: () => { chart.restoreState(after); } });
+    history.push({
+      label: 'Swap',
+      undo: () => {
+        chart.restoreState(before);
+      },
+      redo: () => {
+        chart.restoreState(after);
+      },
+    });
     // Each press restores the chart, which empties the timeline mid-press; the step still lands.
     expect(history.undo()).toBe(true);
     expect(chart.indicators()).toHaveLength(1);
@@ -1178,17 +1245,21 @@ describe('nested callbacks and async work', () => {
     await settle();
     history.clear();
     let react = true;
-    chart.on('indicatorRemoved', () => { if (react) chart.addIndicator('hist-overlay'); });
+    chart.on('indicatorRemoved', () => {
+      if (react) chart.addIndicator('hist-overlay');
+    });
     chart.removeIndicator(study.id);
     await settle();
-    expect(chart.indicators().map(s => s.indicatorId)).toEqual(['hist-overlay']);
+    expect(chart.indicators().map((s) => s.indicatorId)).toEqual(['hist-overlay']);
     react = false;
     history.undo();
-    expect(chart.indicators().map(s => s.indicatorId)).toEqual(['hist-osc']);
+    expect(chart.indicators().map((s) => s.indicatorId)).toEqual(['hist-osc']);
     expect(history.canUndo()).toBe(false);
 
     // A listener that adjusts the chart as a step is applied is part of that step.
-    const off = chart.on('objects:change', () => { if (chart.paneWeight(1) !== 0.5) chart.setPaneWeight(1, 0.5); });
+    const off = chart.on('objects:change', () => {
+      if (chart.paneWeight(1) !== 0.5) chart.setPaneWeight(1, 0.5);
+    });
     history.redo();
     history.undo();
     off();
@@ -1203,12 +1274,14 @@ describe('nested callbacks and async work', () => {
     chart.addIndicator('hist-osc');
     await settle();
     let made: string | null = null;
-    const off = chart.on('indicatorRemoved', () => { if (made === null) made = draw.add(line(102)).id; });
-    history.undo();                       // the study goes, and the listener draws
+    const off = chart.on('indicatorRemoved', () => {
+      if (made === null) made = draw.add(line(102)).id;
+    });
+    history.undo(); // the study goes, and the listener draws
     off();
     expect(made).not.toBeNull();
     expect(history.peekUndo()?.changes).toEqual(['drawing']);
-    history.undo();                       // the first line, and nothing else
+    history.undo(); // the first line, and nothing else
     expect(draw.get(first.id)).toBeUndefined();
     expect(draw.get(made!)).toBeDefined();
     expect(history.redo()).toBe(true);
@@ -1223,10 +1296,12 @@ describe('nested callbacks and async work', () => {
     chart.addIndicator('hist-osc');
     await settle();
     const mine = draw.add(line(101));
-    history.undo();                       // the line waits on the redo branch
+    history.undo(); // the line waits on the redo branch
     let made: string | null = null;
-    const off = chart.on('indicatorRemoved', () => { if (made === null) made = draw.add(line(102)).id; });
-    history.undo();                       // the study goes, and the listener draws
+    const off = chart.on('indicatorRemoved', () => {
+      if (made === null) made = draw.add(line(102)).id;
+    });
+    history.undo(); // the study goes, and the listener draws
     off();
     expect(history.redo()).toBe(true);
     expect(history.redo()).toBe(true);
@@ -1245,7 +1320,7 @@ describe('nested callbacks and async work', () => {
     history.undo();
     off();
     expect(inner).toEqual([false]);
-    expect(chart.indicators().map(s => s.indicatorId)).toEqual(['hist-osc']);
+    expect(chart.indicators().map((s) => s.indicatorId)).toEqual(['hist-osc']);
   });
 
   it('records nothing when a study brought back finishes its asynchronous work', async () => {
@@ -1260,16 +1335,24 @@ describe('nested callbacks and async work', () => {
     expect(history.canRedo()).toBe(true);
     await asyncWork;
     await settle();
-    expect(chart.indicators()[0].values().value?.some(v => v !== null)).toBe(true);
+    expect(
+      chart
+        .indicators()[0]
+        .values()
+        .value?.some((v) => v !== null),
+    ).toBe(true);
     expect(history.canRedo()).toBe(true);
     expect(history.canUndo()).toBe(false);
   });
 });
 
 describe('host control', () => {
-  it('ignores the host\'s own changes and forgets everything on a restored layout', async () => {
+  it("ignores the host's own changes and forgets everything on a restored layout", async () => {
     const { chart, history } = rig();
-    history.ignore(() => { chart.addIndicator('hist-osc'); chart.setPaneWeight(1, 0.7); });
+    history.ignore(() => {
+      chart.addIndicator('hist-osc');
+      chart.setPaneWeight(1, 0.7);
+    });
     await settle();
     expect(history.canUndo()).toBe(false);
     chart.addIndicator('hist-overlay');
@@ -1303,7 +1386,8 @@ describe('host control', () => {
 
   it('records nothing for a command the host pushes inside ignore, alone or inside a transaction', () => {
     const { chart, history } = rig();
-    const undo = vi.fn(), redo = vi.fn();
+    const undo = vi.fn(),
+      redo = vi.fn();
     history.ignore(() => history.push({ label: 'Host', undo, redo }));
     expect(history.canUndo()).toBe(false);
     expect(history.undo()).toBe(false);
@@ -1322,7 +1406,7 @@ describe('host control', () => {
     const { chart, draw, history } = rig();
     const mine = draw.add(line(101));
     // A controller that records inside ignore, the way one that cannot run untracked would.
-    vi.spyOn(draw, 'untracked').mockImplementation(fn => fn());
+    vi.spyOn(draw, 'untracked').mockImplementation((fn) => fn());
     const host = history.ignore(() => draw.add(line(102)));
     expect(history.peekUndo()?.changes).toEqual(['drawing']);
     expect(history.undo()).toBe(true);
@@ -1334,7 +1418,7 @@ describe('host control', () => {
     expect(chart.indicators()).toHaveLength(0);
   });
 
-  it('takes back only the fields a step changed, keeping the host\'s own changes beside them', async () => {
+  it("takes back only the fields a step changed, keeping the host's own changes beside them", async () => {
     const { chart, history } = rig();
     const study = chart.addIndicator('hist-osc');
     chart.addIndicator('hist-osc');
@@ -1399,7 +1483,7 @@ describe('host control', () => {
     expect(rebuilt.canUndo()).toBe(false);
 
     history.undo();
-    expect(next.indicators().map(s => s.indicatorId)).toEqual(['hist-osc']);
+    expect(next.indicators().map((s) => s.indicatorId)).toEqual(['hist-osc']);
     history.undo();
     expect(rebuilt.get(made.id)?.style.color).not.toBe('#abcdef');
     history.undo();
@@ -1535,7 +1619,7 @@ describe('study policies', () => {
     await settle();
     pinned.setPolicy({ movable: false });
     await settle();
-    const rows = (): string[] => chart.indicators().map(s => s.id);
+    const rows = (): string[] => chart.indicators().map((s) => s.id);
     expect(rows()).toEqual([pinned.id, first.id, second.id, other.id]);
     const reorder = vi.spyOn(chart, 'reorderIndicator');
     const move = vi.spyOn(chart, 'moveIndicator');
@@ -1572,7 +1656,7 @@ describe('study policies', () => {
     history.clear();
     expect(chart.reorderIndicator(free.id, -1)).toBe(true);
     await settle();
-    const rows = (): string[] => chart.indicators().map(s => s.id);
+    const rows = (): string[] => chart.indicators().map((s) => s.id);
     expect(rows()).toEqual([free.id, pinned.id]);
     expect(history.canUndo()).toBe(true);
     expect(history.peekUndo()?.changes).toEqual(['study-order']);
@@ -1591,7 +1675,7 @@ describe('study policies', () => {
     history.clear();
     chart.removeIndicator(top.id);
     await settle();
-    const lengths = (): unknown[] => chart.indicators().map(s => s.settings().length);
+    const lengths = (): unknown[] => chart.indicators().map((s) => s.settings().length);
     expect(history.undo()).toBe(true);
     expect(lengths()).toEqual([1, 2]);
     expect(history.redo()).toBe(true);
@@ -1616,7 +1700,7 @@ describe('study policies', () => {
     await settle();
     pinned.setPolicy({ movable: false });
     await settle();
-    const rows = (): string[] => chart.indicators().map(s => s.id);
+    const rows = (): string[] => chart.indicators().map((s) => s.id);
     expect(rows()).toEqual([bottom.id, pinned.id, top.id]);
     expect(history.undo()).toBe(true);
     expect(rows()).toEqual([top.id, pinned.id, bottom.id]);
@@ -1731,7 +1815,7 @@ describe('study policies the host changes later', () => {
     expect(history.undo()).toBe(true);
     expect(chart.indicators()).toEqual([]);
     expect(history.redo()).toBe(true);
-    expect(chart.indicators().map(s => s.indicatorId)).toEqual(['hist-overlay']);
+    expect(chart.indicators().map((s) => s.indicatorId)).toEqual(['hist-overlay']);
     expect(history.undo()).toBe(true);
     expect(chart.indicators()).toEqual([]);
     expect(errors).toEqual([]);
@@ -1762,7 +1846,7 @@ describe('linked charts', () => {
     const links = createLinkGroup({ appearance: true, crosshair: false, viewport: false });
     for (const r of [lead, follow]) {
       links.add(r.chart as unknown as LinkChart, {
-        appearance: { read: () => readChartSettings(r.chart), apply: values => r.history.ignore(() => applyChartSettings(r.chart, values)) },
+        appearance: { read: () => readChartSettings(r.chart), apply: (values) => r.history.ignore(() => applyChartSettings(r.chart, values)) },
       });
     }
     const mode = (chart: Chart): string | undefined => chart.priceAxisState(0, 'right')?.mode;
@@ -1786,7 +1870,7 @@ describe('linked charts', () => {
     await settle();
     history.clear();
     const heard: unknown[] = [];
-    chart.on('style:change', payload => heard.push(payload));
+    chart.on('style:change', (payload) => heard.push(payload));
     // An axis menu row: the price pane's axis alone, which no linked chart follows.
     history.transact(() => chart.setPriceAxisOptions(0, 'right', { mode: 'logarithmic' }), 'Axis menu');
     history.undo();
@@ -1798,13 +1882,15 @@ describe('linked charts', () => {
 });
 
 registerIndicator({
-  id: 'hist-anchored', name: 'History anchored', placement: 'onchart',
+  id: 'hist-anchored',
+  name: 'History anchored',
+  placement: 'onchart',
   inputs: [
     { key: 'at', type: 'timestamp', label: 'Anchor time', default: T0 + 10 * 60, pick: true },
     { key: 'level', type: 'price', label: 'Anchor price', default: 100, pick: true, timeKey: 'at', anchor: true },
   ],
   plots: [{ key: 'value', title: 'Value', type: 'line' }],
-  calc: (b, s) => ({ value: b.map(x => (x.time >= (s.at as number) ? s.level as number : null)) }),
+  calc: (b, s) => ({ value: b.map((x) => (x.time >= (s.at as number) ? (s.level as number) : null)) }),
 });
 
 describe('study input anchors', () => {
@@ -1911,7 +1997,10 @@ describe('study input anchors', () => {
 
 describe('what the history holds on to', () => {
   interface Held {
-    _known: Map<string, object & { id: string }>; _lastNames: Map<string, string>; _hostRemoved: Set<string>; _seen: Set<number>;
+    _known: Map<string, object & { id: string }>;
+    _lastNames: Map<string, string>;
+    _hostRemoved: Set<string>;
+    _seen: Set<number>;
     _undo: { changes: { before: { studies: { id: string }[] }; after: { studies: { id: string }[] } }[] }[];
     _redo: Held['_undo'];
   }
@@ -1919,7 +2008,9 @@ describe('what the history holds on to', () => {
   /** The names the steps on both branches reach. */
   const reached = (history: ChartHistory): Set<string> => {
     const h = inside(history);
-    return new Set([...h._undo, ...h._redo].flatMap(entry => entry.changes.flatMap(c => [...c.before.studies, ...c.after.studies].map(s => s.id))));
+    return new Set(
+      [...h._undo, ...h._redo].flatMap((entry) => entry.changes.flatMap((c) => [...c.before.studies, ...c.after.studies].map((s) => s.id))),
+    );
   };
   const counts = (history: ChartHistory) => {
     const h = inside(history);
@@ -1940,7 +2031,10 @@ describe('what the history holds on to', () => {
       history.ignore(() => chart.removeIndicator(study.id));
     }
     // And a pair inside one ignore, which the history may never have seen.
-    for (let i = 0; i < 100; i++) history.ignore(() => { chart.removeIndicator(chart.addIndicator('hist-osc').id); });
+    for (let i = 0; i < 100; i++)
+      history.ignore(() => {
+        chart.removeIndicator(chart.addIndicator('hist-osc').id);
+      });
     await settle();
     expect(history.canUndo()).toBe(false);
     expect(counts(history)).toEqual({ studies: 0, ids: 0, hostRemoved: 0, panes: 1 });
@@ -1951,7 +2045,7 @@ describe('what the history holds on to', () => {
     chart.addSeries('candlestick').setData(bars(80));
     const draw = new DrawingController(chart);
     const errors: ChartHistoryError[] = [];
-    const history = new ChartHistory(chart, { draw, limit: 10, onError: e => errors.push(e) });
+    const history = new ChartHistory(chart, { draw, limit: 10, onError: (e) => errors.push(e) });
     for (let i = 0; i < 60; i++) {
       const study = chart.addIndicator('hist-osc', { length: i + 1 });
       await settle();
@@ -1964,7 +2058,7 @@ describe('what the history holds on to', () => {
     const lengths: number[] = [];
     for (let i = 0; i < 10; i++) {
       expect(history.undo(), `undo ${i}`).toBe(true);
-      lengths.push(...chart.indicators().map(s => Number(s.settings().length)));
+      lengths.push(...chart.indicators().map((s) => Number(s.settings().length)));
     }
     expect(history.undo()).toBe(false);
     expect(lengths).toEqual([60, 59, 58, 57, 56]);
@@ -1976,7 +2070,10 @@ describe('what the history holds on to', () => {
 
   it('lets go of what only the redo branch named once a new step drops it', async () => {
     const { chart, history } = rig();
-    for (let i = 0; i < 5; i++) { chart.addIndicator('hist-osc', { length: i + 1 }); await settle(); }
+    for (let i = 0; i < 5; i++) {
+      chart.addIndicator('hist-osc', { length: i + 1 });
+      await settle();
+    }
     for (let i = 0; i < 5; i++) history.undo();
     expect(chart.indicators()).toEqual([]);
     // Off the chart, named by the five steps a redo would take.
@@ -1989,7 +2086,7 @@ describe('what the history holds on to', () => {
     bounded(history, chart);
     expect(history.undo()).toBe(true);
     expect(history.redo()).toBe(true);
-    expect(chart.indicators().map(s => s.indicatorId)).toEqual(['hist-overlay']);
+    expect(chart.indicators().map((s) => s.indicatorId)).toEqual(['hist-overlay']);
   });
 
   /** A dialog that previews a change to `study` and is cancelled: a group that ends as no step. */
@@ -2015,7 +2112,12 @@ describe('what the history holds on to', () => {
     // The group's first change drops the redo branch, and gives it back when it cancels.
     await cancelled(history, other);
     expect(history.redo()).toBe(true);
-    expect(chart.indicators().find(s => s.indicatorId === 'hist-osc')?.policy()).toEqual({ movable: false });
+    expect(
+      chart
+        .indicators()
+        .find((s) => s.indicatorId === 'hist-osc')
+        ?.policy(),
+    ).toEqual({ movable: false });
     expect(errors).toEqual([]);
   });
 
@@ -2023,7 +2125,7 @@ describe('what the history holds on to', () => {
     const chart = makeChart();
     chart.addSeries('candlestick').setData(bars(80));
     const errors: ChartHistoryError[] = [];
-    const history = new ChartHistory(chart, { limit: 1, onError: e => errors.push(e) });
+    const history = new ChartHistory(chart, { limit: 1, onError: (e) => errors.push(e) });
     const other = chart.addIndicator('hist-overlay', { length: 4 });
     const study = chart.addIndicator('hist-osc', { length: 3 }, { policy: { movable: false } });
     await settle();
@@ -2033,7 +2135,7 @@ describe('what the history holds on to', () => {
     // The group's first change pushes the remove past the limit, and puts it back when it cancels.
     await cancelled(history, other);
     expect(history.undo()).toBe(true);
-    const back = chart.indicators().find(s => s.indicatorId === 'hist-osc');
+    const back = chart.indicators().find((s) => s.indicatorId === 'hist-osc');
     expect(back?.id).toBe(study.id);
     expect(back?.policy()).toEqual({ movable: false });
     expect(errors).toEqual([]);
@@ -2071,7 +2173,7 @@ describe('what the history holds on to', () => {
     next.addSeries('candlestick').setData(bars(80));
     next.restoreState(state);
     // The host leaves one study out of the rebuild.
-    next.removeIndicator(next.indicators().find(s => s.indicatorId === 'hist-alerting')!.id);
+    next.removeIndicator(next.indicators().find((s) => s.indicatorId === 'hist-alerting')!.id);
     history.attach(next, new DrawingController(next));
     const values = [...inside(history)._known.values()];
     for (const old of [kept, removed, dropped]) expect(values).not.toContain(old);
@@ -2080,7 +2182,7 @@ describe('what the history holds on to', () => {
     for (const value of values) expect(live.has(value) || !('setSettings' in value), 'a study object of the old chart').toBe(true);
     bounded(history, next);
     expect(history.undo()).toBe(true);
-    const back = next.indicators().find(s => s.indicatorId === 'hist-osc');
+    const back = next.indicators().find((s) => s.indicatorId === 'hist-osc');
     expect(back?.id).toBe(removed.id);
     expect(back?.policy()).toEqual({ movable: false });
     expect(errors).toEqual([]);

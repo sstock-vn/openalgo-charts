@@ -20,7 +20,11 @@ const at = (day: number): number => T0 + day * DAY;
 
 /** A flat OHLC bar, so extents and close are the same number. */
 const bar = (day: number, value: number): Bar => ({
-  time: at(day), open: value, high: value, low: value, close: value,
+  time: at(day),
+  open: value,
+  high: value,
+  low: value,
+  close: value,
 });
 
 /** `count` bars starting at `from`, growing by `stepPct` of the start each bar. */
@@ -38,7 +42,13 @@ function makeChart(): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   return chart;
@@ -57,7 +67,10 @@ describe('alignToPrimary', () => {
     // exchange holiday) and open on day 9, when the primary is shut.
     const primary = [bar(0, 100), bar(1, 101), bar(2, 102), bar(3, 103), bar(4, 104)];
     const comparison: SeriesDataItem[] = [
-      bar(0, 1000), bar(1, 1010), bar(3, 1030), bar(4, 1040),
+      bar(0, 1000),
+      bar(1, 1010),
+      bar(3, 1030),
+      bar(4, 1040),
       bar(9, 1090),
       { time: at(1) + 3600, value: 1015 }, // a stray intraday print
     ];
@@ -88,18 +101,16 @@ describe('alignToPrimary', () => {
 
   it('reports no coverage rather than throwing when there is nothing to align to', () => {
     expect(alignToPrimary([], [bar(0, 10)])).toEqual({
-      items: [], alignment: { bars: 0, matched: 0, gaps: 0, dropped: 1 },
+      items: [],
+      alignment: { bars: 0, matched: 0, gaps: 0, dropped: 1 },
     });
     expect(alignToPrimary([bar(0, 10)], []).alignment).toEqual({ bars: 1, matched: 0, gaps: 1, dropped: 0 });
   });
 
   it('lets the latest duplicate retract a comparison reading to a gap', () => {
     const primary = [bar(0, 100), bar(1, 101)];
-    const comparison: SeriesDataItem[] = [
-      bar(0, 10), bar(9, 90), { time: at(0) }, { time: at(9) },
-      { time: at(1) }, bar(1, 11),
-    ];
-    const snapshot = comparison.map(item => ({ ...item }));
+    const comparison: SeriesDataItem[] = [bar(0, 10), bar(9, 90), { time: at(0) }, { time: at(9) }, { time: at(1) }, bar(1, 11)];
+    const snapshot = comparison.map((item) => ({ ...item }));
     expect(alignToPrimary(primary, comparison)).toEqual({
       items: [{ time: at(0) }, bar(1, 11)],
       alignment: { bars: 2, matched: 1, gaps: 1, dropped: 0 },
@@ -221,7 +232,10 @@ describe('comparable coordinates', () => {
     const a = addComparison(chart, { symbol: 'A', bars: ramp(1000, 11, 1100) });
     const b = addComparison(chart, { symbol: 'B', bars: ramp(50000, 11, 55000) });
     expect(a.priceScale()).not.toBe(b.priceScale());
-    for (const [handle, start, end] of [[a, 1000, 1100], [b, 50000, 55000]] as const) {
+    for (const [handle, start, end] of [
+      [a, 1000, 1100],
+      [b, 50000, 55000],
+    ] as const) {
       expect(handle.priceScale().priceToY(start)).toBeCloseTo(pane.priceScale.priceToY(100), 6);
       expect(handle.priceScale().priceToY(end)).toBeCloseTo(pane.priceScale.priceToY(110), 6);
     }
@@ -271,12 +285,16 @@ describe('comparable coordinates', () => {
 
   it('fits a bigger move on the pane, up or down, with the default baseline', () => {
     const { chart, pane } = loaded(ramp(100, 50, 103)); // primary +3%
-    const rising = ramp(1000, 50, 1300), falling = ramp(500, 50, 400); // +30%, -20%
+    const rising = ramp(1000, 50, 1300),
+      falling = ramp(500, 50, 400); // +30%, -20%
     const up = addComparison(chart, { symbol: 'STOCK', bars: rising });
     const down = addComparison(chart, { symbol: 'LAGGARD', bars: falling });
     const height = pane.priceScale.height;
-    for (const [handle, bars] of [[up, rising], [down, falling]] as const) {
-      const ys = bars.map(b => handle.priceScale().priceToY(b.close));
+    for (const [handle, bars] of [
+      [up, rising],
+      [down, falling],
+    ] as const) {
+      const ys = bars.map((b) => handle.priceScale().priceToY(b.close));
       expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
       expect(Math.max(...ys)).toBeLessThanOrEqual(height);
     }
@@ -291,7 +309,7 @@ describe('comparable coordinates', () => {
     chart.setVisibleLogicalRange({ from: 30, to: 49 });
     // The comparison falls back to where it started over the bars in view: it is fitted on its own path there.
     const inView = ramp(1300, 25, 1000, 25).slice(5);
-    const ys = inView.map(b => handle.priceScale().priceToY(b.close));
+    const ys = inView.map((b) => handle.priceScale().priceToY(b.close));
     expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...ys)).toBeLessThanOrEqual(pane.priceScale.height);
     handle.series.applyOptions({ visible: false });
@@ -321,7 +339,7 @@ describe('keeping up with the primary series', () => {
     const handle = addComparison(chart, { symbol: 'A', bars: ramp(1000, 6, 1050) });
     expect(chart.dataLayer.length).toBe(6);
     chart.primarySeries()!.setData(ramp(103, 3, 105, 3));
-    expect(handle.series.getData().map(item => item.time)).toEqual([at(3), at(4), at(5)]);
+    expect(handle.series.getData().map((item) => item.time)).toEqual([at(3), at(4), at(5)]);
     expect(chart.dataLayer.length).toBe(6);
   });
 
@@ -341,7 +359,7 @@ describe('keeping up with the primary series', () => {
     const { chart } = loaded(ramp(100, 6, 105));
     const handle = addComparison(chart, { symbol: 'A', bars: ramp(1000, 6, 1050) });
     const replay = new ReplayController(chart, { startIndex: 2 });
-    expect(handle.series.getData().map(item => item.time)).toEqual([at(0), at(1), at(2)]);
+    expect(handle.series.getData().map((item) => item.time)).toEqual([at(0), at(1), at(2)]);
     expect(chart.dataLayer.length).toBe(3);
     replay.seek(0);
     expect(chart.dataLayer.length).toBe(1);
@@ -352,26 +370,30 @@ describe('keeping up with the primary series', () => {
   it('withholds a forming replay candle close, including comparisons added during replay', () => {
     const { chart } = loaded(ramp(100, 3, 102));
     const handle = addComparison(chart, { symbol: 'A', bars: ramp(1000, 3, 1020) });
-    const subBars = Array.from({ length: 6 }, (_, index) => ({ ...bar(0, 100 + index), time: T0 + index * DAY / 2 }));
+    const subBars = Array.from({ length: 6 }, (_, index) => ({ ...bar(0, 100 + index), time: T0 + (index * DAY) / 2 }));
     let disclosed = false;
-    const replay = new ReplayController(chart, { startIndex: 0, subBars, onFrame: state => {
-      if (state.subIndex < state.subSteps - 1) {
-        disclosed ||= handle.series.getData().some(item => item.time === state.bar?.time && Number.isFinite(item.close));
-      }
-    } });
+    const replay = new ReplayController(chart, {
+      startIndex: 0,
+      subBars,
+      onFrame: (state) => {
+        if (state.subIndex < state.subSteps - 1) {
+          disclosed ||= handle.series.getData().some((item) => item.time === state.bar?.time && Number.isFinite(item.close));
+        }
+      },
+    });
     replay.step();
     expect(disclosed).toBe(false);
     const during = addComparison(chart, { symbol: 'B', bars: ramp(5000, 3, 5100) });
-    expect(during.series.getData().find(item => item.time === at(1))?.close).toBeNaN();
+    expect(during.series.getData().find((item) => item.time === at(1))?.close).toBeNaN();
     replay.step();
-    expect(handle.series.getData().find(item => item.time === at(1))?.close).toBe(1010);
+    expect(handle.series.getData().find((item) => item.time === at(1))?.close).toBe(1010);
     replay.stop();
     expect(during.series.getData()).toHaveLength(3);
   });
   it('aligns only the new bars when the primary appends, as a full alignment would', () => {
     const { chart } = loaded(ramp(100, 20, 120));
     // A missing print on day 22 and one on day 30, which the primary never reaches.
-    const prints = ramp(1000, 31, 1300).filter((_, day) => day !== 22 && day < 26 || day === 30);
+    const prints = ramp(1000, 31, 1300).filter((_, day) => (day !== 22 && day < 26) || day === 30);
     const handle = addComparison(chart, { symbol: 'A', bars: prints });
     // A full alignment rewrites the comparison's whole history.
     const writes = vi.spyOn(handle.series, 'setData');
@@ -379,9 +401,8 @@ describe('keeping up with the primary series', () => {
       chart.primarySeries()!.update(bar(day, 100 + day));
       const full = alignToPrimary(chart.primaryBars(), prints);
       expect(handle.alignment()).toEqual(full.alignment);
-      expect(handle.series.getData().map(item => [item.time, item.close]))
-        .toEqual(full.items.map(item => [item.time, toBar(item).close]));
-      expect(handle.barAt(at(day))?.close ?? null).toBe(day === 22 ? null : prints.find(b => b.time === at(day))!.close);
+      expect(handle.series.getData().map((item) => [item.time, item.close])).toEqual(full.items.map((item) => [item.time, toBar(item).close]));
+      expect(handle.barAt(at(day))?.close ?? null).toBe(day === 22 ? null : prints.find((b) => b.time === at(day))!.close);
     }
     expect(writes).not.toHaveBeenCalled();
     // A tick inside the newest bar moves no timestamp and writes nothing either.
@@ -416,11 +437,17 @@ describe('keeping up with the primary series', () => {
     expect(handle.alignment()).toEqual(alignToPrimary(chart.primaryBars(), prints).alignment);
   });
 
-  it('reads only the prints a live append can match, not the instrument\'s whole history', () => {
+  it("reads only the prints a live append can match, not the instrument's whole history", () => {
     const count = 20_000;
     const { chart } = loaded(ramp(100, count, 200));
     let reads = 0;
-    const prints = Array.from({ length: count }, (_, day) => ({ get time(): number { reads++; return at(day); }, value: 1000 + day }));
+    const prints = Array.from({ length: count }, (_, day) => ({
+      get time(): number {
+        reads++;
+        return at(day);
+      },
+      value: 1000 + day,
+    }));
     const handle = addComparison(chart, { symbol: 'A', bars: prints });
     reads = 0;
     chart.primarySeries()!.update(bar(count, 201));
@@ -440,9 +467,9 @@ describe('keeping up with the primary series', () => {
     const source = controller.add({ symbol: 'A', bars: [bar(0, 0), bar(1, -10), bar(2, -20), bar(3, -30)] });
     chart.primarySeries()!.update(bar(3, 103));
     expect(source.series.getData()).toHaveLength(4);
-    expect(source.series.getData().every(item => !Number.isFinite(item.close))).toBe(true);
+    expect(source.series.getData().every((item) => !Number.isFinite(item.close))).toBe(true);
     controller.setMode('none');
-    expect(source.series.getData().map(item => item.close)).toEqual([0, -10, -20, -30]);
+    expect(source.series.getData().map((item) => item.close)).toEqual([0, -10, -20, -30]);
   });
 
   it('re-aligns when the primary gains bars', () => {
@@ -502,8 +529,8 @@ describe('common comparison baseline', () => {
     const b = controller.add({ symbol: 'B', bars: [bar(1, 900)] });
     expect(controller.baselineTime()).toBeNull();
     expect(a.barAt?.(at(0))).toBeNull();
-    expect(a.series.getData().every(item => !Number.isFinite(item.close))).toBe(true);
-    expect(b.series.getData().every(item => !Number.isFinite(item.close))).toBe(true);
+    expect(a.series.getData().every((item) => !Number.isFinite(item.close))).toBe(true);
+    expect(b.series.getData().every((item) => !Number.isFinite(item.close))).toBe(true);
     b.series.applyOptions({ visible: false });
     expect(controller.baselineTime()).toBe(at(0));
     expect(a.series.getData()[0].close).toBe(200);
@@ -522,10 +549,10 @@ describe('common comparison baseline', () => {
     controller.add({ symbol: 'B', bars: [bar(1, 900), bar(4, 1000), bar(5, 1100)] });
     chart.setVisibleLogicalRange({ from: 0, to: 2 });
     expect(controller.baselineTime()).toBeNull();
-    expect(a.series.getData().every(item => !Number.isFinite(item.close))).toBe(true);
+    expect(a.series.getData().every((item) => !Number.isFinite(item.close))).toBe(true);
     chart.setVisibleLogicalRange({ from: 3, to: 5 });
     expect(controller.baselineTime()).toBe(at(4));
-    expect(a.series.getData().find(item => item.time === at(4))?.close).toBe(300);
+    expect(a.series.getData().find((item) => item.time === at(4))?.close).toBe(300);
   });
 
   it('fits larger percentage moves while preserving a manually set primary range', () => {
@@ -563,9 +590,9 @@ describe('common comparison baseline', () => {
     const controller = comparisonController(chart, { baseline: 'common' });
     const source = controller.add({ symbol: 'A', bars: [bar(0, 0), bar(1, -10)] });
     expect(controller.baselineTime()).toBeNull();
-    expect(source.series.getData().every(item => !Number.isFinite(item.close))).toBe(true);
+    expect(source.series.getData().every((item) => !Number.isFinite(item.close))).toBe(true);
     controller.setMode('none');
-    expect(source.series.getData().map(item => item.close)).toEqual([0, -10]);
+    expect(source.series.getData().map((item) => item.close)).toEqual([0, -10]);
   });
 
   it('moves the common baseline when a duplicate correction retracts its reading', () => {
@@ -596,8 +623,7 @@ describe('controller bookkeeping', () => {
 
   it('refuses a comparison with nothing to align against', () => {
     const chart = makeChart();
-    expect(() => addComparison(chart, { symbol: 'BANKNIFTY', bars: ramp(45000, 5, 45400) }))
-      .toThrow(/primary series/);
+    expect(() => addComparison(chart, { symbol: 'BANKNIFTY', bars: ramp(45000, 5, 45400) })).toThrow(/primary series/);
   });
 
   it('shares one controller per chart and drops it on destroy', () => {

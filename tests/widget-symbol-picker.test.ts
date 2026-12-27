@@ -7,7 +7,10 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, F
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(() => { for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy(); vi.useRealTimers(); });
+afterEach(() => {
+  for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy();
+  vi.useRealTimers();
+});
 
 function make() {
   const doc = fakeWidgetDocument();
@@ -15,7 +18,13 @@ function make() {
   const widget = createWidget(host as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     topbar: false,
     mobile: 'never',
   });
@@ -31,13 +40,22 @@ describe('shared symbol picker', () => {
     const { widget, input, root } = make();
     const selected = vi.fn();
     const picker = mountSymbolPicker(widget.context, input as unknown as HTMLInputElement, {
-      search: query => query === 'a' ? [{ symbol: 'A', exchange: 'NSE', assetClass: 'Equity' },
-        { symbol: 'AA', exchange: 'BSE', assetClass: 'Index' }] : [{ symbol: 'B', exchange: 'NSE' }],
+      search: (query) =>
+        query === 'a'
+          ? [
+              { symbol: 'A', exchange: 'NSE', assetClass: 'Equity' },
+              { symbol: 'AA', exchange: 'BSE', assetClass: 'Index' },
+            ]
+          : [{ symbol: 'B', exchange: 'NSE' }],
       onSelect: selected,
     });
-    input.focus(); input.value = 'a'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.focus();
+    input.value = 'a';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     expect(root.querySelectorAll('.oac-symbol-picker__row')).toHaveLength(2);
-    input.value = 'b'; fire(input, 'input');
+    input.value = 'b';
+    fire(input, 'input');
     fireKey(input, 'ArrowDown');
     expect(root.querySelectorAll('.oac-symbol-picker__row')).toHaveLength(0);
     fireKey(input, 'Enter');
@@ -54,9 +72,13 @@ describe('shared symbol picker', () => {
     const { widget, input, root } = make();
     const selected = vi.fn();
     const picker = mountSymbolPicker(widget.context, input as unknown as HTMLInputElement, {
-      search: () => [{ symbol: 'NSEI', exchange: 'NSE' }], onSelect: selected,
+      search: () => [{ symbol: 'NSEI', exchange: 'NSE' }],
+      onSelect: selected,
     });
-    input.focus(); input.value = 'n'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.focus();
+    input.value = 'n';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     const composing = Object.assign(new FakeEvent('keydown', { key: 'Enter' }), { isComposing: true });
     input.dispatchEvent(composing);
     const confirm = Object.assign(new FakeEvent('keydown', { key: 'Enter' }), { keyCode: 229 });
@@ -73,20 +95,29 @@ describe('shared symbol picker', () => {
     const { widget, input, root } = make();
     const pending: Array<(hits: readonly { symbol: string }[]) => void> = [];
     const picker = mountSymbolPicker(widget.context, input as unknown as HTMLInputElement, {
-      search: () => new Promise(resolve => pending.push(resolve)),
+      search: () => new Promise((resolve) => pending.push(resolve)),
       onSelect: () => {},
       context: () => widget.symbol(),
     });
     input.focus();
-    input.value = 'a'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
-    input.value = 'ab'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
-    pending[0]([{ symbol: 'OLD' }]); await Promise.resolve();
+    input.value = 'a';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
+    input.value = 'ab';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
+    pending[0]([{ symbol: 'OLD' }]);
+    await Promise.resolve();
     expect(root.querySelector('.oac-symbol-picker__row')).toBeNull();
-    pending[1]([{ symbol: 'NEW' }]); await Promise.resolve();
+    pending[1]([{ symbol: 'NEW' }]);
+    await Promise.resolve();
     expect(root.querySelector('.oac-symbol-picker__row')?.textContent).toContain('NEW');
-    input.value = 'abc'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.value = 'abc';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     widget.setSymbol('OTHER');
-    pending[2]([{ symbol: 'STALE' }]); await Promise.resolve();
+    pending[2]([{ symbol: 'STALE' }]);
+    await Promise.resolve();
     expect(root.querySelector('.oac-symbol-picker__row')).toBeNull();
     picker.close();
     expect(root.querySelector('.oac-symbol-picker__row')).toBeNull();
@@ -100,16 +131,28 @@ describe('shared symbol picker', () => {
     const picker = mountSymbolPicker(widget.context, input as unknown as HTMLInputElement, {
       search: () => [
         { symbol: 'CASH', exchange: 'NSE', assetClass: 'Equity' },
-        { symbol: 'ROOT', exchange: 'NFO', assetClass: 'Futures', contractGroup: { label: 'Expiry', contracts: [
-          { symbol: 'ROOT26OCT', exchange: 'NFO' }, { symbol: 'ROOT26NOV', exchange: 'BFO' },
-        ] } },
+        {
+          symbol: 'ROOT',
+          exchange: 'NFO',
+          assetClass: 'Futures',
+          contractGroup: {
+            label: 'Expiry',
+            contracts: [
+              { symbol: 'ROOT26OCT', exchange: 'NFO' },
+              { symbol: 'ROOT26NOV', exchange: 'BFO' },
+            ],
+          },
+        },
       ],
       onSelect: (symbol, exchange) => selected.push([symbol, exchange]),
     });
-    input.focus(); input.value = 'r'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.focus();
+    input.value = 'r';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     // Focus stays in the field: a host that restores its text on blur would otherwise void the press.
     expect(fire(root.querySelector('.oac-symbol-picker__row')!, 'mousedown', { bubbles: true }).defaultPrevented).toBe(true);
-    const futures = root.querySelectorAll('.oac-symbol-picker__category').find(el => el.textContent === 'Futures')!;
+    const futures = root.querySelectorAll('.oac-symbol-picker__category').find((el) => el.textContent === 'Futures')!;
     futures.click();
     expect(root.querySelectorAll('.oac-symbol-picker__row')).toHaveLength(1);
     (root.querySelector('.oac-symbol-picker__row') as FakeElement).click();
@@ -126,7 +169,10 @@ describe('shared symbol picker', () => {
       search: () => [{ symbol: '<script>', name: '<img src=x>', iconUrl: 'javascript:alert(1)' }],
       onSelect: () => {},
     });
-    input.focus(); input.value = 'x'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.focus();
+    input.value = 'x';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     expect(root.querySelector('.oac-symbol-picker__row')?.textContent).toContain('<img src=x>');
     expect(root.querySelector('.oac-symbol-picker__row img')).toBeNull();
     picker.destroy();
@@ -144,8 +190,12 @@ describe('shared symbol picker', () => {
       },
       onSelect: () => {},
     });
-    input.focus(); input.value = 'a'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
-    input.value = 'ab'; fire(input, 'input');
+    input.focus();
+    input.value = 'a';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
+    input.value = 'ab';
+    fire(input, 'input');
     expect(signals[0].aborted).toBe(true);
     fail = true;
     await vi.advanceTimersByTimeAsync(150);
@@ -166,24 +216,40 @@ describe('shared symbol picker', () => {
     let context = 'first';
     let answer!: (hits: readonly { symbol: string }[]) => void;
     const picker = mountSymbolPicker(widget.context, input as unknown as HTMLInputElement, {
-      search: () => new Promise(resolve => { answer = resolve; }), onSelect: () => {}, context: () => context,
+      search: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      onSelect: () => {},
+      context: () => context,
     });
-    input.focus(); input.value = 'x'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
-    context = 'second'; answer([{ symbol: 'WRONG' }]); await Promise.resolve();
+    input.focus();
+    input.value = 'x';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
+    context = 'second';
+    answer([{ symbol: 'WRONG' }]);
+    await Promise.resolve();
     expect(root.querySelector('.oac-symbol-picker__row')).toBeNull();
     picker.destroy();
   });
 });
 
 describe('widget search controls', () => {
-  it.each(['desktop', 'mobile'])('uses category and contract selection on %s', async kind => {
+  it.each(['desktop', 'mobile'])('uses category and contract selection on %s', async (kind) => {
     vi.useFakeTimers();
     const doc = fakeWidgetDocument();
     const host = fakeContainer(doc);
     const widget = createWidget(host as unknown as HTMLElement, {
       document: doc as unknown as Document,
       pixelRatio: () => 1,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       mobile: kind === 'mobile' ? 'always' : 'never',
       symbolSearch: () => [
         { symbol: 'ABC', exchange: 'NSE', assetClass: 'Equity' },
@@ -193,8 +259,14 @@ describe('widget search controls', () => {
     live.push(widget);
     const root = widget.root as unknown as FakeElement;
     const input = root.querySelector(kind === 'mobile' ? '.oac-mobile__symbol' : '.oac-sym__input') as FakeElement;
-    input.focus(); input.value = 'root'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
-    root.querySelectorAll('.oac-symbol-picker__category').find(el => el.textContent === 'Futures')!.click();
+    input.focus();
+    input.value = 'root';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
+    root
+      .querySelectorAll('.oac-symbol-picker__category')
+      .find((el) => el.textContent === 'Futures')!
+      .click();
     (root.querySelector('.oac-symbol-picker__row') as FakeElement).click();
     (root.querySelector('.oac-symbol-picker__row') as FakeElement).click();
     expect(widget.symbol()).toBe('ROOT26OCT');
@@ -203,26 +275,41 @@ describe('widget search controls', () => {
 });
 
 describe('Enter while a search is pending', () => {
-  it.each(['desktop', 'mobile'])('waits for the lookup on %s instead of charting the typed text', async kind => {
+  it.each(['desktop', 'mobile'])('waits for the lookup on %s instead of charting the typed text', async (kind) => {
     vi.useFakeTimers();
     let answer!: (hits: readonly { symbol: string; exchange: string }[]) => void;
     const doc = fakeWidgetDocument();
     const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-      mobile: kind === 'mobile' ? 'always' : 'never', symbol: 'RELIANCE', exchange: 'NSE',
-      symbolSearch: () => new Promise(resolve => { answer = resolve; }),
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      mobile: kind === 'mobile' ? 'always' : 'never',
+      symbol: 'RELIANCE',
+      exchange: 'NSE',
+      symbolSearch: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
     });
     live.push(widget);
     const root = widget.root as unknown as FakeElement;
     const input = root.querySelector(kind === 'mobile' ? '.oac-mobile__symbol' : '.oac-sym__input') as FakeElement;
-    input.focus(); input.value = 'rel'; fire(input, 'input');
+    input.focus();
+    input.value = 'rel';
+    fire(input, 'input');
     fireKey(input, 'Enter');
     expect(widget.symbol()).toBe('RELIANCE');
     await vi.advanceTimersByTimeAsync(150);
     fireKey(input, 'Enter');
     expect(widget.symbol()).toBe('RELIANCE');
-    answer([{ symbol: 'RELINFRA', exchange: 'BSE' }]); await vi.advanceTimersByTimeAsync(0);
+    answer([{ symbol: 'RELINFRA', exchange: 'BSE' }]);
+    await vi.advanceTimersByTimeAsync(0);
     fireKey(input, 'Enter');
     expect(widget.symbol()).toBe('RELINFRA');
     expect(widget.exchange()).toBe('BSE');
@@ -236,8 +323,16 @@ describe('search through the feed', () => {
     const widget = createWidget(host as unknown as HTMLElement, {
       document: doc as unknown as Document,
       pixelRatio: () => 1,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-      mobile: 'never', symbol: 'RELIANCE', exchange: 'NSE',
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      mobile: 'never',
+      symbol: 'RELIANCE',
+      exchange: 'NSE',
       ...options,
     });
     live.push(widget);
@@ -248,19 +343,30 @@ describe('search through the feed', () => {
   it('looks symbols up through the feed when the host passes no lookup', async () => {
     vi.useFakeTimers();
     const requests: SymbolSearchRequest[] = [];
-    const { widget, root, input } = feedWidget({ feed: { getBars: async () => [], searchSymbols: async request => {
-      requests.push(request);
-      return [{ symbol: 'INFY', exchange: 'BSE', name: 'INFOSYS LIMITED' }, { symbol: 'INFY', exchange: 'NSE', name: 'INFOSYS LIMITED' }];
-    } } });
-    input.focus(); input.value = 'infy'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    const { widget, root, input } = feedWidget({
+      feed: {
+        getBars: async () => [],
+        searchSymbols: async (request) => {
+          requests.push(request);
+          return [
+            { symbol: 'INFY', exchange: 'BSE', name: 'INFOSYS LIMITED' },
+            { symbol: 'INFY', exchange: 'NSE', name: 'INFOSYS LIMITED' },
+          ];
+        },
+      },
+    });
+    input.focus();
+    input.value = 'infy';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     expect(requests).toHaveLength(1);
     expect(requests[0].query).toBe('infy');
     expect(requests[0].signal).toBeInstanceOf(AbortSignal);
     const rows = root.querySelectorAll('.oac-symbol-picker__row');
     // The exact symbol on the chart's own exchange comes first, so Enter keeps the venue.
-    expect(rows.map(row => row.querySelector('.oac-menu__label')!.textContent)).toEqual(['INFY', 'INFY']);
+    expect(rows.map((row) => row.querySelector('.oac-menu__label')!.textContent)).toEqual(['INFY', 'INFY']);
     // The exchange tells the two listings apart, in a column of its own.
-    expect(rows.map(row => row.querySelector('.oac-symbol-picker__exchange')!.textContent)).toEqual(['NSE', 'BSE']);
+    expect(rows.map((row) => row.querySelector('.oac-symbol-picker__exchange')!.textContent)).toEqual(['NSE', 'BSE']);
     fireKey(input, 'Enter');
     expect(widget.symbol()).toBe('INFY');
     expect(widget.exchange()).toBe('NSE');
@@ -268,13 +374,26 @@ describe('search through the feed', () => {
 
   it('marks the typed text inside the ticker and the name, whatever its case', async () => {
     vi.useFakeTimers();
-    const { root, input } = feedWidget({ feed: { getBars: async () => [], searchSymbols: async () => [
-      { symbol: 'TATAMOTORS', exchange: 'NSE', name: 'Tata Motors Limited' },
-    ] } });
-    input.focus(); input.value = 'mot'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    const { root, input } = feedWidget({
+      feed: { getBars: async () => [], searchSymbols: async () => [{ symbol: 'TATAMOTORS', exchange: 'NSE', name: 'Tata Motors Limited' }] },
+    });
+    input.focus();
+    input.value = 'mot';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     const row = root.querySelector('.oac-symbol-picker__row')!;
-    expect(row.querySelector('.oac-symbol-picker__symbol')!.querySelectorAll('mark').map(m => m.textContent)).toEqual(['MOT']);
-    expect(row.querySelector('.oac-symbol-picker__name')!.querySelectorAll('mark').map(m => m.textContent)).toEqual(['Mot']);
+    expect(
+      row
+        .querySelector('.oac-symbol-picker__symbol')!
+        .querySelectorAll('mark')
+        .map((m) => m.textContent),
+    ).toEqual(['MOT']);
+    expect(
+      row
+        .querySelector('.oac-symbol-picker__name')!
+        .querySelectorAll('mark')
+        .map((m) => m.textContent),
+    ).toEqual(['Mot']);
     // The marks only split the text: the label still reads as the whole ticker.
     expect(row.querySelector('.oac-symbol-picker__symbol')!.textContent).toBe('TATAMOTORS');
   });
@@ -286,7 +405,10 @@ describe('search through the feed', () => {
       feed: { getBars: async () => [], searchSymbols },
       symbolSearch: () => [{ symbol: 'HOST', exchange: 'NSE' }],
     });
-    input.focus(); input.value = 'x'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.focus();
+    input.value = 'x';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     expect(root.querySelector('.oac-symbol-picker__row')?.textContent).toContain('HOST');
     expect(searchSymbols).not.toHaveBeenCalled();
   });
@@ -296,11 +418,19 @@ describe('direct keyboard entry', () => {
   it('commits the highlighted exchange-qualified hit once', async () => {
     vi.useFakeTimers();
     const { doc, widget, root } = make();
-    const chart = doc.createElement('div'); chart.tabIndex = 0; root.appendChild(chart); chart.focus();
+    const chart = doc.createElement('div');
+    chart.tabIndex = 0;
+    root.appendChild(chart);
+    chart.focus();
     const onSymbol = vi.fn();
     const entry = mountQuickEntry(widget.context, {
-      enabled: () => true, onSymbol, onInterval: () => {},
-      search: () => [{ symbol: 'ROOT26OCT', exchange: 'NFO' }, { symbol: 'ROOT26NOV', exchange: 'BFO' }],
+      enabled: () => true,
+      onSymbol,
+      onInterval: () => {},
+      search: () => [
+        { symbol: 'ROOT26OCT', exchange: 'NFO' },
+        { symbol: 'ROOT26NOV', exchange: 'BFO' },
+      ],
     });
     fireKey(chart, 'r');
     await vi.advanceTimersByTimeAsync(150);
@@ -315,19 +445,28 @@ describe('direct keyboard entry', () => {
   it('waits for active symbol search before allowing raw entry', async () => {
     vi.useFakeTimers();
     const { doc, widget, root } = make();
-    const chart = doc.createElement('div'); chart.tabIndex = 0; root.appendChild(chart); chart.focus();
+    const chart = doc.createElement('div');
+    chart.tabIndex = 0;
+    root.appendChild(chart);
+    chart.focus();
     let answer!: (hits: readonly { symbol: string; exchange: string }[]) => void;
     const onSymbol = vi.fn();
     const entry = mountQuickEntry(widget.context, {
-      enabled: () => true, onSymbol, onInterval: () => {},
-      search: () => new Promise(resolve => { answer = resolve; }),
+      enabled: () => true,
+      onSymbol,
+      onInterval: () => {},
+      search: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
     });
     fireKey(chart, 'r');
     await vi.advanceTimersByTimeAsync(150);
     const input = root.querySelector('.oac-quick-entry__input') as FakeElement;
     fireKey(input, 'Enter');
     expect(onSymbol).not.toHaveBeenCalled();
-    answer([{ symbol: 'ROOT26OCT', exchange: 'NFO' }]); await Promise.resolve();
+    answer([{ symbol: 'ROOT26OCT', exchange: 'NFO' }]);
+    await Promise.resolve();
     fireKey(input, 'Enter');
     expect(onSymbol).toHaveBeenCalledWith('ROOT26OCT', 'NFO');
     entry.destroy();
@@ -335,13 +474,17 @@ describe('direct keyboard entry', () => {
 
   it('maps a numeric minute count to a recognized interval and reserves Digit0', () => {
     const { doc, widget, root } = make();
-    const chart = doc.createElement('div'); chart.tabIndex = 0; root.appendChild(chart); chart.focus();
-    const entry = mountQuickEntry(widget.context, { enabled: () => true, onSymbol: () => {}, onInterval: code => widget.setInterval(code) });
+    const chart = doc.createElement('div');
+    chart.tabIndex = 0;
+    root.appendChild(chart);
+    chart.focus();
+    const entry = mountQuickEntry(widget.context, { enabled: () => true, onSymbol: () => {}, onInterval: (code) => widget.setInterval(code) });
     fireKey(chart, '0', { code: 'Digit0' });
     expect(root.querySelector('.oac-quick-entry__input')).toBeNull();
     fireKey(chart, '1', { code: 'Digit1' });
     const input = root.querySelector('.oac-quick-entry__input') as FakeElement;
-    input.value = '15'; fireKey(input, 'Enter');
+    input.value = '15';
+    fireKey(input, 'Enter');
     expect(widget.interval()).toBe('15m');
     entry.destroy();
   });
@@ -375,16 +518,23 @@ describe('direct keyboard entry', () => {
 
   it('validates interval codes without changing the chart and ignores editable and modifier keys', () => {
     const { doc, widget, root } = make();
-    const chart = doc.createElement('div'); chart.tabIndex = 0; root.appendChild(chart); chart.focus();
-    const entry = mountQuickEntry(widget.context, { enabled: () => true, onSymbol: () => {}, onInterval: code => widget.setInterval(code) });
+    const chart = doc.createElement('div');
+    chart.tabIndex = 0;
+    root.appendChild(chart);
+    chart.focus();
+    const entry = mountQuickEntry(widget.context, { enabled: () => true, onSymbol: () => {}, onInterval: (code) => widget.setInterval(code) });
     fireKey(chart, '5');
     const input = root.querySelector('.oac-quick-entry__input') as FakeElement;
-    input.value = '5q'; fireKey(input, 'Enter');
+    input.value = '5q';
+    fireKey(input, 'Enter');
     expect(widget.interval()).toBe('1d');
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('recognized interval');
-    input.value = '5m'; fireKey(input, 'Enter');
+    input.value = '5m';
+    fireKey(input, 'Enter');
     expect(widget.interval()).toBe('5m');
-    const editable = doc.createElement('input'); root.appendChild(editable); editable.focus();
+    const editable = doc.createElement('input');
+    root.appendChild(editable);
+    editable.focus();
     fireKey(editable, '3');
     fireKey(chart, '6', { ctrlKey: true });
     expect(root.querySelector('.oac-quick-entry__input')).toBeNull();
@@ -393,7 +543,10 @@ describe('direct keyboard entry', () => {
 
   it('leaves composition, overlays and active drawing tools to their owners', () => {
     const { doc, widget, root } = make();
-    const chart = doc.createElement('div'); chart.tabIndex = 0; root.appendChild(chart); chart.focus();
+    const chart = doc.createElement('div');
+    chart.tabIndex = 0;
+    root.appendChild(chart);
+    chart.focus();
     const entry = mountQuickEntry(widget.context, { enabled: () => true, onSymbol: () => {}, onInterval: () => {} });
     const composing = new FakeEvent('keydown', { key: 'a' });
     Object.assign(composing, { isComposing: true });
@@ -412,7 +565,10 @@ describe('direct keyboard entry', () => {
 
   it('closes an open entry when the chart context changes', () => {
     const { doc, widget, root } = make();
-    const chart = doc.createElement('div'); chart.tabIndex = 0; root.appendChild(chart); chart.focus();
+    const chart = doc.createElement('div');
+    chart.tabIndex = 0;
+    root.appendChild(chart);
+    chart.focus();
     const entry = mountQuickEntry(widget.context, { enabled: () => true, onSymbol: () => {}, onInterval: () => {} });
     fireKey(chart, 'r');
     expect(root.querySelector('.oac-quick-entry__input')).not.toBeNull();

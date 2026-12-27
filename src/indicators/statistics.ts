@@ -72,9 +72,7 @@ function rolling(
  * across gaps. Equal values retain their multiplicity. Invalid periods throw
  * RangeError; an unknown missing policy throws TypeError.
  */
-export function rollingMedian(
-  values: readonly number[], period: number, options: NumericalWindowOptions = {},
-): number[] {
+export function rollingMedian(values: readonly number[], period: number, options: NumericalWindowOptions = {}): number[] {
   return rolling(values, period, options, (window) => {
     const sorted = window.slice().sort((a, b) => a - b);
     const middle = Math.floor(period / 2);
@@ -91,9 +89,7 @@ export function rollingMedian(
  * propagate by default; `skip` collects period finite observations and holds
  * across gaps. Invalid periods throw RangeError; unknown policies TypeError.
  */
-export function rollingMode(
-  values: readonly number[], period: number, options: NumericalWindowOptions = {},
-): number[] {
+export function rollingMode(values: readonly number[], period: number, options: NumericalWindowOptions = {}): number[] {
   return rolling(values, period, options, (window) => {
     const counts = new Map<number, number>();
     let best = Infinity;
@@ -118,9 +114,7 @@ export function rollingMode(
  * periods throw RangeError; invalid policy or sample options throw TypeError.
  * A variance beyond the finite number range is Infinity.
  */
-export function rollingVariance(
-  values: readonly number[], period: number, options: RollingVarianceOptions = {},
-): number[] {
+export function rollingVariance(values: readonly number[], period: number, options: RollingVarianceOptions = {}): number[] {
   if (options.sample !== undefined && typeof options.sample !== 'boolean') {
     throw new TypeError('Numerical sample option must be boolean');
   }
@@ -155,9 +149,7 @@ export function rollingVariance(
  * by default; `skip` collects period finite observations and holds across gaps.
  * Invalid periods throw RangeError; unknown missing policies throw TypeError.
  */
-export function rollingRange(
-  values: readonly number[], period: number, options: NumericalWindowOptions = {},
-): number[] {
+export function rollingRange(values: readonly number[], period: number, options: NumericalWindowOptions = {}): number[] {
   return rolling(values, period, options, (window) => {
     let low = Infinity;
     let high = -Infinity;
@@ -177,10 +169,7 @@ export function rollingRange(
  * and holds across gaps. Invalid periods or percentages outside 0..100 throw
  * RangeError; unknown missing policies throw TypeError.
  */
-export function percentileLinear(
-  values: readonly number[], period: number, percentage: number,
-  options: NumericalWindowOptions = {},
-): number[] {
+export function percentileLinear(values: readonly number[], period: number, percentage: number, options: NumericalWindowOptions = {}): number[] {
   if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) {
     throw new RangeError('Numerical percentage must be finite and between 0 and 100');
   }
@@ -203,9 +192,7 @@ export function percentileLinear(
  * and holds across gaps. Invalid periods throw RangeError; unknown policies
  * throw TypeError.
  */
-export function rankCorrelation(
-  values: readonly number[], period: number, options: NumericalWindowOptions = {},
-): number[] {
+export function rankCorrelation(values: readonly number[], period: number, options: NumericalWindowOptions = {}): number[] {
   return rolling(values, period, options, (window) => {
     const ordered = window.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
     const ranks = new Array<number>(period);
@@ -228,7 +215,7 @@ export function rankCorrelation(
       timeSquares += time * time;
     }
     const denominator = Math.sqrt(valueSquares) * Math.sqrt(timeSquares);
-    return denominator === 0 ? NaN : Math.max(-100, Math.min(100, 100 * covariance / denominator));
+    return denominator === 0 ? NaN : Math.max(-100, Math.min(100, (100 * covariance) / denominator));
   });
 }
 
@@ -238,7 +225,7 @@ function gravitySum(window: readonly number[], scale: number, weighted: boolean)
   for (let i = 0; i < window.length; i++) {
     const term = (window[i]! / scale) * (weighted ? window.length - i : 1);
     const next = sum + term;
-    correction += Math.abs(sum) >= Math.abs(term) ? (sum - next) + term : (term - next) + sum;
+    correction += Math.abs(sum) >= Math.abs(term) ? sum - next + term : term - next + sum;
     sum = next;
   }
   return sum + correction;
@@ -254,9 +241,7 @@ function gravitySum(window: readonly number[], scale: number, weighted: boolean)
  * observations and holds across gaps. Invalid periods throw RangeError;
  * unknown missing policies throw TypeError.
  */
-export function centerOfGravity(
-  values: readonly number[], period: number, options: NumericalWindowOptions = {},
-): number[] {
+export function centerOfGravity(values: readonly number[], period: number, options: NumericalWindowOptions = {}): number[] {
   return rolling(values, period, options, (window) => {
     // Preserve cancellation in the original units before any scaling can
     // round an exact zero sum or erase a small, valid denominator.
@@ -279,9 +264,7 @@ export function centerOfGravity(
   });
 }
 
-function runningExtreme(
-  values: readonly number[], options: NumericalWindowOptions, high: boolean,
-): number[] {
+function runningExtreme(values: readonly number[], options: NumericalWindowOptions, high: boolean): number[] {
   const missing = windowPolicy(undefined, options);
   const out = new Array<number>(values.length).fill(NaN);
   let best = NaN;
@@ -320,10 +303,7 @@ export function runningMax(values: readonly number[], options: NumericalWindowOp
   return runningExtreme(values, options, true);
 }
 
-function crossing(
-  a: readonly number[], b: readonly number[], options: NumericalWindowOptions,
-  direction: 'above' | 'below' | 'either',
-): boolean[] {
+function crossing(a: readonly number[], b: readonly number[], options: NumericalWindowOptions, direction: 'above' | 'below' | 'either'): boolean[] {
   if (a.length !== b.length) throw new RangeError('Numerical crossing arrays must have equal lengths');
   const missing = windowPolicy(undefined, options);
   const out = new Array<boolean>(a.length).fill(false);
@@ -331,7 +311,10 @@ function crossing(
   let previousB = NaN;
   for (let i = 0; i < a.length; i++) {
     if (!Number.isFinite(a[i]) || !Number.isFinite(b[i])) {
-      if (missing === 'propagate') { previousA = NaN; previousB = NaN; }
+      if (missing === 'propagate') {
+        previousA = NaN;
+        previousB = NaN;
+      }
       continue;
     }
     // `b` was checked above to be as long as `a`.
@@ -351,9 +334,7 @@ function crossing(
  * pairs and the first pair return false. Unequal array lengths throw
  * RangeError; unknown missing policies throw TypeError.
  */
-export function crossesAbove(
-  a: readonly number[], b: readonly number[], options: NumericalWindowOptions = {},
-): boolean[] {
+export function crossesAbove(a: readonly number[], b: readonly number[], options: NumericalWindowOptions = {}): boolean[] {
   return crossing(a, b, options, 'above');
 }
 
@@ -364,9 +345,7 @@ export function crossesAbove(
  * pair return false. Unequal lengths throw RangeError; unknown policies
  * throw TypeError.
  */
-export function crossesBelow(
-  a: readonly number[], b: readonly number[], options: NumericalWindowOptions = {},
-): boolean[] {
+export function crossesBelow(a: readonly number[], b: readonly number[], options: NumericalWindowOptions = {}): boolean[] {
   return crossing(a, b, options, 'below');
 }
 
@@ -377,15 +356,11 @@ export function crossesBelow(
  * pairs and the first pair are false. Unequal lengths throw RangeError;
  * unknown missing policies throw TypeError.
  */
-export function crosses(
-  a: readonly number[], b: readonly number[], options: NumericalWindowOptions = {},
-): boolean[] {
+export function crosses(a: readonly number[], b: readonly number[], options: NumericalWindowOptions = {}): boolean[] {
   return crossing(a, b, options, 'either');
 }
 
-function beyondHistory(
-  values: readonly number[], period: number, options: NumericalWindowOptions, above: boolean,
-): boolean[] {
+function beyondHistory(values: readonly number[], period: number, options: NumericalWindowOptions, above: boolean): boolean[] {
   const missing = windowPolicy(period, options);
   const out = new Array<boolean>(values.length).fill(false);
   const history: number[] = [];
@@ -409,9 +384,7 @@ function beyondHistory(
  * Missing current values, gaps in required history, and insufficient history
  * return false. Invalid periods throw RangeError; unknown policies TypeError.
  */
-export function rising(
-  values: readonly number[], period: number, options: NumericalWindowOptions = {},
-): boolean[] {
+export function rising(values: readonly number[], period: number, options: NumericalWindowOptions = {}): boolean[] {
   return beyondHistory(values, period, options, true);
 }
 
@@ -422,8 +395,6 @@ export function rising(
  * Missing current values, gaps in required history, and insufficient history
  * return false. Invalid periods throw RangeError; unknown policies TypeError.
  */
-export function falling(
-  values: readonly number[], period: number, options: NumericalWindowOptions = {},
-): boolean[] {
+export function falling(values: readonly number[], period: number, options: NumericalWindowOptions = {}): boolean[] {
   return beyondHistory(values, period, options, false);
 }

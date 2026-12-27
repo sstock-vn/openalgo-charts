@@ -40,8 +40,14 @@ const bars = (n: number): Bar[] =>
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -60,12 +66,22 @@ function busHost(): DrawingChartHost & { layers: { layer: DrawingLayer; pane: nu
       const list = handlers.get(event) ?? [];
       list.push(handler);
       handlers.set(event, list);
-      return () => handlers.set(event, (handlers.get(event) ?? []).filter((h) => h !== handler));
+      return () =>
+        handlers.set(
+          event,
+          (handlers.get(event) ?? []).filter((h) => h !== handler),
+        );
     },
-    emit: (event, payload) => { for (const h of handlers.get(event) ?? []) h(payload); },
-    addPrimitive: (p: IPrimitive, pane = 0) => { layers.push({ layer: p as DrawingLayer, pane }); },
+    emit: (event, payload) => {
+      for (const h of handlers.get(event) ?? []) h(payload);
+    },
+    addPrimitive: (p: IPrimitive, pane = 0) => {
+      layers.push({ layer: p as DrawingLayer, pane });
+    },
     removePrimitive: () => {},
-    setPlacementMode: (active: boolean) => { placement.push(active); },
+    setPlacementMode: (active: boolean) => {
+      placement.push(active);
+    },
     dataLayer: { baseIndex: 2, indexToTime: (i: number) => 1700000000 + i * 300 } as unknown as DataLayer,
     getVisibleLogicalRange: () => null,
     drawingState: () => null,
@@ -78,24 +94,38 @@ const identity = {
   timeScale: { indexToX: (i: number) => i },
   priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
   dataLayer: { timeToIndexFloat: (t: number) => t },
-  plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+  plotWidth: W,
+  plotHeight: H,
+  priceAxisWidth: 60,
+  dpr: 1,
+  theme: darkTheme,
 } as never;
 
 /** A container point as the anchor a click there produces. */
-const at = (chart: Chart, x: number, y: number, pane = 0): DrawingPoint =>
-  ({ time: chart.coordinateToTime(x), price: chart.coordinateToPrice(y, pane) as number });
+const at = (chart: Chart, x: number, y: number, pane = 0): DrawingPoint => ({
+  time: chart.coordinateToTime(x),
+  price: chart.coordinateToPrice(y, pane) as number,
+});
 
 /** Where an anchor sits on screen. */
-const px = (chart: Chart, p: DrawingPoint, pane = 0): { x: number; y: number } =>
-  ({ x: chart.timeToCoordinate(p.time), y: chart.priceToCoordinate(p.price, pane) as number });
+const px = (chart: Chart, p: DrawingPoint, pane = 0): { x: number; y: number } => ({
+  x: chart.timeToCoordinate(p.time),
+  y: chart.priceToCoordinate(p.price, pane) as number,
+});
 
 const click = (chart: DrawingChartHost, p: DrawingPoint, extra: Record<string, unknown> = {}): void =>
   chart.emit('click', { id: null, time: p.time, price: p.price, paneIndex: 0, point: { x: 0, y: 0 }, ...extra });
 
 const topLayerOf = (chart: Chart, pane = 0): DrawingLayer =>
-  chart.panes()[pane].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
+  chart
+    .panes()
+    [pane].primitives()
+    .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
 const bottomLayerOf = (chart: Chart, pane = 0): DrawingLayer =>
-  chart.panes()[pane].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'bottom') as DrawingLayer;
+  chart
+    .panes()
+    [pane].primitives()
+    .find((p) => p instanceof DrawingLayer && p.zOrder() === 'bottom') as DrawingLayer;
 
 /** Every invalidation level the chart is asked for from now on. */
 function recordLevels(chart: Chart): number[] {
@@ -152,7 +182,7 @@ describe('Shift locks the free end of a line to 45 degree steps on screen', () =
     const draw = new DrawingController(chart);
     draw.setTool('trend-line');
     click(chart, at(chart, 200, 300));
-    click(chart, at(chart, 205, 150), { modifiers: { shift: true } });   // 88 degrees up
+    click(chart, at(chart, 205, 150), { modifiers: { shift: true } }); // 88 degrees up
     const end = px(chart, draw.drawings()[0].points[1]);
     expect(end.x).toBeCloseTo(200, 3);
     expect(end.y).toBeCloseTo(150, 3);
@@ -196,8 +226,11 @@ describe('Shift locks the free end of a line to 45 degree steps on screen', () =
     click(chart, at(chart, 200, 300));
     const far = chart.coordinateToPrice(100, 0) as number;
     chart.emit('crosshair:move', {
-      time: at(chart, 400, 310).time, price: at(chart, 400, 310).price, paneIndex: 0,
-      bar: { open: far, high: far, low: far, close: far }, modifiers: { shift: true },
+      time: at(chart, 400, 310).time,
+      price: at(chart, 400, 310).price,
+      paneIndex: 0,
+      bar: { open: far, high: far, low: far, close: far },
+      modifiers: { shift: true },
     });
     click(chart, at(chart, 400, 310), { modifiers: { shift: true } });
     expect(px(chart, draw.drawings()[0].points[1]).y).toBeCloseTo(300, 3);
@@ -211,7 +244,7 @@ describe('Shift locks the free end of a line to 45 degree steps on screen', () =
     chart.emit('drag', { id: `draw:${d.id}#1`, ...target, paneIndex: 0, modifiers: { shift: true } });
     chart.emit('drag:end', {});
     expect(px(chart, draw.get(d.id)?.points[1] as DrawingPoint).y).toBeCloseTo(300, 3);
-    expect(px(chart, draw.get(d.id)?.points[0] as DrawingPoint).y).toBeCloseTo(300, 3);   // untouched
+    expect(px(chart, draw.get(d.id)?.points[0] as DrawingPoint).y).toBeCloseTo(300, 3); // untouched
     // Without Shift the handle lands where the pointer is.
     chart.emit('drag', { id: `draw:${d.id}#1`, ...target, paneIndex: 0 });
     chart.emit('drag:end', {});
@@ -222,7 +255,15 @@ describe('Shift locks the free end of a line to 45 degree steps on screen', () =
     // Wide bars, so snapping the time moves the end by pixels: the price is
     // then read off the ray at the snapped x, not left where it was.
     const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
-      document: fakeDocument(), raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } }, pixelRatio: () => 1, shortcuts: false,
+      document: fakeDocument(),
+      raf: {
+        schedule: (cb: (t: number) => void) => {
+          cb(0);
+          return 0;
+        },
+      },
+      pixelRatio: () => 1,
+      shortcuts: false,
     });
     chart.applySize(W, H);
     chart.addSeries('candlestick').setData(bars(12));
@@ -230,7 +271,7 @@ describe('Shift locks the free end of a line to 45 degree steps on screen', () =
     const angle = (): number => {
       const list = draw.drawings();
       const [a, b] = list[list.length - 1]!.points.map((p) => px(chart, p));
-      return Math.atan2(a!.y - b!.y, b!.x - a!.x) * 180 / Math.PI;
+      return (Math.atan2(a!.y - b!.y, b!.x - a!.x) * 180) / Math.PI;
     };
     draw.setTool('trend-line');
     const start = px(chart, { time: 1700000000 + 2 * 60, price: 100 });
@@ -274,7 +315,7 @@ describe('magnet modes', () => {
     expect(draw.magnetMode()).toBe('off');
     draw.setOptions({ magnet: true });
     expect(draw.magnetMode()).toBe('strong');
-    draw.setOptions({ historyLimit: 3 });   // an unrelated patch leaves it alone
+    draw.setOptions({ historyLimit: 3 }); // an unrelated patch leaves it alone
     expect(draw.magnetMode()).toBe('strong');
   });
 
@@ -283,7 +324,7 @@ describe('magnet modes', () => {
     const draw = new DrawingController(chart, { magnet: 'strong' });
     chart.emit('crosshair:move', { time: 1700000600, price: 150, paneIndex: 0, bar: { open: 100, high: 104, low: 99, close: 101 } });
     draw.setTool('horizontal-line');
-    click(chart, { time: 1700000617, price: 150 });   // a click lands between bars; the anchor does not
+    click(chart, { time: 1700000617, price: 150 }); // a click lands between bars; the anchor does not
     expect(draw.drawings()[0].points[0]).toEqual({ time: 1700000600, price: 104 });
   });
 
@@ -294,12 +335,12 @@ describe('magnet modes', () => {
     const bar = { open: price(305), high: price(200), low: price(400), close: price(250) };
     chart.emit('crosshair:move', { time: 1700000600, price: price(300), paneIndex: 0, bar });
     draw.setTool('horizontal-line');
-    click(chart, { time: 1700000600, price: price(300) });       // 5 px from the open
+    click(chart, { time: 1700000600, price: price(300) }); // 5 px from the open
     expect(draw.drawings()[0].points[0]).toEqual({ time: 1700000600, price: bar.open });
 
     chart.emit('crosshair:move', { time: 1700000600, price: price(330), paneIndex: 0, bar });
     draw.setTool('horizontal-line');
-    click(chart, { time: 1700000600, price: price(330) });       // 25 px from anything
+    click(chart, { time: 1700000600, price: price(330) }); // 25 px from anything
     expect(draw.drawings()[1].points[0]).toEqual({ time: 1700000600, price: price(330) });
   });
 
@@ -346,7 +387,7 @@ describe('the magnet ring', () => {
     const chart = busHost();
     const draw = new DrawingController(chart, { magnet: 'strong' });
     move(chart, 103.4);
-    expect(chart.layers).toHaveLength(0);           // no ring, so no layers were made for it
+    expect(chart.layers).toHaveLength(0); // no ring, so no layers were made for it
     draw.setTool('brush');
     move(chart, 103.4);
     expect(chart.layers).toHaveLength(0);
@@ -355,9 +396,9 @@ describe('the magnet ring', () => {
     move(chart, 103.4);
     expect(chart.layers).toHaveLength(0);
     chart.emit('crosshair:move', { time: 1700009999, price: 103.4, paneIndex: 0, bar: null });
-    draw.setOptions({ magnet: 'strong' });          // pulls again, but there is no bar under the pointer
+    draw.setOptions({ magnet: 'strong' }); // pulls again, but there is no bar under the pointer
     expect(chart.layers).toHaveLength(0);
-    move(chart, 103.4);                             // and now there is
+    move(chart, 103.4); // and now there is
     expect(chart.layers).toHaveLength(2);
   });
 
@@ -418,17 +459,24 @@ describe('the magnet ring', () => {
 
 describe('touch targets', () => {
   const line = (): Drawing => ({
-    id: 'a', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-    points: [{ time: 100, price: 100 }, { time: 300, price: 100 }],
+    id: 'a',
+    tool: 'trend-line',
+    paneIndex: 0,
+    zIndex: 0,
+    style: {},
+    points: [
+      { time: 100, price: 100 },
+      { time: 300, price: 100 },
+    ],
   });
 
   it('doubles the grab radius of a body for a fingertip', () => {
     const top = new DrawingLayer('top');
     top.setDrawings([line()]);
-    expect(top.hitTest(200, 110, identity)).toBeNull();          // 10 px off: a miss for a mouse
+    expect(top.hitTest(200, 110, identity)).toBeNull(); // 10 px off: a miss for a mouse
     top.setPointerType('touch');
     expect(top.hitTest(200, 110, identity)?.externalId).toBe('draw:a');
-    expect(top.hitTest(200, 113, identity)).toBeNull();          // and 13 px is still a miss
+    expect(top.hitTest(200, 113, identity)).toBeNull(); // and 13 px is still a miss
     top.setPointerType('pen');
     expect(top.hitTest(200, 110, identity)).toBeNull();
   });
@@ -437,7 +485,7 @@ describe('touch targets', () => {
     const top = new DrawingLayer('top');
     top.setDrawings([line()]);
     top.setSelected(['a']);
-    expect(top.hitTest(100, 109, identity)).toBeNull();          // 9 px: past the 7 px handle and the 6 px body
+    expect(top.hitTest(100, 109, identity)).toBeNull(); // 9 px: past the 7 px handle and the 6 px body
     top.setPointerType('touch');
     expect(top.hitTest(100, 109, identity)?.externalId).toBe('draw:a#0');
   });
@@ -455,7 +503,15 @@ describe('touch targets', () => {
   it('the controller passes the device of the last pointer report to every layer', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
-    draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 100, price: 100 }, { time: 300, price: 100 }] });
+    draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 100, price: 100 },
+        { time: 300, price: 100 },
+      ],
+    });
     const top = chart.layers.find((l) => l.layer.zOrder() === 'top')?.layer as DrawingLayer;
     expect(top.hitTest(200, 110, identity)).toBeNull();
     chart.emit('crosshair:move', { time: 1, price: 1, paneIndex: 0, bar: null, pointerType: 'touch' });
@@ -468,12 +524,18 @@ describe('touch targets', () => {
 // ── overlay lift ──────────────────────────────────────────────────────────
 
 describe('dragging an under-series drawing lifts it to the top layer', () => {
-  const box = (draw: DrawingController): Drawing => draw.add({
-    tool: 'rectangle', paneIndex: 0, zIndex: -1, style: { color: '#c0ffee', fill: true },
-    points: [{ time: 100, price: 100 }, { time: 300, price: 300 }],
-  });
-  const drag = (chart: DrawingChartHost, id: string, time: number, price: number): void =>
-    chart.emit('drag', { id, time, price, paneIndex: 0 });
+  const box = (draw: DrawingController): Drawing =>
+    draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      zIndex: -1,
+      style: { color: '#c0ffee', fill: true },
+      points: [
+        { time: 100, price: 100 },
+        { time: 300, price: 300 },
+      ],
+    });
+  const drag = (chart: DrawingChartHost, id: string, time: number, price: number): void => chart.emit('drag', { id, time, price, paneIndex: 0 });
 
   it('paints on top for the gesture and goes back under on release, without changing its z-order', () => {
     const chart = busHost();
@@ -526,7 +588,15 @@ describe('dragging an under-series drawing lifts it to the top layer', () => {
   it('an over-series drag never touches the bottom layer at all', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
-    const d = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 100, price: 100 }, { time: 300, price: 300 }] });
+    const d = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 100, price: 100 },
+        { time: 300, price: 300 },
+      ],
+    });
     draw.select(d.id);
     const levels = recordLevels(chart);
     drag(chart, `draw:${d.id}`, 100, 100);
@@ -542,7 +612,7 @@ describe('dragging an under-series drawing lifts it to the top layer', () => {
     const d = box(draw);
     drag(chart, `draw:${d.id}`, 100, 100);
     drag(chart, `draw:${d.id}`, 120, 120);
-    draw.undo();                                  // the drag's own snapshot: back to the start
+    draw.undo(); // the drag's own snapshot: back to the start
     drag(chart, `draw:${d.id}`, 130, 130);
     chart.emit('drag:end', {});
     expect(strokes(chart.layers[0].layer)).toContain('#c0ffee');
@@ -592,7 +662,7 @@ describe('placement ergonomics', () => {
     const draw = new DrawingController(busHost());
     expect(draw.cancel()).toBe(false);
     draw.setTool('trend-line');
-    expect(draw.cancel()).toBe(true);           // armed, nothing pending: disarmed
+    expect(draw.cancel()).toBe(true); // armed, nothing pending: disarmed
     expect(draw.activeTool()).toBeNull();
   });
 
@@ -605,7 +675,10 @@ describe('placement ergonomics', () => {
     click(chart, { time: 3000, price: 30 });
     expect(draw.popAnchor()).toBe(true);
     expect(draw.finish()).toBe(true);
-    expect(draw.drawings()[0].points).toEqual([{ time: 1000, price: 10 }, { time: 2000, price: 20 }]);
+    expect(draw.drawings()[0].points).toEqual([
+      { time: 1000, price: 10 },
+      { time: 2000, price: 20 },
+    ]);
   });
 
   it('popAnchor can empty the shape, after which there is nothing to finish', () => {
@@ -617,7 +690,7 @@ describe('placement ergonomics', () => {
     expect(draw.popAnchor()).toBe(false);
     expect(draw.finish()).toBe(false);
     expect(draw.drawings()).toHaveLength(0);
-    expect(draw.activeTool()).toBe('path');     // still armed for another go
+    expect(draw.activeTool()).toBe('path'); // still armed for another go
   });
 
   it('popAnchor refuses fixed-anchor tools and brushes', () => {
@@ -701,7 +774,10 @@ describe('freehand strokes', () => {
     const end = at(chart, xs[3], ys[3]);
     click(chart, at(chart, xs[0], ys[0]));
     chart.emit('crosshair:move', {
-      ...end, paneIndex: 0, bar: null, pressed: true,
+      ...end,
+      paneIndex: 0,
+      bar: null,
+      pressed: true,
       point: { x: xs[3], y: ys[3] },
       samples: xs.map((x, i) => ({ x, y: ys[i], pressure: 0.5 })),
     });
@@ -741,16 +817,22 @@ describe('freehand strokes', () => {
     const { ctx, rec } = makeCtx();
     const d: Drawing = { id: 'd', tool: tool.id, paneIndex: 0, zIndex: 0, points, style: { ...tool.defaultStyle, ...style } };
     tool.draw({
-      ctx, rc: identity, drawing: d,
+      ctx,
+      rc: identity,
+      drawing: d,
       pts: points.map((p) => ({ x: p.time, y: p.price })),
       style: { color: '#4f8cff', lineWidth: 2, ...d.style },
-      selected: false, formatPrice: (p: number) => String(p),
+      selected: false,
+      formatPrice: (p: number) => String(p),
     } as DrawContext);
     return rec;
   }
 
   const wave: DrawingPoint[] = [
-    { time: 0, price: 100 }, { time: 40, price: 80 }, { time: 80, price: 120 }, { time: 120, price: 100 },
+    { time: 0, price: 100 },
+    { time: 40, price: 80 },
+    { time: 80, price: 120 },
+    { time: 120, price: 100 },
   ];
 
   it('renders through the spline, not a polyline', () => {
@@ -766,7 +848,9 @@ describe('freehand strokes', () => {
 
   it('with pressure on, fills a ribbon whose width follows each sample', () => {
     const flat: DrawingPoint[] = [
-      { time: 0, price: 100, pressure: 0.1 }, { time: 50, price: 100 }, { time: 100, price: 100, pressure: 0.9 },
+      { time: 0, price: 100, pressure: 0.1 },
+      { time: 50, price: 100 },
+      { time: 100, price: 100, pressure: 0.9 },
     ];
     const rec = paint(BRUSH, flat, { pressure: true, lineWidth: 10 });
     expect(rec.count('fill')).toBe(1);
@@ -782,7 +866,7 @@ describe('freehand strokes', () => {
       return Math.max(...ys) - Math.min(...ys);
     };
     expect(widthAt(0)).toBeCloseTo(pressureWidth(10, 0.1), 6);
-    expect(widthAt(50)).toBeCloseTo(10, 6);            // no pressure stored: the configured width
+    expect(widthAt(50)).toBeCloseTo(10, 6); // no pressure stored: the configured width
     expect(widthAt(100)).toBeCloseTo(pressureWidth(10, 0.9), 6);
     expect(widthAt(100)).toBeGreaterThan(widthAt(0));
   });

@@ -31,16 +31,30 @@ export class FakeIndexedDb {
 
   public open(name: string, version = 1): FakeRequest<FakeConnection> {
     this.opens++;
-    const request: FakeRequest<FakeConnection> = { result: undefined as unknown as FakeConnection, error: null, onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null };
+    const request: FakeRequest<FakeConnection> = {
+      result: undefined as unknown as FakeConnection,
+      error: null,
+      onsuccess: null,
+      onerror: null,
+      onupgradeneeded: null,
+      onblocked: null,
+    };
     queueMicrotask(() => {
       if (this.hangOpen) return;
-      if (this.failOpen !== null) { request.error = this.failOpen; request.onerror?.call(request); return; }
+      if (this.failOpen !== null) {
+        request.error = this.failOpen;
+        request.onerror?.call(request);
+        return;
+      }
       let db = this.databases.get(name);
-      if (db === undefined) this.databases.set(name, db = { version: 0, stores: new Map() });
+      if (db === undefined) this.databases.set(name, (db = { version: 0, stores: new Map() }));
       const connection = new FakeConnection(db.stores);
       this.connections.push(connection);
       request.result = connection;
-      if (db.version < version) { db.version = version; request.onupgradeneeded?.call(request); }
+      if (db.version < version) {
+        db.version = version;
+        request.onupgradeneeded?.call(request);
+      }
       request.onsuccess?.call(request);
     });
     return request;
@@ -64,10 +78,12 @@ export class FakeConnection {
   public readonly objectStoreNames: { contains(name: string): boolean };
 
   public constructor(private readonly stores: Map<string, Map<string, unknown>>) {
-    this.objectStoreNames = { contains: name => stores.has(name) };
+    this.objectStoreNames = { contains: (name) => stores.has(name) };
   }
 
-  public createObjectStore(name: string): void { this.stores.set(name, new Map()); }
+  public createObjectStore(name: string): void {
+    this.stores.set(name, new Map());
+  }
 
   public transaction(name: string, mode: 'readonly' | 'readwrite'): FakeTransaction {
     if (this.closed) throw new Error('InvalidStateError: the connection is closed');
@@ -76,7 +92,9 @@ export class FakeConnection {
     return new FakeTransaction(records, mode);
   }
 
-  public close(): void { this.closed = true; }
+  public close(): void {
+    this.closed = true;
+  }
 }
 
 export class FakeTransaction {
@@ -89,12 +107,17 @@ export class FakeTransaction {
   // Writes land at once rather than at commit: the widget's store never
   // relies on an abort rolling one back, and two transactions writing
   // side by side then cannot lose each other's records.
-  public constructor(private readonly records: Map<string, unknown>, private readonly mode: 'readonly' | 'readwrite') {
+  public constructor(
+    private readonly records: Map<string, unknown>,
+    private readonly mode: 'readonly' | 'readwrite',
+  ) {
     // A transaction that is given no request completes all the same.
     queueMicrotask(() => this.settle());
   }
 
-  public objectStore(): FakeObjectStore { return new FakeObjectStore(this); }
+  public objectStore(): FakeObjectStore {
+    return new FakeObjectStore(this);
+  }
 
   /** Run `fn` as a request answering on a later microtask. */
   public request<T>(fn: (records: Map<string, unknown>) => T): FakeRequest<T> {
@@ -133,21 +156,33 @@ export class FakeTransaction {
   }
 }
 
-interface FakeCursor { key: string; value: unknown; continue(): void }
+interface FakeCursor {
+  key: string;
+  value: unknown;
+  continue(): void;
+}
 
 export class FakeObjectStore {
   public constructor(private readonly tx: FakeTransaction) {}
 
-  public get(key: string): FakeRequest<unknown> { return this.tx.request(records => records.get(key)); }
+  public get(key: string): FakeRequest<unknown> {
+    return this.tx.request((records) => records.get(key));
+  }
 
   public put(value: unknown, key: string): FakeRequest<string> {
     this.tx.write();
-    return this.tx.request(records => { records.set(key, structuredClone(value)); return key; });
+    return this.tx.request((records) => {
+      records.set(key, structuredClone(value));
+      return key;
+    });
   }
 
   public delete(key: string): FakeRequest<undefined> {
     this.tx.write();
-    return this.tx.request(records => { records.delete(key); return undefined; });
+    return this.tx.request((records) => {
+      records.delete(key);
+      return undefined;
+    });
   }
 
   public openCursor(): FakeRequest<FakeCursor | null> {
@@ -156,14 +191,17 @@ export class FakeObjectStore {
     let at = 0;
     // Each step is a request of the transaction, so it stays open while the cursor walks.
     const advance = (): void => {
-      const step = this.tx.request<FakeCursor | null>(records => {
+      const step = this.tx.request<FakeCursor | null>((records) => {
         keys ??= [...records.keys()].sort();
         while (at < keys.length && !records.has(keys[at])) at++;
         if (at >= keys.length) return null;
         const key = keys[at++];
         return { key, value: records.get(key), continue: advance };
       });
-      step.onsuccess = () => { request.result = step.result; request.onsuccess?.call(request); };
+      step.onsuccess = () => {
+        request.result = step.result;
+        request.onsuccess?.call(request);
+      };
     };
     advance();
     return request;

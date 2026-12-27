@@ -14,7 +14,9 @@ export function makeBracket(side) {
   const entry = snapPrice(app.ticks, app.currentBars[app.currentBars.length - 1].close);
   const qty = Math.max(1, Number(el('qty').value) || 1);
   app.bracket = {
-    side, entry, qty,
+    side,
+    entry,
+    qty,
     target: snapPrice(app.ticks, side === 'BUY' ? entry * 1.012 : entry * 0.988),
     stop: snapPrice(app.ticks, side === 'BUY' ? entry * 0.99 : entry * 1.01),
   };
@@ -30,8 +32,8 @@ export function makeBracket(side) {
 export function attachBracketLines() {
   if (!app.bracket) return;
   const tc = tradeColors();
-  const pl = (price, color, id) => app.chart.addPriceLine(
-    { price, color, lineWidth: 1, dashed: true, id, cursor: 'ns-resize', extentFromRight: TRADE_EXTENT });
+  const pl = (price, color, id) =>
+    app.chart.addPriceLine({ price, color, lineWidth: 1, dashed: true, id, cursor: 'ns-resize', extentFromRight: TRADE_EXTENT });
   // The entry leg is a resting order like any other, so it takes the order
   // colour; the two exits take the take-profit and stop-loss colours.
   app.bLines = {
@@ -55,7 +57,9 @@ export function setBracketPrice(which, raw) {
   const below = () => (ticks ? ticks.step(app.bracket.entry, -1) : app.bracket.entry - 0.01);
   if (which === 'entry') {
     const d = p - app.bracket.entry;
-    app.bracket.entry = p; app.bracket.target = snapPrice(ticks, app.bracket.target + d); app.bracket.stop = snapPrice(ticks, app.bracket.stop + d);
+    app.bracket.entry = p;
+    app.bracket.target = snapPrice(ticks, app.bracket.target + d);
+    app.bracket.stop = snapPrice(ticks, app.bracket.stop + d);
     // Each leg snaps in its own band, which can close a gap the shift kept.
     if (ticks) {
       app.bracket.target = buy ? Math.max(app.bracket.target, above()) : Math.min(app.bracket.target, below());
@@ -72,7 +76,9 @@ export function setBracketPrice(which, raw) {
 
 export function updateBracket() {
   if (!app.bracket || !app.bLines) return;
-  app.bLines.entry.setPrice(app.bracket.entry); app.bLines.tp.setPrice(app.bracket.target); app.bLines.sl.setPrice(app.bracket.stop);
+  app.bLines.entry.setPrice(app.bracket.entry);
+  app.bLines.tp.setPrice(app.bracket.target);
+  app.bLines.sl.setPrice(app.bracket.stop);
   const sign = app.bracket.side === 'BUY' ? 1 : -1;
   const tpPts = Math.abs(app.bracket.target - app.bracket.entry);
   const slPts = Math.abs(app.bracket.entry - app.bracket.stop);
@@ -82,7 +88,7 @@ export function updateBracket() {
   const set = (id, pts, pnl) => {
     const n = el(id);
     n.querySelector('.pts').textContent = fmt(pts);
-    n.querySelector('.pct').textContent = (pts / app.bracket.entry * 100).toFixed(2) + '%';
+    n.querySelector('.pct').textContent = ((pts / app.bracket.entry) * 100).toFixed(2) + '%';
     n.querySelector('.pnl').textContent = pnlText(pnl);
   };
   set('bk-tp', tpPts, tpPnl);
@@ -105,15 +111,20 @@ export function positionPills() {
   for (const id in at) {
     const y = app.chart ? app.chart.priceToCoordinate(at[id]) : null;
     const node = el(id);
-    if (y == null) { node.style.display = 'none'; continue; }
+    if (y == null) {
+      node.style.display = 'none';
+      continue;
+    }
     node.style.display = '';
-    node.style.top = (rect.top + y) + 'px';
+    node.style.top = rect.top + y + 'px';
     node.style.left = Math.max(rect.left + 8, Math.min(lineLeftX, rect.right - node.offsetWidth - 84)) + 'px';
   }
 }
 export function removeBracket() {
   if (app.bLines && app.chart) for (const k in app.bLines) app.chart.removePrimitive(app.bLines[k]);
-  app.bracket = null; app.bLines = null; el('bracket').hidden = true;
+  app.bracket = null;
+  app.bLines = null;
+  el('bracket').hidden = true;
 }
 
 // Drag a pill vertically to modify its leg (entry pill moves the whole bracket).
@@ -121,14 +132,21 @@ function dragify(id, which) {
   const node = el(id);
   node.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return; // let buttons handle their own clicks
-    node.setPointerCapture(e.pointerId); node._drag = true; e.preventDefault();
+    node.setPointerCapture(e.pointerId);
+    node._drag = true;
+    e.preventDefault();
   });
   node.addEventListener('pointermove', (e) => {
     if (!node._drag) return;
     const p = app.chart && app.chart.coordinateToPrice(e.clientY - chartTop());
     if (p != null) setBracketPrice(which, p);
   });
-  const end = (e) => { node._drag = false; try { node.releasePointerCapture(e.pointerId); } catch (_) {} };
+  const end = (e) => {
+    node._drag = false;
+    try {
+      node.releasePointerCapture(e.pointerId);
+    } catch (_) {}
+  };
   node.addEventListener('pointerup', end);
   node.addEventListener('pointercancel', end);
 }
@@ -152,24 +170,43 @@ export function initBracket(a) {
     requestAnimationFrame(frame);
   })(0);
 
-  dragify('bk-tp', 'tp'); dragify('bk-entry', 'entry'); dragify('bk-sl', 'sl');
+  dragify('bk-tp', 'tp');
+  dragify('bk-entry', 'entry');
+  dragify('bk-sl', 'sl');
 
   el('bracket').addEventListener('click', (e) => {
     const act = e.target.getAttribute && e.target.getAttribute('data-act');
     if (!act || !app.bracket) return;
-    if (act === 'cancel') { removeBracket(); saveState(); el('status').textContent = 'bracket cancelled'; }
-    else if (act === 'place') {
+    if (act === 'cancel') {
+      removeBracket();
+      saveState();
+      el('status').textContent = 'bracket cancelled';
+    } else if (act === 'place') {
       if (!executionAllowed()) return;
-      el('status').textContent = `placed ${app.bracket.side} OCO bracket - ${app.bracket.qty} entry ${fmt(app.bracket.entry)} · TP ${fmt(app.bracket.target)} · SL ${fmt(app.bracket.stop)} (target/stop are OCO)`;
+      el('status').textContent =
+        `placed ${app.bracket.side} OCO bracket - ${app.bracket.qty} entry ${fmt(app.bracket.entry)} · TP ${fmt(app.bracket.target)} · SL ${fmt(app.bracket.stop)} (target/stop are OCO)`;
     } else if (act === 'modify') {
       // It edits nothing: it writes the bracket out, so it is named that way.
       const rr = (Math.abs(app.bracket.target - app.bracket.entry) / Math.max(1e-9, Math.abs(app.bracket.entry - app.bracket.stop))).toFixed(2);
-      el('status').textContent = `bracket - entry ${fmt(app.bracket.entry)} · TP ${fmt(app.bracket.target)} · SL ${fmt(app.bracket.stop)} · R:R ${rr}`;
+      el('status').textContent =
+        `bracket - entry ${fmt(app.bracket.entry)} · TP ${fmt(app.bracket.target)} · SL ${fmt(app.bracket.stop)} · R:R ${rr}`;
     }
   });
 
   el('buy').addEventListener('click', () => makeBracket('BUY'));
   el('sell').addEventListener('click', () => makeBracket('SELL'));
-  el('cancel').addEventListener('click', () => { removeBracket(); removeAllOrders(); clearPosition(); saveState(); el('status').textContent = 'cancelled / flat'; });
-  el('qty').addEventListener('change', () => { if (app.bracket) { app.bracket.qty = Math.max(1, Number(el('qty').value) || 1); updateBracket(); saveState(); } });
+  el('cancel').addEventListener('click', () => {
+    removeBracket();
+    removeAllOrders();
+    clearPosition();
+    saveState();
+    el('status').textContent = 'cancelled / flat';
+  });
+  el('qty').addEventListener('change', () => {
+    if (app.bracket) {
+      app.bracket.qty = Math.max(1, Number(el('qty').value) || 1);
+      updateBracket();
+      saveState();
+    }
+  });
 }

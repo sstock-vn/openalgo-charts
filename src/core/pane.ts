@@ -43,11 +43,23 @@ import { lodActive, lodColumnWidth, lodKind } from '../model/conflation';
 import { createSeriesDrawItems, type LodRequest, type SeriesDrawItems } from '../render/draw-items';
 import { announcingHost, createHitBoxes, inHitBox } from '../render/hit-boxes';
 import {
-  drawPriceAxis, drawTimeAxis, drawLastPriceLine, drawLastPriceTag, drawSessionClock,
-  drawTimeAxisPill, lastPriceTagHeight, AXIS_LABEL_PRIORITY, resolveAxisLabels, drawSeriesValueTag,
+  drawPriceAxis,
+  drawTimeAxis,
+  drawLastPriceLine,
+  drawLastPriceTag,
+  drawSessionClock,
+  drawTimeAxisPill,
+  lastPriceTagHeight,
+  AXIS_LABEL_PRIORITY,
+  resolveAxisLabels,
+  drawSeriesValueTag,
   axisTagY,
-  type PlotLayout, type TickMarkType, type AxisLabelBand,
-  type SessionClockOptions, type BarCountdownOptions, type AxisStyle,
+  type PlotLayout,
+  type TickMarkType,
+  type AxisLabelBand,
+  type SessionClockOptions,
+  type BarCountdownOptions,
+  type AxisStyle,
 } from '../render/axis';
 import { crosshairTagWidth, drawCrosshair, drawCrosshairTag, resolveCrosshairStyle } from '../render/crosshair';
 import { seriesValueTags, type LastPriceEntry, type ValueTag } from './pane-value-tags';
@@ -62,7 +74,12 @@ import type { LooseOptional } from '../helpers/types';
 import { reportError } from '../helpers/dispatch';
 
 /** The crosshair's tag and pill, which axis marks paint with (axis-marks.ts says why they are handed over). */
-const MARK_PAINTERS: MarkPainters<AxisStyle> = { tag: drawCrosshairTag, tagWidth: crosshairTagWidth, tagHeight: lastPriceTagHeight, pill: drawTimeAxisPill };
+const MARK_PAINTERS: MarkPainters<AxisStyle> = {
+  tag: drawCrosshairTag,
+  tagWidth: crosshairTagWidth,
+  tagHeight: lastPriceTagHeight,
+  pill: drawTimeAxisPill,
+};
 
 export interface PaneRenderContext {
   timeScale: TimeScale;
@@ -148,7 +165,6 @@ export interface PaneRenderContext {
   stackSlot?(entry: string): SeriesRecord | undefined;
 }
 
-
 /** Where a z-order band paints, back to front; the series band sits between 1 and 2. */
 const HIT_RANK: Record<ZOrder, number> = { bottom: 0, normal: 2, top: 3 };
 
@@ -179,10 +195,23 @@ function drawPrimitive(p: IPrimitive, g: CanvasRenderingContext2D, rc: Primitive
   const { save, restore } = g;
   let open = 0;
   save.call(g);
-  g.save = (): void => { open++; save.call(g); };
-  g.restore = (): void => { if (open > 0) { open--; restore.call(g); } };
-  try { p.draw(g, rc); } catch (error) { fault(p, error); } finally {
-    g.save = save; g.restore = restore;
+  g.save = (): void => {
+    open++;
+    save.call(g);
+  };
+  g.restore = (): void => {
+    if (open > 0) {
+      open--;
+      restore.call(g);
+    }
+  };
+  try {
+    p.draw(g, rc);
+  } catch (error) {
+    fault(p, error);
+  } finally {
+    g.save = save;
+    g.restore = restore;
     for (; open >= 0; open--) restore.call(g);
   }
 }
@@ -194,7 +223,6 @@ function drawPrimitive(p: IPrimitive, g: CanvasRenderingContext2D, rc: Primitive
  */
 const SPAN: VisibleSpan = { start: 0, lastTime: 0 };
 const LOD: LodRequest = { kind: 'ohlc', dpr: 1, factor: 1 };
-
 
 /**
  * The renderers the level of detail may hand merged bars to: the built-in ones,
@@ -350,7 +378,10 @@ export class Pane {
     if (id === 'left') return (this._leftScale ??= new PriceScale());
     if (id === '' || id.startsWith('overlay:')) {
       let scale = this._overlayScales.get(id);
-      if (!scale) { scale = new PriceScale(); this._overlayScales.set(id, scale); }
+      if (!scale) {
+        scale = new PriceScale();
+        this._overlayScales.set(id, scale);
+      }
       return scale;
     }
     return this._rightScale;
@@ -400,8 +431,12 @@ export class Pane {
   /** Active columns, nearest the plot first on each side. Vacant scales keep their rank. */
   public visibleAxes(emptyPriceAxis = true): readonly { scaleId: PriceScaleId; side: 'left' | 'right'; order: number }[] {
     const empty = emptyPriceAxis && this._series.length === 0 && this._primitiveScales.size === 0;
-    return this._axisLayout.entries().filter((entry): entry is typeof entry & { side: 'left' | 'right' } =>
-      entry.side !== 'hidden' && (this.usesScale(entry.scaleId) || (empty && entry.scaleId === 'right')))
+    return this._axisLayout
+      .entries()
+      .filter(
+        (entry): entry is typeof entry & { side: 'left' | 'right' } =>
+          entry.side !== 'hidden' && (this.usesScale(entry.scaleId) || (empty && entry.scaleId === 'right')),
+      )
       .sort((a, b) => a.side.localeCompare(b.side) || a.order - b.order);
   }
 
@@ -411,12 +446,15 @@ export class Pane {
    */
   public axisSlots(ctx: PaneRenderContext): readonly PriceAxisSlot[] {
     if (ctx.collapsed === true) return [];
-    const layout = this._layout(ctx), counts = { left: 0, right: 0 };
-    return this.visibleAxes(ctx.emptyPriceAxis).map(entry => {
-      const width = ctx.axisColumnWidth ?? (entry.side === 'left' ? layout.plotLeft : layout.priceAxisWidth);
-      const index = counts[entry.side]++;
-      return { ...entry, width, x: entry.side === 'left' ? -(index + 1) * width : layout.plotWidth + index * width };
-    }).filter(slot => slot.width > 0);
+    const layout = this._layout(ctx),
+      counts = { left: 0, right: 0 };
+    return this.visibleAxes(ctx.emptyPriceAxis)
+      .map((entry) => {
+        const width = ctx.axisColumnWidth ?? (entry.side === 'left' ? layout.plotLeft : layout.priceAxisWidth);
+        const index = counts[entry.side]++;
+        return { ...entry, width, x: entry.side === 'left' ? -(index + 1) * width : layout.plotWidth + index * width };
+      })
+      .filter((slot) => slot.width > 0);
   }
 
   /**
@@ -519,19 +557,26 @@ export class Pane {
     const entries: [PriceScaleId, PriceScale][] = [['right', this.priceScale]];
     if (this._leftScale !== null) entries.push(['left', this._leftScale]);
     entries.push(...this._overlayScales);
-    return Object.fromEntries(entries.map(([id, scale]) => {
-      const options = scale.options;
-      const state: PriceScaleState = {
-        marginTop: options.marginTop, marginBottom: options.marginBottom, minMove: options.minMove,
-        minPrecision: options.minPrecision, mode: options.mode, inverted: options.inverted,
-        autoScale: scale.autoScale, fixedRange: scale.fixedRange,
-        placement: this._axisLayout.get(id),
-      };
-      if (!scale.autoScale) state.range = scale.priceRange();
-      const lock = this._ratioLocks.get(id);
-      if (lock && !scale.autoScale) state.ratioLock = { ...lock };
-      return [id, state];
-    }));
+    return Object.fromEntries(
+      entries.map(([id, scale]) => {
+        const options = scale.options;
+        const state: PriceScaleState = {
+          marginTop: options.marginTop,
+          marginBottom: options.marginBottom,
+          minMove: options.minMove,
+          minPrecision: options.minPrecision,
+          mode: options.mode,
+          inverted: options.inverted,
+          autoScale: scale.autoScale,
+          fixedRange: scale.fixedRange,
+          placement: this._axisLayout.get(id),
+        };
+        if (!scale.autoScale) state.range = scale.priceRange();
+        const lock = this._ratioLocks.get(id);
+        if (lock && !scale.autoScale) state.ratioLock = { ...lock };
+        return [id, state];
+      }),
+    );
   }
 
   /**
@@ -547,7 +592,10 @@ export class Pane {
    * from a control that only claims to move the plot inside its own axes.
    */
   public axisScales(): PriceScale[] {
-    return this._axisLayout.entries().filter(entry => entry.side !== 'hidden').map(entry => this._scaleFor(entry.scaleId));
+    return this._axisLayout
+      .entries()
+      .filter((entry) => entry.side !== 'hidden')
+      .map((entry) => this._scaleFor(entry.scaleId));
   }
 
   /** True when a series or explicitly bound primitive uses the left axis. */
@@ -568,9 +616,14 @@ export class Pane {
     if (!this.usesScale(record.scaleId)) {
       const scale = this._scaleFor(record.scaleId);
       scale.reset();
-      if (record.scaleId !== '' && this._axisLayout.get(record.scaleId).side === 'hidden'
-        && !this._axisLayout.configured(record.scaleId) && !scale.hasConfiguration()
-        && !this._ratioLocks.has(record.scaleId)) this._overlayScales.delete(record.scaleId);
+      if (
+        record.scaleId !== '' &&
+        this._axisLayout.get(record.scaleId).side === 'hidden' &&
+        !this._axisLayout.configured(record.scaleId) &&
+        !scale.hasConfiguration() &&
+        !this._ratioLocks.has(record.scaleId)
+      )
+        this._overlayScales.delete(record.scaleId);
     }
     return true;
   }
@@ -582,7 +635,7 @@ export class Pane {
   /** Reorder a subset of series without disturbing unrelated sources. */
   public reorderSeries(ordered: readonly SeriesRecord[]): void {
     const members = new Set(ordered);
-    const local = ordered.filter(record => this._series.includes(record));
+    const local = ordered.filter((record) => this._series.includes(record));
     this._hitEpoch++;
     let index = 0; // one `local` entry for each member slot below
     for (let i = 0; i < this._series.length; i++) if (members.has(this._series[i]!)) this._series[i] = local[index++]!;
@@ -613,7 +666,7 @@ export class Pane {
   /** Reorder owned visuals within each renderer layer. */
   public reorderPrimitives(ordered: readonly IPrimitive[]): void {
     const members = new Set(ordered);
-    const local = ordered.filter(primitive => this._primitives.includes(primitive));
+    const local = ordered.filter((primitive) => this._primitives.includes(primitive));
     this._hitEpoch++;
     let index = 0; // one `local` entry for each member slot below
     for (let i = 0; i < this._primitives.length; i++) if (members.has(this._primitives[i]!)) this._primitives[i] = local[index++]!;
@@ -750,7 +803,7 @@ export class Pane {
 
   private _primitiveContext(ctx: PaneRenderContext): PrimitiveRenderContext {
     const layout = this._layout(ctx);
-    const slot = this.axisSlots(ctx).find(slot => slot.scaleId === 'right');
+    const slot = this.axisSlots(ctx).find((slot) => slot.scaleId === 'right');
     return {
       timeScale: ctx.timeScale,
       priceScale: this.priceScale,
@@ -778,10 +831,14 @@ export class Pane {
   private _boundPrimitiveContext(primitive: IPrimitive, context: PrimitiveRenderContext, ctx: PaneRenderContext): PrimitiveRenderContext {
     const id = this._primitiveScales.get(primitive);
     if (id === undefined) return context;
-    const slot = this.axisSlots(ctx).find(slot => slot.scaleId === id);
-    return { ...context, priceScale: this._scaleFor(id), priceAxisSide: slot?.side ?? 'hidden',
+    const slot = this.axisSlots(ctx).find((slot) => slot.scaleId === id);
+    return {
+      ...context,
+      priceScale: this._scaleFor(id),
+      priceAxisSide: slot?.side ?? 'hidden',
       priceAxisWidth: slot?.width ?? 0,
-      priceAxisOffset: slot ? slot.x + (slot.side === 'left' ? slot.width : 0) : undefined } satisfies LooseOptional<PrimitiveRenderContext> as PrimitiveRenderContext;
+      priceAxisOffset: slot ? slot.x + (slot.side === 'left' ? slot.width : 0) : undefined,
+    } satisfies LooseOptional<PrimitiveRenderContext> as PrimitiveRenderContext;
   }
 
   /** What a frame draws and the pointer can reach: only the legend rows of a collapsed pane. */
@@ -812,9 +869,12 @@ export class Pane {
    * only ever breaks exact ties, which the first hit wins.
    */
   public hitTestPrimitives(x: number, y: number, ctx: PaneRenderContext, except?: IPrimitive | null): PrimitiveHit | null {
-    const prc = this._primitiveContext(ctx), live = this._live(ctx), slotted = this._slotted(live, ctx);
+    const prc = this._primitiveContext(ctx),
+      live = this._live(ctx),
+      slotted = this._slotted(live, ctx);
     this._checkHitBoxes(ctx);
-    let best: PrimitiveHit | null = null, bestRank = 0;
+    let best: PrimitiveHit | null = null,
+      bestRank = 0;
     for (let i = 0; i < live.length; i++) {
       const p = live[i]!;
       if (!p.hitTest || p === except) continue;
@@ -823,20 +883,27 @@ export class Pane {
       let context: PrimitiveRenderContext | undefined, hit: PrimitiveHit | null;
       try {
         let box = this._hitBoxes.kept(i);
-        if (box === undefined) box = this._hitBoxes.measure(i, p, context = this._boundPrimitiveContext(p, prc, ctx));
+        if (box === undefined) box = this._hitBoxes.measure(i, p, (context = this._boundPrimitiveContext(p, prc, ctx)));
         if (!inHitBox(box, x, y)) continue;
-        hit = p.hitTest(x, y, context ??= this._boundPrimitiveContext(p, prc, ctx));
-      } catch (error) { fault(p, error); continue; }
+        hit = p.hitTest(x, y, (context ??= this._boundPrimitiveContext(p, prc, ctx)));
+      } catch (error) {
+        fault(p, error);
+        continue;
+      }
       if (hit === null) continue;
       if (this._primitiveScales.has(p)) hit = { ...hit, priceScale: context.priceScale };
-      const painter = hit.paintedBy ?? p, after = slotted?.get(painter);
+      const painter = hit.paintedBy ?? p,
+        after = slotted?.get(painter);
       if (after !== undefined) hit = { ...hit, paintedBy: painter };
-      const rank = after !== undefined ? 1 + (this._series.indexOf(after) + 1) / (this._series.length + 1)
-        : HIT_RANK[painter === p ? hit.zOrder : painter.zOrder()];
+      const rank =
+        after !== undefined
+          ? 1 + (this._series.indexOf(after) + 1) / (this._series.length + 1)
+          : HIT_RANK[painter === p ? hit.zOrder : painter.zOrder()];
       // Over the series (rank 2 and up) first, then the nearest, then the higher band.
       const side = +(rank >= 2) - +(bestRank >= 2);
-      if (best === null || side > 0 || side === 0 && (hit.distance < best.distance || hit.distance === best.distance && rank > bestRank)) {
-        best = hit; bestRank = rank;
+      if (best === null || side > 0 || (side === 0 && (hit.distance < best.distance || (hit.distance === best.distance && rank > bestRank)))) {
+        best = hit;
+        bestRank = rank;
         if (best.distance === 0 && bestRank >= HIT_RANK.top) break;
       }
     }
@@ -857,7 +924,9 @@ export class Pane {
    * own count of changes.
    */
   private _checkHitBoxes(ctx: PaneRenderContext): void {
-    const key = this._hitBoxes, ts = ctx.timeScale, layer = ctx.dataLayer;
+    const key = this._hitBoxes,
+      ts = ctx.timeScale,
+      layer = ctx.dataLayer;
     key.begin();
     key.number(this._hitEpoch);
     key.number(ctx.dpr);
@@ -974,7 +1043,12 @@ export class Pane {
     // Every scale on the pane now holds a measured range, and nothing has been
     // painted yet. That is the only window in which a primitive can correct a
     // scale and still have the axis drawn from the corrected value.
-    for (const p of this._primitives) try { p.afterAutoscale?.(); } catch (error) { fault(p, error); }
+    for (const p of this._primitives)
+      try {
+        p.afterAutoscale?.();
+      } catch (error) {
+        fault(p, error);
+      }
     return easing;
   }
 
@@ -986,8 +1060,7 @@ export class Pane {
     range: { from: number; to: number },
     progress: number,
   ): boolean {
-    const primaryOnly = ctx.priceOnlyAutoScale === true
-      && this._series.some(s => s.dataId === ctx.primaryDataId && s.scaleId === scaleId);
+    const primaryOnly = ctx.priceOnlyAutoScale === true && this._series.some((s) => s.dataId === ctx.primaryDataId && s.scaleId === scaleId);
     const match = (s: SeriesRecord): boolean => s.scaleId === scaleId && (!primaryOnly || s.dataId === ctx.primaryDataId);
     scale.setHeight(plotHeight);
     // Before the manual-range early-out on purpose: an axis-dragged scale still
@@ -1015,7 +1088,9 @@ export class Pane {
       // Walked in place rather than through `visibleBars`, which builds a pair
       // per bar, every frame of a pan.
       const shift = s.style.barOffset ?? 0;
-      const layer = ctx.dataLayer, bars = layer.seriesBars(s.dataId), span = SPAN;
+      const layer = ctx.dataLayer,
+        bars = layer.seriesBars(s.dataId),
+        span = SPAN;
       if (!visibleSpan(layer, bars, range.from - shift, range.to - shift, span)) continue;
       for (let i = span.start; i < bars.length; i++) {
         const bar = bars[i]!;
@@ -1028,7 +1103,12 @@ export class Pane {
       if (primaryOnly) break;
       if ((this._primitiveScales.get(p) ?? 'right') !== scaleId) continue;
       let ext: { min: number; max: number } | null | undefined;
-      try { ext = p.autoscaleInfo?.(); } catch (error) { fault(p, error); continue; }
+      try {
+        ext = p.autoscaleInfo?.();
+      } catch (error) {
+        fault(p, error);
+        continue;
+      }
       if (ext) fold(ext);
     }
     return low <= high ? scale.autoscale(low, high, progress) : false;
@@ -1044,7 +1124,7 @@ export class Pane {
   private _applyRatioLocks(barSpacing: number, plotHeight: number): void {
     if (!(barSpacing > 0) || !(plotHeight > 0)) return;
     for (const [id, ref] of this._ratioLocks) {
-      const factor = (plotHeight / barSpacing) / (ref.height / ref.barSpacing);
+      const factor = plotHeight / barSpacing / (ref.height / ref.barSpacing);
       // Advance the reference even when the correction is skipped, or a scale
       // that could not take one would keep answering for geometry two zooms old.
       ref.barSpacing = barSpacing;
@@ -1084,8 +1164,10 @@ export class Pane {
     const source = this._shownSource();
     for (const s of source ? [source, ...this._series] : this._series) {
       if (s.style.visible === false || !match(s)) continue;
-      const shift = honorOffset ? s.style.barOffset ?? 0 : 0;
-      const layer = ctx.dataLayer, bars = layer.seriesBars(s.dataId), span = SPAN;
+      const shift = honorOffset ? (s.style.barOffset ?? 0) : 0;
+      const layer = ctx.dataLayer,
+        bars = layer.seriesBars(s.dataId),
+        span = SPAN;
       if (!visibleSpan(layer, bars, range.from - shift, range.to - shift, span)) continue;
       for (let i = span.start; i < bars.length; i++) {
         const bar = bars[i]!;
@@ -1194,8 +1276,9 @@ export class Pane {
     // strip on each side, or with its tag turned off, pays for no second pass.
     for (const slot of slots) {
       if (last === null || !lastTagOn(this._scaleFor(slot.scaleId))) continue;
-      this._inAxisSlot(g, slot, layout, dpr, (scale, columnLayout) => drawLastPriceTag(g, scale, last.close, last.up, columnLayout, dpr,
-        axisStyle, { colors, countdown, side: slot.side }));
+      this._inAxisSlot(g, slot, layout, dpr, (scale, columnLayout) =>
+        drawLastPriceTag(g, scale, last.close, last.up, columnLayout, dpr, axisStyle, { colors, countdown, side: slot.side }),
+      );
     }
 
     if (ctx.showTimeAxis) {
@@ -1206,9 +1289,14 @@ export class Pane {
       drawTimeAxis(g, ctx.timeScale, ctx.dataLayer, layout, dpr, axisStyle, ctx.timeFormatter, ctx.timezone);
       // The corner the two strips meet in, which no tick, tag or series ever
       // occupies. Drawn last so it sits over the time axis's own row.
-      if (ctx.sessionClock !== undefined) drawSessionClock(g,
-        { ...layout, priceAxisWidth: Math.min(layout.priceAxisWidth, ctx.axisColumnWidth ?? layout.priceAxisWidth) },
-        dpr, ctx.sessionClock, axisStyle);
+      if (ctx.sessionClock !== undefined)
+        drawSessionClock(
+          g,
+          { ...layout, priceAxisWidth: Math.min(layout.priceAxisWidth, ctx.axisColumnWidth ?? layout.priceAxisWidth) },
+          dpr,
+          ctx.sessionClock,
+          axisStyle,
+        );
     }
     g.restore(); // end plot shift
     if (target === undefined) this._paintedHitBoxes(ctx);
@@ -1219,8 +1307,14 @@ export class Pane {
    * frame's level of detail, each followed by the primitives slotted above it.
    * It hands back what the axis strips draw afterwards.
    */
-  private _paintSeriesPass(g: CanvasRenderingContext2D, ctx: PaneRenderContext, layout: PlotLayout, open: boolean,
-    prc: PrimitiveRenderContext, slotted: Map<IPrimitive, SeriesRecord> | null, target: CanvasRenderingContext2D | undefined,
+  private _paintSeriesPass(
+    g: CanvasRenderingContext2D,
+    ctx: PaneRenderContext,
+    layout: PlotLayout,
+    open: boolean,
+    prc: PrimitiveRenderContext,
+    slotted: Map<IPrimitive, SeriesRecord> | null,
+    target: CanvasRenderingContext2D | undefined,
   ): { readout: PriceScale; lastEntry: LastPriceEntry | null; valueTags: ValueTag<PriceScaleId>[] } {
     const dpr = ctx.dpr;
     // series (registry-driven: the core never switches on type)
@@ -1231,8 +1325,10 @@ export class Pane {
     // The instrument owns the last-price line: the price source when it shows
     // here, else the first price series on the readout scale, as it always was.
     const source = this._shownSource();
-    const instrument = source !== undefined && this._scaleFor(source.scaleId) === readout ? source
-      : this._series.find(s => s.style.visible !== false && getChartType(s.type).isPriceSeries && this._scaleFor(s.scaleId) === readout);
+    const instrument =
+      source !== undefined && this._scaleFor(source.scaleId) === readout
+        ? source
+        : this._series.find((s) => s.style.visible !== false && getChartType(s.type).isPriceSeries && this._scaleFor(s.scaleId) === readout);
     let lastEntry: LastPriceEntry | null = null;
     // Every visible axis describes its own sources, even when the pane's main
     // readout belongs to the other side or a hidden scale.
@@ -1248,7 +1344,10 @@ export class Pane {
     for (const s of this._series) {
       // What sits directly above this series paints right after it, hidden or
       // not: the slot belongs to the entry, not to whether it is showing.
-      if (s.style.visible === false || !open) { this._paintSlot(slotted, s, g, prc, ctx, target); continue; }
+      if (s.style.visible === false || !open) {
+        this._paintSlot(slotted, s, g, prc, ctx, target);
+        continue;
+      }
       const scale = this._scaleFor(s.scaleId);
       const entry = getChartType(s.type);
       // A shifted series is painted `barOffset` bars from where its data sits,
@@ -1257,10 +1356,19 @@ export class Pane {
       const kind = lodOn && LOD_RENDERERS.has(entry) ? lodKind(s.type) : null;
       if (kind !== null) lod.kind = kind;
       let buffer = this._drawItems.get(s);
-      if (buffer === undefined) this._drawItems.set(s, buffer = createSeriesDrawItems());
+      if (buffer === undefined) this._drawItems.set(s, (buffer = createSeriesDrawItems()));
       const priceToY = buffer.priceToY;
-      const items = buffer.build(ctx.dataLayer, s.dataId, range.from - shift, range.to - shift, shift, ctx.timeScale,
-        scale, kind === null ? null : lod, entry.connectsBars === true);
+      const items = buffer.build(
+        ctx.dataLayer,
+        s.dataId,
+        range.from - shift,
+        range.to - shift,
+        shift,
+        ctx.timeScale,
+        scale,
+        kind === null ? null : lod,
+        entry.connectsBars === true,
+      );
       // A merged stick stands for its whole column, so the renderer sizes it
       // for the column rather than for one of the bars inside it.
       const drawSpacing = kind === 'ohlc' ? Math.max(spacing, columnWidth / dpr) : spacing;
@@ -1285,60 +1393,83 @@ export class Pane {
       const onScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' ? items[items.length - 1]?.bar : undefined;
       // Reading the bar on screen, only the price source or a series of bars (a compared symbol) keeps a line at
       // its latest price; a study's line or histogram (a volume and its average) is a value like any other.
-      const owns: boolean = s === instrument && lastEntry === null
-        && (onScreen === undefined || s === source || (getChartType(s.type).connectsBars !== true && s.type !== 'histogram'));
-      lastEntry = seriesValueTags(s, owns, ctx.dataLayer.lastIndexedBar(s.dataId), onScreen, valueTags,
-        { up: ctx.theme.lastPriceUp, down: ctx.theme.lastPriceDown }) ?? lastEntry;
+      const owns: boolean =
+        s === instrument &&
+        lastEntry === null &&
+        (onScreen === undefined || s === source || (getChartType(s.type).connectsBars !== true && s.type !== 'histogram'));
+      lastEntry =
+        seriesValueTags(s, owns, ctx.dataLayer.lastIndexedBar(s.dataId), onScreen, valueTags, {
+          up: ctx.theme.lastPriceUp,
+          down: ctx.theme.lastPriceDown,
+        }) ?? lastEntry;
       this._paintSlot(slotted, s, g, prc, ctx, target);
     }
     return { readout, lastEntry, valueTags };
   }
 
   /** The tick ladder of each axis strip, with the value tags that fit beside the readout tag. */
-  private _paintAxisLadders(g: CanvasRenderingContext2D, layout: PlotLayout, dpr: number, slots: readonly PriceAxisSlot[],
-    valueTags: readonly ValueTag<PriceScaleId>[], last: LastPriceEntry | null, lastTagOn: (scale: PriceScale) => boolean,
-    countdown: BarCountdownOptions | undefined, axisStyle: AxisStyle): void {
+  private _paintAxisLadders(
+    g: CanvasRenderingContext2D,
+    layout: PlotLayout,
+    dpr: number,
+    slots: readonly PriceAxisSlot[],
+    valueTags: readonly ValueTag<PriceScaleId>[],
+    last: LastPriceEntry | null,
+    lastTagOn: (scale: PriceScale) => boolean,
+    countdown: BarCountdownOptions | undefined,
+    axisStyle: AxisStyle,
+  ): void {
     // Resolve each strip independently: equal prices on opposite scales do not
     // overlap. The readout tag outranks series tags, which outrank axis ticks.
-    for (const slot of slots) this._inAxisSlot(g, slot, layout, dpr, (scale, columnLayout) => {
-      const { side, width, scaleId } = slot;
-      const tags = valueTags.filter(tag => tag.scaleId === scaleId);
-      const bands: AxisLabelBand[] = [];
-      if (last !== null && lastTagOn(scale)) {
-        const height = lastPriceTagHeight(dpr, countdown?.visible === true);
-        const y = axisTagY(Math.round(scale.priceToY(last.close) * dpr), layout.plotHeight * dpr, height, side);
-        if (y !== null) bands.push({ y, height, priority: AXIS_LABEL_PRIORITY.lastPrice });
-      }
-      const tagBase = bands.length;
-      for (const tag of tags) {
-        const height = lastPriceTagHeight(dpr);
-        const y = axisTagY(Math.round(scale.priceToY(tag.price) * dpr), layout.plotHeight * dpr, height, side);
-        bands.push({ y: y ?? NaN, height, priority: AXIS_LABEL_PRIORITY.seriesValue });
-      }
-      const allowed = bands.length > 0 ? resolveAxisLabels(bands, 2 * dpr) : [];
-      const reserved = bands.length > 0 ? bands.filter((_, index) => allowed[index]) : undefined;
-      if (side === 'left') {
-        // The left tick renderer uses absolute pane coordinates; tags use the
-        // same plot-relative coordinates as their source series.
-        g.save();
-        g.translate(-Math.round(width * dpr), 0);
-        drawPriceAxis(g, scale, columnLayout, dpr, axisStyle, reserved, 'left');
-        g.restore();
-      } else drawPriceAxis(g, scale, columnLayout, dpr, axisStyle, reserved);
-      for (let i = 0; i < tags.length; i++) {
-        if (allowed[tagBase + i]) drawSeriesValueTag(g, scale, tags[i]!.price, tags[i]!.color, columnLayout, dpr, axisStyle, side);
-      }
-    });
+    for (const slot of slots)
+      this._inAxisSlot(g, slot, layout, dpr, (scale, columnLayout) => {
+        const { side, width, scaleId } = slot;
+        const tags = valueTags.filter((tag) => tag.scaleId === scaleId);
+        const bands: AxisLabelBand[] = [];
+        if (last !== null && lastTagOn(scale)) {
+          const height = lastPriceTagHeight(dpr, countdown?.visible === true);
+          const y = axisTagY(Math.round(scale.priceToY(last.close) * dpr), layout.plotHeight * dpr, height, side);
+          if (y !== null) bands.push({ y, height, priority: AXIS_LABEL_PRIORITY.lastPrice });
+        }
+        const tagBase = bands.length;
+        for (const tag of tags) {
+          const height = lastPriceTagHeight(dpr);
+          const y = axisTagY(Math.round(scale.priceToY(tag.price) * dpr), layout.plotHeight * dpr, height, side);
+          bands.push({ y: y ?? NaN, height, priority: AXIS_LABEL_PRIORITY.seriesValue });
+        }
+        const allowed = bands.length > 0 ? resolveAxisLabels(bands, 2 * dpr) : [];
+        const reserved = bands.length > 0 ? bands.filter((_, index) => allowed[index]) : undefined;
+        if (side === 'left') {
+          // The left tick renderer uses absolute pane coordinates; tags use the
+          // same plot-relative coordinates as their source series.
+          g.save();
+          g.translate(-Math.round(width * dpr), 0);
+          drawPriceAxis(g, scale, columnLayout, dpr, axisStyle, reserved, 'left');
+          g.restore();
+        } else drawPriceAxis(g, scale, columnLayout, dpr, axisStyle, reserved);
+        for (let i = 0; i < tags.length; i++) {
+          if (allowed[tagBase + i]) drawSeriesValueTag(g, scale, tags[i]!.price, tags[i]!.color, columnLayout, dpr, axisStyle, side);
+        }
+      });
   }
 
   /** Paint into one axis strip, clipped to it, in the coordinates its tags use. */
-  private _inAxisSlot(g: CanvasRenderingContext2D, slot: PriceAxisSlot, layout: PlotLayout, dpr: number,
-    paint: (scale: PriceScale, columnLayout: PlotLayout) => void): void {
-    const { side, width } = slot, scale = this._scaleFor(slot.scaleId);
+  private _inAxisSlot(
+    g: CanvasRenderingContext2D,
+    slot: PriceAxisSlot,
+    layout: PlotLayout,
+    dpr: number,
+    paint: (scale: PriceScale, columnLayout: PlotLayout) => void,
+  ): void {
+    const { side, width } = slot,
+      scale = this._scaleFor(slot.scaleId);
     if (!scale.scaled) return;
     g.save();
-    const outer = Math.round(slot.x * dpr), end = Math.round((slot.x + width) * dpr);
-    g.beginPath(); g.rect(outer, 0, end - outer, Math.round(layout.plotHeight * dpr)); g.clip();
+    const outer = Math.round(slot.x * dpr),
+      end = Math.round((slot.x + width) * dpr);
+    g.beginPath();
+    g.rect(outer, 0, end - outer, Math.round(layout.plotHeight * dpr));
+    g.clip();
     g.translate(side === 'left' ? end : outer - Math.round(layout.plotWidth * dpr), 0);
     paint(scale, { ...layout, priceAxisWidth: width, plotLeft: width });
     g.restore();
@@ -1349,8 +1480,14 @@ export class Pane {
    * batches series flushes first, so the batch so far lands under them and
    * the series after them on top, the way it keeps a 2D fallback type in order.
    */
-  private _paintSlot(slotted: Map<IPrimitive, SeriesRecord> | null, record: SeriesRecord, g: CanvasRenderingContext2D,
-    prc: PrimitiveRenderContext, ctx: PaneRenderContext, target: CanvasRenderingContext2D | undefined): void {
+  private _paintSlot(
+    slotted: Map<IPrimitive, SeriesRecord> | null,
+    record: SeriesRecord,
+    g: CanvasRenderingContext2D,
+    prc: PrimitiveRenderContext,
+    ctx: PaneRenderContext,
+    target: CanvasRenderingContext2D | undefined,
+  ): void {
     if (slotted === null) return;
     let flushed = false;
     for (const [p, after] of slotted) {
@@ -1384,14 +1521,20 @@ export class Pane {
     const live = this._live(ctx);
     // Resolved only for a top primitive placed in the series band: this runs on
     // every pointer move, and a drawing's series layers are not top primitives.
-    const slotted = this._stackAbove.size === 0 ? null : this._slotted(live.filter(p => p.zOrder() === 'top' && this._stackAbove.has(p)), ctx);
+    const slotted =
+      this._stackAbove.size === 0
+        ? null
+        : this._slotted(
+            live.filter((p) => p.zOrder() === 'top' && this._stackAbove.has(p)),
+            ctx,
+          );
     for (const p of live) if (p.zOrder() === 'top' && !slotted?.has(p)) drawPrimitive(p, g, this._boundPrimitiveContext(p, prc, ctx));
     this._paintAxisMarks(g, ctx, layout, cross?.yLocal ?? null);
     if (cross !== null) {
       const style = resolveCrosshairStyle(ctx.theme, ctx.canvasOptions?.crosshair, dpr);
       // A strip has no plot to cross; its time tag below still follows the pointer.
-      if (ctx.collapsed !== true && ctx.canvasOptions?.crosshair?.lines !== false) drawCrosshair(g, cross.x, cross.yLocal, layout.plotWidth, layout.plotHeight, dpr,
-        style.color, style.width, style.dash);
+      if (ctx.collapsed !== true && ctx.canvasOptions?.crosshair?.lines !== false)
+        drawCrosshair(g, cross.x, cross.yLocal, layout.plotWidth, layout.plotHeight, dpr, style.color, style.width, style.dash);
 
       // An overridden crosshair colour tints its value tags too, the way the
       // reference dialog does; an explicit label background still wins.
@@ -1402,12 +1545,16 @@ export class Pane {
       // (hovered pane only)
       if (showTags && cross.yLocal !== null) {
         const scale = this._readoutScale();
-        const slot = this.axisSlots(ctx).find(slot => this._scaleFor(slot.scaleId) === scale);
+        const slot = this.axisSlots(ctx).find((slot) => this._scaleFor(slot.scaleId) === scale);
         if (slot) {
           const text = scale.format(scale.yToPrice(cross.yLocal));
-          const start = Math.round(slot.x * dpr), end = Math.round((slot.x + slot.width) * dpr);
+          const start = Math.round(slot.x * dpr),
+            end = Math.round((slot.x + slot.width) * dpr);
           const x = slot.side === 'left' ? end - crosshairTagWidth(g, text, dpr, axisStyle) : start;
-          g.save(); g.beginPath(); g.rect(start, 0, end - start, Math.round(layout.plotHeight * dpr)); g.clip();
+          g.save();
+          g.beginPath();
+          g.rect(start, 0, end - start, Math.round(layout.plotHeight * dpr));
+          g.clip();
           drawCrosshairTag(g, text, x, cross.yLocal * dpr, dpr, tagBg, ctx.theme.lastPriceText, 'right', axisStyle);
           g.restore();
         }
@@ -1417,16 +1564,18 @@ export class Pane {
         const idx = Math.round(ctx.timeScale.xToIndex(cross.x));
         const t = ctx.dataLayer.indexToTime(idx);
         if (t !== undefined) {
-          const label = ctx.timeFormatter
-            ? ctx.timeFormatter(t)
-            : formatZonedCrosshairLabel(t, ctx.timezone ?? DEFAULT_TIMEZONE);
+          const label = ctx.timeFormatter ? ctx.timeFormatter(t) : formatZonedCrosshairLabel(t, ctx.timezone ?? DEFAULT_TIMEZONE);
           // A pill rather than a plain tag: this one lands on the time strip,
           // over tick labels already on the base canvas, so it needs the
           // opaque backplate to cut them out and the rounded, slightly taller
           // box to read as a separate object instead of one more tick label in
           // a different colour. The price tag above has neither problem.
           drawTimeAxisPill(
-            g, label, cross.x * dpr, layout.plotHeight * dpr, dpr,
+            g,
+            label,
+            cross.x * dpr,
+            layout.plotHeight * dpr,
+            dpr,
             { background: tagBg, textColor: ctx.theme.lastPriceText, backplate: ctx.theme.background },
             axisStyle,
           );
@@ -1440,22 +1589,27 @@ export class Pane {
   /** What this pane's primitives put on the axes (`IPrimitive.axisMarks`). */
   public axisMarks(ctx: PaneRenderContext): AxisMarks[] {
     const prc = this._primitiveContext(ctx);
-    return collectAxisMarks(this._live(ctx), p => this._boundPrimitiveContext(p, prc, ctx));
+    return collectAxisMarks(this._live(ctx), (p) => this._boundPrimitiveContext(p, prc, ctx));
   }
 
   /** Axis marks under the crosshair's tags: this pane's prices, and every pane's times on the bottom one. */
   private _paintAxisMarks(g: CanvasRenderingContext2D, ctx: PaneRenderContext, layout: PlotLayout, crossY: number | null): void {
-    const own = this.axisMarks(ctx), dpr = ctx.dpr;
+    const own = this.axisMarks(ctx),
+      dpr = ctx.dpr;
     const axisStyle = resolveScaleStyle(ctx.theme, ctx.canvasOptions?.scales);
     const scale = this._readoutScale();
-    const slot = own.length === 0 ? undefined : this.axisSlots(ctx).find(s => this._scaleFor(s.scaleId) === scale);
+    const slot = own.length === 0 ? undefined : this.axisSlots(ctx).find((s) => this._scaleFor(s.scaleId) === scale);
     if (slot !== undefined) {
-      const start = Math.round(slot.x * dpr), end = Math.round((slot.x + slot.width) * dpr);
-      g.save(); g.beginPath(); g.rect(start, 0, end - start, Math.round(layout.plotHeight * dpr)); g.clip();
+      const start = Math.round(slot.x * dpr),
+        end = Math.round((slot.x + slot.width) * dpr);
+      g.save();
+      g.beginPath();
+      g.rect(start, 0, end - start, Math.round(layout.plotHeight * dpr));
+      g.clip();
       paintPriceMarks(g, own, scale, MARK_PAINTERS, { start, end, side: slot.side }, dpr, axisStyle, crossY);
       g.restore();
     }
-    const times = ctx.showTimeAxis ? ctx.axisTimeMarks?.(own) ?? own : [];
+    const times = ctx.showTimeAxis ? (ctx.axisTimeMarks?.(own) ?? own) : [];
     if (times.length === 0) return;
     const strip = { timeScale: ctx.timeScale, dataLayer: ctx.dataLayer, theme: ctx.theme, top: layout.plotHeight, height: ctx.timeAxisHeight };
     paintTimeMarks(g, times, MARK_PAINTERS, { ...strip, width: layout.plotWidth }, dpr, axisStyle, ctx.timeFormatter, ctx.timezone);

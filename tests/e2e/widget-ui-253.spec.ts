@@ -3,12 +3,14 @@ import type { Widget } from '../../src/widget/widget';
 import type { Bar } from '../../src/model/bar';
 
 declare global {
-  interface Window { __ui253: { widget: Widget; bars: Bar[]; first: string; second: string; rsi: string; drawings: string[] } }
+  interface Window {
+    __ui253: { widget: Widget; bars: Bar[]; first: string; second: string; rsi: string; drawings: string[] };
+  }
 }
 
 async function mount(page: Page, width = 1440) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width, height: 850 });
   await page.goto('/tests/e2e/widget-ui-253-fixture.html');
   await page.waitForFunction(() => !!window.__ui253 && window.__ui253.widget.chart.timeScale.width > 0);
@@ -16,15 +18,18 @@ async function mount(page: Page, width = 1440) {
 }
 
 async function chartInk(page: Page): Promise<number> {
-  return page.locator('.oac-chart canvas').first().evaluate(element => {
-    const canvas = element as HTMLCanvasElement;
-    const values = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-    let count = 0;
-    for (let i = 0; i < values.length; i += 4) {
-      if (Math.max(values[i], values[i + 1], values[i + 2]) - Math.min(values[i], values[i + 1], values[i + 2]) > 45) count++;
-    }
-    return count;
-  });
+  return page
+    .locator('.oac-chart canvas')
+    .first()
+    .evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const values = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 0; i < values.length; i += 4) {
+        if (Math.max(values[i], values[i + 1], values[i + 2]) - Math.min(values[i], values[i + 1], values[i + 2]) > 45) count++;
+      }
+      return count;
+    });
 }
 
 test('changing chart type keeps the primary series, manual scale and marker drawing', async ({ page }, info) => {
@@ -37,14 +42,15 @@ test('changing chart type keeps the primary series, manual scale and marker draw
     source.applyOptions({ color: '#cc22cc', lineWidth: 4 });
     widget.chart.movePriceAxis(0, 'right', 'left');
     const scale = source.priceScale();
-    const range = { min: Math.min(...bars.map(bar => bar.low)) - 10, max: Math.max(...bars.map(bar => bar.high)) + 10 };
+    const range = { min: Math.min(...bars.map((bar) => bar.low)) - 10, max: Math.max(...bars.map((bar) => bar.high)) + 10 };
     scale.setAutoScale(false);
     scale.setPriceRange(range);
     widget.setChartType('line');
     return {
       retained: widget.series === source && widget.series.priceScale() === scale,
       manual: !scale.autoScale,
-      range: scale.priceRange(), expectedRange: range,
+      range: scale.priceRange(),
+      expectedRange: range,
       style: widget.chart.primarySeriesInfo()?.style,
       saved: widget.getState().chart.series?.[0],
     };
@@ -54,10 +60,11 @@ test('changing chart type keeps the primary series, manual scale and marker draw
   expect(result.range).toEqual(result.expectedRange);
   expect(result.style).toMatchObject({ color: '#cc22cc', lineWidth: 4 });
   expect(result.saved).toMatchObject({ type: 'line', priceScaleId: 'left' });
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await page.screenshot({ path: info.outputPath('retained-type-state.png') });
-  const ink = await page.locator('.oac-chart canvas').evaluateAll(elements => {
-    let orange = 0, purple = 0;
+  const ink = await page.locator('.oac-chart canvas').evaluateAll((elements) => {
+    let orange = 0,
+      purple = 0;
     for (const element of elements) {
       const canvas = element as HTMLCanvasElement;
       const context = canvas.getContext('2d');
@@ -97,13 +104,18 @@ test('data dock follows candles, resizes the chart, and restores saved panel sta
     const { widget, bars } = window.__ui253;
     const rect = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
     const bar = bars[150];
-    return { x: rect.left + widget.chart.timeToCoordinate(bar.time)!, y: rect.top + widget.chart.priceToCoordinate(bar.close)!, close: bar.close.toFixed(widget.series.priceScale().precision()) };
+    return {
+      x: rect.left + widget.chart.timeToCoordinate(bar.time)!,
+      y: rect.top + widget.chart.priceToCoordinate(bar.close)!,
+      close: bar.close.toFixed(widget.series.priceScale().precision()),
+    };
   });
   await page.mouse.move(point.x, point.y);
   await expect(dock.locator('[data-key="close"]')).toContainText(point.close);
   await expect(dock.locator('[data-key="oi"]')).toContainText('Unavailable');
   const grip = dock.getByRole('separator');
-  await grip.focus(); await grip.press('ArrowLeft');
+  await grip.focus();
+  await grip.press('ArrowLeft');
   expect(await page.evaluate(() => window.__ui253.widget.getState().panels?.width)).toBe(310);
   await expect.poll(() => chartInk(page)).toBeGreaterThan(500);
   await page.screenshot({ path: info.outputPath('data-dock-dark.png') });
@@ -121,15 +133,17 @@ test('mobile information sheet returns to a correctly placed desktop dock', asyn
   await expect(page.locator('.oac-panel-dock')).toHaveAttribute('data-sheet', 'true');
   await page.setViewportSize({ width: 1440, height: 850 });
   await expect(page.locator('.oac-panel-dock')).toHaveAttribute('data-sheet', 'false');
-  await expect.poll(async () => {
-    const dock = (await page.locator('.oac-panel-dock').boundingBox())!;
-    return Math.abs(dock.x + dock.width - 1440);
-  }).toBeLessThanOrEqual(1);
+  await expect
+    .poll(async () => {
+      const dock = (await page.locator('.oac-panel-dock').boundingBox())!;
+      return Math.abs(dock.x + dock.width - 1440);
+    })
+    .toBeLessThanOrEqual(1);
   await expect.poll(() => chartInk(page)).toBeGreaterThan(500);
   await page.locator('.oac-chart').click({ position: { x: 180, y: 140 } });
   await page.setViewportSize({ width: 390, height: 850 });
   await expect(page.locator('.oac-panel-dock')).toHaveAttribute('data-sheet', 'true');
-  await expect.poll(() => page.locator('.oac-panel-dock').evaluate(node => node.contains(document.activeElement))).toBe(true);
+  await expect.poll(() => page.locator('.oac-panel-dock').evaluate((node) => node.contains(document.activeElement))).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -147,7 +161,8 @@ test('symbol categories and contract selection preserve exchange, direct typing 
   await page.keyboard.press('1');
   const quick = page.getByRole('dialog', { name: 'Enter interval', exact: true });
   await expect(quick).toBeVisible();
-  await quick.getByRole('textbox').fill('15'); await quick.getByRole('textbox').press('Enter');
+  await quick.getByRole('textbox').fill('15');
+  await quick.getByRole('textbox').press('Enter');
   expect(await page.evaluate(() => window.__ui253.widget.interval())).toBe('15m');
   await page.getByLabel('Outside editor').fill('123');
   await expect(page.locator('.oac-quick-entry')).toHaveCount(0);
@@ -159,10 +174,18 @@ test('running indicator controls remove just one duplicate instance', async ({ p
   await page.locator('.oac-topbar').getByRole('button', { name: 'Indicators', exact: true }).click();
   const rows = page.locator('.oac-pick__running-row');
   await expect(rows).toHaveCount(3);
-  await rows.first().getByRole('button', { name: /^Remove / }).click();
+  await rows
+    .first()
+    .getByRole('button', { name: /^Remove / })
+    .click();
   await expect(rows).toHaveCount(2);
-  const result = await page.evaluate(() => ({ ids: window.__ui253.widget.chart.indicators().map(i => i.id), first: window.__ui253.first, second: window.__ui253.second }));
-  expect(result.ids).not.toContain(result.first); expect(result.ids).toContain(result.second);
+  const result = await page.evaluate(() => ({
+    ids: window.__ui253.widget.chart.indicators().map((i) => i.id),
+    first: window.__ui253.first,
+    second: window.__ui253.second,
+  }));
+  expect(result.ids).not.toContain(result.first);
+  expect(result.ids).toContain(result.second);
   expect(errors).toEqual([]);
 });
 
@@ -172,10 +195,12 @@ test('mobile data sheet fits the host and Escape returns focus', async ({ page }
   const dock = page.locator('.oac-panel-dock');
   await expect(dock).toHaveAttribute('data-sheet', 'true');
   const rect = (await dock.boundingBox())!;
-  expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.x + rect.width).toBeLessThanOrEqual(391);
+  expect(rect.x).toBeGreaterThanOrEqual(0);
+  expect(rect.x + rect.width).toBeLessThanOrEqual(391);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.screenshot({ path: info.outputPath('data-sheet-mobile.png') });
-  await page.keyboard.press('Escape'); await expect(dock).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dock).toBeHidden();
   expect(errors).toEqual([]);
 });
 
@@ -192,7 +217,7 @@ test('object groups and study movement keep the same live instances', async ({ p
   const id = await page.evaluate(() => window.__ui253.rsi);
   const study = dock.locator(`[data-object-id="indicator:${id}"]`);
   await study.locator('select').selectOption('0');
-  expect(await page.evaluate(() => window.__ui253.widget.chart.indicators().find(i => i.id === window.__ui253.rsi)?.paneIndex)).toBe(0);
+  expect(await page.evaluate(() => window.__ui253.widget.chart.indicators().find((i) => i.id === window.__ui253.rsi)?.paneIndex)).toBe(0);
   expect(await page.evaluate(() => window.__ui253.widget.draw.toJSON().groups?.[0].members.length)).toBe(2);
   await page.screenshot({ path: info.outputPath('objects-grouped.png') });
   expect(errors).toEqual([]);
@@ -206,12 +231,15 @@ test('colour palette escapes settings scroll and Escape closes only the palette'
   await swatch.click();
   const palette = page.locator('.oac-color__popover:visible');
   await expect(palette).toBeVisible();
-  expect(await palette.evaluate(node => node.closest('.oac-settings__pane') === null)).toBe(true);
+  expect(await palette.evaluate((node) => node.closest('.oac-settings__pane') === null)).toBe(true);
   const rect = (await palette.boundingBox())!;
-  expect(rect.y).toBeGreaterThanOrEqual(0); expect(rect.y + rect.height).toBeLessThanOrEqual(701);
+  expect(rect.y).toBeGreaterThanOrEqual(0);
+  expect(rect.y + rect.height).toBeLessThanOrEqual(701);
   await page.screenshot({ path: info.outputPath('colour-palette.png') });
   await page.keyboard.press('Escape');
-  await expect(palette).toHaveCount(0); await expect(dialog).toBeVisible(); await expect(swatch).toBeFocused();
+  await expect(palette).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(swatch).toBeFocused();
   await swatch.click();
   await page.evaluate(() => window.__ui253.widget.destroy());
   await expect(page.locator('.oac-color__popover:visible')).toHaveCount(0);

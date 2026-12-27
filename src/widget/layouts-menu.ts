@@ -49,7 +49,7 @@ const FAILURES: Readonly<Record<Action, string>> = {
 let sequence = 0;
 
 const nameOf = (state: LayoutsState): string | null =>
-  state.layoutId === null ? null : state.catalog?.workspaces.find(doc => doc.id === state.layoutId)?.name ?? null;
+  state.layoutId === null ? null : (state.catalog?.workspaces.find((doc) => doc.id === state.layoutId)?.name ?? null);
 
 /**
  * When a layout was last saved, on the chart's clock: the time alone for
@@ -57,11 +57,17 @@ const nameOf = (state: LayoutsState): string | null =>
  */
 function savedAtText(ctx: WidgetContext, at: number, now = Date.now()): string {
   const zone = ctx.chart.timezone();
-  const day = (t: number): string => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
-  const options: Intl.DateTimeFormatOptions = day(at) === day(now)
-    ? { timeZone: zone, hour: '2-digit', minute: '2-digit' }
-    : { timeZone: zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
-  try { return new Intl.DateTimeFormat(ctx.locale, options).format(at); } catch { return new Intl.DateTimeFormat('en-US', options).format(at); }
+  const day = (t: number): string =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  const options: Intl.DateTimeFormatOptions =
+    day(at) === day(now)
+      ? { timeZone: zone, hour: '2-digit', minute: '2-digit' }
+      : { timeZone: zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
+  try {
+    return new Intl.DateTimeFormat(ctx.locale, options).format(at);
+  } catch {
+    return new Intl.DateTimeFormat('en-US', options).format(at);
+  }
 }
 
 type FormMode = 'save-as' | 'rename' | 'copy';
@@ -109,7 +115,13 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
   formError.hidden = true;
   const formRow = el(doc, 'div', 'oac-layouts__row-controls');
   const cancelForm = button(doc, { label: widgetText(ctx, 'Cancel'), onClick: () => hideForms() });
-  const submitForm = button(doc, { label: widgetText(ctx, 'Save'), variant: 'primary', onClick: () => { void submit(); } });
+  const submitForm = button(doc, {
+    label: widgetText(ctx, 'Save'),
+    variant: 'primary',
+    onClick: () => {
+      void submit();
+    },
+  });
   cancelForm.dataset.action = 'cancel-name';
   submitForm.dataset.action = 'submit-name';
   formRow.append(input, cancelForm, submitForm);
@@ -131,11 +143,23 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
   conflict.setAttribute('role', 'alert');
   const conflictText = el(doc, 'p', 'oac-layouts__conflict-text');
   const conflictActions = el(doc, 'div', 'oac-layouts__row-controls');
-  const reloadList = button(doc, { label: text('reload', 'Reload list'), icon: 'refresh', onClick: () => { void run('reload', () => controller.reload()); } });
+  const reloadList = button(doc, {
+    label: text('reload', 'Reload list'),
+    icon: 'refresh',
+    onClick: () => {
+      void run('reload', () => controller.reload());
+    },
+  });
   reloadList.dataset.action = 'reload';
   const saveCopy = button(doc, { label: text('copy', 'Save as a copy'), onClick: () => showForm('copy', saveCopy) });
   saveCopy.dataset.action = 'copy';
-  const overwrite = button(doc, { label: text('overwrite', 'Overwrite'), variant: 'danger', onClick: () => { void run('overwrite', () => controller.overwrite()); } });
+  const overwrite = button(doc, {
+    label: text('overwrite', 'Overwrite'),
+    variant: 'danger',
+    onClick: () => {
+      void run('overwrite', () => controller.overwrite());
+    },
+  });
   overwrite.dataset.action = 'overwrite';
   conflictActions.append(reloadList, saveCopy, overwrite);
   conflict.append(conflictText, conflictActions);
@@ -166,12 +190,16 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
   frame.lead.append(autosave, autosaveState);
   const saveAs = button(doc, { label: text('saveAs', 'Save as...'), icon: 'save-as', onClick: () => showForm('save-as', saveAs) });
   saveAs.dataset.action = 'save-as';
-  const save = button(doc, { label: widgetText(ctx, 'Save'), variant: 'primary', onClick: () => {
-    if (save.getAttribute('aria-disabled') === 'true') return;
-    // Nothing held yet: Save names the chart first, as Save as does.
-    if (controller.state().layoutId === null) showForm('save-as', save);
-    else void run('save', () => controller.save());
-  } });
+  const save = button(doc, {
+    label: widgetText(ctx, 'Save'),
+    variant: 'primary',
+    onClick: () => {
+      if (save.getAttribute('aria-disabled') === 'true') return;
+      // Nothing held yet: Save names the chart first, as Save as does.
+      if (controller.state().layoutId === null) showForm('save-as', save);
+      else void run('save', () => controller.save());
+    },
+  });
   save.dataset.action = 'save';
   frame.actions.append(saveAs, save);
 
@@ -184,11 +212,12 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
 
   const setOff = (b: HTMLElement, off: boolean, why?: string): void => {
     b.setAttribute('aria-disabled', String(off));
-    if (off && why !== undefined) b.title = why; else b.removeAttribute('title');
+    if (off && why !== undefined) b.title = why;
+    else b.removeAttribute('title');
   };
   const reason = (thrown: unknown): string => errorText(ctx, thrown);
   const rowFor = (id: string): HTMLElement | null =>
-    Array.from(lists.querySelectorAll<HTMLElement>('.oac-layouts__row')).find(b => b.dataset.layoutId === id) ?? null;
+    Array.from(lists.querySelectorAll<HTMLElement>('.oac-layouts__row')).find((b) => b.dataset.layoutId === id) ?? null;
   /**
    * Show or hide a part of the menu, and say whether the focus was in it as it
    * hid. A hidden control keeps the focus in one engine and drops it to the
@@ -215,7 +244,9 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
     } catch (thrown) {
       failure = text(`failed.${what}`, FAILURES[what], { error: reason(thrown) });
       return false;
-    } finally { paint(); }
+    } finally {
+      paint();
+    }
   }
 
   function hideForms(): void {
@@ -237,11 +268,18 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
     back = () => from;
     const held = nameOf(state);
     const where = ctx.symbol();
-    formLabel.textContent = mode === 'rename' ? text('renameLabel', 'New name for {name}', { name: held ?? '' })
-      : mode === 'copy' ? text('copyLabel', 'Name for the copy') : text('nameLabel', 'Layout name');
-    input.value = mode === 'rename' ? held ?? ''
-      : mode === 'copy' ? text('copyName', '{name} copy', { name: held ?? title })
-        : [where.symbol, ctx.interval()].filter(part => part !== '').join(' ');
+    formLabel.textContent =
+      mode === 'rename'
+        ? text('renameLabel', 'New name for {name}', { name: held ?? '' })
+        : mode === 'copy'
+          ? text('copyLabel', 'Name for the copy')
+          : text('nameLabel', 'Layout name');
+    input.value =
+      mode === 'rename'
+        ? (held ?? '')
+        : mode === 'copy'
+          ? text('copyName', '{name} copy', { name: held ?? title })
+          : [where.symbol, ctx.interval()].filter((part) => part !== '').join(' ');
     submitForm.textContent = mode === 'rename' ? text('renameSubmit', 'Rename') : widgetText(ctx, 'Save');
     form.hidden = false;
     input.focus();
@@ -260,16 +298,20 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
       return;
     }
     const id = controller.state().layoutId;
-    const done = await run(mode === 'rename' ? 'rename' : 'save', () => mode === 'rename' && id !== null
-      ? controller.rename(id, value) : controller.saveAs(value));
+    const done = await run(mode === 'rename' ? 'rename' : 'save', () =>
+      mode === 'rename' && id !== null ? controller.rename(id, value) : controller.saveAs(value),
+    );
     if (done && !closed) {
       back = () => save;
       hideForms();
     }
   }
 
-  function ask(words: string, choices: Array<{ label: string; action: string; variant?: 'primary' | 'danger'; run: () => void }>,
-    from: () => HTMLElement | null): void {
+  function ask(
+    words: string,
+    choices: Array<{ label: string; action: string; variant?: 'primary' | 'danger'; run: () => void }>,
+    from: () => HTMLElement | null,
+  ): void {
     hideForms();
     back = from;
     confirmText.textContent = words;
@@ -287,14 +329,25 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
     const state = controller.state();
     const id = state.layoutId;
     if (id === null || state.busy) return;
-    ask(text('deleteQuestion', 'Delete {name}? The chart stays as it is.', { name: nameOf(state) ?? '' }), [
-      { label: widgetText(ctx, 'Cancel'), action: 'keep', run: () => hideForms() },
-      { label: text('delete', 'Delete'), action: 'confirm-delete', variant: 'danger', run: () => {
-        back = () => save;
-        hideForms();
-        void run('delete', () => controller.remove(id)).then(() => { if (!closed) save.focus(); });
-      } },
-    ], () => remove);
+    ask(
+      text('deleteQuestion', 'Delete {name}? The chart stays as it is.', { name: nameOf(state) ?? '' }),
+      [
+        { label: widgetText(ctx, 'Cancel'), action: 'keep', run: () => hideForms() },
+        {
+          label: text('delete', 'Delete'),
+          action: 'confirm-delete',
+          variant: 'danger',
+          run: () => {
+            back = () => save;
+            hideForms();
+            void run('delete', () => controller.remove(id)).then(() => {
+              if (!closed) save.focus();
+            });
+          },
+        },
+      ],
+      () => remove,
+    );
   }
 
   /**
@@ -314,16 +367,37 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
       const held = nameOf(state) ?? '';
       const choices: Array<{ label: string; action: string; variant?: 'primary' | 'danger'; run: () => void }> = [
         { label: widgetText(ctx, 'Cancel'), action: 'stay', run: () => hideForms() },
-        { label: text('discard', 'Open without saving'), action: 'discard', variant: 'danger', run: () => { void go(id); } },
+        {
+          label: text('discard', 'Open without saving'),
+          action: 'discard',
+          variant: 'danger',
+          run: () => {
+            void go(id);
+          },
+        },
       ];
       // A conflicting layout refuses a save until the user settles it.
-      if (!state.conflict) choices.push({ label: text('saveAndOpen', 'Save and open'), action: 'save-and-open', variant: 'primary', run: () => {
-        void run('save', () => controller.save()).then(done => { if (done) void go(id); });
-      } });
-      ask(id === state.layoutId
-        ? text('revertQuestion', '{name} has unsaved changes. Open the saved version?', { name: held })
-        : text('discardQuestion', '{name} has unsaved changes. Save them before opening {target}?',
-          { name: held, target: state.catalog?.workspaces.find(item => item.id === id)?.name ?? '' }), choices, () => rowFor(id));
+      if (!state.conflict)
+        choices.push({
+          label: text('saveAndOpen', 'Save and open'),
+          action: 'save-and-open',
+          variant: 'primary',
+          run: () => {
+            void run('save', () => controller.save()).then((done) => {
+              if (done) void go(id);
+            });
+          },
+        });
+      ask(
+        id === state.layoutId
+          ? text('revertQuestion', '{name} has unsaved changes. Open the saved version?', { name: held })
+          : text('discardQuestion', '{name} has unsaved changes. Save them before opening {target}?', {
+              name: held,
+              target: state.catalog?.workspaces.find((item) => item.id === id)?.name ?? '',
+            }),
+        choices,
+        () => rowFor(id),
+      );
       return;
     }
     await go(id);
@@ -350,7 +424,9 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
     b.append(el(doc, 'span', 'oac-layouts__row-name', layout.name));
     b.append(el(doc, 'span', 'oac-layouts__row-meta', held ? text('current', 'on the chart') : savedAtText(ctx, layout.updatedAt)));
     setOff(b, state.busy || state.suspended, state.suspended ? text('suspendedOpen', 'Stop the replay to open a layout') : undefined);
-    b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') !== 'true') void openLayout(layout.id); });
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') !== 'true') void openLayout(layout.id);
+    });
     const item = el(doc, 'li', 'oac-layouts__item');
     item.appendChild(b);
     list.appendChild(item);
@@ -376,14 +452,19 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
     name.textContent = held ?? text('none', 'No layout open');
     name.classList.toggle('is-none', held === null);
     // The autosave switch says what autosave is doing; this line says where the layout stands.
-    const doc_ = state.catalog?.workspaces.find(item => item.id === state.layoutId);
-    line.textContent = doc_ !== undefined && !state.conflict && !state.dirty && state.autosave !== 'failed' && state.autosave !== 'saving'
-      ? text('savedAt', 'Saved {time}', { time: savedAtText(ctx, doc_.updatedAt) }) : layoutStatusText(ctx, state);
+    const doc_ = state.catalog?.workspaces.find((item) => item.id === state.layoutId);
+    line.textContent =
+      doc_ !== undefined && !state.conflict && !state.dirty && state.autosave !== 'failed' && state.autosave !== 'saving'
+        ? text('savedAt', 'Saved {time}', { time: savedAtText(ctx, doc_.updatedAt) })
+        : layoutStatusText(ctx, state);
     line.dataset.state = state.conflict ? 'conflict' : state.autosave === 'failed' ? 'failed' : state.dirty ? 'dirty' : 'clean';
     setOff(rename, state.layoutId === null || state.busy);
     setOff(remove, state.layoutId === null || state.busy);
-    setOff(save, state.busy || state.conflict || (state.layoutId !== null && !state.dirty && state.autosave !== 'failed'),
-      state.conflict ? text('conflictSave', 'Choose how to settle the change from the other window') : undefined);
+    setOff(
+      save,
+      state.busy || state.conflict || (state.layoutId !== null && !state.dirty && state.autosave !== 'failed'),
+      state.conflict ? text('conflictSave', 'Choose how to settle the change from the other window') : undefined,
+    );
     setOff(saveAs, state.busy);
     const on = state.catalog?.autosave === true;
     autosave.setAttribute('aria-checked', String(on));
@@ -396,27 +477,35 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
     conflictText.textContent = text('conflictText', '{name} was changed in another window. This chart is not saved over it.', { name: held ?? '' });
     for (const b of [reloadList, saveCopy, overwrite]) setOff(b, state.busy);
     // An operation's own failure first; else why autosave stopped, which no control reported.
-    const shown = failure ?? (state.autosave === 'failed' && state.error !== null && !state.conflict
-      ? text('failed.autosaveWrite', 'Autosave could not save the layout: {error}', { error: reason(state.error) }) : null);
+    const shown =
+      failure ??
+      (state.autosave === 'failed' && state.error !== null && !state.conflict
+        ? text('failed.autosaveWrite', 'Autosave could not save the layout: {error}', { error: reason(state.error) })
+        : null);
     error.hidden = shown === null;
     error.textContent = shown ?? '';
     lists.textContent = '';
     const all = state.catalog?.workspaces ?? [];
     // A read that failed says so on the error line; the list does not go on saying it is loading.
-    if (state.catalog === null) { if (state.busy) lists.appendChild(el(doc, 'p', 'oac-empty', text('loading', 'Loading layouts'))); }
-    else if (all.length === 0) lists.appendChild(el(doc, 'p', 'oac-empty', text('empty', 'No saved layouts yet. Save this chart to start one.')));
-    const recent = (state.catalog?.recentWorkspaceIds ?? []).slice(0, RECENT_LAYOUTS)
-      .map(id => all.find(item => item.id === id)).filter((item): item is WorkspaceDocument => item !== undefined);
-    const others = all.filter(item => !recent.includes(item)).sort((a, b) => a.name.localeCompare(b.name));
+    if (state.catalog === null) {
+      if (state.busy) lists.appendChild(el(doc, 'p', 'oac-empty', text('loading', 'Loading layouts')));
+    } else if (all.length === 0) lists.appendChild(el(doc, 'p', 'oac-empty', text('empty', 'No saved layouts yet. Save this chart to start one.')));
+    const recent = (state.catalog?.recentWorkspaceIds ?? [])
+      .slice(0, RECENT_LAYOUTS)
+      .map((id) => all.find((item) => item.id === id))
+      .filter((item): item is WorkspaceDocument => item !== undefined);
+    const others = all.filter((item) => !recent.includes(item)).sort((a, b) => a.name.localeCompare(b.name));
     section(text('recent', 'Recent'), recent, state, 'recent');
     section(recent.length > 0 ? text('others', 'Other layouts') : text('all', 'Layouts'), others, state, 'others');
     if (focusId !== undefined) {
-      (Array.from(lists.querySelectorAll<HTMLElement>('.oac-layouts__row')).find(b => b.dataset.layoutId === focusId))?.focus();
+      Array.from(lists.querySelectorAll<HTMLElement>('.oac-layouts__row'))
+        .find((b) => b.dataset.layoutId === focusId)
+        ?.focus();
     }
   }
 
   // Arrow keys walk the rows, as in any list of choices.
-  lists.addEventListener('keydown', event => {
+  lists.addEventListener('keydown', (event) => {
     const key = (event as KeyboardEvent).key;
     if (key !== 'ArrowDown' && key !== 'ArrowUp') return;
     const rows = Array.from(lists.querySelectorAll<HTMLElement>('.oac-layouts__row'));
@@ -425,28 +514,45 @@ export function mountLayoutsMenu(ctx: WidgetContext, controller: LayoutsControll
     event.preventDefault();
     rows[(at + (key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]!.focus(); // wrapped into a non-empty list
   });
-  form.addEventListener('submit', event => { event.preventDefault(); void submit(); });
-  input.addEventListener('input', () => { formError.hidden = true; input.removeAttribute('aria-invalid'); });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void submit();
+  });
+  input.addEventListener('input', () => {
+    formError.hidden = true;
+    input.removeAttribute('aria-invalid');
+  });
 
   const offState = controller.subscribe(() => paint());
   paint();
   const phone = ctx.root.classList.contains('is-mobile');
-  const panel = openPanel(ctx, frame.el, anchor === undefined || phone
-    ? { placement: 'center', modal: true, initialFocus: save }
-    : { anchor, placement: 'below', initialFocus: save }, () => finish());
+  const panel = openPanel(
+    ctx,
+    frame.el,
+    anchor === undefined || phone ? { placement: 'center', modal: true, initialFocus: save } : { anchor, placement: 'below', initialFocus: save },
+    () => finish(),
+  );
   function finish(): void {
     if (closed) return;
     closed = true;
     offState();
   }
   const handle: PanelHandle = {
-    el: panel.el, isOpen: panel.isOpen,
-    close: () => { if (!panel.isOpen()) return; finish(); panel.close(); },
+    el: panel.el,
+    isOpen: panel.isOpen,
+    close: () => {
+      if (!panel.isOpen()) return;
+      finish();
+      panel.close();
+    },
   };
   // The list as another window left it, and the chart compared with its
   // layout now rather than when changes next settle, so Save is enabled
   // exactly when there is something to save. A failed read shows like any other.
-  void run('reload', async () => { await controller.reload(); await controller.flush(); });
+  void run('reload', async () => {
+    await controller.reload();
+    await controller.flush();
+  });
   return handle;
 }
 

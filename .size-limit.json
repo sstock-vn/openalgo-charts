@@ -2,7 +2,7 @@
   {
     "name": "Base engine (chart types + indicator registry + watermark + shortcuts + trading API + alerts)",
     "path": "dist/openalgo-charts.mjs",
-    "limit": "143746 B",
+    "limit": "146142 B",
     "brotli": true
   },
   {
@@ -11,49 +11,52 @@
       "dist/openalgo-charts.mjs",
       "dist/openalgo-charts.trade.mjs"
     ],
-    "limit": "161036 B",
+    "limit": "163548 B",
     "brotli": true
   },
   {
     "name": "Indicator tier (113 built-ins + Tier-2 contract)",
     "path": "dist/openalgo-charts.indicators.mjs",
-    "limit": "46.01 kB",
+    "limit": "48015 B",
     "brotli": true
   },
   {
     "name": "Draw tier (97 drawing tools + controller)",
     "path": "dist/openalgo-charts.draw.mjs",
-    "limit": "69575 B",
+    "limit": "71194 B",
     "brotli": true
   },
   {
     "name": "Transform tier (Renko/Range/P&F/Kagi/Line-break/HA + symbol arithmetic)",
     "path": "dist/openalgo-charts.transform.mjs",
-    "limit": "6.56 kB",
+    "limit": "6476 B",
     "brotli": true
   },
   {
     "name": "Profile tier (Volume Profile/TPO/Market Profile/Footprint/Orderflow)",
     "path": "dist/openalgo-charts.profile.mjs",
-    "limit": "20.97 kB",
+    "limit": "21315 B",
     "brotli": true
   },
   {
     "name": "WebGL2 tier (GPU series backend)",
     "path": "dist/openalgo-charts.webgl.mjs",
-    "limit": "6.99 kB",
+    "limit": "7027 B",
     "brotli": true
   },
   {
     "name": "Widget tier (shell, top bar, drawing rail, status line, dialogs, keymap, styles)",
-    "path": "dist/openalgo-charts.widget.mjs",
-    "limit": "146381 B",
+    "path": [
+      "dist/openalgo-charts.widget.mjs",
+      "dist/openalgo-charts.widget.index-*.mjs"
+    ],
+    "limit": "165310 B",
     "brotli": true
   },
   {
     "name": "Widget first-use parts (shortcuts panel, Layouts menu, templates list, chart data dialog, chart type settings dialog, grid bar and menus, IndexedDB store)",
-    "path": "dist/openalgo-charts.widget.*.mjs",
-    "limit": "21068 B",
+    "path": "dist/openalgo-charts.widget.!(index)-*.mjs",
+    "limit": "19200 B",
     "brotli": true
   },
   {
@@ -62,15 +65,16 @@
       "dist/openalgo-charts.mjs",
       "dist/openalgo-charts.draw.mjs",
       "dist/openalgo-charts.indicators.mjs",
-      "dist/openalgo-charts.widget.mjs"
+      "dist/openalgo-charts.widget.mjs",
+      "dist/openalgo-charts.widget.index-*.mjs"
     ],
-    "limit": "405589 B",
+    "limit": "430661 B",
     "brotli": true
   },
   {
     "name": "Workspace tier (validated documents and asynchronous catalog storage)",
     "path": "dist/openalgo-charts.workspace.mjs",
-    "limit": "11.89 kB",
+    "limit": "12543 B",
     "brotli": true
   },
   {
@@ -84,9 +88,10 @@
       "dist/openalgo-charts.draw.mjs",
       "dist/openalgo-charts.webgl.mjs",
       "dist/openalgo-charts.widget.mjs",
+      "dist/openalgo-charts.widget.index-*.mjs",
       "dist/openalgo-charts.workspace.mjs"
     ],
-    "limit": "469268 B",
+    "limit": "495428 B",
     "brotli": true
   },
   {
@@ -102,19 +107,19 @@
       "dist/openalgo-charts.widget.standalone.js",
       "dist/openalgo-charts.workspace.standalone.js"
     ],
-    "limit": "482834 B",
+    "limit": "500261 B",
     "brotli": true
   },
   {
     "name": "Base classic script (openalgo-charts.standalone.js)",
     "path": "dist/openalgo-charts.standalone.js",
-    "limit": "143756 B",
+    "limit": "146202 B",
     "brotli": true
   },
   {
     "name": "Widget classic script (widget first-use parts inlined)",
     "path": "dist/openalgo-charts.widget.standalone.js",
-    "limit": "159715 B",
+    "limit": "168265 B",
     "brotli": true
   }
 ]

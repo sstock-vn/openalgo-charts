@@ -4,7 +4,12 @@ import { istStringToUtcSeconds } from '../src/feed/time';
 import type { Bar } from '../src/model/bar';
 
 const bar = (time: number, low: number, high: number, volume = 100): Bar => ({
-  time, open: low, high, low, close: high, volume,
+  time,
+  open: low,
+  high,
+  low,
+  close: high,
+  volume,
 });
 
 describe('TPO letters', () => {
@@ -21,8 +26,8 @@ describe('computeMarketProfile', () => {
   // Two 30-minute periods in one IST day, tick = 1.
   const t0 = istStringToUtcSeconds('2024-01-15 09:15:00');
   const bars = [
-    bar(t0, 100, 110),          // period 0 (A): 100..110
-    bar(t0 + 1800, 105, 110),   // period 1 (B): 105..110
+    bar(t0, 100, 110), // period 0 (A): 100..110
+    bar(t0 + 1800, 105, 110), // period 1 (B): 105..110
   ];
 
   it('builds one day session with letters, POC, IB and value area', () => {
@@ -88,7 +93,7 @@ describe('TPO row size', () => {
     expect(coarse.sessions[0].levels.length).toBeLessThan(10);
     // The row grid really is 2 points apart.
     const ls = coarse.sessions[0].levels;
-    expect(Math.abs((ls[0].price - ls[1].price) - 2)).toBeLessThan(1e-6);
+    expect(Math.abs(ls[0].price - ls[1].price - 2)).toBeLessThan(1e-6);
     // tickSize is reported unchanged: rowTicks is a display multiplier.
     expect(coarse.options.tickSize).toBe(0.1);
     expect(coarse.options.rowTicks).toBe(20);
@@ -97,7 +102,7 @@ describe('TPO row size', () => {
   it('rowTicksFor converts a row size to the multiplier', () => {
     expect(rowTicksFor(2, 0.1)).toBe(20);
     expect(rowTicksFor(0.25, 0.05)).toBe(5);
-    expect(rowTicksFor(0, 0.1)).toBe(1);   // degenerate input floors at 1
+    expect(rowTicksFor(0, 0.1)).toBe(1); // degenerate input floors at 1
   });
 });
 
@@ -105,9 +110,7 @@ describe('market profile analytics', () => {
   const t0 = istStringToUtcSeconds('2024-01-15 09:15:00');
 
   it('records per-period detail and a developing POC track', () => {
-    const bars = [
-      bar(t0, 100, 104), bar(t0 + 1800, 102, 106), bar(t0 + 3600, 101, 105),
-    ];
+    const bars = [bar(t0, 100, 104), bar(t0 + 1800, 102, 106), bar(t0 + 3600, 101, 105)];
     const s = computeMarketProfile(bars, { tickSize: 1, blockMinutes: 30 }).sessions[0];
     expect(s.periodDetail.map((p) => p.letter)).toEqual(['A', 'B', 'C']);
     expect(s.periodDetail[1]).toMatchObject({ high: 106, low: 102 });
@@ -118,8 +121,8 @@ describe('market profile analytics', () => {
 
   it('reports range extension beyond the initial balance', () => {
     const bars = [
-      bar(t0, 100, 105),            // IB (single period)
-      bar(t0 + 1800, 104, 112),     // extends up past 105
+      bar(t0, 100, 105), // IB (single period)
+      bar(t0 + 1800, 104, 112), // extends up past 105
     ];
     const s = computeMarketProfile(bars, { tickSize: 1, blockMinutes: 30, initialBalancePeriods: 1 }).sessions[0];
     expect(s.initialBalance).toEqual({ high: 105, low: 100 });
@@ -134,7 +137,9 @@ describe('market profile analytics', () => {
       bar(istStringToUtcSeconds('2024-01-15 09:45:00'), 101, 103),
     ];
     const s = computeMarketProfile(bars, {
-      tickSize: 1, blockMinutes: 30, window: TRADING_HOURS['india'],
+      tickSize: 1,
+      blockMinutes: 30,
+      window: TRADING_HOURS['india'],
     }).sessions[0];
     // The 08:00 bar is outside the window and must not become period A.
     expect(s.startTime).toBe(istStringToUtcSeconds('2024-01-15 09:15:00'));
@@ -156,10 +161,7 @@ describe('market profile analytics', () => {
 
   it('promotes a run of single prints to a tail', () => {
     // One lone period at the top, a fat body below.
-    const bars = [
-      bar(t0, 100, 110),
-      bar(t0 + 1800, 100, 104), bar(t0 + 3600, 100, 104), bar(t0 + 5400, 100, 104),
-    ];
+    const bars = [bar(t0, 100, 110), bar(t0 + 1800, 100, 104), bar(t0 + 3600, 100, 104), bar(t0 + 5400, 100, 104)];
     const s = computeMarketProfile(bars, { tickSize: 1, blockMinutes: 30, tailEdges: 3 }).sessions[0];
     expect(s.sellingTail).not.toBeNull();
     expect(s.sellingTail?.high).toBe(110);

@@ -7,14 +7,18 @@ import { addComparison } from '../src/compare/controller';
 
 const T = 1700000000;
 const bar = (time: number, close = 100, volume = 10, oi?: number): Bar => ({
-  time: T + time, open: close - 1, high: close + 2, low: close - 2, close, volume,
+  time: T + time,
+  open: close - 1,
+  high: close + 2,
+  low: close - 2,
+  close,
+  volume,
   ...(oi === undefined ? {} : { oi }),
 });
 const end = (seconds: number) => (value: Bar) => value.time + seconds;
 function loaded(data: Bar[]) {
   const doc = fakeDocument();
-  const chart = new Chart(doc.createElement('div'), { document: doc,
-    raf: { schedule: () => 0 }, pixelRatio: () => 1, shortcuts: false });
+  const chart = new Chart(doc.createElement('div'), { document: doc, raf: { schedule: () => 0 }, pixelRatio: () => 1, shortcuts: false });
   chart.applySize(800, 600);
   const series = chart.addSeries('candlestick');
   series.setData(data);
@@ -45,7 +49,8 @@ describe('availability-time replay', () => {
     const b = new ReplayController(slow.chart, { timing: { barEndTime: end(300) }, startTime: T + 120 });
     expect(fast.series.getData()).toHaveLength(2);
     expect(slow.series.getData()).toHaveLength(0);
-    a.seekTime(T + 300); b.seekTime(T + 300);
+    a.seekTime(T + 300);
+    b.seekTime(T + 300);
     expect(fast.series.getData()).toHaveLength(5);
     expect(slow.series.getData()).toHaveLength(1);
   });
@@ -66,8 +71,7 @@ describe('availability-time replay', () => {
     const data: Bar[] = [{ time: T, open: 100, high: 106, low: 98, close: 104, volume: 1000, oi: 90 }, bar(300, 1100)];
     const subs = [bar(0, 101, 10, 0), bar(60, 103, 20, 7), bar(120, 102, 30)];
     const { chart, series } = loaded(data);
-    const replay = new ReplayController(chart, { timing: { barEndTime: end(300), subBarEndTime: end(60) },
-      subBars: subs, startTime: T + 60 });
+    const replay = new ReplayController(chart, { timing: { barEndTime: end(300), subBarEndTime: end(60) }, subBars: subs, startTime: T + 60 });
     expect(replay.state()).toMatchObject({ index: 0, subIndex: 0, subSteps: 4 });
     expect(series.getData()).toEqual([subs[0]]);
     replay.seekTime(T + 120);
@@ -94,8 +98,7 @@ describe('availability-time replay', () => {
       { time: T + 120, open: 104.2, high: 104.3, low: 102.5, close: 103.1, volume: 30 },
     ];
     const { chart, series } = loaded(data);
-    const replay = new ReplayController(chart, { timing: { barEndTime: end(300), subBarEndTime: end(60) },
-      subBars: subs, startTime: T + 60 });
+    const replay = new ReplayController(chart, { timing: { barEndTime: end(300), subBarEndTime: end(60) }, subBars: subs, startTime: T + 60 });
     const seen: Bar[] = [];
     for (const at of [T + 60, T + 120, T + 180, T + 300]) {
       replay.seekTime(at);
@@ -119,8 +122,11 @@ describe('availability-time replay', () => {
   it('ignores finer bars crossing a bucket and does not stretch them over a history gap', () => {
     const data = [bar(0), bar(900)];
     const { chart, series } = loaded(data);
-    const replay = new ReplayController(chart, { timing: { barEndTime: end(300), subBarEndTime: end(120) },
-      subBars: [bar(240, 99.5), bar(600, 100.5), bar(900, 101)], startTime: T + 299 });
+    const replay = new ReplayController(chart, {
+      timing: { barEndTime: end(300), subBarEndTime: end(120) },
+      subBars: [bar(240, 99.5), bar(600, 100.5), bar(900, 101)],
+      startTime: T + 299,
+    });
     expect(series.getData()).toEqual([]);
     expect(replay.timePoints()).toEqual([T + 300, T + 1020, T + 1200]);
     replay.seekTime(T + 800);
@@ -131,8 +137,11 @@ describe('availability-time replay', () => {
 
   it('withholds incomplete finer prefixes and keeps absent OI absent', () => {
     const { chart, series } = loaded([{ time: T, open: 100, high: 106, low: 98, close: 104, volume: 1000, oi: 90 }, bar(300, 1100)]);
-    const replay = new ReplayController(chart, { timing: { barEndTime: end(300), subBarEndTime: end(60) },
-      subBars: [bar(0, 101), bar(120, 800), bar(360, 900)], startTime: T + 240 });
+    const replay = new ReplayController(chart, {
+      timing: { barEndTime: end(300), subBarEndTime: end(60) },
+      subBars: [bar(0, 101), bar(120, 800), bar(360, 900)],
+      startTime: T + 240,
+    });
     expect(series.getData()[0]).toMatchObject({ close: 101, high: 103 });
     expect(series.getData()[0]).not.toHaveProperty('oi');
     expect(replay.timePoints()).toEqual([T + 60, T + 300, T + 600]);
@@ -147,10 +156,13 @@ describe('availability-time replay', () => {
     follower.setData(data);
     const comparison = addComparison(chart, { symbol: 'ALT', bars: data });
     const frames: { primary: number; follower: number; comparison: boolean }[] = [];
-    const replay = new ReplayController(chart, { series: [series, follower],
-      timing: { barEndTime: end(300), subBarEndTime: end(60) }, subBars: [bar(0, 101)], startTime: T,
-      onFrame: () => frames.push({ primary: series.getData().length, follower: follower.getData().length,
-        comparison: comparison.barAt(T) !== null }) });
+    const replay = new ReplayController(chart, {
+      series: [series, follower],
+      timing: { barEndTime: end(300), subBarEndTime: end(60) },
+      subBars: [bar(0, 101)],
+      startTime: T,
+      onFrame: () => frames.push({ primary: series.getData().length, follower: follower.getData().length, comparison: comparison.barAt(T) !== null }),
+    });
     expect(frames[frames.length - 1]).toEqual({ primary: 0, follower: 0, comparison: false });
     replay.seekTime(T + 60);
     expect(frames[frames.length - 1]).toEqual({ primary: 1, follower: 0, comparison: false });
@@ -164,12 +176,15 @@ describe('availability-time replay', () => {
   it('prepares without changing data and restores its original viewport on stop', () => {
     const data = [bar(0), bar(300)];
     const { chart, series } = loaded(data);
-    chart.timeScale.setBarSpacing(9); chart.timeScale.setRightOffset(4);
+    chart.timeScale.setBarSpacing(9);
+    chart.timeScale.setRightOffset(4);
     const replay = new ReplayController(chart, { timing: { barEndTime: end(300) }, autoStart: false });
     expect(series.getData()).toEqual(data);
     replay.seekTime(T + 300);
-    chart.timeScale.setBarSpacing(12); chart.timeScale.setRightOffset(0);
-    replay.stop(); replay.stop();
+    chart.timeScale.setBarSpacing(12);
+    chart.timeScale.setRightOffset(0);
+    replay.stop();
+    replay.stop();
     expect(series.getData()).toEqual(data);
     expect(chart.timeScale.barSpacing).toBe(9);
     expect(chart.timeScale.rightOffset).toBe(4);
@@ -179,22 +194,41 @@ describe('availability-time replay', () => {
 
   it('steps over observations, seeks complete bars and drives them with the existing playback clock', () => {
     const { chart } = loaded([bar(0, 200), bar(300, 300)]);
-    let now = 0, tick: (() => void) | undefined, cancelled = 0;
-    const replay = new ReplayController(chart, { timing: { barEndTime: end(300), subBarEndTime: end(60) },
-      subBars: [bar(0), bar(60), bar(300)], startTime: T, now: () => now,
-      scheduler: callback => { tick = callback; return () => { cancelled++; }; } });
-    replay.step(); expect(replay.time()).toBe(T + 60);
-    replay.step(); expect(replay.time()).toBe(T + 120);
-    replay.stepBack(); expect(replay.time()).toBe(T + 60);
-    replay.seek(0); expect(replay.time()).toBe(T + 300);
+    let now = 0,
+      tick: (() => void) | undefined,
+      cancelled = 0;
+    const replay = new ReplayController(chart, {
+      timing: { barEndTime: end(300), subBarEndTime: end(60) },
+      subBars: [bar(0), bar(60), bar(300)],
+      startTime: T,
+      now: () => now,
+      scheduler: (callback) => {
+        tick = callback;
+        return () => {
+          cancelled++;
+        };
+      },
+    });
+    replay.step();
+    expect(replay.time()).toBe(T + 60);
+    replay.step();
+    expect(replay.time()).toBe(T + 120);
+    replay.stepBack();
+    expect(replay.time()).toBe(T + 60);
+    replay.seek(0);
+    expect(replay.time()).toBe(T + 300);
     replay.play({ speed: 2 });
-    now = 500; tick!(); expect(replay.time()).toBe(T + 360);
-    now = 1000; tick!(); expect(replay.time()).toBe(T + 600);
+    now = 500;
+    tick!();
+    expect(replay.time()).toBe(T + 360);
+    now = 1000;
+    tick!();
+    expect(replay.time()).toBe(T + 600);
     expect(replay.state().playing).toBe(false);
     expect(cancelled).toBe(1);
   });
 
-  it.each([NaN, Infinity, T - 1, T + 601])('rejects invalid/overlapping end %s before changing the chart', value => {
+  it.each([NaN, Infinity, T - 1, T + 601])('rejects invalid/overlapping end %s before changing the chart', (value) => {
     const data = [bar(0), bar(300)];
     const { chart, series } = loaded(data);
     expect(() => new ReplayController(chart, { timing: { barEndTime: () => value } })).toThrow(/replay.*time/i);
@@ -214,14 +248,16 @@ describe('availability-time replay', () => {
 
   it('accepts explicitly close-stamped bars and an empty history', () => {
     const { chart, series } = loaded([bar(0), bar(300)]);
-    const replay = new ReplayController(chart, { timing: { barEndTime: value => value.time }, startTime: T });
+    const replay = new ReplayController(chart, { timing: { barEndTime: (value) => value.time }, startTime: T });
     expect(series.getData()).toHaveLength(1);
     expect(() => replay.seekTime(NaN)).toThrow(/time/);
     const empty = loaded([]);
     const blank = new ReplayController(empty.chart, { timing: { barEndTime: end(60) }, startTime: T });
     expect(blank.state().bar).toBeNull();
     expect(blank.timePoints()).toEqual([]);
-    blank.play(); blank.step(); blank.stop();
+    blank.play();
+    blank.step();
+    blank.stop();
     expect(empty.series.getData()).toEqual([]);
   });
 });

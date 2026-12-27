@@ -34,8 +34,16 @@ const bars = (n = 300): Bar[] =>
 function priced(): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(1200, 800);
   chart.addSeries('candlestick').setData(bars());
@@ -45,14 +53,20 @@ function priced(): Chart {
 
 /** A study on its own pane, spanning a fraction of a point like a percentage. */
 registerIndicator({
-  id: 'agree-percent', name: 'Percent (test)', placement: 'pane', inputs: [],
+  id: 'agree-percent',
+  name: 'Percent (test)',
+  placement: 'pane',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'v' }],
   calc: (b) => ({ v: b.map((_, i) => 0.05 + (i % 120) / 100) }),
 });
 
 /** An overlay, drawn against the price axis, so it is a price. */
 registerIndicator({
-  id: 'agree-overlay', name: 'Overlay (test)', placement: 'onchart', inputs: [],
+  id: 'agree-overlay',
+  name: 'Overlay (test)',
+  placement: 'onchart',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'v' }],
   calc: (b) => ({ v: b.map((x) => x.close) }),
 });
@@ -118,7 +132,10 @@ describe('the legend prints what the axis prints', () => {
     const chart = priced();
     const before = chart.panes().length;
     registerIndicator({
-      id: 'agree-volume', name: 'Volume (test)', placement: 'pane', inputs: [],
+      id: 'agree-volume',
+      name: 'Volume (test)',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.volume ?? 0) }),
     });

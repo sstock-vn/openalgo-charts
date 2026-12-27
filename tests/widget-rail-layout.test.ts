@@ -14,17 +14,26 @@ beforeAll(ensureWindowGlobal);
 
 const DAY = 86400;
 const T0 = 1700000000;
-const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 + i * DAY, open: 99, high: 102, low: 98, close: 100, volume: 1000 }));
+const bars = (n: number): Bar[] =>
+  Array.from({ length: n }, (_, i) => ({ time: T0 + i * DAY, open: 99, high: 102, low: 98, close: 100, volume: 1000 }));
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(rail: RailOptions | undefined, extra: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...(rail === undefined ? {} : { rail }),
     ...extra,
   });
@@ -54,11 +63,13 @@ describe('rail layout', () => {
   });
 
   it('builds the host groups in the host order, each a button with its tools', () => {
-    const { rail } = make({ groups: [
-      { id: 'b', title: 'B', items: [{ head: 'B' }, { tool: 'fib-retracement' }] },
-      { id: 'a', title: 'A', items: [{ tool: 'trend-line' }, { tool: 'ray' }, { tool: 'no-such-tool' }] },
-      { id: 'empty', title: 'Empty', items: [{ tool: 'no-such-tool' }] },
-    ] });
+    const { rail } = make({
+      groups: [
+        { id: 'b', title: 'B', items: [{ head: 'B' }, { tool: 'fib-retracement' }] },
+        { id: 'a', title: 'A', items: [{ tool: 'trend-line' }, { tool: 'ray' }, { tool: 'no-such-tool' }] },
+        { id: 'empty', title: 'Empty', items: [{ tool: 'no-such-tool' }] },
+      ],
+    });
     const groups = rail.querySelectorAll('.oac-rail__group');
     expect(groups.map((b) => b.dataset.group)).toEqual(['b', 'a']);
     expect(groups[1]!.dataset.tools).toBe('trend-line,ray');
@@ -130,7 +141,7 @@ describe('rail look', () => {
     expect(rail.querySelector('.oac-rail__sep--cursor')).not.toBeNull();
   });
 
-  it('look sets the rail\'s custom properties', () => {
+  it("look sets the rail's custom properties", () => {
     const { rail } = make({ look: { background: '#ffffff', activeBackground: '#f0f3fa', activeColor: '#131722', activeBorder: 'transparent' } });
     expect(prop(rail, '--oac-rail-bg')).toBe('#ffffff');
     expect(prop(rail, '--oac-rail-on-bg')).toBe('#f0f3fa');
@@ -160,4 +171,3 @@ describe('rail look', () => {
     expect(WIDGET_CSS).toMatch(/\.oac-rail--strip \.oac-rail__btn\[aria-expanded="true"\] \.oac-rail__chev > svg \{ transform: rotate\(180deg\); \}/);
   });
 });
-

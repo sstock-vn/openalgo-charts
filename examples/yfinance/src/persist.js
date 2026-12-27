@@ -76,22 +76,40 @@ export class LayoutError extends Error {
 const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function layoutRequest(value) {
-  if (!isRecord(value) || typeof value.symbol !== 'string' || !value.symbol.trim()
-    || !referenceSupports(value.interval, value.symbol) || !PERIODS.includes(value.period)
-    || (value.session !== undefined && !SESSIONS.includes(value.session))) return null;
-  return { symbol: value.symbol.trim(), interval: value.interval, period: value.period,
-    ...(value.session === 'extended' ? { session: 'extended' } : {}) };
+  if (
+    !isRecord(value) ||
+    typeof value.symbol !== 'string' ||
+    !value.symbol.trim() ||
+    !referenceSupports(value.interval, value.symbol) ||
+    !PERIODS.includes(value.period) ||
+    (value.session !== undefined && !SESSIONS.includes(value.session))
+  )
+    return null;
+  return {
+    symbol: value.symbol.trim(),
+    interval: value.interval,
+    period: value.period,
+    ...(value.session === 'extended' ? { session: 'extended' } : {}),
+  };
 }
 
 /** The request as saved: the session only when it is not the default. */
-export const savedRequest = r => ({ symbol: r.symbol, interval: r.interval, period: r.period,
-  ...(sessionOf(r) === 'extended' ? { session: 'extended' } : {}) });
+export const savedRequest = (r) => ({
+  symbol: r.symbol,
+  interval: r.interval,
+  period: r.period,
+  ...(sessionOf(r) === 'extended' ? { session: 'extended' } : {}),
+});
 
 function validTimezone(value) {
   if (typeof value !== 'string' || !value) return false;
   if (engine.isValidTimezone) return engine.isValidTimezone(value);
-  try { new Intl.DateTimeFormat('en', { timeZone: value }); return true; }
-  catch { return false; }
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Read only host selection fields, before any controls or history are changed. */
@@ -110,7 +128,7 @@ export function primaryLayoutSelection(doc) {
     }
   }
   const { chartType, timezone } = doc;
-  if (chartType !== undefined && !CHART_TYPES.some(type => type.v === chartType)) {
+  if (chartType !== undefined && !CHART_TYPES.some((type) => type.v === chartType)) {
     throw new LayoutError('unsupported primary chart type');
   }
   // A layout from before the box settings dialogs names a box mode instead.
@@ -218,9 +236,8 @@ let memoryLayout = null;
 /** The text last persisted, so a save with nothing new in it writes nothing. */
 let lastWritten = null;
 
-const isQuotaError = (e) => Boolean(e) && (
-  e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014
-);
+const isQuotaError = (e) =>
+  Boolean(e) && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
 
 /** Every key set aside for `name`, oldest first. */
 export function quarantinedKeys(name = 'layout') {
@@ -257,7 +274,9 @@ export function quarantine(key, raw, reason, name = 'layout') {
     // Quota. The copy could not be kept; the original still goes, or the
     // page reports the same fault on every load.
   }
-  try { localStorage.removeItem(key); } catch (_) {}
+  try {
+    localStorage.removeItem(key);
+  } catch (_) {}
   const why = reason instanceof Error ? reason.message : String(reason);
   toast('error', `The saved layout could not be read (${why}). It was set aside as "${qkey}" rather than deleted.`);
   return qkey;
@@ -271,7 +290,11 @@ export function quarantine(key, raw, reason, name = 'layout') {
 export function readLayout() {
   if (memoryLayout) return memoryLayout;
   let raw = null;
-  try { raw = localStorage.getItem(LAYOUT_KEY); } catch (_) { return null; }
+  try {
+    raw = localStorage.getItem(LAYOUT_KEY);
+  } catch (_) {
+    return null;
+  }
   if (raw === null) return null;
   try {
     return upgradeLayout(JSON.parse(raw));
@@ -303,9 +326,12 @@ export function writeLayout(doc, { retryStorage = false } = {}) {
       return 'stored';
     } catch (e) {
       if (!memoryOnly) {
-        toast('error', isQuotaError(e)
-          ? 'Browser storage is full. The layout is kept in memory for this session only; clear some site data and press Save.'
-          : `Browser storage is unavailable (${e && e.message ? e.message : e}). The layout is kept in memory for this session only.`);
+        toast(
+          'error',
+          isQuotaError(e)
+            ? 'Browser storage is full. The layout is kept in memory for this session only; clear some site data and press Save.'
+            : `Browser storage is unavailable (${e && e.message ? e.message : e}). The layout is kept in memory for this session only.`,
+        );
       }
       memoryOnly = true;
     }
@@ -326,7 +352,11 @@ export const storageDegraded = () => memoryOnly;
  */
 export function migrateStorage() {
   let legacy = null;
-  try { legacy = localStorage.getItem(LEGACY_LAYOUT_KEY); } catch (_) { return false; }
+  try {
+    legacy = localStorage.getItem(LEGACY_LAYOUT_KEY);
+  } catch (_) {
+    return false;
+  }
   if (legacy === null) return false;
   try {
     if (localStorage.getItem(LAYOUT_KEY) === null) {
@@ -335,7 +365,7 @@ export function migrateStorage() {
     localStorage.removeItem(LEGACY_LAYOUT_KEY);
     return true;
   } catch (e) {
-    if (isQuotaError(e)) return false;   // leave it; the next boot tries again
+    if (isQuotaError(e)) return false; // leave it; the next boot tries again
     quarantine(LEGACY_LAYOUT_KEY, legacy, e);
     return false;
   }
@@ -352,8 +382,7 @@ export function migrateStorage() {
  * the symbol and the feed), so they ride alongside `dataset`.
  */
 export function layoutSnapshot() {
-  const measuredWidth = app.chart2
-    ? 100 * el('pane2').getBoundingClientRect().width / el('split').getBoundingClientRect().width : 0;
+  const measuredWidth = app.chart2 ? (100 * el('pane2').getBoundingClientRect().width) / el('split').getBoundingClientRect().width : 0;
   return {
     schema: LAYOUT_SCHEMA,
     ...app.chart.getState(),
@@ -370,17 +399,19 @@ export function layoutSnapshot() {
     inspection: app.inspection1?.dock.state() || app.inspectionState1,
     focusPane: app.focusPane === 2 && app.chart2 ? 2 : 1,
     linkOptions: app.linkGroup?.options(),
-    secondary: app.chart2 ? {
-      request: savedRequest(app.p2),
-      chartType: app.p2.chartType || 'candlestick',
-      transforms: app.p2.transforms || {},
-      legendIconSize: normalizeLegendIconSize(app.chart2.legendIconSize?.()),
-      volumeSettings: volumeSettings(2),
-      inspection: app.inspection2?.dock.state() || app.inspectionState2,
-      ...comparisonSnapshot(2),
-      state: app.chart2.getState(),
-      width: parseFloat(el('pane2').style.flexBasis) || (Number.isFinite(measuredWidth) && measuredWidth > 0 ? measuredWidth : 50),
-    } : undefined,
+    secondary: app.chart2
+      ? {
+          request: savedRequest(app.p2),
+          chartType: app.p2.chartType || 'candlestick',
+          transforms: app.p2.transforms || {},
+          legendIconSize: normalizeLegendIconSize(app.chart2.legendIconSize?.()),
+          volumeSettings: volumeSettings(2),
+          inspection: app.inspection2?.dock.state() || app.inspectionState2,
+          ...comparisonSnapshot(2),
+          state: app.chart2.getState(),
+          width: parseFloat(el('pane2').style.flexBasis) || (Number.isFinite(measuredWidth) && measuredWidth > 0 ? measuredWidth : 50),
+        }
+      : undefined,
   };
 }
 
@@ -407,8 +438,11 @@ export function stripView(doc) {
 
 /** The symbol a layout was captured on, or null when it cannot say. */
 function layoutSymbol(doc) {
-  try { return primaryLayoutSelection(doc).request?.symbol ?? null; }
-  catch (_) { return null; }
+  try {
+    return primaryLayoutSelection(doc).request?.symbol ?? null;
+  } catch (_) {
+    return null;
+  }
 }
 
 /**
@@ -442,7 +476,7 @@ function applyLayoutNow(doc, { keepView = true, replaceComparisons = true } = {}
   }
   // Mirror the restored indicators into our own spec list so a later chart
   // rebuild (type switch / reload) keeps them.
-  app.activeIndicators = (state.indicators || []).map(study => ({ ...study, settings: { ...study.settings } }));
+  app.activeIndicators = (state.indicators || []).map((study) => ({ ...study, settings: { ...study.settings } }));
   for (const study of app.activeIndicators) restoreReferenceTimeframe(study.settings?.timeframe);
   const report = app.chart.restoreState(state);
   if (!report.applied) {
@@ -451,7 +485,7 @@ function applyLayoutNow(doc, { keepView = true, replaceComparisons = true } = {}
   }
   app.inspectionState1 = state.inspection || { panel: null, width: 300 };
   app.inspection1?.dock.restore(app.inspectionState1);
-  syncTimezoneFromChart();   // the saved zone is the engine's to apply, ours to remember
+  syncTimezoneFromChart(); // the saved zone is the engine's to apply, ours to remember
   restorePrimaryStyle(app.chart, state);
   app.chart.setLegendIconSize?.(normalizeLegendIconSize(state.legendIconSize));
   // The engine restores drawings before alerts. A second drawing restore
@@ -470,7 +504,7 @@ function applyLayoutNow(doc, { keepView = true, replaceComparisons = true } = {}
     }
     if (links.whenMissing === 'nearest' || links.whenMissing === 'hide') options.whenMissing = links.whenMissing;
     app.linkGroup?.setOptions({ symbol: false, interval: false });
-    report.secondaryReady = Promise.resolve(app.restoreSecondary(state.secondary, state.focusPane)).then(restored => {
+    report.secondaryReady = Promise.resolve(app.restoreSecondary(state.secondary, state.focusPane)).then((restored) => {
       if (!restored || app.chart !== primary || datasetKey(app.req) !== primaryRequest) return false;
       // Opening the split resizes the primary chart after its state was applied.
       // Restore its logical window once both chart boxes have settled.
@@ -509,7 +543,21 @@ export function persistLayoutNow(opts) {
 export function autosave() {
   // Not while replaying: the chart is showing a prefix of the session and a
   // viewport captured over it would restore the user into a truncated chart.
-  if (!app.chart || app.workspaceLoading || app.applyingTemplate || app.replay || app.replayPicking || app.replayLoading || app.loading || app.loadFailed || app.loading2 || app.loadFailed2 || app.restoringSecondary || app.chartSettingsEditing) return;
+  if (
+    !app.chart ||
+    app.workspaceLoading ||
+    app.applyingTemplate ||
+    app.replay ||
+    app.replayPicking ||
+    app.replayLoading ||
+    app.loading ||
+    app.loadFailed ||
+    app.loading2 ||
+    app.loadFailed2 ||
+    app.restoringSecondary ||
+    app.chartSettingsEditing
+  )
+    return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flushAutosave, SAVE_DEBOUNCE_MS);
 }
@@ -519,7 +567,21 @@ export function flushAutosave() {
   if (!saveTimer) return;
   clearTimeout(saveTimer);
   saveTimer = 0;
-  if (app.chart && !app.workspaceLoading && !app.applyingTemplate && !app.replay && !app.replayPicking && !app.replayLoading && !app.loading && !app.loadFailed && !app.loading2 && !app.loadFailed2 && !app.restoringSecondary && !app.chartSettingsEditing) persistLayoutNow();
+  if (
+    app.chart &&
+    !app.workspaceLoading &&
+    !app.applyingTemplate &&
+    !app.replay &&
+    !app.replayPicking &&
+    !app.replayLoading &&
+    !app.loading &&
+    !app.loadFailed &&
+    !app.loading2 &&
+    !app.loadFailed2 &&
+    !app.restoringSecondary &&
+    !app.chartSettingsEditing
+  )
+    persistLayoutNow();
 }
 
 // ── files ──────────────────────────────────────────────────────────────
@@ -554,8 +616,14 @@ const withoutPolicy = (d) => {
 export function untrustedDrawings(state) {
   if (!isRecord(state) || state.drawings === undefined) return state;
   const { drawings } = state;
-  return { ...state, drawings: Array.isArray(drawings) ? drawings.map(withoutPolicy)
-    : isRecord(drawings) && Array.isArray(drawings.drawings) ? { ...drawings, drawings: drawings.drawings.map(withoutPolicy) } : drawings };
+  return {
+    ...state,
+    drawings: Array.isArray(drawings)
+      ? drawings.map(withoutPolicy)
+      : isRecord(drawings) && Array.isArray(drawings.drawings)
+        ? { ...drawings, drawings: drawings.drawings.map(withoutPolicy) }
+        : drawings,
+  };
 }
 
 /**
@@ -574,10 +642,15 @@ export function untrustedStudies(state) {
 /** Parse and upgrade a file body. Throws `LayoutError` (or a JSON error) for anything that is not a layout. */
 export function parseLayoutFile(text) {
   let parsed;
-  try { parsed = JSON.parse(text); } catch (e) { throw new LayoutError('not JSON: ' + e.message); }
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    throw new LayoutError('not JSON: ' + e.message);
+  }
   const doc = untrustedStudies(untrustedDrawings(upgradeLayout(isRecord(parsed) && isRecord(parsed.layout) ? parsed.layout : parsed)));
   return isRecord(doc.secondary?.state)
-    ? { ...doc, secondary: { ...doc.secondary, state: untrustedStudies(untrustedDrawings(doc.secondary.state)) } } : doc;
+    ? { ...doc, secondary: { ...doc.secondary, state: untrustedStudies(untrustedDrawings(doc.secondary.state)) } }
+    : doc;
 }
 
 /**
@@ -614,9 +687,12 @@ export async function importLayoutFile(file) {
   }
   const report = applyLayout(keepHostStudy(app.chart, doc), { keepView: doc.dataset === datasetKey(app.req), replaceComparisons: true });
   if (!report.applied) return false;
-  if (report.secondaryReady && !await report.secondaryReady) return false;
+  if (report.secondaryReady && !(await report.secondaryReady)) return false;
   persistLayoutNow();
-  toast('success', `Layout imported: ${plural(report.indicators, 'indicator')}, ${plural((doc.drawings && doc.drawings.drawings || []).length, 'drawing')}.`);
+  toast(
+    'success',
+    `Layout imported: ${plural(report.indicators, 'indicator')}, ${plural(((doc.drawings && doc.drawings.drawings) || []).length, 'drawing')}.`,
+  );
   return true;
 }
 
@@ -630,33 +706,53 @@ export function initPersist(a) {
   readLayout();
   // What is stored now is the baseline for "has anything changed": without
   // this the first autosave after a reload rewrites an identical document.
-  try { lastWritten = localStorage.getItem(LAYOUT_KEY); } catch (_) {}
+  try {
+    lastWritten = localStorage.getItem(LAYOUT_KEY);
+  } catch (_) {}
   el('lsave').addEventListener('click', () => {
     if (!app.chart) return;
-    if (app.workspaceCatalog?.currentId && app.saveNamedLayout) { app.saveNamedLayout(); return; }
+    if (app.workspaceCatalog?.currentId && app.saveNamedLayout) {
+      app.saveNamedLayout();
+      return;
+    }
     const did = persistLayoutNow({ retryStorage: true });
-    el('status').textContent = did === 'memory'
-      ? 'layout kept in memory only (storage refused the write)'
-      : `layout saved · ${plural(app.chart.indicators().length, 'indicator')}`;
+    el('status').textContent =
+      did === 'memory'
+        ? 'layout kept in memory only (storage refused the write)'
+        : `layout saved · ${plural(app.chart.indicators().length, 'indicator')}`;
     // The readout is overwritten by the next thing that happens; a save is
     // worth a notice that stays long enough to be read.
     if (did !== 'memory') toast('success', 'Layout saved');
   });
   el('lload').addEventListener('click', () => {
     const doc = app.chart ? readLayout() : null;
-    if (!doc) { el('status').textContent = 'no saved layout'; toast('error', 'No saved layout'); return; }
+    if (!doc) {
+      el('status').textContent = 'no saved layout';
+      toast('error', 'No saved layout');
+      return;
+    }
     const report = applyLayout(keepHostStudy(app.chart, doc), { keepView: true, replaceComparisons: true });
     // applyLayout has already raised the toast for a refused document.
-    if (!report.applied) { el('status').textContent = 'restore failed: ' + report.reason; return; }
+    if (!report.applied) {
+      el('status').textContent = 'restore failed: ' + report.reason;
+      return;
+    }
     el('status').textContent = `layout restored · ${plural(report.indicators, 'indicator')} · ${plural(report.series.length, 'series descriptor')}`;
   });
   // The file buttons are optional markup: a page without them still saves.
   const exp = el('lexport');
-  if (exp) exp.addEventListener('click', () => { const f = downloadLayout(); if (f) el('status').textContent = 'layout exported as ' + f; });
+  if (exp)
+    exp.addEventListener('click', () => {
+      const f = downloadLayout();
+      if (f) el('status').textContent = 'layout exported as ' + f;
+    });
   const imp = el('limport');
   const picker = el('limport-file');
   if (imp && picker) {
-    imp.addEventListener('click', () => { picker.value = ''; picker.click(); });
+    imp.addEventListener('click', () => {
+      picker.value = '';
+      picker.click();
+    });
     picker.addEventListener('change', () => {
       const f = picker.files && picker.files[0];
       if (f) importLayoutFile(f);

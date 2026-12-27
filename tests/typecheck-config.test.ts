@@ -14,9 +14,16 @@ import { describe, expect, it } from 'vitest';
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, '$1');
 
 const parse = (config: string): ts.ParsedCommandLine => {
-  const parsed = ts.getParsedCommandLineOfConfigFile(`${ROOT}${config}`, {}, {
-    ...ts.sys, onUnRecoverableConfigFileDiagnostic: (d) => { throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n')); },
-  });
+  const parsed = ts.getParsedCommandLineOfConfigFile(
+    `${ROOT}${config}`,
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: (d) => {
+        throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n'));
+      },
+    },
+  );
   if (parsed === undefined || parsed.errors.length > 0) throw new Error(`${config} did not parse`);
   return parsed;
 };
@@ -34,8 +41,7 @@ describe('the TypeScript configurations', () => {
 
   it('turn off exactly those two flags for the tests, over no source file', () => {
     const keys = new Set([...Object.keys(main.options), ...Object.keys(tests.options)]);
-    const differ = [...keys].filter((k) => k !== 'configFilePath'
-      && JSON.stringify(main.options[k]) !== JSON.stringify(tests.options[k]));
+    const differ = [...keys].filter((k) => k !== 'configFilePath' && JSON.stringify(main.options[k]) !== JSON.stringify(tests.options[k]));
     expect(differ.sort()).toEqual(['exactOptionalPropertyTypes', 'noUncheckedIndexedAccess']);
     expect(tests.fileNames.length).toBeGreaterThan(0);
     expect(tests.fileNames.filter((f) => !f.startsWith(`${ROOT}tests/`))).toEqual([]);

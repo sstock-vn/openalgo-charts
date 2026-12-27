@@ -12,7 +12,7 @@ export const OpenAlgoChart = defineComponent({
     symbol: { type: String, required: true },
     exchange: { type: String, default: 'NSE' },
     interval: { type: String, default: '5m' },
-    theme: { type: String, default: 'dark', validator: value => value === 'dark' || value === 'light' },
+    theme: { type: String, default: 'dark', validator: (value) => value === 'dark' || value === 'light' },
     /** A DataFeed. Keep it out of deep reactive state, or pass it through markRaw. */
     feed: { type: Object, required: true },
     /** Host the widget (toolbar, rail, dialogs). Read on mount; change it with a new `key`. */
@@ -25,15 +25,22 @@ export const OpenAlgoChart = defineComponent({
   emits: ['ready', 'loaded', 'update:symbol', 'update:interval', 'update:theme'],
   setup(props, { emit, expose }) {
     const container = ref(null);
-    const { chart, widget, series } = useOpenAlgoChart(container, () => props.widget
-      ? {
-          widget: {
-            persist: false, ...props.options,
-            feed: props.feed, symbol: props.symbol, exchange: props.exchange, interval: props.interval,
-            theme: props.theme, lookbackBars: props.lookback,
-          },
-        }
-      : { chart: { ...props.options, theme: props.theme === 'light' ? lightTheme : darkTheme } });
+    const { chart, widget, series } = useOpenAlgoChart(container, () =>
+      props.widget
+        ? {
+            widget: {
+              persist: false,
+              ...props.options,
+              feed: props.feed,
+              symbol: props.symbol,
+              exchange: props.exchange,
+              interval: props.interval,
+              theme: props.theme,
+              lookbackBars: props.lookback,
+            },
+          }
+        : { chart: { ...props.options, theme: props.theme === 'light' ? lightTheme : darkTheme } },
+    );
 
     // The chart, once, as soon as it exists. The widget's own controls change
     // the symbol, interval and theme too; reporting them as update events is
@@ -46,7 +53,7 @@ export const OpenAlgoChart = defineComponent({
         w.on('symbol', ({ symbol }) => emit('update:symbol', symbol));
         w.on('interval', ({ interval }) => emit('update:interval', interval));
         w.on('theme', ({ theme }) => emit('update:theme', theme));
-        w.on('data', payload => emit('loaded', payload));
+        w.on('data', (payload) => emit('loaded', payload));
       }
       emit('ready', { chart: c, widget: w, series: series.value });
     });
@@ -55,7 +62,8 @@ export const OpenAlgoChart = defineComponent({
     // prop change would drop the viewport, the studies and every drawing.
     let generation = 0;
     async function load() {
-      const c = chart.value, s = series.value;
+      const c = chart.value,
+        s = series.value;
       if (c === null || s === null) return;
       const w = widget.value;
       if (w !== null) {
@@ -87,12 +95,16 @@ export const OpenAlgoChart = defineComponent({
     }
     watch([series, () => props.symbol, () => props.exchange, () => props.interval], load);
 
-    watch(() => props.theme, (theme) => {
-      const w = widget.value;
-      // A change the widget's own theme button made is already applied.
-      if (w !== null) { if (w.theme() !== theme) w.setTheme(theme); }
-      else chart.value?.setTheme(theme === 'light' ? lightTheme : darkTheme);
-    });
+    watch(
+      () => props.theme,
+      (theme) => {
+        const w = widget.value;
+        // A change the widget's own theme button made is already applied.
+        if (w !== null) {
+          if (w.theme() !== theme) w.setTheme(theme);
+        } else chart.value?.setTheme(theme === 'light' ? lightTheme : darkTheme);
+      },
+    );
 
     // A parent holding a template ref on this component reads these. Exposed
     // refs arrive unwrapped, and a shallowRef unwraps to the chart itself.

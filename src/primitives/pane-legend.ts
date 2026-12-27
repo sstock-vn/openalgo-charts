@@ -253,21 +253,26 @@ type Seg =
   | { k: 'dot'; color: string; w: number; gap: number }
   | { k: 'text'; text: string; color: string; bold: boolean; w: number; gap: number };
 
-interface SegmentGroup { parts: Seg[]; priority: number; reading?: boolean }
+interface SegmentGroup {
+  parts: Seg[];
+  priority: number;
+  reading?: boolean;
+}
 const groupWidth = (group: SegmentGroup): number => group.parts.reduce((sum, part) => sum + part.w + part.gap, 0);
 
 /** Fit whole readings; a clipped numeric suffix can look like a different price. */
 function fitGroups(ctx: CanvasRenderingContext2D, groups: SegmentGroup[], title: Seg | undefined, width: number): Seg[] {
-  if (groups.reduce((sum, group) => sum + groupWidth(group), 0) <= width) return groups.flatMap(group => group.parts);
-  const ranked = groups.filter(group => !group.parts.includes(title!)).sort((a, b) => b.priority - a.priority);
+  if (groups.reduce((sum, group) => sum + groupWidth(group), 0) <= width) return groups.flatMap((group) => group.parts);
+  const ranked = groups.filter((group) => !group.parts.includes(title!)).sort((a, b) => b.priority - a.priority);
   if (title?.k === 'text') {
-    const preferred = ranked.find(group => group.reading);
+    const preferred = ranked.find((group) => group.reading);
     const readingWidth = preferred ? groupWidth(preferred) : 0;
     const reserved = readingWidth <= width * 0.75 ? readingWidth : 0;
     const budget = Math.max(0, width - reserved - title.gap);
     if (title.w > budget) {
       const chars = Array.from(title.text);
-      let from = 0, to = chars.length;
+      let from = 0,
+        to = chars.length;
       while (from < to) {
         const mid = Math.ceil((from + to) / 2);
         if (ctx.measureText(chars.slice(0, mid).join('') + '...').width <= budget) from = mid;
@@ -282,9 +287,12 @@ function fitGroups(ctx: CanvasRenderingContext2D, groups: SegmentGroup[], title:
   const kept = new Set<SegmentGroup>();
   for (const group of ranked) {
     const size = groupWidth(group);
-    if (size <= width) { kept.add(group); width -= size; }
+    if (size <= width) {
+      kept.add(group);
+      width -= size;
+    }
   }
-  return groups.filter(group => group.parts.includes(title!) || kept.has(group)).flatMap(group => group.parts);
+  return groups.filter((group) => group.parts.includes(title!) || kept.has(group)).flatMap((group) => group.parts);
 }
 
 /** Each group follows its own default and the instrument's capability. */
@@ -317,7 +325,7 @@ function drawGlyph(
   dpr: number,
   o: PaneLegendOptions,
 ): void {
-  const r = btn * GLYPH * dpr;           // half-extent of the icon box
+  const r = btn * GLYPH * dpr; // half-extent of the icon box
   // The stroke thickens with the button, or a larger icon reads as a fainter
   // one: the same hairline stretched over more area.
   const w = Math.max(1, Math.round((1.4 * btn * dpr) / BTN));
@@ -329,13 +337,17 @@ function drawGlyph(
   ctx.beginPath();
   switch (action) {
     case 'up':
-      ctx.moveTo(cx, cy + r); ctx.lineTo(cx, cy - r);
-      ctx.moveTo(cx - r * 0.62, cy - r * 0.35); ctx.lineTo(cx, cy - r);
+      ctx.moveTo(cx, cy + r);
+      ctx.lineTo(cx, cy - r);
+      ctx.moveTo(cx - r * 0.62, cy - r * 0.35);
+      ctx.lineTo(cx, cy - r);
       ctx.lineTo(cx + r * 0.62, cy - r * 0.35);
       break;
     case 'down':
-      ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
-      ctx.moveTo(cx - r * 0.62, cy + r * 0.35); ctx.lineTo(cx, cy + r);
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx, cy + r);
+      ctx.moveTo(cx - r * 0.62, cy + r * 0.35);
+      ctx.lineTo(cx, cy + r);
       ctx.lineTo(cx + r * 0.62, cy + r * 0.35);
       break;
     case 'hide': {
@@ -347,29 +359,45 @@ function drawGlyph(
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2);
       if (o.hidden === true) {
-        ctx.moveTo(cx - r, cy + r * 0.85); ctx.lineTo(cx + r, cy - r * 0.85);
+        ctx.moveTo(cx - r, cy + r * 0.85);
+        ctx.lineTo(cx + r, cy - r * 0.85);
       }
       break;
     }
     case 'maximize':
       if (o.maximized === true) {
         // restore: inward corner brackets
-        ctx.moveTo(cx - r, cy - r * 0.25); ctx.lineTo(cx - r * 0.25, cy - r * 0.25); ctx.lineTo(cx - r * 0.25, cy - r);
-        ctx.moveTo(cx + r, cy + r * 0.25); ctx.lineTo(cx + r * 0.25, cy + r * 0.25); ctx.lineTo(cx + r * 0.25, cy + r);
+        ctx.moveTo(cx - r, cy - r * 0.25);
+        ctx.lineTo(cx - r * 0.25, cy - r * 0.25);
+        ctx.lineTo(cx - r * 0.25, cy - r);
+        ctx.moveTo(cx + r, cy + r * 0.25);
+        ctx.lineTo(cx + r * 0.25, cy + r * 0.25);
+        ctx.lineTo(cx + r * 0.25, cy + r);
       } else {
         // maximize: four outward corner brackets
-        ctx.moveTo(cx - r, cy - r * 0.4); ctx.lineTo(cx - r, cy - r); ctx.lineTo(cx - r * 0.4, cy - r);
-        ctx.moveTo(cx + r * 0.4, cy - r); ctx.lineTo(cx + r, cy - r); ctx.lineTo(cx + r, cy - r * 0.4);
-        ctx.moveTo(cx + r, cy + r * 0.4); ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx + r * 0.4, cy + r);
-        ctx.moveTo(cx - r * 0.4, cy + r); ctx.lineTo(cx - r, cy + r); ctx.lineTo(cx - r, cy + r * 0.4);
+        ctx.moveTo(cx - r, cy - r * 0.4);
+        ctx.lineTo(cx - r, cy - r);
+        ctx.lineTo(cx - r * 0.4, cy - r);
+        ctx.moveTo(cx + r * 0.4, cy - r);
+        ctx.lineTo(cx + r, cy - r);
+        ctx.lineTo(cx + r, cy - r * 0.4);
+        ctx.moveTo(cx + r, cy + r * 0.4);
+        ctx.lineTo(cx + r, cy + r);
+        ctx.lineTo(cx + r * 0.4, cy + r);
+        ctx.moveTo(cx - r * 0.4, cy + r);
+        ctx.lineTo(cx - r, cy + r);
+        ctx.lineTo(cx - r, cy + r * 0.4);
       }
       break;
     case 'collapse': {
       // A header bar with a chevron under it: pointing up folds the pane into
       // its header, pointing down opens it again.
       const tip = o.collapsed === true ? r * 0.6 : 0;
-      ctx.moveTo(cx - r, cy - r * 0.7); ctx.lineTo(cx + r, cy - r * 0.7);
-      ctx.moveTo(cx - r * 0.6, cy + r * 0.6 - tip); ctx.lineTo(cx, cy + tip); ctx.lineTo(cx + r * 0.6, cy + r * 0.6 - tip);
+      ctx.moveTo(cx - r, cy - r * 0.7);
+      ctx.lineTo(cx + r, cy - r * 0.7);
+      ctx.moveTo(cx - r * 0.6, cy + r * 0.6 - tip);
+      ctx.lineTo(cx, cy + tip);
+      ctx.lineTo(cx + r * 0.6, cy + r * 0.6 - tip);
       break;
     }
     case 'settings': {
@@ -388,9 +416,9 @@ function drawGlyph(
       // A pair of braces, the one mark that reads as "code" without a word.
       // Each is three strokes: a top hook, a middle notch, a bottom hook, so
       // the shape survives at eleven pixels where a curly outline would blur.
-      const x = r * 0.62;                // how far out each brace sits
-      const lip = r * 0.34;              // the horizontal reach of a hook
-      const notch = r * 0.28;            // how far the waist pinches inward
+      const x = r * 0.62; // how far out each brace sits
+      const lip = r * 0.34; // the horizontal reach of a hook
+      const notch = r * 0.28; // how far the waist pinches inward
       // `side` is which brace: -1 is the opening one on the left. Its hooks
       // reach INWARD, toward what it encloses, and its waist pinches OUTWARD,
       // away from it. Getting those two signs the same way round draws the
@@ -409,11 +437,16 @@ function drawGlyph(
     }
     case 'close':
       // Trash: lid, can, and two tick marks.
-      ctx.moveTo(cx - r * 0.8, cy - r * 0.55); ctx.lineTo(cx + r * 0.8, cy - r * 0.55);
-      ctx.moveTo(cx - r * 0.3, cy - r * 0.55); ctx.lineTo(cx - r * 0.3, cy - r * 0.85);
-      ctx.lineTo(cx + r * 0.3, cy - r * 0.85); ctx.lineTo(cx + r * 0.3, cy - r * 0.55);
-      ctx.moveTo(cx - r * 0.6, cy - r * 0.55); ctx.lineTo(cx - r * 0.45, cy + r * 0.85);
-      ctx.lineTo(cx + r * 0.45, cy + r * 0.85); ctx.lineTo(cx + r * 0.6, cy - r * 0.55);
+      ctx.moveTo(cx - r * 0.8, cy - r * 0.55);
+      ctx.lineTo(cx + r * 0.8, cy - r * 0.55);
+      ctx.moveTo(cx - r * 0.3, cy - r * 0.55);
+      ctx.lineTo(cx - r * 0.3, cy - r * 0.85);
+      ctx.lineTo(cx + r * 0.3, cy - r * 0.85);
+      ctx.lineTo(cx + r * 0.3, cy - r * 0.55);
+      ctx.moveTo(cx - r * 0.6, cy - r * 0.55);
+      ctx.lineTo(cx - r * 0.45, cy + r * 0.85);
+      ctx.lineTo(cx + r * 0.45, cy + r * 0.85);
+      ctx.lineTo(cx + r * 0.6, cy - r * 0.55);
       break;
   }
   ctx.stroke();
@@ -436,10 +469,18 @@ export class PaneLegend implements IPrimitive {
     this._opts = { font: 11, left: 8, top: 6, row: 0, ...opts };
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'top'; }
-  public autoscaleInfo(): null { return null; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'top';
+  }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
   /** @internal Chart display policy, kept separate from the row's own options. */
   public setSuppressed(on: boolean): void {
@@ -463,10 +504,16 @@ export class PaneLegend implements IPrimitive {
   /** One reading per plot, each in its own color. */
   public setValues(values: readonly LegendValue[]): void {
     // The lengths match before `every` reads the old list at the new one's indices.
-    const same = values.length === this._values.length
-      && values.every((v, i) => v.text === this._values[i]!.text
-        && v.label === this._values[i]!.label && v.color === this._values[i]!.color
-        && v.field === this._values[i]!.field && v.priority === this._values[i]!.priority);
+    const same =
+      values.length === this._values.length &&
+      values.every(
+        (v, i) =>
+          v.text === this._values[i]!.text &&
+          v.label === this._values[i]!.label &&
+          v.color === this._values[i]!.color &&
+          v.field === this._values[i]!.field &&
+          v.priority === this._values[i]!.priority,
+      );
     if (same) return;
     this._values = values.map((v) => ({ ...v }));
     this._host?.requestUpdate();
@@ -497,7 +544,10 @@ export class PaneLegend implements IPrimitive {
 
   public draw(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext): void {
     const o = this._opts;
-    if (this._suppressed || o.visible === false) { this._clearGeometry(); return; }
+    if (this._suppressed || o.visible === false) {
+      this._clearGeometry();
+      return;
+    }
     const dpr = rc.dpr;
     const f = (o.font ?? 11) * dpr;
     const btn = buttonSize(o);
@@ -671,6 +721,6 @@ export class PaneLegend implements IPrimitive {
  * fold row at all (`ChartOptions.legendHiddenWhileMeasuring`).
  */
 export function paneLivePrimitives(all: readonly IPrimitive[], collapsed: boolean, legendsHidden: boolean): readonly IPrimitive[] {
-  const live = collapsed ? all.filter(p => p instanceof PaneLegend) : all;
-  return legendsHidden ? live.filter(p => !(p instanceof PaneLegend) && !(p instanceof IndicatorLegendToggle)) : live;
+  const live = collapsed ? all.filter((p) => p instanceof PaneLegend) : all;
+  return legendsHidden ? live.filter((p) => !(p instanceof PaneLegend) && !(p instanceof IndicatorLegendToggle)) : live;
 }

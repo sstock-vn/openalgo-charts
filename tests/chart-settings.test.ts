@@ -2,9 +2,14 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Chart } from '../src/core/chart';
 import type { ContextMenuEvent } from '../src/core/chart';
 import {
-  chartSettingsSchema, readChartSettings, applyChartSettings, CHART_TIMEZONES,
-  type ChartSettingsValue, type ChartSettingsValues,
-  type ChartSettingsInput, type ChartSettingsColorPairInput,
+  chartSettingsSchema,
+  readChartSettings,
+  applyChartSettings,
+  CHART_TIMEZONES,
+  type ChartSettingsValue,
+  type ChartSettingsValues,
+  type ChartSettingsInput,
+  type ChartSettingsColorPairInput,
 } from '../src/model/chart-settings';
 import { registerIndicator, type IndicatorInput } from '../src/model/indicator-registry';
 import { PaneLegend } from '../src/primitives/pane-legend';
@@ -22,9 +27,7 @@ const BARS: Bar[] = Array.from({ length: 40 }, (_, i) => {
 });
 
 /** Alternating direction, so both halves of an up/down pair actually draw. */
-const MIXED: Bar[] = BARS.map((b, i) => (i % 2 === 0
-  ? b
-  : { ...b, open: b.close + 0.5, close: b.open }));
+const MIXED: Bar[] = BARS.map((b, i) => (i % 2 === 0 ? b : { ...b, open: b.close + 0.5, close: b.open }));
 
 interface Mounted {
   chart: Chart;
@@ -41,7 +44,13 @@ function mount(type: SeriesType = 'candlestick', withData = true): Mounted {
     pixelRatio: () => 1,
     // Synchronous scheduler: an option that repaints has done so by the time
     // the setter returns, so a test can read the recorded draw ops straight after.
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     shortcuts: false,
     timeNavigator: false,
   });
@@ -51,8 +60,7 @@ function mount(type: SeriesType = 'candlestick', withData = true): Mounted {
   return { chart, el, series };
 }
 
-const baseRec = (chart: Chart, pane = 0): RecordingContext =>
-  chart.panes()[pane].base.ctx as unknown as RecordingContext;
+const baseRec = (chart: Chart, pane = 0): RecordingContext => chart.panes()[pane].base.ctx as unknown as RecordingContext;
 
 /**
  * Every value key a row carries, as the single-value inputs a host renders
@@ -85,9 +93,12 @@ function pairs(tabInputs: readonly ChartSettingsInput[]): ChartSettingsColorPair
 /** A value the control does not currently hold, so a write is observable. */
 function mutate(input: IndicatorInput, current: ChartSettingsValue): ChartSettingsValue {
   switch (input.type) {
-    case 'text': return current === 'Research' ? '' : 'Research';
-    case 'boolean': return current !== true;
-    case 'color': return current === '#abcdef' ? '#123456' : '#abcdef';
+    case 'text':
+      return current === 'Research' ? '' : 'Research';
+    case 'boolean':
+      return current !== true;
+    case 'color':
+      return current === '#abcdef' ? '#123456' : '#abcdef';
     case 'number': {
       const min = input.min ?? 0;
       const step = input.step ?? 1;
@@ -97,7 +108,8 @@ function mutate(input: IndicatorInput, current: ChartSettingsValue): ChartSettin
       const other = input.options.find((o) => o.value !== current);
       return other === undefined ? current : other.value;
     }
-    default: return current;
+    default:
+      return current;
   }
 }
 
@@ -122,7 +134,11 @@ describe('chart settings schema', () => {
     const tabs = chartSettingsSchema(chart);
     expect(tabs.map((t) => t.id)).not.toContain('events');
     expect(tabs.map((t) => t.id)).not.toContain('alerts');
-    expect(allInputs(chart).map((i) => i.key).filter((k) => k.startsWith('events.'))).toEqual([]);
+    expect(
+      allInputs(chart)
+        .map((i) => i.key)
+        .filter((k) => k.startsWith('events.')),
+    ).toEqual([]);
   });
 
   it('keys are unique across the whole dialog, rows and values alike', () => {
@@ -142,7 +158,9 @@ describe('chart settings schema', () => {
     const band = allInputs(chart).find((i) => i.key === 'symbol.areaTopColor');
     const read = readChartSettings(chart)['symbol.areaTopColor'];
     // The renderer fills the band with this when the style sets none, on both themes.
-    const fills = baseRec(chart).ops.filter((o) => o.type === 'fill').map((o) => o.fillStyle);
+    const fills = baseRec(chart)
+      .ops.filter((o) => o.type === 'fill')
+      .map((o) => o.fillStyle);
     expect(fills).toContain(read);
     expect(band?.default).toBe(read);
     // A colour the user picks is what both the dialog and the band show.
@@ -165,7 +183,10 @@ describe('chart settings schema', () => {
     expect(area).toContain('symbol.areaTopColor');
     expect(area).toContain('symbol.lineStyle');
     for (const fixed of ['baseline', 'hlc-area'] as const) {
-      expect(allInputs(mount(fixed).chart).map((i) => i.key), fixed).not.toContain('symbol.lineStyle');
+      expect(
+        allInputs(mount(fixed).chart).map((i) => i.key),
+        fixed,
+      ).not.toContain('symbol.lineStyle');
     }
   });
 });
@@ -467,7 +488,13 @@ describe('timezone control', () => {
     const chart = new Chart(el, {
       document: doc,
       pixelRatio: () => 1,
-      raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       shortcuts: false,
       timeNavigator: false,
       timezone: 'Pacific/Auckland',
@@ -580,25 +607,32 @@ describe('settings survive getState / restoreState', () => {
 
 describe('contextmenu event', () => {
   registerIndicator({
-    id: 'context-source', name: 'Context source', placement: 'onchart',
+    id: 'context-source',
+    name: 'Context source',
+    placement: 'onchart',
     inputs: [],
-    plots: [{ key: 'first', type: 'line', title: 'First' }, { key: 'second', type: 'line', title: 'Second' }],
-    calc: bars => ({ first: bars.map(() => 130), second: bars.map((_, index) => index === 25 ? null : 150) }),
+    plots: [
+      { key: 'first', type: 'line', title: 'First' },
+      { key: 'second', type: 'line', title: 'Second' },
+    ],
+    calc: (bars) => ({ first: bars.map(() => 130), second: bars.map((_, index) => (index === 25 ? null : 150)) }),
   });
   afterEach(() => vi.unstubAllGlobals());
 
   const drawing: IPrimitive = {
     zOrder: () => 'normal',
     draw: () => {},
-    hitTest: (x, y) => (x >= 300 && x <= 400 && y >= 200 && y <= 260
-      ? { externalId: 'draw:trend-1', zOrder: 'normal', distance: 0 }
-      : null),
+    hitTest: (x, y) => (x >= 300 && x <= 400 && y >= 200 && y <= 260 ? { externalId: 'draw:trend-1', zOrder: 'normal', distance: 0 } : null),
   };
 
   function nativeEvent(x: number, y: number): Record<string, unknown> {
     return {
-      clientX: x, clientY: y, defaultPrevented: false,
-      preventDefault(this: Record<string, unknown>) { this.defaultPrevented = true; },
+      clientX: x,
+      clientY: y,
+      defaultPrevented: false,
+      preventDefault(this: Record<string, unknown>) {
+        this.defaultPrevented = true;
+      },
     };
   }
 
@@ -660,17 +694,16 @@ describe('contextmenu event', () => {
     const m = mount();
     const first = m.chart.addIndicator('context-source');
     const second = m.chart.addIndicator('context-source');
-    first.values(); second.values();
+    first.values();
+    second.values();
     const x = m.chart.timeToCoordinate(BARS[20].time);
     const y = m.chart.priceToCoordinate(150, 0)!;
     expect(menuAt(m, x, y)[0].target).toMatchObject({ kind: 'indicator', instanceId: second.id, plotKey: 'second' });
     second.series('second')!.applyOptions({ visible: false });
     expect(menuAt(m, x, y)[0].target).toMatchObject({ kind: 'indicator', instanceId: first.id, plotKey: 'second' });
     expect(menuAt(m, m.chart.timeToCoordinate(BARS[25].time), y)[0].target.kind).toBe('empty');
-    expect(menuAt(m, x, m.chart.priceToCoordinate(130, 0)!)[0].target)
-      .toMatchObject({ kind: 'indicator', instanceId: second.id, plotKey: 'first' });
-    m.chart.addPrimitive({ zOrder: () => 'top', draw: () => {},
-      hitTest: () => ({ externalId: 'draw:above-study', zOrder: 'top', distance: 0 }) }, 0);
+    expect(menuAt(m, x, m.chart.priceToCoordinate(130, 0)!)[0].target).toMatchObject({ kind: 'indicator', instanceId: second.id, plotKey: 'first' });
+    m.chart.addPrimitive({ zOrder: () => 'top', draw: () => {}, hitTest: () => ({ externalId: 'draw:above-study', zOrder: 'top', distance: 0 }) }, 0);
     expect(menuAt(m, x, y)[0].target).toEqual({ kind: 'drawing', id: 'draw:above-study' });
     m.chart.destroy();
   });

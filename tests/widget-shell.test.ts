@@ -8,9 +8,25 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { darkTheme, lightTheme, registerInterval, type Bar, type DataFeed, type BarsRequest } from '../src/index';
 import {
-  createWidget, registerWidgetDialog, unregisterWidgetDialog, widgetDialog, stripView, loadWindow, resolveTheme,
-  SAVE_DEBOUNCE_MS, STATE_KEY, DRAWINGS_KEY_PREFIX, STORAGE_PREFIX, WIDGET_STYLE_ID, TOKEN_PREFIX, themeMode, injectWidgetStyles,
-  type Widget, type WidgetOptions, type WidgetContext, type StorageLike,
+  createWidget,
+  registerWidgetDialog,
+  unregisterWidgetDialog,
+  widgetDialog,
+  stripView,
+  loadWindow,
+  resolveTheme,
+  SAVE_DEBOUNCE_MS,
+  STATE_KEY,
+  DRAWINGS_KEY_PREFIX,
+  STORAGE_PREFIX,
+  WIDGET_STYLE_ID,
+  TOKEN_PREFIX,
+  themeMode,
+  injectWidgetStyles,
+  type Widget,
+  type WidgetOptions,
+  type WidgetContext,
+  type StorageLike,
 } from '../src/widget/index';
 import { fakeWidgetDocument, fakeContainer, fireKey, fire, ensureWindowGlobal, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 import { FakeAsyncStore, settle } from './helpers/fake-async-store';
@@ -21,22 +37,37 @@ beforeAll(ensureWindowGlobal);
 
 const DAY = 86400;
 const T0 = 1700000000;
-const bars = (n: number, start = 100): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = start + Math.sin(i / 4) * 5;
-  return { time: T0 + i * DAY, open: c - 1, high: c + 2, low: c - 2, close: c, volume: 1000 + i };
-});
+const bars = (n: number, start = 100): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = start + Math.sin(i / 4) * 5;
+    return { time: T0 + i * DAY, open: c - 1, high: c + 2, low: c - 2, close: c, volume: 1000 + i };
+  });
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
-interface Made { w: Widget; doc: FakeDocument; container: FakeElement; root: FakeElement; chartEl: FakeElement }
+interface Made {
+  w: Widget;
+  doc: FakeDocument;
+  container: FakeElement;
+  root: FakeElement;
+  chartEl: FakeElement;
+}
 
 /** A widget in a fresh fake document, measured, painting synchronously. */
 function make(opts: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocument()): Made {
@@ -44,7 +75,13 @@ function make(opts: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocument()
   const w = createWidget(container as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(800, 600);
@@ -364,7 +401,7 @@ describe('symbol, interval and chart type', () => {
       w.setInterval('1wk');
       expect(w.interval()).toBe('1wk');
       // Favorites collapse equivalent codes, but the selected host code stays visible.
-      expect(Array.from(w.root.querySelectorAll<HTMLButtonElement>('.oac-pills > button'), x => x.dataset.interval)).toContain('1wk');
+      expect(Array.from(w.root.querySelectorAll<HTMLButtonElement>('.oac-pills > button'), (x) => x.dataset.interval)).toContain('1wk');
       // A saved code this build no longer knows falls back to the default rather than a wrong frame.
       const store = new MemoryStorage();
       store.setItem(`${STORAGE_PREFIX}default:${STATE_KEY}`, JSON.stringify({ version: 1, symbol: 'A', interval: 'MN' }));
@@ -404,7 +441,14 @@ describe('symbol, interval and chart type', () => {
 describe('the feed', () => {
   const feedOf = (impl: (req: BarsRequest) => Promise<Bar[]>, sub?: DataFeed['subscribeBars']): DataFeed & { calls: BarsRequest[] } => {
     const calls: BarsRequest[] = [];
-    return { calls, getBars: (req) => { calls.push(req); return impl(req); }, subscribeBars: sub };
+    return {
+      calls,
+      getBars: (req) => {
+        calls.push(req);
+        return impl(req);
+      },
+      subscribeBars: sub,
+    };
   };
 
   it('loads bars for the symbol and interval, fits the view, and reports the count', async () => {
@@ -439,7 +483,10 @@ describe('the feed', () => {
   it('drops a slow answer that arrives after a faster one for the next symbol', async () => {
     let release: (() => void) | null = null;
     const feed = feedOf((req) => {
-      if (req.symbol === 'SLOW') return new Promise((r) => { release = () => r(bars(5, 500)); });
+      if (req.symbol === 'SLOW')
+        return new Promise((r) => {
+          release = () => r(bars(5, 500));
+        });
       return Promise.resolve(bars(10, 100));
     });
     const { w } = make({ feed, symbol: 'SLOW' });
@@ -456,7 +503,13 @@ describe('the feed', () => {
   it('feeds live bars through subscribeBars and lets go on the next load', async () => {
     let push: ((b: Bar) => void) | null = null;
     const unsub = vi.fn();
-    const feed = feedOf(async () => bars(3), (_req, onBar) => { push = onBar; return unsub; });
+    const feed = feedOf(
+      async () => bars(3),
+      (_req, onBar) => {
+        push = onBar;
+        return unsub;
+      },
+    );
     const { w } = make({ feed, symbol: 'X' });
     await flush();
     (push as unknown as (b: Bar) => void)({ time: T0 + 3 * DAY, open: 1, high: 2, low: 0.5, close: 1.5 });
@@ -469,7 +522,9 @@ describe('the feed', () => {
   });
 
   it('reports a failed load on the status line, once over the chart with its reason, and as an event', async () => {
-    const feed = feedOf(async () => { throw new Error('rate limited'); });
+    const feed = feedOf(async () => {
+      throw new Error('rate limited');
+    });
     const { w, root } = make({ feed, symbol: 'X' });
     const data = vi.fn();
     w.on('data', data);
@@ -488,7 +543,10 @@ describe('the feed', () => {
     // A stale chart's row says only that its bars are old, so the reason has
     // no other place to go: without the toast it would never be shown.
     let fail = false;
-    const feed = feedOf(async () => { if (fail) throw new Error('upstream timeout'); return bars(30); });
+    const feed = feedOf(async () => {
+      if (fail) throw new Error('upstream timeout');
+      return bars(30);
+    });
     const { w, root } = make({ feed, symbol: 'X' });
     await flush();
     expect(root.querySelector('.oac-toast--error')).toBeNull();
@@ -546,9 +604,15 @@ describe('state and persistence', () => {
     const { w } = make();
     const state = w.getState().chart;
     const pinned = {
-      marginTop: 0.1, marginBottom: 0.2, minMove: 0.01, minPrecision: 3,
-      mode: 'linear' as const, inverted: true, autoScale: false,
-      range: { min: 10, max: 90 }, fixedRange: { min: 0, max: 100 },
+      marginTop: 0.1,
+      marginBottom: 0.2,
+      minMove: 0.01,
+      minPrecision: 3,
+      mode: 'linear' as const,
+      inverted: true,
+      autoScale: false,
+      range: { min: 10, max: 90 },
+      fixedRange: { min: 0, max: 100 },
       ratioLock: { barSpacing: 8, height: 400 },
     };
     state.panes = [{ weight: 1, priceScale: { ...pinned }, scales: { left: { ...pinned }, 'overlay:score': { ...pinned } } }];
@@ -576,7 +640,10 @@ describe('state and persistence', () => {
     const store = new FakeAsyncStore();
     store.map.set(`${STORAGE_PREFIX}default:${STATE_KEY}`, JSON.stringify({ version: 1, symbol: 'A', interval: 'W', chartType: 'line' }));
     const { w } = make({ persist: true, storage: store, defaultInterval: 'D' });
-    for (let i = 0; i < 8; i++) { store.release(); await settle(); }
+    for (let i = 0; i < 8; i++) {
+      store.release();
+      await settle();
+    }
     expect(w.interval()).toBe('W');
     // A saved chart type comes back when the host names none.
     expect(w.chartType()).toBe('line');
@@ -634,10 +701,16 @@ describe('state and persistence', () => {
     const doc = fakeWidgetDocument();
     const listeners = new Map<string, Set<() => void>>();
     (doc as unknown as { defaultView: unknown }).defaultView = {
-      addEventListener: (type: string, fn: () => void) => { listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)); },
-      removeEventListener: (type: string, fn: () => void) => { listeners.get(type)?.delete(fn); },
+      addEventListener: (type: string, fn: () => void) => {
+        listeners.set(type, (listeners.get(type) ?? new Set()).add(fn));
+      },
+      removeEventListener: (type: string, fn: () => void) => {
+        listeners.get(type)?.delete(fn);
+      },
     };
-    const pagehide = (): void => { for (const fn of [...(listeners.get('pagehide') ?? [])]) fn(); };
+    const pagehide = (): void => {
+      for (const fn of [...(listeners.get('pagehide') ?? [])]) fn();
+    };
     const store = new MemoryStorage();
     const key = `${STORAGE_PREFIX}default:${STATE_KEY}`;
     const { w } = make({ persist: true, storage: store }, doc);
@@ -698,7 +771,9 @@ describe('keyboard', () => {
     const panel = root.querySelector('.oac-keys-dialog') as FakeElement;
     expect(panel).not.toBeNull();
     expect(w.context.overlays.size()).toBe(1);
-    expect(panel.querySelectorAll('.oac-head').map((h) => h.textContent)).toEqual(expect.arrayContaining(['Drawing', 'Drawing tools', 'Chart', 'Tool rail']));
+    expect(panel.querySelectorAll('.oac-head').map((h) => h.textContent)).toEqual(
+      expect.arrayContaining(['Drawing', 'Drawing tools', 'Chart', 'Tool rail']),
+    );
     expect(panel.querySelectorAll('.oac-keys__row.is-shadowed')).toHaveLength(2);
     // With the panel open, a tool chord goes nowhere.
     fireKey(panel, 't', { altKey: true });
@@ -710,7 +785,11 @@ describe('keyboard', () => {
 
   it('records the two chords the draw tier and the engine both claim', () => {
     const { w } = make();
-    const chart = w.context.keymap.conflicts().filter((c) => c.source === 'chart').map((c) => c.combo).sort();
+    const chart = w.context.keymap
+      .conflicts()
+      .filter((c) => c.source === 'chart')
+      .map((c) => c.combo)
+      .sort();
     expect(chart).toEqual(['Alt+h', 'Alt+v']);
     expect(w.context.keymap.conflicts().filter((c) => c.source === 'widget')).toEqual([]);
   });
@@ -832,7 +911,12 @@ describe('dialogs and the toolbar', () => {
     const capture = root.querySelector('.oac-topbar .oac-btn[aria-label="Capture chart"]') as FakeElement;
     capture.click();
     const rows = root.querySelectorAll('.oac-menu .oac-menu__row');
-    expect(rows.map((r) => r.querySelector('.oac-menu__label')?.textContent)).toEqual(['Download PNG', 'Download SVG', 'Copy image', 'Download chart data (CSV)']);
+    expect(rows.map((r) => r.querySelector('.oac-menu__label')?.textContent)).toEqual([
+      'Download PNG',
+      'Download SVG',
+      'Copy image',
+      'Download chart data (CSV)',
+    ]);
     // No clipboard in this runtime: the row says so and is disabled rather than dead.
     expect(rows[2].getAttribute('aria-disabled')).toBe('true');
     rows[0].click();
@@ -849,8 +933,9 @@ describe('dialogs and the toolbar', () => {
     const { w, root } = make({ feed: { getBars: () => new Promise(() => {}) }, symbol: 'PENDING' });
     w.series.setData(bars(3));
     (root.querySelector('.oac-topbar .oac-btn[aria-label="Capture chart"]') as FakeElement).click();
-    const item = root.querySelectorAll('.oac-menu .oac-menu__row')
-      .find(row => row.querySelector('.oac-menu__label')?.textContent === 'Download chart data (CSV)');
+    const item = root
+      .querySelectorAll('.oac-menu .oac-menu__row')
+      .find((row) => row.querySelector('.oac-menu__label')?.textContent === 'Download chart data (CSV)');
     expect(item?.getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -870,7 +955,10 @@ describe('dialogs and the toolbar', () => {
   it('commits a typed symbol on Enter and offers the host search results as the user types', () => {
     vi.useFakeTimers();
     try {
-      const search = vi.fn((q: string) => [{ symbol: q.toUpperCase() + 'BANK', exchange: 'NSE', name: 'A bank' }, { symbol: q.toUpperCase(), exchange: 'BSE' }]);
+      const search = vi.fn((q: string) => [
+        { symbol: q.toUpperCase() + 'BANK', exchange: 'NSE', name: 'A bank' },
+        { symbol: q.toUpperCase(), exchange: 'BSE' },
+      ]);
       const { w, root, doc } = make({ symbol: 'INFY', symbolSearch: search });
       const input = root.querySelector('.oac-sym__input') as FakeElement;
       input.focus();
@@ -902,10 +990,8 @@ describe('dialogs and the toolbar', () => {
 });
 
 describe('the status line', () => {
-  it.each([true, false])('preserves instrument capability across interval changes (managed feed: %s)', managed => {
-    const { w } = make({ symbol: 'CONTRACT', exchange: 'NFO',
-      ...(managed ? { feed: { getBars: async () => bars(2) } } : {}),
-    });
+  it.each([true, false])('preserves instrument capability across interval changes (managed feed: %s)', (managed) => {
+    const { w } = make({ symbol: 'CONTRACT', exchange: 'NFO', ...(managed ? { feed: { getBars: async () => bars(2) } } : {}) });
     w.chart.setDataContext({ ...w.chart.getDataContext(), hasOpenInterest: true });
     w.setInterval('5m');
     expect(w.chart.hasOpenInterest).toBe(true);
@@ -918,9 +1004,15 @@ describe('the status line', () => {
     const { w, root } = make({ locale: 'en-US' });
     const bar = { ...bars(1)[0], oi: 0 };
     const field = () => root.querySelector('.oac-statusline__oi') as FakeElement;
-    const hover = (b: Bar) => w.chart.emit('crosshair:move', {
-      time: b.time, index: 0, price: b.close, bar: b, point: { x: 10, y: 10 }, paneIndex: 0,
-    });
+    const hover = (b: Bar) =>
+      w.chart.emit('crosshair:move', {
+        time: b.time,
+        index: 0,
+        price: b.close,
+        bar: b,
+        point: { x: 10, y: 10 },
+        paneIndex: 0,
+      });
     hover(bar);
     expect(field()).not.toBeNull();
     expect(field().hidden).toBe(true);
@@ -963,7 +1055,9 @@ describe('the status line', () => {
     w.chart.setStatusLineOptions({ chartValues: true });
     w.chart.emit('crosshair:move', { time: null, index: null, price: null, bar: null, point: null, paneIndex: null });
     const last = bars(20)[19];
-    expect(text('.oac-statusline__c b')).toBe(new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(last.close));
+    expect(text('.oac-statusline__c b')).toBe(
+      new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(last.close),
+    );
   });
 
   it('carries the shell status messages and the bus hears them', () => {
@@ -1004,7 +1098,9 @@ describe('toasts and the bus', () => {
     const store = new MemoryStorage();
     const { w, root } = make({ persist: true, storage: store });
     const after = vi.fn();
-    w.on('interval', () => { throw new Error('host bug'); });
+    w.on('interval', () => {
+      throw new Error('host bug');
+    });
     w.on('interval', after);
     expect(() => w.setInterval('1h')).toThrow('host bug');
     expect(after).toHaveBeenCalledWith({ interval: '1h' });

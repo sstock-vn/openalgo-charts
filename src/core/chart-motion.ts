@@ -130,7 +130,10 @@ export class ChartMotion {
     const target = ts.constrainBarSpacing((fresh ? ts.barSpacing : this._zoomTarget!) * Math.exp(logFactor)); // set when not fresh
     this._zoomFocus = focusX;
     const remaining = Math.log(target / ts.barSpacing);
-    if (remaining === 0) { this._zoomTarget = null; return; }
+    if (remaining === 0) {
+      this._zoomTarget = null;
+      return;
+    }
     this._zoomTarget = target;
     if (fresh) {
       this._zoomLastTime = this._host._now();
@@ -146,7 +149,10 @@ export class ChartMotion {
     const target = this._zoomTarget;
     if (target === null) return;
     // Cleared rather than left behind: a target still set keeps the loop asking for frames.
-    if (this._host._destroyed || this._host._navigation.zoomEnabled === false) { this._zoomTarget = null; return; }
+    if (this._host._destroyed || this._host._navigation.zoomEnabled === false) {
+      this._zoomTarget = null;
+      return;
+    }
     const ts = this._host._timeScale;
     const now = this._host._now();
     // The real frame time, so the zoom covers the same ground per second at 60Hz and 144Hz.
@@ -177,8 +183,7 @@ export class ChartMotion {
    */
   public _autoscaleFraction(): number {
     const now = this._host._now();
-    const fraction = this._autoscaleTime === null || ++this._autoscaleFrames >= 90
-      ? 1 : 1 - Math.exp(-Math.max(1, now - this._autoscaleTime) / 80);
+    const fraction = this._autoscaleTime === null || ++this._autoscaleFrames >= 90 ? 1 : 1 - Math.exp(-Math.max(1, now - this._autoscaleTime) / 80);
     if (this._autoscaleTime !== null) this._autoscaleTime = now;
     return fraction;
   }
@@ -217,13 +222,18 @@ export class ChartMotion {
   private _stepKinetic(): void {
     const glide = this._kinetic;
     if (glide === null) return;
-    if (this._host._destroyed || this._host._navigation.panEnabled === false) { this._kinetic = null; return; }
+    if (this._host._destroyed || this._host._navigation.panEnabled === false) {
+      this._kinetic = null;
+      return;
+    }
     const elapsed = this._host._now() - glide.start;
     const dist = glide.anim.distanceAt(elapsed);
     const delta = dist - glide.travelled;
     glide.travelled = dist;
     this._beginAutoscaleMotion();
-    this._host._mutateTimeScale(() => this._host._timeScale.setRightOffset(this._host._timeScale.rightOffset - delta / this._host._timeScale.barSpacing));
+    this._host._mutateTimeScale(() =>
+      this._host._timeScale.setRightOffset(this._host._timeScale.rightOffset - delta / this._host._timeScale.barSpacing),
+    );
     this._host._maybeLoadHistory();
     this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     // The glide is a pan like any other and has to say so. Without this the

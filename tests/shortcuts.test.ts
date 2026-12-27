@@ -1,13 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  ShortcutManager,
-  parseCombo,
-  normalizeCombo,
-  formatCombo,
-  isValidCombo,
-  isReservedCombo,
-  eventToCombo,
-} from '../src/input/shortcuts';
+import { ShortcutManager, parseCombo, normalizeCombo, formatCombo, isValidCombo, isReservedCombo, eventToCombo } from '../src/input/shortcuts';
 
 describe('combo parsing / formatting', () => {
   it('parses and canonicalizes modifier order', () => {

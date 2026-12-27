@@ -4,7 +4,7 @@
  * loop of each kind the check tells apart: a runtime loop closed through the
  * package name, one closed by an import whose names are all types but which
  * still loads its module, two that only types close, and a dynamic import that
- * closes none. The run against src is `npm run check:cycles`; this proves the
+ * closes none. The run against src is `bun run check:cycles`; this proves the
  * walk and the ratchet underneath it.
  */
 import { describe, expect, it } from 'vitest';

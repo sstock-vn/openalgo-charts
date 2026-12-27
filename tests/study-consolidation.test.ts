@@ -28,8 +28,14 @@ import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
 
 const T0 = 1700000000;
-const bar = (i: number, open: number, high: number, low: number, close: number): Bar =>
-  ({ time: T0 + i * 60, open, high, low, close, volume: 100 + i });
+const bar = (i: number, open: number, high: number, low: number, close: number): Bar => ({
+  time: T0 + i * 60,
+  open,
+  high,
+  low,
+  close,
+  volume: 100 + i,
+});
 
 /** The hand-read series the header describes. */
 const FIXTURE: Bar[] = [
@@ -46,22 +52,17 @@ const FIXTURE: Bar[] = [
 ];
 
 /** Identical bars: a zero-width mother whose body sits exactly on both edges. */
-const doji = (n: number): Bar[] =>
-  Array.from({ length: n }, (_, i) => bar(i, 100, 100, 100, 100));
+const doji = (n: number): Bar[] => Array.from({ length: n }, (_, i) => bar(i, 100, 100, 100, 100));
 
 /**
  * A run of identical bars, then one bar whose body clears the mother's high.
  * The mother is bar 1 (bar 0 and bar 1 can never be inside bars), so the break
  * lands at age `at - 1`, which is what the range-age gate is measured against.
  */
-const runThenBreak = (at: number): Bar[] => [
-  ...Array.from({ length: at }, (_, i) => bar(i, 100, 101, 99, 100)),
-  bar(at, 100, 106, 99, 105),
-];
+const runThenBreak = (at: number): Bar[] => [...Array.from({ length: at }, (_, i) => bar(i, 100, 101, 99, 100)), bar(at, 100, 106, 99, 105)];
 
 const defaults = indicatorDefaults(CONSOLIDATION_BREAKOUT);
-const run = (data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  CONSOLIDATION_BREAKOUT.calc(data, { ...defaults, ...over }, {});
+const run = (data: readonly Bar[], over: Record<string, unknown> = {}) => CONSOLIDATION_BREAKOUT.calc(data, { ...defaults, ...over }, {});
 const markersOf = (data: readonly Bar[], over: Record<string, unknown> = {}) => {
   const settings = { ...defaults, ...over };
   return CONSOLIDATION_BREAKOUT.markers?.({ bars: data, values: run(data, over), settings }) ?? [];
@@ -71,11 +72,9 @@ const barColorsOf = (data: readonly Bar[], over: Record<string, unknown> = {}) =
   return CONSOLIDATION_BREAKOUT.barColors?.({ bars: data, values: run(data, over), settings }) ?? [];
 };
 /** The bar indices a column has a value on. */
-const hits = (col: readonly (number | null)[]): number[] =>
-  col.reduce<number[]>((acc, v, i) => (v === null ? acc : [...acc, i]), []);
+const hits = (col: readonly (number | null)[]): number[] => col.reduce<number[]>((acc, v, i) => (v === null ? acc : [...acc, i]), []);
 /** Marker bar indices, recovered from the fixture's one-minute spacing. */
-const markerBars = (data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  markersOf(data, over).map((m) => (m.time - T0) / 60);
+const markerBars = (data: readonly Bar[], over: Record<string, unknown> = {}) => markersOf(data, over).map((m) => (m.time - T0) / 60);
 
 describe('Consolidation and Breakout: the descriptor', () => {
   it('joins the signal family under its catalogue id', () => {
@@ -189,12 +188,18 @@ describe('Consolidation and Breakout: markers and candle tint', () => {
     const marks = markersOf(FIXTURE);
     expect(marks).toEqual([
       {
-        time: FIXTURE[5].time, position: 'belowBar',
-        shape: 'triangleUp', size: 'small', color: '#00c853',
+        time: FIXTURE[5].time,
+        position: 'belowBar',
+        shape: 'triangleUp',
+        size: 'small',
+        color: '#00c853',
       },
       {
-        time: FIXTURE[7].time, position: 'aboveBar',
-        shape: 'triangleDown', size: 'small', color: '#ff5252',
+        time: FIXTURE[7].time,
+        position: 'aboveBar',
+        shape: 'triangleDown',
+        size: 'small',
+        color: '#ff5252',
       },
     ]);
   });
@@ -237,9 +242,7 @@ describe('Consolidation and Breakout: degenerate series', () => {
 
   it('returns five empty columns for an empty series', () => {
     const v = run([]);
-    expect(Object.keys(v).sort()).toEqual(
-      ['breakDown', 'breakUp', 'insideAge', 'rangeHigh', 'rangeLow'],
-    );
+    expect(Object.keys(v).sort()).toEqual(['breakDown', 'breakUp', 'insideAge', 'rangeHigh', 'rangeLow']);
     for (const col of Object.values(v)) expect(col).toEqual([]);
     expect(markersOf([])).toEqual([]);
     expect(barColorsOf([])).toEqual([]);

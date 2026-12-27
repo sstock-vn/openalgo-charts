@@ -27,11 +27,27 @@
 import type { Order, OrderSide, Position } from './types';
 import type { MarketDepth } from '../feed/types';
 import type {
-  BracketOrderRequest, BracketReceipt, BrokerRejection, ClosePositionRequest, CommandReceipt, OrderFeed, OrderPreview,
-  PlaceRequest, PreflightFailure, ReversePositionRequest, TradeMode,
+  BracketOrderRequest,
+  BracketReceipt,
+  BrokerRejection,
+  ClosePositionRequest,
+  CommandReceipt,
+  OrderFeed,
+  OrderPreview,
+  PlaceRequest,
+  PreflightFailure,
+  ReversePositionRequest,
+  TradeMode,
 } from './order-engine';
 import type { AccountFeed, AccountHistoryQuery, AccountSnapshot, Execution, OrderHistoryEntry, TradingAccount } from './account';
-import { checkTradingFeature, ORDER_DURATIONS, type OrderDuration, type TradingFeature, type TradingFeatures, type TradingFeatureSource } from './features';
+import {
+  checkTradingFeature,
+  ORDER_DURATIONS,
+  type OrderDuration,
+  type TradingFeature,
+  type TradingFeatures,
+  type TradingFeatureSource,
+} from './features';
 
 /** One simulated account. */
 export interface FakeAccountSeed {
@@ -49,8 +65,7 @@ export interface FakeAccountSeed {
 
 /** Each call a test can hold with `latency` or fail with `failNext`. */
 export type FakeBrokerOperation =
-  | 'place' | 'modify' | 'cancel' | 'preview' | 'close' | 'reverse' | 'bracket'
-  | 'accounts' | 'snapshot' | 'positions' | 'executions' | 'history';
+  'place' | 'modify' | 'cancel' | 'preview' | 'close' | 'reverse' | 'bracket' | 'accounts' | 'snapshot' | 'positions' | 'executions' | 'history';
 
 /**
  * `reject`: the server refuses (authoritative). `timeout`: the request is lost
@@ -78,8 +93,16 @@ export interface FakeOrderInfo {
 }
 
 const ALL_FEATURES: TradingFeatures = {
-  accounts: true, executions: true, orderHistory: true, preview: true, durations: ORDER_DURATIONS, leverage: true,
-  close: true, partialClose: true, reverse: true, brackets: true,
+  accounts: true,
+  executions: true,
+  orderHistory: true,
+  preview: true,
+  durations: ORDER_DURATIONS,
+  leverage: true,
+  close: true,
+  partialClose: true,
+  reverse: true,
+  brackets: true,
 };
 
 /** A refusal the simulated server makes after reading the request. */
@@ -96,7 +119,11 @@ const article = (mode: TradeMode): string => (mode === 'analyzer' ? 'an' : 'a');
 /** Keeps -0 out of reported figures. */
 const clean = (n: number): number => (n === 0 ? 0 : n);
 
-interface Holding { netQty: number; avgPrice: number; leverage: number }
+interface Holding {
+  netQty: number;
+  avgPrice: number;
+  leverage: number;
+}
 
 interface Ledger {
   seed: FakeAccountSeed;
@@ -152,12 +179,21 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     this._clock = options.now ?? (() => Date.now() / 1000);
     this._latency = options.latency;
     for (const seed of options.accounts ?? []) {
-      this._ledgers.set(seed.id, { seed: { ...seed }, cash: seed.balance, realized: 0, positions: new Map(), executions: [], subscribers: new Set() });
+      this._ledgers.set(seed.id, {
+        seed: { ...seed },
+        cash: seed.balance,
+        realized: 0,
+        positions: new Map(),
+        executions: [],
+        subscribers: new Set(),
+      });
     }
   }
 
   /** What this simulated provider declares. Undefined without accounts. */
-  public get features(): TradingFeatureSource | undefined { return this._features; }
+  public get features(): TradingFeatureSource | undefined {
+    return this._features;
+  }
 
   public onBook(cb: (orders: Order[], positions: Position[]) => void): void {
     this._bookListeners.push(cb);
@@ -209,8 +245,12 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     return { bids, asks, ltp };
   }
 
-  public orders(): readonly Order[] { return this._orders; }
-  public positions(): readonly Position[] { return this._positions; }
+  public orders(): readonly Order[] {
+    return this._orders;
+  }
+  public positions(): readonly Position[] {
+    return this._positions;
+  }
 
   /** An account's open positions, synchronously (test and demo helper). */
   public accountPositions(accountId: string): Position[] {
@@ -240,10 +280,14 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     }
   }
 
-  public reconnect(): void { this._connected = true; }
+  public reconnect(): void {
+    this._connected = true;
+  }
 
   /** Stop delivering order-stream updates, as a dropped stream would (test hook). */
-  public muteOrderUpdates(muted: boolean): void { this._muted = muted; }
+  public muteOrderUpdates(muted: boolean): void {
+    this._muted = muted;
+  }
 
   // ── OrderFeed (write path simulation) ──────────────────────────────────
 
@@ -310,8 +354,8 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     if (o !== undefined && meta !== undefined) {
       this._close(o, 'cancelled');
       // Cancelling an entry that has not filled takes its waiting legs with it.
-      for (const leg of this._orders.filter(x => x.parentId === orderId && x.status === 'pending')) {
-        this._orders = this._orders.filter(x => x !== leg);
+      for (const leg of this._orders.filter((x) => x.parentId === orderId && x.status === 'pending')) {
+        this._orders = this._orders.filter((x) => x !== leg);
         this._close(leg, 'cancelled');
       }
     } else if (o !== undefined) {
@@ -337,12 +381,12 @@ export class FakeBroker implements OrderFeed, AccountFeed {
       this._emit(o);
       // The provider links a bracket's legs itself: an entry fill starts them,
       // and a leg fill cancels its sibling.
-      for (const other of this._orders.filter(x => x.parentId !== undefined && (x.parentId === o.id || x.parentId === o.parentId))) {
+      for (const other of this._orders.filter((x) => x.parentId !== undefined && (x.parentId === o.id || x.parentId === o.parentId))) {
         if (other.parentId === o.id && other.status === 'pending') {
           other.status = 'working';
           this._emit(other);
         } else if (o.parentId !== undefined && other.parentId === o.parentId && other.id !== o.id) {
-          this._orders = this._orders.filter(x => x !== other);
+          this._orders = this._orders.filter((x) => x !== other);
           this._close(other, 'cancelled');
         }
       }
@@ -365,14 +409,23 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     const base = { accountId: ledger.seed.id, asOf: this._clock(), ...(ledger.seed.currency ? { currency: ledger.seed.currency } : {}) };
     if (price === undefined) return { ...base, rejectReason: `no price for ${req.symbol}` };
     const leverage = req.leverage ?? ledger.seed.leverage ?? 1;
-    const margin = this._opening(ledger, req.symbol, req.side, req.qty) * price / leverage;
+    const margin = (this._opening(ledger, req.symbol, req.side, req.qty) * price) / leverage;
     const available = snapshot.marginAvailable ?? 0;
     let rejectReason: string | undefined;
-    try { this._schema(ledger, req); } catch (error) { rejectReason = String((error as Error).message).replace(/^FakeBroker: /, ''); }
-    if (rejectReason === undefined && margin > available) rejectReason = `Insufficient margin: ${margin.toFixed(2)} required, ${available.toFixed(2)} available`;
+    try {
+      this._schema(ledger, req);
+    } catch (error) {
+      rejectReason = String((error as Error).message).replace(/^FakeBroker: /, '');
+    }
+    if (rejectReason === undefined && margin > available)
+      rejectReason = `Insufficient margin: ${margin.toFixed(2)} required, ${available.toFixed(2)} available`;
     return {
-      ...base, estimatedPrice: price, estimatedValue: req.qty * price, marginRequired: margin,
-      marginAvailableAfter: available - margin, ...(rejectReason === undefined ? {} : { rejectReason }),
+      ...base,
+      estimatedPrice: price,
+      estimatedValue: req.qty * price,
+      marginRequired: margin,
+      marginAvailableAfter: available - margin,
+      ...(rejectReason === undefined ? {} : { rejectReason }),
     };
   }
 
@@ -402,15 +455,17 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     const holding = this._holding(ledger, req.symbol);
     const side: OrderSide = holding.netQty > 0 ? 'SELL' : 'BUY';
     const mark = this._mark(req.symbol);
-    const margin = Math.abs(holding.netQty) * mark / holding.leverage;
-    const available = (this._snapshot(ledger).marginAvailable ?? 0) + Math.abs(holding.netQty) * holding.avgPrice / holding.leverage;
+    const margin = (Math.abs(holding.netQty) * mark) / holding.leverage;
+    const available = (this._snapshot(ledger).marginAvailable ?? 0) + (Math.abs(holding.netQty) * holding.avgPrice) / holding.leverage;
     if (margin > available) throw refusal(`Insufficient margin: ${margin.toFixed(2)} required, ${available.toFixed(2)} available`);
     const order = this._command(ledger, req, 'reverse', side, 2 * Math.abs(holding.netQty), holding.leverage);
     if (lose) this._lost('reverse');
     return { commandId: order.id, orderIds: [order.id] };
   }
 
-  public async placeBracket(req: BracketOrderRequest & { mode: TradeMode; legClientTokens?: { stopLoss: string; takeProfit: string } }): Promise<BracketReceipt> {
+  public async placeBracket(
+    req: BracketOrderRequest & { mode: TradeMode; legClientTokens?: { stopLoss: string; takeProfit: string } },
+  ): Promise<BracketReceipt> {
     this._online();
     if (!this._accountMode) throw refusal('bracket placement needs accounts');
     this._require('brackets', req);
@@ -428,14 +483,27 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     for (const role of ['sl', 'tp'] as const) {
       const id = `B${++this._idCounter}`;
       const order: Order = {
-        id, symbol: req.symbol, side: exit, type: role === 'sl' ? 'SL-M' : 'LIMIT', qty: req.qty, filledQty: 0,
-        price: role === 'sl' ? 0 : req.takeProfit, ...(role === 'sl' ? { triggerPrice: req.stopLoss } : {}),
-        status: waiting ? 'pending' : 'working', parentId: parent.id, role,
+        id,
+        symbol: req.symbol,
+        side: exit,
+        type: role === 'sl' ? 'SL-M' : 'LIMIT',
+        qty: req.qty,
+        filledQty: 0,
+        price: role === 'sl' ? 0 : req.takeProfit,
+        ...(role === 'sl' ? { triggerPrice: req.stopLoss } : {}),
+        status: waiting ? 'pending' : 'working',
+        parentId: parent.id,
+        role,
       };
       // Each leg echoes the token the client gave it, so a lost answer can be reconciled leg by leg.
       const clientToken = req.legClientTokens?.[role === 'sl' ? 'stopLoss' : 'takeProfit'];
       this._meta.set(id, {
-        accountId: ledger.seed.id, order, exchange: req.exchange, command: 'bracket', leverage: this._meta.get(parent.id)!.leverage, time: this._clock(),
+        accountId: ledger.seed.id,
+        order,
+        exchange: req.exchange,
+        command: 'bracket',
+        leverage: this._meta.get(parent.id)!.leverage,
+        time: this._clock(),
         ...(clientToken === undefined ? {} : { clientToken }),
       });
       this._orders.push(order);
@@ -455,7 +523,10 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     if (!this._accountMode) return [];
     await this._enter('accounts', undefined);
     return [...this._ledgers.values()].map(({ seed }) => ({
-      id: seed.id, mode: seed.mode, ...(seed.name ? { name: seed.name } : {}), ...(seed.currency ? { currency: seed.currency } : {}),
+      id: seed.id,
+      mode: seed.mode,
+      ...(seed.name ? { name: seed.name } : {}),
+      ...(seed.currency ? { currency: seed.currency } : {}),
     }));
   }
 
@@ -472,7 +543,9 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     const ledger = this._account(accountId);
     const entry = { onSnapshot, onError };
     ledger.subscribers.add(entry);
-    return () => { ledger.subscribers.delete(entry); };
+    return () => {
+      ledger.subscribers.delete(entry);
+    };
   }
 
   public async getAccountPositions(accountId: string, _signal?: AbortSignal): Promise<readonly Position[]> {
@@ -480,14 +553,19 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     this._account(accountId);
     await this._enter('positions', accountId);
     this._sweep();
-    return this.accountPositions(accountId).map(position => ({ ...position, accountId }));
+    return this.accountPositions(accountId).map((position) => ({ ...position, accountId }));
   }
 
   public async getExecutions(query: AccountHistoryQuery, _signal?: AbortSignal): Promise<readonly Execution[]> {
     this._online();
     const ledger = this._account(query.accountId);
     await this._enter('executions', query.accountId);
-    return this._window([...ledger.executions].reverse(), row => row.symbol, row => row.time, query).map(row => ({ ...row }));
+    return this._window(
+      [...ledger.executions].reverse(),
+      (row) => row.symbol,
+      (row) => row.time,
+      query,
+    ).map((row) => ({ ...row }));
   }
 
   public async getOrderHistory(query: AccountHistoryQuery, _signal?: AbortSignal): Promise<readonly OrderHistoryEntry[]> {
@@ -495,10 +573,18 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     this._account(query.accountId);
     await this._enter('history', query.accountId);
     this._sweep();
-    const rows = [...this._meta.values()].filter(meta => meta.accountId === query.accountId)
+    const rows = [...this._meta.values()]
+      .filter((meta) => meta.accountId === query.accountId)
       .sort((a, b) => b.time - a.time || Number(b.order.id.slice(1)) - Number(a.order.id.slice(1)));
-    return this._window(rows, meta => meta.order.symbol, meta => meta.time, query).map(meta => ({
-      accountId: meta.accountId, order: { ...meta.order }, time: meta.time,
+    return this._window(
+      rows,
+      (meta) => meta.order.symbol,
+      (meta) => meta.time,
+      query,
+    ).map((meta) => ({
+      accountId: meta.accountId,
+      order: { ...meta.order },
+      time: meta.time,
       ...(meta.clientToken === undefined ? {} : { clientToken: meta.clientToken }),
       ...(meta.duration === undefined ? {} : { duration: meta.duration }),
       ...(meta.expiresAt === undefined ? {} : { expiresAt: meta.expiresAt }),
@@ -515,11 +601,14 @@ export class FakeBroker implements OrderFeed, AccountFeed {
   private _emit(order: Order): void {
     if (this._muted) return;
     const meta = this._meta.get(order.id);
-    const info: FakeOrderInfo = meta === undefined ? {} : {
-      accountId: meta.accountId,
-      ...(meta.clientToken === undefined ? {} : { clientToken: meta.clientToken }),
-      ...(meta.command === undefined ? {} : { command: meta.command }),
-    };
+    const info: FakeOrderInfo =
+      meta === undefined
+        ? {}
+        : {
+            accountId: meta.accountId,
+            ...(meta.clientToken === undefined ? {} : { clientToken: meta.clientToken }),
+            ...(meta.command === undefined ? {} : { command: meta.command }),
+          };
     for (const cb of [...this._orderListeners]) cb({ ...order }, info);
   }
 
@@ -545,7 +634,7 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     if (this._latency !== undefined) await this._latency(operation, accountId);
     // Out before the drop: not applied, and the client only sees the answer go missing.
     if (!this._connected) throw new Error('FakeBroker: the connection dropped before the answer');
-    const i = this._failures.findIndex(f => f.operation === operation);
+    const i = this._failures.findIndex((f) => f.operation === operation);
     const failure = this._failures[i];
     if (failure === undefined) return false;
     this._failures.splice(i, 1);
@@ -585,9 +674,7 @@ export class FakeBroker implements OrderFeed, AccountFeed {
   private _ledgerFor(accountId: string | undefined, mode: TradeMode | undefined): Ledger {
     const want = mode ?? 'live';
     if (accountId !== undefined) this._require('accounts', { account: accountId, mode: want });
-    const ledger = accountId === undefined
-      ? [...this._ledgers.values()].find(l => l.seed.mode === want)
-      : this._ledgers.get(accountId);
+    const ledger = accountId === undefined ? [...this._ledgers.values()].find((l) => l.seed.mode === want) : this._ledgers.get(accountId);
     if (ledger === undefined) throw refusal(accountId === undefined ? `no ${want} account is configured` : `unknown account ${accountId}`);
     if (ledger.seed.mode !== want) {
       throw refusal(`${ledger.seed.id} is ${article(ledger.seed.mode)} ${ledger.seed.mode} account and cannot take ${article(want)} ${want} order`);
@@ -627,8 +714,10 @@ export class FakeBroker implements OrderFeed, AccountFeed {
       const support = checkTradingFeature(this._features, { feature: 'duration', duration: req.duration, mode: req.mode });
       if (!support.supported) throw refusal(support.reason);
     }
-    if ((req.duration === 'GTD' || req.expiresAt !== undefined)
-      && (req.duration !== 'GTD' || req.expiresAt === undefined || !(req.expiresAt > this._clock()))) {
+    if (
+      (req.duration === 'GTD' || req.expiresAt !== undefined) &&
+      (req.duration !== 'GTD' || req.expiresAt === undefined || !(req.expiresAt > this._clock()))
+    ) {
       throw refusal('a GTD order needs an expiry in the future, and only a GTD order takes one');
     }
     const leverage = req.leverage ?? ledger.seed.leverage ?? 1;
@@ -646,16 +735,28 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     const leverage = this._schema(ledger, req);
     const price = this._entryPrice(req);
     if (price === undefined) throw refusal(req.type === 'MARKET' ? `no price for ${req.symbol}` : 'the order has no price');
-    const margin = this._opening(ledger, req.symbol, req.side, req.qty) * price / leverage;
+    const margin = (this._opening(ledger, req.symbol, req.side, req.qty) * price) / leverage;
     const available = this._snapshot(ledger).marginAvailable ?? 0;
     if (margin > available + 1e-9) throw refusal(`Insufficient margin: ${margin.toFixed(2)} required, ${available.toFixed(2)} available`);
     const id = `B${++this._idCounter}`;
     const order: Order = {
-      id, symbol: req.symbol, side: req.side, type: req.type, qty: req.qty, filledQty: 0,
-      price: req.price ?? 0, triggerPrice: req.triggerPrice, status: 'working', role: undefined,
+      id,
+      symbol: req.symbol,
+      side: req.side,
+      type: req.type,
+      qty: req.qty,
+      filledQty: 0,
+      price: req.price ?? 0,
+      triggerPrice: req.triggerPrice,
+      status: 'working',
+      role: undefined,
     };
     const meta: Meta = {
-      accountId: ledger.seed.id, order, exchange: req.exchange, leverage, time: this._clock(),
+      accountId: ledger.seed.id,
+      order,
+      exchange: req.exchange,
+      leverage,
+      time: this._clock(),
       ...(req.clientToken === undefined ? {} : { clientToken: req.clientToken }),
       ...(req.duration === undefined ? {} : { duration: req.duration }),
       ...(req.expiresAt === undefined ? {} : { expiresAt: req.expiresAt }),
@@ -664,8 +765,9 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     this._meta.set(id, meta);
     const immediate = req.duration === 'IOC' || req.duration === 'FOK';
     const mark = this._marks.get(req.symbol);
-    const marketable = req.type === 'MARKET'
-      || (immediate && req.type === 'LIMIT' && mark !== undefined && (req.side === 'BUY' ? req.price! >= mark : req.price! <= mark));
+    const marketable =
+      req.type === 'MARKET' ||
+      (immediate && req.type === 'LIMIT' && mark !== undefined && (req.side === 'BUY' ? req.price! >= mark : req.price! <= mark));
     if (marketable) {
       const fillPrice = mark!;
       order.price = fillPrice;
@@ -689,7 +791,12 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     const id = `B${++this._idCounter}`;
     const order: Order = { id, symbol: req.symbol, side, type: 'MARKET', qty, filledQty: qty, price: mark, status: 'filled', role: undefined };
     const meta: Meta = {
-      accountId: ledger.seed.id, order, exchange: req.exchange, leverage, time: this._clock(), command,
+      accountId: ledger.seed.id,
+      order,
+      exchange: req.exchange,
+      leverage,
+      time: this._clock(),
+      command,
       ...(req.clientToken === undefined ? {} : { clientToken: req.clientToken }),
     };
     this._meta.set(id, meta);
@@ -716,13 +823,23 @@ export class FakeBroker implements OrderFeed, AccountFeed {
       ledger.realized += pnl;
       ledger.cash += pnl;
       netQty += signed;
-      if (qty > closing) { avgPrice = price; leverage = meta.leverage; }
+      if (qty > closing) {
+        avgPrice = price;
+        leverage = meta.leverage;
+      }
     }
     if (netQty === 0) ledger.positions.delete(symbol);
     else ledger.positions.set(symbol, { netQty, avgPrice, leverage });
     ledger.executions.push({
-      id: `E${++this._execCounter}`, accountId: ledger.seed.id, orderId: meta.order.id, symbol,
-      ...(meta.exchange === undefined ? {} : { exchange: meta.exchange }), side, qty, price, time: this._clock(),
+      id: `E${++this._execCounter}`,
+      accountId: ledger.seed.id,
+      orderId: meta.order.id,
+      symbol,
+      ...(meta.exchange === undefined ? {} : { exchange: meta.exchange }),
+      side,
+      qty,
+      price,
+      time: this._clock(),
     });
   }
 
@@ -731,14 +848,21 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     let used = 0;
     for (const [symbol, h] of ledger.positions) {
       unrealized += ((this._marks.get(symbol) ?? h.avgPrice) - h.avgPrice) * h.netQty;
-      used += Math.abs(h.netQty) * h.avgPrice / h.leverage;
+      used += (Math.abs(h.netQty) * h.avgPrice) / h.leverage;
     }
     const equity = ledger.cash + unrealized;
     return {
-      accountId: ledger.seed.id, mode: ledger.seed.mode, asOf: this._clock(),
+      accountId: ledger.seed.id,
+      mode: ledger.seed.mode,
+      asOf: this._clock(),
       ...(ledger.seed.currency ? { currency: ledger.seed.currency } : {}),
-      balance: clean(ledger.cash), equity: clean(equity), marginUsed: clean(used), marginAvailable: clean(equity - used),
-      unrealizedPnl: clean(unrealized), realizedPnl: clean(ledger.realized), leverage: ledger.seed.leverage ?? 1,
+      balance: clean(ledger.cash),
+      equity: clean(equity),
+      marginUsed: clean(used),
+      marginAvailable: clean(equity - used),
+      unrealizedPnl: clean(unrealized),
+      realizedPnl: clean(ledger.realized),
+      leverage: ledger.seed.leverage ?? 1,
     };
   }
 
@@ -757,7 +881,7 @@ export class FakeBroker implements OrderFeed, AccountFeed {
     for (const order of [...this._orders]) {
       const meta = this._meta.get(order.id);
       if (meta?.expiresAt === undefined || meta.expiresAt > now || (order.status !== 'working' && order.status !== 'pending')) continue;
-      this._orders = this._orders.filter(x => x !== order);
+      this._orders = this._orders.filter((x) => x !== order);
       this._close(order, 'cancelled');
       touched.add(this._ledgers.get(meta.accountId)!);
     }
@@ -765,8 +889,12 @@ export class FakeBroker implements OrderFeed, AccountFeed {
   }
 
   private _window<T>(rows: readonly T[], symbol: (row: T) => string, time: (row: T) => number, query: AccountHistoryQuery): T[] {
-    const out = rows.filter(row => (query.symbol === undefined || symbol(row) === query.symbol)
-      && (query.from === undefined || time(row) >= query.from) && (query.to === undefined || time(row) <= query.to));
+    const out = rows.filter(
+      (row) =>
+        (query.symbol === undefined || symbol(row) === query.symbol) &&
+        (query.from === undefined || time(row) >= query.from) &&
+        (query.to === undefined || time(row) <= query.to),
+    );
     return query.limit === undefined ? out : out.slice(0, Math.max(0, query.limit));
   }
 }

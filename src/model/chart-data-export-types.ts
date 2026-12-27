@@ -13,12 +13,14 @@ export interface ChartDataCsvRange {
 }
 
 /** Canonical identities stay available even when a callback changes visible headers. */
-export type ChartDataColumn = Readonly<{ key: string; title: string } & (
-  | { kind: 'time' | 'timeLabel' | 'logicalIndex' | 'timeOrigin' }
-  | { kind: 'primary'; field: 'open' | 'high' | 'low' | 'close' | 'volume' | 'oi' }
-  | { kind: 'indicator'; instanceId: string; plotKey: string; field?: 'open' | 'high' | 'low' | 'close' }
-  | { kind: 'comparison'; comparisonIndex: number; symbol: string; field: 'close' }
-)>;
+export type ChartDataColumn = Readonly<
+  { key: string; title: string } & (
+    | { kind: 'time' | 'timeLabel' | 'logicalIndex' | 'timeOrigin' }
+    | { kind: 'primary'; field: 'open' | 'high' | 'low' | 'close' | 'volume' | 'oi' }
+    | { kind: 'indicator'; instanceId: string; plotKey: string; field?: 'open' | 'high' | 'low' | 'close' }
+    | { kind: 'comparison'; comparisonIndex: number; symbol: string; field: 'close' }
+  )
+>;
 
 /** Detached installed axis. Replay never exposes its unrevealed source history here. */
 export interface ChartDataProjectionContext {

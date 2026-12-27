@@ -11,25 +11,43 @@ const charts: Chart[] = [];
 const makeChart = (): Chart => {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
     raf: { schedule: () => 0 },
   });
   chart.applySize(800, 600);
-  chart.addSeries('candlestick').setData(Array.from({ length: 60 }, (_, i) => ({
-    time: 1700000000 + i * 60, open: 23800 + i, high: 23804 + i,
-    low: 23798 + i, close: 23802 + i, volume: 650,
-  })));
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 60 }, (_, i) => ({
+      time: 1700000000 + i * 60,
+      open: 23800 + i,
+      high: 23804 + i,
+      low: 23798 + i,
+      close: 23802 + i,
+      volume: 650,
+    })),
+  );
   charts.push(chart);
   return chart;
 };
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 describe('drawing row names', () => {
   it('names a drawing by the host when it can, else from the tool id', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
-    const line = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1700000000, price: 23800 }, { time: 1700000600, price: 23810 }] });
-    const named = new ChartObjects(chart, { drawings: draw, drawingName: tool => (tool === 'trend-line' ? 'Trend Line' : tool) });
+    const line = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1700000000, price: 23800 },
+        { time: 1700000600, price: 23810 },
+      ],
+    });
+    const named = new ChartObjects(chart, { drawings: draw, drawingName: (tool) => (tool === 'trend-line' ? 'Trend Line' : tool) });
     const plain = new ChartObjects(chart, { drawings: draw });
     expect(named.get('drawing:' + line.id)?.name).toBe('Trend Line');
     expect(plain.get('drawing:' + line.id)?.name).toBe('Trend line');
@@ -41,7 +59,15 @@ describe('drawing row names', () => {
   it('a drawing renamed in its dialog (props.name) is listed by that name', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
-    const line = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1700000000, price: 23800 }, { time: 1700000600, price: 23810 }] });
+    const line = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1700000000, price: 23800 },
+        { time: 1700000600, price: 23810 },
+      ],
+    });
     const objects = new ChartObjects(chart, { drawings: draw, drawingName: () => 'Trend Line' });
     draw.update(line.id, { props: { name: 'Support' } });
     expect(objects.get('drawing:' + line.id)?.name).toBe('Support');
@@ -57,18 +83,18 @@ describe('object lifecycle and persistence', () => {
     const chart = makeChart();
     const indicator = chart.addIndicator('rsi');
     const pane = chart.panes()[indicator.paneIndex];
-    const levels = () => pane.primitives().filter(primitive => primitive instanceof PriceLine);
+    const levels = () => pane.primitives().filter((primitive) => primitive instanceof PriceLine);
     expect(levels().length).toBeGreaterThan(0);
     const objects = new ChartObjects(chart);
     objects.setVisible('indicator:' + indicator.id, false);
     expect(levels()).toHaveLength(0);
     const key = plotStyleKeys(getIndicator('rsi').plots[0]).type;
     indicator.setSettings({ [key]: 'histogram' });
-    expect(pane.series().every(series => series.style.visible === false)).toBe(true);
+    expect(pane.series().every((series) => series.style.visible === false)).toBe(true);
     expect(levels()).toHaveLength(0);
     objects.setVisible('indicator:' + indicator.id, true);
     expect(levels().length).toBeGreaterThan(0);
-    expect(pane.series().every(series => series.style.visible !== false)).toBe(true);
+    expect(pane.series().every((series) => series.style.visible !== false)).toBe(true);
   });
 
   it('keeps a hidden indicator hidden after a JSON layout round trip', () => {
@@ -86,10 +112,10 @@ describe('object lifecycle and persistence', () => {
     const first = chart.addIndicator('rsi');
     const second = chart.addIndicator('macd');
     first.remove();
-    expect(chart.indicators().map(i => i.id)).toEqual([second.id]);
+    expect(chart.indicators().map((i) => i.id)).toEqual([second.id]);
     expect(chart.panes()).toHaveLength(2);
     expect(second.paneIndex).toBe(1);
-    expect(chart.getState().indicators?.map(i => i.indicatorId)).toEqual(['macd']);
+    expect(chart.getState().indicators?.map((i) => i.indicatorId)).toEqual(['macd']);
     second.remove();
     expect(chart.panes()).toHaveLength(1);
   });
@@ -105,11 +131,16 @@ describe('shared object inventory', () => {
   it('delivers changes to every observer when one reads the inventory in its callback', () => {
     const chart = makeChart();
     const objects = new ChartObjects(chart);
-    objects.subscribe(() => { objects.get('source:primary'); objects.refresh(); });
+    objects.subscribe(() => {
+      objects.get('source:primary');
+      objects.refresh();
+    });
     let rows = objects.list();
-    objects.subscribe(next => { rows = next; });
+    objects.subscribe((next) => {
+      rows = next;
+    });
     chart.addIndicator('rsi');
-    expect(rows.filter(row => row.kind === 'indicator')).toHaveLength(1);
+    expect(rows.filter((row) => row.kind === 'indicator')).toHaveLength(1);
   });
 
   it('enables drawing focus after data arrives without requiring an explicit refresh', () => {
@@ -117,11 +148,12 @@ describe('shared object inventory', () => {
     const bars = chart.primarySeries()!.getData();
     chart.primarySeries()!.setData([]);
     const draw = new DrawingController(chart);
-    const drawing = draw.add({ tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: 1700000060, price: 23800 }] });
+    const drawing = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1700000060, price: 23800 }] });
     const objects = new ChartObjects(chart, { drawings: draw });
     let canFocus = false;
-    objects.subscribe(rows => { canFocus = rows.find(row => row.kind === 'drawing')!.capabilities.focus; });
+    objects.subscribe((rows) => {
+      canFocus = rows.find((row) => row.kind === 'drawing')!.capabilities.focus;
+    });
     expect(canFocus).toBe(false);
     chart.primarySeries()!.setData(bars);
     expect(canFocus).toBe(true);
@@ -130,9 +162,16 @@ describe('shared object inventory', () => {
   });
 
   it('finishes removal when an external indicator cleanup throws', () => {
-    registerIndicator({ id: 'objects-throwing-cleanup', name: 'Cleanup test', placement: 'pane', inputs: [],
-      plots: [{ key: 'value', title: 'Value', type: 'line' }], calc: () => ({ value: [] }),
-      attach: () => () => { throw new Error('Host cleanup failed'); },
+    registerIndicator({
+      id: 'objects-throwing-cleanup',
+      name: 'Cleanup test',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'value', title: 'Value', type: 'line' }],
+      calc: () => ({ value: [] }),
+      attach: () => () => {
+        throw new Error('Host cleanup failed');
+      },
     });
     const chart = makeChart();
     const indicator = chart.addIndicator('objects-throwing-cleanup');
@@ -146,7 +185,9 @@ describe('shared object inventory', () => {
     const chart = makeChart();
     const objects = new ChartObjects(chart);
     let rows = objects.list();
-    objects.subscribe(next => { rows = next; });
+    objects.subscribe((next) => {
+      rows = next;
+    });
     chart.primarySeries()!.applyOptions({ visible: false });
     expect(rows[0].visible).toBe(false);
     chart.primarySeries()!.remove();
@@ -162,10 +203,12 @@ describe('shared object inventory', () => {
     const drawing = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [] });
     const objects = new ChartObjects(chart, { drawings: draw });
     let rows = objects.list();
-    objects.subscribe(next => { rows = next; });
+    objects.subscribe((next) => {
+      rows = next;
+    });
     objects.select('indicator:' + indicator.id);
     draw.select(drawing.id);
-    expect(rows.filter(row => row.selected).map(row => row.id)).toEqual(['drawing:' + drawing.id]);
+    expect(rows.filter((row) => row.selected).map((row) => row.id)).toEqual(['drawing:' + drawing.id]);
     draw.destroy();
   });
 
@@ -175,14 +218,24 @@ describe('shared object inventory', () => {
     const a = chart.addIndicator('rsi');
     const b = chart.addIndicator('rsi');
     const objects = new ChartObjects(chart);
-    const source = objects.list().find(o => o.kind === 'source')!;
+    const source = objects.list().find((o) => o.kind === 'source')!;
     expect(source.name).toContain('NIFTY');
     expect(objects.remove(source.id)).toBe(false);
     expect(objects.setVisible(source.id, false)).toBe(false);
     expect(chart.primarySeries()?.getData()).toHaveLength(60);
-    expect(objects.list().filter(o => o.kind === 'indicator').map(o => o.sourceId)).toEqual([a.id, b.id]);
+    expect(
+      objects
+        .list()
+        .filter((o) => o.kind === 'indicator')
+        .map((o) => o.sourceId),
+    ).toEqual([a.id, b.id]);
     objects.remove('indicator:' + a.id);
-    expect(objects.list().filter(o => o.kind === 'indicator').map(o => o.sourceId)).toEqual([b.id]);
+    expect(
+      objects
+        .list()
+        .filter((o) => o.kind === 'indicator')
+        .map((o) => o.sourceId),
+    ).toEqual([b.id]);
   });
 
   it('observes external mutations and clears selection after direct removal', () => {
@@ -190,9 +243,9 @@ describe('shared object inventory', () => {
     const objects = new ChartObjects(chart);
     let visible: boolean | undefined;
     let names: string[] = [];
-    objects.subscribe(rows => {
-      names = rows.filter(o => o.kind === 'indicator').map(o => o.sourceId);
-      visible = rows.find(o => o.kind === 'indicator')?.visible;
+    objects.subscribe((rows) => {
+      names = rows.filter((o) => o.kind === 'indicator').map((o) => o.sourceId);
+      visible = rows.find((o) => o.kind === 'indicator')?.visible;
     });
     const indicator = chart.addIndicator('rsi');
     expect(names).toEqual([indicator.id]);
@@ -201,18 +254,27 @@ describe('shared object inventory', () => {
     expect(visible).toBe(false);
     indicator.remove();
     expect(names).toEqual([]);
-    expect(objects.list().some(o => o.selected)).toBe(false);
+    expect(objects.list().some((o) => o.selected)).toBe(false);
   });
 
   it('shares drawing selection, visibility, locking and undo with the real controller', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
     const objects = new ChartObjects(chart, { drawings: draw });
-    const drawing = draw.add({ tool: 'trend-line', paneIndex: 0,
-      points: [{ time: 1700000060, price: 23800 }, { time: 1700000300, price: 23810 }], style: {} });
+    const drawing = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      points: [
+        { time: 1700000060, price: 23800 },
+        { time: 1700000300, price: 23810 },
+      ],
+      style: {},
+    });
     const id = 'drawing:' + drawing.id;
     let selected = false;
-    objects.subscribe(rows => { selected = rows.find(o => o.id === id)?.selected ?? false; });
+    objects.subscribe((rows) => {
+      selected = rows.find((o) => o.id === id)?.selected ?? false;
+    });
     draw.select(drawing.id);
     expect(selected).toBe(true);
     expect(objects.setLocked(id, true)).toBe(true);
@@ -233,8 +295,15 @@ describe('shared object inventory', () => {
     chart.movePriceAxis(0, 'right', 'left');
     chart.setVisibleLogicalRange({ from: 0, to: 30 });
     const draw = new DrawingController(chart);
-    const drawing = draw.add({ tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: 1700000000 + 80 * 60, price: 25000 }, { time: 1700000000 + 85 * 60, price: 25010 }] });
+    const drawing = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1700000000 + 80 * 60, price: 25000 },
+        { time: 1700000000 + 85 * 60, price: 25010 },
+      ],
+    });
     const objects = new ChartObjects(chart, { drawings: draw });
     expect(objects.focus('drawing:' + drawing.id)).toBe(true);
     const view = chart.getVisibleLogicalRange();
@@ -254,7 +323,11 @@ describe('shared object inventory', () => {
     const without = new ChartObjects(chart);
     expect(without.openSettings(id)).toBe(false);
     const edited: string[] = [];
-    const objects = new ChartObjects(chart, { onSettings: row => { edited.push(row.sourceId); } });
+    const objects = new ChartObjects(chart, {
+      onSettings: (row) => {
+        edited.push(row.sourceId);
+      },
+    });
     expect(objects.openSettings(id)).toBe(true);
     expect(edited).toEqual([indicator.id]);
     indicator.remove();
@@ -267,18 +340,29 @@ describe('shared object inventory', () => {
     let visible = true;
     let changed = () => {};
     let listeners = 0;
-    const off = objects.register({ id: 'session-profile',
+    const off = objects.register({
+      id: 'session-profile',
       get: () => ({ kind: 'profile', name: 'Session volume', paneIndex: 0, visible }),
-      subscribe: cb => { changed = cb; listeners++; return () => { listeners--; }; },
-      setVisible: on => { visible = on; changed(); },
+      subscribe: (cb) => {
+        changed = cb;
+        listeners++;
+        return () => {
+          listeners--;
+        };
+      },
+      setVisible: (on) => {
+        visible = on;
+        changed();
+      },
     });
-    const profile = objects.list().find(o => o.kind === 'profile')!;
+    const profile = objects.list().find((o) => o.kind === 'profile')!;
     expect(objects.setVisible(profile.id, false)).toBe(true);
     expect(visible).toBe(false);
     expect(objects.remove(profile.id)).toBe(false);
     expect(objects.setLocked(profile.id, true)).toBe(false);
     expect(objects.get(profile.id)?.visible).toBe(false);
-    off(); off();
+    off();
+    off();
     expect(listeners).toBe(0);
     expect(objects.get(profile.id)).toBeUndefined();
     objects.register({ id: 'session-profile', get: () => ({ kind: 'profile', name: 'Replacement' }) });
@@ -289,11 +373,20 @@ describe('shared object inventory', () => {
   it('withdraws a provider from observers when its synchronous subscription fails', () => {
     const objects = new ChartObjects(makeChart());
     let rows = objects.list();
-    objects.subscribe(next => { rows = next; });
-    expect(() => objects.register({ id: 'failed', get: () => ({ kind: 'profile', name: 'Failed' }),
-      subscribe: notify => { notify(); throw new Error('Subscription failed'); },
-    })).toThrow('Subscription failed');
-    expect(rows.some(row => row.id === 'custom:failed')).toBe(false);
+    objects.subscribe((next) => {
+      rows = next;
+    });
+    expect(() =>
+      objects.register({
+        id: 'failed',
+        get: () => ({ kind: 'profile', name: 'Failed' }),
+        subscribe: (notify) => {
+          notify();
+          throw new Error('Subscription failed');
+        },
+      }),
+    ).toThrow('Subscription failed');
+    expect(rows.some((row) => row.id === 'custom:failed')).toBe(false);
   });
 
   it('isolates duplicate provider IDs and cannot replace the protected source', () => {
@@ -308,8 +401,16 @@ describe('shared object inventory', () => {
     const chart = makeChart();
     const objects = new ChartObjects(chart);
     let listeners = 0;
-    objects.register({ id: 'test', get: () => ({ kind: 'profile', name: 'Profile' }),
-      subscribe: () => { listeners++; return () => { listeners--; }; } });
+    objects.register({
+      id: 'test',
+      get: () => ({ kind: 'profile', name: 'Profile' }),
+      subscribe: () => {
+        listeners++;
+        return () => {
+          listeners--;
+        };
+      },
+    });
     const row = objects.list()[0];
     expect(Reflect.set(row, 'name', 'Corrupted')).toBe(false);
     expect(Reflect.set(row.capabilities, 'remove', true)).toBe(false);
@@ -322,9 +423,20 @@ describe('shared object inventory', () => {
 
   it('removing an external study stops its subscription and does not affect another study', () => {
     let active = 0;
-    registerIndicator({ id: 'objects-external-test', name: 'External test', placement: 'pane', inputs: [],
-      plots: [{ key: 'value', title: 'Value', type: 'line' }], calc: () => ({ value: [] }),
-      attach: ctx => { active++; ctx.setDataStatus?.({ state: 'unsupported' }); return () => { active--; }; },
+    registerIndicator({
+      id: 'objects-external-test',
+      name: 'External test',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'value', title: 'Value', type: 'line' }],
+      calc: () => ({ value: [] }),
+      attach: (ctx) => {
+        active++;
+        ctx.setDataStatus?.({ state: 'unsupported' });
+        return () => {
+          active--;
+        };
+      },
     });
     const chart = makeChart();
     const a = chart.addIndicator('objects-external-test');

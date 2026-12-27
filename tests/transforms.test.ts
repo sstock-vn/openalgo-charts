@@ -49,8 +49,10 @@ describe('Renko', () => {
   });
 
   it('completed bricks are stable as more data arrives (incremental == batch prefix)', () => {
-    T = 1; const prefix = runTransform(new RenkoTransform({ boxSize: 1 }), closes([100, 100.5, 102]));
-    T = 1; const full = runTransform(new RenkoTransform({ boxSize: 1 }), closes([100, 100.5, 102, 101, 98.5]));
+    T = 1;
+    const prefix = runTransform(new RenkoTransform({ boxSize: 1 }), closes([100, 100.5, 102]));
+    T = 1;
+    const full = runTransform(new RenkoTransform({ boxSize: 1 }), closes([100, 100.5, 102, 101, 98.5]));
     expect(prefix.map(oc)).toEqual(full.slice(0, prefix.length).map(oc));
   });
 });
@@ -92,7 +94,11 @@ describe('Point & Figure', () => {
   });
 
   it('never emits a degenerate column in either opening direction', () => {
-    for (const series of [[100, 99, 96, 95], [100, 101, 104, 105], [100, 100, 100]]) {
+    for (const series of [
+      [100, 99, 96, 95],
+      [100, 101, 104, 105],
+      [100, 100, 100],
+    ]) {
       T = 1;
       const out = runTransform(new PointFigureTransform({ boxSize: 1, reversal: 3 }), closes(series));
       for (const c of cols(out)) {
@@ -103,12 +109,7 @@ describe('Point & Figure', () => {
   });
 
   // Flat closes, wide intrabar range: 'close' sees nothing, 'hl' builds columns.
-  const swings: Bar[] = [
-    ohlc(100, 100, 100, 100, 1),
-    ohlc(100, 110, 100, 100, 2),
-    ohlc(100, 100, 90, 100, 3),
-    ohlc(100, 112, 100, 100, 4),
-  ];
+  const swings: Bar[] = [ohlc(100, 100, 100, 100, 1), ohlc(100, 110, 100, 100, 2), ohlc(100, 100, 90, 100, 3), ohlc(100, 112, 100, 100, 4)];
 
   it('hl method (default) reads the bar range, not just the close', () => {
     const out = runTransform(new PointFigureTransform({ boxSize: 1, reversal: 3 }), swings);
@@ -176,7 +177,15 @@ describe('Family-B rendering (recording context)', () => {
     const cols = runTransform(new PointFigureTransform({ boxSize: 1, reversal: 3 }), closes([100, 101, 102, 103, 99]));
     const items: DrawItem[] = cols.map((b, i) => ({ x: 10 + i * 20, bar: b }));
     const { ctx, rec } = makeCtx();
-    getChartType('point-figure').draw(ctx, items, toY, 20, 1, { boxSize: 1, upColor: '#0a0', downColor: '#a00' }, { plotHeight: 1000, maxVolume: 0, theme: darkTheme });
+    getChartType('point-figure').draw(
+      ctx,
+      items,
+      toY,
+      20,
+      1,
+      { boxSize: 1, upColor: '#0a0', downColor: '#a00' },
+      { plotHeight: 1000, maxVolume: 0, theme: darkTheme },
+    );
     expect(rec.count('stroke')).toBeGreaterThan(0);
   });
 
@@ -184,7 +193,13 @@ describe('Family-B rendering (recording context)', () => {
   // of 0.05 landed on 101.49999999999991 and the top glyph was duplicated.
   it('point-figure draws exactly one glyph per box with a fractional box size', () => {
     const column: PointFigureColumn = {
-      time: 1, open: 100, close: 101.5, high: 101.5, low: 100, boxSize: 0.05, boxes: 30,
+      time: 1,
+      open: 100,
+      close: 101.5,
+      high: 101.5,
+      low: 100,
+      boxSize: 0.05,
+      boxes: 30,
     };
     const { ctx, rec } = makeCtx();
     getChartType('point-figure').draw(ctx, [{ x: 10, bar: column }], toY, 20, 1, {}, { plotHeight: 1000, maxVolume: 0, theme: darkTheme });
@@ -193,17 +208,37 @@ describe('Family-B rendering (recording context)', () => {
 
   it('point-figure reads the column box size over a mismatched style boxSize', () => {
     const column: PointFigureColumn = {
-      time: 1, open: 100, close: 115, high: 115, low: 100, boxSize: 0.5, boxes: 30,
+      time: 1,
+      open: 100,
+      close: 115,
+      high: 115,
+      low: 100,
+      boxSize: 0.5,
+      boxes: 30,
     };
     const { ctx, rec } = makeCtx();
     // style says 5 (wrong); the column says 0.5 and must win.
-    getChartType('point-figure').draw(ctx, [{ x: 10, bar: column }], toY, 20, 1, { boxSize: 5 }, { plotHeight: 1000, maxVolume: 0, theme: darkTheme });
+    getChartType('point-figure').draw(
+      ctx,
+      [{ x: 10, bar: column }],
+      toY,
+      20,
+      1,
+      { boxSize: 5 },
+      { plotHeight: 1000, maxVolume: 0, theme: darkTheme },
+    );
     expect(rec.count('stroke')).toBe(30);
   });
 
   it('point-figure culls glyph rows outside the plot', () => {
     const column: PointFigureColumn = {
-      time: 1, open: 100, close: 115, high: 115, low: 100, boxSize: 0.5, boxes: 30,
+      time: 1,
+      open: 100,
+      close: 115,
+      high: 115,
+      low: 100,
+      boxSize: 0.5,
+      boxes: 30,
     };
     const { ctx, rec } = makeCtx();
     // toY = 1000 - v maps the column to y 900..885; a 895px plot clips the lower rows.
@@ -216,7 +251,15 @@ describe('Family-B rendering (recording context)', () => {
     const verts = runTransform(new KagiTransform({ reversal: 2 }), closes([10, 13, 11, 14, 9]));
     const items: DrawItem[] = verts.map((b, i) => ({ x: 10 + i * 20, bar: b }));
     const { ctx, rec } = makeCtx();
-    getChartType('kagi').draw(ctx, items, toY, 20, 1, { thickColor: '#0a0', thinColor: '#a00' }, { plotHeight: 1000, maxVolume: 0, theme: darkTheme });
+    getChartType('kagi').draw(
+      ctx,
+      items,
+      toY,
+      20,
+      1,
+      { thickColor: '#0a0', thinColor: '#a00' },
+      { plotHeight: 1000, maxVolume: 0, theme: darkTheme },
+    );
     expect(rec.count('stroke')).toBe(items.length - 1); // one stepped segment per gap
   });
 });

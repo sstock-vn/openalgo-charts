@@ -64,7 +64,11 @@ export function openIndexedDbStore(factory: IDBFactory, name: string, options: I
 
   const tell = (key: string, value: string | null): void => {
     for (const listener of [...listeners]) {
-      try { listener(key, value); } catch { /* one listener's failure is not the write's */ }
+      try {
+        listener(key, value);
+      } catch {
+        /* one listener's failure is not the write's */
+      }
     }
   };
   const announce = (key: string, value: string | null): void => {
@@ -72,11 +76,16 @@ export function openIndexedDbStore(factory: IDBFactory, name: string, options: I
     const Channel = broadcastChannel();
     if (Channel === null) return;
     try {
-      if (channel !== null) { channel.postMessage({ key, value }); return; }
+      if (channel !== null) {
+        channel.postMessage({ key, value });
+        return;
+      }
       const once = new Channel(CHANNEL + name);
       once.postMessage({ key, value });
       once.close();
-    } catch { /* another tab then learns of it at its next load, as without a channel */ }
+    } catch {
+      /* another tab then learns of it at its next load, as without a channel */
+    }
   };
   const listen = (): void => {
     const Channel = broadcastChannel();
@@ -87,7 +96,9 @@ export function openIndexedDbStore(factory: IDBFactory, name: string, options: I
         const data = event.data as { key?: unknown; value?: unknown } | null;
         if (typeof data?.key === 'string' && (typeof data.value === 'string' || data.value === null)) tell(data.key, data.value);
       };
-    } catch { channel = null; }
+    } catch {
+      channel = null;
+    }
   };
   const stopListening = (): void => {
     if (channel === null) return;
@@ -108,9 +119,18 @@ export function openIndexedDbStore(factory: IDBFactory, name: string, options: I
       request.onerror = () => reject(request.error ?? new Error('The widget storage could not be opened'));
       request.onsuccess = () => {
         const db = request.result;
-        if (closed) { db.close(); reject(new Error('The widget storage is closed')); return; }
-        db.onversionchange = () => { db.close(); if (opening === attempt) opening = null; };
-        db.onclose = () => { if (opening === attempt) opening = null; };
+        if (closed) {
+          db.close();
+          reject(new Error('The widget storage is closed'));
+          return;
+        }
+        db.onversionchange = () => {
+          db.close();
+          if (opening === attempt) opening = null;
+        };
+        db.onclose = () => {
+          if (opening === attempt) opening = null;
+        };
         resolve(db);
       };
     }).catch((error: unknown) => {
@@ -129,43 +149,58 @@ export function openIndexedDbStore(factory: IDBFactory, name: string, options: I
       let value: T | undefined;
       tx.oncomplete = () => resolve(value as T);
       tx.onabort = () => reject(tx.error ?? new Error('The widget storage transaction was aborted'));
-      body(tx.objectStore(STORE), result => { value = result; });
+      body(tx.objectStore(STORE), (result) => {
+        value = result;
+      });
     });
   };
 
   return {
     journal,
-    entries: prefix => run<Array<[string, string]>>('readwrite', (store, done) => {
-      const rows: Array<[string, string]> = [];
-      done(rows);
-      const range = keyRange(prefix);
-      const cursor = range === null ? store.openCursor() : store.openCursor(range);
-      cursor.onsuccess = () => {
-        const at = cursor.result;
-        if (at !== null) {
-          if (typeof at.key === 'string' && at.key.startsWith(prefix) && typeof at.value === 'string') rows.push([at.key, at.value]);
-          at.continue();
-          return;
-        }
-        if (rows.length > 0 || legacy === null) return;
-        const marker = store.get(COPIED + prefix);
-        marker.onsuccess = () => {
-          if (marker.result !== undefined) return;
-          const copied = legacyEntries(legacy, prefix);
-          if (copied.length === 0) return;
-          for (const [key, value] of copied) { store.put(value, key); rows.push([key, value]); }
-          store.put(new Date().toISOString(), COPIED + prefix);
+    entries: (prefix) =>
+      run<Array<[string, string]>>('readwrite', (store, done) => {
+        const rows: Array<[string, string]> = [];
+        done(rows);
+        const range = keyRange(prefix);
+        const cursor = range === null ? store.openCursor() : store.openCursor(range);
+        cursor.onsuccess = () => {
+          const at = cursor.result;
+          if (at !== null) {
+            if (typeof at.key === 'string' && at.key.startsWith(prefix) && typeof at.value === 'string') rows.push([at.key, at.value]);
+            at.continue();
+            return;
+          }
+          if (rows.length > 0 || legacy === null) return;
+          const marker = store.get(COPIED + prefix);
+          marker.onsuccess = () => {
+            if (marker.result !== undefined) return;
+            const copied = legacyEntries(legacy, prefix);
+            if (copied.length === 0) return;
+            for (const [key, value] of copied) {
+              store.put(value, key);
+              rows.push([key, value]);
+            }
+            store.put(new Date().toISOString(), COPIED + prefix);
+          };
         };
-      };
-    }),
+      }),
     // One key as it stands, for a write merged into it: never the copy from the page's storage `entries` makes.
-    getItem: key => run<string | null>('readonly', (store, done) => {
-      const read = store.get(key);
-      read.onsuccess = () => { done(typeof read.result === 'string' ? read.result : null); };
-    }),
-    setItem: (key, value) => run<void>('readwrite', store => { store.put(value, key); }).then(() => announce(key, value)),
-    removeItem: key => run<void>('readwrite', store => { store.delete(key); }).then(() => announce(key, null)),
-    subscribe: listener => {
+    getItem: (key) =>
+      run<string | null>('readonly', (store, done) => {
+        const read = store.get(key);
+        read.onsuccess = () => {
+          done(typeof read.result === 'string' ? read.result : null);
+        };
+      }),
+    setItem: (key, value) =>
+      run<void>('readwrite', (store) => {
+        store.put(value, key);
+      }).then(() => announce(key, value)),
+    removeItem: (key) =>
+      run<void>('readwrite', (store) => {
+        store.delete(key);
+      }).then(() => announce(key, null)),
+    subscribe: (listener) => {
       listeners.add(listener);
       listen();
       return () => {
@@ -179,7 +214,10 @@ export function openIndexedDbStore(factory: IDBFactory, name: string, options: I
       stopListening();
       const pending = opening;
       opening = null;
-      void pending?.then(db => db.close(), () => {});
+      void pending?.then(
+        (db) => db.close(),
+        () => {},
+      );
     },
   };
 }
@@ -200,20 +238,26 @@ function legacyEntries(storage: Storage, prefix: string): Array<[string, string]
       const value = storage.getItem(key);
       if (value !== null) out.push([key, value]);
     }
-  } catch { return []; }
+  } catch {
+    return [];
+  }
   return out;
 }
 
 /** The keys under `prefix`, where the page has key ranges; null to scan them all. */
 function keyRange(prefix: string): IDBKeyRange | null {
   const Range = (globalThis as { IDBKeyRange?: typeof IDBKeyRange }).IDBKeyRange;
-  try { return Range === undefined ? null : Range.bound(prefix, prefix + '\uffff'); } catch { return null; }
+  try {
+    return Range === undefined ? null : Range.bound(prefix, prefix + '\uffff');
+  } catch {
+    return null;
+  }
 }
 
 /** The page's `localStorage` as a full web storage, for the copy, or null. */
 function pageStorage(): Storage | null {
   const store = defaultStorage() as Partial<Storage> | null;
-  return store !== null && typeof store.key === 'function' && typeof store.length === 'number' ? store as Storage : null;
+  return store !== null && typeof store.key === 'function' && typeof store.length === 'number' ? (store as Storage) : null;
 }
 
 /** The store `defaultWidgetStore` hands every widget on the page (storage.ts), once this module has arrived. */
@@ -241,32 +285,61 @@ function orPageStorage(idb: IndexedDbWidgetStorage & OneKeyStore): OneKeyStore {
   const page = pageStorage();
   if (page === null) return idb;
   let use: 'idb' | 'page' | null = null;
-  const answered = (): boolean => { try { return page.getItem(ANSWERED) !== null; } catch { return false; } };
+  const answered = (): boolean => {
+    try {
+      return page.getItem(ANSWERED) !== null;
+    } catch {
+      return false;
+    }
+  };
   const onPage = <T>(call: () => T): Promise<T> => {
-    try { return Promise.resolve(call()); } catch (error) { return Promise.reject(error); }
+    try {
+      return Promise.resolve(call());
+    } catch (error) {
+      return Promise.reject(error);
+    }
   };
   return {
     journal: idb.journal,
     // The database's own announcements while it is the store; on the page's
     // storage, the storage event it fires in this tab for another tab's write.
-    subscribe: listener => {
-      const off = idb.subscribe((key, value) => { if (use !== 'page') listener(key, value); });
-      const offPage = storageEvents(page, STORAGE_PREFIX, (key, value) => { if (use === 'page') listener(key, value); });
-      return () => { off(); offPage(); };
+    subscribe: (listener) => {
+      const off = idb.subscribe((key, value) => {
+        if (use !== 'page') listener(key, value);
+      });
+      const offPage = storageEvents(page, STORAGE_PREFIX, (key, value) => {
+        if (use === 'page') listener(key, value);
+      });
+      return () => {
+        off();
+        offPage();
+      };
     },
-    entries: prefix => use === 'page' ? Promise.resolve(legacyEntries(page, prefix)) : idb.entries(prefix).catch(() => idb.entries(prefix)).then(
-      rows => {
-        if (use === null && !answered()) try { page.setItem(ANSWERED, '1'); } catch { /* the page then falls back as before */ }
-        use = 'idb';
-        return rows;
-      },
-      (error: unknown) => {
-        if (use === 'idb' || answered()) throw error;
-        use = 'page';
-        return legacyEntries(page, prefix);
-      }),
-    getItem: key => use === 'page' ? onPage(() => page.getItem(key)) : idb.getItem(key),
-    setItem: (key, value) => use === 'page' ? onPage(() => page.setItem(key, value)) : idb.setItem(key, value),
-    removeItem: key => use === 'page' ? onPage(() => page.removeItem(key)) : idb.removeItem(key),
+    entries: (prefix) =>
+      use === 'page'
+        ? Promise.resolve(legacyEntries(page, prefix))
+        : idb
+            .entries(prefix)
+            .catch(() => idb.entries(prefix))
+            .then(
+              (rows) => {
+                if (use === null && !answered())
+                  try {
+                    page.setItem(ANSWERED, '1');
+                  } catch {
+                    /* the page then falls back as before */
+                  }
+                use = 'idb';
+                return rows;
+              },
+              (error: unknown) => {
+                if (use === 'idb' || answered()) throw error;
+                use = 'page';
+                return legacyEntries(page, prefix);
+              },
+            ),
+    getItem: (key) => (use === 'page' ? onPage(() => page.getItem(key)) : idb.getItem(key)),
+    setItem: (key, value) => (use === 'page' ? onPage(() => page.setItem(key, value)) : idb.setItem(key, value)),
+    removeItem: (key) => (use === 'page' ? onPage(() => page.removeItem(key)) : idb.removeItem(key)),
   };
 }

@@ -13,8 +13,12 @@ import { fakeWidgetDocument, fakeContainer, ensureWindowGlobal, fire, type FakeE
 
 beforeAll(ensureWindowGlobal);
 const widgets: Widget[] = [];
-afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+afterEach(() => {
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 
 /** A seeded random walk that trades like a stock, one bar a minute. */
 const walk = generateBars(1_700_000_000, 240, 60);
@@ -22,11 +26,26 @@ const walk = generateBars(1_700_000_000, 240, 60);
 function fed(options: WidgetOptions = {}): Widget {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, pixelRatio: () => 1,
-    rail: false, panels: false, mobile: 'never', animZoom: false, animAutoscale: false,
-    raf: { schedule: cb => { cb(); return 1; }, cancel() {} },
-    symbol: 'AAA', exchange: 'X', interval: '1m', now: () => walk[walk.length - 1].time + 30,
-    feed: { getBars: async () => walk.slice() }, ...options,
+    document: document as unknown as Document,
+    pixelRatio: () => 1,
+    rail: false,
+    panels: false,
+    mobile: 'never',
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel() {},
+    },
+    symbol: 'AAA',
+    exchange: 'X',
+    interval: '1m',
+    now: () => walk[walk.length - 1].time + 30,
+    feed: { getBars: async () => walk.slice() },
+    ...options,
   });
   widgets.push(widget);
   widget.chart.applySize(800, 600);
@@ -50,18 +69,31 @@ function open(widget: Widget): FakeElement {
 const sizeInput = (d: FakeElement): FakeElement => d.querySelector('.oac-ctset__size input')!;
 const methodSelect = (d: FakeElement): FakeElement => d.querySelector('.oac-ctset__size select')!;
 const atrInput = (d: FakeElement): FakeElement => d.querySelector('[data-key="atrPeriod"] input')!;
-const radio = (d: FakeElement, value: string): FakeElement => d.querySelectorAll('.oac-ctset__radio input').find(input => input.value === value)!;
+const radio = (d: FakeElement, value: string): FakeElement => d.querySelectorAll('.oac-ctset__radio input').find((input) => input.value === value)!;
 const preset = (d: FakeElement, percent: number): FakeElement => d.querySelector(`.oac-ctset__preset[data-percent="${percent}"]`)!;
 const actions = (d: FakeElement): FakeElement[] => d.querySelectorAll('.oac-dialog__actions button');
-const ok = (d: FakeElement): void => { actions(d)[1].click(); };
-const cancel = (d: FakeElement): void => { actions(d)[0].click(); };
+const ok = (d: FakeElement): void => {
+  actions(d)[1].click();
+};
+const cancel = (d: FakeElement): void => {
+  actions(d)[0].click();
+};
 
-function type(input: FakeElement, value: string): void { input.value = value; fire(input, 'input'); }
-function choose(select: FakeElement, value: string): void { select.value = value; fire(select, 'change'); }
-function check(input: FakeElement): void { input.checked = true; fire(input, 'change'); }
+function type(input: FakeElement, value: string): void {
+  input.value = value;
+  fire(input, 'input');
+}
+function choose(select: FakeElement, value: string): void {
+  select.value = value;
+  fire(select, 'change');
+}
+function check(input: FakeElement): void {
+  input.checked = true;
+  fire(input, 'change');
+}
 /** Pick a colour the way the swatch's own input reports one. */
 function color(d: FakeElement, key: string, value: string): void {
-  const input = d.querySelectorAll('input[type="color"]').find(node => node.id.endsWith(`-${key.replace('.', '-')}`))!;
+  const input = d.querySelectorAll('input[type="color"]').find((node) => node.id.endsWith(`-${key.replace('.', '-')}`))!;
   input.value = value;
   fire(input, 'change');
 }
@@ -84,7 +116,7 @@ describe('the point and figure and Renko settings dialog', () => {
     expect(typeButton(widget).getAttribute('aria-label')).toBe('Point and figure settings');
     let d = open(widget);
     expect(d.querySelector('.oac-dialog__title')!.textContent).toBe('Point and figure settings');
-    expect(actions(d).map(b => b.textContent)).toEqual(['Cancel', 'OK']);
+    expect(actions(d).map((b) => b.textContent)).toEqual(['Cancel', 'OK']);
     cancel(d);
     expect(dialog(widget)).toBeNull();
     widget.setChartType('renko');
@@ -96,11 +128,21 @@ describe('the point and figure and Renko settings dialog', () => {
     expect(typeButton(widget).hidden).toBe(true);
   });
 
-  it('is not offered for point and figure drawn from a host\'s own elements, which has no box size', () => {
+  it("is not offered for point and figure drawn from a host's own elements, which has no box size", () => {
     const document = fakeWidgetDocument();
     const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-      document: document as unknown as Document, pixelRatio: () => 1, rail: false, panels: false, mobile: 'never',
-      raf: { schedule: cb => { cb(); return 1; }, cancel() {} },
+      document: document as unknown as Document,
+      pixelRatio: () => 1,
+      rail: false,
+      panels: false,
+      mobile: 'never',
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel() {},
+      },
     });
     widgets.push(widget);
     widget.series.setData(walk);
@@ -114,8 +156,16 @@ describe('the point and figure and Renko settings dialog', () => {
     const widget = fed({ chartType: 'point-figure' });
     await flush();
     const d = open(widget);
-    expect(d.querySelectorAll('.oac-ctset__preset').map(b => b.textContent))
-      .toEqual(['0.05%', '0.10%', '0.15%', '0.25%', '0.50%', '1%', '2%', '3%']);
+    expect(d.querySelectorAll('.oac-ctset__preset').map((b) => b.textContent)).toEqual([
+      '0.05%',
+      '0.10%',
+      '0.15%',
+      '0.25%',
+      '0.50%',
+      '1%',
+      '2%',
+      '3%',
+    ]);
     preset(d, 0.25).click();
     expect(methodSelect(d).value).toBe('percent');
     expect(sizeInput(d).value).toBe('0.25');
@@ -133,8 +183,7 @@ describe('the point and figure and Renko settings dialog', () => {
     const widget = fed({ chartType: 'renko' });
     await flush();
     const d = open(widget);
-    expect(d.querySelectorAll('.oac-ctset__preset').map(b => b.textContent))
-      .toEqual(['0.05%', '0.10%', '0.25%', '0.50%', '1%', '2%', '3%', '5%']);
+    expect(d.querySelectorAll('.oac-ctset__preset').map((b) => b.textContent)).toEqual(['0.05%', '0.10%', '0.25%', '0.50%', '1%', '2%', '3%', '5%']);
     preset(d, 5).click();
     ok(d);
     expect(spec(widget)).toEqual({ type: 'renko', options: { mode: 'percent', percent: 5 } });
@@ -202,7 +251,7 @@ describe('the point and figure and Renko settings dialog', () => {
     await flush();
     let d = open(widget);
     const reversal = d.querySelector('[data-key="reversal"] select')!;
-    expect(reversal.querySelectorAll('option').map(o => o.value)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    expect(reversal.querySelectorAll('option').map((o) => o.value)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
     expect(reversal.value).toBe('3');
     // Point and figure moves on the high and low unless told otherwise.
     expect(radio(d, 'hl').checked).toBe(true);
@@ -306,7 +355,7 @@ describe('the point and figure and Renko settings dialog', () => {
       expect(widget.chart.primarySeriesInfo()?.style).toEqual(style);
       expect(widget.chart.primaryBars()).toEqual(bars);
     }
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(widget.history.canUndo()).toBe(false);
   });
 
@@ -332,7 +381,12 @@ describe('the point and figure and Renko settings dialog', () => {
     const store = new Map<string, string>();
     const storage = {
       getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); },
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
     };
     const first = fed({ persist: true, storage, chartType: 'point-figure' });
     await flush();
@@ -345,8 +399,10 @@ describe('the point and figure and Renko settings dialog', () => {
     const options = { mode: 'atrPercent', percent: 40, reversal: 2 };
     expect(first.getState().chart.series?.[0]).toMatchObject({ transform: { type: 'point-figure', options }, style: { downColor: '#a1b2c3' } });
     // The save is debounced; the history step schedules it.
-    await new Promise(resolve => setTimeout(resolve, 400));
-    expect(first.context.storage.get(STATE_KEY)).toMatchObject({ chart: { series: [{ transform: { type: 'point-figure', options }, style: { downColor: '#a1b2c3' } }] } });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(first.context.storage.get(STATE_KEY)).toMatchObject({
+      chart: { series: [{ transform: { type: 'point-figure', options }, style: { downColor: '#a1b2c3' } }] },
+    });
     const saved = first.getState();
     first.destroy();
     const second = fed({ persist: true, storage });

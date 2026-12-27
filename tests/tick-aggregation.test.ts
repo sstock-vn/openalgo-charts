@@ -21,7 +21,7 @@ describe('TickBarAggregator: tick-count timeframe', () => {
     const agg = new TickBarAggregator({ mode: 'ticks', count: 3 });
     agg.onTick(tick(1, 10, 1)); // bar A tick 1
     agg.onTick(tick(2, 11, 1)); // A tick 2
-    agg.onTick(tick(3, 9, 1));  // A tick 3 (now full)
+    agg.onTick(tick(3, 9, 1)); // A tick 3 (now full)
     const u = agg.onTick(tick(4, 12, 1)); // new bar B
     expect(u.isNew).toBe(true);
     expect(u.bar.open).toBe(12);
@@ -31,7 +31,7 @@ describe('TickBarAggregator: tick-count timeframe', () => {
 describe('TickBarAggregator: volume timeframe', () => {
   it('completes a bar once accumulated volume reaches perBar', () => {
     const agg = new TickBarAggregator({ mode: 'volume', perBar: 100 });
-    agg.onTick(tick(1, 10, 60));   // vol 60
+    agg.onTick(tick(1, 10, 60)); // vol 60
     const u1 = agg.onTick(tick(2, 11, 50)); // vol 110 ≥ 100
     expect(u1.isNew).toBe(false);
     const u2 = agg.onTick(tick(3, 12, 10)); // prev bar was full: new bar
@@ -45,7 +45,7 @@ describe('FootprintAggregator (live orderflow)', () => {
 
   it('aggregates classified ticks into interval footprint bars with delta', () => {
     const agg = new FootprintAggregator({ mode: 'interval', seconds: 60 }, 0.05);
-    agg.onTick(ftick(0, 100, 30, 'ask'));   // +30
+    agg.onTick(ftick(0, 100, 30, 'ask')); // +30
     const u = agg.onTick(ftick(30, 100, 10, 'bid')); // -10, same bar
     expect(u.isNew).toBe(false);
     expect(u.bar.delta).toBe(20); // 30 ask − 10 bid

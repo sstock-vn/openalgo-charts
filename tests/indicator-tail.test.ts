@@ -16,18 +16,14 @@ import '../src/indicators/index';
 import { getIndicator, indicatorDefaults, registerIndicator } from '../src/model/indicator-registry';
 import { Chart } from '../src/core/chart';
 import { fakeDocument } from './helpers/fake-dom';
-import type {
-  IndicatorCalcContext, IndicatorDescriptor, IndicatorSettings, IndicatorStore, IndicatorValues,
-} from '../src/model/indicator-registry';
+import type { IndicatorCalcContext, IndicatorDescriptor, IndicatorSettings, IndicatorStore, IndicatorValues } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
 import { spliceTail } from '../src/model/indicator-tail-splice';
 import { sma as smaKernel, rma, smaSeededEma } from '../src/indicators/calc';
 import { rsi } from '../src/indicators/rsi';
 import { atr, trueRange } from '../src/indicators/atr';
 import { supertrend } from '../src/indicators/supertrend';
-import {
-  seeded, smooth, rsiState, rsiStep, wilder, atrStep, trueRangeAt, supertrendState, supertrendStep, meanAt,
-} from '../src/indicators/steppers';
+import { seeded, smooth, rsiState, rsiStep, wilder, atrStep, trueRangeAt, supertrendState, supertrendStep, meanAt } from '../src/indicators/steppers';
 
 // ── random streams ────────────────────────────────────────────────────────────
 
@@ -61,7 +57,10 @@ interface Flavour {
 }
 
 const DAY = 86400;
-const weekday = (t: number): boolean => { const d = new Date(t * 1000).getUTCDay(); return d !== 0 && d !== 6; };
+const weekday = (t: number): boolean => {
+  const d = new Date(t * 1000).getUTCDay();
+  return d !== 0 && d !== 6;
+};
 
 /** Successive bar times for a clock, starting on a Monday. */
 function timeline(clock: Clock, rnd: () => number): () => number {
@@ -69,41 +68,61 @@ function timeline(clock: Clock, rnd: () => number): () => number {
   let t = NaN;
   const session = (openUtc: number, step: number, bars: number) => (): number => {
     const open = day + openUtc;
-    if (Number.isNaN(t)) { t = open; return t; }
-    if (t + step < open + bars * step) { t += step; return t; }
-    do { day += DAY; } while (!weekday(day) || rnd() < 0.04);
+    if (Number.isNaN(t)) {
+      t = open;
+      return t;
+    }
+    if (t + step < open + bars * step) {
+      t += step;
+      return t;
+    }
+    do {
+      day += DAY;
+    } while (!weekday(day) || rnd() < 0.04);
     t = day + openUtc;
     return t;
   };
   switch (clock) {
-    case 'nse': return session(3 * 3600 + 45 * 60, 1800, 13);
-    case 'nyse': return session(14 * 3600 + 30 * 60, 3600, 7);
-    case 'opening': return session(3 * 3600 + 45 * 60, 300, 75);
-    case 'daily': return () => {
-      if (Number.isNaN(t)) { t = day + 13 * 3600; return t; }
-      do { t += DAY; } while (!weekday(t) || rnd() < 0.03);
-      return t;
-    };
-    case 'continuous': return () => {
-      t = Number.isNaN(t) ? day : t + 60 * (rnd() < 0.02 ? 5 + Math.floor(rnd() * 300) : 1);
-      return t;
-    };
+    case 'nse':
+      return session(3 * 3600 + 45 * 60, 1800, 13);
+    case 'nyse':
+      return session(14 * 3600 + 30 * 60, 3600, 7);
+    case 'opening':
+      return session(3 * 3600 + 45 * 60, 300, 75);
+    case 'daily':
+      return () => {
+        if (Number.isNaN(t)) {
+          t = day + 13 * 3600;
+          return t;
+        }
+        do {
+          t += DAY;
+        } while (!weekday(t) || rnd() < 0.03);
+        return t;
+      };
+    case 'continuous':
+      return () => {
+        t = Number.isNaN(t) ? day : t + 60 * (rnd() < 0.02 ? 5 + Math.floor(rnd() * 300) : 1);
+        return t;
+      };
     // Gaps of hours, spread so the median gap keeps moving while a history
     // is short. The session threshold is four times that median once it
     // passes an hour, so an appended bar can recast every earlier flag.
-    case 'hourly': return () => {
-      const hours = [1, 1, 2, 2, 3, 3, 4, 6, 9, 14, 20, 30][Math.floor(rnd() * 12)];
-      t = Number.isNaN(t) ? day : t + hours * 3600;
-      return t;
-    };
+    case 'hourly':
+      return () => {
+        const hours = [1, 1, 2, 2, 3, 3, 4, 6, 9, 14, 20, 30][Math.floor(rnd() * 12)];
+        t = Number.isNaN(t) ? day : t + hours * 3600;
+        return t;
+      };
     // Minute bars whose breaks land exactly on the session threshold (four
     // hours, since four minute gaps are less), a minute short of it, or well
     // past it: the one gap length where "at least" and "more than" part.
-    case 'threshold': return () => {
-      const r = rnd();
-      t = Number.isNaN(t) ? day : t + (r < 0.03 ? 4 * 3600 : r < 0.05 ? 4 * 3600 - 60 : r < 0.06 ? 3 * DAY : 60);
-      return t;
-    };
+    case 'threshold':
+      return () => {
+        const r = rnd();
+        t = Number.isNaN(t) ? day : t + (r < 0.03 ? 4 * 3600 : r < 0.05 ? 4 * 3600 - 60 : r < 0.06 ? 3 * DAY : 60);
+        return t;
+      };
     // Minute sessions whose opens sit 24, 36 or 60 hours apart, some a minute
     // past: a span of at most 36 hours counts as a daily cadence, and only an
     // open exactly on it tells "at most" from "under". Opening at 18:00 UTC
@@ -113,20 +132,29 @@ function timeline(clock: Clock, rnd: () => number): () => number {
       let open = NaN;
       let left = 0;
       return () => {
-        if (Number.isNaN(t)) { open = day + 18 * 3600; t = open; left = 20 + Math.floor(rnd() * 40); return t; }
-        if (left-- > 0) { t += 60; return t; }
+        if (Number.isNaN(t)) {
+          open = day + 18 * 3600;
+          t = open;
+          left = 20 + Math.floor(rnd() * 40);
+          return t;
+        }
+        if (left-- > 0) {
+          t += 60;
+          return t;
+        }
         open += [24, 36, 36, 60][Math.floor(rnd() * 4)] * 3600 + (rnd() < 0.2 ? 60 : 0);
         t = open;
         left = 20 + Math.floor(rnd() * 40);
         return t;
       };
     }
-    case 'irregular': return () => {
-      const r = rnd();
-      const gap = r < 0.55 ? 60 : r < 0.7 ? 120 : r < 0.8 ? 300 : r < 0.9 ? 3600 * (1 + Math.floor(rnd() * 20)) : DAY * (1 + Math.floor(rnd() * 3));
-      t = Number.isNaN(t) ? day : t + gap;
-      return t;
-    };
+    case 'irregular':
+      return () => {
+        const r = rnd();
+        const gap = r < 0.55 ? 60 : r < 0.7 ? 120 : r < 0.8 ? 300 : r < 0.9 ? 3600 * (1 + Math.floor(rnd() * 20)) : DAY * (1 + Math.floor(rnd() * 3));
+        t = Number.isNaN(t) ? day : t + gap;
+        return t;
+      };
   }
 }
 
@@ -154,7 +182,9 @@ function makeBar(rnd: () => number, f: Flavour, time: number, prev: Bar | undefi
   }
   const bar: Bar = { time, open, high, low, close };
   const v = rnd();
-  if (v < 0.08) { /* no volume at all */ } else if (v < 0.11) bar.volume = NaN;
+  if (v < 0.08) {
+    /* no volume at all */
+  } else if (v < 0.11) bar.volume = NaN;
   else if (v < 0.15) bar.volume = 0;
   // A feed can send what no exchange prints; VWAP's totals meet it all the same.
   else if (v < 0.17) bar.volume = [Infinity, -5, 0.5, 1e300][Math.floor(rnd() * 4)];
@@ -184,7 +214,11 @@ function firstDifference(actual: IndicatorValues, expected: IndicatorValues): st
   return null;
 }
 
-interface Run { events: number; tails: number; failure: string | null }
+interface Run {
+  events: number;
+  tails: number;
+  failure: string | null;
+}
 
 /**
  * Drive a descriptor the way the runtime does: a full calc, then after each
@@ -193,7 +227,10 @@ interface Run { events: number; tails: number; failure: string | null }
  * calc on a store of its own.
  */
 function drive(
-  d: IndicatorDescriptor, settings: IndicatorSettings, seed: number, f: Flavour,
+  d: IndicatorDescriptor,
+  settings: IndicatorSettings,
+  seed: number,
+  f: Flavour,
   opts: { initial: number; events: number; study?: boolean },
 ): Run {
   const rnd = prng(seed);
@@ -202,9 +239,16 @@ function drive(
   for (let i = 0; i < opts.initial; i++) bars.push(makeBar(rnd, f, next(), bars[i - 1], false));
   // A study output to read from: an SMA of the closes, the kind of column a
   // dependent average is handed by the runtime.
-  const ctx = (): IndicatorCalcContext | undefined => opts.study
-    ? { resolveSource: () => smaKernel(bars.map((b) => b.close), 3).map((v) => (Number.isFinite(v) ? v : null)) } as never
-    : undefined;
+  const ctx = (): IndicatorCalcContext | undefined =>
+    opts.study
+      ? ({
+          resolveSource: () =>
+            smaKernel(
+              bars.map((b) => b.close),
+              3,
+            ).map((v) => (Number.isFinite(v) ? v : null)),
+        } as never)
+      : undefined;
   const store: IndicatorStore = {};
   let held = d.calc(bars, settings, store, ctx());
   let tails = 0;
@@ -253,23 +297,41 @@ const CASES: Record<string, IndicatorSettings[]> = {
   macd: [{}, { fastPeriod: 3, slowPeriod: 7, signalPeriod: 2 }, { fastPeriod: 1, slowPeriod: 1, signalPeriod: 1, source: 'ohlc4' }],
   bollinger: [{}, { length: 5, stdDev: 1.5, source: 'hl2' }, { length: 2 }],
   vwap: [
-    {}, { anchor: 'continuous' }, { anchor: 'week', calcMode: 'percent' }, { anchor: 'month', showBand2: true, showBand3: true },
-    { anchor: 'quarter', source: 'close' }, { anchor: 'year', showBand1: false },
-    { timezone: 'America/New_York' }, { anchor: 'week', timezone: 'America/New_York', showBand2: true },
+    {},
+    { anchor: 'continuous' },
+    { anchor: 'week', calcMode: 'percent' },
+    { anchor: 'month', showBand2: true, showBand3: true },
+    { anchor: 'quarter', source: 'close' },
+    { anchor: 'year', showBand1: false },
+    { timezone: 'America/New_York' },
+    { anchor: 'week', timezone: 'America/New_York', showBand2: true },
     { anchor: 'month', timezone: 'Europe/London' },
   ],
   supertrend: [{}, { period: 3, multiplier: 1.5 }, { period: 1, multiplier: 0.5 }, { period: 2, multiplier: 0 }],
   stochastic: [{}, { kPeriod: 5, kSmoothing: 3, dPeriod: 3 }, { kPeriod: 1, kSmoothing: 1, dPeriod: 1 }],
   obv: [
-    {}, { maType: 'SMA', maLength: 3 }, { maType: 'SMA + Bollinger Bands', maLength: 5, bbMult: 1.5 },
-    { maType: 'EMA', maLength: 4 }, { maType: 'SMMA (RMA)', maLength: 1 }, { maType: 'WMA', maLength: 6 }, { maType: 'VWMA', maLength: 3 },
+    {},
+    { maType: 'SMA', maLength: 3 },
+    { maType: 'SMA + Bollinger Bands', maLength: 5, bbMult: 1.5 },
+    { maType: 'EMA', maLength: 4 },
+    { maType: 'SMMA (RMA)', maLength: 1 },
+    { maType: 'WMA', maLength: 6 },
+    { maType: 'VWMA', maLength: 3 },
   ],
   cci: [
-    {}, { maType: 'None', period: 5 }, { maType: 'EMA', maLength: 4, period: 7 }, { maType: 'SMMA (RMA)', maLength: 3 },
-    { maType: 'WMA', maLength: 5, period: 3 }, { maType: 'VWMA', maLength: 4 }, { maType: 'SMA + Bollinger Bands', maLength: 6, period: 1 },
+    {},
+    { maType: 'None', period: 5 },
+    { maType: 'EMA', maLength: 4, period: 7 },
+    { maType: 'SMMA (RMA)', maLength: 3 },
+    { maType: 'WMA', maLength: 5, period: 3 },
+    { maType: 'VWMA', maLength: 4 },
+    { maType: 'SMA + Bollinger Bands', maLength: 6, period: 1 },
   ],
   'keltner-channel': [
-    {}, { exp: false, length: 5 }, { bandsStyle: 'True Range', length: 3, mult: 1.5 }, { bandsStyle: 'Range', length: 4 },
+    {},
+    { exp: false, length: 5 },
+    { bandsStyle: 'True Range', length: 3, mult: 1.5 },
+    { bandsStyle: 'Range', length: 4 },
     { atrlength: 1, length: 1, source: 'hl2' },
   ],
   donchian: [{}, { length: 5, offset: 3 }, { length: 1 }],
@@ -277,7 +339,11 @@ const CASES: Record<string, IndicatorSettings[]> = {
   zlema: [{}, { length: 1 }, { length: 4, source: 'hl2' }, { length: 9, source: 'volume' }],
   vidya: [{}, { length: 1, cmoLength: 1 }, { length: 20, cmoLength: 5, source: 'ohlc4' }],
   'elder-ray': [{}, { length: 1 }, { length: 4 }],
-  'schaff-trend-cycle': [{}, { fastLength: 3, slowLength: 7, cycleLength: 3, factor: 0.3 }, { fastLength: 1, slowLength: 2, cycleLength: 1, factor: 1 }],
+  'schaff-trend-cycle': [
+    {},
+    { fastLength: 3, slowLength: 7, cycleLength: 3, factor: 0.3 },
+    { fastLength: 1, slowLength: 2, cycleLength: 1, factor: 1 },
+  ],
   'volatility-squeeze': [{}, { length: 2, bbMult: 1, kcMult: 1 }, { length: 7, kcMult: 3 }],
   zigzag: [{}, { deviation: 0.5 }, { deviation: 1.5 }, { deviation: 30 }],
   'high-low-52-week': [{}, { timezone: 'America/New_York' }, { timezone: 'Europe/London' }],
@@ -383,7 +449,10 @@ describe('through the chart', () => {
   it('a live chart holds what a reload would compute, and takes the tail to get there', () => {
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, raf: { schedule: () => 1, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: { schedule: () => 1, cancel: () => {} },
     });
     chart.applySize(800, 600);
     const rnd = prng(20260926);
@@ -398,9 +467,17 @@ describe('through the chart', () => {
       const counts = { tails: 0, fulls: 0 };
       // Counted under an id of its own, so the registry's built-in stays as it is.
       const probe: IndicatorDescriptor = {
-        ...d, id: `tail-probe-${id}`,
-        calc: (...args) => { counts.fulls++; return d.calc(...args); },
-        calcTail: (...args) => { const out = d.calcTail!(...args); if (out !== null) counts.tails++; return out; },
+        ...d,
+        id: `tail-probe-${id}`,
+        calc: (...args) => {
+          counts.fulls++;
+          return d.calc(...args);
+        },
+        calcTail: (...args) => {
+          const out = d.calcTail!(...args);
+          if (out !== null) counts.tails++;
+          return out;
+        },
       };
       registerIndicator(probe);
       const settings = settingsFor(d, CASES[id][1] ?? {});
@@ -409,7 +486,8 @@ describe('through the chart', () => {
     for (let e = 0; e < 120; e++) {
       const last = data[data.length - 1];
       const bar = rnd() < 0.3 ? makeBar(rnd, f, next(), last, false) : makeBar(rnd, f, last.time, last, true);
-      if (bar.time === last.time) data[data.length - 1] = bar; else data.push(bar);
+      if (bar.time === last.time) data[data.length - 1] = bar;
+      else data.push(bar);
       price.update(bar);
       for (const st of studies) {
         const diff = firstDifference(st.api.values(), st.d.calc(data, st.settings, {}));
@@ -425,11 +503,19 @@ describe('a built-in over a built-in', () => {
   // A producer that takes its tail keeps its output's history revision, so a
   // dependent built-in is offered its own tail as well, reading the producer's
   // column through the resolver. Both must still read what a reload computes.
-  for (const [up, key, down] of [['sma', 'ma', 'ema'], ['rsi', 'rsi', 'sma'], ['macd', 'macd', 'wma']] as const) {
+  for (const [up, key, down] of [
+    ['sma', 'ma', 'ema'],
+    ['rsi', 'rsi', 'sma'],
+    ['macd', 'macd', 'wma'],
+  ] as const) {
     it(`${down} over ${up}.${key} on a live chart`, () => {
       const doc = fakeDocument();
       const chart = new Chart(doc.createElement('div'), {
-        document: doc, timezone: 'Etc/UTC', pixelRatio: () => 1, shortcuts: false, raf: { schedule: () => 1, cancel: () => {} },
+        document: doc,
+        timezone: 'Etc/UTC',
+        pixelRatio: () => 1,
+        shortcuts: false,
+        raf: { schedule: () => 1, cancel: () => {} },
       });
       chart.applySize(800, 600);
       const rnd = prng(up.length * 101 + down.length);
@@ -442,8 +528,12 @@ describe('a built-in over a built-in', () => {
       const consumerDescriptor = getIndicator(down);
       let fulls = 0;
       registerIndicator({
-        ...consumerDescriptor, id: `tail-chain-${down}`,
-        calc: (...args) => { fulls++; return consumerDescriptor.calc(...args); },
+        ...consumerDescriptor,
+        id: `tail-chain-${down}`,
+        calc: (...args) => {
+          fulls++;
+          return consumerDescriptor.calc(...args);
+        },
         calcTail: consumerDescriptor.calcTail,
       });
       const producer = chart.addIndicator(up, { length: 5 });
@@ -452,7 +542,8 @@ describe('a built-in over a built-in', () => {
       for (let e = 0; e < 80; e++) {
         const last = data[data.length - 1];
         const bar = rnd() < 0.3 ? makeBar(rnd, f, next(), last, false) : makeBar(rnd, f, last.time, last, true);
-        if (bar.time === last.time) data[data.length - 1] = bar; else data.push(bar);
+        if (bar.time === last.time) data[data.length - 1] = bar;
+        else data.push(bar);
         price.update(bar);
         const column = getIndicator(up).calc(data, producer.settings(), {})[key];
         expect(firstDifference(producer.values(), getIndicator(up).calc(data, producer.settings(), {})), `${up} after ${e}`).toBeNull();
@@ -467,9 +558,15 @@ describe('a built-in over a built-in', () => {
 });
 
 describe('what a tail resumes from', () => {
-  const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => ({
-    time: 1_700_000_000 + i * 60, open: 100 + i, high: 101 + i, low: 99 + i, close: 100 + Math.sin(i) * 3, volume: 10 + i,
-  }));
+  const bars = (n: number): Bar[] =>
+    Array.from({ length: n }, (_, i) => ({
+      time: 1_700_000_000 + i * 60,
+      open: 100 + i,
+      high: 101 + i,
+      low: 99 + i,
+      close: 100 + Math.sin(i) * 3,
+      volume: 10 + i,
+    }));
 
   it('declines on a store its own calc never ran on', () => {
     const d = getIndicator('ema');
@@ -519,7 +616,9 @@ describe('what a tail resumes from', () => {
     const s = settingsFor(d, { length: 3 });
     const store: IndicatorStore = {};
     const extended: IndicatorDescriptor = {
-      ...d, calc: (...args) => ({ ...d.calc(...args), extra: args[0].map((b) => b.close) }), calcTail: d.calcTail,
+      ...d,
+      calc: (...args) => ({ ...d.calc(...args), extra: args[0].map((b) => b.close) }),
+      calcTail: d.calcTail,
     };
     const held = extended.calc(data, s, store);
     // Its `ma` is the built-in's to the bit, so only the extra column tells.
@@ -553,11 +652,20 @@ describe('what a tail resumes from', () => {
 const mount = () => {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, timezone: 'Etc/UTC', pixelRatio: () => 1, shortcuts: false, raf: { schedule: () => 1, cancel: () => {} },
+    document: doc,
+    timezone: 'Etc/UTC',
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: { schedule: () => 1, cancel: () => {} },
   });
   chart.applySize(800, 600);
   const data: Bar[] = Array.from({ length: 30 }, (_, i) => ({
-    time: i * 60, open: 10 + i, high: 11 + i, low: 9 + i, close: 10 + i, volume: 5,
+    time: i * 60,
+    open: 10 + i,
+    high: 11 + i,
+    low: 9 + i,
+    close: 10 + i,
+    volume: 5,
   }));
   const series = chart.addSeries('candlestick');
   series.setData(data);
@@ -587,7 +695,9 @@ describe('a descriptor that spreads a built-in', () => {
     const h = mount();
     const sma = getIndicator('sma');
     const d: IndicatorDescriptor = {
-      ...sma, id: 'tail-spread-extra', name: 'extra',
+      ...sma,
+      id: 'tail-spread-extra',
+      name: 'extra',
       plots: [...sma.plots, { key: 'extra', type: 'line', title: 'extra' }],
       calc: (b, s, st, c) => ({ ...sma.calc(b, s, st, c), extra: b.map((x) => x.close * 2) }),
     };
@@ -602,8 +712,14 @@ describe('a descriptor that spreads a built-in', () => {
     const h = mount();
     const ema = getIndicator('ema');
     const d: IndicatorDescriptor = {
-      ...ema, id: 'tail-spread-closed', name: 'closed',
-      calc: (b, s, st, c) => { const ma = ema.calc(b, s, st, c).ma.slice(); ma[ma.length - 1] = null; return { ma }; },
+      ...ema,
+      id: 'tail-spread-closed',
+      name: 'closed',
+      calc: (b, s, st, c) => {
+        const ma = ema.calc(b, s, st, c).ma.slice();
+        ma[ma.length - 1] = null;
+        return { ma };
+      },
     };
     registerIndicator(d);
     const api = h.chart.addIndicator(d.id, { length: 3 });
@@ -618,8 +734,13 @@ describe('a descriptor that spreads a built-in', () => {
     const ema = getIndicator('ema');
     let fulls = 0;
     const d: IndicatorDescriptor = {
-      ...ema, id: 'tail-spread-copied', name: 'copied',
-      calc: (...args) => { fulls++; return ema.calc(...args); },
+      ...ema,
+      id: 'tail-spread-copied',
+      name: 'copied',
+      calc: (...args) => {
+        fulls++;
+        return ema.calc(...args);
+      },
       calcTail: ema.calcTail,
     };
     registerIndicator(d);
@@ -635,7 +756,9 @@ describe('a descriptor that spreads a built-in', () => {
     const h = mount();
     const rsi = getIndicator('rsi');
     const d: IndicatorDescriptor = {
-      ...rsi, id: 'tail-spread-doubled', name: 'doubled',
+      ...rsi,
+      id: 'tail-spread-doubled',
+      name: 'doubled',
       calc: (b, s, st, c) => rsi.calc(b, { ...s, length: Number(s.length) * 2 }, st, c),
     };
     registerIndicator(d);
@@ -665,11 +788,20 @@ describe('the runtime splice', () => {
     const h = mount();
     let tails = 0;
     const d: IndicatorDescriptor = {
-      id: 'tail-partial', name: 'partial', placement: 'pane', inputs: [],
-      plots: [{ key: 'close', type: 'line', title: 'close' }, { key: 'double', type: 'line', title: 'double' }],
+      id: 'tail-partial',
+      name: 'partial',
+      placement: 'pane',
+      inputs: [],
+      plots: [
+        { key: 'close', type: 'line', title: 'close' },
+        { key: 'double', type: 'line', title: 'double' },
+      ],
       calc: (b) => ({ close: b.map((x) => x.close), double: b.map((x) => x.close * 2) }),
       // Answers for the first column only.
-      calcTail: (b, _s, from) => { tails++; return { close: b.slice(from).map((x) => x.close) }; },
+      calcTail: (b, _s, from) => {
+        tails++;
+        return { close: b.slice(from).map((x) => x.close) };
+      },
     };
     registerIndicator(d);
     const api = h.chart.addIndicator(d.id);
@@ -762,17 +894,46 @@ describe('the resumable kernels are the batch kernels', () => {
       const low = data.map((b) => b.low);
       for (const period of [1, 2, 5, 14]) {
         const r = rsiState();
-        expect(same(closes.map((x) => rsiStep(r, x, period)), rsi(closes, period)), `rsi ${seed} ${period}`).toBe(true);
+        expect(
+          same(
+            closes.map((x) => rsiStep(r, x, period)),
+            rsi(closes, period),
+          ),
+          `rsi ${seed} ${period}`,
+        ).toBe(true);
         const w = wilder();
-        expect(same(data.map((_, i) => atrStep(w, trueRangeAt(data, i), period)), atr(high, low, closes, period)), `atr ${seed} ${period}`).toBe(true);
-        expect(same(data.map((_, i) => meanAt((j) => closes[j], i, period)), smaKernel(closes, period)), `sma ${seed} ${period}`).toBe(true);
+        expect(
+          same(
+            data.map((_, i) => atrStep(w, trueRangeAt(data, i), period)),
+            atr(high, low, closes, period),
+          ),
+          `atr ${seed} ${period}`,
+        ).toBe(true);
+        expect(
+          same(
+            data.map((_, i) => meanAt((j) => closes[j], i, period)),
+            smaKernel(closes, period),
+          ),
+          `sma ${seed} ${period}`,
+        ).toBe(true);
         const st = supertrendState();
         const turn: { direction: -1 | 1 } = { direction: 1 };
-        const stepped = data.map((_, i) => { const v = supertrendStep(st, data, i, period, 2.5, turn); return { v, d: turn.direction }; });
+        const stepped = data.map((_, i) => {
+          const v = supertrendStep(st, data, i, period, 2.5, turn);
+          return { v, d: turn.direction };
+        });
         const batch = supertrend(data, period, 2.5);
-        expect(stepped.every((p, i) => Object.is(p.v, batch[i].value) && (!Number.isFinite(p.v) || p.d === batch[i].direction)), `supertrend ${seed} ${period}`).toBe(true);
+        expect(
+          stepped.every((p, i) => Object.is(p.v, batch[i].value) && (!Number.isFinite(p.v) || p.d === batch[i].direction)),
+          `supertrend ${seed} ${period}`,
+        ).toBe(true);
       }
-      expect(same(data.map((_, i) => trueRangeAt(data, i)), trueRange(high, low, closes))).toBe(true);
+      expect(
+        same(
+          data.map((_, i) => trueRangeAt(data, i)),
+          trueRange(high, low, closes),
+        ),
+      ).toBe(true);
     }
   });
 });

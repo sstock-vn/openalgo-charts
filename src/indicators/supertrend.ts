@@ -48,23 +48,29 @@ export function supertrend(bars: readonly Bar[], period = 10, multiplier = 3): S
     const basicLower = hl2 - multiplier * a[i]!;
 
     // Final bands carry forward unless price broke them (standard Supertrend rule).
-    const finalUpper = !started
-      ? basicUpper
-      : basicUpper < prevUpper || prevClose > prevUpper ? basicUpper : prevUpper;
-    const finalLower = !started
-      ? basicLower
-      : basicLower > prevLower || prevClose < prevLower ? basicLower : prevLower;
+    const finalUpper = !started ? basicUpper : basicUpper < prevUpper || prevClose > prevUpper ? basicUpper : prevUpper;
+    const finalLower = !started ? basicLower : basicLower > prevLower || prevClose < prevLower ? basicLower : prevLower;
 
     let st: number;
     let dir: -1 | 1;
     if (!started || prevST === prevUpper) {
       // previously following the upper band (downtrend): flip up if close clears it
-      if (close[i]! <= finalUpper) { st = finalUpper; dir = 1; }
-      else { st = finalLower; dir = -1; }
+      if (close[i]! <= finalUpper) {
+        st = finalUpper;
+        dir = 1;
+      } else {
+        st = finalLower;
+        dir = -1;
+      }
     } else {
       // previously following the lower band (uptrend): flip down if close breaks it
-      if (close[i]! >= finalLower) { st = finalLower; dir = -1; }
-      else { st = finalUpper; dir = 1; }
+      if (close[i]! >= finalLower) {
+        st = finalLower;
+        dir = -1;
+      } else {
+        st = finalUpper;
+        dir = 1;
+      }
     }
 
     out[i] = { value: st, direction: dir };
@@ -84,11 +90,7 @@ export function supertrend(bars: readonly Bar[], period = 10, multiplier = 3): S
  * series carries NaN, so each renders as separate segments that swap at flips
  * (the line renderer breaks across non-finite points).
  */
-export function supertrendSeries(
-  bars: readonly Bar[],
-  period = 10,
-  multiplier = 3,
-): { up: Bar[]; down: Bar[] } {
+export function supertrendSeries(bars: readonly Bar[], period = 10, multiplier = 3): { up: Bar[]; down: Bar[] } {
   const st = supertrend(bars, period, multiplier);
   const point = (time: number, v: number): Bar => ({ time, open: v, high: v, low: v, close: v });
   const up: Bar[] = [];

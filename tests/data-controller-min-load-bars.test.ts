@@ -9,13 +9,20 @@ const days = (from: number, count: number): Bar[] => Array.from({ length: count 
 const req: BarsRequest = { symbol: 'AAA', exchange: 'X', interval: 'D', from: 1000 * DAY, to: 1020 * DAY };
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(fn => fn()); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+});
 function make(feed: DataFeed, options: DataLoadingOptions = {}) {
   const controller = new DataLoadingController(feed, { now: () => 1020 * DAY, ...options });
   cleanups.push(() => controller.destroy());
   const reasons: string[] = [];
   // The 'load' that announces the request (status loading) is not a delivery of bars.
-  controller.subscribe(snapshot => { if (snapshot.status !== 'loading') reasons.push(snapshot.reason); });
+  controller.subscribe((snapshot) => {
+    if (snapshot.status !== 'loading') reasons.push(snapshot.reason);
+  });
   return { controller, reasons };
 }
 /** A paged feed with history back to day `first`: the first window has 20 bars, pages have 200. */
@@ -47,10 +54,10 @@ describe('minLoadBars', () => {
     const { controller, reasons } = make(pagedFeed(), { minLoadBars: 350 });
     await controller.load(req);
     expect(controller.bars().length).toBeGreaterThanOrEqual(350);
-    expect(reasons.filter(reason => reason === 'load')).toHaveLength(1);
+    expect(reasons.filter((reason) => reason === 'load')).toHaveLength(1);
     expect(reasons).not.toContain('prepend');
     expect(controller.getState()).toMatchObject({ status: 'ready', hasMore: true, historyStatus: 'idle' });
-    const times = controller.bars().map(value => value.time);
+    const times = controller.bars().map((value) => value.time);
     expect([...times].sort((a, b) => a - b)).toEqual(times);
   });
 
@@ -65,7 +72,10 @@ describe('minLoadBars', () => {
     let pages = 0;
     const feed: DataFeed = {
       getBars: async () => days(1000, 20),
-      getBarsPage: async () => { pages++; return { bars: [], hasMore: undefined }; },
+      getBarsPage: async () => {
+        pages++;
+        return { bars: [], hasMore: undefined };
+      },
     } as DataFeed;
     const { controller } = make(feed, { minLoadBars: 350, maxEmptyPages: 3, pageWindowSec: 30 * DAY });
     await controller.load(req);
@@ -85,7 +95,9 @@ describe('minLoadBars', () => {
 
   it('a switch during the fill delivers nothing old', async () => {
     let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const feed: DataFeed = {
       getBars: async (r: BarsRequest) => (r.symbol === 'AAA' ? days(1000, 20) : days(1010, 5)),
       getBarsPage: async (r: BarsPageRequest) => {
@@ -102,7 +114,7 @@ describe('minLoadBars', () => {
     await Promise.all([first, second]);
     expect(controller.getState().request?.symbol).toBe('BBB');
     // The first symbol's newest bars (days 1015 to 1019) must not leak into the second's history.
-    expect(controller.bars().some(value => value.time > 1014 * DAY)).toBe(false);
+    expect(controller.bars().some((value) => value.time > 1014 * DAY)).toBe(false);
     expect(controller.bars().length).toBeGreaterThanOrEqual(350);
   });
 
@@ -110,7 +122,7 @@ describe('minLoadBars', () => {
     const getBars = vi.fn(async (r: BarsRequest) => {
       const from = Math.ceil(r.from! / DAY);
       const to = Math.floor(r.to! / DAY);
-      return days(from, Math.max(0, to - from + 1)).filter(value => value.time >= 600 * DAY);
+      return days(from, Math.max(0, to - from + 1)).filter((value) => value.time >= 600 * DAY);
     });
     const { controller } = make({ getBars }, { minLoadBars: 350, pageWindowSec: 100 * DAY });
     await controller.load(req);

@@ -13,21 +13,35 @@
 import { describe, it, expect } from 'vitest';
 import '../src/indicators/index';
 import {
-  DRAWING_TOOL_ICONS, drawingToolIcon, drawingToolIconIds,
-  ICON_VIEWBOX, ICON_STROKE, ICON_ATTRS, ICON_SIZE,
-  CHROME_ICONS, CHROME_ICON_FILLED, chromeIcon, chromeIconIds,
-  CHROME_ICON_VIEWBOX, CHROME_ICON_STROKE, CHROME_ICON_ATTRS, CHROME_ICON_SIZE,
-  DRAWING_TOOL_ACCENTS, drawingToolAccent, CHROME_ICON_ACCENTS, chromeIconAccent,
-  chartTypeIcon, layoutIconPath,
-  type IconAttrs, type LayoutIconSlot,
+  DRAWING_TOOL_ICONS,
+  drawingToolIcon,
+  drawingToolIconIds,
+  ICON_VIEWBOX,
+  ICON_STROKE,
+  ICON_ATTRS,
+  ICON_SIZE,
+  CHROME_ICONS,
+  CHROME_ICON_FILLED,
+  chromeIcon,
+  chromeIconIds,
+  CHROME_ICON_VIEWBOX,
+  CHROME_ICON_STROKE,
+  CHROME_ICON_ATTRS,
+  CHROME_ICON_SIZE,
+  DRAWING_TOOL_ACCENTS,
+  drawingToolAccent,
+  CHROME_ICON_ACCENTS,
+  chromeIconAccent,
+  chartTypeIcon,
+  layoutIconPath,
+  type IconAttrs,
+  type LayoutIconSlot,
 } from '../src/draw/icons';
 import { chromeIconSvg, iconSvg } from '../src/draw/icon-svg';
 import { registeredDrawingTools, registerBuiltinDrawingTools } from '../src/draw/index';
 import { registeredChartTypes } from '../src/index';
 import { registerTransformChartTypes } from '../src/transform/index';
-import {
-  clotted, coords, drawingKey, gridPoints, isClosed, subpathKey, subpaths,
-} from './helpers/icon-geometry';
+import { clotted, coords, drawingKey, gridPoints, isClosed, subpathKey, subpaths } from './helpers/icon-geometry';
 
 registerBuiltinDrawingTools();
 registerTransformChartTypes();
@@ -40,27 +54,128 @@ registerTransformChartTypes();
  */
 const CHROME_ID_LIST = [
   // Shipped through 2.5.9.
-  'cursor', 'magnet', 'lock', 'unlock', 'eye', 'eye-off', 'star', 'star-filled', 'trash', 'settings',
-  'undo', 'redo', 'copy', 'paste', 'duplicate', 'front', 'back', 'text', 'chevron-down', 'chevron-right',
-  'close', 'plus', 'minus', 'search', 'zoom-in', 'zoom-out', 'cursor-dot', 'cursor-demo', 'grid', 'link', 'unlink', 'camera', 'download',
+  'cursor',
+  'magnet',
+  'lock',
+  'unlock',
+  'eye',
+  'eye-off',
+  'star',
+  'star-filled',
+  'trash',
+  'settings',
+  'undo',
+  'redo',
+  'copy',
+  'paste',
+  'duplicate',
+  'front',
+  'back',
+  'text',
+  'chevron-down',
+  'chevron-right',
+  'close',
+  'plus',
+  'minus',
+  'search',
+  'zoom-in',
+  'zoom-out',
+  'cursor-dot',
+  'cursor-demo',
+  'grid',
+  'link',
+  'unlink',
+  'camera',
+  'download',
   // Capture, navigation and the grid of charts.
-  'capture-grid', 'chevron-up', 'chevron-left', 'chevrons-left', 'chevrons-right', 'check', 'more', 'grip', 'refresh', 'swap',
-  'layout', 'maximize', 'restore', 'fullscreen', 'fullscreen-exit',
-  'link-group', 'drawing-sync', 'crosshair', 'time-range', 'palette',
+  'capture-grid',
+  'chevron-up',
+  'chevron-left',
+  'chevrons-left',
+  'chevrons-right',
+  'check',
+  'more',
+  'grip',
+  'refresh',
+  'swap',
+  'layout',
+  'maximize',
+  'restore',
+  'fullscreen',
+  'fullscreen-exit',
+  'link-group',
+  'drawing-sync',
+  'crosshair',
+  'time-range',
+  'palette',
   // Time, the market session and replay.
-  'calendar', 'clock', 'globe', 'market-open', 'market-pre', 'market-post', 'market-closed', 'market-holiday',
-  'replay', 'play', 'pause', 'stop', 'step-forward', 'step-back', 'record',
+  'calendar',
+  'clock',
+  'globe',
+  'market-open',
+  'market-pre',
+  'market-post',
+  'market-closed',
+  'market-holiday',
+  'replay',
+  'play',
+  'pause',
+  'stop',
+  'step-forward',
+  'step-back',
+  'record',
   // The price scale, layouts and files.
-  'scale-auto', 'scale-log', 'scale-percent',
-  'folder', 'save', 'save-as', 'autosave', 'rename', 'recent', 'template', 'keyboard',
+  'scale-auto',
+  'scale-log',
+  'scale-percent',
+  'folder',
+  'save',
+  'save-as',
+  'autosave',
+  'rename',
+  'recent',
+  'template',
+  'keyboard',
   // Status, drawing, text, panels and trading.
-  'bell', 'bell-off', 'pin', 'pin-filled', 'info', 'warning', 'error', 'sun', 'moon',
-  'eraser', 'measure', 'fill', 'bold', 'italic',
-  'watchlist', 'news', 'account', 'compare', 'indicators',
-  'buy', 'sell', 'close-position', 'reverse', 'bracket', 'dom-ladder',
+  'bell',
+  'bell-off',
+  'pin',
+  'pin-filled',
+  'info',
+  'warning',
+  'error',
+  'sun',
+  'moon',
+  'eraser',
+  'measure',
+  'fill',
+  'bold',
+  'italic',
+  'watchlist',
+  'news',
+  'account',
+  'compare',
+  'indicators',
+  'buy',
+  'sell',
+  'close-position',
+  'reverse',
+  'bracket',
+  'dom-ladder',
   // Settings tabs and menu marks.
-  'legend', 'axes', 'panels', 'trading', 'brush', 'above-series', 'behind-series', 'fit', 'coordinates',
-  'line-dashed', 'line-dotted', 'line-mixed', 'pencil',
+  'legend',
+  'axes',
+  'panels',
+  'trading',
+  'brush',
+  'above-series',
+  'behind-series',
+  'fit',
+  'coordinates',
+  'line-dashed',
+  'line-dotted',
+  'line-mixed',
+  'pencil',
 ];
 
 /** The transforms, by the id a host names each by; two of them are chart types as well. */
@@ -71,14 +186,69 @@ const TRANSFORM_IDS = ['heikin-ashi', 'renko', 'range-bars', 'line-break', 'poin
  * spans: one tall pane beside two or three, one wide pane over two.
  */
 const LAYOUTS: [string, number, number, LayoutIconSlot[] | undefined][] = [
-  ['1x1', 1, 1, undefined], ['1x2', 1, 2, undefined], ['2x1', 2, 1, undefined], ['1x3', 1, 3, undefined],
-  ['3x1', 3, 1, undefined], ['2x2', 2, 2, undefined], ['2x3', 2, 3, undefined], ['3x2', 3, 2, undefined],
-  ['2x4', 2, 4, undefined], ['3x3', 3, 3, undefined], ['3x4', 3, 4, undefined], ['4x4', 4, 4, undefined],
-  ['1+2', 2, 2, [{ row: 0, column: 0, rowSpan: 2 }, { row: 0, column: 1 }, { row: 1, column: 1 }]],
-  ['2+1', 2, 2, [{ row: 0, column: 0 }, { row: 1, column: 0 }, { row: 0, column: 1, rowSpan: 2 }]],
-  ['1+3', 3, 2, [{ row: 0, column: 0, rowSpan: 3 }, { row: 0, column: 1 }, { row: 1, column: 1 }, { row: 2, column: 1 }]],
-  ['1/2', 2, 2, [{ row: 0, column: 0, columnSpan: 2 }, { row: 1, column: 0 }, { row: 1, column: 1 }]],
-  ['2/1', 2, 2, [{ row: 0, column: 0 }, { row: 0, column: 1 }, { row: 1, column: 0, columnSpan: 2 }]],
+  ['1x1', 1, 1, undefined],
+  ['1x2', 1, 2, undefined],
+  ['2x1', 2, 1, undefined],
+  ['1x3', 1, 3, undefined],
+  ['3x1', 3, 1, undefined],
+  ['2x2', 2, 2, undefined],
+  ['2x3', 2, 3, undefined],
+  ['3x2', 3, 2, undefined],
+  ['2x4', 2, 4, undefined],
+  ['3x3', 3, 3, undefined],
+  ['3x4', 3, 4, undefined],
+  ['4x4', 4, 4, undefined],
+  [
+    '1+2',
+    2,
+    2,
+    [
+      { row: 0, column: 0, rowSpan: 2 },
+      { row: 0, column: 1 },
+      { row: 1, column: 1 },
+    ],
+  ],
+  [
+    '2+1',
+    2,
+    2,
+    [
+      { row: 0, column: 0 },
+      { row: 1, column: 0 },
+      { row: 0, column: 1, rowSpan: 2 },
+    ],
+  ],
+  [
+    '1+3',
+    3,
+    2,
+    [
+      { row: 0, column: 0, rowSpan: 3 },
+      { row: 0, column: 1 },
+      { row: 1, column: 1 },
+      { row: 2, column: 1 },
+    ],
+  ],
+  [
+    '1/2',
+    2,
+    2,
+    [
+      { row: 0, column: 0, columnSpan: 2 },
+      { row: 1, column: 0 },
+      { row: 1, column: 1 },
+    ],
+  ],
+  [
+    '2/1',
+    2,
+    2,
+    [
+      { row: 0, column: 0 },
+      { row: 0, column: 1 },
+      { row: 1, column: 0, columnSpan: 2 },
+    ],
+  ],
 ];
 
 /**
@@ -111,14 +281,36 @@ interface Tier {
 
 const TIERS: Tier[] = [
   {
-    name: 'tool', entries: Object.entries(DRAWING_TOOL_ICONS), accents: Object.entries(DRAWING_TOOL_ACCENTS),
-    registry: DRAWING_TOOL_ICONS, accentOf: drawingToolAccent, attrs: ICON_ATTRS,
-    viewBox: ICON_VIEWBOX, stroke: ICON_STROKE, grid: 24, lo: 2, hi: 22, minSpan: 10, maxCommands: 33, decimals: 2,
+    name: 'tool',
+    entries: Object.entries(DRAWING_TOOL_ICONS),
+    accents: Object.entries(DRAWING_TOOL_ACCENTS),
+    registry: DRAWING_TOOL_ICONS,
+    accentOf: drawingToolAccent,
+    attrs: ICON_ATTRS,
+    viewBox: ICON_VIEWBOX,
+    stroke: ICON_STROKE,
+    grid: 24,
+    lo: 2,
+    hi: 22,
+    minSpan: 10,
+    maxCommands: 33,
+    decimals: 2,
   },
   {
-    name: 'chrome', entries: Object.entries(CHROME_ICONS), accents: Object.entries(CHROME_ICON_ACCENTS),
-    registry: CHROME_ICONS, accentOf: chromeIconAccent, attrs: CHROME_ICON_ATTRS,
-    viewBox: CHROME_ICON_VIEWBOX, stroke: CHROME_ICON_STROKE, grid: 16, lo: 2, hi: 14, minSpan: 7, maxCommands: 14, decimals: 0,
+    name: 'chrome',
+    entries: Object.entries(CHROME_ICONS),
+    accents: Object.entries(CHROME_ICON_ACCENTS),
+    registry: CHROME_ICONS,
+    accentOf: chromeIconAccent,
+    attrs: CHROME_ICON_ATTRS,
+    viewBox: CHROME_ICON_VIEWBOX,
+    stroke: CHROME_ICON_STROKE,
+    grid: 16,
+    lo: 2,
+    hi: 14,
+    minSpan: 7,
+    maxCommands: 14,
+    decimals: 0,
   },
 ];
 
@@ -263,8 +455,7 @@ describe.each(TIERS)('the $name set is balanced', (tier) => {
     expect(drawingKey('M4 19a1 1 0 0 0 2 0a1 1 0 0 0-2 0z')).toBe(drawingKey('M4 19a1 1 0 0 1 2 0a1 1 0 0 1-2 0z'));
     expect(drawingKey('M3 18c4-12 14-12 18 0')).toBe(drawingKey('M21 18c-4-12-14-12-18 0'));
     expect(drawingKey('M2 12c3-9 6-9 9 0s6 9 9 0')).toBe(drawingKey('M2 12c3-9 6-9 9 0 3 9 6 9 9 0'));
-    expect(drawingKey('M12 5c5 0 9 3 9 7s-4 7-9 7-9-3-9-7 4-7 9-7z'))
-      .toBe(drawingKey('M21 12c0 4-4 7-9 7s-9-3-9-7 4-7 9-7 9 3 9 7z'));
+    expect(drawingKey('M12 5c5 0 9 3 9 7s-4 7-9 7-9-3-9-7 4-7 9-7z')).toBe(drawingKey('M21 12c0 4-4 7-9 7s-9-3-9-7 4-7 9-7 9 3 9 7z'));
     expect(drawingKey('M3 19a12 12 0 0 1 18 0')).not.toBe(drawingKey('M3 19a12 12 0 0 0 18 0'));
     expect(drawingKey('M3 18c4-12 14-12 18 0')).not.toBe(drawingKey('M3 18c4-11 14-12 18 0'));
   });
@@ -306,7 +497,7 @@ describe.each(TIERS)('the $name accents', (tier) => {
     }
   });
 
-  it.each(accents)('%s lands on its tier\'s grid inside the live area', (_id, a) => {
+  it.each(accents)("%s lands on its tier's grid inside the live area", (_id, a) => {
     // The same grid as the glyph it marks. The extent includes the arcs of a
     // dot, not only their endpoints: a dot is all arc.
     const scale = 10 ** tier.decimals;
@@ -358,7 +549,7 @@ describe('the two tiers read as one set', () => {
   });
 
   /** The line a tier draws on screen, in CSS pixels, at the size it is drawn for. */
-  const linePx = (stroke: number, viewBox: string, size: number): number => stroke * size / Number(viewBox.split(' ')[2]);
+  const linePx = (stroke: number, viewBox: string, size: number): number => (stroke * size) / Number(viewBox.split(' ')[2]);
 
   it.each([
     ['tool', ICON_STROKE, ICON_VIEWBOX, ICON_SIZE],
@@ -393,16 +584,23 @@ describe('look-alike glyphs are drawn apart', () => {
   /** The open strokes of a glyph's path. */
   const strokes = (id: string) => subpaths(tool(id)).filter((s) => !isClosed(s));
   /** The centre of each anchor ring: a closed mark made of arcs alone, which a plate or a head is not. */
-  const centres = (id: string): [number, number][] => marks(id).filter((s) => s.segments.every((g) => g.kind === 'A')).map((s) => {
-    const xs = s.extent.map((p) => p[0]);
-    const ys = s.extent.map((p) => p[1]);
-    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-  });
+  const centres = (id: string): [number, number][] =>
+    marks(id)
+      .filter((s) => s.segments.every((g) => g.kind === 'A'))
+      .map((s) => {
+        const xs = s.extent.map((p) => p[0]);
+        const ys = s.extent.map((p) => p[1]);
+        return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+      });
   /** Every end of every open stroke. */
-  const ends = (id: string): [number, number][] => strokes(id).flatMap((s) => {
-    const last = s.points[s.points.length - 1];
-    return [[s.start[0], s.start[1]], [last[0], last[1]]] as [number, number][];
-  });
+  const ends = (id: string): [number, number][] =>
+    strokes(id).flatMap((s) => {
+      const last = s.points[s.points.length - 1];
+      return [
+        [s.start[0], s.start[1]],
+        [last[0], last[1]],
+      ] as [number, number][];
+    });
   /** How many stroke ends stop on the edge of the ring of radius `r` centred on `c`. */
   const meeting = (id: string, c: [number, number], r = ANCHOR): number =>
     ends(id).filter(([x, y]) => Math.abs(Math.hypot(x - c[0], y - c[1]) - r) < 0.02).length;
@@ -410,16 +608,29 @@ describe('look-alike glyphs are drawn apart', () => {
   const crossed = (id: string, c: [number, number], r = ANCHOR): boolean =>
     strokes(id).some((s) => s.extent.some(([x, y]) => Math.hypot(x - c[0], y - c[1]) < r - 0.02));
   /** The ends that reach the edge of the live area. */
-  const atEdge = (id: string): [number, number][] =>
-    ends(id).filter(([x, y]) => Math.min(x, y) <= 2.5 || Math.max(x, y) >= 21.5);
+  const atEdge = (id: string): [number, number][] => ends(id).filter(([x, y]) => Math.min(x, y) <= 2.5 || Math.max(x, y) >= 21.5);
 
   it('draws every anchor as an open ring that no stroke enters', () => {
     // The ring is the chart's own grab handle in miniature, and its clear
     // centre is what makes it read as a point rather than as a blot on the
     // end of a line. A stroke that ran on to the centre, as every line did
     // into its dot through 2.6.9, fills the hole at 20px.
-    for (const id of ['trend-line', 'ray', 'extended-line', 'arrow', 'horizontal-line', 'horizontal-ray', 'vertical-line',
-      'cross-line', 'info-line', 'polyline', 'parallel-channel', 'rectangle', 'triangle', 'fib-retracement']) {
+    for (const id of [
+      'trend-line',
+      'ray',
+      'extended-line',
+      'arrow',
+      'horizontal-line',
+      'horizontal-ray',
+      'vertical-line',
+      'cross-line',
+      'info-line',
+      'polyline',
+      'parallel-channel',
+      'rectangle',
+      'triangle',
+      'fib-retracement',
+    ]) {
       const rings = centres(id);
       expect(rings.length, `${id} has no anchor`).toBeGreaterThan(0);
       for (const c of rings) {
@@ -437,13 +648,24 @@ describe('look-alike glyphs are drawn apart', () => {
     // pivot at all.
     const PIVOT = 1.5;
     const pivots: Record<string, number> = {
-      'xabcd-pattern': 5, gartley: 5, bat: 5, butterfly: 5, crab: 5, shark: 5, cypher: 5,
-      'abcd-pattern': 4, 'head-shoulders': 3,
+      'xabcd-pattern': 5,
+      gartley: 5,
+      bat: 5,
+      butterfly: 5,
+      crab: 5,
+      shark: 5,
+      cypher: 5,
+      'abcd-pattern': 4,
+      'head-shoulders': 3,
       // An Elliott count rings its origin as well as its waves.
-      'elliott-impulse': 6, 'elliott-correction': 4, 'elliott-triangle': 6,
-      'elliott-double-combo': 4, 'elliott-triple-combo': 6,
+      'elliott-impulse': 6,
+      'elliott-correction': 4,
+      'elliott-triangle': 6,
+      'elliott-double-combo': 4,
+      'elliott-triple-combo': 6,
       // A position's three levels sit as close as a pattern's pivots, so they take the same ring.
-      'long-position': 3, 'short-position': 3,
+      'long-position': 3,
+      'short-position': 3,
     };
     for (const [id, count] of Object.entries(pivots)) {
       const rings = centres(id);
@@ -466,10 +688,11 @@ describe('look-alike glyphs are drawn apart', () => {
       const rings = centres(id).sort((p, q) => p[0] - q[0]);
       const top = Math.min(...rings.map((c) => c[1])) - 1.5;
       const caption = strokes(id).filter((s) => s.extent.every((p) => p[1] <= top - 2));
-      const spans = (x: number) => caption.some((s) => {
-        const xs = s.extent.map((p) => p[0]);
-        return Math.min(...xs) <= x && x <= Math.max(...xs);
-      });
+      const spans = (x: number) =>
+        caption.some((s) => {
+          const xs = s.extent.map((p) => p[0]);
+          return Math.min(...xs) <= x && x <= Math.max(...xs);
+        });
       expect(caption.length, `${id} has no caption`).toBeGreaterThanOrEqual(2);
       expect(spans(rings[1]![0]), `${id}: nothing names its first wave`).toBe(true);
       expect(spans(rings[rings.length - 1]![0]), `${id}: nothing names its last wave`).toBe(true);
@@ -495,7 +718,13 @@ describe('look-alike glyphs are drawn apart', () => {
     }
     // The A of the correction and the triangle, and the W of the two
     // combinations, are one character moved along the row.
-    const moved = (s: string, dx: number) => 'M' + s.slice(1).split(' ').map((v, i) => String(i % 2 === 0 ? Number(v) + dx : Number(v))).join(' ');
+    const moved = (s: string, dx: number) =>
+      'M' +
+      s
+        .slice(1)
+        .split(' ')
+        .map((v, i) => String(i % 2 === 0 ? Number(v) + dx : Number(v)))
+        .join(' ');
     expect(moved(captions['elliott-correction']![0]!, -2)).toBe(captions['elliott-triangle']![0]);
     expect(moved(captions['elliott-double-combo']![0]!, -2)).toBe(captions['elliott-triple-combo']![0]);
   });
@@ -545,25 +774,33 @@ describe('look-alike glyphs are drawn apart', () => {
     expect(meeting('horizontal-ray', ray)).toBe(1);
     expect(meeting('horizontal-line', line)).toBe(2);
     expect(atEdge('horizontal-ray').map(([x]) => x)).toEqual([21.5]);
-    expect(atEdge('horizontal-line').map(([x]) => x).sort((p, q) => p - q)).toEqual([2.5, 21.5]);
+    expect(
+      atEdge('horizontal-line')
+        .map(([x]) => x)
+        .sort((p, q) => p - q),
+    ).toEqual([2.5, 21.5]);
   });
 
   it('draws a short position as the long one turned over, not as the same picture', () => {
     // The direction is the difference, so the direction is what the glyph
     // shows: flipping one vertically gives the other, and nothing else does.
-    const flip = (d: string): string => d.replace(/([MLHVCSQTA])([^A-Za-z]*)/gi, (_m, c: string, args: string) => {
-      const n = (args.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
-      const up = c.toUpperCase();
-      const abs = c === up;
-      const out = n.map((v, i) => {
-        if (up === 'V') return abs ? 24 - v : -v;
-        if (up === 'H') return v;
-        if (up === 'A') return i % 7 === 4 ? 1 - v : i % 7 === 6 ? (abs ? 24 - v : -v) : v;
-        return i % 2 === 1 ? (abs ? 24 - v : -v) : v;
+    const flip = (d: string): string =>
+      d.replace(/([MLHVCSQTA])([^A-Za-z]*)/gi, (_m, c: string, args: string) => {
+        const n = (args.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+        const up = c.toUpperCase();
+        const abs = c === up;
+        const out = n.map((v, i) => {
+          if (up === 'V') return abs ? 24 - v : -v;
+          if (up === 'H') return v;
+          if (up === 'A') return i % 7 === 4 ? 1 - v : i % 7 === 6 ? (abs ? 24 - v : -v) : v;
+          return i % 2 === 1 ? (abs ? 24 - v : -v) : v;
+        });
+        return c + out.join(' ');
       });
-      return c + out.join(' ');
-    });
-    for (const [long, short] of [['long-position', 'short-position'], ['risk-reward-long', 'risk-reward-short']]) {
+    for (const [long, short] of [
+      ['long-position', 'short-position'],
+      ['risk-reward-long', 'risk-reward-short'],
+    ]) {
       expect(drawingKey(tool(long))).not.toBe(drawingKey(tool(short)));
       expect(drawingKey(flip(tool(long)))).toBe(drawingKey(tool(short)));
       const acc = drawingToolAccent(long);
@@ -609,7 +846,10 @@ describe('the chrome tier', () => {
   });
 
   it('keeps the outline and the filled state of one control as two drawings', () => {
-    for (const [off, on] of [['star', 'star-filled'], ['pin', 'pin-filled']]) {
+    for (const [off, on] of [
+      ['star', 'star-filled'],
+      ['pin', 'pin-filled'],
+    ]) {
       expect(drawingKey(chromeIcon(off)!)).not.toBe(drawingKey(chromeIcon(on)!));
       expect(CHROME_ICON_FILLED.has(off)).toBe(false);
       expect(CHROME_ICON_FILLED.has(on)).toBe(true);
@@ -685,8 +925,9 @@ describe('the layout glyphs', () => {
     // leave one clear pixel, and closer ones merge into a block at 16px.
     const d = layoutIconPath(rows, columns, slots);
     for (const axis of [0, 1] as const) {
-      const at = [...new Set(subpaths(d).flatMap((s) => s.segments
-        .filter((g) => g.from[axis] === g.to[axis]).map((g) => g.from[axis])))].sort((a, b) => a - b);
+      const at = [...new Set(subpaths(d).flatMap((s) => s.segments.filter((g) => g.from[axis] === g.to[axis]).map((g) => g.from[axis])))].sort(
+        (a, b) => a - b,
+      );
       for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1], `${d}`).toBeGreaterThanOrEqual(3);
     }
   });
@@ -707,8 +948,13 @@ describe('the layout glyphs', () => {
     expect(layoutIconPath(4, 1)).toBe('M2 2h12v12H2zM2 5 14 5M2 8 14 8M2 11 14 11');
     // One tall pane on the left: the column divider runs the full height,
     // the row divider only across the right-hand column.
-    expect(layoutIconPath(2, 2, [{ row: 0, column: 0, rowSpan: 2 }, { row: 0, column: 1 }, { row: 1, column: 1 }]))
-      .toBe('M2 2h12v12H2zM8 2 8 14M8 8 14 8');
+    expect(
+      layoutIconPath(2, 2, [
+        { row: 0, column: 0, rowSpan: 2 },
+        { row: 0, column: 1 },
+        { row: 1, column: 1 },
+      ]),
+    ).toBe('M2 2h12v12H2zM8 2 8 14M8 8 14 8');
     // One pane across the whole grid is the plain frame.
     expect(layoutIconPath(3, 3, [{ row: 0, column: 0, rowSpan: 3, columnSpan: 3 }])).toBe(layoutIconPath(1, 1));
   });
@@ -719,14 +965,27 @@ describe('the layout glyphs', () => {
   });
 
   it('refuses what a 16px tile cannot show, and slots that do not fit', () => {
-    for (const [rows, columns] of [[0, 1], [1, 0], [5, 1], [1, 5], [1.5, 2], [Number.NaN, 2], [2, Number.POSITIVE_INFINITY]]) {
+    for (const [rows, columns] of [
+      [0, 1],
+      [1, 0],
+      [5, 1],
+      [1, 5],
+      [1.5, 2],
+      [Number.NaN, 2],
+      [2, Number.POSITIVE_INFINITY],
+    ]) {
       expect(() => layoutIconPath(rows, columns), `${rows}x${columns}`).toThrow(RangeError);
     }
     expect(() => layoutIconPath(2, 2, [{ row: 2, column: 0 }])).toThrow(RangeError);
     expect(() => layoutIconPath(2, 2, [{ row: 0, column: 1, columnSpan: 2 }])).toThrow(RangeError);
     expect(() => layoutIconPath(2, 2, [{ row: 0, column: 0, rowSpan: 0 }])).toThrow(RangeError);
     expect(() => layoutIconPath(2, 2, [{ row: -1, column: 0 }])).toThrow(RangeError);
-    expect(() => layoutIconPath(2, 2, [{ row: 0, column: 0, rowSpan: 2 }, { row: 1, column: 0 }])).toThrow(/overlaps/);
+    expect(() =>
+      layoutIconPath(2, 2, [
+        { row: 0, column: 0, rowSpan: 2 },
+        { row: 1, column: 0 },
+      ]),
+    ).toThrow(/overlaps/);
   });
 });
 

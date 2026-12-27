@@ -46,7 +46,12 @@ let primitiveEpoch = 0;
 
 /** The host a bounded primitive is attached with: the chart's, which also retires kept boxes. */
 export function announcingHost(host: PrimitiveHost): PrimitiveHost {
-  return { requestUpdate: (): void => { primitiveEpoch++; host.requestUpdate(); } };
+  return {
+    requestUpdate: (): void => {
+      primitiveEpoch++;
+      host.requestUpdate();
+    },
+  };
 }
 
 /**
@@ -88,7 +93,9 @@ export function createHitBoxes(): HitBoxes {
   const refs: unknown[] = [];
   const paintedKey: number[] = [];
   const paintedRefs: unknown[] = [];
-  let at = 0, refAt = 0, moved = false;
+  let at = 0,
+    refAt = 0,
+    moved = false;
   /** The key read last is the one painted last. */
   let clean = false;
   /** Some kept box was measured while the key was not the painted one. */
@@ -97,7 +104,10 @@ export function createHitBoxes(): HitBoxes {
   const number = (value: number): void => {
     const i = at++;
     // `Object.is`, so a NaN that stays NaN reads as unchanged.
-    if (!Object.is(key[i], value)) { key[i] = value; moved = true; }
+    if (!Object.is(key[i], value)) {
+      key[i] = value;
+      moved = true;
+    }
   };
   return {
     begin(): void {
@@ -121,12 +131,25 @@ export function createHitBoxes(): HitBoxes {
       number(scale.options.inverted ? 1 : 0);
     },
     end(): void {
-      if (at !== key.length) { key.length = at; moved = true; }
-      if (refAt !== refs.length) { refs.length = refAt; moved = true; }
-      if (moved) { boxes.length = 0; provisional = false; clean = same(key, paintedKey) && same(refs, paintedRefs); }
+      if (at !== key.length) {
+        key.length = at;
+        moved = true;
+      }
+      if (refAt !== refs.length) {
+        refs.length = refAt;
+        moved = true;
+      }
+      if (moved) {
+        boxes.length = 0;
+        provisional = false;
+        clean = same(key, paintedKey) && same(refs, paintedRefs);
+      }
     },
     painted(): void {
-      if (provisional) { boxes.length = 0; provisional = false; }
+      if (provisional) {
+        boxes.length = 0;
+        provisional = false;
+      }
       paintedKey.length = 0;
       paintedKey.push(...key);
       paintedRefs.length = 0;
@@ -135,7 +158,7 @@ export function createHitBoxes(): HitBoxes {
     },
     kept: (index: number): HitBox | undefined => boxes[index],
     measure(index: number, primitive: IPrimitive, context: PrimitiveRenderContext): HitBox {
-      const box = primitive.hitBounds === undefined ? EVERYWHERE : primitive.hitBounds(context) ?? NO_HIT_BOX;
+      const box = primitive.hitBounds === undefined ? EVERYWHERE : (primitive.hitBounds(context) ?? NO_HIT_BOX);
       // Places before this one that were never measured (skipped by `except`,
       // or without `hitTest`) stay holes, which read as unmeasured.
       boxes[index] = box;

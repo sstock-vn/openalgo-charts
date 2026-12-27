@@ -1,7 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import {
-  sma, smaSeededEma, change, roc, dev, percentRank, alma, vwma,
-  highestBars, lowestBars, rollingSum, cumulative, linreg, percentileNearestRank, valueWhen,
+  sma,
+  smaSeededEma,
+  change,
+  roc,
+  dev,
+  percentRank,
+  alma,
+  vwma,
+  highestBars,
+  lowestBars,
+  rollingSum,
+  cumulative,
+  linreg,
+  percentileNearestRank,
+  valueWhen,
 } from '../src/indicators/calc';
 import { ema } from '../src/indicators/ema';
 
@@ -140,7 +153,7 @@ describe('the reference-compatible calc helpers', () => {
     it('give Aroon its 100 at a new high', () => {
       const length = 3;
       const high = [1, 2, 3, 4];
-      const up = 100 * (highestBars(high, length + 1)[3] + length) / length;
+      const up = (100 * (highestBars(high, length + 1)[3] + length)) / length;
       expect(up).toBe(100);
     });
   });

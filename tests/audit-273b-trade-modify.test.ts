@@ -17,13 +17,27 @@ function engine(minModifyIntervalMs = 150) {
   let now = 0;
   const feed: OrderFeed = {
     place: async () => ({ orderId: 'B1' }),
-    modify: (_id, patch) => { sent.push({ ...patch }); return new Promise<void>((resolve) => { answers.push(resolve); }); },
+    modify: (_id, patch) => {
+      sent.push({ ...patch });
+      return new Promise<void>((resolve) => {
+        answers.push(resolve);
+      });
+    },
     cancel: async () => {},
   };
   const eng = new OrderEngine({ feed, armed: true, constraints: { tickSize: 0.05 }, minModifyIntervalMs, now: () => now });
-  return { eng, sent, answer: (i: number) => answers[i]!(), tick: (ms: number) => { now += ms; } };
+  return {
+    eng,
+    sent,
+    answer: (i: number) => answers[i]!(),
+    tick: (ms: number) => {
+      now += ms;
+    },
+  };
 }
-const settle = async (): Promise<void> => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
 
 describe('commitModify joins the writes already out', () => {
   it('resolves only once the broker has answered the modify requestModify sent', async () => {
@@ -31,7 +45,9 @@ describe('commitModify joins the writes already out', () => {
     const placed = await h.eng.placeOrder({ symbol: 'INFY', side: 'BUY', type: 'LIMIT', qty: 10, price: 100 });
     h.eng.requestModify(placed.clientId!, 105);
     let done = false;
-    void h.eng.commitModify(placed.clientId!).then(() => { done = true; });
+    void h.eng.commitModify(placed.clientId!).then(() => {
+      done = true;
+    });
     await settle();
     expect(h.sent).toEqual([{ price: 105 }]);
     expect(done).toBe(false);
@@ -44,10 +60,12 @@ describe('commitModify joins the writes already out', () => {
   it('waits for the sent write and the queued one it flushes', async () => {
     const h = engine();
     const placed = await h.eng.placeOrder({ symbol: 'INFY', side: 'BUY', type: 'LIMIT', qty: 10, price: 100 });
-    h.eng.requestModify(placed.clientId!, 101);   // sent at once
-    h.eng.requestModify(placed.clientId!, 102);   // inside the interval: queued
+    h.eng.requestModify(placed.clientId!, 101); // sent at once
+    h.eng.requestModify(placed.clientId!, 102); // inside the interval: queued
     let done = false;
-    void h.eng.commitModify(placed.clientId!).then(() => { done = true; });
+    void h.eng.commitModify(placed.clientId!).then(() => {
+      done = true;
+    });
     await settle();
     expect(h.sent).toEqual([{ price: 101 }, { price: 102 }]);
     h.answer(1);
@@ -62,7 +80,9 @@ describe('commitModify joins the writes already out', () => {
     const h = engine();
     const placed = await h.eng.placeOrder({ symbol: 'INFY', side: 'BUY', type: 'LIMIT', qty: 10, price: 100 });
     let done = false;
-    void h.eng.commitModify(placed.clientId!).then(() => { done = true; });
+    void h.eng.commitModify(placed.clientId!).then(() => {
+      done = true;
+    });
     await settle();
     expect(done).toBe(true);
     expect(h.sent).toEqual([]);

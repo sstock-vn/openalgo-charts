@@ -11,8 +11,7 @@ const bars = (n: number, f: (i: number) => number): Bar[] =>
   });
 
 const defaults = (d: IndicatorDescriptor) => indicatorDefaults(d);
-const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  d.calc(data, { ...defaults(d), ...over }, {});
+const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) => d.calc(data, { ...defaults(d), ...over }, {});
 
 describe('Fisher Transform flat window', () => {
   // Hand-worked from the definition with length 3 on hl2 = 10, 11, 12, 12, 12, 12, 13, 14, 15.
@@ -55,7 +54,11 @@ describe('Fisher Transform flat window', () => {
   it('runs the floored recursion down a constant series rather than emitting nothing', () => {
     // Every window is flat, so every ratio is 0 and value[n] = -(1 - 0.67^n),
     // clamped at -0.999. Fisher walks toward ln(0.001 / 1.999) = -7.6004023.
-    const out = run(FISHER_TRANSFORM, bars(30, () => 100), { length: 9 });
+    const out = run(
+      FISHER_TRANSFORM,
+      bars(30, () => 100),
+      { length: 9 },
+    );
     expect(out.fisher.slice(0, 8).every((v) => v === null)).toBe(true);
     expect(out.fisher[8] as number).toBeCloseTo(-0.3428282544, 8);
     expect(out.fisher[9] as number).toBeCloseTo(-0.7913738721, 8);
@@ -66,7 +69,11 @@ describe('Fisher Transform flat window', () => {
   });
 
   it('still gaps through warmup, where the window has no extreme yet', () => {
-    const out = run(FISHER_TRANSFORM, bars(30, () => 100), { length: 9 });
+    const out = run(
+      FISHER_TRANSFORM,
+      bars(30, () => 100),
+      { length: 9 },
+    );
     expect(out.fisher[7]).toBeNull();
     expect(out.trigger.slice(0, 9).every((v) => v === null)).toBe(true);
     expect(out.trigger[9] as number).toBeCloseTo(-0.3428282544, 8);
@@ -75,7 +82,11 @@ describe('Fisher Transform flat window', () => {
   it('gaps on nothing at length 1, where every window is flat by construction', () => {
     // length 1 makes high_ == low_ == hl2 on every bar, so the old zero-span
     // branch blanked the whole series.
-    const out = run(FISHER_TRANSFORM, bars(12, (i) => 100 + i), { length: 1 });
+    const out = run(
+      FISHER_TRANSFORM,
+      bars(12, (i) => 100 + i),
+      { length: 1 },
+    );
     expect(out.fisher.every((v) => v !== null)).toBe(true);
     expect(out.fisher[0] as number).toBeCloseTo(-0.3428282544, 8);
     expect(out.fisher[1] as number).toBeCloseTo(-0.7913738721, 8);

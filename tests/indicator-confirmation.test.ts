@@ -9,8 +9,8 @@ const registrations: (() => void)[] = [];
 let sequence = 0;
 
 afterEach(() => {
-  charts.splice(0).forEach(chart => chart.destroy());
-  registrations.splice(0).forEach(dispose => dispose());
+  charts.splice(0).forEach((chart) => chart.destroy());
+  registrations.splice(0).forEach((dispose) => dispose());
 });
 
 const seconds = (iso: string): number => Date.parse(iso) / 1000;
@@ -19,23 +19,29 @@ function probe(times: number[], now: number, interval?: string, timezone = 'Etc/
   const clock = { now };
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), {
-    document, timezone, pixelRatio: () => 1, shortcuts: false,
+    document,
+    timezone,
+    pixelRatio: () => 1,
+    shortcuts: false,
     axisChrome: { clock: () => clock.now },
     raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
   chart.applySize(800, 600);
   if (interval !== undefined) chart.setDataContext({ symbol: 'SAMPLE', interval });
-  const data = times.map(time => ({ time, open: 10, high: 12, low: 9, close: 11 }));
+  const data = times.map((time) => ({ time, open: 10, high: 12, low: 9, close: 11 }));
   chart.addSeries('candlestick').setData(data);
   let context: IndicatorCalcContext | undefined;
   const id = `confirmation-${sequence++}`;
   registerIndicator({
-    id, name: 'Confirmation', placement: 'onchart', inputs: [],
+    id,
+    name: 'Confirmation',
+    placement: 'onchart',
+    inputs: [],
     plots: [{ key: 'close', type: 'line', title: 'Close' }],
     calc: (bars, _settings, _store, ctx) => {
       context = ctx;
-      return { close: bars.map(bar => bar.close) };
+      return { close: bars.map((bar) => bar.close) };
     },
   });
   const indicator = chart.addIndicator(id);
@@ -103,10 +109,12 @@ describe('indicator confirmation uses the declared interval', () => {
   });
 
   it('uses a calendar registration timezone ahead of the display timezone', () => {
-    registrations.push(registerInterval({
-      code: 'sample-exchange-month',
-      bucketing: { mode: 'calendar', unit: 'month', timezone: 'Asia/Kolkata' },
-    }));
+    registrations.push(
+      registerInterval({
+        code: 'sample-exchange-month',
+        bucketing: { mode: 'calendar', unit: 'month', timezone: 'Asia/Kolkata' },
+      }),
+    );
     const open = seconds('2026-08-31T18:30:00Z');
     const close = seconds('2026-09-30T18:30:00Z');
     const p = probe([open], close - 1, 'sample-exchange-month', 'Etc/UTC');
@@ -115,7 +123,7 @@ describe('indicator confirmation uses the declared interval', () => {
     expect(p.confirmed()).toBe(true);
   });
 
-  it.each(['ticks', 'volume'] as const)('cannot confirm %s bars from elapsed wall time', mode => {
+  it.each(['ticks', 'volume'] as const)('cannot confirm %s bars from elapsed wall time', (mode) => {
     const bucketing = mode === 'ticks' ? { mode, count: 100 } : { mode, perBar: 1000 };
     registrations.push(registerInterval({ code: `sample-${mode}`, bucketing }));
     expect(probe([0, 60], 86400, `sample-${mode}`).confirmed()).toBe(false);

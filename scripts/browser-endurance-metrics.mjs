@@ -13,7 +13,7 @@ export const THRESHOLDS = Object.freeze({
 });
 
 export function linearSlope(samples) {
-  if (samples.length < 2 || samples.some(p => !Number.isFinite(p.seconds) || !Number.isFinite(p.heap))) return null;
+  if (samples.length < 2 || samples.some((p) => !Number.isFinite(p.seconds) || !Number.isFinite(p.heap))) return null;
   const x = samples.reduce((sum, p) => sum + p.seconds, 0) / samples.length;
   const y = samples.reduce((sum, p) => sum + p.heap, 0) / samples.length;
   let numerator = 0;
@@ -30,16 +30,35 @@ export function assessRun(report) {
   const first = samples[0];
   const last = samples.at(-1);
   const slope = linearSlope(samples);
-  const growth = first && last ? Math.max(...samples.map(sample => sample.heap)) - first.heap : null;
+  const growth = first && last ? Math.max(...samples.map((sample) => sample.heap)) - first.heap : null;
   const gate = (name, value, limit, pass) => ({ name, value, limit, pass: Boolean(pass) });
   const atMost = (name, value, limit) => gate(name, value, limit, Number.isFinite(value) && value <= limit);
   const painted = [...rendering.before, ...rendering.after];
   return [
     gate('elapsed duration', report.elapsedSeconds, workload.durationSeconds, report.elapsedSeconds >= workload.durationSeconds),
     gate('memory samples', samples.length, 'at least 3 finite collected samples', samples.length >= 3 && slope !== null),
-    ...(report.memoryProtocol?.mode === 'quiescent' ? [gate('quiescent sampling', samples.map(sample => sample.ticksDuringCollection), 'zero updates during every collection', samples.length > 0 && samples.every(sample => sample.ticksDuringCollection === 0))] : []),
-    gate('constant bar count', samples.map(p => p.bars), `${workload.bars} per chart`, samples.length > 0 && samples.every(p => p.bars.length === workload.charts && p.bars.every(n => n === workload.bars))),
-    gate('tick delivery', last?.ticks, workload.durationSeconds * workload.tickHz * THRESHOLDS.tickDeliveryRatio, last?.ticks >= workload.durationSeconds * workload.tickHz * THRESHOLDS.tickDeliveryRatio),
+    ...(report.memoryProtocol?.mode === 'quiescent'
+      ? [
+          gate(
+            'quiescent sampling',
+            samples.map((sample) => sample.ticksDuringCollection),
+            'zero updates during every collection',
+            samples.length > 0 && samples.every((sample) => sample.ticksDuringCollection === 0),
+          ),
+        ]
+      : []),
+    gate(
+      'constant bar count',
+      samples.map((p) => p.bars),
+      `${workload.bars} per chart`,
+      samples.length > 0 && samples.every((p) => p.bars.length === workload.charts && p.bars.every((n) => n === workload.bars)),
+    ),
+    gate(
+      'tick delivery',
+      last?.ticks,
+      workload.durationSeconds * workload.tickHz * THRESHOLDS.tickDeliveryRatio,
+      last?.ticks >= workload.durationSeconds * workload.tickHz * THRESHOLDS.tickDeliveryRatio,
+    ),
     gate('frame evidence', timing.frames, 'at least 10 frames per second', timing.frames >= workload.durationSeconds * 10),
     atMost('frame p95', timing.p95, THRESHOLDS.frameP95Ms),
     atMost('frame p99', timing.p99, THRESHOLDS.frameP99Ms),
@@ -48,8 +67,18 @@ export function assessRun(report) {
     gate('pointer evidence', interaction.count, 'at least 2 pointer samples', interaction.count >= 2),
     atMost('pointer p95', interaction.p95, THRESHOLDS.pointerP95Ms),
     atMost('maximum pointer latency', interaction.max, THRESHOLDS.maxPointerMs),
-    gate('painted candles', painted.map(p => p.candlePixels), `${THRESHOLDS.candlePixels} pixels per chart at start and end`, painted.length === workload.charts * 2 && painted.every(p => p.candlePixels >= THRESHOLDS.candlePixels)),
-    gate('canvas changed', rendering.changed, 'every chart changes', rendering.changed.length === workload.charts && rendering.changed.every(Boolean)),
+    gate(
+      'painted candles',
+      painted.map((p) => p.candlePixels),
+      `${THRESHOLDS.candlePixels} pixels per chart at start and end`,
+      painted.length === workload.charts * 2 && painted.every((p) => p.candlePixels >= THRESHOLDS.candlePixels),
+    ),
+    gate(
+      'canvas changed',
+      rendering.changed,
+      'every chart changes',
+      rendering.changed.length === workload.charts && rendering.changed.every(Boolean),
+    ),
     atMost('live heap growth', growth, THRESHOLDS.heapGrowthBytes),
     atMost('live heap slope', slope === null ? null : slope * 60, THRESHOLDS.heapSlopeBytesPerMinute),
     gate('teardown cycles', teardown.cycles, workload.cycles, teardown.cycles === workload.cycles && workload.cycles > 0),

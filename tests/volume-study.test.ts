@@ -7,17 +7,31 @@ import { fakeDocument } from './helpers/fake-dom';
 
 registerIndicator(VOLUME);
 const bars: Bar[] = [10, 20, 30, 60].map((volume, i) => ({
-  time: 1735689600 + i * 60, open: 100, high: 105, low: 95,
-  close: [102, 98, 100, 104][i], volume,
+  time: 1735689600 + i * 60,
+  open: 100,
+  high: 105,
+  low: 95,
+  close: [102, 98, 100, 104][i],
+  volume,
 }));
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function mount(settings: Record<string, unknown> = {}) {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: cb => { cb(); return 1; }, cancel() {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel() {},
+    },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -32,7 +46,12 @@ describe('volume study', () => {
     const { study } = mount();
     expect(study.values().volume).toEqual([10, 20, 30, 60]);
     expect(study.values().ma).toEqual([null, null, null, null]);
-    expect(study.series('volume')!.getData().every(b => b.color === undefined)).toBe(true);
+    expect(
+      study
+        .series('volume')!
+        .getData()
+        .every((b) => b.color === undefined),
+    ).toBe(true);
     expect(indicatorDefaults(VOLUME).showMA).toBe(false);
   });
 
@@ -52,7 +71,11 @@ describe('volume study', () => {
 
   it('follows candle direction, treats dojis as up, and recolours existing bars', () => {
     const { price, study } = mount({ colorByDirection: true, upColor: '#00aa00', downColor: '#aa0000' });
-    const colors = () => study.series('volume')!.getData().map(b => b.color);
+    const colors = () =>
+      study
+        .series('volume')!
+        .getData()
+        .map((b) => b.color);
     expect(colors()).toEqual(['#00aa00', '#aa0000', '#00aa00', '#00aa00']);
     price.update({ ...bars[3], close: 96 });
     expect(colors()[3]).toBe('#aa0000');

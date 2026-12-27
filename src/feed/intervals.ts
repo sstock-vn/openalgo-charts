@@ -81,10 +81,7 @@ export class UnknownIntervalError extends Error {
   public readonly code: string;
 
   public constructor(code: string) {
-    super(
-      `openalgo-charts: unknown interval "${code}". Register it with registerInterval() `
-      + `or use a built-in token (1s, 1m, 5m, 1h, D, W).`,
-    );
+    super(`openalgo-charts: unknown interval "${code}". Register it with registerInterval() ` + `or use a built-in token (1s, 1m, 5m, 1h, D, W).`);
     this.name = 'UnknownIntervalError';
     this.code = code;
   }
@@ -104,7 +101,11 @@ export class UnknownIntervalError extends Error {
 const BUILTIN_TOKEN = /^(\d*)\s*([smhdw])$/i;
 
 const UNIT_SECONDS: Readonly<Record<string, number>> = {
-  s: 1, m: 60, h: 3600, d: 86400, w: 604800,
+  s: 1,
+  m: 60,
+  h: 3600,
+  d: 86400,
+  w: 604800,
 };
 
 /**

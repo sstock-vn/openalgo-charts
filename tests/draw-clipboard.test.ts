@@ -7,9 +7,14 @@ import { fakeDocument } from './helpers/fake-dom';
 import { DrawingController } from '../src/draw/index';
 import type { DrawingChartHost } from '../src/draw/controller';
 import {
-  DrawingClipboard, clearMemoryClipboard, decodeClipboardPayload, encodeClipboardPayload,
-  sanitizeDrawing, cloneDrawing,
-  DRAWING_CLIPBOARD_KEY, DRAWING_CLIPBOARD_VERSION,
+  DrawingClipboard,
+  clearMemoryClipboard,
+  decodeClipboardPayload,
+  encodeClipboardPayload,
+  sanitizeDrawing,
+  cloneDrawing,
+  DRAWING_CLIPBOARD_KEY,
+  DRAWING_CLIPBOARD_VERSION,
   type ClipboardPort,
 } from '../src/draw/clipboard';
 import type { Bar } from '../src/model/bar';
@@ -44,8 +49,14 @@ const bars = (n: number): Bar[] =>
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -53,19 +64,27 @@ function makeChart(): Chart {
 }
 
 /** One "OS clipboard": the text every port in a test writes to and reads from. */
-interface Os { text: string }
+interface Os {
+  text: string;
+}
 
 function osPort(os: Os): ClipboardPort {
   return {
-    writeText: async (t: string) => { os.text = t; },
+    writeText: async (t: string) => {
+      os.text = t;
+    },
     readText: async () => os.text,
   };
 }
 
 /** A browser that refuses clipboard access, the way a denied permission does. */
 const deniedPort: ClipboardPort = {
-  writeText: async () => { throw new Error('NotAllowedError: write permission denied'); },
-  readText: async () => { throw new Error('NotAllowedError: read permission denied'); },
+  writeText: async () => {
+    throw new Error('NotAllowedError: write permission denied');
+  },
+  readText: async () => {
+    throw new Error('NotAllowedError: read permission denied');
+  },
 };
 
 function trendLine(draw: DrawingController, chart: Chart): Drawing {
@@ -81,8 +100,7 @@ function trendLine(draw: DrawingController, chart: Chart): Drawing {
 }
 
 /** A clipboard body of the given version, as text. */
-const payloadOf = (version: number, drawings: unknown): string =>
-  JSON.stringify({ [DRAWING_CLIPBOARD_KEY]: { version, drawings } });
+const payloadOf = (version: number, drawings: unknown): string => JSON.stringify({ [DRAWING_CLIPBOARD_KEY]: { version, drawings } });
 
 describe('copy and paste round trip', () => {
   it('copies to the clipboard and pastes a second drawing back', async () => {
@@ -141,7 +159,13 @@ describe('copy and paste round trip', () => {
     expect(copy.style).not.toBe(original.style);
 
     // Editing the paste must not reach back into its source.
-    draw.update(copy.id, { style: { color: '#00ff00' }, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }] });
+    draw.update(copy.id, {
+      style: { color: '#00ff00' },
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
+    });
     expect(draw.get(original.id)?.style.color).toBe('#ff9900');
     expect(draw.get(original.id)?.points[0].price).toBe(original.points[0].price);
   });
@@ -168,7 +192,9 @@ describe('copy and paste round trip', () => {
   it('honours a configured offset, including one that is time-only', async () => {
     const chart = makeChart();
     const draw = new DrawingController(chart, {
-      clipboard: null, pasteOffsetBars: 5, pasteOffsetPixels: 0,
+      clipboard: null,
+      pasteOffsetBars: 5,
+      pasteOffsetPixels: 0,
     });
     const original = trendLine(draw, chart);
     const before = original.points[0].price;
@@ -195,7 +221,9 @@ describe('copy and paste round trip', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart, { clipboard: null });
     const original = draw.add({
-      tool: 'rectangle', paneIndex: 0, zIndex: -2,
+      tool: 'rectangle',
+      paneIndex: 0,
+      zIndex: -2,
       style: { color: '#123456', fill: true },
       text: { value: 'zone', color: '#ffffff', bold: true, align: 'center', position: 'inside' },
       props: { note: 'breakout', tags: ['a', 'b'], grid: { rows: 2 } },
@@ -292,16 +320,24 @@ describe('a second chart', () => {
     expect(pasted).toHaveLength(1);
     expect(pasted[0].style.color).toBe('#ff9900');
     expect(drawB.drawings()).toHaveLength(1);
-    expect(drawA.drawings()).toHaveLength(1);   // the source chart is untouched
+    expect(drawA.drawings()).toHaveLength(1); // the source chart is untouched
   });
 
   it('folds a pane index the receiving chart does not have onto one it does', async () => {
     // Adding a primitive creates the pane it names, so a drawing copied out of
     // an indicator pane must not conjure an empty pane in a chart without one.
-    const os: Os = { text: payloadOf(DRAWING_CLIPBOARD_VERSION, [{
-      tool: 'trend-line', paneIndex: 7,
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 105 }],
-    }]) };
+    const os: Os = {
+      text: payloadOf(DRAWING_CLIPBOARD_VERSION, [
+        {
+          tool: 'trend-line',
+          paneIndex: 7,
+          points: [
+            { time: 1700000000, price: 100 },
+            { time: 1700000600, price: 105 },
+          ],
+        },
+      ]),
+    };
     const chart = makeChart();
     const paneCount = chart.panes().length;
     const draw = new DrawingController(chart, { clipboard: osPort(os) });
@@ -329,21 +365,51 @@ describe('a payload from a 1.9.x build', () => {
   };
 
   it('lifts the style-bag text fields into the text block', async () => {
-    const [pasted] = await pasteText(payloadOf(1, [{
-      tool: 'text', paneIndex: 0,
-      points: [{ time: 1700000000, price: 100 }],
-      style: {
-        color: '#abcdef', text: 'Hello', fontColor: '#ffffff', fontSize: 16, fontWeight: 'bold',
-        fontStyle: 'italic', textAlign: 'center', textVAlign: 'bottom', textPosition: 'outside',
-        background: true, backgroundColor: '#000', backgroundOpacity: 0.5, border: true,
-        borderColor: '#111', wrap: true, wrapWidth: 180, fontFamily: 'Georgia',
-      },
-    }]));
+    const [pasted] = await pasteText(
+      payloadOf(1, [
+        {
+          tool: 'text',
+          paneIndex: 0,
+          points: [{ time: 1700000000, price: 100 }],
+          style: {
+            color: '#abcdef',
+            text: 'Hello',
+            fontColor: '#ffffff',
+            fontSize: 16,
+            fontWeight: 'bold',
+            fontStyle: 'italic',
+            textAlign: 'center',
+            textVAlign: 'bottom',
+            textPosition: 'outside',
+            background: true,
+            backgroundColor: '#000',
+            backgroundOpacity: 0.5,
+            border: true,
+            borderColor: '#111',
+            wrap: true,
+            wrapWidth: 180,
+            fontFamily: 'Georgia',
+          },
+        },
+      ]),
+    );
     expect(pasted.text).toEqual({
-      value: 'Hello', color: '#ffffff', fontSize: 16, bold: true, italic: true,
-      align: 'center', valign: 'bottom', position: 'outside',
-      background: true, backgroundColor: '#000', backgroundOpacity: 0.5, border: true,
-      borderColor: '#111', wrap: true, wrapWidth: 180, fontFamily: 'Georgia',
+      value: 'Hello',
+      color: '#ffffff',
+      fontSize: 16,
+      bold: true,
+      italic: true,
+      align: 'center',
+      valign: 'bottom',
+      position: 'outside',
+      background: true,
+      backgroundColor: '#000',
+      backgroundOpacity: 0.5,
+      border: true,
+      borderColor: '#111',
+      wrap: true,
+      wrapWidth: 180,
+      fontFamily: 'Georgia',
     });
     // Nothing textual is left behind in the style bag.
     expect(pasted.style).toEqual({ color: '#abcdef' });
@@ -351,21 +417,37 @@ describe('a payload from a 1.9.x build', () => {
   });
 
   it('turns bare level ratios into levels', async () => {
-    const [pasted] = await pasteText(payloadOf(1, [{
-      tool: 'fib-retracement', paneIndex: 0,
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 110 }],
-      style: { levels: [0, 0.5, 1] },
-    }]));
+    const [pasted] = await pasteText(
+      payloadOf(1, [
+        {
+          tool: 'fib-retracement',
+          paneIndex: 0,
+          points: [
+            { time: 1700000000, price: 100 },
+            { time: 1700000600, price: 110 },
+          ],
+          style: { levels: [0, 0.5, 1] },
+        },
+      ]),
+    );
     expect(pasted.style.levels?.map((l) => l.ratio)).toEqual([0, 0.5, 1]);
   });
 
   it('leaves a shape with no text value without a text block', async () => {
     // A rectangle with a font colour but nothing to say has no label to keep.
-    const [pasted] = await pasteText(payloadOf(1, [{
-      tool: 'rectangle', paneIndex: 0,
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 110 }],
-      style: { color: '#abcdef', fontColor: '#ffffff' },
-    }]));
+    const [pasted] = await pasteText(
+      payloadOf(1, [
+        {
+          tool: 'rectangle',
+          paneIndex: 0,
+          points: [
+            { time: 1700000000, price: 100 },
+            { time: 1700000600, price: 110 },
+          ],
+          style: { color: '#abcdef', fontColor: '#ffffff' },
+        },
+      ]),
+    );
     expect(pasted.text).toBeUndefined();
     expect(pasted.style.color).toBe('#abcdef');
     expect(pasted.style).not.toHaveProperty('fontColor');
@@ -403,8 +485,8 @@ describe('a hostile or foreign clipboard', () => {
       '{"openalgo-charts/drawings":{"version":2,"draw',
       payload('not-an-array'),
       payload([]),
-      payload([{ tool: 'trend-line' }]),                                   // no points
-      payload([{ tool: 'trend-line', points: [] }]),                       // empty points
+      payload([{ tool: 'trend-line' }]), // no points
+      payload([{ tool: 'trend-line', points: [] }]), // empty points
       payload([{ tool: 'no-such-tool', points: [{ time: 1, price: 2 }] }]),
       payload([{ tool: 'trend-line', points: [{ time: 1, price: null }] }]),
       payload([{ tool: 'trend-line', points: [{ time: 'soon', price: 2 }] }]),
@@ -414,7 +496,13 @@ describe('a hostile or foreign clipboard', () => {
       payload([{ tool: 'trend-line', points: [{ time: 1, price: 2 }], locked: 'yes' }]),
       // One good entry, one bad: all or nothing, so neither is pasted.
       payload([
-        { tool: 'trend-line', points: [{ time: 1, price: 2 }, { time: 3, price: 4 }] },
+        {
+          tool: 'trend-line',
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+          ],
+        },
         { tool: 'trend-line', points: [{ time: 1, price: Number.NaN }] },
       ]),
       payloadOf(99, []),
@@ -433,14 +521,25 @@ describe('a hostile or foreign clipboard', () => {
   });
 
   it('drops style values it cannot render instead of failing the paste', async () => {
-    const { pasted } = await pasteText(payloadOf(DRAWING_CLIPBOARD_VERSION, [{
-      tool: 'trend-line',
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 105 }],
-      style: {
-        color: '#abcdef', onDraw: null, nested: { a: 1 }, lineStyle: 'wavy', lineWidth: 'fat',
-        levels: [0, { ratio: 0.5, color: '#f00', enabled: false, label: 'half' }, 1],
-      },
-    }]));
+    const { pasted } = await pasteText(
+      payloadOf(DRAWING_CLIPBOARD_VERSION, [
+        {
+          tool: 'trend-line',
+          points: [
+            { time: 1700000000, price: 100 },
+            { time: 1700000600, price: 105 },
+          ],
+          style: {
+            color: '#abcdef',
+            onDraw: null,
+            nested: { a: 1 },
+            lineStyle: 'wavy',
+            lineWidth: 'fat',
+            levels: [0, { ratio: 0.5, color: '#f00', enabled: false, label: 'half' }, 1],
+          },
+        },
+      ]),
+    );
     expect(pasted).toHaveLength(1);
     expect(pasted[0].style.color).toBe('#abcdef');
     // Ratios survive in order, and what a level said about itself survives; a
@@ -450,42 +549,65 @@ describe('a hostile or foreign clipboard', () => {
     expect(levels[1]).toMatchObject({ ratio: 0.5, color: '#f00', enabled: false, label: 'half' });
     const style = pasted[0].style as Record<string, unknown>;
     expect(style.nested).toBeUndefined();
-    expect(style.lineStyle).toBeUndefined();   // not one of the three styles
-    expect(style.lineWidth).toBeUndefined();   // not a number
+    expect(style.lineStyle).toBeUndefined(); // not one of the three styles
+    expect(style.lineWidth).toBeUndefined(); // not a number
   });
 
   it('drops a text block with no value and text keys it does not draw', async () => {
-    const good = { tool: 'rectangle', points: [{ time: 1, price: 2 }, { time: 3, price: 4 }] };
-    const { pasted: noValue } = await pasteText(payloadOf(DRAWING_CLIPBOARD_VERSION, [
-      { ...good, text: { color: '#fff' } },
-    ]));
+    const good = {
+      tool: 'rectangle',
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
+    };
+    const { pasted: noValue } = await pasteText(payloadOf(DRAWING_CLIPBOARD_VERSION, [{ ...good, text: { color: '#fff' } }]));
     expect(noValue).toHaveLength(1);
     expect(noValue[0].text).toBeUndefined();
 
-    const { pasted: extras } = await pasteText(payloadOf(DRAWING_CLIPBOARD_VERSION, [
-      { ...good, text: { value: 'hi', align: 'sideways', fontSize: 'big', onClick: 'x', bold: true } },
-    ]));
+    const { pasted: extras } = await pasteText(
+      payloadOf(DRAWING_CLIPBOARD_VERSION, [{ ...good, text: { value: 'hi', align: 'sideways', fontSize: 'big', onClick: 'x', bold: true } }]),
+    );
     expect(extras[0].text).toEqual({ value: 'hi', bold: true });
   });
 
   it('keeps props that are plain data and drops the rest', async () => {
-    const { pasted } = await pasteText(payloadOf(DRAWING_CLIPBOARD_VERSION, [{
-      tool: 'rectangle', points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
-      props: {
-        label: 'x', count: 3, on: true, list: [1, 'two'], cells: { a: 1 },
-        fn: null, deep: { a: { b: { c: 1 } } },
-      },
-    }]));
+    const { pasted } = await pasteText(
+      payloadOf(DRAWING_CLIPBOARD_VERSION, [
+        {
+          tool: 'rectangle',
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+          ],
+          props: {
+            label: 'x',
+            count: 3,
+            on: true,
+            list: [1, 'two'],
+            cells: { a: 1 },
+            fn: null,
+            deep: { a: { b: { c: 1 } } },
+          },
+        },
+      ]),
+    );
     // Three levels of records are kept (`props.deep.a`); the fourth is not.
     expect(pasted[0].props).toEqual({
-      label: 'x', count: 3, on: true, list: [1, 'two'], cells: { a: 1 }, deep: { a: {} },
+      label: 'x',
+      count: 3,
+      on: true,
+      list: [1, 'two'],
+      cells: { a: 1 },
+      deep: { a: {} },
     });
   });
 
   it('never lets a payload reach Object.prototype', async () => {
-    const text = '{"openalgo-charts/drawings":{"version":2,"drawings":[{"tool":"trend-line",'
-      + '"points":[{"time":1,"price":2},{"time":3,"price":4}],"style":{"__proto__":{"polluted":true}},'
-      + '"props":{"__proto__":{"polluted":true}},"text":{"value":"x","__proto__":{"polluted":true}}}]}}';
+    const text =
+      '{"openalgo-charts/drawings":{"version":2,"drawings":[{"tool":"trend-line",' +
+      '"points":[{"time":1,"price":2},{"time":3,"price":4}],"style":{"__proto__":{"polluted":true}},' +
+      '"props":{"__proto__":{"polluted":true}},"text":{"value":"x","__proto__":{"polluted":true}}}]}}';
     const { pasted } = await pasteText(text);
     expect(pasted).toHaveLength(1);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -518,9 +640,9 @@ describe('a refused clipboard permission', () => {
     const original = trendLine(draw, chart);
 
     expect(await draw.cut(original.id)).toBe(false);
-    expect(draw.drawings()).toHaveLength(1);       // not destroyed
+    expect(draw.drawings()).toHaveLength(1); // not destroyed
     expect(draw.get(original.id)).toBeDefined();
-    expect(draw.canUndo()).toBe(true);             // only the add, not a cut
+    expect(draw.canUndo()).toBe(true); // only the add, not a cut
     draw.undo();
     expect(draw.canUndo()).toBe(false);
   });
@@ -542,8 +664,16 @@ describe('a refused clipboard permission', () => {
 describe('payload encoding', () => {
   it('round-trips through encode and decode without an id', () => {
     const d: Drawing = {
-      id: 'd42', tool: 'rectangle', paneIndex: 1, zIndex: 3, locked: true, visible: false,
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 110 }],
+      id: 'd42',
+      tool: 'rectangle',
+      paneIndex: 1,
+      zIndex: 3,
+      locked: true,
+      visible: false,
+      points: [
+        { time: 1700000000, price: 100 },
+        { time: 1700000600, price: 110 },
+      ],
       style: { color: '#fff', fill: true, fillOpacity: 0.2, levels: [{ ratio: 0.5, color: '#0f0' }] },
       text: { value: 'box', italic: true, valign: 'middle' },
       props: { kind: 'zone' },
@@ -553,8 +683,15 @@ describe('payload encoding', () => {
     expect(decoded).not.toBeNull();
     expect(decoded).toHaveLength(1);
     expect(decoded?.[0]).toEqual({
-      tool: 'rectangle', paneIndex: 1, zIndex: 3, locked: true, visible: false,
-      points: d.points, style: d.style, text: d.text, props: d.props,
+      tool: 'rectangle',
+      paneIndex: 1,
+      zIndex: 3,
+      locked: true,
+      visible: false,
+      points: d.points,
+      style: d.style,
+      text: d.text,
+      props: d.props,
     });
     expect((decoded?.[0] as Record<string, unknown>).id).toBeUndefined();
     // The moment of creation belongs to the original, not to the copy.
@@ -562,33 +699,63 @@ describe('payload encoding', () => {
   });
 
   it('names its version so an older build can refuse a newer payload', () => {
-    const parsed = JSON.parse(encodeClipboardPayload([{
-      id: 'x', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-      points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
-    }])) as Record<string, { version: number }>;
+    const parsed = JSON.parse(
+      encodeClipboardPayload([
+        {
+          id: 'x',
+          tool: 'trend-line',
+          paneIndex: 0,
+          zIndex: 0,
+          style: {},
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+          ],
+        },
+      ]),
+    ) as Record<string, { version: number }>;
     // The lowest version that holds it, so a build reading only version 2
     // still pastes a copy with no interval range.
     expect(parsed[DRAWING_CLIPBOARD_KEY].version).toBe(2);
     // The body is a drawings document, so it tracks the model version.
     expect(DRAWING_CLIPBOARD_VERSION).toBe(4);
-    const ranged = JSON.parse(encodeClipboardPayload([{
-      id: 'x', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {}, intervals: { from: '1m', to: '1h' },
-      points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
-    }])) as Record<string, { version: number; drawings: { intervals?: unknown }[] }>;
+    const ranged = JSON.parse(
+      encodeClipboardPayload([
+        {
+          id: 'x',
+          tool: 'trend-line',
+          paneIndex: 0,
+          zIndex: 0,
+          style: {},
+          intervals: { from: '1m', to: '1h' },
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+          ],
+        },
+      ]),
+    ) as Record<string, { version: number; drawings: { intervals?: unknown }[] }>;
     // A range is version 3, so a 2.7.4 build still pastes it; the units form is the one that needs 4.
     expect(ranged[DRAWING_CLIPBOARD_KEY].version).toBe(3);
     expect(ranged[DRAWING_CLIPBOARD_KEY].drawings[0].intervals).toEqual({ from: '1m', to: '1h' });
   });
 
   it('still accepts a version 1 body, and refuses one from the future', () => {
-    const entry = { tool: 'trend-line', points: [{ time: 1, price: 2 }, { time: 3, price: 4 }] };
+    const entry = {
+      tool: 'trend-line',
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
+    };
     expect(decodeClipboardPayload(payloadOf(1, [entry]))).toHaveLength(1);
     expect(decodeClipboardPayload(payloadOf(DRAWING_CLIPBOARD_VERSION + 1, [entry]))).toBeNull();
   });
 
   it('sanitizeDrawing fills in z-order and accepts the old shape', () => {
     const d = sanitizeDrawing({
-      tool: 'text', points: [{ time: 1, price: 2 }],
+      tool: 'text',
+      points: [{ time: 1, price: 2 }],
       style: { text: 'old', fontWeight: 'bold' },
     });
     expect(d).not.toBeNull();
@@ -599,9 +766,17 @@ describe('payload encoding', () => {
 
   it('cloneDrawing shares nothing with its source', () => {
     const d: Drawing = {
-      id: 'a', tool: 'fib-retracement', paneIndex: 0, zIndex: 0,
-      points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
-      style: { levels: [{ ratio: 0.5 }] }, text: { value: 'x' }, props: { rows: [1, 2] },
+      id: 'a',
+      tool: 'fib-retracement',
+      paneIndex: 0,
+      zIndex: 0,
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
+      style: { levels: [{ ratio: 0.5 }] },
+      text: { value: 'x' },
+      props: { rows: [1, 2] },
     };
     const c = cloneDrawing(d);
     expect(c).toEqual(d);
@@ -615,21 +790,38 @@ describe('payload encoding', () => {
     // A pen stroke that lost its pressure would paint at the configured width
     // after a paste: graceful, but not what was copied.
     const d: Drawing = {
-      id: 'a', tool: 'brush', paneIndex: 0, zIndex: 0,
-      points: [{ time: 1, price: 2, pressure: 0.2 }, { time: 3, price: 4 }, { time: 5, price: 6, pressure: 1 }],
+      id: 'a',
+      tool: 'brush',
+      paneIndex: 0,
+      zIndex: 0,
+      points: [
+        { time: 1, price: 2, pressure: 0.2 },
+        { time: 3, price: 4 },
+        { time: 5, price: 6, pressure: 1 },
+      ],
       style: { pressure: true },
     };
     const c = cloneDrawing(d);
     expect(c.points).toEqual(d.points);
-    expect(c.points[1]).toEqual({ time: 3, price: 4 });   // no key invented for the mouse stand-in
+    expect(c.points[1]).toEqual({ time: 3, price: 4 }); // no key invented for the mouse stand-in
     const pasted = decodeClipboardPayload(encodeClipboardPayload([d]));
     expect(pasted?.[0].points).toEqual(d.points);
 
     const s = sanitizeDrawing({
       tool: 'brush',
-      points: [{ time: 1, price: 2, pressure: 1.5 }, { time: 3, price: 4, pressure: -0.1 }, { time: 5, price: 6, pressure: 'x' }, { time: 7, price: 8, pressure: 0.4 }],
+      points: [
+        { time: 1, price: 2, pressure: 1.5 },
+        { time: 3, price: 4, pressure: -0.1 },
+        { time: 5, price: 6, pressure: 'x' },
+        { time: 7, price: 8, pressure: 0.4 },
+      ],
     });
-    expect(s?.points).toEqual([{ time: 1, price: 2 }, { time: 3, price: 4 }, { time: 5, price: 6 }, { time: 7, price: 8, pressure: 0.4 }]);
+    expect(s?.points).toEqual([
+      { time: 1, price: 2 },
+      { time: 3, price: 4 },
+      { time: 5, price: 6 },
+      { time: 7, price: 8, pressure: 0.4 },
+    ]);
   });
 
   it('reads nothing from an empty clipboard', async () => {
@@ -660,12 +852,17 @@ describe('a host without pixel mapping', () => {
   it('offsets the paste in time only, and still pastes', async () => {
     const draw = new DrawingController(stubHost(), { clipboard: null });
     const original = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 110 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1700000000, price: 100 },
+        { time: 1700000600, price: 110 },
+      ],
     });
     await draw.copy(original.id);
     const [copy] = await draw.paste();
-    expect(copy.points[0].time).toBe(1700000000 + 600);   // 300 s bars, 2 bars
+    expect(copy.points[0].time).toBe(1700000000 + 600); // 300 s bars, 2 bars
     expect(copy.points[0].price).toBe(100);
   });
 });
@@ -674,7 +871,9 @@ describe('the memory fallback is reachable from the controller', () => {
   /** A clipboard the browser has denied: every write throws. */
   const denied = (): ClipboardPort => ({
     readText: async () => '',
-    writeText: async () => { throw new Error('permission denied'); },
+    writeText: async () => {
+      throw new Error('permission denied');
+    },
   });
 
   it('threads clipboardFallbackToMemory through, so cut can be made safe', async () => {

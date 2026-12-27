@@ -25,5 +25,7 @@ export function applyVisibilityPreset(ctx: WidgetContext, preset: VisibilityPres
   const intervals = visibilityPreset(preset, ctx.draw.interval());
   const targets = editableIds(ctx.draw, ids);
   if (targets.length === 0) return;
-  historyStep(ctx, 'intervals', () => { ctx.draw.updateMany(targets.map((id) => ({ id, patch: { intervals } }))); });
+  historyStep(ctx, 'intervals', () => {
+    ctx.draw.updateMany(targets.map((id) => ({ id, patch: { intervals } })));
+  });
 }

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Bar } from '../src/model/bar';
 import type { BarsPageRequest, BarsRequest, DataFeed } from '../src/feed/types';
-import {
-  BAR_CACHE_VERSION,
-  barCacheKey,
-  type BarCacheStore,
-  type CachedBars,
-  withBarCache,
-} from '../src/feed/cache';
+import { BAR_CACHE_VERSION, barCacheKey, type BarCacheStore, type CachedBars, withBarCache } from '../src/feed/cache';
 
 const T0 = 1_700_000_000;
 const REQ: BarsRequest = {
@@ -43,9 +37,15 @@ function entry(overrides: Partial<CachedBars> = {}): CachedBars {
 
 class WorkingStore implements BarCacheStore {
   public readonly values = new Map<string, CachedBars>();
-  public get(key: string): CachedBars | undefined { return this.values.get(key); }
-  public set(key: string, value: CachedBars): void { this.values.set(key, value); }
-  public delete(key: string): void { this.values.delete(key); }
+  public get(key: string): CachedBars | undefined {
+    return this.values.get(key);
+  }
+  public set(key: string, value: CachedBars): void {
+    this.values.set(key, value);
+  }
+  public delete(key: string): void {
+    this.values.delete(key);
+  }
 }
 
 class Feed implements DataFeed {
@@ -61,7 +61,9 @@ describe('BarCache storage resilience', () => {
   it('uses network and bounded memory when durable reads reject', async () => {
     const feed = new Feed();
     const store: BarCacheStore = {
-      get: async () => { throw new Error('storage denied'); },
+      get: async () => {
+        throw new Error('storage denied');
+      },
       set: () => {},
       delete: () => {},
     };
@@ -85,7 +87,9 @@ describe('BarCache storage resilience', () => {
     const feed = new Feed();
     const store: BarCacheStore = {
       get: () => undefined,
-      set: async () => { throw new Error('quota exceeded'); },
+      set: async () => {
+        throw new Error('quota exceeded');
+      },
       delete: () => {},
     };
     const cache = withBarCache(feed, { storage: store, now: () => (T0 + 180) * 1000 });
@@ -125,7 +129,7 @@ describe('BarCache durable entry validation', () => {
     saved.bars[2].oi = 0;
     store.values.set(barCacheKey(REQ), saved);
     const cache = withBarCache(feed, { storage: store, now: () => (T0 + 180) * 1000 });
-    expect((await cache.getCachedBars(REQ))?.map(bar => bar.oi)).toEqual([150, undefined, 0]);
+    expect((await cache.getCachedBars(REQ))?.map((bar) => bar.oi)).toEqual([150, undefined, 0]);
     expect(feed.calls).toBe(0);
   });
 
@@ -145,7 +149,7 @@ describe('BarCache durable entry validation', () => {
     ['unknown version', entry({ version: BAR_CACHE_VERSION + 1 }), REQ],
     ['non-array bars', entry({ bars: 'broken' as unknown as Bar[] }), REQ],
     ['non-finite bar data', entry({ bars: [{ ...makeBars()[0], close: Number.NaN }] }), REQ],
-    ['non-finite open interest', entry({ bars: makeBars().map((bar, i) => i === 0 ? { ...bar, oi: Number.NaN } : bar) }), REQ],
+    ['non-finite open interest', entry({ bars: makeBars().map((bar, i) => (i === 0 ? { ...bar, oi: Number.NaN } : bar)) }), REQ],
     ['descending bar times', entry({ bars: makeBars().reverse() }), REQ],
     ['non-finite coverage', entry({ from: Number.NaN }), REQ],
     ['a future storage timestamp', entry({ storedAt: (T0 + 181) * 1000 }), REQ],
@@ -169,11 +173,14 @@ describe('BarCache durable entry validation', () => {
     const feed = new Feed();
     const store = new WorkingStore();
     const forming = makeBars(T0, 4);
-    store.values.set(barCacheKey(REQ), entry({
-      bars: forming,
-      to: T0 + 180,
-      nextClose: T0 + 300,
-    }));
+    store.values.set(
+      barCacheKey(REQ),
+      entry({
+        bars: forming,
+        to: T0 + 180,
+        nextClose: T0 + 300,
+      }),
+    );
     const cache = withBarCache(feed, { storage: store, now: () => (T0 + 210) * 1000 });
 
     expect(await cache.getCachedBars(REQ)).toBeUndefined();
@@ -183,11 +190,14 @@ describe('BarCache durable entry validation', () => {
   it('rejects an oversized durable snapshot instead of exceeding the memory budget', async () => {
     const feed = new Feed();
     const store = new WorkingStore();
-    store.values.set(barCacheKey(REQ), entry({
-      bars: makeBars(T0, 4),
-      to: T0 + 239,
-      nextClose: T0 + 300,
-    }));
+    store.values.set(
+      barCacheKey(REQ),
+      entry({
+        bars: makeBars(T0, 4),
+        to: T0 + 239,
+        nextClose: T0 + 300,
+      }),
+    );
     const cache = withBarCache(feed, {
       storage: store,
       maxBars: 3,
@@ -244,12 +254,15 @@ describe('BarCache cancellation and forwarding', () => {
   it('rejects an obsolete completion before publishing or caching it', async () => {
     let resolveFetch: ((bars: Bar[]) => void) | undefined;
     let markStarted: (() => void) | undefined;
-    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
     const source: DataFeed = {
-      getBars: () => new Promise<Bar[]>((resolve) => {
-        resolveFetch = resolve;
-        markStarted!();
-      }),
+      getBars: () =>
+        new Promise<Bar[]>((resolve) => {
+          resolveFetch = resolve;
+          markStarted!();
+        }),
     };
     const store = new WorkingStore();
     const controller = new AbortController();
@@ -292,17 +305,23 @@ describe('BarCache cancellation and forwarding', () => {
     const values = new Map<string, CachedBars>();
     let releaseOlderWrite: (() => void) | undefined;
     let markOlderWriteStarted: (() => void) | undefined;
-    const olderWriteStarted = new Promise<void>((resolve) => { markOlderWriteStarted = resolve; });
+    const olderWriteStarted = new Promise<void>((resolve) => {
+      markOlderWriteStarted = resolve;
+    });
     const store: BarCacheStore = {
       get: (key) => values.get(key),
       set: async (key, value) => {
         if (value.bars[0].close === 110.5) {
           markOlderWriteStarted!();
-          await new Promise<void>((resolve) => { releaseOlderWrite = resolve; });
+          await new Promise<void>((resolve) => {
+            releaseOlderWrite = resolve;
+          });
         }
         values.set(key, value);
       },
-      delete: (key) => { values.delete(key); },
+      delete: (key) => {
+        values.delete(key);
+      },
     };
     const controller = new AbortController();
     const cache = withBarCache(source, { storage: store, now: () => (T0 + 180) * 1000 });

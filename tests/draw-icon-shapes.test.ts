@@ -75,12 +75,14 @@ const PIVOT = 1.5;
 
 /** Centres of a glyph's rings of radius `r`: closed marks made of arcs alone. */
 function rings(id: string, r: number): Pt[] {
-  return subpaths(glyph(id)).filter((s) => isClosed(s) && s.segments.every((g) => g.kind === 'A')).flatMap((s) => {
-    const xs = s.extent.map((p) => p[0]);
-    const ys = s.extent.map((p) => p[1]);
-    const radius = (Math.max(...xs) - Math.min(...xs)) / 2;
-    return Math.abs(radius - r) < 1e-6 ? [[(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as Pt] : [];
-  });
+  return subpaths(glyph(id))
+    .filter((s) => isClosed(s) && s.segments.every((g) => g.kind === 'A'))
+    .flatMap((s) => {
+      const xs = s.extent.map((p) => p[0]);
+      const ys = s.extent.map((p) => p[1]);
+      const radius = (Math.max(...xs) - Math.min(...xs)) / 2;
+      return Math.abs(radius - r) < 1e-6 ? [[(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as Pt] : [];
+    });
 }
 
 /** Centres of a glyph's anchor rings. */
@@ -93,8 +95,14 @@ const pivots = (id: string): Pt[] => rings(id, ANCHOR);
 function joins(d: string, a: Pt, b: Pt, r: number): boolean {
   const axis = sub(b, a);
   const off = (p: Pt): number => Math.abs(cross(axis, sub(p, a))) / len(axis);
-  return lines(d).some(([s, e]) => ([[s, e], [e, s]] as [Pt, Pt][]).some(([from, to]) =>
-    Math.abs(len(sub(from, a)) - r) < TRIM && Math.abs(len(sub(to, b)) - r) < TRIM && off(from) < TRIM && off(to) < TRIM));
+  return lines(d).some(([s, e]) =>
+    (
+      [
+        [s, e],
+        [e, s],
+      ] as [Pt, Pt][]
+    ).some(([from, to]) => Math.abs(len(sub(from, a)) - r) < TRIM && Math.abs(len(sub(to, b)) - r) < TRIM && off(from) < TRIM && off(to) < TRIM),
+  );
 }
 
 /**
@@ -103,13 +111,20 @@ function joins(d: string, a: Pt, b: Pt, r: number): boolean {
  * never enters a ring, so reaching an anchor is reaching its edge.
  */
 function reaches(d: string, p: Pt, a: Pt): boolean {
-  return lines(d).some(([s, e]) => ([[s, e], [e, s]] as [Pt, Pt][]).some(([from, to]) => {
-    if (Math.abs(len(sub(to, a)) - ANCHOR) > TRIM) return false;
-    const run = sub(to, from);
-    const off = (v: Pt): number => Math.abs(cross(run, v)) / len(run);
-    const t = dotp(sub(p, from), run) / dotp(run, run);
-    return off(sub(p, from)) < TRIM && t > -1e-3 && t < 1 + 1e-3 && off(sub(a, from)) < TRIM && dotp(run, sub(a, from)) > 0;
-  }));
+  return lines(d).some(([s, e]) =>
+    (
+      [
+        [s, e],
+        [e, s],
+      ] as [Pt, Pt][]
+    ).some(([from, to]) => {
+      if (Math.abs(len(sub(to, a)) - ANCHOR) > TRIM) return false;
+      const run = sub(to, from);
+      const off = (v: Pt): number => Math.abs(cross(run, v)) / len(run);
+      const t = dotp(sub(p, from), run) / dotp(run, run);
+      return off(sub(p, from)) < TRIM && t > -1e-3 && t < 1 + 1e-3 && off(sub(a, from)) < TRIM && dotp(run, sub(a, from)) > 0;
+    }),
+  );
 }
 
 /** A full circle drawn as one closed subpath of arcs: its centre and radius. */
@@ -157,7 +172,12 @@ function box(d: string): { corners: Pt[]; edges: [Pt, Pt][] } | undefined {
   const xs = upright.flatMap(([a, b]) => [a[0], b[0]]);
   const ys = upright.flatMap(([a, b]) => [a[1], b[1]]);
   const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const corners: Pt[] = [[left, top], [right, top], [right, bottom], [left, bottom]];
+  const corners: Pt[] = [
+    [left, top],
+    [right, top],
+    [right, bottom],
+    [left, bottom],
+  ];
   const edges = corners.map((p, i) => [p, corners[(i + 1) % 4]] as [Pt, Pt]);
   return edges.every(([a, b]) => drawn(d, a, b)) ? { corners, edges } : undefined;
 }
@@ -167,10 +187,7 @@ function circumcentre(a: Pt, b: Pt, c: Pt): Pt | undefined {
   const k = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
   if (Math.abs(k) < 1e-9) return undefined;
   const [p, q, r] = [a, b, c].map((v) => v[0] * v[0] + v[1] * v[1]);
-  return [
-    (p * (b[1] - c[1]) + q * (c[1] - a[1]) + r * (a[1] - b[1])) / k,
-    (p * (c[0] - b[0]) + q * (a[0] - c[0]) + r * (b[0] - a[0])) / k,
-  ];
+  return [(p * (b[1] - c[1]) + q * (c[1] - a[1]) + r * (a[1] - b[1])) / k, (p * (c[0] - b[0]) + q * (a[0] - c[0]) + r * (b[0] - a[0])) / k];
 }
 
 /**
@@ -189,8 +206,8 @@ function healed(d: string): string {
     const xs = s.extent.map((p) => p[0]);
     return (Math.max(...xs) - Math.min(...xs)) / 2;
   };
-  const isRing = (s: (typeof all)[number]): boolean => isClosed(s) && s.segments.every((g) => g.kind === 'A')
-    && [ANCHOR, PIVOT].some((r) => Math.abs(radius(s) - r) < 1e-6);
+  const isRing = (s: (typeof all)[number]): boolean =>
+    isClosed(s) && s.segments.every((g) => g.kind === 'A') && [ANCHOR, PIVOT].some((r) => Math.abs(radius(s) - r) < 1e-6);
   const anchors = all.filter(isRing).map((s) => {
     const xs = s.extent.map((p) => p[0]);
     const ys = s.extent.map((p) => p[1]);
@@ -211,23 +228,32 @@ function healed(d: string): string {
     }
     return p;
   };
-  return all.filter((sp) => !isRing(sp)).map((sp) => {
-    const first = sp.segments[0];
-    const last = sp.segments[sp.segments.length - 1];
-    if (first === undefined || last === undefined) return '';
-    const start = sp.closed ? sp.start : heal(sp.start, first);
-    const end = sp.closed ? last.to : heal(last.to, last);
-    const body = sp.segments.map((g, i) => {
-      const to = i === sp.segments.length - 1 ? end : g.to;
-      switch (g.kind) {
-        case 'L': return `L${to[0]} ${to[1]}`;
-        case 'A': return `A${g.rx} ${g.ry} ${g.rot} ${g.large} ${g.sweep} ${to[0]} ${to[1]}`;
-        case 'C': return `C${g.c1[0]} ${g.c1[1]} ${g.c2[0]} ${g.c2[1]} ${to[0]} ${to[1]}`;
-        case 'Q': return `Q${g.c[0]} ${g.c[1]} ${to[0]} ${to[1]}`;
-      }
-    }).join('');
-    return `M${start[0]} ${start[1]}${body}${sp.closed ? 'z' : ''}`;
-  }).join('');
+  return all
+    .filter((sp) => !isRing(sp))
+    .map((sp) => {
+      const first = sp.segments[0];
+      const last = sp.segments[sp.segments.length - 1];
+      if (first === undefined || last === undefined) return '';
+      const start = sp.closed ? sp.start : heal(sp.start, first);
+      const end = sp.closed ? last.to : heal(last.to, last);
+      const body = sp.segments
+        .map((g, i) => {
+          const to = i === sp.segments.length - 1 ? end : g.to;
+          switch (g.kind) {
+            case 'L':
+              return `L${to[0]} ${to[1]}`;
+            case 'A':
+              return `A${g.rx} ${g.ry} ${g.rot} ${g.large} ${g.sweep} ${to[0]} ${to[1]}`;
+            case 'C':
+              return `C${g.c1[0]} ${g.c1[1]} ${g.c2[0]} ${g.c2[1]} ${to[0]} ${to[1]}`;
+            case 'Q':
+              return `Q${g.c[0]} ${g.c[1]} ${to[0]} ${to[1]}`;
+          }
+        })
+        .join('');
+      return `M${start[0]} ${start[1]}${body}${sp.closed ? 'z' : ''}`;
+    })
+    .join('');
 }
 
 /** A construction glyph as its tool draws it: its path with the anchors healed. */
@@ -247,11 +273,17 @@ function waveAnchors(id: string): [Pt, Pt] {
  * allowance is a twentieth of a unit, far inside the gap to any other wave.
  */
 function waves(id: string, c: Pt, r: number): Segment[] {
-  return subpaths(glyph(id)).flatMap((sp) => sp.segments)
+  return subpaths(glyph(id))
+    .flatMap((sp) => sp.segments)
     .filter((g) => g.kind === 'A' && [g.from, ...samples(g)].every((p) => Math.abs(len(sub(p, c)) - r) < 0.05));
 }
 
-interface Trident { P: Pt; Q: Pt; M: Pt; u: Pt }
+interface Trident {
+  P: Pt;
+  Q: Pt;
+  M: Pt;
+  u: Pt;
+}
 
 /**
  * A fork: three parallel tines of one length leaving the two ends and the
@@ -303,8 +335,9 @@ describe('the pitchfork family are tridents told apart by where the median start
     // second anchor's price, so the pivot sits off the handle, square to it.
     const d = glyph('schiff-pitchfork');
     const { M, u, A } = fork('schiff-pitchfork');
-    const bases = lines(d).flatMap(([a, b]) => [a, b]).filter((p) => !same(p, M) && !same(p, A)
-      && drawn(d, M, p) && along(sub(M, p), u) && reaches(d, p, A));
+    const bases = lines(d)
+      .flatMap(([a, b]) => [a, b])
+      .filter((p) => !same(p, M) && !same(p, A) && drawn(d, M, p) && along(sub(M, p), u) && reaches(d, p, A));
     expect(bases, 'a handle that turns to the pivot').not.toHaveLength(0);
     for (const base of bases) expect(Math.abs(dotp(sub(A, base), u))).toBeLessThan(EPS);
   });
@@ -364,8 +397,12 @@ describe('the Fibonacci and Gann constructions', () => {
       if (c === undefined) {
         // The first quarter arc's centre is one of the two corners its chord
         // spans; the sweep says which.
-        c = ([[g.from[0], g.to[1]], [g.to[0], g.from[1]]] as Pt[])
-          .find((k) => Math.sign(cross(sub(g.from, k), sub(g.to, k))) === (g.sweep === 1 ? 1 : -1))!;
+        c = (
+          [
+            [g.from[0], g.to[1]],
+            [g.to[0], g.from[1]],
+          ] as Pt[]
+        ).find((k) => Math.sign(cross(sub(g.from, k), sub(g.to, k))) === (g.sweep === 1 ? 1 : -1))!;
       } else {
         // Tangent at the join: the next centre lies on the radius through
         // it, on the same side, so the stroke turns on without a corner.
@@ -388,8 +425,7 @@ describe('the Fibonacci and Gann constructions', () => {
   it('draws the Fib wedge as a sector: two radii and its levels as arcs between them', () => {
     const d = built('fib-wedge');
     const ends = lines(d);
-    const centres = ends.flatMap(([a, b]) => [a, b])
-      .filter((p) => ends.filter(([a, b]) => same(a, p) || same(b, p)).length >= 2);
+    const centres = ends.flatMap(([a, b]) => [a, b]).filter((p) => ends.filter(([a, b]) => same(a, p) || same(b, p)).length >= 2);
     expect(centres.length).toBeGreaterThan(0);
     const O = centres[0];
     const radii = ends.filter(([a, b]) => same(a, O) || same(b, O)).map(([a, b]) => (same(a, O) ? b : a));
@@ -413,7 +449,15 @@ describe('the Fibonacci and Gann constructions', () => {
     const d = built('fib-speed-resistance-arcs');
     const trend = lines(d);
     expect(trend).toHaveLength(1);
-    const found = trend.flatMap(([a, b]) => [[a, b], [b, a]] as [Pt, Pt][]).map(([O, B]) => ({ O, B, arcs: arcsAbout(d, O) }))
+    const found = trend
+      .flatMap(
+        ([a, b]) =>
+          [
+            [a, b],
+            [b, a],
+          ] as [Pt, Pt][],
+      )
+      .map(([O, B]) => ({ O, B, arcs: arcsAbout(d, O) }))
       .filter((t) => t.arcs.length >= 2);
     expect(found).toHaveLength(1);
     const { O, B, arcs } = found[0];
@@ -449,8 +493,14 @@ describe('the Fibonacci and Gann constructions', () => {
         const rays = segs.filter(([a, b]) => same(a, O) || same(b, O)).map(([a, b]) => (same(a, O) ? b : a));
         const interior = (e: [Pt, Pt]): boolean => rays.some((r) => onSegment(r, e) && !same(r, e[0]) && !same(r, e[1]));
         const lies = (e: [Pt, Pt]): boolean => segs.some((g) => !same(g[0], g[1]) && onSegment(g[0], e) && onSegment(g[1], e));
-        const far: [Pt, Pt][] = [[B, E1], [B, E2]];
-        const near: [Pt, Pt][] = [[O, E1], [O, E2]];
+        const far: [Pt, Pt][] = [
+          [B, E1],
+          [B, E2],
+        ];
+        const near: [Pt, Pt][] = [
+          [O, E1],
+          [O, E2],
+        ];
         if (drawn(d, O, B) && far.every(interior) && !near.some(lies)) fans.push(O);
       }
     }
@@ -469,11 +519,21 @@ describe('the Fibonacci and Gann constructions', () => {
     const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const h = bottom - top;
     expect(right - left).toBe(h);
-    for (const corner of [[left, bottom], [right, bottom]] as Pt[]) {
-      expect(arcsAbout(d, corner).some((a) => Math.abs(a.r - h) < EPS), `a unit arc on ${corner}`).toBe(true);
+    for (const corner of [
+      [left, bottom],
+      [right, bottom],
+    ] as Pt[]) {
+      expect(
+        arcsAbout(d, corner).some((a) => Math.abs(a.r - h) < EPS),
+        `a unit arc on ${corner}`,
+      ).toBe(true);
     }
-    const small = subpaths(d).flatMap((s) => s.segments).filter((g): g is Extract<Segment, { kind: 'A' }> =>
-      g.kind === 'A' && g.from[1] === bottom && g.to[1] === bottom && Math.abs(len(sub(g.to, g.from)) / 2 - h / 3) < EPS);
+    const small = subpaths(d)
+      .flatMap((s) => s.segments)
+      .filter(
+        (g): g is Extract<Segment, { kind: 'A' }> =>
+          g.kind === 'A' && g.from[1] === bottom && g.to[1] === bottom && Math.abs(len(sub(g.to, g.from)) / 2 - h / 3) < EPS,
+      );
     expect(small.length).toBeGreaterThanOrEqual(1);
     expect(drawn(d, [left + h / 2, top], [left + h / 2, bottom]), 'the wall at half the height').toBe(true);
   });
@@ -485,7 +545,15 @@ describe('the supersonic pair are waves inside a Mach cone', () => {
     const s = lines(d);
     for (let i = 0; i < s.length; i++) {
       for (let j = i + 1; j < s.length; j++) {
-        for (const [a, b] of [[s[i], s[j]], [s[i], [s[j][1], s[j][0]]], [[s[i][1], s[i][0]], s[j]], [[s[i][1], s[i][0]], [s[j][1], s[j][0]]]] as [Pt, Pt][][]) {
+        for (const [a, b] of [
+          [s[i], s[j]],
+          [s[i], [s[j][1], s[j][0]]],
+          [[s[i][1], s[i][0]], s[j]],
+          [
+            [s[i][1], s[i][0]],
+            [s[j][1], s[j][0]],
+          ],
+        ] as [Pt, Pt][][]) {
           if (same(a[0], b[0]) && Math.abs(len(sub(a[1], a[0])) - len(sub(b[1], b[0]))) < EPS) return { nose: a[0], ends: [a[1], b[1]] };
         }
       }
@@ -493,20 +561,23 @@ describe('the supersonic pair are waves inside a Mach cone', () => {
     throw new Error('no cone');
   }
 
-  it.each(['supersonic', 'golden-supersonic'])('%s sets its first wave between its two anchors, on the axis and tangent to both sides of the cone', (id) => {
-    // The tool takes two anchors, centres every wave on the cone's axis and
-    // draws each tangent to both of its sides; the first wave's diameter is
-    // the span between the anchors. The glyphs before 2.5.9 drew half rings
-    // across the cone, and through 2.6.9 showed no anchor at all.
-    const { nose, ends } = cone(glyph(id));
-    const axis = mid(ends[0], ends[1]);
-    const [a, b] = waveAnchors(id);
-    for (const p of [a, b]) expect(toLine(p, nose, axis), 'an anchor on the axis').toBeLessThan(EPS);
-    const centre = mid(a, b);
-    const r = len(sub(b, a)) / 2;
-    expect(waves(id, centre, r).length, 'the wave the anchors span, as the two arcs between them').toBeGreaterThanOrEqual(2);
-    for (const side of ends) expect(Math.abs(toLine(centre, nose, side) - r), `${id} against its side`).toBeLessThan(0.05);
-  });
+  it.each(['supersonic', 'golden-supersonic'])(
+    '%s sets its first wave between its two anchors, on the axis and tangent to both sides of the cone',
+    (id) => {
+      // The tool takes two anchors, centres every wave on the cone's axis and
+      // draws each tangent to both of its sides; the first wave's diameter is
+      // the span between the anchors. The glyphs before 2.5.9 drew half rings
+      // across the cone, and through 2.6.9 showed no anchor at all.
+      const { nose, ends } = cone(glyph(id));
+      const axis = mid(ends[0], ends[1]);
+      const [a, b] = waveAnchors(id);
+      for (const p of [a, b]) expect(toLine(p, nose, axis), 'an anchor on the axis').toBeLessThan(EPS);
+      const centre = mid(a, b);
+      const r = len(sub(b, a)) / 2;
+      expect(waves(id, centre, r).length, 'the wave the anchors span, as the two arcs between them').toBeGreaterThanOrEqual(2);
+      for (const side of ends) expect(Math.abs(toLine(centre, nose, side) - r), `${id} against its side`).toBeLessThan(0.05);
+    },
+  );
 
   it('draws the golden cone the narrower, which is what tells the two apart', () => {
     // The two tools differ only in the levels of their waves, and one wave
@@ -532,8 +603,10 @@ describe('the sonic pair are waves touching a wavefront', () => {
     const [a, b] = waveAnchors(id);
     expect(a[1], 'the axis runs level').toBe(b[1]);
     const front = lines(glyph(id)).filter(([p, q]) => p[0] === a[0] && q[0] === a[0]);
-    expect(front.some(([p, q]) => Math.max(p[1], q[1]) < a[1]) && front.some(([p, q]) => Math.min(p[1], q[1]) > a[1]),
-      'the wavefront above and below the anchor').toBe(true);
+    expect(
+      front.some(([p, q]) => Math.max(p[1], q[1]) < a[1]) && front.some(([p, q]) => Math.min(p[1], q[1]) > a[1]),
+      'the wavefront above and below the anchor',
+    ).toBe(true);
     expect(waves(id, mid(a, b), len(sub(b, a)) / 2).length).toBeGreaterThanOrEqual(2);
   });
 
@@ -551,11 +624,19 @@ describe('the sonic pair are waves touching a wavefront', () => {
 
 describe('the harmonic patterns are drawn to their own ratios', () => {
   const NAMES: Record<string, string> = {
-    gartley: 'Gartley', bat: 'Bat', butterfly: 'Butterfly', crab: 'Crab', shark: 'Shark', cypher: 'Cypher',
+    gartley: 'Gartley',
+    bat: 'Bat',
+    butterfly: 'Butterfly',
+    crab: 'Crab',
+    shark: 'Shark',
+    cypher: 'Cypher',
   };
   const HARMONICS = Object.keys(NAMES);
   const rc = {
-    plotWidth: 2400, plotHeight: 2400, dpr: 1, priceAxisWidth: 60,
+    plotWidth: 2400,
+    plotHeight: 2400,
+    dpr: 1,
+    priceAxisWidth: 60,
     priceScale: { priceToY: (price: number) => 2400 - price, format: String },
     timeScale: { indexToX: (index: number) => index },
     dataLayer: { timeToIndexFloat: (time: number) => time },
@@ -577,11 +658,18 @@ describe('the harmonic patterns are drawn to their own ratios', () => {
     const d: Drawing = { id: 'glyph', tool: toolId, points, style: { ...tool(toolId).defaultStyle }, paneIndex: 0, zIndex: 0 };
     const rec = new RecordingContext();
     tool(toolId).draw({
-      ctx: rec as unknown as CanvasRenderingContext2D, rc,
+      ctx: rec as unknown as CanvasRenderingContext2D,
+      rc,
       pts: points.map((p) => ({ x: p.time, y: 2400 - p.price })),
-      drawing: d, style: { color: '#000', lineWidth: 2, ...d.style }, selected: false, formatPrice: String,
+      drawing: d,
+      style: { color: '#000', lineWidth: 2, ...d.style },
+      selected: false,
+      formatPrice: String,
     });
-    return rec.ops.filter((op) => op.type === 'fillText').map((op) => op.text!).find((t) => t.startsWith(`${NAMES[toolId]}:`));
+    return rec.ops
+      .filter((op) => op.type === 'fillText')
+      .map((op) => op.text!)
+      .find((t) => t.startsWith(`${NAMES[toolId]}:`));
   }
 
   it.each(HARMONICS)('%s is a valid instance of its own pattern, and of no other harmonic', (id) => {

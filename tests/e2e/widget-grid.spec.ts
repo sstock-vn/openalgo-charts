@@ -6,10 +6,10 @@ import { VERSION } from '../../src/version';
 // bars over and under the charts, saved desks and the desk kept in IndexedDB.
 async function mount(page: Page, preset = '2x2', size = { width: 1200, height: 800 }, extra = ''): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize(size);
   await page.goto(`/tests/e2e/widget-grid-fixture.html?preset=${preset}${extra}`);
-  await page.waitForFunction(version => (window as any).fixture?.version === version, VERSION);
+  await page.waitForFunction((version) => (window as any).fixture?.version === version, VERSION);
   return errors;
 }
 const counts = (page: Page): Promise<number[]> => page.evaluate(() => (window as any).fixture.counts());
@@ -18,28 +18,30 @@ const ranges = (page: Page): Promise<Array<{ from: number; to: number }>> => pag
  * True once a chart has drawn candles, not just its background, grid and
  * axes: those are grey, and the candles are the only saturated pixels.
  */
-const painted = (page: Page, index: number): Promise<boolean> => page.evaluate(i => {
-  const canvases = [...document.querySelectorAll('.oac-grid__cell')[i].querySelectorAll('.oac-chart canvas')] as HTMLCanvasElement[];
-  let saturated = 0;
-  for (const canvas of canvases) {
-    if (canvas.width === 0 || canvas.height === 0) continue;
-    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
-    for (let p = 0; p < data.length; p += 4) {
-      if (data[p + 3] > 128 && Math.max(data[p], data[p + 1], data[p + 2]) - Math.min(data[p], data[p + 1], data[p + 2]) > 60) saturated++;
+const painted = (page: Page, index: number): Promise<boolean> =>
+  page.evaluate((i) => {
+    const canvases = [...document.querySelectorAll('.oac-grid__cell')[i].querySelectorAll('.oac-chart canvas')] as HTMLCanvasElement[];
+    let saturated = 0;
+    for (const canvas of canvases) {
+      if (canvas.width === 0 || canvas.height === 0) continue;
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      for (let p = 0; p < data.length; p += 4) {
+        if (data[p + 3] > 128 && Math.max(data[p], data[p + 1], data[p + 2]) - Math.min(data[p], data[p + 1], data[p + 2]) > 60) saturated++;
+      }
     }
-  }
-  return saturated > 500;
-}, index);
-const activeIndex = (page: Page): Promise<number> => page.evaluate(() => {
-  const grid = (window as any).fixture.grid;
-  return grid.cells().findIndex((cell: any) => cell.id === grid.active().id);
-});
+    return saturated > 500;
+  }, index);
+const activeIndex = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const grid = (window as any).fixture.grid;
+    return grid.cells().findIndex((cell: any) => cell.id === grid.active().id);
+  });
 
 test('a two by two grid lays out four measured charts that load on their own', async ({ page }, info) => {
   const errors = await mount(page);
   const cells = page.locator('.oac-grid__cell');
   await expect(cells).toHaveCount(4);
-  const boxes = await Promise.all([0, 1, 2, 3].map(i => cells.nth(i).boundingBox()));
+  const boxes = await Promise.all([0, 1, 2, 3].map((i) => cells.nth(i).boundingBox()));
   expect(boxes[0]!.x).toBeLessThan(boxes[1]!.x);
   expect(boxes[0]!.y).toBeLessThan(boxes[2]!.y);
   for (const box of boxes) {
@@ -53,7 +55,7 @@ test('a two by two grid lays out four measured charts that load on their own', a
   await expect(page.locator('.oac-data-status').first()).toContainText('Loading');
   await page.evaluate(() => (window as any).fixture.readyAll());
   await expect.poll(() => counts(page)).toEqual([120, 120, 120, 120]);
-  const plots = await page.locator('.oac-grid__cell .oac-chart').evaluateAll(els => els.map(el => [el.clientWidth, el.clientHeight]));
+  const plots = await page.locator('.oac-grid__cell .oac-chart').evaluateAll((els) => els.map((el) => [el.clientWidth, el.clientHeight]));
   for (const [width, height] of plots) {
     expect(width).toBeGreaterThan(400);
     expect(height).toBeGreaterThan(200);
@@ -69,7 +71,10 @@ test('the active chart shows its outline and takes the keyboard while another is
   const charts = page.locator('.oac-grid__cell .oac-chart');
   await charts.nth(1).click();
   expect(await activeIndex(page)).toBe(1);
-  const outline = await page.locator('.oac-grid__cell').nth(1).evaluate(el => getComputedStyle(el, '::after').borderTopColor);
+  const outline = await page
+    .locator('.oac-grid__cell')
+    .nth(1)
+    .evaluate((el) => getComputedStyle(el, '::after').borderTopColor);
   expect(outline).not.toBe('rgba(0, 0, 0, 0)');
   await charts.nth(0).hover();
   const before = await ranges(page);
@@ -98,7 +103,7 @@ test('splitters resize by drag and by keyboard, and a double click evens them', 
   await page.mouse.up();
   const wider = (await first.boundingBox())!;
   expect(wider.width).toBeGreaterThan(start.width + 150);
-  await expect.poll(() => first.locator('.oac-chart').evaluate(el => el.clientWidth)).toBeGreaterThan(start.width + 100);
+  await expect.poll(() => first.locator('.oac-chart').evaluate((el) => el.clientWidth)).toBeGreaterThan(start.width + 100);
   const value = Number(await split.getAttribute('aria-valuenow'));
   await split.focus();
   await page.keyboard.press('ArrowLeft');
@@ -146,10 +151,11 @@ test('linked charts on the right edge keep following new bars through a splitter
   await page.evaluate(() => (window as any).fixture.readyAll());
   await expect.poll(() => counts(page)).toEqual([120, 120]);
   /** Append bar `n` to both charts, the way a live feed does. */
-  const append = (n: number): Promise<void> => page.evaluate(i => {
-    const { grid, bars } = (window as any).fixture;
-    for (const cell of grid.cells()) cell.widget.series.update(bars(i + 1, 165)[i]);
-  }, n);
+  const append = (n: number): Promise<void> =>
+    page.evaluate((i) => {
+      const { grid, bars } = (window as any).fixture;
+      for (const cell of grid.cells()) cell.widget.series.update(bars(i + 1, 165)[i]);
+    }, n);
   await page.evaluate(() => {
     const grid = (window as any).fixture.grid;
     grid.setLinks({ viewport: true });
@@ -161,15 +167,29 @@ test('linked charts on the right edge keep following new bars through a splitter
   expect(before[1].to).toBeCloseTo(133, 6);
   const split = page.locator('.oac-grid__split');
   const box = (await split.boundingBox())!;
-  const width = await page.locator('.oac-grid__cell .oac-chart').first().evaluate(el => el.clientWidth);
+  const width = await page
+    .locator('.oac-grid__cell .oac-chart')
+    .first()
+    .evaluate((el) => el.clientWidth);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 200, box.y + box.height / 2, { steps: 6 });
   await page.mouse.up();
-  await expect.poll(() => page.locator('.oac-grid__cell .oac-chart').first().evaluate(el => el.clientWidth)).toBeGreaterThan(width + 150);
+  await expect
+    .poll(() =>
+      page
+        .locator('.oac-grid__cell .oac-chart')
+        .first()
+        .evaluate((el) => el.clientWidth),
+    )
+    .toBeGreaterThan(width + 150);
   // Both charts were resized and both still show the same window, up to the newest bar.
-  await expect.poll(async () => (await ranges(page)).map(range => [Math.round(range.from * 1e4) / 1e4, Math.round(range.to * 1e4) / 1e4]))
-    .toEqual([[90, 133], [90, 133]]);
+  await expect
+    .poll(async () => (await ranges(page)).map((range) => [Math.round(range.from * 1e4) / 1e4, Math.round(range.to * 1e4) / 1e4]))
+    .toEqual([
+      [90, 133],
+      [90, 133],
+    ]);
   await append(130);
   const after = await ranges(page);
   expect(after[0].to).toBeCloseTo(134, 6);
@@ -191,11 +211,17 @@ test('importing a workspace replaces every chart at once, and a failed import ch
     const next = grid.getWorkspace();
     const pane = next.panes[0];
     next.panes = ['w', 'x', 'y'].map((id, i) => ({ ...pane, id, symbol: ['EEE', 'FFF', 'GGG'][i] }));
-    next.layout = { rows: 2, columns: 2, rowWeights: [1.5, 1], columnWeights: [1, 1], slots: [
-      { paneId: 'w', row: 0, column: 0, rowSpan: 1, columnSpan: 2 },
-      { paneId: 'x', row: 1, column: 0, rowSpan: 1, columnSpan: 1 },
-      { paneId: 'y', row: 1, column: 1, rowSpan: 1, columnSpan: 1 },
-    ] };
+    next.layout = {
+      rows: 2,
+      columns: 2,
+      rowWeights: [1.5, 1],
+      columnWeights: [1, 1],
+      slots: [
+        { paneId: 'w', row: 0, column: 0, rowSpan: 1, columnSpan: 2 },
+        { paneId: 'x', row: 1, column: 0, rowSpan: 1, columnSpan: 1 },
+        { paneId: 'y', row: 1, column: 1, rowSpan: 1, columnSpan: 1 },
+      ],
+    };
     next.activePaneId = 'y';
     const applied = grid.applyWorkspace(next);
     return { failed, kept, applied, destroyed: before.every((widget: any) => widget.isDestroyed) };
@@ -223,8 +249,10 @@ test('a linked appearance change is a step of the chart it was made on, and undo
   await page.evaluate(() => (window as any).fixture.readyAll());
   await expect.poll(() => counts(page)).toEqual([120, 120]);
   await page.evaluate(() => (window as any).fixture.grid.setLinks({ appearance: true }));
-  const vertical = (): Promise<boolean[]> => page.evaluate(() => (window as any).fixture.grid.cells().map((cell: any) => cell.widget.chart.gridOptions().vertLines));
-  const canUndo = (): Promise<boolean[]> => page.evaluate(() => (window as any).fixture.grid.cells().map((cell: any) => cell.widget.history.canUndo()));
+  const vertical = (): Promise<boolean[]> =>
+    page.evaluate(() => (window as any).fixture.grid.cells().map((cell: any) => cell.widget.chart.gridOptions().vertLines));
+  const canUndo = (): Promise<boolean[]> =>
+    page.evaluate(() => (window as any).fixture.grid.cells().map((cell: any) => cell.widget.history.canUndo()));
   const start = await vertical();
   expect(start[0]).toBe(start[1]);
   const cells = page.locator('.oac-grid__cell');
@@ -262,15 +290,21 @@ test('a linked appearance change is a step of the chart it was made on, and undo
 
 /** Answer every request until each chart holds its bars: charts built late ask late. */
 async function readyEvery(page: Page, bars = 120): Promise<void> {
-  await expect.poll(async () => {
-    await page.evaluate(() => (window as any).fixture.readyAll());
-    return (await counts(page)).every(n => n === bars);
-  }, { timeout: 15_000 }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => (window as any).fixture.readyAll());
+        return (await counts(page)).every((n) => n === bars);
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
 }
 const symbols = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).fixture.grid.cells().map((c: any) => c.widget.symbol()));
-const setSymbols = (page: Page, names: string[]): Promise<void> => page.evaluate(list => {
-  (window as any).fixture.grid.cells().forEach((c: any, i: number) => c.widget.setSymbol(list[i]));
-}, names);
+const setSymbols = (page: Page, names: string[]): Promise<void> =>
+  page.evaluate((list) => {
+    (window as any).fixture.grid.cells().forEach((c: any, i: number) => c.widget.setSymbol(list[i]));
+  }, names);
 
 test('the grid bar lays out four by four and an uneven layout from the picker, by pointer and by keyboard', async ({ page }, info) => {
   const errors = await mount(page, '2x2', { width: 1360, height: 900 }, '&toolbar=1');
@@ -286,7 +320,7 @@ test('the grid bar lays out four by four and an uneven layout from the picker, b
   await expect(page.locator('.oac-grid__cell')).toHaveCount(16);
   await readyEvery(page);
   const body = (await page.locator('.oac-grid__cells').boundingBox())!;
-  const boxes = await page.locator('.oac-grid__cell').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+  const boxes = await page.locator('.oac-grid__cell').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
   for (const box of boxes) {
     expect(Math.abs(box.width - (body.width - 12) / 4)).toBeLessThan(2);
     expect(Math.abs(box.height - (body.height - 12) / 4)).toBeLessThan(2);
@@ -298,10 +332,14 @@ test('the grid bar lays out four by four and an uneven layout from the picker, b
   await expect(type.locator('.oac-glyph')).toBeVisible();
   await expect(type.locator(':scope > span:not(.oac-glyph):not(.oac-chev)')).toBeHidden();
   // A host's chart type has no glyph (the top bar hides the empty one), so it keeps its name.
-  await type.locator('.oac-glyph').evaluate(el => { (el as HTMLElement).hidden = true; });
+  await type.locator('.oac-glyph').evaluate((el) => {
+    (el as HTMLElement).hidden = true;
+  });
   await expect(type.locator(':scope > span:not(.oac-glyph):not(.oac-chev)')).toBeVisible();
-  await type.locator('.oac-glyph').evaluate(el => { (el as HTMLElement).hidden = false; });
-  const plots = await page.locator('.oac-grid__cell .oac-chart').evaluateAll(els => els.map(el => el.clientHeight));
+  await type.locator('.oac-glyph').evaluate((el) => {
+    (el as HTMLElement).hidden = false;
+  });
+  const plots = await page.locator('.oac-grid__cell .oac-chart').evaluateAll((els) => els.map((el) => el.clientHeight));
   for (const height of plots) expect(height).toBeGreaterThan(body.height / 4 - 90);
   for (const index of [0, 5, 15]) await expect.poll(() => painted(page, index)).toBe(true);
   await page.screenshot({ path: info.outputPath('grid-4x4.png') });
@@ -335,7 +373,14 @@ test('a chart maximizes from the bar, a double click on its bar and Alt+Enter, a
   await expect(cells.nth(1)).toBeVisible();
   await expect(page.locator('.oac-grid__tab')).toHaveCount(4);
   await expect(page.locator('.oac-grid__max')).toHaveAttribute('aria-label', 'Restore the grid');
-  await expect.poll(() => cells.nth(1).locator('.oac-chart').evaluate(el => el.clientWidth)).toBeGreaterThan(1200);
+  await expect
+    .poll(() =>
+      cells
+        .nth(1)
+        .locator('.oac-chart')
+        .evaluate((el) => el.clientWidth),
+    )
+    .toBeGreaterThan(1200);
   await expect.poll(() => painted(page, 1)).toBe(true);
   await page.screenshot({ path: info.outputPath('grid-maximized.png') });
   await page.locator('.oac-grid__max').click();
@@ -363,7 +408,7 @@ test('a chart maximizes from the bar, a double click on its bar and Alt+Enter, a
   await expect.poll(() => symbols(page)).toEqual(['DDD', 'BBB', 'CCC', 'AAA']);
   await expect(page.locator('.oac-grid__cell[data-drop]')).toHaveCount(0);
   // The page order follows the places, so Tab and a screen reader read the charts as they stand.
-  const inPage = (): Promise<string[]> => page.locator('.oac-grid__cell').evaluateAll(els => els.map(el => (el as HTMLElement).dataset.paneId!));
+  const inPage = (): Promise<string[]> => page.locator('.oac-grid__cell').evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.paneId!));
   expect(await inPage()).toEqual(await page.evaluate(() => (window as any).fixture.grid.cells().map((c: any) => c.id)));
   // The keyboard swaps too: the moved chart is active and trades places with its left neighbour,
   // keeping the focus, so a second chord moves it again.
@@ -399,26 +444,40 @@ test('link groups: a drawing reaches its group partner and not another group, an
   await page.keyboard.press('Escape');
   await expect(page.locator('.oac-grid__mark')).toHaveText(['A', 'A', 'B']);
 
-  const lines = (): Promise<number[]> => page.evaluate(() => (window as any).fixture.grid.cells()
-    .map((c: any) => c.widget.draw.drawings().filter((d: any) => d.tool === 'trend-line').length));
+  const lines = (): Promise<number[]> =>
+    page.evaluate(() =>
+      (window as any).fixture.grid.cells().map((c: any) => c.widget.draw.drawings().filter((d: any) => d.tool === 'trend-line').length),
+    );
   // A trend line from the swing low to the highest high after it, on the first chart's own bars.
   await page.evaluate(() => {
     const cell = (window as any).fixture.grid.cells()[0];
     const bars = cell.widget.series.getData();
     const low = bars.reduce((a: any, b: any) => (b.low < a.low ? b : a));
     const high = bars.filter((b: any) => b.time > low.time).reduce((a: any, b: any) => (b.high > a.high ? b : a), { high: -Infinity });
-    cell.widget.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: low.time, price: low.low }, { time: high.time, price: high.high }] });
+    cell.widget.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: low.time, price: low.low },
+        { time: high.time, price: high.high },
+      ],
+    });
   });
   await expect.poll(lines).toEqual([1, 1, 0]);
   await cells.nth(0).locator('.oac-topbar__type').click();
   await cells.nth(0).getByRole('menuitemradio', { name: 'Line', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).fixture.grid.cells().map((c: any) => c.widget.chartType())))
+  await expect
+    .poll(() => page.evaluate(() => (window as any).fixture.grid.cells().map((c: any) => c.widget.chartType())))
     .toEqual(['line', 'line', 'candlestick']);
   await page.screenshot({ path: info.outputPath('grid-link-groups.png') });
   await page.evaluate(() => (window as any).fixture.grid.setTheme('light'));
   await page.screenshot({ path: info.outputPath('grid-link-groups-light.png') });
   const saved = await page.evaluate(() => (window as any).fixture.grid.getWorkspace());
-  expect(saved.sync.groups.map((g: any) => [g.id, g.drawings === true, g.chartType === true])).toEqual([['a', true, true], ['b', false, false]]);
+  expect(saved.sync.groups.map((g: any) => [g.id, g.drawings === true, g.chartType === true])).toEqual([
+    ['a', true, true],
+    ['b', false, false],
+  ]);
   expect(saved.panes.map((p: any) => p.linkGroup)).toEqual(['a', 'a', 'b']);
   expect(errors).toEqual([]);
 });
@@ -436,13 +495,18 @@ test('one PNG of the whole grid puts each chart own pixels at its place, from th
     const block = (canvas: HTMLCanvasElement, x: number, y: number): number[] => {
       const { data } = canvas.getContext('2d')!.getImageData(Math.round(x), Math.round(y), 40, 40);
       const sum = [0, 0, 0];
-      for (let p = 0; p < data.length; p += 4) { sum[0] += data[p]; sum[1] += data[p + 1]; sum[2] += data[p + 2]; }
-      return sum.map(v => v / (data.length / 4));
+      for (let p = 0; p < data.length; p += 4) {
+        sum[0] += data[p];
+        sum[1] += data[p + 1];
+        sum[2] += data[p + 2];
+      }
+      return sum.map((v) => v / (data.length / 4));
     };
     const cells = grid.cells().map((cell: any) => {
       const chart = cell.widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
       const own: HTMLCanvasElement = cell.widget.chart.takeScreenshot();
-      const x = chart.width * 0.4, y = chart.height * 0.4;
+      const x = chart.width * 0.4,
+        y = chart.height * 0.4;
       return { grid: block(out, (chart.left - body.left + x) * ratio, (chart.top - body.top + y) * ratio), own: block(own, x * ratio, y * ratio) };
     });
     return { width: out.width, height: out.height, expected: [Math.round(body.width * ratio), Math.round(body.height * ratio)], cells };
@@ -488,26 +552,31 @@ test('a short chart shows its drawing tools, and its rail scrolls on to the cont
   const rail = page.locator('.oac-grid__cell').first().locator('.oac-rail');
   await expect(rail).toBeVisible();
   // A button is in view when the point at its centre is the button itself.
-  const inView = (): Promise<{ height: number; tools: number; controls: number }> => rail.evaluate((el) => {
-    const shown = (b: Element): boolean => {
-      const r = b.getBoundingClientRect();
-      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return at !== null && (at === b || b.contains(at));
-    };
-    const all = [...el.querySelectorAll('.oac-rail__btn')];
-    const controls = all.filter((b) => b.closest('.oac-rail__ctl') !== null);
-    return { height: el.clientHeight, tools: all.filter((b) => !controls.includes(b) && shown(b)).length, controls: controls.filter(shown).length };
-  });
+  const inView = (): Promise<{ height: number; tools: number; controls: number }> =>
+    rail.evaluate((el) => {
+      const shown = (b: Element): boolean => {
+        const r = b.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return at !== null && (at === b || b.contains(at));
+      };
+      const all = [...el.querySelectorAll('.oac-rail__btn')];
+      const controls = all.filter((b) => b.closest('.oac-rail__ctl') !== null);
+      return { height: el.clientHeight, tools: all.filter((b) => !controls.includes(b) && shown(b)).length, controls: controls.filter(shown).length };
+    });
   const top = await inView();
   expect(top.height, 'a rail too short for tools above pinned controls').toBeLessThan(450);
   expect(top.tools, 'tools in view at rest').toBeGreaterThanOrEqual(5);
-  await rail.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await rail.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
   const end = await inView();
   expect(end.controls, 'the controls, reached by scrolling').toBeGreaterThanOrEqual(5);
   await page.screenshot({ path: info.outputPath('grid-short-rail.png') });
   // A chart with room keeps them pinned: maximized, the tools and the controls are both in view at rest.
   await page.setViewportSize({ width: 1440, height: 1700 });
-  await rail.evaluate((el) => { el.scrollTop = 0; });
+  await rail.evaluate((el) => {
+    el.scrollTop = 0;
+  });
   const tall = await inView();
   expect(tall.height).toBeGreaterThan(450);
   expect(tall.tools).toBeGreaterThanOrEqual(5);
@@ -537,7 +606,7 @@ test('at phone width the bar stays usable: menus fit, maximize and capture say w
   expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(400);
   // Each label shows whole: nothing beside it squeezes it to an ellipsis.
   for (const label of await page.locator('.oac-grid__menu .oac-menu__label').all()) {
-    expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
   await page.screenshot({ path: info.outputPath('grid-phone-capture.png') });
   expect(errors).toEqual([]);
@@ -563,8 +632,11 @@ test('one bar under the grid acts on the active chart, and its Go to opens over 
     await page.mouse.click(second.x + second.width / 2, second.y + second.height / 2);
     await expect.poll(() => activeIndex(page)).toBe(1);
     await bar.locator('.oac-bottombar__icon[data-scale="log"]').click();
-    expect(await page.evaluate(() => (window as any).fixture.grid.cells().map((c: any) => c.widget.chart.priceAxisState(c.widget.chart.primaryPaneIndex(), 'right').mode)))
-      .toEqual(['linear', 'logarithmic', 'linear', 'linear']);
+    expect(
+      await page.evaluate(() =>
+        (window as any).fixture.grid.cells().map((c: any) => c.widget.chart.priceAxisState(c.widget.chart.primaryPaneIndex(), 'right').mode),
+      ),
+    ).toEqual(['linear', 'logarithmic', 'linear', 'linear']);
     await expect(bar.locator('.oac-bottombar__icon[data-scale="log"]')).toHaveAttribute('aria-pressed', 'true');
     // Go to opens over the grid, above its own button, and gives the focus back to it.
     const goTo = bar.locator('.oac-bottombar__goto');
@@ -644,8 +716,15 @@ test('the grid bar keeps the desk saved layouts: save, change, and the saved des
   await expect(control).toHaveAccessibleName('Layouts: Morning desk, Unsaved changes');
   // The grid's own desk comes back as the one chart, and then the layout that was active opens over it.
   await page.reload();
-  await page.waitForFunction(version => (window as any).fixture?.version === version, VERSION);
-  await expect.poll(async () => { await page.evaluate(() => (window as any).fixture.readyAll()); return symbols(page); }, { timeout: 15_000 })
+  await page.waitForFunction((version) => (window as any).fixture?.version === version, VERSION);
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => (window as any).fixture.readyAll());
+        return symbols(page);
+      },
+      { timeout: 15_000 },
+    )
     .toEqual(['AAA', 'BBB', 'CCC', 'DDD']);
   await expect(page.locator('.oac-grid__saved')).toHaveText('Morning desk');
   await readyEvery(page);
@@ -664,7 +743,7 @@ test('a desk kept in localStorage, as 2.5.9 kept it, opens from IndexedDB and st
   const errors = await mount(page, '1x2', { width: 1200, height: 800 }, '&persist=legacy&storage=local');
   await setSymbols(page, ['AAA', 'BBB']);
   const second = await page.evaluate(() => (window as any).fixture.grid.cells()[1].id);
-  await page.evaluate(id => (window as any).fixture.grid.setActive(id), second);
+  await page.evaluate((id) => (window as any).fixture.grid.setActive(id), second);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('oac-widget:legacy:grid') ?? '{}').activePaneId)).toBe(second);
   await page.evaluate(() => (window as any).fixture.grid.destroy());
   // The same page with the default store: the desk is copied in on this first visit.
@@ -674,36 +753,49 @@ test('a desk kept in localStorage, as 2.5.9 kept it, opens from IndexedDB and st
   expect(await activeIndex(page)).toBe(1);
   await setSymbols(page, ['EEE', 'BBB']);
   await page.reload();
-  await page.waitForFunction(version => (window as any).fixture?.version === version, VERSION);
+  await page.waitForFunction((version) => (window as any).fixture?.version === version, VERSION);
   await page.evaluate(() => (window as any).fixture.grid.ready);
   expect(await symbols(page)).toEqual(['EEE', 'BBB']);
   // The copy 2.5.9 left stays as it was, for going back to it.
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('oac-widget:legacy:grid')!).panes.map((p: any) => p.symbol))).toEqual(['AAA', 'BBB']);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('oac-widget:legacy:grid')!).panes.map((p: any) => p.symbol))).toEqual([
+    'AAA',
+    'BBB',
+  ]);
   expect(errors).toEqual([]);
 });
 
 test('the grid bar and its menus keep a strict style policy', async ({ page }) => {
   const NONCE = 'openalgo-grid-csp-test';
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => {
     (window as any).__cspViolations = [];
-    document.addEventListener('securitypolicyviolation', event => (window as any).__cspViolations.push(event.effectiveDirective));
+    document.addEventListener('securitypolicyviolation', (event) => (window as any).__cspViolations.push(event.effectiveDirective));
   });
   await page.setViewportSize({ width: 1200, height: 800 });
-  await page.route('**/widget-grid-csp-fixture.html', route => route.fulfill({
-    contentType: 'text/html',
-    headers: { 'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src-elem 'nonce-${NONCE}'; style-src-attr 'unsafe-inline'; img-src 'self' data:` },
-    body: `<!doctype html><html><head><meta charset="utf-8"><style nonce="${NONCE}">html,body{margin:0;height:100%}#desk{position:absolute;inset:0}</style></head><body><div id="desk"></div></body></html>`,
-  }));
+  await page.route('**/widget-grid-csp-fixture.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      headers: {
+        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src-elem 'nonce-${NONCE}'; style-src-attr 'unsafe-inline'; img-src 'self' data:`,
+      },
+      body: `<!doctype html><html><head><meta charset="utf-8"><style nonce="${NONCE}">html,body{margin:0;height:100%}#desk{position:absolute;inset:0}</style></head><body><div id="desk"></div></body></html>`,
+    }),
+  );
   await page.goto('/widget-grid-csp-fixture.html');
-  await page.evaluate(async nonce => {
+  await page.evaluate(async (nonce) => {
     const url = '/dist/openalgo-charts.widget.mjs';
     const { createChartGrid } = await import(url);
     const workspace = '/dist/openalgo-charts.workspace.mjs';
     const { WorkspaceRepository, createMemoryWorkspaceStorage } = await import(workspace);
-    (window as any).__grid = createChartGrid(document.getElementById('desk'), { styleNonce: nonce, toolbar: true, bottombar: true, preset: '1x2', rail: false,
-      workspaces: new WorkspaceRepository(createMemoryWorkspaceStorage(), 'desk') });
+    (window as any).__grid = createChartGrid(document.getElementById('desk'), {
+      styleNonce: nonce,
+      toolbar: true,
+      bottombar: true,
+      preset: '1x2',
+      rail: false,
+      workspaces: new WorkspaceRepository(createMemoryWorkspaceStorage(), 'desk'),
+    });
   }, NONCE);
   await page.locator('.oac-grid__layout').click();
   await expect(page.locator('.oac-grid__picker')).toHaveCSS('display', 'flex');
@@ -724,7 +816,10 @@ test('the grid bar and its menus keep a strict style policy', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('sixteen charts: frame time while every chart follows a linked pan and crosshair, and the memory they take', async ({ page, browserName }, info) => {
+test('sixteen charts: frame time while every chart follows a linked pan and crosshair, and the memory they take', async ({
+  page,
+  browserName,
+}, info) => {
   test.slow();
   // Full widgets, rail and status line included: what a host that asks for sixteen charts gets.
   const errors = await mount(page, '1x1', { width: 1360, height: 900 }, '&toolbar=1&rail=1&statusline=1');
@@ -760,33 +855,44 @@ test('sixteen charts: frame time while every chart follows a linked pan and cros
   /** Frame intervals over 60 frames while `step(n)` runs once a frame, and the main thread's work per frame. */
   const frames = async (kind: 'pan' | 'crosshair'): Promise<{ meanMs: number; p95Ms: number; busyMs: number | null }> => {
     const before = await busy();
-    const out = await page.evaluate(which => new Promise<number[]>(resolve => {
-      const grid = (window as any).fixture.grid;
-      const chart = grid.cells()[0].widget.chart;
-      const box = grid.cells()[0].widget.root.querySelector('.oac-chart').getBoundingClientRect();
-      const list: number[] = [];
-      let last = performance.now(), n = 0;
-      const tick = (): void => {
-        const now = performance.now();
-        if (n > 0) list.push(now - last);
-        last = now;
-        if (n++ >= 60) { resolve(list); return; }
-        // The leader pans a bar, or the pointer crosses it; the fifteen followers draw with it.
-        if (which === 'pan') chart.setVisibleLogicalRange({ from: 30 + (n % 40), to: 90 + (n % 40) });
-        else {
-          const x = box.left + box.width * (0.2 + 0.6 * (n % 30) / 30), y = box.top + box.height / 2;
-          document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true, pointerType: 'mouse' }));
-        }
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }), kind);
+    const out = await page.evaluate(
+      (which) =>
+        new Promise<number[]>((resolve) => {
+          const grid = (window as any).fixture.grid;
+          const chart = grid.cells()[0].widget.chart;
+          const box = grid.cells()[0].widget.root.querySelector('.oac-chart').getBoundingClientRect();
+          const list: number[] = [];
+          let last = performance.now(),
+            n = 0;
+          const tick = (): void => {
+            const now = performance.now();
+            if (n > 0) list.push(now - last);
+            last = now;
+            if (n++ >= 60) {
+              resolve(list);
+              return;
+            }
+            // The leader pans a bar, or the pointer crosses it; the fifteen followers draw with it.
+            if (which === 'pan') chart.setVisibleLogicalRange({ from: 30 + (n % 40), to: 90 + (n % 40) });
+            else {
+              const x = box.left + box.width * (0.2 + (0.6 * (n % 30)) / 30),
+                y = box.top + box.height / 2;
+              document
+                .elementFromPoint(x, y)
+                ?.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true, pointerType: 'mouse' }));
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+      kind,
+    );
     const after = await busy();
     const sorted = out.slice().sort((a, b) => a - b);
     return {
-      meanMs: Math.round(out.reduce((a, b) => a + b, 0) / out.length * 10) / 10,
+      meanMs: Math.round((out.reduce((a, b) => a + b, 0) / out.length) * 10) / 10,
       p95Ms: Math.round(sorted[Math.floor(sorted.length * 0.95)] * 10) / 10,
-      busyMs: before === null || after === null ? null : Math.round((after - before) / out.length * 10) / 10,
+      busyMs: before === null || after === null ? null : Math.round(((after - before) / out.length) * 10) / 10,
     };
   };
   const pan = await frames('pan');
@@ -794,13 +900,22 @@ test('sixteen charts: frame time while every chart follows a linked pan and cros
   await page.evaluate(() => {
     const w = window as any;
     w.followerReadouts = 0;
-    w.fixture.grid.cells()[15].widget.chart.on('crosshair:readout', () => { w.followerReadouts++; });
+    w.fixture.grid.cells()[15].widget.chart.on('crosshair:readout', () => {
+      w.followerReadouts++;
+    });
   });
   const crosshair = await frames('crosshair');
   expect(await page.evaluate(() => (window as any).followerReadouts)).toBeGreaterThan(20);
   // Canvas pixels live outside the script heap: every layer of every chart, four bytes a pixel.
-  const canvasMB = await page.evaluate(() => Math.round([...document.querySelectorAll('.oac-grid__cell canvas')]
-    .reduce((sum, c) => sum + (c as HTMLCanvasElement).width * (c as HTMLCanvasElement).height * 4, 0) / 1e5) / 10);
+  const canvasMB = await page.evaluate(
+    () =>
+      Math.round(
+        [...document.querySelectorAll('.oac-grid__cell canvas')].reduce(
+          (sum, c) => sum + (c as HTMLCanvasElement).width * (c as HTMLCanvasElement).height * 4,
+          0,
+        ) / 1e5,
+      ) / 10,
+  );
   const stats = { browser: browserName, buildMs: Math.round(built), pan, crosshair, heapMB: { oneChart, fourCharts, sixteenCharts }, canvasMB };
   info.annotations.push({ type: 'grid-16-perf', description: JSON.stringify(stats) });
   console.log(`grid-16-perf ${JSON.stringify(stats)}`);

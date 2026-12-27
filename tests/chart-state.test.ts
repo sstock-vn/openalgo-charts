@@ -243,16 +243,15 @@ describe('restoreState never leaves an empty pane', () => {
 
     const report = chart.restoreState(state);
     expect(report.applied).toBe(true);
-    expect(report.indicators).toBe(0);          // unknown id -> skipped
-    expect(chart.panes()).toHaveLength(1);      // ...and its pane went with it
+    expect(report.indicators).toBe(0); // unknown id -> skipped
+    expect(chart.panes()).toHaveLength(1); // ...and its pane went with it
     expect(chart.panes()[0].series().length).toBeGreaterThan(0);
   });
 
   it('keeps a pane that still holds a series', () => {
     const chart = makeChart();
     chart.addSeries('candlestick').setData(bars(60));
-    chart.addSeries('histogram', { paneIndex: 1 })
-      .setData([{ time: 1700000000, open: 0, high: 5, low: 0, close: 5 }]);
+    chart.addSeries('histogram', { paneIndex: 1 }).setData([{ time: 1700000000, open: 0, high: 5, low: 0, close: 5 }]);
     expect(chart.panes()).toHaveLength(2);
 
     chart.restoreState({
@@ -293,8 +292,7 @@ describe('an emptied indicator pane never survives', () => {
     chart.addSeries('candlestick').setData(bars(60));
     const rsi = chart.addIndicator('rsi');
     const pane = rsi.paneIndex;
-    chart.addSeries('line', { paneIndex: pane })
-      .setData([{ time: 1700000000, open: 1, high: 1, low: 1, close: 1 }]);
+    chart.addSeries('line', { paneIndex: pane }).setData([{ time: 1700000000, open: 1, high: 1, low: 1, close: 1 }]);
 
     chart.removeIndicator(rsi.id);
     // Something the host put there is still in it, so the pane stays.
@@ -317,10 +315,8 @@ describe('maximize bookkeeping survives pane removal', () => {
   const threePaneChart = (): ReturnType<typeof makeChart> => {
     const chart = makeChart();
     chart.addSeries('candlestick').setData(bars(40));
-    chart.addSeries('line', { paneIndex: 1 })
-      .setData([{ time: 1700000000, open: 1, high: 1, low: 1, close: 1 }]);
-    chart.addSeries('line', { paneIndex: 2 })
-      .setData([{ time: 1700000000, open: 2, high: 2, low: 2, close: 2 }]);
+    chart.addSeries('line', { paneIndex: 1 }).setData([{ time: 1700000000, open: 1, high: 1, low: 1, close: 1 }]);
+    chart.addSeries('line', { paneIndex: 2 }).setData([{ time: 1700000000, open: 2, high: 2, low: 2, close: 2 }]);
     return chart;
   };
 

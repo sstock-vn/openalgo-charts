@@ -55,17 +55,21 @@ function makeRc(seriesBars: Bar[]): { rc: PrimitiveRenderContext; seriesId: numb
   };
 }
 
-const drawn = (ops: Op[]): string[] =>
-  ops.filter((o) => o.type === 'fillText').map((o) => String(o.text));
+const drawn = (ops: Op[]): string[] => ops.filter((o) => o.type === 'fillText').map((o) => String(o.text));
 
 describe('registered studies with real null plot gaps and independent scales', () => {
   const charts: Chart[] = [];
-  afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+  afterEach(() => {
+    for (const chart of charts.splice(0)) chart.destroy();
+  });
   let nextId = 0;
   function setup(anchor?: 'price', placement: 'onchart' | 'pane' = 'onchart', left = false) {
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, raf: { schedule: () => 0 },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: { schedule: () => 0 },
     });
     charts.push(chart);
     chart.applySize(800, 600);
@@ -73,8 +77,15 @@ describe('registered studies with real null plot gaps and independent scales', (
     primary.setData(INSTRUMENT);
     const id = `registered-gap-${++nextId}`;
     registerIndicator({
-      id, name: id, placement, inputs: [], markerAnchor: anchor,
-      plots: [{ key: 'up', type: 'line', title: 'Up' }, { key: 'down', type: 'line', title: 'Down' }],
+      id,
+      name: id,
+      placement,
+      inputs: [],
+      markerAnchor: anchor,
+      plots: [
+        { key: 'up', type: 'line', title: 'Up' },
+        { key: 'down', type: 'line', title: 'Down' },
+      ],
       calc: () => ({ up: [10, 20, null, null], down: [null, null, 30, 40] }),
       markers: () => [{ time: 400, position: 'aboveBar', shape: 'text', size: 'medium', color: '#fff', text: 'SELL' }],
     });
@@ -196,8 +207,7 @@ describe('the marker series still wins where it has a point', () => {
     b.setMarkers([{ time: 200, position: 'aboveBar', shape: 'text', size: 'medium', color: '#fff', text: 'X' }]);
     b.draw(with_.ctx, rc);
 
-    const y = (r: { ops: Op[] }): number =>
-      r.ops.filter((o) => o.type === 'fillText')[0]!.args[1] as number;
+    const y = (r: { ops: Op[] }): number => r.ops.filter((o) => o.type === 'fillText')[0]!.args[1] as number;
     expect(y(with_.rec)).toBe(y(without.rec));
   });
 });

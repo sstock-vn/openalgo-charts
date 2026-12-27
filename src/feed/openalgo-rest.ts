@@ -104,28 +104,33 @@ function mapSearchResponse(json: SearchResponse): SymbolMatch[] {
   if (json.status === 'error') throw new Error(typeof json.message === 'string' ? json.message : 'openalgo-charts: symbol search failed');
   const hits: SymbolMatch[] = [];
   const groups = new Map<string, SymbolMatch[]>();
-  for (const row of Array.isArray(json.data) ? json.data as Array<Record<string, unknown> | null> : []) {
-    const text = (key: string): string => typeof row?.[key] === 'string' ? (row[key] as string).trim() : '';
+  for (const row of Array.isArray(json.data) ? (json.data as Array<Record<string, unknown> | null>) : []) {
+    const text = (key: string): string => (typeof row?.[key] === 'string' ? (row[key] as string).trim() : '');
     const [symbol, exchange, name, expiry] = [text('symbol'), text('exchange'), text('name'), text('expiry')];
     if (symbol === '') continue;
     // The platform's symbology: a contract has an expiry, and an option's symbol ends in CE or PE.
     const option = expiry !== '' && /(?:CE|PE)$/.test(symbol);
     const hit: SymbolMatch = {
-      symbol, ...(exchange ? { exchange } : {}), ...(name ? { name } : {}),
+      symbol,
+      ...(exchange ? { exchange } : {}),
+      ...(name ? { name } : {}),
       assetClass: exchange.endsWith('_INDEX') ? 'Index' : expiry === '' ? 'Equity' : option ? 'Options' : 'Futures',
     };
-    if (!option) { hits.push(hit); continue; }
+    if (!option) {
+      hits.push(hit);
+      continue;
+    }
     const key = `${exchange}\n${name}\n${expiry}`;
     let contracts = groups.get(key);
     if (contracts === undefined) {
-      groups.set(key, contracts = []);
+      groups.set(key, (contracts = []));
       const label = `${name} ${expiry}`.trim();
       hits.push({ symbol: label, ...(exchange ? { exchange } : {}), assetClass: 'Options', contractGroup: { label, contracts } });
     }
     contracts.push(hit);
   }
   // An expiry with one option lists that option itself.
-  return hits.slice(0, SEARCH_ROWS).map(hit => hit.contractGroup?.contracts.length === 1 ? hit.contractGroup.contracts[0]! : hit);
+  return hits.slice(0, SEARCH_ROWS).map((hit) => (hit.contractGroup?.contracts.length === 1 ? hit.contractGroup.contracts[0]! : hit));
 }
 
 export class OpenAlgoDataFeed implements DataFeed {
@@ -153,7 +158,7 @@ export class OpenAlgoDataFeed implements DataFeed {
     if (from === undefined || to === undefined) {
       throw new Error('openalgo-charts: getBars requires `from` and `to` (UTC seconds): OpenAlgo history needs a date range');
     }
-    return withHistoryDeadline(req, async signal => {
+    return withHistoryDeadline(req, async (signal) => {
       const res = await this._fetch(`${this._config.baseUrl}/api/v1/history`, {
         method: 'POST',
         signal,
@@ -176,7 +181,7 @@ export class OpenAlgoDataFeed implements DataFeed {
   public async searchSymbols(request: SymbolSearchRequest): Promise<SymbolMatch[]> {
     // The platform refuses an empty query; there is nothing to ask it.
     if (request.query.trim() === '') return [];
-    return withHistoryDeadline(request, async signal => {
+    return withHistoryDeadline(request, async (signal) => {
       const res = await this._fetch(`${this._config.baseUrl}/api/v1/search`, {
         method: 'POST',
         signal,

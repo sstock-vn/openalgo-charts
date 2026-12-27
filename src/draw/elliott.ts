@@ -25,10 +25,14 @@ type Form = 'circled' | 'parentheses' | 'plain';
 
 /** The degrees from largest to smallest, each with the notation it labels waves in. */
 const DEGREES: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'grand-supercycle', label: 'Grand Supercycle' }, { value: 'supercycle', label: 'Supercycle' },
-  { value: 'cycle', label: 'Cycle' }, { value: 'primary', label: 'Primary' },
-  { value: 'intermediate', label: 'Intermediate' }, { value: 'minor', label: 'Minor' },
-  { value: 'minute', label: 'Minute' }, { value: 'minuette', label: 'Minuette' },
+  { value: 'grand-supercycle', label: 'Grand Supercycle' },
+  { value: 'supercycle', label: 'Supercycle' },
+  { value: 'cycle', label: 'Cycle' },
+  { value: 'primary', label: 'Primary' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'minor', label: 'Minor' },
+  { value: 'minute', label: 'Minute' },
+  { value: 'minuette', label: 'Minuette' },
   { value: 'subminuette', label: 'Subminuette' },
 ];
 const FAMILIES: readonly Family[] = ['upper', 'arabic', 'lower'];
@@ -36,8 +40,10 @@ const FORMS: readonly Form[] = ['circled', 'parentheses', 'plain'];
 const DEFAULT_DEGREE = 'intermediate';
 /** `degree` follows the degree's own form; the others override it. */
 const LABEL_STYLES: ReadonlyArray<{ value: string; label: string }> = [
-  { value: 'degree', label: 'By degree' }, { value: 'plain', label: 'Plain' },
-  { value: 'parentheses', label: 'Parentheses' }, { value: 'circled', label: 'Circled' },
+  { value: 'degree', label: 'By degree' },
+  { value: 'plain', label: 'Plain' },
+  { value: 'parentheses', label: 'Parentheses' },
+  { value: 'circled', label: 'Circled' },
 ];
 
 /** The two settings every wave tool adds to the pattern fields. */
@@ -49,7 +55,10 @@ export const ELLIOTT_FIELDS: readonly SettingsField[] = [
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 
 /** One wave label as painted: its text, and whether a ring is drawn round it. */
-export interface ElliottLabel { text: string; ring: boolean }
+export interface ElliottLabel {
+  text: string;
+  ring: boolean;
+}
 
 /**
  * The labels of a count, from its tokens (`''` for the origin, which is not
@@ -59,22 +68,33 @@ export interface ElliottLabel { text: string; ring: boolean }
  * unlabelled.
  */
 export function elliottLabels(tokens: readonly string[], props: Readonly<Record<string, unknown>> | undefined): ElliottLabel[] {
-  const found = DEGREES.findIndex(d => d.value === props?.degree);
-  const degree = found < 0 ? DEGREES.findIndex(d => d.value === DEFAULT_DEGREE) : found;
+  const found = DEGREES.findIndex((d) => d.value === props?.degree);
+  const degree = found < 0 ? DEGREES.findIndex((d) => d.value === DEFAULT_DEGREE) : found;
   const family = FAMILIES[Math.floor(degree / 3)]!; // nine degrees, three families of three
   const style = props?.labelStyle;
   const form: Form = style === 'plain' || style === 'parentheses' || style === 'circled' ? style : FORMS[degree % 3]!;
-  return tokens.map(token => {
+  return tokens.map((token) => {
     if (token === '') return { text: '', ring: false };
     const digit = /^[1-5]$/.test(token) ? Number(token) : 0;
-    const word = digit === 0 ? (family === 'lower' ? token.toLowerCase() : token)
-      : family === 'arabic' ? token : family === 'upper' ? ROMAN[digit]! : ROMAN[digit]!.toLowerCase();
+    const word =
+      digit === 0
+        ? family === 'lower'
+          ? token.toLowerCase()
+          : token
+        : family === 'arabic'
+          ? token
+          : family === 'upper'
+            ? ROMAN[digit]!
+            : ROMAN[digit]!.toLowerCase();
     return { text: form === 'parentheses' ? `(${word})` : word, ring: form === 'circled' };
   });
 }
 
 /** Anchors each wave tool drew before it had an origin, through 2.7.0. */
-const BEFORE_ORIGIN: ReadonlyMap<string, number> = new Map([['elliott-impulse', 5], ['elliott-correction', 3]]);
+const BEFORE_ORIGIN: ReadonlyMap<string, number> = new Map([
+  ['elliott-impulse', 5],
+  ['elliott-correction', 3],
+]);
 
 /**
  * A wave drawing's anchors with its origin: an impulse or a correction saved
@@ -94,7 +114,7 @@ export function withWaveOrigin(tool: string, points: DrawingPoint[]): DrawingPoi
  * first wave's end, where the leg to it has no length to draw.
  */
 export function upgradedOrigin(tool: string, points: readonly DrawingPoint[]): boolean {
-  const origin = points[0], first = points[1];
-  return BEFORE_ORIGIN.has(tool) && origin !== undefined && first !== undefined
-    && origin.time === first.time && origin.price === first.price;
+  const origin = points[0],
+    first = points[1];
+  return BEFORE_ORIGIN.has(tool) && origin !== undefined && first !== undefined && origin.time === first.time && origin.price === first.price;
 }

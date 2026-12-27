@@ -18,32 +18,54 @@ import type { Bar } from '../src/model/bar';
 const T0 = 1_700_000_000;
 const STUDY = '#123456';
 registerIndicator({
-  id: 'audit-273-bar-paint', name: 'Paint', placement: 'onchart', inputs: [],
+  id: 'audit-273-bar-paint',
+  name: 'Paint',
+  placement: 'onchart',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'v' }],
   calc: (b) => ({ v: b.map((x) => x.close) }),
   barColors: ({ bars }) => bars.map(() => STUDY),
 });
 
-const bar = (i: number, color?: string): Bar =>
-  ({ time: T0 + i * 60, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, ...(color === undefined ? {} : { color }) });
+const bar = (i: number, color?: string): Bar => ({
+  time: T0 + i * 60,
+  open: 100 + i,
+  high: 102 + i,
+  low: 99 + i,
+  close: 101 + i,
+  ...(color === undefined ? {} : { color }),
+});
 const bars = (from: number, to: number, color?: string): Bar[] => Array.from({ length: to - from }, (_, k) => bar(from + k, color));
 const repeat = <T>(value: T, count: number): T[] => Array.from({ length: count }, () => value);
 
 function makeChart(data: readonly Bar[]): Chart {
   const chart = new Chart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(data);
   return chart;
 }
 
-const colorsOf = (chart: Chart): (string | undefined)[] => chart.primarySeries()!.getData().map(b => b.color);
+const colorsOf = (chart: Chart): (string | undefined)[] =>
+  chart
+    .primarySeries()!
+    .getData()
+    .map((b) => b.color);
 
 describe('taking a bar-colouring study off', () => {
   it('gives paged-in history and the bars it pushed along their own colours back', () => {
-    const recent = bars(20, 50, '#aa0000'), older = bars(0, 20, '#0000cc');
+    const recent = bars(20, 50, '#aa0000'),
+      older = bars(0, 20, '#0000cc');
     const chart = makeChart(recent);
     const study = chart.addIndicator('audit-273-bar-paint');
     expect(colorsOf(chart)).toEqual(repeat(STUDY, 30));
@@ -52,7 +74,7 @@ describe('taking a bar-colouring study off', () => {
     study.remove();
     expect(colorsOf(chart)).toEqual([...repeat('#0000cc', 20), ...repeat('#aa0000', 30)]);
     // The host's own bars were never written to.
-    expect([...older, ...recent].every(b => b.color !== STUDY)).toBe(true);
+    expect([...older, ...recent].every((b) => b.color !== STUDY)).toBe(true);
   });
 
   it('does the same for bars the host never coloured', () => {
@@ -75,7 +97,7 @@ describe('taking a bar-colouring study off', () => {
     expect(colorsOf(chart)).toEqual([...repeat('#0000cc', 20), ...repeat('#aa0000', 30)]);
   });
 
-  it('takes a replacement at the same times as the bars\' own colours', () => {
+  it("takes a replacement at the same times as the bars' own colours", () => {
     const chart = makeChart(bars(0, 30, '#aa0000'));
     const study = chart.addIndicator('audit-273-bar-paint');
     chart.primarySeries()!.setData(bars(0, 30, '#00bb00'));
@@ -84,7 +106,7 @@ describe('taking a bar-colouring study off', () => {
     expect(colorsOf(chart)).toEqual(repeat('#00bb00', 30));
   });
 
-  it('keeps the bar\'s own colour under a tick built on what getData returned', () => {
+  it("keeps the bar's own colour under a tick built on what getData returned", () => {
     const chart = makeChart(bars(0, 30, '#aa0000'));
     const study = chart.addIndicator('audit-273-bar-paint');
     const series = chart.primarySeries()!;
@@ -107,7 +129,7 @@ describe('taking a bar-colouring study off', () => {
 
   // Audit N04, second round: matching the study's time and colour does not make
   // a bar the host built itself a copy of the study's.
-  it('takes a replacement coloured like the study as the bars\' own colours', () => {
+  it("takes a replacement coloured like the study as the bars' own colours", () => {
     const chart = makeChart(bars(0, 30, '#aa0000'));
     const study = chart.addIndicator('audit-273-bar-paint');
     chart.primarySeries()!.setData(bars(0, 30, STUDY));
@@ -115,7 +137,7 @@ describe('taking a bar-colouring study off', () => {
     expect(colorsOf(chart)).toEqual(repeat(STUDY, 30));
   });
 
-  it('keeps a live tick coloured like the study as the bar\'s own colour', () => {
+  it("keeps a live tick coloured like the study as the bar's own colour", () => {
     const chart = makeChart(bars(0, 30, '#aa0000'));
     const study = chart.addIndicator('audit-273-bar-paint');
     chart.primarySeries()!.update({ ...bar(29, STUDY), close: 140 });
@@ -127,7 +149,7 @@ describe('taking a bar-colouring study off', () => {
     const chart = makeChart(bars(20, 50, '#aa0000'));
     const study = chart.addIndicator('audit-273-bar-paint');
     const series = chart.primarySeries()!;
-    const copies = series.getData().map(b => ({ ...b }));
+    const copies = series.getData().map((b) => ({ ...b }));
     series.prependData(bars(0, 20, '#0000cc'));
     series.update({ ...copies[29]!, close: 160 });
     study.remove();

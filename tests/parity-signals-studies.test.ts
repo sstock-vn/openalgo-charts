@@ -19,9 +19,7 @@
  * nothing about its shape gives that away.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  VORTEX, VOLATILITY_STOP, TREND_STRENGTH_INDEX, WILLIAMS_FRACTALS, RSI_DIVERGENCE,
-} from '../src/indicators/signals';
+import { VORTEX, VOLATILITY_STOP, TREND_STRENGTH_INDEX, WILLIAMS_FRACTALS, RSI_DIVERGENCE } from '../src/indicators/signals';
 import { CPR, ALPHATREND, RANGE_ANALYSIS } from '../src/indicators/studies';
 import { WAVETREND } from '../src/indicators/wavetrend';
 import { SEASONALITY } from '../src/indicators/seasonality';
@@ -34,13 +32,23 @@ const T0 = 1704067200; // 2024-01-01T00:00:00Z
 /** Bars from explicit high, low and close triples, one minute apart. */
 const ohlc = (rows: readonly (readonly [number, number, number])[]): Bar[] =>
   rows.map(([high, low, close], i) => ({
-    time: T0 + i * 60, open: close, high, low, close, volume: 1000,
+    time: T0 + i * 60,
+    open: close,
+    high,
+    low,
+    close,
+    volume: 1000,
   }));
 
 /** Closes with a fixed one-point wing either side, the shape most of the suite uses. */
 const closes = (values: readonly number[]): Bar[] =>
   values.map((c, i) => ({
-    time: T0 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: 1000,
+    time: T0 + i * 60,
+    open: c,
+    high: c + 1,
+    low: c - 1,
+    close: c,
+    volume: 1000,
   }));
 
 /** 09:30 IST on the given IST calendar date, in UTC seconds. IST has no daylight shift. */
@@ -56,7 +64,11 @@ describe('Vortex Indicator: parity pins', () => {
    * then 11 (high against the previous close) where its own high minus low is
    * only 2, which is the one shape that separates the two readings.
    */
-  const gapped = ohlc([[10, 8, 9], [20, 18, 19], [21, 19, 20]]);
+  const gapped = ohlc([
+    [10, 8, 9],
+    [20, 18, 19],
+    [21, 19, 20],
+  ]);
 
   it('measures window travel as true range against the previous close, not as the bar range', () => {
     // Upward movement: |20 - 8| = 12 and |21 - 18| = 3, so 15 over the window.
@@ -79,7 +91,16 @@ describe('Vortex Indicator: parity pins', () => {
   it('has no reading when the window has no travel at all', () => {
     // Four bars with no range and no movement: the numerators and the
     // denominator are all zero, and zero over zero is absent, not infinite.
-    const out = run(VORTEX, ohlc([[10, 10, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]]), { length: 2 });
+    const out = run(
+      VORTEX,
+      ohlc([
+        [10, 10, 10],
+        [10, 10, 10],
+        [10, 10, 10],
+        [10, 10, 10],
+      ]),
+      { length: 2 },
+    );
     for (const v of out.vip) expect(v).toBeNull();
     for (const v of out.vim) expect(v).toBeNull();
   });
@@ -92,7 +113,13 @@ describe('Volatility Stop: parity pins', () => {
    * low start is what leaves the running minimum well below the flip bar's
    * source, which is the only shape that can show the extreme being reset.
    */
-  const data = ohlc([[6, 4, 5], [13, 11, 12], [14, 12, 13], [15, 13, 14], [9, 7, 8]]);
+  const data = ohlc([
+    [6, 4, 5],
+    [13, 11, 12],
+    [14, 12, 13],
+    [15, 13, 14],
+    [9, 7, 8],
+  ]);
 
   it('reproduces the recursion term for term, seed, ratchet and flip', () => {
     // True range 2, 8, 2, 2, 7, so a two-bar Wilder average of 5, 3.5, 2.75 and
@@ -117,7 +144,10 @@ describe('Volatility Stop: parity pins', () => {
   it('falls back to the unmultiplied true range while the average is still warming', () => {
     // A multiplier below one makes the two readings differ: the bare range of
     // 22 holds the stop at its seed of 8, where 22 times 0.5 would lift it to 19.
-    const warming = ohlc([[10, 8, 8], [30, 9, 30]]);
+    const warming = ohlc([
+      [10, 8, 8],
+      [30, 9, 30],
+    ]);
     const out = run(VOLATILITY_STOP, warming, { length: 5, factor: 0.5 });
     expect(out.up[0]).toBe(8);
     expect(out.up[1]).toBe(8);
@@ -152,9 +182,7 @@ describe('Williams Fractals: parity pins', () => {
    * A flat top two bars wide. The tolerance for equal bars sits on the older
    * side only, so the newer of the two is the fractal and the older is not.
    */
-  const flatTop = ohlc(
-    [1, 2, 5, 5, 2, 1].map((h) => [h, h - 10, h - 5] as [number, number, number]),
-  );
+  const flatTop = ohlc([1, 2, 5, 5, 2, 1].map((h) => [h, h - 10, h - 5] as [number, number, number]));
 
   it('rejects an equal bar on the newer side and accepts one on the older side', () => {
     const out = run(WILLIAMS_FRACTALS, flatTop, { periods: 2 });
@@ -180,9 +208,7 @@ describe('RSI Divergence: parity pins', () => {
     expect(out.rsi[13]).toBeNull();
     // The first confirmed pivot has no predecessor to disagree with, so the
     // earliest a signal can sit is behind the second one.
-    const firstSignal = Math.min(
-      ...[out.bull, out.bear].map(firstIndex).filter((i) => i >= 0),
-    );
+    const firstSignal = Math.min(...[out.bull, out.bear].map(firstIndex).filter((i) => i >= 0));
     expect(firstSignal).toBeGreaterThan(14);
   });
 });
@@ -228,7 +254,14 @@ describe('WaveTrend Pro: parity pins', () => {
 
 describe('Range Analysis: parity pins', () => {
   it('reports the bar range from bar 0 and reads zero on a bar with no range', () => {
-    const out = run(RANGE_ANALYSIS, ohlc([[12, 10, 11], [10, 10, 10], [15, 11, 14]]));
+    const out = run(
+      RANGE_ANALYSIS,
+      ohlc([
+        [12, 10, 11],
+        [10, 10, 10],
+        [15, 11, 14],
+      ]),
+    );
     expect(out.range).toEqual([2, 0, 4]);
     expect(firstIndex(out.range)).toBe(0);
   });
@@ -243,7 +276,11 @@ describe('CPR with Floor Pivot: parity pins', () => {
     const day = (d: number, price: number): Bar[] =>
       [0, 1, 2].map((i) => ({
         time: istMorning(2024, 1, d) + i * 3600,
-        open: price, high: price, low: price, close: price, volume: 500,
+        open: price,
+        high: price,
+        low: price,
+        close: price,
+        volume: 500,
       }));
     const bars = [...day(1, 90), ...day(2, 100), ...day(3, 120)];
     const out = run(CPR, bars, { displayS1R1: true });
@@ -257,14 +294,21 @@ describe('CPR with Floor Pivot: parity pins', () => {
 describe('Seasonality: parity pins', () => {
   const monthly = (values: readonly number[]): Bar[] =>
     values.map((c, i) => ({
-      time: istMorning(2024, 1 + i, 15), open: c, high: c, low: c, close: c, volume: 500,
+      time: istMorning(2024, 1 + i, 15),
+      open: c,
+      high: c,
+      low: c,
+      close: c,
+      volume: 500,
     }));
 
   it('measures a month against the previous month close and skips the one still forming', () => {
     // January has nothing behind it, March is the month in progress, so only
     // February is measured: 100 times (110 - 100) over 100.
     const table = SEASONALITY.table?.({
-      bars: monthly([100, 110, 120]), values: {}, settings: indicatorDefaults(SEASONALITY),
+      bars: monthly([100, 110, 120]),
+      values: {},
+      settings: indicatorDefaults(SEASONALITY),
     });
     expect(table).not.toBeNull();
     const row = table!.rows.find((r) => r[0].text === '2024');
@@ -276,7 +320,9 @@ describe('Seasonality: parity pins', () => {
 
   it('leaves out a month whose predecessor closed at zero rather than dividing by it', () => {
     const table = SEASONALITY.table?.({
-      bars: monthly([0, 110, 120]), values: {}, settings: indicatorDefaults(SEASONALITY),
+      bars: monthly([0, 110, 120]),
+      values: {},
+      settings: indicatorDefaults(SEASONALITY),
     });
     // February is the only candidate and it has no denominator, so there is no
     // measured month left and the grid is absent rather than full of headers.

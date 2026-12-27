@@ -52,7 +52,8 @@ const kinds = (r: Rig): string[] => r.events.map((e) => e.event);
 
 describe('beginPick', () => {
   it('reports its own active lifetime before and after delivery or cancellation', () => {
-    const r = rig(), seen = vi.fn();
+    const r = rig(),
+      seen = vi.fn();
     const delivered = beginPick(r, 'price', seen);
     expect(delivered.active()).toBe(true);
     r.click(null, 1060);
@@ -68,11 +69,14 @@ describe('beginPick', () => {
   });
 
   it('reports a displaced invocation inactive while its same-kind replacement stays active', () => {
-    const r = rig(), ignored = vi.fn(), selected = vi.fn();
+    const r = rig(),
+      ignored = vi.fn(),
+      selected = vi.fn();
     const first = beginPick(r, 'price', ignored);
     let newest: ReturnType<typeof beginPick> | undefined;
     const off = r.on('pick:end', () => {
-      off(); newest = beginPick(r, 'price', selected);
+      off();
+      newest = beginPick(r, 'price', selected);
     });
     const displaced = beginPick(r, 'price', ignored);
     expect(first.active()).toBe(false);
@@ -86,7 +90,8 @@ describe('beginPick', () => {
   });
 
   it('reports synchronous cancellation during its start notification', () => {
-    const r = rig(), selected = vi.fn();
+    const r = rig(),
+      selected = vi.fn();
     r.on('pick:start', () => r.emit('data:context', {}));
     const handle = beginPick(r, 'price', selected);
     expect(handle.active()).toBe(false);
@@ -106,7 +111,9 @@ describe('beginPick', () => {
   it('answers with a price of zero', () => {
     const r = rig();
     let seen: number | null = null;
-    beginPick(r, 'price', (v) => { seen = v; });
+    beginPick(r, 'price', (v) => {
+      seen = v;
+    });
     r.click(0, 1060);
     expect(seen).toBe(0);
   });
@@ -138,7 +145,9 @@ describe('beginPick', () => {
   it('keeps a projected time from a click past the last bar', () => {
     const r = rig();
     let seen = 0;
-    beginPick(r, 'time', (v) => { seen = v; });
+    beginPick(r, 'time', (v) => {
+      seen = v;
+    });
     r.click(100, 1300); // in the empty space to the right of the data
     expect(seen).toBe(1300);
   });
@@ -165,9 +174,7 @@ describe('beginPick', () => {
     cancel();
     r.click(140, 1060);
     expect(seen).toEqual([]);
-    expect(r.events.filter((e) => e.event === 'pick:end')).toEqual([
-      { event: 'pick:end', payload: { kind: 'price', value: null } },
-    ]);
+    expect(r.events.filter((e) => e.event === 'pick:end')).toEqual([{ event: 'pick:end', payload: { kind: 'price', value: null } }]);
   });
 
   it('lets a second pick take over from the first', () => {
@@ -221,8 +228,15 @@ describe('on a real chart', () => {
     container.contains = () => false;
     container.tabIndex = 0;
     const chart = new Chart(container as unknown as HTMLElement, {
-      document: doc, pixelRatio: () => 1,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.addSeries('candlestick').setData([
       { time: 1000, open: 10, high: 12, low: 8, close: 11 },
@@ -242,7 +256,9 @@ describe('on a real chart', () => {
     const clicked: number[] = [];
     chart.on('click', (p) => clicked.push((p as { price: number }).price));
     let picked: number | null = null;
-    beginPick(chart, 'price', (v) => { picked = v; });
+    beginPick(chart, 'price', (v) => {
+      picked = v;
+    });
     tap(el, 200, 150);
     expect(picked).toBe(clicked[0]);
     expect(Number.isFinite(picked as unknown as number)).toBe(true);
@@ -251,7 +267,9 @@ describe('on a real chart', () => {
   it('resolves a time to a bar that is actually on the chart', () => {
     const { chart, el } = mount();
     let picked = 0;
-    beginPick(chart, 'time', (v) => { picked = v; });
+    beginPick(chart, 'time', (v) => {
+      picked = v;
+    });
     tap(el, 300, 200);
     expect([1000, 1060, 1120]).toContain(picked);
   });
@@ -261,7 +279,9 @@ describe('on a real chart', () => {
     // click: scrolling back through history cannot answer the pick by accident.
     const { chart, el } = mount();
     let picked: number | null = null;
-    beginPick(chart, 'price', (v) => { picked = v; });
+    beginPick(chart, 'price', (v) => {
+      picked = v;
+    });
     el.dispatch('pointerdown', pointer('down', 400, 300));
     for (let i = 1; i <= 6; i++) el.dispatch('pointermove', pointer('move', 400 - i * 40, 300));
     el.dispatch('pointerup', pointer('up', 160, 300));

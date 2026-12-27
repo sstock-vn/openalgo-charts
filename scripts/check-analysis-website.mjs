@@ -12,22 +12,25 @@ for (const name of (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(base + '/examples/');
     const demo = page.locator('.oac-linked-analysis');
     await expect(demo.getByRole('button', { name: 'Anchor VWAP', exact: true })).toBeVisible();
     await expect(demo.locator('.oac-example__err')).toHaveCount(0);
     await expect(demo.locator('.oac-widget')).toHaveCount(2);
     await demo.scrollIntoViewIfNeeded();
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const ink = async () => demo.locator('.oac-widget').evaluateAll(widgets => widgets.map(widget => {
-      let total = 0;
-      for (const canvas of widget.querySelectorAll('canvas')) {
-        const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
-        for (let i = 0; pixels && i < pixels.length; i += 4) total += pixels[i] + pixels[i + 1] + pixels[i + 2];
-      }
-      return total;
-    }));
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const ink = async () =>
+      demo.locator('.oac-widget').evaluateAll((widgets) =>
+        widgets.map((widget) => {
+          let total = 0;
+          for (const canvas of widget.querySelectorAll('canvas')) {
+            const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
+            for (let i = 0; pixels && i < pixels.length; i += 4) total += pixels[i] + pixels[i + 1] + pixels[i + 2];
+          }
+          return total;
+        }),
+      );
     const before = await ink();
     await demo.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect.poll(ink).not.toEqual(before);
@@ -36,7 +39,7 @@ for (const name of (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit
     expect(after[1]).not.toBe(before[1]);
     const events = page.locator('.oac-timeline-events');
     await events.scrollIntoViewIfNeeded();
-    const eventPoint = await events.locator('.oac-widget').evaluate(widget => {
+    const eventPoint = await events.locator('.oac-widget').evaluate((widget) => {
       for (const canvas of widget.querySelectorAll('canvas')) {
         const pixels = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
         const rect = canvas.getBoundingClientRect();
@@ -48,10 +51,11 @@ for (const name of (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit
             if (pixels[i] === 240 && pixels[i + 1] === 160 && pixels[i + 2] === 32 && pixels[i + 3] > 0) hits.push({ x, y });
           }
         }
-        if (hits.length) return {
-          x: rect.left + hits.reduce((sum, point) => sum + point.x, 0) / hits.length / ratio,
-          y: rect.top + hits.reduce((sum, point) => sum + point.y, 0) / hits.length / ratio,
-        };
+        if (hits.length)
+          return {
+            x: rect.left + hits.reduce((sum, point) => sum + point.x, 0) / hits.length / ratio,
+            y: rect.top + hits.reduce((sum, point) => sum + point.y, 0) / hits.length / ratio,
+          };
       }
       return null;
     });
@@ -66,11 +70,11 @@ for (const name of (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit
     await demo.screenshot({ path: join(output, `analysis-253-${name}.png`) });
     await page.setViewportSize({ width: 390, height: 844 });
     await demo.scrollIntoViewIfNeeded();
-    const overflow = await demo.evaluate(el => el.scrollWidth > el.clientWidth + 1);
+    const overflow = await demo.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
     expect(overflow).toBe(false);
-    const clippedCharts = await demo.evaluate(el => {
+    const clippedCharts = await demo.evaluate((el) => {
       const stage = el.querySelector('.oac-example__chart').getBoundingClientRect();
-      return [...el.querySelectorAll('.oac-widget')].some(widget => {
+      return [...el.querySelectorAll('.oac-widget')].some((widget) => {
         const box = widget.getBoundingClientRect();
         return box.top < stage.top || box.bottom > stage.bottom + 1 || box.height < 100;
       });
@@ -79,5 +83,7 @@ for (const name of (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit
     await demo.screenshot({ path: join(output, `analysis-253-${name}-narrow.png`) });
     expect(errors).toEqual([]);
     console.log(`${name}: linked studies, undo, event details and narrow layout passed`);
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 }

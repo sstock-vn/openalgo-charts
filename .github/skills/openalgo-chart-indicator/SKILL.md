@@ -151,7 +151,7 @@ Since 2.4.0 a Tier-2 descriptor can also combine: `series` names external column
 ## Verify
 
 ```sh
-npx tsc --noEmit
+bunx tsc --noEmit
 ```
 
 Then confirm on a live chart that the plot appears in the expected pane, the legend shows a reading, and changing a setting repaints. Report the id used, the pane it landed in, and the settings keys you exposed.

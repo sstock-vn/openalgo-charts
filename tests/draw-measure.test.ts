@@ -12,13 +12,23 @@ import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 import type { DrawContext, Drawing } from '../src/draw/types';
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach((fn) => fn()); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 /** A seeded walk: wide enough bars that every anchor has room around it. */
 const BARS = (() => {
   let price = 2400;
   let seed = 11;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   return Array.from({ length: 100 }, (_, i) => {
     const open = price;
     const close = open + (next() - 0.5) * 30;
@@ -36,7 +46,10 @@ function mount(options: ConstructorParameters<typeof DrawingController>[1] = {})
   chart.addSeries('candlestick').setData(BARS);
   chart.setVisibleLogicalRange({ from: 0, to: 100 });
   const draw = new DrawingController(chart, options);
-  cleanups.push(() => draw.destroy(), () => chart.destroy());
+  cleanups.push(
+    () => draw.destroy(),
+    () => chart.destroy(),
+  );
   const events: { name: string; payload: unknown }[] = [];
   for (const name of ['draw:measure', 'draw:add', 'drawing:change', 'drawing:select']) {
     chart.on(name, (payload) => events.push({ name, payload }));
@@ -55,7 +68,10 @@ function mount(options: ConstructorParameters<typeof DrawingController>[1] = {})
 function previewOf(chart: Chart): () => Drawing | null {
   const spy = vi.spyOn(DrawingLayer.prototype, 'setPreview');
   return () => {
-    const top = chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top');
+    const top = chart
+      .panes()[0]
+      .primitives()
+      .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top');
     for (let i = spy.mock.calls.length - 1; i >= 0; i--) {
       if (spy.mock.contexts[i] === top) return spy.mock.calls[i][0];
     }
@@ -92,7 +108,11 @@ describe('Shift+click starts a temporary measure', () => {
     const context = { symbol: 'NIFTY', exchange: 'NSE' };
     link.add(chart, draw, () => context);
     link.add(peer, peerDraw, () => context);
-    cleanups.push(() => link.destroy(), () => peerDraw.destroy(), () => peer.destroy());
+    cleanups.push(
+      () => link.destroy(),
+      () => peerDraw.destroy(),
+      () => peer.destroy(),
+    );
     click(300, 200, true);
     move(520, 330);
     expect(draw.drawings()).toEqual([]);
@@ -112,10 +132,10 @@ describe('Shift+click starts a temporary measure', () => {
     const line = draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [at(chart, 400, 250)] });
     click(300, 200, true);
     move(520, 330);
-    click(400, 250);                       // right on the line
+    click(400, 250); // right on the line
     expect(draw.measuring()).toBe(false);
     expect(preview()).toBeNull();
-    expect(draw.selection()).toEqual([]);  // the click that ended it selected nothing
+    expect(draw.selection()).toEqual([]); // the click that ended it selected nothing
     expect(events.filter((e) => e.name === 'draw:measure').map((e) => e.payload)).toEqual([{ active: true }, { active: false }]);
     click(400, 250);
     expect(draw.selection()).toEqual([line.id]);
@@ -177,7 +197,10 @@ describe('Shift+click starts a temporary measure', () => {
 
 describe('the measure label and bands (J2)', () => {
   const RC = {
-    plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60,
+    plotWidth: 800,
+    plotHeight: 400,
+    dpr: 1,
+    priceAxisWidth: 60,
     theme: { background: '#0d0e12', lineColor: '#4f8cff', axisText: '#9aa0a6', upColor: '#26a69a', downColor: '#ef5350' },
     priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2), options: { minMove: 0.5 } },
     timeScale: { indexToX: (i: number) => i },
@@ -188,8 +211,13 @@ describe('the measure label and bands (J2)', () => {
     const tool = getDrawingTool('measure');
     const d: Drawing = { id: 'm', tool: 'measure', paneIndex: 0, zIndex: 0, points, style: { ...tool.defaultStyle } };
     tool.draw({
-      ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: points.map((p) => ({ x: p.time / 6, y: 400 - p.price })), drawing: d,
-      style: { color: '#4f8cff', lineWidth: 1, ...d.style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+      ctx: rec as unknown as CanvasRenderingContext2D,
+      rc: RC as never,
+      pts: points.map((p) => ({ x: p.time / 6, y: 400 - p.price })),
+      drawing: d,
+      style: { color: '#4f8cff', lineWidth: 1, ...d.style },
+      selected: false,
+      formatPrice: (p: number) => p.toFixed(2),
       ...(text === undefined ? {} : { text }),
     } as DrawContext);
     return rec;
@@ -198,29 +226,50 @@ describe('the measure label and bands (J2)', () => {
 
   it('label flips above when it would leave the pane', () => {
     // The box ends 10 px off the pane's foot: below it there is no room for three lines.
-    const rec = paintMeasure([{ time: 300, price: 40 }, { time: 900, price: 10 }]);
+    const rec = paintMeasure([
+      { time: 300, price: 40 },
+      { time: 900, price: 10 },
+    ]);
     const ys = textYs(rec);
     expect(ys.length).toBeGreaterThan(0);
     expect(Math.max(...ys)).toBeLessThan(400 - 40);
   });
 
   it('stays below the box with room', () => {
-    const ys = textYs(paintMeasure([{ time: 300, price: 300 }, { time: 900, price: 200 }]));
+    const ys = textYs(
+      paintMeasure([
+        { time: 300, price: 300 },
+        { time: 900, price: 200 },
+      ]),
+    );
     expect(Math.min(...ys)).toBeGreaterThan(400 - 200);
   });
 
   it('keeps the label inside the pane sideways', () => {
-    const rec = paintMeasure([{ time: 0, price: 300 }, { time: 6, price: 200 }]);
+    const rec = paintMeasure([
+      { time: 0, price: 300 },
+      { time: 6, price: 200 },
+    ]);
     const lefts = rec.ops.filter((o) => o.type === 'fillText').map((o) => o.args[0] as number);
     expect(Math.min(...lefts)).toBeGreaterThanOrEqual(0);
   });
 
   it('label lines use the text hook', () => {
     const seen: Record<string, Readonly<Record<string, string>>> = {};
-    const rec = paintMeasure([{ time: 300, price: 300 }, { time: 900, price: 200 }], (key, vars) => {
-      seen[key] = vars;
-      return key === 'measure.change' ? `${vars.change} (${vars.percent}) ${vars.ticks}` : key === 'measure.span' ? `${vars.bars} thanh, ${vars.span}` : undefined;
-    });
+    const rec = paintMeasure(
+      [
+        { time: 300, price: 300 },
+        { time: 900, price: 200 },
+      ],
+      (key, vars) => {
+        seen[key] = vars;
+        return key === 'measure.change'
+          ? `${vars.change} (${vars.percent}) ${vars.ticks}`
+          : key === 'measure.span'
+            ? `${vars.bars} thanh, ${vars.span}`
+            : undefined;
+      },
+    );
     const lines = rec.ops.filter((o) => o.type === 'fillText').map((o) => String(o.text));
     expect(lines[0]).toBe('-100.00 (-33.33%) -200');
     expect(lines[1]).toBe('100 thanh, 10m');
@@ -228,7 +277,10 @@ describe('the measure label and bands (J2)', () => {
   });
 
   const marksOf = (chart: Chart) => {
-    const top = chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
+    const top = chart
+      .panes()[0]
+      .primitives()
+      .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
     return top.axisMarks({ theme: { lineColor: '#2962ff', lastPriceText: '#fff' } } as never);
   };
 
@@ -293,10 +345,13 @@ describe('ruler mode (setRuler): a measure that is not a drawing', () => {
     const { chart, draw, el, move } = mount();
     const preview = previewOf(chart);
     // Read before the drag: a conversion is what scales a pane no frame has painted.
-    const start = at(chart, 300, 200), end = at(chart, 520, 330);
+    const start = at(chart, 300, 200),
+      end = at(chart, 520, 330);
     draw.setRuler(true);
     let during: Drawing | null = null;
-    drag(el, move, [300, 200], [520, 330], () => { during = preview(); });
+    drag(el, move, [300, 200], [520, 330], () => {
+      during = preview();
+    });
     expect(during).not.toBeNull();
     expect(during!.points[1].price).toBeCloseTo(end.price, 6);
     expect(draw.measuring()).toBe(true);

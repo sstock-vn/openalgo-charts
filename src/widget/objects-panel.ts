@@ -53,7 +53,14 @@ const ACTIONS = ['visibility', 'lock', 'settings', 'focus', 'remove'] as const;
 /** A compact row's actions, lock first and remove last, each an icon. */
 const COMPACT_ACTIONS = ['lock', 'visibility', 'remove'] as const;
 const STATUS = { loading: 'Loading', ready: 'Ready', empty: 'No data', unsupported: 'Unsupported', error: 'Could not load' };
-const FAILURES = { select: 'Could not select {name}', visibility: 'Could not change visibility for {name}', lock: 'Could not change lock for {name}', settings: 'Could not open settings for {name}', focus: 'Could not focus {name}', remove: 'Could not remove {name}' } as const;
+const FAILURES = {
+  select: 'Could not select {name}',
+  visibility: 'Could not change visibility for {name}',
+  lock: 'Could not change lock for {name}',
+  settings: 'Could not open settings for {name}',
+  focus: 'Could not focus {name}',
+  remove: 'Could not remove {name}',
+} as const;
 
 let rowSequence = 0;
 
@@ -66,25 +73,38 @@ let rowSequence = 0;
  * it is named. Only listed items count, so a host's unlisted object never
  * moves a number a user has seen; one a list shows anyway is numbered after.
  */
-export function numberedNames<T extends { readonly id: string }>(items: readonly T[], name: (item: T) => string,
-  listed: (item: T) => boolean = () => true): Map<string, string> {
+export function numberedNames<T extends { readonly id: string }>(
+  items: readonly T[],
+  name: (item: T) => string,
+  listed: (item: T) => boolean = () => true,
+): Map<string, string> {
   const count = (some: readonly T[]): Map<string, number> => {
     const out = new Map<string, number>();
     for (const item of some) out.set(name(item), (out.get(name(item)) ?? 0) + 1);
     return out;
   };
-  const shown = items.filter(listed), extra = items.filter(item => !listed(item));
-  const repeats = count(shown), everywhere = count(items), seen = new Map<string, number>();
-  return new Map([...shown, ...extra].map(item => {
-    const base = name(item), n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
-    return [item.id, ((listed(item) ? repeats : everywhere).get(base) ?? 0) > 1 ? `${base} (${n})` : base];
-  }));
+  const shown = items.filter(listed),
+    extra = items.filter((item) => !listed(item));
+  const repeats = count(shown),
+    everywhere = count(items),
+    seen = new Map<string, number>();
+  return new Map(
+    [...shown, ...extra].map((item) => {
+      const base = name(item),
+        n = (seen.get(base) ?? 0) + 1;
+      seen.set(base, n);
+      return [item.id, ((listed(item) ? repeats : everywhere).get(base) ?? 0) > 1 ? `${base} (${n})` : base];
+    }),
+  );
 }
 
 /** The chart's studies named apart, as `numberedNames` says. */
-export const studyNames = (chart: Chart): Map<string, string> => numberedNames(chart.indicators(), study => study.name,
-  study => study.policy().listed !== false);
+export const studyNames = (chart: Chart): Map<string, string> =>
+  numberedNames(
+    chart.indicators(),
+    (study) => study.name,
+    (study) => study.policy().listed !== false,
+  );
 
 export interface ObjectsPanelContent {
   element: HTMLElement;
@@ -101,7 +121,7 @@ export interface ObjectsPanelContent {
  */
 function stepIn(objects: ChartObjects, item: ChartObjectSnapshot, direction: -1 | 1): { target: string; where: 'above' | 'below' } | null {
   const stack = objects.stack(item.paneIndex);
-  const at = stack.findIndex(row => row.id === item.id);
+  const at = stack.findIndex((row) => row.id === item.id);
   if (at < 0) return null;
   if (item.kind === 'drawing') {
     const next = stack[at + direction];
@@ -124,10 +144,22 @@ function stepIn(objects: ChartObjects, item: ChartObjectSnapshot, direction: -1 
 
 /** What a row's button does, naming the object. A drawing is deleted, as its menu and toolbar say; a study is removed from the chart. */
 function actionLabel(ctx: WidgetContext, action: Action, item: ChartObjectSnapshot): string {
-  const key = action === 'visibility' ? (item.visible ? 'Hide {name}' : 'Show {name}')
-    : action === 'lock' ? (item.locked ? 'Unlock {name}' : 'Lock {name}')
-      : action === 'settings' ? 'Settings for {name}' : action === 'focus' ? 'Focus {name}'
-        : item.kind === 'drawing' ? 'Delete {name}' : 'Remove {name}';
+  const key =
+    action === 'visibility'
+      ? item.visible
+        ? 'Hide {name}'
+        : 'Show {name}'
+      : action === 'lock'
+        ? item.locked
+          ? 'Unlock {name}'
+          : 'Lock {name}'
+        : action === 'settings'
+          ? 'Settings for {name}'
+          : action === 'focus'
+            ? 'Focus {name}'
+            : item.kind === 'drawing'
+              ? 'Delete {name}'
+              : 'Remove {name}';
   return widgetText(ctx, key, { name: item.name });
 }
 
@@ -150,7 +182,7 @@ function compactActions(ctx: WidgetContext, row: ObjectRow, item: ChartObjectSna
       next.dataset.action = action;
       next.dataset.face = face;
       control?.remove();
-      row.buttons.set(action, control = next);
+      row.buttons.set(action, (control = next));
     }
     if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
     index++;
@@ -161,8 +193,13 @@ function compactActions(ctx: WidgetContext, row: ObjectRow, item: ChartObjectSna
 /** A compact row's lead: the tool's own glyph (an empty slot for a study or a source), and a double-click for its settings. */
 function compactLead(ctx: WidgetContext, node: HTMLElement, item: ChartObjectSnapshot, settings: () => void): void {
   const tool = item.kind === 'drawing' ? ctx.draw?.get(item.sourceId)?.tool : undefined;
-  node.appendChild(glyph(ctx.document, tool === undefined ? '<svg aria-hidden="true"></svg>' : iconSvg(tool), 'tool')).classList.add('oac-objects__glyph');
-  node.addEventListener('dblclick', event => { event.stopPropagation(); settings(); });
+  node
+    .appendChild(glyph(ctx.document, tool === undefined ? '<svg aria-hidden="true"></svg>' : iconSvg(tool), 'tool'))
+    .classList.add('oac-objects__glyph');
+  node.addEventListener('dblclick', (event) => {
+    event.stopPropagation();
+    settings();
+  });
 }
 
 /** Searchable object tree for a host-owned dock or sheet. */
@@ -172,8 +209,8 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
   const objects = resolved;
   // The price pane is named, not numbered: it can sit below its studies, and
   // "Pane 3" would not tell a trader that is where the candles are.
-  const paneName = (pane: number): string => pane === objects.primaryPaneIndex()
-    ? widgetText(ctx, 'Price pane') : widgetText(ctx, 'Pane {number}', { number: pane + 1 });
+  const paneName = (pane: number): string =>
+    pane === objects.primaryPaneIndex() ? widgetText(ctx, 'Price pane') : widgetText(ctx, 'Pane {number}', { number: pane + 1 });
   const paneLabel = (row: ChartObjectSnapshot): string => paneName(row.paneIndex);
   const kindLabel = (row: ChartObjectSnapshot): string => widgetText(ctx, `schema.object.kind.${row.kind}`, {}, KINDS[row.kind]);
   const doc = ctx.document;
@@ -202,7 +239,12 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
   const count = el(doc, 'span', 'oac-objects__count');
   count.setAttribute('role', 'status');
   // How the list reads and how to change it, once, rather than on every row.
-  const hint = el(doc, 'p', 'oac-objects__hint', text('orderHint', 'Each pane lists back to front. Drag a row, or press Alt with an arrow key, to move it.'));
+  const hint = el(
+    doc,
+    'p',
+    'oac-objects__hint',
+    text('orderHint', 'Each pane lists back to front. Drag a row, or press Alt with an arrow key, to move it.'),
+  );
   content.append(search, hint, list, empty, count);
   const groupName = el(doc, 'input', 'oac-objects__group-name');
   groupName.type = 'text';
@@ -210,12 +252,17 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
   groupName.placeholder = text('groupName', 'Group name');
   groupName.setAttribute('aria-label', text('groupName', 'Group name'));
   const groupSelected = (name: string): boolean => {
-    const ids = closed ? [] : all.filter(item => item.kind === 'drawing' && item.selected).map(item => item.id);
+    const ids = closed ? [] : all.filter((item) => item.kind === 'drawing' && item.selected).map((item) => item.id);
     const made = ids.length > 0 && Boolean(objects.createGroup(name, ids));
     paint();
     return made;
   };
-  const groupButton = button(doc, { label: text('group', 'Group selected'), onClick: () => { if (groupSelected(groupName.value)) groupName.value = ''; } });
+  const groupButton = button(doc, {
+    label: text('group', 'Group selected'),
+    onClick: () => {
+      if (groupSelected(groupName.value)) groupName.value = '';
+    },
+  });
   groupButton.dataset.action = 'group';
   if (objects.canGroup()) {
     const grouping = el(doc, 'div', 'oac-objects__grouping');
@@ -225,7 +272,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
   const updateGroupButton = (): void => {
     // A read-only drawing's row offers no lock, and grouping leaves it in the
     // group the host gave it, so a selection of only those has nothing to group.
-    groupButton.disabled = !groupName.value.trim() || !all.some(item => item.kind === 'drawing' && item.selected && item.capabilities.lock);
+    groupButton.disabled = !groupName.value.trim() || !all.some((item) => item.kind === 'drawing' && item.selected && item.capabilities.lock);
   };
   groupName.addEventListener('input', updateGroupButton);
 
@@ -245,7 +292,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     const box = node.getBoundingClientRect();
     if (box.height > 0) return event.clientY < box.top + box.height / 2 ? 'below' : 'above';
     const stack = objects.stack(objects.get(id)?.paneIndex ?? -1);
-    return stack.findIndex(item => item.id === draggedId) > stack.findIndex(item => item.id === id) ? 'below' : 'above';
+    return stack.findIndex((item) => item.id === draggedId) > stack.findIndex((item) => item.id === id) ? 'below' : 'above';
   }
 
   function clearDropMarks(): void {
@@ -268,9 +315,9 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     if (source.kind !== target.kind || source.band !== undefined) return;
     // Re-read after every step because model listeners publish synchronously.
     for (let n = 0; n < all.length; n++) {
-      const peers = objects.list().filter(item => item.kind === source.kind && item.paneIndex === objects.get(source.id)?.paneIndex);
-      const from = peers.findIndex(item => item.id === source.id);
-      const to = peers.findIndex(item => item.id === target.id);
+      const peers = objects.list().filter((item) => item.kind === source.kind && item.paneIndex === objects.get(source.id)?.paneIndex);
+      const from = peers.findIndex((item) => item.id === source.id);
+      const to = peers.findIndex((item) => item.id === target.id);
       if (from < 0 || to < 0 || from === to || !objects.reorder(source.id, from < to ? 1 : -1)) break;
       if (Math.abs(from - to) === 1) break;
     }
@@ -283,15 +330,29 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     try {
       if (item?.capabilities[action]) {
         switch (action) {
-          case 'select': success = objects.select(id, event?.ctrlKey === true || event?.metaKey === true); break;
-          case 'visibility': success = objects.setVisible(id, !item.visible); break;
-          case 'lock': success = objects.setLocked(id, !item.locked); break;
-          case 'settings': success = objects.openSettings(id); break;
-          case 'focus': success = objects.focus(id); break;
-          case 'remove': success = objects.remove(id); break;
+          case 'select':
+            success = objects.select(id, event?.ctrlKey === true || event?.metaKey === true);
+            break;
+          case 'visibility':
+            success = objects.setVisible(id, !item.visible);
+            break;
+          case 'lock':
+            success = objects.setLocked(id, !item.locked);
+            break;
+          case 'settings':
+            success = objects.openSettings(id);
+            break;
+          case 'focus':
+            success = objects.focus(id);
+            break;
+          case 'remove':
+            success = objects.remove(id);
+            break;
         }
       }
-    } catch { /* A host provider can reject an action without changing its object. */ }
+    } catch {
+      /* A host provider can reject an action without changing its object. */
+    }
     if (!success) ctx.toast(widgetText(ctx, FAILURES[action], { name: item?.name ?? widgetText(ctx, 'object') }), 'error');
   }
 
@@ -299,36 +360,51 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     const node = el(doc, 'div', 'oac-objects__row');
     node.dataset.objectId = item.id;
     node.setAttribute('role', 'listitem');
-    node.addEventListener('dragstart', event => {
+    node.addEventListener('dragstart', (event) => {
       const current = objects.get(item.id);
-      if (closed || !(current?.capabilities.place || current?.capabilities.reorder)) { event.preventDefault(); return; }
+      if (closed || !(current?.capabilities.place || current?.capabilities.reorder)) {
+        event.preventDefault();
+        return;
+      }
       event.stopPropagation();
       draggedId = item.id;
       event.dataTransfer?.setData('text/plain', item.id);
       if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
     });
-    node.addEventListener('dragend', () => { draggedId = null; clearDropMarks(); });
-    node.addEventListener('dragleave', () => { node.classList.remove('is-drop-before', 'is-drop-after'); });
+    node.addEventListener('dragend', () => {
+      draggedId = null;
+      clearDropMarks();
+    });
+    node.addEventListener('dragleave', () => {
+      node.classList.remove('is-drop-before', 'is-drop-after');
+    });
     // Only a drop the bands can paint is accepted, so the pointer shows a
     // refused drop before release rather than the order snapping back after.
-    node.addEventListener('dragover', event => {
+    node.addEventListener('dragover', (event) => {
       // The row decides: the pane section under it would take any drop as a pane move.
       event.stopPropagation();
       if (draggedId === null || draggedId === item.id) return;
-      const source = objects.get(draggedId), where = dropSide(node, event, item.id);
-      const allowed = source !== undefined && (source.paneIndex !== item.paneIndex ? source.capabilities.move === true
-        : objects.canPlace(source.id, item.id, where) || (source.band === undefined && source.kind === item.kind && source.capabilities.reorder === true));
+      const source = objects.get(draggedId),
+        where = dropSide(node, event, item.id);
+      const allowed =
+        source !== undefined &&
+        (source.paneIndex !== item.paneIndex
+          ? source.capabilities.move === true
+          : objects.canPlace(source.id, item.id, where) ||
+            (source.band === undefined && source.kind === item.kind && source.capabilities.reorder === true));
       clearDropMarks();
       if (!allowed) return;
       event.preventDefault();
       node.classList.add(where === 'below' ? 'is-drop-before' : 'is-drop-after');
     });
-    node.addEventListener('drop', event => {
-      event.preventDefault(); event.stopPropagation();
-      dropOn(item.id, dropSide(node, event, item.id)); draggedId = null;
+    node.addEventListener('drop', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      dropOn(item.id, dropSide(node, event, item.id));
+      draggedId = null;
     });
     // The keyboard's drag: Alt with an arrow steps the row the way Earlier and Later do.
-    node.addEventListener('keydown', event => {
+    node.addEventListener('keydown', (event) => {
       const key = (event as KeyboardEvent).key;
       if (!(event as KeyboardEvent).altKey || (key !== 'ArrowUp' && key !== 'ArrowDown')) return;
       const control = rows.get(item.id)?.buttons.get(key === 'ArrowUp' ? 'earlier' : 'later');
@@ -341,10 +417,11 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     grip.setAttribute('aria-hidden', 'true');
     grip.innerHTML = chromeIconSvg('grip');
     node.appendChild(grip);
-    if (compact) compactLead(ctx, node, item, () => { if (objects.get(item.id)?.capabilities.settings) act('settings', item.id); });
-    const summary = item.capabilities.select
-      ? button(doc, { label: '', onClick: event => act('select', item.id, event) })
-      : el(doc, 'div');
+    if (compact)
+      compactLead(ctx, node, item, () => {
+        if (objects.get(item.id)?.capabilities.settings) act('settings', item.id);
+      });
+    const summary = item.capabilities.select ? button(doc, { label: '', onClick: (event) => act('select', item.id, event) }) : el(doc, 'div');
     summary.classList.add('oac-objects__summary');
     if (item.capabilities.select) summary.dataset.action = 'select';
     const name = el(doc, 'span', 'oac-objects__name');
@@ -358,7 +435,10 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     const actions = el(doc, 'div', 'oac-objects__actions');
     node.append(summary, actions);
     const members = item.kind === 'group' ? el(doc, 'div', 'oac-objects__members') : undefined;
-    if (members) { members.setAttribute('role', 'list'); node.appendChild(members); }
+    if (members) {
+      members.setAttribute('role', 'list');
+      node.appendChild(members);
+    }
     return { el: node, summary, name, meta, status, actions, selectable: item.capabilities.select, buttons: new Map(), members };
   }
 
@@ -371,24 +451,31 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     // Where a drawing paints, when it is not the default place in front.
     if (item.kind === 'drawing' && item.band === 'below') meta.push(text('behind', 'Behind the series'));
     if (item.kind === 'drawing' && item.band === 'series') {
-      const under = all.find(other => other.id === item.stackAbove);
+      const under = all.find((other) => other.id === item.stackAbove);
       meta.push(text('above', 'Above {name}', { name: under?.name ?? text('hidden', 'a hidden study') }));
     }
     if (item.locked !== undefined) meta.push(item.locked ? widgetText(ctx, 'Locked') : widgetText(ctx, 'Unlocked'));
     if (item.selected) meta.push(widgetText(ctx, 'Selected'));
-    if (item.groupId) { const group = all.find(row => row.id === item.groupId); if (group) meta.push(group.name); }
+    if (item.groupId) {
+      const group = all.find((row) => row.id === item.groupId);
+      if (group) meta.push(group.name);
+    }
     row.meta.textContent = meta.join(', ');
     row.el.classList.toggle('is-selected', item.selected);
     if (row.selectable) {
       row.summary.setAttribute('aria-label', widgetText(ctx, 'Select {name}', { name: item.name }));
       row.summary.setAttribute('aria-pressed', String(item.selected));
     }
-    row.status.textContent = item.dataStatus === undefined ? '' : widgetText(ctx, `schema.dataStatus.${item.dataStatus.state}`, {}, STATUS[item.dataStatus.state]);
+    row.status.textContent =
+      item.dataStatus === undefined ? '' : widgetText(ctx, `schema.dataStatus.${item.dataStatus.state}`, {}, STATUS[item.dataStatus.state]);
     row.status.hidden = item.dataStatus === undefined;
     row.status.dataset.state = item.dataStatus?.state ?? '';
 
     let index = 0;
-    if (compact) { compactActions(ctx, row, item, act); return; }
+    if (compact) {
+      compactActions(ctx, row, item, act);
+      return;
+    }
     for (const action of ACTIONS) {
       let control = row.buttons.get(action);
       if (!item.capabilities[action]) {
@@ -401,11 +488,23 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
         control.dataset.action = action;
         row.buttons.set(action, control);
       }
-      const label = action === 'visibility' ? (item.visible ? widgetText(ctx, 'Hide') : widgetText(ctx, 'Show'))
-        : action === 'lock' ? (item.locked ? widgetText(ctx, 'Unlock') : widgetText(ctx, 'Lock'))
-          : action === 'settings' ? widgetText(ctx, 'Settings') : action === 'focus' ? widgetText(ctx, 'Focus')
-            // A drawing is deleted, as its menu and toolbar say; a study is removed from the chart.
-            : item.kind === 'drawing' ? widgetText(ctx, 'Delete') : widgetText(ctx, 'Remove');
+      const label =
+        action === 'visibility'
+          ? item.visible
+            ? widgetText(ctx, 'Hide')
+            : widgetText(ctx, 'Show')
+          : action === 'lock'
+            ? item.locked
+              ? widgetText(ctx, 'Unlock')
+              : widgetText(ctx, 'Lock')
+            : action === 'settings'
+              ? widgetText(ctx, 'Settings')
+              : action === 'focus'
+                ? widgetText(ctx, 'Focus')
+                : // A drawing is deleted, as its menu and toolbar say; a study is removed from the chart.
+                  item.kind === 'drawing'
+                  ? widgetText(ctx, 'Delete')
+                  : widgetText(ctx, 'Remove');
       control.textContent = label;
       control.setAttribute('aria-label', actionLabel(ctx, action, item));
       if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
@@ -414,41 +513,60 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     if (item.kind === 'drawing' && item.id === 'drawing:' + item.sourceId && objects.canGroup()) {
       let control = row.buttons.get('add-selection');
       if (!control) {
-        control = button(doc, { label: '', variant: 'ghost', onClick: () => {
-          if (!closed) objects.select(item.id, true);
-        } });
+        control = button(doc, {
+          label: '',
+          variant: 'ghost',
+          onClick: () => {
+            if (!closed) objects.select(item.id, true);
+          },
+        });
         control.dataset.action = 'add-selection';
         row.buttons.set('add-selection', control);
       }
       control.textContent = text(item.selected ? 'deselect' : 'selectMore', item.selected ? 'Deselect' : 'Select');
       // Named for the action it takes, so it carries no pressed state; the row's summary says selected.
-      control.setAttribute('aria-label', text(item.selected ? 'deselectLabel' : 'selectMoreLabel', item.selected ? 'Remove {name} from selection' : 'Add {name} to selection', { name: item.name }));
+      control.setAttribute(
+        'aria-label',
+        text(item.selected ? 'deselectLabel' : 'selectMoreLabel', item.selected ? 'Remove {name} from selection' : 'Add {name} to selection', {
+          name: item.name,
+        }),
+      );
       if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
       index++;
     }
-    for (const [action, direction] of [['earlier', -1], ['later', 1]] as const) {
+    for (const [action, direction] of [
+      ['earlier', -1],
+      ['later', 1],
+    ] as const) {
       let control = row.buttons.get(action);
-      if (!item.capabilities.reorder && !item.capabilities.place) { control?.remove(); row.buttons.delete(action); continue; }
+      if (!item.capabilities.reorder && !item.capabilities.place) {
+        control?.remove();
+        row.buttons.delete(action);
+        continue;
+      }
       if (!control) {
-        control = button(doc, { label: '', variant: 'ghost', onClick: () => {
-          if (closed) return;
-          // A row in its pane's stack steps through the draw order the panel
-          // shows; any other keeps stepping among its own kind.
-          const current = objects.get(item.id);
-          const move = current?.band !== undefined ? stepIn(objects, current, direction) : null;
-          const done = current?.band !== undefined
-            ? move !== null && objects.place(item.id, move.target, move.where)
-            : objects.reorder(item.id, direction);
-          if (!done) ctx.toast(text('reorderFailed', 'Could not reorder object'), 'error');
-        } });
+        control = button(doc, {
+          label: '',
+          variant: 'ghost',
+          onClick: () => {
+            if (closed) return;
+            // A row in its pane's stack steps through the draw order the panel
+            // shows; any other keeps stepping among its own kind.
+            const current = objects.get(item.id);
+            const move = current?.band !== undefined ? stepIn(objects, current, direction) : null;
+            const done =
+              current?.band !== undefined ? move !== null && objects.place(item.id, move.target, move.where) : objects.reorder(item.id, direction);
+            if (!done) ctx.toast(text('reorderFailed', 'Could not reorder object'), 'error');
+          },
+        });
         control.dataset.action = action;
         row.buttons.set(action, control);
       }
       control.textContent = text(action, direction === -1 ? 'Earlier' : 'Later');
       control.setAttribute('aria-label', text(action + 'Label', direction === -1 ? 'Move {name} earlier' : 'Move {name} later', { name: item.name }));
       const move = item.band !== undefined ? stepIn(objects, item, direction) : null;
-      control.disabled = item.band !== undefined ? move === null || !objects.canPlace(item.id, move.target, move.where)
-        : !objects.canReorder(item.id, direction);
+      control.disabled =
+        item.band !== undefined ? move === null || !objects.canPlace(item.id, move.target, move.where) : !objects.canReorder(item.id, direction);
       if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
       index++;
     }
@@ -460,7 +578,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
       }
       row.move.setAttribute('aria-label', text('movePane', 'Move {name} to pane', { name: item.name }));
       const total = objects.paneCount();
-      const names = Array.from({ length: total + 1 }, (_, pane) => pane === total ? text('newPane', 'New pane') : paneName(pane));
+      const names = Array.from({ length: total + 1 }, (_, pane) => (pane === total ? text('newPane', 'New pane') : paneName(pane)));
       // Rebuilt when a name changes as well as the count: moving the price
       // pane renames two targets without adding one.
       if (row.move.children.length !== names.length || names.some((name, pane) => row.move!.children[pane]?.textContent !== name)) {
@@ -475,17 +593,22 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
       row.move.value = String(item.paneIndex);
       if (row.actions.children[index] !== row.move) row.actions.insertBefore(row.move, row.actions.children[index] ?? null);
       index++;
-    } else { row.move?.remove(); row.move = undefined; }
+    } else {
+      row.move?.remove();
+      row.move = undefined;
+    }
     row.actions.hidden = index === 0;
   }
 
   function paint(): void {
     if (closed) return;
     const query = search.value.trim().toLowerCase();
-    const matches = new Set(all.filter(item => `${item.name} ${kindLabel(item)} ${paneLabel(item)}`.toLowerCase().includes(query)).map(item => item.id));
+    const matches = new Set(
+      all.filter((item) => `${item.name} ${kindLabel(item)} ${paneLabel(item)}`.toLowerCase().includes(query)).map((item) => item.id),
+    );
     for (const item of all) if (item.groupId && matches.has(item.groupId)) matches.add(item.id);
-    const shown = all.filter(item => matches.has(item.id) || all.some(member => member.groupId === item.id && matches.has(member.id)));
-    const kept = new Set(shown.map(item => item.id));
+    const shown = all.filter((item) => matches.has(item.id) || all.some((member) => member.groupId === item.id && matches.has(member.id)));
+    const kept = new Set(shown.map((item) => item.id));
     const focused = doc.activeElement as HTMLElement | null;
     const heldFocus = focused !== null && list.contains(focused);
     for (const [id, row] of rows) {
@@ -493,8 +616,12 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
       row.el.remove();
       rows.delete(id);
     }
-    const paneIndices = [...new Set(shown.map(item => item.paneIndex))].sort((a, b) => a - b);
-    for (const [pane, section] of sections) if (!paneIndices.includes(pane)) { section.element.remove(); sections.delete(pane); }
+    const paneIndices = [...new Set(shown.map((item) => item.paneIndex))].sort((a, b) => a - b);
+    for (const [pane, section] of sections)
+      if (!paneIndices.includes(pane)) {
+        section.element.remove();
+        sections.delete(pane);
+      }
     paneIndices.forEach((pane, index) => {
       let section = sections.get(pane);
       if (!section) {
@@ -503,8 +630,10 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
         const heading = el(doc, 'h3', 'oac-objects__pane-title');
         const children = el(doc, 'div');
         element.append(heading, children);
-        element.addEventListener('dragover', event => { if (draggedId !== null && objects.get(draggedId)?.capabilities.move) event.preventDefault(); });
-        element.addEventListener('drop', event => {
+        element.addEventListener('dragover', (event) => {
+          if (draggedId !== null && objects.get(draggedId)?.capabilities.move) event.preventDefault();
+        });
+        element.addEventListener('drop', (event) => {
           event.preventDefault();
           if (draggedId !== null && objects.get(draggedId)?.capabilities.move) moveTo(draggedId, pane);
           draggedId = null;
@@ -526,13 +655,15 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     for (const pane of paneIndices) objects.stack(pane).forEach((item, index) => order.set(item.id, index));
     const rank = (item: ChartObjectSnapshot): number => {
       if (order.has(item.id)) return order.get(item.id)!;
-      const members = all.filter(member => member.groupId === item.id && order.has(member.id)).map(member => order.get(member.id)!);
+      const members = all.filter((member) => member.groupId === item.id && order.has(member.id)).map((member) => order.get(member.id)!);
       return members.length ? Math.min(...members) - 0.5 : Number.MAX_SAFE_INTEGER;
     };
-    const sorted = shown.map((item, index) => ({ item, index }))
-      .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index).map(entry => entry.item);
+    const sorted = shown
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+      .map((entry) => entry.item);
     const positions = new Map<HTMLElement, number>();
-    sorted.forEach(item => {
+    sorted.forEach((item) => {
       let row = rows.get(item.id);
       if (row === undefined || row.selectable !== item.capabilities.select) {
         row?.el.remove();
@@ -542,7 +673,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
       updateRow(row, item);
       // Leave stable rows attached so canvas selection and live data updates
       // cannot interrupt a user typing or tabbing through object actions.
-      const group = item.groupId ? all.find(group => group.id === item.groupId && group.paneIndex === item.paneIndex) : undefined;
+      const group = item.groupId ? all.find((group) => group.id === item.groupId && group.paneIndex === item.paneIndex) : undefined;
       const parent = (group ? rows.get(group.id)?.members : undefined) ?? sections.get(item.paneIndex)!.rows;
       const index = positions.get(parent) ?? 0;
       if (parent.children[index] !== row.el) parent.insertBefore(row.el, parent.children[index] ?? null);
@@ -552,8 +683,10 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     empty.hidden = shown.length > 0;
     empty.textContent = all.length === 0 ? widgetText(ctx, 'No objects on this chart.') : widgetText(ctx, 'No objects match your search.');
     const one = all.length === 1;
-    count.textContent = query === '' ? widgetText(ctx, one ? '{count} object' : '{count} objects', { count: all.length })
-      : widgetText(ctx, one ? '{shown} of {count} object' : '{shown} of {count} objects', { shown: shown.length, count: all.length });
+    count.textContent =
+      query === ''
+        ? widgetText(ctx, one ? '{count} object' : '{count} objects', { count: all.length })
+        : widgetText(ctx, one ? '{shown} of {count} object' : '{shown} of {count} objects', { shown: shown.length, count: all.length });
     if (heldFocus) {
       if (!list.contains(focused)) search.focus();
       else if (doc.activeElement !== focused) focused!.focus();
@@ -561,15 +694,18 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
   }
 
   search.addEventListener('input', paint);
-  const unsubscribe = objects.subscribe(items => {
+  const unsubscribe = objects.subscribe((items) => {
     if (closed) return;
     // Rows of one name carry their number (numberedNames), or every one's
     // actions read the same. Drawings count in the controller's order, as the
     // alert editor lists them, whatever order an inventory gives.
     const drawn = new Map((ctx.draw?.drawings() ?? []).map((drawing, index) => [drawing.id, index]));
-    const place = (item: ChartObjectSnapshot): number => (item.kind === 'drawing' ? drawn.get(item.sourceId) ?? drawn.size : -1);
-    const names = numberedNames([...items].sort((a, b) => place(a) - place(b)), item => item.name);
-    all = items.map(item => (names.get(item.id) === item.name ? item : { ...item, name: names.get(item.id)! }));
+    const place = (item: ChartObjectSnapshot): number => (item.kind === 'drawing' ? (drawn.get(item.sourceId) ?? drawn.size) : -1);
+    const names = numberedNames(
+      [...items].sort((a, b) => place(a) - place(b)),
+      (item) => item.name,
+    );
+    all = items.map((item) => (names.get(item.id) === item.name ? item : { ...item, name: names.get(item.id)! }));
     paint();
   });
   const dispose = (): void => {
@@ -585,7 +721,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     all = [];
     opts.onClose?.();
   };
-  const numbered = (): string => widgetText(ctx, 'Group {number}', { number: all.filter(item => item.kind === 'group').length + 1 });
+  const numbered = (): string => widgetText(ctx, 'Group {number}', { number: all.filter((item) => item.kind === 'group').length + 1 });
   return { element: content, initialFocus: search, destroy: dispose, groupSelected: (name) => groupSelected(name?.trim() || numbered()) };
 }
 
@@ -597,13 +733,25 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
 export function mountObjectsPanel(ctx: WidgetContext, anchor?: HTMLElement, opts: ObjectsPanelOptions = {}): PanelHandle {
   if (opts.form === 'dialog') return mountObjectsDialog(ctx, opts);
   const content = createObjectsPanelContent(ctx, opts);
-  const frame = dialogFrame(ctx.document, { translate: ctx.translate, title: widgetText(ctx, 'Objects'), className: 'oac-objects', onClose: () => handle.close(), closeText: true });
+  const frame = dialogFrame(ctx.document, {
+    translate: ctx.translate,
+    title: widgetText(ctx, 'Objects'),
+    className: 'oac-objects',
+    onClose: () => handle.close(),
+    closeText: true,
+  });
   frame.body.appendChild(content.element);
   frame.actions.appendChild(button(ctx.document, { label: widgetText(ctx, 'Done'), variant: 'primary', onClick: () => handle.close() }));
-  const handle = openPanel(ctx, frame.el, {
-    ...(anchor === undefined ? { placement: 'center' as const, modal: true } : { anchor, placement: 'below' as const }),
-    initialFocus: content.initialFocus, onClose: () => content.destroy(),
-  }, () => {});
+  const handle = openPanel(
+    ctx,
+    frame.el,
+    {
+      ...(anchor === undefined ? { placement: 'center' as const, modal: true } : { anchor, placement: 'below' as const }),
+      initialFocus: content.initialFocus,
+      onClose: () => content.destroy(),
+    },
+    () => {},
+  );
   return handle;
 }
 
@@ -611,14 +759,32 @@ export function mountObjectsPanel(ctx: WidgetContext, anchor?: HTMLElement, opts
 function mountObjectsDialog(ctx: WidgetContext, opts: ObjectsPanelOptions): PanelHandle {
   const doc = ctx.document;
   const content = createObjectsPanelContent(ctx, opts);
-  const frame = dialogFrame(doc, { translate: ctx.translate, title: widgetText(ctx, 'Objects'), className: 'oac-objects oac-objects--dialog', onClose: () => handle.close() });
-  const group = button(doc, { label: widgetText(ctx, 'Create group of drawings'), icon: 'plus', iconOnly: true, variant: 'ghost', onClick: () => { content.groupSelected(); } });
+  const frame = dialogFrame(doc, {
+    translate: ctx.translate,
+    title: widgetText(ctx, 'Objects'),
+    className: 'oac-objects oac-objects--dialog',
+    onClose: () => handle.close(),
+  });
+  const group = button(doc, {
+    label: widgetText(ctx, 'Create group of drawings'),
+    icon: 'plus',
+    iconOnly: true,
+    variant: 'ghost',
+    onClick: () => {
+      content.groupSelected();
+    },
+  });
   group.dataset.action = 'create-group';
   frame.head.insertBefore(group, frame.closeButton);
   frame.body.appendChild(content.element);
   frame.foot.hidden = true;
   // Centred moves by its head (overlays' dragDialog); not modal, so the chart stays live beside it.
-  const handle = openPanel(ctx, frame.el, { placement: 'center', modal: false, dismissOnOutside: false, initialFocus: content.initialFocus, onClose: () => content.destroy() }, () => {});
+  const handle = openPanel(
+    ctx,
+    frame.el,
+    { placement: 'center', modal: false, dismissOnOutside: false, initialFocus: content.initialFocus, onClose: () => content.destroy() },
+    () => {},
+  );
   frame.el.removeAttribute('aria-modal');
   return handle;
 }

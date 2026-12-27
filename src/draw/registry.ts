@@ -70,7 +70,8 @@ function parseShortcut(spec: string): { key: string; alt: boolean; ctrl: boolean
 export function matchDrawingShortcut(e: ShortcutEvent): string | null {
   // Option+T types a dagger on macOS, where the physical key still says T; a
   // letter typed wins, so a non-QWERTY layout keeps its own letters.
-  const typed = e.key ?? '', letter = e.altKey === true && !/^[a-z]$/i.test(typed) ? /^Key([A-Z])$/.exec(e.code ?? '') : null;
+  const typed = e.key ?? '',
+    letter = e.altKey === true && !/^[a-z]$/i.test(typed) ? /^Key([A-Z])$/.exec(e.code ?? '') : null;
   const key = (letter !== null ? letter[1]! : typed).toLowerCase(); // the one group is in every match
   if (key === '') return null;
   const alt = e.altKey === true;
@@ -94,8 +95,9 @@ export function matchDrawingShortcut(e: ShortcutEvent): string | null {
  * assignment to the object's prototype.
  */
 export function drawingShortcuts(): Record<string, string> {
-  return Object.fromEntries(Array.from(registry.values(), tool => [tool.id, tool.shortcut])
-    .filter((entry): entry is [string, string] => entry[1] !== undefined));
+  return Object.fromEntries(
+    Array.from(registry.values(), (tool) => [tool.id, tool.shortcut]).filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
 }
 
 /** Colour, width and dash: the least any tool drawn through `applyStroke` honours. */

@@ -95,21 +95,31 @@ export class TimeNavigator implements IPrimitive {
 
   public constructor(opts: Partial<TimeNavigatorOptions> = {}, now?: () => number) {
     this._opts = {
-      ...DEFAULT_TIME_NAVIGATOR_OPTIONS, ...opts,
+      ...DEFAULT_TIME_NAVIGATOR_OPTIONS,
+      ...opts,
       labels: { ...DEFAULT_TIME_NAVIGATOR_OPTIONS.labels, ...opts.labels },
     };
     // Injectable so tests can step the fade deterministically.
     this._now = now ?? ((): number => (typeof performance !== 'undefined' ? performance.now() : 0));
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return this._opts.zOrder ?? 'top'; }
-  public options(): TimeNavigatorOptions { return this._opts; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return this._opts.zOrder ?? 'top';
+  }
+  public options(): TimeNavigatorOptions {
+    return this._opts;
+  }
 
   public setOptions(patch: Partial<TimeNavigatorOptions>): void {
     this._opts = {
-      ...this._opts, ...patch,
+      ...this._opts,
+      ...patch,
       labels: { ...this._opts.labels, ...patch.labels },
     };
     this._host?.requestUpdate();
@@ -164,14 +174,21 @@ export class TimeNavigator implements IPrimitive {
       const step = dt / o.fadeSeconds;
       this._opacity += Math.sign(target - this._opacity) * Math.min(step, Math.abs(target - this._opacity));
     }
-    if (this._opacity <= 0.001) { this._boxes = []; this._opacity = 0; return; }
+    if (this._opacity <= 0.001) {
+      this._boxes = [];
+      this._opacity = 0;
+      return;
+    }
 
     // ── layout: one centred row, groups separated by the wider gap ──────────
     const size = o.size;
     let total = 0;
     for (let i = 0; i < o.buttons.length; i++) {
       const b = o.buttons[i];
-      if (b === null) { total += o.groupGap; continue; }
+      if (b === null) {
+        total += o.groupGap;
+        continue;
+      }
       total += size;
       // A gap follows every button except the last, and a group gap replaces it.
       if (i < o.buttons.length - 1 && o.buttons[i + 1] !== null) total += o.gap;
@@ -183,7 +200,10 @@ export class TimeNavigator implements IPrimitive {
     let x = startX;
     for (let i = 0; i < o.buttons.length; i++) {
       const action = o.buttons[i] as TimeNavigatorAction | null; // i is inside the list
-      if (action === null) { x += o.groupGap; continue; }
+      if (action === null) {
+        x += o.groupGap;
+        continue;
+      }
       this._boxes.push({ action, x, y, w: size, h: size });
       x += size;
       if (i < o.buttons.length - 1 && o.buttons[i + 1] !== null) x += o.gap;
@@ -207,13 +227,7 @@ export class TimeNavigator implements IPrimitive {
     return null;
   }
 
-  private _button(
-    ctx: CanvasRenderingContext2D,
-    b: Box,
-    hot: boolean,
-    rc: PrimitiveRenderContext,
-    dpr: number,
-  ): void {
+  private _button(ctx: CanvasRenderingContext2D, b: Box, hot: boolean, rc: PrimitiveRenderContext, dpr: number): void {
     const o = this._opts;
     const x = b.x * dpr;
     const y = b.y * dpr;
@@ -225,8 +239,7 @@ export class TimeNavigator implements IPrimitive {
     ctx.roundRect(x, y, w, h, r);
     // An opaque plate: these sit over candles, and a translucent one leaves the
     // series showing through the glyph, which reads as a rendering fault.
-    ctx.fillStyle = hot ? mix(rc.theme.background, rc.theme.axisText, 0.28)
-      : mix(rc.theme.background, rc.theme.axisText, 0.12);
+    ctx.fillStyle = hot ? mix(rc.theme.background, rc.theme.axisText, 0.28) : mix(rc.theme.background, rc.theme.axisText, 0.12);
     ctx.fill();
     ctx.strokeStyle = withAlpha(rc.theme.axisLine, hot ? 1 : 0.8);
     ctx.lineWidth = Math.max(1, Math.round(dpr));
@@ -239,15 +252,18 @@ export class TimeNavigator implements IPrimitive {
     ctx.lineJoin = 'round';
     const cx = x + w / 2;
     const cy = y + h / 2;
-    const g = Math.min(w, h) * 0.22;   // half-extent of the glyph
+    const g = Math.min(w, h) * 0.22; // half-extent of the glyph
     ctx.beginPath();
     switch (b.action) {
       case 'zoomOut':
-        ctx.moveTo(cx - g, cy); ctx.lineTo(cx + g, cy);
+        ctx.moveTo(cx - g, cy);
+        ctx.lineTo(cx + g, cy);
         break;
       case 'zoomIn':
-        ctx.moveTo(cx - g, cy); ctx.lineTo(cx + g, cy);
-        ctx.moveTo(cx, cy - g); ctx.lineTo(cx, cy + g);
+        ctx.moveTo(cx - g, cy);
+        ctx.lineTo(cx + g, cy);
+        ctx.moveTo(cx, cy - g);
+        ctx.lineTo(cx, cy + g);
         break;
       case 'resetScale': {
         const tip = g * Math.SQRT1_2;
@@ -258,21 +274,20 @@ export class TimeNavigator implements IPrimitive {
         break;
       }
       case 'panLeftBar':
-        ctx.moveTo(cx + g * 0.55, cy - g); ctx.lineTo(cx - g * 0.5, cy); ctx.lineTo(cx + g * 0.55, cy + g);
+        ctx.moveTo(cx + g * 0.55, cy - g);
+        ctx.lineTo(cx - g * 0.5, cy);
+        ctx.lineTo(cx + g * 0.55, cy + g);
         break;
       case 'panRightBar':
-        ctx.moveTo(cx - g * 0.55, cy - g); ctx.lineTo(cx + g * 0.5, cy); ctx.lineTo(cx - g * 0.55, cy + g);
+        ctx.moveTo(cx - g * 0.55, cy - g);
+        ctx.lineTo(cx + g * 0.5, cy);
+        ctx.lineTo(cx - g * 0.55, cy + g);
         break;
     }
     ctx.stroke();
   }
 
-  private _tooltip(
-    ctx: CanvasRenderingContext2D,
-    action: TimeNavigatorAction,
-    rc: PrimitiveRenderContext,
-    dpr: number,
-  ): void {
+  private _tooltip(ctx: CanvasRenderingContext2D, action: TimeNavigatorAction, rc: PrimitiveRenderContext, dpr: number): void {
     const o = this._opts;
     const box = this._boxes.find((b) => b.action === action);
     if (box === undefined) return;

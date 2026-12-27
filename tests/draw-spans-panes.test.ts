@@ -14,9 +14,12 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument } from './helpers
 beforeAll(ensureWindowGlobal);
 beforeAll(() => {
   registerIndicator({
-    id: 'spans-osc', name: 'Spans oscillator', placement: 'pane', inputs: [],
+    id: 'spans-osc',
+    name: 'Spans oscillator',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'v', title: 'Value', type: 'line' }],
-    calc: b => ({ v: b.map(x => x.close - x.open) }),
+    calc: (b) => ({ v: b.map((x) => x.close - x.open) }),
   });
 });
 
@@ -25,13 +28,22 @@ const bars = (n = 40): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 
 const at = (tool: string, paneIndex: number, price = 100): DrawingInput => ({ tool, paneIndex, style: {}, points: [{ time: T0 + 10 * 60, price }] });
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(): Widget {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars());
@@ -46,7 +58,7 @@ function painted(w: Widget): Record<number, string[]> {
   const layers = (w.draw as unknown as { _layerSet: { _layers: Map<number, { bottom: unknown; top: unknown }> } })._layerSet._layers;
   const out: Record<number, string[]> = {};
   for (const [pane, l] of layers) {
-    const ids = [l.bottom, l.top].flatMap(layer => (layer as { _drawings: { id: string }[] })._drawings.map(d => d.id));
+    const ids = [l.bottom, l.top].flatMap((layer) => (layer as { _drawings: { id: string }[] })._drawings.map((d) => d.id));
     out[pane] = ids.sort();
   }
   return out;
@@ -78,11 +90,18 @@ describe('drawings that span panes', () => {
   });
 
   it('puts the handle in the middle of every pane, whatever the anchor price reads there', () => {
-    const rc = (height: number) => ({
-      plotWidth: 800, plotHeight: height, dpr: 1, priceAxisWidth: 60, theme: darkTheme,
-      priceScale: { priceToY: (p: number) => 400 - p }, timeScale: { indexToX: (i: number) => i * 10 },
-      dataLayer: { timeToIndexFloat: () => 12 }, bars: () => [],
-    }) as never;
+    const rc = (height: number) =>
+      ({
+        plotWidth: 800,
+        plotHeight: height,
+        dpr: 1,
+        priceAxisWidth: 60,
+        theme: darkTheme,
+        priceScale: { priceToY: (p: number) => 400 - p },
+        timeScale: { indexToX: (i: number) => i * 10 },
+        dataLayer: { timeToIndexFloat: () => 12 },
+        bars: () => [],
+      }) as never;
     const line = { id: 'v', tool: 'vertical-line', paneIndex: 0, zIndex: 0, style: {}, points: [{ time: T0, price: 380 }] };
     expect(projectAnchors(rc(400), line)).toEqual([expect.objectContaining({ x: 120, y: 200 })]);
     // Another pane, whose scale would put the price far off its plot.

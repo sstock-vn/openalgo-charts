@@ -1,14 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Chart } from '../src/core/chart';
 import type { Bar } from '../src/model/bar';
-import { registerIndicator, sourceValues, type IndicatorAttachContext, type IndicatorDescriptor, type IndicatorStudySource } from '../src/model/indicator-registry';
+import {
+  registerIndicator,
+  sourceValues,
+  type IndicatorAttachContext,
+  type IndicatorDescriptor,
+  type IndicatorStudySource,
+} from '../src/model/indicator-registry';
 import { SMA } from '../src/indicators/trend';
 import { fakeDocument } from './helpers/fake-dom';
 
 registerIndicator(SMA);
 const charts: Chart[] = [];
 let sequence = 0;
-afterEach(() => charts.splice(0).forEach(chart => chart.destroy()));
+afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 const bar = (time: number, close: number): Bar => ({ time, open: close, high: close + 1, low: close - 1, close });
 const reference = (instanceId: string, plotKey = 'ma') => ({ kind: 'indicator' as const, instanceId, plotKey });
 
@@ -17,10 +23,18 @@ function mount() {
   const pending = new Map<number, () => void>();
   let handle = 0;
   const chart = new Chart(document.createElement('div'), {
-    document, timezone: 'Etc/UTC', pixelRatio: () => 1, shortcuts: false,
+    document,
+    timezone: 'Etc/UTC',
+    pixelRatio: () => 1,
+    shortcuts: false,
     raf: {
-      schedule: callback => { pending.set(++handle, callback); return handle; },
-      cancel: id => { pending.delete(id); },
+      schedule: (callback) => {
+        pending.set(++handle, callback);
+        return handle;
+      },
+      cancel: (id) => {
+        pending.delete(id);
+      },
     },
   });
   charts.push(chart);
@@ -78,14 +92,24 @@ describe('native dependent study inputs', () => {
   it('calculates a diamond once per node while retaining adversarial display order', () => {
     const h = mount();
     const calls: string[] = [];
-    const rootId = descriptor({ calc: (...args) => { calls.push('root'); return SMA.calc(...args); } });
-    const scale = (label: string, multiplier: number): string => descriptor({
-      inputs: [{ key: 'source', type: 'source', label: 'Source', default: 'close', allowStudyOutputs: true }],
-      calc: (bars, settings, _store, context) => {
-        calls.push(label);
-        return { ma: sourceValues(bars, settings.source as IndicatorStudySource, context).map(value => value !== null && Number.isFinite(value) ? value * multiplier : null) };
+    const rootId = descriptor({
+      calc: (...args) => {
+        calls.push('root');
+        return SMA.calc(...args);
       },
     });
+    const scale = (label: string, multiplier: number): string =>
+      descriptor({
+        inputs: [{ key: 'source', type: 'source', label: 'Source', default: 'close', allowStudyOutputs: true }],
+        calc: (bars, settings, _store, context) => {
+          calls.push(label);
+          return {
+            ma: sourceValues(bars, settings.source as IndicatorStudySource, context).map((value) =>
+              value !== null && Number.isFinite(value) ? value * multiplier : null,
+            ),
+          };
+        },
+      });
     const sumId = descriptor({
       inputs: [
         { key: 'left', type: 'source', label: 'Left', default: 'close', allowStudyOutputs: true },
@@ -95,10 +119,12 @@ describe('native dependent study inputs', () => {
         calls.push('sum');
         const left = sourceValues(bars, settings.left as IndicatorStudySource, context);
         const right = sourceValues(bars, settings.right as IndicatorStudySource, context);
-        return { ma: left.map((value, i) => {
-          const other = right[i];
-          return value !== null && other !== null && Number.isFinite(value) && Number.isFinite(other) ? value + other : null;
-        }) };
+        return {
+          ma: left.map((value, i) => {
+            const other = right[i];
+            return value !== null && other !== null && Number.isFinite(value) && Number.isFinite(other) ? value + other : null;
+          }),
+        };
       },
     });
     const root = h.chart.addIndicator(rootId, { length: 1 });
@@ -108,19 +134,19 @@ describe('native dependent study inputs', () => {
     for (let i = 0; i < 3; i++) expect(h.chart.reorderIndicator(root.id, 1)).toBe(true);
     for (let i = 0; i < 2; i++) expect(h.chart.reorderIndicator(sum.id, -1)).toBe(true);
     const display = [sum.id, left.id, right.id, root.id];
-    expect(h.chart.indicators().map(item => item.id)).toEqual(display);
+    expect(h.chart.indicators().map((item) => item.id)).toEqual(display);
     calls.length = 0;
     h.source.update(bar(180, 9));
     expect(calls).toEqual([]);
     expect(sum.values().ma).toEqual([5, 15, 25, 45]);
     expect(calls).toEqual(['root', 'left', 'right', 'sum']);
-    expect(h.chart.indicators().map(item => item.id)).toEqual(display);
+    expect(h.chart.indicators().map((item) => item.id)).toEqual(display);
     expect(calls).toHaveLength(4);
   });
 
   it('reads bar-aligned values from a hidden displaced plot on another pane and scale', () => {
     const h = mount();
-    const id = descriptor({ placement: 'pane', plots: SMA.plots.map(plot => ({ ...plot, offset: 2 })) });
+    const id = descriptor({ placement: 'pane', plots: SMA.plots.map((plot) => ({ ...plot, offset: 2 })) });
     const producer = h.chart.addIndicator(id, { length: 2 }, { priceScaleId: 'left' });
     producer.setVisible(false);
     const consumer = h.chart.addIndicator('sma', { length: 2, source: reference(producer.id) });
@@ -141,7 +167,12 @@ describe('native dependent study inputs', () => {
   it('uses a full downstream pass when its producer has only a full calculation', () => {
     const h = mount();
     let tails = 0;
-    const id = descriptor({ calcTail: () => { tails++; return null; } });
+    const id = descriptor({
+      calcTail: () => {
+        tails++;
+        return null;
+      },
+    });
     // The built-in average has a tail of its own and a spread of it does not,
     // so the producer here is a spread.
     const producer = h.chart.addIndicator(descriptor(), { length: 2 });
@@ -179,7 +210,10 @@ describe('native dependent study inputs', () => {
     const h = mount();
     const id = descriptor({
       inputs: [...SMA.inputs, { key: 'broken', type: 'boolean', label: 'Broken', default: false }],
-      calc: (...args) => { if (args[1].broken) throw new Error('Producer calculation failed'); return SMA.calc(...args); },
+      calc: (...args) => {
+        if (args[1].broken) throw new Error('Producer calculation failed');
+        return SMA.calc(...args);
+      },
     });
     const alertId = descriptor({ alerts: [{ id: 'available', title: 'Available', frequency: 'everyUpdate', when: () => true }] });
     const producer = h.chart.addIndicator(id, { length: 2 });
@@ -188,7 +222,7 @@ describe('native dependent study inputs', () => {
     descendant.values();
     const oldDrawing = producer.series('ma')!.getData();
     const events: unknown[] = [];
-    h.chart.on('indicator:alert', event => events.push(event));
+    h.chart.on('indicator:alert', (event) => events.push(event));
     producer.setSettings({ broken: true });
     expect(producer.series('ma')!.getData()).toEqual(oldDrawing);
     expect(consumer.values().ma).toEqual([null, null, null, null]);
@@ -205,18 +239,29 @@ describe('native dependent study inputs', () => {
     expect(events).toEqual([]);
   });
 
-  it.each(['self', 'cycle'] as const)('rejects a %s link before changing settings, styles or subscriptions', kind => {
+  it.each(['self', 'cycle'] as const)('rejects a %s link before changing settings, styles or subscriptions', (kind) => {
     const h = mount();
     const lifecycle: string[] = [];
-    const id = descriptor({ attach: () => { lifecycle.push('attach'); return () => { lifecycle.push('detach'); }; } });
+    const id = descriptor({
+      attach: () => {
+        lifecycle.push('attach');
+        return () => {
+          lifecycle.push('detach');
+        };
+      },
+    });
     const producer = h.chart.addIndicator(id, { length: 2 });
     const consumer = h.chart.addIndicator('sma', { length: 2, source: reference(producer.id) });
     consumer.values();
     const settings = producer.settings();
     const series = producer.series('ma');
-    expect(() => producer.setSettings({
-      source: reference(kind === 'self' ? producer.id : consumer.id), 'ma:color': '#ff0000', length: 3,
-    })).toThrow();
+    expect(() =>
+      producer.setSettings({
+        source: reference(kind === 'self' ? producer.id : consumer.id),
+        'ma:color': '#ff0000',
+        length: 3,
+      }),
+    ).toThrow();
     expect(producer.settings()).toEqual(settings);
     expect(producer.series('ma')).toBe(series);
     expect(lifecycle).toEqual(['attach']);
@@ -236,7 +281,7 @@ describe('native dependent study inputs', () => {
   it('requires the descriptor source input to opt into study outputs', () => {
     const h = mount();
     const producer = h.chart.addIndicator('sma', { length: 2 });
-    const id = descriptor({ inputs: SMA.inputs.map(input => input.type === 'source' ? { ...input, allowStudyOutputs: false } : input) });
+    const id = descriptor({ inputs: SMA.inputs.map((input) => (input.type === 'source' ? { ...input, allowStudyOutputs: false } : input)) });
     const consumer = h.chart.addIndicator(id, { length: 2 });
     const settings = consumer.settings();
     expect(() => consumer.setSettings({ source: reference(producer.id) })).toThrow();
@@ -265,15 +310,17 @@ describe('native dependent study inputs', () => {
     const h = mount();
     let attachment!: IndicatorAttachContext;
     const id = descriptor({
-      calc: (bars, _settings, store) => ({ ma: bars.map(item => item.close * Number(store.factor ?? 1)) }),
-      attach: context => { attachment = context; },
+      calc: (bars, _settings, store) => ({ ma: bars.map((item) => item.close * Number(store.factor ?? 1)) }),
+      attach: (context) => {
+        attachment = context;
+      },
     });
     const consumerId = descriptor({ alerts: [{ id: 'live', title: 'Live', frequency: 'everyUpdate', when: () => true }] });
     const producer = h.chart.addIndicator(id);
     const consumer = h.chart.addIndicator(consumerId, { length: 2, source: reference(producer.id) });
     consumer.values();
     const events: unknown[] = [];
-    h.chart.on('indicator:alert', event => events.push(event));
+    h.chart.on('indicator:alert', (event) => events.push(event));
     attachment.store.factor = 10;
     attachment.requestRecompute();
     expect(consumer.values().ma).toEqual([null, 20, 40, 60]);
@@ -290,9 +337,12 @@ describe('native dependent study inputs', () => {
         { key: 'candles', title: 'Candles', type: 'candlestick', ohlc: { open: 'o', high: 'h', low: 'l', close: 'c' } },
         { key: 'scalar', title: 'Scalar', type: 'line' },
       ],
-      calc: bars => ({
-        o: bars.map(item => item.open), h: bars.map(item => item.high), l: bars.map(item => item.low),
-        c: bars.map(item => item.close), scalar: bars.map(item => item.close),
+      calc: (bars) => ({
+        o: bars.map((item) => item.open),
+        h: bars.map((item) => item.high),
+        l: bars.map((item) => item.low),
+        c: bars.map((item) => item.close),
+        scalar: bars.map((item) => item.close),
       }),
     });
     const producer = h.chart.addIndicator(id);
@@ -303,20 +353,42 @@ describe('native dependent study inputs', () => {
     expect(consumer.values().ma).toEqual([null, 2, 4, 6]);
   });
 
-  it.each(['calc', 'alert'] as const)('withholds a stale descendant snapshot when a consumer %s changes the producer', stage => {
+  it.each(['calc', 'alert'] as const)('withholds a stale descendant snapshot when a consumer %s changes the producer', (stage) => {
     const h = mount();
     let mutate = (): void => {};
     const producer = h.chart.addIndicator('sma', { length: 2 });
     const consumerId = descriptor({
-      calc: (...args) => { if (stage === 'calc') mutate(); return SMA.calc(...args); },
-      alerts: [{ id: 'change', title: 'Change', frequency: 'everyUpdate', when: () => { if (stage === 'alert') mutate(); return true; } }],
+      calc: (...args) => {
+        if (stage === 'calc') mutate();
+        return SMA.calc(...args);
+      },
+      alerts: [
+        {
+          id: 'change',
+          title: 'Change',
+          frequency: 'everyUpdate',
+          when: () => {
+            if (stage === 'alert') mutate();
+            return true;
+          },
+        },
+      ],
     });
     const consumer = h.chart.addIndicator(consumerId, { length: 2, source: reference(producer.id) });
     let descendantCalls = 0;
-    const descendantId = descriptor({ calc: (...args) => { descendantCalls++; return SMA.calc(...args); } });
+    const descendantId = descriptor({
+      calc: (...args) => {
+        descendantCalls++;
+        return SMA.calc(...args);
+      },
+    });
     const descendant = h.chart.addIndicator(descendantId, { length: 1, source: reference(consumer.id) });
-    descendant.values(); descendantCalls = 0;
-    mutate = () => { mutate = () => {}; producer.setSettings({ length: 1 }); };
+    descendant.values();
+    descendantCalls = 0;
+    mutate = () => {
+      mutate = () => {};
+      producer.setSettings({ length: 1 });
+    };
     h.source.update(bar(180, 9));
     expect(descendant.values().ma).toEqual([null, null, null, null]);
     expect(descendantCalls).toBe(0);
@@ -331,8 +403,11 @@ describe('native dependent study inputs', () => {
     let producerTails = 0;
     let consumerTails = 0;
     const producerId = descriptor({
-      calc: bars => ({ ma: bars.map(item => item.close) }),
-      calcTail: (bars, _settings, from) => { producerTails++; return { ma: bars.slice(from).map(item => item.close) }; },
+      calc: (bars) => ({ ma: bars.map((item) => item.close) }),
+      calcTail: (bars, _settings, from) => {
+        producerTails++;
+        return { ma: bars.slice(from).map((item) => item.close) };
+      },
     });
     const consumerId = descriptor({
       calcTail: (bars, settings, from, _previous, _store, context) => {
@@ -345,7 +420,8 @@ describe('native dependent study inputs', () => {
     h.source.update(bar(180, 9));
     expect(consumer.values().ma).toEqual([1, 3, 5, 9]);
     expect([producerTails, consumerTails]).toEqual([1, 1]);
-    h.source.update(bar(60, 30)); h.source.update(bar(180, 11));
+    h.source.update(bar(60, 30));
+    h.source.update(bar(180, 11));
     expect(consumer.values().ma).toEqual([1, 30, 5, 11]);
     expect([producerTails, consumerTails]).toEqual([1, 1]);
   });
@@ -366,7 +442,7 @@ describe('native dependent study inputs', () => {
     const h = mount();
     const id = descriptor({
       inputs: [{ key: 'short', type: 'boolean', label: 'Short', default: true }],
-      calc: (bars, settings) => ({ ma: (settings.short ? bars.slice(1) : bars).map(item => item.close) }),
+      calc: (bars, settings) => ({ ma: (settings.short ? bars.slice(1) : bars).map((item) => item.close) }),
     });
     const producer = h.chart.addIndicator(id);
     const consumer = h.chart.addIndicator('sma', { length: 2, source: reference(producer.id) });
@@ -384,11 +460,11 @@ describe('native dependent study inputs', () => {
     const producer = h.chart.addIndicator(producerId, { length: 2 });
     const consumer = h.chart.addIndicator(consumerId, { length: 2, source: reference(producer.id) });
     consumer.values();
-    expect(h.source.getData().map(item => item.color)).toEqual(new Array(4).fill('#00ff00'));
+    expect(h.source.getData().map((item) => item.color)).toEqual(new Array(4).fill('#00ff00'));
     expect(h.chart.reorderIndicator(consumer.id, -1)).toBe(true);
     h.source.update(bar(180, 9));
     expect(consumer.values().ma).toEqual([null, null, 3, 5.5]);
-    expect(h.chart.indicators().map(item => item.id)).toEqual([consumer.id, producer.id]);
-    expect(h.source.getData().map(item => item.color)).toEqual(new Array(4).fill('#ff0000'));
+    expect(h.chart.indicators().map((item) => item.id)).toEqual([consumer.id, producer.id]);
+    expect(h.source.getData().map((item) => item.color)).toEqual(new Array(4).fill('#ff0000'));
   });
 });

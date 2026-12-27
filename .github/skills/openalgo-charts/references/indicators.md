@@ -90,7 +90,7 @@ import '@sstock/charts/indicators'; // side effect: registers all 113 built-ins
 - `getIndicator(id)` throws for an unregistered id, with a message naming the id and pointing at the missing `'@sstock/charts/indicators'` import. `chart.addIndicator` calls it, so guard user-supplied ids with `hasIndicator(id)`.
 - `registeredIndicators()` reflects what has been registered *so far*. Read it after the tier import.
 
-**A tier must import the registry from the package entry (`'@sstock/charts'`), never a deep path.** Each tier is its own rollup bundle with `@sstock/charts` marked external (`rollup.config.js`, `tierExternal`). A deep import is *inlined* instead (a second, private `Map`), so the tier registers into a registry `createChart` never reads. This applies to any tier bundle you build yourself.
+**A tier must import the registry from the package entry (`'@sstock/charts'`), never a deep path.** Each tier is its own bundle with `@sstock/charts` kept external (`scripts/build.mjs`, `siblingTiers`). A deep import is *inlined* instead (a second, private `Map`), so the tier registers into a registry `createChart` never reads. This applies to any tier bundle you build yourself.
 
 ## The 113 built-ins
 

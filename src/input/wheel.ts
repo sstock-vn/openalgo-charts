@@ -11,5 +11,5 @@ export function wheelPixels(event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'delta
 
 /** Preserve the established 100 px mouse notch while allowing finer trackpad input. */
 export function wheelLogFactor(delta: number): number {
-  return Math.max(-2, Math.min(2, -delta * Math.log(1.1) / 100));
+  return Math.max(-2, Math.min(2, (-delta * Math.log(1.1)) / 100));
 }

@@ -29,7 +29,12 @@ export type WidgetThemeName = 'dark' | 'light';
 /** Property name (with the prefix) to value. */
 export type WidgetTokens = Readonly<Record<string, string>>;
 
-export interface Rgba { r: number; g: number; b: number; a: number }
+export interface Rgba {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -45,7 +50,10 @@ export function parseColor(input: string): Rgba | null {
   if (hex !== null) {
     const h = hex[1]!; // the group is not optional, so any match fills it
     if (h.length === 3 || h.length === 4) {
-      const wide = h.split('').map((c) => c + c).join('');
+      const wide = h
+        .split('')
+        .map((c) => c + c)
+        .join('');
       return parseColor('#' + wide);
     }
     if (h.length !== 6 && h.length !== 8) return null;
@@ -67,7 +75,10 @@ export function parseColor(input: string): Rgba | null {
   return null;
 }
 
-const hex2 = (v: number): string => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0');
+const hex2 = (v: number): string =>
+  Math.round(Math.max(0, Math.min(255, v)))
+    .toString(16)
+    .padStart(2, '0');
 
 /** Serialise: opaque colours as `#rrggbb`, translucent ones as `rgba()`. */
 export function formatColor(c: Rgba): string {
@@ -114,7 +125,8 @@ export function readableOn(color: string, surfaces: readonly string[], pole: str
   // Twenty halvings resolve the blend far below one step of an 8-bit channel.
   for (let i = 0; i < 20; i++) {
     const mid = (lo + hi) / 2;
-    if (passes(mix(color, pole, mid))) hi = mid; else lo = mid;
+    if (passes(mix(color, pole, mid))) hi = mid;
+    else lo = mid;
   }
   // The blend rounds to whole channels, which can land a hair under the line.
   for (let t = hi; t <= 1; t += 1 / 256) {

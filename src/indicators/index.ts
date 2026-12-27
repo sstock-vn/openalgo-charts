@@ -18,7 +18,7 @@
  *
  * `registerIndicator` is imported from the package specifier
  * `'@sstock/charts'`, never a relative path: each tier is its own bundle, and
- * rollup.config.js (`tierExternal`) leaves only the package specifiers
+ * scripts/build.mjs (`siblingTiers`) leaves only the package specifiers
  * external, so a relative import of `../index` or of the registry module
  * would inline a second copy of the registry and `chart.addIndicator` would
  * never find what this tier registers.
@@ -54,10 +54,29 @@ export type { TimeframeOptions } from './timeframe';
 
 /** Every built-in descriptor, in picker order. */
 export const BUILTIN_INDICATORS: readonly IndicatorDescriptor[] = [
-  SMA, EMA, WMA, VWAP, BOLLINGER, SUPERTREND, HALFTREND, PARABOLIC_SAR, ICHIMOKU,
-  RSI, MACD, STOCHASTIC, ADX, CCI, MFI, ATR, WILLIAMS_VIX_FIX,
-  VOLUME, OBV, ADL,
-  OPEN_INTEREST, OPEN_INTEREST_CHANGE, OPEN_INTEREST_BUILDUP,
+  SMA,
+  EMA,
+  WMA,
+  VWAP,
+  BOLLINGER,
+  SUPERTREND,
+  HALFTREND,
+  PARABOLIC_SAR,
+  ICHIMOKU,
+  RSI,
+  MACD,
+  STOCHASTIC,
+  ADX,
+  CCI,
+  MFI,
+  ATR,
+  WILLIAMS_VIX_FIX,
+  VOLUME,
+  OBV,
+  ADL,
+  OPEN_INTEREST,
+  OPEN_INTEREST_CHANGE,
+  OPEN_INTEREST_BUILDUP,
   ...OVERLAY_INDICATORS,
   ...OSCILLATOR_INDICATORS,
   ...VOLATILITY_INDICATORS,
@@ -114,31 +133,58 @@ export { sma, wma, rma, stdev, highest, lowest, nulls } from './calc';
 // pulls these out of this bundle, so exporting them adds names and no code, and
 // it is what lets a custom indicator port a study instead of re-deriving it.
 export {
-  smaSeededEma, change, roc, dev, percentRank, alma, vwma,
-  highestBars, lowestBars, rollingSum, cumulative, linreg, swma, stoch,
-  percentileNearestRank, correlation, cci, pivotHigh, pivotLow,
-  barsSince, valueWhen,
+  smaSeededEma,
+  change,
+  roc,
+  dev,
+  percentRank,
+  alma,
+  vwma,
+  highestBars,
+  lowestBars,
+  rollingSum,
+  cumulative,
+  linreg,
+  swma,
+  stoch,
+  percentileNearestRank,
+  correlation,
+  cci,
+  pivotHigh,
+  pivotLow,
+  barsSince,
+  valueWhen,
 } from './calc';
-export {
-  createTier2Indicator,
-  type Tier2Descriptor,
-  type Tier2Context,
-  type Tier2Point,
-} from './external';
+export { createTier2Indicator, type Tier2Descriptor, type Tier2Context, type Tier2Point } from './external';
 export { securitySeries, securityExpression, type SecuritySeries, type SecurityOptions, type SecurityExpressionOptions } from './security';
 export { withTimeframe } from './timeframe';
 export {
-  rollingMedian, rollingMode, rollingVariance, rollingRange, percentileLinear,
-  rankCorrelation, centerOfGravity, runningMin, runningMax,
-  crossesAbove, crossesBelow, crosses, rising, falling,
-  type NumericalWindowOptions, type RollingVarianceOptions,
+  rollingMedian,
+  rollingMode,
+  rollingVariance,
+  rollingRange,
+  percentileLinear,
+  rankCorrelation,
+  centerOfGravity,
+  runningMin,
+  runningMax,
+  crossesAbove,
+  crossesBelow,
+  crosses,
+  rising,
+  falling,
+  type NumericalWindowOptions,
+  type RollingVarianceOptions,
 } from './statistics';
 export {
-  alignRequestedExpression, requestedIntrabars,
-  type RequestedBarsSnapshot, type RequestedExpression, type RequestedAlignmentOptions,
-  type RequestedTimeWindow, type RequestedIntrabarOptions, type RequestedIntrabarValues,
+  alignRequestedExpression,
+  requestedIntrabars,
+  type RequestedBarsSnapshot,
+  type RequestedExpression,
+  type RequestedAlignmentOptions,
+  type RequestedTimeWindow,
+  type RequestedIntrabarOptions,
+  type RequestedIntrabarValues,
 } from './requested-context';
-export {
-  createRequestedIndicator, type RequestedIndicatorDescriptor, type RequestedIndicatorContext,
-} from './requested-indicator';
+export { createRequestedIndicator, type RequestedIndicatorDescriptor, type RequestedIndicatorContext } from './requested-indicator';
 export { inheritedDataVariant } from './inherited-variant';

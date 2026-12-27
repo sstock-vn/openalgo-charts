@@ -41,7 +41,13 @@ function makeChart(ratio = 1): Chart {
     document: fakeDocument(),
     pixelRatio: () => ratio,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(W, H);
   return chart;
@@ -56,13 +62,20 @@ function loaded(ratio = 1): { chart: Chart; data: Bar[] } {
   const chart = makeChart(ratio);
   const data = bars(120);
   chart.addSeries('candlestick').setData(data);
-  chart.addSeries('histogram', { paneIndex: 1 }).setData(data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })));
+  chart
+    .addSeries('histogram', { paneIndex: 1 })
+    .setData(data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })));
   chart.addSeries('area', { style: { color: '#2962ff' } }).setData(data.map((b) => ({ time: b.time, value: b.close - 3 })));
   chart.addPriceLine({ id: 'sl', price: 101, color: '#ef5350', lineStyle: 'dashed', label: 'SL' });
   const draw = new DrawingController(chart);
   draw.add({
-    tool: 'rectangle', paneIndex: 0, style: {},
-    points: [{ time: data[20].time, price: 98 }, { time: data[60].time, price: 104 }],
+    tool: 'rectangle',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: data[20].time, price: 98 },
+      { time: data[60].time, price: 104 },
+    ],
   });
   return { chart, data };
 }
@@ -81,10 +94,17 @@ function recordedOps(chart: Chart): Set<string> {
 /** A render context equal to the chart's own, for painting a pane by hand. */
 function renderContext(chart: Chart, showTimeAxis: boolean): PaneRenderContext {
   return {
-    timeScale: chart.timeScale, dataLayer: chart.dataLayer, dpr: 1,
-    priceAxisWidth: 56, timeAxisHeight: 22, showTimeAxis,
-    conflate: false, conflationFactor: 1, theme: chart.theme(),
-    showVertGrid: true, showHorzGrid: true,
+    timeScale: chart.timeScale,
+    dataLayer: chart.dataLayer,
+    dpr: 1,
+    priceAxisWidth: 56,
+    timeAxisHeight: 22,
+    showTimeAxis,
+    conflate: false,
+    conflationFactor: 1,
+    theme: chart.theme(),
+    showVertGrid: true,
+    showHorzGrid: true,
   };
 }
 
@@ -111,7 +131,19 @@ describe('chart.exportSVG', () => {
     const { chart } = loaded();
     const types = recordedOps(chart);
     // The reference chart really does exercise the set the export exists for.
-    for (const t of ['fillRect', 'fillText', 'moveTo', 'lineTo', 'stroke', 'fill', 'clip', 'setLineDash', 'createLinearGradient', 'save', 'restore']) {
+    for (const t of [
+      'fillRect',
+      'fillText',
+      'moveTo',
+      'lineTo',
+      'stroke',
+      'fill',
+      'clip',
+      'setLineDash',
+      'createLinearGradient',
+      'save',
+      'restore',
+    ]) {
       expect(types.has(t), `reference chart emits ${t}`).toBe(true);
     }
     // `setTransform` and `clearRect` come from `clearBitmap`, which sizes the
@@ -132,7 +164,10 @@ describe('chart.exportSVG', () => {
     for (let i = 0; i < panes.length; i++) {
       const ctx = renderContext(chart, i === panes.length - 1);
       panes[i].autoscale(ctx);
-      expect(() => { panes[i].paintBase(ctx, g); panes[i].paintTop(null, ctx, g); }).not.toThrow();
+      expect(() => {
+        panes[i].paintBase(ctx, g);
+        panes[i].paintTop(null, ctx, g);
+      }).not.toThrow();
     }
     expect(strict.unsupported).toEqual([]);
     const out = strict.toString();
@@ -227,7 +262,9 @@ describe('chart.exportSVG', () => {
   it('exports at a requested size and leaves the live layout untouched', () => {
     const { chart } = loaded();
     let resizes = 0;
-    chart.on('resize', () => { resizes++; });
+    chart.on('resize', () => {
+      resizes++;
+    });
     const scale = chart.panes()[0].priceScale;
     const liveHeight = scale.height;
     const liveWidth = chart.timeScale.width;
@@ -295,12 +332,22 @@ describe('SvgContext', () => {
 
   it('exports a clipped smooth path with huge finite anchors and controls', () => {
     const primitive = new IndicatorDrawings();
-    primitive.setItems([{
-      kind: 'polyline', curve: 'smooth',
-      points: [{ time: 0, price: -1e307 }, { time: 60, price: 60 }, { time: 120, price: 1e307 }],
-    }]);
+    primitive.setItems([
+      {
+        kind: 'polyline',
+        curve: 'smooth',
+        points: [
+          { time: 0, price: -1e307 },
+          { time: 60, price: 60 },
+          { time: 120, price: 1e307 },
+        ],
+      },
+    ]);
     const rc = {
-      dpr: 1, plotWidth: 240, plotHeight: 180, theme: { axisText: '#fff' },
+      dpr: 1,
+      plotWidth: 240,
+      plotHeight: 180,
+      theme: { axisText: '#fff' },
       timeScale: { indexToX: (n: number) => n },
       dataLayer: { timeToIndexFloat: (n: number) => n },
       priceScale: { priceToY: (n: number) => n },
@@ -338,7 +385,9 @@ describe('SvgContext', () => {
     c.moveTo(0, 0.5);
     c.lineTo(10, 0.5);
     c.stroke();
-    expect(body(c)).toBe('<path d="M0 0.5L10 0.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 2" opacity="0.5"/>');
+    expect(body(c)).toBe(
+      '<path d="M0 0.5L10 0.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 2" opacity="0.5"/>',
+    );
     expect(c.getLineDash()).toEqual([4, 2]);
   });
 
@@ -347,16 +396,25 @@ describe('SvgContext', () => {
     c.setLineDash([6, 4]);
     c.save();
     c.lineDashOffset = 7.25;
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(10, 0); c.stroke();
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(10, 0);
+    c.stroke();
     c.restore();
-    c.beginPath(); c.moveTo(0, 1); c.lineTo(10, 1); c.stroke();
+    c.beginPath();
+    c.moveTo(0, 1);
+    c.lineTo(10, 1);
+    c.stroke();
     expect(c.lineDashOffset).toBe(0);
     const paths = body(c).split('/>');
     expect(paths[0]).toContain('stroke-dasharray="6 4" stroke-dashoffset="7.25"');
     expect(paths[1]).not.toContain('stroke-dashoffset');
     const solid = new SvgContext(10, 10);
     solid.lineDashOffset = 3;
-    solid.beginPath(); solid.moveTo(0, 0); solid.lineTo(1, 1); solid.stroke();
+    solid.beginPath();
+    solid.moveTo(0, 0);
+    solid.lineTo(1, 1);
+    solid.stroke();
     expect(body(solid)).not.toContain('stroke-dashoffset');
   });
 
@@ -364,47 +422,72 @@ describe('SvgContext', () => {
     const c = new SvgContext(10, 10);
     c.setLineDash([4, 2]);
     c.setLineDash([]);
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(1, 1); c.stroke();
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(1, 1);
+    c.stroke();
     expect(body(c)).not.toContain('stroke-dasharray');
   });
 
   it('draws a full circle as two arcs and a partial arc with the right flags', () => {
     const c = new SvgContext(20, 20);
-    c.beginPath(); c.arc(10, 10, 5, 0, Math.PI * 2); c.fill();
+    c.beginPath();
+    c.arc(10, 10, 5, 0, Math.PI * 2);
+    c.fill();
     expect(body(c)).toBe('<path d="M15 10A5 5 0 0 1 5 10A5 5 0 0 1 15 10" fill="#000"/>');
     const d = new SvgContext(20, 20);
     // Anticlockwise upper half: from (1,0) back round through (0,-1) to (-1,0).
-    d.beginPath(); d.arc(0, 0, 1, 0, Math.PI, true); d.stroke();
+    d.beginPath();
+    d.arc(0, 0, 1, 0, Math.PI, true);
+    d.stroke();
     expect(body(d)).toContain('d="M1 0A1 1 0 0 0 -1 0"');
     const e = new SvgContext(20, 20);
     // Three quarters clockwise is the large arc.
-    e.beginPath(); e.arc(0, 0, 1, 0, Math.PI * 1.5); e.stroke();
+    e.beginPath();
+    e.arc(0, 0, 1, 0, Math.PI * 1.5);
+    e.stroke();
     expect(body(e)).toContain('d="M1 0A1 1 0 1 1 0 -1"');
   });
 
   it('joins an arc to the subpath in progress with a line', () => {
     const c = new SvgContext(20, 20);
-    c.beginPath(); c.moveTo(0, 0); c.arc(10, 10, 2, 0, Math.PI); c.stroke();
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(10, 10, 2, 0, Math.PI);
+    c.stroke();
     expect(body(c)).toContain('d="M0 0L12 10A2 2 0 0 1 8 10"');
   });
 
   it('writes an ellipse, a rounded rectangle and both curve kinds', () => {
     const c = new SvgContext(20, 20);
-    c.beginPath(); c.ellipse(0, 0, 2, 1, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath();
+    c.ellipse(0, 0, 2, 1, 0, 0, Math.PI * 2);
+    c.fill();
     expect(body(c)).toContain('d="M2 0A2 1 0 0 1 -2 0A2 1 0 0 1 2 0"');
     const r = new SvgContext(20, 20);
-    r.beginPath(); r.roundRect(0, 0, 10, 4, 1); r.fill();
+    r.beginPath();
+    r.roundRect(0, 0, 10, 4, 1);
+    r.fill();
     expect(body(r)).toContain('d="M1 0H9A1 1 0 0 1 10 1V3A1 1 0 0 1 9 4H1A1 1 0 0 1 0 3V1A1 1 0 0 1 1 0Z"');
     // Per-corner radii in CSS order, the left-capped half of a button pair.
     const p = new SvgContext(20, 20);
-    p.beginPath(); p.roundRect(0, 0, 10, 4, [2, 0, 0, 2]); p.fill();
+    p.beginPath();
+    p.roundRect(0, 0, 10, 4, [2, 0, 0, 2]);
+    p.fill();
     expect(body(p)).toContain('d="M2 0H10V4H2A2 2 0 0 1 0 2V2A2 2 0 0 1 2 0Z"');
     // A radius larger than the box shrinks to fit rather than folding over.
     const q = new SvgContext(20, 20);
-    q.beginPath(); q.roundRect(0, 0, 10, 4, 10); q.fill();
+    q.beginPath();
+    q.roundRect(0, 0, 10, 4, 10);
+    q.fill();
     expect(body(q)).toContain('d="M2 0H8A2 2 0 0 1 10 2V2A2 2 0 0 1 8 4H2A2 2 0 0 1 0 2V2A2 2 0 0 1 2 0Z"');
     const k = new SvgContext(20, 20);
-    k.beginPath(); k.moveTo(0, 0); k.quadraticCurveTo(1, 2, 3, 4); k.bezierCurveTo(5, 6, 7, 8, 9, 10); k.closePath(); k.stroke();
+    k.beginPath();
+    k.moveTo(0, 0);
+    k.quadraticCurveTo(1, 2, 3, 4);
+    k.bezierCurveTo(5, 6, 7, 8, 9, 10);
+    k.closePath();
+    k.stroke();
     expect(body(k)).toContain('d="M0 0Q1 2 3 4C5 6 7 8 9 10Z"');
   });
 
@@ -415,7 +498,9 @@ describe('SvgContext', () => {
     c.strokeStyle = '#456';
     c.strokeRect(0, 0, 4, 4);
     c.fillRect(0, 0, 0, 4);
-    expect(body(c)).toBe('<rect x="2" y="5" width="3" height="2" fill="#123"/><rect x="0" y="0" width="4" height="4" fill="none" stroke="#456" stroke-width="1"/>');
+    expect(body(c)).toBe(
+      '<rect x="2" y="5" width="3" height="2" fill="#123"/><rect x="0" y="0" width="4" height="4" fill="none" stroke="#456" stroke-width="1"/>',
+    );
   });
 
   it('maps text alignment, baseline and font onto the text element and escapes the content', () => {
@@ -425,13 +510,17 @@ describe('SvgContext', () => {
     c.textBaseline = 'middle';
     c.fillStyle = '#fff';
     c.fillText('a <b> & "c"', 1, 2);
-    expect(body(c)).toBe('<text x="1" y="2" font-family="system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#fff">a &lt;b&gt; &amp; &quot;c&quot;</text>');
+    expect(body(c)).toBe(
+      '<text x="1" y="2" font-family="system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#fff">a &lt;b&gt; &amp; &quot;c&quot;</text>',
+    );
     const d = new SvgContext(20, 20);
     d.font = 'italic bold 9pt Georgia';
     d.textAlign = 'right';
     d.textBaseline = 'top';
     d.fillText('x', 0, 0);
-    expect(body(d)).toBe('<text x="0" y="0" font-family="Georgia" font-size="12" font-weight="bold" font-style="italic" text-anchor="end" dominant-baseline="text-before-edge" fill="#000">x</text>');
+    expect(body(d)).toBe(
+      '<text x="0" y="0" font-family="Georgia" font-size="12" font-weight="bold" font-style="italic" text-anchor="end" dominant-baseline="text-before-edge" fill="#000">x</text>',
+    );
     const e = new SvgContext(20, 20);
     e.fillText('', 0, 0);
     expect(body(e)).toBe('');
@@ -458,8 +547,12 @@ describe('SvgContext', () => {
     g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g;
     c.fillRect(0, 0, 20, 100);
-    c.beginPath(); c.rect(0, 0, 1, 1); c.fill();
-    expect(defs(c)).toBe('<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="rgba(0,0,255,0.4)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></linearGradient>');
+    c.beginPath();
+    c.rect(0, 0, 1, 1);
+    c.fill();
+    expect(defs(c)).toBe(
+      '<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset="0" stop-color="rgba(0,0,255,0.4)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></linearGradient>',
+    );
     expect(body(c)).toBe('<rect x="0" y="0" width="20" height="100" fill="url(#g1)"/><path d="M0 0h1v1h-1Z" fill="url(#g1)"/>');
   });
 
@@ -469,27 +562,42 @@ describe('SvgContext', () => {
     c.save();
     c.fillStyle = '#222';
     c.translate(10, 20);
-    c.beginPath(); c.rect(0, 0, 5, 5); c.clip();
+    c.beginPath();
+    c.rect(0, 0, 5, 5);
+    c.clip();
     c.fillRect(0, 0, 1, 1);
     c.restore();
     c.fillRect(0, 0, 1, 1);
     expect(defs(c)).toBe('<clipPath id="c1"><path d="M0 0h5v5h-5Z"/></clipPath>');
-    expect(body(c)).toBe('<g transform="translate(10 20)"><g clip-path="url(#c1)"><rect x="0" y="0" width="1" height="1" fill="#222"/></g></g><rect x="0" y="0" width="1" height="1" fill="#111"/>');
+    expect(body(c)).toBe(
+      '<g transform="translate(10 20)"><g clip-path="url(#c1)"><rect x="0" y="0" width="1" height="1" fill="#222"/></g></g><rect x="0" y="0" width="1" height="1" fill="#111"/>',
+    );
     expect(c.fillStyle).toBe('#111');
   });
 
   it('skips identity transforms and writes scale and rotate', () => {
     const c = new SvgContext(20, 20);
-    c.save(); c.translate(0, 0); c.scale(1, 1); c.rotate(0); c.fillRect(0, 0, 1, 1); c.restore();
+    c.save();
+    c.translate(0, 0);
+    c.scale(1, 1);
+    c.rotate(0);
+    c.fillRect(0, 0, 1, 1);
+    c.restore();
     expect(body(c)).toBe('<rect x="0" y="0" width="1" height="1" fill="#000"/>');
     const d = new SvgContext(20, 20);
-    d.save(); d.scale(2, 3); d.rotate(Math.PI / 2); d.fillRect(0, 0, 1, 1); d.restore();
+    d.save();
+    d.scale(2, 3);
+    d.rotate(Math.PI / 2);
+    d.fillRect(0, 0, 1, 1);
+    d.restore();
     expect(body(d)).toBe('<g transform="scale(2 3)"><g transform="rotate(90)"><rect x="0" y="0" width="1" height="1" fill="#000"/></g></g>');
   });
 
   it('closes what is still open at serialisation time without consuming it', () => {
     const c = new SvgContext(20, 20);
-    c.save(); c.translate(1, 1); c.fillRect(0, 0, 1, 1);
+    c.save();
+    c.translate(1, 1);
+    c.fillRect(0, 0, 1, 1);
     const first = c.toString();
     expect(first.endsWith('</g></svg>')).toBe(true);
     expect(c.toString()).toBe(first);
@@ -503,11 +611,16 @@ describe('SvgContext', () => {
   it('wraps a pushGroup in one element with its clip and attributes', () => {
     const c = new SvgContext(20, 20);
     c.pushGroup({ 'data-pane': 1 }, { translate: { x: 0, y: 5.004 }, clip: { x: 0, y: 0, width: 20, height: 15 } });
-    c.save(); c.translate(2, 2); c.fillRect(0, 0, 1, 1); c.restore();
+    c.save();
+    c.translate(2, 2);
+    c.fillRect(0, 0, 1, 1);
+    c.restore();
     c.popGroup();
     c.fillRect(1, 1, 1, 1);
     expect(defs(c)).toBe('<clipPath id="c1"><rect x="0" y="0" width="20" height="15"/></clipPath>');
-    expect(body(c)).toBe('<g data-pane="1" transform="translate(0 5)" clip-path="url(#c1)"><g transform="translate(2 2)"><rect x="0" y="0" width="1" height="1" fill="#000"/></g></g><rect x="1" y="1" width="1" height="1" fill="#000"/>');
+    expect(body(c)).toBe(
+      '<g data-pane="1" transform="translate(0 5)" clip-path="url(#c1)"><g transform="translate(2 2)"><rect x="0" y="0" width="1" height="1" fill="#000"/></g></g><rect x="1" y="1" width="1" height="1" fill="#000"/>',
+    );
   });
 
   it('refuses a mismatched group or restore under strict, and mends it otherwise', () => {
@@ -535,7 +648,10 @@ describe('SvgContext', () => {
     c.fillText('x', 0, 0);
     c.globalAlpha = 1;
     c.lineWidth = 0;
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(1, 1); c.stroke();
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(1, 1);
+    c.stroke();
     expect(body(c)).toBe('');
   });
 
@@ -556,8 +672,8 @@ describe('SvgContext', () => {
     c.drawImage(img, 0, 0, 2, 2, 5, 5, 4, 4);
     expect(body(c)).toBe(
       '<image href="data:image/png;base64,AA==" x="1" y="1" width="4" height="2" preserveAspectRatio="none"/>' +
-      '<image href="data:image/png;base64,AA==" x="1" y="1" width="8" height="4" preserveAspectRatio="none"/>' +
-      '<svg x="5" y="5" width="4" height="4" viewBox="0 0 2 2" preserveAspectRatio="none"><image href="data:image/png;base64,AA==" width="4" height="2" preserveAspectRatio="none"/></svg>',
+        '<image href="data:image/png;base64,AA==" x="1" y="1" width="8" height="4" preserveAspectRatio="none"/>' +
+        '<svg x="5" y="5" width="4" height="4" viewBox="0 0 2 2" preserveAspectRatio="none"><image href="data:image/png;base64,AA==" width="4" height="2" preserveAspectRatio="none"/></svg>',
     );
     const canvas = { width: 3, height: 3, toDataURL: () => 'data:image/png;base64,BB==' } as unknown as CanvasImageSource;
     const d = new SvgContext(20, 20);

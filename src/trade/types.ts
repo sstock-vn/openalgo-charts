@@ -12,10 +12,10 @@ export type { OrderSide, OrderType };
 
 /** Lifecycle states (§9.5): the trade controller reconciles them from book snapshots, and the order engine moves them as it writes. */
 export type OrderStatus =
-  | 'pending'   // submitted, not yet acknowledged
-  | 'working'   // live in the book
-  | 'partial'   // partially filled
-  | 'filled'    // fully filled (terminal)
+  | 'pending' // submitted, not yet acknowledged
+  | 'working' // live in the book
+  | 'partial' // partially filled
+  | 'filled' // fully filled (terminal)
   | 'cancelled' // cancelled (terminal)
   | 'rejected'; // rejected (terminal)
 

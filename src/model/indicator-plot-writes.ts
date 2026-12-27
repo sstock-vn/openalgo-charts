@@ -74,7 +74,7 @@ function opacityOf(plot: IndicatorPlot, settings: Settings): number {
 function faded(color: unknown, opacity: number): unknown {
   if (typeof color !== 'string' || opacity >= 100) return color;
   const c = parseColor(color);
-  return c === null ? color : `rgba(${c.r},${c.g},${c.b},${c.a * Math.max(0, opacity) / 100})`;
+  return c === null ? color : `rgba(${c.r},${c.g},${c.b},${(c.a * Math.max(0, opacity)) / 100})`;
 }
 
 export class PlotWrites {
@@ -97,14 +97,17 @@ export class PlotWrites {
    * tail, or the same with new ones appended.
    */
   public begin(bars: readonly Bar[]): void {
-    const times = this._times, m = times.length, n = bars.length;
+    const times = this._times,
+      m = times.length,
+      n = bars.length;
     let kept = this._ordered && n >= m;
     for (let i = 0; i < m && kept; i++) kept = bars[i]!.time === times[i];
     if (!kept) {
       times.length = 0;
       this._ordered = true;
     }
-    for (let i = times.length; i < n; i++) { // `times` holds the first `i` of them
+    for (let i = times.length; i < n; i++) {
+      // `times` holds the first `i` of them
       const time = bars[i]!.time;
       if (i > 0 && !(time > times[i - 1]!)) this._ordered = false;
       times.push(time);
@@ -120,15 +123,25 @@ export class PlotWrites {
   }
 
   /** Write a value plot: one point per bar, coloured by `colorParts` or `colorBy`. */
-  public writeValues(series: SeriesApi, plot: IndicatorPlot, col: IndicatorValues[string] | undefined,
-    bars: readonly Bar[], values: IndicatorValues, settings: Settings): void {
-    if (col === undefined) { this.clear(series); return; }
+  public writeValues(
+    series: SeriesApi,
+    plot: IndicatorPlot,
+    col: IndicatorValues[string] | undefined,
+    bars: readonly Bar[],
+    values: IndicatorValues,
+    settings: Settings,
+  ): void {
+    if (col === undefined) {
+      this.clear(series);
+      return;
+    }
     const n = bars.length;
     const { colorBy, colorParts } = plot;
     const coloured = colorBy !== undefined || colorParts !== undefined;
     const opacity = coloured ? opacityOf(plot, settings) : 100;
     const [rec, m] = this._claim(series, 1, 1);
-    const value = rec.cols[0]!, body = rec.colors[0]!; // the one list each that _claim made
+    const value = rec.cols[0]!,
+      body = rec.colors[0]!; // the one list each that _claim made
     const changed: number[] = [];
     let whole = m < 0;
     for (let i = 0; i < n; i++) {
@@ -138,7 +151,10 @@ export class PlotWrites {
       // border are for the candle plot, see `writeCandles`.
       let paint: unknown;
       if (coloured && Number.isFinite(next)) {
-        paint = faded(colorParts?.({ value: next, index: i, values, settings })?.body ?? colorBy?.({ value: next, index: i, values, settings }), opacity);
+        paint = faded(
+          colorParts?.({ value: next, index: i, values, settings })?.body ?? colorBy?.({ value: next, index: i, values, settings }),
+          opacity,
+        );
       }
       if (!whole && (i >= m || !same(value[i], next) || (coloured && body[i] !== paint)) && changed.push(i) > IN_PLACE) whole = true;
       value[i] = next;
@@ -159,8 +175,15 @@ export class PlotWrites {
    * the constructor, so a wrong name still throws out of `addIndicator`
    * instead of drawing an empty pane.
    */
-  public writeCandles(series: SeriesApi, plot: IndicatorPlot, ohlc: NonNullable<IndicatorPlot['ohlc']>,
-    bars: readonly Bar[], values: IndicatorValues, settings: Settings, indicatorId: string): void {
+  public writeCandles(
+    series: SeriesApi,
+    plot: IndicatorPlot,
+    ohlc: NonNullable<IndicatorPlot['ohlc']>,
+    bars: readonly Bar[],
+    values: IndicatorValues,
+    settings: Settings,
+    indicatorId: string,
+  ): void {
     const n = bars.length;
     const cols = [ohlc.open, ohlc.high, ohlc.low, ohlc.close].map((key) => {
       const col = values[key];
@@ -172,13 +195,17 @@ export class PlotWrites {
     const { colorBy, colorParts } = plot;
     const opacity = colorBy !== undefined || colorParts !== undefined ? opacityOf(plot, settings) : 100;
     const [rec, m] = this._claim(series, 4, 3);
-    const [open, high, low, close] = rec.cols as [List, List, List, List], [color, wick, border] = rec.colors as [List, List, List];
+    const [open, high, low, close] = rec.cols as [List, List, List, List],
+      [color, wick, border] = rec.colors as [List, List, List];
     const changed: number[] = [];
     let whole = m < 0;
-    for (let i = 0; i < n; i++) { // four columns of `n` values each, checked above
+    for (let i = 0; i < n; i++) {
+      // four columns of `n` values each, checked above
       const c = cols[3]![i] as number | null;
       const value = c === null ? NaN : c;
-      const o = cols[0]![i] ?? NaN, h = cols[1]![i] ?? NaN, l = cols[2]![i] ?? NaN;
+      const o = cols[0]![i] ?? NaN,
+        h = cols[1]![i] ?? NaN,
+        l = cols[2]![i] ?? NaN;
       let body: unknown, wickColor: unknown, borderColor: unknown;
       if (Number.isFinite(value)) {
         body = colorBy?.({ value, index: i, values, settings });
@@ -190,11 +217,26 @@ export class PlotWrites {
         }
         body = faded(body, opacity);
       }
-      if (!whole && (i >= m || !same(open[i], o) || !same(high[i], h) || !same(low[i], l)
-        || !same(close[i], value) || color[i] !== body || wick[i] !== wickColor || border[i] !== borderColor)
-        && changed.push(i) > IN_PLACE) whole = true;
-      open[i] = o; high[i] = h; low[i] = l; close[i] = value;
-      color[i] = body; wick[i] = wickColor; border[i] = borderColor;
+      if (
+        !whole &&
+        (i >= m ||
+          !same(open[i], o) ||
+          !same(high[i], h) ||
+          !same(low[i], l) ||
+          !same(close[i], value) ||
+          color[i] !== body ||
+          wick[i] !== wickColor ||
+          border[i] !== borderColor) &&
+        changed.push(i) > IN_PLACE
+      )
+        whole = true;
+      open[i] = o;
+      high[i] = h;
+      low[i] = l;
+      close[i] = value;
+      color[i] = body;
+      wick[i] = wickColor;
+      border[i] = borderColor;
     }
     const point = (i: number): Bar => {
       const bar: Bar = { time: bars[i]!.time, open: open[i] as number, high: high[i] as number, low: low[i] as number, close: close[i] as number };
@@ -224,8 +266,14 @@ export class PlotWrites {
   }
 
   // `point` is asked for indices below `n` only, so it reads the pass's bars in range.
-  private _commit(series: SeriesApi, rec: PlotRecord, whole: boolean, changed: readonly number[], n: number,
-    point: (i: number) => SeriesDataItem): void {
+  private _commit(
+    series: SeriesApi,
+    rec: PlotRecord,
+    whole: boolean,
+    changed: readonly number[],
+    n: number,
+    point: (i: number) => SeriesDataItem,
+  ): void {
     if (whole) {
       const out = new Array<SeriesDataItem>(n);
       for (let i = 0; i < n; i++) out[i] = point(i);

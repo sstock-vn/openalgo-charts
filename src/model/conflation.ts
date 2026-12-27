@@ -49,7 +49,10 @@ export function mergeBars(group: readonly Bar[]): Bar {
     const b = group[i]!;
     if (b.high > high) high = b.high;
     if (b.low < low) low = b.low;
-    if (b.volume !== undefined) { volume += b.volume; hasVolume = true; }
+    if (b.volume !== undefined) {
+      volume += b.volume;
+      hasVolume = true;
+    }
     if (b.oi !== undefined) oi = b.oi;
   }
   const merged: Bar = {
@@ -120,10 +123,19 @@ export function conflateItems<T extends { x: number; bar: Bar }>(items: readonly
 export type LodKind = 'ohlc' | 'line' | 'band' | 'column';
 
 const LOD_KINDS: ReadonlyMap<string, LodKind> = new Map<string, LodKind>([
-  ['candlestick', 'ohlc'], ['hollow-candle', 'ohlc'], ['volume-candle', 'ohlc'],
-  ['bar', 'ohlc'], ['high-low', 'ohlc'], ['hlc-area', 'band'],
-  ['line', 'line'], ['line-markers', 'line'], ['step', 'line'], ['area', 'line'], ['baseline', 'line'],
-  ['column', 'column'], ['histogram', 'column'],
+  ['candlestick', 'ohlc'],
+  ['hollow-candle', 'ohlc'],
+  ['volume-candle', 'ohlc'],
+  ['bar', 'ohlc'],
+  ['high-low', 'ohlc'],
+  ['hlc-area', 'band'],
+  ['line', 'line'],
+  ['line-markers', 'line'],
+  ['step', 'line'],
+  ['area', 'line'],
+  ['baseline', 'line'],
+  ['column', 'column'],
+  ['histogram', 'column'],
 ]);
 
 export function lodKind(type: string): LodKind | null {
@@ -180,8 +192,11 @@ interface LodColumns {
 
 /** A merged stick: every optional field of a bar present, undefined when unset. */
 interface MergedBar extends Omit<Bar, 'volume' | 'oi' | 'color' | 'wickColor' | 'borderColor'> {
-  volume: number | undefined; oi: number | undefined;
-  color: string | undefined; wickColor: string | undefined; borderColor: string | undefined;
+  volume: number | undefined;
+  oi: number | undefined;
+  color: string | undefined;
+  wickColor: string | undefined;
+  borderColor: string | undefined;
 }
 
 /**
@@ -189,21 +204,49 @@ interface MergedBar extends Omit<Bar, 'volume' | 'oi' | 'color' | 'wickColor' | 
  * numbers and references, and as locals they cost the bundle a letter each.
  */
 export function createLodColumns(emit: (x: number, bar: Bar) => void): LodColumns {
-  let kind: LodKind = 'ohlc', dpr = 1, column = 1, stick = 1, current = NaN;
+  let kind: LodKind = 'ohlc',
+    dpr = 1,
+    column = 1,
+    stick = 1,
+    current = NaN;
   /** Merged bars, reused across frames; `used` of them hold this frame's sticks. */
   const merged: MergedBar[] = [];
   let used = 0;
   // The open OHLC stick.
-  let any = false, time = 0, open = NaN, high = NaN, low = NaN, close = NaN, volume = 0, hasVolume = false;
+  let any = false,
+    time = 0,
+    open = NaN,
+    high = NaN,
+    low = NaN,
+    close = NaN,
+    volume = 0,
+    hasVolume = false;
   let oi: number | undefined, color: string | undefined, wickColor: string | undefined, borderColor: string | undefined;
   // The open run of values: its first, lowest, highest and last bars with their x.
-  let first: Bar | null = null, firstX = 0, last: Bar | null = null, lastX = 0;
-  let lowBar: Bar | null = null, lowX = 0, lowAt = 0, highBar: Bar | null = null, highX = 0, highAt = 0, seq = 0;
+  let first: Bar | null = null,
+    firstX = 0,
+    last: Bar | null = null,
+    lastX = 0;
+  let lowBar: Bar | null = null,
+    lowX = 0,
+    lowAt = 0,
+    highBar: Bar | null = null,
+    highX = 0,
+    highAt = 0,
+    seq = 0;
   // A band's run also keeps its highest high and lowest low, and where its first and last came.
-  let topBar: Bar | null = null, topX = 0, topAt = 0, bottomBar: Bar | null = null, bottomX = 0, bottomAt = 0;
-  let firstAt = 0, lastAt = 0;
+  let topBar: Bar | null = null,
+    topX = 0,
+    topAt = 0,
+    bottomBar: Bar | null = null,
+    bottomX = 0,
+    bottomAt = 0;
+  let firstAt = 0,
+    lastAt = 0;
   /** A band run's kept bars in arrival order, reused from column to column. */
-  const keptAt: number[] = [], keptX: number[] = [], keptBar: Bar[] = [];
+  const keptAt: number[] = [],
+    keptX: number[] = [],
+    keptBar: Bar[] = [];
   let kept = 0;
   /** A gap has been emitted and no value has followed it yet. */
   let inGap = false;
@@ -214,8 +257,14 @@ export function createLodColumns(emit: (x: number, bar: Bar) => void): LodColumn
     let i = kept;
     while (i > 0 && keptAt[i - 1]! > at) i--;
     if (i > 0 && keptAt[i - 1] === at) return;
-    for (let j = kept; j > i; j--) { keptAt[j] = keptAt[j - 1]!; keptX[j] = keptX[j - 1]!; keptBar[j] = keptBar[j - 1]!; }
-    keptAt[i] = at; keptX[i] = x; keptBar[i] = bar;
+    for (let j = kept; j > i; j--) {
+      keptAt[j] = keptAt[j - 1]!;
+      keptX[j] = keptX[j - 1]!;
+      keptBar[j] = keptBar[j - 1]!;
+    }
+    keptAt[i] = at;
+    keptX[i] = x;
+    keptBar[i] = bar;
     kept++;
   };
 
@@ -226,7 +275,18 @@ export function createLodColumns(emit: (x: number, bar: Bar) => void): LodColumn
     if (bar === undefined) {
       // Every optional field present from the start, so writing one later
       // never changes the object's shape.
-      bar = { time: 0, open: 0, high: 0, low: 0, close: 0, volume: undefined, oi: undefined, color: undefined, wickColor: undefined, borderColor: undefined };
+      bar = {
+        time: 0,
+        open: 0,
+        high: 0,
+        low: 0,
+        close: 0,
+        volume: undefined,
+        oi: undefined,
+        color: undefined,
+        wickColor: undefined,
+        borderColor: undefined,
+      };
       merged.push(bar);
     }
     used++;
@@ -267,8 +327,10 @@ export function createLodColumns(emit: (x: number, bar: Bar) => void): LodColumn
       return;
     }
     const lowFirst = lowAt <= highAt;
-    const a = (lowFirst ? lowBar : highBar) as Bar, ax = lowFirst ? lowX : highX;
-    const b = (lowFirst ? highBar : lowBar) as Bar, bx = lowFirst ? highX : lowX;
+    const a = (lowFirst ? lowBar : highBar) as Bar,
+      ax = lowFirst ? lowX : highX;
+    const b = (lowFirst ? highBar : lowBar) as Bar,
+      bx = lowFirst ? highX : lowX;
     if (kind === 'column') {
       emit(ax, a);
       if (b !== a) emit(bx, b);
@@ -280,12 +342,16 @@ export function createLodColumns(emit: (x: number, bar: Bar) => void): LodColumn
     if (last !== runFirst && last !== a && last !== b) emit(lastX, last as Bar);
   };
 
-  const flush = (): void => { if (kind === 'ohlc') flushOhlc(); else flushRun(); };
+  const flush = (): void => {
+    if (kind === 'ohlc') flushOhlc();
+    else flushRun();
+  };
 
   const pushOhlc = (bar: Bar): void => {
     // A whitespace bar has no price to merge; it only occupies its slot.
     if (!Number.isFinite(bar.close)) return;
-    const h = bar.high, l = bar.low;
+    const h = bar.high,
+      l = bar.low;
     if (!any) {
       any = true;
       time = bar.time;
@@ -302,7 +368,10 @@ export function createLodColumns(emit: (x: number, bar: Bar) => void): LodColumn
       if (l === l && !(low <= l)) low = l;
     }
     close = bar.close;
-    if (bar.volume !== undefined) { volume += bar.volume; hasVolume = true; }
+    if (bar.volume !== undefined) {
+      volume += bar.volume;
+      hasVolume = true;
+    }
     // Open interest is a level: the column's is its last reading, never a sum.
     if (bar.oi !== undefined) oi = bar.oi;
     // The stick shows the column's close, so it wears the colours of the bar
@@ -321,28 +390,58 @@ export function createLodColumns(emit: (x: number, bar: Bar) => void): LodColumn
       // A gap breaks a line, so it has to survive, but one stands for the
       // whole run: a stretch of whitespace draws nothing either way.
       flushRun();
-      if (!inGap) { inGap = true; emit(x, bar); }
+      if (!inGap) {
+        inGap = true;
+        emit(x, bar);
+      }
       return;
     }
     inGap = false;
     const at = seq++;
     if (first === null) {
-      first = bar; firstX = x; firstAt = at;
-      lowBar = bar; lowX = x; lowAt = at;
-      highBar = bar; highX = x; highAt = at;
-      topBar = bar; topX = x; topAt = at;
-      bottomBar = bar; bottomX = x; bottomAt = at;
+      first = bar;
+      firstX = x;
+      firstAt = at;
+      lowBar = bar;
+      lowX = x;
+      lowAt = at;
+      highBar = bar;
+      highX = x;
+      highAt = at;
+      topBar = bar;
+      topX = x;
+      topAt = at;
+      bottomBar = bar;
+      bottomX = x;
+      bottomAt = at;
     } else {
       // Strict comparisons: the earliest of equal extremes stands, so a flat
       // run keeps its first bar and adds nothing.
-      if (v < (lowBar as Bar).close) { lowBar = bar; lowX = x; lowAt = at; }
-      if (v > (highBar as Bar).close) { highBar = bar; highX = x; highAt = at; }
+      if (v < (lowBar as Bar).close) {
+        lowBar = bar;
+        lowX = x;
+        lowAt = at;
+      }
+      if (v > (highBar as Bar).close) {
+        highBar = bar;
+        highX = x;
+        highAt = at;
+      }
       if (kind === 'band') {
         // A missing high or low is passed over, and one missing on the bar
         // kept so far gives way to the first that has it.
-        const h = bar.high, l = bar.low;
-        if (h === h && !((topBar as Bar).high >= h)) { topBar = bar; topX = x; topAt = at; }
-        if (l === l && !((bottomBar as Bar).low <= l)) { bottomBar = bar; bottomX = x; bottomAt = at; }
+        const h = bar.high,
+          l = bar.low;
+        if (h === h && !((topBar as Bar).high >= h)) {
+          topBar = bar;
+          topX = x;
+          topAt = at;
+        }
+        if (l === l && !((bottomBar as Bar).low <= l)) {
+          bottomBar = bar;
+          bottomX = x;
+          bottomAt = at;
+        }
       }
     }
     last = bar;

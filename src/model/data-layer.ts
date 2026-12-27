@@ -94,12 +94,12 @@ interface FuturePlan {
  */
 function sessionSlots(w: readonly number[], calendar: SessionCalendarSource, median: number): (() => number | null) | null {
   let lookups = 0;
-  const from = (time: number): InstrumentSession | null | undefined =>
-    ++lookups > MAX_LOOKUPS ? undefined : calendar.sessionFrom(time);
+  const from = (time: number): InstrumentSession | null | undefined => (++lookups > MAX_LOOKUPS ? undefined : calendar.sessionFrom(time));
   // `w` is the plan's tail, two bars or more, and `opens` gets one entry per bar.
   let s = from(w[0]!);
   if (!s) return null;
-  const same: number[] = [], opens = [s.open];
+  const same: number[] = [],
+    opens = [s.open];
   let lead = s.open - w[0]!;
   for (let i = 1; i < w.length; i++) {
     if (w[i]! < s.close) same.push(w[i]! - w[i - 1]!);
@@ -108,7 +108,8 @@ function sessionSlots(w: readonly number[], calendar: SessionCalendarSource, med
     lead = Math.max(lead, s.open - w[i]!);
   }
   const last = w[w.length - 1]!;
-  let session = s, cur = last;
+  let session = s,
+    cur = last;
   if (same.length > 0) {
     const step = lowerMedian(same);
     // A bar a whole step before the session it is filed under is outside it.
@@ -156,10 +157,15 @@ function sessionSlots(w: readonly number[], calendar: SessionCalendarSource, med
 /** One more future bar time, or the end of generation and the spacing that replaces it. */
 function grow(p: FuturePlan): void {
   // A plan's slots start with the last bar's time and only grow.
-  const s = p.slots, m = s.length - 1;
+  const s = p.slots,
+    m = s.length - 1;
   let t: number | null = NaN;
   if (m < MAX_SLOTS) {
-    try { t = p.next!(); } catch { t = null; }
+    try {
+      t = p.next!();
+    } catch {
+      t = null;
+    }
   }
   if (t !== null && t > s[m]!) {
     s.push(t);
@@ -218,7 +224,8 @@ export function visibleSpan(layer: DataLayer, bars: readonly Bar[], from: number
   let end = bars.length;
   while (start < end) {
     const mid = (start + end) >> 1;
-    if (bars[mid]!.time < loTime) start = mid + 1; // start <= mid < end <= bars.length
+    if (bars[mid]!.time < loTime)
+      start = mid + 1; // start <= mid < end <= bars.length
     else end = mid;
   }
   out.start = start;
@@ -288,7 +295,8 @@ function sortedUniqueByTime(bars: readonly Bar[]): Bar[] {
   if (ordered) return bars.slice();
   const out = bars.slice().sort((a, b) => a.time - b.time);
   let w = 0;
-  for (let r = 0; r < out.length; r++) { // `w` never passes `r`
+  for (let r = 0; r < out.length; r++) {
+    // `w` never passes `r`
     if (w > 0 && out[r]!.time === out[w - 1]!.time) out[w - 1] = out[r]!;
     else out[w++] = out[r]!;
   }
@@ -380,7 +388,10 @@ export class DataLayer {
     const byTime = new Map<number, Bar>();
     for (const b of entry.bars) byTime.set(b.time, b);
     for (const b of bars) byTime.set(b.time, b);
-    this._replaceBars(entry, Array.from(byTime.values()).sort((a, b) => a.time - b.time));
+    this._replaceBars(
+      entry,
+      Array.from(byTime.values()).sort((a, b) => a.time - b.time),
+    );
   }
 
   /**
@@ -476,7 +487,10 @@ export class DataLayer {
     if (n === 1) return t[0]!;
     if (index <= 0) return t[0]! + index * (t[1]! - t[0]!);
     if (index >= n - 1) {
-      const p = this._plan(), d = index - (n - 1), k = Math.floor(d), a = futureSlot(p, k);
+      const p = this._plan(),
+        d = index - (n - 1),
+        k = Math.floor(d),
+        a = futureSlot(p, k);
       return d === k ? a : a + (d - k) * (futureSlot(p, k + 1) - a);
     }
     const i = Math.floor(index);
@@ -496,7 +510,8 @@ export class DataLayer {
       return step > 0 ? (time - t[0]!) / step : 0;
     }
     if (time >= t[n - 1]!) {
-      const p = this._plan(), s = p.slots;
+      const p = this._plan(),
+        s = p.slots;
       while (p.next && s[s.length - 1]! <= time) grow(p);
       const m = s.length - 1;
       if (time >= s[m]!) return n - 1 + m + (time - s[m]!) / p.step;
@@ -513,12 +528,14 @@ export class DataLayer {
    * well to the left) keeps the plan and the times it already generated.
    */
   private _plan(): FuturePlan {
-    const t = this._sortedTimes, from = Math.max(0, t.length - 1 - SAMPLE);
+    const t = this._sortedTimes,
+      from = Math.max(0, t.length - 1 - SAMPLE);
     let p = this._future;
-    if (p !== null && p.version !== this._version
-      && p.tail.length === t.length - from && p.tail.every((time, i) => time === t[from + i])) p.version = this._version;
+    if (p !== null && p.version !== this._version && p.tail.length === t.length - from && p.tail.every((time, i) => time === t[from + i]))
+      p.version = this._version;
     if (p === null || p.version !== this._version) {
-      const tail = t.slice(from), median = lowerMedian(gapsOf(tail));
+      const tail = t.slice(from),
+        median = lowerMedian(gapsOf(tail));
       let next: (() => number | null) | null = null;
       try {
         if (this._calendar) next = sessionSlots(tail, this._calendar, median);
@@ -613,8 +630,12 @@ export class DataLayer {
     for (let i = p; i < next.length; i++) if (this._retain(next[i]!.time)) (added ??= []).push(next[i]!.time);
     let removed = false;
     for (let i = p; i < prev.length; i++) {
-      const t = prev[i]!.time, n = this._timeRefs.get(t) ?? 0;
-      if (n <= 1) { this._timeRefs.delete(t); removed = true; } else this._timeRefs.set(t, n - 1);
+      const t = prev[i]!.time,
+        n = this._timeRefs.get(t) ?? 0;
+      if (n <= 1) {
+        this._timeRefs.delete(t);
+        removed = true;
+      } else this._timeRefs.set(t, n - 1);
     }
     if (added === null && !removed) return;
     const edge = this._sortedTimes.length > 0 ? this._sortedTimes[this._sortedTimes.length - 1]! : -Infinity;
@@ -643,7 +664,8 @@ export class DataLayer {
       return;
     }
     const merged: number[] = [];
-    let i = 0, j = 0;
+    let i = 0,
+      j = 0;
     // The loop condition and the test that picks a side keep `i` and `j` in range.
     while (i < old.length || j < added.length) {
       if (j >= added.length || (i < old.length && old[i]! < added[j]!)) {

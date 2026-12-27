@@ -28,7 +28,7 @@ let replaySpeed = 1;
 let replaySubBars = new Map();
 let replayLoadRevision = 0;
 // The session is part of the key: extended finer bars are another series.
-const requestKey = req => JSON.stringify([req.symbol, req.interval, req.period, sessionOf(req)]);
+const requestKey = (req) => JSON.stringify([req.symbol, req.interval, req.period, sessionOf(req)]);
 const readouts = new WeakMap();
 let controlHomes = [];
 export function syncReplayAlertPause() {
@@ -41,17 +41,28 @@ function captureReplayTarget(pane) {
   const target = capturePaneTarget(app, pane);
   if (!target) return null;
   const timezone = target.chart.timezone?.() || app.chartTimezone;
-  return { ...target, timezone, chartType: target.pane === 2 ? app.p2.chartType : el('ctype')?.value,
+  return {
+    ...target,
+    timezone,
+    chartType: target.pane === 2 ? app.p2.chartType : el('ctype')?.value,
     series: target.chart.primarySeries?.() || (target.pane === 1 ? app.price : null),
-    node: el(target.pane === 2 ? 'chart2' : 'chart'), shades: [], mark: null,
-    current: () => target.current() && (target.chart.timezone?.() || app.chartTimezone) === timezone };
+    node: el(target.pane === 2 ? 'chart2' : 'chart'),
+    shades: [],
+    mark: null,
+    current: () => target.current() && (target.chart.timezone?.() || app.chartTimezone) === timezone,
+  };
 }
-const ready = target => target?.current() && !target.chart.isDestroyed && target.series
-  && !app[target.pane === 2 ? 'loading2' : 'loading'] && !app[target.pane === 2 ? 'loadFailed2' : 'loadFailed'];
+const ready = (target) =>
+  target?.current() &&
+  !target.chart.isDestroyed &&
+  target.series &&
+  !app[target.pane === 2 ? 'loading2' : 'loading'] &&
+  !app[target.pane === 2 ? 'loadFailed2' : 'loadFailed'];
 const owner = () => app.replayTarget || captureReplayTarget();
 const targets = () => app.replayTargets || [];
-const activeTargets = () => app.replayScope === 'all' ? targets() : targets().filter(target => target === app.replayTarget);
-const memberState = chart => app.replay?.state().members.find(member => targets().some(target => target.chart === chart && String(target.pane) === member.id));
+const activeTargets = () => (app.replayScope === 'all' ? targets() : targets().filter((target) => target === app.replayTarget));
+const memberState = (chart) =>
+  app.replay?.state().members.find((member) => targets().some((target) => target.chart === chart && String(target.pane) === member.id));
 
 function captureSession(target) {
   app.replayTarget = target;
@@ -60,10 +71,10 @@ function captureSession(target) {
 }
 
 function validateAllTargets() {
-  const visible = [app.chart, app.chart2].filter(chart => chart && !chart.isDestroyed);
-  const ids = app.replay && new Set(app.replay.state().members.map(member => member.id));
+  const visible = [app.chart, app.chart2].filter((chart) => chart && !chart.isDestroyed);
+  const ids = app.replay && new Set(app.replay.state().members.map((member) => member.id));
   for (const chart of visible) {
-    const target = targets().find(item => item.chart === chart);
+    const target = targets().find((item) => item.chart === chart);
     if (target?.unavailable) throw new Error(target.unavailable);
     if (!ready(target) || (ids && !ids.has(String(target.pane)))) {
       throw new Error('Wait for chart history, then start a new replay to include all charts');
@@ -100,8 +111,11 @@ export function setReplayScope(scope) {
     mountControls(app.replayTarget);
     if (app.replayPicking) setShadeIndex(app.replayPickIndex);
     showReplayMark(Boolean(app.replay));
-    syncScopeControls(); syncReplayBar();
-  } catch (error) { el('status').textContent = error.message; }
+    syncScopeControls();
+    syncReplayBar();
+  } catch (error) {
+    el('status').textContent = error.message;
+  }
 }
 const toggleScope = () => setReplayScope(app.replayScope === 'all' ? 'focused' : 'all');
 
@@ -129,27 +143,37 @@ export function attachReplay(chart, pane, readout) {
   readouts.set(chart, readout);
   const off = [];
   for (const event of ['replay:start', 'replay:frame', 'replay:play', 'replay:pause', 'replay:end', 'replay:stop']) {
-    off.push(chart.on(event, state => {
-      if (!targets().some(target => target.chart === chart)) return;
-      syncReplayBar();
-      readout?.(event === 'replay:stop' ? chart.primarySeries()?.getData().at(-1) : state?.bar ?? null);
-    }));
+    off.push(
+      chart.on(event, (state) => {
+        if (!targets().some((target) => target.chart === chart)) return;
+        syncReplayBar();
+        readout?.(event === 'replay:stop' ? chart.primarySeries()?.getData().at(-1) : (state?.bar ?? null));
+      }),
+    );
   }
-  off.push(chart.on('crosshair:move', event => {
-    if (event.source !== 'linked') movePick(event.index, chart);
-  }));
-  off.push(chart.on('click', () => {
-    if (app.replayTarget?.chart === chart && app.replayPicking && app.replayPickIndex !== null) startReplayAt(app.replayPickIndex);
-  }));
-  off.push(chart.on('data:context', () => {
-    const target = targets().find(item => item.chart === chart);
-    if (target && !target.current()) exitReplay(pane);
-  }));
-  off.push(chart.on('destroy', () => {
-    exitReplay(pane, true);
-    for (const dispose of off.splice(0)) dispose();
-    readouts.delete(chart);
-  }));
+  off.push(
+    chart.on('crosshair:move', (event) => {
+      if (event.source !== 'linked') movePick(event.index, chart);
+    }),
+  );
+  off.push(
+    chart.on('click', () => {
+      if (app.replayTarget?.chart === chart && app.replayPicking && app.replayPickIndex !== null) startReplayAt(app.replayPickIndex);
+    }),
+  );
+  off.push(
+    chart.on('data:context', () => {
+      const target = targets().find((item) => item.chart === chart);
+      if (target && !target.current()) exitReplay(pane);
+    }),
+  );
+  off.push(
+    chart.on('destroy', () => {
+      exitReplay(pane, true);
+      for (const dispose of off.splice(0)) dispose();
+      readouts.delete(chart);
+    }),
+  );
 }
 
 /**
@@ -162,8 +186,15 @@ export function attachReplay(chart, pane, readout) {
  * simply replays bar by bar as before.
  */
 export const REPLAY_SUB_INTERVAL = {
-  '5m': '1m', '15m': '5m', '30m': '15m', '60m': '15m', '1h': '15m',
-  '1d': '60m', '1wk': '1d', '1mo': '1d', '1q': '1d',
+  '5m': '1m',
+  '15m': '5m',
+  '30m': '15m',
+  '60m': '15m',
+  '1h': '15m',
+  '1d': '60m',
+  '1wk': '1d',
+  '1mo': '1d',
+  '1q': '1d',
 };
 
 /**
@@ -174,8 +205,15 @@ export const REPLAY_SUB_INTERVAL = {
  * takes this path; the transport marks each of its steps as simulated.
  */
 export const REPLAY_SIMULATED_STEPS = {
-  '5m': 5, '15m': 3, '30m': 2, '60m': 4, '1h': 4,
-  '1d': 7, '1wk': 5, '1mo': 21, '1q': 63,
+  '5m': 5,
+  '15m': 3,
+  '30m': 2,
+  '60m': 4,
+  '1h': 4,
+  '1d': 7,
+  '1wk': 5,
+  '1mo': 21,
+  '1q': 63,
 };
 
 /** Where the newest bar sits while replay is running (or the real one). */
@@ -197,9 +235,11 @@ export function replayStartIndex(total) {
     // A transformed chart's view counts elements: start from the bar the leftmost one formed on.
     if (transformed(target)) {
       const element = target.chart.primaryBars()[Math.max(0, from)];
-      from = element ? lastWhere(target.series.getData(), t => t <= element.time) : 0;
+      from = element ? lastWhere(target.series.getData(), (t) => t <= element.time) : 0;
     }
-  } catch (_) { from = 0; }
+  } catch (_) {
+    from = 0;
+  }
   const floor = Math.min(20, total - 1);
   return Math.max(floor, Math.min(total - 1, from));
 }
@@ -218,9 +258,15 @@ export function enterReplay() {
   if (app.workspaceLoading || app.replay || app.replayPicking || app.replayLoading) return;
   const target = captureReplayTarget();
   if (!ready(target)) return;
-  if (!ReplayGroup) { el('status').textContent = 'shared replay is not in this build of dist/'; return; }
+  if (!ReplayGroup) {
+    el('status').textContent = 'shared replay is not in this build of dist/';
+    return;
+  }
   const bars = target.series.getData();
-  if (bars.length < 2) { el('status').textContent = 'replay needs bars'; return; }
+  if (bars.length < 2) {
+    el('status').textContent = 'replay needs bars';
+    return;
+  }
   captureSession(target);
   mountControls(target);
   app.replayPicking = true;
@@ -247,7 +293,8 @@ function transformed(target) {
 
 /** The last index in a time-ordered list whose time passes `test`, or -1. */
 function lastWhere(list, test) {
-  let from = 0, to = list.length;
+  let from = 0,
+    to = list.length;
   while (from < to) {
     const mid = (from + to) >>> 1;
     if (test(list[mid].time)) from = mid + 1;
@@ -282,11 +329,13 @@ export function setShadeIndex(index) {
     }
     let cut = null;
     if (active) {
-      const bars = target.series.getData(), end = replayBarEndTime(target.request.interval, target.timezone);
+      const bars = target.series.getData(),
+        end = replayBarEndTime(target.request.interval, target.timezone);
       // The last bar closed when the picked one did: on its own chart, the picked bar.
       let closed = index;
       if (target !== owner) {
-        let from = 0, to = bars.length;
+        let from = 0,
+          to = bars.length;
         while (from < to) {
           const mid = (from + to) >>> 1;
           if (end(bars[mid]) <= time) from = mid + 1;
@@ -301,7 +350,7 @@ export function setShadeIndex(index) {
       // a longer bar, still open at that close, had formed.
       const next = bars[closed + 1];
       if (!transformed(target)) cut = closed;
-      else cut = next ? lastWhere(target.chart.primaryBars(), t => t < next.time) : target.chart.primaryBars().length - 1;
+      else cut = next ? lastWhere(target.chart.primaryBars(), (t) => t < next.time) : target.chart.primaryBars().length - 1;
     }
     for (const shade of target.shades) shade.setOptions({ index: cut });
   }
@@ -318,7 +367,7 @@ export function movePick(index, chart = app.replayTarget?.chart) {
   // Over a transformed chart the crosshair is on an element: replay starts from the bar it formed on.
   const shown = transformed(target) ? target.chart.primaryBars() : null;
   const element = shown?.[Math.max(0, Math.min(shown.length - 1, Math.round(index)))];
-  const at = shown ? (element ? lastWhere(bars, t => t <= element.time) : -1) : Math.round(index);
+  const at = shown ? (element ? lastWhere(bars, (t) => t <= element.time) : -1) : Math.round(index);
   const clamped = Math.max(0, Math.min(total - 1, at));
   if (clamped === app.replayPickIndex) return;
   app.replayPickIndex = clamped;
@@ -373,46 +422,65 @@ export async function startReplayAt(index) {
     if (!ReplayGroup) throw new Error('shared replay is not in this build');
     if (app.replayScope === 'all') validateAllTargets();
     const captured = targets().filter(ready);
-    const loaded = await Promise.all(captured.map(async item => ({ target: item, sub: await loadReplaySubBars(item) })));
+    const loaded = await Promise.all(captured.map(async (item) => ({ target: item, sub: await loadReplaySubBars(item) })));
     if (revision !== replayLoadRevision) return;
-    if (!target.current() || (app.replayScope === 'all' && captured.some(item => !ready(item)))) { cancelPick(); return; }
+    if (!target.current() || (app.replayScope === 'all' && captured.some((item) => !ready(item)))) {
+      cancelPick();
+      return;
+    }
     const fallback = [];
-    const members = loaded.filter(item => ready(item.target)).map(({ target: item, sub }) => {
-      const timing = { barEndTime: replayBarEndTime(item.request.interval, item.timezone),
-        subBarEndTime: replayBarEndTime(REPLAY_SUB_INTERVAL[item.request.interval], item.timezone) };
-      const steps = REPLAY_SIMULATED_STEPS[item.request.interval];
-      const options = { series: [item.series], timing, ...(steps ? { simulate: { steps } } : {}) };
-      try { new ReplayController(item.chart, { ...options, autoStart: false }); }
-      catch {
-        item.unavailable = `Chart ${item.pane} has overlapping or unordered candle times. Use time-based chart data.`;
-        if (app.replayScope === 'all' || item === target) throw new Error(item.unavailable);
-        return null;
-      }
-      // Finer history may fall back. The group still validates every primary
-      // snapshot before entry, so a bad primary is never hidden by fallback.
-      if (sub?.length) {
+    const members = loaded
+      .filter((item) => ready(item.target))
+      .map(({ target: item, sub }) => {
+        const timing = {
+          barEndTime: replayBarEndTime(item.request.interval, item.timezone),
+          subBarEndTime: replayBarEndTime(REPLAY_SUB_INTERVAL[item.request.interval], item.timezone),
+        };
+        const steps = REPLAY_SIMULATED_STEPS[item.request.interval];
+        const options = { series: [item.series], timing, ...(steps ? { simulate: { steps } } : {}) };
         try {
-          new ReplayController(item.chart, { ...options, subBars: sub, autoStart: false });
-          options.subBars = sub;
-        } catch { sub = null; }
-      }
-      if (REPLAY_SUB_INTERVAL[item.request.interval] && !sub?.length) fallback.push(`Chart ${item.pane}`);
-      return { id: String(item.pane), chart: item.chart, options };
-    }).filter(Boolean);
+          new ReplayController(item.chart, { ...options, autoStart: false });
+        } catch {
+          item.unavailable = `Chart ${item.pane} has overlapping or unordered candle times. Use time-based chart data.`;
+          if (app.replayScope === 'all' || item === target) throw new Error(item.unavailable);
+          return null;
+        }
+        // Finer history may fall back. The group still validates every primary
+        // snapshot before entry, so a bad primary is never hidden by fallback.
+        if (sub?.length) {
+          try {
+            new ReplayController(item.chart, { ...options, subBars: sub, autoStart: false });
+            options.subBars = sub;
+          } catch {
+            sub = null;
+          }
+        }
+        if (REPLAY_SUB_INTERVAL[item.request.interval] && !sub?.length) fallback.push(`Chart ${item.pane}`);
+        return { id: String(item.pane), chart: item.chart, options };
+      })
+      .filter(Boolean);
     const picked = bars[Math.max(0, Math.min(bars.length - 1, Math.floor(index)))];
     app.replay = new ReplayGroup(members, {
-      scope: app.replayScope, focusedId: String(target.pane),
+      scope: app.replayScope,
+      focusedId: String(target.pane),
       startTime: replayBarEndTime(target.request.interval, target.timezone)(picked),
-      barMs: 1000, speed: replaySpeed,
-      onChange: state => {
-        if (state.destroyed && app.replay) { exitReplay(); return; }
+      barMs: 1000,
+      speed: replaySpeed,
+      onChange: (state) => {
+        if (state.destroyed && app.replay) {
+          exitReplay();
+          return;
+        }
         syncReplayBar();
       },
     });
     app.replayLoading = false;
-    showReplayMark(true); buildReplayBar();
+    showReplayMark(true);
+    buildReplayBar();
     el('replaybar').hidden = false;
-    syncScopeControls(); syncReplayBar(); renderToolbar();
+    syncScopeControls();
+    syncReplayBar();
+    renderToolbar();
     el('status').textContent = fallback.length
       ? `${fallback.join(', ')}: finer history unavailable; candles form along a simulated path, marked Simulated`
       : 'Replay advances by available observations; candles without finer history form along a simulated path, marked Simulated';
@@ -421,13 +489,20 @@ export async function startReplayAt(index) {
     if (app.replay) exitReplay();
     else cancelPick();
     const reason = error.message.includes('replay time')
-      ? 'Candle times overlap or are unordered. Check the intervals or use time-based chart data.' : error.message;
+      ? 'Candle times overlap or are unordered. Check the intervals or use time-based chart data.'
+      : error.message;
     el('status').textContent = 'Replay could not start: ' + reason;
   }
 }
 
 /** Periods the history endpoint serves, with their length in days, shortest first. */
-const FINER_PERIODS = [['5d', 5], ['1mo', 31], ['3mo', 92], ['6mo', 186], ['1y', 366]];
+const FINER_PERIODS = [
+  ['5d', 5],
+  ['1mo', 31],
+  ['3mo', 92],
+  ['6mo', 186],
+  ['1y', 366],
+];
 
 /**
  * The period to ask the finer interval for: the chart's own, unless that is
@@ -462,8 +537,11 @@ export async function loadReplaySubBars(target = owner()) {
   if (replaySubBars.has(key)) return replaySubBars.get(key);
   const revision = replayLoadRevision;
   try {
-    const bars = await fetchBars(req.symbol, finer, finerPeriod(finer, req.period), { slot: 'replay:' + target.pane, timezone: target.timezone,
-      variant: requestVariant(req) });
+    const bars = await fetchBars(req.symbol, finer, finerPeriod(finer, req.period), {
+      slot: 'replay:' + target.pane,
+      timezone: target.timezone,
+      variant: requestVariant(req),
+    });
     if (!bars || bars.length === 0) return null;
     if (revision !== replayLoadRevision || !target.current()) return null;
     replaySubBars.set(key, bars);
@@ -485,7 +563,8 @@ export function showReplayMark(on) {
     if (target.chart.isDestroyed) continue;
     const active = on && memberState(target.chart)?.active;
     if (active && !target.mark) {
-      target.mark = new TextWatermark({ text: 'Replay' }); target.chart.addPrimitive(target.mark);
+      target.mark = new TextWatermark({ text: 'Replay' });
+      target.chart.addPrimitive(target.mark);
     } else target.mark?.setOptions({ text: active ? 'Replay' : '' });
   }
 }
@@ -497,26 +576,32 @@ export function showReplayMark(on) {
  */
 export function exitReplay(pane, destroyed = false) {
   if (!app) return;
-  if (pane !== undefined && !activeTargets().some(target => target.pane === pane)) return;
+  if (pane !== undefined && !activeTargets().some((target) => target.pane === pane)) return;
   cancelPick(destroyed ? pane : undefined);
   if (!app.replay) return;
-  const controller = app.replay, captured = targets();
+  const controller = app.replay,
+    captured = targets();
   // Keep the workspace guarded while restoration writes real histories.
   app.replayLoading = true;
   app.replay = null;
   let failure;
-  try { controller.destroy(); } catch (error) { failure = error; }
+  try {
+    controller.destroy();
+  } catch (error) {
+    failure = error;
+  }
   releaseTarget(destroyed ? pane : undefined);
   app.replayLoading = false;
   syncReplayAlertPause();
   el('replaybar').hidden = true;
   el('replaybar').innerHTML = '';
   el('replayleave').hidden = true;
-  for (const target of captured) if (!target.chart.isDestroyed && !(destroyed && target.pane === pane)) {
-    const tail = target.series.getData().at(-1);
-    const readout = readouts.get(target.chart) || (target.pane === 1 ? setLegend : null);
-    readout?.(tail);
-  }
+  for (const target of captured)
+    if (!target.chart.isDestroyed && !(destroyed && target.pane === pane)) {
+      const tail = target.series.getData().at(-1);
+      const readout = readouts.get(target.chart) || (target.pane === 1 ? setLegend : null);
+      readout?.(tail);
+    }
   renderToolbar();
   if (failure) el('status').textContent = 'Replay ended with a restoration error: ' + failure.message;
 }
@@ -527,7 +612,10 @@ export function exitReplay(pane, destroyed = false) {
  * discarding it on a mis-click.
  */
 export function askExitReplay() {
-  if (app.replayPicking || app.replayLoading) { cancelPick(); return; }
+  if (app.replayPicking || app.replayLoading) {
+    cancelPick();
+    return;
+  }
   if (!app.replay) return;
   el('replayleave').hidden = false;
 }
@@ -582,7 +670,9 @@ export function buildReplayBar() {
   label.textContent = `Chart ${app.replayTarget?.pane || 1}`;
   bar.appendChild(label);
   const scope = document.createElement('button');
-  scope.id = 'rp-scope'; scope.addEventListener('click', toggleScope); bar.appendChild(scope);
+  scope.id = 'rp-scope';
+  scope.addEventListener('click', toggleScope);
+  bar.appendChild(scope);
   btn('exit', 'Exit replay (puts the chart back)', askExitReplay);
   const actions = document.createElement('div');
   actions.className = 'rp-actions';
@@ -633,7 +723,7 @@ export function buildReplayBar() {
 export function syncReplayBar() {
   if (!app.replay) return;
   const s = app.replay.state();
-  const focused = s.members.find(member => member.id === s.focusedId)?.state;
+  const focused = s.members.find((member) => member.id === s.focusedId)?.state;
   const scrub = el('rp-scrub');
   if (scrub) {
     scrub.max = String(Math.max(0, s.total - 1));
@@ -650,8 +740,14 @@ export function syncReplayBar() {
   const back = el('rp-back');
   const fwd = el('rp-fwd');
   const unit = 'one observation';
-  if (back) { back.dataset.tip = 'Step back ' + unit; back.setAttribute('aria-label', back.dataset.tip); }
-  if (fwd) { fwd.dataset.tip = 'Step forward ' + unit; fwd.setAttribute('aria-label', fwd.dataset.tip); }
+  if (back) {
+    back.dataset.tip = 'Step back ' + unit;
+    back.setAttribute('aria-label', back.dataset.tip);
+  }
+  if (fwd) {
+    fwd.dataset.tip = 'Step forward ' + unit;
+    fwd.setAttribute('aria-label', fwd.dataset.tip);
+  }
   const clock = el('rp-clock');
   if (clock) clock.textContent = s.time === null ? '' : barStamp(s.time, true);
   const play = el('rp-play');
@@ -672,13 +768,21 @@ export function initReplay(a) {
   replaySpeed = 1;
   app.replayTargets = [];
   app.replayScope = 'focused';
-  controlHomes = ['replaybar', 'replaypick', 'replayleave'].map(id => { const node = el(id); return [node, node.parentNode]; });
+  controlHomes = ['replaybar', 'replaypick', 'replayleave'].map((id) => {
+    const node = el(id);
+    return [node, node.parentNode];
+  });
   el('rp-pick-cancel').addEventListener('click', () => cancelPick());
   el('rp-pick-scope')?.addEventListener('click', toggleScope);
-  el('rp-leave-stay').addEventListener('click', () => { el('replayleave').hidden = true; });
+  el('rp-leave-stay').addEventListener('click', () => {
+    el('replayleave').hidden = true;
+  });
   el('rp-leave-go').addEventListener('click', () => exitReplay());
   onEscape(() => {
-    if (!el('replayleave').hidden) { el('replayleave').hidden = true; return; }
+    if (!el('replayleave').hidden) {
+      el('replayleave').hidden = true;
+      return;
+    }
     if (app.replayPicking || app.replayLoading) cancelPick();
   }, document);
 }

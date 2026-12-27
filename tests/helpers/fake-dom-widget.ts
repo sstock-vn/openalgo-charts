@@ -71,37 +71,75 @@ export class FakeEvent {
     this.relatedTarget = init.relatedTarget ?? null;
   }
 
-  public preventDefault(): void { this.defaultPrevented = true; }
-  public stopPropagation(): void { this.propagationStopped = true; }
-  public stopImmediatePropagation(): void { this.propagationStopped = true; this.immediateStopped = true; }
+  public preventDefault(): void {
+    this.defaultPrevented = true;
+  }
+  public stopPropagation(): void {
+    this.propagationStopped = true;
+  }
+  public stopImmediatePropagation(): void {
+    this.propagationStopped = true;
+    this.immediateStopped = true;
+  }
 }
 
-interface Listener { fn: (e: FakeEvent) => void; capture: boolean; once: boolean }
+interface Listener {
+  fn: (e: FakeEvent) => void;
+  capture: boolean;
+  once: boolean;
+}
 
 class FakeClassList {
   private readonly _el: FakeElement;
-  public constructor(el: FakeElement) { this._el = el; }
-  private _set(): Set<string> { return new Set(this._el.className.split(/\s+/).filter(Boolean)); }
-  private _write(s: Set<string>): void { this._el.className = Array.from(s).join(' '); }
-  public add(...names: string[]): void { const s = this._set(); for (const n of names) s.add(n); this._write(s); }
-  public remove(...names: string[]): void { const s = this._set(); for (const n of names) s.delete(n); this._write(s); }
-  public contains(name: string): boolean { return this._set().has(name); }
+  public constructor(el: FakeElement) {
+    this._el = el;
+  }
+  private _set(): Set<string> {
+    return new Set(this._el.className.split(/\s+/).filter(Boolean));
+  }
+  private _write(s: Set<string>): void {
+    this._el.className = Array.from(s).join(' ');
+  }
+  public add(...names: string[]): void {
+    const s = this._set();
+    for (const n of names) s.add(n);
+    this._write(s);
+  }
+  public remove(...names: string[]): void {
+    const s = this._set();
+    for (const n of names) s.delete(n);
+    this._write(s);
+  }
+  public contains(name: string): boolean {
+    return this._set().has(name);
+  }
   public toggle(name: string, force?: boolean): boolean {
     const s = this._set();
     const on = force ?? !s.has(name);
-    if (on) s.add(name); else s.delete(name);
+    if (on) s.add(name);
+    else s.delete(name);
     this._write(s);
     return on;
   }
-  public get length(): number { return this._set().size; }
+  public get length(): number {
+    return this._set().size;
+  }
 }
 
 class FakeStyle {
   [key: string]: unknown;
   private readonly _props = new Map<string, string>();
-  public setProperty(name: string, value: string): void { this._props.set(name, value); }
-  public removeProperty(name: string): string { const v = this._props.get(name) ?? ''; this._props.delete(name); return v; }
-  public getPropertyValue(name: string): string { return this._props.get(name) ?? ''; }
+  public setProperty(name: string, value: string): void {
+    this._props.set(name, value);
+  }
+  public removeProperty(name: string): string {
+    const v = this._props.get(name) ?? '';
+    this._props.delete(name);
+    return v;
+  }
+  public getPropertyValue(name: string): string {
+    return this._props.get(name) ?? '';
+  }
 }
 
 export class FakeNode {
@@ -111,7 +149,9 @@ export class FakeNode {
   public ownerDocument: FakeDocument;
   protected readonly _listeners = new Map<string, Listener[]>();
 
-  public constructor(doc: FakeDocument) { this.ownerDocument = doc; }
+  public constructor(doc: FakeDocument) {
+    this.ownerDocument = doc;
+  }
 
   public get parentElement(): FakeElement | null {
     return this.parentNode instanceof FakeElement ? this.parentNode : null;
@@ -135,7 +175,10 @@ export class FakeNode {
     const capture = typeof opts === 'boolean' ? opts : opts?.capture === true;
     const list = this._listeners.get(type);
     if (list === undefined) return;
-    this._listeners.set(type, list.filter((l) => !(l.fn === fn && l.capture === capture)));
+    this._listeners.set(
+      type,
+      list.filter((l) => !(l.fn === fn && l.capture === capture)),
+    );
   }
 
   /** Run this node's listeners for one phase. */
@@ -177,10 +220,18 @@ export class FakeNode {
     this.dispatchEvent(e);
   }
 
-  public get children(): FakeElement[] { return this.childNodes.filter((c): c is FakeElement => c instanceof FakeElement); }
-  public get firstChild(): FakeNode | null { return this.childNodes[0] ?? null; }
-  public get lastChild(): FakeNode | null { return this.childNodes[this.childNodes.length - 1] ?? null; }
-  public get firstElementChild(): FakeElement | null { return this.children[0] ?? null; }
+  public get children(): FakeElement[] {
+    return this.childNodes.filter((c): c is FakeElement => c instanceof FakeElement);
+  }
+  public get firstChild(): FakeNode | null {
+    return this.childNodes[0] ?? null;
+  }
+  public get lastChild(): FakeNode | null {
+    return this.childNodes[this.childNodes.length - 1] ?? null;
+  }
+  public get firstElementChild(): FakeElement | null {
+    return this.children[0] ?? null;
+  }
 
   public appendChild<T extends FakeNode>(child: T): T {
     child.parentNode?.removeChild(child);
@@ -218,7 +269,9 @@ export class FakeNode {
     for (const n of nodes) this.appendChild(n);
   }
 
-  public remove(): void { this.parentNode?.removeChild(this); }
+  public remove(): void {
+    this.parentNode?.removeChild(this);
+  }
 
   public replaceWith(other: FakeNode): void {
     const p = this.parentNode;
@@ -246,7 +299,10 @@ export class FakeNode {
     const out: FakeElement[] = [];
     const walk = (n: FakeNode): void => {
       for (const c of n.childNodes) {
-        if (c instanceof FakeElement) { out.push(c); walk(c); }
+        if (c instanceof FakeElement) {
+          out.push(c);
+          walk(c);
+        }
       }
     };
     walk(this);
@@ -268,14 +324,29 @@ export class FakeNode {
 
 export class FakeText extends FakeNode {
   public data: string;
-  public constructor(doc: FakeDocument, data: string) { super(doc); this.nodeType = 3; this.data = data; }
-  public override get textContent(): string { return this.data; }
-  public override set textContent(v: string) { this.data = v; }
+  public constructor(doc: FakeDocument, data: string) {
+    super(doc);
+    this.nodeType = 3;
+    this.data = data;
+  }
+  public override get textContent(): string {
+    return this.data;
+  }
+  public override set textContent(v: string) {
+    this.data = v;
+  }
   /** What the inline text editor reads a typed line back from. */
-  public get nodeValue(): string { return this.data; }
+  public get nodeValue(): string {
+    return this.data;
+  }
 }
 
-interface Compound { tag: string | null; id: string | null; classes: string[]; attrs: { name: string; value: string | null }[] }
+interface Compound {
+  tag: string | null;
+  id: string | null;
+  classes: string[];
+  attrs: { name: string; value: string | null }[];
+}
 
 function parseCompound(s: string): Compound {
   const out: Compound = { tag: null, id: null, classes: [], attrs: [] };
@@ -294,7 +365,10 @@ function parseCompound(s: string): Compound {
   return out;
 }
 
-interface Step { compound: Compound; combinator: ' ' | '>' | null }
+interface Step {
+  compound: Compound;
+  combinator: ' ' | '>' | null;
+}
 
 /**
  * Split one selector into compounds joined by descendant (space) or child
@@ -309,7 +383,7 @@ function parseSelector(sel: string): Step[] {
   let pending: ' ' | '>' | null = null;
   const flush = (): void => {
     if (buf.trim() === '') return;
-    steps.push({ compound: parseCompound(buf.trim()), combinator: steps.length === 0 ? null : pending ?? ' ' });
+    steps.push({ compound: parseCompound(buf.trim()), combinator: steps.length === 0 ? null : (pending ?? ' ') });
     buf = '';
     pending = null;
   };
@@ -319,8 +393,15 @@ function parseSelector(sel: string): Step[] {
       if (ch === '[') depth++;
       if (ch === ']') depth--;
       if (depth === 0) {
-        if (ch === '>') { flush(); pending = '>'; continue; }
-        if (/\s/.test(ch)) { flush(); continue; }
+        if (ch === '>') {
+          flush();
+          pending = '>';
+          continue;
+        }
+        if (/\s/.test(ch)) {
+          flush();
+          continue;
+        }
       }
     }
     buf += ch;
@@ -338,7 +419,11 @@ function splitAlternatives(sel: string): string[] {
     if (ch === '"') quote = !quote;
     if (!quote && ch === '[') depth++;
     if (!quote && ch === ']') depth--;
-    if (!quote && depth === 0 && ch === ',') { out.push(buf); buf = ''; continue; }
+    if (!quote && depth === 0 && ch === ',') {
+      out.push(buf);
+      buf = '';
+      continue;
+    }
     buf += ch;
   }
   out.push(buf);
@@ -359,8 +444,13 @@ export class FakeElement extends FakeNode {
   public rect: { left: number; top: number; width: number; height: number } | null = null;
   private _value = '';
   /** As in a browser, writing the value puts the caret at its end. */
-  public get value(): string { return this._value; }
-  public set value(next: string) { this._value = String(next); this.selectionStart = this.selectionEnd = this._value.length; }
+  public get value(): string {
+    return this._value;
+  }
+  public set value(next: string) {
+    this._value = String(next);
+    this.selectionStart = this.selectionEnd = this._value.length;
+  }
   public checked = false;
   public disabled = false;
   public placeholder = '';
@@ -379,23 +469,41 @@ export class FakeElement extends FakeNode {
     this.tagName = tag.toUpperCase();
   }
 
-  public get id(): string { return this.attributes.get('id') ?? ''; }
-  public set id(v: string) { this.attributes.set('id', v); }
+  public get id(): string {
+    return this.attributes.get('id') ?? '';
+  }
+  public set id(v: string) {
+    this.attributes.set('id', v);
+  }
 
-  public get type(): string { return this._type ?? (this.tagName === 'INPUT' ? 'text' : this.tagName === 'BUTTON' ? 'submit' : ''); }
-  public set type(v: string) { this._type = v; this.attributes.set('type', v); }
+  public get type(): string {
+    return this._type ?? (this.tagName === 'INPUT' ? 'text' : this.tagName === 'BUTTON' ? 'submit' : '');
+  }
+  public set type(v: string) {
+    this._type = v;
+    this.attributes.set('type', v);
+  }
 
-  public get hidden(): boolean { return this.attributes.has('hidden'); }
-  public set hidden(v: boolean) { if (v) this.attributes.set('hidden', ''); else this.attributes.delete('hidden'); }
+  public get hidden(): boolean {
+    return this.attributes.has('hidden');
+  }
+  public set hidden(v: boolean) {
+    if (v) this.attributes.set('hidden', '');
+    else this.attributes.delete('hidden');
+  }
 
   public get tabIndex(): number {
     const t = this.attributes.get('tabindex');
     if (t !== undefined) return Number(t);
     return ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'A'].includes(this.tagName) ? 0 : -1;
   }
-  public set tabIndex(v: number) { this.attributes.set('tabindex', String(v)); }
+  public set tabIndex(v: number) {
+    this.attributes.set('tabindex', String(v));
+  }
 
-  public get isContentEditable(): boolean { return this.attributes.get('contenteditable') === 'true'; }
+  public get isContentEditable(): boolean {
+    return this.attributes.get('contenteditable') === 'true';
+  }
 
   public getAttribute(name: string): string | null {
     if (name === 'class') return this.className === '' ? null : this.className;
@@ -407,22 +515,37 @@ export class FakeElement extends FakeNode {
     return this.attributes.get(name) ?? null;
   }
   public setAttribute(name: string, value: string): void {
-    if (name === 'class') { this.className = value; return; }
-    if (name === 'type') { this._type = value; }
+    if (name === 'class') {
+      this.className = value;
+      return;
+    }
+    if (name === 'type') {
+      this._type = value;
+    }
     if (name.startsWith('data-')) {
       this.dataset[name.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] = value;
       return;
     }
     this.attributes.set(name, String(value));
   }
-  public hasAttribute(name: string): boolean { return this.getAttribute(name) !== null; }
+  public hasAttribute(name: string): boolean {
+    return this.getAttribute(name) !== null;
+  }
   public removeAttribute(name: string): void {
-    if (name === 'class') { this.className = ''; return; }
-    if (name.startsWith('data-')) { delete this.dataset[name.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())]; return; }
+    if (name === 'class') {
+      this.className = '';
+      return;
+    }
+    if (name.startsWith('data-')) {
+      delete this.dataset[name.slice(5).replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())];
+      return;
+    }
     this.attributes.delete(name);
   }
 
-  public get innerHTML(): string { return this._innerHTML !== '' ? this._innerHTML : this.childNodes.map((c) => c.textContent).join(''); }
+  public get innerHTML(): string {
+    return this._innerHTML !== '' ? this._innerHTML : this.childNodes.map((c) => c.textContent).join('');
+  }
   public set innerHTML(v: string) {
     for (const c of this.childNodes.slice()) this.removeChild(c);
     this._innerHTML = v;
@@ -513,15 +636,25 @@ export class FakeElement extends FakeNode {
   /** Caret and selection, as a text field keeps them; `typeInto` reads and moves them. */
   public selectionStart = 0;
   public selectionEnd = 0;
-  public select(): void { this.selectionStart = 0; this.selectionEnd = this.value.length; }
-  public setSelectionRange(start: number, end: number): void { this.selectionStart = start; this.selectionEnd = end; }
+  public select(): void {
+    this.selectionStart = 0;
+    this.selectionEnd = this.value.length;
+  }
+  public setSelectionRange(start: number, end: number): void {
+    this.selectionStart = start;
+    this.selectionEnd = end;
+  }
   public setPointerCapture(): void {}
   public releasePointerCapture(): void {}
   public scrollIntoView(): void {}
 
   // canvas
-  public getContext(): unknown { return makeCtx().ctx; }
-  public toBlob(cb: (b: null) => void): void { cb(null); }
+  public getContext(): unknown {
+    return makeCtx().ctx;
+  }
+  public toBlob(cb: (b: null) => void): void {
+    cb(null);
+  }
 }
 
 export class FakeDocument extends FakeNode {
@@ -545,9 +678,15 @@ export class FakeDocument extends FakeNode {
     this.activeElement = this.body;
   }
 
-  public createElement(tag: string): FakeElement { return new FakeElement(this, tag); }
-  public createElementNS(_ns: string, tag: string): FakeElement { return new FakeElement(this, tag); }
-  public createTextNode(text: string): FakeText { return new FakeText(this, text); }
+  public createElement(tag: string): FakeElement {
+    return new FakeElement(this, tag);
+  }
+  public createElementNS(_ns: string, tag: string): FakeElement {
+    return new FakeElement(this, tag);
+  }
+  public createTextNode(text: string): FakeText {
+    return new FakeText(this, text);
+  }
 }
 
 /** A fresh document with a body to mount into. */

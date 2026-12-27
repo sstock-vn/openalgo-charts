@@ -7,8 +7,8 @@
 // as 'point-figure'; Kagi as 'kagi'.
 
 // The registry MUST come from the package specifier '@sstock/charts', not a
-// relative path: each tier is its own rollup bundle, and rollup.config.js
-// (`tierExternal`) leaves only the package specifiers external, so a relative
+// relative path: each tier is its own bundle, and scripts/build.mjs
+// (`siblingTiers`) leaves only the package specifiers external, so a relative
 // import would inline a *second* copy of the registry and `createChart` would
 // never see what this tier registers.
 import { registerChartType } from '@sstock/charts';
@@ -35,7 +35,8 @@ export function registerTransformChartTypes(): void {
   _registered = true;
   registerSeriesTransforms();
   registerChartType('point-figure', {
-    defaultStyle: {}, isPriceSeries: true,
+    defaultStyle: {},
+    isPriceSeries: true,
     draw: (g, items, toY, bs, dpr, s, rc) => drawPointFigure(g, items, toY, bs, dpr, s, rc.plotHeight),
     extents: (bar) => ({ min: bar.low, max: bar.high }),
   });
@@ -43,7 +44,9 @@ export function registerTransformChartTypes(): void {
   // neighbour beyond each edge too: otherwise the connector that enters the
   // view is lost, which on a sparse vertex series is most of the line.
   registerChartType('kagi', {
-    defaultStyle: { thickColor: '#26a69a', thinColor: '#ef5350' }, isPriceSeries: true, connectsBars: true,
+    defaultStyle: { thickColor: '#26a69a', thinColor: '#ef5350' },
+    isPriceSeries: true,
+    connectsBars: true,
     draw: (g, items, toY, _bs, dpr, s) => drawKagi(g, items, toY, dpr, s),
     extents: (bar) => ({ min: bar.close, max: bar.close }),
   });

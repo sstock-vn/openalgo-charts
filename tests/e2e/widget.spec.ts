@@ -14,7 +14,9 @@ const TREND = '.oac-rail .oac-rail__fav[data-tools="trend-line"]';
 
 async function mount(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.setViewportSize({ width: 1100, height: 700 });
   await page.goto('/tests/e2e/widget-fixture.html' + query);
@@ -52,11 +54,7 @@ test('mounts the chrome around a painted chart with no console or page errors', 
   expect(styled.bg).not.toBe('rgba(0, 0, 0, 0)');
 
   // The feed's bars reached the canvas. Polled: the frame lands after __ready.
-  await page.waitForFunction(
-    (fn) => new Function('return (' + fn + ')()')() > 2000,
-    countPainted.toString(),
-    { timeout: 5000 },
-  );
+  await page.waitForFunction((fn) => new Function('return (' + fn + ')()')() > 2000, countPainted.toString(), { timeout: 5000 });
   expect(await page.evaluate(countPainted)).toBeGreaterThan(2000);
 
   // The status line names the instrument it was asked for.
@@ -98,7 +96,12 @@ test('navigation settings change the visible bar count and persist across reload
   await page.evaluate(() => (window as any).__widget.destroy());
   await page.reload();
   await page.waitForFunction(() => (window as any).__ready && (window as any).__loaded > 0);
-  expect(await page.evaluate(() => (window as any).__widget.chart.navigationOptions())).toEqual({ mousePan: 'both', defaultVisibleBars: 75, panEnabled: true, zoomEnabled: true });
+  expect(await page.evaluate(() => (window as any).__widget.chart.navigationOptions())).toEqual({
+    mousePan: 'both',
+    defaultVisibleBars: 75,
+    panEnabled: true,
+    zoomEnabled: true,
+  });
   await page.evaluate(() => (window as any).__widget.setSymbol('NEXT'));
   await expect.poll(() => page.evaluate(() => (window as any).__widget.chart.getVisibleLogicalRange())).toEqual({ from: 224, to: 303 });
   await page.locator(SETTINGS).click();
@@ -106,7 +109,12 @@ test('navigation settings change the visible bar count and persist across reload
   await page.locator(DIALOG).getByRole('button', { name: 'Restore this tab', exact: true }).click();
   // Restore lands where a fresh widget starts, not on the engine's time and price.
   await expect(page.getByLabel('Mouse drag', { exact: true })).toHaveValue('horizontal');
-  expect(await page.evaluate(() => (window as any).__widget.chart.navigationOptions())).toEqual({ mousePan: 'horizontal', defaultVisibleBars: 0, panEnabled: true, zoomEnabled: true });
+  expect(await page.evaluate(() => (window as any).__widget.chart.navigationOptions())).toEqual({
+    mousePan: 'horizontal',
+    defaultVisibleBars: 0,
+    panEnabled: true,
+    zoomEnabled: true,
+  });
   await page.locator(DIALOG).getByRole('button', { name: 'OK', exact: true }).click();
   expect(errors).toEqual([]);
 });
@@ -161,16 +169,24 @@ test('Escape closes the top overlay first and only then reaches the chart', asyn
 test('the legend buttons painted on the canvas say what they do under the pointer', async ({ page }) => {
   const errors = await mount(page);
   const id = await page.evaluate(() => (window as any).__widget.chart.addIndicator('rsi').id as string);
-  const name = await page.evaluate(studyId => (window as any).__widget.chart.indicators().find((s: any) => s.id === studyId).name as string, id);
-  const where = (action: string) => page.evaluate(([studyId, action]) => {
-    const { chart } = (window as any).__widget;
-    const study = chart.indicators().find((s: any) => s.id === studyId);
-    const pane = chart.panes()[study.paneIndex].element.getBoundingClientRect();
-    const button = (study.legend()._buttons as { id: string; x: number; y: number }[]).find(b => b.id.endsWith(`::${action}`));
-    return { row: { x: pane.left + 40, y: pane.top + 15 }, at: button ? { x: pane.left + button.x + 8, y: pane.top + button.y + 8 } : null };
-  }, [id, action] as const);
+  const name = await page.evaluate((studyId) => (window as any).__widget.chart.indicators().find((s: any) => s.id === studyId).name as string, id);
+  const where = (action: string) =>
+    page.evaluate(
+      ([studyId, action]) => {
+        const { chart } = (window as any).__widget;
+        const study = chart.indicators().find((s: any) => s.id === studyId);
+        const pane = chart.panes()[study.paneIndex].element.getBoundingClientRect();
+        const button = (study.legend()._buttons as { id: string; x: number; y: number }[]).find((b) => b.id.endsWith(`::${action}`));
+        return { row: { x: pane.left + 40, y: pane.top + 15 }, at: button ? { x: pane.left + button.x + 8, y: pane.top + button.y + 8 } : null };
+      },
+      [id, action] as const,
+    );
   const tip = page.locator('.oac-tip.is-on');
-  for (const [action, said] of [['hide', `Hide ${name}`], ['settings', `Settings for ${name}`], ['close', `Remove ${name}`]] as const) {
+  for (const [action, said] of [
+    ['hide', `Hide ${name}`],
+    ['settings', `Settings for ${name}`],
+    ['close', `Remove ${name}`],
+  ] as const) {
     await page.mouse.move((await where(action)).row.x, (await where(action)).row.y);
     const at = (await where(action)).at;
     expect(at, action).not.toBeNull();
@@ -195,19 +211,24 @@ test('the close boxes on order and position lines say what they do under the poi
     chart.trading.setPositions([{ id: 'p1', side: 'long', size: 2, entryPrice: close - 3 }]);
     chart.addPrimitive(new PositionMarker({ symbol: 'FIXTURE', netQty: 3, avgPrice: close + 3 }));
     (window as any).__hover = null;
-    chart.on('hover', (e: { id: string | null }) => { (window as any).__hover = e.id; });
+    chart.on('hover', (e: { id: string | null }) => {
+      (window as any).__hover = e.id;
+    });
     const box = document.querySelector('.oac-widget .oac-chart')!.getBoundingClientRect();
     const at = (price: number) => box.top + chart.priceToCoordinate(price);
     return { left: box.left, width: box.width, order: at(close - 6), position: at(close - 3), marker: at(close + 3) };
   });
   const tip = page.locator('.oac-tip.is-on');
   // A pill group sits along its line; walk the pointer along it until the close box answers.
-  for (const [y, id, said] of [[lines.order, 'ord:o1::close', 'Cancel order'], [lines.position, 'pos:p1::close', 'Close position'],
-    [lines.marker, 'position:FIXTURE::close', 'Close position']] as const) {
+  for (const [y, id, said] of [
+    [lines.order, 'ord:o1::close', 'Cancel order'],
+    [lines.position, 'pos:p1::close', 'Close position'],
+    [lines.marker, 'position:FIXTURE::close', 'Close position'],
+  ] as const) {
     let found = false;
     for (let x = lines.left + 20; x < lines.left + lines.width - 60 && !found; x += 3) {
       await page.mouse.move(x, y);
-      found = await page.evaluate(want => (window as any).__hover === want, id);
+      found = await page.evaluate((want) => (window as any).__hover === want, id);
     }
     expect(found, id).toBe(true);
     await expect(tip).toHaveText(said);

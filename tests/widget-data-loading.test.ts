@@ -6,15 +6,31 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, t
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(() => { for (const widget of live.splice(0)) widget.destroy(); vi.restoreAllMocks(); });
+afterEach(() => {
+  for (const widget of live.splice(0)) widget.destroy();
+  vi.restoreAllMocks();
+});
 const bar = (time: number, close = 10): Bar => ({ time, open: 10, high: Math.max(12, close), low: 9, close });
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 function make(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'AAA', exchange: 'X', interval: '1m', now: () => 60_000_000, ...options,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'AAA',
+    exchange: 'X',
+    interval: '1m',
+    now: () => 60_000_000,
+    ...options,
   });
   widget.chart.applySize(800, 600);
   live.push(widget);
@@ -25,7 +41,14 @@ describe('widget managed data loading', () => {
   it('shares feed work across widgets and cancels only the departing consumer', async () => {
     const requests: BarsRequest[] = [];
     let resolve!: (bars: Bar[]) => void;
-    const feed: DataFeed = { getBars: request => { requests.push(request); return new Promise(yes => { resolve = yes; }); } };
+    const feed: DataFeed = {
+      getBars: (request) => {
+        requests.push(request);
+        return new Promise((yes) => {
+          resolve = yes;
+        });
+      },
+    };
     const first = make({ feed }).widget;
     const second = make({ feed }).widget;
     expect(first.dataController).toBeDefined();
@@ -39,8 +62,16 @@ describe('widget managed data loading', () => {
 
   it('clears the previous source and supplies the next context while history is pending', async () => {
     let resolve!: (bars: Bar[]) => void;
-    const { widget } = make({ feed: { getBars: request => request.symbol === 'AAA'
-      ? Promise.resolve([bar(60)]) : new Promise(yes => { resolve = yes; }) } });
+    const { widget } = make({
+      feed: {
+        getBars: (request) =>
+          request.symbol === 'AAA'
+            ? Promise.resolve([bar(60)])
+            : new Promise((yes) => {
+                resolve = yes;
+              }),
+      },
+    });
     await flush();
     widget.setSymbol('BBB', 'Y');
     expect(widget.series.getData()).toEqual([]);
@@ -52,10 +83,14 @@ describe('widget managed data loading', () => {
 
   it('provides accessible retry outside canvas input and keeps the user view on reload', async () => {
     let calls = 0;
-    const { widget, root } = make({ feed: { getBars: async () => {
-      if (++calls === 1) throw new Error('offline');
-      return Array.from({ length: 30 }, (_, i) => bar(i * 60));
-    } } });
+    const { widget, root } = make({
+      feed: {
+        getBars: async () => {
+          if (++calls === 1) throw new Error('offline');
+          return Array.from({ length: 30 }, (_, i) => bar(i * 60));
+        },
+      },
+    });
     await flush();
     const status = root.querySelector('.oac-data-status')!;
     expect(status.getAttribute('role')).toBe('status');
@@ -63,7 +98,14 @@ describe('widget managed data loading', () => {
     const retry = status.querySelector('button')!;
     expect(retry.getAttribute('aria-label')).toBe('Retry chart data');
     let shortcut = 0;
-    widget.context.keymap.register('x', () => { shortcut++; return true; }, 'widget');
+    widget.context.keymap.register(
+      'x',
+      () => {
+        shortcut++;
+        return true;
+      },
+      'widget',
+    );
     retry.focus();
     fireKey(retry, 'x');
     expect(shortcut).toBe(0);
@@ -80,10 +122,12 @@ describe('widget managed data loading', () => {
 
   it('loads backward history through the chart hook and preserves the visible time anchor', async () => {
     const hook = vi.spyOn(Chart.prototype, 'setHistoryLoader');
-    const { widget } = make({ feed: {
-      getBars: async () => Array.from({ length: 20 }, (_, i) => bar((i + 30) * 60)),
-      getBarsPage: async () => ({ bars: Array.from({ length: 20 }, (_, i) => bar((i + 10) * 60)), hasMore: false }),
-    } });
+    const { widget } = make({
+      feed: {
+        getBars: async () => Array.from({ length: 20 }, (_, i) => bar((i + 30) * 60)),
+        getBarsPage: async () => ({ bars: Array.from({ length: 20 }, (_, i) => bar((i + 10) * 60)), hasMore: false }),
+      },
+    });
     await flush();
     widget.chart.setVisibleLogicalRange({ from: 5, to: 15 });
     const view = widget.chart.getVisibleLogicalRange();
@@ -101,9 +145,13 @@ describe('widget managed data loading', () => {
   it('shows unsupported study state and retries through the indicator instance', async () => {
     let supported = false;
     const descriptor = createTier2Indicator({
-      id: 'widget-managed-study', name: 'External value', placement: 'pane', inputs: [],
+      id: 'widget-managed-study',
+      name: 'External value',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', title: 'Value', type: 'line' }],
-      supports: () => supported, fetch: async () => [{ time: 60, values: { v: 33 } }],
+      supports: () => supported,
+      fetch: async () => [{ time: 60, values: { v: 33 } }],
     });
     registerIndicator(descriptor);
     const { widget, root } = make();
@@ -123,13 +171,27 @@ describe('widget managed data loading', () => {
 
   it('says why a study its inputs refuse is off, with no Retry that cannot help', async () => {
     registerIndicator({
-      id: 'widget-refused-study', name: 'Session fold', placement: 'onchart',
-      inputs: [{ key: 'mode', type: 'select', label: 'Mode', default: 'plain', options: [{ value: 'plain', label: 'Plain' }, { value: 'fold', label: 'Fold' }, { value: 'broken', label: 'Broken' }] }],
+      id: 'widget-refused-study',
+      name: 'Session fold',
+      placement: 'onchart',
+      inputs: [
+        {
+          key: 'mode',
+          type: 'select',
+          label: 'Mode',
+          default: 'plain',
+          options: [
+            { value: 'plain', label: 'Plain' },
+            { value: 'fold', label: 'Fold' },
+            { value: 'broken', label: 'Broken' },
+          ],
+        },
+      ],
       plots: [{ key: 'v', title: 'Value', type: 'line' }],
       calc: (bars, settings) => {
         if (settings.mode === 'fold') throw new IndicatorInputError('Session fold: this chart draws transformed bars, which cannot be folded');
         if (settings.mode === 'broken') throw new Error('division by zero');
-        return { v: bars.map(b => b.close) };
+        return { v: bars.map((b) => b.close) };
       },
     });
     const { widget, root } = make();
@@ -154,7 +216,15 @@ describe('widget managed data loading', () => {
 
   it('holds replay bars while the managed store continues receiving live data', async () => {
     let push!: (value: Bar) => void;
-    const { widget } = make({ feed: { getBars: async () => [bar(60), bar(120)], subscribeBars: (_req, cb) => { push = cb; return () => {}; } } });
+    const { widget } = make({
+      feed: {
+        getBars: async () => [bar(60), bar(120)],
+        subscribeBars: (_req, cb) => {
+          push = cb;
+          return () => {};
+        },
+      },
+    });
     await flush();
     widget.dataController?.setPaused(true);
     widget.series.setData([bar(60)]);
@@ -166,8 +236,15 @@ describe('widget managed data loading', () => {
   });
   it('restores a persisted viewport after the first asynchronous history arrives', async () => {
     const entries = new Map<string, string>();
-    const storage = { getItem: (key: string) => entries.get(key) ?? null,
-      setItem: (key: string, value: string) => { entries.set(key, value); }, removeItem: (key: string) => { entries.delete(key); } };
+    const storage = {
+      getItem: (key: string) => entries.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        entries.set(key, value);
+      },
+      removeItem: (key: string) => {
+        entries.delete(key);
+      },
+    };
     const first = make({ persist: 'view', storage }).widget;
     first.series.setData(Array.from({ length: 40 }, (_, i) => bar(i * 60)));
     first.chart.setVisibleLogicalRange({ from: 5, to: 15 });
@@ -183,15 +260,25 @@ describe('widget managed data loading', () => {
 
   it('keeps a pending saved viewport scoped to its original instrument', async () => {
     const entries = new Map<string, string>();
-    const storage = { getItem: (key: string) => entries.get(key) ?? null,
-      setItem: (key: string, value: string) => { entries.set(key, value); }, removeItem: (key: string) => { entries.delete(key); } };
+    const storage = {
+      getItem: (key: string) => entries.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        entries.set(key, value);
+      },
+      removeItem: (key: string) => {
+        entries.delete(key);
+      },
+    };
     const first = make({ persist: 'pending-view', storage }).widget;
     first.series.setData(Array.from({ length: 40 }, (_, i) => bar(i * 60)));
     first.chart.setVisibleLogicalRange({ from: 5, to: 15 });
     const view = first.chart.getVisibleLogicalRange();
     first.destroy();
-    const second = make({ persist: 'pending-view', storage, feed: { getBars: req => req.symbol === 'AAA'
-      ? new Promise(() => {}) : Promise.resolve(Array.from({ length: 40 }, (_, i) => bar(i * 60))) } }).widget;
+    const second = make({
+      persist: 'pending-view',
+      storage,
+      feed: { getBars: (req) => (req.symbol === 'AAA' ? new Promise(() => {}) : Promise.resolve(Array.from({ length: 40 }, (_, i) => bar(i * 60)))) },
+    }).widget;
     second.setSymbol('BBB');
     await flush();
     expect(second.chart.getVisibleLogicalRange()).not.toEqual(view);
@@ -208,10 +295,19 @@ describe('widget managed data loading', () => {
   it('threads pagination and the optional controller clock through the public options', async () => {
     let pageRequest: BarsRequest | undefined;
     let initialRequest: BarsRequest | undefined;
-    const { widget } = make({ loading: { now: () => 9000, pageSize: 7, pageWindowSec: 120 }, feed: {
-      getBars: async request => { initialRequest = request; return [bar(600)]; },
-      getBarsPage: async request => { pageRequest = request; return { bars: [], hasMore: false }; },
-    } });
+    const { widget } = make({
+      loading: { now: () => 9000, pageSize: 7, pageWindowSec: 120 },
+      feed: {
+        getBars: async (request) => {
+          initialRequest = request;
+          return [bar(600)];
+        },
+        getBarsPage: async (request) => {
+          pageRequest = request;
+          return { bars: [], hasMore: false };
+        },
+      },
+    });
     await flush();
     expect(initialRequest?.to).toBe(9000);
     await widget.dataController?.loadMore();
@@ -221,16 +317,28 @@ describe('widget managed data loading', () => {
 
   it('does not restore a saved view onto another exchange', async () => {
     const entries = new Map<string, string>();
-    const storage = { getItem: (key: string) => entries.get(key) ?? null,
-      setItem: (key: string, value: string) => { entries.set(key, value); }, removeItem: (key: string) => { entries.delete(key); } };
+    const storage = {
+      getItem: (key: string) => entries.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        entries.set(key, value);
+      },
+      removeItem: (key: string) => {
+        entries.delete(key);
+      },
+    };
     const first = make({ persist: 'exchange-view', storage }).widget;
     first.series.setData(Array.from({ length: 40 }, (_, i) => bar(i * 60)));
     first.chart.setVisibleLogicalRange({ from: 5, to: 15 });
     const view = first.chart.getVisibleLogicalRange();
     first.destroy();
-    const second = make({ persist: 'exchange-view', storage, exchange: 'Y', feed: {
-      getBars: async () => Array.from({ length: 40 }, (_, i) => bar(i * 60)),
-    } }).widget;
+    const second = make({
+      persist: 'exchange-view',
+      storage,
+      exchange: 'Y',
+      feed: {
+        getBars: async () => Array.from({ length: 40 }, (_, i) => bar(i * 60)),
+      },
+    }).widget;
     await flush();
     expect(second.chart.getVisibleLogicalRange()).not.toEqual(view);
   });
@@ -244,13 +352,15 @@ describe('widget managed data loading', () => {
   it('releases a failed paging gesture and exposes a working older-history retry', async () => {
     const hook = vi.spyOn(Chart.prototype, 'setHistoryLoader');
     let calls = 0;
-    const { widget, root } = make({ feed: {
-      getBars: async () => [bar(600), bar(660)],
-      getBarsPage: async () => {
-        if (++calls === 1) throw new Error('older history unavailable');
-        return { bars: [bar(540)], hasMore: false };
+    const { widget, root } = make({
+      feed: {
+        getBars: async () => [bar(600), bar(660)],
+        getBarsPage: async () => {
+          if (++calls === 1) throw new Error('older history unavailable');
+          return { bars: [bar(540)], hasMore: false };
+        },
       },
-    } });
+    });
     await flush();
     const complete = vi.spyOn(widget.chart, 'historyLoadComplete');
     hook.mock.calls[0][0]();
@@ -260,20 +370,22 @@ describe('widget managed data loading', () => {
     expect(retry).not.toBeNull();
     retry.click();
     await flush();
-    expect(widget.series.getData().map(value => value.time)).toEqual([540, 600, 660]);
+    expect(widget.series.getData().map((value) => value.time)).toEqual([540, 600, 660]);
     expect(root.querySelector('.oac-statusline__msg')?.textContent).toBe('3 bars');
     expect(widget.dataController?.getState().historyStatus).toBe('exhausted');
   });
 
   it('shows a retention limit without claiming the provider has no older bars', async () => {
-    const { widget, root } = make({ loading: { maxBars: 3 }, feed: {
-      getBars: async () => [bar(600), bar(660)],
-      getBarsPage: async () => ({ bars: [bar(480), bar(540)], hasMore: true }),
-    } });
+    const { widget, root } = make({
+      loading: { maxBars: 3 },
+      feed: {
+        getBars: async () => [bar(600), bar(660)],
+        getBarsPage: async () => ({ bars: [bar(480), bar(540)], hasMore: true }),
+      },
+    });
     await flush();
     await widget.dataController?.loadMore();
     expect(root.querySelector('.oac-data-status')?.textContent).toContain('History retention limit reached');
     expect(widget.dataController?.getState().hasMore).toBe(true);
   });
-
 });

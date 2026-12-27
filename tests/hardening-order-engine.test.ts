@@ -19,12 +19,13 @@ function engine(opts: Partial<OrderEngineOptions> = {}, broker = new FakeBroker(
   return {
     broker,
     eng: new OrderEngine({ feed: broker, constraints: C, armed: true, now: () => clock.t, idGen: () => `c${++n}`, ...opts }),
-    tick: (ms: number) => { clock.t += ms; },
+    tick: (ms: number) => {
+      clock.t += ms;
+    },
   };
 }
 
-const limit = (over: Partial<PlaceRequest> = {}): PlaceRequest =>
-  ({ symbol: 'X', side: 'BUY', type: 'LIMIT', qty: 10, price: 100, ...over });
+const limit = (over: Partial<PlaceRequest> = {}): PlaceRequest => ({ symbol: 'X', side: 'BUY', type: 'LIMIT', qty: 10, price: 100, ...over });
 
 /** A feed whose place() fails a fixed number of times, optionally pre-flight. */
 function flakyFeed(failures: number, preflight: boolean) {
@@ -51,7 +52,9 @@ describe('idempotency token is reserved before the confirm gate', () => {
   it('two clicks racing through an async gate place one order', async () => {
     const broker = new FakeBroker();
     let release: (v: boolean) => void = () => {};
-    const gated = new Promise<boolean>((r) => { release = r; });
+    const gated = new Promise<boolean>((r) => {
+      release = r;
+    });
     const eng = new OrderEngine({ feed: broker, constraints: C, armed: false, gate: () => gated });
 
     const first = eng.placeOrder(limit({ clientToken: 'race' }));
@@ -157,7 +160,9 @@ describe('transport success is not authoritative state', () => {
     const eng = new OrderEngine({ feed: broker, constraints: C, armed: true, minModifyIntervalMs: 0 });
     const r = await eng.placeOrder(limit());
     const id = r.clientId as string;
-    broker.modify = async () => { throw new Error('gateway timeout'); };
+    broker.modify = async () => {
+      throw new Error('gateway timeout');
+    };
 
     eng.requestModify(id, 101);
     await eng.commitModify(id);
@@ -202,7 +207,11 @@ describe('modify carries the stop trigger', () => {
 
   it('sends nothing when the derived trigger leaves the price band', async () => {
     let rejected = '';
-    const { eng, broker } = engine({ onValidationError: (r) => { rejected = r; } });
+    const { eng, broker } = engine({
+      onValidationError: (r) => {
+        rejected = r;
+      },
+    });
     const r = await eng.placeOrder({ symbol: 'X', side: 'SELL', type: 'SL', qty: 10, price: 100, triggerPrice: 109 });
     const before = { ...broker.orders()[0] };
 
@@ -249,7 +258,10 @@ describe('placeMarket carries exchange and product', () => {
   it('passes what it is given and nothing when it is given nothing', async () => {
     const seen: Array<PlaceRequest & { mode: TradeMode }> = [];
     const feed: OrderFeed = {
-      place: async (req) => { seen.push(req); return { orderId: `B${seen.length}` }; },
+      place: async (req) => {
+        seen.push(req);
+        return { orderId: `B${seen.length}` };
+      },
       modify: async () => {},
       cancel: async () => {},
     };

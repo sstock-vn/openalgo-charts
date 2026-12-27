@@ -12,7 +12,12 @@ const bars = (n: number, f: (i: number) => number): Bar[] =>
 /** Every price identical, so the source never leaves its own mean. */
 const frozen = (n = 80, price = 100): Bar[] =>
   Array.from({ length: n }, (_, i) => ({
-    time: 1700000000 + i * 60, open: price, high: price, low: price, close: price, volume: 100,
+    time: 1700000000 + i * 60,
+    open: price,
+    high: price,
+    low: price,
+    close: price,
+    volume: 100,
   }));
 
 /** high == low == close, so hlc3 is exactly the value passed in. */
@@ -42,15 +47,13 @@ const walk = (n = 400, seed = 10): Bar[] => {
 };
 
 const defaults = (): Record<string, unknown> => indicatorDefaults(WAVETREND);
-const run = (data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  WAVETREND.calc(data, { ...defaults(), ...over }, {});
+const run = (data: readonly Bar[], over: Record<string, unknown> = {}) => WAVETREND.calc(data, { ...defaults(), ...over }, {});
 const markersOf = (data: readonly Bar[], over: Record<string, unknown> = {}) => {
   const settings = { ...defaults(), ...over };
   return WAVETREND.markers?.({ bars: data, values: WAVETREND.calc(data, settings, {}), settings }) ?? [];
 };
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
-const hits = (col: readonly (number | null)[]): number[] =>
-  col.reduce<number[]>((acc, v, i) => (v === null ? acc : [...acc, i]), []);
+const hits = (col: readonly (number | null)[]): number[] => col.reduce<number[]>((acc, v, i) => (v === null ? acc : [...acc, i]), []);
 const at = (col: readonly (number | null)[], i: number): number => col[i] as number;
 
 // ── the formula, written out again from the definition ────────────────────────
@@ -92,7 +95,10 @@ const refSma = (xs: readonly number[], p: number): number[] => {
 const referenceChain = (data: readonly Bar[], n1: number, n2: number, sigLen: number) => {
   const ap = data.map((b) => (b.high + b.low + b.close) / 3);
   const esa = refEma(ap, n1);
-  const deviation = refEma(ap.map((v, i) => Math.abs(v - esa[i])), n1);
+  const deviation = refEma(
+    ap.map((v, i) => Math.abs(v - esa[i])),
+    n1,
+  );
   const ci = ap.map((v, i) => {
     const dv = deviation[i];
     if (!Number.isFinite(dv)) return NaN;
@@ -182,7 +188,11 @@ describe('WaveTrend Pro core chain', () => {
   });
 
   it('agrees with the formula bar for bar, at the defaults and away from them', () => {
-    for (const [n1, n2, sigLen] of [[10, 21, 4], [5, 9, 3], [14, 30, 6]]) {
+    for (const [n1, n2, sigLen] of [
+      [10, 21, 4],
+      [5, 9, 3],
+      [14, 30, 6],
+    ]) {
       const data = walk();
       const values = run(data, { n1, n2, sigLen });
       const reference = referenceChain(data, n1, n2, sigLen);
@@ -218,7 +228,12 @@ describe('WaveTrend Pro core chain', () => {
     // Each stage's window starts counting at its input's first real value, so
     // the gaps add: 2 * (n1 - 1) for the mean and its deviation, n2 - 1 for the
     // oscillator, sigLen - 1 for the signal line.
-    const cases: [number, number, number][] = [[10, 21, 4], [5, 9, 3], [14, 30, 6], [1, 1, 1]];
+    const cases: [number, number, number][] = [
+      [10, 21, 4],
+      [5, 9, 3],
+      [14, 30, 6],
+      [1, 1, 1],
+    ];
     for (const [n1, n2, sigLen] of cases) {
       const values = run(wave(), { n1, n2, sigLen });
       const wt1First = 2 * (n1 - 1) + (n2 - 1);
@@ -258,13 +273,11 @@ describe('WaveTrend Pro core chain', () => {
     const plot = WAVETREND.plots.find((p) => p.key === 'mom');
     const values = run(walk());
     const settings = defaults();
-    const paint = (value: number): string | undefined =>
-      plot?.colorBy?.({ value, index: 50, values, settings });
+    const paint = (value: number): string | undefined => plot?.colorBy?.({ value, index: 50, values, settings });
     expect(paint(1)).toBe('#008080');
     expect(paint(0)).toBe('#008080');
     expect(paint(-1)).toBe('#880e4f');
-    expect(plot?.colorBy?.({ value: -1, index: 50, values, settings: { ...settings, momDownColor: '#123456' } }))
-      .toBe('#123456');
+    expect(plot?.colorBy?.({ value: -1, index: 50, values, settings: { ...settings, momDownColor: '#123456' } })).toBe('#123456');
   });
 });
 
@@ -400,8 +413,7 @@ describe('WaveTrend Pro divergence', () => {
       expect(hits(narrow[key]).length, key).toBeLessThanOrEqual(hits(wide[key]).length);
     }
     const raised = run(data, { showHidDiv: true, rangeLower: 40 });
-    expect(hits(raised.bull).length + hits(raised.bear).length)
-      .toBeLessThanOrEqual(hits(wide.bull).length + hits(wide.bear).length);
+    expect(hits(raised.bull).length + hits(raised.bear).length).toBeLessThanOrEqual(hits(wide.bull).length + hits(wide.bear).length);
   });
 });
 
@@ -416,13 +428,15 @@ describe('WaveTrend Pro shading', () => {
       }
       // Each band is restyleable through a declared colour input, and its
       // literal fallback is that input's own default.
-      for (const [key, literal] of [[fill.colorUpKey, fill.colorUp], [fill.colorDownKey, fill.colorDown]]) {
+      for (const [key, literal] of [
+        [fill.colorUpKey, fill.colorUp],
+        [fill.colorDownKey, fill.colorDown],
+      ]) {
         const declared = WAVETREND.inputs.find((i) => i.key === key);
         expect(declared?.type, `${key}`).toBe('color');
         expect(literal, `${key} fallback`).toBe(declared?.default);
       }
-      expect(fill.opacity, `${fill.between.join('/')} opacity`)
-        .toBe(fill.between[0] === 'wt1' ? 0.15 : 0.08);
+      expect(fill.opacity, `${fill.between.join('/')} opacity`).toBe(fill.between[0] === 'wt1' ? 0.15 : 0.08);
     }
     expect((WAVETREND.fills ?? []).map((f) => f.between)).toEqual([
       ['wt1', 'wt2'],
@@ -466,8 +480,7 @@ describe('WaveTrend Pro markers', () => {
       expect(m.price).toBe(at(values.wt2, i));
     }
     // One marker per non-null signal slot, across all six classes.
-    const total = ['buy', 'sell', 'bull', 'bear', 'hiddenBull', 'hiddenBear']
-      .reduce((acc, key) => acc + hits(values[key]).length, 0);
+    const total = ['buy', 'sell', 'bull', 'bear', 'hiddenBull', 'hiddenBear'].reduce((acc, key) => acc + hits(values[key]).length, 0);
     expect(markers.length).toBe(total);
   });
 

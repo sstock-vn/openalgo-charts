@@ -14,13 +14,24 @@ beforeAll(ensureWindowGlobal);
 const T0 = 1_700_000_000;
 const bars: Bar[] = Array.from({ length: 30 }, (_, i) => ({ time: T0 + i * 86400, open: 99, high: 102, low: 98, close: 100 }));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(rail: WidgetOptions['rail'], extra: Partial<WidgetOptions> = {}) {
   const doc: FakeDocument = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} }, rail, ...extra,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    rail,
+    ...extra,
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars);
@@ -34,7 +45,7 @@ function make(rail: WidgetOptions['rail'], extra: Partial<WidgetOptions> = {}) {
 describe('favourites bar', () => {
   it('starring adds to the bar, not the rail', () => {
     const { root, handle, favbar } = make({ favoritesBar: true });
-    expect(favbar()!.hidden).toBe(true);           // nothing starred yet
+    expect(favbar()!.hidden).toBe(true); // nothing starred yet
     handle.toggleFavorite('trend-line', true);
     expect(favbar()!.hidden).toBe(false);
     expect(favbar()!.querySelector('[data-tools="trend-line"]')).not.toBeNull();
@@ -51,7 +62,15 @@ describe('favourites bar', () => {
 
   it('drag moves the bar and the spot persists', () => {
     const store = new Map<string, string>();
-    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
     const first = make({ favoritesBar: true }, { persist: 'favbar-test', storage } as Partial<WidgetOptions>);
     first.handle.toggleFavorite('trend-line', true);
     const bar = first.favbar()!;

@@ -16,8 +16,13 @@
 import { describe, it, expect } from 'vitest';
 import { NVI, PVI, PVT, PVO, MASS_INDEX, ULCER_INDEX } from '../src/indicators/indices';
 import {
-  STOCHASTIC_RSI, WILLIAMS_PERCENT_R, ULTIMATE_OSCILLATOR,
-  RELATIVE_VIGOR_INDEX, RELATIVE_VOLATILITY_INDEX, WOODIES_CCI, SPECIAL_K,
+  STOCHASTIC_RSI,
+  WILLIAMS_PERCENT_R,
+  ULTIMATE_OSCILLATOR,
+  RELATIVE_VIGOR_INDEX,
+  RELATIVE_VOLATILITY_INDEX,
+  WOODIES_CCI,
+  SPECIAL_K,
 } from '../src/indicators/ranges';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
@@ -37,10 +42,12 @@ const make = (rows: readonly Row[]): Bar[] =>
 
 /** A series with a range and a body on every bar, for the warmup assertions. */
 const wave = (n: number): Bar[] =>
-  make(Array.from({ length: n }, (_, i) => {
-    const c = 100 + Math.sin(i / 5) * 10 + i * 0.05;
-    return { o: c - 0.3, h: c + 1, l: c - 1, c, v: 1000 + ((i * 37) % 500) };
-  }));
+  make(
+    Array.from({ length: n }, (_, i) => {
+      const c = 100 + Math.sin(i / 5) * 10 + i * 0.05;
+      return { o: c - 0.3, h: c + 1, l: c - 1, c, v: 1000 + ((i * 37) % 500) };
+    }),
+  );
 
 /**
  * Closes that change direction on every bar, so a two-bar RSI is never pinned
@@ -49,23 +56,26 @@ const wave = (n: number): Bar[] =>
  * to print.
  */
 const jagged = (n: number): Bar[] =>
-  make(Array.from({ length: n }, (_, i) => {
-    const c = 100 + i * 0.2 + (i % 2) * 2;
-    return { o: c - 0.2, h: c + 0.9, l: c - 0.9, c, v: 1000 + ((i * 53) % 700) };
-  }));
+  make(
+    Array.from({ length: n }, (_, i) => {
+      const c = 100 + i * 0.2 + (i % 2) * 2;
+      return { o: c - 0.2, h: c + 0.9, l: c - 0.9, c, v: 1000 + ((i * 53) % 700) };
+    }),
+  );
 
 /** Strictly rising closes, the series most closed forms below are stated on. */
 const rising = (n: number, step = 1): Bar[] =>
-  make(Array.from({ length: n }, (_, i) => {
-    const c = 100 + i * step;
-    return { o: c, h: c + 1, l: c - 1, c, v: 1000 + i };
-  }));
+  make(
+    Array.from({ length: n }, (_, i) => {
+      const c = 100 + i * step;
+      return { o: c, h: c + 1, l: c - 1, c, v: 1000 + i };
+    }),
+  );
 
 const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
   d.calc(data, { ...indicatorDefaults(d), ...over }, {} as never);
 
-const firstIndex = (col: readonly (number | null)[]): number =>
-  col.findIndex((v) => v !== null);
+const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
 // Naive rebuilds, written from the definition and used only as expectations.
 
@@ -153,8 +163,11 @@ describe('Negative and Positive Volume Index', () => {
    *   4    100     700      yes       1100 * 100/121 = 110000/121
    */
   const data = make([
-    { c: 100, v: 1000 }, { c: 110, v: 900 }, { c: 121, v: 1000 },
-    { c: 121, v: 800 }, { c: 100, v: 700 },
+    { c: 100, v: 1000 },
+    { c: 110, v: 900 },
+    { c: 121, v: 1000 },
+    { c: 121, v: 800 },
+    { c: 100, v: 700 },
   ]);
 
   it('compounds only the falling-volume bars, from a base of 1000', () => {
@@ -191,7 +204,15 @@ describe('Negative and Positive Volume Index', () => {
     // A zero close makes the percentage change undefined. Compounding it into a
     // running product would destroy every later bar, so the bar is skipped the
     // same way a non-qualifying one is.
-    const out = run(NVI, make([{ c: 0, v: 1000 }, { c: 50, v: 900 }, { c: 55, v: 800 }]), { maLength: 2 });
+    const out = run(
+      NVI,
+      make([
+        { c: 0, v: 1000 },
+        { c: 50, v: 900 },
+        { c: 55, v: 800 },
+      ]),
+      { maLength: 2 },
+    );
     expect(out.nvi[0]).toBe(1000);
     expect(out.nvi[1]).toBe(1000);
     expect(out.nvi[2] as number).toBeCloseTo(1000 * (55 / 50), 10);
@@ -211,9 +232,15 @@ describe('Price Volume Trend', () => {
    *   3     99    4000  0                             -100
    */
   it('accumulates the volume-weighted percentage change from bar 0', () => {
-    const out = run(PVT, make([
-      { c: 100, v: 1000 }, { c: 110, v: 2000 }, { c: 99, v: 3000 }, { c: 99, v: 4000 },
-    ]));
+    const out = run(
+      PVT,
+      make([
+        { c: 100, v: 1000 },
+        { c: 110, v: 2000 },
+        { c: 99, v: 3000 },
+        { c: 99, v: 4000 },
+      ]),
+    );
     expect(firstIndex(out.pvt)).toBe(0);
     expect(out.pvt[0]).toBe(0);
     expect(out.pvt[1] as number).toBeCloseTo(200, 10);
@@ -222,7 +249,14 @@ describe('Price Volume Trend', () => {
   });
 
   it('contributes nothing for a zero previous close and keeps accumulating after it', () => {
-    const out = run(PVT, make([{ c: 0, v: 1000 }, { c: 100, v: 1000 }, { c: 110, v: 1000 }]));
+    const out = run(
+      PVT,
+      make([
+        { c: 0, v: 1000 },
+        { c: 100, v: 1000 },
+        { c: 110, v: 1000 },
+      ]),
+    );
     expect(out.pvt[0]).toBe(0);
     expect(out.pvt[1]).toBe(0);
     expect(out.pvt[2] as number).toBeCloseTo(100, 10);
@@ -261,7 +295,12 @@ describe('Percentage Volume Oscillator', () => {
   });
 
   it('starts on the slower of the two averages', () => {
-    for (const [fast, slow] of [[5, 10], [3, 7], [12, 26], [2, 40]]) {
+    for (const [fast, slow] of [
+      [5, 10],
+      [3, 7],
+      [12, 26],
+      [2, 40],
+    ]) {
       const out = run(PVO, wave(120), { fastLength: fast, slowLength: slow });
       expect(firstIndex(out.pvo), `fast ${fast} slow ${slow}`).toBe(Math.max(fast, slow) - 1);
     }
@@ -367,7 +406,12 @@ describe('Stochastic RSI', () => {
    */
   it('stacks four warmups, on the defaults and on three other settings', () => {
     const data = jagged(140);
-    const sets = [[14, 14, 3, 3], [7, 21, 5, 2], [21, 5, 1, 1], [2, 3, 2, 4]];
+    const sets = [
+      [14, 14, 3, 3],
+      [7, 21, 5, 2],
+      [21, 5, 1, 1],
+      [2, 3, 2, 4],
+    ];
     for (const [lengthRSI, lengthStoch, smoothK, smoothD] of sets) {
       const out = run(STOCHASTIC_RSI, data, { lengthRSI, lengthStoch, smoothK, smoothD });
       const k = lengthRSI + lengthStoch + smoothK - 2;
@@ -378,7 +422,10 @@ describe('Stochastic RSI', () => {
 
   it('matches a naive rebuild of RSI, then position, then two means', () => {
     const data = wave(140);
-    const r = naiveRsi(data.map((b) => b.close), 14);
+    const r = naiveRsi(
+      data.map((b) => b.close),
+      14,
+    );
     const expectedK = naiveSma(naiveStoch(r, 14), 3);
     const expectedD = naiveSma(expectedK, 3);
     const out = run(STOCHASTIC_RSI, data);
@@ -414,8 +461,10 @@ describe('Williams Percent Range', () => {
    *   3    13   10     12        13           7       100*(12-13)/6 = -100/6
    */
   const data = make([
-    { h: 10, l: 8, c: 9 }, { h: 12, l: 9, c: 11 },
-    { h: 11, l: 7, c: 8 }, { h: 13, l: 10, c: 12 },
+    { h: 10, l: 8, c: 9 },
+    { h: 12, l: 9, c: 11 },
+    { h: 11, l: 7, c: 8 },
+    { h: 13, l: 10, c: 12 },
   ]);
 
   it('measures the close against the window high over the window range', () => {
@@ -433,13 +482,25 @@ describe('Williams Percent Range', () => {
     // On a rising series the close sits one unit under the current high and
     // four units plus one over the oldest low, so the window is 5 + 1 wide.
     expect(out.percentR[10] as number).toBeCloseTo((100 * -1) / 6, 10);
-    const top = run(WILLIAMS_PERCENT_R, make([
-      { h: 10, l: 5, c: 6 }, { h: 11, l: 6, c: 7 }, { h: 12, l: 7, c: 12 },
-    ]), { length: 3 });
+    const top = run(
+      WILLIAMS_PERCENT_R,
+      make([
+        { h: 10, l: 5, c: 6 },
+        { h: 11, l: 6, c: 7 },
+        { h: 12, l: 7, c: 12 },
+      ]),
+      { length: 3 },
+    );
     expect(top.percentR[2] as number).toBeCloseTo(0, 12);
-    const bottom = run(WILLIAMS_PERCENT_R, make([
-      { h: 10, l: 5, c: 6 }, { h: 11, l: 6, c: 7 }, { h: 9, l: 5, c: 5 },
-    ]), { length: 3 });
+    const bottom = run(
+      WILLIAMS_PERCENT_R,
+      make([
+        { h: 10, l: 5, c: 6 },
+        { h: 11, l: 6, c: 7 },
+        { h: 9, l: 5, c: 5 },
+      ]),
+      { length: 3 },
+    );
     expect(bottom.percentR[2] as number).toBeCloseTo(-100, 12);
   });
 
@@ -468,7 +529,9 @@ describe('Ultimate Oscillator', () => {
    */
   it('weights the three horizons 4:2:1 over seven', () => {
     const data = make([
-      { h: 10, l: 10, c: 10 }, { h: 12, l: 9, c: 11 }, { h: 11, l: 8, c: 10 },
+      { h: 10, l: 10, c: 10 },
+      { h: 12, l: 9, c: 11 },
+      { h: 11, l: 8, c: 10 },
     ]);
     const out = run(ULTIMATE_OSCILLATOR, data, { length1: 2, length2: 2, length3: 2 });
     expect(firstIndex(out.uo)).toBe(2);
@@ -488,7 +551,9 @@ describe('Ultimate Oscillator', () => {
      * Over two bars the ratio is 5/7, so the blend is 100 * 5/7.
      */
     const data = make([
-      { h: 10, l: 10, c: 10 }, { h: 12, l: 9, c: 11 }, { h: 15, l: 13, c: 14 },
+      { h: 10, l: 10, c: 10 },
+      { h: 12, l: 9, c: 11 },
+      { h: 15, l: 13, c: 14 },
     ]);
     const out = run(ULTIMATE_OSCILLATOR, data, { length1: 2, length2: 2, length3: 2 });
     expect(out.uo[2] as number).toBeCloseTo(500 / 7, 10);
@@ -496,10 +561,14 @@ describe('Ultimate Oscillator', () => {
 
   it('starts at the longest horizon, whichever of the three that is', () => {
     const data = wave(120);
-    for (const [length1, length2, length3] of [[7, 14, 28], [3, 5, 9], [1, 1, 1], [28, 14, 7]]) {
+    for (const [length1, length2, length3] of [
+      [7, 14, 28],
+      [3, 5, 9],
+      [1, 1, 1],
+      [28, 14, 7],
+    ]) {
       const out = run(ULTIMATE_OSCILLATOR, data, { length1, length2, length3 });
-      expect(firstIndex(out.uo), `${length1}/${length2}/${length3}`)
-        .toBe(Math.max(length1, length2, length3));
+      expect(firstIndex(out.uo), `${length1}/${length2}/${length3}`).toBe(Math.max(length1, length2, length3));
     }
   });
 
@@ -527,8 +596,10 @@ describe('Relative Vigor Index', () => {
    */
   it('divides the smoothed body by the smoothed range', () => {
     const data = make([
-      { o: 10, c: 11, h: 12, l: 9 }, { o: 11, c: 10, h: 11.5, l: 9.5 },
-      { o: 10, c: 12, h: 12.5, l: 9.5 }, { o: 12, c: 12, h: 13, l: 11 },
+      { o: 10, c: 11, h: 12, l: 9 },
+      { o: 11, c: 10, h: 11.5, l: 9.5 },
+      { o: 10, c: 12, h: 12.5, l: 9.5 },
+      { o: 12, c: 12, h: 13, l: 11 },
     ]);
     const out = run(RELATIVE_VIGOR_INDEX, data, { length: 1 });
     expect(firstIndex(out.rvgi)).toBe(3);
@@ -637,10 +708,12 @@ describe('Woodies CCI', () => {
     // the close, so the highs and lows here wobble independently of it. This
     // variant of the study is defined on the close; the standalone index is the
     // one that takes the typical price, and the two must not be confused.
-    const data = make(Array.from({ length: 60 }, (_, i) => {
-      const c = 100 + Math.sin(i / 4) * 6;
-      return { c, h: c + (i % 5), l: c - (i % 3) };
-    }));
+    const data = make(
+      Array.from({ length: 60 }, (_, i) => {
+        const c = 100 + Math.sin(i / 4) * 6;
+        return { c, h: c + (i % 5), l: c - (i % 3) };
+      }),
+    );
     const naiveCci = (v: readonly number[], n: number): number[] => {
       const mean = naiveSma(v, n);
       return v.map((x, i) => {
@@ -654,7 +727,10 @@ describe('Woodies CCI', () => {
     const closes = data.map((b) => b.close);
     const typical = data.map((b) => (b.high + b.low + b.close) / 3);
     const out = run(WOODIES_CCI, data);
-    for (const [column, n] of [['cci14', 14], ['turbo', 6]] as const) {
+    for (const [column, n] of [
+      ['cci14', 14],
+      ['turbo', 6],
+    ] as const) {
       const onClose = naiveCci(closes, n);
       const onTypical = naiveCci(typical, n);
       expect(out[column][40] as number, column).toBeCloseTo(onClose[40], 9);

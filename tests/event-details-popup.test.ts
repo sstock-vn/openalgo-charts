@@ -4,10 +4,21 @@ import { createOverlayStack } from '../src/widget/context';
 import type { ChartEventDetails, EventMarkerDetails } from '../src/primitives/event-markers';
 import { fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeElement } from './helpers/fake-dom-widget';
 
-const cluster: EventMarkerDetails = { id: 'cluster', cluster: true, events: [
-  { id: 'one', time: 100, type: 'earnings', label: 'E', title: 'First results', details: { summary: 'First report', fields: [{ label: 'Revenue', value: '100' }] } },
-  { id: 'two', time: 200, type: 'news', label: 'N', title: 'Second report', details: 'Second details' },
-] };
+const cluster: EventMarkerDetails = {
+  id: 'cluster',
+  cluster: true,
+  events: [
+    {
+      id: 'one',
+      time: 100,
+      type: 'earnings',
+      label: 'E',
+      title: 'First results',
+      details: { summary: 'First report', fields: [{ label: 'Revenue', value: '100' }] },
+    },
+    { id: 'two', time: 200, type: 'news', label: 'N', title: 'Second report', details: 'Second details' },
+  ],
+};
 
 function fixture(loadDetails?: EventDetailsLoader) {
   const doc = fakeWidgetDocument();
@@ -15,7 +26,7 @@ function fixture(loadDetails?: EventDetailsLoader) {
   const opener = doc.createElement('button');
   root.appendChild(opener);
   opener.focus();
-  const popup = new EventDetailsPopup(root as unknown as HTMLElement, { loadDetails, formatTime: time => `Time ${time}` });
+  const popup = new EventDetailsPopup(root as unknown as HTMLElement, { loadDetails, formatTime: (time) => `Time ${time}` });
   const element = popup.element as unknown as FakeElement;
   return { doc, root, opener, popup, element };
 }
@@ -23,7 +34,10 @@ function fixture(loadDetails?: EventDetailsLoader) {
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: Error) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
 
@@ -53,8 +67,12 @@ describe('event details popup', () => {
     const { popup, element, root, doc, opener } = fixture();
     let presses = 0;
     let wheels = 0;
-    root.addEventListener('pointerdown', () => { presses++; });
-    root.addEventListener('wheel', () => { wheels++; });
+    root.addEventListener('pointerdown', () => {
+      presses++;
+    });
+    root.addEventListener('wheel', () => {
+      wheels++;
+    });
     popup.open(cluster);
     expect(element.contains(doc.activeElement)).toBe(true);
     fire(element, 'pointerdown');
@@ -135,7 +153,7 @@ describe('event details popup', () => {
     popup.destroy();
     expect(signals[2].aborted).toBe(true);
     for (const request of requests) request.resolve('Late details');
-    await Promise.all(requests.map(request => request.promise));
+    await Promise.all(requests.map((request) => request.promise));
     await Promise.resolve();
     expect(element.textContent).not.toContain('Late details');
     expect(root.querySelector('.oac-event-details')).toBeNull();
@@ -144,7 +162,9 @@ describe('event details popup', () => {
   });
 
   it('keeps supplied details available when a loader fails and handles synchronous throws', async () => {
-    const { popup, element } = fixture(() => { throw new Error('private backend message'); });
+    const { popup, element } = fixture(() => {
+      throw new Error('private backend message');
+    });
     popup.open(cluster);
     await Promise.resolve();
     expect(element.textContent).toContain('First report');
@@ -186,17 +206,35 @@ describe('event details popup', () => {
 
   it('renders rich blocks as text with emphasis, lists and vetted links', () => {
     const { popup, element } = fixture();
-    popup.open({ id: 'rich', cluster: false, events: [{ id: 'rich', time: 300, type: 'news', label: 'N', title: 'Results call', details: {
-      summary: 'Quarter in brief.',
-      blocks: [
-        { type: 'heading', text: 'Highlights <b>bold</b>' },
-        { type: 'paragraph', text: [
-          { text: 'Revenue ' }, { text: 'up 12%', strong: true }, { text: ' on ', em: true },
-          { text: 'the filing', href: 'https://example.com/filing?q=1' },
-        ] },
-        { type: 'list', items: ['<script>window.__xss = 1</script>', [{ text: 'Guidance', strong: true, em: true }]] },
+    popup.open({
+      id: 'rich',
+      cluster: false,
+      events: [
+        {
+          id: 'rich',
+          time: 300,
+          type: 'news',
+          label: 'N',
+          title: 'Results call',
+          details: {
+            summary: 'Quarter in brief.',
+            blocks: [
+              { type: 'heading', text: 'Highlights <b>bold</b>' },
+              {
+                type: 'paragraph',
+                text: [
+                  { text: 'Revenue ' },
+                  { text: 'up 12%', strong: true },
+                  { text: ' on ', em: true },
+                  { text: 'the filing', href: 'https://example.com/filing?q=1' },
+                ],
+              },
+              { type: 'list', items: ['<script>window.__xss = 1</script>', [{ text: 'Guidance', strong: true, em: true }]] },
+            ],
+          },
+        },
       ],
-    } }] });
+    });
     const content = element.querySelector('.oac-event-details__content')!;
     expect(content.querySelector('.oac-event-details__subhead')!.textContent).toBe('Highlights <b>bold</b>');
     expect(content.querySelector('b')).toBeNull();
@@ -210,7 +248,7 @@ describe('event details popup', () => {
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     const items = content.querySelectorAll('.oac-event-details__list li');
-    expect(items.map(item => item.textContent)).toEqual(['<script>window.__xss = 1</script>', 'Guidance']);
+    expect(items.map((item) => item.textContent)).toEqual(['<script>window.__xss = 1</script>', 'Guidance']);
     expect(content.querySelector('script')).toBeNull();
     expect(items[1].querySelector('strong em')!.textContent).toBe('Guidance');
     expect(element.textContent).not.toContain('No additional details');
@@ -218,13 +256,33 @@ describe('event details popup', () => {
   });
 
   it.each([
-    'javascript:alert(1)', 'JAVASCRIPT:alert(1)', ' javascript:alert(1)', 'java\tscript:alert(1)', 'java&#115;cript:alert(1)',
-    'data:text/html,<script>alert(1)</script>', 'vbscript:msgbox(1)', '//evil.example/x', '/relative', 'https://user:pass@example.com/',
-  ])('shows a link to %j as plain text', href => {
+    'javascript:alert(1)',
+    'JAVASCRIPT:alert(1)',
+    ' javascript:alert(1)',
+    'java\tscript:alert(1)',
+    'java&#115;cript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    '//evil.example/x',
+    '/relative',
+    'https://user:pass@example.com/',
+  ])('shows a link to %j as plain text', (href) => {
     const { popup, element } = fixture();
-    popup.open({ id: 'x', cluster: false, events: [{ id: 'x', time: 1, type: 'news', label: 'N', details: {
-      blocks: [{ type: 'paragraph', text: [{ text: 'Open me', href }] }],
-    } }] });
+    popup.open({
+      id: 'x',
+      cluster: false,
+      events: [
+        {
+          id: 'x',
+          time: 1,
+          type: 'news',
+          label: 'N',
+          details: {
+            blocks: [{ type: 'paragraph', text: [{ text: 'Open me', href }] }],
+          },
+        },
+      ],
+    });
     expect(element.querySelector('a')).toBeNull();
     expect(element.querySelector('.oac-event-details__text')!.textContent).toBe('Open me');
     popup.destroy();
@@ -232,12 +290,22 @@ describe('event details popup', () => {
 
   it('skips malformed blocks from an untrusted feed without failing', () => {
     const { popup, element } = fixture();
-    const blocks = [null, 7, { type: 'script', text: 'x' }, { type: 'list', items: 'not a list' }, { type: 'paragraph', text: { text: 'object' } },
-      { type: 'paragraph', text: [null, { text: 5 }, { text: 'kept' }] }, { type: 'heading', text: 'Heading' }];
-    popup.open({ id: 'x', cluster: false, events: [{ id: 'x', time: 1, type: 'news', label: 'N',
-      details: { blocks } as unknown as ChartEventDetails }] });
+    const blocks = [
+      null,
+      7,
+      { type: 'script', text: 'x' },
+      { type: 'list', items: 'not a list' },
+      { type: 'paragraph', text: { text: 'object' } },
+      { type: 'paragraph', text: [null, { text: 5 }, { text: 'kept' }] },
+      { type: 'heading', text: 'Heading' },
+    ];
+    popup.open({
+      id: 'x',
+      cluster: false,
+      events: [{ id: 'x', time: 1, type: 'news', label: 'N', details: { blocks } as unknown as ChartEventDetails }],
+    });
     const content = element.querySelector('.oac-event-details__content')!;
-    expect(content.querySelectorAll('.oac-event-details__text').map(p => p.textContent)).toEqual(['kept']);
+    expect(content.querySelectorAll('.oac-event-details__text').map((p) => p.textContent)).toEqual(['kept']);
     expect(content.querySelector('.oac-event-details__subhead')!.textContent).toBe('Heading');
     expect(content.querySelectorAll('.oac-event-details__list')).toHaveLength(0);
     popup.destroy();
@@ -246,7 +314,8 @@ describe('event details popup', () => {
   it('renders blocks a loader returns', async () => {
     const { popup, element } = fixture(async () => ({ blocks: [{ type: 'paragraph', text: 'Loaded body' }] }));
     popup.open(cluster);
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(element.querySelector('.oac-event-details__text')!.textContent).toBe('Loaded body');
     popup.destroy();
   });
@@ -264,16 +333,18 @@ describe('event details popup', () => {
     const runs: Array<{ id: string | undefined; open: boolean }> = [];
     const asked: Array<string | undefined> = [];
     const popup = new EventDetailsPopup(root as unknown as HTMLElement, {
-      actions: event => {
+      actions: (event) => {
         asked.push(event.id);
-        return event.type === 'news' ? [] : [{ label: '<b>Add alert</b>', run: shown => runs.push({ id: shown.id, open: popup.element.isConnected }) }];
+        return event.type === 'news'
+          ? []
+          : [{ label: '<b>Add alert</b>', run: (shown) => runs.push({ id: shown.id, open: popup.element.isConnected }) }];
       },
     });
     const element = popup.element as unknown as FakeElement;
     const data = structuredClone(cluster);
     popup.open(data);
     const buttons = element.querySelectorAll('.oac-event-details__actions button');
-    expect(buttons.map(button => button.textContent)).toEqual(['<b>Add alert</b>']);
+    expect(buttons.map((button) => button.textContent)).toEqual(['<b>Add alert</b>']);
     expect(element.querySelector('b')).toBeNull();
     fire(element.querySelectorAll('[data-event-index]')[1], 'click');
     expect(element.querySelectorAll('.oac-event-details__actions button')).toHaveLength(0);

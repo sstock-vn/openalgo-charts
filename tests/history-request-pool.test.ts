@@ -6,7 +6,10 @@ import { HistoryRequestPool, sharedHistoryRequests, withHistoryDeadline } from '
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
 const request: BarsRequest = { symbol: 'NIFTY', exchange: 'NFO', interval: '1m', from: 100, to: 300 };
@@ -18,7 +21,13 @@ describe('shared historical requests', () => {
     const response = deferred<Bar[]>();
     let count = 0;
     let signal: AbortSignal | undefined;
-    const feed: DataFeed = { getBars: req => { count++; signal = req.signal; return response.promise; } };
+    const feed: DataFeed = {
+      getBars: (req) => {
+        count++;
+        signal = req.signal;
+        return response.promise;
+      },
+    };
     const pool = sharedHistoryRequests(feed);
     expect(sharedHistoryRequests(feed)).toBe(pool);
     const cancel = new AbortController();
@@ -36,8 +45,18 @@ describe('shared historical requests', () => {
   it('keeps different feeds and authoritative refreshes separate', async () => {
     let normal = 0;
     let other = 0;
-    const a = sharedHistoryRequests({ getBars: async () => { normal++; return bars; } });
-    const b = sharedHistoryRequests({ getBars: async () => { other++; return []; } });
+    const a = sharedHistoryRequests({
+      getBars: async () => {
+        normal++;
+        return bars;
+      },
+    });
+    const b = sharedHistoryRequests({
+      getBars: async () => {
+        other++;
+        return [];
+      },
+    });
     await Promise.all([a.getBars(request), a.getBars({ ...request, noCache: true }), b.getBars(request)]);
     expect(normal).toBe(2);
     expect(other).toBe(1);
@@ -46,11 +65,19 @@ describe('shared historical requests', () => {
   it('aborts the source after its last consumer leaves and frees a stalled slot', async () => {
     let calls = 0;
     let firstSignal: AbortSignal | undefined;
-    const pool = new HistoryRequestPool({ getBars: req => {
-      calls++;
-      if (calls === 1) { firstSignal = req.signal; return new Promise(() => {}); }
-      return Promise.resolve(bars);
-    } }, { maxConcurrent: 1 });
+    const pool = new HistoryRequestPool(
+      {
+        getBars: (req) => {
+          calls++;
+          if (calls === 1) {
+            firstSignal = req.signal;
+            return new Promise(() => {});
+          }
+          return Promise.resolve(bars);
+        },
+      },
+      { maxConcurrent: 1 },
+    );
     const cancel = new AbortController();
     const first = pool.getBars({ ...request, signal: cancel.signal });
     const rejected = expect(first).rejects.toMatchObject({ name: 'AbortError' });
@@ -64,10 +91,15 @@ describe('shared historical requests', () => {
   it('prioritizes visible history over queued pagination and respects concurrency', async () => {
     const first = deferred<Bar[]>();
     const seen: string[] = [];
-    const pool = new HistoryRequestPool({ getBars: req => {
-      seen.push(req.symbol);
-      return req.symbol === 'first' ? first.promise : Promise.resolve(bars);
-    } }, { maxConcurrent: 1 });
+    const pool = new HistoryRequestPool(
+      {
+        getBars: (req) => {
+          seen.push(req.symbol);
+          return req.symbol === 'first' ? first.promise : Promise.resolve(bars);
+        },
+      },
+      { maxConcurrent: 1 },
+    );
     const active = pool.getBars({ ...request, symbol: 'first' });
     const low = pool.getBars({ ...request, symbol: 'older' }, 0);
     const high = pool.getBars({ ...request, symbol: 'visible' }, 10);
@@ -94,10 +126,12 @@ describe('shared historical requests', () => {
   it('cleans failures and returns independent snapshots to shared consumers', async () => {
     const first = deferred<Bar[]>();
     let calls = 0;
-    const pool = new HistoryRequestPool({ getBars: () => {
-      if (++calls === 1) throw new Error('offline');
-      return first.promise;
-    } });
+    const pool = new HistoryRequestPool({
+      getBars: () => {
+        if (++calls === 1) throw new Error('offline');
+        return first.promise;
+      },
+    });
     await expect(pool.getBars(request)).rejects.toThrow('offline');
     const a = pool.getBars(request);
     const b = pool.getBars(request);
@@ -110,23 +144,37 @@ describe('shared historical requests', () => {
 
   it('shares page requests while preserving explicit exhaustion metadata', async () => {
     let calls = 0;
-    const pool = new HistoryRequestPool({ getBars: async () => [], getBarsPage: async req => {
-      calls++;
-      expect(req.before).toBe(200);
-      return { bars, hasMore: false };
-    } });
+    const pool = new HistoryRequestPool({
+      getBars: async () => [],
+      getBarsPage: async (req) => {
+        calls++;
+        expect(req.before).toBe(200);
+        return { bars, hasMore: false };
+      },
+    });
     const req = { ...request, before: 200, countBack: 100 };
     expect(await Promise.all([pool.getBarsPage(req), pool.getBarsPage(req)])).toEqual([
-      { bars, hasMore: false }, { bars, hasMore: false },
+      { bars, hasMore: false },
+      { bars, hasMore: false },
     ]);
     expect(calls).toBe(1);
   });
   it('preserves an undefined provider rejection and frees the queued slot', async () => {
     vi.useFakeTimers();
     const response = deferred<Bar[]>();
-    const pool = new HistoryRequestPool({ getBars: req => req.symbol === request.symbol ? response.promise : Promise.resolve(bars) }, { maxConcurrent: 1 });
+    const pool = new HistoryRequestPool(
+      { getBars: (req) => (req.symbol === request.symbol ? response.promise : Promise.resolve(bars)) },
+      { maxConcurrent: 1 },
+    );
     let outcome: unknown = 'pending';
-    const pending = pool.getBars(request).then(value => { outcome = value; }, error => { outcome = error; });
+    const pending = pool.getBars(request).then(
+      (value) => {
+        outcome = value;
+      },
+      (error) => {
+        outcome = error;
+      },
+    );
     const next = pool.getBars({ ...request, symbol: 'next' });
     response.reject(undefined);
     await Promise.resolve();
@@ -142,14 +190,18 @@ describe('shared historical requests', () => {
     const response = deferred<BarsPage>();
     const pool = new HistoryRequestPool({ getBars: async () => bars, getBarsPage: () => response.promise }, { maxConcurrent: 1 });
     const outcomes: unknown[] = [];
-    const one = pool.getBarsPage({ ...request, before: 100, countBack: 10 }).catch(error => { outcomes.push(error); });
-    const two = pool.getBarsPage({ ...request, before: 100, countBack: 10 }).catch(error => { outcomes.push(error); });
+    const one = pool.getBarsPage({ ...request, before: 100, countBack: 10 }).catch((error) => {
+      outcomes.push(error);
+    });
+    const two = pool.getBarsPage({ ...request, before: 100, countBack: 10 }).catch((error) => {
+      outcomes.push(error);
+    });
     const next = pool.getBars(request);
     response.resolve({ bars: null } as unknown as BarsPage);
     await Promise.resolve();
     await Promise.resolve();
     expect(outcomes).toHaveLength(2);
-    expect(outcomes.every(error => error instanceof TypeError)).toBe(true);
+    expect(outcomes.every((error) => error instanceof TypeError)).toBe(true);
     await Promise.all([one, two]);
     expect(await next).toEqual(bars);
     expect(vi.getTimerCount()).toBe(0);
@@ -158,7 +210,8 @@ describe('shared historical requests', () => {
   it('rejects undefined failures in the deadline wrapper', async () => {
     vi.useFakeTimers();
     const outcome = await withHistoryDeadline({}, () => Promise.reject(undefined)).then(
-      value => ({ ok: true, value }), error => ({ ok: false, error }),
+      (value) => ({ ok: true, value }),
+      (error) => ({ ok: false, error }),
     );
     expect(outcome).toEqual({ ok: false, error: undefined });
     expect(vi.getTimerCount()).toBe(0);
@@ -167,10 +220,15 @@ describe('shared historical requests', () => {
   it('drains a long queue of synchronous provider failures without recursion', async () => {
     const first = deferred<Bar[]>();
     let calls = 0;
-    const pool = new HistoryRequestPool({ getBars: () => {
-      if (calls++ === 0) return first.promise;
-      throw new Error('offline');
-    } }, { maxConcurrent: 1 });
+    const pool = new HistoryRequestPool(
+      {
+        getBars: () => {
+          if (calls++ === 0) return first.promise;
+          throw new Error('offline');
+        },
+      },
+      { maxConcurrent: 1 },
+    );
     const outcomes = [pool.getBars(request)];
     for (let i = 0; i < 5000; i++) outcomes.push(pool.getBars({ ...request, symbol: String(i) }).catch(() => []));
     first.resolve(bars);
@@ -195,14 +253,21 @@ describe('shared historical requests', () => {
     const cancel = new AbortController();
     let replacement: Promise<Bar[]> | undefined;
     let calls = 0;
-    const pool = new HistoryRequestPool({ getBars: req => {
-      calls++;
-      if (calls === 1) {
-        req.signal?.addEventListener('abort', () => { replacement = pool.getBars(request); });
-        return new Promise(() => {});
-      }
-      return Promise.resolve(bars);
-    } }, { maxConcurrent: 1 });
+    const pool = new HistoryRequestPool(
+      {
+        getBars: (req) => {
+          calls++;
+          if (calls === 1) {
+            req.signal?.addEventListener('abort', () => {
+              replacement = pool.getBars(request);
+            });
+            return new Promise(() => {});
+          }
+          return Promise.resolve(bars);
+        },
+      },
+      { maxConcurrent: 1 },
+    );
     const first = pool.getBars({ ...request, signal: cancel.signal });
     const rejected = expect(first).rejects.toMatchObject({ name: 'AbortError' });
     cancel.abort();
@@ -210,5 +275,4 @@ describe('shared historical requests', () => {
     expect(await replacement).toEqual(bars);
     expect(calls).toBe(2);
   });
-
 });

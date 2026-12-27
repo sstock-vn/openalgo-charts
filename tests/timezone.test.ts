@@ -56,8 +56,7 @@ const IST = 'Asia/Kolkata';
 const NY = 'America/New_York';
 const LONDON = 'Europe/London';
 
-const utc = (y: number, mo: number, d: number, h = 0, mi = 0, s = 0): number =>
-  Math.floor(Date.UTC(y, mo - 1, d, h, mi, s) / 1000);
+const utc = (y: number, mo: number, d: number, h = 0, mi = 0, s = 0): number => Math.floor(Date.UTC(y, mo - 1, d, h, mi, s) / 1000);
 
 // ---------------------------------------------------------------------------
 // 1. The Intl path for the default zone must reproduce the old arithmetic.
@@ -292,7 +291,11 @@ describe('the parts cache', () => {
 /** Hourly bars from `from`, flat so nothing but the time matters. */
 function hourlyBars(from: number, count: number): Bar[] {
   return Array.from({ length: count }, (_, i) => ({
-    time: from + i * 3600, open: 100, high: 101, low: 99, close: 100,
+    time: from + i * 3600,
+    open: 100,
+    high: 101,
+    low: 99,
+    close: 100,
   }));
 }
 
@@ -305,9 +308,18 @@ function loadedPane(bars: Bar[], timezone?: string): { pane: Pane; ctx: PaneRend
   ts.setWidth(544); // 600 wide pane less the 56px price axis
   ts.setBaseIndex(dl.baseIndex);
   const ctx: PaneRenderContext = {
-    timeScale: ts, dataLayer: dl, dpr: 1, priceAxisWidth: 56, timeAxisHeight: 22,
-    showTimeAxis: true, conflate: false, conflationFactor: 1, theme: darkTheme,
-    showVertGrid: false, showHorzGrid: false, timezone,
+    timeScale: ts,
+    dataLayer: dl,
+    dpr: 1,
+    priceAxisWidth: 56,
+    timeAxisHeight: 22,
+    showTimeAxis: true,
+    conflate: false,
+    conflationFactor: 1,
+    theme: darkTheme,
+    showVertGrid: false,
+    showHorzGrid: false,
+    timezone,
   };
   const pane = new Pane(fakeDocument());
   pane.addSeries(createSeriesRecord(id, 'candlestick'));
@@ -361,8 +373,7 @@ describe('chart timezone', () => {
     // does not: the date label moves to a different bar entirely.
     const later = hourlyBars(utc(2024, 3, 7, 1, 0, 0), 12);
     // The date marks the bar the day turns on, so 01:00 keeps its own label.
-    expect(paintedLabels(later, NY))
-      .toEqual(['23:00', '07 Mar', '01:00', '03:00', '05:00', '07:00']);
+    expect(paintedLabels(later, NY)).toEqual(['23:00', '07 Mar', '01:00', '03:00', '05:00', '07:00']);
     expect(paintedLabels(later, IST)).toEqual(['09:30', '11:30', '13:30', '15:30', '17:30']);
   });
 
@@ -449,7 +460,13 @@ function makeChart(options: { timezone?: string } = {}): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...options,
   });
   chart.applySize(800, 600);

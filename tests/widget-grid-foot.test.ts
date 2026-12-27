@@ -44,7 +44,7 @@ describe('chart grid bottom bar', () => {
   it('puts one bar under the charts and takes Go to and the market status off every chart', async () => {
     const { grid, root } = makeGrid({ ...options, bottombar: true });
     await flush();
-    const order = root.children.map(child => child.className.split(' ').pop());
+    const order = root.children.map((child) => child.className.split(' ').pop());
     expect(order.slice(0, 3)).toEqual(['oac-grid__tabs', 'oac-grid__cells', 'oac-grid__foot']);
     expect(root.querySelectorAll('.oac-bottombar')).toHaveLength(1);
     for (const i of [0, 1]) {
@@ -64,7 +64,7 @@ describe('chart grid bottom bar', () => {
     const range = (id: string): FakeElement => foot(root).querySelector(`.oac-bottombar__range[data-range="${id}"]`)!;
     range('1D').click();
     await flush();
-    expect(grid.cells().map(cell => cell.widget.interval())).toEqual(['1m', '1d']);
+    expect(grid.cells().map((cell) => cell.widget.interval())).toEqual(['1m', '1d']);
     expect(range('1D').getAttribute('aria-pressed')).toBe('true');
     grid.setActive(grid.cells()[1].id);
     expect(range('1D').getAttribute('aria-pressed')).toBe('false');
@@ -86,7 +86,9 @@ describe('chart grid bottom bar', () => {
       const { grid } = makeGrid({ ...options, bottombar, mobile: 'always' });
       await flush();
       cellRoot(grid, 0).querySelector('[data-mobile-action="more"]')!.click();
-      const actions = cellRoot(grid, 0).querySelectorAll('.oac-mobile-sheet [data-mobile-action]').map(node => node.dataset.mobileAction);
+      const actions = cellRoot(grid, 0)
+        .querySelectorAll('.oac-mobile-sheet [data-mobile-action]')
+        .map((node) => node.dataset.mobileAction);
       grid.destroy();
       return actions;
     };

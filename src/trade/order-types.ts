@@ -51,8 +51,7 @@ export interface OrderPreview {
 }
 
 export type PreviewResult =
-  | { ok: true; preview: OrderPreview; request: PlaceRequest }
-  | { ok: false; reason: string; unsupported?: boolean; stale?: boolean };
+  { ok: true; preview: OrderPreview; request: PlaceRequest } | { ok: false; reason: string; unsupported?: boolean; stale?: boolean };
 
 /** Identifies the position a command acts on. */
 export interface PositionCommandRequest {
@@ -168,15 +167,7 @@ export type GateFn = (req: PlaceRequest) => boolean | Promise<boolean>;
  *   SETTLED            the broker reported a final state
  */
 export type IntentState =
-  | 'BLOCKED'
-  | 'SUBMITTING'
-  | 'SUBMITTED'
-  | 'AMBIGUOUS'
-  | 'ACKNOWLEDGED'
-  | 'MODIFY_SUBMITTING'
-  | 'CANCEL_SUBMITTING'
-  | 'RECONCILING'
-  | 'SETTLED';
+  'BLOCKED' | 'SUBMITTING' | 'SUBMITTED' | 'AMBIGUOUS' | 'ACKNOWLEDGED' | 'MODIFY_SUBMITTING' | 'CANCEL_SUBMITTING' | 'RECONCILING' | 'SETTLED';
 
 /**
  * What a feed throws when the request PROVABLY never left: it failed before the

@@ -7,48 +7,72 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { registerIndicator, type Bar, type ContextMenuEvent } from '../src/index';
 import {
-  createWidget, mountContextMenu, mountIndicatorSettings, mountSettingsDialog, SAVE_DEBOUNCE_MS,
-  type Widget, type WidgetOptions,
+  createWidget,
+  mountContextMenu,
+  mountIndicatorSettings,
+  mountSettingsDialog,
+  SAVE_DEBOUNCE_MS,
+  type Widget,
+  type WidgetOptions,
 } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
 beforeAll(() => {
   registerIndicator({
-    id: 'widget-history-osc', name: 'History Osc', placement: 'pane',
+    id: 'widget-history-osc',
+    name: 'History Osc',
+    placement: 'pane',
     inputs: [{ key: 'length', type: 'number', label: 'Length', default: 9, min: 1, max: 99 }],
     plots: [{ key: 'osc', title: 'Osc', type: 'line' }],
-    calc: (b) => ({ osc: b.map(x => x.close - x.open) }),
+    calc: (b) => ({ osc: b.map((x) => x.close - x.open) }),
   });
   registerIndicator({
-    id: 'widget-history-anchored', name: 'History Anchored', placement: 'onchart',
+    id: 'widget-history-anchored',
+    name: 'History Anchored',
+    placement: 'onchart',
     inputs: [
       { key: 'at', type: 'timestamp', label: 'Anchor time', default: T0 + 5 * DAY, pick: true },
       { key: 'level', type: 'price', label: 'Anchor price', default: 100, pick: true, timeKey: 'at', anchor: true },
     ],
     plots: [{ key: 'v', title: 'Level', type: 'line' }],
-    calc: (b, s) => ({ v: b.map(x => (x.time >= (s.at as number) ? s.level as number : null)) }),
+    calc: (b, s) => ({ v: b.map((x) => (x.time >= (s.at as number) ? (s.level as number) : null)) }),
   });
 });
 
 const DAY = 86400;
 const T0 = 1700000000;
-const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5;
-  return { time: T0 + i * DAY, open: c - 1, high: c + 2, low: c - 2, close: c, volume: 1000 };
-});
+const bars = (n: number): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5;
+    return { time: T0 + i * DAY, open: c - 1, high: c + 2, low: c - 2, close: c, volume: 1000 };
+  });
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
-interface Made { w: Widget; doc: FakeDocument; root: FakeElement; chartEl: FakeElement }
+interface Made {
+  w: Widget;
+  doc: FakeDocument;
+  root: FakeElement;
+  chartEl: FakeElement;
+}
 function make(opts: WidgetOptions = {}, width = 800): Made {
   const doc = fakeWidgetDocument();
   const container = fakeContainer(doc, width, 600);
   const w = createWidget(container as unknown as HTMLElement, {
     document: doc as unknown as Document,
-    pixelRatio: () => 1, panels: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    pixelRatio: () => 1,
+    panels: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(width, 600);
@@ -61,7 +85,7 @@ function make(opts: WidgetOptions = {}, width = 800): Made {
   return { w, doc, root, chartEl };
 }
 
-const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 const addLine = (w: Widget, price = 100): string =>
   w.draw.add({ tool: 'horizontal-line', points: [{ time: T0 + 5 * DAY, price }], style: {}, paneIndex: 0 }).id;
 const mod = { ctrlKey: true };
@@ -94,7 +118,10 @@ describe('one timeline in the widget', () => {
 
   it('lists undo and redo with the chart shortcuts, not as drawing-only keys', () => {
     const { w } = make();
-    const groups = w.context.keymap.list().filter(binding => binding.label === 'Undo' || binding.label === 'Redo').map(binding => binding.group);
+    const groups = w.context.keymap
+      .list()
+      .filter((binding) => binding.label === 'Undo' || binding.label === 'Redo')
+      .map((binding) => binding.group);
     expect(groups).toEqual(['Widget', 'Widget', 'Widget']);
   });
 
@@ -149,7 +176,7 @@ describe('one timeline in the widget', () => {
   it('keeps the top bar and the saved layout in step with an undone chart type', async () => {
     const { w } = make();
     const layouts: unknown[] = [];
-    w.on('layout', event => layouts.push(event));
+    w.on('layout', (event) => layouts.push(event));
     w.setChartType('area');
     await settle();
     w.history.undo();
@@ -167,13 +194,13 @@ describe('dialogs and menus', () => {
     const vertical = w.chart.gridOptions().vertLines;
     const spacing = (): number | undefined => w.chart.gridOptions().spacing;
     mountSettingsDialog(w.context, undefined, { tab: 'appearance' });
-    (root.querySelector('.oac-dialog__lead button') as FakeElement).click();   // Restore this tab
+    (root.querySelector('.oac-dialog__lead button') as FakeElement).click(); // Restore this tab
     const vert = root.querySelector('#oac-cset-canvas-grid-vertLines') as FakeElement;
     vert.checked = !vert.checked;
     fire(vert, 'change');
     const afterOk = { spacing: spacing(), vertical: w.chart.gridOptions().vertLines };
     expect(afterOk.spacing).not.toBe(120);
-    (root.querySelectorAll('.oac-dialog__actions button')[1]).click();   // OK
+    root.querySelectorAll('.oac-dialog__actions button')[1].click(); // OK
     expect(w.history.peekUndo()).toEqual({ label: 'Chart settings', changes: ['settings'] });
     w.history.undo();
     expect(w.chart.gridOptions().vertLines).toBe(vertical);
@@ -186,7 +213,7 @@ describe('dialogs and menus', () => {
     const again = root.querySelector('#oac-cset-canvas-grid-vertLines') as FakeElement;
     again.checked = !again.checked;
     fire(again, 'change');
-    (root.querySelectorAll('.oac-dialog__actions button')[0]).click();   // Cancel
+    root.querySelectorAll('.oac-dialog__actions button')[0].click(); // Cancel
     expect(w.history.peekUndo()?.label).toBe('Chart settings');
     w.history.undo();
     expect(w.history.canUndo()).toBe(false);
@@ -204,7 +231,7 @@ describe('dialogs and menus', () => {
       fire(input, 'change');
       await settle();
     }
-    (root.querySelectorAll('.oac-dialog__actions button')[1]).click();   // OK
+    root.querySelectorAll('.oac-dialog__actions button')[1].click(); // OK
     expect(w.history.peekUndo()).toEqual({ label: 'Study settings', changes: ['study-settings'] });
     w.history.undo();
     expect(study.settings().length).toBe(9);
@@ -217,7 +244,7 @@ describe('dialogs and menus', () => {
     next.value = '30';
     fire(next, 'change');
     await settle();
-    (root.querySelectorAll('.oac-dialog__actions button')[0]).click();   // Cancel
+    root.querySelectorAll('.oac-dialog__actions button')[0].click(); // Cancel
     expect(study.settings().length).toBe(21);
     w.history.undo();
     expect(study.settings().length).toBe(9);
@@ -244,7 +271,7 @@ describe('dialogs and menus', () => {
     w.chart.emit('click', { paneIndex: 0, point: { x: 400, y: 120 }, price, time: T0 + 20 * DAY + 60, id: null });
     await settle();
     expect(study.settings()).toMatchObject({ at: T0 + 20 * DAY, level: price });
-    (root.querySelectorAll('.oac-dialog__actions button')[1]).click();   // OK
+    root.querySelectorAll('.oac-dialog__actions button')[1].click(); // OK
     expect(w.draw.historySteps().undo).toHaveLength(1);
 
     expect(w.history.peekUndo()).toEqual({ label: 'Study settings', changes: ['study-settings'] });
@@ -284,7 +311,7 @@ describe('dialogs and menus', () => {
     const price = w.chart.panes()[0].priceScale.yToPrice(120);
     w.chart.emit('click', { paneIndex: 0, point: { x: 400, y: 120 }, price, time: T0 + 20 * DAY + 60, id: null });
     await settle();
-    (root.querySelectorAll('.oac-dialog__actions button')[1]).click();   // OK
+    root.querySelectorAll('.oac-dialog__actions button')[1].click(); // OK
     expect(study.settings()).toMatchObject({ at: T0 + 20 * DAY, level: price });
 
     undo.click();
@@ -308,7 +335,7 @@ describe('dialogs and menus', () => {
     const vert = root.querySelector('#oac-cset-canvas-grid-vertLines') as FakeElement;
     vert.checked = !vert.checked;
     fire(vert, 'change');
-    (root.querySelectorAll('.oac-dialog__actions button')[0]).click();   // Cancel
+    root.querySelectorAll('.oac-dialog__actions button')[0].click(); // Cancel
     expect(w.history.canRedo()).toBe(true);
     expect(w.history.redo()).toBe(true);
     expect(w.chart.indicators()).toHaveLength(1);
@@ -321,16 +348,16 @@ describe('dialogs and menus', () => {
     w.history.clear();
     const before = study.settings()['osc:color'];
     mountIndicatorSettings(w.context, undefined, { instanceId: study.id });
-    (root.querySelectorAll('[role="tab"]')[1]).click();   // Style
+    root.querySelectorAll('[role="tab"]')[1].click(); // Style
     const color = root.querySelector(`#oac-ind-${study.id}-osc-color`) as FakeElement & { value: string };
     for (const value of ['#110000', '#550000', '#aa0000']) {
       color.value = value;
-      fire(color, 'input');                                // every frame of the drag writes
+      fire(color, 'input'); // every frame of the drag writes
       await settle();
     }
     fire(color, 'change');
     expect(study.settings()['osc:color']).toBe('#aa0000');
-    (root.querySelectorAll('.oac-dialog__actions button')[1]).click();   // OK
+    root.querySelectorAll('.oac-dialog__actions button')[1].click(); // OK
     expect(w.history.peekUndo()).toEqual({ label: 'Study settings', changes: ['study-settings'] });
     w.history.undo();
     expect(study.settings()['osc:color']).toBe(before);
@@ -343,10 +370,18 @@ describe('dialogs and menus', () => {
     const { w, root } = make();
     const orders = vi.fn();
     const menu = (): void => {
-      mountContextMenu(w.context, undefined, { event: {
-        paneIndex: 0, point: { x: 200, y: 150 }, price: 101, time: T0, index: 3,
-        target: { kind: 'price-scale', id: null, side: 'right', scaleId: 'right' }, preventDefault: () => {},
-      } as ContextMenuEvent, hooks: { onOrder: orders } });
+      mountContextMenu(w.context, undefined, {
+        event: {
+          paneIndex: 0,
+          point: { x: 200, y: 150 },
+          price: 101,
+          time: T0,
+          index: 3,
+          target: { kind: 'price-scale', id: null, side: 'right', scaleId: 'right' },
+          preventDefault: () => {},
+        } as ContextMenuEvent,
+        hooks: { onOrder: orders },
+      });
     };
     menu();
     (root.querySelector('[data-act="axis-invert"]') as FakeElement).click();
@@ -367,17 +402,25 @@ describe('dialogs and menus', () => {
     const { w } = make({ onOrder: orders });
     const study = w.chart.addIndicator('widget-history-osc');
     await settle();
-    mountContextMenu(w.context, undefined, { event: {
-      paneIndex: 0, point: { x: 200, y: 150 }, price: 101, time: T0, index: 3,
-      target: { kind: 'empty', id: null }, preventDefault: () => {},
-    } as ContextMenuEvent, hooks: { onOrder: orders } });
+    mountContextMenu(w.context, undefined, {
+      event: {
+        paneIndex: 0,
+        point: { x: 200, y: 150 },
+        price: 101,
+        time: T0,
+        index: 3,
+        target: { kind: 'empty', id: null },
+        preventDefault: () => {},
+      } as ContextMenuEvent,
+      hooks: { onOrder: orders },
+    });
     const rows = (w.root as unknown as FakeElement).querySelectorAll('.oac-ctx__row');
-    const buy = rows.find(row => (row.dataset.act ?? '').startsWith('order-'));
+    const buy = rows.find((row) => (row.dataset.act ?? '').startsWith('order-'));
     expect(buy).toBeDefined();
     buy!.click();
     const placed = orders.mock.calls.length;
     expect(placed).toBe(1);
-    expect(w.history.canUndo()).toBe(true);   // the study, not the order
+    expect(w.history.canUndo()).toBe(true); // the study, not the order
     study.setSettings({ length: 30 });
     await settle();
     while (w.history.undo());
@@ -403,16 +446,24 @@ describe('layouts', () => {
 
   it('saves the layout an undo leaves, even for a change the chart does not announce', async () => {
     const saved = new Map<string, string>();
-    const storage = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => { saved.set(k, v); }, removeItem: (k: string) => { saved.delete(k); } };
+    const storage = {
+      getItem: (k: string) => saved.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        saved.set(k, v);
+      },
+      removeItem: (k: string) => {
+        saved.delete(k);
+      },
+    };
     const { w } = make({ persist: 'undo-save', storage });
     w.chart.addIndicator('widget-history-osc');
     await settle();
     w.history.transact(() => w.chart.setPaneWeight(1, 0.9));
-    await new Promise(resolve => setTimeout(resolve, SAVE_DEBOUNCE_MS + 50));
+    await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 50));
     const weight = (): number => JSON.parse(saved.get('oac-widget:undo-save:state')!).chart.panes[1].weight;
     expect(weight()).toBeCloseTo(0.9);
     w.history.undo();
-    await new Promise(resolve => setTimeout(resolve, SAVE_DEBOUNCE_MS + 50));
+    await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 50));
     expect(weight()).toBeCloseTo(0.32);
   });
 

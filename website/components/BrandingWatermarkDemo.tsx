@@ -58,6 +58,12 @@ button('Chart settings', () => widget.openSettings());
 return { destroy() { listeners.abort(); widget.destroy(); } };`;
 
 export default function BrandingWatermarkDemo() {
-  return <RunnableExample height={600} tiers={['widget']} code={code}
-    caption="Simulated NIFTY bars. The corner logo starts on and the background watermark starts off. Toggle watermark to see the symbol and interval, then try custom text, phone width and both themes. Chart settings offers the same watermark controls under Appearance." />;
+  return (
+    <RunnableExample
+      height={600}
+      tiers={['widget']}
+      code={code}
+      caption="Simulated NIFTY bars. The corner logo starts on and the background watermark starts off. Toggle watermark to see the symbol and interval, then try custom text, phone width and both themes. Chart settings offers the same watermark controls under Appearance."
+    />
+  );
 }

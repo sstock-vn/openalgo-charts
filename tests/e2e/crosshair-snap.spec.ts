@@ -14,7 +14,9 @@ test('candle-center snapping paints at the bar and preserves the actual pointer'
       (window as any).__lastCross = cross;
       return paint(cross, context);
     };
-    chart.subscribeCrosshairMove((event: unknown) => { (window as any).__lastPointer = event; });
+    chart.subscribeCrosshairMove((event: unknown) => {
+      (window as any).__lastPointer = event;
+    });
     const center = chart.timeToCoordinate(bars[270].time);
     const spacing = chart.timeToCoordinate(bars[271].time) - center;
     return { center, pointer: center + spacing * 0.35 };

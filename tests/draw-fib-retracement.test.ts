@@ -13,7 +13,11 @@ import { RecordingContext } from './helpers/fake-ctx';
 registerBuiltinDrawingTools();
 
 const RC = {
-  plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60, theme: darkTheme,
+  plotWidth: 800,
+  plotHeight: 400,
+  dpr: 1,
+  priceAxisWidth: 60,
+  theme: darkTheme,
   priceScale: { priceToY: (p: number) => 400 - p, yToPrice: (y: number) => 400 - y, format: (p: number) => p.toFixed(2) },
   timeScale: { indexToX: (i: number) => i },
   dataLayer: { timeToIndexFloat: (t: number) => t },
@@ -21,16 +25,27 @@ const RC = {
 };
 
 const fib = (style: Drawing['style'] = {}): Drawing => ({
-  id: 'f', tool: 'fib-retracement', paneIndex: 0, zIndex: 0,
+  id: 'f',
+  tool: 'fib-retracement',
+  paneIndex: 0,
+  zIndex: 0,
   style: { ...getDrawingTool('fib-retracement').defaultStyle, levels: [{ ratio: 0 }, { ratio: 0.236 }, { ratio: 1 }], ...style },
-  points: [{ time: 200, price: 100 }, { time: 400, price: 200 }],
+  points: [
+    { time: 200, price: 100 },
+    { time: 400, price: 200 },
+  ],
 });
 
 function paint(d: Drawing): RecordingContext {
   const rec = new RecordingContext();
   getDrawingTool(d.tool).draw({
-    ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: projectAnchors(RC as never, d), drawing: d,
-    style: { color: '#4f8cff', lineWidth: 1.5, ...d.style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+    ctx: rec as unknown as CanvasRenderingContext2D,
+    rc: RC as never,
+    pts: projectAnchors(RC as never, d),
+    drawing: d,
+    style: { color: '#4f8cff', lineWidth: 1.5, ...d.style },
+    selected: false,
+    formatPrice: (p: number) => p.toFixed(2),
   } as DrawContext);
   return rec;
 }
@@ -67,7 +82,14 @@ describe('fib retracement options', () => {
     expect(before.some((o) => o.type === 'setLineDash' && o.args.length > 0)).toBe(true);
     expect(rec.ops[firstStroke]!.strokeStyle).toBe('#808080');
     const legDash = paint(fib());
-    expect(legDash.ops.slice(0, legDash.ops.findIndex((o) => o.type === 'stroke')).some((o) => o.type === 'setLineDash' && o.args.length > 0)).toBe(false);
+    expect(
+      legDash.ops
+        .slice(
+          0,
+          legDash.ops.findIndex((o) => o.type === 'stroke'),
+        )
+        .some((o) => o.type === 'setLineDash' && o.args.length > 0),
+    ).toBe(false);
   });
 
   it('alert value follows levelsFrom', () => {

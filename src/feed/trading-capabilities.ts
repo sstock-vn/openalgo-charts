@@ -23,23 +23,24 @@ export interface TradingCapabilityRequest {
 }
 
 /** A configured provider returning undefined declares that support is unavailable. */
-export type TradingCapabilitySource = TradingCapabilities
-  | ((request: Readonly<TradingCapabilityRequest>) => TradingCapabilities | undefined);
+export type TradingCapabilitySource = TradingCapabilities | ((request: Readonly<TradingCapabilityRequest>) => TradingCapabilities | undefined);
 
 export type TradingCapabilityResult = { supported: true } | { supported: false; reason: string };
 
 // A reason reaches the chart's menus and a host's toasts, so it names the
 // operation, the order type and the mode in words, not by their ids.
 const OPERATION_WORDS: Record<TradingOperation, string> = { place: 'placing orders', modify: 'modifying orders', cancel: 'cancelling orders' };
-const TYPE_WORDS: Record<OrderType, string> = { MARKET: 'Market orders', LIMIT: 'Limit orders', SL: 'Stop-loss orders', 'SL-M': 'Stop-loss market orders' };
+const TYPE_WORDS: Record<OrderType, string> = {
+  MARKET: 'Market orders',
+  LIMIT: 'Limit orders',
+  SL: 'Stop-loss orders',
+  'SL-M': 'Stop-loss market orders',
+};
 const MODE_WORDS = { live: 'Live trading', analyzer: 'Analyzer mode' } as const;
 const capital = (words: string): string => words[0]!.toUpperCase() + words.slice(1); // only ever handed a word
 
 /** Shared by host controls and the write boundary. Never grants broker authority. */
-export function checkTradingCapability(
-  source: TradingCapabilitySource | undefined,
-  request: TradingCapabilityRequest,
-): TradingCapabilityResult {
+export function checkTradingCapability(source: TradingCapabilitySource | undefined, request: TradingCapabilityRequest): TradingCapabilityResult {
   if (source === undefined) return { supported: true };
   try {
     const capabilities = typeof source === 'function' ? source(Object.freeze({ ...request })) : source;
@@ -47,7 +48,8 @@ export function checkTradingCapability(
       return { supported: false, reason: 'Trading capabilities are unavailable' };
     }
     const support = capabilities[request.operation];
-    if (support === false) return { supported: false, reason: `${capital(OPERATION_WORDS[request.operation] ?? request.operation)} is not supported` };
+    if (support === false)
+      return { supported: false, reason: `${capital(OPERATION_WORDS[request.operation] ?? request.operation)} is not supported` };
     if (support !== undefined && support !== true) {
       return { supported: false, reason: `Support for ${OPERATION_WORDS[request.operation] ?? request.operation} is unknown` };
     }

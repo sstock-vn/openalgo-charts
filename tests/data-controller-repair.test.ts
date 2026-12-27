@@ -19,27 +19,48 @@ import type { BarsRequest, DataFeed } from '../src/feed/types';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((yes) => { resolve = yes; });
+  const promise = new Promise<T>((yes) => {
+    resolve = yes;
+  });
   return { promise, resolve };
 }
-const bar = (time: number, close = 100, volume = 10, open = 100): Bar =>
-  ({ time, open, high: Math.max(open, close, 101), low: Math.min(open, close, 99), close, volume });
+const bar = (time: number, close = 100, volume = 10, open = 100): Bar => ({
+  time,
+  open,
+  high: Math.max(open, close, 101),
+  low: Math.min(open, close, 99),
+  close,
+  volume,
+});
 /** One-minute bars on a minute grid; the load window ends inside the 180 bucket. */
 const req: BarsRequest = { symbol: 'NIFTY', exchange: 'NFO', interval: '1m', from: 0, to: 190 };
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(fn => fn()); vi.useRealTimers(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.useRealTimers();
+});
 function make(feed: DataFeed, options = {}) {
   const controller = new DataLoadingController(feed, { now: () => 190, ...options });
   cleanups.push(() => controller.destroy());
   return controller;
 }
-const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
-const times = (controller: DataLoadingController) => controller.bars().map(b => b.time);
+const settle = async () => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+};
+const times = (controller: DataLoadingController) => controller.bars().map((b) => b.time);
 
 /** A feed that records every history request and answers from a script. */
 function recording(answers: () => Bar[]) {
   const requests: BarsRequest[] = [];
-  const feed: DataFeed = { getBars: async (r) => { requests.push({ ...r, signal: undefined }); return answers(); } };
+  const feed: DataFeed = {
+    getBars: async (r) => {
+      requests.push({ ...r, signal: undefined });
+      return answers();
+    },
+  };
   return { feed, requests };
 }
 
@@ -48,7 +69,7 @@ describe('defaults', () => {
     const pending = deferred<Bar[]>();
     let calls = 0;
     const controller = make({
-      getBars: async () => ++calls === 1 ? [{ ...bar(60), oi: 100 }] : pending.promise,
+      getBars: async () => (++calls === 1 ? [{ ...bar(60), oi: 100 }] : pending.promise),
     });
     await controller.load(req);
     const refresh = controller.refresh();
@@ -109,7 +130,7 @@ describe('refreshOnBarClose', () => {
   it('retries, a bounded number of times, while history has not published the closed bar', async () => {
     vi.useFakeTimers();
     let published = false;
-    const { feed, requests } = recording(() => published ? [bar(60), bar(120)] : [bar(60)]);
+    const { feed, requests } = recording(() => (published ? [bar(60), bar(120)] : [bar(60)]));
     const controller = make(feed, { refreshOnBarClose: { delayMs: 1000, retries: 2, retryDelayMs: 5000 } });
     await controller.load(req);
     controller.pushBar(bar(120));
@@ -173,8 +194,15 @@ describe('refreshOnBarClose', () => {
     const pending = deferred<Bar[]>();
     let calls = 0;
     const requests: BarsRequest[] = [];
-    const controller = make({ getBars: async (r) => { requests.push(r); return ++calls === 1 ? [bar(60), bar(120)] : calls === 2 ? pending.promise : [bar(60), bar(120), bar(180)]; } },
-      { refreshOnBarClose: { delayMs: 1000 } });
+    const controller = make(
+      {
+        getBars: async (r) => {
+          requests.push(r);
+          return ++calls === 1 ? [bar(60), bar(120)] : calls === 2 ? pending.promise : [bar(60), bar(120), bar(180)];
+        },
+      },
+      { refreshOnBarClose: { delayMs: 1000 } },
+    );
     await controller.load(req);
     const work = controller.refresh();
     controller.pushBar(bar(180));

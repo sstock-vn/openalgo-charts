@@ -167,34 +167,161 @@ export default function DrawingToolsDemo() {
         </pre>
       </details>
       <style jsx global>{`
-        .oac-drawing-demo { min-width: 0; }
-        .oac-drawing-demo .oac-example { margin-bottom: 0; border-radius: 12px 12px 0 0; }
-        .oac-drawing-demo .oac-example__badge { top: auto; bottom: 54px; pointer-events: none; }
-        .oac-draw-playground { display: grid; grid-template-columns: 144px minmax(0, 1fr); height: 100%; font: 12px/1.45 ui-sans-serif, system-ui, sans-serif; }
-        .oac-draw-playground__rail { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px; border-right: 1px solid var(--oac-card-border); background: color-mix(in srgb, var(--oac-accent) 4%, var(--oac-card)); }
-        .oac-draw-playground button, .oac-draw-playground select { min-height: 34px; border: 1px solid var(--oac-card-border); border-radius: 6px; background: var(--oac-card); color: inherit; font: inherit; padding: 6px 10px; cursor: pointer; }
-        .oac-draw-playground__rail button { text-align: left; }
-        .oac-draw-playground button:hover:not(:disabled) { border-color: var(--oac-accent); }
-        .oac-draw-playground button[aria-pressed="true"] { background: color-mix(in srgb, var(--oac-accent) 14%, var(--oac-card)); border-color: var(--oac-accent); color: var(--oac-accent); font-weight: 700; }
-        .oac-draw-playground button:disabled { opacity: .4; cursor: default; }
-        .oac-draw-playground button:focus-visible, .oac-draw-playground select:focus-visible { outline: 2px solid var(--oac-accent); outline-offset: 2px; }
-        .oac-draw-playground__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-        .oac-draw-playground__actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-bottom: 1px solid var(--oac-card-border); }
-        .oac-draw-playground__actions select { min-width: 0; max-width: 175px; flex: 1 1 145px; }
-        .oac-draw-playground select { appearance: none; padding-right: 24px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 12px) 14px, calc(100% - 8px) 14px; background-size: 4px 4px; background-repeat: no-repeat; }
-        .oac-draw-playground__plot { flex: 1; min-height: 220px; min-width: 0; position: relative; }
-        .oac-draw-playground__plot:focus-visible { outline: 2px solid var(--oac-accent); outline-offset: -2px; }
-        .oac-draw-playground__status { min-height: 50px; border-top: 1px solid var(--oac-card-border); padding: 8px 12px; color: var(--oac-muted); }
-        .oac-drawing-demo__source { border: 1px solid var(--oac-card-border); border-top: 0; border-radius: 0 0 12px 12px; overflow: hidden; margin-bottom: 1.5rem; }
-        .oac-drawing-demo__source summary { cursor: pointer; padding: 10px 16px; font-size: 13px; font-weight: 600; color: var(--oac-accent); }
-        .oac-drawing-demo__source pre { max-height: 400px; margin: 0; border-bottom: 0; }
+        .oac-drawing-demo {
+          min-width: 0;
+        }
+        .oac-drawing-demo .oac-example {
+          margin-bottom: 0;
+          border-radius: 12px 12px 0 0;
+        }
+        .oac-drawing-demo .oac-example__badge {
+          top: auto;
+          bottom: 54px;
+          pointer-events: none;
+        }
+        .oac-draw-playground {
+          display: grid;
+          grid-template-columns: 144px minmax(0, 1fr);
+          height: 100%;
+          font:
+            12px/1.45 ui-sans-serif,
+            system-ui,
+            sans-serif;
+        }
+        .oac-draw-playground__rail {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding: 12px 10px;
+          border-right: 1px solid var(--oac-card-border);
+          background: color-mix(in srgb, var(--oac-accent) 4%, var(--oac-card));
+        }
+        .oac-draw-playground button,
+        .oac-draw-playground select {
+          min-height: 34px;
+          border: 1px solid var(--oac-card-border);
+          border-radius: 6px;
+          background: var(--oac-card);
+          color: inherit;
+          font: inherit;
+          padding: 6px 10px;
+          cursor: pointer;
+        }
+        .oac-draw-playground__rail button {
+          text-align: left;
+        }
+        .oac-draw-playground button:hover:not(:disabled) {
+          border-color: var(--oac-accent);
+        }
+        .oac-draw-playground button[aria-pressed='true'] {
+          background: color-mix(in srgb, var(--oac-accent) 14%, var(--oac-card));
+          border-color: var(--oac-accent);
+          color: var(--oac-accent);
+          font-weight: 700;
+        }
+        .oac-draw-playground button:disabled {
+          opacity: 0.4;
+          cursor: default;
+        }
+        .oac-draw-playground button:focus-visible,
+        .oac-draw-playground select:focus-visible {
+          outline: 2px solid var(--oac-accent);
+          outline-offset: 2px;
+        }
+        .oac-draw-playground__main {
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          min-height: 0;
+        }
+        .oac-draw-playground__actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          padding: 10px;
+          border-bottom: 1px solid var(--oac-card-border);
+        }
+        .oac-draw-playground__actions select {
+          min-width: 0;
+          max-width: 175px;
+          flex: 1 1 145px;
+        }
+        .oac-draw-playground select {
+          appearance: none;
+          padding-right: 24px;
+          background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+          background-position:
+            calc(100% - 12px) 14px,
+            calc(100% - 8px) 14px;
+          background-size: 4px 4px;
+          background-repeat: no-repeat;
+        }
+        .oac-draw-playground__plot {
+          flex: 1;
+          min-height: 220px;
+          min-width: 0;
+          position: relative;
+        }
+        .oac-draw-playground__plot:focus-visible {
+          outline: 2px solid var(--oac-accent);
+          outline-offset: -2px;
+        }
+        .oac-draw-playground__status {
+          min-height: 50px;
+          border-top: 1px solid var(--oac-card-border);
+          padding: 8px 12px;
+          color: var(--oac-muted);
+        }
+        .oac-drawing-demo__source {
+          border: 1px solid var(--oac-card-border);
+          border-top: 0;
+          border-radius: 0 0 12px 12px;
+          overflow: hidden;
+          margin-bottom: 1.5rem;
+        }
+        .oac-drawing-demo__source summary {
+          cursor: pointer;
+          padding: 10px 16px;
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--oac-accent);
+        }
+        .oac-drawing-demo__source pre {
+          max-height: 400px;
+          margin: 0;
+          border-bottom: 0;
+        }
         @media (max-width: 640px) {
-          .oac-draw-playground { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-          .oac-draw-playground__rail { flex-direction: row; flex-wrap: wrap; gap: 5px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--oac-card-border); }
-          .oac-draw-playground__rail button { flex: 1 0 auto; padding: 5px 8px; font-size: 11px; }
-          .oac-draw-playground__actions { gap: 5px; padding: 8px; }
-          .oac-draw-playground__actions button, .oac-draw-playground__actions select { padding: 5px 7px; font-size: 11px; }
-          .oac-draw-playground__status { min-height: 58px; font-size: 11px; }
+          .oac-draw-playground {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr);
+          }
+          .oac-draw-playground__rail {
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 8px;
+            border-right: 0;
+            border-bottom: 1px solid var(--oac-card-border);
+          }
+          .oac-draw-playground__rail button {
+            flex: 1 0 auto;
+            padding: 5px 8px;
+            font-size: 11px;
+          }
+          .oac-draw-playground__actions {
+            gap: 5px;
+            padding: 8px;
+          }
+          .oac-draw-playground__actions button,
+          .oac-draw-playground__actions select {
+            padding: 5px 7px;
+            font-size: 11px;
+          }
+          .oac-draw-playground__status {
+            min-height: 58px;
+            font-size: 11px;
+          }
         }
       `}</style>
     </div>

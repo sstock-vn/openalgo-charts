@@ -3,8 +3,11 @@ import { PriceAxisLayout, type PriceAxisPlacement, type PriceAxisSide } from '..
 import type { PriceScaleId } from '../src/model/series';
 
 function side(layout: PriceAxisLayout, value: PriceAxisSide): PriceScaleId[] {
-  return layout.entries().filter(entry => entry.side === value)
-    .sort((a, b) => a.order - b.order).map(entry => entry.scaleId);
+  return layout
+    .entries()
+    .filter((entry) => entry.side === value)
+    .sort((a, b) => a.order - b.order)
+    .map((entry) => entry.scaleId);
 }
 
 describe('independent price axis placement', () => {
@@ -16,10 +19,14 @@ describe('independent price axis placement', () => {
     expect(layout.entries()).toHaveLength(1);
     layout.register('');
     expect(layout.get('overlay:one')).toEqual({ side: 'hidden', order: 1 });
-    layout.register('overlay:one'); layout.register('left'); layout.register('');
+    layout.register('overlay:one');
+    layout.register('left');
+    layout.register('');
     expect(layout.entries()).toEqual([
-      { scaleId: 'right', side: 'right', order: 0 }, { scaleId: '', side: 'hidden', order: 0 },
-      { scaleId: 'overlay:one', side: 'hidden', order: 1 }, { scaleId: 'left', side: 'left', order: 0 },
+      { scaleId: 'right', side: 'right', order: 0 },
+      { scaleId: '', side: 'hidden', order: 0 },
+      { scaleId: 'overlay:one', side: 'hidden', order: 1 },
+      { scaleId: 'left', side: 'left', order: 0 },
     ]);
   });
 
@@ -39,7 +46,8 @@ describe('independent price axis placement', () => {
 
   it('clamps large safe orders, retains the same-side order and reports no-ops', () => {
     const layout = new PriceAxisLayout();
-    layout.set('overlay:a', 'right'); layout.set('overlay:b', 'right');
+    layout.set('overlay:a', 'right');
+    layout.set('overlay:b', 'right');
     expect(layout.set('right', 'right', Number.MAX_SAFE_INTEGER)).toBe(true);
     expect(side(layout, 'right')).toEqual(['overlay:a', 'overlay:b', 'right']);
     expect(layout.set('right', 'right')).toBe(false);
@@ -51,18 +59,20 @@ describe('independent price axis placement', () => {
 
   it('keeps stable identities and side order when an owner is inactive', () => {
     const layout = new PriceAxisLayout();
-    layout.set('overlay:vacant', 'right', 0); layout.set('overlay:active', 'right', 1);
+    layout.set('overlay:vacant', 'right', 0);
+    layout.set('overlay:active', 'right', 1);
     // Activity belongs to the pane, so asking for only active slots cannot erase a vacancy.
-    expect(side(layout, 'right').filter(id => id !== 'overlay:vacant')).toEqual(['overlay:active', 'right']);
+    expect(side(layout, 'right').filter((id) => id !== 'overlay:vacant')).toEqual(['overlay:active', 'right']);
     expect(layout.get('overlay:vacant')).toEqual({ side: 'right', order: 0 });
     layout.register('overlay:vacant');
     expect(side(layout, 'right')).toEqual(['overlay:vacant', 'overlay:active', 'right']);
-    expect(layout.entries().map(entry => entry.scaleId)).toEqual(['right', 'overlay:vacant', 'overlay:active']);
+    expect(layout.entries().map((entry) => entry.scaleId)).toEqual(['right', 'overlay:vacant', 'overlay:active']);
   });
 
   it('normalizes hidden order without changing scale identity', () => {
     const layout = new PriceAxisLayout();
-    layout.register(''); layout.register('overlay:a');
+    layout.register('');
+    layout.register('overlay:a');
     layout.set('right', 'hidden', 1);
     expect(side(layout, 'hidden')).toEqual(['', 'right', 'overlay:a']);
     layout.set('', 'left');
@@ -71,9 +81,16 @@ describe('independent price axis placement', () => {
   });
 
   it.each([
-    ['right', 'middle', undefined], ['right', 'left', -1], ['right', 'left', 1.5],
-    ['right', 'left', NaN], ['right', 'left', Infinity], ['right', 'left', Number.MAX_SAFE_INTEGER + 1],
-    ['right', 'left', '1'], ['right', 'left', null], ['custom', 'right', 0], [null, 'right', 0],
+    ['right', 'middle', undefined],
+    ['right', 'left', -1],
+    ['right', 'left', 1.5],
+    ['right', 'left', NaN],
+    ['right', 'left', Infinity],
+    ['right', 'left', Number.MAX_SAFE_INTEGER + 1],
+    ['right', 'left', '1'],
+    ['right', 'left', null],
+    ['custom', 'right', 0],
+    [null, 'right', 0],
   ])('rejects invalid mutation atomically (%#)', (id, value, order) => {
     const layout = new PriceAxisLayout();
     layout.set('overlay:a', 'right');
@@ -91,31 +108,44 @@ describe('independent price axis placement', () => {
 
   it('returns detached placement snapshots', () => {
     const layout = new PriceAxisLayout();
-    const value = layout.get('right'); value.side = 'hidden'; value.order = 9;
-    const entries = layout.entries(); entries[0].side = 'left'; entries[0].order = 3;
+    const value = layout.get('right');
+    value.side = 'hidden';
+    value.order = 9;
+    const entries = layout.entries();
+    entries[0].side = 'left';
+    entries[0].order = 3;
     expect(layout.get('right')).toEqual({ side: 'right', order: 0 });
   });
 
   it('restores saved order independently of serialization order and retains ties stably', () => {
     const layout = new PriceAxisLayout();
-    layout.register('left'); layout.register('overlay:a'); layout.register('overlay:b');
-    layout.restore(new Map<PriceScaleId, PriceAxisPlacement>([
-      ['overlay:b', { side: 'right', order: 2 }], ['right', { side: 'left', order: 1 }],
-      ['overlay:a', { side: 'right', order: 0 }], ['left', { side: 'right', order: 2 }],
-      ['overlay:new', { side: 'left', order: 0 }],
-    ]));
+    layout.register('left');
+    layout.register('overlay:a');
+    layout.register('overlay:b');
+    layout.restore(
+      new Map<PriceScaleId, PriceAxisPlacement>([
+        ['overlay:b', { side: 'right', order: 2 }],
+        ['right', { side: 'left', order: 1 }],
+        ['overlay:a', { side: 'right', order: 0 }],
+        ['left', { side: 'right', order: 2 }],
+        ['overlay:new', { side: 'left', order: 0 }],
+      ]),
+    );
     expect(side(layout, 'right')).toEqual(['overlay:a', 'left', 'overlay:b']);
     expect(side(layout, 'left')).toEqual(['overlay:new', 'right']);
-    expect(layout.entries().map(entry => entry.scaleId)).toEqual(['right', 'left', 'overlay:a', 'overlay:b', 'overlay:new']);
+    expect(layout.entries().map((entry) => entry.scaleId)).toEqual(['right', 'left', 'overlay:a', 'overlay:b', 'overlay:new']);
     expect(layout.get('overlay:b')).toEqual({ side: 'right', order: 2 });
   });
 
   it('resets omitted placements to defaults and detaches supplied overrides', () => {
     const layout = new PriceAxisLayout();
-    layout.register('left'); layout.set('overlay:a', 'right'); layout.set('overlay:b', 'left');
+    layout.register('left');
+    layout.set('overlay:a', 'right');
+    layout.set('overlay:b', 'left');
     const override: PriceAxisPlacement = { side: 'left', order: 0 };
     layout.restore(new Map([['overlay:a', override]]));
-    override.side = 'right'; override.order = 9;
+    override.side = 'right';
+    override.order = 9;
     expect(layout.get('right')).toEqual({ side: 'right', order: 0 });
     expect(side(layout, 'left')).toEqual(['left', 'overlay:a']);
     expect(layout.get('overlay:b')).toEqual({ side: 'hidden', order: 0 });
@@ -126,7 +156,8 @@ describe('independent price axis placement', () => {
 
   it('supports existing empty and long overlay names without a fixed count limit', () => {
     const layout = new PriceAxisLayout();
-    layout.register('overlay:'); layout.register(`overlay:${'x'.repeat(240)}`);
+    layout.register('overlay:');
+    layout.register(`overlay:${'x'.repeat(240)}`);
     for (let i = 0; i < 513; i++) layout.register(`overlay:${i}`);
     expect(layout.entries()).toHaveLength(516);
     expect(layout.get('overlay:512')).toEqual({ side: 'hidden', order: 514 });

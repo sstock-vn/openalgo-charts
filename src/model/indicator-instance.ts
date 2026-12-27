@@ -47,7 +47,8 @@ import {
   type ChartDataContext,
   type IndicatorDataChange,
   type IndicatorDataStatus,
-  type IndicatorCalcContext, type IndicatorAttachContext,
+  type IndicatorCalcContext,
+  type IndicatorAttachContext,
   type IndicatorDescriptor,
   type IndicatorLevelContext,
   type IndicatorLineStyle,
@@ -59,16 +60,20 @@ import {
 } from './indicator-registry';
 import type { LooseOptional } from '../helpers/types';
 
-const num = (v: unknown, fallback: number): number =>
-  (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
 function plotScaleEntries(descriptor: IndicatorDescriptor, input: unknown, clear: boolean): [string, PriceScaleId | null][] {
   if (!isPlainObject(input)) throw new TypeError('Invalid indicator plot price scale map');
-  const keys = new Set(descriptor.plots.map(plot => plot.key));
-  return Reflect.ownKeys(input).map(key => {
+  const keys = new Set(descriptor.plots.map((plot) => plot.key));
+  return Reflect.ownKeys(input).map((key) => {
     const property = Object.getOwnPropertyDescriptor(input, key)!;
-    if (typeof key !== 'string' || !keys.has(key) || !property.enumerable || !('value' in property)
-      || !(isPriceScaleId(property.value) || (clear && property.value === null))) {
+    if (
+      typeof key !== 'string' ||
+      !keys.has(key) ||
+      !property.enumerable ||
+      !('value' in property) ||
+      !(isPriceScaleId(property.value) || (clear && property.value === null))
+    ) {
       throw new TypeError('Invalid indicator plot price scale assignment');
     }
     return [key, property.value as PriceScaleId | null];
@@ -77,17 +82,25 @@ function plotScaleEntries(descriptor: IndicatorDescriptor, input: unknown, clear
 
 /** Internal construction and restore validation, without evaluating caller accessors. */
 export function parseIndicatorPlotPriceScales(descriptor: IndicatorDescriptor, input: unknown): Record<string, PriceScaleId> {
-  return input === undefined ? {} : Object.fromEntries(plotScaleEntries(descriptor, input, false)) as Record<string, PriceScaleId>;
+  return input === undefined ? {} : (Object.fromEntries(plotScaleEntries(descriptor, input, false)) as Record<string, PriceScaleId>);
 }
 
 function plotPriceScale(plot: IndicatorPlot, whole: PriceScaleId | null, assignments: Readonly<Record<string, PriceScaleId>>): PriceScaleId {
-  return (Object.prototype.hasOwnProperty.call(assignments, plot.key) ? assignments[plot.key] : undefined)
-    ?? (plot.overlay === true ? null : whole) ?? plot.priceScaleId ?? 'right';
+  return (
+    (Object.prototype.hasOwnProperty.call(assignments, plot.key) ? assignments[plot.key] : undefined) ??
+    (plot.overlay === true ? null : whole) ??
+    plot.priceScaleId ??
+    'right'
+  );
 }
 
-function localPriceScale(descriptor: IndicatorDescriptor, whole: PriceScaleId | null, assignments: Readonly<Record<string, PriceScaleId>>): PriceScaleId {
-  const first = descriptor.plots.find(plot => plot.overlay !== true);
-  return first ? plotPriceScale(first, whole, assignments) : whole ?? 'right';
+function localPriceScale(
+  descriptor: IndicatorDescriptor,
+  whole: PriceScaleId | null,
+  assignments: Readonly<Record<string, PriceScaleId>>,
+): PriceScaleId {
+  const first = descriptor.plots.find((plot) => plot.overlay !== true);
+  return first ? plotPriceScale(first, whole, assignments) : (whole ?? 'right');
 }
 
 /**
@@ -96,10 +109,16 @@ function localPriceScale(descriptor: IndicatorDescriptor, whole: PriceScaleId | 
  * below its studies has its own plots and its overlay plots on the same pane,
  * and comparing its slot with zero would call that a band across two panes.
  */
-function fillPriceScale(descriptor: IndicatorDescriptor, fill: IndicatorFillSpec, whole: PriceScaleId | null,
-  assignments: Readonly<Record<string, PriceScaleId>>, paneIndex: number, pricePane = 0): PriceScaleId | null {
-  const a = descriptor.plots.find(plot => plot.key === fill.between[0]);
-  const b = descriptor.plots.find(plot => plot.key === fill.between[1]);
+function fillPriceScale(
+  descriptor: IndicatorDescriptor,
+  fill: IndicatorFillSpec,
+  whole: PriceScaleId | null,
+  assignments: Readonly<Record<string, PriceScaleId>>,
+  paneIndex: number,
+  pricePane = 0,
+): PriceScaleId | null {
+  const a = descriptor.plots.find((plot) => plot.key === fill.between[0]);
+  const b = descriptor.plots.find((plot) => plot.key === fill.between[1]);
   const pane = fill.overlay === true ? pricePane : paneIndex;
   if ((a && (a.overlay === true ? pricePane : paneIndex) !== pane) || (b && (b.overlay === true ? pricePane : paneIndex) !== pane)) return null;
   // Calculated fill columns without plot series follow the first local plot.
@@ -109,13 +128,18 @@ function fillPriceScale(descriptor: IndicatorDescriptor, fill: IndicatorFillSpec
 }
 
 /** Internal preflight shared by construction and Chart restore before resources change. */
-export function validateIndicatorScaleAssignment(descriptor: IndicatorDescriptor, priceScaleId: PriceScaleId | undefined,
-  plotPriceScaleIds: Readonly<Record<string, PriceScaleId>> | undefined, paneIndex: number, pricePane = 0): void {
+export function validateIndicatorScaleAssignment(
+  descriptor: IndicatorDescriptor,
+  priceScaleId: PriceScaleId | undefined,
+  plotPriceScaleIds: Readonly<Record<string, PriceScaleId>> | undefined,
+  paneIndex: number,
+  pricePane = 0,
+): void {
   if (priceScaleId !== undefined && !isPriceScaleId(priceScaleId)) throw new TypeError('Invalid indicator price scale');
   const assignments = parseIndicatorPlotPriceScales(descriptor, plotPriceScaleIds);
   // Omitted assignments retain the legacy descriptor-only fill behavior.
   if (priceScaleId === undefined && Object.keys(assignments).length === 0) return;
-  if ((descriptor.fills ?? []).some(fill => fillPriceScale(descriptor, fill, priceScaleId ?? null, assignments, paneIndex, pricePane) === null)) {
+  if ((descriptor.fills ?? []).some((fill) => fillPriceScale(descriptor, fill, priceScaleId ?? null, assignments, paneIndex, pricePane) === null)) {
     throw new RangeError('Indicator fill endpoints must share their pane and price scale');
   }
 }
@@ -157,13 +181,20 @@ export interface IndicatorHost {
   studyOutput?(source: IndicatorStudySource): Readonly<IndicatorStudyOutput> | undefined;
   indicatorOutputChanged?(id: string, refresh: boolean): void;
   indicatorRecompute?(id: string, refresh: boolean, fallback: () => void): void;
-  assignIndicatorScale?(id: string,
+  assignIndicatorScale?(
+    id: string,
     series: readonly { api: SeriesApi; scaleId: PriceScaleId }[],
     primitives: readonly { primitive: IPrimitive; scaleId: PriceScaleId }[],
-    commit: () => void): boolean;
+    commit: () => void,
+  ): boolean;
   bindIndicatorPrimitiveScale?(primitive: IPrimitive, scaleId: PriceScaleId): void;
-  setIndicatorRange?(id: string, paneIndex: number, scaleId: PriceScaleId,
-    range: { min: number; max: number } | null, series: readonly SeriesApi[]): void;
+  setIndicatorRange?(
+    id: string,
+    paneIndex: number,
+    scaleId: PriceScaleId,
+    range: { min: number; max: number } | null,
+    series: readonly SeriesApi[],
+  ): void;
   /** Forget a disposed instance, including disposal through its public handle. */
   indicatorRemoved?(instanceId: string, failedOwnedPane?: number): void;
   /** Optional instrument identity and source-range notifications. */
@@ -171,7 +202,12 @@ export interface IndicatorHost {
   subscribeDataChanges?(listener: (change: IndicatorDataChange) => void): () => void;
   /** Add the pane-legend row (name + inline up/down/hide/maximize/close). */
   addIndicatorLegend(opts: {
-    id: string; title: string; params: string; color?: string; row: number; paneIndex: number;
+    id: string;
+    title: string;
+    params: string;
+    color?: string;
+    row: number;
+    paneIndex: number;
     /** The descriptor's `hasSource`, so the row can offer a source button. */
     hasSource?: boolean;
   }): PaneLegend;
@@ -566,7 +602,10 @@ export class IndicatorInstance implements IndicatorApi {
     this.name = descriptor.name;
     this._alertPolicy = new IndicatorAlertPolicy(descriptor.alerts ?? []);
     let id = instanceId;
-    if (id === undefined) do { id = `${descriptor.id}-${nextInstance++}`; } while (reservedIds?.has(id));
+    if (id === undefined)
+      do {
+        id = `${descriptor.id}-${nextInstance++}`;
+      } while (reservedIds?.has(id));
     this.id = id;
     // Declared inputs plus the generated per-plot appearance settings, so every
     // indicator supports colour / opacity / thickness / line style with no
@@ -588,16 +627,18 @@ export class IndicatorInstance implements IndicatorApi {
       this._ownPane = true;
     }
 
-    validateIndicatorScaleAssignment(descriptor, priceScaleId,
-      plotPriceScaleIds === undefined ? undefined : this._plotScaleOverrides, this.paneIndex, this._pricePane());
+    validateIndicatorScaleAssignment(
+      descriptor,
+      priceScaleId,
+      plotPriceScaleIds === undefined ? undefined : this._plotScaleOverrides,
+      this.paneIndex,
+      this._pricePane(),
+    );
 
     for (const plot of descriptor.plots) {
       const type = this._plotType(plot);
       this._plotTypes.set(plot.key, type);
-      this._series.set(
-        plot.key,
-        host.addIndicatorSeries(type, this._plotPane(plot), this._plotStyle(plot), this._plotScale(plot), plot.priceFormat),
-      );
+      this._series.set(plot.key, host.addIndicatorSeries(type, this._plotPane(plot), this._plotStyle(plot), this._plotScale(plot), plot.priceFormat));
     }
 
     for (const fill of descriptor.fills ?? []) {
@@ -628,8 +669,12 @@ export class IndicatorInstance implements IndicatorApi {
     // from values that exist rather than from the empty set. This first pass
     // refuses a descriptor that cannot compute at all. Release its resources
     // before propagating the error so a failed add leaves no orphaned legend.
-    try { this.recompute(); }
-    catch (error) { this.remove({ force: true }); throw error; }
+    try {
+      this.recompute();
+    } catch (error) {
+      this.remove({ force: true });
+      throw error;
+    }
     this._constructed = true;
     this._attach();
   }
@@ -660,8 +705,12 @@ export class IndicatorInstance implements IndicatorApi {
     return localPriceScale(this._d, override, assignments);
   }
 
-  private _fillScale(fill: IndicatorFillSpec, override: PriceScaleId | null, paneIndex = this.paneIndex,
-    assignments = this._plotScaleOverrides): PriceScaleId | null {
+  private _fillScale(
+    fill: IndicatorFillSpec,
+    override: PriceScaleId | null,
+    paneIndex = this.paneIndex,
+    assignments = this._plotScaleOverrides,
+  ): PriceScaleId | null {
     return fillPriceScale(this._d, fill, override, assignments, paneIndex, this._pricePane());
   }
 
@@ -672,7 +721,7 @@ export class IndicatorInstance implements IndicatorApi {
    */
   private _targetKey({ plot, overlay }: IndicatorOutputTarget): string | null | undefined {
     if (plot === undefined) return overlay === true ? null : undefined;
-    if (overlay === true || !this._d.plots.some(item => item.key === plot)) {
+    if (overlay === true || !this._d.plots.some((item) => item.key === plot)) {
       throw new Error('Indicator output target must name one declared plot or the price pane');
     }
     return plot;
@@ -680,7 +729,7 @@ export class IndicatorInstance implements IndicatorApi {
 
   /** Every target, in the order its layers stack: the price pane, then each plot. */
   private _targets(): (string | null)[] {
-    return [null, ...this._d.plots.map(plot => plot.key)];
+    return [null, ...this._d.plots.map((plot) => plot.key)];
   }
 
   /**
@@ -691,9 +740,12 @@ export class IndicatorInstance implements IndicatorApi {
    * order the host stacks them and a later restack leaves the stack as that
    * pass left it.
    */
-  private _route<T extends IndicatorOutputTarget>(items: readonly T[], join?: (key: string | null) => boolean): [readonly T[], Map<string | null, T[]>] {
+  private _route<T extends IndicatorOutputTarget>(
+    items: readonly T[],
+    join?: (key: string | null) => boolean,
+  ): [readonly T[], Map<string | null, T[]>] {
     const local: T[] = [];
-    const groups = new Map<string | null, T[]>(this._targets().map(key => [key, []]));
+    const groups = new Map<string | null, T[]>(this._targets().map((key) => [key, []]));
     for (const item of items) {
       const key = this._targetKey(item);
       (key === undefined || join?.(key) ? local : groups.get(key)!).push(item);
@@ -704,7 +756,7 @@ export class IndicatorInstance implements IndicatorApi {
 
   /** A price-pane target, or one following a plot that draws on the candles, stays on the price pane. */
   private _overlayTarget(key: string | null): boolean {
-    return key === null || this._d.plots.some(plot => plot.key === key && plot.overlay === true);
+    return key === null || this._d.plots.some((plot) => plot.key === key && plot.overlay === true);
   }
 
   /**
@@ -716,21 +768,25 @@ export class IndicatorInstance implements IndicatorApi {
    * candles' series, because the candles can live on another pane.
    */
   private _drawTarget(key: string | null, override = this._scaleOverride, assignments = this._plotScaleOverrides): [number, PriceScaleId | null] {
-    const plot = this._d.plots.find(item => item.key === key);
+    const plot = this._d.plots.find((item) => item.key === key);
     return plot ? [this._plotPane(plot), this._plotScale(plot, override, assignments)] : [this._pricePane(), null];
   }
 
-  public priceScaleId(): PriceScaleId | null { return this._scaleOverride; }
+  public priceScaleId(): PriceScaleId | null {
+    return this._scaleOverride;
+  }
 
   public plotPriceScaleId(plotKey: string): PriceScaleId | null {
-    const plot = this._d.plots.find(item => item.key === plotKey);
+    const plot = this._d.plots.find((item) => item.key === plotKey);
     return plot ? this._plotScale(plot) : null;
   }
 
-  public plotPriceScaleIds(): Readonly<Record<string, PriceScaleId>> { return { ...this._plotScaleOverrides }; }
+  public plotPriceScaleIds(): Readonly<Record<string, PriceScaleId>> {
+    return { ...this._plotScaleOverrides };
+  }
 
   public canRelocate(paneIndex: number): boolean {
-    return (this._d.fills ?? []).every(fill => this._fillScale(fill, this._scaleOverride, paneIndex) !== null);
+    return (this._d.fills ?? []).every((fill) => this._fillScale(fill, this._scaleOverride, paneIndex) !== null);
   }
 
   /** Keep a uniform study assignment synchronized with a whole-axis move. */
@@ -740,13 +796,20 @@ export class IndicatorInstance implements IndicatorApi {
   }
 
   private _overlayScaleOverrides(): Record<string, PriceScaleId> {
-    return Object.fromEntries(this._d.plots.filter(plot => plot.overlay === true
-      && Object.prototype.hasOwnProperty.call(this._plotScaleOverrides, plot.key)).map(plot => [plot.key, this._plotScaleOverrides[plot.key]!]));
+    return Object.fromEntries(
+      this._d.plots
+        .filter((plot) => plot.overlay === true && Object.prototype.hasOwnProperty.call(this._plotScaleOverrides, plot.key))
+        .map((plot) => [plot.key, this._plotScaleOverrides[plot.key]!]),
+    );
   }
 
-  public policy(): Readonly<IndicatorPolicy> { return this._policy; }
+  public policy(): Readonly<IndicatorPolicy> {
+    return this._policy;
+  }
 
-  public barSource(): IndicatorBarSource { return this._barSource; }
+  public barSource(): IndicatorBarSource {
+    return this._barSource;
+  }
 
   public setBarSource(source: IndicatorBarSource, options?: IndicatorEditOptions): boolean {
     const next = parseIndicatorBarSource(source);
@@ -780,59 +843,80 @@ export class IndicatorInstance implements IndicatorApi {
   public setPlotPriceScales(assignments: Readonly<Record<string, PriceScaleId | null>>, options?: IndicatorEditOptions): boolean {
     if (this._removed || !this._allows('configurable', options)) return false;
     let patch: [string, PriceScaleId | null][];
-    try { patch = plotScaleEntries(this._d, assignments, true); } catch { return false; }
+    try {
+      patch = plotScaleEntries(this._d, assignments, true);
+    } catch {
+      return false;
+    }
     const next = new Map(Object.entries(this._plotScaleOverrides));
     let changed = false;
     for (const [key, value] of patch) {
       if (value === null) changed = next.delete(key) || changed;
-      else if (next.get(key) !== value) { next.set(key, value); changed = true; }
+      else if (next.get(key) !== value) {
+        next.set(key, value);
+        changed = true;
+      }
     }
     return changed && this._assignPriceScales(this._scaleOverride, Object.fromEntries(next), true);
   }
 
   private _assignPriceScales(scaleId: PriceScaleId | null, assignments: Record<string, PriceScaleId>, overlays: boolean): boolean {
-    const plots = this._d.plots.filter(plot => overlays || plot.overlay !== true);
+    const plots = this._d.plots.filter((plot) => overlays || plot.overlay !== true);
     const destinations = new Map<number, Set<PriceScaleId>>();
     for (const plot of plots) {
       const target = this._plotScale(plot, scaleId, assignments);
       if (target === this._plotScale(plot)) continue;
-      const pane = this._plotPane(plot), scales = destinations.get(pane) ?? new Set<PriceScaleId>();
-      scales.add(target); destinations.set(pane, scales);
+      const pane = this._plotPane(plot),
+        scales = destinations.get(pane) ?? new Set<PriceScaleId>();
+      scales.add(target);
+      destinations.set(pane, scales);
     }
     // Reapply target peers in descriptor order, without touching unrelated or
     // metadata-only assignments and their host-configured formatters.
-    const series = plots.flatMap(plot => {
+    const series = plots.flatMap((plot) => {
       const target = this._plotScale(plot, scaleId, assignments);
       if (!destinations.get(this._plotPane(plot))?.has(target)) return [];
       const api = this._series.get(plot.key);
       return api ? [{ api, scaleId: target }] : [];
     });
     const primitives: { primitive: IPrimitive; scaleId: PriceScaleId }[] = [];
-    for (let i = 0; i < this._fills.length; i++) { // one band per descriptor fill, in order
+    for (let i = 0; i < this._fills.length; i++) {
+      // one band per descriptor fill, in order
       const scale = this._fillScale(this._d.fills![i]!, scaleId, this.paneIndex, assignments);
       if (scale === null) return false;
-      if ((overlays || this._d.fills![i]!.overlay !== true)
-        && scale !== this._fillScale(this._d.fills![i]!, this._scaleOverride)) primitives.push({ primitive: this._fills[i]!, scaleId: scale });
+      if ((overlays || this._d.fills![i]!.overlay !== true) && scale !== this._fillScale(this._d.fills![i]!, this._scaleOverride))
+        primitives.push({ primitive: this._fills[i]!, scaleId: scale });
     }
     const local = this._localScale(scaleId, assignments);
-    if (local !== this._localScale()) for (const primitive of [...this._levels, this._draws, ...this._attachedPrimitives]) {
-      if (primitive !== null) primitives.push({ primitive, scaleId: local });
-    }
+    if (local !== this._localScale())
+      for (const primitive of [...this._levels, this._draws, ...this._attachedPrimitives]) {
+        if (primitive !== null) primitives.push({ primitive, scaleId: local });
+      }
     for (const [key, primitive] of [...this._drawLayers, ...this._bgLayers]) {
       const scale = this._drawTarget(key, scaleId, assignments)[1];
       if (scale !== null && scale !== this._drawTarget(key)[1]) primitives.push({ primitive, scaleId: scale });
     }
     // Descriptor code can fail or reenter. Resolve it before moving resources,
     // then let a newer settings, pane or assignment owner keep its result.
-    const settings = this._settings, previous = this._plotScaleOverrides, whole = this._scaleOverride, paneIndex = this.paneIndex;
-    const range = this._host.setIndicatorRange || this._ownPane ? this._d.range?.(this._descriptorSettings()) ?? null : null;
-    if (this._removed || settings !== this._settings || previous !== this._plotScaleOverrides
-      || whole !== this._scaleOverride || paneIndex !== this.paneIndex) return false;
-    const applied = this._host.assignIndicatorScale?.(this.id, series, primitives, () => {
-      this._scaleOverride = scaleId;
-      this._plotScaleOverrides = assignments;
-      this._applyRange(range);
-    }) ?? false;
+    const settings = this._settings,
+      previous = this._plotScaleOverrides,
+      whole = this._scaleOverride,
+      paneIndex = this.paneIndex;
+    const range = this._host.setIndicatorRange || this._ownPane ? (this._d.range?.(this._descriptorSettings()) ?? null) : null;
+    if (
+      this._removed ||
+      settings !== this._settings ||
+      previous !== this._plotScaleOverrides ||
+      whole !== this._scaleOverride ||
+      paneIndex !== this.paneIndex
+    )
+      return false;
+    const applied =
+      this._host.assignIndicatorScale?.(this.id, series, primitives, () => {
+        this._scaleOverride = scaleId;
+        this._plotScaleOverrides = assignments;
+        this._applyRange(range);
+      }) ?? false;
     // A host formatter may throw; geometry and ownership notifications must
     // already describe the completed assignment when that happens.
     if (applied) this.updateLegendValues(this._host.legendIndex?.());
@@ -886,8 +970,9 @@ export class IndicatorInstance implements IndicatorApi {
     const bars = this._host.sourceBars();
     this._applyLevels(bars, this._descriptorSettings());
     this._syncMarkers(bars);
-    try { this._syncTable(bars); }
-    catch (error) {
+    try {
+      this._syncTable(bars);
+    } catch (error) {
       // A rejected grid must not interrupt the eye toggle for other resources.
       this._calcFailed = true;
       this._publishStatus({ state: 'error', error });
@@ -907,11 +992,14 @@ export class IndicatorInstance implements IndicatorApi {
 
   /** Owned render resources, with explicit price overlays left on the price pane. */
   public renderResources(): { series: { api: SeriesApi; overlay: boolean }[]; primitives: { primitive: IPrimitive; overlay: boolean }[] } {
-    const series = this._d.plots.flatMap(plot => {
+    const series = this._d.plots.flatMap((plot) => {
       const api = this._series.get(plot.key);
       return api ? [{ api, overlay: plot.overlay === true }] : [];
     });
-    const primitives = this._fills.map((primitive, index) => ({ primitive: primitive as IPrimitive, overlay: this._d.fills?.[index]!.overlay === true }));
+    const primitives = this._fills.map((primitive, index) => ({
+      primitive: primitive as IPrimitive,
+      overlay: this._d.fills?.[index]!.overlay === true,
+    }));
     for (const { table, overlay } of this._tables.values()) primitives.push({ primitive: table, overlay });
     // A pass's restack hands the host routed layers alone (see `restacking`),
     // so series and every other layer, all of a study that names no target
@@ -921,7 +1009,14 @@ export class IndicatorInstance implements IndicatorApi {
       primitives.length = 0;
     }
     const own = (...list: (IPrimitive | null)[]): void => {
-      for (const primitive of list) if (primitive !== null && !restacking) primitives.push({ primitive, overlay: primitive === this._markers && (this._markerSeries === this._host.primarySeries?.() || series.some(item => item.api === this._markerSeries && item.overlay)) });
+      for (const primitive of list)
+        if (primitive !== null && !restacking)
+          primitives.push({
+            primitive,
+            overlay:
+              primitive === this._markers &&
+              (this._markerSeries === this._host.primarySeries?.() || series.some((item) => item.api === this._markerSeries && item.overlay)),
+          });
     };
     // Each kind's targeted layers follow its own layer in target order, which
     // is where a pass creates them, so restacking keeps a study's first stack
@@ -933,11 +1028,11 @@ export class IndicatorInstance implements IndicatorApi {
       }
     };
     own(this._legend, ...this._levels, this._markers);
-    routed(key => this._markerLayers.get(key)?.[0]);
+    routed((key) => this._markerLayers.get(key)?.[0]);
     own(this._table, this._draws);
-    routed(key => this._drawLayers.get(key));
+    routed((key) => this._drawLayers.get(key));
     own(this._background);
-    routed(key => this._bgLayers.get(key));
+    routed((key) => this._bgLayers.get(key));
     own(...this._attachedPrimitives);
     return { series, primitives };
   }
@@ -980,7 +1075,10 @@ export class IndicatorInstance implements IndicatorApi {
     if (this._legend === null) return;
     const n = this._barCount;
     const i = index === undefined || index < 0 || index >= n ? n - 1 : index;
-    if (i < 0) { this._legend.setValues([]); return; }
+    if (i < 0) {
+      this._legend.setValues([]);
+      return;
+    }
     const out: LegendValue[] = [];
     for (const plot of this._d.plots) {
       // A bar-shaped plot's `key` names no column of its own, so the legend
@@ -1000,8 +1098,7 @@ export class IndicatorInstance implements IndicatorApi {
       // broken legend, because from the outside it is one.
       const color = this._plotColor(plot);
       if (color !== undefined && isInvisible(color)) continue;
-      const text = this._host.formatPrice?.(pane, v, this._series.get(plot.key))
-        ?? formatValue(v, this._host.tickSize?.(pane));
+      const text = this._host.formatPrice?.(pane, v, this._series.get(plot.key)) ?? formatValue(v, this._host.tickSize?.(pane));
       out.push({ text, color } satisfies LooseOptional<LegendValue> as LegendValue);
     }
     this._legend.setValues(out);
@@ -1030,10 +1127,12 @@ export class IndicatorInstance implements IndicatorApi {
         colorUp: this._fillColor(spec, true),
         colorDown: this._fillColor(spec, false),
         opacity: spec.opacity ?? 0.12,
-        gradient: typeof spec.gradient === 'function'
-          ? spec.gradient({ bars, values: this._values, settings }) : spec.gradient,
+        gradient: typeof spec.gradient === 'function' ? spec.gradient({ bars, values: this._values, settings }) : spec.gradient,
       });
-      if (a === undefined || b === undefined) { band.setPoints([]); continue; }
+      if (a === undefined || b === undefined) {
+        band.setPoints([]);
+        continue;
+      }
       // The band follows its first plot's shift, so a displaced cloud is
       // shaded where its edges are painted rather than where they were computed.
       const shift = this._d.plots.find((p) => p.key === spec.between[0])?.offset ?? 0;
@@ -1060,15 +1159,15 @@ export class IndicatorInstance implements IndicatorApi {
     if (this._dependencyUnavailable) return;
     if (this._d.markers === undefined) return;
     const sampled = this._sampled;
-    const all = !this._visible ? [] : this._d.markers({ bars, values: this._values, settings: this._descriptorSettings() })
-      .flatMap(mark => {
-        const time = sampled === null ? mark.time : drawnTime(mark.time, bars, sampled.bars, sampled.sourceIndex);
-        return time === null ? [] : [time === mark.time ? mark : { ...mark, time }];
-      });
+    const all = !this._visible
+      ? []
+      : this._d.markers({ bars, values: this._values, settings: this._descriptorSettings() }).flatMap((mark) => {
+          const time = sampled === null ? mark.time : drawnTime(mark.time, bars, sampled.bars, sampled.sourceIndex);
+          return time === null ? [] : [time === mark.time ? mark : { ...mark, time }];
+        });
     const primary = this._host.primarySeries?.() ?? undefined;
     const onPrice = this.paneIndex === this._pricePane();
-    const first = (this._d.markerAnchor === 'price' && onPrice ? primary : undefined)
-      ?? this._series.get(this._d.plots[0]?.key ?? '');
+    const first = (this._d.markerAnchor === 'price' && onPrice ? primary : undefined) ?? this._series.get(this._d.plots[0]?.key ?? '');
     const anchor = (key: string | null): SeriesApi | undefined => (key === null ? primary : this._series.get(key));
     // Marks sent to the series the study's own marks already anchor to join
     // that layer, so marks at one bar stack there instead of drawing over each
@@ -1076,7 +1175,7 @@ export class IndicatorInstance implements IndicatorApi {
     // own layer takes the candle while the study is on the price pane, a mark
     // naming a plot while that plot is, so an overlay plot of a study in its
     // own pane keeps a layer of its own.
-    const [markers, groups] = this._route(all, key => anchor(key) === first && !(!onPrice && this._overlayTarget(key)));
+    const [markers, groups] = this._route(all, (key) => anchor(key) === first && !(!onPrice && this._overlayTarget(key)));
     // Check every mark before any layer changes, as the drawings do.
     if (groups.size > 0) new SeriesMarkers(0).setMarkers(all);
     let created = false;
@@ -1090,8 +1189,7 @@ export class IndicatorInstance implements IndicatorApi {
       // Resolve scales lazily so moving an axis keeps the same guarantee.
       this._markers = first.createMarkers(() => {
         const current = this._host.primarySeries?.();
-        return this.paneIndex === this._pricePane() && current != null && first.priceScale() === current.priceScale()
-          ? this._host.sourceBars() : [];
+        return this.paneIndex === this._pricePane() && current != null && first.priceScale() === current.priceScale() ? this._host.sourceBars() : [];
       });
     }
     this._markers?.setMarkers(markers);
@@ -1111,13 +1209,23 @@ export class IndicatorInstance implements IndicatorApi {
       if (entry === undefined && series !== undefined) {
         // The candles are their own bars and need no fallback; a plot takes
         // them on the same terms as the default layer, judged by its own pane.
-        const plot = this._d.plots.find(item => item.key === key);
+        const plot = this._d.plots.find((item) => item.key === key);
         created = true;
-        this._markerLayers.set(key, entry = [series.createMarkers(plot && (() => {
-          const current = this._host.primarySeries?.();
-          return this._plotPane(plot) === this._pricePane() && current != null && series.priceScale() === current.priceScale()
-            ? this._host.sourceBars() : [];
-        })), series]);
+        this._markerLayers.set(
+          key,
+          (entry = [
+            series.createMarkers(
+              plot &&
+                (() => {
+                  const current = this._host.primarySeries?.();
+                  return this._plotPane(plot) === this._pricePane() && current != null && series.priceScale() === current.priceScale()
+                    ? this._host.sourceBars()
+                    : [];
+                }),
+            ),
+            series,
+          ]),
+        );
       }
       entry?.[0].setMarkers(list);
     }
@@ -1130,11 +1238,12 @@ export class IndicatorInstance implements IndicatorApi {
    */
   private _syncTable(bars: readonly Bar[]): void {
     if (this._dependencyUnavailable) return;
-    if (this._d.tables !== undefined) { this._syncTables(bars); return; }
+    if (this._d.tables !== undefined) {
+      this._syncTables(bars);
+      return;
+    }
     if (this._d.table === undefined) return;
-    const spec = this._visible
-      ? this._d.table({ bars, values: this._values, settings: this._descriptorSettings() })
-      : null;
+    const spec = this._visible ? this._d.table({ bars, values: this._values, settings: this._descriptorSettings() }) : null;
     const rows = spec?.rows ?? [];
     if (this._table === null) {
       if (rows.length === 0) return;
@@ -1199,8 +1308,12 @@ export class IndicatorInstance implements IndicatorApi {
       this._host.bindIndicatorPrimitiveScale?.(this._draws, this._localScale());
     }
     this._draws?.setItems(items);
-    this._syncRouted(this._drawLayers, groups,
-      (_, scale) => new IndicatorDrawings(scale === null ? rc => rc.readoutPriceScale : undefined), (layer, list) => layer.setItems(list));
+    this._syncRouted(
+      this._drawLayers,
+      groups,
+      (_, scale) => new IndicatorDrawings(scale === null ? (rc) => rc.readoutPriceScale : undefined),
+      (layer, list) => layer.setItems(list),
+    );
   }
 
   /**
@@ -1210,8 +1323,12 @@ export class IndicatorInstance implements IndicatorApi {
    * again creates a layer that the host restacks into study order. `make`
    * declines, with null, a target not worth a layer yet.
    */
-  private _syncRouted<L extends IndicatorDrawings | IndicatorBackground, G>(layers: Map<string | null, L>, groups: Map<string | null, G>,
-    make: (group: G, scale: PriceScaleId | null) => L | null, fill: (layer: L, group: G) => void): void {
+  private _syncRouted<L extends IndicatorDrawings | IndicatorBackground, G>(
+    layers: Map<string | null, L>,
+    groups: Map<string | null, G>,
+    make: (group: G, scale: PriceScaleId | null) => L | null,
+    fill: (layer: L, group: G) => void,
+  ): void {
     let created = false;
     for (const [key, layer] of layers) {
       if (groups.has(key)) continue;
@@ -1225,7 +1342,7 @@ export class IndicatorInstance implements IndicatorApi {
         const made = this._host.addIndicatorPrimitive && make(group, scale);
         if (!made) continue;
         created = true;
-        layers.set(key, layer = made);
+        layers.set(key, (layer = made));
         layer.setVisible(this._visible);
         this._host.addIndicatorPrimitive!(layer, pane);
         if (scale !== null) this._host.bindIndicatorPrimitiveScale?.(layer, scale);
@@ -1245,7 +1362,11 @@ export class IndicatorInstance implements IndicatorApi {
   private _restack(created: boolean): void {
     if (!created || !this._constructed) return;
     restacking = true;
-    try { this._host.resourcesChanged?.(); } finally { restacking = false; }
+    try {
+      this._host.resourcesChanged?.();
+    } finally {
+      restacking = false;
+    }
   }
 
   /**
@@ -1259,16 +1380,22 @@ export class IndicatorInstance implements IndicatorApi {
    */
   private _syncBackground(bars: readonly Bar[]): void {
     if (this._d.background === undefined) return;
-    const out: readonly (string | null | IndicatorBackgroundSpec)[] =
-      this._d.background({ bars, values: this._values, settings: this._descriptorSettings() });
-    const listed = out.some(item => typeof item === 'object' && item !== null);
+    const out: readonly (string | null | IndicatorBackgroundSpec)[] = this._d.background({
+      bars,
+      values: this._values,
+      settings: this._descriptorSettings(),
+    });
+    const listed = out.some((item) => typeof item === 'object' && item !== null);
     // Every column and target is checked before any shading layer changes; the
     // outputs this pass synced earlier stay applied. `for...of` visits holes,
     // which `every` would skip.
-    if (listed) for (const item of out) if (!Array.isArray((item as IndicatorBackgroundSpec | null)?.colors)) {
-      throw new Error('Indicator background must return colours or a list of columns');
-    }
-    const [local, groups] = listed ? this._route(out as readonly IndicatorBackgroundSpec[])
+    if (listed)
+      for (const item of out)
+        if (!Array.isArray((item as IndicatorBackgroundSpec | null)?.colors)) {
+          throw new Error('Indicator background must return colours or a list of columns');
+        }
+    const [local, groups] = listed
+      ? this._route(out as readonly IndicatorBackgroundSpec[])
       : [[{ colors: out as readonly (string | null)[] }], new Map<string | null, IndicatorBackgroundSpec[]>()];
     for (const list of [local, ...groups.values()]) if (list.length > 1) throw new Error('Indicator background allows one column per target');
     const colors = local[0]?.colors ?? [];
@@ -1278,8 +1405,12 @@ export class IndicatorInstance implements IndicatorApi {
       this._host.addIndicatorPrimitive(this._background, this.paneIndex);
     }
     this._background?.setColors(colors, bars);
-    this._syncRouted(this._bgLayers, groups, ([spec]) => (spec!.colors.length > 0 ? new IndicatorBackground() : null),
-      (layer, [spec]) => layer.setColors(spec!.colors, bars)); // `_route` keeps no empty group, and one spec each passed above
+    this._syncRouted(
+      this._bgLayers,
+      groups,
+      ([spec]) => (spec!.colors.length > 0 ? new IndicatorBackground() : null),
+      (layer, [spec]) => layer.setColors(spec!.colors, bars),
+    ); // `_route` keeps no empty group, and one spec each passed above
   }
 
   /**
@@ -1289,9 +1420,8 @@ export class IndicatorInstance implements IndicatorApi {
    */
   private _syncBarColors(bars: readonly Bar[]): void {
     if (this._d.barColors === undefined) return;
-    const colors = this._visible && !this._dependencyUnavailable
-      ? this._d.barColors({ bars, values: this._values, settings: this._descriptorSettings() })
-      : null;
+    const colors =
+      this._visible && !this._dependencyUnavailable ? this._d.barColors({ bars, values: this._values, settings: this._descriptorSettings() }) : null;
     this._publishedBarColors = colors;
     this._host.setBarColors?.(colors, this.id);
   }
@@ -1308,17 +1438,25 @@ export class IndicatorInstance implements IndicatorApi {
    * indicator dropped onto a loaded chart (or moved to another symbol) must not
    * announce every crossover of the last two years at once; it reseeds silently.
    */
-  private _syncAlerts(bars: readonly Bar[], settings: Readonly<IndicatorSettings>, tailOnly: boolean,
-    calculation: IndicatorCalcContext, refresh: boolean, current: () => boolean): void {
+  private _syncAlerts(
+    bars: readonly Bar[],
+    settings: Readonly<IndicatorSettings>,
+    tailOnly: boolean,
+    calculation: IndicatorCalcContext,
+    refresh: boolean,
+    current: () => boolean,
+  ): void {
     const specs = this._d.alerts;
     const n = bars.length;
     if (specs === undefined || !current()) return;
-    const seen = this._alertTime, read = studyBarTime(bars, this._sampled);
+    const seen = this._alertTime,
+      read = studyBarTime(bars, this._sampled);
     if (n > 0) this._alertTime = bars[n - 1]!.time;
     let from = n;
     if (tailOnly && !refresh) while (from > 0 && bars[from - 1]!.time > seen) from--;
     else this._alertRead = n > 0 ? read(n - 1) : -Infinity;
-    let failed = false, failure: unknown;
+    let failed = false,
+      failure: unknown;
     for (let i = from; i < n; i++) {
       if (read(i) <= this._alertRead) continue; // judged at an element before this one, in this pass or an earlier one
       this._alertRead = read(i);
@@ -1333,22 +1471,36 @@ export class IndicatorInstance implements IndicatorApi {
           const message = typeof spec.message === 'function' ? spec.message(ctx) : (spec.message ?? spec.title);
           if (!current()) return;
           this._host.emit?.('indicator:alert', {
-            indicatorId: this.indicatorId, instanceId: this.id, alertId: spec.id,
-            title: spec.title, message, time: bars[i]!.time, index: i,
+            indicatorId: this.indicatorId,
+            instanceId: this.id,
+            alertId: spec.id,
+            title: spec.title,
+            message,
+            time: bars[i]!.time,
+            index: i,
           });
         } catch (error) {
           if (!current()) return;
-          if (!failed) { failed = true; failure = error; }
+          if (!failed) {
+            failed = true;
+            failure = error;
+          }
         }
       }
     }
     if (!current()) return;
     try {
-      this._alertPolicy.evaluate({ bars, values: this._values, settings, calculation, tailOnly, refresh, current, from, sampled: this._sampled }, payload => {
-        this._host.emit?.('indicator:alert', { ...payload, indicatorId: this.indicatorId, instanceId: this.id });
-      });
+      this._alertPolicy.evaluate(
+        { bars, values: this._values, settings, calculation, tailOnly, refresh, current, from, sampled: this._sampled },
+        (payload) => {
+          this._host.emit?.('indicator:alert', { ...payload, indicatorId: this.indicatorId, instanceId: this.id });
+        },
+      );
     } catch (error) {
-      if (!failed) { failed = true; failure = error; }
+      if (!failed) {
+        failed = true;
+        failure = error;
+      }
     }
     if (failed && current()) throw failure;
   }
@@ -1379,9 +1531,14 @@ export class IndicatorInstance implements IndicatorApi {
         const bucketing = tryResolveInterval(interval)?.bucketing;
         // Fixed bars can be session-aligned rather than epoch-aligned. Their
         // recorded opening is authoritative; calendar bars use local boundaries.
-        const close = bucketing?.mode === 'interval'
-          ? (bucketing.seconds > 0 ? open + bucketing.seconds : null)
-          : bucketing === undefined ? null : nextBucketStart(bucketing, open, timezone);
+        const close =
+          bucketing?.mode === 'interval'
+            ? bucketing.seconds > 0
+              ? open + bucketing.seconds
+              : null
+            : bucketing === undefined
+              ? null
+              : nextBucketStart(bucketing, open, timezone);
         isConfirmed = close !== null && now() >= close;
         if (close !== null) confirmationSource = 'clock';
       }
@@ -1394,15 +1551,21 @@ export class IndicatorInstance implements IndicatorApi {
     const changed = source !== undefined && source.revision !== this._sourceRevision;
     const realtime = source === undefined ? this._live : !initial && changed && source.provenance === 'live';
     return {
-      ...(source === undefined ? {} : { execution: {
-        sourceId: source.sourceId,
-        provenance: source.provenance === 'replay' ? 'replay' as const : realtime ? 'live' as const : 'history' as const,
-        change: initial ? 'initial' as const : changed ? source.change : 'refresh' as const,
-        revision: source.revision, historyRevision: source.historyRevision, confirmationSource,
-      } }),
+      ...(source === undefined
+        ? {}
+        : {
+            execution: {
+              sourceId: source.sourceId,
+              provenance: source.provenance === 'replay' ? ('replay' as const) : realtime ? ('live' as const) : ('history' as const),
+              change: initial ? ('initial' as const) : changed ? source.change : ('refresh' as const),
+              revision: source.revision,
+              historyRevision: source.historyRevision,
+              confirmationSource,
+            },
+          }),
       barState: {
-        isNew: source === undefined ? appended : realtime && n > 0 &&
-          (this._sourceLastTime === undefined || bars[n - 1]!.time > this._sourceLastTime),
+        isNew:
+          source === undefined ? appended : realtime && n > 0 && (this._sourceLastTime === undefined || bars[n - 1]!.time > this._sourceLastTime),
         isConfirmed,
         isRealtime: realtime,
         lastIndex: n - 1,
@@ -1442,7 +1605,9 @@ export class IndicatorInstance implements IndicatorApi {
   private _plotStyle(plot: IndicatorPlot): Record<string, unknown> {
     const k = plotStyleKeys(plot);
     const style: Record<string, unknown> = {
-      ...(plot.style ?? {}), title: plot.title, visible: this._visible && plot.style?.visible !== false,
+      ...(plot.style ?? {}),
+      title: plot.title,
+      visible: this._visible && plot.style?.visible !== false,
     };
     const color = this._plotColor(plot);
     const opacity = num(this._settings[k.opacity], 100);
@@ -1471,23 +1636,29 @@ export class IndicatorInstance implements IndicatorApi {
         this._lifecycleStatus = Object.freeze({ ...status });
         this._publishStatus(this._lifecycleStatus);
       },
-      setDataRetry: (retry) => { if (!this._removed) this._dataRetry = retry; },
+      setDataRetry: (retry) => {
+        if (!this._removed) this._dataRetry = retry;
+      },
       requestBars: (request) => {
         const provider = this._host.requestBars;
         if (provider === undefined) {
-          return Promise.reject(new Error(
-            'openalgo-charts: this chart has no bars provider; call chart.setBarsProvider(...) to serve other instruments',
-          ));
+          return Promise.reject(
+            new Error('openalgo-charts: this chart has no bars provider; call chart.setBarsProvider(...) to serve other instruments'),
+          );
         }
-        return runAbortable(signal => provider.call(this._host, { ...request, signal }), [request.signal, this._lifetime.signal]);
+        return runAbortable((signal) => provider.call(this._host, { ...request, signal }), [request.signal, this._lifetime.signal]);
       },
-      requestSnapshot: request => runAbortable(signal => {
-        const provider = this._host.requestSnapshot;
-        if (!provider) throw new Error('Requested snapshots are unsupported by this host');
-        return provider.call(this._host, { ...request, signal });
-      }, [request.signal, this._lifetime.signal]),
+      requestSnapshot: (request) =>
+        runAbortable(
+          (signal) => {
+            const provider = this._host.requestSnapshot;
+            if (!provider) throw new Error('Requested snapshots are unsupported by this host');
+            return provider.call(this._host, { ...request, signal });
+          },
+          [request.signal, this._lifetime.signal],
+        ),
       requestState: this._host.requestState ? () => this._host.requestState!() : undefined,
-      subscribeRequestChanges: this._host.subscribeRequestChanges ? listener => this._host.subscribeRequestChanges!(listener) : undefined,
+      subscribeRequestChanges: this._host.subscribeRequestChanges ? (listener) => this._host.subscribeRequestChanges!(listener) : undefined,
       settings: () => this._descriptorSettings(),
       bars: () => (this._barSource === 'underlying' ? this._host.underlyingBars?.()?.bars : undefined) ?? this._host.sourceBars(),
       requestRecompute: () => {
@@ -1502,11 +1673,17 @@ export class IndicatorInstance implements IndicatorApi {
       now: () => this._host.now?.() ?? Date.now() / 1000,
       paneIndex: () => this.paneIndex,
       addPrimitive: (p: IPrimitive) => {
-        this._attachedPrimitives.add(p); this._host.addIndicatorPrimitive?.(p, this.paneIndex);
+        this._attachedPrimitives.add(p);
+        this._host.addIndicatorPrimitive?.(p, this.paneIndex);
         this._host.bindIndicatorPrimitiveScale?.(p, this._localScale());
       },
-      removePrimitive: (p: IPrimitive) => { this._attachedPrimitives.delete(p); this._host.removeIndicatorPrimitive?.(p); },
-      emit: (event: string, payload: unknown) => { this._host.emit?.(event, payload); },
+      removePrimitive: (p: IPrimitive) => {
+        this._attachedPrimitives.delete(p);
+        this._host.removeIndicatorPrimitive?.(p);
+      },
+      emit: (event: string, payload: unknown) => {
+        this._host.emit?.(event, payload);
+      },
     } satisfies LooseOptional<IndicatorAttachContext> as IndicatorAttachContext); // as the calc context: hooks the host lacks go as undefined
     this._detach = typeof detach === 'function' ? detach : null;
   }
@@ -1519,34 +1696,43 @@ export class IndicatorInstance implements IndicatorApi {
   private _publishStatus(status: IndicatorDataStatus): void {
     if (this._removed) return;
     const previous = this._dataStatus;
-    if (previous?.state === status.state &&
-      (status.state !== 'error' || (previous.state === 'error' && previous.error === status.error))) return;
+    if (previous?.state === status.state && (status.state !== 'error' || (previous.state === 'error' && previous.error === status.error))) return;
     this._dataStatus = Object.freeze({ ...status });
     this._outputRevision++;
     this._outputHistoryRevision++;
     this._host.indicatorOutputChanged?.(this.id, true);
     for (const listener of this._dataListeners) listener(this._dataStatus);
     this._host.emit?.('indicator:data-status', {
-      id: this.id, indicatorId: this.indicatorId, status: this._dataStatus,
+      id: this.id,
+      indicatorId: this.indicatorId,
+      status: this._dataStatus,
     });
   }
 
-  public dataStatus(): Readonly<IndicatorDataStatus> | null { return this._dataStatus; }
+  public dataStatus(): Readonly<IndicatorDataStatus> | null {
+    return this._dataStatus;
+  }
 
   public subscribeDataStatus(listener: (status: Readonly<IndicatorDataStatus>) => void): () => void {
     if (this._removed) return () => {};
     this._dataListeners.add(listener);
     if (this._dataStatus !== null) listener(this._dataStatus);
-    return () => { this._dataListeners.delete(listener); };
+    return () => {
+      this._dataListeners.delete(listener);
+    };
   }
 
-  public retryData(): void { if (!this._removed) this._dataRetry?.(); }
+  public retryData(): void {
+    if (!this._removed) this._dataRetry?.();
+  }
 
   public dependencyNode(): IndicatorDependencyNode {
     return { id: this.id, descriptor: this._d, settings: this._settings };
   }
 
-  public invalidateStudyOutput(): void { this._outputPending = true; }
+  public invalidateStudyOutput(): void {
+    this._outputPending = true;
+  }
 
   private _validatedSettings(settings: Readonly<IndicatorSettings>): IndicatorSettings {
     const copy = cloneIndicatorSettings(settings);
@@ -1560,13 +1746,21 @@ export class IndicatorInstance implements IndicatorApi {
   }
 
   public studyOutput(plotKey: string): Readonly<IndicatorStudyOutput> | undefined {
-    const plot = this._d.plots.find(item => item.key === plotKey);
+    const plot = this._d.plots.find((item) => item.key === plotKey);
     if (!plot || plot.ohlc) return undefined;
     return {
-      generation: this._generation, revision: this._outputRevision, historyRevision: this._outputHistoryRevision,
-      source: this._outputSource, values: this._values[plotKey] ?? [],
-      available: !this._removed && this._outputRevision > 0 && !this._outputPending && !this._calcFailed && !this._dependencyUnavailable
-        && (this._lifecycleStatus === null || this._lifecycleStatus.state === 'ready'),
+      generation: this._generation,
+      revision: this._outputRevision,
+      historyRevision: this._outputHistoryRevision,
+      source: this._outputSource,
+      values: this._values[plotKey] ?? [],
+      available:
+        !this._removed &&
+        this._outputRevision > 0 &&
+        !this._outputPending &&
+        !this._calcFailed &&
+        !this._dependencyUnavailable &&
+        (this._lifecycleStatus === null || this._lifecycleStatus.state === 'ready'),
     } satisfies LooseOptional<IndicatorStudyOutput> as IndicatorStudyOutput; // `source` is undefined before the first source write
   }
 
@@ -1577,27 +1771,43 @@ export class IndicatorInstance implements IndicatorApi {
     let canTail = this._studySnapshots.size === edges.length;
     for (const { inputKey, source: reference } of edges) {
       const output = this._host.studyOutput?.(reference);
-      if (!output?.available || output.values.length !== bars.length ||
-        (source !== undefined && (output.source?.sourceId !== source.sourceId ||
-          output.source.revision !== source.revision || output.source.historyRevision !== source.historyRevision))) {
+      if (
+        !output?.available ||
+        output.values.length !== bars.length ||
+        (source !== undefined &&
+          (output.source?.sourceId !== source.sourceId ||
+            output.source.revision !== source.revision ||
+            output.source.historyRevision !== source.historyRevision))
+      ) {
         throw new StudyInputUnavailable(`Study input ${inputKey} is unavailable: ${reference.instanceId}/${reference.plotKey}`);
       }
       snapshots.set(inputKey, output);
       columns.set(inputKey, Object.freeze(output.values.slice()));
       const previous = this._studySnapshots.get(inputKey);
-      if (!previous || previous.generation !== output.generation || previous.historyRevision !== output.historyRevision
-        || previous.revision > output.revision) canTail = false;
+      if (
+        !previous ||
+        previous.generation !== output.generation ||
+        previous.historyRevision !== output.historyRevision ||
+        previous.revision > output.revision
+      )
+        canTail = false;
     }
     return {
-      snapshots, canTail,
-      current: () => edges.every(({ inputKey, source: reference }) => {
-        const previous = snapshots.get(inputKey)!;
-        const current = this._host.studyOutput?.(reference);
-        return current?.available === true && previous.generation === current.generation
-          && previous.revision === current.revision && previous.historyRevision === current.historyRevision;
-      }),
-      resolve: reference => {
-        const edge = edges.find(item => item.source.instanceId === reference.instanceId && item.source.plotKey === reference.plotKey);
+      snapshots,
+      canTail,
+      current: () =>
+        edges.every(({ inputKey, source: reference }) => {
+          const previous = snapshots.get(inputKey)!;
+          const current = this._host.studyOutput?.(reference);
+          return (
+            current?.available === true &&
+            previous.generation === current.generation &&
+            previous.revision === current.revision &&
+            previous.historyRevision === current.historyRevision
+          );
+        }),
+      resolve: (reference) => {
+        const edge = edges.find((item) => item.source.instanceId === reference.instanceId && item.source.plotKey === reference.plotKey);
         if (!edge) throw new IndicatorInputError('Study source must be declared by an opted-in input');
         return columns.get(edge.inputKey)!;
       },
@@ -1613,8 +1823,8 @@ export class IndicatorInstance implements IndicatorApi {
     this._dependencyUnavailable = true;
     this._alertNeedsSeed = true;
     this._studySnapshots.clear();
-    const keys = new Set([...Object.keys(this._values), ...this._d.plots.map(plot => plot.key)]);
-    this._values = Object.fromEntries([...keys].map(key => [key, new Array<null>(bars.length).fill(null)]));
+    const keys = new Set([...Object.keys(this._values), ...this._d.plots.map((plot) => plot.key)]);
+    this._values = Object.fromEntries([...keys].map((key) => [key, new Array<null>(bars.length).fill(null)]));
     this._barCount = 0;
     this._outputHistoryRevision++;
     for (const series of this._series.values()) this._writes.clear(series);
@@ -1704,7 +1914,9 @@ export class IndicatorInstance implements IndicatorApi {
       }
       this._series.get(plot.key)?.applyOptions(this._plotStyle(plot) as never);
     }
-    this._legend?.setOptions({ params: this._paramSummary(), color: this._legendColor() } satisfies LooseOptional<Partial<PaneLegendOptions>> as Partial<PaneLegendOptions>);
+    this._legend?.setOptions({ params: this._paramSummary(), color: this._legendColor() } satisfies LooseOptional<
+      Partial<PaneLegendOptions>
+    > as Partial<PaneLegendOptions>);
     this._applyRange();
     this._values = {};
     this._barCount = 0; // force a full recompute; settings invalidate any tail state
@@ -1727,7 +1939,7 @@ export class IndicatorInstance implements IndicatorApi {
     const settingsIdentity = this._settings;
     const source = this._host.sourceState?.();
     const shown = this._host.sourceBars();
-    const under = this._barSource === 'underlying' ? this._host.underlyingBars?.() ?? null : null;
+    const under = this._barSource === 'underlying' ? (this._host.underlyingBars?.() ?? null) : null;
     const bars = under?.bars ?? shown;
     const sourceIndex = under?.sourceIndex ?? null;
     let bindings: StudyBindings | undefined;
@@ -1735,17 +1947,20 @@ export class IndicatorInstance implements IndicatorApi {
       if (this._removed || epoch !== this._calculationEpoch || settingsIdentity !== this._settings) return false;
       if (bindings && !bindings.current()) return false;
       const latest = this._host.sourceState?.();
-      return source === undefined ? latest === undefined : latest !== undefined
-        && source.sourceId === latest.sourceId && source.revision === latest.revision
-        && source.historyRevision === latest.historyRevision && source.provenance === latest.provenance;
+      return source === undefined
+        ? latest === undefined
+        : latest !== undefined &&
+            source.sourceId === latest.sourceId &&
+            source.revision === latest.revision &&
+            source.historyRevision === latest.historyRevision &&
+            source.provenance === latest.provenance;
     };
     try {
       bindings = this._studyBindings(bars, source);
       this._recompute(refresh, bars, sourceIndex === null ? bars : shown, sourceIndex, source, bindings, current);
     } catch (error) {
       if (!current()) return;
-      if (!this._constructed && !(error instanceof StudyInputUnavailable)
-        && !(this._restored && error instanceof IndicatorInputError)) throw error;
+      if (!this._constructed && !(error instanceof StudyInputUnavailable) && !(this._restored && error instanceof IndicatorInputError)) throw error;
       if (error instanceof StudyInputUnavailable) this._clearUnavailableOutput(sourceIndex === null ? bars : shown);
       // One study's bad input must not stall the frame for every other one, and
       // a study that silently stops drawing tells the user nothing. So the
@@ -1771,8 +1986,15 @@ export class IndicatorInstance implements IndicatorApi {
    * reads its values across and the tail path, which splices by calculation
    * index, is not taken.
    */
-  private _recompute(refresh: boolean, calc: readonly Bar[], bars: readonly Bar[], sourceIndex: readonly number[] | null,
-    source: SeriesDataState | undefined, bindings: StudyBindings, current: () => boolean): void {
+  private _recompute(
+    refresh: boolean,
+    calc: readonly Bar[],
+    bars: readonly Bar[],
+    sourceIndex: readonly number[] | null,
+    source: SeriesDataState | undefined,
+    bindings: StudyBindings,
+    current: () => boolean,
+  ): void {
     const n = bars.length;
     // Resolved once: the zone is fixed for the frame, and calc, calcTail and
     // every colorBy below must be told the same calendar.
@@ -1790,11 +2012,16 @@ export class IndicatorInstance implements IndicatorApi {
     // retain the timestamp heuristic: the first bar is unchanged and the last
     // is replaced or followed by new bars.
     const last = this._barCount > 0 && n >= this._barCount ? bars[this._barCount - 1]!.time : NaN;
-    const kept = (last === this._lastTime || (source !== undefined && last > this._lastTime))
-      && (this._barCount === 1 || bars[0]!.time === this._firstTime);
+    const kept =
+      (last === this._lastTime || (source !== undefined && last > this._lastTime)) && (this._barCount === 1 || bars[0]!.time === this._firstTime);
     const appended = kept && n > this._barCount;
-    const tailOnly = kept && (source === undefined || (source.sourceId === this._sourceId && source.revision !== this._sourceRevision &&
-      source.historyRevision === this._sourceHistoryRevision && source.provenance === 'live'));
+    const tailOnly =
+      kept &&
+      (source === undefined ||
+        (source.sourceId === this._sourceId &&
+          source.revision !== this._sourceRevision &&
+          source.historyRevision === this._sourceHistoryRevision &&
+          source.provenance === 'live'));
     // Older hosts have no mutation provenance and retain the live heuristic.
     if (source === undefined && tailOnly) this._live = true;
     if (tailOnly && last > this._lastTime) this._redate(last, calc === bars);
@@ -1807,7 +2034,10 @@ export class IndicatorInstance implements IndicatorApi {
     if (tailOnly && n <= this._barCount + 1 && sourceIndex === null && bindings.canTail && this._d.calcTail !== undefined) {
       const from = this._barCount - 1; // the previously-last bar may have been replaced
       const tail = this._d.calcTail(calc, settings, from, this._values, this._store, ctx);
-      if (tail !== null) { values = spliceTail(this._values, tail, from, n); usedTail = true; }
+      if (tail !== null) {
+        values = spliceTail(this._values, tail, from, n);
+        usedTail = true;
+      }
     }
     if (values === null) values = this._d.calc(calc, settings, this._store, ctx);
     if (!current()) return;
@@ -1847,7 +2077,10 @@ export class IndicatorInstance implements IndicatorApi {
     this._applyLevels(bars, settings);
     if (this._alertNeedsSeed) {
       this._alertNeedsSeed = false;
-      const seed = { ...ctx, execution: ctx.execution ? { ...ctx.execution, provenance: 'history' as const } : undefined } satisfies LooseOptional<IndicatorCalcContext> as IndicatorCalcContext;
+      const seed = {
+        ...ctx,
+        execution: ctx.execution ? { ...ctx.execution, provenance: 'history' as const } : undefined,
+      } satisfies LooseOptional<IndicatorCalcContext> as IndicatorCalcContext;
       this._syncAlerts(bars, settings, false, seed, false, current);
     } else this._syncAlerts(bars, settings, tailOnly, ctx, refresh, current);
     if (!current()) return;
@@ -1863,7 +2096,10 @@ export class IndicatorInstance implements IndicatorApi {
    */
   private _redate(time: number, own: boolean): void {
     if (this._alertTime === this._lastTime) this._alertTime = time;
-    if (own) { this._sourceLastTime = time; this._alertPolicy.redate(this._lastTime, time); }
+    if (own) {
+      this._sourceLastTime = time;
+      this._alertPolicy.redate(this._lastTime, time);
+    }
   }
 
   /**
@@ -1912,16 +2148,23 @@ export class IndicatorInstance implements IndicatorApi {
 
   private _applyRange(range?: { min: number; max: number } | null): void {
     if (this._host.setIndicatorRange) {
-      const local = this._d.plots.filter(plot => plot.overlay !== true).flatMap(plot => {
-        const series = this._series.get(plot.key);
-        return series ? [series] : [];
-      });
-      this._host.setIndicatorRange(this.id, this.paneIndex, this._localScale(),
-        range === undefined ? this._d.range?.(this._descriptorSettings()) ?? null : range, local);
+      const local = this._d.plots
+        .filter((plot) => plot.overlay !== true)
+        .flatMap((plot) => {
+          const series = this._series.get(plot.key);
+          return series ? [series] : [];
+        });
+      this._host.setIndicatorRange(
+        this.id,
+        this.paneIndex,
+        this._localScale(),
+        range === undefined ? (this._d.range?.(this._descriptorSettings()) ?? null) : range,
+        local,
+      );
       return;
     }
     if (!this._ownPane) return; // a shared pane belongs to whoever created it
-    this._host.setPaneRange(this.paneIndex, range === undefined ? this._d.range?.(this._descriptorSettings()) ?? null : range);
+    this._host.setPaneRange(this.paneIndex, range === undefined ? (this._d.range?.(this._descriptorSettings()) ?? null) : range);
   }
 
   public remove(options?: IndicatorEditOptions): boolean {
@@ -1930,28 +2173,47 @@ export class IndicatorInstance implements IndicatorApi {
     this._lifetime.abort();
     this._dataRetry = null;
     this._dataListeners.clear();
-    try { this._detach?.(); } catch { /* External cleanup cannot retain the indicator's chart resources. */ }
+    try {
+      this._detach?.();
+    } catch {
+      /* External cleanup cannot retain the indicator's chart resources. */
+    }
     this._detach = null;
     for (const primitive of this._attachedPrimitives) this._host.removeIndicatorPrimitive?.(primitive);
     this._attachedPrimitives.clear();
-    if (this._legend !== null) { this._host.removeIndicatorLegend(this._legend); this._legend = null; }
+    if (this._legend !== null) {
+      this._host.removeIndicatorLegend(this._legend);
+      this._legend = null;
+    }
     for (const line of this._levels) this._host.removeIndicatorLevel(line);
     this._levels = [];
     for (const series of this._series.values()) series.remove();
     this._series.clear();
     for (const band of this._fills) this._host.removeIndicatorFill(band);
     this._fills.length = 0;
-    if (this._markers !== null) { this._host.removeIndicatorMarkers(this._markers); this._markers = null; }
+    if (this._markers !== null) {
+      this._host.removeIndicatorMarkers(this._markers);
+      this._markers = null;
+    }
     for (const [layer] of this._markerLayers.values()) this._host.removeIndicatorMarkers(layer);
     this._markerLayers.clear();
-    if (this._table !== null) { this._host.removeIndicatorTable(this._table); this._table = null; }
+    if (this._table !== null) {
+      this._host.removeIndicatorTable(this._table);
+      this._table = null;
+    }
     for (const { table } of this._tables.values()) this._host.removeIndicatorTable(table);
     this._tables.clear();
-    if (this._draws !== null) { this._host.removeIndicatorPrimitive?.(this._draws); this._draws = null; }
+    if (this._draws !== null) {
+      this._host.removeIndicatorPrimitive?.(this._draws);
+      this._draws = null;
+    }
     for (const layer of [...this._drawLayers.values(), ...this._bgLayers.values()]) this._host.removeIndicatorPrimitive?.(layer);
     this._drawLayers.clear();
     this._bgLayers.clear();
-    if (this._background !== null) { this._host.removeIndicatorPrimitive?.(this._background); this._background = null; }
+    if (this._background !== null) {
+      this._host.removeIndicatorPrimitive?.(this._background);
+      this._background = null;
+    }
     this._host.setIndicatorRange?.(this.id, this.paneIndex, this._localScale(), null, []);
     // Withdraw the candle colours before anything else forgets who owned them.
     if (this._d.barColors !== undefined) this._host.setBarColors?.(null, this.id);

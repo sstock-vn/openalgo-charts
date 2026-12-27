@@ -30,7 +30,6 @@ type PivotPeriod = 'daily' | 'weekly' | 'monthly';
 
 const DAY_SECONDS = 86400;
 
-
 /**
  * Per-bar flags for the first bar of each pivot frame.
  *
@@ -49,9 +48,7 @@ const DAY_SECONDS = 86400;
  */
 function pivotFrameStarts(bars: readonly Bar[], period: FramePeriod, zone: string): boolean[] {
   const times = bars.map((b) => b.time);
-  return period === 'daily'
-    ? sessionStartFlags(times, zone)
-    : calendarPeriodFlags(times, periodBoundary(CALENDAR_PERIOD[period], zone));
+  return period === 'daily' ? sessionStartFlags(times, zone) : calendarPeriodFlags(times, periodBoundary(CALENDAR_PERIOD[period], zone));
 }
 
 /** The frames a pivot study can stand on: the three CPR offers, and the two longer ones. */
@@ -82,12 +79,7 @@ interface PriorPeriod {
  * a plausible frame that loading older history later moves. The first two
  * periods therefore stay unvisited, the rule 52 Week High/Low keeps for its window.
  */
-function eachPriorPeriod(
-  bars: readonly Bar[],
-  period: FramePeriod,
-  zone: string,
-  visit: (i: number, prior: PriorPeriod) => void,
-): void {
+function eachPriorPeriod(bars: readonly Bar[], period: FramePeriod, zone: string, visit: (i: number, prior: PriorPeriod) => void): void {
   const opensFrame = pivotFrameStarts(bars, period, zone);
   const prior: PriorPeriod = { open: NaN, high: NaN, low: NaN, close: NaN, nextOpen: NaN };
   let curOpen = NaN;
@@ -158,7 +150,11 @@ const PIVOT_PERIODS: readonly PivotPeriod[] = ['daily', 'weekly', 'monthly'];
 
 /** A dotted level, which is what the published script's circle style means here. */
 const levelPlot = (key: string, title: string, colorKey: string, radius: number): IndicatorPlot => ({
-  key, type: 'line', title, colorKey, style: { markersOnly: true, markerRadius: radius },
+  key,
+  type: 'line',
+  title,
+  colorKey,
+  style: { markersOnly: true, markerRadius: radius },
 });
 
 /**
@@ -173,8 +169,11 @@ function pivotPlots(period: PivotPeriod): IndicatorPlot[] {
   const cpr = `${p}CprColor`;
   return [
     {
-      key: `${p}Pivot`, type: 'line', title: `${name} Pivot`,
-      colorKey: `${p}PivotColor`, style: { lineWidth: 2 },
+      key: `${p}Pivot`,
+      type: 'line',
+      title: `${name} Pivot`,
+      colorKey: `${p}PivotColor`,
+      style: { lineWidth: 2 },
     },
     levelPlot(`${p}S1`, `${name} S1`, sup, 1),
     levelPlot(`${p}S2`, `${name} S2`, sup, 1),
@@ -286,8 +285,14 @@ export const CPR: IndicatorDescriptor = {
   placement: 'onchart',
   inputs: [
     {
-      key: 'pivotMode', type: 'select', label: 'Select Pivot Mode', default: 'auto',
-      options: [{ label: 'Auto', value: 'auto' }, { label: 'Manual', value: 'manual' }],
+      key: 'pivotMode',
+      type: 'select',
+      label: 'Select Pivot Mode',
+      default: 'auto',
+      options: [
+        { label: 'Auto', value: 'auto' },
+        { label: 'Manual', value: 'manual' },
+      ],
     },
     { key: 'showDaily', type: 'boolean', label: 'Show Daily CPR (Manual)', default: true },
     { key: 'showWeekly', type: 'boolean', label: 'Show Weekly CPR (Manual)', default: false },
@@ -330,10 +335,10 @@ export const CPR: IndicatorDescriptor = {
     // toggles are read only on the branch that owns them.
     const wanted: Record<PivotPeriod, boolean> = manual
       ? {
-        daily: flag(s, 'showDaily', true),
-        weekly: flag(s, 'showWeekly', false),
-        monthly: flag(s, 'showMonthly', false),
-      }
+          daily: flag(s, 'showDaily', true),
+          weekly: flag(s, 'showWeekly', false),
+          monthly: flag(s, 'showMonthly', false),
+        }
       : { daily: auto === 'daily', weekly: auto === 'weekly', monthly: auto === 'monthly' };
 
     const zone = zoneOf(s);
@@ -368,8 +373,10 @@ const PIVOT_LEVELS: Record<PivotKind, (o: PriorPeriod, out: number[]) => void> =
   traditional: ({ high: h, low: l, close: c }, out) => {
     const p = (h + l + c) / 3;
     out[0] = p;
-    out[1] = 2 * p - h; out[2] = 2 * p - l;
-    out[3] = p - (h - l); out[4] = p + (h - l);
+    out[1] = 2 * p - h;
+    out[2] = 2 * p - l;
+    out[3] = p - (h - l);
+    out[4] = p + (h - l);
     // From the third pair on each level steps out by pivot minus low above,
     // and by high minus pivot below.
     for (let k = 3; k <= PIVOT_PAIRS; k++) {
@@ -388,15 +395,20 @@ const PIVOT_LEVELS: Record<PivotKind, (o: PriorPeriod, out: number[]) => void> =
   woodie: ({ high: h, low: l, nextOpen }, out) => {
     const p = (h + l + 2 * nextOpen) / 4;
     out[0] = p;
-    out[1] = 2 * p - h; out[2] = 2 * p - l;
-    out[3] = p - (h - l); out[4] = p + (h - l);
-    out[5] = l - 2 * (h - p); out[6] = h + 2 * (p - l);
-    out[7] = out[5] - (h - l); out[8] = out[6] + (h - l);
+    out[1] = 2 * p - h;
+    out[2] = 2 * p - l;
+    out[3] = p - (h - l);
+    out[4] = p + (h - l);
+    out[5] = l - 2 * (h - p);
+    out[6] = h + 2 * (p - l);
+    out[7] = out[5] - (h - l);
+    out[8] = out[6] + (h - l);
   },
   classic: ({ high: h, low: l, close: c }, out) => {
     const p = (h + l + c) / 3;
     out[0] = p;
-    out[1] = 2 * p - h; out[2] = 2 * p - l;
+    out[1] = 2 * p - h;
+    out[2] = 2 * p - l;
     for (let k = 2; k <= 4; k++) {
       out[2 * k - 1] = p - (k - 1) * (h - l);
       out[2 * k] = p + (k - 1) * (h - l);
@@ -408,7 +420,8 @@ const PIVOT_LEVELS: Record<PivotKind, (o: PriorPeriod, out: number[]) => void> =
     // The sum leans on the extreme the period closed towards.
     const x = c === o ? h + l + 2 * c : c > o ? 2 * h + l + c : 2 * l + h + c;
     out[0] = x / 4;
-    out[1] = x / 2 - h; out[2] = x / 2 - l;
+    out[1] = x / 2 - h;
+    out[2] = x / 2 - l;
   },
   camarilla: ({ high: h, low: l, close: c }, out) => {
     out[0] = (h + l + c) / 3;
@@ -419,7 +432,8 @@ const PIVOT_LEVELS: Record<PivotKind, (o: PriorPeriod, out: number[]) => void> =
     // The fifth pair is the breakout target: the close scaled by the range ratio,
     // and its mirror through the close.
     const r5 = l === 0 ? NaN : (h / l) * c;
-    out[9] = 2 * c - r5; out[10] = r5;
+    out[9] = 2 * c - r5;
+    out[10] = r5;
   },
 };
 
@@ -449,7 +463,10 @@ export const PIVOT_POINTS: IndicatorDescriptor = {
   placement: 'onchart',
   inputs: [
     {
-      key: 'kind', type: 'select', label: 'Type', default: 'traditional',
+      key: 'kind',
+      type: 'select',
+      label: 'Type',
+      default: 'traditional',
       options: [
         { label: 'Traditional', value: 'traditional' },
         { label: 'Fibonacci', value: 'fibonacci' },
@@ -460,7 +477,10 @@ export const PIVOT_POINTS: IndicatorDescriptor = {
       ],
     },
     {
-      key: 'frame', type: 'select', label: 'Pivot period', default: 'auto',
+      key: 'frame',
+      type: 'select',
+      label: 'Pivot period',
+      default: 'auto',
       options: [
         { label: 'Auto', value: 'auto' },
         { label: 'Daily', value: 'daily' },
@@ -473,9 +493,12 @@ export const PIVOT_POINTS: IndicatorDescriptor = {
     { key: 'showP', type: 'boolean', label: 'Pivot', default: true },
     // The two outer pairs start off: they sit far from price, and a pane that
     // fits them to its scale flattens the candles a pivot is read against.
-    ...Array.from({ length: PIVOT_PAIRS }, (_, k): IndicatorInput => (
-      { key: `show${k + 1}`, type: 'boolean', label: `S${k + 1} / R${k + 1}`, default: k < PIVOT_SHOWN }
-    )),
+    ...Array.from({ length: PIVOT_PAIRS }, (_, k): IndicatorInput => ({
+      key: `show${k + 1}`,
+      type: 'boolean',
+      label: `S${k + 1} / R${k + 1}`,
+      default: k < PIVOT_SHOWN,
+    })),
     { key: 'pivotColor', type: 'color', label: 'Pivot', default: '#ff9800' },
     { key: 'supportColor', type: 'color', label: 'Support', default: '#4caf50' },
     { key: 'resistanceColor', type: 'color', label: 'Resistance', default: '#ff5252' },
@@ -483,15 +506,19 @@ export const PIVOT_POINTS: IndicatorDescriptor = {
   // A step, so a level is flat through its period and rises at the boundary
   // where a line would slope from one frame's level to the next.
   plots: PIVOT_KEYS.map((key): IndicatorPlot => ({
-    key, type: 'step', title: key.toUpperCase(),
+    key,
+    type: 'step',
+    title: key.toUpperCase(),
     colorKey: key === 'p' ? 'pivotColor' : key.startsWith('s') ? 'supportColor' : 'resistanceColor',
   })),
   calc: (bars, s) => {
     const kind = str(s, 'kind', 'traditional');
-    const levels = PIVOT_LEVELS[Object.keys(PIVOT_LEVELS).includes(kind) ? kind as PivotKind : 'traditional'];
+    const levels = PIVOT_LEVELS[Object.keys(PIVOT_LEVELS).includes(kind) ? (kind as PivotKind) : 'traditional'];
     const wanted = str(s, 'frame', 'auto');
     const frame = FRAME_PERIODS.find((f) => f === wanted) ?? autoPivotFrame(bars);
-    const shown = PIVOT_KEYS.map((key) => (key === 'p' ? flag(s, 'showP', true) : flag(s, `show${key.slice(1)}`, Number(key.slice(1)) <= PIVOT_SHOWN)));
+    const shown = PIVOT_KEYS.map((key) =>
+      key === 'p' ? flag(s, 'showP', true) : flag(s, `show${key.slice(1)}`, Number(key.slice(1)) <= PIVOT_SHOWN),
+    );
     const columns = PIVOT_KEYS.map(() => blank(bars.length));
     const row = blank(PIVOT_KEYS.length);
     eachPriorPeriod(bars, frame, zoneOf(s), (i, prior) => {
@@ -514,11 +541,7 @@ export const PIVOT_POINTS: IndicatorDescriptor = {
  * (`mfiFromFlows`). First value lands at index `period`: bar 0 has no prior
  * price to compare against, so it contributes no flow in either direction.
  */
-function moneyFlowIndex(
-  typical: readonly number[],
-  volume: readonly number[],
-  period: number,
-): number[] {
+function moneyFlowIndex(typical: readonly number[], volume: readonly number[], period: number): number[] {
   const n = typical.length;
   const positive = new Array<number>(n).fill(0);
   const negative = new Array<number>(n).fill(0);
@@ -544,8 +567,10 @@ export const ALPHATREND: IndicatorDescriptor = {
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     { key: 'showsignalsk', type: 'boolean', label: 'Show Signals', default: true },
     {
-      key: 'novolumedata', type: 'boolean',
-      label: 'Change calculation (no volume data)', default: false,
+      key: 'novolumedata',
+      type: 'boolean',
+      label: 'Change calculation (no volume data)',
+      default: false,
     },
     { key: 'color', type: 'color', label: 'AlphaTrend', default: '#0022fc' },
     { key: 'lagColor', type: 'color', label: 'AlphaTrend Lag', default: '#fc0400' },
@@ -565,12 +590,14 @@ export const ALPHATREND: IndicatorDescriptor = {
   // bar comparison, and a fill spec has no state to do that with. Flat stretches
   // of the level, which the clamping recursion produces often, are where the two
   // disagree. Lower the opacity to taste if the band hides too much of the candles.
-  fills: [{
-    between: ['alphatrend', 'lagged'],
-    colorUpKey: 'risingFillColor',
-    colorDownKey: 'fallingFillColor',
-    opacity: 1,
-  }],
+  fills: [
+    {
+      between: ['alphatrend', 'lagged'],
+      colorUpKey: 'risingFillColor',
+      colorDownKey: 'fallingFillColor',
+      opacity: 1,
+    },
+  ],
   // A crossover is an event with a name, not a column of prices, so it is a
   // marker rather than a plot. The plate hangs off the lagged line it is
   // measured against: buy points up from below it, sell points down from above.
@@ -585,18 +612,26 @@ export const ALPHATREND: IndicatorDescriptor = {
       const b = buy[i];
       if (b !== null && b !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'atPrice' as const, price: b,
-          shape: 'labelUp' as const, size: 'tiny' as const,
-          color: str(settings, 'buyColor', '#0022fc'), text: 'BUY',
+          time: bars[i]!.time,
+          position: 'atPrice' as const,
+          price: b,
+          shape: 'labelUp' as const,
+          size: 'tiny' as const,
+          color: str(settings, 'buyColor', '#0022fc'),
+          text: 'BUY',
         });
         continue;
       }
       const sg = sell[i];
       if (sg !== null && sg !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'atPrice' as const, price: sg,
-          shape: 'labelDown' as const, size: 'tiny' as const,
-          color: str(settings, 'sellColor', '#880e4f'), text: 'SELL',
+          time: bars[i]!.time,
+          position: 'atPrice' as const,
+          price: sg,
+          shape: 'labelDown' as const,
+          size: 'tiny' as const,
+          color: str(settings, 'sellColor', '#880e4f'),
+          text: 'SELL',
         });
       }
     }
@@ -622,7 +657,11 @@ export const ALPHATREND: IndicatorDescriptor = {
     const band = windowMean(trueRange(highs, lows, closes), period);
     const gauge = noVolume
       ? rsi(sourceValues(bars, src(s)), period)
-      : moneyFlowIndex(bars.map((b) => (b.high + b.low + b.close) / 3), bars.map((b) => b.volume ?? 0), period);
+      : moneyFlowIndex(
+          bars.map((b) => (b.high + b.low + b.close) / 3),
+          bars.map((b) => b.volume ?? 0),
+          period,
+        );
 
     // Every series here holds one value per bar.
     for (let i = 0; i < n; i++) {
@@ -633,9 +672,7 @@ export const ALPHATREND: IndicatorDescriptor = {
       const prev = i > 0 && Number.isFinite(level[i - 1]) ? level[i - 1]! : 0;
       if (!Number.isFinite(band[i]) || !Number.isFinite(gauge[i])) continue;
       const offset = band[i]! * coeff;
-      level[i] = gauge[i]! >= 50
-        ? Math.max(bars[i]!.low - offset, prev)
-        : Math.min(bars[i]!.high + offset, prev);
+      level[i] = gauge[i]! >= 50 ? Math.max(bars[i]!.low - offset, prev) : Math.min(bars[i]!.high + offset, prev);
     }
     const lagged = shift(level, 2);
     // A cross needs both lines real on this bar and the one before.

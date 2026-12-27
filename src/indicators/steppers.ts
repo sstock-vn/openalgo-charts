@@ -20,7 +20,12 @@ import type { Bar } from '@sstock/charts';
 import { finiteAverage } from './calc';
 
 /** `seededSmoothing` in ./calc: an EMA or Wilder average seeded on the first complete finite window. */
-export interface Seeded { run: number; value: number; seeded: boolean; recent: number[] }
+export interface Seeded {
+  run: number;
+  value: number;
+  seeded: boolean;
+  recent: number[];
+}
 
 export const seeded = (): Seeded => ({ run: 0, value: NaN, seeded: false, recent: [] });
 
@@ -51,7 +56,11 @@ export function smooth(st: Seeded, x: number, period: number, exponential: boole
 }
 
 /** `observedSmoothing` in ./calc under the propagate policy, as `smaSeededEma` runs it on a study output. */
-interface Observed { count: number; seed: number[]; value: number }
+interface Observed {
+  count: number;
+  seed: number[];
+  value: number;
+}
 
 export const observed = (): Observed => ({ count: 0, seed: [], value: NaN });
 
@@ -80,7 +89,11 @@ export function trueRangeAt(bars: readonly Bar[], i: number): number {
 }
 
 /** `atr` in the base bundle: Wilder's average, seeded on `period` consecutive finite true ranges. */
-interface Wilder { a: number; run: number; recent: number[] }
+interface Wilder {
+  a: number;
+  run: number;
+  recent: number[];
+}
 
 export const wilder = (): Wilder => ({ a: NaN, run: 0, recent: [] });
 
@@ -112,12 +125,25 @@ export function atrStep(st: Wilder, t: number, period: number): number {
 
 /** `rsi` in the base bundle: Wilder gains and losses, each leg seeded on its own. */
 interface Rsi {
-  primed: boolean; last: number; gain: number; loss: number;
-  gainSeeded: boolean; lossSeeded: boolean; run: number; recent: number[];
+  primed: boolean;
+  last: number;
+  gain: number;
+  loss: number;
+  gainSeeded: boolean;
+  lossSeeded: boolean;
+  run: number;
+  recent: number[];
 }
 
 export const rsiState = (): Rsi => ({
-  primed: false, last: NaN, gain: NaN, loss: NaN, gainSeeded: false, lossSeeded: false, run: 0, recent: [],
+  primed: false,
+  last: NaN,
+  gain: NaN,
+  loss: NaN,
+  gainSeeded: false,
+  lossSeeded: false,
+  run: 0,
+  recent: [],
 });
 
 export function rsiStep(st: Rsi, x: number, period: number): number {
@@ -167,15 +193,32 @@ export function rsiStep(st: Rsi, x: number, period: number): number {
 }
 
 /** `supertrend` in the base bundle: the band a bar ends on, and which side it is. */
-interface Supertrend { atr: Wilder; upper: number; lower: number; st: number; close: number; started: boolean }
+interface Supertrend {
+  atr: Wilder;
+  upper: number;
+  lower: number;
+  st: number;
+  close: number;
+  started: boolean;
+}
 
 export const supertrendState = (): Supertrend => ({
-  atr: wilder(), upper: NaN, lower: NaN, st: NaN, close: NaN, started: false,
+  atr: wilder(),
+  upper: NaN,
+  lower: NaN,
+  st: NaN,
+  close: NaN,
+  started: false,
 });
 
 /** The stop at bar `i`, with its direction in `out` (-1 up, 1 down); NaN where the batch form skips. */
 export function supertrendStep(
-  st: Supertrend, bars: readonly Bar[], i: number, period: number, multiplier: number, out: { direction: -1 | 1 },
+  st: Supertrend,
+  bars: readonly Bar[],
+  i: number,
+  period: number,
+  multiplier: number,
+  out: { direction: -1 | 1 },
 ): number {
   const a = atrStep(st.atr, trueRangeAt(bars, i), period);
   const bar = bars[i]!;
@@ -184,14 +227,24 @@ export function supertrendStep(
   const hl2 = (bar.high + bar.low) / 2;
   const basicUpper = hl2 + multiplier * a;
   const basicLower = hl2 - multiplier * a;
-  const finalUpper = !st.started ? basicUpper
-    : basicUpper < st.upper || st.close > st.upper ? basicUpper : st.upper;
-  const finalLower = !st.started ? basicLower
-    : basicLower > st.lower || st.close < st.lower ? basicLower : st.lower;
+  const finalUpper = !st.started ? basicUpper : basicUpper < st.upper || st.close > st.upper ? basicUpper : st.upper;
+  const finalLower = !st.started ? basicLower : basicLower > st.lower || st.close < st.lower ? basicLower : st.lower;
   let value: number;
   if (!st.started || st.st === st.upper) {
-    if (close <= finalUpper) { value = finalUpper; out.direction = 1; } else { value = finalLower; out.direction = -1; }
-  } else if (close >= finalLower) { value = finalLower; out.direction = -1; } else { value = finalUpper; out.direction = 1; }
+    if (close <= finalUpper) {
+      value = finalUpper;
+      out.direction = 1;
+    } else {
+      value = finalLower;
+      out.direction = -1;
+    }
+  } else if (close >= finalLower) {
+    value = finalLower;
+    out.direction = -1;
+  } else {
+    value = finalUpper;
+    out.direction = 1;
+  }
   st.upper = finalUpper;
   st.lower = finalLower;
   st.st = value;
@@ -202,7 +255,12 @@ export function supertrendStep(
 
 /** The parabolic stop and reverse in ./trend, one complete bar at a time. */
 interface Sar {
-  prev: Bar | null; prev2: Bar | null; rising: boolean; sar: number; ep: number; af: number;
+  prev: Bar | null;
+  prev2: Bar | null;
+  rising: boolean;
+  sar: number;
+  ep: number;
+  af: number;
 }
 
 export const sarState = (start: number): Sar => ({ prev: null, prev2: null, rising: false, sar: NaN, ep: NaN, af: start });
@@ -225,13 +283,21 @@ export function sarStep(st: Sar, bar: Bar, start: number, inc: number, max: numb
   const prev2 = st.prev2;
   let sar = st.sar + st.af * (st.ep - st.sar);
   if (st.rising && bar.low < sar) {
-    st.rising = false; sar = Math.max(st.ep, bar.high); st.ep = bar.low; st.af = start;
+    st.rising = false;
+    sar = Math.max(st.ep, bar.high);
+    st.ep = bar.low;
+    st.af = start;
   } else if (!st.rising && bar.high > sar) {
-    st.rising = true; sar = Math.min(st.ep, bar.low); st.ep = bar.high; st.af = start;
+    st.rising = true;
+    sar = Math.min(st.ep, bar.low);
+    st.ep = bar.high;
+    st.af = start;
   } else if (st.rising && bar.high > st.ep) {
-    st.ep = bar.high; st.af = Math.min(max, st.af + inc);
+    st.ep = bar.high;
+    st.af = Math.min(max, st.af + inc);
   } else if (!st.rising && bar.low < st.ep) {
-    st.ep = bar.low; st.af = Math.min(max, st.af + inc);
+    st.ep = bar.low;
+    st.af = Math.min(max, st.af + inc);
   }
   if (st.rising) sar = Math.min(sar, prev.low, prev2.low);
   else sar = Math.max(sar, prev.high, prev2.high);

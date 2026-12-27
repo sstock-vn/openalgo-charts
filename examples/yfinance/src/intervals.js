@@ -14,13 +14,15 @@ const { registerInterval, tryResolveInterval } = engine;
  * this dist/ ships it, so a caller's `instanceof` holds whichever side threw;
  * a stand-in of the same name and shape on a build that predates it.
  */
-export const UnknownIntervalError = engine.UnknownIntervalError || class UnknownIntervalError extends Error {
-  constructor(code) {
-    super(`unknown interval "${code}"`);
-    this.name = 'UnknownIntervalError';
-    this.code = code;
-  }
-};
+export const UnknownIntervalError =
+  engine.UnknownIntervalError ||
+  class UnknownIntervalError extends Error {
+    constructor(code) {
+      super(`unknown interval "${code}"`);
+      this.name = 'UnknownIntervalError';
+      this.code = code;
+    }
+  };
 
 // ── interval registry ──────────────────────────────────────────────────
 // The picker speaks yfinance's tokens, and two of them are not tokens the
@@ -78,11 +80,17 @@ export function intervalSeconds(code) {
    CUSTOM_INTERVALS appears here without a second list to keep in step. A
    registry with no registerInterval behind it contributes nothing, which is
    why the calendar codes are guarded rather than hardcoded. */
-export const INTERVALS = ['5m', '15m', '30m', '1h', '1d']
-  .concat(registerInterval ? CUSTOM_INTERVALS.map((i) => i.code) : ['1wk']);
+export const INTERVALS = ['5m', '15m', '30m', '1h', '1d'].concat(registerInterval ? CUSTOM_INTERVALS.map((i) => i.code) : ['1wk']);
 export const intervalLabel = (iv) => (customInterval(iv) || { label: iv.toUpperCase() }).label;
 // Words, not codes: "5M bars" read as five months beside the bottom bar's 1M.
-const INTERVAL_NAMES = { '5m': '5 minute bars', '15m': '15 minute bars', '30m': '30 minute bars', '1h': 'Hourly bars', '1d': 'Daily bars', '1wk': 'Weekly bars' };
+const INTERVAL_NAMES = {
+  '5m': '5 minute bars',
+  '15m': '15 minute bars',
+  '30m': '30 minute bars',
+  '1h': 'Hourly bars',
+  '1d': 'Daily bars',
+  '1wk': 'Weekly bars',
+};
 export const intervalName = (iv) => {
   if (INTERVAL_NAMES[iv]) return INTERVAL_NAMES[iv];
   const c = customInterval(iv);
@@ -111,8 +119,11 @@ export function fillIntervalSelect(extra = []) {
 /** A select must contain a restored or newly added custom value before assignment. */
 export function ensureIntervalOption(code) {
   const select = el('interval');
-  if (!select || Array.from(select.options ?? select.children).some(option => option.value === code)) return;
-  const option = document.createElement('option'); option.value = code; option.textContent = intervalLabel(code); select.appendChild(option);
+  if (!select || Array.from(select.options ?? select.children).some((option) => option.value === code)) return;
+  const option = document.createElement('option');
+  option.value = code;
+  option.textContent = intervalLabel(code);
+  select.appendChild(option);
 }
 
 export const PERIODS = ['1d', '5d', '1mo', '6mo', '1y', '5y', 'max'];
@@ -133,7 +144,11 @@ export const INTERVAL_MIN_DAYS = { '1d': 1830, '1mo': 1500, '1q': 1800 };
 /** Periods this interval can serve, longest last: up to an intraday frame's cap, from a daily or calendar frame's floor. */
 export function periodsFor(interval) {
   let source;
-  try { source = referenceSource(interval); } catch { return []; }
+  try {
+    source = referenceSource(interval);
+  } catch {
+    return [];
+  }
   const cap = SOURCE_MAX_DAYS[source];
   const floor = INTERVAL_MIN_DAYS[interval];
   let out = cap === undefined ? PERIODS.slice() : PERIODS.filter((p) => PERIOD_DAYS[p] <= cap);
@@ -150,6 +165,17 @@ export function clampPeriod(interval, wanted) {
   if (ok.includes(wanted)) return wanted;
   if (ok.length === 0) return PERIODS[0];
   return PERIOD_DAYS[wanted] < PERIOD_DAYS[ok[0]] ? ok[0] : ok[ok.length - 1];
+}
+
+/**
+ * How many seconds back from `now` a preset range starts, `window` being the
+ * widget tier's `rangeWindow`. The range is placed ending at the latest bar,
+ * which on a weekend is days old, so a month or a year is measured from the
+ * latest session: measured from today, it would load a day or two too little.
+ */
+export function rangeReach(range, now, { zone, calendar }, window) {
+  const latest = range.unit === 'session' ? now : window({ unit: 'session', count: 1 }, { end: now, zone, calendar }).from;
+  return now - window(range, { end: latest, zone, calendar }).from;
 }
 
 /**

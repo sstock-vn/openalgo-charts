@@ -14,8 +14,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  OpenAlgoTradeFeed, decodeOrder, mapOrder, mapOrderStatus,
-  type OpenAlgoTradeConfig, type OrderBookSnapshot, type RawOrder,
+  OpenAlgoTradeFeed,
+  decodeOrder,
+  mapOrder,
+  mapOrderStatus,
+  type OpenAlgoTradeConfig,
+  type OrderBookSnapshot,
+  type RawOrder,
 } from '../src/feed/openalgo-trade';
 
 type Route = unknown | ((body: Record<string, unknown>) => unknown);
@@ -46,8 +51,16 @@ function harness(routes: Record<string, Route>, cfg: Partial<OpenAlgoTradeConfig
 /** A row that decodes cleanly, so a test can vary exactly one field. */
 function goodRow(over: Partial<RawOrder> = {}): RawOrder {
   return {
-    orderid: 'OA1', symbol: 'SBIN', exchange: 'NSE', action: 'BUY', pricetype: 'LIMIT',
-    product: 'CNC', quantity: '10', price: '780.5', trigger_price: '0', order_status: 'open',
+    orderid: 'OA1',
+    symbol: 'SBIN',
+    exchange: 'NSE',
+    action: 'BUY',
+    pricetype: 'LIMIT',
+    product: 'CNC',
+    quantity: '10',
+    price: '780.5',
+    trigger_price: '0',
+    order_status: 'open',
     ...over,
   };
 }
@@ -124,8 +137,14 @@ describe('fail-closed order book parsing', () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.order).toMatchObject({
-      id: 'OA1', symbol: 'SBIN', side: 'BUY', type: 'SL', qty: 10, price: 780.5,
-      triggerPrice: 779.25, status: 'working',
+      id: 'OA1',
+      symbol: 'SBIN',
+      side: 'BUY',
+      type: 'SL',
+      qty: 10,
+      price: 780.5,
+      triggerPrice: 779.25,
+      status: 'working',
     });
     expect(res.order.rawStatus).toBeUndefined();
   });
@@ -160,7 +179,11 @@ describe('fail-closed order book, over the wire', () => {
 
   it('quarantines the unreadable rows with a path and a code, and tells the host', async () => {
     let seen: OrderBookSnapshot | undefined;
-    const { feed } = harness(book(rows), { onDecodeIssue: (s) => { seen = s; } });
+    const { feed } = harness(book(rows), {
+      onDecodeIssue: (s) => {
+        seen = s;
+      },
+    });
     const snap = await feed.getOrderBook();
     expect(snap.quarantined.map((q) => q.issue.path)).toEqual(['orders[1].action', 'orders[2].quantity']);
     expect(snap.quarantined[0].raw.orderid).toBe('BADSIDE');
@@ -170,7 +193,11 @@ describe('fail-closed order book, over the wire', () => {
 
   it('does not notify when every row reads cleanly', async () => {
     let calls = 0;
-    const { feed } = harness(book([goodRow()]), { onDecodeIssue: () => { calls++; } });
+    const { feed } = harness(book([goodRow()]), {
+      onDecodeIssue: () => {
+        calls++;
+      },
+    });
     const snap = await feed.getOrderBook();
     expect(snap.quarantined).toHaveLength(0);
     expect(calls).toBe(0);

@@ -14,8 +14,7 @@ import type { Bar } from '../src/model/bar';
  */
 
 const defaults = (d: IndicatorDescriptor): Record<string, unknown> => indicatorDefaults(d);
-const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  d.calc(data, { ...defaults(d), ...over }, {});
+const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) => d.calc(data, { ...defaults(d), ...over }, {});
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
 const closeBars = (closes: readonly number[]): Bar[] =>
@@ -25,7 +24,10 @@ const closeBars = (closes: readonly number[]): Bar[] =>
 const hlcBars = (rows: readonly (readonly [number, number, number])[], volumes?: readonly number[]): Bar[] =>
   rows.map(([high, low, close], i) => ({
     time: 1700000000 + i * 60,
-    open: close, high, low, close,
+    open: close,
+    high,
+    low,
+    close,
     volume: volumes ? volumes[i] : 100,
   }));
 
@@ -164,7 +166,11 @@ describe('Stochastic smooths the raw %K once and the %D again', () => {
 
   it('leaves a gap rather than a level when the whole window is one price', () => {
     // A flat window has no range to place the close in, so the ratio is 0/0.
-    const flat = hlcBars([[5, 5, 5], [5, 5, 5], [5, 5, 5]]);
+    const flat = hlcBars([
+      [5, 5, 5],
+      [5, 5, 5],
+      [5, 5, 5],
+    ]);
     const out = STOCHASTIC.calc(flat, { kPeriod: 3, kSmoothing: 1, dPeriod: 2 }, {});
     expect(out.k[2]).toBeNull();
   });
@@ -272,7 +278,11 @@ describe('CCI divides by the mean absolute deviation', () => {
     // Every typical price equal makes the numerator zero as well, so the limit is
     // zero. Leaving 0/0 to become a gap would break the study for an instrument
     // locked at one price.
-    const flat = hlcBars([[5, 5, 5], [5, 5, 5], [5, 5, 5]]);
+    const flat = hlcBars([
+      [5, 5, 5],
+      [5, 5, 5],
+      [5, 5, 5],
+    ]);
     const out = CCI.calc(flat, { period: 3, constant: 0.015, maType: 'None' }, {});
     expect(out.cci[2] as number).toBe(0);
   });
@@ -303,7 +313,13 @@ describe('MFI weighs typical-price flow by volume', () => {
   //   bar 3: positive 5600, negative 3000 -> 5600/8600 * 100
   //   bar 4: positive 5600, negative 4000 -> 5600/9600 * 100
   const data = hlcBars(
-    [[12, 6, 9], [13, 8, 12], [11, 7, 12], [16, 11, 15], [10, 5, 9]],
+    [
+      [12, 6, 9],
+      [13, 8, 12],
+      [11, 7, 12],
+      [16, 11, 15],
+      [10, 5, 9],
+    ],
     [100, 200, 300, 400, 500],
   );
 
@@ -326,9 +342,25 @@ describe('MFI weighs typical-price flow by volume', () => {
   });
 
   it('pins to 100 with no down flow and to 0 with no up flow', () => {
-    const up = hlcBars([[1, 1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4]], [10, 10, 10, 10]);
+    const up = hlcBars(
+      [
+        [1, 1, 1],
+        [2, 2, 2],
+        [3, 3, 3],
+        [4, 4, 4],
+      ],
+      [10, 10, 10, 10],
+    );
     expect(MFI.calc(up, { period: 2 }, {}).mfi[3] as number).toBe(100);
-    const down = hlcBars([[4, 4, 4], [3, 3, 3], [2, 2, 2], [1, 1, 1]], [10, 10, 10, 10]);
+    const down = hlcBars(
+      [
+        [4, 4, 4],
+        [3, 3, 3],
+        [2, 2, 2],
+        [1, 1, 1],
+      ],
+      [10, 10, 10, 10],
+    );
     expect(MFI.calc(down, { period: 2 }, {}).mfi[3] as number).toBe(0);
   });
 });
@@ -358,7 +390,10 @@ describe('ATR averages a true range that opens with the first bar range', () => 
   it('reads the gap against the previous close, not the bar range alone', () => {
     // Bar 1 opens 10 above bar 0's close and spans only 2, so its true range is
     // the 12 up to its own high, which a plain high minus low would miss.
-    const gapped = hlcBars([[10, 8, 9], [21, 19, 20]]);
+    const gapped = hlcBars([
+      [10, 8, 9],
+      [21, 19, 20],
+    ]);
     const out = ATR.calc(gapped, { period: 2 }, {});
     expect(out.atr[1] as number).toBeCloseTo((2 + 12) / 2, 12);
   });
@@ -380,7 +415,11 @@ describe('Williams Vix Fix measures the low against the highest close', () => {
   //   is half the spread, so the upper band is mean + 2 * that.
   const data: Bar[] = [10, 12, 11, 14, 13].map((c, i) => ({
     time: 1700000000 + i * 60,
-    open: c, high: c + 1, low: [9, 11, 10, 12, 12][i], close: c, volume: 100,
+    open: c,
+    high: c + 1,
+    low: [9, 11, 10, 12, 12][i],
+    close: c,
+    volume: 100,
   }));
   const settings = { pd: 3, bbl: 2, mult: 2, lb: 3, ph: 0.85, pl: 1.01 };
 
@@ -413,7 +452,11 @@ describe('Williams Vix Fix measures the low against the highest close', () => {
   });
 
   it('leaves a gap when the highest close is zero', () => {
-    const zero = hlcBars([[0, 0, 0], [0, 0, 0], [0, 0, 0]]);
+    const zero = hlcBars([
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ]);
     const out = WILLIAMS_VIX_FIX.calc(zero, settings, {});
     expect(out.wvf[2]).toBeNull();
   });

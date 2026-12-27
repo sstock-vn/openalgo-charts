@@ -21,21 +21,31 @@ afterEach(() => {
 
 function make(doc: FakeDocument = fakeWidgetDocument()): { w: Widget; root: FakeElement; doc: FakeDocument; statuses: string[] } {
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'INFY', exchange: 'NSE', interval: '5m',
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'INFY',
+    exchange: 'NSE',
+    interval: '5m',
   });
   w.chart.applySize(800, 600);
   w.series.setData(walk(60, 1500));
   live.push(w);
   const statuses: string[] = [];
-  w.on('status', e => statuses.push(`${e.kind} ${e.text}`));
+  w.on('status', (e) => statuses.push(`${e.kind} ${e.text}`));
   return { w, root: w.root as unknown as FakeElement, doc, statuses };
 }
 
 /** Open the chart's capture menu and press the row labelled `label`. */
 function press(root: FakeElement, label: string): void {
   root.querySelector('.oac-topbar .oac-btn[aria-label="Capture chart"]')!.click();
-  const row = root.querySelectorAll('.oac-menu .oac-menu__row').find(r => r.querySelector('.oac-menu__label')?.textContent === label);
+  const row = root.querySelectorAll('.oac-menu .oac-menu__row').find((r) => r.querySelector('.oac-menu__label')?.textContent === label);
   if (row === undefined) throw new Error(`no ${label} row`);
   row.click();
 }
@@ -58,15 +68,33 @@ const canvas = (parts: { toDataURL?: () => string; toBlob?: (done: (blob: Blob |
 /** A clipboard that takes images, with what it was given. */
 function clipboard(write: (items: unknown[]) => Promise<void> = async () => {}): unknown[][] {
   const written: unknown[][] = [];
-  vi.stubGlobal('ClipboardItem', class { public constructor(public readonly parts: Record<string, Blob>) {} });
-  vi.stubGlobal('navigator', { clipboard: { write: (items: unknown[]) => { written.push(items); return write(items); } } });
+  vi.stubGlobal(
+    'ClipboardItem',
+    class {
+      public constructor(public readonly parts: Record<string, Blob>) {}
+    },
+  );
+  vi.stubGlobal('navigator', {
+    clipboard: {
+      write: (items: unknown[]) => {
+        written.push(items);
+        return write(items);
+      },
+    },
+  });
   return written;
 }
 
 describe('the chart capture menu', () => {
   it('says a PNG the browser could not be handed failed, rather than saved', () => {
     const { w, root, statuses } = make();
-    vi.spyOn(w.chart, 'takeScreenshot').mockReturnValue(canvas({ toDataURL: () => { throw new Error('The canvas has been tainted by cross-origin data'); } }));
+    vi.spyOn(w.chart, 'takeScreenshot').mockReturnValue(
+      canvas({
+        toDataURL: () => {
+          throw new Error('The canvas has been tainted by cross-origin data');
+        },
+      }),
+    );
     press(root, 'Download PNG');
     expect(statuses).toEqual(['error This runtime cannot save files']);
   });
@@ -89,7 +117,13 @@ describe('the chart capture menu', () => {
   it('reports a copy the canvas refuses instead of throwing out of the menu', () => {
     clipboard();
     const { w, root, statuses } = make();
-    vi.spyOn(w.chart, 'takeScreenshot').mockReturnValue(canvas({ toBlob: () => { throw new Error('tainted'); } }));
+    vi.spyOn(w.chart, 'takeScreenshot').mockReturnValue(
+      canvas({
+        toBlob: () => {
+          throw new Error('tainted');
+        },
+      }),
+    );
     expect(() => press(root, 'Copy image')).not.toThrow();
     expect(statuses).toEqual(['error Copy failed: tainted']);
   });
@@ -98,7 +132,7 @@ describe('the chart capture menu', () => {
     const written = clipboard();
     const { w, root, statuses } = make();
     const blob = new Blob(['png'], { type: 'image/png' });
-    vi.spyOn(w.chart, 'takeScreenshot').mockReturnValue(canvas({ toBlob: done => done(blob) }));
+    vi.spyOn(w.chart, 'takeScreenshot').mockReturnValue(canvas({ toBlob: (done) => done(blob) }));
     press(root, 'Copy image');
     await Promise.resolve();
     await Promise.resolve();
@@ -113,7 +147,7 @@ describe('the chart grid capture', () => {
     const written = clipboard();
     const { grid } = makeGrid({ preset: '1x2' });
     const blob = new Blob(['png'], { type: 'image/png' });
-    vi.spyOn(grid, 'takeScreenshot').mockReturnValue(canvas({ toBlob: done => done(blob) }));
+    vi.spyOn(grid, 'takeScreenshot').mockReturnValue(canvas({ toBlob: (done) => done(blob) }));
     const toast = vi.spyOn(grid.active().widget.context, 'toast');
     press(grid.active().widget.root as unknown as FakeElement, 'Copy image of every chart');
     await Promise.resolve();

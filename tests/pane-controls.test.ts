@@ -101,7 +101,7 @@ describe('pane divider drag', () => {
     el.dispatch('pointerup', pointer('up', 400, boundary - 40));
 
     const after = chart.panes().map((p) => p.weight);
-    expect(after[1]).toBeLessThan(before[1]);   // pane above shrank
+    expect(after[1]).toBeLessThan(before[1]); // pane above shrank
     expect(after[2]).toBeGreaterThan(before[2]); // pane below grew
     // Panes not adjacent to the boundary are untouched.
     expect(after[0]).toBe(before[0]);
@@ -161,8 +161,10 @@ describe('pane legend rows', () => {
     // settings / close buttons are invisible and unclickable.
     const el = fakeDocument().createElement('div') as unknown as FakeElement;
     const chart = new Chart(el, {
-      document: fakeDocument(), raf: { schedule: () => 0 },
-      pixelRatio: () => 1, shortcuts: false,
+      document: fakeDocument(),
+      raf: { schedule: () => 0 },
+      pixelRatio: () => 1,
+      shortcuts: false,
       legendOffset: { top: 40, left: 14 },
     });
     chart.applySize(800, 600);
@@ -180,14 +182,16 @@ describe('pane legend rows', () => {
     // push its legend (and so its settings and close buttons) off the pane.
     const el = fakeDocument().createElement('div') as unknown as FakeElement;
     const chart = new Chart(el, {
-      document: fakeDocument(), raf: { schedule: () => 0 },
-      pixelRatio: () => 1, shortcuts: false,
+      document: fakeDocument(),
+      raf: { schedule: () => 0 },
+      pixelRatio: () => 1,
+      shortcuts: false,
       legendOffset: { top: 80 },
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(bars(60));
-    chart.addIndicator('ema');   // onchart -> pane 0, shifted
-    chart.addIndicator('rsi');   // own pane -> default corner
+    chart.addIndicator('ema'); // onchart -> pane 0, shifted
+    chart.addIndicator('rsi'); // own pane -> default corner
 
     const [onchart, lower] = chart.indicators();
     expect(onchart.legend()?.options().top).toBe(80);
@@ -201,14 +205,16 @@ describe('pane legend rows', () => {
     // offset to pane 0 left the maximized pane drawing through that overlay.
     const el = fakeDocument().createElement('div') as unknown as FakeElement;
     const chart = new Chart(el, {
-      document: fakeDocument(), raf: { schedule: () => 0 },
-      pixelRatio: () => 1, shortcuts: false,
+      document: fakeDocument(),
+      raf: { schedule: () => 0 },
+      pixelRatio: () => 1,
+      shortcuts: false,
       legendOffset: { top: 80 },
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(bars(60));
-    chart.addIndicator('ema');   // pane 0
-    chart.addIndicator('rsi');   // own pane
+    chart.addIndicator('ema'); // pane 0
+    chart.addIndicator('rsi'); // own pane
     const [onchart, lower] = chart.indicators();
     expect(lower.legend()?.options().top).toBe(6);
 
@@ -309,8 +315,8 @@ describe('pane removal, ordering, and maximize', () => {
   it('re-indexes indicators below a removed pane', () => {
     const { chart } = makeChart();
     chart.addSeries('candlestick').setData(bars(60));
-    const rsi = chart.addIndicator('rsi');    // pane 1
-    const macd = chart.addIndicator('macd');  // pane 2
+    const rsi = chart.addIndicator('rsi'); // pane 1
+    const macd = chart.addIndicator('macd'); // pane 2
     expect([rsi.paneIndex, macd.paneIndex]).toEqual([1, 2]);
     chart.removePane(1);
     expect(macd.paneIndex).toBe(1); // shifted up with its pane
@@ -324,7 +330,7 @@ describe('pane removal, ordering, and maximize', () => {
     expect(chart.movePane(2, -1)).toBe(true);
     expect(macd.paneIndex).toBe(1);
     expect(rsi.paneIndex).toBe(2);
-    expect(chart.movePane(0, 1)).toBe(false);  // the price pane is pinned
+    expect(chart.movePane(0, 1)).toBe(false); // the price pane is pinned
     expect(chart.movePane(1, -1)).toBe(false); // ...and cannot be displaced
     // Off either end is refused too. A host that opts in with
     // `movablePrimaryPane` can move the price pane (primary-pane-reorder.test.ts).
@@ -566,7 +572,7 @@ describe('sub-plot indicators survive their pane changing slot', () => {
     expect(() => chart.removeIndicator(ids[0])).not.toThrow();
     expect(chart.panes().some((p) => p === moved)).toBe(false);
   });
-})
+});
 
 describe('a pane index that names no slot', () => {
   // A slot is a whole number of 0 or more. Anything else used to add panes up

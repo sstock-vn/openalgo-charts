@@ -24,7 +24,8 @@ const STUDIES: Record<string, string[]> = {
   'volatility-squeeze': ['#26a69a', '#a7d8d2', '#ef5350', '#f5b0ae', '#ff9800'],
 };
 
-const PAGE = '<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#101216}#chart{height:100%}</style></head><body><div id="chart"></div></body></html>';
+const PAGE =
+  '<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#101216}#chart{height:100%}</style></head><body><div id="chart"></div></body></html>';
 
 for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
   test(`the seven newer studies draw and hold their full calculation live in ${name}`, async ({ baseURL }, info) => {
@@ -38,21 +39,28 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
       await page.goto('/live-studies.html');
       await page.evaluate(async () => {
         type Values = Record<string, readonly (number | null)[]>;
-        interface Study { values(): Values; remove(): void }
+        interface Study {
+          values(): Values;
+          remove(): void;
+        }
         interface Lib {
-          createChart(el: HTMLElement, o?: unknown): {
+          createChart(
+            el: HTMLElement,
+            o?: unknown,
+          ): {
             addSeries(t: string, o?: unknown): { setData(b: unknown[]): void; update(b: unknown): void };
             addIndicator(id: string): Study;
             setVisibleLogicalRange(r: { from: number; to: number }): void;
             destroy(): void;
           };
           getIndicator(id: string): Record<string, unknown> & {
-            calc(...a: unknown[]): Values; calcTail?: (...a: unknown[]) => Values | null;
+            calc(...a: unknown[]): Values;
+            calcTail?: (...a: unknown[]) => Values | null;
           };
           indicatorDefaults(d: unknown): Record<string, unknown>;
           registerIndicator(d: unknown): void;
         }
-        const lib = await import('/dist/openalgo-charts.mjs') as unknown as Lib;
+        const lib = (await import('/dist/openalgo-charts.mjs')) as unknown as Lib;
         await import('/dist/openalgo-charts.indicators.mjs');
 
         // A seeded random walk of daily bars, weekdays only, long enough for a
@@ -69,10 +77,12 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           const close = tick(Math.max(1, from * (1 + (rnd() - 0.5) * 0.04)));
           const open = forming?.open ?? from;
           return {
-            time: t, open,
+            time: t,
+            open,
             high: tick(Math.max(open, close, forming?.high ?? -Infinity) * (1 + rnd() * 0.01)),
             low: tick(Math.min(open, close, forming?.low ?? Infinity) * (1 - rnd() * 0.01)),
-            close, volume: Math.floor(1000 + rnd() * 9000),
+            close,
+            volume: Math.floor(1000 + rnd() * 9000),
           };
         };
         const bars: ReturnType<typeof barAt>[] = [];
@@ -83,7 +93,14 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           price = bars[i].close;
           time = next(time);
         }
-        const grey = { upColor: '#8a8a8a', downColor: '#5c5c5c', borderUpColor: '#8a8a8a', borderDownColor: '#5c5c5c', wickUpColor: '#8a8a8a', wickDownColor: '#5c5c5c' };
+        const grey = {
+          upColor: '#8a8a8a',
+          downColor: '#5c5c5c',
+          borderUpColor: '#8a8a8a',
+          borderDownColor: '#5c5c5c',
+          wickUpColor: '#8a8a8a',
+          wickDownColor: '#5c5c5c',
+        };
         const host = document.querySelector<HTMLElement>('#chart')!;
 
         let shown: ReturnType<Lib['createChart']> | null = null;
@@ -122,8 +139,13 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           for (const id of ids) {
             const d = lib.getIndicator(id);
             lib.registerIndicator({
-              ...d, id: `live-probe-${id}`,
-              calcTail: (...args: unknown[]) => { const out = d.calcTail!(...args); if (out !== null) tails[id]++; return out; },
+              ...d,
+              id: `live-probe-${id}`,
+              calcTail: (...args: unknown[]) => {
+                const out = d.calcTail!(...args);
+                if (out !== null) tails[id]++;
+                return out;
+              },
             });
           }
           const chart = lib.createChart(host, { branding: false });
@@ -134,19 +156,30 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           for (let e = 0; e < events && mismatch === null; e++) {
             const last = bars[bars.length - 1];
             const bar = rnd() < 0.3 ? barAt(next(last.time), last.close) : barAt(last.time, last.close, last);
-            if (bar.time === last.time) bars[bars.length - 1] = bar; else bars.push(bar);
+            if (bar.time === last.time) bars[bars.length - 1] = bar;
+            else bars.push(bar);
             series.update({ ...bar });
             ids.forEach((id, k) => {
               if (mismatch !== null) return;
               const d = lib.getIndicator(id);
-              const want = d.calc(bars.map((b) => ({ ...b })), lib.indicatorDefaults(d), {});
+              const want = d.calc(
+                bars.map((b) => ({ ...b })),
+                lib.indicatorDefaults(d),
+                {},
+              );
               const got = studies[k].values();
               for (const key of Object.keys(want)) {
                 const p = got[key];
                 const q = want[key];
-                if (p === undefined || p.length !== q.length) { mismatch = `${id}.${key} misaligned after event ${e}`; return; }
+                if (p === undefined || p.length !== q.length) {
+                  mismatch = `${id}.${key} misaligned after event ${e}`;
+                  return;
+                }
                 for (let i = 0; i < q.length; i++) {
-                  if (!Object.is(p[i] ?? null, q[i] ?? null)) { mismatch = `${id}.${key}[${i}] ${p[i]} against ${q[i]} after event ${e}`; return; }
+                  if (!Object.is(p[i] ?? null, q[i] ?? null)) {
+                    mismatch = `${id}.${key}[${i}] ${p[i]} against ${q[i]} after event ${e}`;
+                    return;
+                  }
                 }
               }
             });
@@ -168,9 +201,13 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         await page.screenshot({ path: info.outputPath(`${name}-${id}.png`) });
       }
 
-      const report = await page.evaluate(() => (window as unknown as {
-        __live(n: number): { mismatch: string | null; tails: Record<string, number>; events: number };
-      }).__live(60));
+      const report = await page.evaluate(() =>
+        (
+          window as unknown as {
+            __live(n: number): { mismatch: string | null; tails: Record<string, number>; events: number };
+          }
+        ).__live(60),
+      );
       expect(errors).toEqual([]);
       expect(report.mismatch).toBeNull();
       // Each study splices its tail on most events. ZigZag declines when a tick

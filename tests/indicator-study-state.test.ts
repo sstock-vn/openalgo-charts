@@ -6,11 +6,13 @@ import { fakeDocument } from './helpers/fake-dom';
 
 registerIndicator(SMA);
 const charts: Chart[] = [];
-afterEach(() => charts.splice(0).forEach(chart => chart.destroy()));
+afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 function mount() {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1, shortcuts: false,
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
     raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
@@ -25,7 +27,7 @@ describe('saved study dependency graphs', () => {
   it('restores reversed display order without temporary unavailable calculations', () => {
     const chart = mount();
     const status: unknown[] = [];
-    chart.on('indicator:data-status', event => status.push(event));
+    chart.on('indicator:data-status', (event) => status.push(event));
     const state = chart.getState();
     state.indicators = [
       { indicatorId: 'sma', instanceId: 'consumer', settings: { length: 2, source: reference('producer') }, paneIndex: 0 },
@@ -33,7 +35,7 @@ describe('saved study dependency graphs', () => {
     ];
     expect(chart.restoreState(state).applied).toBe(true);
     expect(status).toEqual([]);
-    expect(chart.indicators().map(item => item.id)).toEqual(['consumer', 'producer']);
+    expect(chart.indicators().map((item) => item.id)).toEqual(['consumer', 'producer']);
     expect(chart.indicators()[0].values().ma).toEqual([null, null, 3, 5]);
     expect(chart.getState().indicators?.[0].studyInputs).toEqual(['source']);
   });
@@ -44,10 +46,14 @@ describe('saved study dependency graphs', () => {
     const baseline = chart.getState();
     let starts = 0;
     chart.on('state:restore:start', () => starts++);
-    const state = { ...baseline, grid: { vertLines: false, horzLines: false }, indicators: [
-      { indicatorId: 'sma', instanceId: 'first', settings: { source: reference('second') }, paneIndex: 0 },
-      { indicatorId: 'sma', instanceId: 'second', settings: { source: reference('first') }, paneIndex: 0 },
-    ] };
+    const state = {
+      ...baseline,
+      grid: { vertLines: false, horzLines: false },
+      indicators: [
+        { indicatorId: 'sma', instanceId: 'first', settings: { source: reference('second') }, paneIndex: 0 },
+        { indicatorId: 'sma', instanceId: 'second', settings: { source: reference('first') }, paneIndex: 0 },
+      ],
+    };
     expect(chart.restoreState(state).applied).toBe(false);
     expect(starts).toBe(0);
     expect(chart.indicators()).toEqual([original]);

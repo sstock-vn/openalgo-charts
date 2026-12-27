@@ -13,7 +13,8 @@ for (const name of await readdir(new URL('../website/pages/docs/', import.meta.u
   if (name.endsWith('.mdx')) routes.push(`/docs/${name.slice(0, -4)}/`);
 }
 const pages = (await readdir(new URL('../examples/', import.meta.url)))
-  .filter(name => name.endsWith('.html') && name !== 'index.html').map(name => `/examples/${name}`);
+  .filter((name) => name.endsWith('.html') && name !== 'index.html')
+  .map((name) => `/examples/${name}`);
 pages.push('/examples/market-profile/index.html', '/examples/orderflow/index.html');
 const result = { website: [], examples: [] };
 const browser = await chromium.launch();
@@ -30,7 +31,7 @@ try {
   });
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   for (const route of routes) {
     await page.goto(site + route);
     await expect(page.locator('.oac-example__loading')).toHaveCount(0);
@@ -38,13 +39,13 @@ try {
     const stages = page.locator('.oac-example__chart, .oac-card__chart');
     for (const stage of await stages.all()) {
       await stage.scrollIntoViewIfNeeded();
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const hasCanvas = await stage.locator('canvas').count();
       if (hasCanvas === 0) continue;
-      const manual = await stage.evaluate(node => node.closest('.oac-example')?.textContent.includes('LogoWatermark: a colored badge'));
-      if (!manual) await expect.poll(() => stage.evaluate(node => [...window.__paintedBrands].some(canvas => node.contains(canvas)))).toBe(true);
+      const manual = await stage.evaluate((node) => node.closest('.oac-example')?.textContent.includes('LogoWatermark: a colored badge'));
+      if (!manual) await expect.poll(() => stage.evaluate((node) => [...window.__paintedBrands].some((canvas) => node.contains(canvas)))).toBe(true);
     }
-    const brands = await page.evaluate(() => [...window.__paintedBrands].filter(canvas => canvas.isConnected).length);
+    const brands = await page.evaluate(() => [...window.__paintedBrands].filter((canvas) => canvas.isConnected).length);
     result.website.push({ route, stages: await stages.count(), brands });
     assert.deepEqual(errors, [], route);
   }
@@ -74,8 +75,8 @@ try {
   for (const route of pages) {
     await page.setViewportSize({ width: 1200, height: 800 });
     await page.goto(examples + route);
-    await expect.poll(() => page.evaluate(() => [...window.__paintedBrands].filter(canvas => canvas.isConnected).length)).toBeGreaterThan(0);
-    const brands = await page.evaluate(() => [...window.__paintedBrands].filter(canvas => canvas.isConnected).length);
+    await expect.poll(() => page.evaluate(() => [...window.__paintedBrands].filter((canvas) => canvas.isConnected).length)).toBeGreaterThan(0);
+    const brands = await page.evaluate(() => [...window.__paintedBrands].filter((canvas) => canvas.isConnected).length);
     result.examples.push({ route, brands });
     assert.deepEqual(errors, [], route);
   }

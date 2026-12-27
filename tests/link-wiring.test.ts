@@ -20,20 +20,52 @@ import type { RecordingContext } from './helpers/fake-ctx';
 import type { Bar } from '../src/model/bar';
 import type { IPrimitive, PrimitiveHost, ZOrder } from '../src/primitives/primitive';
 import {
-  createLinkGroup, LinkGroup, LinkCrosshair, LINK_CROSSHAIR_ALPHA,
-  followerIndex, followerRange,
-  withBarCache, BarCache, barCacheKey, barCloseSec,
-  registerInterval, unregisterInterval, registeredIntervals, resolveInterval,
-  tryResolveInterval, isKnownInterval, bucketStartOf, nextBucketStart,
-  isTimeBucketed, UnknownIntervalError,
-  type InvalidationLevel, ShortcutManager, BUILTIN_COMMANDS, isReservedCombo,
+  createLinkGroup,
+  LinkGroup,
+  LinkCrosshair,
+  LINK_CROSSHAIR_ALPHA,
+  followerIndex,
+  followerRange,
+  withBarCache,
+  BarCache,
+  barCacheKey,
+  barCloseSec,
+  registerInterval,
+  unregisterInterval,
+  registeredIntervals,
+  resolveInterval,
+  tryResolveInterval,
+  isKnownInterval,
+  bucketStartOf,
+  nextBucketStart,
+  isTimeBucketed,
+  UnknownIntervalError,
+  type InvalidationLevel,
+  ShortcutManager,
+  BUILTIN_COMMANDS,
+  isReservedCombo,
 } from '../src/index';
 import type {
-  LinkChart, LinkOptions, LinkMemberOptions, ResolvedLinkOptions,
-  LinkDataLayer, LinkMissingPolicy,
-  BarCacheOptions, BarCacheStore, BarCacheStats, CachedBars, CachedBarsRequest, MaybePromise,
-  IntervalDescriptor, Bucketing, IntervalBucketing, CalendarBucketing,
-  TickCountBucketing, VolumeBucketing, CalendarUnit, TickBarOptions,
+  LinkChart,
+  LinkOptions,
+  LinkMemberOptions,
+  ResolvedLinkOptions,
+  LinkDataLayer,
+  LinkMissingPolicy,
+  BarCacheOptions,
+  BarCacheStore,
+  BarCacheStats,
+  CachedBars,
+  CachedBarsRequest,
+  MaybePromise,
+  IntervalDescriptor,
+  Bucketing,
+  IntervalBucketing,
+  CalendarBucketing,
+  TickCountBucketing,
+  VolumeBucketing,
+  CalendarUnit,
+  TickBarOptions,
 } from '../src/index';
 
 const HOUR = 3600;
@@ -42,7 +74,11 @@ const DAY = 86400;
 const T0 = 1700438400;
 
 const bar = (time: number, value: number): Bar => ({
-  time, open: value, high: value + 1, low: value - 1, close: value,
+  time,
+  open: value,
+  high: value + 1,
+  low: value - 1,
+  close: value,
 });
 
 /**
@@ -56,7 +92,13 @@ function makeChart(): { chart: Chart; el: HTMLElement } {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: { scope: 'global' },
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   return { chart, el };
@@ -71,8 +113,7 @@ function loaded(bars: readonly Bar[]): { chart: Chart; el: HTMLElement } {
 
 /** Dispatch a real pointer move at a container x, driving the crosshair path. */
 function hoverAt(el: HTMLElement, x: number, y = 200): void {
-  (el as unknown as { dispatch(t: string, e: unknown): void })
-    .dispatch('pointermove', pointer('move', x, y, { buttons: 0 }));
+  (el as unknown as { dispatch(t: string, e: unknown): void }).dispatch('pointermove', pointer('move', x, y, { buttons: 0 }));
 }
 
 const rec = (ctx: CanvasRenderingContext2D): RecordingContext => ctx as unknown as RecordingContext;
@@ -238,21 +279,21 @@ describe('two real charts linked by time', () => {
     // Put the two charts deliberately out of step, then use each entry point.
     follower.chart.setVisibleLogicalRange({ from: 0, to: 4 });
     leader.chart.fitContent();
-    expect(follower.chart.getVisibleLogicalRange().to)
-      .toBeCloseTo(leader.chart.getVisibleLogicalRange().to, 6);
+    expect(follower.chart.getVisibleLogicalRange().to).toBeCloseTo(leader.chart.getVisibleLogicalRange().to, 6);
 
     const before = follower.chart.getVisibleLogicalRange().to;
-    (leader.el as unknown as { dispatch(t: string, e: unknown): void })
-      .dispatch('keydown', { code: 'ArrowLeft', preventDefault(): void {}, target: null });
+    (leader.el as unknown as { dispatch(t: string, e: unknown): void }).dispatch('keydown', {
+      code: 'ArrowLeft',
+      preventDefault(): void {},
+      target: null,
+    });
     expect(leader.chart.getVisibleLogicalRange().to).toBeLessThan(before);
-    expect(follower.chart.getVisibleLogicalRange().to)
-      .toBeCloseTo(leader.chart.getVisibleLogicalRange().to, 6);
+    expect(follower.chart.getVisibleLogicalRange().to).toBeCloseTo(leader.chart.getVisibleLogicalRange().to, 6);
 
     // resetScale is the third programmatic route, and the double-click one.
     follower.chart.setVisibleLogicalRange({ from: 0, to: 3 });
     leader.chart.resetScale();
-    expect(follower.chart.getVisibleLogicalRange().to)
-      .toBeCloseTo(leader.chart.getVisibleLogicalRange().to, 6);
+    expect(follower.chart.getVisibleLogicalRange().to).toBeCloseTo(leader.chart.getVisibleLogicalRange().to, 6);
 
     group.destroy();
     leader.chart.destroy();
@@ -267,8 +308,12 @@ describe('two real charts linked by time', () => {
     group.add(b.chart);
 
     let aEvents = 0;
-    a.chart.on('pan', () => { aEvents++; });
-    a.chart.on('zoom', () => { aEvents++; });
+    a.chart.on('pan', () => {
+      aEvents++;
+    });
+    a.chart.on('zoom', () => {
+      aEvents++;
+    });
     // Span 15 of 20 bars: a much tighter window would clamp on maxBarSpacing
     // and the assertion would be about the clamp, not about the echo guard.
     const wanted = { from: 4, to: 19 };
@@ -290,8 +335,12 @@ describe('destruction is announced, not inferred', () => {
     const { chart } = loaded(dailyBars);
     let destroys = 0;
     let pans = 0;
-    chart.on('destroy', () => { destroys++; });
-    chart.on('pan', () => { pans++; });
+    chart.on('destroy', () => {
+      destroys++;
+    });
+    chart.on('pan', () => {
+      pans++;
+    });
 
     expect(chart.isDestroyed).toBe(false);
     chart.destroy();
@@ -330,10 +379,18 @@ describe('a top-layer primitive repaints only the overlay', () => {
   class Probe implements IPrimitive {
     public host: PrimitiveHost | null = null;
     public constructor(private readonly _z: ZOrder) {}
-    public zOrder(): ZOrder { return this._z; }
-    public attached(host: PrimitiveHost): void { this.host = host; }
-    public detached(): void { this.host = null; }
-    public draw(): void { /* nothing to draw: the invalidation level is the subject */ }
+    public zOrder(): ZOrder {
+      return this._z;
+    }
+    public attached(host: PrimitiveHost): void {
+      this.host = host;
+    }
+    public detached(): void {
+      this.host = null;
+    }
+    public draw(): void {
+      /* nothing to draw: the invalidation level is the subject */
+    }
   }
 
   const opsAfterUpdate = (z: ZOrder): { base: number; top: number } => {
@@ -383,10 +440,28 @@ describe('the clipboard commands a host has to bind itself', () => {
       scope: 'hover', // page-level text copy is only intercepted over the chart
       isMac: false,
       customShortcuts: [
-        { command: 'copyDrawing', combos: 'Mod+KeyC', onTrigger: () => { fired.push('copy'); } },
-        { command: 'cutDrawing', combos: 'Mod+KeyX', onTrigger: () => { fired.push('cut'); } },
+        {
+          command: 'copyDrawing',
+          combos: 'Mod+KeyC',
+          onTrigger: () => {
+            fired.push('copy');
+          },
+        },
+        {
+          command: 'cutDrawing',
+          combos: 'Mod+KeyX',
+          onTrigger: () => {
+            fired.push('cut');
+          },
+        },
         // The draw tier's paste is async; a host handler may return a promise.
-        { command: 'pasteDrawing', combos: 'Mod+KeyV', onTrigger: async () => { fired.push('paste'); } },
+        {
+          command: 'pasteDrawing',
+          combos: 'Mod+KeyV',
+          onTrigger: async () => {
+            fired.push('paste');
+          },
+        },
       ],
     });
 
@@ -398,19 +473,38 @@ describe('the clipboard commands a host has to bind itself', () => {
 
     for (const cmd of ['copyDrawing', 'cutDrawing', 'pasteDrawing']) expect(sc.runCustom(cmd)).toBe(true);
     expect(fired).toEqual(['copy', 'cut', 'paste']);
-    expect(sc.list().filter((e) => e.isCustom).map((e) => e.combos[0])).toEqual(combos);
+    expect(
+      sc
+        .list()
+        .filter((e) => e.isCustom)
+        .map((e) => e.combos[0]),
+    ).toEqual(combos);
   });
 });
 
 describe('public export surface', () => {
   it('resolves every new value export from the package entry', () => {
     const values: Record<string, unknown> = {
-      createLinkGroup, LinkGroup, LinkCrosshair, LINK_CROSSHAIR_ALPHA,
-      followerIndex, followerRange,
-      withBarCache, BarCache, barCacheKey, barCloseSec,
-      registerInterval, unregisterInterval, registeredIntervals, resolveInterval,
-      tryResolveInterval, isKnownInterval, bucketStartOf, nextBucketStart,
-      isTimeBucketed, UnknownIntervalError,
+      createLinkGroup,
+      LinkGroup,
+      LinkCrosshair,
+      LINK_CROSSHAIR_ALPHA,
+      followerIndex,
+      followerRange,
+      withBarCache,
+      BarCache,
+      barCacheKey,
+      barCloseSec,
+      registerInterval,
+      unregisterInterval,
+      registeredIntervals,
+      resolveInterval,
+      tryResolveInterval,
+      isKnownInterval,
+      bucketStartOf,
+      nextBucketStart,
+      isTimeBucketed,
+      UnknownIntervalError,
     };
     for (const [name, value] of Object.entries(values)) {
       expect(value, `${name} is not exported from '@sstock/charts'`).toBeDefined();
@@ -448,11 +542,25 @@ describe('public export surface', () => {
  * the only thing that can catch it.
  */
 export type NewTypeSurface = [
-  LinkChart, LinkOptions, LinkMemberOptions, ResolvedLinkOptions,
-  LinkDataLayer, LinkMissingPolicy,
-  BarCacheOptions, BarCacheStore, BarCacheStats, CachedBars, CachedBarsRequest,
+  LinkChart,
+  LinkOptions,
+  LinkMemberOptions,
+  ResolvedLinkOptions,
+  LinkDataLayer,
+  LinkMissingPolicy,
+  BarCacheOptions,
+  BarCacheStore,
+  BarCacheStats,
+  CachedBars,
+  CachedBarsRequest,
   MaybePromise<number>,
-  IntervalDescriptor, Bucketing, IntervalBucketing, CalendarBucketing,
-  TickCountBucketing, VolumeBucketing, CalendarUnit, TickBarOptions,
+  IntervalDescriptor,
+  Bucketing,
+  IntervalBucketing,
+  CalendarBucketing,
+  TickCountBucketing,
+  VolumeBucketing,
+  CalendarUnit,
+  TickBarOptions,
   InvalidationLevel,
 ];

@@ -40,8 +40,8 @@ export function initGoTo(a) {
  */
 export function widerPeriod(interval, period, spanSec) {
   const held = PERIOD_DAYS[period] || 0;
-  const longer = periodsFor(interval).filter(p => PERIOD_DAYS[p] > held);
-  return longer.find(p => PERIOD_DAYS[p] * DAY >= spanSec) || longer[longer.length - 1] || null;
+  const longer = periodsFor(interval).filter((p) => PERIOD_DAYS[p] > held);
+  return longer.find((p) => PERIOD_DAYS[p] * DAY >= spanSec) || longer[longer.length - 1] || null;
 }
 
 /** One reach for the navigator: load `pane` again with a period reaching `time`. */
@@ -56,7 +56,7 @@ export async function loadPaneHistory(pane, time) {
   // a linked chart. The listeners go with the chart they were added to.
   const chart = pane === 2 ? app.chart2 : app.chart;
   const moved = () => navigatorFor(pane).cancel();
-  const offs = ['pan', 'zoom'].map(name => chart.on(name, moved));
+  const offs = ['pan', 'zoom'].map((name) => chart.on(name, moved));
   try {
     if (pane === 2) {
       app.p2.period = next;
@@ -86,7 +86,7 @@ function navigatorFor(pane) {
     navigator = new DateNavigator({
       // Read on every step: a load rebuilds the chart this pane shows.
       chart: () => (pane === 2 ? app.chart2 : app.chart),
-      loadHistory: time => loadPaneHistory(pane, time),
+      loadHistory: (time) => loadPaneHistory(pane, time),
     });
     navigators.set(pane, navigator);
   }
@@ -113,18 +113,31 @@ export function openGoTo(anchor, pending) {
   const navigator = navigatorFor(pane);
   panel?.close();
   let handle = null;
-  handle = openDateNavigation({ ...context, status: text => { el('status').textContent = text; } }, anchor, {
-    navigate: request => {
-      const run = { pane, target: request, result: navigator.goTo(request), anchor };
-      current = run;
-      void run.result.finally(() => { if (current === run) current = null; });
-      return run.result;
+  handle = openDateNavigation(
+    {
+      ...context,
+      status: (text) => {
+        el('status').textContent = text;
+      },
     },
-    // Dismissed while loading: the view must not jump after the user has moved on.
-    cancel: () => navigator.cancel(),
-    pending,
-    onClose: () => { if (panel === handle) panel = null; },
-  });
+    anchor,
+    {
+      navigate: (request) => {
+        const run = { pane, target: request, result: navigator.goTo(request), anchor };
+        current = run;
+        void run.result.finally(() => {
+          if (current === run) current = null;
+        });
+        return run.result;
+      },
+      // Dismissed while loading: the view must not jump after the user has moved on.
+      cancel: () => navigator.cancel(),
+      pending,
+      onClose: () => {
+        if (panel === handle) panel = null;
+      },
+    },
+  );
   panel = handle;
   return true;
 }

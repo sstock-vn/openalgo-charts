@@ -20,8 +20,11 @@ let warned = false;
 
 /** The page's storage when it can be reached at all; a privacy mode can refuse even that. */
 function pageStorage() {
-  try { return typeof localStorage === 'undefined' ? null : localStorage; }
-  catch (_) { return null; }
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch (_) {
+    return null;
+  }
 }
 
 /**
@@ -35,7 +38,8 @@ export function scopeDrawings(chart, draw, pane, prefer) {
   const storage = pageStorage();
   const store = storage ? webStorageDrawingStore(storage, `${DRAWINGS_PREFIX}${pane}:`) : memoryDrawingStore();
   return new InstrumentDrawings(chart, draw, {
-    store, prefer,
+    store,
+    prefer,
     // Said once: the drawings are still there for this session, and the next
     // change tries storage again, so a notice per drag would only be noise.
     onError: ({ operation, key }) => {

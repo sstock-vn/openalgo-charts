@@ -44,7 +44,7 @@ const WEEK = ['2026-02-02', '2026-02-03', '2026-02-04', '2026-02-05', '2026-02-0
 describe('future anchors without a session calendar', () => {
   it('a Friday-to-Monday gap between the last two daily bars does not set the spacing', () => {
     // Daily bars stamped at IST midnight, Monday to Friday, then the next Monday.
-    const times = [...WEEK, '2026-02-09'].map(date => ist(`${date}T00:00:00`));
+    const times = [...WEEK, '2026-02-09'].map((date) => ist(`${date}T00:00:00`));
     const d = layer(times);
     const n = times.length;
     // One bar past Monday is Tuesday, not Thursday.
@@ -67,7 +67,7 @@ describe('future anchors without a session calendar', () => {
 
   it('uses the recent median rather than one outlier when the data has few bars', () => {
     // Thursday, Friday, Monday: two gaps, one of them a weekend.
-    const times = ['2026-02-05', '2026-02-06', '2026-02-09'].map(date => ist(`${date}T00:00:00`));
+    const times = ['2026-02-05', '2026-02-06', '2026-02-09'].map((date) => ist(`${date}T00:00:00`));
     expect(layer(times).indexToTimeFloat(3)).toBe(ist('2026-02-10T00:00:00'));
   });
 
@@ -75,8 +75,7 @@ describe('future anchors without a session calendar', () => {
     // Friday then the whole next week: the first gap is the weekend. Only the
     // right edge changed; positions before the first loaded bar, and the linked
     // ranges built on them, read as they always have.
-    const times = ['2026-02-06', '2026-02-09', '2026-02-10', '2026-02-11', '2026-02-12', '2026-02-13']
-      .map(date => ist(`${date}T00:00:00`));
+    const times = ['2026-02-06', '2026-02-09', '2026-02-10', '2026-02-11', '2026-02-12', '2026-02-13'].map((date) => ist(`${date}T00:00:00`));
     const d = layer(times);
     expect(d.indexToTimeFloat(-1)).toBe(ist('2026-02-03T00:00:00'));
     expect(d.timeToIndexFloat(ist('2026-02-03T00:00:00'))).toBe(-1);
@@ -92,8 +91,8 @@ describe('future anchors without a session calendar', () => {
 });
 
 describe('future anchors with a session calendar', () => {
-  it('a Friday-to-Monday gap: the bar after Friday\'s close is Monday\'s open', () => {
-    const times = WEEK.flatMap(date => session(date));
+  it("a Friday-to-Monday gap: the bar after Friday's close is Monday's open", () => {
+    const times = WEEK.flatMap((date) => session(date));
     const d = layer(times, nse());
     const n = times.length;
     expect(d.indexToTimeFloat(n - 1)).toBe(ist('2026-02-06T15:25:00'));
@@ -106,8 +105,7 @@ describe('future anchors with a session calendar', () => {
   });
 
   it('a Friday-to-Monday gap on daily bars skips the weekend', () => {
-    const times = [...WEEK, '2026-02-09', '2026-02-10', '2026-02-11', '2026-02-12', '2026-02-13']
-      .map(date => ist(`${date}T00:00:00`));
+    const times = [...WEEK, '2026-02-09', '2026-02-10', '2026-02-11', '2026-02-12', '2026-02-13'].map((date) => ist(`${date}T00:00:00`));
     const d = layer(times, nse());
     const n = times.length;
     expect(d.indexToTimeFloat(n)).toBe(ist('2026-02-16T00:00:00'));
@@ -116,7 +114,7 @@ describe('future anchors with a session calendar', () => {
     expect(d.timeToIndexFloat(ist('2026-02-23T00:00:00'))).toBe(n + 5);
   });
 
-  it('an intraday overnight gap: the bar after the close is the next morning\'s open', () => {
+  it("an intraday overnight gap: the bar after the close is the next morning's open", () => {
     const times = [...session('2026-02-02'), ...session('2026-02-03')];
     const d = layer(times, nse());
     const n = times.length;
@@ -141,7 +139,7 @@ describe('future anchors with a session calendar', () => {
   it('skips a date the calendar closes', () => {
     // 2026-02-09 closed: Friday's close is followed by Tuesday's open.
     const calendar = new SessionCalendar({ timezone: 'Asia/Kolkata', sessions: ['0915-1530:23456'], exceptions: { '2026-02-09': [] } });
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     const d = layer(times, calendar);
     expect(d.indexToTimeFloat(times.length)).toBe(ist('2026-02-10T09:15:00'));
     // And a shortened day ends early.
@@ -162,17 +160,18 @@ describe('future anchors with a session calendar', () => {
     expect(d.indexToTimeFloat(times.length + 8)).toBe(utc('2026-02-04T09:00:00'));
   });
 
-  it('keeps a feed\'s clock-aligned first bar before a quarter-past open', () => {
+  it("keeps a feed's clock-aligned first bar before a quarter-past open", () => {
     // Hourly bars stamped on the hour, the first one 09:00 for a 09:15 open.
-    const times = ['2026-02-02', '2026-02-03'].flatMap(date =>
-      ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00'].map(h => ist(`${date}T${h}:00`)));
+    const times = ['2026-02-02', '2026-02-03'].flatMap((date) =>
+      ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00'].map((h) => ist(`${date}T${h}:00`)),
+    );
     const d = layer(times, nse());
     expect(d.indexToTimeFloat(times.length)).toBe(ist('2026-02-04T09:00:00'));
     expect(d.indexToTimeFloat(times.length + 1)).toBe(ist('2026-02-04T10:00:00'));
   });
 
   it('interpolates across the closed hours and round-trips', () => {
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     const d = layer(times, nse());
     const n = times.length;
     // Saturday noon lies inside the weekend, between Friday's last bar and Monday's first slot.
@@ -186,7 +185,7 @@ describe('future anchors with a session calendar', () => {
   });
 
   it('stays finite, monotonic and bounded in cost for far-future times', () => {
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     const d = layer(times, nse());
     const n = times.length;
     const started = performance.now();
@@ -212,7 +211,11 @@ describe('future anchors with a session calendar', () => {
   });
 
   it('never throws from a calendar that throws; the median answers instead', () => {
-    const broken: SessionCalendarSource = { sessionFrom: () => { throw new Error('boundary is absent'); } };
+    const broken: SessionCalendarSource = {
+      sessionFrom: () => {
+        throw new Error('boundary is absent');
+      },
+    };
     const times = [...session('2026-02-02'), ist('2026-02-03T09:15:00')];
     const d = layer(times, broken);
     expect(d.indexToTimeFloat(times.length)).toBe(ist('2026-02-03T09:20:00'));
@@ -220,7 +223,7 @@ describe('future anchors with a session calendar', () => {
   });
 
   it('follows a live append and a replaced calendar', () => {
-    const times = WEEK.flatMap(date => session(date, '09:15', '15:20'));
+    const times = WEEK.flatMap((date) => session(date, '09:15', '15:20'));
     const d = new DataLayer();
     const id = d.createSeries();
     d.setSeriesData(id, times.map(bar));
@@ -243,62 +246,90 @@ describe('future anchors when the windows of a day open off one bar grid', () =>
     new SessionCalendar({ timezone: 'UTC', sessions: ['0900-1130:23456', '1230-1500:23456'], ...(exceptions ? { exceptions } : {}) });
   const utc = (wall: string): number => Date.parse(`${wall}:00Z`) / 1000;
   const HOURS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00'];
-  const hourly = (dates: readonly string[], hours = HOURS): number[] =>
-    dates.flatMap(date => hours.map(h => utc(`${date}T${h}`)));
-  const ahead = (d: DataLayer, n: number, count: number): number[] =>
-    Array.from({ length: count }, (_, k) => d.indexToTimeFloat(n + k));
+  const hourly = (dates: readonly string[], hours = HOURS): number[] => dates.flatMap((date) => hours.map((h) => utc(`${date}T${h}`)));
+  const ahead = (d: DataLayer, n: number, count: number): number[] => Array.from({ length: count }, (_, k) => d.indexToTimeFloat(n + k));
 
   it('keeps every window on the clock when the last bar is in the afternoon', () => {
     const times = hourly(['2026-02-02', '2026-02-03']);
     const d = layer(times, lunch());
-    expect(ahead(d, times.length, 7)).toEqual(['2026-02-04T09:00', '2026-02-04T10:00', '2026-02-04T11:00',
-      '2026-02-04T12:00', '2026-02-04T13:00', '2026-02-04T14:00', '2026-02-05T09:00'].map(utc));
+    expect(ahead(d, times.length, 7)).toEqual(
+      [
+        '2026-02-04T09:00',
+        '2026-02-04T10:00',
+        '2026-02-04T11:00',
+        '2026-02-04T12:00',
+        '2026-02-04T13:00',
+        '2026-02-04T14:00',
+        '2026-02-05T09:00',
+      ].map(utc),
+    );
     for (const k of [0, 3, 6]) expect(d.timeToIndexFloat(d.indexToTimeFloat(times.length + k))).toBe(times.length + k);
   });
 
   it('keeps every window on the clock when the last bar is in the morning', () => {
     const times = [...hourly(['2026-02-02', '2026-02-03']), ...hourly(['2026-02-04'], ['09:00', '10:00', '11:00'])];
     const d = layer(times, lunch());
-    expect(ahead(d, times.length, 4)).toEqual(['2026-02-04T12:00', '2026-02-04T13:00', '2026-02-04T14:00',
-      '2026-02-05T09:00'].map(utc));
+    expect(ahead(d, times.length, 4)).toEqual(['2026-02-04T12:00', '2026-02-04T13:00', '2026-02-04T14:00', '2026-02-05T09:00'].map(utc));
   });
 
   it('keeps bars that start again at each opening on those openings', () => {
     // 12:30, not 12:00: this feed restarts its grid after lunch.
     const times = hourly(['2026-02-02', '2026-02-03'], ['09:00', '10:00', '11:00', '12:30', '13:30', '14:30']);
     const d = layer(times, lunch());
-    expect(ahead(d, times.length, 7)).toEqual(['2026-02-04T09:00', '2026-02-04T10:00', '2026-02-04T11:00',
-      '2026-02-04T12:30', '2026-02-04T13:30', '2026-02-04T14:30', '2026-02-05T09:00'].map(utc));
+    expect(ahead(d, times.length, 7)).toEqual(
+      [
+        '2026-02-04T09:00',
+        '2026-02-04T10:00',
+        '2026-02-04T11:00',
+        '2026-02-04T12:30',
+        '2026-02-04T13:30',
+        '2026-02-04T14:30',
+        '2026-02-05T09:00',
+      ].map(utc),
+    );
   });
 
-  it('keeps a half day\'s morning on the clock', () => {
+  it("keeps a half day's morning on the clock", () => {
     // Wednesday closes at 11:30.
     const times = hourly(['2026-02-02', '2026-02-03']);
     const d = layer(times, lunch({ '2026-02-04': ['0900-1130'] }));
-    expect(ahead(d, times.length, 4)).toEqual(['2026-02-04T09:00', '2026-02-04T10:00', '2026-02-04T11:00',
-      '2026-02-05T09:00'].map(utc));
+    expect(ahead(d, times.length, 4)).toEqual(['2026-02-04T09:00', '2026-02-04T10:00', '2026-02-04T11:00', '2026-02-05T09:00'].map(utc));
   });
 
-  it('a window whose opening no bar has shown keeps the last bar\'s offset', () => {
+  it("a window whose opening no bar has shown keeps the last bar's offset", () => {
     // US hours in New York, two-hour bars from each opening. The bars end
     // before the clocks change on 8 March, so Monday's opening is an hour
     // earlier in UTC than any the bars sat in, and still 09:30 in New York.
     const ny = new SessionCalendar({ timezone: 'America/New_York', sessions: ['0930-1600:23456'] });
     const et = (wall: string, offset: string): number => Date.parse(`${wall}:00${offset}`) / 1000;
-    const times = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06']
-      .flatMap(date => ['09:30', '11:30', '13:30', '15:30'].map(h => et(`${date}T${h}`, '-05:00')));
+    const times = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06'].flatMap((date) =>
+      ['09:30', '11:30', '13:30', '15:30'].map((h) => et(`${date}T${h}`, '-05:00')),
+    );
     const d = layer(times, ny);
-    expect(ahead(d, times.length, 5)).toEqual([et('2026-03-09T09:30', '-04:00'), et('2026-03-09T11:30', '-04:00'),
-      et('2026-03-09T13:30', '-04:00'), et('2026-03-09T15:30', '-04:00'), et('2026-03-10T09:30', '-04:00')]);
+    expect(ahead(d, times.length, 5)).toEqual([
+      et('2026-03-09T09:30', '-04:00'),
+      et('2026-03-09T11:30', '-04:00'),
+      et('2026-03-09T13:30', '-04:00'),
+      et('2026-03-09T15:30', '-04:00'),
+      et('2026-03-10T09:30', '-04:00'),
+    ]);
   });
 });
 
 describe('the calendar reaches the data layer', () => {
   const charts: Chart[] = [];
-  afterEach(() => { for (const c of charts.splice(0)) c.destroy(); });
+  afterEach(() => {
+    for (const c of charts.splice(0)) c.destroy();
+  });
   const cash = (): InstrumentMetadata => ({
-    symbol: 'CASH', exchange: 'NSE', timezone: 'Asia/Kolkata', priceTick: 0.05, pricePrecision: 2,
-    quantityStep: 1, intervals: ['5m', 'D'], calendar: { sessions: ['0915-1530:23456'] },
+    symbol: 'CASH',
+    exchange: 'NSE',
+    timezone: 'Asia/Kolkata',
+    priceTick: 0.05,
+    pricePrecision: 2,
+    quantityStep: 1,
+    intervals: ['5m', 'D'],
+    calendar: { sessions: ['0915-1530:23456'] },
   });
 
   it('Instrument.applyTo hands its calendar to the chart, and a pointer past the last bar reads its time', () => {
@@ -310,7 +341,7 @@ describe('the calendar reaches the data layer', () => {
     const instrument = new Instrument(cash());
     instrument.applyTo(chart, '5m');
     expect(chart.dataLayer.sessionCalendar).toBe(instrument);
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     series.setData(times.map(bar));
     const monday = ist('2026-02-09T09:25:00');
     const x = chart.timeToCoordinate(monday);
@@ -322,17 +353,37 @@ describe('the calendar reaches the data layer', () => {
   function idleChart(): { chart: Chart; flush: () => void } {
     const frames: (() => void)[] = [];
     const doc = fakeDocument();
-    const chart = new Chart(doc.createElement('div'), { document: doc, shortcuts: false, pixelRatio: () => 1,
-      raf: { schedule: (cb: () => void) => { frames.push(cb); return frames.length; }, cancel: () => {} } });
+    const chart = new Chart(doc.createElement('div'), {
+      document: doc,
+      shortcuts: false,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb: () => void) => {
+          frames.push(cb);
+          return frames.length;
+        },
+        cancel: () => {},
+      },
+    });
     charts.push(chart);
     chart.applySize(800, 600);
-    return { chart, flush: () => { while (frames.length) frames.shift()!(); } };
+    return {
+      chart,
+      flush: () => {
+        while (frames.length) frames.shift()!();
+      },
+    };
   }
 
   /** The x each paint gives a time, as a drawing anchored there would be placed. */
   function paintedAt(chart: Chart, time: number): number[] {
     const painted: number[] = [];
-    chart.addPrimitive({ zOrder: () => 'top', draw: (_ctx, rc) => { painted.push(rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(time))); } });
+    chart.addPrimitive({
+      zOrder: () => 'top',
+      draw: (_ctx, rc) => {
+        painted.push(rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(time)));
+      },
+    });
     return painted;
   }
 
@@ -370,7 +421,7 @@ describe('the calendar reaches the data layer', () => {
 
   it('SessionCalendar.applyTo repaints what an idle chart already shows past the last bar', () => {
     const { chart, flush } = idleChart();
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     chart.addSeries('candlestick').setData(times.map(bar));
     const monday = ist('2026-02-09T09:25:00');
     const painted = paintedAt(chart, monday);
@@ -387,7 +438,7 @@ describe('the calendar reaches the data layer', () => {
     const { chart, flush } = idleChart();
     const series = chart.addSeries('candlestick');
     new Instrument(cash()).applyTo(chart, '5m');
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     series.setData(times.map(bar));
     const tuesday = ist('2026-02-10T09:25:00');
     const painted = paintedAt(chart, tuesday);
@@ -402,7 +453,7 @@ describe('the calendar reaches the data layer', () => {
 
   it('chart.setSessionCalendar moves what an idle chart already shows past the last bar', () => {
     const { chart, flush } = idleChart();
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     chart.addSeries('candlestick').setData(times.map(bar));
     const monday = ist('2026-02-09T09:25:00');
     const painted = paintedAt(chart, monday);
@@ -426,7 +477,7 @@ describe('the calendar reaches the data layer', () => {
 
   it('dataLayer.setSessionCalendar stays the path that asks for no frame', () => {
     const { chart, flush } = idleChart();
-    const times = WEEK.flatMap(date => session(date));
+    const times = WEEK.flatMap((date) => session(date));
     chart.addSeries('candlestick').setData(times.map(bar));
     const painted = paintedAt(chart, ist('2026-02-09T09:25:00'));
     flush();

@@ -10,20 +10,77 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request makes the run for the older one pointless.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# The jobs do not wait for each other. The library builds in under a second, so
+# each job that needs dist/ builds its own.
+#
+# `unit` and `checks` together run what `bun run verify` runs, a step per gate,
+# so the run's page says which one failed. A gate added to one goes in the other.
 jobs:
-  test:
-    name: typecheck · unit · build · size
+  unit:
+    name: unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        # `shell: bash` adds pipefail: a failing suite fails its step through tee.
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      # Every suite runs even when an earlier one failed.
+      - name: Engine
+        run: bun run test 2>&1 | tee engine.log
+      - name: Reference demo
+        if: ${{ !cancelled() }}
+        run: bun run test:demo 2>&1 | tee demo.log
+      - name: Endurance harness
+        if: ${{ !cancelled() }}
+        run: bun run test:endurance 2>&1 | tee endurance.log
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          count() { sed 's/\x1b\[[0-9;]*m//g' "$1.log" | awk -v kind="$2" '$2 == kind && NF == 2 { n = $1 } END { print (n == "" ? "-" : n) }'; }
+          {
+            echo '| Suite | Passed | Failed |'
+            echo '| --- | ---: | ---: |'
+            for suite in engine demo endurance; do echo "| $suite | $(count $suite pass) | $(count $suite fail) |"; done
+            if grep -qh '(fail)' ./*.log; then
+              printf '\n**Failed**\n\n```\n'
+              sed 's/\x1b\[[0-9;]*m//g' ./*.log | grep '(fail)' | sort -u
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: format · lint · types · build · size
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run verify
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run check:cycles
+      - run: bun run check:unused-exports
+      - run: bun run build
+      - run: bun run check:dts
+      - run: bun run check:exports
+      - run: bun run check:compat
+      - run: bun run size
+      - run: bun run shake
       - name: Verify skill reference coverage
-        run: npm run skills:coverage
+        run: bun run skills:coverage
       - name: Indicator performance
         # The suite proves the numbers an indicator produces, never the cost of
         # producing them, so an algorithmic regression ships silently otherwise.
@@ -31,17 +88,17 @@ jobs:
         # means something structural changed, not that a runner was slow. The
         # tick path is an exact count: a burst of ticks between two frames
         # recomputes each indicator once, and anything else fails the step.
-        run: npm run bench
+        run: bun run bench
       - name: Render bench budgets match the docs
         # docs/performance-notes.md quotes the bench's budget table; a budget
         # tightened in one place and not the other fails here.
-        run: node scripts/check-render-bench-docs.mjs
+        run: bun scripts/check-render-bench-docs.mjs
       - name: Release benchmarks match the website page
         # website/pages/benchmarks.mdx quotes benchmarks/releases.json, the
-        # benchmark each release publishes (npm run bench:release).
-        run: node scripts/check-benchmark-page.mjs
+        # benchmark each release publishes (bun run bench:release).
+        run: bun scripts/check-benchmark-page.mjs
       - name: Verify NOTICE ships in the package
-        run: npm pack --dry-run 2>&1 | grep -q "NOTICE" || (echo "NOTICE missing from the npm package (add it to package.json files)" && exit 1)
+        run: bun pm pack --dry-run 2>&1 | grep -q "NOTICE" || (echo "NOTICE missing from the npm package (add it to package.json files)" && exit 1)
       - name: No third-party product names in source
         # The codebase is deliberately free of other vendors' product names, in
         # comments as well as identifiers. A port of a well-known formula
@@ -60,60 +117,48 @@ jobs:
             echo "Third-party product name found above. Describe the behaviour instead."
             exit 1
           fi
-      - name: Share the verified library build
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
-        with:
-          name: verified-dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 1
 
   docs:
     name: docs site build
-    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with:
-          name: verified-dist
-          path: dist/
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
       - name: Verify homepage market data handling
-        run: node --test scripts/check-btc-usd-feed.test.mjs
+        run: bun test ./scripts/check-btc-usd-feed.test.mjs
       - name: Generate current API reference
-        run: npx typedoc --out website/public/api
+        run: bun run docs --out website/public/api
       - name: Build the docs site (prebuild syncs the bundles)
         working-directory: website
         run: |
-          npm ci
-          npm run build
+          bun install --frozen-lockfile
+          bun run build
       - name: Verify depth, profiles and orderflow in a browser
         run: |
-          npx playwright install --with-deps chromium
-          node website/scripts/serve-preview.mjs 4174 &
+          bun run playwright install --with-deps chromium
+          bun website/scripts/serve-preview.mjs 4174 &
           website_preview_pid=$!
           trap 'kill "$website_preview_pid"' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:4174/openalgo-charts/docs/depth-of-market/ > /dev/null
-          node scripts/check-depth-demo.mjs
-          node scripts/check-profile-website.mjs
-          node scripts/check-navigation-website.mjs
-          node scripts/check-data-loading-website.mjs
-          node scripts/check-objects-website.mjs
-          node scripts/check-drawing-demo.mjs
+          bun scripts/check-depth-demo.mjs
+          bun scripts/check-profile-website.mjs
+          bun scripts/check-navigation-website.mjs
+          bun scripts/check-data-loading-website.mjs
+          bun scripts/check-objects-website.mjs
+          bun scripts/check-drawing-demo.mjs
           # Example data drawn from the random walk, responsive pages and the
           # API reference at phone width: the API page overflowed at 390 px
           # while this check was run by hand only.
-          node scripts/check-site-design.mjs
-          OAC_WEBSITE_BROWSERS=chromium node scripts/check-analysis-website.mjs
-          OAC_WEBSITE_BROWSERS=chromium node scripts/check-timeframes-website.mjs
-          OAC_WEBSITE_BROWSERS=chromium node scripts/check-alert-drag-website.mjs
-          OAC_WEBSITE_BROWSERS=chromium node scripts/check-table-website.mjs
-          OAC_WEBSITE_BROWSERS=chromium node scripts/check-alert-lifecycle-website.mjs
+          bun scripts/check-site-design.mjs
+          OAC_WEBSITE_BROWSERS=chromium bun scripts/check-analysis-website.mjs
+          OAC_WEBSITE_BROWSERS=chromium bun scripts/check-timeframes-website.mjs
+          OAC_WEBSITE_BROWSERS=chromium bun scripts/check-alert-drag-website.mjs
+          OAC_WEBSITE_BROWSERS=chromium bun scripts/check-table-website.mjs
+          OAC_WEBSITE_BROWSERS=chromium bun scripts/check-alert-lifecycle-website.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: failure()
         with:
@@ -123,29 +168,29 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: playwright smoke (real browser)
-    needs: test
+    name: playwright (real browsers, ${{ matrix.shard }} of 6)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           # The render-parity baseline is built from a release tag, so the
           # history and its tags have to be here.
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with:
-          name: verified-dist
-          path: dist/
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
       - name: Build the render-parity baseline from the latest release
         # render-parity.spec.ts compares this build's pixels with a release's
         # and skips itself when dist-baseline/ is absent, which on a fresh
-        # runner was every time. The baseline is the newest release tag this
-        # commit descends from. A change that is meant to move pixels sets
+        # runner was every time. The baseline is the newest vX.Y.Z tag by version:
+        # a release is tagged on its built commit on release/X.Y.Z, beside
+        # master, so no commit on master descends from one. A change that is meant to move pixels sets
         # PARITY_BASELINE_REF to the commit that paints them and says so in
         # its message; everything else has to match the release exactly. The
         # ref has to stay reachable from master after the merge (a squashed
@@ -156,18 +201,19 @@ jobs:
         env:
           PARITY_BASELINE_REF: ''
         run: |
-          ref="${PARITY_BASELINE_REF:-$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD)}"
+          ref="${PARITY_BASELINE_REF:-$(git tag --sort=-v:refname | grep -E '^v0\.[0-9]+\.[0-9]+$|^v[1-9][0-9]*\.[0-9]+\.[0-9]+$' | head -1)}"
           echo "render-parity baseline: $ref"
-          node scripts/build-baseline.mjs "$ref"
+          bun scripts/build-baseline.mjs "$ref"
           test -f dist-baseline/openalgo-charts.mjs
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run e2e
+      - run: bun run playwright install --with-deps chromium firefox webkit
+      - run: bun run e2e --shard=${{ matrix.shard }}/6
       - name: Verify compact panels in every browser
-        run: node scripts/check-compact-panels.mjs artifacts/compact-panels
+        if: matrix.shard == 1
+        run: bun scripts/check-compact-panels.mjs artifacts/compact-panels
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -176,7 +222,6 @@ jobs:
 
   bench:
     name: render bench (chromium)
-    needs: test
     runs-on: ubuntu-latest
     # The 200k-bar rows take minutes while a tick's cost grows with the whole
     # history; a regression that multiplies that should fail on its budget,
@@ -184,20 +229,16 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with:
-          name: verified-dist
-          path: dist/
-      - run: npx playwright install --with-deps chromium
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run playwright install --with-deps chromium
       - name: Frame budgets at 10k, 50k and 200k bars, canvas2d and WebGL
         # Its own job, so no other test shares the runner while frames are
         # timed. Chromium only: the budgets were measured there.
-        run: npm run bench:render -- --reporter=line
+        run: bun run bench:render --reporter=line
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         # Every sample of every row, pass or fail: the record the budgets are
         # tightened from. An empty directory means the bench never ran, which
@@ -217,23 +258,23 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
 
       # The published package has no runtime dependencies, so this must stay at
       # zero. It is a gate, not a report: anything that lands here reaches every
       # consumer. Development advisories are reviewed separately and are allowed
       # to be non-zero, because a vulnerable test runner does not ship.
       - name: runtime dependency audit (must be clean)
-        run: npm audit --omit=dev --audit-level=low
+        run: bun audit --prod --audit-level=low
 
       - name: development advisory report (informational)
-        run: npm audit || true
+        run: bun audit || true
 
       # An SBOM of what is actually published, not of the build tree.
+      # Bun has no such command; the runner's own npm does.
       - name: generate SBOM
         run: npm sbom --sbom-format cyclonedx --omit dev > sbom.cyclonedx.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4

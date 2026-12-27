@@ -16,32 +16,43 @@ beforeAll(() => {
   const g = globalThis as unknown as { window?: unknown };
   g.window ??= {};
 });
-const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5;
-  return { time: T0 + i * 60, open: c, high: c + 2, low: c - 2, close: c, volume: 10 };
-});
+const bars = (n: number): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5;
+    return { time: T0 + i * 60, open: c, high: c + 2, low: c - 2, close: c, volume: 10 };
+  });
 const charts: Chart[] = [];
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars(120));
   charts.push(chart);
   return chart;
 }
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 const line = (price: number) => ({
-  tool: 'horizontal-line', paneIndex: 0,
-  points: [{ time: T0 + 10 * 60, price }], style: {},
+  tool: 'horizontal-line',
+  paneIndex: 0,
+  points: [{ time: T0 + 10 * 60, price }],
+  style: {},
 });
 
 function changes(chart: Chart): DrawingChangeEvent[] {
   const out: DrawingChangeEvent[] = [];
-  chart.on('drawing:change', payload => out.push(payload as DrawingChangeEvent));
+  chart.on('drawing:change', (payload) => out.push(payload as DrawingChangeEvent));
   return out;
 }
 
@@ -53,8 +64,8 @@ describe('drawing history steps', () => {
     const a = draw.add(line(101));
     const b = draw.add(line(102));
     draw.update(a.id, { style: { color: '#ff0000' } });
-    const steps = seen.map(change => change.step);
-    expect(steps.every(step => typeof step === 'number')).toBe(true);
+    const steps = seen.map((change) => change.step);
+    expect(steps.every((step) => typeof step === 'number')).toBe(true);
     expect(new Set(steps).size).toBe(3);
     expect(draw.historySteps()).toEqual({ undo: steps, redo: [] });
 
@@ -77,7 +88,7 @@ describe('drawing history steps', () => {
     const mark = draw.add({ ...line(103), policy: { editable: false } });
     draw.update(mark.id, { style: { color: '#00ff00' } }, { force: true });
     draw.applyLinkedDrawing('linked', { ...line(104), id: 'linked', zIndex: 0, style: {} });
-    expect(seen.map(change => change.step)).toEqual([undefined, undefined, undefined]);
+    expect(seen.map((change) => change.step)).toEqual([undefined, undefined, undefined]);
     expect(draw.historySteps()).toEqual({ undo: [], redo: [] });
 
     draw.add(line(105));
@@ -96,12 +107,12 @@ describe('drawing history steps', () => {
     chart.emit('drag', { id: `draw:${d.id}`, time: T0 + 12 * 60, price: 104, paneIndex: 0 });
     expect(draw.cancelDrag()).toBe(true);
     expect(draw.historySteps().undo).toEqual(before);
-    expect(seen.some(change => change.step !== undefined)).toBe(false);
+    expect(seen.some((change) => change.step !== undefined)).toBe(false);
 
     chart.emit('drag', { id: `draw:${d.id}`, time: T0 + 10 * 60, price: 101, paneIndex: 0 });
     chart.emit('drag', { id: `draw:${d.id}`, time: T0 + 12 * 60, price: 104, paneIndex: 0 });
     chart.emit('drag:end', {});
-    const recorded = seen.filter(change => change.step !== undefined);
+    const recorded = seen.filter((change) => change.step !== undefined);
     expect(recorded).toHaveLength(1);
     expect(draw.historySteps().undo).toEqual([...before, recorded[0].step]);
   });
@@ -130,7 +141,7 @@ describe('drawing history steps', () => {
       return 7;
     });
     expect(out).toBe(7);
-    expect(seen.slice(count).map(change => change.step)).toEqual([undefined, undefined]);
+    expect(seen.slice(count).map((change) => change.step)).toEqual([undefined, undefined]);
     // Nothing was recorded, so nothing cleared the redo branch either.
     expect(draw.historySteps()).toEqual(branches);
     expect(draw.redo()).toBe(true);
@@ -166,7 +177,9 @@ describe('drawing history steps', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart, { historyLimit: 2 });
     const seen = changes(chart);
-    draw.add(line(101)); draw.add(line(102)); draw.add(line(103));
-    expect(draw.historySteps().undo).toEqual(seen.slice(1).map(change => change.step));
+    draw.add(line(101));
+    draw.add(line(102));
+    draw.add(line(103));
+    expect(draw.historySteps().undo).toEqual(seen.slice(1).map((change) => change.step));
   });
 });

@@ -10,7 +10,9 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const cleanup: Chart[] = [];
 const bar = (time: number, close = 99): Bar => ({ time, open: close, high: close, low: close, close });
-afterEach(() => { for (const chart of cleanup.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of cleanup.splice(0)) chart.destroy();
+});
 
 function setup(variant?: DataVariant) {
   const doc = fakeDocument();
@@ -22,14 +24,17 @@ function setup(variant?: DataVariant) {
   series.setData([bar(0), bar(300), bar(600)]);
   const alerts = new AlertController(chart);
   const fired: AlertTriggeredPayload[] = [];
-  chart.on('alert:triggered', payload => fired.push(payload as AlertTriggeredPayload));
+  chart.on('alert:triggered', (payload) => fired.push(payload as AlertTriggeredPayload));
   const switchTo = (next: DataVariant | undefined, bars: Bar[]) => {
     series.setData([]);
     publishDataContext(chart, { symbol: 'ONE', exchange: 'EX', interval: '5m', variant: next });
     series.setData(bars);
   };
-  const lines = () => chart.panes().flatMap(pane => [...pane.primitives()])
-    .filter((primitive): primitive is PriceLine => primitive instanceof PriceLine);
+  const lines = () =>
+    chart
+      .panes()
+      .flatMap((pane) => [...pane.primitives()])
+      .filter((primitive): primitive is PriceLine => primitive instanceof PriceLine);
   return { chart, series, alerts, fired, switchTo, lines };
 }
 
@@ -59,14 +64,14 @@ describe('alerts and data variants', () => {
     expect(fired).toEqual([]);
     expect(alerts.availability(alert.id)).toMatchObject({ available: false, reason: expect.stringContaining('data variant') });
     // A session does not change what a price means, so the level stays in view, paused.
-    expect(lines().map(line => line.price)).toEqual([100]);
+    expect(lines().map((line) => line.price)).toEqual([100]);
     expect(lines()[0].options().badge).toContain('Paused');
     // Back on its own series it resumes with the next close, without replaying the visit.
     switchTo({ session: 'extended' }, [bar(0), bar(300), bar(600)]);
     expect(alerts.availability(alert.id)).toMatchObject({ available: true });
     series.update(bar(600, 101));
     series.update(bar(900, 101));
-    expect(fired.map(event => [event.alertId, event.time])).toEqual([[alert.id, 600]]);
+    expect(fired.map((event) => [event.alertId, event.time])).toEqual([[alert.id, 600]]);
   });
 
   it('shows a fixed level only where its prices are quoted the same way', () => {
@@ -85,8 +90,10 @@ describe('alerts and data variants', () => {
 
   it('reads a variant from a saved document and refuses one it cannot name', () => {
     const record = (scope: unknown) => ({ version: 1, alerts: [{ id: 'a', source: { kind: 'price', price: 100 }, scope }] });
-    expect(parseAlertsDocument(record({ symbol: 'ONE', variant: { session: 'extended' } })).alerts[0].scope)
-      .toEqual({ symbol: 'ONE', variant: { session: 'extended' } });
+    expect(parseAlertsDocument(record({ symbol: 'ONE', variant: { session: 'extended' } })).alerts[0].scope).toEqual({
+      symbol: 'ONE',
+      variant: { session: 'extended' },
+    });
     expect(parseAlertsDocument(record({ symbol: 'ONE' })).alerts[0].scope).toEqual({ symbol: 'ONE' });
     for (const variant of [{ session: 'overnight' }, 'extended', { region: 'US' }]) {
       expect(() => parseAlertsDocument(record({ symbol: 'ONE', variant })), JSON.stringify(variant)).toThrow(/alert scope/);

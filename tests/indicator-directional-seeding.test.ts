@@ -7,26 +7,46 @@ import { fakeDocument } from './helpers/fake-dom';
 
 registerIndicator(ADX);
 const charts: Chart[] = [];
-afterEach(() => charts.splice(0).forEach(chart => chart.destroy()));
+afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 
 const bars = (rows: readonly (readonly [number, number, number])[]): Bar[] =>
   rows.map(([high, low, close], index) => ({
-    time: 1700000000 + index * 60, open: close, high, low, close, volume: 100,
+    time: 1700000000 + index * 60,
+    open: close,
+    high,
+    low,
+    close,
+    volume: 100,
   }));
-const ramp = (length: number, direction = 1): Bar[] => bars(
-  Array.from({ length }, (_, index) => {
-    const close = 40 + direction * index;
-    return [close + 1, close - 1, close] as const;
-  }),
-);
-const asymmetric = bars([[10, 8, 9], [12, 9, 11], [11, 7, 8], [13, 9, 12], [12, 10, 11]]);
+const ramp = (length: number, direction = 1): Bar[] =>
+  bars(
+    Array.from({ length }, (_, index) => {
+      const close = 40 + direction * index;
+      return [close + 1, close - 1, close] as const;
+    }),
+  );
+const asymmetric = bars([
+  [10, 8, 9],
+  [12, 9, 11],
+  [11, 7, 8],
+  [13, 9, 12],
+  [12, 10, 11],
+]);
 const expected = {
   plusDi: [null, null, 200 / 7, 600 / 17, 24],
   minusDi: [null, null, 200 / 7, 200 / 17, 8],
   adx: [null, null, null, 25, 37.5],
 };
-const interrupted = bars([[10, 8, 9], [12, 9, 11], [11, 7, 8], [13, 9, 12], [12, 10, 11],
-  [NaN, NaN, NaN], [15, 11, 14], [16, 12, 15]]);
+const interrupted = bars([
+  [10, 8, 9],
+  [12, 9, 11],
+  [11, 7, 8],
+  [13, 9, 12],
+  [12, 10, 11],
+  [NaN, NaN, NaN],
+  [15, 11, 14],
+  [16, 12, 15],
+]);
 const resumedPlus = (0.875 / 3.5625) * 100;
 const resumedMinus = (0.125 / 3.5625) * 100;
 const resumedDx = (Math.abs(resumedPlus - resumedMinus) / (resumedPlus + resumedMinus)) * 100;
@@ -53,7 +73,7 @@ describe('directional movement and range use the same seed window', () => {
     expectValues(ADX.calc(asymmetric, { period: 2, adxPeriod: 2 }, {}), expected);
   });
 
-  it.each([1, -1])('keeps unit movement over a two-unit range at fifty for direction %s', direction => {
+  it.each([1, -1])('keeps unit movement over a two-unit range at fifty for direction %s', (direction) => {
     const output = ADX.calc(ramp(9, direction), { period: 3, adxPeriod: 3 }, {});
     expectValues(output, {
       plusDi: [null, null, null, ...Array<number>(6).fill(direction === 1 ? 50 : 0)],
@@ -72,7 +92,14 @@ describe('directional movement and range use the same seed window', () => {
   });
 
   it('keeps period-one readings absent when their true range is zero', () => {
-    const data = bars([[10, 8, 9], [12, 9, 11], [11, 7, 8], [8, 8, 8], [14, 11, 13], [15, 13, 14]]);
+    const data = bars([
+      [10, 8, 9],
+      [12, 9, 11],
+      [11, 7, 8],
+      [8, 8, 8],
+      [14, 11, 13],
+      [15, 13, 14],
+    ]);
     expect(ADX.calc(data, { period: 1, adxPeriod: 2 }, {})).toEqual({
       plusDi: [null, (2 / 3) * 100, 0, null, 100, 50],
       minusDi: [null, 0, 50, null, 0, 0],
@@ -81,7 +108,14 @@ describe('directional movement and range use the same seed window', () => {
   });
 
   it('retains ADX through an undefined zero-range ratio before movement reverses', () => {
-    const data = bars([[10, 0, 5], [11, 1, 6], [10, 2, 6], [6, 6, 6], [12, 6, 9], [11, 5, 8]]);
+    const data = bars([
+      [10, 0, 5],
+      [11, 1, 6],
+      [10, 2, 6],
+      [6, 6, 6],
+      [12, 6, 9],
+      [11, 5, 8],
+    ]);
     // DX 100 and 0 seed ADX at 50. The flat bar contributes no ratio, so the
     // next DX 100 produces 75 rather than advancing the old zero a second time.
     expect(ADX.calc(data, { period: 1, adxPeriod: 2 }, {})).toEqual({
@@ -94,19 +128,29 @@ describe('directional movement and range use the same seed window', () => {
   it('leaves an entirely flat zero-range history absent', () => {
     const data = bars(Array.from({ length: 8 }, () => [10, 10, 10] as const));
     expectValues(ADX.calc(data, { period: 2, adxPeriod: 2 }, {}), {
-      plusDi: Array(8).fill(null), minusDi: Array(8).fill(null), adx: Array(8).fill(null),
+      plusDi: Array(8).fill(null),
+      minusDi: Array(8).fill(null),
+      adx: Array(8).fill(null),
     });
   });
 
   it('treats equally strong opposing movements as zero in both directions', () => {
-    const data = bars([[10, 8, 9], [12, 6, 9], [11, 7, 9], [13, 5, 9], [13, 5, 9], [14, 4, 9]]);
+    const data = bars([
+      [10, 8, 9],
+      [12, 6, 9],
+      [11, 7, 9],
+      [13, 5, 9],
+      [13, 5, 9],
+      [14, 4, 9],
+    ]);
     expectValues(ADX.calc(data, { period: 2, adxPeriod: 2 }, {}), {
-      plusDi: [null, null, 0, 0, 0, 0], minusDi: [null, null, 0, 0, 0, 0],
+      plusDi: [null, null, 0, 0, 0, 0],
+      minusDi: [null, null, 0, 0, 0, 0],
       adx: [null, null, null, 0, 0, 0],
     });
   });
 
-  it.each([1, -1])('retains smoothing state without emitting stale readings across missing OHLC for direction %s', direction => {
+  it.each([1, -1])('retains smoothing state without emitting stale readings across missing OHLC for direction %s', (direction) => {
     const data = ramp(9, direction);
     data[6] = { ...data[6], open: NaN, high: NaN, low: NaN, close: NaN };
     expect(ADX.calc(data, { period: 3, adxPeriod: 3 }, {})).toEqual({
@@ -116,20 +160,26 @@ describe('directional movement and range use the same seed window', () => {
     });
   });
 
-  it.each(['high', 'low', 'close', 'open'] as const)('uses only the current and previous observations needed after missing %s', key => {
+  it.each(['high', 'low', 'close', 'open'] as const)('uses only the current and previous observations needed after missing %s', (key) => {
     const data = ramp(9);
     data[6] = { ...data[6], [key]: NaN };
     const unavailable = key === 'open' ? [] : key === 'close' ? [7] : [6, 7];
     const output = ADX.calc(data, { period: 3, adxPeriod: 3 }, {});
     expect(output).toEqual({
-      plusDi: data.map((_, i) => i < 3 || unavailable.includes(i) ? null : 50),
-      minusDi: data.map((_, i) => i < 3 || unavailable.includes(i) ? null : 0),
-      adx: data.map((_, i) => i < 5 || unavailable.includes(i) ? null : 100),
+      plusDi: data.map((_, i) => (i < 3 || unavailable.includes(i) ? null : 50)),
+      minusDi: data.map((_, i) => (i < 3 || unavailable.includes(i) ? null : 0)),
+      adx: data.map((_, i) => (i < 5 || unavailable.includes(i) ? null : 100)),
     });
   });
 
   it('seeds movement independently when an initial missing close delays the range', () => {
-    const data = bars([[10, 8, NaN], [12, 10, 11], [16, 14, 15], [17, 15, 16], [20, 18, 19]]);
+    const data = bars([
+      [10, 8, NaN],
+      [12, 10, 11],
+      [16, 14, 15],
+      [17, 15, 16],
+      [20, 18, 19],
+    ]);
     // Movement seeds from 2 and 4 at bar 2, then becomes 2 and 5/2.
     // Range seeds from 5 and 2 at bar 3, then becomes 15/4.
     expect(ADX.calc(data, { period: 2, adxPeriod: 2 }, {})).toEqual({
@@ -140,7 +190,13 @@ describe('directional movement and range use the same seed window', () => {
   });
 
   it('waits for finite movement seeds after a missing initial extreme', () => {
-    const data = bars([[NaN, 8, 9], [12, 10, 11], [16, 14, 15], [17, 15, 16], [20, 18, 19]]);
+    const data = bars([
+      [NaN, 8, 9],
+      [12, 10, 11],
+      [16, 14, 15],
+      [17, 15, 16],
+      [20, 18, 19],
+    ]);
     // Range seeds to 4 at bar 2 and reaches 3 at bar 3; movement seeds later
     // from 4 and 1, with no fabricated zero for the missing previous high.
     expect(ADX.calc(data, { period: 2, adxPeriod: 2 }, {})).toEqual({
@@ -151,10 +207,16 @@ describe('directional movement and range use the same seed window', () => {
   });
 
   it('leaves an overflowed finite difference absent and resumes from retained states', () => {
-    const data = bars([[-1e308, -1e308, -1e308], [-1e308, -1e308, -1e308],
-      [1e308, 1e308, 1e308], [1e308, 5e307, 1e308], [1e308, 5e307, 1e308]]);
+    const data = bars([
+      [-1e308, -1e308, -1e308],
+      [-1e308, -1e308, -1e308],
+      [1e308, 1e308, 1e308],
+      [1e308, 5e307, 1e308],
+      [1e308, 5e307, 1e308],
+    ]);
     expect(ADX.calc(data, { period: 1, adxPeriod: 1 }, {})).toEqual({
-      plusDi: [null, null, null, 0, 0], minusDi: [null, null, null, 100, 0],
+      plusDi: [null, null, null, 0, 0],
+      minusDi: [null, null, null, 100, 0],
       adx: [null, null, null, 100, 0],
     });
   });
@@ -184,10 +246,18 @@ describe('directional movement and range use the same seed window', () => {
     const pending = new Map<number, () => void>();
     let handle = 0;
     const chart = new Chart(document.createElement('div'), {
-      document, timezone: 'Etc/UTC', pixelRatio: () => 1, shortcuts: false,
+      document,
+      timezone: 'Etc/UTC',
+      pixelRatio: () => 1,
+      shortcuts: false,
       raf: {
-        schedule: callback => { pending.set(++handle, callback); return handle; },
-        cancel: id => { pending.delete(id); },
+        schedule: (callback) => {
+          pending.set(++handle, callback);
+          return handle;
+        },
+        cancel: (id) => {
+          pending.delete(id);
+        },
       },
     });
     charts.push(chart);
@@ -217,7 +287,10 @@ describe('directional movement and range use the same seed window', () => {
   it('restores the recovered state after rewriting a native forming tail as missing', () => {
     const document = fakeDocument();
     const chart = new Chart(document.createElement('div'), {
-      document, timezone: 'Etc/UTC', pixelRatio: () => 1, shortcuts: false,
+      document,
+      timezone: 'Etc/UTC',
+      pixelRatio: () => 1,
+      shortcuts: false,
       raf: { schedule: () => 1, cancel: () => undefined },
     });
     charts.push(chart);

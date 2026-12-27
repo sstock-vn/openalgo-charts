@@ -1,13 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  NVI,
-  PVI,
-  PVT,
-  PVO,
-  MASS_INDEX,
-  ULCER_INDEX,
-  INDEX_INDICATORS,
-} from '../src/indicators/indices';
+import { NVI, PVI, PVT, PVO, MASS_INDEX, ULCER_INDEX, INDEX_INDICATORS } from '../src/indicators/indices';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor, IndicatorValues } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -62,7 +54,15 @@ describe('Negative Volume Index', () => {
   });
 
   it('never moves at all on a feed whose volume only rises', () => {
-    const out = NVI.calc(bars(40, (i) => 100 + i, (i) => 100 + i), defaults(NVI), {});
+    const out = NVI.calc(
+      bars(
+        40,
+        (i) => 100 + i,
+        (i) => 100 + i,
+      ),
+      defaults(NVI),
+      {},
+    );
     for (let i = 0; i < 40; i++) expect(out.nvi[i]).toBe(1000);
   });
 
@@ -99,7 +99,11 @@ describe('Positive Volume Index', () => {
   });
 
   it('takes every bar of a feed whose volume only rises', () => {
-    const data = bars(40, (i) => 100 * 1.01 ** i, (i) => 100 + i);
+    const data = bars(
+      40,
+      (i) => 100 * 1.01 ** i,
+      (i) => 100 + i,
+    );
     const out = PVI.calc(data, defaults(PVI), {});
     // Compounding one percent a bar from a base of 1000.
     for (let i = 0; i < 40; i++) expect(out.pvi[i] as number).toBeCloseTo(1000 * 1.01 ** i, 6);
@@ -124,7 +128,15 @@ describe('Price Volume Trend', () => {
   });
 
   it('is 0 on a flat series no matter how much traded', () => {
-    const out = PVT.calc(bars(40, () => 100, (i) => 1000 * (i + 1)), defaults(PVT), {});
+    const out = PVT.calc(
+      bars(
+        40,
+        () => 100,
+        (i) => 1000 * (i + 1),
+      ),
+      defaults(PVT),
+      {},
+    );
     for (let i = 0; i < 40; i++) expect(out.pvt[i]).toBe(0);
   });
 
@@ -248,14 +260,26 @@ describe('Mass Index', () => {
 describe('Ulcer Index', () => {
   it('is exactly 0 on a monotonically rising series', () => {
     // Every bar is its own window high, so there is no drawdown to square.
-    const out = ULCER_INDEX.calc(bars(60, (i) => 100 + i, () => 500), defaults(ULCER_INDEX), {});
+    const out = ULCER_INDEX.calc(
+      bars(
+        60,
+        (i) => 100 + i,
+        () => 500,
+      ),
+      defaults(ULCER_INDEX),
+      {},
+    );
     for (let i = 26; i < 60; i++) expect(out.ui[i]).toBe(0);
   });
 
   it('is the root mean square of the percentage drawdowns in the window', () => {
     // Length 2 over closes 100, 90, 80: the drawdowns from the rolling high are
     // -10 and -100/9 percent, and the reading is the RMS of the pair.
-    const data = bars(3, (i) => 100 - 10 * i, () => 500);
+    const data = bars(
+      3,
+      (i) => 100 - 10 * i,
+      () => 500,
+    );
     const out = ULCER_INDEX.calc(data, { ...defaults(ULCER_INDEX), length: 2 }, {});
     expect(out.ui[0]).toBeNull();
     expect(out.ui[1]).toBeNull();
@@ -322,9 +346,7 @@ describe('indices descriptors', () => {
   });
 
   it('carries the six expected ids in picker order', () => {
-    expect(INDEX_INDICATORS.map((d) => d.id)).toEqual([
-      'nvi', 'pvi', 'pvt', 'pvo', 'mass-index', 'ulcer-index',
-    ]);
+    expect(INDEX_INDICATORS.map((d) => d.id)).toEqual(['nvi', 'pvi', 'pvt', 'pvo', 'mass-index', 'ulcer-index']);
   });
 
   it('groups the two volatility studies apart from the volume ones', () => {
@@ -355,8 +377,7 @@ describe('indices descriptors', () => {
 const FAMILY = ['averages', 'strength', 'ranges', 'signals', 'indices'] as const;
 
 type GlobbedModules = Record<string, () => Promise<Record<string, unknown>>>;
-const found = (import.meta as unknown as { glob(pattern: string): GlobbedModules })
-  .glob('../src/indicators/*.ts');
+const found = (import.meta as unknown as { glob(pattern: string): GlobbedModules }).glob('../src/indicators/*.ts');
 
 const present: { name: string; descriptors: readonly IndicatorDescriptor[] }[] = [];
 const absent: string[] = [];

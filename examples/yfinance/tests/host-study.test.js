@@ -15,12 +15,22 @@ afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 function mount() {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1, shortcuts: false, raf: { schedule: () => 0 },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: { schedule: () => 0 },
   });
   chart.applySize(800, 600);
-  chart.addSeries('candlestick').setData(Array.from({ length: 40 }, (_, i) => ({
-    time: 1700000000 + i * 60, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 100,
-  })));
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 40 }, (_, i) => ({
+      time: 1700000000 + i * 60,
+      open: 100 + i,
+      high: 102 + i,
+      low: 99 + i,
+      close: 101 + i,
+      volume: 100,
+    })),
+  );
   charts.push(chart);
   return chart;
 }

@@ -58,33 +58,65 @@ export function createAlertUi(container: HTMLElement, options: AlertUiOptions): 
     options.onOpenChange?.(open);
   }
   const ctx: WidgetContext = {
-    chart: options.chart, draw: options.draw, alerts: options.alerts, root, document: doc,
-    get theme() { return theme; }, get chartTheme() { return chartTheme; },
-    keymap: new Keymap(), bus: new WidgetBus(), storage: new WidgetStorage('alert-ui', null),
-    locale: options.locale, translate: options.translate, tips, overlays,
+    chart: options.chart,
+    draw: options.draw,
+    alerts: options.alerts,
+    root,
+    document: doc,
+    get theme() {
+      return theme;
+    },
+    get chartTheme() {
+      return chartTheme;
+    },
+    keymap: new Keymap(),
+    bus: new WidgetBus(),
+    storage: new WidgetStorage('alert-ui', null),
+    locale: options.locale,
+    translate: options.translate,
+    tips,
+    overlays,
     toast: (message, kind) => toasts.toast(message, kind),
-    status: (message, kind) => { toasts.toast(message, kind); },
+    status: (message, kind) => {
+      toasts.toast(message, kind);
+    },
     symbol: () => ({ symbol: options.chart.getDataContext()?.symbol ?? '', exchange: options.chart.getDataContext()?.exchange ?? '' }),
     interval: () => options.chart.getDataContext()?.interval ?? '',
     openOverlay: (element, opts) => {
-      const close = overlays.open(element, { ...opts, onClose: () => { opts?.onClose?.(); announce(); } });
+      const close = overlays.open(element, {
+        ...opts,
+        onClose: () => {
+          opts?.onClose?.();
+          announce();
+        },
+      });
       announce();
       return close;
     },
   };
   // Text fields and buttons must not bubble ordinary trading shortcuts to the host.
-  const stopKeys = (event: KeyboardEvent): void => { event.stopPropagation(); };
+  const stopKeys = (event: KeyboardEvent): void => {
+    event.stopPropagation();
+  };
   root.addEventListener('keydown', stopKeys);
   const offDestroy = options.chart.on('destroy', () => ui.destroy());
   const ui: AlertUi = {
-    root, context: ctx,
-    openList: anchor => {
+    root,
+    context: ctx,
+    openList: (anchor) => {
       if (destroyed) return false;
-      if (list?.isOpen()) { list.el.focus(); return true; }
-      list = mountAlertsPanel(ctx, anchor, { onClose: () => { list = null; } });
+      if (list?.isOpen()) {
+        list.el.focus();
+        return true;
+      }
+      list = mountAlertsPanel(ctx, anchor, {
+        onClose: () => {
+          list = null;
+        },
+      });
       return true;
     },
-    openEditor: editorOptions => {
+    openEditor: (editorOptions) => {
       if (destroyed) return false;
       mountAlertEditor(ctx, undefined, editorOptions);
       return true;
@@ -102,7 +134,11 @@ export function createAlertUi(container: HTMLElement, options: AlertUiOptions): 
       if (destroyed) return;
       destroyed = true;
       offDestroy();
-      overlays.destroy(); tips.destroy(); toasts.destroy(); ctx.keymap.destroy(); ctx.bus.clear();
+      overlays.destroy();
+      tips.destroy();
+      toasts.destroy();
+      ctx.keymap.destroy();
+      ctx.bus.clear();
       root.removeEventListener('keydown', stopKeys);
       root.remove();
     },

@@ -13,13 +13,23 @@ import { IndicatorFill, type FillPoint, type IndicatorFillOptions } from '../src
 import type { PrimitiveRenderContext } from '../src/primitives/primitive';
 import { makeCtx, type RecordingContext } from './helpers/fake-ctx';
 
-const WIDTH = 400, HEIGHT = 500;
+const WIDTH = 400,
+  HEIGHT = 500;
 
 /** A render context whose time scale shows `from..to` across the plot; `projections` counts index-to-x calls. */
 function context(from: number, to: number, shown = { from, to }): PrimitiveRenderContext & { projections: number } {
   const rc = {
-    projections: 0, dpr: 1, plotWidth: WIDTH, plotHeight: HEIGHT,
-    timeScale: { indexToX: (i: number) => { rc.projections++; return (i - from) * WIDTH / (to - from); }, visibleRange: () => shown },
+    projections: 0,
+    dpr: 1,
+    plotWidth: WIDTH,
+    plotHeight: HEIGHT,
+    timeScale: {
+      indexToX: (i: number) => {
+        rc.projections++;
+        return ((i - from) * WIDTH) / (to - from);
+      },
+      visibleRange: () => shown,
+    },
     priceScale: { priceToY: (v: number) => (100 - v) * 5 },
   };
   return rc as unknown as PrimitiveRenderContext & { projections: number };
@@ -47,11 +57,16 @@ describe('IndicatorFill on a long history', () => {
     const fill = new IndicatorFill({ colorUp: 'red', colorDown: 'blue', gradient: { topColor: '#fff', bottomColor: '#000' } });
     const points: FillPoint[] = Array.from({ length: 1000 }, (_, index) => ({ index, a: index === 0 ? 90 : 55, b: index === 0 ? 10 : 50 }));
     fill.setPoints(points);
-    const gradientAt = (rec: RecordingContext): number[] => rec.ops.find(op => op.type === 'createLinearGradient')!.args;
+    const gradientAt = (rec: RecordingContext): number[] => rec.ops.find((op) => op.type === 'createLinearGradient')!.args;
     // The extremes sit at bar 0, far out of view, and still anchor the stops.
     expect(gradientAt(paint(fill, context(900, 999)))).toEqual([0, (100 - 90) * 5, 0, (100 - 10) * 5]);
     let reads = 0;
-    const counted = new Proxy(points[0]!, { get: (target, key) => { if (key === 'a') reads++; return target[key as keyof FillPoint]; } });
+    const counted = new Proxy(points[0]!, {
+      get: (target, key) => {
+        if (key === 'a') reads++;
+        return target[key as keyof FillPoint];
+      },
+    });
     fill.setPoints([counted, ...points.slice(1)]);
     paint(fill, context(900, 999));
     paint(fill, context(900, 999));
@@ -74,22 +89,30 @@ function polygons(rec: RecordingContext): { points: [number, number][]; style: s
 function inside(poly: readonly [number, number][], x: number, y: number): boolean {
   let hit = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i]!, [xj, yj] = poly[j]!;
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+    const [xi, yi] = poly[i]!,
+      [xj, yj] = poly[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
   }
   return hit;
 }
 
 /** What paints each sample point of the plot, in paint order: the picture a clip to the plot leaves. */
 function coverage(rec: RecordingContext): string[] {
-  const polys = polygons(rec), out: string[] = [];
+  const polys = polygons(rec),
+    out: string[] = [];
   for (let x = 0.37; x < WIDTH; x += 3.1) {
-    for (let y = 0.41; y < HEIGHT; y += 4.3) out.push(polys.filter(p => inside(p.points, x, y)).map(p => p.style).join(','));
+    for (let y = 0.41; y < HEIGHT; y += 4.3)
+      out.push(
+        polys
+          .filter((p) => inside(p.points, x, y))
+          .map((p) => p.style)
+          .join(','),
+      );
   }
   return out;
 }
 
-const gradients = (rec: RecordingContext): string[] => rec.ops.filter(op => op.type === 'createLinearGradient').map(op => op.args.join(' '));
+const gradients = (rec: RecordingContext): string[] => rec.ops.filter((op) => op.type === 'createLinearGradient').map((op) => op.args.join(' '));
 
 describe('IndicatorFill culled to the view', () => {
   // Crossings, a gap, a run in its own colour and a run with its own gradient.
@@ -106,7 +129,17 @@ describe('IndicatorFill culled to the view', () => {
   ];
   // Mid run, across a gap, across the colour and gradient changes, the whole
   // band, past either end, and a view narrower than one bar.
-  const views: [number, number][] = [[10.3, 25.7], [18.6, 23.4], [28.5, 41.2], [44.9, 58.1], [0, 59], [-5, 3], [57, 70], [12.2, 12.8], [7, 8]];
+  const views: [number, number][] = [
+    [10.3, 25.7],
+    [18.6, 23.4],
+    [28.5, 41.2],
+    [44.9, 58.1],
+    [0, 59],
+    [-5, 3],
+    [57, 70],
+    [12.2, 12.8],
+    [7, 8],
+  ];
 
   for (const [k, option] of options.entries()) {
     for (const [from, to] of views) {

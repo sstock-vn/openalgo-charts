@@ -39,8 +39,18 @@ export type MpColorMode = 'period' | 'valueArea' | 'count' | 'volume' | 'uniform
 
 /** Default period palette: 12 hues that stay distinct on a dark background. */
 export const TPO_PERIOD_COLORS: readonly string[] = [
-  '#e05555', '#e08a3c', '#d9c341', '#8cc44a', '#3fb96b', '#38b2a3',
-  '#3b9fd1', '#5a7fe0', '#8a68d9', '#c05fc4', '#d1508f', '#9b7b5a',
+  '#e05555',
+  '#e08a3c',
+  '#d9c341',
+  '#8cc44a',
+  '#3fb96b',
+  '#38b2a3',
+  '#3b9fd1',
+  '#5a7fe0',
+  '#8a68d9',
+  '#c05fc4',
+  '#d1508f',
+  '#9b7b5a',
 ];
 
 export interface MarketProfilePrimitiveOptions {
@@ -178,17 +188,17 @@ export const DEFAULT_MARKET_PROFILE_PRIMITIVE_OPTIONS: MarketProfilePrimitiveOpt
 };
 
 const DAY_TYPE_TEXT: Record<string, string> = {
-  'normal': 'Normal',
+  normal: 'Normal',
   'normal-variation': 'Normal Var',
-  'trend': 'Trend',
+  trend: 'Trend',
   'double-distribution': 'Double Dist',
-  'neutral': 'Neutral',
+  neutral: 'Neutral',
 };
 const OPEN_TYPE_TEXT: Record<string, string> = {
-  'drive': 'Open-Drive',
+  drive: 'Open-Drive',
   'test-drive': 'Open-Test-Drive',
   'rejection-reverse': 'Open-Rej-Rev',
-  'auction': 'Open-Auction',
+  auction: 'Open-Auction',
 };
 
 /** Hover payload for a TPO row, for a host-drawn tooltip. */
@@ -217,10 +227,18 @@ export class MarketProfile implements IPrimitive {
     this._opts = { ...DEFAULT_MARKET_PROFILE_PRIMITIVE_OPTIONS, ...opts };
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return this._opts.zOrder; }
-  public options(): MarketProfilePrimitiveOptions { return this._opts; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return this._opts.zOrder;
+  }
+  public options(): MarketProfilePrimitiveOptions {
+    return this._opts;
+  }
 
   public autoscaleInfo(): { min: number; max: number } | null {
     return this._result === null ? null : sessionsPriceRange(this._result.sessions);
@@ -283,7 +301,10 @@ export class MarketProfile implements IPrimitive {
     let best = Infinity;
     for (const l of s.levels) {
       const d = Math.abs(ctx.priceScale.priceToY(l.price) - y);
-      if (d < best && d <= Math.max(4, this._rowH)) { best = d; level = l; }
+      if (d < best && d <= Math.max(4, this._rowH)) {
+        best = d;
+        level = l;
+      }
     }
     if (level === null) return null;
     return {
@@ -350,13 +371,7 @@ export class MarketProfile implements IPrimitive {
    * Kept as one method on purpose: per-layer methods cost bytes in the tier,
    * since method names and the fields they would share survive minification.
    */
-  private _drawSession(
-    ctx: CanvasRenderingContext2D,
-    rc: PrimitiveRenderContext,
-    s: MarketProfileSessionResult,
-    row: number,
-    index: number,
-  ): void {
+  private _drawSession(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, s: MarketProfileSessionResult, row: number, index: number): void {
     const o = this._opts;
     const dpr = rc.dpr;
     const compact = o.blockDisplay === 'compact';
@@ -376,9 +391,7 @@ export class MarketProfile implements IPrimitive {
     this._rowH = rowH / dpr;
     const smallText = compact && rowH < 12 * dpr;
     const textHeight = Math.floor(Math.min(rowH, o.font * dpr) + 1e-7);
-    const lw = smallText
-      ? Math.max(1, Math.min(Math.round(o.letterWidth * dpr), 4 * Math.max(1, Math.floor(textHeight / 5))))
-      : o.letterWidth * dpr;
+    const lw = smallText ? Math.max(1, Math.min(Math.round(o.letterWidth * dpr), 4 * Math.max(1, Math.floor(textHeight / 5)))) : o.letterWidth * dpr;
     // Keep the open glyph inside the session, including at the left plot edge.
     if (o.showSessionOpen) x0 += lw + 3 * dpr;
     const lastPrice = o.showLastPrice && index === (this._result as MarketProfileResult).sessions.length - 1;
@@ -421,8 +434,7 @@ export class MarketProfile implements IPrimitive {
       if (compact && (y + rowH / 2 < 0 || y - rowH / 2 > rc.plotHeight * dpr)) continue;
       const inVa = l.price <= s.vah && l.price >= s.val;
       const dim = inVa ? 1 : o.outsideVaOpacity;
-      const heat = o.colorMode === 'count' ? l.count / maxCount
-        : o.colorMode === 'volume' ? (maxVol > 0 ? l.volume / maxVol : 1) : 1;
+      const heat = o.colorMode === 'count' ? l.count / maxCount : o.colorMode === 'volume' ? (maxVol > 0 ? l.volume / maxVol : 1) : 1;
       const baseAlpha = o.opacity * dim * (heatMode ? 0.3 + 0.7 * heat : 1);
 
       for (let j = 0; j < l.periods.length; j++) {
@@ -441,8 +453,7 @@ export class MarketProfile implements IPrimitive {
         if (alpha > 0) {
           // Letters ride on top: dark ink on a filled block, the period colour
           // when the letter is the only thing being drawn.
-          ctx.globalAlpha = compact ? o.opacity * (heatMode ? 0.3 + 0.7 * heat : 1)
-            : alpha * (drawBlock ? 0.95 : baseAlpha);
+          ctx.globalAlpha = compact ? o.opacity * (heatMode ? 0.3 + 0.7 * heat : 1) : alpha * (drawBlock ? 0.95 : baseAlpha);
           ctx.fillStyle = drawBlock ? '#12151c' : color;
           if (smallText) {
             if (!drawCompactText(ctx, l.letters[j] ?? '', bx + lw / 2, y, textHeight, lw - 1)) {
@@ -451,8 +462,7 @@ export class MarketProfile implements IPrimitive {
               ctx.fillRect(Math.round(bx), Math.round(y), Math.max(1, Math.floor(lw - 1)), 1);
             }
           } else {
-            ctx.fillText(l.letters[j] ?? '', compact ? Math.round(bx + lw / 2) : bx + lw / 2,
-              compact ? Math.round(y) : y);
+            ctx.fillText(l.letters[j] ?? '', compact ? Math.round(bx + lw / 2) : bx + lw / 2, compact ? Math.round(y) : y);
           }
         }
       }
@@ -507,9 +517,12 @@ export class MarketProfile implements IPrimitive {
       ctx.strokeStyle = o.ibColor;
       ctx.lineWidth = Math.max(1, Math.round(1.5 * dpr));
       ctx.beginPath();
-      ctx.moveTo(xb, yH); ctx.lineTo(xb, yL);
-      ctx.moveTo(xb, yH); ctx.lineTo(xb + 5 * dpr, yH);
-      ctx.moveTo(xb, yL); ctx.lineTo(xb + 5 * dpr, yL);
+      ctx.moveTo(xb, yH);
+      ctx.lineTo(xb, yL);
+      ctx.moveTo(xb, yH);
+      ctx.lineTo(xb + 5 * dpr, yH);
+      ctx.moveTo(xb, yL);
+      ctx.lineTo(xb + 5 * dpr, yL);
       ctx.stroke();
     }
 
@@ -548,8 +561,7 @@ export class MarketProfile implements IPrimitive {
     // Markers remain above reference lines and other profile decorations.
     const result = this._result as MarketProfileResult;
     if (o.showSessionOpen) {
-      this._drawPriceMarker(ctx, rc, 'o', x0 - lw / 2 - 3 * dpr,
-        yOf(rowOf(s.open, result.options)), rowH, o.sessionOpenColor);
+      this._drawPriceMarker(ctx, rc, 'o', x0 - lw / 2 - 3 * dpr, yOf(rowOf(s.open, result.options)), rowH, o.sessionOpenColor);
     }
     if (lastPrice && visibleSession) {
       const price = rowOf(s.close, result.options);
@@ -581,8 +593,13 @@ export class MarketProfile implements IPrimitive {
   }
 
   private _drawPriceMarker(
-    ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext,
-    text: string, x: number, y: number, rowH: number, color: string,
+    ctx: CanvasRenderingContext2D,
+    rc: PrimitiveRenderContext,
+    text: string,
+    x: number,
+    y: number,
+    rowH: number,
+    color: string,
   ): void {
     const height = Math.max(5, Math.min(rowH, this._opts.font * rc.dpr));
     ctx.save();
@@ -660,7 +677,12 @@ export class MarketProfile implements IPrimitive {
       if (idx === undefined) continue;
       const x = rc.timeScale.indexToX(idx) * dpr;
       const y = Math.round(rc.priceScale.priceToY(d[key]) * dpr) + 0.5;
-      if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+      if (!started) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
     }
     if (started) ctx.stroke();
     ctx.restore();

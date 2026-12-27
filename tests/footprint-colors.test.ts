@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { footprintTextColor, readableTextColor, type FootprintTextColorMode } from '../src/profile/footprint-colors';
 
 const base = {
-  mode: 'contrast' as FootprintTextColorMode, side: 'ask' as const,
-  bidVol: 1, askVol: 3, peak: 4, hot: false,
-  neutral: '#ffffff', buy: '#80ff80', sell: '#ffaaaa', background: '#000000',
+  mode: 'contrast' as FootprintTextColorMode,
+  side: 'ask' as const,
+  bidVol: 1,
+  askVol: 3,
+  peak: 4,
+  hot: false,
+  neutral: '#ffffff',
+  buy: '#80ff80',
+  sell: '#ffaaaa',
+  background: '#000000',
 };
 
 // Independent WCAG sRGB reference; deliberately does not reuse production helpers.
@@ -13,14 +20,19 @@ function channels(color: string): number[] {
     const hex = color.length === 4 ? [...color.slice(1)].map((c) => c + c).join('') : color.slice(1);
     return [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
   }
-  return color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+  return color
+    .match(/[\d.]+/g)!
+    .slice(0, 3)
+    .map(Number);
 }
 function contrast(a: string, b: string): number {
-  const luminance = (color: string): number => channels(color).reduce((sum, channel, i) => {
-    const c = channel / 255;
-    return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  }, 0);
-  const left = luminance(a), right = luminance(b);
+  const luminance = (color: string): number =>
+    channels(color).reduce((sum, channel, i) => {
+      const c = channel / 255;
+      return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  const left = luminance(a),
+    right = luminance(b);
   return (Math.max(left, right) + 0.05) / (Math.min(left, right) + 0.05);
 }
 
@@ -73,7 +85,8 @@ describe('footprint text coloring methods', () => {
   });
 
   it.each<FootprintTextColorMode>(['contrast', 'side', 'delta', 'dominant', 'imbalance', 'volume'])(
-    'enforces readable text after selecting %s mode', (mode) => {
+    'enforces readable text after selecting %s mode',
+    (mode) => {
       const output = footprintTextColor({ ...base, mode, hot: true, background: '#ffffff' });
       expect(contrast(output, '#ffffff')).toBeGreaterThanOrEqual(4.5);
     },
@@ -82,16 +95,23 @@ describe('footprint text coloring methods', () => {
 
 describe('readable footprint text colors', () => {
   it.each([
-    ['#ffffff', '#000000'], ['#000', '#fff'], ['rgb(0, 128, 0)', '#ffffff'],
+    ['#ffffff', '#000000'],
+    ['#000', '#fff'],
+    ['rgb(0, 128, 0)', '#ffffff'],
   ])('preserves an already readable palette %s on %s', (preferred, background) => {
     expect(readableTextColor(preferred, background)).toBe(preferred);
   });
 
   it.each([
-    ['#ffffff', '#ffffff'], ['#000000', '#000000'],
-    ['#777777', '#808080'], ['#661111', '#101010'],
-    ['#80ff80', '#ffffff'], ['#ffaaaa', '#ffffff'],
-    ['#ff6600', '#00ff00'], ['#00eeff', '#ffff00'], ['#00ffff', '#00ffff'],
+    ['#ffffff', '#ffffff'],
+    ['#000000', '#000000'],
+    ['#777777', '#808080'],
+    ['#661111', '#101010'],
+    ['#80ff80', '#ffffff'],
+    ['#ffaaaa', '#ffffff'],
+    ['#ff6600', '#00ff00'],
+    ['#00eeff', '#ffff00'],
+    ['#00ffff', '#00ffff'],
   ])('reaches WCAG AA contrast for %s on %s', (preferred, background) => {
     expect(contrast(readableTextColor(preferred, background), background)).toBeGreaterThanOrEqual(4.5);
   });
@@ -115,7 +135,7 @@ describe('readable footprint text colors', () => {
   });
 
   // rgb() accepts any channel, and a canvas paints one above 255 as 255.
-  it.each(['#555555', '#80ff80', '#ffffff', 'rgb(0,300,0)'])('reads a channel above 255 as the 255 it paints, for %s', preferred => {
+  it.each(['#555555', '#80ff80', '#ffffff', 'rgb(0,300,0)'])('reads a channel above 255 as the 255 it paints, for %s', (preferred) => {
     expect(readableTextColor(preferred, 'rgb(300,0,0)')).toBe(readableTextColor(preferred, 'rgb(255,0,0)'));
     expect(readableTextColor(preferred, 'rgb(0,0,999)')).toBe(readableTextColor(preferred, 'rgb(0,0,255)'));
   });

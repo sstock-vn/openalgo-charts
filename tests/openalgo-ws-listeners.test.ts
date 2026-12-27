@@ -11,29 +11,47 @@ import { OpenAlgoWsFeed, type LtpEvent } from '../src/feed/openalgo-ws';
 
 function socket() {
   const s = {
-    sent: [] as string[], closed: 0, readyState: 1,
-    onopen: null as (() => void) | null, onclose: null as (() => void) | null, onerror: null as (() => void) | null,
+    sent: [] as string[],
+    closed: 0,
+    readyState: 1,
+    onopen: null as (() => void) | null,
+    onclose: null as (() => void) | null,
+    onerror: null as (() => void) | null,
     onmessage: null as ((e: { data: string }) => void) | null,
-    send(frame: string) { s.sent.push(frame); },
-    close() { s.closed++; },
+    send(frame: string) {
+      s.sent.push(frame);
+    },
+    close() {
+      s.closed++;
+    },
   };
   return s;
 }
 const frame = (s: ReturnType<typeof socket>, data: unknown): void => s.onmessage?.({ data: JSON.stringify(data) });
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('OpenAlgoWsFeed listeners that throw', () => {
   it('still drops the socket and goes fatal on a refused key', () => {
     const reported: unknown[] = [];
-    vi.stubGlobal('reportError', (error: unknown) => { reported.push(error); });
+    vi.stubGlobal('reportError', (error: unknown) => {
+      reported.push(error);
+    });
     const s = socket();
     const ws = new OpenAlgoWsFeed({ url: 'ws://x', apiKey: 'k', socketFactory: () => s, reconnect: { enabled: false } });
     const states: string[] = [];
     const heard: string[] = [];
-    ws.onControl(() => { throw new Error('host bug'); });
-    ws.onControl((msg) => { heard.push(String((msg as { code?: string; status?: string }).code ?? (msg as { status?: string }).status)); });
-    ws.onState((state) => { states.push(state); });
+    ws.onControl(() => {
+      throw new Error('host bug');
+    });
+    ws.onControl((msg) => {
+      heard.push(String((msg as { code?: string; status?: string }).code ?? (msg as { status?: string }).status));
+    });
+    ws.onState((state) => {
+      states.push(state);
+    });
     ws.connect();
     expect(() => frame(s, { type: 'auth', status: 'error', message: 'Invalid API key' })).not.toThrow();
     expect(s.closed).toBe(1);
@@ -44,16 +62,24 @@ describe('OpenAlgoWsFeed listeners that throw', () => {
   });
 
   it('delivers a tick to every listener when one throws', () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
     const s = socket();
     const ws = new OpenAlgoWsFeed({ url: 'ws://x', apiKey: 'k', socketFactory: () => s });
     const ticks: LtpEvent[] = [];
-    ws.onLtp(() => { throw new Error('first pane'); });
-    ws.onLtp((e) => { ticks.push(e); });
+    ws.onLtp(() => {
+      throw new Error('first pane');
+    });
+    ws.onLtp((e) => {
+      ticks.push(e);
+    });
     ws.connect();
     frame(s, { type: 'auth', status: 'success' });
     ws.subscribe('LTP', 'RELIANCE', 'NSE');
-    expect(() => frame(s, { type: 'market_data', symbol: 'RELIANCE', exchange: 'NSE', mode: 1, data: { ltp: 1424.5, timestamp: 1756376445123 } }))
-      .not.toThrow();
+    expect(() =>
+      frame(s, { type: 'market_data', symbol: 'RELIANCE', exchange: 'NSE', mode: 1, data: { ltp: 1424.5, timestamp: 1756376445123 } }),
+    ).not.toThrow();
+    expect(reported).toEqual([new Error('first pane')]);
     expect(ticks).toHaveLength(1);
     expect(ticks[0]!.ltp).toBe(1424.5);
     ws.close();

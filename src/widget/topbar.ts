@@ -73,9 +73,16 @@ export function chartTypeLabel(id: string): string {
  */
 export function chartTypeChoices(): string[] {
   const transforms = registeredSeriesTransforms();
-  return [...registeredChartTypes().filter((t) => {
-    try { return !transforms.includes(t) && getChartType(t).isPriceSeries; } catch { return false; }
-  }), ...transforms];
+  return [
+    ...registeredChartTypes().filter((t) => {
+      try {
+        return !transforms.includes(t) && getChartType(t).isPriceSeries;
+      } catch {
+        return false;
+      }
+    }),
+    ...transforms,
+  ];
 }
 
 /**
@@ -161,9 +168,7 @@ export interface TopbarHandle {
 export function brandingLink(chart: WidgetContext['chart'], translation: WidgetTranslationOptions = {}): { href: string; label: string } | null {
   const options = chart.brandingOptions();
   if (!options || typeof options.href !== 'string' || !/^https?:\/\//i.test(options.href)) return null;
-  const label = typeof options.label === 'string' && options.label.trim() !== ''
-    ? options.label.trim()
-    : widgetText(translation, 'Chart branding');
+  const label = typeof options.label === 'string' && options.label.trim() !== '' ? options.label.trim() : widgetText(translation, 'Chart branding');
   return { href: options.href, label };
 }
 
@@ -180,11 +185,14 @@ export function brandingLink(chart: WidgetContext['chart'], translation: WidgetT
  * is mounted last.
  */
 function mountFullscreenButton(
-  ctx: WidgetContext, host: HTMLElement, btn: (label: string, cls?: string) => HTMLButtonElement, target: boolean | HTMLElement | undefined,
+  ctx: WidgetContext,
+  host: HTMLElement,
+  btn: (label: string, cls?: string) => HTMLButtonElement,
+  target: boolean | HTMLElement | undefined,
 ): () => void {
   const doc = ctx.document;
   if (target === undefined || target === false || doc.fullscreenEnabled !== true || typeof ctx.root.requestFullscreen !== 'function') return () => {};
-  const stage = (): HTMLElement => (target === true ? host.closest<HTMLElement>('.oac-grid') ?? ctx.root : target);
+  const stage = (): HTMLElement => (target === true ? (host.closest<HTMLElement>('.oac-grid') ?? ctx.root) : target);
   const fullBtn = btn(widgetText(ctx, 'Full screen'), 'oac-btn--icon oac-topbar__fullscreen');
   const fullGlyph = glyph(doc, '', 'chrome');
   fullBtn.appendChild(fullGlyph);
@@ -199,7 +207,9 @@ function mountFullscreenButton(
     const refused = (): void => ctx.status(widgetText(ctx, 'The browser refused full screen'), 'error');
     try {
       void (isFull() ? doc.exitFullscreen() : stage().requestFullscreen()).catch(refused);
-    } catch { refused(); }
+    } catch {
+      refused();
+    }
   });
   // Escape and the browser's own controls leave full screen without a click here.
   doc.addEventListener('fullscreenchange', paint);
@@ -219,16 +229,27 @@ function typeSettingsButton(ctx: WidgetContext, host: HTMLElement): { el: HTMLBu
   b.appendChild(glyph(doc, chromeIconSvg('settings'), 'chrome'));
   const name = (): string => {
     const id = boxChartType(ctx.chart) ?? '';
-    return widgetText(ctx, 'schema.ui.chartTypeSettings.title', { name: widgetText(ctx, `schema.chartType.${id}`, {}, chartTypeLabel(id)) }, '{name} settings');
+    return widgetText(
+      ctx,
+      'schema.ui.chartTypeSettings.title',
+      { name: widgetText(ctx, `schema.chartType.${id}`, {}, chartTypeLabel(id)) },
+      '{name} settings',
+    );
   };
   ctx.tips.attach(b, () => ({ title: name(), side: 'bottom' }));
   let dialog: PanelHandle | null = null;
   const slot: PartSlot = { waiting: null };
   b.addEventListener('click', () => {
-    usePart(chartTypeSettingsPart, module => {
-      dialog?.close();
-      if (boxChartType(ctx.chart) !== null) dialog = module.openChartTypeSettings(ctx, b);
-    }, error => ctx.status(partFailed(ctx, name(), error), 'error'), () => host.isConnected, { slot, doc, from: b });
+    usePart(
+      chartTypeSettingsPart,
+      (module) => {
+        dialog?.close();
+        if (boxChartType(ctx.chart) !== null) dialog = module.openChartTypeSettings(ctx, b);
+      },
+      (error) => ctx.status(partFailed(ctx, name(), error), 'error'),
+      () => host.isConnected,
+      { slot, doc, from: b },
+    );
   });
   return {
     el: b,
@@ -247,7 +268,7 @@ function typeSettingsButton(ctx: WidgetContext, host: HTMLElement): { el: HTMLBu
 
 function visibleIntervals(opts: TopbarOptions): readonly string[] {
   if (!opts.timeframePreferences) return opts.intervals;
-  return [...new Map([...opts.timeframePreferences.favorites(), opts.state().interval].map(code => [timeframeIdentity(code), code])).values()];
+  return [...new Map([...opts.timeframePreferences.favorites(), opts.state().interval].map((code) => [timeframeIdentity(code), code])).values()];
 }
 
 function mountIntervals(ctx: WidgetContext, host: HTMLElement, opts: TopbarOptions): { refresh(): void; destroy(): void } {
@@ -255,10 +276,16 @@ function mountIntervals(ctx: WidgetContext, host: HTMLElement, opts: TopbarOptio
   const pills = h(doc, 'div', 'oac-pills', { role: 'radiogroup', 'aria-label': widgetText(ctx, 'Interval') });
   const pillByCode = new Map<string, HTMLButtonElement>();
   const paintPills = (): void => {
-    pills.textContent = ''; pillByCode.clear();
+    pills.textContent = '';
+    pillByCode.clear();
     const codes = visibleIntervals(opts);
     for (const code of codes) {
-      const b = h(doc, 'button', undefined, { type: 'button', role: 'radio', 'aria-pressed': 'false', 'aria-label': widgetText(ctx, 'Interval {code}', { code: intervalLabel(code) }) });
+      const b = h(doc, 'button', undefined, {
+        type: 'button',
+        role: 'radio',
+        'aria-pressed': 'false',
+        'aria-label': widgetText(ctx, 'Interval {code}', { code: intervalLabel(code) }),
+      });
       b.textContent = intervalLabel(code);
       b.dataset.interval = code;
       b.disabled = opts.canSelectInterval?.(code) === false;
@@ -274,10 +301,16 @@ function mountIntervals(ctx: WidgetContext, host: HTMLElement, opts: TopbarOptio
     const menu = h(doc, 'button', 'oac-btn oac-topbar__interval-menu', { type: 'button', 'aria-label': widgetText(ctx, 'Timeframes') });
     menu.appendChild(glyph(doc, chromeIconSvg('chevron-down'), 'chrome'));
     menu.setAttribute('aria-haspopup', 'dialog');
-    menu.addEventListener('click', () => { closeIntervals?.(); closeIntervals = openTimeframeMenu(ctx, menu, {
-      intervals: opts.intervals, current: () => opts.state().interval, preferences: opts.timeframePreferences!,
-      ...(opts.canSelectInterval ? { canSelect: opts.canSelectInterval } : {}), onSelect: opts.onInterval,
-    }); });
+    menu.addEventListener('click', () => {
+      closeIntervals?.();
+      closeIntervals = openTimeframeMenu(ctx, menu, {
+        intervals: opts.intervals,
+        current: () => opts.state().interval,
+        preferences: opts.timeframePreferences!,
+        ...(opts.canSelectInterval ? { canSelect: opts.canSelectInterval } : {}),
+        onSelect: opts.onInterval,
+      });
+    });
     host.appendChild(menu);
   }
   const refresh = (): void => {
@@ -291,7 +324,13 @@ function mountIntervals(ctx: WidgetContext, host: HTMLElement, opts: TopbarOptio
     }
   };
   const off = opts.timeframePreferences?.subscribe(refresh);
-  return { refresh, destroy: () => { off?.(); closeIntervals?.(); } };
+  return {
+    refresh,
+    destroy: () => {
+      off?.();
+      closeIntervals?.();
+    },
+  };
 }
 
 export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarOptions): TopbarHandle {
@@ -300,7 +339,8 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
   host.setAttribute('role', 'toolbar');
   host.setAttribute('aria-label', widgetText(ctx, 'Chart toolbar'));
 
-  const btn = (label: string, cls = ''): HTMLButtonElement => h(doc, 'button', 'oac-btn' + (cls ? ' ' + cls : ''), { type: 'button', 'aria-label': label });
+  const btn = (label: string, cls = ''): HTMLButtonElement =>
+    h(doc, 'button', 'oac-btn' + (cls ? ' ' + cls : ''), { type: 'button', 'aria-label': label });
   const chev = (): HTMLElement => Object.assign(h(doc, 'span', 'oac-chev', { 'aria-hidden': 'true' }), { innerHTML: chromeIconSvg('chevron-down') });
   const sep = (): HTMLElement => h(doc, 'span', 'oac-sep', { role: 'separator' });
   const setOff = (b: HTMLButtonElement, off: boolean): void => {
@@ -312,7 +352,11 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
   const symWrap = h(doc, 'div', 'oac-sym');
   symWrap.appendChild(glyph(doc, chromeIconSvg('search'), 'chrome'));
   const symInput = h(doc, 'input', 'oac-sym__input', {
-    type: 'text', 'aria-label': widgetText(ctx, 'Symbol'), placeholder: widgetText(ctx, 'Symbol'), autocomplete: 'off', spellcheck: 'false',
+    type: 'text',
+    'aria-label': widgetText(ctx, 'Symbol'),
+    placeholder: widgetText(ctx, 'Symbol'),
+    autocomplete: 'off',
+    spellcheck: 'false',
   });
   symWrap.appendChild(symInput);
   const symEx = h(doc, 'span', 'oac-sym__ex');
@@ -324,24 +368,36 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
   const commit = (symbol: string, exchange?: string): void => {
     picker?.close();
     const s = symbol.trim().toUpperCase();
-    if (s === '') { refresh(); return; }
+    if (s === '') {
+      refresh();
+      return;
+    }
     opts.onSymbol(s, exchange);
     symInput.blur();
   };
-  if (opts.search) picker = mountSymbolPicker(ctx, symInput, {
-    search: opts.search, onSelect: commit,
-    context: () => `${opts.state().exchange}:${opts.state().symbol}:${opts.state().interval}`,
-  });
+  if (opts.search)
+    picker = mountSymbolPicker(ctx, symInput, {
+      search: opts.search,
+      onSelect: commit,
+      context: () => `${opts.state().exchange}:${opts.state().symbol}:${opts.state().interval}`,
+    });
   symInput.addEventListener('keydown', (e) => {
     const ke = e as KeyboardEvent;
     if (ke.key === 'Enter') {
       ke.preventDefault();
       // A search still running would have shown what the user meant: wait for it.
       if (picker === null || picker.canCommitRaw()) commit(symInput.value);
-    } else if (ke.key === 'Escape') { refresh(); symInput.blur(); }
+    } else if (ke.key === 'Escape') {
+      refresh();
+      symInput.blur();
+    }
   });
-  symInput.addEventListener('focus', () => { symInput.select(); });
-  symInput.addEventListener('blur', () => { refresh(); });
+  symInput.addEventListener('focus', () => {
+    symInput.select();
+  });
+  symInput.addEventListener('blur', () => {
+    refresh();
+  });
 
   const intervals = mountIntervals(ctx, host, opts);
   host.appendChild(sep());
@@ -358,10 +414,20 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
     const cur = opts.state().chartType;
     // The types the chart forms from price rather than the clock follow under a heading of their own.
     const first = registeredSeriesTransforms()[0];
-    openMenu(ctx, typeBtn, chartTypeChoices().flatMap((id) => [
-      ...(id === first ? [widgetText(ctx, 'schema.chartType.group.transforms', {}, 'Transforms')] : []),
-      { label: widgetText(ctx, `schema.chartType.${id}`, {}, chartTypeLabel(id)), icon: `chart-${id}`, on: id === cur, onSelect: () => opts.onChartType(id) },
-    ]), { ariaLabel: widgetText(ctx, 'Chart type') });
+    openMenu(
+      ctx,
+      typeBtn,
+      chartTypeChoices().flatMap((id) => [
+        ...(id === first ? [widgetText(ctx, 'schema.chartType.group.transforms', {}, 'Transforms')] : []),
+        {
+          label: widgetText(ctx, `schema.chartType.${id}`, {}, chartTypeLabel(id)),
+          icon: `chart-${id}`,
+          on: id === cur,
+          onSelect: () => opts.onChartType(id),
+        },
+      ]),
+      { ariaLabel: widgetText(ctx, 'Chart type') },
+    );
   });
   const typeSettings = typeSettingsButton(ctx, host);
   host.append(typeBtn, typeSettings.el);
@@ -399,7 +465,7 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
     const title = widgetText(ctx, 'schema.ui.layouts.title', {}, 'Layouts');
     const held = (): string | null => {
       const state = controller.state();
-      return state.layoutId === null ? null : state.catalog?.workspaces.find(doc => doc.id === state.layoutId)?.name ?? null;
+      return state.layoutId === null ? null : (state.catalog?.workspaces.find((doc) => doc.id === state.layoutId)?.name ?? null);
     };
     const layouts = btn(title, 'oac-topbar__layouts');
     layouts.setAttribute('aria-haspopup', 'dialog');
@@ -421,7 +487,9 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
     };
     offLayouts = controller.subscribe(paintLayouts);
     paintLayouts();
-    layouts.addEventListener('click', () => { opts.onLayouts?.(layouts); });
+    layouts.addEventListener('click', () => {
+      opts.onLayouts?.(layouts);
+    });
     host.appendChild(layouts);
     // The bar measures itself, so the name can give way before it wraps (LAYOUTS_BUTTON_CSS).
     host.classList.add('has-layouts');
@@ -437,34 +505,47 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
       sub: timeBuckets(opts.state().interval) === null ? widgetText(ctx, 'Go to needs a time-based interval') : undefined,
       side: 'bottom',
     }));
-    goTo.addEventListener('click', () => { if (!goTo.classList.contains('is-off')) opts.onGoTo?.(goTo); });
+    goTo.addEventListener('click', () => {
+      if (!goTo.classList.contains('is-off')) opts.onGoTo?.(goTo);
+    });
     host.appendChild(goTo);
   }
   if (opts.onObjects) {
     const objects = btn(widgetText(ctx, 'Objects'), 'oac-topbar__objects');
     objects.textContent = widgetText(ctx, 'Objects');
     objects.setAttribute('aria-haspopup', 'dialog');
-    objects.addEventListener('click', () => { opts.onObjects?.(objects); });
+    objects.addEventListener('click', () => {
+      opts.onObjects?.(objects);
+    });
     host.appendChild(objects);
   }
   if (opts.onDataWindow) {
     const data = btn(widgetText(ctx, 'schema.ui.dataWindow', {}, 'Data'), 'oac-topbar__data');
     data.textContent = widgetText(ctx, 'schema.ui.dataWindow', {}, 'Data');
-    data.addEventListener('click', () => { opts.onDataWindow?.(data); });
+    data.addEventListener('click', () => {
+      opts.onDataWindow?.(data);
+    });
     host.appendChild(data);
   }
-  for (const [key, label, handler] of [['watchlist', 'Watchlist', opts.onWatchlist], ['news', 'News', opts.onNews]] as const) {
+  for (const [key, label, handler] of [
+    ['watchlist', 'Watchlist', opts.onWatchlist],
+    ['news', 'News', opts.onNews],
+  ] as const) {
     if (!handler) continue;
     const control = btn(widgetText(ctx, `schema.ui.dock.${key}`, {}, label), `oac-topbar__${key}`);
     control.textContent = widgetText(ctx, `schema.ui.dock.${key}`, {}, label);
-    control.addEventListener('click', () => { handler(control); });
+    control.addEventListener('click', () => {
+      handler(control);
+    });
     host.appendChild(control);
   }
   if (opts.onAlerts) {
     const alerts = btn(widgetText(ctx, 'Alerts'), 'oac-topbar__alerts');
     alerts.textContent = widgetText(ctx, 'Alerts');
     alerts.setAttribute('aria-haspopup', 'dialog');
-    alerts.addEventListener('click', () => { opts.onAlerts?.(alerts); });
+    alerts.addEventListener('click', () => {
+      opts.onAlerts?.(alerts);
+    });
     host.appendChild(alerts);
   }
 
@@ -482,48 +563,85 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
     const source = capturedChart.getDataContext();
     const dataAvailable = (): boolean => !capturedChart.isDestroyed && opts.dataAvailable?.() !== false && capturedChart.primaryBars().length > 0;
     const checkSource = (): void => {
-      const current = opts.state(), context = ctx.chart.getDataContext();
-      if (ctx.chart !== capturedChart || capturedChart.primarySeries() !== capturedPrimary
-        || current.symbol !== s.symbol || current.exchange !== s.exchange || current.interval !== s.interval || current.chartType !== s.chartType
-        || context !== source) {
+      const current = opts.state(),
+        context = ctx.chart.getDataContext();
+      if (
+        ctx.chart !== capturedChart ||
+        capturedChart.primarySeries() !== capturedPrimary ||
+        current.symbol !== s.symbol ||
+        current.exchange !== s.exchange ||
+        current.interval !== s.interval ||
+        current.chartType !== s.chartType ||
+        context !== source
+      ) {
         throw new Error(widgetText(ctx, 'The chart changed; reopen Capture for its current source'));
       }
       if (!dataAvailable()) throw new Error(widgetText(ctx, 'Wait for this chart to finish loading its data'));
     };
     const canCopy = canCopyImage();
-    openMenu(ctx, anchor, [
-      { label: widgetText(ctx, 'Download PNG'), onSelect: () => {
-        const ok = downloadCanvas(doc, () => ctx.chart.takeScreenshot(), captureName(s.symbol, s.interval) + '.png');
-        ctx.status(ok ? widgetText(ctx, 'Saved a PNG of the chart') : widgetText(ctx, 'This runtime cannot save files'), ok ? 'info' : 'error');
-      } },
-      { label: widgetText(ctx, 'Download SVG'), sub: widgetText(ctx, 'text stays text'), onSelect: () => {
-        const ok = downloadText(doc, captureName(s.symbol, s.interval) + '.svg', ctx.chart.exportSVG(), 'image/svg+xml');
-        ctx.status(ok ? widgetText(ctx, 'Saved an SVG of the chart') : widgetText(ctx, 'This runtime cannot save files'), ok ? 'info' : 'error');
-      } },
-      { label: widgetText(ctx, 'Copy image'), sub: canCopy ? widgetText(ctx, 'paste it anywhere') : widgetText(ctx, 'needs https or localhost'), disabled: !canCopy, onSelect: () => {
-        copyCanvasImage(ctx, ctx.chart.takeScreenshot(), widgetText(ctx, 'Chart copied'), (message, kind) => ctx.status(message, kind));
-      } },
-      { label: widgetText(ctx, 'Download chart data (CSV)'), disabled: !dataAvailable(), onSelect: () => {
-        const failed = (error: unknown): void => ctx.status(widgetText(ctx, 'Data export failed: {error}', { error: errorText(ctx, error) }), 'error');
-        // The dialog loads on first use (lazy.ts), and the chart it captures is checked again when it arrives.
-        usePart(dataExportPart, module => {
-          try {
-            checkSource();
-            dataDialog?.close();
-            dataDialog = module.openChartDataExportDialog(ctx, anchor, options => {
-              checkSource();
-              const csv = exportChartDataCsv(capturedChart, options);
-              checkSource();
-              if (!downloadText(doc, captureName(s.symbol, s.interval) + '.csv', csv, 'text/csv;charset=utf-8')) {
-                throw new Error(widgetText(ctx, 'This runtime cannot save files'));
-              }
-              ctx.status(widgetText(ctx, 'Chart data download started'));
-            });
-          } catch (error) { failed(error); }
-        }, error => ctx.status(partFailed(ctx, widgetText(ctx, 'Download chart data (CSV)'), error), 'error'), () => host.isConnected, { slot: dataSlot, doc, from: anchor });
-      } },
-      ...(opts.captureRows?.() ?? []),
-    ], { ariaLabel: widgetText(ctx, 'Capture') });
+    openMenu(
+      ctx,
+      anchor,
+      [
+        {
+          label: widgetText(ctx, 'Download PNG'),
+          onSelect: () => {
+            const ok = downloadCanvas(doc, () => ctx.chart.takeScreenshot(), captureName(s.symbol, s.interval) + '.png');
+            ctx.status(ok ? widgetText(ctx, 'Saved a PNG of the chart') : widgetText(ctx, 'This runtime cannot save files'), ok ? 'info' : 'error');
+          },
+        },
+        {
+          label: widgetText(ctx, 'Download SVG'),
+          sub: widgetText(ctx, 'text stays text'),
+          onSelect: () => {
+            const ok = downloadText(doc, captureName(s.symbol, s.interval) + '.svg', ctx.chart.exportSVG(), 'image/svg+xml');
+            ctx.status(ok ? widgetText(ctx, 'Saved an SVG of the chart') : widgetText(ctx, 'This runtime cannot save files'), ok ? 'info' : 'error');
+          },
+        },
+        {
+          label: widgetText(ctx, 'Copy image'),
+          sub: canCopy ? widgetText(ctx, 'paste it anywhere') : widgetText(ctx, 'needs https or localhost'),
+          disabled: !canCopy,
+          onSelect: () => {
+            copyCanvasImage(ctx, ctx.chart.takeScreenshot(), widgetText(ctx, 'Chart copied'), (message, kind) => ctx.status(message, kind));
+          },
+        },
+        {
+          label: widgetText(ctx, 'Download chart data (CSV)'),
+          disabled: !dataAvailable(),
+          onSelect: () => {
+            const failed = (error: unknown): void =>
+              ctx.status(widgetText(ctx, 'Data export failed: {error}', { error: errorText(ctx, error) }), 'error');
+            // The dialog loads on first use (lazy.ts), and the chart it captures is checked again when it arrives.
+            usePart(
+              dataExportPart,
+              (module) => {
+                try {
+                  checkSource();
+                  dataDialog?.close();
+                  dataDialog = module.openChartDataExportDialog(ctx, anchor, (options) => {
+                    checkSource();
+                    const csv = exportChartDataCsv(capturedChart, options);
+                    checkSource();
+                    if (!downloadText(doc, captureName(s.symbol, s.interval) + '.csv', csv, 'text/csv;charset=utf-8')) {
+                      throw new Error(widgetText(ctx, 'This runtime cannot save files'));
+                    }
+                    ctx.status(widgetText(ctx, 'Chart data download started'));
+                  });
+                } catch (error) {
+                  failed(error);
+                }
+              },
+              (error) => ctx.status(partFailed(ctx, widgetText(ctx, 'Download chart data (CSV)'), error), 'error'),
+              () => host.isConnected,
+              { slot: dataSlot, doc, from: anchor },
+            );
+          },
+        },
+        ...(opts.captureRows?.() ?? []),
+      ],
+      { ariaLabel: widgetText(ctx, 'Capture') },
+    );
   };
   snapBtn.addEventListener('click', () => openCapture(snapBtn));
   host.appendChild(snapBtn);
@@ -536,7 +654,9 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
     sub: opts.settingsAvailable() ? undefined : widgetText(ctx, 'The settings dialog is not in this build'),
     side: 'bottom',
   }));
-  setBtn.addEventListener('click', () => { if (!setBtn.classList.contains('is-off')) opts.onSettings(setBtn); });
+  setBtn.addEventListener('click', () => {
+    if (!setBtn.classList.contains('is-off')) opts.onSettings(setBtn);
+  });
   host.appendChild(setBtn);
 
   // ── theme ────────────────────────────────────────────────────────────
@@ -545,7 +665,10 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
   const themeBtn = btn(widgetText(ctx, 'Theme'), 'oac-btn--icon oac-topbar__theme');
   const themeGlyph = glyph(doc, '', 'chrome');
   themeBtn.appendChild(themeGlyph);
-  ctx.tips.attach(themeBtn, () => ({ title: opts.state().theme === 'dark' ? widgetText(ctx, 'Switch to the light theme') : widgetText(ctx, 'Switch to the dark theme'), side: 'bottom' }));
+  ctx.tips.attach(themeBtn, () => ({
+    title: opts.state().theme === 'dark' ? widgetText(ctx, 'Switch to the light theme') : widgetText(ctx, 'Switch to the dark theme'),
+    side: 'bottom',
+  }));
   themeBtn.addEventListener('click', () => opts.onTheme(opts.state().theme === 'dark' ? 'light' : 'dark'));
   host.appendChild(themeBtn);
 
@@ -587,7 +710,8 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
     } else {
       if (brandingAnchor === null) {
         brandingAnchor = h(doc, 'a', 'oac-topbar__branding', {
-          target: '_blank', rel: 'noopener noreferrer',
+          target: '_blank',
+          rel: 'noopener noreferrer',
         });
         brandingSlot.appendChild(brandingAnchor);
       }
@@ -603,7 +727,9 @@ export function mountTopbar(ctx: WidgetContext, host: HTMLElement, opts: TopbarO
     el: host,
     openCapture,
     refresh,
-    focusSymbol: () => { symInput.focus(); },
+    focusSymbol: () => {
+      symInput.focus();
+    },
     destroy: () => {
       intervals.destroy();
       dataDialog?.close();

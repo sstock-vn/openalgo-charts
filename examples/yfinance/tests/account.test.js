@@ -2,7 +2,16 @@ import { describe, it, expect, vi } from 'vitest';
 import { createDesk, fingerprint, ticketRequest, SANDBOX_ACCOUNTS, TICKET_DURATIONS } from '../src/account.js';
 
 const NOW = 1_800_000_000;
-const ticket = (extra = {}) => ({ side: 'BUY', type: 'MARKET', qty: 10, price: 100, duration: 'DAY', expiresAt: undefined, leverage: undefined, ...extra });
+const ticket = (extra = {}) => ({
+  side: 'BUY',
+  type: 'MARKET',
+  qty: 10,
+  price: 100,
+  duration: 'DAY',
+  expiresAt: undefined,
+  leverage: undefined,
+  ...extra,
+});
 
 async function ready() {
   const desk = createDesk({ now: () => NOW });
@@ -21,8 +30,16 @@ describe('sandbox broker desk', () => {
 
   it('builds the request the ticket describes, with a price and expiry only where they apply', () => {
     expect(ticketRequest(ticket(), 'AAPL')).toEqual({ symbol: 'AAPL', side: 'BUY', type: 'MARKET', qty: 10, duration: 'DAY' });
-    expect(ticketRequest(ticket({ type: 'LIMIT', duration: 'GTD', expiresAt: NOW + 60, leverage: 2 }), 'AAPL'))
-      .toEqual({ symbol: 'AAPL', side: 'BUY', type: 'LIMIT', qty: 10, price: 100, duration: 'GTD', expiresAt: NOW + 60, leverage: 2 });
+    expect(ticketRequest(ticket({ type: 'LIMIT', duration: 'GTD', expiresAt: NOW + 60, leverage: 2 }), 'AAPL')).toEqual({
+      symbol: 'AAPL',
+      side: 'BUY',
+      type: 'LIMIT',
+      qty: 10,
+      price: 100,
+      duration: 'GTD',
+      expiresAt: NOW + 60,
+      leverage: 2,
+    });
     expect(TICKET_DURATIONS).toEqual(['DAY', 'IOC', 'GTC', 'GTD']);
   });
 
@@ -100,7 +117,9 @@ describe('sandbox broker desk', () => {
   it('keeps the legs of a filled bracket live across two drops and reconnects', async () => {
     const desk = await ready();
     desk.approveCommand('bracket');
-    const bracket = desk.track(await desk.engine.placeBracket({ symbol: 'AAPL', side: 'BUY', type: 'MARKET', qty: 10, stopLoss: 95, takeProfit: 110 }));
+    const bracket = desk.track(
+      await desk.engine.placeBracket({ symbol: 'AAPL', side: 'BUY', type: 'MARKET', qty: 10, stopLoss: 95, takeProfit: 110 }),
+    );
     expect(bracket).toMatchObject({ ok: true, kind: 'bracket' });
     const { stopLoss, takeProfit } = bracket.legs;
     // The entry filled at once, so the write itself is settled; its legs are not.
@@ -122,7 +141,9 @@ describe('sandbox broker desk', () => {
   it('keeps a resting bracket acknowledged across reconnects, and its legs live once it fills', async () => {
     const desk = await ready();
     desk.approveCommand('bracket');
-    const bracket = desk.track(await desk.engine.placeBracket({ symbol: 'AAPL', side: 'BUY', type: 'LIMIT', price: 99, qty: 10, stopLoss: 95, takeProfit: 110 }));
+    const bracket = desk.track(
+      await desk.engine.placeBracket({ symbol: 'AAPL', side: 'BUY', type: 'LIMIT', price: 99, qty: 10, stopLoss: 95, takeProfit: 110 }),
+    );
     const { stopLoss, takeProfit } = bracket.legs;
     for (let cycle = 0; cycle < 2; cycle++) {
       await dropAndReconnect(desk);

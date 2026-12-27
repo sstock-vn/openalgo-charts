@@ -17,54 +17,65 @@ async function mount(page: Page, mode: SheetMode = 'fresh', nonce: string | null
     });
   });
   await page.setViewportSize({ width: 1500, height: 700 });
-  const placeholder = mode === 'placeholder' || mode === 'placeholder-without-nonce'
-    ? `<style id="oac-widget-css"${mode === 'placeholder' ? ` nonce="${NONCE}"` : ''}></style>`
-    : '';
-  await page.route('**/widget-csp-fixture.html', (route) => route.fulfill({
-    contentType: 'text/html',
-    headers: {
-      // A stylesheet nonce does not authorize style attributes. This policy
-      // allows those separately for the host layout and widget's dynamic UI.
-      'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src-elem 'nonce-${NONCE}'; style-src-attr 'unsafe-inline'; img-src 'self' data:`,
-    },
-    body: `<!doctype html><html><head><meta charset="utf-8">
+  const placeholder =
+    mode === 'placeholder' || mode === 'placeholder-without-nonce'
+      ? `<style id="oac-widget-css"${mode === 'placeholder' ? ` nonce="${NONCE}"` : ''}></style>`
+      : '';
+  await page.route('**/widget-csp-fixture.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      headers: {
+        // A stylesheet nonce does not authorize style attributes. This policy
+        // allows those separately for the host layout and widget's dynamic UI.
+        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src-elem 'nonce-${NONCE}'; style-src-attr 'unsafe-inline'; img-src 'self' data:`,
+      },
+      body: `<!doctype html><html><head><meta charset="utf-8">
       <style nonce="${NONCE}">body{margin:0;display:flex;background:#0d0e12}.host{width:750px;height:650px}</style>
       ${placeholder}</head><body><div id="first" class="host"></div><div id="second" class="host"></div></body></html>`,
-  }));
+    }),
+  );
   await page.goto('/widget-csp-fixture.html');
   if (mode === 'placeholder-without-nonce') {
     // The parser rejects even an empty unnonced style before the widget runs.
     // Hydration can apply its CSS, but cannot undo that host markup violation.
     await expect.poll(() => page.evaluate(() => (window as any).__cspViolations)).toEqual(['style-src-elem']);
-    await page.evaluate(() => { (window as any).__cspViolations = []; });
-  }
-  await page.evaluate(async ({ mode, nonce, hostNonce }) => {
-    const moduleUrl = '/dist/openalgo-charts.widget.mjs';
-    const { createWidget, WIDGET_CSS, WIDGET_STYLE_ID, DIALOG_CSS, EVENT_DETAILS_CSS } = await import(moduleUrl);
-    if (mode === 'populated') {
-      const sheet = document.createElement('style');
-      sheet.id = WIDGET_STYLE_ID;
-      sheet.nonce = hostNonce;
-      sheet.textContent = WIDGET_CSS + DIALOG_CSS + EVENT_DETAILS_CSS + '.oac-widget { outline: 3px solid rgb(1, 2, 3); }';
-      document.head.appendChild(sheet);
-    }
-    (window as any).__originalSheet = document.getElementById(WIDGET_STYLE_ID);
-    (window as any).__originalCSS = (window as any).__originalSheet?.textContent;
-    const bars = Array.from({ length: 100 }, (_, i) => ({
-      time: 1_700_000_000 + i * 300,
-      open: 100 + Math.sin(i / 4), high: 103 + Math.sin(i / 4),
-      low: 97 + Math.sin(i / 4), close: 101 + Math.sin(i / 4), volume: 100 + i,
-    }));
-    (window as any).__widgets = ['first', 'second'].map((id, index) => {
-      const widget = createWidget(document.getElementById(id), {
-        ...(nonce === null ? {} : { styleNonce: nonce }),
-        theme: index === 0 ? 'dark' : 'light',
-      });
-      widget.series.setData(bars);
-      widget.chart.fitContent();
-      return widget;
+    await page.evaluate(() => {
+      (window as any).__cspViolations = [];
     });
-  }, { mode, nonce, hostNonce: NONCE });
+  }
+  await page.evaluate(
+    async ({ mode, nonce, hostNonce }) => {
+      const moduleUrl = '/dist/openalgo-charts.widget.mjs';
+      const { createWidget, WIDGET_CSS, WIDGET_STYLE_ID, DIALOG_CSS, EVENT_DETAILS_CSS } = await import(moduleUrl);
+      if (mode === 'populated') {
+        const sheet = document.createElement('style');
+        sheet.id = WIDGET_STYLE_ID;
+        sheet.nonce = hostNonce;
+        sheet.textContent = WIDGET_CSS + DIALOG_CSS + EVENT_DETAILS_CSS + '.oac-widget { outline: 3px solid rgb(1, 2, 3); }';
+        document.head.appendChild(sheet);
+      }
+      (window as any).__originalSheet = document.getElementById(WIDGET_STYLE_ID);
+      (window as any).__originalCSS = (window as any).__originalSheet?.textContent;
+      const bars = Array.from({ length: 100 }, (_, i) => ({
+        time: 1_700_000_000 + i * 300,
+        open: 100 + Math.sin(i / 4),
+        high: 103 + Math.sin(i / 4),
+        low: 97 + Math.sin(i / 4),
+        close: 101 + Math.sin(i / 4),
+        volume: 100 + i,
+      }));
+      (window as any).__widgets = ['first', 'second'].map((id, index) => {
+        const widget = createWidget(document.getElementById(id), {
+          ...(nonce === null ? {} : { styleNonce: nonce }),
+          theme: index === 0 ? 'dark' : 'light',
+        });
+        widget.series.setData(bars);
+        widget.chart.fitContent();
+        return widget;
+      });
+    },
+    { mode, nonce, hostNonce: NONCE },
+  );
   return errors;
 }
 
@@ -115,10 +126,12 @@ test('preserves populated host CSS and its nonce across widget creation', async 
   const errors = await mount(page, 'populated', 'different-nonce');
   await expectStyledWidgets(page);
   await expect(page.locator('#first .oac-widget')).toHaveCSS('outline-color', 'rgb(1, 2, 3)');
-  expect(await page.evaluate(() => {
-    const sheet = document.getElementById('oac-widget-css');
-    return sheet === (window as any).__originalSheet && sheet!.textContent === (window as any).__originalCSS;
-  })).toBe(true);
+  expect(
+    await page.evaluate(() => {
+      const sheet = document.getElementById('oac-widget-css');
+      return sheet === (window as any).__originalSheet && sheet!.textContent === (window as any).__originalCSS;
+    }),
+  ).toBe(true);
   expect(errors).toEqual([]);
 });
 

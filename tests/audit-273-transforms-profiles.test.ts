@@ -16,13 +16,25 @@ const rowOfTick = (t: number, rowTicks: number): number => Math.floor((2 * t + r
 /** A seeded walk on whole ticks, so the expected rows can be counted in integers. */
 function tickWalk(seed: number, base: number, spread: number, n = 375): { bars: Bar[]; low: number[]; high: number[] } {
   let s = seed >>> 0 || 1;
-  const next = (): number => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 0xffffffff; };
-  const bars: Bar[] = [], low: number[] = [], high: number[] = [];
+  const next = (): number => {
+    s ^= s << 13;
+    s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    return s / 0xffffffff;
+  };
+  const bars: Bar[] = [],
+    low: number[] = [],
+    high: number[] = [];
   let p = base;
   for (let i = 0; i < n; i++) {
-    const o = p, c = o + Math.round((next() - 0.5) * spread);
-    const h = Math.max(o, c) + Math.floor(next() * spread / 2), l = Math.min(o, c) - Math.floor(next() * spread / 2);
-    low.push(l); high.push(h);
+    const o = p,
+      c = o + Math.round((next() - 0.5) * spread);
+    const h = Math.max(o, c) + Math.floor((next() * spread) / 2),
+      l = Math.min(o, c) - Math.floor((next() * spread) / 2);
+    low.push(l);
+    high.push(h);
     bars.push({ time: 1_709_523_900 + i * 60, open: o, high: h, low: l, close: c, volume: 1000 });
     p = c;
   }
@@ -33,13 +45,18 @@ describe('I2: profile rows on a decimal row size', () => {
   // 100.15 / 0.1 is 1001.4999999999999 and 100.45 / 0.1 is 1004.5000000000001, so a plain
   // round sent half-row prices one way or the other by binary accident.
   it('puts every half-row price in the upper row, whichever way the division rounds', () => {
-    expect([100.05, 100.15, 100.25, 100.35, 100.45, 100.55].map(p => bucketPrice(p, 0.1)))
-      .toEqual([100.1, 100.2, 100.3, 100.4, 100.5, 100.6]);
+    expect([100.05, 100.15, 100.25, 100.35, 100.45, 100.55].map((p) => bucketPrice(p, 0.1))).toEqual([100.1, 100.2, 100.3, 100.4, 100.5, 100.6]);
   });
 
   it.each([
-    [0.05, 2, 2000], [0.05, 4, 2000], [0.01, 10, 18000], [0.01, 20, 18000],
-    [0.0001, 10, 10800], [0.05, 20, 440000], [0.1, 20, 220000], [0.05, 3, 2000],
+    [0.05, 2, 2000],
+    [0.05, 4, 2000],
+    [0.01, 10, 18000],
+    [0.01, 20, 18000],
+    [0.0001, 10, 10800],
+    [0.05, 20, 440000],
+    [0.1, 20, 220000],
+    [0.05, 3, 2000],
   ])('buckets each tick as whole-tick counting does: tick %d, %d ticks a row, from tick %d', (tick, rowTicks, from) => {
     const row = price(rowTicks, tick);
     const perRow = new Map<number, number>();
@@ -62,48 +79,57 @@ describe('I2: profile rows on a decimal row size', () => {
     const vp = computeVolumeProfile(bars, 0.1);
     // 100.00 is the lowest row and holds 100.00 alone: 99.95 never traded.
     expect(vp.buckets[vp.buckets.length - 1]).toEqual({ price: 100, volume: 100 });
-    expect(new Set(vp.buckets.slice(0, -1).map(b => b.volume))).toEqual(new Set([200]));
+    expect(new Set(vp.buckets.slice(0, -1).map((b) => b.volume))).toEqual(new Set([200]));
   });
 
-  it.each([[0.05, 2, 2000, 6], [0.05, 4, 2000, 10], [0.01, 10, 18000, 30], [0.0001, 10, 10800, 30]])(
-    'agrees with whole-tick bucketing in every profile: tick %d, %d ticks a row',
-    (tick, rowTicks, base, spread) => {
-      const row = price(rowTicks, tick);
-      for (let seed = 1; seed <= 12; seed++) {
-        const { bars, low, high } = tickWalk(seed, base, spread);
-        const priced = bars.map(b => ({ ...b, open: price(b.open, tick), high: price(b.high, tick), low: price(b.low, tick), close: price(b.close, tick) }));
-        const volume = new Map<number, number>();
-        const tpos = new Map<number, Set<number>>();
-        bars.forEach((_, i) => {
-          const a = rowOfTick(low[i]!, rowTicks), z = rowOfTick(high[i]!, rowTicks);
-          for (let r = a; r <= z; r++) {
-            const p = price(r * rowTicks, tick);
-            volume.set(p, (volume.get(p) ?? 0) + 1000 / (z - a + 1));
-            if (!tpos.has(p)) tpos.set(p, new Set());
-            tpos.get(p)!.add(Math.floor(i / 30));
-          }
-        });
-        const rows = [...volume.keys()].sort((x, y) => y - x);
+  it.each([
+    [0.05, 2, 2000, 6],
+    [0.05, 4, 2000, 10],
+    [0.01, 10, 18000, 30],
+    [0.0001, 10, 10800, 30],
+  ])('agrees with whole-tick bucketing in every profile: tick %d, %d ticks a row', (tick, rowTicks, base, spread) => {
+    const row = price(rowTicks, tick);
+    for (let seed = 1; seed <= 12; seed++) {
+      const { bars, low, high } = tickWalk(seed, base, spread);
+      const priced = bars.map((b) => ({
+        ...b,
+        open: price(b.open, tick),
+        high: price(b.high, tick),
+        low: price(b.low, tick),
+        close: price(b.close, tick),
+      }));
+      const volume = new Map<number, number>();
+      const tpos = new Map<number, Set<number>>();
+      bars.forEach((_, i) => {
+        const a = rowOfTick(low[i]!, rowTicks),
+          z = rowOfTick(high[i]!, rowTicks);
+        for (let r = a; r <= z; r++) {
+          const p = price(r * rowTicks, tick);
+          volume.set(p, (volume.get(p) ?? 0) + 1000 / (z - a + 1));
+          if (!tpos.has(p)) tpos.set(p, new Set());
+          tpos.get(p)!.add(Math.floor(i / 30));
+        }
+      });
+      const rows = [...volume.keys()].sort((x, y) => y - x);
 
-        const vp = computeVolumeProfile(priced, row);
-        expect(vp.buckets.map(b => b.price)).toEqual(rows);
-        vp.buckets.forEach(b => expect(b.volume).toBeCloseTo(volume.get(b.price)!, 6));
+      const vp = computeVolumeProfile(priced, row);
+      expect(vp.buckets.map((b) => b.price)).toEqual(rows);
+      vp.buckets.forEach((b) => expect(b.volume).toBeCloseTo(volume.get(b.price)!, 6));
 
-        const vs = computeVolumeProfileSessions(priced, { tickSize: row, session: 'composite' }).sessions[0]!;
-        expect(vs.levels.map(l => l.price)).toEqual(rows);
+      const vs = computeVolumeProfileSessions(priced, { tickSize: row, session: 'composite' }).sessions[0]!;
+      expect(vs.levels.map((l) => l.price)).toEqual(rows);
 
-        const tpo = computeTpo(priced, 30, row);
-        expect(tpo.buckets.map(b => [b.price, b.count])).toEqual(rows.map(p => [p, tpos.get(p)!.size]));
+      const tpo = computeTpo(priced, 30, row);
+      expect(tpo.buckets.map((b) => [b.price, b.count])).toEqual(rows.map((p) => [p, tpos.get(p)!.size]));
 
-        const mp = computeMarketProfile(priced, { tickSize: tick, rowTicks, session: 'composite', blockMinutes: 30 }).sessions[0]!;
-        expect(mp.levels.map(l => [l.price, l.count])).toEqual(rows.map(p => [p, tpos.get(p)!.size]));
-      }
-    },
-  );
+      const mp = computeMarketProfile(priced, { tickSize: tick, rowTicks, session: 'composite', blockMinutes: 30 }).sessions[0]!;
+      expect(mp.levels.map((l) => [l.price, l.count])).toEqual(rows.map((p) => [p, tpos.get(p)!.size]));
+    }
+  });
 
   it('rounds a price onto the market profile row the profile counts it in', () => {
     const options = { ...DEFAULT_MARKET_PROFILE_OPTIONS, tickSize: 0.05, rowTicks: 2 };
-    expect([100.15, 100.25, 100.35, 100.45].map(p => rowOf(p, options))).toEqual([100.2, 100.3, 100.4, 100.5]);
+    expect([100.15, 100.25, 100.35, 100.45].map((p) => rowOf(p, options))).toEqual([100.2, 100.3, 100.4, 100.5]);
   });
 });
 
@@ -130,7 +156,7 @@ describe('N07: rows finer than 1e-8', () => {
     expect(bucketPrice(4e-9, 1e-9)).toBe(4e-9);
     expect(priceBuckets(1e-9, 4e-9, 1e-9)).toEqual([1e-9, 2e-9, 3e-9, 4e-9]);
     const vp = computeVolumeProfile([{ time: 0, open: 2e-9, high: 4e-9, low: 1e-9, close: 3e-9, volume: 400 }], 1e-9);
-    expect(vp.buckets).toEqual([4e-9, 3e-9, 2e-9, 1e-9].map(p => ({ price: p, volume: 100 })));
+    expect(vp.buckets).toEqual([4e-9, 3e-9, 2e-9, 1e-9].map((p) => ({ price: p, volume: 100 })));
     expect(vp.poc).toBe(4e-9);
   });
 
@@ -158,9 +184,9 @@ describe('I8: a profile bar whose volume is not a number', () => {
     const vp = computeVolumeProfile(holed, 1);
     expect(Number.isFinite(vp.totalVolume)).toBe(true);
     expect(vp).toEqual(computeVolumeProfile(without, 1));
-    expect(computeVolumeProfileSessions(holed, { tickSize: 1, session: 'day' }))
-      .toEqual(computeVolumeProfileSessions(without, { tickSize: 1, session: 'day' }));
-    expect(computeMarketProfile(holed, { tickSize: 1, session: 'day' }))
-      .toEqual(computeMarketProfile(without, { tickSize: 1, session: 'day' }));
+    expect(computeVolumeProfileSessions(holed, { tickSize: 1, session: 'day' })).toEqual(
+      computeVolumeProfileSessions(without, { tickSize: 1, session: 'day' }),
+    );
+    expect(computeMarketProfile(holed, { tickSize: 1, session: 'day' })).toEqual(computeMarketProfile(without, { tickSize: 1, session: 'day' }));
   });
 });

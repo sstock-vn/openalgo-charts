@@ -39,7 +39,12 @@ export interface BuySellButtonsOptions {
   scale?: number;
 }
 
-interface Rect { x: number; y: number; w: number; h: number; }
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 const BTN_W = 74;
 const QTY_W = 40;
@@ -91,19 +96,30 @@ export class BuySellButtons implements IPrimitive {
     this._sellColor = options.sellColor;
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'top'; }
-  public autoscaleInfo(): null { return null; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'top';
+  }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
   /** Distinct bid/ask (shows a spread on the two buttons). */
   public setPrices(bid: number, ask: number): void {
-    this._bid = bid; this._ask = ask;
+    this._bid = bid;
+    this._ask = ask;
     this._host?.requestUpdate();
   }
 
   /** Single mark price shown on both buttons (when there is no bid/ask). */
-  public setMark(price: number): void { this.setPrices(price, price); }
+  public setMark(price: number): void {
+    this.setPrices(price, price);
+  }
 
   public setQty(qty: string | number): void {
     this._qty = String(qty);
@@ -111,7 +127,8 @@ export class BuySellButtons implements IPrimitive {
   }
 
   public setColors(buyColor?: string, sellColor?: string): void {
-    this._buyColor = buyColor; this._sellColor = sellColor;
+    this._buyColor = buyColor;
+    this._sellColor = sellColor;
     this._host?.requestUpdate();
   }
 
@@ -122,12 +139,17 @@ export class BuySellButtons implements IPrimitive {
     const top = this._my;
     const bottom = plotH - this._my - this._h;
     switch (this._position) {
-      case 'top-right': return { x: right, y: top, w };
-      case 'bottom-left': return { x: left, y: bottom, w };
-      case 'bottom-right': return { x: right, y: bottom, w };
-      case 'center': return { x: (plotW - w) / 2, y: (plotH - this._h) / 2, w };
+      case 'top-right':
+        return { x: right, y: top, w };
+      case 'bottom-left':
+        return { x: left, y: bottom, w };
+      case 'bottom-right':
+        return { x: right, y: bottom, w };
+      case 'center':
+        return { x: (plotW - w) / 2, y: (plotH - this._h) / 2, w };
       case 'top-left':
-      default: return { x: left, y: top, w };
+      default:
+        return { x: left, y: top, w };
     }
   }
 
@@ -148,16 +170,29 @@ export class BuySellButtons implements IPrimitive {
     ctx.shadowBlur = 8 * dpr;
     ctx.shadowOffsetY = 2 * dpr;
 
-    const hovered = (r: Rect | null, id: string): boolean =>
-      r !== null && rc.hoverId === `${this._id}:${id}`;
+    const hovered = (r: Rect | null, id: string): boolean => r !== null && rc.hoverId === `${this._id}:${id}`;
 
-    this._drawButton(ctx, this._sellRect, dpr, hovered(this._sellRect, 'sell') ? shade(sell, 0.12) : sell,
-      this._sellLabel, this._showPrices ? this._fmt(rc, this._bid) : '', 'left');
+    this._drawButton(
+      ctx,
+      this._sellRect,
+      dpr,
+      hovered(this._sellRect, 'sell') ? shade(sell, 0.12) : sell,
+      this._sellLabel,
+      this._showPrices ? this._fmt(rc, this._bid) : '',
+      'left',
+    );
     // qty chip (neutral surface)
     const qtyFill = rc.theme.background === 'transparent' ? shade(sell, -0.6) : rc.theme.grid;
     this._drawChip(ctx, this._qtyRect, dpr, qtyFill, this._qty || '-', rc.theme.axisText);
-    this._drawButton(ctx, this._buyRect, dpr, hovered(this._buyRect, 'buy') ? shade(buy, 0.12) : buy,
-      this._buyLabel, this._showPrices ? this._fmt(rc, this._ask) : '', 'right');
+    this._drawButton(
+      ctx,
+      this._buyRect,
+      dpr,
+      hovered(this._buyRect, 'buy') ? shade(buy, 0.12) : buy,
+      this._buyLabel,
+      this._showPrices ? this._fmt(rc, this._ask) : '',
+      'right',
+    );
     ctx.restore();
   }
 
@@ -165,10 +200,7 @@ export class BuySellButtons implements IPrimitive {
     return Number.isNaN(p) ? '' : rc.priceScale.format(p);
   }
 
-  private _drawButton(
-    ctx: CanvasRenderingContext2D, r: Rect, dpr: number, fill: string,
-    label: string, price: string, side: 'left' | 'right',
-  ): void {
+  private _drawButton(ctx: CanvasRenderingContext2D, r: Rect, dpr: number, fill: string, label: string, price: string, side: 'left' | 'right'): void {
     const radius = RADIUS * this._scale * dpr;
     // rounded on the outer edge, flat toward the qty chip
     ctx.beginPath();
@@ -221,8 +253,7 @@ export class BuySellButtons implements IPrimitive {
   }
 
   public hitTest(x: number, y: number, _rc: PrimitiveRenderContext): PrimitiveHit | null {
-    const inside = (r: Rect | null): boolean =>
-      r !== null && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+    const inside = (r: Rect | null): boolean => r !== null && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
     if (inside(this._buyRect)) return { externalId: `${this._id}:buy`, zOrder: 'top', distance: 0, cursor: 'pointer' };
     if (inside(this._sellRect)) return { externalId: `${this._id}:sell`, zOrder: 'top', distance: 0, cursor: 'pointer' };
     if (inside(this._qtyRect)) return { externalId: `${this._id}:qty`, zOrder: 'top', distance: 0, cursor: 'pointer' };

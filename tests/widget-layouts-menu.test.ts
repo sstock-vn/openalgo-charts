@@ -10,11 +10,21 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ReplayController, applyChartSettings, type Bar } from '../src/index';
 import '../src/indicators/index';
 import {
-  WorkspaceRepository, createMemoryWorkspaceStorage, type WorkspacePayload, type WorkspaceStorage, type WorkspaceStore,
+  WorkspaceRepository,
+  createMemoryWorkspaceStorage,
+  type WorkspacePayload,
+  type WorkspaceStorage,
+  type WorkspaceStore,
 } from '../src/workspace/index';
 import {
-  createChartGrid, createLayoutsController, createWidget, widgetLayoutTarget,
-  type ChartGrid, type LayoutsController, type Widget, type WidgetOptions,
+  createChartGrid,
+  createLayoutsController,
+  createWidget,
+  widgetLayoutTarget,
+  type ChartGrid,
+  type LayoutsController,
+  type Widget,
+  type WidgetOptions,
 } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -28,14 +38,21 @@ function walk(count: number, start: number, seed: number): Bar[] {
     s = (s * 16807) % 2147483647;
     const open = close;
     close = Math.round((open + (s / 2147483647 - 0.5) * start * 0.004) * 20) / 20;
-    return { time: 1_700_000_000 + i * 300, open, high: Math.max(open, close) + 0.35, low: Math.min(open, close) - 0.35, close, volume: 1000 + (s % 500) };
+    return {
+      time: 1_700_000_000 + i * 300,
+      open,
+      high: Math.max(open, close) + 0.35,
+      low: Math.min(open, close) - 0.35,
+      close,
+      volume: 1000 + (s % 500),
+    };
   });
 }
 
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
   if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0);
-  else await new Promise(r => setTimeout(r, 0));
+  else await new Promise((r) => setTimeout(r, 0));
 };
 
 const live: Array<{ destroy(): void }> = [];
@@ -53,10 +70,22 @@ function account(storage: WorkspaceStorage = createMemoryWorkspaceStorage()) {
 
 async function make(options: WidgetOptions = {}, repo: WorkspaceRepository | null = account().repo(), doc: FakeDocument = fakeWidgetDocument()) {
   const widget = createWidget(fakeContainer(doc, 1100, 700) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, mobile: 'never', panels: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'INFY', exchange: 'NSE', interval: '5m',
-    ...(repo === null ? {} : { workspaces: repo }), ...options,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    mobile: 'never',
+    panels: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'INFY',
+    exchange: 'NSE',
+    interval: '5m',
+    ...(repo === null ? {} : { workspaces: repo }),
+    ...options,
   });
   widget.chart.applySize(1000, 600);
   widget.series.setData(walk(240, 1510, 7));
@@ -98,8 +127,9 @@ async function saveAs(widget: Widget, menu: FakeElement, name: string, trigger =
 }
 
 const rows = (menu: FakeElement, list?: string): string[] =>
-  (menu.querySelectorAll(`${list === undefined ? '' : `[data-list="${list}"] `}.oac-layouts__row`) as unknown as FakeElement[])
-    .map(row => must(row, '.oac-layouts__row-name').textContent);
+  (menu.querySelectorAll(`${list === undefined ? '' : `[data-list="${list}"] `}.oac-layouts__row`) as unknown as FakeElement[]).map(
+    (row) => must(row, '.oac-layouts__row-name').textContent,
+  );
 
 describe('the Layouts button', () => {
   it('is there only with a store, names the held layout and marks unsaved changes', async () => {
@@ -153,7 +183,7 @@ describe('the Layouts menu', () => {
     await press(widget, menu, '[data-action="submit-name"]');
     expect(form.hidden).toBe(true);
     const catalog = await repo!.load();
-    expect(catalog.workspaces.map(doc => doc.name)).toEqual(['Morning']);
+    expect(catalog.workspaces.map((doc) => doc.name)).toEqual(['Morning']);
     expect(catalog.activeWorkspaceId).toBe(catalog.workspaces[0].id);
     expect(catalog.workspaces[0].panes[0]).toMatchObject({ symbol: 'INFY', interval: '5m', chartType: 'candlestick' });
     expect(must(menu, '.oac-layouts__name').textContent).toBe('Morning');
@@ -193,7 +223,7 @@ describe('the Layouts menu', () => {
     expect(must(menu, '.oac-layouts__input').value).toBe('Morning');
     must(menu, '.oac-layouts__input').value = 'Opening range';
     await press(widget, menu, '[data-action="submit-name"]');
-    expect((await repo!.load()).workspaces.map(doc => doc.name)).toEqual(['Opening range']);
+    expect((await repo!.load()).workspaces.map((doc) => doc.name)).toEqual(['Opening range']);
     expect(must(root, '.oac-topbar__layouts-name').textContent).toBe('Opening range');
 
     await press(widget, menu, '[data-action="delete"]');
@@ -215,7 +245,8 @@ describe('the Layouts menu', () => {
     const { widget, root, repo } = await make();
     // Twelve layouts saved elsewhere on the account, eleven of them opened there in turn.
     const made: string[] = [];
-    for (let i = 0; i < 12; i++) made.push((await repo!.createWorkspace(`Desk ${String.fromCharCode(76 - i)}`, widgetLayoutTarget(widget).capture())).id);
+    for (let i = 0; i < 12; i++)
+      made.push((await repo!.createWorkspace(`Desk ${String.fromCharCode(76 - i)}`, widgetLayoutTarget(widget).capture())).id);
     for (const id of made.slice(0, 11)) await repo!.openWorkspace(id);
     const menu = await openMenu(widget, root);
     const recent = rows(menu, 'recent');
@@ -239,16 +270,22 @@ describe('the Layouts menu', () => {
     // A host's own store: the same catalog, with a longer recent list than the repository keeps.
     const store: WorkspaceStore = {
       load: async () => ({ ...(await repo.load()), recentWorkspaceIds: [...ids].reverse() }),
-      subscribe: listener => repo.subscribe(listener),
-      createWorkspace: (...args) => repo.createWorkspace(...args), saveWorkspace: (...args) => repo.saveWorkspace(...args),
-      openWorkspace: (...args) => repo.openWorkspace(...args), createTemplate: (...args) => repo.createTemplate(...args),
-      saveTemplate: (...args) => repo.saveTemplate(...args), rename: (...args) => repo.rename(...args),
-      duplicate: (...args) => repo.duplicate(...args), remove: (...args) => repo.remove(...args), setAutosave: (...args) => repo.setAutosave(...args),
+      subscribe: (listener) => repo.subscribe(listener),
+      createWorkspace: (...args) => repo.createWorkspace(...args),
+      saveWorkspace: (...args) => repo.saveWorkspace(...args),
+      openWorkspace: (...args) => repo.openWorkspace(...args),
+      createTemplate: (...args) => repo.createTemplate(...args),
+      saveTemplate: (...args) => repo.saveTemplate(...args),
+      rename: (...args) => repo.rename(...args),
+      duplicate: (...args) => repo.duplicate(...args),
+      remove: (...args) => repo.remove(...args),
+      setAutosave: (...args) => repo.setAutosave(...args),
     };
     const { widget, root } = await make({ workspaces: store }, null);
-    for (let i = 0; i < 12; i++) ids.push((await repo.createWorkspace(`Desk ${String.fromCharCode(65 + i)}`, widgetLayoutTarget(widget).capture())).id);
+    for (let i = 0; i < 12; i++)
+      ids.push((await repo.createWorkspace(`Desk ${String.fromCharCode(65 + i)}`, widgetLayoutTarget(widget).capture())).id);
     const menu = await openMenu(widget, root);
-    expect(rows(menu, 'recent')).toEqual(['L', 'K', 'J', 'I', 'H', 'G', 'F', 'E', 'D', 'C'].map(letter => `Desk ${letter}`));
+    expect(rows(menu, 'recent')).toEqual(['L', 'K', 'J', 'I', 'H', 'G', 'F', 'E', 'D', 'C'].map((letter) => `Desk ${letter}`));
     expect(rows(menu, 'others')).toEqual(['Desk A', 'Desk B']);
   });
 
@@ -282,8 +319,9 @@ describe('the Layouts menu', () => {
     const storage = createMemoryWorkspaceStorage();
     let fail = false;
     const flaky: WorkspaceStorage = {
-      read: key => storage.read(key),
-      write: (key, catalog, expected, options) => fail ? Promise.reject(new Error('quota exceeded')) : storage.write(key, catalog, expected, options),
+      read: (key) => storage.read(key),
+      write: (key, catalog, expected, options) =>
+        fail ? Promise.reject(new Error('quota exceeded')) : storage.write(key, catalog, expected, options),
     };
     const { widget, root } = await make({}, account(flaky).repo());
     const menu = await openMenu(widget, root);
@@ -306,11 +344,12 @@ describe('the Layouts menu', () => {
     await saveAs(widget, menu, 'Evening');
     widget.setSymbol('TCS', 'NSE');
     await saveAs(widget, menu, 'Morning');
-    const evening = (await repo!.load()).workspaces.find(doc => doc.name === 'Evening')!;
+    const evening = (await repo!.load()).workspaces.find((doc) => doc.name === 'Evening')!;
     // A change the controller has not judged yet: its quiet period is still running.
     widget.setInterval('15m');
     expect(widget.layouts!.state().dirty).toBe(false);
-    const row = (): FakeElement => (menu.querySelectorAll('.oac-layouts__row') as unknown as FakeElement[]).find(item => item.dataset.layoutId === evening.id)!;
+    const row = (): FakeElement =>
+      (menu.querySelectorAll('.oac-layouts__row') as unknown as FakeElement[]).find((item) => item.dataset.layoutId === evening.id)!;
     row().click();
     await settle();
     const confirm = must(menu, '.oac-layouts__confirm');
@@ -324,19 +363,19 @@ describe('the Layouts menu', () => {
     await press(widget, menu, '[data-action="save-and-open"]');
     await settle();
     expect(widget.symbol()).toBe('INFY');
-    expect((await repo!.load()).workspaces.find(doc => doc.name === 'Morning')!.panes[0].interval).toBe('15m');
+    expect((await repo!.load()).workspaces.find((doc) => doc.name === 'Morning')!.panes[0].interval).toBe('15m');
     expect(q(root, '.oac-layouts')).toBeNull();
 
     // Open without saving drops the change.
     const again = await openMenu(widget, root);
     widget.setInterval('1h');
-    const morning = (await repo!.load()).workspaces.find(doc => doc.name === 'Morning')!;
-    (again.querySelectorAll('.oac-layouts__row') as unknown as FakeElement[]).find(item => item.dataset.layoutId === morning.id)!.click();
+    const morning = (await repo!.load()).workspaces.find((doc) => doc.name === 'Morning')!;
+    (again.querySelectorAll('.oac-layouts__row') as unknown as FakeElement[]).find((item) => item.dataset.layoutId === morning.id)!.click();
     await settle();
     await press(widget, again, '[data-action="discard"]');
     await settle();
     expect([widget.symbol(), widget.interval()]).toEqual(['TCS', '15m']);
-    expect((await repo!.load()).workspaces.find(doc => doc.name === 'Evening')!.panes[0].interval).toBe('5m');
+    expect((await repo!.load()).workspaces.find((doc) => doc.name === 'Evening')!.panes[0].interval).toBe('5m');
   });
 
   it('gives the focus back to where a form or a question came from as it closes', async () => {
@@ -344,7 +383,10 @@ describe('the Layouts menu', () => {
     const menu = await openMenu(widget, root);
     const active = (): FakeElement => widget.context.document.activeElement as unknown as FakeElement;
     // A press focuses its button first, as a browser does.
-    const tap = async (selector: string): Promise<void> => { must(menu, selector).focus(); await press(widget, menu, selector); };
+    const tap = async (selector: string): Promise<void> => {
+      must(menu, selector).focus();
+      await press(widget, menu, selector);
+    };
     await tap('[data-action="save-as"]');
     expect(active()).toBe(must(menu, '.oac-layouts__input'));
     await tap('[data-action="cancel-name"]');
@@ -355,9 +397,10 @@ describe('the Layouts menu', () => {
     expect(active()).toBe(must(menu, '[data-action="save"]'));
     widget.setSymbol('TCS', 'NSE');
     await saveAs(widget, menu, 'Morning');
-    const evening = widget.layouts!.state().catalog!.workspaces.find(doc => doc.name === 'Evening')!;
+    const evening = widget.layouts!.state().catalog!.workspaces.find((doc) => doc.name === 'Evening')!;
     widget.setInterval('15m');
-    const row = (): FakeElement => (menu.querySelectorAll('.oac-layouts__row') as unknown as FakeElement[]).find(item => item.dataset.layoutId === evening.id)!;
+    const row = (): FakeElement =>
+      (menu.querySelectorAll('.oac-layouts__row') as unknown as FakeElement[]).find((item) => item.dataset.layoutId === evening.id)!;
     row().focus();
     row().click();
     await settle();
@@ -379,7 +422,12 @@ describe('the Layouts menu', () => {
     await saveAs(widget, menu, 'Morning');
     const id = widget.layouts!.state().layoutId!;
     const theirs = (await elsewhere.load()).workspaces[0];
-    await elsewhere.saveWorkspace(id, { layout: theirs.layout, panes: [{ ...theirs.panes[0], interval: '1h' }], activePaneId: theirs.activePaneId, sync: theirs.sync });
+    await elsewhere.saveWorkspace(id, {
+      layout: theirs.layout,
+      panes: [{ ...theirs.panes[0], interval: '1h' }],
+      activePaneId: theirs.activePaneId,
+      sync: theirs.sync,
+    });
     widget.setChartType('line');
     await widget.layouts!.flush();
     await press(widget, menu, '[data-action="save"]');
@@ -402,7 +450,7 @@ describe('the Layouts menu', () => {
     const repo = account().repo();
     let fail = false;
     const load = repo.load.bind(repo);
-    repo.load = () => fail ? Promise.reject(new Error('storage is locked')) : load();
+    repo.load = () => (fail ? Promise.reject(new Error('storage is locked')) : load());
     fail = true;
     const { widget, root } = await make({}, repo);
     const menu = await openMenu(widget, root);
@@ -425,7 +473,12 @@ describe('the Layouts menu', () => {
     const id = widget.layouts!.state().layoutId!;
     // Another window saves Morning on 1h.
     const theirs = (await elsewhere.load()).workspaces[0];
-    const payload: WorkspacePayload = { layout: theirs.layout, panes: [{ ...theirs.panes[0], interval: '1h' }], activePaneId: theirs.activePaneId, sync: theirs.sync };
+    const payload: WorkspacePayload = {
+      layout: theirs.layout,
+      panes: [{ ...theirs.panes[0], interval: '1h' }],
+      activePaneId: theirs.activePaneId,
+      sync: theirs.sync,
+    };
     await elsewhere.saveWorkspace(id, payload);
     widget.setChartType('line');
     await widget.layouts!.flush();
@@ -444,14 +497,15 @@ describe('the Layouts menu', () => {
     expect(must(menu, '.oac-layouts__input').value).toBe('Morning copy');
     await press(widget, menu, '[data-action="submit-name"]');
     const after = await elsewhere.load();
-    expect(after.workspaces.map(doc => [doc.name, doc.panes[0].interval, doc.panes[0].chartType])).toEqual([
-      ['Morning', '1h', 'candlestick'], ['Morning copy', '5m', 'line'],
+    expect(after.workspaces.map((doc) => [doc.name, doc.panes[0].interval, doc.panes[0].chartType])).toEqual([
+      ['Morning', '1h', 'candlestick'],
+      ['Morning copy', '5m', 'line'],
     ]);
     expect(conflict.hidden).toBe(true);
     expect(must(menu, '.oac-layouts__name').textContent).toBe('Morning copy');
   });
 
-  it('overwrites the other window\'s version when the user chooses it', async () => {
+  it("overwrites the other window's version when the user chooses it", async () => {
     const shared = account();
     const { widget, root } = await make({}, shared.repo());
     const elsewhere = shared.repo();
@@ -460,7 +514,12 @@ describe('the Layouts menu', () => {
     const id = widget.layouts!.state().layoutId!;
     await elsewhere.rename('workspace', id, 'Morning');
     const theirs = (await elsewhere.load()).workspaces[0];
-    await elsewhere.saveWorkspace(id, { layout: theirs.layout, panes: [{ ...theirs.panes[0], interval: '1h' }], activePaneId: theirs.activePaneId, sync: theirs.sync });
+    await elsewhere.saveWorkspace(id, {
+      layout: theirs.layout,
+      panes: [{ ...theirs.panes[0], interval: '1h' }],
+      activePaneId: theirs.activePaneId,
+      sync: theirs.sync,
+    });
     widget.setChartType('line');
     await widget.layouts!.flush();
     await press(widget, menu, '[data-action="save"]');
@@ -477,8 +536,12 @@ describe('the Layouts menu', () => {
     const doc = fakeWidgetDocument();
     const listeners = new Map<string, Set<() => void>>();
     (doc as unknown as { defaultView: unknown }).defaultView = {
-      addEventListener: (type: string, fn: () => void) => { listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)); },
-      removeEventListener: (type: string, fn: () => void) => { listeners.get(type)?.delete(fn); },
+      addEventListener: (type: string, fn: () => void) => {
+        listeners.set(type, (listeners.get(type) ?? new Set()).add(fn));
+      },
+      removeEventListener: (type: string, fn: () => void) => {
+        listeners.get(type)?.delete(fn);
+      },
     };
     const { widget, root, repo } = await make({}, account().repo(), doc);
     const menu = await openMenu(widget, root);
@@ -531,31 +594,110 @@ describe('the Layouts menu', () => {
     return { time: bar.time, price: bar.close + lift };
   };
   for (const [kind, change, prepare] of [
-    ['a chart type', w => { w.setChartType('line'); }],
-    ['a study added', w => { w.chart.addIndicator('sma'); }],
-    ['a study removed', w => { w.chart.indicators()[0].remove(); }],
-    ['study settings', w => { w.chart.indicators()[0].setSettings({ length: 21 }); }],
-    ['a drawing', w => { w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [line(w, 40), line(w, 200)] }); }],
-    ['the theme', w => { w.setTheme('light'); }],
+    [
+      'a chart type',
+      (w) => {
+        w.setChartType('line');
+      },
+    ],
+    [
+      'a study added',
+      (w) => {
+        w.chart.addIndicator('sma');
+      },
+    ],
+    [
+      'a study removed',
+      (w) => {
+        w.chart.indicators()[0].remove();
+      },
+    ],
+    [
+      'study settings',
+      (w) => {
+        w.chart.indicators()[0].setSettings({ length: 21 });
+      },
+    ],
+    [
+      'a drawing',
+      (w) => {
+        w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [line(w, 40), line(w, 200)] });
+      },
+    ],
+    [
+      'the theme',
+      (w) => {
+        w.setTheme('light');
+      },
+    ],
     // The settings dialog's write, as one step on the timeline.
-    ['a chart setting', w => { w.history.transact(() => applyChartSettings(w.chart, { 'symbol.upColor': '#1e8a5a' }), 'Settings'); }],
+    [
+      'a chart setting',
+      (w) => {
+        w.history.transact(() => applyChartSettings(w.chart, { 'symbol.upColor': '#1e8a5a' }), 'Settings');
+      },
+    ],
     // A host's own step whose undo sets a pane height: the chart tells no one the
     // widget listens to, and only the timeline hears the press.
-    ['an undo', w => { expect(w.history.undo()).toBe(true); }, w => {
-      w.history.push({ label: 'Pane height', undo: () => { w.chart.setPaneWeight(1, 3); }, redo: () => { w.chart.setPaneWeight(1, 1); } });
-    }],
+    [
+      'an undo',
+      (w) => {
+        expect(w.history.undo()).toBe(true);
+      },
+      (w) => {
+        w.history.push({
+          label: 'Pane height',
+          undo: () => {
+            w.chart.setPaneWeight(1, 3);
+          },
+          redo: () => {
+            w.chart.setPaneWeight(1, 1);
+          },
+        });
+      },
+    ],
     // A host's own drawing is no step on the timeline: the widget's layout event carries it.
-    ['a drawing the host adds outside the undo timeline', w => {
-      w.history.ignore(() => { w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [line(w, 120)] }); });
-    }],
-    ['an alert set', w => { w.alerts.add({ source: { kind: 'price', price: line(w, 239, 40).price }, condition: 'crossingUp' }); }],
+    [
+      'a drawing the host adds outside the undo timeline',
+      (w) => {
+        w.history.ignore(() => {
+          w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [line(w, 120)] });
+        });
+      },
+    ],
+    [
+      'an alert set',
+      (w) => {
+        w.alerts.add({ source: { kind: 'price', price: line(w, 239, 40).price }, condition: 'crossingUp' });
+      },
+    ],
     // A spent alert is part of the layout: reopened as set, it would fire again.
-    ['an alert that fires', w => {
-      const last = w.chart.primaryBars()[239];
-      w.series.update({ time: last.time + 300, open: last.close, high: last.close + 60, low: last.close - 1, close: last.close + 55, volume: 1200 });
-      w.series.update({ time: last.time + 600, open: last.close + 55, high: last.close + 57, low: last.close + 53, close: last.close + 56, volume: 1100 });
-      expect(w.alerts.list()[0].state).toBe('triggered');
-    }, w => { w.alerts.add({ source: { kind: 'price', price: line(w, 239, 30).price }, condition: 'crossingUp' }); }],
+    [
+      'an alert that fires',
+      (w) => {
+        const last = w.chart.primaryBars()[239];
+        w.series.update({
+          time: last.time + 300,
+          open: last.close,
+          high: last.close + 60,
+          low: last.close - 1,
+          close: last.close + 55,
+          volume: 1200,
+        });
+        w.series.update({
+          time: last.time + 600,
+          open: last.close + 55,
+          high: last.close + 57,
+          low: last.close + 53,
+          close: last.close + 56,
+          volume: 1100,
+        });
+        expect(w.alerts.list()[0].state).toBe('triggered');
+      },
+      (w) => {
+        w.alerts.add({ source: { kind: 'price', price: line(w, 239, 30).price }, condition: 'crossingUp' });
+      },
+    ],
   ] as Array<[string, (w: Widget) => void, ((w: Widget) => void)?]>) {
     it(`autosaves ${kind} once its quiet period ends`, async () => {
       vi.useFakeTimers();
@@ -584,8 +726,22 @@ describe('the Layouts menu', () => {
     await widget.layouts!.saveAs('Morning');
     await widget.layouts!.flush();
     // Two bars close far from the alert's price: it judged them, and nothing the user set moved.
-    widget.series.update({ time: last.time + 300, open: last.close, high: last.close + 1, low: last.close - 1, close: last.close + 0.5, volume: 900 });
-    widget.series.update({ time: last.time + 600, open: last.close + 0.5, high: last.close + 1, low: last.close - 1, close: last.close, volume: 950 });
+    widget.series.update({
+      time: last.time + 300,
+      open: last.close,
+      high: last.close + 1,
+      low: last.close - 1,
+      close: last.close + 0.5,
+      volume: 900,
+    });
+    widget.series.update({
+      time: last.time + 600,
+      open: last.close + 0.5,
+      high: last.close + 1,
+      low: last.close - 1,
+      close: last.close,
+      volume: 950,
+    });
     expect(widget.getState().chart.alerts?.alerts[0].lastClosedTime).toBe(last.time + 300);
     await widget.layouts!.flush();
     expect(widget.layouts!.state().dirty).toBe(false);
@@ -659,8 +815,21 @@ describe('the Layouts menu on a phone and in a chart grid', () => {
   function grid(options: Parameters<typeof createChartGrid>[1]): { grid: ChartGrid; doc: FakeDocument } {
     const doc = fakeWidgetDocument();
     const made = createChartGrid(fakeContainer(doc, 1200, 800) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1, rail: false, preset: '1x2',
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} }, symbol: 'INFY', exchange: 'NSE', interval: '5m', ...options,
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      rail: false,
+      preset: '1x2',
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      symbol: 'INFY',
+      exchange: 'NSE',
+      interval: '5m',
+      ...options,
     });
     live.push(made);
     return { grid: made, doc };
@@ -675,7 +844,8 @@ describe('the Layouts menu on a phone and in a chart grid', () => {
     }
     let held: ChartGrid | null = null;
     const controller: LayoutsController = createLayoutsController(repo, {
-      capture: () => held!.getWorkspace(), apply: payload => held!.applyWorkspace(payload),
+      capture: () => held!.getWorkspace(),
+      apply: (payload) => held!.applyWorkspace(payload),
     });
     live.push(controller);
     const handed = grid({ workspaces: repo, layouts: controller });

@@ -29,11 +29,19 @@ export class WorkingOrderLine implements IPrimitive {
     this._extent = Math.max(0.1, Math.min(1, options.extentFromRight ?? 0.5));
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'normal'; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'normal';
+  }
 
-  public get order(): Order { return this._order; }
+  public get order(): Order {
+    return this._order;
+  }
 
   public update(order: Order): void {
     this._order = order;
@@ -61,8 +69,8 @@ export class WorkingOrderLine implements IPrimitive {
     const y = Math.round(rc.priceScale.priceToY(price) * dpr) + 0.5;
     if (y < 0 || y > rc.plotHeight * dpr) return;
     const side = this._order.side === 'BUY' ? rc.theme.buy : rc.theme.sell;
-    const active = rc.hoverId === `order:${this._order.id}` || rc.hoverId === `order:${this._order.id}::close`
-      || rc.dragId === `order:${this._order.id}`;
+    const active =
+      rc.hoverId === `order:${this._order.id}` || rc.hoverId === `order:${this._order.id}::close` || rc.dragId === `order:${this._order.id}`;
     const pending = this._order.status === 'pending';
     const color = pending ? withAlpha(side, 0.55) : active ? shade(side, 0.1) : side;
     const xEnd = Math.round(rc.plotWidth * dpr);
@@ -87,7 +95,8 @@ export class WorkingOrderLine implements IPrimitive {
         ctx.setLineDash([]);
       }
     }
-    if (dragging) { // soft emphasis halo while dragging
+    if (dragging) {
+      // soft emphasis halo while dragging
       ctx.strokeStyle = withAlpha(side, 0.18);
       ctx.lineWidth = 5 * dpr;
       ctx.beginPath();
@@ -130,20 +139,30 @@ export class WorkingOrderLine implements IPrimitive {
       info += `  ${diff >= 0 ? '+' : ''}${rc.priceScale.format(diff)}`;
     }
 
-    this._group = drawPillGroup(ctx, xStart, y, [
-      { text: this._order.side, fill: active ? shade(side, 0.12) : side, textColor: contrastText(side), border: shade(side, -0.25) },
-      { text: qtyText, fill: surface, textColor: surfaceText, border },
-      { text: info, fill: surface, textColor: surfaceText, border },
+    this._group = drawPillGroup(
+      ctx,
+      xStart,
+      y,
+      [
+        { text: this._order.side, fill: active ? shade(side, 0.12) : side, textColor: contrastText(side), border: shade(side, -0.25) },
+        { text: qtyText, fill: surface, textColor: surfaceText, border },
+        { text: info, fill: surface, textColor: surfaceText, border },
+        {
+          close: true,
+          fill: closeHovered ? side : surface,
+          textColor: closeHovered ? contrastText(side) : surfaceText,
+          border: closeHovered ? side : border,
+        },
+      ],
       {
-        close: true,
-        fill: closeHovered ? side : surface,
-        textColor: closeHovered ? contrastText(side) : surfaceText,
-        border: closeHovered ? side : border,
+        height: boxH,
+        padX,
+        radius: r,
+        gap: GAP * dpr,
+        backplate: rc.theme.background === 'transparent' ? undefined : rc.theme.background,
+        dpr,
       },
-    ], {
-      height: boxH, padX, radius: r, gap: GAP * dpr,
-      backplate: rc.theme.background === 'transparent' ? undefined : rc.theme.background, dpr,
-    });
+    );
     ctx.restore();
   }
 

@@ -29,8 +29,8 @@ export function changedAnchor(prev: readonly DrawingPoint[], next: readonly Draw
  */
 export function historyPatch(current: unknown, before: unknown, after: unknown): unknown {
   if (JSON.stringify(before) === JSON.stringify(after)) return current;
-  if (before === null || after === null || typeof before !== 'object' || typeof after !== 'object'
-    || Array.isArray(before) || Array.isArray(after)) return after;
+  if (before === null || after === null || typeof before !== 'object' || typeof after !== 'object' || Array.isArray(before) || Array.isArray(after))
+    return after;
   const left = before as Record<string, unknown>;
   const right = after as Record<string, unknown>;
   const result = { ...(current as Record<string, unknown> | undefined) };

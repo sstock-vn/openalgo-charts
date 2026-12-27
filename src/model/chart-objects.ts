@@ -149,21 +149,39 @@ export interface ChartObjectsOptions {
   drawingName?(tool: string): string;
 }
 
-type Actions = Pick<ChartObjectProvider, 'select' | 'setVisible' | 'setLocked' | 'remove' | 'openSettings' | 'focus' | 'reorder' | 'move'>
-  & { ungroup?(): boolean; place?(target: string, where: 'above' | 'below'): boolean };
-interface Entry { row: ChartObjectSnapshot; actions: Actions }
-interface Registration { provider: ChartObjectProvider; off?: (() => void) | undefined }
+type Actions = Pick<ChartObjectProvider, 'select' | 'setVisible' | 'setLocked' | 'remove' | 'openSettings' | 'focus' | 'reorder' | 'move'> & {
+  ungroup?(): boolean;
+  place?(target: string, where: 'above' | 'below'): boolean;
+};
+interface Entry {
+  row: ChartObjectSnapshot;
+  actions: Actions;
+}
+interface Registration {
+  provider: ChartObjectProvider;
+  off?: (() => void) | undefined;
+}
 const EMPTY: readonly ChartObjectSnapshot[] = Object.freeze([]);
 const sameRows = (a: readonly ChartObjectSnapshot[], b: readonly ChartObjectSnapshot[]): boolean =>
-  a.length === b.length && a.every((x, i) => {
+  a.length === b.length &&
+  a.every((x, i) => {
     const y = b[i]!; // the lengths match
-    return x.id === y.id && x.name === y.name && x.kind === y.kind && x.paneIndex === y.paneIndex
-      && x.band === y.band && x.stackAbove === y.stackAbove && x.hiddenOnInterval === y.hiddenOnInterval
-      && x.visible === y.visible && x.locked === y.locked && x.selected === y.selected && x.groupId === y.groupId
-      && x.dataStatus?.state === y.dataStatus?.state
-      && (x.dataStatus?.state !== 'error' || (y.dataStatus?.state === 'error' && x.dataStatus.error === y.dataStatus.error))
-      && (Object.keys(x.capabilities) as (keyof ChartObjectCapabilities)[])
-        .every(key => x.capabilities[key] === y.capabilities[key]);
+    return (
+      x.id === y.id &&
+      x.name === y.name &&
+      x.kind === y.kind &&
+      x.paneIndex === y.paneIndex &&
+      x.band === y.band &&
+      x.stackAbove === y.stackAbove &&
+      x.hiddenOnInterval === y.hiddenOnInterval &&
+      x.visible === y.visible &&
+      x.locked === y.locked &&
+      x.selected === y.selected &&
+      x.groupId === y.groupId &&
+      x.dataStatus?.state === y.dataStatus?.state &&
+      (x.dataStatus?.state !== 'error' || (y.dataStatus?.state === 'error' && x.dataStatus.error === y.dataStatus.error)) &&
+      (Object.keys(x.capabilities) as (keyof ChartObjectCapabilities)[]).every((key) => x.capabilities[key] === y.capabilities[key])
+    );
   });
 
 /** The name a trader gave the drawing (`props.name`, the properties dialog's rename), if any. */
@@ -196,32 +214,58 @@ export class ChartObjects {
   public constructor(chart: Chart, options: ChartObjectsOptions = {}) {
     this._chart = chart;
     this._options = options;
-    if (chart.isDestroyed) { this._destroyed = true; return; }
-    for (const event of ['objects:change', 'indicatorRemoved', 'paneRemoved', 'paneMoved',
-      'paneAdded', 'data:context', 'indicator:data-status', 'drawing:change', 'drawing:select'] as const) {
+    if (chart.isDestroyed) {
+      this._destroyed = true;
+      return;
+    }
+    for (const event of [
+      'objects:change',
+      'indicatorRemoved',
+      'paneRemoved',
+      'paneMoved',
+      'paneAdded',
+      'data:context',
+      'indicator:data-status',
+      'drawing:change',
+      'drawing:select',
+    ] as const) {
       this._off.push(chart.on(event, () => this.refresh()));
     }
     let hasData = chart.dataLayer.length > 0;
-    this._off.push(chart.on('data:range', () => {
-      const next = chart.dataLayer.length > 0;
-      if (next === hasData) return;
-      hasData = next;
-      this.refresh();
-    }));
+    this._off.push(
+      chart.on('data:range', () => {
+        const next = chart.dataLayer.length > 0;
+        if (next === hasData) return;
+        hasData = next;
+        this.refresh();
+      }),
+    );
     this._off.push(chart.on('destroy', () => this.destroy()));
     this.refresh();
   }
 
   /** Current immutable inventory, also refreshed for hosts with unsignalled provider state. */
-  public list(): readonly ChartObjectSnapshot[] { if (!this._refreshing) this.refresh(); return this._rows; }
-  public get(id: string): ChartObjectSnapshot | undefined { if (!this._refreshing) this.refresh(); return this._entries.get(id)?.row; }
+  public list(): readonly ChartObjectSnapshot[] {
+    if (!this._refreshing) this.refresh();
+    return this._rows;
+  }
+  public get(id: string): ChartObjectSnapshot | undefined {
+    if (!this._refreshing) this.refresh();
+    return this._entries.get(id)?.row;
+  }
 
   /** Delivers current state immediately, then only inventory changes. */
   public subscribe(listener: (objects: readonly ChartObjectSnapshot[]) => void): () => void {
     this.refresh();
     if (!this._destroyed) this._listeners.add(listener);
-    try { listener(this._rows); } catch { /* An observer cannot interrupt chart ownership. */ }
-    return () => { this._listeners.delete(listener); };
+    try {
+      listener(this._rows);
+    } catch {
+      /* An observer cannot interrupt chart ownership. */
+    }
+    return () => {
+      this._listeners.delete(listener);
+    };
   }
 
   /** Provider IDs receive a custom: prefix and cannot replace built-in objects. */
@@ -232,22 +276,31 @@ export class ChartObjects {
     if (this._providers.has(id)) throw new Error('Object provider already registered: ' + provider.id);
     const registration: Registration = { provider };
     this._providers.set(id, registration);
-    try { registration.off = provider.subscribe?.(() => this.refresh()); }
-    catch (error) {
+    try {
+      registration.off = provider.subscribe?.(() => this.refresh());
+    } catch (error) {
       if (this._providers.get(id) === registration) this._providers.delete(id);
       this.refresh();
       throw error;
     }
     // A synchronous provider notification may destroy this inventory while subscribing.
     if (this._destroyed || this._providers.get(id) !== registration) {
-      try { registration.off?.(); } catch { /* Continue releasing the registration. */ }
+      try {
+        registration.off?.();
+      } catch {
+        /* Continue releasing the registration. */
+      }
       return () => {};
     }
     this.refresh();
     return () => {
       if (this._providers.get(id) !== registration) return;
       this._providers.delete(id);
-      try { registration.off?.(); } catch { /* One provider cannot retain its peers. */ }
+      try {
+        registration.off?.();
+      } catch {
+        /* One provider cannot retain its peers. */
+      }
       this.refresh();
     };
   }
@@ -255,7 +308,10 @@ export class ChartObjects {
   /** Re-read explicitly registered host state without installing a polling timer. */
   public refresh(): void {
     if (this._destroyed) return;
-    if (this._refreshing) { this._pending = true; return; }
+    if (this._refreshing) {
+      this._pending = true;
+      return;
+    }
     this._refreshing = true;
     try {
       do {
@@ -264,16 +320,22 @@ export class ChartObjects {
         if (this._destroyed) break;
         this._entries = entries;
         if (this._selected !== null && !entries.has(this._selected)) this._selected = null;
-        const rows = Object.freeze([...entries.values()].map(entry => entry.row));
+        const rows = Object.freeze([...entries.values()].map((entry) => entry.row));
         if (sameRows(rows, this._rows) && this._stackKey === this._publishedStackKey) continue;
         this._rows = rows;
         this._publishedStackKey = this._stackKey;
         for (const listener of [...this._listeners]) {
           if (this._destroyed) break;
-          try { listener(rows); } catch { /* Other observers still receive the state. */ }
+          try {
+            listener(rows);
+          } catch {
+            /* Other observers still receive the state. */
+          }
         }
       } while (this._pending && !this._destroyed);
-    } finally { this._refreshing = false; }
+    } finally {
+      this._refreshing = false;
+    }
   }
 
   public select(id: string | null, additive = false): boolean {
@@ -295,36 +357,59 @@ export class ChartObjects {
       }
       this.refresh();
       return true;
-    } catch { this.refresh(); return false; }
+    } catch {
+      this.refresh();
+      return false;
+    }
   }
 
   /** Pane targets include one new pane after the current stack. */
-  public paneCount(): number { return this._chart.panes().length; }
+  public paneCount(): number {
+    return this._chart.panes().length;
+  }
 
   /** The price pane's slot among the targets, so a list can name it wherever it sits. */
-  public primaryPaneIndex(): number { return this._chart.primaryPaneIndex(); }
+  public primaryPaneIndex(): number {
+    return this._chart.primaryPaneIndex();
+  }
 
   public canReorder(id: string, direction: -1 | 1): boolean {
     const row = this.get(id);
     if (!row?.capabilities.reorder || (direction !== -1 && direction !== 1)) return false;
     if (this._providers.has(id)) return true;
     const drawing = row.kind === 'drawing' ? this._options.drawings?.get(row.sourceId) : undefined;
-    const peers = this._rows.filter(item => item.kind === row.kind && item.paneIndex === row.paneIndex
-      && (drawing === undefined || ((this._options.drawings?.get(item.sourceId)?.zIndex ?? 0) < 0) === ((drawing.zIndex ?? 0) < 0)));
-    const index = peers.findIndex(item => item.id === id) + direction;
+    const peers = this._rows.filter(
+      (item) =>
+        item.kind === row.kind &&
+        item.paneIndex === row.paneIndex &&
+        (drawing === undefined || (this._options.drawings?.get(item.sourceId)?.zIndex ?? 0) < 0 === (drawing.zIndex ?? 0) < 0),
+    );
+    const index = peers.findIndex((item) => item.id === id) + direction;
     return index >= 0 && index < peers.length;
   }
 
   public reorder(id: string, direction: -1 | 1): boolean {
     if (!this.get(id)?.capabilities.reorder || this._destroyed) return false;
-    try { const result = this._entries.get(id)?.actions.reorder?.(direction) === true; this.refresh(); return result; }
-    catch { this.refresh(); return false; }
+    try {
+      const result = this._entries.get(id)?.actions.reorder?.(direction) === true;
+      this.refresh();
+      return result;
+    } catch {
+      this.refresh();
+      return false;
+    }
   }
 
   public move(id: string, paneIndex: number): boolean {
     if (!this.get(id)?.capabilities.move || this._destroyed) return false;
-    try { const result = this._entries.get(id)?.actions.move?.(paneIndex) === true; this.refresh(); return result; }
-    catch { this.refresh(); return false; }
+    try {
+      const result = this._entries.get(id)?.actions.move?.(paneIndex) === true;
+      this.refresh();
+      return result;
+    } catch {
+      this.refresh();
+      return false;
+    }
   }
 
   /**
@@ -355,18 +440,29 @@ export class ChartObjects {
   public place(id: string, targetId: string, where: 'above' | 'below'): boolean {
     const run = this._plan(id, targetId, where);
     if (run === null) return false;
-    try { const result = run(); this.refresh(); return result; }
-    catch { this.refresh(); return false; }
+    try {
+      const result = run();
+      this.refresh();
+      return result;
+    } catch {
+      this.refresh();
+      return false;
+    }
   }
 
   private _stackOf(paneIndex: number): ChartObjectSnapshot[] {
-    const rows = this._rows.filter(row => row.paneIndex === paneIndex && row.band !== undefined);
-    const drawings = (band: ChartObjectBand, above?: string): ChartObjectSnapshot[] => rows
-      .filter(row => row.kind === 'drawing' && row.band === band && row.stackAbove === above)
-      .sort((a, b) => { const x = this._order.get(a.id)!, y = this._order.get(b.id)!; return x[0] - y[0] || x[1] - y[1]; });
+    const rows = this._rows.filter((row) => row.paneIndex === paneIndex && row.band !== undefined);
+    const drawings = (band: ChartObjectBand, above?: string): ChartObjectSnapshot[] =>
+      rows
+        .filter((row) => row.kind === 'drawing' && row.band === band && row.stackAbove === above)
+        .sort((a, b) => {
+          const x = this._order.get(a.id)!,
+            y = this._order.get(b.id)!;
+          return x[0] - y[0] || x[1] - y[1];
+        });
     const out = drawings('below');
     for (const entry of this._chart.seriesStack(paneIndex)) {
-      const row = rows.find(item => item.id === entry && item.kind !== 'drawing');
+      const row = rows.find((item) => item.id === entry && item.kind !== 'drawing');
       if (row) out.push(row);
       out.push(...drawings('series', entry));
     }
@@ -376,12 +472,15 @@ export class ChartObjects {
   /** The move `place` would make, or null for one it refuses or that changes nothing. */
   private _plan(id: string, targetId: string, where: 'above' | 'below'): (() => boolean) | null {
     if (this._destroyed || id === targetId || (where !== 'above' && where !== 'below')) return null;
-    const row = this.get(id), target = this.get(targetId);
+    const row = this.get(id),
+      target = this.get(targetId);
     if (!row?.capabilities.place || !target || row.paneIndex !== target.paneIndex) return null;
     // By id: `get` reads the latest refresh, the stack the rows it kept.
-    const stack = this._stackOf(row.paneIndex), at = stack.findIndex(item => item.id === id), to = stack.findIndex(item => item.id === targetId);
+    const stack = this._stackOf(row.paneIndex),
+      at = stack.findIndex((item) => item.id === id),
+      to = stack.findIndex((item) => item.id === targetId);
     if (at < 0 || to < 0) return null;
-    const slot = (item: ChartObjectSnapshot): string => item.band === 'series' ? 'series:' + item.stackAbove : item.band!;
+    const slot = (item: ChartObjectSnapshot): string => (item.band === 'series' ? 'series:' + item.stackAbove : item.band!);
     if (row.kind === 'drawing') {
       const draw = this._options.drawings!;
       if (target.kind === 'drawing') {
@@ -393,8 +492,10 @@ export class ChartObjects {
     }
     // An entry lands only on a boundary between slots.
     const entries = this._chart.seriesStack(row.paneIndex);
-    const next = stack[to + 1], previous = stack[to - 1];
-    let anchor: string | undefined, side = where;
+    const next = stack[to + 1],
+      previous = stack[to - 1];
+    let anchor: string | undefined,
+      side = where;
     if (target.kind !== 'drawing') {
       // Not between an entry and a drawing placed on it.
       if (where === 'below' || !(next?.kind === 'drawing' && next.stackAbove === target.id)) anchor = target.id;
@@ -406,19 +507,21 @@ export class ChartObjects {
       [anchor, side] = [entries[entries.length - 1], 'above'];
     }
     if (anchor === undefined || anchor === id || !entries.includes(anchor)) return null;
-    const order = entries.filter(item => item !== id);
+    const order = entries.filter((item) => item !== id);
     order.splice(order.indexOf(anchor) + (side === 'above' ? 1 : 0), 0, id);
     if (order.every((item, i) => item === entries[i])) return null;
     const [a, s] = [anchor, side];
     return () => this._entries.get(id)?.actions.place?.(a, s) === true;
   }
 
-  public canGroup(): boolean { return !this._destroyed && typeof this._options.drawings?.createGroup === 'function'; }
+  public canGroup(): boolean {
+    return !this._destroyed && typeof this._options.drawings?.createGroup === 'function';
+  }
 
   /** Accept inventory ids so callers never need to strip provider prefixes. */
   public createGroup(name: string, ids: readonly string[]): string | null {
     if (!this.canGroup()) return null;
-    const members = ids.flatMap(id => {
+    const members = ids.flatMap((id) => {
       const row = this.get(id);
       return row?.kind === 'drawing' && id === 'drawing:' + row.sourceId ? [row.sourceId] : [];
     });
@@ -443,17 +546,33 @@ export class ChartObjects {
     return result;
   }
 
-  public setVisible(id: string, on: boolean): boolean { return this._act(id, 'visibility', a => a.setVisible!(on)); }
-  public setLocked(id: string, on: boolean): boolean { return this._act(id, 'lock', a => a.setLocked!(on)); }
-  public remove(id: string): boolean { return this._act(id, 'remove', a => a.remove!()); }
-  public openSettings(id: string): boolean { return this._act(id, 'settings', a => a.openSettings!()); }
-  public focus(id: string): boolean { return this._act(id, 'focus', a => a.focus!()); }
+  public setVisible(id: string, on: boolean): boolean {
+    return this._act(id, 'visibility', (a) => a.setVisible!(on));
+  }
+  public setLocked(id: string, on: boolean): boolean {
+    return this._act(id, 'lock', (a) => a.setLocked!(on));
+  }
+  public remove(id: string): boolean {
+    return this._act(id, 'remove', (a) => a.remove!());
+  }
+  public openSettings(id: string): boolean {
+    return this._act(id, 'settings', (a) => a.openSettings!());
+  }
+  public focus(id: string): boolean {
+    return this._act(id, 'focus', (a) => a.focus!());
+  }
 
   private _act(id: string, capability: keyof ChartObjectCapabilities, run: (actions: Actions) => void): boolean {
     const row = this.get(id);
     if (this._destroyed || !row?.capabilities[capability]) return false;
-    try { run(this._entries.get(id)!.actions); this.refresh(); return true; }
-    catch { this.refresh(); return false; }
+    try {
+      run(this._entries.get(id)!.actions);
+      this.refresh();
+      return true;
+    } catch {
+      this.refresh();
+      return false;
+    }
   }
 
   private _read(): Map<string, Entry> {
@@ -462,44 +581,69 @@ export class ChartObjects {
     const draw = this._options.drawings;
     const selected = draw?.selection() ?? [];
     if (selected.length > 0) this._selected = null;
-    const add = (id: string, sourceId: string, state: ChartObjectDefinition, actions: Actions,
-      band?: ChartObjectBand, stackAbove?: string): void => {
+    const add = (id: string, sourceId: string, state: ChartObjectDefinition, actions: Actions, band?: ChartObjectBand, stackAbove?: string): void => {
       const capabilities = Object.freeze({
-        select: typeof actions.select === 'function', visibility: typeof actions.setVisible === 'function',
-        lock: typeof actions.setLocked === 'function', remove: typeof actions.remove === 'function',
-        settings: typeof actions.openSettings === 'function', focus: typeof actions.focus === 'function',
-        reorder: typeof actions.reorder === 'function', move: typeof actions.move === 'function',
+        select: typeof actions.select === 'function',
+        visibility: typeof actions.setVisible === 'function',
+        lock: typeof actions.setLocked === 'function',
+        remove: typeof actions.remove === 'function',
+        settings: typeof actions.openSettings === 'function',
+        focus: typeof actions.focus === 'function',
+        reorder: typeof actions.reorder === 'function',
+        move: typeof actions.move === 'function',
         // A host provider's own `place` is not part of the stack contract.
         place: typeof actions.place === 'function' && !id.startsWith('custom:'),
       });
       const row: ChartObjectSnapshot = Object.freeze({
-        id, sourceId, kind: state.kind, name: state.name, paneIndex: state.paneIndex ?? this._chart.primaryPaneIndex(),
-        visible: state.visible !== false, locked: state.locked, groupId: state.groupId, selected: state.selected === true || this._selected === id,
-        dataStatus: state.dataStatus ? Object.freeze({ ...state.dataStatus }) : undefined, capabilities,
-        ...(band === undefined ? {} : { band }), ...(stackAbove === undefined ? {} : { stackAbove }),
+        id,
+        sourceId,
+        kind: state.kind,
+        name: state.name,
+        paneIndex: state.paneIndex ?? this._chart.primaryPaneIndex(),
+        visible: state.visible !== false,
+        locked: state.locked,
+        groupId: state.groupId,
+        selected: state.selected === true || this._selected === id,
+        dataStatus: state.dataStatus ? Object.freeze({ ...state.dataStatus }) : undefined,
+        capabilities,
+        ...(band === undefined ? {} : { band }),
+        ...(stackAbove === undefined ? {} : { stackAbove }),
         ...(state.hiddenOnInterval === true ? { hiddenOnInterval: true } : {}),
       } satisfies LooseOptional<ChartObjectSnapshot> as ChartObjectSnapshot); // an unset `locked`, `groupId` or `dataStatus` goes as undefined, read as absent
       rows.set(id, { row, actions });
     };
-    const settings = (id: string): Pick<Actions, 'openSettings'> => this._options.onSettings
-      ? { openSettings: () => { const row = this.get(id); if (row) this._options.onSettings!(row); } } : {};
+    const settings = (id: string): Pick<Actions, 'openSettings'> =>
+      this._options.onSettings
+        ? {
+            openSettings: () => {
+              const row = this.get(id);
+              if (row) this._options.onSettings!(row);
+            },
+          }
+        : {};
     const chart = this._chart;
     // The series band of each pane that has one, read once per refresh.
     const stacks = new Map<number, string[]>();
     const entries = (paneIndex: number): string[] => {
       let list = stacks.get(paneIndex);
-      if (!list) stacks.set(paneIndex, list = chart.seriesStack(paneIndex));
+      if (!list) stacks.set(paneIndex, (list = chart.seriesStack(paneIndex)));
       return list;
     };
-    const place = (id: string): Pick<Actions, 'place'> =>
-      ({ place: (target, where) => chart.moveInSeriesStack(id, target, where) });
+    const place = (id: string): Pick<Actions, 'place'> => ({ place: (target, where) => chart.moveInSeriesStack(id, target, where) });
     if (chart.primarySeries() !== null) {
       const context = chart.getDataContext();
       const inBand = entries(chart.primaryPaneIndex()).includes('source:primary');
-      add('source:primary', 'primary', {
-        kind: 'source', name: context?.symbol || 'Price',
-        visible: chart.primarySeriesInfo()?.style.visible !== false,
-      }, { ...settings('source:primary'), ...(inBand ? place('source:primary') : {}) }, inBand ? 'series' : undefined);
+      add(
+        'source:primary',
+        'primary',
+        {
+          kind: 'source',
+          name: context?.symbol || 'Price',
+          visible: chart.primarySeriesInfo()?.style.visible !== false,
+        },
+        { ...settings('source:primary'), ...(inBand ? place('source:primary') : {}) },
+        inBand ? 'series' : undefined,
+      );
     }
     for (const indicator of chart.indicators()) {
       // Each flag withholds the actions that would do what it forbids; an
@@ -508,19 +652,37 @@ export class ChartObjects {
       if (policy.listed === false) continue;
       const id = 'indicator:' + indicator.id;
       const inBand = entries(indicator.paneIndex).includes(id);
-      add(id, indicator.id, {
-        kind: 'indicator', name: indicator.name, paneIndex: indicator.paneIndex,
-        visible: indicator.visible(), dataStatus: indicator.dataStatus() ?? undefined,
-      }, {
-        select: () => {}, setVisible: on => indicator.setVisible(on),
-        ...(policy.movable !== false ? {
-          reorder: (direction: -1 | 1) => chart.reorderIndicator(indicator.id, direction),
-          move: (paneIndex: number) => chart.moveIndicator(indicator.id, paneIndex),
-          ...(inBand ? place(id) : {}),
-        } : {}),
-        ...(policy.removable !== false ? { remove: () => { chart.removeIndicator(indicator.id); } } : {}),
-        ...(policy.configurable !== false ? settings(id) : {}),
-      }, inBand ? 'series' : undefined);
+      add(
+        id,
+        indicator.id,
+        {
+          kind: 'indicator',
+          name: indicator.name,
+          paneIndex: indicator.paneIndex,
+          visible: indicator.visible(),
+          dataStatus: indicator.dataStatus() ?? undefined,
+        },
+        {
+          select: () => {},
+          setVisible: (on) => indicator.setVisible(on),
+          ...(policy.movable !== false
+            ? {
+                reorder: (direction: -1 | 1) => chart.reorderIndicator(indicator.id, direction),
+                move: (paneIndex: number) => chart.moveIndicator(indicator.id, paneIndex),
+                ...(inBand ? place(id) : {}),
+              }
+            : {}),
+          ...(policy.removable !== false
+            ? {
+                remove: () => {
+                  chart.removeIndicator(indicator.id);
+                },
+              }
+            : {}),
+          ...(policy.configurable !== false ? settings(id) : {}),
+        },
+        inBand ? 'series' : undefined,
+      );
     }
     if (draw) {
       // An unlisted drawing is not in the inventory at all, so no row, group
@@ -531,37 +693,59 @@ export class ChartObjects {
       const membership = new Map<string, string>();
       for (const group of draw.groups?.() ?? []) {
         // A member the source no longer holds is skipped, as it always was.
-        const found = group.members.flatMap(id => { const drawing = draw.get(id); return drawing ? [drawing] : []; });
+        const found = group.members.flatMap((id) => {
+          const drawing = draw.get(id);
+          return drawing ? [drawing] : [];
+        });
         // Typed non-empty for the reads below, which the check on the next line guards.
         const members = found.filter(listed) as [ChartObjectDrawing, ...ChartObjectDrawing[]];
         if (!members.length) continue;
         const id = 'group:' + group.id;
         for (const member of members) membership.set(member.id, id);
         const patch = (value: { visible?: boolean; locked?: boolean }): void => {
-          if (draw.updateMany) draw.updateMany(members.map(member => ({ id: member.id, patch: value })));
+          if (draw.updateMany) draw.updateMany(members.map((member) => ({ id: member.id, patch: value })));
           else for (const member of members) draw.update(member.id, value);
         };
-        const pickable = members.filter(member => member.policy?.selectable !== false);
+        const pickable = members.filter((member) => member.policy?.selectable !== false);
         // Removing or dissolving the whole group would reach its unlisted
         // members too, so a group holding one removes just the members
         // listed here, and is not ungrouped from here at all.
         const whole = members.length === found.length;
-        const remove = whole ? draw.removeGroup && (() => { draw.removeGroup!(group.id, true); })
-          : draw.removeMany && (() => { draw.removeMany!(members.map(member => member.id)); });
-        add(id, group.id, { kind: 'group', name: group.name, paneIndex: members[0].paneIndex,
-          visible: members.some(member => member.visible !== false), locked: members.every(member => member.locked === true),
-          selected: pickable.length > 0 && pickable.every(member => selected.includes(member.id)),
-          hiddenOnInterval: members.every(offInterval),
-        }, {
-          ...(pickable.length ? { select: () => draw.select(pickable.map(member => member.id)) } : {}),
-          ...(whole && draw.removeGroup ? { ungroup: () => draw.removeGroup!(group.id, false) === true } : {}),
-          // A group-wide switch that skipped a read-only member would leave
-          // the group half done, so a group holding one offers none.
-          ...(members.every(member => member.policy?.editable !== false) ? {
-            setVisible: (visible: boolean) => patch({ visible }), setLocked: (locked: boolean) => patch({ locked }),
-            ...(remove ? { remove } : {}),
-          } : {}),
-        });
+        const remove = whole
+          ? draw.removeGroup &&
+            (() => {
+              draw.removeGroup!(group.id, true);
+            })
+          : draw.removeMany &&
+            (() => {
+              draw.removeMany!(members.map((member) => member.id));
+            });
+        add(
+          id,
+          group.id,
+          {
+            kind: 'group',
+            name: group.name,
+            paneIndex: members[0].paneIndex,
+            visible: members.some((member) => member.visible !== false),
+            locked: members.every((member) => member.locked === true),
+            selected: pickable.length > 0 && pickable.every((member) => selected.includes(member.id)),
+            hiddenOnInterval: members.every(offInterval),
+          },
+          {
+            ...(pickable.length ? { select: () => draw.select(pickable.map((member) => member.id)) } : {}),
+            ...(whole && draw.removeGroup ? { ungroup: () => draw.removeGroup!(group.id, false) === true } : {}),
+            // A group-wide switch that skipped a read-only member would leave
+            // the group half done, so a group holding one offers none.
+            ...(members.every((member) => member.policy?.editable !== false)
+              ? {
+                  setVisible: (visible: boolean) => patch({ visible }),
+                  setLocked: (locked: boolean) => patch({ locked }),
+                  ...(remove ? { remove } : {}),
+                }
+              : {}),
+          },
+        );
       }
       const positions = new Map(draw.drawings().map((drawing, index) => [drawing.id, index]));
       for (const drawing of [...draw.drawings()].filter(listed).sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0))) {
@@ -572,32 +756,55 @@ export class ChartObjects {
         const band: ChartObjectBand = above !== undefined ? 'series' : (drawing.zIndex ?? 0) < 0 ? 'below' : 'above';
         order.set(id, [drawing.zIndex ?? 0, positions.get(drawing.id) ?? 0]);
         const hiddenOnInterval = offInterval(drawing);
-        const canFocus = !hiddenOnInterval && chart.dataLayer.length > 0 && drawing.points.length > 0
-          && drawing.points.every(p => Number.isFinite(p.time) && Number.isFinite(p.price))
-          && chart.panes()[drawing.paneIndex] !== undefined;
-        add(id, drawing.id, {
-          kind: 'drawing', groupId: membership.get(drawing.id), name: ownName(drawing) ?? this._options.drawingName?.(drawing.tool) ?? drawing.tool.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()),
-          paneIndex: drawing.paneIndex, visible: drawing.visible !== false,
-          locked: drawing.locked === true, selected: selected.includes(drawing.id), hiddenOnInterval,
-        }, {
-          ...(draw.reorder ? { reorder: (direction: -1 | 1) => draw.reorder!(drawing.id, direction) } : {}),
-          ...(draw.placeInStack ? { place: () => false } : {}),
-          ...(drawing.policy?.selectable !== false ? { select: () => draw.select(drawing.id) } : {}),
-          ...(drawing.policy?.editable !== false ? {
-            setVisible: (on: boolean) => draw.update(drawing.id, { visible: on }),
-            setLocked: (on: boolean) => draw.update(drawing.id, { locked: on }), remove: () => { draw.remove(drawing.id); },
-          } : {}),
-          ...(canFocus ? { focus: () => this._focusDrawing(drawing) } : {}), ...settings(id),
-        }, band, above);
+        const canFocus =
+          !hiddenOnInterval &&
+          chart.dataLayer.length > 0 &&
+          drawing.points.length > 0 &&
+          drawing.points.every((p) => Number.isFinite(p.time) && Number.isFinite(p.price)) &&
+          chart.panes()[drawing.paneIndex] !== undefined;
+        add(
+          id,
+          drawing.id,
+          {
+            kind: 'drawing',
+            groupId: membership.get(drawing.id),
+            name:
+              ownName(drawing) ?? this._options.drawingName?.(drawing.tool) ?? drawing.tool.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()),
+            paneIndex: drawing.paneIndex,
+            visible: drawing.visible !== false,
+            locked: drawing.locked === true,
+            selected: selected.includes(drawing.id),
+            hiddenOnInterval,
+          },
+          {
+            ...(draw.reorder ? { reorder: (direction: -1 | 1) => draw.reorder!(drawing.id, direction) } : {}),
+            ...(draw.placeInStack ? { place: () => false } : {}),
+            ...(drawing.policy?.selectable !== false ? { select: () => draw.select(drawing.id) } : {}),
+            ...(drawing.policy?.editable !== false
+              ? {
+                  setVisible: (on: boolean) => draw.update(drawing.id, { visible: on }),
+                  setLocked: (on: boolean) => draw.update(drawing.id, { locked: on }),
+                  remove: () => {
+                    draw.remove(drawing.id);
+                  },
+                }
+              : {}),
+            ...(canFocus ? { focus: () => this._focusDrawing(drawing) } : {}),
+            ...settings(id),
+          },
+          band,
+          above,
+        );
       }
     }
     for (const [id, { provider }] of this._providers) {
       try {
         const state = provider.get();
-        if (!state || typeof state.name !== 'string'
-          || !['source', 'indicator', 'drawing', 'profile', 'group'].includes(state.kind)) continue;
+        if (!state || typeof state.name !== 'string' || !['source', 'indicator', 'drawing', 'profile', 'group'].includes(state.kind)) continue;
         add(id, provider.id, state, provider);
-      } catch { /* A failing optional provider cannot hide usable chart objects. */ }
+      } catch {
+        /* A failing optional provider cannot hide usable chart objects. */
+      }
     }
     this._order = order;
     this._stackKey = JSON.stringify([[...stacks], [...order]]);
@@ -606,7 +813,7 @@ export class ChartObjects {
 
   private _focusDrawing(drawing: ChartObjectDrawing): void {
     const chart = this._chart;
-    const indices = drawing.points.map(point => chart.dataLayer.timeToIndexFloat(point.time));
+    const indices = drawing.points.map((point) => chart.dataLayer.timeToIndexFloat(point.time));
     if (!indices.every(Number.isFinite)) return;
     const from = Math.min(...indices);
     const to = Math.max(...indices);
@@ -614,7 +821,7 @@ export class ChartObjects {
     const span = Math.max(current.to - current.from, (to - from) * 1.2, 10);
     // `_act` refreshes first, and a row offers focus only while its pane is there.
     const scale = chart.panes()[drawing.paneIndex]!.readoutScale();
-    const prices = drawing.points.map(point => point.price);
+    const prices = drawing.points.map((point) => point.price);
     const min = Math.min(...prices);
     const max = Math.max(...prices);
     const pad = Math.max((max - min) * 0.15, Math.abs(max) * 0.001, scale.options.minMove);
@@ -638,12 +845,20 @@ export class ChartObjects {
     this._rows = EMPTY;
     this._selected = null;
     for (const { off } of providers) {
-      try { off?.(); } catch { /* Continue releasing other providers. */ }
+      try {
+        off?.();
+      } catch {
+        /* Continue releasing other providers. */
+      }
     }
     const listeners = [...this._listeners];
     this._listeners.clear();
     for (const listener of listeners) {
-      try { listener(EMPTY); } catch { /* Destruction must finish for every observer. */ }
+      try {
+        listener(EMPTY);
+      } catch {
+        /* Destruction must finish for every observer. */
+      }
     }
   }
 }

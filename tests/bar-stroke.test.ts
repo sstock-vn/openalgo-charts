@@ -17,7 +17,7 @@ const bar: Bar = { time: 1, open: 110, high: 140, low: 60, close: 90 };
 function rects(spacing: number, dpr: number, highLowOnly = false): number[][] {
   const { ctx, rec } = makeCtx();
   drawBars(ctx, [{ x: 100, bar }], toY, spacing, dpr, { upColor: '#0a0', downColor: '#a00' }, highLowOnly);
-  return rec.ops.filter(o => o.type === 'fillRect').map(o => o.args as number[]);
+  return rec.ops.filter((o) => o.type === 'fillRect').map((o) => o.args as number[]);
 }
 
 describe('OHLC bar stroke', () => {
@@ -31,7 +31,7 @@ describe('OHLC bar stroke', () => {
   });
 
   it('grows with the bar spacing and the device pixel ratio', () => {
-    const widths = [4, 6, 10, 15, 20, 33, 60].map(spacing => barStrokeWidth(spacing, 1));
+    const widths = [4, 6, 10, 15, 20, 33, 60].map((spacing) => barStrokeWidth(spacing, 1));
     expect(widths).toEqual([1, 1, 2, 3, 4, 6, 12]);
     expect(barStrokeWidth(20, 2)).toBe(8);
     expect(barStrokeWidth(4, 2)).toBe(2); // never below a device pixel

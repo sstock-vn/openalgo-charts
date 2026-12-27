@@ -7,7 +7,10 @@
 import { isRecord } from '../helpers/validate';
 import type { WidgetStorage } from './widget-storage';
 
-interface Frame { left: number; top: number }
+interface Frame {
+  left: number;
+  top: number;
+}
 
 /** The storage name of the spot: the bar's offset from the chart frame's top left corner, in px. */
 export const TOOLBAR_SPOT_KEY = 'drawbar-spot';
@@ -72,16 +75,31 @@ export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: n
  * from then on. With no grip, only a saved spot applies.
  */
 export function toolbarSpot(opts: {
-  doc: Document; storage: WidgetStorage | undefined; grip: HTMLElement | undefined; bar: HTMLElement;
-  frame: () => Frame | null; place: () => void;
+  doc: Document;
+  storage: WidgetStorage | undefined;
+  grip: HTMLElement | undefined;
+  bar: HTMLElement;
+  frame: () => Frame | null;
+  place: () => void;
 }): { spot(): ToolbarSpot | null; detach(): void } {
   let spot: ToolbarSpot | null = opts.grip === undefined ? null : readToolbarSpot(opts.storage);
-  const detach = opts.grip === undefined ? () => {} : attachToolbarGrip(opts.doc, opts.grip, (dx, dy) => {
-    const frame = opts.frame();
-    if (frame === null) return;
-    const left = parseFloat(opts.bar.style.left) || 0, top = parseFloat(opts.bar.style.top) || 0;
-    spot = { x: left + dx - frame.left, y: top + dy - frame.top };
-    opts.place();
-  }, () => { if (spot !== null) opts.storage?.set(TOOLBAR_SPOT_KEY, spot); });
+  const detach =
+    opts.grip === undefined
+      ? () => {}
+      : attachToolbarGrip(
+          opts.doc,
+          opts.grip,
+          (dx, dy) => {
+            const frame = opts.frame();
+            if (frame === null) return;
+            const left = parseFloat(opts.bar.style.left) || 0,
+              top = parseFloat(opts.bar.style.top) || 0;
+            spot = { x: left + dx - frame.left, y: top + dy - frame.top };
+            opts.place();
+          },
+          () => {
+            if (spot !== null) opts.storage?.set(TOOLBAR_SPOT_KEY, spot);
+          },
+        );
   return { spot: () => spot, detach };
 }

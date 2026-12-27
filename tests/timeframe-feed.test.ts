@@ -9,14 +9,26 @@ import { planTimeframe, type TimeframeMarket } from '../src/feed/timeframe-plan'
 
 const start = Date.parse('2026-01-28T09:00:00Z') / 1000;
 const calendar = new SessionCalendar({ timezone: 'UTC', sessions: ['0900-1000:23456'] });
-const market: TimeframeMarket = { key: 'source:v1', calendar, sources: [{ interval: '1m', bounds(t) {
-  const from = Math.floor(t / 60) * 60;
-  return { time: from, from, to: from + 60 };
-} }] };
+const market: TimeframeMarket = {
+  key: 'source:v1',
+  calendar,
+  sources: [
+    {
+      interval: '1m',
+      bounds(t) {
+        const from = Math.floor(t / 60) * 60;
+        return { time: from, from, to: from + 60 };
+      },
+    },
+  ],
+};
 const req: BarsRequest = { symbol: 'X', exchange: 'TEST', interval: '7m', from: start, to: start + 420 };
-const bars = (n = 7): Bar[] => Array.from({ length: n }, (_, i) => ({ time: start + i * 60, open: 10 + i, high: 12 + i, low: 9 + i, close: 11 + i, volume: 2, oi: 100 + i }));
+const bars = (n = 7): Bar[] =>
+  Array.from({ length: n }, (_, i) => ({ time: start + i * 60, open: 10 + i, high: 12 + i, low: 9 + i, close: 11 + i, volume: 2, oi: 100 + i }));
 const plan = () => planTimeframe(req, market);
-const flush = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+};
 
 describe('timeframe aggregation', () => {
   it('aggregates OHLCV and last OI', () => {
@@ -42,7 +54,7 @@ describe('timeframe aggregation', () => {
   it('does not fill missing observations and clips the last session bucket', () => {
     const input = bars(60).filter((_, i) => i < 7 || i >= 56);
     const result = aggregateTimeframeBars(input, plan());
-    expect(result.map(bar => bar.time)).toEqual([start, start + 56 * 60]);
+    expect(result.map((bar) => bar.time)).toEqual([start, start + 56 * 60]);
     expect(result[1]!.volume).toBe(8);
   });
 });
@@ -56,7 +68,7 @@ describe('timeframe feed', () => {
     feed.destroy();
   });
   it('reads every declared date span without treating a short window as exhaustion', async () => {
-    const getBars = vi.fn(async (r: BarsRequest) => bars().filter(bar => bar.time >= r.from! && bar.time < r.to! && bar.time !== start + 120));
+    const getBars = vi.fn(async (r: BarsRequest) => bars().filter((bar) => bar.time >= r.from! && bar.time < r.to! && bar.time !== start + 120));
     const feed = withTimeframes({ getBars }, { market: () => ({ ...market, sources: [{ ...market.sources[0]!, maxSpanSeconds: 120 }] }) });
     expect((await feed.getBars(req))[0]!.volume).toBe(12);
     expect(getBars).toHaveBeenCalledTimes(4);
@@ -77,7 +89,12 @@ describe('timeframe feed', () => {
   });
   it('keeps cancellation independent and destroys only owned pending work', async () => {
     let finish!: (value: Bar[]) => void;
-    const getBars = vi.fn(() => new Promise<Bar[]>(resolve => { finish = resolve; }));
+    const getBars = vi.fn(
+      () =>
+        new Promise<Bar[]>((resolve) => {
+          finish = resolve;
+        }),
+    );
     const feed = withTimeframes({ getBars }, { market: () => market });
     const controller = new AbortController();
     const one = feed.getBars({ ...req, signal: controller.signal });
@@ -93,7 +110,7 @@ describe('timeframe feed', () => {
     await expect(feed.getBars(req)).rejects.toThrow(/destroyed/i);
   });
   it('returns progressing derived pages without inventing exhaustion', async () => {
-    const feed = withTimeframes({ getBars: async r => bars().filter(bar => bar.time >= r.from! && bar.time < r.to!) }, { market: () => market });
+    const feed = withTimeframes({ getBars: async (r) => bars().filter((bar) => bar.time >= r.from! && bar.time < r.to!) }, { market: () => market });
     const result = await feed.getBarsPage!({ ...req, before: start + 420, countBack: 1 });
     expect(result.bars).toHaveLength(1);
     expect(result.nextBefore).toBeLessThan(start + 420);
@@ -104,10 +121,26 @@ describe('timeframe feed', () => {
     let emit!: (bar: Bar) => void;
     let reconnect!: () => void;
     const off = vi.fn();
-    const raw: DataFeed = { getBars: async () => bars(), subscribeBars(_r, onBar, opts) { emit = onBar; reconnect = opts!.onResync!; return off; } };
+    const raw: DataFeed = {
+      getBars: async () => bars(),
+      subscribeBars(_r, onBar, opts) {
+        emit = onBar;
+        reconnect = opts!.onResync!;
+        return off;
+      },
+    };
     const feed = withTimeframes(raw, { market: () => market, now: () => start + 400 });
-    const received: Bar[] = [], metadata: (LiveBarMeta | undefined)[] = [], resync = vi.fn();
-    const unsubscribe = feed.subscribeBars!(req, (bar, meta) => { received.push(bar); metadata.push(meta); }, { onResync: resync });
+    const received: Bar[] = [],
+      metadata: (LiveBarMeta | undefined)[] = [],
+      resync = vi.fn();
+    const unsubscribe = feed.subscribeBars!(
+      req,
+      (bar, meta) => {
+        received.push(bar);
+        metadata.push(meta);
+      },
+      { onResync: resync },
+    );
     await flush();
     emit({ ...bars()[6]!, volume: 5, close: 20 });
     expect(received[received.length - 1]).toMatchObject({ volume: 17, open: 10, close: 20 });
@@ -131,7 +164,7 @@ describe('timeframe feed', () => {
     feed.destroy();
   });
   it('allows session bucket callbacks without changing cumulative volume resets', () => {
-    const builder = new CandleBuilder({ intervalSec: 420, volumeMode: 'day-delta', bucketStart: t => start + Math.floor((t - start) / 420) * 420 });
+    const builder = new CandleBuilder({ intervalSec: 420, volumeMode: 'day-delta', bucketStart: (t) => start + Math.floor((t - start) / 420) * 420 });
     builder.onTick({ time: start + 1, price: 10, cumDayVolume: 100 });
     expect(builder.onTick({ time: start + 60, price: 11, cumDayVolume: 105 })!.bar).toMatchObject({ time: start, volume: 5 });
     expect(builder.onTick({ time: start + 420, price: 12, cumDayVolume: 2 })!.bar.volume).toBe(2);
@@ -145,7 +178,13 @@ describe('timeframe feed', () => {
   });
   it('keeps a provisional source contribution provisional after historical bootstrap', async () => {
     let emit!: (bar: Bar, meta?: LiveBarMeta) => void;
-    const raw: DataFeed = { getBars: async () => bars(), subscribeBars(_r, onBar) { emit = onBar; return () => {}; } };
+    const raw: DataFeed = {
+      getBars: async () => bars(),
+      subscribeBars(_r, onBar) {
+        emit = onBar;
+        return () => {};
+      },
+    };
     const feed = withTimeframes(raw, { market: () => market, now: () => start + 400 });
     const callback = vi.fn();
     feed.subscribeBars!(req, callback);

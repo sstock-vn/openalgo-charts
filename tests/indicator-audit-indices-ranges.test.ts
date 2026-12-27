@@ -29,9 +29,18 @@ const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, 
  * four rate-of-change horizons.
  */
 const PUBLISHED_TERMS: readonly [weight: number, roc: number, smooth: number][] = [
-  [1, 10, 10], [2, 15, 10], [3, 20, 10], [4, 30, 15],
-  [1, 40, 50], [2, 65, 65], [3, 75, 75], [4, 100, 100],
-  [1, 195, 130], [2, 265, 130], [3, 390, 130], [4, 530, 195],
+  [1, 10, 10],
+  [2, 15, 10],
+  [3, 20, 10],
+  [4, 30, 15],
+  [1, 40, 50],
+  [2, 65, 65],
+  [3, 75, 75],
+  [4, 100, 100],
+  [1, 195, 130],
+  [2, 265, 130],
+  [3, 390, 130],
+  [4, 530, 195],
 ];
 
 /** `100 * (v - v[n]) / v[n]`, NaN for the first `n` bars. */
@@ -101,8 +110,7 @@ describe("Pring's Special K term table", () => {
     // equal to the rate-of-change lengths, a tenfold difference before the
     // long terms are even reached.
     const r = 1.001;
-    const published = PUBLISHED_TERMS.slice(0, 4)
-      .reduce((acc, [weight, roc]) => acc + weight * 100 * (Math.pow(r, roc) - 1), 0);
+    const published = PUBLISHED_TERMS.slice(0, 4).reduce((acc, [weight, roc]) => acc + weight * 100 * (Math.pow(r, roc) - 1), 0);
     expect(published).toBeCloseTo(22.2586, 3);
   });
 });

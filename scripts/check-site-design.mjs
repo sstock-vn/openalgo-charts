@@ -24,13 +24,13 @@ async function sourceFiles(dir) {
   const out = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...await sourceFiles(path));
+    if (entry.isDirectory()) out.push(...(await sourceFiles(path)));
     else if (/\.(?:mdx|md|tsx|ts)$/.test(entry.name)) out.push(path);
   }
   return out;
 }
 // The site's own pages and components; website/lib holds the synced bundles.
-const files = [...await sourceFiles(join(repo, 'website/pages')), ...await sourceFiles(join(repo, 'website/components'))];
+const files = [...(await sourceFiles(join(repo, 'website/pages'))), ...(await sourceFiles(join(repo, 'website/components')))];
 assert.ok(files.length > 50, `expected the website sources, found ${files.length} files`);
 const synthetic = [];
 for (const file of files) {
@@ -47,7 +47,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, colorScheme: 'dark' });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${base}/`);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // A first visit opens in light even on a system that prefers dark; only a
@@ -96,7 +96,7 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(`${base}/`);
   await expect(widget.locator('canvas').first()).toBeVisible();
-  const activeAnimations = await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length);
+  const activeAnimations = await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length);
   assert.equal(activeAnimations, 0, 'Reduced motion must disable intro animations');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'artifacts/website-premium-home-mobile.png', fullPage: true });
@@ -106,11 +106,14 @@ try {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`v${version}`);
   const css = page.locator('link[rel="stylesheet"][href*="custom.css"]');
   assert.equal(await css.count(), 1);
-  const cssHref = await css.evaluate(node => node.href);
+  const cssHref = await css.evaluate((node) => node.href);
   assert.match(cssHref, /cache=/);
   assert.equal((await page.request.get(cssHref)).status(), 200);
-  await expect(page.locator('#tsd-toolbar-links').getByRole('link', { name: 'Live demos', exact: true })).toHaveAttribute('href', '/openalgo-charts/examples/');
-  for (const href of await page.locator('.oac-api-links a, .tsd-typography table a').evaluateAll(nodes => nodes.map(node => node.href))) {
+  await expect(page.locator('#tsd-toolbar-links').getByRole('link', { name: 'Live demos', exact: true })).toHaveAttribute(
+    'href',
+    '/openalgo-charts/examples/',
+  );
+  for (const href of await page.locator('.oac-api-links a, .tsd-typography table a').evaluateAll((nodes) => nodes.map((node) => node.href))) {
     assert.equal((await page.request.get(href)).status(), 200, href);
   }
   await page.screenshot({ path: 'artifacts/website-premium-api.png' });
@@ -131,8 +134,13 @@ try {
   // longest type and member names, which do not break without help.
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const route of ['/api/', '/api/classes/index.Chart.html', '/api/interfaces/profile.MarketProfilePrimitiveOptions.html',
-      '/api/classes/workspace.DrawingTemplateConflictError.html', '/api/modules/workspace.html']) {
+    for (const route of [
+      '/api/',
+      '/api/classes/index.Chart.html',
+      '/api/interfaces/profile.MarketProfilePrimitiveOptions.html',
+      '/api/classes/workspace.DrawingTemplateConflictError.html',
+      '/api/modules/workspace.html',
+    ]) {
       await page.goto(`${base}${route}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `API page ${route} must fit ${width}px viewport`);
     }
@@ -142,7 +150,9 @@ try {
   await expect(page.locator('html')).toHaveClass(/has-menu/);
   await page.screenshot({ path: 'artifacts/website-premium-api-mobile.png' });
   assert.deepEqual(errors, []);
-  console.log('Site design checks passed: interactive homepage tools and dialogs, responsive pages, dark/light docs, reduced motion, current versioned API, working API search and mobile navigation.');
+  console.log(
+    'Site design checks passed: interactive homepage tools and dialogs, responsive pages, dark/light docs, reduced motion, current versioned API, working API search and mobile navigation.',
+  );
 } finally {
   await browser.close();
 }

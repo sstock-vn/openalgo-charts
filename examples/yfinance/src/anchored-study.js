@@ -9,18 +9,21 @@ import { registerIndicator } from '/dist/openalgo-charts.mjs';
  */
 export function anchoredGrowthDescriptor() {
   return {
-    id: 'anchored-growth-sample', name: 'Anchored growth sample', category: 'Examples',
+    id: 'anchored-growth-sample',
+    name: 'Anchored growth sample',
+    category: 'Examples',
     placement: 'onchart',
     inputs: [
       { key: 'from', type: 'timestamp', label: 'Anchor time', default: 0, min: 0, pick: true, group: 'Anchor' },
-      { key: 'price', type: 'price', label: 'Anchor price', default: 0, min: 0, pick: true,
-        timeKey: 'from', anchor: true, group: 'Anchor' },
+      { key: 'price', type: 'price', label: 'Anchor price', default: 0, min: 0, pick: true, timeKey: 'from', anchor: true, group: 'Anchor' },
       { key: 'rate', type: 'number', label: 'Growth per bar (%)', default: 0.1, min: -5, max: 5, step: 0.05 },
     ],
     plots: [{ key: 'path', title: 'Growth path', type: 'line', style: { color: '#d97706', lineWidth: 2 } }],
     calc(bars, settings) {
-      const from = Number(settings.from), price = Number(settings.price), rate = Number(settings.rate) / 100;
-      const start = bars.findIndex(bar => bar.time >= from);
+      const from = Number(settings.from),
+        price = Number(settings.price),
+        rate = Number(settings.rate) / 100;
+      const start = bars.findIndex((bar) => bar.time >= from);
       return { path: bars.map((_, i) => (start < 0 || i < start || !(price > 0) ? null : price * (1 + rate) ** (i - start))) };
     },
   };
@@ -35,7 +38,7 @@ export function anchoredGrowthSeed(chart) {
   const bars = chart.primaryBars();
   if (!bars.length) return {};
   const range = chart.getVisibleLogicalRange?.();
-  const index = range ? Math.round(range.from + (range.to - range.from) * 2 / 3) : bars.length - 1;
+  const index = range ? Math.round(range.from + ((range.to - range.from) * 2) / 3) : bars.length - 1;
   const bar = bars[Math.max(0, Math.min(bars.length - 1, index))];
   return { from: bar.time, price: bar.close };
 }

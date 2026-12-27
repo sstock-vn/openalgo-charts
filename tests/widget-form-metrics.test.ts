@@ -38,7 +38,10 @@ import { fakeWidgetDocument } from './helpers/fake-dom-widget';
 function rules(css: string): { selectors: string[]; body: string }[] {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
   return [...stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((rule) => ({
-    selectors: rule[1].split(',').map((one) => one.trim()).filter(Boolean),
+    selectors: rule[1]
+      .split(',')
+      .map((one) => one.trim())
+      .filter(Boolean),
     body: rule[2],
   }));
 }
@@ -68,12 +71,7 @@ function declarations(css: string, selector: string, property: string): string[]
 }
 
 describe('a host that sets the corner reaches the fields', () => {
-  const FIELDS = [
-    '.oac-widget select',
-    '.oac-widget input[type=color]',
-    '.oac-widget input[type=text]',
-    '.oac-widget .oac-btn',
-  ];
+  const FIELDS = ['.oac-widget select', '.oac-widget input[type=color]', '.oac-widget input[type=text]', '.oac-widget .oac-btn'];
 
   it.each(FIELDS)('%s takes its corner from the token', (selector) => {
     const radii = declarations(WIDGET_CSS, selector, 'border-radius');
@@ -89,7 +87,7 @@ describe('a host that sets the corner reaches the fields', () => {
     // rather than a field a host is theming.
     for (const rule of rules(WIDGET_CSS)) {
       const isField = rule.selectors.some((one) =>
-        /^\.oac-widget (?:select|input\[type=(?:text|number|search|color)\]|textarea|\.oac-btn)$/.test(one)
+        /^\.oac-widget (?:select|input\[type=(?:text|number|search|color)\]|textarea|\.oac-btn)$/.test(one),
       );
       if (!isField) continue;
       expect(rule.body, rule.selectors.join(', ')).not.toMatch(/border-radius:\s*\d/);
@@ -97,11 +95,7 @@ describe('a host that sets the corner reaches the fields', () => {
   });
 
   it('sizes every field from the control height, not from a number', () => {
-    for (const selector of [
-      '.oac-widget select',
-      '.oac-widget input[type=text]',
-      '.oac-widget .oac-btn',
-    ]) {
+    for (const selector of ['.oac-widget select', '.oac-widget input[type=text]', '.oac-widget .oac-btn']) {
       const heights = declarations(WIDGET_CSS, selector, 'height');
       expect(heights.length, selector).toBeGreaterThan(0);
       for (const height of heights) expect(height, selector).toBe('var(--oac-ctl-h)');
@@ -144,20 +138,14 @@ describe('every row in a form lines up to one column', () => {
     // A number paired with a slider keeps its narrow box: there the width is
     // the point. A number on its own was leaving ninety pixels of nothing to
     // its left, in a column every other row filled.
-    expect(
-      declarations(DIALOG_CSS, '.oac-widget .oac-row__ctl > input[type=number]:only-child', 'width')
-    ).toEqual(['100%']);
-    expect(declarations(DIALOG_CSS, '.oac-widget .oac-row__ctl input[type=number]', 'width')).toEqual(
-      ['72px']
-    );
+    expect(declarations(DIALOG_CSS, '.oac-widget .oac-row__ctl > input[type=number]:only-child', 'width')).toEqual(['100%']);
+    expect(declarations(DIALOG_CSS, '.oac-widget .oac-row__ctl input[type=number]', 'width')).toEqual(['72px']);
   });
 
   it('fills the column with a select rather than a fixed width beside it', () => {
     // 164px against a 164px column agreed by coincidence. The two are no
     // longer two numbers that have to be kept the same by hand.
-    expect(declarations(DIALOG_CSS, '.oac-widget .oac-row__ctl .oac-select', 'width')).toEqual([
-      '100%',
-    ]);
+    expect(declarations(DIALOG_CSS, '.oac-widget .oac-row__ctl .oac-select', 'width')).toEqual(['100%']);
   });
 });
 
@@ -173,22 +161,18 @@ describe('the chevron rule names the element the builder makes', () => {
     const doc = fakeWidgetDocument();
     const { wrap } = selectBox(doc as unknown as Document);
     // The select first, then the glyph it appends beside it.
-    const children = (wrap as unknown as { children: { matches(s: string): boolean }[] }).children
-    expect(children, 'selectBox no longer appends a glyph beside the select').toHaveLength(2)
-    const chevron = children[1]
+    const children = (wrap as unknown as { children: { matches(s: string): boolean }[] }).children;
+    expect(children, 'selectBox no longer appends a glyph beside the select').toHaveLength(2);
+    const chevron = children[1];
 
     const positioned = rules(WIDGET_CSS).filter(
-      (rule) =>
-        rule.selectors.some((one) => /^\.oac-widget \.oac-select > /.test(one)) &&
-        /position:\s*absolute/.test(rule.body)
+      (rule) => rule.selectors.some((one) => /^\.oac-widget \.oac-select > /.test(one)) && /position:\s*absolute/.test(rule.body),
     );
     expect(positioned, 'nothing in the sheet lifts the chevron out of flow').toHaveLength(1);
 
     // The selector, minus the `.oac-widget` ancestor the element has no parent
     // for here, has to match what the builder actually appended.
-    const selector = positioned[0].selectors
-      .find((one) => /^\.oac-widget \.oac-select > /.test(one))!
-      .replace('.oac-widget .oac-select > ', '');
+    const selector = positioned[0].selectors.find((one) => /^\.oac-widget \.oac-select > /.test(one))!.replace('.oac-widget .oac-select > ', '');
     expect(chevron?.matches(selector), `${selector} does not match the chevron`).toBe(true);
   });
-})
+});

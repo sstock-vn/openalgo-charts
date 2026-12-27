@@ -2,27 +2,38 @@ import type { ChartDataColumn, ChartDataCsvFormatters } from './chart-data-expor
 import type { CsvSnapshotColumn } from './chart-data-export-snapshot';
 import type { CsvRow } from './chart-data-export-alignment';
 
-const cell = (text: string): string => /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+const cell = (text: string): string => (/[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
 function protectedText(text: unknown): string {
   if (typeof text !== 'string') throw new TypeError('CSV formatter must return a string');
   const first = text.charCodeAt(0);
   return first <= 31 || first === 127 || /^[\s\ufeff]*[=+@-]/.test(text) ? "'" + text : text;
 }
-const identity = (kind: 'time' | 'timeLabel' | 'logicalIndex' | 'timeOrigin', key: string): ChartDataColumn => Object.freeze({ key, title: key, kind });
+const identity = (kind: 'time' | 'timeLabel' | 'logicalIndex' | 'timeOrigin', key: string): ChartDataColumn =>
+  Object.freeze({ key, title: key, kind });
 
-export function serializeCsv(columns: CsvSnapshotColumn[], rows: CsvRow[], alignment: 'source' | 'display', formatters: ChartDataCsvFormatters): string {
-  const metadata = [identity('time', 'time'), ...(formatters.time ? [identity('timeLabel', 'time_label')] : []),
+export function serializeCsv(
+  columns: CsvSnapshotColumn[],
+  rows: CsvRow[],
+  alignment: 'source' | 'display',
+  formatters: ChartDataCsvFormatters,
+): string {
+  const metadata = [
+    identity('time', 'time'),
+    ...(formatters.time ? [identity('timeLabel', 'time_label')] : []),
     ...(alignment === 'display' ? [identity('logicalIndex', 'logical_index'), identity('timeOrigin', 'time_origin')] : []),
-    ...columns.map(column => column.meta)];
-  const labels = metadata.map(column => formatters.header ? protectedText(formatters.header(column)) : column.key);
+    ...columns.map((column) => column.meta),
+  ];
+  const labels = metadata.map((column) => (formatters.header ? protectedText(formatters.header(column)) : column.key));
   const counts = new Map<string, number>();
-  labels.forEach(label => counts.set(label, (counts.get(label) ?? 0) + 1));
+  labels.forEach((label) => counts.set(label, (counts.get(label) ?? 0) + 1));
   // `labels` and `headers` hold one entry per `metadata` column.
   const headers = labels.map((label, index) => (formatters.header && counts.get(label)! > 1 ? `${metadata[index]!.key}:${label}` : label));
   // A callback can deliberately use another column's canonical-prefixed label.
   // Resolve that secondary collision as well without changing default headers.
   if ((formatters.header || alignment === 'display') && new Set(headers).size !== headers.length) {
-    headers.forEach((label, index) => { headers[index] = `${index + 1}:${metadata[index]!.key}:${label}`; });
+    headers.forEach((label, index) => {
+      headers[index] = `${index + 1}:${metadata[index]!.key}:${label}`;
+    });
   }
   const lines = [headers.map(cell).join(',')];
   for (const row of rows) {

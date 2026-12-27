@@ -8,7 +8,15 @@ import { Chart, darkTheme, registerIndicator } from '../../../src/index.ts';
 import { DrawingController } from '../../../src/draw/index.ts';
 import { createOverlayStack, WidgetBus, WidgetStorage } from '../../../src/widget/context.ts';
 import { installDom } from '../../../tests/widget-form.test.ts';
-import { renderInputRows, collectInputRows, initIndicators, openSettings, closeSettings, collectSettings, renderIndicatorChips } from '../src/indicators.js';
+import {
+  renderInputRows,
+  collectInputRows,
+  initIndicators,
+  openSettings,
+  closeSettings,
+  collectSettings,
+  renderIndicatorChips,
+} from '../src/indicators.js';
 import { openOverlay, topOverlay, overlayKeydown } from '../src/ui.js';
 
 const inputs = [
@@ -20,42 +28,100 @@ const inputs = [
   { key: 'when', type: 'timestamp', label: 'Instant', default: 1700000000.125, pick: true },
   { key: 'wall', type: 'time', label: 'Wall time', default: '2026-01-01 09:30' },
 ];
-const defaults = Object.fromEntries(inputs.map(input => [input.key, input.default]));
+const defaults = Object.fromEntries(inputs.map((input) => [input.key, input.default]));
 let serial = 0;
 const cleanups = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(dispose => dispose()); vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((dispose) => dispose());
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 function form() {
-  const dom = installDom(); vi.stubGlobal('document', dom.doc); vi.stubGlobal('window', dom.win);
-  const host = dom.doc.createElement('div'); host.id = 'set-body'; dom.root.appendChild(host);
+  const dom = installDom();
+  vi.stubGlobal('document', dom.doc);
+  vi.stubGlobal('window', dom.win);
+  const host = dom.doc.createElement('div');
+  host.id = 'set-body';
+  dom.root.appendChild(host);
   renderInputRows(host, inputs, defaults);
-  return { dom, host, field: key => host.querySelector('#set-body_' + key) };
+  return { dom, host, field: (key) => host.querySelector('#set-body_' + key) };
 }
 function fixture(options = {}) {
-  const h = form(), { dom } = h, doc = dom.doc;
-  const modal = doc.createElement('div'); modal.id = 'setmodal'; modal.hidden = true;
-  dom.root.appendChild(modal); modal.appendChild(h.host);
+  const h = form(),
+    { dom } = h,
+    doc = dom.doc;
+  const modal = doc.createElement('div');
+  modal.id = 'setmodal';
+  modal.hidden = true;
+  dom.root.appendChild(modal);
+  modal.appendChild(h.host);
   for (const id of ['set-title', 'set-ok', 'set-x', 'set-reset']) {
-    const node = doc.createElement(id === 'set-title' ? 'div' : 'button'); node.id = id; modal.appendChild(node);
+    const node = doc.createElement(id === 'set-title' ? 'div' : 'button');
+    node.id = id;
+    modal.appendChild(node);
   }
   for (const id of ['status', 'indlist', 'indadd', 'indpick']) {
-    const node = doc.createElement('div'); node.id = id; dom.root.appendChild(node);
+    const node = doc.createElement('div');
+    node.id = id;
+    dom.root.appendChild(node);
   }
-  const chart = new Chart(dom.chartEl, { document: doc, pixelRatio: () => 1, shortcuts: false,
-    branding: false, timeNavigator: false, raf: { schedule: fn => { fn(); return 1; }, cancel() {} } });
+  const chart = new Chart(dom.chartEl, {
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    branding: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (fn) => {
+        fn();
+        return 1;
+      },
+      cancel() {},
+    },
+  });
   chart.applySize(900, 600);
   chart.addSeries('line').setData([1, 2, 3].map((close, i) => ({ time: 1700000000 + 60 * i, open: close, high: close, low: close, close })));
   const id = `reference-typed-${++serial}`;
-  registerIndicator({ id, name: 'Reference typed', placement: 'onchart', inputs: options.inputs ?? inputs,
-    plots: [{ key: 'value', type: 'line' }], calc: bars => ({ value: bars.map(bar => bar.close) }) });
-  const inst = chart.addIndicator(id), draw = new DrawingController(chart), overlays = createOverlayStack(dom.root, doc);
-  const ctx = { chart, draw, root: dom.root, document: doc, theme: 'dark', chartTheme: darkTheme,
-    bus: new WidgetBus(), storage: new WidgetStorage('reference-typed', null), toast: vi.fn(),
-    overlays, openOverlay: (node, options) => overlays.open(node, options), symbol: () => ({ symbol: 'PRIMARY' }), interval: () => '1m' };
+  registerIndicator({
+    id,
+    name: 'Reference typed',
+    placement: 'onchart',
+    inputs: options.inputs ?? inputs,
+    plots: [{ key: 'value', type: 'line' }],
+    calc: (bars) => ({ value: bars.map((bar) => bar.close) }),
+  });
+  const inst = chart.addIndicator(id),
+    draw = new DrawingController(chart),
+    overlays = createOverlayStack(dom.root, doc);
+  const ctx = {
+    chart,
+    draw,
+    root: dom.root,
+    document: doc,
+    theme: 'dark',
+    chartTheme: darkTheme,
+    bus: new WidgetBus(),
+    storage: new WidgetStorage('reference-typed', null),
+    toast: vi.fn(),
+    overlays,
+    openOverlay: (node, options) => overlays.open(node, options),
+    symbol: () => ({ symbol: 'PRIMARY' }),
+    interval: () => '1m',
+  };
   const app = { chart, draw, alertUi: { context: ctx }, req: {}, focusPane: 1 };
   initIndicators(app);
   const target = { pane: 1, chart, current: () => app.chart === chart };
-  openSettings(inst.id, target); openOverlay(modal);
-  cleanups.push(() => { closeSettings(); overlays.destroy(); draw.destroy(); chart.destroy(); });
+  openSettings(inst.id, target);
+  openOverlay(modal);
+  cleanups.push(() => {
+    closeSettings();
+    overlays.destroy();
+    draw.destroy();
+    chart.destroy();
+  });
   return { ...h, app, target, chart, draw, inst, modal, ctx };
 }
 
@@ -70,12 +136,14 @@ describe('reference typed indicator controls', () => {
     expect(collectInputRows(h.host)).toMatchObject({ note: ' <b>literal</b>\nnext\n', when: Number.MIN_VALUE });
   });
   it('does not coerce a blank price draft to zero', () => {
-    const h = form(); h.field('level').value = '';
+    const h = form();
+    h.field('level').value = '';
     expect(collectInputRows(h.host).level).toBeUndefined();
   });
   it('retains invalid session and price drafts on Apply with inline errors', () => {
     const h = fixture();
-    h.field('hours').value = '0960-1700'; h.field('level').value = '-1';
+    h.field('hours').value = '0960-1700';
+    h.field('level').value = '-1';
     expect(collectSettings()).toBe(false);
     expect(h.field('hours').value).toBe('0960-1700');
     expect(h.field('hours').getAttribute('aria-invalid')).toBe('true');
@@ -85,8 +153,10 @@ describe('reference typed indicator controls', () => {
   });
   it('stages a searched symbol pair until Apply and discards a later selection on Cancel', async () => {
     vi.useFakeTimers();
-    const h = fixture(), writes = vi.spyOn(h.inst, 'setSettings');
-    h.field('instrument').value = 'reliance'; h.field('instrument').fire('input');
+    const h = fixture(),
+      writes = vi.spyOn(h.inst, 'setSettings');
+    h.field('instrument').value = 'reliance';
+    h.field('instrument').fire('input');
     await vi.advanceTimersByTimeAsync(150);
     h.field('instrument').fire('keydown', { key: 'Enter' });
     expect(collectInputRows(h.host)).toMatchObject({ instrument: 'RELIANCE.NS', venue: 'NSE' });
@@ -94,7 +164,8 @@ describe('reference typed indicator controls', () => {
     expect(collectSettings()).toBe(true);
     expect(writes).toHaveBeenCalledTimes(1);
     expect(writes.mock.calls[0][0]).toMatchObject({ instrument: 'RELIANCE.NS', venue: 'NSE' });
-    h.field('instrument').value = 'btc'; h.field('instrument').fire('input');
+    h.field('instrument').value = 'btc';
+    h.field('instrument').fire('input');
     await vi.advanceTimersByTimeAsync(150);
     h.field('instrument').fire('keydown', { key: 'Enter' });
     closeSettings();
@@ -102,19 +173,27 @@ describe('reference typed indicator controls', () => {
     expect(h.ctx.symbol()).toEqual({ symbol: 'PRIMARY' });
   });
   it('suspends the reference scrim and shell focus trap, then resumes the existing draft', () => {
-    const h = fixture(), trigger = h.host.querySelector('[data-input-action="level"]');
-    h.field('note').value = 'unsaved\ndraft'; trigger.focus(); trigger.click();
-    expect(h.modal.hidden).toBe(true); expect(topOverlay()).toBeNull();
+    const h = fixture(),
+      trigger = h.host.querySelector('[data-input-action="level"]');
+    h.field('note').value = 'unsaved\ndraft';
+    trigger.focus();
+    trigger.click();
+    expect(h.modal.hidden).toBe(true);
+    expect(topOverlay()).toBeNull();
     const event = { key: 'Tab', preventDefault: vi.fn(), stopImmediatePropagation: vi.fn() };
-    overlayKeydown(event); expect(event.preventDefault).not.toHaveBeenCalled();
+    overlayKeydown(event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
     h.dom.doc.activeElement.fire('keydown', { key: 'Escape' });
-    expect(h.modal.hidden).toBe(false); expect(topOverlay()).toBe(h.modal);
+    expect(h.modal.hidden).toBe(false);
+    expect(topOverlay()).toBe(h.modal);
     expect(h.field('note').value).toBe('unsaved\ndraft');
     expect(h.dom.doc.activeElement).toBe(trigger);
-    closeSettings(); expect(h.inst.settings().note).toBe('a\nb');
+    closeSettings();
+    expect(h.inst.settings().note).toBe('a\nb');
   });
   it('stages a native targeted chart pick and never revives a removed owner', () => {
-    const h = fixture(); h.inst.setPlotPriceScales({ value: 'left' });
+    const h = fixture();
+    h.inst.setPlotPriceScales({ value: 'left' });
     h.inst.series('value').priceScale().setPriceRange({ min: 10, max: 30 });
     h.host.querySelector('[data-input-action="level"]').click();
     const expected = h.inst.series('value').priceScale().yToPrice(150);
@@ -122,7 +201,8 @@ describe('reference typed indicator controls', () => {
     expect(collectInputRows(h.host).level).toBe(expected);
     expect(h.inst.settings().level).toBe(defaults.level);
     expect(h.modal.hidden).toBe(false);
-    h.host.querySelector('[data-input-action="level"]').click(); h.inst.remove();
+    h.host.querySelector('[data-input-action="level"]').click();
+    h.inst.remove();
     expect(h.modal.hidden).toBe(true);
     expect(h.dom.doc.body.querySelector('.oac-input-pick')).toBeNull();
   });
@@ -135,7 +215,8 @@ describe('reference typed indicator controls', () => {
     const trigger = h.host.querySelector('[data-input-action="level"]');
     expect(trigger.textContent).toBe('Pick point on chart');
     trigger.click();
-    const scale = h.chart.panes()[0].priceScale, expected = scale.yToPrice(150);
+    const scale = h.chart.panes()[0].priceScale,
+      expected = scale.yToPrice(150);
     h.chart.emit('click', { paneIndex: 0, point: { x: 250, y: 150 }, price: -999, time: 1700000060.4, id: null });
     expect(collectInputRows(h.host)).toMatchObject({ at: 1700000060, level: expected });
     // Staged, as every other field of this dialog is, until Apply.
@@ -146,8 +227,10 @@ describe('reference typed indicator controls', () => {
     expect(h.inst.settings()).toMatchObject({ at: 1700000060, level: expected });
   });
   it('resets native defaults and keeps an invalid draft editable until then', () => {
-    const h = fixture(); h.inst.setSettings({ level: 80, note: 'changed' });
-    h.field('level').value = 'bad'; expect(collectSettings()).toBe(false);
+    const h = fixture();
+    h.inst.setSettings({ level: 80, note: 'changed' });
+    h.field('level').value = 'bad';
+    expect(collectSettings()).toBe(false);
     h.dom.doc.getElementById('set-reset').click();
     expect(h.inst.settings()).toMatchObject({ level: defaults.level, note: 'a\nb' });
     expect(h.modal.hidden).toBe(true);
@@ -155,52 +238,71 @@ describe('reference typed indicator controls', () => {
   it('owns search popups above the modal and returns Escape to the same dialog', async () => {
     vi.useFakeTimers();
     const h = fixture();
-    h.field('instrument').value = 'reliance'; h.field('instrument').fire('input');
+    h.field('instrument').value = 'reliance';
+    h.field('instrument').fire('input');
     await vi.advanceTimersByTimeAsync(150);
     const root = h.dom.doc.body.querySelector('.host-input-actions');
     expect(root.parentElement).toBe(h.dom.doc.body);
     expect(topOverlay()).toBe(root.querySelector('.oac-symbol-picker'));
     overlayKeydown({ key: 'Escape', preventDefault() {}, stopImmediatePropagation() {} });
-    expect(topOverlay()).toBe(h.modal); expect(h.modal.hidden).toBe(false);
+    expect(topOverlay()).toBe(h.modal);
+    expect(h.modal.hidden).toBe(false);
     expect(h.inst.settings().instrument).toBe('AAA');
-    closeSettings(); expect(h.dom.doc.body.querySelector('.host-input-actions')).toBeNull();
+    closeSettings();
+    expect(h.dom.doc.body.querySelector('.host-input-actions')).toBeNull();
   });
   it('preserves rejected drafts through unrelated removal and ignores a stale pick on owner replacement', () => {
-    const h = fixture(), other = h.chart.addIndicator(h.inst.indicatorId);
-    h.field('level').value = '1e'; expect(collectSettings()).toBe(false);
-    other.remove(); expect(h.field('level').value).toBe('1e');
-    let reply = () => {}; const stop = Object.assign(vi.fn(), { active: () => true });
-    vi.spyOn(h.chart, 'beginPick').mockImplementation((_kind, callback) => { reply = callback; return stop; });
+    const h = fixture(),
+      other = h.chart.addIndicator(h.inst.indicatorId);
+    h.field('level').value = '1e';
+    expect(collectSettings()).toBe(false);
+    other.remove();
+    expect(h.field('level').value).toBe('1e');
+    let reply = () => {};
+    const stop = Object.assign(vi.fn(), { active: () => true });
+    vi.spyOn(h.chart, 'beginPick').mockImplementation((_kind, callback) => {
+      reply = callback;
+      return stop;
+    });
     h.host.querySelector('[data-input-action="level"]').click();
-    h.app.chart = null; reply(50);
-    expect(h.modal.hidden).toBe(true); expect(h.inst.settings().level).toBe(defaults.level);
-    closeSettings(); expect(h.dom.doc.body.querySelector('.host-input-actions')).toBeNull();
+    h.app.chart = null;
+    reply(50);
+    expect(h.modal.hidden).toBe(true);
+    expect(h.inst.settings().level).toBe(defaults.level);
+    closeSettings();
+    expect(h.dom.doc.body.querySelector('.host-input-actions')).toBeNull();
   });
   it('collects an undeclared exchange setting and resets it with the symbol', async () => {
-    vi.useFakeTimers(); const h = fixture({ inputs: inputs.filter(input => input.key !== 'venue') });
-    h.field('instrument').value = 'reliance'; h.field('instrument').fire('input');
-    await vi.advanceTimersByTimeAsync(150); h.field('instrument').fire('keydown', { key: 'Enter' });
+    vi.useFakeTimers();
+    const h = fixture({ inputs: inputs.filter((input) => input.key !== 'venue') });
+    h.field('instrument').value = 'reliance';
+    h.field('instrument').fire('input');
+    await vi.advanceTimersByTimeAsync(150);
+    h.field('instrument').fire('keydown', { key: 'Enter' });
     expect(collectInputRows(h.host)).toMatchObject({ instrument: 'RELIANCE.NS', venue: 'NSE' });
     expect(collectSettings()).toBe(true);
     h.dom.doc.getElementById('set-reset').click();
     expect(h.inst.settings()).toMatchObject({ instrument: 'AAA', venue: '' });
   });
 
-  it.each(['constructor', '__proto__'])('stages and applies the own exchange key %s without changing its prototype', async exchangeKey => {
+  it.each(['constructor', '__proto__'])('stages and applies the own exchange key %s without changing its prototype', async (exchangeKey) => {
     vi.useFakeTimers();
-    const declared = inputs.filter(input => input.key !== 'venue')
-      .map(input => input.type === 'symbol' ? { ...input, exchangeKey } : input);
+    const declared = inputs.filter((input) => input.key !== 'venue').map((input) => (input.type === 'symbol' ? { ...input, exchangeKey } : input));
     const h = fixture({ inputs: declared });
-    h.field('instrument').value = 'reliance'; h.field('instrument').fire('input');
-    await vi.advanceTimersByTimeAsync(150); h.field('instrument').fire('keydown', { key: 'Enter' });
+    h.field('instrument').value = 'reliance';
+    h.field('instrument').fire('input');
+    await vi.advanceTimersByTimeAsync(150);
+    h.field('instrument').fire('keydown', { key: 'Enter' });
     const patch = collectInputRows(h.host);
     expect(Object.getOwnPropertyDescriptor(patch, exchangeKey)?.value).toBe('NSE');
     expect(Object.getPrototypeOf(patch)).toBe(Object.prototype);
     expect(Object.getOwnPropertyDescriptor(h.inst.settings(), exchangeKey)?.value).toBe('');
     expect(collectSettings()).toBe(true);
     expect(Object.getOwnPropertyDescriptor(h.inst.settings(), exchangeKey)?.value).toBe('NSE');
-    h.field('instrument').value = 'btc'; h.field('instrument').fire('input');
-    await vi.advanceTimersByTimeAsync(150); h.field('instrument').fire('keydown', { key: 'Enter' });
+    h.field('instrument').value = 'btc';
+    h.field('instrument').fire('input');
+    await vi.advanceTimersByTimeAsync(150);
+    h.field('instrument').fire('keydown', { key: 'Enter' });
     closeSettings();
     expect(Object.getOwnPropertyDescriptor(h.inst.settings(), exchangeKey)?.value).toBe('NSE');
     openSettings(h.inst.id, h.target);
@@ -210,7 +312,7 @@ describe('reference typed indicator controls', () => {
     expect(Object.getPrototypeOf(h.inst.settings())).toBe(Object.prototype);
   });
 
-  it.each(['constructor', '__proto__'])('collects a visible typed field named %s as an own data property', key => {
+  it.each(['constructor', '__proto__'])('collects a visible typed field named %s as an own data property', (key) => {
     const h = form();
     renderInputRows(h.host, [{ key, type: 'multiline', label: 'Note', default: 'before' }], { [key]: 'before' });
     h.field(key).value = 'after\nnext';

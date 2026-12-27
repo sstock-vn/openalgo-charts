@@ -17,9 +17,17 @@
  * paints the inside of those marks and leaves the outline to the frame.
  */
 import {
-  CHROME_ICON_ACCENTS, CHROME_ICON_ATTRS, CHROME_ICON_FILLED, CHROME_ICON_SIZE,
-  DRAWING_TOOL_ACCENTS, DRAWING_TOOL_ICONS, ICON_ATTRS, ICON_SIZE,
-  chromeIcon, drawingToolIcon, type IconAttrs,
+  CHROME_ICON_ACCENTS,
+  CHROME_ICON_ATTRS,
+  CHROME_ICON_FILLED,
+  CHROME_ICON_SIZE,
+  DRAWING_TOOL_ACCENTS,
+  DRAWING_TOOL_ICONS,
+  ICON_ATTRS,
+  ICON_SIZE,
+  chromeIcon,
+  drawingToolIcon,
+  type IconAttrs,
 } from './icons';
 
 const XMLNS = 'http://www.w3.org/2000/svg';
@@ -61,9 +69,7 @@ export interface ToolCursorOptions {
 
 /** Attribute-value escaping. Ids come from the registry; everything else is host input. */
 function attr(value: string | number): string {
-  return String(value).replace(/[&<>"]/g, (c) => (
-    c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'
-  ));
+  return String(value).replace(/[&<>"]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'));
 }
 
 /** Through the lookups, so an inherited name such as `toString` throws as an unknown id does. */
@@ -81,8 +87,7 @@ function glyph(lookup: (id: string) => string | undefined, id: string, tier: str
  * a second pass would darken the anti-aliased edge of every mark.
  */
 function body(d: string, accent: string | undefined): string {
-  return `<path d="${attr(d)}"/>`
-    + (accent === undefined ? '' : `<path d="${attr(accent)}" fill="currentColor" stroke="none"/>`);
+  return `<path d="${attr(d)}"/>` + (accent === undefined ? '' : `<path d="${attr(accent)}" fill="currentColor" stroke="none"/>`);
 }
 
 /** Grid size from a viewBox, so the cursor's pixel maths follows the registry. */
@@ -102,12 +107,13 @@ function frame(inner: string, attrs: IconAttrs, fill: string, opts: IconSvgOptio
   // unescaped ones is the shape a later edit gets wrong.
   const size = attr(opts.size ?? drawnFor);
   const stroke = attr(opts.stroke ?? attrs.strokeWidth);
-  const cls = opts.className !== undefined && opts.className !== ''
-    ? ` class="${attr(opts.className)}"` : '';
-  return `<svg xmlns="${XMLNS}" viewBox="${attr(attrs.viewBox)}" width="${size}" height="${size}"`
-    + ` fill="${attr(fill)}" stroke="${attr(attrs.stroke)}" stroke-width="${stroke}"`
-    + ` stroke-linecap="${attr(attrs.strokeLinecap)}" stroke-linejoin="${attr(attrs.strokeLinejoin)}"`
-    + `${cls} aria-hidden="true">${inner}</svg>`;
+  const cls = opts.className !== undefined && opts.className !== '' ? ` class="${attr(opts.className)}"` : '';
+  return (
+    `<svg xmlns="${XMLNS}" viewBox="${attr(attrs.viewBox)}" width="${size}" height="${size}"` +
+    ` fill="${attr(fill)}" stroke="${attr(attrs.stroke)}" stroke-width="${stroke}"` +
+    ` stroke-linecap="${attr(attrs.strokeLinecap)}" stroke-linejoin="${attr(attrs.strokeLinejoin)}"` +
+    `${cls} aria-hidden="true">${inner}</svg>`
+  );
 }
 
 /**
@@ -148,8 +154,8 @@ export function iconSprite(ids: readonly string[] = Object.keys(DRAWING_TOOL_ICO
   let symbols = '';
   for (const id of new Set(ids)) {
     const d = glyph(drawingToolIcon, id, 'tool');
-    symbols += `<symbol id="${attr(ICON_SYMBOL_PREFIX + id)}" viewBox="${attr(ICON_ATTRS.viewBox)}">`
-      + `${body(d, DRAWING_TOOL_ACCENTS[id])}</symbol>`;
+    symbols +=
+      `<symbol id="${attr(ICON_SYMBOL_PREFIX + id)}" viewBox="${attr(ICON_ATTRS.viewBox)}">` + `${body(d, DRAWING_TOOL_ACCENTS[id])}</symbol>`;
   }
   return `<svg xmlns="${XMLNS}" style="display:none" aria-hidden="true">${symbols}</svg>`;
 }
@@ -173,7 +179,13 @@ function contrastOf(color: string): string {
   if (!m) return '#000';
   const hex = m[1]!; // the one group is in every match
   // Short forms double each digit; alpha, when present, does not affect luminance.
-  const wide = hex.length < 6 ? hex.split('').map((c) => c + c).join('') : hex;
+  const wide =
+    hex.length < 6
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex;
   const r = parseInt(wide.slice(0, 2), 16);
   const g = parseInt(wide.slice(2, 4), 16);
   const b = parseInt(wide.slice(4, 6), 16);
@@ -219,11 +231,12 @@ function cursorOf(d: string, attrs: IconAttrs, accent: string | undefined, opts:
   // dots and heads as well, and a dot keeps its edge on a chart of its own
   // colour. The accent then fills the marks in the glyph's colour, so the
   // cursor draws the same tool as the rail button that picked it.
-  const svg = `<svg xmlns="${XMLNS}" viewBox="${attrs.viewBox}" width="${size}" height="${size}"`
-    + ` fill="none" stroke-linecap="${attrs.strokeLinecap}" stroke-linejoin="${attrs.strokeLinejoin}">`
-    + `<path d="${d}" stroke="${attr(halo)}" stroke-width="${haloWidth}"/>`
-    + `<path d="${d}" stroke="${attr(color)}" stroke-width="${CURSOR_STROKE}"/>`
-    + (accent === undefined ? '' : `<path d="${accent}" fill="${attr(color)}"/>`)
-    + '</svg>';
+  const svg =
+    `<svg xmlns="${XMLNS}" viewBox="${attrs.viewBox}" width="${size}" height="${size}"` +
+    ` fill="none" stroke-linecap="${attrs.strokeLinecap}" stroke-linejoin="${attrs.strokeLinejoin}">` +
+    `<path d="${d}" stroke="${attr(halo)}" stroke-width="${haloWidth}"/>` +
+    `<path d="${d}" stroke="${attr(color)}" stroke-width="${CURSOR_STROKE}"/>` +
+    (accent === undefined ? '' : `<path d="${accent}" fill="${attr(color)}"/>`) +
+    '</svg>';
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${Math.round(hx)} ${Math.round(hy)}, ${fallback}`;
 }

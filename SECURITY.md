@@ -56,7 +56,7 @@ development toolchain rather than anything a consumer installs transitively.
 
 - GitHub Actions are pinned by commit SHA rather than by tag, so a moved tag cannot silently
   change what CI runs. The human-readable tag is kept as a trailing comment.
-- `npm audit` on the shipped runtime is expected to report zero vulnerabilities. Development
+- `bun audit --prod` on the shipped runtime is expected to report zero vulnerabilities. Development
   advisories are tracked and either remediated or recorded as an accepted risk with a reason.
 - Releases are cut from `master` with the version, tag, changelog entry, and npm publish in one
   step, and the tag is what the GitHub release points at.

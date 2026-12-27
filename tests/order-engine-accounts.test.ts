@@ -7,7 +7,9 @@ import type { Order } from '../src/trade/types';
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>(done => { resolve = done; });
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 }
 
@@ -21,7 +23,8 @@ const NOW = 1_700_000_000;
 function setup(options: { engine?: Partial<OrderEngineOptions>; broker?: ConstructorParameters<typeof FakeBroker>[0] } = {}) {
   const holds = new Map<string, Array<() => Promise<void>>>();
   const broker = new FakeBroker({
-    accounts: SEEDS, now: () => NOW,
+    accounts: SEEDS,
+    now: () => NOW,
     latency: (operation: FakeBrokerOperation, accountId?: string) => holds.get(`${operation}:${accountId ?? ''}`)?.shift()?.(),
     ...options.broker,
   });
@@ -34,8 +37,13 @@ function setup(options: { engine?: Partial<OrderEngineOptions>; broker?: Constru
   };
   const accounts = new AccountManager({ feed: broker, mode: 'analyzer' });
   const engine = new OrderEngine({
-    feed: broker, mode: 'analyzer', armed: true, constraints: { tickSize: 0.05, freezeQty: 1000 },
-    selectedAccount: () => accounts.selectedAccount(), clock: () => NOW, ...options.engine,
+    feed: broker,
+    mode: 'analyzer',
+    armed: true,
+    constraints: { tickSize: 0.05, freezeQty: 1000 },
+    selectedAccount: () => accounts.selectedAccount(),
+    clock: () => NOW,
+    ...options.engine,
   });
   // The order stream is the authority: every status the broker reports reaches the engine,
   // by the client token it echoes when it has one and by broker id otherwise. The row
@@ -44,7 +52,14 @@ function setup(options: { engine?: Partial<OrderEngineOptions>; broker?: Constru
   return { broker, accounts, engine, hold };
 }
 
-const market = (extra: Partial<PlaceRequest> = {}): PlaceRequest => ({ symbol: 'SYN', exchange: 'NSE', side: 'BUY', type: 'MARKET', qty: 10, ...extra });
+const market = (extra: Partial<PlaceRequest> = {}): PlaceRequest => ({
+  symbol: 'SYN',
+  exchange: 'NSE',
+  side: 'BUY',
+  type: 'MARKET',
+  qty: 10,
+  ...extra,
+});
 
 describe('request schema: account, duration, expiry and leverage', () => {
   it('stamps the selected account on an order and sends it to that ledger', async () => {
@@ -64,7 +79,9 @@ describe('request schema: account, duration, expiry and leverage', () => {
     expect(await engine.placeOrder(market())).toMatchObject({ ok: false, intent: 'BLOCKED', reason: 'No account is selected' });
     await accounts.refresh();
     expect(await engine.placeOrder(market({ account: 'SBX-2' }))).toMatchObject({
-      ok: false, intent: 'BLOCKED', reason: 'The order names account SBX-2 but SBX-1 is selected',
+      ok: false,
+      intent: 'BLOCKED',
+      reason: 'The order names account SBX-2 but SBX-1 is selected',
     });
     expect(place).not.toHaveBeenCalled();
   });
@@ -89,15 +106,25 @@ describe('request schema: account, duration, expiry and leverage', () => {
     const place = vi.spyOn(broker, 'place');
     expect(await engine.placeOrder(market({ duration: 'IOC' }))).toMatchObject({ ok: false, reason: 'Duration IOC is not supported' });
     expect(await engine.placeOrder(market({ duration: 'GTD' }))).toMatchObject({ ok: false, reason: 'A GTD order needs an expiry' });
-    expect(await engine.placeOrder(market({ duration: 'GTD', expiresAt: NOW - 1 }))).toMatchObject({ ok: false, reason: 'The expiry is not in the future' });
-    expect(await engine.placeOrder(market({ duration: 'DAY', expiresAt: NOW + 60 }))).toMatchObject({ ok: false, reason: 'An expiry needs the GTD duration' });
+    expect(await engine.placeOrder(market({ duration: 'GTD', expiresAt: NOW - 1 }))).toMatchObject({
+      ok: false,
+      reason: 'The expiry is not in the future',
+    });
+    expect(await engine.placeOrder(market({ duration: 'DAY', expiresAt: NOW + 60 }))).toMatchObject({
+      ok: false,
+      reason: 'An expiry needs the GTD duration',
+    });
     expect(await engine.placeOrder(market({ duration: 'SOON' as never }))).toMatchObject({ ok: false, reason: 'Unknown duration SOON' });
     expect(await engine.placeOrder(market({ leverage: 2 }))).toMatchObject({ ok: false, reason: 'Leverage is not declared by this provider' });
     expect(place).not.toHaveBeenCalled();
     const gtd = await engine.placeOrder({ ...market({ duration: 'GTD', expiresAt: NOW + 3600, clientToken: 'g1' }), type: 'LIMIT', price: 95 });
     expect(gtd).toMatchObject({ ok: true });
     const history = await accounts.orderHistory();
-    expect(history.ok && history.rows.find(row => row.clientToken === 'g1')).toMatchObject({ duration: 'GTD', expiresAt: NOW + 3600, order: { status: 'working' } });
+    expect(history.ok && history.rows.find((row) => row.clientToken === 'g1')).toMatchObject({
+      duration: 'GTD',
+      expiresAt: NOW + 3600,
+      order: { status: 'working' },
+    });
   });
 
   it('never lets a cancel rewrite a filled order in the broker history', async () => {
@@ -109,7 +136,7 @@ describe('request schema: account, duration, expiry and leverage', () => {
     expect(engine.state('m1')).toBe('working');
     await engine.cancelOrder('m1');
     const history = await accounts.orderHistory();
-    expect(history.ok && history.rows.map(row => row.order.status)).toEqual(['filled']);
+    expect(history.ok && history.rows.map((row) => row.order.status)).toEqual(['filled']);
     expect(broker.accountPositions('SBX-1')).toEqual([{ symbol: 'SYN', netQty: 10, avgPrice: 100 }]);
   });
 
@@ -120,7 +147,7 @@ describe('request schema: account, duration, expiry and leverage', () => {
     await engine.placeOrder({ ...market({ duration: 'DAY', clientToken: 'day' }), type: 'LIMIT', price: 90 });
     expect(engine.brokerStatus('ioc')).toBe('cancelled');
     expect(engine.brokerStatus('day')).toBe('working');
-    expect(broker.orders().filter(order => order.status === 'working')).toHaveLength(1);
+    expect(broker.orders().filter((order) => order.status === 'working')).toHaveLength(1);
   });
 
   it('carries leverage into the margin a provider reserves, within its limit', async () => {
@@ -141,8 +168,11 @@ describe('order preview', () => {
     const engine = new OrderEngine({ feed: legacy, armed: true, constraints: { tickSize: 0.05 } });
     expect(await engine.previewOrder(market())).toEqual({ ok: false, unsupported: true, reason: 'Order preview is not declared by this provider' });
     const noMethod: OrderFeed = { features: { preview: true }, place: vi.fn(), modify: vi.fn(), cancel: vi.fn() };
-    expect(await new OrderEngine({ feed: noMethod, armed: true, constraints: { tickSize: 0.05 } }).previewOrder(market()))
-      .toMatchObject({ ok: false, unsupported: true, reason: 'Order preview is not implemented by this feed' });
+    expect(await new OrderEngine({ feed: noMethod, armed: true, constraints: { tickSize: 0.05 } }).previewOrder(market())).toMatchObject({
+      ok: false,
+      unsupported: true,
+      reason: 'Order preview is not implemented by this feed',
+    });
     expect(place).not.toHaveBeenCalled();
   });
 
@@ -151,7 +181,10 @@ describe('order preview', () => {
     await accounts.refresh();
     const place = vi.spyOn(broker, 'place');
     const preview = await engine.previewOrder(market({ clientToken: 'same' }));
-    expect(preview).toMatchObject({ ok: true, preview: { accountId: 'SBX-1', estimatedPrice: 100, estimatedValue: 1000, marginRequired: 1000, marginAvailableAfter: 99_000, currency: 'INR' } });
+    expect(preview).toMatchObject({
+      ok: true,
+      preview: { accountId: 'SBX-1', estimatedPrice: 100, estimatedValue: 1000, marginRequired: 1000, marginAvailableAfter: 99_000, currency: 'INR' },
+    });
     expect(place).not.toHaveBeenCalled();
     expect(await engine.placeOrder(market({ clientToken: 'same' }))).toMatchObject({ ok: true });
     const tooLarge = await engine.previewOrder(market({ qty: 999 }));
@@ -229,7 +262,13 @@ describe('switching accounts during a pending order', () => {
     broker.setMark('SYN', 100);
     const accounts = new AccountManager({ feed: broker, mode: 'analyzer' });
     const confirmed = deferred<boolean>();
-    const engine = new OrderEngine({ feed: broker, mode: 'analyzer', constraints: { tickSize: 0.05 }, selectedAccount: accounts, gate: () => confirmed.promise });
+    const engine = new OrderEngine({
+      feed: broker,
+      mode: 'analyzer',
+      constraints: { tickSize: 0.05 },
+      selectedAccount: accounts,
+      gate: () => confirmed.promise,
+    });
     expect(await engine.placeOrder(market())).toMatchObject({ ok: false, reason: 'No account is selected' });
     await accounts.refresh();
     const pending = engine.placeOrder(market({ clientToken: 'view' }));
@@ -262,14 +301,20 @@ describe('explicit close, partial close and reverse', () => {
     const legacy = new FakeBroker();
     const place = vi.spyOn(legacy, 'place');
     const engine = new OrderEngine({ feed: legacy, armed: true, constraints: { tickSize: 0.05 } });
-    for (const run of [() => engine.closePosition({ symbol: 'SYN' }), () => engine.closePosition({ symbol: 'SYN', qty: 1 }), () => engine.reversePosition({ symbol: 'SYN' })]) {
+    for (const run of [
+      () => engine.closePosition({ symbol: 'SYN' }),
+      () => engine.closePosition({ symbol: 'SYN', qty: 1 }),
+      () => engine.reversePosition({ symbol: 'SYN' }),
+    ]) {
       const result = await run();
       expect(result).toMatchObject({ ok: false, intent: 'BLOCKED' });
       expect(result.reason).toMatch(/not declared by this provider/);
     }
     const missing: OrderFeed = { features: { close: true }, place: vi.fn(async () => ({ orderId: 'x' })), modify: vi.fn(), cancel: vi.fn() };
-    expect(await new OrderEngine({ feed: missing, armed: true, constraints: { tickSize: 0.05 } }).closePosition({ symbol: 'SYN' }))
-      .toMatchObject({ ok: false, reason: 'Closing a position is not implemented by this feed' });
+    expect(await new OrderEngine({ feed: missing, armed: true, constraints: { tickSize: 0.05 } }).closePosition({ symbol: 'SYN' })).toMatchObject({
+      ok: false,
+      reason: 'Closing a position is not implemented by this feed',
+    });
     expect(missing.place).not.toHaveBeenCalled();
     expect(place).not.toHaveBeenCalled();
   });
@@ -293,7 +338,10 @@ describe('explicit close, partial close and reverse', () => {
     const { engine, broker } = await long(10);
     const close = vi.spyOn(broker, 'closePosition');
     await engine.closePosition({ symbol: 'SYN', qty: 2, clientToken: 'once' });
-    expect(await engine.closePosition({ symbol: 'SYN', qty: 2, clientToken: 'once' })).toMatchObject({ ok: false, reason: 'duplicate clientToken (idempotent skip)' });
+    expect(await engine.closePosition({ symbol: 'SYN', qty: 2, clientToken: 'once' })).toMatchObject({
+      ok: false,
+      reason: 'duplicate clientToken (idempotent skip)',
+    });
     expect(await engine.reversePosition({ symbol: 'SYN', clientToken: 'open' })).toMatchObject({ ok: false });
     expect(close).toHaveBeenCalledTimes(1);
   });
@@ -321,16 +369,19 @@ describe('explicit close, partial close and reverse', () => {
     expect(broker.accountPositions('SBX-1')).toEqual([{ symbol: 'SYN', netQty: 6, avgPrice: 100 }]);
     const close = vi.spyOn(broker, 'closePosition');
     expect(await engine.closePosition({ symbol: 'SYN', qty: 4, clientToken: 'second' })).toMatchObject({
-      ok: false, intent: 'BLOCKED', reason: 'A previous close or reverse for SYN is unresolved; reconcile it with the broker first',
+      ok: false,
+      intent: 'BLOCKED',
+      reason: 'A previous close or reverse for SYN is unresolved; reconcile it with the broker first',
     });
     expect(await engine.closePosition({ symbol: 'SYN', qty: 4, clientToken: 'lost' })).toMatchObject({
-      ok: false, reason: 'duplicate clientToken: the first attempt was never confirmed and may be live',
+      ok: false,
+      reason: 'duplicate clientToken: the first attempt was never confirmed and may be live',
     });
     expect(close).not.toHaveBeenCalled();
     // Authoritative reconciliation: the broker's history echoes the token.
     broker.muteOrderUpdates(false);
     const history = await broker.getOrderHistory({ accountId: 'SBX-1' }, new AbortController().signal);
-    const row = history.find(entry => entry.clientToken === 'lost')!;
+    const row = history.find((entry) => entry.clientToken === 'lost')!;
     engine.onBrokerOrder({ id: row.order.id, clientToken: 'lost', status: row.order.status });
     expect(engine.intentState('lost')).toBe('SETTLED');
     expect(engine.brokerStatus('lost')).toBe('filled');
@@ -348,7 +399,11 @@ describe('explicit close, partial close and reverse', () => {
     expect(await engine.closePosition({ symbol: 'SYN', qty: 4, clientToken: 'bare' })).toMatchObject({ intent: 'AMBIGUOUS' });
     const close = vi.spyOn(broker, 'closePosition');
     const reverse = vi.spyOn(broker, 'reversePosition');
-    const unresolved = { ok: false, intent: 'BLOCKED', reason: 'A previous close or reverse for SYN is unresolved; reconcile it with the broker first' };
+    const unresolved = {
+      ok: false,
+      intent: 'BLOCKED',
+      reason: 'A previous close or reverse for SYN is unresolved; reconcile it with the broker first',
+    };
     // An omitted exchange is the provider's default, so it may be this very position.
     expect(await engine.closePosition({ symbol: 'SYN', exchange: 'NSE', qty: 4 })).toMatchObject(unresolved);
     expect(await engine.reversePosition({ symbol: 'SYN', exchange: 'NSE' })).toMatchObject(unresolved);
@@ -386,7 +441,7 @@ describe('explicit close, partial close and reverse', () => {
     expect(sent).toMatchObject({ ok: true, intent: 'SUBMITTED' });
     engine.beginReconcile();
     expect(engine.intentState('rc')).toBe('RECONCILING');
-    const book = new Set((await broker.getOrderHistory({ accountId: 'SBX-1' }, new AbortController().signal)).map(row => row.order.id));
+    const book = new Set((await broker.getOrderHistory({ accountId: 'SBX-1' }, new AbortController().signal)).map((row) => row.order.id));
     engine.onReconnect(book);
     expect(engine.intentState('rc')).toBe('ACKNOWLEDGED');
     engine.beginReconcile();
@@ -398,12 +453,27 @@ describe('explicit close, partial close and reverse', () => {
     const { accounts, broker } = setup();
     await accounts.refresh();
     const confirmCommand = vi.fn(() => false);
-    const engine = new OrderEngine({ feed: broker, mode: 'analyzer', constraints: { tickSize: 0.05 }, selectedAccount: () => accounts.selectedAccount(), confirmCommand });
+    const engine = new OrderEngine({
+      feed: broker,
+      mode: 'analyzer',
+      constraints: { tickSize: 0.05 },
+      selectedAccount: () => accounts.selectedAccount(),
+      confirmCommand,
+    });
     const close = vi.spyOn(broker, 'closePosition');
-    expect(await engine.closePosition({ symbol: 'SYN', clientToken: 'ask' })).toMatchObject({ ok: false, intent: 'BLOCKED', reason: 'not confirmed' });
+    expect(await engine.closePosition({ symbol: 'SYN', clientToken: 'ask' })).toMatchObject({
+      ok: false,
+      intent: 'BLOCKED',
+      reason: 'not confirmed',
+    });
     expect(confirmCommand).toHaveBeenCalledWith({ kind: 'close', request: expect.objectContaining({ symbol: 'SYN', account: 'SBX-1' }) });
     expect(close).not.toHaveBeenCalled();
-    const unconfigured = new OrderEngine({ feed: broker, mode: 'analyzer', constraints: { tickSize: 0.05 }, selectedAccount: () => accounts.selectedAccount() });
+    const unconfigured = new OrderEngine({
+      feed: broker,
+      mode: 'analyzer',
+      constraints: { tickSize: 0.05 },
+      selectedAccount: () => accounts.selectedAccount(),
+    });
     expect(await unconfigured.reversePosition({ symbol: 'SYN' })).toMatchObject({ ok: false, reason: 'not confirmed' });
   });
 
@@ -411,11 +481,21 @@ describe('explicit close, partial close and reverse', () => {
     const { accounts, broker } = setup();
     await accounts.refresh();
     let locked = true;
-    const engine = new OrderEngine({ feed: broker, mode: 'analyzer', armed: true, constraints: { tickSize: 0.05, lotSize: 5 },
-      selectedAccount: () => accounts.selectedAccount(), capabilities: () => ({ place: !locked, orderTypes: ['LIMIT'] }) });
+    const engine = new OrderEngine({
+      feed: broker,
+      mode: 'analyzer',
+      armed: true,
+      constraints: { tickSize: 0.05, lotSize: 5 },
+      selectedAccount: () => accounts.selectedAccount(),
+      capabilities: () => ({ place: !locked, orderTypes: ['LIMIT'] }),
+    });
     expect(await engine.closePosition({ symbol: 'SYN' })).toMatchObject({ ok: false, intent: 'BLOCKED', reason: 'Placing orders is not supported' });
     locked = false;
-    expect(await engine.closePosition({ symbol: 'SYN', qty: 3 })).toMatchObject({ ok: false, intent: 'BLOCKED', reason: 'quantity 3 is not a multiple of lot size 5' });
+    expect(await engine.closePosition({ symbol: 'SYN', qty: 3 })).toMatchObject({
+      ok: false,
+      intent: 'BLOCKED',
+      reason: 'quantity 3 is not a multiple of lot size 5',
+    });
     // An order-type list describes new orders; a native close has no order type of its own.
     expect(await engine.closePosition({ symbol: 'SYN', clientToken: 'typeless' })).toMatchObject({ ok: false, intent: 'SETTLED' });
   });
@@ -432,7 +512,10 @@ describe('a dropped connection', () => {
     expect(close.reason).not.toContain('may have reached the broker');
     expect(await engine.reversePosition({ symbol: 'SYN', clientToken: 'down-flip' })).toMatchObject({ ok: false, intent: 'BLOCKED' });
     expect(await engine.placeOrder(market({ clientToken: 'down-buy' }))).toMatchObject({ ok: false, intent: 'BLOCKED' });
-    expect(await engine.placeBracket({ ...market({ clientToken: 'down-br' }), stopLoss: 95, takeProfit: 110 })).toMatchObject({ ok: false, intent: 'BLOCKED' });
+    expect(await engine.placeBracket({ ...market({ clientToken: 'down-br' }), stopLoss: 95, takeProfit: 110 })).toMatchObject({
+      ok: false,
+      intent: 'BLOCKED',
+    });
     expect(broker.accountPositions('SBX-1')).toEqual([{ symbol: 'SYN', netQty: 50, avgPrice: 100 }]);
     broker.reconnect();
     expect(await engine.closePosition({ symbol: 'SYN', qty: 20, clientToken: 'down' })).toMatchObject({ ok: true, intent: 'SETTLED' });
@@ -442,16 +525,16 @@ describe('a dropped connection', () => {
 
   it('leaves a modify or cancel sent while it is down where the order was', async () => {
     const errors: string[] = [];
-    const { accounts, engine, broker } = setup({ engine: { minModifyIntervalMs: 0, onValidationError: reason => errors.push(reason) } });
+    const { accounts, engine, broker } = setup({ engine: { minModifyIntervalMs: 0, onValidationError: (reason) => errors.push(reason) } });
     await accounts.refresh();
     await engine.placeOrder({ ...market({ clientToken: 'rest' }), type: 'LIMIT', price: 90 });
     broker.disconnect();
     await engine.cancelOrder('rest');
     engine.requestModify('rest', 91);
-    await new Promise(done => setTimeout(done, 0));
+    await new Promise((done) => setTimeout(done, 0));
     expect([engine.state('rest'), engine.intentState('rest'), engine.brokerStatus('rest')]).toEqual(['working', 'ACKNOWLEDGED', 'working']);
     expect(errors).toHaveLength(2);
-    expect(broker.orders().find(order => order.status === 'working')).toMatchObject({ price: 90 });
+    expect(broker.orders().find((order) => order.status === 'working')).toMatchObject({ price: 90 });
   });
 
   it('keeps a call already out when it drops ambiguous, because a client cannot tell that from a lost answer', async () => {
@@ -476,7 +559,7 @@ describe('an ambiguous write the broker later reports', () => {
     broker.muteOrderUpdates(true);
     broker.failNext('place', 'lost-response');
     expect(await engine.placeOrder(resting('L1'))).toMatchObject({ ok: false, intent: 'AMBIGUOUS', state: 'rejected' });
-    const live = broker.orders().find(order => order.status === 'working')!;
+    const live = broker.orders().find((order) => order.status === 'working')!;
     broker.muteOrderUpdates(false);
 
     engine.onBrokerOrder({ id: live.id, clientToken: 'L1', status: 'working' });
@@ -485,12 +568,12 @@ describe('an ambiguous write the broker later reports', () => {
     expect([engine.state('L1'), engine.intentState('L1'), engine.brokerStatus('L1')]).toEqual(['working', 'ACKNOWLEDGED', 'working']);
 
     engine.requestModify('L1', 91);
-    await new Promise(done => setTimeout(done, 0));
-    expect(broker.orders().find(order => order.id === live.id)?.price).toBe(91);
+    await new Promise((done) => setTimeout(done, 0));
+    expect(broker.orders().find((order) => order.id === live.id)?.price).toBe(91);
     const cancel = vi.spyOn(broker, 'cancel');
     await engine.cancelOrder('L1');
     expect(cancel).toHaveBeenCalledWith(live.id);
-    expect(broker.orders().some(order => order.id === live.id)).toBe(false);
+    expect(broker.orders().some((order) => order.id === live.id)).toBe(false);
   });
 
   it('routes the fills of an adopted order and settles it from them', async () => {
@@ -499,7 +582,7 @@ describe('an ambiguous write the broker later reports', () => {
     broker.muteOrderUpdates(true);
     broker.failNext('place', 'lost-response');
     await engine.placeOrder(resting('L2'));
-    const live = broker.orders().find(order => order.status === 'working')!;
+    const live = broker.orders().find((order) => order.status === 'working')!;
     broker.muteOrderUpdates(false);
     engine.onBrokerOrder({ id: live.id, clientToken: 'L2', status: 'working' });
     broker.fill(live.id);
@@ -513,7 +596,7 @@ describe('an ambiguous write the broker later reports', () => {
     engine.beginReconcile();
     engine.onReconnect(new Set());
     expect([engine.state('S1'), engine.intentState('S1')]).toEqual(['stale', 'AMBIGUOUS']);
-    const live = broker.orders().find(order => order.status === 'working')!;
+    const live = broker.orders().find((order) => order.status === 'working')!;
     engine.onBrokerOrder({ id: live.id, clientToken: 'S1', status: 'working' });
     expect([engine.state('S1'), engine.intentState('S1')]).toEqual(['working', 'ACKNOWLEDGED']);
     await engine.cancelOrder('S1');
@@ -521,7 +604,13 @@ describe('an ambiguous write the broker later reports', () => {
   });
 
   it('keeps a row the broker reports as pending, not yet working, cancellable', async () => {
-    const feed: OrderFeed = { place: vi.fn(async () => { throw new Error('socket reset'); }), modify: vi.fn(), cancel: vi.fn(async () => {}) };
+    const feed: OrderFeed = {
+      place: vi.fn(async () => {
+        throw new Error('socket reset');
+      }),
+      modify: vi.fn(),
+      cancel: vi.fn(async () => {}),
+    };
     const engine = new OrderEngine({ feed, armed: true, constraints: { tickSize: 0.05 } });
     await engine.placeOrder(resting('P1'));
     expect(engine.intentState('P1')).toBe('AMBIGUOUS');
@@ -543,9 +632,12 @@ describe('provider-native brackets', () => {
     expect(engine.orderKind('br:stop')).toBe('bracket-stop');
     // The stream described both legs while the command was out; those first reports are kept.
     expect([engine.brokerStatus('br:stop'), engine.brokerStatus('br:target')]).toEqual(['working', 'working']);
-    const legs = broker.orders().filter(order => order.parentId !== undefined);
-    expect(legs.map(order => [order.role, order.type, order.triggerPrice ?? order.price])).toEqual([['sl', 'SL-M', 95], ['tp', 'LIMIT', 110]]);
-    const target = legs.find(order => order.role === 'tp')!;
+    const legs = broker.orders().filter((order) => order.parentId !== undefined);
+    expect(legs.map((order) => [order.role, order.type, order.triggerPrice ?? order.price])).toEqual([
+      ['sl', 'SL-M', 95],
+      ['tp', 'LIMIT', 110],
+    ]);
+    const target = legs.find((order) => order.role === 'tp')!;
     broker.fill(target.id);
     expect(engine.brokerStatus('br:target')).toBe('filled');
     expect(engine.brokerStatus('br:stop')).toBe('cancelled');
@@ -564,7 +656,7 @@ describe('provider-native brackets', () => {
     broker.muteOrderUpdates(false);
 
     const history = await broker.getOrderHistory({ accountId: 'SBX-1' }, new AbortController().signal);
-    expect(history.map(row => row.clientToken)).toEqual(['bx:target', 'bx:stop', 'bx']);
+    expect(history.map((row) => row.clientToken)).toEqual(['bx:target', 'bx:stop', 'bx']);
     // Newest first, so each leg arrives before its entry: its own token finds it.
     for (const row of history) engine.onBrokerOrder({ ...row.order, clientToken: row.clientToken });
     expect(engine.bracketLegs('bx')).toEqual({ stopLoss: 'bx:stop', takeProfit: 'bx:target' });
@@ -589,12 +681,12 @@ describe('provider-native brackets', () => {
     // The stream reported the entry before the answer was lost, so the command is known live.
     const result = await engine.placeBracket(entry('bs'));
     expect(result).toMatchObject({ ok: true, kind: 'bracket', legs: { stopLoss: 'bs:stop', takeProfit: 'bs:target' } });
-    const target = broker.orders().find(order => order.role === 'tp')!;
+    const target = broker.orders().find((order) => order.role === 'tp')!;
     const cancel = vi.spyOn(broker, 'cancel');
     await engine.cancelOrder('bs:target');
     expect(cancel).toHaveBeenCalledWith(target.id);
     expect(engine.brokerStatus('bs:target')).toBe('cancelled');
-    expect(broker.orders().some(order => order.id === target.id)).toBe(false);
+    expect(broker.orders().some((order) => order.id === target.id)).toBe(false);
   });
 
   it.each([
@@ -611,7 +703,7 @@ describe('provider-native brackets', () => {
     broker.failNext('bracket', 'lost-response');
     expect(await engine.placeBracket(entry('bp'))).toMatchObject({ intent: 'AMBIGUOUS' });
     const history = await broker.getOrderHistory({ accountId: 'SBX-1' }, new AbortController().signal);
-    expect(history.map(row => row.order.role ?? 'entry')).toEqual(['tp', 'sl', 'entry']);
+    expect(history.map((row) => row.order.role ?? 'entry')).toEqual(['tp', 'sl', 'entry']);
     // Only the entry echoes a token; each leg names nothing but its entry and role.
     for (const row of arrange(history)) {
       engine.onBrokerOrder({ ...row.order, clientToken: row.order.parentId === undefined ? row.clientToken : undefined });
@@ -627,7 +719,7 @@ describe('provider-native brackets', () => {
     // Each leg is bound to its own broker order: cancelling the target cancels that
     // order, and the entry's fill starts the stop the engine holds.
     broker.muteOrderUpdates(false);
-    const [target, stop, parent] = history.map(row => row.order.id);
+    const [target, stop, parent] = history.map((row) => row.order.id);
     const cancel = vi.spyOn(broker, 'cancel');
     await engine.cancelOrder('bp:target');
     expect(cancel).toHaveBeenCalledWith(target);
@@ -659,7 +751,10 @@ describe('provider-native brackets', () => {
 
   it('holds no leg row while no bracket it could belong to is waiting for its entry', async () => {
     const feed: OrderFeed = {
-      features: { brackets: true }, place: vi.fn(), modify: vi.fn(), cancel: vi.fn(async () => {}),
+      features: { brackets: true },
+      place: vi.fn(),
+      modify: vi.fn(),
+      cancel: vi.fn(async () => {}),
       placeBracket: vi.fn(async (): Promise<BracketReceipt> => ({ orderId: 'E1' })),
     };
     const engine = new OrderEngine({ feed, armed: true, constraints: { tickSize: 0.05 } });
@@ -671,16 +766,28 @@ describe('provider-native brackets', () => {
 
   it('claims the leg tokens with the entry token, and frees all three only when nothing was sent', async () => {
     const offline = Object.assign(new Error('offline'), { preflight: true });
-    const placeBracket = vi.fn(async (): Promise<BracketReceipt> => { throw offline; });
-    const feed: OrderFeed = { features: { brackets: true }, place: vi.fn(async () => ({ orderId: 'P1' })), modify: vi.fn(), cancel: vi.fn(), placeBracket };
+    const placeBracket = vi.fn(async (): Promise<BracketReceipt> => {
+      throw offline;
+    });
+    const feed: OrderFeed = {
+      features: { brackets: true },
+      place: vi.fn(async () => ({ orderId: 'P1' })),
+      modify: vi.fn(),
+      cancel: vi.fn(),
+      placeBracket,
+    };
     const engine = new OrderEngine({ feed, armed: true, constraints: { tickSize: 0.05 } });
     expect(await engine.placeOrder({ ...market({ clientToken: 'bq:stop' }), type: 'LIMIT', price: 99 })).toMatchObject({ ok: true });
     expect(await engine.placeBracket(entry('bq'))).toMatchObject({ ok: false, kind: 'bracket', reason: 'duplicate clientToken (idempotent skip)' });
     expect(await engine.placeBracket(entry('bf'))).toMatchObject({ ok: false, intent: 'BLOCKED', reason: 'offline' });
-    placeBracket.mockImplementationOnce(async () => { throw new Error('socket reset'); });
+    placeBracket.mockImplementationOnce(async () => {
+      throw new Error('socket reset');
+    });
     expect(await engine.placeBracket(entry('bf'))).toMatchObject({ ok: false, intent: 'AMBIGUOUS' });
-    expect(await engine.placeOrder({ ...market({ clientToken: 'bf:target' }), type: 'LIMIT', price: 99 }))
-      .toMatchObject({ ok: false, reason: 'duplicate clientToken (idempotent skip)' });
+    expect(await engine.placeOrder({ ...market({ clientToken: 'bf:target' }), type: 'LIMIT', price: 99 })).toMatchObject({
+      ok: false,
+      reason: 'duplicate clientToken (idempotent skip)',
+    });
     // The host has shown the bracket never arrived, so its legs' tokens are free with it.
     expect(engine.releaseAmbiguous('bf')).toBe(true);
     placeBracket.mockImplementationOnce(async () => ({ orderId: 'E1', stopLossId: 'S1', takeProfitId: 'T1' }));
@@ -693,10 +800,15 @@ describe('provider-native brackets', () => {
     await accounts.refresh();
     const bracket = vi.spyOn(broker, 'placeBracket');
     expect(await engine.placeBracket({ ...market(), stopLoss: 110, takeProfit: 95 })).toMatchObject({
-      ok: false, intent: 'BLOCKED', reason: 'The stop and target are on the wrong side of the entry',
+      ok: false,
+      intent: 'BLOCKED',
+      reason: 'The stop and target are on the wrong side of the entry',
     });
     expect(await engine.placeBracket({ ...market(), type: 'LIMIT', price: 100, stopLoss: 101, takeProfit: 120 })).toMatchObject({ ok: false });
-    expect(await engine.placeBracket({ ...market(), stopLoss: 95, takeProfit: 110 })).toMatchObject({ ok: false, reason: 'Bracket placement is not supported' });
+    expect(await engine.placeBracket({ ...market(), stopLoss: 95, takeProfit: 110 })).toMatchObject({
+      ok: false,
+      reason: 'Bracket placement is not supported',
+    });
     expect(bracket).not.toHaveBeenCalled();
   });
 });

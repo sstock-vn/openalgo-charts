@@ -4,17 +4,22 @@ import { registerIndicator } from '../src/model/indicator-registry';
 import { createTier2Indicator, type Tier2Context, type Tier2Descriptor, type Tier2Point } from '../src/indicators/external';
 import { fakeDocument } from './helpers/fake-dom';
 
-const bars = (...times: number[]) => times.map(time => ({ time, open: 1, high: 1, low: 1, close: 1 }));
+const bars = (...times: number[]) => times.map((time) => ({ time, open: 1, high: 1, low: 1, close: 1 }));
 const point = (time: number, v: number): Tier2Point => ({ time, values: { v } });
-const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+};
 const charts: Chart[] = [];
 let sequence = 0;
-afterEach(() => charts.splice(0).forEach(chart => chart.destroy()));
+afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 
 async function mount(calc?: Tier2Descriptor['calc']) {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1, shortcuts: false, raf: { schedule: () => 1, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -23,11 +28,17 @@ async function mount(calc?: Tier2Descriptor['calc']) {
   source.setData(bars(0, 60, 120));
   const requests: { context: Tier2Context; resolve(value: readonly Tier2Point[]): void }[] = [];
   const id = `external-review-${sequence++}`;
-  registerIndicator(createTier2Indicator({
-    id, name: 'External review', placement: 'pane', inputs: [],
-    plots: [{ key: 'v', type: 'line', title: 'Value' }], calc,
-    fetch: context => new Promise(resolve => requests.push({ context, resolve })),
-  }));
+  registerIndicator(
+    createTier2Indicator({
+      id,
+      name: 'External review',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', type: 'line', title: 'Value' }],
+      calc,
+      fetch: (context) => new Promise((resolve) => requests.push({ context, resolve })),
+    }),
+  );
   const indicator = chart.addIndicator(id);
   requests[0].resolve([point(0, 10), point(60, 20), point(120, 30)]);
   await settle();

@@ -9,7 +9,9 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fireKey, type Fa
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(() => { for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy(); });
+afterEach(() => {
+  for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy();
+});
 
 const LISTED = ['1m', '5m', '1h', 'D', 'W'];
 
@@ -19,7 +21,13 @@ function make(options: Partial<WidgetOptions> = {}) {
   const widget = createWidget(host as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     topbar: false,
     mobile: 'never',
     typingNavigation: false,
@@ -28,7 +36,10 @@ function make(options: Partial<WidgetOptions> = {}) {
   live.push(widget);
   const root = widget.root as unknown as FakeElement;
   // Inside the chart element, which is where the widget's own quick entry listens.
-  const chart = doc.createElement('div'); chart.tabIndex = 0; root.querySelector('.oac-chart')!.appendChild(chart); chart.focus();
+  const chart = doc.createElement('div');
+  chart.tabIndex = 0;
+  root.querySelector('.oac-chart')!.appendChild(chart);
+  chart.focus();
   return { doc, widget, root, chart };
 }
 
@@ -60,7 +71,7 @@ describe('typed intervals', () => {
     const { onInterval, handle } = entry(widget, { intervals: () => LISTED, match: 'listed' });
     typeInterval(root, chart, '1d');
     typeInterval(root, chart, '60');
-    expect(onInterval.mock.calls.map(call => call[0])).toEqual(['D', '1h']);
+    expect(onInterval.mock.calls.map((call) => call[0])).toEqual(['D', '1h']);
     handle.destroy();
   });
 
@@ -74,7 +85,7 @@ describe('typed intervals', () => {
 
   it('listed: an unlisted code the host accepts is committed as typed', () => {
     const { widget, root, chart } = make();
-    const { onInterval, handle } = entry(widget, { intervals: () => LISTED, match: 'listed', canSelect: code => code === '15m' });
+    const { onInterval, handle } = entry(widget, { intervals: () => LISTED, match: 'listed', canSelect: (code) => code === '15m' });
     typeInterval(root, chart, '15');
     expect(onInterval).toHaveBeenCalledWith('15m');
     handle.destroy();

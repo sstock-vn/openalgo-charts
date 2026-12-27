@@ -11,7 +11,11 @@ import { RecordingContext } from './helpers/fake-ctx';
 registerBuiltinDrawingTools();
 
 const RC = {
-  plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60, theme: darkTheme,
+  plotWidth: 800,
+  plotHeight: 400,
+  dpr: 1,
+  priceAxisWidth: 60,
+  theme: darkTheme,
   priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
   timeScale: { indexToX: (i: number) => i },
   dataLayer: { timeToIndexFloat: (t: number) => t },
@@ -19,12 +23,27 @@ const RC = {
 };
 
 function paint(style: Drawing['style']): RecordingContext {
-  const d: Drawing = { id: 'c', tool: 'parallel-channel', paneIndex: 0, zIndex: 0, style,
-    points: [{ time: 100, price: 100 }, { time: 300, price: 100 }, { time: 200, price: 200 }] };
+  const d: Drawing = {
+    id: 'c',
+    tool: 'parallel-channel',
+    paneIndex: 0,
+    zIndex: 0,
+    style,
+    points: [
+      { time: 100, price: 100 },
+      { time: 300, price: 100 },
+      { time: 200, price: 200 },
+    ],
+  };
   const rec = new RecordingContext();
   getDrawingTool(d.tool).draw({
-    ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: projectAnchors(RC as never, d), drawing: d,
-    style: { color: '#4f8cff', lineWidth: 1.5, ...style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+    ctx: rec as unknown as CanvasRenderingContext2D,
+    rc: RC as never,
+    pts: projectAnchors(RC as never, d),
+    drawing: d,
+    style: { color: '#4f8cff', lineWidth: 1.5, ...style },
+    selected: false,
+    formatPrice: (p: number) => p.toFixed(2),
   } as DrawContext);
   return rec;
 }
@@ -33,7 +52,8 @@ const segmentsAt = (rec: RecordingContext): number[] => {
   const out: number[] = [];
   rec.ops.forEach((op, i) => {
     const next = rec.ops[i + 1];
-    if (op.type === 'moveTo' && op.args[0] === 100 && next?.type === 'lineTo' && next.args[0] === 300 && next.args[1] === op.args[1]) out.push(op.args[1]!);
+    if (op.type === 'moveTo' && op.args[0] === 100 && next?.type === 'lineTo' && next.args[0] === 300 && next.args[1] === op.args[1])
+      out.push(op.args[1]!);
   });
   return out;
 };

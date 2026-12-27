@@ -9,8 +9,14 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { unregisterInterval, VERSION, type Bar, type BarsRequest, type DataFeed } from '../src/index';
 import {
-  createWidget, createIndexedDbWidgetStorage, WidgetStorage, SAVE_DEBOUNCE_MS,
-  type Widget, type WidgetOptions, type StorageLike, type WidgetStorageError,
+  createWidget,
+  createIndexedDbWidgetStorage,
+  WidgetStorage,
+  SAVE_DEBOUNCE_MS,
+  type Widget,
+  type WidgetOptions,
+  type StorageLike,
+  type WidgetStorageError,
 } from '../src/widget/index';
 import { fakeWidgetDocument, fakeContainer, ensureWindowGlobal, fire, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 import { createTimeframePreferences } from '../src/widget/timeframe-preferences';
@@ -23,7 +29,10 @@ const T0 = 1_700_000_000;
 /** A seeded random walk, the shape of a real stock's five-minute bars. */
 function walk(n: number, seed: number): Bar[] {
   let s = seed >>> 0;
-  const rand = (): number => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+  const rand = (): number => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
   let close = 250;
   return Array.from({ length: n }, (_, i) => {
     const open = close;
@@ -45,7 +54,13 @@ function make(opts: WidgetOptions, doc: FakeDocument = fakeWidgetDocument()): Wi
   const w = createWidget(container as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     mobile: 'never',
     ...opts,
   });
@@ -65,8 +80,14 @@ class RecordingStorage implements StorageLike {
     this.calls.push(['get', k, v]);
     return v;
   }
-  public setItem(k: string, v: string): void { this.calls.push(['set', k, v]); this.map.set(k, v); }
-  public removeItem(k: string): void { this.calls.push(['remove', k, null]); this.map.delete(k); }
+  public setItem(k: string, v: string): void {
+    this.calls.push(['set', k, v]);
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.calls.push(['remove', k, null]);
+    this.map.delete(k);
+  }
   /** The calls, each value reduced to the start of its SHA-256 so the pin stays readable. */
   public async log(): Promise<string[]> {
     const out: string[] = [];
@@ -80,7 +101,9 @@ async function digest(v: string | null): Promise<string> {
   // The state names the library version that wrote it; a release must not change what this pins.
   const record = v.split(`"savedBy":${JSON.stringify(VERSION)}`).join('"savedBy":"<version>"');
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(record)));
-  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 12);
 }
 
 /**
@@ -95,13 +118,26 @@ async function scriptedSession(store: StorageLike, byDefault = false): Promise<v
   const listeners = new Map<string, Set<() => void>>();
   const doc = fakeWidgetDocument();
   (doc as unknown as { defaultView: unknown }).defaultView = {
-    addEventListener: (type: string, fn: () => void) => { listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)); },
-    removeEventListener: (type: string, fn: () => void) => { listeners.get(type)?.delete(fn); },
+    addEventListener: (type: string, fn: () => void) => {
+      listeners.set(type, (listeners.get(type) ?? new Set()).add(fn));
+    },
+    removeEventListener: (type: string, fn: () => void) => {
+      listeners.get(type)?.delete(fn);
+    },
   };
-  const pagehide = (): void => { for (const fn of [...(listeners.get('pagehide') ?? [])]) fn(); };
+  const pagehide = (): void => {
+    for (const fn of [...(listeners.get('pagehide') ?? [])]) fn();
+  };
   const line = (id: string, from: number, to: number) => ({
-    id, tool: 'trend-line', paneIndex: 0, createdAt: T0 * 1000, style: {},
-    points: [{ time: bars[from].time, price: bars[from].low }, { time: bars[to].time, price: bars[to].high }],
+    id,
+    tool: 'trend-line',
+    paneIndex: 0,
+    createdAt: T0 * 1000,
+    style: {},
+    points: [
+      { time: bars[from].time, price: bars[from].low },
+      { time: bars[to].time, price: bars[to].high },
+    ],
   });
 
   const a = make({ feed, persist: 'pin', ...storage, symbol: 'ALPHA', exchange: 'NSE', interval: '5m' }, doc);
@@ -121,10 +157,10 @@ async function scriptedSession(store: StorageLike, byDefault = false): Promise<v
   const b = make({ feed, persist: 'pin', ...storage }, fakeWidgetDocument());
   await vi.advanceTimersByTimeAsync(10);
   expect([b.symbol(), b.interval(), b.chartType(), b.theme()]).toEqual(['BETA', '1h', 'line', 'light']);
-  expect(b.draw.drawings().map(d => d.id)).toEqual(['pin-b']);
+  expect(b.draw.drawings().map((d) => d.id)).toEqual(['pin-b']);
   b.setSymbol('ALPHA');
   await vi.advanceTimersByTimeAsync(10);
-  expect(b.draw.drawings().map(d => d.id)).toEqual(['pin-a']);
+  expect(b.draw.drawings().map((d) => d.id)).toEqual(['pin-a']);
   await vi.advanceTimersByTimeAsync(400);
   b.destroy();
 }
@@ -145,7 +181,9 @@ describe('a synchronous store the host passes', () => {
     g.localStorage = store;
     try {
       await scriptedSession(store, true);
-    } finally { delete g.localStorage; }
+    } finally {
+      delete g.localStorage;
+    }
     expect(await store.log()).toEqual(SYNC_LOG);
   });
 });
@@ -194,9 +232,15 @@ const SYNC_LOG: readonly string[] = [
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 describe('WidgetStorage over an asynchronous store', () => {
@@ -272,12 +316,12 @@ describe('WidgetStorage over an asynchronous store', () => {
   it('reports a refused write, keeps the value, and sends it again with the next flush', async () => {
     const store = new FakeAsyncStore();
     const errors: WidgetStorageError[] = [];
-    const storage = new WidgetStorage('a', store, { onError: e => errors.push(e) });
+    const storage = new WidgetStorage('a', store, { onError: (e) => errors.push(e) });
     await storage.load();
     store.failWrites = new Error('quota exceeded');
     storage.set('state', { n: 1 });
     await settle();
-    expect(errors.map(e => [e.operation, e.key, (e.error as Error).message])).toEqual([['write', 'oac-widget:a:state', 'quota exceeded']]);
+    expect(errors.map((e) => [e.operation, e.key, (e.error as Error).message])).toEqual([['write', 'oac-widget:a:state', 'quota exceeded']]);
     expect(storage.get('state')).toEqual({ n: 1 });
     store.failWrites = null;
     await storage.flush();
@@ -290,10 +334,10 @@ describe('WidgetStorage over an asynchronous store', () => {
     store.map.set('oac-widget:a:state', '{"v":1}');
     store.failEntries = new Error('the database is gone');
     const errors: WidgetStorageError[] = [];
-    const storage = new WidgetStorage('a', store, { onError: e => errors.push(e) });
+    const storage = new WidgetStorage('a', store, { onError: (e) => errors.push(e) });
     await storage.load();
     expect(storage.loaded).toBe(true);
-    expect(errors.map(e => [e.operation, e.key])).toEqual([['load', 'oac-widget:a:']]);
+    expect(errors.map((e) => [e.operation, e.key])).toEqual([['load', 'oac-widget:a:']]);
     storage.set('state', { v: 2 });
     await storage.flush();
     expect(storage.get('state')).toEqual({ v: 2 });
@@ -306,14 +350,16 @@ describe('WidgetStorage over an asynchronous store', () => {
     const store = new FakeAsyncStore();
     store.silent = true;
     const errors: WidgetStorageError[] = [];
-    const storage = new WidgetStorage('a', store, { onError: e => errors.push(e) });
+    const storage = new WidgetStorage('a', store, { onError: (e) => errors.push(e) });
     let done = false;
-    void storage.load().then(() => { done = true; });
+    void storage.load().then(() => {
+      done = true;
+    });
     await vi.advanceTimersByTimeAsync(3900);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
     expect(done).toBe(true);
-    expect(errors.map(e => e.operation)).toEqual(['load']);
+    expect(errors.map((e) => e.operation)).toEqual(['load']);
   });
 
   it('journals the writes not landed yet when flushed, and drops the journal once they land', async () => {
@@ -332,7 +378,8 @@ describe('WidgetStorage over an asynchronous store', () => {
     // each with what the store may hold without another writer having moved it on (2.7.3):
     // what it held before, and each of this copy's values out. A stale journal is not replayed.
     expect(JSON.parse(journal.map.get('oac-widget-journal:a')!)).toEqual({
-      version: 1, entries: { 'oac-widget:a:state': '{"n":2}', 'oac-widget:a:rail': '{"r":1}' },
+      version: 1,
+      entries: { 'oac-widget:a:state': '{"n":2}', 'oac-widget:a:rail': '{"r":1}' },
       was: { 'oac-widget:a:state': [null, '{"n":1}', '{"n":2}'], 'oac-widget:a:rail': [null, '{"r":1}'] },
     });
     store.release();
@@ -349,9 +396,17 @@ describe('WidgetStorage over an asynchronous store', () => {
     store.journal = journal;
     store.map.set('oac-widget:a:state', '{"v":"old"}');
     store.map.set('oac-widget:a:gone', '{"v":1}');
-    journal.setItem('oac-widget-journal:a', JSON.stringify({ version: 1, entries: {
-      'oac-widget:a:state': '{"v":"new"}', 'oac-widget:a:gone': null, 'oac-widget:b:state': '{"v":"other"}',
-    } }));
+    journal.setItem(
+      'oac-widget-journal:a',
+      JSON.stringify({
+        version: 1,
+        entries: {
+          'oac-widget:a:state': '{"v":"new"}',
+          'oac-widget:a:gone': null,
+          'oac-widget:b:state': '{"v":"other"}',
+        },
+      }),
+    );
     const storage = new WidgetStorage('a', store);
     await storage.load();
     expect(storage.get('state')).toEqual({ v: 'new' });
@@ -387,7 +442,8 @@ describe('WidgetStorage over an asynchronous store', () => {
     storage.set('rail', { r: 1 });
     void storage.flush();
     expect(JSON.parse(journal.map.get('oac-widget-journal:a')!).entries).toEqual({
-      'oac-widget:a:state': '{"v":"last page"}', 'oac-widget:a:rail': '{"r":1}',
+      'oac-widget:a:state': '{"v":"last page"}',
+      'oac-widget:a:rail': '{"r":1}',
     });
   });
 
@@ -468,14 +524,21 @@ describe('WidgetStorage over an asynchronous store', () => {
 
 /** The page's storage as the copy reads it: a full web storage. */
 class PageStorage extends MemoryStorage {
-  public get length(): number { return this.map.size; }
-  public key(i: number): string | null { return [...this.map.keys()][i] ?? null; }
-  public clear(): void { this.map.clear(); }
+  public get length(): number {
+    return this.map.size;
+  }
+  public key(i: number): string | null {
+    return [...this.map.keys()][i] ?? null;
+  }
+  public clear(): void {
+    this.map.clear();
+  }
 }
 
 const idbStore = (db: FakeIndexedDb, options: { journal?: StorageLike | null; migrateFrom?: PageStorage | null } = {}) =>
   createIndexedDbWidgetStorage(db as unknown as IDBFactory, 'test-widget', {
-    journal: options.journal ?? null, migrateFrom: (options.migrateFrom ?? null) as unknown as Storage | null,
+    journal: options.journal ?? null,
+    migrateFrom: (options.migrateFrom ?? null) as unknown as Storage | null,
   });
 
 describe('createIndexedDbWidgetStorage', () => {
@@ -487,7 +550,10 @@ describe('createIndexedDbWidgetStorage', () => {
     await store.setItem('oac-widget:ab:state', '{"n":2}');
     await store.removeItem('oac-widget:a:rail');
     expect(await store.entries('oac-widget:a:')).toEqual([['oac-widget:a:state', '{"n":1}']]);
-    expect([...db.records('test-widget')]).toEqual([['oac-widget:a:state', '{"n":1}'], ['oac-widget:ab:state', '{"n":2}']]);
+    expect([...db.records('test-widget')]).toEqual([
+      ['oac-widget:a:state', '{"n":1}'],
+      ['oac-widget:ab:state', '{"n":2}'],
+    ]);
     expect(db.opens).toBe(1);
   });
 
@@ -500,7 +566,8 @@ describe('createIndexedDbWidgetStorage', () => {
     page.setItem('host-key', 'x');
     const store = idbStore(db, { migrateFrom: page });
     expect(await store.entries('oac-widget:desk:')).toEqual([
-      ['oac-widget:desk:state', '{"symbol":"INFY"}'], ['oac-widget:desk:drawings:NSE:INFY', '{"version":2,"drawings":[]}'],
+      ['oac-widget:desk:state', '{"symbol":"INFY"}'],
+      ['oac-widget:desk:drawings:NSE:INFY', '{"version":2,"drawings":[]}'],
     ]);
     const records = db.records('test-widget');
     expect(records.get('oac-widget:desk:state')).toBe('{"symbol":"INFY"}');
@@ -556,12 +623,15 @@ describe('createIndexedDbWidgetStorage', () => {
     await here.setItem('oac-widget:a:state', '{"n":1}');
     expect(heardHere).toEqual([['oac-widget:a:state', '{"n":1}']]);
     await here.removeItem('oac-widget:a:state');
-    for (let i = 0; i < 50 && heardThere.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 1));
-    expect(heardThere).toEqual([['oac-widget:a:state', '{"n":1}'], ['oac-widget:a:state', null]]);
+    for (let i = 0; i < 50 && heardThere.length < 2; i++) await new Promise((resolve) => setTimeout(resolve, 1));
+    expect(heardThere).toEqual([
+      ['oac-widget:a:state', '{"n":1}'],
+      ['oac-widget:a:state', null],
+    ]);
     // Nobody listening on this page: the other tab still hears the write.
     offHere();
     await here.setItem('oac-widget:a:rail', '{"r":1}');
-    for (let i = 0; i < 50 && heardThere.length < 3; i++) await new Promise(resolve => setTimeout(resolve, 1));
+    for (let i = 0; i < 50 && heardThere.length < 3; i++) await new Promise((resolve) => setTimeout(resolve, 1));
     expect(heardThere.slice(-1)).toEqual([['oac-widget:a:rail', '{"r":1}']]);
     expect(heardHere).toHaveLength(2);
     here.close();
@@ -581,10 +651,18 @@ describe('createIndexedDbWidgetStorage', () => {
 /** A feed that records every request, answering each with the same walk. */
 function recordingFeed(bars = walk(240, 11)): { feed: DataFeed; requests: BarsRequest[] } {
   const requests: BarsRequest[] = [];
-  return { requests, feed: { getBars: async request => { requests.push(request); return bars; } } };
+  return {
+    requests,
+    feed: {
+      getBars: async (request) => {
+        requests.push(request);
+        return bars;
+      },
+    },
+  };
 }
 
-const instrumentsAsked = (requests: readonly BarsRequest[]): string[] => requests.map(r => `${r.symbol} ${r.interval}`);
+const instrumentsAsked = (requests: readonly BarsRequest[]): string[] => requests.map((r) => `${r.symbol} ${r.interval}`);
 
 /**
  * A first visit on a synchronous store, left the way a user leaves it: an
@@ -603,8 +681,15 @@ async function savedVisit(): Promise<{ store: FakeAsyncStore; state: ReturnType<
   w.openDataWindow();
   await settle();
   const bars = w.series.getData();
-  const lineId = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#ff00ff' },
-    points: [{ time: bars[30].time, price: bars[30].low }, { time: bars[180].time, price: bars[180].high }] }).id;
+  const lineId = w.draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: { color: '#ff00ff' },
+    points: [
+      { time: bars[30].time, price: bars[30].low },
+      { time: bars[180].time, price: bars[180].high },
+    ],
+  }).id;
   const state = w.getState();
   w.destroy();
   const store = new FakeAsyncStore();
@@ -626,7 +711,9 @@ describe('the widget over an asynchronous store', () => {
     // Nothing went out for the default instrument while the store had not answered.
     expect(requests).toEqual([]);
     let ready = false;
-    void w.ready.then(() => { ready = true; });
+    void w.ready.then(() => {
+      ready = true;
+    });
     await settle();
     expect(ready).toBe(false);
     store.release();
@@ -638,7 +725,7 @@ describe('the widget over an asynchronous store', () => {
     const now = w.getState();
     expect(now.rail).toEqual(state.rail);
     expect(now.panels).toEqual(state.panels);
-    expect(w.draw.drawings().map(d => d.id)).toEqual([lineId]);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([lineId]);
     expect(w.history.canUndo()).toBe(false);
   });
 
@@ -660,7 +747,7 @@ describe('the widget over an asynchronous store', () => {
     const { feed, requests } = recordingFeed();
     const w = make({ feed, persist: 'desk', storage: store });
     const symbols: string[] = [];
-    w.on('symbol', e => symbols.push(e.symbol));
+    w.on('symbol', (e) => symbols.push(e.symbol));
     w.setSymbol('MINE');
     await settle();
     expect(requests).toEqual([]);
@@ -676,9 +763,9 @@ describe('the widget over an asynchronous store', () => {
     const { store } = await savedVisit();
     const w = make({ feed: recordingFeed().feed, persist: 'desk', storage: store });
     const seen: string[] = [];
-    w.on('symbol', e => seen.push(`symbol ${e.symbol}`));
-    w.on('interval', e => seen.push(`interval ${e.interval}`));
-    w.on('layout', e => seen.push(`layout ${e.reason}`));
+    w.on('symbol', (e) => seen.push(`symbol ${e.symbol}`));
+    w.on('interval', (e) => seen.push(`interval ${e.interval}`));
+    w.on('layout', (e) => seen.push(`layout ${e.reason}`));
     await w.ready;
     expect(seen).toContain('symbol SAVED');
     expect(seen).toContain('interval 15m');
@@ -710,14 +797,22 @@ describe('the widget over an asynchronous store', () => {
     const w = make({ feed: recordingFeed().feed, persist: 'desk', storage: store });
     await w.ready;
     await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS * 4);
-    expect(store.writes().filter(c => c.startsWith('set oac-widget:desk:state'))).toEqual([]);
+    expect(store.writes().filter((c) => c.startsWith('set oac-widget:desk:state'))).toEqual([]);
   });
 
   it('keeps a saved layout it refuses, as it does over a synchronous store', async () => {
     vi.useFakeTimers();
     const store = new FakeAsyncStore();
-    const refused = JSON.stringify({ version: 1, symbol: 'SAVED', exchange: 'NSE', interval: '15m', chartType: 'candlestick', theme: 'dark',
-      chart: { version: 99 }, rail: null });
+    const refused = JSON.stringify({
+      version: 1,
+      symbol: 'SAVED',
+      exchange: 'NSE',
+      interval: '15m',
+      chartType: 'candlestick',
+      theme: 'dark',
+      chart: { version: 99 },
+      rail: null,
+    });
     store.map.set('oac-widget:desk:state', refused);
     const w = make({ feed: recordingFeed().feed, persist: 'desk', storage: store });
     await w.ready;
@@ -732,7 +827,7 @@ describe('the widget over an asynchronous store', () => {
     const { feed, requests } = recordingFeed();
     const statuses: string[] = [];
     const w = make({ feed, persist: 'desk', storage: store, symbol: 'DEFAULT' });
-    w.on('status', e => statuses.push(`${e.kind} ${e.text}`));
+    w.on('status', (e) => statuses.push(`${e.kind} ${e.text}`));
     await w.ready;
     await settle();
     const text = 'Saved chart settings could not be read, so changes are kept for this session only: the database is gone';
@@ -751,7 +846,7 @@ describe('the widget over an asynchronous store', () => {
     const w = make({ feed: recordingFeed().feed, persist: 'desk', storage: store, symbol: 'ONE' });
     await w.ready;
     const statuses: string[] = [];
-    w.on('status', e => statuses.push(`${e.kind} ${e.text}`));
+    w.on('status', (e) => statuses.push(`${e.kind} ${e.text}`));
     store.failWrites = new Error('quota exceeded');
     w.setInterval('1h');
     await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS + 10);
@@ -766,8 +861,12 @@ describe('the widget over an asynchronous store', () => {
     const listeners = new Map<string, Set<() => void>>();
     const doc = fakeWidgetDocument();
     (doc as unknown as { defaultView: unknown }).defaultView = {
-      addEventListener: (type: string, fn: () => void) => { listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)); },
-      removeEventListener: (type: string, fn: () => void) => { listeners.get(type)?.delete(fn); },
+      addEventListener: (type: string, fn: () => void) => {
+        listeners.set(type, (listeners.get(type) ?? new Set()).add(fn));
+      },
+      removeEventListener: (type: string, fn: () => void) => {
+        listeners.get(type)?.delete(fn);
+      },
     };
     const w = make({ feed: recordingFeed().feed, persist: 'desk', storage: store, symbol: 'ONE' }, doc);
     await w.ready;
@@ -809,7 +908,7 @@ describe('the widget over an asynchronous store', () => {
     fire(doc, 'visibilitychange');
     await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS * 2);
     expect(store.map.get('oac-widget:desk:state')).toBe(newer);
-    expect(store.writes().filter(c => c.startsWith('set oac-widget:desk:state'))).toEqual([]);
+    expect(store.writes().filter((c) => c.startsWith('set oac-widget:desk:state'))).toEqual([]);
   });
 
   it('applies and writes nothing when destroyed before the store answers', async () => {
@@ -862,7 +961,7 @@ describe('the widget over an asynchronous store', () => {
     expect(w.draw.drawings()).toEqual([]);
     w.setSymbol('SAVED');
     await settle();
-    expect(w.draw.drawings().map(d => d.id)).toEqual([lineId]);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([lineId]);
     await w.context.storage.flush();
     expect(JSON.parse(store.map.get('oac-widget:desk:drawings:NSE:SAVED')!).drawings.map((d: { id: string }) => d.id)).toEqual([lineId]);
   });
@@ -909,14 +1008,18 @@ describe('the widget over an asynchronous store', () => {
     const { feed, requests } = recordingFeed();
     const w = make({ feed, persist: 'desk', storage: store });
     const heard: string[] = [];
-    const offs = (['symbol', 'interval', 'theme', 'layout'] as const).map(event =>
-      w.on(event, () => { heard.push(event); throw new Error(`the host's own ${event} bug`); }));
+    const offs = (['symbol', 'interval', 'theme', 'layout'] as const).map((event) =>
+      w.on(event, () => {
+        heard.push(event);
+        throw new Error(`the host's own ${event} bug`);
+      }),
+    );
     await w.ready;
     await settle();
     expect([w.symbol(), w.interval(), w.chartType(), w.theme()]).toEqual(['SAVED', '15m', 'line', 'light']);
     expect(instrumentsAsked(requests)).toEqual(['SAVED 15m']);
     expect(w.getState().panels).toEqual(state.panels);
-    expect(w.draw.drawings().map(d => d.id)).toEqual([lineId]);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([lineId]);
     // Each listener was still told, and the restore itself is not reported as failed.
     expect(heard).toEqual(expect.arrayContaining(['symbol', 'interval', 'theme', 'layout']));
     expect((w.root as unknown as FakeElement).querySelector('.oac-toast__msg')).toBeNull();
@@ -933,12 +1036,15 @@ describe('the widget over an asynchronous store', () => {
     store.external('oac-widget:desk:drawings:NSE:SAVED', JSON.stringify({ ...saved, drawings: [...saved.drawings, theirs] }));
     w.setSymbol('SAVED');
     await settle();
-    expect(w.draw.drawings().map(d => d.id)).toEqual([lineId, 'drawn-in-another-tab']);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([lineId, 'drawn-in-another-tab']);
     const bars = w.series.getData();
     const mine = w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: bars[50].time, price: bars[50].close }] }).id;
     await w.context.storage.flush();
-    expect(JSON.parse(store.map.get('oac-widget:desk:drawings:NSE:SAVED')!).drawings.map((d: { id: string }) => d.id))
-      .toEqual([lineId, 'drawn-in-another-tab', mine]);
+    expect(JSON.parse(store.map.get('oac-widget:desk:drawings:NSE:SAVED')!).drawings.map((d: { id: string }) => d.id)).toEqual([
+      lineId,
+      'drawn-in-another-tab',
+      mine,
+    ]);
     w.destroy();
     expect(store.listeners.size).toBe(0);
   });
@@ -948,18 +1054,21 @@ describe('the widget over an asynchronous store', () => {
     store.hold = true;
     const { feed, requests } = recordingFeed();
     const w = make({ feed, persist: 'desk', storage: store });
-    vi.spyOn(w.history, 'ignore').mockImplementationOnce(() => { throw new Error('a broken layout step'); });
+    vi.spyOn(w.history, 'ignore').mockImplementationOnce(() => {
+      throw new Error('a broken layout step');
+    });
     await settle();
     expect(store.calls).toEqual(['entries oac-widget:desk:']);
     store.release();
     await w.ready;
     await settle();
     expect(instrumentsAsked(requests)).toEqual(['SAVED 15m']);
-    expect((w.root as unknown as FakeElement).querySelector('.oac-toast__msg')?.textContent)
-      .toBe('The saved layout could not be restored: a broken layout step');
+    expect((w.root as unknown as FakeElement).querySelector('.oac-toast__msg')?.textContent).toBe(
+      'The saved layout could not be restored: a broken layout step',
+    );
     expect((w.root.style as unknown as { visibility: string }).visibility).toBe('');
     // The drawings follow the instrument shown all the same.
-    expect(w.draw.drawings().map(d => d.id)).toEqual([lineId]);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([lineId]);
   });
 
   it('reports a layout the engine throws on, rather than drop it in silence with a listener throw', async () => {
@@ -967,13 +1076,16 @@ describe('the widget over an asynchronous store', () => {
     store.hold = true;
     const { feed, requests } = recordingFeed();
     const w = make({ feed, persist: 'desk', storage: store });
-    vi.spyOn(w.chart, 'restoreState').mockImplementationOnce(() => { throw new Error('the engine refused it'); });
+    vi.spyOn(w.chart, 'restoreState').mockImplementationOnce(() => {
+      throw new Error('the engine refused it');
+    });
     await settle();
     store.release();
     await w.ready;
     await settle();
-    expect((w.root as unknown as FakeElement).querySelector('.oac-toast__msg')?.textContent)
-      .toBe('The saved layout could not be restored: the engine refused it');
+    expect((w.root as unknown as FakeElement).querySelector('.oac-toast__msg')?.textContent).toBe(
+      'The saved layout could not be restored: the engine refused it',
+    );
     expect(instrumentsAsked(requests)).toEqual(['SAVED 15m']);
   });
 
@@ -1032,19 +1144,23 @@ describe('the widget over an asynchronous store', () => {
     g.localStorage = page;
     // The page's own storage events: what another tab's write fires here.
     const storageListeners = new Set<(event: unknown) => void>();
-    g.addEventListener = (type: string, fn: (event: unknown) => void) => { if (type === 'storage') storageListeners.add(fn); };
-    g.removeEventListener = (type: string, fn: (event: unknown) => void) => { if (type === 'storage') storageListeners.delete(fn); };
+    g.addEventListener = (type: string, fn: (event: unknown) => void) => {
+      if (type === 'storage') storageListeners.add(fn);
+    };
+    g.removeEventListener = (type: string, fn: (event: unknown) => void) => {
+      if (type === 'storage') storageListeners.delete(fn);
+    };
     try {
       const { feed, requests } = recordingFeed();
       const w = make({ feed, persist: 'desk', symbol: 'ELSE' });
       const statuses: string[] = [];
-      w.on('status', e => statuses.push(`${e.kind} ${e.text}`));
+      w.on('status', (e) => statuses.push(`${e.kind} ${e.text}`));
       await w.ready;
       await vi.advanceTimersByTimeAsync(10);
       expect([w.symbol(), w.interval(), w.chartType(), w.theme()]).toEqual(['ELSE', '15m', 'line', 'light']);
       expect(instrumentsAsked(requests)).toEqual(['ELSE 15m']);
       // Nothing to report: the layout is kept where it always was.
-      expect(statuses.filter(s => s.startsWith('error'))).toEqual([]);
+      expect(statuses.filter((s) => s.startsWith('error'))).toEqual([]);
       w.setInterval('1h');
       await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS + 10);
       expect(JSON.parse(page.getItem('oac-widget:desk:state')!).interval).toBe('1h');
@@ -1056,7 +1172,7 @@ describe('the widget over an asynchronous store', () => {
       for (const fn of storageListeners) fn({ storageArea: page, key, newValue: next });
       w.setSymbol('SAVED');
       await vi.advanceTimersByTimeAsync(10);
-      expect(w.draw.drawings().map(d => d.id)).toEqual([lineId, 'from-another-tab']);
+      expect(w.draw.drawings().map((d) => d.id)).toEqual([lineId, 'from-another-tab']);
       // A second chart on the page asks the database no more.
       const opens = db.opens;
       const other = make({ feed, persist: 'other' });
@@ -1082,7 +1198,9 @@ describe('removed active calendar intervals', () => {
     const first = make({ persist: 'calendar', storage: store, interval: '5M', symbol: 'TEST', timeframePreferences: preferences });
     const saved = first.getState();
     preferences.removeCustom('5M');
-    first.destroy(); preferences.destroy(); unregisterInterval('5M');
+    first.destroy();
+    preferences.destroy();
+    unregisterInterval('5M');
     const asyncStore = new FakeAsyncStore();
     for (const [key, value] of store.map) asyncStore.map.set(key, value);
     const restored = make({ persist: 'calendar', storage: asynchronous ? asyncStore : store });

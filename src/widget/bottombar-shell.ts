@@ -28,9 +28,7 @@ import type { WidgetImpl } from './widget';
  * `Instrument` is one; null means none.
  */
 export type WidgetSessionCalendar =
-  | SessionCalendarSource
-  | null
-  | ((instrument: { readonly symbol: string; readonly exchange: string }) => SessionCalendarSource | null | undefined);
+  SessionCalendarSource | null | ((instrument: { readonly symbol: string; readonly exchange: string }) => SessionCalendarSource | null | undefined);
 
 /** The widget options the bottom bar and the session calendar read. */
 export interface WidgetBottombarOptions {
@@ -119,7 +117,7 @@ function sessionChoice(host: BottombarHost): {
   const ask = (): void => {
     // The answer for the last instrument is no longer wanted, here or at the source.
     asking?.abort();
-    const mine = asking = new AbortController();
+    const mine = (asking = new AbortController());
     const settle = (next: readonly DataSession[]): void => {
       if (mine !== asking || host._destroyed) return;
       sessions = next;
@@ -130,7 +128,10 @@ function sessionChoice(host: BottombarHost): {
     if (feed?.dataVariants === undefined) return;
     void Promise.resolve()
       .then(() => feed.dataVariants!({ symbol: host._symbol, exchange: host._exchange, interval: host._interval, signal: mine.signal }))
-      .then(capabilities => settle(capabilities?.sessions ?? []), () => settle([]));
+      .then(
+        (capabilities) => settle(capabilities?.sessions ?? []),
+        () => settle([]),
+      );
   };
   return {
     session: () => {
@@ -167,7 +168,7 @@ function mountBar(host: BottombarHost, before: HTMLElement, ranges: readonly Wid
   const bar = mountBottombar(host.context, el, {
     target: () => ({ ...target, session: hours.session, setSession: hours.setSession }),
     ranges,
-    onGoTo: anchor => host._openGoTo(anchor),
+    onGoTo: (anchor) => host._openGoTo(anchor),
     now: () => (opts.now ?? Date.now)(),
   });
   hours.follow(bar.refresh);
@@ -196,12 +197,16 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
     const key = `${exchange}\u0000${symbol}`;
     if (key !== resolvedFor) {
       resolvedFor = key;
-      try { resolved = symbol === '' ? null : option({ symbol, exchange }) ?? null; } catch { resolved = null; }
+      try {
+        resolved = symbol === '' ? null : (option({ symbol, exchange }) ?? null);
+      } catch {
+        resolved = null;
+      }
     }
     return resolved;
   };
-  const calendar = (): SessionCalendarSource | null => (option === undefined
-    ? chart.dataLayer.sessionCalendar : calendarOf(host._symbol, host._exchange));
+  const calendar = (): SessionCalendarSource | null =>
+    option === undefined ? chart.dataLayer.sessionCalendar : calendarOf(host._symbol, host._exchange);
   if (option !== undefined) {
     const apply = (): void => {
       if (chart.isDestroyed) return;
@@ -219,11 +224,13 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
   // The zone is part of the saved layout, and nothing else the shell follows
   // announces it: a zone picked from the bar or set by the host's own call
   // would otherwise be lost on the next visit.
-  host._cleanups.push(chart.on('timezone:changed', () => {
-    if (host._destroyed) return;
-    host._scheduleSave();
-    host._bus.emit('layout', { reason: 'timezone' });
-  }));
+  host._cleanups.push(
+    chart.on('timezone:changed', () => {
+      if (host._destroyed) return;
+      host._scheduleSave();
+      host._bus.emit('layout', { reason: 'timezone' });
+    }),
+  );
 
   // ── ranges ───────────────────────────────────────────────────────────
   let applied: { id: string; interval: string } | null = null;
@@ -232,7 +239,7 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
   let request = 0;
   const current = (): WidgetRange | null => {
     const a = applied;
-    return a === null || a.interval !== host._interval ? null : ranges.find(r => r.id === a.id) ?? null;
+    return a === null || a.interval !== host._interval ? null : (ranges.find((r) => r.id === a.id) ?? null);
   };
 
   /**
@@ -254,7 +261,11 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
   /** Place `range` on the bars once the load in flight has landed. */
   const place = async (range: WidgetRange, mine: number): Promise<DateNavigationResult> => {
     for (let i = 0; i < 4 && host._loading !== null; i++) {
-      try { await host._loading; } catch { /* a failed load leaves no bars, reported below */ }
+      try {
+        await host._loading;
+      } catch {
+        /* a failed load leaves no bars, reported below */
+      }
       if (mine !== request || host._destroyed) return { status: 'cancelled' };
     }
     if (mine !== request || host._destroyed) return { status: 'cancelled' };
@@ -265,34 +276,51 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
     // only an ordinary lookback.
     const all = range.unit === 'all';
     // bars is not empty: checked above.
-    const window = rangeWindow(range, { end: bars[bars.length - 1]!.time, zone: chart.timezone(), calendar: calendar(), bars: all ? undefined : bars });
+    const window = rangeWindow(range, {
+      end: bars[bars.length - 1]!.time,
+      zone: chart.timezone(),
+      calendar: calendar(),
+      bars: all ? undefined : bars,
+    });
     let result = await host.goTo(window);
     if (mine !== request || host._destroyed) return result;
     // For All, history that ends is the range itself, not a shortfall to report.
     if (all && result.status === 'partial' && (result.history === 'exhausted' || result.history === 'empty')) {
-      result = { status: result.clipped === true ? 'partial' : 'placed', from: result.from, to: result.to, ...(result.clipped === true ? { clipped: true } : {}) };
+      result = {
+        status: result.clipped === true ? 'partial' : 'placed',
+        from: result.from,
+        to: result.to,
+        ...(result.clipped === true ? { clipped: true } : {}),
+      };
     }
     return result.status === 'partial' && result.clipped === true ? keepLatest(result) : result;
   };
 
   const setRange = async (id: string): Promise<DateNavigationResult> => {
-    const range = ranges.find(r => r.id === id);
+    const range = ranges.find((r) => r.id === id);
     if (range === undefined || host._destroyed) return { status: 'invalid' };
     const mine = ++request;
     const interval = rangeInterval(range, host._intervals);
     applied = { id, interval };
     applying = true;
-    try { host.setInterval(interval); }
-    catch (error) { applied = null; return { status: 'error', error: asError(error) }; }
-    finally { applying = false; }
+    try {
+      host.setInterval(interval);
+    } catch (error) {
+      applied = null;
+      return { status: 'error', error: asError(error) };
+    } finally {
+      applying = false;
+    }
     return place(range, mine);
   };
 
-  host._cleanups.push(host._bus.on('interval', () => {
-    if (applying) return;
-    applied = null;
-    request++;
-  }));
+  host._cleanups.push(
+    host._bus.on('interval', () => {
+      if (applying) return;
+      applied = null;
+      request++;
+    }),
+  );
   // The same span on the next instrument, or on the source's other series.
   const again = (): void => {
     const range = current();
@@ -310,9 +338,15 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
     return { from: Math.min(w.from, fallback.from), to: fallback.to };
   };
 
-  const controls = opts.bottombar === false ? undefined : mountBar(host, before, ranges, {
-    chart, interval: () => host._interval, range: () => current()?.id ?? null, setRange,
-  });
+  const controls =
+    opts.bottombar === false
+      ? undefined
+      : mountBar(host, before, ranges, {
+          chart,
+          interval: () => host._interval,
+          range: () => current()?.id ?? null,
+          setRange,
+        });
 
   return { setRange, range: () => current()?.id ?? null, fetchWindow, controls };
 }

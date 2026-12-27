@@ -3,7 +3,11 @@ import { DataLayer } from '../src/model/data-layer';
 import type { Bar } from '../src/model/bar';
 
 const bar = (time: number, close: number): Bar => ({
-  time, open: close, high: close + 1, low: close - 1, close,
+  time,
+  open: close,
+  high: close + 1,
+  low: close - 1,
+  close,
 });
 
 describe('DataLayer', () => {

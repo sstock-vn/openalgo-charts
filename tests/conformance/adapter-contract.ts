@@ -48,7 +48,7 @@ export async function duplicateHistory(harness: AdapterHarness): Promise<void> {
   expect(snapshot.status).toBe('ready');
   expect(snapshot.interval).toBe(harness.fixtures.interval);
   expect(snapshot.bars, 'history must be sorted, unique and preserve the winning values').toEqual(harness.fixtures.initialBars);
-  expect(new Set(snapshot.bars.map(bar => bar.time)).size).toBe(snapshot.bars.length);
+  expect(new Set(snapshot.bars.map((bar) => bar.time)).size).toBe(snapshot.bars.length);
   for (const bar of snapshot.bars) expect(Number.isSafeInteger(bar.time)).toBe(true);
 }
 
@@ -77,11 +77,11 @@ export const adapterContractChecks: ReadonlyArray<{
       expect(harness.snapshot().error).toContain('503');
     },
   },
-  ...(['network', 'http', 'provider', 'invalid-candle'] as const).map(failure => ({
+  ...(['network', 'http', 'provider', 'invalid-candle'] as const).map((failure) => ({
     name: `keeps history stale after ${failure} failure and clears the error on retry`,
     async run(harness: AdapterHarness) {
       await loadInitial(harness);
-      const before = harness.snapshot().bars.map(bar => ({ ...bar }));
+      const before = harness.snapshot().bars.map((bar) => ({ ...bar }));
       const work = harness.refresh();
       const request = await harness.transport.request(1);
       if (failure === 'network') request.fail(new Error('Synthetic transport offline'));

@@ -83,7 +83,7 @@ export class PaneLayerSet {
 
   /** Every layer of every pane. */
   public _allLayers(): DrawingLayer[] {
-    return [...this._layers.values()].flatMap(l => [l.bottom, l.top, ...l.series.values()]);
+    return [...this._layers.values()].flatMap((l) => [l.bottom, l.top, ...l.series.values()]);
   }
 
   /**
@@ -125,7 +125,7 @@ export class PaneLayerSet {
       if (d.paneIndex >= panes) key += d.id + '\u0001';
       if (d.stackAbove === undefined) continue;
       let entries = stacks.get(d.paneIndex);
-      if (entries === undefined) stacks.set(d.paneIndex, entries = this._host._entries(d.paneIndex));
+      if (entries === undefined) stacks.set(d.paneIndex, (entries = this._host._entries(d.paneIndex)));
       key += d.id + '\u0000' + slotOf(d, entries) + '\u0000';
     }
     return key;
@@ -144,7 +144,10 @@ export class PaneLayerSet {
     const shown = this._host._shownFilter();
     const off: string[] = [];
     for (const committed of this._host._drawings) {
-      if (!shown(committed)) { off.push(committed.id); continue; }
+      if (!shown(committed)) {
+        off.push(committed.id);
+        continue;
+      }
       if (this._hidden.has(committed.id) || this._hiddenAll) continue;
       const d = this._host._linkedPreviews.get(committed.id) ?? committed;
       let lists = byPane.get(d.paneIndex);
@@ -153,13 +156,14 @@ export class PaneLayerSet {
         byPane.set(d.paneIndex, lists);
       }
       let entries = stacks.get(d.paneIndex);
-      if (entries === undefined) stacks.set(d.paneIndex, entries = this._host._entries(d.paneIndex));
+      if (entries === undefined) stacks.set(d.paneIndex, (entries = this._host._entries(d.paneIndex)));
       const slot = this._host._drag._lifted.has(d.id) ? 'above' : slotOf(d, entries);
       if (slot === 'above') lists.above.push(d);
       else if (slot === 'below') lists.below.push(d);
       else {
         const list = lists.series.get(slot.slice('entry:'.length));
-        if (list) list.push(d); else lists.series.set(slot.slice('entry:'.length), [d]);
+        if (list) list.push(d);
+        else lists.series.set(slot.slice('entry:'.length), [d]);
       }
     }
     // Adding a primitive makes the pane it names, so a drawing kept for a pane
@@ -176,14 +180,17 @@ export class PaneLayerSet {
           for (let pane = 0; pane < panes; pane++) {
             if (pane === d.paneIndex) continue;
             let other = byPane.get(pane);
-            if (other === undefined) byPane.set(pane, other = { below: [], above: [], series: new Map() });
+            if (other === undefined) byPane.set(pane, (other = { below: [], above: [], series: new Map() }));
             (lists.below.includes(d) ? other.below : other.above).push(d);
           }
         }
       }
     }
     for (const [pane, lists] of byPane) {
-      if (pane >= panes) { byPane.delete(pane); continue; }
+      if (pane >= panes) {
+        byPane.delete(pane);
+        continue;
+      }
       const l = this._layerFor(pane);
       l.bottom.setDrawings(lists.below);
       l.top.setDrawings(lists.above);
@@ -234,7 +241,12 @@ export class PaneLayerSet {
       }
       layer.setDrawings(list);
     }
-    l.top.setBelow([...entries].reverse().flatMap(entry => l.series.get(entry) ?? []).concat(l.bottom));
+    l.top.setBelow(
+      [...entries]
+        .reverse()
+        .flatMap((entry) => l.series.get(entry) ?? [])
+        .concat(l.bottom),
+    );
   }
 
   /**
@@ -248,13 +260,18 @@ export class PaneLayerSet {
     if (ruler !== null) this._layerFor(ruler.paneIndex).top.setPreview(ruler, this._host._opts.measureBands ? 'own' : 'none');
     if (this._host._tool === null || this._host._pending.length === 0) return;
     const cursor = this._host._lastCursor;
-    const points = cursor === null || cursor.paneIndex !== this._host._pendingPane
-      ? this._host._pending
-      : [...this._host._pending, this._host._aimPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex)];
+    const points =
+      cursor === null || cursor.paneIndex !== this._host._pendingPane
+        ? this._host._pending
+        : [...this._host._pending, this._host._aimPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex)];
     this._layerFor(this._host._pendingPane).top.setPreview({
       // Composed as `drawingFromInput` composes a placed drawing, so the shape does not change look on its last click.
-      id: '__preview', tool: this._host._tool, points, style: { ...this._host._opts.defaultStyle, ...getDrawingTool(this._host._tool).defaultStyle },
-      paneIndex: this._host._pendingPane, zIndex: 0,
+      id: '__preview',
+      tool: this._host._tool,
+      points,
+      style: { ...this._host._opts.defaultStyle, ...getDrawingTool(this._host._tool).defaultStyle },
+      paneIndex: this._host._pendingPane,
+      zIndex: 0,
     });
   }
 
@@ -268,11 +285,15 @@ export class PaneLayerSet {
    * neither may stay in the user's hands; a change lists the layers again.
    */
   public _syncOptions(hidden: boolean | undefined, locked: boolean | undefined): void {
-    const wasHidden = this._hiddenAll, wasLocked = this._lockedAll;
+    const wasHidden = this._hiddenAll,
+      wasLocked = this._lockedAll;
     if (hidden !== undefined) this._hiddenAll = hidden === true;
     if (locked !== undefined) this._lockedAll = locked === true;
     const changed = this._hiddenAll !== wasHidden || this._lockedAll !== wasLocked;
-    if (changed && (this._hiddenAll || this._lockedAll)) { this._host.cancelDrag(); this._host.select(null); }
+    if (changed && (this._hiddenAll || this._lockedAll)) {
+      this._host.cancelDrag();
+      this._host.select(null);
+    }
     // Every option a layer paints from goes over on each change; a layer that did not change asks for no repaint.
     this._syncLayers();
     this._syncSnapRing();
@@ -288,8 +309,12 @@ export class PaneLayerSet {
     const cursor = this._host._lastCursor;
     let ring: DrawingPoint | null = null;
     let pane = cursor?.paneIndex ?? this._host._pendingPane;
-    if (cursor !== null && this._host._tool !== null && !this._host._isFreehand()
-      && this._host._lockedPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex) === null) {
+    if (
+      cursor !== null &&
+      this._host._tool !== null &&
+      !this._host._isFreehand() &&
+      this._host._lockedPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex) === null
+    ) {
       ring = this._host._snapPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex);
       pane = cursor.paneIndex;
     }

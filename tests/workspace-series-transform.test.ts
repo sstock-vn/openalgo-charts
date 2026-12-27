@@ -6,10 +6,21 @@ import { workspaceFixture } from './helpers/workspace-fixture';
 function renkoDesk() {
   const fixture = workspaceFixture();
   const [first, second] = fixture.panes;
-  return { ...fixture, panes: [{ ...first, chartType: 'renko', chart: { ...first.chart,
-    series: [{ type: 'candlestick', style: {}, paneIndex: 0, priceScaleId: 'right', transform: { type: 'renko', options: { boxSize: 2.5 } } }],
-    indicators: [{ ...first.chart.indicators[0], barSource: 'underlying' }, first.chart.indicators[1]],
-  } }, second] };
+  return {
+    ...fixture,
+    panes: [
+      {
+        ...first,
+        chartType: 'renko',
+        chart: {
+          ...first.chart,
+          series: [{ type: 'candlestick', style: {}, paneIndex: 0, priceScaleId: 'right', transform: { type: 'renko', options: { boxSize: 2.5 } } }],
+          indicators: [{ ...first.chart.indicators[0], barSource: 'underlying' }, first.chart.indicators[1]],
+        },
+      },
+      second,
+    ],
+  };
 }
 
 describe('workspace documents with in-chart transforms', () => {
@@ -26,7 +37,7 @@ describe('workspace documents with in-chart transforms', () => {
   it('reads a document written before either existed exactly as before', () => {
     const fixture = workspaceFixture();
     const parsed = parseWorkspaceDocument(fixture);
-    expect(parsed.panes[0].chart.indicators?.every(study => !('barSource' in study))).toBe(true);
+    expect(parsed.panes[0].chart.indicators?.every((study) => !('barSource' in study))).toBe(true);
     expect(parsed.panes[0].chart).not.toHaveProperty('series');
   });
 
@@ -46,7 +57,15 @@ describe('workspace documents with in-chart transforms', () => {
 
   it('keeps the bar source in an indicator template', () => {
     const indicators = renkoDesk().panes[0].chart.indicators;
-    const template = parseIndicatorTemplate({ kind: 'indicator-template', version: 1, id: 't', name: 'Renko studies', createdAt: 1, updatedAt: 2, indicators });
-    expect(template.indicators.map(study => study.barSource)).toEqual(['underlying', undefined]);
+    const template = parseIndicatorTemplate({
+      kind: 'indicator-template',
+      version: 1,
+      id: 't',
+      name: 'Renko studies',
+      createdAt: 1,
+      updatedAt: 2,
+      indicators,
+    });
+    expect(template.indicators.map((study) => study.barSource)).toEqual(['underlying', undefined]);
   });
 });

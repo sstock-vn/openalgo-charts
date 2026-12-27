@@ -11,13 +11,21 @@ beforeAll(ensureWindowGlobal);
 const T = 1_700_000_040;
 const initial: Bar = { time: T, open: 10, high: 12, low: 9, close: 11, volume: 100 };
 const cleanup: (() => void)[] = [];
-afterEach(() => { for (const stop of cleanup.splice(0).reverse()) stop(); vi.useRealTimers(); });
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+afterEach(() => {
+  for (const stop of cleanup.splice(0).reverse()) stop();
+  vi.useRealTimers();
+});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 
 function pendingHistory() {
   let resolve!: (bars: Bar[]) => void;
   let reject!: (error: Error) => void;
-  const promise = new Promise<Bar[]>((accept, fail) => { resolve = accept; reject = fail; });
+  const promise = new Promise<Bar[]>((accept, fail) => {
+    resolve = accept;
+    reject = fail;
+  });
   return { promise, resolve, reject };
 }
 
@@ -25,8 +33,11 @@ function make(history: () => Promise<Bar[]>, cached = false): { widget: Widget; 
   const sockets: SocketLike[] = [];
   let now = T + 30;
   const feed = new OpenAlgoLiveDataFeed({
-    baseUrl: 'https://feed.test', apiKey: 'fixture', wsUrl: 'ws://feed.test',
-    heartbeat: { timeoutMs: 0 }, reconnect: { baseDelayMs: 1, jitter: false },
+    baseUrl: 'https://feed.test',
+    apiKey: 'fixture',
+    wsUrl: 'ws://feed.test',
+    heartbeat: { timeoutMs: 0 },
+    reconnect: { baseDelayMs: 1, jitter: false },
     fetchImpl: (async () => ({ ok: true, json: async () => ({ status: 'success', data: await history() }) }) as Response) as typeof fetch,
     socketFactory: () => {
       const socket: SocketLike = { readyState: 1, send: () => {}, close: () => {}, onopen: null, onclose: null, onmessage: null };
@@ -38,20 +49,46 @@ function make(history: () => Promise<Bar[]>, cached = false): { widget: Widget; 
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
     feed: cached ? withBarCache(feed, { now: () => (T + 3600) * 1000 }) : feed,
-    symbol: 'X', exchange: 'NSE', interval: '1m', lookbackBars: 30, now: () => now * 1000,
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    symbol: 'X',
+    exchange: 'NSE',
+    interval: '1m',
+    lookbackBars: 30,
+    now: () => now * 1000,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   widget.chart.applySize(800, 600);
   cleanup.push(() => widget.destroy());
   sockets[0].onmessage?.({ data: JSON.stringify({ type: 'auth', status: 'success' }) });
-  return { widget, sockets, now: n => { now = n; } };
+  return {
+    widget,
+    sockets,
+    now: (n) => {
+      now = n;
+    },
+  };
 }
 
 function tick(socket: SocketLike, time: number, price: number, quantity = 2): void {
-  socket.onmessage?.({ data: JSON.stringify({ type: 'market_data', mode: 1, topic: 'X.NSE', data: {
-    ltp: price, ltq: quantity, timestamp: time,
-  } }) });
+  socket.onmessage?.({
+    data: JSON.stringify({
+      type: 'market_data',
+      mode: 1,
+      topic: 'X.NSE',
+      data: {
+        ltp: price,
+        ltq: quantity,
+        timestamp: time,
+      },
+    }),
+  });
 }
 
 describe('widget with the OpenAlgo live feed', () => {
@@ -59,7 +96,7 @@ describe('widget with the OpenAlgo live feed', () => {
     vi.useFakeTimers();
     const pending = pendingHistory();
     let calls = 0;
-    const { widget, sockets } = make(async () => ++calls === 1 ? [initial] : pending.promise);
+    const { widget, sockets } = make(async () => (++calls === 1 ? [initial] : pending.promise));
     await flush();
     sockets[0].onclose?.();
     await vi.advanceTimersByTimeAsync(1);
@@ -70,9 +107,7 @@ describe('widget with the OpenAlgo live feed', () => {
     expect(widget.series.getData()).toEqual([initial]);
     pending.resolve([{ ...initial, open: 9.5, high: 13, low: 8, close: 12, volume: 140 }]);
     await flush();
-    expect(widget.series.getData()).toEqual([
-      { time: T, open: 9.5, high: 40, low: 8, close: 15, volume: 140 },
-    ]);
+    expect(widget.series.getData()).toEqual([{ time: T, open: 9.5, high: 40, low: 8, close: 15, volume: 140 }]);
     tick(sockets[1], T + 45, 16, 4);
     expect(widget.series.getData()[0].volume).toBe(144);
     expect(widget.series.getData()[0].high).toBe(40);
@@ -105,7 +140,7 @@ describe('widget with the OpenAlgo live feed', () => {
     await flush();
     expect(widget.series.getData()).toEqual(repaired);
     tick(sockets[2], T + 155, 14);
-    expect(widget.series.getData().map(bar => bar.time)).toEqual([T, T + 60, T + 120]);
+    expect(widget.series.getData().map((bar) => bar.time)).toEqual([T, T + 60, T + 120]);
     expect(widget.series.getData()[2].close).toBe(14);
   });
 
@@ -161,10 +196,12 @@ describe('widget with the OpenAlgo live feed', () => {
 
   it('continues a supplied seed in the synthetic feed instead of updating old history', () => {
     let advance = (): void => {};
-    const feed = new FakeDataFeed(60, callback => { advance = callback; return () => {}; });
+    const feed = new FakeDataFeed(60, (callback) => {
+      advance = callback;
+      return () => {};
+    });
     const delivered: Bar[] = [];
-    feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '1m', from: T - 1800 },
-      bar => delivered.push(bar), { seedFrom: initial });
+    feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '1m', from: T - 1800 }, (bar) => delivered.push(bar), { seedFrom: initial });
     advance();
     expect(delivered[0].time).toBe(T + 60);
     expect(delivered[0].open).toBe(11);
@@ -185,7 +222,7 @@ describe('widget with the OpenAlgo live feed', () => {
       { time: T + 60, open: 12, high: 14, low: 11, close: 13, volume: 50 },
       { time: T + 120, open: 13, high: 15, low: 12, close: 14, volume: 30 },
     ];
-    const { widget, sockets, now } = make(async () => ++calls === 1 ? [initial] : repaired);
+    const { widget, sockets, now } = make(async () => (++calls === 1 ? [initial] : repaired));
     await flush();
     widget.chart.setVisibleLogicalRange({ from: -3, to: 4 });
     const viewport = widget.chart.timeScale.visibleRange();
@@ -209,20 +246,20 @@ describe('widget with the OpenAlgo live feed', () => {
     });
     await flush();
     const status: string[] = [];
-    widget.on('status', event => status.push(event.text));
+    widget.on('status', (event) => status.push(event.text));
     sockets[0].onclose?.();
     await vi.advanceTimersByTimeAsync(1);
     sockets[1].onmessage?.({ data: JSON.stringify({ type: 'auth', status: 'success' }) });
     await flush();
     expect(widget.series.getData()).toEqual([initial]);
-    expect(status.some(text => /stale/i.test(text))).toBe(true);
+    expect(status.some((text) => /stale/i.test(text))).toBe(true);
   });
 
   it('refreshes authoritative history on reload and recovery even with a warm closed cache', async () => {
     vi.useFakeTimers();
     let calls = 0;
     const corrected = { ...initial, high: 13, close: 12, volume: 140 };
-    const { widget, sockets } = make(async () => ++calls === 1 ? [initial] : [corrected], true);
+    const { widget, sockets } = make(async () => (++calls === 1 ? [initial] : [corrected]), true);
     await flush();
     await widget.reload();
     expect(calls).toBe(2);

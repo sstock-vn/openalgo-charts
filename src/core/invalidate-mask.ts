@@ -39,10 +39,7 @@ export interface PaneInvalidation {
  * `chart.timeScale`, `chart.fitContent` or `chart.setVisibleLogicalRange`.
  */
 export type TimeScaleOp =
-  | { type: 'fitContent' }
-  | { type: 'applyBarSpacing'; value: number }
-  | { type: 'applyRightOffset'; value: number }
-  | { type: 'reset' };
+  { type: 'fitContent' } | { type: 'applyBarSpacing'; value: number } | { type: 'applyRightOffset'; value: number } | { type: 'reset' };
 
 function mergePane(prev: PaneInvalidation | undefined, next: PaneInvalidation): PaneInvalidation {
   if (prev === undefined) return { ...next };
@@ -102,11 +99,7 @@ export class InvalidateMask {
   }
 
   public isEmpty(): boolean {
-    return (
-      this._globalLevel === InvalidationLevel.None &&
-      this._panes.size === 0 &&
-      this._timeScaleOps.length === 0
-    );
+    return this._globalLevel === InvalidationLevel.None && this._panes.size === 0 && this._timeScaleOps.length === 0;
   }
 
   /**

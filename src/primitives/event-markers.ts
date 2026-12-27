@@ -2,7 +2,10 @@
 import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from './primitive';
 import { isPlainObject } from '../helpers/validate';
 
-export interface EventDetailField { label: string; value: string }
+export interface EventDetailField {
+  label: string;
+  value: string;
+}
 
 /** A run of text in a rich block, shown as text: nothing in it is read as markup. */
 export interface EventDetailSpan {
@@ -17,9 +20,7 @@ export interface EventDetailSpan {
 export type EventDetailInline = string | readonly EventDetailSpan[];
 
 /** Rich detail content as structure, never as markup, so a feed's text cannot run as code. */
-export type EventDetailBlock =
-  | { type: 'heading' | 'paragraph'; text: EventDetailInline }
-  | { type: 'list'; items: readonly EventDetailInline[] };
+export type EventDetailBlock = { type: 'heading' | 'paragraph'; text: EventDetailInline } | { type: 'list'; items: readonly EventDetailInline[] };
 
 /** Detail content. Every string is plain text: none is interpreted as markup. */
 export interface ChartEventDetails {
@@ -87,10 +88,23 @@ export function copyEvent(event: ChartEvent): ChartEvent {
   return { ...event, ...(typeof event.details === 'object' ? { details: copyData(event.details) } : {}) };
 }
 
-interface Entry { event: ChartEvent; key: string }
+interface Entry {
+  event: ChartEvent;
+  key: string;
+}
 /** A badge starts from one entry and only ever gains more. */
-interface Badge { x: number; firstX: number; entries: [Entry, ...Entry[]] }
-interface Position { id: string; x: number; y: number; r: number; entries: Entry[] }
+interface Badge {
+  x: number;
+  firstX: number;
+  entries: [Entry, ...Entry[]];
+}
+interface Position {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  entries: Entry[];
+}
 
 export class EventMarkers implements IPrimitive {
   private _entries: Entry[] = [];
@@ -104,32 +118,43 @@ export class EventMarkers implements IPrimitive {
   private _width = 0;
   private _height = 0;
 
-  public constructor(options: Partial<EventMarkersOptions> = {}) { this.setOptions(options); }
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; this._invalidate(); }
-  public zOrder(): ZOrder { return 'normal'; }
+  public constructor(options: Partial<EventMarkersOptions> = {}) {
+    this.setOptions(options);
+  }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+    this._invalidate();
+  }
+  public zOrder(): ZOrder {
+    return 'normal';
+  }
 
   /** Replace data atomically. Caller mutations never change installed events. */
   public setEvents(events: readonly ChartEvent[]): void {
-    const sorted = events.map(event => {
-      if (!Number.isFinite(event.time)) throw new Error('openalgo-charts: event time must be finite');
-      return copyEvent(event);
-    }).sort((a, b) => a.time - b.time);
+    const sorted = events
+      .map((event) => {
+        if (!Number.isFinite(event.time)) throw new Error('openalgo-charts: event time must be finite');
+        return copyEvent(event);
+      })
+      .sort((a, b) => a.time - b.time);
     const counts = new Map<string, number>();
-    this._entries = sorted.map(event => {
-      const identity = event.id === undefined
-        ? JSON.stringify([event.time, event.type, event.label, event.group ?? null])
-        : JSON.stringify(event.id);
+    this._entries = sorted.map((event) => {
+      const identity = event.id === undefined ? JSON.stringify([event.time, event.type, event.label, event.group ?? null]) : JSON.stringify(event.id);
       const occurrence = counts.get(identity) ?? 0;
       counts.set(identity, occurrence + 1);
       return { event, key: `${identity}:${occurrence}` };
     });
-    this._providedIds = new Set(sorted.flatMap(event => event.id === undefined ? [] : [event.id]));
-    this._duplicateIds = new Set([...this._providedIds].filter(id => (counts.get(JSON.stringify(id)) ?? 0) > 1));
+    this._providedIds = new Set(sorted.flatMap((event) => (event.id === undefined ? [] : [event.id])));
+    this._duplicateIds = new Set([...this._providedIds].filter((id) => (counts.get(JSON.stringify(id)) ?? 0) > 1));
     this._invalidate();
   }
 
-  public events(): ChartEvent[] { return this._entries.map(entry => copyEvent(entry.event)); }
+  public events(): ChartEvent[] {
+    return this._entries.map((entry) => copyEvent(entry.event));
+  }
 
   /** Replace the hierarchy; duplicate IDs, missing parents and cycles are rejected. */
   public setGroups(groups: readonly EventGroup[]): void {
@@ -155,7 +180,9 @@ export class EventMarkers implements IPrimitive {
     this._invalidate();
   }
 
-  public groups(): EventGroup[] { return Array.from(this._groups.values(), group => ({ ...group })); }
+  public groups(): EventGroup[] {
+    return Array.from(this._groups.values(), (group) => ({ ...group }));
+  }
 
   public setGroupVisible(id: string, visible: boolean): void {
     const group = this._groups.get(id);
@@ -183,14 +210,20 @@ export class EventMarkers implements IPrimitive {
     this._invalidate();
   }
 
-  public options(): EventMarkersOptions { return { ...this._options }; }
+  public options(): EventMarkersOptions {
+    return { ...this._options };
+  }
 
   /** Resolve only hits from the latest layout, with independent member details. */
   public detailsForHit(externalId: string): EventMarkerDetails | null {
     const hit = this._hits.get(externalId);
-    return hit === undefined ? null : {
-      id: hit.id, cluster: hit.entries.length > 1, events: hit.entries.map(entry => copyEvent(entry.event)),
-    };
+    return hit === undefined
+      ? null
+      : {
+          id: hit.id,
+          cluster: hit.entries.length > 1,
+          events: hit.entries.map((entry) => copyEvent(entry.event)),
+        };
   }
 
   public draw(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext): void {
@@ -198,8 +231,7 @@ export class EventMarkers implements IPrimitive {
     this._hits.clear();
     this._width = rc.plotWidth;
     this._height = rc.plotHeight;
-    if (this._entries.length === 0 || !(rc.dpr > 0) || !Number.isFinite(rc.dpr)
-      || !(rc.plotWidth > 0) || !(rc.plotHeight > 0)) return;
+    if (this._entries.length === 0 || !(rc.dpr > 0) || !Number.isFinite(rc.dpr) || !(rc.plotWidth > 0) || !(rc.plotHeight > 0)) return;
     const badges: Badge[] = [];
     for (const entry of this._entries) {
       if (entry.event.group !== undefined && !this.isGroupVisible(entry.event.group)) continue;
@@ -227,7 +259,7 @@ export class EventMarkers implements IPrimitive {
       const cluster = badge.entries.length > 1;
       let id = ev.id;
       if (cluster || id === undefined || this._duplicateIds.has(id)) {
-        id = `${cluster ? 'event-cluster:' : 'event:'}${JSON.stringify(badge.entries.map(entry => entry.key).sort())}`;
+        id = `${cluster ? 'event-cluster:' : 'event:'}${JSON.stringify(badge.entries.map((entry) => entry.key).sort())}`;
         // Host IDs remain exact even when they use our generated-handle prefix.
         while (this._providedIds.has(id)) id = ':' + id;
       }

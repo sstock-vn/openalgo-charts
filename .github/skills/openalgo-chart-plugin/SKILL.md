@@ -73,8 +73,8 @@ Confirm every member name against the typings before shipping this shape - the r
 The repo's own tests are the pattern to copy. Look at `tests/primitives.test.ts`, `tests/draw-tier.test.ts` and `tests/chart-types.test.ts` for how a canvas-free unit test asserts draw calls and hit-testing. A plugin with no test is not done.
 
 ```sh
-npx vitest run
-npx tsc --noEmit
+bun run test
+bun run typecheck
 ```
 
 Report the extension point you chose and why, the file you created, and the test that covers it.

@@ -15,10 +15,12 @@ function holey(): unknown[] {
 describe('tick schedule construction', () => {
   it('detaches and freezes the bands, dropping unrelated fields', () => {
     const source: Array<{ from?: number; tick: number; note?: string }> = [
-      { tick: 0.01, note: 'not a rule' }, { from: 10, tick: 0.05 },
+      { tick: 0.01, note: 'not a rule' },
+      { from: 10, tick: 0.05 },
     ];
     const ticks = new TickSchedule(source);
-    source[1].tick = 1; source.push({ from: 50, tick: 1 });
+    source[1].tick = 1;
+    source.push({ from: 50, tick: 1 });
     expect(ticks.bands).toEqual([{ tick: 0.01 }, { from: 10, tick: 0.05 }]);
     expect(Object.isFrozen(ticks.bands)).toBe(true);
     expect(Object.isFrozen(ticks.bands[1])).toBe(true);
@@ -47,14 +49,32 @@ describe('tick schedule construction', () => {
     ['a string tick', [{ tick: '0.05' }], /bands\[0\]\.tick/],
     ['a tick finer than 12 decimals', [{ tick: 1e-13 }], /bands\[0\]\.tick/],
     ['a band that is not an object', [0.05], /bands\[0\]\.tick/],
-    ['a tick behind an accessor', [{ get tick() { return 0.05; } }], /bands\[0\]\.tick/],
+    [
+      'a tick behind an accessor',
+      [
+        {
+          get tick() {
+            return 0.05;
+          },
+        },
+      ],
+      /bands\[0\]\.tick/,
+    ],
     ['a lower bound on the first band', [{ from: 0, tick: 0.01 }], /bands\[0\] covers every lower price/],
     ['a later band with no lower bound', [{ tick: 0.01 }, { tick: 0.05 }], /bands\[1\]\.from/],
     ['an infinite lower bound', [{ tick: 0.01 }, { from: Infinity, tick: 0.05 }], /bands\[1\]\.from/],
     ['bounds out of order', [{ tick: 0.01 }, { from: 100, tick: 0.1 }, { from: 10, tick: 0.05 }], /ascending/],
     ['a repeated bound', [{ tick: 0.01 }, { from: 10, tick: 0.05 }, { from: 10, tick: 0.1 }], /ascending/],
-    ['a bound off its own grid', [{ tick: 0.01 }, { from: 10.02, tick: 0.05 }], /bands\[1\]\.from 10\.02 is not a multiple of bands\[1\]\.tick 0\.05/],
-    ['a bound off the previous grid', [{ tick: 0.05 }, { from: 10.02, tick: 0.01 }], /bands\[1\]\.from 10\.02 is not a multiple of bands\[0\]\.tick 0\.05/],
+    [
+      'a bound off its own grid',
+      [{ tick: 0.01 }, { from: 10.02, tick: 0.05 }],
+      /bands\[1\]\.from 10\.02 is not a multiple of bands\[1\]\.tick 0\.05/,
+    ],
+    [
+      'a bound off the previous grid',
+      [{ tick: 0.05 }, { from: 10.02, tick: 0.01 }],
+      /bands\[1\]\.from 10\.02 is not a multiple of bands\[0\]\.tick 0\.05/,
+    ],
     ['ticks with no common grid in safe integers', [{ tick: 1e-12 }, { from: 10000, tick: 10000 }], /common grid/],
     // A hole is skipped by forEach, so the next band once met no previous one.
     ['a hole in the band list', holey(), /bands\[1\]\.tick/],
@@ -106,7 +126,8 @@ describe('tick schedule boundaries', () => {
   it('rounds to the nearer valid price however many ticks the price is from zero', () => {
     // A halfway allowance that grew with price / tick once sent a price 0.49
     // of a tick above a valid price up to the next one.
-    const pico = new TickSchedule([{ tick: 1e-12 }]), fine = new TickSchedule([{ tick: 1e-8 }]);
+    const pico = new TickSchedule([{ tick: 1e-12 }]),
+      fine = new TickSchedule([{ tick: 1e-8 }]);
     expect(pico.round(5.00000000000049)).toBe(5);
     expect(pico.round(5.00000000000051)).toBe(5.000000000001);
     expect(fine.round(50000.0000000049)).toBe(50000);
@@ -119,7 +140,8 @@ describe('tick schedule boundaries', () => {
     const ticks = schedule();
     for (let cents = 900; cents <= 1100; cents++) {
       for (const part of [0.1, 0.3, 0.45, 0.55, 0.7, 0.9]) {
-        const price = (cents + part) / 100, tick = ticks.tickAt(price);
+        const price = (cents + part) / 100,
+          tick = ticks.tickAt(price);
         const below = Math.floor(price / tick + 1e-9) * tick;
         const nearer = price - below < below + tick - price ? below : below + tick;
         expect(ticks.round(price)).toBeCloseTo(nearer, 9);

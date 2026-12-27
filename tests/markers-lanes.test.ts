@@ -26,7 +26,10 @@ const at = (i: number): number => T0 + i * STEP;
 /** A quiet seeded random walk: highs and lows of neighbouring bars sit close together. */
 function walk(count: number, seed = 5): Bar[] {
   let state = seed >>> 0;
-  const random = (): number => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const random = (): number => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
   const bars: Bar[] = [];
   let close = 100;
   for (let i = 0; i < count; i++) {
@@ -47,7 +50,15 @@ function makeRc(dl: DataLayer, barSpacing = 6, rightOffset = 0, width = 600): Pr
   return { timeScale, priceScale, dataLayer: dl, plotWidth: width, plotHeight: 400, priceAxisWidth: 56, dpr: 1, theme: darkTheme };
 }
 
-interface Plate { color: string; l: number; r: number; t: number; b: number; apexX: number; apexY: number }
+interface Plate {
+  color: string;
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+  apexX: number;
+  apexY: number;
+}
 
 /** Each plate drawn: its body rectangle, joined with its tail down or up to the apex. */
 function plates(ops: Op[]): Plate[] {
@@ -55,8 +66,8 @@ function plates(ops: Op[]): Plate[] {
   for (let i = 0; i < ops.length; i++) {
     if (ops[i].type !== 'roundRect') continue;
     const [x, y, w, h] = ops[i].args;
-    const fill = ops.slice(i).find(o => o.type === 'fill')!;
-    const apex = ops.slice(i).find(o => o.type === 'moveTo')!;
+    const fill = ops.slice(i).find((o) => o.type === 'fill')!;
+    const apex = ops.slice(i).find((o) => o.type === 'moveTo')!;
     const [apexX, apexY] = apex.args;
     out.push({ color: String(fill.fillStyle), l: x, r: x + w, t: Math.min(y, apexY), b: Math.max(y + h, apexY), apexX, apexY });
   }
@@ -77,17 +88,24 @@ function whipsaw(from: number, to: number, idPrefix = ''): SeriesMarker[] {
     const buy = i % 2 === 0;
     // One colour per mark, so a plate in the recording names its mark.
     const tone = (i % 256).toString(16).padStart(2, '0');
-    out.push(buy
-      ? { time: at(i), position: 'belowBar', shape: 'labelUp', size: 'small', color: `#26${tone}9a`, text: 'Buy', id: `${idPrefix}b${i}` }
-      : { time: at(i), position: 'aboveBar', shape: 'labelDown', size: 'small', color: `#ef${tone}50`, text: 'Sell', id: `${idPrefix}s${i}` });
+    out.push(
+      buy
+        ? { time: at(i), position: 'belowBar', shape: 'labelUp', size: 'small', color: `#26${tone}9a`, text: 'Buy', id: `${idPrefix}b${i}` }
+        : { time: at(i), position: 'aboveBar', shape: 'labelDown', size: 'small', color: `#ef${tone}50`, text: 'Sell', id: `${idPrefix}s${i}` },
+    );
   }
   return out;
 }
 
-const sells = (list: Plate[]): Plate[] => list.filter(p => p.color.startsWith('#ef'));
-const buys = (list: Plate[]): Plate[] => list.filter(p => p.color.startsWith('#26'));
+const sells = (list: Plate[]): Plate[] => list.filter((p) => p.color.startsWith('#ef'));
+const buys = (list: Plate[]): Plate[] => list.filter((p) => p.color.startsWith('#26'));
 
-function paint(markers: SeriesMarker[], bars: Bar[], spacing = 6, rightOffset = 0): { list: Plate[]; rc: PrimitiveRenderContext; layer: SeriesMarkers } {
+function paint(
+  markers: SeriesMarker[],
+  bars: Bar[],
+  spacing = 6,
+  rightOffset = 0,
+): { list: Plate[]; rc: PrimitiveRenderContext; layer: SeriesMarkers } {
   const dl = new DataLayer();
   const id = dl.createSeries();
   dl.setSeriesData(id, bars);
@@ -128,7 +146,7 @@ describe('marker lanes', () => {
     const px = effectiveMarkerPx('small', 6);
     const natural = (_: Plate, bar: Bar, above: boolean): number =>
       above ? rc.priceScale.priceToY(bar.high) - px : rc.priceScale.priceToY(bar.low) + px;
-    const find = (color: string): Plate => list.find(p => p.color === color)!;
+    const find = (color: string): Plate => list.find((p) => p.color === color)!;
     expect(find('#ef0150').apexY).toBe(natural(find('#ef0150'), bars[30], true));
     expect(find('#260f9a').apexY).toBe(natural(find('#260f9a'), bars[45], false));
     // The cluster's first sell and first buy have nothing before them.
@@ -144,7 +162,7 @@ describe('marker lanes', () => {
     // At rightOffset 0 the view shows bars 100 to 199; at 40 it has scrolled
     // left to bars 60 to 159, and at -30 right to 130 to 229, which hides the
     // cluster's first dozen marks.
-    const views = [0, 40, -30].map(offset => new Map(paint(markers, bars, 6, offset).list.map(p => [p.color, p])));
+    const views = [0, 40, -30].map((offset) => new Map(paint(markers, bars, 6, offset).list.map((p) => [p.color, p])));
     let compared = 0;
     for (const [color, plate] of views[0]) {
       for (const other of views.slice(1)) {
@@ -161,7 +179,7 @@ describe('marker lanes', () => {
   it('hit-tests a label where it is drawn', () => {
     const bars = walk(120);
     const { list, layer } = paint(whipsaw(80, 95), bars);
-    const moved = list.find(p => p.color === '#ef5350')!;
+    const moved = list.find((p) => p.color === '#ef5350')!;
     const hit = layer.hitTest(moved.apexX, moved.apexY);
     expect(hit?.externalId).toBe('s83');
   });
@@ -169,7 +187,12 @@ describe('marker lanes', () => {
   it('keeps bare text marks on neighbouring bars apart', () => {
     const bars = walk(80);
     const markers: SeriesMarker[] = Array.from({ length: 12 }, (_, k) => ({
-      time: at(50 + k), position: 'aboveBar', shape: 'text', size: 'small', color: '#e0e0e0', text: 'Sell',
+      time: at(50 + k),
+      position: 'aboveBar',
+      shape: 'text',
+      size: 'small',
+      color: '#e0e0e0',
+      text: 'Sell',
     }));
     const dl = new DataLayer();
     const id = dl.createSeries();
@@ -179,9 +202,17 @@ describe('marker lanes', () => {
     const { ctx, rec } = makeCtx();
     layer.draw(ctx, makeRc(dl));
     // Baseline bottom, centred: 'Sell' measures 24 px in the recording context.
-    const boxes = rec.ops.filter(o => o.type === 'fillText').map(o => ({
-      color: '', l: o.args[0] - 12, r: o.args[0] + 12, t: o.args[1] - 9, b: o.args[1], apexX: 0, apexY: 0,
-    }));
+    const boxes = rec.ops
+      .filter((o) => o.type === 'fillText')
+      .map((o) => ({
+        color: '',
+        l: o.args[0] - 12,
+        r: o.args[0] + 12,
+        t: o.args[1] - 9,
+        b: o.args[1],
+        apexX: 0,
+        apexY: 0,
+      }));
     expect(boxes).toHaveLength(12);
     expect(collisions(boxes)).toEqual([]);
   });
@@ -189,7 +220,11 @@ describe('marker lanes', () => {
   it('leaves glyph marks without text on the path they always took', () => {
     const bars = walk(80);
     const markers: SeriesMarker[] = Array.from({ length: 10 }, (_, k) => ({
-      time: at(50 + k), position: 'aboveBar', shape: 'arrowDown', size: 'small', color: '#e53935',
+      time: at(50 + k),
+      position: 'aboveBar',
+      shape: 'arrowDown',
+      size: 'small',
+      color: '#e53935',
     }));
     const dl = new DataLayer();
     const id = dl.createSeries();
@@ -200,8 +235,8 @@ describe('marker lanes', () => {
     const { ctx, rec } = makeCtx();
     layer.draw(ctx, rc);
     const px = effectiveMarkerPx('small', 6);
-    const tips = rec.ops.filter(o => o.type === 'moveTo').map(o => o.args[1]);
-    expect(tips).toEqual(bars.slice(50, 60).map(b => rc.priceScale.priceToY(b.high) - px + px / 2));
+    const tips = rec.ops.filter((o) => o.type === 'moveTo').map((o) => o.args[1]);
+    expect(tips).toEqual(bars.slice(50, 60).map((b) => rc.priceScale.priceToY(b.high) - px + px / 2));
   });
 
   it('reads no bar for labels far left of the view that cannot reach it', () => {
@@ -211,12 +246,22 @@ describe('marker lanes', () => {
     for (let i = 0; i < n; i++) {
       const b = { time: at(i), open: 100, high: 101, low: 99, close: 100 };
       let close = b.close;
-      Object.defineProperty(b, 'close', { get: () => { reads++; return close; }, set: (v: number) => { close = v; }, enumerable: true });
+      Object.defineProperty(b, 'close', {
+        get: () => {
+          reads++;
+          return close;
+        },
+        set: (v: number) => {
+          close = v;
+        },
+        enumerable: true,
+      });
       bars.push(b);
     }
     // A label every 50 bars across the whole history, plus a whipsaw in view.
     const markers: SeriesMarker[] = [];
-    for (let i = 0; i < n - 200; i += 50) markers.push({ time: at(i), position: 'aboveBar', shape: 'labelDown', size: 'small', color: '#ef5350', text: 'Sell' });
+    for (let i = 0; i < n - 200; i += 50)
+      markers.push({ time: at(i), position: 'aboveBar', shape: 'labelDown', size: 'small', color: '#ef5350', text: 'Sell' });
     markers.push(...whipsaw(n - 60, n - 20));
     const dl = new DataLayer();
     const id = dl.createSeries();
@@ -233,12 +278,13 @@ describe('marker lanes', () => {
 
   // Signals on every bar of a long history: buys below and sells above, each
   // with its own colour so a recorded plate names the bar it belongs to.
-  const everyBar = (count: number): SeriesMarker[] => Array.from({ length: count }, (_, i) => {
-    const tag = i.toString(16).padStart(4, '0');
-    return i % 2 === 0
-      ? { time: at(i), position: 'belowBar', shape: 'labelUp', size: 'small', color: `#26${tag}`, text: 'Buy' }
-      : { time: at(i), position: 'aboveBar', shape: 'labelDown', size: 'small', color: `#ef${tag}`, text: 'Sell' };
-  });
+  const everyBar = (count: number): SeriesMarker[] =>
+    Array.from({ length: count }, (_, i) => {
+      const tag = i.toString(16).padStart(4, '0');
+      return i % 2 === 0
+        ? { time: at(i), position: 'belowBar', shape: 'labelUp', size: 'small', color: `#26${tag}`, text: 'Buy' }
+        : { time: at(i), position: 'aboveBar', shape: 'labelDown', size: 'small', color: `#ef${tag}`, text: 'Sell' };
+    });
 
   it('moves a label at most five of its own heights, so a wide zoom overlaps instead of stacking out of the pane', () => {
     const bars = walk(2000, 11);
@@ -264,7 +310,16 @@ describe('marker lanes', () => {
     const bars: Bar[] = walk(n, 3);
     for (const b of bars) {
       let close = b.close;
-      Object.defineProperty(b, 'close', { get: () => { reads++; return close; }, set: (v: number) => { close = v; }, enumerable: true });
+      Object.defineProperty(b, 'close', {
+        get: () => {
+          reads++;
+          return close;
+        },
+        set: (v: number) => {
+          close = v;
+        },
+        enumerable: true,
+      });
     }
     const dl = new DataLayer();
     const id = dl.createSeries();
@@ -273,9 +328,15 @@ describe('marker lanes', () => {
     let texts = 0;
     // A study sets its marks again on every recompute, so a paint right after
     // a set must not measure or read every mark in the history either.
-    const markers = everyBar(n).map(m => {
+    const markers = everyBar(n).map((m) => {
       const text = m.text;
-      return Object.defineProperty({ ...m }, 'text', { get: () => { texts++; return text; }, enumerable: true });
+      return Object.defineProperty({ ...m }, 'text', {
+        get: () => {
+          texts++;
+          return text;
+        },
+        enumerable: true,
+      });
     });
     layer.setMarkers(markers);
     const rc = makeRc(dl, 6);
@@ -291,7 +352,7 @@ describe('marker lanes', () => {
   it('keeps labels still while a dense run pans by a few bars', () => {
     const bars = walk(2000, 13);
     const markers = everyBar(2000);
-    const views = [0, 5, -7, 12].map(offset => new Map(paint(markers, bars, 6, offset).list.map(p => [p.color, p.apexY])));
+    const views = [0, 5, -7, 12].map((offset) => new Map(paint(markers, bars, 6, offset).list.map((p) => [p.color, p.apexY])));
     let compared = 0;
     for (const [color, y] of views[0]) {
       for (const other of views.slice(1)) {

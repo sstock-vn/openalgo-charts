@@ -1,28 +1,52 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { registerIndicator } from '../src/index';
 import {
-  createWidget, widgetText, controlsFromInputs, mountAlertEditor, mountIndicatorPicker,
-  mountIndicatorSettings, mountDrawingProperties, mountLevelEditor, openShortcutsPanel,
-  type Widget, type WidgetMessageKey, type WidgetOptions, type WidgetTranslator,
+  createWidget,
+  widgetText,
+  controlsFromInputs,
+  mountAlertEditor,
+  mountIndicatorPicker,
+  mountIndicatorSettings,
+  mountDrawingProperties,
+  mountLevelEditor,
+  openShortcutsPanel,
+  type Widget,
+  type WidgetMessageKey,
+  type WidgetOptions,
+  type WidgetTranslator,
 } from '../src/widget/index';
 import { errorText } from '../src/widget/localization';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeElement } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
-beforeAll(() => registerIndicator({
-  id: 'localization-study', name: 'Chart settings', placement: 'onchart',
-  inputs: [{ key: 'period', type: 'number', label: 'Period', default: 2, min: 1, max: 20 }],
-  plots: [{ key: 'line', title: 'Value', type: 'line' }],
-  calc: bars => ({ line: bars.map(bar => bar.close) }),
-}));
+beforeAll(() =>
+  registerIndicator({
+    id: 'localization-study',
+    name: 'Chart settings',
+    placement: 'onchart',
+    inputs: [{ key: 'period', type: 'number', label: 'Period', default: 2, min: 1, max: 20 }],
+    plots: [{ key: 'line', title: 'Value', type: 'line' }],
+    calc: (bars) => ({ line: bars.map((bar) => bar.close) }),
+  }),
+);
 const widgets: Widget[] = [];
-afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
+afterEach(() => {
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
 
 function make(options: WidgetOptions = {}) {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, mobile: 'never',
-    pixelRatio: () => 1, raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document: document as unknown as Document,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...options,
   });
   widget.chart.applySize(800, 600);
@@ -39,7 +63,7 @@ describe('error text', () => {
     expect(errorText({}, { code: 1 })).toBe('unknown error');
     expect(errorText({}, new Error(''))).toBe('unknown error');
     expect(errorText({}, undefined)).toBe('unknown error');
-    expect(errorText({ translate: (key, fallback) => key === 'unknown error' ? 'erreur inconnue' : fallback }, null)).toBe('erreur inconnue');
+    expect(errorText({ translate: (key, fallback) => (key === 'unknown error' ? 'erreur inconnue' : fallback) }, null)).toBe('erreur inconnue');
   });
 });
 
@@ -51,24 +75,27 @@ describe('widget translation contract', () => {
       'Expires {time} UTC': 'Caduca {time} UTC',
       'Last fired {time} UTC': 'Activada {time} UTC',
       // Retired in 2.5.10 for the active wording, still valid in a typed catalog until 3.0.0.
-      'Armed': 'Armada',
+      Armed: 'Armada',
       'Keep tool armed': 'Mantener la herramienta',
       'On: the tool stays armed after each drawing': 'Activado',
       'Tools stay armed after each drawing': 'Las herramientas siguen',
       '{group}: chevron for the rest. Double-click keeps it armed': '{group}',
       '{name} stays armed until Escape': '{name}',
     };
-    const translate: WidgetTranslator = key => messages[key];
+    const translate: WidgetTranslator = (key) => messages[key];
     expect(widgetText({ translate }, 'Expires {time} UTC', { time: '2099-01-02 03:04' })).toBe('Caduca 2099-01-02 03:04 UTC');
     expect(widgetText({ translate }, 'Last fired {time} UTC', { time: '2099-01-01 03:04' })).toBe('Activada 2099-01-01 03:04 UTC');
   });
 
-  it.each(['Asia/Kolkata', 'UTC'])('preserves the translated expiry label and accessible help in %s', timezone => {
-    const { widget, root } = make({ timezone, translate: (key, fallback) => {
-      if (key === 'schema.alert.expiresAt.label') return 'Caduca <b>';
-      if (key === 'schema.alert.expiresAt.tooltip') return 'Vacio para no caducar';
-      return fallback;
-    } });
+  it.each(['Asia/Kolkata', 'UTC'])('preserves the translated expiry label and accessible help in %s', (timezone) => {
+    const { widget, root } = make({
+      timezone,
+      translate: (key, fallback) => {
+        if (key === 'schema.alert.expiresAt.label') return 'Caduca <b>';
+        if (key === 'schema.alert.expiresAt.tooltip') return 'Vacio para no caducar';
+        return fallback;
+      },
+    });
     mountAlertEditor(widget.context, undefined, { source: { kind: 'price', price: 100 } });
     const check = (): void => {
       const label = root.querySelector('[data-key="expiresAt"] .oac-row__label')!;
@@ -88,9 +115,14 @@ describe('widget translation contract', () => {
 
   it('translates chrome, accessible names and late dialogs without changing identifiers', () => {
     const seen: string[] = [];
-    const { widget, root } = make({ symbol: 'BHEL', interval: '5m', translate: (key, fallback) => {
-      seen.push(key); return `Local ${fallback}`;
-    } });
+    const { widget, root } = make({
+      symbol: 'BHEL',
+      interval: '5m',
+      translate: (key, fallback) => {
+        seen.push(key);
+        return `Local ${fallback}`;
+      },
+    });
     expect(root.querySelector('.oac-topbar')?.getAttribute('aria-label')).toBe('Local Chart toolbar');
     expect(root.querySelector('.oac-sym__input')?.getAttribute('aria-label')).toBe('Local Symbol');
     expect(root.querySelector('.oac-sym__input')?.value).toBe('BHEL');
@@ -99,14 +131,22 @@ describe('widget translation contract', () => {
     widget.openSettings();
     expect(root.querySelector('.oac-dialog__title')?.textContent).toBe('Local Chart settings');
     expect(root.querySelector('.oac-settings [aria-label="Local Close"]')).not.toBeNull();
-    expect(seen.some(key => key.startsWith('schema.settings.'))).toBe(true);
+    expect(seen.some((key) => key.startsWith('schema.settings.'))).toBe(true);
     widget.context.overlays.closeAll();
     widget.setTheme('light');
     expect(root.querySelector('.oac-topbar__theme')?.getAttribute('aria-label')).toBe('Local Switch to the dark theme');
   });
 
   it('falls back to English for missing, blank, throwing or invalid translations', () => {
-    for (const translate of [undefined, () => undefined, () => null, () => '  ', () => { throw new Error('catalog unavailable'); }]) {
+    for (const translate of [
+      undefined,
+      () => undefined,
+      () => null,
+      () => '  ',
+      () => {
+        throw new Error('catalog unavailable');
+      },
+    ]) {
       const { root } = make({ translate });
       expect(root.querySelector('.oac-topbar')?.getAttribute('aria-label')).toBe('Chart toolbar');
     }
@@ -117,7 +157,7 @@ describe('widget translation contract', () => {
   it('interpolates values once and renders translator output as text', () => {
     const payload = '<img src=x onerror=alert(1)>{code}';
     expect(widgetText({ translate: () => '{code}: interval' }, 'Interval {code}', { code: payload })).toBe(`${payload}: interval`);
-    const { root } = make({ translate: (key, fallback) => key === 'Objects' ? '<script>bad()</script>' : fallback });
+    const { root } = make({ translate: (key, fallback) => (key === 'Objects' ? '<script>bad()</script>' : fallback) });
     expect(root.querySelector('.oac-topbar__objects')?.textContent).toBe('<script>bad()</script>');
     expect(root.querySelector('.oac-topbar__objects script')).toBeNull();
   });
@@ -142,17 +182,28 @@ describe('widget translation contract', () => {
 
   it('isolates catalogs between widgets in the same document', () => {
     const first = make({ translate: (_key, fallback) => `First ${fallback}` });
-    const second = createWidget(fakeContainer(first.widget.context.document as unknown as ReturnType<typeof fakeWidgetDocument>) as unknown as HTMLElement, {
-      document: first.widget.context.document, mobile: 'never', translate: (_key, fallback) => `Second ${fallback}`,
-      raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
-    });
+    const second = createWidget(
+      fakeContainer(first.widget.context.document as unknown as ReturnType<typeof fakeWidgetDocument>) as unknown as HTMLElement,
+      {
+        document: first.widget.context.document,
+        mobile: 'never',
+        translate: (_key, fallback) => `Second ${fallback}`,
+        raf: {
+          schedule: (callback) => {
+            callback();
+            return 1;
+          },
+          cancel: () => {},
+        },
+      },
+    );
     widgets.push(second);
     expect(first.root.querySelector('.oac-topbar__objects')?.textContent).toBe('First Objects');
     expect((second.root as unknown as FakeElement).querySelector('.oac-topbar__objects')?.textContent).toBe('Second Objects');
   });
 
   it('translates schema metadata while keeping keys, options and numeric values operational', () => {
-    const translate: WidgetTranslator = (key, fallback) => key.endsWith('.period.label') ? 'Periodo' : `Local ${fallback}`;
+    const translate: WidgetTranslator = (key, fallback) => (key.endsWith('.period.label') ? 'Periodo' : `Local ${fallback}`);
     const { widget, root } = make({ translate });
     const indicator = widget.chart.addIndicator('localization-study');
     mountIndicatorSettings(widget.context, undefined, { instanceId: indicator.id });
@@ -164,10 +215,25 @@ describe('widget translation contract', () => {
     fire(input, 'change');
     expect(indicator.settings().period).toBe(7);
     widget.context.overlays.closeAll();
-    const converted = controlsFromInputs([{ type: 'select', key: 'mode', label: 'Mode', default: 'fast', options: [
-      { label: 'Fast', value: 'fast' }, { label: 'Slow', value: 'slow' },
-    ] }], { translate, scope: 'indicator.example' });
-    expect(converted[0].options).toEqual([{ label: 'Local Fast', value: 'fast' }, { label: 'Local Slow', value: 'slow' }]);
+    const converted = controlsFromInputs(
+      [
+        {
+          type: 'select',
+          key: 'mode',
+          label: 'Mode',
+          default: 'fast',
+          options: [
+            { label: 'Fast', value: 'fast' },
+            { label: 'Slow', value: 'slow' },
+          ],
+        },
+      ],
+      { translate, scope: 'indicator.example' },
+    );
+    expect(converted[0].options).toEqual([
+      { label: 'Local Fast', value: 'fast' },
+      { label: 'Local Slow', value: 'slow' },
+    ]);
   });
 
   it('renders translated drawing properties, levels, rail feedback and shortcuts', () => {
@@ -190,7 +256,9 @@ describe('widget translation contract', () => {
   });
 
   it('searches translated study names and preserves an alert title equal to a message key', () => {
-    const { widget, root } = make({ translate: (key, fallback) => key === 'schema.indicator.localization-study.name' ? 'Estudio local' : `Local ${fallback}` });
+    const { widget, root } = make({
+      translate: (key, fallback) => (key === 'schema.indicator.localization-study.name' ? 'Estudio local' : `Local ${fallback}`),
+    });
     widget.series.setData([{ time: 1000, open: 100, high: 101, low: 99, close: 100 }]);
     mountIndicatorPicker(widget.context);
     const find = root.querySelector('.oac-pick__find')!;
@@ -211,9 +279,17 @@ describe('widget translation contract', () => {
   });
 
   it('translates the event popup it mounts, while host labels still win', () => {
-    const words: Record<string, string> = { 'Event details': 'Detalles', 'Close': 'Cerrar', 'Loading details...': 'Cargando...' };
+    const words: Record<string, string> = { 'Event details': 'Detalles', Close: 'Cerrar', 'Loading details...': 'Cargando...' };
     const { widget, root } = make({ translate: (key, fallback) => words[key] ?? fallback, eventDetails: { labels: { close: 'Salir' } } });
-    widget.series.setData(Array.from({ length: 20 }, (_, i) => ({ time: 1700000000 + i * 60, open: 101 + i * 0.3, high: 102 + i * 0.3, low: 100 + i * 0.3, close: 101.5 + i * 0.3 })));
+    widget.series.setData(
+      Array.from({ length: 20 }, (_, i) => ({
+        time: 1700000000 + i * 60,
+        open: 101 + i * 0.3,
+        high: 102 + i * 0.3,
+        low: 100 + i * 0.3,
+        close: 101.5 + i * 0.3,
+      })),
+    );
     widget.chart.emit('event:click', { events: [{ id: 'e1', time: 1700000300, label: 'D', title: 'Dividend' }], point: { x: 50, y: 50 } });
     const popup = root.querySelector('.oac-event-details') as FakeElement;
     expect(popup.getAttribute('aria-label')).toBe('Detalles');
@@ -222,10 +298,18 @@ describe('widget translation contract', () => {
   });
 
   it('preserves raw provider errors inside translated loading feedback', async () => {
-    const { root } = make({ symbol: 'BHEL', interval: '5m', translate: (_key, fallback) => `Local ${fallback}`, feed: {
-      getBars: async () => { throw new Error('Chart settings'); }, subscribeBars: () => () => {},
-    } });
-    await new Promise(resolve => setTimeout(resolve, 0));
+    const { root } = make({
+      symbol: 'BHEL',
+      interval: '5m',
+      translate: (_key, fallback) => `Local ${fallback}`,
+      feed: {
+        getBars: async () => {
+          throw new Error('Chart settings');
+        },
+        subscribeBars: () => () => {},
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
     // Told once, in the row that carries the retry: a toast beside it said the
     // same failure a second time, and in a grid once more for every chart.
     expect(root.querySelector('.oac-data-status__text')?.textContent).toBe('Local Could not load BHEL 5m: Chart settings');

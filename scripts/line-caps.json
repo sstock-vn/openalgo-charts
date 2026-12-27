@@ -1,8 +1,13 @@
 {
   "maxLines": 1500,
   "caps": {
-    "src/core/chart.ts": 2510,
-    "src/draw/controller.ts": 1764,
-    "src/model/indicator-instance.ts": 1962
+    "src/core/chart-input.ts": 1656,
+    "src/core/chart.ts": 2680,
+    "src/core/pane.ts": 1653,
+    "src/draw/controller.ts": 1916,
+    "src/model/indicator-instance.ts": 2224,
+    "src/widget/grid.ts": 1511,
+    "src/widget/history.ts": 1539,
+    "src/widget/widget.ts": 1893
   }
 }

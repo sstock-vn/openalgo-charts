@@ -10,8 +10,17 @@ import { ChartObjects } from '../src/model/chart-objects';
 import { fakeDocument } from './helpers/fake-dom';
 import { darkTheme } from '../src/theme';
 import {
-  DrawingController, DrawingLayer, migrateDrawings, encodeClipboardPayload, cloneDrawing, registerDrawingTool,
-  type ClipboardPort, type Drawing, type DrawingGroup, type DrawingInput, type DrawingPolicy,
+  DrawingController,
+  DrawingLayer,
+  migrateDrawings,
+  encodeClipboardPayload,
+  cloneDrawing,
+  registerDrawingTool,
+  type ClipboardPort,
+  type Drawing,
+  type DrawingGroup,
+  type DrawingInput,
+  type DrawingPolicy,
 } from '../src/draw/index';
 import type { DrawingChartHost } from '../src/draw/controller';
 import type { Bar } from '../src/model/bar';
@@ -35,15 +44,23 @@ const charts: Chart[] = [];
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars(120));
   charts.push(chart);
   return chart;
 }
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 /** A host with a working bus, no pixel mapping, and the last state it was handed. */
 function busHost(): DrawingChartHost & { state: unknown } {
@@ -54,33 +71,52 @@ function busHost(): DrawingChartHost & { state: unknown } {
       const list = handlers.get(event) ?? [];
       list.push(handler);
       handlers.set(event, list);
-      return () => handlers.set(event, (handlers.get(event) ?? []).filter((h) => h !== handler));
+      return () =>
+        handlers.set(
+          event,
+          (handlers.get(event) ?? []).filter((h) => h !== handler),
+        );
     },
-    emit: (event: string, payload: unknown) => { for (const h of handlers.get(event) ?? []) h(payload); },
+    emit: (event: string, payload: unknown) => {
+      for (const h of handlers.get(event) ?? []) h(payload);
+    },
     addPrimitive: () => {},
     removePrimitive: () => {},
     dataLayer: { baseIndex: 2, indexToTime: (i: number) => T0 + i * 300 } as unknown as DataLayer,
     getVisibleLogicalRange: () => null,
     drawingState: () => null,
-    setDrawingState: (value: unknown) => { host.state = value; },
+    setDrawingState: (value: unknown) => {
+      host.state = value;
+    },
   };
   return host;
 }
 
 /** A clipboard that holds one string, the way the OS one does. */
 function memoryPort(): ClipboardPort & { text: string } {
-  const port = { text: '', writeText: async (t: string) => { port.text = t; }, readText: async () => port.text };
+  const port = {
+    text: '',
+    writeText: async (t: string) => {
+      port.text = t;
+    },
+    readText: async () => port.text,
+  };
   return port;
 }
 
-const line = (draw: DrawingController, extra: Partial<DrawingInput> = {}): Drawing => draw.add({
-  tool: 'trend-line', paneIndex: 0, style: {},
-  points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }],
-  ...extra,
-});
+const line = (draw: DrawingController, extra: Partial<DrawingInput> = {}): Drawing =>
+  draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: 1000, price: 10 },
+      { time: 2000, price: 20 },
+    ],
+    ...extra,
+  });
 
-const drag = (chart: DrawingChartHost, id: string, time: number, price: number): void =>
-  chart.emit('drag', { id, time, price, paneIndex: 0 });
+const drag = (chart: DrawingChartHost, id: string, time: number, price: number): void => chart.emit('drag', { id, time, price, paneIndex: 0 });
 
 describe('a read-only drawing (editable: false)', () => {
   it('still selects, and every user edit leaves it exactly as it was', async () => {
@@ -112,7 +148,12 @@ describe('a read-only drawing (editable: false)', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
     const fixed = line(draw, { policy: { editable: false } });
-    const free = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const free = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.select([fixed.id, free.id]);
     draw.updateMany([fixed.id, free.id].map((id) => ({ id, patch: { style: { color: '#00ff00' } } })));
     expect(draw.get(fixed.id)?.style.color).toBeUndefined();
@@ -129,7 +170,18 @@ describe('a read-only drawing (editable: false)', () => {
   it('moves, restyles and goes when the host says force', () => {
     const draw = new DrawingController(busHost());
     const fixed = line(draw, { policy: { editable: false } });
-    expect(draw.update(fixed.id, { points: [{ time: 3000, price: 30 }, { time: 4000, price: 40 }] }, { force: true })).toBe(true);
+    expect(
+      draw.update(
+        fixed.id,
+        {
+          points: [
+            { time: 3000, price: 30 },
+            { time: 4000, price: 40 },
+          ],
+        },
+        { force: true },
+      ),
+    ).toBe(true);
     expect(draw.get(fixed.id)?.points[0]).toEqual({ time: 3000, price: 30 });
     draw.updateMany([{ id: fixed.id, patch: { style: { color: '#abcdef' } } }], { force: true });
     expect(draw.get(fixed.id)?.style.color).toBe('#abcdef');
@@ -147,7 +199,12 @@ describe('a read-only drawing (editable: false)', () => {
     const fixed = line(draw, { policy: { editable: false } });
     // A host placing its own drawing is not a step the user can take back.
     expect(draw.canUndo()).toBe(false);
-    const mine = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const mine = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     expect(draw.undo()).toBe(true);
     expect(draw.get(mine.id)).toBeUndefined();
     expect(draw.get(fixed.id)).toBeDefined();
@@ -167,7 +224,9 @@ describe('a read-only drawing (editable: false)', () => {
     expect(draw.get(mine.id)?.policy?.editable).toBe(false);
     // Neither is a forced removal something undo brings back.
     draw.remove(fixed.id, { force: true });
-    while (draw.undo()) { /* walk the whole history */ }
+    while (draw.undo()) {
+      /* walk the whole history */
+    }
     expect(draw.get(fixed.id)).toBeUndefined();
   });
 
@@ -189,7 +248,7 @@ describe('a read-only drawing (editable: false)', () => {
     expect((chart.state as { groups?: unknown }).groups).toBeUndefined();
   });
 
-  it('copies the policy it is handed, so the caller\'s object cannot lift it afterwards', () => {
+  it("copies the policy it is handed, so the caller's object cannot lift it afterwards", () => {
     const draw = new DrawingController(busHost());
     const policy: DrawingPolicy = { editable: false };
     const fixed = line(draw, { policy });
@@ -209,7 +268,10 @@ describe('a read-only drawing (editable: false)', () => {
     const mine = draw.createGroup('Mine', [fixed.id, free.id])!;
     expect(mine.members).toEqual([free.id]);
     expect(draw.createGroup('Only the fixed one', [fixed.id])).toBeNull();
-    expect(draw.groups().map((g) => [g.name, g.members])).toEqual([['Host', [fixed.id]], ['Mine', [free.id]]]);
+    expect(draw.groups().map((g) => [g.name, g.members])).toEqual([
+      ['Host', [fixed.id]],
+      ['Mine', [free.id]],
+    ]);
     // Its group is not the user's to rename, dissolve or delete around it.
     expect(draw.renameGroup(host.id, 'Renamed')).toBe(false);
     expect(draw.removeGroup(host.id)).toBe(false);
@@ -226,7 +288,7 @@ describe('a read-only drawing (editable: false)', () => {
     expect(draw.get(fixed.id)).toBeDefined();
   });
 
-  it('copies and duplicates into the user\'s own drawing, without the policy', async () => {
+  it("copies and duplicates into the user's own drawing, without the policy", async () => {
     const draw = new DrawingController(busHost(), { clipboard: memoryPort() });
     const fixed = line(draw, { policy: { editable: false, persistent: false, listed: false } });
     const [dup] = draw.duplicate([fixed.id]);
@@ -272,7 +334,16 @@ describe('the policy and the undo history', () => {
     expect(draw.undo()).toBe(false);
     expect(draw.get(ghost.id)).toBeDefined();
     // Moving and retiring it is the host's business as well.
-    draw.update(ghost.id, { points: [{ time: 3000, price: 30 }, { time: 4000, price: 40 }] }, { force: true });
+    draw.update(
+      ghost.id,
+      {
+        points: [
+          { time: 3000, price: 30 },
+          { time: 4000, price: 40 },
+        ],
+      },
+      { force: true },
+    );
     draw.remove(ghost.id, { force: true });
     expect(draw.canUndo()).toBe(false);
     expect(draw.undo()).toBe(false);
@@ -282,7 +353,12 @@ describe('the policy and the undo history', () => {
   it('has nothing to undo or redo once every step left is on a drawing made read-only', () => {
     const draw = new DrawingController(busHost());
     const d = line(draw);
-    const other = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const other = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.nudge([d.id], 8, 0);
     draw.update(d.id, { policy: { editable: false } });
     // The step that added `other` still does something; the rest do not.
@@ -293,7 +369,12 @@ describe('the policy and the undo history', () => {
     expect(draw.undo()).toBe(false);
     // The redo branch follows the same rule.
     expect(draw.redo()).toBe(true);
-    const e = line(draw, { points: [{ time: 7000, price: 70 }, { time: 8000, price: 80 }] });
+    const e = line(draw, {
+      points: [
+        { time: 7000, price: 70 },
+        { time: 8000, price: 80 },
+      ],
+    });
     draw.nudge([e.id], 8, 0);
     expect(draw.undo()).toBe(true);
     expect(draw.canRedo()).toBe(true);
@@ -304,9 +385,14 @@ describe('the policy and the undo history', () => {
 });
 
 describe('grouping and the undo history', () => {
-  const second = { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] };
+  const second = {
+    points: [
+      { time: 5000, price: 50 },
+      { time: 6000, price: 60 },
+    ],
+  };
 
-  it('never dissolves the group of a drawing made read-only, and still moves the user\'s own drawing', () => {
+  it("never dissolves the group of a drawing made read-only, and still moves the user's own drawing", () => {
     const draw = new DrawingController(busHost());
     const a = line(draw);
     const b = line(draw, second);
@@ -348,8 +434,13 @@ describe('grouping and the undo history', () => {
   });
 });
 
-describe('the host\'s forced calls and the undo history', () => {
-  const second = { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] };
+describe("the host's forced calls and the undo history", () => {
+  const second = {
+    points: [
+      { time: 5000, price: 50 },
+      { time: 6000, price: 60 },
+    ],
+  };
 
   it('drops the step that made a drawing the host then removed, so no press brings it back', () => {
     const draw = new DrawingController(busHost());
@@ -362,11 +453,14 @@ describe('the host\'s forced calls and the undo history', () => {
     expect(draw.get(a.id)).toBeUndefined();
   });
 
-  it('keeps a forced move through the user\'s own undo and redo of that drawing', () => {
+  it("keeps a forced move through the user's own undo and redo of that drawing", () => {
     const draw = new DrawingController(busHost());
     const a = line(draw);
     draw.update(a.id, { style: { color: '#ff0000' } });
-    const moved = [{ time: 3000, price: 30 }, { time: 4000, price: 40 }];
+    const moved = [
+      { time: 3000, price: 30 },
+      { time: 4000, price: 40 },
+    ];
     draw.update(a.id, { points: moved }, { force: true });
     // Taking back the colour leaves the host's move, and so does taking the
     // drawing back and bringing it again.
@@ -382,20 +476,31 @@ describe('the host\'s forced calls and the undo history', () => {
     expect(draw.get(a.id)?.points).toEqual(moved);
   });
 
-  it('keeps a forced move\'s anchors exactly where the tool\'s constraint put them', () => {
+  it("keeps a forced move's anchors exactly where the tool's constraint put them", () => {
     // A constraint that reads which anchor moved, the way the position tools
     // do: one anchor moved stays as placed, a whole-shape move is shifted.
     registerDrawingTool({
-      id: 'test-handle', name: 'Test handle', points: 2,
+      id: 'test-handle',
+      name: 'Test handle',
+      points: 2,
       constrain: (points, handle) => points.map((p) => ({ ...p, price: p.price + (handle === null ? 100 : 0) })),
-      draw: () => {}, distance: () => 0,
+      draw: () => {},
+      distance: () => 0,
     });
     const draw = new DrawingController(busHost());
     const a = line(draw, { tool: 'test-handle' });
-    draw.update(a.id, { points: [{ time: 1100, price: 11 }, { time: 2100, price: 21 }] });
+    draw.update(a.id, {
+      points: [
+        { time: 1100, price: 11 },
+        { time: 2100, price: 21 },
+      ],
+    });
     // One anchor on from where the drawing is now, so the constraint leaves
     // it; from the shape the history recorded, both anchors differ.
-    const placed = [{ time: 1100, price: 111 }, { time: 2500, price: 125 }];
+    const placed = [
+      { time: 1100, price: 111 },
+      { time: 2500, price: 125 },
+    ];
     draw.update(a.id, { points: placed }, { force: true });
     expect(draw.get(a.id)?.points).toEqual(placed);
     expect(draw.undo()).toBe(true);
@@ -417,7 +522,7 @@ describe('the host\'s forced calls and the undo history', () => {
     expect(draw.groups().map((g) => [g.name, g.members])).toEqual([['Mine', [free.id]]]);
   });
 
-  it('keeps the name the host gave a group, while the user\'s own step still undoes', () => {
+  it("keeps the name the host gave a group, while the user's own step still undoes", () => {
     const draw = new DrawingController(busHost());
     const fixed = line(draw, { policy: { editable: false } });
     const free = line(draw, second);
@@ -462,37 +567,65 @@ describe('the host\'s forced calls and the undo history', () => {
     expect(draw.get(a.id)?.policy).toEqual({ listed: false });
   });
 
-  it('never gives the host\'s group an id a recorded step still holds, so an undo keeps both groups', () => {
-    const at = (id: string, time: number, policy?: DrawingPolicy) => ({ id, tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-      points: [{ time, price: 10 }, { time: time + 1000, price: 20 }], ...(policy ? { policy } : {}) });
+  it("never gives the host's group an id a recorded step still holds, so an undo keeps both groups", () => {
+    const at = (id: string, time: number, policy?: DrawingPolicy) => ({
+      id,
+      tool: 'trend-line',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      points: [
+        { time, price: 10 },
+        { time: time + 1000, price: 20 },
+      ],
+      ...(policy ? { policy } : {}),
+    });
     const byId = (groups: readonly DrawingGroup[]) => [...groups].sort((x, y) => x.id.localeCompare(y.id));
     // The host's drawing read-only, and not.
     for (const policy of [{ editable: false }, undefined]) {
       const draw = new DrawingController(busHost());
-      draw.fromJSON({ version: 2, drawings: [at('a', 1000), at('b', 3000), at('c', 5000, policy)],
-        groups: [{ id: 'group-1', name: 'Mine', members: ['a', 'b'] }] });
+      draw.fromJSON({
+        version: 2,
+        drawings: [at('a', 1000), at('b', 3000), at('c', 5000, policy)],
+        groups: [{ id: 'group-1', name: 'Mine', members: ['a', 'b'] }],
+      });
       // `group-1` is now only in the step that removed it.
       expect(draw.removeGroup('group-1')).toBe(true);
       const host = draw.createGroup('Host', ['c'], { force: true })!;
       expect(draw.undo()).toBe(true);
-      expect(byId(draw.groups())).toEqual(byId([
-        { id: 'group-1', name: 'Mine', members: ['a', 'b'] },
-        { id: host.id, name: 'Host', members: ['c'] },
-      ]));
+      expect(byId(draw.groups())).toEqual(
+        byId([
+          { id: 'group-1', name: 'Mine', members: ['a', 'b'] },
+          { id: host.id, name: 'Host', members: ['c'] },
+        ]),
+      );
       expect(draw.redo()).toBe(true);
       expect(draw.groups()).toEqual([{ id: host.id, name: 'Host', members: ['c'] }]);
     }
   });
 });
 
-describe('what the host\'s forced calls cost the undo history', () => {
-  const second = { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] };
-  const trail = (price: number) => [{ time: 1000, price }, { time: 2000, price }];
+describe("what the host's forced calls cost the undo history", () => {
+  const second = {
+    points: [
+      { time: 5000, price: 50 },
+      { time: 6000, price: 60 },
+    ],
+  };
+  const trail = (price: number) => [
+    { time: 1000, price },
+    { time: 2000, price },
+  ];
   // A rewrite parses both snapshots of every recorded step, and nothing else
   // on these paths parses, so the count is the rewrite's work.
   const parses = (run: () => void): number => {
     const spy = vi.spyOn(JSON, 'parse');
-    try { run(); return spy.mock.calls.length; } finally { spy.mockRestore(); }
+    try {
+      run();
+      return spy.mock.calls.length;
+    } finally {
+      spy.mockRestore();
+    }
   };
   /** A read-only level beside the user's drawing and its 21 recorded steps. */
   const history = () => {
@@ -507,11 +640,13 @@ describe('what the host\'s forced calls cost the undo history', () => {
     const { draw, level, free } = history();
     const nudged = cloneDrawing(draw.get(free.id)!);
     // A trailing level, once a tick.
-    expect(parses(() => {
-      for (let tick = 1; tick <= 10; tick++) {
-        draw.update(level.id, { points: trail(10 + tick), style: { color: '#ff0000' } }, { force: true });
-      }
-    })).toBe(0);
+    expect(
+      parses(() => {
+        for (let tick = 1; tick <= 10; tick++) {
+          draw.update(level.id, { points: trail(10 + tick), style: { color: '#ff0000' } }, { force: true });
+        }
+      }),
+    ).toBe(0);
     // Every step of the user's is still there, and none of them moves the level.
     for (let i = 0; i < 21; i++) expect(draw.undo()).toBe(true);
     expect(draw.canUndo()).toBe(false);
@@ -522,7 +657,7 @@ describe('what the host\'s forced calls cost the undo history', () => {
     expect(draw.get(level.id)?.style.color).toBe('#ff0000');
   });
 
-  it('still rewrites every recorded step for a change of policy, and for the host\'s restack', () => {
+  it("still rewrites every recorded step for a change of policy, and for the host's restack", () => {
     const { draw, free } = history();
     expect(parses(() => draw.update(free.id, { policy: { editable: false } }))).toBeGreaterThanOrEqual(42);
     // Each step moved only the drawing now read-only, so each is gone.
@@ -570,10 +705,15 @@ describe('what the host\'s forced calls cost the undo history', () => {
 });
 
 describe('one call holding both a user edit and a host policy', () => {
-  it('records the user\'s edit as one step, which takes back only that edit', () => {
+  it("records the user's edit as one step, which takes back only that edit", () => {
     const draw = new DrawingController(busHost());
     const a = line(draw);
-    const b = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const b = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.updateMany([
       { id: a.id, patch: { style: { color: '#00ff00' } } },
       { id: b.id, patch: { policy: { listed: false }, style: { lineWidth: 6 } } },
@@ -588,10 +728,15 @@ describe('one call holding both a user edit and a host policy', () => {
 });
 
 describe('a policy that arrives from a linked chart', () => {
-  it('holds through this chart\'s history, which then offers no press that does nothing', () => {
+  it("holds through this chart's history, which then offers no press that does nothing", () => {
     const draw = new DrawingController(busHost());
     const a = line(draw);
-    const b = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    const b = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     draw.applyLinkedDrawing(b.id, { ...draw.get(b.id)!, policy: { listed: false } });
     // Taking the drawing back and bringing it again keeps the linked policy.
     expect(draw.undo()).toBe(true);
@@ -609,9 +754,28 @@ describe('a policy that arrives from a linked chart', () => {
   it('holds when it arrives during a drag of another drawing that is then cancelled', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
-    draw.fromJSON({ version: 2, drawings: [{ id: 'mine', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-      points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }] }] });
-    const b = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    draw.fromJSON({
+      version: 2,
+      drawings: [
+        {
+          id: 'mine',
+          tool: 'trend-line',
+          paneIndex: 0,
+          zIndex: 0,
+          style: {},
+          points: [
+            { time: 1000, price: 10 },
+            { time: 2000, price: 20 },
+          ],
+        },
+      ],
+    });
+    const b = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     drag(chart, 'draw:mine', 1000, 10);
     drag(chart, 'draw:mine', 1500, 15);
     draw.applyLinkedDrawing(b.id, { ...draw.get(b.id)!, policy: { editable: false } });
@@ -626,9 +790,28 @@ describe('a policy that arrives from a linked chart', () => {
   it('holds for the redo branch a cancelled drag puts back', () => {
     const chart = busHost();
     const draw = new DrawingController(chart);
-    draw.fromJSON({ version: 2, drawings: [{ id: 'mine', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-      points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }] }] });
-    const b = line(draw, { points: [{ time: 5000, price: 50 }, { time: 6000, price: 60 }] });
+    draw.fromJSON({
+      version: 2,
+      drawings: [
+        {
+          id: 'mine',
+          tool: 'trend-line',
+          paneIndex: 0,
+          zIndex: 0,
+          style: {},
+          points: [
+            { time: 1000, price: 10 },
+            { time: 2000, price: 20 },
+          ],
+        },
+      ],
+    });
+    const b = line(draw, {
+      points: [
+        { time: 5000, price: 50 },
+        { time: 6000, price: 60 },
+      ],
+    });
     const placed = cloneDrawing(draw.get(b.id)!);
     expect(draw.undo()).toBe(true);
     drag(chart, 'draw:mine', 1000, 10);
@@ -680,8 +863,19 @@ describe('a transient drawing (persistent: false)', () => {
   it('stays out of toJSON, the chart state and a saved group, and still undoes in the session', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
-    const kept = line(draw, { points: [{ time: T0, price: 100 }, { time: T0 + 600, price: 101 }] });
-    const temp = line(draw, { policy: { persistent: false }, points: [{ time: T0, price: 99 }, { time: T0 + 600, price: 98 }] });
+    const kept = line(draw, {
+      points: [
+        { time: T0, price: 100 },
+        { time: T0 + 600, price: 101 },
+      ],
+    });
+    const temp = line(draw, {
+      policy: { persistent: false },
+      points: [
+        { time: T0, price: 99 },
+        { time: T0 + 600, price: 98 },
+      ],
+    });
     draw.createGroup('Both', [kept.id, temp.id]);
     const only = line(draw, { policy: { persistent: false } });
     draw.createGroup('Temporary', [only.id]);
@@ -718,16 +912,29 @@ describe('the policy as data', () => {
     restored.fromJSON(doc);
     expect(restored.get(a.id)?.policy).toEqual({ editable: false, listed: false });
     expect(restored.remove(a.id)).toBe(false);
-    const migrated = migrateDrawings([{ id: 'x', tool: 'trend-line', points: [{ time: 1, price: 1 }],
-      policy: { editable: 'no', selectable: false, persistent: true, extra: false, listed: 0 } }]);
+    const migrated = migrateDrawings([
+      {
+        id: 'x',
+        tool: 'trend-line',
+        points: [{ time: 1, price: 1 }],
+        policy: { editable: 'no', selectable: false, persistent: true, extra: false, listed: 0 },
+      },
+    ]);
     expect(migrated.drawings[0].policy).toEqual({ selectable: false, persistent: true });
     const empty = migrateDrawings([{ id: 'y', tool: 'trend-line', points: [{ time: 1, price: 1 }], policy: { junk: 1 } }]);
     expect(empty.drawings[0].policy).toBeUndefined();
   });
 
   it('is copied, not shared, by a clone', () => {
-    const d: Drawing = { id: 'c', tool: 'trend-line', points: [{ time: 1, price: 1 }], style: {}, paneIndex: 0, zIndex: 0,
-      policy: { editable: false } };
+    const d: Drawing = {
+      id: 'c',
+      tool: 'trend-line',
+      points: [{ time: 1, price: 1 }],
+      style: {},
+      paneIndex: 0,
+      zIndex: 0,
+      policy: { editable: false },
+    };
     const copy = cloneDrawing(d);
     expect(copy.policy).toEqual({ editable: false });
     expect(copy.policy).not.toBe(d.policy);
@@ -761,12 +968,24 @@ const rc = {
   timeScale: { indexToX: (i: number) => i },
   priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
   dataLayer: { timeToIndexFloat: (t: number) => t },
-  plotWidth: 800, plotHeight: 600, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+  plotWidth: 800,
+  plotHeight: 600,
+  priceAxisWidth: 60,
+  dpr: 1,
+  theme: darkTheme,
 } as never;
 
 const at = (id: string, extra: Partial<Drawing> = {}): Drawing => ({
-  id, tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-  points: [{ time: 100, price: 100 }, { time: 300, price: 300 }], ...extra,
+  id,
+  tool: 'trend-line',
+  paneIndex: 0,
+  zIndex: 0,
+  style: {},
+  points: [
+    { time: 100, price: 100 },
+    { time: 300, price: 300 },
+  ],
+  ...extra,
 });
 
 describe('the pane hit test', () => {
@@ -806,10 +1025,13 @@ describe('the pane paint', () => {
     layer.setSelected(['d']);
     const rec = new RecordingContext();
     layer.draw(rec as never, rc);
-    return rec.ops.slice(bare.ops.length).filter((o) => o.type === 'stroke').map((o) => o.lineWidth ?? 0);
+    return rec.ops
+      .slice(bare.ops.length)
+      .filter((o) => o.type === 'stroke')
+      .map((o) => o.lineWidth ?? 0);
   };
 
-  it('draws a selected read-only drawing\'s anchors at the faint hover weight, and an editable one\'s at full weight', () => {
+  it("draws a selected read-only drawing's anchors at the faint hover weight, and an editable one's at full weight", () => {
     const editable = handleStrokes({});
     const fixed = handleStrokes({ policy: { editable: false } });
     expect(editable).toHaveLength(2);
@@ -828,7 +1050,10 @@ describe('the pane paint', () => {
       bottom.setSelected(['d']);
       const rec = new RecordingContext();
       top.draw(rec as never, rc);
-      return rec.ops.slice(bare.ops.length).filter((o) => o.type === 'stroke').map((o) => o.lineWidth ?? 0);
+      return rec.ops
+        .slice(bare.ops.length)
+        .filter((o) => o.type === 'stroke')
+        .map((o) => o.lineWidth ?? 0);
     };
     const editable = below({});
     const fixed = below({ policy: { editable: false } });
@@ -866,7 +1091,12 @@ describe('the object inventory', () => {
     expect(ids).toContain('drawing:' + shown.id);
     expect(ids).not.toContain('drawing:' + hidden.id);
     expect(ids).not.toContain('drawing:' + alone.id);
-    expect(objects.list().filter((row) => row.kind === 'group').map((row) => row.name)).toEqual(['Mixed']);
+    expect(
+      objects
+        .list()
+        .filter((row) => row.kind === 'group')
+        .map((row) => row.name),
+    ).toEqual(['Mixed']);
     // A group action reaches only the members the inventory shows.
     const group = objects.list().find((row) => row.kind === 'group')!;
     expect(objects.setVisible(group.id, false)).toBe(true);
@@ -900,13 +1130,28 @@ describe('the object inventory', () => {
 
   it('skips a group member its source no longer holds, and still offers ungroup and remove', () => {
     const chart = makeChart();
-    const a = { id: 'a', tool: 'trend-line', paneIndex: 0, points: [{ time: T0, price: 100 }, { time: T0 + 600, price: 101 }] };
+    const a = {
+      id: 'a',
+      tool: 'trend-line',
+      paneIndex: 0,
+      points: [
+        { time: T0, price: 100 },
+        { time: T0 + 600, price: 101 },
+      ],
+    };
     const calls: unknown[][] = [];
     const source = {
-      drawings: () => [a], get: (id: string) => (id === 'a' ? a : undefined), selection: () => [],
-      select: () => {}, update: () => {}, remove: () => true,
+      drawings: () => [a],
+      get: (id: string) => (id === 'a' ? a : undefined),
+      selection: () => [],
+      select: () => {},
+      update: () => {},
+      remove: () => true,
       groups: () => [{ id: 'g', name: 'G', members: ['gone', 'a'] }],
-      removeGroup: (id: string, removeDrawings?: boolean) => { calls.push([id, removeDrawings]); return true; },
+      removeGroup: (id: string, removeDrawings?: boolean) => {
+        calls.push([id, removeDrawings]);
+        return true;
+      },
     };
     const objects = new ChartObjects(chart, { drawings: source });
     const group = objects.get('group:g')!;
@@ -914,16 +1159,31 @@ describe('the object inventory', () => {
     expect(objects.get('drawing:a')?.groupId).toBe('group:g');
     expect(objects.ungroup('group:g')).toBe(true);
     expect(objects.remove('group:g')).toBe(true);
-    expect(calls).toEqual([['g', false], ['g', true]]);
+    expect(calls).toEqual([
+      ['g', false],
+      ['g', true],
+    ]);
     objects.destroy();
   });
 
   it('answers ungroup with a boolean whatever the source returns', () => {
     const chart = makeChart();
-    const a = { id: 'a', tool: 'trend-line', paneIndex: 0, points: [{ time: T0, price: 100 }, { time: T0 + 600, price: 101 }] };
+    const a = {
+      id: 'a',
+      tool: 'trend-line',
+      paneIndex: 0,
+      points: [
+        { time: T0, price: 100 },
+        { time: T0 + 600, price: 101 },
+      ],
+    };
     const source = {
-      drawings: () => [a], get: (id: string) => (id === 'a' ? a : undefined), selection: () => [],
-      select: () => {}, update: () => {}, remove: () => true,
+      drawings: () => [a],
+      get: (id: string) => (id === 'a' ? a : undefined),
+      selection: () => [],
+      select: () => {},
+      update: () => {},
+      remove: () => true,
       groups: () => [{ id: 'g', name: 'G', members: ['a'] }],
       removeGroup: (() => undefined) as unknown as (id: string) => boolean,
     };

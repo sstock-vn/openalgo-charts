@@ -5,7 +5,7 @@
  * indicator templates list or the chart data dialog, never shows a grid's
  * bar or its menus, and persists nothing to IndexedDB, so none of them rides
  * in the tier's own file: the build writes each one beside it
- * (rollup.config.js) and `import()` fetches it the first time it is needed.
+ * (scripts/build.mjs) and `import()` fetches it the first time it is needed.
  * The script-tag build is the exception: a classic script cannot share a
  * chunk, so its widget file carries the parts and `import()` settles with no
  * fetch.
@@ -37,10 +37,14 @@ export function lazyPart<T>(load: () => Promise<T>): LazyPart<T> {
   let loading: Promise<T> | null = null;
   const part: LazyPart<T> = {
     now: null,
-    load: () => (loading ??= load().then(module => (part.now = module), (error: unknown) => {
-      loading = null;
-      throw error;
-    })),
+    load: () =>
+      (loading ??= load().then(
+        (module) => (part.now = module),
+        (error: unknown) => {
+          loading = null;
+          throw error;
+        },
+      )),
   };
   declared.push(part);
   return part;
@@ -51,7 +55,9 @@ export function lazyPart<T>(load: () => Promise<T>): LazyPart<T> {
  * its way: only its latest request is answered, once, however often it was
  * pressed while the part loaded.
  */
-export interface PartSlot { waiting: object | null }
+export interface PartSlot {
+  waiting: object | null;
+}
 
 /**
  * A user's request for a part, from a control of the page. Once the part has
@@ -75,17 +81,23 @@ interface PartAsk {
  * and one arriving after them would take the focus from what the user
  * turned to. A failure is still told, since the user did ask.
  */
-export function usePart<T>(part: LazyPart<T>, use: (module: T) => void, failed: (error: unknown) => void, live: () => boolean,
-  ask?: PartAsk): void {
-  if (part.now !== null) { use(part.now); return; }
+export function usePart<T>(part: LazyPart<T>, use: (module: T) => void, failed: (error: unknown) => void, live: () => boolean, ask?: PartAsk): void {
+  if (part.now !== null) {
+    use(part.now);
+    return;
+  }
   let settle = (): boolean | null => (live() ? true : null);
   if (ask !== undefined) {
     const { slot, doc, from } = ask;
-    const me = slot.waiting = {};
+    const me = (slot.waiting = {});
     const focused = doc.activeElement;
     let away = false;
-    const press = (event: Event): void => { if (from?.contains(event.target as Node) !== true) away = true; };
-    const key = (event: Event): void => { if ((event as KeyboardEvent).key === 'Escape') away = true; };
+    const press = (event: Event): void => {
+      if (from?.contains(event.target as Node) !== true) away = true;
+    };
+    const key = (event: Event): void => {
+      if ((event as KeyboardEvent).key === 'Escape') away = true;
+    };
     doc.addEventListener('pointerdown', press, true);
     doc.addEventListener('keydown', key, true);
     settle = () => {
@@ -98,7 +110,14 @@ export function usePart<T>(part: LazyPart<T>, use: (module: T) => void, failed: 
       return !away && (now === focused || !inTextField(now));
     };
   }
-  part.load().then(module => { if (settle() === true) use(module); }, (error: unknown) => { if (settle() !== null) failed(error); });
+  part.load().then(
+    (module) => {
+      if (settle() === true) use(module);
+    },
+    (error: unknown) => {
+      if (settle() !== null) failed(error);
+    },
+  );
 }
 
 /** What a part that could not load says: its name and the reason. */
@@ -112,5 +131,5 @@ export function partFailed(text: WidgetTranslationOptions, name: string, error: 
  * their own.
  */
 export function loadWidgetParts(): Promise<unknown[]> {
-  return Promise.all(declared.map(part => part.load()));
+  return Promise.all(declared.map((part) => part.load()));
 }

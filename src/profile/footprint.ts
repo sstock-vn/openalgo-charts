@@ -80,16 +80,27 @@ export function computeFootprint(
   for (const trade of trades) validateClassifiedTrade(trade);
   const map = new Map<number, FootprintCell>();
   const ticks = new Map<number, [number, number]>();
-  let delta = 0, minDelta = 0, maxDelta = 0, counted = 0;
+  let delta = 0,
+    minDelta = 0,
+    maxDelta = 0,
+    counted = 0;
   for (const t of trades) {
     const price = footprintRowPrice(t.price, tickSize, rowTicks);
     let cell = map.get(price);
-    if (cell === undefined) { cell = { price, bidVol: 0, askVol: 0 }; map.set(price, cell); }
+    if (cell === undefined) {
+      cell = { price, bidVol: 0, askVol: 0 };
+      map.set(price, cell);
+    }
     addTickVolume(ticks, t, tickSize);
     if (t.qty < minSize) continue;
     counted++;
-    if (t.side === 'bid') { cell.bidVol += t.qty; delta -= t.qty; }
-    else { cell.askVol += t.qty; delta += t.qty; }
+    if (t.side === 'bid') {
+      cell.bidVol += t.qty;
+      delta -= t.qty;
+    } else {
+      cell.askVol += t.qty;
+      delta += t.qty;
+    }
     minDelta = Math.min(minDelta, delta);
     maxDelta = Math.max(maxDelta, delta);
   }
@@ -115,12 +126,20 @@ export function computeFootprint(
 export function addTickVolume(ticks: Map<number, [number, number]>, trade: ClassifiedTrade, tickSize: number): void {
   const key = Math.round(trade.price / tickSize);
   let at = ticks.get(key);
-  if (at === undefined) { at = [0, 0]; ticks.set(key, at); }
+  if (at === undefined) {
+    at = [0, 0];
+    ticks.set(key, at);
+  }
   at[trade.side === 'bid' ? 0 : 1] += trade.qty;
 }
 
 /** Internal: bid and ask volume of every print at the bar's high and low ticks. */
-export function auctionAt(ticks: ReadonlyMap<number, [number, number]>, high: number, low: number, tickSize: number): NonNullable<FootprintBar['auction']> {
+export function auctionAt(
+  ticks: ReadonlyMap<number, [number, number]>,
+  high: number,
+  low: number,
+  tickSize: number,
+): NonNullable<FootprintBar['auction']> {
   const top = ticks.get(Math.round(high / tickSize)) ?? [0, 0];
   const bottom = ticks.get(Math.round(low / tickSize)) ?? [0, 0];
   return { highBid: top[0], highAsk: top[1], lowBid: bottom[0], lowAsk: bottom[1] };
@@ -215,7 +234,10 @@ export function diagonalImbalances(cells: readonly FootprintCell[], ratio = 3, r
 export function cumulativeDelta(bars: readonly FootprintBar[]): number[] {
   const out: number[] = [];
   let acc = 0;
-  for (const b of bars) { acc += b.delta; out.push(acc); }
+  for (const b of bars) {
+    acc += b.delta;
+    out.push(acc);
+  }
   return out;
 }
 
@@ -241,10 +263,15 @@ export function stackedImbalances(cells: readonly FootprintCell[], ratio = 3, mi
       run = undefined;
     };
     for (const cell of sorted) {
-      if (!prices.has(cell.price)) { finish(); continue; }
+      if (!prices.has(cell.price)) {
+        finish();
+        continue;
+      }
       if (run && !adjacent(run.endPrice, cell.price, row)) finish();
-      if (run) { run.endPrice = cell.price; run.count++; }
-      else run = { startPrice: cell.price, endPrice: cell.price, side, count: 1 };
+      if (run) {
+        run.endPrice = cell.price;
+        run.count++;
+      } else run = { startPrice: cell.price, endPrice: cell.price, side, count: 1 };
     }
     finish();
   }

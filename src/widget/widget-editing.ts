@@ -61,7 +61,16 @@ export interface WidgetEditingOptions {
 }
 
 /** The keys above, which the shell keeps out of the chart's options. */
-export const EDITING_OPTION_KEYS = ['contextMenuArrange', 'editTextOnPlace', 'clickSelectedEditsText', 'drawing', 'doubleClickOpensProperties', 'rightClickCancelsPlacement', 'colorPicker', 'drawingProperties'] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
+export const EDITING_OPTION_KEYS = [
+  'contextMenuArrange',
+  'editTextOnPlace',
+  'clickSelectedEditsText',
+  'drawing',
+  'doubleClickOpensProperties',
+  'rightClickCancelsPlacement',
+  'colorPicker',
+  'drawingProperties',
+] as const satisfies ReadonlyArray<keyof WidgetEditingOptions>;
 
 /** What the widget builds its drawing controller with: the host's options, without a clipboard port. */
 export function drawingOptions(options: WidgetEditingOptions): DrawingControllerOptions {
@@ -77,23 +86,31 @@ export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions)
   setDrawingPropertiesLayout(ctx, options.drawingProperties);
   const onPlace = options.editTextOnPlace;
   if (onPlace !== undefined && onPlace !== false) {
-    const emptyCommit = onPlace === true ? 'keep' : onPlace.emptyCommit ?? 'keep';
-    offs.push(ctx.chart.on('draw:add', (payload) => {
-      const { drawing, placed } = payload as DrawingEvent;
-      if (placed !== true || !isTextContent(drawing)) return;
-      // After the click that placed it has run its course: the controller
-      // selects the drawing and hands the pointer back once `add` returns.
-      queueMicrotask(() => {
-        if (ctx.chart.isDestroyed || ctx.draw.get(drawing.id) === undefined) return;
-        mountTextEditor(ctx, undefined, { id: drawing.id, startEmpty: true, placeholder: widgetText(ctx, 'Add text'), emptyCommit });
-      });
-    }));
+    const emptyCommit = onPlace === true ? 'keep' : (onPlace.emptyCommit ?? 'keep');
+    offs.push(
+      ctx.chart.on('draw:add', (payload) => {
+        const { drawing, placed } = payload as DrawingEvent;
+        if (placed !== true || !isTextContent(drawing)) return;
+        // After the click that placed it has run its course: the controller
+        // selects the drawing and hands the pointer back once `add` returns.
+        queueMicrotask(() => {
+          if (ctx.chart.isDestroyed || ctx.draw.get(drawing.id) === undefined) return;
+          mountTextEditor(ctx, undefined, { id: drawing.id, startEmpty: true, placeholder: widgetText(ctx, 'Add text'), emptyCommit });
+        });
+      }),
+    );
   }
   if (options.clickSelectedEditsText === true) offs.push(...editOnSecondClick(ctx));
   if (options.doubleClickOpensProperties === true) {
-    offs.push(ctx.chart.on('drawing:dblclick', ({ id }) => { if (id !== null && ctx.draw.get(id) !== undefined) mountDrawingProperties(ctx, undefined, { ids: [id] }); }));
+    offs.push(
+      ctx.chart.on('drawing:dblclick', ({ id }) => {
+        if (id !== null && ctx.draw.get(id) !== undefined) mountDrawingProperties(ctx, undefined, { ids: [id] });
+      }),
+    );
   }
-  return () => { for (const off of offs.splice(0)) off(); };
+  return () => {
+    for (const off of offs.splice(0)) off();
+  };
 }
 
 /**
@@ -106,7 +123,12 @@ export function attachEditing(ctx: WidgetContext, options: WidgetEditingOptions)
 function editOnSecondClick(ctx: WidgetContext): Array<() => void> {
   let selecting = false;
   return [
-    ctx.chart.on('drawing:select', () => { selecting = true; queueMicrotask(() => { selecting = false; }); }),
+    ctx.chart.on('drawing:select', () => {
+      selecting = true;
+      queueMicrotask(() => {
+        selecting = false;
+      });
+    }),
     ctx.chart.on('click', (payload) => {
       const id = readHitId((payload as { id: string | null }).id)?.id;
       const selected = selecting;

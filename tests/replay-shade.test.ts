@@ -107,7 +107,12 @@ describe('ReplayShade', () => {
     const frames: (() => void)[] = [];
     const chart = new Chart(fakeDocument().createElement('div'), {
       document: fakeDocument(),
-      raf: { schedule: (cb) => { frames.push(cb); return frames.length; } },
+      raf: {
+        schedule: (cb) => {
+          frames.push(cb);
+          return frames.length;
+        },
+      },
       pixelRatio: () => 1,
       shortcuts: false,
     });

@@ -9,10 +9,12 @@ import { buildRows } from '../src/trade/dom-ladder';
 import { TickSchedule } from '../src/feed/tick-schedule';
 import type { MarketDepth } from '../src/feed/types';
 
-const prices = (from: number, count: number, tick: number): number[] =>
-  Array.from({ length: count }, (_, i) => +(from + i * tick).toFixed(4));
-const only = (side: 'bids' | 'asks', price: number): MarketDepth =>
-  ({ ltp: price, bids: side === 'bids' ? [{ price, qty: 1 }] : [], asks: side === 'asks' ? [{ price, qty: 1 }] : [] });
+const prices = (from: number, count: number, tick: number): number[] => Array.from({ length: count }, (_, i) => +(from + i * tick).toFixed(4));
+const only = (side: 'bids' | 'asks', price: number): MarketDepth => ({
+  ltp: price,
+  bids: side === 'bids' ? [{ price, qty: 1 }] : [],
+  asks: side === 'asks' ? [{ price, qty: 1 }] : [],
+});
 const rowOf = (book: MarketDepth, tick: number | TickSchedule, groupBy: number): number => buildRows(book, tick, groupBy)[0]!.price;
 
 describe('a grouped ladder never improves on the book', () => {
@@ -32,8 +34,17 @@ describe('a grouped ladder never improves on the book', () => {
   });
 
   it('puts a bid and an ask of one group on the rows either side of the spread', () => {
-    const book: MarketDepth = { ltp: 100.07, bids: [{ price: 100.05, qty: 3 }, { price: 100, qty: 2 }],
-      asks: [{ price: 100.1, qty: 4 }, { price: 100.15, qty: 5 }] };
+    const book: MarketDepth = {
+      ltp: 100.07,
+      bids: [
+        { price: 100.05, qty: 3 },
+        { price: 100, qty: 2 },
+      ],
+      asks: [
+        { price: 100.1, qty: 4 },
+        { price: 100.15, qty: 5 },
+      ],
+    };
     expect(buildRows(book, 0.05, 2)).toEqual([
       { price: 100.2, bidQty: 0, askQty: 5 },
       { price: 100.1, bidQty: 0, askQty: 4 },

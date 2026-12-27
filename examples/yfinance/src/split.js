@@ -60,9 +60,7 @@ export function initSplit(a) {
   app.restoreSecondary = restoreSecondaryLayout;
   app.loadSecondary = loadPane2;
   app.rebuildSecondary = buildChart2;
-  app.linkGroup = createLinkGroup
-    ? createLinkGroup({ crosshair: true, viewport: true, symbol: false, whenMissing: 'nearest' })
-    : null;
+  app.linkGroup = createLinkGroup ? createLinkGroup({ crosshair: true, viewport: true, symbol: false, whenMissing: 'nearest' }) : null;
 
   /* Drag the divider. Percent rather than pixels, so the split survives a
      window resize as a proportion instead of pinning one side. */
@@ -94,19 +92,23 @@ export function initSplit(a) {
 export const isSplit = () => app.chart2 !== null;
 
 /** Raw feed bars are needed to roll back a transformed chart without folding twice. */
-export const secondaryRawBars = () => bars2.map(bar => ({ ...bar }));
+export const secondaryRawBars = () => bars2.map((bar) => ({ ...bar }));
 
 /** Install already prepared history; no request or animation frame is awaited here. */
 export function installSecondaryWorkspace(saved, bars) {
   closeSplit();
   if (!saved) return;
-  app.p2 = { ...saved.request, chartType: saved.chartType || 'candlestick', transforms: savedTransforms(saved) || {},
+  app.p2 = {
+    ...saved.request,
+    chartType: saved.chartType || 'candlestick',
+    transforms: savedTransforms(saved) || {},
     legendIconSize: normalizeLegendIconSize(saved.legendIconSize),
-    timezone: saved.state?.timezone || app.chartTimezone };
+    timezone: saved.state?.timezone || app.chartTimezone,
+  };
   el('pane2').style.flexBasis = (saved.width ?? 50) + '%';
   el('pane2').hidden = false;
   el('splitbar').hidden = false;
-  bars2 = bars.map(bar => ({ ...bar }));
+  bars2 = bars.map((bar) => ({ ...bar }));
   applyVolumeSettings(2, saved.volumeSettings || { 'volume.visible': saved.volume !== false });
   restoreComparisons(saved, 2);
   buildChart2({ state: saved.state });
@@ -126,10 +128,11 @@ export function joinLink() {
       appearance: appearanceAdapter(app.chart, 1),
       symbol: app.req.symbol,
       interval: app.req.interval,
-      onInterval: interval => {
+      onInterval: (interval) => {
         if (!referenceSupports(interval, app.req.symbol)) return false;
         if (el('interval').value === interval) return;
-        ensureIntervalOption(interval); el('interval').value = interval;
+        ensureIntervalOption(interval);
+        el('interval').value = interval;
         el('period').value = clampPeriod(interval, el('period').value);
         app.load();
       },
@@ -147,7 +150,7 @@ export function joinLink() {
       appearance: appearanceAdapter(app.chart2, 2),
       symbol: app.p2.symbol,
       interval: app.p2.interval,
-      onInterval: interval => {
+      onInterval: (interval) => {
         if (!referenceSupports(interval, app.p2.symbol)) return false;
         if (app.p2.interval === interval) return;
         app.p2.interval = interval;
@@ -165,20 +168,23 @@ export function joinLink() {
 }
 
 // Qualified feed tickers are unique within this host's data namespace.
-export const drawingLinkContext = request => ({ symbol: request.symbol, exchange: 'YFINANCE' });
-const drawingContextReader = chart => () => drawingLinkContext(chart.getDataContext() || {});
+export const drawingLinkContext = (request) => ({ symbol: request.symbol, exchange: 'YFINANCE' });
+const drawingContextReader = (chart) => () => drawingLinkContext(chart.getDataContext() || {});
 
 // A linked change is the other chart's step, taken back on its timeline and
 // sent here again; on this chart's own timeline it is never a step.
 function appearanceAdapter(chart, pane) {
   return {
     read: () => engine.readChartSettings(chart),
-    apply: values => withoutHistory(pane, () => engine.applyChartSettings(chart, values)),
+    apply: (values) => withoutHistory(pane, () => engine.applyChartSettings(chart, values)),
   };
 }
 
 export async function openSplit() {
-  if (!app.linkGroup) { el('status').textContent = 'this dist/ has no chart linking'; return; }
+  if (!app.linkGroup) {
+    el('status').textContent = 'this dist/ has no chart linking';
+    return;
+  }
   if (isSplit()) return;
   el('pane2').hidden = false;
   el('splitbar').hidden = false;
@@ -199,14 +205,25 @@ export function closeSplit() {
     detachInspection(app, 2);
     detachAlerts(app, 2);
     if (app.linkGroup) app.linkGroup.remove(app.chart2);
-    if (app.instrumentDrawings2) { app.instrumentDrawings2.destroy(); app.instrumentDrawings2 = null; }
-    if (app.draw2) { app.draw2.destroy(); app.draw2 = null; }
-    app.offCanvasTips2?.(); app.offCanvasTips2 = null;
+    if (app.instrumentDrawings2) {
+      app.instrumentDrawings2.destroy();
+      app.instrumentDrawings2 = null;
+    }
+    if (app.draw2) {
+      app.draw2.destroy();
+      app.draw2 = null;
+    }
+    app.offCanvasTips2?.();
+    app.offCanvasTips2 = null;
     app.chart2.destroy();
     // A split opened again is a new second chart, with nothing to take back yet.
     historyFor(2)?.clear();
-    app.chart2 = null; price2 = null; app.volume2 = null;
-    app.symbolLegend2 = null; app.volLegend2 = null; app.volumeMA2 = null;
+    app.chart2 = null;
+    price2 = null;
+    app.volume2 = null;
+    app.symbolLegend2 = null;
+    app.volLegend2 = null;
+    app.volumeMA2 = null;
     app.volumeReadings2 = null;
     app.comparisons2 = [];
     app.cmpBaseMode2 = null;
@@ -228,33 +245,48 @@ export async function restoreSecondaryLayout(saved, selected = 1) {
     closeSplit();
     if (!saved) return true;
     const req = saved.request;
-    if (!req || !['symbol', 'interval', 'period'].every(key => typeof req[key] === 'string' && req[key].length > 0 && req[key].length <= 256)) {
+    if (!req || !['symbol', 'interval', 'period'].every((key) => typeof req[key] === 'string' && req[key].length > 0 && req[key].length <= 256)) {
       throw new Error('The second chart has invalid instrument settings');
     }
     const chartType = saved.chartType || 'candlestick';
     const transforms = savedTransforms(saved);
-    if (!CHART_TYPES.some(type => type.v === chartType) || transforms === null) {
+    if (!CHART_TYPES.some((type) => type.v === chartType) || transforms === null) {
       throw new Error('The second chart has invalid chart type settings');
     }
     if (req.session !== undefined && !['regular', 'extended'].includes(req.session)) {
       throw new Error('The second chart has an invalid session');
     }
-    app.p2 = { symbol: req.symbol, interval: req.interval, period: req.period, chartType, transforms,
+    app.p2 = {
+      symbol: req.symbol,
+      interval: req.interval,
+      period: req.period,
+      chartType,
+      transforms,
       ...(req.session === 'extended' ? { session: 'extended' } : {}),
       legendIconSize: normalizeLegendIconSize(saved.legendIconSize),
-      timezone: saved.state?.timezone || app.chartTimezone };
+      timezone: saved.state?.timezone || app.chartTimezone,
+    };
     app.inspectionState2 = saved.inspection || { panel: null, width: 300 };
     if (Number.isFinite(saved.width)) el('pane2').style.flexBasis = Math.max(18, Math.min(78, saved.width)) + '%';
-    const legacyVisible = saved.state?.series?.find(series => series.type === 'histogram')?.style?.visible !== false;
+    const legacyVisible = saved.state?.series?.find((series) => series.type === 'histogram')?.style?.visible !== false;
     applyVolumeSettings(2, volumeValues(saved.volumeSettings || { 'volume.visible': legacyVisible }));
     restoreComparisons(saved, 2);
     const loaded = await openSplit();
     const restoredChart = app.chart2;
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    if (revision !== restoreRevision || !loaded || !restoredChart || app.chart2 !== restoredChart
-      || !['symbol', 'interval', 'period'].every(key => app.p2[key] === req[key]) || sessionOf(app.p2) !== sessionOf(req)) return false;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (
+      revision !== restoreRevision ||
+      !loaded ||
+      !restoredChart ||
+      app.chart2 !== restoredChart ||
+      !['symbol', 'interval', 'period'].every((key) => app.p2[key] === req[key]) ||
+      sessionOf(app.p2) !== sessionOf(req)
+    )
+      return false;
     let report;
-    withoutViewportSync(() => { report = app.chart2.restoreState(saved.state); });
+    withoutViewportSync(() => {
+      report = app.chart2.restoreState(saved.state);
+    });
     if (!report.applied) throw new Error('The second chart layout could not be restored');
     restorePrimaryStyle(app.chart2, saved.state);
     refreshVolume(2);
@@ -266,7 +298,10 @@ export async function restoreSecondaryLayout(saved, selected = 1) {
     if (revision === restoreRevision) toast('error', error.message || 'The second chart could not be restored');
     return false;
   } finally {
-    if (revision === restoreRevision) { app.restoringSecondary = false; autosave(); }
+    if (revision === restoreRevision) {
+      app.restoringSecondary = false;
+      autosave();
+    }
   }
 }
 
@@ -278,9 +313,18 @@ export function buildChart2({ keepView = true, typeChanged = false, state } = {}
   detachInspection(app, 2);
   detachAlerts(app, 2);
   const dataContext = referenceDataContext(app.p2, app.chart2?.getDataContext());
-  if (app.instrumentDrawings2) { app.instrumentDrawings2.destroy(); app.instrumentDrawings2 = null; }
-  if (app.chart2) { if (app.linkGroup) app.linkGroup.remove(app.chart2); app.chart2.destroy(); }
-  if (app.draw2) { app.draw2.destroy(); app.draw2 = null; }
+  if (app.instrumentDrawings2) {
+    app.instrumentDrawings2.destroy();
+    app.instrumentDrawings2 = null;
+  }
+  if (app.chart2) {
+    if (app.linkGroup) app.linkGroup.remove(app.chart2);
+    app.chart2.destroy();
+  }
+  if (app.draw2) {
+    app.draw2.destroy();
+    app.draw2 = null;
+  }
   el('chart2').innerHTML = '';
   app.chart2 = createChart(el('chart2'), {
     theme: chartTheme(),
@@ -300,15 +344,19 @@ export function buildChart2({ keepView = true, typeChanged = false, state } = {}
   app.p2.timezone = app.chart2.timezone();
   app.chart2.setDataContext(dataContext);
   attachReferenceTimeframes(app.chart2, app.timeframes.provider);
-  app.symbolLegend2 = new PaneLegend({ id: 'symbol', title: app.p2.symbol, row: 0, actions: [],
-    status: () => symbolStatus({ symbol: app.p2.symbol, bars: app.chart2.primaryBars(), timezone: app.chart2.timezone(), session: sessionOf(app.p2) }),
+  app.symbolLegend2 = new PaneLegend({
+    id: 'symbol',
+    title: app.p2.symbol,
+    row: 0,
+    actions: [],
+    status: () =>
+      symbolStatus({ symbol: app.p2.symbol, bars: app.chart2.primaryBars(), timezone: app.chart2.timezone(), session: sessionOf(app.p2) }),
   });
   app.chart2.addPrimitive(app.symbolLegend2);
   const chartType = app.p2.chartType || 'candlestick';
   // The chart applies the transform to the raw bars, as on the main chart.
   const { type, transform } = chartTypeSeries(chartType, app.p2.transforms);
-  const style = type === 'baseline'
-    ? { baseValue: bars2.reduce((sum, bar) => sum + bar.close, 0) / (bars2.length || 1) } : {};
+  const style = type === 'baseline' ? { baseValue: bars2.reduce((sum, bar) => sum + bar.close, 0) / (bars2.length || 1) } : {};
   price2 = app.chart2.addSeries(type, { style, ...(transform ? { transform } : {}) });
   price2.setData(bars2);
   // The second chart's own venue hours, as on the main chart.
@@ -328,7 +376,10 @@ export function buildChart2({ keepView = true, typeChanged = false, state } = {}
   app.draw2 = new DrawingController(app.chart2, { magnet: magnetMode(), stayInDrawingMode: stayMode(), clipboard: clipboardPort });
   observeMobileControls(app.chart2, app.draw2);
   attachAlerts(app, 2);
-  app.chart2.on('contextmenu', event => { event.preventDefault(); openContextMenu(event, 2); });
+  app.chart2.on('contextmenu', (event) => {
+    event.preventDefault();
+    openContextMenu(event, 2);
+  });
   app.chart2.on('destroy', closeMenu);
   app.chart2.on('indicatorSettings', ({ instanceId }) => openSettings(instanceId, capturePaneTarget(app, 2)));
   bindIndicatorSource(app.chart2, 2);
@@ -348,9 +399,12 @@ export function buildChart2({ keepView = true, typeChanged = false, state } = {}
     armCursor(el('chart2'), tool);
     if (app.focusPane === 2) syncMobileControls(tool);
   });
-  app.chart2.on('draw:add', () => { el('status').textContent = 'Chart 2: ' + app.draw2.drawings().length + ' drawings'; });
+  app.chart2.on('draw:add', () => {
+    el('status').textContent = 'Chart 2: ' + app.draw2.drawings().length + ' drawings';
+  });
   app.offCanvasTips2 = attachCanvasTips(app.chart2, el('chart2'), 2);
-  for (const event of ['draw:add', 'draw:remove', 'draw:update', 'indicatorAdded', 'indicatorRemoved', 'indicatorUpdated', 'paneCollapsed']) app.chart2.on(event, autosave);
+  for (const event of ['draw:add', 'draw:remove', 'draw:update', 'indicatorAdded', 'indicatorRemoved', 'indicatorUpdated', 'paneCollapsed'])
+    app.chart2.on(event, autosave);
   // No properties widget over here (it is glued to the main chart's box),
   // but the chords apply to the selected plot, so the
   // selection has to say so on this side too.
@@ -384,8 +438,8 @@ export async function loadPane2() {
   app.alerts2?.setPaused(true);
   app.p2.period = clampPeriod(app.p2.interval, app.p2.period);
   const request = { ...app.p2 };
-  const identityChanged = before?.symbol !== request.symbol || before?.interval !== request.interval
-    || before?.variant?.session !== requestVariant(request)?.session;
+  const identityChanged =
+    before?.symbol !== request.symbol || before?.interval !== request.interval || before?.variant?.session !== requestVariant(request)?.session;
   const keepView = chart.primaryBars().length > 0 && !identityChanged;
   // Clear while the old context still owns these bars; a refresh keeps its view.
   if (identityChanged) {
@@ -408,7 +462,13 @@ export async function loadPane2() {
   try {
     const variant = requestVariant(request);
     const loaded = isExpression(request.symbol)
-      ? (await fetchExpressionBars(request.symbol, request.interval, request.period, { signal: controller.signal, timezone: request.timezone, variant })).bars
+      ? (
+          await fetchExpressionBars(request.symbol, request.interval, request.period, {
+            signal: controller.signal,
+            timezone: request.timezone,
+            variant,
+          })
+        ).bars
       : await fetchBars(request.symbol, request.interval, request.period, { signal: controller.signal, timezone: request.timezone, variant });
     if (revision !== pane2LoadRevision || app.chart2 !== chart) return false;
     bars2 = loaded;
@@ -458,9 +518,16 @@ export function placePane2View() {
 
 /** Run `fn` with viewport mirroring off, then put it back as it was. */
 export function withoutViewportSync(fn) {
-  if (!app.linkGroup || !app.linkGroup.options().viewport) { fn(); return; }
+  if (!app.linkGroup || !app.linkGroup.options().viewport) {
+    fn();
+    return;
+  }
   app.linkGroup.setOptions({ viewport: false });
-  try { fn(); } finally { app.linkGroup.setOptions({ viewport: true }); }
+  try {
+    fn();
+  } finally {
+    app.linkGroup.setOptions({ viewport: true });
+  }
 }
 
 /* Kept on `p2` as well as on the node: renderPane2Bar() rebuilds the header
@@ -476,22 +543,24 @@ export function setPane2Legend(bar) {
   if (!legend) return;
   legend.setOptions({ title: nameOf(app.p2.symbol), params: intervalLabel(app.p2.interval) + ' ' + exchangeOf(app.p2.symbol) });
   setVolumeLegend(bar, 2);
-  if (!bar) { legend.setValues([]); return; }
+  if (!bar) {
+    legend.setValues([]);
+    return;
+  }
   const color = bar.close >= bar.open ? UP : DOWN;
   const bars = app.chart2.primaryBars();
-  const index = bars.findIndex(item => item.time === bar.time);
+  const index = bars.findIndex((item) => item.time === bar.time);
   const previous = index > 0 ? bars[index - 1].close : bar.open;
   const change = bar.close - previous;
   const sign = change >= 0 ? '+' : '';
-  const percent = previous ? 100 * change / previous : 0;
+  const percent = previous ? (100 * change) / previous : 0;
   legend.setValues([
     { label: 'O', text: fmt(bar.open), color, field: 'ohlc' },
     { label: 'H', text: fmt(bar.high), color, field: 'ohlc' },
     { label: 'L', text: fmt(bar.low), color, field: 'ohlc' },
     { label: 'C', text: fmt(bar.close), color, field: 'ohlc', priority: 10 },
     { text: `${sign}${fmt(change)} (${sign}${percent.toFixed(2)}%)`, color: change >= 0 ? UP : DOWN, field: 'change' },
-    ...(app.chart2.hasOpenInterest !== false && Number.isFinite(bar.oi)
-      ? [{ label: 'OI', text: fmtVol(bar.oi), color, field: 'openInterest' }] : []),
+    ...(app.chart2.hasOpenInterest !== false && Number.isFinite(bar.oi) ? [{ label: 'OI', text: fmtVol(bar.oi), color, field: 'openInterest' }] : []),
   ]);
 }
 
@@ -500,7 +569,10 @@ export function renderPane2Bar() {
   const bar = el('p2bar');
   bar.innerHTML = '';
   const select = tbtn('Chart 2', 'Select Chart 2');
-  select.addEventListener('click', () => { focusChart(2); el('chart2').focus(); });
+  select.addEventListener('click', () => {
+    focusChart(2);
+    el('chart2').focus();
+  });
   bar.appendChild(select);
 
   const note = document.createElement('span');

@@ -19,8 +19,17 @@ import type { ChartSettingsInput } from '@sstock/charts';
 import { chromeIconSvg, LINE_STYLE_OPTIONS, FONT_OPTIONS, FONT_FIELDS, type SettingsField } from '@sstock/charts/draw';
 import { DIALOG_CSS } from '../src/widget/dialogs/index';
 import {
-  controlsFromInputs, controlsFromFields, renderForm, formatNumber, placePanel, openPanel,
-  dialogFrame, tabList, button, selectionPoint, type FormControl,
+  controlsFromInputs,
+  controlsFromFields,
+  renderForm,
+  formatNumber,
+  placePanel,
+  openPanel,
+  dialogFrame,
+  tabList,
+  button,
+  selectionPoint,
+  type FormControl,
 } from '../src/widget/form';
 
 // ── a small DOM ───────────────────────────────────────────────────────────
@@ -41,9 +50,16 @@ export class FakeEvent {
     this.bubbles = init.bubbles !== false;
     Object.assign(this, init);
   }
-  preventDefault(): void { this.defaultPrevented = true; }
-  stopPropagation(): void { this._stop = true; }
-  stopImmediatePropagation(): void { this._stop = true; this._stopNow = true; }
+  preventDefault(): void {
+    this.defaultPrevented = true;
+  }
+  stopPropagation(): void {
+    this._stop = true;
+  }
+  stopImmediatePropagation(): void {
+    this._stop = true;
+    this._stopNow = true;
+  }
 }
 
 type Listener = { fn: (e: FakeEvent) => void; capture: boolean };
@@ -62,12 +78,24 @@ export class FakeNode {
   nodeType = 0;
   nodeName = '';
   _listeners = new Map<string, Listener[]>();
-  constructor(doc: FakeDocument) { this.ownerDocument = doc; }
-  get parentElement(): FakeElement | null { return this.parentNode !== null && this.parentNode.nodeType === 1 ? this.parentNode as FakeElement : null; }
-  get firstChild(): FakeNode | null { return this.childNodes[0] ?? null; }
-  get lastChild(): FakeNode | null { return this.childNodes[this.childNodes.length - 1] ?? null; }
-  get children(): FakeElement[] { return this.childNodes.filter((c) => c.nodeType === 1) as FakeElement[]; }
-  get isConnected(): boolean { return ancestorsOf(this).some((n) => n.nodeType === 9); }
+  constructor(doc: FakeDocument) {
+    this.ownerDocument = doc;
+  }
+  get parentElement(): FakeElement | null {
+    return this.parentNode !== null && this.parentNode.nodeType === 1 ? (this.parentNode as FakeElement) : null;
+  }
+  get firstChild(): FakeNode | null {
+    return this.childNodes[0] ?? null;
+  }
+  get lastChild(): FakeNode | null {
+    return this.childNodes[this.childNodes.length - 1] ?? null;
+  }
+  get children(): FakeElement[] {
+    return this.childNodes.filter((c) => c.nodeType === 1) as FakeElement[];
+  }
+  get isConnected(): boolean {
+    return ancestorsOf(this).some((n) => n.nodeType === 9);
+  }
   appendChild<T extends FakeNode>(child: T): T {
     if (child.parentNode !== null) child.parentNode.removeChild(child);
     child.parentNode = this;
@@ -81,7 +109,8 @@ export class FakeNode {
     if (child.parentNode !== null) child.parentNode.removeChild(child);
     const i = ref === null ? -1 : this.childNodes.indexOf(ref);
     child.parentNode = this;
-    if (i < 0) this.childNodes.push(child); else this.childNodes.splice(i, 0, child);
+    if (i < 0) this.childNodes.push(child);
+    else this.childNodes.splice(i, 0, child);
     return child;
   }
   replaceChild<T extends FakeNode>(next: FakeNode, old: T): T {
@@ -91,10 +120,15 @@ export class FakeNode {
   }
   removeChild<T extends FakeNode>(child: T): T {
     const i = this.childNodes.indexOf(child);
-    if (i >= 0) { this.childNodes.splice(i, 1); child.parentNode = null; }
+    if (i >= 0) {
+      this.childNodes.splice(i, 1);
+      child.parentNode = null;
+    }
     return child;
   }
-  remove(): void { if (this.parentNode !== null) this.parentNode.removeChild(this); }
+  remove(): void {
+    if (this.parentNode !== null) this.parentNode.removeChild(this);
+  }
   contains(node: FakeNode | null): boolean {
     for (let n = node; n !== null; n = n.parentNode) if (n === this) return true;
     return false;
@@ -107,7 +141,11 @@ export class FakeNode {
   removeEventListener(type: string, fn: (e: FakeEvent) => void, opts?: boolean | { capture?: boolean }): void {
     const capture = opts === true || (typeof opts === 'object' && opts.capture === true);
     const list = this._listeners.get(type);
-    if (list) this._listeners.set(type, list.filter((l) => !(l.fn === fn && l.capture === capture)));
+    if (list)
+      this._listeners.set(
+        type,
+        list.filter((l) => !(l.fn === fn && l.capture === capture)),
+      );
   }
   _run(ev: FakeEvent, capture: boolean): void {
     for (const l of (this._listeners.get(ev.type) ?? []).slice()) {
@@ -151,22 +189,43 @@ export class FakeText extends FakeNode {
     this.nodeName = '#text';
     this.nodeValue = String(text);
   }
-  get textContent(): string { return this.nodeValue; }
-  set textContent(v: string) { this.nodeValue = String(v); }
-  get outerHTML(): string { return this.nodeValue; }
+  get textContent(): string {
+    return this.nodeValue;
+  }
+  set textContent(v: string) {
+    this.nodeValue = String(v);
+  }
+  get outerHTML(): string {
+    return this.nodeValue;
+  }
 }
 
 class ClassList {
   constructor(private readonly el: FakeElement) {}
-  get _set(): Set<string> { return new Set(this.el._className.split(/\s+/).filter(Boolean)); }
-  _write(s: Set<string>): void { this.el._className = Array.from(s).join(' '); }
-  add(...c: string[]): void { const s = this._set; for (const x of c) s.add(x); this._write(s); }
-  remove(...c: string[]): void { const s = this._set; for (const x of c) s.delete(x); this._write(s); }
-  contains(c: string): boolean { return this._set.has(c); }
+  get _set(): Set<string> {
+    return new Set(this.el._className.split(/\s+/).filter(Boolean));
+  }
+  _write(s: Set<string>): void {
+    this.el._className = Array.from(s).join(' ');
+  }
+  add(...c: string[]): void {
+    const s = this._set;
+    for (const x of c) s.add(x);
+    this._write(s);
+  }
+  remove(...c: string[]): void {
+    const s = this._set;
+    for (const x of c) s.delete(x);
+    this._write(s);
+  }
+  contains(c: string): boolean {
+    return this._set.has(c);
+  }
   toggle(c: string, on?: boolean): boolean {
     const s = this._set;
     const want = on === undefined ? !s.has(c) : on;
-    if (want) s.add(c); else s.delete(c);
+    if (want) s.add(c);
+    else s.delete(c);
     this._write(s);
     return want;
   }
@@ -231,19 +290,39 @@ export class FakeElement extends FakeNode {
     this.classList = new ClassList(this);
     const style: Record<string, string> = {};
     this.style = Object.assign(style, {
-      setProperty(k: string, v: string) { style[k] = v; },
-      removeProperty(k: string) { delete style[k]; },
+      setProperty(k: string, v: string) {
+        style[k] = v;
+      },
+      removeProperty(k: string) {
+        delete style[k];
+      },
     }) as FakeElement['style'];
     if (tag === 'canvas') this.getContext = () => makeCtx().ctx;
   }
-  get id(): string { return this._attrs.get('id') ?? ''; }
-  set id(v: string) { this._attrs.set('id', String(v)); }
-  get type(): string { return this._attrs.get('type') ?? ''; }
-  set type(v: string) { this._attrs.set('type', String(v)); }
-  get tabIndex(): number { return Number(this._attrs.get('tabindex') ?? (this.tagName === 'BUTTON' || this.tagName === 'INPUT' ? 0 : -1)); }
-  set tabIndex(v: number) { this._attrs.set('tabindex', String(v)); }
-  get className(): string { return this._className; }
-  set className(v: string) { this._className = String(v); }
+  get id(): string {
+    return this._attrs.get('id') ?? '';
+  }
+  set id(v: string) {
+    this._attrs.set('id', String(v));
+  }
+  get type(): string {
+    return this._attrs.get('type') ?? '';
+  }
+  set type(v: string) {
+    this._attrs.set('type', String(v));
+  }
+  get tabIndex(): number {
+    return Number(this._attrs.get('tabindex') ?? (this.tagName === 'BUTTON' || this.tagName === 'INPUT' ? 0 : -1));
+  }
+  set tabIndex(v: number) {
+    this._attrs.set('tabindex', String(v));
+  }
+  get className(): string {
+    return this._className;
+  }
+  set className(v: string) {
+    this._className = String(v);
+  }
   get isContentEditable(): boolean {
     const v = this.getAttribute('contenteditable');
     return v !== null && v !== 'false';
@@ -254,25 +333,49 @@ export class FakeElement extends FakeNode {
     const opts = this.querySelectorAll('option') as FakeElement[];
     return opts.some((o) => o.value === this._value) ? this._value : (opts[0]?.value ?? '');
   }
-  set value(v: string) { this._value = String(v); }
-  get textContent(): string { return this.childNodes.map((c) => (c as FakeText | FakeElement).textContent).join(''); }
+  set value(v: string) {
+    this._value = String(v);
+  }
+  get textContent(): string {
+    return this.childNodes.map((c) => (c as FakeText | FakeElement).textContent).join('');
+  }
   set textContent(v: string) {
     this.childNodes = [];
     this._html = '';
     if (v !== '' && v !== null && v !== undefined) this.appendChild(this.ownerDocument.createTextNode(v));
   }
   /** Markup is kept as a string (the icons); an empty string clears the children. */
-  get innerHTML(): string { return this._html + this.childNodes.map((c) => (c as FakeElement | FakeText).outerHTML).join(''); }
-  set innerHTML(v: string) { this.childNodes = []; this._html = String(v); }
-  get outerHTML(): string { return `<${this.tagName.toLowerCase()}>${this.innerHTML}</${this.tagName.toLowerCase()}>`; }
-  setAttribute(k: string, v: string): void { if (k.startsWith('data-')) this.dataset[dataKey(k)] = String(v); else this._attrs.set(k, String(v)); }
+  get innerHTML(): string {
+    return this._html + this.childNodes.map((c) => (c as FakeElement | FakeText).outerHTML).join('');
+  }
+  set innerHTML(v: string) {
+    this.childNodes = [];
+    this._html = String(v);
+  }
+  get outerHTML(): string {
+    return `<${this.tagName.toLowerCase()}>${this.innerHTML}</${this.tagName.toLowerCase()}>`;
+  }
+  setAttribute(k: string, v: string): void {
+    if (k.startsWith('data-')) this.dataset[dataKey(k)] = String(v);
+    else this._attrs.set(k, String(v));
+  }
   getAttribute(k: string): string | null {
-    if (k.startsWith('data-')) { const v = this.dataset[dataKey(k)]; return v === undefined ? null : String(v); }
+    if (k.startsWith('data-')) {
+      const v = this.dataset[dataKey(k)];
+      return v === undefined ? null : String(v);
+    }
     return this._attrs.has(k) ? (this._attrs.get(k) as string) : null;
   }
-  hasAttribute(k: string): boolean { return k.startsWith('data-') ? this.dataset[dataKey(k)] !== undefined : this._attrs.has(k); }
-  removeAttribute(k: string): void { if (k.startsWith('data-')) delete this.dataset[dataKey(k)]; else this._attrs.delete(k); }
-  matches(sel: string): boolean { return sel.split(',').some((s) => matchesSimple(this, s.trim())); }
+  hasAttribute(k: string): boolean {
+    return k.startsWith('data-') ? this.dataset[dataKey(k)] !== undefined : this._attrs.has(k);
+  }
+  removeAttribute(k: string): void {
+    if (k.startsWith('data-')) delete this.dataset[dataKey(k)];
+    else this._attrs.delete(k);
+  }
+  matches(sel: string): boolean {
+    return sel.split(',').some((s) => matchesSimple(this, s.trim()));
+  }
   closest(sel: string): FakeElement | null {
     for (const n of ancestorsOf(this)) {
       if (n.nodeType !== 1) return null;
@@ -281,7 +384,11 @@ export class FakeElement extends FakeNode {
     return null;
   }
   _descendants(out: FakeElement[] = []): FakeElement[] {
-    for (const c of this.childNodes) if (c.nodeType === 1) { out.push(c as FakeElement); (c as FakeElement)._descendants(out); }
+    for (const c of this.childNodes)
+      if (c.nodeType === 1) {
+        out.push(c as FakeElement);
+        (c as FakeElement)._descendants(out);
+      }
     return out;
   }
   querySelectorAll(sel: string): FakeElement[] {
@@ -296,7 +403,9 @@ export class FakeElement extends FakeNode {
     }
     return [];
   }
-  querySelector(sel: string): FakeElement | null { return this.querySelectorAll(sel)[0] ?? null; }
+  querySelector(sel: string): FakeElement | null {
+    return this.querySelectorAll(sel)[0] ?? null;
+  }
   getBoundingClientRect(): { left: number; top: number; width: number; height: number; right: number; bottom: number } {
     if (this.rect !== null) {
       const r = { ...RECT, ...this.rect };
@@ -307,8 +416,12 @@ export class FakeElement extends FakeNode {
     const top = p.top + this.offsetTop;
     return { left, top, width: this.offsetWidth, height: this.offsetHeight, right: left + this.offsetWidth, bottom: top + this.offsetHeight };
   }
-  get offsetLeft(): number { return parseFloat(this.style.left) || 0; }
-  get offsetTop(): number { return parseFloat(this.style.top) || 0; }
+  get offsetLeft(): number {
+    return parseFloat(this.style.left) || 0;
+  }
+  get offsetTop(): number {
+    return parseFloat(this.style.top) || 0;
+  }
   focus(): void {
     const doc = this.ownerDocument;
     if (doc.activeElement === this) return;
@@ -324,7 +437,9 @@ export class FakeElement extends FakeNode {
     doc.activeElement = doc.body;
     this.fire('blur', { bubbles: false });
   }
-  click(): FakeEvent { return this.fire('click'); }
+  click(): FakeEvent {
+    return this.fire('click');
+  }
   select(): void {}
   setPointerCapture(): void {}
   releasePointerCapture(): void {}
@@ -346,12 +461,24 @@ export class FakeDocument extends FakeNode {
     this.body = this.documentElement.appendChild(new FakeElement(this, 'body'));
     this.activeElement = this.body;
   }
-  createElement(tag: string): FakeElement { return new FakeElement(this, tag); }
-  createTextNode(t: string): FakeText { return new FakeText(this, t); }
-  createRange(): { selectNodeContents(): void; collapse(): void } { return { selectNodeContents() {}, collapse() {} }; }
-  getElementById(id: string): FakeElement | null { return this.documentElement.querySelector('#' + id); }
-  querySelector(sel: string): FakeElement | null { return this.documentElement.querySelector(sel); }
-  querySelectorAll(sel: string): FakeElement[] { return this.documentElement.querySelectorAll(sel); }
+  createElement(tag: string): FakeElement {
+    return new FakeElement(this, tag);
+  }
+  createTextNode(t: string): FakeText {
+    return new FakeText(this, t);
+  }
+  createRange(): { selectNodeContents(): void; collapse(): void } {
+    return { selectNodeContents() {}, collapse() {} };
+  }
+  getElementById(id: string): FakeElement | null {
+    return this.documentElement.querySelector('#' + id);
+  }
+  querySelector(sel: string): FakeElement | null {
+    return this.documentElement.querySelector(sel);
+  }
+  querySelectorAll(sel: string): FakeElement[] {
+    return this.documentElement.querySelectorAll(sel);
+  }
 }
 
 export class FakeWindow extends FakeNode {
@@ -365,7 +492,9 @@ export class FakeWindow extends FakeNode {
     this.innerHeight = height;
     this.document = doc;
   }
-  getSelection(): { removeAllRanges(): void; addRange(): void } { return { removeAllRanges() {}, addRange() {} }; }
+  getSelection(): { removeAllRanges(): void; addRange(): void } {
+    return { removeAllRanges() {}, addRange() {} };
+  }
 }
 
 export interface Dom {
@@ -411,15 +540,26 @@ suite('controlsFromInputs', () => {
     const inputs: ChartSettingsInput[] = [
       { key: 'period', type: 'number', label: 'Period', default: 14, min: 1, max: 500, step: 1, group: 'Inputs' },
       { key: 'source', type: 'source', label: 'Source', default: 'close', group: 'Inputs' },
-      { key: 'symbol.body', type: 'colorPair', label: 'Body', group: 'Candles', enabled: { key: 'symbol.bodyVisible', default: true },
-        up: { key: 'symbol.upColor', label: 'Up', default: '#0f0' }, down: { key: 'symbol.downColor', label: 'Down', default: '#f00' } },
+      {
+        key: 'symbol.body',
+        type: 'colorPair',
+        label: 'Body',
+        group: 'Candles',
+        enabled: { key: 'symbol.bodyVisible', default: true },
+        up: { key: 'symbol.upColor', label: 'Up', default: '#0f0' },
+        down: { key: 'symbol.downColor', label: 'Down', default: '#f00' },
+      },
       { key: 'flag', type: 'boolean', label: 'Flag', default: false },
     ];
     const c = controlsFromInputs(inputs);
     expect(c.map((x) => x.kind)).toEqual(['number', 'select', 'colorPair', 'boolean']);
     expect(c[0]).toMatchObject({ min: 1, max: 500, step: 1, group: 'Inputs' });
     expect(c[1].options).toBe(INDICATOR_SOURCES);
-    expect(c[2].pair).toEqual({ enabled: { key: 'symbol.bodyVisible' }, up: { key: 'symbol.upColor', label: 'Up' }, down: { key: 'symbol.downColor', label: 'Down' } });
+    expect(c[2].pair).toEqual({
+      enabled: { key: 'symbol.bodyVisible' },
+      up: { key: 'symbol.upColor', label: 'Up' },
+      down: { key: 'symbol.downColor', label: 'Down' },
+    });
   });
 });
 
@@ -437,11 +577,23 @@ suite('controlsFromFields', () => {
       { key: 't', type: 'text', label: 'T', default: '', tooltip: 'text help' },
       { key: 's', type: 'select', label: 'S', default: 'x', options: [{ label: 'X', value: 'x' }], tooltip: 'select help' },
       { key: 'src', type: 'source', label: 'Src', default: 'close', tooltip: 'source help' },
-      { key: 'p', type: 'colorPair', label: 'P', tooltip: 'pair help',
-        up: { key: 'p.u', label: 'Up', default: '#0f0' }, down: { key: 'p.d', label: 'Down', default: '#f00' } },
+      {
+        key: 'p',
+        type: 'colorPair',
+        label: 'P',
+        tooltip: 'pair help',
+        up: { key: 'p.u', label: 'Up', default: '#0f0' },
+        down: { key: 'p.d', label: 'Down', default: '#f00' },
+      },
     ];
     expect(controlsFromInputs(inputs).map((c) => c.tooltip)).toEqual([
-      'number help', 'boolean help', 'colour help', 'text help', 'select help', 'source help', 'pair help',
+      'number help',
+      'boolean help',
+      'colour help',
+      'text help',
+      'select help',
+      'source help',
+      'pair help',
     ]);
   });
 
@@ -506,10 +658,17 @@ suite('the text style row', () => {
     const rows = root.querySelectorAll('.oac-row');
     expect(rows.length).toBe(1);
     expect(rows[0]!.dataset.inline).toBe('text-font');
-    expect(root.querySelectorAll('.oac-inline__item').map((i) => i.dataset.key))
-      .toEqual(['text.color', 'text.fontSize', 'text.fontFamily', 'text.bold', 'text.italic']);
+    expect(root.querySelectorAll('.oac-inline__item').map((i) => i.dataset.key)).toEqual([
+      'text.color',
+      'text.fontSize',
+      'text.fontFamily',
+      'text.bold',
+      'text.italic',
+    ]);
     // The size names itself to a screen reader only; the font keeps its words, below the swatch, size, B and I.
-    expect(DIALOG_CSS).toMatch(/\[data-inline="text-font"\] \.oac-inline__item\[data-key="text\.fontSize"\] > \.oac-inline__label \{[^}]*clip-path: inset\(50%\)/);
+    expect(DIALOG_CSS).toMatch(
+      /\[data-inline="text-font"\] \.oac-inline__item\[data-key="text\.fontSize"\] > \.oac-inline__label \{[^}]*clip-path: inset\(50%\)/,
+    );
     expect(DIALOG_CSS).toMatch(/\[data-inline="text-font"\] \.oac-inline__item\[data-key="text\.fontFamily"\] \{[^}]*order: 1;[^}]*flex-basis: 100%/);
   });
 });
@@ -518,13 +677,36 @@ suite('renderForm', () => {
   const controls: FormControl[] = [
     { key: 'a.on', kind: 'boolean', label: 'Switch', group: 'One' },
     { key: 'a.n', kind: 'number', label: 'Number', group: 'One', min: 1, max: 10, step: 0.5 },
-    { key: 'a.pair', kind: 'colorPair', label: 'Body', group: 'Two',
-      pair: { enabled: { key: 'a.pairOn' }, up: { key: 'a.up', label: 'Up' }, down: { key: 'a.down', label: 'Down' } } },
-    { key: 'a.sel', kind: 'select', label: 'Pick', group: 'Two', options: [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }] },
+    {
+      key: 'a.pair',
+      kind: 'colorPair',
+      label: 'Body',
+      group: 'Two',
+      pair: { enabled: { key: 'a.pairOn' }, up: { key: 'a.up', label: 'Up' }, down: { key: 'a.down', label: 'Down' } },
+    },
+    {
+      key: 'a.sel',
+      kind: 'select',
+      label: 'Pick',
+      group: 'Two',
+      options: [
+        { value: 'x', label: 'X' },
+        { value: 'y', label: 'Y' },
+      ],
+    },
     { key: 'a.op', kind: 'opacity', label: 'Opacity', group: 'Two' },
     { key: 'a.txt', kind: 'text', label: 'Text', group: 'Two' },
   ];
-  const values = { 'a.on': true, 'a.n': 3, 'a.pairOn': false, 'a.up': 'rgba(38,166,154,0.4)', 'a.down': '#ef5350', 'a.sel': 'y', 'a.op': 0.25, 'a.txt': 'hi' };
+  const values = {
+    'a.on': true,
+    'a.n': 3,
+    'a.pairOn': false,
+    'a.up': 'rgba(38,166,154,0.4)',
+    'a.down': '#ef5350',
+    'a.sel': 'y',
+    'a.op': 0.25,
+    'a.txt': 'hi',
+  };
 
   function mount(extra: Partial<Parameters<typeof renderForm>[2]> = {}) {
     const d = doc();
@@ -544,11 +726,15 @@ suite('renderForm', () => {
   it('renders a help mark inside the label only for a control that carries a tooltip', () => {
     const d = doc();
     const host = d.createElement('div');
-    renderForm(host, [
-      { key: 'a.n', kind: 'number', label: 'Length', tooltip: 'Bars in the window.' },
-      { key: 'a.plain', kind: 'number', label: 'Plain' },
-      { key: 'a.blank', kind: 'number', label: 'Blank', tooltip: '' },
-    ], { values: {}, idPrefix: 't', onChange: () => {} });
+    renderForm(
+      host,
+      [
+        { key: 'a.n', kind: 'number', label: 'Length', tooltip: 'Bars in the window.' },
+        { key: 'a.plain', kind: 'number', label: 'Plain' },
+        { key: 'a.blank', kind: 'number', label: 'Blank', tooltip: '' },
+      ],
+      { values: {}, idPrefix: 't', onChange: () => {} },
+    );
     const rows = (host as unknown as FakeElement).querySelectorAll('.oac-row');
     expect(rows.length).toBe(3);
 
@@ -572,11 +758,20 @@ suite('renderForm', () => {
   it('marks a paired-colour row and a boolean row too, not only the plain shape', () => {
     const d = doc();
     const host = d.createElement('div');
-    renderForm(host, [
-      { key: 'a.on', kind: 'boolean', label: 'Show', tooltip: 'Draw the band.' },
-      { key: 'a.pair', kind: 'colorPair', label: 'Body', tooltip: 'Up and down colours.',
-        pair: { up: { key: 'a.up', label: 'Up' }, down: { key: 'a.down', label: 'Down' } } },
-    ], { values: {}, idPrefix: 't', onChange: () => {} });
+    renderForm(
+      host,
+      [
+        { key: 'a.on', kind: 'boolean', label: 'Show', tooltip: 'Draw the band.' },
+        {
+          key: 'a.pair',
+          kind: 'colorPair',
+          label: 'Body',
+          tooltip: 'Up and down colours.',
+          pair: { up: { key: 'a.up', label: 'Up' }, down: { key: 'a.down', label: 'Down' } },
+        },
+      ],
+      { values: {}, idPrefix: 't', onChange: () => {} },
+    );
     const rows = (host as unknown as FakeElement).querySelectorAll('.oac-row');
     expect(rows[0].querySelector('.oac-help')!.title).toBe('Draw the band.');
     expect(rows[0].querySelector('input')!.getAttribute('aria-description')).toBe('Draw the band.');
@@ -609,7 +804,7 @@ suite('renderForm', () => {
     const pair = rows[2];
     expect(pair.querySelectorAll('input[type="color"]').length).toBe(2);
     const [up, down] = pair.querySelectorAll('input[type="color"]');
-    expect(up.value).toBe('#26a69a');   // rgba folded to hex for the picker
+    expect(up.value).toBe('#26a69a'); // rgba folded to hex for the picker
     expect(down.value).toBe('#ef5350');
     expect(up.title).toBe('Up');
     expect(down.title).toBe('Down');
@@ -692,17 +887,29 @@ suite('renderForm', () => {
     expect(txt.value).toBe('typing');
     expect((host.querySelector('#t-a-n') as FakeElement).value).toBe('7');
     expect((host.querySelector('input[type="range"]') as FakeElement).value).toBe('50');
-    expect(form.values()).toMatchObject({ 'a.on': true, 'a.n': 7, 'a.pairOn': false, 'a.up': 'rgba(38,166,154,0.4)', 'a.sel': 'y', 'a.op': 0.5, 'a.txt': 'typing' });
+    expect(form.values()).toMatchObject({
+      'a.on': true,
+      'a.n': 7,
+      'a.pairOn': false,
+      'a.up': 'rgba(38,166,154,0.4)',
+      'a.sel': 'y',
+      'a.op': 0.5,
+      'a.txt': 'typing',
+    });
     expect(form.focusFirst()).toBe(true);
   });
 
   it('hands a custom row to the dialog and drops it when the dialog declines', () => {
     const d = doc();
     const host = d.createElement('div');
-    renderForm(host, [
-      { key: 'style.levels', kind: 'custom', label: 'Levels', custom: 'levels' },
-      { key: 'x.skip', kind: 'custom', label: 'Skip', custom: 'skip' },
-    ], { values: {}, idPrefix: 'c', onChange: () => {}, custom: (c) => (c.custom === 'levels' ? d.createElement('button') : null) });
+    renderForm(
+      host,
+      [
+        { key: 'style.levels', kind: 'custom', label: 'Levels', custom: 'levels' },
+        { key: 'x.skip', kind: 'custom', label: 'Skip', custom: 'skip' },
+      ],
+      { values: {}, idPrefix: 'c', onChange: () => {}, custom: (c) => (c.custom === 'levels' ? d.createElement('button') : null) },
+    );
     const rows = (host as unknown as FakeElement).querySelectorAll('.oac-row');
     expect(rows.length).toBe(1);
     expect(rows[0].querySelector('button')).not.toBeNull();
@@ -721,7 +928,12 @@ suite('furniture', () => {
   it('builds the frame in the standard places and closes from the top-right control', () => {
     const d = doc();
     let closed = 0;
-    const f = dialogFrame(d, { title: 'Chart settings', onClose: () => { closed++; } });
+    const f = dialogFrame(d, {
+      title: 'Chart settings',
+      onClose: () => {
+        closed++;
+      },
+    });
     const card = f.el as unknown as FakeElement;
     expect(card.getAttribute('role')).toBe('dialog');
     expect(card.classList.contains('oac-panel')).toBe(true);
@@ -750,7 +962,16 @@ suite('furniture', () => {
   it('draws tabs with glyphs and moves the selection with the arrow keys', () => {
     const d = doc();
     const picked: string[] = [];
-    const list = tabList(d, [{ id: 'a', label: 'A', icon: 'settings' }, { id: 'b', label: 'B' }], 'a', 'rail', (id) => picked.push(id));
+    const list = tabList(
+      d,
+      [
+        { id: 'a', label: 'A', icon: 'settings' },
+        { id: 'b', label: 'B' },
+      ],
+      'a',
+      'rail',
+      (id) => picked.push(id),
+    );
     const nav = list.el as unknown as FakeElement;
     (d.body as unknown as FakeElement).appendChild(nav);
     const tabs = nav.querySelectorAll('[role="tab"]');
@@ -775,10 +996,21 @@ suite('furniture', () => {
   it('labels an icon-only button for assistive technology and stops its click at the button', () => {
     const d = doc();
     let hits = 0;
-    const b = button(d, { label: 'Delete', icon: 'trash', iconOnly: true, chord: 'Del', variant: 'danger', onClick: () => { hits++; } }) as unknown as FakeElement;
+    const b = button(d, {
+      label: 'Delete',
+      icon: 'trash',
+      iconOnly: true,
+      chord: 'Del',
+      variant: 'danger',
+      onClick: () => {
+        hits++;
+      },
+    }) as unknown as FakeElement;
     const host = d.createElement('div') as unknown as FakeElement;
     let bubbled = 0;
-    host.addEventListener('click', () => { bubbled++; });
+    host.addEventListener('click', () => {
+      bubbled++;
+    });
     host.appendChild(b);
     expect(b.getAttribute('aria-label')).toBe('Delete');
     expect(b.title).toBe('Delete (Del)');
@@ -825,7 +1057,15 @@ suite('placement', () => {
       priceToCoordinate: (p: number) => 600 - p,
       panes: () => [{ element: { parentElement: asEl(chartEl) } as unknown as HTMLElement }],
     };
-    const p = selectionPoint(asEl(root), chart, [{ paneIndex: 0, points: [{ time: 1000, price: 100 }, { time: 3000, price: 300 }] }]);
+    const p = selectionPoint(asEl(root), chart, [
+      {
+        paneIndex: 0,
+        points: [
+          { time: 1000, price: 100 },
+          { time: 3000, price: 300 },
+        ],
+      },
+    ]);
     expect(p).toEqual({ x: 42 + 100, y: 40 + 500 + 12 });
     expect(selectionPoint(asEl(root), chart, [])).toEqual({ x: 102, y: 100 });
   });
@@ -840,7 +1080,10 @@ suite('openPanel', () => {
       openOverlay: (_el: HTMLElement, opts?: { onClose?: () => void }) => {
         calls.push('open');
         onClose = opts?.onClose;
-        return () => { calls.push('closer'); onClose?.(); };
+        return () => {
+          calls.push('closer');
+          onClose?.();
+        };
       },
       shellClose: () => onClose?.(),
     };
@@ -851,7 +1094,9 @@ suite('openPanel', () => {
     const h = host();
     let dismissed = 0;
     const panel = d.createElement('div');
-    const s = openPanel(h, panel, {}, () => { dismissed++; });
+    const s = openPanel(h, panel, {}, () => {
+      dismissed++;
+    });
     expect(s.isOpen()).toBe(true);
     s.close();
     s.close();
@@ -865,7 +1110,10 @@ suite('openPanel', () => {
     const h = host();
     let dismissed = 0;
     const panel = d.createElement('div');
-    const s = openPanel(h, panel, {}, () => { dismissed++; s.close(); });
+    const s = openPanel(h, panel, {}, () => {
+      dismissed++;
+      s.close();
+    });
     h.shellClose();
     expect(dismissed).toBe(1);
     expect(h.calls).toEqual(['open']);

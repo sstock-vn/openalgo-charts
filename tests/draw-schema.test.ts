@@ -13,37 +13,65 @@ import { BUILTIN_DRAWING_TOOLS, RECTANGLE, registerBuiltinDrawingTools } from '.
 import { TEXT } from '../src/draw/annotation-tools';
 import { registeredDrawingTools, drawingSettingsSchema } from '../src/draw/registry';
 import {
-  LINE_FIELDS, FILL_FIELDS, TEXT_FIELDS, LEVEL_FIELDS, EXTEND_FIELDS, FONT_FIELDS,
-  SHAPE_TEXT_FIELDS, PLATE_TEXT_FIELDS, COLOR_FIELD,
-  composeSettings, readDrawingSetting, readDrawingSettings, applyDrawingSettings, coerceSettingValue,
-  type SettingsField, type SettingsSchema,
+  LINE_FIELDS,
+  FILL_FIELDS,
+  TEXT_FIELDS,
+  LEVEL_FIELDS,
+  EXTEND_FIELDS,
+  FONT_FIELDS,
+  SHAPE_TEXT_FIELDS,
+  PLATE_TEXT_FIELDS,
+  COLOR_FIELD,
+  composeSettings,
+  readDrawingSetting,
+  readDrawingSettings,
+  applyDrawingSettings,
+  coerceSettingValue,
+  type SettingsField,
+  type SettingsSchema,
 } from '../src/draw/schema';
 import { RecordingContext } from './helpers/fake-ctx';
 import { darkTheme } from '../src/theme';
 import { projectAnchors } from '../src/draw/layer';
 import type { Drawing, DrawingPoint, DrawingTool, DrawContext, FibLevel } from '../src/draw/types';
 
-beforeAll(() => { registerBuiltinDrawingTools(); });
+beforeAll(() => {
+  registerBuiltinDrawingTools();
+});
 
 // ── fixtures ──────────────────────────────────────────────────────────────
 
 const RC = {
-  plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60,
+  plotWidth: 800,
+  plotHeight: 400,
+  dpr: 1,
+  priceAxisWidth: 60,
   theme: { ...darkTheme, background: '#0d0e12', lineColor: '#4f8cff' },
   priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
   timeScale: { indexToX: (i: number) => i },
   dataLayer: { timeToIndexFloat: (t: number) => t / 6 },
-  bars: () => Array.from({ length: 60 }, (_, i) => ({
-    time: i * 60, open: 100 + i, high: 130 + i, low: 90 + i,
-    close: 110 + i + (i % 3) * 7, volume: 100 + i,
-  })),
+  bars: () =>
+    Array.from({ length: 60 }, (_, i) => ({
+      time: i * 60,
+      open: 100 + i,
+      high: 130 + i,
+      low: 90 + i,
+      close: 110 + i + (i % 3) * 7,
+      volume: 100 + i,
+    })),
 };
 
 // Away from the left edge, so "extend left" has somewhere to extend to.
 const ANCHORS: DrawingPoint[] = [
-  { time: 300, price: 100 }, { time: 900, price: 300 }, { time: 1500, price: 200 },
-  { time: 1800, price: 260 }, { time: 2100, price: 150 }, { time: 2400, price: 280 },
-  { time: 2700, price: 220 }, { time: 3000, price: 240 }, { time: 3300, price: 120 },
+  { time: 300, price: 100 },
+  { time: 900, price: 300 },
+  { time: 1500, price: 200 },
+  { time: 1800, price: 260 },
+  { time: 2100, price: 150 },
+  { time: 2400, price: 280 },
+  { time: 2700, price: 220 },
+  { time: 3000, price: 240 },
+  { time: 3300, price: 120 },
 ];
 
 /** A drawing the way the controller would create it: defaults, then `expand`. */
@@ -51,7 +79,11 @@ function defaultDrawing(tool: DrawingTool): Drawing {
   const clicked = ANCHORS.slice(0, tool.points === 0 ? 3 : tool.points);
   const points = tool.expand === undefined ? clicked : tool.expand(clicked, { barSeconds: 60, visibleBars: 100 });
   const d: Drawing = {
-    id: 'd', tool: tool.id, paneIndex: 0, zIndex: 0, points,
+    id: 'd',
+    tool: tool.id,
+    paneIndex: 0,
+    zIndex: 0,
+    points,
     style: { ...tool.defaultStyle },
   };
   if (tool.defaultText !== undefined) d.text = { ...tool.defaultText };
@@ -68,17 +100,31 @@ function defaultDrawing(tool: DrawingTool): Drawing {
  */
 class AlphaRecordingContext extends RecordingContext {
   public globalAlpha = 1;
-  public override fill(): void { super.fill(); this.tag(); }
-  public override fillRect(x: number, y: number, w: number, h: number): void { super.fillRect(x, y, w, h); this.tag(); }
-  public override stroke(): void { super.stroke(); this.tag(); }
+  public override fill(): void {
+    super.fill();
+    this.tag();
+  }
+  public override fillRect(x: number, y: number, w: number, h: number): void {
+    super.fillRect(x, y, w, h);
+    this.tag();
+  }
+  public override stroke(): void {
+    super.stroke();
+    this.tag();
+  }
   public override strokeRect(x: number, y: number, w: number, h: number): void {
     super.strokeRect(x, y, w, h);
     // The shared recorder keeps a stroke's width but not a strokeRect's.
     this.ops[this.ops.length - 1].lineWidth = this.lineWidth;
     this.tag();
   }
-  public override fillText(t: string, x: number, y: number): void { super.fillText(t, x, y); this.tag(); }
-  private tag(): void { this.ops[this.ops.length - 1].args.push(this.globalAlpha); }
+  public override fillText(t: string, x: number, y: number): void {
+    super.fillText(t, x, y);
+    this.tag();
+  }
+  private tag(): void {
+    this.ops[this.ops.length - 1].args.push(this.globalAlpha);
+  }
 }
 
 function paint(tool: DrawingTool, d: Drawing): string {
@@ -103,7 +149,10 @@ const withPatch = (d: Drawing, patch: Record<string, unknown>): Drawing => ({ ..
 // Long enough to wrap inside the widest shape in the fixture (a circle whose
 // radius is the whole leg), at the recorder's six px per character.
 const LONG = 'the quick brown fox jumps over the lazy dog again and again and again, and then once more for luck, and again after that';
-const ALT_LEVELS: FibLevel[] = [{ ratio: 0.3, color: '#101010' }, { ratio: 0.9, color: '#202020', label: 'NINE' }];
+const ALT_LEVELS: FibLevel[] = [
+  { ratio: 0.3, color: '#101010' },
+  { ratio: 0.9, color: '#202020', label: 'NINE' },
+];
 
 /**
  * What else must be on for a field to have any effect: a fill colour needs the
@@ -123,34 +172,50 @@ function companions(path: string): Record<string, unknown> {
 /** Two values of a field that must paint differently. */
 function variants(field: SettingsField, current: unknown): [unknown, unknown] {
   switch (field.kind) {
-    case 'boolean': return [true, false];
+    case 'boolean':
+      return [true, false];
     case 'select':
     case 'lineStyle': {
       const opts = field.options ?? [];
       return [opts[0].value, opts[opts.length - 1].value];
     }
-    case 'color': return [current, current === '#123456' ? '#654321' : '#123456'];
-    case 'number': return [current, typeof current === 'number' ? current * 2 + 7 : 33];
-    case 'opacity': return [current, current === 0.37 ? 0.62 : 0.37];
-    case 'text': return [current, 'Zebra quokka'];
-    case 'levels': return [current, ALT_LEVELS];
-    default: return [current, current];
+    case 'color':
+      return [current, current === '#123456' ? '#654321' : '#123456'];
+    case 'number':
+      return [current, typeof current === 'number' ? current * 2 + 7 : 33];
+    case 'opacity':
+      return [current, current === 0.37 ? 0.62 : 0.37];
+    case 'text':
+      return [current, 'Zebra quokka'];
+    case 'levels':
+      return [current, ALT_LEVELS];
+    default:
+      return [current, current];
   }
 }
 
 /** A well-formed value for the field, for round-trip checks. */
 function sampleFor(field: SettingsField): unknown {
   switch (field.kind) {
-    case 'color': return '#abcdef';
+    case 'color':
+      return '#abcdef';
     // Inside the field's range, or the coercion clamps it and the trip is not round.
-    case 'number': return field.min ?? 5;
-    case 'opacity': return 0.5;
-    case 'boolean': return true;
-    case 'select': return (field.options ?? [{ value: 'x' }])[0].value;
-    case 'lineStyle': return 'dashed';
-    case 'text': return 'hello';
-    case 'levels': return [{ ratio: 0.5, color: '#ffffff' }];
-    default: return undefined;
+    case 'number':
+      return field.min ?? 5;
+    case 'opacity':
+      return 0.5;
+    case 'boolean':
+      return true;
+    case 'select':
+      return (field.options ?? [{ value: 'x' }])[0].value;
+    case 'lineStyle':
+      return 'dashed';
+    case 'text':
+      return 'hello';
+    case 'levels':
+      return [{ ratio: 0.5, color: '#ffffff' }];
+    default:
+      return undefined;
   }
 }
 
@@ -198,7 +263,9 @@ describe('every built-in tool declares a settings schema', () => {
   });
 
   it('marks the tools whose text is their content, and only those', () => {
-    const content = BUILTIN_DRAWING_TOOLS.filter((t) => t.settings?.textIsContent === true).map((t) => t.id).sort();
+    const content = BUILTIN_DRAWING_TOOLS.filter((t) => t.settings?.textIsContent === true)
+      .map((t) => t.id)
+      .sort();
     expect(content).toEqual(['anchored-text', 'balloon', 'callout', 'comment', 'note', 'price-note', 'signpost', 'table', 'text']);
   });
 
@@ -221,7 +288,7 @@ describe('every built-in tool declares a settings schema', () => {
 });
 
 describe('drawingSettingsSchema', () => {
-  it('returns the tool\'s own schema', () => {
+  it("returns the tool's own schema", () => {
     expect(drawingSettingsSchema('rectangle')).toBe(RECTANGLE.settings);
     expect(drawingSettingsSchema('text')).toBe(TEXT.settings);
   });
@@ -236,9 +303,7 @@ describe('drawingSettingsSchema', () => {
 describe('composeSettings', () => {
   it('flattens lists and single fields, dropping repeated paths', () => {
     const s = composeSettings([LINE_FIELDS, COLOR_FIELD, [COLOR_FIELD], EXTEND_FIELDS]);
-    expect(s.fields.map((f) => f.path)).toEqual([
-      'style.color', 'style.lineWidth', 'style.lineStyle', 'style.extendLeft', 'style.extendRight',
-    ]);
+    expect(s.fields.map((f) => f.path)).toEqual(['style.color', 'style.lineWidth', 'style.lineStyle', 'style.extendLeft', 'style.extendRight']);
     expect(s.textIsContent).toBeUndefined();
     expect(composeSettings([TEXT_FIELDS], { textIsContent: true }).textIsContent).toBe(true);
   });
@@ -251,9 +316,15 @@ describe('composeSettings', () => {
 
 describe('readDrawingSettings', () => {
   const d: Drawing = {
-    id: 'a', tool: 'rectangle', paneIndex: 0, zIndex: -1, locked: true,
-    points: [], style: { color: '#fff', levels: [{ ratio: 0.5 }] },
-    text: { value: 'hi', bold: true }, props: { side: 'left' },
+    id: 'a',
+    tool: 'rectangle',
+    paneIndex: 0,
+    zIndex: -1,
+    locked: true,
+    points: [],
+    style: { color: '#fff', levels: [{ ratio: 0.5 }] },
+    text: { value: 'hi', bold: true },
+    props: { side: 'left' },
   };
 
   it('reads style, text, props and the flags by dot path', () => {
@@ -287,8 +358,13 @@ describe('readDrawingSettings', () => {
 
 describe('applyDrawingSettings', () => {
   const d: Drawing = {
-    id: 'a', tool: 'text', paneIndex: 0, zIndex: 0,
-    points: [], style: { color: '#fff', lineWidth: 2 }, text: { value: 'hi', bold: true },
+    id: 'a',
+    tool: 'text',
+    paneIndex: 0,
+    zIndex: 0,
+    points: [],
+    style: { color: '#fff', lineWidth: 2 },
+    text: { value: 'hi', bold: true },
   };
 
   it('returns whole bags, so merge and replace both land the same state', () => {
@@ -334,10 +410,18 @@ describe('applyDrawingSettings', () => {
   });
 
   it('coerces form strings by kind when given the schema, and drops undeclared paths', () => {
-    const p = applyDrawingSettings(d, {
-      'text.fontSize': '18', 'text.bold': 'false', 'text.backgroundOpacity': '1.7',
-      'text.align': 'center', 'text.wrap': 1, 'style.color': '#000',
-    }, TEXT.settings);
+    const p = applyDrawingSettings(
+      d,
+      {
+        'text.fontSize': '18',
+        'text.bold': 'false',
+        'text.backgroundOpacity': '1.7',
+        'text.align': 'center',
+        'text.wrap': 1,
+        'style.color': '#000',
+      },
+      TEXT.settings,
+    );
     expect(p.text).toEqual({ value: 'hi', fontSize: 18, bold: false, backgroundOpacity: 1, align: 'center', wrap: true });
     // The text tool declares no style.color: it goes nowhere.
     expect(p.style).toBeUndefined();
@@ -351,8 +435,7 @@ describe('applyDrawingSettings', () => {
 });
 
 describe('coerceSettingValue', () => {
-  const f = (kind: SettingsField['kind'], extra: Partial<SettingsField> = {}): SettingsField =>
-    ({ path: 'style.x', label: 'x', kind, ...extra });
+  const f = (kind: SettingsField['kind'], extra: Partial<SettingsField> = {}): SettingsField => ({ path: 'style.x', label: 'x', kind, ...extra });
 
   it('numbers, clamped to the field range', () => {
     expect(coerceSettingValue(f('number', { min: 1, max: 10 }), '12')).toBe(10);
@@ -386,7 +469,10 @@ describe('coerceSettingValue', () => {
   it('levels, validated one by one', () => {
     const out = coerceSettingValue(f('levels'), [
       { ratio: '0.5', color: '#fff', enabled: 'false', label: 'half' },
-      { ratio: 'x' }, 'junk', null, { ratio: 1, color: '', label: '' },
+      { ratio: 'x' },
+      'junk',
+      null,
+      { ratio: 1, color: '', label: '' },
     ]);
     expect(out).toEqual([{ ratio: 0.5, color: '#fff', enabled: false, label: 'half' }, { ratio: 1 }]);
     expect(coerceSettingValue(f('levels'), 'not a list')).toBeUndefined();

@@ -10,11 +10,19 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ReplayController, registerIndicator, type Bar, type IndicatorPolicy } from '../src/index';
 import '../src/indicators/index';
 import {
-  WorkspaceRepository, captureIndicatorTemplate, createMemoryWorkspaceStorage, planIndicatorTemplateState,
+  WorkspaceRepository,
+  captureIndicatorTemplate,
+  createMemoryWorkspaceStorage,
+  planIndicatorTemplateState,
   type WorkspaceStore,
 } from '../src/workspace/index';
 import {
-  applyIndicatorTemplate, createWidget, mountIndicatorPicker, saveIndicatorTemplate, type Widget, type WidgetOptions,
+  applyIndicatorTemplate,
+  createWidget,
+  mountIndicatorPicker,
+  saveIndicatorTemplate,
+  type Widget,
+  type WidgetOptions,
 } from '../src/widget/index';
 import { hostKept } from '../src/widget/layouts-templates';
 import { hostOwnedStudy } from '../src/model/indicator-policy';
@@ -23,12 +31,16 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement
 
 beforeAll(ensureWindowGlobal);
 // A study whose saved settings the chart checks before a restore begins.
-beforeAll(() => registerIndicator({
-  id: 'template-session-probe', name: 'Session probe', placement: 'onchart',
-  inputs: [{ key: 'session', type: 'session', label: 'Session', default: '0915-1530' }],
-  plots: [{ key: 'line', title: 'Value', type: 'line' }],
-  calc: rows => ({ line: rows.map(row => row.close) }),
-}));
+beforeAll(() =>
+  registerIndicator({
+    id: 'template-session-probe',
+    name: 'Session probe',
+    placement: 'onchart',
+    inputs: [{ key: 'session', type: 'session', label: 'Session', default: '0915-1530' }],
+    plots: [{ key: 'line', title: 'Value', type: 'line' }],
+    calc: (rows) => ({ line: rows.map((row) => row.close) }),
+  }),
+);
 
 const bars: Bar[] = (() => {
   let s = 29;
@@ -37,14 +49,26 @@ const bars: Bar[] = (() => {
     s = (s * 16807) % 2147483647;
     const open = close;
     close = Math.round((open + (s / 2147483647 - 0.5) * 6) * 20) / 20;
-    return { time: 1_700_000_000 + i * 300, open, high: Math.max(open, close) + 0.6, low: Math.min(open, close) - 0.6, close, volume: 40_000 + (s % 9000) };
+    return {
+      time: 1_700_000_000 + i * 300,
+      open,
+      high: Math.max(open, close) + 0.6,
+      low: Math.min(open, close) - 0.6,
+      close,
+      volume: 40_000 + (s % 9000),
+    };
   });
 })();
 
-const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); await new Promise(r => setTimeout(r, 0)); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+};
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function repository(): WorkspaceRepository {
   let n = 0;
@@ -54,9 +78,21 @@ function repository(): WorkspaceRepository {
 async function make(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc, 1100, 700) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, mobile: 'never', panels: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'INFY', exchange: 'NSE', interval: '5m', ...options,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    mobile: 'never',
+    panels: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'INFY',
+    exchange: 'NSE',
+    interval: '5m',
+    ...options,
   });
   widget.chart.applySize(1000, 600);
   widget.series.setData(bars);
@@ -71,7 +107,7 @@ const must = (root: FakeElement, selector: string): FakeElement => {
   if (found === null) throw new Error(`nothing matches ${selector}`);
   return found;
 };
-const studies = (widget: Widget): string[] => widget.chart.indicators().map(study => study.indicatorId);
+const studies = (widget: Widget): string[] => widget.chart.indicators().map((study) => study.indicatorId);
 
 /** Open the picker and its templates list, and let the list load. */
 async function openTemplates(widget: Widget, root: FakeElement): Promise<FakeElement> {
@@ -82,7 +118,7 @@ async function openTemplates(widget: Widget, root: FakeElement): Promise<FakeEle
 }
 
 const templateRow = (menu: FakeElement, name: string): FakeElement =>
-  (menu.querySelectorAll('.oac-templates__row') as unknown as FakeElement[]).find(row => must(row, '.oac-templates__name').textContent === name)!;
+  (menu.querySelectorAll('.oac-templates__row') as unknown as FakeElement[]).find((row) => must(row, '.oac-templates__name').textContent === name)!;
 
 describe('templates in the indicator picker', () => {
   it('are offered only with a store that can plan them', async () => {
@@ -100,11 +136,17 @@ describe('templates in the indicator picker', () => {
 
     // A host store that implements the contract without the planner.
     const plain: WorkspaceStore = {
-      load: () => repo.load(), subscribe: listener => repo.subscribe(listener),
-      createWorkspace: (...args) => repo.createWorkspace(...args), saveWorkspace: (...args) => repo.saveWorkspace(...args),
-      openWorkspace: (...args) => repo.openWorkspace(...args), createTemplate: (...args) => repo.createTemplate(...args),
-      saveTemplate: (...args) => repo.saveTemplate(...args), rename: (...args) => repo.rename(...args),
-      duplicate: (...args) => repo.duplicate(...args), remove: (...args) => repo.remove(...args), setAutosave: (...args) => repo.setAutosave(...args),
+      load: () => repo.load(),
+      subscribe: (listener) => repo.subscribe(listener),
+      createWorkspace: (...args) => repo.createWorkspace(...args),
+      saveWorkspace: (...args) => repo.saveWorkspace(...args),
+      openWorkspace: (...args) => repo.openWorkspace(...args),
+      createTemplate: (...args) => repo.createTemplate(...args),
+      saveTemplate: (...args) => repo.saveTemplate(...args),
+      rename: (...args) => repo.rename(...args),
+      duplicate: (...args) => repo.duplicate(...args),
+      remove: (...args) => repo.remove(...args),
+      setAutosave: (...args) => repo.setAutosave(...args),
     };
     const hosted = await make({ workspaces: plain });
     hosted.widget.openIndicatorPicker();
@@ -134,7 +176,7 @@ describe('templates in the indicator picker', () => {
     await settle();
     const [template] = (await repo.load()).templates;
     expect(template.name).toBe('Momentum');
-    expect(template.indicators.map(study => study.indicatorId)).toEqual(['rsi', 'sma']);
+    expect(template.indicators.map((study) => study.indicatorId)).toEqual(['rsi', 'sma']);
     expect(template.layout?.panes).toHaveLength(2);
     expect(must(templateRow(menu, 'Momentum'), '.oac-templates__meta').textContent).toBe('2 studies');
   });
@@ -153,10 +195,10 @@ describe('templates in the indicator picker', () => {
     widget.chart.addIndicator('sma');
     expect(must(menu, '[data-action="save-template"]').getAttribute('aria-disabled')).toBe('false');
     const saved = await saveIndicatorTemplate(widget.context, repo, 'Mine');
-    expect(saved.indicators.map(study => study.indicatorId)).toEqual(['sma']);
+    expect(saved.indicators.map((study) => study.indicatorId)).toEqual(['sma']);
     // A store that cannot capture gets the plain list, without the host's study either.
     const plain = { createTemplate: (name: string, input: unknown) => repo.createTemplate(name, input as never) } as unknown as WorkspaceStore;
-    expect((await saveIndicatorTemplate(widget.context, plain, 'Plain')).indicators.map(study => study.indicatorId)).toEqual(['sma']);
+    expect((await saveIndicatorTemplate(widget.context, plain, 'Plain')).indicators.map((study) => study.indicatorId)).toEqual(['sma']);
   });
 
   it('puts a template in place of the studies in one undo step, and redoes it, keeping drawings and alerts', async () => {
@@ -168,7 +210,15 @@ describe('templates in the indicator picker', () => {
     for (const study of widget.chart.indicators().slice()) widget.chart.removeIndicator(study.id);
     expect(studies(widget)).toEqual([]);
     widget.chart.addIndicator('sma');
-    widget.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#2a9df4' }, points: [{ time: bars[20].time, price: bars[20].low }, { time: bars[80].time, price: bars[80].high }] });
+    widget.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#2a9df4' },
+      points: [
+        { time: bars[20].time, price: bars[20].low },
+        { time: bars[80].time, price: bars[80].high },
+      ],
+    });
     widget.alerts.add({ source: { kind: 'price', price: bars[200].close + 40 } });
     await settle();
     const panesBefore = widget.chart.panes().length;
@@ -235,8 +285,18 @@ describe('templates in the indicator picker', () => {
     const template = await saveIndicatorTemplate(widget.context, repo, 'Strength');
     widget.chart.removeIndicator(widget.chart.indicators()[0].id);
     await settle();
-    expect(applyIndicatorTemplate(widget.context, repo, { indicators: template.indicators, layout: template.layout }, 'replace', 'Strength')).toBe(true);
-    widget.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#2a9df4' }, points: [{ time: bars[30].time, price: bars[30].low }, { time: bars[90].time, price: bars[90].high }] });
+    expect(applyIndicatorTemplate(widget.context, repo, { indicators: template.indicators, layout: template.layout }, 'replace', 'Strength')).toBe(
+      true,
+    );
+    widget.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#2a9df4' },
+      points: [
+        { time: bars[30].time, price: bars[30].low },
+        { time: bars[90].time, price: bars[90].high },
+      ],
+    });
     widget.alerts.add({ source: { kind: 'price', price: bars[200].close - 30 } });
     await settle();
     // The drawing first, then the template: the alert is never a step.
@@ -279,13 +339,19 @@ describe('templates in the indicator picker', () => {
     const store = {
       planIndicatorTemplateState: (...args: Parameters<NonNullable<WorkspaceStore['planIndicatorTemplateState']>>) => {
         const plan = repo.planIndicatorTemplateState(...args);
-        return { ...plan, indicators: [...plan.indicators, { ...plan.indicators[plan.indicators.length - 1], indicatorId: 'gone-since', instanceId: 'gone-since-1' }] };
+        return {
+          ...plan,
+          indicators: [...plan.indicators, { ...plan.indicators[plan.indicators.length - 1], indicatorId: 'gone-since', instanceId: 'gone-since-1' }],
+        };
       },
     } as unknown as WorkspaceStore;
     let started = 0;
-    const off = widget.chart.on('state:restore:start', () => { started++; });
-    expect(() => applyIndicatorTemplate(widget.context, store, [{ indicatorId: 'rsi', settings: {}, paneIndex: 1 }], 'replace'))
-      .toThrow('The chart did not restore every study');
+    const off = widget.chart.on('state:restore:start', () => {
+      started++;
+    });
+    expect(() => applyIndicatorTemplate(widget.context, store, [{ indicatorId: 'rsi', settings: {}, paneIndex: 1 }], 'replace')).toThrow(
+      'The chart did not restore every study',
+    );
     off();
     // The template's restore began, and a second put the chart back as it was.
     expect(started).toBe(2);
@@ -351,7 +417,10 @@ describe('templates in the indicator picker', () => {
     await repo.createTemplate('Only set', []);
     const menu = await openTemplates(widget, root);
     const active = (): FakeElement => widget.context.document.activeElement as unknown as FakeElement;
-    const press = (el: FakeElement): void => { el.focus(); el.click(); };
+    const press = (el: FakeElement): void => {
+      el.focus();
+      el.click();
+    };
     press(must(templateRow(menu, 'Only set'), '[data-action="delete"]'));
     expect(active().dataset.action).toBe('keep');
     // Keep: back to the delete button it came from.
@@ -374,8 +443,11 @@ describe('the workspace store as the widget reaches it', () => {
     widget.chart.addIndicator('sma');
     expect(repo.captureIndicatorTemplate(widget.chart)).toEqual(captureIndicatorTemplate(widget.chart));
     const input = captureIndicatorTemplate(widget.chart);
-    const strip = (plan: ReturnType<typeof planIndicatorTemplateState>) => JSON.parse(JSON.stringify(plan).replace(/template-study-[0-9a-f]+-/g, 'id-'));
-    expect(strip(repo.planIndicatorTemplateState(widget.chart, input, 'append'))).toEqual(strip(planIndicatorTemplateState(widget.chart, input, 'append')));
+    const strip = (plan: ReturnType<typeof planIndicatorTemplateState>) =>
+      JSON.parse(JSON.stringify(plan).replace(/template-study-[0-9a-f]+-/g, 'id-'));
+    expect(strip(repo.planIndicatorTemplateState(widget.chart, input, 'append'))).toEqual(
+      strip(planIndicatorTemplateState(widget.chart, input, 'append')),
+    );
     const store: WorkspaceStore = repo;
     expect(typeof store.planIndicatorTemplateState).toBe('function');
   });
@@ -392,14 +464,21 @@ describe('the host-kept study rule', () => {
   it('keeps a study the user may not remove or cannot see, and no other', () => {
     const flag = [true, false, undefined] as const;
     const policies: Array<IndicatorPolicy | undefined> = [undefined];
-    for (const removable of flag) for (const configurable of flag) for (const movable of flag) for (const listed of flag) {
-      policies.push({ ...(removable === undefined ? {} : { removable }), ...(configurable === undefined ? {} : { configurable }),
-        ...(movable === undefined ? {} : { movable }), ...(listed === undefined ? {} : { listed }) });
-    }
+    for (const removable of flag)
+      for (const configurable of flag)
+        for (const movable of flag)
+          for (const listed of flag) {
+            policies.push({
+              ...(removable === undefined ? {} : { removable }),
+              ...(configurable === undefined ? {} : { configurable }),
+              ...(movable === undefined ? {} : { movable }),
+              ...(listed === undefined ? {} : { listed }),
+            });
+          }
     expect(policies).toHaveLength(82);
     for (const policy of policies) {
       expect(hostOwnedStudy(policy), JSON.stringify(policy)).toBe(policy?.removable === false || policy?.listed === false);
     }
-    expect(policies.filter(policy => hostOwnedStudy(policy))).toHaveLength(45);
+    expect(policies.filter((policy) => hostOwnedStudy(policy))).toHaveLength(45);
   });
 });

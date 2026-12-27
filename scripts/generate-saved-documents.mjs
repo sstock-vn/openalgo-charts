@@ -1,11 +1,11 @@
 /**
  * The compatibility gate, second half: the documents earlier releases saved.
  *
- *   node scripts/generate-saved-documents.mjs             # rewrite tests/fixtures/saved-documents/<version>/
- *   node scripts/generate-saved-documents.mjs --check     # this build loads each fixture in a real browser
- *   node scripts/generate-saved-documents.mjs --self      # each release loads the fixtures it wrote
- *   node scripts/generate-saved-documents.mjs --reverse   # this build writes, the previous release loads
- *   node scripts/generate-saved-documents.mjs --reverse 2.5.1   # or the release named
+ *   bun scripts/generate-saved-documents.mjs             # rewrite tests/fixtures/saved-documents/<version>/
+ *   bun scripts/generate-saved-documents.mjs --check     # this build loads each fixture in a real browser
+ *   bun scripts/generate-saved-documents.mjs --self      # each release loads the fixtures it wrote
+ *   bun scripts/generate-saved-documents.mjs --reverse   # this build writes, the previous release loads
+ *   bun scripts/generate-saved-documents.mjs --reverse 2.5.1   # or the release named
  *
  * A host keeps what the chart hands it: a chart state with its studies, a
  * drawings document, the widget's persisted layout, a workspace and an alert
@@ -41,7 +41,10 @@ const MIME = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/jav
 /** Run before any page script: every source of chance and time the library reads, fixed. */
 function deterministic() {
   let seed = 20260910;
-  Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+  Math.random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
   let uuid = 0;
   crypto.randomUUID = () => `00000000-0000-4000-8000-${String(++uuid).padStart(12, '0')}`;
   const now = Date.UTC(2026, 8, 10, 6, 32); // 12:02 IST on the Thursday of the fixture week
@@ -80,8 +83,11 @@ async function openHarness(browser, url, label) {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(deterministic);
   await page.goto(`${url}/?lib=${label}`);
-  await page.waitForFunction(() => window.harnessReady === true, null, { timeout: 30_000 })
-    .catch(() => { throw new Error(`the harness did not start on ${label}: ${errors.join('; ') || 'no error reported'}`); });
+  await page
+    .waitForFunction(() => window.harnessReady === true, null, { timeout: 30_000 })
+    .catch(() => {
+      throw new Error(`the harness did not start on ${label}: ${errors.join('; ') || 'no error reported'}`);
+    });
   return { page, errors };
 }
 
@@ -89,7 +95,8 @@ async function openHarness(browser, url, label) {
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 const NAMES = ['chart-state', 'drawings', 'alerts', 'widget-storage', 'widget-state', 'workspace', 'workspace-catalog'];
-const readFixtures = (version) => Object.fromEntries(NAMES.map((name) => [name, JSON.parse(readFileSync(join(OUT, version, `${name}.json`), 'utf8'))]));
+const readFixtures = (version) =>
+  Object.fromEntries(NAMES.map((name) => [name, JSON.parse(readFileSync(join(OUT, version, `${name}.json`), 'utf8'))]));
 
 /** Each path where two JSON values differ, at the shallowest point, as tests/saved-documents.test.ts lists them. */
 function changes(before, after, path = []) {
@@ -97,8 +104,13 @@ function changes(before, after, path = []) {
   const here = path.join('.');
   if (before === undefined) return [`added ${here}`];
   if (after === undefined) return [`removed ${here}`];
-  if (typeof before === 'object' && before !== null && typeof after === 'object' && after !== null
-    && Array.isArray(before) === Array.isArray(after)) {
+  if (
+    typeof before === 'object' &&
+    before !== null &&
+    typeof after === 'object' &&
+    after !== null &&
+    Array.isArray(before) === Array.isArray(after)
+  ) {
     return [...new Set([...Object.keys(before), ...Object.keys(after)])].flatMap((k) => changes(before[k], after[k], [...path, k]));
   }
   return [`changed ${here}`];
@@ -110,8 +122,9 @@ async function loadWith(browser, url, label, documents) {
   const loaded = await reader.page.evaluate((d) => window.harness.load(d), documents);
   if (reader.errors.length) throw new Error(`${label} raised page errors: ${reader.errors.join('; ')}`);
   await reader.page.close();
-  return Object.fromEntries(Object.entries(loaded).map(([name, r]) => [name,
-    r.refused !== undefined ? r : { ...r.summary, changes: changes(documents[name], r.saved) }]));
+  return Object.fromEntries(
+    Object.entries(loaded).map(([name, r]) => [name, r.refused !== undefined ? r : { ...r.summary, changes: changes(documents[name], r.saved) }]),
+  );
 }
 
 async function main() {
@@ -134,7 +147,9 @@ async function main() {
     if (args.includes('--check') || args.includes('--self')) {
       for (const b of BASELINES) {
         const reader = args.includes('--self') ? b.version : 'current';
-        console.log(`generate-saved-documents: ${reader === 'current' ? 'the working tree' : reader} loaded what ${b.version} wrote and saved it again:`);
+        console.log(
+          `generate-saved-documents: ${reader === 'current' ? 'the working tree' : reader} loaded what ${b.version} wrote and saved it again:`,
+        );
         console.log(json(await loadWith(browser, url, reader, readFixtures(b.version))));
       }
       return;
@@ -154,7 +169,10 @@ async function main() {
       await writer.page.close();
     }
     // One bar a line: the bars are data the documents sit on, not a document to read field by field.
-    writeFileSync(join(OUT, 'bars.json'), json(bars).replace(/\{\n\s+"time"[^}]*\}/g, (bar) => bar.replace(/\n\s*/g, ' ')));
+    writeFileSync(
+      join(OUT, 'bars.json'),
+      json(bars).replace(/\{\n\s+"time"[^}]*\}/g, (bar) => bar.replace(/\n\s*/g, ' ')),
+    );
   } finally {
     await browser.close();
     server.close();

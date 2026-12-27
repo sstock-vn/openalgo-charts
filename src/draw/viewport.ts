@@ -12,8 +12,7 @@ import type { Drawing, ScreenPoint, ViewportPoint } from './types';
 import { isNum, isRecord } from './drawing-fields';
 
 /** The anchors a drawing carries in its own space: what decides whether it is complete. */
-export const anchorCount = (d: Drawing): number =>
-  d.space === 'viewport' ? d.viewportPoints?.length ?? 0 : d.points.length;
+export const anchorCount = (d: Drawing): number => (d.space === 'viewport' ? (d.viewportPoints?.length ?? 0) : d.points.length);
 
 /**
  * A list of finite `{ x, y }` records as fresh objects, or null. Empty is
@@ -33,15 +32,19 @@ export function readViewportPoints(value: unknown, max = Infinity): ViewportPoin
 }
 
 /** An extent in plot px: what a pinned drawing covers, and so what must stay on screen. */
-export interface PlotBox { x0: number; y0: number; x1: number; y1: number }
+export interface PlotBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
 
 /**
  * The step along one axis that brings the span `lo..hi` inside `0..size`, or,
  * when the span is longer than that, brings its start to 0: the top-left of a
  * note or a table is what is read first, so it is the part kept in view.
  */
-const into = (lo: number, hi: number, size: number): number =>
-  lo < 0 || hi - lo > size ? -lo : hi > size ? size - hi : 0;
+const into = (lo: number, hi: number, size: number): number => (lo < 0 || hi - lo > size ? -lo : hi > size ? size - hi : 0);
 
 /**
  * Anchors in plot px moved together, so the shape keeps its size, by as much

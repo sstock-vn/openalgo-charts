@@ -20,11 +20,7 @@ export interface Pt {
 }
 
 /** Pure: project items to screen points using a value accessor (default close). */
-export function valuePoints(
-  items: readonly LineDrawItem[],
-  toY: (value: number) => number,
-  value: (b: Bar) => number = (b) => b.close,
-): Pt[] {
+export function valuePoints(items: readonly LineDrawItem[], toY: (value: number) => number, value: (b: Bar) => number = (b) => b.close): Pt[] {
   return items.map((it) => ({ x: it.x, y: toY(value(it.bar)) }));
 }
 
@@ -73,7 +69,10 @@ export interface Polyline {
 export const polyline = (): Polyline => ({ xs: [], ys: [], s: 0, n: 0, a: -1, b: -1 });
 
 /** The values' line and its step form; an HLC band's upper and lower edges. */
-const VALUES = polyline(), STEPS = polyline(), HIGHS = polyline(), LOWS = polyline();
+const VALUES = polyline(),
+  STEPS = polyline(),
+  HIGHS = polyline(),
+  LOWS = polyline();
 
 /** Per-point colours of the line being drawn, reused like the points. */
 const COLORS: (string | undefined)[] = [];
@@ -90,13 +89,17 @@ function settle(line: Polyline, n: number): void {
 }
 
 /** Which bar value a polyline follows. */
-export const CLOSE = 0, HIGH = 1, LOW = 2;
+export const CLOSE = 0,
+  HIGH = 1,
+  LOW = 2;
 
 /** `valuePoints`, written into `line`: the same x and y for each item, in order. */
 export function project(line: Polyline, items: readonly LineDrawItem[], toY: (value: number) => number, field: number): void {
-  const xs = line.xs, ys = line.ys;
+  const xs = line.xs,
+    ys = line.ys;
   for (let i = 0; i < items.length; i++) {
-    const it = items[i]!, b = it.bar;
+    const it = items[i]!,
+      b = it.bar;
     xs[i] = it.x;
     ys[i] = toY(field === CLOSE ? b.close : field === HIGH ? b.high : b.low);
   }
@@ -105,11 +108,18 @@ export function project(line: Polyline, items: readonly LineDrawItem[], toY: (va
 
 /** `stepPoints`, written into `out`: 2n - 1 points, the horizontal leg of each step first. */
 export function projectSteps(src: Polyline, out: Polyline): void {
-  const sx = src.xs, sy = src.ys, xs = out.xs, ys = out.ys;
+  const sx = src.xs,
+    sy = src.ys,
+    xs = out.xs,
+    ys = out.ys;
   let k = 0;
   for (let i = 0; i < src.n; i++) {
-    if (i > 0) { xs[k] = sx[i]!; ys[k++] = sy[i - 1]!; } // horizontal
-    xs[k] = sx[i]!; ys[k++] = sy[i]!; // vertical
+    if (i > 0) {
+      xs[k] = sx[i]!;
+      ys[k++] = sy[i - 1]!;
+    } // horizontal
+    xs[k] = sx[i]!;
+    ys[k++] = sy[i]!; // vertical
   }
   settle(out, k);
 }
@@ -153,23 +163,29 @@ export function dashPeriod(dash: readonly number[], dpr: number): number {
  * plot edge to the first value, or across the gap to the next one. A step
  * still holds its level up to a bar that is a gap, as it does in view.
  */
-export function trimToView(
-  line: Polyline, items: readonly LineDrawItem[], step: boolean, period: number, pad: number,
-): void {
+export function trimToView(line: Polyline, items: readonly LineDrawItem[], step: boolean, period: number, pad: number): void {
   const count = items.length;
   if (count === 0) return;
-  const head = items[0]!.edgeX, tail = items[count - 1]!.edgeX;
+  const head = items[0]!.edgeX,
+    tail = items[count - 1]!.edgeX;
   if (head === undefined && tail === undefined) return;
   // A lone neighbour has nothing in view to join.
-  if (count === 1) { line.n = 0; return; }
+  if (count === 1) {
+    line.n = 0;
+    return;
+  }
   // Two items or more: `line` holds two points or more (three or more on a
   // step), and every index read below is under `line.n`.
-  const xs = line.xs, ys = line.ys;
+  const xs = line.xs,
+    ys = line.ys;
   if (head !== undefined) {
     const lo = head - pad;
     // The leg runs from the neighbour to its inner end: the first bar, or
     // the corner under it on a step.
-    const ix = xs[1]!, iy = ys[1]!, ox = xs[0]!, oy = ys[0]!;
+    const ix = xs[1]!,
+      iy = ys[1]!,
+      ox = xs[0]!,
+      oy = ys[0]!;
     if (ix < lo || !Number.isFinite(oy) || !Number.isFinite(iy)) {
       // Out of sight (zoomed in so far that the first bar is past the
       // margin itself) or a gap: the path starts at the first bar, as it did
@@ -179,7 +195,7 @@ export function trimToView(
       ys[0] = NaN;
     } else {
       const len = Math.hypot(ox - ix, oy - iy);
-      let reach = ox < lo ? len * (ix - lo) / (ix - ox) : len;
+      let reach = ox < lo ? (len * (ix - lo)) / (ix - ox) : len;
       // The dash phase is anchored to the first bar's own value, which on a
       // step is the vertical leg further on; when that value is a gap, to the
       // corner under it, where the step's hold ends.
@@ -199,7 +215,10 @@ export function trimToView(
     // A step's last bar is two points (the horizontal leg's end, then the
     // vertical one); its leg starts at the bar before.
     const k = step ? line.n - 2 : line.n - 1;
-    const ix = xs[k - 1]!, iy = ys[k - 1]!, ox = xs[k]!, oy = ys[k]!;
+    const ix = xs[k - 1]!,
+      iy = ys[k - 1]!,
+      ox = xs[k]!,
+      oy = ys[k]!;
     if (ix > hi || !Number.isFinite(iy) || !Number.isFinite(oy)) {
       line.n = k;
       ys[k] = NaN;
@@ -227,7 +246,11 @@ export function dashFor(lineStyle: SeriesStyle['lineStyle'], dpr: number): numbe
  */
 export function pointColors(items: readonly LineDrawItem[], step: boolean): (string | undefined)[] | undefined {
   let any = false;
-  for (let i = 0; i < items.length; i++) if (items[i]!.bar.color !== undefined) { any = true; break; }
+  for (let i = 0; i < items.length; i++)
+    if (items[i]!.bar.color !== undefined) {
+      any = true;
+      break;
+    }
   if (!any) return undefined;
   let k = 0;
   for (let i = 0; i < items.length; i++) {
@@ -251,14 +274,11 @@ export function pointColors(items: readonly LineDrawItem[], step: boolean): (str
  * solid line keeps its legs in its one path, where they meet the bars with a
  * join and no seam at any opacity.
  */
-function strokePolyline(
-  ctx: CanvasRenderingContext2D,
-  line: Polyline,
-  dpr: number,
-  colors?: readonly (string | undefined)[],
-  dashed = false,
-): void {
-  const n = line.n, xs = line.xs, ys = line.ys, a = line.a;
+function strokePolyline(ctx: CanvasRenderingContext2D, line: Polyline, dpr: number, colors?: readonly (string | undefined)[], dashed = false): void {
+  const n = line.n,
+    xs = line.xs,
+    ys = line.ys,
+    a = line.a;
   // The point the leg out reaches, if there is one.
   const out = line.b < 0 ? -1 : line.b + 1;
   if (n <= line.s) return;
@@ -273,9 +293,18 @@ function strokePolyline(
   // Media px of dashed path since its pattern last started.
   let walked = 0;
   for (let i = line.s; i < n; i++) {
-    const x = xs[i]!, y = ys[i]!;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) { prev = -1; continue; }
-    if (prev < 0) { ctx.moveTo(x * dpr, y * dpr); prev = i; walked = 0; continue; }
+    const x = xs[i]!,
+      y = ys[i]!;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      prev = -1;
+      continue;
+    }
+    if (prev < 0) {
+      ctx.moveTo(x * dpr, y * dpr);
+      prev = i;
+      walked = 0;
+      continue;
+    }
     // A per-point colour series: the segment arriving at a bar takes that
     // bar's colour. A change strokes the run accumulated so far and restarts the
     // path from the same point, so consecutive runs abut with no seam. With no
@@ -325,7 +354,7 @@ export function drawLine(
   const base = VALUES;
   project(base, items, toY, CLOSE);
   let pts = base;
-  if (style.step) projectSteps(base, pts = STEPS);
+  if (style.step) projectSteps(base, (pts = STEPS));
   const cols = pointColors(items, style.step === true);
   const lineWidth = style.lineWidth ?? 1.5;
   const dash = dashFor(style.lineStyle, dpr);
@@ -348,7 +377,8 @@ export function drawLine(
     const fill = style.color ?? '#4f8cff';
     ctx.fillStyle = fill;
     for (let i = 0; i < items.length; i++) {
-      const x = base.xs[i]!, y = base.ys[i]!;
+      const x = base.xs[i]!,
+        y = base.ys[i]!;
       // A neighbour beyond the view carries the segment in, not a dot of its
       // own; on a plain line its point is the cut one besides.
       if (!Number.isFinite(x) || !Number.isFinite(y) || items[i]!.edgeX !== undefined) continue;
@@ -374,7 +404,10 @@ export function drawArea(
   const pts = VALUES;
   project(pts, items, toY, CLOSE);
   trimToView(pts, items, false, 0, EDGE_PAD + (style.lineWidth ?? 1.5));
-  const s = pts.s, n = pts.n, xs = pts.xs, ys = pts.ys;
+  const s = pts.s,
+    n = pts.n,
+    xs = pts.xs,
+    ys = pts.ys;
   if (n <= s) return;
   const baseY = plotHeight * dpr;
   ctx.save();
@@ -384,11 +417,7 @@ export function drawArea(
   ctx.lineTo(xs[n - 1]! * dpr, baseY);
   ctx.closePath();
   // vertical gradient: solid-ish near the line fading toward the baseline
-  ctx.fillStyle = verticalGradient(
-    ctx, baseY,
-    style.areaTopColor ?? 'rgba(79,140,255,0.40)',
-    style.areaBottomColor ?? 'rgba(79,140,255,0.00)',
-  );
+  ctx.fillStyle = verticalGradient(ctx, baseY, style.areaTopColor ?? 'rgba(79,140,255,0.40)', style.areaBottomColor ?? 'rgba(79,140,255,0.00)');
   ctx.fill();
   ctx.restore();
   // The outline is a plain line, so it carries the dash the caller asked for.
@@ -414,7 +443,10 @@ export function drawBaseline(
   const pts = VALUES;
   project(pts, items, toY, CLOSE);
   trimToView(pts, items, false, 0, EDGE_PAD + (style.lineWidth ?? 1.5));
-  const s = pts.s, n = pts.n, xs = pts.xs, ys = pts.ys;
+  const s = pts.s,
+    n = pts.n,
+    xs = pts.xs,
+    ys = pts.ys;
   if (n <= s) return;
 
   // Gradient fills: above-base region fades down from topFill, below-base fades up
@@ -433,14 +465,18 @@ export function drawBaseline(
   const BIG = 1e5;
   // above base
   ctx.save();
-  ctx.beginPath(); ctx.rect(minX, baseY - BIG, maxX - minX, BIG); ctx.clip();
+  ctx.beginPath();
+  ctx.rect(minX, baseY - BIG, maxX - minX, BIG);
+  ctx.clip();
   buildArea();
   ctx.fillStyle = verticalGradient(ctx, baseY, topFill, 'rgba(0,0,0,0)');
   ctx.fill();
   ctx.restore();
   // below base
   ctx.save();
-  ctx.beginPath(); ctx.rect(minX, baseY, maxX - minX, BIG); ctx.clip();
+  ctx.beginPath();
+  ctx.rect(minX, baseY, maxX - minX, BIG);
+  ctx.clip();
   buildArea();
   ctx.fillStyle = botFill;
   ctx.fill();
@@ -449,7 +485,8 @@ export function drawBaseline(
   ctx.save();
   // split stroke: above-base in topColor, below-base in bottomColor
   for (let i = s + 1; i < n; i++) {
-    const ay = ys[i - 1]!, by = ys[i]!;
+    const ay = ys[i - 1]!,
+      by = ys[i]!;
     const above = (ay + by) / 2 <= baseY / dpr; // smaller y = higher price = above base
     ctx.strokeStyle = above ? (style.topColor ?? '#26a69a') : (style.bottomColor ?? '#ef5350');
     ctx.lineWidth = Math.max(1, Math.round((style.lineWidth ?? 1.5) * dpr));
@@ -476,13 +513,15 @@ export function drawHlcArea(
   style: SeriesStyle,
 ): void {
   if (items.length === 0) return;
-  const highs = HIGHS, lows = LOWS;
+  const highs = HIGHS,
+    lows = LOWS;
   const pad = EDGE_PAD + (style.lineWidth ?? 1.5);
   project(highs, items, toY, HIGH);
   project(lows, items, toY, LOW);
   trimToView(highs, items, false, 0, pad);
   trimToView(lows, items, false, 0, pad);
-  const s = highs.s, n = highs.n;
+  const s = highs.s,
+    n = highs.n;
   // fill between high and low; each edge runs over its own points, since a
   // gap at the view edge drops the leg of whichever edge has no value there
   ctx.save();

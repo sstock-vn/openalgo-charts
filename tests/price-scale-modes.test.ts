@@ -261,8 +261,7 @@ describe('formatting and the tick ladder', () => {
 
   it('builds the ladder on round percentages, not on round prices', () => {
     const ps = makeScale('percentage', 100);
-    expect(ps.ticks(6).map((p) => ps.format(p)))
-      .toEqual(['-10.00%', '-5.00%', '0.00%', '+5.00%', '+10.00%']);
+    expect(ps.ticks(6).map((p) => ps.format(p))).toEqual(['-10.00%', '-5.00%', '0.00%', '+5.00%', '+10.00%']);
   });
 
   it('keeps the ladder round on a baseline that is not a round number', () => {
@@ -282,8 +281,7 @@ describe('formatting and the tick ladder', () => {
 
   it('labels the indexed ladder as index points', () => {
     const ps = makeScale('indexed-to-100', 100);
-    expect(ps.ticks(6).map((p) => ps.format(p)))
-      .toEqual(['90.00', '95.00', '100.00', '105.00', '110.00']);
+    expect(ps.ticks(6).map((p) => ps.format(p))).toEqual(['90.00', '95.00', '100.00', '105.00', '110.00']);
   });
 });
 
@@ -324,7 +322,11 @@ describe('autoscale under every mode', () => {
     // empty decade under the lowest bar, and its bars filled the top 42
     // percent of the pane (issue #53). The margins are fractions of the pane
     // in every mode, so a log scale pads in log space.
-    for (const [low, high] of [[150, 1230], [95, 105], [0.5, 4000]] as const) {
+    for (const [low, high] of [
+      [150, 1230],
+      [95, 105],
+      [0.5, 4000],
+    ] as const) {
       const ps = new PriceScale({ mode: 'logarithmic' });
       ps.setHeight(400);
       ps.autoscale(low, high);
@@ -347,7 +349,10 @@ describe('autoscale under every mode', () => {
   it('gives a log scale the same fallback as a linear one for an unbounded range', () => {
     // A finite low and an infinite high have a log, but no padding: taken in
     // log space the fallback range 0..1 came back as 1..10.
-    for (const [low, high] of [[5, Infinity], [5, NaN]] as const) {
+    for (const [low, high] of [
+      [5, Infinity],
+      [5, NaN],
+    ] as const) {
       const linear = new PriceScale();
       const log = new PriceScale({ mode: 'logarithmic' });
       linear.autoscale(low, high);
@@ -380,7 +385,12 @@ describe('autoscale under every mode', () => {
 });
 
 describe('linear and logarithmic are unchanged', () => {
-  const ranges: [number, number][] = [[90, 110], [0.0001, 0.0009], [19800, 20450], [1, 1000]];
+  const ranges: [number, number][] = [
+    [90, 110],
+    [0.0001, 0.0009],
+    [19800, 20450],
+    [1, 1000],
+  ];
   const prices = [0.0005, 1, 95, 100.05, 110, 20000, 999];
 
   it('matches the pre-change transform, and the linear precision, format and ladder', () => {
@@ -447,10 +457,13 @@ function expectRoundLadder(drawn: readonly (string | undefined)[], suffix = ''):
 
 describe('the drawn axis reads the scale ladder', () => {
   const layout: PlotLayout = {
-    plotWidth: 700, plotHeight: 400, priceAxisWidth: 60, timeAxisHeight: 24, plotLeft: 0,
+    plotWidth: 700,
+    plotHeight: 400,
+    priceAxisWidth: 60,
+    timeAxisHeight: 24,
+    plotLeft: 0,
   };
-  const labels = (rec: RecordingContext): (string | undefined)[] =>
-    rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text);
+  const labels = (rec: RecordingContext): (string | undefined)[] => rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text);
 
   /**
    * A baseline that is not a round number, so the two candidate ladders differ:
@@ -494,7 +507,10 @@ describe('the drawn axis reads the scale ladder', () => {
       const y = Math.round(ps.priceToY(p));
       return y >= 8 && y <= layout.plotHeight - 8;
     };
-    expect(labels(rec))
-      .toEqual(niceTicks(90, 110, priceTickCount(layout.plotHeight)).filter(whole).map((p) => ps.format(p)));
+    expect(labels(rec)).toEqual(
+      niceTicks(90, 110, priceTickCount(layout.plotHeight))
+        .filter(whole)
+        .map((p) => ps.format(p)),
+    );
   });
 });

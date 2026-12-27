@@ -42,15 +42,25 @@ export function canCopyImage(): boolean {
  * words a status line or a toast shows: `copied` once the clipboard has it,
  * or why it does not, as an error.
  */
-export function copyCanvasImage(text: WidgetTranslationOptions, canvas: HTMLCanvasElement, copied: string,
-  say: (message: string, kind: 'info' | 'error') => void): void {
+export function copyCanvasImage(
+  text: WidgetTranslationOptions,
+  canvas: HTMLCanvasElement,
+  copied: string,
+  say: (message: string, kind: 'info' | 'error') => void,
+): void {
   const fail = (error: unknown): void => say(widgetText(text, 'Copy failed: {error}', { error: errorText(text, error) }), 'error');
   try {
-    canvas.toBlob(blob => {
-      if (blob === null) { say(widgetText(text, 'The canvas produced no image'), 'error'); return; }
+    canvas.toBlob((blob) => {
+      if (blob === null) {
+        say(widgetText(text, 'The canvas produced no image'), 'error');
+        return;
+      }
       const Item = (globalThis as unknown as { ClipboardItem: new (parts: Record<string, Blob>) => unknown }).ClipboardItem;
       (globalThis.navigator.clipboard as unknown as { write(items: unknown[]): Promise<void> })
-        .write([new Item({ 'image/png': blob })]).then(() => say(copied, 'info'), fail);
+        .write([new Item({ 'image/png': blob })])
+        .then(() => say(copied, 'info'), fail);
     }, 'image/png');
-  } catch (error) { fail(error); }
+  } catch (error) {
+    fail(error);
+  }
 }

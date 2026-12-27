@@ -14,13 +14,7 @@ import { priceBuckets, valueArea } from './profile-model';
  * given: a `tickSize` that is not a positive finite number gives an empty
  * profile, and `valueAreaPercent` is a fraction that is not clamped.
  */
-export function computeTpo(
-  bars: readonly Bar[],
-  periodBars: number,
-  tickSize: number,
-  valueAreaPercent = 0.7,
-  ibPeriods = 2,
-): TpoResult {
+export function computeTpo(bars: readonly Bar[], periodBars: number, tickSize: number, valueAreaPercent = 0.7, ibPeriods = 2): TpoResult {
   const period = Math.max(1, periodBars);
   const count = new Map<number, number>();
   let ibHigh = -Infinity;
@@ -34,8 +28,14 @@ export function computeTpo(
     let pLow = Infinity;
     // Compared, not Math.max: a gap's NaN prices fail the comparison and drop
     // out, where Math.max took the whole period's range, and its letters, to NaN.
-    for (const b of slice) { if (b.high > pHigh) pHigh = b.high; if (b.low < pLow) pLow = b.low; }
-    if (p < ibPeriods) { ibHigh = Math.max(ibHigh, pHigh); ibLow = Math.min(ibLow, pLow); }
+    for (const b of slice) {
+      if (b.high > pHigh) pHigh = b.high;
+      if (b.low < pLow) pLow = b.low;
+    }
+    if (p < ibPeriods) {
+      ibHigh = Math.max(ibHigh, pHigh);
+      ibLow = Math.min(ibLow, pLow);
+    }
     for (const bkt of priceBuckets(pLow, pHigh, tickSize)) count.set(bkt, (count.get(bkt) ?? 0) + 1);
   }
 
@@ -49,7 +49,10 @@ export function computeTpo(
 
   const total = buckets.reduce((s, b) => s + b.count, 0);
   // `valueArea` hands back indices into `buckets`, which is not empty.
-  const va = valueArea(buckets.map((b) => b.count), total * valueAreaPercent);
+  const va = valueArea(
+    buckets.map((b) => b.count),
+    total * valueAreaPercent,
+  );
   return {
     buckets,
     poc: buckets[va.poc]!.price,

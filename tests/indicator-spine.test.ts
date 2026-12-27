@@ -38,40 +38,64 @@ function rig(source: Bar[]): Rig {
     addIndicatorSeries: (_t, paneIndex): SeriesApi => {
       panesUsed.push(paneIndex);
       return {
-        setData: () => {}, prependData: () => {}, update: () => {}, getData: () => [],
-        applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+        setData: () => {},
+        prependData: () => {},
+        update: () => {},
+        getData: () => [],
+        applyOptions: () => {},
+        remove: () => {},
+        priceScale: () => ({}) as never,
         createMarkers: () => ({ setMarkers: () => {} }) as never,
       };
     },
-    addIndicatorLevel: (l) => { levelAdds += 1; levels.push({ ...l }); return {} as never; },
-    removeIndicatorLevel: () => { levels.pop(); },
+    addIndicatorLevel: (l) => {
+      levelAdds += 1;
+      levels.push({ ...l });
+      return {} as never;
+    },
+    removeIndicatorLevel: () => {
+      levels.pop();
+    },
     addIndicatorFill: () => {},
     removeIndicatorFill: () => {},
     removeIndicatorMarkers: () => {},
     addIndicatorTable: () => ({ setRows: () => {}, setOptions: () => {} }) as never,
     removeIndicatorTable: () => {},
-    addIndicatorPrimitive: (p) => { primitives.push(p); },
-    removeIndicatorPrimitive: (p) => { primitives.splice(primitives.indexOf(p), 1); },
+    addIndicatorPrimitive: (p) => {
+      primitives.push(p);
+    },
+    removeIndicatorPrimitive: (p) => {
+      primitives.splice(primitives.indexOf(p), 1);
+    },
     sourceBars: () => source,
     nextPaneIndex: () => 2,
     setPaneRange: () => {},
   };
   return {
-    host, panesUsed, levels, primitives,
-    get levelPrices() { return levels.map((l) => l.price); },
-    get levelAdds() { return levelAdds; },
+    host,
+    panesUsed,
+    levels,
+    primitives,
+    get levelPrices() {
+      return levels.map((l) => l.price);
+    },
+    get levelAdds() {
+      return levelAdds;
+    },
   };
 }
 
 const bar = (time: number, close: number): Bar => ({ time, open: close, high: close, low: close, close });
-const wave = (n: number, base = 100): Bar[] =>
-  Array.from({ length: n }, (_, i) => bar(1000 + i * 60, base + i));
+const wave = (n: number, base = 100): Bar[] => Array.from({ length: n }, (_, i) => bar(1000 + i * 60, base + i));
 
 describe('spine 1.7.0', () => {
   it('recomputes a data-derived level after calc', () => {
     const bars = wave(10);
     const d: IndicatorDescriptor = {
-      id: 's-lv', name: 'L', placement: 'pane', inputs: [],
+      id: 's-lv',
+      name: 'L',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
       // Previous-day-high shaped: derived from the bars, not from a setting.
@@ -91,7 +115,10 @@ describe('spine 1.7.0', () => {
   it('keeps a constant level list from churning its price line every tick', () => {
     const bars = wave(10);
     const d: IndicatorDescriptor = {
-      id: 's-const', name: 'C', placement: 'pane', inputs: [],
+      id: 's-const',
+      name: 'C',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
       levels: () => [{ price: 50, color: '#888', title: 'Zero' }],
@@ -99,13 +126,18 @@ describe('spine 1.7.0', () => {
     const r = rig(bars);
     const inst = new IndicatorInstance(r.host, d);
     expect(r.levelAdds).toBe(1);
-    for (let i = 0; i < 5; i++) { bars.push(bar(1600 + i * 60, 1)); inst.recompute(); }
+    for (let i = 0; i < 5; i++) {
+      bars.push(bar(1600 + i * 60, 1));
+      inst.recompute();
+    }
     expect(r.levelAdds).toBe(1);
   });
 
   it('still reads a level straight off the settings bag (the built-ins)', () => {
     const d: IndicatorDescriptor = {
-      id: 's-old', name: 'O', placement: 'pane',
+      id: 's-old',
+      name: 'O',
+      placement: 'pane',
       inputs: [{ key: 'overbought', type: 'number', label: 'OB', default: 70 }],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
@@ -122,7 +154,9 @@ describe('spine 1.7.0', () => {
     const bars = wave(6);
     let seen: Record<string, unknown> = {};
     const d: IndicatorDescriptor = {
-      id: 's-lvctx', name: 'X', placement: 'pane',
+      id: 's-lvctx',
+      name: 'X',
+      placement: 'pane',
       inputs: [{ key: 'length', type: 'number', label: 'Length', default: 3 }],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
@@ -141,14 +175,13 @@ describe('spine 1.7.0', () => {
 
   it('carries a level width and style, and leaves a bare level dashed', () => {
     const d: IndicatorDescriptor = {
-      id: 's-lvsty', name: 'S', placement: 'pane', inputs: [],
+      id: 's-lvsty',
+      name: 'S',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
-      levels: () => [
-        { price: 70, lineWidth: 2, lineStyle: 'dotted', title: 'OB' },
-        { price: 50 },
-        { price: 30, dashed: false },
-      ],
+      levels: () => [{ price: 70, lineWidth: 2, lineStyle: 'dotted', title: 'OB' }, { price: 50 }, { price: 30, dashed: false }],
     };
     const r = rig(wave(5));
     new IndicatorInstance(r.host, d);
@@ -162,7 +195,9 @@ describe('spine 1.7.0', () => {
 
   it('rebuilds a level whose style alone changed', () => {
     const d: IndicatorDescriptor = {
-      id: 's-lvres', name: 'R', placement: 'pane',
+      id: 's-lvres',
+      name: 'R',
+      placement: 'pane',
       inputs: [{ key: 'width', type: 'number', label: 'Width', default: 1 }],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
@@ -181,7 +216,9 @@ describe('spine 1.7.0', () => {
     const bars = wave(4);
     let seen: Record<string, unknown> = {};
     const d: IndicatorDescriptor = {
-      id: 's-drctx', name: 'DC', placement: 'pane',
+      id: 's-drctx',
+      name: 'DC',
+      placement: 'pane',
       inputs: [{ key: 'length', type: 'number', label: 'Length', default: 7 }],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
@@ -198,7 +235,10 @@ describe('spine 1.7.0', () => {
 
   it('routes an overlay plot onto the price pane and the rest onto its own', () => {
     const d: IndicatorDescriptor = {
-      id: 's-ov', name: 'V', placement: 'pane', inputs: [],
+      id: 's-ov',
+      name: 'V',
+      placement: 'pane',
+      inputs: [],
       plots: [
         { key: 'a', type: 'line', title: 'a' },
         { key: 'b', type: 'line', title: 'b', overlay: true },
@@ -219,12 +259,13 @@ describe('spine 1.7.0', () => {
     const bars = wave(5);
     let on = false;
     const d: IndicatorDescriptor = {
-      id: 's-dr', name: 'D', placement: 'pane', inputs: [],
+      id: 's-dr',
+      name: 'D',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
-      draws: () => on
-        ? [{ kind: 'line' as const, from: { time: 1000, price: 1 }, to: { time: 1240, price: 2 } }]
-        : [],
+      draws: () => (on ? [{ kind: 'line' as const, from: { time: 1000, price: 1 }, to: { time: 1240, price: 2 } }] : []),
     };
     const r = rig(bars);
     const inst = new IndicatorInstance(r.host, d);
@@ -240,7 +281,10 @@ describe('spine 1.7.0', () => {
     const marker = { zOrder: () => 'normal' as const, draw: () => {} };
     let seen: Record<string, unknown> = {};
     const d: IndicatorDescriptor = {
-      id: 's-at', name: 'A', placement: 'pane', inputs: [],
+      id: 's-at',
+      name: 'A',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
       attach: (ctx) => {
@@ -270,7 +314,10 @@ describe('spine 1.7.0', () => {
 
 /** Plots the close, with a tail path that only ever recomputes the tail. */
 const tailDescriptor: IndicatorDescriptor = {
-  id: 'spine-tail', name: 'Tail', placement: 'pane', inputs: [],
+  id: 'spine-tail',
+  name: 'Tail',
+  placement: 'pane',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'v' }],
   calc: (b) => ({ v: b.map((x) => x.close) }),
   calcTail: (b, _s, from) => ({ v: b.slice(from).map((x) => x.close) }),
@@ -304,7 +351,10 @@ describe('calcTail is gated on the bar times, not the count', () => {
     let tails = 0;
     const counted: IndicatorDescriptor = {
       ...tailDescriptor,
-      calcTail: (b, _s, from) => { tails += 1; return { v: b.slice(from).map((x) => x.close) }; },
+      calcTail: (b, _s, from) => {
+        tails += 1;
+        return { v: b.slice(from).map((x) => x.close) };
+      },
     };
     const inst = new IndicatorInstance(rig(bars).host, counted);
     bars[19] = bar(1000 + 19 * 60, 999); // replaced forming bar
@@ -329,7 +379,13 @@ describe('on a real chart', () => {
       document: fakeDocument(),
       pixelRatio: () => 1,
       shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       axisChrome: clock === undefined ? undefined : { clock },
     });
     chart.applySize(800, 600);
@@ -339,14 +395,20 @@ describe('on a real chart', () => {
 
   it('carries a level width and style through to its price line', () => {
     registerIndicator({
-      id: 'spine-level-style', name: 'Level Style', placement: 'pane', inputs: [],
+      id: 'spine-level-style',
+      name: 'Level Style',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
       levels: () => [{ price: 110, color: '#0ff', title: 'Zero', lineWidth: 3, lineStyle: 'dotted' }],
     });
     const chart = makeChart();
     const inst = chart.addIndicator('spine-level-style');
-    const lines = chart.panes()[inst.paneIndex].primitives().filter((p) => p instanceof PriceLine);
+    const lines = chart
+      .panes()
+      [inst.paneIndex].primitives()
+      .filter((p) => p instanceof PriceLine);
     expect(lines).toHaveLength(1);
     const opts = (lines[0] as PriceLine).options();
     expect([opts.lineWidth, opts.lineStyle, opts.color]).toEqual([3, 'dotted', '#0ff']);
@@ -354,32 +416,53 @@ describe('on a real chart', () => {
 
   it('attaches the drawings layer to the indicator own pane', () => {
     registerIndicator({
-      id: 'spine-draws-pane', name: 'Draws', placement: 'pane', inputs: [],
+      id: 'spine-draws-pane',
+      name: 'Draws',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
-      draws: (ctx) => ctx.bars.length === 0 ? [] : [{
-        kind: 'box',
-        from: { time: ctx.bars[0].time, price: 100 },
-        to: { time: ctx.bars[ctx.bars.length - 1].time, price: 120 },
-      }],
+      draws: (ctx) =>
+        ctx.bars.length === 0
+          ? []
+          : [
+              {
+                kind: 'box',
+                from: { time: ctx.bars[0].time, price: 100 },
+                to: { time: ctx.bars[ctx.bars.length - 1].time, price: 120 },
+              },
+            ],
     });
     const chart = makeChart();
     const inst = chart.addIndicator('spine-draws-pane');
-    const layers = chart.panes()[inst.paneIndex].primitives().filter((p) => p instanceof IndicatorDrawings);
+    const layers = chart
+      .panes()
+      [inst.paneIndex].primitives()
+      .filter((p) => p instanceof IndicatorDrawings);
     expect(layers).toHaveLength(1);
-    expect(chart.panes()[0].primitives().some((p) => p instanceof IndicatorDrawings)).toBe(false);
+    expect(
+      chart
+        .panes()[0]
+        .primitives()
+        .some((p) => p instanceof IndicatorDrawings),
+    ).toBe(false);
     inst.remove();
     expect(chart.panes()).toHaveLength(1);
-    expect(chart.panes().some(pane => pane.primitives().some(p => p instanceof IndicatorDrawings))).toBe(false);
+    expect(chart.panes().some((pane) => pane.primitives().some((p) => p instanceof IndicatorDrawings))).toBe(false);
   });
 
   it('hands attach the chart own wall clock, not a fresh Date.now', () => {
     let seen = 0;
     registerIndicator({
-      id: 'spine-clock', name: 'Clock', placement: 'pane', inputs: [],
+      id: 'spine-clock',
+      name: 'Clock',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
-      attach: (ctx) => { seen = ctx.now?.() ?? 0; },
+      attach: (ctx) => {
+        seen = ctx.now?.() ?? 0;
+      },
     });
     makeChart(() => 1234567).addIndicator('spine-clock');
     expect(seen).toBe(1234567);

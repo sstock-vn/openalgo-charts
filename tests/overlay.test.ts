@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  OVERLAY_INDICATORS,
-  ALMA, DEMA, HMA, ENVELOPE, DONCHIAN, CHANDE_KROLL_STOP, CHANDELIER_EXIT,
-} from '../src/indicators/overlay';
+import { OVERLAY_INDICATORS, ALMA, DEMA, HMA, ENVELOPE, DONCHIAN, CHANDE_KROLL_STOP, CHANDELIER_EXIT } from '../src/indicators/overlay';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import { wma } from '../src/indicators/calc';
@@ -33,8 +30,16 @@ describe('the reference platform overlays: descriptor contract', () => {
     expect(OVERLAY_INDICATORS).toHaveLength(10);
     const ids = OVERLAY_INDICATORS.map((d) => d.id);
     expect(ids).toEqual([
-      'alma', 'dema', 'hma', 'envelope', 'donchian', 'chande-kroll-stop', 'chandelier-exit',
-      'standard-error-bands', 'ma-channel', 'hull-suite',
+      'alma',
+      'dema',
+      'hma',
+      'envelope',
+      'donchian',
+      'chande-kroll-stop',
+      'chandelier-exit',
+      'standard-error-bands',
+      'ma-channel',
+      'hull-suite',
     ]);
     expect(new Set(ids).size).toBe(ids.length);
     for (const d of OVERLAY_INDICATORS) expect(d.placement).toBe('onchart');
@@ -87,13 +92,20 @@ describe('ALMA', () => {
     // length 2, offset 1, sigma 2 give m = 1, s = 1. The current bar sits at the
     // peak (weight 1), the previous bar one standard deviation out.
     const w = Math.exp(-0.5);
-    const out = run(ALMA, bars(2, (i) => [10, 20][i]), { length: 2, offset: 1, sigma: 2 });
+    const out = run(
+      ALMA,
+      bars(2, (i) => [10, 20][i]),
+      { length: 2, offset: 1, sigma: 2 },
+    );
     expect(out.alma[0]).toBeNull();
     expect(out.alma[1] as number).toBeCloseTo((10 * w + 20 * 1) / (1 + w), 10);
   });
 
   it('reproduces a flat series exactly, because the weights normalise to one', () => {
-    const out = run(ALMA, bars(20, () => 100));
+    const out = run(
+      ALMA,
+      bars(20, () => 100),
+    );
     expect(out.alma[19] as number).toBeCloseTo(100, 10);
   });
 
@@ -108,14 +120,26 @@ describe('DEMA', () => {
   // published value is the close itself. Anything that got the EMA seeding
   // wrong drifts off this immediately.
   it('lands on the close of a linear series', () => {
-    const out = run(DEMA, bars(6, (i) => i + 1), { length: 2 });
+    const out = run(
+      DEMA,
+      bars(6, (i) => i + 1),
+      { length: 2 },
+    );
     expect(out.dema.slice(2)).toEqual([3, 4, 5, 6]);
   });
 
   it('first prints at 2 * length - 2, not length - 1', () => {
     // The second pass runs over a series that is itself NaN for its warmup, and
     // the reference re-seeds from an SMA that cannot form until the gap has cleared.
-    expect(firstLive(run(DEMA, bars(6, (i) => i + 1), { length: 2 }).dema)).toBe(2);
+    expect(
+      firstLive(
+        run(
+          DEMA,
+          bars(6, (i) => i + 1),
+          { length: 2 },
+        ).dema,
+      ),
+    ).toBe(2);
     expect(firstLive(run(DEMA, wave()).dema)).toBe(16);
     expect(firstLive(run(DEMA, wave(), { length: 21 }).dema)).toBe(40);
   });
@@ -135,21 +159,28 @@ describe('HMA', () => {
     const closes = data.map((b) => b.close);
     const fast = wma(closes, 4);
     const slow = wma(closes, 9);
-    const expected = wma(fast.map((v, i) => 2 * v - slow[i]), 3);
+    const expected = wma(
+      fast.map((v, i) => 2 * v - slow[i]),
+      3,
+    );
     const out = run(HMA, data);
     const i = data.length - 1;
     expect(out.hma[i] as number).toBeCloseTo(expected[i], 10);
   });
 
   it('first prints at length + round(sqrt(length)) - 2', () => {
-    expect(firstLive(run(HMA, wave()).hma)).toBe(10);          // 9 + 3 - 2
+    expect(firstLive(run(HMA, wave()).hma)).toBe(10); // 9 + 3 - 2
     expect(firstLive(run(HMA, wave(), { length: 16 }).hma)).toBe(18); // 16 + 4 - 2
   });
 });
 
 describe('Envelope', () => {
   it('offsets an SMA basis by a percentage', () => {
-    const out = run(ENVELOPE, bars(5, (i) => i + 1), { length: 3, percent: 10 });
+    const out = run(
+      ENVELOPE,
+      bars(5, (i) => i + 1),
+      { length: 3, percent: 10 },
+    );
     expect(out.basis[4] as number).toBeCloseTo(4, 10); // (3 + 4 + 5) / 3
     expect(out.upper[4] as number).toBeCloseTo(4.4, 10);
     expect(out.lower[4] as number).toBeCloseTo(3.6, 10);
@@ -158,7 +189,11 @@ describe('Envelope', () => {
   it('seeds the exponential basis from an SMA, the reference-style', () => {
     // The base bundle's `ema` would emit from bar 0 seeded on close[0]; the reference
     // starts at length - 1 on the mean of the window.
-    const out = run(ENVELOPE, bars(5, (i) => i + 1), { length: 3, exponential: true });
+    const out = run(
+      ENVELOPE,
+      bars(5, (i) => i + 1),
+      { length: 3, exponential: true },
+    );
     expect(out.basis[0]).toBeNull();
     expect(out.basis[1]).toBeNull();
     expect(out.basis[2] as number).toBeCloseTo(2, 10); // (1 + 2 + 3) / 3
@@ -172,7 +207,11 @@ describe('Envelope', () => {
 
 describe('Donchian Channels', () => {
   it('puts the basis at the midpoint of the extremes', () => {
-    const out = run(DONCHIAN, bars(5, (i) => i + 1), { length: 3 });
+    const out = run(
+      DONCHIAN,
+      bars(5, (i) => i + 1),
+      { length: 3 },
+    );
     expect(out.upper[4] as number).toBe(6); // highs 4, 5, 6
     expect(out.lower[4] as number).toBe(2); // lows  2, 3, 4
     expect(out.basis[4] as number).toBe(4);
@@ -180,7 +219,11 @@ describe('Donchian Channels', () => {
   });
 
   it('displaces every band by the offset setting', () => {
-    const shifted = run(DONCHIAN, bars(5, (i) => i + 1), { length: 3, offset: 2 });
+    const shifted = run(
+      DONCHIAN,
+      bars(5, (i) => i + 1),
+      { length: 3, offset: 2 },
+    );
     expect(firstLive(shifted.basis)).toBe(4);
     expect(shifted.upper[4] as number).toBe(4); // the unshifted value from bar 2
     expect(shifted.lower[4] as number).toBe(0);
@@ -198,10 +241,10 @@ describe('Chande Kroll Stop', () => {
   // then each is run through a second 2-bar extreme.
   it('stacks a second extreme on the ATR-padded band', () => {
     const out = run(CHANDE_KROLL_STOP, jagged(), { p: 2, x: 1, q: 2 });
-    expect(out.stopShort[2] as number).toBeCloseTo(11.75, 10);  // max(11.5, 11.75)
-    expect(out.stopShort[3] as number).toBeCloseTo(11.75, 10);  // max(11.75, 11.375)
-    expect(out.stopLong[2] as number).toBeCloseTo(12.5, 10);    // min(12.5, 14.25)
-    expect(out.stopLong[3] as number).toBeCloseTo(13.625, 10);  // min(14.25, 13.625)
+    expect(out.stopShort[2] as number).toBeCloseTo(11.75, 10); // max(11.5, 11.75)
+    expect(out.stopShort[3] as number).toBeCloseTo(11.75, 10); // max(11.75, 11.375)
+    expect(out.stopLong[2] as number).toBeCloseTo(12.5, 10); // min(12.5, 14.25)
+    expect(out.stopLong[3] as number).toBeCloseTo(13.625, 10); // min(14.25, 13.625)
   });
 
   it('holds the stop through a pullback', () => {

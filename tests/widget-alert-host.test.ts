@@ -6,16 +6,27 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeE
 
 beforeAll(ensureWindowGlobal);
 const cleanup: (() => void)[] = [];
-afterEach(() => { for (const dispose of cleanup.splice(0).reverse()) dispose(); });
+afterEach(() => {
+  for (const dispose of cleanup.splice(0).reverse()) dispose();
+});
 
 function host() {
   const doc = fakeWidgetDocument();
   const container = fakeContainer(doc) as unknown as HTMLElement;
-  const chart = createChart(container, { document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} } });
+  const chart = createChart(container, {
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  });
   cleanup.push(() => chart.destroy());
   const series = chart.addSeries('candlestick');
-  series.setData([940, 1000].map(time => ({ time, open: 100, high: 100, low: 100, close: 100 })));
+  series.setData([940, 1000].map((time) => ({ time, open: 100, high: 100, low: 100, close: 100 })));
   chart.applySize(800, 600);
   chart.fitContent();
   chart.setDataContext({ symbol: 'HOST', exchange: 'SIM', interval: '1m' });
@@ -71,7 +82,8 @@ describe('alert dialogs in a custom host', () => {
   it('releases open UI when the chart is destroyed and isolates other hosts', () => {
     const first = host();
     const second = host();
-    first.ui.openList(); second.ui.openList();
+    first.ui.openList();
+    second.ui.openList();
     first.chart.destroy();
     expect(first.ui.isOpen()).toBe(false);
     expect(first.root.parentElement).toBeNull();

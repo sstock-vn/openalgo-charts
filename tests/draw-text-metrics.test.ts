@@ -32,7 +32,12 @@ describe('drawing text measurement within a paint', () => {
   it('drops temporary measurements after an exception', () => {
     const { ctx } = makeCtx();
     const measure = vi.spyOn(ctx, 'measureText');
-    expect(() => withDrawingTextMetrics(ctx, () => { drawingTextWidth(ctx, 'Label'); throw new Error('paint stopped'); })).toThrow('paint stopped');
+    expect(() =>
+      withDrawingTextMetrics(ctx, () => {
+        drawingTextWidth(ctx, 'Label');
+        throw new Error('paint stopped');
+      }),
+    ).toThrow('paint stopped');
     drawingTextWidth(ctx, 'Label');
     expect(measure).toHaveBeenCalledTimes(2);
   });
@@ -40,12 +45,25 @@ describe('drawing text measurement within a paint', () => {
   it('shares repeated Fibonacci label widths across drawings in a real layer paint', () => {
     registerBuiltinDrawingTools();
     const layer = new DrawingLayer();
-    layer.setDrawings(Array.from({ length: 100 }, (_, i) => ({
-      id: 'fib-' + i, tool: 'fib-retracement', paneIndex: 0, zIndex: 0, style: {},
-      points: [{ time: 100, price: 100 }, { time: 200, price: 200 }],
-    })));
+    layer.setDrawings(
+      Array.from({ length: 100 }, (_, i) => ({
+        id: 'fib-' + i,
+        tool: 'fib-retracement',
+        paneIndex: 0,
+        zIndex: 0,
+        style: {},
+        points: [
+          { time: 100, price: 100 },
+          { time: 200, price: 200 },
+        ],
+      })),
+    );
     const rc = {
-      plotWidth: 800, plotHeight: 500, priceAxisWidth: 64, dpr: 1, theme: darkTheme,
+      plotWidth: 800,
+      plotHeight: 500,
+      priceAxisWidth: 64,
+      dpr: 1,
+      theme: darkTheme,
       timeScale: { indexToX: (i: number) => i },
       priceScale: { priceToY: (p: number) => p, format: (p: number) => p.toFixed(2) },
       dataLayer: { timeToIndexFloat: (t: number) => t },

@@ -14,14 +14,28 @@ import { test, expect, chromium, firefox, webkit } from '@playwright/test';
 // spec runs in all three wherever the engine suite runs.
 
 const IDS = [
-  'sma', 'ema', 'wma', 'rsi', 'atr', 'adx', 'macd', 'bollinger', 'vwap', 'supertrend',
-  'stochastic', 'obv', 'cci', 'keltner-channel', 'donchian', 'parabolic-sar',
+  'sma',
+  'ema',
+  'wma',
+  'rsi',
+  'atr',
+  'adx',
+  'macd',
+  'bollinger',
+  'vwap',
+  'supertrend',
+  'stochastic',
+  'obv',
+  'cci',
+  'keltner-channel',
+  'donchian',
+  'parabolic-sar',
 ];
 
 for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
   test(`live studies hold the baseline's full calculation in ${name}`, async ({ request, baseURL }) => {
     const probe = await request.get('/dist-baseline/openalgo-charts.indicators.mjs');
-    test.skip(!probe.ok(), 'no dist-baseline/: run node scripts/build-baseline.mjs');
+    test.skip(!probe.ok(), 'no dist-baseline/: run bun scripts/build-baseline.mjs');
     // The baseline recomputes sixteen studies in full on every event, and one
     // engine launch sits inside the test as well.
     test.setTimeout(120_000);
@@ -33,7 +47,9 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
       await page.goto('/');
       const report = await page.evaluate(async (ids) => {
         type Values = Record<string, readonly (number | null)[]>;
-        interface Study { values(): Values }
+        interface Study {
+          values(): Values;
+        }
         interface Lib {
           createChart(el: HTMLElement): {
             addSeries(t: string): { setData(b: unknown[]): void; update(b: unknown): void };
@@ -44,7 +60,7 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           registerIndicator(d: unknown): void;
         }
         const load = async (dir: string): Promise<Lib> => {
-          const lib = await import(`/${dir}/openalgo-charts.mjs`) as unknown as Lib;
+          const lib = (await import(`/${dir}/openalgo-charts.mjs`)) as unknown as Lib;
           await import(`/${dir}/openalgo-charts.indicators.mjs`);
           return lib;
         };
@@ -68,7 +84,8 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
           const close = tick(Math.max(1, from + (rnd() - 0.5) * 2));
           const open = forming?.open ?? from;
           const bar: Record<string, number> = {
-            time: t, open,
+            time: t,
+            open,
             high: tick(Math.max(open, close, forming?.high ?? -Infinity) + rnd() * 0.5),
             low: tick(Math.min(open, close, forming?.low ?? Infinity) - rnd() * 0.5),
             close,
@@ -88,8 +105,13 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         for (const id of ids) {
           const d = next.getIndicator(id);
           next.registerIndicator({
-            ...d, id: `tail-probe-${id}`,
-            calcTail: (...args: unknown[]) => { const out = d.calcTail!(...args); if (out !== null) tails[id]++; return out; },
+            ...d,
+            id: `tail-probe-${id}`,
+            calcTail: (...args: unknown[]) => {
+              const out = d.calcTail!(...args);
+              if (out !== null) tails[id]++;
+              return out;
+            },
           });
         }
         const mount = (lib: Lib, prefix: string) => {
@@ -109,7 +131,8 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
         for (let e = 0; e < events && mismatch === null; e++) {
           const last = bars[bars.length - 1];
           const bar = rnd() < 0.3 ? barAt(step(last.time), last.close) : barAt(last.time, last.close, last as never);
-          if (bar.time === last.time) bars[bars.length - 1] = bar; else bars.push(bar);
+          if (bar.time === last.time) bars[bars.length - 1] = bar;
+          else bars.push(bar);
           a.series.update({ ...bar });
           b.series.update({ ...bar });
           ids.forEach((id, k) => {
@@ -119,9 +142,15 @@ for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {
             for (const key of Object.keys(y)) {
               const p = x[key];
               const q = y[key];
-              if (p === undefined || p.length !== q.length) { mismatch = `${id}.${key} missing or misaligned after event ${e}`; return; }
+              if (p === undefined || p.length !== q.length) {
+                mismatch = `${id}.${key} missing or misaligned after event ${e}`;
+                return;
+              }
               for (let i = 0; i < q.length; i++) {
-                if (!Object.is(p[i] ?? null, q[i] ?? null)) { mismatch = `${id}.${key}[${i}] ${p[i]} against ${q[i]} after event ${e}`; return; }
+                if (!Object.is(p[i] ?? null, q[i] ?? null)) {
+                  mismatch = `${id}.${key}[${i}] ${p[i]} against ${q[i]} after event ${e}`;
+                  return;
+                }
               }
             }
           });

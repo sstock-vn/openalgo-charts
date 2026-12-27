@@ -16,7 +16,6 @@
  * the engine without updating the document fails here just as surely as the
  * reverse.
  */
-/// <reference types="vite/client" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import readme from '../README.md?raw';
 import architecture from '../ARCHITECTURE.md?raw';
@@ -68,10 +67,12 @@ function statements(markdown: string): string[] {
 }
 
 /** A frame rate, a percentile, a duration, or a bar count quoted as a workload. */
-const PERFORMANCE_FIGURE = /\b\d+(?:\.\d+)?\s*fps\b|\bframes? per second\b|\b\d+(?:\.\d+)?k\+?[-\s]bars?\b|\b\d{1,3}(?:,\d{3})+\s+bars?\b|\b\d+(?:\.\d+)?\s?ms\b|\bp9[59]\b/i;
+const PERFORMANCE_FIGURE =
+  /\b\d+(?:\.\d+)?\s*fps\b|\bframes? per second\b|\b\d+(?:\.\d+)?k\+?[-\s]bars?\b|\b\d{1,3}(?:,\d{3})+\s+bars?\b|\b\d+(?:\.\d+)?\s?ms\b|\bp9[59]\b/i;
 
 /** A record someone can rerun: the harness, its documentation or a bench script. */
-const MEASUREMENT = /scripts\/browser-endurance\.mjs|docs\/browser-endurance\.md|scripts\/(?:bench-indicators|soak)\.mjs|npm run (?:bench|soak|endurance:browser)\b/;
+const MEASUREMENT =
+  /scripts\/browser-endurance\.mjs|docs\/browser-endurance\.md|scripts\/(?:bench-indicators|soak)\.mjs|bun run (?:bench|soak|endurance:browser)\b/;
 
 /**
  * A figure about frames or pointer latency. Only the browser harness measures
@@ -82,7 +83,7 @@ const FRAME_RECORD = /scripts\/browser-endurance\.mjs|docs\/browser-endurance\.m
 
 /** The statements in `markdown` that quote a performance figure no fitting record backs. */
 function unmeasuredFigures(markdown: string): string[] {
-  return statements(markdown).filter(s => PERFORMANCE_FIGURE.test(s) && !(FRAME_FIGURE.test(s) ? FRAME_RECORD : MEASUREMENT).test(s));
+  return statements(markdown).filter((s) => PERFORMANCE_FIGURE.test(s) && !(FRAME_FIGURE.test(s) ? FRAME_RECORD : MEASUREMENT).test(s));
 }
 
 describe('performance figures', () => {
@@ -91,11 +92,11 @@ describe('performance figures', () => {
   });
 
   it('counts durations and written-out bar counts, and holds a frame figure to the harness that measures frames', () => {
-    expect(unmeasuredFigures('The series pass holds 60 fps at 50k bars; see `npm run bench`.')).toHaveLength(1);
-    expect(unmeasuredFigures('A frame-interval p95 of 17 ms (`npm run soak`).')).toHaveLength(1);
+    expect(unmeasuredFigures('The series pass holds 60 fps at 50k bars; see `bun run bench`.')).toHaveLength(1);
+    expect(unmeasuredFigures('A frame-interval p95 of 17 ms (`bun run soak`).')).toHaveLength(1);
     expect(unmeasuredFigures('A recompute takes 12 ms at 10,000 bars.')).toHaveLength(1);
     expect(unmeasuredFigures('Frame p95 is 17 ms at 2,000 bars (docs/browser-endurance.md).')).toEqual([]);
-    expect(unmeasuredFigures('RSI over 10,000 bars takes 3 ms (`npm run bench`).')).toEqual([]);
+    expect(unmeasuredFigures('RSI over 10,000 bars takes 3 ms (`bun run bench`).')).toEqual([]);
   });
 });
 
@@ -114,9 +115,11 @@ describe('the GPU backend', () => {
     expect(Object.keys(GUIDES).length).toBeGreaterThan(50);
     const claims = Object.entries(docs)
       .filter(([name]) => !name.endsWith('/release-notes.mdx'))
-      .flatMap(([name, text]) => statements(text)
-        .filter(s => GPU_BACKEND.test(s) && SPEED_WORDING.test(s) && !(measured && FRAME_RECORD.test(s)))
-        .map(s => `${name}: ${s}`));
+      .flatMap(([name, text]) =>
+        statements(text)
+          .filter((s) => GPU_BACKEND.test(s) && SPEED_WORDING.test(s) && !(measured && FRAME_RECORD.test(s)))
+          .map((s) => `${name}: ${s}`),
+      );
     expect(claims).toEqual([]);
   });
 });
@@ -126,12 +129,15 @@ describe('the canvas layout', () => {
 
   it('the README counts the canvases each pane really creates', () => {
     const chart = new Chart(fakeDocument().createElement('div'), {
-      document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
+      document: fakeDocument(),
+      pixelRatio: () => 1,
+      shortcuts: false,
     });
     chart.addSeries('line', { paneIndex: 1 });
     expect(chart.panes()).toHaveLength(2);
-    const counts = chart.panes().map(pane =>
-      (pane.element as unknown as { children: { tagName?: string }[] }).children.filter(c => c.tagName === 'CANVAS').length);
+    const counts = chart
+      .panes()
+      .map((pane) => (pane.element as unknown as { children: { tagName?: string }[] }).children.filter((c) => c.tagName === 'CANVAS').length);
     chart.destroy();
     expect(new Set(counts).size).toBe(1);
     expect(readme).not.toMatch(/single[- ]canvas/i);
@@ -145,34 +151,55 @@ describe('the canvas layout', () => {
   });
 
   it('the README names every tier that builds SVG markup', () => {
-    const tiers = new Set(Object.entries(SOURCES)
-      .filter(([, text]) => /<svg[\s>]|http:\/\/www\.w3\.org\/2000\/svg/.test(text))
-      .map(([path]) => path.split('/')[2]));
+    const tiers = new Set(
+      Object.entries(SOURCES)
+        .filter(([, text]) => /<svg[\s>]|http:\/\/www\.w3\.org\/2000\/svg/.test(text))
+        .map(([path]) => path.split('/')[2]),
+    );
     expect(tiers.size).toBeGreaterThan(1);
-    const where = statements(readme).find(s => /\bSVG appears\b/.test(s)) ?? '';
+    const where = statements(readme).find((s) => /\bSVG appears\b/.test(s)) ?? '';
     expect(where).not.toBe('');
     // The render directory's SVG is the vector export.
-    const unnamed = [...tiers].filter(tier => tier === 'render' ? !where.includes('exportSVG') : !new RegExp(`\\b${tier}\\b`).test(where));
+    const unnamed = [...tiers].filter((tier) => (tier === 'render' ? !where.includes('exportSVG') : !new RegExp(`\\b${tier}\\b`).test(where)));
     expect(unnamed).toEqual([]);
   });
 });
 
 describe('what the overlay canvas carries', () => {
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('ARCHITECTURE.md and README put order lines on the overlay exactly when dragging one leaves the base canvas alone', () => {
     const document = fakeDocument();
     const chart = new Chart(document.createElement('div'), {
-      document, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
-    chart.addSeries('candlestick').setData(Array.from({ length: 50 }, (_, i) => ({
-      time: 1_700_000_000 + i * 60, open: 100 + i, high: 101 + i, low: 99 + i, close: 100 + i,
-    })));
+    chart.addSeries('candlestick').setData(
+      Array.from({ length: 50 }, (_, i) => ({
+        time: 1_700_000_000 + i * 60,
+        open: 100 + i,
+        high: 101 + i,
+        low: 99 + i,
+        close: 100 + i,
+      })),
+    );
     // The trading layer's own drag path: the chart hands it the callbacks.
     let onDrag: ((id: string, price: number, time: number) => void) | undefined;
-    vi.spyOn(chart, 'subscribeDrag').mockImplementation((drag) => { onDrag = drag; return () => {}; });
+    vi.spyOn(chart, 'subscribeDrag').mockImplementation((drag) => {
+      onDrag = drag;
+      return () => {};
+    });
     chart.trading.setOrders([{ id: 'o1', type: 'limit', side: 'buy', price: 120, size: 1 }]);
     expect(onDrag).toBeDefined();
     const moved = vi.spyOn(PriceLine.prototype, 'setPrice');
@@ -213,9 +240,10 @@ describe('the shared index', () => {
 });
 
 /** Source files outside the mask that read its time-scale queue. */
-const queueReaders = (): string[] => Object.entries(SOURCES)
-  .filter(([path, text]) => !path.endsWith('/invalidate-mask.ts') && /\.timeScaleOps\(\)/.test(text))
-  .map(([path]) => path);
+const queueReaders = (): string[] =>
+  Object.entries(SOURCES)
+    .filter(([path, text]) => !path.endsWith('/invalidate-mask.ts') && /\.timeScaleOps\(\)/.test(text))
+    .map(([path]) => path);
 
 describe('the invalidation mask', () => {
   it('ARCHITECTURE.md puts a time-scale queue in the mask it sketches exactly when the frame reads one', () => {
@@ -225,15 +253,14 @@ describe('the invalidation mask', () => {
     expect(/timeScaleOps/.test(sketch)).toBe(read);
     expect(/mask is a[^.]*queue of time-scale operations/i.test(architecture)).toBe(read);
     // An operation the document names is one the mask declares.
-    const declared = new Set([...maskSource.matchAll(/type: '(\w+)'/g)].map(m => m[1]));
+    const declared = new Set([...maskSource.matchAll(/type: '(\w+)'/g)].map((m) => m[1]));
     expect(declared.size).toBeGreaterThan(0);
     const named = /type TimeScaleOp =[\s\S]*?\n\n/.exec(architecture)?.[0] ?? '';
-    expect([...named.matchAll(/type: '(\w+)'/g)].map(m => m[1]).filter(op => !declared.has(op))).toEqual([]);
+    expect([...named.matchAll(/type: '(\w+)'/g)].map((m) => m[1]).filter((op) => !declared.has(op))).toEqual([]);
   });
 
   it('ARCHITECTURE.md says whether anything queues a time-scale operation, and the code agrees', () => {
-    const callers = Object.entries(SOURCES)
-      .filter(([path, text]) => !path.endsWith('/invalidate-mask.ts') && /\.addTimeScaleOp\(/.test(text));
+    const callers = Object.entries(SOURCES).filter(([path, text]) => !path.endsWith('/invalidate-mask.ts') && /\.addTimeScaleOp\(/.test(text));
     expect(Object.keys(SOURCES).length).toBeGreaterThan(100);
     const saysUnused = /`addTimeScaleOp` has no caller/.test(architecture);
     expect(saysUnused).toBe(callers.length === 0);
@@ -256,9 +283,10 @@ describe('the invalidation mask', () => {
  * while the chart repaints every pane, bringing one back fails here even
  * beside a sentence that says the opposite.
  */
-const LOCAL_REPAINT = /(?:recomput\w*|finishing a calc|live tick)[^.|]*?(?:must not repaint|(?:is|are) not repainted|aren't repainted|\bentry only\b|\bis local\b|repaints only|only (?:its|the study's) own pane)/i;
+const LOCAL_REPAINT =
+  /(?:recomput\w*|finishing a calc|live tick)[^.|]*?(?:must not repaint|(?:is|are) not repainted|aren't repainted|\bentry only\b|\bis local\b|repaints only|only (?:its|the study's) own pane)/i;
 
-const localRepaintClaims = (markdown: string): string[] => statements(markdown).filter(s => LOCAL_REPAINT.test(s));
+const localRepaintClaims = (markdown: string): string[] => statements(markdown).filter((s) => LOCAL_REPAINT.test(s));
 
 /** What each document says when a study recompute or a replacing tick leaves an unrelated pane alone. */
 const RECOMPUTE_LOCAL = /a study recompute repaints only the panes its output lands on/i;
@@ -283,7 +311,9 @@ const CLOCK_REPAINT: Readonly<Record<'sessionClock' | 'barCountdown', Readonly<R
 };
 
 describe('how far a repaint reaches', () => {
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   let sequence = 0;
 
   /**
@@ -294,25 +324,42 @@ describe('how far a repaint reaches', () => {
   function mount(): { chart: Chart; tick: () => void; recompute: () => void } {
     const document = fakeDocument();
     const chart = new Chart(document.createElement('div'), {
-      document, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
     const bars: Bar[] = Array.from({ length: 50 }, (_, i) => ({
-      time: 1_700_000_000 + i * 60, open: 100 + i, high: 101 + i, low: 99 + i, close: 100 + i,
+      time: 1_700_000_000 + i * 60,
+      open: 100 + i,
+      high: 101 + i,
+      low: 99 + i,
+      close: 100 + i,
     }));
     const source = chart.addSeries('candlestick');
     source.setData(bars);
     let attachment!: IndicatorAttachContext;
     const id = `docs-claims-probe-${sequence++}`;
     registerIndicator({
-      id, name: 'Probe', placement: 'pane', inputs: [],
+      id,
+      name: 'Probe',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'Value' }],
-      calc: input => ({ v: input.map(bar => bar.close) }),
-      attach: context => { attachment = context; },
+      calc: (input) => ({ v: input.map((bar) => bar.close) }),
+      attach: (context) => {
+        attachment = context;
+      },
     });
     chart.addIndicator(id);
-    chart.addSeries('line', { paneIndex: 2 }).setData(bars.map(bar => ({ time: bar.time, value: bar.close })));
+    chart.addSeries('line', { paneIndex: 2 }).setData(bars.map((bar) => ({ time: bar.time, value: bar.close })));
     expect(chart.panes()).toHaveLength(3);
     const last = bars[bars.length - 1];
     return {
@@ -328,7 +375,7 @@ describe('how far a repaint reaches', () => {
     act();
     const painted = new Set(spy.mock.contexts);
     spy.mockRestore();
-    return chart.panes().map(pane => painted.has(pane));
+    return chart.panes().map((pane) => painted.has(pane));
   }
 
   it('an indicator recompute: the documents confine it to the study panes exactly when the unrelated pane is left alone', () => {
@@ -379,14 +426,17 @@ describe('how far a repaint reaches', () => {
     for (const old of [
       '| **Per-pane invalidation mask** | one indicator pane recomputing must not repaint the others. |',
       '- **Per-pane invalidation**: recomputing the RSI pane raises *its* entry only; the price pane is not repainted.',
-      'An indicator finishing a calc, or one pane\'s autoscale changing, is local.',
-    ]) expect(localRepaintClaims(old), old).toHaveLength(1);
-    expect(localRepaintClaims('A study recompute and a live tick still repaint every pane, not only the study\'s own.')).toEqual([]);
+      "An indicator finishing a calc, or one pane's autoscale changing, is local.",
+    ])
+      expect(localRepaintClaims(old), old).toHaveLength(1);
+    expect(localRepaintClaims("A study recompute and a live tick still repaint every pane, not only the study's own.")).toEqual([]);
   });
 });
 
 describe('the animation loop', () => {
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   /**
    * Run a kinetic glide frame by frame. It is on the render loop's frame when
@@ -400,13 +450,31 @@ describe('the animation loop', () => {
     const queue = new Map<number, () => void>();
     const document = fakeDocument();
     const chart = new Chart(document.createElement('div'), {
-      document, pixelRatio: () => 1, shortcuts: false, now: () => now,
-      raf: { schedule: cb => { requests++; queue.set(++id, cb); return id; }, cancel: key => { queue.delete(key); } },
+      document,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      now: () => now,
+      raf: {
+        schedule: (cb) => {
+          requests++;
+          queue.set(++id, cb);
+          return id;
+        },
+        cancel: (key) => {
+          queue.delete(key);
+        },
+      },
     });
     chart.applySize(800, 600);
-    chart.addSeries('candlestick').setData(Array.from({ length: 300 }, (_, i) => ({
-      time: 1_700_000_000 + i * 60, open: 100, high: 101, low: 99, close: 100,
-    })));
+    chart.addSeries('candlestick').setData(
+      Array.from({ length: 300 }, (_, i) => ({
+        time: 1_700_000_000 + i * 60,
+        open: 100,
+        high: 101,
+        low: 99,
+        close: 100,
+      })),
+    );
     const frame = (): number => {
       now += 16;
       const before = requests;

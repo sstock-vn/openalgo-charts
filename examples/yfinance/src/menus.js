@@ -33,13 +33,15 @@ let axSub = null;
 // target, which is the part a canvas cannot tell a host by itself: it is how
 // the indicator row below knows which instance was under the pointer.
 let ctxPrice = 0;
-let ctxTime = null;        // the bar time a session mark anchors to
-let ctxIndicator = null;   // instance id when the pointer was over an indicator
+let ctxTime = null; // the bar time a session mark anchors to
+let ctxIndicator = null; // instance id when the pointer was over an indicator
 let ctxAlerts = [];
 let ctxOwner = null;
-let ctxPane = null;        // the pane row's action, when the pointer was over a study pane
-let ctxMoves = [];         // the pane's up and down rows, when there is another pane to swap with
-export const hideCtx = () => { ctxMenu.hidden = true; };
+let ctxPane = null; // the pane row's action, when the pointer was over a study pane
+let ctxMoves = []; // the pane's up and down rows, when there is another pane to swap with
+export const hideCtx = () => {
+  ctxMenu.hidden = true;
+};
 
 /**
  * Where the price pane sits. It can be moved below the studies, so "the price
@@ -57,8 +59,12 @@ export const pricePane = (chart) => (typeof chart?.primaryPaneIndex === 'functio
 export function paneCollapseRow(chart, paneIndex) {
   if (typeof chart?.paneCollapsed !== 'function' || !(paneIndex >= 0) || paneIndex === pricePane(chart)) return null;
   const folded = chart.paneCollapsed(paneIndex);
-  return { label: folded ? 'Expand pane' : 'Collapse pane',
-    onSelect: () => { chart.setPaneCollapsed(paneIndex, !folded); } };
+  return {
+    label: folded ? 'Expand pane' : 'Collapse pane',
+    onSelect: () => {
+      chart.setPaneCollapsed(paneIndex, !folded);
+    },
+  };
 }
 
 /**
@@ -77,9 +83,19 @@ export function paneMoveRows(chart, paneIndex) {
   const price = chart.primaryPaneIndex();
   const pinned = typeof chart.movablePrimaryPane === 'function' && !chart.movablePrimaryPane();
   const row = (label, direction, edge, edgeReason) => {
-    const reason = edge ? edgeReason
-      : pinned && (paneIndex === price || paneIndex + direction === price) ? 'The price pane stays on top on this chart' : '';
-    return { label, disabled: reason !== '', reason, onSelect: () => { chart.movePane(paneIndex, direction); } };
+    const reason = edge
+      ? edgeReason
+      : pinned && (paneIndex === price || paneIndex + direction === price)
+        ? 'The price pane stays on top on this chart'
+        : '';
+    return {
+      label,
+      disabled: reason !== '',
+      reason,
+      onSelect: () => {
+        chart.movePane(paneIndex, direction);
+      },
+    };
   };
   return [
     row('Move pane up', -1, paneIndex === 0, 'Already the top pane'),
@@ -108,26 +124,52 @@ export function openContextMenu(e, pane = 1) {
   const owner = capturePaneTarget(app, pane);
   if (!owner) return;
   if (pane === 2) {
-    hideCtx(); closeAxisMenu();
+    hideCtx();
+    closeAxisMenu();
     const rect = el('chart2').getBoundingClientRect();
     const rows = alertContextEntries(app, e, 2);
     rows.push({ label: 'Chart settings...', onSelect: () => openChartSettings(undefined, owner) });
-    if (app.volume2) rows.push({ label: 'Volume', on: volumeShown(2), check: true,
-      onSelect: () => { if (owner.current()) setVolumeShown(!volumeShown(2), 2); } });
+    if (app.volume2)
+      rows.push({
+        label: 'Volume',
+        on: volumeShown(2),
+        check: true,
+        onSelect: () => {
+          if (owner.current()) setVolumeShown(!volumeShown(2), 2);
+        },
+      });
     if (e.target?.kind === 'indicator') {
       // A study its host protects keeps the row, greyed with the reason.
       const study = owner.chart.indicators().find((item) => item.id === e.target.instanceId);
       const allowed = studyAllows(study, 'configurable');
-      rows.push({ label: 'Study settings...', disabled: !allowed, reason: allowed ? undefined : 'protected by the host',
-        onSelect: () => openSettings(e.target.instanceId, owner) });
+      rows.push({
+        label: 'Study settings...',
+        disabled: !allowed,
+        reason: allowed ? undefined : 'protected by the host',
+        onSelect: () => openSettings(e.target.instanceId, owner),
+      });
     }
     const onAxis = e.target?.kind === 'time-scale';
     for (const move of onAxis ? [] : paneMoveRows(owner.chart, e.paneIndex)) {
-      rows.push({ label: move.label, disabled: move.disabled, reason: move.reason, onSelect: () => { if (owner.current()) move.onSelect(); } });
+      rows.push({
+        label: move.label,
+        disabled: move.disabled,
+        reason: move.reason,
+        onSelect: () => {
+          if (owner.current()) move.onSelect();
+        },
+      });
     }
     const paneRow = onAxis ? null : paneCollapseRow(owner.chart, e.paneIndex);
-    if (paneRow) rows.push({ label: paneRow.label, onSelect: () => { if (owner.current()) paneRow.onSelect(); } });
-    if (rows.length) popupMenu({ getBoundingClientRect: () => ({ left: rect.left + e.point.x, bottom: rect.top + e.point.y }) }, rows, { role: 'menu' });
+    if (paneRow)
+      rows.push({
+        label: paneRow.label,
+        onSelect: () => {
+          if (owner.current()) paneRow.onSelect();
+        },
+      });
+    if (rows.length)
+      popupMenu({ getBoundingClientRect: () => ({ left: rect.left + e.point.x, bottom: rect.top + e.point.y }) }, rows, { role: 'menu' });
     return;
   }
   closeMenu();
@@ -137,7 +179,10 @@ export function openContextMenu(e, pane = 1) {
   // A price ladder gets its own menu. The chart is what knows a click landed
   // on an axis strip and which of the pane's scales that strip draws, so this
   // is the one branch that cannot be worked out from the pointer alone.
-  if (target.kind === 'price-scale') { openAxisMenu(e, target); return; }
+  if (target.kind === 'price-scale') {
+    openAxisMenu(e, target);
+    return;
+  }
   closeAxisMenu();
   // Off the plot (on a scale) there is no price, so the order rows would be
   // offering to trade at nothing.
@@ -147,9 +192,8 @@ export function openContextMenu(e, pane = 1) {
     b.hidden = !tradable;
     const verb = b.getAttribute('data-side') === 'BUY' ? 'Buy' : 'Sell';
     const type = b.getAttribute('data-type');
-    b.textContent = type === 'MARKET' ? `${verb} market`
-      : type === 'LIMIT' ? `${verb} limit @ ${fmt(ctxPrice)}`
-      : `${verb} stop (SL) @ ${fmt(ctxPrice)}`;
+    b.textContent =
+      type === 'MARKET' ? `${verb} market` : type === 'LIMIT' ? `${verb} limit @ ${fmt(ctxPrice)}` : `${verb} stop (SL) @ ${fmt(ctxPrice)}`;
   }
   for (const hr of ctxMenu.querySelectorAll('hr[data-sec="order"]')) hr.hidden = !tradable;
 
@@ -192,7 +236,11 @@ export function openContextMenu(e, pane = 1) {
   ctxMenu.querySelector('[data-act="paste"]').hidden = !clipOk;
   ctxMenu.querySelector('hr[data-sec="clip"]').hidden = !clipOk;
   // The handlers take Cmd on a Mac, where Control-click is a right click.
-  for (const [act, key] of [['copy', 'C'], ['cut', 'X'], ['paste', 'V']]) {
+  for (const [act, key] of [
+    ['copy', 'C'],
+    ['cut', 'X'],
+    ['paste', 'V'],
+  ]) {
     const row = ctxMenu.querySelector(`[data-act="${act}"]`);
     const em = row?.querySelector('em');
     if (em) em.textContent = `${MOD}+${key}`;
@@ -259,7 +307,7 @@ export function openContextMenu(e, pane = 1) {
 // means that one, found where the price pane sits now, since it can move.
 let axTarget = { paneIndex: null, scaleId: 'right' };
 const axPane = () => axTarget.paneIndex ?? pricePane(app.chart);
-let axSubHalf = null;   // 'line' | 'label' while a level flyout is open
+let axSubHalf = null; // 'line' | 'label' while a level flyout is open
 
 const AX_TICK = '<svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg>';
 const AX_ARROW = '<svg viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></svg>';
@@ -292,13 +340,12 @@ export const LEVEL_LABEL = {
 };
 const levelKinds = () => PRICE_LEVEL_KINDS || Object.keys(LEVEL_LABEL);
 
-export const axisState = () => (app.chart && typeof app.chart.priceAxisState === 'function')
-  ? app.chart.priceAxisState(axPane(), axTarget.scaleId)
-  : null;
+export const axisState = () =>
+  app.chart && typeof app.chart.priceAxisState === 'function' ? app.chart.priceAxisState(axPane(), axTarget.scaleId) : null;
 
 const axisPlacement = () => app.chart?.priceAxisPlacement?.(axPane(), axTarget.scaleId) ?? null;
-const axisColumns = side => (app.chart?.priceAxisLayout?.(axPane()) ?? [])
-  .filter(column => column.side === side).sort((a, b) => a.order - b.order);
+const axisColumns = (side) =>
+  (app.chart?.priceAxisLayout?.(axPane()) ?? []).filter((column) => column.side === side).sort((a, b) => a.order - b.order);
 
 /**
  * One menu row. `mark` picks the marker column: a tick for a switch, a dot
@@ -348,7 +395,7 @@ function axRow(o) {
     arrow.innerHTML = AX_ARROW;
     b.appendChild(arrow);
     b.setAttribute('aria-haspopup', 'menu');
-    b.dataset.submenu = o.submenu;   // so a repaint can find the open row again
+    b.dataset.submenu = o.submenu; // so a repaint can find the open row again
     b.addEventListener('pointerenter', () => openAxisSub(o.submenu, b));
     b.addEventListener('click', () => openAxisSub(o.submenu, b));
   } else {
@@ -373,36 +420,49 @@ function paintAxisMenu() {
   const s = axisState();
   axMenu.innerHTML = '';
   if (!s) {
-    axMenu.appendChild(axRow({
-      label: 'Price-axis controls', disabled: true, note: 'not in this build of dist/',
-    }));
+    axMenu.appendChild(
+      axRow({
+        label: 'Price-axis controls',
+        disabled: true,
+        note: 'not in this build of dist/',
+      }),
+    );
     return;
   }
   const add = (o) => axMenu.appendChild(axRow({ closesSub: true, ...o }));
 
   add({
-    label: 'Auto-fit to the data', on: s.autoFit, chord: AX_AUTOFIT_CHORD,
+    label: 'Auto-fit to the data',
+    on: s.autoFit,
+    chord: AX_AUTOFIT_CHORD,
     onSelect: () => runAxis(() => setAxisAutoFit(!s.autoFit)),
   });
   const primaryScale = () => {
     const primary = app.chart?.primarySeries?.();
     return primary != null && primary.priceScale() === app.chart.panes()[axPane()]?.scaleFor(axTarget.scaleId);
   };
-  if (primaryScale() && typeof app.chart.setPriceOnlyAutoScale === 'function') add({
-    label: 'Fit primary prices only', on: app.chart.priceOnlyAutoScale(),
-    onSelect: () => runAxis(() => {
-      if (primaryScale()) app.chart.setPriceOnlyAutoScale(!app.chart.priceOnlyAutoScale());
-    }),
-  });
+  if (primaryScale() && typeof app.chart.setPriceOnlyAutoScale === 'function')
+    add({
+      label: 'Fit primary prices only',
+      on: app.chart.priceOnlyAutoScale(),
+      onSelect: () =>
+        runAxis(() => {
+          if (primaryScale()) app.chart.setPriceOnlyAutoScale(!app.chart.priceOnlyAutoScale());
+        }),
+    });
   add({
-    label: 'Invert', on: s.inverted, chord: AX_INVERT_CHORD,
+    label: 'Invert',
+    on: s.inverted,
+    chord: AX_INVERT_CHORD,
     onSelect: () => runAxis(() => setAxisInvert(!s.inverted)),
   });
   // Our own words for holding the price-per-bar ratio while the time axis
   // zooms. Nothing has been measured on an empty pane, so there is no ratio
   // to hold: the row stays, greyed, saying why.
   add({
-    label: 'Pin price per bar', on: s.lockRatio, disabled: !s.scaled,
+    label: 'Pin price per bar',
+    on: s.lockRatio,
+    disabled: !s.scaled,
     note: s.scaled ? '' : 'nothing measured',
     onSelect: () => runAxis(() => setAxisLockRatio(!s.lockRatio)),
   });
@@ -411,7 +471,10 @@ function paintAxisMenu() {
   axMenu.appendChild(axHead('Scale'));
   for (const m of AX_MODES) {
     add({
-      mark: 'radio', label: m.label, on: s.mode === m.value, chord: m.chord,
+      mark: 'radio',
+      label: m.label,
+      on: s.mode === m.value,
+      chord: m.chord,
       onSelect: () => runAxis(() => setAxisMode(m.value)),
     });
   }
@@ -421,16 +484,20 @@ function paintAxisMenu() {
     axMenu.appendChild(axSeparator());
     add({
       label: placement.side === 'right' ? 'Move the scale to the left' : 'Move the scale to the right',
-      disabled: !s.active, note: s.active ? '' : 'nothing on this side',
+      disabled: !s.active,
+      note: s.active ? '' : 'nothing on this side',
       onSelect: () => runAxis(moveAxisToOtherSide),
     });
-    const peers = axisColumns(placement.side), index = peers.findIndex(column => column.scaleId === s.scaleId);
-    if (index >= 0 && peers.length > 1) for (const delta of [-1, 1]) {
-      add({ label: delta < 0 ? 'Move the scale closer to the plot' : 'Move the scale further from the plot',
-        disabled: peers[index + delta] === undefined,
-        onSelect: () => runAxis(() => moveAxisBy(delta)),
-      });
-    }
+    const peers = axisColumns(placement.side),
+      index = peers.findIndex((column) => column.scaleId === s.scaleId);
+    if (index >= 0 && peers.length > 1)
+      for (const delta of [-1, 1]) {
+        add({
+          label: delta < 0 ? 'Move the scale closer to the plot' : 'Move the scale further from the plot',
+          disabled: peers[index + delta] === undefined,
+          onSelect: () => runAxis(() => moveAxisBy(delta)),
+        });
+      }
   }
 
   axMenu.appendChild(axSeparator());
@@ -441,7 +508,10 @@ function paintAxisMenu() {
   axMenu.appendChild(axSeparator());
   add({
     label: 'Axis settings...',
-    onSelect: () => { closeAxisMenu(); openChartSettings('axes', ctxOwner); },
+    onSelect: () => {
+      closeAxisMenu();
+      openChartSettings('axes', ctxOwner);
+    },
   });
 }
 
@@ -451,7 +521,10 @@ function runAxis(action) {
   // the chart announces none of them, so each row is measured as one.
   asStep(1, action, 'Price scale');
   if (!axMenu.hidden) paintAxisMenu();
-  if (!axSub.hidden) { paintAxisSub(); markOpenSubRow(); }
+  if (!axSub.hidden) {
+    paintAxisSub();
+    markOpenSubRow();
+  }
   autosave();
 }
 
@@ -492,13 +565,12 @@ export function setAxisLockRatio(on) {
   // locking fails on a scale nothing has measured, and saying so beats a
   // row that flips back on the next repaint with no explanation.
   const ok = app.chart.setPriceAxisLockRatio(s.paneIndex, s.scaleId, on);
-  el('status').textContent = ok
-    ? (on ? 'price per bar pinned' : 'price per bar released')
-    : 'nothing measured on this scale yet';
+  el('status').textContent = ok ? (on ? 'price per bar pinned' : 'price per bar released') : 'nothing measured on this scale yet';
 }
 
 export function moveAxisToOtherSide() {
-  const s = axisState(), placement = axisPlacement();
+  const s = axisState(),
+    placement = axisPlacement();
   if (!s?.active || !placement || placement.side === 'hidden') return;
   const to = placement.side === 'right' ? 'left' : 'right';
   if (!app.chart.setPriceAxisPlacement(s.paneIndex, s.scaleId, to)) {
@@ -510,14 +582,18 @@ export function moveAxisToOtherSide() {
 }
 
 function moveAxisBy(delta) {
-  const s = axisState(), placement = axisPlacement();
+  const s = axisState(),
+    placement = axisPlacement();
   if (!s?.active || !placement || placement.side === 'hidden') return;
-  const peers = axisColumns(placement.side), index = peers.findIndex(column => column.scaleId === s.scaleId);
+  const peers = axisColumns(placement.side),
+    index = peers.findIndex((column) => column.scaleId === s.scaleId);
   const neighbor = index < 0 ? undefined : peers[index + delta];
   if (!neighbor) return;
   const moved = app.chart.setPriceAxisPlacement(s.paneIndex, s.scaleId, placement.side, neighbor.order);
   el('status').textContent = moved
-    ? (delta < 0 ? 'price scale moved closer to the plot' : 'price scale moved further from the plot')
+    ? delta < 0
+      ? 'price scale moved closer to the plot'
+      : 'price scale moved further from the plot'
     : 'the scale could not be moved';
 }
 
@@ -556,8 +632,7 @@ function setLevelHalf(kind, half, on) {
     // Kept outside the primitive because a chart-type switch destroys it.
     app.priceLevelState[kind] = { ...app.priceLevels.level(kind) };
   }
-  el('status').textContent = LEVEL_LABEL[kind] + ' '
-    + (half === 'line' ? 'line' : 'tag') + (on ? ' on' : ' off');
+  el('status').textContent = LEVEL_LABEL[kind] + ' ' + (half === 'line' ? 'line' : 'tag') + (on ? ' on' : ' off');
 }
 
 function paintAxisSub() {
@@ -565,23 +640,29 @@ function paintAxisSub() {
   const half = axSubHalf;
   axSub.appendChild(axHead(half === 'line' ? 'Lines on the plot' : 'Tags on the axis'));
   if (!app.priceLevels) {
-    axSub.appendChild(axRow({
-      label: 'Price levels', disabled: true, note: 'not in this build of dist/',
-    }));
+    axSub.appendChild(
+      axRow({
+        label: 'Price levels',
+        disabled: true,
+        note: 'not in this build of dist/',
+      }),
+    );
     return;
   }
   for (const kind of levelKinds()) {
     const ok = levelAvailable(kind);
     const style = levelStyle(kind);
-    axSub.appendChild(axRow({
-      label: LEVEL_LABEL[kind] || kind,
-      on: style[half] === true,
-      // Disabled, not hidden: "no previous session yet" and "no live quote"
-      // are information. The switch keeps showing the state it is in.
-      disabled: !ok,
-      note: ok ? '' : 'no data',
-      onSelect: () => runAxis(() => setLevelHalf(kind, half, style[half] !== true)),
-    }));
+    axSub.appendChild(
+      axRow({
+        label: LEVEL_LABEL[kind] || kind,
+        on: style[half] === true,
+        // Disabled, not hidden: "no previous session yet" and "no live quote"
+        // are information. The switch keeps showing the state it is in.
+        disabled: !ok,
+        note: ok ? '' : 'no data',
+        onSelect: () => runAxis(() => setLevelHalf(kind, half, style[half] !== true)),
+      }),
+    );
   }
 }
 
@@ -619,7 +700,7 @@ export function openAxisMenu(e, target) {
     paneIndex: typeof e.paneIndex === 'number' && e.paneIndex !== pricePane(app.chart) ? e.paneIndex : null,
     // An older dist/ classifies the strip but does not say which scale it
     // draws; the side's own scale is the right guess in that case.
-    scaleId: target.scaleId !== undefined ? target.scaleId : (target.side || 'right'),
+    scaleId: target.scaleId !== undefined ? target.scaleId : target.side || 'right',
   };
   paintAxisMenu();
   axMenu.hidden = false;
@@ -627,7 +708,6 @@ export function openAxisMenu(e, target) {
   axMenu.style.left = Math.max(4, Math.min(rect.left + e.point.x, window.innerWidth - axMenu.offsetWidth - 8)) + 'px';
   axMenu.style.top = Math.max(4, Math.min(rect.top + e.point.y, window.innerHeight - axMenu.offsetHeight - 8)) + 'px';
 }
-
 
 /**
  * Price-axis chords, in the same `Alt+<key>` grammar the drawing tier uses
@@ -647,7 +727,9 @@ const AX_CHORDS = [
 export function matchAxisShortcut(e) {
   if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
   const key = String(e.key || '').toLowerCase();
-  const code = String(e.code || '').replace(/^(Key|Digit)/, '').toLowerCase();
+  const code = String(e.code || '')
+    .replace(/^(Key|Digit)/, '')
+    .toLowerCase();
   for (const c of AX_CHORDS) {
     const want = c.chord.split('+').pop().toLowerCase();
     if (want === key || want === code) return c;
@@ -662,9 +744,7 @@ export function popupMenu(anchor, rows, opts) {
   const m = document.createElement('div');
   m.className = 'menu';
   if (opts?.role) m.setAttribute('role', opts.role);
-  const find = opts && opts.find
-    ? Object.assign(document.createElement('input'), { type: 'text', placeholder: opts.find })
-    : null;
+  const find = opts && opts.find ? Object.assign(document.createElement('input'), { type: 'text', placeholder: opts.find }) : null;
   if (find) {
     const wrap = document.createElement('div');
     wrap.className = 'menu-find';
@@ -681,7 +761,10 @@ export function popupMenu(anchor, rows, opts) {
     if (needle && opts?.onSubmit) {
       const submit = document.createElement('button');
       submit.textContent = 'Load ' + q.trim();
-      submit.addEventListener('click', () => { closeMenu(); opts.onSubmit(q.trim()); });
+      submit.addEventListener('click', () => {
+        closeMenu();
+        opts.onSubmit(q.trim());
+      });
       body.appendChild(submit);
       shown++;
     }
@@ -689,7 +772,10 @@ export function popupMenu(anchor, rows, opts) {
     // the filter, so it is held back until the first matching row appears.
     let pending = null;
     for (const r of rows) {
-      if (r.group) { pending = r.group; continue; }
+      if (r.group) {
+        pending = r.group;
+        continue;
+      }
       if (needle && !r.label.toLowerCase().includes(needle)) continue;
       if (pending) {
         const g = document.createElement('div');
@@ -705,13 +791,21 @@ export function popupMenu(anchor, rows, opts) {
       if (r.check || typeof r.on === 'boolean') {
         b.setAttribute('role', r.check ? 'menuitemcheckbox' : 'menuitemradio');
         b.setAttribute('aria-checked', String(r.on === true));
-      }
-      else if (opts?.role === 'menu') b.setAttribute('role', 'menuitem');
+      } else if (opts?.role === 'menu') b.setAttribute('role', 'menuitem');
       b.disabled = r.disabled === true;
       b.title = r.reason || '';
-      b.innerHTML = (r.icon ? ticon(r.icon) : '<span style="width:20px"></span>') +
-        '<span>' + esc(r.label) + '</span>' + (r.on ? '<em aria-hidden="true">' + POPUP_TICK + '</em>' : '');
-      b.addEventListener('click', () => { if (!b.disabled) { closeMenu(); r.onSelect(); } });
+      b.innerHTML =
+        (r.icon ? ticon(r.icon) : '<span style="width:20px"></span>') +
+        '<span>' +
+        esc(r.label) +
+        '</span>' +
+        (r.on ? '<em aria-hidden="true">' + POPUP_TICK + '</em>' : '');
+      b.addEventListener('click', () => {
+        if (!b.disabled) {
+          closeMenu();
+          r.onSelect();
+        }
+      });
       body.appendChild(b);
       shown += 1;
     }
@@ -746,7 +840,12 @@ export function popupMenu(anchor, rows, opts) {
   openMenu = m;
   if (find) find.focus();
 }
-export function closeMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
+export function closeMenu() {
+  if (openMenu) {
+    openMenu.remove();
+    openMenu = null;
+  }
+}
 
 export function initMenus(a) {
   app = a;
@@ -763,15 +862,26 @@ export function initMenus(a) {
     e.stopPropagation();
     hideCtx();
     const act = btn.getAttribute('data-act');
-    if (act === 'alert-create') { ctxAlerts[0]?.onSelect(); return; }
-    if (act === 'alert-list') { ctxAlerts.at(-1)?.onSelect(); return; }
+    if (act === 'alert-create') {
+      ctxAlerts[0]?.onSelect();
+      return;
+    }
+    if (act === 'alert-list') {
+      ctxAlerts.at(-1)?.onSelect();
+      return;
+    }
     if (act === 'cancelall') {
-      removeAllOrders(); removeBracket(); clearPosition(); saveState(); el('status').textContent = 'orders cancelled, position closed'; return;
+      removeAllOrders();
+      removeBracket();
+      clearPosition();
+      saveState();
+      el('status').textContent = 'orders cancelled, position closed';
+      return;
     }
     if (act === 'delall') {
       if (!app.draw) return;
       const n = drawingMenuState(app.draw).removable;
-      app.draw.clear();                 // one undo step, so it is recoverable; read-only drawings stay
+      app.draw.clear(); // one undo step, so it is recoverable; read-only drawings stay
       autosave();
       el('status').textContent = n ? `removed ${n} drawing${n === 1 ? '' : 's'}` : 'no drawings to remove';
       return;
@@ -779,7 +889,10 @@ export function initMenus(a) {
     if (act === 'delsel') {
       if (!app.draw) return;
       const id = app.draw.selected();
-      if (id && app.draw.remove(id)) { autosave(); el('status').textContent = 'drawing deleted'; }
+      if (id && app.draw.remove(id)) {
+        autosave();
+        el('status').textContent = 'drawing deleted';
+      }
       return;
     }
     // Session marks are the host's own: it places them, and it alone clears
@@ -798,8 +911,13 @@ export function initMenus(a) {
     // The protected study is the host's too, so taking it away passes `force`.
     if (act === 'hoststudy') {
       if (!ctxOwner?.current()) return;
-      if (hostStudy(app.chart)) { removeHostStudy(app.chart); el('status').textContent = 'removed the protected VWAP'; }
-      else { addHostStudy(app.chart); el('status').textContent = 'added a protected VWAP: the host keeps it, its settings and its place'; }
+      if (hostStudy(app.chart)) {
+        removeHostStudy(app.chart);
+        el('status').textContent = 'removed the protected VWAP';
+      } else {
+        addHostStudy(app.chart);
+        el('status').textContent = 'added a protected VWAP: the host keeps it, its settings and its place';
+      }
       // The rebuild after a symbol or type switch re-adds the remembered studies, policy and all.
       rememberIndicators();
       renderIndicatorChips();
@@ -814,34 +932,57 @@ export function initMenus(a) {
       clipboardAction(act);
       return;
     }
-    if (act === 'volshow') { if (ctxOwner?.current()) setVolumeShown(!volumeShown(1), 1); return; }
-    if (act === 'chartset') { openChartSettings(undefined, ctxOwner); return; }
-    if (act === 'indset') { if (ctxIndicator) openSettings(ctxIndicator, ctxOwner); return; }
-    if (act === 'panecollapse') { if (ctxOwner?.current()) ctxPane?.onSelect(); return; }
-    if (act === 'paneup' || act === 'panedown') { if (ctxOwner?.current()) ctxMoves[act === 'paneup' ? 0 : 1]?.onSelect(); return; }
+    if (act === 'volshow') {
+      if (ctxOwner?.current()) setVolumeShown(!volumeShown(1), 1);
+      return;
+    }
+    if (act === 'chartset') {
+      openChartSettings(undefined, ctxOwner);
+      return;
+    }
+    if (act === 'indset') {
+      if (ctxIndicator) openSettings(ctxIndicator, ctxOwner);
+      return;
+    }
+    if (act === 'panecollapse') {
+      if (ctxOwner?.current()) ctxPane?.onSelect();
+      return;
+    }
+    if (act === 'paneup' || act === 'panedown') {
+      if (ctxOwner?.current()) ctxMoves[act === 'paneup' ? 0 : 1]?.onSelect();
+      return;
+    }
     placeOrder(btn.getAttribute('data-side'), btn.getAttribute('data-type'), ctxPrice);
   });
 
   // The menu stays up while levels are toggled, so it closes on a press
   // outside it rather than on any click at all, the way the order menu does.
-  window.addEventListener('pointerdown', (e) => {
-    if (axMenu.hidden) return;
-    if (axMenu.contains(e.target) || axSub.contains(e.target)) return;
-    closeAxisMenu();
-  }, true);
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (axMenu.hidden) return;
+      if (axMenu.contains(e.target) || axSub.contains(e.target)) return;
+      closeAxisMenu();
+    },
+    true,
+  );
   window.addEventListener('blur', closeAxisMenu);
   el('chart').addEventListener('wheel', closeAxisMenu, { passive: true });
 
   window.addEventListener('keydown', (e) => {
     if (inTextField(e)) return;
-    if (!el('chartset').hidden || !el('setmodal').hidden) return;  // a dialog owns the keyboard
+    if (!el('chartset').hidden || !el('setmodal').hidden) return; // a dialog owns the keyboard
     const hit = matchAxisShortcut(e);
     if (!hit || !axisState()) return;
     e.preventDefault();
     runAxis(hit.run);
   });
 
-  window.addEventListener('pointerdown', (e) => {
-    if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.tbtn')) closeMenu();
-  }, true);
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.tbtn')) closeMenu();
+    },
+    true,
+  );
 }

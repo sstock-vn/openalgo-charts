@@ -81,6 +81,13 @@ el.dataset.alertLifecycleReady = 'true';
 return { destroy() { delete el.dataset.alertLifecycleReady; listeners.abort(); alerts.destroy(); chart.destroy(); } };`;
 
 export default function AlertLifecycleDemo() {
-  return <div id="alert-lifecycle-demo"><RunnableExample height={440} code={code}
-    caption="Synthetic intrabar updates. Trigger alerts to hide the once-only line, restore the saved records, or re-arm it. Repeating alerts keep their lines. Showing finished lines changes only their display." /></div>;
+  return (
+    <div id="alert-lifecycle-demo">
+      <RunnableExample
+        height={440}
+        code={code}
+        caption="Synthetic intrabar updates. Trigger alerts to hide the once-only line, restore the saved records, or re-arm it. Repeating alerts keep their lines. Showing finished lines changes only their display."
+      />
+    </div>
+  );
 }

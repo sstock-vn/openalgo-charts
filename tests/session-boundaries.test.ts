@@ -14,8 +14,7 @@ import { VWAP } from '../src/indicators/trend';
 const DAY = 86400;
 
 /** UTC seconds for a wall-clock UTC instant. */
-const at = (y: number, mo: number, d: number, h: number, mi = 0): number =>
-  Math.floor(Date.UTC(y, mo - 1, d, h, mi) / 1000);
+const at = (y: number, mo: number, d: number, h: number, mi = 0): number => Math.floor(Date.UTC(y, mo - 1, d, h, mi) / 1000);
 
 /**
  * Five-minute bars for `days` consecutive New York regular sessions
@@ -43,7 +42,11 @@ function nySessions(days: number, range = 4): Bar[] {
 function nyDaily(count: number): Bar[] {
   return Array.from({ length: count }, (_, i) => ({
     time: at(2024, 3, 4, 13, 30) + i * DAY,
-    open: 100, high: 101, low: 99, close: 100, volume: 1000,
+    open: 100,
+    high: 101,
+    low: 99,
+    close: 100,
+    volume: 1000,
   }));
 }
 
@@ -111,13 +114,18 @@ describe('calendarPeriodFlags', () => {
     // A boundary every session: each flagged index must be a session open.
     const flags = calendarPeriodFlags(times, () => true);
     const opens = new Set(sessionStartIndices(times) ?? []);
-    flags.forEach((f, i) => { if (f) expect(opens.has(i)).toBe(true); });
+    flags.forEach((f, i) => {
+      if (f) expect(opens.has(i)).toBe(true);
+    });
     expect(flags.filter(Boolean).length).toBe(opens.size);
   });
 
   it('runs bar to bar when there are no sessions to test', () => {
     const bars = nyDaily(4);
-    const flags = calendarPeriodFlags(bars.map((b) => b.time), () => true);
+    const flags = calendarPeriodFlags(
+      bars.map((b) => b.time),
+      () => true,
+    );
     expect(flags).toEqual([false, true, true, true]);
   });
 });

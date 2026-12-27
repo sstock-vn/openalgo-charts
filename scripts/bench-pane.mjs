@@ -38,6 +38,9 @@
  *
  *   node scripts/bench-pane.mjs [--dist=dist] [--compare=dist-baseline] [--json]
  *
+ * This one needs Node.js, whichever runtime starts it: what it measures is V8's young generation, the browser engine
+ * the numbers are about, and Bun has another collector.
+ *
  * The script restarts itself with `--expose-gc` and a young generation large
  * enough that a measured loop runs without a scavenge, so a heap delta is the
  * bytes the loop allocated.
@@ -50,7 +53,7 @@ import v8 from 'node:v8';
 
 const NODE_FLAGS = ['--expose-gc', '--min-semi-space-size=64', '--max-semi-space-size=64'];
 if (typeof globalThis.gc !== 'function') {
-  const run = spawnSync(process.execPath, [...NODE_FLAGS, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit' });
+  const run = spawnSync('node', [...NODE_FLAGS, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit' });
   process.exit(run.status ?? 1);
 }
 
@@ -101,10 +104,23 @@ function countingCtx(counter, width, height) {
   const noop = () => {};
   const ctx = {
     canvas: { width, height },
-    fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, font: '10px sans-serif', globalAlpha: 1,
-    textAlign: 'left', textBaseline: 'alphabetic', lineJoin: 'miter', lineCap: 'butt', lineDashOffset: 0,
-    shadowBlur: 0, shadowColor: 'transparent', globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
-    miterLimit: 10, direction: 'ltr', filter: 'none',
+    fillStyle: '#000',
+    strokeStyle: '#000',
+    lineWidth: 1,
+    font: '10px sans-serif',
+    globalAlpha: 1,
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    lineJoin: 'miter',
+    lineCap: 'butt',
+    lineDashOffset: 0,
+    shadowBlur: 0,
+    shadowColor: 'transparent',
+    globalCompositeOperation: 'source-over',
+    imageSmoothingEnabled: true,
+    miterLimit: 10,
+    direction: 'ltr',
+    filter: 'none',
     measureText: (t) => ({ width: String(t).length * 6, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }),
     createLinearGradient: () => ({ addColorStop: noop }),
     createRadialGradient: () => ({ addColorStop: noop }),
@@ -115,10 +131,36 @@ function countingCtx(counter, width, height) {
     isPointInPath: () => false,
     isPointInStroke: () => false,
   };
-  for (const name of ['save', 'restore', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'rect', 'roundRect',
-    'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'clip', 'translate', 'scale', 'rotate', 'setTransform', 'resetTransform',
-    'transform', 'setLineDash', 'clearRect', 'putImageData']) ctx[name] = noop;
-  for (const name of DRAW_OPS) ctx[name] = () => { counter.calls++; };
+  for (const name of [
+    'save',
+    'restore',
+    'beginPath',
+    'closePath',
+    'moveTo',
+    'lineTo',
+    'arc',
+    'arcTo',
+    'rect',
+    'roundRect',
+    'ellipse',
+    'quadraticCurveTo',
+    'bezierCurveTo',
+    'clip',
+    'translate',
+    'scale',
+    'rotate',
+    'setTransform',
+    'resetTransform',
+    'transform',
+    'setLineDash',
+    'clearRect',
+    'putImageData',
+  ])
+    ctx[name] = noop;
+  for (const name of DRAW_OPS)
+    ctx[name] = () => {
+      counter.calls++;
+    };
   return ctx;
 }
 
@@ -130,17 +172,38 @@ function fakeDocument(counter) {
       tagName: String(tag).toUpperCase(),
       style: {},
       children: [],
-      appendChild(c) { this.children.push(c); return c; },
-      insertBefore(c) { this.children.push(c); return c; },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
+      insertBefore(c) {
+        this.children.push(c);
+        return c;
+      },
       removeChild() {},
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 600 }),
-      addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); },
-      removeEventListener(type, fn) { listeners.set(type, (listeners.get(type) ?? []).filter((f) => f !== fn)); },
-      dispatch(type, event) { for (const fn of listeners.get(type) ?? []) fn(event); },
-      setPointerCapture() {}, releasePointerCapture() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false, removeAttribute() {},
-      focus() {}, blur() {},
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        listeners.set(
+          type,
+          (listeners.get(type) ?? []).filter((f) => f !== fn),
+        );
+      },
+      dispatch(type, event) {
+        for (const fn of listeners.get(type) ?? []) fn(event);
+      },
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
+      removeAttribute() {},
+      focus() {},
+      blur() {},
     };
     if (tag === 'canvas') {
       el.width = 0;
@@ -171,8 +234,14 @@ function makeChart(build, options = {}) {
     pixelRatio: () => 1,
     shortcuts: false,
     raf: {
-      schedule: (cb) => { const h = next++; pending.set(h, cb); return h; },
-      cancel: (h) => { pending.delete(h); },
+      schedule: (cb) => {
+        const h = next++;
+        pending.set(h, cb);
+        return h;
+      },
+      cancel: (h) => {
+        pending.delete(h);
+      },
     },
     ...options,
   });
@@ -195,9 +264,7 @@ function makeChart(build, options = {}) {
 function levelOfDetail(build, bars, options) {
   const { chart, counter, flush } = makeChart(build, { timeScale: { minBarSpacing: 0.0005 }, ...options });
   chart.addSeries('candlestick').setData(bars);
-  chart.addSeries('histogram', { paneIndex: 1 }).setData(
-    bars.map((b) => ({ time: b.time, open: 0, high: b.volume, low: 0, close: b.volume })),
-  );
+  chart.addSeries('histogram', { paneIndex: 1 }).setData(bars.map((b) => ({ time: b.time, open: 0, high: b.volume, low: 0, close: b.volume })));
   chart.fitContent();
   flush();
   // Three frames, keep the last: the first one measures scales, and a frame
@@ -254,17 +321,20 @@ function allocated(fn) {
 function panAllocation(build, bars, spacing, frames, fixed) {
   const { chart, flush } = makeChart(build);
   chart.addSeries('candlestick').setData(bars);
-  chart.addSeries('histogram', { paneIndex: 1 }).setData(
-    bars.map((b) => ({ time: b.time, open: 0, high: b.volume, low: 0, close: b.volume })),
-  );
+  chart.addSeries('histogram', { paneIndex: 1 }).setData(bars.map((b) => ({ time: b.time, open: 0, high: b.volume, low: 0, close: b.volume })));
   // Two studies' worth of lines over the candles, the way a chart carries its
   // averages: every indicator plot is drawn by the line renderers, so they
   // are in the pass as much as the candles are.
-  for (const [type, shift] of [['line', -4], ['area', 6]]) {
-    chart.addSeries(type).setData(bars.map((b) => {
-      const v = b.close + shift;
-      return { time: b.time, open: v, high: v, low: v, close: v };
-    }));
+  for (const [type, shift] of [
+    ['line', -4],
+    ['area', 6],
+  ]) {
+    chart.addSeries(type).setData(
+      bars.map((b) => {
+        const v = b.close + shift;
+        return { time: b.time, open: v, high: v, low: v, close: v };
+      }),
+    );
   }
   chart.timeScale.setBarSpacing(spacing);
   chart.timeScale.setRightOffset(-20_000);
@@ -289,12 +359,16 @@ function panAllocation(build, bars, spacing, frames, fixed) {
   const CHUNK = 20;
   let bytes = 0;
   for (let done = 0; done < frames && bytes !== null; done += CHUNK) {
-    const chunk = allocated(() => { for (let i = 0; i < CHUNK; i++) step(); });
+    const chunk = allocated(() => {
+      for (let i = 0; i < CHUNK; i++) step();
+    });
     bytes = chunk === null ? null : bytes + chunk;
   }
   // A long pan with the collector left alone: how often the young generation fills.
   globalThis.gc();
-  const scavenges = collections(() => { for (let i = 0; i < frames * 10; i++) step(); });
+  const scavenges = collections(() => {
+    for (let i = 0; i < frames * 10; i++) step();
+  });
   chart.destroy();
   return { fixed, spacing, visible, bytesPerFrame: bytes === null ? null : Math.round(bytes / frames), scavenges, frames: frames * 10 };
 }
@@ -318,18 +392,27 @@ function segmentPrimitive(tally, t0, p0, t1, p1) {
     zOrder: () => 'top',
     draw(ctx, rc) {
       const s = project(rc);
-      ctx.beginPath(); ctx.moveTo(s.x0, s.y0); ctx.lineTo(s.x1, s.y1); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s.x0, s.y0);
+      ctx.lineTo(s.x1, s.y1);
+      ctx.stroke();
     },
     hitBounds(rc) {
       const s = project(rc);
-      box = { left: Math.min(s.x0, s.x1) - GRAB, top: Math.min(s.y0, s.y1) - GRAB,
-        right: Math.max(s.x0, s.x1) + GRAB, bottom: Math.max(s.y0, s.y1) + GRAB };
+      box = {
+        left: Math.min(s.x0, s.x1) - GRAB,
+        top: Math.min(s.y0, s.y1) - GRAB,
+        right: Math.max(s.x0, s.x1) + GRAB,
+        bottom: Math.max(s.y0, s.y1) + GRAB,
+      };
       return box;
     },
     hitTest(x, y, rc) {
       tally.tests++;
       const s = project(rc);
-      const dx = s.x1 - s.x0, dy = s.y1 - s.y0, len = dx * dx + dy * dy;
+      const dx = s.x1 - s.x0,
+        dy = s.y1 - s.y0,
+        len = dx * dx + dy * dy;
       const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((x - s.x0) * dx + (y - s.y0) * dy) / len));
       const d = Math.hypot(x - (s.x0 + t * dx), y - (s.y0 + t * dy));
       return d <= GRAB ? { externalId: `seg:${t0}:${p0}`, zOrder: 'top', distance: d } : null;
@@ -373,33 +456,54 @@ function swings(bars, from) {
 function markedUp(bars, count) {
   const first = bars.length - 150;
   const sw = swings(bars, first);
-  const lows = sw.filter((s) => !s.high), highs = sw.filter((s) => s.high);
+  const lows = sw.filter((s) => !s.high),
+    highs = sw.filter((s) => s.high);
   const at = (list, k) => list[k % list.length];
   const pt = (s) => ({ time: s.time, price: s.price });
   const mix = [
-    [150, (k) => {
-      const list = k % 2 ? highs : lows;
-      return { tool: 'trend-line', points: [pt(at(list, k)), pt(at(list, k + 1 + (k % 3)))] };
-    }],
+    [
+      150,
+      (k) => {
+        const list = k % 2 ? highs : lows;
+        return { tool: 'trend-line', points: [pt(at(list, k)), pt(at(list, k + 1 + (k % 3)))] };
+      },
+    ],
     [80, (k) => ({ tool: 'horizontal-line', points: [pt(at(sw, k))] })],
     [40, (k) => ({ tool: 'horizontal-ray', points: [pt(at(sw, k * 3))] })],
-    [60, (k) => {
-      const a = at(sw, k), j = Math.min(bars.length - 1, a.i + 4 + (k % 9)), span = bars.slice(a.i, j + 1);
-      return { tool: 'rectangle', style: { fill: k % 2 === 0 }, points: [
-        { time: a.time, price: Math.max(...span.map((b) => b.high)) },
-        { time: bars[j].time, price: Math.min(...span.map((b) => b.low)) },
-      ] };
-    }],
+    [
+      60,
+      (k) => {
+        const a = at(sw, k),
+          j = Math.min(bars.length - 1, a.i + 4 + (k % 9)),
+          span = bars.slice(a.i, j + 1);
+        return {
+          tool: 'rectangle',
+          style: { fill: k % 2 === 0 },
+          points: [
+            { time: a.time, price: Math.max(...span.map((b) => b.high)) },
+            { time: bars[j].time, price: Math.min(...span.map((b) => b.low)) },
+          ],
+        };
+      },
+    ],
     [30, (k) => ({ tool: 'fib-retracement', points: [pt(at(lows, k)), pt(at(highs, k + 2))] })],
     [40, (k) => ({ tool: 'text', text: { value: k % 2 ? 'Swing high' : 'Swing low' }, points: [pt(at(sw, k * 5))] })],
-    [40, (k) => {
-      const s = at(sw, k * 7);
-      return { tool: s.high ? 'arrow-down' : 'arrow-up', points: [pt(s)] };
-    }],
-    [20, (k) => {
-      const s = at(lows, k), risk = (bars[s.i].high - bars[s.i].low) || 1, end = s.time + 60 * 20;
-      return { tool: 'long-position', points: [pt(s), { time: end, price: s.price + 2 * risk }, { time: end, price: s.price - risk }] };
-    }],
+    [
+      40,
+      (k) => {
+        const s = at(sw, k * 7);
+        return { tool: s.high ? 'arrow-down' : 'arrow-up', points: [pt(s)] };
+      },
+    ],
+    [
+      20,
+      (k) => {
+        const s = at(lows, k),
+          risk = bars[s.i].high - bars[s.i].low || 1,
+          end = s.time + 60 * 20;
+        return { tool: 'long-position', points: [pt(s), { time: end, price: s.price + 2 * risk }, { time: end, price: s.price - risk }] };
+      },
+    ],
     [20, (k) => ({ tool: 'parallel-channel', points: [pt(at(lows, k)), pt(at(lows, k + 2)), pt(at(highs, k + 1))] })],
     [10, (k) => ({ tool: 'ray', points: [pt(at(lows, k)), pt(at(lows, k + 1))] })],
     [10, (k) => ({ tool: 'extended-line', points: [pt(at(highs, k)), pt(at(highs, k + 2))] })],
@@ -417,11 +521,19 @@ function markedUp(bars, count) {
 function countDistances(build, ids, tally) {
   const undo = [];
   for (const id of new Set(ids)) {
-    const tool = build.draw.getDrawingTool(id), own = tool.distance;
-    tool.distance = function (...args) { tally.asked++; return own.apply(this, args); };
-    undo.push(() => { tool.distance = own; });
+    const tool = build.draw.getDrawingTool(id),
+      own = tool.distance;
+    tool.distance = function (...args) {
+      tally.asked++;
+      return own.apply(this, args);
+    };
+    undo.push(() => {
+      tool.distance = own;
+    });
   }
-  return () => { for (const fn of undo) fn(); };
+  return () => {
+    for (const fn of undo) fn();
+  };
 }
 
 function hoverCost(build, bars, kind, count) {
@@ -435,10 +547,24 @@ function hoverCost(build, bars, kind, count) {
     const draw = new build.draw.DrawingController(chart);
     const list = [];
     if (kind === 'drawings') {
-      scatter(bars, count, (t0, p0, t1, p1) => list.push({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: t0, price: p0 }, { time: t1, price: p1 }] }));
+      scatter(bars, count, (t0, p0, t1, p1) =>
+        list.push({
+          tool: 'trend-line',
+          paneIndex: 0,
+          style: {},
+          points: [
+            { time: t0, price: p0 },
+            { time: t1, price: p1 },
+          ],
+        }),
+      );
     } else list.push(...markedUp(bars, count));
     for (const d of list) draw.add(d);
-    restore = countDistances(build, list.map((d) => d.tool), tally);
+    restore = countDistances(
+      build,
+      list.map((d) => d.tool),
+      tally,
+    );
   }
   flush();
   const moves = [];
@@ -459,7 +585,9 @@ function hoverCost(build, bars, kind, count) {
   // as the drawing-catalog e2e spec reaches them.
   const pane = chart._panes[0];
   const rc = chart._renderContext(0);
-  const hitOnce = () => { for (const m of moves) pane.hitTestPrimitives(m.clientX, m.clientY, rc); };
+  const hitOnce = () => {
+    for (const m of moves) pane.hitTestPrimitives(m.clientX, m.clientY, rc);
+  };
   hitOnce();
   const t1 = performance.now();
   for (let r = 0; r < 5; r++) hitOnce();
@@ -530,7 +658,10 @@ const failures = [];
   const lod = r.lod[0];
   const limit = LOD_PER_COLUMN * lod.plotWidth + LOD_CHROME;
   if (lod.calls > limit) failures.push(`A: ${lod.calls} marks for ${lod.bars} bars exceeds ${limit} (plot ${lod.plotWidth} px)`);
-  for (const [label, pan, budget] of [['fixed scales', r.panFixed, BYTES_PER_BAR_FIXED], ['autoscaled', r.pan, BYTES_PER_BAR]]) {
+  for (const [label, pan, budget] of [
+    ['fixed scales', r.panFixed, BYTES_PER_BAR_FIXED],
+    ['autoscaled', r.pan, BYTES_PER_BAR],
+  ]) {
     const perBar = slope(pan);
     if (perBar === null) failures.push(`B (${label}): a collection ran inside every measured loop; allocation unknown`);
     else if (perBar > budget) failures.push(`B (${label}): ${perBar} bytes per visible bar per frame exceeds ${budget}`);
@@ -544,27 +675,41 @@ const failures = [];
 }
 
 if (JSON_OUT) {
-  console.log(JSON.stringify(results.map((r) => ({
-    ...r, bytesPerVisibleBar: slope(r.pan), bytesPerVisibleBarFixed: slope(r.panFixed),
-  })), null, 2));
+  console.log(
+    JSON.stringify(
+      results.map((r) => ({
+        ...r,
+        bytesPerVisibleBar: slope(r.pan),
+        bytesPerVisibleBarFixed: slope(r.panFixed),
+      })),
+      null,
+      2,
+    ),
+  );
 } else {
   for (const r of results) {
     console.log(`\n== ${r.dist}`);
     console.log('\nA. level of detail, one full frame, candles plus volume\n');
     console.log('   conflate |    bars | spacing px | plot px |  marks | ms');
     for (const l of r.lod) {
-      console.log(`   ${String(l.conflate).padEnd(8)} | ${String(l.bars).padStart(7)} | ${String(l.barSpacing).padStart(10)} | ${String(l.plotWidth).padStart(7)} | ${String(l.calls).padStart(6)} | ${l.ms}`);
+      console.log(
+        `   ${String(l.conflate).padEnd(8)} | ${String(l.bars).padStart(7)} | ${String(l.barSpacing).padStart(10)} | ${String(l.plotWidth).padStart(7)} | ${String(l.calls).padStart(6)} | ${l.ms}`,
+      );
     }
     console.log('\nB. allocation while panning 50,000 bars\n');
     console.log('   scales     | spacing | visible | bytes/frame | scavenges in frames');
     for (const p of [...r.panFixed, ...r.pan]) {
-      console.log(`   ${(p.fixed ? 'fixed' : 'autoscaled').padEnd(10)} | ${String(p.spacing).padStart(7)} | ${String(p.visible).padStart(7)} | ${String(p.bytesPerFrame ?? 'n/a').padStart(11)} | ${p.scavenges} in ${p.frames}`);
+      console.log(
+        `   ${(p.fixed ? 'fixed' : 'autoscaled').padEnd(10)} | ${String(p.spacing).padStart(7)} | ${String(p.visible).padStart(7)} | ${String(p.bytesPerFrame ?? 'n/a').padStart(11)} | ${p.scavenges} in ${p.frames}`,
+      );
     }
     console.log(`   bytes per visible bar per frame: ${slope(r.panFixed) ?? 'n/a'} with fixed scales, ${slope(r.pan) ?? 'n/a'} autoscaled`);
     console.log('\nC. hover move with 500 drawings\n');
     console.log('   scene      | us/move | us/hit test | asked/move');
     for (const h of r.hover) {
-      console.log(`   ${h.kind.padEnd(10)} | ${String(h.usPerMove).padStart(7)} | ${String(h.usPerHitTest).padStart(11)} | ${h.testsPerMove ?? 'n/a'}`);
+      console.log(
+        `   ${h.kind.padEnd(10)} | ${String(h.usPerMove).padStart(7)} | ${String(h.usPerHitTest).padStart(11)} | ${h.testsPerMove ?? 'n/a'}`,
+      );
     }
   }
 }

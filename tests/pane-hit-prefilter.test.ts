@@ -22,7 +22,13 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const T0 = 1_700_000_000;
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach((fn) => fn()); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.unstubAllGlobals();
+});
 
 const data: Bar[] = Array.from({ length: 120 }, (_, i) => {
   const c = 100 + Math.sin(i / 6) * 4;
@@ -53,18 +59,29 @@ class Segment implements IPrimitive {
   public host: PrimitiveHost | null = null;
   public constructor(
     public readonly id: string,
-    public t0: number, public p0: number, public t1: number, public p1: number,
-    private readonly _z: ZOrder = 'top', private readonly _bounded = true, private readonly _grab = 5,
+    public t0: number,
+    public p0: number,
+    public t1: number,
+    public p1: number,
+    private readonly _z: ZOrder = 'top',
+    private readonly _bounded = true,
+    private readonly _grab = 5,
   ) {
     if (!_bounded) (this as { hitBounds?: unknown }).hitBounds = undefined;
   }
-  public zOrder(): ZOrder { return this._z; }
+  public zOrder(): ZOrder {
+    return this._z;
+  }
   public draw(): void {}
-  public attached(host: PrimitiveHost): void { this.host = host; }
+  public attached(host: PrimitiveHost): void {
+    this.host = host;
+  }
   private _project(rc: PrimitiveRenderContext): [number, number, number, number] {
     return [
-      rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(this.t0)), rc.priceScale.priceToY(this.p0),
-      rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(this.t1)), rc.priceScale.priceToY(this.p1),
+      rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(this.t0)),
+      rc.priceScale.priceToY(this.p0),
+      rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(this.t1)),
+      rc.priceScale.priceToY(this.p1),
     ];
   }
   public hitBounds(rc: PrimitiveRenderContext): { left: number; top: number; right: number; bottom: number } | null {
@@ -83,7 +100,9 @@ class Segment implements IPrimitive {
     const box = this._box(rc);
     if (this._bounded && !(x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) this.outside++;
     const [x0, y0, x1, y1] = this._project(rc);
-    const dx = x1 - x0, dy = y1 - y0, len = dx * dx + dy * dy;
+    const dx = x1 - x0,
+      dy = y1 - y0,
+      len = dx * dx + dy * dy;
     const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / len));
     // Whole pixels, so neighbouring segments tie often and the tie rules are exercised.
     const d = Math.round(Math.hypot(x - (x0 + t * dx), y - (y0 + t * dy)));
@@ -94,8 +113,14 @@ class Segment implements IPrimitive {
 /** A filled box that answers with distance zero anywhere inside it. */
 class Box implements IPrimitive {
   public tests = 0;
-  public constructor(public readonly id: string, private readonly _r: [number, number, number, number], private readonly _z: ZOrder) {}
-  public zOrder(): ZOrder { return this._z; }
+  public constructor(
+    public readonly id: string,
+    private readonly _r: [number, number, number, number],
+    private readonly _z: ZOrder,
+  ) {}
+  public zOrder(): ZOrder {
+    return this._z;
+  }
   public draw(): void {}
   public hitBounds(): { left: number; top: number; right: number; bottom: number } {
     const [l, t, r, b] = this._r;
@@ -111,9 +136,14 @@ class Box implements IPrimitive {
 /** Records the context a primitive with no binding is asked with, which every unbound one shares. */
 class Probe implements IPrimitive {
   public rc: PrimitiveRenderContext | null = null;
-  public zOrder(): ZOrder { return 'top'; }
+  public zOrder(): ZOrder {
+    return 'top';
+  }
   public draw(): void {}
-  public hitTest(_x: number, _y: number, rc: PrimitiveRenderContext): null { this.rc = rc; return null; }
+  public hitTest(_x: number, _y: number, rc: PrimitiveRenderContext): null {
+    this.rc = rc;
+    return null;
+  }
 }
 
 const RANK: Record<ZOrder, number> = { bottom: 0, normal: 2, top: 3 };
@@ -125,7 +155,8 @@ const RANK: Record<ZOrder, number> = { bottom: 0, normal: 2, top: 3 };
  * to a scale, so every one is asked with the probe's context.
  */
 function reference(pane: Pane, ctx: PaneRenderContext, rc: PrimitiveRenderContext, x: number, y: number): PrimitiveHit | null {
-  let best: PrimitiveHit | null = null, bestRank = 0;
+  let best: PrimitiveHit | null = null,
+    bestRank = 0;
   const series = pane.series();
   for (const p of pane.primitives()) {
     if (!p.hitTest) continue;
@@ -138,8 +169,9 @@ function reference(pane: Pane, ctx: PaneRenderContext, rc: PrimitiveRenderContex
     if (at >= 0) hit = { ...hit, paintedBy: painter };
     const rank = at >= 0 ? 1 + (at + 1) / (series.length + 1) : RANK[painter === p ? hit.zOrder : painter.zOrder()];
     const side = +(rank >= 2) - +(bestRank >= 2);
-    if (best === null || side > 0 || side === 0 && (hit.distance < best.distance || hit.distance === best.distance && rank > bestRank)) {
-      best = hit; bestRank = rank;
+    if (best === null || side > 0 || (side === 0 && (hit.distance < best.distance || (hit.distance === best.distance && rank > bestRank)))) {
+      best = hit;
+      bestRank = rank;
     }
   }
   return best;
@@ -155,10 +187,21 @@ function mount(ratio: () => number = () => 1): { chart: Chart; draw: DrawingCont
   // after that hit testing has to be right from the state alone, whatever was
   // or was not painted since it changed.
   const pending: (() => void)[] = [];
-  const flush = (): void => { for (let guard = 0; guard < 8 && pending.length > 0; guard++) pending.splice(0).forEach((cb) => cb()); };
+  const flush = (): void => {
+    for (let guard = 0; guard < 8 && pending.length > 0; guard++) pending.splice(0).forEach((cb) => cb());
+  };
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, shortcuts: false, timeNavigator: false, pixelRatio: ratio,
-    raf: { schedule: (cb: () => void) => { pending.push(cb); return pending.length; }, cancel: () => {} },
+    document: doc,
+    shortcuts: false,
+    timeNavigator: false,
+    pixelRatio: ratio,
+    raf: {
+      schedule: (cb: () => void) => {
+        pending.push(cb);
+        return pending.length;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 500);
   const series = chart.addSeries('candlestick');
@@ -168,7 +211,10 @@ function mount(ratio: () => number = () => 1): { chart: Chart; draw: DrawingCont
   flush();
   // Measured: a scale still on its 0..1 placeholder would put every price off the plot.
   expect(chart.panes()[0].priceScale.priceRange().max).toBeGreaterThan(100);
-  cleanups.push(() => draw.destroy(), () => chart.destroy());
+  cleanups.push(
+    () => draw.destroy(),
+    () => chart.destroy(),
+  );
   return { chart, draw, series, flush };
 }
 
@@ -197,18 +243,62 @@ describe('the hit-test prefilter', () => {
     const last = data[data.length - 1].time;
     // Drawings: inside the data, past the last candle, pinned to the viewport,
     // a text label, one behind the series and one in the series band.
-    const trend = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: T0 + 20 * 60, price: 98 }, { time: T0 + 60 * 60, price: 103 }] });
-    const future = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: last + 60, price: 101 }, { time: last + 5 * 60, price: 104 }] });
-    const pinned = draw.add({ tool: 'rectangle', paneIndex: 0, style: {}, points: [], space: 'viewport', viewportPoints: [{ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.25 }] });
+    const trend = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: T0 + 20 * 60, price: 98 },
+        { time: T0 + 60 * 60, price: 103 },
+      ],
+    });
+    const future = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: last + 60, price: 101 },
+        { time: last + 5 * 60, price: 104 },
+      ],
+    });
+    const pinned = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: {},
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.1, y: 0.1 },
+        { x: 0.3, y: 0.25 },
+      ],
+    });
     const label = draw.add({ tool: 'text', paneIndex: 0, style: {}, points: [{ time: T0 + 40 * 60, price: 99 }], text: { value: 'Label here' } });
-    const behind = draw.add({ tool: 'rectangle', paneIndex: 0, style: {}, zIndex: -1, points: [{ time: T0 + 70 * 60, price: 97 }, { time: T0 + 90 * 60, price: 102 }] });
+    const behind = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: {},
+      zIndex: -1,
+      points: [
+        { time: T0 + 70 * 60, price: 97 },
+        { time: T0 + 90 * 60, price: 102 },
+      ],
+    });
     // Up where nothing in front of the series reaches, so it answers somewhere.
-    const banded = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: T0 + 12 * 60, price: 104.5 }, { time: T0 + 25 * 60, price: 104.5 }] });
+    const banded = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: T0 + 12 * 60, price: 104.5 },
+        { time: T0 + 25 * 60, price: 104.5 },
+      ],
+    });
     expect(draw.placeInStack(banded.id, { entry: chart.seriesStack(0)[0] }, 'above')).toBe(true);
     // Host primitives in every band, bounded and not, overlapping one another.
     const w = chart.timeScale.width;
     for (let i = 0; i < 30; i++) {
-      const a = data[15 + ((i * 7) % 90)], b = data[18 + ((i * 11) % 90)];
+      const a = data[15 + ((i * 7) % 90)],
+        b = data[18 + ((i * 11) % 90)];
       const z: ZOrder = i % 3 === 0 ? 'top' : i % 3 === 1 ? 'normal' : 'bottom';
       chart.addPrimitive(new Segment(`seg${i}`, a.time, a.low, b.time, b.high, z, i % 4 !== 0), 0);
     }
@@ -253,7 +343,8 @@ describe('the hit-test prefilter', () => {
     const segments: Segment[] = [];
     for (let i = 0; i < 500; i++) {
       const at = 10 + ((i * 37) % 108);
-      const a = data[at], b = data[at + 2];
+      const a = data[at],
+        b = data[at + 2];
       const s = new Segment(`s${i}`, a.time, a.low + (i % 5) * 0.4, b.time, b.high - (i % 3) * 0.4);
       segments.push(s);
       chart.addPrimitive(s, 0);
@@ -274,7 +365,10 @@ describe('the hit-test prefilter', () => {
         if (box !== null && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) inside++;
       }
     }
-    for (const s of segments) { s.tests = 0; s.bounds = 0; }
+    for (const s of segments) {
+      s.tests = 0;
+      s.bounds = 0;
+    }
     for (const [x, y] of points) pane.hitTestPrimitives(x, y, context);
     const asked = segments.reduce((n, s) => n + s.tests, 0);
     const measured = segments.reduce((n, s) => n + s.bounds, 0);
@@ -301,7 +395,10 @@ describe('the hit-test prefilter', () => {
     const seg = new Segment('one', data[40].time, 100, data[50].time, 101);
     chart.addPrimitive(seg, 0);
     const { pane, ctx } = paneOf(chart);
-    const at = (): number => { pane.hitTestPrimitives(10, 10, ctx()); return seg.bounds; };
+    const at = (): number => {
+      pane.hitTestPrimitives(10, 10, ctx());
+      return seg.bounds;
+    };
     let n = at();
     const changed = (label: string, change: () => void): void => {
       change();
@@ -313,19 +410,34 @@ describe('the hit-test prefilter', () => {
     };
     changed('scroll', () => chart.timeScale.setRightOffset(chart.timeScale.rightOffset - 3));
     changed('zoom', () => chart.timeScale.setBarSpacing(chart.timeScale.barSpacing * 1.5));
-    changed('price range', () => { const s = chart.panes()[0].priceScale; s.setAutoScale(false); s.setPriceRange({ min: 90, max: 110 }); });
+    changed('price range', () => {
+      const s = chart.panes()[0].priceScale;
+      s.setAutoScale(false);
+      s.setPriceRange({ min: 90, max: 110 });
+    });
     changed('size', () => chart.applySize(700, 450));
     changed('new bar', () => series.update({ ...data[data.length - 1], time: data[data.length - 1].time + 60 }));
-    changed('its own update', () => { seg.p1 = 104; seg.host?.requestUpdate(); });
+    changed('its own update', () => {
+      seg.p1 = 104;
+      seg.host?.requestUpdate();
+    });
     changed('another primitive', () => chart.addPrimitive(new Segment('two', data[5].time, 1, data[6].time, 2), 0));
     // What the render context carries besides the scales: a box may grow its
     // handles under the pointer, snap to device pixels, or leave room for the
     // axis tag on whichever side the axis sits.
     const input = (chart as unknown as { _input: { _hoverId: string | null } })._input;
-    changed('hover', () => { input._hoverId = 'one'; });
-    changed('hover gone', () => { input._hoverId = null; });
-    changed('pixel ratio', () => { ratio = 2; });
-    changed('axis side', () => { expect(chart.setPriceAxisPlacement(0, 'right', 'left')).toBe(true); });
+    changed('hover', () => {
+      input._hoverId = 'one';
+    });
+    changed('hover gone', () => {
+      input._hoverId = null;
+    });
+    changed('pixel ratio', () => {
+      ratio = 2;
+    });
+    changed('axis side', () => {
+      expect(chart.setPriceAxisPlacement(0, 'right', 'left')).toBe(true);
+    });
     chart.destroy();
   });
 
@@ -337,7 +449,8 @@ describe('the hit-test prefilter', () => {
     const y = (p: number): number => pane.priceScale.priceToY(p);
     const x = chart.timeScale.indexToX(32);
     expect(pane.hitTestPrimitives(x, y(99), ctx())?.externalId).toBe('mover');
-    seg.p0 = 103; seg.p1 = 103;
+    seg.p0 = 103;
+    seg.p1 = 103;
     seg.host?.requestUpdate();
     expect(pane.hitTestPrimitives(x, y(99), ctx())).toBeNull();
     expect(pane.hitTestPrimitives(x, y(103), ctx())?.externalId).toBe('mover');
@@ -351,10 +464,12 @@ describe('the hit-test prefilter', () => {
     let drawn: [number, number] | null = null;
     const recorded: IPrimitive = {
       zOrder: () => 'top',
-      draw: (_ctx, rc) => { drawn = [rc.timeScale.indexToX(60), rc.priceScale.priceToY(100)]; },
+      draw: (_ctx, rc) => {
+        drawn = [rc.timeScale.indexToX(60), rc.priceScale.priceToY(100)];
+      },
       hitBounds: () => (drawn === null ? null : { left: drawn[0] - 4, top: drawn[1] - 4, right: drawn[0] + 4, bottom: drawn[1] + 4 }),
-      hitTest: (x, y) => (drawn !== null && Math.abs(x - drawn[0]) <= 4 && Math.abs(y - drawn[1]) <= 4
-        ? { externalId: 'recorded', zOrder: 'top', distance: 0 } : null),
+      hitTest: (x, y) =>
+        drawn !== null && Math.abs(x - drawn[0]) <= 4 && Math.abs(y - drawn[1]) <= 4 ? { externalId: 'recorded', zOrder: 'top', distance: 0 } : null,
     };
     chart.addPrimitive(recorded, 0);
     flush();

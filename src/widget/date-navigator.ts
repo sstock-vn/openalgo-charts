@@ -21,8 +21,14 @@
  *   the anchor it finds.
  */
 import {
-  bucketStartOf, isReplaying, isTimeBucketed, nextBucketStart, startOfZonedDay, tryResolveInterval,
-  type Bucketing, type Chart,
+  bucketStartOf,
+  isReplaying,
+  isTimeBucketed,
+  nextBucketStart,
+  startOfZonedDay,
+  tryResolveInterval,
+  type Bucketing,
+  type Chart,
 } from '@sstock/charts';
 
 /** A date to show, or an explicit range. UTC seconds throughout. */
@@ -96,14 +102,14 @@ interface Frame {
 
 function frameOf(b: Bucketing, zone: string): Frame {
   if (b.mode === 'interval') {
-    if (b.seconds < 86400) return { open: t => t, close: t => t + b.seconds };
+    if (b.seconds < 86400) return { open: (t) => t, close: (t) => t + b.seconds };
     const open = (t: number): number => startOfZonedDay(t, zone);
     // Across a clock change a day is 23 or 25 hours, so the close is the local
     // midnight that ends the bar's last day. Half a day past the fixed length
     // lands inside that next day whichever way the clock moved.
-    return { open, close: t => startOfZonedDay(open(t) + b.seconds + 43200, zone) };
+    return { open, close: (t) => startOfZonedDay(open(t) + b.seconds + 43200, zone) };
   }
-  return { open: t => bucketStartOf(b, t, zone), close: t => nextBucketStart(b, t, zone) ?? t };
+  return { open: (t) => bucketStartOf(b, t, zone), close: (t) => nextBucketStart(b, t, zone) ?? t };
 }
 
 /** The clock or calendar buckets of `code`, or null when it has none a date can name. */
@@ -123,7 +129,10 @@ function identity(chart: Chart): string {
 function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const stop = (): void => reject(signal.reason);
-    if (signal.aborted) { stop(); return; }
+    if (signal.aborted) {
+      stop();
+      return;
+    }
     signal.addEventListener('abort', stop, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
   });
@@ -169,8 +178,8 @@ function place(chart: Chart, frame: Frame, from: number, to: number | undefined,
   // request, and a session could have traded in between.
   const firstOpen = n > 0 ? frame.open(bars[0]!.time) : from;
   const history = reach !== undefined && reach !== 'loaded' && firstOpen > from && sessionBefore(chart, from, firstOpen) ? reach : undefined;
-  const start = firstWhere(n, i => frame.close(bars[i]!.time) > from);
-  const stop = to === undefined ? start : firstWhere(n, i => frame.open(bars[i]!.time) > to) - 1;
+  const start = firstWhere(n, (i) => frame.close(bars[i]!.time) > from);
+  const stop = to === undefined ? start : firstWhere(n, (i) => frame.open(bars[i]!.time) > to) - 1;
   if (start >= n || stop < start) return history === undefined ? { status: 'no-data' } : { status: 'no-data', history };
   const index = (i: number): number => chart.dataLayer.timeToIndex(bars[i]!.time) ?? i;
   let a: number;
@@ -201,7 +210,11 @@ function place(chart: Chart, frame: Frame, from: number, to: number | undefined,
     }
   }
   chart.setVisibleLogicalRange({ from: a, to: z });
-  const result: DateNavigationResult = { status: history !== undefined || clipped ? 'partial' : 'placed', from: bars[start]!.time, to: bars[last]!.time };
+  const result: DateNavigationResult = {
+    status: history !== undefined || clipped ? 'partial' : 'placed',
+    from: bars[start]!.time,
+    to: bars[last]!.time,
+  };
   if (history !== undefined) result.history = history;
   if (clipped) result.clipped = true;
   return result;
@@ -227,9 +240,12 @@ export class DateNavigator {
     const abort = new AbortController();
     this._abort = abort;
     return this._run(target, abort.signal)
-      .catch((error: unknown): DateNavigationResult => abort.signal.aborted ? cancelled()
-        : { status: 'error', error: error instanceof Error ? error : new Error(String(error)) })
-      .finally(() => { if (this._abort === abort) this._abort = null; });
+      .catch((error: unknown): DateNavigationResult =>
+        abort.signal.aborted ? cancelled() : { status: 'error', error: error instanceof Error ? error : new Error(String(error)) },
+      )
+      .finally(() => {
+        if (this._abort === abort) this._abort = null;
+      });
   }
 
   /** Abandon the request in flight. Bars it already loaded stay. */
@@ -269,14 +285,20 @@ export class DateNavigator {
     let reach: HistoryReach | undefined;
     while (frame.open(first) > aim && sessionBefore(chart, aim, frame.open(first))) {
       const load = this._options.loadHistory;
-      if (load === undefined || isReplaying(chart)) { reach = 'unavailable'; break; }
+      if (load === undefined || isReplaying(chart)) {
+        reach = 'unavailable';
+        break;
+      }
       reach = await abortable(load(aim, signal), signal);
       chart = this._chart();
       if (signal.aborted || chart === null || identity(chart) !== context) return cancelled();
       const next = chart.primaryBars()[0]?.time;
       if (reach !== 'loaded') break;
       // A loader that reports progress it did not make would otherwise be asked forever.
-      if (next === undefined || next >= first) { reach = 'empty'; break; }
+      if (next === undefined || next >= first) {
+        reach = 'empty';
+        break;
+      }
       first = next;
     }
     return place(chart, frame, from, to, reach);

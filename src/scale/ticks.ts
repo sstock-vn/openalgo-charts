@@ -114,7 +114,8 @@ function roundestIn(a: number, b: number): number {
   if (!(b - a > 0 && b < Infinity)) return a;
   for (let e = Math.floor(Math.log10(b)); e >= Math.floor(Math.log10(b - a)) - 1; e--) {
     for (const m of [5, 2, 1]) {
-      const s = m * Math.pow(10, e), v = Math.ceil(a / s) * s;
+      const s = m * Math.pow(10, e),
+        v = Math.ceil(a / s) * s;
       if (v <= b) return v;
     }
   }

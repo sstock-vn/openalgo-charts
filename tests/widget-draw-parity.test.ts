@@ -17,14 +17,20 @@ import { textFrame, TEXT_PAD } from '../src/widget/dialogs/text-editor';
 import { drawingDefaults } from '../src/widget/dialogs/drawing-properties';
 import { makeCtx, type RecordingContext } from './helpers/fake-ctx';
 
-beforeAll(() => { registerBuiltinDrawingTools(); });
+beforeAll(() => {
+  registerBuiltinDrawingTools();
+});
 
 /** A pane whose times and prices are its pixels, at one device pixel per CSS pixel. */
 const rc = {
   timeScale: { indexToX: (i: number) => i },
   priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
   dataLayer: { timeToIndexFloat: (t: number) => t },
-  plotWidth: 900, plotHeight: 600, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+  plotWidth: 900,
+  plotHeight: 600,
+  priceAxisWidth: 60,
+  dpr: 1,
+  theme: darkTheme,
 } as never;
 
 /** Paint `drawings` through the layer, noting the alpha each fill ran at. */
@@ -34,8 +40,14 @@ function paint(drawings: Drawing[]): { rec: RecordingContext; fillAlphas: number
   const alpha = (): number => (rec as unknown as { globalAlpha?: number }).globalAlpha ?? 1;
   const fill = rec.fill.bind(rec);
   const fillRect = rec.fillRect.bind(rec);
-  rec.fill = (): void => { fillAlphas.push(alpha()); fill(); };
-  rec.fillRect = (x: number, y: number, w: number, h: number): void => { fillAlphas.push(alpha()); fillRect(x, y, w, h); };
+  rec.fill = (): void => {
+    fillAlphas.push(alpha());
+    fill();
+  };
+  rec.fillRect = (x: number, y: number, w: number, h: number): void => {
+    fillAlphas.push(alpha());
+    fillRect(x, y, w, h);
+  };
   const layer = new DrawingLayer('top');
   layer.setDrawings(drawings);
   layer.draw(ctx, rc);
@@ -43,8 +55,13 @@ function paint(drawings: Drawing[]): { rec: RecordingContext; fillAlphas: number
 }
 
 const textDrawing = (text: Partial<DrawingText>): Drawing => ({
-  id: 't', tool: 'text', paneIndex: 0, zIndex: 0, style: {},
-  points: [{ time: 120, price: 240 }], text: { value: '', ...text },
+  id: 't',
+  tool: 'text',
+  paneIndex: 0,
+  zIndex: 0,
+  style: {},
+  points: [{ time: 120, price: 240 }],
+  text: { value: '', ...text },
 });
 
 describe('the inline text editor over the painted text', () => {
@@ -73,25 +90,51 @@ describe('the inline text editor over the painted text', () => {
 });
 
 describe('the properties dialog before the first edit', () => {
-  const defaults = (tool: string): Record<string, unknown> =>
-    drawingDefaults(getDrawingTool(tool), drawingSettingsSchema(tool), darkTheme.lineColor);
+  const defaults = (tool: string): Record<string, unknown> => drawingDefaults(getDrawingTool(tool), drawingSettingsSchema(tool), darkTheme.lineColor);
 
   it('shows the line width the layer hands a drawing that sets none', () => {
     // The width a tool is given, before it rounds the stroke to whole device pixels.
     const tool = getDrawingTool('trend-line');
     const draw = tool.draw;
     const given: number[] = [];
-    tool.draw = (c) => { given.push(c.style.lineWidth); draw(c); };
+    tool.draw = (c) => {
+      given.push(c.style.lineWidth);
+      draw(c);
+    };
     try {
-      paint([{ id: 'l', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-        points: [{ time: 100, price: 300 }, { time: 400, price: 200 }] }]);
-    } finally { tool.draw = draw; }
+      paint([
+        {
+          id: 'l',
+          tool: 'trend-line',
+          paneIndex: 0,
+          zIndex: 0,
+          style: {},
+          points: [
+            { time: 100, price: 300 },
+            { time: 400, price: 200 },
+          ],
+        },
+      ]);
+    } finally {
+      tool.draw = draw;
+    }
     expect(given).toEqual([defaults('trend-line')['style.lineWidth']]);
   });
 
   it('shows the fill alpha a filled shape paints with when it sets none', () => {
-    const { fillAlphas } = paint([{ id: 'r', tool: 'rectangle', paneIndex: 0, zIndex: 0, style: { fill: true },
-      points: [{ time: 100, price: 300 }, { time: 400, price: 200 }] }]);
+    const { fillAlphas } = paint([
+      {
+        id: 'r',
+        tool: 'rectangle',
+        paneIndex: 0,
+        zIndex: 0,
+        style: { fill: true },
+        points: [
+          { time: 100, price: 300 },
+          { time: 400, price: 200 },
+        ],
+      },
+    ]);
     expect(fillAlphas[0]).toBe(defaults('rectangle')['style.fillOpacity']);
   });
 

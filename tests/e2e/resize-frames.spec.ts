@@ -20,35 +20,51 @@ import type * as Charts from '../../src/index';
  */
 
 declare global {
-  interface Window { __rf: { chart: Chart } }
+  interface Window {
+    __rf: { chart: Chart };
+  }
 }
 
 const STEPS: readonly [number, number][] = [
-  [640, 380], [700, 400], [580, 340], [720, 420], [500, 300],
-  [760, 440], [610, 370], [540, 330], [680, 390], [600, 360],
+  [640, 380],
+  [700, 400],
+  [580, 340],
+  [720, 420],
+  [500, 300],
+  [760, 440],
+  [610, 370],
+  [540, 330],
+  [680, 390],
+  [600, 360],
 ];
 
 async function mount(page: Page): Promise<void> {
   await page.setViewportSize({ width: 900, height: 600 });
-  await page.route('**/resize-frames.html', route => route.fulfill({
-    contentType: 'text/html',
-    body: '<!doctype html><html><head><style>html,body{margin:0;background:#101010}#c{position:absolute;left:10px;top:10px;width:600px;height:360px}</style></head><body><div id="c"></div></body></html>',
-  }));
+  await page.route('**/resize-frames.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><head><style>html,body{margin:0;background:#101010}#c{position:absolute;left:10px;top:10px;width:600px;height:360px}</style></head><body><div id="c"></div></body></html>',
+    }),
+  );
   await page.goto('/resize-frames.html');
   await page.evaluate(async () => {
-    const { createChart, darkTheme } = await import('/dist/openalgo-charts.mjs') as typeof Charts;
+    const { createChart, darkTheme } = (await import('/dist/openalgo-charts.mjs')) as typeof Charts;
     const chart = createChart(document.getElementById('c')!, {
-      theme: darkTheme, branding: false, timeNavigator: false, animZoom: false, animAutoscale: false,
+      theme: darkTheme,
+      branding: false,
+      timeNavigator: false,
+      animZoom: false,
+      animAutoscale: false,
     });
     const bars = Array.from({ length: 150 }, (_, i) => {
       const close = 100 + Math.sin(i / 6) * 8;
       return { time: 1_700_000_000 + i * 300, open: close - 1, high: close + 2, low: close - 2, close, volume: 100 + i };
     });
     chart.addSeries('candlestick').setData(bars);
-    chart.addSeries('line', { paneIndex: 1 }).setData(bars.map(b => ({ time: b.time, value: b.close })));
+    chart.addSeries('line', { paneIndex: 1 }).setData(bars.map((b) => ({ time: b.time, value: b.close })));
     window.__rf = { chart };
   });
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 test('keeps every frame painted while the container is resized', async ({ page }, testInfo) => {
@@ -57,9 +73,10 @@ test('keeps every frame painted while the container is resized', async ({ page }
     const { chart } = window.__rf;
     const el = document.getElementById('c')!;
     const theme = chart.theme();
-    const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const [up, down] = [hex(theme.upColor), hex(theme.downColor)];
-    const near = (d: Uint8ClampedArray, i: number, rgb: number[]) => Math.abs(d[i] - rgb[0]) < 24 && Math.abs(d[i + 1] - rgb[1]) < 24 && Math.abs(d[i + 2] - rgb[2]) < 24;
+    const near = (d: Uint8ClampedArray, i: number, rgb: number[]) =>
+      Math.abs(d[i] - rgb[0]) < 24 && Math.abs(d[i + 1] - rgb[1]) < 24 && Math.abs(d[i + 2] - rgb[2]) < 24;
     const dpr = devicePixelRatio;
     // A filmstrip of every captured frame, for looking at as well as asserting on.
     const film = document.createElement('canvas');
@@ -72,13 +89,14 @@ test('keeps every frame painted while the container is resized', async ({ page }
     const frames: { size: [number, number]; panes: { width: number; opaque: number; candles: number }[] }[] = [];
     let n = 0;
     for (const [w, h] of steps) {
-      await new Promise<void>(resolve => {
+      await new Promise<void>((resolve) => {
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
             const panes = chart.panes().map((pane, i) => {
               const canvas = pane.base.element;
               const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-              let opaque = 0, candles = 0;
+              let opaque = 0,
+                candles = 0;
               for (let p = 0; p < data.length; p += 4) {
                 if (data[p + 3] === 255) opaque++;
                 if (i === 0 && data[p + 3] > 0 && (near(data, p, up) || near(data, p, down))) candles++;
@@ -87,7 +105,8 @@ test('keeps every frame painted while the container is resized', async ({ page }
             });
             // Stack the panes' base canvases into one thumbnail, as the page shows them.
             let y = 0;
-            const col = n % 5, row = Math.floor(n / 5);
+            const col = n % 5,
+              row = Math.floor(n / 5);
             const scale = Math.min(thumb.w / (w * dpr), thumb.h / (h * dpr));
             for (const pane of chart.panes()) {
               const c = pane.base.element;

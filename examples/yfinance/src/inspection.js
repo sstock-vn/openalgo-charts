@@ -1,8 +1,14 @@
 import { ChartObjects } from '/dist/openalgo-charts.mjs';
 import {
-  applyTokens, widgetTokens, mountPanelDock, mountDataWindow,
-  createObjectsPanelContent, mountQuickEntry, mountDrawingProperties,
-  mountWatchlistPanel, mountNewsPanel,
+  applyTokens,
+  widgetTokens,
+  mountPanelDock,
+  mountDataWindow,
+  createObjectsPanelContent,
+  mountQuickEntry,
+  mountDrawingProperties,
+  mountWatchlistPanel,
+  mountNewsPanel,
 } from '/dist/openalgo-charts.widget.mjs';
 import { el, currentTheme, chartTheme, topOverlay } from './ui.js';
 import { capturePaneTarget } from './pane-target.js';
@@ -45,13 +51,17 @@ export function attachInspection(host, pane = 1) {
   const chartElement = el(pane === 2 ? 'chart2' : 'chart');
   if (!chart || !draw || !ui || !layout || !chartElement) return null;
   // Rows name a drawing as the rail and the properties title do, not by its id.
-  const objects = new ChartObjects(chart, { drawings: draw, drawingName: toolName, onSettings: row => {
-    const target = capturePaneTarget(host, pane);
-    if (!target?.current() || target.chart !== chart) return;
-    if (row.kind === 'indicator') openSettings(row.sourceId, target);
-    else if (row.kind === 'drawing') mountDrawingProperties(ctx, undefined, { ids: [row.sourceId] });
-    else if (row.kind === 'source') openChartSettings(undefined, target);
-  } });
+  const objects = new ChartObjects(chart, {
+    drawings: draw,
+    drawingName: toolName,
+    onSettings: (row) => {
+      const target = capturePaneTarget(host, pane);
+      if (!target?.current() || target.chart !== chart) return;
+      if (row.kind === 'indicator') openSettings(row.sourceId, target);
+      else if (row.kind === 'drawing') mountDrawingProperties(ctx, undefined, { ids: [row.sourceId] });
+      else if (row.kind === 'source') openChartSettings(undefined, target);
+    },
+  });
   const ctx = { ...ui.context, root: layout, objects };
   const themeChanged = () => applyTokens(layout, widgetTokens(chartTheme(), currentTheme()));
   themeChanged();
@@ -59,23 +69,25 @@ export function attachInspection(host, pane = 1) {
   let disposing = false;
   const dock = mountPanelDock(ctx, layout, {
     state: host['inspectionState' + pane],
-    data: content => mountDataWindow(ctx, content),
-    objects: content => {
+    data: (content) => mountDataWindow(ctx, content),
+    objects: (content) => {
       const panel = createObjectsPanelContent(ctx, { objects });
       content.appendChild(panel.element);
       return panel;
     },
     // Rows open their instrument through the same request path as the symbol box.
     // The sort lives in the page's panel store: this dock is rebuilt on every symbol load.
-    watchlist: content => mountWatchlistPanel({ ...ctx, symbolSearch: watchlistSymbolSearch, storage: referencePanelStorage() }, content, {
-      store: referenceWatchlists(), quotes: referenceQuotes(),
-      onSelect: ({ symbol }) => {
-        const target = capturePaneTarget(host, pane);
-        if (target?.current() && target.chart === chart) host.changeRequest?.(target, { symbol });
-      },
-    }),
-    news: content => mountNewsPanel(ctx, content, { feed: referenceNewsFeed }),
-    onChange: state => {
+    watchlist: (content) =>
+      mountWatchlistPanel({ ...ctx, symbolSearch: watchlistSymbolSearch, storage: referencePanelStorage() }, content, {
+        store: referenceWatchlists(),
+        quotes: referenceQuotes(),
+        onSelect: ({ symbol }) => {
+          const target = capturePaneTarget(host, pane);
+          if (target?.current() && target.chart === chart) host.changeRequest?.(target, { symbol });
+        },
+      }),
+    news: (content) => mountNewsPanel(ctx, content, { feed: referenceNewsFeed }),
+    onChange: (state) => {
       if (disposing) return;
       host['inspectionState' + pane] = state;
       autosave();
@@ -85,11 +97,11 @@ export function attachInspection(host, pane = 1) {
   const quick = mountQuickEntry(ctx, {
     enabled: () => directEntryEnabled(host, pane, chartElement),
     search: referenceSymbolSearch,
-    onSymbol: symbol => {
+    onSymbol: (symbol) => {
       const target = capturePaneTarget(host, pane);
       if (target?.current() && target.chart === chart) host.changeRequest?.(target, { symbol });
     },
-    onInterval: interval => {
+    onInterval: (interval) => {
       const target = capturePaneTarget(host, pane);
       if (!target || !referenceSupports(interval, target.request.symbol)) {
         el('status').textContent = `The reference feed does not offer ${interval}`;
@@ -98,12 +110,20 @@ export function attachInspection(host, pane = 1) {
       if (target?.current() && target.chart === chart) host.changeRequest?.(target, { interval });
     },
   });
-  const instance = { dock, objects, quick, context: ctx, destroy() {
-    host['inspectionState' + pane] = dock.state();
-    disposing = true;
-    quick.destroy(); dock.destroy(); objects.destroy();
-    document.removeEventListener('oac:theme', themeChanged);
-  } };
+  const instance = {
+    dock,
+    objects,
+    quick,
+    context: ctx,
+    destroy() {
+      host['inspectionState' + pane] = dock.state();
+      disposing = true;
+      quick.destroy();
+      dock.destroy();
+      objects.destroy();
+      document.removeEventListener('oac:theme', themeChanged);
+    },
+  };
   host['inspection' + pane] = instance;
   return instance;
 }

@@ -29,18 +29,33 @@ function fixture(options: Partial<ChartOptions> = {}) {
   const queue = new Map<number, () => void>();
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, now: () => now,
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    now: () => now,
     raf: {
-      schedule: cb => { requests++; queue.set(++id, cb); return id; },
-      cancel: key => { queue.delete(key); },
+      schedule: (cb) => {
+        requests++;
+        queue.set(++id, cb);
+        return id;
+      },
+      cancel: (key) => {
+        queue.delete(key);
+      },
     },
     ...options,
   });
   charts.push(chart);
   chart.applySize(800, 600);
-  chart.addSeries('candlestick').setData(Array.from({ length: 500 }, (_, i) => ({
-    time: 1_700_000_000 + i * 60, open: 100, high: 101 + (i % 5), low: 99 - (i % 3), close: 100.5,
-  })));
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 500 }, (_, i) => ({
+      time: 1_700_000_000 + i * 60,
+      open: 100,
+      high: 101 + (i % 5),
+      low: 99 - (i % 3),
+      close: 100.5,
+    })),
+  );
   chart.setVisibleLogicalRange({ from: 300, to: 399 });
   /** Run one frame; returns how many callbacks it asked for. */
   const frame = (): number => {
@@ -80,7 +95,12 @@ function trace(chart: Chart, frame: () => number, read: () => number): { request
 
 const wheel = (chart: Chart, deltaY: number): void => {
   (chart as unknown as { _onWheel: (e: unknown) => void })._onWheel({
-    clientX: 400, clientY: 200, deltaX: 0, deltaY, deltaMode: 0, preventDefault() {},
+    clientX: 400,
+    clientY: 200,
+    deltaX: 0,
+    deltaY,
+    deltaMode: 0,
+    preventDefault() {},
   });
 };
 

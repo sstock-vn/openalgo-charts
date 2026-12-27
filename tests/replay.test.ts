@@ -46,7 +46,9 @@ class FakeClock {
   public readonly schedule: ReplayScheduler = (cb) => {
     const timer = { cb };
     this._timers.push(timer);
-    return () => { this._timers = this._timers.filter((t) => t !== timer); };
+    return () => {
+      this._timers = this._timers.filter((t) => t !== timer);
+    };
   };
 
   public advance(ms: number): void {
@@ -135,7 +137,11 @@ describe('ReplayController: playback', () => {
     const ended: ReplayState[] = [];
     chart.on('replay:end', (p) => ended.push(p as ReplayState));
     const replay = new ReplayController(chart, {
-      series, bars: data, barMs: 100, now: clock.now, scheduler: clock.schedule,
+      series,
+      bars: data,
+      barMs: 100,
+      now: clock.now,
+      scheduler: clock.schedule,
       onFrame: (s) => seen.push(s.index),
     });
 
@@ -168,7 +174,11 @@ describe('ReplayController: playback', () => {
     const clock = new FakeClock();
     const { chart, series, data } = loaded(30);
     const replay = new ReplayController(chart, {
-      series, bars: data, barMs: 100, now: clock.now, scheduler: clock.schedule,
+      series,
+      bars: data,
+      barMs: 100,
+      now: clock.now,
+      scheduler: clock.schedule,
     });
     replay.play({ speed: 4 });
     expect(replay.state().speed).toBe(4);
@@ -180,7 +190,11 @@ describe('ReplayController: playback', () => {
     const clock = new FakeClock();
     const { chart, series, data } = loaded(200);
     const replay = new ReplayController(chart, {
-      series, bars: data, barMs: 100, now: clock.now, scheduler: clock.schedule,
+      series,
+      bars: data,
+      barMs: 100,
+      now: clock.now,
+      scheduler: clock.schedule,
     });
     replay.play();
     clock.advance(0);
@@ -195,7 +209,11 @@ describe('ReplayController: playback', () => {
     const events: string[] = [];
     for (const name of ['replay:play', 'replay:pause']) chart.on(name, () => events.push(name));
     const replay = new ReplayController(chart, {
-      series, bars: data, barMs: 100, now: clock.now, scheduler: clock.schedule,
+      series,
+      bars: data,
+      barMs: 100,
+      now: clock.now,
+      scheduler: clock.schedule,
     });
 
     replay.play();
@@ -220,9 +238,16 @@ describe('ReplayController: playback', () => {
     const clock = new FakeClock();
     const { chart, series, data } = loaded(5);
     let ended = 0;
-    chart.on('replay:end', () => { ended++; });
+    chart.on('replay:end', () => {
+      ended++;
+    });
     const replay = new ReplayController(chart, {
-      series, bars: data, startIndex: 4, barMs: 100, now: clock.now, scheduler: clock.schedule,
+      series,
+      bars: data,
+      startIndex: 4,
+      barMs: 100,
+      now: clock.now,
+      scheduler: clock.schedule,
     });
     replay.play();
     expect(replay.state().playing).toBe(false);
@@ -270,7 +295,12 @@ describe('ReplayController: stop restores', () => {
     const clock = new FakeClock();
     const { chart, series, data } = loaded(20);
     const replay = new ReplayController(chart, {
-      series, bars: data, startIndex: 2, barMs: 100, now: clock.now, scheduler: clock.schedule,
+      series,
+      bars: data,
+      startIndex: 2,
+      barMs: 100,
+      now: clock.now,
+      scheduler: clock.schedule,
     });
     replay.play();
     replay.stop();
@@ -439,7 +469,13 @@ describe('ReplayController: a chart destroyed under it', () => {
       live++;
       const off = on(event, cb);
       let done = false;
-      return () => { if (!done) { done = true; live--; } off(); };
+      return () => {
+        if (!done) {
+          done = true;
+          live--;
+        }
+        off();
+      };
     };
     return () => live;
   }
@@ -452,7 +488,10 @@ describe('ReplayController: a chart destroyed under it', () => {
     expect(clock.timers).toBe(1);
     let writes = 0;
     const setData = series.setData.bind(series);
-    series.setData = (...args: Parameters<SeriesApi['setData']>) => { writes++; setData(...args); };
+    series.setData = (...args: Parameters<SeriesApi['setData']>) => {
+      writes++;
+      setData(...args);
+    };
 
     chart.destroy();
     expect(clock.timers).toBe(0);

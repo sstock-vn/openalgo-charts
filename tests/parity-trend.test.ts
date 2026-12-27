@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
-import {
-  SMA, WMA, EMA, BOLLINGER, VWAP, SUPERTREND, PARABOLIC_SAR, ICHIMOKU,
-} from '../src/indicators/trend';
+import { SMA, WMA, EMA, BOLLINGER, VWAP, SUPERTREND, PARABOLIC_SAR, ICHIMOKU } from '../src/indicators/trend';
 
 /**
  * Trend and overlay indicators measured against the standard definition of each.
@@ -22,27 +20,22 @@ import {
  *    default is 9.
  */
 
-const barsFrom = (
-  rows: readonly (readonly [number, number, number])[],
-  volume = 1000,
-): Bar[] => rows.map(([high, low, close], i) => ({
-  time: 1735689600 + i * 900,
-  open: close,
-  high,
-  low,
-  close,
-  volume,
-}));
+const barsFrom = (rows: readonly (readonly [number, number, number])[], volume = 1000): Bar[] =>
+  rows.map(([high, low, close], i) => ({
+    time: 1735689600 + i * 900,
+    open: close,
+    high,
+    low,
+    close,
+    volume,
+  }));
 
 /** A unit ramp: close = 100 + i, with the bar straddling it by one. */
-const ramp = (n: number): Bar[] =>
-  barsFrom(Array.from({ length: n }, (_, i) => [101 + i, 99 + i, 100 + i] as const));
+const ramp = (n: number): Bar[] => barsFrom(Array.from({ length: n }, (_, i) => [101 + i, 99 + i, 100 + i] as const));
 
-const closes = (values: readonly number[]): Bar[] =>
-  barsFrom(values.map((c) => [c, c, c] as const));
+const closes = (values: readonly number[]): Bar[] => barsFrom(values.map((c) => [c, c, c] as const));
 
-const firstFinite = (col: readonly (number | null)[]): number =>
-  col.findIndex((v) => v !== null && Number.isFinite(v));
+const firstFinite = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null && Number.isFinite(v));
 
 const defaultOf = (d: { inputs: readonly { key: string; default?: unknown }[] }, key: string): unknown =>
   d.inputs.find((i) => i.key === key)?.default;
@@ -106,9 +99,9 @@ describe('EMA opens on the simple mean of its first window', () => {
     const out = EMA.calc(closes([1, 2, 3, 4, 5, 6, 7, 8]), { ...indicatorDefaults(EMA), length: 3 }, {}).ma;
     expect(out[0]).toBeNull();
     expect(out[1]).toBeNull();
-    expect(out[2]).toBeCloseTo(2, 12);          // (1+2+3)/3, k = 2/4 = 0.5
-    expect(out[3]).toBeCloseTo(3, 12);          // 0.5*4 + 0.5*2
-    expect(out[4]).toBeCloseTo(4, 12);          // 0.5*5 + 0.5*3
+    expect(out[2]).toBeCloseTo(2, 12); // (1+2+3)/3, k = 2/4 = 0.5
+    expect(out[3]).toBeCloseTo(3, 12); // 0.5*4 + 0.5*2
+    expect(out[4]).toBeCloseTo(4, 12); // 0.5*5 + 0.5*3
     expect(out[7]).toBeCloseTo(7, 12);
   });
 });
@@ -249,9 +242,12 @@ describe('Ichimoku reads its periods and displacement as whole bars', () => {
 
   it('rounds a fractional conversion, base or lagging-span period instead of throwing', () => {
     const cases = [
-      ['conversionPeriod', 9.4], ['conversionPeriod', 8.6],
-      ['basePeriod', 26.4], ['basePeriod', 25.5],
-      ['laggingSpanPeriod', 52.4], ['laggingSpanPeriod', 51.6],
+      ['conversionPeriod', 9.4],
+      ['conversionPeriod', 8.6],
+      ['basePeriod', 26.4],
+      ['basePeriod', 25.5],
+      ['laggingSpanPeriod', 52.4],
+      ['laggingSpanPeriod', 51.6],
     ] as const;
     for (const [key, value] of cases) {
       const label = `${key} ${value}`;

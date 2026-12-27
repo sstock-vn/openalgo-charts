@@ -11,20 +11,29 @@ const SAMPLE_ID = 'source-signal-sample';
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 test.beforeEach(async ({ page, request }) => {
-  const up = await request.get('/api/history?symbol=AAPL&interval=1d&period=1mo').then(response => response.ok(), () => false);
+  const up = await request.get('/api/history?symbol=AAPL&interval=1d&period=1mo').then(
+    (response) => response.ok(),
+    () => false,
+  );
   test.skip(!up, 'the yfinance fixture server is not available');
   const bars = Array.from({ length: 48 }, (_, index) => ({
-    time: 1_789_776_000 + index * 86400, open: 100, high: 130, low: 70, close: 102, volume: 2000,
+    time: 1_789_776_000 + index * 86400,
+    open: 100,
+    high: 130,
+    low: 70,
+    close: 102,
+    volume: 2000,
   }));
-  await page.route('**/api/history?**', route => route.fulfill({ json: bars }));
+  await page.route('**/api/history?**', (route) => route.fulfill({ json: bars }));
   await page.goto('/examples/yfinance/index.html?test=1');
-  await page.waitForFunction(() => Boolean((window as unknown as DemoWindow).__oac?.app.chart)
-    && !(window as unknown as DemoWindow).__oac.app.loading);
+  await page.waitForFunction(
+    () => Boolean((window as unknown as DemoWindow).__oac?.app.chart) && !(window as unknown as DemoWindow).__oac.app.loading,
+  );
   await expect(page.locator(`#indpick option[value="${SAMPLE_ID}"]`)).toHaveCount(1);
 });
 
 async function paint(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function addSample(page: Page, pane: Pane): Promise<string> {
@@ -32,39 +41,46 @@ async function addSample(page: Page, pane: Pane): Promise<string> {
   await page.getByRole('button', { name: /^Add an indicator, / }).click();
   await expect(page.locator('.oac-pick')).toHaveCount(1);
   await page.locator(`.oac-pick__row[data-id="${SAMPLE_ID}"]`).click();
-  return page.evaluate(({ pane, id }) => {
-    const app = (window as unknown as DemoWindow).__oac.app;
-    const studies = (pane === 1 ? app.chart : app.chart2!).indicators().filter(study => study.indicatorId === id);
-    return studies[studies.length - 1].id;
-  }, { pane, id: SAMPLE_ID });
+  return page.evaluate(
+    ({ pane, id }) => {
+      const app = (window as unknown as DemoWindow).__oac.app;
+      const studies = (pane === 1 ? app.chart : app.chart2!).indicators().filter((study) => study.indicatorId === id);
+      return studies[studies.length - 1].id;
+    },
+    { pane, id: SAMPLE_ID },
+  );
 }
 
 async function split(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
-  await page.waitForFunction(() => Boolean((window as unknown as DemoWindow).__oac.app.chart2?.primaryBars().length)
-    && !(window as unknown as DemoWindow).__oac.app.loading2);
+  await page.waitForFunction(
+    () => Boolean((window as unknown as DemoWindow).__oac.app.chart2?.primaryBars().length) && !(window as unknown as DemoWindow).__oac.app.loading2,
+  );
   await paint(page);
 }
 
 async function clickSource(page: Page, pane: Pane, row = 0): Promise<void> {
-  const point = await page.evaluate(({ pane, row, name }) => {
-    const app = (window as unknown as DemoWindow).__oac.app;
-    const chart = pane === 1 ? app.chart : app.chart2!;
-    const host = document.querySelector(pane === 1 ? '#chart' : '#chart2')!;
-    const box = host.getBoundingClientRect();
-    const svg = new DOMParser().parseFromString(chart.exportSVG(), 'image/svg+xml');
-    const texts = [...svg.querySelectorAll('text')];
-    const title = texts.filter(text => text.textContent === name)[row];
-    if (!title) throw new Error('The sample legend has not rendered');
-    const y = Number(title.getAttribute('y'));
-    const start = Number(title.getAttribute('x'));
-    const context = document.createElement('canvas').getContext('2d')!;
-    // This input-free sample's controls follow its title, before changing readings.
-    context.font = `${title.getAttribute('font-weight') ?? ''} ${title.getAttribute('font-size')}px ${title.getAttribute('font-family')}`.trim();
-    const right = start + context.measureText(title.textContent ?? '').width + 6;
-    const size = chart.legendIconSize() ?? 16;
-    return { x: box.left + right + 2 + 2 * (size + 2) + size / 2, y: box.top + y, hoverX: box.left + start + 10 };
-  }, { pane, row, name: SAMPLE });
+  const point = await page.evaluate(
+    ({ pane, row, name }) => {
+      const app = (window as unknown as DemoWindow).__oac.app;
+      const chart = pane === 1 ? app.chart : app.chart2!;
+      const host = document.querySelector(pane === 1 ? '#chart' : '#chart2')!;
+      const box = host.getBoundingClientRect();
+      const svg = new DOMParser().parseFromString(chart.exportSVG(), 'image/svg+xml');
+      const texts = [...svg.querySelectorAll('text')];
+      const title = texts.filter((text) => text.textContent === name)[row];
+      if (!title) throw new Error('The sample legend has not rendered');
+      const y = Number(title.getAttribute('y'));
+      const start = Number(title.getAttribute('x'));
+      const context = document.createElement('canvas').getContext('2d')!;
+      // This input-free sample's controls follow its title, before changing readings.
+      context.font = `${title.getAttribute('font-weight') ?? ''} ${title.getAttribute('font-size')}px ${title.getAttribute('font-family')}`.trim();
+      const right = start + context.measureText(title.textContent ?? '').width + 6;
+      const size = chart.legendIconSize() ?? 16;
+      return { x: box.left + right + 2 + 2 * (size + 2) + size / 2, y: box.top + y, hoverX: box.left + start + 10 };
+    },
+    { pane, row, name: SAMPLE },
+  );
   await page.mouse.move(point.hoverX, point.y);
   await paint(page);
   await page.mouse.move(point.x, point.y);
@@ -118,7 +134,7 @@ test('the source viewer fits a narrow screen and supports scrolling and keyboard
   await clickSource(page, 1);
   await page.setViewportSize({ width: 390, height: 640 });
   const close = page.locator('#indsource-close');
-  const fit = await close.evaluate(button => {
+  const fit = await close.evaluate((button) => {
     const range = document.createRange();
     range.selectNodeContents(button);
     const text = range.getBoundingClientRect();
@@ -132,11 +148,13 @@ test('the source viewer fits a narrow screen and supports scrolling and keyboard
   });
   expect(fit).toEqual({ textFits: true, buttonFits: true, cardFits: true });
   const body = page.locator('.source-card .set-body');
-  expect(await body.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+  expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await page.locator('#indsource-code').focus();
   await expect(page.locator('#indsource-code')).toBeFocused();
-  await body.evaluate(element => { element.scrollTop = element.scrollHeight; });
-  expect(await body.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await body.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await shot(page, info, 'source-narrow-scrolled');
   await close.focus();
   await expect(close).toBeFocused();
@@ -172,8 +190,12 @@ test('legend size previews stay on their owner and survive type rebuild and relo
   await page.locator('#indsource-close').click();
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
   await page.reload();
-  await page.waitForFunction(() => Boolean((window as unknown as DemoWindow).__oac?.app.chart2?.primaryBars().length)
-    && !(window as unknown as DemoWindow).__oac.app.loading && !(window as unknown as DemoWindow).__oac.app.loading2);
+  await page.waitForFunction(
+    () =>
+      Boolean((window as unknown as DemoWindow).__oac?.app.chart2?.primaryBars().length) &&
+      !(window as unknown as DemoWindow).__oac.app.loading &&
+      !(window as unknown as DemoWindow).__oac.app.loading2,
+  );
   expect(await page.evaluate(() => (window as unknown as DemoWindow).__oac.app.chart2!.legendIconSize())).toBe(24);
   expect(await page.evaluate(() => (window as unknown as DemoWindow).__oac.app.chart.legendIconSize() ?? 16)).toBe(16);
   await clickSource(page, 2);
@@ -188,29 +210,30 @@ test('the sample paints every alternating signal outside candle extremes on both
     for (const chart of [app.chart, app.chart2!]) chart.setVisibleLogicalRange({ from: -2, to: 50 });
   });
   await paint(page);
-  const markerInk = (pane: Pane) => page.evaluate(pane => {
-    const app = (window as unknown as DemoWindow).__oac.app;
-    const chart = pane === 1 ? app.chart : app.chart2!;
-    const canvas = chart.takeScreenshot();
-    const box = document.querySelector(pane === 1 ? '#chart' : '#chart2')!.getBoundingClientRect();
-    const ratio = canvas.width / box.width;
-    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-    const bars = chart.primaryBars();
-    return [12, 24, 36].map(index => {
-      const up = index === 24;
-      const x = chart.timeToCoordinate(bars[index].time);
-      const edge = chart.priceToCoordinate(up ? bars[index].low : bars[index].high)!;
-      const rgb = up ? [38, 166, 154] : [239, 83, 80];
-      let count = 0;
-      for (let py = Math.ceil((edge + (up ? 1 : -40)) * ratio); py < (edge + (up ? 40 : -1)) * ratio; py++) {
-        for (let px = Math.ceil((x - 24) * ratio); px < (x + 24) * ratio; px++) {
-          const offset = (py * canvas.width + px) * 4;
-          if (rgb.every((channel, index) => Math.abs(data[offset + index] - channel) < 12)) count++;
+  const markerInk = (pane: Pane) =>
+    page.evaluate((pane) => {
+      const app = (window as unknown as DemoWindow).__oac.app;
+      const chart = pane === 1 ? app.chart : app.chart2!;
+      const canvas = chart.takeScreenshot();
+      const box = document.querySelector(pane === 1 ? '#chart' : '#chart2')!.getBoundingClientRect();
+      const ratio = canvas.width / box.width;
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      const bars = chart.primaryBars();
+      return [12, 24, 36].map((index) => {
+        const up = index === 24;
+        const x = chart.timeToCoordinate(bars[index].time);
+        const edge = chart.priceToCoordinate(up ? bars[index].low : bars[index].high)!;
+        const rgb = up ? [38, 166, 154] : [239, 83, 80];
+        let count = 0;
+        for (let py = Math.ceil((edge + (up ? 1 : -40)) * ratio); py < (edge + (up ? 40 : -1)) * ratio; py++) {
+          for (let px = Math.ceil((x - 24) * ratio); px < (x + 24) * ratio; px++) {
+            const offset = (py * canvas.width + px) * 4;
+            if (rgb.every((channel, index) => Math.abs(data[offset + index] - channel) < 12)) count++;
+          }
         }
-      }
-      return count;
-    });
-  }, pane);
+        return count;
+      });
+    }, pane);
   for (const pane of [1, 2] as const) {
     const before = await markerInk(pane);
     await addSample(page, pane);

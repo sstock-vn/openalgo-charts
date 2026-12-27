@@ -20,17 +20,23 @@ import { completeSessions, digest, GOLDEN_CASES } from './helpers/indicator-gold
 // which the volume studies read as nothing traded, while NaN is a bad number.
 type Row = readonly [number | null, number | null, number | null, number | null, (number | null | undefined)?];
 
-const barsOf = (rows: readonly Row[], start = 1700000000, step = 60): Bar[] => rows.map((r, i) => ({
-  time: start + i * step,
-  open: r[0] ?? NaN, high: r[1] ?? NaN, low: r[2] ?? NaN, close: r[3] ?? NaN,
-  volume: r[4] === undefined ? undefined : r[4] ?? NaN,
-}));
+const barsOf = (rows: readonly Row[], start = 1700000000, step = 60): Bar[] =>
+  rows.map((r, i) => ({
+    time: start + i * step,
+    open: r[0] ?? NaN,
+    high: r[1] ?? NaN,
+    low: r[2] ?? NaN,
+    close: r[3] ?? NaN,
+    volume: r[4] === undefined ? undefined : (r[4] ?? NaN),
+  }));
 
 const run = (d: IndicatorDescriptor, bars: readonly Bar[], overrides: Record<string, unknown> = {}) =>
   d.calc(bars, { ...indicatorDefaults(d), ...overrides }, {});
 
 const columnsOf = (bars: readonly Bar[]) => ({
-  high: bars.map((b) => b.high), low: bars.map((b) => b.low), close: bars.map((b) => b.close),
+  high: bars.map((b) => b.high),
+  low: bars.map((b) => b.low),
+  close: bars.map((b) => b.close),
 });
 
 // The atr-hole case of the numerical audit: bar 2 has no high.
@@ -63,32 +69,87 @@ function finiteReference(high: readonly number[], low: readonly number[], close:
 }
 
 describe('atr() costs a gap only the bars it covers', () => {
-  const cases: readonly { name: string; hlc: readonly (readonly [number | null, number | null, number | null])[]; period: number; expected: readonly number[] }[] = [
-    { name: 'a missing high resumes from the held average', period: 2,
-      hlc: HOLE.map((r) => [r[1], r[2], r[3]] as const), expected: HOLE_ATR },
+  const cases: readonly {
+    name: string;
+    hlc: readonly (readonly [number | null, number | null, number | null])[];
+    period: number;
+    expected: readonly number[];
+  }[] = [
+    { name: 'a missing high resumes from the held average', period: 2, hlc: HOLE.map((r) => [r[1], r[2], r[3]] as const), expected: HOLE_ATR },
     // Bar 1 has no previous close, so its true range is missing too, and the seed
     // is the first two complete true ranges: (3 + 4) / 2 at bar 3.
-    { name: 'a leading missing bar seeds from the first complete window', period: 2,
-      hlc: [[null, null, null], [10, 8, 9], [12, 9, 11], [11, 7, 8], [13, 9, 12]],
-      expected: [NaN, NaN, NaN, 3.5, 4.25] },
+    {
+      name: 'a leading missing bar seeds from the first complete window',
+      period: 2,
+      hlc: [
+        [null, null, null],
+        [10, 8, 9],
+        [12, 9, 11],
+        [11, 7, 8],
+        [13, 9, 12],
+      ],
+      expected: [NaN, NaN, NaN, 3.5, 4.25],
+    },
     // True ranges 2, gap, 4, 5, 2: the seed waits for 4 and 5.
-    { name: 'a hole inside the seed window moves the seed later', period: 2,
-      hlc: [[10, 8, 9], [null, 9, 11], [11, 7, 8], [13, 9, 12], [12, 10, 11]],
-      expected: [NaN, NaN, NaN, 4.5, 3.25] },
+    {
+      name: 'a hole inside the seed window moves the seed later',
+      period: 2,
+      hlc: [
+        [10, 8, 9],
+        [null, 9, 11],
+        [11, 7, 8],
+        [13, 9, 12],
+        [12, 10, 11],
+      ],
+      expected: [NaN, NaN, NaN, 4.5, 3.25],
+    },
     // Bar 1's own true range needs only bar 0's close. The missing close is felt
     // one bar later, by the true range that reads it.
-    { name: 'a missing close costs the next true range', period: 2,
-      hlc: [[10, 8, 9], [12, 9, null], [11, 7, 8], [13, 9, 12]],
-      expected: [NaN, 2.5, NaN, 3.75] },
-    { name: 'a unit period is the true range, gap included', period: 1,
-      hlc: [[10, 8, 9], [null, 9, 11], [11, 7, 8]], expected: [2, NaN, 4] },
+    {
+      name: 'a missing close costs the next true range',
+      period: 2,
+      hlc: [
+        [10, 8, 9],
+        [12, 9, null],
+        [11, 7, 8],
+        [13, 9, 12],
+      ],
+      expected: [NaN, 2.5, NaN, 3.75],
+    },
+    {
+      name: 'a unit period is the true range, gap included',
+      period: 1,
+      hlc: [
+        [10, 8, 9],
+        [null, 9, 11],
+        [11, 7, 8],
+      ],
+      expected: [2, NaN, 4],
+    },
     // With low and close at zero the true range is the high itself.
-    { name: 'an overflowing seed retries on the next window', period: 2,
-      hlc: [[1e308, 0, 0], [1e308, 0, 0], [1, 0, 0], [2, 0, 0]],
-      expected: [NaN, NaN, 5e307, (5e307 + 2) / 2] },
-    { name: 'a running overflow stays unavailable rather than reseeding', period: 2,
-      hlc: [[0, 0, 0], [0, 0, 0], [1.7e308, 0, 0], [1.7e308, 0, 0], [0, 0, 0]],
-      expected: [NaN, 0, 8.5e307, NaN, NaN] },
+    {
+      name: 'an overflowing seed retries on the next window',
+      period: 2,
+      hlc: [
+        [1e308, 0, 0],
+        [1e308, 0, 0],
+        [1, 0, 0],
+        [2, 0, 0],
+      ],
+      expected: [NaN, NaN, 5e307, (5e307 + 2) / 2],
+    },
+    {
+      name: 'a running overflow stays unavailable rather than reseeding',
+      period: 2,
+      hlc: [
+        [0, 0, 0],
+        [0, 0, 0],
+        [1.7e308, 0, 0],
+        [1.7e308, 0, 0],
+        [0, 0, 0],
+      ],
+      expected: [NaN, 0, 8.5e307, NaN, NaN],
+    },
   ];
 
   for (const c of cases) {
@@ -137,7 +198,7 @@ describe('studies built on the ATR resume after a gap', () => {
   it('Keltner Channels match the numerical audit reading', () => {
     const out = run(KELTNER_CHANNEL, bars, { length: 2, mult: 2, atrlength: 2 });
     expect(out.upper).toEqual([null, 15, null, 17.72222222222222, 17.15740740740741, 16.67746913580247]);
-    expect(out.lower).toEqual(out.basis.map((b, i) => Number.isFinite(HOLE_ATR[i]) ? (b as number) - HOLE_ATR[i] * 2 : null));
+    expect(out.lower).toEqual(out.basis.map((b, i) => (Number.isFinite(HOLE_ATR[i]) ? (b as number) - HOLE_ATR[i] * 2 : null)));
   });
 
   it('supertrend() and the Supertrend study', () => {
@@ -188,8 +249,18 @@ describe('studies built on the ATR resume after a gap', () => {
     const points = supertrend(barsOf(rows), 3, 1);
     expect(points.map((p) => p.value)).toEqual([NaN, NaN, 101.5, 101.25, 101, 100.75, NaN, 100.75, 100.75, 100.75]);
     expect(points.map((p) => p.direction)).toEqual(new Array(10).fill(1));
-    expect(run(SUPERTREND, barsOf(rows), { period: 3, multiplier: 1 }).down)
-      .toEqual([null, null, 101.5, 101.25, 101, 100.75, null, 100.75, 100.75, 100.75]);
+    expect(run(SUPERTREND, barsOf(rows), { period: 3, multiplier: 1 }).down).toEqual([
+      null,
+      null,
+      101.5,
+      101.25,
+      101,
+      100.75,
+      null,
+      100.75,
+      100.75,
+      100.75,
+    ]);
   });
 
   it('Chandelier Exit', () => {
@@ -233,10 +304,12 @@ describe('studies built on the ATR resume after a gap', () => {
     // ATR resumes at 2.75, 2.875, ... and the band is twice that. The 2.5.4 study
     // fell back to the bare true range of 3 for good, which pulled the stop up
     // to 105, 107, 109 and 111.
-    const rising = barsOf(Array.from({ length: 8 }, (_, i) => {
-      const c = 100 + 2 * i;
-      return [c, i === 2 ? null : c + 1, c - 1, c, 1] as const;
-    }));
+    const rising = barsOf(
+      Array.from({ length: 8 }, (_, i) => {
+        const c = 100 + 2 * i;
+        return [c, i === 2 ? null : c + 1, c - 1, c, 1] as const;
+      }),
+    );
     const out = run(VOLATILITY_STOP, rising, { length: 2, factor: 2, source: 'close' });
     expect(out.up).toEqual([100, 100, 104, 104, 104, 104.125, 106.0625, 108.03125]);
     expect(out.down).toEqual(new Array(8).fill(null));
@@ -247,7 +320,16 @@ describe('VWAP skips a bar with a missing price or an unusable volume', () => {
   const settings = { anchor: 'continuous', timezone: 'UTC' };
 
   it('a NaN volume leaves that bar absent and the totals untouched', () => {
-    const out = run(VWAP, barsOf([[10, 11, 9, 10, 100], [10, 12, 10, 11, null], [11, 13, 11, 12, 100], [12, 13, 11, 12, 200]]), settings);
+    const out = run(
+      VWAP,
+      barsOf([
+        [10, 11, 9, 10, 100],
+        [10, 12, 10, 11, null],
+        [11, 13, 11, 12, 100],
+        [12, 13, 11, 12, 200],
+      ]),
+      settings,
+    );
     expect(out.vwap).toEqual([10, null, 11, 11.5]);
     // Volume-weighted variance 0, then 122 - 121, then 133 - 132.25.
     expect(out.upper1).toEqual([10, null, 12, 11.5 + Math.sqrt(0.75)]);
@@ -256,28 +338,66 @@ describe('VWAP skips a bar with a missing price or an unusable volume', () => {
 
   it('a missing price is skipped, whatever volume it carries', () => {
     for (const volume of [100, 0]) {
-      const out = run(VWAP, barsOf([[10, 11, 9, 10, 100], [null, null, null, null, volume], [11, 13, 11, 12, 100], [12, 13, 11, 12, 200]]), settings);
+      const out = run(
+        VWAP,
+        barsOf([
+          [10, 11, 9, 10, 100],
+          [null, null, null, null, volume],
+          [11, 13, 11, 12, 100],
+          [12, 13, 11, 12, 200],
+        ]),
+        settings,
+      );
       expect(out.vwap, `volume ${volume}`).toEqual([10, null, 11, 11.5]);
     }
   });
 
   it('an infinite volume is skipped', () => {
     for (const volume of [Infinity, -Infinity]) {
-      const out = run(VWAP, barsOf([[10, 11, 9, 10, 100], [10, 12, 10, 11, volume], [11, 13, 11, 12, 100]]), settings);
+      const out = run(
+        VWAP,
+        barsOf([
+          [10, 11, 9, 10, 100],
+          [10, 12, 10, 11, volume],
+          [11, 13, 11, 12, 100],
+        ]),
+        settings,
+      );
       expect(out.vwap).toEqual([10, null, 11]);
     }
   });
 
   it('keeps reading an undefined volume as a bar that traded nothing', () => {
-    const out = run(VWAP, barsOf([[10, 11, 9, 10, 100], [10, 12, 10, 11, undefined], [11, 13, 11, 12, 100]]), settings);
+    const out = run(
+      VWAP,
+      barsOf([
+        [10, 11, 9, 10, 100],
+        [10, 12, 10, 11, undefined],
+        [11, 13, 11, 12, 100],
+      ]),
+      settings,
+    );
     expect(out.vwap).toEqual([10, 10, 11]);
   });
 
   it('still restarts on a session whose first bar is missing', () => {
     // Two sessions a day apart. The second opens on a missing bar; the restart
     // belongs to the session, so its next bar starts from its own price alone.
-    const day = barsOf([[10, 11, 9, 10, 100], [20, 21, 19, 20, 100]], 1704081600);
-    const next = barsOf([[null, null, null, null, 100], [30, 31, 29, 30, 100], [40, 41, 39, 40, 100]], 1704081600 + 86400);
+    const day = barsOf(
+      [
+        [10, 11, 9, 10, 100],
+        [20, 21, 19, 20, 100],
+      ],
+      1704081600,
+    );
+    const next = barsOf(
+      [
+        [null, null, null, null, 100],
+        [30, 31, 29, 30, 100],
+        [40, 41, 39, 40, 100],
+      ],
+      1704081600 + 86400,
+    );
     const out = run(VWAP, [...day, ...next]);
     expect(out.vwap).toEqual([10, 15, null, 30, 35]);
   });
@@ -285,36 +405,86 @@ describe('VWAP skips a bar with a missing price or an unusable volume', () => {
 
 describe('TWAP counts only the bars it has a price for', () => {
   it('a missing price costs only its own bar', () => {
-    const out = run(TWAP, barsOf([[10, 10, 10, 10, 1], [null, null, null, null, 1], [12, 12, 12, 12, 1], [14, 14, 14, 14, 1]]), {
-      anchor: 'continuous', timezone: 'UTC',
-    });
+    const out = run(
+      TWAP,
+      barsOf([
+        [10, 10, 10, 10, 1],
+        [null, null, null, null, 1],
+        [12, 12, 12, 12, 1],
+        [14, 14, 14, 14, 1],
+      ]),
+      {
+        anchor: 'continuous',
+        timezone: 'UTC',
+      },
+    );
     expect(out.twap).toEqual([10, null, 11, 12]);
   });
 
   it('an infinite price is skipped the same way', () => {
-    const out = run(TWAP, barsOf([[10, 10, 10, 10], [10, Infinity, 10, 10], [12, 12, 12, 12]]), { anchor: 'continuous', source: 'hl2' });
+    const out = run(
+      TWAP,
+      barsOf([
+        [10, 10, 10, 10],
+        [10, Infinity, 10, 10],
+        [12, 12, 12, 12],
+      ]),
+      { anchor: 'continuous', source: 'hl2' },
+    );
     expect(out.twap).toEqual([10, null, 11]);
   });
 
   it('still restarts on a session whose first bar is missing', () => {
-    const day = barsOf([[10, 10, 10, 10], [20, 20, 20, 20]], 1704081600);
-    const next = barsOf([[null, null, null, null], [30, 30, 30, 30], [40, 40, 40, 40]], 1704081600 + 86400);
+    const day = barsOf(
+      [
+        [10, 10, 10, 10],
+        [20, 20, 20, 20],
+      ],
+      1704081600,
+    );
+    const next = barsOf(
+      [
+        [null, null, null, null],
+        [30, 30, 30, 30],
+        [40, 40, 40, 40],
+      ],
+      1704081600 + 86400,
+    );
     expect(run(TWAP, [...day, ...next]).twap).toEqual([10, 15, null, 30, 35]);
   });
 });
 
 describe('OBV and A/D keep their totals through a bar they cannot use', () => {
   it('OBV keeps its running total through a NaN volume', () => {
-    const out = run(OBV, barsOf([[10, 10, 10, 10, 100], [11, 11, 11, 11, null], [12, 12, 12, 12, 100], [11, 11, 11, 11, 100]]));
+    const out = run(
+      OBV,
+      barsOf([
+        [10, 10, 10, 10, 100],
+        [11, 11, 11, 11, null],
+        [12, 12, 12, 12, 100],
+        [11, 11, 11, 11, 100],
+      ]),
+    );
     expect(out.obv).toEqual([0, 0, 100, 0]);
   });
 
   it('OBV weights its VWMA smoothing with the same normalised volume', () => {
     // OBV 0, 0, 100, 0, 100 with volumes 100, 0, 100, 100, 100 over two bars:
     // 0 / 100, 10000 / 100, 10000 / 200, 10000 / 200.
-    const out = run(OBV, barsOf([[10, 10, 10, 10, 100], [11, 11, 11, 11, null], [12, 12, 12, 12, 100], [11, 11, 11, 11, 100], [12, 12, 12, 12, 100]]), {
-      maType: 'VWMA', maLength: 2,
-    });
+    const out = run(
+      OBV,
+      barsOf([
+        [10, 10, 10, 10, 100],
+        [11, 11, 11, 11, null],
+        [12, 12, 12, 12, 100],
+        [11, 11, 11, 11, 100],
+        [12, 12, 12, 12, 100],
+      ]),
+      {
+        maType: 'VWMA',
+        maLength: 2,
+      },
+    );
     expect(out.obv).toEqual([0, 0, 100, 0, 100]);
     expect(out.ma).toEqual([null, 0, 100, 50, 50]);
   });
@@ -322,7 +492,14 @@ describe('OBV and A/D keep their totals through a bar they cannot use', () => {
   it('A/D keeps its running total through a NaN or infinite volume', () => {
     // Close location value (3 - 1) / 4 = 0.5 on every bar.
     for (const volume of [null, Infinity]) {
-      const out = run(ADL, barsOf([[10, 12, 8, 11, 100], [11, 13, 9, 12, volume], [12, 14, 10, 13, 100]]));
+      const out = run(
+        ADL,
+        barsOf([
+          [10, 12, 8, 11, 100],
+          [11, 13, 9, 12, volume],
+          [12, 14, 10, 13, 100],
+        ]),
+      );
       expect(out.adl, String(volume)).toEqual([50, 50, 100]);
     }
   });
@@ -330,7 +507,15 @@ describe('OBV and A/D keep their totals through a bar they cannot use', () => {
   it('A/D leaves a bar with a range but no close absent and keeps its total', () => {
     // The finite range made the old span test pass, the missing close made the
     // term NaN, and the NaN total blanked every later bar.
-    const out = run(ADL, barsOf([[10, 12, 8, 11, 100], [11, 13, 9, null, 100], [12, 14, 10, 13, 100], [12, 14, 10, 13, 100]]));
+    const out = run(
+      ADL,
+      barsOf([
+        [10, 12, 8, 11, 100],
+        [11, 13, 9, null, 100],
+        [12, 14, 10, 13, 100],
+        [12, 14, 10, 13, 100],
+      ]),
+    );
     expect(out.adl).toEqual([50, null, 100, 150]);
   });
 
@@ -358,7 +543,17 @@ describe('Parabolic SAR steps over incomplete bars', () => {
     // Seed long at bar 0's low, 9, with extreme 12. Bar 2 is skipped. Bar 3 steps
     // to 9.06 and is clamped by the two complete bars before it (lows 10 and 9);
     // bars 4 and 5 walk on with the acceleration raised by each new high.
-    const out = run(PARABOLIC_SAR, barsOf([[10, 11, 9, 10], [10, 12, 10, 11], [11, 13, null, 12], [12, 14, 12, 13], [13, 15, 13, 14], [14, 16, 14, 15]]));
+    const out = run(
+      PARABOLIC_SAR,
+      barsOf([
+        [10, 11, 9, 10],
+        [10, 12, 10, 11],
+        [11, 13, null, 12],
+        [12, 14, 12, 13],
+        [13, 15, 13, 14],
+        [14, 16, 14, 15],
+      ]),
+    );
     const af4 = Math.min(0.2, 0.02 + 0.02);
     const sar4 = 9 + af4 * (14 - 9);
     const af5 = Math.min(0.2, af4 + 0.02);
@@ -367,7 +562,13 @@ describe('Parabolic SAR steps over incomplete bars', () => {
   });
 
   it('seeds from the first complete pair after a leading gap', () => {
-    const rows: Row[] = [[10, 11, 9, 10], [10, 12, 10, 11], [11, 13, 10.5, 12], [12, 14, 12, 13], [11, 12, 10, 10.5]];
+    const rows: Row[] = [
+      [10, 11, 9, 10],
+      [10, 12, 10, 11],
+      [11, 13, 10.5, 12],
+      [12, 14, 12, 13],
+      [11, 12, 10, 10.5],
+    ];
     const gapped = run(PARABOLIC_SAR, barsOf([[null, null, null, null], ...rows])).sar;
     expect(gapped).toEqual([null, ...run(PARABOLIC_SAR, barsOf(rows)).sar]);
     expect(gapped[2]).toBe(9);
@@ -431,7 +632,11 @@ describe('KAMA steps over a missing value', () => {
       }
       return out;
     };
-    for (const [erLength, fastLength, slowLength] of [[10, 2, 30], [3, 5, 20], [1, 2, 3]]) {
+    for (const [erLength, fastLength, slowLength] of [
+      [10, 2, 30],
+      [3, 5, 20],
+      [1, 2, 3],
+    ]) {
       const out = run(KAMA, bars, { erLength, fastLength, slowLength }).kama;
       const ref = reference(erLength, fastLength, slowLength);
       out.forEach((v, i) => {
@@ -456,7 +661,10 @@ describe('HalfTrend seeds from the first complete bar', () => {
         expect(out[key], `${key} after ${lead}`).toEqual([...new Array(lead).fill(null), ...expected[key]]);
       }
       // The channel waits on the ATR, which reads the missing close once more.
-      expect(out.atrHigh.slice(-300).every((v) => v !== null), `channel after ${lead}`).toBe(true);
+      expect(
+        out.atrHigh.slice(-300).every((v) => v !== null),
+        `channel after ${lead}`,
+      ).toBe(true);
     }
   });
 
@@ -477,22 +685,51 @@ describe('TEMA adds its three terms left to right', () => {
     const start = values.findIndex((v) => Number.isFinite(v));
     const out = new Array<number>(values.length).fill(NaN);
     if (start < 0) return out;
-    smaSeededEma(values.slice(start), period).forEach((v, i) => { out[start + i] = v; });
+    smaSeededEma(values.slice(start), period).forEach((v, i) => {
+      out[start + i] = v;
+    });
     return out;
   };
 
   it('matches the numerical audit reading', () => {
-    const out = run(TEMA, barsOf([[14, 15, 13, 14], [12, 13, 11, 12], [14, 15, 13, 14], [17, 18, 16, 17]]), { length: 2 });
+    const out = run(
+      TEMA,
+      barsOf([
+        [14, 15, 13, 14],
+        [12, 13, 11, 12],
+        [14, 15, 13, 14],
+        [17, 18, 16, 17],
+      ]),
+      { length: 2 },
+    );
     expect(out.tema).toEqual([null, null, null, 16.740740740740748]);
   });
 
   it('is absent when a term is absent or the sum is not finite', () => {
     // At length 1 every term is the close. 3 * 1e308 overflows, so the first
     // difference is Infinity minus Infinity and the bar has no reading.
-    expect(run(TEMA, barsOf([[1, 1, 1, 1], [1e308, 1e308, 1e308, 1e308], [2, 2, 2, 2]]), { length: 1 }).tema)
-      .toEqual([1, null, 2]);
-    expect(run(TEMA, barsOf([[1, 1, 1, 1], [null, null, null, null], [2, 2, 2, 2]]), { length: 1 }).tema)
-      .toEqual([1, null, 2]);
+    expect(
+      run(
+        TEMA,
+        barsOf([
+          [1, 1, 1, 1],
+          [1e308, 1e308, 1e308, 1e308],
+          [2, 2, 2, 2],
+        ]),
+        { length: 1 },
+      ).tema,
+    ).toEqual([1, null, 2]);
+    expect(
+      run(
+        TEMA,
+        barsOf([
+          [1, 1, 1, 1],
+          [null, null, null, null],
+          [2, 2, 2, 2],
+        ]),
+        { length: 1 },
+      ).tema,
+    ).toEqual([1, null, 2]);
   });
 
   it('changes complete-data readings only in their last digits', () => {
@@ -518,29 +755,29 @@ describe('complete data keeps every affected study bit for bit', () => {
   const GOLDEN: Readonly<Record<string, string>> = {
     'atr()': 'bef1a5b7e5caa230',
     'supertrend()': '5e7ce9250e83d58e',
-    'ATR': '732445884bd5df43',
+    ATR: '732445884bd5df43',
     'ATR period 1': 'c905c462bf4b9fac',
     'ATR period 5': '1ae65ff2af17d50a',
-    'Keltner': 'bba41fa1862ef398',
+    Keltner: 'bba41fa1862ef398',
     'Keltner ATR 3': '23a8aac456b40f13',
     'Chande Kroll Stop': '0f462197d06b1493',
     'Chandelier Exit': '5d2d4352e160e5e8',
-    'Median': '5c0230221436510e',
-    'HalfTrend': '5f7e92ddb47502b1',
+    Median: '5c0230221436510e',
+    HalfTrend: '5f7e92ddb47502b1',
     'HalfTrend ATR 10': 'ffa77ff9a67a8598',
     'Volatility Stop': '02d15ba2aa874980',
-    'Supertrend': '023efa7f49441b55',
+    Supertrend: '023efa7f49441b55',
     'VWAP session': '607e59974f1e68a1',
     'VWAP week': 'f8464639bea9d57f',
     'VWAP continuous percent': '4b5551dcac039e4e',
     'VWAP New York': '69964e33c927aea3',
     'Parabolic SAR': 'e4d3bfad786941d7',
     'Parabolic SAR fast': '6b7a2f58b81f8c12',
-    'OBV': '5a744e3779881cb0',
+    OBV: '5a744e3779881cb0',
     'OBV Bollinger': 'e86626b126e31c49',
     'OBV VWMA': '6a0da443f97f5561',
     'OBV EMA': 'c5801bef17ab44bd',
-    'ADL': '8656de2ec4e0dfab',
+    ADL: '8656de2ec4e0dfab',
     'TWAP session': '5399e832cc38ae7c',
     'TWAP continuous': '4578e1caf2b63dd1',
   };

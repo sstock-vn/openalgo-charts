@@ -25,22 +25,38 @@ import { makeCtx, type Op } from './helpers/fake-ctx';
 const SYMBOL = 'RELIANCE';
 
 const order = (id: string, o: Partial<Order> = {}): Order => ({
-  id, symbol: SYMBOL, side: 'BUY', type: 'LIMIT', qty: 10, filledQty: 0, price: 100, status: 'working', ...o,
+  id,
+  symbol: SYMBOL,
+  side: 'BUY',
+  type: 'LIMIT',
+  qty: 10,
+  filledQty: 0,
+  price: 100,
+  status: 'working',
+  ...o,
 });
-const stopOrder = (id = 'sl1', trigger = 95): Order =>
-  order(id, { role: 'sl', side: 'SELL', type: 'SL-M', price: 0, triggerPrice: trigger });
-const targetOrder = (id = 'tp1', price = 110): Order =>
-  order(id, { role: 'tp', side: 'SELL', type: 'LIMIT', price });
+const stopOrder = (id = 'sl1', trigger = 95): Order => order(id, { role: 'sl', side: 'SELL', type: 'SL-M', price: 0, triggerPrice: trigger });
+const targetOrder = (id = 'tp1', price = 110): Order => order(id, { role: 'tp', side: 'SELL', type: 'LIMIT', price });
 const pos = (netQty: number, avgPrice: number): Position => ({ symbol: SYMBOL, netQty, avgPrice });
 
 class RecordingHost implements TradeHost {
   public added: IPrimitive[] = [];
   public removed: IPrimitive[] = [];
-  public addPrimitive(p: IPrimitive): void { this.added.push(p); }
-  public removePrimitive(p: IPrimitive): void { this.removed.push(p); }
-  public live(): IPrimitive[] { return this.added.filter((p) => !this.removed.includes(p)); }
-  public lines(): WorkingOrderLine[] { return this.live().filter((p): p is WorkingOrderLine => p instanceof WorkingOrderLine); }
-  public brackets(): BracketGroup[] { return this.live().filter((p): p is BracketGroup => p instanceof BracketGroup); }
+  public addPrimitive(p: IPrimitive): void {
+    this.added.push(p);
+  }
+  public removePrimitive(p: IPrimitive): void {
+    this.removed.push(p);
+  }
+  public live(): IPrimitive[] {
+    return this.added.filter((p) => !this.removed.includes(p));
+  }
+  public lines(): WorkingOrderLine[] {
+    return this.live().filter((p): p is WorkingOrderLine => p instanceof WorkingOrderLine);
+  }
+  public brackets(): BracketGroup[] {
+    return this.live().filter((p): p is BracketGroup => p instanceof BracketGroup);
+  }
 }
 
 function renderContext(): PrimitiveRenderContext {
@@ -50,8 +66,14 @@ function renderContext(): PrimitiveRenderContext {
   const timeScale = new TimeScale();
   timeScale.setWidth(600);
   return {
-    timeScale, priceScale, dataLayer: new DataLayer(),
-    plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, dpr: 1, theme: darkTheme,
+    timeScale,
+    priceScale,
+    dataLayer: new DataLayer(),
+    plotWidth: 600,
+    plotHeight: 400,
+    priceAxisWidth: 56,
+    dpr: 1,
+    theme: darkTheme,
   };
 }
 
@@ -118,10 +140,7 @@ describe('invisible stop loss', () => {
     tc.reconcile([stopOrder('slA', 95), stopOrder('slB', 92), targetOrder('tp1', 110)], [pos(10, 100)]);
 
     expect(tc.bracketCount()).toBe(1);
-    const drawn = new Set([
-      ...host.lines().map((l) => l.order.id),
-      ...host.brackets().flatMap((b) => (b.state.stop === 95 ? ['slA'] : ['slB'])),
-    ]);
+    const drawn = new Set([...host.lines().map((l) => l.order.id), ...host.brackets().flatMap((b) => (b.state.stop === 95 ? ['slA'] : ['slB']))]);
     expect(drawn.has('slA')).toBe(true);
     expect(drawn.has('slB')).toBe(true);
   });
@@ -198,10 +217,7 @@ describe('phantom bracket line', () => {
   it('leaves an ordinary entry order untouched alongside a bracket', () => {
     const host = new RecordingHost();
     const tc = new TradeController(host);
-    tc.reconcile(
-      [order('lim1', { price: 98 }), stopOrder('sl1', 95), targetOrder('tp1', 110)],
-      [pos(10, 100)],
-    );
+    tc.reconcile([order('lim1', { price: 98 }), stopOrder('sl1', 95), targetOrder('tp1', 110)], [pos(10, 100)]);
 
     expect(host.lines().map((l) => l.order.id)).toEqual(['lim1']);
     expect(tc.bracketCount()).toBe(1);
@@ -211,10 +227,7 @@ describe('phantom bracket line', () => {
   it('ignores terminal stops: a filled stop draws no line and no bracket', () => {
     const host = new RecordingHost();
     const tc = new TradeController(host);
-    tc.reconcile(
-      [order('sl1', { role: 'sl', side: 'SELL', type: 'SL-M', triggerPrice: 95, status: 'filled' })],
-      [pos(10, 100)],
-    );
+    tc.reconcile([order('sl1', { role: 'sl', side: 'SELL', type: 'SL-M', triggerPrice: 95, status: 'filled' })], [pos(10, 100)]);
 
     expect(tc.orderLineCount()).toBe(0);
     expect(tc.bracketCount()).toBe(0);

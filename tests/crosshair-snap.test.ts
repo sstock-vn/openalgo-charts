@@ -5,17 +5,33 @@ import type { Bar } from '../src/model/bar';
 import { fakeDocument, pointer } from './helpers/fake-dom';
 
 const bars: Bar[] = Array.from({ length: 12 }, (_, i) => ({
-  time: 1735689600 + i * 60, open: 100 + i, high: 110 + i,
-  low: 90 + i, close: 103 + i, volume: 10,
+  time: 1735689600 + i * 60,
+  open: 100 + i,
+  high: 110 + i,
+  low: 90 + i,
+  close: 103 + i,
+  volume: 10,
 }));
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function mount(options: Partial<ChartOptions> = {}, data = bars) {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} }, ...options,
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -40,7 +56,7 @@ describe('candle-center crosshair', () => {
   it('snaps the painted vertical line while preserving pointer position and price', () => {
     const h = mount({ crosshairSnapToBar: true });
     const events: CrosshairMoveEvent[] = [];
-    h.chart.subscribeCrosshairMove(event => events.push(event));
+    h.chart.subscribeCrosshairMove((event) => events.push(event));
     const cross = h.move(h.pointerX);
     expect(cross?.x).toBeCloseTo(h.center);
     expect(cross?.yLocal).toBe(247);
@@ -70,7 +86,7 @@ describe('candle-center crosshair', () => {
     const empty = mount({ crosshairSnapToBar: true }, []);
     expect(empty.move(413.25)?.x).toBe(413.25);
     const h = mount({ crosshairSnapToBar: true });
-    const future = h.center + (h.pointerX - h.center) / 0.3 * 7.2;
+    const future = h.center + ((h.pointerX - h.center) / 0.3) * 7.2;
     expect(h.move(future)?.x).toBeCloseTo(future);
   });
 

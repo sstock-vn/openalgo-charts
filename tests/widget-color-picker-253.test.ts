@@ -14,7 +14,10 @@ function mount(values: Record<string, unknown>, live = false) {
   dom.root.appendChild(host);
   const changes: Array<[string, unknown]> = [];
   const form = renderForm(host as unknown as HTMLElement, controls, {
-    values, live, idPrefix: 'color', onChange: (key, value) => changes.push([key, value]),
+    values,
+    live,
+    idPrefix: 'color',
+    onChange: (key, value) => changes.push([key, value]),
   });
   return { dom, host, form, changes };
 }
@@ -24,7 +27,10 @@ describe('shared colour picker', () => {
     const { doc } = installDom();
     const changes: string[] = [];
     const picker = createColorPicker(doc as unknown as Document, {
-      id: 'formats', label: 'Color', value: undefined, onChange: value => changes.push(value),
+      id: 'formats',
+      label: 'Color',
+      value: undefined,
+      onChange: (value) => changes.push(value),
     });
     const samples = [
       ['#AbC', '#aabbcc', '#aabbcc'],
@@ -53,13 +59,28 @@ describe('shared colour picker', () => {
     const { doc } = installDom();
     const changes: string[] = [];
     const picker = createColorPicker(doc as unknown as Document, {
-      id: 'invalid', label: 'Color', value: undefined, onChange: value => changes.push(value),
+      id: 'invalid',
+      label: 'Color',
+      value: undefined,
+      onChange: (value) => changes.push(value),
     });
     const invalid = [
-      undefined, null, 42, '', 'rgb(1,2,3,)', 'rgb(1 2 3 /)',
-      'rgb(1,2 3)', 'rgb(1 2,3)', 'rgba(1 2 3 .4)', 'rgb(1,2,300)',
-      'rgb(1 2 3 /.4.2)', 'rgb(1 2 3 /1.1)', 'rgb(1 2 3 /NaN)',
-      'rgb(1 2 3 /0x1)', 'rgb(1 2 3 /1e-1)', 'rgb(1 2 3 / .5 / .6)',
+      undefined,
+      null,
+      42,
+      '',
+      'rgb(1,2,3,)',
+      'rgb(1 2 3 /)',
+      'rgb(1,2 3)',
+      'rgb(1 2,3)',
+      'rgba(1 2 3 .4)',
+      'rgb(1,2,300)',
+      'rgb(1 2 3 /.4.2)',
+      'rgb(1 2 3 /1.1)',
+      'rgb(1 2 3 /NaN)',
+      'rgb(1 2 3 /0x1)',
+      'rgb(1 2 3 /1e-1)',
+      'rgb(1 2 3 / .5 / .6)',
     ];
     for (const raw of invalid) {
       picker.write(raw);
@@ -73,7 +94,10 @@ describe('shared colour picker', () => {
   it('rejects oversized colour input before parsing or trimming while retaining the raw value', () => {
     const { doc } = installDom();
     const picker = createColorPicker(doc as unknown as Document, {
-      id: 'bounded', label: 'Color', value: '#123456', onChange: () => {},
+      id: 'bounded',
+      label: 'Color',
+      value: '#123456',
+      onChange: () => {},
     });
     for (const raw of [`rgb(38,166,154${' '.repeat(300)})`, `${' '.repeat(300)}#123456`, `rgba(38 166 154 / .${'0'.repeat(300)}4)`]) {
       picker.write(raw);
@@ -87,7 +111,10 @@ describe('shared colour picker', () => {
     const { doc } = installDom();
     const changes: string[] = [];
     const picker = createColorPicker(doc as unknown as Document, {
-      id: 'paint', label: 'Color', value: 'rgba(38,166,154,0.4)', onChange: value => changes.push(value),
+      id: 'paint',
+      label: 'Color',
+      value: 'rgba(38,166,154,0.4)',
+      onChange: (value) => changes.push(value),
     });
     expect(picker.trigger.style.backgroundColor).toBe('rgba(38,166,154,0.4)');
     picker.write('#e6b53c');
@@ -158,18 +185,28 @@ describe('shared colour picker', () => {
   it('keeps paired triggers in one row and disables an unavailable colour', () => {
     const dom = installDom();
     const host = dom.doc.createElement('div');
-    const form = renderForm(host as unknown as HTMLElement, [{
-      key: 'pair', kind: 'colorPair', label: 'Body', pair: {
-        up: { key: 'up', label: 'Up' }, down: { key: 'down', label: 'Down' },
-      },
-    }], { values: { up: '#fff', down: '#000' }, idPrefix: 'pair', onChange: () => {}, unavailable: (key) => key === 'up' ? 'No data' : null });
+    const form = renderForm(
+      host as unknown as HTMLElement,
+      [
+        {
+          key: 'pair',
+          kind: 'colorPair',
+          label: 'Body',
+          pair: {
+            up: { key: 'up', label: 'Up' },
+            down: { key: 'down', label: 'Down' },
+          },
+        },
+      ],
+      { values: { up: '#fff', down: '#000' }, idPrefix: 'pair', onChange: () => {}, unavailable: (key) => (key === 'up' ? 'No data' : null) },
+    );
     const row = host.querySelector('.oac-row') as FakeElement;
     expect(row.querySelectorAll('.oac-color__trigger').length).toBe(2);
     const up = row.querySelectorAll('.oac-color__trigger')[0];
     expect(up.disabled).toBe(true);
     expect(up.title).toContain('No data');
     up.click();
-    expect(row.querySelectorAll('.oac-color__popover').every(popover => popover.hidden)).toBe(true);
+    expect(row.querySelectorAll('.oac-color__popover').every((popover) => popover.hidden)).toBe(true);
     expect(row.querySelectorAll('.oac-color__popover').length).toBe(2);
     expect(form.focusFirst()).toBe(true);
     expect(dom.doc.activeElement).toBe(row.querySelectorAll('.oac-color__trigger')[1]);

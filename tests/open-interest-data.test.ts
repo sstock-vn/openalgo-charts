@@ -15,7 +15,12 @@ import { KagiTransform } from '../src/transform/kagi';
 import { evaluateExpression, parseExpression } from '../src/transform/expression';
 
 const bar = (time: number, oi?: number, close = 100): Bar => ({
-  time, open: close, high: close + 1, low: close - 1, close, volume: 10,
+  time,
+  open: close,
+  high: close + 1,
+  low: close - 1,
+  close,
+  volume: 10,
   ...(oi === undefined ? {} : { oi }),
 });
 const readings = () => [100, 110, 120, 130, 140].map((oi, i) => bar(i * 60, oi));
@@ -37,24 +42,20 @@ describe('open interest is an optional level', () => {
   });
 
   it('reads 140 in the completed bucket and never carries it into an empty bucket', () => {
-    const rows = [...readings(), ...[300, 360, 420, 480, 540, 600].map(time => bar(time))];
-    expect(securitySeries(rows, '5m', { offset: 1 }).oi)
-      .toEqual([null, null, null, null, null, 140, 140, 140, 140, 140, null]);
-    expect(securitySeries(rows, '5m').oi)
-      .toEqual([100, 110, 120, 130, 140, null, null, null, null, null, null]);
+    const rows = [...readings(), ...[300, 360, 420, 480, 540, 600].map((time) => bar(time))];
+    expect(securitySeries(rows, '5m', { offset: 1 }).oi).toEqual([null, null, null, null, null, 140, 140, 140, 140, 140, null]);
+    expect(securitySeries(rows, '5m').oi).toEqual([100, 110, 120, 130, 140, null, null, null, null, null, null]);
     expect(securitySeries([], '5m').oi).toEqual([]);
   });
 
   it('preserves zero and absence at the history adapter boundary', () => {
     const rows = [bar(60, 150), bar(120), bar(180, 0)];
-    expect(mapHistoryResponse({ status: 'success', data: rows }).map(row => row.oi))
-      .toEqual([150, undefined, 0]);
+    expect(mapHistoryResponse({ status: 'success', data: rows }).map((row) => row.oi)).toEqual([150, undefined, 0]);
   });
 
   it('omits unreadable optional history levels without manufacturing zero', () => {
     const rows = [bar(60, NaN), bar(120, Infinity), { ...bar(180), oi: null }];
-    expect(mapHistoryResponse({ status: 'success', data: rows as Bar[] }).map(row => row.oi))
-      .toEqual([undefined, undefined, undefined]);
+    expect(mapHistoryResponse({ status: 'success', data: rows as Bar[] }).map((row) => row.oi)).toEqual([undefined, undefined, undefined]);
   });
 
   it('removes the old candle level when a newer live quote has no reading', () => {
@@ -77,8 +78,7 @@ describe('open interest is an optional level', () => {
   it('replaces the candle level on every supplied tick instead of adding it', () => {
     const builder = new CandleBuilder();
     expect(builder.onTick({ time: 60, price: 100, ltq: 2, oi: 100 })?.bar.oi).toBe(100);
-    expect(builder.onTick({ time: 61, price: 101, ltq: 3, oi: 110 })?.bar)
-      .toMatchObject({ oi: 110, volume: 5 });
+    expect(builder.onTick({ time: 61, price: 101, ltq: 3, oi: 110 })?.bar).toMatchObject({ oi: 110, volume: 5 });
     expect(builder.onTick({ time: 120, price: 102, ltq: 1, oi: 0 })?.bar.oi).toBe(0);
     expect(builder.onTick({ time: 180, price: 102, ltq: 1 })?.bar.oi).toBeUndefined();
   });
@@ -86,15 +86,13 @@ describe('open interest is an optional level', () => {
   it('replaces tick-bar levels and starts a new bar without inherited open interest', () => {
     const builder = new TickBarAggregator({ mode: 'ticks', count: 2 });
     expect(builder.onTick({ time: 60, price: 100, qty: 2, oi: 100 }).bar.oi).toBe(100);
-    expect(builder.onTick({ time: 61, price: 101, qty: 3, oi: 0 }).bar)
-      .toMatchObject({ oi: 0, volume: 5 });
+    expect(builder.onTick({ time: 61, price: 101, qty: 3, oi: 0 }).bar).toMatchObject({ oi: 0, volume: 5 });
     expect(builder.onTick({ time: 62, price: 101, qty: 1 }).bar.oi).toBeUndefined();
   });
 
   it('preserves the column and its gaps through the one-to-one transform', () => {
     const rows = [bar(60, 150), bar(120), bar(180, 0)];
-    expect(runTransform(new HeikinAshiTransform(), rows).map(row => row.oi))
-      .toEqual([150, undefined, 0]);
+    expect(runTransform(new HeikinAshiTransform(), rows).map((row) => row.oi)).toEqual([150, undefined, 0]);
   });
 
   it.each([

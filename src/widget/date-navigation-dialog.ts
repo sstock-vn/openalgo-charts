@@ -54,9 +54,12 @@ export function describeNavigation(ctx: WidgetTranslationOptions, result: DateNa
       if (result.history === 'limited') return widgetText(ctx, 'The history limit stops at {date}', { date: span.from });
       if (result.history === 'empty') return widgetText(ctx, 'No older bars were found before {date}', { date: span.from });
       return widgetText(ctx, 'Older history cannot load now. Showing from {date}', { date: span.from });
-    case 'unsupported': return widgetText(ctx, 'Go to needs a time-based interval');
-    case 'error': return widgetText(ctx, 'Could not load history: {error}', { error: result.error?.message ?? '' });
-    default: return null;
+    case 'unsupported':
+      return widgetText(ctx, 'Go to needs a time-based interval');
+    case 'error':
+      return widgetText(ctx, 'Could not load history: {error}', { error: result.error?.message ?? '' });
+    default:
+      return null;
   }
 }
 
@@ -106,29 +109,44 @@ export function openDateNavigation(ctx: WidgetContext, anchor: HTMLElement | und
   const start = row('from');
   const end = row('to');
   if (!intraday) frame.el.classList.add('oac-goto--days');
-  const hint = el(doc, 'p', 'oac-goto__hint', intraday
-    ? widgetText(ctx, 'Times are in {zone}. A blank time is the start of the day, or its end for To.', { zone })
-    : widgetText(ctx, 'Dates are in {zone}.', { zone }));
+  const hint = el(
+    doc,
+    'p',
+    'oac-goto__hint',
+    intraday
+      ? widgetText(ctx, 'Times are in {zone}. A blank time is the start of the day, or its end for To.', { zone })
+      : widgetText(ctx, 'Dates are in {zone}.', { zone }),
+  );
   const message = el(doc, 'p', 'oac-goto__message');
   message.setAttribute('role', 'status');
   message.setAttribute('aria-live', 'polite');
   frame.body.append(modes, start.row, end.row, hint, message);
-  const go = button(doc, { label: widgetText(ctx, 'Go'), variant: 'primary', onClick: () => { void commit(); } });
+  const go = button(doc, {
+    label: widgetText(ctx, 'Go'),
+    variant: 'primary',
+    onClick: () => {
+      void commit();
+    },
+  });
   go.dataset.action = 'go-to';
   frame.actions.appendChild(go);
   for (const input of [start.date, start.time, end.date, end.time]) {
-    input.addEventListener('keydown', event => {
+    input.addEventListener('keydown', (event) => {
       if ((event as KeyboardEvent).key !== 'Enter') return;
       event.preventDefault();
       void commit();
     });
-    input.addEventListener('input', () => { message.textContent = ''; });
+    input.addEventListener('input', () => {
+      message.textContent = '';
+    });
   }
 
   // Prefill with the window in view, so a small correction is a small edit.
   const view = chart.getVisibleLogicalRange();
-  const shown = [chart.dataLayer.indexToTime(Math.max(0, Math.ceil(view.from))),
-    chart.dataLayer.indexToTime(Math.min(chart.dataLayer.length - 1, Math.floor(view.to)))];
+  const shown = [
+    chart.dataLayer.indexToTime(Math.max(0, Math.ceil(view.from))),
+    chart.dataLayer.indexToTime(Math.min(chart.dataLayer.length - 1, Math.floor(view.to))),
+  ];
   const fill = (fields: { date: HTMLInputElement; time: HTMLInputElement }, time: number | undefined): void => {
     if (time === undefined) return;
     const wall = formatWallClock(time, zone, false);
@@ -137,7 +155,7 @@ export function openDateNavigation(ctx: WidgetContext, anchor: HTMLElement | und
   };
   const pending = options.pending;
   fill(start, pending?.target.from ?? shown[0]);
-  fill(end, pending === undefined ? shown[1] : pending.target.to ?? pending.target.from);
+  fill(end, pending === undefined ? shown[1] : (pending.target.to ?? pending.target.from));
 
   function setRange(on: boolean): void {
     range = on;
@@ -160,12 +178,16 @@ export function openDateNavigation(ctx: WidgetContext, anchor: HTMLElement | und
   function describe(result: DateNavigationResult, target: DateNavigationTarget): string {
     const span = { from: when(result.from ?? target.from), to: when(result.to ?? target.to ?? target.from) };
     switch (result.status) {
-      case 'placed': return range ? widgetText(ctx, 'Showing {from} to {to}', span) : widgetText(ctx, 'Showing {date}', { date: span.from });
-      case 'no-data': return target.to === undefined
-        ? widgetText(ctx, 'No bars at or after {date}', { date: when(target.from) })
-        : widgetText(ctx, 'No bars between {from} and {to}', { from: when(target.from), to: when(target.to) });
-      case 'invalid': return widgetText(ctx, 'Enter a valid date');
-      default: return describeNavigation(ctx, result, span) ?? '';
+      case 'placed':
+        return range ? widgetText(ctx, 'Showing {from} to {to}', span) : widgetText(ctx, 'Showing {date}', { date: span.from });
+      case 'no-data':
+        return target.to === undefined
+          ? widgetText(ctx, 'No bars at or after {date}', { date: when(target.from) })
+          : widgetText(ctx, 'No bars between {from} and {to}', { from: when(target.from), to: when(target.to) });
+      case 'invalid':
+        return widgetText(ctx, 'Enter a valid date');
+      default:
+        return describeNavigation(ctx, result, span) ?? '';
     }
   }
 
@@ -173,8 +195,14 @@ export function openDateNavigation(ctx: WidgetContext, anchor: HTMLElement | und
     if (closed) return;
     const from = read(start, false);
     const to = range ? read(end, true) : undefined;
-    if (from === null || to === null) { message.textContent = widgetText(ctx, 'Enter a valid date'); return; }
-    if (to !== undefined && to < from) { message.textContent = widgetText(ctx, 'The end must not be before the start'); return; }
+    if (from === null || to === null) {
+      message.textContent = widgetText(ctx, 'Enter a valid date');
+      return;
+    }
+    if (to !== undefined && to < from) {
+      message.textContent = widgetText(ctx, 'The end must not be before the start');
+      return;
+    }
     const target: DateNavigationTarget = to === undefined ? { from } : { from, to };
     await follow(target, options.navigate(target));
   }
@@ -184,10 +212,17 @@ export function openDateNavigation(ctx: WidgetContext, anchor: HTMLElement | und
     message.textContent = widgetText(ctx, 'Loading history');
     go.disabled = busy = true;
     let result: DateNavigationResult;
-    try { result = await work; } finally { if (mine === request) go.disabled = busy = false; }
+    try {
+      result = await work;
+    } finally {
+      if (mine === request) go.disabled = busy = false;
+    }
     if (closed || mine !== request) return;
     // Taken over by a context change or a move of the view: no longer loading.
-    if (result.status === 'cancelled') { message.textContent = ''; return; }
+    if (result.status === 'cancelled') {
+      message.textContent = '';
+      return;
+    }
     const text = describe(result, target);
     const failed = result.status === 'error' || result.status === 'unsupported';
     ctx.status(text, failed ? 'error' : 'info');
@@ -204,16 +239,23 @@ export function openDateNavigation(ctx: WidgetContext, anchor: HTMLElement | und
     // Decided once the closing task has run: a host rebuilding its chart
     // closes the panel just before destroying that chart, and the request is
     // then the host's to finish rather than one the user walked away from.
-    if (busy) void Promise.resolve().then(() => { if (!chart.isDestroyed) options.cancel?.(); });
+    if (busy)
+      void Promise.resolve().then(() => {
+        if (!chart.isDestroyed) options.cancel?.();
+      });
   }
-  const offs = [chart.on('destroy', close), chart.on('timezone:changed', close),
-    chart.on('data:context', () => { if (ctx.interval() !== interval) close(); })];
+  const offs = [
+    chart.on('destroy', close),
+    chart.on('timezone:changed', close),
+    chart.on('data:context', () => {
+      if (ctx.interval() !== interval) close();
+    }),
+  ];
   panel = openPanel(ctx, frame.el, { anchor, placement: 'below', initialFocus: start.date }, close);
   if (closed) panel.close();
   else if (pending !== undefined) void follow(pending.target, pending.result);
   return { el: frame.el, close, isOpen: () => !closed && panel!.isOpen() };
 }
-
 
 /** Styles for the go-to panel; part of the widget component sheet. */
 export const DATE_NAVIGATION_CSS = `

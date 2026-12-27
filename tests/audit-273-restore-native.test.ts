@@ -17,10 +17,25 @@ const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 60, o
 
 function makeChart(frames?: Array<() => void>, clock?: () => number): Chart {
   const chart = new Chart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: frames === undefined
-      ? { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} }
-      : { schedule: (cb: () => void) => { frames.push(cb); return frames.length; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf:
+      frames === undefined
+        ? {
+            schedule: (cb: () => void) => {
+              cb();
+              return 1;
+            },
+            cancel: () => {},
+          }
+        : {
+            schedule: (cb: () => void) => {
+              frames.push(cb);
+              return frames.length;
+            },
+            cancel: () => {},
+          },
     ...(clock === undefined ? {} : { axisChrome: { clock } }),
   });
   chart.applySize(800, 600);
@@ -35,19 +50,34 @@ describe('native restore: study placement is checked before anything changes', (
     const chart = makeChart();
     const draw = new DrawingController(chart);
     const sma = chart.addIndicator('sma', { length: 9 });
-    const line = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: bars[5]!.time, price: 100 }, { time: bars[20]!.time, price: 101 }] });
+    const line = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: bars[5]!.time, price: 100 },
+        { time: bars[20]!.time, price: 101 },
+      ],
+    });
     chart.setGridOptions({ vertLines: false, horzLines: false });
     const before = JSON.stringify(chart.getState());
     let report: ReturnType<Chart['restoreState']> | undefined;
     // A JSON round trip, as a document read from storage or a share arrives.
     expect(() => {
-      report = chart.restoreState(JSON.parse(JSON.stringify({ version: 1, grid: { vertLines: true, horzLines: true },
-        indicators: [{ indicatorId: 'rsi', settings: { length: 14 }, paneIndex }] })));
+      report = chart.restoreState(
+        JSON.parse(
+          JSON.stringify({
+            version: 1,
+            grid: { vertLines: true, horzLines: true },
+            indicators: [{ indicatorId: 'rsi', settings: { length: 14 }, paneIndex }],
+          }),
+        ),
+      );
     }).not.toThrow();
     expect(report?.applied).toBe(false);
     expect(report?.reason).toMatch(/pane/i);
-    expect(chart.indicators().map(item => item.id)).toEqual([sma.id]);
-    expect(draw.drawings().map(item => item.id)).toEqual([line.id]);
+    expect(chart.indicators().map((item) => item.id)).toEqual([sma.id]);
+    expect(draw.drawings().map((item) => item.id)).toEqual([line.id]);
     expect(JSON.stringify(chart.getState())).toBe(before);
   });
 
@@ -70,13 +100,16 @@ describe('native restore: the pane list is bounded', () => {
     expect(report.applied).toBe(false);
     expect(report.reason).toMatch(/pane/i);
     expect(chart.panes()).toHaveLength(panes);
-    expect(chart.indicators().map(item => item.id)).toEqual([study.id]);
+    expect(chart.indicators().map((item) => item.id)).toEqual([study.id]);
   });
 
   it('still restores a host layout with more panes than a portable workspace allows', () => {
     const chart = makeChart();
-    const report = chart.restoreState({ version: 1, panes: Array.from({ length: 64 }, () => PANE),
-      indicators: Array.from({ length: 63 }, (_, i) => ({ indicatorId: 'rsi', settings: {}, paneIndex: i + 1 })) });
+    const report = chart.restoreState({
+      version: 1,
+      panes: Array.from({ length: 64 }, () => PANE),
+      indicators: Array.from({ length: 63 }, (_, i) => ({ indicatorId: 'rsi', settings: {}, paneIndex: i + 1 })),
+    });
     expect(report.applied, report.reason).toBe(true);
     expect(chart.panes()).toHaveLength(64);
   });
@@ -95,7 +128,9 @@ describe('native restore: the wall clock is never state', () => {
     expect(typeof chart.axisChromeOptions().clock).toBe('function');
     for (let n = 0; n < 3; n++) {
       chart.applySize(800 + n, 600);
-      expect(() => { while (frames.length) frames.shift()!(); }).not.toThrow();
+      expect(() => {
+        while (frames.length) frames.shift()!();
+      }).not.toThrow();
     }
   });
 

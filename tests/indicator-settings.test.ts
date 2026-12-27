@@ -21,17 +21,22 @@ function output(d: IndicatorDescriptor, settings: IndicatorSettings): unknown {
   const colours: Record<string, unknown[]> = {};
   for (const plot of d.plots) {
     if (plot.colorBy === undefined && plot.colorParts === undefined) continue;
-    colours[plot.key] = (values[plot.key] ?? []).map((value, index) => value === null ? null : [
-      plot.colorBy?.({ value, index, values, settings }),
-      plot.colorParts?.({ value, index, values, settings }),
-    ]);
+    colours[plot.key] = (values[plot.key] ?? []).map((value, index) =>
+      value === null ? null : [plot.colorBy?.({ value, index, values, settings }), plot.colorParts?.({ value, index, values, settings })],
+    );
   }
   const ctx = { bars, values, settings };
   return {
-    values, colours,
-    markers: d.markers?.(ctx), table: d.table?.(ctx), tables: d.tables?.(ctx), draws: d.draws?.(ctx),
-    background: d.background?.(ctx), barColors: d.barColors?.(ctx),
-    levels: d.levels?.({ ...settings, settings, bars, values }), range: d.range?.(settings),
+    values,
+    colours,
+    markers: d.markers?.(ctx),
+    table: d.table?.(ctx),
+    tables: d.tables?.(ctx),
+    draws: d.draws?.(ctx),
+    background: d.background?.(ctx),
+    barColors: d.barColors?.(ctx),
+    levels: d.levels?.({ ...settings, settings, bars, values }),
+    range: d.range?.(settings),
   };
 }
 
@@ -86,9 +91,9 @@ describe('built-in settings', () => {
   // A host may call a built-in's calc directly with a partial blob; the chart
   // merges the declared defaults first. Both must compute the same thing.
   it('falls back to the declared default for a setting it is not given', () => {
-    const differ = BUILTIN_INDICATORS
-      .filter((d) => JSON.stringify(output(d, {})) !== JSON.stringify(output(d, indicatorDefaults(d))))
-      .map((d) => d.id);
+    const differ = BUILTIN_INDICATORS.filter((d) => JSON.stringify(output(d, {})) !== JSON.stringify(output(d, indicatorDefaults(d)))).map(
+      (d) => d.id,
+    );
     expect(differ).toEqual([]);
   });
 

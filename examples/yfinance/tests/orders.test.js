@@ -1,14 +1,31 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  initOrders, tradeColors, TRADE_FALLBACK, STORE_KEY, saveState, restoreState,
-  placeOrder, cancelOrder, fillMarket, removeAllOrders, clearPosition, restyleTradeChrome,
+  initOrders,
+  tradeColors,
+  TRADE_FALLBACK,
+  STORE_KEY,
+  saveState,
+  restoreState,
+  placeOrder,
+  cancelOrder,
+  fillMarket,
+  removeAllOrders,
+  clearPosition,
+  restyleTradeChrome,
 } from '../src/orders.js';
 import { fakeDom, fakeStorage, flatBar } from './helpers.js';
 
 function freshApp() {
   return {
-    chart: null, req: { symbol: 'AAPL' }, currentBars: [flatBar(1, 10)],
-    orders: [], nextOrderId: 1, position: null, posLine: null, fills: [], markersApi: null,
+    chart: null,
+    req: { symbol: 'AAPL' },
+    currentBars: [flatBar(1, 10)],
+    orders: [],
+    nextOrderId: 1,
+    position: null,
+    posLine: null,
+    fills: [],
+    markersApi: null,
     bLines: null,
   };
 }
@@ -29,7 +46,7 @@ describe('orders and the net position', () => {
     expect(tradeColors().order).toBe('#123456');
   });
 
-  it.each(['workspaceLoading', 'replay', 'replayPicking', 'replayLoading', 'loading', 'loadFailed'])('refuses execution during %s', flag => {
+  it.each(['workspaceLoading', 'replay', 'replayPicking', 'replayLoading', 'loading', 'loadFailed'])('refuses execution during %s', (flag) => {
     app[flag] = true;
     placeOrder('BUY', 'LIMIT', 10);
     fillMarket('SELL', 1);
@@ -84,7 +101,9 @@ describe('orders and the net position', () => {
     expect(raw.position).toEqual({ netQty: 10, avgPrice: 10 });
     expect(raw.fills).toHaveLength(1);
 
-    removeAllOrders(); clearPosition(); app.bracket = null;
+    removeAllOrders();
+    clearPosition();
+    app.bracket = null;
     restoreState('AAPL');
     expect(app.orders).toEqual([{ id: 1, side: 'SELL', type: 'SL', price: 9.5, qty: 100, product: 'MIS', line: null }]);
     expect(app.nextOrderId).toBe(2);

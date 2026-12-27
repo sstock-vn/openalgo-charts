@@ -15,7 +15,7 @@ IST is the default timezone, never an assumption baked into behaviour.
 **The engine ships no DOM.** The base and the seven other DOM-free tiers contain no toolbar,
 dialog, menu or picker; those live in the host. `@sstock/charts/widget` is the one tier
 that does ship them: a packaged host that drives the engine only through its public API,
-kept out of every other bundle by the ESLint tier ACL and `npm run shake`. The yfinance
+kept out of every other bundle by the ESLint tier ACL and `bun run shake`. The yfinance
 demo (`examples/yfinance/index.html`) is the reference host and the place to prove a
 feature is usable, not just present.
 
@@ -96,9 +96,9 @@ marked "(unreleased)" for features that had shipped.
 **Never quote these numbers from memory or from another doc.** Measure them:
 
 ```sh
-npm run size              # tier sizes, Brotli, enforced in CI
-npm test                  # test and file counts
-npm run skills:coverage   # every export named in .github/skills
+bun run size              # tier sizes, Brotli, enforced in CI
+bun run test                  # test and file counts
+bun run skills:coverage   # every export named in .github/skills
 node -e "import('./dist/openalgo-charts.mjs').then(m=>console.log(m.registeredIndicators().length, m.registeredChartTypes().length))"
 ```
 
@@ -109,13 +109,13 @@ called the draw tier 34 tools while `registeredDrawingTools()` returned 43.
 
 | Changed | Also update |
 | --- | --- |
-| Any public export added or removed | `.github/skills/openalgo-charts/references/` (the matching file), then `npm run skills:coverage` |
-| A new type appearing in a public signature | Export it from its tier entry point, or `npx typedoc` warns and the reference has a dead link |
+| Any public export added or removed | `.github/skills/openalgo-charts/references/` (the matching file), then `bun run skills:coverage` |
+| A new type appearing in a public signature | Export it from its tier entry point, or `bunx typedoc` warns and the reference has a dead link |
 | A **new tier** | `typedoc.json` `entryPoints`, `.size-limit.json`, `package.json` exports, README tier table, `ARCHITECTURE.md` section 2, website Getting Started, the architecture diagram |
 | Indicators, chart types or drawing tools | Their counts in README, `pages/index.mdx` and `theme.config.tsx` meta descriptions, `components/landing.tsx` stats and feature cards, the diagram |
 | Anything that moves a bundle size | README badge and both size tables, `components/landing.tsx` `STATS` (home page sizes), website Getting Started, `theme.config.tsx` footer and meta description, the diagram subtitle and tier legend |
 | A new descriptor hook or capability | `references/indicators.md`, the website docs page, a live example in `website/pages/examples.mdx` |
-| A release | `CHANGELOG.md`, `website/pages/docs/release-notes.mdx`, drop every "(unreleased)" marker for what just shipped, and the release benchmark (`npm run bench:release`: `benchmarks/releases.json`, `website/pages/benchmarks.mdx` and the home page's `BENCH` in `components/landing.tsx`) |
+| A release | `CHANGELOG.md`, `website/pages/docs/release-notes.mdx`, drop every "(unreleased)" marker for what just shipped, and the release benchmark (`bun run bench:release`: `benchmarks/releases.json`, `website/pages/benchmarks.mdx` and the home page's `BENCH` in `components/landing.tsx`) |
 
 ### Before every npm publish
 
@@ -133,10 +133,10 @@ does not change what a reader of that release sees. Every item is mandatory:
    so a count or a claim that has drifted there is a claim the first-time reader
    meets first.
 7. `.github/skills/` for anything a downstream author would now do differently.
-8. `npm run verify`, then the registry counts, then `npm run skills:coverage`.
+8. `bun run verify`, then the registry counts, then `bun run skills:coverage`.
 9. **The release benchmark, measured on the build that is about to ship.**
    After the version bump and the final build, on the reference machine with
-   nothing else running, `npm run bench:release` rebuilds the previous release
+   nothing else running, `bun run bench:release` rebuilds the previous release
    from its tag, runs the render bench five times on each build in one
    session, and writes the version's entry into `benchmarks/releases.json` and
    the website's Benchmarks page. Commit both with the release, and link the
@@ -158,7 +158,7 @@ hundredths whenever the bundle changes at all, including from the version string
 itself, so a figure copied from the previous release is already wrong. Worse, a
 `sed` keyed on the *old* number silently does nothing once that number has
 drifted, and reports success: the README's base-engine row sat two releases stale
-exactly that way, through three "successful" release runs. Read `npm run size`,
+exactly that way, through three "successful" release runs. Read `bun run size`,
 match on the row name, and fail loudly when a row cannot be found.
 
 ### Release process for every new version
@@ -187,7 +187,7 @@ not reduce the testing needed for changes to loading, drawing, replay or trading
    notes, current-version references, examples, API docs and skills. Follow the
    measured-facts checklist above; preserve historical release facts. Run the full
    package verification, skills coverage, API generation without warnings and the
-   website build before committing. Run `npm run bench:release` last, on an idle
+   website build before committing. Run `bun run bench:release` last, on an idle
    machine, and commit the benchmark entry and page with the release.
 6. Review the final diff and commit using Conventional Commits. Push and wait for
    required CI. Publish only within the user's existing authorization; do not ask
@@ -215,13 +215,13 @@ measured steps run once, on code nobody will touch again:
 
 1. **Fix, then get reviewed, then measure.** Push the candidate early and let the PR
    reviewer bot (it posts within about five minutes) and CI run on it. Fix what they
-   find. Only when the code is final, measure sizes, run `npm run bench:release` and
+   find. Only when the code is final, measure sizes, run `bun run bench:release` and
    the OpenAlgo harness. A review fix that lands after measuring, even a one-line
    guard, moves the Brotli sizes and invalidates the benchmark.
-2. **Run `npm run verify` after the last source edit, not before it.** A size table
+2. **Run `bun run verify` after the last source edit, not before it.** A size table
    checked at 20:21 and source edited at 20:41 shipped a 123 byte overrun to CI.
    Compare timestamps: every log and figure must postdate the newest file in `src`.
-3. **Run `npm test` after any docs edit, too.** `tests/docs-claims.test.ts` reads any
+3. **Run `bun run test` after any docs edit, too.** `tests/docs-claims.test.ts` reads any
    `<number> ms` in ARCHITECTURE.md and the docs as a performance claim that needs a
    measurement record. Name a tuning constant (`ZOOM_CHASE_TAU`), do not quote it.
 4. **CI timing.** The Playwright smoke job takes about 30 minutes; the rest about 10.
@@ -258,7 +258,7 @@ Figures and substitutions:
   that cell with the two builds alternating (`OAC_RENDER_BENCH_DIST=dist` and
   `dist-baseline` with `scripts/render-bench.mjs`, about twelve passes), and report
   both in the release notes.
-- The test count lives in the README badge, the README `npm test` line and the
+- The test count lives in the README badge, the README `bun run test` line and the
   CHANGELOG Tests paragraph. A new regression test changes all three.
 - **The version is also hand-written** in the website footer (`website/theme.config.tsx`,
   with its release-notes anchor), the diagram titles and version label, and the
@@ -277,7 +277,7 @@ Figures and substitutions:
 
 OpenAlgo dry run:
 
-- The harness is this repo's runner, not OpenAlgo's: `node scripts/check-openalgo-compat.mjs
+- The harness is this repo's runner, not OpenAlgo's: `bun scripts/check-openalgo-compat.mjs
   --frontend <worktree>/frontend --browser <chromium|firefox|webkit> --navigation true`
   runs 14 checks. Without `--navigation true` it runs 13 and skips the wheel and
   trackpad check.
@@ -317,7 +317,7 @@ records what each element must say and why.
 
 ### The website
 
-`website/` is a separate build. Run `npm run build` there after touching it: a colon in
+`website/` is a separate build. Run `bun run build` there after touching it: a colon in
 MDX frontmatter is a YAML parse error and fails the whole site, and the failure does not
 show up in the library's own tests.
 
@@ -337,8 +337,8 @@ Bloat is debt. Every byte in a tier ships to every host that imports it, and eve
 is read by the next person who changes the code. A feature is worth its cost or it does
 not ship, so the cost is measured, not guessed:
 
-- **A change reports what it costs.** Brotli bytes per tier (`npx size-limit`) and the
-  chart-only import (`npm run shake`) against the previous release, plus the lines it
+- **A change reports what it costs.** Brotli bytes per tier (`bunx size-limit`) and the
+  chart-only import (`bun run shake`) against the previous release, plus the lines it
   adds. Raise a budget only to the measured need, in the release that needs it, never
   with headroom for later.
 - **The base engine and the chart-only import carry only what a plain chart needs.** A
@@ -376,7 +376,7 @@ turning each into a script is the preferred fix whenever one of them is missed.
   export of a module under `src` that is not a tier's public export, and that nothing
   in `src` or the tests uses, fails. A test counts as a use; an export used only in its
   own file passes and is counted. `scripts/unused-exports.json` lists the ones the tree
-  had when the gate arrived and only shrinks. `npm run skills:coverage` at 100 percent;
+  had when the gate arrived and only shrinks. `bun run skills:coverage` at 100 percent;
   every `@deprecated` names its removal version.
 - **Tests.** No skipped test without a written reason beside it (checked at release), and
   a flaky test is fixed or reported with its failure rate, never retried into green.

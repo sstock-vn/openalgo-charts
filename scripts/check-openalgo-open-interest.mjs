@@ -9,7 +9,7 @@ export async function checkOpenInterest({ page, terminal, check, reload, sendDep
     await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCount(0);
   };
   const openSettings = async () => {
-    const point = await terminal(t => {
+    const point = await terminal((t) => {
       const rect = t.container.getBoundingClientRect();
       return { x: rect.left + 120, y: rect.top + 120 };
     });
@@ -18,22 +18,29 @@ export async function checkOpenInterest({ page, terminal, check, reload, sendDep
     await page.getByRole('button', { name: 'Readout', exact: true }).click();
   };
   const hoverZero = async () => {
-    const point = await terminal(t => {
-      const bars = t.price.getData(), index = bars.findIndex(bar => bar.oi === 0);
+    const point = await terminal((t) => {
+      const bars = t.price.getData(),
+        index = bars.findIndex((bar) => bar.oi === 0);
       if (index < 0) throw new Error('No genuine zero fixture');
       t.chart.resetScale();
       const rect = t.container.getBoundingClientRect();
       return { x: rect.left + t.chart.timeScale.indexToX(index), y: rect.top + 150, time: bars[index].time };
     });
     await page.mouse.move(point.x, point.y);
-    await expect.poll(() => terminal(t => t.legendBar?.time)).toBe(point.time);
-    assert.match(await terminal(t => t.legendEl.textContent), / OI 0(?:\s|$)/);
+    await expect.poll(() => terminal((t) => t.legendBar?.time)).toBe(point.time);
+    assert.match(await terminal((t) => t.legendEl.textContent), / OI 0(?:\s|$)/);
   };
   const studyIds = ['open-interest', 'open-interest-change', 'open-interest-buildup'];
   await check('OI history removes cash placeholders and preserves futures zero and gaps', async () => {
-    await terminal(async t => { t.stopReplay(); await t.loadSymbol({ symbol: 'BHEL', exchange: 'NSE' }); });
-    assert.deepEqual(await terminal(t => ({ capability: t.chart.hasOpenInterest, any: t.rawBars.some(bar => 'oi' in bar) })), { capability: false, any: false });
-    await terminal(t => t.addIndicatorById('open-interest'));
+    await terminal(async (t) => {
+      t.stopReplay();
+      await t.loadSymbol({ symbol: 'BHEL', exchange: 'NSE' });
+    });
+    assert.deepEqual(await terminal((t) => ({ capability: t.chart.hasOpenInterest, any: t.rawBars.some((bar) => 'oi' in bar) })), {
+      capability: false,
+      any: false,
+    });
+    await terminal((t) => t.addIndicatorById('open-interest'));
     const unavailable = page.locator('[data-sonner-toast]').filter({ hasText: 'Open interest is not available for this instrument.' });
     await expect(unavailable).toBeVisible();
     assert.doesNotMatch(await unavailable.innerText(), /needs more history|Widen the range/);
@@ -41,13 +48,24 @@ export async function checkOpenInterest({ page, terminal, check, reload, sendDep
     await terminal(async (t, ids) => {
       await t.loadSymbol({ symbol: 'NIFTY29SEP26FUT', exchange: 'NFO' });
       t.setChartType('candlestick');
-      await t.applyIndicatorTemplate(ids.map((indicatorId, index) => ({
-        indicatorId, settings: {}, visible: true, paneIndex: index === 2 ? 0 : index + 1,
-      })), 'replace');
+      await t.applyIndicatorTemplate(
+        ids.map((indicatorId, index) => ({
+          indicatorId,
+          settings: {},
+          visible: true,
+          paneIndex: index === 2 ? 0 : index + 1,
+        })),
+        'replace',
+      );
     }, studyIds);
-    const reading = await terminal(t => ({ capability: t.chart.hasOpenInterest,
-      zero: t.rawBars.some(bar => bar.oi === 0), missing: t.rawBars.some(bar => !('oi' in bar)),
-      raw: t.chart.indicators().find(study => study.indicatorId === 'open-interest').values().oi,
+    const reading = await terminal((t) => ({
+      capability: t.chart.hasOpenInterest,
+      zero: t.rawBars.some((bar) => bar.oi === 0),
+      missing: t.rawBars.some((bar) => !('oi' in bar)),
+      raw: t.chart
+        .indicators()
+        .find((study) => study.indicatorId === 'open-interest')
+        .values().oi,
     }));
     assert.equal(reading.capability, true);
     assert(reading.zero && reading.missing && reading.raw.includes(null) && reading.raw.includes(0));
@@ -62,31 +80,37 @@ export async function checkOpenInterest({ page, terminal, check, reload, sendDep
 
   await check('OI live gaps do not overwrite the hovered historical reading', async () => {
     await sendDepth('NIFTY29SEP26FUT', 'NFO', 123.45);
-    assert.match(await terminal(t => t.legendEl.textContent), / OI 0(?:\s|$)/);
+    assert.match(await terminal((t) => t.legendEl.textContent), / OI 0(?:\s|$)/);
     await page.mouse.move(0, 0);
-    assert.equal(await terminal(t => t.price.getData().at(-1).oi), undefined);
-    assert.doesNotMatch(await terminal(t => t.legendEl.textContent), / OI /);
-    assert.equal(await terminal(t => t.chart.hasOpenInterest), true);
+    assert.equal(await terminal((t) => t.price.getData().at(-1).oi), undefined);
+    assert.doesNotMatch(await terminal((t) => t.legendEl.textContent), / OI /);
+    assert.equal(await terminal((t) => t.chart.hasOpenInterest), true);
   });
 
   await check('OI settings survive unsupported cash and crypto spot instrument changes', async () => {
-    await terminal(t => t.loadSymbol({ symbol: 'BHEL', exchange: 'NSE' }));
+    await terminal((t) => t.loadSymbol({ symbol: 'BHEL', exchange: 'NSE' }));
     await openSettings();
     const setting = page.getByRole('checkbox', { name: 'Open interest', exact: true });
     await expect(setting).toBeChecked();
     await expect(setting).toBeDisabled();
     if (screenshot) await page.screenshot({ path: screenshot.replace(/\.png$/, '-oi-unavailable.png') });
     await closeDialog();
-    await terminal(t => t.loadSymbol({ symbol: 'BTCUSD', exchange: 'CRYPTO' }));
-    assert.deepEqual(await terminal(t => ({ capability: t.chart.hasOpenInterest, any: t.rawBars.some(bar => 'oi' in bar) })), { capability: false, any: false });
-    await terminal(t => t.loadSymbol({ symbol: 'BTCUSD.P', exchange: 'CRYPTO' }));
-    assert.deepEqual(await terminal(t => ({ capability: t.chart.hasOpenInterest, zero: t.rawBars.some(bar => bar.oi === 0) })), { capability: true, zero: true });
+    await terminal((t) => t.loadSymbol({ symbol: 'BTCUSD', exchange: 'CRYPTO' }));
+    assert.deepEqual(await terminal((t) => ({ capability: t.chart.hasOpenInterest, any: t.rawBars.some((bar) => 'oi' in bar) })), {
+      capability: false,
+      any: false,
+    });
+    await terminal((t) => t.loadSymbol({ symbol: 'BTCUSD.P', exchange: 'CRYPTO' }));
+    assert.deepEqual(await terminal((t) => ({ capability: t.chart.hasOpenInterest, zero: t.rawBars.some((bar) => bar.oi === 0) })), {
+      capability: true,
+      zero: true,
+    });
     await hoverZero();
   });
 
   await check('OI studies and preferences restore through a complete named workspace', async () => {
-    await terminal(t => t.loadSymbol({ symbol: 'NIFTY29SEP26FUT', exchange: 'NFO' }));
-    await expect.poll(() => terminal(t => t.chart.indicators().map(study => study.indicatorId))).toEqual(studyIds);
+    await terminal((t) => t.loadSymbol({ symbol: 'NIFTY29SEP26FUT', exchange: 'NFO' }));
+    await expect.poll(() => terminal((t) => t.chart.indicators().map((study) => study.indicatorId))).toEqual(studyIds);
     await page.getByRole('button', { name: 'Workspaces', exact: true }).click();
     await page.getByLabel('Workspace name', { exact: true }).fill('Open interest research');
     await page.getByRole('button', { name: 'Save as', exact: true }).click();
@@ -94,12 +118,12 @@ export async function checkOpenInterest({ page, terminal, check, reload, sendDep
     await closeDialog();
     await reload();
     await page.waitForFunction(() => {
-      const t = window.__compatTerminals?.findLast(t => !t.destroyed && t.chart);
-      return document.querySelector('[data-workspace-active="true"]') && t?.chart.indicators().some(study => study.indicatorId === 'open-interest');
+      const t = window.__compatTerminals?.findLast((t) => !t.destroyed && t.chart);
+      return document.querySelector('[data-workspace-active="true"]') && t?.chart.indicators().some((study) => study.indicatorId === 'open-interest');
     });
-    assert.deepEqual(await terminal(t => t.chart.indicators().map(study => study.indicatorId)), studyIds);
-    assert.equal(await terminal(t => t.chart.hasOpenInterest), true);
-    assert.equal(await terminal(t => t.chart.statusLineOptions().openInterest), true);
+    assert.deepEqual(await terminal((t) => t.chart.indicators().map((study) => study.indicatorId)), studyIds);
+    assert.equal(await terminal((t) => t.chart.hasOpenInterest), true);
+    assert.equal(await terminal((t) => t.chart.statusLineOptions().openInterest), true);
     await hoverZero();
     if (screenshot) await page.screenshot({ path: screenshot.replace(/\.png$/, '-oi-workspace.png') });
     assert.equal(orderCount(), ordersBefore);

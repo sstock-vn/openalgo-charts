@@ -8,7 +8,11 @@
  * routing through it and the refusal of a spec when nothing is registered.
  */
 import {
-  addSeriesTransform, getSeriesTransform, type SeriesTransformDefinition, type SeriesTransformRun, type SeriesTransformSpec,
+  addSeriesTransform,
+  getSeriesTransform,
+  type SeriesTransformDefinition,
+  type SeriesTransformRun,
+  type SeriesTransformSpec,
 } from '../model/series-transform';
 import type { SeriesApi, SeriesUpdateOptions } from '../model/series';
 import type { Bar } from '../model/bar';
@@ -17,19 +21,24 @@ import { installTransformRuns, type ChartSeries } from './chart-series';
 
 /** The same element, whatever colour a study painted onto the copy the data layer holds. */
 function sameElement(a: Bar, b: Bar): boolean {
-  return a === b || (a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low
-    && a.close === b.close && a.volume === b.volume && a.oi === b.oi);
+  return (
+    a === b ||
+    (a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close && a.volume === b.volume && a.oi === b.oi)
+  );
 }
 
 function sameSpec(a: SeriesTransformSpec, b: SeriesTransformSpec): boolean {
-  const x = a.options ?? {}, y = b.options ?? {};
-  return a.type === b.type && Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(key => x[key] === y[key]);
+  const x = a.options ?? {},
+    y = b.options ?? {};
+  return a.type === b.type && Object.keys(x).length === Object.keys(y).length && Object.keys(x).every((key) => x[key] === y[key]);
 }
 
 function setTransform(series: ChartSeries, api: SeriesApi, spec: SeriesTransformSpec | null, notify: boolean): boolean {
   const host = series._host;
-  const record = host._seriesRecords.get(api)!, owner = host._seriesOwners.get(api)!;
-  const dataId = record.dataId, current = series._transforms.get(dataId);
+  const record = host._seriesRecords.get(api)!,
+    owner = host._seriesOwners.get(api)!;
+  const dataId = record.dataId,
+    current = series._transforms.get(dataId);
   const next = spec === null ? undefined : series._newTransform(spec);
   if (next === undefined ? current === undefined : current !== undefined && sameSpec(current.spec, next.spec)) return false;
   const source = current?.run.source() ?? host._dataLayer.seriesBars(dataId);
@@ -59,11 +68,20 @@ function setTransform(series: ChartSeries, api: SeriesApi, spec: SeriesTransform
  * element revised, so the step stays live. A view scrolled into history
  * keeps its elements in place as bricks form and unform at the right edge.
  */
-function tick(series: ChartSeries, dataId: number, run: SeriesTransformRun, bar: Bar, options: SeriesUpdateOptions | undefined,
-  owner: { readonly pane: Pane }): void {
-  const host = series._host, layer = host._dataLayer, scale = host._timeScale;
+function tick(
+  series: ChartSeries,
+  dataId: number,
+  run: SeriesTransformRun,
+  bar: Bar,
+  options: SeriesUpdateOptions | undefined,
+  owner: { readonly pane: Pane },
+): void {
+  const host = series._host,
+    layer = host._dataLayer,
+    scale = host._timeScale;
   const before = series._sharedAxis();
-  const shown = layer.seriesBars(dataId), count = shown.length;
+  const shown = layer.seriesBars(dataId),
+    count = shown.length;
   const wasAtRight = scale.rightOffset >= 0;
   let first = run.update(bar);
   const next = run.elements();

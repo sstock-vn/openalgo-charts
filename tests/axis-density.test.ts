@@ -19,11 +19,14 @@ import { drawTimeAxis, drawPriceAxis, priceTickCount, type PlotLayout } from '..
 import type { Bar } from '../src/model/bar';
 import { RecordingContext } from './helpers/fake-ctx';
 
-const utc = (y: number, mo: number, d: number, h = 0, mi = 0): number =>
-  Math.floor(Date.UTC(y, mo - 1, d, h, mi) / 1000);
+const utc = (y: number, mo: number, d: number, h = 0, mi = 0): number => Math.floor(Date.UTC(y, mo - 1, d, h, mi) / 1000);
 
 const layout = (plotHeight: number, plotWidth = 900): PlotLayout => ({
-  plotWidth, plotHeight, priceAxisWidth: 56, timeAxisHeight: 22, plotLeft: 0,
+  plotWidth,
+  plotHeight,
+  priceAxisWidth: 56,
+  timeAxisHeight: 22,
+  plotLeft: 0,
 });
 
 function scale(min: number, max: number, height: number): PriceScale {
@@ -33,8 +36,7 @@ function scale(min: number, max: number, height: number): PriceScale {
   return ps;
 }
 
-const drawn = (rec: RecordingContext): string[] =>
-  rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
+const drawn = (rec: RecordingContext): string[] => rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
 
 describe('the price ladder follows the pane height', () => {
   it('gives a tall pane more prices than a short one', () => {
@@ -91,11 +93,17 @@ describe('the time axis always dates a new day', () => {
   function twoSessions(tailBars: number): Bar[] {
     const day1 = Array.from({ length: DAY1 }, (_, i) => ({
       time: utc(2026, 8, 31, 3, 45) + i * 300,
-      open: 100, high: 101, low: 99, close: 100,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100,
     }));
     const day2 = Array.from({ length: tailBars }, (_, i) => ({
       time: utc(2026, 9, 1, 3, 45) + i * 300,
-      open: 100, high: 101, low: 99, close: 100,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100,
     }));
     return [...day1, ...day2];
   }
@@ -146,7 +154,10 @@ describe('the time axis always dates a new day', () => {
     // One session, no boundary in view: the forced mark must add nothing.
     const oneDay = Array.from({ length: 40 }, (_, i) => ({
       time: utc(2026, 8, 31, 3, 45) + i * 300,
-      open: 100, high: 101, low: 99, close: 100,
+      open: 100,
+      high: 101,
+      low: 99,
+      close: 100,
     }));
     const dates = timeLabels(oneDay, SPACING).filter((l) => /[A-Za-z]/.test(l));
     // Only the leftmost label, which has no predecessor to compare against.

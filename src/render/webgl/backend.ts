@@ -34,7 +34,7 @@
  */
 import type { DrawItem, RendererEntry, SeriesRenderContext, SeriesType } from '../../model/chart-type-registry';
 // The two registries come from the package entry, not a deep path. This file
-// ships in the webgl tier, which rollup builds as its own bundle with only
+// ships in the webgl tier, which is built as its own bundle with only
 // '@sstock/charts' external: a relative import of the chart-type registry
 // would inline a private Map whose entry objects `nativeKind` could never
 // match against the base's, and every series would silently take the 2D
@@ -42,17 +42,24 @@ import type { DrawItem, RendererEntry, SeriesRenderContext, SeriesType } from '.
 // as src/transform/index.ts.
 import { getChartType, registeredChartTypes, registerRenderBackend } from '@sstock/charts';
 import type { Bar } from '../../model/bar';
-import {
-  withAreaColors, withBaselineColors, withHlcAreaColors, withLineColor, withUpDown, type SeriesStyle,
-} from '../series-style';
+import { withAreaColors, withBaselineColors, withHlcAreaColors, withLineColor, withUpDown, type SeriesStyle } from '../series-style';
 import { DEFAULT_HISTOGRAM_STYLE } from '../histogram';
 import type { IRenderBackend } from '../backend';
-import {
-  candleGeometry, candleTier, optimalBarWidth, resolveCandleStyle, type CandleStyle,
-} from '../candles';
+import { candleGeometry, candleTier, optimalBarWidth, resolveCandleStyle, type CandleStyle } from '../candles';
 import { barGeometry, barStrokeWidth } from '../bars';
 import {
-  project, projectSteps, trimToView, dashPeriod, polyline, dashFor, pointColors, CLOSE, HIGH, LOW, EDGE_PAD, HLC_AREA_BAND_COLOR,
+  project,
+  projectSteps,
+  trimToView,
+  dashPeriod,
+  polyline,
+  dashFor,
+  pointColors,
+  CLOSE,
+  HIGH,
+  LOW,
+  EDGE_PAD,
+  HLC_AREA_BAND_COLOR,
   type Polyline,
 } from '../line';
 import { VertexBatch } from './batch';
@@ -301,8 +308,13 @@ function strokeRing(batch: VertexBatch, x: number, y: number, w: number, h: numb
 
 /** `drawCandles`, branch for branch. */
 function emitCandles(
-  batch: VertexBatch, items: readonly DrawItem[], priceToY: (p: number) => number,
-  barSpacing: number, dpr: number, style: CandleStyle, color: ColorOf,
+  batch: VertexBatch,
+  items: readonly DrawItem[],
+  priceToY: (p: number) => number,
+  barSpacing: number,
+  dpr: number,
+  style: CandleStyle,
+  color: ColorOf,
 ): void {
   const bodyW = optimalBarWidth(barSpacing, dpr);
   const wickW = Math.max(1, Math.floor(dpr));
@@ -310,9 +322,7 @@ function emitCandles(
   for (let i = 0; i < items.length; i++) {
     const { x, bar } = items[i]!; // i, and i - 1 when positive, index items
     const ref = i > 0 ? items[i - 1]!.bar.close : items[i]!.prevClose;
-    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref)
-      ? bar.close >= ref
-      : bar.close >= bar.open;
+    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref) ? bar.close >= ref : bar.close >= bar.open;
     const yOpen = Math.round(priceToY(bar.open) * dpr);
     const yClose = Math.round(priceToY(bar.close) * dpr);
     const yHigh = Math.round(priceToY(bar.high) * dpr);
@@ -350,8 +360,14 @@ function emitCandles(
 
 /** `drawBars`: the range, then the open and close ticks unless high-low only. */
 function emitBars(
-  batch: VertexBatch, items: readonly DrawItem[], toY: (v: number) => number,
-  barSpacing: number, dpr: number, style: SeriesStyle, highLowOnly: boolean, color: ColorOf,
+  batch: VertexBatch,
+  items: readonly DrawItem[],
+  toY: (v: number) => number,
+  barSpacing: number,
+  dpr: number,
+  style: SeriesStyle,
+  highLowOnly: boolean,
+  color: ColorOf,
 ): void {
   // The same stroke and centred ticks as the Canvas 2D `drawBars`, so the two
   // backends paint one bar at every zoom.
@@ -362,9 +378,7 @@ function emitBars(
     const item = items[i]!; // i, and i - 1 when positive, index items
     const g = barGeometry(item, toY, dpr);
     const ref = i > 0 ? items[i - 1]!.bar.close : item.prevClose;
-    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref)
-      ? item.bar.close >= ref
-      : g.up;
+    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref) ? item.bar.close >= ref : g.up;
     const c = color(item.bar.color ?? (up ? (style.upColor ?? '#26a69a') : (style.downColor ?? '#ef5350')));
     batch.rect(g.cx - half, g.yHigh, lw, Math.max(1, g.yLow - g.yHigh), c);
     if (!highLowOnly) {
@@ -376,8 +390,13 @@ function emitBars(
 
 /** `drawColumns`: per-bar colour, then the flat colour, then the up/down pair. */
 function emitColumns(
-  batch: VertexBatch, items: readonly DrawItem[], toY: (v: number) => number,
-  barSpacing: number, dpr: number, style: SeriesStyle, color: ColorOf,
+  batch: VertexBatch,
+  items: readonly DrawItem[],
+  toY: (v: number) => number,
+  barSpacing: number,
+  dpr: number,
+  style: SeriesStyle,
+  color: ColorOf,
 ): void {
   const w = optimalBarWidth(barSpacing, dpr);
   const half = Math.floor(w / 2);
@@ -392,8 +411,14 @@ function emitColumns(
 
 /** `drawHistogram` with the registry's resolved style: `color` and `base` only. */
 function emitHistogram(
-  batch: VertexBatch, items: readonly DrawItem[], valueToY: (v: number) => number,
-  barSpacing: number, dpr: number, fill: string, base: number, color: ColorOf,
+  batch: VertexBatch,
+  items: readonly DrawItem[],
+  valueToY: (v: number) => number,
+  barSpacing: number,
+  dpr: number,
+  fill: string,
+  base: number,
+  color: ColorOf,
 ): void {
   const w = optimalBarWidth(barSpacing, dpr);
   const half = Math.floor(w / 2);
@@ -418,8 +443,15 @@ interface DashState {
  * across segments of one subpath through `state`.
  */
 function emitDashedSegment(
-  batch: VertexBatch, ax: number, ay: number, bx: number, by: number,
-  hw: number, c: PremultipliedRgba, dash: readonly number[], state: DashState,
+  batch: VertexBatch,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  hw: number,
+  c: PremultipliedRgba,
+  dash: readonly number[],
+  state: DashState,
 ): void {
   const len = Math.hypot(bx - ax, by - ay);
   if (len === 0) return;
@@ -447,7 +479,10 @@ function emitDashedSegment(
  * them within one call, and `emitArea` and `emitHlcArea` are done with theirs
  * before they hand over to `emitLine`.
  */
-const VALUES = polyline(), STEPS = polyline(), HIGHS = polyline(), LOWS = polyline();
+const VALUES = polyline(),
+  STEPS = polyline(),
+  HIGHS = polyline(),
+  LOWS = polyline();
 
 /**
  * The line renderer's `strokePolyline`: media-px points, broken at any
@@ -457,8 +492,14 @@ const VALUES = polyline(), STEPS = polyline(), HIGHS = polyline(), LOWS = polyli
  * here too.
  */
 function emitPolyline(
-  batch: VertexBatch, line: Polyline, dpr: number, hw: number, fallback: string,
-  colors: readonly (string | undefined)[] | undefined, dash: readonly number[], color: ColorOf,
+  batch: VertexBatch,
+  line: Polyline,
+  dpr: number,
+  hw: number,
+  fallback: string,
+  colors: readonly (string | undefined)[] | undefined,
+  dash: readonly number[],
+  color: ColorOf,
 ): void {
   // A 2D context repeats an odd pattern to make it even, and treats a pattern
   // with no length at all as solid.
@@ -469,13 +510,18 @@ function emitPolyline(
   // `pattern[0]` is read only when dashed, which needs a pattern.
   const dashed = pattern.length > 0 && total > 0;
   const state: DashState = { idx: 0, rem: dashed ? pattern[0]! : 0 };
-  const xs = line.xs, ys = line.ys;
+  const xs = line.xs,
+    ys = line.ys;
   let prev = -1;
   let run: string | undefined;
   let c = color(fallback);
   for (let i = line.s; i < line.n; i++) {
-    const x = xs[i]!, y = ys[i]!;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) { prev = -1; continue; }
+    const x = xs[i]!,
+      y = ys[i]!;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      prev = -1;
+      continue;
+    }
     if (prev < 0) {
       prev = i;
       state.idx = 0;
@@ -503,14 +549,11 @@ function emitPolyline(
 }
 
 /** `drawLine`: the stroke (unless markers only), cut at the view like it, then a dot per point. */
-function emitLine(
-  batch: VertexBatch, items: readonly DrawItem[], toY: (v: number) => number,
-  dpr: number, style: SeriesStyle, color: ColorOf,
-): void {
+function emitLine(batch: VertexBatch, items: readonly DrawItem[], toY: (v: number) => number, dpr: number, style: SeriesStyle, color: ColorOf): void {
   const base = VALUES;
   project(base, items, toY, CLOSE);
   let pts = base;
-  if (style.step) projectSteps(base, pts = STEPS);
+  if (style.step) projectSteps(base, (pts = STEPS));
   const cols = pointColors(items, style.step === true);
   const fill = style.color ?? '#4f8cff';
   const lineWidth = style.lineWidth ?? 1.5;
@@ -521,7 +564,8 @@ function emitLine(
   if (style.markers || style.markersOnly) {
     const r = (style.markerRadius ?? 2) * dpr;
     for (let i = 0; i < items.length; i++) {
-      const x = base.xs[i]!, y = base.ys[i]!;
+      const x = base.xs[i]!,
+        y = base.ys[i]!;
       if (!Number.isFinite(x) || !Number.isFinite(y) || items[i]!.edgeX !== undefined) continue;
       const c = color(cols !== undefined ? (items[i]!.bar.color ?? fill) : fill);
       batch.segment(x * dpr, y * dpr, x * dpr, y * dpr, r, c, true);
@@ -540,8 +584,12 @@ type BaseSide = 'above' | 'below' | 'both';
  * is evaluated at the corners and the GPU interpolates it across.
  */
 function emitFillToBase(
-  batch: VertexBatch, line: Polyline, dpr: number, baseY: number,
-  colorAt: (y: number) => PremultipliedRgba, side: BaseSide,
+  batch: VertexBatch,
+  line: Polyline,
+  dpr: number,
+  baseY: number,
+  colorAt: (y: number) => PremultipliedRgba,
+  side: BaseSide,
 ): void {
   const cBase = colorAt(baseY);
   let px = NaN;
@@ -558,7 +606,7 @@ function emitFillToBase(
           batch.quad(px, py, colorAt(py), x, y, colorAt(y), px, baseY, cBase, x, baseY, cBase);
         }
       } else {
-        const xc = px + (x - px) * (baseY - py) / (y - py);
+        const xc = px + ((x - px) * (baseY - py)) / (y - py);
         if (side === 'both' || (side === 'above') === aAbove) {
           batch.triangle(px, py, colorAt(py), xc, baseY, cBase, px, baseY, cBase);
         }
@@ -574,8 +622,13 @@ function emitFillToBase(
 
 /** `drawArea`: gradient fill to the plot bottom, then the line over it. */
 function emitArea(
-  batch: VertexBatch, items: readonly DrawItem[], toY: (v: number) => number,
-  dpr: number, plotHeight: number, style: SeriesStyle, color: ColorOf,
+  batch: VertexBatch,
+  items: readonly DrawItem[],
+  toY: (v: number) => number,
+  dpr: number,
+  plotHeight: number,
+  style: SeriesStyle,
+  color: ColorOf,
 ): void {
   const pts = VALUES;
   project(pts, items, toY, CLOSE);
@@ -588,17 +641,28 @@ function emitArea(
     emitFillToBase(batch, pts, dpr, baseY, (y) => lerpPremultiplied(top, bottom, y / baseY), 'both');
   }
   // An unset lineStyle is passed on unset, which emitLine reads as solid.
-  emitLine(batch, items, toY, dpr, {
-    color: style.color ?? '#4f8cff',
-    lineWidth: style.lineWidth ?? 1.5,
-    lineStyle: style.lineStyle,
-  } satisfies LooseOptional<SeriesStyle> as SeriesStyle, color);
+  emitLine(
+    batch,
+    items,
+    toY,
+    dpr,
+    {
+      color: style.color ?? '#4f8cff',
+      lineWidth: style.lineWidth ?? 1.5,
+      lineStyle: style.lineStyle,
+    } satisfies LooseOptional<SeriesStyle> as SeriesStyle,
+    color,
+  );
 }
 
 /** `drawBaseline`: faded fill above the base, flat fill below, split stroke. */
 function emitBaseline(
-  batch: VertexBatch, items: readonly DrawItem[], toY: (v: number) => number,
-  dpr: number, style: SeriesStyle, color: ColorOf,
+  batch: VertexBatch,
+  items: readonly DrawItem[],
+  toY: (v: number) => number,
+  dpr: number,
+  style: SeriesStyle,
+  color: ColorOf,
 ): void {
   const baseY = toY(style.baseValue ?? 0) * dpr;
   const pts = VALUES;
@@ -615,9 +679,13 @@ function emitBaseline(
   const hw = Math.max(1, Math.round((style.lineWidth ?? 1.5) * dpr)) / 2;
   const topLine = color(style.topColor ?? '#26a69a');
   const bottomLine = color(style.bottomColor ?? '#ef5350');
-  const xs = pts.xs, ys = pts.ys;
+  const xs = pts.xs,
+    ys = pts.ys;
   for (let i = pts.s + 1; i < pts.n; i++) {
-    const ax = xs[i - 1]!, ay = ys[i - 1]!, bx = xs[i]!, by = ys[i]!;
+    const ax = xs[i - 1]!,
+      ay = ys[i - 1]!,
+      bx = xs[i]!,
+      by = ys[i]!;
     if (!Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(bx) || !Number.isFinite(by)) continue;
     const above = (ay + by) / 2 <= baseY / dpr;
     batch.segment(ax * dpr, ay * dpr, bx * dpr, by * dpr, hw, above ? topLine : bottomLine, false);
@@ -626,11 +694,16 @@ function emitBaseline(
 
 /** `drawHlcArea`: the band, its optional edges, then the close line. */
 function emitHlcArea(
-  batch: VertexBatch, items: readonly DrawItem[], toY: (v: number) => number,
-  dpr: number, style: SeriesStyle, color: ColorOf,
+  batch: VertexBatch,
+  items: readonly DrawItem[],
+  toY: (v: number) => number,
+  dpr: number,
+  style: SeriesStyle,
+  color: ColorOf,
 ): void {
   if (items.length === 0) return;
-  const highs = HIGHS, lows = LOWS;
+  const highs = HIGHS,
+    lows = LOWS;
   const pad = EDGE_PAD + (style.lineWidth ?? 1.5);
   project(highs, items, toY, HIGH);
   project(lows, items, toY, LOW);
@@ -640,20 +713,36 @@ function emitHlcArea(
   trimToView(highs, items, false, 0, pad);
   trimToView(lows, items, false, 0, pad);
   const band = color(style.areaTopColor ?? HLC_AREA_BAND_COLOR);
-  const hx = highs.xs, hy = highs.ys, lx = lows.xs, ly = lows.ys;
+  const hx = highs.xs,
+    hy = highs.ys,
+    lx = lows.xs,
+    ly = lows.ys;
   let prev = -1;
   for (let i = highs.s; i < highs.n; i++) {
     if (!Number.isFinite(hx[i]) || !Number.isFinite(hy[i]) || !Number.isFinite(ly[i])) continue;
     if (prev >= 0) {
       batch.quad(
-        hx[prev]! * dpr, hy[prev]! * dpr, band, hx[i]! * dpr, hy[i]! * dpr, band,
-        lx[prev]! * dpr, ly[prev]! * dpr, band, lx[i]! * dpr, ly[i]! * dpr, band,
+        hx[prev]! * dpr,
+        hy[prev]! * dpr,
+        band,
+        hx[i]! * dpr,
+        hy[i]! * dpr,
+        band,
+        lx[prev]! * dpr,
+        ly[prev]! * dpr,
+        band,
+        lx[i]! * dpr,
+        ly[i]! * dpr,
+        band,
       );
     }
     prev = i;
   }
   const edgeHw = Math.max(1, Math.round((style.lineWidth ?? 1.5) * dpr)) / 2;
-  for (const [css, pts] of [[style.highColor, highs], [style.lowColor, lows]] as const) {
+  for (const [css, pts] of [
+    [style.highColor, highs],
+    [style.lowColor, lows],
+  ] as const) {
     if (css === undefined) continue;
     emitPolyline(batch, pts, dpr, edgeHw, css, undefined, [], color);
   }
@@ -663,8 +752,19 @@ function emitHlcArea(
 // ── which entries are drawn natively ────────────────────────────────────────
 
 const NATIVE_TYPES: readonly SeriesType[] = [
-  'candlestick', 'hollow-candle', 'volume-candle', 'bar', 'high-low',
-  'line', 'line-markers', 'step', 'area', 'hlc-area', 'baseline', 'column', 'histogram',
+  'candlestick',
+  'hollow-candle',
+  'volume-candle',
+  'bar',
+  'high-low',
+  'line',
+  'line-markers',
+  'step',
+  'area',
+  'hlc-area',
+  'baseline',
+  'column',
+  'histogram',
 ];
 
 /**
@@ -682,7 +782,10 @@ function nativeKind(entry: RendererEntry): SeriesType | null {
     kind = null;
     const registered = new Set(registeredChartTypes());
     for (const name of NATIVE_TYPES) {
-      if (registered.has(name) && getChartType(name) === entry) { kind = name; break; }
+      if (registered.has(name) && getChartType(name) === entry) {
+        kind = name;
+        break;
+      }
     }
     nativeKinds.set(entry, kind);
   }

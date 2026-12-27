@@ -18,24 +18,31 @@ import type { Bar } from '../src/model/bar';
 /** `high = close + 1`, `low = close - 1`, so `hl2` equals `close`. */
 const bars = (closes: readonly number[]): Bar[] =>
   closes.map((c, i) => ({
-    time: 1700000000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: 1000,
+    time: 1700000000 + i * 60,
+    open: c,
+    high: c + 1,
+    low: c - 1,
+    close: c,
+    volume: 1000,
   }));
 
 /** `low = close` and `high = close + 4`, so `hl2` is `close + 2` and the two sources differ. */
 const skewed = (closes: readonly number[]): Bar[] =>
   closes.map((c, i) => ({
-    time: 1700000000 + i * 60, open: c, high: c + 4, low: c, close: c, volume: 1000,
+    time: 1700000000 + i * 60,
+    open: c,
+    high: c + 4,
+    low: c,
+    close: c,
+    volume: 1000,
   }));
 
 /** A ramp of slope `step`, so bar `i` closes at `step * i`. */
-const ramp = (n: number, step = 1): Bar[] =>
-  bars(Array.from({ length: n }, (_, i) => step * i));
+const ramp = (n: number, step = 1): Bar[] => bars(Array.from({ length: n }, (_, i) => step * i));
 
-const flat = (n: number, price: number): Bar[] =>
-  bars(Array.from({ length: n }, () => price));
+const flat = (n: number, price: number): Bar[] => bars(Array.from({ length: n }, () => price));
 
-const run = (data: Bar[], overrides: IndicatorSettings = {}) =>
-  T3.calc(data, { ...indicatorDefaults(T3), ...overrides }, {}).t3;
+const run = (data: Bar[], overrides: IndicatorSettings = {}) => T3.calc(data, { ...indicatorDefaults(T3), ...overrides }, {}).t3;
 
 /** Index of the first plotted bar, which is what every warmup assertion is about. */
 const firstLive = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
@@ -102,8 +109,15 @@ describe('T3 Average, registration', () => {
     expect(AVERAGE_INDICATORS).toHaveLength(10);
     expect(AVERAGE_INDICATORS[9]).toBe(T3);
     expect(AVERAGE_INDICATORS.slice(0, 9).map((d) => d.id)).toEqual([
-      'ma-cross', 'mcginley-dynamic', 'median', 'ma-ribbon', 'tema', 'twap', 'vwma',
-      'alligator', 'smma',
+      'ma-cross',
+      'mcginley-dynamic',
+      'median',
+      'ma-ribbon',
+      'tema',
+      'twap',
+      'vwma',
+      'alligator',
+      'smma',
     ]);
   });
 });
@@ -223,8 +237,7 @@ describe('T3 Average, values', () => {
       ramp(1),
       ramp(2),
       flat(30, 0),
-      bars([5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5,
-        5, -5, 5, -5, 5, -5, 5, -5, 5, -5]),
+      bars([5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5, 5, -5]),
     ];
     for (const data of cases) {
       for (const settings of [{}, { length: 1 }, { factor: 0 }, { factor: 1 }]) {
@@ -243,19 +256,22 @@ describe('T3 Average, values', () => {
 });
 
 describe('T3 Average, movement highlighting', () => {
-  const paint = (
-    col: readonly (number | null)[],
-    settings: IndicatorSettings,
-  ): (string | undefined)[] =>
-    col.map((v, i) => (v === null ? undefined : T3.plots[0].colorBy?.({
-      value: v, index: i, values: { t3: col }, settings,
-    })));
+  const paint = (col: readonly (number | null)[], settings: IndicatorSettings): (string | undefined)[] =>
+    col.map((v, i) =>
+      v === null
+        ? undefined
+        : T3.plots[0].colorBy?.({
+            value: v,
+            index: i,
+            values: { t3: col },
+            settings,
+          }),
+    );
 
   it('paints a rise up and everything else down', () => {
     const s = { ...indicatorDefaults(T3), length: 2, factor: 0.5 };
     // Up for eight bars, then down for eight: the turn has to change the colour.
-    const closes = [...Array.from({ length: 10 }, (_, i) => 100 + i),
-      ...Array.from({ length: 10 }, (_, i) => 109 - i)];
+    const closes = [...Array.from({ length: 10 }, (_, i) => 100 + i), ...Array.from({ length: 10 }, (_, i) => 109 - i)];
     const col = T3.calc(bars(closes), s, {}).t3;
     const colors = paint(col, s);
     const first = firstLive(col);
@@ -286,7 +302,10 @@ describe('T3 Average, movement highlighting', () => {
 
   it('honours restyled colours in all three states', () => {
     const custom = {
-      ...indicatorDefaults(T3), upColor: '#111111', downColor: '#222222', neutralColor: '#333333',
+      ...indicatorDefaults(T3),
+      upColor: '#111111',
+      downColor: '#222222',
+      neutralColor: '#333333',
     };
     const col = T3.calc(ramp(40), custom, {}).t3;
     expect(paint(col, custom)[25]).toBe('#111111');

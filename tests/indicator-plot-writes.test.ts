@@ -11,7 +11,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Chart } from '../src/core/chart';
 import { DataLayer } from '../src/model/data-layer';
 import { exportChartDataCsv } from '../src/model/chart-data-export';
-import { getIndicator, registerIndicator, type IndicatorDescriptor, type IndicatorPlot, type IndicatorSettings, type IndicatorValues } from '../src/model/indicator-registry';
+import {
+  getIndicator,
+  registerIndicator,
+  type IndicatorDescriptor,
+  type IndicatorPlot,
+  type IndicatorSettings,
+  type IndicatorValues,
+} from '../src/model/indicator-registry';
 import type { IndicatorApi } from '../src/model/indicator-instance';
 import type { SeriesApi } from '../src/model/series';
 import { toBar, type Bar } from '../src/model/bar';
@@ -40,7 +47,14 @@ function makeBars(count: number, skip: readonly number[] = []): Bar[] {
   for (let i = 0; i < count; i++) {
     const open = price;
     const close = 1000 + Math.sin(i / 17) * 18 + (rnd() - 0.5) * 6;
-    const bar = { time: T0 + i * STEP, open, high: Math.max(open, close) + rnd() * 3, low: Math.min(open, close) - rnd() * 3, close, volume: Math.floor(1000 + rnd() * 9000) };
+    const bar = {
+      time: T0 + i * STEP,
+      open,
+      high: Math.max(open, close) + rnd() * 3,
+      low: Math.min(open, close) - rnd() * 3,
+      close,
+      volume: Math.floor(1000 + rnd() * 9000),
+    };
     if (!skip.includes(i)) out.push(bar);
     price = close;
   }
@@ -53,8 +67,18 @@ function setup(data: readonly Bar[]): { chart: Chart; series: SeriesApi; flush: 
   const pending = new Map<number, () => void>();
   let handle = 1;
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb) => { pending.set(handle, cb); return handle++; }, cancel: (h) => { pending.delete(h); } },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb) => {
+        pending.set(handle, cb);
+        return handle++;
+      },
+      cancel: (h) => {
+        pending.delete(h);
+      },
+    },
   });
   cleanup.push(() => chart.destroy());
   chart.applySize(900, 700);
@@ -203,7 +227,10 @@ describe('a live tick leaves the time index alone', () => {
 
 describe('every reader sees what a whole rewrite gives it', () => {
   const coloured: IndicatorDescriptor = {
-    id: 'plot-writes-coloured', name: 'Coloured', placement: 'pane', inputs: [],
+    id: 'plot-writes-coloured',
+    name: 'Coloured',
+    placement: 'pane',
+    inputs: [],
     plots: [
       { key: 'diff', type: 'histogram', title: 'Diff', colorBy: ({ value }) => (value >= 0 ? '#26a69a' : '#ef5350') },
       { key: 'gappy', type: 'line', title: 'Gappy' },
@@ -218,21 +245,33 @@ describe('every reader sees what a whole rewrite gives it', () => {
     }),
   };
   const candles: IndicatorDescriptor = {
-    id: 'plot-writes-candles', name: 'Candles', placement: 'pane', inputs: [],
-    plots: [{
-      key: 'c', type: 'candlestick', title: 'Candles',
-      ohlc: { open: 'o', high: 'h', low: 'l', close: 'x' },
-      colorBy: ({ index, values }) => ((values.x[index] ?? 0) >= (values.o[index] ?? 0) ? '#0a0' : undefined),
-      colorParts: ({ value }) => (value > 1000 ? { wick: '#123456' } : { body: '#654321', border: '#abcdef' }),
-    }],
+    id: 'plot-writes-candles',
+    name: 'Candles',
+    placement: 'pane',
+    inputs: [],
+    plots: [
+      {
+        key: 'c',
+        type: 'candlestick',
+        title: 'Candles',
+        ohlc: { open: 'o', high: 'h', low: 'l', close: 'x' },
+        colorBy: ({ index, values }) => ((values.x[index] ?? 0) >= (values.o[index] ?? 0) ? '#0a0' : undefined),
+        colorParts: ({ value }) => (value > 1000 ? { wick: '#123456' } : { body: '#654321', border: '#abcdef' }),
+      },
+    ],
     calc: (bars) => ({
-      o: bars.map((b) => b.open), h: bars.map((b) => b.high), l: bars.map((b) => b.low),
+      o: bars.map((b) => b.open),
+      h: bars.map((b) => b.high),
+      l: bars.map((b) => b.low),
       x: bars.map((b, i) => (i === 3 ? null : b.close)),
     }),
   };
   // A study that revises all of its past on every bar: nothing can be kept.
   const rebased: IndicatorDescriptor = {
-    id: 'plot-writes-rebased', name: 'Rebased', placement: 'pane', inputs: [],
+    id: 'plot-writes-rebased',
+    name: 'Rebased',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'r', type: 'line', title: 'Rebased' }],
     calc: (bars) => {
       const last = bars[bars.length - 1]?.close ?? 1;
@@ -265,7 +304,11 @@ describe('every reader sees what a whole rewrite gives it', () => {
       () => tick(last.open), // back to where it opened: the body flips colour
       () => open(),
       () => tick(last.close + 1),
-      () => { open(); tick(last.close + 3); open(); }, // three writes before one frame
+      () => {
+        open();
+        tick(last.close + 3);
+        open();
+      }, // three writes before one frame
       () => series.update({ ...series.getData()[120], close: series.getData()[120].close + 50 }), // a correction far back
       () => studies[0].setSettings({ length: 21 }),
       () => series.prependData(all.slice(0, 60)),
@@ -377,11 +420,22 @@ describe('every reader sees what a whole rewrite gives it', () => {
   it('a chart destroyed from inside a plot write stops the frame cleanly', () => {
     let destroy: (() => void) | null = null;
     registerIndicator({
-      ...coloured, id: 'plot-writes-destroys',
-      plots: [{ ...coloured.plots[0], colorBy: ({ value, index }) => {
-        if (destroy !== null && index === 60) { const run = destroy; destroy = null; run(); }
-        return value >= 0 ? '#26a69a' : '#ef5350';
-      } }, coloured.plots[1]],
+      ...coloured,
+      id: 'plot-writes-destroys',
+      plots: [
+        {
+          ...coloured.plots[0],
+          colorBy: ({ value, index }) => {
+            if (destroy !== null && index === 60) {
+              const run = destroy;
+              destroy = null;
+              run();
+            }
+            return value >= 0 ? '#26a69a' : '#ef5350';
+          },
+        },
+        coloured.plots[1],
+      ],
     });
     const { chart, series, flush } = setup(makeBars(120));
     const study = chart.addIndicator('plot-writes-destroys');
@@ -405,11 +459,18 @@ describe('every reader sees what a whole rewrite gives it', () => {
   it('a pass that throws part way leaves the next pass to write the plot whole', () => {
     let fail = false;
     registerIndicator({
-      ...coloured, id: 'plot-writes-throws',
-      plots: [{ ...coloured.plots[0], colorBy: ({ value, index }) => {
-        if (fail && index === 100) throw new Error('colour failed');
-        return value >= 0 ? '#26a69a' : '#ef5350';
-      } }, coloured.plots[1]],
+      ...coloured,
+      id: 'plot-writes-throws',
+      plots: [
+        {
+          ...coloured.plots[0],
+          colorBy: ({ value, index }) => {
+            if (fail && index === 100) throw new Error('colour failed');
+            return value >= 0 ? '#26a69a' : '#ef5350';
+          },
+        },
+        coloured.plots[1],
+      ],
     });
     const { chart, series, flush } = setup(makeBars(120));
     const study = chart.addIndicator('plot-writes-throws');

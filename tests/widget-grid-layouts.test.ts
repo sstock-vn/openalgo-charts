@@ -9,8 +9,12 @@ import '../src/indicators/index';
 import { layoutIconPath } from '../src/draw/index';
 import { parseWorkspacePayload } from '../src/workspace/index';
 import {
-  CHART_GRID_LAYOUTS, CHART_GRID_LAYOUT_NAMES, CHART_GRID_PRESETS, widgetText,
-  type ChartGridLayoutId, type ChartGridLayoutSpec,
+  CHART_GRID_LAYOUTS,
+  CHART_GRID_LAYOUT_NAMES,
+  CHART_GRID_PRESETS,
+  widgetText,
+  type ChartGridLayoutId,
+  type ChartGridLayoutSpec,
 } from '../src/widget/index';
 import { ensureWindowGlobal } from './helpers/fake-dom-widget';
 import { el, makeGrid } from './widget-grid-harness';
@@ -25,7 +29,7 @@ const area = (spec: ChartGridLayoutSpec, i: number): number => {
 };
 
 describe('chart grid layout catalogue', () => {
-  it.each(ids)('%s covers its grid once, in reading order, inside the schema bounds', id => {
+  it.each(ids)('%s covers its grid once, in reading order, inside the schema bounds', (id) => {
     const spec = CHART_GRID_LAYOUTS[id];
     expect(spec.rows).toBeGreaterThanOrEqual(1);
     expect(spec.rows).toBeLessThanOrEqual(4);
@@ -36,25 +40,26 @@ describe('chart grid layout catalogue', () => {
     for (const w of [...spec.rowWeights, ...spec.columnWeights]) expect(w).toBeGreaterThan(0);
     const owner = new Array<number>(spec.rows * spec.columns).fill(-1);
     spec.slots.forEach((s, k) => {
-      for (let r = s.row; r < s.row + s.rowSpan; r++) for (let c = s.column; c < s.column + s.columnSpan; c++) {
-        expect(owner[r * spec.columns + c]).toBe(-1);
-        owner[r * spec.columns + c] = k;
-      }
+      for (let r = s.row; r < s.row + s.rowSpan; r++)
+        for (let c = s.column; c < s.column + s.columnSpan; c++) {
+          expect(owner[r * spec.columns + c]).toBe(-1);
+          owner[r * spec.columns + c] = k;
+        }
     });
-    expect(owner.every(k => k >= 0)).toBe(true);
-    const order = spec.slots.map(s => s.row * spec.columns + s.column);
+    expect(owner.every((k) => k >= 0)).toBe(true);
+    const order = spec.slots.map((s) => s.row * spec.columns + s.column);
     expect(order).toEqual(order.slice().sort((a, b) => a - b));
     // The picker draws every tile from these slots; a layout the glyph refused would have no tile.
     expect(layoutIconPath(spec.rows, spec.columns, spec.slots)).toMatch(/^M2 2h12v12H2z/);
   });
 
   it('offers every count from one to sixteen that a desk is built from, with a name for each layout', () => {
-    const counts = new Set(ids.map(id => CHART_GRID_LAYOUTS[id].slots.length));
+    const counts = new Set(ids.map((id) => CHART_GRID_LAYOUTS[id].slots.length));
     expect([...counts].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 8, 9, 12, 16]);
     expect(Object.keys(CHART_GRID_LAYOUT_NAMES).sort()).toEqual(ids.slice().sort());
     expect(new Set(Object.values(CHART_GRID_LAYOUT_NAMES)).size).toBe(ids.length);
     // Listed by count, the order the picker shows them in.
-    const listed = ids.map(id => CHART_GRID_LAYOUTS[id].slots.length);
+    const listed = ids.map((id) => CHART_GRID_LAYOUTS[id].slots.length);
     expect(listed).toEqual(listed.slice().sort((a, b) => a - b));
   });
 
@@ -64,7 +69,7 @@ describe('chart grid layout catalogue', () => {
       expect(id).toBe(`${rows}x${columns}`);
       const spec = CHART_GRID_LAYOUTS[id as ChartGridLayoutId];
       expect([spec.rows, spec.columns, spec.slots.length]).toEqual([rows, columns, rows * columns]);
-      expect(spec.slots.every(s => s.rowSpan === 1 && s.columnSpan === 1)).toBe(true);
+      expect(spec.slots.every((s) => s.rowSpan === 1 && s.columnSpan === 1)).toBe(true);
     }
   });
 
@@ -73,7 +78,7 @@ describe('chart grid layout catalogue', () => {
       const spec = CHART_GRID_LAYOUTS[id];
       const areas = spec.slots.map((_, i) => area(spec, i));
       const most = Math.max(...areas);
-      expect(areas.filter(a => a === most)).toHaveLength(1);
+      expect(areas.filter((a) => a === most)).toHaveLength(1);
     }
     expect(CHART_GRID_LAYOUTS['corner-7'].slots[0]).toEqual({ row: 0, column: 0, rowSpan: 3, columnSpan: 3 });
     expect(CHART_GRID_LAYOUTS['corner-5'].slots[0]).toEqual({ row: 0, column: 0, rowSpan: 2, columnSpan: 2 });
@@ -88,31 +93,44 @@ describe('chart grid layout catalogue', () => {
 });
 
 describe('chart grid reflow onto a layout', () => {
-  it.each(ids)('builds %s with its spans, weights and splitters, and round-trips it through the workspace tier', id => {
+  it.each(ids)('builds %s with its spans, weights and splitters, and round-trips it through the workspace tier', (id) => {
     const spec = CHART_GRID_LAYOUTS[id];
     const { grid, root } = makeGrid({ preset: '1x1' });
     grid.setPreset(id);
     expect(grid.cells()).toHaveLength(spec.slots.length);
-    expect(grid.cells().map(c => ({ row: c.row, column: c.column, rowSpan: c.rowSpan, columnSpan: c.columnSpan }))).toEqual(spec.slots);
-    expect(grid.layout()).toEqual({ rows: spec.rows, columns: spec.columns, preset: id, rowWeights: [...spec.rowWeights], columnWeights: [...spec.columnWeights] });
+    expect(grid.cells().map((c) => ({ row: c.row, column: c.column, rowSpan: c.rowSpan, columnSpan: c.columnSpan }))).toEqual(spec.slots);
+    expect(grid.layout()).toEqual({
+      rows: spec.rows,
+      columns: spec.columns,
+      preset: id,
+      rowWeights: [...spec.rowWeights],
+      columnWeights: [...spec.columnWeights],
+    });
     expect(root.querySelectorAll('.oac-grid__cell')).toHaveLength(spec.slots.length);
     const payload = parseWorkspacePayload(JSON.stringify(grid.getWorkspace()));
     expect(payload.layout).toMatchObject({ rows: spec.rows, columns: spec.columns, preset: id });
     const { grid: other } = makeGrid();
     expect(other.applyWorkspace(payload)).toEqual({ applied: true });
     expect(other.layout()).toEqual(grid.layout());
-    expect(other.cells().map(c => [c.row, c.column, c.rowSpan, c.columnSpan])).toEqual(grid.cells().map(c => [c.row, c.column, c.rowSpan, c.columnSpan]));
+    expect(other.cells().map((c) => [c.row, c.column, c.rowSpan, c.columnSpan])).toEqual(
+      grid.cells().map((c) => [c.row, c.column, c.rowSpan, c.columnSpan]),
+    );
   });
 
   it('builds sixteen live charts for four by four and drops back to four without rebuilding the survivors', () => {
     const created = vi.spyOn(Chart.prototype, 'addSeries');
     const { grid } = makeGrid({ preset: '2x2' });
-    const first = grid.cells().map(c => c.widget);
+    const first = grid.cells().map((c) => c.widget);
     grid.setPreset('4x4');
     expect(created).toHaveBeenCalledTimes(16);
-    expect(grid.cells().slice(0, 4).map(c => c.widget)).toEqual(first);
+    expect(
+      grid
+        .cells()
+        .slice(0, 4)
+        .map((c) => c.widget),
+    ).toEqual(first);
     grid.setPreset('2x2');
-    expect(grid.cells().map(c => c.widget)).toEqual(first);
+    expect(grid.cells().map((c) => c.widget)).toEqual(first);
     expect(created).toHaveBeenCalledTimes(16);
   });
 
@@ -121,19 +139,19 @@ describe('chart grid reflow onto a layout', () => {
     grid.cells().forEach((c, i) => c.widget.setSymbol(['AAA', 'BBB', 'CCC'][i]));
     grid.setActive(grid.cells()[2].id);
     grid.setPreset('left-3');
-    const symbols = grid.cells().map(c => c.widget.symbol());
+    const symbols = grid.cells().map((c) => c.widget.symbol());
     expect(symbols).toEqual(['CCC', 'AAA', 'BBB', 'CCC']);
     expect(grid.cells()[0]).toMatchObject({ rowSpan: 3, columnSpan: 1 });
     expect(grid.active().id).toBe(grid.cells()[0].id);
     // The large slot need not come first: in right-2 it is the second in reading order.
     grid.setActive(grid.cells()[1].id);
     grid.setPreset('right-2');
-    expect(grid.cells().map(c => c.widget.symbol())).toEqual(['CCC', 'AAA', 'BBB']);
+    expect(grid.cells().map((c) => c.widget.symbol())).toEqual(['CCC', 'AAA', 'BBB']);
     expect(grid.cells()[1]).toMatchObject({ row: 0, column: 1, rowSpan: 2 });
     expect(grid.active().id).toBe(grid.cells()[1].id);
     // A uniform layout moves nobody.
     grid.setPreset('1x3');
-    expect(grid.cells().map(c => c.widget.symbol())).toEqual(['CCC', 'AAA', 'BBB']);
+    expect(grid.cells().map((c) => c.widget.symbol())).toEqual(['CCC', 'AAA', 'BBB']);
   });
 
   it('keeps the active chart for the large slot when it sits past the charts that fit, and a uniform layout keeps its 2.5.9 rule', () => {
@@ -145,7 +163,7 @@ describe('chart grid reflow onto a layout', () => {
     grid.on('active', ({ id }) => reasons.push(id));
     grid.setPreset('left-2');
     // The chart being worked on stays, large; the last of the others that fit makes room for it.
-    expect(grid.cells().map(c => c.widget.symbol())).toEqual(['DDD', 'AAA', 'BBB']);
+    expect(grid.cells().map((c) => c.widget.symbol())).toEqual(['DDD', 'AAA', 'BBB']);
     expect(grid.active().id).toBe(fourth.id);
     expect(grid.cells()[0].widget).toBe(fourth.widget);
     expect(third.widget.isDestroyed).toBe(true);
@@ -154,7 +172,7 @@ describe('chart grid reflow onto a layout', () => {
     grid.setPreset('2x2');
     grid.setActive(grid.cells()[3].id);
     grid.setPreset('1x2');
-    expect(grid.cells().map(c => c.widget.symbol())).toEqual(['DDD', 'AAA']);
+    expect(grid.cells().map((c) => c.widget.symbol())).toEqual(['DDD', 'AAA']);
   });
 
   it('starts an uneven layout with its own track weights, and a uniform one with even tracks', () => {
@@ -168,11 +186,15 @@ describe('chart grid reflow onto a layout', () => {
 
   it('stops a splitter where the large chart crosses its boundary', () => {
     const { root, grid } = makeGrid({ preset: 'left-3' });
-    const splits = root.querySelectorAll('.oac-grid__split').map(s => [s.dataset.axis, s.style.gridArea]);
+    const splits = root.querySelectorAll('.oac-grid__split').map((s) => [s.dataset.axis, s.style.gridArea]);
     // One column splitter down the whole height, and row splitters only beside the large chart.
-    expect(splits).toEqual([['column', '1 / 2 / 6 / 3'], ['row', '2 / 3 / 3 / 4'], ['row', '4 / 3 / 5 / 4']]);
+    expect(splits).toEqual([
+      ['column', '1 / 2 / 6 / 3'],
+      ['row', '2 / 3 / 3 / 4'],
+      ['row', '4 / 3 / 5 / 4'],
+    ]);
     grid.setPreset('corner-5');
-    const rowSplits = root.querySelectorAll('.oac-grid__split[data-axis="row"]').map(s => s.style.gridArea);
+    const rowSplits = root.querySelectorAll('.oac-grid__split[data-axis="row"]').map((s) => s.style.gridArea);
     // The boundary between rows 1 and 2 runs through the large chart: only the right column has one.
     expect(rowSplits).toEqual(['2 / 5 / 3 / 6', '4 / 1 / 5 / 6']);
   });

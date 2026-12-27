@@ -5,31 +5,49 @@ import { istStringToUtcSeconds } from '../src/feed/time';
 import type { Bar } from '../src/model/bar';
 import type { PrimitiveRenderContext } from '../src/primitives/primitive';
 
-const bar = (time: number, low: number, high: number, open: number, close: number, volume: number): Bar =>
-  ({ time, low, high, open, close, volume });
+const bar = (time: number, low: number, high: number, open: number, close: number, volume: number): Bar => ({ time, low, high, open, close, volume });
 
 function makeResult() {
   const t0 = istStringToUtcSeconds('2024-01-15 09:15:00');
-  const bars = [
-    bar(t0, 100, 103, 100, 103, 300),
-    bar(t0 + 1800, 101, 104, 104, 101, 200),
-  ];
+  const bars = [bar(t0, 100, 103, 100, 103, 300), bar(t0 + 1800, 101, 104, 104, 101, 200)];
   return { result: computeVolumeProfileSessions(bars, { tickSize: 1, session: 'composite' }), t0 };
 }
 
 function recorder() {
   const calls = { fillRect: 0, fillText: 0, stroke: 0 };
   const ctx = {
-    canvas: {}, globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
-    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {},
-    stroke() { calls.stroke++; }, fillRect() { calls.fillRect++; }, fillText() { calls.fillText++; },
+    canvas: {},
+    globalAlpha: 1,
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    font: '',
+    textAlign: '',
+    textBaseline: '',
+    save() {},
+    restore() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {
+      calls.stroke++;
+    },
+    fillRect() {
+      calls.fillRect++;
+    },
+    fillText() {
+      calls.fillText++;
+    },
   } as unknown as CanvasRenderingContext2D;
   return { ctx, calls };
 }
 
 function makeRc(startTime: number, endTime: number): PrimitiveRenderContext {
   return {
-    dpr: 2, plotWidth: 600, plotHeight: 300, priceAxisWidth: 60,
+    dpr: 2,
+    plotWidth: 600,
+    plotHeight: 300,
+    priceAxisWidth: 60,
     timeScale: { indexToX: (i: number) => 100 + i * 40 },
     priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndex: (t: number) => (t === startTime ? 0 : t === endTime ? 5 : 5) },
@@ -52,8 +70,10 @@ describe('VolumeProfile primitive', () => {
     const { result, t0 } = makeResult();
     const total = new VolumeProfile(result, { displayMode: 'total', showPoc: false, showValueArea: false, highlightValueArea: false });
     const split = new VolumeProfile(result, { displayMode: 'buySell', showPoc: false, showValueArea: false, highlightValueArea: false });
-    const a = recorder(); total.draw(a.ctx, makeRc(t0, t0 + 1800));
-    const c = recorder(); split.draw(c.ctx, makeRc(t0, t0 + 1800));
+    const a = recorder();
+    total.draw(a.ctx, makeRc(t0, t0 + 1800));
+    const c = recorder();
+    split.draw(c.ctx, makeRc(t0, t0 + 1800));
     expect(c.calls.fillRect).toBeGreaterThan(a.calls.fillRect); // split adds a second segment per row
   });
 

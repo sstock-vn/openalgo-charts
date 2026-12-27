@@ -13,19 +13,26 @@ import { el, flush, makeGrid, walk } from './widget-grid-harness';
 
 beforeAll(ensureWindowGlobal);
 
-const ids = (grid: ChartGrid): string[] => grid.cells().map(c => c.id);
-const symbols = (grid: ChartGrid): string[] => grid.cells().map(c => c.widget.symbol());
-const groupOf = (grid: ChartGrid): Array<string | null> => grid.cells().map(c => c.linkGroup);
+const ids = (grid: ChartGrid): string[] => grid.cells().map((c) => c.id);
+const symbols = (grid: ChartGrid): string[] => grid.cells().map((c) => c.widget.symbol());
+const groupOf = (grid: ChartGrid): Array<string | null> => grid.cells().map((c) => c.linkGroup);
 
 /** A trend line from the lowest low to the highest high of what the chart shows. */
 function trend(cell: ChartGridCell): Drawing {
   const bars = cell.widget.series.getData() as Array<{ time: number; low: number; high: number }>;
   const low = bars.reduce((a, b) => (b.low < a.low ? b : a));
   const high = bars.reduce((a, b) => (b.high > a.high ? b : a));
-  return cell.widget.draw.add({ tool: 'trend-line', paneIndex: 0, style: {},
-    points: [{ time: low.time, price: low.low }, { time: high.time, price: high.high }] });
+  return cell.widget.draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: low.time, price: low.low },
+      { time: high.time, price: high.high },
+    ],
+  });
 }
-const lines = (cell: ChartGridCell): number => cell.widget.draw.drawings().filter(d => d.tool === 'trend-line').length;
+const lines = (cell: ChartGridCell): number => cell.widget.draw.drawings().filter((d) => d.tool === 'trend-line').length;
 
 describe('chart grid link groups', () => {
   it('starts with one group holding every chart and saves the desk as it did before groups', () => {
@@ -36,11 +43,11 @@ describe('chart grid link groups', () => {
     expect(groupOf(grid)).toEqual(['a', 'a', 'a', 'a']);
     const payload = grid.getWorkspace();
     expect(Object.keys(payload.sync).sort()).toEqual(['appearance', 'crosshair', 'interval', 'symbol', 'viewport']);
-    expect(payload.panes.some(p => 'linkGroup' in p)).toBe(false);
+    expect(payload.panes.some((p) => 'linkGroup' in p)).toBe(false);
     // No marks and no layer over the grid until groups are used.
     expect(root.querySelectorAll('.oac-grid__mark')).toHaveLength(0);
     expect(root.querySelectorAll('.oac-grid__overlay')).toHaveLength(0);
-    expect(grid.cells().map(c => el(c.element).getAttribute('aria-label'))).toEqual(['Chart 1', 'Chart 2', 'Chart 3', 'Chart 4']);
+    expect(grid.cells().map((c) => el(c.element).getAttribute('aria-label'))).toEqual(['Chart 1', 'Chart 2', 'Chart 3', 'Chart 4']);
   });
 
   it('links each group on its own channels, with nothing crossing between groups', () => {
@@ -54,9 +61,12 @@ describe('chart grid link groups', () => {
     c.widget.setSymbol('TCS');
     expect(symbols(grid)).toEqual(['INFY', 'INFY', 'TCS', 'TCS']);
     d.widget.setInterval('5m');
-    expect(grid.cells().map(x => x.widget.interval())).toEqual(['1m', '1m', '5m', '5m']);
+    expect(grid.cells().map((x) => x.widget.interval())).toEqual(['1m', '1m', '5m', '5m']);
     expect(b.linkGroup).toBe('a');
-    expect(grid.linkGroups().map(g => [g.id, g.name, g.cells.length])).toEqual([['a', 'Group A', 2], [second, 'Majors', 2]]);
+    expect(grid.linkGroups().map((g) => [g.id, g.name, g.cells.length])).toEqual([
+      ['a', 'Group A', 2],
+      [second, 'Majors', 2],
+    ]);
   });
 
   it('brings a chart that joins a group onto what the group links, and leaves an unlinked chart alone', () => {
@@ -82,7 +92,7 @@ describe('chart grid link groups', () => {
     // Everyone leaves; the group is gone, and a chart that starts a group with its letter keeps its own instrument.
     grid.setLinkGroup(a.id, null);
     grid.setLinkGroup(b.id, null);
-    expect(grid.linkGroups().map(g => g.id)).toEqual(['a']);
+    expect(grid.linkGroups().map((g) => g.id)).toEqual(['a']);
     c.widget.setSymbol('TWO');
     const again = grid.addLinkGroup(c.id, { links: { symbol: true } })!;
     grid.setLinkGroup(b.id, again);
@@ -92,13 +102,18 @@ describe('chart grid link groups', () => {
   it('keeps a group letter when an earlier group empties, and gives no more than sixteen', () => {
     const { grid } = makeGrid({ preset: '4x4' });
     const cells = grid.cells();
-    const made = cells.slice(1).map(c => grid.addLinkGroup(c.id));
-    expect(made.every(id => id !== null)).toBe(true);
-    expect(grid.linkGroups().map(g => g.letter).join('')).toBe('ABCDEFGHIJKLMNOP');
+    const made = cells.slice(1).map((c) => grid.addLinkGroup(c.id));
+    expect(made.every((id) => id !== null)).toBe(true);
+    expect(
+      grid
+        .linkGroups()
+        .map((g) => g.letter)
+        .join(''),
+    ).toBe('ABCDEFGHIJKLMNOP');
     expect(grid.addLinkGroup(cells[0].id)).toBeNull();
     grid.setLinkGroup(cells[1].id, 'a');
-    expect(grid.linkGroups().some(g => g.letter === 'B')).toBe(false);
-    expect(grid.linkGroups().find(g => g.cells.includes(cells[2].id))?.letter).toBe('C');
+    expect(grid.linkGroups().some((g) => g.letter === 'B')).toBe(false);
+    expect(grid.linkGroups().find((g) => g.cells.includes(cells[2].id))?.letter).toBe('C');
   });
 
   it('keeps each group letter through a save and a restore, the letters an emptied group left free included', () => {
@@ -107,10 +122,13 @@ describe('chart grid link groups', () => {
     grid.addLinkGroup(b.id);
     grid.addLinkGroup(c.id);
     grid.setLinkGroup(a.id, grid.linkGroups()[1].id);
-    expect(grid.linkGroups().map(g => g.letter)).toEqual(['B', 'C']);
+    expect(grid.linkGroups().map((g) => g.letter)).toEqual(['B', 'C']);
     const payload = parseWorkspacePayload(JSON.stringify(grid.getWorkspace()));
     expect(grid.applyWorkspace(payload)).toEqual({ applied: true });
-    expect(grid.linkGroups().map(g => [g.id, g.letter])).toEqual([['b', 'B'], ['c', 'C']]);
+    expect(grid.linkGroups().map((g) => [g.id, g.letter])).toEqual([
+      ['b', 'B'],
+      ['c', 'C'],
+    ]);
     // A group made after the restore takes the first letter still free.
     expect(grid.addLinkGroup(grid.cells()[2].id)).toBe('a');
   });
@@ -121,13 +139,13 @@ describe('chart grid link groups', () => {
     const second = grid.addLinkGroup(b.id)!;
     grid.setActive(a.id);
     grid.setLinks({ symbol: true });
-    expect(grid.linkGroups().map(g => g.links.symbol)).toEqual([true, false]);
+    expect(grid.linkGroups().map((g) => g.links.symbol)).toEqual([true, false]);
     expect(grid.linkOptions().symbol).toBe(true);
     grid.setLinkGroup(c.id, null);
     grid.setActive(c.id);
     expect(grid.linkOptions()).toMatchObject({ crosshair: false, viewport: false, symbol: false });
     grid.setLinks({ interval: true });
-    expect(grid.linkGroups().map(g => g.links.interval)).toEqual([true, true]);
+    expect(grid.linkGroups().map((g) => g.links.interval)).toEqual([true, true]);
     expect(grid.setGroupLinks('zz', { symbol: true })).toBe(false);
     expect(grid.setGroupLinks(second, { crosshair: false })).toBe(true);
   });
@@ -135,7 +153,7 @@ describe('chart grid link groups', () => {
   it('says so when links, groups or the active chart group change', () => {
     const { grid } = makeGrid({ preset: '1x2' });
     const seen: boolean[] = [];
-    grid.on('links', o => seen.push(o.symbol));
+    grid.on('links', (o) => seen.push(o.symbol));
     const [a, b] = grid.cells();
     grid.addLinkGroup(b.id, { links: { symbol: true } });
     grid.setActive(b.id);
@@ -154,11 +172,13 @@ describe('chart grid link groups', () => {
     expect(grid.renameLinkGroup('zz', 'Banks')).toBe(false);
     expect(grid.renameLinkGroup(second, '  Banks ')).toBe(true);
     const marks = root.querySelectorAll('.oac-grid__mark');
-    expect(marks.map(m => m.getAttribute('aria-label'))).toEqual(['Linked in Group A', 'Linked in Banks', 'Not linked']);
-    expect(marks.map(m => m.querySelector('.oac-grid__chip')?.textContent)).toEqual(['A', 'B', '']);
-    expect(marks.map(m => m.dataset.group)).toEqual(['A', 'B', undefined]);
-    expect([a, b, c].map(x => el(x.element).getAttribute('aria-label'))).toEqual([
-      'Chart 1, linked in Group A', 'Chart 2, linked in Banks', 'Chart 3, not linked',
+    expect(marks.map((m) => m.getAttribute('aria-label'))).toEqual(['Linked in Group A', 'Linked in Banks', 'Not linked']);
+    expect(marks.map((m) => m.querySelector('.oac-grid__chip')?.textContent)).toEqual(['A', 'B', '']);
+    expect(marks.map((m) => m.dataset.group)).toEqual(['A', 'B', undefined]);
+    expect([a, b, c].map((x) => el(x.element).getAttribute('aria-label'))).toEqual([
+      'Chart 1, linked in Group A',
+      'Chart 2, linked in Banks',
+      'Chart 3, not linked',
     ]);
     // The mark sits at the start of the chart's own bar and opens the link menu there.
     expect(el(b.widget.root).querySelector('.oac-topbar')?.firstElementChild).toBe(marks[1]);
@@ -184,12 +204,12 @@ describe('chart grid chart type linking', () => {
     grid.setLinkGroup(c.id, null);
     for (const x of grid.cells()) x.widget.history.clear();
     a.widget.setChartType('line');
-    expect(grid.cells().map(x => x.widget.chartType())).toEqual(['line', 'line', 'candlestick']);
+    expect(grid.cells().map((x) => x.widget.chartType())).toEqual(['line', 'line', 'candlestick']);
     // The follower's timeline did not take the leader's step.
     expect(b.widget.history.canUndo()).toBe(false);
     a.widget.history.undo();
     await flush();
-    expect(grid.cells().map(x => x.widget.chartType())).toEqual(['candlestick', 'candlestick', 'candlestick']);
+    expect(grid.cells().map((x) => x.widget.chartType())).toEqual(['candlestick', 'candlestick', 'candlestick']);
   });
 
   it('adopts the active chart type when the channel is switched on, and saves the switch', () => {
@@ -281,16 +301,29 @@ describe('chart grid saved link groups', () => {
     expect(payload.sync.groups).toEqual([
       { id: 'a', name: 'Group A', crosshair: true, viewport: false, symbol: true, interval: false, appearance: false },
       // A new group starts on the grid's channels, with its own over them.
-      { id: 'b', name: 'Banks', crosshair: true, viewport: false, symbol: true, interval: false, appearance: false, chartType: true, drawings: true, whenMissing: 'hide' },
+      {
+        id: 'b',
+        name: 'Banks',
+        crosshair: true,
+        viewport: false,
+        symbol: true,
+        interval: false,
+        appearance: false,
+        chartType: true,
+        drawings: true,
+        whenMissing: 'hide',
+      },
     ]);
-    expect(payload.panes.map(p => p.linkGroup)).toEqual(['a', 'a', 'b', 'b']);
+    expect(payload.panes.map((p) => p.linkGroup)).toEqual(['a', 'a', 'b', 'b']);
     // Charts in two groups on two instruments: an older reader applying these to the whole desk changes nothing.
     expect(payload.sync).toMatchObject({ crosshair: false, viewport: false, symbol: false, interval: false, appearance: false });
     const { grid: target } = makeGrid();
     expect(target.applyWorkspace(payload)).toEqual({ applied: true });
     expect(symbols(target)).toEqual(['AAA', 'AAA', 'HDFC', 'HDFC']);
-    expect(target.linkGroups().map(g => [g.id, g.name, g.cells.length, g.links.symbol, g.links.chartType, g.links.whenMissing]))
-      .toEqual([['a', 'Group A', 2, true, false, 'nearest'], ['b', 'Banks', 2, true, true, 'hide']]);
+    expect(target.linkGroups().map((g) => [g.id, g.name, g.cells.length, g.links.symbol, g.links.chartType, g.links.whenMissing])).toEqual([
+      ['a', 'Group A', 2, true, false, 'nearest'],
+      ['b', 'Banks', 2, true, true, 'hide'],
+    ]);
     target.cells()[3].widget.setSymbol('ICICI');
     expect(symbols(target)).toEqual(['AAA', 'AAA', 'ICICI', 'ICICI']);
     const again = parseWorkspacePayload(JSON.stringify(target.getWorkspace()));
@@ -331,30 +364,30 @@ describe('chart grid saved link groups', () => {
     const { grid: source } = makeGrid({ preset: '1x3', links: { symbol: true } });
     source.addLinkGroup(source.cells()[2].id);
     const payload = parseWorkspacePayload(JSON.stringify(source.getWorkspace()));
-    expect(payload.sync.groups?.map(g => g.name)).toEqual(['Group A', 'Group B']);
+    expect(payload.sync.groups?.map((g) => g.name)).toEqual(['Group A', 'Group B']);
     const { grid, root } = makeGrid();
     expect(grid.applyWorkspace(payload)).toEqual({ applied: true });
-    expect(grid.linkGroups().map(g => g.name)).toEqual(['Group A', 'Group B']);
+    expect(grid.linkGroups().map((g) => g.name)).toEqual(['Group A', 'Group B']);
     expect(root.querySelectorAll('.oac-grid__mark')).toHaveLength(3);
     grid.setLinkGroup(grid.cells()[2].id, 'a');
     expect(root.querySelectorAll('.oac-grid__mark')).toHaveLength(0);
     const sync = grid.getWorkspace().sync;
     expect(sync.groups).toBeUndefined();
     expect(sync).toMatchObject({ symbol: true });
-    expect(grid.getWorkspace().panes.some(p => 'linkGroup' in p)).toBe(false);
+    expect(grid.getWorkspace().panes.some((p) => 'linkGroup' in p)).toBe(false);
     // A name the user gave is kept, and so is a default name read in another language.
     const named = JSON.parse(JSON.stringify(payload)) as WorkspacePayload;
     named.sync.groups![1].name = 'Banks';
     const { grid: other } = makeGrid({ translate: (key, fallback) => (key === 'Group {letter}' ? 'Gruppe {letter}' : fallback) });
     other.applyWorkspace(named);
-    expect(other.linkGroups().map(g => g.name)).toEqual(['Group A', 'Banks']);
+    expect(other.linkGroups().map((g) => g.name)).toEqual(['Group A', 'Banks']);
   });
 
   it('keeps an unlinked chart unlinked through a save and a restore', () => {
     const { grid } = makeGrid({ preset: '1x3', links: { symbol: true } });
     grid.setLinkGroup(grid.cells()[2].id, null);
     const payload = parseWorkspacePayload(JSON.stringify(grid.getWorkspace()));
-    expect(payload.panes.map(p => p.linkGroup ?? null)).toEqual(['a', 'a', null]);
+    expect(payload.panes.map((p) => p.linkGroup ?? null)).toEqual(['a', 'a', null]);
     const { grid: target } = makeGrid();
     target.applyWorkspace(payload);
     expect(groupOf(target)).toEqual(['a', 'a', null]);

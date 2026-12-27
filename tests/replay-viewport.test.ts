@@ -38,8 +38,14 @@ function manualChart(): { chart: Chart; flush: () => number } {
     pixelRatio: () => 1,
     shortcuts: false,
     raf: {
-      schedule: (cb: () => void) => { const h = next++; pending.set(h, cb); return h; },
-      cancel: (h: number) => { pending.delete(h); },
+      schedule: (cb: () => void) => {
+        const h = next++;
+        pending.set(h, cb);
+        return h;
+      },
+      cancel: (h: number) => {
+        pending.delete(h);
+      },
     },
   });
   chart.applySize(800, 600);
@@ -55,7 +61,11 @@ function manualChart(): { chart: Chart; flush: () => number } {
 const bars = (n: number): Bar[] =>
   Array.from({ length: n }, (_, i) => ({
     time: 1735689600 + i * 60,
-    open: 100 + i, high: 101 + i, low: 99 + i, close: 100.5 + i, volume: 1000 + i,
+    open: 100 + i,
+    high: 101 + i,
+    low: 99 + i,
+    close: 100.5 + i,
+    volume: 1000 + i,
   }));
 
 const TOTAL = 375;

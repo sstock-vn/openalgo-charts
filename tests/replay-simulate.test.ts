@@ -20,7 +20,9 @@ const FIVE = 5 * MIN;
 function stubSeries(initial: readonly Bar[] = []): SeriesApi {
   let data: Bar[] = [...initial];
   return {
-    setData: (b: readonly Bar[]) => { data = [...b]; },
+    setData: (b: readonly Bar[]) => {
+      data = [...b];
+    },
     prependData: () => {},
     update: () => {},
     getData: () => data,
@@ -57,7 +59,9 @@ function formation(bars: Bar[], index: number, steps: number, extra: Record<stri
       simulated.push(r.state().simulated);
       expect(r.state().bar).toEqual(shown[s]);
     }
-  } finally { r.stop(); }
+  } finally {
+    r.stop();
+  }
   return { shown, simulated };
 }
 
@@ -85,7 +89,10 @@ describe('a bar without finer data forms over simulated steps', () => {
   it('keeps the open, widens only toward the real extremes and never passes them', () => {
     // A seeded walk of real-looking bars: every forming step of every bar.
     let seed = 7;
-    const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const rnd = (): number => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
     const bars: Bar[] = [];
     let c = 1000;
     for (let i = 0; i < 60; i++) {
@@ -123,7 +130,10 @@ describe('a bar without finer data forms over simulated steps', () => {
   });
 
   it('shows the open interest known before the bar until the bar closes', () => {
-    const withOi = [{ ...first, oi: 900 }, { ...up, oi: 950 }];
+    const withOi = [
+      { ...first, oi: 900 },
+      { ...up, oi: 950 },
+    ];
     const { shown } = formation(withOi, 1, 4);
     expect(shown.slice(0, 3).map((b) => b.oi)).toEqual([900, 900, 900]);
     expect(shown[3].oi).toBe(950);
@@ -145,7 +155,9 @@ describe('a bar without finer data forms over simulated steps', () => {
       for (let i = 0; i < 4; i++) r.step();
       r.step();
       expect(r.state()).toMatchObject({ index: 2, subIndex: 0, subSteps: 3, simulated: true });
-    } finally { r.stop(); }
+    } finally {
+      r.stop();
+    }
   });
 
   it('is off by default: a bar without finer data takes one step', () => {
@@ -155,43 +167,49 @@ describe('a bar without finer data forms over simulated steps', () => {
       r.step();
       expect(r.state()).toMatchObject({ index: 1, subIndex: 0, subSteps: 1, simulated: false });
       expect(series.getData()[1]).toEqual(up);
-    } finally { r.stop(); }
+    } finally {
+      r.stop();
+    }
   });
 
   it('refuses a step count it cannot use', () => {
     for (const steps of [1, 2.5, 241, Number.NaN]) {
-      expect(() => new ReplayController(host(), { series: stubSeries([first, up]), bars: [first, up], simulate: { steps } }))
-        .toThrow(/simulate.steps/);
+      expect(() => new ReplayController(host(), { series: stubSeries([first, up]), bars: [first, up], simulate: { steps } })).toThrow(
+        /simulate.steps/,
+      );
     }
   });
 });
 
 describe('simulated steps on the availability clock', () => {
-  const end = (seconds: number) => (b: Bar): number => b.time + seconds;
+  const end =
+    (seconds: number) =>
+    (b: Bar): number =>
+      b.time + seconds;
 
   it('places each step at an even share of the candle and closes at its end', () => {
     const bars = [first, up];
     const series = stubSeries(bars);
-    const r = new ReplayController(host(), { series, bars, timing: { barEndTime: end(FIVE) }, simulate: { steps: 4 },
-      startTime: T0 + FIVE });
+    const r = new ReplayController(host(), { series, bars, timing: { barEndTime: end(FIVE) }, simulate: { steps: 4 }, startTime: T0 + FIVE });
     try {
-      expect(r.timePoints()).toEqual([
-        T0 + 75, T0 + 150, T0 + 225, T0 + FIVE,
-        up.time + 75, up.time + 150, up.time + 225, up.time + FIVE,
-      ]);
+      expect(r.timePoints()).toEqual([T0 + 75, T0 + 150, T0 + 225, T0 + FIVE, up.time + 75, up.time + 150, up.time + 225, up.time + FIVE]);
       r.seekTime(up.time + 160);
       expect(r.state()).toMatchObject({ index: 1, subIndex: 1, subSteps: 4, simulated: true });
       expect(series.getData()[1]).toEqual(simulatedForming(up, 1, 4, undefined));
       expect(series.getData()[1].open).toBe(up.open);
       r.seekTime(up.time + FIVE);
       expect(series.getData()[1]).toEqual(up);
-    } finally { r.stop(); }
+    } finally {
+      r.stop();
+    }
   });
 
   it('simulates a daily candle whose hourly bars open after the candle does', () => {
     // A daily candle stamped at midnight over a session that opens at 09:15: the
     // hourly bars leave no forming prefix, so the candle used to land whole.
-    const HOUR = 3600, OPEN = 9 * HOUR + 15 * MIN, CLOSE = 15 * HOUR + 30 * MIN;
+    const HOUR = 3600,
+      OPEN = 9 * HOUR + 15 * MIN,
+      CLOSE = 15 * HOUR + 30 * MIN;
     const day0: Bar = { time: T0, open: 99, high: 101, low: 98, close: 100, volume: 800 };
     const day1: Bar = { time: T0 + 86400, open: 100, high: 110, low: 98, close: 108, volume: 1000 };
     const hours: Bar[] = [];
@@ -201,27 +219,42 @@ describe('simulated steps on the availability clock', () => {
     }
     const bars = [day0, day1];
     const series = stubSeries(bars);
-    const r = new ReplayController(host(), { series, bars, subBars: hours, simulate: { steps: 7 },
+    const r = new ReplayController(host(), {
+      series,
+      bars,
+      subBars: hours,
+      simulate: { steps: 7 },
       timing: { barEndTime: (b) => b.time + CLOSE, subBarEndTime: (b) => b.time + HOUR },
-      startTime: day0.time + CLOSE });
+      startTime: day0.time + CLOSE,
+    });
     try {
       r.step();
       expect(r.state()).toMatchObject({ index: 1, subIndex: 0, subSteps: 7, simulated: true });
       expect(series.getData()[1].open).toBe(day1.open);
       for (let i = 0; i < 6; i++) r.step();
       expect(series.getData()[1]).toEqual(day1);
-    } finally { r.stop(); }
+    } finally {
+      r.stop();
+    }
   });
 
   it('keeps a real finer prefix rather than simulating a partly covered candle', () => {
     const bars = [first, up];
     const series = stubSeries(bars);
     const sub: Bar = { time: up.time, open: 100, high: 101, low: 99, close: 100.5, volume: 100 };
-    const r = new ReplayController(host(), { series, bars, timing: { barEndTime: end(FIVE), subBarEndTime: end(MIN) },
-      subBars: [sub], simulate: { steps: 4 }, startTime: up.time + MIN });
+    const r = new ReplayController(host(), {
+      series,
+      bars,
+      timing: { barEndTime: end(FIVE), subBarEndTime: end(MIN) },
+      subBars: [sub],
+      simulate: { steps: 4 },
+      startTime: up.time + MIN,
+    });
     try {
       expect(r.state()).toMatchObject({ index: 1, simulated: false });
       expect(series.getData()[1].close).toBe(100.5);
-    } finally { r.stop(); }
+    } finally {
+      r.stop();
+    }
   });
 });

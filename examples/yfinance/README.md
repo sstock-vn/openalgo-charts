@@ -115,7 +115,7 @@ unsupported during replay. The demo calendars do not include exchange holidays.
 
 ```bash
 # 1. Build the library bundles (from the package root): the demo imports /dist
-npm run build
+bun run build
 
 # 2. Install the one Python dependency and start the demo server
 cd examples/yfinance
@@ -378,8 +378,8 @@ examples/yfinance/
     workspaces.js     named-layout dialog, startup selection, autosave and portable files
     grid.js           the grid view's start-up: the library's grid bar (layouts, maximize, link groups, capture, saved desks), the bar under the charts, import and export, panels
     grid-view.js      the grid view's feed adapter, layout hand-off and document helpers
-  tests/              vitest specs for the modules that can run without a browser
-  vitest.config.ts    the config those specs run under (see Tests)
+  tests/              bun test specs for the modules that can run without a browser
+  tsconfig.json       maps the /dist/ URLs those specs import onto the built files (see Tests)
 ```
 
 Shared mutable state (the chart, the loaded bars, the orders, the replay, the
@@ -951,14 +951,15 @@ wait for its confirmation when saving before leaving with autosave disabled.
 
 ## Tests
 
-The repository's vitest config collects `tests/**` only, so the demo carries
-its own. From the package root:
+The demo's modules import the library by its `/dist/` URLs, which the
+`tsconfig.json` here maps onto the built files, so its tests run from this
+folder and need a build first. From the package root:
 
 ```bash
-npm run test:demo                                             # the modules (also part of npm run verify)
+bun run test:demo                                             # the modules (also part of bun run verify)
 python examples/yfinance/server.py --self-test                # the server
-npx playwright test --project=yfinance-demo                   # desktop page against the fixture server
-npx playwright test tests/e2e/yfinance-mobile.spec.ts         # compact touch flow in all configured browsers
+bun run playwright test --project=yfinance-demo                # desktop page against the fixture server
+bun run playwright test tests/e2e/yfinance-mobile.spec.ts      # compact touch flow in all configured browsers
 ```
 
 The specs cover what runs without a browser: every module evaluates outside a

@@ -17,9 +17,7 @@
 // Runtime and types both come from the package entry: the registry is one Map
 // the chart reads, and a second copy inlined here would be empty.
 import { getIndicator, plotStyleKeys } from '@sstock/charts';
-import type {
-  IndicatorApi, IPrimitive, PriceScale, PriceScaleId, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder,
-} from '@sstock/charts';
+import type { IndicatorApi, IPrimitive, PriceScale, PriceScaleId, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '@sstock/charts';
 import type { DrawingChartHost } from './controller-types';
 
 /** Where a study's price input is picked and anchored: a pane, and a scale on it. */
@@ -49,10 +47,17 @@ export interface InputAnchorStep {
   redo(): boolean;
 }
 
-interface Point { time: number; price: number }
+interface Point {
+  time: number;
+  price: number;
+}
 
 /** The two settings one anchor writes, on the study that holds them. */
-interface Pair { readonly studyId: string; readonly priceKey: string; readonly timeKey: string }
+interface Pair {
+  readonly studyId: string;
+  readonly priceKey: string;
+  readonly timeKey: string;
+}
 
 const samePoint = (a: Point, b: Point): boolean => Object.is(a.time, b.time) && Object.is(a.price, b.price);
 const finitePoint = (p: Point): boolean => Number.isFinite(p.time) && Number.isFinite(p.price);
@@ -71,8 +76,12 @@ const PREFIX = 'input-anchor:';
  */
 export function studyInputTarget(chart: { panes?(): readonly unknown[] }, study: IndicatorApi, key: string): StudyInputTarget | null {
   let descriptor;
-  try { descriptor = getIndicator(study.indicatorId); } catch { return null; }
-  const input = descriptor.inputs.find(item => item.key === key);
+  try {
+    descriptor = getIndicator(study.indicatorId);
+  } catch {
+    return null;
+  }
+  const input = descriptor.inputs.find((item) => item.key === key);
   if (input?.type !== 'price') return null;
   const explicit = typeof input.pick === 'object' && input.pick !== null ? input.pick : {};
   if (explicit.paneIndex !== undefined && explicit.priceScaleId !== undefined) {
@@ -81,11 +90,17 @@ export function studyInputTarget(chart: { panes?(): readonly unknown[] }, study:
   const panes = (chart.panes?.() ?? []) as readonly TargetPane[];
   const targets = new Map<string, StudyInputTarget>();
   for (const plot of descriptor.plots) {
-    const series = study.series(plot.key), priceScaleId = study.plotPriceScaleId(plot.key);
+    const series = study.series(plot.key),
+      priceScaleId = study.plotPriceScaleId(plot.key);
     if (!series || priceScaleId === null) continue;
-    const scale = series.priceScale(), paneIndex = panes.findIndex(pane => pane.scales().includes(scale));
-    if (paneIndex < 0 || (explicit.paneIndex !== undefined && explicit.paneIndex !== paneIndex)
-      || (explicit.priceScaleId !== undefined && explicit.priceScaleId !== priceScaleId)) continue;
+    const scale = series.priceScale(),
+      paneIndex = panes.findIndex((pane) => pane.scales().includes(scale));
+    if (
+      paneIndex < 0 ||
+      (explicit.paneIndex !== undefined && explicit.paneIndex !== paneIndex) ||
+      (explicit.priceScaleId !== undefined && explicit.priceScaleId !== priceScaleId)
+    )
+      continue;
     targets.set(`${paneIndex}:${priceScaleId}`, { paneIndex, priceScaleId });
   }
   return targets.size === 1 ? [...targets.values()][0]! : null;
@@ -109,12 +124,24 @@ class AnchorHandle implements IPrimitive {
     private readonly _live: () => boolean,
   ) {}
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'top'; }
-  public autoscaleInfo(): null { return null; }
-  public update(): void { this._host?.requestUpdate(); }
-  public scale(): PriceScale | null { return this._scale(this.target); }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'top';
+  }
+  public autoscaleInfo(): null {
+    return null;
+  }
+  public update(): void {
+    this._host?.requestUpdate();
+  }
+  public scale(): PriceScale | null {
+    return this._scale(this.target);
+  }
 
   /** Plot-relative media px of the point, or null when it has no place there. */
   private _at(rc: PrimitiveRenderContext): { x: number; y: number } | null {
@@ -131,7 +158,10 @@ class AnchorHandle implements IPrimitive {
     const { dpr } = rc;
     const active = this.editable && (rc.hoverId === this.id || rc.dragId === this.id);
     const color = this.color ?? rc.theme.crosshair;
-    const x = at.x * dpr, y = at.y * dpr, w = rc.plotWidth * dpr, h = rc.plotHeight * dpr;
+    const x = at.x * dpr,
+      y = at.y * dpr,
+      w = rc.plotWidth * dpr,
+      h = rc.plotHeight * dpr;
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, Math.round(w), Math.round(h));
@@ -139,14 +169,17 @@ class AnchorHandle implements IPrimitive {
     if (active) {
       // Both halves of the point named while it is in hand: the bar it is
       // on and the price it reads, which is what a drag changes together.
-      const px = Math.round(x) + 0.5, py = Math.round(y) + 0.5;
+      const px = Math.round(x) + 0.5,
+        py = Math.round(y) + 0.5;
       ctx.globalAlpha = 0.6;
       ctx.strokeStyle = color;
       ctx.lineWidth = Math.max(1, Math.round(dpr));
       ctx.setLineDash([4 * dpr, 4 * dpr]);
       ctx.beginPath();
-      ctx.moveTo(px, 0); ctx.lineTo(px, h);
-      ctx.moveTo(0, py); ctx.lineTo(w, py);
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, h);
+      ctx.moveTo(0, py);
+      ctx.lineTo(w, py);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
@@ -175,8 +208,15 @@ class AnchorHandle implements IPrimitive {
     const distance = Math.hypot(x - at.x, y - at.y);
     if (distance > HIT_RADIUS) return null;
     const scale = this.scale();
-    return { externalId: this.id, zOrder: 'top', distance, cursor: 'move', draggable: true, cancelOnEscape: true,
-      ...(scale === null ? {} : { priceScale: scale }) };
+    return {
+      externalId: this.id,
+      zOrder: 'top',
+      distance,
+      cursor: 'move',
+      draggable: true,
+      cancelOnEscape: true,
+      ...(scale === null ? {} : { priceScale: scale }),
+    };
   }
 }
 
@@ -204,17 +244,31 @@ export class InputAnchors {
     private readonly _chart: InputAnchorHost,
     private readonly _hooks: { record(step: InputAnchorStep, outside: boolean): void; placing(): boolean },
   ) {
-    const on = (event: string, handler: (payload: unknown) => void): void => { this._off.push(_chart.on(event, handler)); };
+    const on = (event: string, handler: (payload: unknown) => void): void => {
+      this._off.push(_chart.on(event, handler));
+    };
     for (const event of ['objects:change', 'indicatorRemoved', 'paneMoved', 'paneRemoved']) on(event, () => this._sync());
-    on('drag:start', p => this._onDragStart(p as { id?: unknown }));
-    on('drag', p => this._onDrag(p as { id?: unknown; time?: unknown; price?: unknown }));
-    on('drag:end', p => this._onDragEnd(p as { id?: unknown; time?: unknown; price?: unknown }));
-    on('drag:cancel', p => { if (this._drag?.handle.id === (p as { id?: unknown }).id) this._cancelDrag(); });
+    on('drag:start', (p) => this._onDragStart(p as { id?: unknown }));
+    on('drag', (p) => this._onDrag(p as { id?: unknown; time?: unknown; price?: unknown }));
+    on('drag:end', (p) => this._onDragEnd(p as { id?: unknown; time?: unknown; price?: unknown }));
+    on('drag:cancel', (p) => {
+      if (this._drag?.handle.id === (p as { id?: unknown }).id) this._cancelDrag();
+    });
     // A tool chosen or a pick started takes the next press, and a new context
     // is a different chart: none of them may inherit a drag in hand.
-    on('draw:tool', () => { this._cancelDrag(); this._refresh(); });
-    on('pick:start', () => { this._picking = true; this._cancelDrag(); this._refresh(); });
-    on('pick:end', () => { this._picking = false; this._refresh(); });
+    on('draw:tool', () => {
+      this._cancelDrag();
+      this._refresh();
+    });
+    on('pick:start', () => {
+      this._picking = true;
+      this._cancelDrag();
+      this._refresh();
+    });
+    on('pick:end', () => {
+      this._picking = false;
+      this._refresh();
+    });
     on('data:context', () => this._cancelDrag());
     on('destroy', () => this.destroy());
     this._sync();
@@ -233,13 +287,12 @@ export class InputAnchors {
   private _live = (): boolean => !this._picking && !this._hooks.placing();
 
   private _study(id: string): IndicatorApi | undefined {
-    return this._chart.indicators?.().find(study => study.id === id);
+    return this._chart.indicators?.().find((study) => study.id === id);
   }
 
   private _scaleOf = (target: StudyInputTarget): PriceScale | null => {
     const pane = (this._chart.panes?.() ?? [])[target.paneIndex] as TargetPane | undefined;
-    return pane && Object.prototype.hasOwnProperty.call(pane.scaleStates(), target.priceScaleId)
-      ? pane.scaleFor(target.priceScaleId) : null;
+    return pane && Object.prototype.hasOwnProperty.call(pane.scaleStates(), target.priceScaleId) ? pane.scaleFor(target.priceScaleId) : null;
   };
 
   /** Add, move and retire handles to match the studies on the chart now. */
@@ -249,7 +302,11 @@ export class InputAnchors {
     const watched = new Set<string>();
     for (const study of this._chart.indicators?.() ?? []) {
       let descriptor;
-      try { descriptor = getIndicator(study.indicatorId); } catch { continue; }
+      try {
+        descriptor = getIndicator(study.indicatorId);
+      } catch {
+        continue;
+      }
       for (const input of descriptor.inputs) {
         if (input.type !== 'price' || input.anchor !== true || input.timeKey === undefined) continue;
         const id = `${PREFIX}${study.id}:${input.key}`;
@@ -310,7 +367,9 @@ export class InputAnchors {
     this._hooks.record({ undo: () => this._apply(pair, now, from), redo: () => this._apply(pair, from, now) }, true);
   }
 
-  private _refresh(): void { for (const handle of this._handles.values()) handle.update(); }
+  private _refresh(): void {
+    for (const handle of this._handles.values()) handle.update();
+  }
 
   private _handle(id: unknown): AnchorHandle | undefined {
     return typeof id === 'string' && id.startsWith(PREFIX) ? this._handles.get(id) : undefined;
@@ -329,7 +388,7 @@ export class InputAnchors {
     if (!study || !Number.isFinite(bar)) return null;
     const inputs = getIndicator(study.indicatorId).inputs;
     const bound = (key: string, value: number): number => {
-      const input = inputs.find(item => item.key === key) as { min?: number; max?: number } | undefined;
+      const input = inputs.find((item) => item.key === key) as { min?: number; max?: number } | undefined;
       return Math.min(input?.max ?? Infinity, Math.max(input?.min ?? -Infinity, value));
     };
     return { time: bound(handle.timeKey, bar), price: bound(handle.priceKey, price) };
@@ -345,7 +404,8 @@ export class InputAnchors {
   public move(studyId: string, key: string, time: number, price: number): boolean {
     const handle = this._handles.get(`${PREFIX}${studyId}:${key}`);
     if (handle === undefined || !handle.editable || this._drag?.handle === handle) return false;
-    const from = { time: handle.time, price: handle.price }, to = this._point(handle, time, price);
+    const from = { time: handle.time, price: handle.price },
+      to = this._point(handle, time, price);
     if (to === null || (to.time === from.time && to.price === from.price) || !this._apply(handle, from, to)) return false;
     this._hooks.record({ undo: () => this._apply(handle, to, from), redo: () => this._apply(handle, from, to) }, false);
     return true;
@@ -374,8 +434,7 @@ export class InputAnchors {
     const { handle, from } = drag;
     const to = this._point(handle, p.time, p.price);
     const study = this._study(handle.studyId);
-    if (to === null || study === undefined || (to.time === from.time && to.price === from.price)
-      || !this._apply(handle, from, to)) {
+    if (to === null || study === undefined || (to.time === from.time && to.price === from.price) || !this._apply(handle, from, to)) {
       this._sync();
       return;
     }
@@ -398,8 +457,11 @@ export class InputAnchors {
     const was = noted?.point;
     if (noted !== undefined && noted.study === study) noted.point = to;
     let written = false;
-    try { written = study.setSettings({ [pair.timeKey]: to.time, [pair.priceKey]: to.price }); }
-    catch { written = false; }
+    try {
+      written = study.setSettings({ [pair.timeKey]: to.time, [pair.priceKey]: to.price });
+    } catch {
+      written = false;
+    }
     if (!written && noted !== undefined && was !== undefined && noted.point === to) noted.point = was;
     return written;
   }

@@ -14,17 +14,28 @@ function mount(mode: 'linear' | 'logarithmic', type: 'candlestick' | 'histogram'
   vi.stubGlobal('window', {});
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   const series = chart.addSeries(type);
   if (type === 'histogram') series.setData(Array.from({ length: 40 }, (_, i) => ({ time: 1_700_000_000 + i * 60, value: 1000 + 100 * i })));
-  else series.setData(Array.from({ length: 40 }, (_, i) => {
-    const p = 100 + (100 * i) / 39;
-    // One print at zero, in view: a bad tick, or a feed's empty bar.
-    return { time: 1_700_000_000 + i * 60, open: p, high: p * 1.005, low: i === 20 ? 0 : p * 0.995, close: p };
-  }));
+  else
+    series.setData(
+      Array.from({ length: 40 }, (_, i) => {
+        const p = 100 + (100 * i) / 39;
+        // One print at zero, in view: a bad tick, or a feed's empty bar.
+        return { time: 1_700_000_000 + i * 60, open: p, high: p * 1.005, low: i === 20 ? 0 : p * 0.995, close: p };
+      }),
+    );
   chart.setPriceScaleOptions({ mode });
   return { chart, scale: chart.panes()[0]!.priceScale };
 }

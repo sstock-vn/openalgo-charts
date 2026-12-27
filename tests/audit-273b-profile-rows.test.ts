@@ -13,7 +13,7 @@ interface BoundedWorker {
   terminate(): Promise<number>;
 }
 type WorkerClass = new (url: URL, options: { resourceLimits: { maxOldGenerationSizeMb: number } }) => BoundedWorker;
-const { Worker } = await import('node:worker_threads' as string) as { Worker: WorkerClass };
+const { Worker } = (await import('node:worker_threads' as string)) as { Worker: WorkerClass };
 
 /**
  * A source module as a data URL a worker can import, its relative imports
@@ -21,10 +21,14 @@ const { Worker } = await import('node:worker_threads' as string) as { Worker: Wo
  * the Node that CI runs cannot do.
  */
 function moduleUrl(path: string): string {
-  const js = ts.transpileModule(SOURCES[path]!, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-  }).outputText.replace(/from '(\.[^']+)'/g, (_, spec: string) =>
-    `from ${JSON.stringify(moduleUrl(`..${new URL(`${spec}.ts`, `file:///${path.slice(3)}`).pathname}`))}`);
+  const js = ts
+    .transpileModule(SOURCES[path]!, {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    })
+    .outputText.replace(
+      /from '(\.[^']+)'/g,
+      (_, spec: string) => `from ${JSON.stringify(moduleUrl(`..${new URL(`${spec}.ts`, `file:///${path.slice(3)}`).pathname}`))}`,
+    );
   return `data:text/javascript,${encodeURIComponent(js)}`;
 }
 
@@ -43,10 +47,20 @@ function bounded(call: string): Promise<unknown> {
     const worker = new Worker(new URL(`data:text/javascript,${encodeURIComponent(source)}`), {
       resourceLimits: { maxOldGenerationSizeMb: 64 },
     });
-    const timer = setTimeout(() => { void worker.terminate(); reject(new Error(`${call} did not end`)); }, 8000);
-    worker.once('message', value => { clearTimeout(timer); void worker.terminate(); resolve(value); });
+    const timer = setTimeout(() => {
+      void worker.terminate();
+      reject(new Error(`${call} did not end`));
+    }, 8000);
+    worker.once('message', (value) => {
+      clearTimeout(timer);
+      void worker.terminate();
+      resolve(value);
+    });
     // The message alone: the stack names each module by its whole data URL.
-    worker.once('error', error => { clearTimeout(timer); reject(new Error(`${call}: ${error.message}`)); });
+    worker.once('error', (error) => {
+      clearTimeout(timer);
+      reject(new Error(`${call}: ${error.message}`));
+    });
   });
 }
 
@@ -61,14 +75,19 @@ describe('N07 follow-up: a step too fine to count rows in whole numbers', () => 
   }, 30_000);
 
   it('leaves a volume profile on such a step empty, as on any step the numbers cannot walk', async () => {
-    expect(await bounded('computeVolumeProfile([{ time: 0, open: 0.1, high: 0.1, low: 0.1, close: 0.1, volume: 5 }], 1e-17)'))
-      .toEqual({ buckets: [], poc: 0, vah: 0, val: 0, totalVolume: 0 });
+    expect(await bounded('computeVolumeProfile([{ time: 0, open: 0.1, high: 0.1, low: 0.1, close: 0.1, volume: 5 }], 1e-17)')).toEqual({
+      buckets: [],
+      poc: 0,
+      vah: 0,
+      val: 0,
+      totalVolume: 0,
+    });
   }, 30_000);
 
   it('keeps the rows of a fine step on a large price while each row index is exact', async () => {
     // Row 10^15, well inside 2^53: a micro-step on a price of a billion
     // still gives three rows, each above the last.
-    const rows = await bounded('priceBuckets(1e9, 1e9 + 2e-6, 1e-6)') as number[];
+    const rows = (await bounded('priceBuckets(1e9, 1e9 + 2e-6, 1e-6)')) as number[];
     expect(rows).toHaveLength(3);
     expect(rows[0]).toBe(1e9);
     expect(rows[1]! > rows[0]! && rows[2]! > rows[1]!).toBe(true);

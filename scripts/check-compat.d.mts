@@ -26,7 +26,11 @@ export interface CompatTier {
 
 export const KINDS: Readonly<Record<string, string>>;
 export function deprecations(text?: string): DeprecationRow[];
-export function comparePackages(oldDir: string, newDir: string, rows: readonly DeprecationRow[]): {
+export function comparePackages(
+  oldDir: string,
+  newDir: string,
+  rows: readonly DeprecationRow[],
+): {
   tiers: CompatTier[];
   findings: CompatFinding[];
 };

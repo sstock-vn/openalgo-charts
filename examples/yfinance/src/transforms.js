@@ -39,8 +39,13 @@ const ATR_MODES = ['atr', 'atrPercent'];
  * chosen and nothing stale beside it.
  */
 export function boxOptions(kind, { mode, size, atrPeriod = 14, reversal = 3, method }) {
-  return { mode, [SIZE_KEY[mode]]: size, ...(ATR_MODES.includes(mode) ? { atrPeriod } : {}),
-    ...(kind === 'point-figure' ? { reversal } : {}), method };
+  return {
+    mode,
+    [SIZE_KEY[mode]]: size,
+    ...(ATR_MODES.includes(mode) ? { atrPeriod } : {}),
+    ...(kind === 'point-figure' ? { reversal } : {}),
+    method,
+  };
 }
 
 /**
@@ -50,8 +55,13 @@ export function boxOptions(kind, { mode, size, atrPeriod = 14, reversal = 3, met
  */
 export function boxFields(kind, options = {}) {
   const mode = Object.hasOwn(SIZE_KEY, options.mode) ? options.mode : 'fixed';
-  return { mode, size: options[SIZE_KEY[mode]] ?? (mode === 'fixed' ? 0 : 1), atrPeriod: options.atrPeriod ?? 14,
-    reversal: options.reversal ?? 3, method: options.method ?? (kind === 'point-figure' ? 'hl' : 'close') };
+  return {
+    mode,
+    size: options[SIZE_KEY[mode]] ?? (mode === 'fixed' ? 0 : 1),
+    atrPeriod: options.atrPeriod ?? 14,
+    reversal: options.reversal ?? 3,
+    method: options.method ?? (kind === 'point-figure' ? 'hl' : 'close'),
+  };
 }
 
 /**
@@ -83,8 +93,8 @@ export function chartTypeSeries(sel, transforms = {}) {
   return { type: engine.getSeriesTransform(kind).renderer, transform: options ? { type: kind, options: { ...options } } : { type: kind } };
 }
 
-const sameOptions = (a, b) => a === b || (a !== null && b !== null && Object.keys(a).length === Object.keys(b).length
-  && Object.keys(a).every(key => a[key] === b[key]));
+const sameOptions = (a, b) =>
+  a === b || (a !== null && b !== null && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((key) => a[key] === b[key]));
 
 /** Whether two chart types (`{ chartType, transforms }`) draw the same thing. */
 export const sameType = (a, b) => a.chartType === b.chartType && sameOptions(typeOptions(a), typeOptions(b));
@@ -104,8 +114,12 @@ export function keepsView(shown, next) {
 function validBoxOptions(kind, options) {
   if (!Object.hasOwn(BOX_DEFAULTS, kind) || typeof options !== 'object' || options === null || Array.isArray(options)) return false;
   if (!inChartTransforms) return true;
-  try { engine.getSeriesTransform(kind).create(options); return true; }
-  catch { return false; }
+  try {
+    engine.getSeriesTransform(kind).create(options);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** How each box mode of the old P&F select drew, as the dialog's fields. */
@@ -120,8 +134,13 @@ const LEGACY_PFMODE = { atr: { mode: 'atr', size: 1 }, percent: { mode: 'percent
 export function savedTransforms(saved) {
   if (saved.transforms !== undefined) {
     const given = saved.transforms;
-    if (typeof given !== 'object' || given === null || Array.isArray(given)
-      || !Object.entries(given).every(([kind, options]) => validBoxOptions(kind, options))) return null;
+    if (
+      typeof given !== 'object' ||
+      given === null ||
+      Array.isArray(given) ||
+      !Object.entries(given).every(([kind, options]) => validBoxOptions(kind, options))
+    )
+      return null;
     return Object.fromEntries(Object.entries(given).map(([kind, options]) => [kind, { ...options }]));
   }
   if (saved.pfmode === undefined) return {};

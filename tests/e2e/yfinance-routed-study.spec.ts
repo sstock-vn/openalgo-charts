@@ -10,21 +10,25 @@ const BARS = Array.from({ length: 80 }, (_, index) => {
   const close = 100 + 20 * Math.sin(index / 4);
   return { time: 1_789_776_000 + index * 86400, open: close - 1, high: close + 3, low: close - 3, close, volume: 2000 };
 });
-const TOP = Math.max(...BARS.slice(BARS.length - 31).map(bar => bar.high));
+const TOP = Math.max(...BARS.slice(BARS.length - 31).map((bar) => bar.high));
 
 test.use({ viewport: { width: 1440, height: 1000 } });
 test.beforeEach(async ({ page, request }) => {
-  const up = await request.get('/api/history?symbol=AAPL&interval=1d&period=1mo').then(response => response.ok(), () => false);
+  const up = await request.get('/api/history?symbol=AAPL&interval=1d&period=1mo').then(
+    (response) => response.ok(),
+    () => false,
+  );
   test.skip(!up, 'the yfinance fixture server is not available');
-  await page.route('**/api/history?**', route => route.fulfill({ json: BARS }));
+  await page.route('**/api/history?**', (route) => route.fulfill({ json: BARS }));
   await page.goto('/examples/yfinance/index.html?test=1');
-  await page.waitForFunction(() => Boolean((window as unknown as DemoWindow).__oac?.app.chart)
-    && !(window as unknown as DemoWindow).__oac.app.loading);
+  await page.waitForFunction(
+    () => Boolean((window as unknown as DemoWindow).__oac?.app.chart) && !(window as unknown as DemoWindow).__oac.app.loading,
+  );
   await expect(page.locator(`#indpick option[value="${SAMPLE_ID}"]`)).toHaveCount(1);
 });
 
 async function paint(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
@@ -46,7 +50,7 @@ async function routed(page: Page) {
   return page.evaluate(() => {
     const { chart } = (window as unknown as DemoWindow).__oac.app;
     type Layer = { _lastPositions?: { id: string; y: number }[]; _items?: { id?: string; text?: string }[]; _hits?: { id: string; y: number }[] };
-    return chart.panes().map(pane => {
+    return chart.panes().map((pane) => {
       const layers = pane.primitives() as unknown as Layer[];
       let ink = 0;
       for (const canvas of pane.element.querySelectorAll('canvas')) {
@@ -58,9 +62,9 @@ async function routed(page: Page) {
         }
       }
       return {
-        plates: layers.flatMap(layer => layer._lastPositions ?? []).filter(mark => mark.id.startsWith('signal:')).length,
-        rangeTop: layers.flatMap(layer => layer._hits ?? []).find(hit => hit.id === 'routed-range')?.y ?? null,
-        now: layers.some(layer => layer._items?.some(item => item.text === 'Now') === true),
+        plates: layers.flatMap((layer) => layer._lastPositions ?? []).filter((mark) => mark.id.startsWith('signal:')).length,
+        rangeTop: layers.flatMap((layer) => layer._hits ?? []).find((hit) => hit.id === 'routed-range')?.y ?? null,
+        now: layers.some((layer) => layer._items?.some((item) => item.text === 'Now') === true),
         ink,
       };
     });
@@ -69,16 +73,16 @@ async function routed(page: Page) {
 
 test('the routed signal sample draws on the candles and follows them to the other axis', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   const before = await routed(page);
   await page.locator('#chart').focus();
   await page.getByRole('button', { name: /^Add an indicator, / }).click();
   await expect(page.locator('.oac-pick')).toHaveCount(1);
   await page.locator(`.oac-pick__row[data-id="${SAMPLE_ID}"]`).click();
   await paint(page);
-  const study = await page.evaluate(id => {
+  const study = await page.evaluate((id) => {
     const { chart } = (window as unknown as DemoWindow).__oac.app;
-    const found = chart.indicators().filter(item => item.indicatorId === id);
+    const found = chart.indicators().filter((item) => item.indicatorId === id);
     return { id: found[found.length - 1].id, pane: found[found.length - 1].paneIndex };
   }, SAMPLE_ID);
   expect(study.pane).toBeGreaterThan(0);
@@ -90,9 +94,9 @@ test('the routed signal sample draws on the candles and follows them to the othe
   expect(first[study.pane].now).toBe(true);
   expect(first[0].ink - before[0].ink).toBeGreaterThan(50);
   // The box top is the highest high of the last 31 bars, measured where the candles are.
-  const top = () => page.evaluate(price => (window as unknown as DemoWindow).__oac.app.chart.panes()[0].readoutScale().priceToY(price), TOP);
+  const top = () => page.evaluate((price) => (window as unknown as DemoWindow).__oac.app.chart.panes()[0].readoutScale().priceToY(price), TOP);
   expect(first[0].rangeTop).not.toBeNull();
-  expect(Math.abs(first[0].rangeTop! - await top())).toBeLessThan(2);
+  expect(Math.abs(first[0].rangeTop! - (await top()))).toBeLessThan(2);
 
   // Moving the candles' axis to the left is allowed, and the box goes with them.
   expect(await page.evaluate(() => (window as unknown as DemoWindow).__oac.app.chart.movePriceAxis(0, 'right', 'left'))).toBe(true);
@@ -100,12 +104,15 @@ test('the routed signal sample draws on the candles and follows them to the othe
   const moved = await routed(page);
   await shot(page, info, 'routed-axis-left');
   expect(moved[0].plates).toBeGreaterThan(1);
-  expect(Math.abs(moved[0].rangeTop! - await top())).toBeLessThan(2);
+  expect(Math.abs(moved[0].rangeTop! - (await top()))).toBeLessThan(2);
   expect(await page.evaluate(() => (window as unknown as DemoWindow).__oac.app.chart.movePriceAxis(0, 'left', 'right'))).toBe(true);
 
   // Signals on price off sends the plates to the histogram pane; the box stays.
-  await page.evaluate(id => {
-    (window as unknown as DemoWindow).__oac.app.chart.indicators().find(item => item.id === id)!.setSettings({ onPrice: false });
+  await page.evaluate((id) => {
+    (window as unknown as DemoWindow).__oac.app.chart
+      .indicators()
+      .find((item) => item.id === id)!
+      .setSettings({ onPrice: false });
   }, study.id);
   await paint(page);
   const local = await routed(page);
@@ -114,7 +121,9 @@ test('the routed signal sample draws on the candles and follows them to the othe
   expect(local[0].rangeTop).not.toBeNull();
 
   // Removing the study takes every routed layer with it.
-  await page.evaluate(id => { (window as unknown as DemoWindow).__oac.app.chart.removeIndicator(id); }, study.id);
+  await page.evaluate((id) => {
+    (window as unknown as DemoWindow).__oac.app.chart.removeIndicator(id);
+  }, study.id);
   await paint(page);
   const removed = await routed(page);
   expect(removed[0]).toMatchObject({ plates: 0, rangeTop: null, now: false });
@@ -122,12 +131,11 @@ test('the routed signal sample draws on the candles and follows them to the othe
   expect(errors).toEqual([]);
 });
 
-
 /** Momentum of the sample at its default length, the sign that picks each bar's shade. */
 const MOMENTUM = BARS.map((bar, i) => (i < 10 ? null : bar.close - BARS[i - 10].close));
 // Bars with a reading, before the range box starts, whose candles sit well away from the
 // price read beside them, so no candle, plate or box is under the point read.
-const SAMPLED = BARS.map((_, i) => i).filter(i => i >= 12 && i < 45 && Math.abs(BARS[i].close - 100) > 8 && MOMENTUM[i] !== 0);
+const SAMPLED = BARS.map((_, i) => i).filter((i) => i >= 12 && i < 45 && Math.abs(BARS[i].close - 100) > 8 && MOMENTUM[i] !== 0);
 
 /**
  * The colour at each sampled bar on one pane. On the price pane it is read at the bar's own
@@ -136,29 +144,32 @@ const SAMPLED = BARS.map((_, i) => i).filter(i => i >= 12 && i < 45 && Math.abs(
  * In the study pane it is read a quarter of the way down, between two bars.
  */
 async function sample(page: Page, paneIndex: number) {
-  return page.evaluate(({ bars, sampled, paneIndex: index }) => {
-    const { chart } = (window as unknown as DemoWindow).__oac.app;
-    const pane = chart.panes()[index];
-    const canvas = pane.element.querySelector('canvas')!;
-    const rect = canvas.getBoundingClientRect();
-    const host = document.getElementById('chart')!.getBoundingClientRect();
-    const box = pane.element.getBoundingClientRect();
-    const scale = canvas.width / rect.width;
-    const ctx = canvas.getContext('2d')!;
-    return sampled.map(i => {
-      const x = host.left + chart.timeToCoordinate(bars[i].time) + (index === 0 ? 0 : chart.timeScale.barSpacing / 2);
-      const y = box.top + (index === 0 ? pane.readoutScale().priceToY(bars[i].close > 100 ? 87 : 113.5) : box.height * 0.25);
-      return [...ctx.getImageData(Math.floor((x - rect.left) * scale), Math.floor((y - rect.top) * scale), 1, 1).data.slice(0, 3)];
-    });
-  }, { bars: BARS, sampled: SAMPLED, paneIndex });
+  return page.evaluate(
+    ({ bars, sampled, paneIndex: index }) => {
+      const { chart } = (window as unknown as DemoWindow).__oac.app;
+      const pane = chart.panes()[index];
+      const canvas = pane.element.querySelector('canvas')!;
+      const rect = canvas.getBoundingClientRect();
+      const host = document.getElementById('chart')!.getBoundingClientRect();
+      const box = pane.element.getBoundingClientRect();
+      const scale = canvas.width / rect.width;
+      const ctx = canvas.getContext('2d')!;
+      return sampled.map((i) => {
+        const x = host.left + chart.timeToCoordinate(bars[i].time) + (index === 0 ? 0 : chart.timeScale.barSpacing / 2);
+        const y = box.top + (index === 0 ? pane.readoutScale().priceToY(bars[i].close > 100 ? 87 : 113.5) : box.height * 0.25);
+        return [...ctx.getImageData(Math.floor((x - rect.left) * scale), Math.floor((y - rect.top) * scale), 1, 1).data.slice(0, 3)];
+      });
+    },
+    { bars: BARS, sampled: SAMPLED, paneIndex },
+  );
 }
 
 const same = (a: number[][], b: number[][]): number => a.filter((colour, k) => colour.join() === b[k].join()).length;
 
 /** The study's settings and its legend summary, which names every select input's value. */
 async function shading(page: Page, id: string): Promise<{ shade: unknown; summary: string | undefined }> {
-  return page.evaluate(studyId => {
-    const study = (window as unknown as DemoWindow).__oac.app.chart.indicators().find(item => item.id === studyId)!;
+  return page.evaluate((studyId) => {
+    const study = (window as unknown as DemoWindow).__oac.app.chart.indicators().find((item) => item.id === studyId)!;
     return { shade: study.settings().shade, summary: (study.legend() as unknown as { _opts: { params?: string } })._opts.params };
   }, id);
 }
@@ -168,14 +179,15 @@ async function shading(page: Page, id: string): Promise<{ shade: unknown; summar
  * its gear, choose the option by its label in the host's settings dialog, and apply.
  */
 async function chooseShading(page: Page, id: string, label: string, info?: TestInfo): Promise<void> {
-  const gear = () => page.evaluate(studyId => {
-    const { chart } = (window as unknown as DemoWindow).__oac.app;
-    const study = chart.indicators().find(item => item.id === studyId)!;
-    const buttons = (study.legend() as unknown as { _buttons: { id: string; x: number; y: number }[] })._buttons;
-    const button = buttons.find(item => item.id.endsWith('::settings'));
-    const pane = chart.panes()[study.paneIndex].element.getBoundingClientRect();
-    return { row: { x: pane.left + 40, y: pane.top + 15 }, at: button ? { x: pane.left + button.x + 8, y: pane.top + button.y + 8 } : null };
-  }, id);
+  const gear = () =>
+    page.evaluate((studyId) => {
+      const { chart } = (window as unknown as DemoWindow).__oac.app;
+      const study = chart.indicators().find((item) => item.id === studyId)!;
+      const buttons = (study.legend() as unknown as { _buttons: { id: string; x: number; y: number }[] })._buttons;
+      const button = buttons.find((item) => item.id.endsWith('::settings'));
+      const pane = chart.panes()[study.paneIndex].element.getBoundingClientRect();
+      return { row: { x: pane.left + 40, y: pane.top + 15 }, at: button ? { x: pane.left + button.x + 8, y: pane.top + button.y + 8 } : null };
+    }, id);
   await page.mouse.move((await gear()).row.x, (await gear()).row.y);
   await paint(page);
   let at = (await gear()).at;
@@ -206,7 +218,7 @@ async function chooseShading(page: Page, id: string, label: string, info?: TestI
 
 test('the routed signal sample shades the candles by momentum and its settings dialog moves it', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   expect(SAMPLED.length).toBeGreaterThan(8);
   await page.locator('#chart').focus();
   await page.getByRole('button', { name: /^Add an indicator, / }).click();
@@ -215,9 +227,9 @@ test('the routed signal sample shades the candles by momentum and its settings d
   await page.locator('.oac-pick').getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.locator('.oac-pick')).toHaveCount(0);
   await paint(page);
-  const study = await page.evaluate(id => {
+  const study = await page.evaluate((id) => {
     const { chart } = (window as unknown as DemoWindow).__oac.app;
-    const found = chart.indicators().filter(item => item.indicatorId === id);
+    const found = chart.indicators().filter((item) => item.indicatorId === id);
     return { id: found[found.length - 1].id, pane: found[found.length - 1].paneIndex };
   }, SAMPLE_ID);
   expect(study.pane).toBeGreaterThan(0);
@@ -237,10 +249,10 @@ test('the routed signal sample shades the candles by momentum and its settings d
     const [r0, g0] = plain[k];
     const [r, g] = shaded[k];
     if (shaded[k].join() === plain[k].join()) return 'unchanged';
-    return (g - g0 > r - r0) === MOMENTUM[bar]! > 0 ? 'right' : `wrong at bar ${bar}`;
+    return g - g0 > r - r0 === MOMENTUM[bar]! > 0 ? 'right' : `wrong at bar ${bar}`;
   });
-  expect(verdicts.filter(verdict => verdict.startsWith('wrong'))).toEqual([]);
-  expect(verdicts.filter(verdict => verdict === 'right').length).toBeGreaterThan(SAMPLED.length * 0.8);
+  expect(verdicts.filter((verdict) => verdict.startsWith('wrong'))).toEqual([]);
+  expect(verdicts.filter((verdict) => verdict === 'right').length).toBeGreaterThan(SAMPLED.length * 0.8);
   expect(same(await sample(page, study.pane), studyPlain)).toBe(SAMPLED.length);
 
   // In the study pane: the candles are as they were and the histogram pane is tinted.
@@ -255,9 +267,16 @@ test('the routed signal sample shades the candles by momentum and its settings d
   expect(await sample(page, 0)).toEqual(shaded);
   expect(await sample(page, study.pane)).toEqual(studyPlain);
   // Removing the study takes the shading with it.
-  await page.evaluate(id => { (window as unknown as DemoWindow).__oac.app.chart.removeIndicator(id); }, study.id);
+  await page.evaluate((id) => {
+    (window as unknown as DemoWindow).__oac.app.chart.removeIndicator(id);
+  }, study.id);
   await paint(page);
-  expect(await page.evaluate(() => (window as unknown as DemoWindow).__oac.app.chart.panes()
-    .some(pane => pane.primitives().some(layer => Array.isArray((layer as unknown as { _colors?: unknown })._colors))))).toBe(false);
+  expect(
+    await page.evaluate(() =>
+      (window as unknown as DemoWindow).__oac.app.chart
+        .panes()
+        .some((pane) => pane.primitives().some((layer) => Array.isArray((layer as unknown as { _colors?: unknown })._colors))),
+    ),
+  ).toBe(false);
   expect(errors).toEqual([]);
 });

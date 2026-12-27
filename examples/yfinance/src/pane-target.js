@@ -19,10 +19,12 @@ export function capturePaneTarget(app, pane = selectedPane(app)) {
     request,
     current() {
       const context = chart.getDataContext?.();
-      return app[chartKey] === chart
-        && ['symbol', 'interval', 'period'].every(key => app[requestKey]?.[key] === request[key])
-        && sessionOf(app[requestKey]) === sessionOf(request)
-        && (!context || ['symbol', 'interval'].every(key => context[key] === request[key]));
+      return (
+        app[chartKey] === chart &&
+        ['symbol', 'interval', 'period'].every((key) => app[requestKey]?.[key] === request[key]) &&
+        sessionOf(app[requestKey]) === sessionOf(request) &&
+        (!context || ['symbol', 'interval'].every((key) => context[key] === request[key]))
+      );
     },
   };
 }

@@ -14,15 +14,26 @@ const at = (index: number): number => T0 + index * 60;
 beforeEach(() => {
   ensureWindowGlobal();
   downloads.length = 0;
-  vi.spyOn(URL, 'createObjectURL').mockImplementation(blob => { downloads.push(blob as Blob); return 'blob:csv-test'; });
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+    downloads.push(blob as Blob);
+    return 'blob:csv-test';
+  });
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 });
-afterEach(() => { widgets.splice(0).forEach(widget => widget.destroy()); vi.restoreAllMocks(); });
+afterEach(() => {
+  widgets.splice(0).forEach((widget) => widget.destroy());
+  vi.restoreAllMocks();
+});
 function make(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, symbol: 'SAMPLE', interval: '1m', shortcuts: false,
-    pixelRatio: () => 1, raf: { schedule: () => 0, cancel: () => {} }, ...options,
+    document: doc as unknown as Document,
+    symbol: 'SAMPLE',
+    interval: '1m',
+    shortcuts: false,
+    pixelRatio: () => 1,
+    raf: { schedule: () => 0, cancel: () => {} },
+    ...options,
   });
   widgets.push(widget);
   widget.chart.applySize(800, 500);
@@ -33,14 +44,20 @@ function make(options: WidgetOptions = {}) {
 }
 function open(root: FakeElement): FakeElement {
   root.querySelector('[aria-label="Capture chart"]')!.click();
-  root.querySelectorAll('.oac-menu__row').find(row => row.textContent === 'Download chart data (CSV)')!.click();
+  root
+    .querySelectorAll('.oac-menu__row')
+    .find((row) => row.textContent === 'Download chart data (CSV)')!
+    .click();
   const dialog = root.querySelector('.oac-csv');
   expect(dialog).not.toBeNull();
   return dialog!;
 }
 const field = (dialog: FakeElement, key: string): FakeElement => dialog.querySelector(`[data-key="${key}"] input`)!;
 function edit(dialog: FakeElement, key: string, value: string): void {
-  const input = field(dialog, key); input.value = value; fire(input, 'input'); fire(input, 'change');
+  const input = field(dialog, key);
+  input.value = value;
+  fire(input, 'input');
+  fire(input, 'change');
 }
 const action = (dialog: FakeElement, name: string): FakeElement => dialog.querySelector(`[data-action="${name}"]`)!;
 
@@ -48,7 +65,8 @@ describe('widget chart data download options', () => {
   it('opens a modal without downloading and captures hidden repeated instances separately', () => {
     const { widget, root } = make();
     const first = widget.chart.addIndicator('sma', { length: 1 });
-    const hidden = widget.chart.addIndicator('sma', { length: 2 }); hidden.setVisible(false);
+    const hidden = widget.chart.addIndicator('sma', { length: 2 });
+    hidden.setVisible(false);
     const dialog = open(root);
     expect(downloads).toHaveLength(0);
     expect(dialog.getAttribute('role')).toBe('dialog');
@@ -70,14 +88,17 @@ describe('widget chart data download options', () => {
     const second = widget.chart.addIndicator('sma', { length: 2 });
     const lone = widget.chart.addIndicator('ema', { length: 1 });
     const dialog = open(root);
-    const labels = dialog.querySelectorAll('[data-key]').filter(node => node.getAttribute('data-key')!.startsWith('study-'))
-      .map(node => node.querySelector('label')!.textContent);
+    const labels = dialog
+      .querySelectorAll('[data-key]')
+      .filter((node) => node.getAttribute('data-key')!.startsWith('study-'))
+      .map((node) => node.querySelector('label')!.textContent);
     // The chart's order is host, first, second, lone; the host study counts after the listed two.
     expect(labels).toEqual([`${host.name} (3)`, `${first.name} (1)`, `${second.name} (2)`, lone.name]);
   });
 
   it('asks for the bounds as dates and times on the chart clock, not as epoch seconds', () => {
-    const { root } = make(); const dialog = open(root);
+    const { root } = make();
+    const dialog = open(root);
     for (const key of ['from', 'to']) expect(field(dialog, key).type).toBe('datetime-local');
     expect(dialog.querySelector('[data-key="from"] label')!.textContent).toBe('From');
     expect(dialog.querySelector('[data-key="to"] label')!.textContent).toBe('To');
@@ -92,11 +113,14 @@ describe('widget chart data download options', () => {
     const dialog = open(root);
     field(dialog, 'study-0').checked = false;
     // A To written to the minute takes in every bar that opens inside it.
-    edit(dialog, 'from', '2026-09-28T09:17'); edit(dialog, 'to', '2026-09-28T09:18');
+    edit(dialog, 'from', '2026-09-28T09:17');
+    edit(dialog, 'to', '2026-09-28T09:18');
     widget.chart.addIndicator('ema', { length: 1 });
     action(dialog, 'download-csv').click();
     expect(downloads).toHaveLength(1);
-    expect(await downloads[0].text()).toBe(`time,open,high,low,close,volume,oi,indicator:${second.id}:ma\r\n${at(2)},5,6,4,5,,,3\r\n${at(3)},7,8,6,7,,,5\r\n`);
+    expect(await downloads[0].text()).toBe(
+      `time,open,high,low,close,volume,oi,indicator:${second.id}:ma\r\n${at(2)},5,6,4,5,,,3\r\n${at(3)},7,8,6,7,,,5\r\n`,
+    );
     expect(await downloads[0].text()).not.toContain(first.id);
     expect(root.querySelector('.oac-csv')).toBeNull();
   });
@@ -119,9 +143,11 @@ describe('widget chart data download options', () => {
     expect((await downloads[0].text()).trim().split('\r\n')).toHaveLength(5);
   });
 
-  it.each(['bad', '2026-02-30T09:15', '2026-09-28T25:00', String(T0)])('retains the invalid draft %s without downloading', draft => {
-    const { root } = make(); const dialog = open(root);
-    edit(dialog, 'from', draft); action(dialog, 'download-csv').click();
+  it.each(['bad', '2026-02-30T09:15', '2026-09-28T25:00', String(T0)])('retains the invalid draft %s without downloading', (draft) => {
+    const { root } = make();
+    const dialog = open(root);
+    edit(dialog, 'from', draft);
+    action(dialog, 'download-csv').click();
     expect(field(dialog, 'from').value).toBe(draft);
     expect(field(dialog, 'from').getAttribute('aria-invalid')).toBe('true');
     expect(downloads).toHaveLength(0);
@@ -129,32 +155,43 @@ describe('widget chart data download options', () => {
   });
 
   it('rejects reversed bounds and allows a corrected draft', async () => {
-    const { root } = make(); const dialog = open(root);
-    edit(dialog, 'from', '2026-09-28T09:18'); edit(dialog, 'to', '2026-09-28T09:17'); action(dialog, 'download-csv').click();
+    const { root } = make();
+    const dialog = open(root);
+    edit(dialog, 'from', '2026-09-28T09:18');
+    edit(dialog, 'to', '2026-09-28T09:17');
+    action(dialog, 'download-csv').click();
     expect(downloads).toHaveLength(0);
     expect(dialog.querySelector('.oac-csv__error')?.textContent).toMatch(/before|range|bound/i);
-    edit(dialog, 'from', '2026-09-28T09:15'); edit(dialog, 'to', '2026-09-28T09:15'); action(dialog, 'download-csv').click();
+    edit(dialog, 'from', '2026-09-28T09:15');
+    edit(dialog, 'to', '2026-09-28T09:15');
+    action(dialog, 'download-csv').click();
     expect((await downloads[0].text()).trim().split('\r\n')).toHaveLength(2);
   });
 
   it('surfaces a selected removed instance instead of silently substituting another study', () => {
-    const { widget, root } = make(); const study = widget.chart.addIndicator('sma', { length: 1 });
-    const dialog = open(root); study.remove(); widget.chart.addIndicator('sma', { length: 1 });
+    const { widget, root } = make();
+    const study = widget.chart.addIndicator('sma', { length: 1 });
+    const dialog = open(root);
+    study.remove();
+    widget.chart.addIndicator('sma', { length: 1 });
     action(dialog, 'download-csv').click();
     expect(downloads).toHaveLength(0);
     expect(dialog.querySelector('.oac-csv__error')?.textContent).toContain(study.id);
   });
 
   it('rejects replacement of the native primary even when the widget source labels remain unchanged', () => {
-    const { widget, root } = make(); const dialog = open(root);
-    widget.series.remove(); widget.chart.addSeries('candlestick').setData(rows);
+    const { widget, root } = make();
+    const dialog = open(root);
+    widget.series.remove();
+    widget.chart.addSeries('candlestick').setData(rows);
     action(dialog, 'download-csv').click();
     expect(downloads).toHaveLength(0);
     expect(dialog.querySelector('.oac-csv__error')?.textContent).toMatch(/changed|source/i);
   });
 
   it('rechecks native source context before final download', () => {
-    const { widget, root } = make(); const dialog = open(root);
+    const { widget, root } = make();
+    const dialog = open(root);
     widget.chart.setDataContext({ symbol: 'OTHER', interval: '1m' });
     action(dialog, 'download-csv').click();
     expect(downloads).toHaveLength(0);
@@ -162,7 +199,8 @@ describe('widget chart data download options', () => {
   });
 
   it('does not revive captured ownership after a source changes away and back', () => {
-    const { widget, root } = make(); const before = widget.chart.getDataContext();
+    const { widget, root } = make();
+    const before = widget.chart.getDataContext();
     const dialog = open(root);
     widget.chart.setDataContext({ symbol: 'OTHER', interval: '1m' });
     widget.chart.setDataContext(before);
@@ -173,17 +211,19 @@ describe('widget chart data download options', () => {
 
   it('rechecks managed loading at final download even with retained source rows', async () => {
     let pending = false;
-    const { widget, root } = make({ feed: { getBars: () => pending ? new Promise(() => {}) : Promise.resolve(rows) } });
+    const { widget, root } = make({ feed: { getBars: () => (pending ? new Promise(() => {}) : Promise.resolve(rows)) } });
     await widget.reload();
     const dialog = open(root);
-    pending = true; void widget.reload();
+    pending = true;
+    void widget.reload();
     action(dialog, 'download-csv').click();
     expect(downloads).toHaveLength(0);
     expect(dialog.querySelector('.oac-csv__error')?.textContent).toMatch(/loading/i);
   });
 
   it('supports an empty study selection and disables an unavailable visible range', async () => {
-    const { widget, root } = make(); widget.chart.addIndicator('sma', { length: 1 });
+    const { widget, root } = make();
+    widget.chart.addIndicator('sma', { length: 1 });
     widget.chart.setVisibleLogicalRange({ from: 100, to: 150 });
     const dialog = open(root);
     expect(action(dialog, 'csv-visible').disabled).toBe(true);
@@ -199,20 +239,29 @@ describe('widget chart data download options', () => {
     const replay = new ReplayController(widget.chart, { series: widget.series, bars: rows, startIndex: 2 });
     const dialog = open(root);
     const select = dialog.querySelector('[data-key="alignment"] select')!;
-    select.value = 'display'; fire(select, 'change'); action(dialog, 'download-csv').click();
+    select.value = 'display';
+    fire(select, 'change');
+    action(dialog, 'download-csv').click();
     const csv = await downloads[0].text();
-    expect(csv).toBe(`time,logical_index,time_origin,open,high,low,close,volume,oi,indicator:${study.id}:ma\r\n`
-      + `${at(0)},0,axis,1,2,0,1,,,\r\n${at(1)},1,axis,3,4,2,3,,,1\r\n${at(2)},2,axis,5,6,4,5,,,3\r\n`
-      + `${at(3)},3,projected,,,,,,,5\r\n`);
+    expect(csv).toBe(
+      `time,logical_index,time_origin,open,high,low,close,volume,oi,indicator:${study.id}:ma\r\n` +
+        `${at(0)},0,axis,1,2,0,1,,,\r\n${at(1)},1,axis,3,4,2,3,,,1\r\n${at(2)},2,axis,5,6,4,5,,,3\r\n` +
+        `${at(3)},3,projected,,,,,,,5\r\n`,
+    );
     // The offset projects an accepted value; the unrevealed source row is absent.
-    expect(csv).not.toContain(',7,8,6,7,'); replay.stop();
+    expect(csv).not.toContain(',7,8,6,7,');
+    replay.stop();
   });
 
   it('cancels with Escape and closes safely when the widget is destroyed', () => {
-    const { widget, root, doc } = make(); open(root);
+    const { widget, root, doc } = make();
+    open(root);
     fireKey(doc.activeElement!, 'Escape');
-    expect(root.querySelector('.oac-csv')).toBeNull(); expect(downloads).toHaveLength(0);
-    const dialog = open(root); widget.destroy(); action(dialog, 'download-csv').click();
+    expect(root.querySelector('.oac-csv')).toBeNull();
+    expect(downloads).toHaveLength(0);
+    const dialog = open(root);
+    widget.destroy();
+    action(dialog, 'download-csv').click();
     expect(downloads).toHaveLength(0);
   });
 });

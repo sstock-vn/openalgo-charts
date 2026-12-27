@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { OrderEngine, type OrderEngineOptions, type OrderFeed, type PlaceRequest } from '../src/trade/order-engine';
 import { OpenAlgoTradeFeed } from '../src/feed/openalgo-trade';
-import { assertTradingCapability, checkTradingCapability, TradingCapabilityError, type TradingCapabilities, type TradingCapabilitySource, type TradingCapabilityRequest } from '../src/feed/trading-capabilities';
+import {
+  assertTradingCapability,
+  checkTradingCapability,
+  TradingCapabilityError,
+  type TradingCapabilities,
+  type TradingCapabilitySource,
+  type TradingCapabilityRequest,
+} from '../src/feed/trading-capabilities';
 
 const order: PlaceRequest = { symbol: 'SYNTHETIC', exchange: 'NSE', side: 'BUY', type: 'LIMIT', qty: 1, price: 100, clientToken: 'intent-1' };
 
@@ -22,7 +29,10 @@ function engine(feed: OrderFeed, options: Partial<OrderEngineOptions> = {}): Ord
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
   return { promise, resolve, reject };
 }
 
@@ -31,9 +41,13 @@ describe('shared capability query', () => {
     expect(checkTradingCapability(undefined, { operation: 'place' })).toEqual({ supported: true });
     expect(checkTradingCapability({}, { operation: 'place' })).toEqual({ supported: true });
     expect(checkTradingCapability(() => undefined, { operation: 'place' })).toEqual({
-      supported: false, reason: 'Trading capabilities are unavailable',
+      supported: false,
+      reason: 'Trading capabilities are unavailable',
     });
-    expect(checkTradingCapability({ modify: 'unknown' }, { operation: 'modify' })).toMatchObject({ supported: false, reason: expect.stringContaining('unknown') });
+    expect(checkTradingCapability({ modify: 'unknown' }, { operation: 'modify' })).toMatchObject({
+      supported: false,
+      reason: expect.stringContaining('unknown'),
+    });
   });
 
   it('says what is refused in words a trader reads, not in ids', () => {
@@ -62,7 +76,9 @@ describe('shared capability query', () => {
     expect(() => assertTradingCapability(provider, request)).toThrow(TradingCapabilityError);
     expect(provider).toHaveBeenCalledWith(request);
     expect(Object.isFrozen(provider.mock.calls[0][0])).toBe(true);
-    try { assertTradingCapability(provider, request); } catch (error) {
+    try {
+      assertTradingCapability(provider, request);
+    } catch (error) {
       expect(error).toMatchObject({ name: 'TradingCapabilityError', operation: 'place', preflight: true });
     }
   });
@@ -84,9 +100,16 @@ describe('trading capability enforcement', () => {
   });
 
   it.each<TradingCapabilitySource>([
-    { place: false }, { place: 'unknown' }, { orderTypes: [] }, { orderTypes: ['MARKET'] },
-    { modes: ['analyzer'] }, () => undefined, () => { throw new Error('metadata unavailable'); },
-  ])('blocks unsupported or unknown placement before confirmation and transport: %s', async capabilities => {
+    { place: false },
+    { place: 'unknown' },
+    { orderTypes: [] },
+    { orderTypes: ['MARKET'] },
+    { modes: ['analyzer'] },
+    () => undefined,
+    () => {
+      throw new Error('metadata unavailable');
+    },
+  ])('blocks unsupported or unknown placement before confirmation and transport: %s', async (capabilities) => {
     const feed = memoryFeed(capabilities);
     const gate = vi.fn(() => true);
     const manager = engine(feed, { armed: false, gate });
@@ -109,7 +132,8 @@ describe('trading capability enforcement', () => {
     let replayOrSelection = false;
     const feed = memoryFeed();
     const manager = engine(feed, {
-      armed: false, gate: () => confirmed.promise,
+      armed: false,
+      gate: () => confirmed.promise,
       capabilities: () => ({ place: !replayOrSelection }),
     });
     const pending = manager.placeOrder(order);
@@ -126,7 +150,7 @@ describe('trading capability enforcement', () => {
   it('rechecks feed capabilities when support disappears during confirmation', async () => {
     const confirmed = deferred<boolean>();
     let available = true;
-    const feed = memoryFeed(() => available ? { place: true } : undefined);
+    const feed = memoryFeed(() => (available ? { place: true } : undefined));
     const manager = engine(feed, { armed: false, gate: () => confirmed.promise });
     const pending = manager.placeOrder(order);
     available = false;
@@ -173,7 +197,7 @@ describe('trading capability enforcement', () => {
     expect(feed.modify).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['modify', 'cancel'] as const)('preserves state when a direct feed refuses %s before delivery', async operation => {
+  it.each(['modify', 'cancel'] as const)('preserves state when a direct feed refuses %s before delivery', async (operation) => {
     const feed = memoryFeed();
     feed[operation].mockRejectedValueOnce(Object.assign(new Error('Capability withdrawn'), { preflight: true }));
     const manager = engine(feed);
@@ -258,7 +282,9 @@ describe('direct OpenAlgo capability enforcement (synthetic transport)', () => {
   it('blocks every unsupported operation before fetch', async () => {
     const fetchImpl = vi.fn<typeof fetch>();
     const feed = new OpenAlgoTradeFeed({
-      baseUrl: 'https://broker.invalid', apiKey: 'synthetic-placeholder', fetchImpl,
+      baseUrl: 'https://broker.invalid',
+      apiKey: 'synthetic-placeholder',
+      fetchImpl,
       capabilities: { place: false, modify: false, cancel: false },
     });
     await expect(feed.place({ ...order, mode: 'analyzer' })).rejects.toMatchObject({ preflight: true });
@@ -273,8 +299,11 @@ describe('direct OpenAlgo capability enforcement (synthetic transport)', () => {
     let supported = true;
     const fetchImpl = vi.fn<typeof fetch>(() => response.promise);
     const feed = new OpenAlgoTradeFeed({
-      baseUrl: 'https://broker.invalid', apiKey: 'synthetic-placeholder', fetchImpl,
-      capabilities: () => ({ place: supported }), verifyMode: 'always',
+      baseUrl: 'https://broker.invalid',
+      apiKey: 'synthetic-placeholder',
+      fetchImpl,
+      capabilities: () => ({ place: supported }),
+      verifyMode: 'always',
     });
     const pending = feed.place({ ...order, mode: 'live' });
     supported = false;
@@ -289,7 +318,10 @@ describe('direct OpenAlgo capability enforcement (synthetic transport)', () => {
     let supported = true;
     const fetchImpl = vi.fn<typeof fetch>().mockRejectedValueOnce(new Error('Synthetic response lost'));
     const feed = new OpenAlgoTradeFeed({
-      baseUrl: 'https://broker.invalid', apiKey: 'synthetic-placeholder', fetchImpl, verifyMode: 'off',
+      baseUrl: 'https://broker.invalid',
+      apiKey: 'synthetic-placeholder',
+      fetchImpl,
+      verifyMode: 'off',
       capabilities: () => ({ place: supported }),
     });
     await expect(feed.place({ ...order, mode: 'live' })).rejects.toThrow('Synthetic response lost');
@@ -308,13 +340,32 @@ describe('direct OpenAlgo capability enforcement (synthetic transport)', () => {
     const fetchImpl = vi.fn<typeof fetch>(async (url, init) => {
       const path = String(url);
       calls.push({ path, body: JSON.parse(String(init?.body)) as Record<string, unknown> });
-      return { ok: true, json: async () => path.endsWith('/orderbook') ? {
-        data: [{ orderid: 'existing', symbol: order.symbol, exchange: 'NSE', action: 'BUY',
-          pricetype: 'LIMIT', product: 'MIS', quantity: 1, price: 100, order_status: 'unclassified' }],
-      } : { status: 'success' } } as Response;
+      return {
+        ok: true,
+        json: async () =>
+          path.endsWith('/orderbook')
+            ? {
+                data: [
+                  {
+                    orderid: 'existing',
+                    symbol: order.symbol,
+                    exchange: 'NSE',
+                    action: 'BUY',
+                    pricetype: 'LIMIT',
+                    product: 'MIS',
+                    quantity: 1,
+                    price: 100,
+                    order_status: 'unclassified',
+                  },
+                ],
+              }
+            : { status: 'success' },
+      } as Response;
     });
     const feed = new OpenAlgoTradeFeed({
-      baseUrl: 'https://broker.invalid', apiKey: 'synthetic-placeholder', fetchImpl,
+      baseUrl: 'https://broker.invalid',
+      apiKey: 'synthetic-placeholder',
+      fetchImpl,
       capabilities: () => ({ modify: supported }),
     });
     const snapshot = await feed.getOrderBook();

@@ -72,10 +72,7 @@ export function levelColor(ratio: number): string {
  * tools whose levels are positions rather than ratios: the angles of a Gann
  * fan, the repeats of a cycle. Index `i` wraps, so any count is safe.
  */
-export const CYCLE_PALETTE: readonly string[] = [
-  '#2962ff', '#f23645', '#089981', '#ff9800',
-  '#9c27b0', '#00bcd4', '#e91e63', '#4caf50',
-];
+export const CYCLE_PALETTE: readonly string[] = ['#2962ff', '#f23645', '#089981', '#ff9800', '#9c27b0', '#00bcd4', '#e91e63', '#4caf50'];
 
 /** The `i`th cycle colour. Wraps in both directions; a negative index is fine. */
 export function cycleColor(i: number): string {
@@ -128,9 +125,7 @@ export function cloneLevels(levels: readonly FibLevel[]): FibLevel[] {
 }
 
 /** Retracement and extension: the classic ladder, coloured by convention. */
-export const DEFAULT_FIB: readonly FibLevel[] = frozen(
-  [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].map((ratio) => ({ ratio, color: levelColor(ratio) })),
-);
+export const DEFAULT_FIB: readonly FibLevel[] = frozen([0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].map((ratio) => ({ ratio, color: levelColor(ratio) })));
 
 /** Speed fan: rays at the fractions of the leg. No 0 ray, it would be flat. */
 export const DEFAULT_FIB_FAN: readonly FibLevel[] = frozen(
@@ -157,6 +152,4 @@ export const DEFAULT_GANN_FAN: readonly FibLevel[] = frozen(
  * no convention for "the 13 line", so every zone takes the drawing's own colour
  * until the user gives one its own.
  */
-export const DEFAULT_FIB_TIME_ZONE: readonly FibLevel[] = frozen(
-  [0, 1, 2, 3, 5, 8, 13, 21, 34, 55].map((ratio) => ({ ratio })),
-);
+export const DEFAULT_FIB_TIME_ZONE: readonly FibLevel[] = frozen([0, 1, 2, 3, 5, 8, 13, 21, 34, 55].map((ratio) => ({ ratio })));

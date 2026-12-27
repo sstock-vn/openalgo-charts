@@ -25,7 +25,10 @@ describe('market profile: a session with a bar without prices', () => {
   ])('reads its high, low, balance, open and close from the bars with prices when it %s one', (_, bars) => {
     const [session] = computeMarketProfile(bars, options).sessions;
     expect(session).toMatchObject({
-      high: 103, low: 99.5, open: 100, close: 103,
+      high: 103,
+      low: 99.5,
+      open: 100,
+      close: 103,
       initialBalance: { high: 102, low: 99.5 },
       rangeExtension: { up: 1, down: 0 },
     });
@@ -35,12 +38,12 @@ describe('market profile: a session with a bar without prices', () => {
     expect(session!.dayType).toBeTypeOf('string');
   });
 
-  it('keeps its letters where they were: counted from the session\'s first bar, priced or not', () => {
+  it("keeps its letters where they were: counted from the session's first bar, priced or not", () => {
     // From 09:00 the priced bars fall in periods 0, 1, 2, 2; from 09:15 they would not.
     const [session] = computeMarketProfile([gap(T0 - 900), ...priced], options).sessions;
     expect(session!.startTime).toBe(T0 - 900);
-    expect(session!.levels.find(level => level.price === 103)!.letters).toBe('C');
-    expect(session!.levels.find(level => level.price === 100)!.letters).toBe('AC');
+    expect(session!.levels.find((level) => level.price === 103)!.letters).toBe('C');
+    expect(session!.levels.find((level) => level.price === 100)!.letters).toBe('AC');
   });
 });
 
@@ -49,8 +52,8 @@ describe('TPO: a period with a bar without prices', () => {
     // Periods of two bars: [gap, 100-101], [100.5-102, 99.5-101], [101-103].
     const tpo = computeTpo([gap(T0 - 60), ...priced], 2, 0.5);
     expect(tpo.ib).toEqual({ high: 102, low: 99.5 });
-    expect(tpo.buckets.find(b => b.price === 100)!.count).toBe(2);
-    expect(tpo.buckets.find(b => b.price === 103)!.count).toBe(1);
+    expect(tpo.buckets.find((b) => b.price === 100)!.count).toBe(2);
+    expect(tpo.buckets.find((b) => b.price === 103)!.count).toBe(1);
   });
 
   it('takes the balance from the profile when its periods hold no prices at all, as the market profile does', () => {

@@ -1,31 +1,48 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDom } from './fake-dom.js';
 vi.mock('../src/persist.js', () => ({ autosave: vi.fn() }));
-vi.mock('../src/ui.js', async original => ({ ...await original(), toast: vi.fn() }));
+vi.mock('../src/ui.js', async (original) => ({ ...(await original()), toast: vi.fn() }));
 import { toast } from '../src/ui.js';
 import { initIndicators, watchStudyStatus } from '../src/indicators.js';
 
 // A study that stops drawing says why in the reference host: the status line
 // and a toast, once per reason.
-afterEach(() => { vi.clearAllMocks(); });
+afterEach(() => {
+  vi.clearAllMocks();
+});
 
 function setup() {
   const { document } = installDom();
   for (const id of ['set-body', 'set-title', 'setmodal', 'indadd', 'indpick', 'set-ok', 'set-x', 'set-reset', 'status', 'indlist']) {
     const node = document.createElement(id.startsWith('set-') && !['set-body', 'set-title'].includes(id) ? 'button' : 'div');
-    node.id = id; document.body.appendChild(node);
+    node.id = id;
+    document.body.appendChild(node);
   }
   let status = { state: 'ready' };
-  const study = { id: 'ema-1', indicatorId: 'ema', name: 'EMA', settings: () => ({ color: '#26a69a' }), values: () => ({ ema: [] }),
-    series: () => null, dataStatus: () => status };
+  const study = {
+    id: 'ema-1',
+    indicatorId: 'ema',
+    name: 'EMA',
+    settings: () => ({ color: '#26a69a' }),
+    values: () => ({ ema: [] }),
+    series: () => null,
+    dataStatus: () => status,
+  };
   const listeners = new Map();
-  const chart = { indicators: () => [study], getDataContext: () => undefined,
+  const chart = {
+    indicators: () => [study],
+    getDataContext: () => undefined,
     on: (event, callback) => {
       if (!listeners.has(event)) listeners.set(event, new Set());
-      listeners.get(event).add(callback); return () => listeners.get(event).delete(callback);
-    } };
+      listeners.get(event).add(callback);
+      return () => listeners.get(event).delete(callback);
+    },
+  };
   initIndicators({ chart, req: {}, focusPane: 1 });
-  const publish = next => { status = next; for (const callback of listeners.get('indicator:data-status') ?? []) callback({ id: study.id, indicatorId: 'ema', status }); };
+  const publish = (next) => {
+    status = next;
+    for (const callback of listeners.get('indicator:data-status') ?? []) callback({ id: study.id, indicatorId: 'ema', status });
+  };
   return { document, chart, publish };
 }
 

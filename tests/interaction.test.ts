@@ -71,7 +71,7 @@ describe('pinch gesture math', () => {
     expect(s.cy).toBe(0);
   });
   it('delta yields zoom factor (apart > 1) + midpoint pan', () => {
-    const a = pinchState({ x: 0, y: 0 }, { x: 100, y: 0 });   // dist 100, cx 50
+    const a = pinchState({ x: 0, y: 0 }, { x: 100, y: 0 }); // dist 100, cx 50
     const b = pinchState({ x: -10, y: 20 }, { x: 130, y: 20 }); // dist 140, cx 60, cy 20
     const d = pinchDelta(a, b);
     expect(d.factor).toBeCloseTo(1.4); // fingers spread: zoom in
@@ -94,7 +94,10 @@ describe('history paging preserves the viewport', () => {
     const dl = new DataLayer();
     const id = dl.createSeries();
     // initial 100 bars at times 1000..1099
-    dl.setSeriesData(id, Array.from({ length: 100 }, (_, i) => bar(1000 + i, i)));
+    dl.setSeriesData(
+      id,
+      Array.from({ length: 100 }, (_, i) => bar(1000 + i, i)),
+    );
 
     const ts = new TimeScale({ barSpacing: 8, rightOffset: 3 });
     ts.setWidth(640);
@@ -106,7 +109,10 @@ describe('history paging preserves the viewport', () => {
     const xBefore = ts.indexToX(idxBefore);
 
     // prepend 40 older bars (times 960..999)
-    dl.addBars(id, Array.from({ length: 40 }, (_, i) => bar(960 + i, -i)));
+    dl.addBars(
+      id,
+      Array.from({ length: 40 }, (_, i) => bar(960 + i, -i)),
+    );
     ts.setBaseIndex(dl.baseIndex); // now 139
 
     const idxAfter = dl.timeToIndex(visibleBarTime)!;

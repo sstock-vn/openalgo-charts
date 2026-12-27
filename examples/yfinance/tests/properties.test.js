@@ -12,13 +12,13 @@ const { INTERVALS } = await import('../src/intervals.js');
 const paths = (schema) => schema.fields.map((f) => f.path);
 
 describe('commonSchema', () => {
-  it('is the tool\'s own schema for a single tool', () => {
+  it("is the tool's own schema for a single tool", () => {
     const s = commonSchema(['text']);
     expect(paths(s)).toEqual(paths(drawingSettingsSchema('text')));
     expect(s.textIsContent).toBe(true);
   });
 
-  it('keeps only the fields every selected tool declares, in the first tool\'s order', () => {
+  it("keeps only the fields every selected tool declares, in the first tool's order", () => {
     const s = commonSchema(['trend-line', 'rectangle']);
     const both = paths(drawingSettingsSchema('trend-line')).filter((p) => paths(drawingSettingsSchema('rectangle')).includes(p));
     expect(paths(s)).toEqual(both);
@@ -59,7 +59,10 @@ describe('the properties bar', () => {
   let dom, app, chart, draw, bar;
   const q = (sel) => bar.el.querySelector(sel);
   const pop = () => bar.popover();
-  const open = (sel) => { q(sel).click(); return pop(); };
+  const open = (sel) => {
+    q(sel).click();
+    return pop();
+  };
 
   beforeEach(() => {
     dom = installDom();
@@ -77,7 +80,7 @@ describe('the properties bar', () => {
     expect(dom.document.querySelectorAll('#propbar-css').length).toBe(1);
   });
 
-  it('shows for a selection with the tool\'s name, and hides when it clears', () => {
+  it("shows for a selection with the tool's name, and hides when it clears", () => {
     const a = line(draw);
     draw.select(a.id);
     expect(bar.el.hidden).toBe(false);
@@ -97,7 +100,9 @@ describe('the properties bar', () => {
       // The tool's own fields, and the interval range this page adds to every tool.
       const declared = new Set(paths(withIntervalFields(drawingSettingsSchema(tool.id))));
       const found = new Set();
-      const collect = (root) => { for (const n of root.querySelectorAll('[data-path]')) found.add(n.dataset.path); };
+      const collect = (root) => {
+        for (const n of root.querySelectorAll('[data-path]')) found.add(n.dataset.path);
+      };
       collect(bar.el);
       for (const b of bar.el.querySelectorAll('[data-pop]')) {
         b.click();
@@ -130,7 +135,7 @@ describe('the properties bar', () => {
     expect(draw.get(b.id).style.color).toBeUndefined();
   });
 
-  it('offers the four width presets and a stepper held to the field\'s range', () => {
+  it("offers the four width presets and a stepper held to the field's range", () => {
     const a = line(draw);
     draw.select(a.id);
     expect(q('[data-path="style.lineWidth"] .pb-val').textContent).toBe('1.5px');
@@ -194,11 +199,13 @@ describe('the properties bar', () => {
     expect(p.querySelector('output').textContent).toBe('40%');
     range.fire('change');
     expect(draw.get(a.id).style.fillOpacity).toBe(0.4);
-    expect(pop()).toBe(p);   // a slider commit leaves the popover up
+    expect(pop()).toBe(p); // a slider commit leaves the popover up
     dom.document.body.fire('keydown', { key: 'Escape' });
     draw.update(a.id, { style: { fill: false } });
     p = open('[data-path="style.fillColor"]');
-    p.querySelectorAll('.pb-grid button').find((s) => s.getAttribute('aria-label') === '#4caf50').click();
+    p.querySelectorAll('.pb-grid button')
+      .find((s) => s.getAttribute('aria-label') === '#4caf50')
+      .click();
     expect(draw.get(a.id).style.fillColor).toBe('#4caf50');
     expect(draw.get(a.id).style.fill).toBe(true);
   });
@@ -248,7 +255,7 @@ describe('the properties bar', () => {
   it('keeps the hidden note to the interval on screen as it changes under a drawing picked on purpose', () => {
     const a = line(draw, { intervals: { from: '5m', to: '1h' } });
     chart.emit('data:context', { symbol: 'AAPL', interval: '1d' });
-    draw.select(a.id);   // from an objects panel: off the chart, and picked all the same
+    draw.select(a.id); // from an objects panel: off the chart, and picked all the same
     const note = q('[data-note="interval"]');
     expect(note.textContent).toBe('Hidden on 1D');
     // Still off the chart on weekly bars, so still selected: the note names the new interval.
@@ -332,28 +339,40 @@ describe('the properties bar', () => {
     const a = line(draw);
     draw.select(a.id);
     // Anchors at x 80 and 160 (plus the rail's 42), y 300 and 260.
-    expect(bar.el.style.left).toBe((timeToX(T0 + 600) + 42) + 'px');
-    expect(bar.el.style.top).toBe((priceToY(120) - bar.el.offsetHeight - 10) + 'px');
+    expect(bar.el.style.left).toBe(timeToX(T0 + 600) + 42 + 'px');
+    expect(bar.el.style.top).toBe(priceToY(120) - bar.el.offsetHeight - 10 + 'px');
     const grip = q('.grip');
     grip.fire('pointerdown', { clientX: 10, clientY: 10, button: 0 });
     dom.window.fire('pointermove', { clientX: 60, clientY: 40 });
-    expect(bar.el.style.left).toBe((timeToX(T0 + 600) + 42 + 50) + 'px');
-    expect(bar.el.style.top).toBe((priceToY(120) - bar.el.offsetHeight - 10 + 30) + 'px');
+    expect(bar.el.style.left).toBe(timeToX(T0 + 600) + 42 + 50 + 'px');
+    expect(bar.el.style.top).toBe(priceToY(120) - bar.el.offsetHeight - 10 + 30 + 'px');
     dom.window.fire('pointerup', {});
     expect(JSON.parse(dom.store.get(PROPBAR_POS_KEY))).toEqual(bar.pinnedAt());
-    draw.select(line(draw, { points: [{ time: T0 + 3000, price: 50 }, { time: T0 + 3600, price: 60 }] }).id);
+    draw.select(
+      line(draw, {
+        points: [
+          { time: T0 + 3000, price: 50 },
+          { time: T0 + 3600, price: 60 },
+        ],
+      }).id,
+    );
     expect(bar.el.style.left).toBe(bar.pinnedAt().x + 'px');
     grip.fire('dblclick');
     expect(bar.pinnedAt()).toBeNull();
     expect(dom.store.has(PROPBAR_POS_KEY)).toBe(false);
-    expect(bar.el.style.left).toBe((timeToX(T0 + 3000) + 42) + 'px');
+    expect(bar.el.style.left).toBe(timeToX(T0 + 3000) + 42 + 'px');
   });
 
   it('never parks over the rail or off the stage', () => {
-    const a = line(draw, { points: [{ time: T0, price: 240 }, { time: T0 + 60, price: 250 }] });
+    const a = line(draw, {
+      points: [
+        { time: T0, price: 240 },
+        { time: T0 + 60, price: 250 },
+      ],
+    });
     draw.select(a.id);
     expect(bar.el.style.left).toBe('46px');
-    expect(bar.el.style.top).toBe((priceToY(240) + 10) + 'px');
+    expect(bar.el.style.top).toBe(priceToY(240) + 10 + 'px');
   });
 
   it('closes its popover on a press outside and on Escape, and toggles on its own button', () => {
@@ -443,7 +462,7 @@ describe('the properties bar', () => {
     expect(bar.editor()).not.toBeNull();
   });
 
-  it('keeps every key typed in the editor from the page\'s chords, even capture-phase ones', () => {
+  it("keeps every key typed in the editor from the page's chords, even capture-phase ones", () => {
     const t = text(draw);
     draw.select(t.id);
     const seen = [];
@@ -462,7 +481,9 @@ describe('the properties bar', () => {
     draw.select(t.id);
     dom.document.body.fire('keydown', { key: 'Enter' });
     let captured = 0;
-    dom.stage.addEventListener('pointerdown', () => { captured += 1; });
+    dom.stage.addEventListener('pointerdown', () => {
+      captured += 1;
+    });
     bar.editor().el.fire('pointerdown');
     expect(captured).toBe(0);
   });
@@ -470,7 +491,9 @@ describe('the properties bar', () => {
   it('opens on a double-click over a text drawing and keeps the chart from resetting its view', () => {
     const t = text(draw);
     let chartSaw = 0;
-    dom.chart.addEventListener('dblclick', () => { chartSaw += 1; });
+    dom.chart.addEventListener('dblclick', () => {
+      chartSaw += 1;
+    });
     const canvas = dom.document.createElement('canvas');
     dom.chart.appendChild(canvas);
     hover(chart, t.id);
@@ -568,6 +591,7 @@ describe('the properties bar', () => {
     bar.apply({ 'style.color': '#000000', 'style.fillColor': '#111111', 'text.value': 'x' });
     expect(readDrawingSetting(draw.get(a.id), 'style.color')).toBe('#000000');
     expect(draw.get(a.id).style.fillColor).toBeUndefined();
-    expect(draw.get(a.id).text).toBeUndefined();
+    // A line carries text of its own since 0.1.0, so its schema declares it.
+    expect(draw.get(a.id).text).toEqual({ value: 'x' });
   });
 });

@@ -13,40 +13,55 @@ import { boxFields, boxOptions, sameType, typeOptions } from './transforms.js';
 import { chartTypeLabel, shownType } from './toolbar.js';
 
 let app;
-let session = null;   // { target, kind, chartType, fields, colors, off }
+let session = null; // { target, kind, chartType, fields, colors, off }
 
 /** Each transform's dialog: its colours, the style keys they paint, and its presets. */
 const KINDS = {
   'point-figure': {
-    group: 'Columns', unit: 'column', pair: 'X and O', up: 'X column', down: 'O column', size: 'Box size',
+    group: 'Columns',
+    unit: 'column',
+    pair: 'X and O',
+    up: 'X column',
+    down: 'O column',
+    size: 'Box size',
     presets: [0.05, 0.1, 0.15, 0.25, 0.5, 1, 2, 3],
     // The renderer strokes each glyph in the up or down colour and nothing else.
     keys: { up: ['upColor'], down: ['downColor'] },
     defaults: () => ({ up: '#26a69a', down: '#ef5350' }),
   },
   renko: {
-    group: 'Bricks', unit: 'brick', pair: 'Up and down', up: 'Up brick', down: 'Down brick', size: 'Brick size',
+    group: 'Bricks',
+    unit: 'brick',
+    pair: 'Up and down',
+    up: 'Up brick',
+    down: 'Down brick',
+    size: 'Brick size',
     presets: [0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5],
     // A brick is a candle body with its border, so both take the colour: a
     // body alone would leave the old colour round every brick.
     keys: { up: ['upColor', 'borderUpColor', 'wickUpColor'], down: ['downColor', 'borderDownColor', 'wickDownColor'] },
-    defaults: chart => ({ up: chart.theme().upColor, down: chart.theme().downColor }),
+    defaults: (chart) => ({ up: chart.theme().upColor, down: chart.theme().downColor }),
   },
 };
 
-const METHODS = [['fixed', 'Absolute'], ['percent', 'Percent'], ['atr', 'ATR'], ['atrPercent', 'ATR %']];
+const METHODS = [
+  ['fixed', 'Absolute'],
+  ['percent', 'Percent'],
+  ['atr', 'ATR'],
+  ['atrPercent', 'ATR %'],
+];
 /** What the size box reads under each method, said under it. */
 const HINT = {
   fixed: () => 'In price. 0 sizes it from the loaded history.',
   percent: (_, unit) => `Percent of price, sized again as each ${unit} forms.`,
-  atr: period => `Multiple of the ${period}-bar ATR.`,
-  atrPercent: period => `Percent of the ${period}-bar ATR.`,
+  atr: (period) => `Multiple of the ${period}-bar ATR.`,
+  atrPercent: (period) => `Percent of the ${period}-bar ATR.`,
 };
 /** The size a method starts from when the dialog switches to it. */
 const START = { fixed: 0, percent: 1, atr: 1, atrPercent: 50 };
 
 /** `0.1` as `0.10%`, the way the presets read: two places under 1, none from 1. */
-const presetLabel = value => (value < 1 ? value.toFixed(2) : String(value)) + '%';
+const presetLabel = (value) => (value < 1 ? value.toFixed(2) : String(value)) + '%';
 
 function option(select, value, label) {
   const node = document.createElement('option');
@@ -83,8 +98,7 @@ function currentColors(target, kind) {
 }
 
 /** The pair as series style: each colour on every key it paints. */
-const styleOf = (kind, colors) => Object.fromEntries(['up', 'down']
-  .flatMap(side => KINDS[kind].keys[side].map(key => [key, colors[side]])));
+const styleOf = (kind, colors) => Object.fromEntries(['up', 'down'].flatMap((side) => KINDS[kind].keys[side].map((key) => [key, colors[side]])));
 
 /** Open the dialog for the type `target`'s chart is drawn as. False when that type has none. */
 export function openBoxSettings(target) {
@@ -98,8 +112,14 @@ export function openBoxSettings(target) {
   if (!options) return false;
   if (session) closeBoxSettings();
   const kind = shown.chartType.slice(2);
-  session = { target, kind, chartType: shown.chartType, fields: boxFields(kind, options), colors: null,
-    off: target.chart.on('destroy', closeBoxSettings) };
+  session = {
+    target,
+    kind,
+    chartType: shown.chartType,
+    fields: boxFields(kind, options),
+    colors: null,
+    off: target.chart.on('destroy', closeBoxSettings),
+  };
   el('box-title').textContent = chartTypeLabel(shown.chartType) + ' settings';
   renderBody();
   el('box-error').hidden = true;
@@ -113,9 +133,20 @@ function renderBody() {
   const body = el('box-body');
   const colors = currentColors(target, kind);
   // The paired colour row is the generated form's own, with the page's picker.
-  renderInputRows(body, [{ type: 'colorPair', key: 'box.colors', label: spec.pair, group: spec.group,
-    up: { key: 'box.up', label: spec.up, default: colors.up }, down: { key: 'box.down', label: spec.down, default: colors.down } }],
-  { 'box.up': colors.up, 'box.down': colors.down });
+  renderInputRows(
+    body,
+    [
+      {
+        type: 'colorPair',
+        key: 'box.colors',
+        label: spec.pair,
+        group: spec.group,
+        up: { key: 'box.up', label: spec.up, default: colors.up },
+        down: { key: 'box.down', label: spec.down, default: colors.down },
+      },
+    ],
+    { 'box.up': colors.up, 'box.down': colors.down },
+  );
   // The picker may spell a colour its own way, so the baseline is what it reads back.
   session.colors = readColors();
 
@@ -130,7 +161,11 @@ function renderBody() {
     button.className = 'box-preset';
     button.textContent = presetLabel(value);
     button.dataset.value = String(value);
-    button.addEventListener('click', () => { method.value = 'percent'; size.value = String(value); refresh(); });
+    button.addEventListener('click', () => {
+      method.value = 'percent';
+      size.value = String(value);
+      refresh();
+    });
     presets.appendChild(button);
   }
   body.appendChild(presets);
@@ -165,7 +200,10 @@ function renderBody() {
   prices.className = 'box-radios';
   prices.setAttribute('role', 'radiogroup');
   prices.setAttribute('aria-label', 'Prices');
-  for (const [value, label] of [['close', 'Close only'], ['hl', 'High and low']]) {
+  for (const [value, label] of [
+    ['close', 'Close only'],
+    ['hl', 'High and low'],
+  ]) {
     const item = document.createElement('label');
     const radio = document.createElement('input');
     radio.type = 'radio';
@@ -214,7 +252,11 @@ function readSize(mode) {
 export function applyBoxSettings() {
   if (!session) return false;
   const { target, kind, chartType, fields } = session;
-  if (!target.current()) { closeBoxSettings(); el('status').textContent = 'chart changed; open the settings again'; return false; }
+  if (!target.current()) {
+    closeBoxSettings();
+    el('status').textContent = 'chart changed; open the settings again';
+    return false;
+  }
   const mode = el('box-method').value;
   const size = readSize(mode);
   if (size.error) {
@@ -223,18 +265,23 @@ export function applyBoxSettings() {
     el('box-size').focus();
     return false;
   }
-  const checked = [...el('box-body').querySelectorAll('input')].find(input => input.type === 'radio' && input.checked);
-  const options = boxOptions(kind, { mode, size: size.value, atrPeriod: fields.atrPeriod,
-    reversal: kind === 'point-figure' ? Number(el('box-reversal').value) : undefined, method: checked?.value ?? fields.method });
-  const before = session.colors, colors = readColors();
+  const checked = [...el('box-body').querySelectorAll('input')].find((input) => input.type === 'radio' && input.checked);
+  const options = boxOptions(kind, {
+    mode,
+    size: size.value,
+    atrPeriod: fields.atrPeriod,
+    reversal: kind === 'point-figure' ? Number(el('box-reversal').value) : undefined,
+    method: checked?.value ?? fields.method,
+  });
+  const before = session.colors,
+    colors = readColors();
   const recolored = colors.up !== before.up || colors.down !== before.down;
   const shown = shownType(target.pane);
   const next = { chartType, transforms: { ...shown.transforms, [kind]: options } };
   const label = chartTypeLabel(chartType) + ' settings';
   closeBoxSettings();
   if (!sameType(shown, next)) {
-    app.changeType(target, next,
-      { label, ...(recolored ? { fromColors: styleOf(kind, before), colors: styleOf(kind, colors) } : {}) });
+    app.changeType(target, next, { label, ...(recolored ? { fromColors: styleOf(kind, before), colors: styleOf(kind, colors) } : {}) });
   } else if (recolored) {
     // Colours alone need no rebuild: one step on the chart as it stands.
     asStep(target.pane, () => target.chart.primarySeries()?.applyOptions(styleOf(kind, colors)), label);
@@ -257,5 +304,7 @@ export function initBoxSettings(a) {
   el('box-ok').addEventListener('click', applyBoxSettings);
   el('box-cancel').addEventListener('click', closeBoxSettings);
   el('box-x').addEventListener('click', closeBoxSettings);
-  el('boxmodal').addEventListener('click', (e) => { if (e.target.id === 'boxmodal') closeBoxSettings(); });
+  el('boxmodal').addEventListener('click', (e) => {
+    if (e.target.id === 'boxmodal') closeBoxSettings();
+  });
 }

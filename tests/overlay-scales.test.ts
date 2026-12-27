@@ -4,10 +4,23 @@ import { fakeDocument } from './helpers/fake-dom';
 
 function makeChart(): Chart {
   const document = fakeDocument();
-  const chart = new Chart(document.createElement('div'), { document, shortcuts: false,
-    pixelRatio: () => 1, raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} } });
+  const chart = new Chart(document.createElement('div'), {
+    document,
+    shortcuts: false,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  });
   chart.applySize(800, 600);
-  chart.addSeries('line').setData([{ time: 1, value: 100 }, { time: 2, value: 110 }]);
+  chart.addSeries('line').setData([
+    { time: 1, value: 100 },
+    { time: 2, value: 110 },
+  ]);
   return chart;
 }
 
@@ -16,8 +29,14 @@ describe('keyed hidden price scales', () => {
     const chart = makeChart();
     const a = chart.addSeries('line', { priceScaleId: 'overlay:a' });
     const b = chart.addSeries('line', { priceScaleId: 'overlay:b' });
-    a.setData([{ time: 1, value: 1000 }, { time: 2, value: 1100 }]);
-    b.setData([{ time: 1, value: 100000 }, { time: 2, value: 110000 }]);
+    a.setData([
+      { time: 1, value: 1000 },
+      { time: 2, value: 1100 },
+    ]);
+    b.setData([
+      { time: 1, value: 100000 },
+      { time: 2, value: 110000 },
+    ]);
     const pane = chart.panes()[0];
     expect(a.priceScale()).not.toBe(b.priceScale());
     expect(a.priceScale()).not.toBe(pane.priceScale);
@@ -49,7 +68,10 @@ describe('keyed hidden price scales', () => {
   it('retains the scale id in host-owned series state and updates height on resize', () => {
     const chart = makeChart();
     const source = chart.addSeries('line', { priceScaleId: 'overlay:source' });
-    source.setData([{ time: 1, value: 2 }, { time: 2, value: 3 }]);
+    source.setData([
+      { time: 1, value: 2 },
+      { time: 2, value: 3 },
+    ]);
     expect(chart.getState().series?.[1]?.priceScaleId).toBe('overlay:source');
     chart.applySize(1000, 900);
     expect(source.priceScale().height).toBe(chart.panes()[0].priceScale.height);

@@ -11,8 +11,14 @@ import type { Bar } from '../src/index';
 import '../src/indicators/index';
 import { WorkspaceRepository, createMemoryWorkspaceStorage } from '../src/workspace/index';
 import {
-  createIndexedDbWidgetStorage, createWidget, openLayoutsMenu, openShortcutsPanel, createLayoutsController, widgetLayoutTarget,
-  WIDGET_STYLE_ID, type WidgetOptions,
+  createIndexedDbWidgetStorage,
+  createWidget,
+  openLayoutsMenu,
+  openShortcutsPanel,
+  createLayoutsController,
+  widgetLayoutTarget,
+  WIDGET_STYLE_ID,
+  type WidgetOptions,
 } from '../src/widget/index';
 import { lazyPart, partFailed, usePart, type LazyPart } from '../src/widget/lazy';
 import { shortcutsPart } from '../src/widget/keymap';
@@ -35,11 +41,21 @@ const bars: Bar[] = (() => {
     s = (s * 16807) % 2147483647;
     const open = close;
     close = Math.round((open + (s / 2147483647 - 0.5) * 6) * 20) / 20;
-    return { time: 1_700_000_000 + i * 300, open, high: Math.max(open, close) + 0.6, low: Math.min(open, close) - 0.6, close, volume: 40_000 + (s % 9000) };
+    return {
+      time: 1_700_000_000 + i * 300,
+      open,
+      high: Math.max(open, close) + 0.6,
+      low: Math.min(open, close) - 0.6,
+      close,
+      volume: 40_000 + (s % 9000),
+    };
   });
 })();
 
-const settle = async (): Promise<void> => { for (let i = 0; i < 12; i++) await Promise.resolve(); await new Promise(r => setTimeout(r, 0)); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+};
 
 const restores: Array<() => void> = [];
 const live: Array<{ destroy(): void; isDestroyed: boolean }> = [];
@@ -61,10 +77,18 @@ function holdBack<T>(part: LazyPart<T>) {
   // One fetch shared by every caller while it is out, as lazyPart shares it.
   let out: Promise<T> | null = null;
   part.now = null;
-  part.load = () => (out ??= new Promise<T>((resolve, reject) => { waiting.push({ resolve, reject }); }));
-  restores.push(() => { part.now = arrived; part.load = load; });
+  part.load = () =>
+    (out ??= new Promise<T>((resolve, reject) => {
+      waiting.push({ resolve, reject });
+    }));
+  restores.push(() => {
+    part.now = arrived;
+    part.load = load;
+  });
   return {
-    get loads() { return waiting.length; },
+    get loads() {
+      return waiting.length;
+    },
     arrive: async () => {
       part.now = arrived;
       out = null;
@@ -81,9 +105,21 @@ function holdBack<T>(part: LazyPart<T>) {
 
 function make(options: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocument()) {
   const widget = createWidget(fakeContainer(doc, 1100, 700) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, mobile: 'never', panels: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'INFY', exchange: 'NSE', interval: '5m', ...options,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    mobile: 'never',
+    panels: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'INFY',
+    exchange: 'NSE',
+    interval: '5m',
+    ...options,
   });
   widget.chart.applySize(1000, 600);
   widget.series.setData(bars);
@@ -97,8 +133,10 @@ function make(options: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocumen
   return { widget, doc, root, chartEl };
 }
 
-const toasts = (root: FakeElement): string[] => root.querySelectorAll('.oac-toast__msg').map(t => t.textContent ?? '');
-const pressQuestion = (chartEl: FakeElement): void => { fireKey(chartEl, '?', { shiftKey: true, code: 'Slash' }); };
+const toasts = (root: FakeElement): string[] => root.querySelectorAll('.oac-toast__msg').map((t) => t.textContent ?? '');
+const pressQuestion = (chartEl: FakeElement): void => {
+  fireKey(chartEl, '?', { shiftKey: true, code: 'Slash' });
+};
 const repository = (): WorkspaceRepository => {
   let n = 0;
   return new WorkspaceRepository(createMemoryWorkspaceStorage(), 'desk', { id: () => `layout-${++n}`, now: () => 1000 + n });
@@ -107,7 +145,10 @@ const repository = (): WorkspaceRepository => {
 describe('a part', () => {
   it('is fetched once for every caller, and kept', async () => {
     let fetches = 0;
-    const part = lazyPart(() => { fetches++; return Promise.resolve({ value: 7 }); });
+    const part = lazyPart(() => {
+      fetches++;
+      return Promise.resolve({ value: 7 });
+    });
     expect(part.now).toBeNull();
     const [a, b] = await Promise.all([part.load(), part.load()]);
     expect(a).toBe(b);
@@ -128,25 +169,57 @@ describe('a part', () => {
   it('is used at once when it has arrived, and later when it has not', async () => {
     const part = lazyPart(() => Promise.resolve('module'));
     const used: string[] = [];
-    usePart(part, m => used.push(`late ${m}`), () => used.push('failed'), () => true);
+    usePart(
+      part,
+      (m) => used.push(`late ${m}`),
+      () => used.push('failed'),
+      () => true,
+    );
     expect(used).toEqual([]);
     await settle();
     expect(used).toEqual(['late module']);
-    usePart(part, m => used.push(`now ${m}`), () => used.push('failed'), () => true);
+    usePart(
+      part,
+      (m) => used.push(`now ${m}`),
+      () => used.push('failed'),
+      () => true,
+    );
     expect(used).toEqual(['late module', 'now module']);
   });
 
   it('answers a slot once however often it is asked while loading, and nothing once its caller has gone', async () => {
     let arrive: (m: string) => void = () => {};
-    const part = lazyPart(() => new Promise<string>(resolve => { arrive = resolve; }));
+    const part = lazyPart(
+      () =>
+        new Promise<string>((resolve) => {
+          arrive = resolve;
+        }),
+    );
     const doc = fakeWidgetDocument();
     const ask = { slot: { waiting: null }, doc: doc as unknown as Document };
     const used: string[] = [];
-    usePart(part, m => used.push(m), () => {}, () => true, ask);
-    usePart(part, m => used.push(m), () => {}, () => true, ask);
+    usePart(
+      part,
+      (m) => used.push(m),
+      () => {},
+      () => true,
+      ask,
+    );
+    usePart(
+      part,
+      (m) => used.push(m),
+      () => {},
+      () => true,
+      ask,
+    );
     expect(ask.slot.waiting).not.toBeNull();
     let gone = false;
-    usePart(part, m => used.push(`gone ${m}`), () => {}, () => !gone);
+    usePart(
+      part,
+      (m) => used.push(`gone ${m}`),
+      () => {},
+      () => !gone,
+    );
     gone = true;
     arrive('menu');
     await settle();
@@ -158,18 +231,45 @@ describe('a part', () => {
   function pending() {
     let arrive: (m: string) => void = () => {};
     let fail: (e: Error) => void = () => {};
-    const part = lazyPart(() => new Promise<string>((resolve, reject) => { arrive = resolve; fail = reject; }));
+    const part = lazyPart(
+      () =>
+        new Promise<string>((resolve, reject) => {
+          arrive = resolve;
+          fail = reject;
+        }),
+    );
     const doc = fakeWidgetDocument();
     const add = (tag: string): FakeElement => doc.body.appendChild(doc.createElement(tag)) as FakeElement;
-    const first = add('button'), second = add('button'), field = add('input');
+    const first = add('button'),
+      second = add('button'),
+      field = add('input');
     const slot = { waiting: null };
-    const used: string[] = [], told: string[] = [];
-    const ask = (name: string, from: FakeElement | null): void => usePart(part, m => used.push(`${name} ${m}`),
-      e => told.push(`${name} ${(e as Error).message}`), () => true, { slot, doc: doc as unknown as Document, from: from as unknown as Element });
+    const used: string[] = [],
+      told: string[] = [];
+    const ask = (name: string, from: FakeElement | null): void =>
+      usePart(
+        part,
+        (m) => used.push(`${name} ${m}`),
+        (e) => told.push(`${name} ${(e as Error).message}`),
+        () => true,
+        { slot, doc: doc as unknown as Document, from: from as unknown as Element },
+      );
     return {
-      doc, first, second, field, used, told, ask,
-      arrive: async () => { arrive('menu'); await settle(); },
-      fail: async () => { fail(new Error('offline')); await settle(); },
+      doc,
+      first,
+      second,
+      field,
+      used,
+      told,
+      ask,
+      arrive: async () => {
+        arrive('menu');
+        await settle();
+      },
+      fail: async () => {
+        fail(new Error('offline'));
+        await settle();
+      },
     };
   }
 
@@ -363,7 +463,10 @@ describe('the indicator templates list', () => {
     root.querySelector('.oac-templates')!.remove();
     const again = holdBack(templatesPart);
     root.querySelector('.oac-pick [data-action="templates"]')!.click();
-    root.querySelectorAll('.oac-pick .oac-btn').find(b => b.textContent === 'Done')!.click();
+    root
+      .querySelectorAll('.oac-pick .oac-btn')
+      .find((b) => b.textContent === 'Done')!
+      .click();
     await again.arrive();
     expect(root.querySelector('.oac-pick')).toBeNull();
     expect(root.querySelector('.oac-templates')).toBeNull();
@@ -376,7 +479,10 @@ describe('the chart data dialog', () => {
     const { root } = make();
     const choose = (): void => {
       root.querySelector('[aria-label="Capture chart"]')!.click();
-      root.querySelectorAll('.oac-menu__row').find(row => row.textContent === 'Download chart data (CSV)')!.click();
+      root
+        .querySelectorAll('.oac-menu__row')
+        .find((row) => row.textContent === 'Download chart data (CSV)')!
+        .click();
     };
     choose();
     await held.fail(new Error('network down'));
@@ -459,7 +565,7 @@ describe('the IndexedDB store', () => {
     await held.arrive();
     const writer = createIndexedDbWidgetStorage(db, 'lazy-listen', { journal: null, migrateFrom: null });
     await writer.setItem('oac-widget:a:state', '{"n":2}');
-    for (let i = 0; i < 50 && heard.length === 0; i++) await new Promise(resolve => setTimeout(resolve, 1));
+    for (let i = 0; i < 50 && heard.length === 0; i++) await new Promise((resolve) => setTimeout(resolve, 1));
     expect(heard).toEqual([['oac-widget:a:state', '{"n":2}']]);
     listening.close();
     writer.close();

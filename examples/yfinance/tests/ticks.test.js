@@ -65,7 +65,9 @@ describe('the host trading hours', () => {
     expect(nse.calendar.sessions).toEqual(['0915-1530:23456']);
     // Friday after the close: the next opening is Monday's.
     expect(nse.sessionFrom(ist('2026-02-06T16:00:00'))).toEqual({
-      date: '2026-02-09', open: ist('2026-02-09T09:15:00'), close: ist('2026-02-09T15:30:00'),
+      date: '2026-02-09',
+      open: ist('2026-02-09T09:15:00'),
+      close: ist('2026-02-09T15:30:00'),
     });
     const us = sessionCalendarFor('AAPL');
     expect(us.calendar.sessions).toEqual(['0930-1600:23456']);
@@ -90,15 +92,14 @@ describe('the host trading hours', () => {
     expect(sessionCalendarFor('^FTSE')).toBeNull();
   });
 
-  it('puts a chart\'s next bar after Friday\'s close on Monday\'s open', () => {
+  it("puts a chart's next bar after Friday's close on Monday's open", () => {
     const doc = fakeDocument();
-    const chart = engine.createChart(doc.createElement('div'), { document: doc, shortcuts: false,
-      raf: { schedule: () => 1, cancel: () => {} } });
+    const chart = engine.createChart(doc.createElement('div'), { document: doc, shortcuts: false, raf: { schedule: () => 1, cancel: () => {} } });
     const times = [];
     for (const day of ['2026-02-05', '2026-02-06']) {
       for (let t = ist(`${day}T09:15:00`); t <= ist(`${day}T15:25:00`); t += 300) times.push(t);
     }
-    chart.addSeries('candlestick').setData(times.map(time => flatBar(time, 100)));
+    chart.addSeries('candlestick').setData(times.map((time) => flatBar(time, 100)));
     chart.dataLayer.setSessionCalendar(sessionCalendarFor('RELIANCE.NS'));
     expect(chart.dataLayer.indexToTimeFloat(times.length)).toBe(ist('2026-02-09T09:15:00'));
     expect(chart.dataLayer.indexToTimeFloat(times.length + 1)).toBe(ist('2026-02-09T09:20:00'));
@@ -108,9 +109,18 @@ describe('the host trading hours', () => {
 
 function freshApp(ticks) {
   return {
-    chart: null, req: { symbol: 'BANDED' }, currentBars: [flatBar(1, 99.98)], ticks,
-    orders: [], nextOrderId: 1, position: null, posLine: null, fills: [], markersApi: null,
-    bracket: null, bLines: null,
+    chart: null,
+    req: { symbol: 'BANDED' },
+    currentBars: [flatBar(1, 99.98)],
+    ticks,
+    orders: [],
+    nextOrderId: 1,
+    position: null,
+    posLine: null,
+    fills: [],
+    markersApi: null,
+    bracket: null,
+    bLines: null,
   };
 }
 
@@ -168,8 +178,18 @@ describe('a bracket on a scheduled instrument', () => {
     fakeStorage();
     app = freshApp(tickScheduleFor('BANDED'));
     app.chart = {
-      addPriceLine: (opts) => { const line = { ...opts, setPrice: (p) => { line.price = p; }, setOptions: () => {} }; return line; },
-      removePrimitive: () => {}, priceToCoordinate: () => null,
+      addPriceLine: (opts) => {
+        const line = {
+          ...opts,
+          setPrice: (p) => {
+            line.price = p;
+          },
+          setOptions: () => {},
+        };
+        return line;
+      },
+      removePrimitive: () => {},
+      priceToCoordinate: () => null,
     };
     initOrders(app);
     initBracket(app);

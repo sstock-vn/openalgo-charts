@@ -150,9 +150,10 @@ const MAX_DELAY = 2147483647;
 const noop = (): void => {};
 // Matched by name: a class check would load the workspace tier into the widget.
 const isConflict = (error: unknown): boolean => error instanceof Error && error.name === 'WorkspaceConflictError';
-const find = (catalog: WorkspaceCatalog | null, id: string): WorkspaceDocument | undefined => catalog?.workspaces.find(doc => doc.id === id);
+const find = (catalog: WorkspaceCatalog | null, id: string): WorkspaceDocument | undefined => catalog?.workspaces.find((doc) => doc.id === id);
 /** What a stored layout shows, without its name or times: a rename elsewhere changes nothing the target holds. */
-const shown = (doc: WorkspaceDocument | undefined): string => doc === undefined ? '' : JSON.stringify([doc.layout, doc.panes, doc.activePaneId, doc.sync]);
+const shown = (doc: WorkspaceDocument | undefined): string =>
+  doc === undefined ? '' : JSON.stringify([doc.layout, doc.panes, doc.activePaneId, doc.sync]);
 /** A detached payload: the target may keep what it is given, and the catalog stays as read. */
 const payloadOf = (doc: WorkspaceDocument): WorkspacePayload =>
   JSON.parse(JSON.stringify({ layout: doc.layout, panes: doc.panes, activePaneId: doc.activePaneId, sync: doc.sync })) as WorkspacePayload;
@@ -190,10 +191,22 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
   };
   const suspended = (): boolean => {
     // A target that cannot say is not suspended: autosave is what it risks.
-    try { return target.suspended?.() === true; } catch { return false; }
+    try {
+      return target.suspended?.() === true;
+    } catch {
+      return false;
+    }
   };
   const state = (): LayoutsState => ({
-    catalog: view, layoutId, revision: held, dirty, busy: ops > 0, suspended: suspended(), conflict, autosave: status(), error,
+    catalog: view,
+    layoutId,
+    revision: held,
+    dirty,
+    busy: ops > 0,
+    suspended: suspended(),
+    conflict,
+    autosave: status(),
+    error,
   });
   const emit = (): void => {
     if (destroyed) return;
@@ -203,7 +216,13 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
     if (key === last) return;
     last = key;
     for (const listener of Array.from(listeners)) {
-      try { listener(next); } catch (failure) { queueMicrotask(() => { throw failure; }); }
+      try {
+        listener(next);
+      } catch (failure) {
+        queueMicrotask(() => {
+          throw failure;
+        });
+      }
     }
   };
   /** The newest catalog shows the held layout otherwise than this controller left it (or not at all). */
@@ -268,7 +287,7 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
   async function write<T>(run: (expectedRevision: number) => Promise<T>, subject?: () => string): Promise<T> {
     const before = subject?.();
     for (let attempt = 0; ; attempt++) {
-      const expected = subject === undefined ? held as number : (view as WorkspaceCatalog).revision;
+      const expected = subject === undefined ? (held as number) : (view as WorkspaceCatalog).revision;
       try {
         const result = await run(expected);
         if (subject === undefined) held = Math.max(held as number, expected + 1);
@@ -301,13 +320,19 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
     }
     return catalog;
   }
-  const ensure = async (): Promise<void> => { if (held === null) await load(); };
+  const ensure = async (): Promise<void> => {
+    if (held === null) await load();
+  };
 
   const apply = (payload: WorkspacePayload): LayoutApplyReport => {
     applying = true;
-    try { return target.apply(payload); } catch (reason) {
+    try {
+      return target.apply(payload);
+    } catch (reason) {
       return { applied: false, reason: reason instanceof Error ? reason.message : String(reason) };
-    } finally { applying = false; }
+    } finally {
+      applying = false;
+    }
   };
 
   /**
@@ -335,13 +360,15 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
     saving = true;
     emit();
     try {
-      const doc = await write(expectedRevision => store.saveWorkspace(id, payload, { expectedRevision }));
+      const doc = await write((expectedRevision) => store.saveWorkspace(id, payload, { expectedRevision }));
       matched(doc, key, at);
       return doc;
     } catch (reason) {
       failed = true;
       throw reason;
-    } finally { saving = false; }
+    } finally {
+      saving = false;
+    }
   }
 
   function op<T>(task: () => Promise<T>): Promise<T> {
@@ -353,19 +380,22 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
       return task();
     });
     queue = result.then(noop, noop);
-    return result.then(value => {
-      ops--;
-      error = null;
-      resume();
-      emit();
-      return value;
-    }, (reason: unknown) => {
-      ops--;
-      fail(reason);
-      resume();
-      emit();
-      throw reason;
-    });
+    return result.then(
+      (value) => {
+        ops--;
+        error = null;
+        resume();
+        emit();
+        return value;
+      },
+      (reason: unknown) => {
+        ops--;
+        fail(reason);
+        resume();
+        emit();
+        throw reason;
+      },
+    );
   }
 
   /** Compare the target with its layout, and autosave it when that is on and nothing holds it back. */
@@ -382,7 +412,7 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
       if (!dirty || !view?.autosave || conflict || failed || suspended()) return emit();
       saving = true;
       emit();
-      const doc = await write(expectedRevision => store.saveWorkspace(id, payload, { expectedRevision }));
+      const doc = await write((expectedRevision) => store.saveWorkspace(id, payload, { expectedRevision }));
       saving = false;
       if (layoutId === id) matched(doc, key, at);
     } catch (reason) {
@@ -410,7 +440,10 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
   /** Run a comparison that is waiting, now: the change belongs to the layout the target still holds. */
   const due = async (): Promise<void> => {
     if (timer === undefined && !passQueued) return;
-    if (timer !== undefined) { clearTimeout(timer); timer = undefined; }
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
     await pass();
   };
 
@@ -425,7 +458,7 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
     emit();
   };
   const offTarget = target.subscribe?.(changed);
-  const offStore = store.subscribe(catalog => {
+  const offStore = store.subscribe((catalog) => {
     if (destroyed || (view !== null && catalog.revision <= view.revision)) return;
     view = catalog;
     settle();
@@ -438,100 +471,113 @@ export function createLayoutsController(store: WorkspaceStore, target: LayoutTar
     state,
     subscribe(listener) {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
     // A detached copy: a caller sorting or trimming the list cannot reach the one held here.
     reload: () => op(async () => JSON.parse(JSON.stringify(await load())) as WorkspaceCatalog),
-    open: id => op(async () => {
-      // A replay owns the bars on screen: a layout landing now would load its own under it.
-      if (suspended()) throw new Error('A layout cannot open while the chart is suspended, as during a replay');
-      const stopped = failed;
-      await due();
-      // The change could not be saved into the layout being left, so it stays on
-      // the target and the user hears why, instead of losing it to the next
-      // layout unseen. Opening again goes ahead: autosave is paused by then.
-      if (failed && !stopped) throw error;
-      // The newest version is the one shown: a layout another tab saved opens as saved there.
-      await load();
-      const doc = find(view, id);
-      if (doc === undefined) throw new Error('The saved layout no longer exists');
-      const previous = target.capture();
-      const at = changes;
-      const report = apply(payloadOf(doc));
-      if (!report.applied) return report;
-      const key = JSON.stringify(target.capture());
-      const catalog = view as WorkspaceCatalog;
-      let opened = doc;
-      // Reopening the active layout on a page load records nothing: a write
-      // would move the revision every other tab's next save is checked against.
-      if (catalog.activeWorkspaceId !== id || catalog.recentWorkspaceIds[0] !== id) {
-        try {
-          opened = await write(expectedRevision => store.openWorkspace(id, { expectedRevision }), content(id));
-        } catch (reason) {
-          // The catalog still names the old layout, so the target goes back to it;
-          // one that cannot is held to no layout, and nothing autosaves over the wrong one.
-          if (!apply(previous).applied) detach();
-          throw reason;
+    open: (id) =>
+      op(async () => {
+        // A replay owns the bars on screen: a layout landing now would load its own under it.
+        if (suspended()) throw new Error('A layout cannot open while the chart is suspended, as during a replay');
+        const stopped = failed;
+        await due();
+        // The change could not be saved into the layout being left, so it stays on
+        // the target and the user hears why, instead of losing it to the next
+        // layout unseen. Opening again goes ahead: autosave is paused by then.
+        if (failed && !stopped) throw error;
+        // The newest version is the one shown: a layout another tab saved opens as saved there.
+        await load();
+        const doc = find(view, id);
+        if (doc === undefined) throw new Error('The saved layout no longer exists');
+        const previous = target.capture();
+        const at = changes;
+        const report = apply(payloadOf(doc));
+        if (!report.applied) return report;
+        const key = JSON.stringify(target.capture());
+        const catalog = view as WorkspaceCatalog;
+        let opened = doc;
+        // Reopening the active layout on a page load records nothing: a write
+        // would move the revision every other tab's next save is checked against.
+        if (catalog.activeWorkspaceId !== id || catalog.recentWorkspaceIds[0] !== id) {
+          try {
+            opened = await write((expectedRevision) => store.openWorkspace(id, { expectedRevision }), content(id));
+          } catch (reason) {
+            // The catalog still names the old layout, so the target goes back to it;
+            // one that cannot is held to no layout, and nothing autosaves over the wrong one.
+            if (!apply(previous).applied) detach();
+            throw reason;
+          }
         }
-      }
-      layoutId = opened.id;
-      matched(opened, key, at);
-      return report;
-    }),
-    save: () => op(async () => {
-      await ensure();
-      if (layoutId === null) throw new Error('No saved layout is held: save it under a name first');
-      return commitSave(layoutId);
-    }),
-    saveAs: name => op(async () => {
-      // A new layout overwrites nothing, so it is checked against the newest
-      // catalog: this is also the way out of a conflict that keeps both versions.
-      await load();
-      const payload = target.capture();
-      const key = JSON.stringify(payload);
-      const at = changes;
-      const doc = await write(expectedRevision => store.createWorkspace(name, payload, { expectedRevision }), nothing);
-      // The target is this layout now, whatever becomes of recording it as active.
-      layoutId = doc.id;
-      matched(doc, key, at);
-      await write(expectedRevision => store.openWorkspace(doc.id, { expectedRevision }), content(doc.id));
-      return doc;
-    }),
-    overwrite: () => op(async () => {
-      await load();
-      if (layoutId === null) throw new Error('The saved layout no longer exists: save it under a name');
-      // The user chose this chart over the stored version: take that version,
-      // as of this read, as the one being replaced.
-      storedKey = shown(find(view, layoutId));
-      held = (view as WorkspaceCatalog).revision;
-      return commitSave(layoutId);
-    }),
-    rename: (id, name) => op(async () => {
-      await ensure();
-      await write(expectedRevision => store.rename('workspace', id, name, { expectedRevision }), whole(id));
-    }),
-    duplicate: (id, name) => op(async () => {
-      await ensure();
-      return await write(expectedRevision => store.duplicate('workspace', id, name, { expectedRevision }), whole(id)) as WorkspaceDocument;
-    }),
-    remove: id => op(async () => {
-      await ensure();
-      await write(expectedRevision => store.remove('workspace', id, { expectedRevision }), whole(id));
-      if (id === layoutId) {
-        detach();
-        settle();
-      }
-    }),
-    setAutosave: enabled => op(async () => {
-      await ensure();
-      await write(expectedRevision => store.setAutosave(enabled, { expectedRevision }), nothing);
-      // Turning it on saves what is already unsaved, without waiting for another change.
-      if (enabled) queuePass();
-    }),
+        layoutId = opened.id;
+        matched(opened, key, at);
+        return report;
+      }),
+    save: () =>
+      op(async () => {
+        await ensure();
+        if (layoutId === null) throw new Error('No saved layout is held: save it under a name first');
+        return commitSave(layoutId);
+      }),
+    saveAs: (name) =>
+      op(async () => {
+        // A new layout overwrites nothing, so it is checked against the newest
+        // catalog: this is also the way out of a conflict that keeps both versions.
+        await load();
+        const payload = target.capture();
+        const key = JSON.stringify(payload);
+        const at = changes;
+        const doc = await write((expectedRevision) => store.createWorkspace(name, payload, { expectedRevision }), nothing);
+        // The target is this layout now, whatever becomes of recording it as active.
+        layoutId = doc.id;
+        matched(doc, key, at);
+        await write((expectedRevision) => store.openWorkspace(doc.id, { expectedRevision }), content(doc.id));
+        return doc;
+      }),
+    overwrite: () =>
+      op(async () => {
+        await load();
+        if (layoutId === null) throw new Error('The saved layout no longer exists: save it under a name');
+        // The user chose this chart over the stored version: take that version,
+        // as of this read, as the one being replaced.
+        storedKey = shown(find(view, layoutId));
+        held = (view as WorkspaceCatalog).revision;
+        return commitSave(layoutId);
+      }),
+    rename: (id, name) =>
+      op(async () => {
+        await ensure();
+        await write((expectedRevision) => store.rename('workspace', id, name, { expectedRevision }), whole(id));
+      }),
+    duplicate: (id, name) =>
+      op(async () => {
+        await ensure();
+        return (await write((expectedRevision) => store.duplicate('workspace', id, name, { expectedRevision }), whole(id))) as WorkspaceDocument;
+      }),
+    remove: (id) =>
+      op(async () => {
+        await ensure();
+        await write((expectedRevision) => store.remove('workspace', id, { expectedRevision }), whole(id));
+        if (id === layoutId) {
+          detach();
+          settle();
+        }
+      }),
+    setAutosave: (enabled) =>
+      op(async () => {
+        await ensure();
+        await write((expectedRevision) => store.setAutosave(enabled, { expectedRevision }), nothing);
+        // Turning it on saves what is already unsaved, without waiting for another change.
+        if (enabled) queuePass();
+      }),
     changed,
     async flush() {
       if (destroyed) return;
-      if (timer !== undefined) { clearTimeout(timer); timer = undefined; }
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
       queuePass();
       await queue;
     },

@@ -16,7 +16,9 @@ beforeEach(() => {
   app = {
     req: { symbol: 'CONTRACT', interval: '1m' },
     chart: { hasOpenInterest: true, primaryBars: () => app.currentBars },
-    comparisons: [], currentBars: [], idxByTime: new Map(),
+    comparisons: [],
+    currentBars: [],
+    idxByTime: new Map(),
     symbolLegend: new PaneLegend({ id: 'price', title: 'Contract', actions: [] }),
   };
   initVolume(app);
@@ -24,12 +26,14 @@ beforeEach(() => {
   initStatus(app);
   initChartSettings(app);
 });
-afterEach(() => { globalThis.document = previousDocument; });
+afterEach(() => {
+  globalThis.document = previousDocument;
+});
 
 function texts() {
   const { ctx, rec } = makeCtx();
   const out = [];
-  rec.fillText = text => out.push(text);
+  rec.fillText = (text) => out.push(text);
   app.symbolLegend.draw(ctx, { dpr: 1, theme: darkTheme, plotWidth: 1200 });
   return out;
 }
@@ -40,12 +44,17 @@ describe('reference-host open interest', () => {
   it('retains same-instrument metadata across rebuilds and marks arithmetic unsupported', () => {
     expect(typeof context.referenceDataContext).toBe('function');
     const previous = { symbol: 'ES=F', interval: '1m', hasOpenInterest: true };
-    expect(context.referenceDataContext({ symbol: 'ES=F', interval: '5m' }, previous))
-      .toEqual({ symbol: 'ES=F', interval: '5m', hasOpenInterest: true });
-    expect(context.referenceDataContext({ symbol: 'AAPL', interval: '5m' }, previous))
-      .toEqual({ symbol: 'AAPL', interval: '5m' });
-    expect(context.referenceDataContext({ symbol: 'AAPL/MSFT', interval: '5m' }, previous))
-      .toEqual({ symbol: 'AAPL/MSFT', interval: '5m', hasOpenInterest: false });
+    expect(context.referenceDataContext({ symbol: 'ES=F', interval: '5m' }, previous)).toEqual({
+      symbol: 'ES=F',
+      interval: '5m',
+      hasOpenInterest: true,
+    });
+    expect(context.referenceDataContext({ symbol: 'AAPL', interval: '5m' }, previous)).toEqual({ symbol: 'AAPL', interval: '5m' });
+    expect(context.referenceDataContext({ symbol: 'AAPL/MSFT', interval: '5m' }, previous)).toEqual({
+      symbol: 'AAPL/MSFT',
+      interval: '5m',
+      hasOpenInterest: false,
+    });
   });
 
   it('feeds a zero to the OI switch and removes a missing reading from the canvas', () => {

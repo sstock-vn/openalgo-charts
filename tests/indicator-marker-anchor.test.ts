@@ -26,8 +26,13 @@ const BARS: Bar[] = [
 /** A stand-in series that remembers whether it was asked for a marker layer. */
 function fakeSeries(name: string, asked: string[]): SeriesApi {
   return {
-    setData: () => {}, prependData: () => {}, update: () => {}, getData: () => [],
-    applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+    setData: () => {},
+    prependData: () => {},
+    update: () => {},
+    getData: () => [],
+    applyOptions: () => {},
+    remove: () => {},
+    priceScale: () => ({}) as never,
     createMarkers: () => {
       asked.push(name);
       return { setMarkers: () => {} } as never;
@@ -59,29 +64,21 @@ function rig(hasPrimary: boolean): { host: IndicatorHost; asked: string[] } {
 }
 
 /** One study with one mark, anchored however the caller says. */
-function study(
-  id: string,
-  anchor: 'plot' | 'price' | undefined,
-  placement: 'onchart' | 'pane' = 'onchart'
-): IndicatorDescriptor {
+function study(id: string, anchor: 'plot' | 'price' | undefined, placement: 'onchart' | 'pane' = 'onchart'): IndicatorDescriptor {
   return {
-    id, name: id, placement, inputs: [],
+    id,
+    name: id,
+    placement,
+    inputs: [],
     ...(anchor === undefined ? {} : { markerAnchor: anchor }),
     plots: [{ key: 'mid', type: 'line', title: 'Mid', style: { color: '#26a69a' } }],
     calc: (b) => ({ mid: b.map((one) => (one.open + one.close) / 2) }),
-    markers: () => [
-      { time: 200, position: 'belowBar', shape: 'labelUp', size: 'medium', color: '#26a69a', text: 'BUY' },
-    ],
+    markers: () => [{ time: 200, position: 'belowBar', shape: 'labelUp', size: 'medium', color: '#26a69a', text: 'BUY' }],
   };
 }
 
 /** Which series the marker layer was created on. */
-function anchorOf(
-  id: string,
-  anchor: 'plot' | 'price' | undefined,
-  hasPrimary = true,
-  placement: 'onchart' | 'pane' = 'onchart'
-): string {
+function anchorOf(id: string, anchor: 'plot' | 'price' | undefined, hasPrimary = true, placement: 'onchart' | 'pane' = 'onchart'): string {
   const { host, asked } = rig(hasPrimary);
   const inst = new IndicatorInstance(host, study(id, anchor, placement));
   inst.recompute();
@@ -89,7 +86,7 @@ function anchorOf(
 }
 
 describe('which series a marker measures against', () => {
-  it('anchors to the study\'s own plot by default', () => {
+  it("anchors to the study's own plot by default", () => {
     // Unchanged for every descriptor written before this existed, which is the
     // whole reason it is opt-in.
     expect(anchorOf('anchor-default', undefined)).toBe('plot');

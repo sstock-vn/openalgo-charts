@@ -1,7 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  YFinanceDataFeed, initFeed, barsRequest, fetchBars, fetchNote, classifyHistoryResponse, feedErrorState, UnsupportedSessionError,
-  staleness, currentStaleness,
+  YFinanceDataFeed,
+  initFeed,
+  barsRequest,
+  fetchBars,
+  fetchNote,
+  classifyHistoryResponse,
+  feedErrorState,
+  UnsupportedSessionError,
+  staleness,
+  currentStaleness,
 } from '../src/feed.js';
 import { initStatus, marketStatusReading, symbolStatus, venueLive } from '../src/status.js';
 import { UP } from '../src/ui.js';
@@ -16,8 +24,12 @@ import { flatBar } from './helpers.js';
 
 const WEDNESDAY_1507 = Date.UTC(2024, 0, 10, 15, 7);
 const at = (h, m) => Date.UTC(2024, 0, 10, h, m) / 1000;
-const response = (status, body) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null },
-  text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+const response = (status, body) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  headers: { get: () => null },
+  text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
+});
 
 describe('session identity in the reference host', () => {
   it('names extended hours as a variant and regular hours as the default series', () => {
@@ -34,7 +46,13 @@ describe('session identity in the reference host', () => {
     const feed = new YFinanceDataFeed();
     expect(await feed.dataVariants({ symbol: 'AAPL', exchange: 'US', interval: '5m' })).toEqual({ sessions: ['regular', 'extended'] });
     expect(await feed.dataVariants({ symbol: 'BRK-B', exchange: 'US', interval: '1h' })).toEqual({ sessions: ['regular', 'extended'] });
-    for (const [symbol, interval] of [['AAPL', '1d'], ['RELIANCE.NS', '5m'], ['^GSPC', '5m'], ['BTC-USD', '5m'], ['AAPL', '1wk']]) {
+    for (const [symbol, interval] of [
+      ['AAPL', '1d'],
+      ['RELIANCE.NS', '5m'],
+      ['^GSPC', '5m'],
+      ['BTC-USD', '5m'],
+      ['AAPL', '1wk'],
+    ]) {
       expect(extendedSessionAvailable(symbol, interval), symbol + ' ' + interval).toBe(false);
       expect(await feed.dataVariants({ symbol, exchange: '', interval })).toEqual({ sessions: ['regular'] });
     }
@@ -42,7 +60,10 @@ describe('session identity in the reference host', () => {
 
   it('asks the server for extended hours only when the request names them', async () => {
     const urls = [];
-    globalThis.fetch = vi.fn(async url => { urls.push(String(url)); return response(200, [flatBar(1, 1)]); });
+    globalThis.fetch = vi.fn(async (url) => {
+      urls.push(String(url));
+      return response(200, [flatBar(1, 1)]);
+    });
     const feed = new YFinanceDataFeed();
     await feed.getBars({ symbol: 'AAPL', interval: '5m', period: '5d' });
     await feed.getBars({ symbol: 'AAPL', interval: '5m', period: '5d', variant: EXTENDED });
@@ -52,14 +73,25 @@ describe('session identity in the reference host', () => {
 
   it('types the refusal the server gives for a session the instrument does not have', () => {
     let error;
-    try { classifyHistoryResponse(400, JSON.stringify({ error: 'extended hours are served only for intraday bars', code: 'unsupported_session' }), { symbol: 'AAPL', interval: '1d', period: '1y' }); }
-    catch (e) { error = e; }
+    try {
+      classifyHistoryResponse(400, JSON.stringify({ error: 'extended hours are served only for intraday bars', code: 'unsupported_session' }), {
+        symbol: 'AAPL',
+        interval: '1d',
+        period: '1y',
+      });
+    } catch (e) {
+      error = e;
+    }
     expect(error).toBeInstanceOf(UnsupportedSessionError);
     expect(feedErrorState(error)).toMatchObject({ state: 'unsupported', retryable: false });
   });
 
   it('puts the session on the chart data context', () => {
-    expect(referenceDataContext({ symbol: 'AAPL', interval: '5m', session: 'extended' })).toEqual({ symbol: 'AAPL', interval: '5m', variant: EXTENDED });
+    expect(referenceDataContext({ symbol: 'AAPL', interval: '5m', session: 'extended' })).toEqual({
+      symbol: 'AAPL',
+      interval: '5m',
+      variant: EXTENDED,
+    });
     expect(referenceDataContext({ symbol: 'AAPL', interval: '5m' })).toEqual({ symbol: 'AAPL', interval: '5m' });
   });
 });
@@ -70,7 +102,9 @@ describe('extended hours on the clock', () => {
   const PRE = Date.UTC(2024, 0, 10, 12, 0);
   const POST = Date.UTC(2024, 0, 10, 22, 30);
   const NIGHT = Date.UTC(2024, 0, 11, 2, 0);
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('says a US stock trades in its pre and post market only for an extended chart', () => {
     vi.useFakeTimers({ now: PRE });
@@ -104,7 +138,9 @@ describe('extended hours on the clock', () => {
       expect(symbolStatus({ symbol: 'MSFT', bars: [] }).marketStatus.text).toBe('Market closed');
       expect(symbolStatus({ symbol: 'AAPL', bars: [], session: 'extended' }).marketStatus.text).toBe('Pre-market');
       expect(symbolStatus({ symbol: 'AAPL', bars: [], session: 'regular' }).marketStatus.text).toBe('Market closed');
-    } finally { globalThis.document = previous; }
+    } finally {
+      globalThis.document = previous;
+    }
   });
 
   it('judges an extended chart stale in the pre-market and a regular one not at all', () => {
@@ -125,24 +161,26 @@ describe('extended hours through the bar cache', () => {
     initFeed(app);
     vi.useFakeTimers({ now: WEDNESDAY_1507 });
     // The server's extended answer has a pre-market bar the regular one lacks.
-    globalThis.fetch = vi.fn(async url => {
+    globalThis.fetch = vi.fn(async (url) => {
       urls.push(String(url));
       const extended = String(url).includes('session=extended');
       return response(200, [...(extended ? [flatBar(at(13, 55), 90)] : []), flatBar(at(14, 55), 100), flatBar(at(15, 0), 101)]);
     });
   });
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('keeps the regular and the extended series in separate entries', async () => {
     const regular = await fetchBars('AAPL', '5m', '1mo');
     const extended = await fetchBars('AAPL', '5m', '1mo', { variant: EXTENDED });
     expect(urls).toHaveLength(2);
-    expect(regular.map(bar => bar.time)).toEqual([at(14, 55), at(15, 0)]);
-    expect(extended.map(bar => bar.time)).toEqual([at(13, 55), at(14, 55), at(15, 0)]);
+    expect(regular.map((bar) => bar.time)).toEqual([at(14, 55), at(15, 0)]);
+    expect(extended.map((bar) => bar.time)).toEqual([at(13, 55), at(14, 55), at(15, 0)]);
     // Each is warm now, from its own entry.
-    expect((await fetchBars('AAPL', '5m', '1mo', { variant: EXTENDED })).map(bar => bar.time)).toEqual([at(13, 55), at(14, 55), at(15, 0)]);
+    expect((await fetchBars('AAPL', '5m', '1mo', { variant: EXTENDED })).map((bar) => bar.time)).toEqual([at(13, 55), at(14, 55), at(15, 0)]);
     expect(fetchNote()).toContain('warm');
-    expect((await fetchBars('AAPL', '5m', '1mo')).map(bar => bar.time)).toEqual([at(14, 55), at(15, 0)]);
+    expect((await fetchBars('AAPL', '5m', '1mo')).map((bar) => bar.time)).toEqual([at(14, 55), at(15, 0)]);
     expect(urls).toHaveLength(2);
     expect(barsRequest('AAPL', '5m', '1mo', EXTENDED).variant).toEqual(EXTENDED);
     expect(barsRequest('AAPL', '5m', '1mo')).not.toHaveProperty('variant');
@@ -152,7 +190,10 @@ describe('extended hours through the bar cache', () => {
     // 07:08 New York: the regular series is shut, the extended one is
     // trading, and the source has published nothing after the 06:55 bar.
     vi.setSystemTime(Date.UTC(2024, 0, 10, 12, 8));
-    globalThis.fetch = vi.fn(async url => { urls.push(String(url)); return response(200, [flatBar(at(11, 50), 90), flatBar(at(11, 55), 91)]); });
+    globalThis.fetch = vi.fn(async (url) => {
+      urls.push(String(url));
+      return response(200, [flatBar(at(11, 50), 90), flatBar(at(11, 55), 91)]);
+    });
     await fetchBars('AAPL', '5m', '1mo', { variant: EXTENDED });
     // The next load reaches the bar forming now, not only the last one seen.
     expect(barsRequest('AAPL', '5m', '1mo', EXTENDED).to).toBe(at(12, 5) + 299);
@@ -161,7 +202,7 @@ describe('extended hours through the bar cache', () => {
   });
 
   it('refuses extended hours the source does not have without asking the server', async () => {
-    const error = await fetchBars('RELIANCE.NS', '5m', '1mo', { variant: EXTENDED }).catch(e => e);
+    const error = await fetchBars('RELIANCE.NS', '5m', '1mo', { variant: EXTENDED }).catch((e) => e);
     expect(error).toBeInstanceOf(UnsupportedSessionError);
     expect(error.message).toContain('RELIANCE.NS');
     expect(urls).toHaveLength(0);

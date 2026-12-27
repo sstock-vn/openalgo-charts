@@ -8,8 +8,7 @@ describe('reference settings colors', () => {
     const host = document.createElement('div');
     host.id = 'set-body';
     document.body.appendChild(host);
-    renderInputRows(host, [{ key: 'plot.color', label: 'Plot color', type: 'color' }],
-      { 'plot.color': '#12345680' });
+    renderInputRows(host, [{ key: 'plot.color', label: 'Plot color', type: 'color' }], { 'plot.color': '#12345680' });
     expect(host.querySelector('.oac-color')).not.toBeNull();
     expect(collectInputRows(host)['plot.color']).toBe('#12345680');
   });

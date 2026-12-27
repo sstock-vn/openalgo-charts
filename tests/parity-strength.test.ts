@@ -16,16 +16,7 @@
  * so the warmups add rather than overlapping.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  MOMENTUM,
-  ROC,
-  PPO,
-  TRIX,
-  TSI,
-  SMI_ERGODIC_INDICATOR,
-  SMI_ERGODIC_OSCILLATOR,
-  SMI,
-} from '../src/indicators/strength';
+import { MOMENTUM, ROC, PPO, TRIX, TSI, SMI_ERGODIC_INDICATOR, SMI_ERGODIC_OSCILLATOR, SMI } from '../src/indicators/strength';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -38,12 +29,22 @@ const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v
 /** Closes only, with a one-wide range around each, which is all most of these read. */
 const closes = (values: readonly number[]): Bar[] =>
   values.map((c, i) => ({
-    time: 1700000000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: 100 + i,
+    time: 1700000000 + i * 60,
+    open: c,
+    high: c + 1,
+    low: c - 1,
+    close: c,
+    volume: 100 + i,
   }));
 
 const ohlc = (rows: readonly (readonly [number, number, number])[]): Bar[] =>
   rows.map(([high, low, close], i) => ({
-    time: 1700000000 + i * 60, open: close, high, low, close, volume: 100 + i,
+    time: 1700000000 + i * 60,
+    open: close,
+    high,
+    low,
+    close,
+    volume: 100 + i,
   }));
 
 const wave = (n = 200): Bar[] => closes(Array.from({ length: n }, (_, i) => 100 + Math.sin(i / 5) * 10 + i * 0.05));
@@ -180,7 +181,11 @@ describe('Percentage Price Oscillator, measured parity', () => {
     // 2-bar means of 3, -3, 4, -4, 6 are 0, 1/2, 0, 1 at bars 1 to 4, so bars 1
     // and 3 divide by zero while the bars either side stay perfectly readable.
     const out = run(PPO, closes([3, -3, 4, -4, 6]), {
-      fastLength: 1, slowLength: 2, signalLength: 2, oscType: 'SMA', sigType: 'SMA',
+      fastLength: 1,
+      slowLength: 2,
+      signalLength: 2,
+      oscType: 'SMA',
+      sigType: 'SMA',
     });
     expect(out.ppo[1]).toBeNull();
     expect(out.ppo[3]).toBeNull();
@@ -315,7 +320,9 @@ describe('SMI Ergodic Indicator and Oscillator, measured parity', () => {
   it('reduces the same pair to one histogram', () => {
     // 500/13 - 5000/91 = 3500/91 - 5000/91.
     const out = run(SMI_ERGODIC_OSCILLATOR, closes([10, 12, 11, 15, 14]), {
-      shortlen: 2, longlen: 2, siglen: 2,
+      shortlen: 2,
+      longlen: 2,
+      siglen: 2,
     });
     expect(out.osc[3]).toBeNull();
     expect(out.osc[4]).toBeCloseTo(-1500 / 91, 12);
@@ -345,9 +352,19 @@ describe('Stochastic Momentum Index, measured parity', () => {
     // Length 1 on both smoothing passes leaves the raw ratio exposed.
     //   bar 1: window high 12 low 8, midpoint 10, close 11, range 4 -> +50
     //   bar 2: window high 13 low 9, midpoint 11, close 10, range 4 -> -50
-    const out = run(SMI, ohlc([[10, 8, 9], [12, 9, 11], [13, 10, 10]]), {
-      lengthK: 2, lengthD: 1, lengthEMA: 1,
-    });
+    const out = run(
+      SMI,
+      ohlc([
+        [10, 8, 9],
+        [12, 9, 11],
+        [13, 10, 10],
+      ]),
+      {
+        lengthK: 2,
+        lengthD: 1,
+        lengthEMA: 1,
+      },
+    );
     expect(out.smi[0]).toBeNull();
     expect(out.smi[1]).toBeCloseTo(50, 12);
     expect(out.smi[2]).toBeCloseTo(-50, 12);

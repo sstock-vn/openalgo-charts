@@ -38,8 +38,14 @@ function manualChart(): { chart: Chart; flush: () => number } {
     pixelRatio: () => 1,
     shortcuts: false,
     raf: {
-      schedule: (cb: () => void) => { const h = next++; pending.set(h, cb); return h; },
-      cancel: (h: number) => { pending.delete(h); },
+      schedule: (cb: () => void) => {
+        const h = next++;
+        pending.set(h, cb);
+        return h;
+      },
+      cancel: (h: number) => {
+        pending.delete(h);
+      },
     },
   });
   chart.applySize(800, 600);
@@ -87,7 +93,9 @@ describe('indicator recompute scheduling', () => {
       const price = chart.addSeries('candlestick');
       price.setData(data);
       chart.addIndicator('sma');
-      while (flush()) { /* settle the frames the setup scheduled */ }
+      while (flush()) {
+        /* settle the frames the setup scheduled */
+      }
 
       const before = probe.calls();
       const last = data[data.length - 1];
@@ -109,7 +117,9 @@ describe('indicator recompute scheduling', () => {
     const price = chart.addSeries('candlestick');
     price.setData(data);
     const sma = chart.addIndicator('sma', { length: 3 });
-    while (flush()) { /* settle */ }
+    while (flush()) {
+      /* settle */
+    }
 
     const last = data[data.length - 1];
     // No frame between the update and the read. Deferring the maths must not
@@ -133,7 +143,9 @@ describe('indicator recompute scheduling', () => {
       const price = chart.addSeries('candlestick');
       price.setData(data);
       const sma = chart.addIndicator('sma');
-      while (flush()) { /* settle */ }
+      while (flush()) {
+        /* settle */
+      }
 
       const before = probe.calls();
       const last = data[data.length - 1];

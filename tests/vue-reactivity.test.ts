@@ -38,7 +38,13 @@ function makeChart(): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   return chart;
@@ -47,8 +53,18 @@ function makeChart(): Chart {
 function makeWidget(onOrder: () => void): Widget {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, mobile: 'never', symbol: 'NIFTY', exchange: 'NSE', onOrder,
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document: document as unknown as Document,
+    mobile: 'never',
+    symbol: 'NIFTY',
+    exchange: 'NSE',
+    onOrder,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   widget.chart.applySize(800, 600);
   widget.series.setData(generateBars(1_700_000_000, 60, 300));
@@ -58,18 +74,25 @@ function makeWidget(onOrder: () => void): Widget {
 
 /** The order rows the widget's own right-click menu would offer at this moment. */
 function orderRows(widget: Widget, onOrder: () => void): MenuItem[] {
-  const event = { target: { kind: 'series', id: null, seriesType: 'candlestick' }, paneIndex: 0, price: 100, index: 0,
-    time: 1_700_000_000, point: { x: 100, y: 100 } } as unknown as ContextMenuEvent;
-  return contextMenuEntries(widget.context, event, { onOrder })
-    .filter((item): item is MenuItem => 'id' in item && item.id?.startsWith('order-') === true);
+  const event = {
+    target: { kind: 'series', id: null, seriesType: 'candlestick' },
+    paneIndex: 0,
+    price: 100,
+    index: 0,
+    time: 1_700_000_000,
+    point: { x: 100, y: 100 },
+  } as unknown as ContextMenuEvent;
+  return contextMenuEntries(widget.context, event, { onOrder }).filter(
+    (item): item is MenuItem => 'id' in item && item.id?.startsWith('order-') === true,
+  );
 }
 
 /** What each recommended form hands back when the component reads the box. */
 const RECOMMENDED: readonly [string, <T extends object>(value: T) => T][] = [
-  ['shallowRef', value => shallowRef(value).value as typeof value],
-  ['markRaw inside ref', value => ref(markRaw(value)).value as typeof value],
-  ['markRaw inside reactive state', value => reactive({ held: markRaw(value) }).held as typeof value],
-  ['a plain variable', value => value],
+  ['shallowRef', (value) => shallowRef(value).value as typeof value],
+  ['markRaw inside ref', (value) => ref(markRaw(value)).value as typeof value],
+  ['markRaw inside reactive state', (value) => reactive({ held: markRaw(value) }).held as typeof value],
+  ['a plain variable', (value) => value],
 ];
 
 describe('a chart held in Vue reactivity', () => {
@@ -129,7 +152,7 @@ describe('a chart held in Vue reactivity', () => {
     // finds no replay, and keeps offering live orders against a replayed price.
     expect(isReplaying(held.chart)).toBe(true);
     expect(isReplaying(widget.chart)).toBe(false);
-    expect(orderRows(widget, onOrder).some(row => !row.disabled)).toBe(true);
+    expect(orderRows(widget, onOrder).some((row) => !row.disabled)).toBe(true);
 
     for (const [form, box] of RECOMMENDED) {
       const plain = makeWidget(onOrder);
@@ -137,7 +160,10 @@ describe('a chart held in Vue reactivity', () => {
       expect(isReplaying(plain.chart), form).toBe(true);
       const rows = orderRows(plain, onOrder);
       expect(rows.length, form).toBeGreaterThan(0);
-      expect(rows.every(row => row.disabled), form).toBe(true);
+      expect(
+        rows.every((row) => row.disabled),
+        form,
+      ).toBe(true);
     }
     expect(onOrder).not.toHaveBeenCalled();
   });

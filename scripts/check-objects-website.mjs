@@ -14,21 +14,17 @@ async function checkBounds(widget, panel) {
   const bounds = await panel.boundingBox();
   const done = await panel.getByRole('button', { name: 'Close', exact: true }).boundingBox();
   assert.ok(host && bounds && done);
-  assert.ok(bounds.x >= host.x - 1 && bounds.x + bounds.width <= host.x + host.width + 1,
-    'Objects panel must fit the chart width');
-  assert.ok(bounds.y >= host.y - 1 && bounds.y + bounds.height <= host.y + host.height + 1,
-    'Objects panel must fit the chart height');
-  assert.ok(done.y >= bounds.y && done.y + done.height <= bounds.y + bounds.height,
-    'Done must remain reachable without scrolling the panel');
-  assert.equal(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true,
-    'Objects controls must not overflow horizontally');
+  assert.ok(bounds.x >= host.x - 1 && bounds.x + bounds.width <= host.x + host.width + 1, 'Objects panel must fit the chart width');
+  assert.ok(bounds.y >= host.y - 1 && bounds.y + bounds.height <= host.y + host.height + 1, 'Objects panel must fit the chart height');
+  assert.ok(done.y >= bounds.y && done.y + done.height <= bounds.y + bounds.height, 'Done must remain reachable without scrolling the panel');
+  assert.equal(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), true, 'Objects controls must not overflow horizontally');
 }
 
 try {
   for (const route of ['docs/objects', 'examples']) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', (error) => errors.push(error.message));
     const response = await page.goto(`${base}/${route}/`);
     assert.equal(response?.status(), 200);
     const demo = page.locator('.oac-example').filter({
@@ -36,7 +32,7 @@ try {
     });
     const widget = demo.locator('.oac-widget');
     const panel = widget.locator('.oac-panel-dock');
-    const shot = name => join(output, `objects-${route.replace('/', '-')}-${name}.png`);
+    const shot = (name) => join(output, `objects-${route.replace('/', '-')}-${name}.png`);
     const open = async () => {
       await demo.getByRole('button', { name: 'Open Objects', exact: true }).click();
       await expect(panel.getByRole('searchbox')).toBeFocused();
@@ -67,8 +63,7 @@ try {
       has: page.getByText('Trend Line', { exact: true }),
     });
     await line.getByRole('button', { name: 'Select Trend Line', exact: true }).click();
-    await expect(line.getByRole('button', { name: 'Select Trend Line', exact: true }))
-      .toHaveAttribute('aria-pressed', 'true');
+    await expect(line.getByRole('button', { name: 'Select Trend Line', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await line.getByRole('button', { name: 'Hide Trend Line', exact: true }).click();
     await expect(line).toContainText('Hidden');
     await line.getByRole('button', { name: 'Show Trend Line', exact: true }).click();
@@ -115,18 +110,27 @@ try {
     await demo.scrollIntoViewIfNeeded();
     await open();
     await checkBounds(widget, panel);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true,
-      'The mobile documentation page must not overflow horizontally');
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      true,
+      'The mobile documentation page must not overflow horizontally',
+    );
     const chartBounds = await widget.boundingBox();
     const captionBounds = await demo.locator('.oac-example__caption').boundingBox();
-    assert.ok(chartBounds && captionBounds && chartBounds.y + chartBounds.height <= captionBounds.y + 1,
-      'The mobile chart must not overlap its caption');
+    assert.ok(
+      chartBounds && captionBounds && chartBounds.y + chartBounds.height <= captionBounds.y + 1,
+      'The mobile chart must not overlap its caption',
+    );
     await page.screenshot({ path: shot('mobile-panel') });
     await profile.getByRole('button', { name: 'Remove Session profile', exact: true }).click();
     await expect(profile).toHaveCount(0);
     await close();
     assert.deepEqual(errors, [], `No browser errors on ${route}`);
     await page.close();
-    console.log(`Objects website ${route}: drawing actions and undo, future focus, provider capabilities, protected source, saved indicator visibility and compact layouts passed.`);
+    console.log(
+      `Objects website ${route}: drawing actions and undo, future focus, provider capabilities, protected source, saved indicator visibility and compact layouts passed.`,
+    );
   }
-} finally { await browser.close(); }
+} finally {
+  await browser.close();
+}

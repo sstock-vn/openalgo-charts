@@ -21,7 +21,16 @@ import type { ChartSettingsValues, SeriesTransformSpec } from '@sstock/charts';
 import { historyStep, type WidgetContext } from './context';
 import { boxChartType } from './chart-type-choice';
 import {
-  button, controlsFromInputs, declinedPanel, dialogFrame, el, openPanel, renderForm, selectBox, type FormControl, type PanelHandle,
+  button,
+  controlsFromInputs,
+  declinedPanel,
+  dialogFrame,
+  el,
+  openPanel,
+  renderForm,
+  selectBox,
+  type FormControl,
+  type PanelHandle,
 } from './form';
 import { widgetText } from './localization';
 
@@ -90,7 +99,10 @@ function sizeControls(doc: Document, t: Text, id: string, type: BoxType, draft: 
   const { wrap: modeWrap, select: modeSelect } = selectBox(doc);
   modeSelect.setAttribute('aria-label', t('method', 'Sizing method'));
   const labels: Record<Mode, string> = {
-    fixed: t('mode.fixed', 'Absolute'), percent: t('mode.percent', 'Percent'), atr: t('mode.atr', 'ATR'), atrPercent: t('mode.atrPercent', 'ATR %'),
+    fixed: t('mode.fixed', 'Absolute'),
+    percent: t('mode.percent', 'Percent'),
+    atr: t('mode.atr', 'ATR'),
+    atrPercent: t('mode.atrPercent', 'ATR %'),
   };
   for (const m of MODES) modeSelect.appendChild(Object.assign(el(doc, 'option', undefined, labels[m]), { value: m }));
   const size = el(doc, 'span', 'oac-ctset__size');
@@ -98,13 +110,16 @@ function sizeControls(doc: Document, t: Text, id: string, type: BoxType, draft: 
   const presets = el(doc, 'div', 'oac-ctset__presets');
   presets.setAttribute('role', 'group');
   presets.setAttribute('aria-label', t('presets', 'Percent presets'));
-  const chips = PRESETS[type].map(p => {
-    const b = button(doc, { label: presetText(p), onClick: () => {
-      draft.mode = 'percent';
-      draft.percent = p;
-      errors.delete('size');
-      changed();
-    } });
+  const chips = PRESETS[type].map((p) => {
+    const b = button(doc, {
+      label: presetText(p),
+      onClick: () => {
+        draft.mode = 'percent';
+        draft.percent = p;
+        errors.delete('size');
+        changed();
+      },
+    });
     b.classList.add('oac-ctset__preset');
     b.dataset.percent = String(p);
     presets.appendChild(b);
@@ -127,7 +142,8 @@ function sizeControls(doc: Document, t: Text, id: string, type: BoxType, draft: 
   };
   const check = (key: 'size' | 'atrPeriod'): void => {
     const message = read(key);
-    if (message === null) errors.delete(key); else errors.set(key, message);
+    if (message === null) errors.delete(key);
+    else errors.set(key, message);
     changed();
   };
   sizeInput.addEventListener('input', () => check('size'));
@@ -141,9 +157,14 @@ function sizeControls(doc: Document, t: Text, id: string, type: BoxType, draft: 
 
   const lines = new Map<'size' | 'atrPeriod', HTMLElement>();
   return {
-    presets, size, atrPeriod: atrInput,
+    presets,
+    size,
+    atrPeriod: atrInput,
     attach: (form) => {
-      for (const [key, input] of [['size', sizeInput], ['atrPeriod', atrInput]] as const) {
+      for (const [key, input] of [
+        ['size', sizeInput],
+        ['atrPeriod', atrInput],
+      ] as const) {
         const row = form.querySelector(`[data-key="${key}"]`);
         const label = row?.querySelector('label') as HTMLLabelElement | null | undefined;
         if (label) label.htmlFor = input.id;
@@ -174,7 +195,10 @@ function sizeControls(doc: Document, t: Text, id: string, type: BoxType, draft: 
     },
     // The ATR length is read by the two ATR methods alone; an error there under any other is not the user's to fix.
     invalid: () => (errors.has('size') ? sizeInput : errors.has('atrPeriod') && usesAtr(mode()) ? atrInput : null),
-    refuse: (message) => { errors.set('size', message); changed(); },
+    refuse: (message) => {
+      errors.set('size', message);
+      changed();
+    },
   };
 }
 
@@ -183,15 +207,25 @@ function priceRadios(doc: Document, t: Text, id: string, draft: Draft, changed: 
   const group = el(doc, 'div', 'oac-ctset__radios');
   group.setAttribute('role', 'radiogroup');
   group.setAttribute('aria-label', t('prices', 'Prices'));
-  const inputs = (['close', 'hl'] as const).map(value => {
+  const inputs = (['close', 'hl'] as const).map((value) => {
     const item = el(doc, 'label', 'oac-ctset__radio');
     const input = Object.assign(el(doc, 'input'), { type: 'radio', name: `${id}-method`, value });
-    input.addEventListener('change', () => { if (input.checked) { draft.method = value; changed(); } });
+    input.addEventListener('change', () => {
+      if (input.checked) {
+        draft.method = value;
+        changed();
+      }
+    });
     item.append(input, el(doc, 'span', undefined, value === 'close' ? t('method.close', 'Close only') : t('method.hl', 'High and low')));
     group.appendChild(item);
     return input;
   });
-  return { el: group, paint: () => { for (const input of inputs) input.checked = draft.method === input.value; } };
+  return {
+    el: group,
+    paint: () => {
+      for (const input of inputs) input.checked = draft.method === input.value;
+    },
+  };
 }
 
 /**
@@ -255,17 +289,33 @@ export function openChartTypeSettings(ctx: WidgetContext, anchor?: HTMLElement):
   // The schema's colour rows, then the rows built here.
   const sizeGroup = type === 'renko' ? t('group.brick', 'Brick size') : t('group.box', 'Box size');
   const buildGroup = t('group.construction', 'Construction');
-  const priceTab = chartSettingsSchema(chart).find(tab => tab.id === 'price')?.inputs ?? [];
-  const colorInputs = COLOR_ROWS[type].flatMap(key => priceTab.filter(input => input.key === key));
+  const priceTab = chartSettingsSchema(chart).find((tab) => tab.id === 'price')?.inputs ?? [];
+  const colorInputs = COLOR_ROWS[type].flatMap((key) => priceTab.filter((input) => input.key === key));
   const controls: FormControl[] = [
-    ...controlsFromInputs(colorInputs, { translate: ctx.translate, scope: 'settings' }).map(c => ({ ...c, group: t('group.colors', 'Colors') })),
+    ...controlsFromInputs(colorInputs, { translate: ctx.translate, scope: 'settings' }).map((c) => ({ ...c, group: t('group.colors', 'Colors') })),
     { key: 'presets', kind: 'custom', label: t('presetsLabel', 'Presets'), group: sizeGroup },
     { key: 'size', kind: 'custom', label: t('size', 'Size'), group: sizeGroup },
-    { key: 'atrPeriod', kind: 'custom', label: t('atrPeriod', 'ATR length'), group: sizeGroup, visibleWhen: { key: 'mode', is: ['atr', 'atrPercent'] } },
-    ...(type === 'renko' ? [] : [{
-      key: 'reversal', kind: 'select', label: t('reversal', 'Reversal'), group: buildGroup,
-      options: Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: i === 0 ? t('box', '1 box') : t('boxes', '{count} boxes', { count: String(i + 1) }) })),
-    } satisfies FormControl]),
+    {
+      key: 'atrPeriod',
+      kind: 'custom',
+      label: t('atrPeriod', 'ATR length'),
+      group: sizeGroup,
+      visibleWhen: { key: 'mode', is: ['atr', 'atrPercent'] },
+    },
+    ...(type === 'renko'
+      ? []
+      : [
+          {
+            key: 'reversal',
+            kind: 'select',
+            label: t('reversal', 'Reversal'),
+            group: buildGroup,
+            options: Array.from({ length: 10 }, (_, i) => ({
+              value: String(i + 1),
+              label: i === 0 ? t('box', '1 box') : t('boxes', '{count} boxes', { count: String(i + 1) }),
+            })),
+          } satisfies FormControl,
+        ]),
     { key: 'method', kind: 'custom', label: t('prices', 'Prices'), group: buildGroup },
   ];
   const bodies: Record<string, HTMLElement> = { presets: size.presets, size: size.size, atrPeriod: size.atrPeriod, method: radios.el };
@@ -276,13 +326,16 @@ export function openChartTypeSettings(ctx: WidgetContext, anchor?: HTMLElement):
   const formHost = el(doc, 'div', 'oac-ctset__form');
   frame.body.appendChild(formHost);
   const form = renderForm(formHost, controls, {
-    idPrefix: id, translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
+    idPrefix: id,
+    translate: ctx.translate,
+    openOverlay: ctx.openOverlay,
+    colorPicker: colorPickerLook(ctx),
     values: { ...readChartSettings(chart), mode: draft.mode, reversal: String(draft.reversal ?? 3) },
     onChange: (key, value) => {
       if (key === 'reversal') draft.reversal = Number(value);
       else colors[key] = value as ChartSettingsValues[string];
     },
-    custom: control => bodies[control.key] ?? null,
+    custom: (control) => bodies[control.key] ?? null,
   });
   size.attach(formHost);
 
@@ -302,16 +355,22 @@ export function openChartTypeSettings(ctx: WidgetContext, anchor?: HTMLElement):
   function commit(): void {
     if (closed) return;
     const invalid = size.invalid();
-    if (invalid !== null) { invalid.focus(); return; }
+    if (invalid !== null) {
+      invalid.focus();
+      return;
+    }
     const refused = writeDraft(ctx, type, draft, colors, title);
-    if (refused === null) close(); else size.refuse(refused);
+    if (refused === null) close();
+    else size.refuse(refused);
   }
 
   frame.actions.append(
     button(doc, { label: widgetText(ctx, 'Cancel'), onClick: close }),
     button(doc, { label: widgetText(ctx, 'OK'), variant: 'primary', onClick: commit }),
   );
-  formHost.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Enter' && (e.target as HTMLElement).classList.contains('oac-input--num')) commit(); });
+  formHost.addEventListener('keydown', (e) => {
+    if ((e as KeyboardEvent).key === 'Enter' && (e.target as HTMLElement).classList.contains('oac-input--num')) commit();
+  });
   const offDestroy = chart.on('destroy', close);
   paint();
   panel = openPanel(ctx, frame.el, { anchor, modal: true, placement: 'center' }, close);

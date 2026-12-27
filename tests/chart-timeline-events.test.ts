@@ -5,8 +5,15 @@ import { fakeDocument } from './helpers/fake-dom';
 function mount() {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 500);
   chart.addSeries('candlestick').setData([
@@ -23,7 +30,7 @@ describe('chart-owned timeline events', () => {
     chart.addSeries('line', { paneIndex: 2 });
     chart.setEvents([{ id: 'earn', time: 100, type: 'earnings', label: 'E' }], 2);
     const clicked: unknown[] = [];
-    chart.on('event:click', details => clicked.push(details));
+    chart.on('event:click', (details) => clicked.push(details));
     const click = (paneIndex: number) => chart.emit('click', { id: 'earn', paneIndex, point: { x: 10, y: 10 } });
     click(2);
     expect(clicked).toHaveLength(1);

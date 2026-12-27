@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  computeGridLines, drawGrid, resolveGridStyle, resolveScaleStyle, resolvePlotMargins,
-  dashPattern, SCALE_FONT_MAX, SCALE_FONT_MIN,
+  computeGridLines,
+  drawGrid,
+  resolveGridStyle,
+  resolveScaleStyle,
+  resolvePlotMargins,
+  dashPattern,
+  SCALE_FONT_MAX,
+  SCALE_FONT_MIN,
 } from '../src/render/grid';
 import type { CanvasOptions } from '../src/render/grid';
 import { resolveCrosshairStyle } from '../src/render/crosshair';
@@ -19,10 +25,8 @@ describe('grid visibility flags', () => {
   });
 
   it('drops one axis without touching the other', () => {
-    expect(computeGridLines(200, 100, { spacing: 50, vertLines: false }))
-      .toEqual({ verticals: [], horizontals: [50] });
-    expect(computeGridLines(200, 100, { spacing: 50, horzLines: false }))
-      .toEqual({ verticals: [50, 100, 150], horizontals: [] });
+    expect(computeGridLines(200, 100, { spacing: 50, vertLines: false })).toEqual({ verticals: [], horizontals: [50] });
+    expect(computeGridLines(200, 100, { spacing: 50, horzLines: false })).toEqual({ verticals: [50, 100, 150], horizontals: [] });
   });
 
   it('drops both when both are off', () => {
@@ -31,8 +35,7 @@ describe('grid visibility flags', () => {
   });
 
   it('an explicit true is the same as absent', () => {
-    expect(computeGridLines(200, 100, { spacing: 50, vertLines: true, horzLines: true }))
-      .toEqual(computeGridLines(200, 100, { spacing: 50 }));
+    expect(computeGridLines(200, 100, { spacing: 50, vertLines: true, horzLines: true })).toEqual(computeGridLines(200, 100, { spacing: 50 }));
   });
 });
 
@@ -46,11 +49,7 @@ describe('grid style precedence', () => {
   });
 
   it('an option wins over the theme, per axis', () => {
-    const style = resolveGridStyle(
-      { grid: '#111111', gridStyle: 'dotted' },
-      { vertColor: '#ff0000', vertStyle: 'dashed' },
-      1,
-    );
+    const style = resolveGridStyle({ grid: '#111111', gridStyle: 'dotted' }, { vertColor: '#ff0000', vertStyle: 'dashed' }, 1);
     expect(style.vert?.color).toBe('#ff0000');
     expect(style.vert?.dash).toEqual(DASHED);
     // the untouched axis keeps reading the theme
@@ -81,11 +80,7 @@ describe('drawGrid', () => {
 
   it('strokes each axis with its own colour', () => {
     const { ctx, rec } = makeCtx();
-    const style = resolveGridStyle(
-      { grid: '#111111' },
-      { vertColor: '#ff0000', horzColor: '#0000ff' },
-      1,
-    );
+    const style = resolveGridStyle({ grid: '#111111' }, { vertColor: '#ff0000', horzColor: '#0000ff' }, 1);
     drawGrid(ctx, lines, 200, 100, 1, style);
     const strokes = rec.ops.filter((o) => o.type === 'stroke');
     expect(strokes.map((s) => s.strokeStyle)).toEqual(['#ff0000', '#0000ff']);
@@ -93,11 +88,7 @@ describe('drawGrid', () => {
 
   it('sets each axis dash before its stroke', () => {
     const { ctx, rec } = makeCtx();
-    const style = resolveGridStyle(
-      { grid: '#111111' },
-      { vertStyle: 'dotted', horzStyle: 'dashed' },
-      1,
-    );
+    const style = resolveGridStyle({ grid: '#111111' }, { vertStyle: 'dotted', horzStyle: 'dashed' }, 1);
     drawGrid(ctx, lines, 200, 100, 1, style);
     const dashes = rec.ops.filter((o) => o.type === 'setLineDash').map((o) => o.args);
     // vertical, horizontal, then the reset that leaves the context clean

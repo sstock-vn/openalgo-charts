@@ -42,7 +42,7 @@ class AlertPriceLine extends PriceLine {
   private _movable = false;
   private _committedPrice = this.price;
   private _context: PrimitiveRenderContext | undefined;
-  private _resolveScale: (rc: PrimitiveRenderContext) => PriceScale = rc => rc.priceScale;
+  private _resolveScale: (rc: PrimitiveRenderContext) => PriceScale = (rc) => rc.priceScale;
   private _canAutoscale: () => boolean = () => true;
 
   public bind(movable: boolean, price: number, resolveScale: (rc: PrimitiveRenderContext) => PriceScale, canAutoscale: () => boolean): void {
@@ -52,7 +52,9 @@ class AlertPriceLine extends PriceLine {
     this._canAutoscale = canAutoscale;
   }
 
-  public override zOrder(): 'top' { return 'top'; }
+  public override zOrder(): 'top' {
+    return 'top';
+  }
 
   public override autoscaleInfo(): { min: number; max: number } | null {
     if (!this._canAutoscale()) return null;
@@ -66,7 +68,9 @@ class AlertPriceLine extends PriceLine {
     ctx.save();
     // A left or overlay scale must not label the pane's right axis in different units.
     if (priceScale !== rc.priceScale) {
-      ctx.beginPath(); ctx.rect(0, 0, rc.plotWidth * rc.dpr, rc.plotHeight * rc.dpr); ctx.clip();
+      ctx.beginPath();
+      ctx.rect(0, 0, rc.plotWidth * rc.dpr, rc.plotHeight * rc.dpr);
+      ctx.clip();
     }
     super.draw(ctx, { ...rc, priceScale });
     ctx.restore();
@@ -103,15 +107,29 @@ export class AlertVisuals {
 
   public update(alert: Alert, value: AlertDrawingValue | undefined, paused: boolean, timeframe?: string): void {
     if (!this._chart.addPrimitive || !this._chart.removePrimitive) return;
-    if (!value) { this.remove(alert.id); return; }
+    if (!value) {
+      this.remove(alert.id);
+      return;
+    }
     const prices = value.upperPrice === undefined ? [value.price] : [value.price, value.upperPrice];
     const canMove = movable(alert) && alert.state === 'armed' && !paused;
     const { source } = alert;
-    const sourceScale = (): PriceScale | undefined => source.kind === 'indicator'
-      ? this._chart.indicators?.().find(item => item.id === source.instanceId)?.series(source.plotKey)?.priceScale()
-      : source.kind === 'price' ? this._chart.primarySeries?.()?.priceScale() : undefined;
-    const resolveScale = (rc: PrimitiveRenderContext): PriceScale => source.kind === 'indicator'
-      ? sourceScale() ?? rc.priceScale : source.kind === 'price' ? rc.readoutPriceScale ?? rc.priceScale : rc.priceScale;
+    const sourceScale = (): PriceScale | undefined =>
+      source.kind === 'indicator'
+        ? this._chart
+            .indicators?.()
+            .find((item) => item.id === source.instanceId)
+            ?.series(source.plotKey)
+            ?.priceScale()
+        : source.kind === 'price'
+          ? this._chart.primarySeries?.()?.priceScale()
+          : undefined;
+    const resolveScale = (rc: PrimitiveRenderContext): PriceScale =>
+      source.kind === 'indicator'
+        ? (sourceScale() ?? rc.priceScale)
+        : source.kind === 'price'
+          ? (rc.readoutPriceScale ?? rc.priceScale)
+          : rc.priceScale;
     // Autoscale runs before the first draw, so it cannot infer ownership from a render context.
     const canAutoscale = (): boolean => {
       const rightScale = this._chart.panes?.()[value.paneIndex]?.priceScale;
@@ -129,10 +147,12 @@ export class AlertVisuals {
     // `i` stays inside `prices`, the one or two bounds this line group draws.
     for (let i = 0; i < prices.length; i++) {
       const options = {
-        price: prices[i]!, color: COLORS[alert.state], lineStyle: alert.state === 'armed' ? 'dashed' as const : 'dotted' as const,
+        price: prices[i]!,
+        color: COLORS[alert.state],
+        lineStyle: alert.state === 'armed' ? ('dashed' as const) : ('dotted' as const),
         badge: badgeFor(alert.state, paused),
-        leftLabel: alert.title + (timeframe === undefined ? '' : ` (${timeframe})`)
-          + (prices.length === 2 ? (i === 0 ? ' (lower)' : ' (upper)') : ''),
+        leftLabel:
+          alert.title + (timeframe === undefined ? '' : ` (${timeframe})`) + (prices.length === 2 ? (i === 0 ? ' (lower)' : ' (upper)') : ''),
         // The hint is what tells anybody the line can be moved at all. A line
         // that drags with no cursor change is a feature nobody finds.
         cursor: canMove ? 'ns-resize' : undefined,
@@ -169,5 +189,7 @@ export class AlertVisuals {
     for (const line of group.lines) this._chart.removePrimitive?.(line);
   }
 
-  public destroy(): void { for (const id of this._lines.keys()) this.remove(id); }
+  public destroy(): void {
+    for (const id of this._lines.keys()) this.remove(id);
+  }
 }

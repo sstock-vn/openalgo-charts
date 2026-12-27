@@ -10,13 +10,19 @@ class MemberChart implements LinkChart {
   on(event: string, cb: (payload: unknown) => void) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
     this.listeners.get(event)!.add(cb);
-    return () => { this.listeners.get(event)?.delete(cb); };
+    return () => {
+      this.listeners.get(event)?.delete(cb);
+    };
   }
   emit(event: string, payload: unknown) {
     for (const cb of [...(this.listeners.get(event) ?? [])]) cb(payload);
   }
-  panes() { return this.isDestroyed ? [] : [{}]; }
-  getVisibleLogicalRange() { return { from: 0, to: 10 }; }
+  panes() {
+    return this.isDestroyed ? [] : [{}];
+  }
+  getVisibleLogicalRange() {
+    return { from: 0, to: 10 };
+  }
   setVisibleLogicalRange() {}
   addPrimitive(_primitive: IPrimitive) {}
   removePrimitive(_primitive: IPrimitive) {}
@@ -25,7 +31,8 @@ class MemberChart implements LinkChart {
 describe('independent interval linking', () => {
   it('is off by default and remembers the latest selection before enabling', () => {
     const group = createLinkGroup();
-    const a = new MemberChart(); const b = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
     const follow = vi.fn();
     group.add(a, { interval: '1m' });
     group.add(b, { interval: '1h', onInterval: follow });
@@ -40,8 +47,10 @@ describe('independent interval linking', () => {
 
   it('follows events and imperative changes without notifying the leader', () => {
     const group = createLinkGroup({ interval: true });
-    const a = new MemberChart(); const b = new MemberChart();
-    const first = vi.fn(); const second = vi.fn();
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const first = vi.fn();
+    const second = vi.fn();
     group.add(a, { interval: '1m', onInterval: first });
     group.add(b, { interval: '1m', onInterval: second });
     a.emit('interval', { interval: '15m' });
@@ -55,22 +64,25 @@ describe('independent interval linking', () => {
 
   it('converges a late member and releases every listener when destroyed', () => {
     const group = createLinkGroup({ interval: true });
-    const a = new MemberChart(); const b = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
     const follow = vi.fn();
     group.add(a, { interval: '15m' });
     group.add(b, { interval: '1m', onInterval: follow });
     expect(follow).toHaveBeenCalledExactlyOnceWith('15m', b);
     group.destroy();
     expect(group.interval()).toBeNull();
-    expect([...a.listeners.values()].every(list => list.size === 0)).toBe(true);
-    expect([...b.listeners.values()].every(list => list.size === 0)).toBe(true);
+    expect([...a.listeners.values()].every((list) => list.size === 0)).toBe(true);
+    expect([...b.listeners.values()].every((list) => list.size === 0)).toBe(true);
     a.emit('interval', '1h');
     expect(follow).toHaveBeenCalledTimes(1);
   });
 
   it('does not let a follower echo overwrite the agreed interval', () => {
     const group = createLinkGroup({ interval: true });
-    const a = new MemberChart(); const b = new MemberChart(); const c = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const c = new MemberChart();
     const follow = vi.fn();
     group.add(a, { interval: '1m' });
     group.add(b, { interval: '1m', onInterval: () => b.emit('interval', '1h') });
@@ -78,14 +90,17 @@ describe('independent interval linking', () => {
     group.setInterval(a, '5m');
     expect(follow).toHaveBeenCalledExactlyOnceWith('5m', c);
     expect(group.interval()).toBe('5m');
-    const late = new MemberChart(); const lateFollow = vi.fn();
+    const late = new MemberChart();
+    const lateFollow = vi.fn();
     group.add(late, { interval: '1m', onInterval: lateFollow });
     expect(lateFollow).toHaveBeenCalledExactlyOnceWith('5m', late);
   });
 
   it('does not call members removed during a broadcast', () => {
     const group = createLinkGroup({ interval: true });
-    const a = new MemberChart(); const b = new MemberChart(); const c = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const c = new MemberChart();
     const follow = vi.fn();
     group.add(a, { interval: '1m' });
     group.add(b, { interval: '1m', onInterval: () => group.remove(c) });
@@ -97,7 +112,8 @@ describe('independent interval linking', () => {
 
   it('ignores invalid events and reports from nonmembers', () => {
     const group = createLinkGroup({ interval: true });
-    const a = new MemberChart(); const b = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
     const follow = vi.fn();
     group.add(a, { interval: '1m' });
     group.add(b, { interval: '1m', onInterval: follow });
@@ -109,8 +125,11 @@ describe('independent interval linking', () => {
 
   it('can update member callbacks without adding duplicate subscriptions', () => {
     const group = createLinkGroup({ interval: true });
-    const a = new MemberChart(); const b = new MemberChart(); const follow = vi.fn();
-    group.add(a, { interval: '1m' }); group.add(b, { interval: '1m' });
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const follow = vi.fn();
+    group.add(a, { interval: '1m' });
+    group.add(b, { interval: '1m' });
     group.add(b, { onInterval: follow });
     a.emit('interval', '5m');
     expect(follow).toHaveBeenCalledExactlyOnceWith('5m', b);
@@ -119,7 +138,8 @@ describe('independent interval linking', () => {
 
   it('allows a host to refuse an unsupported interval without recording acceptance', () => {
     const group = createLinkGroup({ interval: true });
-    const a = new MemberChart(); const b = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
     const follow = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
     group.add(a, { interval: '1m' });
     group.add(b, { interval: '1m', onInterval: follow });

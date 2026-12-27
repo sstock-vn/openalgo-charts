@@ -155,24 +155,24 @@ responsibilities.
 Run the repository checks against a fresh library build:
 
 ```sh
-npm run build
-npm run bench
-npm run soak
+bun run build
+bun run bench
+bun run soak
 ```
 
-`npm run bench` measures indicator calculation cost and fails unless a burst of
+`bun run bench` measures indicator calculation cost and fails unless a burst of
 live ticks between two frames recomputes each indicator exactly once.
-`npm run soak` requires Node's exposed garbage collector and checks both
+`bun run soak` requires Node's exposed garbage collector and checks both
 repeated create/destroy cycles and a fixed-bar live session. To model a
 6.25-hour session at four ticks per second, use 90,000 ticks:
 
 ```powershell
 $env:SOAK_TICKS = '90000'
-npm run soak
+bun run soak
 ```
 
 ```sh
-SOAK_TICKS=90000 npm run soak
+SOAK_TICKS=90000 bun run soak
 ```
 
 For browser verification, record a performance trace and heap snapshots with a
@@ -192,8 +192,8 @@ and a p95 over its budget fails the run. CI runs it on every change, in a job of
 its own.
 
 ```sh
-npm run build
-npm run bench:render
+bun run build
+bun run bench:render
 ```
 
 Budgets are set from a measured p95 with a margin for slower machines, so they
@@ -212,8 +212,8 @@ and pointer timing, actual price-plot changes, collected heap, DOM counters and
 create/destroy retention. Fixed thresholds fail the process when a gate fails.
 
 ```sh
-npm run build
-npm run endurance:browser -- --duration-seconds 1800 --sample-seconds 30
+bun run build
+bun run endurance:browser -- --duration-seconds 1800 --sample-seconds 30
 ```
 
 Each run serves an immutable bundle snapshot and records its hashes, runtime

@@ -33,7 +33,10 @@ function lineOps(opts: Partial<PriceLineOptions>, dpr = 1): { dash: number[]; wi
   const ctx = new RecordingContext();
   new PriceLine({ price: 50, color: '#fff', id: 'x', ...opts }).draw(ctx as unknown as CanvasRenderingContext2D, makeRc(dpr));
   const at = ctx.ops.findIndex((o) => o.type === 'stroke');
-  const dashOp = ctx.ops.slice(0, at).reverse().find((o) => o.type === 'setLineDash');
+  const dashOp = ctx.ops
+    .slice(0, at)
+    .reverse()
+    .find((o) => o.type === 'setLineDash');
   return { dash: dashOp?.args ?? [], width: ctx.ops[at]!.lineWidth ?? 0 };
 }
 
@@ -70,24 +73,37 @@ describe('PriceLine line style', () => {
 describe('study levels the chart draws', () => {
   it('take their dash from the resolved lineStyle alone, reading nothing from the deprecated host flag', () => {
     registerIndicator({
-      id: 'price-line-style-levels', name: 'Levels', placement: 'pane', inputs: [],
+      id: 'price-line-style-levels',
+      name: 'Levels',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'V' }],
-      calc: bars => ({ v: bars.map(() => 50) }),
+      calc: (bars) => ({ v: bars.map(() => 50) }),
       // The shorthand stays a descriptor's to use: the study resolves it before the host sees it.
       levels: () => [{ price: 70 }, { price: 50, dashed: false }, { price: 30, lineStyle: 'dotted' }],
     });
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
-    chart.addSeries('candlestick').setData(Array.from({ length: 40 }, (_, i) => (
-      { time: 1_700_000_000 + i * 60, open: 100, high: 101, low: 99, close: 100 })));
+    chart
+      .addSeries('candlestick')
+      .setData(Array.from({ length: 40 }, (_, i) => ({ time: 1_700_000_000 + i * 60, open: 100, high: 101, low: 99, close: 100 })));
     const added = vi.spyOn(chart, 'addPriceLine');
     chart.addIndicator('price-line-style-levels');
     chart.indicators();
     const passed = added.mock.calls.map(([options]) => options);
-    expect(passed.map(options => options.lineStyle)).toEqual(['dashed', 'solid', 'dotted']);
-    expect(passed.filter(options => 'dashed' in options)).toEqual([]);
+    expect(passed.map((options) => options.lineStyle)).toEqual(['dashed', 'solid', 'dotted']);
+    expect(passed.filter((options) => 'dashed' in options)).toEqual([]);
   });
 });

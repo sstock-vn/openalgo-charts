@@ -13,33 +13,25 @@
  * 3. An overnight window is still one session, on any clock.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  computeMarketProfile,
-  inWindow,
-  TRADING_HOURS,
-  type MarketProfileSession,
-  type SessionWindow,
-} from '../src/profile/market-profile';
+import { computeMarketProfile, inWindow, TRADING_HOURS, type MarketProfileSession, type SessionWindow } from '../src/profile/market-profile';
 import { computeVolumeProfileSessions, type VolumeProfileSession } from '../src/profile/volume-profile-family';
-import {
-  istStringToUtcSeconds,
-  utcSecondsToIstParts,
-  utcSecondsToZonedParts,
-  zonedDayIndex,
-  zonedWallClockToUtcSeconds,
-} from '../src/feed/time';
+import { istStringToUtcSeconds, utcSecondsToIstParts, utcSecondsToZonedParts, zonedDayIndex, zonedWallClockToUtcSeconds } from '../src/feed/time';
 import type { Bar } from '../src/model/bar';
 
 const HOUR = 3600;
 const DAY = 86400;
 
 const bar = (time: number, low: number, high: number, volume = 100): Bar => ({
-  time, open: low, high, low, close: high, volume,
+  time,
+  open: low,
+  high,
+  low,
+  close: high,
+  volume,
 });
 
 /** UTC wall clock to UTC seconds, so an instant in a test reads as an instant. */
-const utc = (y: number, m: number, d: number, h = 0, min = 0): number =>
-  Math.floor(Date.UTC(y, m - 1, d, h, min) / 1000);
+const utc = (y: number, m: number, d: number, h = 0, min = 0): number => Math.floor(Date.UTC(y, m - 1, d, h, min) / 1000);
 
 /** A deterministic intraday series: `days` days of half-hourly bars. */
 function series(startUtc: number, days: number): Bar[] {
@@ -61,9 +53,9 @@ function series(startUtc: number, days: number): Bar[] {
 
 const LEGACY_TRADING_HOURS: Record<string, SessionWindow> = {
   'all-hours': { startMinute: 0, endMinute: 0 },
-  'india': { startMinute: 9 * 60 + 15, endMinute: 15 * 60 + 30 },
-  'asia': { startMinute: 5 * 60 + 30, endMinute: 11 * 60 + 30 },
-  'london': { startMinute: 11 * 60 + 30, endMinute: 17 * 60 + 30 },
+  india: { startMinute: 9 * 60 + 15, endMinute: 15 * 60 + 30 },
+  asia: { startMinute: 5 * 60 + 30, endMinute: 11 * 60 + 30 },
+  london: { startMinute: 11 * 60 + 30, endMinute: 17 * 60 + 30 },
   'new-york': { startMinute: 17 * 60 + 30, endMinute: 60 },
   'us-regular': { startMinute: 19 * 60, endMinute: 90 },
 };
@@ -78,9 +70,7 @@ function legacyMinuteOfDay(utcSeconds: number): number {
 function legacyInWindow(utcSeconds: number, w: SessionWindow): boolean {
   if (w.startMinute === w.endMinute) return true;
   const m = legacyMinuteOfDay(utcSeconds);
-  return w.startMinute < w.endMinute
-    ? m >= w.startMinute && m < w.endMinute
-    : m >= w.startMinute || m < w.endMinute;
+  return w.startMinute < w.endMinute ? m >= w.startMinute && m < w.endMinute : m >= w.startMinute || m < w.endMinute;
 }
 
 function legacyDayStartOf(utcSeconds: number): number {
@@ -102,18 +92,18 @@ function legacySessionKey(utcSeconds: number, mode: MarketProfileSession, w?: Se
 }
 
 /** The v1.2.0 partition as [firstBarTime, lastBarTime] pairs, in first-seen order. */
-function legacyPartition(
-  bars: readonly Bar[],
-  mode: MarketProfileSession,
-  w?: SessionWindow,
-): [number, number][] {
+function legacyPartition(bars: readonly Bar[], mode: MarketProfileSession, w?: SessionWindow): [number, number][] {
   const groups = new Map<number, Bar[]>();
   const order: number[] = [];
   for (const b of bars) {
     if (w !== undefined && !legacyInWindow(b.time, w)) continue;
     const k = legacySessionKey(b.time, mode, w);
     let g = groups.get(k);
-    if (g === undefined) { g = []; groups.set(k, g); order.push(k); }
+    if (g === undefined) {
+      g = [];
+      groups.set(k, g);
+      order.push(k);
+    }
     g.push(b);
   }
   return order.map((k) => {
@@ -122,8 +112,7 @@ function legacyPartition(
   });
 }
 
-const spans = (r: { sessions: { startTime: number; endTime: number }[] }): [number, number][] =>
-  r.sessions.map((s) => [s.startTime, s.endTime]);
+const spans = (r: { sessions: { startTime: number; endTime: number }[] }): [number, number][] => r.sessions.map((s) => [s.startTime, s.endTime]);
 
 // ---------------------------------------------------------------------------
 
@@ -196,9 +185,9 @@ describe('TRADING_HOURS written in each market own clock', () => {
 
   it('follows London through BST and GMT', () => {
     const w = TRADING_HOURS['london'];
-    expect(inWindow(utc(2024, 7, 16, 6, 0), w)).toBe(true);   // 07:00 BST
+    expect(inWindow(utc(2024, 7, 16, 6, 0), w)).toBe(true); // 07:00 BST
     expect(inWindow(utc(2024, 7, 16, 5, 59), w)).toBe(false);
-    expect(inWindow(utc(2024, 1, 16, 6, 0), w)).toBe(false);  // 06:00 GMT, before the open
+    expect(inWindow(utc(2024, 1, 16, 6, 0), w)).toBe(false); // 06:00 GMT, before the open
     expect(inWindow(utc(2024, 1, 16, 7, 0), w)).toBe(true);
   });
 });
@@ -206,15 +195,11 @@ describe('TRADING_HOURS written in each market own clock', () => {
 describe('a preset is anchored to its market, not to the display', () => {
   // An Indian session that genuinely straddles midnight in New York, so a
   // display-zone bucketing bug cannot hide.
-  const opens = [
-    istStringToUtcSeconds('2024-01-15 09:15:00'),
-    istStringToUtcSeconds('2024-01-16 09:15:00'),
-  ];
+  const opens = [istStringToUtcSeconds('2024-01-15 09:15:00'), istStringToUtcSeconds('2024-01-16 09:15:00')];
   const bars = opens.flatMap((t) => [bar(t, 100, 104), bar(t + 2 * HOUR + 45 * 60, 102, 106), bar(t + 5 * HOUR + 45 * 60, 101, 105)]);
 
   it('really does straddle the New York day (guards the test itself)', () => {
-    expect(zonedDayIndex(opens[0], 'America/New_York'))
-      .not.toBe(zonedDayIndex(opens[0] + 5 * HOUR + 45 * 60, 'America/New_York'));
+    expect(zonedDayIndex(opens[0], 'America/New_York')).not.toBe(zonedDayIndex(opens[0] + 5 * HOUR + 45 * 60, 'America/New_York'));
   });
 
   it('gives the same sessions, letters and value area whatever the display zone', () => {
@@ -228,7 +213,10 @@ describe('a preset is anchored to its market, not to the display', () => {
     expect(spans(tokyo)).toEqual(spans(home));
     // Letters are anchored to 09:15 Kolkata in every one of them.
     const letters = (r: typeof home): string[][] => r.sessions.map((s) => s.periodDetail.map((p) => p.letter));
-    expect(letters(abroad)).toEqual([['A', 'F', 'L'], ['A', 'F', 'L']]);
+    expect(letters(abroad)).toEqual([
+      ['A', 'F', 'L'],
+      ['A', 'F', 'L'],
+    ]);
     expect(letters(abroad)).toEqual(letters(home));
     expect(abroad.sessions.map((s) => s.poc)).toEqual(home.sessions.map((s) => s.poc));
   });
@@ -249,7 +237,9 @@ describe('a preset is anchored to its market, not to the display', () => {
     // period if the anchor were computed that way.
     const bars2 = [bar(utc(2024, 3, 10, 13, 30), 100, 102), bar(utc(2024, 3, 10, 14, 0), 101, 103)];
     const s = computeMarketProfile(bars2, {
-      tickSize: 1, blockMinutes: 30, window: TRADING_HOURS['us-regular'],
+      tickSize: 1,
+      blockMinutes: 30,
+      window: TRADING_HOURS['us-regular'],
     }).sessions[0];
     expect(s.periodDetail.map((p) => p.letter)).toEqual(['A', 'B']);
   });
@@ -257,14 +247,12 @@ describe('a preset is anchored to its market, not to the display', () => {
 
 describe('bucketing resolves on the configured zone', () => {
   const evening = istStringToUtcSeconds('2024-01-15 23:00:00'); // 12:30 in New York
-  const night = istStringToUtcSeconds('2024-01-16 01:00:00');   // 14:30 the same NY day
+  const night = istStringToUtcSeconds('2024-01-16 01:00:00'); // 14:30 the same NY day
   const bars = [bar(evening, 100, 104), bar(night, 101, 105)];
 
   it('splits on the IST day by default and on the New York day when asked', () => {
     expect(computeMarketProfile(bars, { tickSize: 1, session: 'day' }).sessions).toHaveLength(2);
-    expect(
-      computeMarketProfile(bars, { tickSize: 1, session: 'day', timezone: 'America/New_York' }).sessions,
-    ).toHaveLength(1);
+    expect(computeMarketProfile(bars, { tickSize: 1, session: 'day', timezone: 'America/New_York' }).sessions).toHaveLength(1);
   });
 
   it('resolves weeks on the configured zone', () => {
@@ -274,9 +262,7 @@ describe('bucketing resolves on the configured zone', () => {
     const mon = istStringToUtcSeconds('2024-01-15 02:00:00');
     const week = [bar(sun, 100, 104), bar(mon, 101, 105)];
     expect(computeMarketProfile(week, { tickSize: 1, session: 'week' }).sessions).toHaveLength(2);
-    expect(
-      computeMarketProfile(week, { tickSize: 1, session: 'week', timezone: 'America/New_York' }).sessions,
-    ).toHaveLength(1);
+    expect(computeMarketProfile(week, { tickSize: 1, session: 'week', timezone: 'America/New_York' }).sessions).toHaveLength(1);
   });
 
   it('resolves months on the configured zone', () => {
@@ -284,14 +270,11 @@ describe('bucketing resolves on the configured zone', () => {
     const feb = istStringToUtcSeconds('2024-02-01 02:00:00'); // 15:30 on Jan 31 in New York
     const month = [bar(jan, 100, 104), bar(feb, 101, 105)];
     expect(computeMarketProfile(month, { tickSize: 1, session: 'month' }).sessions).toHaveLength(2);
-    expect(
-      computeMarketProfile(month, { tickSize: 1, session: 'month', timezone: 'America/New_York' }).sessions,
-    ).toHaveLength(1);
+    expect(computeMarketProfile(month, { tickSize: 1, session: 'month', timezone: 'America/New_York' }).sessions).toHaveLength(1);
   });
 
   it('does the same for the volume profile family', () => {
-    const vp = (timezone?: string): number =>
-      computeVolumeProfileSessions(bars, { tickSize: 1, session: 'day', timezone }).sessions.length;
+    const vp = (timezone?: string): number => computeVolumeProfileSessions(bars, { tickSize: 1, session: 'day', timezone }).sessions.length;
     expect(vp()).toBe(2);
     expect(vp('Asia/Kolkata')).toBe(2);
     expect(vp('America/New_York')).toBe(1);
@@ -329,8 +312,7 @@ describe('overnight windows stay one session', () => {
 
   it('keeps one whatever clock the window is written on', () => {
     const w: SessionWindow = { startMinute: 20 * 60, endMinute: 2 * 60, zone: 'America/New_York', name: 'US Overnight' };
-    const ny = (d: number, h: number, min: number): number =>
-      zonedWallClockToUtcSeconds(2024, 1, d, h, min, 0, 'America/New_York');
+    const ny = (d: number, h: number, min: number): number => zonedWallClockToUtcSeconds(2024, 1, d, h, min, 0, 'America/New_York');
     const bars = [bar(ny(15, 20, 30), 100, 104), bar(ny(15, 23, 30), 101, 105), bar(ny(16, 1, 30), 102, 106)];
     // Displayed on three different clocks, including the one it is written on.
     for (const timezone of ['Asia/Kolkata', 'America/New_York', 'Europe/London']) {
@@ -365,8 +347,7 @@ describe('the default partition is the v1.2.0 partition', () => {
     // The overnight presets too, in the summer where the legacy numbers held.
     for (const key of ['new-york', 'us-regular', 'london', 'asia', 'all-hours']) {
       const got = computeMarketProfile(summer, { tickSize: 1, session: 'day', window: TRADING_HOURS[key] });
-      expect({ key, spans: spans(got) })
-        .toEqual({ key, spans: legacyPartition(summer, 'day', LEGACY_TRADING_HOURS[key]) });
+      expect({ key, spans: spans(got) }).toEqual({ key, spans: legacyPartition(summer, 'day', LEGACY_TRADING_HOURS[key]) });
     }
   });
 
@@ -374,8 +355,7 @@ describe('the default partition is the v1.2.0 partition', () => {
     const vModes: VolumeProfileSession[] = ['day', 'week', 'month', 'composite'];
     for (const bars of [winter, summer]) {
       for (const session of vModes) {
-        expect(spans(computeVolumeProfileSessions(bars, { tickSize: 1, session })))
-          .toEqual(legacyPartition(bars, session));
+        expect(spans(computeVolumeProfileSessions(bars, { tickSize: 1, session }))).toEqual(legacyPartition(bars, session));
       }
     }
   });

@@ -42,7 +42,10 @@ function extremeStrict(values: readonly number[], period: number, wantHigh: bool
     let live = true;
     for (let k = 0; k < period; k++) {
       const v = values[i - k]!;
-      if (!Number.isFinite(v)) { live = false; break; }
+      if (!Number.isFinite(v)) {
+        live = false;
+        break;
+      }
       if (wantHigh ? v > best : v < best) best = v;
     }
     if (live) out[i] = best;
@@ -72,17 +75,17 @@ export const ALMA: IndicatorDescriptor = withTimeframe({
     { key: 'sigma', type: 'number', label: 'Sigma', default: 6, min: 0.1, max: 100, step: 0.1 },
     { key: 'color', type: 'color', label: 'ALMA', default: '#2962ff' },
   ],
-  plots: [{
-    key: 'alma', type: 'line', title: 'ALMA', colorKey: 'color',
-    style: { color: '#2962ff', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'alma',
+      type: 'line',
+      title: 'ALMA',
+      colorKey: 'color',
+      style: { color: '#2962ff', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => ({
-    alma: nulls(alma(
-      sourceValues(bars, 'close'),
-      int(s, 'length', 9),
-      num(s, 'offset', 0.85),
-      num(s, 'sigma', 6),
-    )),
+    alma: nulls(alma(sourceValues(bars, 'close'), int(s, 'length', 9), num(s, 'offset', 0.85), num(s, 'sigma', 6))),
   }),
 });
 
@@ -101,10 +104,15 @@ export const DEMA: IndicatorDescriptor = withTimeframe({
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     { key: 'color', type: 'color', label: 'DEMA', default: '#43a047' },
   ],
-  plots: [{
-    key: 'dema', type: 'line', title: 'DEMA', colorKey: 'color',
-    style: { color: '#43a047', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'dema',
+      type: 'line',
+      title: 'DEMA',
+      colorKey: 'color',
+      style: { color: '#43a047', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, src(s));
     const length = int(s, 'length', 9);
@@ -125,10 +133,15 @@ export const HMA: IndicatorDescriptor = withTimeframe({
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     { key: 'color', type: 'color', label: 'HMA', default: '#2962ff' },
   ],
-  plots: [{
-    key: 'hma', type: 'line', title: 'HMA', colorKey: 'color',
-    style: { color: '#2962ff', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'hma',
+      type: 'line',
+      title: 'HMA',
+      colorKey: 'color',
+      style: { color: '#2962ff', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, src(s));
     const length = int(s, 'length', 9);
@@ -155,12 +168,14 @@ export const ENVELOPE: IndicatorDescriptor = withTimeframe({
     { key: 'basis', type: 'line', title: 'Env Basis', colorKey: 'basisColor', style: { color: '#ff6d00', lineWidth: 1.5 } },
     { key: 'lower', type: 'line', title: 'Env Lower', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
   ],
-  fills: [{
-    between: ['upper', 'lower'],
-    colorUpKey: 'fillColor',
-    colorDownKey: 'fillColor',
-    opacity: CHANNEL_FILL_OPACITY,
-  }],
+  fills: [
+    {
+      between: ['upper', 'lower'],
+      colorUpKey: 'fillColor',
+      colorDownKey: 'fillColor',
+      opacity: CHANNEL_FILL_OPACITY,
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, src(s));
     const length = int(s, 'length', 20);
@@ -174,49 +189,57 @@ export const ENVELOPE: IndicatorDescriptor = withTimeframe({
   },
 });
 
-export const DONCHIAN: IndicatorDescriptor = withTimeframe(withTail({
-  id: 'donchian',
-  name: 'Donchian Channels',
-  category: 'Volatility',
-  placement: 'onchart',
-  inputs: [
-    { key: 'length', type: 'number', label: 'Length', default: 20, min: 1, max: 1000, step: 1 },
-    { key: 'offset', type: 'number', label: 'Offset', default: 0, min: -500, max: 500, step: 1 },
-    { key: 'basisColor', type: 'color', label: 'Basis', default: '#ff6d00' },
-    { key: 'bandColor', type: 'color', label: 'Bands', default: '#2962ff' },
-    { key: 'fillColor', type: 'color', label: 'Background', default: '#2196f3' },
-  ],
-  plots: [
-    { key: 'upper', type: 'line', title: 'DC Upper', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
-    { key: 'basis', type: 'line', title: 'DC Basis', colorKey: 'basisColor', style: { color: '#ff6d00', lineWidth: 1.5 } },
-    { key: 'lower', type: 'line', title: 'DC Lower', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
-  ],
-  fills: [{
-    between: ['upper', 'lower'],
-    colorUpKey: 'fillColor',
-    colorDownKey: 'fillColor',
-    opacity: CHANNEL_FILL_OPACITY,
-  }],
-  calc: (bars, s) => {
-    const length = int(s, 'length', 20);
-    // Offset is a displacement, so it is the one setting that may be negative.
-    const offset = offsetOf(s, 'offset', 0);
-    const upper = highest(highs(bars), length);
-    const lower = lowest(lows(bars), length);
-    const basis = zip(upper, lower, (u, lo) => (u + lo) / 2);
-    return {
-      upper: nulls(shift(upper, offset)),
-      basis: nulls(shift(basis, offset)),
-      lower: nulls(shift(lower, offset)),
-    };
-  },
-}, (calc) => windowTail(calc, (s) => {
-  // A forward offset only reaches further back. A backward one draws the
-  // forming bar's channel on an earlier slot than the tail covers.
-  const length = int(s, 'length', 20);
-  const offset = offsetOf(s, 'offset', 0);
-  return whole(length) && offset >= 0 ? length - 1 + offset : null;
-})));
+export const DONCHIAN: IndicatorDescriptor = withTimeframe(
+  withTail(
+    {
+      id: 'donchian',
+      name: 'Donchian Channels',
+      category: 'Volatility',
+      placement: 'onchart',
+      inputs: [
+        { key: 'length', type: 'number', label: 'Length', default: 20, min: 1, max: 1000, step: 1 },
+        { key: 'offset', type: 'number', label: 'Offset', default: 0, min: -500, max: 500, step: 1 },
+        { key: 'basisColor', type: 'color', label: 'Basis', default: '#ff6d00' },
+        { key: 'bandColor', type: 'color', label: 'Bands', default: '#2962ff' },
+        { key: 'fillColor', type: 'color', label: 'Background', default: '#2196f3' },
+      ],
+      plots: [
+        { key: 'upper', type: 'line', title: 'DC Upper', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
+        { key: 'basis', type: 'line', title: 'DC Basis', colorKey: 'basisColor', style: { color: '#ff6d00', lineWidth: 1.5 } },
+        { key: 'lower', type: 'line', title: 'DC Lower', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
+      ],
+      fills: [
+        {
+          between: ['upper', 'lower'],
+          colorUpKey: 'fillColor',
+          colorDownKey: 'fillColor',
+          opacity: CHANNEL_FILL_OPACITY,
+        },
+      ],
+      calc: (bars, s) => {
+        const length = int(s, 'length', 20);
+        // Offset is a displacement, so it is the one setting that may be negative.
+        const offset = offsetOf(s, 'offset', 0);
+        const upper = highest(highs(bars), length);
+        const lower = lowest(lows(bars), length);
+        const basis = zip(upper, lower, (u, lo) => (u + lo) / 2);
+        return {
+          upper: nulls(shift(upper, offset)),
+          basis: nulls(shift(basis, offset)),
+          lower: nulls(shift(lower, offset)),
+        };
+      },
+    },
+    (calc) =>
+      windowTail(calc, (s) => {
+        // A forward offset only reaches further back. A backward one draws the
+        // forming bar's channel on an earlier slot than the tail covers.
+        const length = int(s, 'length', 20);
+        const offset = offsetOf(s, 'offset', 0);
+        return whole(length) && offset >= 0 ? length - 1 + offset : null;
+      }),
+  ),
+);
 
 /**
  * Two stacked extremes: an ATR-padded high/low band, then the running extreme of
@@ -254,7 +277,12 @@ export const CHANDE_KROLL_STOP: IndicatorDescriptor = {
     const q = int(s, 'q', 9);
     const high = highs(bars);
     const low = lows(bars);
-    const range = atr(high, low, bars.map((b) => b.close), p);
+    const range = atr(
+      high,
+      low,
+      bars.map((b) => b.close),
+      p,
+    );
     const firstHighStop = zip(highest(high, p), range, (v, r) => v - x * r);
     const firstLowStop = zip(lowest(low, p), range, (v, r) => v + x * r);
     return {
@@ -290,7 +318,12 @@ export const CHANDELIER_EXIT: IndicatorDescriptor = {
     const mult = num(s, 'atrMultiplier', 3);
     const high = highs(bars);
     const low = lows(bars);
-    const range = atr(high, low, bars.map((b) => b.close), int(s, 'atrLength', 22));
+    const range = atr(
+      high,
+      low,
+      bars.map((b) => b.close),
+      int(s, 'atrLength', 22),
+    );
     return {
       longExit: nulls(zip(highest(high, length), range, (v, r) => v - mult * r)),
       shortExit: nulls(zip(lowest(low, length), range, (v, r) => v + mult * r)),
@@ -315,7 +348,10 @@ export const STANDARD_ERROR_BANDS: IndicatorDescriptor = {
     { key: 'periods', type: 'number', label: 'Periods', default: 21, min: 3, max: 1000, step: 1 },
     { key: 'errors', type: 'number', label: 'Standard Errors', default: 2, min: 0, max: 100, step: 0.1 },
     {
-      key: 'method', type: 'select', label: 'Method', default: 'Simple',
+      key: 'method',
+      type: 'select',
+      label: 'Method',
+      default: 'Simple',
       options: [
         { label: 'Simple', value: 'Simple' },
         { label: 'Exponential', value: 'Exponential' },
@@ -332,12 +368,14 @@ export const STANDARD_ERROR_BANDS: IndicatorDescriptor = {
     { key: 'basis', type: 'line', title: 'SEB Basis', colorKey: 'basisColor', style: { color: '#ff6d00', lineWidth: 1.5 } },
     { key: 'lower', type: 'line', title: 'SEB Lower', colorKey: 'bandColor', style: { color: '#2962ff', lineWidth: 1 } },
   ],
-  fills: [{
-    between: ['upper', 'lower'],
-    colorUpKey: 'fillColor',
-    colorDownKey: 'fillColor',
-    opacity: CHANNEL_FILL_OPACITY,
-  }],
+  fills: [
+    {
+      between: ['upper', 'lower'],
+      colorUpKey: 'fillColor',
+      colorDownKey: 'fillColor',
+      opacity: CHANNEL_FILL_OPACITY,
+    },
+  ],
   calc: (bars, s) => {
     // The source is hard-coded to `close` in the reference, so there is nothing
     // to expose: a regression over highs would not be this indicator.
@@ -349,10 +387,8 @@ export const STANDARD_ERROR_BANDS: IndicatorDescriptor = {
     const mid = linreg(values, periods, 0);
     // Each leg is smoothed on its own, so the band width is smoothed too, not
     // recomputed around a smoothed middle.
-    const smooth = (v: readonly number[]): (number | null)[] => nulls(
-      s.method === 'Exponential' ? emaOfGapped(v, avg)
-        : s.method === 'Weighted' ? wma(v, avg) : sma(v, avg),
-    );
+    const smooth = (v: readonly number[]): (number | null)[] =>
+      nulls(s.method === 'Exponential' ? emaOfGapped(v, avg) : s.method === 'Weighted' ? wma(v, avg) : sma(v, avg));
     return {
       upper: smooth(zip(mid, se, (m, err) => m + errors * err)),
       basis: smooth(mid),
@@ -384,12 +420,14 @@ export const MA_CHANNEL: IndicatorDescriptor = {
     { key: 'upper', type: 'line', title: 'MAC Upper', colorKey: 'upperColor', style: { color: '#2962ff', lineWidth: 1.5 } },
     { key: 'lower', type: 'line', title: 'MAC Lower', colorKey: 'lowerColor', style: { color: '#ff6d00', lineWidth: 1.5 } },
   ],
-  fills: [{
-    between: ['upper', 'lower'],
-    colorUpKey: 'fillColor',
-    colorDownKey: 'fillColor',
-    opacity: CHANNEL_FILL_OPACITY,
-  }],
+  fills: [
+    {
+      between: ['upper', 'lower'],
+      colorUpKey: 'fillColor',
+      colorDownKey: 'fillColor',
+      opacity: CHANNEL_FILL_OPACITY,
+    },
+  ],
   calc: (bars, s) => ({
     // Offsets are displacements, so they are the settings here that may be negative.
     upper: nulls(shift(sma(highs(bars), int(s, 'upperLength', 20)), offsetOf(s, 'upperOffset', 0))),
@@ -421,7 +459,10 @@ function hullHma(values: readonly number[], n: number): number[] {
   const slow = wma(values, n);
   // Each WMA requires a complete finite window, so the outer pass remains
   // unavailable while its window still contains the raw series' warmup gap.
-  return wma(zip(fast, slow, (v, sl) => 2 * v - sl), rootSpan(n));
+  return wma(
+    zip(fast, slow, (v, sl) => 2 * v - sl),
+    rootSpan(n),
+  );
 }
 
 function hullEhma(values: readonly number[], n: number): number[] {
@@ -429,7 +470,10 @@ function hullEhma(values: readonly number[], n: number): number[] {
   const slow = smaSeededEma(values, n);
   // The difference inherits `slow`'s warmup gap. Keep the outer smoothing
   // pass aligned with that first available difference.
-  return emaOfGapped(zip(fast, slow, (v, sl) => 2 * v - sl), rootSpan(n));
+  return emaOfGapped(
+    zip(fast, slow, (v, sl) => 2 * v - sl),
+    rootSpan(n),
+  );
 }
 
 /**
@@ -441,7 +485,10 @@ function hullThma(values: readonly number[], n: number): number[] {
   const third = wma(values, span(n / 3));
   const half = wma(values, span(n / 2));
   const full = wma(values, n);
-  return wma(third.map((v, i) => v * 3 - half[i]! - full[i]!), n);
+  return wma(
+    third.map((v, i) => v * 3 - half[i]! - full[i]!),
+    n,
+  );
 }
 
 function hullSeries(values: readonly number[], mode: string, len: number): number[] {
@@ -464,11 +511,7 @@ function hullSeries(values: readonly number[], mode: string, len: number): numbe
  * what comparing against an undefined value does in the published definition
  * too, and on every such bar the line itself is a gap anyway.
  */
-const hullTrendColor = (
-  hull: readonly (number | null)[] | undefined,
-  index: number,
-  s: Readonly<Record<string, unknown>>,
-): string => {
+const hullTrendColor = (hull: readonly (number | null)[] | undefined, index: number, s: Readonly<Record<string, unknown>>): string => {
   if (s.switchColor === false) return str(s, 'neutralColor', HULL_NEUTRAL);
   const now = hull?.[index];
   const back = hull?.[index - 2];
@@ -502,7 +545,10 @@ export const HULL_SUITE: IndicatorDescriptor = {
   inputs: [
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     {
-      key: 'mode', type: 'select', label: 'Variation', default: 'Hma',
+      key: 'mode',
+      type: 'select',
+      label: 'Variation',
+      default: 'Hma',
       options: [
         { label: 'HMA', value: 'Hma' },
         { label: 'THMA', value: 'Thma' },
@@ -520,29 +566,37 @@ export const HULL_SUITE: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'mhull', type: 'line', title: 'Hull',
+      key: 'mhull',
+      type: 'line',
+      title: 'Hull',
       // The neutral colour is the honest static fallback: it is what both lines
       // wear when the trend colouring is switched off. `colorBy` wins bar by bar.
-      colorKey: 'neutralColor', style: { color: HULL_NEUTRAL, lineWidth: 2 },
+      colorKey: 'neutralColor',
+      style: { color: HULL_NEUTRAL, lineWidth: 2 },
       colorBy: ({ index, values, settings }) => hullTrendColor(values.mhull, index, settings),
     },
     {
-      key: 'shull', type: 'line', title: 'Hull Displaced',
-      colorKey: 'neutralColor', style: { color: HULL_NEUTRAL, lineWidth: 2 },
+      key: 'shull',
+      type: 'line',
+      title: 'Hull Displaced',
+      colorKey: 'neutralColor',
+      style: { color: HULL_NEUTRAL, lineWidth: 2 },
       colorBy: ({ index, values, settings }) => hullTrendColor(values.mhull, index, settings),
     },
   ],
-  fills: [{
-    between: ['mhull', 'shull'],
-    colorUp: HULL_BULLISH,
-    colorDown: HULL_BEARISH,
-    colorUpKey: 'bullishColor',
-    colorDownKey: 'bearishColor',
-    // Not CHANNEL_FILL_OPACITY: those bands are a hint around a line that
-    // carries the reading, whereas here the band is the reading and a 5 %
-    // wash would erase it.
-    opacity: 0.6,
-  }],
+  fills: [
+    {
+      between: ['mhull', 'shull'],
+      colorUp: HULL_BULLISH,
+      colorDown: HULL_BEARISH,
+      colorUpKey: 'bullishColor',
+      colorDownKey: 'bearishColor',
+      // Not CHANNEL_FILL_OPACITY: those bands are a hint around a line that
+      // carries the reading, whereas here the band is the reading and a 5 %
+      // wash would erase it.
+      opacity: 0.6,
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, src(s));
     const len = span(int(s, 'length', 55) * num(s, 'lengthMult', 1));
@@ -556,14 +610,19 @@ export const HULL_SUITE: IndicatorDescriptor = {
       shull: nulls(band ? shift(hull, 2) : new Array<number>(hull.length).fill(NaN)),
     };
   },
-  barColors: ({ bars, values, settings }) => (
-    settings.candleCol === true
-      ? bars.map((_, i) => hullTrendColor(values.mhull, i, settings))
-      : bars.map(() => null)
-  ),
+  barColors: ({ bars, values, settings }) =>
+    settings.candleCol === true ? bars.map((_, i) => hullTrendColor(values.mhull, i, settings)) : bars.map(() => null),
 };
 
 export const OVERLAY_INDICATORS: readonly IndicatorDescriptor[] = [
-  ALMA, DEMA, HMA, ENVELOPE, DONCHIAN, CHANDE_KROLL_STOP, CHANDELIER_EXIT,
-  STANDARD_ERROR_BANDS, MA_CHANNEL, HULL_SUITE,
+  ALMA,
+  DEMA,
+  HMA,
+  ENVELOPE,
+  DONCHIAN,
+  CHANDE_KROLL_STOP,
+  CHANDELIER_EXIT,
+  STANDARD_ERROR_BANDS,
+  MA_CHANNEL,
+  HULL_SUITE,
 ];

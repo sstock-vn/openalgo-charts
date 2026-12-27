@@ -139,7 +139,8 @@ function snapToIndex(dl: { length: number; indexToTime(i: number): number | unde
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
     const tm = dl.indexToTime(mid);
-    if (tm !== undefined && tm <= timeSec) lo = mid; else hi = mid - 1;
+    if (tm !== undefined && tm <= timeSec) lo = mid;
+    else hi = mid - 1;
   }
   const t0 = dl.indexToTime(lo);
   if (t0 === undefined) return undefined;
@@ -154,8 +155,15 @@ function drawChevron(ctx: CanvasRenderingContext2D, x: number, y: number, side: 
   const s = 5 * dpr;
   ctx.fillStyle = color;
   ctx.beginPath();
-  if (side === 'buy') { ctx.moveTo(x, y - s * 1.5); ctx.lineTo(x - s, y); ctx.lineTo(x + s, y); }
-  else { ctx.moveTo(x, y + s * 1.5); ctx.lineTo(x - s, y); ctx.lineTo(x + s, y); }
+  if (side === 'buy') {
+    ctx.moveTo(x, y - s * 1.5);
+    ctx.lineTo(x - s, y);
+    ctx.lineTo(x + s, y);
+  } else {
+    ctx.moveTo(x, y + s * 1.5);
+    ctx.lineTo(x - s, y);
+    ctx.lineTo(x + s, y);
+  }
   ctx.closePath();
   ctx.fill();
 }
@@ -196,14 +204,30 @@ export class TradeMarkersPrimitive implements IPrimitive {
   private _colors: TradingColors;
   private _host: PrimitiveHost | null = null;
 
-  public constructor(colors: TradingColors) { this._colors = colors; }
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'top'; }
-  public autoscaleInfo(): null { return null; }
+  public constructor(colors: TradingColors) {
+    this._colors = colors;
+  }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'top';
+  }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
-  public setTrades(trades: TradingTrade[]): void { this._trades = trades; this._host?.requestUpdate(); }
-  public setColors(colors: TradingColors): void { this._colors = colors; this._host?.requestUpdate(); }
+  public setTrades(trades: TradingTrade[]): void {
+    this._trades = trades;
+    this._host?.requestUpdate();
+  }
+  public setColors(colors: TradingColors): void {
+    this._colors = colors;
+    this._host?.requestUpdate();
+  }
 
   public draw(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext): void {
     if (this._trades.length === 0) return;
@@ -219,8 +243,13 @@ export class TradeMarkersPrimitive implements IPrimitive {
       if (variant === 'count') {
         const key = `${idx}:${t.side}`;
         let g = groups.get(key);
-        if (g === undefined) { g = { index: idx, sumPS: 0, sumS: 0, n: 0, color }; groups.set(key, g); }
-        g.sumPS += t.price * t.size; g.sumS += t.size; g.n += 1;
+        if (g === undefined) {
+          g = { index: idx, sumPS: 0, sumS: 0, n: 0, color };
+          groups.set(key, g);
+        }
+        g.sumPS += t.price * t.size;
+        g.sumS += t.size;
+        g.n += 1;
         continue;
       }
       const y = Math.round(rc.priceScale.priceToY(t.price) * dpr);
@@ -237,7 +266,11 @@ export class TradeMarkersPrimitive implements IPrimitive {
   }
 }
 
-interface Tracked<E> { entity: E; line: PriceLine; sig: string; }
+interface Tracked<E> {
+  entity: E;
+  line: PriceLine;
+  sig: string;
+}
 
 export class TradingController {
   private readonly _host: TradingHost;
@@ -263,9 +296,14 @@ export class TradingController {
   // ── events ────────────────────────────────────────────────────────────────
   public on(event: string, cb: (payload: unknown) => void): () => void {
     let set = this._listeners.get(event);
-    if (set === undefined) { set = new Set(); this._listeners.set(event, set); }
+    if (set === undefined) {
+      set = new Set();
+      this._listeners.set(event, set);
+    }
     set.add(cb);
-    return () => { this._listeners.get(event)?.delete(cb); };
+    return () => {
+      this._listeners.get(event)?.delete(cb);
+    };
   }
 
   public off(event: string, cb: (payload: unknown) => void): void {
@@ -295,7 +333,9 @@ export class TradingController {
     this._markers?.setColors(this._colors);
   }
 
-  public getSettings(): TradingColors { return { ...this._colors }; }
+  public getSettings(): TradingColors {
+    return { ...this._colors };
+  }
 
   /**
    * Snap dragged order and bracket lines, and the price their modify events
@@ -315,8 +355,12 @@ export class TradingController {
   }
 
   // ── data ──────────────────────────────────────────────────────────────────
-  public setPositions(positions: readonly TradingPosition[]): void { this._sync(this._positions, positions, 'pos'); }
-  public setOrders(orders: readonly TradingOrder[]): void { this._sync(this._orders, orders, 'ord'); }
+  public setPositions(positions: readonly TradingPosition[]): void {
+    this._sync(this._positions, positions, 'pos');
+  }
+  public setOrders(orders: readonly TradingOrder[]): void {
+    this._sync(this._orders, orders, 'ord');
+  }
 
   public setTrades(trades: readonly TradingTrade[]): void {
     this._trades.clear();
@@ -373,9 +417,15 @@ export class TradingController {
     cur.line.setLeftLabel(this._positionPill(cur.entity));
   }
 
-  public getPositions(): TradingPosition[] { return [...this._positions.values()].map((t) => t.entity); }
-  public getOrders(): TradingOrder[] { return [...this._orders.values()].map((t) => t.entity); }
-  public getTrades(): TradingTrade[] { return [...this._trades.values()]; }
+  public getPositions(): TradingPosition[] {
+    return [...this._positions.values()].map((t) => t.entity);
+  }
+  public getOrders(): TradingOrder[] {
+    return [...this._orders.values()].map((t) => t.entity);
+  }
+  public getTrades(): TradingTrade[] {
+    return [...this._trades.values()];
+  }
 
   public clear(): void {
     for (const t of this._positions.values()) this._host.removePrimitive(t.line);
@@ -383,7 +433,10 @@ export class TradingController {
     this._positions.clear();
     this._orders.clear();
     this._trades.clear();
-    if (this._markers !== null) { this._host.removePrimitive(this._markers); this._markers = null; }
+    if (this._markers !== null) {
+      this._host.removePrimitive(this._markers);
+      this._markers = null;
+    }
   }
 
   // ── rendering ───────────────────────────────────────────────────────────────
@@ -399,9 +452,7 @@ export class TradingController {
     const seen = new Set<string>();
     for (const entity of list) {
       seen.add(entity.id);
-      const opts = kind === 'pos'
-        ? this._positionOpts(entity as unknown as TradingPosition)
-        : this._orderOpts(entity as unknown as TradingOrder);
+      const opts = kind === 'pos' ? this._positionOpts(entity as unknown as TradingPosition) : this._orderOpts(entity as unknown as TradingOrder);
       const sig = this._sig(opts);
       const cur = map.get(entity.id);
       if (cur !== undefined && cur.sig === sig) {
@@ -416,7 +467,10 @@ export class TradingController {
       }
     }
     for (const [id, cur] of map) {
-      if (!seen.has(id)) { this._host.removePrimitive(cur.line); map.delete(id); }
+      if (!seen.has(id)) {
+        this._host.removePrimitive(cur.line);
+        map.delete(id);
+      }
     }
   }
 
@@ -449,9 +503,7 @@ export class TradingController {
   private _orderOpts(o: TradingOrder): PriceLineOptions {
     const lineOnly = o.variant === 'line-only';
     const draggable = !lineOnly && (o.draggable ?? o.readOnly !== true);
-    const color = o.color ?? (o.bracketRole === 'tp' ? this._colors.tp
-      : o.bracketRole === 'sl' ? this._colors.sl
-        : this._colors.order);
+    const color = o.color ?? (o.bracketRole === 'tp' ? this._colors.tp : o.bracketRole === 'sl' ? this._colors.sl : this._colors.order);
     return {
       price: o.price,
       color,

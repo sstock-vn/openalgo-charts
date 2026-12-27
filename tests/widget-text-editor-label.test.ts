@@ -16,16 +16,34 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeE
 beforeAll(ensureWindowGlobal);
 
 const T0 = 1700000100;
-const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 300, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 1000 }));
+const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({
+  time: T0 + i * 300,
+  open: 100 + i,
+  high: 102 + i,
+  low: 99 + i,
+  close: 101 + i,
+  volume: 1000,
+}));
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions = {}): { w: Widget; root: FakeElement } {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 1000, 640) as unknown as HTMLElement, {
-    document: doc as unknown as Document, persist: false, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    persist: false,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(900, 560);
@@ -36,10 +54,16 @@ function make(opts: WidgetOptions = {}): { w: Widget; root: FakeElement } {
   return { w, root };
 }
 
-const trend = (w: Widget): string => w.draw.add({
-  tool: 'trend-line', paneIndex: 0, style: {},
-  points: [{ time: bars[10]!.time, price: 110 }, { time: bars[30]!.time, price: 130 }],
-}).id;
+const trend = (w: Widget): string =>
+  w.draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: bars[10]!.time, price: 110 },
+      { time: bars[30]!.time, price: 130 },
+    ],
+  }).id;
 
 const click = (w: Widget, id: string): void => {
   w.chart.emit('click', { id: `draw:${id}`, time: bars[20]!.time, price: 120, paneIndex: 0, point: { x: 300, y: 200 } });
@@ -102,14 +126,26 @@ describe('clickSelectedEditsText', () => {
 
 describe('labelPlaceholder', () => {
   const rc = {
-    plotWidth: 800, plotHeight: 500, priceAxisWidth: 64, dpr: 1, theme: darkTheme,
+    plotWidth: 800,
+    plotHeight: 500,
+    priceAxisWidth: 64,
+    dpr: 1,
+    theme: darkTheme,
     timeScale: { indexToX: (i: number) => i },
     priceScale: { priceToY: (p: number) => p, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndexFloat: (t: number) => t },
   } as unknown as PrimitiveRenderContext;
   const line = (text?: string): Drawing => ({
-    id: 'l', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-    points: [{ time: 100, price: 100 }, { time: 300, price: 300 }], ...(text === undefined ? {} : { text: { value: text } }),
+    id: 'l',
+    tool: 'trend-line',
+    paneIndex: 0,
+    zIndex: 0,
+    style: {},
+    points: [
+      { time: 100, price: 100 },
+      { time: 300, price: 300 },
+    ],
+    ...(text === undefined ? {} : { text: { value: text } }),
   });
   const texts = (d: Drawing, selected: boolean, placeholder: string | undefined): string[] => {
     registerBuiltinDrawingTools();
@@ -119,7 +155,7 @@ describe('labelPlaceholder', () => {
     if (selected) layer.setSelected([d.id]);
     const { ctx, rec } = makeCtx();
     layer.draw(ctx, rc);
-    return rec.ops.filter(o => o.type === 'fillText').map(o => o.text ?? '');
+    return rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
   };
 
   it('placeholder painted only while selected and empty', () => {
@@ -135,6 +171,6 @@ describe('labelPlaceholder', () => {
     w.draw.setOptions({ labelPlaceholder: 'Add text' });
     const layers = (w.draw as unknown as { _layerSet: { _allLayers(): DrawingLayer[] } })._layerSet._allLayers();
     expect(layers.length).toBeGreaterThan(0);
-    expect(layers.every(l => (l as unknown as { _placeholder?: string })._placeholder === 'Add text')).toBe(true);
+    expect(layers.every((l) => (l as unknown as { _placeholder?: string })._placeholder === 'Add text')).toBe(true);
   });
 });

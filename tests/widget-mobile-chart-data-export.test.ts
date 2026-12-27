@@ -8,16 +8,27 @@ const bars = [1, 3].map((close, index) => ({ time: index * 60, open: close, high
 beforeEach(() => {
   ensureWindowGlobal();
   downloads.length = 0;
-  vi.spyOn(URL, 'createObjectURL').mockImplementation(blob => { downloads.push(blob as Blob); return 'blob:mobile-csv'; });
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+    downloads.push(blob as Blob);
+    return 'blob:mobile-csv';
+  });
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 });
-afterEach(() => { widgets.splice(0).forEach(widget => widget.destroy()); vi.restoreAllMocks(); });
+afterEach(() => {
+  widgets.splice(0).forEach((widget) => widget.destroy());
+  vi.restoreAllMocks();
+});
 
 function make(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc, 390, 700) as unknown as HTMLElement, {
-    document: doc as unknown as Document, symbol: 'SAMPLE', interval: '1m', shortcuts: false,
-    pixelRatio: () => 1, raf: { schedule: () => 0, cancel: () => {} }, ...options,
+    document: doc as unknown as Document,
+    symbol: 'SAMPLE',
+    interval: '1m',
+    shortcuts: false,
+    pixelRatio: () => 1,
+    raf: { schedule: () => 0, cancel: () => {} },
+    ...options,
   });
   widgets.push(widget);
   widget.chart.applySize(390, 700);
@@ -28,12 +39,13 @@ function make(options: WidgetOptions = {}) {
 function capture(root: FakeElement): FakeElement {
   expect(root.classList.contains('is-mobile')).toBe(true);
   const more = root.querySelector('[data-mobile-action="more"]')!;
-  more.focus(); more.click();
+  more.focus();
+  more.click();
   const action = root.querySelector('[data-mobile-action="capture"]');
   expect(action).not.toBeNull();
   action!.click();
   expect(root.querySelector('.oac-mobile-sheet')).toBeNull();
-  return root.querySelectorAll('.oac-menu__row').find(row => row.textContent === 'Download chart data (CSV)')!;
+  return root.querySelectorAll('.oac-menu__row').find((row) => row.textContent === 'Download chart data (CSV)')!;
 }
 
 describe('automatic mobile chart data export', () => {
@@ -65,9 +77,10 @@ describe('automatic mobile chart data export', () => {
 
   it('keeps CSV disabled during a managed reload even with retained bars', async () => {
     let pending = false;
-    const { widget, root } = make({ feed: { getBars: () => pending ? new Promise(() => {}) : Promise.resolve(bars) } });
+    const { widget, root } = make({ feed: { getBars: () => (pending ? new Promise(() => {}) : Promise.resolve(bars)) } });
     await widget.reload();
-    pending = true; void widget.reload();
+    pending = true;
+    void widget.reload();
     const csv = capture(root);
     expect(csv.getAttribute('aria-disabled')).toBe('true');
     csv.click();

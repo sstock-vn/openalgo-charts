@@ -14,18 +14,42 @@ import { fakeDocument } from './helpers/fake-dom';
 const T0 = 1_700_000_000;
 const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 60, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i }));
 
-registerIndicator({ id: 'audit-273b-calc-throws', name: 'Fails to calculate', placement: 'pane', inputs: [],
-  plots: [{ key: 'x', type: 'line', title: 'X' }], calc: () => { throw new Error('Audit calculation failure'); } });
-registerIndicator({ id: 'audit-273b-build-throws', name: 'Fails to build', placement: 'pane', inputs: [],
-  plots: [{ key: 'x', type: 'no-such-series-type' as 'line', title: 'X' }], calc: bars => ({ x: bars.map(bar => bar.close) }) });
+registerIndicator({
+  id: 'audit-273b-calc-throws',
+  name: 'Fails to calculate',
+  placement: 'pane',
+  inputs: [],
+  plots: [{ key: 'x', type: 'line', title: 'X' }],
+  calc: () => {
+    throw new Error('Audit calculation failure');
+  },
+});
+registerIndicator({
+  id: 'audit-273b-build-throws',
+  name: 'Fails to build',
+  placement: 'pane',
+  inputs: [],
+  plots: [{ key: 'x', type: 'no-such-series-type' as 'line', title: 'X' }],
+  calc: (bars) => ({ x: bars.map((bar) => bar.close) }),
+});
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -44,9 +68,17 @@ function furnished() {
   const chart = makeChart();
   const draw = new DrawingController(chart);
   const studies = [chart.addIndicator('sma', { length: 9 }), chart.addIndicator('rsi', { length: 7 })];
-  draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: bars[5]!.time, price: 105 }, { time: bars[20]!.time, price: 120 }] });
+  draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: bars[5]!.time, price: 105 },
+      { time: bars[20]!.time, price: 120 },
+    ],
+  });
   chart.setGridOptions({ vertLines: false, horzLines: false });
-  return { chart, draw, ids: studies.map(study => study.id), before: saved(chart) };
+  return { chart, draw, ids: studies.map((study) => study.id), before: saved(chart) };
 }
 
 describe('N01 follow-up: a study that fails while it is rebuilt', () => {
@@ -58,12 +90,22 @@ describe('N01 follow-up: a study that fails while it is rebuilt', () => {
     let report: ReturnType<Chart['restoreState']> | undefined;
     // Studies that build first, a grid and a timezone that land before the
     // studies do, and a pane: all of it has to go back.
-    const state = { version: 1, timezone: 'America/New_York', grid: { vertLines: true, horzLines: true },
-      indicators: [{ indicatorId: 'ema', settings: {} }, { indicatorId: 'macd', settings: {} }, { indicatorId, settings: {} }] };
-    expect(() => { report = chart.restoreState(JSON.parse(JSON.stringify(state))); }).not.toThrow();
+    const state = {
+      version: 1,
+      timezone: 'America/New_York',
+      grid: { vertLines: true, horzLines: true },
+      indicators: [
+        { indicatorId: 'ema', settings: {} },
+        { indicatorId: 'macd', settings: {} },
+        { indicatorId, settings: {} },
+      ],
+    };
+    expect(() => {
+      report = chart.restoreState(JSON.parse(JSON.stringify(state)));
+    }).not.toThrow();
     expect(report?.applied).toBe(false);
     expect(report?.reason).toContain(message);
-    expect(chart.indicators().map(item => item.id)).toEqual(ids);
+    expect(chart.indicators().map((item) => item.id)).toEqual(ids);
     expect(draw.drawings()).toHaveLength(1);
     expect(saved(chart)).toEqual(before);
   });
@@ -75,7 +117,7 @@ describe('N01 follow-up: a study that fails while it is rebuilt', () => {
     chart.on('state:restore:end', () => events.push('end'));
     chart.restoreState({ version: 1, indicators: [{ indicatorId: 'audit-273b-calc-throws', settings: {} }] });
     // Every start has its end, and the last word is an end.
-    expect(events.filter(e => e === 'start').length).toBe(events.filter(e => e === 'end').length);
+    expect(events.filter((e) => e === 'start').length).toBe(events.filter((e) => e === 'end').length);
     expect(events[events.length - 1]).toBe('end');
     expect(saved(chart)).toEqual(before);
     expect(chart.panes()).toHaveLength(2);
@@ -85,7 +127,7 @@ describe('N01 follow-up: a study that fails while it is rebuilt', () => {
     const { chart, ids } = furnished();
     chart.restoreState({ version: 1, indicators: [{ indicatorId: 'audit-273b-calc-throws', settings: {} }] });
     expect(chart.restoreState(chart.getState()).applied).toBe(true);
-    expect(chart.indicators().map(item => item.id)).toEqual(ids);
+    expect(chart.indicators().map((item) => item.id)).toEqual(ids);
     const reported = vi.fn();
     chart.on('state:restore:end', reported);
     expect(chart.restoreState({ version: 1, indicators: [{ indicatorId: 'rsi', settings: {} }] }).applied).toBe(true);
@@ -94,9 +136,17 @@ describe('N01 follow-up: a study that fails while it is rebuilt', () => {
 
   it('throws, once, when the state it lays back fails as well', () => {
     let failing = false;
-    registerIndicator({ id: 'audit-273b-fails-later', name: 'Fails later', placement: 'pane', inputs: [],
+    registerIndicator({
+      id: 'audit-273b-fails-later',
+      name: 'Fails later',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'x', type: 'line', title: 'X' }],
-      calc: bars => { if (failing) throw new Error('Audit later failure'); return { x: bars.map(bar => bar.close) }; } });
+      calc: (bars) => {
+        if (failing) throw new Error('Audit later failure');
+        return { x: bars.map((bar) => bar.close) };
+      },
+    });
     const chart = makeChart();
     chart.addIndicator('audit-273b-fails-later');
     const state = chart.getState();

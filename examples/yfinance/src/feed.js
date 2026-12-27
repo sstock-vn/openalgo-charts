@@ -1,7 +1,5 @@
 import * as engine from '/dist/openalgo-charts.mjs';
-import {
-  intervalSeconds, PERIOD_DAYS, resolvePickerInterval, UnknownIntervalError,
-} from './intervals.js';
+import { intervalSeconds, PERIOD_DAYS, resolvePickerInterval, UnknownIntervalError } from './intervals.js';
 import { createReferenceTimeframes } from './timeframes.js';
 import { venueLive, exchangeOf } from './status.js';
 import { popupMenu } from './menus.js';
@@ -37,7 +35,11 @@ export class FeedError extends Error {
 }
 /** The source has no bars for this symbol and range. Retrying will not help. */
 export class NotFoundError extends FeedError {
-  constructor(message, opts) { super(message, opts); this.name = 'NotFoundError'; this.state = 'not-found'; }
+  constructor(message, opts) {
+    super(message, opts);
+    this.name = 'NotFoundError';
+    this.state = 'not-found';
+  }
 }
 /** The source is throttling us. Retrying at once makes it worse. */
 export class RateLimitedError extends FeedError {
@@ -69,11 +71,19 @@ export class NetworkError extends FeedError {
  * help; choosing regular hours will.
  */
 export class UnsupportedSessionError extends FeedError {
-  constructor(message, opts) { super(message, opts); this.name = 'UnsupportedSessionError'; this.state = 'unsupported'; }
+  constructor(message, opts) {
+    super(message, opts);
+    this.name = 'UnsupportedSessionError';
+    this.state = 'unsupported';
+  }
 }
 /** Superseded by a newer request, or cancelled by the caller. Not a fault. */
 export class AbortedError extends FeedError {
-  constructor(message = 'request aborted', opts) { super(message, opts); this.name = 'AbortedError'; this.state = 'aborted'; }
+  constructor(message = 'request aborted', opts) {
+    super(message, opts);
+    this.name = 'AbortedError';
+    this.state = 'aborted';
+  }
 }
 
 /**
@@ -100,9 +110,9 @@ const NOT_FOUND_TEXT = /delisted|no data found|no price data|not found|\b404\b|n
 // The session goes on the URL only when the request names one, so a regular
 // load asks exactly what it asked before sessions existed.
 const historyUrl = (req) =>
-  `/api/history?symbol=${encodeURIComponent(req.symbol)}&interval=${encodeURIComponent(req.interval)}&period=${encodeURIComponent(req.period || '1y')}`
-  + (Number.isFinite(req.from) && Number.isFinite(req.to) ? `&from=${Math.floor(req.from)}&to=${Math.ceil(req.to)}` : '')
-  + (req.variant?.session ? `&session=${encodeURIComponent(req.variant.session)}` : '');
+  `/api/history?symbol=${encodeURIComponent(req.symbol)}&interval=${encodeURIComponent(req.interval)}&period=${encodeURIComponent(req.period || '1y')}` +
+  (Number.isFinite(req.from) && Number.isFinite(req.to) ? `&from=${Math.floor(req.from)}&to=${Math.ceil(req.to)}` : '') +
+  (req.variant?.session ? `&session=${encodeURIComponent(req.variant.session)}` : '');
 
 /**
  * Turn what the server sent into bars or a typed error. Pure, so the
@@ -143,25 +153,36 @@ export function classifyHistoryResponse(status, body, req, headers) {
     // A 503 from this demo's server says yfinance is not installed, with
     // the fix in the message: worth showing, and not worth a retry. A bare
     // 503 from a gateway in between is the usual "try again".
-    throw new NetworkError(text || `the data server is unreachable (HTTP ${status})`, { status, reason: 'gateway', retryable: code !== 'not_installed' });
+    throw new NetworkError(text || `the data server is unreachable (HTTP ${status})`, {
+      status,
+      reason: 'gateway',
+      retryable: code !== 'not_installed',
+    });
   }
   if (json === undefined) throw new FeedError(`unreadable response from the data server (HTTP ${status})`, { status });
   if (text) throw new FeedError(text, { status });
   if (status < 200 || status >= 300) throw new FeedError(`history failed (${status})`, { status });
   if (!Array.isArray(json)) throw new FeedError('unexpected response shape from the data server', { status });
-  if (json.length === 0 && !req.allowEmpty) throw new NotFoundError(`${req.symbol}: no bars for ${where} (unknown symbol, or nothing in this range)`, { status });
+  if (json.length === 0 && !req.allowEmpty)
+    throw new NotFoundError(`${req.symbol}: no bars for ${where} (unknown symbol, or nothing in this range)`, { status });
   return json;
 }
 
 /** Sleep `ms`, unless `signal` fires first, in which case throw AbortedError. */
 function backoff(ms, signal) {
   return new Promise((resolve, reject) => {
-    if (signal && signal.aborted) { reject(new AbortedError()); return; }
+    if (signal && signal.aborted) {
+      reject(new AbortedError());
+      return;
+    }
     const t = setTimeout(() => {
       if (signal) signal.removeEventListener('abort', onAbort);
       resolve();
     }, ms);
-    function onAbort() { clearTimeout(t); reject(new AbortedError()); }
+    function onAbort() {
+      clearTimeout(t);
+      reject(new AbortedError());
+    }
     if (signal) signal.addEventListener('abort', onAbort, { once: true });
   });
 }
@@ -212,7 +233,10 @@ export class YFinanceDataFeed {
     if (outer) outer.addEventListener('abort', onOuter, { once: true });
     // The deadline covers the body too: `fetch` resolves on headers, and a
     // server that sends them and then stalls would otherwise hang the load.
-    const timer = setTimeout(() => { timedOut = true; ctl.abort(); }, this.timeoutMs);
+    const timer = setTimeout(() => {
+      timedOut = true;
+      ctl.abort();
+    }, this.timeoutMs);
     let status;
     let body;
     let headers;
@@ -224,9 +248,17 @@ export class YFinanceDataFeed {
     } catch (e) {
       if (outer && outer.aborted) throw new AbortedError();
       if (timedOut) {
-        throw new NetworkError(`no answer from the data server in ${Math.round(this.timeoutMs / 1000)} s`, { reason: 'timeout', retryable: false, cause: e });
+        throw new NetworkError(`no answer from the data server in ${Math.round(this.timeoutMs / 1000)} s`, {
+          reason: 'timeout',
+          retryable: false,
+          cause: e,
+        });
       }
-      throw new NetworkError('could not reach the data server (offline, or the demo server is down)', { reason: 'offline', retryable: true, cause: e });
+      throw new NetworkError('could not reach the data server (offline, or the demo server is down)', {
+        reason: 'offline',
+        retryable: true,
+        cause: e,
+      });
     } finally {
       clearTimeout(timer);
       if (outer) outer.removeEventListener('abort', onOuter);
@@ -387,8 +419,11 @@ export async function fetchBars(symbol, interval, period, opts) {
     // older close up as the last price. The wire has it.
     const seen = lastBarSeen.get(seenKey(symbol, interval, variant));
     const sourceSeen = newestSeen.get(seenKey(symbol, interval, variant))?.time;
-    if (warm && ((seen !== undefined && (bars.at(-1)?.time ?? -Infinity) < seen)
-      || (sourceSeen !== undefined && (app.timeframes.latest(req) ?? -Infinity) < sourceSeen))) {
+    if (
+      warm &&
+      ((seen !== undefined && (bars.at(-1)?.time ?? -Infinity) < seen) ||
+        (sourceSeen !== undefined && (app.timeframes.latest(req) ?? -Infinity) < sourceSeen))
+    ) {
       bars = await feed.getBars({ ...req, noCache: true });
       warm = false;
     }
@@ -514,8 +549,9 @@ export function syncStaleBadge() {
   // Beside the readout it belongs to, wherever the readout is now.
   if (badge.parentNode !== status.parentNode) status.parentNode.insertBefore(badge, status);
   badge.hidden = false;
-  badge.title = `The newest bar closed ${overdueText(reading.overdueSec)} ago while the market is open. `
-    + 'The feed is behind, or this was a warm load and the cache holds only closed bars: reload ignoring the cache from the cache menu.';
+  badge.title =
+    `The newest bar closed ${overdueText(reading.overdueSec)} ago while the market is open. ` +
+    'The feed is behind, or this was a warm load and the cache holds only closed bars: reload ignoring the cache from the cache menu.';
   return badge;
 }
 
@@ -531,11 +567,12 @@ export function openCacheMenu(anchor) {
   popupMenu(anchor, [
     // A heading, not a row: a menu entry that only reports a number is a
     // control with nothing behind it. The two rows below both do something.
-    { group: `${s.hits} warm of ${loads} load${loads === 1 ? '' : 's'} · `
-      + `${s.entries} series · ${s.bars.toLocaleString('en-US')} bars` },
+    { group: `${s.hits} warm of ${loads} load${loads === 1 ? '' : 's'} · ` + `${s.entries} series · ${s.bars.toLocaleString('en-US')} bars` },
     {
       label: 'Reload ignoring the cache',
-      onSelect: () => { app.load({ noCache: true }); },
+      onSelect: () => {
+        app.load({ noCache: true });
+      },
     },
     {
       label: 'Clear the cache',

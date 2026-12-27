@@ -24,15 +24,19 @@ export type ChartDrawings = Map<string, Map<string, DrawingsDocument>>;
  * document rather than none, so a layout saved before the deletion, which
  * seeds only an instrument with nothing stored, does not bring it back.
  */
-export function cellDrawingStore(id: string, docs: ChartDrawings, changed: (key: string, before: DrawingsDocument | undefined) => void): DrawingDocumentStore {
+export function cellDrawingStore(
+  id: string,
+  docs: ChartDrawings,
+  changed: (key: string, before: DrawingsDocument | undefined) => void,
+): DrawingDocumentStore {
   const put = (key: string, document: DrawingsDocument): void => {
     let mine = docs.get(id);
-    if (mine === undefined) docs.set(id, mine = new Map());
+    if (mine === undefined) docs.set(id, (mine = new Map()));
     const before = mine.get(key);
     mine.set(key, JSON.parse(JSON.stringify(document)) as DrawingsDocument);
     changed(key, before);
   };
-  return { get: key => docs.get(id)?.get(key) ?? null, set: put, remove: key => put(key, { version: 2, drawings: [] }) };
+  return { get: (key) => docs.get(id)?.get(key) ?? null, set: put, remove: (key) => put(key, { version: 2, drawings: [] }) };
 }
 
 /** The saved drawings entry, read defensively: anything it cannot use is left out, never thrown. */
@@ -57,17 +61,28 @@ export function checkWorkspace(p: WorkspacePayload): string {
   }
   const { rows, columns, slots } = p.layout;
   if (!int(rows, 1, 8) || !int(columns, 1, 8) || !int(p.panes.length, 1, 16)) return 'unsupported grid size';
-  for (const [weights, count] of [[p.layout.rowWeights, rows], [p.layout.columnWeights, columns]] as const) {
-    if (weights !== undefined && (!Array.isArray(weights) || weights.length !== count
-      || !weights.every(w => typeof w === 'number' && w > 0 && w <= 1000))) return 'invalid track weights';
+  for (const [weights, count] of [
+    [p.layout.rowWeights, rows],
+    [p.layout.columnWeights, columns],
+  ] as const) {
+    if (
+      weights !== undefined &&
+      (!Array.isArray(weights) || weights.length !== count || !weights.every((w) => typeof w === 'number' && w > 0 && w <= 1000))
+    )
+      return 'invalid track weights';
   }
-  const studies = new Set(registeredIndicators().map(d => d.id));
+  const studies = new Set(registeredIndicators().map((d) => d.id));
   const ids = new Set<string>();
   for (const pane of p.panes) {
     if (!isRecord(pane) || typeof pane.id !== 'string' || pane.id === '' || ids.has(pane.id)) return 'invalid or duplicate chart id';
     ids.add(pane.id);
-    if (typeof pane.symbol !== 'string' || typeof pane.exchange !== 'string' || !isRecord(pane.chart)
-      || !['string', 'undefined'].includes(typeof pane.historyPeriod)) return `${pane.id}: invalid chart`;
+    if (
+      typeof pane.symbol !== 'string' ||
+      typeof pane.exchange !== 'string' ||
+      !isRecord(pane.chart) ||
+      !['string', 'undefined'].includes(typeof pane.historyPeriod)
+    )
+      return `${pane.id}: invalid chart`;
     if (!isKnownInterval(pane.interval)) return `${pane.id}: unknown interval ${String(pane.interval)}`;
     if (!isChartTypeChoice(pane.chartType)) return `${pane.id}: unknown chart type ${String(pane.chartType)}`;
     if (Array.isArray(pane.comparisons) && pane.comparisons.length > 0) return `${pane.id}: comparison symbols are not supported in a grid chart`;
@@ -78,14 +93,24 @@ export function checkWorkspace(p: WorkspacePayload): string {
   const placed = new Set<string>();
   const taken = new Set<number>();
   for (const slot of slots) {
-    const rowSpan = slot?.rowSpan ?? 1, columnSpan = slot?.columnSpan ?? 1;
-    if (!isRecord(slot) || !ids.has(slot.paneId) || placed.has(slot.paneId) || !int(slot.row, 0, rows - 1) || !int(slot.column, 0, columns - 1)
-      || !int(rowSpan, 1, rows - slot.row) || !int(columnSpan, 1, columns - slot.column)) return 'invalid layout slot';
+    const rowSpan = slot?.rowSpan ?? 1,
+      columnSpan = slot?.columnSpan ?? 1;
+    if (
+      !isRecord(slot) ||
+      !ids.has(slot.paneId) ||
+      placed.has(slot.paneId) ||
+      !int(slot.row, 0, rows - 1) ||
+      !int(slot.column, 0, columns - 1) ||
+      !int(rowSpan, 1, rows - slot.row) ||
+      !int(columnSpan, 1, columns - slot.column)
+    )
+      return 'invalid layout slot';
     placed.add(slot.paneId);
-    for (let r = slot.row; r < slot.row + rowSpan; r++) for (let c = slot.column; c < slot.column + columnSpan; c++) {
-      if (taken.has(r * columns + c)) return 'layout slots overlap';
-      taken.add(r * columns + c);
-    }
+    for (let r = slot.row; r < slot.row + rowSpan; r++)
+      for (let c = slot.column; c < slot.column + columnSpan; c++) {
+        if (taken.has(r * columns + c)) return 'layout slots overlap';
+        taken.add(r * columns + c);
+      }
   }
   if (placed.size !== ids.size) return 'every chart needs one layout slot';
   if (!ids.has(p.activePaneId)) return 'the active chart is missing';

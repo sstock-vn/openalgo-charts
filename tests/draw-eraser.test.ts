@@ -12,12 +12,22 @@ import { makeCtx } from './helpers/fake-ctx';
 import type { Drawing, DrawingInput } from '../src/draw/types';
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach((fn) => fn()); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const BARS = (() => {
   let price = 310;
   let seed = 41;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   return Array.from({ length: 100 }, (_, i) => {
     const open = price;
     const close = open + (next() - 0.5) * 5;
@@ -35,7 +45,10 @@ function mount() {
   chart.addSeries('candlestick').setData(BARS);
   chart.setVisibleLogicalRange({ from: 0, to: 100 });
   const draw = new DrawingController(chart);
-  cleanups.push(() => draw.destroy(), () => chart.destroy());
+  cleanups.push(
+    () => draw.destroy(),
+    () => chart.destroy(),
+  );
   const move = (x: number, y: number, pressed = false) => el.dispatch('pointermove', pointer('move', x, y, { buttons: pressed ? 1 : 0 }));
   const drag = (path: [number, number][], release = true) => {
     move(...path[0]);
@@ -99,10 +112,15 @@ describe('eraser mode', () => {
     const range = chart.getVisibleLogicalRange();
     draw.setEraser(true);
     changes.length = 0;
-    drag([[150, 300], [250, 302], [330, 298], [420, 300]]);
+    drag([
+      [150, 300],
+      [250, 302],
+      [330, 298],
+      [420, 300],
+    ]);
     expect(draw.drawings().map((d) => d.id)).toEqual([c.id]);
     expect(changes).toEqual([expect.objectContaining({ ids: [a.id, b.id], kind: 'remove' })]);
-    expect(chart.getVisibleLogicalRange()).toEqual(range);   // the drag erased; it did not pan
+    expect(chart.getVisibleLogicalRange()).toEqual(range); // the drag erased; it did not pan
     expect(draw.undo()).toBe(true);
     expect(draw.drawings().map((d) => d.id)).toEqual([a.id, b.id, c.id]);
   });
@@ -111,13 +129,23 @@ describe('eraser mode', () => {
     const { chart, draw, el, drag, post } = mount();
     const a = post(200);
     const listed = vi.spyOn(DrawingLayer.prototype, 'setDrawings');
-    const top = () => chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top');
+    const top = () =>
+      chart
+        .panes()[0]
+        .primitives()
+        .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top');
     const lastListed = (): Drawing[] => {
       for (let i = listed.mock.calls.length - 1; i >= 0; i--) if (listed.mock.contexts[i] === top()) return [...listed.mock.calls[i][0]];
       return [];
     };
     draw.setEraser(true);
-    drag([[150, 300], [260, 300]], false);
+    drag(
+      [
+        [150, 300],
+        [260, 300],
+      ],
+      false,
+    );
     expect(draw.get(a.id)).toBeDefined();
     expect(lastListed().map((d) => d.id)).not.toContain(a.id);
     el.dispatch('pointerup', pointer('up', 260, 300));
@@ -134,7 +162,11 @@ describe('eraser mode', () => {
     ];
     const gone = post(440);
     draw.setEraser(true);
-    drag([[150, 300], [300, 300], [520, 300]]);
+    drag([
+      [150, 300],
+      [300, 300],
+      [520, 300],
+    ]);
     expect(draw.drawings().map((d) => d.id)).toEqual(kept.map((d) => d.id));
     expect(draw.get(gone.id)).toBeUndefined();
   });
@@ -156,7 +188,13 @@ describe('eraser mode', () => {
     const a = post(200);
     draw.setEraser(true);
     const steps = draw.historySteps();
-    drag([[150, 300], [260, 300]], false);
+    drag(
+      [
+        [150, 300],
+        [260, 300],
+      ],
+      false,
+    );
     chart.emit('data:context', {});
     expect(draw.get(a.id)).toBeDefined();
     expect(draw.historySteps()).toEqual(steps);
@@ -177,14 +215,24 @@ describe('eraser mode', () => {
   it('marks the pointer with a ring the width it erases', () => {
     const { chart, draw, move } = mount();
     draw.setEraser(true);
-    move(310, 310);   // the ring makes the pane's layer; the next move is hit-tested on it
+    move(310, 310); // the ring makes the pane's layer; the next move is hit-tested on it
     move(300, 300);
-    const top = chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
+    const top = chart
+      .panes()[0]
+      .primitives()
+      .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
     const { ctx, rec } = makeCtx();
     top.draw(ctx, (top as unknown as { context(): never }).context());
     const rect = chart.plotRect(0)!;
-    expect(rec.ops.some((op) => op.type === 'arc' && Math.round(op.args[0] as number) === 300 - rect.left
-      && Math.round(op.args[1] as number) === 300 - rect.top && op.args[2] === 6)).toBe(true);
+    expect(
+      rec.ops.some(
+        (op) =>
+          op.type === 'arc' &&
+          Math.round(op.args[0] as number) === 300 - rect.left &&
+          Math.round(op.args[1] as number) === 300 - rect.top &&
+          op.args[2] === 6,
+      ),
+    ).toBe(true);
     draw.setEraser(false);
     const after = makeCtx();
     top.draw(after.ctx, (top as unknown as { context(): never }).context());

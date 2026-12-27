@@ -11,21 +11,34 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, t
 beforeAll(ensureWindowGlobal);
 beforeAll(() => {
   registerIndicator({
-    id: 'mode-osc', name: 'Mode oscillator', placement: 'pane', inputs: [],
-    plots: [{ key: 'v', title: 'Value', type: 'line' }], calc: b => ({ v: b.map(x => x.close - x.open) }),
+    id: 'mode-osc',
+    name: 'Mode oscillator',
+    placement: 'pane',
+    inputs: [],
+    plots: [{ key: 'v', title: 'Value', type: 'line' }],
+    calc: (b) => ({ v: b.map((x) => x.close - x.open) }),
   });
 });
 
 const T0 = 1_700_000_000;
 const bars = (n = 40): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 + i * 60, open: 99, high: 102, low: 98, close: 100 }));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(rail: Record<string, unknown> = {}) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     rail: { controls: ['magnet-toggle', 'lock-all', 'hide-all', 'remove-all'], ...rail },
   });
   w.chart.applySize(800, 600);
@@ -37,15 +50,15 @@ function make(rail: Record<string, unknown> = {}) {
   const pick = (name: string, label: string): void => {
     fire(btn(name), 'contextmenu');
     const rows = root.querySelectorAll('.oac-menu__row');
-    const row = rows.find(r => (r.textContent ?? '').startsWith(label));
-    if (row === undefined) throw new Error(`no row "${label}" in ${rows.map(r => r.textContent).join(' | ')}`);
+    const row = rows.find((r) => (r.textContent ?? '').startsWith(label));
+    if (row === undefined) throw new Error(`no row "${label}" in ${rows.map((r) => r.textContent).join(' | ')}`);
     fire(row, 'click');
   };
   const line = (price: number, locked = false): string =>
     w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: T0 + 600, price }], ...(locked ? { locked: true } : {}) }).id;
   const painted = (): string[] => {
     const l = (w.draw as unknown as { _layerSet: { _layers: Map<number, { bottom: unknown; top: unknown }> } })._layerSet._layers.get(0);
-    return l === undefined ? [] : [l.bottom, l.top].flatMap(layer => (layer as { _drawings: { id: string }[] })._drawings.map(d => d.id));
+    return l === undefined ? [] : [l.bottom, l.top].flatMap((layer) => (layer as { _drawings: { id: string }[] })._drawings.map((d) => d.id));
   };
   return { w, root, btn, pick, line, painted };
 }
@@ -120,7 +133,7 @@ describe('remove-all', () => {
     line(100);
     const held = line(101, true);
     fire(btn('remove-all'), 'click');
-    expect(w.draw.drawings().map(d => d.id)).toEqual([held]);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([held]);
     pick('remove-all', 'Always remove locked drawings');
     fire(btn('remove-all'), 'click');
     expect(w.draw.drawings()).toEqual([]);
@@ -155,7 +168,7 @@ describe('switch rows and mode marks (I5.5, I5.6)', () => {
   it('the magnet list switches snapping to indicators, and the choice is kept', () => {
     const { w, root, btn } = make();
     fire(btn('magnet-toggle'), 'contextmenu');
-    const row = root.querySelectorAll('.oac-menu__row').find(r => (r.textContent ?? '').startsWith('Snap to indicators'))!;
+    const row = root.querySelectorAll('.oac-menu__row').find((r) => (r.textContent ?? '').startsWith('Snap to indicators'))!;
     expect(row.getAttribute('role')).toBe('menuitemcheckbox');
     expect(w.draw.magnetIndicators()).toBe(false);
     fire(row, 'click');

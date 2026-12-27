@@ -11,7 +11,10 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, t
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(() => { for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy(); vi.useRealTimers(); });
+afterEach(() => {
+  for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy();
+  vi.useRealTimers();
+});
 
 const HITS = [
   { symbol: 'HPG', exchange: 'HOSE', name: 'Hoa Phat Group' },
@@ -24,7 +27,13 @@ function make() {
   const widget = createWidget(host as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     topbar: false,
     mobile: 'never',
   });
@@ -33,7 +42,7 @@ function make() {
 }
 
 const dialog = (root: FakeElement) => root.querySelector('.oac-symbol-search');
-const texts = (root: FakeElement, selector: string) => root.querySelectorAll(selector).map(el => el.textContent);
+const texts = (root: FakeElement, selector: string) => root.querySelectorAll(selector).map((el) => el.textContent);
 
 describe('symbol search dialog', () => {
   it('lists the results inside the dialog under column labels and picks one on Enter', async () => {
@@ -66,8 +75,12 @@ describe('symbol search dialog', () => {
     expect(texts(root, '.oac-symbol-search .oac-symbol-picker__row .oac-symbol-picker__symbol')).toEqual(['HPG', 'HPA']);
     const input = root.querySelector('.oac-symbol-search__input')!;
     expect(input.getAttribute('placeholder')).toBe('Search');
-    input.value = 'hpg'; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
-    input.value = ''; fire(input, 'input'); await vi.advanceTimersByTimeAsync(150);
+    input.value = 'hpg';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
+    input.value = '';
+    fire(input, 'input');
+    await vi.advanceTimersByTimeAsync(150);
     expect(root.querySelectorAll('.oac-symbol-search .oac-symbol-picker__row')).toHaveLength(2);
   });
 
@@ -124,7 +137,10 @@ describe('symbol search dialog', () => {
   it('is what a letter typed on the chart opens when quick entry asks for the dialog', async () => {
     vi.useFakeTimers();
     const { doc, widget, root } = make();
-    const chart = doc.createElement('div'); chart.tabIndex = 0; root.appendChild(chart); chart.focus();
+    const chart = doc.createElement('div');
+    chart.tabIndex = 0;
+    root.appendChild(chart);
+    chart.focus();
     const onSymbol = vi.fn();
     const entry = mountQuickEntry(widget.context, { enabled: () => true, onSymbol, onInterval: () => {}, search: () => HITS, dialog: true });
     fireKey(chart, 'h');

@@ -6,13 +6,7 @@
  * code, a price-free call) or on a message the old code spelled differently.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  validateOrder,
-  validateQuantity,
-  validatePrice,
-  withinPriceBand,
-  type OrderConstraints,
-} from '../src/trade/validation';
+import { validateOrder, validateQuantity, validatePrice, withinPriceBand, type OrderConstraints } from '../src/trade/validation';
 
 /** Cash equity: tick 0.05, band 90..110, freeze 1000, whole quantities. */
 const C: OrderConstraints = { tickSize: 0.05, priceBand: { lower: 90, upper: 110 }, freezeQty: 1000 };

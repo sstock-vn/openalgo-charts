@@ -15,7 +15,8 @@ import type { DrawingAction } from './drawing-actions';
 import { applyVisibilityPreset, presetAvailable, VISIBILITY_PRESETS } from './visibility-presets';
 
 /** A control of the toolbar, or `'|'` for a separator. Since 2.7.5. */
-export type DrawingToolbarItem = 'handle' | 'line-color' | 'text-color' | 'fill' | 'width' | 'style' | 'font-size' | 'settings' | 'lock' | 'delete' | 'more' | '|';
+export type DrawingToolbarItem =
+  'handle' | 'line-color' | 'text-color' | 'fill' | 'width' | 'style' | 'font-size' | 'settings' | 'lock' | 'delete' | 'more' | '|';
 
 /** A row of the toolbar's "more" menu; `order` and `visibility` are submenus. Since 2.7.5. */
 export type DrawingToolbarMoreItem = 'properties' | 'clone' | 'copy' | 'hide' | 'order' | 'visibility' | 'templates';
@@ -55,8 +56,13 @@ export interface ToolbarExtras {
 }
 
 /** The text colour and fill pickers and the gear, built only when the layout names them. */
-export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly DrawingToolbarItem[],
-  setField: (path: string, value: unknown) => void, openProperties: () => void): ToolbarExtras {
+export function toolbarExtras(
+  ctx: WidgetContext,
+  id: string,
+  items: readonly DrawingToolbarItem[],
+  setField: (path: string, value: unknown) => void,
+  openProperties: () => void,
+): ToolbarExtras {
   const doc = ctx.document;
   const pickers: Array<{ path: string; label: string; picker: ColorPickerHandle }> = [];
   const nodes: Partial<Record<DrawingToolbarItem, HTMLElement>> = {};
@@ -65,8 +71,15 @@ export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly Dr
     if (!items.includes(spec.item)) continue;
     const label = widgetText(ctx, spec.label);
     const picker = createColorPicker(doc, {
-      ...colorPickerLook(ctx), id: `${id}-${spec.item}`, label, value: '#000000', translate: ctx.translate,
-      openOverlay: ctx.openOverlay, onChange: (value) => { setField(spec.path, value); },
+      ...colorPickerLook(ctx),
+      id: `${id}-${spec.item}`,
+      label,
+      value: '#000000',
+      translate: ctx.translate,
+      openOverlay: ctx.openOverlay,
+      onChange: (value) => {
+        setField(spec.path, value);
+      },
     });
     picker.el.classList.add('oac-drawbar__color');
     picker.trigger.dataset.drawbar = spec.item;
@@ -77,11 +90,23 @@ export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly Dr
   let fontSize: HTMLButtonElement | null = null;
   let fontNow: unknown;
   if (items.includes('font-size')) {
-    const sizeButton = button(doc, { label: '', onClick: () => {
-      openMenu(ctx, sizeButton, TOOLBAR_FONT_SIZES.map((size) => ({
-        label: String(size), on: fontNow === size, onSelect: () => { setField('text.fontSize', size); },
-      })), { ariaLabel: widgetText(ctx, 'Font size') });
-    } });
+    const sizeButton = button(doc, {
+      label: '',
+      onClick: () => {
+        openMenu(
+          ctx,
+          sizeButton,
+          TOOLBAR_FONT_SIZES.map((size) => ({
+            label: String(size),
+            on: fontNow === size,
+            onSelect: () => {
+              setField('text.fontSize', size);
+            },
+          })),
+          { ariaLabel: widgetText(ctx, 'Font size') },
+        );
+      },
+    });
     sizeButton.classList.add('oac-drawbar__width');
     sizeButton.setAttribute('aria-haspopup', 'menu');
     sizeButton.dataset.drawbar = 'font-size';
@@ -104,7 +129,8 @@ export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly Dr
     focus.settings = gear;
   }
   return {
-    nodes, focus,
+    nodes,
+    focus,
     paint: (fields, valueOf, why) => {
       for (const { path, label, picker } of pickers) {
         const field = fields.get(path);
@@ -127,13 +153,19 @@ export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly Dr
         }
       }
     },
-    destroy: () => { for (const { picker } of pickers) picker.destroy(); },
+    destroy: () => {
+      for (const { picker } of pickers) picker.destroy();
+    },
   };
 }
 
 /** The bar's children for `items`: the named controls in order, a fresh separator for each `'|'`. */
-export function layoutToolbar(doc: Document, items: readonly DrawingToolbarItem[], named: Partial<Record<DrawingToolbarItem, HTMLElement>>): HTMLElement[] {
-  return items.flatMap((item) => item === '|' ? [el(doc, 'span', 'oac-sep')] : named[item] === undefined ? [] : [named[item]!]);
+export function layoutToolbar(
+  doc: Document,
+  items: readonly DrawingToolbarItem[],
+  named: Partial<Record<DrawingToolbarItem, HTMLElement>>,
+): HTMLElement[] {
+  return items.flatMap((item) => (item === '|' ? [el(doc, 'span', 'oac-sep')] : named[item] === undefined ? [] : [named[item]!]));
 }
 
 /**
@@ -146,11 +178,17 @@ export function tidySeparators(bar: HTMLElement): void {
   for (const child of Array.from(bar.children) as HTMLElement[]) {
     if (child.classList.contains('oac-sep')) {
       child.hidden = true;
-      if (shownSince) { pending = child; shownSince = false; }
+      if (shownSince) {
+        pending = child;
+        shownSince = false;
+      }
       continue;
     }
     if (child.hidden) continue;
-    if (pending !== null) { pending.hidden = false; pending = null; }
+    if (pending !== null) {
+      pending.hidden = false;
+      pending = null;
+    }
     shownSince = true;
   }
 }
@@ -170,21 +208,78 @@ export interface MoreMenuHost {
  * The "more" menu as `items` lists it, the order rows grouped into one
  * submenu; with no list, today's menu, its order rows under a heading.
  */
-export function moreMenuRows(ctx: WidgetContext, items: readonly DrawingToolbarMoreItem[] | undefined, targets: readonly string[], host: MoreMenuHost): Array<MenuRow | string> {
+export function moreMenuRows(
+  ctx: WidgetContext,
+  items: readonly DrawingToolbarMoreItem[] | undefined,
+  targets: readonly string[],
+  host: MoreMenuHost,
+): Array<MenuRow | string> {
   const t = (text: WidgetBuiltinMessage): string => widgetText(ctx, text);
   const rows: Array<MenuRow | string> = [];
-  for (const item of items ?? ['properties', 'clone', 'hide', 'order-section', 'templates'] as const) {
+  for (const item of items ?? (['properties', 'clone', 'hide', 'order-section', 'templates'] as const)) {
     switch (item) {
-      case 'properties': rows.push({ label: t('Properties...'), icon: 'settings', onSelect: () => { host.openProperties(targets); } }); break;
-      case 'clone': rows.push({ label: t('Duplicate'), icon: 'duplicate', key: host.duplicateKey, onSelect: () => { host.run('duplicate', targets); } }); break;
-      case 'copy': rows.push({ label: t('Copy drawing'), icon: 'copy', onSelect: () => { host.copy(targets); } }); break;
-      case 'hide': rows.push({ label: host.hidden ? t('Show') : t('Hide'), icon: host.hidden ? 'eye-off' : 'eye', disabled: host.readOnly !== null,
-        sub: host.readOnly ?? undefined, onSelect: () => { host.run('visible', targets); } }); break;
-      case 'order': rows.push({ label: t('Order'), onSelect: () => {}, children: orderRows(t, targets, host) }); break;
-      case 'visibility': rows.push({ label: t('Visibility'), onSelect: () => {}, disabled: host.readOnly !== null, children: VISIBILITY_PRESETS.map(({ preset, label }) => ({
-        label: t(label), disabled: !presetAvailable(ctx, preset), onSelect: () => { applyVisibilityPreset(ctx, preset, targets); } })) }); break;
-      case 'order-section': rows.push(t('Order'), ...orderRows(t, targets, host)); break;
-      case 'templates': rows.push(...host.templates()); break;
+      case 'properties':
+        rows.push({
+          label: t('Properties...'),
+          icon: 'settings',
+          onSelect: () => {
+            host.openProperties(targets);
+          },
+        });
+        break;
+      case 'clone':
+        rows.push({
+          label: t('Duplicate'),
+          icon: 'duplicate',
+          key: host.duplicateKey,
+          onSelect: () => {
+            host.run('duplicate', targets);
+          },
+        });
+        break;
+      case 'copy':
+        rows.push({
+          label: t('Copy drawing'),
+          icon: 'copy',
+          onSelect: () => {
+            host.copy(targets);
+          },
+        });
+        break;
+      case 'hide':
+        rows.push({
+          label: host.hidden ? t('Show') : t('Hide'),
+          icon: host.hidden ? 'eye-off' : 'eye',
+          disabled: host.readOnly !== null,
+          sub: host.readOnly ?? undefined,
+          onSelect: () => {
+            host.run('visible', targets);
+          },
+        });
+        break;
+      case 'order':
+        rows.push({ label: t('Order'), onSelect: () => {}, children: orderRows(t, targets, host) });
+        break;
+      case 'visibility':
+        rows.push({
+          label: t('Visibility'),
+          onSelect: () => {},
+          disabled: host.readOnly !== null,
+          children: VISIBILITY_PRESETS.map(({ preset, label }) => ({
+            label: t(label),
+            disabled: !presetAvailable(ctx, preset),
+            onSelect: () => {
+              applyVisibilityPreset(ctx, preset, targets);
+            },
+          })),
+        });
+        break;
+      case 'order-section':
+        rows.push(t('Order'), ...orderRows(t, targets, host));
+        break;
+      case 'templates':
+        rows.push(...host.templates());
+        break;
     }
   }
   return rows;
@@ -193,10 +288,34 @@ export function moreMenuRows(ctx: WidgetContext, items: readonly DrawingToolbarM
 /** The four rows that move drawings in the paint order. */
 function orderRows(t: (text: WidgetBuiltinMessage) => string, targets: readonly string[], host: MoreMenuHost): MenuRow[] {
   return [
-    { label: t('Bring to front'), icon: 'front', onSelect: () => { host.run('front', targets); } },
-    { label: t('Send to back'), icon: 'back', onSelect: () => { host.run('back', targets); } },
-    { label: t('In front of the series'), icon: 'above-series', onSelect: () => { host.run('above', targets); } },
-    { label: t('Behind the series'), icon: 'behind-series', onSelect: () => { host.run('behind', targets); } },
+    {
+      label: t('Bring to front'),
+      icon: 'front',
+      onSelect: () => {
+        host.run('front', targets);
+      },
+    },
+    {
+      label: t('Send to back'),
+      icon: 'back',
+      onSelect: () => {
+        host.run('back', targets);
+      },
+    },
+    {
+      label: t('In front of the series'),
+      icon: 'above-series',
+      onSelect: () => {
+        host.run('above', targets);
+      },
+    },
+    {
+      label: t('Behind the series'),
+      icon: 'behind-series',
+      onSelect: () => {
+        host.run('behind', targets);
+      },
+    },
   ];
 }
 

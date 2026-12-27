@@ -6,7 +6,9 @@ import { autosave } from './persist.js';
 import { capturePaneTarget } from './pane-target.js';
 
 let app;
-export function initLink(a) { app = a; }
+export function initLink(a) {
+  app = a;
+}
 
 // ── link switches ──────────────────────────────────────────────────────
 
@@ -23,8 +25,7 @@ export function setLink(patch) {
   app.linkGroup.setOptions(patch);
   autosave();
   renderToolbar();
-  el('status').textContent = 'link: ' + describeLink()
-    + ' · missing instant: ' + app.linkGroup.options().whenMissing;
+  el('status').textContent = 'link: ' + describeLink() + ' · missing instant: ' + app.linkGroup.options().whenMissing;
 }
 
 export function openLinkMenu(anchor) {
@@ -48,22 +49,33 @@ export function openLinkMenu(anchor) {
     { label: 'Crosshair', check: true, on: o.crosshair, onSelect: () => setLink({ crosshair: !o.crosshair }) },
     { label: 'Viewport', check: true, on: o.viewport, onSelect: () => setLink({ viewport: !o.viewport }) },
     { label: 'Symbol', check: true, on: o.symbol, onSelect: () => setLink({ symbol: !o.symbol }) },
-    { label: 'Interval', check: true, on: o.interval, disabled: typeof app.linkGroup.setInterval !== 'function',
+    {
+      label: 'Interval',
+      check: true,
+      on: o.interval,
+      disabled: typeof app.linkGroup.setInterval !== 'function',
       reason: typeof app.linkGroup.setInterval !== 'function' ? 'This build has no interval linking' : '',
-      onSelect: () => setLink({ interval: !o.interval }) },
+      onSelect: () => setLink({ interval: !o.interval }),
+    },
     { label: 'Appearance', check: true, on: o.appearance, onSelect: () => setLink({ appearance: !o.appearance }) },
-    { label: 'Drawings (same instrument)', check: true, on: app.drawingLinkGroup?.options().enabled,
+    {
+      label: 'Drawings (same instrument)',
+      check: true,
+      on: app.drawingLinkGroup?.options().enabled,
       onSelect: () => {
         app.drawingLinkGroup?.setOptions({ enabled: !app.drawingLinkGroup.options().enabled });
         renderToolbar();
-      } },
-    { label: 'Share existing drawings from selected chart',
+      },
+    },
+    {
+      label: 'Share existing drawings from selected chart',
       disabled: !app.drawingLinkGroup?.options().enabled || !isSplit(),
       reason: 'Enable drawing sync and open the second chart',
       onSelect: () => {
         const target = capturePaneTarget(app);
         if (target?.current()) app.drawingLinkGroup.share(target.chart);
-      } },
+      },
+    },
     { group: 'When the follower has no such bar' },
     { label: 'Snap to the nearest bar', on: o.whenMissing === 'nearest', onSelect: () => setLink({ whenMissing: 'nearest' }) },
     { label: 'Draw nothing', on: o.whenMissing === 'hide', onSelect: () => setLink({ whenMissing: 'hide' }) },

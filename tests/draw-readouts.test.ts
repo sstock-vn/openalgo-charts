@@ -4,21 +4,23 @@
  * default style paints exactly what it painted before the readout existed.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import {
-  TREND_LINE, RAY, EXTENDED_LINE, ARROW, RECTANGLE,
-  registerBuiltinDrawingTools,
-} from '../src/draw/tools';
+import { TREND_LINE, RAY, EXTENDED_LINE, ARROW, RECTANGLE, registerBuiltinDrawingTools } from '../src/draw/tools';
 import { drawingSettingsSchema } from '../src/draw/registry';
 import { MEASURE, PRICE_RANGE, FORECAST, LONG_POSITION } from '../src/draw/measure-tools';
 import { darkTheme, lightTheme } from '../src/theme';
 import { RecordingContext } from './helpers/fake-ctx';
 import type { Drawing, DrawingPoint, DrawingStyle, DrawingText, DrawingTool, DrawContext } from '../src/draw/types';
 
-beforeAll(() => { registerBuiltinDrawingTools(); });
+beforeAll(() => {
+  registerBuiltinDrawingTools();
+});
 
 /** Six time units per bar, price straight onto y with 400 at the bottom. */
 const RC = {
-  plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60,
+  plotWidth: 800,
+  plotHeight: 400,
+  dpr: 1,
+  priceAxisWidth: 60,
   theme: { background: '#0d0e12', lineColor: '#4f8cff', axisText: '#9aa0a6', upColor: darkTheme.upColor, downColor: darkTheme.downColor },
   priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
   timeScale: { indexToX: (i: number) => i },
@@ -47,8 +49,14 @@ const texts = (rec: RecordingContext) => rec.ops.filter((o) => o.type === 'fillT
 const plates = (rec: RecordingContext) => rec.ops.filter((o) => o.type === 'fillRect');
 
 // From (50, 300) to (150, 100) on screen: 100 bars along, 200 up.
-const RISING: DrawingPoint[] = [{ time: 300, price: 100 }, { time: 900, price: 300 }];
-const FALLING: DrawingPoint[] = [{ time: 300, price: 300 }, { time: 900, price: 100 }];
+const RISING: DrawingPoint[] = [
+  { time: 300, price: 100 },
+  { time: 900, price: 300 },
+];
+const FALLING: DrawingPoint[] = [
+  { time: 300, price: 300 },
+  { time: 900, price: 100 },
+];
 
 describe('the line readout', () => {
   it('is off by default, so a plain line prints nothing', () => {
@@ -74,7 +82,10 @@ describe('the line readout', () => {
 
   it('counts bars off the gapless axis, not elapsed time', () => {
     // The same two prices, three times as far apart in time.
-    const wide: DrawingPoint[] = [{ time: 300, price: 100 }, { time: 2100, price: 300 }];
+    const wide: DrawingPoint[] = [
+      { time: 300, price: 100 },
+      { time: 2100, price: 300 },
+    ];
     expect(texts(paint(TREND_LINE, wide, { showStats: true }))[0].text).toContain('300 bars');
   });
 
@@ -117,7 +128,10 @@ describe('the line readout', () => {
 
   it('is offered by every two-anchor line tool, and by no shape', () => {
     for (const tool of [TREND_LINE, RAY, EXTENDED_LINE, ARROW]) {
-      expect(drawingSettingsSchema(tool.id).fields.some((f) => f.path === 'style.showStats'), tool.id).toBe(true);
+      expect(
+        drawingSettingsSchema(tool.id).fields.some((f) => f.path === 'style.showStats'),
+        tool.id,
+      ).toBe(true);
       expect(tool.angleLock, tool.id).toBe(true);
     }
     expect(drawingSettingsSchema(RECTANGLE.id).fields.some((f) => f.path === 'style.showStats')).toBe(false);
@@ -138,7 +152,8 @@ describe('the direction tints', () => {
     rec.ops.filter((o) => o.type === 'fillRect' || o.type === 'fill').map((o) => o.fillStyle);
 
   it('are the theme up and down colours, as the candles beside the drawing are', () => {
-    const up = lightTheme.upColor, down = lightTheme.downColor;
+    const up = lightTheme.upColor,
+      down = lightTheme.downColor;
     expect(plates(paint(TREND_LINE, RISING, { showStats: true }, undefined, LIGHT))[1]!.fillStyle).toBe(up);
     expect(plates(paint(TREND_LINE, FALLING, { showStats: true }, undefined, LIGHT))[1]!.fillStyle).toBe(down);
     for (const tool of [MEASURE, PRICE_RANGE, FORECAST]) {
@@ -146,17 +161,35 @@ describe('the direction tints', () => {
       expect(fills(paint(tool, FALLING, {}, undefined, LIGHT))[0], tool.id).toBe(down);
     }
     // A long's profit zone and its loss zone, unless the drawing names its own.
-    const entry = { time: 300, price: 200 }, target = { time: 900, price: 260 }, stop = { time: 900, price: 170 };
+    const entry = { time: 300, price: 200 },
+      target = { time: 900, price: 260 },
+      stop = { time: 900, price: 170 };
     expect(fills(paint(LONG_POSITION, [entry, target, stop], {}, undefined, LIGHT)).slice(0, 2)).toEqual([up, down]);
   });
 
   it('keeps the zone colours a position drawing names', () => {
     const rec = new RecordingContext();
-    const points = [{ time: 300, price: 200 }, { time: 900, price: 260 }, { time: 900, price: 170 }];
+    const points = [
+      { time: 300, price: 200 },
+      { time: 900, price: 260 },
+      { time: 900, price: 170 },
+    ];
     LONG_POSITION.draw({
-      ctx: rec as unknown as CanvasRenderingContext2D, rc: LIGHT as never, pts: points.map(toPt),
-      drawing: { id: 'p', tool: LONG_POSITION.id, paneIndex: 0, zIndex: 0, points, style: {}, props: { profitColor: '#123456', lossColor: '#654321' } },
-      style: { color: '#4f8cff', lineWidth: 1 }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+      ctx: rec as unknown as CanvasRenderingContext2D,
+      rc: LIGHT as never,
+      pts: points.map(toPt),
+      drawing: {
+        id: 'p',
+        tool: LONG_POSITION.id,
+        paneIndex: 0,
+        zIndex: 0,
+        points,
+        style: {},
+        props: { profitColor: '#123456', lossColor: '#654321' },
+      },
+      style: { color: '#4f8cff', lineWidth: 1 },
+      selected: false,
+      formatPrice: (p: number) => p.toFixed(2),
     } as DrawContext);
     expect(fills(rec).slice(0, 2)).toEqual(['#123456', '#654321']);
   });
@@ -177,19 +210,28 @@ describe('the direction tints', () => {
 
 describe('position labels through the host text (I1.5)', () => {
   // Entry 100, target 120, stop 90: reward 20 (20%), risk 10 (10%), R:R 2.
-  const POS: DrawingPoint[] = [{ time: 300, price: 100 }, { time: 900, price: 120 }, { time: 900, price: 90 }];
+  const POS: DrawingPoint[] = [
+    { time: 300, price: 100 },
+    { time: 900, price: 120 },
+    { time: 900, price: 90 },
+  ];
   const withText = (text: DrawContext['text']): RecordingContext => {
     const rec = new RecordingContext();
     const d: Drawing = { id: 'p', tool: LONG_POSITION.id, paneIndex: 0, zIndex: 0, points: POS, style: { ...LONG_POSITION.defaultStyle } };
     LONG_POSITION.draw({
-      ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: POS.map(toPt), drawing: d,
-      style: { color: '#4f8cff', lineWidth: 1.5, ...d.style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+      ctx: rec as unknown as CanvasRenderingContext2D,
+      rc: RC as never,
+      pts: POS.map(toPt),
+      drawing: d,
+      style: { color: '#4f8cff', lineWidth: 1.5, ...d.style },
+      selected: false,
+      formatPrice: (p: number) => p.toFixed(2),
       ...(text === undefined ? {} : { text }),
     } as DrawContext);
     return rec;
   };
 
-  it('no hook = today\'s English', () => {
+  it("no hook = today's English", () => {
     const words = texts(withText(undefined)).map((o) => o.text);
     expect(words).toContain('Target +20.00%');
     expect(words).toContain('Stop -10.00%');
@@ -198,12 +240,14 @@ describe('position labels through the host text (I1.5)', () => {
 
   it('position labels use the host text', () => {
     const seen: Array<[string, Record<string, string>]> = [];
-    const words = texts(withText((key, vars) => {
-      seen.push([key, vars]);
-      if (key === 'position.target') return `Mục tiêu: ${vars.amount} (${vars.percent}%)`;
-      if (key === 'position.stop') return `Dừng: ${vars.amount}\nline two`;
-      return undefined;
-    })).map((o) => o.text);
+    const words = texts(
+      withText((key, vars) => {
+        seen.push([key, vars]);
+        if (key === 'position.target') return `Mục tiêu: ${vars.amount} (${vars.percent}%)`;
+        if (key === 'position.stop') return `Dừng: ${vars.amount}\nline two`;
+        return undefined;
+      }),
+    ).map((o) => o.text);
     expect(words).toContain('Mục tiêu: 20.00 (20.00%)');
     expect(words).toEqual(expect.arrayContaining(['Dừng: 10.00', 'line two']));
     // A key the hook leaves undefined keeps the English.

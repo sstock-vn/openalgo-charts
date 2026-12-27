@@ -2,28 +2,49 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ChartObjects, ChartObjectSnapshot } from '@sstock/charts';
 import { createOverlayStack, type WidgetContext } from '../src/widget/context';
 import { mountObjectsPanel } from '../src/widget/objects-panel';
-import {
-  fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeElement,
-} from './helpers/fake-dom-widget';
+import { fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeElement } from './helpers/fake-dom-widget';
 
 const ALL = { select: true, visibility: true, lock: true, remove: true, settings: true, focus: true };
 const source: ChartObjectSnapshot = {
-  id: 'source:price', sourceId: 'price', kind: 'source', name: 'Primary price', paneIndex: 0,
-  visible: true, selected: false,
+  id: 'source:price',
+  sourceId: 'price',
+  kind: 'source',
+  name: 'Primary price',
+  paneIndex: 0,
+  visible: true,
+  selected: false,
   capabilities: { ...ALL, lock: false, remove: false },
 };
 const drawing: ChartObjectSnapshot = {
-  id: 'drawing:line', sourceId: 'line', kind: 'drawing', name: 'Trend line', paneIndex: 0,
-  visible: true, locked: false, selected: false, capabilities: ALL,
+  id: 'drawing:line',
+  sourceId: 'line',
+  kind: 'drawing',
+  name: 'Trend line',
+  paneIndex: 0,
+  visible: true,
+  locked: false,
+  selected: false,
+  capabilities: ALL,
 };
 const indicator: ChartObjectSnapshot = {
-  id: 'indicator:oi', sourceId: 'oi', kind: 'indicator', name: 'Open interest', paneIndex: 1,
-  visible: false, selected: false, dataStatus: { state: 'loading' },
+  id: 'indicator:oi',
+  sourceId: 'oi',
+  kind: 'indicator',
+  name: 'Open interest',
+  paneIndex: 1,
+  visible: false,
+  selected: false,
+  dataStatus: { state: 'loading' },
   capabilities: { ...ALL, lock: false },
 };
 const profile: ChartObjectSnapshot = {
-  id: 'profile:session', sourceId: 'session', kind: 'profile', name: 'Session profile', paneIndex: 0,
-  visible: true, selected: false,
+  id: 'profile:session',
+  sourceId: 'session',
+  kind: 'profile',
+  name: 'Session profile',
+  paneIndex: 0,
+  visible: true,
+  selected: false,
   capabilities: { select: false, visibility: false, lock: false, remove: false, settings: false, focus: false },
 };
 
@@ -38,9 +59,15 @@ class ObjectModel {
   public readonly calls: unknown[][] = [];
   public fail: 'false' | 'throw' | null = null;
 
-  public constructor(rows: readonly ChartObjectSnapshot[]) { this.rows = rows; }
-  public list(): readonly ChartObjectSnapshot[] { return this.rows; }
-  public get(id: string): ChartObjectSnapshot | undefined { return this.rows.find(row => row.id === id); }
+  public constructor(rows: readonly ChartObjectSnapshot[]) {
+    this.rows = rows;
+  }
+  public list(): readonly ChartObjectSnapshot[] {
+    return this.rows;
+  }
+  public get(id: string): ChartObjectSnapshot | undefined {
+    return this.rows.find((row) => row.id === id);
+  }
   public publish(rows: readonly ChartObjectSnapshot[]): void {
     this.rows = rows;
     for (const listener of this.listeners) listener(rows);
@@ -48,10 +75,12 @@ class ObjectModel {
   public subscribe(listener: (rows: readonly ChartObjectSnapshot[]) => void): () => void {
     this.listeners.add(listener);
     listener(this.rows);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
   public patch(id: string, patch: Partial<ChartObjectSnapshot>): void {
-    this.publish(this.rows.map(row => row.id === id ? { ...row, ...patch } : row));
+    this.publish(this.rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   }
   private accept(action: string, id: string | null, value?: boolean): boolean {
     this.calls.push([action, id, value]);
@@ -60,7 +89,7 @@ class ObjectModel {
   }
   public select(id: string | null, additive = false): boolean {
     if (!this.accept('select', id, additive)) return false;
-    this.publish(this.rows.map(row => ({ ...row, selected: row.id === id || (additive && row.selected) })));
+    this.publish(this.rows.map((row) => ({ ...row, selected: row.id === id || (additive && row.selected) })));
     return true;
   }
   public setVisible(id: string, on: boolean): boolean {
@@ -75,25 +104,43 @@ class ObjectModel {
   }
   public remove(id: string): boolean {
     if (!this.accept('remove', id)) return false;
-    this.publish(this.rows.filter(row => row.id !== id));
+    this.publish(this.rows.filter((row) => row.id !== id));
     return true;
   }
-  public openSettings(id: string): boolean { return this.accept('settings', id); }
-  public primaryPaneIndex(): number { return this.pricePane; }
-  public paneCount(): number { return this.panes; }
+  public openSettings(id: string): boolean {
+    return this.accept('settings', id);
+  }
+  public primaryPaneIndex(): number {
+    return this.pricePane;
+  }
+  public paneCount(): number {
+    return this.panes;
+  }
   public move(id: string, paneIndex: number): boolean {
     if (!this.accept('move', id, undefined)) return false;
     this.patch(id, { paneIndex });
     return true;
   }
-  public focus(id: string): boolean { return this.accept('focus', id); }
+  public focus(id: string): boolean {
+    return this.accept('focus', id);
+  }
   // The stack members every inventory has: this one keeps no paint order, so
   // rows keep their list order and nothing is placed, grouped or refused a move.
-  public stack(): readonly ChartObjectSnapshot[] { return []; }
-  public canPlace(): boolean { return false; }
-  public canGroup(): boolean { return false; }
-  public canReorder(): boolean { return true; }
-  public destroy(): void { this.calls.push(['destroy']); }
+  public stack(): readonly ChartObjectSnapshot[] {
+    return [];
+  }
+  public canPlace(): boolean {
+    return false;
+  }
+  public canGroup(): boolean {
+    return false;
+  }
+  public canReorder(): boolean {
+    return true;
+  }
+  public destroy(): void {
+    this.calls.push(['destroy']);
+  }
 }
 
 const rigs: { stack: ReturnType<typeof createOverlayStack> }[] = [];
@@ -112,7 +159,9 @@ function rig(rows: readonly ChartObjectSnapshot[] = [source, drawing, indicator,
     root,
     objects: model,
     openOverlay: stack.open,
-    toast: (message: string, kind: string) => { toasts.push(`${kind}:${message}`); },
+    toast: (message: string, kind: string) => {
+      toasts.push(`${kind}:${message}`);
+    },
   } as unknown as WidgetContext;
   const value = { doc, root, opener, stack, model, ctx, toasts };
   rigs.push(value);
@@ -128,15 +177,19 @@ function row(root: HTMLElement, id: string): FakeElement {
   return find(root, `[data-object-id="${id}"]`);
 }
 function control(root: FakeElement, label: string): FakeElement {
-  const match = root.querySelectorAll('button').find(button => button.getAttribute('aria-label') === label);
+  const match = root.querySelectorAll('button').find((button) => button.getAttribute('aria-label') === label);
   expect(match, label).toBeDefined();
   return match!;
 }
 function names(root: HTMLElement): string[] {
-  return node(root).querySelectorAll('.oac-objects__name').map(name => name.textContent);
+  return node(root)
+    .querySelectorAll('.oac-objects__name')
+    .map((name) => name.textContent);
 }
 
-afterEach(() => { for (const value of rigs.splice(0)) value.stack.destroy(); });
+afterEach(() => {
+  for (const value of rigs.splice(0)) value.stack.destroy();
+});
 
 describe('mountObjectsPanel', () => {
   it('shows object state and exposes only supported actions, protecting the primary source', () => {
@@ -157,14 +210,25 @@ describe('mountObjectsPanel', () => {
     const movable = { ...drawing, capabilities: { ...ALL, move: true } };
     const r = rig([source, movable, indicator]);
     const panel = mountObjectsPanel(r.ctx);
-    const headings = (): string[] => node(panel.el).querySelectorAll('.oac-objects__pane-title').map(title => title.textContent);
-    const targets = (): string[] => row(panel.el, movable.id).querySelector('select')!.querySelectorAll('option').map(option => option.textContent);
+    const headings = (): string[] =>
+      node(panel.el)
+        .querySelectorAll('.oac-objects__pane-title')
+        .map((title) => title.textContent);
+    const targets = (): string[] =>
+      row(panel.el, movable.id)
+        .querySelector('select')!
+        .querySelectorAll('option')
+        .map((option) => option.textContent);
     expect(headings()).toEqual(['Price pane', 'Pane 2']);
     expect(targets()).toEqual(['Price pane', 'Pane 2', 'New pane']);
     // The price pane moved below the study pane: the names follow it, not the slot.
     r.model.pricePane = 1;
     r.model.panes = 2;
-    r.model.publish([{ ...source, paneIndex: 1 }, { ...movable, paneIndex: 1 }, { ...indicator, paneIndex: 0 }]);
+    r.model.publish([
+      { ...source, paneIndex: 1 },
+      { ...movable, paneIndex: 1 },
+      { ...indicator, paneIndex: 0 },
+    ]);
     expect(headings()).toEqual(['Pane 1', 'Price pane']);
     expect(targets()).toEqual(['Pane 1', 'Price pane', 'New pane']);
     const search = find(panel.el, 'input');
@@ -178,9 +242,12 @@ describe('mountObjectsPanel', () => {
     const panel = mountObjectsPanel(r.ctx);
     const search = find(panel.el, 'input');
     for (const [query, expected] of [
-      ['TREND', ['Trend line']], ['indicator', ['Open interest']],
-      ['pane 2', ['Open interest']], ['session profile', ['Session profile']],
-      ['absent', []], ['  ', ['Primary price', 'Trend line', 'Session profile', 'Open interest']],
+      ['TREND', ['Trend line']],
+      ['indicator', ['Open interest']],
+      ['pane 2', ['Open interest']],
+      ['session profile', ['Session profile']],
+      ['absent', []],
+      ['  ', ['Primary price', 'Trend line', 'Session profile', 'Open interest']],
     ] as const) {
       search.value = query;
       fire(search, 'input');
@@ -197,7 +264,10 @@ describe('mountObjectsPanel', () => {
     const select = find(panel.el, '[data-action="select"]');
     const describedBy = select.getAttribute('aria-describedby');
     expect(describedBy).not.toBeNull();
-    const description = describedBy!.split(' ').map(id => r.doc.getElementById(id)?.textContent).join(' ');
+    const description = describedBy!
+      .split(' ')
+      .map((id) => r.doc.getElementById(id)?.textContent)
+      .join(' ');
     expect(description).toContain('Pane 2');
     expect(description).toContain('Hidden');
     expect(description).toContain('Loading');
@@ -249,14 +319,18 @@ describe('mountObjectsPanel', () => {
     control(line, 'Focus Trend line').click();
     control(line, 'Delete Trend line').click();
     expect(r.model.calls).toEqual([
-      ['visibility', drawing.id, false], ['visibility', drawing.id, true],
-      ['lock', drawing.id, true], ['lock', drawing.id, false],
-      ['settings', drawing.id, undefined], ['focus', drawing.id, undefined], ['remove', drawing.id, undefined],
+      ['visibility', drawing.id, false],
+      ['visibility', drawing.id, true],
+      ['lock', drawing.id, true],
+      ['lock', drawing.id, false],
+      ['settings', drawing.id, undefined],
+      ['focus', drawing.id, undefined],
+      ['remove', drawing.id, undefined],
     ]);
     expect(names(panel.el)).toEqual(['Primary price', 'Session profile', 'Open interest']);
   });
 
-  it.each(['false', 'throw'] as const)('reports a refused action (%s) without optimistic changes', failure => {
+  it.each(['false', 'throw'] as const)('reports a refused action (%s) without optimistic changes', (failure) => {
     const r = rig();
     const panel = mountObjectsPanel(r.ctx);
     r.model.fail = failure;
@@ -277,10 +351,14 @@ describe('mountObjectsPanel', () => {
     expect(row(panel.el, indicator.id).querySelectorAll('button')).toHaveLength(0);
   });
 
-  it.each(['close', 'escape', 'outside'] as const)('disposes its subscription on %s and cannot act after dismissal', dismissal => {
+  it.each(['close', 'escape', 'outside'] as const)('disposes its subscription on %s and cannot act after dismissal', (dismissal) => {
     const r = rig();
     let closes = 0;
-    const panel = mountObjectsPanel(r.ctx, r.opener as unknown as HTMLElement, { onClose: () => { closes++; } });
+    const panel = mountObjectsPanel(r.ctx, r.opener as unknown as HTMLElement, {
+      onClose: () => {
+        closes++;
+      },
+    });
     const hide = control(row(panel.el, drawing.id), 'Hide Trend line');
     const lateUpdate = [...r.model.listeners][0];
     if (dismissal === 'close') panel.close();

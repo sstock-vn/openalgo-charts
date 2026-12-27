@@ -60,9 +60,9 @@ export interface SessionWindow {
  */
 export const TRADING_HOURS: Record<string, SessionWindow> = {
   'all-hours': { startMinute: 0, endMinute: 0, name: 'All Hours' },
-  'india': { startMinute: 9 * 60 + 15, endMinute: 15 * 60 + 30, zone: 'Asia/Kolkata', name: 'India' },
-  'asia': { startMinute: 9 * 60, endMinute: 15 * 60, zone: 'Asia/Tokyo', name: 'Asia' },
-  'london': { startMinute: 7 * 60, endMinute: 13 * 60, zone: 'Europe/London', name: 'London' },
+  india: { startMinute: 9 * 60 + 15, endMinute: 15 * 60 + 30, zone: 'Asia/Kolkata', name: 'India' },
+  asia: { startMinute: 9 * 60, endMinute: 15 * 60, zone: 'Asia/Tokyo', name: 'Asia' },
+  london: { startMinute: 7 * 60, endMinute: 13 * 60, zone: 'Europe/London', name: 'London' },
   'new-york': { startMinute: 8 * 60, endMinute: 15 * 60 + 30, zone: 'America/New_York', name: 'New York' },
   'us-regular': { startMinute: 9 * 60 + 30, endMinute: 16 * 60, zone: 'America/New_York', name: 'US Regular' },
 };
@@ -265,9 +265,7 @@ function windowZone(w: SessionWindow | undefined, zone: string): string {
 export function inWindow(utcSeconds: number, w: SessionWindow, zone: string = DEFAULT_TIMEZONE): boolean {
   if (w.startMinute === w.endMinute) return true; // all hours
   const m = minuteOfDay(utcSeconds, windowZone(w, zone));
-  return w.startMinute < w.endMinute
-    ? m >= w.startMinute && m < w.endMinute
-    : m >= w.startMinute || m < w.endMinute;
+  return w.startMinute < w.endMinute ? m >= w.startMinute && m < w.endMinute : m >= w.startMinute || m < w.endMinute;
 }
 
 /**
@@ -285,8 +283,13 @@ function windowOpenOn(utcSeconds: number, w: SessionWindow, zone: string, dayOff
   // rolls into the first of the next instead of landing on the 32nd.
   const civil = new Date(Date.UTC(p.year, p.month - 1, p.day + dayOffset));
   return zonedWallClockToUtcSeconds(
-    civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate(),
-    Math.floor(w.startMinute / 60), w.startMinute % 60, 0, zone,
+    civil.getUTCFullYear(),
+    civil.getUTCMonth() + 1,
+    civil.getUTCDate(),
+    Math.floor(w.startMinute / 60),
+    w.startMinute % 60,
+    0,
+    zone,
   );
 }
 
@@ -305,9 +308,14 @@ export function sessionOpen(time: number, w: SessionWindow, zone: string = DEFAU
 /** Internal identity shared by the renderer's per-session display overrides. */
 export function profileSessionIdentity(time: number, options: MarketProfileOptions): string {
   const zone = windowZone(options.window, options.timezone ?? DEFAULT_TIMEZONE);
-  return [options.session, options.compositeSessions, zone,
-    options.window?.startMinute ?? '', options.window?.endMinute ?? '',
-    sessionKey(time, options.session, zone, options.window)].join('|');
+  return [
+    options.session,
+    options.compositeSessions,
+    zone,
+    options.window?.startMinute ?? '',
+    options.window?.endMinute ?? '',
+    sessionKey(time, options.session, zone, options.window),
+  ].join('|');
 }
 
 interface LevelAcc {
@@ -319,10 +327,7 @@ interface LevelAcc {
  * POC + value area over a level list, by TPO count. Both callers pass a
  * non-empty list, so the indices `valueArea` hands back are rows of it.
  */
-function pocAndValueArea(
-  levels: readonly { price: number; count: number }[],
-  vaPct: number,
-): { poc: number; vah: number; val: number } {
+function pocAndValueArea(levels: readonly { price: number; count: number }[], vaPct: number): { poc: number; vah: number; val: number } {
   const counts = levels.map((l) => l.count);
   const va = valueArea(counts, counts.reduce((s, c) => s + c, 0) * vaPct);
   return { poc: levels[va.poc]!.price, vah: levels[va.upper]!.price, val: levels[va.lower]!.price };
@@ -417,10 +422,7 @@ interface Resolved {
  * `valueAreaPercent` is clamped to 0..1. `result.options` echoes the repaired
  * `rowTicks`. The footprint, which shares `rowTicks`, throws instead.
  */
-export function computeMarketProfile(
-  bars: readonly Bar[],
-  options: Partial<MarketProfileOptions> = {},
-): MarketProfileResult {
+export function computeMarketProfile(bars: readonly Bar[], options: Partial<MarketProfileOptions> = {}): MarketProfileResult {
   const o: MarketProfileOptions = { ...DEFAULT_MARKET_PROFILE_OPTIONS, ...options };
   const baseTick = o.tickSize > 0 ? o.tickSize : DEFAULT_MARKET_PROFILE_OPTIONS.tickSize;
   const rowTicks = Math.max(1, Math.floor(o.rowTicks));
@@ -457,7 +459,11 @@ function groupSessions(bars: readonly Bar[], o: MarketProfileOptions, zone: stri
     if (win !== undefined && !inWindow(b.time, win, zone)) continue;
     const k = sessionKey(b.time, o.session, cal, win);
     let g = groups.get(k);
-    if (g === undefined) { g = []; groups.set(k, g); order.push(k); }
+    if (g === undefined) {
+      g = [];
+      groups.set(k, g);
+      order.push(k);
+    }
     g.push(b);
   }
 
@@ -509,7 +515,10 @@ function buildSession(g: readonly Bar[], r: Resolved): MarketProfileSessionResul
     closed = b;
     const period = Math.max(0, Math.floor((b.time - anchor) / r.blockSec));
     if (period > maxPeriod) maxPeriod = period;
-    if (period < r.ibPeriods) { ibHigh = Math.max(ibHigh, b.high); ibLow = Math.min(ibLow, b.low); }
+    if (period < r.ibPeriods) {
+      ibHigh = Math.max(ibHigh, b.high);
+      ibLow = Math.min(ibLow, b.low);
+    }
     high = Math.max(high, b.high);
     low = Math.min(low, b.low);
     const vol = barVolume(b);
@@ -517,8 +526,7 @@ function buildSession(g: readonly Bar[], r: Resolved): MarketProfileSessionResul
 
     let p = byPeriod.get(period);
     if (p === undefined) {
-      p = { index: period, letter: tpoLetter(period), startTime: b.time, endTime: b.time,
-        high: b.high, low: b.low, volume: 0 };
+      p = { index: period, letter: tpoLetter(period), startTime: b.time, endTime: b.time, high: b.high, low: b.low, volume: 0 };
       byPeriod.set(period, p);
     }
     p.endTime = b.time;
@@ -530,7 +538,10 @@ function buildSession(g: readonly Bar[], r: Resolved): MarketProfileSessionResul
     const vShare = vol / Math.max(1, cells.length);
     for (const price of cells) {
       let a = map.get(price);
-      if (a === undefined) { a = { periods: new Set<number>(), volume: 0 }; map.set(price, a); }
+      if (a === undefined) {
+        a = { periods: new Set<number>(), volume: 0 };
+        map.set(price, a);
+      }
       a.periods.add(period);
       a.volume += vShare;
     }
@@ -540,8 +551,7 @@ function buildSession(g: readonly Bar[], r: Resolved): MarketProfileSessionResul
   const levels: MarketProfileLevel[] = Array.from(map.entries())
     .map(([price, a]) => {
       const ps = Array.from(a.periods).sort((x, y) => x - y);
-      return { price, count: ps.length, periods: ps, volume: a.volume,
-        letters: ps.map(tpoLetter).join('') };
+      return { price, count: ps.length, periods: ps, volume: a.volume, letters: ps.map(tpoLetter).join('') };
     })
     .sort((x, y) => y.price - x.price);
   if (levels.length === 0) return null;
@@ -559,15 +569,22 @@ function buildSession(g: readonly Bar[], r: Resolved): MarketProfileSessionResul
 
   let volumePoc = levels[0]!.price;
   let maxVol = -1;
-  for (const l of levels) if (l.volume > maxVol) { maxVol = l.volume; volumePoc = l.price; }
+  for (const l of levels)
+    if (l.volume > maxVol) {
+      maxVol = l.volume;
+      volumePoc = l.price;
+    }
 
   return {
     startTime: first,
     endTime: g[g.length - 1]!.time,
     label: win?.name,
     levels,
-    poc: va.poc, vah: va.vah, val: va.val,
-    high, low,
+    poc: va.poc,
+    vah: va.vah,
+    val: va.val,
+    high,
+    low,
     // Bars with prices exist: `levels` is not empty.
     open: opened!.open,
     close: closed!.close,
@@ -588,9 +605,7 @@ function buildSession(g: readonly Bar[], r: Resolved): MarketProfileSessionResul
 }
 
 /** Developing POC / VA: the profile recounted with only the periods closed so far. */
-function developingValues(
-  levels: readonly MarketProfileLevel[], periodDetail: readonly MarketProfilePeriod[], vaPct: number,
-): DevelopingValue[] {
+function developingValues(levels: readonly MarketProfileLevel[], periodDetail: readonly MarketProfilePeriod[], vaPct: number): DevelopingValue[] {
   const developing: DevelopingValue[] = [];
   for (const p of periodDetail) {
     const upto: { price: number; count: number }[] = [];
@@ -610,7 +625,8 @@ function developingValues(
  * `levels` is not empty, and `tailEdges` of 0 disables both.
  */
 function tailsOf(
-  levels: readonly MarketProfileLevel[], tailEdges: number,
+  levels: readonly MarketProfileLevel[],
+  tailEdges: number,
 ): { buyingTail: { high: number; low: number } | null; sellingTail: { high: number; low: number } | null } {
   let buyingTail: { high: number; low: number } | null = null;
   let sellingTail: { high: number; low: number } | null = null;
@@ -631,9 +647,7 @@ function tailsOf(
  * POC / VAH / VAL that so often act as magnets. Oldest first, each tagged with
  * the session it came from.
  */
-export function nakedLevels(
-  result: MarketProfileResult,
-): { time: number; price: number; kind: 'poc' | 'vah' | 'val' }[] {
+export function nakedLevels(result: MarketProfileResult): { time: number; price: number; kind: 'poc' | 'vah' | 'val' }[] {
   const out: { time: number; price: number; kind: 'poc' | 'vah' | 'val' }[] = [];
   const s = result.sessions;
   const kinds: ('poc' | 'vah' | 'val')[] = ['poc', 'vah', 'val'];

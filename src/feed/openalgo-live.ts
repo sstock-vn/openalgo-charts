@@ -5,7 +5,16 @@
  * interval bars instead of being a no-op trap.
  */
 import type { Bar } from '../model/bar';
-import type { BarsRequest, BarSubscriptionOptions, DataFeed, LiveBarMeta, MarketDepth, SymbolMatch, SymbolSearchRequest, UnsubscribeFn } from './types';
+import type {
+  BarsRequest,
+  BarSubscriptionOptions,
+  DataFeed,
+  LiveBarMeta,
+  MarketDepth,
+  SymbolMatch,
+  SymbolSearchRequest,
+  UnsubscribeFn,
+} from './types';
 import { OpenAlgoDataFeed, type OpenAlgoConfig } from './openalgo-rest';
 import { OpenAlgoWsFeed, type OpenAlgoWsConfig, type SocketFactory, type LtpEvent, type WsMode } from './openalgo-ws';
 import { CandleBuilder, type Tick, type VolumeMode } from './candle-builder';
@@ -79,8 +88,8 @@ export function intervalToSeconds(interval: string): number {
   const { bucketing } = resolveInterval(interval);
   if (bucketing.mode !== 'interval') {
     throw new Error(
-      `openalgo-charts: interval "${interval}" is ${bucketing.mode}-bucketed and has no fixed length. `
-      + 'Use resolveInterval() and bucketStartOf() instead of intervalToSeconds().',
+      `openalgo-charts: interval "${interval}" is ${bucketing.mode}-bucketed and has no fixed length. ` +
+        'Use resolveInterval() and bucketStartOf() instead of intervalToSeconds().',
     );
   }
   return bucketing.seconds;
@@ -120,8 +129,12 @@ export class OpenAlgoLiveDataFeed implements DataFeed {
   public constructor(config: OpenAlgoLiveConfig) {
     this._rest = new OpenAlgoDataFeed(config);
     this._ws = new OpenAlgoWsFeed({
-      url: config.wsUrl, apiKey: config.apiKey, socketFactory: config.socketFactory,
-      reconnect: config.reconnect, auth: config.auth, heartbeat: config.heartbeat,
+      url: config.wsUrl,
+      apiKey: config.apiKey,
+      socketFactory: config.socketFactory,
+      reconnect: config.reconnect,
+      auth: config.auth,
+      heartbeat: config.heartbeat,
     });
     this._volumeMode = config.volumeMode ?? 'ltq-sum';
     this._timezone = config.timezone;
@@ -196,20 +209,14 @@ export class OpenAlgoLiveDataFeed implements DataFeed {
    * a `day-delta` builder diffs against the right baseline. Seeding applies to
    * time-bucketed intervals: a count-driven bar cannot resume a historical one.
    */
-  public subscribeBars(
-    req: BarsRequest,
-    onBar: (bar: Bar, meta?: LiveBarMeta) => void,
-    opts?: BarSubscriptionOptions,
-  ): UnsubscribeFn {
+  public subscribeBars(req: BarsRequest, onBar: (bar: Bar, meta?: LiveBarMeta) => void, opts?: BarSubscriptionOptions): UnsubscribeFn {
     // Resolve up front: a bad interval code fails here, at subscribe time, and
     // not silently on every tick for the life of the subscription. The stream
     // carries one series per instrument, so another variant fails here too.
     const unsupported = unsupportedDataVariant(undefined, req.variant);
     if (unsupported) throw dataVariantError(unsupported, req.variant);
     const { bucketing } = resolveInterval(req.interval);
-    const onEvent = bucketing.mode === 'interval'
-      ? this._candleReader(bucketing, onBar, opts)
-      : this._aggregatorReader(bucketing, onBar, opts);
+    const onEvent = bucketing.mode === 'interval' ? this._candleReader(bucketing, onBar, opts) : this._aggregatorReader(bucketing, onBar, opts);
 
     const off = this._ws.onLtp((e) => {
       // Match both symbol and exchange (a broker can multiplex venues on one socket).
@@ -217,11 +224,17 @@ export class OpenAlgoLiveDataFeed implements DataFeed {
       if (e.exchange && req.exchange && e.exchange !== req.exchange) return;
       onEvent(e);
     });
-    const offControl = opts?.onResync ? this._ws.onControl((message) => {
-      if (message.type === 'client_warning' && message.code === 'STREAM_RESYNC') opts.onResync?.();
-    }) : undefined;
+    const offControl = opts?.onResync
+      ? this._ws.onControl((message) => {
+          if (message.type === 'client_warning' && message.code === 'STREAM_RESYNC') opts.onResync?.();
+        })
+      : undefined;
     const release = this._acquire(this._tickMode, req.symbol, req.exchange);
-    return () => { off(); offControl?.(); release(); };
+    return () => {
+      off();
+      offControl?.();
+      release();
+    };
   }
 
   /** A broker may omit the tick timestamp; never bucket at the epoch, use now. */
@@ -253,8 +266,12 @@ export class OpenAlgoLiveDataFeed implements DataFeed {
     // has unknown volume, not a confirmed zero; the seeded bar keeps history's.
     let measured = opts?.seedFrom?.time;
     return (e) => {
-      const u = builder.onTick({ // a quantity the frame lacks is undefined, which the builder reads as absent
-        time: OpenAlgoLiveDataFeed._tickTime(e), price: e.ltp, ltq: e.ltq, cumDayVolume: e.volume,
+      const u = builder.onTick({
+        // a quantity the frame lacks is undefined, which the builder reads as absent
+        time: OpenAlgoLiveDataFeed._tickTime(e),
+        price: e.ltp,
+        ltq: e.ltq,
+        cumDayVolume: e.volume,
       } satisfies LooseOptional<Tick> as Tick);
       if (u === null) return;
       if (e.volume !== undefined || (e.ltq !== undefined && this._volumeMode === 'ltq-sum')) measured = u.bar.time;
@@ -287,18 +304,17 @@ export class OpenAlgoLiveDataFeed implements DataFeed {
    * The socket has accepted a depth level all along; only the composed feed had
    * no way to name one.
    */
-  public subscribeDepth(
-    req: BarsRequest,
-    onDepth: (depth: MarketDepth) => void,
-    opts?: { depthLevel?: number },
-  ): UnsubscribeFn {
+  public subscribeDepth(req: BarsRequest, onDepth: (depth: MarketDepth) => void, opts?: { depthLevel?: number }): UnsubscribeFn {
     const off = this._ws.onDepth((symbol, ex, depth) => {
       if (symbol !== req.symbol) return;
       if (ex && req.exchange && ex !== req.exchange) return;
       onDepth(depth);
     });
     const release = this._acquire('Depth', req.symbol, req.exchange, opts?.depthLevel ?? this._depthLevel);
-    return () => { off(); release(); };
+    return () => {
+      off();
+      release();
+    };
   }
 
   public close(): void {

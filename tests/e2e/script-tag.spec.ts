@@ -14,8 +14,12 @@ async function open(page: Page): Promise<{ errors: string[]; modules: string[] }
   const errors: string[] = [];
   const modules: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('request', (r) => { if (new URL(r.url()).pathname.endsWith('.mjs')) modules.push(r.url()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname.endsWith('.mjs')) modules.push(r.url());
+  });
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(FIXTURE);
   // The classic scripts have all run by the load event: a missing or refused
@@ -41,7 +45,7 @@ function pixelsNear(page: Page, rgb: [number, number, number]): Promise<number> 
   }, rgb);
 }
 
-test('every tier file joins the page\'s base global and registers into its registries', async ({ page }) => {
+test("every tier file joins the page's base global and registers into its registries", async ({ page }) => {
   const { errors, modules } = await open(page);
   const seen = await page.evaluate((tiers) => {
     const g = (window as any).OpenAlgoCharts;

@@ -11,7 +11,9 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, t
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(() => { for (const widget of live.splice(0)) widget.destroy(); });
+afterEach(() => {
+  for (const widget of live.splice(0)) widget.destroy();
+});
 
 const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: 60 + i * 60, open: 10, high: 12, low: 9, close: 11 }));
 
@@ -19,8 +21,18 @@ function pair(route?: [() => boolean | undefined, () => boolean | undefined], ex
   const doc: FakeDocument = fakeWidgetDocument();
   const make = (keyboardRoute?: WidgetOptions['keyboardRoute']): Widget => {
     const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1, rail: false,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} }, keyboardRoute, ...extra,
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      rail: false,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      keyboardRoute,
+      ...extra,
     });
     widget.chart.applySize(800, 600);
     widget.series.setData(bars(200));
@@ -29,7 +41,16 @@ function pair(route?: [() => boolean | undefined, () => boolean | undefined], ex
   };
   const widgets = [make(route?.[0]), make(route?.[1])];
   const hits = [0, 0];
-  widgets.forEach((widget, i) => widget.context.keymap.register('x', () => { hits[i]++; return true; }, 'widget'));
+  widgets.forEach((widget, i) =>
+    widget.context.keymap.register(
+      'x',
+      () => {
+        hits[i]++;
+        return true;
+      },
+      'widget',
+    ),
+  );
   const chartEl = (i: number): FakeElement => (widgets[i].root as unknown as FakeElement).querySelector('.oac-chart')!;
   return { doc, widgets, hits, chartEl };
 }
@@ -51,7 +72,7 @@ describe('widget keyboard routing', () => {
     fire(chartEl(0), 'pointerenter');
     fireKey(doc.activeElement, 'x');
     expect(hits).toEqual([0, 1]);
-    const [a, b] = widgets.map(widget => widget.chart.getVisibleLogicalRange());
+    const [a, b] = widgets.map((widget) => widget.chart.getVisibleLogicalRange());
     fireKey(doc.activeElement, 'ArrowLeft', { code: 'ArrowLeft' });
     expect(widgets[0].chart.getVisibleLogicalRange()).toEqual(a);
     expect(widgets[1].chart.getVisibleLogicalRange()).not.toEqual(b);
@@ -71,7 +92,7 @@ describe('widget keyboard routing', () => {
     const { doc, widgets, chartEl } = pair([() => false, () => true], { shortcuts: shared });
     fire(chartEl(0).parentElement!.parentElement!, 'pointerenter');
     fire(chartEl(0), 'pointerenter');
-    const [a, b] = widgets.map(widget => widget.chart.getVisibleLogicalRange());
+    const [a, b] = widgets.map((widget) => widget.chart.getVisibleLogicalRange());
     fireKey(doc.body, 'ArrowLeft', { code: 'ArrowLeft' });
     expect(widgets[0].chart.getVisibleLogicalRange()).toEqual(a);
     expect(widgets[1].chart.getVisibleLogicalRange()).not.toEqual(b);
@@ -100,8 +121,18 @@ describe('widget keyboard routing', () => {
   it('keeps the chart shortcuts off when the host turns them off', () => {
     const doc = fakeWidgetDocument();
     const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1, rail: false, shortcuts: false, keyboardRoute: () => true,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      rail: false,
+      shortcuts: false,
+      keyboardRoute: () => true,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     live.push(widget);
     expect(widget.chart.shortcuts).toBeNull();

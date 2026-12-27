@@ -9,31 +9,45 @@ import { makeCtx } from './helpers/fake-ctx';
 
 function paint(legend: PaneLegend, width: number, hoverId?: string, dpr = 1) {
   const { ctx, rec } = makeCtx();
-  const rc: PrimitiveRenderContext = { priceScale: new PriceScale(), timeScale: new TimeScale(),
-    dataLayer: new DataLayer(), plotWidth: width, plotHeight: 200, priceAxisWidth: 60, dpr, theme: darkTheme, hoverId };
+  const rc: PrimitiveRenderContext = {
+    priceScale: new PriceScale(),
+    timeScale: new TimeScale(),
+    dataLayer: new DataLayer(),
+    plotWidth: width,
+    plotHeight: 200,
+    priceAxisWidth: 60,
+    dpr,
+    theme: darkTheme,
+    hoverId,
+  };
   legend.draw(ctx, rc);
-  return { rec, texts: rec.ops.filter(op => op.type === 'fillText').map(op => op.text) };
+  return { rec, texts: rec.ops.filter((op) => op.type === 'fillText').map((op) => op.text) };
 }
 
 describe('responsive canvas legends', () => {
   it('keeps a complete preferred reading and shortens a long title inside the plot', () => {
-    const legend = new PaneLegend({ id: 'price', title: 'A very long instrument description', params: '1D US',
-      status: { marketStatus: { text: 'Market closed' } }, actions: [] });
-    legend.setValues([{ label: 'O', text: '100.00', field: 'ohlc' },
-      { label: 'C', text: '123.45', field: 'ohlc', priority: 10 }]);
+    const legend = new PaneLegend({
+      id: 'price',
+      title: 'A very long instrument description',
+      params: '1D US',
+      status: { marketStatus: { text: 'Market closed' } },
+      actions: [],
+    });
+    legend.setValues([
+      { label: 'O', text: '100.00', field: 'ohlc' },
+      { label: 'C', text: '123.45', field: 'ohlc', priority: 10 },
+    ]);
     const narrow = paint(legend, 140);
     expect(narrow.texts).toContain('123.45');
     expect(narrow.texts).toContain('C');
     expect(narrow.texts).not.toContain('O');
     expect(narrow.texts).not.toContain('Market closed');
-    expect(narrow.texts.some(text => text?.endsWith('...'))).toBe(true);
-    for (const op of narrow.rec.ops.filter(op => op.type === 'fillText')) {
+    expect(narrow.texts.some((text) => text?.endsWith('...'))).toBe(true);
+    for (const op of narrow.rec.ops.filter((op) => op.type === 'fillText')) {
       expect(op.args[0] + (op.text?.length || 0) * 6).toBeLessThanOrEqual(140);
     }
-    expect(narrow.rec.ops.some(op => op.type === 'clip')).toBe(true);
-    expect(paint(legend, 800).texts).toEqual([
-      'A very long instrument description', '1D US', 'Market closed', 'O', '100.00', 'C', '123.45',
-    ]);
+    expect(narrow.rec.ops.some((op) => op.type === 'clip')).toBe(true);
+    expect(paint(legend, 800).texts).toEqual(['A very long instrument description', '1D US', 'Market closed', 'O', '100.00', 'C', '123.45']);
   });
 
   it('never draws half a labelled number when that reading cannot fit', () => {
@@ -45,12 +59,17 @@ describe('responsive canvas legends', () => {
     expect(result.texts).not.toContain('1234567890.12');
   });
 
-  it.each([1, 2])('keeps hover actions and hit areas out of the price axis at pixel ratio %s', dpr => {
-    const legend = new PaneLegend({ id: 'study', title: 'A study with long settings',
-      params: '14 close 200', actions: ['hide', 'settings', 'close'], statusLine: { background: true } });
+  it.each([1, 2])('keeps hover actions and hit areas out of the price axis at pixel ratio %s', (dpr) => {
+    const legend = new PaneLegend({
+      id: 'study',
+      title: 'A study with long settings',
+      params: '14 close 200',
+      actions: ['hide', 'settings', 'close'],
+      statusLine: { background: true },
+    });
     paint(legend, 100, 'study::row', dpr);
     const buttons = (legend as unknown as { _buttons: { id: string; x: number; y: number }[] })._buttons;
-    expect(buttons.map(button => button.id)).toContain('study::close');
+    expect(buttons.map((button) => button.id)).toContain('study::close');
     for (const button of buttons) {
       expect(button.x + 16).toBeLessThanOrEqual(100);
       expect(legend.hitTest(button.x + 8, button.y + 8)?.externalId).toBe(button.id);
@@ -65,7 +84,7 @@ describe('responsive canvas legends', () => {
     const legend = new PaneLegend({ id: 'study', title: 'Study', actions: ['up', 'down', 'hide', 'maximize', 'close'] });
     paint(legend, 50, 'study::row');
     const buttons = (legend as unknown as { _buttons: { id: string; x: number; y: number }[] })._buttons;
-    expect(buttons.map(button => button.id)).toEqual(['study::close']);
+    expect(buttons.map((button) => button.id)).toEqual(['study::close']);
     expect(legend.hitTest(buttons[0].x + 8, buttons[0].y + 8)?.externalId).toBe('study::close');
   });
 

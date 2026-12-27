@@ -11,8 +11,7 @@ import { TextWatermark } from '../src/primitives/text-watermark';
 import { RecordingContext } from './helpers/fake-ctx';
 import type { PrimitiveRenderContext } from '../src/primitives/primitive';
 
-const rc = (plotWidth = 800, plotHeight = 400, dpr = 1): PrimitiveRenderContext =>
-  ({ plotWidth, plotHeight, dpr }) as PrimitiveRenderContext;
+const rc = (plotWidth = 800, plotHeight = 400, dpr = 1): PrimitiveRenderContext => ({ plotWidth, plotHeight, dpr }) as PrimitiveRenderContext;
 
 function drawn(w: TextWatermark, ctx = rc()): RecordingContext {
   const rec = new RecordingContext();
@@ -54,8 +53,7 @@ describe('TextWatermark', () => {
     const long = 'Replay Replay Replay Replay Replay Repl';
     const wide = drawn(new TextWatermark({ text: long, fontSize: 64 }), rc(1200, 400));
     const narrow = drawn(new TextWatermark({ text: long, fontSize: 64 }), rc(200, 400));
-    const sizeOf = (rec: RecordingContext): number =>
-      Number(/([\d.]+)px/.exec(rec.ops.find((o) => o.type === 'fillText')?.font ?? '')?.[1] ?? 0);
+    const sizeOf = (rec: RecordingContext): number => Number(/([\d.]+)px/.exec(rec.ops.find((o) => o.type === 'fillText')?.font ?? '')?.[1] ?? 0);
     expect(sizeOf(narrow)).toBeLessThan(sizeOf(wide));
     expect(sizeOf(narrow)).toBeGreaterThan(0);
   });
@@ -63,8 +61,7 @@ describe('TextWatermark', () => {
   it('scales with device pixel ratio, so it is not half size on a retina panel', () => {
     const one = drawn(new TextWatermark({ text: 'R', fontSize: 40 }), rc(800, 400, 1));
     const two = drawn(new TextWatermark({ text: 'R', fontSize: 40 }), rc(800, 400, 2));
-    const sizeOf = (rec: RecordingContext): number =>
-      Number(/(\d+)px/.exec(rec.ops.find((o) => o.type === 'fillText')?.font ?? '')?.[1] ?? 0);
+    const sizeOf = (rec: RecordingContext): number => Number(/(\d+)px/.exec(rec.ops.find((o) => o.type === 'fillText')?.font ?? '')?.[1] ?? 0);
     expect(sizeOf(two)).toBe(sizeOf(one) * 2);
   });
 
@@ -94,7 +91,11 @@ it('fits a short pane vertically and shrinks long text below ten pixels when nee
 it('requests a repaint when a mounted text mark is restyled', () => {
   const mark = new TextWatermark({ text: 'Replay' });
   let updates = 0;
-  mark.attached({ requestUpdate: () => { updates++; } });
+  mark.attached({
+    requestUpdate: () => {
+      updates++;
+    },
+  });
   mark.setOptions({ color: '#123456' });
   expect(updates).toBe(1);
   mark.detached();

@@ -9,12 +9,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { IndicatorInstance, type IndicatorHost } from '../src/model/indicator-instance';
-import {
-  registerIndicator,
-  type IndicatorCalcContext,
-  type IndicatorAlertPayload,
-  type IndicatorDescriptor,
-} from '../src/model/indicator-registry';
+import { registerIndicator, type IndicatorCalcContext, type IndicatorAlertPayload, type IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
 import type { SeriesApi } from '../src/model/series';
 import type { SeriesDataItem } from '../src/model/bar';
@@ -50,18 +45,27 @@ function rig(source: Bar[], extra: Partial<IndicatorHost> = {}): Rig {
   const clock = { now: 0 };
   const out: Rig = {
     host: {
-      addIndicatorLegend: () => ({
-        setOptions: () => {},
-        setValues: (v: LegendValue[]) => { out.legend = v; },
-      }) as never,
+      addIndicatorLegend: () =>
+        ({
+          setOptions: () => {},
+          setValues: (v: LegendValue[]) => {
+            out.legend = v;
+          },
+        }) as never,
       removeIndicatorLegend: () => {},
       legendRowsOn: () => 0,
       addIndicatorSeries: (_t, _pane, style): SeriesApi => {
         const title = String(style?.title ?? '');
         return {
-          setData: (d: readonly SeriesDataItem[]) => { drawn.set(title, d); },
-          prependData: () => {}, update: () => {}, getData: () => [],
-          applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+          setData: (d: readonly SeriesDataItem[]) => {
+            drawn.set(title, d);
+          },
+          prependData: () => {},
+          update: () => {},
+          getData: () => [],
+          applyOptions: () => {},
+          remove: () => {},
+          priceScale: () => ({}) as never,
           createMarkers: () => ({ setMarkers: () => {} }) as never,
         };
       },
@@ -72,24 +76,36 @@ function rig(source: Bar[], extra: Partial<IndicatorHost> = {}): Rig {
       removeIndicatorMarkers: () => {},
       addIndicatorTable: () => ({ setRows: () => {}, setOptions: () => {} }) as never,
       removeIndicatorTable: () => {},
-      addIndicatorPrimitive: (p) => { primitives.push(p); },
-      removeIndicatorPrimitive: (p) => { primitives.splice(primitives.indexOf(p), 1); },
+      addIndicatorPrimitive: (p) => {
+        primitives.push(p);
+      },
+      removeIndicatorPrimitive: (p) => {
+        primitives.splice(primitives.indexOf(p), 1);
+      },
       sourceBars: () => source,
       nextPaneIndex: () => 2,
       now: () => clock.now,
-      setBarColors: (colors, owner) => { published.push({ colors, owner }); },
-      emit: (event, payload) => { events.push({ event, payload }); },
+      setBarColors: (colors, owner) => {
+        published.push({ colors, owner });
+      },
+      emit: (event, payload) => {
+        events.push({ event, payload });
+      },
       setPaneRange: () => {},
       ...extra,
     },
-    primitives, published, events, drawn, clock, legend: [],
+    primitives,
+    published,
+    events,
+    drawn,
+    clock,
+    legend: [],
   };
   return out;
 }
 
 const bar = (time: number, close: number): Bar => ({ time, open: close, high: close, low: close, close });
-const wave = (n: number, base = 100): Bar[] =>
-  Array.from({ length: n }, (_, i) => bar(1000 + i * 60, base + i));
+const wave = (n: number, base = 100): Bar[] => Array.from({ length: n }, (_, i) => bar(1000 + i * 60, base + i));
 
 /** Plots the close and records the context it was handed. */
 function contextProbe(id: string): { d: IndicatorDescriptor; seen: () => IndicatorCalcContext } {
@@ -97,9 +113,15 @@ function contextProbe(id: string): { d: IndicatorDescriptor; seen: () => Indicat
   return {
     seen: () => last as IndicatorCalcContext,
     d: {
-      id, name: 'Ctx', placement: 'pane', inputs: [],
+      id,
+      name: 'Ctx',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
-      calc: (b, _s, _store, ctx) => { last = ctx; return { v: b.map((x) => x.close) }; },
+      calc: (b, _s, _store, ctx) => {
+        last = ctx;
+        return { v: b.map((x) => x.close) };
+      },
     },
   };
 }
@@ -159,10 +181,16 @@ describe('the calculation context', () => {
   it('keeps a tail to one appended bar and takes a full calc for two', () => {
     const froms: number[] = [];
     const d: IndicatorDescriptor = {
-      id: 'w2-ctx-tail-burst', name: 'T', placement: 'pane', inputs: [],
+      id: 'w2-ctx-tail-burst',
+      name: 'T',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
-      calcTail: (b, _s, from) => { froms.push(from); return { v: b.slice(from).map((x) => x.close) }; },
+      calcTail: (b, _s, from) => {
+        froms.push(from);
+        return { v: b.slice(from).map((x) => x.close) };
+      },
     };
     const bars = wave(5);
     const inst = new IndicatorInstance(rig(bars).host, d);
@@ -216,7 +244,10 @@ describe('the calculation context', () => {
   it('hands the tail path the same context as a full calc', () => {
     let tailCtx: IndicatorCalcContext | undefined;
     const d: IndicatorDescriptor = {
-      id: 'w2-ctx-tail', name: 'T', placement: 'pane', inputs: [],
+      id: 'w2-ctx-tail',
+      name: 'T',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
       calcTail: (b, _s, from, _prev, _store, ctx) => {
@@ -236,7 +267,10 @@ describe('the calculation context', () => {
 
 describe('pane shading', () => {
   const shade = (id: string, colors: () => readonly (string | null)[]): IndicatorDescriptor => ({
-    id, name: 'Shade', placement: 'pane', inputs: [],
+    id,
+    name: 'Shade',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'v', type: 'line', title: 'v' }],
     calc: (b) => ({ v: b.map((x) => x.close) }),
     background: () => colors(),
@@ -245,7 +279,10 @@ describe('pane shading', () => {
   it('attaches the layer only once a descriptor actually shades', () => {
     let colors: readonly (string | null)[] = [];
     const r = rig(wave(4));
-    const inst = new IndicatorInstance(r.host, shade('w2-bg', () => colors));
+    const inst = new IndicatorInstance(
+      r.host,
+      shade('w2-bg', () => colors),
+    );
     expect(r.primitives).toHaveLength(0);
     colors = ['#101', '#101', null, '#202'];
     inst.recompute();
@@ -260,7 +297,10 @@ describe('pane shading', () => {
     // bar may put it back, and detaching per frame would churn a primitive.
     let colors: readonly (string | null)[] = ['#101', '#101'];
     const r = rig(wave(2));
-    const inst = new IndicatorInstance(r.host, shade('w2-bg-null', () => colors));
+    const inst = new IndicatorInstance(
+      r.host,
+      shade('w2-bg-null', () => colors),
+    );
     expect(r.primitives).toHaveLength(1);
     colors = [null, null];
     inst.recompute();
@@ -271,7 +311,9 @@ describe('pane shading', () => {
     const bars = wave(3);
     let seen: Record<string, unknown> = {};
     const d: IndicatorDescriptor = {
-      id: 'w2-bg-ctx', name: 'BG', placement: 'pane',
+      id: 'w2-bg-ctx',
+      name: 'BG',
+      placement: 'pane',
       inputs: [{ key: 'length', type: 'number', label: 'Length', default: 9 }],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
@@ -289,7 +331,10 @@ describe('pane shading', () => {
 
 describe('price-bar colours', () => {
   const paint = (id: string): IndicatorDescriptor => ({
-    id, name: 'Paint', placement: 'onchart', inputs: [],
+    id,
+    name: 'Paint',
+    placement: 'onchart',
+    inputs: [],
     plots: [{ key: 'v', type: 'line', title: 'v' }],
     calc: (b) => ({ v: b.map((x) => x.close) }),
     barColors: ({ bars }) => bars.map((b, i) => (i % 2 === 0 ? '#ff0000' : b.close > 1e9 ? '#0f0' : null)),
@@ -323,7 +368,10 @@ describe('price-bar colours', () => {
   it('publishes nothing for a descriptor that does not colour the bars', () => {
     const r = rig(wave(2));
     const inst = new IndicatorInstance(r.host, {
-      id: 'w2-nopaint', name: 'N', placement: 'pane', inputs: [],
+      id: 'w2-nopaint',
+      name: 'N',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
     });
@@ -335,12 +383,19 @@ describe('price-bar colours', () => {
 
 describe('bar-shaped plots', () => {
   const ha = (id: string, calc: IndicatorDescriptor['calc']): IndicatorDescriptor => ({
-    id, name: 'HA', placement: 'onchart', inputs: [],
-    plots: [{
-      key: 'ha', type: 'candlestick', title: 'HA',
-      ohlc: { open: 'o', high: 'h', low: 'l', close: 'c' },
-      colorBy: ({ index }) => (index === 1 ? '#0f0' : undefined),
-    }],
+    id,
+    name: 'HA',
+    placement: 'onchart',
+    inputs: [],
+    plots: [
+      {
+        key: 'ha',
+        type: 'candlestick',
+        title: 'HA',
+        ohlc: { open: 'o', high: 'h', low: 'l', close: 'c' },
+        colorBy: ({ index }) => (index === 1 ? '#0f0' : undefined),
+      },
+    ],
     calc,
   });
 
@@ -370,18 +425,21 @@ describe('bar-shaped plots', () => {
 
   it('throws out of the constructor when a named column is missing', () => {
     const partial: IndicatorDescriptor['calc'] = (b) => ({
-      o: b.map((x) => x.open), h: b.map((x) => x.high), l: b.map((x) => x.low),
+      o: b.map((x) => x.open),
+      h: b.map((x) => x.high),
+      l: b.map((x) => x.low),
     });
-    expect(() => new IndicatorInstance(rig(wave(3)).host, ha('w2-ohlc-missing', partial)))
-      .toThrow(/ohlc column "c"/);
+    expect(() => new IndicatorInstance(rig(wave(3)).host, ha('w2-ohlc-missing', partial))).toThrow(/ohlc column "c"/);
   });
 
   it('throws when a named column is not bar-aligned', () => {
     const short: IndicatorDescriptor['calc'] = (b) => ({
-      o: b.map((x) => x.open), h: b.map((x) => x.high), l: b.map((x) => x.low), c: [1],
+      o: b.map((x) => x.open),
+      h: b.map((x) => x.high),
+      l: b.map((x) => x.low),
+      c: [1],
     });
-    expect(() => new IndicatorInstance(rig(wave(3)).host, ha('w2-ohlc-short', short)))
-      .toThrow(/must be 3 values/);
+    expect(() => new IndicatorInstance(rig(wave(3)).host, ha('w2-ohlc-short', short))).toThrow(/must be 3 values/);
   });
 
   it('still hands over bars when a settings override redraws it as a line', () => {
@@ -396,13 +454,20 @@ describe('bar-shaped plots', () => {
 describe('alerts', () => {
   /** Fires on any bar closing above 150, which no bar of `wave` does. */
   const crossing = (id: string): IndicatorDescriptor => ({
-    id, name: 'Cross', placement: 'pane', inputs: [],
+    id,
+    name: 'Cross',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'v', type: 'line', title: 'v' }],
     calc: (b) => ({ v: b.map((x) => x.close) }),
-    alerts: [{
-      id: 'cross-up', title: 'Crossed up', message: 'Closed above 150',
-      when: ({ bars, index }) => bars[index].close > 150,
-    }],
+    alerts: [
+      {
+        id: 'cross-up',
+        title: 'Crossed up',
+        message: 'Closed above 150',
+        when: ({ bars, index }) => bars[index].close > 150,
+      },
+    ],
   });
 
   const alerts = (r: Rig): IndicatorAlertPayload[] =>
@@ -421,15 +486,17 @@ describe('alerts', () => {
     const inst = new IndicatorInstance(r.host, crossing('w2-alert-tick'));
     bars.push(bar(1300, 200));
     inst.recompute();
-    expect(alerts(r)).toEqual([{
-      indicatorId: 'w2-alert-tick',
-      instanceId: inst.id,
-      alertId: 'cross-up',
-      title: 'Crossed up',
-      message: 'Closed above 150',
-      time: 1300,
-      index: 5,
-    }]);
+    expect(alerts(r)).toEqual([
+      {
+        indicatorId: 'w2-alert-tick',
+        instanceId: inst.id,
+        alertId: 'cross-up',
+        title: 'Crossed up',
+        message: 'Closed above 150',
+        time: 1300,
+        index: 5,
+      },
+    ]);
   });
 
   it('fires for each bar one pass appended, in order', () => {
@@ -438,7 +505,10 @@ describe('alerts', () => {
     const inst = new IndicatorInstance(r.host, crossing('w2-alert-burst'));
     bars.push(bar(1300, 200), bar(1360, 210));
     inst.recompute();
-    expect(alerts(r).map((a) => [a.time, a.index])).toEqual([[1300, 5], [1360, 6]]);
+    expect(alerts(r).map((a) => [a.time, a.index])).toEqual([
+      [1300, 5],
+      [1360, 6],
+    ]);
   });
 
   it('stays silent when a pass pages history in and appends', () => {
@@ -508,19 +578,27 @@ describe('on a real chart', () => {
       document: fakeDocument(),
       pixelRatio: () => 1,
       shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(data);
     return chart;
   };
 
-  const colorsOf = (chart: Chart): (string | undefined)[] =>
-    (chart.primarySeries()?.getData() ?? []).map((b) => b.color);
+  const colorsOf = (chart: Chart): (string | undefined)[] => (chart.primarySeries()?.getData() ?? []).map((b) => b.color);
 
   const painter = (id: string, color: string): void => {
     registerIndicator({
-      id, name: id, placement: 'onchart', inputs: [],
+      id,
+      name: id,
+      placement: 'onchart',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
       barColors: ({ bars }) => bars.map((_, i) => (i % 2 === 0 ? color : null)),
@@ -570,24 +648,38 @@ describe('on a real chart', () => {
 
   it('attaches the shading layer to the indicator own pane', () => {
     registerIndicator({
-      id: 'w2-chart-bg', name: 'BG', placement: 'pane', inputs: [],
+      id: 'w2-chart-bg',
+      name: 'BG',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
       background: ({ bars }) => bars.map(() => 'rgba(255,0,0,0.1)'),
     });
     const chart = makeChart(wave(6));
     const inst = chart.addIndicator('w2-chart-bg');
-    const layers = chart.panes()[inst.paneIndex].primitives().filter((p) => p instanceof IndicatorBackground);
+    const layers = chart
+      .panes()
+      [inst.paneIndex].primitives()
+      .filter((p) => p instanceof IndicatorBackground);
     expect(layers).toHaveLength(1);
-    expect(chart.panes()[0].primitives().some((p) => p instanceof IndicatorBackground)).toBe(false);
+    expect(
+      chart
+        .panes()[0]
+        .primitives()
+        .some((p) => p instanceof IndicatorBackground),
+    ).toBe(false);
     inst.remove();
     expect(chart.panes()).toHaveLength(1);
-    expect(chart.panes().some(pane => pane.primitives().some(p => p instanceof IndicatorBackground))).toBe(false);
+    expect(chart.panes().some((pane) => pane.primitives().some((p) => p instanceof IndicatorBackground))).toBe(false);
   });
 
   it('routes an alert onto the chart own event bus', () => {
     registerIndicator({
-      id: 'w2-chart-alert', name: 'A', placement: 'pane', inputs: [],
+      id: 'w2-chart-alert',
+      name: 'A',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
       alerts: [{ id: 'high', title: 'New high', when: ({ bars, index }) => bars[index].close > 150 }],
@@ -602,10 +694,15 @@ describe('on a real chart', () => {
 
   it('routes an event a Tier-2 lifecycle emits onto the same bus', () => {
     registerIndicator({
-      id: 'w2-chart-emit', name: 'E', placement: 'pane', inputs: [],
+      id: 'w2-chart-emit',
+      name: 'E',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map(() => 1) }),
-      attach: (ctx) => { ctx.emit?.('oi:loaded', { rows: 7 }); },
+      attach: (ctx) => {
+        ctx.emit?.('oi:loaded', { rows: 7 });
+      },
     });
     const chart = makeChart(wave(4));
     const seen: unknown[] = [];
@@ -641,7 +738,13 @@ describe('the calculation context: tickSize', () => {
       document: fakeDocument(),
       pixelRatio: () => 1,
       shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(wave(30));

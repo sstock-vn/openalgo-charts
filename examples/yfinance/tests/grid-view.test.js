@@ -3,57 +3,137 @@ import { parseWorkspaceDocument } from '/dist/openalgo-charts.workspace.mjs';
 import { layoutIconPath } from '/dist/openalgo-charts.draw.mjs';
 import { CHART_GRID_LAYOUTS, CHART_GRID_LAYOUT_NAMES } from '/dist/openalgo-charts.widget.mjs';
 import {
-  GRID_HANDOFF_KEY, GRID_INTERVALS, GRID_PRESET_LABELS, gridFeed, gridFeeds, gridPeriod, gridViewRefusal, presetGlyph, handOffToGrid, takeGridHandoff, readGridFile, gridDocument,
+  GRID_HANDOFF_KEY,
+  GRID_INTERVALS,
+  GRID_PRESET_LABELS,
+  gridFeed,
+  gridFeeds,
+  gridPeriod,
+  gridViewRefusal,
+  presetGlyph,
+  handOffToGrid,
+  takeGridHandoff,
+  readGridFile,
+  gridDocument,
 } from '../src/grid-view.js';
 import { needsGridView, validateReferenceWorkspace, layoutFromWorkspace } from '../src/workspace-document.js';
 import { gridFileDocument, workspaceFileDocument } from '../src/workspaces.js';
 
 const pane = (id, symbol) => ({
-  id, symbol, exchange: '', interval: '1d', chartType: 'candlestick', chart: { version: 1 }, settings: {},
-  volume: true, magnet: 'off', stay: false, comparisons: [], comparisonMode: 'percent',
+  id,
+  symbol,
+  exchange: '',
+  interval: '1d',
+  chartType: 'candlestick',
+  chart: { version: 1 },
+  settings: {},
+  volume: true,
+  magnet: 'off',
+  stay: false,
+  comparisons: [],
+  comparisonMode: 'percent',
 });
 function payload(rows, columns) {
   const panes = Array.from({ length: rows * columns }, (_, i) => pane(`p${i}`, ['AAPL', 'MSFT', 'TSLA', 'NVDA'][i]));
-  return { panes, activePaneId: 'p0', sync: { crosshair: true, viewport: true, symbol: false, interval: false },
-    layout: { rows, columns, slots: panes.map((p, i) => ({ paneId: p.id, row: Math.floor(i / columns), column: i % columns, rowSpan: 1, columnSpan: 1 })) } };
+  return {
+    panes,
+    activePaneId: 'p0',
+    sync: { crosshair: true, viewport: true, symbol: false, interval: false },
+    layout: {
+      rows,
+      columns,
+      slots: panes.map((p, i) => ({ paneId: p.id, row: Math.floor(i / columns), column: i % columns, rowSpan: 1, columnSpan: 1 })),
+    },
+  };
 }
 class MemoryStorage {
-  constructor() { this.map = new Map(); }
-  getItem(key) { return this.map.has(key) ? this.map.get(key) : null; }
-  setItem(key, value) { this.map.set(key, String(value)); }
-  removeItem(key) { this.map.delete(key); }
+  constructor() {
+    this.map = new Map();
+  }
+  getItem(key) {
+    return this.map.has(key) ? this.map.get(key) : null;
+  }
+  setItem(key, value) {
+    this.map.set(key, String(value));
+  }
+  removeItem(key) {
+    this.map.delete(key);
+  }
 }
 
 describe('grid view feed', () => {
   it('asks the history endpoint for each widget interval by the period the source serves', async () => {
     const asked = [];
-    const feed = gridFeed({ getBars: async req => { asked.push(req); return []; } });
+    const feed = gridFeed({
+      getBars: async (req) => {
+        asked.push(req);
+        return [];
+      },
+    });
     const signal = new AbortController().signal;
     for (const interval of GRID_INTERVALS) await feed.getBars({ symbol: 'AAPL', exchange: '', interval, from: 0, to: 1, signal });
-    expect(asked.map(req => [req.interval, req.period])).toEqual([
-      ['1m', '5d'], ['5m', '1mo'], ['15m', '1mo'], ['1h', '6mo'], ['1d', '5y'], ['1d', '10y'],
+    expect(asked.map((req) => [req.interval, req.period])).toEqual([
+      ['1m', '5d'],
+      ['5m', '1mo'],
+      ['15m', '1mo'],
+      ['1h', '6mo'],
+      ['1d', '5y'],
+      ['1d', '10y'],
     ]);
-    expect(asked.every(req => !req.signal.aborted && req.symbol === 'AAPL')).toBe(true);
+    expect(asked.every((req) => !req.signal.aborted && req.symbol === 'AAPL')).toBe(true);
   });
 
   it('loads the history period a layout saved wherever the interval can serve it', async () => {
     const asked = [];
-    const source = { getBars: async req => { asked.push([req.interval, req.period]); return []; } };
+    const source = {
+      getBars: async (req) => {
+        asked.push([req.interval, req.period]);
+        return [];
+      },
+    };
     const signal = new AbortController().signal;
-    const cases = [['1d', '10y'], ['1h', '1y'], ['5m', '5y'], ['1m', '5d'], ['1d', undefined], ['1w', 'max'], ['1d', 'toString'], ['1d', '1y'], ['1w', '1y']];
+    const cases = [
+      ['1d', '10y'],
+      ['1h', '1y'],
+      ['5m', '5y'],
+      ['1m', '5d'],
+      ['1d', undefined],
+      ['1w', 'max'],
+      ['1d', 'toString'],
+      ['1d', '1y'],
+      ['1w', '1y'],
+    ];
     for (const [interval, period] of cases) await gridFeed(source, { period }).getBars({ symbol: 'AAPL', exchange: '', interval, signal });
     // Five years of 5m bars is more than the source keeps, so that chart loads its usual month.
     // A year of daily bars is under 500 candles, so that chart loads its usual five years;
     // a weekly chart has no such floor and keeps the year.
-    expect(asked).toEqual([['1d', '10y'], ['1h', '1y'], ['5m', '1mo'], ['1m', '5d'], ['1d', '5y'], ['1d', 'max'], ['1d', '5y'], ['1d', '5y'], ['1d', '1y']]);
+    expect(asked).toEqual([
+      ['1d', '10y'],
+      ['1h', '1y'],
+      ['5m', '1mo'],
+      ['1m', '5d'],
+      ['1d', '5y'],
+      ['1d', 'max'],
+      ['1d', '5y'],
+      ['1d', '5y'],
+      ['1d', '1y'],
+    ]);
     expect(gridPeriod('1h', '2y')).toBe('6mo');
     for (const short of ['1d', '5d', '1mo', '3mo', '6mo', 'ytd', '1y', '2y']) expect(gridPeriod('1d', short)).toBe('5y');
-    expect(['5y', '10y', 'max'].map(long => gridPeriod('1d', long))).toEqual(['5y', '10y', 'max']);
+    expect(['5y', '10y', 'max'].map((long) => gridPeriod('1d', long))).toEqual(['5y', '10y', 'max']);
   });
 
   it('gives the charts of one period one feed, so they still share a request', async () => {
     const asked = [];
-    const feeds = gridFeeds({}, { getBars: async req => { asked.push(req.period); return []; } });
+    const feeds = gridFeeds(
+      {},
+      {
+        getBars: async (req) => {
+          asked.push(req.period);
+          return [];
+        },
+      },
+    );
     const long = feeds({ id: 'a', historyPeriod: 'max' });
     expect(feeds({ id: 'b', historyPeriod: 'max' })).toBe(long);
     expect(feeds({ id: 'c' })).toBe(feeds({ id: 'd' }));
@@ -65,7 +145,12 @@ describe('grid view feed', () => {
 
   it('pages older history using explicit windows instead of downloading the initial period again', async () => {
     const asked = [];
-    const feed = gridFeed({ getBars: async req => { asked.push(req); return []; } });
+    const feed = gridFeed({
+      getBars: async (req) => {
+        asked.push(req);
+        return [];
+      },
+    });
     const before = Date.parse('2026-10-01T00:00:00Z') / 1000;
     const page = await feed.getBarsPage({ symbol: 'AAPL', exchange: '', interval: 'D', before, countBack: 200 });
     expect(asked).toHaveLength(1);
@@ -78,8 +163,18 @@ describe('grid view feed', () => {
   it('holds requests until the hand-off is applied, and drops the ones cancelled meanwhile', async () => {
     const asked = [];
     let release;
-    const ready = new Promise(resolve => { release = resolve; });
-    const feed = gridFeed({ getBars: async req => { asked.push(req.symbol); return []; } }, { ready });
+    const ready = new Promise((resolve) => {
+      release = resolve;
+    });
+    const feed = gridFeed(
+      {
+        getBars: async (req) => {
+          asked.push(req.symbol);
+          return [];
+        },
+      },
+      { ready },
+    );
     const replaced = new AbortController();
     const first = feed.getBars({ symbol: 'OLD', exchange: '', interval: '1d', signal: replaced.signal });
     const second = feed.getBars({ symbol: 'NEW', exchange: '', interval: '1d', signal: new AbortController().signal });
@@ -114,7 +209,15 @@ describe('grid view documents', () => {
     const text = takeGridHandoff(storage);
     expect(readGridFile(text).panes).toHaveLength(4);
     expect(takeGridHandoff(storage)).toBeNull();
-    const refusing = { setItem() { throw new Error('quota'); }, getItem() { throw new Error('blocked'); }, removeItem() {} };
+    const refusing = {
+      setItem() {
+        throw new Error('quota');
+      },
+      getItem() {
+        throw new Error('blocked');
+      },
+      removeItem() {},
+    };
     expect(handOffToGrid(payload(2, 2), refusing)).toBe(false);
     expect(takeGridHandoff(refusing)).toBeNull();
   });
@@ -131,7 +234,7 @@ describe('grid view documents', () => {
     for (const pane of weekly.panes) pane.interval = '1wk';
     weekly.sync.interval = true;
     expect(gridViewRefusal(weekly)).toBe('');
-    expect(readGridFile(JSON.stringify(weekly)).panes.map(pane => pane.interval)).toEqual(['1w', '1w', '1w', '1w']);
+    expect(readGridFile(JSON.stringify(weekly)).panes.map((pane) => pane.interval)).toEqual(['1w', '1w', '1w', '1w']);
     const periods = payload(2, 2);
     periods.panes[0].historyPeriod = '5y';
     expect(gridViewRefusal(periods)).toBe('');
@@ -153,7 +256,10 @@ describe('grid view documents', () => {
       { id: 'a', name: 'Tech', crosshair: true, viewport: true, symbol: true, interval: false },
       { id: 'b', name: 'Cars', crosshair: true, viewport: false, symbol: true, interval: false, chartType: true },
     ];
-    grouped.panes.forEach((pane, i) => { pane.linkGroup = i < 2 ? 'a' : 'b'; pane.symbol = i < 2 ? 'AAPL' : 'TSLA'; });
+    grouped.panes.forEach((pane, i) => {
+      pane.linkGroup = i < 2 ? 'a' : 'b';
+      pane.symbol = i < 2 ? 'AAPL' : 'TSLA';
+    });
     expect(gridViewRefusal(grouped)).toBe('');
     expect(readGridFile(JSON.stringify(grouped)).sync.groups).toHaveLength(2);
     grouped.panes[1].symbol = 'MSFT';

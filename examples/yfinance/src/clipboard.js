@@ -2,7 +2,9 @@ import { el } from './ui.js';
 import { autosave } from './persist.js';
 
 let app;
-export function initClipboard(a) { app = a; }
+export function initClipboard(a) {
+  app = a;
+}
 
 // ── drawing clipboard ──────────────────────────────────────────────────
 //
@@ -23,16 +25,17 @@ export function initClipboard(a) { app = a; }
  * write half is left alone: it runs inside the key gesture and succeeds.
  */
 export const CLIPBOARD_READ_MS = 1200;
-export const clipboardPort = (typeof navigator !== 'undefined' && navigator.clipboard)
-  ? {
-      writeText: (text) => navigator.clipboard.writeText(text),
-      readText: () => Promise.race([
-        navigator.clipboard.readText(),
-        new Promise((_, reject) => setTimeout(
-          () => reject(new Error('system clipboard read not permitted')), CLIPBOARD_READ_MS)),
-      ]),
-    }
-  : null;
+export const clipboardPort =
+  typeof navigator !== 'undefined' && navigator.clipboard
+    ? {
+        writeText: (text) => navigator.clipboard.writeText(text),
+        readText: () =>
+          Promise.race([
+            navigator.clipboard.readText(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('system clipboard read not permitted')), CLIPBOARD_READ_MS)),
+          ]),
+      }
+    : null;
 
 export const activeDraw = () => (app.focusPane === 2 && app.draw2 ? app.draw2 : app.draw);
 export const paneName = (d) => (d === app.draw2 ? 'Chart 2' : 'Chart 1');
@@ -56,23 +59,17 @@ export async function clipboardAction(action) {
   try {
     if (action === 'copy') {
       const ok = await d.copy();
-      el('status').textContent = ok
-        ? 'copied from ' + paneName(d) + clipScope(d)
-        : 'select a drawing first';
+      el('status').textContent = ok ? 'copied from ' + paneName(d) + clipScope(d) : 'select a drawing first';
       return;
     }
     if (action === 'cut') {
       const ok = await d.cut();
-      el('status').textContent = ok
-        ? 'cut from ' + paneName(d) + clipScope(d)
-        : 'select a drawing first';
+      el('status').textContent = ok ? 'cut from ' + paneName(d) + clipScope(d) : 'select a drawing first';
       if (ok && d === app.draw) autosave();
       return;
     }
     const made = await d.paste();
-    el('status').textContent = made.length
-      ? 'pasted ' + made.length + ' into ' + paneName(d) + clipScope(d)
-      : 'nothing of ours on the clipboard';
+    el('status').textContent = made.length ? 'pasted ' + made.length + ' into ' + paneName(d) + clipScope(d) : 'nothing of ours on the clipboard';
     if (made.length && d === app.draw) autosave();
   } catch (e) {
     el('status').textContent = 'clipboard: ' + (e && e.message ? e.message : e);

@@ -56,7 +56,8 @@ interface StudyPane {
 function studyPane(host: MagnetHost, paneIndex: number): StudyPane | null {
   const pane = (host.panes?.() ?? [])[paneIndex] as Partial<StudyPane> | undefined;
   return typeof pane?.scales === 'function' && typeof pane.priceToY === 'function' && typeof pane.yToPrice === 'function'
-    ? pane as StudyPane : null;
+    ? (pane as StudyPane)
+    : null;
 }
 
 /** The index of the bar at exactly `time` in time-sorted `bars`, or -1. */
@@ -94,7 +95,10 @@ function invisible(color: string | undefined): boolean {
   if (c === 'transparent') return true;
   if (/^#[0-9a-f]{4}$/.test(c)) return c[4] === '0';
   if (/^#[0-9a-f]{8}$/.test(c)) return c.endsWith('00');
-  const args = /^(?:rgb|hsl)a?\((.*)\)$/.exec(c)?.[1]!.split(/[\s,/]+/).filter(Boolean);
+  const args = /^(?:rgb|hsl)a?\((.*)\)$/
+    .exec(c)?.[1]!
+    .split(/[\s,/]+/)
+    .filter(Boolean);
   return args?.length === 4 && parseFloat(args[3]!) === 0; // the group is in every match; four args
 }
 
@@ -113,7 +117,11 @@ function plotCandidates(host: MagnetHost, pane: StudyPane, time: number): { y: n
   for (const study of studies) {
     if (!study.visible()) continue;
     let plots;
-    try { plots = getIndicator(study.indicatorId).plots; } catch { continue; }
+    try {
+      plots = getIndicator(study.indicatorId).plots;
+    } catch {
+      continue;
+    }
     const values = study.values();
     for (const plot of plots) {
       const series = study.series(plot.key);
@@ -145,7 +153,9 @@ function plotCandidates(host: MagnetHost, pane: StudyPane, time: number): { y: n
 function overlayPrices(host: MagnetHost, pricePane: number, time: number): number[] {
   const pane = studyPane(host, pricePane);
   if (pane === null) return [];
-  return plotCandidates(host, pane, time).map((c) => (c.own ? c.value : pane.yToPrice(c.y))).filter(Number.isFinite);
+  return plotCandidates(host, pane, time)
+    .map((c) => (c.own ? c.value : pane.yToPrice(c.y)))
+    .filter(Number.isFinite);
 }
 
 /**
@@ -158,10 +168,16 @@ function overlayPrices(host: MagnetHost, pricePane: number, time: number): numbe
  * (`DrawingControllerOptions.magnetIndicators`).
  */
 export function magnetPoint(
-  host: MagnetHost, point: DrawingPoint, paneIndex: number, mode: 'weak' | 'strong', pricePane: number, bar: SnapBar | null,
-  radius: MagnetRadius = {}, indicators = false,
+  host: MagnetHost,
+  point: DrawingPoint,
+  paneIndex: number,
+  mode: 'weak' | 'strong',
+  pricePane: number,
+  bar: SnapBar | null,
+  radius: MagnetRadius = {},
+  indicators = false,
 ): DrawingPoint | null {
-  const reach = mode === 'strong' ? radius.strong ?? Infinity : radius.weak ?? WEAK_MAGNET_PX;
+  const reach = mode === 'strong' ? (radius.strong ?? Infinity) : (radius.weak ?? WEAK_MAGNET_PX);
   if (bar === null) return null;
   const toY = host.priceToCoordinate;
   if (paneIndex === pricePane) {
@@ -171,7 +187,10 @@ export function magnetPoint(
       let bestD = Infinity;
       for (const v of values) {
         const d = Math.abs(v - point.price);
-        if (d < bestD) { bestD = d; best = v; }
+        if (d < bestD) {
+          bestD = d;
+          best = v;
+        }
       }
       return { time: bar.time, price: best };
     }
@@ -187,7 +206,10 @@ export function magnetPoint(
       const vy = toY.call(host, v, paneIndex);
       if (vy === null || !Number.isFinite(vy)) continue;
       const d = Math.abs(vy - y);
-      if (d <= bestD) { bestD = d; best = v; }
+      if (d <= bestD) {
+        bestD = d;
+        best = v;
+      }
     }
     return best === null ? null : { time: bar.time, price: best };
   }
@@ -198,7 +220,10 @@ export function magnetPoint(
   let bestD = reach;
   for (const c of plotCandidates(host, pane, bar.time)) {
     const d = Math.abs(c.y - y);
-    if (d <= bestD) { bestD = d; best = c; }
+    if (d <= bestD) {
+      bestD = d;
+      best = c;
+    }
   }
   if (best === null) return null;
   const price = best.own ? best.value : pane.yToPrice(best.y);

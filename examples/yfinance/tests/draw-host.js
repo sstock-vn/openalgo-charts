@@ -16,9 +16,15 @@ export function fakeChart() {
     on(event, fn) {
       if (!handlers.has(event)) handlers.set(event, []);
       handlers.get(event).push(fn);
-      return () => handlers.set(event, (handlers.get(event) || []).filter((h) => h !== fn));
+      return () =>
+        handlers.set(
+          event,
+          (handlers.get(event) || []).filter((h) => h !== fn),
+        );
     },
-    emit(event, payload) { for (const h of (handlers.get(event) || []).slice()) h(payload); },
+    emit(event, payload) {
+      for (const h of (handlers.get(event) || []).slice()) h(payload);
+    },
     listenerCount: (event) => (handlers.get(event) || []).length,
     addPrimitive() {},
     removePrimitive() {},
@@ -49,27 +55,48 @@ export function makeApp() {
   return { app, chart, draw };
 }
 
-export const line = (draw, extra = {}) => draw.add({
-  tool: 'trend-line', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 100 }, { time: T0 + 1200, price: 120 }],
-  ...extra,
-});
-export const rect = (draw, extra = {}) => draw.add({
-  tool: 'rectangle', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 100 }, { time: T0 + 1800, price: 140 }],
-  ...extra,
-});
-export const text = (draw, extra = {}) => draw.add({
-  tool: 'text', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 100 }],
-  text: { value: 'Hello' },
-  ...extra,
-});
-export const fib = (draw, extra = {}) => draw.add({
-  tool: 'fib-retracement', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 100 }, { time: T0 + 1800, price: 160 }],
-  ...extra,
-});
+export const line = (draw, extra = {}) =>
+  draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: T0 + 600, price: 100 },
+      { time: T0 + 1200, price: 120 },
+    ],
+    ...extra,
+  });
+export const rect = (draw, extra = {}) =>
+  draw.add({
+    tool: 'rectangle',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: T0 + 600, price: 100 },
+      { time: T0 + 1800, price: 140 },
+    ],
+    ...extra,
+  });
+export const text = (draw, extra = {}) =>
+  draw.add({
+    tool: 'text',
+    paneIndex: 0,
+    style: {},
+    points: [{ time: T0 + 600, price: 100 }],
+    text: { value: 'Hello' },
+    ...extra,
+  });
+export const fib = (draw, extra = {}) =>
+  draw.add({
+    tool: 'fib-retracement',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: T0 + 600, price: 100 },
+      { time: T0 + 1800, price: 160 },
+    ],
+    ...extra,
+  });
 
 /** Tell the controller the pointer is over `id`, the way the chart's hit-test does. */
 export const hover = (chart, id) => chart.emit('hover', { id: id ? 'draw:' + id : null });

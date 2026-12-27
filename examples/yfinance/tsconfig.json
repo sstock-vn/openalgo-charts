@@ -1,0 +1,7 @@
+// For `bun run test:demo`: the demo imports the built library by the absolute URL the browser uses
+// ('/dist/openalgo-charts.mjs'), which this maps onto the dist/ directory.
+{
+  "compilerOptions": {
+    "paths": { "/dist/*": ["../../dist/*"] }
+  }
+}

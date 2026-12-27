@@ -17,13 +17,17 @@ const PROBE = '/api/history?symbol=AAPL&interval=1d&period=1mo';
 let serverUp: boolean | null = null;
 
 test.beforeEach(async ({ request }) => {
-  if (serverUp === null) serverUp = await request.get(PROBE).then(response => response.ok(), () => false);
+  if (serverUp === null)
+    serverUp = await request.get(PROBE).then(
+      (response) => response.ok(),
+      () => false,
+    );
   test.skip(!serverUp, 'The reference fixture server is unavailable');
 });
 
 async function openHost(page: Page, viewport = { width: 1360, height: 900 }): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize(viewport);
   await page.goto(PAGE);
   await page.waitForFunction(() => Boolean((window as any).__oac?.app?.currentBars?.length) && !(window as any).__oac.app.loading);
@@ -31,7 +35,7 @@ async function openHost(page: Page, viewport = { width: 1360, height: 900 }): Pr
 }
 
 const app = (page: Page, read: string): Promise<unknown> =>
-  page.evaluate(expression => new Function('app', `return ${expression}`)((window as any).__oac.app), read);
+  page.evaluate((expression) => new Function('app', `return ${expression}`)((window as any).__oac.app), read);
 
 /** Load `symbol` through the page's own load path, the hidden field the toolbar writes. */
 async function chooseSymbol(page: Page, symbol: string): Promise<void> {
@@ -45,26 +49,41 @@ async function chooseSymbol(page: Page, symbol: string): Promise<void> {
 /** Hold every history request until the returned function is called, so a load stays under way. */
 async function holdHistory(page: Page): Promise<() => void> {
   let release!: () => void;
-  const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/api/history**', async route => { await held; await route.continue(); });
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/history**', async (route) => {
+    await held;
+    await route.continue();
+  });
   return release;
 }
 
 /** Load the main chart at `interval` over `period` through the page's own load path. */
 async function loadMain(page: Page, interval: string, period: string): Promise<void> {
-  await page.evaluate(async ([iv, p]) => {
-    (document.getElementById('interval') as HTMLSelectElement).value = iv;
-    (document.getElementById('period') as HTMLSelectElement).value = p;
-    await (window as any).__oac.app.load();
-  }, [interval, period]);
+  await page.evaluate(
+    async ([iv, p]) => {
+      (document.getElementById('interval') as HTMLSelectElement).value = iv;
+      (document.getElementById('period') as HTMLSelectElement).value = p;
+      await (window as any).__oac.app.load();
+    },
+    [interval, period],
+  );
 }
 
 /** Ask the open go-to panel for the date `days` back, in the chart's zone, at no particular time. */
 async function askDaysBack(page: Page, days: number): Promise<void> {
   const panel = page.locator('.oac-goto');
-  const target = await page.evaluate(back => new Intl.DateTimeFormat('en-CA', {
-    timeZone: (window as any).__oac.app.chart.timezone(), year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date(Date.now() - back * 86400_000)), days);
+  const target = await page.evaluate(
+    (back) =>
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone: (window as any).__oac.app.chart.timezone(),
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date(Date.now() - back * 86400_000)),
+    days,
+  );
   await panel.locator('input[type=date]').first().fill(target);
   await panel.locator('input[type=time]').first().fill('');
   await panel.getByRole('button', { name: 'Go', exact: true }).click();
@@ -81,8 +100,10 @@ test('sits under the chart beside the rail, and the chart stands clear of it', a
   expect(Math.abs(barBox!.y - (chartBox!.y + chartBox!.height))).toBeLessThanOrEqual(1);
   expect(Math.abs(barBox!.x - (railBox!.x + railBox!.width))).toBeLessThanOrEqual(1);
   // Only the strip takes the pointer: the layer over the stage lets the chart have it.
-  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('#chart') !== null,
-    { x: chartBox!.x + chartBox!.width / 2, y: chartBox!.y + chartBox!.height / 2 });
+  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('#chart') !== null, {
+    x: chartBox!.x + chartBox!.width / 2,
+    y: chartBox!.y + chartBox!.height / 2,
+  });
   expect(hit).toBe(true);
   await info.attach('host bottom bar', { body: await page.screenshot(), contentType: 'image/png' });
   expect(errors).toEqual([]);
@@ -104,7 +125,9 @@ test('a range loads the interval and period its sessions need, then places the l
   // spread across the plot, so the session sits whole inside a wider view
   // instead; the fixture's bars end at the current minute, so which of the two
   // happens depends on the time of day the suite runs.
-  const placed = await app(page, `(() => {
+  const placed = (await app(
+    page,
+    `(() => {
     const bars = app.chart.primaryBars(), view = app.chart.getVisibleLogicalRange();
     const ist = t => new Date((t + 19800) * 1000).toISOString().slice(0, 16);
     const last = bars.length - 1, day = ist(bars[last].time).slice(0, 10);
@@ -114,7 +137,8 @@ test('a range loads the interval and period its sessions need, then places the l
     const narrowest = app.chart.timeScale.width / app.chart.timeScale.constrainBarSpacing(Infinity);
     return { openTime: ist(bars[open].time), open, last, from: view.from, to: view.to, narrowest,
       fits: last - open + 1 >= narrowest };
-  })()`) as { openTime: string; open: number; last: number; from: number; to: number; narrowest: number; fits: boolean };
+  })()`,
+  )) as { openTime: string; open: number; last: number; from: number; to: number; narrowest: number; fits: boolean };
   expect(placed.openTime.slice(11)).toBe('09:15');
   expect(Math.ceil(placed.from)).toBeLessThanOrEqual(placed.open);
   expect(placed.to).toBeGreaterThanOrEqual(placed.last);
@@ -143,10 +167,13 @@ test('a month shows whole', async ({ page }) => {
   await expect.poll(() => app(page, 'app.bottombar.controls.range()'), { timeout: 15_000 }).toBe('1M');
   // Placed whole: the loaded history reaches back past the month's first day.
   await expect(page.locator('#status')).toHaveText(/^1M: /);
-  const month = await app(page, `(() => {
+  const month = (await app(
+    page,
+    `(() => {
     const view = app.chart.getVisibleLogicalRange(), first = app.chart.dataLayer.indexToTime(Math.ceil(view.from));
     return (app.chart.primaryBars().at(-1).time - first) / 86400;
-  })()`) as number;
+  })()`,
+  )) as number;
   expect(month).toBeGreaterThan(26);
   expect(month).toBeLessThan(32);
   expect(errors).toEqual([]);
@@ -157,8 +184,12 @@ test('a range on the history already loaded only moves the view', async ({ page 
   const errors = await openHost(page);
   expect(await app(page, 'app.req.interval + "/" + app.req.period')).toBe('1d/5y');
   const loads: string[] = [];
-  page.on('request', r => { if (r.url().includes('/api/history')) loads.push(r.url()); });
-  await page.evaluate(() => { (window as any).__opened = (window as any).__oac.app.chart; });
+  page.on('request', (r) => {
+    if (r.url().includes('/api/history')) loads.push(r.url());
+  });
+  await page.evaluate(() => {
+    (window as any).__opened = (window as any).__oac.app.chart;
+  });
   await page.locator('.host-bottombar .oac-bottombar__range[data-range="1Y"]').click();
   await expect.poll(() => app(page, 'app.bottombar.controls.range()')).toBe('1Y');
   await expect(page.locator('#status')).toHaveText(/^1Y: /);
@@ -173,10 +204,13 @@ test('a range wider than the plot keeps the latest bars in view', async ({ page 
   const errors = await openHost(page, { width: 1024, height: 768 });
   await page.locator('.host-bottombar .oac-bottombar__range[data-range="ALL"]').click();
   await expect.poll(() => app(page, 'app.bottombar.controls.range()'), { timeout: 15_000 }).toBe('ALL');
-  const placed = await app(page, `(() => {
+  const placed = (await app(
+    page,
+    `(() => {
     const bars = app.chart.primaryBars(), view = app.chart.getVisibleLogicalRange();
     return { n: bars.length, to: view.to, from: view.from };
-  })()`) as { n: number; to: number; from: number };
+  })()`,
+  )) as { n: number; to: number; from: number };
   expect(placed.from).toBeGreaterThan(0);
   expect(placed.to).toBeCloseTo(placed.n - 0.5, 3);
   await expect(page.locator('#status')).toContainText('The range is wider than the chart');
@@ -193,7 +227,11 @@ test('a zone picked on the clock moves the chart and survives the next rebuild',
   expect(await app(page, 'app.chartTimezone')).toBe('Europe/London');
   await expect(page.locator('.host-bottombar .oac-bottombar__clock')).toHaveAttribute('aria-label', 'Timezone: Europe/London');
   // A chart-type switch builds a new chart; the zone comes with it.
-  await page.evaluate(() => { const select = document.getElementById('ctype') as HTMLSelectElement; select.value = 'bar'; select.dispatchEvent(new Event('change')); });
+  await page.evaluate(() => {
+    const select = document.getElementById('ctype') as HTMLSelectElement;
+    select.value = 'bar';
+    select.dispatchEvent(new Event('change'));
+  });
   await expect.poll(() => app(page, 'app.chart.timezone()')).toBe('Europe/London');
   expect(errors).toEqual([]);
 });
@@ -206,7 +244,10 @@ test('the scale toggles act on the chart and the shading is on it', async ({ pag
   const shaded = await page.evaluate(async () => {
     const engine = await import('/dist/openalgo-charts.mjs' as string);
     const chart = (window as any).__oac.app.chart;
-    return chart.panes().flatMap((pane: { primitives(): unknown[] }) => pane.primitives()).some((p: unknown) => p instanceof engine.SessionShade);
+    return chart
+      .panes()
+      .flatMap((pane: { primitives(): unknown[] }) => pane.primitives())
+      .some((p: unknown) => p instanceof engine.SessionShade);
   });
   expect(shaded).toBe(true);
   expect(errors).toEqual([]);
@@ -214,11 +255,15 @@ test('the scale toggles act on the chart and the shading is on it', async ({ pag
 
 test('a US symbol trades in New York hours: nothing to wash in regular hours, its pre and post market in extended', async ({ page }, info) => {
   const errors = await openHost(page);
-  const phases = async (): Promise<Record<string, number>> => await app(page, `(() => {
+  const phases = async (): Promise<Record<string, number>> =>
+    (await app(
+      page,
+      `(() => {
     const calendar = app.chart.dataLayer.sessionCalendar, count = {};
     for (const bar of app.chart.primaryBars()) { const phase = calendar.phaseAt(bar.time); count[phase] = (count[phase] || 0) + 1; }
     return count;
-  })()`) as Record<string, number>;
+  })()`,
+    )) as Record<string, number>;
   await page.locator('#shellbar .pills').getByRole('button', { name: '5M', exact: true }).click();
   await expect.poll(() => app(page, 'app.req.interval + ":" + Boolean(app.loading)')).toBe('5m:false');
   expect(Object.keys(await phases())).toEqual(['regular']);
@@ -241,7 +286,11 @@ test('on a desktop the bar is the one Go to and the one clock, and the phone she
   expect(await cornerClock()).toBe(false);
   await info.attach('desktop', { body: await page.screenshot(), contentType: 'image/png' });
   // A chart-type switch builds a new chart, and that one has no corner clock either.
-  await page.evaluate(() => { const select = document.getElementById('ctype') as HTMLSelectElement; select.value = 'bar'; select.dispatchEvent(new Event('change')); });
+  await page.evaluate(() => {
+    const select = document.getElementById('ctype') as HTMLSelectElement;
+    select.value = 'bar';
+    select.dispatchEvent(new Event('change'));
+  });
   expect(await cornerClock()).toBe(false);
   // A narrow window takes the phone shell, which hides the bar: the toolbar's
   // Go to and the corner clock come back, and go again with the bar.
@@ -256,7 +305,7 @@ test('on a desktop the bar is the one Go to and the one clock, and the phone she
   expect(errors).toEqual([]);
 });
 
-test('the corner clock switch is the user\'s choice, kept beside the bar and after a reload', async ({ page }) => {
+test("the corner clock switch is the user's choice, kept beside the bar and after a reload", async ({ page }) => {
   const errors = await openHost(page);
   const cornerClock = (): Promise<unknown> => app(page, 'Boolean(app.chart.axisChromeOptions().sessionClock)');
   await page.getByRole('button', { name: 'Chart settings (or right-click the chart)', exact: true }).click();
@@ -266,7 +315,11 @@ test('the corner clock switch is the user\'s choice, kept beside the bar and aft
   await box.check();
   await page.locator('#cset-ok').click();
   expect(await cornerClock()).toBe(true);
-  await page.evaluate(() => { const select = document.getElementById('ctype') as HTMLSelectElement; select.value = 'line'; select.dispatchEvent(new Event('change')); });
+  await page.evaluate(() => {
+    const select = document.getElementById('ctype') as HTMLSelectElement;
+    select.value = 'line';
+    select.dispatchEvent(new Event('change'));
+  });
   expect(await cornerClock()).toBe(true);
   await page.reload();
   await page.waitForFunction(() => Boolean((window as any).__oac?.app?.currentBars?.length) && !(window as any).__oac.app.loading);
@@ -314,7 +367,9 @@ test('Go to opens from the bar, waits for a load under way, and answers at the b
 
 test('Go to on a chart whose history failed to load says there is none, rather than to wait', async ({ page }) => {
   const errors = await openHost(page);
-  await page.route('**/api/history**', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"not_found","message":"no such symbol"}' }));
+  await page.route('**/api/history**', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"not_found","message":"no such symbol"}' }),
+  );
   await page.evaluate(async () => {
     (document.getElementById('symbol') as HTMLInputElement).value = 'MSFT';
     await (window as any).__oac.app.load();
@@ -326,7 +381,7 @@ test('Go to on a chart whose history failed to load says there is none, rather t
   expect(errors).toEqual([]);
 });
 
-test('a Go to request that outlasts the bar answers at the toolbar\'s Go to', async ({ page }) => {
+test("a Go to request that outlasts the bar answers at the toolbar's Go to", async ({ page }) => {
   const errors = await openHost(page);
   await loadMain(page, '1h', '1mo');
   const release = await holdHistory(page);
@@ -372,10 +427,13 @@ test('a range on the second chart is dropped quietly when the split closes under
   const release = await holdHistory(page);
   await page.locator('.host-bottombar .oac-bottombar__range[data-range="5D"]').click();
   await expect.poll(() => app(page, 'Boolean(app.loading2)')).toBe(true);
-  await page.evaluate(async () => { const source = '/examples/yfinance/src/split.js'; (await import(source)).closeSplit(); });
+  await page.evaluate(async () => {
+    const source = '/examples/yfinance/src/split.js';
+    (await import(source)).closeSplit();
+  });
   release();
   // Closing aborts the load at once; what follows it settles within a few tasks.
-  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
   await expect(page.locator('#status')).not.toHaveText(/could not load/i);
   expect(await app(page, 'app.bottombar.controls.range()')).toBe(null);
   expect(errors).toEqual([]);
@@ -384,7 +442,12 @@ test('a range on the second chart is dropped quietly when the split closes under
 test('the phone shell follows the container-size rule, not every touch screen', async ({ browser }) => {
   // Four full page loads in one test: the default budget is for one.
   test.slow();
-  for (const [width, height, phone] of [[390, 844, true], [932, 430, true], [1024, 768, false], [1180, 820, false]] as const) {
+  for (const [width, height, phone] of [
+    [390, 844, true],
+    [932, 430, true],
+    [1024, 768, false],
+    [1180, 820, false],
+  ] as const) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
     const page = await context.newPage();
     await page.goto(PAGE);

@@ -21,7 +21,12 @@ import { solo } from './grid-tracks';
 import type { GridState } from './grid';
 
 /** A rectangle in CSS pixels, relative to the grid's cells area. */
-interface CaptureBox { left: number; top: number; width: number; height: number }
+interface CaptureBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
 export interface GridCapturePiece {
   /** The cell's whole box: its chart and its chrome. */
@@ -70,8 +75,13 @@ export function captureRatio(pieces: readonly GridCapturePiece[], fallback: numb
  * pixels per CSS pixel. Every placement is rounded to whole device pixels, so
  * neighbouring cells meet without a seam or an overlap.
  */
-export function composeGridCapture(doc: Document, size: { width: number; height: number }, ratio: number,
-  pieces: readonly GridCapturePiece[], colors: GridCaptureColors): HTMLCanvasElement {
+export function composeGridCapture(
+  doc: Document,
+  size: { width: number; height: number },
+  ratio: number,
+  pieces: readonly GridCapturePiece[],
+  colors: GridCaptureColors,
+): HTMLCanvasElement {
   const out = doc.createElement('canvas');
   const px = (v: number): number => Math.round(v * ratio);
   out.width = Math.max(1, px(size.width));
@@ -93,21 +103,36 @@ export function composeGridCapture(doc: Document, size: { width: number; height:
     }
     // A hidden or unmeasured chart has no image to give; its panel stays plain.
     if (piece.image === null || piece.image.width <= 1 || chart.width <= 0 || chart.height <= 0) continue;
-    g.drawImage(piece.image, px(chart.left), px(chart.top), px(chart.left + chart.width) - px(chart.left), px(chart.top + chart.height) - px(chart.top));
+    g.drawImage(
+      piece.image,
+      px(chart.left),
+      px(chart.top),
+      px(chart.left + chart.width) - px(chart.left),
+      px(chart.top + chart.height) - px(chart.top),
+    );
   }
   return out;
 }
 
 /** Why the whole grid cannot be captured now: at a compact width no chart but one can show, so the reason says so. */
-export const captureBlocked = (s: GridState): string | null => (s.cells.length < 2 || !solo(s) ? null
-  : widgetText(s.text, s.compact ? 'The grid shows one chart at a time at this width' : 'Show every chart to capture them together'));
+export const captureBlocked = (s: GridState): string | null =>
+  s.cells.length < 2 || !solo(s)
+    ? null
+    : widgetText(s.text, s.compact ? 'The grid shows one chart at a time at this width' : 'Show every chart to capture them together');
 /** A word on the active chart's toasts, where the grid's own actions are answered. */
-export const report = (s: GridState, message: string, kind: 'info' | 'error' = 'info'): void => { s.active?.widget.context.toast(message, kind); };
+export const report = (s: GridState, message: string, kind: 'info' | 'error' = 'info'): void => {
+  s.active?.widget.context.toast(message, kind);
+};
 const captureFile = (s: GridState): string => captureName('charts', s.preset ?? `${s.rows}x${s.cols}`) + '.png';
 export const downloadAll = (s: GridState): void => {
   const { text } = s;
   if (s.grid.downloadScreenshot()) report(s, widgetText(text, 'Saved a PNG of every chart'));
-  else report(s, widgetText(text, 'The image could not be saved: {error}', { error: captureBlocked(s) ?? widgetText(text, 'This runtime cannot save files') }), 'error');
+  else
+    report(
+      s,
+      widgetText(text, 'The image could not be saved: {error}', { error: captureBlocked(s) ?? widgetText(text, 'This runtime cannot save files') }),
+      'error',
+    );
 };
 export const copyAll = (s: GridState): void => {
   const canvas = s.grid.takeScreenshot();
@@ -118,9 +143,16 @@ export function captureRows(s: GridState): Array<MenuRow | string> {
   if (s.cells.length < 2) return [];
   const { text } = s;
   const blocked = captureBlocked(s);
-  return [widgetText(text, 'Every chart'),
+  return [
+    widgetText(text, 'Every chart'),
     { label: widgetText(text, 'Download PNG of every chart'), sub: blocked ?? undefined, disabled: blocked !== null, onSelect: () => downloadAll(s) },
-    { label: widgetText(text, 'Copy image of every chart'), sub: blocked ?? undefined, disabled: blocked !== null || !canCopyImage(), onSelect: () => copyAll(s) }];
+    {
+      label: widgetText(text, 'Copy image of every chart'),
+      sub: blocked ?? undefined,
+      disabled: blocked !== null || !canCopyImage(),
+      onSelect: () => copyAll(s),
+    },
+  ];
 }
 
 /** `ChartGrid.takeScreenshot`. */
@@ -130,17 +162,25 @@ export function takeGridScreenshot(s: GridState): HTMLCanvasElement | null {
   const base = s.body.getBoundingClientRect();
   const box = (el: Element | null): CaptureBox => {
     const r = el?.getBoundingClientRect();
-    return r === undefined ? { left: 0, top: 0, width: 0, height: 0 } : { left: r.left - base.left, top: r.top - base.top, width: r.width, height: r.height };
+    return r === undefined
+      ? { left: 0, top: 0, width: 0, height: 0 }
+      : { left: r.left - base.left, top: r.top - base.top, width: r.width, height: r.height };
   };
-  const pieces: GridCapturePiece[] = s.cells.map(c => ({
-    cell: box(c.element), chart: box(c.widget.root.querySelector('.oac-chart')), image: c.widget.chart.takeScreenshot(),
+  const pieces: GridCapturePiece[] = s.cells.map((c) => ({
+    cell: box(c.element),
+    chart: box(c.widget.root.querySelector('.oac-chart')),
+    image: c.widget.chart.takeScreenshot(),
     label: `${c.widget.symbol()} ${c.widget.interval()}`.trim(),
   }));
-  const fallback = (s.options as { pixelRatio?: () => number }).pixelRatio?.() ?? (doc.defaultView?.devicePixelRatio ?? 1);
+  const fallback = (s.options as { pixelRatio?: () => number }).pixelRatio?.() ?? doc.defaultView?.devicePixelRatio ?? 1;
   const tokens = widgetTokens(resolveTheme(s.theme).theme, resolveTheme(s.theme).name);
   const token = (name: string): string => tokens[TOKEN_PREFIX + name]!; // names every theme's table carries
-  return composeGridCapture(doc, { width: base.width, height: base.height }, captureRatio(pieces, fallback), pieces,
-    { gutter: token('bd-soft'), panel: token('panel'), text: token('tx'), font: WIDGET_FONT });
+  return composeGridCapture(doc, { width: base.width, height: base.height }, captureRatio(pieces, fallback), pieces, {
+    gutter: token('bd-soft'),
+    panel: token('panel'),
+    text: token('tx'),
+    font: WIDGET_FONT,
+  });
 }
 
 /** `ChartGrid.downloadScreenshot`. */

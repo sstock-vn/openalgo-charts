@@ -11,7 +11,10 @@ async function loadLib(): Promise<any> {
 function walk(seed: number, n: number, startTime: number, intervalSec: number, start = 100, vol = 1): any[] {
   let s = seed >>> 0;
   let p = start;
-  const rnd = (): number => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  const rnd = (): number => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
   const out: any[] = [];
   for (let i = 0; i < n; i++) {
     p = Math.max(1, p + (rnd() - 0.5) * 2 * vol);
@@ -21,10 +24,27 @@ function walk(seed: number, n: number, startTime: number, intervalSec: number, s
   return out;
 }
 
-interface Tab { label: string; key: string; }
+interface Tab {
+  label: string;
+  key: string;
+}
 type BuildFn = (el: HTMLElement, lib: any, tab: string) => any;
 
-function InteractiveChart({ title, tabs, build, height = 320, code, followSiteTheme = false }: { title: string; tabs?: Tab[]; build: BuildFn; height?: number; code?: string; followSiteTheme?: boolean }) {
+function InteractiveChart({
+  title,
+  tabs,
+  build,
+  height = 320,
+  code,
+  followSiteTheme = false,
+}: {
+  title: string;
+  tabs?: Tab[];
+  build: BuildFn;
+  height?: number;
+  code?: string;
+  followSiteTheme?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState(tabs?.[0]?.key ?? '');
   const [err, setErr] = useState<string | null>(null);
@@ -59,15 +79,21 @@ function InteractiveChart({ title, tabs, build, height = 320, code, followSiteTh
         const create = lib.createChart;
         const themed = {
           ...lib,
-          createChart: (host: HTMLElement, opts?: Record<string, unknown>) =>
-            create(host, { theme: dark ? lib.darkTheme : lib.lightTheme, ...opts }),
+          createChart: (host: HTMLElement, opts?: Record<string, unknown>) => create(host, { theme: dark ? lib.darkTheme : lib.lightTheme, ...opts }),
         };
         chart = build(ref.current, themed, tab);
       } catch (e: any) {
         setErr(e?.message ?? String(e));
       }
     })();
-    return () => { cancelled = true; try { chart?.destroy?.(); } catch { /* ignore */ } };
+    return () => {
+      cancelled = true;
+      try {
+        chart?.destroy?.();
+      } catch {
+        /* ignore */
+      }
+    };
   }, [tab, build, dark]);
 
   return (
@@ -83,13 +109,23 @@ function InteractiveChart({ title, tabs, build, height = 320, code, followSiteTh
       {tabs && (
         <div className="oac-tabs">
           {tabs.map((t) => (
-            <button key={t.key} className={t.key === tab ? 'oac-tab oac-tab--on' : 'oac-tab'} onClick={() => setTab(t.key)}>{t.label}</button>
+            <button key={t.key} className={t.key === tab ? 'oac-tab oac-tab--on' : 'oac-tab'} onClick={() => setTab(t.key)}>
+              {t.label}
+            </button>
           ))}
         </div>
       )}
       <div className="oac-card__chart" ref={ref} style={{ height }} />
-      {code && showCode && <pre className="oac-card__code"><code>{code}</code></pre>}
-      {err && <div className="oac-example__err" style={{ position: 'static', padding: '8px 0' }}>Demo error: {err}</div>}
+      {code && showCode && (
+        <pre className="oac-card__code">
+          <code>{code}</code>
+        </pre>
+      )}
+      {err && (
+        <div className="oac-example__err" style={{ position: 'static', padding: '8px 0' }}>
+          Demo error: {err}
+        </div>
+      )}
     </div>
   );
 }
@@ -97,19 +133,32 @@ function InteractiveChart({ title, tabs, build, height = 320, code, followSiteTh
 /* -------------------------------------------------------------------------- */
 /* Range switcher                                                             */
 const RANGES: Record<string, { n: number; iv: number }> = {
-  '1D': { n: 78, iv: 300 }, '1W': { n: 120, iv: 3600 }, '1M': { n: 160, iv: 14400 }, '1Y': { n: 300, iv: 86400 },
+  '1D': { n: 78, iv: 300 },
+  '1W': { n: 120, iv: 3600 },
+  '1M': { n: 160, iv: 14400 },
+  '1Y': { n: 300, iv: 86400 },
 };
 const buildRange: BuildFn = (el, lib, tab) => {
   const chart = lib.createChart(el);
   const cfg = RANGES[tab] ?? RANGES['1D'];
   const bars = walk(7, cfg.n, 1700000000, cfg.iv, 26, 0.12);
-  chart.addSeries('area', { style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.45)', areaBottomColor: 'rgba(79,140,255,0)' } }).setData(bars);
+  chart
+    .addSeries('area', { style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.45)', areaBottomColor: 'rgba(79,140,255,0)' } })
+    .setData(bars);
   chart.timeScale.fitContent(bars.length);
   return chart;
 };
 export const RangeSwitcherCard = () => (
-  <InteractiveChart title="Range switcher" build={buildRange}
-    tabs={[{ label: '1D', key: '1D' }, { label: '1W', key: '1W' }, { label: '1M', key: '1M' }, { label: '1Y', key: '1Y' }]} />
+  <InteractiveChart
+    title="Range switcher"
+    build={buildRange}
+    tabs={[
+      { label: '1D', key: '1D' },
+      { label: '1W', key: '1W' },
+      { label: '1M', key: '1M' },
+      { label: '1Y', key: '1Y' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -117,18 +166,34 @@ export const RangeSwitcherCard = () => (
 const buildLegend: BuildFn = (el, lib, tab) => {
   const chart = lib.createChart(el);
   const bars = walk(11, 170, 1700000000, 86400, 80, 1.1);
-  chart.addSeries('area', { style: { color: '#22c1a4', lineWidth: 2, areaTopColor: 'rgba(34,193,164,0.4)', areaBottomColor: 'rgba(34,193,164,0)' } }).setData(bars);
+  chart
+    .addSeries('area', { style: { color: '#22c1a4', lineWidth: 2, areaTopColor: 'rgba(34,193,164,0.4)', areaBottomColor: 'rgba(34,193,164,0)' } })
+    .setData(bars);
   el.style.position = 'relative';
   const legend = document.createElement('div');
   legend.className = 'oac-legend';
   el.appendChild(legend);
-  const fmt = (t: number): string => { const d = new Date(t * 1000); return d.getUTCFullYear() + ' - ' + (d.getUTCMonth() + 1) + ' - ' + d.getUTCDate(); };
+  const fmt = (t: number): string => {
+    const d = new Date(t * 1000);
+    return d.getUTCFullYear() + ' - ' + (d.getUTCMonth() + 1) + ' - ' + d.getUTCDate();
+  };
   const render = (b: any): void => {
-    if (!b) { legend.innerHTML = ''; return; }
+    if (!b) {
+      legend.innerHTML = '';
+      return;
+    }
     if (tab === '3') {
-      legend.innerHTML = '<div class="oac-legend__title">AEROSPACE</div><div class="oac-legend__big">' + b.close.toFixed(2) + '</div><div class="oac-legend__sub">' + fmt(b.time) + '</div>';
+      legend.innerHTML =
+        '<div class="oac-legend__title">AEROSPACE</div><div class="oac-legend__big">' +
+        b.close.toFixed(2) +
+        '</div><div class="oac-legend__sub">' +
+        fmt(b.time) +
+        '</div>';
     } else {
-      legend.innerHTML = '<span class="oac-legend__title">AEROSPACE</span> &nbsp; <span class="oac-legend__big" style="font-size:1.1rem">' + b.close.toFixed(2) + '</span>';
+      legend.innerHTML =
+        '<span class="oac-legend__title">AEROSPACE</span> &nbsp; <span class="oac-legend__big" style="font-size:1.1rem">' +
+        b.close.toFixed(2) +
+        '</span>';
     }
   };
   render(bars[bars.length - 1]);
@@ -137,8 +202,14 @@ const buildLegend: BuildFn = (el, lib, tab) => {
   return chart;
 };
 export const LegendCard = () => (
-  <InteractiveChart title="Legend" build={buildLegend}
-    tabs={[{ label: '1-line legend', key: '1' }, { label: '3-line legend', key: '3' }]} />
+  <InteractiveChart
+    title="Legend"
+    build={buildLegend}
+    tabs={[
+      { label: '1-line legend', key: '1' },
+      { label: '3-line legend', key: '3' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -155,15 +226,31 @@ const buildCompare: BuildFn = (el, lib, tab) => {
   for (let i = 0; i < n; i++) {
     const bars = walk(3 + i * 29, 120, 1700000000, 86400, 25 + i * 12, 1.6);
     chart.addSeries('line', { style: { color: COMPARE_COLORS[i], lineWidth: 2 } }).setData(bars);
-    html += '<div><span class="oac-dot" style="background:' + COMPARE_COLORS[i] + '"></span>Series ' + (i + 1) + ' <b>' + bars[bars.length - 1].close.toFixed(2) + '</b></div>';
+    html +=
+      '<div><span class="oac-dot" style="background:' +
+      COMPARE_COLORS[i] +
+      '"></span>Series ' +
+      (i + 1) +
+      ' <b>' +
+      bars[bars.length - 1].close.toFixed(2) +
+      '</b></div>';
   }
   legend.innerHTML = html;
   chart.timeScale.fitContent(120);
   return chart;
 };
 export const SeriesCompareCard = () => (
-  <InteractiveChart title="Series compare" build={buildCompare}
-    tabs={[{ label: '1 series', key: '1' }, { label: '2 series', key: '2' }, { label: '3 series', key: '3' }, { label: '4 series', key: '4' }, { label: '5 series', key: '5' }]} />
+  <InteractiveChart
+    title="Series compare"
+    build={buildCompare}
+    tabs={[
+      { label: '1 series', key: '1' },
+      { label: '2 series', key: '2' },
+      { label: '3 series', key: '3' },
+      { label: '4 series', key: '4' },
+      { label: '5 series', key: '5' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -174,7 +261,8 @@ const buildIndicators: BuildFn = (el, lib, tab) => {
   const price = chart.addSeries('candlestick');
   price.setData(bars);
   if (tab === 'volume') {
-    chart.addSeries('histogram', { paneIndex: 1, style: { color: '#3b5168' } })
+    chart
+      .addSeries('histogram', { paneIndex: 1, style: { color: '#3b5168' } })
       .setData(bars.map((b: any) => ({ time: b.time, value: b.volume, close: b.volume })));
   } else if (tab === 'markers') {
     const m = price.createMarkers();
@@ -189,8 +277,15 @@ const buildIndicators: BuildFn = (el, lib, tab) => {
   return chart;
 };
 export const IndicatorsCard = () => (
-  <InteractiveChart title="Indicators & markers" build={buildIndicators}
-    tabs={[{ label: 'Volume', key: 'volume' }, { label: 'Series markers', key: 'markers' }, { label: 'Moving average', key: 'ma' }]} />
+  <InteractiveChart
+    title="Indicators & markers"
+    build={buildIndicators}
+    tabs={[
+      { label: 'Volume', key: 'volume' },
+      { label: 'Series markers', key: 'markers' },
+      { label: 'Moving average', key: 'ma' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -198,7 +293,9 @@ export const IndicatorsCard = () => (
 const buildPriceScale: BuildFn = (el, lib, _tab) => {
   const chart = lib.createChart(el);
   const bars = walk(9, 160, 1700000000, 86400, 60, 1.4);
-  chart.addSeries('area', { style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.4)', areaBottomColor: 'rgba(79,140,255,0)' } }).setData(bars);
+  chart
+    .addSeries('area', { style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.4)', areaBottomColor: 'rgba(79,140,255,0)' } })
+    .setData(bars);
   const closes = bars.map((b: any) => b.close);
   const min = Math.min(...closes);
   const max = Math.max(...closes);
@@ -209,9 +306,7 @@ const buildPriceScale: BuildFn = (el, lib, _tab) => {
   chart.timeScale.fitContent(bars.length);
   return chart;
 };
-export const PriceScaleCard = () => (
-  <InteractiveChart title="Price scale" build={buildPriceScale} />
-);
+export const PriceScaleCard = () => <InteractiveChart title="Price scale" build={buildPriceScale} />;
 
 /* -------------------------------------------------------------------------- */
 /* Custom chart types (stacked area / HLC area)                               */
@@ -219,7 +314,11 @@ const buildCustomTypes: BuildFn = (el, lib, tab) => {
   const chart = lib.createChart(el);
   if (tab === 'hlc') {
     const bars = lib.generateBars(1700000000, 160, 86400);
-    chart.addSeries('hlc-area', { style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.35)', areaBottomColor: 'rgba(79,140,255,0)' } }).setData(bars);
+    chart
+      .addSeries('hlc-area', {
+        style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.35)', areaBottomColor: 'rgba(79,140,255,0)' },
+      })
+      .setData(bars);
     chart.timeScale.fitContent(bars.length);
     return chart;
   }
@@ -233,15 +332,27 @@ const buildCustomTypes: BuildFn = (el, lib, tab) => {
   const cumB = a.map((v, i) => v + b[i]);
   const cumA = a.slice();
   // draw largest first so each smaller band paints over the lower part
-  chart.addSeries('area', { style: { color: '#4f8cff', lineWidth: 1, areaTopColor: 'rgba(79,140,255,0.5)', areaBottomColor: 'rgba(79,140,255,0.5)' } }).setData(stack(cumC));
-  chart.addSeries('area', { style: { color: '#22c1a4', lineWidth: 1, areaTopColor: 'rgba(34,193,164,0.55)', areaBottomColor: 'rgba(34,193,164,0.55)' } }).setData(stack(cumB));
-  chart.addSeries('area', { style: { color: '#f5a623', lineWidth: 1, areaTopColor: 'rgba(245,166,35,0.6)', areaBottomColor: 'rgba(245,166,35,0.6)' } }).setData(stack(cumA));
+  chart
+    .addSeries('area', { style: { color: '#4f8cff', lineWidth: 1, areaTopColor: 'rgba(79,140,255,0.5)', areaBottomColor: 'rgba(79,140,255,0.5)' } })
+    .setData(stack(cumC));
+  chart
+    .addSeries('area', { style: { color: '#22c1a4', lineWidth: 1, areaTopColor: 'rgba(34,193,164,0.55)', areaBottomColor: 'rgba(34,193,164,0.55)' } })
+    .setData(stack(cumB));
+  chart
+    .addSeries('area', { style: { color: '#f5a623', lineWidth: 1, areaTopColor: 'rgba(245,166,35,0.6)', areaBottomColor: 'rgba(245,166,35,0.6)' } })
+    .setData(stack(cumA));
   chart.timeScale.fitContent(n);
   return chart;
 };
 export const CustomTypesCard = () => (
-  <InteractiveChart title="Custom chart types" build={buildCustomTypes}
-    tabs={[{ label: 'Stacked area', key: 'stacked' }, { label: 'HLC area', key: 'hlc' }]} />
+  <InteractiveChart
+    title="Custom chart types"
+    build={buildCustomTypes}
+    tabs={[
+      { label: 'Stacked area', key: 'stacked' },
+      { label: 'HLC area', key: 'hlc' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -255,13 +366,22 @@ const buildScalesFormat: BuildFn = (el, lib, tab) => {
   const fmt = PRICE_FORMATTERS[tab];
   const chart = lib.createChart(el, fmt ? { priceFormatter: fmt } : {});
   const bars = walk(5, 160, 1700000000, 86400, 120, 1.3);
-  chart.addSeries('area', { style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.4)', areaBottomColor: 'rgba(79,140,255,0)' } }).setData(bars);
+  chart
+    .addSeries('area', { style: { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.4)', areaBottomColor: 'rgba(79,140,255,0)' } })
+    .setData(bars);
   chart.timeScale.fitContent(bars.length);
   return chart;
 };
 export const ScalesFormatCard = () => (
-  <InteractiveChart title="Scales formatting" build={buildScalesFormat}
-    tabs={[{ label: 'Currency ($)', key: 'currency' }, { label: 'Rupee (Rs)', key: 'rupee' }, { label: 'Plain', key: 'plain' }]} />
+  <InteractiveChart
+    title="Scales formatting"
+    build={buildScalesFormat}
+    tabs={[
+      { label: 'Currency ($)', key: 'currency' },
+      { label: 'Rupee (Rs)', key: 'rupee' },
+      { label: 'Plain', key: 'plain' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -279,8 +399,15 @@ const buildScalesConfig: BuildFn = (el, lib, tab) => {
   return chart;
 };
 export const ScalesConfigCard = () => (
-  <InteractiveChart title="Scales config" build={buildScalesConfig}
-    tabs={[{ label: 'Grid: both', key: 'both' }, { label: 'Horizontal', key: 'horizontal' }, { label: 'None', key: 'none' }]} />
+  <InteractiveChart
+    title="Scales config"
+    build={buildScalesConfig}
+    tabs={[
+      { label: 'Grid: both', key: 'both' },
+      { label: 'Horizontal', key: 'horizontal' },
+      { label: 'None', key: 'none' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -305,7 +432,10 @@ const buildData: BuildFn = (el, lib, tab) => {
   let t = last.time;
   let seed = 99;
   let ticks = 0;
-  const rnd = (): number => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const rnd = (): number => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
   const id = setInterval(() => {
     const move = (rnd() - 0.5) * 1.6;
     if (ticks >= 5) {
@@ -320,12 +450,21 @@ const buildData: BuildFn = (el, lib, tab) => {
     s.update(last);
   }, 650);
   const origDestroy = chart.destroy.bind(chart);
-  chart.destroy = (): void => { clearInterval(id); origDestroy(); };
+  chart.destroy = (): void => {
+    clearInterval(id);
+    origDestroy();
+  };
   return chart;
 };
 export const DataCard = () => (
-  <InteractiveChart title="Data" build={buildData}
-    tabs={[{ label: 'Realtime updates', key: 'realtime' }, { label: 'Whitespaces', key: 'whitespace' }]} />
+  <InteractiveChart
+    title="Data"
+    build={buildData}
+    tabs={[
+      { label: 'Realtime updates', key: 'realtime' },
+      { label: 'Whitespaces', key: 'whitespace' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -349,7 +488,11 @@ const buildPlugins: BuildFn = (el, lib, _tab) => {
       const xx = (i: number): number => rc.timeScale.indexToX(i) * rc.dpr;
       ctx.save();
       ctx.beginPath();
-      for (let i = 0; i < ema.length; i++) { const x = xx(i), y = yy(ema[i] + offset); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      for (let i = 0; i < ema.length; i++) {
+        const x = xx(i),
+          y = yy(ema[i] + offset);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
       for (let i = ema.length - 1; i >= 0; i--) ctx.lineTo(xx(i), yy(ema[i] - offset));
       ctx.closePath();
       ctx.fillStyle = 'rgba(79,140,255,0.14)';
@@ -358,37 +501,55 @@ const buildPlugins: BuildFn = (el, lib, _tab) => {
       ctx.lineWidth = rc.dpr;
       for (const sign of [1, -1]) {
         ctx.beginPath();
-        for (let i = 0; i < ema.length; i++) { const x = xx(i), y = yy(ema[i] + sign * offset); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        for (let i = 0; i < ema.length; i++) {
+          const x = xx(i),
+            y = yy(ema[i] + sign * offset);
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
         ctx.stroke();
       }
       ctx.restore();
     },
   };
   chart.addPrimitive(band);
-  chart.addSeries('line', { style: { color: '#4f8cff', lineWidth: 2 } })
+  chart
+    .addSeries('line', { style: { color: '#4f8cff', lineWidth: 2 } })
     .setData(ema.map((v: number, i: number) => ({ time: bars[i].time, open: v, high: v, low: v, close: v })));
   // Partial price line: spans only the rightmost 35% of the plot.
-  chart.addPriceLine({ price: closes[closes.length - 1], color: '#f5a623', lineWidth: 1, dashed: false, id: 'partial', extentFromRight: 0.35, leftLabel: 'partial line' });
+  chart.addPriceLine({
+    price: closes[closes.length - 1],
+    color: '#f5a623',
+    lineWidth: 1,
+    dashed: false,
+    id: 'partial',
+    extentFromRight: 0.35,
+    leftLabel: 'partial line',
+  });
   chart.timeScale.fitContent(bars.length);
   return chart;
 };
-export const CustomPluginsCard = () => (
-  <InteractiveChart title="Custom plugins" build={buildPlugins} />
-);
+export const CustomPluginsCard = () => <InteractiveChart title="Custom plugins" build={buildPlugins} />;
 
 /* -------------------------------------------------------------------------- */
 /* Chart type switcher                                                        */
 const TYPE_BY_TAB: Record<string, string> = {
-  candles: 'candlestick', line: 'line', bars: 'bar', area: 'area', baseline: 'baseline', step: 'step',
+  candles: 'candlestick',
+  line: 'line',
+  bars: 'bar',
+  area: 'area',
+  baseline: 'baseline',
+  step: 'step',
 };
 const buildChartType: BuildFn = (el, lib, tab) => {
   const chart = lib.createChart(el);
   const bars = lib.generateBars(1700000000, 160, 86400);
   const type = TYPE_BY_TAB[tab] ?? 'candlestick';
-  const style = type === 'area'
-    ? { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.4)', areaBottomColor: 'rgba(79,140,255,0)' }
-    : (type === 'line' || type === 'step') ? { color: '#4f8cff', lineWidth: 2 }
-    : {};
+  const style =
+    type === 'area'
+      ? { color: '#4f8cff', lineWidth: 2, areaTopColor: 'rgba(79,140,255,0.4)', areaBottomColor: 'rgba(79,140,255,0)' }
+      : type === 'line' || type === 'step'
+        ? { color: '#4f8cff', lineWidth: 2 }
+        : {};
   chart.addSeries(type, { style }).setData(bars);
   chart.timeScale.fitContent(bars.length);
   return chart;
@@ -400,8 +561,19 @@ const bars = generateBars(1700000000, 160, 86400);
 chart.addSeries('candlestick').setData(bars);
 chart.timeScale.fitContent(bars.length);`;
 export const ChartTypeCard = () => (
-  <InteractiveChart title="Chart type" build={buildChartType} code={CHART_TYPE_CODE}
-    tabs={[{ label: 'Candles', key: 'candles' }, { label: 'Line', key: 'line' }, { label: 'Bars', key: 'bars' }, { label: 'Area', key: 'area' }, { label: 'Baseline', key: 'baseline' }, { label: 'Step', key: 'step' }]} />
+  <InteractiveChart
+    title="Chart type"
+    build={buildChartType}
+    code={CHART_TYPE_CODE}
+    tabs={[
+      { label: 'Candles', key: 'candles' },
+      { label: 'Line', key: 'line' },
+      { label: 'Bars', key: 'bars' },
+      { label: 'Area', key: 'area' },
+      { label: 'Baseline', key: 'baseline' },
+      { label: 'Step', key: 'step' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -409,10 +581,21 @@ export const ChartTypeCard = () => (
 const buildTheme: BuildFn = (el, lib, tab) => {
   const colorful = {
     ...lib.darkTheme,
-    background: '#0b0710', grid: '#1a1030', axisText: '#a99bd6', axisLine: '#33224d', crosshair: '#8b7bb8',
-    lineColor: '#8b5cf6', areaTopColor: 'rgba(139,92,246,0.5)', areaBottomColor: 'rgba(139,92,246,0)',
-    upColor: '#a855f7', downColor: '#f472b6', wickUpColor: '#a855f7', wickDownColor: '#f472b6',
-    lastPriceUp: '#8b5cf6', lastPriceDown: '#f472b6', lastPriceText: '#0b0710',
+    background: '#0b0710',
+    grid: '#1a1030',
+    axisText: '#a99bd6',
+    axisLine: '#33224d',
+    crosshair: '#8b7bb8',
+    lineColor: '#8b5cf6',
+    areaTopColor: 'rgba(139,92,246,0.5)',
+    areaBottomColor: 'rgba(139,92,246,0)',
+    upColor: '#a855f7',
+    downColor: '#f472b6',
+    wickUpColor: '#a855f7',
+    wickDownColor: '#f472b6',
+    lastPriceUp: '#8b5cf6',
+    lastPriceDown: '#f472b6',
+    lastPriceText: '#0b0710',
   };
   const theme = tab === 'light' ? lib.lightTheme : tab === 'colorful' ? colorful : lib.darkTheme;
   const chart = lib.createChart(el, { theme });
@@ -431,8 +614,17 @@ const colorful = { ...darkTheme, background: '#0b0710', lineColor: '#8b5cf6',
 const chart = createChart(el, { theme: colorful }); // or darkTheme / lightTheme
 chart.addSeries('area').setData(bars); // style-less area inherits theme colors`;
 export const ThemeCard = () => (
-  <InteractiveChart title="Custom theme" build={buildTheme} code={THEME_CODE} followSiteTheme
-    tabs={[{ label: 'Dark', key: 'dark' }, { label: 'Light', key: 'light' }, { label: 'Colorful', key: 'colorful' }]} />
+  <InteractiveChart
+    title="Custom theme"
+    build={buildTheme}
+    code={THEME_CODE}
+    followSiteTheme
+    tabs={[
+      { label: 'Dark', key: 'dark' },
+      { label: 'Light', key: 'light' },
+      { label: 'Colorful', key: 'colorful' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -440,7 +632,9 @@ export const ThemeCard = () => (
 const buildTooltip: BuildFn = (el, lib, tab) => {
   const chart = lib.createChart(el);
   const bars = walk(23, 160, 1551398400, 86400, 78, 0.7);
-  chart.addSeries('area', { style: { color: '#ef5350', lineWidth: 2, areaTopColor: 'rgba(239,83,80,0.35)', areaBottomColor: 'rgba(239,83,80,0)' } }).setData(bars);
+  chart
+    .addSeries('area', { style: { color: '#ef5350', lineWidth: 2, areaTopColor: 'rgba(239,83,80,0.35)', areaBottomColor: 'rgba(239,83,80,0)' } })
+    .setData(bars);
   el.style.position = 'relative';
   const tip = document.createElement('div');
   tip.style.display = 'none';
@@ -449,26 +643,48 @@ const buildTooltip: BuildFn = (el, lib, tab) => {
   dot.className = 'oac-tip-dot';
   dot.style.display = 'none';
   el.appendChild(dot);
-  const fmtDate = (t: number): string => { const d = new Date(t * 1000); return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate(); };
+  const fmtDate = (t: number): string => {
+    const d = new Date(t * 1000);
+    return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate();
+  };
   chart.subscribeCrosshairMove((e: any) => {
-    if (!e.bar || !e.point) { tip.style.display = 'none'; dot.style.display = 'none'; return; }
+    if (!e.bar || !e.point) {
+      tip.style.display = 'none';
+      dot.style.display = 'none';
+      return;
+    }
     tip.style.display = 'block';
     const y = chart.priceToCoordinate(e.bar.close, 0);
     if (tab === 'magnifier') {
       tip.className = 'oac-tip oac-tip--mag';
       tip.textContent = e.bar.close.toFixed(2);
-      tip.style.left = (e.point.x + 18) + 'px'; tip.style.top = (e.point.y - 12) + 'px';
+      tip.style.left = e.point.x + 18 + 'px';
+      tip.style.top = e.point.y - 12 + 'px';
       dot.style.display = 'none';
     } else if (tab === 'tracking') {
       tip.className = 'oac-tip oac-tip--track';
-      tip.innerHTML = '<span class="oac-tip__name">Apple Inc.</span> &nbsp; <b class="oac-tip__strong">' + e.bar.close.toFixed(2) + '</b> &nbsp; <span class="oac-tip__date">' + fmtDate(e.bar.time) + '</span>';
-      tip.style.left = Math.min(Math.max(e.point.x, 90), el.clientWidth - 90) + 'px'; tip.style.top = '10px';
+      tip.innerHTML =
+        '<span class="oac-tip__name">Apple Inc.</span> &nbsp; <b class="oac-tip__strong">' +
+        e.bar.close.toFixed(2) +
+        '</b> &nbsp; <span class="oac-tip__date">' +
+        fmtDate(e.bar.time) +
+        '</span>';
+      tip.style.left = Math.min(Math.max(e.point.x, 90), el.clientWidth - 90) + 'px';
+      tip.style.top = '10px';
       dot.style.display = 'none';
     } else {
       tip.className = 'oac-tip';
-      tip.innerHTML = '<div class="oac-tip__name">Apple Inc.</div><div class="oac-tip__val">' + e.bar.close.toFixed(2) + '</div><div class="oac-tip__date">' + fmtDate(e.bar.time) + '</div>';
-      tip.style.left = e.point.x + 'px'; tip.style.top = (y - tip.offsetHeight - 14) + 'px';
-      dot.style.left = e.point.x + 'px'; dot.style.top = y + 'px'; dot.style.display = 'block';
+      tip.innerHTML =
+        '<div class="oac-tip__name">Apple Inc.</div><div class="oac-tip__val">' +
+        e.bar.close.toFixed(2) +
+        '</div><div class="oac-tip__date">' +
+        fmtDate(e.bar.time) +
+        '</div>';
+      tip.style.left = e.point.x + 'px';
+      tip.style.top = y - tip.offsetHeight - 14 + 'px';
+      dot.style.left = e.point.x + 'px';
+      dot.style.top = y + 'px';
+      dot.style.display = 'block';
     }
   });
   chart.timeScale.fitContent(bars.length);
@@ -491,8 +707,16 @@ chart.subscribeCrosshairMove((e) => {
   tip.style.display = 'block';
 });`;
 export const DataTooltipCard = () => (
-  <InteractiveChart title="Data tooltip" build={buildTooltip} code={TOOLTIP_CODE}
-    tabs={[{ label: 'Floating tooltip', key: 'floating' }, { label: 'Tracking tooltip', key: 'tracking' }, { label: 'Magnifier tooltip', key: 'magnifier' }]} />
+  <InteractiveChart
+    title="Data tooltip"
+    build={buildTooltip}
+    code={TOOLTIP_CODE}
+    tabs={[
+      { label: 'Floating tooltip', key: 'floating' },
+      { label: 'Tracking tooltip', key: 'tracking' },
+      { label: 'Magnifier tooltip', key: 'magnifier' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -513,7 +737,8 @@ const buildEventMarkers: BuildFn = (el, lib, _tab) => {
   legend.className = 'oac-legend oac-legend--multi';
   // One element per entry: the legend is a flex column, so a loose swatch and
   // label became separate rows, each swatch sitting above its own name.
-  legend.innerHTML = '<span><span class="oac-dot" style="background:#26a69a"></span>Dividend</span><span><span class="oac-dot" style="background:#f0a020"></span>Earnings</span><span><span class="oac-dot" style="background:#4f8cff"></span>Split</span><span><span class="oac-dot" style="background:#ef5350"></span>Expiry</span>';
+  legend.innerHTML =
+    '<span><span class="oac-dot" style="background:#26a69a"></span>Dividend</span><span><span class="oac-dot" style="background:#f0a020"></span>Earnings</span><span><span class="oac-dot" style="background:#4f8cff"></span>Split</span><span><span class="oac-dot" style="background:#ef5350"></span>Expiry</span>';
   el.appendChild(legend);
   chart.timeScale.fitContent(bars.length);
   return chart;
@@ -529,9 +754,7 @@ events.setEvents([
   { time: t3, type: 'split',    label: 'S' },
   { time: t4, type: 'news',     label: 'X', color: '#ef5350' }, // expiry
 ]);`;
-export const EventMarkersCard = () => (
-  <InteractiveChart title="Event markers" build={buildEventMarkers} code={EVENTS_CODE} />
-);
+export const EventMarkersCard = () => <InteractiveChart title="Event markers" build={buildEventMarkers} code={EVENTS_CODE} />;
 
 /* -------------------------------------------------------------------------- */
 /* Positions & orders (chart.trading)                                         */
@@ -542,7 +765,14 @@ const buildPositions: BuildFn = (el, lib, tab) => {
   const last = bars[bars.length - 1].close;
   const long = tab !== 'short';
   chart.trading.setPositions([
-    { id: 'p1', side: long ? 'long' : 'short', entryPrice: last * (long ? 0.985 : 1.015), size: 1.5, pnlText: long ? '+$1,240' : '-$320', pnlPercent: long ? '+2.4%' : '-0.6%' },
+    {
+      id: 'p1',
+      side: long ? 'long' : 'short',
+      entryPrice: last * (long ? 0.985 : 1.015),
+      size: 1.5,
+      pnlText: long ? '+$1,240' : '-$320',
+      pnlPercent: long ? '+2.4%' : '-0.6%',
+    },
   ]);
   chart.trading.setOrders([
     { id: 'o1', type: 'limit', side: long ? 'buy' : 'sell', price: last * (long ? 0.95 : 1.05), size: 1 },
@@ -553,8 +783,14 @@ const buildPositions: BuildFn = (el, lib, tab) => {
   return chart;
 };
 export const PositionsCard = () => (
-  <InteractiveChart title="Positions & orders" build={buildPositions}
-    tabs={[{ label: 'Long', key: 'long' }, { label: 'Short', key: 'short' }]} />
+  <InteractiveChart
+    title="Positions & orders"
+    build={buildPositions}
+    tabs={[
+      { label: 'Long', key: 'long' },
+      { label: 'Short', key: 'short' },
+    ]}
+  />
 );
 
 /* -------------------------------------------------------------------------- */
@@ -566,7 +802,12 @@ const buildTradeMarkers: BuildFn = (el, lib, tab) => {
   const variant = tab; // chevron | bubble | count
   const idxs = [15, 28, 42, 55, 70, 85, 100];
   const trades = idxs.map((i, k) => ({
-    id: 'f' + k, side: k % 2 ? 'sell' : 'buy', price: bars[i].close, size: 1 + k, timestamp: bars[i].time * 1000, variant,
+    id: 'f' + k,
+    side: k % 2 ? 'sell' : 'buy',
+    price: bars[i].close,
+    size: 1 + k,
+    timestamp: bars[i].time * 1000,
+    variant,
   }));
   if (variant === 'count') {
     // extra fills on the same bar+side so the count aggregates
@@ -578,6 +819,13 @@ const buildTradeMarkers: BuildFn = (el, lib, tab) => {
   return chart;
 };
 export const TradeMarkersCard = () => (
-  <InteractiveChart title="Trade markers" build={buildTradeMarkers}
-    tabs={[{ label: 'Chevron', key: 'chevron' }, { label: 'Bubble', key: 'bubble' }, { label: 'Count', key: 'count' }]} />
+  <InteractiveChart
+    title="Trade markers"
+    build={buildTradeMarkers}
+    tabs={[
+      { label: 'Chevron', key: 'chevron' },
+      { label: 'Bubble', key: 'bubble' },
+      { label: 'Count', key: 'count' },
+    ]}
+  />
 );

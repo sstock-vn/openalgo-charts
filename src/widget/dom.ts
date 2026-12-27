@@ -13,7 +13,10 @@ export const esc = (s: unknown): string =>
 
 /** Create an element with a class and optional attributes. */
 export function h<K extends keyof HTMLElementTagNameMap>(
-  doc: Document, tag: K, className?: string, attrs?: Record<string, string>,
+  doc: Document,
+  tag: K,
+  className?: string,
+  attrs?: Record<string, string>,
 ): HTMLElementTagNameMap[K] {
   const el = doc.createElement(tag);
   if (className) el.className = className;
@@ -55,18 +58,26 @@ export function focusable(n: Element | null): n is HTMLElement {
   const ti = el.getAttribute('tabindex');
   if (ti !== null && Number(ti) < 0) return false;
   const tag = el.tagName;
-  const natural = tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA'
-    || (tag === 'A' && el.hasAttribute('href'));
+  const natural = tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'A' && el.hasAttribute('href'));
   if (!natural && ti === null) return false;
   for (let p: HTMLElement | null = el; p !== null; p = p.parentElement) if (p.hidden) return false;
   return true;
 }
 
-export const focusables = (root: Element): HTMLElement[] =>
-  Array.from(root.querySelectorAll('*')).filter(focusable);
+export const focusables = (root: Element): HTMLElement[] => Array.from(root.querySelectorAll('*')).filter(focusable);
 
-export interface Box { left: number; top: number; right: number; bottom: number; width: number; height: number }
-export interface Size { width: number; height: number }
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+export interface Size {
+  width: number;
+  height: number;
+}
 
 /**
  * Where a panel of `size` goes beside `anchor` without leaving `bounds`: to
@@ -131,7 +142,11 @@ export function boxIn(root: HTMLElement, el: Element): Box {
   const r = root.getBoundingClientRect();
   const b = el.getBoundingClientRect();
   return {
-    left: b.left - r.left, top: b.top - r.top, right: b.right - r.left, bottom: b.bottom - r.top,
-    width: b.width, height: b.height,
+    left: b.left - r.left,
+    top: b.top - r.top,
+    right: b.right - r.left,
+    bottom: b.bottom - r.top,
+    width: b.width,
+    height: b.height,
   };
 }

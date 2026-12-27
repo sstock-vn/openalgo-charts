@@ -194,12 +194,23 @@ export class PriceLine implements IPrimitive {
     const r = 3 * dpr;
 
     // Explicit columns confine only the axis tag; plot furniture stays put.
-    drawAxisTag(ctx, rc, y, this._opts.label ?? rc.priceScale.format(this._opts.price),
-      dragging || hovered ? shade(color, 0.12) : color, contrastText(color), boxH, false);
+    drawAxisTag(
+      ctx,
+      rc,
+      y,
+      this._opts.label ?? rc.priceScale.format(this._opts.price),
+      dragging || hovered ? shade(color, 0.12) : color,
+      contrastText(color),
+      boxH,
+      false,
+    );
 
     // segmented pill group on the line: [badge][qty][label][close]
-    const hasGroup = this._opts.badge !== undefined || this._opts.qty !== undefined ||
-      (this._opts.leftLabel !== undefined && this._opts.leftLabel !== '') || this._opts.closeButton === true;
+    const hasGroup =
+      this._opts.badge !== undefined ||
+      this._opts.qty !== undefined ||
+      (this._opts.leftLabel !== undefined && this._opts.leftLabel !== '') ||
+      this._opts.closeButton === true;
     if (hasGroup) {
       // neutral "surface" segments: opaque so the line doesn't run through text
       const transparentBg = rc.theme.background === 'transparent';
@@ -230,7 +241,12 @@ export class PriceLine implements IPrimitive {
         });
       }
       this._group = drawPillGroup(ctx, xStart + (extent === 1 ? 6 * dpr : 0), y, segments, {
-        height: boxH, padX, radius: r, gap: GAP * dpr, backplate: transparentBg ? undefined : rc.theme.background, dpr,
+        height: boxH,
+        padX,
+        radius: r,
+        gap: GAP * dpr,
+        backplate: transparentBg ? undefined : rc.theme.background,
+        dpr,
       });
     }
     ctx.restore();
@@ -248,7 +264,12 @@ export class PriceLine implements IPrimitive {
       if (this._opts.closeButton && x >= g.closeX0) {
         return { externalId: `${this._opts.id}::close`, zOrder: 'normal', distance, cursor: 'pointer' };
       }
-      return { externalId: this._opts.id, zOrder: 'normal', distance, cursor: this._opts.cursor } satisfies LooseOptional<PrimitiveHit> as PrimitiveHit;
+      return {
+        externalId: this._opts.id,
+        zOrder: 'normal',
+        distance,
+        cursor: this._opts.cursor,
+      } satisfies LooseOptional<PrimitiveHit> as PrimitiveHit;
     }
     if (distance > 4) return null;
     return { externalId: this._opts.id, zOrder: 'normal', distance, cursor: this._opts.cursor } satisfies LooseOptional<PrimitiveHit> as PrimitiveHit;

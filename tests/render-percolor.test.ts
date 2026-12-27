@@ -23,19 +23,34 @@ const pts = (vals: readonly (readonly [number, string | undefined])[]): LineDraw
     return { x: 10 + i * 10, bar };
   });
 
-const strokes = (rec: RecordingContext): (string | undefined)[] =>
-  rec.ops.filter((o) => o.type === 'stroke').map((o) => o.strokeStyle);
+const strokes = (rec: RecordingContext): (string | undefined)[] => rec.ops.filter((o) => o.type === 'stroke').map((o) => o.strokeStyle);
 
 describe('line: per-point colour runs', () => {
   it('strokes once when every point shares one colour', () => {
     const { ctx, rec } = makeCtx();
-    drawLine(ctx, pts([[1, undefined], [2, undefined], [3, undefined]]), toY, DPR, { color: '#abc' });
+    drawLine(
+      ctx,
+      pts([
+        [1, undefined],
+        [2, undefined],
+        [3, undefined],
+      ]),
+      toY,
+      DPR,
+      { color: '#abc' },
+    );
     expect(strokes(rec)).toEqual(['#abc']);
   });
 
   it('splits into one stroke per colour run, in order', () => {
     const { ctx, rec } = makeCtx();
-    const items = pts([[1, '#f00'], [2, '#f00'], [3, '#0f0'], [4, '#0f0'], [5, '#00f']]);
+    const items = pts([
+      [1, '#f00'],
+      [2, '#f00'],
+      [3, '#0f0'],
+      [4, '#0f0'],
+      [5, '#00f'],
+    ]);
     drawLine(ctx, items, toY, DPR, { color: '#abc' });
     // Segment 0->1 takes bar 1's colour (#f00), then #0f0 from bar 2, then #00f.
     expect(strokes(rec)).toEqual(['#f00', '#0f0', '#00f']);
@@ -43,7 +58,17 @@ describe('line: per-point colour runs', () => {
 
   it('restarts the next run from the shared point, so runs abut with no gap', () => {
     const { ctx, rec } = makeCtx();
-    drawLine(ctx, pts([[1, '#f00'], [2, '#f00'], [3, '#0f0']]), toY, DPR, { color: '#abc' });
+    drawLine(
+      ctx,
+      pts([
+        [1, '#f00'],
+        [2, '#f00'],
+        [3, '#0f0'],
+      ]),
+      toY,
+      DPR,
+      { color: '#abc' },
+    );
     const moves = rec.ops.filter((o) => o.type === 'moveTo').map((o) => o.args[0]);
     // Opening moveTo at x=10, then the seam re-anchors at x=20, the last point
     // of the red run and the first of the green one.
@@ -52,7 +77,17 @@ describe('line: per-point colour runs', () => {
 
   it('falls back to the series colour for a point that names none', () => {
     const { ctx, rec } = makeCtx();
-    drawLine(ctx, pts([[1, undefined], [2, '#f00'], [3, undefined]]), toY, DPR, { color: '#abc' });
+    drawLine(
+      ctx,
+      pts([
+        [1, undefined],
+        [2, '#f00'],
+        [3, undefined],
+      ]),
+      toY,
+      DPR,
+      { color: '#abc' },
+    );
     // Three points, two segments: the one arriving at the coloured bar, then
     // one arriving at a bar that names nothing and takes the series colour.
     expect(strokes(rec)).toEqual(['#f00', '#abc']);
@@ -60,16 +95,32 @@ describe('line: per-point colour runs', () => {
 
   it('colours both legs of a step with the arriving bar', () => {
     const { ctx, rec } = makeCtx();
-    drawLine(ctx, pts([[1, '#f00'], [2, '#0f0']]), toY, DPR, { color: '#abc', step: true });
+    drawLine(
+      ctx,
+      pts([
+        [1, '#f00'],
+        [2, '#0f0'],
+      ]),
+      toY,
+      DPR,
+      { color: '#abc', step: true },
+    );
     // Two legs, one run: horizontal to x=20 then vertical, both green.
     expect(strokes(rec)).toEqual(['#0f0']);
     const lines = rec.ops.filter((o) => o.type === 'lineTo').map((o) => o.args);
-    expect(lines).toEqual([[20, 99], [20, 98]]);
+    expect(lines).toEqual([
+      [20, 99],
+      [20, 98],
+    ]);
   });
 
   it('still breaks the line at a whitespace gap', () => {
     const { ctx, rec } = makeCtx();
-    const items = pts([[1, '#f00'], [NaN, undefined], [3, '#f00']]);
+    const items = pts([
+      [1, '#f00'],
+      [NaN, undefined],
+      [3, '#f00'],
+    ]);
     drawLine(ctx, items, toY, DPR, { color: '#abc' });
     const moves = rec.ops.filter((o) => o.type === 'moveTo').map((o) => o.args[0]);
     expect(moves).toEqual([10, 30]);
@@ -77,7 +128,16 @@ describe('line: per-point colour runs', () => {
 
   it('colours markers by their own bar', () => {
     const { ctx, rec } = makeCtx();
-    drawLine(ctx, pts([[1, '#f00'], [2, undefined]]), toY, DPR, { color: '#abc', markersOnly: true });
+    drawLine(
+      ctx,
+      pts([
+        [1, '#f00'],
+        [2, undefined],
+      ]),
+      toY,
+      DPR,
+      { color: '#abc', markersOnly: true },
+    );
     expect(rec.ops.filter((o) => o.type === 'fill').map((o) => o.fillStyle)).toEqual(['#f00', '#abc']);
   });
 });
@@ -85,22 +145,46 @@ describe('line: per-point colour runs', () => {
 describe('area', () => {
   it('carries lineStyle to its outline', () => {
     const { ctx, rec } = makeCtx();
-    drawArea(ctx, pts([[1, undefined], [2, undefined]]), toY, DPR, 100, { color: '#abc', lineStyle: 'dashed' });
+    drawArea(
+      ctx,
+      pts([
+        [1, undefined],
+        [2, undefined],
+      ]),
+      toY,
+      DPR,
+      100,
+      { color: '#abc', lineStyle: 'dashed' },
+    );
     expect(rec.ops.some((o) => o.type === 'setLineDash' && o.args.length === 2)).toBe(true);
   });
 
   it('splits its outline on a per-bar colour', () => {
     const { ctx, rec } = makeCtx();
-    drawArea(ctx, pts([[1, '#f00'], [2, '#0f0']]), toY, DPR, 100, { color: '#abc' });
+    drawArea(
+      ctx,
+      pts([
+        [1, '#f00'],
+        [2, '#0f0'],
+      ]),
+      toY,
+      DPR,
+      100,
+      { color: '#abc' },
+    );
     expect(strokes(rec)).toEqual(['#0f0']);
   });
 });
 
 const cs: CandleStyle = {
-  upColor: '#u1', downColor: '#d1',
-  borderUpColor: '#u2', borderDownColor: '#d2',
-  wickUpColor: '#u3', wickDownColor: '#d3',
-  borderVisible: true, wickVisible: true,
+  upColor: '#u1',
+  downColor: '#d1',
+  borderUpColor: '#u2',
+  borderDownColor: '#d2',
+  wickUpColor: '#u3',
+  wickDownColor: '#d3',
+  borderVisible: true,
+  wickVisible: true,
 };
 const BS = 8;
 const WICK_W = 1;
@@ -150,8 +234,7 @@ describe('columns', () => {
     if (color !== undefined) b.color = color;
     return { x: 10, bar: b };
   };
-  const fills = (rec: RecordingContext): (string | undefined)[] =>
-    rec.ops.filter((o) => o.type === 'fillRect').map((o) => o.fillStyle);
+  const fills = (rec: RecordingContext): (string | undefined)[] => rec.ops.filter((o) => o.type === 'fillRect').map((o) => o.fillStyle);
 
   it('reads style.color', () => {
     const { ctx, rec } = makeCtx();

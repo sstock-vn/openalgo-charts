@@ -4,7 +4,9 @@ import type { Bar } from '@sstock/charts';
 /** Partial results have unavailable anchor history, missing volume or unusable prices. */
 export type AnalysisStatus = 'ready' | 'partial' | 'missing-volume' | 'zero-volume' | 'empty' | 'invalid-data';
 export type AnchoredVwapSource = 'hlc3' | 'close' | 'hl2' | 'ohlc4';
-export interface AnchoredVwapOptions { source?: AnchoredVwapSource }
+export interface AnchoredVwapOptions {
+  source?: AnchoredVwapSource;
+}
 export interface AnchoredVwapPoint {
   time: number;
   value: number;
@@ -27,7 +29,12 @@ export interface FixedRangeVolumeProfileOptions {
   /** Percentage of volume in the contiguous area around the POC, 1..100. Default 70. */
   valueArea?: number;
 }
-export interface AnalysisProfileRow { low: number; high: number; volume: number; valueArea: boolean }
+export interface AnalysisProfileRow {
+  low: number;
+  high: number;
+  volume: number;
+  valueArea: boolean;
+}
 export interface FixedRangeVolumeProfileResult {
   status: AnalysisStatus;
   /** The requested range begins before the earliest supplied bar. */
@@ -52,10 +59,12 @@ export function analysisNumber(value: unknown, fallback: number, min: number, ma
  * loaded history around it.
  */
 export function timeBound(bars: readonly { time: number }[], time: number, upper = false): number {
-  let lo = 0, hi = bars.length;
+  let lo = 0,
+    hi = bars.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (upper ? bars[mid]!.time <= time : bars[mid]!.time < time) lo = mid + 1; // mid < hi <= length
+    if (upper ? bars[mid]!.time <= time : bars[mid]!.time < time)
+      lo = mid + 1; // mid < hi <= length
     else hi = mid;
   }
   return lo;
@@ -68,10 +77,14 @@ function status(count: number, weighted: boolean, missing: number, invalid: numb
 }
 function sourcePrice(bar: Bar, source: AnchoredVwapSource): number {
   switch (source) {
-    case 'close': return bar.close;
-    case 'hl2': return bar.low / 2 + bar.high / 2;
-    case 'ohlc4': return bar.open / 4 + bar.high / 4 + bar.low / 4 + bar.close / 4;
-    default: return bar.high / 3 + bar.low / 3 + bar.close / 3;
+    case 'close':
+      return bar.close;
+    case 'hl2':
+      return bar.low / 2 + bar.high / 2;
+    case 'ohlc4':
+      return bar.open / 4 + bar.high / 4 + bar.low / 4 + bar.close / 4;
+    default:
+      return bar.high / 3 + bar.low / 3 + bar.close / 3;
   }
 }
 
@@ -80,36 +93,51 @@ function sourcePrice(bar: Bar, source: AnchoredVwapSource): number {
  * Missing volume is omitted and reported; zero volume adds no statistical weight.
  * Recompute on each call so mutations of the forming candle are always visible.
  */
-export function anchoredVwapAnalysis(
-  bars: readonly Bar[], anchorTime: number, options: AnchoredVwapOptions = {},
-): AnchoredVwapResult {
+export function anchoredVwapAnalysis(bars: readonly Bar[], anchorTime: number, options: AnchoredVwapOptions = {}): AnchoredVwapResult {
   const result: AnchoredVwapResult = { status: 'empty', historyPartial: false, points: [], missingVolumeBars: 0, invalidPriceBars: 0 };
   if (!Number.isFinite(anchorTime)) return result;
   result.historyPartial = bars.length > 0 && anchorTime < bars[0]!.time;
   const start = timeBound(bars, anchorTime);
-  let weight = 0, scale = 0, origin = 0, mean = 0, m2 = 0, gap = false;
+  let weight = 0,
+    scale = 0,
+    origin = 0,
+    mean = 0,
+    m2 = 0,
+    gap = false;
   for (let i = start; i < bars.length; i++) {
-    const bar = bars[i]!, volume = bar.volume; // i is in range
+    const bar = bars[i]!,
+      volume = bar.volume; // i is in range
     if (volume === undefined || !Number.isFinite(volume) || volume < 0) {
-      result.missingVolumeBars++; gap = true; continue;
+      result.missingVolumeBars++;
+      gap = true;
+      continue;
     }
     const price = sourcePrice(bar, options.source ?? 'hlc3');
-    if (!Number.isFinite(price)) { result.invalidPriceBars++; gap = true; continue; }
+    if (!Number.isFinite(price)) {
+      result.invalidPriceBars++;
+      gap = true;
+      continue;
+    }
     if (volume > 0) {
       if (weight === 0) origin = price;
       // Scale weights before multiplication, and center prices before Welford's
       // update. Large prices and volumes need not destroy a small price variance.
       if (volume > scale) {
         const ratio = scale / volume;
-        weight *= ratio; m2 *= ratio; scale = volume;
+        weight *= ratio;
+        m2 *= ratio;
+        scale = volume;
       }
-      const w = volume / scale, next = weight + w, delta = (price - origin) - mean;
+      const w = volume / scale,
+        next = weight + w,
+        delta = price - origin - mean;
       mean += delta * (w / next);
-      m2 += w * delta * ((price - origin) - mean);
+      m2 += w * delta * (price - origin - mean);
       weight = next;
     }
     if (weight > 0) {
-      const value = origin + mean, deviation = Math.sqrt(Math.max(0, m2 / weight));
+      const value = origin + mean,
+        deviation = Math.sqrt(Math.max(0, m2 / weight));
       if (!Number.isFinite(value) || !Number.isFinite(deviation)) {
         return { ...result, status: 'invalid-data', points: [] };
       }
@@ -128,24 +156,47 @@ export function anchoredVwapAnalysis(
  * lookup is bounded by 200 edges: O(bars log(rows) + rows).
  */
 export function fixedRangeVolumeProfileAnalysis(
-  bars: readonly Bar[], fromTime: number, toTime: number, options: FixedRangeVolumeProfileOptions = {},
+  bars: readonly Bar[],
+  fromTime: number,
+  toTime: number,
+  options: FixedRangeVolumeProfileOptions = {},
 ): FixedRangeVolumeProfileResult {
   const result: FixedRangeVolumeProfileResult = {
-    status: 'empty', historyPartial: false, rows: [], totalVolume: 0, poc: null, valueAreaLow: null, valueAreaHigh: null,
-    missingVolumeBars: 0, invalidPriceBars: 0,
+    status: 'empty',
+    historyPartial: false,
+    rows: [],
+    totalVolume: 0,
+    poc: null,
+    valueAreaLow: null,
+    valueAreaHigh: null,
+    missingVolumeBars: 0,
+    invalidPriceBars: 0,
   };
   if (!Number.isFinite(fromTime) || !Number.isFinite(toTime)) return result;
   result.historyPartial = bars.length > 0 && Math.min(fromTime, toTime) < bars[0]!.time;
-  const start = timeBound(bars, Math.min(fromTime, toTime)), end = timeBound(bars, Math.max(fromTime, toTime), true);
-  let low = Infinity, high = -Infinity, compensation = 0;
+  const start = timeBound(bars, Math.min(fromTime, toTime)),
+    end = timeBound(bars, Math.max(fromTime, toTime), true);
+  let low = Infinity,
+    high = -Infinity,
+    compensation = 0;
   for (let i = start; i < end; i++) {
-    const bar = bars[i]!, volume = bar.volume; // end <= length
-    if (volume === undefined || !Number.isFinite(volume) || volume < 0) { result.missingVolumeBars++; continue; }
-    const lo = bar.low, hi = bar.high;
-    if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi < lo) { result.invalidPriceBars++; continue; }
-    low = Math.min(low, lo); high = Math.max(high, hi);
-    const corrected = volume - compensation, total = result.totalVolume + corrected;
-    compensation = (total - result.totalVolume) - corrected;
+    const bar = bars[i]!,
+      volume = bar.volume; // end <= length
+    if (volume === undefined || !Number.isFinite(volume) || volume < 0) {
+      result.missingVolumeBars++;
+      continue;
+    }
+    const lo = bar.low,
+      hi = bar.high;
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi < lo) {
+      result.invalidPriceBars++;
+      continue;
+    }
+    low = Math.min(low, lo);
+    high = Math.max(high, hi);
+    const corrected = volume - compensation,
+      total = result.totalVolume + corrected;
+    compensation = total - result.totalVolume - corrected;
     result.totalVolume = total;
   }
   result.status = status(end - start, result.totalVolume > 0, result.missingVolumeBars, result.invalidPriceBars, result.historyPartial);
@@ -160,14 +211,17 @@ export function fixedRangeVolumeProfileAnalysis(
     if (edge > boundaries[boundaries.length - 1]! && edge < high) boundaries.push(edge); // never empty
   }
   boundaries.push(high);
-  const count = boundaries.length - 1, step = (high - low) / count;
+  const count = boundaries.length - 1,
+    step = (high - low) / count;
   // Rows are 0..count-1 and their edges 0..count, and every index below is one
   // of them: a row found by `index`, a loop bound, or a step toward the peak's
   // neighbours that the loop condition allows.
   const edges = (i: number): number => boundaries[i]!;
-  const volumes = new Float64Array(count), changes = new Float64Array(count + 1);
+  const volumes = new Float64Array(count),
+    changes = new Float64Array(count + 1);
   const index = (price: number): number => {
-    let lo = 0, hi = count;
+    let lo = 0,
+      hi = count;
     while (lo < hi) {
       const mid = (lo + hi + 1) >>> 1;
       if (boundaries[mid]! <= price) lo = mid;
@@ -176,22 +230,31 @@ export function fixedRangeVolumeProfileAnalysis(
     return Math.min(count - 1, lo);
   };
   for (let i = start; i < end; i++) {
-    const bar = bars[i]!, v = bar.volume, lo = bar.low, hi = bar.high;
+    const bar = bars[i]!,
+      v = bar.volume,
+      lo = bar.low,
+      hi = bar.high;
     if (v === undefined || !Number.isFinite(v) || v <= 0 || !Number.isFinite(lo) || !Number.isFinite(hi) || hi < lo) continue;
     // Normalized weights avoid overflowing an interior-row density when the
     // total volume is finite but prices have very narrow representable ranges.
     const weight = v / result.totalVolume;
-    const first = index(lo), last = index(hi);
-    if (first === last) { volumes[first]! += weight; continue; }
+    const first = index(lo),
+      last = index(hi);
+    if (first === last) {
+      volumes[first]! += weight;
+      continue;
+    }
     const span = hi - lo;
     volumes[first]! += weight * ((edges(first + 1) - lo) / span);
     volumes[last]! += weight * ((hi - edges(last)) / span);
     if (last > first + 1) {
       const interior = weight * (step / span);
-      changes[first + 1]! += interior; changes[last]! -= interior;
+      changes[first + 1]! += interior;
+      changes[last]! -= interior;
     }
   }
-  let running = 0, peak = 0;
+  let running = 0,
+    peak = 0;
   for (let i = 0; i < count; i++) {
     running += changes[i]!;
     const interior = count === 1 ? 0 : running * ((edges(i + 1) - edges(i)) / step);
@@ -199,15 +262,19 @@ export function fixedRangeVolumeProfileAnalysis(
     if (volumes[i]! > volumes[peak]!) peak = i;
     result.rows.push({ low: edges(i), high: edges(i + 1), volume: volumes[i]!, valueArea: false });
   }
-  let left = peak, right = peak, area = volumes[peak]!;
+  let left = peak,
+    right = peak,
+    area = volumes[peak]!;
   const target = result.totalVolume * (analysisNumber(options.valueArea, 70, 1, 100) / 100);
   while (area < target && (left > 0 || right < count - 1)) {
-    const below = left > 0 ? volumes[left - 1]! : -1, above = right < count - 1 ? volumes[right + 1]! : -1;
+    const below = left > 0 ? volumes[left - 1]! : -1,
+      above = right < count - 1 ? volumes[right + 1]! : -1;
     if (below >= above) area += volumes[--left]!;
     else area += volumes[++right]!;
   }
   for (let i = left; i <= right; i++) result.rows[i]!.valueArea = true;
   result.poc = edges(peak) / 2 + edges(peak + 1) / 2;
-  result.valueAreaLow = edges(left); result.valueAreaHigh = edges(right + 1);
+  result.valueAreaLow = edges(left);
+  result.valueAreaHigh = edges(right + 1);
   return result;
 }

@@ -27,7 +27,7 @@
  * run time, the interval and indicator lookups (`tryResolveInterval`,
  * `getIndicator`, `plotStyleKeys`), it imports from the package entry rather
  * than a deep path, because those registries live in the base bundle and a
- * deep import would inline a second, empty copy of them; see rollup.config.js.
+ * deep import would inline a second, empty copy of them; see scripts/build.mjs.
  */
 import { registerBuiltinDrawingTools } from './tools';
 
@@ -36,19 +36,33 @@ export const DRAW_TIER = 'draw' as const;
 export { ANCHORED_VWAP, FIXED_RANGE_VOLUME_PROFILE } from './analysis-tools';
 export { anchoredVwapAnalysis, fixedRangeVolumeProfileAnalysis } from './analysis';
 export type {
-  AnalysisStatus, AnchoredVwapSource, AnchoredVwapOptions, AnchoredVwapPoint, AnchoredVwapResult,
-  FixedRangeVolumeProfileOptions, AnalysisProfileRow, FixedRangeVolumeProfileResult,
+  AnalysisStatus,
+  AnchoredVwapSource,
+  AnchoredVwapOptions,
+  AnchoredVwapPoint,
+  AnchoredVwapResult,
+  FixedRangeVolumeProfileOptions,
+  AnalysisProfileRow,
+  FixedRangeVolumeProfileResult,
 } from './analysis';
 export { DrawingLinkGroup, createDrawingLinkGroup } from './drawing-link';
 export type { DrawingLinkContext, DrawingLinkContextSource, DrawingLinkOptions, DrawingLinkChart } from './drawing-link';
 // Drawings per instrument. DOM-free: the store is the host's, localStorage
 // only when the host hands it over.
 export {
-  InstrumentDrawings, createInstrumentDrawings, instrumentDrawingsKey, memoryDrawingStore, webStorageDrawingStore,
+  InstrumentDrawings,
+  createInstrumentDrawings,
+  instrumentDrawingsKey,
+  memoryDrawingStore,
+  webStorageDrawingStore,
   migrateUnscopedDrawings,
 } from './instrument-drawings';
 export type {
-  DrawingInstrument, DrawingDocumentStore, DrawingTextStorage, InstrumentDrawingsChart, InstrumentDrawingsError,
+  DrawingInstrument,
+  DrawingDocumentStore,
+  DrawingTextStorage,
+  InstrumentDrawingsChart,
+  InstrumentDrawingsError,
   InstrumentDrawingsOptions,
 } from './instrument-drawings';
 
@@ -67,30 +81,61 @@ export {
 export {
   registerBuiltinDrawingTools,
   BUILTIN_DRAWING_TOOLS,
-  TREND_LINE, RAY, EXTENDED_LINE, ARROW,
-  HORIZONTAL_LINE, HORIZONTAL_RAY, VERTICAL_LINE, CROSS_LINE,
-  RECTANGLE, ELLIPSE, PARALLEL_CHANNEL,
+  TREND_LINE,
+  RAY,
+  EXTENDED_LINE,
+  ARROW,
+  HORIZONTAL_LINE,
+  HORIZONTAL_RAY,
+  VERTICAL_LINE,
+  CROSS_LINE,
+  RECTANGLE,
+  ELLIPSE,
+  PARALLEL_CHANNEL,
   PATH,
   // The 2.0 additions: shape, freehand and cycle families.
-  CIRCLE, TRIANGLE, POLYLINE, ARC, CURVE, ROTATED_RECTANGLE, DOUBLE_CURVE,
-  HIGHLIGHTER, BRUSH,
-  CYCLIC_LINES, TIME_CYCLES, SINE_LINE,
+  CIRCLE,
+  TRIANGLE,
+  POLYLINE,
+  ARC,
+  CURVE,
+  ROTATED_RECTANGLE,
+  DOUBLE_CURVE,
+  HIGHLIGHTER,
+  BRUSH,
+  CYCLIC_LINES,
+  TIME_CYCLES,
+  SINE_LINE,
 } from './tools';
+export { FIB_RETRACEMENT, FIB_EXTENSION, FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX } from './fib-tools';
 export {
-  FIB_RETRACEMENT, FIB_EXTENSION,
-  FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX,
-} from './fib-tools';
-export {
-  LONG_POSITION, SHORT_POSITION, MEASURE, FORECAST, PRICE_RANGE, DATE_RANGE, createMeasureTool, createPositionTool,
+  LONG_POSITION,
+  SHORT_POSITION,
+  MEASURE,
+  FORECAST,
+  PRICE_RANGE,
+  DATE_RANGE,
+  createMeasureTool,
+  createPositionTool,
   type PositionToolOptions,
 } from './measure-tools';
 export type { MeasureFacts, MeasureToolOptions } from './measure-tools';
 export {
   TEXT,
   // Annotations: the marks whose job is a human sentence on the chart.
-  NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE, TABLE,
-  ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT,
-  PRICE_LABEL, CALLOUT, FLAG_MARK,
+  NOTE,
+  BALLOON,
+  COMMENT,
+  SIGNPOST,
+  PRICE_NOTE,
+  TABLE,
+  ARROW_UP,
+  ARROW_DOWN,
+  ARROW_LEFT,
+  ARROW_RIGHT,
+  PRICE_LABEL,
+  CALLOUT,
+  FLAG_MARK,
 } from './annotation-tools';
 
 // Per-tool settings schema. Pure and DOM-free: a host renders its own dialog
@@ -98,36 +143,94 @@ export {
 // `applyDrawingSettings`, which coerces form strings and drops anything the
 // schema does not declare.
 export {
-  composeSettings, readDrawingSetting, readDrawingSettings, coerceSettingValue, applyDrawingSettings,
-  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, LEVEL_FIELDS, TEXT_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, PLATE_TEXT_FIELDS, LINE_TEXT_FIELDS,
-  COLOR_FIELD, LINE_WIDTH_FIELD, LINE_STYLE_FIELD, SHOW_LABELS_FIELD, TEXT_VALUE_FIELD, SPACE_FIELD, INTERVAL_FIELDS,
-  LINE_STYLE_OPTIONS, ALIGN_OPTIONS, VALIGN_OPTIONS, TEXT_POSITION_OPTIONS, FONT_OPTIONS, SPACE_OPTIONS,
-  type FieldKind, type FieldGroup, type SettingsField, type SettingsSchema,
+  composeSettings,
+  readDrawingSetting,
+  readDrawingSettings,
+  coerceSettingValue,
+  applyDrawingSettings,
+  LINE_FIELDS,
+  FILL_FIELDS,
+  EXTEND_FIELDS,
+  LEVEL_FIELDS,
+  TEXT_FIELDS,
+  FONT_FIELDS,
+  SHAPE_TEXT_FIELDS,
+  PLATE_TEXT_FIELDS,
+  LINE_TEXT_FIELDS,
+  COLOR_FIELD,
+  LINE_WIDTH_FIELD,
+  LINE_STYLE_FIELD,
+  SHOW_LABELS_FIELD,
+  TEXT_VALUE_FIELD,
+  SPACE_FIELD,
+  INTERVAL_FIELDS,
+  LINE_STYLE_OPTIONS,
+  ALIGN_OPTIONS,
+  VALIGN_OPTIONS,
+  TEXT_POSITION_OPTIONS,
+  FONT_OPTIONS,
+  SPACE_OPTIONS,
+  type FieldKind,
+  type FieldGroup,
+  type SettingsField,
+  type SettingsSchema,
 } from './schema';
 
 // Level ladders shared by the fib and gann family, and the colour convention a
 // host wants when it builds a level editor of its own.
 export {
-  levelColor, cycleColor, formatRatio, gannLabel, cloneLevels,
-  LEVEL_NEUTRAL, CYCLE_PALETTE, DEFAULT_FIB, DEFAULT_FIB_FAN, DEFAULT_GANN_BOX, DEFAULT_GANN_FAN, DEFAULT_FIB_TIME_ZONE,
+  levelColor,
+  cycleColor,
+  formatRatio,
+  gannLabel,
+  cloneLevels,
+  LEVEL_NEUTRAL,
+  CYCLE_PALETTE,
+  DEFAULT_FIB,
+  DEFAULT_FIB_FAN,
+  DEFAULT_GANN_BOX,
+  DEFAULT_GANN_FAN,
+  DEFAULT_FIB_TIME_ZONE,
 } from './levels';
 
 // Glyphs. Path data for both grids lives in icons.ts; icon-svg.ts derives
 // inline markup, a sprite and a CSS cursor from it, so every surface that
 // shows a tool reads from one source.
 export {
-  DRAWING_TOOL_ICONS, drawingToolIcon, drawingToolIconIds,
-  DRAWING_TOOL_ACCENTS, drawingToolAccent,
-  ICON_VIEWBOX, ICON_SIZE, ICON_STROKE, ICON_ATTRS,
-  CHROME_ICONS, CHROME_ICON_FILLED, chromeIcon, chromeIconIds,
-  CHROME_ICON_ACCENTS, chromeIconAccent,
-  CHROME_ICON_VIEWBOX, CHROME_ICON_SIZE, CHROME_ICON_STROKE, CHROME_ICON_ATTRS,
-  chartTypeIcon, layoutIconPath,
-  type IconAttrs, type LayoutIconSlot,
+  DRAWING_TOOL_ICONS,
+  drawingToolIcon,
+  drawingToolIconIds,
+  DRAWING_TOOL_ACCENTS,
+  drawingToolAccent,
+  ICON_VIEWBOX,
+  ICON_SIZE,
+  ICON_STROKE,
+  ICON_ATTRS,
+  CHROME_ICONS,
+  CHROME_ICON_FILLED,
+  chromeIcon,
+  chromeIconIds,
+  CHROME_ICON_ACCENTS,
+  chromeIconAccent,
+  CHROME_ICON_VIEWBOX,
+  CHROME_ICON_SIZE,
+  CHROME_ICON_STROKE,
+  CHROME_ICON_ATTRS,
+  chartTypeIcon,
+  layoutIconPath,
+  type IconAttrs,
+  type LayoutIconSlot,
 } from './icons';
 export {
-  iconSvg, chromeIconSvg, iconSprite, iconUse, toolCursor, chromeCursor, ICON_SYMBOL_PREFIX,
-  type IconSvgOptions, type ToolCursorOptions,
+  iconSvg,
+  chromeIconSvg,
+  iconSprite,
+  iconUse,
+  toolCursor,
+  chromeCursor,
+  ICON_SYMBOL_PREFIX,
+  type IconSvgOptions,
+  type ToolCursorOptions,
 } from './icon-svg';
 
 export { DrawingLayer, sortByZIndex, type DrawingLayerOrder, type DrawingPointerKind } from './layer';
@@ -143,14 +246,7 @@ export {
 } from './controller';
 
 // Keyboard editing. Pure: the host owns the listener and asks what a key means.
-export {
-  keyToDrawingAction,
-  NUDGE_STEP_PX,
-  NUDGE_STEP_SHIFT_PX,
-  type DrawingKeyAction,
-  type DrawingKeyEvent,
-  type DrawingKeyContext,
-} from './keys';
+export { keyToDrawingAction, NUDGE_STEP_PX, NUDGE_STEP_SHIFT_PX, type DrawingKeyAction, type DrawingKeyEvent, type DrawingKeyContext } from './keys';
 
 // Clipboard transfer. `DrawingControllerOptions.clipboard` is typed as
 // `ClipboardPort` and `DrawingController.clipboard()` returns a
@@ -184,9 +280,7 @@ export { DRAWING_STATE_VERSION } from './types';
 export { drawingShownOnInterval } from './intervals';
 // Visibility per interval unit (document version 4): the chart interval as a unit and a count, the
 // presets of the Visibility submenu, and a version 3 range read as units for the Visibility tab.
-export {
-  INTERVAL_UNITS, INTERVAL_UNIT_BOUNDS, intervalUnitOf, rangeToUnits, visibilityPreset, type VisibilityPreset,
-} from './interval-units';
+export { INTERVAL_UNITS, INTERVAL_UNIT_BOUNDS, intervalUnitOf, rangeToUnits, visibilityPreset, type VisibilityPreset } from './interval-units';
 export type {
   Drawing,
   DrawingInput,
@@ -237,9 +331,7 @@ export type { DrawingChartHost } from './controller';
 // The tier's payloads on the chart bus. './events' adds the `draw:*` and
 // `drawing:*` names to the base's `ChartEventMap` by declaration merging, so
 // importing the tier types `chart.on('draw:add', ...)`. It holds types alone.
-export type {
-  DrawingEvent, DrawingListEvent, DrawingIdsEvent, DrawingIdEvent, DrawingToolEvent, DrawingModeEvent,
-} from './controller-types';
+export type { DrawingEvent, DrawingListEvent, DrawingIdsEvent, DrawingIdEvent, DrawingToolEvent, DrawingModeEvent } from './controller-types';
 import './events';
 
 // Where a study's price input is picked and anchored. The controller draws a
@@ -250,10 +342,7 @@ export type { StudyInputTarget, InputAnchorStep } from './input-anchors';
 
 export type { ShortcutEvent } from './registry';
 
-export {
-  distToSegment, distToLine, distToPolyline,
-  distToRect, distToEllipse, rectOf, boundsOf, extendSegment,
-} from './geometry';
+export { distToSegment, distToLine, distToPolyline, distToRect, distToEllipse, rectOf, boundsOf, extendSegment } from './geometry';
 
 // Freehand stroke geometry. Pure and DOM-free: a host or a custom tool that
 // captures its own pointer trail can thin, smooth and weight it the way the

@@ -25,19 +25,39 @@ beforeAll(() => {
   g.window ??= {};
 });
 
-interface Rig { chart: Chart; el: FakeElement; draw: DrawingController; objects: ChartObjects }
+interface Rig {
+  chart: Chart;
+  el: FakeElement;
+  draw: DrawingController;
+  objects: ChartObjects;
+}
 const rigs: Rig[] = [];
 function rig(): Rig {
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false, animZoom: false,
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    animZoom: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
   });
   chart.applySize(800, 600);
-  chart.addSeries('candlestick').setData(Array.from({ length: 80 }, (_, i) => ({
-    time: T0 + i * 60, open: 100 + i, high: 104 + i, low: 96 + i, close: 100 + i, volume: 100,
-  })));
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 80 }, (_, i) => ({
+      time: T0 + i * 60,
+      open: 100 + i,
+      high: 104 + i,
+      low: 96 + i,
+      close: 100 + i,
+      volume: 100,
+    })),
+  );
   const draw = new DrawingController(chart);
   const objects = new ChartObjects(chart, { drawings: draw });
   const made = { chart, el, draw, objects };
@@ -45,27 +65,53 @@ function rig(): Rig {
   return made;
 }
 afterEach(() => {
-  for (const { chart, draw, objects } of rigs.splice(0)) { objects.destroy(); draw.destroy(); chart.destroy(); }
+  for (const { chart, draw, objects } of rigs.splice(0)) {
+    objects.destroy();
+    draw.destroy();
+    chart.destroy();
+  }
   vi.restoreAllMocks();
 });
 
 const colorKey = (id: string): string => plotStyleKeys(getIndicator(id).plots[0]).color;
 const sma = (chart: Chart, color: string) => chart.addIndicator('sma', { length: 1, [colorKey('sma')]: color });
-const box = (draw: DrawingController, color: string): Drawing => draw.add({
-  tool: 'rectangle', paneIndex: 0, style: { color },
-  points: [{ time: T0 + 10 * 60, price: 90 }, { time: T0 + 70 * 60, price: 190 }],
-});
+const box = (draw: DrawingController, color: string): Drawing =>
+  draw.add({
+    tool: 'rectangle',
+    paneIndex: 0,
+    style: { color },
+    points: [
+      { time: T0 + 10 * 60, price: 90 },
+      { time: T0 + 70 * 60, price: 190 },
+    ],
+  });
 
 /** One full frame, logging every series and drawing paint in the order it happened. */
 function paintLog(chart: Chart): string[] {
   const log: string[] = [];
-  const line = getChartType('line'), candles = getChartType('candlestick'), rect = getDrawingTool('rectangle');
+  const line = getChartType('line'),
+    candles = getChartType('candlestick'),
+    rect = getDrawingTool('rectangle');
   const [lineDraw, candleDraw, rectDraw] = [line.draw, candles.draw, rect.draw];
-  line.draw = (...args) => { log.push('series:' + String(args[5].color)); return lineDraw(...args); };
-  candles.draw = (...args) => { log.push('source'); return candleDraw(...args); };
-  rect.draw = (args) => { log.push('drawing:' + String(args.drawing.style.color)); return rectDraw(args); };
-  try { chart.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full)); }
-  finally { line.draw = lineDraw; candles.draw = candleDraw; rect.draw = rectDraw; }
+  line.draw = (...args) => {
+    log.push('series:' + String(args[5].color));
+    return lineDraw(...args);
+  };
+  candles.draw = (...args) => {
+    log.push('source');
+    return candleDraw(...args);
+  };
+  rect.draw = (args) => {
+    log.push('drawing:' + String(args.drawing.style.color));
+    return rectDraw(args);
+  };
+  try {
+    chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
+  } finally {
+    line.draw = lineDraw;
+    candles.draw = candleDraw;
+    rect.draw = rectDraw;
+  }
   return log;
 }
 
@@ -88,7 +134,7 @@ describe('series band', () => {
     expect(chart.moveInSeriesStack('indicator:' + b.id, 'source:primary', 'below')).toBe(true);
     expect(chart.seriesStack(0)).toEqual(['indicator:' + b.id, 'source:primary', 'indicator:' + a.id]);
     expect(paintLog(chart)).toEqual(['series:#00aa00', 'source', 'series:#aa0000']);
-    expect(chart.indicators().map(item => item.id)).toEqual([b.id, a.id]);
+    expect(chart.indicators().map((item) => item.id)).toEqual([b.id, a.id]);
     expect(chart.moveInSeriesStack('source:primary', 'indicator:' + a.id, 'above')).toBe(true);
     expect(paintLog(chart)).toEqual(['series:#00aa00', 'series:#aa0000', 'source']);
     // Nothing to do, a missing entry and an entry of another pane are refused.
@@ -137,15 +183,21 @@ describe('series band', () => {
   it('keeps the price source the instrument wherever it paints: the readout and the price it reads', () => {
     const { chart } = rig();
     // A study on the left axis that paints first once the source moves over it.
-    registerIndicator({ id: 'stack-far', name: 'Far', placement: 'onchart', inputs: [],
-      plots: [{ key: 'v', title: 'Far', type: 'line', priceScaleId: 'left' }], calc: bars => ({ v: bars.map(() => 500) }) });
+    registerIndicator({
+      id: 'stack-far',
+      name: 'Far',
+      placement: 'onchart',
+      inputs: [],
+      plots: [{ key: 'v', title: 'Far', type: 'line', priceScaleId: 'left' }],
+      calc: (bars) => ({ v: bars.map(() => 500) }),
+    });
     const far = chart.addIndicator('stack-far');
-    chart.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+    chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     const pane = chart.panes()[0];
     expect(pane.readoutScale()).toBe(pane.priceScale);
     const before = chart.coordinateToPrice(200);
     expect(chart.moveInSeriesStack('source:primary', 'indicator:' + far.id, 'above')).toBe(true);
-    chart.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+    chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     expect(chart.seriesStack(0)).toEqual(['indicator:' + far.id, 'source:primary']);
     expect(pane.readoutScale()).toBe(pane.priceScale);
     expect(chart.coordinateToPrice(200)).toBe(before);
@@ -154,18 +206,32 @@ describe('series band', () => {
   it('keeps the price source the instrument on its own scale too: the last-price line, a rebased axis and the bars primitives read', () => {
     const { chart } = rig();
     // A study on the price scale itself, well away from the candles, that paints first once the source moves over it.
-    registerIndicator({ id: 'stack-level', name: 'Level', placement: 'onchart', inputs: [],
-      plots: [{ key: 'v', title: 'Level', type: 'line' }], calc: bars => ({ v: bars.map(() => 400) }) });
+    registerIndicator({
+      id: 'stack-level',
+      name: 'Level',
+      placement: 'onchart',
+      inputs: [],
+      plots: [{ key: 'v', title: 'Level', type: 'line' }],
+      calc: (bars) => ({ v: bars.map(() => 400) }),
+    });
     const level = chart.addIndicator('stack-level');
     let read: readonly { close: number }[] = [];
-    chart.addPrimitive({ zOrder: () => 'normal', draw: (_ctx, rc) => { read = rc.bars?.() ?? []; } }, 0);
+    chart.addPrimitive(
+      {
+        zOrder: () => 'normal',
+        draw: (_ctx, rc) => {
+          read = rc.bars?.() ?? [];
+        },
+      },
+      0,
+    );
     expect(chart.moveInSeriesStack('source:primary', 'indicator:' + level.id, 'above')).toBe(true);
     const pane = chart.panes()[0];
     const ctx = (chart as unknown as { _renderContext(i: number): never })._renderContext(0);
     const texts = (): string[] => {
       const rec = new RecordingContext();
       pane.paintBase(ctx, rec as unknown as CanvasRenderingContext2D);
-      return rec.ops.filter(op => op.type === 'fillText').map(op => op.text ?? '');
+      return rec.ops.filter((op) => op.type === 'fillText').map((op) => op.text ?? '');
     };
     // The last-price tag quotes the candles' last close, not the level painted before them.
     const shown = texts();
@@ -175,7 +241,7 @@ describe('series band', () => {
     // A rebased axis quotes against the candles' first visible close.
     pane.priceScale.setOptions({ mode: 'percentage' });
     chart.setVisibleLogicalRange({ from: 20, to: 79 });
-    chart.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+    chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     const first = chart.getVisibleLogicalRange()!.from;
     expect(pane.priceScale.baseline).toBe(100 + Math.max(0, Math.ceil(first)));
   });
@@ -186,8 +252,14 @@ describe('series band', () => {
     chart.moveInSeriesStack('source:primary', 'indicator:' + a.id, 'above');
     const state = JSON.parse(JSON.stringify(chart.getState()));
     const document = parseWorkspaceDocument({
-      kind: 'workspace', version: 1, id: 'w', name: 'W', createdAt: 1, updatedAt: 1,
-      layout: { rows: 1, columns: 1, slots: [{ paneId: 'a', row: 0, column: 0 }] }, activePaneId: 'a',
+      kind: 'workspace',
+      version: 1,
+      id: 'w',
+      name: 'W',
+      createdAt: 1,
+      updatedAt: 1,
+      layout: { rows: 1, columns: 1, slots: [{ paneId: 'a', row: 0, column: 0 }] },
+      activePaneId: 'a',
       panes: [{ id: 'a', symbol: 'X', exchange: 'NSE', interval: '1m', chartType: 'candlestick', chart: state, settings: {} }],
       sync: { crosshair: false, viewport: false, symbol: false, interval: false },
     });
@@ -232,15 +304,42 @@ describe('drawings in the series band', () => {
     chart.removeIndicator(a.id, { force: true });
     expect(paintLog(chart)).toEqual(['source', 'series:#00aa00', 'drawing:#0000aa']);
     expect(chart.restoreState(state).applied).toBe(true);
-    expect(chart.indicators().map(item => item.id)).toEqual([a.id, b.id]);
+    expect(chart.indicators().map((item) => item.id)).toEqual([a.id, b.id]);
     expect(paintLog(chart)).toEqual(['source', 'series:#aa0000', 'drawing:#0000aa', 'series:#00aa00']);
   });
 
   it('keeps a stack placement through the migration and drops a malformed one', () => {
-    const document = migrateDrawings({ version: 2, drawings: [
-      { id: 'a', tool: 'rectangle', paneIndex: 0, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }], style: {}, zIndex: 0, createdAt: 1, stackAbove: 'indicator:x' },
-      { id: 'b', tool: 'rectangle', paneIndex: 0, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }], style: {}, zIndex: 1, createdAt: 2, stackAbove: 42 },
-    ] });
+    const document = migrateDrawings({
+      version: 2,
+      drawings: [
+        {
+          id: 'a',
+          tool: 'rectangle',
+          paneIndex: 0,
+          points: [
+            { time: 1, price: 1 },
+            { time: 2, price: 2 },
+          ],
+          style: {},
+          zIndex: 0,
+          createdAt: 1,
+          stackAbove: 'indicator:x',
+        },
+        {
+          id: 'b',
+          tool: 'rectangle',
+          paneIndex: 0,
+          points: [
+            { time: 1, price: 1 },
+            { time: 2, price: 2 },
+          ],
+          style: {},
+          zIndex: 1,
+          createdAt: 2,
+          stackAbove: 42,
+        },
+      ],
+    });
     expect(document.drawings[0].stackAbove).toBe('indicator:x');
     expect(document.drawings[1]).not.toHaveProperty('stackAbove');
   });
@@ -325,8 +424,9 @@ describe('object inventory stack', () => {
     const onA = box(draw, '#222222');
     draw.placeInStack(onA.id, { entry: 'indicator:' + a.id }, 'above');
     const front = box(draw, '#333333');
-    const ids = (): string[] => objects.stack(0).map(row => row.id);
-    const A = 'indicator:' + a.id, B = 'indicator:' + b.id;
+    const ids = (): string[] => objects.stack(0).map((row) => row.id);
+    const A = 'indicator:' + a.id,
+      B = 'indicator:' + b.id;
     expect(ids()).toEqual(['drawing:' + behind.id, 'source:primary', A, 'drawing:' + onA.id, B, 'drawing:' + front.id]);
     expect(objects.get('drawing:' + onA.id)!.band).toBe('series');
     expect(objects.get('drawing:' + onA.id)!.stackAbove).toBe(A);
@@ -376,14 +476,14 @@ describe('object inventory stack', () => {
     const one = draw.add({ tool: 'trend-line', paneIndex: 0, points: [{ time: T0, price: 100 }], style: {} });
     const group = draw.createGroup('Pair', [d.id, one.id])!;
     expect(objects.canPlace('group:' + group.id, 'source:primary', 'above')).toBe(false);
-    expect(objects.stack(0).some(row => row.kind === 'group')).toBe(false);
+    expect(objects.stack(0).some((row) => row.kind === 'group')).toBe(false);
   });
 });
 
 describe('hit precedence follows paint order', () => {
   const menuAt = (r: Rig, x: number, y: number): ContextMenuEvent => {
     const seen: ContextMenuEvent[] = [];
-    const off = r.chart.on('contextmenu', p => seen.push(p as ContextMenuEvent));
+    const off = r.chart.on('contextmenu', (p) => seen.push(p as ContextMenuEvent));
     r.el.dispatch('contextmenu', { clientX: x, clientY: y, defaultPrevented: false, preventDefault() {} });
     off();
     return seen[0];
@@ -446,16 +546,20 @@ describe('hit precedence follows paint order', () => {
 
   it('gives a line in the overlay band the press over a box painted under it, and the box when it is in front', () => {
     const r = rig();
-    const d = r.draw.add({ tool: 'rectangle', paneIndex: 0, style: { color: '#0000aa', fill: true },
-      points: [{ time: T0, price: 90 }, { time: T0 + 79 * 60, price: 190 }] });
+    const d = r.draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: { color: '#0000aa', fill: true },
+      points: [
+        { time: T0, price: 90 },
+        { time: T0 + 79 * 60, price: 190 },
+      ],
+    });
     overlayLine(r.chart, 150);
     const at = T0 + 70 * 60;
     // In front, the filled box covers the line, and takes the press 2 px from it.
     expect(hitAt(r, at, 150, 2)).toBe('draw:' + d.id);
-    for (const place of [
-      () => r.draw.placeInStack(d.id, { entry: 'source:primary' }, 'above'),
-      () => r.draw.sendBehindSeries(d.id),
-    ]) {
+    for (const place of [() => r.draw.placeInStack(d.id, { entry: 'source:primary' }, 'above'), () => r.draw.sendBehindSeries(d.id)]) {
       place();
       // Painted under the line now: the line takes the press wherever it answers.
       expect(hitAt(r, at, 150, 2)).toBe('order-line');
@@ -476,7 +580,9 @@ describe('hit precedence follows paint order', () => {
     const zone: IPrimitive = {
       zOrder: () => 'top',
       draw: () => {},
-      attached: h => { host = h; },
+      attached: (h) => {
+        host = h;
+      },
       hitTest: () => ({ externalId: 'zone', zOrder: 'top', distance: 0 }),
     };
     r.chart.addPrimitive(zone, 0);
@@ -484,8 +590,12 @@ describe('hit precedence follows paint order', () => {
     const at = T0 + 70 * 60;
     expect(hitAt(r, at, 150, 2)).toBe('zone');
     const levels: number[] = [];
-    const spy = vi.spyOn(r.chart, 'invalidate').mockImplementation(fn => {
-      fn({ invalidatePane: (_index: number, options: { level: number }) => { levels.push(options.level); } } as never);
+    const spy = vi.spyOn(r.chart, 'invalidate').mockImplementation((fn) => {
+      fn({
+        invalidatePane: (_index: number, options: { level: number }) => {
+          levels.push(options.level);
+        },
+      } as never);
     });
     host!.requestUpdate();
     expect(r.chart.setPrimitiveStackAbove(zone, 'source:primary')).toBe(true);
@@ -502,7 +612,7 @@ describe('hit precedence follows paint order', () => {
     const y = r.chart.priceToCoordinate(a.values().ma![40] as number)!;
     const menu = (): ContextMenuEvent => {
       const seen: ContextMenuEvent[] = [];
-      const off = r.chart.on('contextmenu', p => seen.push(p as ContextMenuEvent));
+      const off = r.chart.on('contextmenu', (p) => seen.push(p as ContextMenuEvent));
       r.el.dispatch('contextmenu', { clientX: x, clientY: y, defaultPrevented: false, preventDefault() {} });
       off();
       return seen[0];

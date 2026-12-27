@@ -9,21 +9,23 @@ declare global {
 }
 
 async function paint(page: Page) {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function mount(page: Page, width: number) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width, height: 800 });
   await page.goto('/tests/e2e/widget-fixture.html');
   await page.waitForFunction(() => (window as unknown as { __loaded: number }).__loaded > 0);
-  await page.evaluate(width => {
+  await page.evaluate((width) => {
     const widget = (window as unknown as { __widget: Widget }).__widget;
     widget.setTheme(width < 600 ? 'light' : 'dark');
     const study = widget.chart.addIndicator('macd');
     window.__legendActions = { widget, study, latest: widget.chart.primaryBars().at(-1)!, hover: null };
-    widget.chart.on('hover', event => { window.__legendActions.hover = event.id; });
+    widget.chart.on('hover', (event) => {
+      window.__legendActions.hover = event.id;
+    });
   }, width);
   await paint(page);
   return errors;
@@ -38,8 +40,9 @@ async function geometry(page: Page) {
     const state = legend as unknown as { _buttons: { id: string; x: number; y: number }[]; _values: { text: string }[] };
     return {
       row: { x: pane.left + 40, y: pane.top + (options.top ?? 6) + (options.row ?? 0) * 18 + 8 },
-      buttons: state._buttons.map(button => ({ id: button.id, x: pane.left + button.x + 8, y: pane.top + button.y + 8 })),
-      values: state._values.map(value => value.text), hover,
+      buttons: state._buttons.map((button) => ({ id: button.id, x: pane.left + button.x + 8, y: pane.top + button.y + 8 })),
+      values: state._values.map((value) => value.text),
+      hover,
     };
   });
 }
@@ -51,7 +54,7 @@ for (const width of [1280, 480]) {
     await page.mouse.move(row.x, row.y);
     await paint(page);
     const before = await geometry(page);
-    const gear = before.buttons.find(button => button.id.endsWith('::settings'))!;
+    const gear = before.buttons.find((button) => button.id.endsWith('::settings'))!;
     expect(gear).toBeDefined();
     await page.mouse.move(gear.x, gear.y);
     await paint(page);
@@ -70,7 +73,7 @@ for (const width of [1280, 480]) {
     await expect(page.locator('.oac-indset')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.oac-indset')).toHaveCount(0);
-    const hide = before.buttons.find(button => button.id.endsWith('::hide'))!;
+    const hide = before.buttons.find((button) => button.id.endsWith('::hide'))!;
     await page.mouse.move(hide.x, hide.y);
     await paint(page);
     expect((await geometry(page)).buttons).toEqual(before.buttons);
@@ -80,7 +83,7 @@ for (const width of [1280, 480]) {
     expect((await geometry(page)).buttons).toEqual(before.buttons);
     await page.mouse.click(hide.x, hide.y);
     expect(await page.evaluate(() => window.__legendActions.study.visible())).toBe(true);
-    const close = before.buttons.find(button => button.id.endsWith('::close'))!;
+    const close = before.buttons.find((button) => button.id.endsWith('::close'))!;
     await page.mouse.click(close.x, close.y);
     expect(await page.evaluate(() => window.__legendActions.widget.chart.indicators().length)).toBe(0);
     expect(errors).toEqual([]);
@@ -92,7 +95,7 @@ for (const width of [1280, 480]) {
     await page.mouse.move(row.x, row.y);
     await paint(page);
     const before = await geometry(page);
-    const gear = before.buttons.find(button => button.id.endsWith('::settings'))!;
+    const gear = before.buttons.find((button) => button.id.endsWith('::settings'))!;
     await page.mouse.move(gear.x, gear.y);
     await paint(page);
     // Hosts may request latest readings while the pointer stays on the controls.
@@ -100,7 +103,7 @@ for (const width of [1280, 480]) {
     await paint(page);
     const values = (await geometry(page)).values;
     for (const close of [10000, 1, 100]) {
-      await page.evaluate(close => {
+      await page.evaluate((close) => {
         const { widget, study, latest } = window.__legendActions;
         widget.series.update({ ...latest, close, high: Math.max(latest.high, close), low: Math.min(latest.low, close) });
         study.updateLegendValues();

@@ -18,7 +18,10 @@ import { fakeDocument } from './helpers/fake-dom';
 /** A seeded random walk, so the fixture looks like a traded stock. */
 function walk(n = 60): Bar[] {
   let seed = 5;
-  const rand = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const rand = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   const out: Bar[] = [];
   let close = 2310;
   for (let i = 0; i < n; i++) {
@@ -32,8 +35,16 @@ function walk(n = 60): Bar[] {
 function makeChart(): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(walk());

@@ -21,11 +21,7 @@ const istBar = (y: number, m: number, d: number, close: number, hour = 12, minut
  * Three bars in one month, closing at `close`. The two earlier closes are
  * deliberately nothing like it: only the month's last close should be read.
  */
-const monthBars = (y: number, m: number, close: number): Bar[] => [
-  istBar(y, m, 2, close * 3),
-  istBar(y, m, 15, close / 2),
-  istBar(y, m, 27, close),
-];
+const monthBars = (y: number, m: number, close: number): Bar[] => [istBar(y, m, 2, close * 3), istBar(y, m, 15, close / 2), istBar(y, m, 27, close)];
 
 /**
  * Month-end closes chosen so every close-to-close change is a whole percent and
@@ -72,10 +68,7 @@ const gridOf = (data: readonly Bar[], over: Record<string, unknown> = {}): reado
 };
 
 const texts = (row: readonly TableCell[]): string[] => row.map((c) => c.text);
-const rowNamed = (
-  rows: readonly (readonly TableCell[])[],
-  label: string,
-): readonly TableCell[] | undefined => rows.find((r) => r[0]?.text === label);
+const rowNamed = (rows: readonly (readonly TableCell[])[], label: string): readonly TableCell[] | undefined => rows.find((r) => r[0]?.text === label);
 
 describe('Seasonality catalogue entry', () => {
   it('exports the study under its catalogue id, in its own pane', () => {
@@ -116,12 +109,32 @@ describe('Seasonality monthly changes', () => {
     const y2023 = rowNamed(rows, '2023') ?? [];
     const y2024 = rowNamed(rows, '2024') ?? [];
     expect(texts(y2023).slice(1)).toEqual([
-      '25.00%', '-20.00%', '100.00%', '-50.00%', '50.00%', '-20.00%',
-      '25.00%', '-50.00%', '100.00%', '-20.00%', '25.00%', '-50.00%',
+      '25.00%',
+      '-20.00%',
+      '100.00%',
+      '-50.00%',
+      '50.00%',
+      '-20.00%',
+      '25.00%',
+      '-50.00%',
+      '100.00%',
+      '-20.00%',
+      '25.00%',
+      '-50.00%',
     ]);
     expect(texts(y2024).slice(1)).toEqual([
-      '-20.00%', '25.00%', '100.00%', '-50.00%', '-20.00%', '25.00%',
-      '100.00%', '-50.00%', '-20.00%', '25.00%', '100.00%', '-50.00%',
+      '-20.00%',
+      '25.00%',
+      '100.00%',
+      '-50.00%',
+      '-20.00%',
+      '25.00%',
+      '100.00%',
+      '-50.00%',
+      '-20.00%',
+      '25.00%',
+      '100.00%',
+      '-50.00%',
     ]);
     // The same numbers, read off the hand-built close chain rather than the grid.
     expect(texts(y2023).slice(1)).toEqual(CHANGES_2023.map((c) => `${c.toFixed(2)}%`));
@@ -131,11 +144,7 @@ describe('Seasonality monthly changes', () => {
   it('counts the gap over the turn of the month, not just the move inside it', () => {
     // Both months travel from 50 to 100 internally; only the second one follows
     // a month that closed at 100, so only it reads flat.
-    const bars = [
-      istBar(2024, 1, 5, 50), istBar(2024, 1, 28, 100),
-      istBar(2024, 2, 5, 50), istBar(2024, 2, 28, 100),
-      istBar(2024, 3, 5, 100),
-    ];
+    const bars = [istBar(2024, 1, 5, 50), istBar(2024, 1, 28, 100), istBar(2024, 2, 5, 50), istBar(2024, 2, 28, 100), istBar(2024, 3, 5, 100)];
     const y2024 = rowNamed(gridOf(bars), '2024') ?? [];
     expect(y2024[2].text).toBe('0.00%');
   });
@@ -145,7 +154,8 @@ describe('Seasonality monthly changes', () => {
     // would close December at 200 and turn these two figures inside out.
     const bars = [
       ...monthBars(2023, 11, 100),
-      istBar(2023, 12, 2, 105), istBar(2023, 12, 27, 110),
+      istBar(2023, 12, 2, 105),
+      istBar(2023, 12, 27, 110),
       istBar(2024, 1, 1, 200, 0, 15),
       istBar(2024, 1, 20, 220),
       istBar(2024, 2, 3, 300),
@@ -157,12 +167,7 @@ describe('Seasonality monthly changes', () => {
 
   it('bridges a hole in the series to the most recent earlier month present', () => {
     // March and April are missing outright, so May is measured against February.
-    const bars = [
-      ...monthBars(2024, 1, 100),
-      ...monthBars(2024, 2, 110),
-      ...monthBars(2024, 5, 55),
-      istBar(2024, 6, 4, 55),
-    ];
+    const bars = [...monthBars(2024, 1, 100), ...monthBars(2024, 2, 110), ...monthBars(2024, 5, 55), istBar(2024, 6, 4, 55)];
     const y2024 = rowNamed(gridOf(bars), '2024') ?? [];
     expect(y2024[1].text).toBe('');
     expect(y2024[2].text).toBe('10.00%');
@@ -181,11 +186,7 @@ describe('Seasonality monthly changes', () => {
 
 describe('Seasonality first month in the data', () => {
   it('leaves it unmeasured: blank, unfilled, and not SKIP', () => {
-    const bars = [
-      ...monthBars(2024, 2, 100),
-      ...monthBars(2024, 3, 110),
-      istBar(2024, 4, 2, 110),
-    ];
+    const bars = [...monthBars(2024, 2, 100), ...monthBars(2024, 3, 110), istBar(2024, 4, 2, 110)];
     const y2024 = rowNamed(gridOf(bars), '2024') ?? [];
     expect(y2024[2].text).toBe('');
     expect(y2024[2].bgColor).toBeUndefined();
@@ -193,18 +194,14 @@ describe('Seasonality first month in the data', () => {
   });
 
   it('keeps it out of the column metrics', () => {
-    const rows = gridOf([
-      ...monthBars(2024, 2, 100),
-      ...monthBars(2024, 3, 110),
-      istBar(2024, 4, 2, 110),
-    ]);
+    const rows = gridOf([...monthBars(2024, 2, 100), ...monthBars(2024, 3, 110), istBar(2024, 4, 2, 110)]);
     for (const label of ['Avgs:', 'StDev:', 'Pos%:']) {
       expect((rowNamed(rows, label) ?? [])[2].text).toBe('');
     }
     expect((rowNamed(rows, 'Avgs:') ?? [])[3].text).toBe('10.00%');
   });
 
-  it('gives its year no row at all when it is that year\'s only month', () => {
+  it("gives its year no row at all when it is that year's only month", () => {
     const rows = gridOf(twoYears());
     // December 2022 seeds the chain and nothing else, so 2022 never appears.
     expect(rowNamed(rows, '2022')).toBeUndefined();
@@ -218,10 +215,7 @@ describe('Seasonality grid shape', () => {
   });
 
   it('leads with the year and month header row', () => {
-    expect(texts(gridOf(twoYears())[0])).toEqual([
-      'Year', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ]);
+    expect(texts(gridOf(twoYears())[0])).toEqual(['Year', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
   });
 
   it('carries one header row, one row per year, a divider and three metrics', () => {
@@ -268,11 +262,7 @@ describe('Seasonality grid shape', () => {
   });
 
   it('leaves a single-reading column without a sample deviation', () => {
-    const bars = [
-      ...monthBars(2024, 5, 100),
-      ...monthBars(2024, 6, 110),
-      istBar(2024, 7, 2, 110),
-    ];
+    const bars = [...monthBars(2024, 5, 100), ...monthBars(2024, 6, 110), istBar(2024, 7, 2, 110)];
     const rows = gridOf(bars);
     expect((rowNamed(rows, 'Avgs:') ?? [])[6].text).toBe('10.00%');
     expect((rowNamed(rows, 'StDev:') ?? [])[6].text).toBe('');
@@ -303,10 +293,7 @@ describe('Seasonality colour ramp', () => {
   });
 
   it('takes the base colours from the inputs', () => {
-    const y2023 = rowNamed(
-      gridOf(twoYears(), { cutoffPercent: 50, posColor: '#00ff00', negColor: '#ff0000' }),
-      '2023',
-    ) ?? [];
+    const y2023 = rowNamed(gridOf(twoYears(), { cutoffPercent: 50, posColor: '#00ff00', negColor: '#ff0000' }), '2023') ?? [];
     expect(y2023[3].bgColor).toBe('#00ff0080');
     expect(y2023[4].bgColor).toBe('#ff000080');
   });
@@ -423,12 +410,7 @@ describe('Seasonality degenerate input', () => {
   });
 
   it('handles less than a full year of data', () => {
-    const bars = [
-      ...monthBars(2024, 8, 100),
-      ...monthBars(2024, 9, 105),
-      ...monthBars(2024, 10, 84),
-      istBar(2024, 11, 4, 84),
-    ];
+    const bars = [...monthBars(2024, 8, 100), ...monthBars(2024, 9, 105), ...monthBars(2024, 10, 84), istBar(2024, 11, 4, 84)];
     const rows = gridOf(bars);
     expect(rows).toHaveLength(6);
     const y2024 = rowNamed(rows, '2024') ?? [];

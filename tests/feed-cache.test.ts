@@ -1,14 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Bar } from '../src/model/bar';
 import type { BarsRequest, DataFeed, UnsubscribeFn } from '../src/feed/types';
-import {
-  withBarCache,
-  barCacheKey,
-  barCloseSec,
-
-  type BarCacheStore,
-  type CachedBars,
-} from '../src/feed/cache';
+import { withBarCache, barCacheKey, barCloseSec, type BarCacheStore, type CachedBars } from '../src/feed/cache';
 import { registerInterval } from '../src/feed/intervals';
 
 const T0 = 1_700_000_000; // arbitrary round epoch, UTC seconds
@@ -51,7 +44,9 @@ class LiveStubFeed extends StubFeed {
   public subscribed = 0;
   public subscribeBars(_req: BarsRequest, _onBar: (bar: Bar) => void): UnsubscribeFn {
     this.subscribed++;
-    return () => { this.subscribed--; };
+    return () => {
+      this.subscribed--;
+    };
   }
 }
 
@@ -89,7 +84,14 @@ function closedSetup(overrides: { ttlMs?: number; max?: number; maxBars?: number
     maxBars: overrides.maxBars,
     now: () => nowMs,
   });
-  return { feed, cache, advance: (sec: number) => { nowMs += sec * 1000; }, nowMs: () => nowMs };
+  return {
+    feed,
+    cache,
+    advance: (sec: number) => {
+      nowMs += sec * 1000;
+    },
+    nowMs: () => nowMs,
+  };
 }
 
 describe('barCloseSec', () => {
@@ -139,8 +141,7 @@ describe('barCloseSec', () => {
 describe('barCacheKey', () => {
   it('separates symbol, exchange and interval', () => {
     expect(barCacheKey({ symbol: 'X', exchange: 'NSE', interval: '5m' })).toBe('X|NSE|5m');
-    expect(barCacheKey({ symbol: 'X', exchange: 'BSE', interval: '5m' }))
-      .not.toBe(barCacheKey({ symbol: 'X', exchange: 'NSE', interval: '5m' }));
+    expect(barCacheKey({ symbol: 'X', exchange: 'BSE', interval: '5m' })).not.toBe(barCacheKey({ symbol: 'X', exchange: 'NSE', interval: '5m' }));
   });
 });
 
@@ -193,8 +194,19 @@ describe('BarCache range coverage', () => {
     await cache.getBars(REQ);
     const narrow = await cache.getBars({ ...REQ, from: T0 + 600, to: T0 + 1200 });
     expect(feed.count).toBe(1);
-    expect(narrow.map((b) => b.time)).toEqual([T0 + 600, T0 + 660, T0 + 720, T0 + 780, T0 + 840, T0 + 900,
-      T0 + 960, T0 + 1020, T0 + 1080, T0 + 1140, T0 + 1200]);
+    expect(narrow.map((b) => b.time)).toEqual([
+      T0 + 600,
+      T0 + 660,
+      T0 + 720,
+      T0 + 780,
+      T0 + 840,
+      T0 + 900,
+      T0 + 960,
+      T0 + 1020,
+      T0 + 1080,
+      T0 + 1140,
+      T0 + 1200,
+    ]);
   });
 
   it('misses when the request reaches further back than the cached range', async () => {

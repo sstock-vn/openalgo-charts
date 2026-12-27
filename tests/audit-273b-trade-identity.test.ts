@@ -24,18 +24,41 @@ import { DataLayer } from '../src/model/data-layer';
 import { makeCtx } from './helpers/fake-ctx';
 
 const INFY = { symbol: 'INFY', exchange: 'NSE' };
-const position = (product: string, avgPrice: number, extra: Partial<Position> = {}): Position =>
-  ({ ...INFY, product, netQty: 10, avgPrice, ...extra });
-const leg = (id: string, product: string, role: 'sl' | 'tp', price: number): Order => ({ id, ...INFY, product,
-  side: 'SELL', type: role === 'sl' ? 'SL-M' : 'LIMIT', qty: 10, filledQty: 0, price, status: 'working', role,
-  ...(role === 'sl' ? { triggerPrice: price } : {}) });
+const position = (product: string, avgPrice: number, extra: Partial<Position> = {}): Position => ({
+  ...INFY,
+  product,
+  netQty: 10,
+  avgPrice,
+  ...extra,
+});
+const leg = (id: string, product: string, role: 'sl' | 'tp', price: number): Order => ({
+  id,
+  ...INFY,
+  product,
+  side: 'SELL',
+  type: role === 'sl' ? 'SL-M' : 'LIMIT',
+  qty: 10,
+  filledQty: 0,
+  price,
+  status: 'working',
+  role,
+  ...(role === 'sl' ? { triggerPrice: price } : {}),
+});
 
 class Host {
   public live: IPrimitive[] = [];
-  public addPrimitive(p: IPrimitive): void { this.live.push(p); }
-  public removePrimitive(p: IPrimitive): void { this.live = this.live.filter((q) => q !== p); }
-  public markers(): PositionMarker[] { return this.live.filter((p): p is PositionMarker => p instanceof PositionMarker); }
-  public brackets(): BracketGroup[] { return this.live.filter((p): p is BracketGroup => p instanceof BracketGroup); }
+  public addPrimitive(p: IPrimitive): void {
+    this.live.push(p);
+  }
+  public removePrimitive(p: IPrimitive): void {
+    this.live = this.live.filter((q) => q !== p);
+  }
+  public markers(): PositionMarker[] {
+    return this.live.filter((p): p is PositionMarker => p instanceof PositionMarker);
+  }
+  public brackets(): BracketGroup[] {
+    return this.live.filter((p): p is BracketGroup => p instanceof BracketGroup);
+  }
 }
 
 function rc(): PrimitiveRenderContext {
@@ -58,14 +81,14 @@ function closeHit(marker: PositionMarker, r: PrimitiveRenderContext): string {
   throw new Error('no close segment');
 }
 
-const stopHit = (b: BracketGroup, r: PrimitiveRenderContext): string =>
-  b.hitTest(200, r.priceScale.priceToY(b.state.stop), r)!.externalId;
-const targetHit = (b: BracketGroup, r: PrimitiveRenderContext): string =>
-  b.hitTest(200, r.priceScale.priceToY(b.state.target), r)!.externalId;
+const stopHit = (b: BracketGroup, r: PrimitiveRenderContext): string => b.hitTest(200, r.priceScale.priceToY(b.state.stop), r)!.externalId;
+const targetHit = (b: BracketGroup, r: PrimitiveRenderContext): string => b.hitTest(200, r.priceScale.priceToY(b.state.target), r)!.externalId;
 
 describe('position hit ids', () => {
   it('keep the plain symbol id for the one row of a symbol', () => {
-    const host = new Host(), tc = new TradeController(host), r = rc();
+    const host = new Host(),
+      tc = new TradeController(host),
+      r = rc();
     tc.reconcile([], [position('MIS', 100)], INFY);
     expect(closeHit(host.markers()[0]!, r)).toBe('position:INFY::close');
     expect(tc.positionOf('position:INFY::close')).toMatchObject({ product: 'MIS' });
@@ -73,7 +96,9 @@ describe('position hit ids', () => {
   });
 
   it('name each row once two rows share the symbol, and positionOf returns that row', () => {
-    const host = new Host(), tc = new TradeController(host), r = rc();
+    const host = new Host(),
+      tc = new TradeController(host),
+      r = rc();
     tc.reconcile([], [position('CNC', 100), position('MIS', 105)], INFY);
     const ids = host.markers().map((m) => closeHit(m, r));
     expect(new Set(ids).size).toBe(2);
@@ -85,7 +110,9 @@ describe('position hit ids', () => {
   });
 
   it('return to the plain id when the other row closes', () => {
-    const host = new Host(), tc = new TradeController(host), r = rc();
+    const host = new Host(),
+      tc = new TradeController(host),
+      r = rc();
     tc.reconcile([], [position('CNC', 100), position('MIS', 105)], INFY);
     tc.reconcile([], [position('CNC', 100), position('MIS', 105, { netQty: 0 })], INFY);
     expect(host.markers()).toHaveLength(1);
@@ -101,7 +128,9 @@ describe('position hit ids', () => {
 
 describe('bracket hit ids and state', () => {
   it('carry the exchange and product of the position they protect', () => {
-    const host = new Host(), tc = new TradeController(host), r = rc();
+    const host = new Host(),
+      tc = new TradeController(host),
+      r = rc();
     tc.reconcile([leg('s', 'MIS', 'sl', 95), leg('t', 'MIS', 'tp', 110)], [position('MIS', 100)], INFY);
     const [bracket] = host.brackets();
     expect(bracket!.state).toMatchObject({ symbol: 'INFY', exchange: 'NSE', product: 'MIS' });
@@ -110,11 +139,14 @@ describe('bracket hit ids and state', () => {
   });
 
   it('name each product once two positions share the symbol', () => {
-    const host = new Host(), tc = new TradeController(host), r = rc();
-    tc.reconcile([
-      leg('cs', 'CNC', 'sl', 90), leg('ct', 'CNC', 'tp', 110),
-      leg('ms', 'MIS', 'sl', 95), leg('mt', 'MIS', 'tp', 115),
-    ], [position('CNC', 100), position('MIS', 105)], INFY);
+    const host = new Host(),
+      tc = new TradeController(host),
+      r = rc();
+    tc.reconcile(
+      [leg('cs', 'CNC', 'sl', 90), leg('ct', 'CNC', 'tp', 110), leg('ms', 'MIS', 'sl', 95), leg('mt', 'MIS', 'tp', 115)],
+      [position('CNC', 100), position('MIS', 105)],
+      INFY,
+    );
     const brackets = host.brackets();
     const stops = brackets.map((b) => stopHit(b, r));
     expect(new Set(stops).size).toBe(2);
@@ -133,33 +165,48 @@ describe('bracket hit ids and state', () => {
 
 describe('onLtp can name the exchange', () => {
   function priced(): { tc: TradeController; ltps: () => [string | undefined, number][] } {
-    const host = new Host(), tc = new TradeController(host);
-    tc.reconcile([{ id: 'o', symbol: 'INFY', exchange: 'BSE', side: 'BUY', type: 'LIMIT', qty: 1, filledQty: 0,
-      price: 100, status: 'working' }], [position('MIS', 100), position('CNC', 100, { exchange: 'BSE' })]);
+    const host = new Host(),
+      tc = new TradeController(host);
+    tc.reconcile(
+      [{ id: 'o', symbol: 'INFY', exchange: 'BSE', side: 'BUY', type: 'LIMIT', qty: 1, filledQty: 0, price: 100, status: 'working' }],
+      [position('MIS', 100), position('CNC', 100, { exchange: 'BSE' })],
+    );
     const seen = new Map<IPrimitive, number>();
     for (const p of host.live) {
       const set = (p as PositionMarker | WorkingOrderLine).setLtp.bind(p);
-      (p as PositionMarker).setLtp = (ltp: number): void => { seen.set(p, ltp); set(ltp); };
+      (p as PositionMarker).setLtp = (ltp: number): void => {
+        seen.set(p, ltp);
+        set(ltp);
+      };
     }
-    const ltps = (): [string | undefined, number][] => host.live.map((p) =>
-      [p instanceof PositionMarker ? p.position.exchange : (p as WorkingOrderLine).order.exchange, seen.get(p) ?? NaN]);
+    const ltps = (): [string | undefined, number][] =>
+      host.live.map((p) => [p instanceof PositionMarker ? p.position.exchange : (p as WorkingOrderLine).order.exchange, seen.get(p) ?? NaN]);
     return { tc, ltps };
   }
 
   it('updates only that exchange when it is named', () => {
     const { tc, ltps } = priced();
     tc.onLtp('INFY', 107, 'NSE');
-    expect(ltps()).toEqual([['BSE', NaN], ['NSE', 107], ['BSE', NaN]]);
+    expect(ltps()).toEqual([
+      ['BSE', NaN],
+      ['NSE', 107],
+      ['BSE', NaN],
+    ]);
   });
 
   it('updates every row of the symbol when it is not, as before', () => {
     const { tc, ltps } = priced();
     tc.onLtp('INFY', 107);
-    expect(ltps()).toEqual([['BSE', 107], ['NSE', 107], ['BSE', 107]]);
+    expect(ltps()).toEqual([
+      ['BSE', 107],
+      ['NSE', 107],
+      ['BSE', 107],
+    ]);
   });
 
   it('gives a row drawn later the price of its own exchange', () => {
-    const host = new Host(), tc = new TradeController(host);
+    const host = new Host(),
+      tc = new TradeController(host);
     tc.onLtp('INFY', 99, 'BSE');
     tc.onLtp('INFY', 107, 'NSE');
     tc.reconcile([], [position('MIS', 100, { exchange: 'BSE' })]);

@@ -31,9 +31,9 @@ const FLAT: CandleStyle = {
 const bar = (o: number, h: number, l: number, c: number): Bar => ({ time: 0, open: o, high: h, low: l, close: c });
 
 const ITEMS: CandleDrawItem[] = [
-  { x: 4, bar: bar(10, 14, 9, 12) },   // up
-  { x: 8, bar: bar(12, 13, 6, 7) },    // down
-  { x: 12, bar: bar(8, 8, 8, 8) },     // flat: high == low == open == close
+  { x: 4, bar: bar(10, 14, 9, 12) }, // up
+  { x: 8, bar: bar(12, 13, 6, 7) }, // down
+  { x: 12, bar: bar(8, 8, 8, 8) }, // flat: high == low == open == close
 ];
 
 const priceToY = (p: number): number => 40 - p * 2;

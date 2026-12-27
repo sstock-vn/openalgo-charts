@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ChartFrame, Segmented, Select, Toggles, aggregate, chartTheme, footprintView, siteColors, useOrderFlowChart,
-} from './OrderFlowChart';
+import { ChartFrame, Segmented, Select, Toggles, aggregate, chartTheme, footprintView, siteColors, useOrderFlowChart } from './OrderFlowChart';
 import { OF_LOT, OF_TICK, inQuantityUnits, orderFlowTape, type OrderFlowPrint } from './orderflow-market';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -25,22 +23,44 @@ footprint.setBars(bars);`;
 
 export function FootprintBasics() {
   const [rowTicks, setRowTicks] = useState<1 | 2 | 4>(1);
-  const chart = useOrderFlowChart<{ rowTicks: number }>((lib, host, scheme) => {
-    const view = footprintView(lib, host, scheme, { displayMode: 'bidask', stackedImbalances: 0 });
-    return {
-      apply(state) {
-        view.footprint.setOptions({ tickSize: OF_TICK * state.rowTicks });
-        view.setBars(aggregate(lib.profile, history(), state.rowTicks));
-        view.fit({ minSpacing: 100 });
-      },
-      destroy: view.destroy,
-    };
-  }, { rowTicks });
+  const chart = useOrderFlowChart<{ rowTicks: number }>(
+    (lib, host, scheme) => {
+      const view = footprintView(lib, host, scheme, { displayMode: 'bidask', stackedImbalances: 0 });
+      return {
+        apply(state) {
+          view.footprint.setOptions({ tickSize: OF_TICK * state.rowTicks });
+          view.setBars(aggregate(lib.profile, history(), state.rowTicks));
+          view.fit({ minSpacing: 100 });
+        },
+        destroy: view.destroy,
+      };
+    },
+    { rowTicks },
+  );
   return (
-    <ChartFrame chart={chart} height={380} code={BASICS_CODE} label="Bid by ask footprint with point of control"
-      controls={<Segmented label="Row size" value={rowTicks} onChange={setRowTicks}
-        options={[[1, '1 point'], [2, '2 points'], [4, '4 points']]} />}
-      status={<span>Bid on the left, ask on the right · <b>outlined row</b> is the POC</span>} />
+    <ChartFrame
+      chart={chart}
+      height={380}
+      code={BASICS_CODE}
+      label="Bid by ask footprint with point of control"
+      controls={
+        <Segmented
+          label="Row size"
+          value={rowTicks}
+          onChange={setRowTicks}
+          options={[
+            [1, '1 point'],
+            [2, '2 points'],
+            [4, '4 points'],
+          ]}
+        />
+      }
+      status={
+        <span>
+          Bid on the left, ask on the right · <b>outlined row</b> is the POC
+        </span>
+      }
+    />
   );
 }
 
@@ -57,33 +77,63 @@ export function ImbalanceExample() {
   const [ratio, setRatio] = useState<2 | 3 | 4>(3);
   const [emptyRows, setEmptyRows] = useState(true);
   const [count, setCount] = useState<{ imbalances: number; stacked: number } | null>(null);
-  const chart = useOrderFlowChart<{ ratio: number; emptyRows: boolean }>((lib, host, scheme) => {
-    const view = footprintView(lib, host, scheme, { displayMode: 'imbalance', stackedImbalances: 3 });
-    const bars = aggregate(lib.profile, history());
-    view.setBars(bars);
-    return {
-      apply(state) {
-        view.footprint.setOptions({ imbalanceRatio: state.ratio, showEmptyRows: state.emptyRows });
-        // The page counts with the same pure functions the footprint draws with.
-        let imbalances = 0, stacked = 0;
-        for (const bar of bars) {
-          imbalances += lib.profile.diagonalImbalances(bar.cells, state.ratio, bar.rowSize).length;
-          stacked += lib.profile.stackedImbalances(bar.cells, state.ratio, 3, bar.rowSize).length;
-        }
-        setCount({ imbalances, stacked });
-        view.fit({ minSpacing: 100, first: 0 });
-      },
-      destroy: view.destroy,
-    };
-  }, { ratio, emptyRows });
+  const chart = useOrderFlowChart<{ ratio: number; emptyRows: boolean }>(
+    (lib, host, scheme) => {
+      const view = footprintView(lib, host, scheme, { displayMode: 'imbalance', stackedImbalances: 3 });
+      const bars = aggregate(lib.profile, history());
+      view.setBars(bars);
+      return {
+        apply(state) {
+          view.footprint.setOptions({ imbalanceRatio: state.ratio, showEmptyRows: state.emptyRows });
+          // The page counts with the same pure functions the footprint draws with.
+          let imbalances = 0,
+            stacked = 0;
+          for (const bar of bars) {
+            imbalances += lib.profile.diagonalImbalances(bar.cells, state.ratio, bar.rowSize).length;
+            stacked += lib.profile.stackedImbalances(bar.cells, state.ratio, 3, bar.rowSize).length;
+          }
+          setCount({ imbalances, stacked });
+          view.fit({ minSpacing: 100, first: 0 });
+        },
+        destroy: view.destroy,
+      };
+    },
+    { ratio, emptyRows },
+  );
   return (
-    <ChartFrame chart={chart} height={400} code={IMBALANCE_CODE} label="Diagonal and stacked imbalances"
-      controls={<>
-        <Segmented label="Imbalance ratio" value={ratio} onChange={setRatio} options={[[2, '2x'], [3, '3x'], [4, '4x']]} />
-        <Toggles label="Rows" value={emptyRows ? ['empty'] : []} onChange={value => setEmptyRows(value.includes('empty'))}
-          options={[['empty', 'Show untraded rows']]} />
-      </>}
-      status={count && <span><b>{count.imbalances}</b> imbalances · <b>{count.stacked}</b> stacked runs in 14 bars</span>} />
+    <ChartFrame
+      chart={chart}
+      height={400}
+      code={IMBALANCE_CODE}
+      label="Diagonal and stacked imbalances"
+      controls={
+        <>
+          <Segmented
+            label="Imbalance ratio"
+            value={ratio}
+            onChange={setRatio}
+            options={[
+              [2, '2x'],
+              [3, '3x'],
+              [4, '4x'],
+            ]}
+          />
+          <Toggles
+            label="Rows"
+            value={emptyRows ? ['empty'] : []}
+            onChange={(value) => setEmptyRows(value.includes('empty'))}
+            options={[['empty', 'Show untraded rows']]}
+          />
+        </>
+      }
+      status={
+        count && (
+          <span>
+            <b>{count.imbalances}</b> imbalances · <b>{count.stacked}</b> stacked runs in 14 bars
+          </span>
+        )
+      }
+    />
   );
 }
 
@@ -91,23 +141,37 @@ export function ImbalanceExample() {
 
 type Mode = 'delta' | 'deltaPct' | 'deltaShadedVolume' | 'volume' | 'volumeDelta';
 const MODES: readonly (readonly [Mode, string])[] = [
-  ['deltaShadedVolume', 'Delta-shaded volume'], ['delta', 'Delta'], ['deltaPct', 'Delta %'], ['volume', 'Volume'], ['volumeDelta', 'Volume and delta'],
+  ['deltaShadedVolume', 'Delta-shaded volume'],
+  ['delta', 'Delta'],
+  ['deltaPct', 'Delta %'],
+  ['volume', 'Volume'],
+  ['volumeDelta', 'Volume and delta'],
 ];
 
 export function DisplayModesExample() {
   const [mode, setMode] = useState<Mode>('deltaShadedVolume');
-  const chart = useOrderFlowChart<{ mode: Mode }>((lib, host, scheme) => {
-    const view = footprintView(lib, host, scheme, { stackedImbalances: 0 });
-    view.setBars(aggregate(lib.profile, history()));
-    return {
-      apply(state) { view.footprint.setOptions({ displayMode: state.mode }); view.fit({ minSpacing: 88 }); },
-      destroy: view.destroy,
-    };
-  }, { mode });
+  const chart = useOrderFlowChart<{ mode: Mode }>(
+    (lib, host, scheme) => {
+      const view = footprintView(lib, host, scheme, { stackedImbalances: 0 });
+      view.setBars(aggregate(lib.profile, history()));
+      return {
+        apply(state) {
+          view.footprint.setOptions({ displayMode: state.mode });
+          view.fit({ minSpacing: 88 });
+        },
+        destroy: view.destroy,
+      };
+    },
+    { mode },
+  );
   return (
-    <ChartFrame chart={chart} height={380} label="Single-value footprint display modes"
+    <ChartFrame
+      chart={chart}
+      height={380}
+      label="Single-value footprint display modes"
       code={`footprint.setOptions({ displayMode: '${mode}' });`}
-      controls={<Segmented label="Values per row" value={mode} onChange={setMode} options={MODES} />} />
+      controls={<Segmented label="Values per row" value={mode} onChange={setMode} options={MODES} />}
+    />
   );
 }
 
@@ -118,21 +182,50 @@ type CellStyle = 'heatmap' | 'profile' | 'ladder';
 export function CellStylesExample() {
   const [style, setStyle] = useState<CellStyle>('profile');
   const [scope, setScope] = useState<'bar' | 'visible'>('bar');
-  const chart = useOrderFlowChart<{ style: CellStyle; scope: 'bar' | 'visible' }>((lib, host, scheme) => {
-    const view = footprintView(lib, host, scheme, { displayMode: 'bidask', stackedImbalances: 0 });
-    view.setBars(aggregate(lib.profile, history()));
-    return {
-      apply(state) { view.footprint.setOptions({ cellStyle: state.style, intensityScope: state.scope }); view.fit({ minSpacing: 100 }); },
-      destroy: view.destroy,
-    };
-  }, { style, scope });
+  const chart = useOrderFlowChart<{ style: CellStyle; scope: 'bar' | 'visible' }>(
+    (lib, host, scheme) => {
+      const view = footprintView(lib, host, scheme, { displayMode: 'bidask', stackedImbalances: 0 });
+      view.setBars(aggregate(lib.profile, history()));
+      return {
+        apply(state) {
+          view.footprint.setOptions({ cellStyle: state.style, intensityScope: state.scope });
+          view.fit({ minSpacing: 100 });
+        },
+        destroy: view.destroy,
+      };
+    },
+    { style, scope },
+  );
   return (
-    <ChartFrame chart={chart} height={380} label="Footprint cell styles"
+    <ChartFrame
+      chart={chart}
+      height={380}
+      label="Footprint cell styles"
       code={`footprint.setOptions({ cellStyle: '${style}', intensityScope: '${scope}' });`}
-      controls={<>
-        <Segmented label="Cell style" value={style} onChange={setStyle} options={[['heatmap', 'Heatmap'], ['profile', 'Profile'], ['ladder', 'Ladder']]} />
-        <Segmented label="Shade against" value={scope} onChange={setScope} options={[['bar', 'Busiest row in the bar'], ['visible', 'Busiest row on screen']]} />
-      </>} />
+      controls={
+        <>
+          <Segmented
+            label="Cell style"
+            value={style}
+            onChange={setStyle}
+            options={[
+              ['heatmap', 'Heatmap'],
+              ['profile', 'Profile'],
+              ['ladder', 'Ladder'],
+            ]}
+          />
+          <Segmented
+            label="Shade against"
+            value={scope}
+            onChange={setScope}
+            options={[
+              ['bar', 'Busiest row in the bar'],
+              ['visible', 'Busiest row on screen'],
+            ]}
+          />
+        </>
+      }
+    />
   );
 }
 
@@ -140,15 +233,24 @@ export function CellStylesExample() {
 
 type Layer = 'bigOrders' | 'absorption' | 'nodes' | 'flips' | 'delta' | 'auctions';
 const LAYERS: readonly (readonly [Layer, string])[] = [
-  ['bigOrders', 'Big limit orders'], ['absorption', 'Absorption'], ['nodes', 'Multiple nodes'],
-  ['flips', 'Delta flips'], ['delta', 'Delta and divergence'], ['auctions', 'Unfinished auctions'],
+  ['bigOrders', 'Big limit orders'],
+  ['absorption', 'Absorption'],
+  ['nodes', 'Multiple nodes'],
+  ['flips', 'Delta flips'],
+  ['delta', 'Delta and divergence'],
+  ['auctions', 'Unfinished auctions'],
 ];
 
 function layerOptions(layers: readonly Layer[]) {
   const on = (layer: Layer) => layers.includes(layer);
   return {
-    bigOrderMultiple: on('bigOrders') ? 3 : 0, absorptionMultiple: on('absorption') ? 2 : 0, multipleNodeBars: on('nodes') ? 2 : 0,
-    flipBars: on('flips') ? 2 : 0, showDeltaLabels: on('delta'), markDivergence: on('delta'), showUnfinishedAuctions: on('auctions'),
+    bigOrderMultiple: on('bigOrders') ? 3 : 0,
+    absorptionMultiple: on('absorption') ? 2 : 0,
+    multipleNodeBars: on('nodes') ? 2 : 0,
+    flipBars: on('flips') ? 2 : 0,
+    showDeltaLabels: on('delta'),
+    markDivergence: on('delta'),
+    showUnfinishedAuctions: on('auctions'),
   };
 }
 
@@ -165,33 +267,46 @@ const { bars, auctions } = footprint.signals();   // the same findings, for aler
 export function SignalsExample() {
   const [layers, setLayers] = useState<Layer[]>(LAYERS.map(([id]) => id));
   const [found, setFound] = useState('');
-  const chart = useOrderFlowChart<{ layers: Layer[] }>((lib, host, scheme) => {
-    const view = footprintView(lib, host, scheme, { displayMode: 'bidask', cellStyle: 'profile', stackedImbalances: 0 },
-      { priceScale: { minMove: OF_TICK, marginTop: 0.06, marginBottom: 0.12 } });
-    view.setBars(aggregate(lib.profile, history()));
-    return {
-      apply(state) {
-        view.footprint.setOptions(layerOptions(state.layers));
-        const signals = view.footprint.signals();
-        const sum = (test: (bar: any) => boolean) => signals.bars.filter(test).length;
-        const parts = [
-          state.layers.includes('bigOrders') && `${sum(bar => bar.bigBid !== null || bar.bigAsk !== null)} big orders`,
-          state.layers.includes('absorption') && `${sum(bar => bar.absorption.length > 0)} absorption bars`,
-          state.layers.includes('nodes') && `${sum(bar => bar.node)} node bars`,
-          state.layers.includes('flips') && `${sum(bar => bar.flip !== 0)} flip`,
-          state.layers.includes('delta') && `${sum(bar => bar.divergence)} divergences`,
-          state.layers.includes('auctions') && `${signals.auctions.length} unfinished auctions`,
-        ].filter(Boolean);
-        setFound(parts.length ? parts.join(' · ') : 'Every layer is off');
-        view.fit({ minSpacing: 92, first: 1 });
-      },
-      destroy: view.destroy,
-    };
-  }, { layers });
+  const chart = useOrderFlowChart<{ layers: Layer[] }>(
+    (lib, host, scheme) => {
+      const view = footprintView(
+        lib,
+        host,
+        scheme,
+        { displayMode: 'bidask', cellStyle: 'profile', stackedImbalances: 0 },
+        { priceScale: { minMove: OF_TICK, marginTop: 0.06, marginBottom: 0.12 } },
+      );
+      view.setBars(aggregate(lib.profile, history()));
+      return {
+        apply(state) {
+          view.footprint.setOptions(layerOptions(state.layers));
+          const signals = view.footprint.signals();
+          const sum = (test: (bar: any) => boolean) => signals.bars.filter(test).length;
+          const parts = [
+            state.layers.includes('bigOrders') && `${sum((bar) => bar.bigBid !== null || bar.bigAsk !== null)} big orders`,
+            state.layers.includes('absorption') && `${sum((bar) => bar.absorption.length > 0)} absorption bars`,
+            state.layers.includes('nodes') && `${sum((bar) => bar.node)} node bars`,
+            state.layers.includes('flips') && `${sum((bar) => bar.flip !== 0)} flip`,
+            state.layers.includes('delta') && `${sum((bar) => bar.divergence)} divergences`,
+            state.layers.includes('auctions') && `${signals.auctions.length} unfinished auctions`,
+          ].filter(Boolean);
+          setFound(parts.length ? parts.join(' · ') : 'Every layer is off');
+          view.fit({ minSpacing: 92, first: 1 });
+        },
+        destroy: view.destroy,
+      };
+    },
+    { layers },
+  );
   return (
-    <ChartFrame chart={chart} height={420} code={SIGNALS_CODE} label="Order flow signals"
+    <ChartFrame
+      chart={chart}
+      height={420}
+      code={SIGNALS_CODE}
+      label="Order flow signals"
       controls={<Toggles label="Layers" value={layers} onChange={setLayers} options={LAYERS} />}
-      status={found && <span>{found}</span>} />
+      status={found && <span>{found}</span>}
+    />
   );
 }
 
@@ -208,24 +323,46 @@ const TABLE_CODE = `const footprint = new Footprint({
 // Leave room under the columns for the table.
 chart.setPriceScaleOptions({ marginBottom: (rows * rowHeight + 24) / plotHeight });`;
 
-const TABLE_HEIGHT = 470, ROW_HEIGHT = 15, LABEL_WIDTH = 140;
+const TABLE_HEIGHT = 470,
+  ROW_HEIGHT = 15,
+  LABEL_WIDTH = 140;
 
 export function StatsTableExample() {
   const chart = useOrderFlowChart<Record<string, never>>((lib, host, scheme) => {
     const plot = TABLE_HEIGHT - 26;
-    const view = footprintView(lib, host, scheme, {
-      displayMode: 'bidask', stackedImbalances: 0, tableRows: TABLE_ROWS, statsRowHeight: ROW_HEIGHT, tableLabelWidth: LABEL_WIDTH,
-      sessionWindow: lib.profile.TRADING_HOURS.india, tpoMinutes: 5, cvdReset: 'session',
-    }, { priceScale: { minMove: OF_TICK, marginTop: 0.05, marginBottom: Math.min(0.6, (TABLE_ROWS.length * ROW_HEIGHT + 24) / plot) } }, 'top-left');
+    const view = footprintView(
+      lib,
+      host,
+      scheme,
+      {
+        displayMode: 'bidask',
+        stackedImbalances: 0,
+        tableRows: TABLE_ROWS,
+        statsRowHeight: ROW_HEIGHT,
+        tableLabelWidth: LABEL_WIDTH,
+        sessionWindow: lib.profile.TRADING_HOURS.india,
+        tpoMinutes: 5,
+        cvdReset: 'session',
+      },
+      { priceScale: { minMove: OF_TICK, marginTop: 0.05, marginBottom: Math.min(0.6, (TABLE_ROWS.length * ROW_HEIGHT + 24) / plot) } },
+      'top-left',
+    );
     view.setBars(aggregate(lib.profile, history()));
     return {
-      apply() { view.fit({ minSpacing: 92, reserveLeft: LABEL_WIDTH, first: 0 }); },
+      apply() {
+        view.fit({ minSpacing: 92, reserveLeft: LABEL_WIDTH, first: 0 });
+      },
       destroy: view.destroy,
     };
   }, {});
   return (
-    <ChartFrame chart={chart} height={TABLE_HEIGHT} code={TABLE_CODE} label="Footprint statistics table"
-      status={<span>Session letter, volume by side, delta and the running totals for each bar</span>} />
+    <ChartFrame
+      chart={chart}
+      height={TABLE_HEIGHT}
+      code={TABLE_CODE}
+      label="Footprint statistics table"
+      status={<span>Session letter, volume by side, delta and the running totals for each bar</span>}
+    />
   );
 }
 
@@ -242,19 +379,37 @@ const PROFILE_CODE = `const footprint = new Footprint({
 export function VisibleProfileExample() {
   const chart = useOrderFlowChart<Record<string, never>>((lib, host, scheme) => {
     const colors = siteColors(scheme);
-    const view = footprintView(lib, host, scheme, {
-      displayMode: 'bidask', stackedImbalances: 0, showVisibleProfile: true, profileWidth: PROFILE_WIDTH,
-      profileAskColor: colors.buyColor, profileBidColor: colors.sellColor,
-    }, {}, 'bottom-right');
+    const view = footprintView(
+      lib,
+      host,
+      scheme,
+      {
+        displayMode: 'bidask',
+        stackedImbalances: 0,
+        showVisibleProfile: true,
+        profileWidth: PROFILE_WIDTH,
+        profileAskColor: colors.buyColor,
+        profileBidColor: colors.sellColor,
+      },
+      {},
+      'bottom-right',
+    );
     view.setBars(aggregate(lib.profile, longHistory()));
     return {
-      apply() { view.fit({ minSpacing: 96, reserveLeft: PROFILE_WIDTH + 12, first: 0 }); },
+      apply() {
+        view.fit({ minSpacing: 96, reserveLeft: PROFILE_WIDTH + 12, first: 0 });
+      },
       destroy: view.destroy,
     };
   }, {});
   return (
-    <ChartFrame chart={chart} height={400} code={PROFILE_CODE} label="Visible-range volume profile beside the footprints"
-      status={<span>Drag the chart to the left for newer bars: the profile is rebuilt from the bars on screen</span>} />
+    <ChartFrame
+      chart={chart}
+      height={400}
+      code={PROFILE_CODE}
+      label="Visible-range volume profile beside the footprints"
+      status={<span>Drag the chart to the left for newer bars: the profile is rebuilt from the bars on screen</span>}
+    />
   );
 }
 
@@ -262,7 +417,12 @@ export function VisibleProfileExample() {
 
 type ThemeName = 'ocean' | 'ember' | 'forest' | 'neon' | 'monochrome' | 'daylight';
 const THEMES: readonly (readonly [ThemeName, string])[] = [
-  ['ocean', 'Ocean'], ['ember', 'Ember'], ['forest', 'Forest'], ['neon', 'Neon'], ['monochrome', 'Monochrome'], ['daylight', 'Daylight (light chart)'],
+  ['ocean', 'Ocean'],
+  ['ember', 'Ember'],
+  ['forest', 'Forest'],
+  ['neon', 'Neon'],
+  ['monochrome', 'Monochrome'],
+  ['daylight', 'Daylight (light chart)'],
 ];
 // A theme sets footprint colours only, so the host picks the background it was made for.
 const BACKGROUND: Record<ThemeName, { background: string; grid: string; axisLine: string }> = {
@@ -276,32 +436,60 @@ const BACKGROUND: Record<ThemeName, { background: string; grid: string; axisLine
 
 export function ThemesExample() {
   const [theme, setTheme] = useState<ThemeName>('ocean');
-  const chart = useOrderFlowChart<{ theme: ThemeName }>((lib, host, scheme) => {
-    const view = footprintView(lib, host, scheme, {
-      displayMode: 'bidask', cellStyle: 'profile', stackedImbalances: 3, multipleNodeBars: 2, showUnfinishedAuctions: true,
-      showDeltaLabels: true, markDivergence: true, tableRows: ['session', 'delta', 'volume'], statsRowHeight: 15, tableLabelWidth: 110,
-      sessionWindow: lib.profile.TRADING_HOURS.india, tpoMinutes: 5, buyTextColor: undefined, sellTextColor: undefined,
-    }, { priceScale: { minMove: OF_TICK, marginTop: 0.05, marginBottom: 0.24 } }, 'top-left');
-    view.setBars(aggregate(lib.profile, history()));
-    return {
-      apply(state) {
-        const light = state.theme === 'daylight';
-        view.chart.setTheme({ ...chartTheme(lib.core, light ? 'light' : 'dark'), ...BACKGROUND[state.theme],
-          lastPriceText: BACKGROUND[state.theme].background });
-        view.footprint.setOptions({ ...lib.profile.FOOTPRINT_THEMES[state.theme] });
-        view.fit({ minSpacing: 96, reserveLeft: 110, first: 0 });
-      },
-      destroy: view.destroy,
-    };
-  }, { theme });
+  const chart = useOrderFlowChart<{ theme: ThemeName }>(
+    (lib, host, scheme) => {
+      const view = footprintView(
+        lib,
+        host,
+        scheme,
+        {
+          displayMode: 'bidask',
+          cellStyle: 'profile',
+          stackedImbalances: 3,
+          multipleNodeBars: 2,
+          showUnfinishedAuctions: true,
+          showDeltaLabels: true,
+          markDivergence: true,
+          tableRows: ['session', 'delta', 'volume'],
+          statsRowHeight: 15,
+          tableLabelWidth: 110,
+          sessionWindow: lib.profile.TRADING_HOURS.india,
+          tpoMinutes: 5,
+          buyTextColor: undefined,
+          sellTextColor: undefined,
+        },
+        { priceScale: { minMove: OF_TICK, marginTop: 0.05, marginBottom: 0.24 } },
+        'top-left',
+      );
+      view.setBars(aggregate(lib.profile, history()));
+      return {
+        apply(state) {
+          const light = state.theme === 'daylight';
+          view.chart.setTheme({
+            ...chartTheme(lib.core, light ? 'light' : 'dark'),
+            ...BACKGROUND[state.theme],
+            lastPriceText: BACKGROUND[state.theme].background,
+          });
+          view.footprint.setOptions({ ...lib.profile.FOOTPRINT_THEMES[state.theme] });
+          view.fit({ minSpacing: 96, reserveLeft: 110, first: 0 });
+        },
+        destroy: view.destroy,
+      };
+    },
+    { theme },
+  );
   return (
-    <ChartFrame chart={chart} height={420} label="Footprint colour themes"
+    <ChartFrame
+      chart={chart}
+      height={420}
+      label="Footprint colour themes"
       code={`import { Footprint, FOOTPRINT_THEMES } from '@sstock/charts/profile';
 
 const footprint = new Footprint({ ...FOOTPRINT_THEMES.${theme}, displayMode: 'bidask' });
 footprint.setOptions(FOOTPRINT_THEMES.${theme === 'ocean' ? 'daylight' : 'ocean'});   // switch later without rebuilding`}
       controls={<Select label="Theme" value={theme} onChange={setTheme} options={THEMES} />}
-      status={<span>{theme === 'daylight' ? 'Made for a light chart' : 'Made for a dark chart'}</span>} />
+      status={<span>{theme === 'daylight' ? 'Made for a light chart' : 'Made for a dark chart'}</span>}
+    />
   );
 }
 
@@ -313,37 +501,73 @@ export function TradeFilterExample() {
   const [minLots, setMinLots] = useState<0 | 5 | 10 | 20>(0);
   const [units, setUnits] = useState<'raw' | 'lots'>('lots');
   const [counted, setCounted] = useState<string>('');
-  const chart = useOrderFlowChart<{ minLots: number; units: 'raw' | 'lots' }>((lib, host, scheme) => {
-    const view = footprintView(lib, host, scheme, {
-      displayMode: 'bidask', stackedImbalances: 0, statsPosition: 'bar', statsRows: ['volume', 'delta', 'trades'], statsRowHeight: 16,
-    }, { priceScale: { minMove: OF_TICK, marginTop: 0.05, marginBottom: 0.2 } });
-    const prints = LOT_TAPE();
-    let filter = -1;
-    return {
-      apply(state) {
-        if (state.minLots !== filter) {
-          filter = state.minLots;
-          const bars = aggregate(lib.profile, prints, 1, state.minLots * OF_LOT);
-          view.setBars(bars);
-          const kept = bars.reduce((sum: number, bar: any) => sum + bar.tradeCount, 0);
-          setCounted(`${kept} of ${prints.length} prints counted`);
-        }
-        view.footprint.setOptions({ volumeDivisor: state.units === 'lots' ? OF_LOT : 1 });
-        view.fit({ minSpacing: 104 });
-      },
-      destroy: view.destroy,
-    };
-  }, { minLots, units });
+  const chart = useOrderFlowChart<{ minLots: number; units: 'raw' | 'lots' }>(
+    (lib, host, scheme) => {
+      const view = footprintView(
+        lib,
+        host,
+        scheme,
+        {
+          displayMode: 'bidask',
+          stackedImbalances: 0,
+          statsPosition: 'bar',
+          statsRows: ['volume', 'delta', 'trades'],
+          statsRowHeight: 16,
+        },
+        { priceScale: { minMove: OF_TICK, marginTop: 0.05, marginBottom: 0.2 } },
+      );
+      const prints = LOT_TAPE();
+      let filter = -1;
+      return {
+        apply(state) {
+          if (state.minLots !== filter) {
+            filter = state.minLots;
+            const bars = aggregate(lib.profile, prints, 1, state.minLots * OF_LOT);
+            view.setBars(bars);
+            const kept = bars.reduce((sum: number, bar: any) => sum + bar.tradeCount, 0);
+            setCounted(`${kept} of ${prints.length} prints counted`);
+          }
+          view.footprint.setOptions({ volumeDivisor: state.units === 'lots' ? OF_LOT : 1 });
+          view.fit({ minSpacing: 104 });
+        },
+        destroy: view.destroy,
+      };
+    },
+    { minLots, units },
+  );
   return (
-    <ChartFrame chart={chart} height={420} label="Trade size filter and lot display"
+    <ChartFrame
+      chart={chart}
+      height={420}
+      label="Trade size filter and lot display"
       code={`// The feed reports quantity; one lot is ${OF_LOT}.
 const aggregator = new FootprintAggregator({ mode: 'interval', seconds: 60 }, tickSize, 1, { minTradeSize: ${minLots * OF_LOT} });
 const footprint = new Footprint({ volumeDivisor: ${units === 'lots' ? OF_LOT : 1} });   // ${units === 'lots' ? 'print lots' : 'print raw quantity'}`}
-      controls={<>
-        <Select label="Count prints of at least" value={minLots} onChange={setMinLots}
-          options={[[0, 'Every print'], [5, '5 lots'], [10, '10 lots'], [20, '20 lots']]} />
-        <Segmented label="Show quantities as" value={units} onChange={setUnits} options={[['lots', 'Lots'], ['raw', 'Raw quantity']]} />
-      </>}
-      status={counted && <span>{counted}</span>} />
+      controls={
+        <>
+          <Select
+            label="Count prints of at least"
+            value={minLots}
+            onChange={setMinLots}
+            options={[
+              [0, 'Every print'],
+              [5, '5 lots'],
+              [10, '10 lots'],
+              [20, '20 lots'],
+            ]}
+          />
+          <Segmented
+            label="Show quantities as"
+            value={units}
+            onChange={setUnits}
+            options={[
+              ['lots', 'Lots'],
+              ['raw', 'Raw quantity'],
+            ]}
+          />
+        </>
+      }
+      status={counted && <span>{counted}</span>}
+    />
   );
 }

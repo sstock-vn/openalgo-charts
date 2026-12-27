@@ -11,23 +11,45 @@ class ElementStub {
   public href = '';
   public target = '';
   public rel = '';
-  public classList = { add: (name: string) => { this.className = name; } };
+  public classList = {
+    add: (name: string) => {
+      this.className = name;
+    },
+  };
   private attributes = new Map<string, string>();
   private listeners = new Map<string, () => void>();
 
   public constructor(public readonly tag: string) {}
-  public set innerHTML(_markup: string) { throw new Error('Host detail rendered HTML'); }
-  public append(...nodes: ElementStub[]): void { this.children.push(...nodes); }
-  public appendChild(node: ElementStub): void { this.children.push(node); }
-  public replaceChildren(...nodes: ElementStub[]): void { this.children = [...nodes]; }
-  public setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
-  public getAttribute(name: string): string | undefined { return this.attributes.get(name); }
-  public addEventListener(name: string, callback: () => void): void { this.listeners.set(name, callback); }
-  public click(): void { this.listeners.get('click')?.(); }
-  public find(tag: string): ElementStub[] {
-    return [...(this.tag === tag ? [this] : []), ...this.children.flatMap(child => child.find(tag))];
+  public set innerHTML(_markup: string) {
+    throw new Error('Host detail rendered HTML');
   }
-  public visibleText(): string { return [this.textContent, ...this.children.map(child => child.visibleText())].join(' '); }
+  public append(...nodes: ElementStub[]): void {
+    this.children.push(...nodes);
+  }
+  public appendChild(node: ElementStub): void {
+    this.children.push(node);
+  }
+  public replaceChildren(...nodes: ElementStub[]): void {
+    this.children = [...nodes];
+  }
+  public setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+  public getAttribute(name: string): string | undefined {
+    return this.attributes.get(name);
+  }
+  public addEventListener(name: string, callback: () => void): void {
+    this.listeners.set(name, callback);
+  }
+  public click(): void {
+    this.listeners.get('click')?.();
+  }
+  public find(tag: string): ElementStub[] {
+    return [...(this.tag === tag ? [this] : []), ...this.children.flatMap((child) => child.find(tag))];
+  }
+  public visibleText(): string {
+    return [this.textContent, ...this.children.map((child) => child.visibleText())].join(' ');
+  }
 }
 
 function exampleCode(): string {
@@ -62,7 +84,10 @@ it('renders clustered sample events as host-owned safe text and controls group v
   };
   let onEventClick: ((hit: { events: Array<{ id: string; title: string; label: string; time: number }> }) => void) | undefined;
   const unsubscribe = vi.fn();
-  chart.on.mockImplementation((_name, callback) => { onEventClick = callback; return unsubscribe; });
+  chart.on.mockImplementation((_name, callback) => {
+    onEventClick = callback;
+    return unsubscribe;
+  });
   const widget = { series: { setData: vi.fn() }, chart, destroy: vi.fn() };
   const host = new ElementStub('div');
   const example = new Function('el', 'lib', exampleCode())(host, { createWidget: () => widget });

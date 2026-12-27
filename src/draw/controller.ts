@@ -20,12 +20,27 @@
 // so this survives as `from '@sstock/charts'` and stays one identity.
 import type { AlertDrawingValue, AlertDrawingInfo } from '@sstock/charts';
 import type {
-  Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingsDocument,
-  MagnetMode, ScreenPoint, DrawingGroup, DrawingSpace, DrawingStackTarget,
+  Drawing,
+  DrawingInput,
+  DrawingPatch,
+  DrawingPoint,
+  DrawingPolicy,
+  DrawingsDocument,
+  MagnetMode,
+  ScreenPoint,
+  DrawingGroup,
+  DrawingSpace,
+  DrawingStackTarget,
 } from './types';
 import type {
-  DrawingChartHost, DrawingControllerOptions, DrawingGestureOptions, DrawingPlacementOptions,
-  DrawingChangeKind, DrawingChangeEvent, DrawingEditOptions, DrawingToolEvent,
+  DrawingChartHost,
+  DrawingControllerOptions,
+  DrawingGestureOptions,
+  DrawingPlacementOptions,
+  DrawingChangeKind,
+  DrawingChangeEvent,
+  DrawingEditOptions,
+  DrawingToolEvent,
 } from './controller-types';
 import { placeViewportAnchors, readOnly, sortByZIndex, type DrawingPointerKind } from './layer';
 import { getDrawingTool, hasDrawingTool, viewportDrawingTool } from './registry';
@@ -46,8 +61,14 @@ import { DrawingDrag, type DragHost } from './drawing-drag';
 import { PaneLayerSet, slotOf, type LayerSetHost } from './pane-layers';
 
 export type {
-  DrawingChartHost, DrawingControllerOptions, DrawingGestureOptions, DrawingPlacementOptions, DrawingPlacementStyle,
-  DrawingChangeKind, DrawingChangeEvent, DrawingEditOptions,
+  DrawingChartHost,
+  DrawingControllerOptions,
+  DrawingGestureOptions,
+  DrawingPlacementOptions,
+  DrawingPlacementStyle,
+  DrawingChangeKind,
+  DrawingChangeEvent,
+  DrawingEditOptions,
 } from './controller-types';
 
 /**
@@ -117,24 +138,37 @@ const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.lengt
  * first so nothing here depends on them, and they are still read so that a
  * synthetic payload carrying only them behaves the same until then.
  */
-const held = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean },
-  key: 'shift' | 'ctrl' | 'meta'): boolean => p.modifiers?.[key] === true || p[`${key}Key` as const] === true;
+const held = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }, key: 'shift' | 'ctrl' | 'meta'): boolean =>
+  p.modifiers?.[key] === true || p[`${key}Key` as const] === true;
 
 /** The pointer kind behind a payload; anything unnamed is a mouse. */
-const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }): GestureKeys =>
-  ({ shift: held(p, 'shift'), mod: held(p, 'ctrl') || held(p, 'meta'), alt: p.modifiers?.alt === true });
+const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }): GestureKeys => ({
+  shift: held(p, 'shift'),
+  mod: held(p, 'ctrl') || held(p, 'meta'),
+  alt: p.modifiers?.alt === true,
+});
 
-const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
-  p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
+const pointerKindOf = (p: PointerFacts): DrawingPointerKind => (p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse');
 
 /** The options as kept: the ones applied elsewhere left out, and a value for each that has a default. */
-type ControllerOptions = Omit<DrawingControllerOptions, 'clipboard' | 'clipboardFallbackToMemory' | 'inputAnchors' | 'hidden' | 'locked' | 'magnet' | 'gestures'>
-  & Required<Pick<DrawingControllerOptions, 'stayInDrawingMode' | 'historyLimit' | 'pasteOffsetBars' | 'pasteOffsetPixels' | 'magnetIndicators' | 'measureBands' | 'defaultStyle'>>
-  & { magnet: MagnetMode; gestures: Required<DrawingGestureOptions> };
+type ControllerOptions = Omit<
+  DrawingControllerOptions,
+  'clipboard' | 'clipboardFallbackToMemory' | 'inputAnchors' | 'hidden' | 'locked' | 'magnet' | 'gestures'
+> &
+  Required<
+    Pick<
+      DrawingControllerOptions,
+      'stayInDrawingMode' | 'historyLimit' | 'pasteOffsetBars' | 'pasteOffsetPixels' | 'magnetIndicators' | 'measureBands' | 'defaultStyle'
+    >
+  > & { magnet: MagnetMode; gestures: Required<DrawingGestureOptions> };
 
 /** Every gesture on, and a host's choice over it. */
-const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
-  ({ ...base, ...Object.fromEntries(Object.entries(patch).filter(([key, on]) => key in base && (typeof on === 'boolean' || (key === 'dragCopy' && (on === 'alt' || on === 'mod'))))) });
+const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> => ({
+  ...base,
+  ...Object.fromEntries(
+    Object.entries(patch).filter(([key, on]) => key in base && (typeof on === 'boolean' || (key === 'dragCopy' && (on === 'alt' || on === 'mod')))),
+  ),
+});
 const ALL_GESTURES: Required<DrawingGestureOptions> = { snapModifier: true, measure: true, boxSelect: true, dragCopy: true };
 
 export class DrawingController {
@@ -204,14 +238,21 @@ export class DrawingController {
       drawings: () => (this._layerSet._hiddenAll || this._layerSet._lockedAll ? [] : this._drawings.filter(this._shownFilter())),
       selection: () => this._selection,
       select: (ids) => this.select(ids),
-      layer: (pane, make) => make === true ? this._layerSet._layerFor(pane).top : this._layerSet._layers.get(pane)?.top,
-      hide: (ids) => { this._layerSet._hidden = ids; this._layerSet._syncLayers(); },
-      erase: (ids) => { this._removeIds(ids, true); },
+      layer: (pane, make) => (make === true ? this._layerSet._layerFor(pane).top : this._layerSet._layers.get(pane)?.top),
+      hide: (ids) => {
+        this._layerSet._hidden = ids;
+        this._layerSet._syncLayers();
+      },
+      erase: (ids) => {
+        this._removeIds(ids, true);
+      },
       plotRect: (pane) => this._chart.plotRect?.(pane) ?? null,
-      placement: () => { if (!this._destroyed && this._placementWanted() !== this._placing) this._setPlacementMode(!this._placing); },
+      placement: () => {
+        if (!this._destroyed && this._placementWanted() !== this._placing) this._setPlacementMode(!this._placing);
+      },
     });
     const { clipboard, clipboardFallbackToMemory, inputAnchors: _anchors, hidden: _hidden, locked: _locked, magnet, gestures, ...rest } = options;
-    void [_anchors, _hidden, _locked];   // applied at the end, once there are layers
+    void [_anchors, _hidden, _locked]; // applied at the end, once there are layers
     this._opts = {
       ...rest,
       magnet: magnetModeOf(magnet),
@@ -233,10 +274,24 @@ export class DrawingController {
     this._off.push(chart.on('hover', (p) => this._onHover(p as { id?: string | null })));
     this._off.push(chart.on('drag', (p) => this._drag._onDrag(p as DragPayload)));
     this._off.push(chart.on('drag:end', () => this._drag._onDragEnd()));
-    this._off.push(chart.on('drag:cancel', () => { this.cancelDrag(); }));
-    this._off.push(chart.on('data:context', context => { this.cancelDrag(); this._gestures.reset(); this._followInterval(context); }));
-    this._off.push(chart.on('dblclick', (e) => { if (!this.finish()) this._gestures.doubleClick(e as { handled?: boolean }); }));
-    this._off.push(chart.on('drawings:restore', document => this.fromJSON(document)));
+    this._off.push(
+      chart.on('drag:cancel', () => {
+        this.cancelDrag();
+      }),
+    );
+    this._off.push(
+      chart.on('data:context', (context) => {
+        this.cancelDrag();
+        this._gestures.reset();
+        this._followInterval(context);
+      }),
+    );
+    this._off.push(
+      chart.on('dblclick', (e) => {
+        if (!this.finish()) this._gestures.doubleClick(e as { handled?: boolean });
+      }),
+    );
+    this._off.push(chart.on('drawings:restore', (document) => this.fromJSON(document)));
     this._off.push(chart.on('pick:start', () => this._gestures.picking(true)));
     this._off.push(chart.on('pick:end', () => this._gestures.picking(false)));
     // Restore anything a previous session left in the chart state. A 1.9.x
@@ -247,20 +302,28 @@ export class DrawingController {
       this._drawings = document.drawings;
       this._groups = document.groups ?? [];
     }
-    this._off.push(chart.on('paneRemoved', value => {
-      const { paneIndex } = value as { paneIndex: number };
-      this._remapPanes(index => index === paneIndex ? null : index > paneIndex ? index - 1 : index);
-    }));
-    this._off.push(chart.on('paneMoved', value => {
-      const { from, to } = value as { from: number; to: number };
-      this._remapPanes(index => index === from ? to : index === to ? from : index);
-    }));
+    this._off.push(
+      chart.on('paneRemoved', (value) => {
+        const { paneIndex } = value as { paneIndex: number };
+        this._remapPanes((index) => (index === paneIndex ? null : index > paneIndex ? index - 1 : index));
+      }),
+    );
+    this._off.push(
+      chart.on('paneMoved', (value) => {
+        const { from, to } = value as { from: number; to: number };
+        this._remapPanes((index) => (index === from ? to : index === to ? from : index));
+      }),
+    );
     // A study added, removed, moved or restacked changes which slot a drawing
     // placed in the series band paints in, and nothing else of it: only the
     // layers are re-listed, and only when a slot changed. Writing the chart
     // state here would announce a change of its own and come straight back.
     for (const event of ['objects:change', 'indicatorRemoved']) {
-      this._off.push(chart.on(event, () => { if (this._layerSet._slotKey !== this._layerSet._slotSignature()) this._layerSet._syncLayers(); }));
+      this._off.push(
+        chart.on(event, () => {
+          if (this._layerSet._slotKey !== this._layerSet._slotSignature()) this._layerSet._syncLayers();
+        }),
+      );
     }
     this._interval = contextInterval(chart.getDataContext?.());
     this._sync();
@@ -283,13 +346,14 @@ export class DrawingController {
     if (toolId !== null && !hasDrawingTool(toolId)) {
       throw new Error(`openalgo-charts: unknown drawing tool "${toolId}"`);
     }
-    const space: DrawingSpace = toolId === null ? 'data' : options.space ?? getDrawingTool(toolId).placeIn ?? 'data';
+    const space: DrawingSpace = toolId === null ? 'data' : (options.space ?? getDrawingTool(toolId).placeIn ?? 'data');
     if (space === 'viewport' && !viewportDrawingTool(toolId as string)) {
       throw new Error(`openalgo-charts: drawing tool "${toolId}" cannot be anchored to the viewport`);
     }
     this.cancelDrag();
     this._gestures.reset();
-    this._gestures.setEraser(false); this._gestures.setRuler(false);
+    this._gestures.setEraser(false);
+    this._gestures.setRuler(false);
     this._tool = toolId;
     this._toolSpace = space;
     this._pending = [];
@@ -306,7 +370,10 @@ export class DrawingController {
 
   /** `draw:tool`, carrying the space only when it is not the default, as the payload always has. */
   private _emitTool(): void {
-    this._chart.emit('draw:tool', (this._toolSpace === 'viewport' ? { tool: this._tool, space: 'viewport' } : { tool: this._tool }) satisfies DrawingToolEvent);
+    this._chart.emit(
+      'draw:tool',
+      (this._toolSpace === 'viewport' ? { tool: this._tool, space: 'viewport' } : { tool: this._tool }) satisfies DrawingToolEvent,
+    );
   }
 
   /**
@@ -339,7 +406,8 @@ export class DrawingController {
     const { clipboard, clipboardFallbackToMemory, inputAnchors: _built, magnet, gestures, hidden, locked, ...rest } = patch;
     void _built;
     this._opts = {
-      ...this._opts, ...rest,
+      ...this._opts,
+      ...rest,
       defaultStyle: patch.defaultStyle ?? this._opts.defaultStyle,
       magnet: magnet === undefined ? this._opts.magnet : magnetModeOf(magnet),
       gestures: gesturesOf(this._opts.gestures, gestures),
@@ -355,7 +423,9 @@ export class DrawingController {
   }
 
   /** Whether the magnet also snaps to the overlay studies (`magnetIndicators`). Since 2.7.5. */
-  public magnetIndicators(): boolean { return this._opts.magnetIndicators; }
+  public magnetIndicators(): boolean {
+    return this._opts.magnetIndicators;
+  }
 
   /**
    * Whether a temporary measure (Shift+click on empty space) is on the chart.
@@ -435,7 +505,7 @@ export class DrawingController {
 
   /** Named drawing sets, returned as detached records. */
   public groups(): readonly DrawingGroup[] {
-    return this._groups.map(group => ({ ...group, members: [...group.members] }));
+    return this._groups.map((group) => ({ ...group, members: [...group.members] }));
   }
 
   /**
@@ -444,19 +514,25 @@ export class DrawingController {
    * unless `options.force` is set.
    */
   public createGroup(name: string, ids: readonly string[], options: DrawingEditOptions = {}): DrawingGroup | null {
-    const members = [...new Set(ids)].filter(id => this.get(id) !== undefined && (options.force || !readOnly(this.get(id))));
+    const members = [...new Set(ids)].filter((id) => this.get(id) !== undefined && (options.force || !readOnly(this.get(id))));
     if (this._destroyed || !name.trim() || !members.length) return null;
     let id: string;
     // An id that only a recorded step still holds is taken as well: that
     // step would bring its group back over this one. Serialised, a group id
     // is its quoted self; the same text anywhere else only skips a number.
-    do { id = `group-${this._nextGroup++}`; } while (this._groups.some(group => group.id === id)
-      || [...this._history._undo, ...this._history._redo].some(entry => (entry.before + entry.after).includes(`"${id}"`)));
+    do {
+      id = `group-${this._nextGroup++}`;
+    } while (
+      this._groups.some((group) => group.id === id) ||
+      [...this._history._undo, ...this._history._redo].some((entry) => (entry.before + entry.after).includes(`"${id}"`))
+    );
     const group = { id, name: name.trim(), members };
     const moved = new Set(members);
-    this._regroup(options.force, groups => groups
-      .map(previous => ({ ...previous, members: previous.members.filter(member => !moved.has(member)) }))
-      .concat({ ...group, members: [...members] }));
+    this._regroup(options.force, (groups) =>
+      groups
+        .map((previous) => ({ ...previous, members: previous.members.filter((member) => !moved.has(member)) }))
+        .concat({ ...group, members: [...members] }),
+    );
     this._sync();
     this._emitChange(members, 'update');
     return { ...group, members: [...members] };
@@ -466,7 +542,7 @@ export class DrawingController {
   public renameGroup(id: string, name: string, options: DrawingEditOptions = {}): boolean {
     const group = this._group(id, options);
     if (!group || !name.trim()) return false;
-    this._regroup(options.force, groups => groups.map(item => item.id === id ? { ...item, name: name.trim() } : item));
+    this._regroup(options.force, (groups) => groups.map((item) => (item.id === id ? { ...item, name: name.trim() } : item)));
     this._sync();
     this._emitChange(group.members, 'update');
     return true;
@@ -479,8 +555,11 @@ export class DrawingController {
   public removeGroup(id: string, removeDrawings = false, options: DrawingEditOptions = {}): boolean {
     const group = this._group(id, options);
     if (!group) return false;
-    this._regroup(options.force, groups => groups.filter(item => item.id !== id));
-    if (!removeDrawings || this._removeIds(group.members, false, options.force).length === 0) { this._sync(); this._emitChange(group.members, 'update'); }
+    this._regroup(options.force, (groups) => groups.filter((item) => item.id !== id));
+    if (!removeDrawings || this._removeIds(group.members, false, options.force).length === 0) {
+      this._sync();
+      this._emitChange(group.members, 'update');
+    }
     return true;
   }
 
@@ -491,13 +570,16 @@ export class DrawingController {
   private _regroup(force: boolean | undefined, edit: (groups: DrawingGroup[]) => DrawingGroup[]): void {
     this._history._begin(!force);
     this._groups = edit(this._groups);
-    if (force) this._history._rebase(document => { document.groups = edit(document.groups ?? []); });
+    if (force)
+      this._history._rebase((document) => {
+        document.groups = edit(document.groups ?? []);
+      });
   }
 
   /** The live group `id`, unless it holds a read-only drawing and the call is not forced. */
   private _group(id: string, options: DrawingEditOptions): DrawingGroup | undefined {
-    const group = this._groups.find(item => item.id === id);
-    return this._destroyed || (!options.force && group?.members.some(member => readOnly(this.get(member)))) ? undefined : group;
+    const group = this._groups.find((item) => item.id === id);
+    return this._destroyed || (!options.force && group?.members.some((member) => readOnly(this.get(member)))) ? undefined : group;
   }
 
   /**
@@ -508,8 +590,10 @@ export class DrawingController {
   public reorder(id: string, direction: -1 | 1): boolean {
     const drawing = this.get(id);
     if (!drawing || this._destroyed || (direction !== -1 && direction !== 1)) return false;
-    const entries = this._entries(drawing.paneIndex), slot = slotOf(drawing, entries);
-    const band = this._drawings.filter(item => item.paneIndex === drawing.paneIndex && slotOf(item, entries) === slot)
+    const entries = this._entries(drawing.paneIndex),
+      slot = slotOf(drawing, entries);
+    const band = this._drawings
+      .filter((item) => item.paneIndex === drawing.paneIndex && slotOf(item, entries) === slot)
       .sort((a, b) => a.zIndex - b.zIndex);
     const index = band.indexOf(drawing);
     const target = index + direction;
@@ -518,11 +602,16 @@ export class DrawingController {
     [band[index], band[target]] = [band[target]!, band[index]!]; // the drawing is in its band; target is checked
     const members = new Set(band);
     let cursor = 0;
-    this._drawings = this._drawings.map(item => members.has(item) ? band[cursor++]! : item); // one per member
-    band.forEach((item, position) => { item.zIndex = slot === 'below' ? position - band.length : position; });
+    this._drawings = this._drawings.map((item) => (members.has(item) ? band[cursor++]! : item)); // one per member
+    band.forEach((item, position) => {
+      item.zIndex = slot === 'below' ? position - band.length : position;
+    });
     this._sync();
     for (const item of band) this._chart.emit('draw:update', { drawing: item });
-    this._emitChange(band.map(item => item.id), 'reorder');
+    this._emitChange(
+      band.map((item) => item.id),
+      'reorder',
+    );
     return true;
   }
 
@@ -546,24 +635,32 @@ export class DrawingController {
       const t = this.get(target.drawing);
       if (t === undefined || t === d || t.paneIndex !== d.paneIndex) return false;
       slot = slotOf(t, entries);
-      index = this._slotMembers(d.paneIndex, slot, entries).filter(m => m !== d).indexOf(t) + (where === 'above' ? 1 : 0);
+      index =
+        this._slotMembers(d.paneIndex, slot, entries)
+          .filter((m) => m !== d)
+          .indexOf(t) + (where === 'above' ? 1 : 0);
     } else {
       const at = entries.indexOf((target as { entry: string }).entry);
       if (at < 0) return false;
       slot = where === 'above' ? 'entry:' + entries[at] : at === 0 ? 'below' : 'entry:' + entries[at - 1];
-      index = where === 'above' ? 0 : this._slotMembers(d.paneIndex, slot, entries).filter(m => m !== d).length;
+      index = where === 'above' ? 0 : this._slotMembers(d.paneIndex, slot, entries).filter((m) => m !== d).length;
     }
     const members = this._slotMembers(d.paneIndex, slot, entries);
     if (slotOf(d, entries) === slot && members.indexOf(d) === index) return false;
     this._history._pushUndo();
-    const next = members.filter(m => m !== d);
+    const next = members.filter((m) => m !== d);
     next.splice(index, 0, d);
     if (slot.startsWith('entry:')) d.stackAbove = slot.slice('entry:'.length);
     else delete d.stackAbove;
-    next.forEach((m, position) => { m.zIndex = slot === 'below' ? position - next.length : position; });
+    next.forEach((m, position) => {
+      m.zIndex = slot === 'below' ? position - next.length : position;
+    });
     this._sync();
     for (const m of next) this._chart.emit('draw:update', { drawing: m });
-    this._emitChange(next.map(m => m.id), 'reorder');
+    this._emitChange(
+      next.map((m) => m.id),
+      'reorder',
+    );
     return true;
   }
 
@@ -574,7 +671,7 @@ export class DrawingController {
 
   /** The drawings of one slot of a pane, in paint order. */
   private _slotMembers(paneIndex: number, slot: string, entries: readonly string[]): Drawing[] {
-    return sortByZIndex(this._drawings.filter(d => d.paneIndex === paneIndex && slotOf(d, entries) === slot));
+    return sortByZIndex(this._drawings.filter((d) => d.paneIndex === paneIndex && slotOf(d, entries) === slot));
   }
 
   private _remapPanes(map: (index: number) => number | null): void {
@@ -589,9 +686,12 @@ export class DrawingController {
       entry.after = remapDocumentPanes(entry.after, map);
     }
     const removed: Drawing[] = [];
-    this._drawings = this._drawings.filter(drawing => {
+    this._drawings = this._drawings.filter((drawing) => {
       const pane = map(drawing.paneIndex);
-      if (pane === null) { removed.push(drawing); return false; }
+      if (pane === null) {
+        removed.push(drawing);
+        return false;
+      }
       drawing.paneIndex = pane;
       return true;
     });
@@ -604,7 +704,10 @@ export class DrawingController {
     this._pruneSelection();
     this._sync();
     for (const drawing of removed) this._chart.emit('draw:remove', { drawing });
-    this._emitChange(this._drawings.map(drawing => drawing.id), 'update');
+    this._emitChange(
+      this._drawings.map((drawing) => drawing.id),
+      'update',
+    );
   }
 
   /**
@@ -648,7 +751,7 @@ export class DrawingController {
    */
   public hiddenOnInterval(): string[] {
     const shown = this._shownFilter();
-    return this._drawings.filter(d => !shown(d)).map(d => d.id);
+    return this._drawings.filter((d) => !shown(d)).map((d) => d.id);
   }
 
   /** The test of whether a drawing is shown at the chart's interval, resolved once for a pass over many. */
@@ -669,18 +772,23 @@ export class DrawingController {
     if (this.hiddenOnInterval().join('\u0000') === this._layerSet._offInterval) return;
     const shown = this._shownFilter();
     this._layerSet._syncLayers();
-    const kept = this._selection.filter(id => { const d = this.get(id); return d !== undefined && shown(d); });
+    const kept = this._selection.filter((id) => {
+      const d = this.get(id);
+      return d !== undefined && shown(d);
+    });
     if (!sameIds(kept, this._selection)) this._setSelection(kept);
     if (this._hovered !== null && !this.shownOnInterval(this._hovered)) this._setHovered(null);
   }
 
-  public get isDestroyed(): boolean { return this._destroyed; }
+  public get isDestroyed(): boolean {
+    return this._destroyed;
+  }
 
   /** Apply a linked commit without adding to this chart's local undo history. */
   public applyLinkedDrawing(id: string, drawing: Drawing | null): void {
     if (this._destroyed || this._chart.isDestroyed === true) return;
-    if (this._drag._dragStart?.items.some(item => item.id === id)) this.cancelDrag();
-    const index = this._drawings.findIndex(item => item.id === id);
+    if (this._drag._dragStart?.items.some((item) => item.id === id)) this.cancelDrag();
+    const index = this._drawings.findIndex((item) => item.id === id);
     this._linkedPreviews.delete(id);
     if (drawing === null) {
       if (index < 0) return;
@@ -693,11 +801,17 @@ export class DrawingController {
       else this._drawings[index] = copy;
       // A policy the other chart's host changed holds here too, history included; a removed one is written as undefined.
       if (JSON.stringify(copy.policy) !== was) {
-        this._history._rebase(document => { for (const d of document.drawings) if (d.id === id) (d as { policy?: DrawingPolicy | undefined }).policy = copy.policy; });
+        this._history._rebase((document) => {
+          for (const d of document.drawings) if (d.id === id) (d as { policy?: DrawingPolicy | undefined }).policy = copy.policy;
+        });
       }
     }
     this._sync();
-    this._chart.emit('drawing:change', { ids: [id], kind: drawing === null ? 'remove' : index < 0 ? 'add' : 'update', linked: true } satisfies DrawingChangeEvent);
+    this._chart.emit('drawing:change', {
+      ids: [id],
+      kind: drawing === null ? 'remove' : index < 0 ? 'add' : 'update',
+      linked: true,
+    } satisfies DrawingChangeEvent);
   }
 
   /** A linked drag paints over its committed drawing without changing saved state. */
@@ -711,14 +825,14 @@ export class DrawingController {
   /** Reorder related drawings inside their existing slots, preserving unrelated local order. */
   public reorderLinkedDrawings(ids: readonly string[]): void {
     if (this._destroyed || this._chart.isDestroyed === true) return;
-    const ordered = [...new Set(ids)].map(id => this.get(id)).filter((d): d is Drawing => d !== undefined);
-    const selected = new Set(ordered.map(d => d.id));
+    const ordered = [...new Set(ids)].map((id) => this.get(id)).filter((d): d is Drawing => d !== undefined);
+    const selected = new Set(ordered.map((d) => d.id));
     let index = 0;
-    const next = this._drawings.map(d => selected.has(d.id) ? ordered[index++]! : d); // one per selected
+    const next = this._drawings.map((d) => (selected.has(d.id) ? ordered[index++]! : d)); // one per selected
     if (next.every((d, i) => d === this._drawings[i])) return;
     this._drawings = next;
     this._sync();
-    this._chart.emit('drawing:change', { ids: ordered.map(d => d.id), kind: 'reorder', linked: true } satisfies DrawingChangeEvent);
+    this._chart.emit('drawing:change', { ids: ordered.map((d) => d.id), kind: 'reorder', linked: true } satisfies DrawingChangeEvent);
   }
 
   /** Supported numeric levels, independent of whether the queried time lies on the shape. */
@@ -728,14 +842,19 @@ export class DrawingController {
     const tool = getDrawingTool(drawing.tool);
     // A pinned drawing sits over whatever price is under it at the moment,
     // which changes with every pan: there is no level to watch.
-    if (drawing.space === 'viewport') return { available: false, reason: 'A drawing pinned to the screen has no price', paneIndex: drawing.paneIndex, levels: [] };
+    if (drawing.space === 'viewport')
+      return { available: false, reason: 'A drawing pinned to the screen has no price', paneIndex: drawing.paneIndex, levels: [] };
     if (!tool.alertValue) return { available: false, reason: 'This tool has no numeric alert value', paneIndex: drawing.paneIndex, levels: [] };
     const levels = tool.alertLevels?.(drawing) ?? [{ id: 'line', title: 'Line' }];
     if (!this._chart.timeToCoordinate || !this._chart.priceToCoordinate || !this._chart.coordinateToPrice) {
       return { available: false, reason: 'Drawing coordinate maps are unavailable', levels: [], paneIndex: drawing.paneIndex };
     }
-    return { available: levels.length > 0, reason: levels.length ? undefined : 'No active drawing levels',
-      paneIndex: drawing.paneIndex, levels: levels.map(level => ({ ...level })) };
+    return {
+      available: levels.length > 0,
+      reason: levels.length ? undefined : 'No active drawing levels',
+      paneIndex: drawing.paneIndex,
+      levels: levels.map((level) => ({ ...level })),
+    };
   }
 
   /** Numeric drawing value using the actual pane projection and collapsed time axis. */
@@ -748,7 +867,7 @@ export class DrawingController {
     if (!tool.alertValue || !toX || !toPrice) return undefined;
     const pane = drawing.paneIndex;
     let fromY = (y: number): number | null => toPrice.call(this._chart, y, pane);
-    let pts = drawing.points.map(point => this._screen.toPixel(point, pane));
+    let pts = drawing.points.map((point) => this._screen.toPixel(point, pane));
     if (pts.includes(null)) {
       // A pane folded to a strip has no place on screen, so the chart maps no
       // price there, yet an alert on it must keep firing. The pane's own scale
@@ -756,8 +875,8 @@ export class DrawingController {
       // through the anchors, which the height of that scale cannot move.
       const own = this._chart.panes?.()[pane] as PaneProjection | undefined;
       if (typeof own?.priceToY !== 'function' || typeof own.yToPrice !== 'function') return undefined;
-      pts = drawing.points.map(point => ({ x: toX.call(this._chart, point.time), y: own.priceToY(point.price) }));
-      fromY = y => own.yToPrice(y);
+      pts = drawing.points.map((point) => ({ x: toX.call(this._chart, point.time), y: own.priceToY(point.price) }));
+      fromY = (y) => own.yToPrice(y);
     }
     const x = toX.call(this._chart, time);
     if (!Number.isFinite(x)) return undefined;
@@ -845,7 +964,10 @@ export class DrawingController {
     this._history._begin(!options.force && live.some(({ patch }) => !patch.policy));
     for (const { d, patch } of live) this._applyPatch(d, patch);
     let rewrite = false;
-    for (const { d, patch: { points, ...rest } } of live) {
+    for (const {
+      d,
+      patch: { points, ...rest },
+    } of live) {
       if (!options.force && !rest.policy) continue;
       // The host's patch, whole, and the anchors exactly where they landed:
       // a constraint run again on an older shape could put them elsewhere.
@@ -868,26 +990,32 @@ export class DrawingController {
     if (rewrite) this._history._rebase();
     this._sync();
     for (const { d } of live) this._chart.emit('draw:update', { drawing: d });
-    this._emitChange(live.map((p) => p.d.id), 'update');
+    this._emitChange(
+      live.map((p) => p.d.id),
+      'update',
+    );
   }
 
   private _applyPatch(d: Drawing, patch: DrawingPatch): void {
     if (patch.points !== undefined) {
       const points = patch.points.map((p) => ({ ...p }));
       const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
-      // A patch that moved exactly one anchor (a price typed into a settings
-      // field) is told which, so the constraint leaves that one where it was
-      // put, the same as a drag of its handle would. A move to the viewport
-      // empties the list, which leaves nothing to constrain.
+      // A patch that moved exactly one anchor (a price typed into a settings field) is told which, so the constraint
+      // leaves that one where it was put, as a drag of its handle would. A move to the viewport empties the list.
       d.points = tool?.constrain === undefined || points.length === 0 ? points : tool.constrain(points, changedAnchor(d.points, points));
     }
     if (patch.space !== undefined) {
       if (patch.space === 'viewport') d.space = 'viewport';
-      else { delete d.space; delete d.viewportPoints; }
+      else {
+        delete d.space;
+        delete d.viewportPoints;
+      }
     }
     if (patch.viewportPoints !== undefined) d.viewportPoints = patch.viewportPoints.map((p) => ({ x: p.x, y: p.y }));
     if (patch.style !== undefined) d.style = { ...d.style, ...patch.style };
     if (patch.text !== undefined) d.text = { ...d.text, ...patch.text };
+    // Text without a value is no text: every painter reads the value.
+    if (d.text?.value === undefined) delete d.text;
     if (patch.props !== undefined) d.props = { ...d.props, ...patch.props };
     if (patch.locked !== undefined) d.locked = patch.locked;
     if (patch.visible !== undefined) d.visible = patch.visible;
@@ -926,18 +1054,28 @@ export class DrawingController {
     if (pushUndo) this._history._begin(!force);
     const set = new Set(removed.map((d) => d.id));
     this._drawings = this._drawings.filter((d) => !set.has(d.id));
-    if (force) this._history._rebase(document => { document.drawings = document.drawings.filter((d) => !set.has(d.id)); });
+    if (force)
+      this._history._rebase((document) => {
+        document.drawings = document.drawings.filter((d) => !set.has(d.id));
+      });
     this._selection = this._selection.filter((id) => !set.has(id));
     this._sync();
     for (const d of removed) this._chart.emit('draw:remove', { drawing: d });
-    this._emitChange(removed.map((d) => d.id), 'remove');
+    this._emitChange(
+      removed.map((d) => d.id),
+      'remove',
+    );
     return removed;
   }
 
   /** Delete every drawing the user may, as one undo entry; `options.force` takes the read-only ones too. */
   public clear(options: DrawingEditOptions = {}): void {
     if (this._drawings.length === 0) return;
-    this._removeIds(this._drawings.map((d) => d.id), true, options.force);
+    this._removeIds(
+      this._drawings.map((d) => d.id),
+      true,
+      options.force,
+    );
     this._setSelection([]);
   }
 
@@ -1072,7 +1210,8 @@ export class DrawingController {
 
   /** The other drawings sharing `d`'s pane and slot. */
   private _band(d: Drawing): Drawing[] {
-    const entries = this._entries(d.paneIndex), slot = slotOf(d, entries);
+    const entries = this._entries(d.paneIndex),
+      slot = slotOf(d, entries);
     return this._drawings.filter((o) => o !== d && o.paneIndex === d.paneIndex && slotOf(o, entries) === slot);
   }
 
@@ -1114,7 +1253,10 @@ export class DrawingController {
     }
     this._sync();
     for (const d of list) this._chart.emit('draw:update', { drawing: d });
-    this._emitChange(list.map((d) => d.id), 'update');
+    this._emitChange(
+      list.map((d) => d.id),
+      'update',
+    );
   }
 
   /**
@@ -1129,7 +1271,10 @@ export class DrawingController {
     const clones = sources.map((d) => this._insert({ ...freshCopy(d), ...this._offsetAnchors(d, d.paneIndex) }));
     this._sync();
     for (const c of clones) this._chart.emit('draw:add', { drawing: c });
-    this._emitChange(clones.map((c) => c.id), 'add');
+    this._emitChange(
+      clones.map((c) => c.id),
+      'add',
+    );
     this.select(clones.map((c) => c.id));
     return clones;
   }
@@ -1166,7 +1311,10 @@ export class DrawingController {
     if (!ok) return false;
     // One undo step for the whole cut, and the drawings are re-read here
     // because the await above gave other code a chance to change the model.
-    const removed = this._removeIds(list.map((d) => d.id), true);
+    const removed = this._removeIds(
+      list.map((d) => d.id),
+      true,
+    );
     if (removed.length === 0) return false;
     this._chart.emit('draw:cut', { drawings: removed });
     return true;
@@ -1204,7 +1352,10 @@ export class DrawingController {
     const created = prepared.map((p) => this._insert(p));
     this._sync();
     for (const d of created) this._chart.emit('draw:add', { drawing: d });
-    this._emitChange(created.map((d) => d.id), 'add');
+    this._emitChange(
+      created.map((d) => d.id),
+      'add',
+    );
     this._chart.emit('draw:paste', { drawings: created });
     this.select(created.map((d) => d.id));
     return created;
@@ -1212,8 +1363,7 @@ export class DrawingController {
 
   /** Resolve an id list to live drawings; defaults to the selection. */
   private _targets(target?: string | readonly string[] | null): Drawing[] {
-    const ids = target === undefined || target === null ? this._selection
-      : typeof target === 'string' ? [target] : target;
+    const ids = target === undefined || target === null ? this._selection : typeof target === 'string' ? [target] : target;
     const out: Drawing[] = [];
     for (const id of ids) {
       const d = this.get(id);
@@ -1286,7 +1436,9 @@ export class DrawingController {
    */
   public delegateInputAnchorSteps(record: (step: InputAnchorStep) => void): () => void {
     this._anchorSteps = record;
-    return () => { if (this._anchorSteps === record) this._anchorSteps = null; };
+    return () => {
+      if (this._anchorSteps === record) this._anchorSteps = null;
+    };
   }
 
   // ── history and persistence ─────────────────────────────────────────────
@@ -1305,8 +1457,12 @@ export class DrawingController {
     if (!sameIds(next, this._selection)) this._setSelection(next);
   }
 
-  public canUndo(): boolean { return this._history._undo.length > 0; }
-  public canRedo(): boolean { return this._history._redo.length > 0; }
+  public canUndo(): boolean {
+    return this._history._undo.length > 0;
+  }
+  public canRedo(): boolean {
+    return this._history._redo.length > 0;
+  }
 
   /**
    * The steps each branch holds, oldest first, by the number `drawing:change`
@@ -1318,7 +1474,7 @@ export class DrawingController {
    */
   public historySteps(): { undo: number[]; redo: number[] } {
     const closed = (entry: DrawingHistoryEntry): boolean => entry !== this._history._pendingHistory;
-    return { undo: this._history._undo.filter(closed).map(entry => entry.step), redo: this._history._redo.map(entry => entry.step) };
+    return { undo: this._history._undo.filter(closed).map((entry) => entry.step), redo: this._history._redo.map((entry) => entry.step) };
   }
 
   /**
@@ -1339,7 +1495,7 @@ export class DrawingController {
    * their group membership.
    */
   public toJSON(): DrawingsDocument {
-    return this._document(this._drawings.filter(d => d.policy?.persistent !== false));
+    return this._document(this._drawings.filter((d) => d.policy?.persistent !== false));
   }
 
   /** `drawings` as a document, with the groups narrowed to them. */
@@ -1372,19 +1528,23 @@ export class DrawingController {
     this._setSelection([]);
     this._sync();
     this._chart.emit('draw:restore', {});
-    this._emitChange(this._drawings.map(drawing => drawing.id), 'update');
+    this._emitChange(
+      this._drawings.map((drawing) => drawing.id),
+      'update',
+    );
   }
 
   public destroy(): void {
     if (this._destroyed) return;
     this.cancelDrag();
     this._gestures.reset();
-    this._gestures.setEraser(false); this._gestures.setRuler(false);
+    this._gestures.setEraser(false);
+    this._gestures.setRuler(false);
     this._destroyed = true;
     this._linkedPreviews.clear();
     this._chart.emit('draw:destroy', { controller: this });
     this._anchors?.destroy();
-    this._setPlacementMode(false);   // never leave the chart unable to pan
+    this._setPlacementMode(false); // never leave the chart unable to pan
     for (const off of this._off) off();
     this._off.length = 0;
     for (const l of this._layerSet._layers.values()) {
@@ -1404,11 +1564,10 @@ export class DrawingController {
     const barTime = p.time ?? null;
     // No hovered bar does not mean the pointer left the plot. Empty time-axis
     // space still has a drawable position, while legends retain their null bar.
-    const time = barTime ?? (p.point ? this._chart.coordinateToTime?.(p.point.x) ?? null : null);
+    const time = barTime ?? (p.point ? (this._chart.coordinateToTime?.(p.point.x) ?? null) : null);
     const price = p.price ?? null;
     const paneIndex = p.paneIndex ?? null;
-    this._lastCursor = time === null || !Number.isFinite(time) || price === null || paneIndex === null
-      ? null : { time, price, paneIndex };
+    this._lastCursor = time === null || !Number.isFinite(time) || price === null || paneIndex === null ? null : { time, price, paneIndex };
     const bar = p.bar ?? null;
     this._lastBar = bar === null || barTime === null ? null : { time: barTime, ...bar };
     this._noteKeys(p);
@@ -1417,9 +1576,16 @@ export class DrawingController {
     // The pointer left the plot: nothing is under it any more.
     if (time === null && price === null) this._setHovered(null);
     // Freehand tools ink while the pointer is held rather than on clicks.
-    if (this._tool !== null && p.pressed === true && this._isFreehand()
-      && time !== null && price !== null && paneIndex !== null
-      && Number.isFinite(time) && Number.isFinite(price)) {
+    if (
+      this._tool !== null &&
+      p.pressed === true &&
+      this._isFreehand() &&
+      time !== null &&
+      price !== null &&
+      paneIndex !== null &&
+      Number.isFinite(time) &&
+      Number.isFinite(price)
+    ) {
       for (const q of this._screen.coalesced(p, { time, price }, paneIndex)) this._inkPoint(q, paneIndex);
       return;
     }
@@ -1466,7 +1632,7 @@ export class DrawingController {
     if (this._pending.length === 0) {
       this._pendingPane = paneIndex;
     } else if (paneIndex !== this._pendingPane) {
-      return;                       // a stroke belongs to the pane it started in
+      return; // a stroke belongs to the pane it started in
     } else {
       const last = this._pending[this._pending.length - 1]!; // not empty on this branch
       if (last.time === point.time && last.price === point.price) return;
@@ -1484,17 +1650,21 @@ export class DrawingController {
     // exactly where each anchor was clicked (the magnet does not pull for
     // it). Its box is measured with the text the drawing will be given.
     const text = tool.defaultText === undefined ? {} : { text: { ...tool.defaultText } };
-    const viewportAnchors = this._toolSpace === 'viewport'
-      ? this._screen.toViewport(pts, pane, { id: '', tool: tool.id, points: [], style: {}, paneIndex: pane, zIndex: 0, ...text })
-      : null;
-    const created = this._add(viewportAnchors === null
-      ? { tool: tool.id, points: pts, style: {}, paneIndex: pane }
-      : { tool: tool.id, points: [], space: 'viewport', viewportPoints: viewportAnchors, style: {}, paneIndex: pane }, true);
+    const viewportAnchors =
+      this._toolSpace === 'viewport'
+        ? this._screen.toViewport(pts, pane, { id: '', tool: tool.id, points: [], style: {}, paneIndex: pane, zIndex: 0, ...text })
+        : null;
+    const created = this._add(
+      viewportAnchors === null
+        ? { tool: tool.id, points: pts, style: {}, paneIndex: pane }
+        : { tool: tool.id, points: [], space: 'viewport', viewportPoints: viewportAnchors, style: {}, paneIndex: pane },
+      true,
+    );
     this._pending = [];
     if (!this._opts.stayInDrawingMode) {
       this._tool = null;
       this._toolSpace = 'data';
-      this._setPlacementMode(this._placementWanted());   // hand panning back to the chart
+      this._setPlacementMode(this._placementWanted()); // hand panning back to the chart
     }
     this._layerSet._syncPreview();
     this._layerSet._syncSnapRing();
@@ -1513,7 +1683,8 @@ export class DrawingController {
   private _finishFreehand(): void {
     const pts = this._pending;
     this._pending = [];
-    if (pts.length < 2) {           // a tap is not a stroke
+    if (pts.length < 2) {
+      // a tap is not a stroke
       this._layerSet._syncPreview();
       return;
     }
@@ -1532,7 +1703,8 @@ export class DrawingController {
     const tool = getDrawingTool(this._tool);
     if (tool.points !== 0 || tool.freehand === true) return false;
     const pts = this._pending;
-    if (pts.length < 2) {           // a single vertex is not a shape
+    if (pts.length < 2) {
+      // a single vertex is not a shape
       this._pending = [];
       this._layerSet._syncPreview();
       return false;
@@ -1596,7 +1768,8 @@ export class DrawingController {
       }
       // The press half of a replayed drag (or a jittered click): the press's anchor moves to the exact press, no second one.
       if (p.viaDrag !== true && this._pressAnchor !== null && this._pending.length === 1 && this._pending[0] === this._pressAnchor) {
-        if (p.price !== null && Number.isFinite(p.price) && Number.isFinite(p.time)) this._pending[0] = this._aimPoint({ time: p.time, price: p.price }, p.paneIndex);
+        if (p.price !== null && Number.isFinite(p.price) && Number.isFinite(p.time))
+          this._pending[0] = this._aimPoint({ time: p.time, price: p.price }, p.paneIndex);
         this._pressAnchor = null;
         this._layerSet._syncPreview();
         return;
@@ -1614,7 +1787,9 @@ export class DrawingController {
       return;
     }
     // Shift, Ctrl or Cmd adds to the selection; Ctrl or Cmd only under `selectAdditive: 'mod'`.
-    const additive = (this._opts.selectAdditive === 'mod' ? ['ctrl', 'meta'] as const : ['shift', 'ctrl', 'meta'] as const).some(key => held(p, key));
+    const additive = (this._opts.selectAdditive === 'mod' ? (['ctrl', 'meta'] as const) : (['shift', 'ctrl', 'meta'] as const)).some((key) =>
+      held(p, key),
+    );
     const hit = readHitId(p.id);
     if (hit !== null) {
       this.select(hit.id, additive);
@@ -1630,7 +1805,8 @@ export class DrawingController {
    * previews while held: the chart replays the clicks only on release. Not one-anchor, freehand or `dragCommits: false`.
    */
   private _pressPlace(): void {
-    const at = this._lastCursor, tool = this._tool;
+    const at = this._lastCursor,
+      tool = this._tool;
     if (at !== null && this._gestures.press(at)) return;
     if (tool === null || at === null || this._pending.length > 0 || this._isFreehand() || this._opts.placement?.dragCommits === false) return;
     if (getDrawingTool(tool).points === 1) return;
@@ -1721,8 +1897,7 @@ export class DrawingController {
     }
     const frame = this._screen.plotFrame(d.paneIndex);
     if (frame === null) return null;
-    return placeViewportAnchors(d, d.viewportPoints ?? [], frame.width, frame.height)
-      .map((p) => ({ x: frame.left + p.x, y: frame.top + p.y }));
+    return placeViewportAnchors(d, d.viewportPoints ?? [], frame.width, frame.height).map((p) => ({ x: frame.left + p.x, y: frame.top + p.y }));
   }
 
   // ── plumbing ────────────────────────────────────────────────────────────
@@ -1738,5 +1913,4 @@ export class DrawingController {
     if (this._hovered !== null && (!this._selectable(this._hovered) || !this.shownOnInterval(this._hovered))) this._setHovered(null);
     this._chart.setDrawingState(this.toJSON());
   }
-
 }

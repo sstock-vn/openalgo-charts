@@ -188,7 +188,8 @@ function countUpTo(bars: readonly Bar[], cutoff: number): number {
   let hi = bars.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (bars[mid]!.time <= cutoff) lo = mid + 1; // lo <= mid < hi <= length
+    if (bars[mid]!.time <= cutoff)
+      lo = mid + 1; // lo <= mid < hi <= length
     else hi = mid;
   }
   return lo;
@@ -275,9 +276,7 @@ export class ReplayController {
   public constructor(chart: ReplayChartHost, options: ReplayOptions = {}) {
     this._chart = chart;
     const given = options.series;
-    const list: SeriesApi[] = given === undefined
-      ? []
-      : 'setData' in given ? [given] : [...given];
+    const list: SeriesApi[] = given === undefined ? [] : 'setData' in given ? [given] : [...given];
     if (list.length === 0) {
       const primary = chart.primarySeries?.() ?? null;
       if (primary === null) {
@@ -404,12 +403,16 @@ export class ReplayController {
     if (this._active && pointIndex === this._pointIndex) {
       if (changedTime) {
         const point = this._timeline.points[pointIndex];
-        setReplayWindow(this._chart, { time: point?.bar.time ?? Number.NEGATIVE_INFINITY, asOf: time,
-          forming: !!point && point.subIndex < point.subSteps - 1 });
+        setReplayWindow(this._chart, {
+          time: point?.bar.time ?? Number.NEGATIVE_INFINITY,
+          asOf: time,
+          forming: !!point && point.subIndex < point.subSteps - 1,
+        });
       }
       return;
     }
-    const first = !this._active, point = this._timeline.points[pointIndex];
+    const first = !this._active,
+      point = this._timeline.points[pointIndex];
     this._active = true;
     this._pointIndex = pointIndex;
     this._index = point?.index ?? -1;
@@ -420,12 +423,14 @@ export class ReplayController {
   }
 
   /** Availability clock in timed mode; the displayed bar's timestamp in legacy mode. */
-  public time(): number | null { return this._timeline ? this._time : this.state().bar?.time ?? null; }
+  public time(): number | null {
+    return this._timeline ? this._time : (this.state().bar?.time ?? null);
+  }
 
   /** Observation timestamps for a shared clock. Requires timing; returns a copy. */
   public timePoints(): readonly number[] {
     if (!this._timeline) throw new Error('openalgo-charts: replay timePoints requires timing');
-    return this._timeline.points.map(point => point.time);
+    return this._timeline.points.map((point) => point.time);
   }
 
   /**
@@ -471,12 +476,16 @@ export class ReplayController {
     for (let k = 0; k < Math.abs(delta); k++) {
       if (delta > 0) {
         if (sub + 1 < this._steps(i)) sub++;
-        else if (i < last) { i++; sub = 0; }
-        else break;
+        else if (i < last) {
+          i++;
+          sub = 0;
+        } else break;
       } else {
         if (sub > 0) sub--;
-        else if (i > 0) { i--; sub = this._steps(i) - 1; }
-        else break;
+        else if (i > 0) {
+          i--;
+          sub = this._steps(i) - 1;
+        } else break;
       }
     }
     this._apply(i, sub);
@@ -611,8 +620,7 @@ export class ReplayController {
     // Other data owners must know the boundary before the primary write can
     // paint or notify a host. A comparison added later reads the same boundary.
     const lastTime = shown[shown.length - 1]?.time ?? Number.NEGATIVE_INFINITY;
-    setReplayWindow(this._chart, { time: lastTime, forming,
-      ...(this._timeline && this._time !== null ? { asOf: this._time } : {}) });
+    setReplayWindow(this._chart, { time: lastTime, forming, ...(this._timeline && this._time !== null ? { asOf: this._time } : {}) });
     // A boundary listener can stop or seek again before the first series write.
     if (transition !== this._transition) return;
     this._series[0]!.setData(shown); // replay drives at least one series
@@ -623,9 +631,7 @@ export class ReplayController {
     // candle are not the same operation and the controller is not told which it
     // has. A host that wants its follower to grow with the forming bar writes it
     // from `ReplayState.bar`, which `onFrame` hands over below.
-    const cutoff = forming
-      ? (shown[shown.length - 2]?.time ?? Number.NEGATIVE_INFINITY)
-      : lastTime;
+    const cutoff = forming ? (shown[shown.length - 2]?.time ?? Number.NEGATIVE_INFINITY) : lastTime;
     for (let i = 1; i < this._series.length; i++) {
       const snap = this._restore[i]!;
       this._series[i]!.setData(snap.slice(0, countUpTo(snap, cutoff)));

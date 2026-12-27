@@ -50,9 +50,11 @@ export class FakeDataFeed implements DataFeed {
     let prev = opts?.seedFrom?.close ?? 100;
     let seed = 0x1234567 >>> 0;
     const next = (): number => {
-      seed ^= seed << 13; seed >>>= 0;
+      seed ^= seed << 13;
+      seed >>>= 0;
       seed ^= seed >> 17;
-      seed ^= seed << 5; seed >>>= 0;
+      seed ^= seed << 5;
+      seed >>>= 0;
       return seed / 0xffffffff;
     };
     return this._schedule(() => {
@@ -74,9 +76,11 @@ export function generateBars(startTime: number, count: number, intervalSec: numb
   let seed = 0x9e3779b9 >>> 0;
   const next = (): number => {
     // xorshift32: deterministic pseudo-random in [0, 1)
-    seed ^= seed << 13; seed >>>= 0;
+    seed ^= seed << 13;
+    seed >>>= 0;
     seed ^= seed >> 17;
-    seed ^= seed << 5; seed >>>= 0;
+    seed ^= seed << 5;
+    seed >>>= 0;
     return seed / 0xffffffff;
   };
   for (let i = 0; i < count; i++) {

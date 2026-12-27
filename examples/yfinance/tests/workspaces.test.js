@@ -14,8 +14,15 @@ describe('reference layout file compatibility', () => {
   });
 
   it('drops every drawing policy from an imported document, in both chart formats', () => {
-    const planted = { id: 'x', tool: 'horizontal-line', paneIndex: 0, zIndex: 0, style: {}, points: [{ time: 1, price: 2 }],
-      policy: { editable: false, selectable: false, listed: false } };
+    const planted = {
+      id: 'x',
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      points: [{ time: 1, price: 2 }],
+      policy: { editable: false, selectable: false, listed: false },
+    };
     const drawings = { version: 2, drawings: [planted] };
     const named = { kind: 'workspace', version: 1, name: 'Shared', panes: [{ id: 'primary', chart: { drawings } }] };
     const result = workspaceFileDocument(JSON.stringify(named), 'Shared.json');
@@ -27,15 +34,46 @@ describe('reference layout file compatibility', () => {
   });
 
   it('drops drawing policies from a grid view file, whichever page opens it', () => {
-    const planted = { id: 'x', tool: 'horizontal-line', paneIndex: 0, zIndex: 0, style: {}, points: [{ time: 1, price: 2 }],
-      policy: { editable: false, selectable: false, listed: false } };
+    const planted = {
+      id: 'x',
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      points: [{ time: 1, price: 2 }],
+      policy: { editable: false, selectable: false, listed: false },
+    };
     const chart = { version: 1, drawings: { version: 2, drawings: [planted] } };
-    const pane = id => ({ id, symbol: 'MSFT', exchange: '', interval: '1d', chartType: 'candlestick', chart,
-      settings: { 'widget.theme': 'dark' }, volume: false, magnet: 'off', stay: false, comparisons: [], comparisonMode: 'percent' });
-    const grid = { kind: 'workspace', version: 1, name: 'Desk', panes: [pane('a'), pane('b')], activePaneId: 'a',
+    const pane = (id) => ({
+      id,
+      symbol: 'MSFT',
+      exchange: '',
+      interval: '1d',
+      chartType: 'candlestick',
+      chart,
+      settings: { 'widget.theme': 'dark' },
+      volume: false,
+      magnet: 'off',
+      stay: false,
+      comparisons: [],
+      comparisonMode: 'percent',
+    });
+    const grid = {
+      kind: 'workspace',
+      version: 1,
+      name: 'Desk',
+      panes: [pane('a'), pane('b')],
+      activePaneId: 'a',
       sync: { crosshair: true, viewport: true, symbol: false, interval: false },
-      layout: { rows: 2, columns: 1, slots: [{ paneId: 'a', row: 0, column: 0, rowSpan: 1, columnSpan: 1 },
-        { paneId: 'b', row: 1, column: 0, rowSpan: 1, columnSpan: 1 }] } };
+      layout: {
+        rows: 2,
+        columns: 1,
+        slots: [
+          { paneId: 'a', row: 0, column: 0, rowSpan: 1, columnSpan: 1 },
+          { paneId: 'b', row: 1, column: 0, rowSpan: 1, columnSpan: 1 },
+        ],
+      },
+    };
     const text = JSON.stringify(grid);
     // This page's own import path, after the grid view's terms are translated.
     expect(JSON.stringify(workspaceFileDocument(text, 'Desk.json'))).not.toContain('policy');

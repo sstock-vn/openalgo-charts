@@ -8,10 +8,10 @@ import { VERSION } from '../../src/version';
 
 async function mount(page: Page): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 960, height: 640 });
   await page.goto('/tests/e2e/widget-data-variants-fixture.html');
-  await page.waitForFunction(version => (window as any).fixture?.version === version, VERSION);
+  await page.waitForFunction((version) => (window as any).fixture?.version === version, VERSION);
   return errors;
 }
 const count = (page: Page): Promise<number> => page.evaluate(() => (window as any).fixture.widget.series.getData().length);
@@ -28,7 +28,7 @@ test('extended hours load as their own series, and an undeclared variant is repo
   await expect.poll(() => count(page)).toBe(60);
   await expect(label).toBeVisible();
   await expect(label).toHaveText('Extended hours');
-  expect((await requests(page)).map(request => request.variant)).toEqual([null, { session: 'extended' }]);
+  expect((await requests(page)).map((request) => request.variant)).toEqual([null, { session: 'extended' }]);
   expect(await page.evaluate(() => (window as any).fixture.widget.chart.getDataContext().variant)).toEqual({ session: 'extended' });
   await page.screenshot({ path: info.outputPath('widget-extended.png') });
 
@@ -69,7 +69,7 @@ test('a layout saved on regular hours restores as regular hours, and an extended
   // The saved state names no variant, so it is the regular series again,
   // whatever the widget showed, and the view taken on regular bars is not
   // laid over the extended ones on the way.
-  const report = await page.evaluate(state => (window as any).fixture.widget.restoreState(state), saved);
+  const report = await page.evaluate((state) => (window as any).fixture.widget.restoreState(state), saved);
   expect(report.applied).toBe(true);
   await expect.poll(() => count(page)).toBe(40);
   await expect(label).toBeHidden();
@@ -84,14 +84,22 @@ test('a layout saved on regular hours restores as regular hours, and an extended
   // in view, paused, labelled with where it evaluates, and says why.
   await page.evaluate(() => (window as any).fixture.widget.setDataVariant({ session: 'extended' }));
   await expect.poll(() => count(page)).toBe(60);
-  const id = await page.evaluate(() => (window as any).fixture.widget.alerts.add({
-    source: { kind: 'price', price: 104 }, condition: 'crossingUp', title: 'Extended level' }).id);
+  const id = await page.evaluate(
+    () =>
+      (window as any).fixture.widget.alerts.add({
+        source: { kind: 'price', price: 104 },
+        condition: 'crossingUp',
+        title: 'Extended level',
+      }).id,
+  );
   await page.screenshot({ path: info.outputPath('widget-extended-alert.png') });
   await page.evaluate(() => (window as any).fixture.widget.setDataVariant(undefined));
   await expect.poll(() => count(page)).toBe(40);
   expect(await page.evaluate(() => (window as any).fixture.widget.chart.exportSVG().includes('Extended level (1m, extended)'))).toBe(true);
-  expect(await page.evaluate(alert => (window as any).fixture.widget.alerts.availability(alert), id))
-    .toMatchObject({ available: false, reason: expect.stringContaining('data variant') });
+  expect(await page.evaluate((alert) => (window as any).fixture.widget.alerts.availability(alert), id)).toMatchObject({
+    available: false,
+    reason: expect.stringContaining('data variant'),
+  });
   await page.screenshot({ path: info.outputPath('widget-regular-with-extended-alert.png') });
   expect(errors).toEqual([]);
 });

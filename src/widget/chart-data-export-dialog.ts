@@ -14,26 +14,30 @@ let sequence = 0;
  * the go-to panel: the axis the user reads is labelled in that zone, and the
  * export itself takes UTC seconds, which nobody reads or types.
  */
-export function openChartDataExportDialog(
-  ctx: WidgetContext, anchor: HTMLElement, onDownload: (options: ChartDataCsvOptions) => void,
-): PanelHandle {
+export function openChartDataExportDialog(ctx: WidgetContext, anchor: HTMLElement, onDownload: (options: ChartDataCsvOptions) => void): PanelHandle {
   const chart = ctx.chart;
   const names = studyNames(chart);
-  const studies = chart.indicators().map(study => ({ id: study.id, name: names.get(study.id)!, hidden: !study.visible() }));
+  const studies = chart.indicators().map((study) => ({ id: study.id, name: names.get(study.id)!, hidden: !study.visible() }));
   const viewport = chart.getVisibleLogicalRange();
-  const visible = chart.primaryBars().filter(bar => {
+  const visible = chart.primaryBars().filter((bar) => {
     const index = chart.dataLayer.timeToIndex(bar.time);
     return Number.isFinite(bar.time) && index !== undefined && index >= viewport.from && index <= viewport.to;
   });
   const visibleRange = visible.length ? { from: visible[0]!.time, to: visible[visible.length - 1]!.time } : null; // not empty here
   const zone = chart.timezone();
   // The captured range to the second, so it stays exactly the bars in view.
-  const wall = (time: number): string => { const w = formatWallClock(time, zone, true); return `${w.date}T${w.time}`; };
+  const wall = (time: number): string => {
+    const w = formatWallClock(time, zone, true);
+    return `${w.date}T${w.time}`;
+  };
   let closed = false;
   let panel: PanelHandle | null = null;
   let offDestroy = (): void => {};
   const frame = dialogFrame(ctx.document, {
-    translate: ctx.translate, title: widgetText(ctx, 'Download chart data (CSV)'), className: 'oac-csv', onClose: close,
+    translate: ctx.translate,
+    title: widgetText(ctx, 'Download chart data (CSV)'),
+    className: 'oac-csv',
+    onClose: close,
   });
   const hint = el(ctx.document, 'p', 'oac-csv__hint', widgetText(ctx, 'Only loaded rows are exported. Blank bounds include all loaded times.'));
   const actions = el(ctx.document, 'div', 'oac-csv__ranges');
@@ -45,30 +49,52 @@ export function openChartDataExportDialog(
   const controls: FormControl[] = [
     { key: 'from', kind: 'text', label: widgetText(ctx, 'From') },
     { key: 'to', kind: 'text', label: widgetText(ctx, 'To') },
-    { key: 'alignment', kind: 'select', label: widgetText(ctx, 'Study alignment'), options: [
-      { value: 'source', label: widgetText(ctx, 'Source rows') },
-      { value: 'display', label: widgetText(ctx, 'Displayed rows') },
-    ] },
+    {
+      key: 'alignment',
+      kind: 'select',
+      label: widgetText(ctx, 'Study alignment'),
+      options: [
+        { value: 'source', label: widgetText(ctx, 'Source rows') },
+        { value: 'display', label: widgetText(ctx, 'Displayed rows') },
+      ],
+    },
     ...studies.map((study, index): FormControl => ({
-      key: `study-${index}`, kind: 'boolean', group: widgetText(ctx, 'Studies'),
+      key: `study-${index}`,
+      kind: 'boolean',
+      group: widgetText(ctx, 'Studies'),
       label: study.hidden ? widgetText(ctx, '{name}, hidden', { name: study.name }) : study.name,
     })),
   ];
   const form = renderForm(formHost, controls, {
-    idPrefix: `oac-csv-${++sequence}`, translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
+    idPrefix: `oac-csv-${++sequence}`,
+    translate: ctx.translate,
+    openOverlay: ctx.openOverlay,
+    colorPicker: colorPickerLook(ctx),
     values: { from: '', to: '', alignment: 'source', ...Object.fromEntries(studies.map((_, index) => [`study-${index}`, true])) },
-    onChange: key => { form.setError(key, null); error.textContent = ''; },
+    onChange: (key) => {
+      form.setError(key, null);
+      error.textContent = '';
+    },
   });
   for (const key of ['from', 'to']) {
     const input = formHost.querySelector<HTMLInputElement>(`[data-key="${key}"] input`);
-    if (input !== null) { input.type = 'datetime-local'; input.step = '1'; }
+    if (input !== null) {
+      input.type = 'datetime-local';
+      input.step = '1';
+    }
   }
   const setBounds = (from: string, to: string): void => {
-    form.setError('from', null); form.setError('to', null); error.textContent = '';
+    form.setError('from', null);
+    form.setError('to', null);
+    error.textContent = '';
     form.sync({ from, to });
   };
-  const visibleButton = button(ctx.document, { label: widgetText(ctx, 'Use captured visible range'),
-    onClick: () => { if (visibleRange) setBounds(wall(visibleRange.from), wall(visibleRange.to)); } });
+  const visibleButton = button(ctx.document, {
+    label: widgetText(ctx, 'Use captured visible range'),
+    onClick: () => {
+      if (visibleRange) setBounds(wall(visibleRange.from), wall(visibleRange.to));
+    },
+  });
   visibleButton.dataset.action = 'csv-visible';
   visibleButton.disabled = visibleRange === null;
   const allButton = button(ctx.document, { label: widgetText(ctx, 'All loaded rows'), onClick: () => setBounds('', '') });
@@ -81,7 +107,9 @@ export function openChartDataExportDialog(
   function close(): void {
     if (closed) return;
     closed = true;
-    offDestroy(); form.destroy(); panel?.close();
+    offDestroy();
+    form.destroy();
+    panel?.close();
   }
   function commit(): void {
     if (closed) return;
@@ -97,16 +125,21 @@ export function openChartDataExportDialog(
         const value = parseWallClock(date, time, zone, key === 'to' ? { end: true } : {});
         if (value === null) {
           const message = widgetText(ctx, 'Enter a date and a time on the chart clock');
-          form.setError(key, message); throw new Error(message);
+          form.setError(key, message);
+          throw new Error(message);
         }
         range[key] = value;
       }
       if (range.from !== undefined && range.to !== undefined && range.from > range.to) {
         const message = widgetText(ctx, 'The From bound must be before or equal to the To bound');
-        form.setError('to', message); throw new Error(message);
+        form.setError('to', message);
+        throw new Error(message);
       }
-      onDownload({ indicators: studies.filter((_, index) => draft[`study-${index}`] === true).map(study => study.id),
-        range, alignment: draft.alignment === 'display' ? 'display' : 'source' });
+      onDownload({
+        indicators: studies.filter((_, index) => draft[`study-${index}`] === true).map((study) => study.id),
+        range,
+        alignment: draft.alignment === 'display' ? 'display' : 'source',
+      });
       close();
     } catch (cause) {
       const message = errorText(ctx, cause);

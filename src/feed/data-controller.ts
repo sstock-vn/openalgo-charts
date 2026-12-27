@@ -95,8 +95,10 @@ export interface InvalidBarsReport {
 }
 
 /** A patch clears an error by writing undefined, which a snapshot reads as none. */
-type SnapshotPatch = Partial<Omit<DataLoadingSnapshot, 'error' | 'historyError'>>
-  & { readonly error?: Error | undefined; readonly historyError?: Error | undefined };
+type SnapshotPatch = Partial<Omit<DataLoadingSnapshot, 'error' | 'historyError'>> & {
+  readonly error?: Error | undefined;
+  readonly historyError?: Error | undefined;
+};
 
 /** What a stream-triggered repair is for, so the refresh can size its window and check its reply. */
 interface Repair {
@@ -117,7 +119,11 @@ function positive(value: number, name: string): number {
 }
 const STUCK_CURSOR = 'History page did not advance its cursor';
 
-interface Sanitized { readonly bars: Bar[]; readonly repaired: number; readonly dropped: number }
+interface Sanitized {
+  readonly bars: Bar[];
+  readonly repaired: number;
+  readonly dropped: number;
+}
 function sanitize(bars: readonly Bar[], mode: InvalidBarsMode): Sanitized {
   const result = new Map<number, Bar>();
   let repaired = 0;
@@ -126,9 +132,15 @@ function sanitize(bars: readonly Bar[], mode: InvalidBarsMode): Sanitized {
     const finite = [bar.time, bar.open, bar.high, bar.low, bar.close].every(Number.isFinite);
     const badVolume = bar.volume !== undefined && (!Number.isFinite(bar.volume) || bar.volume < 0);
     const badRange = finite && (bar.high < Math.max(bar.open, bar.close, bar.low) || bar.low > Math.min(bar.open, bar.close));
-    if (finite && !badVolume && !badRange) { result.set(bar.time, { ...bar }); continue; }
+    if (finite && !badVolume && !badRange) {
+      result.set(bar.time, { ...bar });
+      continue;
+    }
     if (mode === 'reject') throw new Error('History contains an invalid candle');
-    if (mode === 'drop' || !finite) { dropped++; continue; }
+    if (mode === 'drop' || !finite) {
+      dropped++;
+      continue;
+    }
     const fixed: Bar = { ...bar };
     if (badRange) {
       fixed.high = Math.max(bar.open, bar.high, bar.low, bar.close);
@@ -150,7 +162,15 @@ export class DataLoadingController {
   private readonly _pool: HistoryRequestPool;
   private readonly _options: DataLoadingOptions;
   private readonly _listeners = new Set<(snapshot: DataLoadingSnapshot) => void>();
-  private _state: DataLoadingSnapshot = { request: null, bars: [], status: 'idle', historyStatus: 'idle', hasMore: null, reason: 'state', paused: false };
+  private _state: DataLoadingSnapshot = {
+    request: null,
+    bars: [],
+    status: 'idle',
+    historyStatus: 'idle',
+    hasMore: null,
+    reason: 'state',
+    paused: false,
+  };
   private _bars: Bar[] = [];
   private _scope = new AbortController();
   private _refreshAbort: AbortController | null = null;
@@ -202,7 +222,8 @@ export class DataLoadingController {
       throw new RangeError('minLoadBars must be an integer');
     }
     if (options.timeoutMs !== undefined) positive(options.timeoutMs, 'timeoutMs');
-    if (!Number.isFinite(this._options.pollIntervalMs) || this._options.pollIntervalMs! < 0) throw new RangeError('pollIntervalMs must be nonnegative');
+    if (!Number.isFinite(this._options.pollIntervalMs) || this._options.pollIntervalMs! < 0)
+      throw new RangeError('pollIntervalMs must be nonnegative');
     if (options.refreshWindowBars !== undefined && !Number.isInteger(positive(options.refreshWindowBars, 'refreshWindowBars'))) {
       throw new RangeError('refreshWindowBars must be an integer');
     }
@@ -217,12 +238,18 @@ export class DataLoadingController {
     }
   }
 
-  public getState(): DataLoadingSnapshot { return this._state; }
-  public bars(): readonly Bar[] { return this._bars; }
+  public getState(): DataLoadingSnapshot {
+    return this._state;
+  }
+  public bars(): readonly Bar[] {
+    return this._bars;
+  }
   public subscribe(listener: (snapshot: DataLoadingSnapshot) => void): UnsubscribeFn {
     if (this._destroyed) return () => {};
     this._listeners.add(listener);
-    return () => { this._listeners.delete(listener); };
+    return () => {
+      this._listeners.delete(listener);
+    };
   }
 
   public load(req: BarsRequest): Promise<readonly Bar[]> {
@@ -238,7 +265,11 @@ export class DataLoadingController {
     this._ahead = false;
     const found = tryResolveInterval(req.interval);
     this._seconds = found?.bucketing.mode === 'interval' ? found.bucketing.seconds : null;
-    const request = { ...req, signal: undefined, timeoutMs: req.timeoutMs ?? this._options.timeoutMs } satisfies LooseOptional<BarsRequest> as BarsRequest;
+    const request = {
+      ...req,
+      signal: undefined,
+      timeoutMs: req.timeoutMs ?? this._options.timeoutMs,
+    } satisfies LooseOptional<BarsRequest> as BarsRequest;
     // The default variant is no variant at all, so a request naming `{}` keys,
     // shares and fetches exactly like one that names nothing. A malformed one
     // is left for `_load` to report.
@@ -246,15 +277,21 @@ export class DataLoadingController {
       const variant = normalizeDataVariant(req.variant);
       if (variant) request.variant = variant;
       else delete request.variant;
-    } catch { /* reported by _load */ }
+    } catch {
+      /* reported by _load */
+    }
     this._state = { request, bars: [], status: 'loading', historyStatus: 'idle', hasMore: null, reason: 'load', paused: false };
     this._declared = request.variant === undefined;
     let complete!: (bars: readonly Bar[]) => void;
-    const work = new Promise<readonly Bar[]>(resolve => { complete = resolve; });
+    const work = new Promise<readonly Bar[]>((resolve) => {
+      complete = resolve;
+    });
     this._loadWork = work;
     this._publish('load');
     void this._load(request, req.signal, generation).then(complete);
-    void work.then(() => { if (this._loadWork === work) this._loadWork = null; });
+    void work.then(() => {
+      if (this._loadWork === work) this._loadWork = null;
+    });
     return work;
   }
 
@@ -270,8 +307,12 @@ export class DataLoadingController {
         // declared is not fetched and relabelled, it is reported. A malformed
         // one throws below, which is reported as an error.
         const declared = this._feed.dataVariants;
-        const capabilities = declared === undefined ? undefined : await withHistoryDeadline({ signal: scope.signal, timeoutMs: req.timeoutMs },
-          signal => Promise.resolve(declared.call(this._feed, { symbol: req.symbol, exchange: req.exchange, interval: req.interval, signal })));
+        const capabilities =
+          declared === undefined
+            ? undefined
+            : await withHistoryDeadline({ signal: scope.signal, timeoutMs: req.timeoutMs }, (signal) =>
+                Promise.resolve(declared.call(this._feed, { symbol: req.symbol, exchange: req.exchange, interval: req.interval, signal })),
+              );
         if (!this._current(generation)) return this._bars;
         const unsupported = unsupportedDataVariant(capabilities, req.variant);
         if (unsupported !== null) {
@@ -283,10 +324,13 @@ export class DataLoadingController {
       let cached: Bar[] | undefined;
       if (!req.noCache && this._feed.getCachedBars) {
         try {
-          const snapshot = await withHistoryDeadline({ signal: scope.signal, timeoutMs: Math.min(req.timeoutMs ?? 500, 500) },
-            signal => this._feed.getCachedBars!({ ...req, signal }));
+          const snapshot = await withHistoryDeadline({ signal: scope.signal, timeoutMs: Math.min(req.timeoutMs ?? 500, 500) }, (signal) =>
+            this._feed.getCachedBars!({ ...req, signal }),
+          );
           cached = snapshot ? this._normalize(snapshot) : undefined;
-        } catch { /* A cache failure cannot prevent authoritative history loading. */ }
+        } catch {
+          /* A cache failure cannot prevent authoritative history loading. */
+        }
       }
       if (!this._current(generation)) return this._bars;
       if (scope.signal.aborted) throw scope.signal.reason;
@@ -295,9 +339,19 @@ export class DataLoadingController {
         this._publish('cache', { status: 'refreshing' });
       }
       // `cached` holds a bar whenever it is read here.
-      const from = cached?.length && req.from !== undefined && cached[0]!.time <= req.from
-        ? Math.max(req.from, cached[Math.max(0, cached.length - 2)]!.time) : req.from;
-      const fresh = await this._pool.getBars({ ...req, from, signal: scope.signal, noCache: req.noCache || !!this._feed.getCachedBars } satisfies LooseOptional<BarsRequest> as BarsRequest, 10);
+      const from =
+        cached?.length && req.from !== undefined && cached[0]!.time <= req.from
+          ? Math.max(req.from, cached[Math.max(0, cached.length - 2)]!.time)
+          : req.from;
+      const fresh = await this._pool.getBars(
+        {
+          ...req,
+          from,
+          signal: scope.signal,
+          noCache: req.noCache || !!this._feed.getCachedBars,
+        } satisfies LooseOptional<BarsRequest> as BarsRequest,
+        10,
+      );
       if (!this._current(generation)) return this._bars;
       // Nothing back for a window the cache holds bars in, as in a refresh, is
       // a failure: replacing the window with it deleted closed bars and said ready.
@@ -311,11 +365,14 @@ export class DataLoadingController {
       this._startStream(generation);
       if (this._current(generation)) this._schedulePoll();
     } catch (error) {
-      if (this._current(generation)) this._publish('state', {
-        status: scope.signal.aborted ? 'idle' : this._bars.length ? 'stale' : 'error',
-        error: scope.signal.aborted ? undefined : asError(error),
-      });
-    } finally { callerSignal?.removeEventListener('abort', abort); }
+      if (this._current(generation))
+        this._publish('state', {
+          status: scope.signal.aborted ? 'idle' : this._bars.length ? 'stale' : 'error',
+          error: scope.signal.aborted ? undefined : asError(error),
+        });
+    } finally {
+      callerSignal?.removeEventListener('abort', abort);
+    }
     return this._bars;
   }
 
@@ -355,7 +412,10 @@ export class DataLoadingController {
     const { from, to } = this._refreshWindow(original, held, repair);
     this._publish('state', { status: 'refreshing', error: undefined });
     try {
-      const fresh = await this._pool.getBars({ ...original, from, to, noCache: true, signal: abort.signal } satisfies LooseOptional<BarsRequest> as BarsRequest, 5);
+      const fresh = await this._pool.getBars(
+        { ...original, from, to, noCache: true, signal: abort.signal } satisfies LooseOptional<BarsRequest> as BarsRequest,
+        5,
+      );
       if (!this._current(generation) || id !== this._refreshId) return this._bars;
       if (fresh.length === 0 && this._bars.length) throw new Error('History refresh returned no bars');
       if (!this._showBuffered(generation, id)) return this._bars;
@@ -403,7 +463,7 @@ export class DataLoadingController {
    */
   private _showBuffered(generation: number, id: number): boolean {
     let shown = this._state.bars;
-    for (const bar of this._state.paused ? [] : [...this._buffer?.values() ?? []]) {
+    for (const bar of this._state.paused ? [] : [...(this._buffer?.values() ?? [])]) {
       const tail = shown[shown.length - 1];
       if (tail && bar.time < tail.time) continue;
       const next = shown.slice();
@@ -450,7 +510,7 @@ export class DataLoadingController {
     for (const value of arrived) if (value.time > newest) newest = value.time;
     const authoritativeTo = arrived.length ? Math.min(to, newest) : to;
     const updated = this._replaceWindow(arrived, from, authoritativeTo);
-    const byTime = new Map(updated.map(bar => [bar.time, bar]));
+    const byTime = new Map(updated.map((bar) => [bar.time, bar]));
     // The bar that was forming when the request went out is the one bar both
     // sides observed at once. Its extremes are the union, since each side saw
     // real prices, and its volume the larger, since volume only grows. Its
@@ -472,7 +532,10 @@ export class DataLoadingController {
       // Whole-bar observations cannot reveal their overlap with a REST snapshot.
       // Preserve observed live extrema/close without adding the volumes twice.
       // Absence on the newer observation must not inherit an older open interest.
-      byTime.set(live.time, historical ? { ...widenBar(historical, live), close: live.close, oi: live.oi } satisfies LooseOptional<Bar> as Bar : live);
+      byTime.set(
+        live.time,
+        historical ? ({ ...widenBar(historical, live), close: live.close, oi: live.oi } satisfies LooseOptional<Bar> as Bar) : live,
+      );
     }
     this._bars = this._normalize([...byTime.values()]);
     return newest;
@@ -539,7 +602,10 @@ export class DataLoadingController {
   private _scheduleRepair(repair: Repair, delayMs: number): void {
     this._clearRepairTimer();
     if (this._destroyed || !this._visible) return;
-    this._repairTimer = setTimeout(() => { this._repairTimer = null; this._requestRepair(repair); }, delayMs);
+    this._repairTimer = setTimeout(() => {
+      this._repairTimer = null;
+      this._requestRepair(repair);
+    }, delayMs);
   }
   /** Run a repair now, or queue one behind the refresh already in flight rather than aborting it. */
   private _requestRepair(repair: Repair): void {
@@ -548,7 +614,8 @@ export class DataLoadingController {
       const pending = this._pendingRepair;
       this._pendingRepair = {
         from: pending?.from === undefined ? repair.from : repair.from === undefined ? pending.from : Math.min(pending.from, repair.from),
-        expect: pending?.expect === undefined ? repair.expect : repair.expect === undefined ? pending.expect : Math.max(pending.expect, repair.expect),
+        expect:
+          pending?.expect === undefined ? repair.expect : repair.expect === undefined ? pending.expect : Math.max(pending.expect, repair.expect),
       };
       return;
     }
@@ -566,18 +633,22 @@ export class DataLoadingController {
    */
   public loadMore(until?: number): Promise<readonly Bar[]> {
     if (this._pageWork) return this._pageWork;
-    if (this._destroyed || !this._state.request || this._loadWork || this._state.paused || this._state.hasMore === false
-      || !this._declared) return Promise.resolve(this._bars);
+    if (this._destroyed || !this._state.request || this._loadWork || this._state.paused || this._state.hasMore === false || !this._declared)
+      return Promise.resolve(this._bars);
     if (this._bars.length >= this._options.maxBars!) {
       this._publish('state', { historyStatus: 'limited' });
       return Promise.resolve(this._bars);
     }
     const generation = this._generation;
     let complete!: (bars: readonly Bar[]) => void;
-    const work = new Promise<readonly Bar[]>(resolve => { complete = resolve; });
+    const work = new Promise<readonly Bar[]>((resolve) => {
+      complete = resolve;
+    });
     this._pageWork = work;
     void this._loadMore(generation, until).then(complete);
-    void work.then(() => { if (this._pageWork === work) this._pageWork = null; });
+    void work.then(() => {
+      if (this._pageWork === work) this._pageWork = null;
+    });
     return work;
   }
 
@@ -601,22 +672,29 @@ export class DataLoadingController {
         const older = this._takePage(page, before, window);
         if (older === null) throw new Error(STUCK_CURSOR);
         if (older.length) {
-          const retained = new Set(this._bars.map(bar => bar.time));
-          const additions = older.filter(bar => !retained.has(bar.time));
+          const retained = new Set(this._bars.map((bar) => bar.time));
+          const additions = older.filter((bar) => !retained.has(bar.time));
           const room = Math.max(0, this._options.maxBars! - this._bars.length);
           this._bars = this._merge(room ? additions.slice(-room) : [], this._bars);
           const limited = additions.length > room || this._bars.length >= this._options.maxBars!;
           // Retention is a local limit, not evidence of provider exhaustion.
-          this._publish('prepend', { hasMore: additions.length > room ? true : page.hasMore ?? null,
-            historyStatus: limited ? 'limited' : page.hasMore === false ? 'exhausted' : 'idle' });
+          this._publish('prepend', {
+            hasMore: additions.length > room ? true : (page.hasMore ?? null),
+            historyStatus: limited ? 'limited' : page.hasMore === false ? 'exhausted' : 'idle',
+          });
           return this._bars;
         }
-        if (page.hasMore === false) { this._publish('state', { hasMore: false, historyStatus: 'exhausted' }); return this._bars; }
+        if (page.hasMore === false) {
+          this._publish('state', { hasMore: false, historyStatus: 'exhausted' });
+          return this._bars;
+        }
       }
       this._publish('state', { hasMore: null, historyStatus: 'idle' });
     } catch (error) {
       if (this._current(generation) && !abort.signal.aborted) this._publish('state', { historyStatus: 'error', historyError: asError(error) });
-    } finally { if (this._pageAbort === abort) this._pageAbort = null; }
+    } finally {
+      if (this._pageAbort === abort) this._pageAbort = null;
+    }
     return this._bars;
   }
 
@@ -629,8 +707,11 @@ export class DataLoadingController {
   public setVisible(visible: boolean): void {
     if (this._destroyed || visible === this._visible) return;
     this._visible = visible;
-    if (!visible) { this._clearPoll(); this._clearRepairTimer(); this._pendingRepair = null; }
-    else void this.refresh();
+    if (!visible) {
+      this._clearPoll();
+      this._clearRepairTimer();
+      this._pendingRepair = null;
+    } else void this.refresh();
   }
 
   public destroy(): void {
@@ -684,13 +765,15 @@ export class DataLoadingController {
   }
   /** The bars a page adds, with the cursor moved past it; null when the page leaves the cursor where it was. */
   private _takePage(page: BarsPage, before: number, window: number): Bar[] | null {
-    const older = this._normalize(page.bars).filter(bar => bar.time < before);
+    const older = this._normalize(page.bars).filter((bar) => bar.time < before);
     const cursor = page.nextBefore ?? older[0]?.time ?? before - window;
     if (!Number.isFinite(cursor) || cursor >= before) return null;
     this._before = cursor;
     return older;
   }
-  private _current(generation: number): boolean { return !this._destroyed && generation === this._generation; }
+  private _current(generation: number): boolean {
+    return !this._destroyed && generation === this._generation;
+  }
   /** Every batch passes the OHLC rules here, in the mode the host chose, and reports what it changed. */
   private _normalize(bars: readonly Bar[]): Bar[] {
     const out = sanitize(bars, this._options.invalidBars ?? 'reject');
@@ -704,18 +787,30 @@ export class DataLoadingController {
   }
   private _replaceWindow(fresh: Bar[], from?: number, to?: number): Bar[] {
     if (from === undefined || to === undefined) return fresh;
-    return this._merge(this._bars.filter(bar => bar.time < from || bar.time > to), fresh);
+    return this._merge(
+      this._bars.filter((bar) => bar.time < from || bar.time > to),
+      fresh,
+    );
   }
   private _limit(): void {
     if (this._bars.length > this._options.maxBars!) this._bars = this._bars.slice(-this._options.maxBars!);
   }
   private _publish(reason: DataUpdateReason, patch: SnapshotPatch = {}): void {
     if (this._destroyed) return;
-    this._state = { ...this._state, ...patch, reason, bars: this._state.paused ? this._state.bars : patch.bars ?? (this._buffer ? this._state.bars : this._bars) } satisfies LooseOptional<DataLoadingSnapshot> as DataLoadingSnapshot;
+    this._state = {
+      ...this._state,
+      ...patch,
+      reason,
+      bars: this._state.paused ? this._state.bars : (patch.bars ?? (this._buffer ? this._state.bars : this._bars)),
+    } satisfies LooseOptional<DataLoadingSnapshot> as DataLoadingSnapshot;
     const snapshot = this._state;
     for (const listener of [...this._listeners]) {
       if (this._destroyed || this._state !== snapshot) break;
-      try { listener(snapshot); } catch { /* One host listener cannot stop data ownership or cleanup. */ }
+      try {
+        listener(snapshot);
+      } catch {
+        /* One host listener cannot stop data ownership or cleanup. */
+      }
     }
   }
   private _startStream(generation: number): void {
@@ -724,16 +819,26 @@ export class DataLoadingController {
     const stream = ++this._stream;
     const previous = this._unsubscribe;
     this._unsubscribe = null;
-    if (!this._feed.subscribeBars) { this._release(previous); return; }
+    if (!this._feed.subscribeBars) {
+      this._release(previous);
+      return;
+    }
     try {
-      const unsubscribe = this._feed.subscribeBars(this._state.request!, (bar, meta) => {
-        if (this._current(generation) && stream === this._stream) this.pushBar(bar, meta);
-      }, { seedFrom: this._bars[this._bars.length - 1], onResync: () => {
-        if (!this._current(generation) || stream !== this._stream) return;
-        // The stream missed something, so its last close is no longer newer than history's.
-        this._ahead = false;
-        void this.refresh();
-      } } satisfies LooseOptional<BarSubscriptionOptions> as BarSubscriptionOptions);
+      const unsubscribe = this._feed.subscribeBars(
+        this._state.request!,
+        (bar, meta) => {
+          if (this._current(generation) && stream === this._stream) this.pushBar(bar, meta);
+        },
+        {
+          seedFrom: this._bars[this._bars.length - 1],
+          onResync: () => {
+            if (!this._current(generation) || stream !== this._stream) return;
+            // The stream missed something, so its last close is no longer newer than history's.
+            this._ahead = false;
+            void this.refresh();
+          },
+        } satisfies LooseOptional<BarSubscriptionOptions> as BarSubscriptionOptions,
+      );
       if (this._current(generation) && stream === this._stream) this._unsubscribe = unsubscribe;
       else this._release(unsubscribe);
       // Acquire before releasing so ref-counted feeds retain the underlying topic.
@@ -748,13 +853,23 @@ export class DataLoadingController {
     }
   }
   private _release(unsubscribe: UnsubscribeFn | null): void {
-    try { unsubscribe?.(); } catch { /* A provider cleanup cannot block the remaining owned resources. */ }
+    try {
+      unsubscribe?.();
+    } catch {
+      /* A provider cleanup cannot block the remaining owned resources. */
+    }
   }
-  private _clearPoll(): void { if (this._poll !== null) clearTimeout(this._poll); this._poll = null; }
+  private _clearPoll(): void {
+    if (this._poll !== null) clearTimeout(this._poll);
+    this._poll = null;
+  }
   private _schedulePoll(): void {
     this._clearPoll();
     if (!this._destroyed && this._visible && this._options.pollIntervalMs! > 0) {
-      this._poll = setTimeout(() => { this._poll = null; void this._refresh(); }, this._options.pollIntervalMs);
+      this._poll = setTimeout(() => {
+        this._poll = null;
+        void this._refresh();
+      }, this._options.pollIntervalMs);
     }
   }
   private _cancel(): void {

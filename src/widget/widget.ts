@@ -26,18 +26,64 @@
  *   every listener.
  */
 import {
-  AlertController, ChartObjects, DataLoadingController, ShortcutManager, createChart, darkTheme, lightTheme, registeredIntervals, registeredChartTypes, tryResolveInterval, resolveInterval, isKnownInterval,
-  dataVariantKey, normalizeDataVariant, publishDataContext, getSeriesTransform, registeredSeriesTransforms, VERSION,
-  type Chart, type ChartOptions, type ChartTheme, type DataFeed, type Bar, type SeriesApi, type SeriesType, type DataVariant, type SeriesTransformSpec,
-  type RestoreReport, type ChartSettingsValues, type BarsRequest, type ContextMenuEvent, type DataLoadingOptions, type DataLoadingSnapshot, type AlertTriggeredPayload, type TradingCapabilityRequest, type TradingCapabilitySource,
+  AlertController,
+  ChartObjects,
+  DataLoadingController,
+  ShortcutManager,
+  createChart,
+  darkTheme,
+  lightTheme,
+  registeredIntervals,
+  registeredChartTypes,
+  tryResolveInterval,
+  resolveInterval,
+  isKnownInterval,
+  dataVariantKey,
+  normalizeDataVariant,
+  publishDataContext,
+  getSeriesTransform,
+  registeredSeriesTransforms,
+  VERSION,
+  type Chart,
+  type ChartOptions,
+  type ChartTheme,
+  type DataFeed,
+  type Bar,
+  type SeriesApi,
+  type SeriesType,
+  type DataVariant,
+  type SeriesTransformSpec,
+  type RestoreReport,
+  type ChartSettingsValues,
+  type BarsRequest,
+  type ContextMenuEvent,
+  type DataLoadingOptions,
+  type DataLoadingSnapshot,
+  type AlertTriggeredPayload,
+  type TradingCapabilityRequest,
+  type TradingCapabilitySource,
 } from '@sstock/charts';
 import { DrawingController, type DrawingDocumentStore, type InstrumentDrawings } from '@sstock/charts/draw';
 import {
-  createOverlayStack, createTipController, h, widgetDialog, type WidgetStorage,
-  type AsyncStorageLike, type OverlayOptions, type OverlayStack, type TipController, type StorageLike, type WidgetBus, type WidgetBusEvents, type WidgetContext, type WidgetDialogName,
+  createOverlayStack,
+  createTipController,
+  h,
+  widgetDialog,
+  type WidgetStorage,
+  type AsyncStorageLike,
+  type OverlayOptions,
+  type OverlayStack,
+  type TipController,
+  type StorageLike,
+  type WidgetBus,
+  type WidgetBusEvents,
+  type WidgetContext,
+  type WidgetDialogName,
 } from './context';
-import { defaultWidgetStore } from './storage'; import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
-import { flushLeaving } from './widget-storage'; import { attachEditing, drawingOptions, EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
+import { defaultWidgetStore } from './storage';
+import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
+import { flushLeaving } from './widget-storage';
+import { attachEditing, drawingOptions, EDITING_OPTION_KEYS, type WidgetEditingOptions } from './widget-editing';
 import { storedTimeframePreferences, type TimeframePreferences } from './timeframe-preferences';
 import { ChartHistory } from './history';
 import { Keymap, type WidgetKeyOptions } from './keymap';
@@ -50,7 +96,15 @@ import { mountToasts, type ToastHandle, type ToastKind, type Toaster } from './t
 import { applyTokens, themeMode, widgetTokens, type WidgetThemeName } from './tokens';
 import { injectWidgetStyles } from './styles';
 import { mountDataStatus, type DataStatusHandle } from './data-status';
-import { attachContextMenu, mountIndicatorSettings, mountDrawingProperties, mountAlertsPanel, type MenuEntry, type OrderRequest, type PanelHandle } from './dialogs/index';
+import {
+  attachContextMenu,
+  mountIndicatorSettings,
+  mountDrawingProperties,
+  mountAlertsPanel,
+  type MenuEntry,
+  type OrderRequest,
+  type PanelHandle,
+} from './dialogs/index';
 import { mountObjectsPanel, createObjectsPanelContent, type WidgetObjectsOptions } from './objects-panel';
 import { mountMobile, type MobileHandle, type MobileMode } from './mobile';
 import { mountDrawingToolbar, type DrawingToolbarHandle } from './drawing-toolbar';
@@ -73,8 +127,20 @@ import type { AccountStateSource } from '@sstock/charts/trade';
 import { dataVariantLabel } from './data-status';
 import { installKeys, keyScopes, trackPointer, type KeysHost } from './widget-keys';
 import {
-  ShellBus, applySavedLayout, flushOnPageHide, openStorage, readSaved, restoreWhenLoaded, restoreWidgetState, saveNow, scheduleSave,
-  savesOnLeave, scopeDrawings, stripView as stripSavedView, type PersistHost, type WidgetStartOptions,
+  ShellBus,
+  applySavedLayout,
+  flushOnPageHide,
+  openStorage,
+  readSaved,
+  restoreWhenLoaded,
+  restoreWidgetState,
+  saveNow,
+  scheduleSave,
+  savesOnLeave,
+  scopeDrawings,
+  stripView as stripSavedView,
+  type PersistHost,
+  type WidgetStartOptions,
 } from './widget-persist';
 // The bar, the ranges, the session calendar and the shading live in bottombar-shell.ts.
 import { attachBottombar, BOTTOMBAR_OPTION_KEYS, type BottombarHost, type ShellBottombar, type WidgetBottombarOptions } from './bottombar-shell';
@@ -111,7 +177,15 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions, WidgetEditingOptions, WidgetObjectsOptions {
+export interface WidgetOptions
+  extends
+    Omit<ChartOptions, 'theme'>,
+    WidgetBottombarOptions,
+    WidgetDialogOptions,
+    WidgetKeyOptions,
+    WidgetStartOptions,
+    WidgetEditingOptions,
+    WidgetObjectsOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /**
@@ -412,14 +486,61 @@ export interface Widget {
  * the chart declares nor these or the two lists below name does not compile.
  */
 const OWN_OPTIONS = {
-  feed: true, symbol: true, exchange: true, interval: true, variant: true, intervals: true, chartType: true, theme: true, rail: true, topbar: true, fullscreen: true, statusline: true, mobile: true,
-  loading: true, persist: true, defaultInterval: true, storage: true, timeframePreferences: true, canSelectInterval: true, drawingScope: true, drawingStore: true, locale: true, translate: true,
-  indicators: true, symbolSearch: true, lookbackBars: true, now: true, onOrder: true, styleNonce: true, tradingCapabilities: true, tradingMode: true, tradingLocked: true, contextMenuItems: true,
-  account: true, eventDetails: true, captureRows: true, panels: true, typingNavigation: true, typedInterval: true, typingSymbolKeys: true, keyboardRoute: true, watchlist: true, news: true,
-  drawingTemplates: true, drawingToolbar: true, shortcutsEditor: true, workspaces: true, layouts: true, dismissOnOutside: true, symbolSearchDialog: true, chordStyle: true, keyDefaults: true,
+  feed: true,
+  symbol: true,
+  exchange: true,
+  interval: true,
+  variant: true,
+  intervals: true,
+  chartType: true,
+  theme: true,
+  rail: true,
+  topbar: true,
+  fullscreen: true,
+  statusline: true,
+  mobile: true,
+  loading: true,
+  persist: true,
+  defaultInterval: true,
+  storage: true,
+  timeframePreferences: true,
+  canSelectInterval: true,
+  drawingScope: true,
+  drawingStore: true,
+  locale: true,
+  translate: true,
+  indicators: true,
+  symbolSearch: true,
+  lookbackBars: true,
+  now: true,
+  onOrder: true,
+  styleNonce: true,
+  tradingCapabilities: true,
+  tradingMode: true,
+  tradingLocked: true,
+  contextMenuItems: true,
+  account: true,
+  eventDetails: true,
+  captureRows: true,
+  panels: true,
+  typingNavigation: true,
+  typedInterval: true,
+  typingSymbolKeys: true,
+  keyboardRoute: true,
+  watchlist: true,
+  news: true,
+  drawingTemplates: true,
+  drawingToolbar: true,
+  shortcutsEditor: true,
+  workspaces: true,
+  layouts: true,
+  dismissOnOutside: true,
+  symbolSearchDialog: true,
+  chordStyle: true,
+  keyDefaults: true,
   objectsList: true,
-} satisfies Partial<Record<keyof WidgetOptions, true>>
-  & Record<Exclude<keyof WidgetOptions, keyof ChartOptions | (typeof BOTTOMBAR_OPTION_KEYS | typeof EDITING_OPTION_KEYS)[number]>, true>;
+} satisfies Partial<Record<keyof WidgetOptions, true>> &
+  Record<Exclude<keyof WidgetOptions, keyof ChartOptions | (typeof BOTTOMBAR_OPTION_KEYS | typeof EDITING_OPTION_KEYS)[number]>, true>;
 const WIDGET_ONLY_KEYS: readonly string[] = [...Object.keys(OWN_OPTIONS), ...BOTTOMBAR_OPTION_KEYS, ...EDITING_OPTION_KEYS];
 
 /**
@@ -427,7 +548,9 @@ const WIDGET_ONLY_KEYS: readonly string[] = [...Object.keys(OWN_OPTIONS), ...BOT
  * and every pinned price range go, the indicators, drawings and pane weights
  * stay. For a layout about to land on a different dataset.
  */
-export function stripView(state: WidgetChartState): WidgetChartState { return stripSavedView(state); }
+export function stripView(state: WidgetChartState): WidgetChartState {
+  return stripSavedView(state);
+}
 
 /** Resolve a theme option to the engine palette and the chrome mode. */
 export function resolveTheme(t: WidgetThemeName | ChartTheme | undefined): { theme: ChartTheme; name: WidgetThemeName } {
@@ -509,16 +632,20 @@ class WidgetContextImpl implements WidgetContext {
     this.settingsDefaults = parts.settingsDefaults;
   }
 
-  public get theme(): WidgetThemeName { return this._source.theme(); }
-  public get chartTheme(): ChartTheme { return this._source.chartThemeInUse(); }
+  public get theme(): WidgetThemeName {
+    return this._source.theme();
+  }
+  public get chartTheme(): ChartTheme {
+    return this._source.chartThemeInUse();
+  }
 }
 
 function initialInterval(options: WidgetOptions, saved: { interval: string } | null): string {
   // A code nothing recognises is an error at the call site (the engine's
   // own rule: a chart showing the wrong timeframe is a wrong trade), and a
   // unknown non-calendar saved code still falls back to the default.
-  for (const code of [options.interval, options.defaultInterval, ...options.intervals ?? []]) if (code !== undefined) resolveInterval(code);
-  const savedInterval = saved !== null && isKnownInterval(saved.interval) ? saved.interval : options.defaultInterval ?? '1d';
+  for (const code of [options.interval, options.defaultInterval, ...(options.intervals ?? [])]) if (code !== undefined) resolveInterval(code);
+  const savedInterval = saved !== null && isKnownInterval(saved.interval) ? saved.interval : (options.defaultInterval ?? '1d');
   return options.interval ?? savedInterval;
 }
 
@@ -542,9 +669,10 @@ function engineOptions(options: WidgetOptions, doc: Document, inChart: () => boo
   // The wheel zooms about the latest bar, which stays still while history
   // compresses or opens out beside it; Ctrl or Cmd zooms about the cursor.
   if (chartOpts.zoomAnchor === undefined) chartOpts.zoomAnchor = 'right';
-  chartOpts.navigation = navigation.defaultVisibleBars === undefined && navigation.defaultBarSpacing === undefined
-    ? { ...navigation, defaultBarSpacing: options.timeScale?.barSpacing ?? 8 }
-    : navigation;
+  chartOpts.navigation =
+    navigation.defaultVisibleBars === undefined && navigation.defaultBarSpacing === undefined
+      ? { ...navigation, defaultBarSpacing: options.timeScale?.barSpacing ?? 8 }
+      : navigation;
   // `movablePrimaryPane` reaches the engine as the host gave it, off unless
   // set. The widget's own chrome follows the price pane wherever it sits,
   // but a host's code on `widget.chart` may still pass 0 for the price, and
@@ -582,12 +710,17 @@ function eventDetailsPopup(ctx: WidgetContext, chartEl: HTMLElement, options: Wi
   const chart = ctx.chart;
   const own = options.eventDetails === false ? undefined : options.eventDetails;
   const eventDetails = new EventDetailsPopup(chartEl, {
-    styleNonce: options.styleNonce, overlays: ctx.overlays,
-    formatTime: time => {
+    styleNonce: options.styleNonce,
+    overlays: ctx.overlays,
+    formatTime: (time) => {
       const date = new Date(time * 1000);
-      return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(options.locale, {
-        timeZone: chart.timezone(), dateStyle: 'medium', timeStyle: 'short',
-      }).format(date) : String(time);
+      return Number.isFinite(date.getTime())
+        ? new Intl.DateTimeFormat(options.locale, {
+            timeZone: chart.timezone(),
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }).format(date)
+        : String(time);
     },
     ...own,
     // In the widget's language; a host's own labels still win, one by one.
@@ -596,14 +729,17 @@ function eventDetailsPopup(ctx: WidgetContext, chartEl: HTMLElement, options: Wi
     injectStyles: false,
   });
   const offs = [
-    chart.on('event:click', payload => {
+    chart.on('event:click', (payload) => {
       const details = payload as ChartEventClick;
       eventDetails.open(details, details.point);
     }),
     chart.on('data:context', () => eventDetails.close()),
     chart.on('events:change', () => eventDetails.close()),
   ];
-  return () => { for (const off of offs) off(); eventDetails.destroy(); };
+  return () => {
+    for (const off of offs) off();
+    eventDetails.destroy();
+  };
 }
 
 /**
@@ -619,16 +755,21 @@ function canvasButtonTips(ctx: WidgetContext, chartEl: HTMLElement): () => void 
   const words = (id: string): string | null => {
     const sep = id.lastIndexOf('::');
     if (sep < 0) return null;
-    const owner = id.slice(0, sep), action = id.slice(sep + 2);
+    const owner = id.slice(0, sep),
+      action = id.slice(sep + 2);
     // The trade tier's lines hit-test as order: and position:, the chart's own trading layer as ord: and pos:.
     if (/^(?:ord|order):/.test(owner)) return action === 'close' ? widgetText(ctx, 'Cancel order') : null;
     if (/^(?:pos|position):/.test(owner)) return action === 'close' ? widgetText(ctx, 'Close position') : null;
-    const study = owner.startsWith('indicator:') ? ctx.chart.indicators().find(item => item.id === owner.slice('indicator:'.length)) : undefined;
+    const study = owner.startsWith('indicator:') ? ctx.chart.indicators().find((item) => item.id === owner.slice('indicator:'.length)) : undefined;
     if (study === undefined) return null;
     const name = study.name;
-    return action === 'hide' ? widgetText(ctx, study.visible() ? 'Hide {name}' : 'Show {name}', { name })
-      : action === 'settings' ? widgetText(ctx, 'Settings for {name}', { name })
-        : action === 'close' ? widgetText(ctx, 'Remove {name}', { name }) : null;
+    return action === 'hide'
+      ? widgetText(ctx, study.visible() ? 'Hide {name}' : 'Show {name}', { name })
+      : action === 'settings'
+        ? widgetText(ctx, 'Settings for {name}', { name })
+        : action === 'close'
+          ? widgetText(ctx, 'Remove {name}', { name })
+          : null;
   };
   ctx.tips.attach(spot, () => (said === null ? null : { title: said, side: 'bottom' }));
   const move = (e: PointerEvent): void => {
@@ -637,13 +778,17 @@ function canvasButtonTips(ctx: WidgetContext, chartEl: HTMLElement): () => void 
     spot.style.top = `${e.clientY - root.top}px`;
   };
   chartEl.addEventListener('pointermove', move);
-  const off = ctx.chart.on('hover', payload => {
+  const off = ctx.chart.on('hover', (payload) => {
     const id = (payload as { id: string | null }).id;
     said = id === null ? null : words(id);
     if (said !== null) ctx.tips.show(spot);
     else if (ctx.tips.target() === spot) ctx.tips.hide();
   });
-  return () => { off(); chartEl.removeEventListener('pointermove', move); spot.remove(); };
+  return () => {
+    off();
+    chartEl.removeEventListener('pointermove', move);
+    spot.remove();
+  };
 }
 
 class WidgetImpl implements Widget {
@@ -726,28 +871,48 @@ class WidgetImpl implements Widget {
 
   private _initTimeframes(options: WidgetOptions): (code: string) => boolean {
     const custom = new Set(this._timeframePreferences.custom());
-    const set = new Set<string>(options.intervals ?? [...DEFAULT_INTERVALS, ...registeredIntervals().map((d) => d.code).filter(code => !custom.has(code))]);
+    const set = new Set<string>(
+      options.intervals ?? [
+        ...DEFAULT_INTERVALS,
+        ...registeredIntervals()
+          .map((d) => d.code)
+          .filter((code) => !custom.has(code)),
+      ],
+    );
     set.add(this._interval);
     this._intervals.push(...set);
-    const nativeIntervals = this._intervals.filter(code => !custom.has(code) || options.intervals?.includes(code));
-    const syncIntervals = (): void => { this._intervals.splice(0, this._intervals.length, ...new Set([...nativeIntervals, ...this._timeframePreferences.custom()])); };
-    syncIntervals(); this._cleanups.push(this._timeframePreferences.subscribe(syncIntervals));
-    return options.canSelectInterval ?? ((code: string): boolean => {
-      const feed = options.feed;
-      if (feed && 'resolve' in feed && typeof feed.resolve === 'function') {
-        try { feed.resolve({ symbol: this._symbol, exchange: this._exchange, interval: code }); return true; } catch { return false; }
-      }
-      return nativeIntervals.includes(code);
-    });
+    const nativeIntervals = this._intervals.filter((code) => !custom.has(code) || options.intervals?.includes(code));
+    const syncIntervals = (): void => {
+      this._intervals.splice(0, this._intervals.length, ...new Set([...nativeIntervals, ...this._timeframePreferences.custom()]));
+    };
+    syncIntervals();
+    this._cleanups.push(this._timeframePreferences.subscribe(syncIntervals));
+    return (
+      options.canSelectInterval ??
+      ((code: string): boolean => {
+        const feed = options.feed;
+        if (feed && 'resolve' in feed && typeof feed.resolve === 'function') {
+          try {
+            feed.resolve({ symbol: this._symbol, exchange: this._exchange, interval: code });
+            return true;
+          } catch {
+            return false;
+          }
+        }
+        return nativeIntervals.includes(code);
+      })
+    );
   }
 
   public constructor(container: HTMLElement, options: WidgetOptions) {
     this._opts = options;
-    this.dataController = options.feed ? new DataLoadingController(options.feed, {
-      now: () => Math.floor((options.now ?? Date.now)() / 1000),
-      ...options.loading,
-    }) : null;
-    this._navigator = new DateNavigator({ chart: () => this.chart, loadHistory: time => this._loadHistory(time) });
+    this.dataController = options.feed
+      ? new DataLoadingController(options.feed, {
+          now: () => Math.floor((options.now ?? Date.now)() / 1000),
+          ...options.loading,
+        })
+      : null;
+    this._navigator = new DateNavigator({ chart: () => this.chart, loadHistory: (time) => this._loadHistory(time) });
     const doc = options.document ?? container.ownerDocument;
     this._doc = doc;
     injectWidgetStyles(doc, WIDGET_COMPONENT_CSS, options.styleNonce);
@@ -808,8 +973,10 @@ class WidgetImpl implements Widget {
     this.chart = createChart(chartEl, { ...engineOptions(options, doc, () => this._inChart()), theme: this._chartTheme, document: doc });
     chartEl.setAttribute('aria-label', options.ariaLabel ?? widgetText(options, 'Price chart'));
     const transform = this._transformFor(this._chartType, options.chartType === undefined ? saved?.chart : undefined);
-    this._series = this.chart.addSeries((transform === null ? this._chartType : getSeriesTransform(transform.type).renderer) as SeriesType,
-      transform === null ? {} : { transform });
+    this._series = this.chart.addSeries(
+      (transform === null ? this._chartType : getSeriesTransform(transform.type).renderer) as SeriesType,
+      transform === null ? {} : { transform },
+    );
     this._publishDataContext();
     this.draw = new DrawingController(this.chart, drawingOptions(options));
     // Before the alerts and before the saved layout lands: the drawings on the
@@ -819,8 +986,8 @@ class WidgetImpl implements Widget {
     this.objects = new ChartObjects(this.chart, {
       drawings: this.draw,
       // The name the rail and the properties title give the tool, translated.
-      drawingName: tool => widgetText(options, `schema.drawing.${tool}.name`, {}, toolName(tool)),
-      onSettings: object => {
+      drawingName: (tool) => widgetText(options, `schema.drawing.${tool}.name`, {}, toolName(tool)),
+      onSettings: (object) => {
         if (object.kind === 'source') this.openSettings();
         else if (object.kind === 'indicator') mountIndicatorSettings(this.context, undefined, { instanceId: object.sourceId });
         else if (object.kind === 'drawing') mountDrawingProperties(this.context, undefined, { ids: [object.sourceId] });
@@ -831,12 +998,15 @@ class WidgetImpl implements Widget {
       draw: this.draw,
       series: () => this._series,
       // Through the shell, so the top bar and the persisted layout follow.
-      setChartType: id => this.setChartType(id),
+      setChartType: (id) => this.setChartType(id),
       onError: ({ direction, error }) => {
         const reason = errorText(this.context, error);
-        this._toasts.toast(direction === 'undo'
-          ? widgetText(this.context, 'That step could not be undone: {error}', { error: reason })
-          : widgetText(this.context, 'That step could not be redone: {error}', { error: reason }), 'error');
+        this._toasts.toast(
+          direction === 'undo'
+            ? widgetText(this.context, 'That step could not be undone: {error}', { error: reason })
+            : widgetText(this.context, 'That step could not be redone: {error}', { error: reason }),
+          'error',
+        );
       },
     });
 
@@ -846,17 +1016,27 @@ class WidgetImpl implements Widget {
     this._toasts = mountToasts(toastEl, doc, options);
     const sc = this.chart.shortcuts;
     // The manager itself, not a listing of it: the shortcuts editor rebinds the chart's commands through it.
-    this._keymap = new Keymap({ chart: sc, scopes: () => keyScopes.call(this as unknown as KeysHost), chordStyle: options.chordStyle, defaults: options.keyDefaults });
+    this._keymap = new Keymap({
+      chart: sc,
+      scopes: () => keyScopes.call(this as unknown as KeysHost),
+      chordStyle: options.chordStyle,
+      defaults: options.keyDefaults,
+    });
     this._keymap.onConflict((c) => this._bus.emit('keymap:conflict', { combo: c.combo, kept: c.kept, shadowed: c.shadowed }));
     this.context = this._createContext(root, doc, options, overlays, tips);
-    this._cleanups.push(() => { tips.destroy(); overlays.destroy(); });
+    this._cleanups.push(() => {
+      tips.destroy();
+      overlays.destroy();
+    });
     this._cleanups.push(canvasButtonTips(this.context, chartEl));
     if (options.eventDetails !== false) this._cleanups.push(eventDetailsPopup(this.context, chartEl, options));
-    this._dataStatus = mountDataStatus(this.context, stage, this.dataController, () => { void this.reload(); });
+    this._dataStatus = mountDataStatus(this.context, stage, this.dataController, () => {
+      void this.reload();
+    });
     if (options.panels !== false) {
       this._dock = mountPanelDock(this.context, stage, {
-        data: host => mountDataWindow(this.context, host),
-        objects: host => {
+        data: (host) => mountDataWindow(this.context, host),
+        objects: (host) => {
           const content = createObjectsPanelContent(this.context, { rows: options.objectsList?.rows ?? 'cards' });
           host.appendChild(content.element);
           return content;
@@ -864,29 +1044,57 @@ class WidgetImpl implements Widget {
         // An optional handler is passed only when there is one, so the
         // public declarations keep their method form.
         // Rows name instruments as setSymbol will chart them, so case cannot split one instrument in two.
-        ...(options.watchlist ? { watchlist: (host: HTMLElement) => mountWatchlistPanel(this.context, host, {
-          ...options.watchlist!, onSelect: instrument => this.setSymbol(instrument.symbol, instrument.exchange),
-          normalize: instrument => ({ symbol: instrument.symbol.trim().toUpperCase(), exchange: instrument.exchange }),
-        }) } : {}),
+        ...(options.watchlist
+          ? {
+              watchlist: (host: HTMLElement) =>
+                mountWatchlistPanel(this.context, host, {
+                  ...options.watchlist!,
+                  onSelect: (instrument) => this.setSymbol(instrument.symbol, instrument.exchange),
+                  normalize: (instrument) => ({ symbol: instrument.symbol.trim().toUpperCase(), exchange: instrument.exchange }),
+                }),
+            }
+          : {}),
         ...(options.news ? { news: (host: HTMLElement) => mountNewsPanel(this.context, host, options.news!) } : {}),
-        onChange: () => { this._bus.emit('layout', { reason: 'panels' }); this._scheduleSave(); },
+        onChange: () => {
+          this._bus.emit('layout', { reason: 'panels' });
+          this._scheduleSave();
+        },
       });
     }
     // The right-click menu is the one dialog nothing in the chrome opens, so
     // the shell subscribes it to the chart itself.
-    this._cleanups.push(attachEditing(this.context, options), attachContextMenu(this.context, {
-      ...(options.onOrder ? { onOrder: options.onOrder } : {}), tradingCapabilities: options.tradingCapabilities, tradingMode: options.tradingMode, items: options.contextMenuItems, arrange: options.contextMenuArrange,
-      ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}), cancelsPlacement: options.rightClickCancelsPlacement === true,
-    }));
+    this._cleanups.push(
+      attachEditing(this.context, options),
+      attachContextMenu(this.context, {
+        ...(options.onOrder ? { onOrder: options.onOrder } : {}),
+        tradingCapabilities: options.tradingCapabilities,
+        tradingMode: options.tradingMode,
+        items: options.contextMenuItems,
+        arrange: options.contextMenuArrange,
+        ...(options.tradingLocked ? { tradingLocked: options.tradingLocked } : {}),
+        cancelsPlacement: options.rightClickCancelsPlacement === true,
+      }),
+    );
 
     // ── chrome ─────────────────────────────────────────────────────────
     if (options.rail !== false) {
-      const railOpts: RailOptions = { onObjects: () => { this.openObjects(); }, ...(typeof options.rail === 'object' ? options.rail : {}), cursorTarget: chartEl };
+      const railOpts: RailOptions = {
+        onObjects: () => {
+          this.openObjects();
+        },
+        ...(typeof options.rail === 'object' ? options.rail : {}),
+        cursorTarget: chartEl,
+      };
       this._rail = mountRail(this.context, railEl, railOpts);
     }
     this.drawingTemplates = options.drawingTemplates ? createDrawingTemplates(this.context, options.drawingTemplates) : null;
     (this.context as WidgetContextImpl).drawingTemplates = this.drawingTemplates ?? undefined;
-    if (options.drawingToolbar ?? options.rail !== false) this._drawbar = mountDrawingToolbar(this.context, stage, { chart: chartEl, templates: this.drawingTemplates, config: typeof options.drawingToolbar === 'object' ? options.drawingToolbar : undefined });
+    if (options.drawingToolbar ?? options.rail !== false)
+      this._drawbar = mountDrawingToolbar(this.context, stage, {
+        chart: chartEl,
+        templates: this.drawingTemplates,
+        config: typeof options.drawingToolbar === 'object' ? options.drawingToolbar : undefined,
+      });
     // With no bottom bar, here or under a grid, Go to and the market status stay in the chart's own bars.
     const gridBar = GRID_BAR_CHARTS.has(options);
     const barless = options.bottombar === false && !gridBar;
@@ -904,10 +1112,18 @@ class WidgetImpl implements Widget {
     if (options.topbar !== false) {
       this._topbar = mountTopbar(this.context, topbarEl, {
         intervals: this._intervals,
-        timeframePreferences: this._timeframePreferences, canSelectInterval,
-        indicators: options.indicators, fullscreen: options.fullscreen,
+        timeframePreferences: this._timeframePreferences,
+        canSelectInterval,
+        indicators: options.indicators,
+        fullscreen: options.fullscreen,
         search: this.context.symbolSearch,
-        state: () => ({ symbol: this._symbol, exchange: this._exchange, interval: this._interval, chartType: this.chartType(), theme: this._themeName }),
+        state: () => ({
+          symbol: this._symbol,
+          exchange: this._exchange,
+          interval: this._interval,
+          chartType: this.chartType(),
+          theme: this._themeName,
+        }),
         onSymbol: (s, ex) => this.setSymbol(s, ex),
         onInterval: (code) => this.setInterval(code),
         onChartType: (id) => this.setChartType(id),
@@ -920,7 +1136,8 @@ class WidgetImpl implements Widget {
         ...(this._docked('watchlist') ? { onWatchlist: () => this._dock?.toggle('watchlist') } : {}),
         ...(this._docked('news') ? { onNews: () => this._dock?.toggle('news') } : {}),
         ...(barless ? { onGoTo: (anchor: HTMLElement) => this._openGoTo(anchor) } : {}),
-        layouts: this._layouts?.controller ?? undefined, onLayouts: (anchor) => this._layouts?.open(anchor),
+        layouts: this._layouts?.controller ?? undefined,
+        onLayouts: (anchor) => this._layouts?.open(anchor),
         settingsAvailable: () => widgetDialog('settings') !== null,
         indicatorsAvailable: () => widgetDialog('indicatorPicker') !== null,
         dataAvailable: () => this.dataController === null || this._dataState?.status === 'ready' || this._dataState?.status === 'stale',
@@ -931,13 +1148,20 @@ class WidgetImpl implements Widget {
       mode: options.mobile,
       container,
       intervals: this._intervals,
-      timeframePreferences: this._timeframePreferences, canSelectInterval,
+      timeframePreferences: this._timeframePreferences,
+      canSelectInterval,
       topbar: options.topbar !== false,
       rail: this._rail,
       tools: typeof options.rail === 'object' ? options.rail.tools : undefined,
       indicators: options.indicators !== false,
       search: this.context.symbolSearch,
-      state: () => ({ symbol: this._symbol, exchange: this._exchange, interval: this._interval, chartType: this.chartType(), theme: this._themeName }),
+      state: () => ({
+        symbol: this._symbol,
+        exchange: this._exchange,
+        interval: this._interval,
+        chartType: this.chartType(),
+        theme: this._themeName,
+      }),
       onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange),
       onInterval: (code) => this.setInterval(code),
       onChartType: (id) => this.setChartType(id),
@@ -964,10 +1188,19 @@ class WidgetImpl implements Widget {
     this._keymap.attach(doc);
     if (options.typingNavigation !== false) {
       this._quickEntry = mountQuickEntry(this.context, {
-        enabled: () => !this._destroyed && this._doc.activeElement !== null
-          && this._chartEl.contains(this._doc.activeElement) && this.draw.selection().length === 0,
-        onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange), onInterval: code => this.setInterval(code), search: this.context.symbolSearch,
-        dialog: options.symbolSearchDialog, intervals: () => this._intervals, canSelect: canSelectInterval, match: options.typedInterval, symbolKeys: options.typingSymbolKeys,
+        enabled: () =>
+          !this._destroyed &&
+          this._doc.activeElement !== null &&
+          this._chartEl.contains(this._doc.activeElement) &&
+          this.draw.selection().length === 0,
+        onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange),
+        onInterval: (code) => this.setInterval(code),
+        search: this.context.symbolSearch,
+        dialog: options.symbolSearchDialog,
+        intervals: () => this._intervals,
+        canSelect: canSelectInterval,
+        match: options.typedInterval,
+        symbolKeys: options.typingSymbolKeys,
       });
     }
     trackPointer.call(this as unknown as KeysHost);
@@ -977,9 +1210,11 @@ class WidgetImpl implements Widget {
     applySavedLayout.call(this as unknown as PersistHost, saved);
 
     if (this.dataController !== null) {
-      this._cleanups.push(this.dataController.subscribe(state => this._applyData(state)));
+      this._cleanups.push(this.dataController.subscribe((state) => this._applyData(state)));
       this.chart.setHistoryLoader(() => {
-        void this.dataController!.loadMore().finally(() => { if (!this._destroyed) this.chart.historyLoadComplete(); });
+        void this.dataController!.loadMore().finally(() => {
+          if (!this._destroyed) this.chart.historyLoadComplete();
+        });
       });
       const visibility = (): void => this.dataController!.setVisible(!doc.hidden);
       doc.addEventListener('visibilitychange', visibility);
@@ -1024,13 +1259,27 @@ class WidgetImpl implements Widget {
   }
 
   // ── facts ────────────────────────────────────────────────────────────
-  public get series(): SeriesApi { return this._series; }
-  public get layouts(): LayoutsController | null { return this._layouts?.controller ?? null; }
-  public get isDestroyed(): boolean { return this._destroyed; }
-  public symbol(): string { return this._symbol; }
-  public exchange(): string { return this._exchange; }
-  public interval(): string { return this._interval; }
-  public variant(): Readonly<DataVariant> | undefined { return this._variant; }
+  public get series(): SeriesApi {
+    return this._series;
+  }
+  public get layouts(): LayoutsController | null {
+    return this._layouts?.controller ?? null;
+  }
+  public get isDestroyed(): boolean {
+    return this._destroyed;
+  }
+  public symbol(): string {
+    return this._symbol;
+  }
+  public exchange(): string {
+    return this._exchange;
+  }
+  public interval(): string {
+    return this._interval;
+  }
+  public variant(): Readonly<DataVariant> | undefined {
+    return this._variant;
+  }
   public chartType(): string {
     return this.chart.seriesTransform(this._series)?.type ?? this.chart.seriesType(this._series) ?? this._chartType;
   }
@@ -1045,15 +1294,23 @@ class WidgetImpl implements Widget {
   private _transformFor(id: string, saved?: { series?: unknown }): SeriesTransformSpec | null {
     if (!registeredSeriesTransforms().includes(id) || (this._opts.feed === undefined && registeredChartTypes().includes(id))) return null;
     const series = Array.isArray(saved?.series) ? (saved.series as readonly ({ transform?: SeriesTransformSpec } | null)[]) : [];
-    const options = series.find(item => item?.transform?.type === id)?.transform?.options;
+    const options = series.find((item) => item?.transform?.type === id)?.transform?.options;
     if (options === undefined) return { type: id };
-    try { getSeriesTransform(id).create(options); return { type: id, options }; }
-    catch { return { type: id }; } // options this build refuses: the transform's defaults
+    try {
+      getSeriesTransform(id).create(options);
+      return { type: id, options };
+    } catch {
+      return { type: id };
+    } // options this build refuses: the transform's defaults
   }
 
-  public theme(): WidgetThemeName { return this._themeName; }
+  public theme(): WidgetThemeName {
+    return this._themeName;
+  }
   /** The engine palette in force, for the context's `chartTheme` getter. */
-  public chartThemeInUse(): ChartTheme { return this._chartTheme; }
+  public chartThemeInUse(): ChartTheme {
+    return this._chartTheme;
+  }
 
   public on<K extends WidgetEventName>(event: K, cb: (payload: WidgetBusEvents[K]) => void): () => void {
     return this._bus.on(event, cb);
@@ -1067,7 +1324,11 @@ class WidgetImpl implements Widget {
   public setSymbol(symbol: string, exchange?: string): void {
     const s = symbol.trim().toUpperCase();
     const ex = exchange ?? this._exchange;
-    if (s === this._symbol && ex === this._exchange) { this._topbar?.refresh(); this._mobile?.refresh(); return; }
+    if (s === this._symbol && ex === this._exchange) {
+      this._topbar?.refresh();
+      this._mobile?.refresh();
+      return;
+    }
     this._symbol = s;
     this._exchange = ex;
     this._cancelNavigation();
@@ -1092,7 +1353,11 @@ class WidgetImpl implements Widget {
     const c = code.trim();
     if (c === '') throw new Error('openalgo-charts widget: interval code must not be empty');
     resolveInterval(c);
-    if (c === this._interval) { this._topbar?.refresh(); this._mobile?.refresh(); return; }
+    if (c === this._interval) {
+      this._topbar?.refresh();
+      this._mobile?.refresh();
+      return;
+    }
     this._interval = c;
     this._cancelNavigation();
     this._keepView = false;
@@ -1125,7 +1390,9 @@ class WidgetImpl implements Widget {
     this._bus.emit('variant', { variant: next });
   }
 
-  public setChartType(id: string): void { this._selectChartType(id); }
+  public setChartType(id: string): void {
+    this._selectChartType(id);
+  }
 
   /** `setChartType`, and a restore bringing the transform options its state saved. */
   private _selectChartType(id: string, saved?: Parameters<WidgetImpl['_transformFor']>[1]): void {
@@ -1156,19 +1423,33 @@ class WidgetImpl implements Widget {
     this._bus.emit('theme', { theme: t.name, chartTheme: t.theme });
   }
 
-  public openSettings(): boolean { return this._openDialog('settings'); }
-  public openIndicatorPicker(): boolean { return this._openDialog('indicatorPicker'); }
+  public openSettings(): boolean {
+    return this._openDialog('settings');
+  }
+  public openIndicatorPicker(): boolean {
+    return this._openDialog('indicatorPicker');
+  }
 
-  public openObjects(): boolean { return this._openObjects(); }
+  public openObjects(): boolean {
+    return this._openObjects();
+  }
   public openDataWindow(): boolean {
     if (this._destroyed || !this._dock) return false;
     this._dock.open('data');
     return true;
   }
-  public openAlerts(): boolean { return this._openAlerts(); }
-  public openWatchlist(): boolean { return this._openDocked('watchlist'); }
-  public openNews(): boolean { return this._openDocked('news'); }
-  public openLayouts(): boolean { return !this._destroyed && (this._layouts?.open() ?? false); }
+  public openAlerts(): boolean {
+    return this._openAlerts();
+  }
+  public openWatchlist(): boolean {
+    return this._openDocked('watchlist');
+  }
+  public openNews(): boolean {
+    return this._openDocked('news');
+  }
+  public openLayouts(): boolean {
+    return !this._destroyed && (this._layouts?.open() ?? false);
+  }
 
   /** Whether the dock carries this source: the option was given and panels are on. */
   private _docked(panel: 'watchlist' | 'news'): boolean {
@@ -1180,40 +1461,71 @@ class WidgetImpl implements Widget {
     this._dock.open(panel);
     return true;
   }
-  public openDateNavigation(): boolean { return this._openGoTo(); }
+  public openDateNavigation(): boolean {
+    return this._openGoTo();
+  }
   // A range is the widget's, so it works with the bottom bar off.
-  public setRange(id: string): Promise<DateNavigationResult> { return this._bottombar.setRange(id); }
-  public range(): string | null { return this._bottombar.range(); }
+  public setRange(id: string): Promise<DateNavigationResult> {
+    return this._bottombar.setRange(id);
+  }
+  public range(): string | null {
+    return this._bottombar.range();
+  }
 
   private _openGoTo(anchor?: HTMLElement): boolean {
     if (this._destroyed || timeBuckets(this._interval) === null) return false;
-    if (this._goToPanel?.isOpen()) { this._goToPanel.el.focus(); return true; }
+    if (this._goToPanel?.isOpen()) {
+      this._goToPanel.el.focus();
+      return true;
+    }
     let mine = 0;
     this._goToPanel = openDateNavigation(GRID_BAR_CHARTS.get(this._opts)?.(this.context) ?? this.context, anchor, {
-      navigate: target => {
+      navigate: (target) => {
         const work = this.goTo(target);
         mine = this._navigation;
         return work;
       },
       // Only the panel's own request: a newer goTo or a context change already replaced it.
-      cancel: () => { if (mine === this._navigation) this._cancelNavigation(); },
-      onClose: () => { this._goToPanel = null; },
+      cancel: () => {
+        if (mine === this._navigation) this._cancelNavigation();
+      },
+      onClose: () => {
+        this._goToPanel = null;
+      },
     });
     return true;
   }
 
   private _openAlerts(anchor?: HTMLElement): boolean {
     if (this._destroyed) return false;
-    if (this._alertsPanel?.isOpen()) { this._alertsPanel.el.focus(); return true; }
-    this._alertsPanel = mountAlertsPanel(surfaceContext(this.context, this._opts.dismissOnOutside, 'alerts'), anchor, { onClose: () => { this._alertsPanel = null; } });
+    if (this._alertsPanel?.isOpen()) {
+      this._alertsPanel.el.focus();
+      return true;
+    }
+    this._alertsPanel = mountAlertsPanel(surfaceContext(this.context, this._opts.dismissOnOutside, 'alerts'), anchor, {
+      onClose: () => {
+        this._alertsPanel = null;
+      },
+    });
     return true;
   }
 
   private _openObjects(anchor?: HTMLElement): boolean {
     if (this._destroyed) return false;
-    if (this._dock && this._opts.objectsList?.form !== 'dialog') { this._dock.open('objects'); return true; }
-    if (this._objectsPanel?.isOpen()) { this._objectsPanel.el.focus(); return true; }
-    this._objectsPanel = mountObjectsPanel(this.context, anchor, { ...this._opts.objectsList, onClose: () => { this._objectsPanel = null; } });
+    if (this._dock && this._opts.objectsList?.form !== 'dialog') {
+      this._dock.open('objects');
+      return true;
+    }
+    if (this._objectsPanel?.isOpen()) {
+      this._objectsPanel.el.focus();
+      return true;
+    }
+    this._objectsPanel = mountObjectsPanel(this.context, anchor, {
+      ...this._opts.objectsList,
+      onClose: () => {
+        this._objectsPanel = null;
+      },
+    });
     return true;
   }
 
@@ -1233,7 +1545,9 @@ class WidgetImpl implements Widget {
     // The variant is part of the source, so it goes through the helper that
     // makes a change of variant alone count as one.
     publishDataContext(this.chart, {
-      symbol: this._symbol, exchange: this._exchange, interval: this._interval,
+      symbol: this._symbol,
+      exchange: this._exchange,
+      interval: this._interval,
       ...(sameInstrument && previous.hasOpenInterest !== undefined ? { hasOpenInterest: previous.hasOpenInterest } : {}),
       ...(this._variant ? { variant: this._variant } : {}),
     });
@@ -1243,16 +1557,30 @@ class WidgetImpl implements Widget {
     const controller = this.dataController;
     if (controller === null || this._destroyed) return;
     // The load the saved layout starts is this one: nothing goes out for the defaults.
-    if (this._restoring) { await this.ready; await this._loading; return; }
+    if (this._restoring) {
+      await this.ready;
+      await this._loading;
+      return;
+    }
     const current = controller.getState().request;
-    const same = current?.symbol === this._symbol && current.exchange === this._exchange && current.interval === this._interval
-      && dataVariantKey(current.variant) === dataVariantKey(this._variant);
-    if (same) { await controller.refresh(); return; }
+    const same =
+      current?.symbol === this._symbol &&
+      current.exchange === this._exchange &&
+      current.interval === this._interval &&
+      dataVariantKey(current.variant) === dataVariantKey(this._variant);
+    if (same) {
+      await controller.refresh();
+      return;
+    }
     const nowSec = this._opts.loading?.now?.() ?? Math.floor((this._opts.now ?? Date.now)() / 1000);
-    const request: BarsRequest = { symbol: this._symbol, exchange: this._exchange, interval: this._interval,
+    const request: BarsRequest = {
+      symbol: this._symbol,
+      exchange: this._exchange,
+      interval: this._interval,
       // A range in force widens the window to its sessions.
       ...this._bottombar.fetchWindow(loadWindow(this._interval, this._opts.lookbackBars ?? DEFAULT_LOOKBACK_BARS, nowSec), nowSec),
-      ...(this._variant ? { variant: this._variant } : {}) };
+      ...(this._variant ? { variant: this._variant } : {}),
+    };
     this._initialView = true;
     this._displayedBars = null;
     this._series.setData([]);
@@ -1289,9 +1617,15 @@ class WidgetImpl implements Widget {
     // a key, a linked chart, the host's own call) means the view is wanted
     // elsewhere, and a placement landing after it would undo it. A first load
     // is not watched: the chart is blank until it lands and then resets.
-    const moved = (): void => { if (!this._anchoring) this._cancelNavigation(); };
+    const moved = (): void => {
+      if (!this._anchoring) this._cancelNavigation();
+    };
     const offs = [this.chart.on('pan', moved), this.chart.on('zoom', moved)];
-    try { await controller.loadMore(time); } finally { for (const off of offs) off(); }
+    try {
+      await controller.loadMore(time);
+    } finally {
+      for (const off of offs) off();
+    }
     const next = controller.getState();
     if (next.historyStatus === 'error') throw next.historyError ?? new Error('Older history failed to load');
     if (next.historyStatus === 'limited') return 'limited';
@@ -1313,15 +1647,20 @@ class WidgetImpl implements Widget {
       const transformed = this.chart.seriesTransform(this._series) !== null;
       const drawn = transformed ? this.chart.primaryBars() : before;
       const anchor = drawn[Math.max(0, Math.min(drawn.length - 1, Math.round(view.from)))];
-      const anchorIndex = anchor === undefined ? -1 : drawn.findIndex(bar => bar.time === anchor.time);
+      const anchorIndex = anchor === undefined ? -1 : drawn.findIndex((bar) => bar.time === anchor.time);
       const tail = state.bars[state.bars.length - 1];
-      if (state.reason === 'live' && tail !== undefined && before[0]?.time === state.bars[0]?.time &&
-        (before.length === state.bars.length || before.length + 1 === state.bars.length)) this._series.update(tail);
+      if (
+        state.reason === 'live' &&
+        tail !== undefined &&
+        before[0]?.time === state.bars[0]?.time &&
+        (before.length === state.bars.length || before.length + 1 === state.bars.length)
+      )
+        this._series.update(tail);
       else {
         // A page of older history reaches a transformed series as a prepend, so the
         // sizes it resolved from the loaded history stand and no brick is resized.
         const oldest = before[0];
-        const older = transformed && state.reason === 'prepend' && oldest !== undefined ? state.bars.filter(bar => bar.time < oldest.time) : [];
+        const older = transformed && state.reason === 'prepend' && oldest !== undefined ? state.bars.filter((bar) => bar.time < oldest.time) : [];
         if (older.length > 0 && older.length + before.length === state.bars.length) this._series.prependData(older);
         else this._series.setData(state.bars);
         this._anchoring = true;
@@ -1335,8 +1674,12 @@ class WidgetImpl implements Widget {
           } else {
             // Elements are formed again from the new history, so the anchor is the last one at or before its time.
             const after = transformed ? this.chart.primaryBars() : state.bars;
-            const nextIndex = anchor === undefined ? -1 : transformed
-              ? after.filter(bar => bar.time <= anchor.time).length - 1 : after.findIndex(bar => bar.time === anchor.time);
+            const nextIndex =
+              anchor === undefined
+                ? -1
+                : transformed
+                  ? after.filter((bar) => bar.time <= anchor.time).length - 1
+                  : after.findIndex((bar) => bar.time === anchor.time);
             const shift = nextIndex < 0 || anchorIndex < 0 ? 0 : nextIndex - anchorIndex;
             this.chart.setVisibleLogicalRange({ from: view.from + shift, to: view.to + shift });
           }
@@ -1346,7 +1689,8 @@ class WidgetImpl implements Widget {
       this._displayedBars = state.bars;
       this._statusline?.refresh();
     }
-    if (previous?.status === state.status && previous.error === state.error && !['load', 'refresh', 'prepend', 'resume'].includes(state.reason)) return;
+    if (previous?.status === state.status && previous.error === state.error && !['load', 'refresh', 'prepend', 'resume'].includes(state.reason))
+      return;
     if (state.status === 'unsupported') {
       // Nothing was fetched and a retry would ask the same provider the same
       // question, so this says what is missing and leaves the choice to the user.
@@ -1354,20 +1698,33 @@ class WidgetImpl implements Widget {
       this.context.status(widgetText(this.context, 'Not available from this source: {variant}', { variant }), 'error');
       this._bus.emit('data', { symbol, interval, bars: 0, error: state.error?.message });
     } else if (state.status === 'loading') this.context.status(widgetText(this.context, 'Loading {symbol} {interval}', { symbol, interval }));
-    else if (state.status === 'refreshing') this.context.status(widgetText(this.context, 'History is stale. Refreshing {symbol} {interval}', { symbol, interval }));
+    else if (state.status === 'refreshing')
+      this.context.status(widgetText(this.context, 'History is stale. Refreshing {symbol} {interval}', { symbol, interval }));
     else if (state.status === 'error' || state.status === 'stale') {
-      this.context.status(state.status === 'stale' ? widgetText(this.context, 'History is stale for {symbol} {interval}', { symbol, interval }) : widgetText(this.context, 'Could not load {symbol} {interval}', { symbol, interval }), 'error');
+      this.context.status(
+        state.status === 'stale'
+          ? widgetText(this.context, 'History is stale for {symbol} {interval}', { symbol, interval })
+          : widgetText(this.context, 'Could not load {symbol} {interval}', { symbol, interval }),
+        'error',
+      );
       if (state.error && state.error !== previous?.error) {
         // A failed chart's row says why beside its retry, so it has no toast.
         // A stale one keeps its bars and its row says only that they are old,
         // so the reason still arrives as a toast.
         if (state.status === 'stale') {
-          this._toasts.toast(widgetText(this.context, 'Could not load {symbol} {interval}: {error}', { symbol, interval, error: state.error.message }), 'error');
+          this._toasts.toast(
+            widgetText(this.context, 'Could not load {symbol} {interval}: {error}', { symbol, interval, error: state.error.message }),
+            'error',
+          );
         }
         this._bus.emit('data', { symbol, interval, bars: 0, error: state.error.message });
       }
     } else if (state.status === 'ready' || state.status === 'empty') {
-      this.context.status(state.bars.length === 0 ? widgetText(this.context, 'No bars for {symbol} {interval}', { symbol, interval }) : widgetText(this.context, state.bars.length === 1 ? '{count} bar' : '{count} bars', { count: state.bars.length }));
+      this.context.status(
+        state.bars.length === 0
+          ? widgetText(this.context, 'No bars for {symbol} {interval}', { symbol, interval })
+          : widgetText(this.context, state.bars.length === 1 ? '{count} bar' : '{count} bars', { count: state.bars.length }),
+      );
       this._bus.emit('data', { symbol, interval, bars: state.bars.length });
     }
   }
@@ -1397,9 +1754,13 @@ class WidgetImpl implements Widget {
     return report;
   }
 
-  private _scheduleSave(): void { scheduleSave.call(this as unknown as PersistHost); }
+  private _scheduleSave(): void {
+    scheduleSave.call(this as unknown as PersistHost);
+  }
 
-  private _saveNow(): void { saveNow.call(this as unknown as PersistHost); }
+  private _saveNow(): void {
+    saveNow.call(this as unknown as PersistHost);
+  }
 
   // ── keyboard ─────────────────────────────────────────────────────────
   /** The engine's own test for its shortcuts: the pointer over the chart, or the focus in it. */
@@ -1410,34 +1771,63 @@ class WidgetImpl implements Widget {
 
   /** Every change that lands in `getState` schedules a save and a layout notice. */
   private _followChart(): void {
-    this._cleanups.push(this.chart.on('indicatorSettings', ({ instanceId }) => {
-      this._chartEl.dataset.instanceId = instanceId;
-      this._openDialog('indicatorSettings', this._chartEl);
-    }));
-    const chartEvents = ['paneAdded', 'paneResized', 'paneMoved', 'paneMaximized', 'paneCollapsed', 'paneRemoved', 'indicatorRemoved', 'indicatorSettings', 'priceAxisMoved', 'objects:change'] as const;
+    this._cleanups.push(
+      this.chart.on('indicatorSettings', ({ instanceId }) => {
+        this._chartEl.dataset.instanceId = instanceId;
+        this._openDialog('indicatorSettings', this._chartEl);
+      }),
+    );
+    const chartEvents = [
+      'paneAdded',
+      'paneResized',
+      'paneMoved',
+      'paneMaximized',
+      'paneCollapsed',
+      'paneRemoved',
+      'indicatorRemoved',
+      'indicatorSettings',
+      'priceAxisMoved',
+      'objects:change',
+    ] as const;
     for (const ev of chartEvents) {
-      this._cleanups.push(this.chart.on(ev, () => {
-        if (ev === 'objects:change' && this.chartType() !== this._chartType) {
-          this._chartType = this.chartType();
-          this._topbar?.refresh();
-          this._mobile?.refresh();
-          this._statusline?.refresh();
-        }
-        this._bus.emit('layout', { reason: ev });
-        this._scheduleSave();
-      }));
+      this._cleanups.push(
+        this.chart.on(ev, () => {
+          if (ev === 'objects:change' && this.chartType() !== this._chartType) {
+            this._chartType = this.chartType();
+            this._topbar?.refresh();
+            this._mobile?.refresh();
+            this._statusline?.refresh();
+          }
+          this._bus.emit('layout', { reason: ev });
+          this._scheduleSave();
+        }),
+      );
     }
-    for (const ev of ['draw:add', 'draw:remove', 'draw:update', 'draw:paste', 'draw:cut',
-      'alert:created', 'alert:updated', 'alert:removed', 'alert:triggered', 'alert:expired', 'alerts:restored', 'alerts:checkpoint'] as const) {
+    for (const ev of [
+      'draw:add',
+      'draw:remove',
+      'draw:update',
+      'draw:paste',
+      'draw:cut',
+      'alert:created',
+      'alert:updated',
+      'alert:removed',
+      'alert:triggered',
+      'alert:expired',
+      'alerts:restored',
+      'alerts:checkpoint',
+    ] as const) {
       this._cleanups.push(this.chart.on(ev, () => this._scheduleSave()));
     }
     // An undo can set what the chart does not announce, a pane height or a
     // scale option, and the saved layout has to follow it all the same.
     this._cleanups.push(this.history.subscribe(() => this._scheduleSave()));
-    this._cleanups.push(this.chart.on('alert:triggered', payload => {
-      const event = payload as AlertTriggeredPayload;
-      this.context.toast(event.message ?? event.title, 'success');
-    }));
+    this._cleanups.push(
+      this.chart.on('alert:triggered', (payload) => {
+        const event = payload as AlertTriggeredPayload;
+        this.context.toast(event.message ?? event.title, 'success');
+      }),
+    );
     flushOnPageHide.call(this as unknown as PersistHost);
   }
 
@@ -1461,7 +1851,10 @@ class WidgetImpl implements Widget {
     this._mobile = null;
     this._drawbar?.destroy();
     this.drawingTemplates?.destroy();
-    if (this._saveTimer !== 0) { clearTimeout(this._saveTimer); this._saveTimer = 0; }
+    if (this._saveTimer !== 0) {
+      clearTimeout(this._saveTimer);
+      this._saveTimer = 0;
+    }
     for (const c of this._cleanups.splice(0)) c();
     this._topbar?.destroy();
     this._rail?.destroy();

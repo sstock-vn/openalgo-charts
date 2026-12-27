@@ -9,15 +9,15 @@ The live, in-page chart demos import the real built library, so build it first:
 
 ```bash
 # from the repo root
-npm run build
+bun run build
 
 # then start the docs site
 cd website
-npm install
-npm run dev          # http://localhost:3000/openalgo-charts
+bun install
+bun run dev          # http://localhost:3000/openalgo-charts
 ```
 
-`npm run dev` / `npm run build` automatically run `scripts/sync-lib.mjs`, which copies the
+`bun run dev` / `bun run build` automatically run `scripts/sync-lib.mjs`, which copies the
 built bundles from `../dist` into `lib/oac/` for the demos.
 The same step copies the standalone profile demo, its theme module and the
 drawing gallery into generated `public/demos/` assets, along with all required
@@ -29,10 +29,10 @@ packaged widget's settings and object controls.
 To preview the actual static export:
 
 ```bash
-npm run build
-npm run preview      # http://127.0.0.1:4174/openalgo-charts/
+bun run build
+bun run preview      # http://127.0.0.1:4174/openalgo-charts/
 # In another terminal, with the preview running:
-npm run check:profile
+bun run check:profile
 ```
 
 ## Profile screenshots
@@ -44,9 +44,9 @@ The gallery is at `/docs/market-profile-examples` and also appears on `/examples
 From the repository root, with the library built:
 
 ```bash
-node tests/e2e/serve.cjs
+bun tests/e2e/serve.cjs
 # In another terminal:
-node scripts/capture-profile-screenshots.mjs
+bun scripts/capture-profile-screenshots.mjs
 ```
 
 The capture script writes five theme PNGs at 800 × 1320, DPR 2, focusing on the
@@ -72,16 +72,16 @@ draw from the seeded random walk in `components/synthetic-market.ts`.
 After building and starting the static preview, run these from the repository root:
 
 ```bash
-node scripts/check-profile-website.mjs
-node scripts/check-navigation-website.mjs
-node scripts/check-depth-demo.mjs
-node scripts/check-drawing-demo.mjs
-node scripts/check-site-design.mjs
+bun scripts/check-profile-website.mjs
+bun scripts/check-navigation-website.mjs
+bun scripts/check-depth-demo.mjs
+bun scripts/check-drawing-demo.mjs
+bun scripts/check-site-design.mjs
 node --test scripts/check-btc-usd-feed.test.mjs
 ```
 
 To verify actual exchange responses, all four timeframes, refreshes, reconnection
-and cleanup in a browser, run `node scripts/check-btc-usd-chart.mjs
+and cleanup in a browser, run `bun scripts/check-btc-usd-chart.mjs
 http://127.0.0.1:4174/openalgo-charts`. This check requires network access to the
 public data endpoint; the feed unit tests run without external requests.
 
@@ -106,7 +106,7 @@ chart. Failed requests show an unavailable state or label previously received
 candles as disconnected; the homepage never substitutes generated prices.
 
 The deployment generates the API reference from all eight current source entry
-points with `npx typedoc --out website/public/api` before exporting the site.
+points with `bunx typedoc --out website/public/api` before exporting the site.
 `typedoc.json` includes the package version in page titles, applies
 `styles/api.css`, and changes asset URLs on regeneration to refresh cached styles.
 The API introduction lives in `../docs/api-introduction.md`; generated API pages
@@ -156,7 +156,7 @@ public/api/            TypeDoc API reference (generated; served at /openalgo-cha
 Deployment is automated by `.github/workflows/deploy-docs.yml`.
 
 The managed-loading example is validated with
-`node scripts/check-data-loading-website.mjs <preview-base-url>` from the repository
+`bun scripts/check-data-loading-website.mjs <preview-base-url>` from the repository
 root. It covers older pages, failed refresh and Retry, reconnect, empty/restore and
 mobile layout against the built public widget. Its screenshots are written under
 `artifacts/`. This check also runs before website deployment.

@@ -14,7 +14,11 @@ function parse(value: unknown): { hex: string; alpha: number; format: ColorForma
   const hex = /^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.exec(literal);
   if (hex !== null) {
     let digits = hex[1]!.toLowerCase(); // the group is not optional, so any match fills it
-    if (digits.length <= 4) digits = digits.split('').map(c => c + c).join('');
+    if (digits.length <= 4)
+      digits = digits
+        .split('')
+        .map((c) => c + c)
+        .join('');
     const alpha = digits.length === 8 ? parseInt(digits.slice(6), 16) / 255 : 1;
     return { hex: `#${digits.slice(0, 6)}`, alpha, format: digits.length === 8 ? 'hexAlpha' : 'hex' };
   }
@@ -25,7 +29,7 @@ function parse(value: unknown): { hex: string; alpha: number; format: ColorForma
   let components: string[];
   let alphaToken: string | undefined;
   if (body.includes(',')) {
-    const parts = body.split(',').map(part => part.trim());
+    const parts = body.split(',').map((part) => part.trim());
     if (parts.length !== 3 && parts.length !== 4) return null;
     components = parts.slice(0, 3);
     alphaToken = parts[3];
@@ -35,25 +39,29 @@ function parse(value: unknown): { hex: string; alpha: number; format: ColorForma
     components = parts[0]!.trim().split(/\s+/); // a split always returns at least one part
     alphaToken = parts[1]?.trim();
   }
-  if (components.length !== 3 || components.some(part => !/^\d{1,3}$/.test(part))) return null;
+  if (components.length !== 3 || components.some((part) => !/^\d{1,3}$/.test(part))) return null;
   const channels = components.map(Number);
-  if (channels.some(n => n > 255)) return null;
+  if (channels.some((n) => n > 255)) return null;
   if (alphaToken !== undefined) {
     const decimal = alphaToken.split('.');
-    if (decimal.length > 2 || decimal.every(part => part === '') || decimal.some(part => /\D/.test(part))) return null;
+    if (decimal.length > 2 || decimal.every((part) => part === '') || decimal.some((part) => /\D/.test(part))) return null;
   }
   const alpha = alphaToken === undefined ? 1 : Number(alphaToken);
   if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) return null;
   return {
-    hex: `#${channels.map(n => n.toString(16).padStart(2, '0')).join('')}`,
-    alpha, format: alphaToken === undefined ? 'hex' : 'rgba',
+    hex: `#${channels.map((n) => n.toString(16).padStart(2, '0')).join('')}`,
+    alpha,
+    format: alphaToken === undefined ? 'hex' : 'rgba',
   };
 }
 
 function compose(hex: string, alpha: number, format: ColorFormat): string {
   if (format === 'hex') return hex;
-  if (format === 'hexAlpha') return `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
-  const parts = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  if (format === 'hexAlpha')
+    return `${hex}${Math.round(alpha * 255)
+      .toString(16)
+      .padStart(2, '0')}`;
+  const parts = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${parts.join(',')},${Number(alpha.toFixed(3))})`;
 }
 
@@ -134,7 +142,13 @@ function markCurrent(choice: HTMLElement): void {
 }
 
 /** Shape the popover and the custom button by the host's look; returns the swatches to offer. */
-function applyLook(look: ColorPickerLook, doc: Document, popup: HTMLElement, customName: string, onCustom: () => void): { custom: HTMLButtonElement; colors: readonly string[] } {
+function applyLook(
+  look: ColorPickerLook,
+  doc: Document,
+  popup: HTMLElement,
+  customName: string,
+  onCustom: () => void,
+): { custom: HTMLButtonElement; colors: readonly string[] } {
   const custom = doc.createElement('button');
   custom.className = 'oac-color__custom';
   custom.type = 'button';
@@ -195,7 +209,9 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
   palette.setAttribute('aria-label', text('Palette'));
   const recentRow = make('div', 'oac-color__recent');
   recentRow.setAttribute('aria-label', text('Recent'));
-  const { custom, colors } = applyLook(options, doc, popup, text('Custom'), () => { if (!destroyed) input.click(); });
+  const { custom, colors } = applyLook(options, doc, popup, text('Custom'), () => {
+    if (!destroyed) input.click();
+  });
   popup.appendChild(palette);
   popup.appendChild(recentRow);
   if (options.custom !== false && options.custom !== 'add') popup.appendChild(custom);
@@ -222,7 +238,7 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
   const commit = (hex: string, a = alpha): void => {
     if (destroyed || trigger.disabled || !/^#[\da-f]{6}$/i.test(hex)) return;
     // A plain hex has no room for alpha: under `opacity: 'always'` a hex given one becomes rgba.
-    const format = (parsed?.format ?? 'hex') === 'hex' && a < 1 ? 'rgba' : parsed?.format ?? 'hex';
+    const format = (parsed?.format ?? 'hex') === 'hex' && a < 1 ? 'rgba' : (parsed?.format ?? 'hex');
     raw = compose(hex.toLowerCase(), a, format);
     parsed = { hex: hex.toLowerCase(), alpha: a, format };
     alpha = a;
@@ -239,7 +255,11 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
       choice.title = color;
       choice.style.backgroundColor = color;
       if (options.markCurrent === true && parsed !== null && parse(color)?.hex === parsed.hex) markCurrent(choice);
-      choice.addEventListener('click', () => { commit(color); close(); trigger.focus(); });
+      choice.addEventListener('click', () => {
+        commit(color);
+        close();
+        trigger.focus();
+      });
       container.appendChild(choice);
     }
   };
@@ -279,8 +299,11 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
       popup.classList.remove('oac-color__popover--above');
       trigger.focus();
       const release = options.openOverlay(popup, {
-        anchor: trigger, placement: 'below', modal: false,
-        initialFocus: palette.querySelector('button'), onClose: finish,
+        anchor: trigger,
+        placement: 'below',
+        modal: false,
+        initialFocus: palette.querySelector('button'),
+        onClose: finish,
       });
       if (open) closeOverlay = release;
       else release();
@@ -294,7 +317,7 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
       (palette.querySelector('button') as HTMLButtonElement | null)?.focus();
     }
   };
-  trigger.addEventListener('click', () => open ? close() : show());
+  trigger.addEventListener('click', () => (open ? close() : show()));
   const onKey = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !open) return;
     event.preventDefault();
@@ -304,8 +327,10 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
   };
   wrap.addEventListener('keydown', onKey);
   popup.addEventListener('keydown', onKey);
-  popup.addEventListener('pointerdown', event => event.stopPropagation());
-  input.addEventListener('input', () => { if (options.live) commit(input.value); });
+  popup.addEventListener('pointerdown', (event) => event.stopPropagation());
+  input.addEventListener('input', () => {
+    if (options.live) commit(input.value);
+  });
   input.addEventListener('change', () => commit(input.value));
   function ensureOpacity(): void {
     if (opacity !== undefined || parsed === null || (parsed.format === 'hex' && options.opacity !== 'always')) return;
@@ -313,7 +338,9 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
     line.appendChild(doc.createTextNode(text('Opacity')));
     opacity = make('input', 'oac-color__range');
     opacity.type = 'range';
-    opacity.min = '0'; opacity.max = '100'; opacity.step = '1';
+    opacity.min = '0';
+    opacity.max = '100';
+    opacity.step = '1';
     opacityOut = make('output', 'oac-color__percent');
     const range = opacity;
     const out = opacityOut;
@@ -329,9 +356,16 @@ export function createColorPicker(doc: Document, options: ColorPickerOptions): C
   }
   paint();
   return {
-    el: wrap, input, trigger,
+    el: wrap,
+    input,
+    trigger,
     read: () => raw,
-    write: value => { raw = value; parsed = parse(value); alpha = parsed?.alpha ?? 1; paint(); },
+    write: (value) => {
+      raw = value;
+      parsed = parse(value);
+      alpha = parsed?.alpha ?? 1;
+      paint();
+    },
     destroy: () => {
       if (destroyed) return;
       destroyed = true;

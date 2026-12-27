@@ -12,15 +12,20 @@ import { Chart } from '../src/core/chart';
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 
 const charts: Chart[] = [];
-afterEach(() => { charts.splice(0).forEach((chart) => chart.destroy()); vi.unstubAllGlobals(); });
+afterEach(() => {
+  charts.splice(0).forEach((chart) => chart.destroy());
+  vi.unstubAllGlobals();
+});
 
 /** Bars from a random walk with a quiet and a busy stretch, as a session has. */
 function walk(count: number): { time: number; open: number; high: number; low: number; close: number }[] {
-  let s = 91, price = 2412;
+  let s = 91,
+    price = 2412;
   const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
   return Array.from({ length: count }, (_, i) => {
     const vol = i > 120 && i < 160 ? 4 : 1.2;
-    const open = price, close = open + (rnd() - 0.5) * 2 * vol;
+    const open = price,
+      close = open + (rnd() - 0.5) * 2 * vol;
     price = close;
     return { time: 1_700_000_000 + i * 60, open, high: Math.max(open, close) + rnd() * vol, low: Math.min(open, close) - rnd() * vol, close };
   });
@@ -33,13 +38,28 @@ function mount(scope: 'hover' | 'global' = 'hover') {
   const doc = fakeDocument() as unknown as Record<string, unknown>;
   const onDoc = new Map<string, ((e: unknown) => void)[]>();
   doc.addEventListener = (type: string, fn: (e: unknown) => void) => onDoc.set(type, [...(onDoc.get(type) ?? []), fn]);
-  doc.removeEventListener = (type: string, fn: (e: unknown) => void) => onDoc.set(type, (onDoc.get(type) ?? []).filter((f) => f !== fn));
+  doc.removeEventListener = (type: string, fn: (e: unknown) => void) =>
+    onDoc.set(
+      type,
+      (onDoc.get(type) ?? []).filter((f) => f !== fn),
+    );
   doc.activeElement = null;
   const element = (doc.createElement as (tag: string) => unknown)('div') as FakeElement & { isConnected: boolean };
   element.isConnected = true;
   const chart = new Chart(element, {
-    document: doc as unknown as Document, pixelRatio: () => 1, timeNavigator: false, animZoom: false, animAutoscale: false,
-    shortcuts: { scope, persist: false }, raf: { schedule: (cb) => { cb(); return 0; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    timeNavigator: false,
+    animZoom: false,
+    animAutoscale: false,
+    shortcuts: { scope, persist: false },
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 0;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(800, 600);

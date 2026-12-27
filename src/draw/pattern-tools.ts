@@ -3,13 +3,30 @@ import type { AtLeast, DrawingPoint, DrawingTool, HitContext, ScreenPoint } from
 import { composeSettings, FILL_FIELDS, FONT_FIELDS, LINE_FIELDS, SHOW_LABELS_FIELD } from './schema';
 import { VALID_COLOR, INVALID_COLOR } from './tool-paint';
 import {
-  clippedLine, clipPolygon, crossingAt, finitePoint, geometryTool, interpolate, isPeak, midpoint,
-  type DrawingGeometry, type GeometryLabel, type GeometryPath,
+  clippedLine,
+  clipPolygon,
+  crossingAt,
+  finitePoint,
+  geometryTool,
+  interpolate,
+  isPeak,
+  midpoint,
+  type DrawingGeometry,
+  type GeometryLabel,
+  type GeometryPath,
 } from './advanced-shared';
 import { ELLIOTT_FIELDS, upgradedOrigin, elliottLabels, type ElliottLabel } from './elliott';
 
-interface RatioBand { min: number; max: number }
-interface HarmonicBands { ab: RatioBand; bc: RatioBand; cd: RatioBand; ad: RatioBand }
+interface RatioBand {
+  min: number;
+  max: number;
+}
+interface HarmonicBands {
+  ab: RatioBand;
+  bc: RatioBand;
+  cd: RatioBand;
+  ad: RatioBand;
+}
 interface PatternSpec {
   id: string;
   name: string;
@@ -49,26 +66,33 @@ function dashedLeg(a: ScreenPoint, b: ScreenPoint, c: HitContext): GeometryPath[
   const clipped = clippedLine(a, b, c.rc);
   if (clipped.length < 2) return [];
   const [start, end] = clipped as AtLeast<ScreenPoint, 2>; // by the length check
-  const dx = end.x - start.x, dy = end.y - start.y, length = Math.hypot(dx, dy);
+  const dx = end.x - start.x,
+    dy = end.y - start.y,
+    length = Math.hypot(dx, dy);
   if (!(length > 0) || !Number.isFinite(length)) return [{ points: clipped }];
   const paths: GeometryPath[] = [];
   for (let offset = 0; offset < length; offset += 12) {
-    const from = offset / length, to = Math.min(offset + 7, length) / length;
-    paths.push({ points: [
-      { x: start.x + dx * from, y: start.y + dy * from },
-      { x: start.x + dx * to, y: start.y + dy * to },
-    ] });
+    const from = offset / length,
+      to = Math.min(offset + 7, length) / length;
+    paths.push({
+      points: [
+        { x: start.x + dx * from, y: start.y + dy * from },
+        { x: start.x + dx * to, y: start.y + dy * to },
+      ],
+    });
   }
   return paths;
 }
 
 function ratio(numerator: number, denominator: number): number | null {
   return Number.isFinite(numerator) && Number.isFinite(denominator) && Math.abs(denominator) >= 1e-9
-    ? Math.abs(numerator) / Math.abs(denominator) : null;
+    ? Math.abs(numerator) / Math.abs(denominator)
+    : null;
 }
 
 function priceLength(points: readonly DrawingPoint[], a: number, b: number): number {
-  const first = points[a]?.price, second = points[b]?.price;
+  const first = points[a]?.price,
+    second = points[b]?.price;
   return Number.isFinite(first) && Number.isFinite(second) ? Math.abs(second! - first!) : NaN; // both finite numbers
 }
 
@@ -87,14 +111,17 @@ function alternatingPriceDirections(points: readonly DrawingPoint[], count: numb
 
 function genericRules(points: readonly DrawingPoint[], kind: 'xabcd' | 'abcd'): RatioRule[] {
   if (kind === 'xabcd') {
-    const xa = priceLength(points, 0, 1), ab = priceLength(points, 1, 2), bc = priceLength(points, 2, 3);
+    const xa = priceLength(points, 0, 1),
+      ab = priceLength(points, 1, 2),
+      bc = priceLength(points, 2, 3);
     return [
       { name: 'AB/XA', value: ratio(ab, xa), anchor: 2 },
       { name: 'BC/AB', value: ratio(bc, ab), anchor: 3 },
       { name: 'CD/BC', value: ratio(priceLength(points, 3, 4), bc), anchor: 4 },
     ];
   }
-  const ab = priceLength(points, 0, 1), bc = priceLength(points, 1, 2);
+  const ab = priceLength(points, 0, 1),
+    bc = priceLength(points, 1, 2);
   return [
     { name: 'BC/AB', value: ratio(bc, ab), anchor: 2 },
     { name: 'CD/BC', value: ratio(priceLength(points, 2, 3), bc), anchor: 3 },
@@ -102,7 +129,8 @@ function genericRules(points: readonly DrawingPoint[], kind: 'xabcd' | 'abcd'): 
 }
 
 function harmonicRules(points: readonly DrawingPoint[], bands: HarmonicBands | 'cypher'): RatioRule[] {
-  const xa = priceLength(points, 0, 1), ab = priceLength(points, 1, 2);
+  const xa = priceLength(points, 0, 1),
+    ab = priceLength(points, 1, 2);
   if (bands === 'cypher') {
     const xc = priceLength(points, 0, 3);
     return [
@@ -139,10 +167,16 @@ function vertexLabels(names: readonly ElliottLabel[], points: readonly ScreenPoi
     if (!wave) return [{ at: { x: point.x + 4, y: point.y + (above ? -6 : 14) }, text: name.text }];
     // A wave label names its pivot: centred on it and clear of its handle,
     // ring and all, which the painter measures.
-    return [{
-      at: point, side: above ? 'above' : 'below', gap: 8,
-      text: name.text, size: WAVE_LABEL_PX, ...(name.ring ? { ring: true } : {}),
-    }];
+    return [
+      {
+        at: point,
+        side: above ? 'above' : 'below',
+        gap: 8,
+        text: name.text,
+        size: WAVE_LABEL_PX,
+        ...(name.ring ? { ring: true } : {}),
+      },
+    ];
   });
 }
 
@@ -151,7 +185,8 @@ function ratioLabels(rules: readonly RatioRule[], points: readonly ScreenPoint[]
   for (let index = 0; index < rules.length; index++) {
     const rule = rules[index]!; // index is in range
     if (rule.value === null || !Number.isFinite(rule.value)) continue;
-    const end = points[rule.anchor], start = points[Math.max(0, rule.anchor - 1)];
+    const end = points[rule.anchor],
+      start = points[Math.max(0, rule.anchor - 1)];
     if (!end || !start || !finitePoint(end) || !finitePoint(start)) continue;
     const checked = rule.band !== undefined;
     const ok = checked && inBand(rule);
@@ -178,8 +213,11 @@ function patternGeometry(spec: PatternSpec, c: HitContext): DrawingGeometry {
   if (points.length < 2) return empty();
   const paths: GeometryPath[] = [];
   if (spec.fill === true) {
-    for (const indices of [[0, 1, 2], [2, 3, 4]] as const) {
-      const triangle = indices.map(index => points[index]);
+    for (const indices of [
+      [0, 1, 2],
+      [2, 3, 4],
+    ] as const) {
+      const triangle = indices.map((index) => points[index]);
       if (triangle.every((point): point is ScreenPoint => point !== undefined && finitePoint(point))) {
         paths.push({ points: clipPolygon(triangle, c.rc), closed: true, fill: true, stroke: false });
       }
@@ -191,37 +229,45 @@ function patternGeometry(spec: PatternSpec, c: HitContext): DrawingGeometry {
   if (spec.neckline !== undefined && points.length >= spec.labels.length) {
     const [leftIndex, rightIndex] = spec.neckline;
     // Every anchor the pattern declares is there, and the neckline names two of them.
-    const leftTrough = points[leftIndex]!, rightTrough = points[rightIndex]!;
+    const leftTrough = points[leftIndex]!,
+      rightTrough = points[rightIndex]!;
     const left = lineSegmentIntersection(leftTrough, rightTrough, points[0]!, points[1]!) ?? leftTrough;
     const last = points.length - 1;
     const right = lineSegmentIntersection(leftTrough, rightTrough, points[last - 1]!, points[last]!) ?? rightTrough;
     paths.push(...dashedLeg(left, right, c));
   }
   if (c.drawing.style.showLabels === false) return { paths };
-  const names = spec.wave === true ? elliottLabels(spec.labels, c.drawing.props) : spec.labels.map(text => ({ text, ring: false }));
+  const names = spec.wave === true ? elliottLabels(spec.labels, c.drawing.props) : spec.labels.map((text) => ({ text, ring: false }));
   const labels = vertexLabels(names, points, spec.wave === true);
-  const rules = spec.harmonic !== undefined ? harmonicRules(dataPoints, spec.harmonic)
-    : spec.ratios !== undefined ? genericRules(dataPoints, spec.ratios) : [];
+  const rules =
+    spec.harmonic !== undefined ? harmonicRules(dataPoints, spec.harmonic) : spec.ratios !== undefined ? genericRules(dataPoints, spec.ratios) : [];
   labels.push(...ratioLabels(rules, points));
   if (spec.harmonic !== undefined && points.length >= spec.labels.length) {
     const topologyValid = alternatingPriceDirections(dataPoints, spec.labels.length);
     const valid = topologyValid && rules.length > 0 && rules.every(inBand);
     const completion = points[spec.labels.length - 1];
-    if (completion && finitePoint(completion)) labels.push({
-      at: { x: completion.x + 4, y: completion.y + 30 },
-      text: `${spec.name}: ${!topologyValid ? 'invalid sequence' : valid ? 'valid' : 'outside range'}`,
-      color: valid ? VALID_COLOR : INVALID_COLOR,
-    });
+    if (completion && finitePoint(completion))
+      labels.push({
+        at: { x: completion.x + 4, y: completion.y + 30 },
+        text: `${spec.name}: ${!topologyValid ? 'invalid sequence' : valid ? 'valid' : 'outside range'}`,
+        color: valid ? VALID_COLOR : INVALID_COLOR,
+      });
   }
   return { paths, labels };
 }
 
 function descriptor(spec: PatternSpec): DrawingTool {
-  return geometryTool({
-    id: spec.id, name: spec.name, points: spec.labels.length, ...(spec.wave === true ? { progressive: true } : {}),
-    defaultStyle: spec.fill === true ? { fill: true, fillOpacity: 0.12, showLabels: true } : { showLabels: true },
-    settings: spec.fill === true ? FILLED_PATTERN_SETTINGS : spec.wave === true ? WAVE_SETTINGS : LINE_AND_LABEL_SETTINGS,
-  }, c => patternGeometry(spec, c));
+  return geometryTool(
+    {
+      id: spec.id,
+      name: spec.name,
+      points: spec.labels.length,
+      ...(spec.wave === true ? { progressive: true } : {}),
+      defaultStyle: spec.fill === true ? { fill: true, fillOpacity: 0.12, showLabels: true } : { showLabels: true },
+      settings: spec.fill === true ? FILLED_PATTERN_SETTINGS : spec.wave === true ? WAVE_SETTINGS : LINE_AND_LABEL_SETTINGS,
+    },
+    (c) => patternGeometry(spec, c),
+  );
 }
 
 const XABCD_LABELS = ['X', 'A', 'B', 'C', 'D'] as const;

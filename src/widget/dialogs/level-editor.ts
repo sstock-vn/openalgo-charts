@@ -11,8 +11,15 @@
  */
 import { widgetText } from '../localization';
 import {
-  DEFAULT_FIB, LEVEL_NEUTRAL, applyDrawingSettings, cloneLevels, drawingSettingsSchema, formatRatio, gannLabel,
-  levelColor, readDrawingSetting,
+  DEFAULT_FIB,
+  LEVEL_NEUTRAL,
+  applyDrawingSettings,
+  cloneLevels,
+  drawingSettingsSchema,
+  formatRatio,
+  gannLabel,
+  levelColor,
+  readDrawingSetting,
 } from '@sstock/charts/draw';
 import type { Drawing, FibLevel, SettingsSchema } from '@sstock/charts/draw';
 import { drawingToolOf, type WidgetContext } from '../context';
@@ -28,8 +35,7 @@ export interface LevelEditorOptions {
 export const FIB_SEQUENCE: readonly number[] = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236];
 
 const RATIO_EPS = 1e-6;
-const has = (levels: readonly FibLevel[], ratio: number): boolean =>
-  levels.some((l) => Math.abs(l.ratio - ratio) <= RATIO_EPS);
+const has = (levels: readonly FibLevel[], ratio: number): boolean => levels.some((l) => Math.abs(l.ratio - ratio) <= RATIO_EPS);
 
 /**
  * The ratio for an added level: the first conventional ratio the ladder does
@@ -137,7 +143,8 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
     on.checked = lv.enabled !== false;
     on.addEventListener('change', () => {
       // `true` is the default, so an enabled level carries no flag at all.
-      if (on.checked) delete list[i]!.enabled; else list[i]!.enabled = false;
+      if (on.checked) delete list[i]!.enabled;
+      else list[i]!.enabled = false;
       r.classList.toggle('is-off', !on.checked);
       emit();
     });
@@ -151,7 +158,10 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
       const n = Number(ratio.value);
       // A blank or unparseable ratio would drop the level on coercion; keep
       // the last good value on screen instead.
-      if (ratio.value.trim() === '' || !Number.isFinite(n)) { ratio.value = String(list[i]!.ratio); return; }
+      if (ratio.value.trim() === '' || !Number.isFinite(n)) {
+        ratio.value = String(list[i]!.ratio);
+        return;
+      }
       list[i]!.ratio = n;
       if (list[i]!.label === undefined) label.placeholder = fmt(n);
       name();
@@ -160,11 +170,16 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
     r.appendChild(ratio);
 
     const color = createColorPicker(doc, {
-      ...colorPickerLook(ctx), id: `oac-level-${primary.id}-${i}`,
+      ...colorPickerLook(ctx),
+      id: `oac-level-${primary.id}-${i}`,
       label: widgetText(ctx, 'Level {level} color', { level: fmt(lv.ratio) }),
       value: lv.color ?? primary.style.color ?? levelColor(lv.ratio) ?? LEVEL_NEUTRAL,
-      translate: ctx.translate, openOverlay: ctx.openOverlay,
-      onChange: value => { list[i]!.color = value; emit(); },
+      translate: ctx.translate,
+      openOverlay: ctx.openOverlay,
+      onChange: (value) => {
+        list[i]!.color = value;
+        emit();
+      },
     });
     pickers.push(color);
     r.appendChild(color.el);
@@ -176,7 +191,8 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
     label.setAttribute('spellcheck', 'false');
     label.addEventListener('change', () => {
       const v = label.value.trim();
-      if (v === '') delete list[i]!.label; else list[i]!.label = v;
+      if (v === '') delete list[i]!.label;
+      else list[i]!.label = v;
       emit();
     });
     r.appendChild(label);
@@ -184,7 +200,12 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
     const x = el(doc, 'button', 'oac-levels__x');
     x.type = 'button';
     x.appendChild(chromeGlyph(doc, 'close'));
-    x.addEventListener('click', (e) => { e.stopPropagation(); list.splice(i, 1); paint(); emit(); });
+    x.addEventListener('click', (e) => {
+      e.stopPropagation();
+      list.splice(i, 1);
+      paint();
+      emit();
+    });
     r.appendChild(x);
     // Every control names its level, or seven rows would read the same.
     function name(): void {
@@ -200,7 +221,7 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
   }
 
   function paint(): void {
-    pickers.forEach(picker => picker.destroy());
+    pickers.forEach((picker) => picker.destroy());
     pickers = [];
     rows.innerHTML = '';
     if (list.length === 0) {
@@ -212,38 +233,61 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
   paint();
 
   const foot = el(doc, 'div', 'oac-levels__foot');
-  foot.appendChild(button(doc, {
-    label: widgetText(ctx, 'Add level'), icon: 'plus',
-    onClick: () => {
-      const r = nextRatio(list);
-      const lv: FibLevel = { ratio: r };
-      const c = levelColor(r);
-      if (c !== LEVEL_NEUTRAL) lv.color = c;
-      list.push(lv);
-      paint();
-      emit();
-    },
-  }));
+  foot.appendChild(
+    button(doc, {
+      label: widgetText(ctx, 'Add level'),
+      icon: 'plus',
+      onClick: () => {
+        const r = nextRatio(list);
+        const lv: FibLevel = { ratio: r };
+        const c = levelColor(r);
+        if (c !== LEVEL_NEUTRAL) lv.color = c;
+        list.push(lv);
+        paint();
+        emit();
+      },
+    }),
+  );
   foot.appendChild(el(doc, 'span', 'oac-spacer'));
-  foot.appendChild(button(doc, { label: widgetText(ctx, 'Reset'), onClick: () => { list = cloneLevels(defaults); paint(); emit(); } }));
+  foot.appendChild(
+    button(doc, {
+      label: widgetText(ctx, 'Reset'),
+      onClick: () => {
+        list = cloneLevels(defaults);
+        paint();
+        emit();
+      },
+    }),
+  );
   root.appendChild(foot);
 
   // An edit from elsewhere (an undo, the properties dialog) repaints the rows,
   // unless the user is typing in one, in which case their box wins.
   const offUpdate = ctx.chart.on('draw:update', () => {
     if (!handle.isOpen()) return;
-    if (ctx.draw.get(primary.id) === undefined) { handle.close(); return; }
+    if (ctx.draw.get(primary.id) === undefined) {
+      handle.close();
+      return;
+    }
     const fresh = readList();
-    if (JSON.stringify(fresh) !== JSON.stringify(list) && !root.contains(doc.activeElement)) { list = fresh; paint(); }
+    if (JSON.stringify(fresh) !== JSON.stringify(list) && !root.contains(doc.activeElement)) {
+      list = fresh;
+      paint();
+    }
     if (labelsBox !== null && labelsBox !== doc.activeElement) labelsBox.checked = readLabels();
   });
   const offRemove = ctx.chart.on('draw:remove', () => {
     if (handle.isOpen() && ctx.draw.get(primary.id) === undefined) handle.close();
   });
 
-  const cleanup = (): void => { pickers.forEach(picker => picker.destroy()); offUpdate(); offRemove(); };
+  const cleanup = (): void => {
+    pickers.forEach((picker) => picker.destroy());
+    offUpdate();
+    offRemove();
+  };
   const handle = openPanel(
-    ctx, root,
+    ctx,
+    root,
     anchor === undefined ? { placement: 'below', dismissOnOutside: true } : { anchor, placement: 'below' },
     cleanup,
   );
@@ -252,6 +296,9 @@ export function mountLevelEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
   return {
     el: root,
     isOpen: handle.isOpen,
-    close: () => { cleanup(); close(); },
+    close: () => {
+      cleanup();
+      close();
+    },
   };
 }

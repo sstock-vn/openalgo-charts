@@ -19,7 +19,10 @@ const T0 = 1700000100;
 // A seeded random walk, so the drawings sit on bars a trader would draw on.
 const bars: Bar[] = (() => {
   let seed = 11;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647 - 0.5;
+  };
   let close = 2400;
   return Array.from({ length: 80 }, (_, i) => {
     const open = close;
@@ -29,13 +32,24 @@ const bars: Bar[] = (() => {
 })();
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions = {}): { w: Widget; root: FakeElement; chartEl: FakeElement } {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 1000, 640) as unknown as HTMLElement, {
-    document: doc as unknown as Document, persist: false, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    persist: false,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(900, 560);
@@ -48,10 +62,16 @@ function make(opts: WidgetOptions = {}): { w: Widget; root: FakeElement; chartEl
 
 /** Three trend lines on the swings of the walk, the first two selected. */
 function three(w: Widget): string[] {
-  const at = (from: number, to: number): string => w.draw.add({
-    tool: 'trend-line', paneIndex: 0, style: {},
-    points: [{ time: bars[from]!.time, price: bars[from]!.low }, { time: bars[to]!.time, price: bars[to]!.high }],
-  }).id;
+  const at = (from: number, to: number): string =>
+    w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: bars[from]!.time, price: bars[from]!.low },
+        { time: bars[to]!.time, price: bars[to]!.high },
+      ],
+    }).id;
   const ids = [at(10, 30), at(25, 50), at(40, 70)];
   w.draw.select(ids.slice(0, 2));
   return ids;
@@ -61,8 +81,13 @@ const order = (w: Widget): string[] => w.draw.drawings().map((d) => `${d.id}:${d
 const locks = (w: Widget, ids: readonly string[]): boolean[] => ids.map((id) => w.draw.get(id)?.locked === true);
 
 const menuEvent = (id: string): ContextMenuEvent => ({
-  paneIndex: 0, point: { x: 100, y: 100 }, price: null, time: null, index: null,
-  target: { kind: 'drawing', id: `draw:${id}` }, preventDefault: () => {},
+  paneIndex: 0,
+  point: { x: 100, y: 100 },
+  price: null,
+  time: null,
+  index: null,
+  target: { kind: 'drawing', id: `draw:${id}` },
+  preventDefault: () => {},
 });
 const menuItem = (w: Widget, id: string, act: string): MenuItem =>
   contextMenuEntries(w.context, menuEvent(id)).find((e) => (e as MenuItem).id === act) as MenuItem;
@@ -93,7 +118,10 @@ describe('the properties dialog', () => {
   it('greys Delete when every drawing is locked', () => {
     const { w, root } = make();
     const [a, b] = three(w);
-    w.draw.updateMany([{ id: a!, patch: { locked: true } }, { id: b!, patch: { locked: true } }]);
+    w.draw.updateMany([
+      { id: a!, patch: { locked: true } },
+      { id: b!, patch: { locked: true } },
+    ]);
     mountDrawingProperties(w.context);
     const remove = root.querySelector('.oac-props [data-act="delete"]') as FakeElement;
     expect(remove.disabled).toBe(true);
@@ -177,7 +205,10 @@ describe('the phone bar', () => {
   it('keeps a selection whose every drawing is locked from Delete, as the desktop does', () => {
     const { w, root } = make({ mobile: 'always' });
     const [a, b] = three(w);
-    w.draw.updateMany([{ id: a!, patch: { locked: true } }, { id: b!, patch: { locked: true } }]);
+    w.draw.updateMany([
+      { id: a!, patch: { locked: true } },
+      { id: b!, patch: { locked: true } },
+    ]);
     const remove = action(root, 'delete');
     expect(remove.getAttribute('aria-disabled')).toBe('true');
     remove.click();
@@ -189,7 +220,10 @@ describe('the keys', () => {
   it.each(['Delete', 'Backspace'])('%s keeps a selection whose every drawing is locked, and deletes a partly locked one', (key) => {
     const { w, chartEl } = make();
     const [a, b] = three(w);
-    w.draw.updateMany([{ id: a!, patch: { locked: true } }, { id: b!, patch: { locked: true } }]);
+    w.draw.updateMany([
+      { id: a!, patch: { locked: true } },
+      { id: b!, patch: { locked: true } },
+    ]);
     fireKey(chartEl, key);
     expect(w.draw.drawings()).toHaveLength(3);
     w.draw.update(b!, { locked: false });
@@ -200,7 +234,10 @@ describe('the keys', () => {
   it('Mod+X keeps a selection whose every drawing is locked, as the menu greys Cut', async () => {
     const { w, chartEl } = make();
     const [a, b] = three(w);
-    w.draw.updateMany([{ id: a!, patch: { locked: true } }, { id: b!, patch: { locked: true } }]);
+    w.draw.updateMany([
+      { id: a!, patch: { locked: true } },
+      { id: b!, patch: { locked: true } },
+    ]);
     fireKey(chartEl, 'x', { ctrlKey: true });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(w.draw.drawings()).toHaveLength(3);

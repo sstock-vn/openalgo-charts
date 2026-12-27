@@ -5,10 +5,14 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const charts: Chart[] = [];
 const bar = (time: number, close: number): Bar => ({ time, open: close, high: close, low: close, close });
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(1_000_000); });
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(1_000_000);
+});
 afterEach(() => {
   for (const chart of charts.splice(0)) chart.destroy();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function setup(initial = [bar(60, 99), bar(120, 99)]) {
@@ -20,12 +24,14 @@ function setup(initial = [bar(60, 99), bar(120, 99)]) {
   series.setData(initial);
   const alerts = new AlertController(chart);
   const fired: AlertTriggeredPayload[] = [];
-  chart.on('alert:triggered', event => fired.push(event as AlertTriggeredPayload));
+  chart.on('alert:triggered', (event) => fired.push(event as AlertTriggeredPayload));
   return { chart, series, alerts, fired };
 }
 
 const input = (patch: Partial<AlertInput> = {}): AlertInput => ({
-  source: { kind: 'price', price: 100 }, condition: 'crossingUp', ...patch,
+  source: { kind: 'price', price: 100 },
+  condition: 'crossingUp',
+  ...patch,
 });
 
 describe('trader alert timing', () => {
@@ -34,13 +40,13 @@ describe('trader alert timing', () => {
     const closed = alerts.add(input());
     const touch = alerts.add(input({ policy: 'onTouch' }));
     series.update({ ...bar(120, 99), high: 102 });
-    expect(fired.map(event => event.alertId)).toEqual([touch.id]);
+    expect(fired.map((event) => event.alertId)).toEqual([touch.id]);
     expect(fired[0]).toMatchObject({ time: 120, index: 1, price: 100 });
     series.update(bar(120, 99));
     series.update(bar(180, 99));
     expect(fired).toHaveLength(1);
-    expect(alerts.list().find(alert => alert.id === closed.id)?.state).toBe('armed');
-    expect(alerts.list().find(alert => alert.id === touch.id)?.state).toBe('triggered');
+    expect(alerts.list().find((alert) => alert.id === closed.id)?.state).toBe('armed');
+    expect(alerts.list().find((alert) => alert.id === touch.id)?.state).toBe('triggered');
   });
 
   it('confirms a closed crossing only when the next live bar arrives', () => {
@@ -89,7 +95,7 @@ describe('trader alert timing', () => {
     alerts.add(input({ condition, source: { kind: 'price', price, ...(upperPrice === undefined ? {} : { upperPrice }) } }));
     series.update(bar(120, after));
     series.update(bar(180, after));
-    expect(fired.map(event => event.price)).toEqual([expected]);
+    expect(fired.map((event) => event.price)).toEqual([expected]);
   });
 
   it('consumes duplicate and cooldown-suppressed touches without replaying an old wick', () => {
@@ -106,19 +112,19 @@ describe('trader alert timing', () => {
     expect(fired).toHaveLength(1);
     series.update(bar(240, 99));
     series.update({ ...bar(240, 99), high: 102 });
-    expect(fired.map(event => event.time)).toEqual([120, 240]);
+    expect(fired.map((event) => event.time)).toEqual([120, 240]);
     expect(alerts.list()[0].state).toBe('armed');
   });
 
   it('expires while data is idle and clears its single timer on disable or destruction', () => {
     const { chart, alerts, series, fired } = setup();
     const expired: unknown[] = [];
-    chart.on('alert:expired', event => expired.push(event));
+    chart.on('alert:expired', (event) => expired.push(event));
     const first = alerts.add(input({ expiresAt: 1002, policy: 'onTouch' }));
     const second = alerts.add(input({ expiresAt: 1003 }));
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(2000);
-    expect(alerts.list().find(alert => alert.id === first.id)?.state).toBe('expired');
+    expect(alerts.list().find((alert) => alert.id === first.id)?.state).toBe('expired');
     expect(expired).toHaveLength(1);
     series.update({ ...bar(120, 99), high: 102 });
     expect(fired).toEqual([]);
@@ -173,20 +179,25 @@ describe('trader alert timing', () => {
     const second = alerts.add(input({ policy: 'onTouch' }));
     let stateAtDelivery: string | undefined;
     chart.on('alert:triggered', () => {
-      stateAtDelivery = alerts.list().find(alert => alert.id === first.id)?.state;
+      stateAtDelivery = alerts.list().find((alert) => alert.id === first.id)?.state;
       alerts.remove(second.id);
     });
     series.update({ ...bar(120, 99), high: 102 });
     expect(stateAtDelivery).toBe('triggered');
-    expect(fired.map(event => event.alertId)).toEqual([first.id]);
-    expect(alerts.list().map(alert => alert.id)).toEqual([first.id]);
+    expect(fired.map((event) => event.alertId)).toEqual([first.id]);
+    expect(alerts.list().map((alert) => alert.id)).toEqual([first.id]);
   });
 
   it('does not trigger once again after a delivery listener throws', () => {
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
     const { chart, alerts, series, fired } = setup();
     alerts.add(input({ policy: 'onTouch' }));
-    const off = chart.on('alert:triggered', () => { throw new Error('Host delivery failed'); });
+    const off = chart.on('alert:triggered', () => {
+      throw new Error('Host delivery failed');
+    });
     expect(() => series.update({ ...bar(120, 99), high: 102 })).not.toThrow();
+    expect(reported).toEqual([new Error('Host delivery failed')]);
     off();
     series.update({ ...bar(120, 99), high: 103 });
     expect(fired).toHaveLength(1);
@@ -241,13 +252,13 @@ describe('trader alert timing', () => {
     alerts.add(input({ repeat: 'everyTime' }));
     series.update(bar(120, 101));
     series.update(bar(180, 99));
-    expect(fired.map(event => event.time)).toEqual([120]);
+    expect(fired.map((event) => event.time)).toEqual([120]);
     series.setData([bar(60, 99), bar(120, 101)]);
     series.update(bar(180, 99));
-    expect(fired.map(event => event.time)).toEqual([120]);
+    expect(fired.map((event) => event.time)).toEqual([120]);
     series.update(bar(240, 101));
     series.update(bar(300, 101));
-    expect(fired.map(event => event.time)).toEqual([120, 240]);
+    expect(fired.map((event) => event.time)).toEqual([120, 240]);
   });
 
   it('never delivers an older touch after history moved behind a consumed bar', () => {
@@ -257,21 +268,24 @@ describe('trader alert timing', () => {
     series.update({ ...bar(180, 99), high: 102 });
     series.setData([bar(60, 99), bar(120, 99)]);
     series.update({ ...bar(120, 99), high: 103 });
-    expect(fired.map(event => event.time)).toEqual([120, 180]);
+    expect(fired.map((event) => event.time)).toEqual([120, 180]);
   });
 
   it('uses the primary timeline when another series already extends the global axis', () => {
     const { chart, alerts, series, fired } = setup();
     const overlay = chart.addSeries('line');
     const events: unknown[] = [];
-    chart.on('data:update', event => events.push(event));
+    chart.on('data:update', (event) => events.push(event));
     alerts.add(input());
     overlay.setData([bar(180, 20), bar(240, 20)]);
     expect(events).toEqual([]);
     series.update(bar(120, 101));
     series.update(bar(180, 101));
-    expect(fired.map(event => event.time)).toEqual([120]);
-    expect(events).toEqual([{ kind: 'update', time: 120 }, { kind: 'update', time: 180 }]);
+    expect(fired.map((event) => event.time)).toEqual([120]);
+    expect(events).toEqual([
+      { kind: 'update', time: 120 },
+      { kind: 'update', time: 180 },
+    ]);
     expect(chart.primaryBars()).toBe(chart.primaryBars());
     series.remove();
     expect(chart.primaryBars()).toEqual([]);
@@ -291,7 +305,7 @@ describe('trader alert timing', () => {
     vi.setSystemTime(1_020_000);
     series.update({ ...bar(300, 99), high: 102 });
     expect(fired).toHaveLength(2);
-    expect(alerts.list().find(item => item.id === alert.id)?.state).toBe('expired');
+    expect(alerts.list().find((item) => item.id === alert.id)?.state).toBe('expired');
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -309,7 +323,10 @@ describe('trader alert timing', () => {
     const events: string[] = [];
     const counts: number[] = [];
     for (const name of ['alert:created', 'alert:updated', 'alert:removed']) {
-      chart.on(name, () => { events.push(name); counts.push(alerts.list().length); });
+      chart.on(name, () => {
+        events.push(name);
+        counts.push(alerts.list().length);
+      });
     }
     const alert = alerts.add(input());
     alerts.disable(alert.id);

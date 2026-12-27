@@ -8,9 +8,21 @@ import { AlertVisuals, parseAlertLineId } from './visuals';
 import { copyAlert as copy, parseAlertsDocument, validateAlert as validate } from './document';
 import { dataVariantKey, normalizeDataVariant, passingDataContext, type DataVariant } from '../feed/data-variant';
 import type {
-  Alert, AlertChartHost, AlertControllerOptions, AlertInput, AlertPatch, AlertScope,
-  AlertTriggeredPayload, ChartDataUpdate, AlertAvailability, IndicatorAlertSource,
-  AlertDrawingProvider, AlertDrawingValue, DrawingAlertSource, AlertsDocument, AlertsChangedEvent,
+  Alert,
+  AlertChartHost,
+  AlertControllerOptions,
+  AlertInput,
+  AlertPatch,
+  AlertScope,
+  AlertTriggeredPayload,
+  ChartDataUpdate,
+  AlertAvailability,
+  IndicatorAlertSource,
+  AlertDrawingProvider,
+  AlertDrawingValue,
+  DrawingAlertSource,
+  AlertsDocument,
+  AlertsChangedEvent,
 } from './types';
 import type { LooseOptional } from '../helpers/types';
 
@@ -52,22 +64,34 @@ const scopeOf = (chart: AlertChartHost): AlertScope => {
   // refuses to set an alert on it and no comparison matches it.
   // A context the chart lacks leaves its fields undefined, which a scope reads as absent.
   let variant: DataVariant | undefined = context?.variant;
-  try { variant = normalizeDataVariant(variant); } catch { /* see above */ }
-  return { symbol: context?.symbol, exchange: context?.exchange, interval: context?.interval,
-    ...(variant ? { variant: { ...variant } } : {}) } satisfies LooseOptional<AlertScope> as AlertScope;
+  try {
+    variant = normalizeDataVariant(variant);
+  } catch {
+    /* see above */
+  }
+  return {
+    symbol: context?.symbol,
+    exchange: context?.exchange,
+    interval: context?.interval,
+    ...(variant ? { variant: { ...variant } } : {}),
+  } satisfies LooseOptional<AlertScope> as AlertScope;
 };
 /** One string per series, and one no valid variant can produce for a malformed one, never a throw inside a listener. */
-const variantOf = (scope: AlertScope): string => { try { return dataVariantKey(scope.variant); } catch { return 'invalid'; } };
-const sameInstrument = (a: AlertScope, b: AlertScope): boolean =>
-  a.symbol === b.symbol && a.exchange === b.exchange;
+const variantOf = (scope: AlertScope): string => {
+  try {
+    return dataVariantKey(scope.variant);
+  } catch {
+    return 'invalid';
+  }
+};
+const sameInstrument = (a: AlertScope, b: AlertScope): boolean => a.symbol === b.symbol && a.exchange === b.exchange;
 /** A fixed price means the same on another timeframe, session or adjustment, not in another currency or unit. */
 const samePrices = (a: AlertScope, b: AlertScope): boolean =>
   sameInstrument(a, b) && a.variant?.currency === b.variant?.currency && a.variant?.unit === b.variant?.unit;
-const sameScope = (a: AlertScope, b: AlertScope): boolean =>
-  sameInstrument(a, b) && a.interval === b.interval && variantOf(a) === variantOf(b);
+const sameScope = (a: AlertScope, b: AlertScope): boolean => sameInstrument(a, b) && a.interval === b.interval && variantOf(a) === variantOf(b);
 /** Whether an element is still what an alert last read, so an update that appended after it did not also revise it. */
-const sameBar = (a: Bar, b: Bar): boolean => a.time === b.time && a.open === b.open && a.high === b.high
-  && a.low === b.low && a.close === b.close && a.volume === b.volume && a.oi === b.oi;
+const sameBar = (a: Bar, b: Bar): boolean =>
+  a.time === b.time && a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close && a.volume === b.volume && a.oi === b.oi;
 /** Where a level evaluates, for its label on a chart that shows something else. */
 const scopeLabel = (scope: AlertScope, context: AlertScope): string => {
   const timeframe = scope.interval ?? 'original timeframe';
@@ -97,7 +121,10 @@ export class AlertController {
   private _revision = 0;
   private _drag: AlertDrag | undefined;
 
-  public constructor(private readonly _chart: AlertChartHost, options: AlertControllerOptions = {}) {
+  public constructor(
+    private readonly _chart: AlertChartHost,
+    options: AlertControllerOptions = {},
+  ) {
     if (owners.has(_chart)) throw new Error('An alert controller already owns this chart');
     this._now = options.now ?? (() => Date.now() / 1000);
     this._drawings = options.drawings;
@@ -105,10 +132,10 @@ export class AlertController {
     this._visuals = options.visuals === false ? undefined : new AlertVisuals(_chart);
     owners.add(_chart);
     this._off = [
-      _chart.on('data:update', payload => this._onData(payload as ChartDataUpdate)),
+      _chart.on('data:update', (payload) => this._onData(payload as ChartDataUpdate)),
       // The context a variant-only change passes through is replaced at once;
       // seeding and saving for it would only be done again.
-      _chart.on('data:context', context => {
+      _chart.on('data:context', (context) => {
         if (passingDataContext(context)) return;
         // A new series: nothing its first replacements bring was watched arriving.
         for (const record of this._records.values()) record.settled = false;
@@ -116,38 +143,60 @@ export class AlertController {
       }),
       _chart.on('objects:change', () => this._onObjects()),
       _chart.on('paneMoved', () => this._onObjects()),
-      _chart.on('state:restore:start', () => { this._hovered = undefined; this._cancelDrag(); this._restoring = true; this._revision++; }),
-      _chart.on('state:restore:end', () => { this._restoring = false; this._seedAll(); }),
-      _chart.on('alerts:restore', document => this.fromJSON(document)),
-      _chart.on('replay:start', () => { this._replay = true; this._seedAll(); }),
-      _chart.on('replay:stop', () => { this._replay = false; this._seedAll(); }),
+      _chart.on('state:restore:start', () => {
+        this._hovered = undefined;
+        this._cancelDrag();
+        this._restoring = true;
+        this._revision++;
+      }),
+      _chart.on('state:restore:end', () => {
+        this._restoring = false;
+        this._seedAll();
+      }),
+      _chart.on('alerts:restore', (document) => this.fromJSON(document)),
+      _chart.on('replay:start', () => {
+        this._replay = true;
+        this._seedAll();
+      }),
+      _chart.on('replay:stop', () => {
+        this._replay = false;
+        this._seedAll();
+      }),
       _chart.on('destroy', () => this.destroy()),
-      _chart.on('drag:start', payload => this._startDrag(payload as AlertDragEvent)),
+      _chart.on('drag:start', (payload) => this._startDrag(payload as AlertDragEvent)),
       // Which alert the pointer is over, so a key can act on it. The drawing
       // tier keeps the same fact for the same reason: Delete has to know what
       // it would be deleting before anybody presses it.
-      _chart.on('hover', payload => {
+      _chart.on('hover', (payload) => {
         const id = (payload as { id?: unknown } | undefined)?.id;
         const parsed = typeof id === 'string' ? parseAlertLineId(id) : null;
         this._hovered = parsed !== null && this._records.has(parsed.id) ? parsed.id : undefined;
       }),
-      _chart.on('drag', payload => this._onDrag(payload as AlertDragEvent, false)),
-      _chart.on('drag:end', payload => this._onDrag(payload as AlertDragEvent, true)),
-      _chart.on('drag:cancel', payload => {
+      _chart.on('drag', (payload) => this._onDrag(payload as AlertDragEvent, false)),
+      _chart.on('drag:end', (payload) => this._onDrag(payload as AlertDragEvent, true)),
+      _chart.on('drag:cancel', (payload) => {
         if ((payload as AlertDragEvent).id === this._drag?.externalId) this._cancelDrag();
       }),
     ];
     try {
       const saved = _chart.alertState?.();
       if (saved !== undefined) this.fromJSON(saved);
-    } catch (error) { this.destroy(); throw error; }
+    } catch (error) {
+      this.destroy();
+      throw error;
+    }
   }
 
   private _dragAvailability(record: RecordState, index: number): AlertAvailability {
     const source = record.alert.source;
-    if (this._destroyed || this._restoring || record.alert.state !== 'armed' || this._records.get(record.alert.id) !== record
-      || (source.kind !== 'price' && source.kind !== 'indicator')
-      || (index !== 0 && (index !== 1 || (source.kind === 'price' ? source.upperPrice : source.upperValue) === undefined))) {
+    if (
+      this._destroyed ||
+      this._restoring ||
+      record.alert.state !== 'armed' ||
+      this._records.get(record.alert.id) !== record ||
+      (source.kind !== 'price' && source.kind !== 'indicator') ||
+      (index !== 0 && (index !== 1 || (source.kind === 'price' ? source.upperPrice : source.upperValue) === undefined))
+    ) {
       return { available: false };
     }
     return this.availability(record.alert.id);
@@ -172,22 +221,38 @@ export class AlertController {
     if (typeof price !== 'number' || !Number.isFinite(price)) return undefined;
     const parsed = parseAlertLineId(externalId);
     const source = parsed && this._records.get(parsed.id)?.alert.source;
-    const scale = source?.kind === 'price' ? this._chart.primarySeries?.()?.priceScale()
-      : source?.kind === 'indicator'
-        ? this._chart.indicators?.().find(item => item.id === source.instanceId)?.series(source.plotKey)?.priceScale()
-        : undefined;
+    const scale =
+      source?.kind === 'price'
+        ? this._chart.primarySeries?.()?.priceScale()
+        : source?.kind === 'indicator'
+          ? this._chart
+              .indicators?.()
+              .find((item) => item.id === source.instanceId)
+              ?.series(source.plotKey)
+              ?.priceScale()
+          : undefined;
     const pane = paneIndex ?? payload.paneIndex;
     // A price alert is in the instrument's own prices, so a tick schedule
     // outranks the scale's one tick, which is only the grid every band lies on.
-    const ticks = source?.kind === 'price' ? this._chart.tickSchedule?.() ?? null : null;
+    const ticks = source?.kind === 'price' ? (this._chart.tickSchedule?.() ?? null) : null;
     // The source scale owns both units and tick size, even on a left or overlay axis.
-    const snapped = ticks ? ticks.round(price) : scale ? roundToTick(price, scale.options.minMove)
-      : typeof pane === 'number' ? this._chart.snapPrice?.(pane, price) ?? price : price;
+    const snapped = ticks
+      ? ticks.round(price)
+      : scale
+        ? roundToTick(price, scale.options.minMove)
+        : typeof pane === 'number'
+          ? (this._chart.snapPrice?.(pane, price) ?? price)
+          : price;
     let result = Number.isFinite(snapped) ? snapped : price;
     if (parsed && (source?.kind === 'price' || source?.kind === 'indicator')) {
-      const bound = parsed.index === 0
-        ? source.kind === 'price' ? source.upperPrice : source.upperValue
-        : source.kind === 'price' ? source.price : source.value;
+      const bound =
+        parsed.index === 0
+          ? source.kind === 'price'
+            ? source.upperPrice
+            : source.upperValue
+          : source.kind === 'price'
+            ? source.price
+            : source.value;
       if (bound !== undefined && (parsed.index === 0 ? result > bound : result < bound)) {
         result = bound;
         const step = scale?.options.minMove ?? 0;
@@ -223,10 +288,22 @@ export class AlertController {
     if (!parsed || !record) return;
     const available = this._dragAvailability(record, parsed.index);
     const price = this._dragPrice(payload, payload.id, available.paneIndex);
-    if (!available.available || available.paneIndex === undefined || price === undefined
-      || (payload.paneIndex !== undefined && payload.paneIndex !== available.paneIndex)) return;
-    this._drag = { externalId: payload.id, record, index: parsed.index, paneIndex: available.paneIndex,
-      startPrice: price, startY: typeof payload.point?.y === 'number' ? payload.point.y : undefined, moved: false };
+    if (
+      !available.available ||
+      available.paneIndex === undefined ||
+      price === undefined ||
+      (payload.paneIndex !== undefined && payload.paneIndex !== available.paneIndex)
+    )
+      return;
+    this._drag = {
+      externalId: payload.id,
+      record,
+      index: parsed.index,
+      paneIndex: available.paneIndex,
+      startPrice: price,
+      startY: typeof payload.point?.y === 'number' ? payload.point.y : undefined,
+      moved: false,
+    };
   }
 
   private _cancelDrag(id?: string): void {
@@ -243,23 +320,35 @@ export class AlertController {
     const drag = this._drag;
     if (!drag || payload.id !== drag.externalId) return;
     const available = this._dragAvailability(drag.record, drag.index);
-    if (!available.available || available.paneIndex !== drag.paneIndex
-      || (payload.paneIndex !== undefined && payload.paneIndex !== drag.paneIndex)) { this._cancelDrag(); return; }
+    if (!available.available || available.paneIndex !== drag.paneIndex || (payload.paneIndex !== undefined && payload.paneIndex !== drag.paneIndex)) {
+      this._cancelDrag();
+      return;
+    }
     const proposed = this._dragPrice(payload, drag.externalId, drag.paneIndex);
-    if (proposed === undefined) { if (done) this._cancelDrag(); return; }
+    if (proposed === undefined) {
+      if (done) this._cancelDrag();
+      return;
+    }
     const y = payload.point?.y;
     drag.moved ||= drag.startY !== undefined && typeof y === 'number' ? y !== drag.startY : proposed !== drag.startPrice;
     const source = drag.record.alert.source;
-    if (source.kind !== 'price' && source.kind !== 'indicator') { this._cancelDrag(); return; }
+    if (source.kind !== 'price' && source.kind !== 'indicator') {
+      this._cancelDrag();
+      return;
+    }
     const lower = source.kind === 'price' ? source.price : source.value;
     const upper = source.kind === 'price' ? source.upperPrice : source.upperValue;
     const price = drag.index === 0 ? Math.min(proposed, upper ?? Infinity) : Math.max(proposed, lower);
-    if (!done) { if (drag.moved) this._visuals?.preview(drag.externalId, price); return; }
+    if (!done) {
+      if (drag.moved) this._visuals?.preview(drag.externalId, price);
+      return;
+    }
     this._cancelDrag();
     if (!drag.moved || price === (drag.index === 0 ? lower : upper)) return;
-    const next = source.kind === 'price'
-      ? { ...source, ...(drag.index === 0 ? { price } : { upperPrice: price }) }
-      : { ...source, ...(drag.index === 0 ? { value: price } : { upperValue: price }) };
+    const next =
+      source.kind === 'price'
+        ? { ...source, ...(drag.index === 0 ? { price } : { upperPrice: price }) }
+        : { ...source, ...(drag.index === 0 ? { value: price } : { upperValue: price }) };
     this.update(drag.record.alert.id, { source: next });
     this._chart.emit('alerts:changed', { id: drag.record.alert.id, reason: 'dragged' } satisfies AlertsChangedEvent);
   }
@@ -267,12 +356,22 @@ export class AlertController {
   public add(input: AlertInput): Alert {
     this._assertAlive();
     let id = input.id;
-    if (id === undefined) do { id = `alert-${nextId++}`; } while (this._records.has(id));
+    if (id === undefined)
+      do {
+        id = `alert-${nextId++}`;
+      } while (this._records.has(id));
     if (this._records.has(id)) throw new Error(`Duplicate alert id: ${id}`);
     const alert: Alert = {
-      ...input, id, source: { ...input.source }, condition: input.condition ?? (input.source.kind === 'barCondition' ? 'matches' : 'crossing'),
-      policy: input.policy ?? 'onBarClose', repeat: input.repeat ?? 'once', state: input.state ?? 'armed',
-      title: input.title ?? 'Chart alert', cooldownSeconds: input.cooldownSeconds ?? 0, scope: scopeOf(this._chart),
+      ...input,
+      id,
+      source: { ...input.source },
+      condition: input.condition ?? (input.source.kind === 'barCondition' ? 'matches' : 'crossing'),
+      policy: input.policy ?? 'onBarClose',
+      repeat: input.repeat ?? 'once',
+      state: input.state ?? 'armed',
+      title: input.title ?? 'Chart alert',
+      cooldownSeconds: input.cooldownSeconds ?? 0,
+      scope: scopeOf(this._chart),
     };
     validate(alert);
     alert.source = copy(alert).source;
@@ -323,9 +422,13 @@ export class AlertController {
     return true;
   }
 
-  public list(): Alert[] { return [...this._records.values()].map(record => copy(record.alert)); }
+  public list(): Alert[] {
+    return [...this._records.values()].map((record) => copy(record.alert));
+  }
 
-  public toJSON(): AlertsDocument { return parseAlertsDocument({ version: 1, alerts: this.list() }); }
+  public toJSON(): AlertsDocument {
+    return parseAlertsDocument({ version: 1, alerts: this.list() });
+  }
 
   /** Validate the complete replacement before touching current alerts or their visuals. */
   public fromJSON(input: unknown): void {
@@ -340,11 +443,14 @@ export class AlertController {
       if (this._drawingGone(alert, context)) reason = 'drawing-missing';
       const plot = source.kind === 'indicator' ? source : source.kind === 'drawing' ? source.input : undefined;
       if (!reason && plot && this._chart.indicators) {
-        const instance = this._chart.indicators().find(item => item.id === plot.instanceId);
+        const instance = this._chart.indicators().find((item) => item.id === plot.instanceId);
         if (!instance) reason = 'indicator-missing';
         else if (!instance.series(plot.plotKey)) reason = 'plot-missing';
       }
-      if (reason) { removed.push({ alert, reason }); continue; }
+      if (reason) {
+        removed.push({ alert, reason });
+        continue;
+      }
       if (alert.state === 'armed' && alert.expiresAt !== undefined && this._now() >= alert.expiresAt) alert.state = 'expired';
       if (alert.lastTriggeredTime !== undefined) {
         const key = alert.policy === 'onTouch' ? 'lastTouchedTime' : 'lastClosedTime';
@@ -359,7 +465,10 @@ export class AlertController {
     this._visuals?.destroy();
     this._hovered = undefined;
     this._records.clear();
-    for (const [id, record] of next) { this._records.set(id, record); this._syncVisual(record); }
+    for (const [id, record] of next) {
+      this._records.set(id, record);
+      this._syncVisual(record);
+    }
     this._scheduleExpiry();
     this._saveState();
     for (const event of removed) {
@@ -380,12 +489,16 @@ export class AlertController {
     if (this._paused || this._replay) return { available: false, reason: 'Alerts are paused' };
     const context = scopeOf(this._chart);
     if (!sameInstrument(record.alert.scope, context)) return { available: false, reason: 'Instrument context differs' };
-    if (record.alert.scope.interval !== context.interval) return {
-      available: false, reason: `Switch to ${record.alert.scope.interval ?? 'the original timeframe'} to evaluate this alert`,
-    };
-    if (variantOf(record.alert.scope) !== variantOf(context)) return {
-      available: false, reason: 'Switch to the data variant this alert was set on to evaluate it',
-    };
+    if (record.alert.scope.interval !== context.interval)
+      return {
+        available: false,
+        reason: `Switch to ${record.alert.scope.interval ?? 'the original timeframe'} to evaluate this alert`,
+      };
+    if (variantOf(record.alert.scope) !== variantOf(context))
+      return {
+        available: false,
+        reason: 'Switch to the data variant this alert was set on to evaluate it',
+      };
     const { source } = record.alert;
     const bars = this._chart.primaryBars();
     if (source.kind === 'drawing') {
@@ -394,8 +507,13 @@ export class AlertController {
       if (info.paneIndex !== this._pricePane() && !source.input) return { available: false, reason: 'Select an input plot for this drawing pane' };
       const bounds = this._drawingValue(record.alert, bars[bars.length - 1]?.time);
       // The provider may leave the pane undefined, which availability reads as absent.
-      return bounds ? { available: true, paneIndex: bounds.paneIndex }
-        : { available: false, reason: 'Drawing level, time, input plot or condition is unavailable', paneIndex: info.paneIndex } satisfies LooseOptional<AlertAvailability> as AlertAvailability;
+      return bounds
+        ? { available: true, paneIndex: bounds.paneIndex }
+        : ({
+            available: false,
+            reason: 'Drawing level, time, input plot or condition is unavailable',
+            paneIndex: info.paneIndex,
+          } satisfies LooseOptional<AlertAvailability> as AlertAvailability);
     }
     if (source.kind === 'indicator') {
       const resolved = this._plot(source);
@@ -407,8 +525,12 @@ export class AlertController {
     if (source.kind === 'barCondition' && !getBarCondition(source.id)) return { available: false, reason: 'Bar condition is unavailable' };
     return bars.length ? { available: true, paneIndex: this._pricePane() } : { available: false, reason: 'Source data is unavailable' };
   }
-  public enable(id: string): Alert | undefined { return this.update(id, { state: 'armed' }); }
-  public disable(id: string): Alert | undefined { return this.update(id, { state: 'disabled' }); }
+  public enable(id: string): Alert | undefined {
+    return this.update(id, { state: 'armed' });
+  }
+  public disable(id: string): Alert | undefined {
+    return this.update(id, { state: 'disabled' });
+  }
 
   /** Explicit host pause is independent of replay and never delivers a backlog. */
   public setPaused(paused: boolean): void {
@@ -441,8 +563,12 @@ export class AlertController {
    */
   private _drawingGone(alert: Alert, context: AlertScope): boolean {
     const source = alert.source;
-    return source.kind === 'drawing' && this._drawings !== undefined && sameInstrument(alert.scope, context)
-      && this._drawings.get(source.drawingId) == null;
+    return (
+      source.kind === 'drawing' &&
+      this._drawings !== undefined &&
+      sameInstrument(alert.scope, context) &&
+      this._drawings.get(source.drawingId) == null
+    );
   }
 
   /** The slot the chart keeps its price pane in now; it moves, so it is never kept. */
@@ -482,7 +608,10 @@ export class AlertController {
   private _seedAll(): void {
     this._cancelDrag();
     this._revision++;
-    for (const record of this._records.values()) { this._seed(record); this._syncVisual(record); }
+    for (const record of this._records.values()) {
+      this._seed(record);
+      this._syncVisual(record);
+    }
     if (!this._restoring) {
       this._saveState();
       if (!this._destroyed && this._records.size) this._chart.emit('alerts:checkpoint', {});
@@ -529,19 +658,32 @@ export class AlertController {
     // A fixed price remains meaningful across timeframes and sessions, not
     // across currencies or units; study and drawing values may not be.
     if (source.kind === 'price' && samePrices(alert.scope, context)) {
-      value = { price: source.price, upperPrice: source.upperPrice, paneIndex: this._pricePane() } satisfies LooseOptional<AlertDrawingValue> as AlertDrawingValue;
+      value = {
+        price: source.price,
+        upperPrice: source.upperPrice,
+        paneIndex: this._pricePane(),
+      } satisfies LooseOptional<AlertDrawingValue> as AlertDrawingValue;
     }
     if (matches) {
       if (source.kind === 'indicator') {
-        if (record.plotPane !== undefined) value = { price: source.value, upperPrice: source.upperValue, paneIndex: record.plotPane } satisfies LooseOptional<AlertDrawingValue> as AlertDrawingValue;
+        if (record.plotPane !== undefined)
+          value = {
+            price: source.value,
+            upperPrice: source.upperValue,
+            paneIndex: record.plotPane,
+          } satisfies LooseOptional<AlertDrawingValue> as AlertDrawingValue;
       }
       if (source.kind === 'drawing') {
         const bars = this._chart.primaryBars();
         value = this._drawingValue(alert, bars[bars.length - 1]?.time);
       }
     }
-    this._visuals.update(alert, value, this._paused || this._replay || (!matches && alert.state === 'armed'),
-      matches ? undefined : scopeLabel(alert.scope, context));
+    this._visuals.update(
+      alert,
+      value,
+      this._paused || this._replay || (!matches && alert.state === 'armed'),
+      matches ? undefined : scopeLabel(alert.scope, context),
+    );
   }
 
   private _onData(update: ChartDataUpdate): void {
@@ -552,7 +694,10 @@ export class AlertController {
     if (this._destroyed || revision !== this._revision) return;
     if (this._paused || this._replay) return;
     const reset = update.kind === 'reset';
-    if (!reset && update.kind !== 'update') { this._seedAll(); return; }
+    if (!reset && update.kind !== 'update') {
+      this._seedAll();
+      return;
+    }
     const bars = this._chart.primaryBars();
     const tail = bars[bars.length - 1];
     if (!reset && (!tail || update.time !== tail.time)) return;
@@ -566,13 +711,15 @@ export class AlertController {
     // refresh or a capped store that brings the stream's bars costs no alert.
     const steps: { record: RecordState; from: number }[] = [];
     for (const record of this._records.values()) {
-      const from = !sameScope(record.alert.scope, scope) ? undefined
-        : reset ? this._resumeAt(record, bars) : this._firstNew(record, bars);
+      const from = !sameScope(record.alert.scope, scope) ? undefined : reset ? this._resumeAt(record, bars) : this._firstNew(record, bars);
       if (from !== undefined) steps.push({ record, from });
-      else if (reset) { this._seed(record); this._syncVisual(record); }
+      else if (reset) {
+        this._seed(record);
+        this._syncVisual(record);
+      }
     }
     let changed = reset;
-    for (let index = Math.min(...steps.map(step => step.from)); index < bars.length && revision === this._revision; index++) {
+    for (let index = Math.min(...steps.map((step) => step.from)); index < bars.length && revision === this._revision; index++) {
       for (const { record, from } of steps) {
         if (this._destroyed || revision !== this._revision) break;
         if (index >= from && this._records.get(record.alert.id) === record) changed = this._judge(record, bars, index, revision) || changed;
@@ -648,8 +795,13 @@ export class AlertController {
     if (alert.policy === 'onBarClose') {
       // The newest element is forming; one is closed only once a newer one follows it.
       const closed = bars[index - 1];
-      if (tail.time <= previous.time || !closed || closed.time !== previous.time
-        || (alert.lastClosedTime !== undefined && closed.time <= alert.lastClosedTime)) return false;
+      if (
+        tail.time <= previous.time ||
+        !closed ||
+        closed.time !== previous.time ||
+        (alert.lastClosedTime !== undefined && closed.time <= alert.lastClosedTime)
+      )
+        return false;
       alert.lastClosedTime = closed.time;
       const price = this._closedMatch(record, bars, index - 1);
       if (price !== undefined && revision === this._revision && this._records.get(alert.id) === record) {
@@ -666,14 +818,17 @@ export class AlertController {
     return true;
   }
 
-  private _plot(source: Pick<IndicatorAlertSource, 'instanceId' | 'plotKey'>):
-    { values: readonly (number | null)[]; paneIndex: number; reason?: undefined } | { values?: undefined; paneIndex?: undefined; reason: string } {
-    const instance = this._chart.indicators?.().find(item => item.id === source.instanceId);
+  private _plot(
+    source: Pick<IndicatorAlertSource, 'instanceId' | 'plotKey'>,
+  ): { values: readonly (number | null)[]; paneIndex: number; reason?: undefined } | { values?: undefined; paneIndex?: undefined; reason: string } {
+    const instance = this._chart.indicators?.().find((item) => item.id === source.instanceId);
     if (!instance) return { reason: 'Indicator instance is unavailable' };
     if (!instance.series(source.plotKey)) return { reason: 'Indicator plot is unavailable' };
     const values = instance.values()[source.plotKey];
-    const overlay = instance.indicatorId && hasIndicator(instance.indicatorId)
-      && getIndicator(instance.indicatorId).plots.some(plot => plot.key === source.plotKey && plot.overlay);
+    const overlay =
+      instance.indicatorId &&
+      hasIndicator(instance.indicatorId) &&
+      getIndicator(instance.indicatorId).plots.some((plot) => plot.key === source.plotKey && plot.overlay);
     return values ? { values, paneIndex: overlay ? this._pricePane() : instance.paneIndex } : { reason: 'Indicator plot is unavailable' };
   }
 
@@ -693,15 +848,25 @@ export class AlertController {
       const current = source.input ? this._reading(values, index) : bars[index]!.close;
       const previous = source.input ? this._reading(values, index - 1) : bars[index - 1]?.close;
       if (!bounds || current === undefined) return undefined;
-      return numericMatch(condition, beforeBounds ? previous : undefined, current, bounds.price, bounds.upperPrice,
-        beforeBounds?.price, beforeBounds?.upperPrice) ? current : undefined;
+      return numericMatch(
+        condition,
+        beforeBounds ? previous : undefined,
+        current,
+        bounds.price,
+        bounds.upperPrice,
+        beforeBounds?.price,
+        beforeBounds?.upperPrice,
+      )
+        ? current
+        : undefined;
     }
-    if (source.kind === 'price') return numericMatch(condition, bars[index - 1]?.close, bars[index]!.close, source.price, source.upperPrice)
-      ? bars[index]!.close : undefined;
+    if (source.kind === 'price')
+      return numericMatch(condition, bars[index - 1]?.close, bars[index]!.close, source.price, source.upperPrice) ? bars[index]!.close : undefined;
     const values = this._plot(source).values;
     const current = this._reading(values, index);
     return current !== undefined && numericMatch(condition, this._reading(values, index - 1), current, source.value, source.upperValue)
-      ? current : undefined;
+      ? current
+      : undefined;
   }
 
   private _touchMatch(record: RecordState, bars: readonly Bar[], index: number, previous: Bar): number | undefined {
@@ -762,22 +927,42 @@ export class AlertController {
       const before = tail.time > previous.time ? this._reading(values, index - 1) : record.value;
       record.value = current;
       if (!bounds || current === undefined || (current === before && tail.time === previous.time)) return undefined;
-      return numericMatch(record.alert.condition, beforeBounds ? before : undefined, current, bounds.price, bounds.upperPrice,
-        beforeBounds?.price, beforeBounds?.upperPrice) ? current : undefined;
+      return numericMatch(
+        record.alert.condition,
+        beforeBounds ? before : undefined,
+        current,
+        bounds.price,
+        bounds.upperPrice,
+        beforeBounds?.price,
+        beforeBounds?.upperPrice,
+      )
+        ? current
+        : undefined;
     }
     if (!bounds || !beforeBounds) return undefined;
     const isNew = tail.time > previous.time;
     if (!isNew && tail.close === previous.close && tail.high <= previous.high && tail.low >= previous.low) return undefined;
     const high = Math.max(previous.close, tail.close, isNew || tail.high > previous.high ? tail.high : -Infinity);
     const low = Math.min(previous.close, tail.close, isNew || tail.low < previous.low ? tail.low : Infinity);
-    return touchMatch(record.alert.condition, previous.close, low, high, bounds.price, bounds.upperPrice,
-      beforeBounds.price, beforeBounds.upperPrice);
+    return touchMatch(
+      record.alert.condition,
+      previous.close,
+      low,
+      high,
+      bounds.price,
+      bounds.upperPrice,
+      beforeBounds.price,
+      beforeBounds.upperPrice,
+    );
   }
 
   private _trigger(record: RecordState, bar: Bar, index: number, price: number): void {
     const { alert } = record;
     const now = this._now();
-    if (alert.expiresAt !== undefined && now >= alert.expiresAt) { this._expireDue(); return; }
+    if (alert.expiresAt !== undefined && now >= alert.expiresAt) {
+      this._expireDue();
+      return;
+    }
     if (alert.lastTriggeredAt !== undefined && now - alert.lastTriggeredAt < alert.cooldownSeconds) return;
     this._cancelDrag(alert.id);
     alert.lastTriggeredAt = now;
@@ -788,7 +973,13 @@ export class AlertController {
     this._saveState();
     // An alert without a message leaves it undefined, which the payload reads as absent.
     const payload = {
-      alertId: alert.id, title: alert.title, message: alert.message, time: bar.time, index, price, alert: copy(alert),
+      alertId: alert.id,
+      title: alert.title,
+      message: alert.message,
+      time: bar.time,
+      index,
+      price,
+      alert: copy(alert),
     } satisfies LooseOptional<AlertTriggeredPayload> as AlertTriggeredPayload;
     this._chart.emit('alert:triggered', payload);
   }
@@ -829,10 +1020,13 @@ export class AlertController {
     this._clearTimer();
     if (next === undefined) return;
     this._timerAt = next;
-    this._timer = later(() => {
-      this._timer = undefined;
-      this._timerAt = undefined;
-      if (!this._destroyed) this._expireDue();
-    }, Math.max(1, (next - this._now()) * 1000));
+    this._timer = later(
+      () => {
+        this._timer = undefined;
+        this._timerAt = undefined;
+        if (!this._destroyed) this._expireDue();
+      },
+      Math.max(1, (next - this._now()) * 1000),
+    );
   }
 }

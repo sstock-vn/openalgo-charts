@@ -7,9 +7,7 @@
  */
 // Shared types come from the package entry, not a relative path; see the
 // note in controller.ts.
-import type {
-  IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi,
-} from '@sstock/charts';
+import type { IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi } from '@sstock/charts';
 import type { Drawing, DrawingCursors, DrawingSelectionStyle, DrawingStyle, DrawingTextKey, DrawingSpace, MagnetMode, MagnetRadius } from './types';
 import type { ClipboardPort } from './clipboard';
 

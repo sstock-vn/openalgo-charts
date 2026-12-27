@@ -65,14 +65,26 @@ export interface FillPoint {
 }
 
 function sameGradient(a: FillGradient | undefined, b: FillGradient | undefined): boolean {
-  return a === b || (a !== undefined && b !== undefined && a.topValue === b.topValue
-    && a.bottomValue === b.bottomValue && a.topColor === b.topColor && a.bottomColor === b.bottomColor);
+  return (
+    a === b ||
+    (a !== undefined &&
+      b !== undefined &&
+      a.topValue === b.topValue &&
+      a.bottomValue === b.bottomValue &&
+      a.topColor === b.topColor &&
+      a.bottomColor === b.bottomColor)
+  );
 }
 
 /** The first of `points`, in index order, whose index passes `test`; `points.length` when none does. */
 function firstPoint(points: readonly FillPoint[], test: (index: number) => boolean): number {
-  let lo = 0, hi = points.length;
-  while (lo < hi) { const mid = (lo + hi) >>> 1; if (test(points[mid]!.index)) hi = mid; else lo = mid + 1; }
+  let lo = 0,
+    hi = points.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (test(points[mid]!.index)) hi = mid;
+    else lo = mid + 1;
+  }
   return lo;
 }
 
@@ -88,12 +100,20 @@ export class IndicatorFill implements IPrimitive {
     this._opts = { opacity: 0.12, ...options };
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
   /** Behind the series, so the lines and candles stay crisp on top of it. */
-  public zOrder(): ZOrder { return 'bottom'; }
+  public zOrder(): ZOrder {
+    return 'bottom';
+  }
   /** The plots it spans already drive the scale; the fill must not widen it. */
-  public autoscaleInfo(): null { return null; }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
   /** Points in index order, one per bar, as a study's plots are. */
   public setPoints(points: readonly FillPoint[]): void {
@@ -132,7 +152,10 @@ export class IndicatorFill implements IPrimitive {
           let max = -Infinity;
           for (const p of this._points) {
             for (const value of [p.a, p.b]) {
-              if (value !== null && Number.isFinite(value)) { min = Math.min(min, value); max = Math.max(max, value); }
+              if (value !== null && Number.isFinite(value)) {
+                min = Math.min(min, value);
+                max = Math.max(max, value);
+              }
             }
           }
           this._extent = { min, max };
@@ -141,7 +164,7 @@ export class IndicatorFill implements IPrimitive {
         lo ??= this._extent.min;
       }
       const top = y(hi);
-      const bottom = top + ((y(lo) - top) || 1);
+      const bottom = top + (y(lo) - top || 1);
       const key = JSON.stringify([top, bottom, grad.topColor, grad.bottomColor]);
       let result = gradients.get(key);
       if (result === undefined) {
@@ -159,7 +182,8 @@ export class IndicatorFill implements IPrimitive {
     // Walk the series accumulating one polygon per constant-sign run. A gap
     // (either value missing) closes the current run: bridging it would fill
     // across a stretch where the indicator has no opinion.
-    let run: { up: boolean; color?: string | undefined; gradient?: FillGradient | undefined; top: number[]; bot: number[]; xs: number[] } | null = null;
+    let run: { up: boolean; color?: string | undefined; gradient?: FillGradient | undefined; top: number[]; bot: number[]; xs: number[] } | null =
+      null;
     const flush = (): void => {
       if (run !== null && run.xs.length >= 2) {
         // xs, top and bot grow together, so every index inside xs reads all three.
@@ -182,9 +206,13 @@ export class IndicatorFill implements IPrimitive {
     // Only the points in view and one either side, which put every polygon's
     // edge outside the plot: the clip leaves the same picture as a walk of the
     // whole history, which cost a projection and two vertices per bar a paint.
-    const points = this._points, view = rc.timeScale.visibleRange();
-    const last = Math.min(points.length - 1, firstPoint(points, index => index > view.to));
-    for (let i = Math.max(0, firstPoint(points, index => index >= view.from) - 1); i <= last; i++) {
+    const points = this._points,
+      view = rc.timeScale.visibleRange();
+    const last = Math.min(
+      points.length - 1,
+      firstPoint(points, (index) => index > view.to),
+    );
+    for (let i = Math.max(0, firstPoint(points, (index) => index >= view.from) - 1); i <= last; i++) {
       const p = points[i]!;
       if (p.a === null || p.b === null || !Number.isFinite(p.a) || !Number.isFinite(p.b)) {
         flush();
@@ -196,11 +224,12 @@ export class IndicatorFill implements IPrimitive {
       const yb = y(p.b);
       const gradient = p.gradient ?? this._opts.gradient;
 
-      if (run !== null && run.up === up && (run.color !== p.color
-        || (p.color === undefined && !sameGradient(run.gradient, gradient)))) {
+      if (run !== null && run.up === up && (run.color !== p.color || (p.color === undefined && !sameGradient(run.gradient, gradient)))) {
         // Paint changed with no crossing to split on, so split on the bar and
         // let the two polygons share that edge; a plain flush would leave a gap.
-        run.xs.push(px); run.top.push(ya); run.bot.push(yb);
+        run.xs.push(px);
+        run.top.push(ya);
+        run.bot.push(yb);
         flush();
         run = { up, color: p.color, gradient, xs: [px], top: [ya], bot: [yb] };
         continue;
@@ -215,7 +244,9 @@ export class IndicatorFill implements IPrimitive {
           const t = d0 === d1 ? 0 : d0 / (d0 - d1);
           const cx = x(prev.index + (p.index - prev.index) * t);
           const cy = y(prev.a + (p.a - prev.a) * t);
-          run.xs.push(cx); run.top.push(cy); run.bot.push(cy);
+          run.xs.push(cx);
+          run.top.push(cy);
+          run.bot.push(cy);
           flush();
           run = { up, color: p.color, gradient, xs: [cx], top: [cy], bot: [cy] };
         } else {

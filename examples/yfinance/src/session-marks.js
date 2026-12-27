@@ -16,14 +16,16 @@ const MARK_STYLE = { lineWidth: 1, lineStyle: 'dashed' };
 // A chart-type switch, a reload or a layout restore rebuilds the drawings
 // from saved state, which never holds a mark. The host keeps its own list,
 // per symbol and for the life of the page, and puts the marks back.
-const kept = new Map();   // symbol -> [{ id, time, price }]
+const kept = new Map(); // symbol -> [{ id, time, price }]
 
 function place(draw, mark, paneIndex = 0) {
   // The same id keeps an alert raised on the mark attached to it, unless a
   // restored drawing has taken that id in the meantime.
   return draw.add({
     ...(draw.get(mark.id) ? {} : { id: mark.id }),
-    tool: 'horizontal-line', paneIndex, style: { ...MARK_STYLE },
+    tool: 'horizontal-line',
+    paneIndex,
+    style: { ...MARK_STYLE },
     points: [{ time: mark.time, price: mark.price }],
     policy: { ...SESSION_MARK_POLICY },
   });
@@ -52,16 +54,20 @@ export function restoreSessionMarks(draw, symbol, paneIndex = 0) {
   const marks = kept.get(symbol);
   if (!marks) return;
   const shown = sessionMarks(draw);
-  kept.set(symbol, marks.map((mark) => {
-    const same = shown.find((d) => d.points[0]?.time === mark.time && d.points[0]?.price === mark.price);
-    return { ...mark, id: (same || place(draw, mark, paneIndex)).id };
-  }));
+  kept.set(
+    symbol,
+    marks.map((mark) => {
+      const same = shown.find((d) => d.points[0]?.time === mark.time && d.points[0]?.price === mark.price);
+      return { ...mark, id: (same || place(draw, mark, paneIndex)).id };
+    }),
+  );
 }
 
 /** Keep `draw` showing the marks for the symbol `symbolOf()` names across every restore of `chart`. */
 export function followSessionMarks(chart, draw, symbolOf) {
-  return chart.on('draw:restore', () => restoreSessionMarks(draw, symbolOf(),
-    typeof chart.primaryPaneIndex === 'function' ? chart.primaryPaneIndex() : 0));
+  return chart.on('draw:restore', () =>
+    restoreSessionMarks(draw, symbolOf(), typeof chart.primaryPaneIndex === 'function' ? chart.primaryPaneIndex() : 0),
+  );
 }
 
 /** Remove every mark on `draw`, and nothing else, and forget those kept for `symbol`. Returns how many went. */

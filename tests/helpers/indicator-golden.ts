@@ -52,29 +52,39 @@ export function completeSessions(): Bar[] {
  * `String` of a double round-trips exactly, so equal text is equal bits.
  */
 export async function digest(columns: Columns): Promise<string> {
-  const text = Object.keys(columns).sort().map((key) => `${key}:${columns[key].map((value) =>
-    value === null ? 'n' : Object.is(value, -0) ? '-0' : String(value)).join(',')}`).join('|');
+  const text = Object.keys(columns)
+    .sort()
+    .map((key) => `${key}:${columns[key].map((value) => (value === null ? 'n' : Object.is(value, -0) ? '-0' : String(value))).join(',')}`)
+    .join('|');
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
   return Array.from(hash.subarray(0, 8), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-const study = (descriptor: IndicatorDescriptor, overrides: Record<string, unknown> = {}) =>
-  (bars: Bar[]): Columns => descriptor.calc(bars, { ...indicatorDefaults(descriptor), ...overrides }, {}) as Columns;
+const study =
+  (descriptor: IndicatorDescriptor, overrides: Record<string, unknown> = {}) =>
+  (bars: Bar[]): Columns =>
+    descriptor.calc(bars, { ...indicatorDefaults(descriptor), ...overrides }, {}) as Columns;
 
 /** Named calculations whose complete-data output must not move by one bit. */
 export const GOLDEN_CASES: readonly (readonly [string, (bars: Bar[]) => Columns])[] = [
-  ['atr()', (bars) => {
-    const high = bars.map((b) => b.high);
-    const low = bars.map((b) => b.low);
-    const close = bars.map((b) => b.close);
-    const out: Record<string, number[]> = {};
-    for (const period of [1, 2, 14, 100, 500]) out[`p${period}`] = atr(high, low, close, period);
-    return out;
-  }],
-  ['supertrend()', (bars) => {
-    const points = supertrend(bars, 10, 3);
-    return { value: points.map((p) => p.value), direction: points.map((p) => p.direction) };
-  }],
+  [
+    'atr()',
+    (bars) => {
+      const high = bars.map((b) => b.high);
+      const low = bars.map((b) => b.low);
+      const close = bars.map((b) => b.close);
+      const out: Record<string, number[]> = {};
+      for (const period of [1, 2, 14, 100, 500]) out[`p${period}`] = atr(high, low, close, period);
+      return out;
+    },
+  ],
+  [
+    'supertrend()',
+    (bars) => {
+      const points = supertrend(bars, 10, 3);
+      return { value: points.map((p) => p.value), direction: points.map((p) => p.direction) };
+    },
+  ],
   ['ATR', study(ATR)],
   ['ATR period 1', study(ATR, { period: 1 })],
   ['ATR period 5', study(ATR, { period: 5 })],

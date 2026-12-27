@@ -57,7 +57,7 @@ function lazyStore(open: (module: IdbModule) => OneKeyStore & { close?(): void }
   const heard = new Map<Listener, (() => void) | undefined>();
   const build = (module: IdbModule): OneKeyStore & { close?(): void } => {
     if (real !== null) return real;
-    const store = real = open(module);
+    const store = (real = open(module));
     for (const listener of heard.keys()) heard.set(listener, store.subscribe?.(listener));
     if (closed) store.close?.();
     return store;
@@ -65,19 +65,25 @@ function lazyStore(open: (module: IdbModule) => OneKeyStore & { close?(): void }
   const now = (): OneKeyStore | null => real ?? (indexedDbPart.now === null ? null : build(indexedDbPart.now));
   const use = <T>(call: (store: OneKeyStore) => Promise<T>): Promise<T> => {
     const store = now();
-    return store !== null ? call(store) : indexedDbPart.load().then(module => call(build(module)));
+    return store !== null ? call(store) : indexedDbPart.load().then((module) => call(build(module)));
   };
   // Fetched as the store is created: a listener then hears other tabs' writes before this page reads or writes.
-  if (now() === null) indexedDbPart.load().then(build, () => { /* the first call reports it */ });
+  if (now() === null)
+    indexedDbPart.load().then(build, () => {
+      /* the first call reports it */
+    });
   return {
     journal,
-    entries: prefix => use(store => store.entries(prefix)),
-    getItem: key => use(store => store.getItem(key)),
-    setItem: (key, value) => use(store => store.setItem(key, value)),
-    removeItem: key => use(store => store.removeItem(key)),
+    entries: (prefix) => use((store) => store.entries(prefix)),
+    getItem: (key) => use((store) => store.getItem(key)),
+    setItem: (key, value) => use((store) => store.setItem(key, value)),
+    removeItem: (key) => use((store) => store.removeItem(key)),
     subscribe(listener) {
       heard.set(listener, now()?.subscribe?.(listener));
-      return () => { heard.get(listener)?.(); heard.delete(listener); };
+      return () => {
+        heard.get(listener)?.();
+        heard.delete(listener);
+      };
     },
     close() {
       closed = true;
@@ -97,10 +103,13 @@ function lazyStore(open: (module: IdbModule) => OneKeyStore & { close?(): void }
  * createWidget(el, { persist: 'desk', storage: createIndexedDbWidgetStorage(indexedDB, 'my-app-charts') });
  * ```
  */
-export function createIndexedDbWidgetStorage(factory: IDBFactory, name: string = DATABASE,
-  options: IndexedDbWidgetStorageOptions = {}): IndexedDbWidgetStorage {
+export function createIndexedDbWidgetStorage(
+  factory: IDBFactory,
+  name: string = DATABASE,
+  options: IndexedDbWidgetStorageOptions = {},
+): IndexedDbWidgetStorage {
   const journal = options.journal === undefined ? defaultStorage() : options.journal;
-  return lazyStore(module => module.openIndexedDbStore(factory, name, { ...options, journal }), journal);
+  return lazyStore((module) => module.openIndexedDbStore(factory, name, { ...options, journal }), journal);
 }
 
 let shared: { factory: IDBFactory; store: AsyncStorageLike } | null = null;
@@ -114,9 +123,14 @@ let shared: { factory: IDBFactory; store: AsyncStorageLike } | null = null;
 export function defaultWidgetStore(): StorageLike | AsyncStorageLike | null {
   let factory: IDBFactory | undefined;
   // Reading the property alone throws in some sandboxed frames.
-  try { factory = (globalThis as { indexedDB?: IDBFactory }).indexedDB ?? undefined; } catch { factory = undefined; }
+  try {
+    factory = (globalThis as { indexedDB?: IDBFactory }).indexedDB ?? undefined;
+  } catch {
+    factory = undefined;
+  }
   if (factory === undefined || typeof factory.open !== 'function') return defaultStorage();
   const idb = factory;
-  if (shared === null || shared.factory !== idb) shared = { factory: idb, store: lazyStore(module => module.openPageDefault(idb), defaultStorage()) };
+  if (shared === null || shared.factory !== idb)
+    shared = { factory: idb, store: lazyStore((module) => module.openPageDefault(idb), defaultStorage()) };
   return shared.store;
 }

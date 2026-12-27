@@ -4,11 +4,21 @@ import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 import { makeCtx } from './helpers/fake-ctx';
 import { darkTheme } from '../src/theme';
 import {
-  DrawingController, DrawingLayer,
-  registeredDrawingTools, getDrawingTool, hasDrawingTool, registerDrawingTool,
-  matchDrawingShortcut, drawingShortcuts,
+  DrawingController,
+  DrawingLayer,
+  registeredDrawingTools,
+  getDrawingTool,
+  hasDrawingTool,
+  registerDrawingTool,
+  matchDrawingShortcut,
+  drawingShortcuts,
   BUILTIN_DRAWING_TOOLS,
-  distToSegment, distToLine, distToRect, distToEllipse, rectOf, extendSegment,
+  distToSegment,
+  distToLine,
+  distToRect,
+  distToEllipse,
+  rectOf,
+  extendSegment,
 } from '../src/draw/index';
 import type { Drawing, DrawingText } from '../src/draw/types';
 import type { Bar } from '../src/model/bar';
@@ -30,8 +40,10 @@ const bars = (n: number): Bar[] =>
 function makeChart(): { chart: Chart; el: FakeElement } {
   const el = fakeDocument().createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: fakeDocument(), raf: { schedule: () => 0 },
-    pixelRatio: () => 1, shortcuts: false,
+    document: fakeDocument(),
+    raf: { schedule: () => 0 },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -67,7 +79,9 @@ describe('coordinate conversion before the first paint', () => {
   it('a click carries a usable price, so placement anchors are never NaN', () => {
     const { chart, el } = makeChart();
     let payload: { price: number | null } | null = null;
-    chart.on('click', (p) => { payload = p as { price: number | null }; });
+    chart.on('click', (p) => {
+      payload = p as { price: number | null };
+    });
     el.dispatch('pointerdown', pointer('down', 300, 200));
     el.dispatch('pointerup', pointer('up', 300, 200));
     expect(payload).not.toBeNull();
@@ -87,7 +101,10 @@ describe('clicking a drawing selects it', () => {
     const price = chart.coordinateToPrice(300, 0) as number;
     const time = chart.coordinateToTime(400);
     const d = draw.add({
-      tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time, price }],
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      style: {},
+      points: [{ time, price }],
     });
     draw.select(null);
     expect(draw.selected()).toBeNull();
@@ -103,7 +120,10 @@ describe('clicking a drawing selects it', () => {
     const price = chart.coordinateToPrice(300, 0) as number;
     const time = chart.coordinateToTime(400);
     const d = draw.add({
-      tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time, price }],
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      style: {},
+      points: [{ time, price }],
     });
     el.dispatch('pointerdown', pointer('down', 400, 300));
     el.dispatch('pointermove', pointer('move', 400, 360));
@@ -167,8 +187,11 @@ describe('tool registry', () => {
 
   it('accepts a custom tool', () => {
     registerDrawingTool({
-      id: 'test-dot', name: 'Dot', points: 1,
-      draw: () => {}, distance: () => 0,
+      id: 'test-dot',
+      name: 'Dot',
+      points: 1,
+      draw: () => {},
+      distance: () => 0,
     });
     expect(hasDrawingTool('test-dot')).toBe(true);
   });
@@ -179,7 +202,11 @@ describe('new tool families', () => {
     timeScale: { indexToX: (i: number) => i * 5 },
     priceScale: { priceToY: (p: number) => 300 - p, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndexFloat: (t: number) => t, indexToTimeFloat: (i: number) => i },
-    plotWidth: 800, plotHeight: 600, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: 800,
+    plotHeight: 600,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
   } as never;
 
   const hit = (id: string, pts: { x: number; y: number }[], x: number, y: number): number | null => {
@@ -188,7 +215,10 @@ describe('new tool families', () => {
       pts,
       rc: rc2,
       drawing: {
-        id: 'd', tool: id, paneIndex: 0, zIndex: 0,
+        id: 'd',
+        tool: id,
+        paneIndex: 0,
+        zIndex: 0,
         style: { ...(tool.defaultStyle ?? {}) },
         points: pts.map((_, i) => ({ time: i, price: 100 })),
       },
@@ -198,7 +228,11 @@ describe('new tool families', () => {
   it('rotated rectangle follows its own axes, not the screen axes', () => {
     // 0 to 1 is a 45° edge; anchor 2 sets the depth perpendicular to it. An
     // axis-aligned rect would report a very different inside.
-    const pts = [{ x: 0, y: 0 }, { x: 100, y: 100 }, { x: 60, y: 100 }];
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 100, y: 100 },
+      { x: 60, y: 100 },
+    ];
     // Centre of the parallelogram is inside a filled shape.
     expect(hit('rotated-rectangle', pts, 40, 60)).toBe(0);
     // Well outside, past the far edge.
@@ -206,13 +240,21 @@ describe('new tool families', () => {
   });
 
   it('rotated rectangle degenerates safely when its edge has no length', () => {
-    const pts = [{ x: 50, y: 50 }, { x: 50, y: 50 }, { x: 50, y: 50 }];
+    const pts = [
+      { x: 50, y: 50 },
+      { x: 50, y: 50 },
+      { x: 50, y: 50 },
+    ];
     const d = hit('rotated-rectangle', pts, 50, 50);
     expect(d === null || Number.isFinite(d)).toBe(true);
   });
 
   it('double curve is grabbable along the S it actually draws', () => {
-    const pts = [{ x: 0, y: 100 }, { x: 50, y: 0 }, { x: 100, y: 100 }];
+    const pts = [
+      { x: 0, y: 100 },
+      { x: 50, y: 0 },
+      { x: 100, y: 100 },
+    ];
     // Both halves bend, so points near each lobe hit.
     const near = hit('double-curve', pts, 50, 100);
     expect(near !== null && near < 30).toBe(true);
@@ -220,25 +262,44 @@ describe('new tool families', () => {
   });
 
   it('cyclic lines repeat at the anchor interval and stop after the last one', () => {
-    const pts = [{ x: 100, y: 50 }, { x: 150, y: 50 }];   // 50px period
-    expect(hit('cyclic-lines', pts, 200, 300)).toBeCloseTo(0, 6);  // 3rd line
+    const pts = [
+      { x: 100, y: 50 },
+      { x: 150, y: 50 },
+    ]; // 50px period
+    expect(hit('cyclic-lines', pts, 200, 300)).toBeCloseTo(0, 6); // 3rd line
     expect(hit('cyclic-lines', pts, 205, 300)).toBeCloseTo(5, 6);
-    expect(hit('cyclic-lines', pts, 50, 300)).toBeNull();          // before the 1st
-    expect(hit('cyclic-lines', pts, 5000, 300)).toBeNull();        // past the last
+    expect(hit('cyclic-lines', pts, 50, 300)).toBeNull(); // before the 1st
+    expect(hit('cyclic-lines', pts, 5000, 300)).toBeNull(); // past the last
   });
 
   it('cyclic lines reject a zero-width period instead of dividing by it', () => {
-    expect(hit('cyclic-lines', [{ x: 100, y: 0 }, { x: 100, y: 0 }], 100, 10)).toBeNull();
+    expect(
+      hit(
+        'cyclic-lines',
+        [
+          { x: 100, y: 0 },
+          { x: 100, y: 0 },
+        ],
+        100,
+        10,
+      ),
+    ).toBeNull();
   });
 
   it('time cycles measure to the rim of the drawn half only', () => {
-    const pts = [{ x: 0, y: 100 }, { x: 100, y: 100 }];   // r = 50, arcs above y=100
-    expect(hit('time-cycles', pts, 50, 50)).toBeCloseTo(0, 6);   // top of the 1st arc
-    expect(hit('time-cycles', pts, 50, 300)).toBeNull();         // below the baseline
+    const pts = [
+      { x: 0, y: 100 },
+      { x: 100, y: 100 },
+    ]; // r = 50, arcs above y=100
+    expect(hit('time-cycles', pts, 50, 50)).toBeCloseTo(0, 6); // top of the 1st arc
+    expect(hit('time-cycles', pts, 50, 300)).toBeNull(); // below the baseline
   });
 
   it('sine line follows the wave, not the chord', () => {
-    const pts = [{ x: 0, y: 100 }, { x: 100, y: 60 }];    // period 100, amplitude -40
+    const pts = [
+      { x: 0, y: 100 },
+      { x: 100, y: 60 },
+    ]; // period 100, amplitude -40
     // Quarter period is the crest: y = 100 + (-40) = 60.
     const crest = hit('sine-line', pts, 25, 60);
     expect(crest !== null && crest < 2).toBe(true);
@@ -248,7 +309,17 @@ describe('new tool families', () => {
   });
 
   it('sine line rejects a zero-width span', () => {
-    expect(hit('sine-line', [{ x: 10, y: 0 }, { x: 10, y: 50 }], 10, 0)).toBeNull();
+    expect(
+      hit(
+        'sine-line',
+        [
+          { x: 10, y: 0 },
+          { x: 10, y: 50 },
+        ],
+        10,
+        0,
+      ),
+    ).toBeNull();
   });
 
   it('price label and flag mark are grabbable at their anchor', () => {
@@ -258,28 +329,42 @@ describe('new tool families', () => {
   });
 
   it('callout is grabbable on its bubble and along its tail', () => {
-    const pts = [{ x: 100, y: 300 }, { x: 260, y: 180 }];  // target, bubble seat
-    expect(hit('callout', pts, 260, 180)).toBe(0);          // bubble
-    const onTail = hit('callout', pts, 180, 240);           // midway along the tail
+    const pts = [
+      { x: 100, y: 300 },
+      { x: 260, y: 180 },
+    ]; // target, bubble seat
+    expect(hit('callout', pts, 260, 180)).toBe(0); // bubble
+    const onTail = hit('callout', pts, 180, 240); // midway along the tail
     expect(onTail !== null && onTail < 6).toBe(true);
   });
 
   it('circle measures radially, so it is round on screen not axis-stretched', () => {
-    const pts = [{ x: 100, y: 100 }, { x: 140, y: 100 }];   // r = 40
+    const pts = [
+      { x: 100, y: 100 },
+      { x: 140, y: 100 },
+    ]; // r = 40
     // Same radial distance in x and y must give the same answer.
-    expect(hit('circle', pts, 100, 140)).toBe(0);           // inside (filled)
+    expect(hit('circle', pts, 100, 140)).toBe(0); // inside (filled)
     expect(hit('circle', pts, 100, 200)).toBeCloseTo(60, 6); // 100px out, r 40
     expect(hit('circle', pts, 200, 100)).toBeCloseTo(60, 6);
   });
 
   it('triangle is grabbable along every edge', () => {
-    const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }];
-    expect(hit('triangle', pts, 50, 0)).toBeCloseTo(0, 6);   // top edge
-    expect(hit('triangle', pts, 25, 40)).toBeCloseTo(0, 6);  // left edge
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 50, y: 80 },
+    ];
+    expect(hit('triangle', pts, 50, 0)).toBeCloseTo(0, 6); // top edge
+    expect(hit('triangle', pts, 25, 40)).toBeCloseTo(0, 6); // left edge
   });
 
   it('arc passes through its middle anchor, curve only leans toward it', () => {
-    const pts = [{ x: 0, y: 0 }, { x: 50, y: 50 }, { x: 100, y: 0 }];
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 50, y: 50 },
+      { x: 100, y: 0 },
+    ];
     // The arc is defined to touch the middle point, so distance there is ~0.
     expect(hit('arc', pts, 50, 50) as number).toBeLessThan(1);
     // The curve treats it as a control handle, so the path sits well short of it.
@@ -287,7 +372,10 @@ describe('new tool families', () => {
   });
 
   it('fib time zone marks the Fibonacci sequence, not the ratios', () => {
-    const pts = [{ x: 100, y: 0 }, { x: 120, y: 0 }];        // unit = 20px
+    const pts = [
+      { x: 100, y: 0 },
+      { x: 120, y: 0 },
+    ]; // unit = 20px
     for (const n of [0, 1, 2, 3, 5, 8]) {
       expect(hit('fib-time-zone', pts, 100 + 20 * n, 300)).toBeCloseTo(0, 6);
     }
@@ -296,22 +384,28 @@ describe('new tool families', () => {
   });
 
   it('gann fan puts a ray on the 1x1 diagonal', () => {
-    const pts = [{ x: 0, y: 0 }, { x: 100, y: 100 }];
-    expect(hit('gann-fan', pts, 50, 50)).toBeCloseTo(0, 6);   // 1x1
-    expect(hit('gann-fan', pts, 100, 50)).toBeCloseTo(0, 6);  // 1x2
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    expect(hit('gann-fan', pts, 50, 50)).toBeCloseTo(0, 6); // 1x1
+    expect(hit('gann-fan', pts, 100, 50)).toBeCloseTo(0, 6); // 1x2
   });
 
   it('arrow markers only hit near their single anchor', () => {
     const pts = [{ x: 200, y: 150 }];
-    expect(hit('arrow-up', pts, 200, 160)).toBe(0);      // below, where it sits
-    expect(hit('arrow-up', pts, 200, 120)).toBeNull();   // above: miss
+    expect(hit('arrow-up', pts, 200, 160)).toBe(0); // below, where it sits
+    expect(hit('arrow-up', pts, 200, 120)).toBeNull(); // above: miss
     expect(hit('arrow-down', pts, 200, 140)).toBe(0);
     expect(hit('arrow-down', pts, 200, 180)).toBeNull();
   });
 
   it('highlighter is grabbable across its fat stroke', () => {
-    const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
-    expect(hit('highlighter', pts, 50, 4)).toBe(0);   // inside the 12px stroke
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+    ];
+    expect(hit('highlighter', pts, 50, 4)).toBe(0); // inside the 12px stroke
     expect(hit('highlighter', pts, 50, 40) as number).toBeGreaterThan(0);
   });
 
@@ -328,7 +422,11 @@ describe('every built-in tool renders and hit-tests', () => {
     timeScale: { indexToX: (i: number) => i * 5 },
     priceScale: { priceToY: (p: number) => 300 - p, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndexFloat: () => 10, indexToTimeFloat: (i: number) => i },
-    plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: W,
+    plotHeight: H,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
   } as never;
 
   it('draws without throwing and reports a finite distance', () => {
@@ -340,18 +438,29 @@ describe('every built-in tool renders and hit-tests', () => {
       // set is what the hook returns: feeding it `tool.points` would render a
       // half-built shape and prove nothing.
       const drawing: Drawing = {
-        id: 'x', tool: tool.id, paneIndex: 0, zIndex: 0,
+        id: 'x',
+        tool: tool.id,
+        paneIndex: 0,
+        zIndex: 0,
         points: tool.expand ? tool.expand(clicked, { barSeconds: 600, visibleBars: 120 }) : clicked,
         style: { color: '#4f8cff', lineWidth: 1.5 },
         text: { value: 'hi' },
       };
       const pts = drawing.points.map((_, i) => ({ x: 50 + i * 40, y: 100 + i * 30 }));
       const { ctx, rec } = makeCtx();
-      expect(() => tool.draw({
-        ctx, rc, drawing, selected: false, pts,
-        style: { color: '#4f8cff', lineWidth: 1.5, ...drawing.style },
-        formatPrice: (v) => v.toFixed(2),
-      }), tool.id).not.toThrow();
+      expect(
+        () =>
+          tool.draw({
+            ctx,
+            rc,
+            drawing,
+            selected: false,
+            pts,
+            style: { color: '#4f8cff', lineWidth: 1.5, ...drawing.style },
+            formatPrice: (v) => v.toFixed(2),
+          }),
+        tool.id,
+      ).not.toThrow();
       expect(rec.ops.length, `${tool.id} drew nothing`).toBeGreaterThan(0);
 
       const d = tool.distance(pts[0].x, pts[0].y, { pts, drawing, rc });
@@ -365,20 +474,31 @@ describe('text styling', () => {
     timeScale: { indexToX: (i: number) => i },
     priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
     dataLayer: { timeToIndexFloat: (t: number) => t },
-    plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: W,
+    plotHeight: H,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
   } as never;
 
   /** Render the text tool with a text block, and hand back what it painted. */
   const render = (text: DrawingText) => {
     const drawing: Drawing = {
-      id: 't', tool: 'text', paneIndex: 0, zIndex: 0,
+      id: 't',
+      tool: 'text',
+      paneIndex: 0,
+      zIndex: 0,
       points: [{ time: 10, price: 10 }],
       style: { color: '#fff', lineWidth: 1 },
       text,
     };
     const { ctx, rec } = makeCtx();
     getDrawingTool('text').draw({
-      ctx, rc, drawing, selected: false, pts: [{ x: 50, y: 60 }],
+      ctx,
+      rc,
+      drawing,
+      selected: false,
+      pts: [{ x: 50, y: 60 }],
       style: { color: '#fff', lineWidth: 1 },
       formatPrice: (v) => String(v),
     });
@@ -429,12 +549,16 @@ describe('text styling', () => {
   it('hit-tests the measured box, not a character count', () => {
     const tool = getDrawingTool('text');
     const drawing: Drawing = {
-      id: 't', tool: 'text', paneIndex: 0, zIndex: 0, points: [{ time: 10, price: 10 }],
+      id: 't',
+      tool: 'text',
+      paneIndex: 0,
+      zIndex: 0,
+      points: [{ time: 10, price: 10 }],
       style: {},
       text: { value: 'hello', fontSize: 14 },
     };
     const pts = [{ x: 50, y: 60 }];
-    expect(tool.distance(52, 62, { pts, drawing, rc })).toBe(0);   // inside
+    expect(tool.distance(52, 62, { pts, drawing, rc })).toBe(0); // inside
     expect(tool.distance(400, 62, { pts, drawing, rc })).toBeNull(); // far right
     expect(tool.distance(52, 300, { pts, drawing, rc })).toBeNull(); // far below
   });
@@ -445,26 +569,42 @@ describe('position readouts', () => {
     timeScale: { indexToX: (i: number) => i },
     priceScale: { priceToY: (p: number) => p, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndexFloat: (t: number) => t },
-    plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: W,
+    plotHeight: H,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
   } as never;
 
   const render = (points: Drawing['points'], props?: Drawing['props'], tool = 'long-position') => {
     const drawing: Drawing = {
-      id: 'p', tool, paneIndex: 0, zIndex: 0, points,
+      id: 'p',
+      tool,
+      paneIndex: 0,
+      zIndex: 0,
+      points,
       style: { color: '#a855f7', lineWidth: 1.5, accountSize: 100000, risk: 1 },
       ...(props === undefined ? {} : { props }),
     };
     const pts = points.map((p) => ({ x: p.time * 10, y: p.price }));
     const { ctx, rec } = makeCtx();
     getDrawingTool(tool).draw({
-      ctx, rc, drawing, selected: false, pts,
+      ctx,
+      rc,
+      drawing,
+      selected: false,
+      pts,
       style: { color: '#a855f7', lineWidth: 1.5, accountSize: 100000, risk: 1 },
       formatPrice: (v) => v.toFixed(2),
     });
     return rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text);
   };
 
-  const LONG = [{ time: 10, price: 100 }, { time: 20, price: 104 }, { time: 20, price: 98 }];
+  const LONG = [
+    { time: 10, price: 100 },
+    { time: 20, price: 104 },
+    { time: 20, price: 98 },
+  ];
 
   it('reads direction, ratio, money at risk, size, and each zone in percent', () => {
     const texts = render(LONG);
@@ -477,14 +617,21 @@ describe('position readouts', () => {
 
   it('reads the direction off the geometry, not the tool', () => {
     // A long tool whose target sits below the entry is a short.
-    const texts = render([{ time: 10, price: 100 }, { time: 20, price: 96 }, { time: 20, price: 102 }]);
+    const texts = render([
+      { time: 10, price: 100 },
+      { time: 20, price: 96 },
+      { time: 20, price: 102 },
+    ]);
     expect(texts.some((t) => t?.startsWith('Short'))).toBe(true);
   });
 
   it('previews from two anchors by deriving the stop at the ratio', () => {
-    const texts = render([{ time: 10, price: 100 }, { time: 20, price: 104 }]);
+    const texts = render([
+      { time: 10, price: 100 },
+      { time: 20, price: 104 },
+    ]);
     expect(texts).toContain('Target +4.00%');
-    expect(texts).toContain('Stop -2.00%');     // 98 derived, never stored
+    expect(texts).toContain('Stop -2.00%'); // 98 derived, never stored
   });
 
   it('appends the level prices only when asked', () => {
@@ -507,20 +654,39 @@ describe('shape labels', () => {
     timeScale: { indexToX: (i: number) => i },
     priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
     dataLayer: { timeToIndexFloat: (t: number) => t },
-    plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: W,
+    plotHeight: H,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
   } as never;
 
   const render = (tool: string, text?: DrawingText) => {
     const drawing: Drawing = {
-      id: 's', tool, paneIndex: 0, zIndex: 0,
-      points: [{ time: 10, price: 10 }, { time: 20, price: 40 }, { time: 30, price: 60 }],
+      id: 's',
+      tool,
+      paneIndex: 0,
+      zIndex: 0,
+      points: [
+        { time: 10, price: 10 },
+        { time: 20, price: 40 },
+        { time: 30, price: 60 },
+      ],
       style: { color: '#a855f7', lineWidth: 1.5 },
       ...(text === undefined ? {} : { text }),
     };
-    const pts = [{ x: 40, y: 40 }, { x: 200, y: 140 }, { x: 260, y: 180 }];
+    const pts = [
+      { x: 40, y: 40 },
+      { x: 200, y: 140 },
+      { x: 260, y: 180 },
+    ];
     const { ctx, rec } = makeCtx();
     getDrawingTool(tool).draw({
-      ctx, rc, drawing, selected: false, pts,
+      ctx,
+      rc,
+      drawing,
+      selected: false,
+      pts,
       style: { color: '#a855f7', lineWidth: 1.5 },
       formatPrice: (v) => String(v),
     });
@@ -553,9 +719,8 @@ describe('shape labels', () => {
   it('places an outside label above the shape and an inside one within it', () => {
     const inside = render('rectangle', { value: 'hi', position: 'inside' });
     const outside = render('rectangle', { value: 'hi', position: 'outside' });
-    const y = (rec: ReturnType<typeof render>) =>
-      (rec.ops.find((o) => o.type === 'fillText') as { args: number[] }).args[1];
-    expect(y(outside)).toBeLessThan(40);      // above the top edge (y0 = 40)
+    const y = (rec: ReturnType<typeof render>) => (rec.ops.find((o) => o.type === 'fillText') as { args: number[] }).args[1];
+    expect(y(outside)).toBeLessThan(40); // above the top edge (y0 = 40)
     expect(y(inside)).toBeGreaterThanOrEqual(40);
   });
 
@@ -563,8 +728,7 @@ describe('shape labels', () => {
     expect(render('rectangle', { value: 'a\nb\nc' }).count('fillText')).toBe(3);
     const top = render('rectangle', { value: 'x', valign: 'top' });
     const bottom = render('rectangle', { value: 'x', valign: 'bottom' });
-    const y = (rec: ReturnType<typeof render>) =>
-      (rec.ops.find((o) => o.type === 'fillText') as { args: number[] }).args[1];
+    const y = (rec: ReturnType<typeof render>) => (rec.ops.find((o) => o.type === 'fillText') as { args: number[] }).args[1];
     expect(y(bottom)).toBeGreaterThan(y(top));
   });
 });
@@ -609,7 +773,12 @@ describe('DrawingController', () => {
       const draw = new DrawingController(chart);
       draw.setTool(tool);
 
-      stroke(chart, [[1700000600, 101], [1700001200, 103], [1700001800, 102], [1700002400, 105]]);
+      stroke(chart, [
+        [1700000600, 101],
+        [1700001200, 103],
+        [1700001800, 102],
+        [1700002400, 105],
+      ]);
 
       expect(draw.drawings()).toHaveLength(1);
       const d = draw.drawings()[0];
@@ -634,7 +803,7 @@ describe('DrawingController', () => {
     stroke(chart, pts);
 
     const d = draw.drawings()[0];
-    expect(d.points).toHaveLength(30);   // every corner survives the thinning
+    expect(d.points).toHaveLength(30); // every corner survives the thinning
     draw.select(d.id);
 
     const layer = new DrawingLayer();
@@ -644,7 +813,11 @@ describe('DrawingController', () => {
       timeScale: { indexToX: (i: number) => i * 5 },
       priceScale: { priceToY: (p: number) => 300 - p, format: (p: number) => p.toFixed(2) },
       dataLayer: { timeToIndexFloat: (t: number) => (t - 1700000600) / 60, indexToTimeFloat: (i: number) => i },
-      plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+      plotWidth: W,
+      plotHeight: H,
+      priceAxisWidth: 60,
+      dpr: 1,
+      theme: darkTheme,
     } as never;
     const { ctx, rec } = makeCtx();
     layer.draw(ctx, rc);
@@ -659,10 +832,14 @@ describe('DrawingController', () => {
       const { chart } = makeChart();
       const draw = new DrawingController(chart);
       draw.setTool(tool);
-      for (const [t, p] of [[1700000600, 101], [1700001200, 104], [1700001800, 102]]) {
+      for (const [t, p] of [
+        [1700000600, 101],
+        [1700001200, 104],
+        [1700001800, 102],
+      ]) {
         chart.emit('click', { id: null, time: t, price: p, paneIndex: 0, point: { x: 0, y: 0 } });
       }
-      expect(draw.drawings()).toHaveLength(0);   // still collecting
+      expect(draw.drawings()).toHaveLength(0); // still collecting
 
       chart.emit('dblclick', {});
       expect(draw.drawings()).toHaveLength(1);
@@ -733,7 +910,10 @@ describe('DrawingController', () => {
     expect(d.points).toHaveLength(2); // the pane-1 sample was rejected
   });
 
-  for (const [tool, sign] of [['long-position', 1], ['short-position', -1]] as const) {
+  for (const [tool, sign] of [
+    ['long-position', 1],
+    ['short-position', -1],
+  ] as const) {
     it(`${tool} drops a default 2:1 box facing its way from a bare click`, () => {
       // Two clicks on the same spot: nothing was dragged, so the tool picks
       // the direction and sizes the box on screen (64 px of risk, 150 px wide).
@@ -742,7 +922,7 @@ describe('DrawingController', () => {
       draw.setTool(tool);
 
       chart.emit('click', { id: null, time: 1700003000, price: 100, paneIndex: 0, point: { x: 40, y: 40 } });
-      expect(draw.drawings()).toHaveLength(0);          // one click is not a box yet
+      expect(draw.drawings()).toHaveLength(0); // one click is not a box yet
       chart.emit('click', { id: null, time: 1700003000, price: 100, paneIndex: 0, point: { x: 40, y: 40 } });
 
       expect(draw.drawings()).toHaveLength(1);
@@ -772,7 +952,7 @@ describe('DrawingController', () => {
 
     const [entry, target, stop] = draw.drawings()[0].points;
     expect(target.price).toBeCloseTo(104, 6);
-    expect(stop.price).toBeCloseTo(98, 6);              // half the reward, below the entry
+    expect(stop.price).toBeCloseTo(98, 6); // half the reward, below the entry
     expect(target.time).toBeGreaterThan(entry.time);
     expect(stop.time).toBe(target.time);
   });
@@ -805,14 +985,18 @@ describe('DrawingController', () => {
     const [, , stop] = d.points;
 
     chart.emit('drag', {
-      id: `draw:${d.id}#2`, time: stop.time, price: 103, paneIndex: 0,
-      fromTime: stop.time, fromPrice: stop.price,
+      id: `draw:${d.id}#2`,
+      time: stop.time,
+      price: 103,
+      paneIndex: 0,
+      fromTime: stop.time,
+      fromPrice: stop.price,
     });
     chart.emit('drag:end', {});
 
     const [entry, target, moved] = draw.drawings()[0].points;
-    expect(moved.price).toBeCloseTo(103, 6);            // the stop went where it was dragged
-    expect(target.price).toBeCloseTo(96, 6);            // 104 reflected across 100
+    expect(moved.price).toBeCloseTo(103, 6); // the stop went where it was dragged
+    expect(target.price).toBeCloseTo(96, 6); // 104 reflected across 100
     expect(Math.sign(target.price - entry.price)).toBe(-Math.sign(moved.price - entry.price));
   });
 
@@ -829,7 +1013,7 @@ describe('DrawingController', () => {
 
     const [entry, target, stop] = draw.drawings()[0].points;
     expect(target.price).toBeCloseTo(97, 6);
-    expect(stop.price).toBeGreaterThan(entry.price);    // reflected: the patch did not move it
+    expect(stop.price).toBeGreaterThan(entry.price); // reflected: the patch did not move it
   });
 
   it('ignores the release click for a single-anchor tool', () => {
@@ -851,14 +1035,14 @@ describe('DrawingController', () => {
     const draw = new DrawingController(chart);
 
     draw.setTool('rectangle');
-    expect(modes[modes.length - 1]).toBe(true);          // press must not pan
+    expect(modes[modes.length - 1]).toBe(true); // press must not pan
     chart.emit('click', { id: null, time: 1, price: 1, paneIndex: 0, point: { x: 1, y: 1 } });
     chart.emit('click', { id: null, time: 2, price: 2, paneIndex: 0, point: { x: 2, y: 2 }, viaDrag: true });
-    expect(modes[modes.length - 1]).toBe(false);          // panning handed back
+    expect(modes[modes.length - 1]).toBe(false); // panning handed back
 
     draw.setTool('rectangle');
     draw.destroy();
-    expect(modes[modes.length - 1]).toBe(false);          // never left armed
+    expect(modes[modes.length - 1]).toBe(false); // never left armed
   });
 
   it('places a two-anchor tool over two clicks and selects it', () => {
@@ -896,7 +1080,10 @@ describe('DrawingController', () => {
     const draw = new DrawingController(chart, { magnet: true });
     // The crosshair supplies the bar the magnet snaps against.
     chart.emit('crosshair:move', {
-      time: 1700000600, price: 103.4, paneIndex: 0, bar: { open: 100, high: 104, low: 99, close: 101 },
+      time: 1700000600,
+      price: 103.4,
+      paneIndex: 0,
+      bar: { open: 100, high: 104, low: 99, close: 101 },
     });
     draw.setTool('horizontal-line');
     chart.emit('click', { id: null, time: 1700000600, price: 103.4, paneIndex: 0, point: { x: 10, y: 10 } });
@@ -907,8 +1094,13 @@ describe('DrawingController', () => {
     const { chart } = makeChart();
     const draw = new DrawingController(chart);
     const d = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1000, price: 10 },
+        { time: 2000, price: 20 },
+      ],
     });
     chart.emit('drag', { id: `draw:${d.id}`, time: 1000, price: 10, paneIndex: 0 });
     chart.emit('drag', { id: `draw:${d.id}`, time: 1500, price: 15, paneIndex: 0 });
@@ -923,13 +1115,18 @@ describe('DrawingController', () => {
     const { chart } = makeChart();
     const draw = new DrawingController(chart);
     const d = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1000, price: 10 },
+        { time: 2000, price: 20 },
+      ],
     });
     chart.emit('drag', { id: `draw:${d.id}#1`, time: 3000, price: 33, paneIndex: 0 });
     chart.emit('drag:end', {});
     expect(draw.get(d.id)?.points).toEqual([
-      { time: 1000, price: 10 },   // untouched
+      { time: 1000, price: 10 }, // untouched
       { time: 3000, price: 33 },
     ]);
   });
@@ -938,8 +1135,14 @@ describe('DrawingController', () => {
     const { chart } = makeChart();
     const draw = new DrawingController(chart);
     const d = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: {}, locked: true,
-      points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      locked: true,
+      points: [
+        { time: 1000, price: 10 },
+        { time: 2000, price: 20 },
+      ],
     });
     chart.emit('drag', { id: `draw:${d.id}`, time: 5000, price: 50, paneIndex: 0 });
     expect(draw.get(d.id)?.points[0]).toEqual({ time: 1000, price: 10 });
@@ -949,8 +1152,13 @@ describe('DrawingController', () => {
     const { chart } = makeChart();
     const draw = new DrawingController(chart);
     const d = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: 1000, price: 10 }, { time: 2000, price: 20 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1000, price: 10 },
+        { time: 2000, price: 20 },
+      ],
     });
     for (let i = 1; i <= 5; i++) {
       chart.emit('drag', { id: `draw:${d.id}`, time: 1000 + i * 100, price: 10 + i, paneIndex: 0 });
@@ -987,7 +1195,15 @@ describe('DrawingController', () => {
   it('persists through the chart state and restores', () => {
     const { chart } = makeChart();
     const draw = new DrawingController(chart);
-    draw.add({ tool: 'rectangle', paneIndex: 0, style: { color: '#abc' }, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }] });
+    draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: { color: '#abc' },
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+    });
     const state = JSON.parse(JSON.stringify(chart.getState()));
     // The slot carries a versioned document, not a bare list.
     expect(state.drawings.version).toBe(2);
@@ -1042,12 +1258,22 @@ describe('DrawingLayer hit-testing', () => {
     timeScale: { indexToX: (i: number) => i },
     priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
     dataLayer: { timeToIndexFloat: (t: number) => t },
-    plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: W,
+    plotHeight: H,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
   } as never;
 
   const line = (id: string): Drawing => ({
-    id, tool: 'trend-line', paneIndex: 0, zIndex: 0,
-    points: [{ time: 100, price: 100 }, { time: 200, price: 200 }],
+    id,
+    tool: 'trend-line',
+    paneIndex: 0,
+    zIndex: 0,
+    points: [
+      { time: 100, price: 100 },
+      { time: 200, price: 200 },
+    ],
     style: {},
   });
 

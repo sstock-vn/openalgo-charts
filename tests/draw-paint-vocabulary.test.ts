@@ -13,23 +13,37 @@ import { darkTheme } from '../src/theme';
 import type { Bar, PrimitiveRenderContext } from '../src';
 import type { DrawContext, Drawing, DrawingPoint } from '../src/draw/types';
 
-beforeAll(() => { registerBuiltinDrawingTools(); });
+beforeAll(() => {
+  registerBuiltinDrawingTools();
+});
 
 /** A seeded random walk with volume, the way a traded stock moves. */
 function walk(count: number): Bar[] {
-  let s = 17, price = 100;
+  let s = 17,
+    price = 100;
   const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
   return Array.from({ length: count }, (_, i) => {
     const open = price;
     price = Math.max(1, open + (rnd() - 0.5) * 3);
-    return { time: i * 60, open, high: Math.max(open, price) + rnd(), low: Math.min(open, price) - rnd(), close: price, volume: 1000 + Math.round(rnd() * 500) };
+    return {
+      time: i * 60,
+      open,
+      high: Math.max(open, price) + rnd(),
+      low: Math.min(open, price) - rnd(),
+      close: price,
+      volume: 1000 + Math.round(rnd() * 500),
+    };
   });
 }
 const BARS = walk(80);
 
 function context(dpr: number): PrimitiveRenderContext {
   return {
-    plotWidth: 800, plotHeight: 400, dpr, theme: darkTheme, bars: () => BARS,
+    plotWidth: 800,
+    plotHeight: 400,
+    dpr,
+    theme: darkTheme,
+    bars: () => BARS,
     dataLayer: { timeToIndexFloat: (t: number) => t / 60 },
     timeScale: { indexToX: (i: number) => 20 + i * 9 },
     priceScale: { priceToY: (p: number) => 400 - (p - 80) * 10, format: (p: number) => p.toFixed(2) },
@@ -51,15 +65,23 @@ function paint(id: string, dpr: number): RecordingContext {
   const points: DrawingPoint[] = FAMILIES[id]!.map((i) => ({ time: BARS[i]!.time, price: BARS[i]!.close }));
   const tool = getDrawingTool(id);
   const drawing: Drawing = {
-    id: 'd', tool: id, paneIndex: 0, zIndex: 0, points,
+    id: 'd',
+    tool: id,
+    paneIndex: 0,
+    zIndex: 0,
+    points,
     style: { ...tool.defaultStyle, lineWidth: 1.5, lineStyle: 'dotted', showLabels: true, showStats: true },
     text: { value: '', bold: true },
   };
   const rec = new RecordingContext();
   tool.draw({
-    ctx: rec as unknown as CanvasRenderingContext2D, rc, drawing, selected: false,
+    ctx: rec as unknown as CanvasRenderingContext2D,
+    rc,
+    drawing,
+    selected: false,
     pts: points.map((p) => ({ x: rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(p.time)) * dpr, y: rc.priceScale.priceToY(p.price) * dpr })),
-    style: { color: '#4f8cff', ...drawing.style }, formatPrice: (p: number) => p.toFixed(2),
+    style: { color: '#4f8cff', ...drawing.style },
+    formatPrice: (p: number) => p.toFixed(2),
   } as DrawContext);
   return rec;
 }

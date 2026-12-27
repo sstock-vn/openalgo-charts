@@ -9,17 +9,25 @@
  * real thing rather than a stub of them.
  */
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import {
-  Chart, darkTheme, readChartSettings, registerIndicator, chartSettingsSchema,
-} from '@sstock/charts';
+import { Chart, darkTheme, readChartSettings, registerIndicator, chartSettingsSchema } from '@sstock/charts';
 import type { Bar, ContextMenuEvent, ContextMenuTarget, IndicatorDescriptor } from '@sstock/charts';
 import { DrawingController, registerBuiltinDrawingTools, DEFAULT_FIB, formatRatio, type FibLevel } from '@sstock/charts/draw';
 import { createOverlayStack, WidgetBus, WidgetStorage, type OverlayStack, type WidgetContext } from '../src/widget/context';
 import {
-  mountSettingsDialog, mountIndicatorPicker, mountIndicatorSettings, mountDrawingProperties, mountLevelEditor, mountTextEditor,
-  mountContextMenu, attachContextMenu, contextMenuEntries,
-  WIDGET_DIALOGS, DIALOG_CSS,
-  type MenuEntry, type MenuItem, type OrderRequest,
+  mountSettingsDialog,
+  mountIndicatorPicker,
+  mountIndicatorSettings,
+  mountDrawingProperties,
+  mountLevelEditor,
+  mountTextEditor,
+  mountContextMenu,
+  attachContextMenu,
+  contextMenuEntries,
+  WIDGET_DIALOGS,
+  DIALOG_CSS,
+  type MenuEntry,
+  type MenuItem,
+  type OrderRequest,
 } from '../src/widget/dialogs/index';
 // Each dialog's helpers, from the module that defines them.
 import { tabDefaults } from '../src/widget/dialogs/settings';
@@ -39,7 +47,10 @@ const BARS: Bar[] = Array.from({ length: 40 }, (_, i) => {
 });
 
 const TEST_MA: IndicatorDescriptor = {
-  id: 'test-ma', name: 'Test MA', category: 'Trend', placement: 'onchart',
+  id: 'test-ma',
+  name: 'Test MA',
+  category: 'Trend',
+  placement: 'onchart',
   inputs: [
     { key: 'period', type: 'number', label: 'Period', default: 14, min: 1, max: 500, step: 1 },
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
@@ -48,7 +59,10 @@ const TEST_MA: IndicatorDescriptor = {
   calc: (bars) => ({ ma: bars.map((b) => b.close) }),
 };
 const TEST_OSC: IndicatorDescriptor = {
-  id: 'test-osc', name: 'Test Oscillator', category: 'Momentum', placement: 'pane',
+  id: 'test-osc',
+  name: 'Test Oscillator',
+  category: 'Momentum',
+  placement: 'pane',
   inputs: [{ key: 'length', type: 'number', label: 'Length', default: 9 }],
   plots: [{ key: 'osc', title: 'Osc', type: 'histogram' }],
   calc: (bars) => ({ osc: bars.map((b) => b.close - b.open) }),
@@ -77,7 +91,13 @@ function makeRig(withSeries = true): Rig {
     pixelRatio: () => 1,
     shortcuts: false,
     timeNavigator: false,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(958, 660);
   if (withSeries) chart.addSeries('candlestick').setData(BARS);
@@ -85,12 +105,20 @@ function makeRig(withSeries = true): Rig {
   const stack = createOverlayStack(asEl(dom.root), doc);
   const toasts: string[] = [];
   const ctx: WidgetContext = {
-    chart, draw, root: asEl(dom.root), document: doc, theme: 'dark', chartTheme: darkTheme,
+    chart,
+    draw,
+    root: asEl(dom.root),
+    document: doc,
+    theme: 'dark',
+    chartTheme: darkTheme,
     keymap: {} as WidgetContext['keymap'],
     bus: new WidgetBus(),
     storage: new WidgetStorage('test', null),
     locale: undefined,
-    toast: (message, kind) => { toasts.push(`${kind ?? 'info'}:${message}`); return { node: doc.createElement('div'), dismiss: () => {} }; },
+    toast: (message, kind) => {
+      toasts.push(`${kind ?? 'info'}:${message}`);
+      return { node: doc.createElement('div'), dismiss: () => {} };
+    },
     openOverlay: (el, opts) => stack.open(el, opts),
     status: () => {},
     tips: { attach() {}, refreshLabel() {}, show() {}, hide() {}, target: () => null, destroy() {} },
@@ -100,7 +128,13 @@ function makeRig(withSeries = true): Rig {
   };
   const layer = (): FakeElement => stack.layer as unknown as FakeElement;
   const rig: Rig = {
-    ctx, dom, chart, draw, toasts, stack, layer,
+    ctx,
+    dom,
+    chart,
+    draw,
+    toasts,
+    stack,
+    layer,
     q: (sel) => layer().querySelector(sel),
     qa: (sel) => layer().querySelectorAll(sel),
   };
@@ -114,24 +148,45 @@ function escape(rig: Rig): void {
   active.fire('keydown', { key: 'Escape' });
 }
 
-const line = (draw: DrawingController, extra: Record<string, unknown> = {}) => draw.add({
-  tool: 'trend-line', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 100 }, { time: T0 + 1200, price: 104 }],
-  ...extra,
-});
-const rect = (draw: DrawingController) => draw.add({
-  tool: 'rectangle', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 98 }, { time: T0 + 1800, price: 103 }],
-});
-const fib = (draw: DrawingController) => draw.add({
-  tool: 'fib-retracement', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 96 }, { time: T0 + 1800, price: 104 }],
-});
-const text = (draw: DrawingController, value = 'Hello') => draw.add({
-  tool: 'text', paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 100 }],
-  text: { value },
-});
+const line = (draw: DrawingController, extra: Record<string, unknown> = {}) =>
+  draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: T0 + 600, price: 100 },
+      { time: T0 + 1200, price: 104 },
+    ],
+    ...extra,
+  });
+const rect = (draw: DrawingController) =>
+  draw.add({
+    tool: 'rectangle',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: T0 + 600, price: 98 },
+      { time: T0 + 1800, price: 103 },
+    ],
+  });
+const fib = (draw: DrawingController) =>
+  draw.add({
+    tool: 'fib-retracement',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: T0 + 600, price: 96 },
+      { time: T0 + 1800, price: 104 },
+    ],
+  });
+const text = (draw: DrawingController, value = 'Hello') =>
+  draw.add({
+    tool: 'text',
+    paneIndex: 0,
+    style: {},
+    points: [{ time: T0 + 600, price: 100 }],
+    text: { value },
+  });
 
 beforeAll(() => {
   registerBuiltinDrawingTools();
@@ -140,7 +195,10 @@ beforeAll(() => {
 });
 
 afterEach(() => {
-  for (const r of rigs.splice(0)) { r.stack.destroy(); r.chart.destroy(); }
+  for (const r of rigs.splice(0)) {
+    r.stack.destroy();
+    r.chart.destroy();
+  }
 });
 
 // ── registration and stylesheet ───────────────────────────────────────────
@@ -148,9 +206,17 @@ afterEach(() => {
 describe('the dialog tier as the shell sees it', () => {
   it('registers every mount under the names the shell knows', () => {
     expect(registeredWidgetDialogs().sort()).toEqual(Object.keys(WIDGET_DIALOGS).sort());
-    expect(Object.keys(WIDGET_DIALOGS).sort()).toEqual(
-      ['alertEditor', 'alerts', 'contextMenu', 'drawingProperties', 'indicatorPicker', 'indicatorSettings', 'levelEditor', 'settings', 'textEditor'],
-    );
+    expect(Object.keys(WIDGET_DIALOGS).sort()).toEqual([
+      'alertEditor',
+      'alerts',
+      'contextMenu',
+      'drawingProperties',
+      'indicatorPicker',
+      'indicatorSettings',
+      'levelEditor',
+      'settings',
+      'textEditor',
+    ]);
   });
 
   it('styles only through tokens, under the widget scope, with no icon fonts or em dashes', () => {
@@ -205,7 +271,7 @@ describe('mountSettingsDialog', () => {
     expect(rig.stack.size()).toBe(0);
   });
 
-  it('restores a tab to the widget\'s own starting values where they differ from the engine\'s', () => {
+  it("restores a tab to the widget's own starting values where they differ from the engine's", () => {
     // The widget drags time alone; restoring the Axes tab to the engine's
     // time and price would switch the pane to manual scaling on the next drag.
     const rig = makeRig();
@@ -241,7 +307,7 @@ describe('mountSettingsDialog', () => {
     expect(rig.chart.gridOptions().vertLines).toBe(false);
     // Something the user did outside the dialog while it was open.
     rig.chart.setGridOptions({ horzLines: false });
-    (rig.qa('.oac-dialog__actions button')[0]).click();
+    rig.qa('.oac-dialog__actions button')[0].click();
     expect(rig.chart.gridOptions().vertLines).toBe(before['canvas.grid.vertLines']);
     expect(rig.chart.gridOptions().horzLines).toBe(false);
     expect(rig.stack.size()).toBe(0);
@@ -254,7 +320,7 @@ describe('mountSettingsDialog', () => {
     const vert = rig.q('#oac-cset-canvas-grid-vertLines') as FakeElement;
     vert.checked = false;
     vert.fire('change');
-    (rig.qa('.oac-dialog__actions button')[1]).click();
+    rig.qa('.oac-dialog__actions button')[1].click();
     expect(rig.chart.gridOptions().vertLines).toBe(false);
     expect(closes).toEqual([true]);
 
@@ -277,14 +343,15 @@ describe('mountSettingsDialog', () => {
     const tab = chartSettingsSchema(rig.chart).find((t) => t.id === 'appearance');
     expect(tab).toBeDefined();
     expect(rig.chart.gridOptions().spacing).toBe(tabDefaults(tab as NonNullable<typeof tab>)['canvas.grid.spacing']);
-    (rig.qa('.oac-dialog__actions button')[0]).click();
+    rig.qa('.oac-dialog__actions button')[0].click();
     expect(rig.chart.gridOptions().spacing).toBe(120);
   });
 
   it('greys a control the host says has nothing behind it, with the reason on it', () => {
     const rig = makeRig();
     mountSettingsDialog(rig.ctx, undefined, {
-      tab: 'trading', unavailable: (key) => (key === 'trading.longColor' ? 'no long position on the chart' : null),
+      tab: 'trading',
+      unavailable: (key) => (key === 'trading.longColor' ? 'no long position on the chart' : null),
     });
     const long = rig.q('#oac-cset-trading-longColor') as FakeElement;
     expect(long.disabled).toBe(true);
@@ -310,7 +377,7 @@ describe('mountIndicatorPicker', () => {
     const second = rig.chart.addIndicator('test-ma');
     const handle = mountIndicatorPicker(rig.ctx);
     const find = rig.q('.oac-pick__find') as FakeElement;
-    expect(rig.q('.oac-dialog__body')?.children.map(child => child.className)).toEqual([
+    expect(rig.q('.oac-dialog__body')?.children.map((child) => child.className)).toEqual([
       'oac-pick__findwrap',
       'oac-head oac-pick__running-head',
       'oac-pick__running',
@@ -318,13 +385,13 @@ describe('mountIndicatorPicker', () => {
     ]);
     expect(rig.dom.doc.activeElement).toBe(find);
     const running = rig.qa('.oac-pick__running-row');
-    expect(running.map(row => row.dataset.instanceId)).toEqual([first.id, second.id]);
+    expect(running.map((row) => row.dataset.instanceId)).toEqual([first.id, second.id]);
     find.value = 'no such study';
     find.fire('input');
     expect(rig.qa('.oac-pick__running-row').length).toBe(2);
     (running[1].querySelector('.oac-pick__remove') as FakeElement).click();
-    expect(rig.chart.indicators().map(inst => inst.id)).toEqual([first.id]);
-    expect(rig.qa('.oac-pick__running-row').map(row => row.dataset.instanceId)).toEqual([first.id]);
+    expect(rig.chart.indicators().map((inst) => inst.id)).toEqual([first.id]);
+    expect(rig.qa('.oac-pick__running-row').map((row) => row.dataset.instanceId)).toEqual([first.id]);
     expect(rig.dom.doc.activeElement).toBe(find);
     rig.chart.removeIndicator(first.id);
     expect(rig.q('.oac-pick__running-empty')?.textContent).toBe('No running studies');
@@ -337,7 +404,7 @@ describe('mountIndicatorPicker', () => {
     const pinned = rig.chart.addIndicator('test-ma', {}, { policy: { removable: false } });
     const handle = mountIndicatorPicker(rig.ctx);
     const running = rig.qa('.oac-pick__running-row');
-    expect(running.map(row => row.dataset.instanceId)).toEqual([shown.id, pinned.id]);
+    expect(running.map((row) => row.dataset.instanceId)).toEqual([shown.id, pinned.id]);
     const remove = running[1].querySelector('.oac-pick__remove') as FakeElement;
     expect(remove.disabled).toBe(true);
     remove.click();
@@ -391,7 +458,7 @@ describe('mountIndicatorPicker', () => {
     const panel = rig.q('.oac-pick') as FakeElement;
     expect(panel.classList.contains('oac-pop')).toBe(true);
     expect(panel.style.left).toBe('300px');
-    (rig.qa('.oac-pick__row')[0]).click();
+    rig.qa('.oac-pick__row')[0].click();
     expect(rig.stack.size()).toBe(0);
     expect(rig.chart.indicators().length).toBe(1);
   });
@@ -400,7 +467,10 @@ describe('mountIndicatorPicker', () => {
     const list = filterIndicators([TEST_OSC, TEST_MA], '');
     expect(list.map((d) => d.id)).toEqual(['test-ma', 'test-osc']);
     expect(filterIndicators([TEST_OSC, TEST_MA], 'trend').map((d) => d.id)).toEqual(['test-ma']);
-    expect(groupIndicators(list).map(([c, items]) => [c, items.length])).toEqual([['Momentum', 1], ['Trend', 1]]);
+    expect(groupIndicators(list).map(([c, items]) => [c, items.length])).toEqual([
+      ['Momentum', 1],
+      ['Trend', 1],
+    ]);
     expect(groupIndicators([{ ...TEST_MA, category: undefined }])[0][0]).toBe('Other');
   });
 });
@@ -422,14 +492,19 @@ describe('mountIndicatorSettings', () => {
     const source = rig.q(`#oac-ind-${inst.id}-source`) as FakeElement;
     expect(source.tagName).toBe('SELECT');
     expect(source.querySelectorAll('option').map((o) => o.value)).toContain('hlc3');
-    (rig.qa('[role="tab"]')[1]).click();
+    rig.qa('[role="tab"]')[1].click();
     const color = rig.q(`#oac-ind-${inst.id}-ma-color`) as FakeElement;
     expect(color.value).toBe('#4f8cff');
     color.value = '#ff0000';
     color.fire('change');
     expect(inst.settings()['ma:color']).toBe('#ff0000');
     // Through to the series the pane paints, not only the settings bag.
-    expect(rig.chart.panes()[0].series().some((s) => s.style.color === '#ff0000')).toBe(true);
+    expect(
+      rig.chart
+        .panes()[0]
+        .series()
+        .some((s) => s.style.color === '#ff0000'),
+    ).toBe(true);
   });
 
   it('reports a write the host refused after locking the study, counts nothing, and still closes on Cancel', () => {
@@ -437,8 +512,13 @@ describe('mountIndicatorSettings', () => {
     const inst = rig.chart.addIndicator('test-ma', { period: 30 });
     const changed: string[] = [];
     let closed: boolean | null = null;
-    mountIndicatorSettings(rig.ctx, undefined, { instanceId: inst.id,
-      onChange: (study) => changed.push(study.id), onClose: (ok) => { closed = ok; } });
+    mountIndicatorSettings(rig.ctx, undefined, {
+      instanceId: inst.id,
+      onChange: (study) => changed.push(study.id),
+      onClose: (ok) => {
+        closed = ok;
+      },
+    });
     const period = rig.q(`#oac-ind-${inst.id}-period`) as FakeElement;
     period.value = '5';
     period.fire('change');
@@ -453,11 +533,11 @@ describe('mountIndicatorSettings', () => {
     // The field shows what the study holds, not the refused value.
     expect((rig.q(`#oac-ind-${inst.id}-period`) as FakeElement).value).toBe('5');
     // Cancel cannot put the earlier edit back through the lock: it says so and closes.
-    (rig.qa('.oac-dialog__actions button')[0]).click();
+    rig.qa('.oac-dialog__actions button')[0].click();
     expect(closed).toBe(false);
     expect(rig.stack.size()).toBe(0);
     expect(inst.settings().period).toBe(5);
-    expect(rig.toasts.filter(text => text === 'error:Test MA settings are protected')).toHaveLength(2);
+    expect(rig.toasts.filter((text) => text === 'error:Test MA settings are protected')).toHaveLength(2);
   });
 
   it('Cancel puts back the touched keys, Defaults restores the tab, OK keeps', () => {
@@ -470,7 +550,7 @@ describe('mountIndicatorSettings', () => {
     expect(inst.settings().period).toBe(5);
     (rig.q('.oac-dialog__lead button') as FakeElement).click();
     expect(inst.settings().period).toBe(14);
-    (rig.qa('.oac-dialog__actions button')[0]).click();
+    rig.qa('.oac-dialog__actions button')[0].click();
     expect(inst.settings().period).toBe(30);
     expect(rig.stack.size()).toBe(0);
 
@@ -478,7 +558,7 @@ describe('mountIndicatorSettings', () => {
     const p2 = rig.q(`#oac-ind-${inst.id}-period`) as FakeElement;
     p2.value = '7';
     p2.fire('change');
-    (rig.qa('.oac-dialog__actions button')[1]).click();
+    rig.qa('.oac-dialog__actions button')[1].click();
     expect(inst.settings().period).toBe(7);
   });
 
@@ -531,7 +611,12 @@ describe('mountDrawingProperties', () => {
     const a = line(rig.draw);
     const b = rect(rig.draw);
     let closed = 0;
-    mountDrawingProperties(rig.ctx, undefined, { ids: [a.id], onClose: () => { closed++; } });
+    mountDrawingProperties(rig.ctx, undefined, {
+      ids: [a.id],
+      onClose: () => {
+        closed++;
+      },
+    });
     expect(rig.draw.selection()).toEqual([a.id]);
     const act = (name: string): FakeElement => rig.q(`[data-act="${name}"]`) as FakeElement;
     act('lock').click();
@@ -570,7 +655,9 @@ describe('mountDrawingProperties', () => {
     expect(shared).toContain('style.color');
     expect(shared).not.toContain('style.fillColor');
     // The size, font, bold and italic share the text colour's row (H6.6).
-    expect(rig.qa('.oac-row').map((r) => r.dataset.key)).toEqual(shared.filter((p) => !['text.fontSize', 'text.fontFamily', 'text.bold', 'text.italic'].includes(p)));
+    expect(rig.qa('.oac-row').map((r) => r.dataset.key)).toEqual(
+      shared.filter((p) => !['text.fontSize', 'text.fontFamily', 'text.bold', 'text.italic'].includes(p)),
+    );
     const width = rig.q('#oac-props-style-lineWidth') as FakeElement;
     width.value = '3';
     width.fire('change');
@@ -687,7 +774,7 @@ describe('mountLevelEditor', () => {
     foot.querySelectorAll('button')[0].click();
     expect(levels().length).toBe(DEFAULT_FIB.length + 1);
     expect(levels()[levels().length - 1].ratio).toBe(nextRatio(DEFAULT_FIB));
-    (rig.qa('.oac-levels__x')[0]).click();
+    rig.qa('.oac-levels__x')[0].click();
     expect(levels().length).toBe(DEFAULT_FIB.length);
     expect(levels()[0].ratio).toBe(DEFAULT_FIB[1].ratio);
     foot.querySelectorAll('button')[1].click();
@@ -828,8 +915,17 @@ const ids = (entries: MenuEntry[]): string[] => items(entries).map((i) => i.id ?
 function event(rig: Rig, target: ContextMenuTarget, extra: Partial<ContextMenuEvent> = {}): ContextMenuEvent {
   let prevented = 0;
   const e: ContextMenuEvent & { prevented(): number } = {
-    paneIndex: 0, point: { x: 200, y: 150 }, price: 101.25, time: T0 + 600, index: 10, target,
-    preventDefault: () => { prevented++; }, prevented: () => prevented, ...extra,
+    paneIndex: 0,
+    point: { x: 200, y: 150 },
+    price: 101.25,
+    time: T0 + 600,
+    index: 10,
+    target,
+    preventDefault: () => {
+      prevented++;
+    },
+    prevented: () => prevented,
+    ...extra,
   };
   void rig;
   return e;
@@ -842,9 +938,16 @@ describe('contextMenuEntries', () => {
     expect(ids(plain).some((i) => i.startsWith('order-'))).toBe(false);
     expect(ids(plain)).toEqual(['draw-paste', 'chart-fit', 'chart-reset', 'chart-indicators', 'chart-settings']);
     const orders: OrderRequest[] = [];
-    const traded = contextMenuEntries(rig.ctx, event(rig, { kind: 'series', id: null, seriesType: 'candlestick' }), { onOrder: (o) => orders.push(o) });
+    const traded = contextMenuEntries(rig.ctx, event(rig, { kind: 'series', id: null, seriesType: 'candlestick' }), {
+      onOrder: (o) => orders.push(o),
+    });
     expect(ids(traded).filter((i) => i.startsWith('order-'))).toEqual([
-      'order-buy-market', 'order-sell-market', 'order-buy-limit', 'order-sell-limit', 'order-buy-sl', 'order-sell-sl',
+      'order-buy-market',
+      'order-sell-market',
+      'order-buy-limit',
+      'order-sell-limit',
+      'order-buy-sl',
+      'order-sell-sl',
     ]);
     const limit = items(traded).find((i) => i.id === 'order-sell-limit') as MenuItem;
     expect(limit.label).toBe(`Sell limit at ${rig.chart.panes()[0].readoutScale().format(101.25)}`);
@@ -860,7 +963,9 @@ describe('contextMenuEntries', () => {
     // An oscillator in a pane of its own, reading around 50.
     rig.chart.addSeries('line', { paneIndex: 1 }).setData(BARS.map((bar) => ({ time: bar.time, value: 50 + (bar.close % 10) })));
     const orders: OrderRequest[] = [];
-    const study = contextMenuEntries(rig.ctx, event(rig, { kind: 'empty', id: null }, { paneIndex: 1, price: 58.75 }), { onOrder: (o) => orders.push(o) });
+    const study = contextMenuEntries(rig.ctx, event(rig, { kind: 'empty', id: null }, { paneIndex: 1, price: 58.75 }), {
+      onOrder: (o) => orders.push(o),
+    });
     expect(ids(study).filter((i) => i.startsWith('order-'))).toEqual(['order-buy-market', 'order-sell-market']);
     expect(items(study).some((i) => i.label.includes('58.75'))).toBe(false);
     (items(study).find((i) => i.id === 'order-buy-market') as MenuItem).run?.();
@@ -877,9 +982,23 @@ describe('contextMenuEntries', () => {
     const entries = contextMenuEntries(rig.ctx, event(rig, { kind: 'drawing', id: `draw:${a.id}#1` }));
     expect(rig.draw.selection()).toEqual([a.id]);
     expect(ids(entries)).toEqual([
-      'draw-props', 'draw-copy', 'draw-cut', 'draw-duplicate', 'draw-lock', 'draw-hide',
-      'draw-front', 'draw-back', 'draw-above', 'draw-behind', 'draw-delete',
-      'draw-paste', 'draw-clear', 'chart-fit', 'chart-reset', 'chart-indicators', 'chart-settings',
+      'draw-props',
+      'draw-copy',
+      'draw-cut',
+      'draw-duplicate',
+      'draw-lock',
+      'draw-hide',
+      'draw-front',
+      'draw-back',
+      'draw-above',
+      'draw-behind',
+      'draw-delete',
+      'draw-paste',
+      'draw-clear',
+      'chart-fit',
+      'chart-reset',
+      'chart-indicators',
+      'chart-settings',
     ]);
     const by = (id: string): MenuItem => items(entries).find((i) => i.id === id) as MenuItem;
     expect(by('draw-above').on).toBe(true);
@@ -905,7 +1024,9 @@ describe('contextMenuEntries', () => {
     const rig = makeRig();
     const a = line(rig.draw);
     rig.draw.update(a.id, { visible: false });
-    const hide = items(contextMenuEntries(rig.ctx, event(rig, { kind: 'drawing', id: `draw:${a.id}` }))).find((i) => i.id === 'draw-hide') as MenuItem;
+    const hide = items(contextMenuEntries(rig.ctx, event(rig, { kind: 'drawing', id: `draw:${a.id}` }))).find(
+      (i) => i.id === 'draw-hide',
+    ) as MenuItem;
     expect([hide.label, hide.on]).toEqual(['Hide', true]);
   });
 
@@ -929,7 +1050,11 @@ describe('contextMenuEntries', () => {
     const inst = rig.chart.addIndicator('test-ma');
     const entries = contextMenuEntries(rig.ctx, event(rig, { kind: 'indicator', id: `indicator:${inst.id}:ma`, instanceId: inst.id }));
     // Placement rows sit between these; removal stays the last of the study's rows.
-    expect(ids(entries).filter(id => ['ind-settings', 'ind-visible', 'ind-remove'].includes(id))).toEqual(['ind-settings', 'ind-visible', 'ind-remove']);
+    expect(ids(entries).filter((id) => ['ind-settings', 'ind-visible', 'ind-remove'].includes(id))).toEqual([
+      'ind-settings',
+      'ind-visible',
+      'ind-remove',
+    ]);
     const by = (id: string): MenuItem => items(entries).find((i) => i.id === id) as MenuItem;
     expect(by('ind-settings').label).toBe('Test MA settings...');
     by('ind-visible').run?.();
@@ -942,8 +1067,16 @@ describe('contextMenuEntries', () => {
     const rig = makeRig();
     const entries = contextMenuEntries(rig.ctx, event(rig, { kind: 'price-scale', id: null, side: 'right', scaleId: 'right' }));
     expect(ids(entries)).toEqual([
-      'axis-autofit', 'axis-price-only', 'axis-invert', 'axis-lock', 'axis-mode-linear', 'axis-mode-logarithmic', 'axis-mode-percentage',
-      'axis-mode-indexed-to-100', 'axis-move', 'axis-settings',
+      'axis-autofit',
+      'axis-price-only',
+      'axis-invert',
+      'axis-lock',
+      'axis-mode-linear',
+      'axis-mode-logarithmic',
+      'axis-mode-percentage',
+      'axis-mode-indexed-to-100',
+      'axis-move',
+      'axis-settings',
     ]);
     const by = (id: string): MenuItem => items(entries).find((i) => i.id === id) as MenuItem;
     expect(by('axis-autofit').on).toBe(true);
@@ -973,24 +1106,27 @@ describe('contextMenuEntries', () => {
     series.setData(BARS);
     const scale = series.priceScale();
     rig.chart.setPriceAxisPlacement(0, 'overlay:menu', 'right');
-    const entries = () => items(contextMenuEntries(rig.ctx, event(rig,
-      { kind: 'price-scale', id: null, side: 'right', scaleId: 'overlay:menu' })));
-    const by = (id: string) => entries().find(item => item.id === id)!;
+    const entries = () => items(contextMenuEntries(rig.ctx, event(rig, { kind: 'price-scale', id: null, side: 'right', scaleId: 'overlay:menu' })));
+    const by = (id: string) => entries().find((item) => item.id === id)!;
     expect(by('axis-move').disabled).toBe(false);
     by('axis-move').run?.();
     expect(rig.chart.priceAxisPlacement(0, 'overlay:menu')).toEqual({ side: 'left', order: 1 });
     expect(series.priceScale()).toBe(scale);
     expect(by('axis-move').label).toBe('Move the scale to the right');
     by('axis-closer').run?.();
-    expect(rig.chart.priceAxisLayout().filter(column => column.side === 'left').map(column => column.scaleId))
-      .toEqual(['overlay:menu', 'left']);
+    expect(
+      rig.chart
+        .priceAxisLayout()
+        .filter((column) => column.side === 'left')
+        .map((column) => column.scaleId),
+    ).toEqual(['overlay:menu', 'left']);
     expect(by('axis-closer').disabled).toBe(true);
     by('axis-mode-logarithmic').run?.();
     expect(scale.options.mode).toBe('logarithmic');
     expect(rig.chart.panes()[0].scaleFor('left').options.mode).toBe('linear');
   });
 
-  it('appends a host\'s own rows after everything else', () => {
+  it("appends a host's own rows after everything else", () => {
     const rig = makeRig();
     const entries = contextMenuEntries(rig.ctx, event(rig, { kind: 'empty', id: null }), { items: () => [{ id: 'host-x', label: 'Alert here' }] });
     expect(ids(entries)[ids(entries).length - 1]).toBe('host-x');
@@ -1020,7 +1156,9 @@ describe('mountContextMenu', () => {
       row('draw-hide').click();
       expect(rig.draw.get(a.id)?.visible).toBe(false);
       expect(rig.stack.size()).toBe(0);
-    } finally { vi.unstubAllGlobals(); }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('keeps the axis menu up while a switch is flipped, repainting its state in place', () => {
@@ -1080,19 +1218,40 @@ describe('mountContextMenu', () => {
     WIDGET_DIALOGS.contextMenu(rig.ctx, asEl(btn));
     const menu = rig.q('.oac-ctx') as FakeElement;
     expect(menu.style.left).toBe('500px');
-    expect(menu.querySelectorAll('[data-act]').map((r) => r.dataset.act)).toEqual(['draw-paste', 'chart-fit', 'chart-reset', 'chart-indicators', 'chart-settings']);
+    expect(menu.querySelectorAll('[data-act]').map((r) => r.dataset.act)).toEqual([
+      'draw-paste',
+      'chart-fit',
+      'chart-reset',
+      'chart-indicators',
+      'chart-settings',
+    ]);
   });
 });
 
 describe('context menu arrange hook and submenus', () => {
   const host = (ran: string[]): MenuItem => ({
-    id: 'host-more', label: 'More', submenu: [
-      { id: 'sub-a', label: 'First', run: () => { ran.push('a'); } },
+    id: 'host-more',
+    label: 'More',
+    submenu: [
+      {
+        id: 'sub-a',
+        label: 'First',
+        run: () => {
+          ran.push('a');
+        },
+      },
       { kind: 'separator' },
-      { id: 'sub-b', label: 'Second', run: () => { ran.push('b'); } },
+      {
+        id: 'sub-b',
+        label: 'Second',
+        run: () => {
+          ran.push('b');
+        },
+      },
     ],
   });
-  const ids = (entries: readonly MenuEntry[]): string[] => entries.flatMap((e) => (e.kind === undefined || e.kind === 'item') && e.id !== undefined ? [e.id] : []);
+  const ids = (entries: readonly MenuEntry[]): string[] =>
+    entries.flatMap((e) => ((e.kind === undefined || e.kind === 'item') && e.id !== undefined ? [e.id] : []));
 
   it('arrange reorders and filters the built rows and the host rows, on every target', () => {
     const rig = makeRig();
@@ -1113,7 +1272,15 @@ describe('context menu arrange hook and submenus', () => {
     const rig = makeRig();
     const e = event(rig, { kind: 'empty', id: null });
     const plain = ids(contextMenuEntries(rig.ctx, e));
-    expect(ids(contextMenuEntries(rig.ctx, e, { arrange: () => { throw new Error('boom'); } }))).toEqual(plain);
+    expect(
+      ids(
+        contextMenuEntries(rig.ctx, e, {
+          arrange: () => {
+            throw new Error('boom');
+          },
+        }),
+      ),
+    ).toEqual(plain);
     expect(ids(contextMenuEntries(rig.ctx, e, { arrange: () => undefined as unknown as MenuEntry[] }))).toEqual(plain);
   });
 
@@ -1180,35 +1347,57 @@ describe('nested color overlay lifecycle', () => {
     (rig.q('.oac-color__trigger') as FakeElement).click();
     expect(rig.stack.size()).toBe(2);
     escape(rig);
-    expect(rig.stack.size()).toBe(1); expect(panel.isOpen()).toBe(true);
+    expect(rig.stack.size()).toBe(1);
+    expect(panel.isOpen()).toBe(true);
     (rig.q('.oac-color__trigger') as FakeElement).click();
     (rig.q('[data-tab="price"]') as FakeElement).click();
     expect(rig.stack.size()).toBe(1);
     (rig.q('.oac-color__trigger') as FakeElement).click();
-    panel.close(); expect(rig.stack.size()).toBe(0);
+    panel.close();
+    expect(rig.stack.size()).toBe(0);
   });
   it('disposes indicator settings color overlays with their parent', () => {
-    const rig = makeRig(); const study = rig.chart.addIndicator('test-ma');
+    const rig = makeRig();
+    const study = rig.chart.addIndicator('test-ma');
     const panel = mountIndicatorSettings(rig.ctx, undefined, { instanceId: study.id, tab: 'style' });
     (rig.q('.oac-color__trigger') as FakeElement).click();
     expect(rig.stack.size()).toBe(2);
-    panel.close(); expect(rig.stack.size()).toBe(0);
+    panel.close();
+    expect(rig.stack.size()).toBe(0);
   });
   it('disposes drawing properties color overlays on selection replacement and parent dismissal', () => {
-    const rig = makeRig(); const first = rect(rig.draw); const second = line(rig.draw);
-    rig.draw.select(first.id); const panel = mountDrawingProperties(rig.ctx);
-    (rig.q('.oac-color__trigger') as FakeElement).click(); expect(rig.stack.size()).toBe(2);
-    rig.draw.select(second.id); expect(rig.stack.size()).toBe(1);
+    const rig = makeRig();
+    const first = rect(rig.draw);
+    const second = line(rig.draw);
+    rig.draw.select(first.id);
+    const panel = mountDrawingProperties(rig.ctx);
     (rig.q('.oac-color__trigger') as FakeElement).click();
-    panel.close(); expect(rig.stack.size()).toBe(0);
+    expect(rig.stack.size()).toBe(2);
+    rig.draw.select(second.id);
+    expect(rig.stack.size()).toBe(1);
+    (rig.q('.oac-color__trigger') as FakeElement).click();
+    panel.close();
+    expect(rig.stack.size()).toBe(0);
   });
   it('keeps level colors in the shared stack and disposes them on close', () => {
     const rig = makeRig();
-    const drawing = rig.draw.add({ tool: 'fib-retracement', paneIndex: 0, style: {}, points: [{ time: T0, price: 90 }, { time: T0 + 60, price: 110 }] });
+    const drawing = rig.draw.add({
+      tool: 'fib-retracement',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: T0, price: 90 },
+        { time: T0 + 60, price: 110 },
+      ],
+    });
     const panel = mountLevelEditor(rig.ctx, undefined, { ids: [drawing.id] });
-    (rig.q('.oac-color__trigger') as FakeElement).click(); expect(rig.stack.size()).toBe(2);
-    escape(rig); expect(panel.isOpen()).toBe(true); expect(rig.stack.size()).toBe(1);
     (rig.q('.oac-color__trigger') as FakeElement).click();
-    panel.close(); expect(rig.stack.size()).toBe(0);
+    expect(rig.stack.size()).toBe(2);
+    escape(rig);
+    expect(panel.isOpen()).toBe(true);
+    expect(rig.stack.size()).toBe(1);
+    (rig.q('.oac-color__trigger') as FakeElement).click();
+    panel.close();
+    expect(rig.stack.size()).toBe(0);
   });
 });

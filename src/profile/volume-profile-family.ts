@@ -83,10 +83,7 @@ interface Acc {
  * repaired rather than refused: a `tickSize` not above 0 falls back to the
  * default, and `valueAreaPercent` is clamped to 0..1.
  */
-export function computeVolumeProfileSessions(
-  bars: readonly Bar[],
-  options: Partial<VolumeProfileFamilyOptions> = {},
-): VolumeProfileFamilyResult {
+export function computeVolumeProfileSessions(bars: readonly Bar[], options: Partial<VolumeProfileFamilyOptions> = {}): VolumeProfileFamilyResult {
   const o: VolumeProfileFamilyOptions = { ...DEFAULT_VOLUME_PROFILE_FAMILY_OPTIONS, ...options };
   const tick = o.tickSize > 0 ? o.tickSize : DEFAULT_VOLUME_PROFILE_FAMILY_OPTIONS.tickSize;
   const vaPct = Math.min(1, Math.max(0, o.valueAreaPercent));
@@ -97,7 +94,11 @@ export function computeVolumeProfileSessions(
   for (const b of bars) {
     const k = sessionKey(b.time, o.session, zone);
     let g = groups.get(k);
-    if (g === undefined) { g = []; groups.set(k, g); order.push(k); }
+    if (g === undefined) {
+      g = [];
+      groups.set(k, g);
+      order.push(k);
+    }
     g.push(b);
   }
 
@@ -125,7 +126,10 @@ export function computeVolumeProfileSessions(
       const sellShare = barSell / n;
       for (const price of buckets) {
         let a = map.get(price);
-        if (a === undefined) { a = { volume: 0, buy: 0, sell: 0 }; map.set(price, a); }
+        if (a === undefined) {
+          a = { volume: 0, buy: 0, sell: 0 };
+          map.set(price, a);
+        }
         a.volume += vShare;
         a.buy += buyShare;
         a.sell += sellShare;
@@ -141,7 +145,10 @@ export function computeVolumeProfileSessions(
     // POC + value area by volume, against the session's traded volume.
     // Neither levels nor the session's bars are empty, so the indices
     // `valueArea` hands back are rows of `levels`.
-    const va = valueArea(levels.map((l) => l.volume), totalVolume * vaPct);
+    const va = valueArea(
+      levels.map((l) => l.volume),
+      totalVolume * vaPct,
+    );
     sessions.push({
       startTime: g[0]!.time,
       endTime: g[g.length - 1]!.time,

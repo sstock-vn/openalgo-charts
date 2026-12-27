@@ -29,11 +29,7 @@ export interface VolumeProfileOptions {
  * leaves out rows without volume at its edges; above 1 it takes every row.
  * A profile without any volume has the point of control alone as its area.
  */
-export function computeVolumeProfile(
-  bars: readonly Bar[],
-  tickSize: number,
-  valueAreaPercent = 0.7,
-): VolumeProfileResult {
+export function computeVolumeProfile(bars: readonly Bar[], tickSize: number, valueAreaPercent = 0.7): VolumeProfileResult {
   const vol = new Map<number, number>();
   for (const bar of bars) {
     const buckets = priceBuckets(bar.low, bar.high, tickSize);
@@ -50,7 +46,10 @@ export function computeVolumeProfile(
 
   const total = buckets.reduce((s, b) => s + b.volume, 0);
   // `valueArea` hands back indices into `buckets`, which is not empty.
-  const va = valueArea(buckets.map((b) => b.volume), total * valueAreaPercent);
+  const va = valueArea(
+    buckets.map((b) => b.volume),
+    total * valueAreaPercent,
+  );
   return {
     buckets,
     poc: buckets[va.poc]!.price,

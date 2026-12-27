@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  rollingMedian, rollingMode, rollingVariance, rollingRange, percentileLinear,
-  rankCorrelation, centerOfGravity, runningMin, runningMax,
-  crossesAbove, crossesBelow, crosses, rising, falling, sma,
+  rollingMedian,
+  rollingMode,
+  rollingVariance,
+  rollingRange,
+  percentileLinear,
+  rankCorrelation,
+  centerOfGravity,
+  runningMin,
+  runningMax,
+  crossesAbove,
+  crossesBelow,
+  crosses,
+  rising,
+  falling,
+  sma,
 } from '../src/indicators/index';
 import type { NumericalWindowOptions } from '../src/indicators/index';
 
@@ -40,9 +52,12 @@ describe('rolling numerical statistics', () => {
   });
 
   it.each([
-    [1e154, -1e154, 0], [1e154, 0, -1e154],
-    [-1e154, 1e154, 0], [-1e154, 0, 1e154],
-    [0, 1e154, -1e154], [0, -1e154, 1e154],
+    [1e154, -1e154, 0],
+    [1e154, 0, -1e154],
+    [-1e154, 1e154, 0],
+    [-1e154, 0, 1e154],
+    [0, 1e154, -1e154],
+    [0, -1e154, 1e154],
   ])('keeps representable variance finite for [%s, %s, %s]', (...values) => {
     expect(rollingVariance(values, 3)[2] / 1e308).toBeCloseTo(2 / 3, 14);
     expect(rollingVariance(values, 3, { sample: true })[2] / 1e308).toBeCloseTo(1, 14);
@@ -54,7 +69,11 @@ describe('rolling numerical statistics', () => {
   });
 
   it('returns positive overflow for extreme spreads while retaining zero for large constants', () => {
-    for (const values of [[1e308, -1e308], [-1e308, 1e308], [1e308, 1e308, -1e308]]) {
+    for (const values of [
+      [1e308, -1e308],
+      [-1e308, 1e308],
+      [1e308, 1e308, -1e308],
+    ]) {
       expect(rollingVariance(values, values.length)[values.length - 1]).toBe(Infinity);
       expect(rollingVariance(values, values.length, { sample: true })[values.length - 1]).toBe(Infinity);
     }
@@ -97,8 +116,12 @@ describe('rolling numerical statistics', () => {
   });
 
   it.each([
-    [1, -3, 2], [1, 2, -3], [-3, 1, 2],
-    [-3, 2, 1], [2, 1, -3], [2, -3, 1],
+    [1, -3, 2],
+    [1, 2, -3],
+    [-3, 1, 2],
+    [-3, 2, 1],
+    [2, 1, -3],
+    [2, -3, 1],
   ])('treats an exactly zero ordinary sum as missing for [%s, %s, %s]', (...values) => {
     expect(centerOfGravity(values, 3)[2]).toBeNaN();
   });
@@ -127,7 +150,11 @@ describe('rolling numerical statistics', () => {
     { name: 'mode', run: rollingMode, expected: [NaN, NaN, NaN, 1, 3, 3, 3] },
     { name: 'variance', run: rollingVariance, expected: [NaN, NaN, NaN, 1, 0, 0, 4] },
     { name: 'range', run: rollingRange, expected: [NaN, NaN, NaN, 2, 0, 0, 4] },
-    { name: 'percentile', run: (values: readonly number[], period: number, options?: NumericalWindowOptions) => percentileLinear(values, period, 25, options), expected: [NaN, NaN, NaN, 1.5, 3, 3, 4] },
+    {
+      name: 'percentile',
+      run: (values: readonly number[], period: number, options?: NumericalWindowOptions) => percentileLinear(values, period, 25, options),
+      expected: [NaN, NaN, NaN, 1.5, 3, 3, 4],
+    },
     { name: 'rank', run: rankCorrelation, expected: [NaN, NaN, NaN, 100, NaN, NaN, 100] },
     { name: 'gravity', run: centerOfGravity, expected: [NaN, NaN, NaN, -1.25, -1.5, -1.5, -1.3] },
   ];
@@ -219,8 +246,14 @@ describe('current value against prior observations', () => {
 
 describe('numerical input validation', () => {
   const withPeriod = [
-    rollingMedian, rollingMode, rollingVariance, rollingRange, rankCorrelation,
-    centerOfGravity, rising, falling,
+    rollingMedian,
+    rollingMode,
+    rollingVariance,
+    rollingRange,
+    rankCorrelation,
+    centerOfGravity,
+    rising,
+    falling,
     (values: readonly number[], period: number) => percentileLinear(values, period, 50),
   ];
 
@@ -254,7 +287,11 @@ describe('numerical input validation', () => {
   // object, so one mistake gets one error: the same class and the same words.
   it('rejects what the calc helpers reject, in the same words', () => {
     const message = (run: () => unknown): string => {
-      try { run(); } catch (e) { return `${(e as Error).constructor.name}: ${(e as Error).message}`; }
+      try {
+        run();
+      } catch (e) {
+        return `${(e as Error).constructor.name}: ${(e as Error).message}`;
+      }
       return 'no error';
     };
     const period = message(() => sma([], 0, {}));

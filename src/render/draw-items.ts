@@ -74,8 +74,15 @@ export interface SeriesDrawItems {
    * belongs to no column, and the columns in view stay what they are without it.
    */
   build(
-    layer: DataLayer, id: SeriesId, from: number, to: number, shift: number, timeScale: TimeScale,
-    scale: PriceMapper, lod: LodRequest | null, edges?: boolean,
+    layer: DataLayer,
+    id: SeriesId,
+    from: number,
+    to: number,
+    shift: number,
+    timeScale: TimeScale,
+    scale: PriceMapper,
+    lod: LodRequest | null,
+    edges?: boolean,
   ): DrawItem[];
 }
 
@@ -87,7 +94,8 @@ export function createSeriesDrawItems(): SeriesDrawItems {
   const items: DrawItem[] = [];
   /** Item objects, reused: the first `count` of them are this frame's. */
   const pool: PooledItem[] = [];
-  let count = 0, first = -1;
+  let count = 0,
+    first = -1;
   let mapper: PriceMapper | null = null;
   const push = (x: number, bar: Bar): void => {
     const n = count++;

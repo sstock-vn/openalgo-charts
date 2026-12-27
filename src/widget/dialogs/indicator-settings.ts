@@ -16,13 +16,29 @@
 import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
 import { getIndicator, indicatorDefaults, indicatorStyleInputs } from '@sstock/charts';
-import type { Chart, IndicatorApi, IndicatorBarSource, IndicatorDescriptor, IndicatorInput, IndicatorSettings, IndicatorStudySource } from '@sstock/charts';
+import type {
+  Chart,
+  IndicatorApi,
+  IndicatorBarSource,
+  IndicatorDescriptor,
+  IndicatorInput,
+  IndicatorSettings,
+  IndicatorStudySource,
+} from '@sstock/charts';
 import type { WidgetContext } from '../context';
 import { mountIndicatorInputControls, type IndicatorInputControlsHandle } from '../indicator-input-controls';
 import { studyNames } from '../objects-panel';
 import {
-  button, controlsFromInputs, declinedPanel as declined, dialogFrame, el, openPanel, renderForm, tabList,
-  type FormHandle, type PanelHandle,
+  button,
+  controlsFromInputs,
+  declinedPanel as declined,
+  dialogFrame,
+  el,
+  openPanel,
+  renderForm,
+  tabList,
+  type FormHandle,
+  type PanelHandle,
 } from '../form';
 
 export type IndicatorSettingsTab = 'inputs' | 'style';
@@ -50,13 +66,12 @@ function studySource(value: unknown): value is IndicatorStudySource {
   return source.kind === 'indicator' && typeof source.instanceId === 'string' && typeof source.plotKey === 'string';
 }
 
-const detached = (settings: Readonly<IndicatorSettings>): IndicatorSettings => Object.fromEntries(
-  Object.entries(settings).map(([key, value]) => [key, studySource(value) ? { ...value } : value]),
-);
+const detached = (settings: Readonly<IndicatorSettings>): IndicatorSettings =>
+  Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, studySource(value) ? { ...value } : value]));
 
 /** The defaults of a list of inputs, as a settings patch. */
 function inputDefaults(inputs: readonly IndicatorInput[]): IndicatorSettings {
-  const out: IndicatorSettings = Object.fromEntries(inputs.map(input => [input.key, input.default]));
+  const out: IndicatorSettings = Object.fromEntries(inputs.map((input) => [input.key, input.default]));
   for (const input of inputs) {
     if (input.type === 'symbol' && input.exchangeKey !== undefined && !Object.prototype.hasOwnProperty.call(out, input.exchangeKey)) {
       Object.defineProperty(out, input.exchangeKey, { value: '', writable: true, configurable: true, enumerable: true });
@@ -67,7 +82,9 @@ function inputDefaults(inputs: readonly IndicatorInput[]): IndicatorSettings {
 
 /** Which instance a mount call means; null with a reason when it cannot tell. */
 export function resolveInstance(
-  ctx: WidgetContext, anchor: HTMLElement | undefined, opts: IndicatorSettingsOptions,
+  ctx: WidgetContext,
+  anchor: HTMLElement | undefined,
+  opts: IndicatorSettingsOptions,
 ): { inst: IndicatorApi | null; why: string | null } {
   const all = ctx.chart.indicators();
   const id = opts.instanceId ?? anchor?.dataset.instanceId;
@@ -76,13 +93,14 @@ export function resolveInstance(
     return inst === null ? { inst: null, why: widgetText(ctx, 'That indicator is no longer on the chart') } : { inst, why: null };
   }
   if (all.length === 1) return { inst: all[0]!, why: null }; // the one there is
-  return { inst: null, why: all.length === 0 ? widgetText(ctx, 'No indicator on the chart to configure') : widgetText(ctx, 'Pick an indicator from the legend first') };
+  return {
+    inst: null,
+    why: all.length === 0 ? widgetText(ctx, 'No indicator on the chart to configure') : widgetText(ctx, 'Pick an indicator from the legend first'),
+  };
 }
 
 /** A handle for a dialog that never opened, so a caller can `close()` it regardless. */
-export function mountIndicatorSettings(
-  ctx: WidgetContext, anchor?: HTMLElement, opts: IndicatorSettingsOptions = {},
-): PanelHandle {
+export function mountIndicatorSettings(ctx: WidgetContext, anchor?: HTMLElement, opts: IndicatorSettingsOptions = {}): PanelHandle {
   const doc = ctx.document;
   const resolved = resolveInstance(ctx, anchor, opts);
   if (resolved.inst === null) return declined(ctx, resolved.why ?? widgetText(ctx, 'No indicator to configure'));
@@ -95,10 +113,21 @@ export function mountIndicatorSettings(
   // Offered only while the chart transforms its bars: on any other chart the two are the same bars.
   const chart: Partial<Chart> = ctx.chart;
   const primary = chart.primarySeries?.() ?? null;
-  const bars: IndicatorInput[] = primary === null || (chart.seriesTransform?.(primary) ?? null) === null ? [] : [{
-    key: BAR_SOURCE, type: 'select', label: 'Compute on', default: 'chart',
-    options: [{ label: 'Chart bars', value: 'chart' }, { label: 'Underlying bars', value: 'underlying' }],
-  }];
+  const bars: IndicatorInput[] =
+    primary === null || (chart.seriesTransform?.(primary) ?? null) === null
+      ? []
+      : [
+          {
+            key: BAR_SOURCE,
+            type: 'select',
+            label: 'Compute on',
+            default: 'chart',
+            options: [
+              { label: 'Chart bars', value: 'chart' },
+              { label: 'Underlying bars', value: 'underlying' },
+            ],
+          },
+        ];
   const inputs = [...bars, ...descriptor.inputs];
   if (inputs.length > 0) tabs.push({ id: 'inputs', label: widgetText(ctx, 'Inputs'), icon: 'settings', inputs });
   const style = indicatorStyleInputs(descriptor);
@@ -122,7 +151,9 @@ export function mountIndicatorSettings(
 
   /** What the form shows: the instance's settings over every declared default. */
   const values = (): IndicatorSettings => ({
-    ...indicatorDefaults(descriptor), ...inputDefaults(style), ...inst.settings(),
+    ...indicatorDefaults(descriptor),
+    ...inputDefaults(style),
+    ...inst.settings(),
     ...(bars.length > 0 ? { [BAR_SOURCE]: inst.barSource() } : {}),
   });
   const current = (): boolean => !ctx.chart.isDestroyed && ctx.chart.indicators().includes(inst);
@@ -134,36 +165,59 @@ export function mountIndicatorSettings(
   const locked = (): string => widgetText(ctx, '{name} settings are protected', { name: inst.name });
   const write = (patch: IndicatorSettings): boolean => {
     writeError = null;
-    if (!current()) { cancel(); return false; }
+    if (!current()) {
+      cancel();
+      return false;
+    }
     try {
       const { [BAR_SOURCE]: source, ...settings } = patch;
-      if ((source !== undefined && source !== inst.barSource() && !inst.setBarSource(source as IndicatorBarSource))
-        || (Object.keys(settings).length > 0 && inst.setSettings(detached(settings)) === false)) {
-        writeError = locked(); ctx.toast(writeError, 'error'); return false;
+      if (
+        (source !== undefined && source !== inst.barSource() && !inst.setBarSource(source as IndicatorBarSource)) ||
+        (Object.keys(settings).length > 0 && inst.setSettings(detached(settings)) === false)
+      ) {
+        writeError = locked();
+        ctx.toast(writeError, 'error');
+        return false;
       }
     } catch (error) {
       writeError = error instanceof Error ? error.message : widgetText(ctx, 'The study settings could not be applied');
-      report(error); return false;
+      report(error);
+      return false;
     }
     for (const k of Object.keys(patch)) dirty.add(k);
     opts.onChange?.(inst);
     return true;
   };
 
-  const frame = dialogFrame(doc, { translate: ctx.translate, title: widgetText(ctx, '{name} settings', { name: inst.name }), className: 'oac-indset', onClose: () => cancel() });
+  const frame = dialogFrame(doc, {
+    translate: ctx.translate,
+    title: widgetText(ctx, '{name} settings', { name: inst.name }),
+    className: 'oac-indset',
+    onClose: () => cancel(),
+  });
   const body = el(doc, 'div', 'oac-indset__pane');
   // One tab needs no tab list: the form alone says what it is.
   if (tabs.length > 1) {
-    const nav = tabList(doc, tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon })), activeTab, 'row',
+    const nav = tabList(
+      doc,
+      tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon })),
+      activeTab,
+      'row',
       (id) => {
-        if (form && !form.validate()) { nav.setActive(activeTab); return; }
-        activeTab = id as IndicatorSettingsTab; renderPane();
-      });
+        if (form && !form.validate()) {
+          nav.setActive(activeTab);
+          return;
+        }
+        activeTab = id as IndicatorSettingsTab;
+        renderPane();
+      },
+    );
     frame.body.appendChild(nav.el);
   }
 
   function renderPane(): void {
-    inputControls?.destroy(); inputControls = null;
+    inputControls?.destroy();
+    inputControls = null;
     form?.destroy();
     const tab = tabs.find((t) => t.id === activeTab) ?? tabs[0]!;
     body.innerHTML = '';
@@ -171,19 +225,21 @@ export function mountIndicatorSettings(
     const sources = new Map<string, Map<string, IndicatorStudySource>>();
     for (const input of tab.inputs) {
       if (input.type !== 'source') continue;
-      const control = controls.find(item => item.key === input.key)!;
-      const options = [...(control.options ?? [])], references = new Map<string, IndicatorStudySource>();
+      const control = controls.find((item) => item.key === input.key)!;
+      const options = [...(control.options ?? [])],
+        references = new Map<string, IndicatorStudySource>();
       const names = studyNames(ctx.chart);
-      if (input.allowStudyOutputs) for (const producer of ctx.chart.indicators()) {
-        if (producer.id === inst.id) continue;
-        for (const plot of getIndicator(producer.indicatorId).plots) {
-          if (plot.ohlc) continue;
-          const token = `study-output:${references.size}`;
-          references.set(token, { kind: 'indicator', instanceId: producer.id, plotKey: plot.key });
-          const title = widgetText(ctx, `schema.indicator.${producer.indicatorId}.plot.${plot.key}`, {}, plot.title ?? plot.key);
-          options.push({ value: token, label: `${names.get(producer.id)!} / ${title}` });
+      if (input.allowStudyOutputs)
+        for (const producer of ctx.chart.indicators()) {
+          if (producer.id === inst.id) continue;
+          for (const plot of getIndicator(producer.indicatorId).plots) {
+            if (plot.ohlc) continue;
+            const token = `study-output:${references.size}`;
+            references.set(token, { kind: 'indicator', instanceId: producer.id, plotKey: plot.key });
+            const title = widgetText(ctx, `schema.indicator.${producer.indicatorId}.plot.${plot.key}`, {}, plot.title ?? plot.key);
+            options.push({ value: token, label: `${names.get(producer.id)!} / ${title}` });
+          }
         }
-      }
       control.options = options;
       sources.set(input.key, references);
     }
@@ -196,24 +252,30 @@ export function mountIndicatorSettings(
         if (token === undefined) {
           token = `study-output:${references.size}`;
           references.set(token, { ...value });
-          const control = controls.find(item => item.key === key)!;
-          (control.options as { value: string; label: string }[]).push({ value: token,
-            label: widgetText(ctx, 'Unavailable study output: {instanceId} / {plotKey}', { instanceId: value.instanceId, plotKey: value.plotKey }) });
+          const control = controls.find((item) => item.key === key)!;
+          (control.options as { value: string; label: string }[]).push({
+            value: token,
+            label: widgetText(ctx, 'Unavailable study output: {instanceId} / {plotKey}', { instanceId: value.instanceId, plotKey: value.plotKey }),
+          });
         }
         result[key] = token;
       }
       return result;
     };
     form = renderForm(body, controls, {
-      values: shown(), translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
+      values: shown(),
+      translate: ctx.translate,
+      openOverlay: ctx.openOverlay,
+      colorPicker: colorPickerLook(ctx),
       idPrefix: `oac-ind-${inst.id}`,
       live: true,
       onChange: (key, value) => {
         const reference = typeof value === 'string' ? sources.get(key)?.get(value) : undefined;
         if (!write({ [key]: reference ? { ...reference } : value })) {
           if (!current()) return;
-          if (tab.inputs.some(input => input.key === key && ['symbol', 'session', 'multiline', 'price', 'timestamp'].includes(input.type))) {
-            form?.setError(key, writeError); return;
+          if (tab.inputs.some((input) => input.key === key && ['symbol', 'session', 'multiline', 'price', 'timestamp'].includes(input.type))) {
+            form?.setError(key, writeError);
+            return;
           }
           const focused = (doc.activeElement as HTMLElement | null)?.id;
           renderPane();
@@ -227,10 +289,12 @@ export function mountIndicatorSettings(
       },
     });
     inputControls = mountIndicatorInputControls(ctx, {
-      instance: inst, inputs: tab.inputs, panel: frame.el,
-      field: key => Array.from(body.querySelectorAll('input')).find(field =>
-        field.id === `oac-ind-${inst.id}-${key.replace(/[^A-Za-z0-9_-]/g, '-')}`) ?? null,
-      onPatch: patch => {
+      instance: inst,
+      inputs: tab.inputs,
+      panel: frame.el,
+      field: (key) =>
+        Array.from(body.querySelectorAll('input')).find((field) => field.id === `oac-ind-${inst.id}-${key.replace(/[^A-Za-z0-9_-]/g, '-')}`) ?? null,
+      onPatch: (patch) => {
         if (!write(patch)) {
           for (const key of Object.keys(patch)) form?.setError(key, writeError);
           return false;
@@ -246,29 +310,51 @@ export function mountIndicatorSettings(
   frame.body.appendChild(body);
   renderPane();
 
-  frame.lead.appendChild(button(doc, {
-    label: widgetText(ctx, 'Defaults'),
-    onClick: () => {
-      const tab = tabs.find((t) => t.id === activeTab) ?? tabs[0]!;
-      if (write(inputDefaults(tab.inputs))) renderPane();
-    },
-  }));
+  frame.lead.appendChild(
+    button(doc, {
+      label: widgetText(ctx, 'Defaults'),
+      onClick: () => {
+        const tab = tabs.find((t) => t.id === activeTab) ?? tabs[0]!;
+        if (write(inputDefaults(tab.inputs))) renderPane();
+      },
+    }),
+  );
   frame.actions.appendChild(button(doc, { label: widgetText(ctx, 'Cancel'), onClick: () => cancel() }));
   frame.actions.appendChild(button(doc, { label: widgetText(ctx, 'OK'), variant: 'primary', onClick: () => ok() }));
 
   // A graph change can make rollback invalid; Escape must follow the same
   // guarded Cancel path before the overlay is removed.
-  frame.el.addEventListener('keydown', event => {
+  frame.el.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    event.preventDefault(); event.stopPropagation(); cancel();
-  });
-  const handle = openPanel(ctx, frame.el, { placement: 'center', modal: true, dismissOnEscape: false,
-    onClose: () => { offRemoved(); offDestroy(); inputControls?.destroy(); form?.destroy(); endStep(); },
-  }, () => {
+    event.preventDefault();
+    event.stopPropagation();
     cancel();
-    // A host destroying its overlay cannot keep a rejected rollback open.
-    if (handle.isOpen()) { form?.destroy(); handle.close(); opts.onClose?.(false); }
   });
+  const handle = openPanel(
+    ctx,
+    frame.el,
+    {
+      placement: 'center',
+      modal: true,
+      dismissOnEscape: false,
+      onClose: () => {
+        offRemoved();
+        offDestroy();
+        inputControls?.destroy();
+        form?.destroy();
+        endStep();
+      },
+    },
+    () => {
+      cancel();
+      // A host destroying its overlay cannot keep a rejected rollback open.
+      if (handle.isOpen()) {
+        form?.destroy();
+        handle.close();
+        opts.onClose?.(false);
+      }
+    },
+  );
   offRemoved = ctx.chart.on('indicatorRemoved', () => {
     if (!current()) cancel();
     else if (form?.validate()) renderPane();
@@ -281,13 +367,20 @@ export function mountIndicatorSettings(
       return true;
     }
     if (committed || dirty.size === 0) return true;
-    const back: IndicatorSettings = Object.fromEntries([...dirty].filter(key => key !== BAR_SOURCE).map(key => [key, before[key]]));
+    const back: IndicatorSettings = Object.fromEntries([...dirty].filter((key) => key !== BAR_SOURCE).map((key) => [key, before[key]]));
     try {
       // Locked since the edits: nothing this dialog does can take them back,
       // so it says so and closes rather than holding the user in it.
-      if ((dirty.has(BAR_SOURCE) && inst.barSource() !== barsBefore && !inst.setBarSource(barsBefore))
-        || (Object.keys(back).length > 0 && inst.setSettings(detached(back)) === false)) ctx.toast(locked(), 'error');
-    } catch (error) { report(error); renderPane(); return false; }
+      if (
+        (dirty.has(BAR_SOURCE) && inst.barSource() !== barsBefore && !inst.setBarSource(barsBefore)) ||
+        (Object.keys(back).length > 0 && inst.setSettings(detached(back)) === false)
+      )
+        ctx.toast(locked(), 'error');
+    } catch (error) {
+      report(error);
+      renderPane();
+      return false;
+    }
     dirty.clear();
     opts.onChange?.(inst);
     return true;
@@ -295,7 +388,8 @@ export function mountIndicatorSettings(
   function cancel(): void {
     if (!handle.isOpen()) return;
     if (!revert()) return;
-    inputControls?.destroy(); form?.destroy();
+    inputControls?.destroy();
+    form?.destroy();
     handle.close();
     opts.onClose?.(false);
   }
@@ -303,7 +397,8 @@ export function mountIndicatorSettings(
     if (!handle.isOpen()) return;
     if (form && !form.validate()) return;
     committed = true;
-    inputControls?.destroy(); form?.destroy();
+    inputControls?.destroy();
+    form?.destroy();
     handle.close();
     opts.onClose?.(true);
   }

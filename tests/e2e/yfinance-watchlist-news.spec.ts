@@ -6,21 +6,29 @@ let serverUp: boolean | null = null;
 
 async function open(page: Page, width: number, height: number): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width, height });
   await page.goto(PAGE);
   await page.waitForFunction(() => Boolean((window as any).__oac?.app?.currentBars?.length));
   return errors;
 }
 
-const quoteFeed = (page: Page, call: string, arg?: unknown) => page.evaluate(async ({ call, arg }) => {
-  const path = '/examples/yfinance/src/market-panels.js';
-  const feed = (await import(path)).referenceQuotes();
-  return feed[call](arg);
-}, { call, arg });
+const quoteFeed = (page: Page, call: string, arg?: unknown) =>
+  page.evaluate(
+    async ({ call, arg }) => {
+      const path = '/examples/yfinance/src/market-panels.js';
+      const feed = (await import(path)).referenceQuotes();
+      return feed[call](arg);
+    },
+    { call, arg },
+  );
 
 test.beforeEach(async ({ request }) => {
-  if (serverUp === null) serverUp = await request.get(PROBE).then(response => response.ok(), () => false);
+  if (serverUp === null)
+    serverUp = await request.get(PROBE).then(
+      (response) => response.ok(),
+      () => false,
+    );
   test.skip(!serverUp, 'The reference fixture server with quotes is unavailable');
 });
 
@@ -83,7 +91,7 @@ test('the reference news reader pages fixture news as text and opens only safe l
   await expect(panel.locator('.oac-news__item')).toHaveCount(20);
   expect(await panel.locator('.oac-news__list b, .oac-news__list img').count()).toBe(0);
   const markup = panel.locator('.oac-news__headline', { hasText: '<b>guidance</b>' });
-  if (await markup.count() > 0) {
+  if ((await markup.count()) > 0) {
     await markup.first().click();
     await expect(panel.locator('.oac-news__detail a')).toHaveCount(0);
     await expect(panel.locator('.oac-news__detail')).toContainText('No article link');
@@ -92,12 +100,12 @@ test('the reference news reader pages fixture news as text and opens only safe l
   await page.screenshot({ path: info.outputPath('reference-news.png') });
   await panel.getByRole('button', { name: 'Load older news', exact: true }).click();
   await expect.poll(() => panel.locator('.oac-news__item').count()).toBeGreaterThan(20);
-  const ids = await panel.locator('.oac-news__open').evaluateAll(nodes => nodes.map(node => (node as HTMLElement).dataset.id));
+  const ids = await panel.locator('.oac-news__open').evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.id));
   expect(new Set(ids).size).toBe(ids.length);
   const safe = panel.locator('.oac-news__open').first();
   await safe.click();
   const link = panel.locator('.oac-news__detail a');
-  if (await link.count() > 0) {
+  if ((await link.count()) > 0) {
     await expect(link).toHaveAttribute('href', /^https:\/\/example\.com\/news\/AAPL\/\d+$/);
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   }
@@ -133,7 +141,7 @@ test('at phone width the reference watchlist and news open as a sheet', async ({
 
 test('the grid view offers the watchlist and news in each chart', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/examples/yfinance/grid.html?test=1');
   await page.waitForFunction(() => (window as any).__grid?.cells().length === 4);

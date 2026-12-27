@@ -116,8 +116,8 @@ Never read an API key from client-side source you commit. Take it from the proje
 Do not report success on a file write alone. Build or typecheck, and if the project has a dev server or a browser harness available, load the page and confirm the canvas has content.
 
 ```sh
-npx tsc --noEmit
-npm run build
+bunx tsc --noEmit
+bun run build
 ```
 
 Report the file paths you created or edited, the tiers you added, and how you verified it renders.

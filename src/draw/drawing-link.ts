@@ -10,10 +10,15 @@ import type { Drawing } from './types';
 import { cloneDrawing } from './clipboard';
 
 /** Both fields must be known. A host may use its feed namespace as the exchange. */
-export interface DrawingLinkContext { symbol?: string; exchange?: string }
+export interface DrawingLinkContext {
+  symbol?: string;
+  exchange?: string;
+}
 /** Resolve a host-owned identity without modifying the chart's data context. */
 export type DrawingLinkContextSource = DrawingLinkContext | (() => DrawingLinkContext | null | undefined);
-export interface DrawingLinkOptions { enabled?: boolean }
+export interface DrawingLinkOptions {
+  enabled?: boolean;
+}
 export interface DrawingLinkChart extends Pick<DrawingChartHost, 'on' | 'primaryPaneIndex'> {
   readonly isDestroyed?: boolean;
   getDataContext?(): Readonly<DrawingLinkContext> | undefined;
@@ -28,7 +33,10 @@ interface Member {
   off: (() => void)[];
 }
 
-interface Binding { id: string; local: boolean }
+interface Binding {
+  id: string;
+  local: boolean;
+}
 interface SharedDrawing {
   context: string;
   lineage: string;
@@ -39,14 +47,16 @@ interface SharedDrawing {
 }
 
 function contextKey(context: DrawingLinkContext | undefined): string | null {
-  if (typeof context?.symbol !== 'string' || !context.symbol.trim()
-    || typeof context.exchange !== 'string' || !context.exchange.trim()) return null;
+  if (typeof context?.symbol !== 'string' || !context.symbol.trim() || typeof context.exchange !== 'string' || !context.exchange.trim()) return null;
   return JSON.stringify([context.symbol, context.exchange]);
 }
 
 function resolveContext(source: DrawingLinkContextSource | undefined): DrawingLinkContext | undefined {
-  try { return (typeof source === 'function' ? source() : source) ?? undefined; }
-  catch { return undefined; }
+  try {
+    return (typeof source === 'function' ? source() : source) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 let nextLinkedId = 1;
@@ -63,7 +73,7 @@ function session(): string {
     const crypto = globalThis.crypto;
     if (typeof crypto?.randomUUID === 'function') sessionId = crypto.randomUUID();
     else if (typeof crypto?.getRandomValues !== 'function') throw new Error('openalgo-charts: drawing links require Web Crypto');
-    else sessionId = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+    else sessionId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
   }
   return sessionId;
 }
@@ -79,8 +89,7 @@ const linkable = (drawing: Drawing, pricePane: number): boolean => drawing.paneI
 
 function lineageOf(drawing: Drawing, context: string): string | undefined {
   const value = drawing.props?.[DRAWING_LINK_METADATA_KEY] as { version?: unknown; id?: unknown; context?: unknown } | null | undefined;
-  return value?.version === 1 && value.context === context && typeof value.id === 'string' && value.id.length > 0
-    ? value.id : undefined;
+  return value?.version === 1 && value.context === context && typeof value.id === 'string' && value.id.length > 0 ? value.id : undefined;
 }
 
 /**
@@ -102,9 +111,13 @@ export class DrawingLinkGroup {
   private _broadcasting = false;
   private _destroyed = false;
 
-  public constructor(options: DrawingLinkOptions = {}) { this._enabled = options.enabled ?? false; }
+  public constructor(options: DrawingLinkOptions = {}) {
+    this._enabled = options.enabled ?? false;
+  }
 
-  public options(): Required<DrawingLinkOptions> { return { enabled: this._enabled }; }
+  public options(): Required<DrawingLinkOptions> {
+    return { enabled: this._enabled };
+  }
 
   public add(chart: DrawingLinkChart, controller: DrawingController, context?: DrawingLinkContextSource): void {
     if (this._destroyed || chart.isDestroyed === true || controller.isDestroyed) return;
@@ -117,36 +130,46 @@ export class DrawingLinkGroup {
       return;
     }
     if (existing !== undefined) this.remove(chart);
-    const member: Member = { chart, controller,
+    const member: Member = {
+      chart,
+      controller,
       context: contextKey(resolveContext(context ?? (() => chart.getDataContext?.()))),
-      resolveContext: typeof context === 'function' ? context : null, drawings: new Map(), off: [],
+      resolveContext: typeof context === 'function' ? context : null,
+      drawings: new Map(),
+      off: [],
     };
     this._members.set(chart, member);
     for (const event of ['draw:add', 'draw:update', 'draw:remove']) {
-      member.off.push(chart.on(event, payload => {
-        const change = payload as { drawing?: Drawing; history?: boolean } | null;
-        if (change?.drawing === undefined) return;
-        this._change(member, change.drawing, event === 'draw:remove', event === 'draw:add' && change.history !== true);
-      }));
+      member.off.push(
+        chart.on(event, (payload) => {
+          const change = payload as { drawing?: Drawing; history?: boolean } | null;
+          if (change?.drawing === undefined) return;
+          this._change(member, change.drawing, event === 'draw:remove', event === 'draw:add' && change.history !== true);
+        }),
+      );
     }
     member.off.push(
-      chart.on('draw:preview', payload => {
+      chart.on('draw:preview', (payload) => {
         const drawings = (payload as { drawings?: Drawing[] } | null)?.drawings;
         if (drawings !== undefined) this._preview(member, drawings);
       }),
       chart.on('draw:preview-clear', () => this._clearMemberPreviews(member)),
-      chart.on('drawing:change', payload => {
+      chart.on('drawing:change', (payload) => {
         if ((payload as { linked?: boolean } | null)?.linked !== true) this._syncOrder(member);
       }),
-      chart.on('data:context', context => this.setContext(chart,
-        member.resolveContext === null ? context as DrawingLinkContext | undefined : resolveContext(member.resolveContext))),
+      chart.on('data:context', (context) =>
+        this.setContext(chart, member.resolveContext === null ? (context as DrawingLinkContext | undefined) : resolveContext(member.resolveContext)),
+      ),
       // Without a resolver the chart's own context names the instrument, as
       // it did when the member joined: a widget announces `symbol` after it
       // has published that context, and an unknown one would drop the copies
       // the member received and stop it sharing until the next context.
       chart.on('symbol', () => this.setContext(chart, resolveContext(member.resolveContext ?? (() => chart.getDataContext?.())))),
-      chart.on('draw:restore', () => { this._detachDrawings(member, false); this._reconnect(member); }),
-      chart.on('draw:destroy', payload => {
+      chart.on('draw:restore', () => {
+        this._detachDrawings(member, false);
+        this._reconnect(member);
+      }),
+      chart.on('draw:destroy', (payload) => {
         if ((payload as { controller?: DrawingController } | null)?.controller === controller) this.remove(chart);
       }),
       chart.on('destroy', () => this.remove(chart)),
@@ -179,7 +202,7 @@ export class DrawingLinkGroup {
     const member = this._members.get(chart);
     if (member === undefined || !this._eligible(member) || this._broadcasting) return 0;
     let count = 0;
-    for (const id of new Set(ids ?? member.controller.drawings().map(d => d.id))) {
+    for (const id of new Set(ids ?? member.controller.drawings().map((d) => d.id))) {
       const drawing = member.controller.get(id);
       if (drawing === undefined || !linkable(drawing, this._pricePane(member))) continue;
       const shared = member.drawings.get(id) ?? this._create(member, drawing);
@@ -190,7 +213,9 @@ export class DrawingLinkGroup {
     return count;
   }
 
-  public has(chart: DrawingLinkChart): boolean { return this._members.has(chart); }
+  public has(chart: DrawingLinkChart): boolean {
+    return this._members.has(chart);
+  }
 
   /** Committed drawings remain on peers; transient previews are discarded. */
   public remove(chart: DrawingLinkChart): void {
@@ -217,8 +242,14 @@ export class DrawingLinkGroup {
   }
 
   private _eligible(member: Member): boolean {
-    return !this._destroyed && this._enabled && member.context !== null
-      && this._members.get(member.chart) === member && member.chart.isDestroyed !== true && !member.controller.isDestroyed;
+    return (
+      !this._destroyed &&
+      this._enabled &&
+      member.context !== null &&
+      this._members.get(member.chart) === member &&
+      member.chart.isDestroyed !== true &&
+      !member.controller.isDestroyed
+    );
   }
 
   private _create(member: Member, drawing: Drawing): SharedDrawing {
@@ -233,8 +264,12 @@ export class DrawingLinkGroup {
       }
     }
     const shared: SharedDrawing = {
-      id: drawing.id, context, lineage, drawing: cloneDrawing({ ...drawing, paneIndex: 0 }),
-      bindings: new Map([[member, { id: drawing.id, local: true }]]), previewFrom: null,
+      id: drawing.id,
+      context,
+      lineage,
+      drawing: cloneDrawing({ ...drawing, paneIndex: 0 }),
+      bindings: new Map([[member, { id: drawing.id, local: true }]]),
+      previewFrom: null,
     };
     member.drawings.set(drawing.id, shared);
     return shared;
@@ -252,9 +287,9 @@ export class DrawingLinkGroup {
         if (lineage === undefined) continue;
         for (const peer of this._members.values()) {
           if (peer === member || !this._eligible(peer) || peer.context !== context) continue;
-          let shared = [...peer.drawings.values()].find(value => value.context === context && value.lineage === lineage);
+          let shared = [...peer.drawings.values()].find((value) => value.context === context && value.lineage === lineage);
           if (shared === undefined) {
-            const copy = peer.controller.drawings().find(value => linkable(value, this._pricePane(peer)) && lineageOf(value, context) === lineage);
+            const copy = peer.controller.drawings().find((value) => linkable(value, this._pricePane(peer)) && lineageOf(value, context) === lineage);
             if (copy !== undefined) shared = this._create(peer, copy);
           }
           if (shared === undefined) continue;
@@ -268,12 +303,17 @@ export class DrawingLinkGroup {
         }
       }
       for (const peer of authorities) this._orderFrom(peer, member);
-    } finally { this._broadcasting = false; }
+    } finally {
+      this._broadcasting = false;
+    }
   }
 
   private _change(member: Member, drawing: Drawing, removed: boolean, added: boolean): void {
     if (this._broadcasting || !this._eligible(member) || drawing.paneIndex !== this._pricePane(member)) return;
-    if (!removed && drawing.space === 'viewport') { this._unlink(member, drawing); return; }
+    if (!removed && drawing.space === 'viewport') {
+      this._unlink(member, drawing);
+      return;
+    }
     let shared = member.drawings.get(drawing.id);
     if (shared === undefined && !added && !removed) shared = this._rejoin(member, drawing);
     const first = shared === undefined && added;
@@ -297,7 +337,11 @@ export class DrawingLinkGroup {
     const props = { ...drawing.props };
     delete props[DRAWING_LINK_METADATA_KEY];
     this._broadcasting = true;
-    try { member.controller.applyLinkedDrawing(drawing.id, { ...drawing, props }); } finally { this._broadcasting = false; }
+    try {
+      member.controller.applyLinkedDrawing(drawing.id, { ...drawing, props });
+    } finally {
+      this._broadcasting = false;
+    }
   }
 
   /**
@@ -317,7 +361,10 @@ export class DrawingLinkGroup {
     for (const peer of this._members.values()) {
       for (const shared of peer.drawings.values()) {
         if (shared.context !== member.context || shared.lineage !== lineage) continue;
-        if (shared.drawing === null) { this._unlink(member, drawing); return undefined; }
+        if (shared.drawing === null) {
+          this._unlink(member, drawing);
+          return undefined;
+        }
         shared.bindings.set(member, { id: drawing.id, local: true });
         member.drawings.set(drawing.id, shared);
         return shared;
@@ -330,9 +377,10 @@ export class DrawingLinkGroup {
     this._broadcasting = true;
     try {
       this._clearPreview(shared);
-      const stamped = drawing === null ? null : { ...drawing, props: { ...drawing.props,
-        [DRAWING_LINK_METADATA_KEY]: { version: 1, id: shared.lineage, context: shared.context },
-      } };
+      const stamped =
+        drawing === null
+          ? null
+          : { ...drawing, props: { ...drawing.props, [DRAWING_LINK_METADATA_KEY]: { version: 1, id: shared.lineage, context: shared.context } } };
       if (stamped !== null && lineageOf(drawing as Drawing, shared.context) !== shared.lineage) {
         from.controller.applyLinkedDrawing(drawing!.id, stamped);
       }
@@ -342,8 +390,9 @@ export class DrawingLinkGroup {
         let binding = shared.bindings.get(target);
         if (binding === undefined) {
           if (drawing === null || !includeNew) continue;
-          const restored = target.controller.drawings().find(d => linkable(d, this._pricePane(target))
-            && !target.drawings.has(d.id) && lineageOf(d, shared.context) === shared.lineage);
+          const restored = target.controller
+            .drawings()
+            .find((d) => linkable(d, this._pricePane(target)) && !target.drawings.has(d.id) && lineageOf(d, shared.context) === shared.lineage);
           let id = restored?.id ?? shared.id;
           if (restored === undefined) {
             while (target.controller.get(id) !== undefined || target.drawings.has(id)) id = `linked${nextLinkedId++}`;
@@ -354,7 +403,9 @@ export class DrawingLinkGroup {
         }
         target.controller.applyLinkedDrawing(binding.id, this._onPricePane(target, shared.drawing));
       }
-    } finally { this._broadcasting = false; }
+    } finally {
+      this._broadcasting = false;
+    }
   }
 
   private _preview(from: Member, drawings: readonly Drawing[]): void {
@@ -379,11 +430,15 @@ export class DrawingLinkGroup {
         if (target === from || !this._eligible(target) || target.context !== from.context) continue;
         this._orderFrom(from, target);
       }
-    } finally { this._broadcasting = false; }
+    } finally {
+      this._broadcasting = false;
+    }
   }
 
   private _orderFrom(from: Member, target: Member): void {
-    const ids = from.controller.drawings().map(d => from.drawings.get(d.id)?.bindings.get(target)?.id)
+    const ids = from.controller
+      .drawings()
+      .map((d) => from.drawings.get(d.id)?.bindings.get(target)?.id)
       .filter((id): id is string => id !== undefined);
     target.controller.reorderLinkedDrawings(ids);
   }

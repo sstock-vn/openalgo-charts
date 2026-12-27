@@ -25,7 +25,10 @@ const closeBars = (closes: readonly number[], up = 1, down = 1): Bar[] =>
 /** A seeded random walk, the shape of a traded stock, for the warmup checks. */
 function walk(n: number, seed = 7): Bar[] {
   let s = seed;
-  const rnd = (): number => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const rnd = (): number => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
   const out: Bar[] = [];
   let price = 1000;
   for (let i = 0; i < n; i++) {
@@ -41,8 +44,7 @@ function walk(n: number, seed = 7): Bar[] {
 const run = (d: IndicatorDescriptor, bars: readonly Bar[], over: Record<string, unknown> = {}) =>
   d.calc(bars, { ...indicatorDefaults(d), ...over }, {});
 
-const firstFinite = (a: readonly (number | null)[]): number =>
-  a.findIndex((v) => typeof v === 'number' && Number.isFinite(v));
+const firstFinite = (a: readonly (number | null)[]): number => a.findIndex((v) => typeof v === 'number' && Number.isFinite(v));
 
 describe('the exponential family', () => {
   it('ships four descriptors, each registered by its own id', () => {
@@ -215,7 +217,11 @@ describe('Schaff Trend Cycle', () => {
 
   it('stays inside 0..100 and declares that range with 25 and 75 levels', () => {
     const out = run(SCHAFF_TREND_CYCLE, walk(400)).stc;
-    for (const v of out) if (v !== null) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(100); }
+    for (const v of out)
+      if (v !== null) {
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(100);
+      }
     const settings = indicatorDefaults(SCHAFF_TREND_CYCLE);
     expect(SCHAFF_TREND_CYCLE.range?.(settings)).toEqual({ min: 0, max: 100 });
     expect(SCHAFF_TREND_CYCLE.levels?.(settings).map((l) => l.price)).toEqual([75, 25]);

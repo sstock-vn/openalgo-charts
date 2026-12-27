@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Chart, applyChartSettings, chartSettingsSchema, generateBars, readChartSettings, type Bar } from '../src/index';
 import {
-  registerTransformChartTypes, runTransform, HeikinAshiTransform, RenkoTransform, PointFigureTransform, KagiTransform,
+  registerTransformChartTypes,
+  runTransform,
+  HeikinAshiTransform,
+  RenkoTransform,
+  PointFigureTransform,
+  KagiTransform,
 } from '../src/transform/index';
 import { fakeDocument } from './helpers/fake-dom';
 import type { RecordingContext } from './helpers/fake-ctx';
@@ -13,7 +18,13 @@ function makeChart(): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   return chart;
@@ -29,7 +40,8 @@ describe('in-chart transforms', () => {
     const series = chart.addSeries('line');
     const bars = walk(200);
     series.setData(bars);
-    const changes = vi.fn(); chart.on('objects:change', changes);
+    const changes = vi.fn();
+    chart.on('objects:change', changes);
     expect(chart.setSeriesTransform(series, { type: 'renko', options: { boxSize: 0.5 } })).toBe(true);
     expect(chart.primaryBars()).toEqual(renko(bars));
     expect(chart.seriesType(series)).toBe('candlestick');
@@ -64,14 +76,16 @@ describe('in-chart transforms', () => {
     const bars = walk(120);
     series.setData(bars.slice(0, 100));
     const updates: unknown[] = [];
-    chart.on('data:update', event => updates.push(event));
+    chart.on('data:update', (event) => updates.push(event));
     const closed = bars.slice(0, 100);
     let source = closed;
     for (let i = 100; i < 120; i++) {
       const bar = bars[i];
-      let high = bar.open, low = bar.open;
+      let high = bar.open,
+        low = bar.open;
       for (const close of [bar.open, bar.high, bar.low, bar.close]) {
-        high = Math.max(high, close); low = Math.min(low, close);
+        high = Math.max(high, close);
+        low = Math.min(low, close);
         const tick = { ...bar, close, high, low };
         series.update(tick);
         source = [...closed, tick];
@@ -114,7 +128,7 @@ describe('in-chart transforms', () => {
     series.setData(bars.slice(200));
     const box = Math.abs(chart.primaryBars()[0].close - chart.primaryBars()[0].open);
     const events: string[] = [];
-    chart.on('data:update', event => events.push((event as { kind: string }).kind));
+    chart.on('data:update', (event) => events.push((event as { kind: string }).kind));
     const newest = chart.primaryBars()[chart.primaryBars().length - 1].time;
     const right = chart.getVisibleLogicalRange().to;
     const rightTime = chart.dataLayer.indexToTime(Math.floor(right));
@@ -185,8 +199,13 @@ describe('in-chart transforms', () => {
     series.setData(walk(80));
     chart.setSeriesTransform(series, { type: 'point-figure', options: { mode: 'atr', reversal: 2 } });
     const saved = JSON.parse(JSON.stringify(chart.getState()));
-    expect(saved.series[0]).toEqual({ type: 'point-figure', style: {}, paneIndex: 0, priceScaleId: 'right',
-      transform: { type: 'point-figure', options: { mode: 'atr', reversal: 2 } } });
+    expect(saved.series[0]).toEqual({
+      type: 'point-figure',
+      style: {},
+      paneIndex: 0,
+      priceScaleId: 'right',
+      transform: { type: 'point-figure', options: { mode: 'atr', reversal: 2 } },
+    });
     // A state written by 2.5.10 has no transform at all, and reads as it did.
     const legacy = { ...saved, series: [{ type: 'point-figure', style: {}, paneIndex: 0, priceScaleId: 'right' }] };
     const report = chart.restoreState(legacy);
@@ -203,13 +222,13 @@ describe('transform settings', () => {
     series.setData(walk(200));
     return { chart, series };
   };
-  const priceInputs = (chart: Chart) => chartSettingsSchema(chart).find(tab => tab.id === 'price')!.inputs;
+  const priceInputs = (chart: Chart) => chartSettingsSchema(chart).find((tab) => tab.id === 'price')!.inputs;
 
   it('offers the transform options on the Price tab and writes them to the spec', () => {
     const { chart, series } = settingsChart();
-    expect(priceInputs(chart).some(input => input.key.startsWith('transform.'))).toBe(false);
+    expect(priceInputs(chart).some((input) => input.key.startsWith('transform.'))).toBe(false);
     chart.setSeriesTransform(series, { type: 'renko' });
-    const box = priceInputs(chart).find(input => input.key === 'transform.boxSize')!;
+    const box = priceInputs(chart).find((input) => input.key === 'transform.boxSize')!;
     expect(box).toMatchObject({ type: 'number', group: 'Renko', default: 0, min: 0 });
     expect(priceInputs(chart)[0].key).toBe('transform.mode');
     expect(readChartSettings(chart)['transform.boxSize']).toBe(0);
@@ -228,45 +247,63 @@ describe('transform settings', () => {
     const { chart, series } = settingsChart();
     chart.setSeriesTransform(series, { type: 'point-figure' });
     const inputs = priceInputs(chart);
-    expect(inputs.filter(input => input.key.startsWith('transform.')).map(input => input.key)).toEqual([
-      'transform.mode', 'transform.boxSize', 'transform.percent', 'transform.atrPeriod', 'transform.atrMultiplier',
-      'transform.reversal', 'transform.method']);
-    expect(inputs.find(input => input.key === 'transform.percent')!.visibleWhen).toEqual({ key: 'transform.mode', is: ['percent', 'atrPercent'] });
+    expect(inputs.filter((input) => input.key.startsWith('transform.')).map((input) => input.key)).toEqual([
+      'transform.mode',
+      'transform.boxSize',
+      'transform.percent',
+      'transform.atrPeriod',
+      'transform.atrMultiplier',
+      'transform.reversal',
+      'transform.method',
+    ]);
+    expect(inputs.find((input) => input.key === 'transform.percent')!.visibleWhen).toEqual({ key: 'transform.mode', is: ['percent', 'atrPercent'] });
     applyChartSettings(chart, { 'transform.mode': 'percent', 'transform.percent': 0.5, 'transform.reversal': 2 });
     expect(chart.seriesTransform(series)).toEqual({ type: 'point-figure', options: { mode: 'percent', percent: 0.5, reversal: 2 } });
     expect(chart.primaryBars()).toEqual(runTransform(new PointFigureTransform({ mode: 'percent', percent: 0.5, reversal: 2 }), series.getData()));
     // The X and O colours are the rows that renderer reads; a line colour it ignores is not offered.
-    expect(inputs.find(input => input.key === 'symbol.body')).toMatchObject({ type: 'colorPair', up: { key: 'symbol.upColor' } });
-    expect(inputs.some(input => input.key === 'symbol.color' || input.key === 'symbol.lineWidth')).toBe(false);
+    expect(inputs.find((input) => input.key === 'symbol.body')).toMatchObject({ type: 'colorPair', up: { key: 'symbol.upColor' } });
+    expect(inputs.some((input) => input.key === 'symbol.color' || input.key === 'symbol.lineWidth')).toBe(false);
   });
 
   it('offers the Kagi thick and thin colours the renderer draws with', () => {
     const { chart, series } = settingsChart();
     chart.setSeriesTransform(series, { type: 'kagi' });
-    expect(priceInputs(chart).find(input => input.key === 'symbol.kagi')).toMatchObject({
-      type: 'colorPair', up: { key: 'symbol.thickColor', default: '#26a69a' }, down: { key: 'symbol.thinColor', default: '#ef5350' } });
+    expect(priceInputs(chart).find((input) => input.key === 'symbol.kagi')).toMatchObject({
+      type: 'colorPair',
+      up: { key: 'symbol.thickColor', default: '#26a69a' },
+      down: { key: 'symbol.thinColor', default: '#ef5350' },
+    });
     applyChartSettings(chart, { 'symbol.thinColor': '#123456' });
     expect(chart.primarySeriesInfo()?.style.thinColor).toBe('#123456');
-    expect(priceInputs(chart).some(input => input.key === 'symbol.color')).toBe(false);
+    expect(priceInputs(chart).some((input) => input.key === 'symbol.color')).toBe(false);
   });
 });
 
 describe('the countdown on a transformed chart', () => {
   it('counts the forming source bar down, not the elements drawn from it', () => {
     const doc = fakeDocument();
-    const bars = walk(120, 1_700_000_000).map(bar => ({ ...bar, time: bar.time * 5 - 1_700_000_000 * 4 })); // five-minute bars
+    const bars = walk(120, 1_700_000_000).map((bar) => ({ ...bar, time: bar.time * 5 - 1_700_000_000 * 4 })); // five-minute bars
     const last = bars[bars.length - 1].time;
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      timeNavigator: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       axisChrome: { barCountdown: true, clock: () => last + 100 },
     });
     chart.applySize(800, 600);
     // Bricks three points tall form a few bars apart, so their spacing is not the bars' own.
     chart.addSeries('candlestick', { transform: { type: 'renko', options: { boxSize: 3 } } }).setData(bars);
     expect(chart.primaryBars()[chart.primaryBars().length - 1].time).toBeLessThan(last);
-    chart.invalidate(mask => mask.invalidateGlobal(3));
-    const drawn = (chart.panes()[0].base.ctx as unknown as RecordingContext).ops.filter(op => op.type === 'fillText').map(op => op.text);
+    chart.invalidate((mask) => mask.invalidateGlobal(3));
+    const drawn = (chart.panes()[0].base.ctx as unknown as RecordingContext).ops.filter((op) => op.type === 'fillText').map((op) => op.text);
     // 100 seconds into the five-minute bar still forming: 200 left.
     expect(drawn).toContain('00:03:20');
   });

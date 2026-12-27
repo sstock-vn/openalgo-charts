@@ -45,7 +45,11 @@ const spacedSeries = (count: number, y: number, m: number, d: number, stepDays =
     const c = 100 + i;
     return {
       time: istMorning(y, m, d) + i * stepDays * 86400,
-      open: c, high: c + 2, low: c - 2, close: c, volume: 500,
+      open: c,
+      high: c + 2,
+      low: c - 2,
+      close: c,
+      volume: 500,
     };
   });
 
@@ -57,15 +61,13 @@ const datedSeries = (dates: readonly (readonly [number, number, number])[]): Bar
   });
 
 const defaults = (d: IndicatorDescriptor): IndicatorSettings => indicatorDefaults(d);
-const withSettings = (d: IndicatorDescriptor, over: IndicatorSettings): IndicatorSettings =>
-  ({ ...indicatorDefaults(d), ...over });
+const withSettings = (d: IndicatorDescriptor, over: IndicatorSettings): IndicatorSettings => ({ ...indicatorDefaults(d), ...over });
 const firstNonNull = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 const allNull = (col: readonly (number | null)[]): boolean => col.every((v) => v === null);
 const anyValue = (col: readonly (number | null)[]): boolean => col.some((v) => v !== null);
 
 /** Every column belonging to one pivot period. */
-const periodKeys = (prefix: string): string[] =>
-  ['Pivot', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3', 'Bc', 'Tc'].map((k) => `${prefix}${k}`);
+const periodKeys = (prefix: string): string[] => ['Pivot', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3', 'Bc', 'Tc'].map((k) => `${prefix}${k}`);
 
 describe('study descriptors', () => {
   const data = wave();
@@ -131,19 +133,42 @@ describe('study descriptors', () => {
  */
 const sessions = (): Bar[] => {
   const shape: [number, number, number][][] = [
-    [[110, 90, 100], [120, 95, 105], [115, 85, 108]],
-    [[130, 100, 120], [140, 110, 135], [138, 118, 130]],
-    [[150, 140, 145], [152, 141, 150], [151, 139, 148]],
+    [
+      [110, 90, 100],
+      [120, 95, 105],
+      [115, 85, 108],
+    ],
+    [
+      [130, 100, 120],
+      [140, 110, 135],
+      [138, 118, 130],
+    ],
+    [
+      [150, 140, 145],
+      [152, 141, 150],
+      [151, 139, 148],
+    ],
   ];
-  const out: Bar[] = [{
-    time: istMorning(2023, 12, 31) + 2 * 3600, open: 100, high: 1000, low: 1, close: 100, volume: 500,
-  }];
+  const out: Bar[] = [
+    {
+      time: istMorning(2023, 12, 31) + 2 * 3600,
+      open: 100,
+      high: 1000,
+      low: 1,
+      close: 100,
+      volume: 500,
+    },
+  ];
   shape.forEach((day, d) => {
     day.forEach(([high, low, close], i) => {
       // 09:30 IST plus one hour per bar, so every bar of a day shares its date.
       out.push({
         time: istMorning(2024, 1, 1 + d) + i * 3600,
-        open: close, high, low, close, volume: 500,
+        open: close,
+        high,
+        low,
+        close,
+        volume: 500,
       });
     });
   });
@@ -205,9 +230,15 @@ describe('CPR with Floor Pivot: the daily frame', () => {
   });
 
   it('blanks a whole group when its switch is off and leaves the others alone', () => {
-    const hidden = CPR.calc(bars, withSettings(CPR, {
-      displaypivots: false, displaysupport: false, displaycpr: false,
-    }), {});
+    const hidden = CPR.calc(
+      bars,
+      withSettings(CPR, {
+        displaypivots: false,
+        displaysupport: false,
+        displaycpr: false,
+      }),
+      {},
+    );
     for (const key of ['dPivot', 'dS1', 'dS2', 'dS3', 'dBc', 'dTc']) {
       expect(allNull(hidden[key]), key).toBe(true);
     }
@@ -247,8 +278,7 @@ describe('CPR with Floor Pivot: period selection', () => {
 
   it('manual mode honours the three toggles independently', () => {
     const bars = spacedSeries(90, 2024, 1, 1);
-    const manual = (over: IndicatorSettings): IndicatorSettings =>
-      withSettings(CPR, { pivotMode: 'manual', ...over });
+    const manual = (over: IndicatorSettings): IndicatorSettings => withSettings(CPR, { pivotMode: 'manual', ...over });
 
     const all = CPR.calc(bars, manual({ showDaily: true, showWeekly: true, showMonthly: true }), {});
     expect(anyValue(all.dPivot)).toBe(true);
@@ -272,11 +302,24 @@ describe('CPR with Floor Pivot: period selection', () => {
     // opens the next one. Saturday and Sunday must not step the frame. The
     // Friday before is a week the history holds only the end of.
     const bars = datedSeries([
-      [2023, 12, 29], [2024, 1, 4], [2024, 1, 5], [2024, 1, 6], [2024, 1, 7], [2024, 1, 8], [2024, 1, 9],
+      [2023, 12, 29],
+      [2024, 1, 4],
+      [2024, 1, 5],
+      [2024, 1, 6],
+      [2024, 1, 7],
+      [2024, 1, 8],
+      [2024, 1, 9],
     ]);
-    const values = CPR.calc(bars, withSettings(CPR, {
-      pivotMode: 'manual', showDaily: false, showWeekly: true, showMonthly: false,
-    }), {});
+    const values = CPR.calc(
+      bars,
+      withSettings(CPR, {
+        pivotMode: 'manual',
+        showDaily: false,
+        showWeekly: true,
+        showMonthly: false,
+      }),
+      {},
+    );
     expect(firstNonNull(values.wPivot)).toBe(5);
     // That first whole week ran 103..106 high, 99..102 low, closing at 104.
     expect(values.wPivot[5]).toBeCloseTo((106 + 99 + 104) / 3, 12);
@@ -285,11 +328,22 @@ describe('CPR with Floor Pivot: period selection', () => {
 
   it('opens a monthly frame on the IST month change, across a year end', () => {
     const bars = datedSeries([
-      [2024, 11, 29], [2024, 12, 30], [2024, 12, 31], [2025, 1, 1], [2025, 1, 2],
+      [2024, 11, 29],
+      [2024, 12, 30],
+      [2024, 12, 31],
+      [2025, 1, 1],
+      [2025, 1, 2],
     ]);
-    const values = CPR.calc(bars, withSettings(CPR, {
-      pivotMode: 'manual', showDaily: false, showWeekly: false, showMonthly: true,
-    }), {});
+    const values = CPR.calc(
+      bars,
+      withSettings(CPR, {
+        pivotMode: 'manual',
+        showDaily: false,
+        showWeekly: false,
+        showMonthly: true,
+      }),
+      {},
+    );
     expect(firstNonNull(values.mPivot)).toBe(3);
     // December contributed two bars: high 104, low 99, close 102.
     expect(values.mPivot[3]).toBeCloseTo((104 + 99 + 102) / 3, 12);
@@ -299,25 +353,42 @@ describe('CPR with Floor Pivot: period selection', () => {
   it('never hands on the first loaded period, however it starts', () => {
     // History that opens on a boundary is no different from history that opens
     // inside a period: nothing before the first bar says which it is.
-    const bars = datedSeries([[2024, 1, 1], [2024, 1, 2], [2024, 2, 1], [2024, 3, 1]]);
-    const values = CPR.calc(bars, withSettings(CPR, {
-      pivotMode: 'manual', showDaily: false, showWeekly: false, showMonthly: true,
-    }), {});
+    const bars = datedSeries([
+      [2024, 1, 1],
+      [2024, 1, 2],
+      [2024, 2, 1],
+      [2024, 3, 1],
+    ]);
+    const values = CPR.calc(
+      bars,
+      withSettings(CPR, {
+        pivotMode: 'manual',
+        showDaily: false,
+        showWeekly: false,
+        showMonthly: true,
+      }),
+      {},
+    );
     expect(values.mPivot).toEqual([null, null, null, (104 + 100 + 102) / 3]);
   });
 
   it('keeps the top and bottom of every active frame symmetric about its pivot', () => {
     const bars = spacedSeries(90, 2024, 1, 1);
-    const values = CPR.calc(bars, withSettings(CPR, {
-      pivotMode: 'manual', showDaily: true, showWeekly: true, showMonthly: true,
-    }), {});
+    const values = CPR.calc(
+      bars,
+      withSettings(CPR, {
+        pivotMode: 'manual',
+        showDaily: true,
+        showWeekly: true,
+        showMonthly: true,
+      }),
+      {},
+    );
     for (const p of ['d', 'w', 'm']) {
       for (let i = 0; i < bars.length; i++) {
         const pivot = values[`${p}Pivot`][i];
         if (pivot === null) continue;
-        expect((values[`${p}Tc`][i] as number) - pivot).toBeCloseTo(
-          pivot - (values[`${p}Bc`][i] as number), 12,
-        );
+        expect((values[`${p}Tc`][i] as number) - pivot).toBeCloseTo(pivot - (values[`${p}Bc`][i] as number), 12);
       }
     }
   });
@@ -470,7 +541,10 @@ function nySessions(days: number, range = 4): Bar[] {
     for (let k = 0; k < 78; k++) {
       const t = Math.floor(Date.UTC(2024, 2, d, 13, 30) / 1000) + k * 300;
       bars.push({
-        time: t, open: base, close: base, volume: 1000,
+        time: t,
+        open: base,
+        close: base,
+        volume: 1000,
         high: k === 20 ? base + range / 2 : base + 0.1,
         low: k === 50 ? base - range / 2 : base - 0.1,
       });

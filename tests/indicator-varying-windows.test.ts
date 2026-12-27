@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  sma, wma, stdev, dev, highest, lowest, highestBars, lowestBars,
-  percentRank, pivotHigh, pivotLow, barsSince,
-} from '../src/indicators/calc';
+import { sma, wma, stdev, dev, highest, lowest, highestBars, lowestBars, percentRank, pivotHigh, pivotLow, barsSince } from '../src/indicators/calc';
 import type { NumericalWindowOptions } from '../src/indicators/statistics';
 
 const skip: NumericalWindowOptions = { missing: 'skip' };
@@ -154,20 +151,43 @@ describe('varying pivot widths', () => {
   });
 
   it.each(pivots)('$name accepts zero widths and independently varying sides', ({ run, sign }) => {
-    expect(run([1, 5, 2, 4, 1].map((value) => value * sign), [0, 1, 1, 1, 2], [0, 0, 1, 0, 1]))
-      .toEqual([sign, 5 * sign, 5 * sign, 4 * sign, NaN]);
+    expect(
+      run(
+        [1, 5, 2, 4, 1].map((value) => value * sign),
+        [0, 1, 1, 1, 2],
+        [0, 0, 1, 0, 1],
+      ),
+    ).toEqual([sign, 5 * sign, 5 * sign, 4 * sign, NaN]);
     expect(run([2, NaN, Infinity, -Infinity, 3], [0, 0, 0, 0, 0], 0)).toEqual([2, NaN, NaN, NaN, 3]);
   });
 
   it.each(pivots)('$name treats missing widths locally and retains the source candidate', ({ run, sign }) => {
-    expect(run([1, 5, 2, 1].map((value) => value * sign), [0, NaN, 1, 1], [0, 0, 1, NaN]))
-      .toEqual([sign, NaN, 5 * sign, NaN]);
+    expect(
+      run(
+        [1, 5, 2, 1].map((value) => value * sign),
+        [0, NaN, 1, 1],
+        [0, 0, 1, NaN],
+      ),
+    ).toEqual([sign, NaN, 5 * sign, NaN]);
     expect(run([sign, 5 * sign, 2 * sign], [1, 1, 1], 1)).toEqual([NaN, NaN, 5 * sign]);
   });
 
   it.each(pivots)('$name rejects plateaus and missing neighbors on either side', ({ run, sign }) => {
-    for (const values of [[5, 5, 1], [1, 5, 5], [NaN, 5, 1], [1, 5, NaN], [Infinity, 5, 1], [1, 5, -Infinity]]) {
-      expect(run(values.map((value) => value * sign), [1, 1, 1], [1, 1, 1])).toEqual([NaN, NaN, NaN]);
+    for (const values of [
+      [5, 5, 1],
+      [1, 5, 5],
+      [NaN, 5, 1],
+      [1, 5, NaN],
+      [Infinity, 5, 1],
+      [1, 5, -Infinity],
+    ]) {
+      expect(
+        run(
+          values.map((value) => value * sign),
+          [1, 1, 1],
+          [1, 1, 1],
+        ),
+      ).toEqual([NaN, NaN, NaN]);
     }
   });
 

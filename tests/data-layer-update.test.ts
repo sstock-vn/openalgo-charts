@@ -61,13 +61,13 @@ describe('DataLayer.update (live hot path)', () => {
     const dl = new DataLayer();
     const id = dl.createSeries();
     const stale: Bar = { time: 200, open: 79.61, high: 79.66, low: 79.35, close: 79.48 }; // down
-    const live: Bar = { time: 200, open: 79.42, high: 79.60, low: 79.42, close: 79.53 };  // up
+    const live: Bar = { time: 200, open: 79.42, high: 79.6, low: 79.42, close: 79.53 }; // up
     dl.setSeriesData(id, [bar(100, 1), stale, live]);
 
     expect(dl.length).toBe(2);
     const rows = dl.visibleBars(id, 0, dl.baseIndex);
     expect(rows.map((r) => r.index)).toEqual([0, 1]); // one bar per index, not two
-    expect(rows[1].bar).toBe(live);                   // the newer bar wins
+    expect(rows[1].bar).toBe(live); // the newer bar wins
     expect(dl.indexedBars(id)).toHaveLength(2);
   });
 

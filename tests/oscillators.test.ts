@@ -29,8 +29,7 @@ const rising = (n = 40): Bar[] => bars(n, (i) => 100 + i);
 const falling = (n = 40): Bar[] => bars(n, (i) => 200 - i * 2);
 
 const defaults = (d: IndicatorDescriptor) => indicatorDefaults(d);
-const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  d.calc(data, { ...defaults(d), ...over }, {});
+const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) => d.calc(data, { ...defaults(d), ...over }, {});
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
 describe('momentum oscillator catalogue', () => {
@@ -122,7 +121,10 @@ describe('Aroon Oscillator', () => {
     const aroon = run(AROON, data);
     const osc = run(AROON_OSCILLATOR, data);
     for (let i = 0; i < data.length; i++) {
-      if (aroon.up[i] === null) { expect(osc.osc[i]).toBeNull(); continue; }
+      if (aroon.up[i] === null) {
+        expect(osc.osc[i]).toBeNull();
+        continue;
+      }
       expect(osc.osc[i] as number).toBeCloseTo((aroon.up[i] as number) - (aroon.down[i] as number), 10);
     }
   });
@@ -146,7 +148,10 @@ describe('Awesome Oscillator', () => {
   it('is the 5-bar midpoint average minus the 34-bar one', () => {
     // hl2 on this fixture equals the close, so the arithmetic is exact:
     // mean(36..40) = 38, mean(7..40) = 23.5.
-    const out = run(AWESOME_OSCILLATOR, bars(40, (i) => i + 1));
+    const out = run(
+      AWESOME_OSCILLATOR,
+      bars(40, (i) => i + 1),
+    );
     expect(out.ao[39] as number).toBeCloseTo(38 - 23.5, 10);
   });
 
@@ -161,9 +166,8 @@ describe('Awesome Oscillator', () => {
     expect(plot?.colorBy).toBeTypeOf('function');
     const values = { ao: [1, 2, 1.5] } as Record<string, (number | null)[]>;
     const settings = defaults(AWESOME_OSCILLATOR);
-    const at = (i: number) =>
-      plot?.colorBy?.({ value: values.ao[i] as number, index: i, values, settings });
-    expect(at(1)).toBe(settings.upColor);   // 2 > 1: rising
+    const at = (i: number) => plot?.colorBy?.({ value: values.ao[i] as number, index: i, values, settings });
+    expect(at(1)).toBe(settings.upColor); // 2 > 1: rising
     expect(at(2)).toBe(settings.downColor); // 1.5 < 2: falling
     // the reference compares against `na` on the first bar, and `na <= 0` is false.
     expect(at(0)).toBe(settings.upColor);
@@ -173,8 +177,8 @@ describe('Awesome Oscillator', () => {
 describe('Balance of Power', () => {
   it('is the body as a fraction of the range', () => {
     const seq: Bar[] = [
-      { time: 1, open: 10, high: 12, low: 8, close: 11, volume: 1 },  // +1 / 4
-      { time: 2, open: 10, high: 12, low: 8, close: 8, volume: 1 },   // -2 / 4
+      { time: 1, open: 10, high: 12, low: 8, close: 11, volume: 1 }, // +1 / 4
+      { time: 2, open: 10, high: 12, low: 8, close: 8, volume: 1 }, // -2 / 4
     ];
     const out = run(BALANCE_OF_POWER, seq);
     expect(out.bop[0]).toBeCloseTo(0.25, 12);
@@ -193,8 +197,18 @@ describe('Balance of Power', () => {
 
 describe('Chande Momentum Oscillator', () => {
   it('is +100 when every change is up and -100 when every change is down', () => {
-    expect(run(CHANDE_MOMENTUM, bars(20, (i) => i + 1)).cmo[19]).toBe(100);
-    expect(run(CHANDE_MOMENTUM, bars(20, (i) => 20 - i)).cmo[19]).toBe(-100);
+    expect(
+      run(
+        CHANDE_MOMENTUM,
+        bars(20, (i) => i + 1),
+      ).cmo[19],
+    ).toBe(100);
+    expect(
+      run(
+        CHANDE_MOMENTUM,
+        bars(20, (i) => 20 - i),
+      ).cmo[19],
+    ).toBe(-100);
   });
 
   it('needs length real changes, so the first value is at index 9', () => {
@@ -205,7 +219,12 @@ describe('Chande Momentum Oscillator', () => {
   });
 
   it('gaps on a perfectly flat window rather than printing 0/0', () => {
-    expect(run(CHANDE_MOMENTUM, bars(20, () => 100)).cmo.every((v) => v === null)).toBe(true);
+    expect(
+      run(
+        CHANDE_MOMENTUM,
+        bars(20, () => 100),
+      ).cmo.every((v) => v === null),
+    ).toBe(true);
   });
 });
 
@@ -295,7 +314,10 @@ describe('Fisher Transform', () => {
     // A flat window makes the ratio 0 / 0.001 = 0, so the raw value is
     // -0.33 + 0.67 * previous and the series still prints. It walks toward the
     // clamped fixed point, ln(0.001 / 1.999) = -7.6004023.
-    const out = run(FISHER_TRANSFORM, bars(30, () => 100));
+    const out = run(
+      FISHER_TRANSFORM,
+      bars(30, () => 100),
+    );
     expect(out.fisher.slice(0, 8).every((v) => v === null)).toBe(true);
     expect(out.fisher[8] as number).toBeCloseTo(-0.3428282544, 9);
     expect(out.fisher[9] as number).toBeCloseTo(-0.7913738721, 9);

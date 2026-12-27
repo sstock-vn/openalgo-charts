@@ -24,17 +24,19 @@
  *   and outside presses behave as they do for every other popup, and a bar at
  *   the bottom of the page opens its menu upward.
  */
-import {
-  chartSettingsSchema,
-  type Chart, type DataSession, type PriceAxisState, type PriceScaleId,
-} from '@sstock/charts';
+import { chartSettingsSchema, type Chart, type DataSession, type PriceAxisState, type PriceScaleId } from '@sstock/charts';
 import { chromeIconSvg } from '@sstock/charts/draw';
 import { glyph, h, type OverlayOptions, type TipController } from './context';
 import { timeBuckets, type DateNavigationResult } from './date-navigator';
 import { describeNavigation } from './date-navigation-dialog';
 import { errorText, widgetText, type WidgetTranslationOptions } from './localization';
 import {
-  MarketStatusHold, PHASE_GLYPHS, clockText, marketStatusReading, sessionStateShown, utcOffsetLabel,
+  MarketStatusHold,
+  PHASE_GLYPHS,
+  clockText,
+  marketStatusReading,
+  sessionStateShown,
+  utcOffsetLabel,
   type MarketStatusReading,
 } from './bottombar-status';
 import { DEFAULT_RANGES, type WidgetRange } from './ranges';
@@ -196,32 +198,46 @@ function scaleState(chart: Chart): { state: PriceAxisState; pane: number; id: Pr
 function settingsZones(chart: Chart): string[] {
   try {
     for (const tab of chartSettingsSchema(chart)) {
-      const input = tab.inputs.find(i => i.key === 'time.timezone');
+      const input = tab.inputs.find((i) => i.key === 'time.timezone');
       const options = (input as { options?: ReadonlyArray<{ value: unknown }> } | undefined)?.options;
-      if (options) return options.map(o => String(o.value));
+      if (options) return options.map((o) => String(o.value));
     }
-  } catch { /* A chart the schema cannot read still has its own zone. */ }
+  } catch {
+    /* A chart the schema cannot read still has its own zone. */
+  }
   return [chart.timezone()];
 }
 
 /** Every zone the runtime knows, where it can list them. */
 function runtimeZones(): string[] {
   const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
-  try { return intl.supportedValuesOf?.('timeZone') ?? []; } catch { return []; }
+  try {
+    return intl.supportedValuesOf?.('timeZone') ?? [];
+  } catch {
+    return [];
+  }
 }
 
 /** A range's span in words, for its tooltip. */
 function spanText(ctx: WidgetTranslationOptions, range: WidgetRange): string {
   const n = Math.max(1, Math.floor(range.count ?? 1));
   switch (range.unit) {
-    case 'session': return n === 1 ? widgetText(ctx, 'schema.ui.rangeSpan.session', {}, 'One trading session')
-      : widgetText(ctx, 'schema.ui.rangeSpan.sessions', { count: n }, '{count} trading sessions');
-    case 'month': return n === 1 ? widgetText(ctx, 'schema.ui.rangeSpan.month', {}, 'One month')
-      : widgetText(ctx, 'schema.ui.rangeSpan.months', { count: n }, '{count} months');
-    case 'year': return n === 1 ? widgetText(ctx, 'schema.ui.rangeSpan.year', {}, 'One year')
-      : widgetText(ctx, 'schema.ui.rangeSpan.years', { count: n }, '{count} years');
-    case 'ytd': return widgetText(ctx, 'schema.ui.rangeSpan.ytd', {}, 'Year to date');
-    default: return widgetText(ctx, 'schema.ui.rangeSpan.all', {}, 'All history');
+    case 'session':
+      return n === 1
+        ? widgetText(ctx, 'schema.ui.rangeSpan.session', {}, 'One trading session')
+        : widgetText(ctx, 'schema.ui.rangeSpan.sessions', { count: n }, '{count} trading sessions');
+    case 'month':
+      return n === 1
+        ? widgetText(ctx, 'schema.ui.rangeSpan.month', {}, 'One month')
+        : widgetText(ctx, 'schema.ui.rangeSpan.months', { count: n }, '{count} months');
+    case 'year':
+      return n === 1
+        ? widgetText(ctx, 'schema.ui.rangeSpan.year', {}, 'One year')
+        : widgetText(ctx, 'schema.ui.rangeSpan.years', { count: n }, '{count} years');
+    case 'ytd':
+      return widgetText(ctx, 'schema.ui.rangeSpan.ytd', {}, 'Year to date');
+    default:
+      return widgetText(ctx, 'schema.ui.rangeSpan.all', {}, 'All history');
   }
 }
 
@@ -230,15 +246,21 @@ function describeRange(ctx: BottombarContext, chart: Chart, label: string, resul
   const zone = chart.timezone();
   const intraday = chart.primaryBars().length > 1 && chart.primaryBars()[1]!.time - chart.primaryBars()[0]!.time < 86400; // length checked first
   let format: Intl.DateTimeFormat;
-  try { format = new Intl.DateTimeFormat(ctx.locale, { timeZone: zone, dateStyle: 'medium', ...(intraday ? { timeStyle: 'short' } : {}) }); }
-  catch { format = new Intl.DateTimeFormat(undefined, { timeZone: zone, dateStyle: 'medium' }); }
+  try {
+    format = new Intl.DateTimeFormat(ctx.locale, { timeZone: zone, dateStyle: 'medium', ...(intraday ? { timeStyle: 'short' } : {}) });
+  } catch {
+    format = new Intl.DateTimeFormat(undefined, { timeZone: zone, dateStyle: 'medium' });
+  }
   const at = (t: number | undefined): string => (t === undefined ? '' : format.format(new Date(t * 1000)));
   const span = { range: label, from: at(result.from), to: at(result.to) };
   switch (result.status) {
-    case 'placed': return widgetText(ctx, 'schema.ui.rangeResult.placed', span, '{range}: {from} to {to}');
-    case 'no-data': return widgetText(ctx, 'schema.ui.rangeResult.empty', { range: label }, 'No bars for {range}');
+    case 'placed':
+      return widgetText(ctx, 'schema.ui.rangeResult.placed', span, '{range}: {from} to {to}');
+    case 'no-data':
+      return widgetText(ctx, 'schema.ui.rangeResult.empty', { range: label }, 'No bars for {range}');
     // A range is never typed, so an invalid one has no words of its own here.
-    default: return describeNavigation(ctx, result, span) ?? '';
+    default:
+      return describeNavigation(ctx, result, span) ?? '';
   }
 }
 
@@ -247,10 +269,14 @@ function openZoneMenu(ctx: BottombarContext, anchor: HTMLElement, controls: Bott
   const first = controls.timezones();
   const row = (zone: string): MenuRow => {
     let sub = '';
-    try { sub = utcOffsetLabel(t, zone); } catch { /* a zone the runtime cannot format is still listed by name */ }
+    try {
+      sub = utcOffsetLabel(t, zone);
+    } catch {
+      /* a zone the runtime cannot format is still listed by name */
+    }
     return { label: zone, sub, on: zone === current, onSelect: () => controls.setTimezone(zone) };
   };
-  const rest = runtimeZones().filter(zone => !first.includes(zone));
+  const rest = runtimeZones().filter((zone) => !first.includes(zone));
   const rows: Array<MenuRow | string> = [...first.map(row)];
   if (rest.length > 0) rows.push(widgetText(ctx, 'schema.ui.bottombar.allZones', {}, 'All zones'), ...rest.map(row));
   return openMenu(ctx, anchor, rows, {
@@ -270,8 +296,11 @@ export function sessionRows(ctx: WidgetTranslationOptions, state: BottombarSessi
   const rows: MenuRow[] = SESSION_CHOICES.map((choice) => {
     const offered = state.available.includes(choice.id);
     return {
-      label: widgetText(ctx, choice.label), on: state.current === choice.id, disabled: !offered,
-      sub: offered ? undefined : widgetText(ctx, 'Not offered for this interval'), onSelect: () => pick(choice.id),
+      label: widgetText(ctx, choice.label),
+      on: state.current === choice.id,
+      disabled: !offered,
+      sub: offered ? undefined : widgetText(ctx, 'Not offered for this interval'),
+      onSelect: () => pick(choice.id),
     };
   });
   if (state.current !== undefined && !state.available.includes(state.current)) {
@@ -295,7 +324,12 @@ function mountSessionControl(ctx: BottombarContext, host: HTMLElement, controls:
   button.addEventListener('click', () => {
     const state = controls().session?.() ?? null;
     if (state === null) return;
-    close = openMenu(ctx, button, sessionRows(ctx, state, session => controls().setSession?.(session)), { ariaLabel: widgetText(ctx, 'Session') });
+    close = openMenu(
+      ctx,
+      button,
+      sessionRows(ctx, state, (session) => controls().setSession?.(session)),
+      { ariaLabel: widgetText(ctx, 'Session') },
+    );
   });
   host.append(button, sep);
   return {
@@ -307,7 +341,9 @@ function mountSessionControl(ctx: BottombarContext, host: HTMLElement, controls:
       if (state === null || state.current === undefined) delete button.dataset.session;
       else button.dataset.session = state.current;
     },
-    close: () => { close?.(); },
+    close: () => {
+      close?.();
+    },
   };
 }
 
@@ -327,9 +363,20 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     return chart !== null && !chart.isDestroyed ? chart : null;
   };
   const listeners = new Set<() => void>();
-  const notify = (): void => { for (const listener of Array.from(listeners)) { try { listener(); } catch { /* one host listener must not stop the bar */ } } };
+  const notify = (): void => {
+    for (const listener of Array.from(listeners)) {
+      try {
+        listener();
+      } catch {
+        /* one host listener must not stop the bar */
+      }
+    }
+  };
   /** A control changed the target: the bar shows it at once, and so does whatever subscribed. */
-  const changed = (): void => { paint(); notify(); };
+  const changed = (): void => {
+    paint();
+    notify();
+  };
   const hold = new MarketStatusHold();
   let destroyed = false;
   let request = 0;
@@ -340,23 +387,29 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     range: () => target()?.range?.() ?? null,
     setRange: (id) => {
       const t = destroyed ? null : target();
-      const range = ranges.find(r => r.id === id);
+      const range = ranges.find((r) => r.id === id);
       if (t?.setRange === undefined || range === undefined || t.chart.isDestroyed) return;
       const mine = ++request;
       let work: ReturnType<NonNullable<BottombarTarget['setRange']>>;
-      try { work = t.setRange(id); } catch (error) {
+      try {
+        work = t.setRange(id);
+      } catch (error) {
         ctx.status(widgetText(ctx, 'Could not load history: {error}', { error: errorText(ctx, error) }), 'error');
         return;
       }
       changed();
-      void Promise.resolve(work).then((result) => {
-        if (destroyed || mine !== request || !result || result.status === 'cancelled') return;
-        const text = describeRange(ctx, t.chart, range.label, result);
-        if (text !== '') ctx.status(text, result.status === 'error' || result.status === 'unsupported' ? 'error' : 'info');
-        changed();
-      }, (error: unknown) => {
-        if (!destroyed && mine === request) ctx.status(widgetText(ctx, 'Could not load history: {error}', { error: errorText(ctx, error) }), 'error');
-      });
+      void Promise.resolve(work).then(
+        (result) => {
+          if (destroyed || mine !== request || !result || result.status === 'cancelled') return;
+          const text = describeRange(ctx, t.chart, range.label, result);
+          if (text !== '') ctx.status(text, result.status === 'error' || result.status === 'unsupported' ? 'error' : 'info');
+          changed();
+        },
+        (error: unknown) => {
+          if (!destroyed && mine === request)
+            ctx.status(widgetText(ctx, 'Could not load history: {error}', { error: errorText(ctx, error) }), 'error');
+        },
+      );
     },
     marketStatus: () => {
       const chart = chartOf();
@@ -382,7 +435,9 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     setTimezone: (zone) => {
       const chart = chartOf();
       if (chart === null || zone === chart.timezone()) return;
-      try { chart.setTimezone(zone); } catch {
+      try {
+        chart.setTimezone(zone);
+      } catch {
         ctx.status(widgetText(ctx, 'schema.ui.bottombar.badZone', { zone }, 'Unknown timezone: {zone}'), 'error');
         return;
       }
@@ -414,7 +469,9 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     },
     subscribe: (listener) => {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 
@@ -423,7 +480,9 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
   host.setAttribute('role', 'toolbar');
   host.setAttribute('aria-label', widgetText(ctx, 'schema.ui.bottombar.label', {}, 'Range, time and scale'));
   // Pressing a control must not start a pan on a chart the host placed it over.
-  const stopPointer = (event: Event): void => { event.stopPropagation(); };
+  const stopPointer = (event: Event): void => {
+    event.stopPropagation();
+  };
   host.addEventListener('pointerdown', stopPointer);
   const button = (cls: string, label: string): HTMLButtonElement => {
     const b = h(doc, 'button', cls, { type: 'button', 'aria-label': label });
@@ -432,11 +491,16 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
   const off = (b: HTMLElement, disabled: boolean): void => {
     if (b.getAttribute('aria-disabled') !== String(disabled)) b.setAttribute('aria-disabled', String(disabled));
   };
-  const write = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; };
+  const write = (el: HTMLElement, text: string): void => {
+    if (el.textContent !== text) el.textContent = text;
+  };
 
   const rangeButtons = new Map<string, HTMLButtonElement>();
   if (ranges.length > 0) {
-    const group = h(doc, 'div', 'oac-bottombar__group oac-bottombar__ranges', { role: 'group', 'aria-label': widgetText(ctx, 'schema.ui.bottombar.ranges', {}, 'Range') });
+    const group = h(doc, 'div', 'oac-bottombar__group oac-bottombar__ranges', {
+      role: 'group',
+      'aria-label': widgetText(ctx, 'schema.ui.bottombar.ranges', {}, 'Range'),
+    });
     for (const range of ranges) {
       const label = widgetText(ctx, `schema.ui.range.${range.id}`, {}, range.label);
       // Named like the interval pills ("Interval 1d"): a host's own "1D"
@@ -453,14 +517,18 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
         sub: target()?.setRange ? spanText(ctx, range) : widgetText(ctx, 'schema.ui.bottombar.noRanges', {}, 'This chart takes no preset ranges'),
         side: 'top',
       }));
-      b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') !== 'true') controls.setRange(range.id); });
+      b.addEventListener('click', () => {
+        if (b.getAttribute('aria-disabled') !== 'true') controls.setRange(range.id);
+      });
       group.appendChild(b);
       rangeButtons.set(range.id, b);
     }
     // Focus scrolls a button in only when none of it shows, so a range the
     // narrow strip cuts in part would stay cut under the keyboard: the strip
     // brings the whole of it in.
-    group.addEventListener('focusin', (e) => { (e.target as HTMLElement).scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
+    group.addEventListener('focusin', (e) => {
+      (e.target as HTMLElement).scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    });
     host.appendChild(group);
   }
 
@@ -478,7 +546,9 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
       sub: timeBuckets(intervalOf()) === null ? widgetText(ctx, 'Go to needs a time-based interval') : undefined,
       side: 'top',
     }));
-    b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') !== 'true') opts.onGoTo?.(b); });
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') !== 'true') opts.onGoTo?.(b);
+    });
     host.appendChild(b);
     goTo = b;
   }
@@ -514,7 +584,10 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
   host.appendChild(clock);
   host.appendChild(h(doc, 'span', 'oac-sep', { role: 'separator' }));
 
-  const scaleGroup = h(doc, 'div', 'oac-bottombar__group oac-bottombar__scale', { role: 'group', 'aria-label': widgetText(ctx, 'schema.ui.bottombar.scale', {}, 'Price scale') });
+  const scaleGroup = h(doc, 'div', 'oac-bottombar__group oac-bottombar__scale', {
+    role: 'group',
+    'aria-label': widgetText(ctx, 'schema.ui.bottombar.scale', {}, 'Price scale'),
+  });
   const scaleButtons = new Map<BottombarScaleToggle, HTMLButtonElement>();
   for (const toggle of SCALE_TOGGLES) {
     const label = widgetText(ctx, toggle.key, {}, toggle.label);
@@ -527,7 +600,9 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
       sub: controls.scale() === null ? widgetText(ctx, 'schema.ui.bottombar.noScale', {}, 'Nothing is plotted on the price scale yet') : undefined,
       side: 'top',
     }));
-    b.addEventListener('click', () => { if (b.getAttribute('aria-disabled') !== 'true') controls.toggleScale(toggle.id); });
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') !== 'true') controls.toggleScale(toggle.id);
+    });
     scaleGroup.appendChild(b);
     scaleButtons.set(toggle.id, b);
   }
@@ -564,7 +639,10 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     const reading = controls.marketStatus();
     status.hidden = reading === null;
     statusSep.hidden = reading === null;
-    if (reading === null) { phaseShown = null; return; }
+    if (reading === null) {
+      phaseShown = null;
+      return;
+    }
     if (reading.phase !== phaseShown) {
       // The market moved on: the phone layout's sheet reads it again.
       if (phaseShown !== null) queueMicrotask(notify);
@@ -616,8 +694,15 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     for (const offChart of chartOffs.splice(0)) offChart();
     bound = chart;
     if (chart === null) return;
-    const repaintScale = (): void => { if (!destroyed) paintScale(); };
-    const repaintAll = (): void => { if (!destroyed) { paint(); notify(); } };
+    const repaintScale = (): void => {
+      if (!destroyed) paintScale();
+    };
+    const repaintAll = (): void => {
+      if (!destroyed) {
+        paint();
+        notify();
+      }
+    };
     // A symbol or an interval change reaches the range and Go to; a new zone
     // the clock and the status; a layout change (a scale, the "Session state"
     // switch, an undo) the scale and the status.
@@ -625,16 +710,25 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
       chart.on('data:context', repaintAll),
       chart.on('timezone:changed', repaintAll),
       chart.on('state:restore:end', repaintAll),
-      chart.on('layout:change', () => { if (!destroyed) { paintScale(); paintStatus(); } }),
+      chart.on('layout:change', () => {
+        if (!destroyed) {
+          paintScale();
+          paintStatus();
+        }
+      }),
       chart.on('zoom', repaintScale),
       chart.on('pan', repaintScale),
       chart.on('dblclick', repaintScale),
-      chart.on('destroy', () => { if (!destroyed) queueMicrotask(paint); }),
+      chart.on('destroy', () => {
+        if (!destroyed) queueMicrotask(paint);
+      }),
     ];
   }
   // Dragging the price axis switches auto-fit off without an event of its own,
   // so the toggles look again when any press ends.
-  const onPointerUp = (): void => { if (!destroyed) paintScale(); };
+  const onPointerUp = (): void => {
+    if (!destroyed) paintScale();
+  };
   doc.addEventListener('pointerup', onPointerUp, true);
 
   let timer: ReturnType<typeof setTimeout> | 0 = 0;
@@ -653,7 +747,10 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     paint();
     schedule();
   }
-  const onVisibility = (): void => { if (doc.hidden !== true) paint(); schedule(); };
+  const onVisibility = (): void => {
+    if (doc.hidden !== true) paint();
+    schedule();
+  };
   doc.addEventListener('visibilitychange', onVisibility);
   paint();
   schedule();

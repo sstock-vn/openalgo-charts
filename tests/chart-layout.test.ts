@@ -34,7 +34,9 @@ function deferred(width: number, height: number): Harness {
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const frames: (() => void)[] = [];
-  const size = (w: number, h: number): void => { Object.assign(el, { clientWidth: w, clientHeight: h }); };
+  const size = (w: number, h: number): void => {
+    Object.assign(el, { clientWidth: w, clientHeight: h });
+  };
   size(width, height);
   const chart = new Chart(el, {
     document: doc,
@@ -69,7 +71,13 @@ function mount(): Mounted {
     pixelRatio: () => 1,
     shortcuts: false,
     timeNavigator: false,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   const series = chart.addSeries('candlestick');
@@ -156,7 +164,10 @@ describe('contextmenu axis targets', () => {
     const seen: ContextMenuEvent[] = [];
     const off = m.chart.on('contextmenu', (p) => seen.push(p as ContextMenuEvent));
     m.el.dispatch('contextmenu', {
-      clientX: x, clientY: y, defaultPrevented: false, preventDefault(): void {},
+      clientX: x,
+      clientY: y,
+      defaultPrevented: false,
+      preventDefault(): void {},
     });
     off();
     return seen[0];
@@ -166,13 +177,19 @@ describe('contextmenu axis targets', () => {
     vi.stubGlobal('window', {}); // _attachInput bails when window is undefined
     const m = mount();
     expect(menuAt(m, 780, 300).target).toEqual({
-      kind: 'price-scale', id: null, side: 'right', scaleId: 'right',
+      kind: 'price-scale',
+      id: null,
+      side: 'right',
+      scaleId: 'right',
     });
 
     const left = m.chart.addSeries('line', { priceScaleId: 'left' });
     left.setData(BARS.map((b) => ({ time: b.time, value: b.close * 10 })));
     expect(menuAt(m, 20, 300).target).toEqual({
-      kind: 'price-scale', id: null, side: 'left', scaleId: 'left',
+      kind: 'price-scale',
+      id: null,
+      side: 'left',
+      scaleId: 'left',
     });
     expect(menuAt(m, 780, 300).target.side).toBe('right');
   });
@@ -214,8 +231,16 @@ describe('acting on one price axis', () => {
   it('reports what a menu has to tick, and what it has to grey out', () => {
     const { chart } = mount();
     expect(chart.priceAxisState(0, 'right')).toEqual({
-      paneIndex: 0, scaleId: 'right', side: 'right', active: true, autoFit: true,
-      inverted: false, mode: 'linear', scaled: true, lockRatio: false, movable: true,
+      paneIndex: 0,
+      scaleId: 'right',
+      side: 'right',
+      active: true,
+      autoFit: true,
+      inverted: false,
+      mode: 'linear',
+      scaled: true,
+      lockRatio: false,
+      movable: true,
     });
     // A side with nothing on it still answers: the row is drawn disabled.
     expect(chart.priceAxisState(0, 'left')?.active).toBe(false);
@@ -284,9 +309,7 @@ describe('acting on one price axis', () => {
     const m = mount();
     const base = m.chart.panes()[0].base.ctx as unknown as RecordingContext;
     // Price labels are the numeric ones; the time axis draws clock strings.
-    const ladder = (): number[] => base.ops
-      .filter((o) => o.type === 'fillText' && !Number.isNaN(Number(o.text)))
-      .map((o) => o.args[0]);
+    const ladder = (): number[] => base.ops.filter((o) => o.type === 'fillText' && !Number.isNaN(Number(o.text))).map((o) => o.args[0]);
 
     base.ops.length = 0;
     m.chart.applySize(800, 601); // repaint at the same layout

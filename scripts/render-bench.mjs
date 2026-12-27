@@ -1,9 +1,9 @@
 /**
  * Run the render bench (tests/e2e/render-bench.perf.ts) on its own.
  *
- *   npm run build
- *   npm run bench:render                     # every row, Chromium
- *   npm run bench:render -- --grep webgl2    # extra arguments go to Playwright
+ *   bun run build
+ *   bun run bench:render                     # every row, Chromium
+ *   bun run bench:render --grep webgl2    # extra arguments go to Playwright
  *
  * The bench is a Playwright project only while OAC_RENDER_BENCH is set, so a
  * plain `playwright test` never times frames beside a hundred other specs.
@@ -24,7 +24,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const out = resolve(process.env.OAC_RENDER_BENCH_OUT ?? join(root, 'artifacts', 'render-bench'));
 
 if (!existsSync(join(root, 'dist', 'openalgo-charts.mjs'))) {
-  console.error('render bench: no dist/ build. Run `npm run build` first.');
+  console.error('render bench: no dist/ build. Run `bun run build` first.');
   process.exit(1);
 }
 
@@ -34,18 +34,17 @@ const rowFiles = BENCH_RENDERERS.flatMap((r) => BENCH_BAR_COUNTS.map((b) => `${r
 if (existsSync(out)) for (const name of readdirSync(out)) if (rowFiles.includes(name)) rmSync(join(out, name));
 
 const cli = join(root, 'node_modules', '@playwright', 'test', 'cli.js');
-const result = spawnSync(
-  process.execPath,
-  [cli, 'test', '--project=render-bench', ...process.argv.slice(2)],
-  { cwd: root, stdio: 'inherit', env: { ...process.env, OAC_RENDER_BENCH: '1', OAC_RENDER_BENCH_OUT: out } },
-);
+const result = spawnSync(process.execPath, [cli, 'test', '--project=render-bench', ...process.argv.slice(2)], {
+  cwd: root,
+  stdio: 'inherit',
+  env: { ...process.env, OAC_RENDER_BENCH: '1', OAC_RENDER_BENCH_OUT: out },
+});
 if (result.error) {
   console.error(`render bench: could not start Playwright: ${result.error.message}`);
   process.exit(1);
 }
 
-const records = rowFiles.filter((name) => existsSync(join(out, name)))
-  .map((name) => JSON.parse(readFileSync(join(out, name), 'utf8')));
+const records = rowFiles.filter((name) => existsSync(join(out, name))).map((name) => JSON.parse(readFileSync(join(out, name), 'utf8')));
 if (records.length > 0) {
   const head = ['Renderer', 'Bars', ...BENCH_METRICS.map((m) => `${BENCH_METRIC_LABELS[m]} (budget)`)];
   const rows = records.map((rec) => [

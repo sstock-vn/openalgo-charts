@@ -17,9 +17,14 @@ import { darkTheme } from '../src/theme';
 import { TimeScale } from '../src/scale/time-scale';
 import { PriceScale } from '../src/scale/price-scale';
 import {
-  type LinkGroup, createLinkGroup, followerIndex, followerRange,
-  LinkCrosshair, LINK_CROSSHAIR_ALPHA,
-  type LinkChart, type LinkDataLayer,
+  type LinkGroup,
+  createLinkGroup,
+  followerIndex,
+  followerRange,
+  LinkCrosshair,
+  LINK_CROSSHAIR_ALPHA,
+  type LinkChart,
+  type LinkDataLayer,
 } from '../src/link/index';
 import type { LogicalRange } from '../src/scale/time-scale';
 import type { Bar } from '../src/model/bar';
@@ -44,7 +49,12 @@ beforeAll(() => {
 });
 
 const bar = (time: number, close: number): Bar => ({
-  time, open: close, high: close + 1, low: close - 1, close, volume: 100,
+  time,
+  open: close,
+  high: close + 1,
+  low: close - 1,
+  close,
+  volume: 100,
 });
 
 /** Bars at `times`, priced so nothing is degenerate. */
@@ -79,7 +89,13 @@ function makeChart(times: readonly number[]): { chart: Chart; el: FakeElement } 
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(barsAt(times));
@@ -99,7 +115,7 @@ function drag(el: FakeElement, dx: number): void {
   el.dispatch('pointerup', pointer('up', 400 + dx, 200));
 }
 
-describe('followerIndex: an instant becomes this chart\'s own bar', () => {
+describe("followerIndex: an instant becomes this chart's own bar", () => {
   it('maps the same instant to different logical indices on charts with different history', () => {
     // Same interval, different depth: index 3 on the short chart and index 8 on
     // the long one are the same Thursday.
@@ -135,7 +151,7 @@ describe('followerIndex: an instant becomes this chart\'s own bar', () => {
     expect(followerIndex(daily, T0 + 3 * DAY + 20 * HOUR, 'hide')).toBeNull();
   });
 
-  it('refuses instants outside the follower\'s coverage under either policy', () => {
+  it("refuses instants outside the follower's coverage under either policy", () => {
     const daily = layer(days(0, 5));
     for (const policy of ['nearest', 'hide'] as const) {
       expect(followerIndex(daily, T0 - DAY, policy)).toBeNull();
@@ -149,7 +165,7 @@ describe('followerIndex: an instant becomes this chart\'s own bar', () => {
   });
 });
 
-describe('followerRange: the same wall-clock window, in the follower\'s indices', () => {
+describe("followerRange: the same wall-clock window, in the follower's indices", () => {
   it('translates a window across a different interval', () => {
     const daily = layer(days(0, 9));
     const hourly = layer(hours(0, 10));
@@ -187,8 +203,8 @@ describe('followerRange: the same wall-clock window, in the follower\'s indices'
 
 describe('crosshair sync across mismatched charts', () => {
   it('marks the same instant on a follower whose bar sits at a different index', () => {
-    const a = makeChart(days(0, 9));       // "NIFTY", 10 daily bars
-    const b = makeChart(days(-5, 9));      // "BANKNIFTY", 15 daily bars
+    const a = makeChart(days(0, 9)); // "NIFTY", 10 daily bars
+    const b = makeChart(days(-5, 9)); // "BANKNIFTY", 15 daily bars
     const group = createLinkGroup({ crosshair: true, viewport: false });
     group.add(a.chart);
     group.add(b.chart);
@@ -278,7 +294,7 @@ describe('crosshair sync across mismatched charts', () => {
     expect(group.crosshairIndex(b.chart)).toBeNull();
   });
 
-  it('covers every pane, the way the chart\'s own global crosshair does', () => {
+  it("covers every pane, the way the chart's own global crosshair does", () => {
     const a = makeChart(days(0, 9));
     const b = makeChart(days(-5, 9));
     b.chart.addSeries('histogram', { paneIndex: 1 }).setData(barsAt(days(-5, 9)));
@@ -289,14 +305,16 @@ describe('crosshair sync across mismatched charts', () => {
     group.add(b.chart);
     hover(a.chart, a.el, T0 + 3 * DAY);
 
-    expect(b.chart.panes().map((p) => p.primitives().filter((x) => x instanceof LinkCrosshair).length))
-      .toEqual([1, 1]);
+    expect(b.chart.panes().map((p) => p.primitives().filter((x) => x instanceof LinkCrosshair).length)).toEqual([1, 1]);
   });
 });
 
 describe('the linked crosshair actually draws', () => {
   /** A synthetic primitive context: the fields `LinkCrosshair.draw` reads. */
-  function renderContext(barSpacing: number, baseIndex: number): {
+  function renderContext(
+    barSpacing: number,
+    baseIndex: number,
+  ): {
     ctx: CanvasRenderingContext2D;
     rec: ReturnType<typeof makeCtx>['rec'];
     rc: Parameters<LinkCrosshair['draw']>[1];
@@ -362,10 +380,8 @@ describe('viewport sync', () => {
     const ra = a.chart.getVisibleLogicalRange();
     const rb = b.chart.getVisibleLogicalRange();
     expect(rb.from).not.toBeCloseTo(ra.from, 6); // indices differ by the 5 extra days
-    expect(b.chart.dataLayer.indexToTimeFloat(rb.from))
-      .toBeCloseTo(a.chart.dataLayer.indexToTimeFloat(ra.from), 3);
-    expect(b.chart.dataLayer.indexToTimeFloat(rb.to))
-      .toBeCloseTo(a.chart.dataLayer.indexToTimeFloat(ra.to), 3);
+    expect(b.chart.dataLayer.indexToTimeFloat(rb.from)).toBeCloseTo(a.chart.dataLayer.indexToTimeFloat(ra.from), 3);
+    expect(b.chart.dataLayer.indexToTimeFloat(rb.to)).toBeCloseTo(a.chart.dataLayer.indexToTimeFloat(ra.to), 3);
   });
 
   it('keeps a different-interval follower on the same window', () => {
@@ -381,8 +397,7 @@ describe('viewport sync', () => {
     const rh = hourly.chart.getVisibleLogicalRange();
     // Far more bars on screen, same span of clock time.
     expect(rh.to - rh.from).toBeGreaterThan((rd.to - rd.from) * 20);
-    expect(hourly.chart.dataLayer.indexToTimeFloat(rh.from))
-      .toBeCloseTo(daily.chart.dataLayer.indexToTimeFloat(rd.from), 3);
+    expect(hourly.chart.dataLayer.indexToTimeFloat(rh.from)).toBeCloseTo(daily.chart.dataLayer.indexToTimeFloat(rd.from), 3);
   });
 
   it('leaves a follower alone when it has no usable mapping', () => {
@@ -419,9 +434,14 @@ class StubChart implements LinkChart {
 
   public on(event: string, cb: (payload: unknown) => void): () => void {
     let set = this._listeners.get(event);
-    if (set === undefined) { set = new Set(); this._listeners.set(event, set); }
+    if (set === undefined) {
+      set = new Set();
+      this._listeners.set(event, set);
+    }
     set.add(cb);
-    return () => { set?.delete(cb); };
+    return () => {
+      set?.delete(cb);
+    };
   }
 
   public emit(event: string, payload: unknown): void {
@@ -432,7 +452,9 @@ class StubChart implements LinkChart {
     return this._listeners.get(event)?.size ?? 0;
   }
 
-  public getVisibleLogicalRange(): LogicalRange { return this.range; }
+  public getVisibleLogicalRange(): LogicalRange {
+    return this.range;
+  }
 
   public setVisibleLogicalRange(range: LogicalRange): void {
     this.range = range;
@@ -440,8 +462,12 @@ class StubChart implements LinkChart {
     if (this.echo) this.emit('pan', {});
   }
 
-  public panes(): readonly unknown[] { return new Array(this._panes).fill({}); }
-  public kill(): void { this._panes = 0; }
+  public panes(): readonly unknown[] {
+    return new Array(this._panes).fill({});
+  }
+  public kill(): void {
+    this._panes = 0;
+  }
   public addPrimitive(): void {}
   public removePrimitive(): void {}
 }
@@ -470,10 +496,12 @@ describe('feedback loops', () => {
     const a = new StubChart(days(0, 9));
     const b = new StubChart(days(0, 9));
     const group = createLinkGroup({ symbol: true, crosshair: false, viewport: false });
-    const follow = (chart: StubChart) => (symbol: string): void => {
-      chart.symbols.push(symbol);
-      chart.emit('symbol', { symbol }); // the echo a real host produces
-    };
+    const follow =
+      (chart: StubChart) =>
+      (symbol: string): void => {
+        chart.symbols.push(symbol);
+        chart.emit('symbol', { symbol }); // the echo a real host produces
+      };
     group.add(a, { symbol: 'NIFTY', onSymbol: follow(a) });
     group.add(b, { symbol: 'NIFTY', onSymbol: follow(b) });
 
@@ -492,10 +520,12 @@ describe('feedback loops', () => {
     const a = new StubChart(days(0, 9));
     const b = new StubChart(days(0, 9));
     const group = createLinkGroup({ symbol: true, crosshair: false, viewport: false });
-    const load = (chart: StubChart, rename: (s: string) => string) => (symbol: string): void => {
-      chart.symbols.push(symbol);
-      chart.emit('symbol', { symbol: rename(symbol) });
-    };
+    const load =
+      (chart: StubChart, rename: (s: string) => string) =>
+      (symbol: string): void => {
+        chart.symbols.push(symbol);
+        chart.emit('symbol', { symbol: rename(symbol) });
+      };
     group.add(a, { symbol: 'NIFTY', onSymbol: load(a, (s) => s) });
     group.add(b, { symbol: 'NIFTY', onSymbol: load(b, (s) => `${s}-EQ`) });
 
@@ -570,7 +600,7 @@ describe('lifecycle', () => {
     expect(group.crosshairIndex(b.chart)).toBe(8);
   });
 
-  it('skips a member destroyed by another member\'s callback mid-broadcast', () => {
+  it("skips a member destroyed by another member's callback mid-broadcast", () => {
     // The loop runs over a snapshot, so a host callback that tears a chart down
     // (closing a panel in response to a symbol change) leaves a corpse still in
     // the list ahead of the cursor. It must be stepped over, not driven.
@@ -642,10 +672,20 @@ describe('lifecycle', () => {
     group.add(a.chart);
     group.add(b.chart);
     hover(a.chart, a.el, T0 + 3 * DAY);
-    expect(b.chart.panes()[0].primitives().some((p) => p instanceof LinkCrosshair)).toBe(true);
+    expect(
+      b.chart
+        .panes()[0]
+        .primitives()
+        .some((p) => p instanceof LinkCrosshair),
+    ).toBe(true);
 
     group.remove(b.chart);
-    expect(b.chart.panes()[0].primitives().some((p) => p instanceof LinkCrosshair)).toBe(false);
+    expect(
+      b.chart
+        .panes()[0]
+        .primitives()
+        .some((p) => p instanceof LinkCrosshair),
+    ).toBe(false);
   });
 });
 
@@ -705,11 +745,16 @@ describe('the three switches are independent', () => {
   });
 
   it('defaults to crosshair and viewport on, symbol off', () => {
-    expect(createLinkGroup().options())
-      .toEqual({
-        crosshair: true, viewport: true, symbol: false, interval: false, chartType: false, appearance: false,
-        drawings: false, whenMissing: 'nearest',
-      });
+    expect(createLinkGroup().options()).toEqual({
+      crosshair: true,
+      viewport: true,
+      symbol: false,
+      interval: false,
+      chartType: false,
+      appearance: false,
+      drawings: false,
+      whenMissing: 'nearest',
+    });
   });
 });
 
@@ -726,7 +771,12 @@ describe('runtime switching', () => {
     group.setOptions({ crosshair: false });
 
     expect(group.crosshairIndex(b.chart)).toBeNull();
-    expect(b.chart.panes()[0].primitives().some((p) => p instanceof LinkCrosshair)).toBe(false);
+    expect(
+      b.chart
+        .panes()[0]
+        .primitives()
+        .some((p) => p instanceof LinkCrosshair),
+    ).toBe(false);
     hover(a.chart, a.el, T0 + 5 * DAY);
     expect(group.crosshairIndex(b.chart)).toBeNull();
 
@@ -750,7 +800,7 @@ describe('runtime switching', () => {
     expect(a.symbols).toEqual([]);
   });
 
-  it('a chart joining a symbol-linked group adopts the group\'s instrument', () => {
+  it("a chart joining a symbol-linked group adopts the group's instrument", () => {
     const a = new StubChart(days(0, 9));
     const late = new StubChart(days(0, 9));
     const group = createLinkGroup({ symbol: true, crosshair: false, viewport: false });
@@ -820,52 +870,58 @@ describe('regressions the browser pass found, not the suite', () => {
       document: fakeDocument(),
       pixelRatio: () => 1,
       shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1 }, cancel: () => {} },
-    })
-    c.applySize(800, 600)
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+    });
+    c.applySize(800, 600);
     c.addSeries('candlestick').setData(
       Array.from({ length: 300 }, (_, i) => {
-        const p = 100 + Math.sin(i / 7) * 4
-        return { time: 1700000000 + i * 86400, open: p, high: p + 1, low: p - 1, close: p, volume: 10 }
+        const p = 100 + Math.sin(i / 7) * 4;
+        return { time: 1700000000 + i * 86400, open: p, high: p + 1, low: p - 1, close: p, volume: 10 };
       }),
-    )
-    return c
-  }
+    );
+    return c;
+  };
 
   it('announces the kinetic glide, so a follower is not left behind', () => {
     // The drag emits its last pan when the pointer lifts. The chart then coasts
     // for a few hundred ms under inertia, moving the scale directly. Without an
     // event on each glide frame a linked chart stops where the pointer stopped.
-    const chart = makeLinkChart()
-    const seen: string[] = []
-    chart.on('pan', () => seen.push('pan'))
+    const chart = makeLinkChart();
+    const seen: string[] = [];
+    chart.on('pan', () => seen.push('pan'));
 
-    const before = chart.timeScale.rightOffset
-    ;(chart as unknown as { _startKinetic(v: number): void })._startKinetic(2.5)
+    const before = chart.timeScale.rightOffset;
+    (chart as unknown as { _startKinetic(v: number): void })._startKinetic(2.5);
 
-    expect(chart.timeScale.rightOffset).not.toBe(before)
-    expect(seen.length).toBeGreaterThan(0)
-  })
+    expect(chart.timeScale.rightOffset).not.toBe(before);
+    expect(seen.length).toBeGreaterThan(0);
+  });
 
   it('lets a paused drag stop flinging', () => {
     // Velocity was sampled only on pointermove and never decayed, so holding
     // still before releasing kept whatever speed the last moving frame had.
     const chart = makeLinkChart() as unknown as {
-      _dragVelocity: number
-      _lastDragX: number
-      _lastDragT: number
-      _now(): number
-    }
-    chart._dragVelocity = 3
-    chart._lastDragX = 400
-    chart._lastDragT = chart._now() - 400 // a long, still pause
+      _dragVelocity: number;
+      _lastDragX: number;
+      _lastDragT: number;
+      _now(): number;
+    };
+    chart._dragVelocity = 3;
+    chart._lastDragX = 400;
+    chart._lastDragT = chart._now() - 400; // a long, still pause
 
     // One more move at the same x: no distance over a long gap is a dead stop.
-    const dt = 400
-    const instant = 0
-    const keep = Math.exp(-dt / 50)
-    const decayed = 3 * keep + instant * (1 - keep)
+    const dt = 400;
+    const instant = 0;
+    const keep = Math.exp(-dt / 50);
+    const decayed = 3 * keep + instant * (1 - keep);
 
-    expect(decayed).toBeLessThan(0.05)
-  })
-})
+    expect(decayed).toBeLessThan(0.05);
+  });
+});

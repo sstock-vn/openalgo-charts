@@ -1,8 +1,8 @@
 /**
  * The package's two doors besides `import`, held to the ESM build they mirror.
- * Runs after `build` in `npm run verify`.
+ * Runs after `build` in `bun run verify`.
  *
- * The script-tag build (rollup.config.js) is nine classic scripts that fill
+ * The script-tag build (scripts/build.mjs) is nine classic scripts that fill
  * one `OpenAlgoCharts` global, a key per tier. Nothing else ties their names
  * to the declarations a host reads, so this runs them in page order in a
  * fresh global and requires each tier's keys to equal the runtime exports its
@@ -13,13 +13,13 @@
  * There is no CommonJS build: a second copy of the code would carry a second
  * registry of chart types, indicators, drawing tools, render backends and
  * widget dialogs. Each export's `default` condition points `require()` at the
- * same ESM file, so on a Node that can require ESM, `require()` must return
- * the very module `import` returns, and on one that cannot, it must fail with
- * Node's ERR_REQUIRE_ESM, whose message names `import()`, rather than with
- * "not exported".
+ * same ESM file, so where a runtime can require ESM (Bun, Node 22.12 on),
+ * `require()` must return the very values `import` returns.
  */
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
 
@@ -35,18 +35,6 @@ const TIERS = Object.entries(PKG.exports).map(([sub, entry]) => ({
   esm: entry.import,
   script: entry.import.replace(/\.mjs$/, '.standalone.js'),
 }));
-
-/**
- * Names a tier's `.d.ts` declares as values although its source exports them
- * with `export type`, so no build has them at run time: the declaration
- * bundler drops the `type` modifier from a class. A host's `new DataLayer()`
- * therefore type-checks and then fails. Listed so the check can hold the rest
- * exactly; an entry that stops being true fails, so the list only shrinks.
- */
-const DECLARED_NOT_EXPORTED = {
-  [PKG.name]: ['DataLayer'],
-  [`${PKG.name}/webgl`]: ['ColorCache', 'VertexBatch'],
-};
 
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -66,7 +54,10 @@ function declaredValues() {
   const out = new Map();
   TIERS.forEach((tier, i) => {
     const source = program.getSourceFile(files[i]);
-    if (!source) { fail(`${tier.types} is missing. Did the build run?`); return; }
+    if (!source) {
+      fail(`${tier.types} is missing. Did the build run?`);
+      return;
+    }
     const names = [];
     for (const symbol of checker.getExportsOfModule(checker.getSymbolAtLocation(source))) {
       const decl = symbol.declarations?.[0];
@@ -96,7 +87,11 @@ function sameSet(label, actual, expected) {
 const declared = declaredValues();
 const page = freshPage();
 for (const tier of TIERS) {
-  try { runScript(page, tier); } catch (error) { fail(`${tier.script} did not load in page order: ${error.message}`); }
+  try {
+    runScript(page, tier);
+  } catch (error) {
+    fail(`${tier.script} did not load in page order: ${error.message}`);
+  }
 }
 const onPage = page.OpenAlgoCharts;
 const tierKeys = TIERS.filter((t) => t.key).map((t) => t.key);
@@ -105,18 +100,13 @@ let names = 0;
 if (onPage === undefined) fail('the base script defined no OpenAlgoCharts global');
 else {
   for (const tier of TIERS) {
-    const known = DECLARED_NOT_EXPORTED[tier.specifier] ?? [];
-    const values = declared.get(tier.specifier) ?? [];
-    for (const name of known) {
-      if (!values.includes(name)) fail(`${tier.types} no longer declares ${name} as a value: drop it from DECLARED_NOT_EXPORTED`);
-    }
-    const expected = values.filter((name) => !known.includes(name));
+    const expected = declared.get(tier.specifier) ?? [];
     const object = tier.key ? onPage[tier.key] : onPage;
-    if (object === undefined) { fail(`OpenAlgoCharts.${tier.key} is missing after ${tier.script}`); continue; }
-    const keys = Object.keys(object).filter((k) => tier.key || !tierKeys.includes(k));
-    for (const name of known) {
-      if (keys.includes(name)) fail(`${tier.script} now exports ${name}: drop it from DECLARED_NOT_EXPORTED`);
+    if (object === undefined) {
+      fail(`OpenAlgoCharts.${tier.key} is missing after ${tier.script}`);
+      continue;
     }
+    const keys = Object.keys(object).filter((k) => tier.key || !tierKeys.includes(k));
     sameSet(tier.key ? `OpenAlgoCharts.${tier.key}` : 'OpenAlgoCharts', keys, expected);
     names += keys.length;
   }
@@ -148,39 +138,61 @@ if (complete) {
 // 3. A tier loaded before what it reads refuses, naming the files to load first.
 const refusal = (loaded, tier) => {
   const early = freshPage();
-  try { for (const t of [...loaded, tier]) runScript(early, t); return null; } catch (error) { return error.message; }
+  try {
+    for (const t of [...loaded, tier]) runScript(early, t);
+    return null;
+  } catch (error) {
+    return error.message;
+  }
 };
 const byKey = (key) => TIERS.find((t) => t.key === key);
 const base = TIERS.find((t) => !t.key);
 const refusals = [
   [[], byKey('indicators'), 'openalgo-charts.indicators.standalone.js needs openalgo-charts.standalone.js loaded before it'],
-  [[base], byKey('widget'), 'openalgo-charts.widget.standalone.js needs openalgo-charts.standalone.js and openalgo-charts.draw.standalone.js loaded before it'],
+  [
+    [base],
+    byKey('widget'),
+    'openalgo-charts.widget.standalone.js needs openalgo-charts.standalone.js and openalgo-charts.draw.standalone.js loaded before it',
+  ],
 ];
 for (const [loaded, tier, message] of refusals) {
   const got = refusal(loaded, tier);
   if (got !== message) fail(`${tier.script} out of order said ${JSON.stringify(got)}, not ${JSON.stringify(message)}`);
 }
 
-// 4. require() returns the import instance, or fails the way Node documents.
-const require = createRequire(import.meta.url);
-const canRequireEsm = process.features.require_module === true;
-for (const tier of TIERS) {
-  let viaRequire;
-  try { viaRequire = require(tier.specifier); } catch (error) {
-    if (!canRequireEsm && error.code === 'ERR_REQUIRE_ESM') continue;
-    fail(`require('${tier.specifier}') failed: ${error.code ?? ''} ${error.message.split('\n')[0]}`);
-    continue;
+// 4. An installed package's require() returns the import instance. A host folder outside the checkout, with the package
+// linked into its node_modules: from in here, the tsconfig `paths` would resolve the specifiers to src/.
+const host = mkdtempSync(join(tmpdir(), 'oac-host-'));
+try {
+  mkdirSync(join(host, 'node_modules', dirname(PKG.name)), { recursive: true });
+  symlinkSync(path('.'), join(host, 'node_modules', PKG.name), 'junction');
+  const require = createRequire(join(host, 'index.js'));
+  for (const tier of TIERS) {
+    try {
+      const file = require.resolve(tier.specifier);
+      if (file !== realpathSync(path(tier.esm))) fail(`'${tier.specifier}' resolves to ${file}, not ${tier.esm}`);
+      if (!sameModule(require(tier.specifier), esm[tier.key ?? 'base'])) {
+        fail(`require('${tier.specifier}') returned another module than import`);
+      }
+    } catch (error) {
+      fail(`require('${tier.specifier}') failed: ${error.code ?? ''} ${error.message.split('\n')[0]}`);
+    }
   }
-  if (viaRequire !== await import(tier.specifier) || viaRequire !== esm[tier.key ?? 'base']) {
-    fail(`require('${tier.specifier}') returned another module than import`);
-  }
+} finally {
+  rmSync(host, { recursive: true, force: true });
+}
+
+/** One module instance behind two namespaces: every export is the same value. */
+function sameModule(a, b) {
+  const keys = Object.keys(b);
+  return keys.length > 0 && Object.keys(a).length === keys.length && keys.every((key) => a[key] === b[key]);
 }
 
 if (failures.length) {
   for (const message of failures) console.error(`check-exports: ${message}`);
   process.exit(1);
 }
-console.log(`check-exports: ${TIERS.length} script-tag files carry the ${names} declared exports and the base registries; `
-  + (canRequireEsm
-    ? `require() of ${TIERS.length} specifiers returns the import instance`
-    : `this Node ${process.version} cannot require ESM, so require() was checked to fail with ERR_REQUIRE_ESM`));
+console.log(
+  `check-exports: ${TIERS.length} script-tag files carry the ${names} declared exports and the base registries; ` +
+    `require() of ${TIERS.length} specifiers returns the import instance`,
+);

@@ -2,16 +2,29 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NewsReader } from '../src/widget/news-reader';
 import type { NewsFeed, NewsItem, NewsPage, NewsRequest } from '../src/feed/types';
 
-const item = (id: string, time: number, extra: Partial<NewsItem> = {}): NewsItem => ({ id, headline: `Headline ${id}`, time, source: 'Desk', ...extra });
-const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+const item = (id: string, time: number, extra: Partial<NewsItem> = {}): NewsItem => ({
+  id,
+  headline: `Headline ${id}`,
+  time,
+  source: 'Desk',
+  ...extra,
+});
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function manualFeed() {
   const calls: Array<{ request: NewsRequest; resolve(page: NewsPage): void; reject(error: Error): void }> = [];
-  const feed: NewsFeed = { getNews: request => new Promise((resolve, reject) => { calls.push({ request, resolve, reject }); }) };
+  const feed: NewsFeed = {
+    getNews: (request) =>
+      new Promise((resolve, reject) => {
+        calls.push({ request, resolve, reject });
+      }),
+  };
   return { feed, calls };
 }
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('news reader', () => {
   it('pages older news with the provider cursor and drops items repeated across pages', async () => {
@@ -34,7 +47,7 @@ describe('news reader', () => {
     calls[1].resolve({ items: [item('b', 200), item('c', 100)], nextCursor: null });
     await tick();
     const snap = reader.snapshot();
-    expect(snap.items.map(i => i.id)).toEqual(['a', 'b', 'c']);
+    expect(snap.items.map((i) => i.id)).toEqual(['a', 'b', 'c']);
     expect(snap).toMatchObject({ hasMore: false, loadingMore: false });
     await reader.loadMore();
     expect(calls).toHaveLength(2);
@@ -65,7 +78,7 @@ describe('news reader', () => {
     calls[4].resolve({ items: [item('y', 20), item('x', 10)] });
     await tick();
     expect(reader.snapshot()).toMatchObject({ status: 'ready', stale: false, error: null });
-    expect(reader.snapshot().items.map(i => i.id)).toEqual(['y', 'x']);
+    expect(reader.snapshot().items.map((i) => i.id)).toEqual(['y', 'x']);
     reader.destroy();
   });
 
@@ -98,7 +111,7 @@ describe('news reader', () => {
     calls[0].resolve({ items: [item('old', 5)] });
     calls[1].resolve({ items: [item('new', 6)] });
     await tick();
-    expect(reader.snapshot().items.map(i => i.id)).toEqual(['new']);
+    expect(reader.snapshot().items.map((i) => i.id)).toEqual(['new']);
     expect(reader.snapshot().instrument).toEqual({ symbol: 'A', exchange: 'BSE' });
     void reader.refresh();
     reader.destroy();
@@ -112,20 +125,38 @@ describe('news reader', () => {
   });
 
   it('keeps only valid items as plain text, newest first, and leaves link safety to the view', async () => {
-    const feed: NewsFeed = { getNews: async () => ({ items: [
-      item('old', 100),
-      { id: '', headline: 'No id', time: 5 },
-      { id: 'blank', headline: '   ', time: 5 },
-      { id: 'nan', headline: 'Bad time', time: Number.NaN },
-      null as unknown as NewsItem,
-      { id: 'new', headline: '  <b>Bold</b>\nclaim  ', time: 900, source: ' Wire\u0007 ', summary: 'Line one\r\nline two', url: 'javascript:alert(1)' },
-    ] }) };
+    const feed: NewsFeed = {
+      getNews: async () => ({
+        items: [
+          item('old', 100),
+          { id: '', headline: 'No id', time: 5 },
+          { id: 'blank', headline: '   ', time: 5 },
+          { id: 'nan', headline: 'Bad time', time: Number.NaN },
+          null as unknown as NewsItem,
+          {
+            id: 'new',
+            headline: '  <b>Bold</b>\nclaim  ',
+            time: 900,
+            source: ' Wire\u0007 ',
+            summary: 'Line one\r\nline two',
+            url: 'javascript:alert(1)',
+          },
+        ],
+      }),
+    };
     const reader = new NewsReader({ feed });
     reader.setInstrument({ symbol: 'A', exchange: '' });
     await tick();
     const items = reader.snapshot().items;
-    expect(items.map(i => i.id)).toEqual(['new', 'old']);
-    expect(items[0]).toEqual({ id: 'new', headline: '<b>Bold</b> claim', time: 900, source: 'Wire', summary: 'Line one\nline two', url: 'javascript:alert(1)' });
+    expect(items.map((i) => i.id)).toEqual(['new', 'old']);
+    expect(items[0]).toEqual({
+      id: 'new',
+      headline: '<b>Bold</b> claim',
+      time: 900,
+      source: 'Wire',
+      summary: 'Line one\nline two',
+      url: 'javascript:alert(1)',
+    });
     reader.destroy();
   });
 
@@ -140,23 +171,29 @@ describe('news reader', () => {
     await tick();
     await reader.loadMore();
     expect(reader.snapshot()).toMatchObject({ hasMore: false });
-    expect(reader.snapshot().items.map(i => i.id)).toEqual(['a', 'b']);
+    expect(reader.snapshot().items.map((i) => i.id)).toEqual(['a', 'b']);
     const empty = new NewsReader({ feed });
     empty.setInstrument({ symbol: 'B', exchange: '' });
     await tick();
     // An empty page that still offers a cursor is not progress either.
     expect(empty.snapshot()).toMatchObject({ status: 'empty', hasMore: false });
-    reader.destroy(); empty.destroy();
+    reader.destroy();
+    empty.destroy();
   });
 
   it('bounds the items it holds and reports an older-page failure without discarding news', async () => {
     let n = 0;
     let fail = false;
-    const feed: NewsFeed = { getNews: async () => {
-      if (fail) throw new Error('page failed');
-      const items = Array.from({ length: 3 }, () => { n++; return item(`i${n}`, 10000 - n); });
-      return { items, nextCursor: `c${n}` };
-    } };
+    const feed: NewsFeed = {
+      getNews: async () => {
+        if (fail) throw new Error('page failed');
+        const items = Array.from({ length: 3 }, () => {
+          n++;
+          return item(`i${n}`, 10000 - n);
+        });
+        return { items, nextCursor: `c${n}` };
+      },
+    };
     const reader = new NewsReader({ feed, maxItems: 5 });
     reader.setInstrument({ symbol: 'A', exchange: '' });
     await tick();
@@ -170,6 +207,7 @@ describe('news reader', () => {
     await other.loadMore();
     expect(other.snapshot()).toMatchObject({ status: 'ready', hasMore: true, loadingMore: false, error: 'page failed' });
     expect(other.snapshot().items).toHaveLength(3);
-    reader.destroy(); other.destroy();
+    reader.destroy();
+    other.destroy();
   });
 });

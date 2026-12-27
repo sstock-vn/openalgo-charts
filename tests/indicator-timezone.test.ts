@@ -10,10 +10,7 @@
  * must get a month that ends when New York's month ends.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  calendarPeriodFlags, isNewZonedPeriod, utcSecondsToIstParts, utcSecondsToZonedParts,
-  IST_OFFSET_SECONDS,
-} from '../src/index';
+import { calendarPeriodFlags, isNewZonedPeriod, utcSecondsToIstParts, utcSecondsToZonedParts, IST_OFFSET_SECONDS } from '../src/index';
 import type { Bar } from '../src/index';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor, IndicatorValues } from '../src/model/indicator-registry';
@@ -30,16 +27,10 @@ const NY = 'America/New_York';
 const HOUR = 3600;
 const DAY = 86400;
 
-const settingsFor = (
-  d: IndicatorDescriptor,
-  over: Record<string, unknown> = {},
-): Record<string, unknown> => ({ ...indicatorDefaults(d), ...over });
+const settingsFor = (d: IndicatorDescriptor, over: Record<string, unknown> = {}): Record<string, unknown> => ({ ...indicatorDefaults(d), ...over });
 
-const run = (
-  d: IndicatorDescriptor,
-  bars: readonly Bar[],
-  over: Record<string, unknown> = {},
-): IndicatorValues => d.calc(bars, settingsFor(d, over), {});
+const run = (d: IndicatorDescriptor, bars: readonly Bar[], over: Record<string, unknown> = {}): IndicatorValues =>
+  d.calc(bars, settingsFor(d, over), {});
 
 /** A finite reading, or NaN: spares every assertion a null check. */
 const at = (values: IndicatorValues, key: string, i: number): number => {
@@ -73,8 +64,7 @@ const PERIODS: readonly Period[] = ['week', 'month', 'quarter', 'year'];
 
 // ── bar builders ─────────────────────────────────────────────────────────────
 
-const utc = (y: number, mo: number, d: number, h = 0, mi = 0): number =>
-  Math.floor(Date.UTC(y, mo - 1, d, h, mi) / 1000);
+const utc = (y: number, mo: number, d: number, h = 0, mi = 0): number => Math.floor(Date.UTC(y, mo - 1, d, h, mi) / 1000);
 
 const isWeekend = (t: number): boolean => {
   const day = new Date(t * 1000).getUTCDay();
@@ -167,16 +157,18 @@ describe('Asia/Kolkata through Intl is the old IST arithmetic', () => {
   it('draws every period boundary in the same place', () => {
     const times = nseDaily().map((b) => b.time);
     for (const period of PERIODS) {
-      expect(calendarPeriodFlags(times, (a, b) => isNewZonedPeriod(a, b, period)))
-        .toEqual(calendarPeriodFlags(times, (a, b) => oldStartsNewPeriod(period, a, b)));
+      expect(calendarPeriodFlags(times, (a, b) => isNewZonedPeriod(a, b, period))).toEqual(
+        calendarPeriodFlags(times, (a, b) => oldStartsNewPeriod(period, a, b)),
+      );
     }
   });
 
   it('draws them in the same place on intraday bars too', () => {
     const times = nyIntraday().map((b) => b.time);
     for (const period of PERIODS) {
-      expect(calendarPeriodFlags(times, (a, b) => isNewZonedPeriod(a, b, period)))
-        .toEqual(calendarPeriodFlags(times, (a, b) => oldStartsNewPeriod(period, a, b)));
+      expect(calendarPeriodFlags(times, (a, b) => isNewZonedPeriod(a, b, period))).toEqual(
+        calendarPeriodFlags(times, (a, b) => oldStartsNewPeriod(period, a, b)),
+      );
     }
   });
 });
@@ -210,14 +202,12 @@ describe('VWAP anchors', () => {
 
   it('the explicit default is the implicit one', () => {
     for (const anchor of ['session', 'week', 'month', 'quarter', 'year', 'continuous']) {
-      expect(run(VWAP, bars, { anchor, timezone: 'Asia/Kolkata' }))
-        .toEqual(run(VWAP, bars, { anchor }));
+      expect(run(VWAP, bars, { anchor, timezone: 'Asia/Kolkata' })).toEqual(run(VWAP, bars, { anchor }));
     }
   });
 
   it('falls back to the default rather than throwing on a zone nobody has heard of', () => {
-    expect(run(VWAP, bars, { anchor: 'month', timezone: 'Mars/Olympus_Mons' }))
-      .toEqual(run(VWAP, bars, { anchor: 'month' }));
+    expect(run(VWAP, bars, { anchor: 'month', timezone: 'Mars/Olympus_Mons' })).toEqual(run(VWAP, bars, { anchor: 'month' }));
   });
 });
 
@@ -352,7 +342,6 @@ describe('Seasonality month attribution', () => {
   });
 });
 
-
 /**
  * The zone has to travel from the chart to the calculation, and there is no
  * argument that carries it: a `calc` is handed `(bars, settings, store)` and
@@ -371,7 +360,11 @@ describe('the chart zone reaches the indicator', () => {
     const close = 100 + (i % 11);
     return {
       time: Date.UTC(2024, 1, 29, 12, 0, 0) / 1000 + i * HOUR,
-      open: close, high: close + 1, low: close - 1, close, volume: 500 + i * 7,
+      open: close,
+      high: close + 1,
+      low: close - 1,
+      close,
+      volume: 500 + i * 7,
     };
   });
 
@@ -380,7 +373,13 @@ describe('the chart zone reaches the indicator', () => {
       document: fakeDocument(),
       pixelRatio: () => 1,
       shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       ...(timezone === undefined ? {} : { timezone }),
     });
     chart.applySize(800, 600);
@@ -403,7 +402,13 @@ describe('the chart zone reaches the indicator', () => {
       document: fakeDocument(),
       pixelRatio: () => 1,
       shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(bars);

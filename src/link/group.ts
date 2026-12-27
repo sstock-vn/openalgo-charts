@@ -297,7 +297,8 @@ export class LinkGroup {
       if (member.symbol !== undefined) existing.symbol = member.symbol;
       if (member.onSymbol !== undefined) existing.onSymbol = member.onSymbol;
       for (const channel of TOKEN_CHANNELS) {
-        const value = member[channel], follow = member[FOLLOWERS[channel]];
+        const value = member[channel],
+          follow = member[FOLLOWERS[channel]];
         if (validToken(value)) existing.tokens[channel] = value;
         if (follow !== undefined) existing.follow[channel] = follow;
       }
@@ -333,10 +334,12 @@ export class LinkGroup {
       chart.on('zoom', () => this._onViewport(entry)),
       chart.on('symbol', (p) => this._onSymbolEvent(entry, p)),
       chart.on('style:change', () => this.syncAppearance(chart)),
-      ...TOKEN_CHANNELS.map(channel => chart.on(channel, (p) => {
-        const value = typeof p === 'string' ? p : (p as Record<string, unknown> | null)?.[channel];
-        if (validToken(value)) this._applyToken(entry, channel, value);
-      })),
+      ...TOKEN_CHANNELS.map((channel) =>
+        chart.on(channel, (p) => {
+          const value = typeof p === 'string' ? p : (p as Record<string, unknown> | null)?.[channel];
+          if (validToken(value)) this._applyToken(entry, channel, value);
+        }),
+      ),
       // Without this the group holds a destroyed chart (and every listener
       // closure it captured) until the next channel event happens to prune it,
       // which for a group whose other member is idle is forever.
@@ -395,7 +398,7 @@ export class LinkGroup {
     if (from?.appearance === null || from === null) return;
     const values = filterLinkAppearance(from.appearance.read());
     if (Object.keys(values).length === 0) return;
-    this._broadcast(from, target => target.appearance?.apply({ ...values }));
+    this._broadcast(from, (target) => target.appearance?.apply({ ...values }));
   }
 
   /** Unlink everything: no listeners, no linked crosshairs, no references. */
@@ -413,21 +416,26 @@ export class LinkGroup {
   private _onCrosshair(from: Member, payload: unknown): void {
     if (!this._options.crosshair) return;
     const time = (payload as { time?: number | null } | null)?.time ?? null;
-    this._broadcast(from, (target) => {
-      const index = time === null
-        ? null
-        : followerIndex(target.chart.dataLayer, time, this._options.whenMissing);
-      this._setCrosshair(target, index);
-    }, (leader) => {
-      // The leader is drawing its own, real crosshair, and a linked one on top of
-      // it would double the line under the user's cursor.
-      this._setCrosshair(leader, null);
-    });
+    this._broadcast(
+      from,
+      (target) => {
+        const index = time === null ? null : followerIndex(target.chart.dataLayer, time, this._options.whenMissing);
+        this._setCrosshair(target, index);
+      },
+      (leader) => {
+        // The leader is drawing its own, real crosshair, and a linked one on top of
+        // it would double the line under the user's cursor.
+        this._setCrosshair(leader, null);
+      },
+    );
   }
 
   private _onViewport(from: Member): void {
     if (!this._options.viewport) return;
-    if (!alive(from.chart)) { this._prune(); return; }
+    if (!alive(from.chart)) {
+      this._prune();
+      return;
+    }
     const range = from.chart.getVisibleLogicalRange();
     const leaderData = from.chart.dataLayer;
     this._broadcast(from, (target) => {
@@ -437,9 +445,7 @@ export class LinkGroup {
   }
 
   private _onSymbolEvent(from: Member, payload: unknown): void {
-    const symbol = typeof payload === 'string'
-      ? payload
-      : (payload as { symbol?: unknown } | null)?.symbol;
+    const symbol = typeof payload === 'string' ? payload : (payload as { symbol?: unknown } | null)?.symbol;
     if (typeof symbol !== 'string' || symbol.length === 0) return;
     this._applySymbol(from, symbol);
   }
@@ -483,7 +489,7 @@ export class LinkGroup {
     if (this._broadcasting || this._destroyed || !alive(from.chart)) return;
     from.tokens[channel] = value;
     this._tokens[channel] = value;
-    if (this._options[channel]) this._broadcast(from, target => this._followToken(target, channel, value));
+    if (this._options[channel]) this._broadcast(from, (target) => this._followToken(target, channel, value));
   }
 
   private _followToken(target: Member, channel: TokenChannel, value: string): void {
@@ -496,7 +502,7 @@ export class LinkGroup {
   private _convergeToken(channel: TokenChannel): void {
     const value = this._tokens[channel];
     if (value !== null && this._options[channel]) {
-      this._broadcast(null, target => this._followToken(target, channel, value));
+      this._broadcast(null, (target) => this._followToken(target, channel, value));
     }
   }
 
@@ -519,11 +525,7 @@ export class LinkGroup {
    * Re-entrant calls return without doing anything, which is what breaks the
    * A -> B -> A loop: the inner call is always an echo of the outer one.
    */
-  private _broadcast(
-    from: Member | null,
-    apply: (target: Member) => void,
-    onLeader?: (leader: Member) => void,
-  ): void {
+  private _broadcast(from: Member | null, apply: (target: Member) => void, onLeader?: (leader: Member) => void): void {
     if (this._broadcasting) return;
     this._broadcasting = true;
     try {

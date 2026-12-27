@@ -47,17 +47,25 @@
  *
  * Idempotent on a version 2 or 3 document, so a host can call it on every load.
  */
-import type {
-  Drawing, DrawingPolicy, DrawingStyle, DrawingText, DrawingsDocument, DrawingGroup, FibLevel,
-} from './types';
+import type { Drawing, DrawingPolicy, DrawingStyle, DrawingText, DrawingsDocument, DrawingGroup, FibLevel } from './types';
 import { cycleColor, levelColor } from './levels';
 import { readViewportPoints } from './viewport';
 import { drawingsDocumentVersion } from './intervals';
 import { readIntervalVisibility } from './interval-units';
 import { withWaveOrigin } from './elliott';
 import {
-  isNum, isRecord, isString, isUnsafeKey, legacyTextFields, readPoints, readText,
-  isStyleWord, STYLE_COLORS, STYLE_ENUM_KEYS, STYLE_FLAGS, STYLE_NUMBERS,
+  isNum,
+  isRecord,
+  isString,
+  isUnsafeKey,
+  legacyTextFields,
+  readPoints,
+  readText,
+  isStyleWord,
+  STYLE_COLORS,
+  STYLE_ENUM_KEYS,
+  STYLE_FLAGS,
+  STYLE_NUMBERS,
 } from './drawing-fields';
 
 const POLICY_FLAGS = ['selectable', 'editable', 'persistent', 'listed'] as const;
@@ -95,9 +103,7 @@ let minted = 1;
  * carries an interval range and version 2 otherwise.
  */
 export function migrateDrawings(input: unknown): DrawingsDocument {
-  const list = Array.isArray(input) ? input
-    : isRecord(input) && Array.isArray(input.drawings) ? input.drawings
-    : null;
+  const list = Array.isArray(input) ? input : isRecord(input) && Array.isArray(input.drawings) ? input.drawings : null;
   const drawings: Drawing[] = [];
   if (list === null) return { version: drawingsDocumentVersion(drawings), drawings };
   const seen = new Set<string>();
@@ -121,7 +127,7 @@ export function migrateDrawings(input: unknown): DrawingsDocument {
  */
 export function remapDocumentPanes(value: string, map: (index: number) => number | null): string {
   const document = migrateDrawings(JSON.parse(value));
-  document.drawings = document.drawings.filter(drawing => {
+  document.drawings = document.drawings.filter((drawing) => {
     const pane = map(drawing.paneIndex);
     if (pane === null) return false;
     drawing.paneIndex = pane;
@@ -134,13 +140,21 @@ export function remapDocumentPanes(value: string, map: (index: number) => number
 /** Ignore stale or malformed group records, with the first valid membership winning. */
 export function migrateGroups(input: unknown, drawings: readonly Drawing[]): DrawingGroup[] {
   if (!Array.isArray(input)) return [];
-  const live = new Set(drawings.map(d => d.id));
+  const live = new Set(drawings.map((d) => d.id));
   const ids = new Set<string>();
   const assigned = new Set<string>();
   const groups: DrawingGroup[] = [];
   for (const raw of input) {
-    if (!isRecord(raw) || typeof raw.id !== 'string' || !raw.id.trim() || ids.has(raw.id)
-      || typeof raw.name !== 'string' || !raw.name.trim() || !Array.isArray(raw.members)) continue;
+    if (
+      !isRecord(raw) ||
+      typeof raw.id !== 'string' ||
+      !raw.id.trim() ||
+      ids.has(raw.id) ||
+      typeof raw.name !== 'string' ||
+      !raw.name.trim() ||
+      !Array.isArray(raw.members)
+    )
+      continue;
     const members: string[] = [];
     for (const member of raw.members) {
       if (typeof member !== 'string' || !live.has(member) || assigned.has(member)) continue;

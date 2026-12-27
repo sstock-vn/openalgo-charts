@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   const response = await page.goto(`${base}/docs/data-loading/`);
   assert.equal(response.status(), 200);
   const demo = page.locator('.oac-example').filter({ has: page.getByRole('button', { name: 'Fail refresh', exact: true }) });
@@ -47,4 +47,6 @@ try {
   await page.screenshot({ path: 'artifacts/data-loading-mobile.png' });
   assert.deepEqual(errors, []);
   console.log('Managed loading website: paging, failed refresh, retry, reconnect, empty/restore and mobile checks passed.');
-} finally { await browser.close(); }
+} finally {
+  await browser.close();
+}

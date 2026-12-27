@@ -20,20 +20,30 @@ beforeAll(ensureWindowGlobal);
 /** A minute boundary. */
 const T = 1_700_000_040;
 const cleanup: (() => void)[] = [];
-afterEach(() => { for (const stop of cleanup.splice(0).reverse()) stop(); });
-const flush = async (): Promise<void> => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+afterEach(() => {
+  for (const stop of cleanup.splice(0).reverse()) stop();
+});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 
 function deferred() {
   let resolve!: (bars: Bar[]) => void;
   let reject!: (error: Error) => void;
-  const promise = new Promise<Bar[]>((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise<Bar[]>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
 
 function make(history: () => Promise<Bar[]>, loading: WidgetOptions['loading'] = {}) {
   const sockets: SocketLike[] = [];
   const feed = new OpenAlgoLiveDataFeed({
-    baseUrl: 'https://feed.test', apiKey: 'fixture', wsUrl: 'ws://feed.test', heartbeat: { timeoutMs: 0 },
+    baseUrl: 'https://feed.test',
+    apiKey: 'fixture',
+    wsUrl: 'ws://feed.test',
+    heartbeat: { timeoutMs: 0 },
     fetchImpl: (async () => ({ ok: true, json: async () => ({ status: 'success', data: await history() }) }) as Response) as typeof fetch,
     socketFactory: () => {
       const socket: SocketLike = { readyState: 1, send: () => {}, close: () => {}, onopen: null, onclose: null, onmessage: null };
@@ -44,17 +54,37 @@ function make(history: () => Promise<Bar[]>, loading: WidgetOptions['loading'] =
   cleanup.push(() => feed.close());
   const doc = fakeWidgetDocument();
   const widget: Widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    feed, symbol: 'X', exchange: 'NSE', interval: '1m', lookbackBars: 30, now: () => (T + 30) * 1000, loading,
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    feed,
+    symbol: 'X',
+    exchange: 'NSE',
+    interval: '1m',
+    lookbackBars: 30,
+    now: () => (T + 30) * 1000,
+    loading,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   widget.chart.applySize(800, 600);
   cleanup.push(() => widget.destroy());
   sockets[0]!.onmessage?.({ data: JSON.stringify({ type: 'auth', status: 'success' }) });
   const fired: AlertTriggeredPayload[] = [];
-  widget.chart.on('alert:triggered', payload => fired.push(payload as AlertTriggeredPayload));
-  const tick = (time: number, price: number): void => sockets[0]!.onmessage?.({ data: JSON.stringify({
-    type: 'market_data', mode: 1, topic: 'X.NSE', data: { ltp: price, ltq: 1, timestamp: time } }) });
+  widget.chart.on('alert:triggered', (payload) => fired.push(payload as AlertTriggeredPayload));
+  const tick = (time: number, price: number): void =>
+    sockets[0]!.onmessage?.({
+      data: JSON.stringify({
+        type: 'market_data',
+        mode: 1,
+        topic: 'X.NSE',
+        data: { ltp: price, ltq: 1, timestamp: time },
+      }),
+    });
   return { widget, fired, tick };
 }
 
@@ -66,17 +96,21 @@ describe('alerts across a history refresh in flight', () => {
   it('judges a close whose rollover arrives while the refresh is out', async () => {
     const pending = deferred();
     let calls = 0;
-    const { widget, fired, tick } = make(async () => ++calls === 1 ? [b1, b2] : pending.promise);
+    const { widget, fired, tick } = make(async () => (++calls === 1 ? [b1, b2] : pending.promise));
     await flush();
     widget.alerts.add({ ...level, policy: 'onBarClose' });
     tick(T + 40, 101);
     const refresh = widget.reload();
     await flush();
     tick(T + 61, 101.5);
-    pending.resolve([b1, { ...b2, high: 101, close: 101, volume: 12 }, { time: T + 60, open: 101.5, high: 101.5, low: 101.5, close: 101.5, volume: 1 }]);
+    pending.resolve([
+      b1,
+      { ...b2, high: 101, close: 101, volume: 12 },
+      { time: T + 60, open: 101.5, high: 101.5, low: 101.5, close: 101.5, volume: 1 },
+    ]);
     await refresh;
     await flush();
-    expect(fired.map(event => [event.time, event.price])).toEqual([[T, 101]]);
+    expect(fired.map((event) => [event.time, event.price])).toEqual([[T, 101]]);
     tick(T + 121, 101.7);
     tick(T + 181, 101.8);
     expect(fired).toHaveLength(1);
@@ -85,7 +119,7 @@ describe('alerts across a history refresh in flight', () => {
   it('judges a touch that lands while the refresh is out', async () => {
     const pending = deferred();
     let calls = 0;
-    const { widget, fired, tick } = make(async () => ++calls === 1 ? [b1, b2] : pending.promise);
+    const { widget, fired, tick } = make(async () => (++calls === 1 ? [b1, b2] : pending.promise));
     await flush();
     widget.alerts.add({ ...level, policy: 'onTouch' });
     tick(T + 35, 99.5);
@@ -96,7 +130,7 @@ describe('alerts across a history refresh in flight', () => {
     pending.resolve([b1, { ...b2, high: 99.6, close: 99.5, volume: 11 }]);
     await refresh;
     await flush();
-    expect(fired.map(event => [event.time, event.price])).toEqual([[T, 100]]);
+    expect(fired.map((event) => [event.time, event.price])).toEqual([[T, 100]]);
   });
 });
 
@@ -104,7 +138,7 @@ describe('the live display and alerts after a failed refresh', () => {
   it('shows and judges what the stream delivered while the failed request was out', async () => {
     const pending = deferred();
     let calls = 0;
-    const { widget, fired, tick } = make(async () => ++calls === 1 ? [b1, b2] : pending.promise);
+    const { widget, fired, tick } = make(async () => (++calls === 1 ? [b1, b2] : pending.promise));
     await flush();
     widget.alerts.add({ ...level, policy: 'onTouch' });
     tick(T + 35, 99.5);
@@ -123,7 +157,9 @@ describe('the live display and alerts after a failed refresh', () => {
     let calls = 0;
     const { widget, fired, tick } = make(async () => {
       if (++calls === 2) throw new Error('history 500');
-      return calls === 1 ? [b1, b2] : [b1, { ...b2, high: 101, close: 101 }, { time: T + 60, open: 101.5, high: 101.6, low: 101.5, close: 101.6, volume: 2 }];
+      return calls === 1
+        ? [b1, b2]
+        : [b1, { ...b2, high: 101, close: 101 }, { time: T + 60, open: 101.5, high: 101.6, low: 101.5, close: 101.6, volume: 2 }];
     });
     await flush();
     widget.alerts.add({ ...level, policy: 'onBarClose', repeat: 'everyTime' });
@@ -133,12 +169,16 @@ describe('the live display and alerts after a failed refresh', () => {
     tick(T + 40, 101);
     tick(T + 61, 101.5);
     tick(T + 62, 101.6);
-    expect(widget.series.getData().map(bar => [bar.time, bar.close])).toEqual([[T - 60, 99], [T, 101], [T + 60, 101.6]]);
-    expect(fired.map(event => event.time)).toEqual([T]);
+    expect(widget.series.getData().map((bar) => [bar.time, bar.close])).toEqual([
+      [T - 60, 99],
+      [T, 101],
+      [T + 60, 101.6],
+    ]);
+    expect(fired.map((event) => event.time)).toEqual([T]);
     await widget.reload();
     await flush();
     expect(widget.dataController!.getState().status).toBe('ready');
-    expect(fired.map(event => event.time)).toEqual([T]);
+    expect(fired.map((event) => event.time)).toEqual([T]);
   });
 });
 
@@ -153,7 +193,10 @@ describe('alerts on a store held at its retention cap', () => {
     tick(T + 61, 99.5);
     tick(T + 121, 99.4);
     expect(widget.series.getData()).toHaveLength(10);
-    expect(fired.map(event => [event.time, event.price])).toEqual([[T, 101], [T + 60, 99.5]]);
+    expect(fired.map((event) => [event.time, event.price])).toEqual([
+      [T, 101],
+      [T + 60, 99.5],
+    ]);
   });
 });
 
@@ -161,8 +204,18 @@ describe('a replacement the stream did not make stays silent', () => {
   const source = (i: number, close: number): Bar => ({ time: T + i * 60, open: close, high: close + 0.1, low: close - 0.1, close, volume: 10 });
   function chart(): { chart: Chart; series: SeriesApi; alerts: AlertController; fired: AlertTriggeredPayload[] } {
     const doc = fakeDocument();
-    const chart = new Chart(doc.createElement('div'), { document: doc, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} } });
+    const chart = new Chart(doc.createElement('div'), {
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (callback) => {
+          callback();
+          return 1;
+        },
+        cancel: () => {},
+      },
+    });
     cleanup.push(() => chart.destroy());
     chart.applySize(800, 600);
     chart.setDataContext({ symbol: 'X', exchange: 'NSE', interval: '1m' });
@@ -170,7 +223,7 @@ describe('a replacement the stream did not make stays silent', () => {
     series.setData([source(0, 99), source(1, 99.2)]);
     const alerts = new AlertController(chart, { visuals: false });
     const fired: AlertTriggeredPayload[] = [];
-    chart.on('alert:triggered', event => fired.push(event as AlertTriggeredPayload));
+    chart.on('alert:triggered', (event) => fired.push(event as AlertTriggeredPayload));
     return { chart, series, alerts, fired };
   }
 
@@ -179,7 +232,7 @@ describe('a replacement the stream did not make stays silent', () => {
     alerts.add({ ...level, policy: 'onBarClose' });
     series.update(source(1, 99.4));
     series.setData([source(0, 99), source(1, 101), source(2, 101.2)]);
-    expect(fired.map(event => event.time)).toEqual([T + 60]);
+    expect(fired.map((event) => event.time)).toEqual([T + 60]);
   });
 
   it('seeds a new series silently, even when its second load extends its first', () => {
@@ -195,6 +248,6 @@ describe('a replacement the stream did not make stays silent', () => {
     series.update(source(3, 101.3));
     series.update(source(3, 99));
     series.update(source(4, 98.9));
-    expect(fired.map(event => event.time)).toEqual([T + 180]);
+    expect(fired.map((event) => event.time)).toEqual([T + 180]);
   });
 });

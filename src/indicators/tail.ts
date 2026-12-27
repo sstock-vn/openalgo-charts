@@ -44,10 +44,20 @@ export type Tail = NonNullable<IndicatorDescriptor['calcTail']>;
 export type Cell = number | null;
 
 /** The state after bar `index`, and the outputs that bar produced. */
-interface Checkpoint { key: string; index: number; time: number; state: unknown; row: Cell[] }
+interface Checkpoint {
+  key: string;
+  index: number;
+  time: number;
+  state: unknown;
+  row: Cell[];
+}
 
 /** Which full `calc` last ran on an instance's store, and where its tail stands. */
-interface Claim { owner: Calc; misses: number; at?: Checkpoint }
+interface Claim {
+  owner: Calc;
+  misses: number;
+  at?: Checkpoint;
+}
 
 // Keyed by the store, which the runtime keeps for the instance's lifetime, so
 // nothing is written into the store itself and a descriptor that reads its own
@@ -107,7 +117,10 @@ function keyed(tail: Tail): Tail {
 export function withTail(descriptor: IndicatorDescriptor, tail: (calc: Calc) => Tail): IndicatorDescriptor {
   const out: IndicatorDescriptor = { ...descriptor, calc: owned(descriptor.calc) };
   Object.defineProperty(out, 'calcTail', {
-    value: keyed(tail(descriptor.calc)), enumerable: false, writable: true, configurable: true,
+    value: keyed(tail(descriptor.calc)),
+    enumerable: false,
+    writable: true,
+    configurable: true,
   });
   return out;
 }
@@ -155,8 +168,7 @@ function agrees(previous: IndicatorValues, keys: readonly string[], row: readonl
  */
 export function resumable(claim: Claim, key: string, bars: readonly Bar[], from: number): Checkpoint | undefined {
   const at = claim.at;
-  return at !== undefined && at.key === key && at.index === from - 1 &&
-    (from === 0 || at.time === bars[from - 1]!.time) ? at : undefined;
+  return at !== undefined && at.key === key && at.index === from - 1 && (from === 0 || at.time === bars[from - 1]!.time) ? at : undefined;
 }
 
 /**
@@ -219,8 +231,13 @@ export interface Machine<S> {
  * last bar is the one a tick replaces.
  */
 export function machineTail<S>(
-  owner: Calc, key: string, machine: Machine<S>,
-  bars: readonly Bar[], from: number, previous: IndicatorValues, store: IndicatorStore,
+  owner: Calc,
+  key: string,
+  machine: Machine<S>,
+  bars: readonly Bar[],
+  from: number,
+  previous: IndicatorValues,
+  store: IndicatorStore,
 ): IndicatorValues | null {
   const claim = claimOf(store, owner, bars, from);
   if (claim === undefined) return null;
@@ -247,7 +264,9 @@ export function machineTail<S>(
   }
   claim.misses = 0;
   const out: Record<string, Cell[]> = {};
-  machine.keys.forEach((k, j) => { out[k] = cols[j]!; });
+  machine.keys.forEach((k, j) => {
+    out[k] = cols[j]!;
+  });
   return out;
 }
 
@@ -266,6 +285,8 @@ export function stepAll<S>(machine: Machine<S>, n: number): IndicatorValues {
     for (let k = 0; k < cols.length; k++) cols[k]![i] = row[k] as Cell;
   }
   const out: Record<string, Cell[]> = {};
-  machine.keys.forEach((k, j) => { out[k] = cols[j]!; });
+  machine.keys.forEach((k, j) => {
+    out[k] = cols[j]!;
+  });
   return out;
 }

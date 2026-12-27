@@ -6,15 +6,32 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const charts: Chart[] = [];
 const bars = Array.from({ length: 120 }, (_, i) => ({
-  time: 1700000000 + i * 60, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i,
+  time: 1700000000 + i * 60,
+  open: 100 + i,
+  high: 102 + i,
+  low: 99 + i,
+  close: 101 + i,
 }));
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function fixture(options: Partial<ChartOptions> = {}) {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1, shortcuts: false, animZoom: false, animAutoscale: false,
-    raf: { schedule: cb => { cb(); return 1; }, cancel() {} }, ...options,
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel() {},
+    },
+    ...options,
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -22,23 +39,29 @@ function fixture(options: Partial<ChartOptions> = {}) {
   series.setData(bars);
   chart.setVisibleLogicalRange({ from: 20, to: 60 });
   const events: { type: string; range: LogicalRange }[] = [];
-  for (const type of ['pan', 'zoom']) chart.on(type, payload => {
-    const event = payload as { logicalFrom: number; logicalTo: number };
-    events.push({ type, range: { from: event.logicalFrom, to: event.logicalTo } });
-  });
+  for (const type of ['pan', 'zoom'])
+    chart.on(type, (payload) => {
+      const event = payload as { logicalFrom: number; logicalTo: number };
+      events.push({ type, range: { from: event.logicalFrom, to: event.logicalTo } });
+    });
   const paints: LogicalRange[] = [];
-  chart.addPrimitive({ zOrder: () => 'normal', draw: (_ctx, rc) => { paints.push(rc.timeScale.visibleRange()); } });
+  chart.addPrimitive({
+    zOrder: () => 'normal',
+    draw: (_ctx, rc) => {
+      paints.push(rc.timeScale.visibleRange());
+    },
+  });
   paints.length = 0;
   return { chart, series, events, paints };
 }
 
 const operations: [string, 'pan' | 'zoom', (scale: TimeScale) => void][] = [
-  ['bar spacing', 'zoom', scale => scale.setBarSpacing(scale.barSpacing * 1.5)],
-  ['right offset', 'pan', scale => scale.setRightOffset(scale.rightOffset - 7)],
-  ['logical range', 'pan', scale => scale.setVisibleLogicalRange({ from: 30, to: 70 })],
-  ['scroll', 'pan', scale => scale.scrollByPixels(80)],
-  ['anchored zoom', 'zoom', scale => scale.zoomAtX(240, 1.5)],
-  ['fit content', 'zoom', scale => scale.fitContent(bars.length)],
+  ['bar spacing', 'zoom', (scale) => scale.setBarSpacing(scale.barSpacing * 1.5)],
+  ['right offset', 'pan', (scale) => scale.setRightOffset(scale.rightOffset - 7)],
+  ['logical range', 'pan', (scale) => scale.setVisibleLogicalRange({ from: 30, to: 70 })],
+  ['scroll', 'pan', (scale) => scale.scrollByPixels(80)],
+  ['anchored zoom', 'zoom', (scale) => scale.zoomAtX(240, 1.5)],
+  ['fit content', 'zoom', (scale) => scale.fitContent(bars.length)],
 ];
 
 describe('public time scale notifications', () => {
@@ -48,7 +71,7 @@ describe('public time scale notifications', () => {
     const range = f.chart.getVisibleLogicalRange();
     expect(f.events).toEqual([{ type, range }]);
     expect(f.paints.length).toBeGreaterThan(0);
-    expect(f.paints.every(painted => painted.from === range.from && painted.to === range.to)).toBe(true);
+    expect(f.paints.every((painted) => painted.from === range.from && painted.to === range.to)).toBe(true);
   });
 
   it.each(operations)('reports one final state to a standalone scale handler for %s', (_name, _type, apply) => {
@@ -57,7 +80,9 @@ describe('public time scale notifications', () => {
     scale.setBaseIndex(119);
     scale.setVisibleLogicalRange({ from: 20, to: 60 });
     const seen: LogicalRange[] = [];
-    scale.setChangeHandler(() => { seen.push(scale.visibleRange()); });
+    scale.setChangeHandler(() => {
+      seen.push(scale.visibleRange());
+    });
     apply(scale);
     expect(seen).toEqual([scale.visibleRange()]);
   });
@@ -74,7 +99,8 @@ describe('public time scale notifications', () => {
     expect(f.events).toEqual([]);
     expect(f.paints).toEqual([]);
     scale.setBarSpacing(1000);
-    f.events.length = 0; f.paints.length = 0;
+    f.events.length = 0;
+    f.paints.length = 0;
     scale.setBarSpacing(2000);
     scale.zoomAtX(50, 2);
     expect(f.events).toEqual([]);
@@ -82,12 +108,14 @@ describe('public time scale notifications', () => {
   });
 
   it('gives chart wrappers the same single-event behavior as direct operations', () => {
-    const direct = fixture(), wrapped = fixture();
+    const direct = fixture(),
+      wrapped = fixture();
     direct.chart.timeScale.setVisibleLogicalRange({ from: 30, to: 80 });
     wrapped.chart.setVisibleLogicalRange({ from: 30, to: 80 });
     expect(direct.events).toEqual(wrapped.events);
     expect(wrapped.events).toHaveLength(1);
-    direct.events.length = 0; wrapped.events.length = 0;
+    direct.events.length = 0;
+    wrapped.events.length = 0;
     direct.chart.timeScale.fitContent(bars.length);
     wrapped.chart.fitContent();
     expect(direct.events).toEqual(wrapped.events);
@@ -95,9 +123,11 @@ describe('public time scale notifications', () => {
   });
 
   it.each(operations)('synchronizes linked charts once for direct %s', (_name, _type, apply) => {
-    const leader = fixture(), follower = fixture();
+    const leader = fixture(),
+      follower = fixture();
     const group = createLinkGroup({ viewport: true, crosshair: false });
-    group.add(leader.chart); group.add(follower.chart);
+    group.add(leader.chart);
+    group.add(follower.chart);
     try {
       apply(leader.chart.timeScale);
       const range = leader.chart.getVisibleLogicalRange();
@@ -105,7 +135,9 @@ describe('public time scale notifications', () => {
       expect(follower.chart.getVisibleLogicalRange().to).toBeCloseTo(range.to, 8);
       expect(leader.events).toHaveLength(1);
       expect(follower.events).toHaveLength(1);
-    } finally { group.destroy(); }
+    } finally {
+      group.destroy();
+    }
   });
 
   it('coalesces reset and restore to their final viewport', () => {
@@ -150,22 +182,41 @@ describe('public time scale notifications', () => {
   });
 
   it.each(operations.slice(0, 3))('cancels pending wheel motion on direct %s', (_name, _type, apply) => {
-    let now = 0, id = 0;
+    let now = 0,
+      id = 0;
     const queue = new Map<number, () => void>();
-    const f = fixture({ animZoom: true, now: () => now,
-      raf: { schedule: cb => { queue.set(++id, cb); return id; }, cancel: handle => { queue.delete(handle); } },
+    const f = fixture({
+      animZoom: true,
+      now: () => now,
+      raf: {
+        schedule: (cb) => {
+          queue.set(++id, cb);
+          return id;
+        },
+        cancel: (handle) => {
+          queue.delete(handle);
+        },
+      },
     });
     const tick = () => {
       now += 16;
       for (const [handle, callback] of [...queue]) if (queue.delete(handle)) callback();
     };
-    const settle = () => { for (let frame = 0; frame < 100 && queue.size; frame++) tick(); };
+    const settle = () => {
+      for (let frame = 0; frame < 100 && queue.size; frame++) tick();
+    };
     settle();
     (f.chart as unknown as { _onWheel(e: unknown): void })._onWheel({
-      clientX: 400, clientY: 200, deltaX: 0, deltaY: -100, deltaMode: 0, preventDefault() {},
+      clientX: 400,
+      clientY: 200,
+      deltaX: 0,
+      deltaY: -100,
+      deltaMode: 0,
+      preventDefault() {},
     });
     tick();
-    f.events.length = 0; f.paints.length = 0;
+    f.events.length = 0;
+    f.paints.length = 0;
     apply(f.chart.timeScale);
     const range = f.chart.getVisibleLogicalRange();
     expect(f.events).toHaveLength(1);
@@ -174,17 +225,18 @@ describe('public time scale notifications', () => {
     expect(f.chart.getVisibleLogicalRange()).toEqual(range);
     expect(f.events).toHaveLength(1);
     expect(f.paints.length).toBeGreaterThan(0);
-    expect(f.paints.every(painted => painted.from === range.from && painted.to === range.to)).toBe(true);
+    expect(f.paints.every((painted) => painted.from === range.from && painted.to === range.to)).toBe(true);
     expect(queue.size).toBe(0);
   });
 
   it('passes the detached previous range to the handler after an atomic zoom', () => {
     const scale = new TimeScale();
-    scale.setWidth(744); scale.setBaseIndex(119);
+    scale.setWidth(744);
+    scale.setBaseIndex(119);
     const before = scale.visibleRange();
     const focus = scale.xToIndex(140);
     const observed: LogicalRange[] = [];
-    scale.setChangeHandler(previous => {
+    scale.setChangeHandler((previous) => {
       observed.push({ ...previous });
       previous.from = 0;
       expect(scale.indexToX(focus)).toBeCloseTo(140, 10);
@@ -198,22 +250,41 @@ describe('public time scale notifications', () => {
   });
 
   it('cancels wheel motion on an explicit same-range request without repaint or event', () => {
-    let now = 0, id = 0;
+    let now = 0,
+      id = 0;
     const queue = new Map<number, () => void>();
-    const f = fixture({ animZoom: true, now: () => now,
-      raf: { schedule: cb => { queue.set(++id, cb); return id; }, cancel: handle => { queue.delete(handle); } },
+    const f = fixture({
+      animZoom: true,
+      now: () => now,
+      raf: {
+        schedule: (cb) => {
+          queue.set(++id, cb);
+          return id;
+        },
+        cancel: (handle) => {
+          queue.delete(handle);
+        },
+      },
     });
     const tick = () => {
       now += 16;
       for (const [handle, callback] of [...queue]) if (queue.delete(handle)) callback();
     };
-    const settle = () => { for (let frame = 0; frame < 100 && queue.size; frame++) tick(); };
+    const settle = () => {
+      for (let frame = 0; frame < 100 && queue.size; frame++) tick();
+    };
     settle();
     (f.chart as unknown as { _onWheel(e: unknown): void })._onWheel({
-      clientX: 400, clientY: 200, deltaX: 0, deltaY: -100, deltaMode: 0, preventDefault() {},
+      clientX: 400,
+      clientY: 200,
+      deltaX: 0,
+      deltaY: -100,
+      deltaMode: 0,
+      preventDefault() {},
     });
     tick();
-    f.events.length = 0; f.paints.length = 0;
+    f.events.length = 0;
+    f.paints.length = 0;
     const range = f.chart.getVisibleLogicalRange();
     f.chart.timeScale.setVisibleLogicalRange(range);
     expect(f.events).toEqual([]);

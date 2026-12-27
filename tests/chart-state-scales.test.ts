@@ -7,15 +7,29 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const charts: Chart[] = [];
 const bars = Array.from({ length: 60 }, (_, i) => ({
-  time: 1700000000 + i * 60, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i,
+  time: 1700000000 + i * 60,
+  open: 100 + i,
+  high: 102 + i,
+  low: 99 + i,
+  close: 101 + i,
 }));
 const ids: PriceScaleId[] = ['right', 'left', '', 'overlay:comparison'];
 
 function makeChart(width = 800, height = 600): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, animZoom: false, animAutoscale: false,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(width, height);
@@ -24,7 +38,9 @@ function makeChart(width = 800, height = 600): Chart {
   return chart;
 }
 
-function snapshot(chart: Chart) { return JSON.parse(JSON.stringify(chart.getState())); }
+function snapshot(chart: Chart) {
+  return JSON.parse(JSON.stringify(chart.getState()));
+}
 function manual(scale: PriceScale, min: number, max: number): void {
   scale.setAutoScale(false);
   scale.setPriceRange({ min, max });
@@ -34,15 +50,23 @@ function span(scale: PriceScale): number {
   return range.max - range.min;
 }
 
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 describe('saved pane scales', () => {
   it('round-trips independent left and hidden scale options and manual ranges', () => {
     const source = makeChart();
     for (const [index, id] of ids.entries()) {
       const scale = source.panes()[0].scaleFor(id);
-      scale.setOptions({ marginTop: 0.12 + index * 0.01, marginBottom: 0.2, minMove: 0,
-        minPrecision: 3 + index, mode: index === 1 ? 'logarithmic' : 'linear', inverted: index % 2 === 1 });
+      scale.setOptions({
+        marginTop: 0.12 + index * 0.01,
+        marginBottom: 0.2,
+        minMove: 0,
+        minPrecision: 3 + index,
+        mode: index === 1 ? 'logarithmic' : 'linear',
+        inverted: index % 2 === 1,
+      });
       manual(scale, 20 + index * 100, 80 + index * 100);
     }
     const saved = snapshot(source);
@@ -51,8 +75,14 @@ describe('saved pane scales', () => {
     expect(target.restoreState(saved).applied).toBe(true);
     for (const [index, id] of ids.entries()) {
       const scale = target.panes()[0].scaleFor(id);
-      expect(scale.options).toMatchObject({ marginTop: 0.12 + index * 0.01, marginBottom: 0.2,
-        minMove: 0, minPrecision: 3 + index, mode: index === 1 ? 'logarithmic' : 'linear', inverted: index % 2 === 1 });
+      expect(scale.options).toMatchObject({
+        marginTop: 0.12 + index * 0.01,
+        marginBottom: 0.2,
+        minMove: 0,
+        minPrecision: 3 + index,
+        mode: index === 1 ? 'logarithmic' : 'linear',
+        inverted: index % 2 === 1,
+      });
       expect(scale.priceRange()).toEqual({ min: 20 + index * 100, max: 80 + index * 100 });
       expect(scale.autoScale).toBe(false);
     }
@@ -123,8 +153,17 @@ describe('saved pane scales', () => {
     scale.setOptions({ minPrecision: 5, inverted: true });
     manual(scale, 20, 60);
     const doc = fakeDocument();
-    const target = new Chart(doc.createElement('div'), { document: doc, shortcuts: false,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} } });
+    const target = new Chart(doc.createElement('div'), {
+      document: doc,
+      shortcuts: false,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+    });
     charts.push(target);
     target.applySize(800, 600);
     expect(target.restoreState(snapshot(source)).applied).toBe(true);
@@ -180,36 +219,52 @@ describe('saved pane scales', () => {
     expect(target.restoreState(saved).applied).toBe(true);
     expect(target.priceAxisState(0, 'left')).toMatchObject({ lockRatio: false, autoFit: true });
     expect(target.panes()[0].scaleFor('left').fixedRange).toBeNull();
-    expect(DEFAULT_PRICE_SCALE_OPTIONS).toEqual({ marginTop: 0.1, marginBottom: 0.1, minMove: 0,
-      minPrecision: 0, mode: 'linear', inverted: false });
+    expect(DEFAULT_PRICE_SCALE_OPTIONS).toEqual({ marginTop: 0.1, marginBottom: 0.1, minMove: 0, minPrecision: 0, mode: 'linear', inverted: false });
     expect(makeChart().panes()[0].scaleFor('left').options).toEqual(DEFAULT_PRICE_SCALE_OPTIONS);
   });
 
   it('keeps legacy primary-axis restoration and host runtime formatters', () => {
     const target = makeChart();
-    target.panes()[0].priceScale.setPriceFormatter(value => `price ${value}`);
-    expect(target.restoreState({ version: 1, panes: [{ weight: 1, priceScale: {
-      marginTop: 0.2, marginBottom: 0.15, minMove: 0.05, mode: 'linear', inverted: true,
-      autoScale: false, range: { min: 90, max: 120 },
-    } }] }).applied).toBe(true);
+    target.panes()[0].priceScale.setPriceFormatter((value) => `price ${value}`);
+    expect(
+      target.restoreState({
+        version: 1,
+        panes: [
+          {
+            weight: 1,
+            priceScale: {
+              marginTop: 0.2,
+              marginBottom: 0.15,
+              minMove: 0.05,
+              mode: 'linear',
+              inverted: true,
+              autoScale: false,
+              range: { min: 90, max: 120 },
+            },
+          },
+        ],
+      }).applied,
+    ).toBe(true);
     expect(target.panes()[0].priceScale.priceRange()).toEqual({ min: 90, max: 120 });
     expect(target.panes()[0].priceScale.format(100)).toBe('price 100');
     expect(snapshot(target)).toEqual(target.getState());
   });
 
   it.each([
-    { mode: 'unsupported' }, { minPrecision: -1 }, { marginTop: NaN },
-    { range: { min: 5, max: 4 } }, { fixedRange: { min: NaN, max: 10 } },
+    { mode: 'unsupported' },
+    { minPrecision: -1 },
+    { marginTop: NaN },
+    { range: { min: 5, max: 4 } },
+    { fixedRange: { min: NaN, max: 10 } },
     { ratioLock: { barSpacing: 0, height: 600 } },
     { ratioLock: { barSpacing: 8, height: Infinity } },
     { autoScale: true, ratioLock: { barSpacing: 8, height: 578 } },
-  ])('rejects invalid scale state before mutating the chart: %j', patch => {
+  ])('rejects invalid scale state before mutating the chart: %j', (patch) => {
     const target = makeChart();
     const before = snapshot(target);
     const saved = snapshot(target);
     saved.grid.vertLines = false;
-    saved.panes[0].scales = { left: { ...saved.panes[0].priceScale,
-      autoScale: false, range: { min: 20, max: 80 }, ...patch } };
+    saved.panes[0].scales = { left: { ...saved.panes[0].priceScale, autoScale: false, range: { min: 20, max: 80 }, ...patch } };
     expect(target.restoreState(saved).applied).toBe(false);
     expect(snapshot(target)).toEqual(before);
   });
@@ -221,8 +276,15 @@ describe('saved pane scales', () => {
     saved.panes[0].scales = { unexpected: saved.panes[0].priceScale };
     expect(target.restoreState(saved).applied).toBe(false);
     let reads = 0;
-    saved.panes[0].scales = { left: { ...saved.panes[0].priceScale,
-      get minMove() { reads++; return 5; } } };
+    saved.panes[0].scales = {
+      left: {
+        ...saved.panes[0].priceScale,
+        get minMove() {
+          reads++;
+          return 5;
+        },
+      },
+    };
     expect(target.restoreState(saved).applied).toBe(false);
     expect(reads).toBe(0);
     expect(snapshot(target)).toEqual(before);

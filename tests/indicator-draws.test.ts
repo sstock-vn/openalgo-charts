@@ -13,12 +13,17 @@ import { makeCtx, type Op } from './helpers/fake-ctx';
 // index i maps to time 1000 + i*60; x = index * 10; price maps y = 500 - price.
 // Everything the primitive draws is in device px, so a non-unit dpr multiplies
 // both axes and is worth its own pass.
-const rcOf = (dpr: number): PrimitiveRenderContext => ({
-  timeScale: { indexToX: (i: number) => i * 10 },
-  priceScale: { priceToY: (p: number) => 500 - p },
-  dataLayer: { timeToIndexFloat: (t: number) => (t - 1000) / 60 },
-  plotWidth: 400, plotHeight: 300, priceAxisWidth: 60, dpr, theme: darkTheme,
-} as unknown as PrimitiveRenderContext);
+const rcOf = (dpr: number): PrimitiveRenderContext =>
+  ({
+    timeScale: { indexToX: (i: number) => i * 10 },
+    priceScale: { priceToY: (p: number) => 500 - p },
+    dataLayer: { timeToIndexFloat: (t: number) => (t - 1000) / 60 },
+    plotWidth: 400,
+    plotHeight: 300,
+    priceAxisWidth: 60,
+    dpr,
+    theme: darkTheme,
+  }) as unknown as PrimitiveRenderContext;
 const rc = rcOf(1);
 
 const at = (i: number, price: number) => ({ time: 1000 + i * 60, price });
@@ -32,8 +37,7 @@ function run(items: IndicatorDrawing[], dpr = 1): Op[] {
 }
 
 const first = (ops: Op[], type: string): Op | undefined => ops.find((o) => o.type === type);
-const textsOf = (ops: Op[]): (string | undefined)[] =>
-  ops.filter((o) => o.type === 'fillText').map((o) => o.text);
+const textsOf = (ops: Op[]): (string | undefined)[] => ops.filter((o) => o.type === 'fillText').map((o) => o.text);
 
 describe('IndicatorDrawings', () => {
   it('maps a line anchor through the time and price scales', () => {
@@ -116,7 +120,10 @@ describe('IndicatorDrawings', () => {
   it('walks a polyline and closes it when asked', () => {
     const ops = run([{ kind: 'polyline', points: [at(0, 250), at(1, 255), at(2, 240)], closed: true, fillColor: '#0f0' }]);
     expect(first(ops, 'moveTo')?.args).toEqual([0, 250]);
-    expect(ops.filter((o) => o.type === 'lineTo').map((o) => o.args)).toEqual([[10, 245], [20, 260]]);
+    expect(ops.filter((o) => o.type === 'lineTo').map((o) => o.args)).toEqual([
+      [10, 245],
+      [20, 260],
+    ]);
     expect(ops.some((o) => o.type === 'closePath')).toBe(true);
     expect(ops.some((o) => o.type === 'fill')).toBe(true);
   });

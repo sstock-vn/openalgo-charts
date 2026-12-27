@@ -38,7 +38,11 @@ import type { Drawing } from '../src/draw/types';
 const DAY = 86400;
 const T0 = 1700438400;
 const bar = (i: number): Bar => ({
-  time: T0 + i * DAY, open: 100 + i, high: 101 + i, low: 99 + i, close: 100 + i,
+  time: T0 + i * DAY,
+  open: 100 + i,
+  high: 101 + i,
+  low: 99 + i,
+  close: 100 + i,
 });
 const bars: Bar[] = Array.from({ length: 20 }, (_, i) => bar(i));
 
@@ -47,7 +51,13 @@ function makeChart(): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars);
@@ -59,7 +69,9 @@ beforeEach(() => {
   vi.stubGlobal('window', {});
   clearMemoryClipboard();
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('the draw tier entry exposes the clipboard its own options are typed on', () => {
   it('exports the port type the controller option is declared as, usably', () => {
@@ -83,7 +95,10 @@ describe('the draw tier entry exposes the clipboard its own options are typed on
     const drawing: Drawing = {
       id: 'd1',
       tool: 'trend-line',
-      points: [{ time: T0, price: 100 }, { time: T0 + 3 * DAY, price: 110 }],
+      points: [
+        { time: T0, price: 100 },
+        { time: T0 + 3 * DAY, price: 110 },
+      ],
       style: { color: '#ff0000', lineWidth: 2 },
       paneIndex: 0,
       zIndex: 0,
@@ -103,11 +118,19 @@ describe('the draw tier entry exposes the clipboard its own options are typed on
     // Tracks DRAWING_STATE_VERSION: the 2.0 model changed the on-wire shape,
     // and version 3 added the interval range a drawing is shown on.
     expect(DRAWING_CLIPBOARD_VERSION).toBe(4);
-    const text = encodeClipboardPayload([{
-      id: 'x', tool: 'rectangle',
-      points: [{ time: T0, price: 1 }, { time: T0 + DAY, price: 2 }],
-      style: {}, paneIndex: 0, zIndex: 0,
-    }]);
+    const text = encodeClipboardPayload([
+      {
+        id: 'x',
+        tool: 'rectangle',
+        points: [
+          { time: T0, price: 1 },
+          { time: T0 + DAY, price: 2 },
+        ],
+        style: {},
+        paneIndex: 0,
+        zIndex: 0,
+      },
+    ]);
     expect(JSON.parse(text)).toHaveProperty(DRAWING_CLIPBOARD_KEY);
     expect(decodeClipboardPayload(text)).toHaveLength(1);
     expect(decodeClipboardPayload('a spreadsheet cell')).toBeNull();
@@ -115,7 +138,7 @@ describe('the draw tier entry exposes the clipboard its own options are typed on
   });
 
   it('exports the system-clipboard probe, so a host need not feature-detect by hand', () => {
-    expect(systemClipboard()).toBeNull();          // no navigator.clipboard here
+    expect(systemClipboard()).toBeNull(); // no navigator.clipboard here
     vi.stubGlobal('navigator', { clipboard: { writeText: async () => {}, readText: async () => '' } });
     expect(systemClipboard()).not.toBeNull();
   });
@@ -157,8 +180,12 @@ describe('a link group lets go of a destroyed chart the moment it dies', () => {
         timeToIndexFloat: () => 0,
       },
       panes: () => [{}, {}],
-      addPrimitive: () => { throw new Error('must not touch a destroyed chart'); },
-      removePrimitive: () => { throw new Error('must not touch a destroyed chart'); },
+      addPrimitive: () => {
+        throw new Error('must not touch a destroyed chart');
+      },
+      removePrimitive: () => {
+        throw new Error('must not touch a destroyed chart');
+      },
     } satisfies LinkChart;
 
     const group = createLinkGroup();
@@ -195,8 +222,14 @@ describe('the bar cache is a transparent wrapper, not a narrowing one', () => {
     const seen: unknown[][] = [];
     const source = {
       getBars: async (): Promise<Bar[]> => bars,
-      subscribeBars: (...args: unknown[]) => { seen.push(args); return () => {}; },
-      subscribeDepth: (...args: unknown[]) => { seen.push(args); return () => {}; },
+      subscribeBars: (...args: unknown[]) => {
+        seen.push(args);
+        return () => {};
+      },
+      subscribeDepth: (...args: unknown[]) => {
+        seen.push(args);
+        return () => {};
+      },
     };
     const cache = withBarCache(source as never);
     const req = { symbol: 'INFY', exchange: 'NSE', interval: '1m' };

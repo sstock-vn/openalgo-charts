@@ -48,7 +48,7 @@ function twoPanes(options: Partial<ChartOptions> = {}): { chart: Chart; el: Fake
 const dblclick = (el: FakeElement, x: number, y: number): void => el.dispatch('dblclick', { clientX: x, clientY: y });
 
 describe('doubleClick option', () => {
-  it("defaults to reset, which is what the chart has always done", () => {
+  it('defaults to reset, which is what the chart has always done', () => {
     const { chart, el } = twoPanes();
     expect(chart.getVisibleLogicalRange().from).toBeGreaterThan(100);
     dblclick(el, 400, 100);

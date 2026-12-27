@@ -14,7 +14,13 @@ import { drawingTextWidth } from './text-metrics';
 
 /** A translucent tool's one opacity (highlighter ink, a measure's band). */
 export const OPACITY_FIELD: SettingsField = {
-  path: 'style.fillOpacity', label: 'Opacity', kind: 'opacity', min: 0, max: 1, step: 0.01, group: 'fill',
+  path: 'style.fillOpacity',
+  label: 'Opacity',
+  kind: 'opacity',
+  min: 0,
+  max: 1,
+  step: 0.01,
+  group: 'fill',
 };
 
 // ── shared drawing helpers ────────────────────────────────────────────────
@@ -91,7 +97,11 @@ export function contentOf(d: Drawing, fallback: string): string {
  * right; both are for readouts that sit on the shape rather than beside it.
  */
 export function label(
-  c: DrawContext, text: string, x: number, y: number, color?: string,
+  c: DrawContext,
+  text: string,
+  x: number,
+  y: number,
+  color?: string,
   opts: { tint?: string; center?: boolean; right?: boolean } = {},
 ): void {
   const { ctx, rc, style } = c;
@@ -217,12 +227,17 @@ function textLines(ctx: CanvasRenderingContext2D, t: DrawingText, value: string,
   const out: string[] = [];
   for (const para of paragraphs) {
     const words = para.split(/\s+/).filter((w) => w !== '');
-    if (words.length === 0) { out.push(''); continue; }
+    if (words.length === 0) {
+      out.push('');
+      continue;
+    }
     let line = words[0]!; // not empty, and every i below is in range
     for (let i = 1; i < words.length; i++) {
       const next = `${line} ${words[i]!}`;
-      if (ctx.measureText(next).width > maxWidth) { out.push(line); line = words[i]!; }
-      else line = next;
+      if (ctx.measureText(next).width > maxWidth) {
+        out.push(line);
+        line = words[i]!;
+      } else line = next;
     }
     out.push(line);
   }
@@ -258,12 +273,7 @@ export function textBox(
  * `align` and `valign` are the shape's own defaults for when the block sets
  * neither; a rectangle labels its corner, an ellipse its middle.
  */
-export function shapeLabel(
-  c: DrawContext,
-  r: Box,
-  align: LabelAlign = 'left',
-  valign: LabelValign = 'top',
-): void {
+export function shapeLabel(c: DrawContext, r: Box, align: LabelAlign = 'left', valign: LabelValign = 'top'): void {
   const { ctx, rc, style } = c;
   const t = textOf(c.drawing);
   if (t.value === '') return;
@@ -292,7 +302,12 @@ type LabelValign = 'top' | 'middle' | 'bottom';
  * With no context it measures nothing and wraps nothing.
  */
 function labelLayout(
-  ctx: CanvasRenderingContext2D | null, t: DrawingText, r: Box, d: number, align: LabelAlign, valign: LabelValign,
+  ctx: CanvasRenderingContext2D | null,
+  t: DrawingText,
+  r: Box,
+  d: number,
+  align: LabelAlign,
+  valign: LabelValign,
 ): { lines: string[]; align: LabelAlign; x: number; y: number; lineHeight: number; height: number } {
   const size = (t.fontSize ?? TEXT_SIZE) * d;
   const pad = 6 * d;
@@ -305,10 +320,8 @@ function labelLayout(
   const x = a === 'center' ? (r.x0 + r.x1) / 2 : a === 'right' ? r.x1 - pad : r.x0 + pad;
   // `outside` lifts the block clear of the shape so it never sits on the outline.
   const v = t.valign ?? valign;
-  const y = t.position === 'outside' ? r.y0 - height - pad
-    : v === 'middle' ? (r.y0 + r.y1 - height) / 2
-    : v === 'bottom' ? r.y1 - height - pad
-    : r.y0 + pad;
+  const y =
+    t.position === 'outside' ? r.y0 - height - pad : v === 'middle' ? (r.y0 + r.y1 - height) / 2 : v === 'bottom' ? r.y1 - height - pad : r.y0 + pad;
   return { lines, align: a, x, y, lineHeight, height };
 }
 
@@ -318,12 +331,23 @@ export function blockWidth(ctx: CanvasRenderingContext2D | null, lines: readonly
 }
 
 /** The box a shape's label fills in `r`, in media px: its top left corner and size. */
-function labelBox(drawing: Drawing, r: Box, align: LabelAlign, valign: LabelValign): { x: number; y: number; width: number; height: number; align: LabelAlign } {
+function labelBox(
+  drawing: Drawing,
+  r: Box,
+  align: LabelAlign,
+  valign: LabelValign,
+): { x: number; y: number; width: number; height: number; align: LabelAlign } {
   const t = textOf(drawing);
   const probe = measureContext();
   const at = labelLayout(probe, t, r, 1, align, valign);
   const width = blockWidth(probe, at.lines, t.fontSize ?? TEXT_SIZE);
-  return { x: at.align === 'center' ? at.x - width / 2 : at.align === 'right' ? at.x - width : at.x, y: at.y, width, height: at.height, align: at.align };
+  return {
+    x: at.align === 'center' ? at.x - width / 2 : at.align === 'right' ? at.x - width : at.x,
+    y: at.y,
+    width,
+    height: at.height,
+    align: at.align,
+  };
 }
 
 /**
@@ -354,7 +378,7 @@ let _probe: CanvasRenderingContext2D | null | undefined;
 export function measureContext(): CanvasRenderingContext2D | null {
   if (_probe !== undefined) return _probe;
   try {
-    _probe = (typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'));
+    _probe = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   } catch {
     _probe = null;
   }

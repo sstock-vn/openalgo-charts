@@ -50,15 +50,50 @@
  */
 import { applyChartSettings, DEFAULT_PRICE_SCALE_OPTIONS, filterLinkAppearance, readChartSettings } from '@sstock/charts';
 import type {
-  AddIndicatorOptions, Chart, ChartSettingsValues, IndicatorApi, IndicatorPolicy, IndicatorSettings, IPrimitive, Pane, PriceScaleId, PriceScaleMode,
-  PriceScaleOptions, SeriesApi, LinkAppearanceValues, ChartEventMap,
+  AddIndicatorOptions,
+  Chart,
+  ChartSettingsValues,
+  IndicatorApi,
+  IndicatorPolicy,
+  IndicatorSettings,
+  IPrimitive,
+  Pane,
+  PriceScaleId,
+  PriceScaleMode,
+  PriceScaleOptions,
+  SeriesApi,
+  LinkAppearanceValues,
+  ChartEventMap,
 } from '@sstock/charts';
 import { DRAWING_STATE_VERSION, type Drawing, type DrawingChangeEvent, type DrawingController, type DrawingsDocument } from '@sstock/charts/draw';
 import { chartTypeOf, isSource, renameSources, same, setChartTypeOf } from './history-values';
 import {
-  DEFAULT_KEYS, OBSERVED, REVERSED, diff, empty, fail, fill, former,
-  type AxisShot, type ChartHistoryChange, type ChartHistoryCommand, type Delta, type Entry, type Former, type Group, type Move, type Orphan,
-  type PaneShot, type Part, type Rules, type Shot, type Step, type StudyDelta, type StudyShot, type Tx, type View,
+  DEFAULT_KEYS,
+  OBSERVED,
+  REVERSED,
+  diff,
+  empty,
+  fail,
+  fill,
+  former,
+  type AxisShot,
+  type ChartHistoryChange,
+  type ChartHistoryCommand,
+  type Delta,
+  type Entry,
+  type Former,
+  type Group,
+  type Move,
+  type Orphan,
+  type PaneShot,
+  type Part,
+  type Rules,
+  type Shot,
+  type Step,
+  type StudyDelta,
+  type StudyShot,
+  type Tx,
+  type View,
 } from './history-shot';
 
 export type { ChartHistoryChange, ChartHistoryCommand } from './history-shot';
@@ -160,7 +195,9 @@ export class ChartHistory {
     this._claim();
   }
 
-  public get isDestroyed(): boolean { return this._destroyed; }
+  public get isDestroyed(): boolean {
+    return this._destroyed;
+  }
 
   /**
    * Follow a chart a host rebuilt (and its drawing controller), keeping the
@@ -173,16 +210,18 @@ export class ChartHistory {
   public attach(chart: Chart, draw: DrawingController | null = this._draw): void {
     if (this._destroyed) return;
     for (const off of this._off.splice(0)) off();
-    const keys = this._base.panes.map(p => p.key);
+    const keys = this._base.panes.map((p) => p.key);
     // The id each study the last capture held had, and its name in the steps.
-    const names = new Map(this._base.studies.map(s => [this._liveId(s.id), s.id]));
+    const names = new Map(this._base.studies.map((s) => [this._liveId(s.id), s.id]));
     if (draw !== this._draw) this._detachSteps();
     const previous = this._chart;
     this._chart = chart;
     this._draw = draw;
     this._claim();
     this._drawings = this._document();
-    chart.panes().forEach((pane, slot) => { if (keys[slot] !== undefined) this._keys.set(pane, keys[slot]); });
+    chart.panes().forEach((pane, slot) => {
+      if (keys[slot] !== undefined) this._keys.set(pane, keys[slot]);
+    });
     if (!chart.isDestroyed) {
       for (const study of chart.indicators()) {
         const name = names.get(study.id);
@@ -206,18 +245,30 @@ export class ChartHistory {
     this._notify();
   }
 
-  public canUndo(): boolean { return this._undo.some(entry => this._reachable(entry, 'undo')); }
-  public canRedo(): boolean { return this._redo.some(entry => this._reachable(entry, 'redo')); }
+  public canUndo(): boolean {
+    return this._undo.some((entry) => this._reachable(entry, 'undo'));
+  }
+  public canRedo(): boolean {
+    return this._redo.some((entry) => this._reachable(entry, 'redo'));
+  }
 
   /** The step an undo would take, or null. */
-  public peekUndo(): ChartHistoryStep | null { return this._peek(this._undo, 'undo'); }
+  public peekUndo(): ChartHistoryStep | null {
+    return this._peek(this._undo, 'undo');
+  }
   /** The step a redo would take, or null. */
-  public peekRedo(): ChartHistoryStep | null { return this._peek(this._redo, 'redo'); }
+  public peekRedo(): ChartHistoryStep | null {
+    return this._peek(this._redo, 'redo');
+  }
 
   /** Take back the latest step. False when there was none, or it could not be applied. */
-  public undo(): boolean { return this._move('undo'); }
+  public undo(): boolean {
+    return this._move('undo');
+  }
   /** Apply again the step an undo took back. False when there was none, or it could not be applied. */
-  public redo(): boolean { return this._move('redo'); }
+  public redo(): boolean {
+    return this._move('redo');
+  }
 
   /**
    * Run `fn` as one step: every change it makes to the chart and its drawings
@@ -235,7 +286,7 @@ export class ChartHistory {
     // A group, so the stretches either side of an ignore are one entry.
     const end = this.group(label);
     this._flush();
-    const tx: Tx = this._tx = { label, before: this._shot(true), steps: [], commands: [] };
+    const tx: Tx = (this._tx = { label, before: this._shot(true), steps: [], commands: [] });
     try {
       return fn();
     } finally {
@@ -252,7 +303,15 @@ export class ChartHistory {
     this._base = after;
     const linked = this._styled;
     this._styled = false;
-    this._record({ label: tx.label, before: tx.before, after, steps: tx.steps.splice(0), commands: tx.commands.splice(0), orphans: this._takeOrphans(), linked });
+    this._record({
+      label: tx.label,
+      before: tx.before,
+      after,
+      steps: tx.steps.splice(0),
+      commands: tx.commands.splice(0),
+      orphans: this._takeOrphans(),
+      linked,
+    });
   }
 
   /** Measure the chart afresh after a change that is not a step, so no later step takes it in. */
@@ -274,7 +333,7 @@ export class ChartHistory {
       return this._closer(this._group);
     }
     this._flush();
-    const group: Group = this._group = { entry: null, label, depth: 1 };
+    const group: Group = (this._group = { entry: null, label, depth: 1 });
     return this._closer(group);
   }
 
@@ -293,8 +352,9 @@ export class ChartHistory {
     if (tx !== null) this._cut(tx);
     else this._flush();
     this._ignoring++;
-    try { return this._untracked(fn); }
-    finally {
+    try {
+      return this._untracked(fn);
+    } finally {
       if (--this._ignoring === 0) {
         this._pending = false;
         this._orphans = [];
@@ -322,7 +382,10 @@ export class ChartHistory {
    */
   public push(command: ChartHistoryCommand): void {
     if (this._destroyed || this._applying > 0 || this._ignoring > 0) return;
-    if (this._tx !== null) { this._tx.commands.push(command); return; }
+    if (this._tx !== null) {
+      this._tx.commands.push(command);
+      return;
+    }
     this._flush();
     this._record({ label: command.label, commands: [command] });
   }
@@ -340,14 +403,19 @@ export class ChartHistory {
     this._lastNames.clear();
     const live = new Set<object>(this._chart.isDestroyed ? [] : this._chart.indicators());
     for (const [name, study] of this._known) if (!live.has(study)) this._known.delete(name);
-    if (!this._destroyed) { this._drawings = this._document(); this._rebase(); }
+    if (!this._destroyed) {
+      this._drawings = this._document();
+      this._rebase();
+    }
     this._notify();
   }
 
   /** Called after every change to what `canUndo`, `canRedo` or the peeks report. */
   public subscribe(listener: () => void): () => void {
     this._listeners.add(listener);
-    return () => { this._listeners.delete(listener); };
+    return () => {
+      this._listeners.delete(listener);
+    };
   }
 
   public destroy(): void {
@@ -390,41 +458,53 @@ export class ChartHistory {
   private _listen(): void {
     const chart = this._chart;
     if (chart.isDestroyed) return;
-    const on = <K extends keyof ChartEventMap>(event: K, fn: (payload: ChartEventMap[K]) => void): void => { this._off.push(chart.on(event, fn)); };
+    const on = <K extends keyof ChartEventMap>(event: K, fn: (payload: ChartEventMap[K]) => void): void => {
+      this._off.push(chart.on(event, fn));
+    };
     for (const event of OBSERVED) on(event, () => this._observe(event));
     // A press that grabs something starts an action of its own: whatever came
     // before it in the same turn is a step already, not part of the drag's.
     on('drag:start', () => this._flush());
-    on('draw:preview', () => { this._dragging = true; });
+    on('draw:preview', () => {
+      this._dragging = true;
+    });
     on('draw:preview-clear', () => {
       this._dragging = false;
-      if (this._deferred) { this._deferred = false; this._observe('objects:change'); }
+      if (this._deferred) {
+        this._deferred = false;
+        this._observe('objects:change');
+      }
     });
     // Linked charts follow an appearance change the chart announces; a step
     // that made one announces its result again when it is walked.
     on('style:change', () => {
       if (this._tx !== null && this._applying === 0 && this._ignoring === 0 && this._restoring === 0) this._styled = true;
     });
-    on('draw:remove', payload => {
+    on('draw:remove', (payload) => {
       const drawing = (payload as { drawing?: Drawing } | null)?.drawing;
       if (drawing !== undefined && this._applying === 0) this._dropped.push(drawing);
     });
-    on('drawing:change', payload => this._drawingChange(payload as DrawingChangeEvent));
+    on('drawing:change', (payload) => this._drawingChange(payload as DrawingChangeEvent));
     on('draw:restore', () => this._forgetDrawings());
-    on('draw:destroy', payload => {
+    on('draw:destroy', (payload) => {
       if ((payload as { controller?: unknown } | null)?.controller !== this._draw) return;
       this._detachSteps();
       this._draw = null;
       this._release = null;
     });
-    on('state:restore:start', () => { this._restoring++; this._pending = false; });
+    on('state:restore:start', () => {
+      this._restoring++;
+      this._pending = false;
+    });
     on('state:restore:end', () => {
       // A restored layout is a different document: its studies were rebuilt
       // and its drawings reloaded, so no step recorded before it still applies.
       if (--this._restoring === 0) this.clear();
     });
     // The timeline outlives its chart: a host that rebuilds attaches the new one.
-    on('destroy', () => { if (this._chart === chart) for (const off of this._off.splice(0)) off(); });
+    on('destroy', () => {
+      if (this._chart === chart) for (const off of this._off.splice(0)) off();
+    });
   }
 
   private _observe(event: string): void {
@@ -432,10 +512,15 @@ export class ChartHistory {
     // A drawing drag writes the drawing state every frame, and nothing a drag
     // does is a study or a pane, so the capture waits for the drag to end; a
     // study changed meanwhile is still recorded then.
-    if (event === 'objects:change' && this._dragging) { this._deferred = true; return; }
+    if (event === 'objects:change' && this._dragging) {
+      this._deferred = true;
+      return;
+    }
     if (this._pending) return;
     this._pending = true;
-    queueMicrotask(() => { if (this._pending) this._flush(); });
+    queueMicrotask(() => {
+      if (this._pending) this._flush();
+    });
   }
 
   /** Record the change observed since the last capture, now rather than at the end of the turn. */
@@ -463,7 +548,10 @@ export class ChartHistory {
       // a controller this history does not run, and stays that controller's.
       if (this._ignoring > 0) return;
       const step: Step = { id: change.step, before, after: this._drawings, detached: false };
-      if (this._tx !== null) { this._tx.steps.push(step); return; }
+      if (this._tx !== null) {
+        this._tx.steps.push(step);
+        return;
+      }
       this._flush();
       this._record({ steps: [step] });
       return;
@@ -473,7 +561,7 @@ export class ChartHistory {
     // can hear the pane go before the history does, so the pane is looked
     // for too. A host's forced delete, with no pane gone, stays deleted.
     if (change.kind === 'update' && change.linked !== true && dropped.length > 0 && (this._pending || this._tx !== null || this._paneGone())) {
-      const keys = this._base.panes.map(p => p.key);
+      const keys = this._base.panes.map((p) => p.key);
       for (const drawing of dropped) {
         const pane = keys[drawing.paneIndex];
         if (pane !== undefined) this._orphans.push({ pane, drawing });
@@ -496,8 +584,13 @@ export class ChartHistory {
    */
   private _forgetDrawings(): void {
     if (this._destroyed || this._applying > 0) return;
-    const group = this._group, keep = (e: Entry): boolean => e.changes.length > 0 || e.commands.length > 0;
-    for (const e of [...this._undo, ...this._redo, ...group?.redo ?? [], group?.entry, group?.shifted]) if (e) { e.steps = []; e.orphans = []; }
+    const group = this._group,
+      keep = (e: Entry): boolean => e.changes.length > 0 || e.commands.length > 0;
+    for (const e of [...this._undo, ...this._redo, ...(group?.redo ?? []), group?.entry, group?.shifted])
+      if (e) {
+        e.steps = [];
+        e.orphans = [];
+      }
     if (this._tx !== null) this._tx.steps = [];
     this._undo = this._undo.filter(keep);
     this._redo = this._redo.filter(keep);
@@ -510,8 +603,8 @@ export class ChartHistory {
 
   /** Whether a pane the last capture held has gone from the chart since. */
   private _paneGone(): boolean {
-    const live = new Set(this._chart.panes().map(pane => this._keys.get(pane)));
-    return this._base.panes.some(p => !live.has(p.key));
+    const live = new Set(this._chart.panes().map((pane) => this._keys.get(pane)));
+    return this._base.panes.some((p) => !live.has(p.key));
   }
 
   /** The controller holding these steps is gone: from now on they are taken back from their documents. */
@@ -532,7 +625,10 @@ export class ChartHistory {
     // touches is the host's own, a forced call on a study it protects: no
     // step, and what follows is measured from it, as after an `ignore`.
     const chart = changed && !empty(diff(part.after!, part.before!, this._rules));
-    if (changed && !chart) { this._epoch++; this._took(part.before!, part.after!); }
+    if (changed && !chart) {
+      this._epoch++;
+      this._took(part.before!, part.after!);
+    }
     if (!chart && !part.steps?.length && !part.commands?.length) {
       if (changed) this._prune();
       // Nothing recorded, but a policy set since can have moved what a press
@@ -561,7 +657,8 @@ export class ChartHistory {
     entry.label ??= part.label;
     if (part.linked === true) entry.linked = true;
     if (chart) {
-      const before = part.before!, after = part.after!;
+      const before = part.before!,
+        after = part.after!;
       const last = entry.changes[entry.changes.length - 1];
       if (last === undefined || last.epoch !== this._epoch) entry.changes.push({ before, after, epoch: this._epoch });
       else {
@@ -592,8 +689,13 @@ export class ChartHistory {
       // are no step at all, and take nothing away: the redo branch and the
       // oldest step its entry displaced come back.
       const changes = entry?.changes ?? [];
-      if (entry !== null && !entry.steps.length && !entry.commands.length
-        && (!changes.length || empty(diff(changes[0]!.before, changes[changes.length - 1]!.after)))) { // not empty past the ||
+      if (
+        entry !== null &&
+        !entry.steps.length &&
+        !entry.commands.length &&
+        (!changes.length || empty(diff(changes[0]!.before, changes[changes.length - 1]!.after)))
+      ) {
+        // not empty past the ||
         const at = this._undo.lastIndexOf(entry);
         if (at >= 0) {
           this._undo.splice(at, 1);
@@ -611,7 +713,10 @@ export class ChartHistory {
 
   private _keyOf(pane: Pane): number {
     let key = this._keys.get(pane);
-    if (key === undefined) { key = this._nextKey++; this._keys.set(pane, key); }
+    if (key === undefined) {
+      key = this._nextKey++;
+      this._keys.set(pane, key);
+    }
     return key;
   }
 
@@ -628,7 +733,8 @@ export class ChartHistory {
     name = study.id;
     const other = this._known.get(name);
     if (other !== undefined && other !== study) {
-      do name = `${study.id}~${this._nextHolder++}`; while (this._known.has(name));
+      do name = `${study.id}~${this._nextHolder++}`;
+      while (this._known.has(name));
     }
     this._bind(name, study);
     return name;
@@ -640,14 +746,18 @@ export class ChartHistory {
   }
 
   /** The id the study a name reaches answers to, or had last. */
-  private _liveId(name: string): string { return this._known.get(name)?.id ?? name; }
+  private _liveId(name: string): string {
+    return this._known.get(name)?.id ?? name;
+  }
 
   /** The policy the host holds now for a study: the one it has on the chart, or had when it left. */
-  private _policyOf(name: string): Readonly<IndicatorPolicy> { return this._known.get(name)?.policy() ?? {}; }
+  private _policyOf(name: string): Readonly<IndicatorPolicy> {
+    return this._known.get(name)?.policy() ?? {};
+  }
 
   /** Studies `before` held and `after` does not, gone by the host's hand: no press brings them back. */
   private _took(before: Shot, after: Shot): void {
-    const kept = new Set(after.studies.map(s => s.id));
+    const kept = new Set(after.studies.map((s) => s.id));
     for (const s of before.studies) if (!kept.has(s.id)) this._hostRemoved.add(s.id);
   }
 
@@ -671,8 +781,13 @@ export class ChartHistory {
       }
     }
     // Nothing off the chart is held: the usual case, and a cheap one.
-    if (this._hostRemoved.size === 0 && this._lastNames.size <= live.size && this._seen.size <= panes.size
-      && [...this._known.values()].every(study => live.has(study))) return;
+    if (
+      this._hostRemoved.size === 0 &&
+      this._lastNames.size <= live.size &&
+      this._seen.size <= panes.size &&
+      [...this._known.values()].every((study) => live.has(study))
+    )
+      return;
     const names = new Set<string>();
     const shot = (s: Shot): void => {
       for (const p of s.panes) panes.add(p.key);
@@ -683,13 +798,20 @@ export class ChartHistory {
     };
     const entry = (e: Entry | null | undefined): void => {
       if (e === null || e === undefined) return;
-      for (const change of e.changes) { shot(change.before); shot(change.after); }
+      for (const change of e.changes) {
+        shot(change.before);
+        shot(change.after);
+      }
       for (const orphan of e.orphans) panes.add(orphan.pane);
     };
     for (const e of this._undo) entry(e);
     for (const e of this._redo) entry(e);
     const group = this._group;
-    if (group !== null) { entry(group.entry); group.redo?.forEach(entry); entry(group.shifted); }
+    if (group !== null) {
+      entry(group.entry);
+      group.redo?.forEach(entry);
+      entry(group.shifted);
+    }
     if (this._tx !== null) shot(this._tx.before);
     shot(this._base);
     for (const orphan of this._orphans) panes.add(orphan.pane);
@@ -726,7 +848,7 @@ export class ChartHistory {
     if (chart.isDestroyed) return shot;
     const first = this._seen.size === 0;
     const panes = chart.panes();
-    const keys = panes.map(pane => this._keyOf(pane));
+    const keys = panes.map((pane) => this._keyOf(pane));
     const series = this._series();
     const scale = series?.priceScale();
     if (series) shot.type = chartTypeOf(chart, series);
@@ -738,13 +860,26 @@ export class ChartHistory {
         if (scale !== undefined && pane.scaleFor(scaleId) === scale) shot.scale = scaleId;
         const placement = chart.priceAxisPlacement(slot, scaleId);
         const axis: AxisShot = {
-          side: placement?.side ?? (scaleId === 'left' || scaleId === 'right' ? scaleId : 'hidden'), order: placement?.order ?? 0,
-          mode: state.mode, inverted: state.inverted, marginTop: state.marginTop, marginBottom: state.marginBottom,
+          side: placement?.side ?? (scaleId === 'left' || scaleId === 'right' ? scaleId : 'hidden'),
+          order: placement?.order ?? 0,
+          mode: state.mode,
+          inverted: state.inverted,
+          marginTop: state.marginTop,
+          marginBottom: state.marginBottom,
         };
-        if (full) { axis.auto = state.autoScale; axis.lock = pane.ratioLocked(scaleId); }
+        if (full) {
+          axis.auto = state.autoScale;
+          axis.lock = pane.ratioLocked(scaleId);
+        }
         axes[id] = axis;
       }
-      const p: PaneShot = { key: keys[slot]!, weight: chart.paneWeight(slot), collapsed: chart.paneCollapsed(slot), series: pane.series().length, axes }; // keys is panes, mapped
+      const p: PaneShot = {
+        key: keys[slot]!,
+        weight: chart.paneWeight(slot),
+        collapsed: chart.paneCollapsed(slot),
+        series: pane.series().length,
+        axes,
+      }; // keys is panes, mapped
       if (p.series === 0) {
         p.ranges = {};
         for (const id of Object.keys(axes)) {
@@ -755,22 +890,25 @@ export class ChartHistory {
       shot.panes.push(p);
     });
     const live = chart.indicators();
-    const names = live.map(study => this._nameOf(study));
+    const names = live.map((study) => this._nameOf(study));
     live.forEach((study, i) => this._lastNames.set(study.id, names[i]!)); // names is live, mapped
     // A study-source setting names a study by its id: the one holding it now, or the last one that did.
     const nameOf = (id: string): string => this._lastNames.get(id) ?? id;
     shot.studies = live.map((study, i) => ({
-      id: names[i]!, indicatorId: study.indicatorId,
+      id: names[i]!,
+      indicatorId: study.indicatorId,
       settings: renameSources(study.settings(), nameOf),
-      pane: keys[study.paneIndex] ?? -1, visible: study.visible(),
-      scale: study.priceScaleId(), plots: { ...study.plotPriceScaleIds() },
+      pane: keys[study.paneIndex] ?? -1,
+      visible: study.visible(),
+      scale: study.priceScaleId(),
+      plots: { ...study.plotPriceScaleIds() },
     }));
     // A pane no capture held before, that no study came with, the host made:
     // for a primitive of its own, or a drawing it placed there.
     for (const p of shot.panes) {
       if (!this._seen.has(p.key)) {
         this._seen.add(p.key);
-        if (!first && !shot.studies.some(s => s.pane === p.key)) this._hostPanes.add(p.key);
+        if (!first && !shot.studies.some((s) => s.pane === p.key)) this._hostPanes.add(p.key);
       }
       if (this._hostPanes.has(p.key)) p.host = true;
     }
@@ -794,7 +932,7 @@ export class ChartHistory {
   private _describe(entry: Entry, direction: 'undo' | 'redo'): ChartHistoryStep {
     const changes = new Set<ChartHistoryChange>();
     // An undo walks a step backwards, so what it removes is what the step added.
-    const made = (kind: ChartHistoryChange): ChartHistoryChange => (direction === 'redo' ? kind : REVERSED[kind] ?? kind);
+    const made = (kind: ChartHistoryChange): ChartHistoryChange => (direction === 'redo' ? kind : (REVERSED[kind] ?? kind));
     for (const move of this._moves(entry, direction)) for (const kind of move.delta.kinds) changes.add(made(kind));
     if (entry.steps.length) changes.add('drawing');
     if (entry.commands.length) changes.add('command');
@@ -814,7 +952,8 @@ export class ChartHistory {
     const view = this._view();
     const moves: Move[] = [];
     for (const change of undo ? entry.changes.slice().reverse() : entry.changes) {
-      const from = undo ? change.after : change.before, to = undo ? change.before : change.after;
+      const from = undo ? change.after : change.before,
+        to = undo ? change.before : change.after;
       const delta = diff(from, to, this._rulesFor(view));
       if (empty(delta)) continue;
       moves.push({ from, to, delta });
@@ -825,13 +964,20 @@ export class ChartHistory {
 
   /** `view` as `_apply` leaves the chart once it has made it look like `to` in what `d` reaches. */
   private _project(view: View, to: Shot, d: Delta): void {
-    const wanted = new Map(to.studies.map(s => [s.id, s]));
+    const wanted = new Map(to.studies.map((s) => [s.id, s]));
     let added = false;
     for (const [id, sd] of d.studies) {
       const s = wanted.get(id);
-      if (s === undefined) { view.order = view.order.filter(name => name !== id); view.pane.delete(id); continue; }
+      if (s === undefined) {
+        view.order = view.order.filter((name) => name !== id);
+        view.pane.delete(id);
+        continue;
+      }
       // A study brought back joins the end of the chart's stack; one moved keeps its place in it.
-      if (sd.presence && !view.pane.has(id)) { view.order.push(id); added = true; }
+      if (sd.presence && !view.pane.has(id)) {
+        view.order.push(id);
+        added = true;
+      }
       if (sd.presence || sd.pane) view.pane.set(id, s.pane);
     }
     if (!d.order && !added) return;
@@ -839,7 +985,7 @@ export class ChartHistory {
       const plan = this._plan(view, to, p.key);
       if (plan === null || plan.blocked) continue;
       let next = 0;
-      view.order = view.order.map(name => (view.pane.get(name) === p.key ? plan.desired[next++]! : name)); // one desired row per name on the pane
+      view.order = view.order.map((name) => (view.pane.get(name) === p.key ? plan.desired[next++]! : name)); // one desired row per name on the pane
     }
   }
 
@@ -851,11 +997,16 @@ export class ChartHistory {
    * nothing moves one past another.
    */
   private _plan(view: View, to: Shot, key: number): { now: string[]; desired: string[]; blocked: boolean } | null {
-    const now = view.order.filter(name => view.pane.get(name) === key);
-    const known = to.studies.filter(s => s.pane === key).map(s => s.id).filter(id => now.includes(id));
+    const now = view.order.filter((name) => view.pane.get(name) === key);
+    const known = to.studies
+      .filter((s) => s.pane === key)
+      .map((s) => s.id)
+      .filter((id) => now.includes(id));
     const desired = now.slice();
     let next = 0;
-    now.forEach((id, i) => { if (known.includes(id)) desired[i] = known[next++]!; }); // known is exactly the ids of now it holds
+    now.forEach((id, i) => {
+      if (known.includes(id)) desired[i] = known[next++]!;
+    }); // known is exactly the ids of now it holds
     if (same(desired, now)) return null;
     const pinned = (id: string): boolean => this._policyOf(id).movable === false;
     return { now, desired, blocked: !same(now.filter(pinned), desired.filter(pinned)) };
@@ -865,7 +1016,7 @@ export class ChartHistory {
   private _reachable(entry: Entry, direction: 'undo' | 'redo'): boolean {
     if (entry.commands.length || this._moves(entry, direction).length) return true;
     const held = this._draw?.historySteps()[direction] ?? [];
-    return entry.steps.some(step => step.detached || held.includes(step.id));
+    return entry.steps.some((step) => step.detached || held.includes(step.id));
   }
 
   private _move(direction: 'undo' | 'redo'): boolean {
@@ -897,7 +1048,7 @@ export class ChartHistory {
     // A step its own controller dropped (a reset, a trim, a host edit that
     // left it nothing to do) is gone for good; one whose controller was
     // replaced is still taken back, from its documents.
-    entry.steps = entry.steps.filter(step => step.detached || (held !== undefined && (held.undo.includes(step.id) || held.redo.includes(step.id))));
+    entry.steps = entry.steps.filter((step) => step.detached || (held !== undefined && (held.undo.includes(step.id) || held.redo.includes(step.id))));
     // A step the studies' policies now leave nothing to do (removing a study
     // the host protected since) is dropped here, as the drawing history
     // drops one a read-only drawing leaves empty, and the press goes on.
@@ -909,13 +1060,24 @@ export class ChartHistory {
     try {
       // A drawing a listener makes meanwhile is the host's reaction, not a step.
       this._untracked(() => {
-        if (!undo) for (const command of entry.commands) { if (command.redo() === false) fail('command'); done.commands++; }
+        if (!undo)
+          for (const command of entry.commands) {
+            if (command.redo() === false) fail('command');
+            done.commands++;
+          }
         if (undo) this._drawSteps(entry.steps.slice().reverse(), 'undo', done.steps);
         // Counted before it runs: a stretch that fails halfway is put back too.
-        for (const move of moves) { done.moves++; this._apply(move.to, move.delta); }
+        for (const move of moves) {
+          done.moves++;
+          this._apply(move.to, move.delta);
+        }
         if (undo) this._restoreOrphans(entry.orphans);
         if (!undo) this._drawSteps(entry.steps, 'redo', done.steps);
-        if (undo) for (const command of entry.commands.slice().reverse()) { if (command.undo() === false) fail('command'); done.commands++; }
+        if (undo)
+          for (const command of entry.commands.slice().reverse()) {
+            if (command.undo() === false) fail('command');
+            done.commands++;
+          }
       });
       // Every linked chart heard the change when it was made, so it hears
       // where the step leaves it, whichever calls the step made on the way.
@@ -927,7 +1089,11 @@ export class ChartHistory {
       return 'done';
     } catch (error) {
       this._rollback(entry, direction, done, moves);
-      try { this._opts.onError?.({ direction, step: this._describe(entry, direction), error }); } catch { /* A host's report cannot undo the rollback. */ }
+      try {
+        this._opts.onError?.({ direction, step: this._describe(entry, direction), error });
+      } catch {
+        /* A host's report cannot undo the rollback. */
+      }
       return 'fail';
     } finally {
       this._applying--;
@@ -940,12 +1106,26 @@ export class ChartHistory {
   }
 
   /** Put back what a failed press had changed, as far as it can be. */
-  private _rollback(entry: Entry, direction: 'undo' | 'redo', done: { steps: Step[]; moves: number; commands: number },
-    moves: readonly Move[]): void {
+  private _rollback(
+    entry: Entry,
+    direction: 'undo' | 'redo',
+    done: { steps: Step[]; moves: number; commands: number },
+    moves: readonly Move[],
+  ): void {
     const undo = direction === 'undo';
-    const quietly = (fn: () => void): void => { try { this._untracked(fn); } catch { /* Best effort: the stacks are trimmed either way. */ } };
+    const quietly = (fn: () => void): void => {
+      try {
+        this._untracked(fn);
+      } catch {
+        /* Best effort: the stacks are trimmed either way. */
+      }
+    };
     const commands = undo ? entry.commands.slice().reverse() : entry.commands;
-    for (const command of commands.slice(0, done.commands).reverse()) quietly(() => { if (undo) command.redo(); else command.undo(); });
+    for (const command of commands.slice(0, done.commands).reverse())
+      quietly(() => {
+        if (undo) command.redo();
+        else command.undo();
+      });
     for (const move of moves.slice(0, done.moves).reverse()) quietly(() => this._apply(move.from, diff(move.to, move.from, this._rules)));
     quietly(() => this._drawSteps(done.steps.slice().reverse(), undo ? 'redo' : 'undo', []));
   }
@@ -958,7 +1138,10 @@ export class ChartHistory {
   /** Ask the drawing controller to take each step back (or again), newest first for an undo. */
   private _drawSteps(steps: readonly Step[], direction: 'undo' | 'redo', done: Step[]): void {
     const draw = this._draw;
-    if (draw === null) { if (steps.length) fail('drawing'); return; }
+    if (draw === null) {
+      if (steps.length) fail('drawing');
+      return;
+    }
     for (const step of steps) {
       // A step the controller holds under one this history does not would
       // take that one back with it; this step is taken from its documents
@@ -969,8 +1152,8 @@ export class ChartHistory {
         // No controller holds it: put each drawing it changed back to how
         // the other side of the step had it, outside any controller's history.
         const [from, to] = direction === 'undo' ? [step.after, step.before] : [step.before, step.after];
-        const left = new Map(from.drawings.map(d => [d.id, d]));
-        const right = new Map(to.drawings.map(d => [d.id, d]));
+        const left = new Map(from.drawings.map((d) => [d.id, d]));
+        const right = new Map(to.drawings.map((d) => [d.id, d]));
         for (const id of new Set([...left.keys(), ...right.keys()])) {
           if (!same(left.get(id), right.get(id))) draw.applyLinkedDrawing(id, right.get(id) ?? null);
         }
@@ -995,7 +1178,8 @@ export class ChartHistory {
     const to = direction === 'undo' ? this._redo : this._undo;
     const moved = direction === 'undo' ? steps.redo : steps.undo;
     for (let top = from[from.length - 1]; top !== undefined; top = from[from.length - 1]) {
-      if (top.commands.length || top.changes.length || !top.steps.length || !top.steps.every(step => !step.detached && moved.includes(step.id))) break;
+      if (top.commands.length || top.changes.length || !top.steps.length || !top.steps.every((step) => !step.detached && moved.includes(step.id)))
+        break;
       to.push(from.pop()!);
     }
     this._notify();
@@ -1011,7 +1195,7 @@ export class ChartHistory {
   }
 
   private _slot(key: number): number {
-    return this._chart.panes().findIndex(pane => this._keys.get(pane) === key);
+    return this._chart.panes().findIndex((pane) => this._keys.get(pane) === key);
   }
 
   /**
@@ -1022,15 +1206,15 @@ export class ChartHistory {
    */
   private _find(name: string): IndicatorApi | undefined {
     const study = this._known.get(name);
-    return study === undefined || this._chart.isDestroyed ? undefined : this._chart.indicators().find(live => live === study);
+    return study === undefined || this._chart.isDestroyed ? undefined : this._chart.indicators().find((live) => live === study);
   }
 
   /** What the chart `view` describes lets a step do (see `diff`). */
   private _rulesFor(view: View): Rules {
     return {
-      policy: name => this._policyOf(name),
-      present: name => view.pane.has(name),
-      returns: name => !this._hostRemoved.has(name) && this._policyOf(name).removable !== false,
+      policy: (name) => this._policyOf(name),
+      present: (name) => view.pane.has(name),
+      returns: (name) => !this._hostRemoved.has(name) && this._policyOf(name).removable !== false,
       order: (to, key) => {
         const plan = this._plan(view, to, key);
         return plan !== null && !plan.blocked;
@@ -1039,12 +1223,14 @@ export class ChartHistory {
   }
 
   /** What the chart as it is now lets a step do. */
-  private get _rules(): Rules { return this._rulesFor(this._view()); }
+  private get _rules(): Rules {
+    return this._rulesFor(this._view());
+  }
 
   /** Make the chart look like `to` in everything `d` reaches, and nothing else. */
   private _apply(to: Shot, d: Delta): void {
     const chart = this._chart;
-    const wanted = new Map(to.studies.map(s => [s.id, s]));
+    const wanted = new Map(to.studies.map((s) => [s.id, s]));
     // Studies that go, first: a pane they empty goes with them.
     for (const id of d.studies.keys()) {
       if (wanted.has(id)) continue;
@@ -1052,14 +1238,18 @@ export class ChartHistory {
       if (live !== undefined && !chart.removeIndicator(live.id)) fail('remove');
     }
     // Studies that come back or change pane, each producer before a study reading it.
-    const pending = to.studies.filter(s => {
+    const pending = to.studies.filter((s) => {
       const sd = d.studies.get(s.id);
       return sd !== undefined && (sd.presence || sd.pane) && this._find(s.id)?.paneIndex !== this._slot(s.pane);
     });
     const placed: StudyShot[] = [];
     while (pending.length) {
-      const waits = (s: StudyShot): boolean => Object.values(s.settings).some(v => isSource(v) && pending.some(p => p !== s && p.id === v.instanceId));
-      const at = Math.max(0, pending.findIndex(s => !waits(s)));
+      const waits = (s: StudyShot): boolean =>
+        Object.values(s.settings).some((v) => isSource(v) && pending.some((p) => p !== s && p.id === v.instanceId));
+      const at = Math.max(
+        0,
+        pending.findIndex((s) => !waits(s)),
+      );
       placed.push(...pending.splice(at, 1));
     }
     // A pane brought back is whole again: weight, fold and every axis.
@@ -1084,10 +1274,15 @@ export class ChartHistory {
       const create = slot < 0;
       if (create) slot = chart.panes().length;
       const live = this._find(s.id);
-      if (live === undefined) { this._add(s, slot, to); added = true; }
-      else if (live.paneIndex !== slot && !chart.moveIndicator(live.id, slot)) fail('move');
+      if (live === undefined) {
+        this._add(s, slot, to);
+        added = true;
+      } else if (live.paneIndex !== slot && !chart.moveIndicator(live.id, slot)) fail('move');
       const pane = chart.panes()[slot];
-      if (create && pane !== undefined) { this._keys.set(pane, s.pane); fresh.add(s.pane); }
+      if (create && pane !== undefined) {
+        this._keys.set(pane, s.pane);
+        fresh.add(s.pane);
+      }
     }
     // A pane the step removes goes once its studies have: with what is left
     // in it, unless a host has plotted a series there since.
@@ -1172,7 +1367,7 @@ export class ChartHistory {
     try {
       study = chart.addIndicator(s.indicatorId, settings, options);
     } catch (error) {
-      if (!chart.indicators().some(other => other.id === id)) throw error;
+      if (!chart.indicators().some((other) => other.id === id)) throw error;
       const fresh = { ...options };
       delete fresh.instanceId;
       study = chart.addIndicator(s.indicatorId, settings, fresh);
@@ -1182,7 +1377,9 @@ export class ChartHistory {
     if (study.id !== id) {
       // Its readers as the step has them; one the host pointed at the holder is the host's.
       for (const r of to.studies) {
-        const keys = Object.keys(r.settings).filter(key => isSource(r.settings[key]) && (r.settings[key] as { instanceId: string }).instanceId === s.id);
+        const keys = Object.keys(r.settings).filter(
+          (key) => isSource(r.settings[key]) && (r.settings[key] as { instanceId: string }).instanceId === s.id,
+        );
         const reader = keys.length ? this._find(r.id) : undefined;
         if (reader === undefined) continue;
         const current = reader.settings();
@@ -1198,7 +1395,7 @@ export class ChartHistory {
   }
 
   private _liveSettings(settings: IndicatorSettings): IndicatorSettings {
-    return renameSources(settings, id => this._liveId(id));
+    return renameSources(settings, (id) => this._liveId(id));
   }
 
   /** The settings keys, visibility and scale assignment a step changed on one study. */
@@ -1226,12 +1423,14 @@ export class ChartHistory {
    */
   private _arrange(to: Shot): void {
     const chart = this._chart;
-    const keys = (): number[] => chart.panes().map(pane => this._keyOf(pane));
-    const known = to.panes.map(p => p.key).filter(key => keys().includes(key));
+    const keys = (): number[] => chart.panes().map((pane) => this._keyOf(pane));
+    const known = to.panes.map((p) => p.key).filter((key) => keys().includes(key));
     const now = keys();
     const desired = now.slice();
     let next = 0;
-    now.forEach((key, i) => { if (known.includes(key)) desired[i] = known[next++]!; }); // known is exactly the keys of now it holds
+    now.forEach((key, i) => {
+      if (known.includes(key)) desired[i] = known[next++]!;
+    }); // known is exactly the keys of now it holds
     for (let i = 0; i < desired.length; i++) {
       for (let at = keys().indexOf(desired[i]!); at > i; at--) if (!chart.movePane(at, -1)) fail('pane order');
     }
@@ -1250,14 +1449,20 @@ export class ChartHistory {
       if (plan === null || plan.blocked) continue;
       const slot = this._slot(p.key);
       const { desired } = plan;
-      const ids = (): string[] => chart.indicators().filter(study => study.paneIndex === slot).map(study => this._nameOf(study));
-      for (let i = 0; i < desired.length; i++) { // i is inside desired, and row - 1 inside the pane's rows
+      const ids = (): string[] =>
+        chart
+          .indicators()
+          .filter((study) => study.paneIndex === slot)
+          .map((study) => this._nameOf(study));
+      for (let i = 0; i < desired.length; i++) {
+        // i is inside desired, and row - 1 inside the pane's rows
         for (let row = ids().indexOf(desired[i]!); row > i; row--) {
           // One row up. One that may not move goes by the one above it moving
           // down instead, which is free: two that may not move never trade.
-          const moved = this._policyOf(desired[i]!).movable !== false
-            ? chart.reorderIndicator(this._liveId(desired[i]!), -1)
-            : chart.reorderIndicator(this._liveId(ids()[row - 1]!), 1);
+          const moved =
+            this._policyOf(desired[i]!).movable !== false
+              ? chart.reorderIndicator(this._liveId(desired[i]!), -1)
+              : chart.reorderIndicator(this._liveId(ids()[row - 1]!), 1);
           if (!moved) fail('study order');
         }
       }
@@ -1292,7 +1497,7 @@ export class ChartHistory {
 
   /** The structure a step promises: each study it reaches present or gone, on its pane, and the panes in order. */
   private _check(to: Shot, d: Delta): void {
-    const wanted = new Map(to.studies.map(s => [s.id, s]));
+    const wanted = new Map(to.studies.map((s) => [s.id, s]));
     for (const [id, sd] of d.studies) {
       const s = wanted.get(id);
       const live = this._find(id);
@@ -1300,16 +1505,26 @@ export class ChartHistory {
       if ((sd.presence || sd.pane) && s !== undefined && live !== undefined && this._slot(s.pane) !== live.paneIndex) fail('study pane');
     }
     if (d.paneOrder) {
-      const keys = this._chart.panes().map(pane => this._keys.get(pane));
-      const order = to.panes.map(p => p.key).filter(key => keys.includes(key));
-      if (!same(keys.filter(key => key !== undefined && order.includes(key)), order)) fail('pane order');
+      const keys = this._chart.panes().map((pane) => this._keys.get(pane));
+      const order = to.panes.map((p) => p.key).filter((key) => keys.includes(key));
+      if (
+        !same(
+          keys.filter((key) => key !== undefined && order.includes(key)),
+          order,
+        )
+      )
+        fail('pane order');
     }
   }
 
   private _notify(): void {
     this._heard = this._ready();
     for (const listener of [...this._listeners]) {
-      try { listener(); } catch { /* One listener cannot stop the others hearing of the change. */ }
+      try {
+        listener();
+      } catch {
+        /* One listener cannot stop the others hearing of the change. */
+      }
     }
   }
 

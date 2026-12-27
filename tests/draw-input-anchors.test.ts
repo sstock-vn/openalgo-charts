@@ -16,15 +16,38 @@ import { makeCtx } from './helpers/fake-ctx';
 const T0 = 1700000000;
 let serial = 0;
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(fn => fn()); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.unstubAllGlobals();
+});
 
 function register(price: Partial<Extract<IndicatorInput, { type: 'price' }>> = {}, placement: 'onchart' | 'pane' = 'onchart'): string {
   const id = `anchor-study-${++serial}`;
-  registerIndicator({ id, name: 'Anchored level', placement, inputs: [
-    { key: 'at', type: 'timestamp', label: 'Anchor time', default: T0 + 10 * 60, min: T0, pick: true },
-    { key: 'level', type: 'price', label: 'Anchor price', default: 100, min: 50, max: 150, pick: true, timeKey: 'at', anchor: true, ...price } as IndicatorInput,
-  ], plots: [{ key: 'v', title: 'Level', type: 'line', style: { color: '#ff8800' } }],
-  calc: (bars, settings) => ({ v: bars.map(bar => (bar.time >= (settings.at as number) ? settings.level as number : NaN)) }) });
+  registerIndicator({
+    id,
+    name: 'Anchored level',
+    placement,
+    inputs: [
+      { key: 'at', type: 'timestamp', label: 'Anchor time', default: T0 + 10 * 60, min: T0, pick: true },
+      {
+        key: 'level',
+        type: 'price',
+        label: 'Anchor price',
+        default: 100,
+        min: 50,
+        max: 150,
+        pick: true,
+        timeKey: 'at',
+        anchor: true,
+        ...price,
+      } as IndicatorInput,
+    ],
+    plots: [{ key: 'v', title: 'Level', type: 'line', style: { color: '#ff8800' } }],
+    calc: (bars, settings) => ({ v: bars.map((bar) => (bar.time >= (settings.at as number) ? (settings.level as number) : NaN)) }),
+  });
   return id;
 }
 
@@ -32,18 +55,34 @@ function mount(options: { inputAnchors?: boolean } = {}) {
   vi.stubGlobal('window', {});
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
-  const chart = new Chart(el as unknown as HTMLElement, { document: doc, pixelRatio: () => 1, shortcuts: false, branding: false,
-    timeNavigator: false, animZoom: false, animAutoscale: false, raf: { schedule: () => 0, cancel: () => {} } });
+  const chart = new Chart(el as unknown as HTMLElement, {
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    branding: false,
+    timeNavigator: false,
+    animZoom: false,
+    animAutoscale: false,
+    raf: { schedule: () => 0, cancel: () => {} },
+  });
   chart.applySize(800, 600);
-  chart.addSeries('candlestick').setData(Array.from({ length: 40 }, (_, i) => {
-    const c = 100 + Math.sin(i / 4) * 5;
-    return { time: T0 + i * 60, open: c - 1, high: c + 2, low: c - 2, close: c };
-  }));
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 40 }, (_, i) => {
+      const c = 100 + Math.sin(i / 4) * 5;
+      return { time: T0 + i * 60, open: c - 1, high: c + 2, low: c - 2, close: c };
+    }),
+  );
   chart.setVisibleLogicalRange({ from: 0, to: 39 });
   const draw = new DrawingController(chart, options.inputAnchors === undefined ? {} : { inputAnchors: options.inputAnchors });
-  cleanups.push(() => chart.destroy(), () => draw.destroy());
+  cleanups.push(
+    () => chart.destroy(),
+    () => draw.destroy(),
+  );
   const move = (x: number, y: number, pressed = false) => el.dispatch('pointermove', pointer('move', x, y, { buttons: pressed ? 1 : 0 }));
-  const press = (x: number, y: number) => { move(x, y); el.dispatch('pointerdown', pointer('down', x, y)); };
+  const press = (x: number, y: number) => {
+    move(x, y);
+    el.dispatch('pointerdown', pointer('down', x, y));
+  };
   const dragTo = (x0: number, y0: number, x1: number, y1: number, release = true) => {
     press(x0, y0);
     for (let i = 1; i <= 5; i++) move(x0 + ((x1 - x0) * i) / 5, y0 + ((y1 - y0) * i) / 5, true);
@@ -54,8 +93,10 @@ function mount(options: { inputAnchors?: boolean } = {}) {
 
 /** The handle the anchors put on a pane for one input. */
 function handleOf(chart: Chart, study: IndicatorApi, key = 'level'): IPrimitive | undefined {
-  return chart.panes().flatMap(pane => [...pane.primitives()])
-    .find(item => (item as { id?: unknown }).id === `input-anchor:${study.id}:${key}`);
+  return chart
+    .panes()
+    .flatMap((pane) => [...pane.primitives()])
+    .find((item) => (item as { id?: unknown }).id === `input-anchor:${study.id}:${key}`);
 }
 
 /** Container px of the point a study's pair names, read through its target scale. */
@@ -64,13 +105,27 @@ function pointOf(chart: Chart, study: IndicatorApi, time?: number, price?: numbe
   const target = studyInputTarget(chart, study, 'level')!;
   const scale = chart.panes()[target.paneIndex].scaleFor(target.priceScaleId);
   const rect = chart.plotRect(target.paneIndex)!;
-  return { x: chart.timeToCoordinate(time ?? settings.at as number)!, y: rect.top + scale.priceToY(price ?? settings.level as number), scale, rect };
+  return {
+    x: chart.timeToCoordinate(time ?? (settings.at as number))!,
+    y: rect.top + scale.priceToY(price ?? (settings.level as number)),
+    scale,
+    rect,
+  };
 }
 
 function context(chart: Chart, paneIndex: number): PrimitiveRenderContext {
-  const pane = chart.panes()[paneIndex], rect = chart.plotRect(paneIndex)!;
-  return { timeScale: chart.timeScale, dataLayer: chart.dataLayer, priceScale: pane.priceScale,
-    plotWidth: rect.width, plotHeight: rect.height, priceAxisWidth: 56, dpr: 1, theme: darkTheme };
+  const pane = chart.panes()[paneIndex],
+    rect = chart.plotRect(paneIndex)!;
+  return {
+    timeScale: chart.timeScale,
+    dataLayer: chart.dataLayer,
+    priceScale: pane.priceScale,
+    plotWidth: rect.width,
+    plotHeight: rect.height,
+    priceAxisWidth: 56,
+    dpr: 1,
+    theme: darkTheme,
+  };
 }
 
 describe('a study input anchor', () => {
@@ -89,8 +144,8 @@ describe('a study input anchor', () => {
     // It paints in the study's own colour, with no guides until it is in hand.
     const { ctx, rec } = makeCtx();
     handle.draw(ctx, context(chart, 0));
-    expect(rec.ops.some(op => op.type === 'stroke' && op.strokeStyle === '#ff8800')).toBe(true);
-    expect(rec.ops.filter(op => op.type === 'lineTo')).toHaveLength(0);
+    expect(rec.ops.some((op) => op.type === 'stroke' && op.strokeStyle === '#ff8800')).toBe(true);
+    expect(rec.ops.filter((op) => op.type === 'lineTo')).toHaveLength(0);
   });
 
   it('drags the time and the price together as one settings patch', () => {
@@ -108,7 +163,12 @@ describe('a study input anchor', () => {
     expect(patch.at).toBe(T0 + 25 * 60);
     expect(patch.level).toBeCloseTo(from.scale.yToPrice(from.y - 60 - from.rect.top), 9);
     expect(study.settings()).toMatchObject(patch);
-    expect(study.values().v.slice(0, 25).every(v => v === null || Number.isNaN(v))).toBe(true);
+    expect(
+      study
+        .values()
+        .v.slice(0, 25)
+        .every((v) => v === null || Number.isNaN(v)),
+    ).toBe(true);
   });
 
   it('is one step of the drawing history, walked in order with the drawings', () => {
@@ -139,14 +199,17 @@ describe('a study input anchor', () => {
     const study = chart.addIndicator(register());
     chart.exportSVG();
     const changes: unknown[] = [];
-    chart.on('drawing:change', event => changes.push(event));
+    chart.on('drawing:change', (event) => changes.push(event));
     const from = pointOf(chart, study);
     dragTo(from.x, from.y, from.x + 60, from.y + 30);
     // No drawing changed, so no id is named: the history did.
     expect(changes).toEqual([{ ids: [], kind: 'update' }]);
     draw.undo();
     draw.redo();
-    expect(changes.slice(1)).toEqual([{ ids: [], kind: 'undo' }, { ids: [], kind: 'redo' }]);
+    expect(changes.slice(1)).toEqual([
+      { ids: [], kind: 'undo' },
+      { ids: [], kind: 'redo' },
+    ]);
   });
 
   it('takes back a point a settings dialog picked outside the anchors first, and never a drawing made before it', () => {
@@ -180,7 +243,7 @@ describe('a study input anchor', () => {
     expect(draw.canRedo()).toBe(false);
   });
 
-  it('takes back a picked point with no drag before it, a hidden study\'s too, and never the drawing before it', () => {
+  it("takes back a picked point with no drag before it, a hidden study's too, and never the drawing before it", () => {
     const { chart, draw } = mount();
     const study = chart.addIndicator(register());
     chart.exportSVG();
@@ -211,7 +274,7 @@ describe('a study input anchor', () => {
     study.setPolicy(null);
     // A host timeline observes the settings it writes itself: only the anchors' own moves go to it.
     const steps: unknown[] = [];
-    const giveBack = m.draw.delegateInputAnchorSteps(step => steps.push(step));
+    const giveBack = m.draw.delegateInputAnchorSteps((step) => steps.push(step));
     study.setSettings({ level: 112 });
     expect(steps).toEqual([]);
     expect(m.draw.canUndo()).toBe(false);
@@ -243,8 +306,18 @@ describe('a study input anchor', () => {
 
   it.each([
     ['a drawing tool is chosen', (m: ReturnType<typeof mount>) => m.draw.setTool('horizontal-line')],
-    ['a pick starts', (m: ReturnType<typeof mount>) => { m.chart.beginPick('price', () => {}); }],
-    ['the data context changes', (m: ReturnType<typeof mount>) => { m.chart.emit('data:context', { symbol: 'OTHER' }); }],
+    [
+      'a pick starts',
+      (m: ReturnType<typeof mount>) => {
+        m.chart.beginPick('price', () => {});
+      },
+    ],
+    [
+      'the data context changes',
+      (m: ReturnType<typeof mount>) => {
+        m.chart.emit('data:context', { symbol: 'OTHER' });
+      },
+    ],
   ])('drops a drag in hand when %s, and the release writes nothing', (_name, interrupt) => {
     const m = mount();
     const study = m.chart.addIndicator(register());
@@ -273,8 +346,9 @@ describe('a study input anchor', () => {
     m.dragTo(from.x, from.y, m.chart.timeToCoordinate(T0 + 20 * 60)!, from.y - 30);
     const dragged = { ...study.settings() };
     // A point pick, the way a host button offers one, then Undo and Redo.
-    m.chart.beginPick('point', p => m.draw.moveInputAnchor(study.id, 'level', p));
-    const x = m.chart.timeToCoordinate(T0 + 30 * 60)! + 3, y = from.y + 20;
+    m.chart.beginPick('point', (p) => m.draw.moveInputAnchor(study.id, 'level', p));
+    const x = m.chart.timeToCoordinate(T0 + 30 * 60)! + 3,
+      y = from.y + 20;
     m.move(x, y);
     m.el.dispatch('pointerdown', pointer('down', x, y));
     m.el.dispatch('pointerup', pointer('up', x, y));
@@ -301,9 +375,9 @@ describe('a study input anchor', () => {
     m.chart.exportSVG();
     const start = { ...study.settings() };
     const changes: unknown[] = [];
-    m.chart.on('drawing:change', event => changes.push(event));
+    m.chart.on('drawing:change', (event) => changes.push(event));
     const steps: { undo(): boolean; redo(): boolean }[] = [];
-    const giveBack = m.draw.delegateInputAnchorSteps(step => steps.push(step));
+    const giveBack = m.draw.delegateInputAnchorSteps((step) => steps.push(step));
     const from = pointOf(m.chart, study);
     m.dragTo(from.x, from.y, m.chart.timeToCoordinate(T0 + 20 * 60)!, from.y - 30);
     const dragged = { ...study.settings() };
@@ -326,7 +400,7 @@ describe('a study input anchor', () => {
     expect(m.draw.canUndo()).toBe(false);
     // A later owner takes them; giving back an earlier one's leaves it be.
     const later: unknown[] = [];
-    const giveBackLater = m.draw.delegateInputAnchorSteps(step => later.push(step));
+    const giveBackLater = m.draw.delegateInputAnchorSteps((step) => later.push(step));
     giveBack();
     expect(m.draw.moveInputAnchor(study.id, 'level', { time: T0 + 6 * 60, price: 91 })).toBe(true);
     expect(later).toHaveLength(1);
@@ -347,7 +421,7 @@ describe('a study input anchor', () => {
     expect(handleOf(chart, study)!.hitTest!(at.x - at.rect.left, at.y - at.rect.top, context(chart, 0))).toBeNull();
     press(at.x, at.y);
     el.dispatch('pointerup', pointer('up', at.x, at.y));
-    expect(draw.drawings().map(d => d.tool)).toEqual(['horizontal-line']);
+    expect(draw.drawings().map((d) => d.tool)).toEqual(['horizontal-line']);
     draw.setTool(null);
     // The line just placed would take the click itself.
     draw.remove(draw.drawings()[0].id);

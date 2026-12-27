@@ -36,7 +36,11 @@ export interface QuoteBoardOptions {
   onChange?(): void;
 }
 
-interface Stream { status: QuoteStreamStatus; closed: boolean; stop: UnsubscribeFn }
+interface Stream {
+  status: QuoteStreamStatus;
+  closed: boolean;
+  stop: UnsubscribeFn;
+}
 interface Entry {
   key: InstrumentKey;
   quote: QuoteSnapshot | null;
@@ -50,7 +54,11 @@ interface Entry {
   error: string | null;
   stream: Stream | null;
 }
-interface Request { controller: AbortController; ids: Set<string>; seq: number }
+interface Request {
+  controller: AbortController;
+  ids: Set<string>;
+  seq: number;
+}
 
 const RETAINED = 1000;
 const idOf = (key: InstrumentKey): string => JSON.stringify([key.symbol, key.exchange]);
@@ -62,12 +70,13 @@ export function quoteChange(quote: QuoteSnapshot): { change: number; percent: nu
   const reference = quote.previousClose;
   if (!finite(reference) || reference <= 0 || !finite(quote.last)) return null;
   const change = quote.last - reference;
-  return { change, percent: change / reference * 100 };
+  return { change, percent: (change / reference) * 100 };
 }
 
 /** A validated copy: an unknown field stays absent rather than becoming zero. */
 function sanitize(input: QuoteSnapshot, key: InstrumentKey): QuoteSnapshot | null {
-  if (input === null || typeof input !== 'object' || input.symbol !== key.symbol || (input.exchange ?? '') !== key.exchange || !finite(input.last)) return null;
+  if (input === null || typeof input !== 'object' || input.symbol !== key.symbol || (input.exchange ?? '') !== key.exchange || !finite(input.last))
+    return null;
   const out: QuoteSnapshot = { symbol: key.symbol, exchange: key.exchange, last: input.last };
   for (const field of ['previousClose', 'bid', 'ask', 'volume', 'time'] as const) if (finite(input[field])) out[field] = input[field];
   if (input.delayed === true) out.delayed = true;
@@ -95,7 +104,9 @@ export class QuoteBoard {
     this._staleAfter = Math.max(0, options.staleAfterMs ?? 60000);
     this._pollMs = Math.max(0, options.pollMs ?? 15000);
     this._now = options.now ?? Date.now;
-    this._onChange = () => { if (!this._destroyed) options.onChange?.(); };
+    this._onChange = () => {
+      if (!this._destroyed) options.onChange?.();
+    };
   }
 
   /** The instruments on screen. Streams and snapshot requests follow this set exactly. */
@@ -107,10 +118,17 @@ export class QuoteBoard {
     const added: InstrumentKey[] = [];
     const before = this._visible;
     this._visible = new Set(next.keys());
-    for (const [id, key] of next) if (!before.has(id)) { this._show(id, key); added.push(key); }
+    for (const [id, key] of next)
+      if (!before.has(id)) {
+        this._show(id, key);
+        added.push(key);
+      }
     // A request whose rows have all left the screen is no longer wanted by anyone.
     for (const request of this._requests) {
-      if (![...request.ids].some(id => this._visible.has(id))) { request.controller.abort(); this._requests.delete(request); }
+      if (![...request.ids].some((id) => this._visible.has(id))) {
+        request.controller.abort();
+        this._requests.delete(request);
+      }
     }
     this._trim();
     if (added.length > 0) this._snapshot(added);
@@ -123,7 +141,12 @@ export class QuoteBoard {
   row(instrument: InstrumentKey): QuoteRow {
     const key = { symbol: instrument.symbol, exchange: instrument.exchange };
     const entry = this._entries.get(idOf(key));
-    const row = (status: QuoteRowStatus): QuoteRow => ({ instrument: key, quote: entry?.quote ? { ...entry.quote } : null, status, receivedAt: entry?.receivedAt ?? null });
+    const row = (status: QuoteRowStatus): QuoteRow => ({
+      instrument: key,
+      quote: entry?.quote ? { ...entry.quote } : null,
+      status,
+      receivedAt: entry?.receivedAt ?? null,
+    });
     if (this._feed === null) return row('unavailable');
     if (!entry?.quote) return row(entry?.error ? 'error' : entry?.missing ? 'unavailable' : 'loading');
     const delayed = entry.quote.delayed === true;
@@ -138,18 +161,23 @@ export class QuoteBoard {
 
   status(): QuoteBoardStatus {
     if (this._feed === null) return 'unavailable';
-    const streams = [...this._visible].map(id => this._entries.get(id)?.stream).filter((s): s is Stream => !!s && !s.closed);
+    const streams = [...this._visible].map((id) => this._entries.get(id)?.stream).filter((s): s is Stream => !!s && !s.closed);
     if (streams.length === 0) return this._error !== null ? 'error' : this._visible.size > 0 && !this._feed.subscribeQuotes ? 'snapshot' : 'idle';
-    for (const state of ['disconnected', 'reconnecting', 'connecting'] as const) if (streams.some(s => s.status === state)) return state;
+    for (const state of ['disconnected', 'reconnecting', 'connecting'] as const) if (streams.some((s) => s.status === state)) return state;
     return 'live';
   }
 
   /** The last snapshot failure, cleared by the next success. */
-  error(): string | null { return this._error; }
+  error(): string | null {
+    return this._error;
+  }
 
   /** Instruments with an open stream, in screen order. */
   subscribed(): InstrumentKey[] {
-    return [...this._visible].map(id => this._entries.get(id)).filter((e): e is Entry => !!e?.stream && !e.stream.closed).map(e => ({ ...e.key }));
+    return [...this._visible]
+      .map((id) => this._entries.get(id))
+      .filter((e): e is Entry => !!e?.stream && !e.stream.closed)
+      .map((e) => ({ ...e.key }));
   }
 
   destroy(): void {
@@ -171,9 +199,12 @@ export class QuoteBoard {
       this._entries.set(id, entry);
     } else {
       // Map order is the retention order: a row seen again is the newest.
-      this._entries.delete(id); this._entries.set(id, entry);
+      this._entries.delete(id);
+      this._entries.set(id, entry);
     }
-    entry.fresh = false; entry.missing = false; entry.error = null;
+    entry.fresh = false;
+    entry.missing = false;
+    entry.error = null;
     const feed = this._feed;
     if (!feed?.subscribeQuotes) return;
     const stream: Stream = { status: 'connecting', closed: false, stop: () => {} };
@@ -181,7 +212,7 @@ export class QuoteBoard {
     const target = entry;
     try {
       const stop = feed.subscribeQuotes([{ ...key }], {
-        onQuote: quote => {
+        onQuote: (quote) => {
           if (stream.closed || this._destroyed) return;
           const clean = sanitize(quote, key);
           if (clean === null) return;
@@ -192,7 +223,7 @@ export class QuoteBoard {
           this._scheduleStale();
           this._onChange();
         },
-        onStatus: status => {
+        onStatus: (status) => {
           if (stream.closed || this._destroyed) return;
           const was = stream.status;
           stream.status = status;
@@ -206,7 +237,14 @@ export class QuoteBoard {
           this._onChange();
         },
       });
-      stream.stop = () => { stream.closed = true; try { stop(); } catch { /* A provider failing to release cannot keep the row. */ } };
+      stream.stop = () => {
+        stream.closed = true;
+        try {
+          stop();
+        } catch {
+          /* A provider failing to release cannot keep the row. */
+        }
+      };
     } catch (error) {
       stream.closed = true;
       entry.stream = null;
@@ -238,11 +276,14 @@ export class QuoteBoard {
   }
 
   private _queueResync(key: InstrumentKey): void {
-    if (this._resync !== null) { this._resync.push(key); return; }
+    if (this._resync !== null) {
+      this._resync.push(key);
+      return;
+    }
     this._resync = [key];
     // Streams sharing one connection report the same reconnect together: ask once.
     queueMicrotask(() => {
-      const keys = (this._resync ?? []).filter(item => this._visible.has(idOf(item)));
+      const keys = (this._resync ?? []).filter((item) => this._visible.has(idOf(item)));
       this._resync = null;
       if (keys.length > 0 && !this._destroyed) this._snapshot(keys);
     });
@@ -254,47 +295,59 @@ export class QuoteBoard {
     const request: Request = { controller: new AbortController(), ids: new Set(keys.map(idOf)), seq: ++this._seq };
     this._requests.add(request);
     let answer: Promise<QuoteSnapshot[]>;
-    try { answer = Promise.resolve(feed.getQuotes({ instruments: keys.map(key => ({ ...key })), signal: request.controller.signal })); }
-    catch (error) { answer = Promise.reject(error); }
-    answer.then(quotes => {
-      if (!this._requests.delete(request) || this._destroyed) return;
-      const answered = new Set<string>();
-      for (const quote of Array.isArray(quotes) ? quotes : []) {
-        const id = quote && typeof quote === 'object' ? idOf({ symbol: quote.symbol, exchange: quote.exchange ?? '' }) : '';
-        const entry = this._entries.get(id);
-        if (!entry || !request.ids.has(id) || !this._visible.has(id)) continue;
-        const clean = sanitize(quote, entry.key);
-        if (clean === null) continue;
-        answered.add(id);
-        if (entry.pushed > request.seq) continue;
-        this._accept(entry, clean);
-      }
-      for (const id of request.ids) {
-        const entry = this._entries.get(id);
-        if (entry && !answered.has(id) && this._visible.has(id) && !entry.quote) entry.missing = true;
-      }
-      this._error = null;
-      this._scheduleStale();
-      this._onChange();
-    }, error => {
-      if (!this._requests.delete(request) || this._destroyed) return;
-      this._error = message(error);
-      for (const id of request.ids) {
-        const entry = this._entries.get(id);
-        if (entry && !entry.quote && this._visible.has(id)) entry.error = this._error;
-      }
-      this._onChange();
-    });
+    try {
+      answer = Promise.resolve(feed.getQuotes({ instruments: keys.map((key) => ({ ...key })), signal: request.controller.signal }));
+    } catch (error) {
+      answer = Promise.reject(error);
+    }
+    answer.then(
+      (quotes) => {
+        if (!this._requests.delete(request) || this._destroyed) return;
+        const answered = new Set<string>();
+        for (const quote of Array.isArray(quotes) ? quotes : []) {
+          const id = quote && typeof quote === 'object' ? idOf({ symbol: quote.symbol, exchange: quote.exchange ?? '' }) : '';
+          const entry = this._entries.get(id);
+          if (!entry || !request.ids.has(id) || !this._visible.has(id)) continue;
+          const clean = sanitize(quote, entry.key);
+          if (clean === null) continue;
+          answered.add(id);
+          if (entry.pushed > request.seq) continue;
+          this._accept(entry, clean);
+        }
+        for (const id of request.ids) {
+          const entry = this._entries.get(id);
+          if (entry && !answered.has(id) && this._visible.has(id) && !entry.quote) entry.missing = true;
+        }
+        this._error = null;
+        this._scheduleStale();
+        this._onChange();
+      },
+      (error) => {
+        if (!this._requests.delete(request) || this._destroyed) return;
+        this._error = message(error);
+        for (const id of request.ids) {
+          const entry = this._entries.get(id);
+          if (entry && !entry.quote && this._visible.has(id)) entry.error = this._error;
+        }
+        this._onChange();
+      },
+    );
   }
 
   private _schedulePoll(): void {
-    if (this._poll !== null) { clearTimeout(this._poll); this._poll = null; }
-    if (this._destroyed || this._feed === null || this._feed.subscribeQuotes || this._pollMs === 0 || this._visible.size === 0) return;
-    this._poll = setTimeout(() => {
+    if (this._poll !== null) {
+      clearTimeout(this._poll);
       this._poll = null;
-      this._snapshot([...this._visible].map(id => this._entries.get(id)!.key));
-      this._schedulePoll();
-    }, Math.min(this._pollMs, MAX_DELAY));
+    }
+    if (this._destroyed || this._feed === null || this._feed.subscribeQuotes || this._pollMs === 0 || this._visible.size === 0) return;
+    this._poll = setTimeout(
+      () => {
+        this._poll = null;
+        this._snapshot([...this._visible].map((id) => this._entries.get(id)!.key));
+        this._schedulePoll();
+      },
+      Math.min(this._pollMs, MAX_DELAY),
+    );
   }
 
   /** When a visible row turns stale by age alone, or null when age cannot change what it shows. */
@@ -312,7 +365,10 @@ export class QuoteBoard {
    * nothing and repaints nothing.
    */
   private _scheduleStale(): void {
-    if (this._stale !== null) { clearTimeout(this._stale); this._stale = null; }
+    if (this._stale !== null) {
+      clearTimeout(this._stale);
+      this._stale = null;
+    }
     if (this._destroyed) return;
     const now = this._now();
     let next = Infinity;
@@ -321,12 +377,15 @@ export class QuoteBoard {
       if (at !== null && at >= now) next = Math.min(next, at);
     }
     if (next === Infinity) return;
-    this._stale = setTimeout(() => {
-      this._stale = null;
-      // row() calls a quote stale once its age exceeds the window; a timer that fires early changes nothing,
-      // which is also how a deadline beyond the longest delay is waited out in steps.
-      if (this._now() > next) this._onChange();
-      this._scheduleStale();
-    }, Math.min(next - now + 1, MAX_DELAY));
+    this._stale = setTimeout(
+      () => {
+        this._stale = null;
+        // row() calls a quote stale once its age exceeds the window; a timer that fires early changes nothing,
+        // which is also how a deadline beyond the longest delay is waited out in steps.
+        if (this._now() > next) this._onChange();
+        this._scheduleStale();
+      },
+      Math.min(next - now + 1, MAX_DELAY),
+    );
   }
 }

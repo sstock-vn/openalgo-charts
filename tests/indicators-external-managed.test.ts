@@ -18,33 +18,69 @@ function managed(supported = true, live = true) {
   const subscriptions: { push(point: Tier2Point): void; stops: number }[] = [];
   const store = {};
   const descriptor = createTier2Indicator({
-    id: 'managed-study', name: 'Managed', placement: 'pane', inputs: [],
+    id: 'managed-study',
+    name: 'Managed',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'v', type: 'line', title: 'Value' }],
     supports: () => available,
-    fetch: (ctx) => new Promise((resolve, reject) => { requests.push({ ctx, resolve, reject }); }),
-    subscribe: live ? (_ctx, push) => {
-      const subscription = { push, stops: 0 };
-      subscriptions.push(subscription);
-      return () => { subscription.stops++; };
-    } : undefined,
+    fetch: (ctx) =>
+      new Promise((resolve, reject) => {
+        requests.push({ ctx, resolve, reject });
+      }),
+    subscribe: live
+      ? (_ctx, push) => {
+          const subscription = { push, stops: 0 };
+          subscriptions.push(subscription);
+          return () => {
+            subscription.stops++;
+          };
+        }
+      : undefined,
   });
   const context: IndicatorAttachContext = {
-    settings: () => ({}), bars: () => source, store, requestRecompute: () => {},
+    settings: () => ({}),
+    bars: () => source,
+    store,
+    requestRecompute: () => {},
     dataContext: () => market,
-    subscribeDataChanges: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    setDataStatus: (status) => { statuses.push(status); },
-    setDataRetry: (callback) => { retry = callback; },
+    subscribeDataChanges: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setDataStatus: (status) => {
+      statuses.push(status);
+    },
+    setDataRetry: (callback) => {
+      retry = callback;
+    },
     signal: controller.signal,
   };
   const detach = descriptor.attach!(context);
   return {
-    requests, subscriptions, statuses, listeners,
-    context: (next: ChartDataContext) => { market = next; for (const listener of listeners) listener('context'); },
-    range: (...times: number[]) => { source = bars(...times); for (const listener of listeners) listener('range'); },
-    support: (next: boolean) => { available = next; },
+    requests,
+    subscriptions,
+    statuses,
+    listeners,
+    context: (next: ChartDataContext) => {
+      market = next;
+      for (const listener of listeners) listener('context');
+    },
+    range: (...times: number[]) => {
+      source = bars(...times);
+      for (const listener of listeners) listener('range');
+    },
+    support: (next: boolean) => {
+      available = next;
+    },
     retry: () => retry?.(),
     values: () => descriptor.calc(source, {}, store).v,
-    remove: () => { controller.abort(); if (typeof detach === 'function') detach(); },
+    remove: () => {
+      controller.abort();
+      if (typeof detach === 'function') detach();
+    },
   };
 }
 

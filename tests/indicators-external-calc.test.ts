@@ -14,8 +14,7 @@ import type { Bar } from '../src/model/bar';
 import type { SeriesApi } from '../src/model/series';
 import { fakeDocument } from './helpers/fake-dom';
 
-const bars = (...closes: number[]): Bar[] =>
-  closes.map((close, i) => ({ time: 100 + i, open: close, high: close, low: close, close }));
+const bars = (...closes: number[]): Bar[] => closes.map((close, i) => ({ time: 100 + i, open: close, high: close, low: close, close }));
 
 function host(source: Bar[], requestBars?: IndicatorHost['requestBars']): IndicatorHost {
   return {
@@ -23,8 +22,13 @@ function host(source: Bar[], requestBars?: IndicatorHost['requestBars']): Indica
     removeIndicatorLegend: () => {},
     legendRowsOn: () => 0,
     addIndicatorSeries: (): SeriesApi => ({
-      setData: () => {}, prependData: () => {}, update: () => {}, getData: () => [],
-      applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+      setData: () => {},
+      prependData: () => {},
+      update: () => {},
+      getData: () => [],
+      applyOptions: () => {},
+      remove: () => {},
+      priceScale: () => ({}) as never,
       createMarkers: () => ({ setMarkers: () => {} }) as never,
     }),
     addIndicatorLevel: () => ({}) as never,
@@ -47,10 +51,16 @@ describe('Tier-2 calc and extra series', () => {
     const store: Record<string, unknown> = {};
     let resolve!: (p: readonly Tier2Point[]) => void;
     const d = createTier2Indicator({
-      id: 'ext-ratio', name: 'Ratio', placement: 'pane', inputs: [],
+      id: 'ext-ratio',
+      name: 'Ratio',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'ratio', type: 'line', title: 'Ratio' }],
       series: ['bench'],
-      fetch: () => new Promise((r) => { resolve = r; }),
+      fetch: () =>
+        new Promise((r) => {
+          resolve = r;
+        }),
       calc: (b, external) => ({
         ratio: b.map((bar, i) => {
           const bench = external.bench[i];
@@ -59,10 +69,20 @@ describe('Tier-2 calc and extra series', () => {
       }),
     });
     let recomputes = 0;
-    d.attach!({ settings: () => ({}), bars: () => data, store, requestRecompute: () => { recomputes += 1; } });
+    d.attach!({
+      settings: () => ({}),
+      bars: () => data,
+      store,
+      requestRecompute: () => {
+        recomputes += 1;
+      },
+    });
     // Nothing fetched yet: the aligned benchmark is all null, so the ratio is too.
     expect(d.calc(data, {}, store).ratio).toEqual([null, null, null, null]);
-    resolve([{ time: 100, values: { bench: 2 } }, { time: 102, values: { bench: 4 } }]);
+    resolve([
+      { time: 100, values: { bench: 2 } },
+      { time: 102, values: { bench: 4 } },
+    ]);
     await Promise.resolve();
     expect(recomputes).toBe(1);
     // Last-known-value alignment: 2 until bar 102, then 4.
@@ -75,7 +95,10 @@ describe('Tier-2 calc and extra series', () => {
     const data = bars(1, 1, 1);
     const store: Record<string, unknown> = {};
     const d = createTier2Indicator({
-      id: 'ext-plain', name: 'Plain', placement: 'pane', inputs: [],
+      id: 'ext-plain',
+      name: 'Plain',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       fetch: async () => [{ time: 101, values: { v: 7 } }],
     });
@@ -91,7 +114,10 @@ describe('Tier-2 calc and extra series', () => {
     const asked: IndicatorBarsRequest[] = [];
     let ctxSeen: Tier2Context | null = null;
     const d = createTier2Indicator({
-      id: 'ext-bench', name: 'Bench', placement: 'pane', inputs: [],
+      id: 'ext-bench',
+      name: 'Bench',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       fetch: async (c) => {
         ctxSeen = c;
@@ -100,8 +126,14 @@ describe('Tier-2 calc and extra series', () => {
       },
     });
     d.attach!({
-      settings: () => ({}), bars: () => data, store, requestRecompute: () => {},
-      requestBars: async (r) => { asked.push(r); return bars(3, 4); },
+      settings: () => ({}),
+      bars: () => data,
+      store,
+      requestRecompute: () => {},
+      requestBars: async (r) => {
+        asked.push(r);
+        return bars(3, 4);
+      },
     });
     await Promise.resolve();
     await Promise.resolve();
@@ -114,7 +146,10 @@ describe('Tier-2 calc and extra series', () => {
 
 describe('requestBars on the attach context', () => {
   const D: IndicatorDescriptor = {
-    id: 'rb-probe', name: 'Probe', placement: 'pane', inputs: [],
+    id: 'rb-probe',
+    name: 'Probe',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'v', type: 'line', title: 'v' }],
     calc: (b) => ({ v: b.map((x) => x.close) }),
     attach: (ctx) => {
@@ -124,14 +159,21 @@ describe('requestBars on the attach context', () => {
 
   it('rejects with a clear message when the host has no provider', async () => {
     const inst = new IndicatorInstance(host(bars(1, 2)), D);
-    const probe = (inst as unknown as { _store: { probe: NonNullable<typeof D.attach> } })._store.probe as unknown as
-      (r: IndicatorBarsRequest) => Promise<readonly Bar[]>;
+    const probe = (inst as unknown as { _store: { probe: NonNullable<typeof D.attach> } })._store.probe as unknown as (
+      r: IndicatorBarsRequest,
+    ) => Promise<readonly Bar[]>;
     await expect(probe({ symbol: 'X', interval: '1m', from: 0, to: 1 })).rejects.toThrow(/no bars provider/);
   });
 
   it('forwards to the host provider with the instance lifetime as the signal', async () => {
     const seen: IndicatorBarsRequest[] = [];
-    const inst = new IndicatorInstance(host(bars(1, 2), async (r) => { seen.push(r); return bars(9); }), D);
+    const inst = new IndicatorInstance(
+      host(bars(1, 2), async (r) => {
+        seen.push(r);
+        return bars(9);
+      }),
+      D,
+    );
     const probe = (inst as unknown as { _store: { probe: (r: IndicatorBarsRequest) => Promise<readonly Bar[]> } })._store.probe;
     const out = await probe({ symbol: 'X', exchange: 'NSE', interval: '5m', from: 0, to: 1 });
     expect(out.map((b) => b.close)).toEqual([9]);
@@ -145,8 +187,16 @@ describe('requestBars on the attach context', () => {
     registerIndicator(D);
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(400, 300);
     chart.addSeries('candlestick').setData(bars(1, 2, 3));
@@ -155,7 +205,10 @@ describe('requestBars on the attach context', () => {
     const probe = (inst as unknown as { _store: { probe: (r: IndicatorBarsRequest) => Promise<readonly Bar[]> } })._store.probe;
     await expect(probe({ symbol: 'X', interval: '1m', from: 0, to: 1 })).rejects.toThrow(/setBarsProvider/);
     const asked: IndicatorBarsRequest[] = [];
-    chart.setBarsProvider(async (r) => { asked.push(r); return bars(42); });
+    chart.setBarsProvider(async (r) => {
+      asked.push(r);
+      return bars(42);
+    });
     expect(chart.hasBarsProvider()).toBe(true);
     // The indicator was added before the provider existed and is still served.
     const out = await probe({ symbol: 'X', interval: '1m', from: 0, to: 1 });

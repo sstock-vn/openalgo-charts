@@ -49,8 +49,7 @@ const flat = (n = 40): Bar[] => bars(new Array<number>(n).fill(100));
 const run = (data: readonly Bar[], over: Record<string, unknown> = {}): IndicatorValues =>
   HULL_SUITE.calc(data, { ...indicatorDefaults(HULL_SUITE), ...over }, {});
 
-const settingsOf = (over: Record<string, unknown> = {}): IndicatorSettings =>
-  ({ ...indicatorDefaults(HULL_SUITE), ...over });
+const settingsOf = (over: Record<string, unknown> = {}): IndicatorSettings => ({ ...indicatorDefaults(HULL_SUITE), ...over });
 
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
@@ -60,12 +59,7 @@ const near = (got: number | null, want: number, eps = 1e-9): void => {
 };
 
 /** The colour the plot at `key` paints on bar `index`. */
-const colorAt = (
-  key: 'mhull' | 'shull',
-  values: IndicatorValues,
-  index: number,
-  settings: IndicatorSettings,
-): string | undefined => {
+const colorAt = (key: 'mhull' | 'shull', values: IndicatorValues, index: number, settings: IndicatorSettings): string | undefined => {
   const plot = HULL_SUITE.plots.find((p) => p.key === key);
   expect(plot?.colorBy).toBeTypeOf('function');
   const raw = values[key][index];
@@ -89,8 +83,16 @@ describe('Hull Suite - descriptor shape', () => {
   it('declares the inputs of the published definition, and their defaults', () => {
     const byKey = new Map(HULL_SUITE.inputs.map((i) => [i.key, i]));
     expect([...byKey.keys()]).toEqual([
-      'source', 'mode', 'length', 'lengthMult', 'switchColor', 'candleCol', 'visualSwitch',
-      'bullishColor', 'bearishColor', 'neutralColor',
+      'source',
+      'mode',
+      'length',
+      'lengthMult',
+      'switchColor',
+      'candleCol',
+      'visualSwitch',
+      'bullishColor',
+      'bearishColor',
+      'neutralColor',
     ]);
     const defaults = indicatorDefaults(HULL_SUITE);
     expect(defaults.source).toBe('close');
@@ -115,7 +117,10 @@ describe('Hull Suite - descriptor shape', () => {
     // mode cannot be honoured at all, since `calc` only ever sees these bars.
     const keys = HULL_SUITE.inputs.map((i) => i.key.toLowerCase());
     for (const banned of ['width', 'thick', 'transp', 'opacity', 'resolution', 'timeframe', 'htf']) {
-      expect(keys.some((k) => k.includes(banned)), `input matching ${banned}`).toBe(false);
+      expect(
+        keys.some((k) => k.includes(banned)),
+        `input matching ${banned}`,
+      ).toBe(false);
     }
   });
 
@@ -360,7 +365,8 @@ describe('Hull Suite - colouring', () => {
       if (a === null || b === null) continue;
       const leads = a > b;
       expect(colorAt('mhull', values, i, s), `bar ${i}`).toBe(leads ? BULLISH : BEARISH);
-      if (leads) seenUp += 1; else seenDown += 1;
+      if (leads) seenUp += 1;
+      else seenDown += 1;
     }
     expect(seenUp).toBeGreaterThan(0);
     expect(seenDown).toBeGreaterThan(0);
@@ -400,8 +406,7 @@ describe('Hull Suite - candle colouring', () => {
     // absent key must leave them alone rather than claim them.
     const bare: IndicatorSettings = {};
     const values = HULL_SUITE.calc(data, bare, {});
-    expect(HULL_SUITE.barColors?.({ bars: data, values, settings: bare })?.every((c) => c === null))
-      .toBe(true);
+    expect(HULL_SUITE.barColors?.({ bars: data, values, settings: bare })?.every((c) => c === null)).toBe(true);
     // The rest of the defaults hold too: length 55 on the Hma variation, trend
     // colouring on, and the band drawn.
     expect(firstIndex(values.mhull)).toBe(60);
@@ -411,7 +416,9 @@ describe('Hull Suite - candle colouring', () => {
 
   it('returns one entry per bar even with no bars at all', () => {
     const colors = HULL_SUITE.barColors?.({
-      bars: [], values: run([]), settings: settingsOf({ candleCol: true }),
+      bars: [],
+      values: run([]),
+      settings: settingsOf({ candleCol: true }),
     });
     expect(colors).toEqual([]);
   });
@@ -425,7 +432,10 @@ describe('Hull Suite - degenerate input', () => {
         const values = run(data, { mode });
         for (const key of ['mhull', 'shull']) {
           expect(values[key].length, `${mode} ${key} at ${n} bars`).toBe(n);
-          expect(values[key].every((v) => v === null), `${mode} ${key} at ${n} bars`).toBe(true);
+          expect(
+            values[key].every((v) => v === null),
+            `${mode} ${key} at ${n} bars`,
+          ).toBe(true);
         }
       }
     }

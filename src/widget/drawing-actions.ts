@@ -46,9 +46,15 @@ function facts(ctx: Pick<WidgetContext, 'draw' | 'chart'>, ids: readonly string[
   const editable = editableIds(draw, ids);
   const mine = editable.map((id) => draw.get(id)).filter((d): d is Drawing => d !== undefined);
   const count = mine.filter((d) => d.locked === true).length;
-  const sides = new Set(ids.map((id) => draw.get(id)).filter((d): d is Drawing => d !== undefined).map((d) =>
-    // Placed between studies it is on neither side of the series.
-    d.stackAbove !== undefined && ctx.chart.seriesStack(d.paneIndex).includes(d.stackAbove) ? null : d.zIndex < 0 ? 'behind' : 'above'));
+  const sides = new Set(
+    ids
+      .map((id) => draw.get(id))
+      .filter((d): d is Drawing => d !== undefined)
+      .map((d) =>
+        // Placed between studies it is on neither side of the series.
+        d.stackAbove !== undefined && ctx.chart.seriesStack(d.paneIndex).includes(d.stackAbove) ? null : d.zIndex < 0 ? 'behind' : 'above',
+      ),
+  );
   const [side] = sides;
   return {
     editable,
@@ -77,15 +83,31 @@ export function runDrawingAction(ctx: Pick<WidgetContext, 'draw' | 'chart' | 'hi
   if (action === 'delete' && (f.editable.length === 0 || f.locked)) return;
   historyStep(ctx, action, () => {
     switch (action) {
-      case 'lock': draw.updateMany(f.editable.map((id) => ({ id, patch: { locked: !f.locked } }))); break;
-      case 'visible': draw.updateMany(f.editable.map((id) => ({ id, patch: { visible: f.hidden } }))); break;
+      case 'lock':
+        draw.updateMany(f.editable.map((id) => ({ id, patch: { locked: !f.locked } })));
+        break;
+      case 'visible':
+        draw.updateMany(f.editable.map((id) => ({ id, patch: { visible: f.hidden } })));
+        break;
       // The controller moves one drawing at a time (its place in the list is part of the order).
-      case 'front': for (const id of ids) draw.bringToFront(id); break;
-      case 'back': for (const id of ids) draw.sendToBack(id); break;
-      case 'above': for (const id of ids) draw.bringAboveSeries(id); break;
-      case 'behind': for (const id of ids) draw.sendBehindSeries(id); break;
-      case 'duplicate': draw.duplicate(ids); break;
-      case 'delete': draw.removeMany(f.editable); break;
+      case 'front':
+        for (const id of ids) draw.bringToFront(id);
+        break;
+      case 'back':
+        for (const id of ids) draw.sendToBack(id);
+        break;
+      case 'above':
+        for (const id of ids) draw.bringAboveSeries(id);
+        break;
+      case 'behind':
+        for (const id of ids) draw.sendBehindSeries(id);
+        break;
+      case 'duplicate':
+        draw.duplicate(ids);
+        break;
+      case 'delete':
+        draw.removeMany(f.editable);
+        break;
     }
   });
 }

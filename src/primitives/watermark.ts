@@ -12,8 +12,7 @@ import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, Z
 import { roundRectPath, withAlpha } from '../render/pill';
 import { drawOpenAlgoGlyph } from './openalgo-glyph';
 
-export type WatermarkPosition =
-  | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center';
+export type WatermarkPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center';
 
 export interface LogoWatermarkOptions {
   /** Image URL or data URI. Ignored when `image` is provided. */
@@ -83,7 +82,13 @@ export interface LogoWatermarkOptions {
   utmCampaign?: string;
 }
 
-interface ImageLike { width: number; height: number; naturalWidth?: number; naturalHeight?: number; complete?: boolean; }
+interface ImageLike {
+  width: number;
+  height: number;
+  naturalWidth?: number;
+  naturalHeight?: number;
+  complete?: boolean;
+}
 
 /** Plate padding as a pair, from either accepted form. */
 function resolvePadding(p: LogoWatermarkOptions['padding']): { x: number; y: number } {
@@ -93,32 +98,44 @@ function resolvePadding(p: LogoWatermarkOptions['padding']): { x: number; y: num
 
 /** Top-left placement (in media px) of a `w x h` logo within a `plotW x plotH` plot. */
 export function watermarkRect(
-  position: WatermarkPosition, margin: number, w: number, h: number, plotW: number, plotH: number,
+  position: WatermarkPosition,
+  margin: number,
+  w: number,
+  h: number,
+  plotW: number,
+  plotH: number,
 ): { x: number; y: number; w: number; h: number } {
   const right = plotW - margin - w;
   const bottom = plotH - margin - h;
   switch (position) {
-    case 'top-left': return { x: margin, y: margin, w, h };
-    case 'top-right': return { x: right, y: margin, w, h };
-    case 'bottom-left': return { x: margin, y: bottom, w, h };
-    case 'center': return { x: (plotW - w) / 2, y: (plotH - h) / 2, w, h };
+    case 'top-left':
+      return { x: margin, y: margin, w, h };
+    case 'top-right':
+      return { x: right, y: margin, w, h };
+    case 'bottom-left':
+      return { x: margin, y: bottom, w, h };
+    case 'center':
+      return { x: (plotW - w) / 2, y: (plotH - h) / 2, w, h };
     case 'bottom-right':
-    default: return { x: right, y: bottom, w, h };
+    default:
+      return { x: right, y: bottom, w, h };
   }
 }
 
 export class LogoWatermark implements IPrimitive {
-  private _opts: Required<Omit<LogoWatermarkOptions, 'src' | 'image' | 'tint' | 'label' | 'labelColor' | 'background' | 'borderColor' | 'href' | 'padding'>>
+  private _opts: Required<
+    Omit<LogoWatermarkOptions, 'src' | 'image' | 'tint' | 'label' | 'labelColor' | 'background' | 'borderColor' | 'href' | 'padding'>
+  > &
     // The constructor copies each absent one as undefined, which every reader treats as unset.
-    & { [K in 'src' | 'image' | 'tint' | 'label' | 'labelColor' | 'background' | 'borderColor' | 'href']?: LogoWatermarkOptions[K] | undefined }
-    & { padding: { x: number; y: number } };
+    { [K in 'src' | 'image' | 'tint' | 'label' | 'labelColor' | 'background' | 'borderColor' | 'href']?: LogoWatermarkOptions[K] | undefined } & {
+    padding: { x: number; y: number };
+  };
   /** 0..1 reveal progress, eased toward hover state each frame. */
   private _reveal = 0;
   private _lastFrameMs: number | null = null;
   /** Label width in media px, measured once the font is known. */
   private _labelW = 0;
-  private readonly _now: () => number =
-    typeof performance !== 'undefined' ? () => performance.now() : () => 0;
+  private readonly _now: () => number = typeof performance !== 'undefined' ? () => performance.now() : () => 0;
   private _host: PrimitiveHost | null = null;
   private _img: (CanvasImageSource & ImageLike) | null = null;
   private _ready = false;
@@ -150,22 +167,35 @@ export class LogoWatermark implements IPrimitive {
       utmMedium: opts.utmMedium ?? 'oac-link',
       utmCampaign: opts.utmCampaign ?? 'oac-chart',
     };
-    if (opts.image) { this._img = opts.image as CanvasImageSource & ImageLike; this._ready = true; }
+    if (opts.image) {
+      this._img = opts.image as CanvasImageSource & ImageLike;
+      this._ready = true;
+    }
   }
 
   public attached(host: PrimitiveHost): void {
     this._host = host;
     if (!this._ready && this._opts.src && typeof Image !== 'undefined') {
       const img = new Image();
-      img.onload = (): void => { this._img = img; this._ready = true; this._host?.requestUpdate(); };
+      img.onload = (): void => {
+        this._img = img;
+        this._ready = true;
+        this._host?.requestUpdate();
+      };
       img.decoding = 'async';
       img.src = this._opts.src;
     }
   }
 
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return this._opts.zOrder; }
-  public autoscaleInfo(): null { return null; }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return this._opts.zOrder;
+  }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
   /** Live restyle. Pass a new `src`/`image` to swap the logo. */
   public setOptions(patch: Partial<LogoWatermarkOptions>): void {
@@ -176,8 +206,14 @@ export class LogoWatermark implements IPrimitive {
     if (patch.height !== undefined) this._autoHeight = false;
     if (patch.label !== undefined || patch.fontSize !== undefined) this._labelW = 0;
     this._tintCanvas = null;
-    if (patch.image) { this._img = patch.image as CanvasImageSource & ImageLike; this._ready = true; }
-    else if (patch.src !== undefined) { this._ready = false; this._img = null; this.attached(this._host as PrimitiveHost); }
+    if (patch.image) {
+      this._img = patch.image as CanvasImageSource & ImageLike;
+      this._ready = true;
+    } else if (patch.src !== undefined) {
+      this._ready = false;
+      this._img = null;
+      this.attached(this._host as PrimitiveHost);
+    }
     this._host?.requestUpdate();
   }
 
@@ -197,7 +233,7 @@ export class LogoWatermark implements IPrimitive {
     const availableH = rc.plotHeight - 2 * margin;
     if (availableW <= 0 || availableH <= 0) return null;
     const height = this._builtin() && this._autoHeight && rc.plotWidth < 480 ? 24 : o.height;
-    const h = Math.max(0, Math.min(height, availableH, availableW * ih / iw));
+    const h = Math.max(0, Math.min(height, availableH, (availableW * ih) / iw));
     if (!Number.isFinite(h) || h <= 0) return null;
     const logoW = h * (iw / ih);
     const w = Math.min(availableW, logoW + this._labelW * this._reveal);
@@ -205,7 +241,9 @@ export class LogoWatermark implements IPrimitive {
     return { ...r, logoW };
   }
 
-  private _builtin(): boolean { return this._opts.src === undefined && this._opts.image === undefined; }
+  private _builtin(): boolean {
+    return this._opts.src === undefined && this._opts.image === undefined;
+  }
 
   /**
    * The link to open, with attribution appended. A caller who supplied their
@@ -215,10 +253,7 @@ export class LogoWatermark implements IPrimitive {
     const base = this._opts.href;
     if (base === undefined || base.includes('?')) return base;
     const loc = typeof location !== 'undefined' ? location : undefined;
-    const parts = [
-      `utm_medium=${encodeURIComponent(this._opts.utmMedium)}`,
-      `utm_campaign=${encodeURIComponent(this._opts.utmCampaign)}`,
-    ];
+    const parts = [`utm_medium=${encodeURIComponent(this._opts.utmMedium)}`, `utm_campaign=${encodeURIComponent(this._opts.utmCampaign)}`];
     // The embedding page, host and path only, never the query string, which
     // is the part most likely to carry something private.
     if (loc?.host) parts.push(`utm_source=${loc.host}${loc.pathname}`);
@@ -363,7 +398,12 @@ export class LogoWatermark implements IPrimitive {
   }
 
   /** Recolor the opaque logo pixels to `color` at (dw x dh) device px, cached. */
-  private _tinted(ctx: CanvasRenderingContext2D, dw: number, dh: number, color: string): CanvasImageSource & { width: number; height: number } | null {
+  private _tinted(
+    ctx: CanvasRenderingContext2D,
+    dw: number,
+    dh: number,
+    color: string,
+  ): (CanvasImageSource & { width: number; height: number }) | null {
     const key = `${dw}x${dh}:${color}`;
     if (this._tintCanvas && this._tintKey === key) return this._tintCanvas;
     // A recording or offscreen context has no canvas/document to borrow, and
@@ -373,7 +413,8 @@ export class LogoWatermark implements IPrimitive {
     let off: HTMLCanvasElement | null = null;
     if (doc && typeof doc.createElement === 'function') off = doc.createElement('canvas');
     if (!off) return null;
-    off.width = dw; off.height = dh;
+    off.width = dw;
+    off.height = dh;
     const g = off.getContext('2d');
     if (!g || this._img === null) return null;
     g.clearRect(0, 0, dw, dh);

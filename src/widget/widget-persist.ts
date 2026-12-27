@@ -25,17 +25,16 @@
  * because every change the shell follows schedules a save and `destroy`
  * writes the last one, and the timer's callback here calls back through them.
  */
+import { dataVariantKey, hasIndicator, isKnownInterval, normalizeDataVariant, type DataVariant, type RestoreReport } from '@sstock/charts';
 import {
-  dataVariantKey, hasIndicator, isKnownInterval, normalizeDataVariant,
-  type DataVariant, type RestoreReport,
-} from '@sstock/charts';
-import {
-  InstrumentDrawings, instrumentDrawingsKey, memoryDrawingStore, migrateUnscopedDrawings,
-  type DrawingDocumentStore, type DrawingInstrument,
+  InstrumentDrawings,
+  instrumentDrawingsKey,
+  memoryDrawingStore,
+  migrateUnscopedDrawings,
+  type DrawingDocumentStore,
+  type DrawingInstrument,
 } from '@sstock/charts/draw';
-import {
-  WidgetBus, WidgetStorage, type AsyncStorageLike, type StorageLike, type WidgetBusEvents, type WidgetStorageError,
-} from './context';
+import { WidgetBus, WidgetStorage, type AsyncStorageLike, type StorageLike, type WidgetBusEvents, type WidgetStorageError } from './context';
 import { flushLeaving, mergeOnCommit } from './widget-storage';
 import { restoreTimeframeCode } from './timeframe-preferences';
 import { isChartTypeChoice } from './chart-type-choice';
@@ -45,8 +44,14 @@ import { RAIL_PREFS_KEY, type RailPrefs } from './rail';
 import type { WidgetThemeName } from './tokens';
 import { restoreKeymap, type KeysHost } from './widget-keys';
 import type {
-  WidgetChartState, WidgetImpl, WidgetRestoreReport, WidgetState,
-  DRAWINGS_KEY_PREFIX as DrawingsKeyPrefix, SAVE_DEBOUNCE_MS as SaveDebounceMs, STATE_KEY as StateKey, WIDGET_STATE_VERSION as StateVersion,
+  WidgetChartState,
+  WidgetImpl,
+  WidgetRestoreReport,
+  WidgetState,
+  DRAWINGS_KEY_PREFIX as DrawingsKeyPrefix,
+  SAVE_DEBOUNCE_MS as SaveDebounceMs,
+  STATE_KEY as StateKey,
+  WIDGET_STATE_VERSION as StateVersion,
 } from './widget';
 import { isRecord } from '../helpers/validate';
 
@@ -133,7 +138,11 @@ interface StartFacts {
  * the widget, and its saved view is dropped, since it was taken on other bars.
  */
 function savedVariant(value: unknown): Readonly<DataVariant> | undefined | null {
-  try { return normalizeDataVariant(value); } catch { return null; }
+  try {
+    return normalizeDataVariant(value);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -157,9 +166,7 @@ export function stripView(state: WidgetChartState): WidgetChartState {
       if (!isRecord(pane)) return pane;
       const next = { ...pane };
       if (isRecord(pane.priceScale)) next.priceScale = clearScaleView(pane.priceScale);
-      if (isRecord(pane.scales)) next.scales = Object.fromEntries(
-        Object.entries(pane.scales).map(([id, scale]) => [id, clearScaleView(scale)]),
-      );
+      if (isRecord(pane.scales)) next.scales = Object.fromEntries(Object.entries(pane.scales).map(([id, scale]) => [id, clearScaleView(scale)]));
       return next;
     });
   }
@@ -186,8 +193,8 @@ function withoutRecordedDrag(savedBy: unknown, chart: WidgetChartState): WidgetC
  * instead, before anything changes. Internal, shared with layouts-target.ts.
  */
 export function unavailableStudy(chart: { readonly indicators?: unknown }): string {
-  const studies = Array.isArray(chart.indicators) ? chart.indicators as ReadonlyArray<{ indicatorId?: unknown } | null> : [];
-  const missing = studies.find(study => !hasIndicator(String(study?.indicatorId)));
+  const studies = Array.isArray(chart.indicators) ? (chart.indicators as ReadonlyArray<{ indicatorId?: unknown } | null>) : [];
+  const missing = studies.find((study) => !hasIndicator(String(study?.indicatorId)));
   return missing === undefined ? '' : `unavailable study ${String(missing?.indicatorId)}`;
 }
 
@@ -202,8 +209,11 @@ export function unavailableStudy(chart: { readonly indicators?: unknown }): stri
  */
 export function applySavedLayout(this: PersistHost, saved: WidgetState | null): void {
   if (saved?.chart !== undefined) {
-    const same = saved.symbol === this._symbol && saved.exchange === this._exchange && saved.interval === this._interval
-      && dataVariantKey(saved.variant) === dataVariantKey(this._variant);
+    const same =
+      saved.symbol === this._symbol &&
+      saved.exchange === this._exchange &&
+      saved.interval === this._interval &&
+      dataVariantKey(saved.variant) === dataVariantKey(this._variant);
     const recorded = withoutRecordedDrag(saved.savedBy, saved.chart);
     let layout = same ? recorded : stripView(recorded);
     // The layout's own drawings were attached to its instrument by
@@ -217,10 +227,13 @@ export function applySavedLayout(this: PersistHost, saved: WidgetState | null): 
     if (report.applied) {
       restorePrimaryStyle.call(this, saved.chart);
       this._keepView = same;
-      this._pendingView = same ? saved.chart.viewport ?? null : null;
+      this._pendingView = same ? (saved.chart.viewport ?? null) : null;
     } else {
       this._keepSaved = true;
-      this._toasts.toast(widgetText(this.context, 'The saved layout could not be restored: {error}', { error: report.reason ?? 'unknown reason' }), 'error');
+      this._toasts.toast(
+        widgetText(this.context, 'The saved layout could not be restored: {error}', { error: report.reason ?? 'unknown reason' }),
+        'error',
+      );
     }
   }
   if (saved?.rail && this._rail !== null) this._rail.restorePrefs(saved.rail);
@@ -264,7 +277,7 @@ const STORES = new WeakMap<InstrumentDrawings, DrawingDocumentStore>();
 /** Each instrument's drawings beside the layout, in the widget's own storage. */
 function storedDrawings(storage: WidgetStorage): Pick<DrawingDocumentStore, 'get' | 'set'> {
   return {
-    get: key => storage.get(DRAWINGS_KEY_PREFIX + key),
+    get: (key) => storage.get(DRAWINGS_KEY_PREFIX + key),
     set: (key, document) => storage.set(DRAWINGS_KEY_PREFIX + key, document),
   };
 }
@@ -279,9 +292,11 @@ function storedDrawings(storage: WidgetStorage): Pick<DrawingDocumentStore, 'get
  */
 function keepingEmpty(store: Pick<DrawingDocumentStore, 'get' | 'set'>): DrawingDocumentStore {
   return {
-    get: key => store.get(key),
+    get: (key) => store.get(key),
     set: (key, document) => store.set(key, document),
-    remove: key => { if (store.set(key, { version: 2, drawings: [] }) === false) throw new Error('The drawing store refused the removal'); },
+    remove: (key) => {
+      if (store.set(key, { version: 2, drawings: [] }) === false) throw new Error('The drawing store refused the removal');
+    },
   };
 }
 
@@ -289,7 +304,11 @@ function keepingEmpty(store: Pick<DrawingDocumentStore, 'get' | 'set'>): Drawing
 function holdsDrawings(scoped: InstrumentDrawings, instrument: DrawingInstrument): boolean {
   if (scoped.document(instrument) !== null) return true;
   const key = instrumentDrawingsKey(instrument);
-  try { return key !== null && (STORES.get(scoped)?.get(key) ?? null) !== null; } catch { return false; }
+  try {
+    return key !== null && (STORES.get(scoped)?.get(key) ?? null) !== null;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -300,8 +319,8 @@ function holdsDrawings(scoped: InstrumentDrawings, instrument: DrawingInstrument
  * write, which merges them there already.
  */
 export function openStorage(this: PersistHost, namespace: string, store: StorageLike | AsyncStorageLike | null): WidgetStorage {
-  const storage = new WidgetStorage(namespace, store, { onError: failure => reportStorage.call(this, failure) });
-  if (!storage.loaded) mergeOnCommit(storage, name => (name.startsWith(DRAWINGS_KEY_PREFIX) ? InstrumentDrawings.merge : null));
+  const storage = new WidgetStorage(namespace, store, { onError: (failure) => reportStorage.call(this, failure) });
+  if (!storage.loaded) mergeOnCommit(storage, (name) => (name.startsWith(DRAWINGS_KEY_PREFIX) ? InstrumentDrawings.merge : null));
   return storage;
 }
 
@@ -337,7 +356,7 @@ function savedKey(saved: WidgetState): string | null {
  */
 function restorePrimaryStyle(this: PersistHost, state: WidgetChartState): void {
   const type = this.chart.seriesTransform(this._series)?.type ?? this.chart.seriesType(this._series);
-  const entry = (state.series ?? []).find(item => item !== null && (item.transform?.type ?? item.type) === type);
+  const entry = (state.series ?? []).find((item) => item !== null && (item.transform?.type ?? item.type) === type);
   if (entry?.style !== undefined && Object.keys(entry.style).length > 0) this._series.applyOptions(entry.style);
 }
 
@@ -354,8 +373,11 @@ export function restoreWidgetState(this: PersistHost, state: unknown): WidgetRes
   // so it restores onto the default whatever this widget shows now. Keeping
   // the current variant instead would land its view on bars it never saw.
   let variant: Readonly<DataVariant> | undefined;
-  try { variant = normalizeDataVariant(state.variant); }
-  catch (error) { return { applied: false, reason: error instanceof Error ? error.message : 'invalid data variant' }; }
+  try {
+    variant = normalizeDataVariant(state.variant);
+  } catch (error) {
+    return { applied: false, reason: error instanceof Error ? error.message : 'invalid data variant' };
+  }
   restoreTimeframes(state);
   if (state.theme === 'dark' || state.theme === 'light') this.setTheme(state.theme);
   if (isChartTypeChoice(state.chartType)) this._selectChartType(state.chartType, isRecord(state.chart) ? state.chart : undefined);
@@ -390,7 +412,7 @@ export function restoreWidgetState(this: PersistHost, state: unknown): WidgetRes
     takeGivenState.call(this);
     if (moving && incoming !== undefined) scoped?.setDocument(target, incoming);
     this._keepView = same;
-    this._pendingView = same ? doc.viewport ?? null : null;
+    this._pendingView = same ? (doc.viewport ?? null) : null;
   }
   takeGivenState.call(this);
   if (!same) {
@@ -466,22 +488,37 @@ export function readSaved(this: PersistHost): WidgetState | null {
 /** One write, a debounce after the last change, because drags fire per frame. */
 export function scheduleSave(this: PersistHost): void {
   if (!this._storage.enabled || this._destroyed) return;
-  if (this._restoring) { this._saveWanted = true; return; }
+  if (this._restoring) {
+    this._saveWanted = true;
+    return;
+  }
   if (this._saveTimer !== 0) clearTimeout(this._saveTimer);
-  this._saveTimer = setTimeout(() => { this._saveTimer = 0; this._saveNow(); }, SAVE_DEBOUNCE_MS);
+  this._saveTimer = setTimeout(() => {
+    this._saveTimer = 0;
+    this._saveNow();
+  }, SAVE_DEBOUNCE_MS);
 }
 
 /** The write itself, now: a failure is reported on the status line, never thrown. Nothing while a refused layout is kept. */
 export function saveNow(this: PersistHost): void {
   if (!this._storage.enabled || this._destroyed || this._keepSaved) return;
-  if (this._restoring) { this._saveWanted = true; return; }
-  if (this._saveTimer !== 0) { clearTimeout(this._saveTimer); this._saveTimer = 0; }
+  if (this._restoring) {
+    this._saveWanted = true;
+    return;
+  }
+  if (this._saveTimer !== 0) {
+    clearTimeout(this._saveTimer);
+    this._saveTimer = 0;
+  }
   try {
     const state = this.getState();
     if (this._storage.set(STATE_KEY, state)) this._layoutText = JSON.stringify(state);
     else this.context.status(widgetText(this.context, 'The chart layout could not be saved'), 'error');
   } catch (error) {
-    this.context.status(widgetText(this.context, 'The chart layout could not be saved: {error}', { error: error instanceof Error ? error.message : 'invalid state' }), 'error');
+    this.context.status(
+      widgetText(this.context, 'The chart layout could not be saved: {error}', { error: error instanceof Error ? error.message : 'invalid state' }),
+      'error',
+    );
   }
 }
 
@@ -535,8 +572,12 @@ export function flushOnPageHide(this: PersistHost): void {
  */
 export function restoreWhenLoaded(this: PersistHost): Promise<void> {
   const start: StartFacts = {
-    symbol: this._symbol, exchange: this._exchange, interval: this._interval, variant: this._variant,
-    chartType: this.chartType(), theme: this._themeName,
+    symbol: this._symbol,
+    exchange: this._exchange,
+    interval: this._interval,
+    variant: this._variant,
+    chartType: this.chartType(),
+    theme: this._themeName,
   };
   // Hidden rather than removed, so the chrome keeps its measured size: the
   // defaults would otherwise show for a moment before the saved layout.
@@ -544,14 +585,23 @@ export function restoreWhenLoaded(this: PersistHost): Promise<void> {
   return this._storage.load().then(() => {
     if (this._destroyed) return;
     this._timeframePreferences.reload();
-    try { this._bus.shelter(() => applyLoaded.call(this, start)); }
-    catch (error) {
+    try {
+      this._bus.shelter(() => applyLoaded.call(this, start));
+    } catch (error) {
       this._restoring = false;
       this._keepSaved = true;
-      this._toasts.toast(widgetText(this.context, 'The saved layout could not be restored: {error}', { error: errorText(this.context, error) }), 'error');
+      this._toasts.toast(
+        widgetText(this.context, 'The saved layout could not be restored: {error}', { error: errorText(this.context, error) }),
+        'error',
+      );
       // The drawings follow the instrument shown, and the chart loads it,
       // rather than stay empty. A second failure is the one just reported.
-      try { releaseDrawings.call(this); startHeldLoad.call(this); } catch { /* reported above */ }
+      try {
+        releaseDrawings.call(this);
+        startHeldLoad.call(this);
+      } catch {
+        /* reported above */
+      }
     } finally {
       this._restoring = false;
       this._holdDrawings = false;
@@ -574,15 +624,26 @@ export class ShellBus extends WidgetBus<WidgetBusEvents> {
   private _sheltered = false;
 
   public override emit<K extends keyof WidgetBusEvents & string>(event: K, payload: WidgetBusEvents[K]): void {
-    if (!this._sheltered) { super.emit(event, payload); return; }
-    try { super.emit(event, payload); } catch { /* a host listener's own bug; the others have run */ }
+    if (!this._sheltered) {
+      super.emit(event, payload);
+      return;
+    }
+    try {
+      super.emit(event, payload);
+    } catch {
+      /* a host listener's own bug; the others have run */
+    }
   }
 
   /** Run `body` with its listeners' throws held back. */
   public shelter(body: () => void): void {
     const outer = this._sheltered;
     this._sheltered = true;
-    try { body(); } finally { this._sheltered = outer; }
+    try {
+      body();
+    } finally {
+      this._sheltered = outer;
+    }
   }
 }
 
@@ -590,8 +651,12 @@ export class ShellBus extends WidgetBus<WidgetBusEvents> {
 function startHeldLoad(this: PersistHost): void {
   const controller = this.dataController;
   const request = controller?.getState().request ?? null;
-  const loading = request !== null && request.symbol === this._symbol && request.exchange === this._exchange
-    && request.interval === this._interval && dataVariantKey(request.variant) === dataVariantKey(this._variant);
+  const loading =
+    request !== null &&
+    request.symbol === this._symbol &&
+    request.exchange === this._exchange &&
+    request.interval === this._interval &&
+    dataVariantKey(request.variant) === dataVariantKey(this._variant);
   if (controller !== null && this._symbol !== '' && !loading) void this.reload();
 }
 
@@ -640,7 +705,8 @@ function applyLoaded(this: PersistHost, start: StartFacts): void {
     restoreKeymap.call(this as unknown as KeysHost);
     if (saved === null) return;
     const type = saved.chartType;
-    if (o.chartType === undefined && this.chartType() === start.chartType && type !== start.chartType && isChartTypeChoice(type)) this._selectChartType(type, saved.chart);
+    if (o.chartType === undefined && this.chartType() === start.chartType && type !== start.chartType && isChartTypeChoice(type))
+      this._selectChartType(type, saved.chart);
     if (o.theme === undefined && this._themeName === start.theme && saved.theme !== start.theme) this.setTheme(saved.theme);
     applySavedLayout.call(this, saved);
   });

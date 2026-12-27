@@ -19,9 +19,7 @@ const STROKE = 1.5;
  * probe canvas. An empty label still has a frame (one empty line), which is
  * where an editor opens on it.
  */
-export function lineLabelFrame(
-  a: ScreenPoint, b: ScreenPoint, drawing: Drawing, d = 1, measure?: CanvasRenderingContext2D | null,
-): LabelFrame {
+export function lineLabelFrame(a: ScreenPoint, b: ScreenPoint, drawing: Drawing, d = 1, measure?: CanvasRenderingContext2D | null): LabelFrame {
   const t = textOf(drawing);
   const size = (t.fontSize ?? TEXT_SIZE) * d;
   const lines = t.value.split('\n');
@@ -36,8 +34,7 @@ export function lineLabelFrame(
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const v = t.valign ?? 'top';
-  const across = v === 'middle' ? 0
-    : (height / 2 + GAP * d + (drawing.style.lineWidth ?? STROKE) * d / 2) * (v === 'top' ? -1 : 1);
+  const across = v === 'middle' ? 0 : (height / 2 + GAP * d + ((drawing.style.lineWidth ?? STROKE) * d) / 2) * (v === 'top' ? -1 : 1);
   const align = t.align ?? 'center';
   const half = Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) / 2 - width / 2);
   const along = align === 'left' ? -half : align === 'right' ? half : 0;
@@ -45,7 +42,10 @@ export function lineLabelFrame(
   return {
     x: (a.x + b.x) / 2 + cos * along - sin * across,
     y: (a.y + b.y) / 2 + sin * along + cos * across,
-    width, height, angle, align,
+    width,
+    height,
+    angle,
+    align,
   };
 }
 
@@ -73,9 +73,7 @@ export function lineLabel(c: DrawContext, a: ScreenPoint, b: ScreenPoint): void 
  * `text`, dimmed, in the label's place on a selected drawing that has none:
  * `frame` is in media px, laid out for `text` itself.
  */
-export function labelPlaceholder(
-  ctx: CanvasRenderingContext2D, dpr: number, frame: LabelFrame, text: string, drawing: Drawing, color: string,
-): void {
+export function labelPlaceholder(ctx: CanvasRenderingContext2D, dpr: number, frame: LabelFrame, text: string, drawing: Drawing, color: string): void {
   const t = textOf(drawing);
   ctx.save();
   ctx.globalAlpha *= 0.45;

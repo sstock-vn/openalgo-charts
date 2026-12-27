@@ -18,18 +18,34 @@
  * schema is a contract, not a wish list. A field is declared only when the
  * tool reads it, because a control with nothing behind it is a defect.
  */
-import type {
-  AnchoredTool, DrawContext, DrawingHandle, DrawingPoint, DrawingTool, ScreenPoint, ToolAnchors,
-} from './types';
+import type { AnchoredTool, DrawContext, DrawingHandle, DrawingPoint, DrawingTool, ScreenPoint, ToolAnchors } from './types';
 import { lineAlertValue, horizontalAlertValue, channelAlertValue, channelAlertLevels } from './alert-values';
 import {
-  distToSegment, distToLine, distToHorizontal, distToVertical,
-  distToRect, distToEllipse, distToPolyline, rectOf, boundsOf, extendSegment,
+  distToSegment,
+  distToLine,
+  distToHorizontal,
+  distToVertical,
+  distToRect,
+  distToEllipse,
+  distToPolyline,
+  rectOf,
+  boundsOf,
+  extendSegment,
 } from './geometry';
 import {
-  type SettingsField, type SettingsSchema,
-  LINE_FIELDS, FILL_FIELDS, EXTEND_FIELDS, FONT_FIELDS, SHAPE_TEXT_FIELDS, LINE_TEXT_FIELDS,
-  COLOR_FIELD, LINE_WIDTH_FIELD, SHOW_LABELS_FIELD, SPACE_FIELD, MIDLINE_FIELDS,
+  type SettingsField,
+  type SettingsSchema,
+  LINE_FIELDS,
+  FILL_FIELDS,
+  EXTEND_FIELDS,
+  FONT_FIELDS,
+  SHAPE_TEXT_FIELDS,
+  LINE_TEXT_FIELDS,
+  COLOR_FIELD,
+  LINE_WIDTH_FIELD,
+  SHOW_LABELS_FIELD,
+  SPACE_FIELD,
+  MIDLINE_FIELDS,
   composeSettings,
 } from './schema';
 import { lineLabel, lineLabelFrame } from './line-label';
@@ -42,21 +58,51 @@ import { PATTERN_DRAWING_TOOLS } from './pattern-tools';
 import { EXTRA_DRAWING_TOOLS } from './extra-tools';
 import { registerDrawingTool, LINE_SETTINGS } from './registry';
 import {
-  OPACITY_FIELD, applyStroke, strokeWidth, withFill, label, grouped, arrowHead, tintOf, shapeLabel, shapeBounds, shapeLabelFrame,
+  OPACITY_FIELD,
+  applyStroke,
+  strokeWidth,
+  withFill,
+  label,
+  grouped,
+  arrowHead,
+  tintOf,
+  shapeLabel,
+  shapeBounds,
+  shapeLabelFrame,
 } from './tool-paint';
 import { FIB_RETRACEMENT, FIB_EXTENSION, FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX } from './fib-tools';
 import { MEASURE, LONG_POSITION, SHORT_POSITION, PRICE_RANGE, DATE_RANGE, FORECAST } from './measure-tools';
 import {
-  TEXT, PRICE_LABEL, CALLOUT, FLAG_MARK, NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE, TABLE,
-  ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT,
+  TEXT,
+  PRICE_LABEL,
+  CALLOUT,
+  FLAG_MARK,
+  NOTE,
+  BALLOON,
+  COMMENT,
+  SIGNPOST,
+  PRICE_NOTE,
+  TABLE,
+  ARROW_UP,
+  ARROW_DOWN,
+  ARROW_LEFT,
+  ARROW_RIGHT,
 } from './annotation-tools';
 import { ANCHORED_VWAP, FIXED_RANGE_VOLUME_PROFILE } from './analysis-tools';
 
 /** `showLabels` on a horizontal line toggles exactly one thing: the price tag. */
 const PRICE_TAG_FIELD: SettingsField = { ...SHOW_LABELS_FIELD, label: 'Show price' };
-const PRICE_PLACE_FIELD: SettingsField = { path: 'style.priceTag', label: 'Price reads', kind: 'select', group: 'text', options: [
-  { value: 'pane', label: 'On the line' }, { value: 'axis', label: 'On the price axis' }, { value: 'none', label: 'Nowhere' },
-] };
+const PRICE_PLACE_FIELD: SettingsField = {
+  path: 'style.priceTag',
+  label: 'Price reads',
+  kind: 'select',
+  group: 'text',
+  options: [
+    { value: 'pane', label: 'On the line' },
+    { value: 'axis', label: 'On the price axis' },
+    { value: 'none', label: 'Nowhere' },
+  ],
+};
 /** A horizontal line's price reads on it unless it is turned off or moved to the axis. */
 const priceOnLine = (c: DrawContext): boolean => c.style.showLabels !== false && (c.style.priceTag ?? 'pane') === 'pane';
 
@@ -90,7 +136,8 @@ function lineStats(c: DrawContext & ToolAnchors<2>): void {
   const angle = (Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI;
   const text = `${sign}${c.formatPrice(chg)} (${sign}${pct.toFixed(2)}%)  ${grouped(bars)} bars  ${angle.toFixed(1)} deg`;
   label(c, text, (a.x + b.x) / 2, (a.y + b.y) / 2 - 10 * c.rc.dpr, c.style.color, {
-    tint: tintOf(c, up), center: true,
+    tint: tintOf(c, up),
+    center: true,
   });
 }
 
@@ -149,16 +196,16 @@ function ink(c: DrawContext, width: number, alpha: number): void {
 /** Trend line, ray, and extended line differ only in which ends extend. */
 function lineTool(id: string, name: string, left: boolean, right: boolean): DrawingTool {
   return {
-    id, name, points: 2, angleLock: true,
+    id,
+    name,
+    points: 2,
+    angleLock: true,
     alertValue: lineAlertValue(left, right),
     defaultStyle: { extendLeft: left, extendRight: right },
     settings: composeSettings([LINE_FIELDS, EXTEND_FIELDS, STATS_FIELD, LINE_TEXT_FIELDS]),
     labelFrame: (pts, drawing) => lineLabelFrame(pts[0], pts[1], drawing),
     draw: (c) => {
-      const [a, b] = extendSegment(
-        c.pts[0], c.pts[1], c.rc.plotWidth * c.rc.dpr,
-        c.style.extendLeft ?? left, c.style.extendRight ?? right,
-      );
+      const [a, b] = extendSegment(c.pts[0], c.pts[1], c.rc.plotWidth * c.rc.dpr, c.style.extendLeft ?? left, c.style.extendRight ?? right);
       applyStroke(c);
       c.ctx.beginPath();
       c.ctx.moveTo(a.x, a.y);
@@ -183,7 +230,10 @@ export const RAY = lineTool('ray', 'Ray', false, true);
 export const EXTENDED_LINE = lineTool('extended-line', 'Extended Line', true, true);
 
 export const ARROW: DrawingTool = {
-  id: 'arrow', name: 'Arrow', points: 2, angleLock: true,
+  id: 'arrow',
+  name: 'Arrow',
+  points: 2,
+  angleLock: true,
   settings: composeSettings([LINE_FIELDS, STATS_FIELD, LINE_TEXT_FIELDS]),
   labelFrame: (pts, drawing) => lineLabelFrame(pts[0], pts[1], drawing),
   draw: (c) => {
@@ -203,7 +253,10 @@ export const ARROW: DrawingTool = {
 } satisfies AnchoredTool<2>;
 
 export const HORIZONTAL_LINE: DrawingTool = {
-  id: 'horizontal-line', name: 'Horizontal Line', points: 1, shortcut: 'Alt+H',
+  id: 'horizontal-line',
+  name: 'Horizontal Line',
+  points: 1,
+  shortcut: 'Alt+H',
   alertValue: horizontalAlertValue(),
   defaultStyle: { showLabels: true },
   settings: composeSettings([LINE_FIELDS, PRICE_TAG_FIELD, PRICE_PLACE_FIELD, FONT_FIELDS]),
@@ -217,12 +270,15 @@ export const HORIZONTAL_LINE: DrawingTool = {
     c.ctx.setLineDash([]);
     if (priceOnLine(c)) label(c, c.formatPrice(c.drawing.points[0].price), 4 * c.rc.dpr, y - 8 * c.rc.dpr);
   },
-  axisAnchors: (d) => ({ prices: d.points.slice(0, 1).map(p => p.price), times: [] }),
+  axisAnchors: (d) => ({ prices: d.points.slice(0, 1).map((p) => p.price), times: [] }),
   distance: (_x, y, h) => distToHorizontal(y, h.pts[0].y),
 } satisfies AnchoredTool<1>;
 
 export const HORIZONTAL_RAY: DrawingTool = {
-  id: 'horizontal-ray', name: 'Horizontal Ray', points: 1, shortcut: 'Alt+J',
+  id: 'horizontal-ray',
+  name: 'Horizontal Ray',
+  points: 1,
+  shortcut: 'Alt+J',
   alertValue: horizontalAlertValue(true),
   defaultStyle: { showLabels: true },
   settings: composeSettings([LINE_FIELDS, PRICE_TAG_FIELD, PRICE_PLACE_FIELD, FONT_FIELDS]),
@@ -236,15 +292,19 @@ export const HORIZONTAL_RAY: DrawingTool = {
     c.ctx.setLineDash([]);
     if (priceOnLine(c)) label(c, c.formatPrice(c.drawing.points[0].price), c.pts[0].x + 4 * c.rc.dpr, y - 8 * c.rc.dpr);
   },
-  axisAnchors: (d) => ({ prices: d.points.slice(0, 1).map(p => p.price), times: [] }),
+  axisAnchors: (d) => ({ prices: d.points.slice(0, 1).map((p) => p.price), times: [] }),
   distance: (x, y, h) => (x < h.pts[0].x ? null : distToHorizontal(y, h.pts[0].y)),
 } satisfies AnchoredTool<1>;
 
 export const VERTICAL_LINE: DrawingTool = {
-  id: 'vertical-line', name: 'Vertical Line', points: 1, shortcut: 'Alt+V', spansPanes: true,
+  id: 'vertical-line',
+  name: 'Vertical Line',
+  points: 1,
+  shortcut: 'Alt+V',
+  spansPanes: true,
   // `style.showTime` is not a declared field: it marks the axis, not the pane, and the schema lists what the pane paints.
   settings: LINE_SETTINGS,
-  axisAnchors: (d) => ({ prices: [], times: d.points.slice(0, 1).map(p => p.time) }),
+  axisAnchors: (d) => ({ prices: [], times: d.points.slice(0, 1).map((p) => p.time) }),
   draw: (c) => {
     const x = Math.round(c.pts[0].x) + 0.5;
     applyStroke(c);
@@ -258,15 +318,20 @@ export const VERTICAL_LINE: DrawingTool = {
 } satisfies AnchoredTool<1>;
 
 export const CROSS_LINE: DrawingTool = {
-  id: 'cross-line', name: 'Cross Line', points: 1, shortcut: 'Alt+C',
+  id: 'cross-line',
+  name: 'Cross Line',
+  points: 1,
+  shortcut: 'Alt+C',
   settings: LINE_SETTINGS,
   draw: (c) => {
     const x = Math.round(c.pts[0].x) + 0.5;
     const y = Math.round(c.pts[0].y) + 0.5;
     applyStroke(c);
     c.ctx.beginPath();
-    c.ctx.moveTo(x, 0); c.ctx.lineTo(x, c.rc.plotHeight * c.rc.dpr);
-    c.ctx.moveTo(0, y); c.ctx.lineTo(c.rc.plotWidth * c.rc.dpr, y);
+    c.ctx.moveTo(x, 0);
+    c.ctx.lineTo(x, c.rc.plotHeight * c.rc.dpr);
+    c.ctx.moveTo(0, y);
+    c.ctx.lineTo(c.rc.plotWidth * c.rc.dpr, y);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
   },
@@ -287,7 +352,10 @@ const SHAPE_SETTINGS: SettingsSchema = composeSettings([LINE_FIELDS, FILL_FIELDS
 const PINNABLE_SHAPE_SETTINGS: SettingsSchema = composeSettings([SHAPE_SETTINGS.fields, SPACE_FIELD]);
 
 export const RECTANGLE: DrawingTool = {
-  id: 'rectangle', name: 'Rectangle', points: 2, viewport: true,
+  id: 'rectangle',
+  name: 'Rectangle',
+  points: 2,
+  viewport: true,
   defaultStyle: { fill: true },
   settings: PINNABLE_SHAPE_SETTINGS,
   draw: (c) => {
@@ -311,13 +379,19 @@ export const RECTANGLE: DrawingTool = {
  * column, b's row and a's column. The order is what `dragBoxHandle` reads.
  */
 function boxHandles(a: ScreenPoint, b: ScreenPoint): DrawingHandle[] {
-  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const mx = (a.x + b.x) / 2,
+    my = (a.y + b.y) / 2;
   const diag = (a.x - b.x) * (a.y - b.y) > 0 ? 'nwse-resize' : 'nesw-resize';
   const anti = diag === 'nwse-resize' ? 'nesw-resize' : 'nwse-resize';
   return [
-    { at: a, cursor: diag }, { at: b, cursor: diag }, { at: { x: a.x, y: b.y }, cursor: anti }, { at: { x: b.x, y: a.y }, cursor: anti },
-    { at: { x: mx, y: a.y }, cursor: 'ns-resize' }, { at: { x: b.x, y: my }, cursor: 'ew-resize' },
-    { at: { x: mx, y: b.y }, cursor: 'ns-resize' }, { at: { x: a.x, y: my }, cursor: 'ew-resize' },
+    { at: a, cursor: diag },
+    { at: b, cursor: diag },
+    { at: { x: a.x, y: b.y }, cursor: anti },
+    { at: { x: b.x, y: a.y }, cursor: anti },
+    { at: { x: mx, y: a.y }, cursor: 'ns-resize' },
+    { at: { x: b.x, y: my }, cursor: 'ew-resize' },
+    { at: { x: mx, y: b.y }, cursor: 'ns-resize' },
+    { at: { x: a.x, y: my }, cursor: 'ew-resize' },
   ];
 }
 
@@ -325,18 +399,34 @@ function boxHandles(a: ScreenPoint, b: ScreenPoint): DrawingHandle[] {
 function dragBoxHandle(index: number, to: DrawingPoint, points: readonly DrawingPoint[]): DrawingPoint[] {
   const [a, b] = points as readonly [DrawingPoint, DrawingPoint]; // a box has its two anchors
   switch (index) {
-    case 2: return [{ ...a, time: to.time }, { ...b, price: to.price }];
-    case 3: return [{ ...a, price: to.price }, { ...b, time: to.time }];
-    case 4: return [{ ...a, price: to.price }, { ...b }];
-    case 5: return [{ ...a }, { ...b, time: to.time }];
-    case 6: return [{ ...a }, { ...b, price: to.price }];
-    case 7: return [{ ...a, time: to.time }, { ...b }];
-    default: return [{ ...a }, { ...b }];
+    case 2:
+      return [
+        { ...a, time: to.time },
+        { ...b, price: to.price },
+      ];
+    case 3:
+      return [
+        { ...a, price: to.price },
+        { ...b, time: to.time },
+      ];
+    case 4:
+      return [{ ...a, price: to.price }, { ...b }];
+    case 5:
+      return [{ ...a }, { ...b, time: to.time }];
+    case 6:
+      return [{ ...a }, { ...b, price: to.price }];
+    case 7:
+      return [{ ...a, time: to.time }, { ...b }];
+    default:
+      return [{ ...a }, { ...b }];
   }
 }
 
 export const ELLIPSE: DrawingTool = {
-  id: 'ellipse', name: 'Ellipse', points: 2, viewport: true,
+  id: 'ellipse',
+  name: 'Ellipse',
+  points: 2,
+  viewport: true,
   defaultStyle: { fill: true },
   settings: PINNABLE_SHAPE_SETTINGS,
   draw: (c) => {
@@ -349,7 +439,10 @@ export const ELLIPSE: DrawingTool = {
       c.ctx.beginPath();
       c.ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
     };
-    withFill(c, () => { path(); c.ctx.fill(); });
+    withFill(c, () => {
+      path();
+      c.ctx.fill();
+    });
     applyStroke(c);
     path();
     c.ctx.stroke();
@@ -372,8 +465,12 @@ export const ELLIPSE: DrawingTool = {
 function channelHandles(a: ScreenPoint, b: ScreenPoint, t: ScreenPoint): DrawingHandle[] {
   const dy = t.y - (a.y + b.y) / 2;
   return [
-    { at: a }, { at: b }, { at: t },
-    { at: { x: a.x, y: a.y + dy } }, { at: { x: b.x, y: b.y + dy } }, { at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, cursor: 'ns-resize' },
+    { at: a },
+    { at: b },
+    { at: t },
+    { at: { x: a.x, y: a.y + dy } },
+    { at: { x: b.x, y: b.y + dy } },
+    { at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, cursor: 'ns-resize' },
   ];
 }
 
@@ -386,26 +483,33 @@ function channelHandles(a: ScreenPoint, b: ScreenPoint, t: ScreenPoint): Drawing
  */
 function dragChannelHandle(index: number, to: DrawingPoint, points: readonly DrawingPoint[]): DrawingPoint[] {
   const [a, b, t] = points as readonly [DrawingPoint, DrawingPoint, DrawingPoint]; // a channel has its three anchors
-  const along = (p: DrawingPoint, q: DrawingPoint, time: number): number => (q.time === p.time ? p.price : p.price + (q.price - p.price) * ((time - p.time) / (q.time - p.time)));
+  const along = (p: DrawingPoint, q: DrawingPoint, time: number): number =>
+    q.time === p.time ? p.price : p.price + (q.price - p.price) * ((time - p.time) / (q.time - p.time));
   const width = t.price - along(a, b, (a.time + b.time) / 2);
   const relanded = (na: DrawingPoint, nb: DrawingPoint): DrawingPoint[] => {
     const mid = (na.time + nb.time) / 2;
     return [na, nb, { ...t, time: mid, price: along(na, nb, mid) + width }];
   };
   switch (index) {
-    case 3: return relanded({ ...a, time: to.time, price: to.price - width }, { ...b });
-    case 4: return relanded({ ...a }, { ...b, time: to.time, price: to.price - width });
+    case 3:
+      return relanded({ ...a, time: to.time, price: to.price - width }, { ...b });
+    case 4:
+      return relanded({ ...a }, { ...b, time: to.time, price: to.price - width });
     case 5: {
       const shift = to.price - along(a, b, (a.time + b.time) / 2);
       return [{ ...a, price: a.price + shift }, { ...b, price: b.price + shift }, { ...t }];
     }
-    default: return [{ ...a }, { ...b }, { ...t }];
+    default:
+      return [{ ...a }, { ...b }, { ...t }];
   }
 }
 
 export const PARALLEL_CHANNEL: DrawingTool = {
-  id: 'parallel-channel', name: 'Parallel Channel', points: 3,
-  alertValue: channelAlertValue('parallel'), alertLevels: channelAlertLevels,
+  id: 'parallel-channel',
+  name: 'Parallel Channel',
+  points: 3,
+  alertValue: channelAlertValue('parallel'),
+  alertLevels: channelAlertLevels,
   defaultStyle: { fill: true },
   settings: composeSettings([LINE_FIELDS, MIDLINE_FIELDS, FILL_FIELDS, SHAPE_TEXT_FIELDS]),
   landAnchor: (index, at, pts) => {
@@ -426,15 +530,19 @@ export const PARALLEL_CHANNEL: DrawingTool = {
     const b2 = { x: b.x, y: b.y + dy };
     withFill(c, () => {
       c.ctx.beginPath();
-      c.ctx.moveTo(a.x, a.y); c.ctx.lineTo(b.x, b.y);
-      c.ctx.lineTo(b2.x, b2.y); c.ctx.lineTo(a2.x, a2.y);
+      c.ctx.moveTo(a.x, a.y);
+      c.ctx.lineTo(b.x, b.y);
+      c.ctx.lineTo(b2.x, b2.y);
+      c.ctx.lineTo(a2.x, a2.y);
       c.ctx.closePath();
       c.ctx.fill();
     });
     applyStroke(c);
     c.ctx.beginPath();
-    c.ctx.moveTo(a.x, a.y); c.ctx.lineTo(b.x, b.y);
-    c.ctx.moveTo(a2.x, a2.y); c.ctx.lineTo(b2.x, b2.y);
+    c.ctx.moveTo(a.x, a.y);
+    c.ctx.lineTo(b.x, b.y);
+    c.ctx.moveTo(a2.x, a2.y);
+    c.ctx.lineTo(b2.x, b2.y);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
     if (c.style.midline === true) {
@@ -442,7 +550,8 @@ export const PARALLEL_CHANNEL: DrawingTool = {
       c.ctx.lineWidth = strokeWidth(c.style.midlineWidth ?? 1, c.rc.dpr);
       c.ctx.setLineDash(dashFor(c.style.midlineStyle ?? 'dashed', c.rc.dpr));
       c.ctx.beginPath();
-      c.ctx.moveTo(a.x, a.y + dy / 2); c.ctx.lineTo(b.x, b.y + dy / 2);
+      c.ctx.moveTo(a.x, a.y + dy / 2);
+      c.ctx.lineTo(b.x, b.y + dy / 2);
       c.ctx.stroke();
       c.ctx.setLineDash([]);
     }
@@ -462,7 +571,9 @@ export const PARALLEL_CHANNEL: DrawingTool = {
  * The arrow is what separates it from `polyline`: a path points somewhere.
  */
 export const PATH: DrawingTool = {
-  id: 'path', name: 'Path', points: 0,
+  id: 'path',
+  name: 'Path',
+  points: 0,
   settings: LINE_SETTINGS,
   draw: (c) => {
     if (c.pts.length < 2) return;
@@ -483,7 +594,10 @@ export const PATH: DrawingTool = {
  * the ink stays a curve after the thinning that keeps a stroke small.
  */
 export const BRUSH: DrawingTool = {
-  id: 'brush', name: 'Brush', points: 0, freehand: true,
+  id: 'brush',
+  name: 'Brush',
+  points: 0,
+  freehand: true,
   defaultStyle: { lineWidth: 2 },
   settings: composeSettings([LINE_FIELDS, PRESSURE_FIELD]),
   draw: (c) => {
@@ -502,7 +616,9 @@ export const BRUSH: DrawingTool = {
  * cannot follow a trend channel; this can.
  */
 export const ROTATED_RECTANGLE: DrawingTool = {
-  id: 'rotated-rectangle', name: 'Rotated Rectangle', points: 3,
+  id: 'rotated-rectangle',
+  name: 'Rotated Rectangle',
+  points: 3,
   defaultStyle: { fill: true, fillOpacity: 0.12 },
   settings: SHAPE_SETTINGS,
   draw: (c) => {
@@ -542,11 +658,7 @@ function rotatedCorners(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint): [Screen
   const nx = -dy / len;
   const ny = dx / len;
   const depth = (c.x - b.x) * nx + (c.y - b.y) * ny;
-  return [
-    a, b,
-    { x: b.x + nx * depth, y: b.y + ny * depth },
-    { x: a.x + nx * depth, y: a.y + ny * depth },
-  ];
+  return [a, b, { x: b.x + nx * depth, y: b.y + ny * depth }, { x: a.x + nx * depth, y: a.y + ny * depth }];
 }
 
 /**
@@ -555,7 +667,9 @@ function rotatedCorners(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint): [Screen
  * back, which is the shape a rounded top-then-bottom actually needs.
  */
 export const DOUBLE_CURVE: DrawingTool = {
-  id: 'double-curve', name: 'Double Curve', points: 3,
+  id: 'double-curve',
+  name: 'Double Curve',
+  points: 3,
   settings: LINE_SETTINGS,
   draw: (c) => {
     if (c.pts.length < 3) return;
@@ -604,7 +718,9 @@ const CYCLE_REPEATS = 12;
  * for reading a rhythm forward off a measured swing.
  */
 export const CYCLIC_LINES: DrawingTool = {
-  id: 'cyclic-lines', name: 'Cyclic Lines', points: 2,
+  id: 'cyclic-lines',
+  name: 'Cyclic Lines',
+  points: 2,
   defaultStyle: { lineStyle: 'dashed' },
   settings: LINE_SETTINGS,
   draw: (c) => {
@@ -617,7 +733,7 @@ export const CYCLIC_LINES: DrawingTool = {
     c.ctx.beginPath();
     for (let i = 0; i <= CYCLE_REPEATS; i++) {
       const x = Math.round(a.x + step * i) + 0.5;
-      if (x < 0 || x > w) continue;   // off-plot repeats cost nothing to skip
+      if (x < 0 || x > w) continue; // off-plot repeats cost nothing to skip
       c.ctx.moveTo(x, 0);
       c.ctx.lineTo(x, h);
     }
@@ -640,7 +756,9 @@ export const CYCLIC_LINES: DrawingTool = {
  * classic cycle-projection overlay.
  */
 export const TIME_CYCLES: DrawingTool = {
-  id: 'time-cycles', name: 'Time Cycles', points: 2,
+  id: 'time-cycles',
+  name: 'Time Cycles',
+  points: 2,
   settings: LINE_SETTINGS,
   draw: (c) => {
     const [a, b] = c.pts;
@@ -653,7 +771,7 @@ export const TIME_CYCLES: DrawingTool = {
       const cx = a.x + step * i + step / 2;
       if (cx + r < 0 || cx - r > c.rc.plotWidth * c.rc.dpr) continue;
       c.ctx.moveTo(cx + r, a.y);
-      c.ctx.arc(cx, a.y, r, 0, Math.PI, true);   // upper half only
+      c.ctx.arc(cx, a.y, r, 0, Math.PI, true); // upper half only
     }
     c.ctx.stroke();
     c.ctx.setLineDash([]);
@@ -679,7 +797,9 @@ export const TIME_CYCLES: DrawingTool = {
  * period, the vertical offset its amplitude.
  */
 export const SINE_LINE: DrawingTool = {
-  id: 'sine-line', name: 'Sine Line', points: 2,
+  id: 'sine-line',
+  name: 'Sine Line',
+  points: 2,
   settings: LINE_SETTINGS,
   draw: (c) => {
     const pts = sinePoints(c.pts[0], c.pts[1]);
@@ -719,7 +839,9 @@ function sinePoints(a: ScreenPoint, b: ScreenPoint): ScreenPoint[] | null {
  * scales would otherwise produce.
  */
 export const CIRCLE: DrawingTool = {
-  id: 'circle', name: 'Circle', points: 2,
+  id: 'circle',
+  name: 'Circle',
+  points: 2,
   defaultStyle: { fill: true },
   settings: SHAPE_SETTINGS,
   draw: (c) => {
@@ -743,7 +865,9 @@ export const CIRCLE: DrawingTool = {
 } satisfies AnchoredTool<2>;
 
 export const TRIANGLE: DrawingTool = {
-  id: 'triangle', name: 'Triangle', points: 3,
+  id: 'triangle',
+  name: 'Triangle',
+  points: 3,
   defaultStyle: { fill: true },
   settings: SHAPE_SETTINGS,
   draw: (c) => {
@@ -763,7 +887,9 @@ export const TRIANGLE: DrawingTool = {
 
 /** Free-form polyline: click each vertex, double-click to finish. */
 export const POLYLINE: DrawingTool = {
-  id: 'polyline', name: 'Polyline', points: 0,
+  id: 'polyline',
+  name: 'Polyline',
+  points: 0,
   defaultStyle: { fill: false },
   settings: composeSettings([LINE_FIELDS, FILL_FIELDS]),
   draw: (c) => {
@@ -771,7 +897,10 @@ export const POLYLINE: DrawingTool = {
     c.ctx.beginPath();
     c.ctx.moveTo(c.pts[0].x, c.pts[0].y);
     for (let i = 1; i < c.pts.length; i++) c.ctx.lineTo(c.pts[i]!.x, c.pts[i]!.y); // i is in range
-    if (c.style.fill === true) { c.ctx.closePath(); withFill(c, () => c.ctx.fill()); }
+    if (c.style.fill === true) {
+      c.ctx.closePath();
+      withFill(c, () => c.ctx.fill());
+    }
     applyStroke(c);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
@@ -794,7 +923,9 @@ function quadPoints(a: ScreenPoint, m: ScreenPoint, b: ScreenPoint): ScreenPoint
 
 /** Arc through three anchors: the middle one is on the curve, not a handle. */
 export const ARC: DrawingTool = {
-  id: 'arc', name: 'Arc', points: 3,
+  id: 'arc',
+  name: 'Arc',
+  points: 3,
   settings: LINE_SETTINGS,
   draw: (c) => {
     const [a, m, b] = c.pts;
@@ -812,7 +943,9 @@ export const ARC: DrawingTool = {
 
 /** Quadratic curve: the middle anchor is a control handle, off the curve. */
 export const CURVE: DrawingTool = {
-  id: 'curve', name: 'Curve', points: 3,
+  id: 'curve',
+  name: 'Curve',
+  points: 3,
   settings: LINE_SETTINGS,
   draw: (c) => {
     const [a, m, b] = c.pts;
@@ -839,7 +972,10 @@ export const CURVE: DrawingTool = {
 
 /** Highlighter: the brush with a fat, translucent stroke. */
 export const HIGHLIGHTER: DrawingTool = {
-  id: 'highlighter', name: 'Highlighter', points: 0, freehand: true,
+  id: 'highlighter',
+  name: 'Highlighter',
+  points: 0,
+  freehand: true,
   defaultStyle: { lineWidth: 12, fillOpacity: 0.28 },
   settings: composeSettings([COLOR_FIELD, LINE_WIDTH_FIELD, OPACITY_FIELD, PRESSURE_FIELD]),
   draw: (c) => {
@@ -854,24 +990,62 @@ export const HIGHLIGHTER: DrawingTool = {
 } satisfies AnchoredTool<0>;
 
 export const BUILTIN_DRAWING_TOOLS: readonly DrawingTool[] = [
-  TREND_LINE, RAY, EXTENDED_LINE, ARROW,
-  HORIZONTAL_LINE, HORIZONTAL_RAY, VERTICAL_LINE, CROSS_LINE,
-  RECTANGLE, ELLIPSE, PARALLEL_CHANNEL,
-  FIB_RETRACEMENT, FIB_EXTENSION,
-  LONG_POSITION, SHORT_POSITION, FORECAST,
-  MEASURE, PRICE_RANGE, DATE_RANGE,
-  CIRCLE, TRIANGLE, POLYLINE, ARC, CURVE,
-  ROTATED_RECTANGLE, DOUBLE_CURVE,
-  ARROW_UP, ARROW_DOWN, HIGHLIGHTER, BRUSH,
-  FIB_CHANNEL, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, GANN_BOX,
-  CYCLIC_LINES, TIME_CYCLES, SINE_LINE,
-  TEXT, PATH, PRICE_LABEL, CALLOUT, FLAG_MARK,
-  NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE, TABLE,
-  ARROW_LEFT, ARROW_RIGHT,
+  TREND_LINE,
+  RAY,
+  EXTENDED_LINE,
+  ARROW,
+  HORIZONTAL_LINE,
+  HORIZONTAL_RAY,
+  VERTICAL_LINE,
+  CROSS_LINE,
+  RECTANGLE,
+  ELLIPSE,
+  PARALLEL_CHANNEL,
+  FIB_RETRACEMENT,
+  FIB_EXTENSION,
+  LONG_POSITION,
+  SHORT_POSITION,
+  FORECAST,
+  MEASURE,
+  PRICE_RANGE,
+  DATE_RANGE,
+  CIRCLE,
+  TRIANGLE,
+  POLYLINE,
+  ARC,
+  CURVE,
+  ROTATED_RECTANGLE,
+  DOUBLE_CURVE,
+  ARROW_UP,
+  ARROW_DOWN,
+  HIGHLIGHTER,
+  BRUSH,
+  FIB_CHANNEL,
+  FIB_TIME_ZONE,
+  FIB_FAN,
+  GANN_FAN,
+  GANN_BOX,
+  CYCLIC_LINES,
+  TIME_CYCLES,
+  SINE_LINE,
+  TEXT,
+  PATH,
+  PRICE_LABEL,
+  CALLOUT,
+  FLAG_MARK,
+  NOTE,
+  BALLOON,
+  COMMENT,
+  SIGNPOST,
+  PRICE_NOTE,
+  TABLE,
+  ARROW_LEFT,
+  ARROW_RIGHT,
   ...ADVANCED_LINE_TOOLS,
   ...ADVANCED_GEOMETRY_TOOLS,
   ...PATTERN_DRAWING_TOOLS,
-  ANCHORED_VWAP, FIXED_RANGE_VOLUME_PROFILE,
+  ANCHORED_VWAP,
+  FIXED_RANGE_VOLUME_PROFILE,
   ...EXTRA_DRAWING_TOOLS,
 ];
 

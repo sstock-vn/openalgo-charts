@@ -92,7 +92,7 @@ That promise is enforced, not stated:
 - **The tier ACL** (`eslint.config.js`). Nothing under `src/` except `src/widget/` may
   import the widget, and the widget may reach the engine and the draw tier only through
   their package specifiers, so it can never be inlined into another bundle.
-- **`npm run shake`** bundles an entry that imports only `createChart` and asserts the
+- **`bun run shake`** bundles an entry that imports only `createChart` and asserts the
   widget's CSS scope (`oac-widget`) is absent from the result, on every build.
 - **The size budgets** (`.size-limit.json`). The base engine row did not move when the
   widget arrived; the widget has its own row, and a `Widget terminal` row measures what
@@ -997,7 +997,7 @@ exact version, never a range or no version at all (see
 ## Size
 
 Budgets from `.size-limit.json` and measurements from the 2.7.5 build, decimal
-Brotli kB, enforced by `npm run size`:
+Brotli kB, enforced by `bun run size`:
 
 | Row | Files | Budget | Measured |
 |---|---|--:|--:|

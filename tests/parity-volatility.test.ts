@@ -62,7 +62,11 @@ describe('Chaikin Volatility', () => {
     // A simple 3-bar average of the same ranges gives 4, 6, 8, 10 as well on
     // this arithmetic ramp, so the ramp alone cannot tell the two apart. One
     // step change does: ranges 1, 1, 1, 7 leave the SMA at 3 and the EMA at 4.
-    const out = CHAIKIN_VOLATILITY.calc(rangeBars([1, 1, 1, 7, 1, 1]), settingsOf(CHAIKIN_VOLATILITY, { periods: 3, rocLookback: 1 }), {}).chaikinVolatility;
+    const out = CHAIKIN_VOLATILITY.calc(
+      rangeBars([1, 1, 1, 7, 1, 1]),
+      settingsOf(CHAIKIN_VOLATILITY, { periods: 3, rocLookback: 1 }),
+      {},
+    ).chaikinVolatility;
     // ema = [-, -, 1, 4, 2.5, 1.75]; sma would be [-, -, 1, 3, 3, 3].
     expect(out[3]).toBeCloseTo((100 * (4 - 1)) / 1, 12); // 300, not the 200 an SMA gives
   });
@@ -70,7 +74,11 @@ describe('Chaikin Volatility', () => {
   it('starts at (periods - 1) + rocLookback and nowhere earlier', () => {
     const out = CHAIKIN_VOLATILITY.calc(rangeBars(ranges), s, {}).chaikinVolatility;
     expect(firstNonNull(out)).toBe(4);
-    const dflt = CHAIKIN_VOLATILITY.calc(rangeBars(Array.from({ length: 40 }, (_, i) => 1 + i)), settingsOf(CHAIKIN_VOLATILITY), {}).chaikinVolatility;
+    const dflt = CHAIKIN_VOLATILITY.calc(
+      rangeBars(Array.from({ length: 40 }, (_, i) => 1 + i)),
+      settingsOf(CHAIKIN_VOLATILITY),
+      {},
+    ).chaikinVolatility;
     expect(firstNonNull(dflt)).toBe(19); // (10 - 1) + 10 at the shipped defaults
   });
 
@@ -250,11 +258,7 @@ describe('BBTrend and Average Daily Range', () => {
     // short set is basis 3.5 with deviation 0.5, so 3 and 4; the long set is
     // basis 2.5 with deviation sqrt(5)/2. The lower gap is 0.5 + sqrt(5)/2 and
     // the upper gap is 1.5 - sqrt(5)/2, so their difference is sqrt(5) - 1.
-    const out = BB_TREND.calc(
-      closeBars([1, 2, 3, 4, 5]),
-      settingsOf(BB_TREND, { shortLength: 2, longLength: 4, stdDevMult: 1 }),
-      {},
-    ).bbtrend;
+    const out = BB_TREND.calc(closeBars([1, 2, 3, 4, 5]), settingsOf(BB_TREND, { shortLength: 2, longLength: 4, stdDevMult: 1 }), {}).bbtrend;
     expect(out[3]).toBeCloseTo(((Math.sqrt(5) - 1) / 3.5) * 100, 11);
   });
 
@@ -264,11 +268,7 @@ describe('BBTrend and Average Daily Range', () => {
     // taking them as distances gives the correct sign: the lower gap is
     // 1.5 - sqrt(5)/2 and the upper is 0.5 + sqrt(5)/2, so the reading is
     // (1 - sqrt(5)) / 2.5. Dropping the distances flips the sign outright.
-    const out = BB_TREND.calc(
-      closeBars([5, 4, 3, 2, 1]),
-      settingsOf(BB_TREND, { shortLength: 2, longLength: 4, stdDevMult: 1 }),
-      {},
-    ).bbtrend;
+    const out = BB_TREND.calc(closeBars([5, 4, 3, 2, 1]), settingsOf(BB_TREND, { shortLength: 2, longLength: 4, stdDevMult: 1 }), {}).bbtrend;
     expect(out[3]).toBeCloseTo(((1 - Math.sqrt(5)) / 2.5) * 100, 11);
   });
 

@@ -76,12 +76,17 @@ function wrapLines(measure: (s: string) => number, t: TextLike, value: string, m
   const out: string[] = [];
   for (const para of paragraphs) {
     const words = para.split(/\s+/).filter((w) => w !== '');
-    if (words.length === 0) { out.push(''); continue; }
+    if (words.length === 0) {
+      out.push('');
+      continue;
+    }
     let line = words[0]!; // not empty, checked above; i below stays inside words
     for (let i = 1; i < words.length; i++) {
       const next = `${line} ${words[i]}`;
-      if (measure(next) > maxWidth) { out.push(line); line = words[i]!; }
-      else line = next;
+      if (measure(next) > maxWidth) {
+        out.push(line);
+        line = words[i]!;
+      } else line = next;
     }
     out.push(line);
   }
@@ -97,7 +102,9 @@ function measurer(doc: Document, font: string, size: number): (s: string) => num
   try {
     const canvas = doc.createElement('canvas');
     ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
-  } catch { ctx = null; }
+  } catch {
+    ctx = null;
+  }
   if (ctx !== null && typeof ctx.measureText === 'function') {
     ctx.font = font;
     const c = ctx;
@@ -129,7 +136,10 @@ interface TextFrame {
  * time and a price the chart could map.
  */
 export function textFrame(
-  chart: Pick<Chart, 'timeToCoordinate' | 'priceToCoordinate'>, d: Drawing, measure: (s: string) => number, fallback = 'Text',
+  chart: Pick<Chart, 'timeToCoordinate' | 'priceToCoordinate'>,
+  d: Drawing,
+  measure: (s: string) => number,
+  fallback = 'Text',
   at?: { x: number; y: number } | null,
 ): TextFrame | null {
   const p = d.points[0];
@@ -156,7 +166,11 @@ export function textFrame(
  * the box's own pad, sized for the placeholder while the label is empty.
  */
 function labelBox(
-  pts: readonly ScreenPoint[] | null, d: Drawing, frameOf: DrawingTool['labelFrame'], value: string | undefined, placeholder?: string,
+  pts: readonly ScreenPoint[] | null,
+  d: Drawing,
+  frameOf: DrawingTool['labelFrame'],
+  value: string | undefined,
+  placeholder?: string,
 ): { x: number; y: number; width: number; height: number; lineHeight: number; angle: number } | null {
   if (pts === null || frameOf === undefined) return null;
   const shown = value === undefined || value === '' ? placeholder || ' ' : value;
@@ -175,14 +189,24 @@ function labelBox(
  */
 export function readEditable(node: Node): string {
   let out = '';
-  let lastBr = false, lastText = false;
+  let lastBr = false,
+    lastText = false;
   const walk = (n: Node): void => {
     for (const c of Array.from(n.childNodes ?? [])) {
-      if (c.nodeType === 3) { out += c.nodeValue ?? ''; lastBr = false; lastText = true; continue; }
+      if (c.nodeType === 3) {
+        out += c.nodeValue ?? '';
+        lastBr = false;
+        lastText = true;
+        continue;
+      }
       if (c.nodeType !== 1) continue;
       const tag = String(c.nodeName).toUpperCase();
       lastText = false;
-      if (tag === 'BR') { out += '\n'; lastBr = true; continue; }
+      if (tag === 'BR') {
+        out += '\n';
+        lastBr = true;
+        continue;
+      }
       if ((tag === 'DIV' || tag === 'P') && out !== '' && !out.endsWith('\n')) out += '\n';
       lastBr = false;
       walk(c);
@@ -229,15 +253,20 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   // A box whose commit the controller would refuse is not offered.
   if (d.policy?.editable === false) return declined(ctx, widgetText(ctx, 'read-only'), opts.onDone);
   const tool = drawingToolOf(d.tool);
-  const fallback = opts.startEmpty === true && opts.placeholder ? opts.placeholder
-    : tool?.defaultText?.value !== undefined && tool.defaultText.value !== '' ? tool.defaultText.value : widgetText(ctx, 'Text');
+  const fallback =
+    opts.startEmpty === true && opts.placeholder
+      ? opts.placeholder
+      : tool?.defaultText?.value !== undefined && tool.defaultText.value !== ''
+        ? tool.defaultText.value
+        : widgetText(ctx, 'Text');
   const t: TextLike = d.text ?? { value: '' };
   const size = t.fontSize ?? TEXT_SIZE;
   const font = fontOf(t, size);
   const measure = measurer(doc, font, size);
   // A pinned note has no time and price to map; the controller knows where it is.
-  const frame = label ? labelBox(draw.screenPoints(d.id), d, labelFrame, opts.startEmpty === true ? '' : t.value, opts.placeholder)
-    : textFrame(chart, d, measure, fallback, d.space === 'viewport' ? draw.screenPoints(d.id)?.[0] ?? null : undefined);
+  const frame = label
+    ? labelBox(draw.screenPoints(d.id), d, labelFrame, opts.startEmpty === true ? '' : t.value, opts.placeholder)
+    : textFrame(chart, d, measure, fallback, d.space === 'viewport' ? (draw.screenPoints(d.id)?.[0] ?? null) : undefined);
   const container = chartContainer(chart);
   if (frame === null || container === null) return declined(ctx, widgetText(ctx, 'That text is off the chart'), opts.onDone);
 
@@ -299,18 +328,32 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
     settle(changed);
   };
   // A fresh drawing has no text of the user's to go back to.
-  const cancel = (): void => { if (opts.startEmpty === true) { box.textContent = ''; commit(); } else settle(false); };
+  const cancel = (): void => {
+    if (opts.startEmpty === true) {
+      box.textContent = '';
+      commit();
+    } else settle(false);
+  };
 
   // The chart's pointer capture and the widget's chords both live outside
   // this box; nothing that happens inside it is theirs.
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'click', 'dblclick', 'contextmenu', 'keyup', 'keypress']) {
-    box.addEventListener(ev, (e) => { e.stopPropagation(); });
+    box.addEventListener(ev, (e) => {
+      e.stopPropagation();
+    });
   }
   box.addEventListener('keydown', (e) => {
     const k = (e as KeyboardEvent).key;
     if (k !== 'Tab') e.stopPropagation();
-    if (k === 'Escape') { e.preventDefault(); cancel(); return; }
-    if (k === 'Enter' && ((e as KeyboardEvent).ctrlKey || (e as KeyboardEvent).metaKey)) { e.preventDefault(); commit(); }
+    if (k === 'Escape') {
+      e.preventDefault();
+      cancel();
+      return;
+    }
+    if (k === 'Enter' && ((e as KeyboardEvent).ctrlKey || (e as KeyboardEvent).metaKey)) {
+      e.preventDefault();
+      commit();
+    }
   });
   box.addEventListener('blur', () => commit());
   if (wrapping) {
@@ -327,7 +370,12 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
   // Not dismissed by an outside press: the press blurs the box, and blur is
   // the commit. Nor by the stack's Escape: closing the panel first would blur
   // the box, which commits; the box's own Escape cancels, then closes it.
-  const handle = openPanel(ctx, box, { placement: 'below', modal: false, dismissOnOutside: false, dismissOnEscape: false, initialFocus: box }, cancel);
+  const handle = openPanel(
+    ctx,
+    box,
+    { placement: 'below', modal: false, dismissOnOutside: false, dismissOnEscape: false, initialFocus: box },
+    cancel,
+  );
 
   // Caret at the end: a click on the text is how the edit began, and the
   // usual next keystroke continues it.
@@ -341,7 +389,9 @@ export function mountTextEditor(ctx: WidgetContext, _anchor?: HTMLElement, opts:
       selection?.removeAllRanges();
       selection?.addRange(range);
     }
-  } catch { /* a selection is a convenience, not the edit */ }
+  } catch {
+    /* a selection is a convenience, not the edit */
+  }
 
   return { el: box, isOpen: handle.isOpen, close: () => commit(), commit, cancel };
 }

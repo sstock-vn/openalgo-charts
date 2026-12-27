@@ -10,20 +10,30 @@ import { TimeScale } from '../src/scale/time-scale';
 import { darkTheme } from '../src/theme';
 
 const cleanup: (() => void)[] = [];
-afterEach(() => { for (const destroy of cleanup.splice(0).reverse()) destroy(); });
+afterEach(() => {
+  for (const destroy of cleanup.splice(0).reverse()) destroy();
+});
 const bar = (time: number, close: number): Bar => ({ time, open: close, high: close + 1, low: close - 1, close });
 const point = (time: number, price: number) => ({ time, price });
 
 function setup(times = [60, 120, 180, 240, 300]) {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   cleanup.push(() => chart.destroy());
   chart.applySize(800, 600);
   const series = chart.addSeries('candlestick');
-  series.setData(times.map(time => bar(time, 100)));
+  series.setData(times.map((time) => bar(time, 100)));
   const draw = new DrawingController(chart);
   cleanup.push(() => draw.destroy());
   return { chart, series, draw };
@@ -122,8 +132,11 @@ describe('drawing alert values', () => {
 
   it('uses screen-edge extension for reversed advanced channel anchors', () => {
     const { draw } = setup();
-    const drawing = add(draw, { tool: 'disjoint-channel', style: { extendLeft: true },
-      points: [point(240, 120), point(120, 100), point(240, 100), point(120, 90)] });
+    const drawing = add(draw, {
+      tool: 'disjoint-channel',
+      style: { extendLeft: true },
+      points: [point(240, 120), point(120, 100), point(240, 100), point(120, 90)],
+    });
     const value = draw.valueAt(drawing.id, 180)!;
     expect(value.price).toBeCloseTo(95);
     expect(value.upperPrice).toBeCloseTo(110);
@@ -137,7 +150,16 @@ describe('drawing alert values', () => {
     ['fib-extension-two-point', [point(120, 100), point(240, 200)], 150],
   ] as const)('requires a specific active rung for %s', (tool, points, value) => {
     const { draw, chart } = setup();
-    const drawing = add(draw, { tool, points: [...points], style: { levels: [{ ratio: 0.5, label: 'Half' }, { ratio: 0.8, enabled: false }] } });
+    const drawing = add(draw, {
+      tool,
+      points: [...points],
+      style: {
+        levels: [
+          { ratio: 0.5, label: 'Half' },
+          { ratio: 0.8, enabled: false },
+        ],
+      },
+    });
     expect(draw.valueAt(drawing.id, 180)).toBeUndefined();
     expect(draw.alertInfo(drawing.id).levels).toEqual([{ id: 'ratio:0.5', title: 'Half' }]);
     expect(draw.valueAt(drawing.id, 180, 'ratio:0.5')?.price).toBe(value);
@@ -150,8 +172,11 @@ describe('drawing alert values', () => {
 
   it('uses the actual shifted anchors of each fib channel rung', () => {
     const { draw } = setup();
-    const drawing = add(draw, { tool: 'fib-channel', points: [point(120, 100), point(240, 120), point(300, 160)],
-      style: { levels: [{ ratio: 0.5 }] } });
+    const drawing = add(draw, {
+      tool: 'fib-channel',
+      points: [point(120, 100), point(240, 120), point(300, 160)],
+      style: { levels: [{ ratio: 0.5 }] },
+    });
     expect(draw.valueAt(drawing.id, 120, 'ratio:0.5')).toBeUndefined();
     expect(draw.valueAt(drawing.id, 180, 'ratio:0.5')?.price).toBeCloseTo(125);
   });
@@ -172,7 +197,7 @@ function alertSetup(times?: number[], options: AlertControllerOptions = {}) {
   const alerts = new AlertController(rig.chart, { drawings: rig.draw, ...options });
   cleanup.push(() => alerts.destroy());
   const fired: AlertTriggeredPayload[] = [];
-  rig.chart.on('alert:triggered', event => fired.push(event as AlertTriggeredPayload));
+  rig.chart.on('alert:triggered', (event) => fired.push(event as AlertTriggeredPayload));
   return { ...rig, alerts, fired };
 }
 
@@ -185,7 +210,7 @@ describe('drawing alert evaluation and lifecycle', () => {
     series.update({ ...bar(120, 100), high: 104 });
     expect(fired).toEqual([]);
     series.update({ ...bar(120, 100), high: 106 });
-    expect(fired.map(event => event.price)).toEqual([105]);
+    expect(fired.map((event) => event.price)).toEqual([105]);
   });
 
   it('compares each closed bar with the line value at that bar, rather than one fixed threshold', () => {
@@ -205,8 +230,8 @@ describe('drawing alert evaluation and lifecycle', () => {
     series.update({ ...bar(120, 100), high: 106 });
     series.update(bar(120, 100));
     series.update(bar(180, 100));
-    expect(fired.map(event => event.alertId)).toEqual([touch.id]);
-    expect(alerts.list().find(item => item.id === close.id)?.state).toBe('armed');
+    expect(fired.map((event) => event.alertId)).toEqual([touch.id]);
+    expect(alerts.list().find((item) => item.id === close.id)?.state).toBe('armed');
   });
 
   it('evaluates entering and leaving a channel band with moving boundaries', () => {
@@ -215,16 +240,16 @@ describe('drawing alert evaluation and lifecycle', () => {
     alerts.add({ source: { kind: 'drawing', drawingId: drawing.id, level: 'band' }, condition: 'enteringRange' });
     series.update(bar(120, 110));
     series.update(bar(180, 120));
-    expect(fired.map(event => event.time)).toEqual([120]);
+    expect(fired.map((event) => event.time)).toEqual([120]);
     alerts.add({ source: { kind: 'drawing', drawingId: drawing.id, level: 'band' }, condition: 'leavingRange' });
     series.update(bar(240, 120));
-    expect(fired.map(event => event.time)).toEqual([120, 180]);
+    expect(fired.map((event) => event.time)).toEqual([120, 180]);
   });
 
-  it.each(['remove', 'undo', 'replace'] as const)('removes anchored alerts when drawings disappear through %s', method => {
+  it.each(['remove', 'undo', 'replace'] as const)('removes anchored alerts when drawings disappear through %s', (method) => {
     const { chart, draw, alerts } = alertSetup();
     const removed: unknown[] = [];
-    chart.on('alert:removed', value => removed.push(value));
+    chart.on('alert:removed', (value) => removed.push(value));
     const drawing = add(draw, { tool: 'horizontal-line', points: [point(120, 105)] });
     const alert = alerts.add({ source: { kind: 'drawing', drawingId: drawing.id } });
     if (method === 'remove') draw.remove(drawing.id);
@@ -233,13 +258,16 @@ describe('drawing alert evaluation and lifecycle', () => {
     expect(alerts.list()).toEqual([]);
     expect(removed).toHaveLength(1);
     expect(removed[0]).toMatchObject({ alert: { id: alert.id }, reason: 'drawing-removed' });
-    if (method === 'undo') { draw.redo(); expect(alerts.list()).toEqual([]); }
+    if (method === 'undo') {
+      draw.redo();
+      expect(alerts.list()).toEqual([]);
+    }
   });
 
   it('keeps a drawing alert while its instrument, and so its drawing, is off the chart', () => {
     const { chart, draw, alerts, series, fired } = alertSetup([60, 120]);
     const removed: unknown[] = [];
-    chart.on('alert:removed', value => removed.push(value));
+    chart.on('alert:removed', (value) => removed.push(value));
     chart.setDataContext({ symbol: 'AAA', exchange: 'NSE', interval: '1m' });
     const drawing = add(draw, { tool: 'horizontal-line', points: [point(120, 105)] });
     const alert = alerts.add({ source: { kind: 'drawing', drawingId: drawing.id }, condition: 'crossingUp', policy: 'onTouch' });
@@ -253,40 +281,58 @@ describe('drawing alert evaluation and lifecycle', () => {
     expect(alerts.availability(alert.id)).toMatchObject({ available: false, reason: 'Instrument context differs' });
     // Restored while another instrument is on the chart, it is kept too.
     alerts.fromJSON(alerts.toJSON());
-    expect(alerts.list().map(item => item.id)).toEqual([alert.id]);
+    expect(alerts.list().map((item) => item.id)).toEqual([alert.id]);
     chart.setDataContext({ symbol: 'AAA', exchange: 'NSE', interval: '1m' });
     draw.fromJSON(saved);
     series.setData([bar(60, 100), bar(120, 100)]);
     series.update({ ...bar(120, 100), high: 106 });
-    expect(fired.map(event => event.alertId)).toEqual([alert.id]);
+    expect(fired.map((event) => event.alertId)).toEqual([alert.id]);
     // On its own instrument a missing drawing still takes the alert with it.
     draw.remove(drawing.id);
     expect(removed).toHaveLength(1);
   });
 
   it('does not compare a non-price drawing against the primary price', () => {
-    registerIndicator({ id: 'drawing-alert-reading', name: 'Reading', placement: 'pane', inputs: [],
-      plots: [{ key: 'v', title: 'Value', type: 'line' }], calc: bars => ({ v: bars.map(item => item.volume ?? null) }) });
+    registerIndicator({
+      id: 'drawing-alert-reading',
+      name: 'Reading',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', title: 'Value', type: 'line' }],
+      calc: (bars) => ({ v: bars.map((item) => item.volume ?? null) }),
+    });
     const { chart, draw, series, alerts, fired } = alertSetup([60, 120]);
-    series.setData([{ ...bar(60, 100), volume: 20 }, { ...bar(120, 100), volume: 20 }]);
+    series.setData([
+      { ...bar(60, 100), volume: 20 },
+      { ...bar(120, 100), volume: 20 },
+    ]);
     const study = chart.addIndicator('drawing-alert-reading');
     const drawing = add(draw, { tool: 'horizontal-line', points: [point(120, 25)], paneIndex: study.paneIndex });
     const missing = alerts.add({ source: { kind: 'drawing', drawingId: drawing.id }, policy: 'onTouch', condition: 'greaterThan' });
     expect(alerts.availability(missing.id)).toMatchObject({ available: false, reason: expect.stringMatching(/input|plot/i) });
-    const alert = alerts.add({ source: { kind: 'drawing', drawingId: drawing.id, input: { instanceId: study.id, plotKey: 'v' } },
-      policy: 'onTouch', condition: 'crossingUp' });
+    const alert = alerts.add({
+      source: { kind: 'drawing', drawingId: drawing.id, input: { instanceId: study.id, plotKey: 'v' } },
+      policy: 'onTouch',
+      condition: 'crossingUp',
+    });
     series.update({ ...bar(120, 200), volume: 20 });
     expect(fired).toEqual([]);
     series.update({ ...bar(120, 200), volume: 30 });
-    expect(fired.map(event => event.alertId)).toEqual([alert.id]);
+    expect(fired.map((event) => event.alertId)).toEqual([alert.id]);
     expect(fired[0].price).toBe(30);
   });
 
   it('keeps reading and firing a drawing on a pane folded to a strip', () => {
-    registerIndicator({ id: 'drawing-alert-strip', name: 'Strip reading', placement: 'pane', inputs: [],
-      plots: [{ key: 'v', title: 'Value', type: 'line' }], calc: bars => ({ v: bars.map(item => item.volume ?? null) }) });
+    registerIndicator({
+      id: 'drawing-alert-strip',
+      name: 'Strip reading',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', title: 'Value', type: 'line' }],
+      calc: (bars) => ({ v: bars.map((item) => item.volume ?? null) }),
+    });
     const { chart, draw, series, alerts, fired } = alertSetup([60, 120, 180]);
-    series.setData([60, 120, 180].map(time => ({ ...bar(time, 100), volume: 20 })));
+    series.setData([60, 120, 180].map((time) => ({ ...bar(time, 100), volume: 20 })));
     const study = chart.addIndicator('drawing-alert-strip');
     const pane = study.paneIndex;
     const trend = add(draw, { tool: 'trend-line', points: [point(60, 10), point(180, 40)], paneIndex: pane });
@@ -301,10 +347,13 @@ describe('drawing alert evaluation and lifecycle', () => {
     expect(draw.valueAt(trend.id, 120)?.price).toBeCloseTo(open!, 6);
 
     const level = add(draw, { tool: 'horizontal-line', points: [point(120, 25)], paneIndex: pane });
-    const alert = alerts.add({ source: { kind: 'drawing', drawingId: level.id, input: { instanceId: study.id, plotKey: 'v' } },
-      policy: 'onTouch', condition: 'crossingUp' });
+    const alert = alerts.add({
+      source: { kind: 'drawing', drawingId: level.id, input: { instanceId: study.id, plotKey: 'v' } },
+      policy: 'onTouch',
+      condition: 'crossingUp',
+    });
     series.update({ ...bar(180, 100), volume: 30 });
-    expect(fired.map(event => event.alertId)).toEqual([alert.id]);
+    expect(fired.map((event) => event.alertId)).toEqual([alert.id]);
     expect(chart.paneCollapsed(pane)).toBe(true);
   });
 
@@ -327,7 +376,7 @@ describe('alert line visuals', () => {
     const { chart, alerts, series } = alertSetup([60, 120]);
     const attach = vi.spyOn(chart, 'addPrimitive');
     const alert = alerts.add({ source: { kind: 'price', price: 105 }, title: 'Breakout', policy: 'onTouch', condition: 'crossingUp' });
-    const line = attach.mock.calls.map(([primitive]) => primitive).find(primitive => primitive instanceof PriceLine) as PriceLine;
+    const line = attach.mock.calls.map(([primitive]) => primitive).find((primitive) => primitive instanceof PriceLine) as PriceLine;
     expect(line).toBeInstanceOf(PriceLine);
     const colors = [line.options().color];
     // The ordinary state says what the line IS, not which state it is in:
@@ -354,7 +403,7 @@ describe('alert line visuals', () => {
     const attach = vi.spyOn(chart, 'addPrimitive');
     const detach = vi.spyOn(chart, 'removePrimitive');
     alerts.add({ source: { kind: 'drawing', drawingId: drawing.id } });
-    const lines = attach.mock.calls.map(([primitive]) => primitive).filter(primitive => primitive instanceof PriceLine) as PriceLine[];
+    const lines = attach.mock.calls.map(([primitive]) => primitive).filter((primitive) => primitive instanceof PriceLine) as PriceLine[];
     expect(lines).toHaveLength(1);
     draw.update(drawing.id, { points: [point(120, 115)] });
     expect(lines[0].price).toBe(115);
@@ -378,13 +427,22 @@ describe('alert line visuals', () => {
 });
 
 describe('moving an alert by dragging its line', () => {
-  const event = (chart: Chart, type: string, id: string, price: number, extra = {}) =>
-    chart.emit(type, { id, price, ...extra });
-  const lineFor = (chart: Chart, id: string, index = 0): PriceLine => chart.panes()
-    .flatMap(pane => [...pane.primitives()]).find(item => item instanceof PriceLine && item.options().id === `alert:${id}:${index}`) as PriceLine;
+  const event = (chart: Chart, type: string, id: string, price: number, extra = {}) => chart.emit(type, { id, price, ...extra });
+  const lineFor = (chart: Chart, id: string, index = 0): PriceLine =>
+    chart
+      .panes()
+      .flatMap((pane) => [...pane.primitives()])
+      .find((item) => item instanceof PriceLine && item.options().id === `alert:${id}:${index}`) as PriceLine;
   const renderContext = (priceScale: PriceScale, readoutPriceScale?: PriceScale): PrimitiveRenderContext => ({
-    priceScale, readoutPriceScale, timeScale: new TimeScale(), dataLayer: new DataLayer(),
-    plotWidth: 600, plotHeight: 400, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    priceScale,
+    readoutPriceScale,
+    timeScale: new TimeScale(),
+    dataLayer: new DataLayer(),
+    plotWidth: 600,
+    plotHeight: 400,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
   });
   const begin = (chart: Chart, id: string, price: number, index = 0) => event(chart, 'drag:start', `alert:${id}:${index}`, price);
   const move = (chart: Chart, id: string, price: number, index = 0) => event(chart, 'drag', `alert:${id}:${index}`, price);
@@ -392,15 +450,22 @@ describe('moving an alert by dragging its line', () => {
   let studyId = 0;
   function study(chart: Chart) {
     const id = `alert-drag-study-${++studyId}`;
-    registerIndicator({ id, name: 'Reading', placement: 'pane', inputs: [],
-      plots: [{ key: 'v', title: 'Reading', type: 'line' }], calc: bars => ({ v: bars.map(() => 30) }) });
+    registerIndicator({
+      id,
+      name: 'Reading',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', title: 'Reading', type: 'line' }],
+      calc: (bars) => ({ v: bars.map(() => 30) }),
+    });
     return chart.addIndicator(id);
   }
 
   it('previews only the visual, keeps evaluation and persistence unchanged, and commits once', () => {
     const { chart, alerts, series, fired } = alertSetup([60, 120]);
     const alert = alerts.add({ source: { kind: 'price', price: 105 }, condition: 'greaterThan', policy: 'onTouch' });
-    const updated = vi.fn(); chart.on('alert:updated', updated);
+    const updated = vi.fn();
+    chart.on('alert:updated', updated);
     begin(chart, alert.id, 105);
     move(chart, alert.id, 95);
     expect(lineFor(chart, alert.id).price).toBe(95);
@@ -421,7 +486,8 @@ describe('moving an alert by dragging its line', () => {
   it('does not commit a click near the line or an unowned release', () => {
     const { chart, alerts } = alertSetup();
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    const updated = vi.fn(); chart.on('alert:updated', updated);
+    const updated = vi.fn();
+    chart.on('alert:updated', updated);
     end(chart, alert.id, 200);
     begin(chart, alert.id, 104);
     end(chart, alert.id, 104);
@@ -433,14 +499,15 @@ describe('moving an alert by dragging its line', () => {
   it('reverts a cancelled preview and ignores the old release', () => {
     const { chart, alerts } = alertSetup();
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    begin(chart, alert.id, 105); move(chart, alert.id, 110);
+    begin(chart, alert.id, 105);
+    move(chart, alert.id, 110);
     chart.emit('drag:cancel', { id: `alert:${alert.id}:0`, reason: 'pointercancel' });
     expect(lineFor(chart, alert.id).price).toBe(105);
     end(chart, alert.id, 115);
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: 105 });
   });
 
-  it.each([0, 1])('clamps range bound %s without moving the other bound', index => {
+  it.each([0, 1])('clamps range bound %s without moving the other bound', (index) => {
     const { chart, alerts } = alertSetup();
     const alert = alerts.add({ source: { kind: 'price', price: 100, upperPrice: 120 }, condition: 'enteringRange' });
     begin(chart, alert.id, index ? 120 : 100, index);
@@ -451,18 +518,21 @@ describe('moving an alert by dragging its line', () => {
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: index ? 100 : 120, upperPrice: index ? 100 : 120 });
   });
 
-  it.each([-1, 1, 2, 99])('ignores nonexistent single-line bound %s', index => {
+  it.each([-1, 1, 2, 99])('ignores nonexistent single-line bound %s', (index) => {
     const { chart, alerts } = alertSetup();
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    begin(chart, alert.id, 105, index); move(chart, alert.id, 115, index); end(chart, alert.id, 115, index);
+    begin(chart, alert.id, 105, index);
+    move(chart, alert.id, 115, index);
+    end(chart, alert.id, 115, index);
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: 105 });
   });
 
-  it.each(['pause', 'replay', 'context', 'restoring', 'reset'] as const)('cancels ownership on %s', guard => {
+  it.each(['pause', 'replay', 'context', 'restoring', 'reset'] as const)('cancels ownership on %s', (guard) => {
     const { chart, alerts, series } = alertSetup();
     chart.setDataContext({ symbol: 'ONE' });
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    begin(chart, alert.id, 105); move(chart, alert.id, 110);
+    begin(chart, alert.id, 105);
+    move(chart, alert.id, 110);
     if (guard === 'pause') alerts.setPaused(true);
     if (guard === 'replay') chart.emit('replay:start', {});
     if (guard === 'context') chart.setDataContext({ symbol: 'TWO' });
@@ -472,15 +542,21 @@ describe('moving an alert by dragging its line', () => {
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: 105 });
   });
 
-  it.each(['update', 'restore', 'replace'] as const)('cannot overwrite a newer %s with a stale release', replace => {
+  it.each(['update', 'restore', 'replace'] as const)('cannot overwrite a newer %s with a stale release', (replace) => {
     const { chart, alerts } = alertSetup();
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    begin(chart, alert.id, 105); move(chart, alert.id, 110);
+    begin(chart, alert.id, 105);
+    move(chart, alert.id, 110);
     if (replace === 'update') alerts.update(alert.id, { source: { kind: 'price', price: 200 } });
     if (replace === 'restore') {
-      const document = alerts.toJSON(); document.alerts[0].source = { kind: 'price', price: 200 }; alerts.fromJSON(document);
+      const document = alerts.toJSON();
+      document.alerts[0].source = { kind: 'price', price: 200 };
+      alerts.fromJSON(document);
     }
-    if (replace === 'replace') { alerts.remove(alert.id); alerts.add({ id: alert.id, source: { kind: 'price', price: 200 } }); }
+    if (replace === 'replace') {
+      alerts.remove(alert.id);
+      alerts.add({ id: alert.id, source: { kind: 'price', price: 200 } });
+    }
     end(chart, alert.id, 115);
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: 200 });
   });
@@ -489,19 +565,24 @@ describe('moving an alert by dragging its line', () => {
     const { chart, alerts } = alertSetup();
     const instance = study(chart);
     const alert = alerts.add({ source: { kind: 'indicator', instanceId: instance.id, plotKey: 'v', value: 30 } });
-    begin(chart, alert.id, 30); move(chart, alert.id, 40);
+    begin(chart, alert.id, 30);
+    move(chart, alert.id, 40);
     chart.removeIndicator(instance.id);
     end(chart, alert.id, 50);
     expect(alerts.list()[0].source).toMatchObject({ value: 30 });
   });
 
-  it.each(['trigger', 'expiry', 'disable'] as const)('cancels a preview after lifecycle change %s', action => {
+  it.each(['trigger', 'expiry', 'disable'] as const)('cancels a preview after lifecycle change %s', (action) => {
     let now = 1000;
     const { chart, alerts, series } = alertSetup([60, 120], { now: () => now });
     const alert = alerts.add({ source: { kind: 'price', price: 105 }, policy: 'onTouch', expiresAt: 1001 });
-    begin(chart, alert.id, 105); move(chart, alert.id, 110);
+    begin(chart, alert.id, 105);
+    move(chart, alert.id, 110);
     if (action === 'trigger') series.update({ ...bar(120, 100), high: 106 });
-    if (action === 'expiry') { now = 1002; series.update(bar(120, 100)); }
+    if (action === 'expiry') {
+      now = 1002;
+      series.update(bar(120, 100));
+    }
     if (action === 'disable') alerts.disable(alert.id);
     end(chart, alert.id, 115);
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: 105 });
@@ -509,12 +590,14 @@ describe('moving an alert by dragging its line', () => {
     expect(lineFor(chart, alert.id).price).toBe(105);
   });
 
-  it.each([false, true])('updates hit testing when pause changes (initial: %s)', paused => {
+  it.each([false, true])('updates hit testing when pause changes (initial: %s)', (paused) => {
     const { chart, alerts } = alertSetup();
     alerts.setPaused(paused);
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
     const line = lineFor(chart, alert.id);
-    const scale = new PriceScale(); scale.setHeight(400); scale.setPriceRange({ min: 90, max: 120 });
+    const scale = new PriceScale();
+    scale.setHeight(400);
+    scale.setPriceRange({ min: 90, max: 120 });
     const rc = renderContext(scale);
     expect(Boolean(line.hitTest(400, scale.priceToY(105), rc))).toBe(!paused);
     alerts.setPaused(!paused);
@@ -524,15 +607,21 @@ describe('moving an alert by dragging its line', () => {
     if (hit) expect(hit.draggable).toBe(true);
   });
 
-  it.each(['triggered', 'expired', 'disabled'] as const)('does not grab or edit an alert in state %s', state => {
+  it.each(['triggered', 'expired', 'disabled'] as const)('does not grab or edit an alert in state %s', (state) => {
     const { chart, alerts } = alertSetup();
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    const document = alerts.toJSON(); document.alerts[0].state = state; alerts.fromJSON(document);
-    const scale = new PriceScale(); scale.setHeight(400); scale.setPriceRange({ min: 90, max: 120 });
+    const document = alerts.toJSON();
+    document.alerts[0].state = state;
+    alerts.fromJSON(document);
+    const scale = new PriceScale();
+    scale.setHeight(400);
+    scale.setPriceRange({ min: 90, max: 120 });
     const line = lineFor(chart, alert.id);
     expect(line.hitTest(400, scale.priceToY(105), renderContext(scale))).toBeNull();
     expect(line.options().cursor).toBeUndefined();
-    begin(chart, alert.id, 105); move(chart, alert.id, 115); end(chart, alert.id, 115);
+    begin(chart, alert.id, 105);
+    move(chart, alert.id, 115);
+    end(chart, alert.id, 115);
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: 105 });
     alerts.enable(alert.id);
     expect(line.hitTest(400, scale.priceToY(105), renderContext(scale))?.draggable).toBe(true);
@@ -543,7 +632,9 @@ describe('moving an alert by dragging its line', () => {
     const drawing = add(draw, { tool: 'horizontal-line', points: [point(120, 105)] });
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
     const line = lineFor(chart, alert.id);
-    const scale = new PriceScale(); scale.setHeight(400); scale.setPriceRange({ min: 90, max: 120 });
+    const scale = new PriceScale();
+    scale.setHeight(400);
+    scale.setPriceRange({ min: 90, max: 120 });
     const rc = renderContext(scale);
     alerts.update(alert.id, { source: { kind: 'drawing', drawingId: drawing.id } });
     expect(line.hitTest(400, scale.priceToY(105), rc)).toBeNull();
@@ -555,13 +646,19 @@ describe('moving an alert by dragging its line', () => {
   it('draws, hit-tests and converts a primary alert on the primary readout scale', () => {
     const { chart, alerts, series } = alertSetup();
     chart.movePriceAxis(0, 'right', 'left');
-    const scale = series.priceScale(); scale.setHeight(400); scale.setPriceRange({ min: 90, max: 130 });
-    const wrong = new PriceScale(); wrong.setHeight(400); wrong.setPriceRange({ min: 0, max: 10 });
+    const scale = series.priceScale();
+    scale.setHeight(400);
+    scale.setPriceRange({ min: 90, max: 130 });
+    const wrong = new PriceScale();
+    wrong.setHeight(400);
+    wrong.setPriceRange({ min: 0, max: 10 });
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    const line = lineFor(chart, alert.id), rc = renderContext(wrong, scale), paint = makeCtx();
+    const line = lineFor(chart, alert.id),
+      rc = renderContext(wrong, scale),
+      paint = makeCtx();
     line.draw(paint.ctx, rc);
-    expect(paint.rec.ops.find(op => op.type === 'moveTo')?.args[1]).toBe(Math.round(scale.priceToY(105)) + 0.5);
-    expect(paint.rec.ops.filter(op => op.type === 'rect').some(op => op.args.join(',') === '0,0,600,400')).toBe(true);
+    expect(paint.rec.ops.find((op) => op.type === 'moveTo')?.args[1]).toBe(Math.round(scale.priceToY(105)) + 0.5);
+    expect(paint.rec.ops.filter((op) => op.type === 'rect').some((op) => op.args.join(',') === '0,0,600,400')).toBe(true);
     expect(line.autoscaleInfo()).toBeNull();
     expect(line.hitTest(400, scale.priceToY(105), rc)?.draggable).toBe(true);
     const id = `alert:${alert.id}:0`;
@@ -573,13 +670,19 @@ describe('moving an alert by dragging its line', () => {
 
   it('draws and converts a study threshold through its series scale, not the pane right scale', () => {
     const { chart, alerts } = alertSetup();
-    const instance = study(chart), scale = instance.series('v')!.priceScale();
-    scale.setHeight(400); scale.setPriceRange({ min: 0, max: 100 });
-    const wrong = new PriceScale(); wrong.setHeight(400); wrong.setPriceRange({ min: 1000, max: 2000 });
+    const instance = study(chart),
+      scale = instance.series('v')!.priceScale();
+    scale.setHeight(400);
+    scale.setPriceRange({ min: 0, max: 100 });
+    const wrong = new PriceScale();
+    wrong.setHeight(400);
+    wrong.setPriceRange({ min: 1000, max: 2000 });
     const alert = alerts.add({ source: { kind: 'indicator', instanceId: instance.id, plotKey: 'v', value: 30 } });
-    const line = lineFor(chart, alert.id), rc = renderContext(wrong), paint = makeCtx();
+    const line = lineFor(chart, alert.id),
+      rc = renderContext(wrong),
+      paint = makeCtx();
     line.draw(paint.ctx, rc);
-    expect(paint.rec.ops.find(op => op.type === 'moveTo')?.args[1]).toBe(Math.round(scale.priceToY(30)) + 0.5);
+    expect(paint.rec.ops.find((op) => op.type === 'moveTo')?.args[1]).toBe(Math.round(scale.priceToY(30)) + 0.5);
     expect(line.hitTest(400, scale.priceToY(30), rc)?.draggable).toBe(true);
     const id = `alert:${alert.id}:0`;
     event(chart, 'drag:start', id, 1500, { point: { x: 400, y: scale.priceToY(30) }, paneIndex: instance.paneIndex });
@@ -590,17 +693,24 @@ describe('moving an alert by dragging its line', () => {
   it('never autoscales the right axis from an independent study, including its first frame', () => {
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false,
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
       raf: { schedule: () => 1, cancel: () => {} },
     });
     cleanup.push(() => chart.destroy());
     chart.applySize(800, 600);
     const series = chart.addSeries('candlestick');
-    series.setData([60, 120, 180].map(time => bar(time, 100)));
+    series.setData([60, 120, 180].map((time) => bar(time, 100)));
     const id = `alert-drag-independent-${++studyId}`;
-    registerIndicator({ id, name: 'Independent', placement: 'onchart', inputs: [],
+    registerIndicator({
+      id,
+      name: 'Independent',
+      placement: 'onchart',
+      inputs: [],
       plots: [{ key: 'v', title: 'Reading', type: 'line', priceScaleId: 'overlay:large' }],
-      calc: bars => ({ v: bars.map(() => 1e6) }) });
+      calc: (bars) => ({ v: bars.map(() => 1e6) }),
+    });
     const instance = chart.addIndicator(id);
     chart.exportSVG();
     const before = series.priceScale().priceRange();
@@ -615,7 +725,7 @@ describe('moving an alert by dragging its line', () => {
     expect(series.priceScale().priceRange().max).toBeGreaterThanOrEqual(150);
   });
 
-  it.each(['price', 'indicator'] as const)('snaps the %s source scale in preview and commit', kind => {
+  it.each(['price', 'indicator'] as const)('snaps the %s source scale in preview and commit', (kind) => {
     const { chart, alerts, series } = alertSetup();
     let scale = series.priceScale();
     let source: AlertSource = { kind: 'price', price: 105 };
@@ -623,9 +733,14 @@ describe('moving an alert by dragging its line', () => {
       chart.movePriceAxis(0, 'right', 'left');
     } else {
       const id = `tick-overlay-${++studyId}`;
-      registerIndicator({ id, name: 'Tick reading', placement: 'onchart', inputs: [],
+      registerIndicator({
+        id,
+        name: 'Tick reading',
+        placement: 'onchart',
+        inputs: [],
         plots: [{ key: 'v', title: 'Reading', type: 'line', priceScaleId: 'overlay:tick' }],
-        calc: bars => ({ v: bars.map(() => 100) }) });
+        calc: (bars) => ({ v: bars.map(() => 100) }),
+      });
       const instance = chart.addIndicator(id);
       scale = instance.series('v')!.priceScale();
       source = { kind: 'indicator', instanceId: instance.id, plotKey: 'v', value: 105 };
@@ -633,7 +748,8 @@ describe('moving an alert by dragging its line', () => {
     chart.panes()[0].priceScale.setOptions({ minMove: 0.01 });
     scale.setOptions({ minMove: 0.25 });
     const alert = alerts.add({ source });
-    scale.setHeight(400); scale.setPriceRange({ min: 90, max: 120 });
+    scale.setHeight(400);
+    scale.setPriceRange({ min: 90, max: 120 });
     const line = lineFor(chart, alert.id);
     line.draw(makeCtx().ctx, renderContext(chart.panes()[0].priceScale, series.priceScale()));
     const id = `alert:${alert.id}:0`;
@@ -646,7 +762,7 @@ describe('moving an alert by dragging its line', () => {
     expect(alerts.list()[0].source).toMatchObject(kind === 'price' ? { price: 106.25 } : { value: 106.25 });
   });
 
-  it.each([0, 1])('keeps snapped range bound %s within an off-tick opposite bound', index => {
+  it.each([0, 1])('keeps snapped range bound %s within an off-tick opposite bound', (index) => {
     const { chart, alerts } = alertSetup();
     chart.panes()[0].priceScale.setOptions({ minMove: 0.25 });
     const alert = alerts.add({ source: { kind: 'price', price: 100.13, upperPrice: 105.13 }, condition: 'enteringRange' });
@@ -657,7 +773,7 @@ describe('moving an alert by dragging its line', () => {
     expect(alerts.list()[0].source).toMatchObject(index === 0 ? { price: 105, upperPrice: 105.13 } : { price: 100.13, upperPrice: 100.25 });
   });
 
-  it.each([0, 1])('can meet an opposite decimal tick from bound %s', index => {
+  it.each([0, 1])('can meet an opposite decimal tick from bound %s', (index) => {
     const { chart, alerts } = alertSetup();
     chart.panes()[0].priceScale.setOptions({ minMove: 0.05 });
     const alert = alerts.add({ source: { kind: 'price', price: 100.1, upperPrice: 110.1 }, condition: 'enteringRange' });
@@ -666,24 +782,33 @@ describe('moving an alert by dragging its line', () => {
     expect(alerts.list()[0].source).toMatchObject(index === 0 ? { price: 110.1 } : { upperPrice: 100.1 });
   });
 
-  it.each([[105.13, 100], [105.12, 105]])('keeps callback-only snapping inside range %s', (bound, expected) => {
+  it.each([
+    [105.13, 100],
+    [105.12, 105],
+  ])('keeps callback-only snapping inside range %s', (bound, expected) => {
     const { chart } = setup();
     chart.panes()[0].priceScale.setOptions({ minMove: 0.25 });
     const host = {
-      primaryBars: () => chart.primaryBars(), getDataContext: () => chart.getDataContext(),
-      on: chart.on.bind(chart), emit: chart.emit.bind(chart), snapPrice: chart.snapPrice.bind(chart),
+      primaryBars: () => chart.primaryBars(),
+      getDataContext: () => chart.getDataContext(),
+      on: chart.on.bind(chart),
+      emit: chart.emit.bind(chart),
+      snapPrice: chart.snapPrice.bind(chart),
     };
     const alerts = new AlertController(host, { visuals: false });
     cleanup.push(() => alerts.destroy());
     const alert = alerts.add({ source: { kind: 'price', price: 100, upperPrice: bound }, condition: 'enteringRange' });
-    begin(chart, alert.id, 100); end(chart, alert.id, 110);
+    begin(chart, alert.id, 100);
+    end(chart, alert.id, 110);
     expect(alerts.list()[0].source).toMatchObject({ price: expected, upperPrice: bound });
   });
 
   it('rejects an invalid release without retaining its preview', () => {
     const { chart, alerts } = alertSetup();
     const alert = alerts.add({ source: { kind: 'price', price: 105 } });
-    begin(chart, alert.id, 105); move(chart, alert.id, 110); end(chart, alert.id, Number.NaN);
+    begin(chart, alert.id, 105);
+    move(chart, alert.id, 110);
+    end(chart, alert.id, Number.NaN);
     expect(alerts.list()[0].source).toEqual({ kind: 'price', price: 105 });
     expect(lineFor(chart, alert.id).price).toBe(105);
   });
@@ -697,12 +822,7 @@ describe('a dragged alert lands on the instrument tick', () => {
    * a different number for one alert, and the stored one was a price the
    * instrument cannot trade at.
    */
-  const dragTo = (
-    chart: { emit(name: string, payload: unknown): void },
-    id: string,
-    price: number,
-    from = 100
-  ) => {
+  const dragTo = (chart: { emit(name: string, payload: unknown): void }, id: string, price: number, from = 100) => {
     // The gesture starts where the line is. Starting it at the destination
     // means nothing moved, and a gesture that did not move commits nothing,
     // which is 2.4.7's own rule and would make every case below pass vacuously.
@@ -754,7 +874,14 @@ describe('a dragged alert lands on the instrument tick', () => {
     const alert = alerts.add({ source: { kind: 'price', price: 100 }, title: 'T' });
     chart.emit('drag:start', { id: `alert:${alert.id}:0`, price: 100, paneIndex: 0 });
     chart.emit('drag', { id: `alert:${alert.id}:0`, price: 105.8706204379562, paneIndex: 0 });
-    expect((chart.panes()[0].primitives().find(item => item instanceof PriceLine && item.options().id === `alert:${alert.id}:0`) as PriceLine).price).toBeCloseTo(105.85, 10);
+    expect(
+      (
+        chart
+          .panes()[0]
+          .primitives()
+          .find((item) => item instanceof PriceLine && item.options().id === `alert:${alert.id}:0`) as PriceLine
+      ).price,
+    ).toBeCloseTo(105.85, 10);
     // Committed value is untouched mid-drag, which 2.4.7 already guarantees.
     expect((alerts.list()[0].source as { price: number }).price).toBe(100);
     chart.emit('drag:end', { id: `alert:${alert.id}:0`, price: 105.8706204379562, paneIndex: 0 });
@@ -771,8 +898,11 @@ describe('a dragged alert lands on the band of the instrument tick schedule', ()
     chart.emit('drag:start', { id, price: from, paneIndex: 0 });
     chart.emit('drag', { id, price: to, paneIndex: 0 });
   };
-  const lineAt = (chart: Chart, id: string) => chart.panes()[0].primitives()
-    .find(item => item instanceof PriceLine && item.options().id === id) as PriceLine;
+  const lineAt = (chart: Chart, id: string) =>
+    chart
+      .panes()[0]
+      .primitives()
+      .find((item) => item instanceof PriceLine && item.options().id === id) as PriceLine;
 
   it('rounds with the band a price falls in, on the price pane only', () => {
     const { chart } = setup();
@@ -785,8 +915,14 @@ describe('a dragged alert lands on the band of the instrument tick schedule', ()
     expect(chart.snapPrice(0, 99.996)).toBe(100);
     // A study pane is written in its own units, which no instrument trades in.
     const id = `tick-band-pane-${Math.random()}`;
-    registerIndicator({ id, name: 'Reading', placement: 'pane', inputs: [],
-      plots: [{ key: 'v', title: 'Reading', type: 'line' }], calc: bars => ({ v: bars.map(() => 30) }) });
+    registerIndicator({
+      id,
+      name: 'Reading',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', title: 'Reading', type: 'line' }],
+      calc: (bars) => ({ v: bars.map(() => 30) }),
+    });
     const study = chart.addIndicator(id);
     chart.panes()[study.paneIndex].priceScale.setOptions({ minMove: 0.01 });
     expect(chart.snapPrice(study.paneIndex, 105.8706204379562)).toBe(105.87);
@@ -853,7 +989,7 @@ describe('the alert the pointer is over', () => {
     expect(alerts.hovered()).toBeUndefined();
   });
 
-  it.each(['context', 'restore', 'replace'] as const)('forgets stale hover after %s', change => {
+  it.each(['context', 'restore', 'replace'] as const)('forgets stale hover after %s', (change) => {
     const { chart, alerts } = alertSetup();
     chart.setDataContext({ symbol: 'ONE', interval: '5m' });
     const alert = alerts.add({ id: 'same-id', source: { kind: 'price', price: 105 } });
@@ -861,7 +997,10 @@ describe('the alert the pointer is over', () => {
     expect(alerts.hovered()).toBe(alert.id);
     if (change === 'context') chart.setDataContext({ symbol: 'TWO', interval: '5m' });
     if (change === 'restore') alerts.fromJSON(alerts.toJSON());
-    if (change === 'replace') { alerts.remove(alert.id); alerts.add({ id: alert.id, source: { kind: 'price', price: 110 } }); }
+    if (change === 'replace') {
+      alerts.remove(alert.id);
+      alerts.add({ id: alert.id, source: { kind: 'price', price: 110 } });
+    }
     expect(alerts.hovered()).toBeUndefined();
   });
 
@@ -930,7 +1069,7 @@ describe('a host that hides the lines of spent alerts', () => {
     series.update({ ...bar(120, 100), high: 106 });
 
     expect(remove).toHaveBeenCalled();
-    const held = alerts.list().find(one => one.id === alert.id);
+    const held = alerts.list().find((one) => one.id === alert.id);
     expect(held?.state).toBe('triggered');
   });
 
@@ -941,7 +1080,7 @@ describe('a host that hides the lines of spent alerts', () => {
     alerts.update(alert.id, { state: 'armed', expiresAt: 1 });
 
     expect(remove).toHaveBeenCalled();
-    expect(alerts.list().find(one => one.id === alert.id)?.state).toBe('expired');
+    expect(alerts.list().find((one) => one.id === alert.id)?.state).toBe('expired');
   });
 
   it('keeps the line of an alert that is still watching', () => {
@@ -957,12 +1096,18 @@ describe('a host that hides the lines of spent alerts', () => {
     // `triggered` is reached only by `repeat: 'once'`, so a repeating alert is
     // still watching and must still be marked.
     const { chart, alerts, series, fired } = alertSetup([60, 120], { spentLines: 'hide' });
-    const alert = alerts.add({ source: { kind: 'price', price: 105 }, title: 'Breakout', policy: 'onTouch', condition: 'crossingUp', repeat: 'everyTime' });
+    const alert = alerts.add({
+      source: { kind: 'price', price: 105 },
+      title: 'Breakout',
+      policy: 'onTouch',
+      condition: 'crossingUp',
+      repeat: 'everyTime',
+    });
     const remove = vi.spyOn(chart, 'removePrimitive');
     series.update({ ...bar(120, 100), high: 106 });
 
     expect(fired.length).toBeGreaterThan(0);
-    expect(alerts.list().find(one => one.id === alert.id)?.state).toBe('armed');
+    expect(alerts.list().find((one) => one.id === alert.id)?.state).toBe('armed');
     expect(remove).not.toHaveBeenCalled();
   });
 

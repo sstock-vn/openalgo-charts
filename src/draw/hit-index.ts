@@ -31,22 +31,59 @@ import { extendSegment } from './geometry';
 import { activeLevels, DEFAULT_FIB, DEFAULT_FIB_FAN, DEFAULT_FIB_TIME_ZONE, DEFAULT_GANN_FAN } from './levels';
 import { getDrawingTool, hasDrawingTool } from './registry';
 import {
-  TREND_LINE, RAY, EXTENDED_LINE, ARROW, HORIZONTAL_LINE, HORIZONTAL_RAY, VERTICAL_LINE,
-  RECTANGLE, ELLIPSE, PARALLEL_CHANNEL,
-  PATH, BRUSH, POLYLINE, TRIANGLE, CURVE, ARC, DOUBLE_CURVE, ROTATED_RECTANGLE, CIRCLE,
-  HIGHLIGHTER, CYCLIC_LINES, TIME_CYCLES, SINE_LINE,
+  TREND_LINE,
+  RAY,
+  EXTENDED_LINE,
+  ARROW,
+  HORIZONTAL_LINE,
+  HORIZONTAL_RAY,
+  VERTICAL_LINE,
+  RECTANGLE,
+  ELLIPSE,
+  PARALLEL_CHANNEL,
+  PATH,
+  BRUSH,
+  POLYLINE,
+  TRIANGLE,
+  CURVE,
+  ARC,
+  DOUBLE_CURVE,
+  ROTATED_RECTANGLE,
+  CIRCLE,
+  HIGHLIGHTER,
+  CYCLIC_LINES,
+  TIME_CYCLES,
+  SINE_LINE,
 } from './tools';
 import { FIB_RETRACEMENT, FIB_EXTENSION, GANN_BOX, FIB_TIME_ZONE, FIB_FAN, GANN_FAN, FIB_CHANNEL } from './fib-tools';
 import { MEASURE, LONG_POSITION, SHORT_POSITION, PRICE_RANGE, DATE_RANGE, FORECAST } from './measure-tools';
 import {
-  annotationBox, TEXT, TABLE, PRICE_LABEL, CALLOUT, FLAG_MARK,
-  ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE,
+  annotationBox,
+  TEXT,
+  TABLE,
+  PRICE_LABEL,
+  CALLOUT,
+  FLAG_MARK,
+  ARROW_UP,
+  ARROW_DOWN,
+  ARROW_LEFT,
+  ARROW_RIGHT,
+  NOTE,
+  BALLOON,
+  COMMENT,
+  SIGNPOST,
+  PRICE_NOTE,
 } from './annotation-tools';
 import { PATTERN_DRAWING_TOOLS } from './pattern-tools';
 import { ANCHORED_TEXT, THREE_DRIVES } from './extra-tools';
 
 /** A hit box in media px relative to the plot, edges inclusive. */
-export interface HitBox { x0: number; y0: number; x1: number; y1: number }
+export interface HitBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
 
 /** No point is inside: nothing of the drawing can be hit. */
 export const NOWHERE: HitBox = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
@@ -64,16 +101,24 @@ export function inHitBox(box: HitBox, x: number, y: number): boolean {
 
 /** The extent of `pts` grown by `by`. `Math.min` and `max` carry a NaN into the edge. */
 export function spanOf(pts: readonly ScreenPoint[], by: number): HitBox {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
   for (const p of pts) {
-    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
-    x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+    x0 = Math.min(x0, p.x);
+    y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x);
+    y1 = Math.max(y1, p.y);
   }
   return { x0: x0 - by, y0: y0 - by, x1: x1 + by, y1: y1 + by };
 }
 
 const join = (a: HitBox, b: HitBox): HitBox => ({
-  x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1),
+  x0: Math.min(a.x0, b.x0),
+  y0: Math.min(a.y0, b.y0),
+  x1: Math.max(a.x1, b.x1),
+  y1: Math.max(a.y1, b.y1),
 });
 
 /**
@@ -90,37 +135,44 @@ type Pts<N extends number> = AtLeast<ScreenPoint, N>;
 const around: BoxOf = (pts, _d, _rc, grab) => spanOf(pts, grab);
 
 /** Trend line, ray and extended line: the segment as extended to the plot's edges. */
-const line = (left: boolean, right: boolean): BoxOf<2> => (pts, d, rc, grab) => {
-  const el = d.style.extendLeft ?? left;
-  const er = d.style.extendRight ?? right;
-  const [a, b] = pts;
-  if (el && er) {
-    // The distance is to the infinite line: bounded only when it is level
-    // or upright, and a point when the anchors coincide.
-    if (a.x === b.x && a.y === b.y) return spanOf([a], grab);
-    if (a.y === b.y) return { x0: -Infinity, y0: a.y - grab, x1: Infinity, y1: a.y + grab };
-    if (a.x === b.x) return { x0: a.x - grab, y0: -Infinity, x1: a.x + grab, y1: Infinity };
-    return EVERYWHERE;
-  }
-  return spanOf(extendSegment(a, b, rc.plotWidth, el, er), grab);
-};
+const line =
+  (left: boolean, right: boolean): BoxOf<2> =>
+  (pts, d, rc, grab) => {
+    const el = d.style.extendLeft ?? left;
+    const er = d.style.extendRight ?? right;
+    const [a, b] = pts;
+    if (el && er) {
+      // The distance is to the infinite line: bounded only when it is level
+      // or upright, and a point when the anchors coincide.
+      if (a.x === b.x && a.y === b.y) return spanOf([a], grab);
+      if (a.y === b.y) return { x0: -Infinity, y0: a.y - grab, x1: Infinity, y1: a.y + grab };
+      if (a.x === b.x) return { x0: a.x - grab, y0: -Infinity, x1: a.x + grab, y1: Infinity };
+      return EVERYWHERE;
+    }
+    return spanOf(extendSegment(a, b, rc.plotWidth, el, er), grab);
+  };
 
 /** Retracement and extension: the ladder's rungs, over the anchors' span or out to an extended edge. */
-const fib = (anchors: 2 | 3): BoxOf<2> => (pts, d, rc, grab) => {
-  // A fib is drawn in data space only, so its points are its anchors, `anchors` of them.
-  const p = d.points;
-  const from = anchors === 2 ? p[0]!.price : p[2]!.price;
-  const span = p[1]!.price - p[0]!.price;
-  const xa = pts[0].x, xb = pts[anchors - 1]!.x;
-  const x0 = d.style.extendLeft === true ? 0 : Math.min(xa, xb);
-  const x1 = d.style.extendRight === true ? rc.plotWidth : Math.max(xa, xb);
-  let y0 = Infinity, y1 = -Infinity;
-  for (const lv of activeLevels(d.style.levels, DEFAULT_FIB)) {
-    const y = rc.priceScale.priceToY(from + span * lv.ratio);
-    y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-  }
-  return { x0: x0 - 4, y0: y0 - grab, x1: x1 + 4, y1: y1 + grab };
-};
+const fib =
+  (anchors: 2 | 3): BoxOf<2> =>
+  (pts, d, rc, grab) => {
+    // A fib is drawn in data space only, so its points are its anchors, `anchors` of them.
+    const p = d.points;
+    const from = anchors === 2 ? p[0]!.price : p[2]!.price;
+    const span = p[1]!.price - p[0]!.price;
+    const xa = pts[0].x,
+      xb = pts[anchors - 1]!.x;
+    const x0 = d.style.extendLeft === true ? 0 : Math.min(xa, xb);
+    const x1 = d.style.extendRight === true ? rc.plotWidth : Math.max(xa, xb);
+    let y0 = Infinity,
+      y1 = -Infinity;
+    for (const lv of activeLevels(d.style.levels, DEFAULT_FIB)) {
+      const y = rc.priceScale.priceToY(from + span * lv.ratio);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+    return { x0: x0 - 4, y0: y0 - grab, x1: x1 + 4, y1: y1 + grab };
+  };
 
 /**
  * A position box: its anchors' span in time and its three levels in price. A
@@ -132,7 +184,10 @@ const position: BoxOf = (pts, d, rc, grab) => {
   if (pts.length < 2 || p.length < 2) return NOWHERE;
   const xs = spanOf(pts, 4);
   if (p.length < 3) return { x0: xs.x0, y0: -Infinity, x1: xs.x1, y1: Infinity };
-  const ys = spanOf(p.slice(0, 3).map((q) => ({ x: 0, y: rc.priceScale.priceToY(q.price) })), grab);
+  const ys = spanOf(
+    p.slice(0, 3).map((q) => ({ x: 0, y: rc.priceScale.priceToY(q.price) })),
+    grab,
+  );
   return { x0: xs.x0, y0: ys.y0, x1: xs.x1, y1: ys.y1 };
 };
 
@@ -141,115 +196,215 @@ const position: BoxOf = (pts, d, rc, grab) => {
  * `bounds`, so the box is read from the tool itself and follows the text it
  * measures. `pad` is the slack their `distance` allows around it.
  */
-const bounded = (tool: DrawingTool, pad: number): BoxOf => (pts, d) => {
-  const b = tool.bounds?.(pts, d);
-  return b === undefined ? EVERYWHERE : { x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad };
-};
+const bounded =
+  (tool: DrawingTool, pad: number): BoxOf =>
+  (pts, d) => {
+    const b = tool.bounds?.(pts, d);
+    return b === undefined ? EVERYWHERE : { x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad };
+  };
 
 /** A one-anchor mark grabbed inside a fixed box around its anchor, in media px. */
-const mark = (dx0: number, dy0: number, dx1: number, dy1: number): BoxOf => (pts) => {
-  const p = pts[0];
-  return { x0: p.x + dx0, y0: p.y + dy0, x1: p.x + dx1, y1: p.y + dy1 };
-};
+const mark =
+  (dx0: number, dy0: number, dx1: number, dy1: number): BoxOf =>
+  (pts) => {
+    const p = pts[0];
+    return { x0: p.x + dx0, y0: p.y + dy0, x1: p.x + dx1, y1: p.y + dy1 };
+  };
 
 /**
  * The annotations grabbed on a plate or a bubble measured from their text
  * (the plate notes, the price label, the callout's bubble): the box comes from
  * annotation-tools.ts, off the plate their own hit test measures.
  */
-const annotated = (tool: DrawingTool): BoxOf => (pts, d, rc) => annotationBox(tool, pts, d, rc) ?? EVERYWHERE;
+const annotated =
+  (tool: DrawingTool): BoxOf =>
+  (pts, d, rc) =>
+    annotationBox(tool, pts, d, rc) ?? EVERYWHERE;
 
 const BOXES = new Map<DrawingTool, BoxOf>([
-  [TREND_LINE, line(false, false)], [RAY, line(false, true)], [EXTENDED_LINE, line(true, true)],
-  [ARROW, around], [FORECAST, around], [PATH, around], [BRUSH, around], [POLYLINE, around], [TRIANGLE, around],
+  [TREND_LINE, line(false, false)],
+  [RAY, line(false, true)],
+  [EXTENDED_LINE, line(true, true)],
+  [ARROW, around],
+  [FORECAST, around],
+  [PATH, around],
+  [BRUSH, around],
+  [POLYLINE, around],
+  [TRIANGLE, around],
   // A quadratic whose middle anchor is its control lies inside the three anchors' hull.
   [CURVE, around],
-  [RECTANGLE, around], [MEASURE, around], [PRICE_RANGE, around], [DATE_RANGE, around], [GANN_BOX, around],
+  [RECTANGLE, around],
+  [MEASURE, around],
+  [PRICE_RANGE, around],
+  [DATE_RANGE, around],
+  [GANN_BOX, around],
   [HORIZONTAL_LINE, (pts, _d, _rc, g) => ({ x0: -Infinity, y0: pts[0].y - g, x1: Infinity, y1: pts[0].y + g })],
   [HORIZONTAL_RAY, (pts, _d, _rc, g) => ({ x0: pts[0].x, y0: pts[0].y - g, x1: Infinity, y1: pts[0].y + g })],
   [VERTICAL_LINE, (pts, _d, _rc, g) => ({ x0: pts[0].x - g, y0: -Infinity, x1: pts[0].x + g, y1: Infinity })],
-  [ELLIPSE, (pts, _d, _rc, g) => {
-    const r = spanOf(pts.slice(0, 2), 0);
-    const rx = Math.max(1e-6, (r.x1 - r.x0) / 2), ry = Math.max(1e-6, (r.y1 - r.y0) / 2);
-    const k = 1 + g / Math.min(rx, ry);
-    const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
-    return { x0: cx - rx * k, y0: cy - ry * k, x1: cx + rx * k, y1: cy + ry * k };
-  }],
-  [CIRCLE, (pts: Pts<2>, _d, _rc, g) => {
-    const [a, b] = pts;
-    return spanOf([a], Math.hypot(b.x - a.x, b.y - a.y) + g);
-  }],
-  [PARALLEL_CHANNEL, (pts: Pts<3>, _d, _rc, g) => {
-    const [a, b, t] = pts;
-    const dy = t.y - (a.y + (b.y - a.y) * 0.5);
-    return spanOf([a, b, { x: a.x, y: a.y + dy }, { x: b.x, y: b.y + dy }], g);
-  }],
+  [
+    ELLIPSE,
+    (pts, _d, _rc, g) => {
+      const r = spanOf(pts.slice(0, 2), 0);
+      const rx = Math.max(1e-6, (r.x1 - r.x0) / 2),
+        ry = Math.max(1e-6, (r.y1 - r.y0) / 2);
+      const k = 1 + g / Math.min(rx, ry);
+      const cx = (r.x0 + r.x1) / 2,
+        cy = (r.y0 + r.y1) / 2;
+      return { x0: cx - rx * k, y0: cy - ry * k, x1: cx + rx * k, y1: cy + ry * k };
+    },
+  ],
+  [
+    CIRCLE,
+    (pts: Pts<2>, _d, _rc, g) => {
+      const [a, b] = pts;
+      return spanOf([a], Math.hypot(b.x - a.x, b.y - a.y) + g);
+    },
+  ],
+  [
+    PARALLEL_CHANNEL,
+    (pts: Pts<3>, _d, _rc, g) => {
+      const [a, b, t] = pts;
+      const dy = t.y - (a.y + (b.y - a.y) * 0.5);
+      return spanOf([a, b, { x: a.x, y: a.y + dy }, { x: b.x, y: b.y + dy }], g);
+    },
+  ],
   // The corners lie within the far anchor's reach of the first edge.
-  [ROTATED_RECTANGLE, (pts: Pts<3>, _d, _rc, g) => pts.length < 3 ? NOWHERE
-    : spanOf(pts.slice(0, 2), Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y) + g)],
+  [
+    ROTATED_RECTANGLE,
+    (pts: Pts<3>, _d, _rc, g) => (pts.length < 3 ? NOWHERE : spanOf(pts.slice(0, 2), Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y) + g)),
+  ],
   // Both curves bend toward a control that is not an anchor.
-  [ARC, (pts: Pts<3>, _d, _rc, g) => {
-    const [a, m, b] = pts;
-    return spanOf([a, b, { x: 2 * m.x - (a.x + b.x) / 2, y: 2 * m.y - (a.y + b.y) / 2 }], g);
-  }],
-  [DOUBLE_CURVE, (pts: Pts<3>, _d, _rc, g) => {
-    if (pts.length < 3) return NOWHERE;
-    const [a, m, b] = pts;
-    return spanOf([a, m, b, { x: a.x + b.x - m.x, y: a.y + b.y - m.y }], g);
-  }],
+  [
+    ARC,
+    (pts: Pts<3>, _d, _rc, g) => {
+      const [a, m, b] = pts;
+      return spanOf([a, b, { x: 2 * m.x - (a.x + b.x) / 2, y: 2 * m.y - (a.y + b.y) / 2 }], g);
+    },
+  ],
+  [
+    DOUBLE_CURVE,
+    (pts: Pts<3>, _d, _rc, g) => {
+      if (pts.length < 3) return NOWHERE;
+      const [a, m, b] = pts;
+      return spanOf([a, m, b, { x: a.x + b.x - m.x, y: a.y + b.y - m.y }], g);
+    },
+  ],
   // A stroke this wide is grabbed across all of it.
   [HIGHLIGHTER, (pts, d, _rc, g) => spanOf(pts, Math.max(g, Math.max(6, (d.style.lineWidth ?? 12) / 2)))],
-  [FIB_RETRACEMENT, fib(2)], [FIB_EXTENSION, fib(3)],
-  [LONG_POSITION, position], [SHORT_POSITION, position],
-  [TEXT, bounded(TEXT, 3)], [TABLE, bounded(TABLE, 0)],
+  [FIB_RETRACEMENT, fib(2)],
+  [FIB_EXTENSION, fib(3)],
+  [LONG_POSITION, position],
+  [SHORT_POSITION, position],
+  [TEXT, bounded(TEXT, 3)],
+  [TABLE, bounded(TABLE, 0)],
   // Cycles repeat twelve times from the first anchor, and span the plot's height.
-  [CYCLIC_LINES, (pts: Pts<2>, _d, _rc, g) => {
-    const [a, b] = pts, far = a.x + (b.x - a.x) * 12;
-    return { x0: Math.min(a.x, far) - g, y0: -Infinity, x1: Math.max(a.x, far) + g, y1: Infinity };
-  }],
-  [TIME_CYCLES, (pts: Pts<2>, _d, _rc, g) => {
-    const [a, b] = pts, far = a.x + (b.x - a.x) * 12;
-    return { x0: Math.min(a.x, far) - g, y0: a.y - Math.abs(b.x - a.x) / 2 - g, x1: Math.max(a.x, far) + g, y1: a.y + 2 };
-  }],
-  [SINE_LINE, (pts: Pts<2>, _d, _rc, g) => {
-    const [a, b] = pts, amp = Math.abs(b.y - a.y);
-    return spanOf([{ x: a.x, y: a.y - amp }, { x: b.x, y: a.y + amp }], g);
-  }],
-  [FIB_TIME_ZONE, (pts: Pts<2>, d, _rc, g) => {
-    const [a, b] = pts;
-    const xs = activeLevels(d.style.levels, DEFAULT_FIB_TIME_ZONE).map((lv) => ({ x: a.x + (b.x - a.x) * lv.ratio, y: 0 }));
-    const r = spanOf(xs, g);
-    return { x0: r.x0, y0: xs.length === 0 ? Infinity : -Infinity, x1: r.x1, y1: xs.length === 0 ? -Infinity : Infinity };
-  }],
-  [FIB_FAN, (pts: Pts<2>, d, rc, g) => {
-    const [a, b] = pts;
-    return spanOf([a, ...activeLevels(d.style.levels, DEFAULT_FIB_FAN).map((lv) =>
-      extendSegment(a, { x: b.x, y: a.y + (b.y - a.y) * lv.ratio }, rc.plotWidth, false, true)[1])], g);
-  }],
-  [GANN_FAN, (pts: Pts<2>, d, rc, g) => {
-    const [a, b] = pts;
-    return spanOf([a, ...activeLevels(d.style.levels, DEFAULT_GANN_FAN).map((lv) =>
-      extendSegment(a, { x: b.x, y: a.y + (b.y - a.y) * lv.ratio }, rc.plotWidth, false, true)[1])], g);
-  }],
-  [FIB_CHANNEL, (pts: Pts<3>, d, rc, g) => {
-    const [a, b, w] = pts, ox = w.x - b.x, oy = w.y - b.y;
-    let box = NOWHERE;
-    for (const lv of activeLevels(d.style.levels, DEFAULT_FIB)) {
-      box = join(box, spanOf(extendSegment(
-        { x: a.x + ox * lv.ratio, y: a.y + oy * lv.ratio }, { x: b.x + ox * lv.ratio, y: b.y + oy * lv.ratio },
-        rc.plotWidth, d.style.extendLeft === true, d.style.extendRight === true,
-      ), g));
-    }
-    return box;
-  }],
+  [
+    CYCLIC_LINES,
+    (pts: Pts<2>, _d, _rc, g) => {
+      const [a, b] = pts,
+        far = a.x + (b.x - a.x) * 12;
+      return { x0: Math.min(a.x, far) - g, y0: -Infinity, x1: Math.max(a.x, far) + g, y1: Infinity };
+    },
+  ],
+  [
+    TIME_CYCLES,
+    (pts: Pts<2>, _d, _rc, g) => {
+      const [a, b] = pts,
+        far = a.x + (b.x - a.x) * 12;
+      return { x0: Math.min(a.x, far) - g, y0: a.y - Math.abs(b.x - a.x) / 2 - g, x1: Math.max(a.x, far) + g, y1: a.y + 2 };
+    },
+  ],
+  [
+    SINE_LINE,
+    (pts: Pts<2>, _d, _rc, g) => {
+      const [a, b] = pts,
+        amp = Math.abs(b.y - a.y);
+      return spanOf(
+        [
+          { x: a.x, y: a.y - amp },
+          { x: b.x, y: a.y + amp },
+        ],
+        g,
+      );
+    },
+  ],
+  [
+    FIB_TIME_ZONE,
+    (pts: Pts<2>, d, _rc, g) => {
+      const [a, b] = pts;
+      const xs = activeLevels(d.style.levels, DEFAULT_FIB_TIME_ZONE).map((lv) => ({ x: a.x + (b.x - a.x) * lv.ratio, y: 0 }));
+      const r = spanOf(xs, g);
+      return { x0: r.x0, y0: xs.length === 0 ? Infinity : -Infinity, x1: r.x1, y1: xs.length === 0 ? -Infinity : Infinity };
+    },
+  ],
+  [
+    FIB_FAN,
+    (pts: Pts<2>, d, rc, g) => {
+      const [a, b] = pts;
+      return spanOf(
+        [
+          a,
+          ...activeLevels(d.style.levels, DEFAULT_FIB_FAN).map(
+            (lv) => extendSegment(a, { x: b.x, y: a.y + (b.y - a.y) * lv.ratio }, rc.plotWidth, false, true)[1],
+          ),
+        ],
+        g,
+      );
+    },
+  ],
+  [
+    GANN_FAN,
+    (pts: Pts<2>, d, rc, g) => {
+      const [a, b] = pts;
+      return spanOf(
+        [
+          a,
+          ...activeLevels(d.style.levels, DEFAULT_GANN_FAN).map(
+            (lv) => extendSegment(a, { x: b.x, y: a.y + (b.y - a.y) * lv.ratio }, rc.plotWidth, false, true)[1],
+          ),
+        ],
+        g,
+      );
+    },
+  ],
+  [
+    FIB_CHANNEL,
+    (pts: Pts<3>, d, rc, g) => {
+      const [a, b, w] = pts,
+        ox = w.x - b.x,
+        oy = w.y - b.y;
+      let box = NOWHERE;
+      for (const lv of activeLevels(d.style.levels, DEFAULT_FIB)) {
+        box = join(
+          box,
+          spanOf(
+            extendSegment(
+              { x: a.x + ox * lv.ratio, y: a.y + oy * lv.ratio },
+              { x: b.x + ox * lv.ratio, y: b.y + oy * lv.ratio },
+              rc.plotWidth,
+              d.style.extendLeft === true,
+              d.style.extendRight === true,
+            ),
+            g,
+          ),
+        );
+      }
+      return box;
+    },
+  ],
   // The tail is a segment, grabbed within the radius, and the bubble anywhere on it.
-  [CALLOUT, (pts: Pts<2>, d, rc, g) => pts.length < 2 ? NOWHERE : join(spanOf(pts.slice(0, 2), g), annotated(CALLOUT)(pts, d, rc, g))],
+  [CALLOUT, (pts: Pts<2>, d, rc, g) => (pts.length < 2 ? NOWHERE : join(spanOf(pts.slice(0, 2), g), annotated(CALLOUT)(pts, d, rc, g)))],
   [PRICE_LABEL, annotated(PRICE_LABEL)],
   [FLAG_MARK, mark(-8, -24, 16, 8)],
-  [ARROW_UP, mark(-8, -20, 8, 20)], [ARROW_DOWN, mark(-8, -20, 8, 20)],
-  [ARROW_LEFT, mark(-8, -20, 8, 20)], [ARROW_RIGHT, mark(-8, -20, 8, 20)],
-  [NOTE, annotated(NOTE)], [BALLOON, annotated(BALLOON)], [COMMENT, annotated(COMMENT)],
-  [SIGNPOST, annotated(SIGNPOST)], [PRICE_NOTE, annotated(PRICE_NOTE)],
+  [ARROW_UP, mark(-8, -20, 8, 20)],
+  [ARROW_DOWN, mark(-8, -20, 8, 20)],
+  [ARROW_LEFT, mark(-8, -20, 8, 20)],
+  [ARROW_RIGHT, mark(-8, -20, 8, 20)],
+  [NOTE, annotated(NOTE)],
+  [BALLOON, annotated(BALLOON)],
+  [COMMENT, annotated(COMMENT)],
+  [SIGNPOST, annotated(SIGNPOST)],
+  [PRICE_NOTE, annotated(PRICE_NOTE)],
 ]);
 // Legs, necklines and filled triangles, all between the pattern's own anchors.
 for (const tool of PATTERN_DRAWING_TOOLS) BOXES.set(tool, around);
@@ -265,9 +420,7 @@ BOXES.set(ANCHORED_TEXT, bounded(ANCHORED_TEXT, 3));
  * the tool answers it exactly as it did before there was a box. Ask only of a
  * drawing that holds the anchors its tool declares, as the layer paints.
  */
-export function toolHitBox(
-  tool: DrawingTool, pts: readonly ScreenPoint[], d: Drawing, rc: PrimitiveRenderContext, grab: number,
-): HitBox | undefined {
+export function toolHitBox(tool: DrawingTool, pts: readonly ScreenPoint[], d: Drawing, rc: PrimitiveRenderContext, grab: number): HitBox | undefined {
   const of = BOXES.get(tool);
   if (of === undefined) return undefined;
   try {
@@ -293,7 +446,9 @@ function watchFonts(): void {
   if (watchingFonts) return;
   watchingFonts = true;
   try {
-    (globalThis as { document?: { fonts?: EventTarget } }).document?.fonts?.addEventListener?.('loadingdone', () => { fontEpoch++; });
+    (globalThis as { document?: { fonts?: EventTarget } }).document?.fonts?.addEventListener?.('loadingdone', () => {
+      fontEpoch++;
+    });
   } catch {
     // No font set to follow: text is measured by estimate and never changes.
   }
@@ -323,13 +478,19 @@ interface DrawingHitIndex {
 
 /** A closure, like the pane's hit boxes, so its state minifies to letters. */
 export function createDrawingHitIndex(): DrawingHitIndex {
-  const bodies: (HitBox | undefined)[] = [], anchors: (HitBox | undefined)[] = [], key: unknown[] = [];
-  let at = 0, moved = false;
+  const bodies: (HitBox | undefined)[] = [],
+    anchors: (HitBox | undefined)[] = [],
+    key: unknown[] = [];
+  let at = 0,
+    moved = false;
   /** The tool ids the layer's drawings use, whose registrations are part of the key. */
   let ids: string[] = [];
   const put = (value: unknown): void => {
     const i = at++;
-    if (!Object.is(key[i], value)) { key[i] = value; moved = true; }
+    if (!Object.is(key[i], value)) {
+      key[i] = value;
+      moved = true;
+    }
   };
   /** A drawing's first anchor through the time and price mapping; nothing for one pinned to the plot. */
   const probe = (d: Drawing | undefined, rc: PrimitiveRenderContext): void => {
@@ -338,7 +499,8 @@ export function createDrawingHitIndex(): DrawingHitIndex {
     put(p === undefined ? null : rc.priceScale.priceToY(p.price));
   };
   return {
-    bodies, anchors,
+    bodies,
+    anchors,
     reset(drawings) {
       bodies.length = 0;
       anchors.length = 0;
@@ -349,23 +511,39 @@ export function createDrawingHitIndex(): DrawingHitIndex {
       watchFonts();
       at = 0;
       moved = false;
-      const ts = rc.timeScale, dl = rc.dataLayer, ps = rc.priceScale, n = dl.length;
+      const ts = rc.timeScale,
+        dl = rc.dataLayer,
+        ps = rc.priceScale,
+        n = dl.length;
       // The handle radius follows the same pointer kind as the grab radius.
-      put(fontEpoch); put(grab);
-      put(rc.plotWidth); put(rc.plotHeight);
-      put(ts.indexToX(0)); put(ts.indexToX(1));
+      put(fontEpoch);
+      put(grab);
+      put(rc.plotWidth);
+      put(rc.plotHeight);
+      put(ts.indexToX(0));
+      put(ts.indexToX(1));
       put(n);
-      put(dl.indexToTime?.(0)); put(dl.indexToTime?.(1));
-      put(dl.indexToTime?.(n - 2)); put(dl.indexToTime?.(n - 1));
+      put(dl.indexToTime?.(0));
+      put(dl.indexToTime?.(1));
+      put(dl.indexToTime?.(n - 2));
+      put(dl.indexToTime?.(n - 1));
       put(dl.sessionCalendar);
-      put(ps.priceToY(1)); put(ps.priceToY(1000)); put(ps.options?.mode === undefined ? -1 : PRICE_SCALE_MODES.indexOf(ps.options.mode));
+      put(ps.priceToY(1));
+      put(ps.priceToY(1000));
+      put(ps.options?.mode === undefined ? -1 : PRICE_SCALE_MODES.indexOf(ps.options.mode));
       const bars = rc.bars?.();
       put(bars !== undefined && bars.length > 0 ? bars : null);
       probe(drawings[0], rc);
       probe(drawings[drawings.length - 1], rc);
       for (const id of ids) put(hasDrawingTool(id) ? getDrawingTool(id) : null);
-      if (at !== key.length) { key.length = at; moved = true; }
-      if (moved) { bodies.length = 0; anchors.length = 0; }
+      if (at !== key.length) {
+        key.length = at;
+        moved = true;
+      }
+      if (moved) {
+        bodies.length = 0;
+        anchors.length = 0;
+      }
     },
   };
 }

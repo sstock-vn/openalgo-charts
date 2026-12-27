@@ -9,15 +9,20 @@ export interface PendingResponse {
 export class ControlledTransport {
   public readonly requests: PendingResponse[] = [];
 
-  public readonly fetch: typeof fetch = (input, init = {}) => new Promise<Response>((resolve, reject) => {
-    this.requests.push({
-      url: String(input), init,
-      reply: (payload, status = 200) => resolve({
-        ok: status >= 200 && status < 300, status, json: async () => payload,
-      } as Response),
-      fail: reject,
+  public readonly fetch: typeof fetch = (input, init = {}) =>
+    new Promise<Response>((resolve, reject) => {
+      this.requests.push({
+        url: String(input),
+        init,
+        reply: (payload, status = 200) =>
+          resolve({
+            ok: status >= 200 && status < 300,
+            status,
+            json: async () => payload,
+          } as Response),
+        fail: reject,
+      });
     });
-  });
 
   public async request(index: number): Promise<PendingResponse> {
     for (let turn = 0; turn < 100; turn++) {

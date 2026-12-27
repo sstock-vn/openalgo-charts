@@ -24,9 +24,15 @@ interface FakeSocket {
 
 function fakeSocket(): FakeSocket {
   const s: FakeSocket = {
-    sent: [], readyState: 1,
-    onopen: null, onclose: null, onerror: null, onmessage: null,
-    send(d: string) { s.sent.push(d); },
+    sent: [],
+    readyState: 1,
+    onopen: null,
+    onclose: null,
+    onerror: null,
+    onmessage: null,
+    send(d: string) {
+      s.sent.push(d);
+    },
     close() {},
   };
   return s;
@@ -38,7 +44,9 @@ function makeFeed(config: Partial<{ volumeMode: 'ltq-sum' | 'day-delta'; depthLe
 } {
   let sock: FakeSocket | undefined;
   const feed = new OpenAlgoLiveDataFeed({
-    apiKey: 'k', baseUrl: '', wsUrl: 'ws://test',
+    apiKey: 'k',
+    baseUrl: '',
+    wsUrl: 'ws://test',
     ...config,
     socketFactory: () => (sock = fakeSocket()),
   });
@@ -112,7 +120,7 @@ describe('subscription ownership is reference counted', () => {
     expect(actions(s, 'unsubscribe')).toHaveLength(1);
   });
 
-  it('a double release does not spend another consumer\'s share', () => {
+  it("a double release does not spend another consumer's share", () => {
     const { feed, sock } = makeFeed();
     const req = { symbol: 'X', exchange: 'NSE', interval: '1m', from: 0 };
     const offA = feed.subscribeBars(req, () => {});
@@ -176,7 +184,8 @@ describe('session-anchored intervals bucket on their own grid', () => {
     // live bar and the history bar for the same hour disagree on their open.
     const anchorSec = Date.UTC(2023, 10, 14, 3, 45, 0) / 1000;
     const dispose = registerInterval({
-      code: 'SESSIONHOUR', bucketing: { mode: 'interval', seconds: 3600, anchorSec },
+      code: 'SESSIONHOUR',
+      bucketing: { mode: 'interval', seconds: 3600, anchorSec },
     });
     try {
       const { feed, sock } = makeFeed();

@@ -20,13 +20,23 @@ beforeAll(() => {
 /** A seeded random walk, so the fixture looks like a traded stock. */
 function walk(n = 90): Bar[] {
   let seed = 11;
-  const rand = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const rand = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   const out: Bar[] = [];
   let close = 842;
   for (let i = 0; i < n; i++) {
     const open = close;
     close = Math.round((open + (rand() - 0.5) * 9) * 100) / 100;
-    out.push({ time: 1735699500 + i * 300, open, high: Math.max(open, close) + rand() * 3, low: Math.min(open, close) - rand() * 3, close, volume: 500 + Math.round(rand() * 700) });
+    out.push({
+      time: 1735699500 + i * 300,
+      open,
+      high: Math.max(open, close) + rand() * 3,
+      low: Math.min(open, close) - rand() * 3,
+      close,
+      volume: 500 + Math.round(rand() * 700),
+    });
   }
   return out;
 }
@@ -35,8 +45,16 @@ function build(): { chart: Chart; el: FakeElement } {
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(walk());

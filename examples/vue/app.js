@@ -29,11 +29,11 @@ function noise(seed, i) {
  * the same history, and there is never a bar after the current time.
  */
 function syntheticFeed({ latencyMs = 15 } = {}) {
-  const close = (base, seed, i) => base * (1 + 0.03 * Math.sin(i / 41 + seed) + 0.012 * Math.sin(i / 9.7 + seed * 2)
-    + 0.006 * (noise(seed, i) - 0.5));
+  const close = (base, seed, i) =>
+    base * (1 + 0.03 * Math.sin(i / 41 + seed) + 0.012 * Math.sin(i / 9.7 + seed * 2) + 0.006 * (noise(seed, i) - 0.5));
   return {
     async getBars({ symbol, interval, from, to, countBack }) {
-      await new Promise(resolve => setTimeout(resolve, latencyMs));
+      await new Promise((resolve) => setTimeout(resolve, latencyMs));
       const base = SYMBOLS[symbol] ?? 1000;
       const seed = [...symbol].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000;
       const sec = intervalToSeconds(interval);
@@ -41,10 +41,13 @@ function syntheticFeed({ latencyMs = 15 } = {}) {
       const first = from === undefined ? last - (countBack ?? 300) + 1 : Math.ceil(from / sec);
       const bars = [];
       for (let i = Math.max(first, last - 5000); i <= last; i++) {
-        const open = close(base, seed, i - 1), c = close(base, seed, i);
+        const open = close(base, seed, i - 1),
+          c = close(base, seed, i);
         const reach = base * 0.002;
         bars.push({
-          time: i * sec, open, close: c,
+          time: i * sec,
+          open,
+          close: c,
           high: Math.max(open, c) + reach * noise(seed + 1, i),
           low: Math.min(open, c) - reach * noise(seed + 2, i),
           volume: Math.round(1000 + 9000 * noise(seed + 3, i)),
@@ -79,19 +82,32 @@ const state = reactive({
 const App = defineComponent({
   components: { OpenAlgoChart },
   setup() {
-    const track = kind => ({ chart, widget }) => {
-      instances.push({ kind, chart, widget });
-      state.created++;
-      chart.on('destroy', () => { state.destroyed++; });
-    };
+    const track =
+      (kind) =>
+      ({ chart, widget }) => {
+        instances.push({ kind, chart, widget });
+        state.created++;
+        chart.on('destroy', () => {
+          state.destroyed++;
+        });
+      };
     const onLoaded = ({ symbol, interval, bars, error }) => {
       state.status = error ? `${symbol} ${interval}: ${error}` : `${symbol} ${interval}, ${bars} bars`;
     };
     // The page chrome follows the chart theme.
-    watchEffect(() => { document.documentElement.dataset.theme = state.theme; });
+    watchEffect(() => {
+      document.documentElement.dataset.theme = state.theme;
+    });
     return {
-      state, feed, symbols: Object.keys(SYMBOLS), intervals: INTERVALS, chartOptions: CHART_OPTIONS, widgetOptions: WIDGET_OPTIONS,
-      onChartReady: track('chart'), onWidgetReady: track('widget'), onLoaded,
+      state,
+      feed,
+      symbols: Object.keys(SYMBOLS),
+      intervals: INTERVALS,
+      chartOptions: CHART_OPTIONS,
+      widgetOptions: WIDGET_OPTIONS,
+      onChartReady: track('chart'),
+      onWidgetReady: track('widget'),
+      onLoaded,
     };
   },
   template: `

@@ -7,12 +7,22 @@ type AlertDragHost = Window & {
 };
 
 type AlertLoadHost = Window & {
-  __oac: { app: {
-    chart: Chart; chart2: Chart; price: SeriesApi; volume: SeriesApi; volume2: SeriesApi;
-    alerts: AlertController; alerts2: AlertController; loading: boolean; loading2: boolean;
-    p2: { symbol: string; interval: string; period: string };
-    load(): Promise<void>; loadSecondary(): Promise<boolean>;
-  } };
+  __oac: {
+    app: {
+      chart: Chart;
+      chart2: Chart;
+      price: SeriesApi;
+      volume: SeriesApi;
+      volume2: SeriesApi;
+      alerts: AlertController;
+      alerts2: AlertController;
+      loading: boolean;
+      loading2: boolean;
+      p2: { symbol: string; interval: string; period: string };
+      load(): Promise<void>;
+      loadSecondary(): Promise<boolean>;
+    };
+  };
 };
 
 // The yfinance demo, the reference host, in a real browser.
@@ -43,14 +53,20 @@ const MIN_INK = 2000;
 let serverUp: boolean | null = null;
 
 test.beforeEach(async ({ request }) => {
-  if (serverUp === null) serverUp = await request.get(PROBE).then((r) => r.ok(), () => false);
+  if (serverUp === null)
+    serverUp = await request.get(PROBE).then(
+      (r) => r.ok(),
+      () => false,
+    );
   test.skip(!serverUp, 'the yfinance demo server is not up (playwright.config.ts starts it when a Python 3 is on PATH)');
 });
 
 /** Console errors and uncaught exceptions from here on, in order. */
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
   page.on('pageerror', (e) => errors.push(String(e)));
   return errors;
 }
@@ -70,26 +86,27 @@ async function openDemo(page: Page): Promise<void> {
  * is opaque, so it has to be measured against the background itself, which
  * is the most common colour.
  */
-const ink = (page: Page) => page.evaluate(() => {
-  const planes = Array.from(document.querySelectorAll('#chart canvas')) as HTMLCanvasElement[];
-  const counts = new Map<number, number>();
-  for (const cv of planes) {
-    const ctx = cv.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
-    const { data } = ctx.getImageData(0, 0, cv.width, cv.height);
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] === 0) continue; // fully transparent overlay plane
-      const key = (data[i] << 24) | (data[i + 1] << 16) | (data[i + 2] << 8) | data[i + 3];
-      counts.set(key, (counts.get(key) ?? 0) + 1);
+const ink = (page: Page) =>
+  page.evaluate(() => {
+    const planes = Array.from(document.querySelectorAll('#chart canvas')) as HTMLCanvasElement[];
+    const counts = new Map<number, number>();
+    for (const cv of planes) {
+      const ctx = cv.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
+      const { data } = ctx.getImageData(0, 0, cv.width, cv.height);
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 0) continue; // fully transparent overlay plane
+        const key = (data[i] << 24) | (data[i + 1] << 16) | (data[i + 2] << 8) | data[i + 3];
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
     }
-  }
-  let total = 0;
-  let most = 0;
-  for (const n of counts.values()) {
-    total += n;
-    if (n > most) most = n;
-  }
-  return { planes: planes.length, distinct: counts.size, nonBackground: total - most };
-});
+    let total = 0;
+    let most = 0;
+    for (const n of counts.values()) {
+      total += n;
+      if (n > most) most = n;
+    }
+    return { planes: planes.length, distinct: counts.size, nonBackground: total - most };
+  });
 
 const drawingCount = (page: Page) => page.evaluate(() => (window as any).__oac.draw.drawings().length as number);
 const activeTool = (page: Page) => page.evaluate(() => (window as any).__oac.draw.activeTool() as string | null);
@@ -144,7 +161,7 @@ test('two clicks place a trend line, selecting it raises the properties bar, Esc
   const box = await chartBox(page);
   // Both anchors in the price pane, clear of the legend rows at the top
   // left, the price axis on the right and the indicator pane below.
-  const a = { x: box.x + box.width * 0.30, y: box.y + box.height * 0.40 };
+  const a = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.4 };
   const b = { x: box.x + box.width * 0.55, y: box.y + box.height * 0.25 };
   await page.mouse.click(a.x, a.y);
   expect(await drawingCount(page), 'one anchor is not yet a drawing').toBe(0);
@@ -193,18 +210,19 @@ test('the rail is one tab stop and the arrow keys walk it', async ({ page }) => 
   const stops = page.locator('#rail .rail__btn[tabindex="0"]');
   await expect(stops, 'a roving tabindex: one stop for the whole rail').toHaveCount(1);
   await stops.focus();
-  const focused = () => page.evaluate(() => {
-    const a = document.activeElement as HTMLElement | null;
-    if (!a) return null;
-    return {
-      id: a.id,
-      cls: a.className,
-      tools: a.dataset.tools ?? null,
-      group: a.dataset.group ?? null,
-      inRail: Boolean(a.closest('#rail')),
-      inFlyout: Boolean(a.closest('.fly')),
-    };
-  });
+  const focused = () =>
+    page.evaluate(() => {
+      const a = document.activeElement as HTMLElement | null;
+      if (!a) return null;
+      return {
+        id: a.id,
+        cls: a.className,
+        tools: a.dataset.tools ?? null,
+        group: a.dataset.group ?? null,
+        inRail: Boolean(a.closest('#rail')),
+        inFlyout: Boolean(a.closest('.fly')),
+      };
+    });
 
   // The cursor button leads; ArrowDown reaches the first group.
   expect((await focused())?.tools).toBe('');
@@ -244,12 +262,13 @@ test('the theme switch flips the shell and keeps the choice, without throwing', 
 
   // The switch lives in the shell module; the page's own instance of it is
   // what any button on the toolbar calls, so it is driven there.
-  const flip = (url: string) => page.evaluate(async (u) => {
-    const ui = await import(u);
-    ui.toggleTheme();
-    const root = document.documentElement;
-    return { name: ui.currentTheme(), attr: root.dataset.theme, scheme: root.style.colorScheme, stored: localStorage.getItem(ui.THEME_KEY) };
-  }, url);
+  const flip = (url: string) =>
+    page.evaluate(async (u) => {
+      const ui = await import(u);
+      ui.toggleTheme();
+      const root = document.documentElement;
+      return { name: ui.currentTheme(), attr: root.dataset.theme, scheme: root.style.colorScheme, stored: localStorage.getItem(ui.THEME_KEY) };
+    }, url);
   const UI = '/examples/yfinance/src/ui.js';
 
   expect(await flip(UI)).toEqual({ name: 'light', attr: 'light', scheme: 'light', stored: 'light' });
@@ -274,11 +293,11 @@ test('replay opens on a picked bar and steps forward one observation', async ({ 
   await expect(page.locator('#replaybar')).toBeVisible();
   await expect(page.locator('#replaypick')).toBeHidden();
 
-  const state = () => page.evaluate(() => {
-    const r = (window as any).__oac.app.replay;
-    return r ? (r.state() as { index: number; total: number; time: number;
-      members: { state: { index: number; bar: { time: number } } }[] }) : null;
-  });
+  const state = () =>
+    page.evaluate(() => {
+      const r = (window as any).__oac.app.replay;
+      return r ? (r.state() as { index: number; total: number; time: number; members: { state: { index: number; bar: { time: number } } }[] }) : null;
+    });
   const s0 = await state();
   expect(s0).not.toBeNull();
   expect(s0!.total).toBeGreaterThan(s0!.index + 1);
@@ -314,14 +333,18 @@ test('a symbol the source cannot serve leaves the shell up and says so', async (
   // The feed gives a gateway failure one retry before it reports, so the
   // readout arrives after a pause. Either the status line or the chart-state
   // card may carry it, depending on which the page wires.
-  const readout = () => page.evaluate(() => {
-    const card = document.getElementById('chartstate');
-    if (card && !card.hidden && card.dataset.state === 'error') {
-      return [document.getElementById('cs-title'), document.getElementById('cs-text')].map((n) => n?.textContent ?? '').join(' ').trim();
-    }
-    const status = document.getElementById('status')?.textContent ?? '';
-    return /^error/i.test(status) ? status : '';
-  });
+  const readout = () =>
+    page.evaluate(() => {
+      const card = document.getElementById('chartstate');
+      if (card && !card.hidden && card.dataset.state === 'error') {
+        return [document.getElementById('cs-title'), document.getElementById('cs-text')]
+          .map((n) => n?.textContent ?? '')
+          .join(' ')
+          .trim();
+      }
+      const status = document.getElementById('status')?.textContent ?? '';
+      return /^error/i.test(status) ? status : '';
+    });
   await expect.poll(readout, { timeout: 10_000, message: 'no error readout for FAIL' }).toMatch(/502|upstream|could not load/i);
 
   // The shell and the last good chart are still there to try again from.
@@ -334,16 +357,25 @@ test('a symbol the source cannot serve leaves the shell up and says so', async (
 for (const pane of [1, 2]) {
   test(`chart ${pane} history handoff clears old bars before context and preserves same-source refresh`, async ({ page }) => {
     const errors = watchErrors(page);
-    await page.route('**/api/history?**', route => route.fulfill({ json: Array.from({ length: 48 }, (_, index) => ({
-      time: 1735689600 + index * 300, open: 99, high: 102, low: 98, close: 100, volume: 1000,
-    })) }));
+    await page.route('**/api/history?**', (route) =>
+      route.fulfill({
+        json: Array.from({ length: 48 }, (_, index) => ({
+          time: 1735689600 + index * 300,
+          open: 99,
+          high: 102,
+          low: 98,
+          close: 100,
+          volume: 1000,
+        })),
+      }),
+    );
     await openDemo(page);
     await page.waitForFunction(() => !(window as unknown as AlertLoadHost).__oac.app.loading);
     if (pane === 2) {
       await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
       await page.waitForFunction(() => !(window as unknown as AlertLoadHost).__oac.app.loading2);
     }
-    const same = await page.evaluate(async pane => {
+    const same = await page.evaluate(async (pane) => {
       const app = (window as unknown as AlertLoadHost).__oac.app;
       const chart = pane === 1 ? app.chart : app.chart2;
       chart.setVisibleLogicalRange({ from: 12, to: 34 });
@@ -356,7 +388,7 @@ for (const pane of [1, 2]) {
     expect.soft(same.during).toEqual({ price: 48, volume: 48 });
     expect(same.after!.from).toBeCloseTo(same.before!.from, 6);
     expect(same.after!.to).toBeCloseTo(same.before!.to, 6);
-    const changed = await page.evaluate(async pane => {
+    const changed = await page.evaluate(async (pane) => {
       const app = (window as unknown as AlertLoadHost).__oac.app;
       const chart = pane === 1 ? app.chart : app.chart2;
       const volume = pane === 1 ? app.volume : app.volume2;
@@ -373,14 +405,16 @@ for (const pane of [1, 2]) {
 
   test(`chart ${pane} returning to alert timeframe preserves its unclosed bar checkpoint`, async ({ page }, info) => {
     const errors = watchErrors(page);
-    await page.route('**/api/history?**', route => {
+    await page.route('**/api/history?**', (route) => {
       const interval = new URL(route.request().url()).searchParams.get('interval');
       const seconds = interval === '1m' ? 60 : 300;
       const start = 1735689600 + (interval === '1m' ? 18000 : 0);
-      return route.fulfill({ json: Array.from({ length: 48 }, (_, index) => {
-        const close = index === 47 ? 101 : 99;
-        return { time: start + index * seconds, open: 99, high: 102, low: 98, close, volume: 1000 };
-      }) });
+      return route.fulfill({
+        json: Array.from({ length: 48 }, (_, index) => {
+          const close = index === 47 ? 101 : 99;
+          return { time: start + index * seconds, open: 99, high: 102, low: 98, close, volume: 1000 };
+        }),
+      });
     });
     await openDemo(page);
     await page.waitForFunction(() => !(window as unknown as AlertLoadHost).__oac.app.loading);
@@ -389,47 +423,58 @@ for (const pane of [1, 2]) {
       await page.waitForFunction(() => !(window as unknown as AlertLoadHost).__oac.app.loading2);
     }
     const switchFrame = async (interval: string): Promise<void> => {
-      await page.evaluate(async ({ pane, interval }) => {
-        const app = (window as unknown as AlertLoadHost).__oac.app;
-        if (pane === 1) {
-          const select = document.getElementById('interval') as HTMLSelectElement;
-          if (![...select.options].some(option => option.value === interval)) select.add(new Option(interval, interval));
-          select.value = interval;
-        }
-        else app.p2.interval = interval;
-        await (pane === 1 ? app.load() : app.loadSecondary());
-      }, { pane, interval });
-      expect(await page.evaluate(pane => {
-        const app = (window as unknown as AlertLoadHost).__oac.app;
-        return (pane === 1 ? app.chart : app.chart2).getDataContext()?.interval;
-      }, pane)).toBe(interval);
+      await page.evaluate(
+        async ({ pane, interval }) => {
+          const app = (window as unknown as AlertLoadHost).__oac.app;
+          if (pane === 1) {
+            const select = document.getElementById('interval') as HTMLSelectElement;
+            if (![...select.options].some((option) => option.value === interval)) select.add(new Option(interval, interval));
+            select.value = interval;
+          } else app.p2.interval = interval;
+          await (pane === 1 ? app.load() : app.loadSecondary());
+        },
+        { pane, interval },
+      );
+      expect(
+        await page.evaluate((pane) => {
+          const app = (window as unknown as AlertLoadHost).__oac.app;
+          return (pane === 1 ? app.chart : app.chart2).getDataContext()?.interval;
+        }, pane),
+      ).toBe(interval);
     };
     await switchFrame('5m');
-    const created = await page.evaluate(pane => {
+    const created = await page.evaluate((pane) => {
       const app = (window as unknown as AlertLoadHost).__oac.app;
       const chart = pane === 1 ? app.chart : app.chart2;
       const alerts = pane === 1 ? app.alerts : app.alerts2;
-      const alert = alerts.add({ title: 'Original frame close', source: { kind: 'price', price: 100 },
-        condition: 'crossingUp', policy: 'onBarClose', repeat: 'once' });
+      const alert = alerts.add({
+        title: 'Original frame close',
+        source: { kind: 'price', price: 100 },
+        condition: 'crossingUp',
+        policy: 'onBarClose',
+        repeat: 'once',
+      });
       return { id: alert.id, lastClosedTime: alert.lastClosedTime, formingTime: chart.primaryBars().at(-1)!.time };
     }, pane);
     expect(created).toMatchObject({ lastClosedTime: 1735703400, formingTime: 1735703700 });
     await switchFrame('1m');
-    expect(await page.evaluate(pane => {
-      const app = (window as unknown as AlertLoadHost).__oac.app;
-      return (pane === 1 ? app.chart : app.chart2).primaryBars().at(-1)!.time;
-    }, pane)).toBe(1735710420);
+    expect(
+      await page.evaluate((pane) => {
+        const app = (window as unknown as AlertLoadHost).__oac.app;
+        return (pane === 1 ? app.chart : app.chart2).primaryBars().at(-1)!.time;
+      }, pane),
+    ).toBe(1735710420);
     await switchFrame('5m');
-    const returned = await page.evaluate(pane => {
+    const returned = await page.evaluate((pane) => {
       const app = (window as unknown as AlertLoadHost).__oac.app;
       return (pane === 1 ? app.alerts : app.alerts2).list()[0];
     }, pane);
     expect(returned).toMatchObject({ id: created.id, state: 'armed', lastClosedTime: created.lastClosedTime });
-    const triggered = await page.evaluate(pane => {
+    const triggered = await page.evaluate((pane) => {
       const app = (window as unknown as AlertLoadHost).__oac.app;
       const chart = pane === 1 ? app.chart : app.chart2;
       const fired: unknown[] = [];
-      chart.on('alert:triggered', event => fired.push(event));
+      chart.on('alert:triggered', (event) => fired.push(event));
       const bar = { time: chart.primaryBars().at(-1)!.time + 300, open: 101, high: 102, low: 100, close: 101, volume: 1000 };
       const price = pane === 1 ? app.price : chart.primarySeries()!;
       price.update(bar);
@@ -446,12 +491,19 @@ for (const pane of [1, 2]) {
 test('a saved price alert stays visible after a timeframe change and reload', async ({ page }, info) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1360, height: 900 });
-  await page.route('**/api/history?**', route => {
+  await page.route('**/api/history?**', (route) => {
     const interval = new URL(route.request().url()).searchParams.get('interval');
     const seconds = interval === '5m' ? 300 : 86400;
-    return route.fulfill({ json: Array.from({ length: 48 }, (_, index) => ({
-      time: 1735689600 + index * seconds, open: 99, high: 102, low: 98, close: 100, volume: 1000,
-    })) });
+    return route.fulfill({
+      json: Array.from({ length: 48 }, (_, index) => ({
+        time: 1735689600 + index * seconds,
+        open: 99,
+        high: 102,
+        low: 98,
+        close: 100,
+        volume: 1000,
+      })),
+    });
   });
   await openDemo(page);
   await page.waitForFunction(() => !(window as unknown as AlertDragHost).__oac.app.loading);
@@ -463,10 +515,11 @@ test('a saved price alert stays visible after a timeframe change and reload', as
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('dialog', { name: 'Alerts', exact: true }).getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: '5M', exact: true }).click();
-  const ready = () => page.waitForFunction(() => {
-    const app = (window as unknown as AlertDragHost).__oac?.app;
-    return app?.chart?.getDataContext()?.interval === '5m' && !app.loading && app.alerts?.list().length === 1;
-  });
+  const ready = () =>
+    page.waitForFunction(() => {
+      const app = (window as unknown as AlertDragHost).__oac?.app;
+      return app?.chart?.getDataContext()?.interval === '5m' && !app.loading && app.alerts?.list().length === 1;
+    });
   await ready();
   const visible = () => page.evaluate(() => (window as unknown as AlertDragHost).__oac.app.chart.exportSVG().includes('Daily price watch (1d)'));
   await expect.poll(visible).toBe(true);
@@ -481,20 +534,34 @@ test('a saved price alert stays visible after a timeframe change and reload', as
   await page.getByRole('button', { name: '1D', exact: true }).click();
   await page.waitForFunction(() => {
     const { chart, alerts, loading } = (window as unknown as AlertDragHost).__oac.app;
-    return !loading && chart?.getDataContext()?.interval === '1d' && alerts?.list().length === 1
-      && alerts.availability(alerts.list()[0].id).available;
+    return (
+      !loading && chart?.getDataContext()?.interval === '1d' && alerts?.list().length === 1 && alerts.availability(alerts.list()[0].id).available
+    );
   });
-  expect(await page.evaluate(() => (window as unknown as AlertDragHost).__oac.app.alerts.list()[0]))
-    .toMatchObject({ title: 'Daily price watch', state: 'armed', scope: { interval: '1d' }, source: { price: 110 } });
+  expect(await page.evaluate(() => (window as unknown as AlertDragHost).__oac.app.alerts.list()[0])).toMatchObject({
+    title: 'Daily price watch',
+    state: 'armed',
+    scope: { interval: '1d' },
+    source: { price: 110 },
+  });
   expect(errors).toEqual([]);
 });
 
 test('an alert line drag previews without saving and persists once when released', async ({ page }, info) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1360, height: 900 });
-  await page.route('**/api/history?**', route => route.fulfill({ json: Array.from({ length: 48 }, (_, index) => ({
-    time: 1735689600 + index * 86400, open: 99, high: 102, low: 98, close: 100, volume: 1000,
-  })) }));
+  await page.route('**/api/history?**', (route) =>
+    route.fulfill({
+      json: Array.from({ length: 48 }, (_, index) => ({
+        time: 1735689600 + index * 86400,
+        open: 99,
+        high: 102,
+        low: 98,
+        close: 100,
+        volume: 1000,
+      })),
+    }),
+  );
   await openDemo(page);
   await page.waitForFunction(() => !(window as unknown as AlertDragHost).__oac.app.loading);
   await page.evaluate(() => {
@@ -509,20 +576,23 @@ test('an alert line drag previews without saving and persists once when released
   await editor.getByLabel('Threshold', { exact: true }).fill('110');
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('dialog', { name: 'Alerts', exact: true }).getByRole('button', { name: 'Close', exact: true }).click();
-  const savedPrice = () => page.evaluate(() => {
-    const layout = JSON.parse(localStorage.getItem('oa-charts:layout') ?? '{}');
-    return layout.alerts?.alerts?.find((alert: { title: string }) => alert.title === 'Saved drag threshold')?.source.price;
-  });
+  const savedPrice = () =>
+    page.evaluate(() => {
+      const layout = JSON.parse(localStorage.getItem('oa-charts:layout') ?? '{}');
+      return layout.alerts?.alerts?.find((alert: { title: string }) => alert.title === 'Saved drag threshold')?.source.price;
+    });
   await expect.poll(savedPrice).toBe(110);
   const before = await page.evaluate(() => {
     const host = window as unknown as AlertDragHost;
-    const record = host.__referenceAlertDrag = { writes: 0, updates: 0 };
+    const record = (host.__referenceAlertDrag = { writes: 0, updates: 0 });
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key: string, value: string): void {
       original.call(this, key, value);
       if (this === localStorage && key === 'oa-charts:layout') record.writes++;
     };
-    host.__oac.app.chart.on('alert:updated', () => { record.updates++; });
+    host.__oac.app.chart.on('alert:updated', () => {
+      record.updates++;
+    });
     return localStorage.getItem('oa-charts:layout');
   });
   const geometry = await page.evaluate(() => {
@@ -530,11 +600,12 @@ test('an alert line drag previews without saving and persists once when released
     const box = document.getElementById('chart')!.getBoundingClientRect();
     return { x: box.left + box.width * 0.6, y: box.top + chart.priceToCoordinate(110)!, targetY: box.top + chart.priceToCoordinate(120)! };
   });
-  const labelY = () => page.evaluate(() => {
-    const { chart } = (window as unknown as AlertDragHost).__oac.app;
-    const svg = new DOMParser().parseFromString(chart.exportSVG(), 'image/svg+xml');
-    return [...svg.querySelectorAll('text')].find(text => text.textContent === 'Saved drag threshold')!.getAttribute('y');
-  });
+  const labelY = () =>
+    page.evaluate(() => {
+      const { chart } = (window as unknown as AlertDragHost).__oac.app;
+      const svg = new DOMParser().parseFromString(chart.exportSVG(), 'image/svg+xml');
+      return [...svg.querySelectorAll('text')].find((text) => text.textContent === 'Saved drag threshold')!.getAttribute('y');
+    });
   const originalY = await labelY();
   await page.mouse.move(geometry.x, geometry.y);
   await page.mouse.down();
@@ -550,10 +621,13 @@ test('an alert line drag previews without saving and persists once when released
   await expect.poll(savedPrice).toBeCloseTo(120, 1);
   expect(await page.evaluate(() => (window as unknown as AlertDragHost).__referenceAlertDrag)).toEqual({ writes: 1, updates: 1 });
   await page.reload();
-  await page.waitForFunction(() => Boolean((window as unknown as AlertDragHost).__oac?.app.alerts?.list().length)
-    && !(window as unknown as AlertDragHost).__oac.app.loading);
-  expect(await page.evaluate(() => (window as unknown as AlertDragHost).__oac.app.alerts.list()[0].source))
-    .toMatchObject({ kind: 'price', price: expect.closeTo(120, 1) });
+  await page.waitForFunction(
+    () => Boolean((window as unknown as AlertDragHost).__oac?.app.alerts?.list().length) && !(window as unknown as AlertDragHost).__oac.app.loading,
+  );
+  expect(await page.evaluate(() => (window as unknown as AlertDragHost).__oac.app.alerts.list()[0].source)).toMatchObject({
+    kind: 'price',
+    price: expect.closeTo(120, 1),
+  });
   await page.screenshot({ path: info.outputPath('reference-alert-drag-restored.png') });
   expect(errors).toEqual([]);
 });
@@ -568,9 +642,14 @@ test('a session mark selects read-only, stays out of the layout, and only the ho
   await expect(mark).toBeVisible();
   await expect(mark).toHaveText(/^Mark .+ for this session$/);
   await mark.click();
-  const marks = () => page.evaluate(() => (window as any).__oac.draw.drawings()
-    .filter((d: { policy?: { persistent?: boolean } }) => d.policy?.persistent === false)
-    .map((d: { id: string; points: unknown }) => ({ id: d.id, points: JSON.stringify(d.points) })) as { id: string; points: string }[]);
+  const marks = () =>
+    page.evaluate(
+      () =>
+        (window as any).__oac.draw
+          .drawings()
+          .filter((d: { policy?: { persistent?: boolean } }) => d.policy?.persistent === false)
+          .map((d: { id: string; points: unknown }) => ({ id: d.id, points: JSON.stringify(d.points) })) as { id: string; points: string }[],
+    );
   const [placed] = await marks();
   expect(placed).toBeDefined();
 
@@ -634,15 +713,26 @@ test('a session mark selects read-only, stays out of the layout, and only the ho
 // actions, and codes where words belong; each check below failed before it.
 
 /** Add a drawing of `tool` over recent bars and select it; its id. */
-const addSelected = (page: Page, tool: string, extra: Record<string, unknown> = {}) => page.evaluate(([tool, extra]) => {
-  const { draw, app } = (window as any).__oac;
-  const bars = app.currentBars;
-  const a = bars[bars.length - 40], b = bars[bars.length - 10];
-  const points = tool === 'text' ? [{ time: a.time, price: a.high }] : [{ time: a.time, price: a.low }, { time: b.time, price: b.high }];
-  const d = draw.add({ tool, paneIndex: 0, style: {}, points, ...extra });
-  draw.select(d.id);
-  return d.id as string;
-}, [tool, extra] as const);
+const addSelected = (page: Page, tool: string, extra: Record<string, unknown> = {}) =>
+  page.evaluate(
+    ([tool, extra]) => {
+      const { draw, app } = (window as any).__oac;
+      const bars = app.currentBars;
+      const a = bars[bars.length - 40],
+        b = bars[bars.length - 10];
+      const points =
+        tool === 'text'
+          ? [{ time: a.time, price: a.high }]
+          : [
+              { time: a.time, price: a.low },
+              { time: b.time, price: b.high },
+            ];
+      const d = draw.add({ tool, paneIndex: 0, style: {}, points, ...extra });
+      draw.select(d.id);
+      return d.id as string;
+    },
+    [tool, extra] as const,
+  );
 
 test('the properties bar names every control, and lock and hide keep their names while the state flips', async ({ page }) => {
   const errors = watchErrors(page);
@@ -654,11 +744,14 @@ test('the properties bar names every control, and lock and hide keep their names
   await expect(bar.locator('[data-act="delete"]')).toHaveAttribute('aria-label', 'Delete');
   await bar.locator('[data-act="duplicate"]').hover();
   await expect(page.locator('#tip')).toHaveText(/^Duplicate(Ctrl|Cmd)\+D$/);
-  const names = await bar.locator('[aria-label]').evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')));
-  expect(names.filter(name => /\[object/.test(name ?? ''))).toEqual([]);
+  const names = await bar.locator('[aria-label]').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')));
+  expect(names.filter((name) => /\[object/.test(name ?? ''))).toEqual([]);
 
   // Pressed from the keyboard, with no pointer to refresh the name.
-  for (const [act, name] of [['lock', 'Lock'], ['visible', 'Hide']] as const) {
+  for (const [act, name] of [
+    ['lock', 'Lock'],
+    ['visible', 'Hide'],
+  ] as const) {
     const control = bar.locator(`[data-act="${act}"]`);
     await expect(control).toHaveAttribute('aria-label', name);
     await expect(control).toHaveAttribute('aria-pressed', 'false');
@@ -707,9 +800,16 @@ test('the chart menu speaks in sentence case and says what each row does', async
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.35, { button: 'right' });
   const menu = page.locator('#ctxmenu');
   await expect(menu).toBeVisible();
-  const rows = await menu.locator('button:visible').evaluateAll(nodes => nodes.map(n => n.firstChild?.textContent ?? ''));
+  const rows = await menu.locator('button:visible').evaluateAll((nodes) => nodes.map((n) => n.firstChild?.textContent ?? ''));
   // After the first word, capitals only in acronyms and names.
-  for (const row of rows) expect(row.split(' ').slice(1).filter(word => /^[A-Z][a-z]/.test(word)), row).toEqual([]);
+  for (const row of rows)
+    expect(
+      row
+        .split(' ')
+        .slice(1)
+        .filter((word) => /^[A-Z][a-z]/.test(word)),
+      row,
+    ).toEqual([]);
   await expect(menu.locator('[data-act="cancelall"]')).toHaveText('Cancel orders and close position');
   await expect(menu.locator('[data-act="volshow"]')).toHaveAttribute('role', 'menuitemcheckbox');
   await expect(menu.locator('[data-act="volshow"]')).toHaveAttribute('aria-checked', 'true');
@@ -723,7 +823,7 @@ test('the status line and the legend use names, not ids and codes', async ({ pag
   await openDemo(page);
   await page.locator('#rail .rail__group[data-group="lines"]').click();
   const box = await chartBox(page);
-  await page.mouse.click(box.x + box.width * 0.30, box.y + box.height * 0.40);
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.4);
   await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.25);
   await expect(page.locator('#status')).toContainText('Trend Line');
   await expect(page.locator('#status')).not.toContainText('trend-line');
@@ -749,7 +849,9 @@ test('menus and pills expose which option is on, and value buttons carry their v
   await expect(page.locator('#axmenu').getByRole('menuitemradio', { name: 'Linear', exact: true })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
   // Each chip's cross names the study it removes.
-  const chips = await page.locator('#indlist .chip').evaluateAll(nodes => nodes.map(n => [n.querySelector('b')?.textContent, n.querySelector('button')?.getAttribute('aria-label')]));
+  const chips = await page
+    .locator('#indlist .chip')
+    .evaluateAll((nodes) => nodes.map((n) => [n.querySelector('b')?.textContent, n.querySelector('button')?.getAttribute('aria-label')]));
   expect(chips.length).toBeGreaterThan(0);
   for (const [name, remove] of chips) expect(remove).toBe(`Remove ${name}`);
 });
@@ -759,7 +861,10 @@ test('one action keeps one name across the page', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Save PNG', exact: true })).toHaveCount(1);
   await page.locator('.tbtn[aria-label="Chart snapshot"]').click();
   await expect(page.locator('#snap-save')).toContainText('Save PNG');
-  await page.getByRole('button', { name: /Compare/ }).first().click();
+  await page
+    .getByRole('button', { name: /Compare/ })
+    .first()
+    .click();
   await expect(page.locator('#cmp-title')).toHaveText('Compare symbols: Chart 1');
   await page.keyboard.press('Escape');
   // Chart 2's disabled trading controls name the chart that trades as the page names it.
@@ -769,7 +874,10 @@ test('one action keeps one name across the page', async ({ page }) => {
   // The pointer rests on the plot, so no control under it raises a tip of its own.
   const plot = (await page.locator('#chart2').boundingBox())!;
   await page.mouse.move(plot.x + plot.width / 2, plot.y + plot.height / 2);
-  for (const [selector, said] of [['.tbtn--buy', 'Trading is available on Chart 1'], ['#account', 'The sandbox broker trades Chart 1']]) {
+  for (const [selector, said] of [
+    ['.tbtn--buy', 'Trading is available on Chart 1'],
+    ['#account', 'The sandbox broker trades Chart 1'],
+  ]) {
     await expect(page.locator(selector)).toBeDisabled();
     // A disabled button takes no pointer, so its tip is raised the way the pointer would.
     await page.locator(selector).dispatchEvent('pointerenter');
@@ -780,14 +888,18 @@ test('one action keeps one name across the page', async ({ page }) => {
 test('the canvas legend controls say what they do under the pointer', async ({ page }) => {
   const errors = watchErrors(page);
   await openDemo(page);
-  const where = (action: string) => page.evaluate(action => {
-    const { chart } = (window as any).__oac;
-    const study = chart.indicators().find((s: any) => s.name === 'RSI');
-    const pane = chart.panes()[study.paneIndex].element.getBoundingClientRect();
-    const button = (study.legend()._buttons as { id: string; x: number; y: number }[]).find(b => b.id.endsWith(`::${action}`));
-    return { row: { x: pane.left + 40, y: pane.top + 15 }, at: button ? { x: pane.left + button.x + 8, y: pane.top + button.y + 8 } : null };
-  }, action);
-  for (const [action, said] of [['hide', 'Hide RSI'], ['close', 'Remove RSI']] as const) {
+  const where = (action: string) =>
+    page.evaluate((action) => {
+      const { chart } = (window as any).__oac;
+      const study = chart.indicators().find((s: any) => s.name === 'RSI');
+      const pane = chart.panes()[study.paneIndex].element.getBoundingClientRect();
+      const button = (study.legend()._buttons as { id: string; x: number; y: number }[]).find((b) => b.id.endsWith(`::${action}`));
+      return { row: { x: pane.left + 40, y: pane.top + 15 }, at: button ? { x: pane.left + button.x + 8, y: pane.top + button.y + 8 } : null };
+    }, action);
+  for (const [action, said] of [
+    ['hide', 'Hide RSI'],
+    ['close', 'Remove RSI'],
+  ] as const) {
     await page.mouse.move((await where(action)).row.x, (await where(action)).row.y);
     let at = (await where(action)).at;
     expect(at, action).not.toBeNull();
@@ -814,7 +926,10 @@ test('the Objects dock names a drawing the way the rail does', async ({ page }) 
 
 test('a paired colour swatch in the settings says which row it belongs to', async ({ page }) => {
   await openDemo(page);
-  await page.getByRole('button', { name: /^Chart settings/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Chart settings/ })
+    .first()
+    .click();
   await expect(page.locator('#csetmodal, #cset-body').first()).toBeVisible();
   // Three rows have an Up swatch; each is named with its row, as the widget's form names them.
   await expect(page.getByRole('button', { name: 'Body Up', exact: true })).toHaveCount(1);

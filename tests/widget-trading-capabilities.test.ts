@@ -6,36 +6,62 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeE
 beforeAll(ensureWindowGlobal);
 const widgets: Widget[] = [];
 const replay: ReplayController[] = [];
-afterEach(() => { for (const controller of replay.splice(0)) controller.stop(); for (const widget of widgets.splice(0)) widget.destroy(); });
+afterEach(() => {
+  for (const controller of replay.splice(0)) controller.stop();
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
 function make(options: WidgetOptions = {}) {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, mobile: 'never', symbol: 'BHEL', exchange: 'NSE',
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} }, ...options,
+    document: document as unknown as Document,
+    mobile: 'never',
+    symbol: 'BHEL',
+    exchange: 'NSE',
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   widget.chart.applySize(800, 600);
-  widget.series.setData([{ time: 1000, open: 100, high: 101, low: 99, close: 100 }, { time: 2000, open: 100, high: 102, low: 99, close: 101 }]);
+  widget.series.setData([
+    { time: 1000, open: 100, high: 101, low: 99, close: 100 },
+    { time: 2000, open: 100, high: 102, low: 99, close: 101 },
+  ]);
   widgets.push(widget);
   return widget;
 }
 function event(): ContextMenuEvent {
-  return { target: { kind: 'series', id: null, seriesType: 'candlestick' }, paneIndex: 0, price: 100, index: 0,
-    time: 1000, point: { x: 100, y: 100 } } as unknown as ContextMenuEvent;
+  return {
+    target: { kind: 'series', id: null, seriesType: 'candlestick' },
+    paneIndex: 0,
+    price: 100,
+    index: 0,
+    time: 1000,
+    point: { x: 100, y: 100 },
+  } as unknown as ContextMenuEvent;
 }
 function orders(widget: Widget, hooks: Parameters<typeof contextMenuEntries>[2] = {}): MenuItem[] {
-  return contextMenuEntries(widget.context, event(), hooks).filter((item): item is MenuItem => 'id' in item && item.id?.startsWith('order-') === true);
+  return contextMenuEntries(widget.context, event(), hooks).filter(
+    (item): item is MenuItem => 'id' in item && item.id?.startsWith('order-') === true,
+  );
 }
 
 describe('widget trading capability and replay guards', () => {
   it('shows a disabled explanation when configured capabilities are unavailable', () => {
     const widget = make();
     const onOrder = vi.fn();
-    const provider = vi.fn(() => { throw new Error('account unavailable'); });
+    const provider = vi.fn(() => {
+      throw new Error('account unavailable');
+    });
     const plain = contextMenuEntries(widget.context, event(), { tradingCapabilities: provider });
     expect(provider).not.toHaveBeenCalled();
-    expect(plain.some(item => 'id' in item && item.id === 'trading-unavailable')).toBe(false);
+    expect(plain.some((item) => 'id' in item && item.id === 'trading-unavailable')).toBe(false);
     const entries = contextMenuEntries(widget.context, event(), { onOrder, tradingCapabilities: provider });
-    const diagnostic = entries.find(item => 'id' in item && item.id === 'trading-unavailable');
+    const diagnostic = entries.find((item) => 'id' in item && item.id === 'trading-unavailable');
     expect(diagnostic).toMatchObject({ disabled: true, label: 'Order entry is unavailable', note: 'Trading capabilities are unavailable' });
     expect('run' in diagnostic!).toBe(false);
     expect(onOrder).not.toHaveBeenCalled();
@@ -46,12 +72,21 @@ describe('widget trading capability and replay guards', () => {
     const onOrder = vi.fn();
     expect(orders(widget, { onOrder })).toHaveLength(6);
     expect(orders(widget, { onOrder, tradingCapabilities: { place: false } })).toEqual([]);
-    expect(orders(widget, { onOrder, tradingCapabilities: { orderTypes: ['LIMIT'] } }).map(row => row.id))
-      .toEqual(['order-buy-limit', 'order-sell-limit']);
+    expect(orders(widget, { onOrder, tradingCapabilities: { orderTypes: ['LIMIT'] } }).map((row) => row.id)).toEqual([
+      'order-buy-limit',
+      'order-sell-limit',
+    ]);
     expect(orders(widget, { onOrder, tradingCapabilities: { place: 'unknown' } })).toEqual([]);
     expect(orders(widget, { onOrder, tradingCapabilities: { modes: ['analyzer'] } })).toEqual([]);
     expect(orders(widget, { onOrder, tradingCapabilities: { modes: ['analyzer'] }, tradingMode: 'analyzer' })).toHaveLength(6);
-    expect(orders(widget, { onOrder, tradingCapabilities: () => { throw new Error('unavailable'); } })).toEqual([]);
+    expect(
+      orders(widget, {
+        onOrder,
+        tradingCapabilities: () => {
+          throw new Error('unavailable');
+        },
+      }),
+    ).toEqual([]);
   });
 
   it('rechecks account capabilities before a stale menu callback can invoke the host', () => {
@@ -79,13 +114,13 @@ describe('widget trading capability and replay guards', () => {
     locked = true;
     row.run?.();
     expect(onOrder).not.toHaveBeenCalled();
-    expect(orders(widget, hooks).every(item => item.disabled)).toBe(true);
+    expect(orders(widget, hooks).every((item) => item.disabled)).toBe(true);
     locked = false;
     const controller = new ReplayController(widget.chart, { startIndex: 0 });
     replay.push(controller);
     row.run?.();
     expect(onOrder).not.toHaveBeenCalled();
-    expect(orders(widget, hooks).every(item => item.disabled)).toBe(true);
+    expect(orders(widget, hooks).every((item) => item.disabled)).toBe(true);
     controller.stop();
     row.run?.();
     expect(onOrder).toHaveBeenCalledTimes(1);
@@ -98,7 +133,12 @@ describe('widget trading capability and replay guards', () => {
     widget.setSymbol('INFY');
     row.run?.();
     expect(onOrder).not.toHaveBeenCalled();
-    const locked = orders(widget, { onOrder, tradingLocked: () => { throw new Error('host unavailable'); } })[0];
+    const locked = orders(widget, {
+      onOrder,
+      tradingLocked: () => {
+        throw new Error('host unavailable');
+      },
+    })[0];
     expect(locked.disabled).toBe(true);
     locked.run?.();
     expect(onOrder).not.toHaveBeenCalled();
@@ -112,8 +152,12 @@ describe('widget trading capability and replay guards', () => {
   it('threads widget options into the actual menu and blocks a lock changed after opening', () => {
     const onOrder = vi.fn();
     let locked = false;
-    const widget = make({ onOrder, tradingCapabilities: { orderTypes: ['LIMIT'] }, tradingLocked: () => locked,
-      translate: (_key, fallback) => `Local ${fallback}` });
+    const widget = make({
+      onOrder,
+      tradingCapabilities: { orderTypes: ['LIMIT'] },
+      tradingLocked: () => locked,
+      translate: (_key, fallback) => `Local ${fallback}`,
+    });
     widget.chart.emit('contextmenu', { ...event(), preventDefault: () => {} });
     const root = widget.root as unknown as FakeElement;
     expect(root.querySelector('[data-act="order-buy-market"]')).toBeNull();

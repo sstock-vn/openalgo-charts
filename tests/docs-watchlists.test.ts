@@ -9,14 +9,15 @@ import * as newsReader from '../src/widget/news-reader';
 
 // README sends readers of each tier to these guides, so what the tier exports has to be in them.
 it('the workspace guide names every watchlist export', () => {
-  const missing = Object.keys(watchlists).filter(name => !workspacesGuide.includes(name));
+  const missing = Object.keys(watchlists).filter((name) => !workspacesGuide.includes(name));
   expect(missing).toEqual([]);
   expect(workspacesGuide).toContain('WatchlistStore');
 });
 
 it('the widget guide names the watchlist and news options, methods and exports', () => {
-  const exported = [watchlistPanel, newsPanel, quoteBoard, newsReader].flatMap(module => Object.keys(module));
-  const missing = [...exported, 'watchlist:', 'news:', 'openWatchlist()', 'openNews()', 'QuoteFeed', 'NewsFeed']
-    .filter(name => !widgetGuide.includes(name));
+  const exported = [watchlistPanel, newsPanel, quoteBoard, newsReader].flatMap((module) => Object.keys(module));
+  const missing = [...exported, 'watchlist:', 'news:', 'openWatchlist()', 'openNews()', 'QuoteFeed', 'NewsFeed'].filter(
+    (name) => !widgetGuide.includes(name),
+  );
   expect(missing).toEqual([]);
 });

@@ -7,27 +7,35 @@ import { chromium, firefox, webkit, expect } from '@playwright/test';
 const base = (process.argv[2] ?? 'http://127.0.0.1:4174/openalgo-charts').replace(/\/$/, '');
 const output = process.argv[3] ?? 'artifacts';
 const engines = { chromium, firefox, webkit };
-const selected = (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit').split(',').map(name => name.trim()).filter(Boolean);
-assert.ok(selected.length > 0 && selected.every(name => name in engines), 'OAC_WEBSITE_BROWSERS must name chromium, firefox or webkit');
+const selected = (process.env.OAC_WEBSITE_BROWSERS ?? 'chromium,firefox,webkit')
+  .split(',')
+  .map((name) => name.trim())
+  .filter(Boolean);
+assert.ok(selected.length > 0 && selected.every((name) => name in engines), 'OAC_WEBSITE_BROWSERS must name chromium, firefox or webkit');
 await mkdir(output, { recursive: true });
 const results = [];
-const paint = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const paint = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 async function settleGeometry(target) {
   let previous;
   let stable = 0;
-  await expect.poll(async () => {
-    const box = JSON.stringify(await target.boundingBox());
-    stable = box === previous ? stable + 1 : 0;
-    previous = box;
-    return stable;
-  }, { intervals: [50], timeout: 5000 }).toBeGreaterThanOrEqual(2);
+  await expect
+    .poll(
+      async () => {
+        const box = JSON.stringify(await target.boundingBox());
+        stable = box === previous ? stable + 1 : 0;
+        previous = box;
+        return stable;
+      },
+      { intervals: [50], timeout: 5000 },
+    )
+    .toBeGreaterThanOrEqual(2);
 }
 
 async function focusAndSettle(target) {
   // WebKit restores the pre-focus scroll position on button blur. Keep focus
   // from moving the page, then measure the actual pointer gesture normally.
-  await target.evaluate(node => node.focus({ preventScroll: true }));
+  await target.evaluate((node) => node.focus({ preventScroll: true }));
   await settleGeometry(target);
 }
 
@@ -42,15 +50,21 @@ async function activateControl(target, browser) {
 }
 
 async function saved(values) {
-  return values.evaluate(node => Object.fromEntries(['price', 'lower', 'upper', 'study', 'commits']
-    .map(key => [key, Number(node.dataset[key])])));
+  return values.evaluate((node) =>
+    Object.fromEntries(['price', 'lower', 'upper', 'study', 'commits'].map((key) => [key, Number(node.dataset[key])])),
+  );
 }
 
 async function point(stage, key) {
   const box = await stage.boundingBox();
-  const position = await stage.evaluate((node, key) => ({
-    x: Number(node.dataset.dragX), y: Number(node.dataset[key + 'Y']), targetY: Number(node.dataset[key + 'TargetY']),
-  }), key);
+  const position = await stage.evaluate(
+    (node, key) => ({
+      x: Number(node.dataset.dragX),
+      y: Number(node.dataset[key + 'Y']),
+      targetY: Number(node.dataset[key + 'TargetY']),
+    }),
+    key,
+  );
   assert.ok(box && Object.values(position).every(Number.isFinite), 'Chart coordinates must be measured');
   assert.ok(position.x > 0 && position.x < box.width && position.y > 0 && position.y < box.height);
   assert.ok(position.targetY > 0 && position.targetY < box.height);
@@ -92,20 +106,24 @@ for (const name of selected) {
       { name: 'desktop-dark', width: 1440, height: 1000, theme: 'dark' },
       { name: 'narrow-light', width: 390, height: 1000, theme: 'light' },
     ]) {
-      const context = await browser.newContext({ viewport: { width: scenario.width, height: scenario.height }, colorScheme: scenario.theme, reducedMotion: 'reduce' });
+      const context = await browser.newContext({
+        viewport: { width: scenario.width, height: scenario.height },
+        colorScheme: scenario.theme,
+        reducedMotion: 'reduce',
+      });
       const page = await context.newPage();
       const errors = [];
       const assetFailures = [];
-      page.on('pageerror', error => errors.push(error.message));
-      page.on('response', response => {
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('response', (response) => {
         if (new URL(response.url()).origin === new URL(base).origin && response.status() >= 400) {
           assetFailures.push({ url: response.url(), status: response.status(), type: response.request().resourceType() });
         }
       });
       const prefix = `alert-drag-${name}-${scenario.name}`;
-      const shot = suffix => page.screenshot({ path: join(output, `${prefix}-${suffix}.png`), animations: 'disabled' });
+      const shot = (suffix) => page.screenshot({ path: join(output, `${prefix}-${suffix}.png`), animations: 'disabled' });
       try {
-        await page.addInitScript(theme => localStorage.setItem('oac-theme', theme), scenario.theme);
+        await page.addInitScript((theme) => localStorage.setItem('oac-theme', theme), scenario.theme);
         const response = await page.goto(`${base}/examples/`);
         assert.equal(response?.status(), 200);
         await expect(page.locator('#alert-threshold-dragging')).toHaveCount(1);
@@ -119,7 +137,7 @@ for (const name of selected) {
         const reset = demo.locator('[data-alert-drag-action="reset"]');
         const pause = demo.locator('[data-alert-drag-action="pause"]');
         await paint(page);
-        assert.equal(await demo.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, 'Demo must fit its container');
+        assert.equal(await demo.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), true, 'Demo must fit its container');
         await shot('ready');
 
         for (const key of ['price', 'lower', 'upper', 'study']) {
@@ -150,9 +168,11 @@ for (const name of selected) {
           const unitsPerPixel = Math.abs((expected - before[key]) / (coordinates.targetY - coordinates.y));
           const halfTick = key === 'study' ? 0 : 0.125;
           if (key !== 'study') assert.equal(after[key] * 4, Math.round(after[key] * 4), `${key}: commit must snap to the 0.25 price tick`);
-          assert.ok(Math.abs(after[key] - expected) <= unitsPerPixel + halfTick + 1e-6,
-            `${key}: ${after[key]} must land within one pointer pixel plus half a tick of ${expected} (${unitsPerPixel} units/px)`);
-          for (const other of ['price', 'lower', 'upper', 'study'].filter(item => item !== key)) {
+          assert.ok(
+            Math.abs(after[key] - expected) <= unitsPerPixel + halfTick + 1e-6,
+            `${key}: ${after[key]} must land within one pointer pixel plus half a tick of ${expected} (${unitsPerPixel} units/px)`,
+          );
+          for (const other of ['price', 'lower', 'upper', 'study'].filter((item) => item !== key)) {
             assert.equal(after[other], before[other], `${key}: release must preserve ${other}`);
           }
           results.push({ browser: name, scenario: scenario.name, source: key, inkBefore, inkDuring, unitsPerPixel, before, after });
@@ -169,13 +189,13 @@ for (const name of selected) {
         const inkBeforeCancel = await bluePixels(stage, cancelPoint.localTargetY);
         await page.mouse.move(cancelPoint.x, cancelPoint.targetY, { steps: 6 });
         await paint(page);
-        assert.ok(await bluePixels(stage, cancelPoint.localTargetY) > inkBeforeCancel + 8);
+        assert.ok((await bluePixels(stage, cancelPoint.localTargetY)) > inkBeforeCancel + 8);
         await page.keyboard.press('Escape');
         await page.mouse.up();
         await page.mouse.move(5, 5);
         await paint(page);
         assert.deepEqual(await saved(values), beforeCancel, 'Escape must leave the saved threshold and commit count unchanged');
-        assert.ok(await bluePixels(stage, cancelPoint.localTargetY) <= inkBeforeCancel + 8, 'Escape must remove the moved preview pixels');
+        assert.ok((await bluePixels(stage, cancelPoint.localTargetY)) <= inkBeforeCancel + 8, 'Escape must remove the moved preview pixels');
         await expect(demo.locator('[data-alert-drag-status]')).toContainText('cancelled');
         await shot('cancelled');
 
@@ -200,8 +220,12 @@ for (const name of selected) {
       } catch (error) {
         await shot('failure').catch(() => {});
         throw error;
-      } finally { await context.close(); }
+      } finally {
+        await context.close();
+      }
     }
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 }
 await writeFile(join(output, 'alert-drag-website-results.json'), JSON.stringify({ base, results }, null, 2) + '\n');

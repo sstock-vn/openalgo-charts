@@ -12,9 +12,7 @@
  * Pure: no DOM, no registry. The registry lookup (`drawingSettingsSchema`)
  * lives in registry.ts so this file has no import that could loop back here.
  */
-import type {
-  Drawing, DrawingSpace, DrawingText, FibLevel, SettingsField, SettingsSchema,
-} from './types';
+import type { Drawing, DrawingSpace, DrawingText, FibLevel, SettingsField, SettingsSchema } from './types';
 
 // The field types live in types.ts, beside the `DrawingTool.settings` that
 // names them, so the two modules do not import each other; the public names
@@ -67,10 +65,20 @@ export const FONT_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
 
 export const COLOR_FIELD: SettingsField = { path: 'style.color', label: 'Color', kind: 'color', group: 'line' };
 export const LINE_WIDTH_FIELD: SettingsField = {
-  path: 'style.lineWidth', label: 'Width', kind: 'number', min: 1, max: 12, step: 0.5, group: 'line',
+  path: 'style.lineWidth',
+  label: 'Width',
+  kind: 'number',
+  min: 1,
+  max: 12,
+  step: 0.5,
+  group: 'line',
 };
 export const LINE_STYLE_FIELD: SettingsField = {
-  path: 'style.lineStyle', label: 'Line style', kind: 'lineStyle', options: LINE_STYLE_OPTIONS, group: 'line',
+  path: 'style.lineStyle',
+  label: 'Line style',
+  kind: 'lineStyle',
+  options: LINE_STYLE_OPTIONS,
+  group: 'line',
 };
 
 /** Colour, width and dash: what every stroked tool reads through `applyStroke`. */
@@ -97,14 +105,51 @@ export const FIB_LEG_FIELDS: readonly SettingsField[] = [
 
 /** How the fib retracement and extension read their levels: from which end, and how each label prints. Since 2.7.5. */
 export const FIB_LABEL_FIELDS: readonly SettingsField[] = [
-  { path: 'style.levelsFrom', label: 'Levels from', kind: 'select', group: 'levels', defaultValue: 'start',
-    options: [{ value: 'start', label: 'Start' }, { value: 'end', label: 'End' }] },
-  { path: 'style.levelLabel', label: 'Level text', kind: 'select', group: 'levels', defaultValue: 'percent',
-    options: [{ value: 'percent', label: 'Percent' }, { value: 'ratio', label: 'Ratio' }] },
-  { path: 'style.levelPrice', label: 'Level price', kind: 'select', group: 'levels', defaultValue: 'after',
-    options: [{ value: 'after', label: 'After' }, { value: 'parens', label: 'In parentheses' }, { value: 'none', label: 'None' }] },
-  { path: 'style.levelLabelSide', label: 'Labels', kind: 'select', group: 'levels', defaultValue: 'inside',
-    options: [{ value: 'inside', label: 'Inside' }, { value: 'left', label: 'Left' }] },
+  {
+    path: 'style.levelsFrom',
+    label: 'Levels from',
+    kind: 'select',
+    group: 'levels',
+    defaultValue: 'start',
+    options: [
+      { value: 'start', label: 'Start' },
+      { value: 'end', label: 'End' },
+    ],
+  },
+  {
+    path: 'style.levelLabel',
+    label: 'Level text',
+    kind: 'select',
+    group: 'levels',
+    defaultValue: 'percent',
+    options: [
+      { value: 'percent', label: 'Percent' },
+      { value: 'ratio', label: 'Ratio' },
+    ],
+  },
+  {
+    path: 'style.levelPrice',
+    label: 'Level price',
+    kind: 'select',
+    group: 'levels',
+    defaultValue: 'after',
+    options: [
+      { value: 'after', label: 'After' },
+      { value: 'parens', label: 'In parentheses' },
+      { value: 'none', label: 'None' },
+    ],
+  },
+  {
+    path: 'style.levelLabelSide',
+    label: 'Labels',
+    kind: 'select',
+    group: 'levels',
+    defaultValue: 'inside',
+    options: [
+      { value: 'inside', label: 'Inside' },
+      { value: 'left', label: 'Left' },
+    ],
+  },
 ];
 
 export const EXTEND_FIELDS: readonly SettingsField[] = [
@@ -119,7 +164,12 @@ export const EXTEND_FIELDS: readonly SettingsField[] = [
  * keeps its place and only stops (or starts) following the bars.
  */
 export const SPACE_FIELD: SettingsField = {
-  path: 'space', label: 'Anchor', kind: 'select', options: SPACE_OPTIONS, group: 'behavior', defaultValue: 'data',
+  path: 'space',
+  label: 'Anchor',
+  kind: 'select',
+  options: SPACE_OPTIONS,
+  group: 'behavior',
+  defaultValue: 'data',
 };
 
 /**
@@ -136,7 +186,10 @@ export const INTERVAL_FIELDS: readonly SettingsField[] = [
 ];
 
 export const SHOW_LABELS_FIELD: SettingsField = {
-  path: 'style.showLabels', label: 'Show labels', kind: 'boolean', group: 'behavior',
+  path: 'style.showLabels',
+  label: 'Show labels',
+  kind: 'boolean',
+  group: 'behavior',
 };
 
 export const LEVEL_FIELDS: readonly SettingsField[] = [
@@ -373,11 +426,7 @@ export function coerceSettingValue(field: SettingsField, raw: unknown): unknown 
  * is. Without one, values are written verbatim. Paths the model has no home
  * for are ignored either way.
  */
-export function applyDrawingSettings(
-  d: Drawing,
-  patch: Record<string, unknown>,
-  schema?: SettingsSchema,
-): Partial<Drawing> {
+export function applyDrawingSettings(d: Drawing, patch: Record<string, unknown>, schema?: SettingsSchema): Partial<Drawing> {
   const byPath = schema === undefined ? null : new Map(schema.fields.map((f) => [f.path, f] as const));
   const out: Partial<Drawing> = {};
   const bags: Partial<Record<BagRoot, Record<string, unknown>>> = {};

@@ -15,9 +15,20 @@ import type { TimeScale } from '../scale/time-scale';
 import type { DataLayer } from '../model/data-layer';
 import { contrastText } from './pill';
 import {
-  DEFAULT_TIMEZONE, IST_OFFSET_SECONDS, formatIstDate, formatIstTime, formatIstTimeSeconds,
-  formatZonedDate, formatZonedTime, formatZonedTimeSeconds, isNewZonedDay,
-  isNewZonedMonth, isNewZonedYear, isValidTimezone, utcSecondsToIstParts, zoneOffsetSeconds,
+  DEFAULT_TIMEZONE,
+  IST_OFFSET_SECONDS,
+  formatIstDate,
+  formatIstTime,
+  formatIstTimeSeconds,
+  formatZonedDate,
+  formatZonedTime,
+  formatZonedTimeSeconds,
+  isNewZonedDay,
+  isNewZonedMonth,
+  isNewZonedYear,
+  isValidTimezone,
+  utcSecondsToIstParts,
+  zoneOffsetSeconds,
 } from '../feed/time';
 import { roundRectPath } from './pill';
 
@@ -255,7 +266,8 @@ export function drawPriceAxis(
   const keep = survivingTicks(ticks, priceScale, dpr, reserved);
   const left = side === 'left';
   const edge = Math.round((left ? layout.plotLeft : layout.plotWidth) * dpr);
-  const rule = left ? edge - 0.5 : edge + 0.5, textX = left ? edge - 6 * dpr : edge + 6 * dpr;
+  const rule = left ? edge - 0.5 : edge + 0.5,
+    textX = left ? edge - 6 * dpr : edge + 6 * dpr;
 
   ctx.save();
   ctx.strokeStyle = style.lineColor;
@@ -289,27 +301,22 @@ export function drawPriceAxis(
  * lands in the middle of the trading afternoon. Same shape as the session anchor
  * fixed in 1.2.0.
  */
-function tickMarkBetween(
-  prevUtcSeconds: number,
-  utcSeconds: number,
-  zone: string,
-  subMinute: boolean,
-): TickMarkType {
+function tickMarkBetween(prevUtcSeconds: number, utcSeconds: number, zone: string, subMinute: boolean): TickMarkType {
   const clock: TickMarkType = subMinute ? 'timeWithSeconds' : 'time';
   if (zone === DEFAULT_TIMEZONE) {
     const a = utcSecondsToIstParts(prevUtcSeconds);
     const b = utcSecondsToIstParts(utcSeconds);
-    return a.year !== b.year ? 'year'
-      : a.month !== b.month ? 'month'
-        : a.day !== b.day ? 'day'
-          : clock;
+    return a.year !== b.year ? 'year' : a.month !== b.month ? 'month' : a.day !== b.day ? 'day' : clock;
   }
   // The zoned tests read the parts cache the labels already filled for these two
   // instants, so escalating a tick mark is a pair of map reads and an integer
   // compare. No Intl call happens twice for the same second, per frame or ever.
-  return isNewZonedYear(prevUtcSeconds, utcSeconds, zone) ? 'year'
-    : isNewZonedMonth(prevUtcSeconds, utcSeconds, zone) ? 'month'
-      : isNewZonedDay(prevUtcSeconds, utcSeconds, zone) ? 'day'
+  return isNewZonedYear(prevUtcSeconds, utcSeconds, zone)
+    ? 'year'
+    : isNewZonedMonth(prevUtcSeconds, utcSeconds, zone)
+      ? 'month'
+      : isNewZonedDay(prevUtcSeconds, utcSeconds, zone)
+        ? 'day'
         : clock;
 }
 
@@ -388,22 +395,16 @@ export function drawTimeAxis(
   // every pan frame and a throw here would take the render loop down with it: a
   // name that got past validation anyway (a hand-built render context, a saved
   // layout from a richer ICU build) costs a wrong-zone axis, never the chart.
-  const zone = timezone === undefined || timezone === DEFAULT_TIMEZONE || !isValidTimezone(timezone)
-    ? DEFAULT_TIMEZONE
-    : timezone;
+  const zone = timezone === undefined || timezone === DEFAULT_TIMEZONE || !isValidTimezone(timezone) ? DEFAULT_TIMEZONE : timezone;
   // The default zone keeps the offset arithmetic it has always used. The two
   // paths agree (pinned in tests/axis-timezone.test.ts), so this buys no answer
   // the zoned path would not give; it buys that an existing chart's labels
   // cannot move, and that they never depend on the host's ICU build.
   const defaultZone = zone === DEFAULT_TIMEZONE;
-  const isNewDay = defaultZone
-    ? isNewIstDayCount
-    : (prev: number, t: number): boolean => isNewZonedDay(prev, t, zone);
+  const isNewDay = defaultZone ? isNewIstDayCount : (prev: number, t: number): boolean => isNewZonedDay(prev, t, zone);
   const dateLabel = defaultZone ? formatIstDate : (t: number): string => formatZonedDate(t, zone);
   const timeLabel = defaultZone ? formatIstTime : (t: number): string => formatZonedTime(t, zone);
-  const secondsLabel = defaultZone
-    ? formatIstTimeSeconds
-    : (t: number): string => formatZonedTimeSeconds(t, zone);
+  const secondsLabel = defaultZone ? formatIstTimeSeconds : (t: number): string => formatZonedTimeSeconds(t, zone);
 
   ctx.save();
   ctx.fillStyle = style.textColor;
@@ -436,14 +437,18 @@ export function drawTimeAxis(
       prev = t;
     }
   }
-  const marks = [...new Set([...gridIndices(from, to, stride), ...boundaries])]
-    .sort((a, b) => a - b);
+  const marks = [...new Set([...gridIndices(from, to, stride), ...boundaries])].sort((a, b) => a - b);
 
   // Text is resolved in index order, because choosing between a date and a clock
   // reading depends on the previous label, then placed in a second pass. The two
   // cannot be one loop: a boundary has to be able to displace a grid tick drawn
   // before it, and by then that tick is already on the canvas.
-  interface TimeLabel { x: number; text: string; half: number; boundary: boolean }
+  interface TimeLabel {
+    x: number;
+    text: string;
+    half: number;
+    boundary: boolean;
+  }
   const placed: TimeLabel[] = [];
   let prevTime: number | undefined;
   for (const i of marks) {
@@ -456,16 +461,10 @@ export function drawTimeAxis(
     }
     let label: string;
     if (timeFormatter) {
-      const tm = prevTime === undefined
-        ? 'day'
-        : tickMarkBetween(prevTime, time, zone, subMinute);
+      const tm = prevTime === undefined ? 'day' : tickMarkBetween(prevTime, time, zone, subMinute);
       label = timeFormatter(time, tm);
     } else {
-      label = prevTime === undefined || isNewDay(prevTime, time)
-        ? dateLabel(time)
-        : subMinute
-          ? secondsLabel(time)
-          : timeLabel(time);
+      label = prevTime === undefined || isNewDay(prevTime, time) ? dateLabel(time) : subMinute ? secondsLabel(time) : timeLabel(time);
     }
     placed.push({
       x,
@@ -481,8 +480,7 @@ export function drawTimeAxis(
   // neighbours already imply, which is the whole point of forcing the mark.
   const gap = 4 * dpr;
   const taken: TimeLabel[] = [];
-  const fits = (l: TimeLabel): boolean =>
-    taken.every((t) => l.x + l.half + gap <= t.x - t.half || l.x - l.half - gap >= t.x + t.half);
+  const fits = (l: TimeLabel): boolean => taken.every((t) => l.x + l.half + gap <= t.x - t.half || l.x - l.half - gap >= t.x + t.half);
   // Boundaries still check each other: zoomed far out, two day changes can land
   // within a label's width and would otherwise print through one another.
   for (const l of placed) if (l.boundary && fits(l)) taken.push(l);
@@ -571,11 +569,7 @@ export interface BarCountdownOptions {
  * which just started, and it is the honest answer even before its first tick
  * arrives.
  */
-export function barCountdownSeconds(
-  lastBarTime: number,
-  intervalSec: number,
-  nowSeconds: number,
-): number | null {
+export function barCountdownSeconds(lastBarTime: number, intervalSec: number, nowSeconds: number): number | null {
   if (!Number.isFinite(intervalSec) || intervalSec <= 0) return null;
   if (!Number.isFinite(lastBarTime) || !Number.isFinite(nowSeconds)) return null;
   const elapsed = nowSeconds - lastBarTime;
@@ -620,14 +614,22 @@ export function axisTagY(y: number, plotHeight: number, tagHeight: number, side:
 
 /** Fit left labels inside their existing column without changing right-axis geometry. */
 function fillLeftTag(
-  ctx: CanvasRenderingContext2D, y: number, height: number,
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  height: number,
   rows: readonly { text: string; font: string; offset: number }[],
-  layout: PlotLayout, dpr: number, fill: string, text: string,
+  layout: PlotLayout,
+  dpr: number,
+  fill: string,
+  text: string,
 ): void {
   const available = Math.round(layout.plotLeft * dpr) - 1;
   if (!(available > 0)) return;
   const pad = Math.min(6 * dpr, available / 4);
-  const widths = rows.map(row => { ctx.font = row.font; return ctx.measureText(row.text).width; });
+  const widths = rows.map((row) => {
+    ctx.font = row.font;
+    return ctx.measureText(row.text).width;
+  });
   const width = Math.min(available, Math.max(...widths) + pad * 2);
   const x = -1 - width;
   ctx.fillStyle = fill;
@@ -651,8 +653,13 @@ function fillLeftTag(
  */
 function fillTag(
   ctx: CanvasRenderingContext2D,
-  xStart: number, y: number, boxH: number, padX: number,
-  label: string, fill: string, text: string,
+  xStart: number,
+  y: number,
+  boxH: number,
+  padX: number,
+  label: string,
+  fill: string,
+  text: string,
 ): void {
   const textW = ctx.measureText(label).width;
   ctx.fillStyle = fill;
@@ -691,11 +698,18 @@ export function drawSeriesValueTag(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   if (side === 'left') {
-    fillLeftTag(ctx, y, lastPriceTagHeight(dpr), [{ text: priceScale.format(price), font: ctx.font, offset: 0 }],
-      layout, dpr, fill, contrastText(fill));
+    fillLeftTag(
+      ctx,
+      y,
+      lastPriceTagHeight(dpr),
+      [{ text: priceScale.format(price), font: ctx.font, offset: 0 }],
+      layout,
+      dpr,
+      fill,
+      contrastText(fill),
+    );
   } else {
-    fillTag(ctx, Math.round(layout.plotWidth * dpr), y, lastPriceTagHeight(dpr), 6 * dpr,
-      priceScale.format(price), fill, contrastText(fill));
+    fillTag(ctx, Math.round(layout.plotWidth * dpr), y, lastPriceTagHeight(dpr), 6 * dpr, priceScale.format(price), fill, contrastText(fill));
   }
   ctx.restore();
 }
@@ -773,18 +787,18 @@ export function drawLastPriceTag(
     const tagY = axisTagY(y, layout.plotHeight * dpr, boxH, side);
     if (tagY !== null) {
       const rows = [{ text: label, font: priceFont, offset: withCountdown ? -boxH / 4 : 0 }];
-      if (withCountdown) rows.push({
-        text: formatCountdown(barCountdownSeconds(countdown.lastBarTime, countdown.intervalSec, countdown.now())),
-        font: scaleFont(style.font, dpr * 0.9), offset: boxH / 4,
-      });
+      if (withCountdown)
+        rows.push({
+          text: formatCountdown(barCountdownSeconds(countdown.lastBarTime, countdown.intervalSec, countdown.now())),
+          font: scaleFont(style.font, dpr * 0.9),
+          offset: boxH / 4,
+        });
       fillLeftTag(ctx, tagY, boxH, rows, layout, dpr, color, colors.text);
     }
   } else if (!withCountdown) {
     fillTag(ctx, xStart, y, boxH, padX, label, color, colors.text);
   } else {
-    const clock = formatCountdown(
-      barCountdownSeconds(countdown.lastBarTime, countdown.intervalSec, countdown.now()),
-    );
+    const clock = formatCountdown(barCountdownSeconds(countdown.lastBarTime, countdown.intervalSec, countdown.now()));
     // A size down, so the price stays the headline and the countdown reads as
     // the subtitle it is. `HH:MM:SS` is fixed width, so the tag does not
     // breathe in and out once a second.
@@ -930,10 +944,8 @@ export function drawSessionClock(
 
   // Same guard as the time axis: an unknown zone costs a wrong-zone clock, never
   // a throw out of the render loop.
-  const zone = opts.timezone === undefined || opts.timezone === DEFAULT_TIMEZONE
-    || !isValidTimezone(opts.timezone)
-    ? DEFAULT_TIMEZONE
-    : opts.timezone;
+  const zone =
+    opts.timezone === undefined || opts.timezone === DEFAULT_TIMEZONE || !isValidTimezone(opts.timezone) ? DEFAULT_TIMEZONE : opts.timezone;
   const defaultZone = zone === DEFAULT_TIMEZONE;
   const clock = defaultZone ? formatIstTimeSeconds(t) : formatZonedTimeSeconds(t, zone);
   // The default zone keeps the frozen offset arithmetic the rest of the file
@@ -972,8 +984,5 @@ export function scaleFont(font: string, dpr: number): string {
   // chart layout, and a layout is shareable, so it is not necessarily the host's
   // own text. Five integer digits and four decimals covers every real font size
   // and makes the work linear.
-  return font.replace(
-    /(^|[^\d.])(\d{1,5}(?:\.\d{1,4})?)px/,
-    (_, pre: string, px: string) => `${pre}${Number(px) * dpr}px`,
-  );
+  return font.replace(/(^|[^\d.])(\d{1,5}(?:\.\d{1,4})?)px/, (_, pre: string, px: string) => `${pre}${Number(px) * dpr}px`);
 }

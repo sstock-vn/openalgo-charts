@@ -161,8 +161,10 @@ function link(x1: number, y1: number, x2: number, y2: number, a = 0, b = 0): str
 function box(x: number, y: number, w: number, h: number, r = 2): string {
   const across = num(w - 2 * r);
   const down = num(h - 2 * r);
-  return `M${num(x + r)} ${num(y)}h${across}a${r} ${r} 0 0 1 ${r} ${r}v${down}a${r} ${r} 0 0 1 ${-r} ${r}`
-    + `h-${across}a${r} ${r} 0 0 1 ${-r} ${-r}v-${down}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+  return (
+    `M${num(x + r)} ${num(y)}h${across}a${r} ${r} 0 0 1 ${r} ${r}v${down}a${r} ${r} 0 0 1 ${-r} ${r}` +
+    `h-${across}a${r} ${r} 0 0 1 ${-r} ${-r}v-${down}a${r} ${r} 0 0 1 ${r} ${-r}z`
+  );
 }
 
 /**
@@ -196,11 +198,29 @@ function zigzag(points: readonly (readonly [number, number])[]): string {
 const CAPTION: Readonly<Record<string, { width: number; strokes: readonly (readonly number[])[] }>> = {
   1: { width: 2, strokes: [[0, 1, 1, 0, 1, 5]] },
   5: { width: 3, strokes: [[3, 0, 0, 0, 0, 2.5, 2.5, 2.5, 3, 3, 3, 4.5, 2.5, 5, 0, 5]] },
-  A: { width: 3, strokes: [[0, 5, 1.5, 0, 3, 5], [0.5, 3.5, 2.5, 3.5]] },
+  A: {
+    width: 3,
+    strokes: [
+      [0, 5, 1.5, 0, 3, 5],
+      [0.5, 3.5, 2.5, 3.5],
+    ],
+  },
   C: { width: 3, strokes: [[3, 0, 1, 0, 0, 1, 0, 4, 1, 5, 3, 5]] },
-  E: { width: 3, strokes: [[3, 0, 0, 0, 0, 5, 3, 5], [0, 2.5, 2.5, 2.5]] },
+  E: {
+    width: 3,
+    strokes: [
+      [3, 0, 0, 0, 0, 5, 3, 5],
+      [0, 2.5, 2.5, 2.5],
+    ],
+  },
   W: { width: 4, strokes: [[0, 0, 1, 5, 2, 1.5, 3, 5, 4, 0]] },
-  Y: { width: 3, strokes: [[0, 0, 1.5, 2.5, 3, 0], [1.5, 2.5, 1.5, 5]] },
+  Y: {
+    width: 3,
+    strokes: [
+      [0, 0, 1.5, 2.5, 3, 0],
+      [1.5, 2.5, 1.5, 5],
+    ],
+  },
   Z: { width: 3, strokes: [[0, 0, 3, 0, 0, 5, 3, 5]] },
 };
 
@@ -208,7 +228,7 @@ const CAPTION: Readonly<Record<string, { width: number; strokes: readonly (reado
 function caption(x: number, char: string): string {
   const glyph = CAPTION[char]!; // only the counts below caption, with characters the table has
   const left = x - glyph.width / 2;
-  return glyph.strokes.map(s => 'M' + s.map((v, i) => num(i % 2 === 0 ? left + v : 2 + v)).join(' ')).join('');
+  return glyph.strokes.map((s) => 'M' + s.map((v, i) => num(i % 2 === 0 ? left + v : 2 + v)).join(' ')).join('');
 }
 
 /**
@@ -227,8 +247,17 @@ function count(points: readonly (readonly [number, number])[], first: string, la
  * number is a higher price.
  */
 function harmonic(x: number, a: number, b: number, c: number, d: number): string {
-  return zigzag([[3.5, x], [7.75, a], [12, b], [16.25, c], [20.5, d]])
-    + link(3.5, x, 12, b, PIVOT, PIVOT) + link(12, b, 20.5, d, PIVOT, PIVOT);
+  return (
+    zigzag([
+      [3.5, x],
+      [7.75, a],
+      [12, b],
+      [16.25, c],
+      [20.5, d],
+    ]) +
+    link(3.5, x, 12, b, PIVOT, PIVOT) +
+    link(12, b, 20.5, d, PIVOT, PIVOT)
+  );
 }
 
 /*
@@ -270,8 +299,8 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // by, at its middle, and the horizontal ray has it at its start.
   'trend-line': link(4.5, 19.5, 19.5, 4.5, 2, 2) + ring(4.5, 19.5) + ring(19.5, 4.5),
   ray: link(4.5, 18.5, 21.5, 6.5, 2) + ring(4.5, 18.5),
-  'extended-line': link(2.5, 21.5, 8.5, 15.5, 0, 2) + link(8.5, 15.5, 15.5, 8.5, 2, 2) + link(15.5, 8.5, 21.5, 2.5, 2)
-    + ring(8.5, 15.5) + ring(15.5, 8.5),
+  'extended-line':
+    link(2.5, 21.5, 8.5, 15.5, 0, 2) + link(8.5, 15.5, 15.5, 8.5, 2, 2) + link(15.5, 8.5, 21.5, 2.5, 2) + ring(8.5, 15.5) + ring(15.5, 8.5),
   // An open head. Filled, it was a wedge a third of the glyph's ink on the
   // end of a hairline.
   arrow: link(4.5, 19.5, 19.5, 4.5, 2) + 'M12.5 4.5h7v7' + ring(4.5, 19.5),
@@ -284,10 +313,22 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   'info-line': link(4.5, 19.5, 19.5, 10.5, 2, 2) + ring(4.5, 19.5) + ring(19.5, 10.5) + box(2.5, 3, 10.5, 6.5, 1.5) + 'M5.5 6.25h4.5',
   // A path points somewhere and a polyline only joins its vertices, which is
   // the difference between the tools: a head on one, a ring to end the other.
-  path: link(4.5, 19, 9.5, 9.5, 2, 2) + link(9.5, 9.5, 14.5, 15.5, 2, 2) + link(14.5, 15.5, 21, 5.5, 2) + 'M16 5.5h5v5'
-    + ring(4.5, 19) + ring(9.5, 9.5) + ring(14.5, 15.5),
-  polyline: link(4.5, 18.5, 9.5, 7.5, 2, 2) + link(9.5, 7.5, 14.5, 16, 2, 2) + link(14.5, 16, 19.5, 5.5, 2, 2)
-    + ring(4.5, 18.5) + ring(9.5, 7.5) + ring(14.5, 16) + ring(19.5, 5.5),
+  path:
+    link(4.5, 19, 9.5, 9.5, 2, 2) +
+    link(9.5, 9.5, 14.5, 15.5, 2, 2) +
+    link(14.5, 15.5, 21, 5.5, 2) +
+    'M16 5.5h5v5' +
+    ring(4.5, 19) +
+    ring(9.5, 9.5) +
+    ring(14.5, 15.5),
+  polyline:
+    link(4.5, 18.5, 9.5, 7.5, 2, 2) +
+    link(9.5, 7.5, 14.5, 16, 2, 2) +
+    link(14.5, 16, 19.5, 5.5, 2, 2) +
+    ring(4.5, 18.5) +
+    ring(9.5, 7.5) +
+    ring(14.5, 16) +
+    ring(19.5, 5.5),
 
   // ── channels ────────────────────────────────────────────────────────────
   // A channel is two rails, and the two plain ones ring both ends of both.
@@ -298,10 +339,10 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // touch. The rest carry two anchors on the line the user places, and the
   // lines the tool derives from it are bare, clear of the rings by more than
   // a line's width, or a ring and the stroke under it close up.
-  'parallel-channel': link(4.5, 11.5, 19.5, 4.5, 2, 2) + link(4.5, 19.5, 19.5, 12.5, 2, 2)
-    + ring(4.5, 11.5) + ring(19.5, 4.5) + ring(4.5, 19.5) + ring(19.5, 12.5),
-  'disjoint-channel': link(4.5, 4.5, 19.5, 8.5, 2, 2) + link(4.5, 19.5, 19.5, 15.5, 2, 2)
-    + ring(4.5, 4.5) + ring(19.5, 8.5) + ring(4.5, 19.5) + ring(19.5, 15.5),
+  'parallel-channel':
+    link(4.5, 11.5, 19.5, 4.5, 2, 2) + link(4.5, 19.5, 19.5, 12.5, 2, 2) + ring(4.5, 11.5) + ring(19.5, 4.5) + ring(4.5, 19.5) + ring(19.5, 12.5),
+  'disjoint-channel':
+    link(4.5, 4.5, 19.5, 8.5, 2, 2) + link(4.5, 19.5, 19.5, 15.5, 2, 2) + ring(4.5, 4.5) + ring(19.5, 8.5) + ring(4.5, 19.5) + ring(19.5, 15.5),
   'flat-bottom': link(4.5, 12.5, 19.5, 4.5, 2, 2) + ring(4.5, 12.5) + ring(19.5, 4.5) + 'M2.5 19.5h19',
   'fib-channel': link(4.5, 10, 19.5, 4.5, 2, 2) + ring(4.5, 10) + ring(19.5, 4.5) + 'M4.5 15 19.5 9.5M4.5 21 19.5 15.5',
   // A regression line is fitted between its two anchors, with a band on
@@ -344,8 +385,13 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // more ray; with the whole box it was the Gann box and Gann square beside
   // it in the same flyout, at 0.68 and 0.71 overlap. The two anchors are the
   // corner it fans from and the far corner, and the diagonal joins them.
-  'fib-speed-resistance-fan': 'M4.5 4.5h13M19.5 6.5v13' + link(4.5, 19.5, 19.5, 4.5, 2, 2) + link(4.5, 19.5, 19.5, 12, 2)
-    + link(4.5, 19.5, 12, 4.5, 2) + ring(4.5, 19.5) + ring(19.5, 4.5),
+  'fib-speed-resistance-fan':
+    'M4.5 4.5h13M19.5 6.5v13' +
+    link(4.5, 19.5, 19.5, 4.5, 2, 2) +
+    link(4.5, 19.5, 19.5, 12, 2) +
+    link(4.5, 19.5, 12, 4.5, 2) +
+    ring(4.5, 19.5) +
+    ring(19.5, 4.5),
   // A four-point star with its sides drawn in, so it is not the diamond a
   // straight-sided one rasterises to at 20px.
   'icon-stamp': 'M12 2.5c0.6 5.2 4.3 8.9 9.5 9.5-5.2 0.6-8.9 4.3-9.5 9.5-0.6-5.2-4.3-8.9-9.5-9.5 5.2-0.6 8.9-4.3 9.5-9.5z',
@@ -356,12 +402,22 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // a triangle. Without them the first three were a stop key, a diamond and
   // a radio button.
   rectangle: 'M6.5 6H18a1.5 1.5 0 0 1 1.5 1.5V16M17.5 18H6a1.5 1.5 0 0 1-1.5-1.5V8' + ring(4.5, 6) + ring(19.5, 18),
-  'rotated-rectangle': link(4.5, 13, 13.5, 5, 2, 2) + link(13.5, 5, 19.28, 11.5, 2) + 'M19.28 11.5 10.28 19.5'
-    + link(10.28, 19.5, 4.5, 13, 0, 2) + ring(4.5, 13) + ring(13.5, 5),
+  'rotated-rectangle':
+    link(4.5, 13, 13.5, 5, 2, 2) +
+    link(13.5, 5, 19.28, 11.5, 2) +
+    'M19.28 11.5 10.28 19.5' +
+    link(10.28, 19.5, 4.5, 13, 0, 2) +
+    ring(4.5, 13) +
+    ring(13.5, 5),
   ellipse: 'M20.21 8.73A9.5 6.5 0 1 1 16.96 6.45' + ring(18.72, 7.4),
   circle: 'M19.25 7.56A8.5 8.5 0 1 1 16.44 4.75' + ring(18, 6),
-  triangle: link(12, 4.5, 19.5, 19.5, 2, 2) + link(19.5, 19.5, 4.5, 19.5, 2, 2) + link(4.5, 19.5, 12, 4.5, 2, 2)
-    + ring(12, 4.5) + ring(19.5, 19.5) + ring(4.5, 19.5),
+  triangle:
+    link(12, 4.5, 19.5, 19.5, 2, 2) +
+    link(19.5, 19.5, 4.5, 19.5, 2, 2) +
+    link(4.5, 19.5, 12, 4.5, 2, 2) +
+    ring(12, 4.5) +
+    ring(19.5, 19.5) +
+    ring(4.5, 19.5),
   // An arc runs through its three anchors, the middle one on the curve; a
   // curve joins two and bows off the line between them. Both as a dome with
   // a ring at each foot, they overlapped as one glyph.
@@ -389,8 +445,7 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // anchor is the origin and the second the unit. They are a pivot's size, an
   // anchor's would close on the next line, and set at two heights, as two
   // points placed on a chart are.
-  'fib-time-zone': 'M4.5 2.5v11M4.5 16.5v5M8.5 2.5v5M8.5 10.5v11M13.5 2.5v19M21.5 2.5v19'
-    + ring(4.5, 15, PIVOT) + ring(8.5, 9, PIVOT),
+  'fib-time-zone': 'M4.5 2.5v11M4.5 16.5v5M8.5 2.5v5M8.5 10.5v11M13.5 2.5v19M21.5 2.5v19' + ring(4.5, 15, PIVOT) + ring(8.5, 9, PIVOT),
   // The tool rings one centre at each level, and that centre is its anchor.
   'fib-circles': ring(12, 12, 5.5) + ring(12, 12, 9.5) + ring(12, 12),
   // Quarter turns of radius 3, 5, 8 and 13 from the anchor the spiral
@@ -404,25 +459,33 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   'fib-spiral': 'M9.33 6.12A3 3 0 0 0 7 5 5 5 0 0 0 2 10 8 8 0 0 0 10 18 13 13 0 0 0 22 10' + ring(10, 8),
   // A sector: its three anchors, the two radii between them and its levels
   // as arcs. A 3, 4, 5 edge puts every level on whole units.
-  'fib-wedge': 'M7 18h11' + link(5, 18, 14, 6, 2, 2) + 'M10 18A5 5 0 0 0 8 14M15 18A10 10 0 0 0 11 10M19.87 16.01A15 15 0 0 0 15.52 7.3'
-    + ring(5, 18) + ring(20, 18) + ring(14, 6),
+  'fib-wedge':
+    'M7 18h11' +
+    link(5, 18, 14, 6, 2, 2) +
+    'M10 18A5 5 0 0 0 8 14M15 18A10 10 0 0 0 11 10M19.87 16.01A15 15 0 0 0 15.52 7.3' +
+    ring(5, 18) +
+    ring(20, 18) +
+    ring(14, 6),
   'fib-speed-fan': 'M3 20V4M3 20h18M3 20 21 4M3 20 13 4',
-  'gann-fan': link(4.5, 19.5, 21.5, 2.5, 2) + link(4.5, 19.5, 12.5, 2.5, 2) + link(4.5, 19.5, 21.5, 11, 2)
-    + link(4.5, 19.5, 21.5, 15.5, 2) + ring(4.5, 19.5),
+  'gann-fan':
+    link(4.5, 19.5, 21.5, 2.5, 2) + link(4.5, 19.5, 12.5, 2.5, 2) + link(4.5, 19.5, 21.5, 11, 2) + link(4.5, 19.5, 21.5, 15.5, 2) + ring(4.5, 19.5),
   // A box, wider than it is tall, where the Gann square beside it is square:
   // on one frame with the same two corners ringed, the two were one glyph at
   // 0.79 overlap.
   'gann-box': 'M17.5 6.5h-13v9M6.5 17.5h13v-9M4.5 6.5l15 11' + link(4.5, 17.5, 19.5, 6.5, 2, 2) + ring(4.5, 17.5) + ring(19.5, 6.5),
-  'trend-fib-time': link(4.5, 19.5, 9, 8.5, 2, 2) + link(9, 8.5, 12.5, 15, 2) + ring(4.5, 19.5) + ring(9, 8.5)
-    + 'M12.5 2.5v19M16.5 2.5v19M21.5 2.5v19',
+  'trend-fib-time':
+    link(4.5, 19.5, 9, 8.5, 2, 2) + link(9, 8.5, 12.5, 15, 2) + ring(4.5, 19.5) + ring(9, 8.5) + 'M12.5 2.5v19M16.5 2.5v19M21.5 2.5v19',
   // Half circles about the trend's first anchor, turned to face along it,
   // with the trend through their crowns. Each arc's radius is written short
   // of its chord on purpose: SVG scales such a radius up to half the chord,
   // which makes the arc an exact half turn on a diagonal whose true radius
   // is not a whole number. The trend runs between its two anchors.
   'fib-speed-resistance-arcs': link(10, 14, 20, 4, 2, 2) + 'M3.5 7.5a9 9 0 0 1 13 13M6.5 10.5a4 4 0 0 1 7 7' + ring(10, 14) + ring(20, 4),
-  'gann-square': 'M17.5 4.5h-13v13M6.5 19.5h13v-13M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15'
-    + link(4.5, 19.5, 19.5, 4.5, 2, 2) + ring(4.5, 19.5) + ring(19.5, 4.5),
+  'gann-square':
+    'M17.5 4.5h-13v13M6.5 19.5h13v-13M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15' +
+    link(4.5, 19.5, 19.5, 4.5, 2, 2) +
+    ring(4.5, 19.5) +
+    ring(19.5, 4.5),
   // About its corner: the frame's two sides and its two arcs.
   'gann-square-fixed': 'M4.5 17.5v-13M6.5 19.5h13M4.5 9.5a10 10 0 0 1 10 10M4.5 4.5a15 15 0 0 1 15 15' + ring(4.5, 19.5),
   // Rays out of the pivot through the handle's ends and middle.
@@ -438,8 +501,11 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // at half. The half rings under a pole it replaced read as an umbrella.
   // Its anchors are the other pair of corners from the Gann square's: on the
   // same pair the two were 0.82 alike.
-  'dedekind-tessellation': 'M6.5 4.5h13v13M4.5 6.5v13h13M6.5 4.63A15 15 0 0 1 19.37 17.5M19.5 4.5A15 15 0 0 0 4.5 19.5'
-    + 'M4.5 19.5a5 5 0 0 1 10 0M9.5 19.5A5 5 0 0 1 19.1 17.54M12 4.5v15' + ring(4.5, 4.5) + ring(19.5, 19.5),
+  'dedekind-tessellation':
+    'M6.5 4.5h13v13M4.5 6.5v13h13M6.5 4.63A15 15 0 0 1 19.37 17.5M19.5 4.5A15 15 0 0 0 4.5 19.5' +
+    'M4.5 19.5a5 5 0 0 1 10 0M9.5 19.5A5 5 0 0 1 19.1 17.54M12 4.5v15' +
+    ring(4.5, 4.5) +
+    ring(19.5, 19.5),
   // The four wave studies take two anchors, and the first wave's diameter
   // runs between them: so each glyph is that wave on its two rings, a
   // pivot's size since they sit on its rim. A sonic wave touches the
@@ -451,14 +517,22 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // cannot show, so the golden one keeps the narrower cone it has always had.
   // The half rings over a line the sonic pair were through 2.6.9, and the
   // half rings across the cone before that, matched nothing a tool draws.
-  sonic: 'M4 2.5v8M4 13.5v8M12.75 13.48A4.5 4.5 0 0 1 4.25 13.48M4.25 10.52A4.5 4.5 0 0 1 12.75 10.52M4.13 10.51A9 9 0 1 1 4.13 13.49'
-    + ring(4, 12, PIVOT) + ring(13, 12, PIVOT),
-  supersonic: 'M18.95 2.5 2.5 12 18.95 21.5M16.51 13.48A4.75 4.75 0 0 1 7.49 13.48M7.49 10.52A4.75 4.75 0 0 1 16.51 10.52'
-    + ring(7.25, 12, PIVOT) + ring(16.75, 12, PIVOT),
-  'golden-sonic': 'M4 2.5v8M4 13.5v8M14.8 13.49A5.5 5.5 0 0 1 4.2 13.49M4.2 10.51A5.5 5.5 0 0 1 14.8 10.51M4.33 10.54A3.4 3.4 0 1 1 4.33 13.46'
-    + ring(4, 12, PIVOT) + ring(15, 12, PIVOT),
-  'golden-supersonic': 'M21.5 4.15 2.5 12 21.5 19.85M17.43 13.48A4.2 4.2 0 0 1 9.56 13.48M9.56 10.52A4.2 4.2 0 0 1 17.43 10.52'
-    + ring(9.3, 12, PIVOT) + ring(17.7, 12, PIVOT),
+  sonic:
+    'M4 2.5v8M4 13.5v8M12.75 13.48A4.5 4.5 0 0 1 4.25 13.48M4.25 10.52A4.5 4.5 0 0 1 12.75 10.52M4.13 10.51A9 9 0 1 1 4.13 13.49' +
+    ring(4, 12, PIVOT) +
+    ring(13, 12, PIVOT),
+  supersonic:
+    'M18.95 2.5 2.5 12 18.95 21.5M16.51 13.48A4.75 4.75 0 0 1 7.49 13.48M7.49 10.52A4.75 4.75 0 0 1 16.51 10.52' +
+    ring(7.25, 12, PIVOT) +
+    ring(16.75, 12, PIVOT),
+  'golden-sonic':
+    'M4 2.5v8M4 13.5v8M14.8 13.49A5.5 5.5 0 0 1 4.2 13.49M4.2 10.51A5.5 5.5 0 0 1 14.8 10.51M4.33 10.54A3.4 3.4 0 1 1 4.33 13.46' +
+    ring(4, 12, PIVOT) +
+    ring(15, 12, PIVOT),
+  'golden-supersonic':
+    'M21.5 4.15 2.5 12 21.5 19.85M17.43 13.48A4.2 4.2 0 0 1 9.56 13.48M9.56 10.52A4.2 4.2 0 0 1 17.43 10.52' +
+    ring(9.3, 12, PIVOT) +
+    ring(17.7, 12, PIVOT),
 
   // ── patterns ────────────────────────────────────────────────────────────
   // A pattern is its pivots joined up, so each pivot the user places is a
@@ -476,20 +550,101 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // rings the three pivots its tool names, over the neckline: all seven
   // would be a row of rings with no figure left between them.
   'xabcd-pattern': harmonic(18.5, 3.5, 16.5, 6.5, 20.5) + link(7.75, 3.5, 16.25, 6.5, PIVOT, PIVOT),
-  'abcd-pattern': zigzag([[3.5, 4], [9, 15], [15, 8], [20.5, 20]])
-    + link(3.5, 4, 15, 8, PIVOT, PIVOT) + link(9, 15, 20.5, 20, PIVOT, PIVOT),
+  'abcd-pattern':
+    zigzag([
+      [3.5, 4],
+      [9, 15],
+      [15, 8],
+      [20.5, 20],
+    ]) +
+    link(3.5, 4, 15, 8, PIVOT, PIVOT) +
+    link(9, 15, 20.5, 20, PIVOT, PIVOT),
   // Four turns, and the two sides run on from C and D to where they meet.
-  'triangle-pattern': zigzag([[3.5, 4.5], [8, 19.5], [13, 9], [16, 15]]) + link(13, 9, 20.4, 12.5, PIVOT) + link(16, 15, 20.4, 12.5, PIVOT),
+  'triangle-pattern':
+    zigzag([
+      [3.5, 4.5],
+      [8, 19.5],
+      [13, 9],
+      [16, 15],
+    ]) +
+    link(13, 9, 20.4, 12.5, PIVOT) +
+    link(16, 15, 20.4, 12.5, PIVOT),
   // Three rising drives, the dotted joins between their ends left out at this size.
-  'three-drives': zigzag([[3.5, 20.5], [7, 13], [9.5, 17], [13, 9], [15.5, 13], [20.5, 3.5]]),
-  'elliott-impulse': count([[3.5, 20.5], [7, 16], [10.5, 19], [13.5, 12], [17, 15.5], [20.5, 11.5]], '1', '5'),
-  'elliott-correction': count([[3.5, 11.5], [9, 18], [15, 14], [20.5, 20.5]], 'A', 'C'),
-  'elliott-triangle': count([[3.5, 11.5], [7, 20.5], [10.5, 13], [13.5, 19], [17, 14.5], [20.5, 17.5]], 'A', 'E'),
-  'elliott-double-combo': count([[3.5, 12], [9, 20], [15, 12], [20.5, 20]], 'W', 'Y'),
-  'elliott-triple-combo': count([[3.5, 12], [7, 20], [10.5, 12], [13.5, 20], [17, 12], [20.5, 20]], 'W', 'Z'),
-  'head-shoulders': link(2.5, 20, 6, 11.5, 0, PIVOT) + link(6, 11.5, 9, 16.5, PIVOT) + link(9, 16.5, 12, 4, 0, PIVOT)
-    + link(12, 4, 15, 16.5, PIVOT) + link(15, 16.5, 18, 11.5, 0, PIVOT) + link(18, 11.5, 21.5, 20, PIVOT) + 'M2.5 16.5h19'
-    + ring(6, 11.5, PIVOT) + ring(12, 4, PIVOT) + ring(18, 11.5, PIVOT),
+  'three-drives': zigzag([
+    [3.5, 20.5],
+    [7, 13],
+    [9.5, 17],
+    [13, 9],
+    [15.5, 13],
+    [20.5, 3.5],
+  ]),
+  'elliott-impulse': count(
+    [
+      [3.5, 20.5],
+      [7, 16],
+      [10.5, 19],
+      [13.5, 12],
+      [17, 15.5],
+      [20.5, 11.5],
+    ],
+    '1',
+    '5',
+  ),
+  'elliott-correction': count(
+    [
+      [3.5, 11.5],
+      [9, 18],
+      [15, 14],
+      [20.5, 20.5],
+    ],
+    'A',
+    'C',
+  ),
+  'elliott-triangle': count(
+    [
+      [3.5, 11.5],
+      [7, 20.5],
+      [10.5, 13],
+      [13.5, 19],
+      [17, 14.5],
+      [20.5, 17.5],
+    ],
+    'A',
+    'E',
+  ),
+  'elliott-double-combo': count(
+    [
+      [3.5, 12],
+      [9, 20],
+      [15, 12],
+      [20.5, 20],
+    ],
+    'W',
+    'Y',
+  ),
+  'elliott-triple-combo': count(
+    [
+      [3.5, 12],
+      [7, 20],
+      [10.5, 12],
+      [13.5, 20],
+      [17, 12],
+      [20.5, 20],
+    ],
+    'W',
+    'Z',
+  ),
+  'head-shoulders':
+    link(2.5, 20, 6, 11.5, 0, PIVOT) +
+    link(6, 11.5, 9, 16.5, PIVOT) +
+    link(9, 16.5, 12, 4, 0, PIVOT) +
+    link(12, 4, 15, 16.5, PIVOT) +
+    link(15, 16.5, 18, 11.5, 0, PIVOT) +
+    link(18, 11.5, 21.5, 20, PIVOT) +
+    'M2.5 16.5h19' +
+    ring(6, 11.5, PIVOT) +
+    ring(12, 4, PIVOT) +
+    ring(18, 11.5, PIVOT),
   // The six harmonics are one zigzag and differ only in where B, C and D
   // fall against XA, so each is drawn to its own ratios, and its tool accepts
   // it as a valid instance of itself and of no other harmonic. Each sits
@@ -520,8 +675,8 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // level, an S and not the slash a straight rise is. A bar the height of
   // the glyph through the ring, as it was first redrawn, buried the ring in
   // the bar and said nothing of price.
-  'anchored-vwap': 'M10 2.5v1.5M8 4h4v6H8zM10 10v7.5M17.5 3v8M15.5 11h4v6h-4zM17.5 17v2.5'
-    + 'M6.5 15.5c3.2 0 4.6-1.2 6.2-4.4s3.6-5.6 8.8-5.6' + ring(4.5, 15.5),
+  'anchored-vwap':
+    'M10 2.5v1.5M8 4h4v6H8zM10 10v7.5M17.5 3v8M15.5 11h4v6h-4zM17.5 17v2.5' + 'M6.5 15.5c3.2 0 4.6-1.2 6.2-4.4s3.6-5.6 8.8-5.6' + ring(4.5, 15.5),
   // The range between its two anchors, and the volume at each price along it.
   'fixed-range-volume-profile': 'M4.5 6.5v11M4.5 7h7v3h-7M4.5 10.5h15.5v3H4.5M4.5 14h10.5v3H4.5' + ring(4.5, 4.5) + ring(4.5, 19.5),
   'price-range': 'M2.5 3.5h19M2.5 20.5h19M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3',
@@ -552,10 +707,10 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // forecast is the segment its tool draws broken, as dots: each is a stroke
   // of no length, which the round cap paints as a disc. As dashes, the caps
   // closed the gaps and it was the trend line at 93 percent overlap.
-  'long-position': 'M5.5 4.5h16M5.5 13.5h16M5.5 19.5h16M13.5 11V7M11 9.5l2.5-2.5 2.5 2.5'
-    + ring(4, 4.5, PIVOT) + ring(4, 13.5, PIVOT) + ring(4, 19.5, PIVOT),
-  'short-position': 'M5.5 19.5h16M5.5 10.5h16M5.5 4.5h16M13.5 13v4M11 14.5l2.5 2.5 2.5-2.5'
-    + ring(4, 19.5, PIVOT) + ring(4, 10.5, PIVOT) + ring(4, 4.5, PIVOT),
+  'long-position':
+    'M5.5 4.5h16M5.5 13.5h16M5.5 19.5h16M13.5 11V7M11 9.5l2.5-2.5 2.5 2.5' + ring(4, 4.5, PIVOT) + ring(4, 13.5, PIVOT) + ring(4, 19.5, PIVOT),
+  'short-position':
+    'M5.5 19.5h16M5.5 10.5h16M5.5 4.5h16M13.5 13v4M11 14.5l2.5 2.5 2.5-2.5' + ring(4, 19.5, PIVOT) + ring(4, 10.5, PIVOT) + ring(4, 4.5, PIVOT),
   forecast: 'M8.18 15.82h0M10.72 13.28h0M13.27 10.73h0M15.81 8.19h0' + ring(4.5, 19.5) + ring(19.5, 4.5),
   'risk-reward-long': 'M6.5 14h15M13.5 14V4M10 4h7M13.5 14v6M10 20h7' + ring(4.5, 14),
   'risk-reward-short': 'M6.5 10h15M13.5 10v10M10 20h7M13.5 10V4M10 4h7' + ring(4.5, 10),
@@ -568,8 +723,9 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   // leader that runs back to the point it annotates. A balloon is round, a
   // comment square, each with its tail under it. A price note is a plate
   // level with the price it hangs on.
-  note: 'M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v9.5l-5.5 6H5a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z'
-    + 'M20.5 14.5h-4a1.5 1.5 0 0 0-1.5 1.5v4.5M7.5 8h9M7.5 12h5',
+  note:
+    'M5 3.5h14a1.5 1.5 0 0 1 1.5 1.5v9.5l-5.5 6H5a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z' +
+    'M20.5 14.5h-4a1.5 1.5 0 0 0-1.5 1.5v4.5M7.5 8h9M7.5 12h5',
   callout: box(7, 3, 14.5, 9.5) + link(9.5, 12.5, 4.5, 19.5, 0, 2) + ring(4.5, 19.5),
   balloon: 'M12 3.5c5 0 9 3.1 9 7s-4 7-9 7c-1 0-2-0.1-2.9-0.4L4.5 20l1.3-4.4C4.1 14.3 3 12.5 3 10.5c0-3.9 4-7 9-7z',
   comment: 'M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-4 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
@@ -755,8 +911,7 @@ export const CHROME_ICONS: Readonly<Record<string, string>> = {
   download: 'M8 2v9M4 7l4 4 4-4M2 14h12',
   // Viewfinder corners round four panes. A camera with a grid in its body
   // overlapped `camera`, which sits beside it in one menu, by 81 percent.
-  'capture-grid': 'M2 5 2 2 5 2M11 2 14 2 14 5M14 11 14 14 11 14M5 14 2 14 2 11'
-    + pip(6, 6) + pip(10, 6) + pip(6, 10) + pip(10, 10),
+  'capture-grid': 'M2 5 2 2 5 2M11 2 14 2 14 5M14 11 14 14 11 14M5 14 2 14 2 11' + pip(6, 6) + pip(10, 6) + pip(6, 10) + pip(10, 10),
 
   // ── navigation, continued ───────────────────────────────────────────────
   'chevron-up': 'M3 10l5-5 5 5',
@@ -972,11 +1127,20 @@ export const CHROME_ICON_ACCENTS: Readonly<Record<string, string>> = {
  */
 export const CHROME_ICON_FILLED: ReadonlySet<string> = new Set([
   // A second state of an outline glyph.
-  'star-filled', 'pin-filled',
+  'star-filled',
+  'pin-filled',
   // Media controls, read as solid shapes by convention.
-  'replay', 'play', 'stop', 'step-forward', 'step-back', 'record',
+  'replay',
+  'play',
+  'stop',
+  'step-forward',
+  'step-back',
+  'record',
   // Solid marks: a direction, and the moon of the theme and the market.
-  'buy', 'sell', 'moon', 'market-closed',
+  'buy',
+  'sell',
+  'moon',
+  'market-closed',
 ]);
 
 /** The chrome glyph for an id, or `undefined` when there is none. */
@@ -1049,8 +1213,18 @@ export function layoutIconPath(rows: number, columns: number, slots?: readonly L
   (slots ?? []).forEach((s, k) => {
     const rs = s.rowSpan ?? 1;
     const cs = s.columnSpan ?? 1;
-    if (!(Number.isInteger(s.row) && Number.isInteger(s.column) && Number.isInteger(rs) && Number.isInteger(cs)
-      && s.row >= 0 && s.column >= 0 && rs >= 1 && cs >= 1 && s.row + rs <= rows && s.column + cs <= columns)) {
+    if (!(
+      Number.isInteger(s.row) &&
+      Number.isInteger(s.column) &&
+      Number.isInteger(rs) &&
+      Number.isInteger(cs) &&
+      s.row >= 0 &&
+      s.column >= 0 &&
+      rs >= 1 &&
+      cs >= 1 &&
+      s.row + rs <= rows &&
+      s.column + cs <= columns
+    )) {
       throw new RangeError(`openalgo-charts: layout slot ${k} is outside a ${rows}x${columns} grid`);
     }
     for (let r = s.row; r < s.row + rs; r++) {
@@ -1065,20 +1239,35 @@ export function layoutIconPath(rows: number, columns: number, slots?: readonly L
   const at = (i: number, n: number): number => 2 + (12 / n) * i;
   let d = 'M2 2h12v12H2z';
   // A divider runs along each inner grid line, broken where a slot spans it.
-  const lines = (outer: number, inner: number, split: (o: number, i: number) => boolean,
-    seg: (o: number, from: number, to: number) => string): void => {
+  const lines = (
+    outer: number,
+    inner: number,
+    split: (o: number, i: number) => boolean,
+    seg: (o: number, from: number, to: number) => string,
+  ): void => {
     for (let o = 1; o < outer; o++) {
       let from = -1;
       for (let i = 0; i <= inner; i++) {
         const cut = i < inner && split(o, i);
         if (cut && from < 0) from = i;
-        if (!cut && from >= 0) { d += seg(o, from, i); from = -1; }
+        if (!cut && from >= 0) {
+          d += seg(o, from, i);
+          from = -1;
+        }
       }
     }
   };
-  lines(columns, rows, (c, r) => owner[r * columns + c - 1] !== owner[r * columns + c],
-    (c, from, to) => `M${at(c, columns)} ${at(from, rows)} ${at(c, columns)} ${at(to, rows)}`);
-  lines(rows, columns, (r, c) => owner[(r - 1) * columns + c] !== owner[r * columns + c],
-    (r, from, to) => `M${at(from, columns)} ${at(r, rows)} ${at(to, columns)} ${at(r, rows)}`);
+  lines(
+    columns,
+    rows,
+    (c, r) => owner[r * columns + c - 1] !== owner[r * columns + c],
+    (c, from, to) => `M${at(c, columns)} ${at(from, rows)} ${at(c, columns)} ${at(to, rows)}`,
+  );
+  lines(
+    rows,
+    columns,
+    (r, c) => owner[(r - 1) * columns + c] !== owner[r * columns + c],
+    (r, from, to) => `M${at(from, columns)} ${at(r, rows)} ${at(to, columns)} ${at(r, rows)}`,
+  );
   return d;
 }

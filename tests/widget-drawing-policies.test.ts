@@ -10,16 +10,18 @@ import type { Bar, ContextMenuEvent, ContextMenuTarget } from '@sstock/charts';
 import { DrawingController, registerBuiltinDrawingTools, type DrawingInput, type DrawingPolicy } from '@sstock/charts/draw';
 import { createOverlayStack, WidgetBus, WidgetStorage, type OverlayStack, type WidgetContext } from '../src/widget/context';
 import {
-  mountDrawingProperties, mountLevelEditor, mountTextEditor, contextMenuEntries, type MenuEntry, type MenuItem,
+  mountDrawingProperties,
+  mountLevelEditor,
+  mountTextEditor,
+  contextMenuEntries,
+  type MenuEntry,
+  type MenuItem,
 } from '../src/widget/dialogs/index';
 import { createObjectsPanelContent } from '../src/widget/objects-panel';
 import { alertSourceFields } from '../src/widget/dialogs/alert-source';
 import { createWidget, type Widget, type WidgetOptions } from '../src/widget/index';
 import { installDom, asDoc, asEl, type FakeElement, type Dom } from './widget-form.test';
-import {
-  ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey,
-  type FakeElement as WidgetElement,
-} from './helpers/fake-dom-widget';
+import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeElement as WidgetElement } from './helpers/fake-dom-widget';
 
 const T0 = 1700000000;
 const BARS: Bar[] = Array.from({ length: 40 }, (_, i) => {
@@ -28,17 +30,38 @@ const BARS: Bar[] = Array.from({ length: 40 }, (_, i) => {
 });
 const READ_ONLY: DrawingPolicy = { editable: false };
 /** A macrotask: long enough for a cut's clipboard write, and the delete after it, to finish. */
-const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
+const settle = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
-interface Rig { ctx: WidgetContext; dom: Dom; chart: Chart; draw: DrawingController; toasts: string[]; stack: OverlayStack; q(sel: string): FakeElement | null; qa(sel: string): FakeElement[] }
+interface Rig {
+  ctx: WidgetContext;
+  dom: Dom;
+  chart: Chart;
+  draw: DrawingController;
+  toasts: string[];
+  stack: OverlayStack;
+  q(sel: string): FakeElement | null;
+  qa(sel: string): FakeElement[];
+}
 const rigs: Rig[] = [];
 
 function makeRig(): Rig {
   const dom = installDom();
   const doc = asDoc(dom.doc);
   const chart = new Chart(asEl(dom.chartEl), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(958, 660);
   chart.addSeries('candlestick').setData(BARS);
@@ -46,12 +69,26 @@ function makeRig(): Rig {
   const stack = createOverlayStack(asEl(dom.root), doc);
   const toasts: string[] = [];
   const ctx: WidgetContext = {
-    chart, draw, root: asEl(dom.root), document: doc, theme: 'dark', chartTheme: darkTheme,
-    keymap: {} as WidgetContext['keymap'], bus: new WidgetBus(), storage: new WidgetStorage('test', null), locale: undefined,
-    toast: (message, kind) => { toasts.push(`${kind ?? 'info'}:${message}`); return { node: doc.createElement('div'), dismiss: () => {} }; },
-    openOverlay: (el, opts) => stack.open(el, opts), status: () => {},
+    chart,
+    draw,
+    root: asEl(dom.root),
+    document: doc,
+    theme: 'dark',
+    chartTheme: darkTheme,
+    keymap: {} as WidgetContext['keymap'],
+    bus: new WidgetBus(),
+    storage: new WidgetStorage('test', null),
+    locale: undefined,
+    toast: (message, kind) => {
+      toasts.push(`${kind ?? 'info'}:${message}`);
+      return { node: doc.createElement('div'), dismiss: () => {} };
+    },
+    openOverlay: (el, opts) => stack.open(el, opts),
+    status: () => {},
     tips: { attach() {}, refreshLabel() {}, show() {}, hide() {}, target: () => null, destroy() {} },
-    overlays: stack, symbol: () => ({ symbol: 'TEST', exchange: 'NSE' }), interval: () => '5m',
+    overlays: stack,
+    symbol: () => ({ symbol: 'TEST', exchange: 'NSE' }),
+    interval: () => '5m',
   };
   const layer = (): FakeElement => stack.layer as unknown as FakeElement;
   const rig: Rig = { ctx, dom, chart, draw, toasts, stack, q: (sel) => layer().querySelector(sel), qa: (sel) => layer().querySelectorAll(sel) };
@@ -59,10 +96,17 @@ function makeRig(): Rig {
   return rig;
 }
 
-const add = (draw: DrawingController, tool: string, extra: Partial<DrawingInput> = {}) => draw.add({
-  tool, paneIndex: 0, style: {},
-  points: [{ time: T0 + 600, price: 98 }, { time: T0 + 1800, price: 103 }], ...extra,
-});
+const add = (draw: DrawingController, tool: string, extra: Partial<DrawingInput> = {}) =>
+  draw.add({
+    tool,
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: T0 + 600, price: 98 },
+      { time: T0 + 1800, price: 103 },
+    ],
+    ...extra,
+  });
 
 const items = (entries: MenuEntry[]): MenuItem[] => entries.filter((e): e is MenuItem => e.kind === undefined || e.kind === 'item');
 const menuFor = (rig: Rig, id: string): MenuItem[] => {
@@ -72,17 +116,32 @@ const menuFor = (rig: Rig, id: string): MenuItem[] => {
 };
 
 const widgets: Widget[] = [];
-beforeAll(() => { registerBuiltinDrawingTools(); ensureWindowGlobal(); });
+beforeAll(() => {
+  registerBuiltinDrawingTools();
+  ensureWindowGlobal();
+});
 afterEach(() => {
-  for (const r of rigs.splice(0)) { r.stack.destroy(); r.chart.destroy(); }
+  for (const r of rigs.splice(0)) {
+    r.stack.destroy();
+    r.chart.destroy();
+  }
   for (const w of widgets.splice(0)) if (!w.isDestroyed) w.destroy();
 });
 
 function makeWidget(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, persist: false, pixelRatio: () => 1,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} }, ...options,
+    document: doc as unknown as Document,
+    persist: false,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   widgets.push(w);
   w.chart.applySize(800, 600);
@@ -125,11 +184,17 @@ describe('the context menu on a read-only drawing', () => {
   });
 });
 
-describe('the alert dialog\'s study lists', () => {
+describe("the alert dialog's study lists", () => {
   it('leave a study its host keeps unlisted out, unless the alert already names it', () => {
     const rig = makeRig();
-    registerIndicator({ id: 'policy-level', name: 'Level', placement: 'onchart', inputs: [],
-      plots: [{ key: 'v', title: 'Level', type: 'line' }], calc: bars => ({ v: bars.map(() => 100) }) });
+    registerIndicator({
+      id: 'policy-level',
+      name: 'Level',
+      placement: 'onchart',
+      inputs: [],
+      plots: [{ key: 'v', title: 'Level', type: 'line' }],
+      calc: (bars) => ({ v: bars.map(() => 100) }),
+    });
     const shown = rig.chart.addIndicator('policy-level');
     const quiet = rig.chart.addIndicator('policy-level', {}, { policy: { listed: false } });
     const line = add(rig.draw, 'horizontal-line', { points: [{ time: T0 + 600, price: 100 }] });
@@ -145,7 +210,7 @@ describe('the alert dialog\'s study lists', () => {
   });
 });
 
-describe('the alert dialog\'s drawing picker', () => {
+describe("the alert dialog's drawing picker", () => {
   it('leaves unlisted drawings out, unless the alert already names one', () => {
     const rig = makeRig();
     const shown = add(rig.draw, 'horizontal-line', { points: [{ time: T0 + 600, price: 100 }] });
@@ -230,10 +295,12 @@ describe('the widget shell with a read-only drawing selected', () => {
       vi.advanceTimersByTime(700);
       expect((root.querySelector('.oac-tip') as WidgetElement).textContent).toContain('Delete 2 drawings');
       fire(trash, 'pointerleave');
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('turns the rail\'s lock, eye and trash off and counts only removable drawings', () => {
+  it("turns the rail's lock, eye and trash off and counts only removable drawings", () => {
     const { w, root } = makeWidget();
     const rail = root.querySelector('.oac-rail') as WidgetElement;
     const fixed = w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: T0 + 600, price: 100 }], policy: READ_ONLY });
@@ -249,7 +316,9 @@ describe('the widget shell with a read-only drawing selected', () => {
       vi.advanceTimersByTime(700);
       expect((root.querySelector('.oac-tip') as WidgetElement).textContent).toContain('read-only');
       fire(lock, 'pointerleave');
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
     trash.click();
     expect(w.draw.get(fixed.id)).toBeDefined();
     fire(trash, 'contextmenu');
@@ -260,7 +329,13 @@ describe('the widget shell with a read-only drawing selected', () => {
   it('lists a read-only drawing without hide, lock or remove, and leaves an unlisted one out', () => {
     const { w } = makeWidget();
     const fixed = w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: T0 + 600, price: 100 }], policy: READ_ONLY });
-    const quiet = w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: T0 + 600, price: 99 }], policy: { listed: false } });
+    const quiet = w.draw.add({
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      style: {},
+      points: [{ time: T0 + 600, price: 99 }],
+      policy: { listed: false },
+    });
     const content = createObjectsPanelContent(w.context);
     const panel = content.element as unknown as WidgetElement;
     const row = panel.querySelector(`[data-object-id="drawing:${fixed.id}"]`) as WidgetElement;
@@ -292,7 +367,7 @@ describe('the widget shell with a read-only drawing selected', () => {
     content.destroy();
   });
 
-  it('greys the mobile selection bar\'s lock and delete', () => {
+  it("greys the mobile selection bar's lock and delete", () => {
     const { w, root } = makeWidget({ mobile: 'always' });
     const fixed = w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: T0 + 600, price: 100 }], policy: READ_ONLY });
     w.draw.select(fixed.id);

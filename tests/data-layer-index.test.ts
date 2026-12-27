@@ -27,12 +27,15 @@ function expectIndexOf(layer: DataLayer, ids: readonly SeriesId[]): void {
   }
 }
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('DataLayer.setSeriesData keeps the index when the set of times stays', () => {
   it('rewriting a series with the same times rebuilds nothing', () => {
     const layer = new DataLayer();
-    const source = layer.createSeries(), plot = layer.createSeries();
+    const source = layer.createSeries(),
+      plot = layer.createSeries();
     layer.setSeriesData(source, at(100, 200, 300));
     layer.setSeriesData(plot, at(100, 200, 300));
     const rebuilds = watch(layer);
@@ -45,7 +48,8 @@ describe('DataLayer.setSeriesData keeps the index when the set of times stays', 
 
   it('a plot following its source onto an appended bar rebuilds nothing', () => {
     const layer = new DataLayer();
-    const source = layer.createSeries(), plot = layer.createSeries();
+    const source = layer.createSeries(),
+      plot = layer.createSeries();
     layer.setSeriesData(source, at(100, 200, 300));
     layer.setSeriesData(plot, at(100, 200, 300));
     const rebuilds = watch(layer);
@@ -68,7 +72,8 @@ describe('DataLayer.setSeriesData keeps the index when the set of times stays', 
 
   it('a plot catching up with older history its source already paged in rebuilds nothing', () => {
     const layer = new DataLayer();
-    const source = layer.createSeries(), plot = layer.createSeries();
+    const source = layer.createSeries(),
+      plot = layer.createSeries();
     layer.setSeriesData(source, at(300, 400));
     layer.setSeriesData(plot, at(300, 400));
     const rebuilds = watch(layer);
@@ -101,7 +106,8 @@ describe('DataLayer.setSeriesData keeps the index when the set of times stays', 
 
   it('a time another series still holds stays without a rebuild, and leaves with one when none does', () => {
     const layer = new DataLayer();
-    const a = layer.createSeries(), b = layer.createSeries();
+    const a = layer.createSeries(),
+      b = layer.createSeries();
     layer.setSeriesData(a, at(100, 200, 300));
     layer.setSeriesData(b, at(200));
     const rebuilds = watch(layer);
@@ -120,7 +126,11 @@ describe('DataLayer.setSeriesData keeps the index when the set of times stays', 
     const a = layer.createSeries();
     layer.setSeriesData(a, at(100, 200, 300));
     layer.setSeriesData(a, [bar(300, 3), bar(100, 1), bar(200, 2), bar(300, 33)]);
-    expect(layer.seriesBars(a).map((b) => [b.time, b.close])).toEqual([[100, 1], [200, 2], [300, 33]]);
+    expect(layer.seriesBars(a).map((b) => [b.time, b.close])).toEqual([
+      [100, 1],
+      [200, 2],
+      [300, 33],
+    ]);
     expectIndexOf(layer, [a]);
   });
 
@@ -128,7 +138,7 @@ describe('DataLayer.setSeriesData keeps the index when the set of times stays', 
     // Seeded, so a failure names the same sequence every run.
     let s = 20260926 >>> 0;
     const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
-    const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
+    const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
     const times = (): Bar[] => {
       const out: Bar[] = [];
       for (let t = 1; t <= 40; t++) if (rnd() < 0.5) out.push(bar(t * 60, rnd() * 100));
@@ -141,11 +151,19 @@ describe('DataLayer.setSeriesData keeps the index when the set of times stays', 
       const current = layer.seriesBars(id);
       const kind = rnd();
       if (kind < 0.25) layer.setSeriesData(id, times());
-      else if (kind < 0.45) layer.setSeriesData(id, current.map((b) => ({ ...b, close: rnd() })));
+      else if (kind < 0.45)
+        layer.setSeriesData(
+          id,
+          current.map((b) => ({ ...b, close: rnd() })),
+        );
       else if (kind < 0.6) {
         const last = current[current.length - 1]?.time ?? 0;
         layer.setSeriesData(id, [...current, ...at(last + 60 * (1 + Math.floor(rnd() * 3)))]);
-      } else if (kind < 0.7) layer.setSeriesData(id, current.filter(() => rnd() < 0.9));
+      } else if (kind < 0.7)
+        layer.setSeriesData(
+          id,
+          current.filter(() => rnd() < 0.9),
+        );
       else if (kind < 0.8) layer.setSeriesData(id, pick(ids.map((other) => layer.seriesBars(other))));
       else if (kind < 0.9) layer.update(id, bar(60 * (1 + Math.floor(rnd() * 45)), rnd()));
       else layer.addBars(id, times().slice(0, 3));

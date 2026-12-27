@@ -39,7 +39,10 @@ function setup() {
   const layer = new DataLayer();
   // A dense series owns the axis: 101 logical indices, one per time.
   const dense = layer.createSeries();
-  layer.setSeriesData(dense, Array.from({ length: 101 }, (_, i) => bar(1000 + i * 5, 10)));
+  layer.setSeriesData(
+    dense,
+    Array.from({ length: 101 }, (_, i) => bar(1000 + i * 5, 10)),
+  );
   // The sparse line has three points on it: indices 0, 50 and 100.
   const sparse = layer.createSeries();
   layer.setSeriesData(sparse, [bar(1000, 20), bar(1250, 20), bar(1500, 20)]);
@@ -100,9 +103,13 @@ describe('series draw items at the edges of the view', () => {
     const layer = new DataLayer();
     const id = layer.createSeries();
     // A seeded walk, dense enough that several bars share every device column.
-    let s = 7, v = 100;
+    let s = 7,
+      v = 100;
     const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
-    layer.setSeriesData(id, Array.from({ length: 4000 }, (_, i) => bar(1000 + i * 5, (v += (rnd() - 0.5) * 2))));
+    layer.setSeriesData(
+      id,
+      Array.from({ length: 4000 }, (_, i) => bar(1000 + i * 5, (v += (rnd() - 0.5) * 2))),
+    );
     const timeScale = new TimeScale({ barSpacing: 0.3, rightOffset: 0, minBarSpacing: 0.01 });
     timeScale.setWidth(600);
     timeScale.setBaseIndex(layer.baseIndex);
@@ -111,7 +118,8 @@ describe('series draw items at the edges of the view', () => {
     scale.setPriceRange({ min: 50, max: 150 });
     const range = timeScale.visibleRange();
     const lod: LodRequest = { kind: 'line', dpr: 1, factor: 1 };
-    const plain = createSeriesDrawItems().build(layer, id, range.from, range.to, 0, timeScale, scale, lod)
+    const plain = createSeriesDrawItems()
+      .build(layer, id, range.from, range.to, 0, timeScale, scale, lod)
       .map((it) => ({ x: it.x, time: it.bar.time }));
     const edged = createSeriesDrawItems().build(layer, id, range.from, range.to, 0, timeScale, scale, lod, true);
     // Fewer items than bars: the level of detail did merge.
@@ -148,32 +156,64 @@ class Recorder implements IRenderBackend {
   public readonly kind = 'canvas2d' as const;
   public readonly calls: { type: RendererEntry; items: DrawItem[] }[] = [];
   private readonly _inner = new Canvas2dBackend();
-  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void { this._inner.mount(canvas, ctx); }
-  public resize(w: number, h: number, dpr: number): void { this._inner.resize(w, h, dpr); }
-  public beginFrame(clear: boolean): void { this._inner.beginFrame(clear); }
+  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void {
+    this._inner.mount(canvas, ctx);
+  }
+  public resize(w: number, h: number, dpr: number): void {
+    this._inner.resize(w, h, dpr);
+  }
+  public beginFrame(clear: boolean): void {
+    this._inner.beginFrame(clear);
+  }
   public drawSeries(
-    entry: RendererEntry, items: readonly DrawItem[], priceToY: (p: number) => number,
-    barSpacing: number, dpr: number, style: SeriesStyle, rc: SeriesRenderContext,
+    entry: RendererEntry,
+    items: readonly DrawItem[],
+    priceToY: (p: number) => number,
+    barSpacing: number,
+    dpr: number,
+    style: SeriesStyle,
+    rc: SeriesRenderContext,
   ): void {
     this.calls.push({ type: entry, items: items.map((it) => ({ ...it })) });
     this._inner.drawSeries(entry, items, priceToY, barSpacing, dpr, style, rc);
   }
-  public endFrame(): void { this._inner.endFrame(); }
-  public overlay2d(): CanvasRenderingContext2D | null { return this._inner.overlay2d(); }
-  public destroy(): void { this._inner.destroy(); }
+  public endFrame(): void {
+    this._inner.endFrame();
+  }
+  public overlay2d(): CanvasRenderingContext2D | null {
+    return this._inner.overlay2d();
+  }
+  public destroy(): void {
+    this._inner.destroy();
+  }
 }
 
 function chartRig(minBarSpacing?: number) {
   const doc = fakeDocument();
   const recorders: Recorder[] = [];
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    renderBackend: () => { const r = new Recorder(); recorders.push(r); return r; },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    renderBackend: () => {
+      const r = new Recorder();
+      recorders.push(r);
+      return r;
+    },
     ...(minBarSpacing === undefined ? {} : { timeScale: { minBarSpacing } }),
   });
   chart.applySize(800, 500);
-  const paint = (): void => { chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full)); };
+  const paint = (): void => {
+    chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
+  };
   const last = (entry: RendererEntry): DrawItem[] => {
     const calls = recorders[0].calls.filter((c) => c.type === entry);
     return calls[calls.length - 1].items;
@@ -183,7 +223,8 @@ function chartRig(minBarSpacing?: number) {
 
 /** Five-second bars: a seeded walk with a quiet and a busy stretch. */
 function fiveSecond(count: number, t0: number): Bar[] {
-  let s = 11, p = 22_000;
+  let s = 11,
+    p = 22_000;
   const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
   return Array.from({ length: count }, (_, i) => {
     const vol = i % 900 < 300 ? 1.5 : 6;
@@ -196,7 +237,7 @@ function fiveSecond(count: number, t0: number): Bar[] {
 describe('the pane hands a joining renderer its neighbours', () => {
   const T0 = 1_758_000_000;
 
-  it('beyond the left edge: a level whose only bar in view is its last still reaches the plot\'s left edge', () => {
+  it("beyond the left edge: a level whose only bar in view is its last still reaches the plot's left edge", () => {
     const { chart, paint, last } = chartRig();
     chart.addSeries('candlestick').setData(fiveSecond(2000, T0));
     // A level held from bar 200 to bar 1400 of the five-second axis.
@@ -236,7 +277,10 @@ describe('the pane hands a joining renderer its neighbours', () => {
     const gapAt = (i: number): boolean => (i >= first - 40 && i < first) || (i >= lastInView - 30 && i <= lastInView);
     const id = `edge-gap-study-${first}`;
     registerIndicator({
-      id, name: 'Edge gap study', placement: 'onchart', inputs: [],
+      id,
+      name: 'Edge gap study',
+      placement: 'onchart',
+      inputs: [],
       plots: [{ key: 'level', type: 'area', title: 'Level' }],
       calc: (source) => ({ level: source.map((b, i) => (gapAt(i) ? null : b.close)) }),
     });

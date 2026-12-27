@@ -65,7 +65,10 @@ export const DEFAULT_VOLUME_PROFILE_PRIMITIVE_OPTIONS: VolumeProfilePrimitiveOpt
   zOrder: 'bottom',
 };
 
-interface Segment { color: string; len: number; }
+interface Segment {
+  color: string;
+  len: number;
+}
 
 export class VolumeProfile implements IPrimitive {
   private _result: VolumeProfileFamilyResult | null;
@@ -77,9 +80,15 @@ export class VolumeProfile implements IPrimitive {
     this._opts = { ...DEFAULT_VOLUME_PROFILE_PRIMITIVE_OPTIONS, ...opts };
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return this._opts.zOrder; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return this._opts.zOrder;
+  }
 
   public autoscaleInfo(): { min: number; max: number } | null {
     return this._result === null ? null : sessionsPriceRange(this._result.sessions);
@@ -110,17 +119,15 @@ export class VolumeProfile implements IPrimitive {
     const len = (l.volume / maxMetric) * widthDev;
     if (o.displayMode === 'buySell' && l.volume > 0) {
       const buyLen = len * (l.buyVolume / l.volume);
-      return [{ color: o.buyColor, len: buyLen }, { color: o.sellColor, len: len - buyLen }];
+      return [
+        { color: o.buyColor, len: buyLen },
+        { color: o.sellColor, len: len - buyLen },
+      ];
     }
     return [{ color: o.barColor, len }];
   }
 
-  private _drawSession(
-    ctx: CanvasRenderingContext2D,
-    rc: PrimitiveRenderContext,
-    s: VolumeProfileSessionResult,
-    tick: number,
-  ): void {
+  private _drawSession(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, s: VolumeProfileSessionResult, tick: number): void {
     const o = this._opts;
     const dpr = rc.dpr;
     const i0 = rc.dataLayer.timeToIndex(s.startTime);
@@ -185,8 +192,13 @@ export class VolumeProfile implements IPrimitive {
         ctx.font = `${9 * dpr}px ui-sans-serif, system-ui, sans-serif`;
         ctx.textBaseline = 'middle';
         ctx.fillStyle = color;
-        if (o.labelSide === 'right') { ctx.textAlign = 'left'; ctx.fillText(label, x1 + 3 * dpr, y); }
-        else { ctx.textAlign = 'right'; ctx.fillText(label, x0 - 3 * dpr, y); }
+        if (o.labelSide === 'right') {
+          ctx.textAlign = 'left';
+          ctx.fillText(label, x1 + 3 * dpr, y);
+        } else {
+          ctx.textAlign = 'right';
+          ctx.fillText(label, x0 - 3 * dpr, y);
+        }
       }
     };
     if (o.showValueArea) {

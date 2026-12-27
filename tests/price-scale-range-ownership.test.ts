@@ -74,7 +74,8 @@ describe('owned fixed price ranges', () => {
   });
 
   it('detaches the owned declaration from caller and getter objects', () => {
-    const scale = new PriceScale(), owner = {};
+    const scale = new PriceScale(),
+      owner = {};
     const range = { min: 10, max: 20 };
     scale.setOwnedFixedRange(owner, range);
     range.min = 19;
@@ -105,7 +106,7 @@ describe('owned fixed price ranges', () => {
     expect(scale.setOwnedFixedRange(owner, replacement)).toBe(false);
   });
 
-  it.each([declared, { min: 20, max: 80 }])('retains a public manual range %j while removing only its owned default', range => {
+  it.each([declared, { min: 20, max: 80 }])('retains a public manual range %j while removing only its owned default', (range) => {
     const { scale, owner } = claimed();
     scale.setPriceRange(range);
     expect(scale.setOwnedFixedRange(owner, replacement)).toBe(true);
@@ -127,12 +128,14 @@ describe('owned fixed price ranges', () => {
   });
 
   it.each<{
-    name: string; gesture: (scale: PriceScale) => void; expected: PriceRange;
+    name: string;
+    gesture: (scale: PriceScale) => void;
+    expected: PriceRange;
   }>([
-    { name: 'pan', gesture: scale => scale.panByPixels(10), expected: { min: 10, max: 110 } },
-    { name: 'center zoom', gesture: scale => scale.scaleAroundCenter(0.5), expected: { min: 25, max: 75 } },
-    { name: 'anchored zoom', gesture: scale => scale.scaleAtY(50, 0.5), expected: { min: 25, max: 75 } },
-    { name: 'equal-range center zoom', gesture: scale => scale.scaleAroundCenter(1), expected: declared },
+    { name: 'pan', gesture: (scale) => scale.panByPixels(10), expected: { min: 10, max: 110 } },
+    { name: 'center zoom', gesture: (scale) => scale.scaleAroundCenter(0.5), expected: { min: 25, max: 75 } },
+    { name: 'anchored zoom', gesture: (scale) => scale.scaleAtY(50, 0.5), expected: { min: 25, max: 75 } },
+    { name: 'equal-range center zoom', gesture: (scale) => scale.scaleAroundCenter(1), expected: declared },
   ])('keeps the host range after $name', ({ gesture, expected }) => {
     const { scale, owner } = claimed();
     gesture(scale);
@@ -170,7 +173,8 @@ describe('owned fixed price ranges', () => {
     { name: 'manual mode', setup: (scale: PriceScale) => scale.setAutoScale(false) },
     { name: 'explicit range', setup: (scale: PriceScale) => scale.setPriceRange(declared) },
   ])('refuses a new owner on a host-configured $name target', ({ setup }) => {
-    const scale = new PriceScale(), owner = {};
+    const scale = new PriceScale(),
+      owner = {};
     setup(scale);
     const before = { range: scale.priceRange(), fixed: scale.fixedRange, auto: scale.autoScale };
     expect(scale.setOwnedFixedRange(owner, replacement)).toBe(false);
@@ -179,7 +183,8 @@ describe('owned fixed price ranges', () => {
   });
 
   it('allows a fresh claim after the host returns an unowned manual scale to autoscale', () => {
-    const scale = new PriceScale(), owner = {};
+    const scale = new PriceScale(),
+      owner = {};
     scale.setPriceRange({ min: 20, max: 80 });
     scale.setAutoScale(false);
     scale.setAutoScale(true);
@@ -187,7 +192,8 @@ describe('owned fixed price ranges', () => {
   });
 
   it('does not mistake measured or interpolated autoscale ranges for host writes', () => {
-    const scale = new PriceScale(), owner = {};
+    const scale = new PriceScale(),
+      owner = {};
     scale.setHeight(100);
     scale.autoscale(10, 20);
     expect(scale.autoscale(40, 80, 0.5)).toBe(true);

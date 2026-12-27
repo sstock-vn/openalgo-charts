@@ -12,13 +12,29 @@ beforeAll(ensureWindowGlobal);
 const T0 = 1_700_000_000;
 const bars = (n = 40): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 + i * 60, open: 99, high: 102, low: 98, close: 100 }));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
-function make(rail: WidgetOptions['rail'] = { cursors: true }): { w: Widget; doc: FakeDocument; root: FakeElement; chartEl: FakeElement; pick(label: string): void } {
+function make(rail: WidgetOptions['rail'] = { cursors: true }): {
+  w: Widget;
+  doc: FakeDocument;
+  root: FakeElement;
+  chartEl: FakeElement;
+  pick(label: string): void;
+} {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} }, rail,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    rail,
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars());
@@ -28,7 +44,7 @@ function make(rail: WidgetOptions['rail'] = { cursors: true }): { w: Widget; doc
   chartEl.rect = { left: 0, top: 0, width: 800, height: 600 };
   const pick = (label: string): void => {
     fire(root.querySelector('.oac-rail__btn--cursors')!, 'contextmenu');
-    const row = root.querySelectorAll('.oac-menu__row').find(r => (r.textContent ?? '').trim() === label);
+    const row = root.querySelectorAll('.oac-menu__row').find((r) => (r.textContent ?? '').trim() === label);
     if (row === undefined) throw new Error(`no row ${label}`);
     fire(row, 'click');
   };
@@ -47,7 +63,13 @@ describe('rail cursors', () => {
   it('lists the four pointers and the eraser', () => {
     const { root } = make();
     fire(root.querySelector('.oac-rail__btn--cursors')!, 'contextmenu');
-    expect(root.querySelectorAll('.oac-menu__row').map(r => (r.textContent ?? '').trim())).toEqual(['Cross', 'Dot', 'Arrow', 'Demonstration', 'Eraser']);
+    expect(root.querySelectorAll('.oac-menu__row').map((r) => (r.textContent ?? '').trim())).toEqual([
+      'Cross',
+      'Dot',
+      'Arrow',
+      'Demonstration',
+      'Eraser',
+    ]);
   });
 
   it('drops the crosshair lines for the arrow and brings them back for the dot', () => {

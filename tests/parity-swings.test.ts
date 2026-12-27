@@ -22,8 +22,7 @@ const hlBars = (rows: readonly (readonly [number, number])[]): Bar[] =>
   rows.map(([high, low], i) => ({ time: at(i), open: (high + low) / 2, high, low, close: (high + low) / 2, volume: 1000 }));
 
 const settingsOf = (d: IndicatorDescriptor, over: Record<string, unknown> = {}) => ({ ...indicatorDefaults(d), ...over });
-const run = (d: IndicatorDescriptor, bars: readonly Bar[], over: Record<string, unknown> = {}) =>
-  d.calc(bars, settingsOf(d, over), {});
+const run = (d: IndicatorDescriptor, bars: readonly Bar[], over: Record<string, unknown> = {}) => d.calc(bars, settingsOf(d, over), {});
 
 /** The runtime's splice of a tail onto the held result. */
 function splice(held: IndicatorValues, tail: IndicatorValues, from: number, n: number): IndicatorValues {
@@ -51,7 +50,16 @@ describe('ZigZag', () => {
   //                   rising leg ends at 99 (at least the deviation reverses)
   //    6   103   98   new high 103: the end moves from bar 5 to bar 6
   //    7   101   94   103 - 94 = 9, short of 10.3: nothing
-  const rows: [number, number][] = [[100, 95], [104, 99], [110, 105], [106, 98], [97, 90], [99, 92], [103, 98], [101, 94]];
+  const rows: [number, number][] = [
+    [100, 95],
+    [104, 99],
+    [110, 105],
+    [106, 98],
+    [97, 90],
+    [99, 92],
+    [103, 98],
+    [101, 94],
+  ];
   const bars = hlBars(rows);
   const s = { deviation: 10 };
 
@@ -63,7 +71,9 @@ describe('ZigZag', () => {
     const values = run(ZIGZAG, bars, s);
     const legs = ZIGZAG.draws!({ bars, values, settings: settingsOf(ZIGZAG, s) }) as Extract<IndicatorDrawing, { kind: 'line' }>[];
     expect(legs.map((l) => [l.from.price, l.to.price, l.lineStyle])).toEqual([
-      [95, 110, 'solid'], [110, 90, 'solid'], [90, 103, 'dashed'],
+      [95, 110, 'solid'],
+      [110, 90, 'solid'],
+      [90, 103, 'dashed'],
     ]);
     expect(legs[0].from.time).toBe(bars[0].time);
     expect(legs[2].to.time).toBe(bars[6].time);
@@ -81,12 +91,26 @@ describe('ZigZag', () => {
   it('lets a bar that makes a new extreme extend the leg even when its other end would reverse it', () => {
     // After bar 2 the rising leg ends at 110. Bar 3 reaches 112 and falls to
     // 95, 17 below: the new high wins, and the leg is not reversed on it.
-    const out = run(ZIGZAG, hlBars([[100, 95], [104, 99], [110, 105], [112, 95]]), s).zigzag;
+    const out = run(
+      ZIGZAG,
+      hlBars([
+        [100, 95],
+        [104, 99],
+        [110, 105],
+        [112, 95],
+      ]),
+      s,
+    ).zigzag;
     expect(out).toEqual([95, null, null, 112]);
   });
 
   it('draws nothing until price has moved the deviation from its first extreme', () => {
-    const quiet = hlBars([[100, 95], [101, 96], [102, 97], [103, 98]]);
+    const quiet = hlBars([
+      [100, 95],
+      [101, 96],
+      [102, 97],
+      [103, 98],
+    ]);
     expect(run(ZIGZAG, quiet, s).zigzag.every((v) => v === null)).toBe(true);
     expect(ZIGZAG.draws!({ bars: quiet, values: run(ZIGZAG, quiet, s), settings: settingsOf(ZIGZAG, s) })).toEqual([]);
   });

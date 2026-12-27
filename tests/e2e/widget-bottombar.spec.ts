@@ -9,7 +9,7 @@ const FIXTURE = '/tests/e2e/widget-bottombar-fixture.html';
 
 async function open(page: Page, query = '', viewport = { width: 1280, height: 720 }): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize(viewport);
   await page.goto(`${FIXTURE}${query === '' ? '' : '?' + query}`);
   await page.waitForFunction(() => (window as any).__loaded > 0);
@@ -62,7 +62,9 @@ test('a range sets the interval, fetches the sessions it needs and fits them', a
   // Five sessions at five minutes reach back across the weekend.
   await page.locator('.oac-bottombar__range[data-range="5D"]').click();
   await expect.poll(() => widget<string>(page, 'w.interval()')).toBe('5m');
-  await expect.poll(() => widget<number>(page, 'w.chart.getVisibleLogicalRange().to - w.chart.getVisibleLogicalRange().from')).toBeCloseTo(4 * 75 + 62, 0);
+  await expect
+    .poll(() => widget<number>(page, 'w.chart.getVisibleLogicalRange().to - w.chart.getVisibleLogicalRange().from'))
+    .toBeCloseTo(4 * 75 + 62, 0);
 
   // A manual interval leaves the range.
   await page.locator('.oac-pills button[data-interval="15m"]').click();
@@ -78,7 +80,7 @@ test('the keyboard reaches every control, and Enter applies a range', async ({ p
   await expect(page.locator('.oac-bottombar__range[data-range="5D"]')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect.poll(() => widget<string | null>(page, 'w.range()')).toBe('5D');
-  const outline = await page.locator('.oac-bottombar__range[data-range="5D"]').evaluate(el => getComputedStyle(el).outlineStyle);
+  const outline = await page.locator('.oac-bottombar__range[data-range="5D"]').evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).toBe('solid');
   expect(errors).toEqual([]);
 });
@@ -139,7 +141,9 @@ test('the scale toggles drive the price scale and follow an axis drag', async ({
 
 test('the market status follows the calendar past the close', async ({ page }) => {
   const errors = await open(page);
-  await page.evaluate(() => { (window as any).__now = Date.UTC(2025, 9, 1, 10, 1) - 0; });
+  await page.evaluate(() => {
+    (window as any).__now = Date.UTC(2025, 9, 1, 10, 1) - 0;
+  });
   await expect(page.locator('.oac-bottombar__status b')).toHaveText('Market closed');
   await expect(page.locator('.oac-bottombar__detail')).toHaveText(/^opens \S+ 09:15$/);
   await expect(page.locator('.oac-bottombar__status')).toHaveAttribute('data-phase', 'closed');
@@ -162,7 +166,7 @@ test('session shading washes the pre-open and post-close bars from the calendar'
     }
     return page.evaluate(async () => {
       // The capture composites the last painted frame: let the range's frame land first.
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       const w = (window as any).__widget;
       const bars = w.series.getData();
       const day = bars[bars.length - 400].time;
@@ -189,7 +193,7 @@ test('the phone layout hides the bar and lists its controls in the More sheet', 
   const errors = await open(page, 'mobile=always', { width: 390, height: 844 });
   await expect(page.locator('.oac-bottombar')).toBeHidden();
   // Toasts keep the phone layout's place above its footer, not the hidden bar's.
-  expect(await page.locator('.oac-toasts').evaluate(el => getComputedStyle(el).bottom)).toBe('54px');
+  expect(await page.locator('.oac-toasts').evaluate((el) => getComputedStyle(el).bottom)).toBe('54px');
   await page.locator('[data-mobile-action="more"]').click();
   const sheet = page.locator('.oac-mobile-sheet');
   await expect(sheet.locator('.oac-mobile-sheet__note')).toContainText('Market open');
@@ -197,8 +201,8 @@ test('the phone layout hides the bar and lists its controls in the More sheet', 
   await expect(sheet.locator('[data-mobile-action="range"]')).toHaveCount(9);
   await expect(sheet.locator('[data-mobile-action="scale"]')).toHaveCount(3);
   // Short choices share rows: nine ranges on two, the three toggles on one.
-  const rows = (action: string) => sheet.locator(`[data-mobile-action="${action}"]`)
-    .evaluateAll(els => new Set(els.map(el => Math.round(el.getBoundingClientRect().top))).size);
+  const rows = (action: string) =>
+    sheet.locator(`[data-mobile-action="${action}"]`).evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size);
   expect(await rows('range')).toBe(2);
   expect(await rows('scale')).toBe(1);
   await info.attach('more sheet', { body: await page.screenshot(), contentType: 'image/png' });
@@ -216,14 +220,19 @@ test('on a narrow bar the ranges give way and scroll, never the status, the cloc
     const errors = await open(page, 'mobile=never', { width, height: 520 });
     const bar = (await page.locator('.oac-bottombar').boundingBox())!;
     expect(bar.width).toBe(width);
-    for (const selector of ['.oac-bottombar__clock', '.oac-bottombar__icon[data-scale="auto"]', '.oac-bottombar__icon[data-scale="log"]', '.oac-bottombar__icon[data-scale="percent"]']) {
+    for (const selector of [
+      '.oac-bottombar__clock',
+      '.oac-bottombar__icon[data-scale="auto"]',
+      '.oac-bottombar__icon[data-scale="log"]',
+      '.oac-bottombar__icon[data-scale="percent"]',
+    ]) {
       const box = (await page.locator(selector).boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(bar.x);
       expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
     }
     // The status reads whole, beside the clock rather than under it.
     await expect(page.locator('.oac-bottombar__status b')).toHaveText('Market open');
-    expect(await page.locator('.oac-bottombar__status').evaluate(el => el.scrollWidth <= Math.ceil(el.getBoundingClientRect().width))).toBe(true);
+    expect(await page.locator('.oac-bottombar__status').evaluate((el) => el.scrollWidth <= Math.ceil(el.getBoundingClientRect().width))).toBe(true);
     const status = (await page.locator('.oac-bottombar__status').boundingBox())!;
     const clock = (await page.locator('.oac-bottombar__clock').boundingBox())!;
     expect(status.x + status.width).toBeLessThanOrEqual(clock.x);
@@ -238,7 +247,8 @@ test('on a narrow bar the ranges give way and scroll, never the status, the cloc
         const button = el.querySelector('[data-range="ALL"]') as HTMLElement;
         el.scrollLeft = 0;
         if (from === 'cut') el.scrollLeft += button.getBoundingClientRect().right - button.offsetWidth / 2 - el.getBoundingClientRect().right;
-        const b = button.getBoundingClientRect(), s = el.getBoundingClientRect();
+        const b = button.getBoundingClientRect(),
+          s = el.getBoundingClientRect();
         return b.left < s.right && b.right > s.right + 0.5;
       }, from);
       if (width === 560 && from === 'cut') expect(cut, 'the strip cuts the last range in part').toBe(true);
@@ -267,7 +277,7 @@ test('a widget with no top bar keeps the bar in the phone layout, where no More 
   expect(Math.abs(footer.y - (barBox.y + barBox.height))).toBeLessThanOrEqual(1);
   expect(footer.y + footer.height).toBeCloseTo(844, 0);
   // Toasts rise above both.
-  expect(await page.locator('.oac-toasts').evaluate(el => getComputedStyle(el).bottom)).toBe('82px');
+  expect(await page.locator('.oac-toasts').evaluate((el) => getComputedStyle(el).bottom)).toBe('82px');
   await page.locator('.oac-bottombar__range[data-range="1D"]').click();
   await expect.poll(() => widget<string | null>(page, 'w.range()')).toBe('1D');
   await info.attach('phone without a top bar', { body: await page.screenshot(), contentType: 'image/png' });
@@ -293,7 +303,10 @@ test('under a grid one bar acts on the focused chart', async ({ page }, info) =>
   await expect.poll(() => grid<string>('g.active().id')).toBe(await grid<string>('g.cells()[1].id'));
   await expect(page.locator('.oac-bottombar__range[data-range="1D"]')).toHaveAttribute('aria-pressed', 'false');
   await page.locator('.oac-bottombar__icon[data-scale="log"]').click();
-  expect(await grid<string[]>('g.cells().map(c => c.widget.chart.priceAxisState(c.widget.chart.primaryPaneIndex(), "right").mode)')).toEqual(['linear', 'logarithmic']);
+  expect(await grid<string[]>('g.cells().map(c => c.widget.chart.priceAxisState(c.widget.chart.primaryPaneIndex(), "right").mode)')).toEqual([
+    'linear',
+    'logarithmic',
+  ]);
   await expect(page.locator('.oac-bottombar__icon[data-scale="log"]')).toHaveAttribute('aria-pressed', 'true');
   // The zone menu opens above the bar, over the charts, and moves only the focused one.
   await page.locator('.oac-bottombar__clock').click();

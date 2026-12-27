@@ -1,20 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { EMA, SMA, WMA } from '../src/indicators/trend';
 import { planIndicatorDependencies } from '../src/model/indicator-dependencies';
-import {
-  sourceValues, type IndicatorCalcContext, type IndicatorDescriptor, type IndicatorStudySource,
-} from '../src/model/indicator-registry';
+import { sourceValues, type IndicatorCalcContext, type IndicatorDescriptor, type IndicatorStudySource } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
 
 const source: IndicatorStudySource = { kind: 'indicator', instanceId: 'producer', plotKey: 'ma' };
-const barsOf = (values: readonly number[]): Bar[] => values.map((close, index) => ({
-  time: index * 60, open: close * 2, high: close + 1, low: close - 1, close,
-}));
+const barsOf = (values: readonly number[]): Bar[] =>
+  values.map((close, index) => ({
+    time: index * 60,
+    open: close * 2,
+    high: close + 1,
+    low: close - 1,
+    close,
+  }));
 function context(column: readonly (number | null)[]): IndicatorCalcContext {
   return {
     barState: { isNew: false, isConfirmed: true, isRealtime: false, lastIndex: column.length - 1 },
-    timezone: 'Etc/UTC', now: () => 0,
-    resolveSource: reference => { expect(reference).toEqual(source); return column; },
+    timezone: 'Etc/UTC',
+    now: () => 0,
+    resolveSource: (reference) => {
+      expect(reference).toEqual(source);
+      return column;
+    },
   };
 }
 function expectColumn(actual: readonly (number | null)[], expected: readonly (number | null)[]): void {
@@ -28,14 +35,23 @@ function expectColumn(actual: readonly (number | null)[], expected: readonly (nu
 
 const resolved = Object.freeze([null, 2, 4, 8, 16, null, 10, 14, 22, 38, NaN, 30, 36, 48, 72, Infinity, 50, 70, 90, 110]);
 const gapCases: { descriptor: IndicatorDescriptor; expected: (number | null)[] }[] = [
-  { descriptor: SMA, expected: [null, null, null, 14 / 3, 28 / 3, null, null, null, 46 / 3, 74 / 3, null, null, null, 38, 52, null, null, null, 70, 90] },
-  { descriptor: WMA, expected: [null, null, null, 17 / 3, 34 / 3, null, null, null, 52 / 3, 86 / 3, null, null, null, 41, 58, null, null, null, 230 / 3, 290 / 3] },
-  { descriptor: EMA, expected: [null, null, null, 14 / 3, 31 / 3, null, null, null, 46 / 3, 80 / 3, null, null, null, 38, 55, null, null, null, 70, 90] },
+  {
+    descriptor: SMA,
+    expected: [null, null, null, 14 / 3, 28 / 3, null, null, null, 46 / 3, 74 / 3, null, null, null, 38, 52, null, null, null, 70, 90],
+  },
+  {
+    descriptor: WMA,
+    expected: [null, null, null, 17 / 3, 34 / 3, null, null, null, 52 / 3, 86 / 3, null, null, null, 41, 58, null, null, null, 230 / 3, 290 / 3],
+  },
+  {
+    descriptor: EMA,
+    expected: [null, null, null, 14 / 3, 31 / 3, null, null, null, 46 / 3, 80 / 3, null, null, null, 38, 55, null, null, null, 70, 90],
+  },
 ];
 
 describe.each(gapCases)('$descriptor.id with a resolved study source', ({ descriptor, expected }) => {
   it('opts its declared source input into tracked study outputs', () => {
-    expect(descriptor.inputs.find(input => input.key === 'source')).toMatchObject({ type: 'source', allowStudyOutputs: true });
+    expect(descriptor.inputs.find((input) => input.key === 'source')).toMatchObject({ type: 'source', allowStudyOutputs: true });
   });
 
   it('keeps missing observations as gaps and requires fresh chronological warmup', () => {
@@ -87,16 +103,23 @@ describe('legacy price-source moving averages', () => {
     { descriptor: EMA, finite: [null, 2, 20 / 3, 62 / 9, 260 / 27], gap: [null, 2, null, 16 / 3, 70 / 9, 268 / 27] },
   ];
 
-  it.each(legacyCases)('$descriptor.id retains string, default and unknown-string selection without consulting the resolver', ({ descriptor, finite }) => {
-    const bars = barsOf([1, 3, 9, 7, 11]);
-    const unused = context([]);
-    unused.resolveSource = () => { throw new Error('Price selection must not resolve a study.'); };
-    for (const settings of [{ source: 'close' }, {}, { source: 'legacy-source' }]) {
-      expectColumn(descriptor.calc(bars, { ...settings, length: 2 }, {}, unused).ma, finite);
-    }
-    expectColumn(descriptor.calc(bars, { source: 'open', length: 2 }, {}, unused).ma,
-      finite.map(value => value === null ? null : value * 2));
-  });
+  it.each(legacyCases)(
+    '$descriptor.id retains string, default and unknown-string selection without consulting the resolver',
+    ({ descriptor, finite }) => {
+      const bars = barsOf([1, 3, 9, 7, 11]);
+      const unused = context([]);
+      unused.resolveSource = () => {
+        throw new Error('Price selection must not resolve a study.');
+      };
+      for (const settings of [{ source: 'close' }, {}, { source: 'legacy-source' }]) {
+        expectColumn(descriptor.calc(bars, { ...settings, length: 2 }, {}, unused).ma, finite);
+      }
+      expectColumn(
+        descriptor.calc(bars, { source: 'open', length: 2 }, {}, unused).ma,
+        finite.map((value) => (value === null ? null : value * 2)),
+      );
+    },
+  );
 
   it.each(legacyCases)('$descriptor.id applies its default price-gap calculation path', ({ descriptor, gap }) => {
     expectColumn(descriptor.calc(barsOf([1, 3, NaN, 7, 9, 11]), { source: 'close', length: 2 }, {}).ma, gap);
@@ -126,15 +149,26 @@ describe('public source-reference validation matches the dependency graph', () =
   ])('rejects $label before invoking a resolver', ({ reference }) => {
     let calls = 0;
     expect(() => graph(reference)).toThrow();
-    expect(() => sourceValues(bars, reference as IndicatorStudySource, { resolveSource: () => {
-      calls++; return [3, 5];
-    } })).toThrow();
+    expect(() =>
+      sourceValues(bars, reference as IndicatorStudySource, {
+        resolveSource: () => {
+          calls++;
+          return [3, 5];
+        },
+      }),
+    ).toThrow();
     expect(calls).toBe(0);
   });
 
   it('rejects accessors in both paths without running them', () => {
     let reads = 0;
-    const reference = { ...source, get instanceId() { reads++; return 'producer'; } };
+    const reference = {
+      ...source,
+      get instanceId() {
+        reads++;
+        return 'producer';
+      },
+    };
     expect(() => graph(reference)).toThrow();
     expect(() => sourceValues(bars, reference, { resolveSource: () => [3, 5] })).toThrow();
     expect(reads).toBe(0);

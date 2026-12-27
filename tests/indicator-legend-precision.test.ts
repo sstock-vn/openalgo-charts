@@ -24,12 +24,22 @@ function rig(source: Bar[], tick: number | undefined) {
   const printed: LegendValue[][] = [];
   const host: IndicatorHost = {
     addIndicatorLegend: () =>
-      ({ setOptions: () => {}, setValues: (v: LegendValue[]) => { printed.push(v); } }) as never,
+      ({
+        setOptions: () => {},
+        setValues: (v: LegendValue[]) => {
+          printed.push(v);
+        },
+      }) as never,
     removeIndicatorLegend: () => {},
     legendRowsOn: () => 0,
     addIndicatorSeries: (): SeriesApi => ({
-      setData: () => {}, prependData: () => {}, update: () => {}, getData: () => [],
-      applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+      setData: () => {},
+      prependData: () => {},
+      update: () => {},
+      getData: () => [],
+      applyOptions: () => {},
+      remove: () => {},
+      priceScale: () => ({}) as never,
       createMarkers: () => ({ setMarkers: () => {} }) as never,
     }),
     addIndicatorLevel: () => ({}) as never,
@@ -47,13 +57,14 @@ function rig(source: Bar[], tick: number | undefined) {
   return { host, printed };
 }
 
-const bars = (closes: number[]): Bar[] =>
-  closes.map((c, i) => ({ time: 1000 + i * 60, open: c, high: c, low: c, close: c }));
+const bars = (closes: number[]): Bar[] => closes.map((c, i) => ({ time: 1000 + i * 60, open: c, high: c, low: c, close: c }));
 
 /** Emits one constant column, so the assertion is purely about formatting. */
 function constantAt(id: string, value: number): IndicatorDescriptor {
   return {
-    id, name: id, placement: 'onchart',
+    id,
+    name: id,
+    placement: 'onchart',
     inputs: [{ key: 'color', type: 'color', label: 'Color', default: '#26a69a' }],
     plots: [{ key: 'v', type: 'line', title: id, colorKey: 'color' }],
     calc: (b) => ({ v: b.map(() => value) }),

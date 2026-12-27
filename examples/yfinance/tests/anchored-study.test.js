@@ -10,16 +10,26 @@ const bars = Array.from({ length: 60 }, (_, i) => {
 });
 
 const charts = [];
-beforeAll(() => { globalThis.window ??= {}; });
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+beforeAll(() => {
+  globalThis.window ??= {};
+});
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 /** The built library's chart and drawing controller, as the page builds them. */
 function mounted() {
   const document = fakeDocument();
   const el = document.createElement('div');
   const chart = createChart(el, {
-    document, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, animZoom: false, animAutoscale: false,
-    branding: false, raf: { schedule: () => 0, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    animZoom: false,
+    animAutoscale: false,
+    branding: false,
+    raf: { schedule: () => 0, cancel: () => {} },
   });
   charts.push(chart);
   chart.applySize(900, 600);
@@ -39,12 +49,12 @@ describe('the anchored growth sample', () => {
 
   it('grows from the anchor bar and draws nothing before it', () => {
     const { path } = anchoredGrowthDescriptor().calc(bars, { from: bars[10].time, price: 100, rate: 1 });
-    expect(path.slice(0, 10).every(value => value === null)).toBe(true);
+    expect(path.slice(0, 10).every((value) => value === null)).toBe(true);
     expect(path[10]).toBe(100);
     expect(path[12]).toBeCloseTo(102.01, 10);
   });
 
-  it('starts a new study two thirds across the view, at that bar\'s close', () => {
+  it("starts a new study two thirds across the view, at that bar's close", () => {
     const { chart } = mounted();
     const seed = anchoredGrowthSeed(chart);
     expect(seed).toEqual({ from: bars[39].time, price: bars[39].close });
@@ -56,8 +66,10 @@ describe('the anchored growth sample', () => {
     const study = chart.addIndicator('anchored-growth-sample', anchoredGrowthSeed(chart));
     chart.exportSVG();
     const before = study.settings();
-    const x = chart.timeToCoordinate(before.from), y = chart.priceToCoordinate(before.price, 0);
-    const toX = chart.timeToCoordinate(bars[30].time), toY = y - 50;
+    const x = chart.timeToCoordinate(before.from),
+      y = chart.priceToCoordinate(before.price, 0);
+    const toX = chart.timeToCoordinate(bars[30].time),
+      toY = y - 50;
     el.dispatch('pointermove', pointer('move', x, y, { buttons: 0 }));
     el.dispatch('pointerdown', pointer('down', x, y));
     for (let i = 1; i <= 4; i++) el.dispatch('pointermove', pointer('move', x + ((toX - x) * i) / 4, y + ((toY - y) * i) / 4));

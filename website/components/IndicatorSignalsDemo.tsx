@@ -83,6 +83,11 @@ chart.on('indicatorSource', ({ instanceId }) => {
 return { destroy() { listeners.abort(); chart.destroy(); } };`;
 
 export default function IndicatorSignalsDemo() {
-  return <RunnableExample height={540} code={code}
-    caption="Synthetic signals are sampled every twelve bars, with direction derived from each candle. Hover Signal anchors and press its source button to open the code supplied by this host. Switch to plot anchoring to compare line-relative labels with candle-relative labels; the transparent helper has no legend reading." />;
+  return (
+    <RunnableExample
+      height={540}
+      code={code}
+      caption="Synthetic signals are sampled every twelve bars, with direction derived from each candle. Hover Signal anchors and press its source button to open the code supplied by this host. Switch to plot anchoring to compare line-relative labels with candle-relative labels; the transparent helper has no legend reading."
+    />
+  );
 }

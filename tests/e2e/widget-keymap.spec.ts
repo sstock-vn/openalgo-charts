@@ -13,7 +13,9 @@ const row = (page: Page, command: string) => page.locator(`${DIALOG} .oac-keys__
 
 async function mount(page: Page, query = '?persist'): Promise<string[]> {
   const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.setViewportSize({ width: 1180, height: 760 });
   await page.goto('/tests/e2e/widget-keymap-fixture.html' + query);
@@ -59,8 +61,7 @@ test('press ?, rebind a tool chord by pressing keys, see the conflict, reload an
   await expect(trend.locator('kbd')).toHaveText('Alt+H');
   await expect(trend).toHaveClass(/is-changed/);
   await expect(row(page, 'tool:horizontal-line').locator('kbd')).toHaveText('Not set');
-  expect(await page.evaluate((k) => (window as any).__stored(k), KEY))
-    .toMatchObject({ 'tool:trend-line': 'Alt+h', 'tool:horizontal-line': null });
+  expect(await page.evaluate((k) => (window as any).__stored(k), KEY)).toMatchObject({ 'tool:trend-line': 'Alt+h', 'tool:horizontal-line': null });
 
   // Escape closes the panel now that nothing is recording; the new chord picks the tool.
   await page.keyboard.press('Escape');
@@ -168,7 +169,11 @@ test('rebinds a chart command with the physical key through the chart shortcut m
   await page.keyboard.press('Escape');
   // The chart fits on the new chord: zoom in first so a fit has something to undo.
   await overChart(page);
-  const span = (): Promise<number> => page.evaluate(() => { const r = (window as any).__widget.chart.getVisibleLogicalRange(); return r.to - r.from; });
+  const span = (): Promise<number> =>
+    page.evaluate(() => {
+      const r = (window as any).__widget.chart.getVisibleLogicalRange();
+      return r.to - r.from;
+    });
   await page.evaluate(() => (window as any).__widget.chart.setVisibleLogicalRange({ from: 250, to: 280 }));
   const zoomed = await span();
   await page.keyboard.press('Alt+KeyG');

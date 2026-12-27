@@ -29,16 +29,29 @@
  */
 import type { ChartClickEvent } from './chart';
 import type {
-  BrandingChangedEvent, ChartDragEndEvent, ChartDragEvent, ChartEventClick, ContextMenuEvent, CrosshairMoveEvent,
-  DoubleClickEvent, LayoutChangeEvent, RendererFallbackEvent,
+  BrandingChangedEvent,
+  ChartDragEndEvent,
+  ChartDragEvent,
+  ChartEventClick,
+  ContextMenuEvent,
+  CrosshairMoveEvent,
+  DoubleClickEvent,
+  LayoutChangeEvent,
+  RendererFallbackEvent,
 } from './chart-types';
 import type { TradingBracketModifyEvent, TradingOrder, TradingOrderModifyEvent, TradingPosition } from './trading-controller';
 import type { ChartDataContext, IndicatorAlertPayload, IndicatorDataStatus } from '../model/indicator-registry';
 import type { PriceScaleId } from '../model/series';
 import type { PriceAxisPlacement } from '../model/price-axis-layout';
 import type {
-  AlertChangeEvent, AlertErrorEvent, AlertRemovedEvent, AlertsChangedEvent, AlertsDocument, AlertsRestoredEvent,
-  AlertTriggeredPayload, ChartDataUpdate,
+  AlertChangeEvent,
+  AlertErrorEvent,
+  AlertRemovedEvent,
+  AlertsChangedEvent,
+  AlertsDocument,
+  AlertsRestoredEvent,
+  AlertTriggeredPayload,
+  ChartDataUpdate,
 } from '../alerts/types';
 import type { ReplayState } from '../replay/controller';
 import type { PickKind, PickPoint } from '../input/pick';

@@ -103,12 +103,7 @@ function volumeIndex(bars: readonly Bar[], on: 'falling' | 'rising'): number[] {
  * descriptors come from here. The value column is keyed by the study's id, which
  * keeps a consumer reading `values.nvi` rather than a shared generic name.
  */
-function volumeIndexDescriptor(
-  id: 'nvi' | 'pvi',
-  name: string,
-  short: string,
-  on: 'falling' | 'rising',
-): IndicatorDescriptor {
+function volumeIndexDescriptor(id: 'nvi' | 'pvi', name: string, short: string, on: 'falling' | 'rising'): IndicatorDescriptor {
   return {
     id,
     name,
@@ -137,23 +132,13 @@ function volumeIndexDescriptor(
  * Negative Volume Index: the price path compounded across only the bars where
  * volume fell.
  */
-export const NVI: IndicatorDescriptor = volumeIndexDescriptor(
-  'nvi',
-  'Negative Volume Index',
-  'NVI',
-  'falling',
-);
+export const NVI: IndicatorDescriptor = volumeIndexDescriptor('nvi', 'Negative Volume Index', 'NVI', 'falling');
 
 /**
  * Positive Volume Index: the same construction as NVI over the complementary
  * set of bars, the ones where volume rose.
  */
-export const PVI: IndicatorDescriptor = volumeIndexDescriptor(
-  'pvi',
-  'Positive Volume Index',
-  'PVI',
-  'rising',
-);
+export const PVI: IndicatorDescriptor = volumeIndexDescriptor('pvi', 'Positive Volume Index', 'PVI', 'rising');
 
 /**
  * Price Volume Trend: a running total of each bar's percentage price change
@@ -202,12 +187,24 @@ export const PVO: IndicatorDescriptor = {
     { key: 'slowLength', type: 'number', label: 'Slow length', default: 26, min: 1, max: 500, step: 1 },
     { key: 'signalLength', type: 'number', label: 'Signal length', default: 9, min: 1, max: 500, step: 1 },
     {
-      key: 'oscType', type: 'select', label: 'Oscillator MA type', default: 'EMA',
-      options: [{ label: 'EMA', value: 'EMA' }, { label: 'SMA', value: 'SMA' }],
+      key: 'oscType',
+      type: 'select',
+      label: 'Oscillator MA type',
+      default: 'EMA',
+      options: [
+        { label: 'EMA', value: 'EMA' },
+        { label: 'SMA', value: 'SMA' },
+      ],
     },
     {
-      key: 'sigType', type: 'select', label: 'Signal MA type', default: 'EMA',
-      options: [{ label: 'EMA', value: 'EMA' }, { label: 'SMA', value: 'SMA' }],
+      key: 'sigType',
+      type: 'select',
+      label: 'Signal MA type',
+      default: 'EMA',
+      options: [
+        { label: 'EMA', value: 'EMA' },
+        { label: 'SMA', value: 'SMA' },
+      ],
     },
     { key: 'histUpColor', type: 'color', label: 'Histogram up', default: '#26a69a' },
     { key: 'histUpFadeColor', type: 'color', label: 'Histogram up (weakening)', default: '#b2dfdb' },
@@ -218,7 +215,10 @@ export const PVO: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'hist', type: 'column', title: 'Histogram', colorKey: 'histUpColor',
+      key: 'hist',
+      type: 'column',
+      title: 'Histogram',
+      colorKey: 'histUpColor',
       style: { base: 0 },
       // Four states, not two: the sign says which side of the signal line the
       // oscillator sits on, and the move against the previous bar says whether
@@ -368,11 +368,4 @@ export const ULCER_INDEX: IndicatorDescriptor = {
 };
 
 /** Every descriptor in this module, in picker order. */
-export const INDEX_INDICATORS: readonly IndicatorDescriptor[] = [
-  NVI,
-  PVI,
-  PVT,
-  PVO,
-  MASS_INDEX,
-  ULCER_INDEX,
-];
+export const INDEX_INDICATORS: readonly IndicatorDescriptor[] = [NVI, PVI, PVT, PVO, MASS_INDEX, ULCER_INDEX];

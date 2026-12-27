@@ -21,9 +21,7 @@
  */
 import { rsi, atr, trueRange, sourceValues } from '@sstock/charts';
 import type { IndicatorDescriptor, SeriesMarker } from '@sstock/charts';
-import {
-  nulls, rollingSum, correlation, pivotHigh, pivotLow, barsSince, valueWhen,
-} from './calc';
+import { nulls, rollingSum, correlation, pivotHigh, pivotLow, barsSince, valueWhen } from './calc';
 import { num, int, str, flag, src } from './settings';
 import { shift, shiftFlags } from './series';
 
@@ -120,11 +118,17 @@ export const VOLATILITY_STOP: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'up', type: 'line', title: 'Volatility Stop Up', colorKey: 'upColor',
+      key: 'up',
+      type: 'line',
+      title: 'Volatility Stop Up',
+      colorKey: 'upColor',
       style: { markersOnly: true, markerRadius: 1.5 },
     },
     {
-      key: 'down', type: 'line', title: 'Volatility Stop Down', colorKey: 'downColor',
+      key: 'down',
+      type: 'line',
+      title: 'Volatility Stop Down',
+      colorKey: 'downColor',
       style: { markersOnly: true, markerRadius: 1.5 },
     },
   ],
@@ -210,10 +214,15 @@ export const TREND_STRENGTH_INDEX: IndicatorDescriptor = {
     { key: 'bullishColor', type: 'color', label: 'Bullish Color', default: '#089981' },
     { key: 'bearishColor', type: 'color', label: 'Bearish Color', default: '#f23645' },
   ],
-  plots: [{
-    key: 'tsi', type: 'line', title: 'Trend Strength Index', colorKey: 'color',
-    style: { lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'tsi',
+      type: 'line',
+      title: 'Trend Strength Index',
+      colorKey: 'color',
+      style: { lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const index = bars.map((_, i) => i);
     const close = bars.map((b) => b.close);
@@ -245,10 +254,8 @@ export const TREND_STRENGTH_INDEX: IndicatorDescriptor = {
 function isFractal(values: readonly number[], at: number, n: number, wantHigh: boolean): boolean {
   const v = values[at]!;
   if (!Number.isFinite(v)) return false;
-  const beyond = (j: number): boolean =>
-    j >= 0 && j < values.length && Number.isFinite(values[j]) && (wantHigh ? values[j]! < v : values[j]! > v);
-  const level = (j: number): boolean =>
-    j >= 0 && j < values.length && Number.isFinite(values[j]) && (wantHigh ? values[j]! <= v : values[j]! >= v);
+  const beyond = (j: number): boolean => j >= 0 && j < values.length && Number.isFinite(values[j]) && (wantHigh ? values[j]! < v : values[j]! > v);
+  const level = (j: number): boolean => j >= 0 && j < values.length && Number.isFinite(values[j]) && (wantHigh ? values[j]! <= v : values[j]! >= v);
 
   for (let k = 1; k <= n; k++) if (!beyond(at + k)) return false;
 
@@ -323,15 +330,23 @@ export const WILLIAMS_FRACTALS: IndicatorDescriptor = {
       const u = up[i];
       if (u !== null && u !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'atPrice', price: u,
-          shape: 'triangleUp', size: 'small', color: upColor,
+          time: bars[i]!.time,
+          position: 'atPrice',
+          price: u,
+          shape: 'triangleUp',
+          size: 'small',
+          color: upColor,
         });
       }
       const d = down[i];
       if (d !== null && d !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'atPrice', price: d,
-          shape: 'triangleDown', size: 'small', color: downColor,
+          time: bars[i]!.time,
+          position: 'atPrice',
+          price: d,
+          shape: 'triangleDown',
+          size: 'small',
+          color: downColor,
         });
       }
     }
@@ -413,8 +428,14 @@ export const RSI_DIVERGENCE: IndicatorDescriptor = {
     // `osc[lbR]`, `low[lbR]`, `high[lbR]`: the pivot bar's own readings, sampled
     // from the bar that confirms it.
     const oscAt = shift(osc, lbR);
-    const lowAt = shift(bars.map((b) => b.low), lbR);
-    const highAt = shift(bars.map((b) => b.high), lbR);
+    const lowAt = shift(
+      bars.map((b) => b.low),
+      lbR,
+    );
+    const highAt = shift(
+      bars.map((b) => b.high),
+      lbR,
+    );
     const sincePl = barsSince(shiftFlags(plFound, 1));
     const sincePh = barsSince(shiftFlags(phFound, 1));
     const prevOscLow = valueWhen(plFound, oscAt, 1);
@@ -466,8 +487,13 @@ export const RSI_DIVERGENCE: IndicatorDescriptor = {
         const v = c.col?.[i];
         if (v === null || v === undefined) continue;
         out.push({
-          time: bars[i]!.time, position: 'atPrice', price: v,
-          shape: c.shape, size: 'small', color: c.color, text: c.text,
+          time: bars[i]!.time,
+          position: 'atPrice',
+          price: v,
+          shape: c.shape,
+          size: 'small',
+          color: c.color,
+          text: c.text,
         });
       }
     }
@@ -538,12 +564,18 @@ export const CONSOLIDATION_BREAKOUT: IndicatorDescriptor = {
   // reading: two disconnected rails are two separate consolidations.
   plots: [
     {
-      key: 'rangeHigh', type: 'line', title: 'Range High',
-      colorKey: 'highlowColor', style: { lineWidth: 2 },
+      key: 'rangeHigh',
+      type: 'line',
+      title: 'Range High',
+      colorKey: 'highlowColor',
+      style: { lineWidth: 2 },
     },
     {
-      key: 'rangeLow', type: 'line', title: 'Range Low',
-      colorKey: 'highlowColor', style: { lineWidth: 2 },
+      key: 'rangeLow',
+      type: 'line',
+      title: 'Range Low',
+      colorKey: 'highlowColor',
+      style: { lineWidth: 2 },
     },
   ],
   calc: (bars) => {
@@ -572,9 +604,7 @@ export const CONSOLIDATION_BREAKOUT: IndicatorDescriptor = {
       if (breakable && bodyTop > motherHigh) breakUp[i] = motherHigh;
       if (breakable && bodyBottom < motherLow) breakDown[i] = motherLow;
 
-      const inside = i > 1
-        && bodyBottom >= motherLow && bodyBottom <= motherHigh
-        && bodyTop >= motherLow && bodyTop <= motherHigh;
+      const inside = i > 1 && bodyBottom >= motherLow && bodyBottom <= motherHigh && bodyTop >= motherLow && bodyTop <= motherHigh;
       const previous = mainIndex;
       mainIndex = inside ? mainIndex : i;
 
@@ -590,8 +620,11 @@ export const CONSOLIDATION_BREAKOUT: IndicatorDescriptor = {
       if (held > 0) insideAge[i] = held;
     }
     return {
-      rangeHigh: nulls(rangeHigh), rangeLow: nulls(rangeLow),
-      breakUp: nulls(breakUp), breakDown: nulls(breakDown), insideAge: nulls(insideAge),
+      rangeHigh: nulls(rangeHigh),
+      rangeLow: nulls(rangeLow),
+      breakUp: nulls(breakUp),
+      breakDown: nulls(breakDown),
+      insideAge: nulls(insideAge),
     };
   },
   // Both toggles are applied here rather than in `calc`, so the columns stay the
@@ -608,14 +641,20 @@ export const CONSOLIDATION_BREAKOUT: IndicatorDescriptor = {
     for (let i = 0; i < bars.length; i++) {
       if (up[i] !== null && up[i] !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'belowBar',
-          shape: 'triangleUp', size: 'small', color: upColor,
+          time: bars[i]!.time,
+          position: 'belowBar',
+          shape: 'triangleUp',
+          size: 'small',
+          color: upColor,
         });
       }
       if (down[i] !== null && down[i] !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'aboveBar',
-          shape: 'triangleDown', size: 'small', color: downColor,
+          time: bars[i]!.time,
+          position: 'aboveBar',
+          shape: 'triangleDown',
+          size: 'small',
+          color: downColor,
         });
       }
     }
@@ -628,8 +667,7 @@ export const CONSOLIDATION_BREAKOUT: IndicatorDescriptor = {
     const age = values.insideAge ?? [];
     const tint = str(settings, 'insideColor', '#000000');
     const wanted = flag(settings, 'colorinside', true);
-    return bars.map((_, i) =>
-      (wanted && age[i] !== null && age[i] !== undefined ? tint : null));
+    return bars.map((_, i) => (wanted && age[i] !== null && age[i] !== undefined ? tint : null));
   },
 };
 

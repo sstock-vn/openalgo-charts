@@ -29,5 +29,7 @@ export function reportError(error: unknown): void {
 /** Add `listener` to `listeners`; the function returned takes that one out again. */
 export function subscribe<T>(listeners: Set<T>, listener: T): () => void {
   listeners.add(listener);
-  return (): void => { listeners.delete(listener); };
+  return (): void => {
+    listeners.delete(listener);
+  };
 }

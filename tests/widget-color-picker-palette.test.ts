@@ -13,7 +13,7 @@ const PALETTE_80 = Array.from({ length: 80 }, (_, i) => `#${(i * 3 + 16).toStrin
 function picker(value: string, look: ColorPickerLook = {}) {
   const { doc } = installDom();
   const changes: string[] = [];
-  const p = createColorPicker(doc as unknown as Document, { ...look, id: 'c', label: 'Color', value, onChange: v => changes.push(v) });
+  const p = createColorPicker(doc as unknown as Document, { ...look, id: 'c', label: 'Color', value, onChange: (v) => changes.push(v) });
   p.trigger.click();
   const el = p.el as unknown as FakeElement;
   return { p, el, changes };
@@ -64,7 +64,10 @@ describe('colour picker look', () => {
     const host = dom.doc.createElement('div');
     dom.root.appendChild(host);
     renderForm(host as unknown as HTMLElement, [{ key: 'c', kind: 'color', label: 'C' }], {
-      values: { c: '#ffffff' }, idPrefix: 'look', onChange: () => {}, colorPicker: { palette: ['#010203', '#040506', '#070809'] },
+      values: { c: '#ffffff' },
+      idPrefix: 'look',
+      onChange: () => {},
+      colorPicker: { palette: ['#010203', '#040506', '#070809'] },
     });
     (host.querySelector('.oac-color__trigger') as FakeElement).click();
     expect(host.querySelectorAll('.oac-color__palette button').length).toBe(3);

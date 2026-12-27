@@ -8,9 +8,8 @@ import { makeApp, line, text, hover, T0 } from './draw-host.js';
 
 vi.mock('../src/persist.js', () => ({ autosave: vi.fn() }));
 const { mountPropertiesBar } = await import('../src/properties.js');
-const {
-  addSessionMark, sessionMarks, clearSessionMarks, restoreSessionMarks, followSessionMarks, SESSION_MARK_POLICY,
-} = await import('../src/session-marks.js');
+const { addSessionMark, sessionMarks, clearSessionMarks, restoreSessionMarks, followSessionMarks, SESSION_MARK_POLICY } =
+  await import('../src/session-marks.js');
 const { drawingMenuState } = await import('../src/menus.js');
 const { drawToolbarState } = await import('../src/drawing.js');
 
@@ -78,8 +77,22 @@ describe('session marks across a rebuild', () => {
     const { draw } = makeApp();
     const mark = addSessionMark(draw, { time: T0 + 600, price: 90 }, 'TSLA');
     const next = makeApp().draw;
-    next.fromJSON({ version: 2, drawings: [{ id: mark.id, tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-      points: [{ time: T0, price: 1 }, { time: T0 + 60, price: 2 }] }] });
+    next.fromJSON({
+      version: 2,
+      drawings: [
+        {
+          id: mark.id,
+          tool: 'trend-line',
+          paneIndex: 0,
+          zIndex: 0,
+          style: {},
+          points: [
+            { time: T0, price: 1 },
+            { time: T0 + 60, price: 2 },
+          ],
+        },
+      ],
+    });
     restoreSessionMarks(next, 'TSLA');
     const [again] = sessionMarks(next);
     expect(again.id).not.toBe(mark.id);
@@ -88,7 +101,7 @@ describe('session marks across a rebuild', () => {
   });
 });
 
-describe('the toolbar\'s draw buttons', () => {
+describe("the toolbar's draw buttons", () => {
   it('offer Del and Clear only for what the user may delete, and Undo only for a step that does something', () => {
     const { draw } = makeApp();
     expect(drawToolbarState(null)).toEqual({ undo: false, redo: false, del: 0, readOnly: false, clear: 0 });
@@ -102,7 +115,7 @@ describe('the toolbar\'s draw buttons', () => {
   });
 });
 
-describe('the chart menu\'s drawing rows', () => {
+describe("the chart menu's drawing rows", () => {
   it('count and target only what the user may delete, and the marks the host may clear', () => {
     const { draw } = makeApp();
     const mine = line(draw);

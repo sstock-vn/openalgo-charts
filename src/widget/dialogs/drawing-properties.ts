@@ -30,8 +30,18 @@ import { drawingToolOf, editableIds, type WidgetContext } from '../context';
 import { drawingActionState, runDrawingAction, type DrawingAction } from '../drawing-actions';
 import { commandChord } from '../keymap';
 import {
-  button, controlsFromFields, declinedPanel, dialogFrame, el, openPanel, placePanel, renderForm, selectionPoint,
-  type ButtonSpec, type FormHandle, type PanelHandle,
+  button,
+  controlsFromFields,
+  declinedPanel,
+  dialogFrame,
+  el,
+  openPanel,
+  placePanel,
+  renderForm,
+  selectionPoint,
+  type ButtonSpec,
+  type FormHandle,
+  type PanelHandle,
 } from '../form';
 import { openMenu } from '../menu';
 import { templateMenuRows } from '../drawing-templates';
@@ -129,11 +139,18 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   let tool = drawingToolOf(live[0]!.tool);
   let shownWhy: string | null = null;
 
-  const named = (): string | undefined => { const n = (live[0]!.props as { name?: unknown } | undefined)?.name; return live.length === 1 && typeof n === 'string' && n !== '' ? n : undefined; };
-  const titleOf = (): string => named() ?? (live.length === 1 ? widgetText(ctx, `schema.drawing.${live[0]!.tool}.name`, {}, tool?.name ?? live[0]!.tool) : widgetText(ctx, '{count} drawings', { count: live.length }));
+  const named = (): string | undefined => {
+    const n = (live[0]!.props as { name?: unknown } | undefined)?.name;
+    return live.length === 1 && typeof n === 'string' && n !== '' ? n : undefined;
+  };
+  const titleOf = (): string =>
+    named() ??
+    (live.length === 1
+      ? widgetText(ctx, `schema.drawing.${live[0]!.tool}.name`, {}, tool?.name ?? live[0]!.tool)
+      : widgetText(ctx, '{count} drawings', { count: live.length }));
   // A selection the user may not edit opens read-only: every value stays
   // readable, and every control that would change one is greyed with why.
-  const lockedOut = (): string | null => editableIds(draw, ids).length === 0 ? widgetText(ctx, 'read-only') : null;
+  const lockedOut = (): string | null => (editableIds(draw, ids).length === 0 ? widgetText(ctx, 'read-only') : null);
   const values = (): Record<string, unknown> => resolvedDrawingValues(live[0]!, schema, tool, ctx.chartTheme.lineColor);
 
   /** Write `{ path: value }` to every selected drawing as one undo entry. */
@@ -160,7 +177,19 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   tools.setAttribute('aria-label', widgetText(ctx, 'Drawing actions'));
   frame.el.insertBefore(tools, frame.body);
   tools.hidden = drawingPropertiesLayout(ctx).actionsRow === false;
-  if (drawingPropertiesLayout(ctx).rename === true) frame.head.insertBefore(renameControl(ctx, frame.head, () => named() ?? '', (name) => { draw.updateMany(editableIds(draw, ids).map((id) => ({ id, patch: { props: { name } } }))); frame.setTitle(titleOf()); }), frame.closeButton);
+  if (drawingPropertiesLayout(ctx).rename === true)
+    frame.head.insertBefore(
+      renameControl(
+        ctx,
+        frame.head,
+        () => named() ?? '',
+        (name) => {
+          draw.updateMany(editableIds(draw, ids).map((id) => ({ id, patch: { props: { name } } })));
+          frame.setTitle(titleOf());
+        },
+      ),
+      frame.closeButton,
+    );
 
   function renderTools(): void {
     tools.innerHTML = '';
@@ -169,13 +198,24 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     const state = drawingActionState(ctx, ids);
     /** A button for one shared action, greyed with `off` when it has a reason to be. */
     const add = (spec: Omit<ButtonSpec, 'onClick'>, act: DrawingAction, pressed?: boolean, off: string | null = null): void => {
-      const b = button(doc, { ...spec, iconOnly: true, onClick: () => { runDrawingAction(ctx, act, ids); } });
+      const b = button(doc, {
+        ...spec,
+        iconOnly: true,
+        onClick: () => {
+          runDrawingAction(ctx, act, ids);
+        },
+      });
       b.dataset.act = act;
       if (pressed !== undefined) b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-      if (off !== null) { b.disabled = true; b.title += ` (${off})`; }
+      if (off !== null) {
+        b.disabled = true;
+        b.title += ` (${off})`;
+      }
       tools.appendChild(b);
     };
-    const sep = (): void => { tools.appendChild(el(doc, 'span', 'oac-sep')); };
+    const sep = (): void => {
+      tools.appendChild(el(doc, 'span', 'oac-sep'));
+    };
     // The toggles keep one name each; the pressed state and the icon say locked or hidden.
     add({ label: widgetText(ctx, 'Lock'), icon: state.locked ? 'lock' : 'unlock' }, 'lock', state.locked, state.readOnly);
     add({ label: widgetText(ctx, 'Hide'), icon: state.hidden ? 'eye-off' : 'eye' }, 'visible', state.hidden, state.readOnly);
@@ -187,7 +227,12 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     add({ label: widgetText(ctx, 'Behind the series'), icon: 'behind-series' }, 'behind', state.side === 'behind');
     sep();
     add({ label: widgetText(ctx, 'Duplicate'), icon: 'duplicate', chord: commandChord(ctx.keymap, 'duplicate', 'Mod+D') }, 'duplicate');
-    add({ label: widgetText(ctx, 'Delete'), icon: 'trash', chord: commandChord(ctx.keymap, 'delete', 'Delete'), variant: 'danger' }, 'delete', undefined, state.noDelete);
+    add(
+      { label: widgetText(ctx, 'Delete'), icon: 'trash', chord: commandChord(ctx.keymap, 'delete', 'Delete'), variant: 'danger' },
+      'delete',
+      undefined,
+      state.noDelete,
+    );
     restore.disabled = state.readOnly !== null;
   }
 
@@ -197,15 +242,26 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
       pane.appendChild(el(doc, 'div', 'oac-empty', widgetText(ctx, 'These drawings share no settings.')));
       return null;
     }
-    const why = shownWhy = lockedOut();
+    const why = (shownWhy = lockedOut());
     const form = renderForm(pane, controls, {
-      values: values(), translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
+      values: values(),
+      translate: ctx.translate,
+      openOverlay: ctx.openOverlay,
+      colorPicker: colorPickerLook(ctx),
       idPrefix: 'oac-props',
       unavailable: () => why,
-      onChange: (key, value) => { apply({ [key]: value }); tabs.sync(values()); },
+      onChange: (key, value) => {
+        apply({ [key]: value });
+        tabs.sync(values());
+      },
       custom: (c) => {
         if (c.custom !== 'levels') return null;
-        const b = button(doc, { label: widgetText(ctx, 'Edit levels...'), onClick: (e) => { mountLevelEditor(ctx, e.currentTarget as HTMLElement, { ids }); } });
+        const b = button(doc, {
+          label: widgetText(ctx, 'Edit levels...'),
+          onClick: (e) => {
+            mountLevelEditor(ctx, e.currentTarget as HTMLElement, { ids });
+          },
+        });
         b.dataset.act = 'edit-levels';
         b.disabled = why !== null;
         return b;
@@ -216,7 +272,13 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     if (schema.textIsContent === true && live.length === 1) {
       const row = pane.querySelector('[data-key="text.value"]');
       if (row !== null) {
-        const b = button(doc, { label: widgetText(ctx, 'Edit text'), icon: 'text', onClick: () => { mountTextEditor(ctx, undefined, { id: live[0]!.id }); } });
+        const b = button(doc, {
+          label: widgetText(ctx, 'Edit text'),
+          icon: 'text',
+          onClick: () => {
+            mountTextEditor(ctx, undefined, { id: live[0]!.id });
+          },
+        });
         b.dataset.act = 'edit-text';
         b.disabled = why !== null;
         row.appendChild(b);
@@ -225,46 +287,64 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     return form;
   }
 
-  const restore = frame.lead.appendChild(button(doc, {
-    label: widgetText(ctx, 'Restore defaults'),
-    onClick: () => {
-      // The tool's own defaults where it has them; a field it leaves unset is
-      // removed, which puts the layer's fallback back.
-      const patch: Record<string, unknown> = {};
-      const own = drawingDefaults(tool, { fields: schema.fields }, ctx.chartTheme.lineColor);
-      for (const f of schema.fields) {
-        if (f.kind === 'levels') continue;
-        const [root, key] = f.path.split('.');
-        const bag = root === 'style' ? tool?.defaultStyle : root === 'text' ? tool?.defaultText : undefined;
-        const declared = bag === undefined || key === undefined ? undefined : (bag as Record<string, unknown>)[key];
-        patch[f.path] = declared === undefined ? undefined : own[f.path];
-      }
-      apply(patch);
-      tabs.sync(values());
-    },
-  }));
+  const restore = frame.lead.appendChild(
+    button(doc, {
+      label: widgetText(ctx, 'Restore defaults'),
+      onClick: () => {
+        // The tool's own defaults where it has them; a field it leaves unset is
+        // removed, which puts the layer's fallback back.
+        const patch: Record<string, unknown> = {};
+        const own = drawingDefaults(tool, { fields: schema.fields }, ctx.chartTheme.lineColor);
+        for (const f of schema.fields) {
+          if (f.kind === 'levels') continue;
+          const [root, key] = f.path.split('.');
+          const bag = root === 'style' ? tool?.defaultStyle : root === 'text' ? tool?.defaultText : undefined;
+          const declared = bag === undefined || key === undefined ? undefined : (bag as Record<string, unknown>)[key];
+          patch[f.path] = declared === undefined ? undefined : own[f.path];
+        }
+        apply(patch);
+        tabs.sync(values());
+      },
+    }),
+  );
   // The template picker sits with Restore defaults, bottom left: both set the look as a whole.
   const saved = ctx.drawingTemplates;
   if (saved !== undefined) {
-    const picker = frame.lead.appendChild(button(doc, { label: widgetText(ctx, 'Templates'), onClick: () => {
-      openMenu(ctx, picker, templateMenuRows(ctx, saved, ids, picker), { ariaLabel: widgetText(ctx, 'Templates') });
-    } }));
+    const picker = frame.lead.appendChild(
+      button(doc, {
+        label: widgetText(ctx, 'Templates'),
+        onClick: () => {
+          openMenu(ctx, picker, templateMenuRows(ctx, saved, ids, picker), { ariaLabel: widgetText(ctx, 'Templates') });
+        },
+      }),
+    );
     picker.dataset.act = 'templates';
     picker.setAttribute('aria-haspopup', 'menu');
   }
   const footer = propertiesFooter(ctx, frame.actions, ids, () => handle.close());
-  const tabs = mountPropertiesTabs(ctx, frame.body, { opening: opts.tab, fields: () => schema.fields, renderFields,
-    coordinates: (pane) => mountDrawingCoordinates(ctx, pane, () => ids, lockedOut), visibility: (pane) => mountDrawingVisibility(ctx, pane, () => ids, lockedOut) });
+  const tabs = mountPropertiesTabs(ctx, frame.body, {
+    opening: opts.tab,
+    fields: () => schema.fields,
+    renderFields,
+    coordinates: (pane) => mountDrawingCoordinates(ctx, pane, () => ids, lockedOut),
+    visibility: (pane) => mountDrawingVisibility(ctx, pane, () => ids, lockedOut),
+  });
   renderTools();
 
   /** Follow the selection: the same one refreshes in place, a new one rebuilds, none closes. */
   function refresh(): void {
     if (!handle.isOpen()) return;
     const next = draw.selection().slice();
-    if (next.length === 0) { handle.close(); return; }
+    if (next.length === 0) {
+      handle.close();
+      return;
+    }
     if (sameIds(next, ids)) {
       live = drawingsOf();
-      if (live.length === 0) { handle.close(); return; }
+      if (live.length === 0) {
+        handle.close();
+        return;
+      }
       // A host that makes the selection read-only, or lifts that, mid-dialog
       // gets the form redrawn to match rather than controls that lie.
       if (lockedOut() !== shownWhy) tabs.render();
@@ -276,7 +356,10 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     }
     ids = next;
     live = drawingsOf();
-    if (live.length === 0) { handle.close(); return; }
+    if (live.length === 0) {
+      handle.close();
+      return;
+    }
     schema = commonSchema(live.map((d) => d.tool));
     tool = drawingToolOf(live[0]!.tool);
     frame.setTitle(titleOf());
@@ -284,11 +367,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     tabs.render();
     tabs.refresh();
   }
-  const off = [
-    chart.on('draw:update', refresh),
-    chart.on('draw:select', refresh),
-    chart.on('draw:remove', refresh),
-  ];
+  const off = [chart.on('draw:update', refresh), chart.on('draw:select', refresh), chart.on('draw:remove', refresh)];
 
   let closedOnce = false;
   const cleanup = (): void => {
@@ -300,18 +379,31 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
     opts.onClose?.();
   };
   const session = openPanel(
-    ctx, frame.el,
-    { ...(anchor === undefined ? { placement: 'below' as const, dismissOnOutside: true } : { anchor, placement: 'below' as const }), onClose: cleanup },
+    ctx,
+    frame.el,
+    {
+      ...(anchor === undefined ? { placement: 'below' as const, dismissOnOutside: true } : { anchor, placement: 'below' as const }),
+      onClose: cleanup,
+    },
     cleanup,
   );
   const centre = drawingPropertiesLayout(ctx).placement === 'center';
-  if (anchor === undefined) placePanel(ctx.root, frame.el, centre ? centredPoint(ctx.root, frame.el) : { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) });
+  if (anchor === undefined)
+    placePanel(
+      ctx.root,
+      frame.el,
+      centre ? centredPoint(ctx.root, frame.el) : { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) },
+    );
   // A centred dialog moves by its title bar.
   if (centre) dragDialog(ctx.root, frame.el);
   const handle: PanelHandle = {
     el: frame.el,
     isOpen: session.isOpen,
-    close: () => { tabs.destroy(); session.close(); cleanup(); },
+    close: () => {
+      tabs.destroy();
+      session.close();
+      cleanup();
+    },
   };
   return handle;
 }

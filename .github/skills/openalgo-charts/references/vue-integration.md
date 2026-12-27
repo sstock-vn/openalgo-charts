@@ -104,7 +104,7 @@ Theme: `chart.setTheme(darkTheme | lightTheme | custom)` for a bare chart, `widg
 | `<KeepAlive>` deactivation | not an unmount: the element leaves the document, the chart sees 0x0, and on return it relays out with the same visible range. Watchers keep running while parked, so prop changes are already applied when it returns. A live subscription keeps streaming; stop it in `onDeactivated` if that is not wanted. |
 | `v-if` false, or the `<KeepAlive>` itself removed | every cached instance unmounts and destroys its chart. The e2e spec checks the page's listeners, observed elements and interval timers against a ledger taken before any chart existed, no animation frames requested afterwards, and both containers empty. |
 | Remount | a new chart in a new container; creating into a used container is also safe (`destroy()` leaves inline styles and ARIA only). |
-| Nuxt / SSR | `onMounted` never runs on the server, so the composable is already client-only. Importing any tier on the server is safe (module evaluation touches no DOM, which `npm run skills:coverage` enforces by importing every tier in Node). Use `<ClientOnly>` or a `.client.vue` component to skip the server render, and give the container its height in CSS. |
+| Nuxt / SSR | `onMounted` never runs on the server, so the composable is already client-only. Importing any tier on the server is safe (module evaluation touches no DOM, which `bun run skills:coverage` enforces by importing every tier in Node). Use `<ClientOnly>` or a `.client.vue` component to skip the server render, and give the container its height in CSS. |
 | Options API | do not declare the chart in `data()`; create it in `mounted()` on `this`, or `markRaw` it. Destroy in `beforeUnmount()`. |
 
 ## Related

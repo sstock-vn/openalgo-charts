@@ -29,8 +29,7 @@ function makeChart(): Chart {
 const mark = (): IPrimitive => ({ draw: () => {}, zOrder: () => 'top' });
 
 /** Which pane currently holds it, or -1. */
-const paneOf = (chart: Chart, p: IPrimitive): number =>
-  chart.panes().findIndex((pane) => pane.hasPrimitive(p));
+const paneOf = (chart: Chart, p: IPrimitive): number => chart.panes().findIndex((pane) => pane.hasPrimitive(p));
 
 describe('paneAdded', () => {
   it('fires when an indicator pane is created lazily', () => {
@@ -164,8 +163,12 @@ describe('anchored primitives can actually be removed', () => {
     const counting: IPrimitive = {
       draw: () => {},
       zOrder: () => 'top',
-      attached: () => { attached += 1; },
-      detached: () => { detached += 1; },
+      attached: () => {
+        attached += 1;
+      },
+      detached: () => {
+        detached += 1;
+      },
     };
     chart.addPrimitive(counting, { anchor: 'chart-bottom' });
     expect([attached, detached]).toEqual([1, 0]);

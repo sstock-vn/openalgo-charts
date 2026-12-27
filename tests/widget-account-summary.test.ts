@@ -6,7 +6,9 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement
 
 beforeAll(ensureWindowGlobal);
 const widgets: Widget[] = [];
-afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
+afterEach(() => {
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
 
 const SEEDS: FakeAccountSeed[] = [
   { id: 'SBX-1', name: 'Sandbox one', mode: 'analyzer', currency: 'INR', balance: 100_000 },
@@ -17,8 +19,19 @@ const SEEDS: FakeAccountSeed[] = [
 function make(options: WidgetOptions = {}) {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, mobile: 'never', symbol: 'SYN', exchange: 'NSE', locale: 'en-US',
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} }, ...options,
+    document: document as unknown as Document,
+    mobile: 'never',
+    symbol: 'SYN',
+    exchange: 'NSE',
+    locale: 'en-US',
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   widgets.push(widget);
   return widget;
@@ -75,7 +88,7 @@ describe('widget account summary', () => {
     const select = vi.spyOn(accounts, 'select');
     (summary(widget)!.querySelector('.oac-account__pick') as FakeElement).click();
     const rows = root(widget).querySelectorAll('.oac-menu .oac-menu__row');
-    expect(rows.map(row => row.textContent)).toEqual(['Sandbox oneSBX-1', 'Sandbox twoSBX-2']);
+    expect(rows.map((row) => row.textContent)).toEqual(['Sandbox oneSBX-1', 'Sandbox twoSBX-2']);
     expect(rows[0].getAttribute('aria-checked')).toBe('true');
     rows[1].click();
     expect(select).toHaveBeenCalledWith('SBX-2');
@@ -85,8 +98,17 @@ describe('widget account summary', () => {
   });
 
   it('reports a failed switch and releases its subscription on destroy', async () => {
-    let state: AccountState = { status: 'ready', mode: 'live', accounts: [{ id: 'A', mode: 'live' }, { id: 'B', mode: 'live' }], selectedId: 'A',
-      snapshot: { accountId: 'A', mode: 'live', asOf: 1, equity: 5, currency: 'XYZ-not-a-code' }, generation: 1 };
+    let state: AccountState = {
+      status: 'ready',
+      mode: 'live',
+      accounts: [
+        { id: 'A', mode: 'live' },
+        { id: 'B', mode: 'live' },
+      ],
+      selectedId: 'A',
+      snapshot: { accountId: 'A', mode: 'live', asOf: 1, equity: 5, currency: 'XYZ-not-a-code' },
+      generation: 1,
+    };
     const unsubscribe = vi.fn();
     const source: AccountStateSource = {
       getState: () => state,
@@ -100,7 +122,8 @@ describe('widget account summary', () => {
     expect(el.querySelector('.oac-account__tag')).toBeNull();
     (el.querySelector('.oac-account__pick') as FakeElement).click();
     root(widget).querySelectorAll('.oac-menu .oac-menu__row')[1].click();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(root(widget).textContent).toContain('Could not switch account: The provider refused the switch');
     state = { ...state, status: 'error', reason: 'Snapshot failed', snapshot: null };
     widget.destroy();

@@ -92,7 +92,9 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.checked = showLabels === true;
-    cb.addEventListener('change', () => { if (onLabels) onLabels(cb.checked); });
+    cb.addEventListener('change', () => {
+      if (onLabels) onLabels(cb.checked);
+    });
     const txt = document.createElement('span');
     txt.textContent = 'Show labels';
     lab.appendChild(cb);
@@ -105,7 +107,9 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
   rows.className = 'lved__rows';
   root.appendChild(rows);
 
-  const emit = () => { if (onChange) onChange(clone(list)); };
+  const emit = () => {
+    if (onChange) onChange(clone(list));
+  };
 
   function row(lv, i) {
     const r = document.createElement('div');
@@ -116,7 +120,8 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
     on.checked = lv.enabled !== false;
     on.addEventListener('change', () => {
       // `true` is the default, so an enabled level carries no flag at all.
-      if (on.checked) delete list[i].enabled; else list[i].enabled = false;
+      if (on.checked) delete list[i].enabled;
+      else list[i].enabled = false;
       r.classList.toggle('is-off', !on.checked);
       emit();
     });
@@ -130,7 +135,10 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
       const n = Number(ratio.value);
       // A blank or unparseable ratio would drop the level on coercion; keep
       // the last good value on screen instead.
-      if (ratio.value.trim() === '' || !Number.isFinite(n)) { ratio.value = String(list[i].ratio); return; }
+      if (ratio.value.trim() === '' || !Number.isFinite(n)) {
+        ratio.value = String(list[i].ratio);
+        return;
+      }
       list[i].ratio = n;
       if (!list[i].label) label.placeholder = fmt(n);
       name();
@@ -142,7 +150,10 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
     color.type = 'color';
     color.className = 'swatch';
     color.value = hexOf(lv.color) || hexOf(fallbackColor) || hexOf(levelColor(lv.ratio)) || LEVEL_NEUTRAL;
-    color.addEventListener('change', () => { list[i].color = color.value; emit(); });
+    color.addEventListener('change', () => {
+      list[i].color = color.value;
+      emit();
+    });
     r.appendChild(color);
 
     const label = document.createElement('input');
@@ -151,7 +162,8 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
     label.placeholder = fmt(lv.ratio);
     label.addEventListener('change', () => {
       const v = label.value.trim();
-      if (v === '') delete list[i].label; else list[i].label = v;
+      if (v === '') delete list[i].label;
+      else list[i].label = v;
       emit();
     });
     r.appendChild(label);
@@ -160,7 +172,11 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
     x.className = 'lved__x';
     x.type = 'button';
     x.innerHTML = CLOSE;
-    x.addEventListener('click', () => { list.splice(i, 1); paint(); emit(); });
+    x.addEventListener('click', () => {
+      list.splice(i, 1);
+      paint();
+      emit();
+    });
     r.appendChild(x);
     // Every control names its level, or seven rows would read the same.
     function name() {
@@ -207,7 +223,11 @@ export function buildLevelEditor({ levels, defaults, showLabels, fallbackColor, 
   reset.type = 'button';
   reset.className = 'lved__reset';
   reset.textContent = 'Reset';
-  reset.addEventListener('click', () => { list = clone(defaults || []); paint(); emit(); });
+  reset.addEventListener('click', () => {
+    list = clone(defaults || []);
+    paint();
+    emit();
+  });
   foot.appendChild(reset);
   root.appendChild(foot);
 

@@ -49,39 +49,47 @@ export default defineConfig({
   use: { baseURL: ENGINE_URL },
   webServer: [
     {
-      command: 'node tests/e2e/serve.cjs',
+      command: 'bun tests/e2e/serve.cjs',
       env: { OAC_E2E_PORT: ENGINE_PORT },
       url: `${ENGINE_URL}/dist/openalgo-charts.mjs`,
       reuseExistingServer: false,
       timeout: 30_000,
     },
     {
-      command: 'node tests/e2e/serve.cjs',
+      command: 'bun tests/e2e/serve.cjs',
       env: { OAC_E2E_PORT: WIDGET_PORT },
       url: `${WIDGET_URL}/dist/openalgo-charts.mjs`,
       reuseExistingServer: false,
       timeout: 30_000,
     },
     ...(python
-      ? [{
-          command: `${python} examples/yfinance/server.py --fixture --quiet --port ${DEMO_PORT}`,
-          url: `${DEMO_URL}/examples/yfinance/index.html`,
-          reuseExistingServer: !process.env.CI,
-          timeout: 30_000,
-        }]
+      ? [
+          {
+            command: `${python} examples/yfinance/server.py --fixture --quiet --port ${DEMO_PORT}`,
+            url: `${DEMO_URL}/examples/yfinance/index.html`,
+            reuseExistingServer: !process.env.CI,
+            timeout: 30_000,
+          },
+        ]
       : []),
   ],
   projects: [
     // The engine suite, against the static server. The demo spec is not in
     // it: that page needs /api/history, which serve.cjs does not answer.
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(?:yfinance(?:-(?:timeframes-267|ui-253|rail-replay|drawing-scope|mobile|templates|indicator-source|routed-study|grid|pane-reorder|tick-schedule|viewport|watchlist-news|account|study-policies|history|session|gestures|intervals|bottombar|timeline))?|widget-timeframes|widget-grid|widget-ui-253|widget-data-loading|widget-localization|widget-alerts|chart-data-export|instruments|indicator-source-markers|marker-lanes|alert-line-drag|table-layout|date-navigation|tick-schedule-drag|drawing-viewport|drawing-instrument|widget-watchlist-news|widget-account|icon-raster|stack-order|native-input-points|widget-history|widget-data-variants|widget-quick-controls|device-pixels|resize-frames|vue-integration|line-edges|widget-drawing-ui|session-shade|widget-storage|widget-bottombar|widget-keymap|widget-layouts|widget-lazy-parts|widget-feed-events|transform-live|labels|script-tag)\.spec\.ts/ },
-    ...(['chromium', 'firefox', 'webkit'] as const).map(browserName => ({
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore:
+        /(?:yfinance(?:-(?:timeframes-267|ui-253|rail-replay|drawing-scope|mobile|templates|indicator-source|routed-study|grid|pane-reorder|tick-schedule|viewport|watchlist-news|account|study-policies|history|session|gestures|intervals|bottombar|timeline))?|widget-timeframes|widget-grid|widget-ui-253|widget-data-loading|widget-localization|widget-alerts|chart-data-export|instruments|indicator-source-markers|marker-lanes|alert-line-drag|table-layout|date-navigation|tick-schedule-drag|drawing-viewport|drawing-instrument|widget-watchlist-news|widget-account|icon-raster|stack-order|native-input-points|widget-history|widget-data-variants|widget-quick-controls|device-pixels|resize-frames|vue-integration|line-edges|widget-drawing-ui|session-shade|widget-storage|widget-bottombar|widget-keymap|widget-layouts|widget-lazy-parts|widget-feed-events|transform-live|labels|script-tag)\.spec\.ts/,
+    },
+    ...(['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({
       name: `widget-loading-${browserName}`,
-      testMatch: /(?:widget-timeframes|widget-grid|marker-lanes|widget-ui-253|widget-data-loading|widget-localization|widget-alerts|drawing-future|drawing-catalog|analysis-linked-events|widget-objects|navigation-wheel|widget-mobile|widget-indicator-picker|branding-watermark|crosshair-snap|workspace-storage|workspace-revisions|open-interest|alerts|alert-line-drag|table-layout|replay-time|chart-data-export|instruments|indicator-source-markers|indicator-visuals|scale-state|native-timeframe-navigation|native-fill-gradients|native-series-scale-assignment|native-indicator-lifecycle|native-study-scale-assignment|native-requested-provider|native-external-lifecycle|native-indicator-alerts|native-study-dependencies|native-study-source-ui|native-multiple-price-axes|native-plot-scale-assignments|native-template-layouts|native-numerical-indicators|native-chart-preferences|indicator-legend-actions|native-typed-inputs|native-higher-timeframe|indicator-curved-polylines|table-cell-tooltips|indicator-window-arithmetic|cpr-period-observations|user-navigation-policy(?:-reference)?|indicator-text-style|date-navigation|pane-collapse|pane-reorder|native-output-targets|tick-schedule-drag|drawing-viewport|drawing-instrument|widget-watchlist-news|widget-account|icon-raster|stack-order|native-input-points|widget-history|native-conditional-inputs|widget-data-variants|widget-quick-controls|device-pixels|resize-frames|vue-integration|line-edges|widget-drawing-ui|session-shade|widget-storage|widget-bottombar|widget-keymap|widget-layouts|widget-lazy-parts|widget-feed-events|transform-live)\.spec\.ts/,
+      testMatch:
+        /(?:widget-timeframes|widget-grid|marker-lanes|widget-ui-253|widget-data-loading|widget-localization|widget-alerts|drawing-future|drawing-catalog|analysis-linked-events|widget-objects|navigation-wheel|widget-mobile|widget-indicator-picker|branding-watermark|crosshair-snap|workspace-storage|workspace-revisions|open-interest|alerts|alert-line-drag|table-layout|replay-time|chart-data-export|instruments|indicator-source-markers|indicator-visuals|scale-state|native-timeframe-navigation|native-fill-gradients|native-series-scale-assignment|native-indicator-lifecycle|native-study-scale-assignment|native-requested-provider|native-external-lifecycle|native-indicator-alerts|native-study-dependencies|native-study-source-ui|native-multiple-price-axes|native-plot-scale-assignments|native-template-layouts|native-numerical-indicators|native-chart-preferences|indicator-legend-actions|native-typed-inputs|native-higher-timeframe|indicator-curved-polylines|table-cell-tooltips|indicator-window-arithmetic|cpr-period-observations|user-navigation-policy(?:-reference)?|indicator-text-style|date-navigation|pane-collapse|pane-reorder|native-output-targets|tick-schedule-drag|drawing-viewport|drawing-instrument|widget-watchlist-news|widget-account|icon-raster|stack-order|native-input-points|widget-history|native-conditional-inputs|widget-data-variants|widget-quick-controls|device-pixels|resize-frames|vue-integration|line-edges|widget-drawing-ui|session-shade|widget-storage|widget-bottombar|widget-keymap|widget-layouts|widget-lazy-parts|widget-feed-events|transform-live)\.spec\.ts/,
       use: { browserName, baseURL: WIDGET_URL },
     })),
     // The script-tag build, a page of classic scripts, in all three engines.
-    ...(['chromium', 'firefox', 'webkit'] as const).map(browserName => ({
+    ...(['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({
       name: `script-tag-${browserName}`,
       testMatch: /script-tag\.spec\.ts/,
       use: { browserName, baseURL: ENGINE_URL },
@@ -92,24 +100,27 @@ export default defineConfig({
     // The demo, against its own server. Kept in the list even with no
     // Python, so the spec is found and can report itself skipped.
     { name: 'yfinance-demo', testMatch: /yfinance\.spec\.ts/, use: { ...devices['Desktop Chrome'], baseURL: DEMO_URL } },
-    ...(['chromium', 'firefox', 'webkit'] as const).map(browserName => ({
+    ...(['chromium', 'firefox', 'webkit'] as const).map((browserName) => ({
       name: `yfinance-mobile-${browserName}`,
-      testMatch: /yfinance-(?:timeframes-267|ui-253|rail-replay|drawing-scope|mobile|templates|indicator-source|grid|routed-study|pane-reorder|tick-schedule|viewport|watchlist-news|account|study-policies|history|session|gestures|intervals|bottombar|timeline)\.spec\.ts/,
+      testMatch:
+        /yfinance-(?:timeframes-267|ui-253|rail-replay|drawing-scope|mobile|templates|indicator-source|grid|routed-study|pane-reorder|tick-schedule|viewport|watchlist-news|account|study-policies|history|session|gestures|intervals|bottombar|timeline)\.spec\.ts/,
       use: { browserName, baseURL: DEMO_URL },
     })),
     // The render bench times frames, so it must not share the machine with
     // the rest of the suite: it is a project only when OAC_RENDER_BENCH is set
-    // (`npm run bench:render` and the CI bench job set it), its file is not a
+    // (`bun run bench:render` and the CI bench job set it), its file is not a
     // .spec.ts that another project would collect, and it runs one test at a
     // time. It launches Chromium itself, with flags per renderer.
     ...(process.env.OAC_RENDER_BENCH
-      ? [{
-          name: 'render-bench',
-          testMatch: /render-bench\.perf\.ts/,
-          workers: 1,
-          fullyParallel: false,
-          use: { baseURL: ENGINE_URL },
-        }]
+      ? [
+          {
+            name: 'render-bench',
+            testMatch: /render-bench\.perf\.ts/,
+            workers: 1,
+            fullyParallel: false,
+            use: { baseURL: ENGINE_URL },
+          },
+        ]
       : []),
   ],
 });

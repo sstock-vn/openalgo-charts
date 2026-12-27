@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  ADAPTIVE_INDICATORS,
-  KAMA, KELTNER_CHANNEL, LSMA, KLINGER_OSCILLATOR, KNOW_SURE_THING, LINREG_SLOPE,
-} from '../src/indicators/adaptive';
+import { ADAPTIVE_INDICATORS, KAMA, KELTNER_CHANNEL, LSMA, KLINGER_OSCILLATOR, KNOW_SURE_THING, LINREG_SLOPE } from '../src/indicators/adaptive';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -30,9 +27,7 @@ describe('the reference platform extras: descriptor contract', () => {
   it('exports the six studies with unique ids and the declared placements', () => {
     expect(ADAPTIVE_INDICATORS).toHaveLength(6);
     const ids = ADAPTIVE_INDICATORS.map((d) => d.id);
-    expect(ids).toEqual([
-      'kama', 'keltner-channel', 'lsma', 'klinger-oscillator', 'know-sure-thing', 'linreg-slope',
-    ]);
+    expect(ids).toEqual(['kama', 'keltner-channel', 'lsma', 'klinger-oscillator', 'know-sure-thing', 'linreg-slope']);
     expect(new Set(ids).size).toBe(ids.length);
     expect(KAMA.placement).toBe('onchart');
     expect(KELTNER_CHANNEL.placement).toBe('onchart');
@@ -62,9 +57,7 @@ describe('the reference platform extras: descriptor contract', () => {
   });
 
   it('gives the two oscillators a zero line and the overlays none', () => {
-    expect(KLINGER_OSCILLATOR.levels?.({})).toEqual([
-      { price: 0, color: '#787b86', title: 'Zero', dashed: true },
-    ]);
+    expect(KLINGER_OSCILLATOR.levels?.({})).toEqual([{ price: 0, color: '#787b86', title: 'Zero', dashed: true }]);
     expect(KNOW_SURE_THING.levels?.({})?.[0].price).toBe(0);
     expect(KAMA.levels).toBeUndefined();
     expect(LSMA.levels).toBeUndefined();
@@ -96,7 +89,11 @@ describe('the reference platform extras: descriptor contract', () => {
   it('survives bars that carry no volume at all', () => {
     // `volume` is optional on Bar; a feed without it must not turn Klinger into NaN.
     const novol: Bar[] = wave(80).map(({ time, open, high, low, close }) => ({
-      time, open, high, low, close,
+      time,
+      open,
+      high,
+      low,
+      close,
     }));
     for (const d of ADAPTIVE_INDICATORS) {
       const values = run(d, novol);
@@ -112,14 +109,20 @@ describe('KAMA', () => {
   it('reproduces a constant series exactly', () => {
     // Efficiency is 0 on a flat tape, so the smoothing constant collapses to the
     // slow alpha, but the average is already sitting on the value, so it stays.
-    const out = run(KAMA, bars(40, () => 100));
+    const out = run(
+      KAMA,
+      bars(40, () => 100),
+    );
     for (let i = 10; i < 40; i++) expect(out.kama[i] as number).toBeCloseTo(100, 12);
   });
 
   it('takes a full fast step on a perfectly efficient ramp', () => {
     // On a unit ramp the net move over 10 bars equals the path walked, so the
     // efficiency ratio is exactly 1 and the smoothing constant is fastAlpha^2.
-    const out = run(KAMA, bars(20, (i) => i));
+    const out = run(
+      KAMA,
+      bars(20, (i) => i),
+    );
     expect(out.kama[10]).toBe(10); // seeded on the source
     const fastAlpha = 2 / (2 + 1);
     expect(out.kama[11] as number).toBeCloseTo(10 + fastAlpha * fastAlpha * 1, 12);
@@ -146,13 +149,15 @@ describe('Keltner Channels', () => {
   it('sits on a constant series with symmetric rails a hand-computed width apart', () => {
     // Every bar spans 100 +/- 1 and never gaps, so the true range is 2 on every
     // bar and the ATR is 2 exactly. mult 2 puts the rails 4 either side.
-    const out = run(KELTNER_CHANNEL, bars(40, () => 100));
+    const out = run(
+      KELTNER_CHANNEL,
+      bars(40, () => 100),
+    );
     for (let i = 19; i < 40; i++) {
       expect(out.basis[i] as number).toBeCloseTo(100, 12);
       expect(out.upper[i] as number).toBeCloseTo(104, 12);
       expect(out.lower[i] as number).toBeCloseTo(96, 12);
-      expect((out.upper[i] as number) - (out.basis[i] as number))
-        .toBeCloseTo((out.basis[i] as number) - (out.lower[i] as number), 12);
+      expect((out.upper[i] as number) - (out.basis[i] as number)).toBeCloseTo((out.basis[i] as number) - (out.lower[i] as number), 12);
     }
   });
 
@@ -190,9 +195,7 @@ describe('Keltner Channels', () => {
     // between the raw bar and the gap-blind one.
     expect(trueRange).toBeGreaterThan(range);
     expect(averageTrueRange).toBeGreaterThan(range);
-    expect(new Set([
-      range.toFixed(6), trueRange.toFixed(6), averageTrueRange.toFixed(6),
-    ]).size).toBe(3);
+    expect(new Set([range.toFixed(6), trueRange.toFixed(6), averageTrueRange.toFixed(6)]).size).toBe(3);
   });
 
   it('scales the rails linearly with the multiplier', () => {
@@ -200,8 +203,7 @@ describe('Keltner Channels', () => {
     const i = data.length - 1;
     const one = run(KELTNER_CHANNEL, data, { mult: 1 });
     const three = run(KELTNER_CHANNEL, data, { mult: 3 });
-    const spread = (o: Record<string, readonly (number | null)[]>) =>
-      (o.upper[i] as number) - (o.basis[i] as number);
+    const spread = (o: Record<string, readonly (number | null)[]>) => (o.upper[i] as number) - (o.basis[i] as number);
     expect(spread(three)).toBeCloseTo(3 * spread(one), 10);
   });
 });
@@ -283,7 +285,10 @@ describe('Know Sure Thing', () => {
   });
 
   it('is zero on a flat tape, because every rate of change is zero', () => {
-    const out = run(KNOW_SURE_THING, bars(60, () => 100));
+    const out = run(
+      KNOW_SURE_THING,
+      bars(60, () => 100),
+    );
     expect(out.kst[44] as number).toBeCloseTo(0, 12);
     expect(out.signal[52] as number).toBeCloseTo(0, 12);
   });

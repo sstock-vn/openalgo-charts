@@ -28,7 +28,7 @@ const PANE_ACTIONS: readonly PaneLegendAction[] = ['up', 'down', 'collapse', 'ma
 
 /** A study row's own actions, with the pane's controls before close when the row leads its pane. */
 function leadActions(actions: readonly PaneLegendAction[] = [], lead: boolean): PaneLegendAction[] {
-  const own = actions.filter(action => !PANE_ACTIONS.includes(action));
+  const own = actions.filter((action) => !PANE_ACTIONS.includes(action));
   if (lead) own.splice(own.includes('close') ? own.indexOf('close') : own.length, 0, ...PANE_ACTIONS);
   return own;
 }
@@ -82,7 +82,9 @@ export class ChartLegends {
   public _hidden = false;
 
   /** The construction options this stack owns, read once from the chart's constructor. */
-  public _configure(options: Pick<ChartOptions, 'legendOffset' | 'indicatorLegendToggle' | 'indicatorLegendLabel' | 'legendHiddenWhileMeasuring'>): void {
+  public _configure(
+    options: Pick<ChartOptions, 'legendOffset' | 'indicatorLegendToggle' | 'indicatorLegendLabel' | 'legendHiddenWhileMeasuring'>,
+  ): void {
     // The bus goes with the chart, so the subscription needs no disposer of its own.
     if (options.legendHiddenWhileMeasuring === true) {
       this._host.on('draw:measure', (p: { active?: boolean }) => {
@@ -101,7 +103,7 @@ export class ChartLegends {
   }
 
   public _syncLegendPanes(): void {
-    for (const entry of this._host._legends) entry.paneIndex = this._host._panes.findIndex(pane => pane.hasPrimitive(entry.legend));
+    for (const entry of this._host._legends) entry.paneIndex = this._host._panes.findIndex((pane) => pane.hasPrimitive(entry.legend));
     this._restackLegends();
   }
 
@@ -111,10 +113,12 @@ export class ChartLegends {
    */
   public _restackLegends(): void {
     const rowByPane = new Map<number, number>();
-    const top = this._host._primitives._priceCornerIndex(), count = this._host._indicators.length;
+    const top = this._host._primitives._priceCornerIndex(),
+      count = this._host._indicators.length;
     const folding = count > 0 && this._foldRow;
     const leads = new Map<number, PaneLegend>();
-    for (const { legend, paneIndex } of this._host._legends) if (this._host._studyLegends.has(legend) && !leads.has(paneIndex)) leads.set(paneIndex, legend);
+    for (const { legend, paneIndex } of this._host._legends)
+      if (this._host._studyLegends.has(legend) && !leads.has(paneIndex)) leads.set(paneIndex, legend);
     // A study pane's first study row carries the pane controls, open or folded,
     // whether a removal, a move or a host row above it made it first, and no
     // other study row does. The price pane's rows never do, in any slot: its
@@ -124,17 +128,18 @@ export class ChartLegends {
     // compact rows leave it showing. A strip is one row tall, so a row below
     // it neither draws nor answers the pointer: it would start inside the
     // strip's lower inset.
-    const strip = (entry: { legend: PaneLegend; paneIndex: number }): boolean => leads.get(entry.paneIndex) === entry.legend && this._host._layout._collapsedShown(entry.paneIndex);
+    const strip = (entry: { legend: PaneLegend; paneIndex: number }): boolean =>
+      leads.get(entry.paneIndex) === entry.legend && this._host._layout._collapsedShown(entry.paneIndex);
     // A row offers only what its study's policy lets the user do: no close
     // button on a study the user may not remove, no gear on one they may not
     // configure. The pane controls act on the pane and stay.
-    const policies = new Map(this._host._indicators.map(study => [study.legend(), study.policy()]));
+    const policies = new Map(this._host._indicators.map((study) => [study.legend(), study.policy()]));
     let reserved = false;
-    for (const entry of [...this._host._legends.filter(strip), ...this._host._legends.filter(entry => !strip(entry))]) {
+    for (const entry of [...this._host._legends.filter(strip), ...this._host._legends.filter((entry) => !strip(entry))]) {
       let row = rowByPane.get(entry.paneIndex) ?? 0;
       const owned = this._host._studyLegends.has(entry.legend);
       const folded = owned && this._host._indicatorLegendCollapsed && !strip(entry);
-      entry.legend.setSuppressed(folded || row > 0 && this._host._layout._collapsedShown(entry.paneIndex));
+      entry.legend.setSuppressed(folded || (row > 0 && this._host._layout._collapsedShown(entry.paneIndex)));
       // A host that turned the fold row off gets no row reserved for it.
       if (folding && entry.paneIndex === top && owned && !reserved) {
         this._indicatorLegendRow = row++;
@@ -145,10 +150,13 @@ export class ChartLegends {
       const collapsed = (this._host._collapsed as { has(value: typeof pane): boolean }).has(pane);
       if (owned) {
         // A host that rewrote the row since (`legend().setOptions({ actions })`) keeps what it wrote.
-        const kept = this._host._legendActions.get(entry.legend), shown = entry.legend.options().actions;
-        const base = kept === undefined || kept[1] !== shown ? shown ?? [] : kept[0], policy = policies.get(entry.legend);
-        const allowed = base.filter(action => !(action === 'close' && policy?.removable === false)
-          && !(action === 'settings' && policy?.configurable === false));
+        const kept = this._host._legendActions.get(entry.legend),
+          shown = entry.legend.options().actions;
+        const base = kept === undefined || kept[1] !== shown ? (shown ?? []) : kept[0],
+          policy = policies.get(entry.legend);
+        const allowed = base.filter(
+          (action) => !(action === 'close' && policy?.removable === false) && !(action === 'settings' && policy?.configurable === false),
+        );
         const actions = leadActions(allowed, pane !== undefined && pane !== this._host._primaryPane && leads.get(entry.paneIndex) === entry.legend);
         entry.legend.setOptions({ row, collapsed, actions });
         this._host._legendActions.set(entry.legend, [base, actions]);
@@ -181,14 +189,20 @@ export class ChartLegends {
    * Host-added legend rows are left alone: the host positions its own.
    */
   private _syncLegendOffsets(): void {
-    const corner = this._host._primitives._priceCornerIndex(), primary = this._host._primaryIndex();
+    const corner = this._host._primitives._priceCornerIndex(),
+      primary = this._host._primaryIndex();
     const height = paneLegendRowHeight({ iconSize: this._host._legendIconSize });
     const defaultToggleTop = this._legendOffset.top + this._indicatorLegendRow * height;
     let toggleTop = defaultToggleTop;
     for (const entry of this._host._legends) {
       const options = entry.legend.options();
-      if (this._host._studyLegends.has(entry.legend) || entry.paneIndex !== corner
-        || options.visible === false || (options.row ?? 0) >= this._indicatorLegendRow) continue;
+      if (
+        this._host._studyLegends.has(entry.legend) ||
+        entry.paneIndex !== corner ||
+        options.visible === false ||
+        (options.row ?? 0) >= this._indicatorLegendRow
+      )
+        continue;
       toggleTop = Math.max(toggleTop, (options.top ?? DEFAULT_LEGEND_TOP) + ((options.row ?? 0) + 1) * paneLegendRowHeight(options));
     }
     for (const entry of this._host._legends) {
@@ -200,8 +214,14 @@ export class ChartLegends {
           : { top: DEFAULT_LEGEND_TOP, left: DEFAULT_LEGEND_LEFT },
       );
     }
-    this._indicatorLegendToggle?.setOptions({ count: this._host._indicators.length, collapsed: this._host._indicatorLegendCollapsed,
-      left: this._legendOffset.left, top: toggleTop, height, label: this._foldLabel });
+    this._indicatorLegendToggle?.setOptions({
+      count: this._host._indicators.length,
+      collapsed: this._host._indicatorLegendCollapsed,
+      left: this._legendOffset.left,
+      top: toggleTop,
+      height,
+      label: this._foldLabel,
+    });
   }
 
   /**
@@ -238,18 +258,29 @@ export class ChartLegends {
       // A press on a button the policy withheld (a stale hit id) does nothing:
       // the user's press is exactly what a policy restricts.
       case 'close':
-        this._host.removeIndicator(instanceId);   // prunes its pane if it emptied
+        this._host.removeIndicator(instanceId); // prunes its pane if it emptied
         return true;
-      case 'hide': indicator.setVisible(!indicator.visible()); return true;
-      case 'up': this._host.movePane(paneIndex, -1); return true;
-      case 'down': this._host.movePane(paneIndex, 1); return true;
-      case 'collapse': this._host.setPaneCollapsed(paneIndex, !this._host.paneCollapsed(paneIndex)); return true;
-      case 'maximize': this._host.maximizePane(paneIndex); return true;
+      case 'hide':
+        indicator.setVisible(!indicator.visible());
+        return true;
+      case 'up':
+        this._host.movePane(paneIndex, -1);
+        return true;
+      case 'down':
+        this._host.movePane(paneIndex, 1);
+        return true;
+      case 'collapse':
+        this._host.setPaneCollapsed(paneIndex, !this._host.paneCollapsed(paneIndex));
+        return true;
+      case 'maximize':
+        this._host.maximizePane(paneIndex);
+        return true;
       // The engine is canvas-only and ships no DOM, so the settings form is the
       // host's. Everything it needs to *generate* one is on the descriptor
       // (`inputs`), and applying it is `indicator.setSettings(patch)`.
       case 'settings':
-        if (indicator.policy().configurable !== false) this._host._emit('indicatorSettings', { instanceId, indicatorId: indicator.indicatorId, paneIndex });
+        if (indicator.policy().configurable !== false)
+          this._host._emit('indicatorSettings', { instanceId, indicatorId: indicator.indicatorId, paneIndex });
         return true;
       // Same payload as the gear, and for the same reason: the engine holds no
       // code and no DOM, so it says which indicator was asked about and the
@@ -257,13 +288,16 @@ export class ChartLegends {
       case 'source':
         this._host._emit('indicatorSource', { instanceId, indicatorId: indicator.indicatorId, paneIndex });
         return true;
-      default: return false;
+      default:
+        return false;
     }
   }
 
   public _indicatorLegendHit(paneIndex: number, x: number, y: number): boolean {
-    return this._indicatorLegendToggle !== null
-      && this._host._panes[paneIndex]?.hasPrimitive(this._indicatorLegendToggle) === true
-      && this._indicatorLegendToggle.hitTest(x - this._host._leftAxisWidth, y) !== null;
+    return (
+      this._indicatorLegendToggle !== null &&
+      this._host._panes[paneIndex]?.hasPrimitive(this._indicatorLegendToggle) === true &&
+      this._indicatorLegendToggle.hitTest(x - this._host._leftAxisWidth, y) !== null
+    );
   }
 }

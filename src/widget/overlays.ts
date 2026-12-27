@@ -39,7 +39,7 @@ interface OverlayEntry {
   restore: HTMLElement | null;
   closed: boolean;
   suspended: number;
-  suspension?: { hidden: boolean; scrimHidden: boolean; focus: HTMLElement | null } | undefined;
+  suspension?: { hidden: HTMLElement['hidden']; scrimHidden: HTMLElement['hidden']; focus: HTMLElement | null } | undefined;
 }
 
 export interface OverlayStack {
@@ -79,7 +79,7 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
   const layer = h(doc, 'div', 'oac-layer');
   root.appendChild(layer);
   const stack: OverlayEntry[] = [];
-  const visibleTop = (): OverlayEntry | undefined => [...stack].reverse().find(entry => entry.suspended === 0);
+  const visibleTop = (): OverlayEntry | undefined => [...stack].reverse().find((entry) => entry.suspended === 0);
 
   const close = (entry: OverlayEntry): void => {
     if (entry.closed) return;
@@ -112,13 +112,21 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
     }
     if (e.key !== 'Tab') return;
     const f = focusables(top.el);
-    if (f.length === 0) { e.preventDefault(); return; }
+    if (f.length === 0) {
+      e.preventDefault();
+      return;
+    }
     const at = f.indexOf(doc.activeElement as HTMLElement);
     // Outside the overlay (index -1) or past either end wraps; anywhere else
     // the browser's own move stays inside and is left alone.
     let next: number | null = null;
-    if (e.shiftKey) { if (at <= 0) next = f.length - 1; } else if (at === -1 || at >= f.length - 1) next = 0;
-    if (next !== null) { e.preventDefault(); f[next]!.focus(); } // f is not empty, and next is its first or last
+    if (e.shiftKey) {
+      if (at <= 0) next = f.length - 1;
+    } else if (at === -1 || at >= f.length - 1) next = 0;
+    if (next !== null) {
+      e.preventDefault();
+      f[next]!.focus();
+    } // f is not empty, and next is its first or last
   };
 
   const onPointerDown = (e: Event): void => {
@@ -156,7 +164,7 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
     // WebKit does not focus a button on click or tap, so an overlay a tap opened
     // finds nothing focused here. Its anchor is the control that opened it, and
     // is where focus returns on close rather than nowhere.
-    const restore = active !== null && active !== doc.body && !el.contains(active) ? active : opts.anchor ?? null;
+    const restore = active !== null && active !== doc.body && !el.contains(active) ? active : (opts.anchor ?? null);
     let scrim: HTMLElement | null = null;
     const entry: OverlayEntry = { el, opts: { ...opts, modal }, scrim: null, restore, closed: false, suspended: 0 };
     if (modal) {
@@ -191,10 +199,10 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
   return {
     open,
     suspend: (el) => {
-      const entry = stack.find(item => item.el === el);
+      const entry = stack.find((item) => item.el === el);
       if (!entry || entry.closed) return () => {};
-      if (entry.suspended === 0) entry.suspension = { hidden: entry.el.hidden,
-        scrimHidden: entry.scrim?.hidden ?? false, focus: doc.activeElement as HTMLElement | null };
+      if (entry.suspended === 0)
+        entry.suspension = { hidden: entry.el.hidden, scrimHidden: entry.scrim?.hidden ?? false, focus: doc.activeElement as HTMLElement | null };
       entry.suspended++;
       entry.el.hidden = true;
       if (entry.scrim) entry.scrim.hidden = true;
@@ -217,7 +225,9 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
       close(top);
       return true;
     },
-    closeAll: () => { for (const o of stack.slice().reverse()) close(o); },
+    closeAll: () => {
+      for (const o of stack.slice().reverse()) close(o);
+    },
     top: () => visibleTop()?.el ?? null,
     size: () => stack.length,
     layer,
@@ -240,7 +250,8 @@ function placeAtAnchor(root: HTMLElement, el: HTMLElement, anchor: HTMLElement, 
   }
   const dy = o.offsetY ?? 0;
   const size = { width: el.offsetWidth, height: el.offsetHeight };
-  const at = placement === 'beside' ? placeBeside({ ...anchorBox, top: anchorBox.top + dy }, size, bounds, o.gap) : placeBelow(anchorBox, size, bounds);
+  const at =
+    placement === 'beside' ? placeBeside({ ...anchorBox, top: anchorBox.top + dy }, size, bounds, o.gap) : placeBelow(anchorBox, size, bounds);
   el.style.left = at.left + 'px';
   el.style.top = at.top + 'px';
   anchor.setAttribute('aria-expanded', 'true');
@@ -314,7 +325,10 @@ export function createTipController(root: HTMLElement, layer: HTMLElement, doc: 
     const raw = specs.get(target);
     if (raw === undefined || !target.isConnected) return;
     const spec = read(raw);
-    if (spec === null || !spec.title) { hide(); return; }
+    if (spec === null || !spec.title) {
+      hide();
+      return;
+    }
     if (typeof raw === 'function') target.setAttribute('aria-label', spec.label ?? spec.title);
     if (node === null) {
       node = h(doc, 'div', 'oac-tip', { role: 'presentation' });
@@ -370,6 +384,10 @@ export function createTipController(root: HTMLElement, layer: HTMLElement, doc: 
     show,
     hide,
     target: () => tipFor,
-    destroy: () => { hide(); node?.remove(); node = null; },
+    destroy: () => {
+      hide();
+      node?.remove();
+      node = null;
+    },
   };
 }

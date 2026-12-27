@@ -14,7 +14,7 @@ import '/dist/openalgo-charts.indicators.mjs';
 import * as widgetTier from '/dist/openalgo-charts.widget.mjs';
 import { el, initShell, chartTheme, chartMotionOptions, setChartState, currentTheme } from './ui.js';
 import { initHover } from './hover.js';
-import { fillIntervalSelect, clampPeriod, rangeLoad, ensureIntervalOption } from './intervals.js';
+import { fillIntervalSelect, clampPeriod, rangeLoad, rangeReach, ensureIntervalOption } from './intervals.js';
 import { initFeed, fetchBars, fetchNote, feedErrorState } from './feed.js';
 import { attachReferenceTimeframes, referenceTimeframePreferences } from './timeframes.js';
 import { chartTypeSeries, inChartTransforms, keepsView, showsVolume } from './transforms.js';
@@ -25,14 +25,29 @@ import { DEFAULT_TZ, initTimezone, syncTimezoneFromChart } from './timezone.js';
 import { initAxisChrome, applyAxisChrome, applyStatusLineChoice, applyTradeChoice, followBottombar } from './axis-chrome.js';
 import { initVolume, attachVolume, refreshVolume, setVolumeShown, setLegend, applyVolumeSettings } from './volume.js';
 import {
-  initOrders, saveState, restoreState, cancelOrder, attachOrderLines, removeAllOrders,
-  updatePositionLine, restyleTradeChrome, clearPosition, executionAllowed, repriceOrder,
+  initOrders,
+  saveState,
+  restoreState,
+  cancelOrder,
+  attachOrderLines,
+  removeAllOrders,
+  updatePositionLine,
+  restyleTradeChrome,
+  clearPosition,
+  executionAllowed,
+  repriceOrder,
 } from './orders.js';
 import { tickScheduleFor, axisMinMove, sessionCalendarFor } from './ticks.js';
 import { initBracket, attachBracketLines, setBracketPrice, updateBracket, removeBracket } from './bracket.js';
 import { initAccount } from './account.js';
 import { initIndicators, fillIndicatorPicker, renderIndicatorChips, openSettings, rememberIndicators, watchStudyStatus } from './indicators.js';
-import { afterChartSettingsWrite, chartDecorationsForRebuild, initChartSettings, normalizeLegendIconSize, restorePrimaryStyle } from './chart-settings.js';
+import {
+  afterChartSettingsWrite,
+  chartDecorationsForRebuild,
+  initChartSettings,
+  normalizeLegendIconSize,
+  restorePrimaryStyle,
+} from './chart-settings.js';
 import { initBoxSettings } from './box-settings.js';
 import { initHistory, attachHistory, historyFor, recordChartType } from './history.js';
 import { bindIndicatorSource, initIndicatorSource } from './indicator-source.js';
@@ -45,7 +60,16 @@ import { initSplit, joinLink, installSecondaryWorkspace, drawingLinkContext } fr
 import { initLink } from './link.js';
 import { initClipboard } from './clipboard.js';
 import { initMenus, openContextMenu } from './menus.js';
-import { initPersist, datasetKey, applyLayout, stripView, autosave, flushAutosave, restorePrimarySelection, primaryLayoutSelection } from './persist.js';
+import {
+  initPersist,
+  datasetKey,
+  applyLayout,
+  stripView,
+  autosave,
+  flushAutosave,
+  restorePrimarySelection,
+  primaryLayoutSelection,
+} from './persist.js';
 import { attachAlerts, detachAlerts } from './alerts.js';
 import { initInspection, attachInspection, detachInspection } from './inspection.js';
 import { initToolbar, renderToolbar } from './toolbar.js';
@@ -74,8 +98,7 @@ const { PriceLevels } = engine;
 const { createLinkGroup, withBarCache, barCloseSec, registerInterval, bucketStartOf } = engine;
 // A session change alone is a change of source, which only this helper makes
 // the chart see; a dist/ from before sessions sets the context directly.
-const publishContext = (chart, context) => (engine.publishDataContext
-  ? engine.publishDataContext(chart, context) : chart.setDataContext(context));
+const publishContext = (chart, context) => (engine.publishDataContext ? engine.publishDataContext(chart, context) : chart.setDataContext(context));
 
 /**
  * A tick size for the demo, by market. yfinance does not report one, and a
@@ -116,22 +139,25 @@ const app = {
   // Active indicators, as {indicatorId, settings} specs. They are re-applied on
   // every chart rebuild (a chart-type switch destroys and recreates the chart),
   // which is also exactly what chart.getState()/restoreState() persists.
-  activeIndicators: [{ indicatorId: 'halftrend', settings: {} }, { indicatorId: 'rsi', settings: {} }],
+  activeIndicators: [
+    { indicatorId: 'halftrend', settings: {} },
+    { indicatorId: 'rsi', settings: {} },
+  ],
   // Resting orders placed by right-click: each is one draggable price line.
-  orders: [],            // { id, side, type, price, qty, product, line }
+  orders: [], // { id, side, type, price, qty, product, line }
   nextOrderId: 1,
   // Market fills build a net position (avg price) shown as a solid line + arrow markers.
-  position: null,        // { netQty, avgPrice }
-  posLine: null,         // PriceLine for the position
-  fills: [],             // marker list for executed market orders
-  markersApi: null,      // SeriesMarkers handle on the price series
-  currentBars: [],       // cached so a chart-type switch needs no refetch
+  position: null, // { netQty, avgPrice }
+  posLine: null, // PriceLine for the position
+  fills: [], // marker list for executed market orders
+  markersApi: null, // SeriesMarkers handle on the price series
+  currentBars: [], // cached so a chart-type switch needs no refetch
   // Options per transform, as the point and figure and Renko dialogs left
   // them ({ 'point-figure': {...}, renko: {...} }); one left out draws with
   // its defaults (transforms.js). The second chart keeps its own on app.p2.
   transforms: {},
-  idxByTime: new Map(),  // bar time -> array index (for previous-close lookup)
-  req: {},               // last-loaded request (symbol/interval/period)
+  idxByTime: new Map(), // bar time -> array index (for previous-close lookup)
+  req: {}, // last-loaded request (symbol/interval/period)
   // The chart's zone, mirrored: the engine persists it in getState(), but a
   // rebuilt chart starts on the default again unless it is handed back.
   chartTimezone: DEFAULT_TZ,
@@ -140,8 +166,8 @@ const app = {
   // indicator legends and hid them, whereas rows share one stack.
   symbolLegend: null,
   volLegend: null,
-  bracket: null,         // { side, entry, target, stop, qty }
-  bLines: null,          // { entry, tp, sl } price-line primitives on the current chart
+  bracket: null, // { side, entry, target, stop, qty }
+  bLines: null, // { entry, tp, sl } price-line primitives on the current chart
   // The loaded symbol's tick schedule, when the host holds one (see ticks.js).
   // Null means two-decimal order prices, which is every symbol but one.
   ticks: null,
@@ -170,7 +196,7 @@ const app = {
   volume2: null,
   draw2: null,
   p2: { symbol: 'MSFT', interval: '1h', period: '1mo', note: '' },
-  focusPane: 1,          // selected chart for shared controls and clipboard shortcuts
+  focusPane: 1, // selected chart for shared controls and clipboard shortcuts
   // The main chart's drawing controller, and the tool id -> chord table the
   // rail labels its rows from once the draw tier has answered.
   draw: null,
@@ -179,10 +205,10 @@ const app = {
   instrumentDrawings: null,
   instrumentDrawings2: null,
   shortcuts: {},
-  cache: null,           // the bar cache wrapping the feed; null on a dist/ without one
-  offBranding: null,     // refreshes the host link when setBranding changes at runtime
-  load: null,            // set below: the modules reach the loader through the app
-  bottombar: null,       // the widget tier's bottom bar under the stage (initBottombar)
+  cache: null, // the bar cache wrapping the feed; null on a dist/ without one
+  offBranding: null, // refreshes the host link when setBranding changes at runtime
+  load: null, // set below: the modules reach the loader through the app
+  bottombar: null, // the widget tier's bottom bar under the stage (initBottombar)
 };
 app.load = load;
 app.render = render;
@@ -190,7 +216,15 @@ app.render = render;
 // The e2e suite drives the page through this handle, and only when asked to:
 // a demo should not put its internals on window by default.
 if (new URLSearchParams(location.search).get('test') === '1') {
-  window.__oac = { get chart() { return app.chart; }, get draw() { return app.draw; }, app };
+  window.__oac = {
+    get chart() {
+      return app.chart;
+    },
+    get draw() {
+      return app.draw;
+    },
+    app,
+  };
 }
 
 // (Re)build the chart for the currently selected type using cached bars.
@@ -203,11 +237,20 @@ function render({ keepView = true, state } = {}) {
   const decorations = chartDecorationsForRebuild(app.chart);
   if (state) decorations.legendIconSize = normalizeLegendIconSize(state.legendIconSize);
   const dataContext = referenceDataContext(app.req, app.chart?.getDataContext());
-  if (app.offBranding) { app.offBranding(); app.offBranding = null; }
+  if (app.offBranding) {
+    app.offBranding();
+    app.offBranding = null;
+  }
   detachInspection(app);
   detachAlerts(app);
-  if (app.instrumentDrawings) { app.instrumentDrawings.destroy(); app.instrumentDrawings = null; }
-  if (app.draw) { app.draw.destroy(); app.draw = null; }
+  if (app.instrumentDrawings) {
+    app.instrumentDrawings.destroy();
+    app.instrumentDrawings = null;
+  }
+  if (app.draw) {
+    app.draw.destroy();
+    app.draw = null;
+  }
   if (app.chart) app.chart.destroy();
   el('chart').innerHTML = '';
   app.chart = createChart(el('chart'), {
@@ -234,7 +277,7 @@ function render({ keepView = true, state } = {}) {
   attachReferenceTimeframes(app.chart, app.timeframes.provider);
   app.offBranding = app.chart.on('branding:changed', renderToolbar);
   applyAxisChrome();
-  applyStatusLineChoice();   // before the legends: a row added later obeys the switches
+  applyStatusLineChoice(); // before the legends: a row added later obeys the switches
   applyTradeChoice();
 
   // Row 0 of the price pane: symbol + interval + the O/H/L/C/V readout.
@@ -244,8 +287,14 @@ function render({ keepView = true, state } = {}) {
   // titles, the session state and the change since the previous close. The
   // legend draws nothing for a field with no data, so these switches are live
   // only because this hands them something.
-  app.symbolLegend = new PaneLegend({ id: 'symbol', title: '', params: '', row: 0, actions: [],
-    status: () => symbolStatus({ symbol: app.req.symbol, bars: app.chart.primaryBars(), timezone: app.chart.timezone(), session: sessionOf(app.req) }),
+  app.symbolLegend = new PaneLegend({
+    id: 'symbol',
+    title: '',
+    params: '',
+    row: 0,
+    actions: [],
+    status: () =>
+      symbolStatus({ symbol: app.req.symbol, bars: app.chart.primaryBars(), timezone: app.chart.timezone(), session: sessionOf(app.req) }),
   });
   app.chart.addPrimitive(app.symbolLegend);
 
@@ -321,11 +370,15 @@ function render({ keepView = true, state } = {}) {
   for (const spec of rebuildState ? [] : app.activeIndicators) {
     try {
       // A study the host protects comes back protected: the policy rides with the spec, as its bars do.
-      const instance = app.chart.addIndicator(spec.indicatorId, spec.settings, { paneIndex: spec.paneIndex,
-        ...(spec.policy ? { policy: spec.policy } : {}), ...(spec.barSource ? { barSource: spec.barSource } : {}) });
+      const instance = app.chart.addIndicator(spec.indicatorId, spec.settings, {
+        paneIndex: spec.paneIndex,
+        ...(spec.policy ? { policy: spec.policy } : {}),
+        ...(spec.barSource ? { barSource: spec.barSource } : {}),
+      });
       if (spec.visible === false) instance.setVisible(false);
+    } catch (e) {
+      console.warn('indicator', spec.indicatorId, e.message);
     }
-    catch (e) { console.warn('indicator', spec.indicatorId, e.message); }
   }
   renderIndicatorChips();
   attachDrawing();
@@ -353,12 +406,20 @@ function render({ keepView = true, state } = {}) {
   // on the freshly-rebuilt chart.
   app.chart.subscribeDrag((externalId, p) => {
     if (!executionAllowed()) return;
-    if (externalId.startsWith('bk-')) { setBracketPrice(externalId.slice(3), p); return; }
+    if (externalId.startsWith('bk-')) {
+      setBracketPrice(externalId.slice(3), p);
+      return;
+    }
     if (externalId.startsWith('order:')) repriceOrder(externalId, p);
   });
   // Click the cancel box on a line: cancel that order, or close the position.
   app.chart.subscribeClick((id) => {
-    if (id === 'position::close') { clearPosition(); saveState(); el('status').textContent = 'position closed'; return; }
+    if (id === 'position::close') {
+      clearPosition();
+      saveState();
+      el('status').textContent = 'position closed';
+      return;
+    }
     // The volume row's eye. Ahead of the `::close` fallthrough below, which
     // reads any other `::close` as an order line's cancel box.
     if (id === 'volume::hide') return;
@@ -374,7 +435,8 @@ function render({ keepView = true, state } = {}) {
   if (app.bracket) {
     el('bracket').hidden = false;
     el('bk-entry').querySelector('[data-act="place"]').className = app.bracket.side === 'BUY' ? 'bk-buy' : 'bk-sell';
-    attachBracketLines(); updateBracket();
+    attachBracketLines();
+    updateBracket();
   }
   // Fills come back from localStorage carrying the colour they were drawn in,
   // which may predate a Trading-tab edit or a whole release: put the restored
@@ -406,7 +468,10 @@ function render({ keepView = true, state } = {}) {
   // over the price, so one menu covers order entry, drawings and settings,
   // and taking this event over replaces the engine's save-image fallback,
   // which is exactly the trade a host raising its own menu wants.
-  app.chart.on('contextmenu', (e) => { e.preventDefault(); openContextMenu(e); });
+  app.chart.on('contextmenu', (e) => {
+    e.preventDefault();
+    openContextMenu(e);
+  });
 
   // OHLC legend tracks the crosshair. The position P&L does NOT - it marks to
   // the LTP (the latest close here; with a live feed, update it on each tick).
@@ -444,7 +509,9 @@ function installWorkspace({ layout, bars }) {
   loadRevision++;
   app.linkGroup?.setOptions({ crosshair: false, viewport: false, symbol: false, interval: false });
   invalidateComparisons(1);
-  removeBracket(); removeAllOrders(); clearPosition();
+  removeBracket();
+  removeAllOrders();
+  clearPosition();
   app.req = { ...selection.request };
   ensureIntervalOption(app.req.interval);
   for (const key of ['symbol', 'interval', 'period']) el(key).value = app.req[key];
@@ -452,10 +519,10 @@ function installWorkspace({ layout, bars }) {
   el('ctype').value = selection.chartType || 'candlestick';
   app.transforms = selection.transforms || {};
   app.chartTimezone = selection.timezone || DEFAULT_TZ;
-  app.currentBars = bars[0].map(bar => ({ ...bar }));
+  app.currentBars = bars[0].map((bar) => ({ ...bar }));
   app.idxByTime.clear();
   app.currentBars.forEach((bar, index) => app.idxByTime.set(bar.time, index));
-  app.activeIndicators = (layout.indicators || []).map(study => ({ ...study, settings: { ...study.settings } }));
+  app.activeIndicators = (layout.indicators || []).map((study) => ({ ...study, settings: { ...study.settings } }));
   app.inspectionState1 = layout.inspection || { panel: null, width: 300 };
   app.inspectionState2 = layout.secondary?.inspection || { panel: null, width: 300 };
   applyVolumeSettings(1, layout.volumeSettings || { 'volume.visible': layout.volume !== false });
@@ -497,15 +564,13 @@ async function load(opts) {
   const period = clampPeriod(interval, wanted);
   if (period !== wanted) el('period').value = period;
   const prev = app.req || {};
-  app.req = { symbol: el('symbol').value.trim(), interval, period,
-    ...(el('session').value === 'extended' ? { session: 'extended' } : {}) };
+  app.req = { symbol: el('symbol').value.trim(), interval, period, ...(el('session').value === 'extended' ? { session: 'extended' } : {}) };
   // A different instrument or timeframe means the bars on screen are about to
   // be replaced rather than refreshed, so the stage blanks under the loading
   // dots. A reload of the same request keeps them: they are still correct,
   // and blanking a chart to redraw the same chart is just a flicker.
   // Extended hours are another series, so a session change blanks the stage too.
-  const identityChanged =
-    prev.symbol !== app.req.symbol || prev.interval !== app.req.interval || sessionOf(prev) !== sessionOf(app.req);
+  const identityChanged = prev.symbol !== app.req.symbol || prev.interval !== app.req.interval || sessionOf(prev) !== sessionOf(app.req);
   if (app.chart) {
     // Context subscribers must never read the previous source's bars as the new one.
     if (identityChanged) {
@@ -541,8 +606,10 @@ async function load(opts) {
     app.currentBars = bars;
     app.idxByTime.clear();
     bars.forEach((b, i) => app.idxByTime.set(b.time, i));
-    removeBracket(); removeAllOrders(); clearPosition(); // detach old chart's lines + reset vars
-    restoreState(app.req.symbol);                            // repopulate this symbol's saved orders/bracket/position
+    removeBracket();
+    removeAllOrders();
+    clearPosition(); // detach old chart's lines + reset vars
+    restoreState(app.req.symbol); // repopulate this symbol's saved orders/bracket/position
     render({ keepView: !identityChanged });
     setChartState(bars.length ? 'ready' : 'empty', app.req);
     // Re-apply the saved layout now the series exists: a logical viewport
@@ -559,11 +626,12 @@ async function load(opts) {
     await syncComparisons(1);
     if (revision !== loadRevision) return;
     renderToolbar();
-    status.textContent = `${app.req.symbol} · ${bars.length} bars · ${app.req.interval}/${app.req.period}`
-      + (sessionOf(app.req) === 'extended' ? ' · ' + sessionLabel('extended').toLowerCase() : '')
-      + (period !== wanted ? `  (${wanted} unavailable at ${interval})` : '')
-      + note
-      + (MISSING.length ? `  ·  dist/ predates: ${MISSING.join(', ')}` : '');
+    status.textContent =
+      `${app.req.symbol} · ${bars.length} bars · ${app.req.interval}/${app.req.period}` +
+      (sessionOf(app.req) === 'extended' ? ' · ' + sessionLabel('extended').toLowerCase() : '') +
+      (period !== wanted ? `  (${wanted} unavailable at ${interval})` : '') +
+      note +
+      (MISSING.length ? `  ·  dist/ predates: ${MISSING.join(', ')}` : '');
   } catch (e) {
     const fault = feedErrorState(e);
     // A superseded load has nothing to report: the newer one owns the readout.
@@ -574,7 +642,14 @@ async function load(opts) {
       // Not a failure to retry: the source has no such series. The card says
       // so and offers the one choice that will load, and nothing is relabelled.
       status.textContent = fault.message;
-      setChartState('unsupported', { ...app.req, message: fault.message, retry: () => { el('session').value = 'regular'; load(opts); } });
+      setChartState('unsupported', {
+        ...app.req,
+        message: fault.message,
+        retry: () => {
+          el('session').value = 'regular';
+          load(opts);
+        },
+      });
       return;
     }
     // The card on the stage names the request, gives the cause and holds the
@@ -614,13 +689,13 @@ let rangeRequest = 0;
 
 async function applyRange(id) {
   const { DEFAULT_RANGES, DateNavigator, rangeInterval, rangeWindow } = widgetTier;
-  const range = DEFAULT_RANGES.find(r => r.id === id);
+  const range = DEFAULT_RANGES.find((r) => r.id === id);
   const target = capturePaneTarget(app);
   if (!range || !target?.current()) return { status: 'cancelled' };
   const mine = ++rangeRequest;
   const now = Date.now() / 1000;
   const calendar = sessionCalendarFor(target.request.symbol);
-  const reach = now - rangeWindow(range, { end: now, zone: target.chart.timezone(), calendar }).from;
+  const reach = rangeReach(range, now, { zone: target.chart.timezone(), calendar }, rangeWindow);
   const { interval, period } = rangeLoad(range, reach, rangeInterval);
   paneRanges.delete(target.pane);
   const request = { ...target.request, interval, period };
@@ -628,9 +703,13 @@ async function applyRange(id) {
   // would rebuild the chart, and while a bar is forming it would come from
   // the wire, all of it, for a change of view. A load under way is about to
   // replace the chart the view would move on, so the range loads in its place.
-  const onScreen = target.request.interval === interval && target.request.period === period
-    && !(target.pane === 2 ? app.loading2 || app.loadFailed2 : app.loading || app.loadFailed)
-    && !app.replay && !app.replayPicking && !app.replayLoading;
+  const onScreen =
+    target.request.interval === interval &&
+    target.request.period === period &&
+    !(target.pane === 2 ? app.loading2 || app.loadFailed2 : app.loading || app.loadFailed) &&
+    !app.replay &&
+    !app.replayPicking &&
+    !app.replayLoading;
   if (!onScreen && target.pane === 2) {
     Object.assign(app.p2, request);
     await app.loadSecondary();
@@ -682,9 +761,12 @@ function initBottombar() {
   const overlays = createOverlayStack(layer, document);
   const tips = createTipController(layer, overlays.layer, document);
   const context = {
-    document, tips,
+    document,
+    tips,
     openOverlay: (node, options) => overlays.open(node, options),
-    status: (text) => { el('status').textContent = text; },
+    status: (text) => {
+      el('status').textContent = text;
+    },
   };
   app.bottombar = mountBottombar(context, strip, {
     target: () => {
@@ -694,15 +776,23 @@ function initBottombar() {
         // Read when used: a range loads through the page, which builds the
         // pane a new chart, and what the range did is read off that one. A
         // split closed meanwhile leaves none, and applyRange cancels then.
-        get chart() { return target.pane === 2 ? app.chart2 : app.chart; },
+        get chart() {
+          return target.pane === 2 ? app.chart2 : app.chart;
+        },
         interval: () => target.request.interval,
-        range: () => { const held = paneRanges.get(target.pane); return held && held.chart === target.chart ? held.id : null; },
+        range: () => {
+          const held = paneRanges.get(target.pane);
+          return held && held.chart === target.chart ? held.id : null;
+        },
         setRange: applyRange,
       };
     },
     onGoTo: (anchor) => openGoTo(anchor),
     // A zone picked on the main chart survives the next rebuild, the way one picked in the settings does.
-    onTimezone: () => { if (selectedPane(app) === 1) syncTimezoneFromChart(); autosave(); },
+    onTimezone: () => {
+      if (selectedPane(app) === 1) syncTimezoneFromChart();
+      autosave();
+    },
   });
   // The phone shell hides the bar and a wider window brings it back, and the
   // corner clock takes whichever side the bar leaves.
@@ -746,8 +836,12 @@ initMenus(app);
 // Wrapped, not passed: `load` now takes options, and handing it straight to
 // addEventListener would pass a MouseEvent as the options bag.
 el('load').addEventListener('click', () => load());
-el('fit').addEventListener('click', () => { if (app.chart && app.chart.navigationOptions?.().zoomEnabled !== false) app.chart.resetScale(); });
-el('symbol').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+el('fit').addEventListener('click', () => {
+  if (app.chart && app.chart.navigationOptions?.().zoomEnabled !== false) app.chart.resetScale();
+});
+el('symbol').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') load();
+});
 // Export the full chart (all layers composited) - native right-click "Save image"
 // only grabs the canvas under the pointer (the transparent crosshair overlay).
 el('save').addEventListener('click', () => {
@@ -802,7 +896,12 @@ initInspection(app);
 // Escape is the overlay stack's (ui.js): one layer per press, each closed
 // through its own close control, so chart settings still revert.
 initToolbar(app);
-app.onFocusPane = () => { renderToolbar(); renderIndicatorChips(); autosave(); app.bottombar?.refresh(); };
+app.onFocusPane = () => {
+  renderToolbar();
+  renderIndicatorChips();
+  autosave();
+  app.bottombar?.refresh();
+};
 // The rail mounts the properties bar for the selected drawing on the stage,
 // so a bar docked to it comes along into chart-only full screen.
 initRail(app, { mountPropertiesBar });
@@ -820,8 +919,14 @@ buildRail();
 fillIndicatorPicker();
 renderToolbar();
 // Keep legacy field events available to embedded examples and test harnesses.
-el('symbol').addEventListener('blur', () => { el('symbol').classList.remove('is-live'); renderToolbar(); });
+el('symbol').addEventListener('blur', () => {
+  el('symbol').classList.remove('is-live');
+  renderToolbar();
+});
 el('symbol').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === 'Escape') { el('symbol').classList.remove('is-live'); renderToolbar(); }
+  if (e.key === 'Enter' || e.key === 'Escape') {
+    el('symbol').classList.remove('is-live');
+    renderToolbar();
+  }
 });
 load();

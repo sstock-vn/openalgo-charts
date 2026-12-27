@@ -23,7 +23,7 @@
  * holds for a host that compiles as strictly as the library does (see the
  * notes at the end).
  *
- * Runs after `build` in `npm run verify`.
+ * Runs after `build` in `bun run verify`.
  */
 import { readFileSync, existsSync } from 'node:fs';
 import process from 'node:process';
@@ -69,11 +69,11 @@ for (const [file, ownForbidden] of Object.entries(TIERS)) {
     if (re.test(src)) {
       console.error(
         `check-dts: ${file} inlines "${decl}".\n` +
-        '  A tier must import shared types from the entry that owns them:\n' +
-        "    import type { IPrimitive } from '@sstock/charts';\n" +
-        "    import type { DrawingController } from '@sstock/charts/draw';\n" +
-        '  A relative import gets bundled in as a second declaration, and the\n' +
-        '  private members make it a different type to every consumer.',
+          '  A tier must import shared types from the entry that owns them:\n' +
+          "    import type { IPrimitive } from '@sstock/charts';\n" +
+          "    import type { DrawingController } from '@sstock/charts/draw';\n" +
+          '  A relative import gets bundled in as a second declaration, and the\n' +
+          '  private members make it a different type to every consumer.',
       );
       failed = true;
     }
@@ -83,20 +83,22 @@ for (const [file, ownForbidden] of Object.entries(TIERS)) {
 // A structurally compatible declaration can still hide a second error constructor.
 // Check the built entries too, because hosts catch refusals across these imports.
 try {
-  const [base, trade] = await Promise.all([
-    import('../dist/openalgo-charts.mjs'),
-    import('../dist/openalgo-charts.trade.mjs'),
-  ]);
+  const [base, trade] = await Promise.all([import('../dist/openalgo-charts.mjs'), import('../dist/openalgo-charts.trade.mjs')]);
   if (base.TradingCapabilityError !== trade.TradingCapabilityError) {
     console.error('check-dts: base and trade export different TradingCapabilityError constructors');
     failed = true;
   }
-  for (const [name, entry] of [['base', base], ['trade', trade]]) {
+  for (const [name, entry] of [
+    ['base', base],
+    ['trade', trade],
+  ]) {
     let refusal;
-    try { entry.assertTradingCapability({ place: false }, { operation: 'place' }); }
-    catch (error) { refusal = error; }
-    if (!(refusal instanceof base.TradingCapabilityError)
-      || !(refusal instanceof trade.TradingCapabilityError) || refusal.preflight !== true) {
+    try {
+      entry.assertTradingCapability({ place: false }, { operation: 'place' });
+    } catch (error) {
+      refusal = error;
+    }
+    if (!(refusal instanceof base.TradingCapabilityError) || !(refusal instanceof trade.TradingCapabilityError) || refusal.preflight !== true) {
       console.error(`check-dts: ${name} capability refusal does not match both public error constructors`);
       failed = true;
     }
@@ -124,11 +126,18 @@ const DIST_PATHS = {
   ...Object.fromEntries(Object.keys(TIERS).map((file) => [`@sstock/charts/${file.split('/')[1]}`, [file]])),
 };
 const hostOptions = {
-  strict: true, noUncheckedIndexedAccess: true, exactOptionalPropertyTypes: true,
-  noEmit: true, skipLibCheck: false, types: [],
-  target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+  strict: true,
+  noUncheckedIndexedAccess: true,
+  exactOptionalPropertyTypes: true,
+  noEmit: true,
+  skipLibCheck: false,
+  types: [],
+  target: ts.ScriptTarget.ES2020,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
   lib: ['lib.es2020.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
-  baseUrl: process.cwd(), paths: DIST_PATHS,
+  baseUrl: process.cwd(),
+  paths: DIST_PATHS,
 };
 const program = ts.createProgram([HOST, ...Object.values(DIST_PATHS).flat()], hostOptions);
 const draw = ts.resolveModuleName('@sstock/charts/draw', HOST, hostOptions, ts.sys).resolvedModule;
@@ -138,11 +147,18 @@ if (!draw?.resolvedFileName.replace(/\\/g, '/').endsWith('/dist/draw/index.d.ts'
 }
 const typeErrors = ts.getPreEmitDiagnostics(program).filter((d) => d.category === ts.DiagnosticCategory.Error);
 if (typeErrors.length > 0) {
-  console.error(`check-dts: ${HOST} does not compile against the built declarations:\n` + ts.formatDiagnostics(typeErrors, {
-    getCanonicalFileName: (name) => name, getCurrentDirectory: () => process.cwd(), getNewLine: () => '\n',
-  }));
+  console.error(
+    `check-dts: ${HOST} does not compile against the built declarations:\n` +
+      ts.formatDiagnostics(typeErrors, {
+        getCanonicalFileName: (name) => name,
+        getCurrentDirectory: () => process.cwd(),
+        getNewLine: () => '\n',
+      }),
+  );
   failed = true;
 }
 
 if (failed) process.exit(1);
-console.log(`check-dts: ${Object.keys(TIERS).length} tier declarations, shared capability identity and the typed event map clean under both strict flags`);
+console.log(
+  `check-dts: ${Object.keys(TIERS).length} tier declarations, shared capability identity and the typed event map clean under both strict flags`,
+);

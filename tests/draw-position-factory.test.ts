@@ -8,7 +8,8 @@ import type { DrawingPoint, ExpandContext, ScreenPoint } from '../src/draw/types
 
 /** A pane where 1 px is 1 price unit up the screen and 1 second along it. */
 const ctx = (tickSize?: number): ExpandContext => ({
-  barSeconds: 60, visibleBars: 100,
+  barSeconds: 60,
+  visibleBars: 100,
   toPixel: (p: DrawingPoint): ScreenPoint => ({ x: p.time, y: 1000 - p.price }),
   fromPixel: (at: ScreenPoint): DrawingPoint => ({ time: at.x, price: 1000 - at.y }),
   ...(tickSize === undefined ? {} : { tickSize }),
@@ -19,7 +20,11 @@ describe('createPositionTool', () => {
   it('defaults = today', () => {
     const made = createPositionTool('long-position', 'Long Position', true);
     expect(made.expand!(entry, ctx())).toEqual(LONG_POSITION.expand!(entry, ctx()));
-    expect(made.expand!(entry, ctx())).toEqual([{ time: 100, price: 500 }, { time: 250, price: 628 }, { time: 250, price: 436 }]);
+    expect(made.expand!(entry, ctx())).toEqual([
+      { time: 100, price: 500 },
+      { time: 250, price: 628 },
+      { time: 250, price: 436 },
+    ]);
   });
 
   it('ratio 1 gives equal distances', () => {

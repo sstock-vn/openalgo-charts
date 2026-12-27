@@ -48,14 +48,24 @@ export class ReplayShade implements IPrimitive {
     };
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
 
-  public zOrder(): ZOrder { return this._opts.zOrder; }
+  public zOrder(): ZOrder {
+    return this._opts.zOrder;
+  }
   /** Takes no part in autoscale: it covers bars, it is not one. */
-  public autoscaleInfo(): null { return null; }
+  public autoscaleInfo(): null {
+    return null;
+  }
   /** Never hit, so the click that picks a bar reaches the chart. */
-  public hitTest(): null { return null; }
+  public hitTest(): null {
+    return null;
+  }
 
   /** Moving or clearing the cut repaints at once: a host sets it on a click, not only on a pointer move. */
   public setOptions(patch: Partial<ReplayShadeOptions>): void {

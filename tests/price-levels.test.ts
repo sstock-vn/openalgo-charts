@@ -10,9 +10,15 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  PriceLevels, computePriceLevels, lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel,
+  PriceLevels,
+  computePriceLevels,
+  lastPriceLevelFromSeriesStyle,
+  seriesStyleForLastPriceLevel,
   PRICE_LEVEL_KINDS,
-  type PriceLevelKind, type PriceLevelStyle, type PriceLevelsOptions, type MarketPhase,
+  type PriceLevelKind,
+  type PriceLevelStyle,
+  type PriceLevelsOptions,
+  type MarketPhase,
 } from '../src/primitives/price-levels';
 import { Chart } from '../src/core/chart';
 import { darkTheme } from '../src/theme';
@@ -97,9 +103,7 @@ describe('previous session close', () => {
   it('treats each bar of a daily series as its own session', () => {
     // No readable intraday break, so the calendar fallback decides: the only
     // answer available for daily bars, and the right one.
-    const daily = Array.from({ length: 5 }, (_, i) => (
-      { time: MON + i * DAY, open: 10 + i, high: 12 + i, low: 9 + i, close: 11 + i }
-    ));
+    const daily = Array.from({ length: 5 }, (_, i) => ({ time: MON + i * DAY, open: 10 + i, high: 12 + i, low: 9 + i, close: 11 + i }));
     const v = computePriceLevels({ bars: daily, anchorTime: daily[3].time });
     expect(v.previousClose).toBe(13);
     expect(v.sessionHigh).toBe(15);
@@ -172,9 +176,13 @@ describe('extended hours', () => {
   /** A session with three pre-market bars before it and two post after. */
   function extendedDay(dayOffset: number, b: number): Bar[] {
     const midnight = MON + dayOffset * DAY;
-    const flat = (time: number, open: number, close: number): Bar => (
-      { time, open, high: Math.max(open, close) + 0.5, low: Math.min(open, close) - 0.5, close }
-    );
+    const flat = (time: number, open: number, close: number): Bar => ({
+      time,
+      open,
+      high: Math.max(open, close) + 0.5,
+      low: Math.min(open, close) - 0.5,
+      close,
+    });
     return [
       flat(midnight + 13 * HOUR, b - 5, b - 4),
       flat(midnight + 13.5 * HOUR, b - 4, b - 3),
@@ -373,9 +381,7 @@ describe('PriceLevels primitive', () => {
     // dashed lines within a few points of the last price. A level nobody asked
     // for is clutter, so they are opt-in. The core already draws the last price
     // from the series style, and the rest need data a host has to supply.
-    for (const kind of [
-      'sessionHigh', 'sessionLow', 'lastPrice', 'preMarketOpen', 'postMarketClose', 'bid', 'ask',
-    ] as const) {
+    for (const kind of ['sessionHigh', 'sessionLow', 'lastPrice', 'preMarketOpen', 'postMarketClose', 'bid', 'ask'] as const) {
       expect(levels.level(kind).line).toBe(false);
       expect(levels.level(kind).label).toBe(false);
     }
@@ -395,8 +401,7 @@ describe('last price, shared with the series style', () => {
   });
 
   it('writes a level group back to the series flags', () => {
-    expect(seriesStyleForLastPriceLevel({ line: false, label: true }))
-      .toEqual({ priceLineVisible: false, lastValueVisible: true });
+    expect(seriesStyleForLastPriceLevel({ line: false, label: true })).toEqual({ priceLineVisible: false, lastValueVisible: true });
     // Round trip: what the series says is what the group says.
     const style = { priceLineVisible: false, lastValueVisible: true };
     expect(seriesStyleForLastPriceLevel(lastPriceLevelFromSeriesStyle(style))).toEqual(style);
@@ -426,7 +431,13 @@ function makeChart(): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   return chart;

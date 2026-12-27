@@ -47,6 +47,13 @@ show();
 return chart;`;
 
 export default function TableSizingDemo() {
-  return <div id="table-sizing-demo"><RunnableExample height={330} code={code}
-    caption="Compare automatic columns with fixed widths. The large requested font is limited by the row height; neighboring readings remain separate in both modes." /></div>;
+  return (
+    <div id="table-sizing-demo">
+      <RunnableExample
+        height={330}
+        code={code}
+        caption="Compare automatic columns with fixed widths. The large requested font is limited by the row height; neighboring readings remain separate in both modes."
+      />
+    </div>
+  );
 }
