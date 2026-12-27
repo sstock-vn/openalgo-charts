@@ -1,0 +1,29 @@
+{
+  "tabWidth": 2,
+  "printWidth": 150,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "dist-baseline/**",
+    "website/public/**",
+    "tests/fixtures/**",
+    "scripts/fixtures/**",
+    "docs/**",
+    "assets/**",
+    ".agents/**",
+    ".claude/**",
+    ".github/**",
+    "**/*.json",
+    "**/*.md",
+    "**/*.mdx",
+    "**/*.html",
+    "**/*.css",
+    "**/*.py"
+  ]
+}

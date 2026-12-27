@@ -33,12 +33,18 @@ For library or reference-demo code, run the complete local gate:
 npm run verify
 ```
 
-This runs lint, TypeScript, the import-cycle and unused-export gates, unit tests, the
+This runs the format check, lint, TypeScript, the import-cycle and unused-export gates, unit tests, the
 library build, demo tests, declaration checks, the compatibility gate, bundle budgets
 and tree-shaking checks. Run a focused test while developing, for example
 `npx vitest run tests/navigation-settings.test.ts`.
 
-TypeScript runs twice, and `npm run typecheck` runs both. `tsconfig.json` compiles
+The type check and the formatter are Bun's own (`bun check`, `bun fmt`), so Bun 1.5.0 has to
+be installed beside Node.js. `bun run format` writes the TypeScript and JavaScript files as
+`.oxfmtrc.json` says, and `format:check` fails on one that differs. Run
+`git config blame.ignoreRevsFile .git-blame-ignore-revs` once, so `git blame` skips the
+commit that first formatted them.
+
+The type check runs twice, and `bun run typecheck` runs both. `tsconfig.json` compiles
 `src`, the code that ships, with `strict` and two more flags:
 `noUncheckedIndexedAccess` (an index read may be `undefined`) and
 `exactOptionalPropertyTypes` (an optional property that is absent is not one set to

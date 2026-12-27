@@ -39,7 +39,7 @@ interface OverlayEntry {
   restore: HTMLElement | null;
   closed: boolean;
   suspended: number;
-  suspension?: { hidden: boolean; scrimHidden: boolean; focus: HTMLElement | null } | undefined;
+  suspension?: { hidden: HTMLElement['hidden']; scrimHidden: HTMLElement['hidden']; focus: HTMLElement | null } | undefined;
 }
 
 export interface OverlayStack {
