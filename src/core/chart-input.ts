@@ -16,6 +16,7 @@
  * published declarations.
  */
 import { InvalidationLevel } from './invalidate-mask';
+import { axisDoubleClick } from './chart-dblclick';
 import type {
   DoubleClickEvent, CrosshairMoveEvent, PointerSample, PointerInfo, ChartDragEvent, ChartDragEndEvent,
   ContextMenuTarget, ContextMenuEvent, ChartNavigationOptions,
@@ -177,6 +178,9 @@ export interface InputHost {
   _updateAccessibleSummary: Chart['_updateAccessibleSummary'];
   priceAxisLayout: Chart['priceAxisLayout'];
   resetScale: Chart['resetScale'];
+  setPriceAxisAutoFit: Chart['setPriceAxisAutoFit'];
+  _fitDefaultView: Chart['_fitDefaultView'];
+  _hasFitContent: Chart['_hasFitContent'];
   fitContent: Chart['fitContent'];
   downloadScreenshot: Chart['downloadScreenshot'];
   setGridOptions: Chart['setGridOptions'];
@@ -1166,8 +1170,11 @@ export class ChartInput {
     // the view back to its default mid-placement. A listener that took the
     // press for itself has said so on the event.
     if (this._placementMode || ev.handled) return;
-    if (this._host._doubleClick === 'reset' && this._host._navigation.zoomEnabled !== false) this._host.resetScale();
-    else if (this._host._doubleClick === 'maximize') this._host.maximizePane(p.pane);
+    const option = this._host._doubleClick;
+    const plot = typeof option === 'string' ? option : option.plot ?? 'reset';
+    if (typeof option !== 'string' && option.axes === 'axis' && axisDoubleClick(this._host, p, this._axisAt(p.pane, p.x))) return;
+    if (plot === 'reset' && this._host._navigation.zoomEnabled !== false) this._host.resetScale();
+    else if (plot === 'maximize') this._host.maximizePane(p.pane);
   }
 
   // ── multi-touch pinch (zoom + two-finger pan) ─────────────────────────────

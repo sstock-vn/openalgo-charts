@@ -73,7 +73,7 @@ import { dataVariantLabel } from './data-status';
 import { installKeys, keyScopes, trackPointer, type KeysHost } from './widget-keys';
 import {
   ShellBus, applySavedLayout, flushOnPageHide, openStorage, readSaved, restoreWhenLoaded, restoreWidgetState, saveNow, scheduleSave,
-  savesOnLeave, scopeDrawings, stripView as stripSavedView, type PersistHost,
+  savesOnLeave, scopeDrawings, stripView as stripSavedView, type PersistHost, type WidgetStartOptions,
 } from './widget-persist';
 // The bar, the ranges, the session calendar and the shading live in bottombar-shell.ts.
 import { attachBottombar, BOTTOMBAR_OPTION_KEYS, type BottombarHost, type ShellBottombar, type WidgetBottombarOptions } from './bottombar-shell';
@@ -110,11 +110,9 @@ export type WidgetWatchlistOptions = Omit<WatchlistPanelOptions, 'onSelect' | 'n
 /** The news source for the docked reader, which follows the chart's instrument. */
 export type WidgetNewsOptions = NewsPanelOptions;
 
-export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions {
+export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottombarOptions, WidgetDialogOptions, WidgetKeyOptions, WidgetStartOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
-  /** Unclaimed letters and digits open symbol and interval entry on the focused chart. Default true. */
-  typingNavigation?: boolean;
   /**
    * The `?` panel lets the user change the widget's and the chart's chords,
    * kept in `storage` when `persist` is on. False lists them only and applies
@@ -411,10 +409,10 @@ export interface Widget {
 /** The options the shell consumes; the rest of `WidgetOptions` is the chart's. */
 const WIDGET_ONLY_KEYS: ReadonlyArray<keyof WidgetOptions> = [
   'feed', 'symbol', 'exchange', 'interval', 'variant', 'intervals', 'chartType', 'theme', 'rail', 'topbar', 'fullscreen', 'statusline',
-  'mobile', 'loading', 'persist', 'storage', 'timeframePreferences', 'canSelectInterval', 'drawingScope', 'drawingStore', 'locale', 'translate', 'indicators', 'symbolSearch', 'lookbackBars', 'now', 'onOrder', 'styleNonce',
+  'mobile', 'loading', 'persist', 'defaultInterval', 'storage', 'timeframePreferences', 'canSelectInterval', 'drawingScope', 'drawingStore', 'locale', 'translate', 'indicators', 'symbolSearch', 'lookbackBars', 'now', 'onOrder', 'styleNonce',
   'tradingCapabilities', 'tradingMode', 'tradingLocked', 'contextMenuItems', 'account',
   'eventDetails', 'captureRows',
-  'panels', 'typingNavigation', 'keyboardRoute', 'watchlist', 'news', 'drawingTemplates', 'drawingToolbar',
+  'panels', 'typingNavigation', 'typedInterval', 'typingSymbolKeys', 'keyboardRoute', 'watchlist', 'news', 'drawingTemplates', 'drawingToolbar',
   'shortcutsEditor',
   'workspaces', 'layouts',
   // The bottom bar's options are the widget's, not the chart's.
@@ -516,9 +514,8 @@ function initialInterval(options: WidgetOptions, saved: { interval: string } | n
   // A code nothing recognises is an error at the call site (the engine's
   // own rule: a chart showing the wrong timeframe is a wrong trade), and a
   // unknown non-calendar saved code still falls back to the default.
-  if (options.interval !== undefined) resolveInterval(options.interval);
-  for (const code of options.intervals ?? []) resolveInterval(code);
-  const savedInterval = saved !== null && isKnownInterval(saved.interval) ? saved.interval : '1d';
+  for (const code of [options.interval, options.defaultInterval, ...options.intervals ?? []]) if (code !== undefined) resolveInterval(code);
+  const savedInterval = saved !== null && isKnownInterval(saved.interval) ? saved.interval : options.defaultInterval ?? '1d';
   return options.interval ?? savedInterval;
 }
 
@@ -966,8 +963,8 @@ class WidgetImpl implements Widget {
       this._quickEntry = mountQuickEntry(this.context, {
         enabled: () => !this._destroyed && this._doc.activeElement !== null
           && this._chartEl.contains(this._doc.activeElement) && this.draw.selection().length === 0,
-        onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange),
-        onInterval: code => this.setInterval(code), search: this.context.symbolSearch, dialog: options.symbolSearchDialog,
+        onSymbol: (symbol, exchange) => this.setSymbol(symbol, exchange), onInterval: code => this.setInterval(code), search: this.context.symbolSearch,
+        dialog: options.symbolSearchDialog, intervals: () => this._intervals, canSelect: canSelectInterval, match: options.typedInterval, symbolKeys: options.typingSymbolKeys,
       });
     }
     trackPointer.call(this as unknown as KeysHost);

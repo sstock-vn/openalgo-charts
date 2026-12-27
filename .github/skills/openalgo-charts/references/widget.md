@@ -705,10 +705,20 @@ view and width; old records stay valid. No saved-state version bump is needed.
   closer. `mountSymbolPicker`'s `container` option is what lists the results inline.
   `symbolSearchDialog: true` on the widget (or `dialog: true` on `mountQuickEntry`)
   makes a letter typed on the chart open it instead of the small entry box.
+  The `initial` text is selected so the first key replaces it; `selectInitial: false`
+  puts the caret after it instead, which is what the typed-letter path uses.
 - `mountQuickEntry` uses `QuickEntryOptions` and returns `QuickEntryHandle`. The
   host's enabled() decides chart ownership. `typingNavigation: false` opts a widget
   out. Existing shortcuts, overlays, drawing placement, editors, modifiers and IME
   retain precedence. Bare numeric input means minutes; invalid intervals stay open.
+  `typedInterval: 'listed'` on the widget (`match: 'listed'` with `intervals` and
+  `canSelect` on `mountQuickEntry`) commits the offered code that bars the same way
+  (`1d` is `D`, `60` is `1h`) instead of the parser's code. `typingSymbolKeys`
+  (`symbolKeys`) lists digits that open symbol entry instead of interval entry.
+- `WidgetStartOptions.defaultInterval` (on `WidgetOptions`) is the interval a first
+  visit opens with: a saved interval wins over it, and `interval` wins over both.
+  A host that passed `interval` only to seed a first visit should pass this instead,
+  or every reload resets the user's interval.
 - `createColorPicker` uses `ColorPickerOptions`, returns `ColorPickerHandle`, and
   preserves existing alpha. Pass openOverlay from the context inside a dialog.
   `FormOptions.openOverlay` threads the same opener through generated forms;

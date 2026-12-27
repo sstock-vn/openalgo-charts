@@ -6,6 +6,36 @@ All notable changes to OpenAlgo Charts.
 
 ### Added
 
+- **The measure label can be the host's.** Its lines were built in English on
+  the canvas, out of reach of the widget's translator. `createMeasureTool({
+  labels })` returns the tool with a host label over the measured facts
+  (change, percent, bars, seconds, volume); registered as `measure` it
+  replaces the default. `MEASURE` is unchanged.
+- **A double-click on an axis can reset that axis alone.** `doubleClick` also
+  takes `{ plot, axes }`: `plot` is the action on a plot, and `axes: 'axis'`
+  turns a price axis back to auto-fit, or the time axis back to the default
+  view, without touching the rest. A plain action string keeps its meaning.
+- **A first-visit interval that does not outrank the saved one.** `interval`
+  always wins over the saved interval, so a host passing it to seed a first
+  visit reset the user's choice on every reload. `defaultInterval` opens a
+  first visit only; a saved interval wins over it and `interval` over both.
+- **A first load can fill the view.** A sparse listing opened with the handful
+  of bars its first window held, and older history loaded only on a gesture.
+  `DataLoadingOptions.minLoadBars` pages older history before the first
+  snapshot until it holds that many bars, the provider has no more, `maxBars`
+  or `maxEmptyPages` empty pages in a row. Unset loads one window, as before.
+- **Typed intervals commit a code the host offers.** Typing `1d` or `60` on the
+  chart committed `1d` or `60m`, codes a host listing `D` and `1h` may not
+  serve. `typedInterval: 'listed'` commits the listed code that bars the same
+  way, then an unlisted one `canSelectInterval` accepts, else keeps the box
+  open with its message. `typingSymbolKeys` sends chosen digits to symbol
+  entry. Both default to the existing behaviour.
+- **One bad bar no longer fails the history.** A provider that sent a single
+  bar with its high under the body made the whole load fail with `History
+  contains an invalid candle`. `DataLoadingOptions.invalidBars` chooses
+  `'reject'` (default, as before), `'repair'` (widen high and low to the body,
+  drop a negative volume, remove only non-finite bars) or `'drop'`; live bars
+  follow it, and `onInvalidBars` reports the counts once per batch.
 - **The study fold row can be left out or worded by the host.** The row that
   counts the studies and folds their legends is painted on the canvas, so a
   host translating its chrome could not reach its `Indicators N` text, and a
@@ -110,6 +140,13 @@ All notable changes to OpenAlgo Charts.
   and only the price source or a series of bars keeps a last-price line
   then (a study's line or histogram is a value like any other). Default
   `'latest'`, unchanged. Base engine about +0.2 kB Brotli, chart-only import +245 B.
+
+### Fixed
+
+- **A search opened by typing on the chart keeps the first letter.** The dialog
+  selected the letter it opened with, so the second key replaced it and `hpg`
+  searched for `pg`. `SymbolSearchDialogOptions.selectInitial: false` puts the
+  caret after the initial text; quick entry uses it. Default true, as before.
 
 ## 2.7.5
 

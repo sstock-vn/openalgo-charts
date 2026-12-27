@@ -292,7 +292,10 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 // out or word the canvas-painted fold row, which a plain chart with studies
 // draws. The build measures 90393 bytes, 50 more than 2.7.5; retain the
 // exact ceiling.
-const LIMIT_BYTES = 90661;
+// invalidBars and minLoadBars in the data controller and the axis-scoped
+// double-click are reached from a plain chart. The build measures 90735
+// bytes, 74 over the previous ceiling; retain the exact ceiling.
+const LIMIT_BYTES = 90735;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.

@@ -66,7 +66,39 @@ const MEASURE_SETTINGS: SettingsSchema = composeSettings([
   LINE_WIDTH_FIELD, LINE_STYLE_FIELD, OPACITY_FIELD, SHOW_LABELS_FIELD, FONT_FIELDS,
 ]);
 
-export const MEASURE: DrawingTool = {
+/** What a measure box reports, for a host that writes its own label. */
+export interface MeasureFacts {
+  /** Price change from the first anchor to the second. */
+  readonly change: number;
+  /** That change in percent of the first anchor's price; 0 when it is 0. */
+  readonly percent: number;
+  /** Bars spanned, counted on the gapless axis. */
+  readonly bars: number;
+  /** Calendar seconds spanned. */
+  readonly seconds: number;
+  /** Volume traded over the span, when the pane has bars with volume. */
+  readonly volume?: number;
+}
+
+export interface MeasureToolOptions {
+  /**
+   * The label's lines. `format` formats a price as the pane's axis does.
+   * Default: change and percent, then bars and span, then volume.
+   */
+  labels?: (facts: MeasureFacts, format: (price: number) => string) => readonly string[];
+}
+
+function defaultMeasureLabels(f: MeasureFacts, format: (price: number) => string): string[] {
+  const sign = f.change >= 0 ? '+' : '';
+  const lines = [`${sign}${format(f.change)} (${sign}${f.percent.toFixed(2)}%)`, `${grouped(f.bars)} bars, ${humanSpan(f.seconds)}`];
+  if (f.volume !== undefined) lines.push(`Vol ${compactNumber(f.volume)}`);
+  return lines;
+}
+
+/** The measure tool, with the host's label when it gives one. Register it under `measure` to replace the default. */
+export function createMeasureTool(options: MeasureToolOptions = {}): DrawingTool {
+  const labels = options.labels ?? defaultMeasureLabels;
+  return {
   id: 'measure', name: 'Measure', points: 2,
   defaultStyle: { fill: true, showLabels: true, fillOpacity: 0.14 },
   settings: MEASURE_SETTINGS,
@@ -111,11 +143,7 @@ export const MEASURE: DrawingTool = {
     const i0 = c.rc.dataLayer.timeToIndexFloat(p[0].time);
     const i1 = c.rc.dataLayer.timeToIndexFloat(p[1].time);
     const bars = Math.abs(Math.round(i1 - i0));
-    const sign = up ? '+' : '';
-    const lines = [
-      `${sign}${c.formatPrice(chg)} (${sign}${pct.toFixed(2)}%)`,
-      `${grouped(bars)} bars, ${humanSpan(p[1].time - p[0].time)}`,
-    ];
+    let volume: number | undefined;
     // Volume over the span, when the pane can hand us the bars.
     const src = c.rc.bars?.();
     if (src !== undefined && src.length > 0) {
@@ -129,12 +157,16 @@ export const MEASURE: DrawingTool = {
         if (b.time > hi) break;
         if (b.volume !== undefined) { vol += b.volume; seen = true; }
       }
-      if (seen) lines.push(`Vol ${compactNumber(vol)}`);
+      if (seen) volume = vol;
     }
-    chip(c, lines, midX, Math.max(y0, y1) + 6 * d, tint, { align: 'center', place: 'below' });
+    const facts: MeasureFacts = { change: chg, percent: pct, bars, seconds: Math.abs(p[1].time - p[0].time), ...(volume === undefined ? {} : { volume }) };
+    chip(c, [...labels(facts, c.formatPrice)], midX, Math.max(y0, y1) + 6 * d, tint, { align: 'center', place: 'below' });
   },
   distance: (x, y, h) => distToRect(x, y, h.pts[0], h.pts[1], true),
 } satisfies AnchoredTool<2>;
+}
+
+export const MEASURE: DrawingTool = createMeasureTool();
 
 /** Reward per unit of risk for a default box and a derived stop. */
 const POSITION_RR = 2;

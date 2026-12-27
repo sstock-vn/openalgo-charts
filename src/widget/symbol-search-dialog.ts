@@ -7,8 +7,14 @@ import { mountSymbolPicker, type SymbolPickerHandle, type SymbolSearch } from '.
 export interface SymbolSearchDialogOptions {
   search: SymbolSearch;
   onSelect(symbol: string, exchange?: string): void;
-  /** What the field opens with, selected so the first key replaces it. Default empty. */
+  /** What the field opens with, selected so the first key replaces it (see `selectInitial`). Default empty. */
   initial?: string;
+  /**
+   * Select `initial`, so the first key replaces it. False puts the caret after
+   * it instead, for a search opened by a key typed on the chart, whose next
+   * keys continue that one. Default true.
+   */
+  selectInitial?: boolean;
   /** Default "Symbol search"; a compare or add-symbol dialog names its own purpose. */
   title?: string;
   /** As the picker's: answers that arrive for another chart context are dropped. */
@@ -56,7 +62,8 @@ export function openSymbolSearchDialog(ctx: WidgetContext, options: SymbolSearch
   });
   x.addEventListener('click', close);
   picker.open();
-  input.select();
+  if (options.selectInitial === false) input.setSelectionRange(input.value.length, input.value.length);
+  else input.select();
   return close;
 }
 
