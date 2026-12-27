@@ -1,8 +1,13 @@
 <div align="center">
 
-# OpenAlgo Charts
+# SStock Charts
 
 **A JavaScript and TypeScript library for financial charts.**
+
+> **SStock Charts (`@sstock/charts`) is a fork of [OpenAlgo Charts](https://github.com/marketcalls/openalgo-charts),**
+> maintained by SStock under the same Apache-2.0 licence (see `LICENSE` and `NOTICE`). It is not affiliated with
+> or endorsed by the OpenAlgo project. Import paths and the global stay `openalgo-charts` / `OpenAlgoCharts` for
+> now, so the guides below still apply; the npm badges and hosted documentation links describe the upstream package.
 
 Show market prices, add indicators and drawings, set alerts, and replay historical
 data in your web app. Use your own data and interface, or add the optional widget

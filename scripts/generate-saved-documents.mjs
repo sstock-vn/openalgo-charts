@@ -9,7 +9,7 @@
  *
  * A host keeps what the chart hands it: a chart state with its studies, a
  * drawings document, the widget's persisted layout, a workspace and an alert
- * list. Each earlier release in BASELINES (scripts/compat-packages.mjs) writes
+ * list. Each earlier release in DOCUMENT_RELEASES (scripts/compat-packages.mjs) writes
  * those five, through its own public API, in Chromium, from the packed
  * release as published. scripts/fixtures/saved-documents.html builds a chart
  * the way a host does on a seeded random walk in NSE sessions and saves it,
@@ -31,7 +31,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { chromium } from '@playwright/test';
-import { BASELINES, packedRelease } from './compat-packages.mjs';
+import { DOCUMENT_RELEASES as BASELINES, packedRelease } from './compat-packages.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'tests', 'fixtures', 'saved-documents');
