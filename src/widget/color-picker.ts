@@ -91,19 +91,20 @@ export interface ColorPickerLook {
 
 /**
  * The look set for a widget's pickers, kept beside its context so a custom
- * context, which carries no such field, needs nothing new.
+ * context, which carries no such field, needs nothing new. By chart, which a
+ * context derived for one surface shares with the shell's.
  */
 const looks = new WeakMap<object, ColorPickerLook>();
 
 /** Give every picker the widget at `ctx` opens the look `look` (`WidgetOptions.colorPicker`). */
-export function setColorPickerLook(ctx: object, look: ColorPickerLook | undefined): void {
-  if (look === undefined) looks.delete(ctx);
-  else looks.set(ctx, look);
+export function setColorPickerLook(ctx: { readonly chart: object }, look: ColorPickerLook | undefined): void {
+  if (look === undefined) looks.delete(ctx.chart);
+  else looks.set(ctx.chart, look);
 }
 
 /** The look for pickers opened from `ctx`: empty when the widget set none. */
-export function colorPickerLook(ctx: object): ColorPickerLook {
-  return looks.get(ctx) ?? {};
+export function colorPickerLook(ctx: { readonly chart: object }): ColorPickerLook {
+  return looks.get(ctx.chart) ?? {};
 }
 
 export interface ColorPickerOptions extends WidgetTranslationOptions, ColorPickerLook {

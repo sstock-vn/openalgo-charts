@@ -28,12 +28,11 @@ export interface WidgetDialogOptions {
 export function surfaceContext(ctx: WidgetContext, listed: readonly WidgetSurfaceName[] | undefined, surface: WidgetSurfaceName): WidgetContext {
   if (listed?.includes(surface) !== true) return ctx;
   let first = true;
-  return {
-    ...ctx,
-    openOverlay: (el, opts) => {
-      const own = first && opts?.dismissOnOutside === undefined ? { ...opts, dismissOnOutside: true } : opts;
-      first = false;
-      return ctx.openOverlay(el, own);
-    },
+  const openOverlay: WidgetContext['openOverlay'] = (el, opts) => {
+    const own = first && opts?.dismissOnOutside === undefined ? { ...opts, dismissOnOutside: true } : opts;
+    first = false;
+    return ctx.openOverlay(el, own);
   };
+  // Derived, not copied: the shell's theme fields are getters, which a spread leaves behind.
+  return Object.create(ctx, { openOverlay: { value: openOverlay } }) as WidgetContext;
 }

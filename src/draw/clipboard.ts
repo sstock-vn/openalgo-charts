@@ -38,7 +38,7 @@ import { drawingsDocumentVersion } from './intervals';
 import { cloneIntervals, readIntervalVisibility } from './interval-units';
 import {
   isNum, isRecord, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
-  LINE_STYLES, PRICE_TAGS, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
+  isStyleWord, STYLE_COLORS, STYLE_ENUM_KEYS, STYLE_FLAGS, STYLE_NUMBERS,
 } from './drawing-fields';
 
 /**
@@ -249,17 +249,15 @@ function sanitizeStyle(value: unknown): DrawingStyle | null {
     if (isUnsafeKey(key)) continue;
     if (++n > MAX_KEYS) return null;
     if ((LEGACY_TEXT_KEYS as readonly string[]).includes(key)) continue;
-    if (oneOf(key, STYLE_STRINGS)) {
-      // Both are colours, checked as the migration checks them (see `isColor`).
+    if (oneOf(key, STYLE_COLORS)) {
+      // Checked as the migration checks them (see `isColor`).
       if (isShortString(v) && isColor(v)) out[key] = v;
     } else if (oneOf(key, STYLE_NUMBERS)) {
       if (isNum(v)) out[key] = v;
     } else if (oneOf(key, STYLE_FLAGS)) {
       if (typeof v === 'boolean') out[key] = v;
-    } else if (key === 'lineStyle') {
-      if (oneOf(v, LINE_STYLES)) out[key] = v;
-    } else if (key === 'priceTag') {
-      if (oneOf(v, PRICE_TAGS)) out[key] = v;
+    } else if (STYLE_ENUM_KEYS.includes(key)) {
+      if (isStyleWord(key, v)) out[key] = v;
     } else if (key === 'levels') {
       const levels = sanitizeLevels(v);
       if (levels !== null) out[key] = levels;

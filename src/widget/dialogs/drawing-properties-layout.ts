@@ -55,29 +55,29 @@ export interface DrawingPropertiesTab {
   icon?: string;
 }
 
-
+/** Both by chart, which a context derived for one surface shares with the shell's. */
 const layouts = new WeakMap<object, DrawingPropertiesLayout>();
 const lastTab = new WeakMap<object, string>();
 
 /** Set the dialog layout for the widget at `ctx` (`WidgetOptions.drawingProperties`). */
-export function setDrawingPropertiesLayout(ctx: object, layout: DrawingPropertiesLayout | undefined): void {
-  if (layout === undefined) layouts.delete(ctx);
-  else layouts.set(ctx, layout);
+export function setDrawingPropertiesLayout(ctx: { readonly chart: object }, layout: DrawingPropertiesLayout | undefined): void {
+  if (layout === undefined) layouts.delete(ctx.chart);
+  else layouts.set(ctx.chart, layout);
 }
 
 /** The dialog layout for `ctx`: empty when the widget set none. */
-export function drawingPropertiesLayout(ctx: object): DrawingPropertiesLayout {
-  return layouts.get(ctx) ?? {};
+export function drawingPropertiesLayout(ctx: { readonly chart: object }): DrawingPropertiesLayout {
+  return layouts.get(ctx.chart) ?? {};
 }
 
 /** The tab the dialog opens on: the one asked for, else the last shown under `rememberTab`, else Style. */
-export function openingTab(ctx: object, asked: string | undefined): string {
-  return asked ?? (drawingPropertiesLayout(ctx).rememberTab === true ? lastTab.get(ctx) : undefined) ?? 'style';
+export function openingTab(ctx: { readonly chart: object }, asked: string | undefined): string {
+  return asked ?? (drawingPropertiesLayout(ctx).rememberTab === true ? lastTab.get(ctx.chart) : undefined) ?? 'style';
 }
 
 /** Note the tab shown, for the next dialog under `rememberTab`. */
-export function rememberTab(ctx: object, tab: string): void {
-  lastTab.set(ctx, tab);
+export function rememberTab(ctx: { readonly chart: object }, tab: string): void {
+  lastTab.set(ctx.chart, tab);
 }
 
 /** Where a centred dialog's top left goes inside `root`. */
