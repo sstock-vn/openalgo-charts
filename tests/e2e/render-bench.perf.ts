@@ -44,7 +44,7 @@ import {
  * every bar.
  *
  * The budgets live in scripts/render-bench-budgets.mjs; docs/performance-notes.md
- * records where they came from. The bench runs alone (`npm run bench:render`,
+ * records where they came from. The bench runs alone (`bun run bench:render`,
  * or the `render-bench` project with OAC_RENDER_BENCH=1): timing frames beside
  * the rest of the suite would measure the suite.
  */
@@ -163,7 +163,7 @@ const round = (ms: number): number => Math.round(ms * 100) / 100;
 
 /**
  * The build the page loads, a folder at the package root: `dist` normally, and
- * `dist-baseline` (scripts/build-baseline.mjs) when `npm run bench:release`
+ * `dist-baseline` (scripts/build-baseline.mjs) when `bun run bench:release`
  * measures the previous release on the same machine for the release's
  * benchmark entry. Held to a bare folder name, since it becomes a URL path.
  */

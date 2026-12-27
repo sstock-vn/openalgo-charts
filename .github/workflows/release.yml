@@ -35,25 +35,24 @@ jobs:
         with:
           node-version: 20
           registry-url: https://registry.npmjs.org
-          cache: npm
-
-      # `bun check` and `bun fmt`, which verify runs, ship with Bun itself.
+      # Bun installs, runs the scripts, checks types and formats. The tools the scripts start run on Node.js.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          bun-version: 1.5.0
+          bun-version-file: package.json
+
 
       # Trusted publishing needs a recent npm. The runner's bundled version
       # lags, so pin one known to support it rather than hoping.
       - name: use an npm that supports trusted publishing
         run: npm install -g npm@^11.5.1
 
-      - run: npm ci
+      - run: bun install --frozen-lockfile
 
       # Publish only what passes the same gates as CI. A release is the worst
       # possible moment to discover a red suite.
-      - run: npm run verify
+      - run: bun run verify
       - name: runtime dependency audit (must be clean)
-        run: npm audit --omit=dev --audit-level=low
+        run: bun audit --prod --audit-level=low
 
       # Check the source and built runtime too, so the npm version and the
       # version reported by an installed chart cannot disagree.

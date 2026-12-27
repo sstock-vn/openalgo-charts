@@ -40,7 +40,7 @@ for (const [tier, file] of Object.entries(TIERS)) {
     mods[tier] = await import(pathToFileURL(p).href);
   } catch (err) {
     if (err?.code === 'ERR_MODULE_NOT_FOUND') {
-      console.error(`cannot read ${p}. Run \`npm run build\` first.`);
+      console.error(`cannot read ${p}. Run \`bun run build\` first.`);
     } else {
       // This is Node, and the widget is the DOM tier: a ReferenceError here
       // means the module reached for `document` or `window` while being

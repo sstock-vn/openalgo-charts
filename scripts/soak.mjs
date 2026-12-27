@@ -4,7 +4,7 @@
  * Answers the two questions a unit suite cannot: does a chart leak when it is
  * destroyed, and does a chart left open for a trading session grow without
  * bound. Both are asked of an operator before an engine goes into a terminal,
- * and neither is answerable from `npm test`.
+ * and neither is answerable from `bun run test`.
  *
  * Run:  node --expose-gc scripts/soak.mjs
  *

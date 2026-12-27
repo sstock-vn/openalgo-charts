@@ -19,15 +19,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: 20
-          cache: npm
-      # `bun check` and `bun fmt`, which verify runs, ship with Bun itself.
+      # Bun installs, runs the scripts, checks types and formats. The tools the scripts start run on Node.js.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
-          bun-version: 1.5.0
-      - run: npm ci
-      - run: npm run verify
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run verify
       - name: Verify skill reference coverage
-        run: npm run skills:coverage
+        run: bun run skills:coverage
       - name: Indicator performance
         # The suite proves the numbers an indicator produces, never the cost of
         # producing them, so an algorithmic regression ships silently otherwise.
@@ -35,17 +34,17 @@ jobs:
         # means something structural changed, not that a runner was slow. The
         # tick path is an exact count: a burst of ticks between two frames
         # recomputes each indicator once, and anything else fails the step.
-        run: npm run bench
+        run: bun run bench
       - name: Render bench budgets match the docs
         # docs/performance-notes.md quotes the bench's budget table; a budget
         # tightened in one place and not the other fails here.
         run: node scripts/check-render-bench-docs.mjs
       - name: Release benchmarks match the website page
         # website/pages/benchmarks.mdx quotes benchmarks/releases.json, the
-        # benchmark each release publishes (npm run bench:release).
+        # benchmark each release publishes (bun run bench:release).
         run: node scripts/check-benchmark-page.mjs
       - name: Verify NOTICE ships in the package
-        run: npm pack --dry-run 2>&1 | grep -q "NOTICE" || (echo "NOTICE missing from the npm package (add it to package.json files)" && exit 1)
+        run: bun pm pack --dry-run 2>&1 | grep -q "NOTICE" || (echo "NOTICE missing from the npm package (add it to package.json files)" && exit 1)
       - name: No third-party product names in source
         # The codebase is deliberately free of other vendors' product names, in
         # comments as well as identifiers. A port of a well-known formula
@@ -81,8 +80,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
+      # Bun installs, runs the scripts, checks types and formats. The tools the scripts start run on Node.js.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: verified-dist
@@ -90,15 +92,15 @@ jobs:
       - name: Verify homepage market data handling
         run: node --test scripts/check-btc-usd-feed.test.mjs
       - name: Generate current API reference
-        run: npx typedoc --out website/public/api
+        run: bunx typedoc --out website/public/api
       - name: Build the docs site (prebuild syncs the bundles)
         working-directory: website
         run: |
-          npm ci
-          npm run build
+          bun install --frozen-lockfile
+          bun run build
       - name: Verify depth, profiles and orderflow in a browser
         run: |
-          npx playwright install --with-deps chromium
+          bunx playwright install --with-deps chromium
           node website/scripts/serve-preview.mjs 4174 &
           website_preview_pid=$!
           trap 'kill "$website_preview_pid"' EXIT
@@ -139,8 +141,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
+      # Bun installs, runs the scripts, checks types and formats. The tools the scripts start run on Node.js.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: verified-dist
@@ -148,8 +153,9 @@ jobs:
       - name: Build the render-parity baseline from the latest release
         # render-parity.spec.ts compares this build's pixels with a release's
         # and skips itself when dist-baseline/ is absent, which on a fresh
-        # runner was every time. The baseline is the newest release tag this
-        # commit descends from. A change that is meant to move pixels sets
+        # runner was every time. The baseline is the newest vX.Y.Z tag by version:
+        # a release is tagged on its built commit on release/X.Y.Z, beside
+        # master, so no commit on master descends from one. A change that is meant to move pixels sets
         # PARITY_BASELINE_REF to the commit that paints them and says so in
         # its message; everything else has to match the release exactly. The
         # ref has to stay reachable from master after the merge (a squashed
@@ -160,12 +166,12 @@ jobs:
         env:
           PARITY_BASELINE_REF: ''
         run: |
-          ref="${PARITY_BASELINE_REF:-$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD)}"
+          ref="${PARITY_BASELINE_REF:-$(git tag --sort=-v:refname | grep -E '^v0\.[0-9]+\.[0-9]+$|^v[1-9][0-9]*\.[0-9]+\.[0-9]+$' | head -1)}"
           echo "render-parity baseline: $ref"
           node scripts/build-baseline.mjs "$ref"
           test -f dist-baseline/openalgo-charts.mjs
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run e2e
+      - run: bunx playwright install --with-deps chromium firefox webkit
+      - run: bun run e2e
       - name: Verify compact panels in every browser
         run: node scripts/check-compact-panels.mjs artifacts/compact-panels
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
@@ -191,17 +197,20 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
+      # Bun installs, runs the scripts, checks types and formats. The tools the scripts start run on Node.js.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
           name: verified-dist
           path: dist/
-      - run: npx playwright install --with-deps chromium
+      - run: bunx playwright install --with-deps chromium
       - name: Frame budgets at 10k, 50k and 200k bars, canvas2d and WebGL
         # Its own job, so no other test shares the runner while frames are
         # timed. Chromium only: the budgets were measured there.
-        run: npm run bench:render -- --reporter=line
+        run: bun run bench:render --reporter=line
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
         # Every sample of every row, pass or fail: the record the budgets are
         # tightened from. An empty directory means the bench never ran, which
@@ -224,18 +233,21 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
+      # Bun installs, runs the scripts, checks types and formats. The tools the scripts start run on Node.js.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
 
       # The published package has no runtime dependencies, so this must stay at
       # zero. It is a gate, not a report: anything that lands here reaches every
       # consumer. Development advisories are reviewed separately and are allowed
       # to be non-zero, because a vulnerable test runner does not ship.
       - name: runtime dependency audit (must be clean)
-        run: npm audit --omit=dev --audit-level=low
+        run: bun audit --prod --audit-level=low
 
       - name: development advisory report (informational)
-        run: npm audit || true
+        run: bun audit || true
 
       # An SBOM of what is actually published, not of the build tree.
       - name: generate SBOM

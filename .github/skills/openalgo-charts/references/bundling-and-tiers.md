@@ -14,7 +14,7 @@ Source of truth: `package.json` (`exports`, `sideEffects`, `files`), `rollup.con
 - An older Node throws `ERR_REQUIRE_ESM`, whose message says to use `import()`. A CommonJS module can always do that: `const { createChart } = await import('@sstock/charts');`.
 - TypeScript compiling to CommonJS accepts the `require` from 5.8, with `module: "nodenext"`. A test runner working in CommonJS mode has to load this package as ESM (its ESM mode, or a transform for it).
 
-`npm run check:exports` (in `verify`, after the build) requires every specifier under the running Node and fails if `require()` and `import` disagree.
+`bun run check:exports` (in `verify`, after the build) requires every specifier under the running Node and fails if `require()` and `import` disagree.
 
 | Specifier | Emitted file | Contents | Brotli measured / limit | Import has side effects |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ Node and any bundler honouring `exports` will refuse a deep specifier outright, 
 
 ## What the tier bundles actually import
 
-`npm run shake` checks this list against the built output (`TIER_IMPORTS` in `scripts/check-shake.mjs`), so a tier that starts or stops importing the base fails the build until this page says so:
+`bun run shake` checks this list against the built output (`TIER_IMPORTS` in `scripts/check-shake.mjs`), so a tier that starts or stops importing the base fails the build until this page says so:
 
 - `dist/openalgo-charts.indicators.mjs`, `.transform.mjs`, `.trade.mjs`, `.draw.mjs`, `.webgl.mjs` and `.workspace.mjs` import from `"./openalgo-charts.mjs"`, a **relative** specifier, not the bare package name. Rollup rewrites it via `output.paths: { '@sstock/charts': './openalgo-charts.mjs' }`. The draw tier takes the interval resolver and the indicator registry from the base at run time, so it cannot be loaded without it. The widget imports `./openalgo-charts.mjs` and `./openalgo-charts.draw.mjs`, and its parts that load on first use (`openalgo-charts.widget.<part>-<hash>.mjs`) import the same two, the widget file and, where they share code, each other.
 - `dist/openalgo-charts.profile.mjs` emits no base import at all: it takes only *types* from `@sstock/charts`, which erase at compile time. The base `dist/openalgo-charts.mjs` imports nothing.
@@ -129,7 +129,7 @@ The rules of the script-tag build:
 
 - **One base, shared.** A tier file leaves the base (and, for the widget, the draw tier) external exactly as its `.mjs` does, and reads them from the global, so it registers into the base the page loaded. Never load a tier's `.mjs` beside the classic base: that module imports its own base, with its own registries.
 - **Order.** The base first, then any tier, with the draw tier before the widget. A tier file loaded too early throws before it runs, naming the files to load first: `openalgo-charts.widget.standalone.js needs openalgo-charts.standalone.js and openalgo-charts.draw.standalone.js loaded before it`. Load each file once.
-- **A key per tier, not one flat object.** The base and the widget both export a `withAlpha`, with different code; `OpenAlgoCharts.withAlpha` and `OpenAlgoCharts.widget.withAlpha` keep both. Each key holds exactly the runtime exports of that tier's `.d.ts`, which `npm run check:exports` enforces after every build.
+- **A key per tier, not one flat object.** The base and the widget both export a `withAlpha`, with different code; `OpenAlgoCharts.withAlpha` and `OpenAlgoCharts.widget.withAlpha` keep both. Each key holds exactly the runtime exports of that tier's `.d.ts`, which `bun run check:exports` enforces after every build.
 - **The widget's file carries its first-use parts.** A classic script cannot share a split chunk, and a part fetched as a module would bring the ESM base with it, so the script-tag widget bundles the shortcuts editor, the Layouts menu and the rest into its one file and fetches nothing more. It is correspondingly larger than `openalgo-charts.widget.mjs`.
 - The `unpkg` and `jsdelivr` fields still name the base file, so the bare CDN URL serves what it always did.
 
@@ -156,7 +156,7 @@ An import map is optional here. Because the tier bundles reference `./openalgo-c
 
 ## Size budgets
 
-Enforced by `npm run size` (`size-limit`, Brotli, `@size-limit/file`), from `.size-limit.json`. Current measurements are from 2.7.5 and use decimal kB:
+Enforced by `bun run size` (`size-limit`, Brotli, `@size-limit/file`), from `.size-limit.json`. Current measurements are from 2.7.5 and use decimal kB:
 
 | Budget row | Files measured | Limit | Measured |
 |---|---|---|---|
@@ -190,7 +190,7 @@ The chart-only tree-shaking ceiling is 46 KiB; widget controls remain excluded.
 
 **Nothing is excluded from these numbers.** The package has zero runtime dependencies (`dependencies` is absent; everything in `devDependencies` is build tooling), so the measured file *is* the shipped payload. There is no CSS to import, no peer dependency, no web-component registration.
 
-`npm run verify` runs the format check, lint, typecheck, the import-cycle and unused-export gates, unit tests, endurance-harness tests, build, demo tests, declaration checks, the export checks (script-tag keys and `require()`), size budgets and tree shaking, and is the `prepublishOnly` hook.
+`bun run verify` runs the format check, lint, typecheck, the import-cycle and unused-export gates, unit tests, endurance-harness tests, build, demo tests, declaration checks, the export checks (script-tag keys and `require()`), size budgets and tree shaking, and is the `prepublishOnly` hook.
 
 ## `src/all.ts` is not an entry point
 

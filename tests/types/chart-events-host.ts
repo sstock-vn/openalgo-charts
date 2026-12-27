@@ -1,7 +1,7 @@
 /**
  * A host's use of the chart's event bus, as a type check with nothing to run.
  *
- * It is compiled twice. `npm run typecheck` compiles it against src, like the
+ * It is compiled twice. `bun run typecheck` compiles it against src, like the
  * rest of `tests`. scripts/check-dts.mjs compiles it against the built
  * declarations in dist, which is the check that matters for the draw tier:
  * its `draw:*` and `drawing:*` names reach `ChartEventMap` by declaration

@@ -45,7 +45,7 @@ and responsive mobile controls, including the boundary between a custom host and
 
 Every API name, option key, event name, indicator id and default in these files is verified against `src/` and `dist/*.d.ts` rather than written from memory. When the library's public surface changes, update the reference file in the same pull request - a skill that describes an API that no longer exists is worse than no skill, because the agent will trust it.
 
-In a source checkout, run `npm run skills:coverage` against a current build, check
+In a source checkout, run `bun run skills:coverage` against a current build, check
 relative links and frontmatter, and exercise realistic task prompts using only the
 skill references. Export coverage detects missing names; scenario checks catch
 contradictory lifecycle advice and incomplete examples.

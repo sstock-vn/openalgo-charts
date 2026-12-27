@@ -46,7 +46,7 @@ try {
   console.log(`build-baseline: checking out ${ref}`);
   run('git', ['worktree', 'add', '--detach', tree, ref], root);
 
-  // Reuse the installed toolchain: a fresh `npm ci` here would take minutes and
+  // Reuse the installed toolchain: a fresh `bun install` here would take minutes and
   // could resolve different patch versions, which is its own source of pixel drift.
   const deps = join(tree, 'node_modules');
   try {
@@ -57,7 +57,7 @@ try {
   }
 
   console.log('build-baseline: building');
-  // The heap `npm run build` gives rollup: a release's full build outgrew the
+  // The heap `bun run build` gives rollup: a release's full build outgrew the
   // default one on a CI runner, which killed the render-parity job before a test ran.
   execFileSync(process.execPath, ['--max-old-space-size=4096', join(root, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'), '-c'], {
     cwd: tree,

@@ -86,7 +86,7 @@ function bench(dist, dir) {
 }
 
 if (!args.includes('--reuse')) {
-  if ((await builtVersion('dist')) !== version) fail(`dist/ is not a ${version} build; run npm run build first`);
+  if ((await builtVersion('dist')) !== version) fail(`dist/ is not a ${version} build; run bun run build first`);
   execFileSync(process.execPath, [join(root, 'scripts', 'build-baseline.mjs'), tag], { cwd: root, stdio: 'inherit' });
   if ((await builtVersion('dist-baseline')) !== previous) fail(`dist-baseline/ is not a ${previous} build`);
   console.log(`bench:release: ${runs} runs of ${version}, then ${previousRuns} of ${previous}. Keep the machine idle.`);

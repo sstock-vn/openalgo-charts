@@ -5,8 +5,8 @@
   "description": "Documentation site for OpenAlgo Charts (Nextra + Next.js, static-exported to GitHub Pages).",
   "scripts": {
     "sync-lib": "node scripts/sync-lib.mjs",
-    "predev": "npm run sync-lib",
-    "prebuild": "npm run sync-lib",
+    "predev": "bun run sync-lib",
+    "prebuild": "bun run sync-lib",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

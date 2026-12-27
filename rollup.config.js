@@ -99,7 +99,7 @@ const aliasSelf = {
  * Those helpers go by minified names that change from build to build, so a
  * part only works with the tier file it was built with. The content hash in
  * its name makes a new tier file ask for its own parts, never an old copy a
- * browser or proxy kept from the release before. `npm run build` empties dist/
+ * browser or proxy kept from the release before. `bun run build` empties dist/
  * first, or a rebuild would leave the previous parts there for `npm pack` and
  * the parts' size row to pick up.
  */

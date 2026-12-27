@@ -11,7 +11,7 @@ on:
       - 'examples/drawings/**'
       - 'src/**'
       - 'package.json'
-      - 'package-lock.json'
+      - 'bun.lock'
       - 'rollup.config.js'
       - 'tsconfig.json'
       - 'tsconfig.build.json'
@@ -58,15 +58,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
         with:
           node-version: 20
-          cache: npm
+      # Bun installs, runs the scripts, checks types and formats. The tools the scripts start run on Node.js.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version-file: package.json
 
       - name: Build the charting library (dist/)
         run: |
-          npm ci
-          npm run build
+          bun install --frozen-lockfile
+          bun run build
 
       - name: Generate the API reference (TypeDoc) into the site
-        run: npx typedoc --out website/public/api
+        run: bunx typedoc --out website/public/api
 
       - name: Verify homepage market data handling
         run: node --test scripts/check-btc-usd-feed.test.mjs
@@ -74,12 +77,12 @@ jobs:
       - name: Build the docs site (Nextra static export)
         working-directory: website
         run: |
-          npm ci
-          npm run build
+          bun install --frozen-lockfile
+          bun run build
 
       - name: Verify depth, profiles and orderflow before deployment
         run: |
-          npx playwright install --with-deps chromium
+          bunx playwright install --with-deps chromium
           node website/scripts/serve-preview.mjs 4174 &
           website_preview_pid=$!
           trap 'kill "$website_preview_pid"' EXIT

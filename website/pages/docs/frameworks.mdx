@@ -42,7 +42,7 @@ methods on it. Destroy it on the way out. Never build a new chart to show new da
 
 - **Importing is safe anywhere; creating is not.** Evaluating `@sstock/charts` or any of
   its tiers touches no DOM, so a top-level import works in a module that a server also
-  evaluates. CI holds this: `npm run skills:coverage` imports every built tier in Node.
+  evaluates. CI holds this: `bun run skills:coverage` imports every built tier in Node.
   Only `createChart` and `createWidget` need the browser and a real element.
 - **It is ESM, and `require()` gets the same modules.** There is no CommonJS build: a
   second copy of the code would carry a second set of registries, and an indicator
@@ -598,7 +598,7 @@ hiding apply as well.
 The Vue integration is covered by tests. [`examples/vue`](https://github.com/marketcalls/openalgo-charts/tree/master/examples/vue)
 runs the code below with no build step, `tests/e2e/vue-integration.spec.ts` drives it in
 Chromium, Firefox and WebKit, and `tests/vue-reactivity.test.ts` holds the reactivity rules
-with Vue's own reactivity. To run it: `npm run build`, then `node tests/e2e/serve.cjs`, then
+with Vue's own reactivity. To run it: `bun run build`, then `node tests/e2e/serve.cjs`, then
 open `http://127.0.0.1:4173/examples/vue/index.html`.
 
 ### Install and import [#vue-install]

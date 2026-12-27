@@ -7,7 +7,7 @@
  *    with enforced Brotli budgets, which only works while the base tier never
  *    reaches into a lazy one. ARCHITECTURE.md says so in prose; prose does not
  *    fail CI, and a single stray import is enough to pull a 27 KB tier into the
- *    61 KB base without anything going red. `npm run size` catches it only if
+ *    61 KB base without anything going red. `bun run size` catches it only if
  *    the result happens to cross a budget line.
  *
  * The ACL is written against what the tree actually does today, with each

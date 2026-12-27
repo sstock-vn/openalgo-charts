@@ -73,7 +73,7 @@ const PERFORMANCE_FIGURE =
 
 /** A record someone can rerun: the harness, its documentation or a bench script. */
 const MEASUREMENT =
-  /scripts\/browser-endurance\.mjs|docs\/browser-endurance\.md|scripts\/(?:bench-indicators|soak)\.mjs|npm run (?:bench|soak|endurance:browser)\b/;
+  /scripts\/browser-endurance\.mjs|docs\/browser-endurance\.md|scripts\/(?:bench-indicators|soak)\.mjs|bun run (?:bench|soak|endurance:browser)\b/;
 
 /**
  * A figure about frames or pointer latency. Only the browser harness measures
@@ -93,11 +93,11 @@ describe('performance figures', () => {
   });
 
   it('counts durations and written-out bar counts, and holds a frame figure to the harness that measures frames', () => {
-    expect(unmeasuredFigures('The series pass holds 60 fps at 50k bars; see `npm run bench`.')).toHaveLength(1);
-    expect(unmeasuredFigures('A frame-interval p95 of 17 ms (`npm run soak`).')).toHaveLength(1);
+    expect(unmeasuredFigures('The series pass holds 60 fps at 50k bars; see `bun run bench`.')).toHaveLength(1);
+    expect(unmeasuredFigures('A frame-interval p95 of 17 ms (`bun run soak`).')).toHaveLength(1);
     expect(unmeasuredFigures('A recompute takes 12 ms at 10,000 bars.')).toHaveLength(1);
     expect(unmeasuredFigures('Frame p95 is 17 ms at 2,000 bars (docs/browser-endurance.md).')).toEqual([]);
-    expect(unmeasuredFigures('RSI over 10,000 bars takes 3 ms (`npm run bench`).')).toEqual([]);
+    expect(unmeasuredFigures('RSI over 10,000 bars takes 3 ms (`bun run bench`).')).toEqual([]);
   });
 });
 

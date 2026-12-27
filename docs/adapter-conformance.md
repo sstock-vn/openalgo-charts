@@ -3,7 +3,7 @@
 Run the reusable history and lifecycle contract with:
 
 ```sh
-npx vitest run tests/adapter-conformance.test.ts
+bunx vitest run tests/adapter-conformance.test.ts
 ```
 
 The reference cases use production code with deterministic, authored transport
@@ -107,7 +107,7 @@ runner that accepts fixture output without actually checking the contract.
 For a machine-readable report, create `artifacts/candidate` first, then run:
 
 ```sh
-npx vitest run tests/adapter-conformance.test.ts --reporter=verbose --reporter=json --outputFile=artifacts/candidate/p2-conformance.json
+bunx vitest run tests/adapter-conformance.test.ts --reporter=verbose --reporter=json --outputFile=artifacts/candidate/p2-conformance.json
 ```
 
 Keep raw reports outside committed source. Include the tested source revision,
@@ -125,7 +125,7 @@ provenance and sanitization recorded separately from authored fixtures.
 The existing detailed regressions remain useful alongside the shared contract:
 
 ```sh
-npx vitest run tests/openalgo-rest-request.test.ts tests/hardening-live-feed.test.ts tests/data-controller.test.ts tests/data-controller-review.test.ts tests/data-controller-repair.test.ts tests/data-controller-lagging-refresh.test.ts
+bunx vitest run tests/openalgo-rest-request.test.ts tests/hardening-live-feed.test.ts tests/data-controller.test.ts tests/data-controller-review.test.ts tests/data-controller-repair.test.ts tests/data-controller-lagging-refresh.test.ts
 node --test scripts/check-btc-usd-feed.test.mjs
 ```
 

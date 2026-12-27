@@ -24,7 +24,7 @@ if (existsSync(diagram)) {
 }
 
 if (!existsSync(distDir)) {
-  console.warn('[sync-lib] ../dist not found. Run `npm run build` in the repo root first.');
+  console.warn('[sync-lib] ../dist not found. Run `bun run build` in the repo root first.');
   process.exit(0);
 }
 

@@ -7,7 +7,7 @@ import { defineConfig } from 'vitest/config';
 // browser uses ('/dist/openalgo-charts.mjs'), so this one runs from the
 // package root and maps that URL onto the dist/ directory.
 //
-//     npx vitest run --config examples/yfinance/vitest.config.ts
+//     bunx vitest run --config examples/yfinance/vitest.config.ts
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
 export default defineConfig({

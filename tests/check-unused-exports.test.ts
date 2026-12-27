@@ -6,7 +6,7 @@
  * import, destructuring, a barrel and an object shorthand; only by a test;
  * only in its own file; and not at all, including one that is only
  * re-exported and one that is only imported. The run against src is
- * `npm run check:unused-exports`; this proves the walk underneath it.
+ * `bun run check:unused-exports`; this proves the walk underneath it.
  */
 import { describe, expect, it } from 'vitest';
 import { allowlistProblems, findUnusedExports } from '../scripts/check-unused-exports.mjs';

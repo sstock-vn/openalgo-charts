@@ -17,13 +17,13 @@ the run when a p95 exceeds its budget:
 | Tick, 10 studies | A forming-bar update on a chart carrying EMA, Bollinger Bands, RSI, MACD, volume, Supertrend, ADX, Stochastic, VWAP and ATR |
 
 ```sh
-npm run build
-npm run bench:render                      # every row
-npm run bench:render -- --grep canvas2d   # further arguments go to Playwright
+bun run build
+bun run bench:render                      # every row
+bun run bench:render --grep canvas2d   # further arguments go to Playwright
 ```
 
 It runs alone: the `render-bench` Playwright project exists only while
-`OAC_RENDER_BENCH` is set, which `npm run bench:render` does, and CI gives it a
+`OAC_RENDER_BENCH` is set, which `bun run bench:render` does, and CI gives it a
 job of its own. Each row writes every sample to
 `artifacts/render-bench/<renderer>-<bars>.json` (or `OAC_RENDER_BENCH_OUT`).
 
@@ -197,7 +197,7 @@ of detail saves less there than the margin of four allows.
 The budgets above guard every change. Separately, every release from 2.5.8 on
 publishes the bench measured on its own build and on the release before it,
 both built from their tags and timed in one session on the reference machine:
-`npm run bench:release` writes the entry into `benchmarks/releases.json` and the
+`bun run bench:release` writes the entry into `benchmarks/releases.json` and the
 website's Benchmarks page, `tests/release-benchmarks.test.ts` fails a package
 version that has no entry, and `node scripts/check-benchmark-page.mjs` fails CI
 when the page and the data disagree. The bench loads `dist/` by default and
@@ -205,7 +205,7 @@ another build folder through `OAC_RENDER_BENCH_DIST`.
 
 ### Tightening a budget
 
-After a cheaper path lands, run `npm run bench:render` five times on the
+After a cheaper path lands, run `bun run bench:render` five times on the
 reference machine, put the lowest p95 of each cell into `measuredP95Ms` in
 `scripts/render-bench-budgets.mjs`, update `reference`, and run
 `node scripts/check-render-bench-docs.mjs --write` so the block above follows;
@@ -220,7 +220,7 @@ is the tighter and more honest budget.
 
 ## Other performance checks
 
-- `npm run bench` (`scripts/bench-indicators.mjs`) holds indicator calculation
+- `bun run bench` (`scripts/bench-indicators.mjs`) holds indicator calculation
   to CI budgets and counts the recomputes a burst of 50 ticks between two frames
   causes. Each indicator must recompute exactly once: more means recompute has
   gone back to running per tick, none means the harness no longer drives the

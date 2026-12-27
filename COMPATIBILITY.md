@@ -32,7 +32,7 @@ minor that does so names each break in its release notes and the table under
 [Deprecated APIs](#deprecated-apis), and an API already listed there keeps the
 removal release it names. From 1.0.0 the major rule above applies.
 
-`npm run check:compat` holds the tree to the releases in `BASELINES`
+`bun run check:compat` holds the tree to the releases in `BASELINES`
 (`scripts/compat-packages.mjs`). Those are releases of this package only: the
 2.x releases of `openalgo-charts` are no longer an API baseline, though the
 documents they saved stay in the saved-document test. 0.1.0 has none, so the
@@ -48,7 +48,7 @@ arrived in:
 /** @deprecated Removed in 3.0.0. Use {@link decodeOrder} (since 1.6.0). */
 ```
 
-`npm run lint` enforces the tag in `src`, wherever the compiler reads one,
+`bun run lint` enforces the tag in `src`, wherever the compiler reads one,
 including the middle of a line. It fails a tag that names no removal release,
 one whose removal falls inside the current major, and one outside a `/** */`
 doc block, where neither the editor nor the reference reads it. It also
@@ -226,7 +226,7 @@ The published package is ESM, with a script-tag build of every tier for a page
 that loads no modules, and no runtime dependencies. The script-tag build is one
 `OpenAlgoCharts` global with a key per tier; the global's name, its tier keys and
 the names under them are public in the same way as the export entries they mirror,
-and `npm run check:exports` holds them to the declarations.
+and `bun run check:exports` holds them to the declarations.
 
 There is no CommonJS build: a second copy of the code would carry a second set of
 registries. Each export's `default` condition resolves `require()` to the same ESM
@@ -271,7 +271,7 @@ version with different files. Downgrading does not guarantee that newer saved
 documents can be read by an older host.
 
 Every release is checked against the previous release of its line (see
-[Versioning](#versioning)), before it is tagged: `npm run check:compat` fails a public name removed or a
+[Versioning](#versioning)), before it is tagged: `bun run check:compat` fails a public name removed or a
 type narrowed in any tier unless the table under [Deprecated APIs](#deprecated-apis)
 lists it for the next major, and `tests/saved-documents.test.ts` loads the chart
 states, drawings, widget layouts, workspaces and alert lists those releases, and the

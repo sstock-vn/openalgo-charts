@@ -10,15 +10,17 @@ deprecation, persistence migrations, host boundaries and release evidence.
 ## Set up a checkout
 
 Use an active LTS Node.js release satisfying the package's Node.js `>=20` engine,
-and npm. From the repository root:
+and Bun 1.5.0, which installs, runs the scripts, checks types and formats. The tools the
+scripts start run on Node.js, and its npm stays for `npm pack`, the SBOM and publishing.
+From the repository root:
 
 ```sh
-npm ci
-npm run build
+bun install
+bun run build
 ```
 
-`npm run build:watch` rebuilds the library while editing. Website dependencies are
-installed separately with `npm --prefix website ci`. Use synthetic fixtures for local
+`bun run build:watch` rebuilds the library while editing. Website dependencies are
+installed separately with `bun install --cwd website`. Use synthetic fixtures for local
 feed tests; keep credentials and recorded account data out of commits.
 
 The release build gives Rollup a 4 GiB JavaScript heap budget for the nine tier
@@ -30,16 +32,15 @@ the operating system. This is a build-tool requirement, not a chart runtime allo
 For library or reference-demo code, run the complete local gate:
 
 ```sh
-npm run verify
+bun run verify
 ```
 
 This runs the format check, lint, TypeScript, the import-cycle and unused-export gates, unit tests, the
 library build, demo tests, declaration checks, the compatibility gate, bundle budgets
 and tree-shaking checks. Run a focused test while developing, for example
-`npx vitest run tests/navigation-settings.test.ts`.
+`bunx vitest run tests/navigation-settings.test.ts`.
 
-The type check and the formatter are Bun's own (`bun check`, `bun fmt`), so Bun 1.5.0 has to
-be installed beside Node.js. `bun run format` writes the TypeScript and JavaScript files as
+The type check and the formatter are Bun's own (`bun check`, `bun fmt`). `bun run format` writes the TypeScript and JavaScript files as
 `.oxfmtrc.json` says, and `format:check` fails on one that differs. Run
 `git config blame.ignoreRevsFile .git-blame-ignore-revs` once, so `git blame` skips the
 commit that first formatted them.
@@ -71,7 +72,7 @@ writes `undefined` into such a type is written `{ ... } satisfies LooseOptional<
 `points: N`, so it reads them without one. Indicator maths and the renderers read
 series by index inside loops whose bounds hold the index, which no type can state;
 those reads carry `!`, with the bound said once per block. A read that nothing bounds
-is not asserted: it is a defect, and it is fixed with a test first. `npm run check:dts`
+is not asserted: it is a defect, and it is fixed with a test first. `bun run check:dts`
 compiles a host against the built declarations with both flags and without
 `skipLibCheck`, so the published types hold for a host that is as strict.
 
@@ -81,21 +82,21 @@ implementation. Rendering and gesture changes also need a real browser check and
 inspection of the resulting pixels. Trace new options through their effect on output.
 
 ```sh
-npx playwright install chromium
-npm run e2e
+bunx playwright install chromium
+bun run e2e
 ```
 
 Build the library first. Playwright starts its fixture servers; the yfinance browser
 scenario requires Python 3 and reports a skip when it is unavailable. Optional visual
-parity checks compare against `dist-baseline/`: run `npm run baseline -- HEAD~1`, replacing
+parity checks compare against `dist-baseline/`: run `bun run baseline -- HEAD~1`, replacing
 `HEAD~1` with a suitable known-good ref, then run the browser suite. Inspect intentional
 visual changes before accepting a new comparison point.
 
-For indicator performance or allocation changes, use `npm run bench` or `npm run soak`
+For indicator performance or allocation changes, use `bun run bench` or `bun run soak`
 as appropriate. [CI](.github/workflows/ci.yml) also checks skill coverage, browser
 behavior, documentation builds and supply-chain constraints.
 
-Measure a release with `npm run bench:release` after its final versioned build,
+Measure a release with `bun run bench:release` after its final versioned build,
 on an idle machine that the benchmark budget profile covers. The desktop profile
 was measured on its recorded desktop, so a different software graphics device
 can exceed those budgets even on an unchanged release. Keep such failures and
@@ -130,7 +131,7 @@ releases in `LEGACY_BASELINES` saved. The module fetches each with `npm pack` in
 repository (the system temporary folder, or `OAC_COMPAT_CACHE`). Nothing is installed or
 published; the registry is needed once per version.
 
-`npm run check:compat`, part of `npm run verify` after the build, compares every tier's
+`bun run check:compat`, part of `bun run verify` after the build, compares every tier's
 public declarations with each release's. Every name a tier exported must still be
 exported, every member of every type reachable from it must still exist, and each type
 is held in the direction it travels: what the host passes in (an argument, an option, a
@@ -152,7 +153,7 @@ finding. An interface only the library implements, which a host holds but never 
 is listed in `HANDLES` in the script with the reason, so a member added to it is additive;
 `tests/check-compat.test.ts` proves each rule on the fixture in `scripts/fixtures/compat`.
 
-`tests/saved-documents.test.ts`, part of `npm test`, loads what each release saved and
+`tests/saved-documents.test.ts`, part of `bun run test`, loads what each release saved and
 saves it again: a chart state with its studies, drawings and alerts, the drawings and
 alert documents, the widget's persisted layout and its `getState`, and a workspace with
 its catalog. The documents in `tests/fixtures/saved-documents/<version>/` were written by
@@ -179,15 +180,15 @@ both.
 Build the library, generate the API reference, then build the static website:
 
 ```sh
-npm run build
-npm run docs
-npm --prefix website ci
-npm --prefix website run build
-npm --prefix website run preview
+bun run build
+bun run docs
+bun install --cwd website
+bun run --cwd website build
+bun run --cwd website preview
 ```
 
 The preview serves `http://127.0.0.1:4174/openalgo-charts/`. For iterative editing,
-`npm --prefix website run dev` serves the development site. Both development startup
+`bun run --cwd website dev` serves the development site. Both development startup
 and production builds sync current library bundles and standalone demos automatically.
 Edit source demos and library code, then rebuild; generated copies are not source files.
 Treat TypeDoc warnings as defects in API documentation or exported types.
@@ -204,7 +205,7 @@ For loading or drawing changes, run the managed-loading Playwright projects in
 Chromium, Firefox and WebKit. Keep drawing previews visible past the newest candle
 and assert that saved drawings never paint inside either price-axis strip.
 
-For a drawing descriptor change, run `npx playwright test drawing-catalog`
+For a drawing descriptor change, run `bunx playwright test drawing-catalog`
 against the built package. The catalogue sweep covers visible pixels, persistence,
 pointer placement, touch placement, body and handle movement, and undo. Inspect
 the screenshots as well as the assertions. Open `/examples/drawings/index.html`
@@ -252,7 +253,7 @@ owner that holds state a second owner would fight over (`AlertController`, a
 Update the matching [skill reference](.github/skills/README.md) whenever an API, default
 or supported workflow changes. Preserve useful migration guidance, including the
 [2.0 drawing migration](docs/migrating-to-2.md), and remove contradictory older examples.
-After building, run `npm run skills:coverage`. Also validate Markdown links and skill
+After building, run `bun run skills:coverage`. Also validate Markdown links and skill
 frontmatter, then try realistic task prompts using only the affected skill references.
 Export-name coverage alone cannot establish correct lifecycle advice or working examples.
 

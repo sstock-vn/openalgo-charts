@@ -2,7 +2,7 @@
  * The widget's optional handlers keep the method declarations they had in
  * 2.5.10, so a host handler written for the element the widget passes it (a
  * button, a div) still type-checks against them. A declaration moved to a
- * plain function type fails `npm run typecheck` here, before a host meets it.
+ * plain function type fails `bun run typecheck` here, before a host meets it.
  */
 import { describe, expect, it } from 'vitest';
 import type { ContextMenuHooks, MobileOptions, OrderRequest, PanelDockOptions, TopbarOptions } from '../src/widget/index';

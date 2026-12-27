@@ -23,7 +23,7 @@
  * holds for a host that compiles as strictly as the library does (see the
  * notes at the end).
  *
- * Runs after `build` in `npm run verify`.
+ * Runs after `build` in `bun run verify`.
  */
 import { readFileSync, existsSync } from 'node:fs';
 import process from 'node:process';

@@ -21,7 +21,7 @@ That promise is enforced, not stated:
 - **The tier ACL** (`eslint.config.js`). Nothing under `src/` except `src/widget/` may
   import the widget, and the widget may reach the engine and the draw tier only through
   their package specifiers, so it can never be inlined into another bundle.
-- **`npm run shake`** bundles an entry that imports only `createChart` and asserts the
+- **`bun run shake`** bundles an entry that imports only `createChart` and asserts the
   widget's CSS scope (`oac-widget`) is absent from the result, on every build.
 - **The size budgets** (`.size-limit.json`). The base engine row did not move when the
   widget arrived; the widget has its own row, and a `Widget terminal` row measures what
@@ -29,7 +29,7 @@ That promise is enforced, not stated:
 
 Importing the module touches no DOM either; only `createWidget` does. The module can
 therefore be imported by code that also runs on a server, and called once a container
-exists. `npm run skills:coverage` imports the built tier under Node and fails if a
+exists. `bun run skills:coverage` imports the built tier under Node and fails if a
 module-scope DOM access ever creeps in.
 
 ## Install
@@ -469,7 +469,7 @@ cannot name a part either: allow the origin, or the directory as a path ending i
 ## Size
 
 Budgets from `.size-limit.json` and measurements from the 2.7.5 build, decimal Brotli kB, enforced by
-`npm run size`:
+`bun run size`:
 
 | Row | Files | Budget | Actual |
 |---|---|---|---|
@@ -479,7 +479,7 @@ Budgets from `.size-limit.json` and measurements from the 2.7.5 build, decimal B
 
 The widget is a tier because of these rows. A host that never calls `createWidget`
 downloads none of it, and the base engine's own budget is unchanged. Measure, do not
-quote: `npm run size` prints the figures for the build in front of you.
+quote: `bun run size` prints the figures for the build in front of you.
 
 ## In a framework
 

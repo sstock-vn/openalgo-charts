@@ -115,7 +115,7 @@ unsupported during replay. The demo calendars do not include exchange holidays.
 
 ```bash
 # 1. Build the library bundles (from the package root): the demo imports /dist
-npm run build
+bun run build
 
 # 2. Install the one Python dependency and start the demo server
 cd examples/yfinance
@@ -955,10 +955,10 @@ The repository's vitest config collects `tests/**` only, so the demo carries
 its own. From the package root:
 
 ```bash
-npm run test:demo                                             # the modules (also part of npm run verify)
+bun run test:demo                                             # the modules (also part of bun run verify)
 python examples/yfinance/server.py --self-test                # the server
-npx playwright test --project=yfinance-demo                   # desktop page against the fixture server
-npx playwright test tests/e2e/yfinance-mobile.spec.ts         # compact touch flow in all configured browsers
+bunx playwright test --project=yfinance-demo                   # desktop page against the fixture server
+bunx playwright test tests/e2e/yfinance-mobile.spec.ts         # compact touch flow in all configured browsers
 ```
 
 The specs cover what runs without a browser: every module evaluates outside a

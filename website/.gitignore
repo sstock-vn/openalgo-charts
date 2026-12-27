@@ -12,7 +12,7 @@ next-env.d.ts
 lib/oac/
 public/demos/
 
-# generated: TypeDoc API reference (built in CI / via `npm run docs`)
+# generated: TypeDoc API reference (built in CI / via `bun run docs`)
 public/api/
 
 .DS_Store

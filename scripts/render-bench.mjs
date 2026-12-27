@@ -1,9 +1,9 @@
 /**
  * Run the render bench (tests/e2e/render-bench.perf.ts) on its own.
  *
- *   npm run build
- *   npm run bench:render                     # every row, Chromium
- *   npm run bench:render -- --grep webgl2    # extra arguments go to Playwright
+ *   bun run build
+ *   bun run bench:render                     # every row, Chromium
+ *   bun run bench:render --grep webgl2    # extra arguments go to Playwright
  *
  * The bench is a Playwright project only while OAC_RENDER_BENCH is set, so a
  * plain `playwright test` never times frames beside a hundred other specs.
@@ -24,7 +24,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const out = resolve(process.env.OAC_RENDER_BENCH_OUT ?? join(root, 'artifacts', 'render-bench'));
 
 if (!existsSync(join(root, 'dist', 'openalgo-charts.mjs'))) {
-  console.error('render bench: no dist/ build. Run `npm run build` first.');
+  console.error('render bench: no dist/ build. Run `bun run build` first.');
   process.exit(1);
 }
 

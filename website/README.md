@@ -9,15 +9,15 @@ The live, in-page chart demos import the real built library, so build it first:
 
 ```bash
 # from the repo root
-npm run build
+bun run build
 
 # then start the docs site
 cd website
-npm install
-npm run dev          # http://localhost:3000/openalgo-charts
+bun install
+bun run dev          # http://localhost:3000/openalgo-charts
 ```
 
-`npm run dev` / `npm run build` automatically run `scripts/sync-lib.mjs`, which copies the
+`bun run dev` / `bun run build` automatically run `scripts/sync-lib.mjs`, which copies the
 built bundles from `../dist` into `lib/oac/` for the demos.
 The same step copies the standalone profile demo, its theme module and the
 drawing gallery into generated `public/demos/` assets, along with all required
@@ -29,10 +29,10 @@ packaged widget's settings and object controls.
 To preview the actual static export:
 
 ```bash
-npm run build
-npm run preview      # http://127.0.0.1:4174/openalgo-charts/
+bun run build
+bun run preview      # http://127.0.0.1:4174/openalgo-charts/
 # In another terminal, with the preview running:
-npm run check:profile
+bun run check:profile
 ```
 
 ## Profile screenshots
@@ -106,7 +106,7 @@ chart. Failed requests show an unavailable state or label previously received
 candles as disconnected; the homepage never substitutes generated prices.
 
 The deployment generates the API reference from all eight current source entry
-points with `npx typedoc --out website/public/api` before exporting the site.
+points with `bunx typedoc --out website/public/api` before exporting the site.
 `typedoc.json` includes the package version in page titles, applies
 `styles/api.css`, and changes asset URLs on regeneration to refresh cached styles.
 The API introduction lives in `../docs/api-introduction.md`; generated API pages

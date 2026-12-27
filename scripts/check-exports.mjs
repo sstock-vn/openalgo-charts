@@ -1,6 +1,6 @@
 /**
  * The package's two doors besides `import`, held to the ESM build they mirror.
- * Runs after `build` in `npm run verify`.
+ * Runs after `build` in `bun run verify`.
  *
  * The script-tag build (rollup.config.js) is nine classic scripts that fill
  * one `OpenAlgoCharts` global, a key per tier. Nothing else ties their names

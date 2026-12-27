@@ -11,8 +11,8 @@ promise for another device. The runner does not connect to feeds or send orders.
 ## Run it
 
 Use Node 20 or later, the project's installed dependencies, and its Chromium
-binary. Prepare the candidate with `npm run build` before starting the harness.
-If Chromium is missing, install it with `npx playwright install chromium`.
+binary. Prepare the candidate with `bun run build` before starting the harness.
+If Chromium is missing, install it with `bunx playwright install chromium`.
 
 ```sh
 node --test scripts/browser-endurance.test.mjs

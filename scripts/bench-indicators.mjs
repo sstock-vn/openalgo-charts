@@ -22,7 +22,7 @@
  * is no longer driving the chart, and every number it prints is fiction).
  * Run with --json for a machine-readable dump.
  *
- *   npm run bench
+ *   bun run bench
  */
 
 import { performance } from 'node:perf_hooks';
