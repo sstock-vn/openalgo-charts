@@ -16,7 +16,7 @@ The review reports and never edits. It does not run the gates either: `CONTRIBUT
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `HEAD~5`, etc.). For a PR, use its base. For "this branch" or "my changes", use `origin/sstock`, where feature branches merge before `sstock` goes to `master`, and say so. Otherwise ask.
+Whatever the user said is the fixed point (a commit SHA, branch name, tag, `HEAD~5`, etc.). For a PR, use its base. For "this branch" or "my changes", use `origin/master` (local `master` is often behind) and say so. Otherwise ask.
 
 Run from the repo root. The diff is every tracked change since the merge-base, uncommitted ones included, plus the untracked files:
 
