@@ -114,7 +114,7 @@ export default tseslint.config(
   // a second `Chart` class the base never constructs, a second tool registry
   // `createChart` never reads, and `.d.ts` output that check-dts.mjs rejects.
   // `@sstock/charts` and `@sstock/charts/<tier>` are external in
-  // rollup.config.js and resolve to src/ through tsconfig `paths`, so the
+  // scripts/build.mjs and resolve to src/ through tsconfig `paths`, so the
   // package form costs nothing in development. Pure helpers (`../helpers/*`,
   // `../render/pill`) stay importable by path, as they are from every tier.
   {

@@ -27,7 +27,7 @@
  * run time, the interval and indicator lookups (`tryResolveInterval`,
  * `getIndicator`, `plotStyleKeys`), it imports from the package entry rather
  * than a deep path, because those registries live in the base bundle and a
- * deep import would inline a second, empty copy of them; see rollup.config.js.
+ * deep import would inline a second, empty copy of them; see scripts/build.mjs.
  */
 import { registerBuiltinDrawingTools } from './tools';
 

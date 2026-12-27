@@ -1,8 +1,8 @@
 /**
  * What the chart grid suites share: a grid in the fake DOM with measured
  * charts and a synchronous raf, a seeded random walk for bars, a memory store
- * and a size observer a test fires by hand. Not a suite itself; the vitest
- * include pattern takes only `*.test.ts`.
+ * and a size observer a test fires by hand. Not a suite itself: `bun
+ * test` takes only `*.test.ts`.
  */
 import { afterEach, vi } from 'vitest';
 import type { Bar, BarsRequest, DataFeed } from '../src/index';

@@ -9,10 +9,11 @@ deprecation, persistence migrations, host boundaries and release evidence.
 
 ## Set up a checkout
 
-Use an active LTS Node.js release satisfying the package's Node.js `>=20` engine,
-and Bun 1.5.0, which installs, runs the scripts, checks types and formats. The tools the
-scripts start run on Node.js, and its npm stays for `npm pack`, the SBOM and publishing.
-From the repository root:
+Use Bun 1.5.0, which installs, builds, tests, checks types and formats. `[run] bun = true`
+in `bunfig.toml` makes the tools a script starts (ESLint, Playwright, TypeDoc, size-limit)
+run on Bun too; start one by hand with `bun run <tool>`, since `bunx <tool>` still picks
+Node.js. An active LTS Node.js release (`>=20`) is needed only for its npm (`npm pack`,
+the SBOM and publishing) and for `scripts/bench-pane.mjs`. From the repository root:
 
 ```sh
 bun install
@@ -23,9 +24,9 @@ bun run build
 installed separately with `bun install --cwd website`. Use synthetic fixtures for local
 feed tests; keep credentials and recorded account data out of commits.
 
-The release build gives Rollup a 4 GiB JavaScript heap budget for the nine tier
-declarations and script builds. Allow enough available memory for that budget and
-the operating system. This is a build-tool requirement, not a chart runtime allocation.
+The build (`scripts/build.mjs`) is Bun's bundler: one ES module and one classic script per
+tier, and the declarations. It takes under a second and does not lower syntax, so `dist/`
+is ES2022.
 
 ## Choose the relevant checks
 
@@ -38,7 +39,8 @@ bun run verify
 This runs the format check, lint, TypeScript, the import-cycle and unused-export gates, unit tests, the
 library build, demo tests, declaration checks, the compatibility gate, bundle budgets
 and tree-shaking checks. Run a focused test while developing, for example
-`bunx vitest run tests/navigation-settings.test.ts`.
+`bun test tests/navigation-settings.test.ts`. The test files import from `vitest`, which
+`bun test` answers itself; the package is not installed.
 
 The type check and the formatter are Bun's own (`bun check`, `bun fmt`). `bun run format` writes the TypeScript and JavaScript files as
 the `[fmt]` section of `bunfig.toml` says, and `format:check` fails on one that differs. Run
@@ -46,8 +48,8 @@ the `[fmt]` section of `bunfig.toml` says, and `format:check` fails on one that 
 commit that first formatted them.
 
 `bun check` is a TypeScript 7 checker. The `typescript` package stays on 5.7.3: TypeScript 7
-has no JavaScript compiler API, which ESLint, the declaration bundler, TypeDoc and the
-repository's own gates call. Move it once they run on a version that has one.
+has no JavaScript compiler API, which ESLint, TypeDoc and the repository's own gates
+call. Move it once they run on a version that has one.
 
 The type check runs twice, and `bun run typecheck` runs both. `tsconfig.json` compiles
 `src`, the code that ships, with `strict` and two more flags:

@@ -48,7 +48,7 @@ The confirmation regression suite has 12 cases; nine reproduced failures before 
 Run against a built script-engine checkout:
 
 ```powershell
-npm run test:script-engine -- D:/path/to/script-engine
+bun run test:script-engine D:/path/to/script-engine
 ```
 
 The command fails if the checkout is missing, unbuilt, incompatible or fails the tests. It adds no runtime dependency and does not modify the supplied checkout.

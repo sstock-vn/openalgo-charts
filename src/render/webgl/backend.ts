@@ -34,7 +34,7 @@
  */
 import type { DrawItem, RendererEntry, SeriesRenderContext, SeriesType } from '../../model/chart-type-registry';
 // The two registries come from the package entry, not a deep path. This file
-// ships in the webgl tier, which rollup builds as its own bundle with only
+// ships in the webgl tier, which is built as its own bundle with only
 // '@sstock/charts' external: a relative import of the chart-type registry
 // would inline a private Map whose entry objects `nativeKind` could never
 // match against the base's, and every series would silently take the 2D

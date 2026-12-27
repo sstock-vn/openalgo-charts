@@ -18,7 +18,7 @@
  *
  * `registerIndicator` is imported from the package specifier
  * `'@sstock/charts'`, never a relative path: each tier is its own bundle, and
- * rollup.config.js (`tierExternal`) leaves only the package specifiers
+ * scripts/build.mjs (`siblingTiers`) leaves only the package specifiers
  * external, so a relative import of `../index` or of the registry module
  * would inline a second copy of the registry and `chart.addIndicator` would
  * never find what this tier registers.

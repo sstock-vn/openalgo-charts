@@ -585,10 +585,10 @@ See [Contributing](./CONTRIBUTING.md) for setup, targeted checks, documentation 
 ```bash
 bun install        # install dev toolchain
 bun run typecheck  # TypeScript: src with the stricter flags, then the tests
-bun run test           # engine unit tests (Vitest): 12553 across 564 files
-bun run test:demo  # reference-host tests: 740 across 69 files
-bun run test:endurance # node endurance-harness tests: 7 cases
-bun run build      # Rollup -> dist/ (minified ESM per tier + types)
+bun run test       # engine unit tests (bun test): 13015 across 611 files
+bun run test:demo  # reference-host tests: 743 across 69 files
+bun run test:endurance # endurance-harness tests: 7 cases
+bun run build      # Bun's bundler -> dist/ (minified ESM per tier + types)
 bun run size       # size-limit (Brotli) against the budget
 bun run e2e        # Playwright Chromium smoke tests
 bun run bench:render # render bench: pan, zoom-out and tick frame budgets per bar count

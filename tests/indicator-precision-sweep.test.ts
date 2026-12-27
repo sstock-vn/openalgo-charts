@@ -66,7 +66,7 @@ function chartWithTick(): Chart {
   return chart;
 }
 
-// Ids only: registeredIndicators() hands back whole descriptors, and vitest
+// Ids only: registeredIndicators() hands back whole descriptors, and the runner
 // prints the argument as the case name.
 const ALL = registeredIndicators()
   .map((d) => d.id)

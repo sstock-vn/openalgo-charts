@@ -5,7 +5,7 @@
  * indicator templates list or the chart data dialog, never shows a grid's
  * bar or its menus, and persists nothing to IndexedDB, so none of them rides
  * in the tier's own file: the build writes each one beside it
- * (rollup.config.js) and `import()` fetches it the first time it is needed.
+ * (scripts/build.mjs) and `import()` fetches it the first time it is needed.
  * The script-tag build is the exception: a classic script cannot share a
  * chunk, so its widget file carries the parts and `import()` settles with no
  * fetch.
