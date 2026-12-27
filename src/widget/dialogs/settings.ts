@@ -12,8 +12,8 @@
  */
 import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
-import { applyChartSettings, chartSettingsSchema, readChartSettings } from 'openalgo-charts';
-import type { ChartSettingsTab, ChartSettingsTabId, ChartSettingsValues } from 'openalgo-charts';
+import { applyChartSettings, chartSettingsSchema, readChartSettings } from '@sstock/charts';
+import type { ChartSettingsTab, ChartSettingsTabId, ChartSettingsValues } from '@sstock/charts';
 import { historyStep, type WidgetContext } from '../context';
 import {
   button, controlsFromInputs, dialogFrame, el, openPanel, renderForm, tabList,

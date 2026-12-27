@@ -4,7 +4,7 @@
  * visibility per interval unit (`visibilityPreset` from the chart's interval)
  * as one undo step.
  */
-import { intervalUnitOf, visibilityPreset, type VisibilityPreset } from 'openalgo-charts/draw';
+import { intervalUnitOf, visibilityPreset, type VisibilityPreset } from '@sstock/charts/draw';
 import { editableIds, historyStep, type WidgetContext } from './context';
 import type { WidgetBuiltinMessage } from './localization';
 

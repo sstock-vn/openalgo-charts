@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Chart, darkTheme, registerIndicator, type IndicatorInput } from 'openalgo-charts';
-import { DrawingController } from 'openalgo-charts/draw';
+import { Chart, darkTheme, registerIndicator, type IndicatorInput } from '@sstock/charts';
+import { DrawingController } from '@sstock/charts/draw';
 import { controlsFromInputs } from '../src/widget/form';
 import { mountIndicatorSettings } from '../src/widget/dialogs/indicator-settings';
 import { createOverlayStack, WidgetBus, WidgetStorage, type WidgetContext } from '../src/widget/context';

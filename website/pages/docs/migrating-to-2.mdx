@@ -47,7 +47,7 @@ draw.fromJSON(saved);
 **2.0**
 
 ```ts
-import { migrateDrawings } from 'openalgo-charts/draw';
+import { migrateDrawings } from '@sstock/charts/draw';
 
 // save: the same line. What it stores is now { version: 2, drawings: [...] }.
 localStorage.setItem(`drawings:${symbol}`, JSON.stringify(draw.toJSON()));
@@ -272,7 +272,7 @@ chart.rendererKind;                                     // what the chart actual
 with in the 2.0 development line; it is deprecated and goes in 3.0.0, so new
 code reads `rendererKind`. The default
 is `'canvas2d'` and is pixel-identical to 1.9.2, so a host that passes no
-option sees no change. `'webgl2'` needs `import 'openalgo-charts/webgl'` and
+option sees no change. `'webgl2'` needs `import '@sstock/charts/webgl'` and
 throws without it; `'auto'` is the silent form. A GPU backend that loses its
 context moves the chart to `canvas2d` for the session and emits
 `renderer:fallback`.
@@ -357,7 +357,7 @@ new placements take the new defaults.
   grew (`modifiers`, `pointerType`, `pressure`, `samples`); no existing field
   changed.
 - The engine ships no DOM. The rail, dialogs and menus stay yours, or come
-  from `openalgo-charts/widget` if you would rather not write them.
+  from `@sstock/charts/widget` if you would rather not write them.
 
 ## 11. A checklist
 

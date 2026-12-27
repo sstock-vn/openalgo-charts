@@ -1,5 +1,5 @@
-import { IndicatorInputError, type Bar, type IndicatorValues, type RequestedBarsSnapshot } from 'openalgo-charts';
-export type { RequestedBarsSnapshot } from 'openalgo-charts';
+import { IndicatorInputError, type Bar, type IndicatorValues, type RequestedBarsSnapshot } from '@sstock/charts';
+export type { RequestedBarsSnapshot } from '@sstock/charts';
 
 /**
  * A pure, causal calculation with one value per requested bar in each named

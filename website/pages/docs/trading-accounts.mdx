@@ -9,7 +9,7 @@ import { ACCOUNT_SUMMARY_EXAMPLE } from '../../components/account-examples'
 
 # Accounts and advanced orders
 
-The trade tier (`openalgo-charts/trade`) reads account state and sends the operations
+The trade tier (`@sstock/charts/trade`) reads account state and sends the operations
 that came after place, modify and cancel: order preview, durations and expiry,
 leverage, and a provider's own close, partial close, reverse and bracket commands.
 Every one of them is declared by the provider and refused when it is not. None is
@@ -29,7 +29,7 @@ provider working when they are omitted. The newer operations work the other way 
 an account, a duration or a close.
 
 ```ts
-import type { TradingFeatures } from 'openalgo-charts/trade';
+import type { TradingFeatures } from '@sstock/charts/trade';
 
 const features: TradingFeatures = {
   accounts: true,          // account list, snapshots, positions, selection
@@ -66,7 +66,7 @@ selected account's snapshot, follows its stream, and reads positions, executions
 order history.
 
 ```ts
-import { AccountManager } from 'openalgo-charts/trade';
+import { AccountManager } from '@sstock/charts/trade';
 
 const accounts = new AccountManager({ feed: broker, mode: 'analyzer' });
 accounts.subscribe(state => render(state));
@@ -186,7 +186,7 @@ moves beside the title, so the account and its Analyzer tag stay in view; the ac
 button's tooltip keeps the figures.
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
+import { createWidget } from '@sstock/charts/widget';
 
 createWidget('#chart', { feed, symbol: 'SBIN', exchange: 'NSE', account: accounts });
 ```

@@ -8,7 +8,7 @@ import { Callout } from 'nextra/components'
 
 # The widget tier
 
-`openalgo-charts/widget` turns the engine into a working terminal in one call: a chart
+`@sstock/charts/widget` turns the engine into a working terminal in one call: a chart
 with a top bar (symbol, interval, chart type, theme, settings, indicators, objects, alerts), a drawing rail
 down the left, a status line, the dialogs behind each of those buttons, keyboard shortcuts
 with a `?` panel that lists them, and optional persistence of the layout. It is one of nine
@@ -81,7 +81,7 @@ return widget;`} />
 
 ## Engine and interface separation
 
-`openalgo-charts` and the seven non-widget optional tiers contain no toolbar, no dialog, no
+`@sstock/charts` and the seven non-widget optional tiers contain no toolbar, no dialog, no
 menu and no stylesheet. The engine creates canvas and container elements; it does not provide application controls. The widget is
 a host, packaged: everything it draws in HTML it drives through the same public API a host
 of your own would use (`createChart`, `DrawingController`, `chartSettingsSchema`, the
@@ -258,7 +258,7 @@ controls, dialogs, tooltips, accessible names and widget feedback. `locale` rema
 the separate number-formatting setting. English is the default.
 
 ```ts
-import { createWidget, type WidgetMessageKey } from 'openalgo-charts/widget';
+import { createWidget, type WidgetMessageKey } from '@sstock/charts/widget';
 
 const messages: Partial<Record<WidgetMessageKey, string>> = {
   'Chart settings': 'Configuracion del grafico',
@@ -292,7 +292,7 @@ literal. Canvas labels stay under the engine's formatting contracts. A translato
 belongs to its widget; recreate the widget for a complete language change.
 
 For asynchronous account storage use `WorkspaceRepository` and `WorkspaceStorage`
-from `openalgo-charts/workspace`. Failed writes reject and can be retried. Create
+from `@sstock/charts/workspace`. Failed writes reject and can be retried. Create
 a new repository when the account namespace changes, and fence stale restores in
 the host. `migrateWidgetWorkspace` imports validated legacy widget state. The
 widget's `persist` convenience is local preference storage for one browser, not an account adapter.
@@ -339,12 +339,12 @@ popovers anchored to a control do not move.
 ## Install
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
-The widget entry imports `openalgo-charts` and `openalgo-charts/draw` itself. The
+The widget entry imports `@sstock/charts` and `@sstock/charts/draw` itself. The
 indicator picker offers whatever the indicator registry holds, so import
-`openalgo-charts/indicators` alongside it for the 113 built-ins; without that import the
+`@sstock/charts/indicators` alongside it for the 113 built-ins; without that import the
 picker offers only what you registered yourself.
 
 ## One call
@@ -364,9 +364,9 @@ the pointer, and Ctrl-wheel or Meta-wheel pinch input zooms time at the pointer.
 [Interactions](/docs/interactions).
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { createWidget } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const widget = createWidget('#terminal', {
   feed: new OpenAlgoDataFeed({ baseUrl: 'http://127.0.0.1:5000', apiKey: 'YOUR_KEY' }),
@@ -487,8 +487,8 @@ the bar is the grid's: `ChartGridOptions.bottombar` (default false) puts one bar
 the grid for the active chart; see [Chart grid](/docs/chart-grid).
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import { SessionCalendar } from 'openalgo-charts';
+import { createWidget } from '@sstock/charts/widget';
+import { SessionCalendar } from '@sstock/charts';
 
 const nse = new SessionCalendar({ timezone: 'Asia/Kolkata', sessions: ['0915-1530:23456'] });
 
@@ -628,9 +628,9 @@ passes through to `createChart` unchanged.
 | `storage` | `StorageLike` \| `AsyncStorageLike` \| `null` | The store behind `persist`. Default: IndexedDB (since 2.5.10), else the page's `localStorage`. Pass `localStorage` to restore synchronously, as before. |
 | `drawingScope` | `'instrument'` \| `'chart'` | Whose drawings the chart shows (since 2.5.9). Default `'instrument'`: each symbol and exchange keeps its own. `'chart'` keeps one set on screen whatever symbol is loaded. See [Drawings per instrument](#drawings-per-instrument). |
 | `drawingStore` | `DrawingDocumentStore` | Where each instrument's drawings are kept (since 2.5.9). Default: beside the layout with `persist`, else in memory. |
-| `drawingTemplates` | `DrawingTemplateStore` | Saved drawing looks (since 2.5.9): a tool's default and named templates, usually a `DrawingTemplateRepository` from `openalgo-charts/workspace`. Without one no template control is shown. See [Drawing toolbar, templates and coordinates](#drawing-toolbar-templates-and-coordinates). |
+| `drawingTemplates` | `DrawingTemplateStore` | Saved drawing looks (since 2.5.9): a tool's default and named templates, usually a `DrawingTemplateRepository` from `@sstock/charts/workspace`. Without one no template control is shown. See [Drawing toolbar, templates and coordinates](#drawing-toolbar-templates-and-coordinates). |
 | `drawingToolbar` | `boolean` | The floating toolbar over the selected drawings on a desktop layout (since 2.5.9). Default: on with the rail. |
-| `workspaces` | `WorkspaceStore` | Saved layouts and indicator templates (since 2.5.10): usually a `WorkspaceRepository` from `openalgo-charts/workspace`. Adds the Layouts menu and templates in the indicator picker. See [Workspaces](/docs/workspaces#layouts-and-templates-in-the-widget). |
+| `workspaces` | `WorkspaceStore` | Saved layouts and indicator templates (since 2.5.10): usually a `WorkspaceRepository` from `@sstock/charts/workspace`. Adds the Layouts menu and templates in the indicator picker. See [Workspaces](/docs/workspaces#layouts-and-templates-in-the-widget). |
 | `layouts` | `LayoutsController \| false` | What the Layouts menu drives (since 2.5.10). Default: a controller over the widget; `false` for no menu. |
 | `locale` | `string` | A BCP 47 tag the status line formats numbers with. |
 | `symbolSearch` | `(query, { signal }?) => SymbolMatch[] \| Promise<SymbolMatch[]>` | Called as the user types in the symbol box; the results open as a menu under it. Default (since 2.6.0): the feed's `searchSymbols`, when it has one. |
@@ -752,8 +752,8 @@ dialog's Templates button offer **Save as default for this tool**, **Save as tem
 and **Apply** for each saved look of the selected tool:
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from 'openalgo-charts/workspace';
+import { createWidget } from '@sstock/charts/widget';
+import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from '@sstock/charts/workspace';
 
 const drawingTemplates = new DrawingTemplateRepository(createIndexedDbDrawingTemplateStorage(indexedDB), 'account-1');
 const widget = createWidget(el, { feed, symbol: 'INFY', exchange: 'NSE', drawingTemplates });
@@ -914,8 +914,8 @@ The rail is a view of the draw tier's tool registry. Register a tool the way
 `rail.tools`:
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import { registerDrawingTool, LINE_FIELDS, type DrawingTool } from 'openalgo-charts/draw';
+import { createWidget } from '@sstock/charts/widget';
+import { registerDrawingTool, LINE_FIELDS, type DrawingTool } from '@sstock/charts/draw';
 
 const midline: DrawingTool = {
   id: 'midline',
@@ -1184,8 +1184,8 @@ For a custom chart host without a `WidgetContext`, `createAlertUi` provides the
 shared dialogs over a positioned container:
 
 ```ts
-import { AlertController } from 'openalgo-charts';
-import { createAlertUi } from 'openalgo-charts/widget';
+import { AlertController } from '@sstock/charts';
+import { createAlertUi } from '@sstock/charts/widget';
 
 const alerts = new AlertController(chart, { drawings: draw });
 const alertUi = createAlertUi(container, {

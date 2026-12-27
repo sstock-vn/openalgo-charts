@@ -14,7 +14,7 @@
  */
 import {
   INTERVAL_UNIT_BOUNDS, INTERVAL_UNITS, intervalUnitOf, rangeToUnits, type Drawing, type DrawingIntervalUnits, type IntervalUnit,
-} from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
 import { editableIds, type WidgetContext } from '../context';
 import { el } from '../form';
 import { widgetText, type WidgetBuiltinMessage } from '../localization';

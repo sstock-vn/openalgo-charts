@@ -21,10 +21,10 @@
  * `primaryPaneIndex`, never assumed to be the top one.
  */
 import { widgetText } from '../localization';
-import { checkTradingCapability, getIndicator, isReplaying, PRICE_SCALE_MODES } from 'openalgo-charts';
-import type { Chart, ContextMenuEvent, ContextMenuTarget, PriceScaleId, PriceScaleMode, TradingCapabilityRequest, TradingCapabilitySource } from 'openalgo-charts';
-import { drawingSettingsSchema } from 'openalgo-charts/draw';
-import type { Drawing } from 'openalgo-charts/draw';
+import { checkTradingCapability, getIndicator, isReplaying, PRICE_SCALE_MODES } from '@sstock/charts';
+import type { Chart, ContextMenuEvent, ContextMenuTarget, PriceScaleId, PriceScaleMode, TradingCapabilityRequest, TradingCapabilitySource } from '@sstock/charts';
+import { drawingSettingsSchema } from '@sstock/charts/draw';
+import type { Drawing } from '@sstock/charts/draw';
 import { readHitId } from '../../helpers/hit-id';
 import { boxIn, historyStep, type WidgetContext } from '../context';
 import { drawingActionState, runDrawingAction } from '../drawing-actions';

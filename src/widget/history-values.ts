@@ -4,7 +4,7 @@
  * a study's settings. Pure and stateless, so they live apart from the class
  * that records and walks the steps.
  */
-import type { Chart, IndicatorSettings, SeriesApi, SeriesType } from 'openalgo-charts';
+import type { Chart, IndicatorSettings, SeriesApi, SeriesType } from '@sstock/charts';
 import { isRecord } from '../helpers/validate';
 
 /** Structural equality for the plain data a capture holds. */

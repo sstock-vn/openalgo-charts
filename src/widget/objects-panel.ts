@@ -1,7 +1,7 @@
 import { widgetText } from './localization';
-import type { Chart, ChartObjects, ChartObjectSnapshot } from 'openalgo-charts';
+import type { Chart, ChartObjects, ChartObjectSnapshot } from '@sstock/charts';
 import { glyph, type WidgetContext } from './context';
-import { chromeIconSvg, iconSvg } from 'openalgo-charts/draw';
+import { chromeIconSvg, iconSvg } from '@sstock/charts/draw';
 import { button, dialogFrame, el, openPanel, type PanelHandle } from './form';
 
 /** How the objects list looks (`WidgetOptions.objectsList`). Since 2.7.5. */

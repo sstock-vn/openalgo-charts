@@ -15,8 +15,8 @@
  * one exports their names too: the DOM kit (dom.ts), the storage wrapper
  * (widget-storage.ts), and the overlay stack and the tooltip (overlays.ts).
  */
-import type { AlertController, Chart, ChartObjects, ChartSettingsValues, ChartTheme, DataVariant } from 'openalgo-charts';
-import { getDrawingTool, hasDrawingTool, type DrawingController, type DrawingTool } from 'openalgo-charts/draw';
+import type { AlertController, Chart, ChartObjects, ChartSettingsValues, ChartTheme, DataVariant } from '@sstock/charts';
+import { getDrawingTool, hasDrawingTool, type DrawingController, type DrawingTool } from '@sstock/charts/draw';
 import type { Keymap } from './keymap';
 import type { ToastHandle, ToastKind } from './toast';
 import type { WidgetThemeName } from './tokens';

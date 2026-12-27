@@ -4,7 +4,7 @@
  * copy each, so a correction lands everywhere. Tier-internal: the tier index
  * does not re-export them.
  */
-import type { Bar } from 'openalgo-charts';
+import type { Bar } from '@sstock/charts';
 
 /**
  * the reference `plot(..., offset = k)`, baked into the column: the value computed on

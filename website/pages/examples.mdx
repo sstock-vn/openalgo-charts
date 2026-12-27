@@ -2125,7 +2125,7 @@ shared controller for widgets and custom terminals.
 ## Render backends and vector export
 
 The series pass goes through a render backend port. `renderer: 'auto'` takes the WebGL2
-backend from `openalgo-charts/webgl` where the device has WebGL2 and the 2D path
+backend from `@sstock/charts/webgl` where the device has WebGL2 and the 2D path
 otherwise, decided once at construction; `chart.rendererKind` reports which one is
 painting. Pan and zoom: the candles are batched into one GPU draw call per frame and
 composited into the pane's own canvas, so screenshots, drawings, axes and text are

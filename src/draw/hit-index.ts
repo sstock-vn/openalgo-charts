@@ -25,7 +25,7 @@
  * a text. A new drawing list lets every box go, since the controller edits
  * drawings in place and hands the list over again.
  */
-import { PRICE_SCALE_MODES, type PrimitiveRenderContext } from 'openalgo-charts';
+import { PRICE_SCALE_MODES, type PrimitiveRenderContext } from '@sstock/charts';
 import type { AtLeast, Drawing, DrawingTool, ScreenPoint } from './types';
 import { extendSegment } from './geometry';
 import { activeLevels, DEFAULT_FIB, DEFAULT_FIB_FAN, DEFAULT_FIB_TIME_ZONE, DEFAULT_GANN_FAN } from './levels';

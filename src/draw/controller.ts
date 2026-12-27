@@ -17,8 +17,8 @@
 // declaration. Classes with private members are nominal, so that second copy
 // is a different type, and a consumer passing the real one got "separate
 // declarations of a private property". The entry is external to tier builds,
-// so this survives as `from 'openalgo-charts'` and stays one identity.
-import type { AlertDrawingValue, AlertDrawingInfo } from 'openalgo-charts';
+// so this survives as `from '@sstock/charts'` and stays one identity.
+import type { AlertDrawingValue, AlertDrawingInfo } from '@sstock/charts';
 import type {
   Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingsDocument,
   MagnetMode, ScreenPoint, DrawingGroup, DrawingSpace, DrawingStackTarget,

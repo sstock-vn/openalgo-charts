@@ -14,8 +14,8 @@ import {
 } from '../src/widget/index';
 import { fakeWidgetDocument, fakeContainer, fireKey, fire, ensureWindowGlobal, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 import { FakeAsyncStore, settle } from './helpers/fake-async-store';
-import { chromeIconSvg } from 'openalgo-charts/draw';
-import 'openalgo-charts/indicators';
+import { chromeIconSvg } from '@sstock/charts/draw';
+import '@sstock/charts/indicators';
 
 beforeAll(ensureWindowGlobal);
 

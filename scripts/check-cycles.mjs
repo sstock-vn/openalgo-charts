@@ -6,7 +6,7 @@
  * Reads every module under src/ with the repository's own TypeScript and
  * builds the import graph, resolving each specifier the way the compiler does
  * (tsconfig.json paths included, so a tier's `import ... from
- * 'openalgo-charts'` is an edge to src/index.ts). Each import is one of:
+ * '@sstock/charts'` is an edge to src/index.ts). Each import is one of:
  *
  * - runtime: a value import, a re-export, a side-effect import, or an import
  *   whose names are all marked `type` inline. verbatimModuleSyntax emits that
@@ -17,7 +17,7 @@
  * - dynamic: `import()` at run time. Neither graph holds it: the module it
  *   loads runs after the importer has finished loading.
  *
- * Module augmentations (`declare module 'openalgo-charts'`) are not edges.
+ * Module augmentations (`declare module '@sstock/charts'`) are not edges.
  *
  * The gate: there is no runtime cycle at all, and the strongly connected
  * components of the graph with type imports added may not grow. Their sizes,

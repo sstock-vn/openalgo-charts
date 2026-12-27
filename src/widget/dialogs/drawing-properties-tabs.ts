@@ -4,7 +4,7 @@
  * `DrawingPropertiesLayout.tabs` (Style, Text and Coordinates, say), each
  * fields tab taking the schema groups it names.
  */
-import type { SettingsField } from 'openalgo-charts/draw';
+import type { SettingsField } from '@sstock/charts/draw';
 import type { WidgetContext } from '../context';
 import { el, tabList, type FormHandle } from '../form';
 import { widgetText } from '../localization';

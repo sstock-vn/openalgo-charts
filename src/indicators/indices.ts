@@ -1,6 +1,6 @@
 /**
  * Built-in volume and volatility studies, ported from their
- * published reference definitions. Part of the lazy `openalgo-charts/indicators`
+ * published reference definitions. Part of the lazy `@sstock/charts/indicators`
  * tier.
  *
  * These are reproductions, not inspirations: overlaying one of these on the
@@ -22,8 +22,8 @@
  * change is unknown. PVO's signal goes through `smoothRuns` and restarts after
  * a stretch with no reading, a documented rule (K13 in the numerical audit).
  */
-import { sourceValues } from 'openalgo-charts';
-import type { Bar, IndicatorDescriptor } from 'openalgo-charts';
+import { sourceValues } from '@sstock/charts';
+import type { Bar, IndicatorDescriptor } from '@sstock/charts';
 import { cumulative, highest, nulls, smaSeededEma, rollingSum, sma } from './calc';
 import { int, str, src } from './settings';
 import { volumeOf } from './series';

@@ -25,7 +25,8 @@ a defect. Experimental or host-specific examples do not imply a permanent API.
 Sstock Chart restarted its version line at 0.1.0 when the package was renamed
 from `openalgo-charts` (last release 2.7.5); 0.1.0 is that code under the new
 name, with the import paths, the `OpenAlgoCharts` global and the CSS prefixes
-unchanged. The line follows semver: while it is 0.x, a patch release (0.1.x) is
+unchanged. The release after it moves the import paths to `@sstock/charts`; the
+global and the CSS prefixes stay. The line follows semver: while it is 0.x, a patch release (0.1.x) is
 additive, and a minor release (0.2.0) may remove or narrow a public API. A
 minor that does so names each break in its release notes and the table under
 [Deprecated APIs](#deprecated-apis), and an API already listed there keeps the
@@ -111,8 +112,8 @@ this table is where they are recorded.
 | `InvalidateMask.merge` | `src/core/invalidate-mask.ts` | 2.5.8 | 3.0.0 | Nothing: the chart raises one mask per frame, and a host raises levels on the mask `chart.invalidate` hands it |
 | `Chart.emit` | `src/core/chart.ts` | 2.5.10 | 3.0.0 | `setDataContext` to announce an instrument, `LinkGroup.setSymbol`, `setInterval` and `setChartType` to drive a link group, and an emitter of your own for events of your own |
 | `VolumeProfileOptions` | `src/profile/volume-profile.ts` | 1.0.1 | 3.0.0 | Nothing takes this type: pass `computeVolumeProfile(bars, tickSize, valueAreaPercent)` its arguments as before, or use `computeVolumeProfileSessions` with `VolumeProfileFamilyOptions` for an options object |
-| `TradeFeed` | `src/feed/types.ts` | 1.0.0 | 3.0.0 | `OrderFeed` from `openalgo-charts/trade`, which `OrderEngine` writes through and `OpenAlgoTradeFeed` implements; nothing in the library ever called a `TradeFeed`, so hand the book to the chart with `chart.trading.syncState` |
-| `PlaceOrder` | `src/feed/types.ts` | 1.0.0 | 3.0.0 | `PlaceRequest` from `openalgo-charts/trade`, the order `OrderEngine` and `OrderFeed.place` take |
+| `TradeFeed` | `src/feed/types.ts` | 1.0.0 | 3.0.0 | `OrderFeed` from `@sstock/charts/trade`, which `OrderEngine` writes through and `OpenAlgoTradeFeed` implements; nothing in the library ever called a `TradeFeed`, so hand the book to the chart with `chart.trading.syncState` |
+| `PlaceOrder` | `src/feed/types.ts` | 1.0.0 | 3.0.0 | `PlaceRequest` from `@sstock/charts/trade`, the order `OrderEngine` and `OrderFeed.place` take |
 
 Migration, for the five a host is most likely to hold:
 
@@ -141,7 +142,7 @@ chart.setPriceAxisPlacement(0, 'right', 'left');
 // an event of the host's own, before: any string, an unknown payload
 chart.on('myapp:signal', (p) => mark((p as { price: number }).price));
 // after: declared once, then typed everywhere
-declare module 'openalgo-charts' {
+declare module '@sstock/charts' {
   interface ChartEventMap { 'myapp:signal': { price: number } }
 }
 chart.on('myapp:signal', ({ price }) => mark(price));

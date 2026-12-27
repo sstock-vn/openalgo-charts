@@ -7,14 +7,14 @@ import { Callout } from 'nextra/components'
 
 # Constants & Helpers
 
-Every value and function on this page is part of the public API exported from `openalgo-charts`
+Every value and function on this page is part of the public API exported from `@sstock/charts`
 and can be imported directly:
 
 ```ts
 import {
   VERSION, darkTheme, DEFAULT_CANDLE_STYLE,
   clamp, niceTicks, generateBars,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 ```
 
 ---
@@ -307,14 +307,14 @@ Each opt-in tier exports a string literal constant that identifies it. These con
 
 | Constant | Value | Entry point |
 |---|---|---|
-| `PROFILE_TIER` | `'profile'` | `openalgo-charts/profile` |
-| `TRANSFORM_TIER` | `'transform'` | `openalgo-charts/transform` |
-| `TRADE_TIER` | `'trade'` | `openalgo-charts/trade` |
+| `PROFILE_TIER` | `'profile'` | `@sstock/charts/profile` |
+| `TRANSFORM_TIER` | `'transform'` | `@sstock/charts/transform` |
+| `TRADE_TIER` | `'trade'` | `@sstock/charts/trade` |
 
 ```ts
-import { PROFILE_TIER   } from 'openalgo-charts/profile';
-import { TRANSFORM_TIER } from 'openalgo-charts/transform';
-import { TRADE_TIER     } from 'openalgo-charts/trade';
+import { PROFILE_TIER   } from '@sstock/charts/profile';
+import { TRANSFORM_TIER } from '@sstock/charts/transform';
+import { TRADE_TIER     } from '@sstock/charts/trade';
 ```
 
 ---
@@ -510,7 +510,7 @@ function getChartType(type: SeriesType | string): RendererEntry
 ```
 
 Looks up a registered renderer; throws if the type is unknown. Types `'point-figure'` and
-`'kagi'` require `import 'openalgo-charts/transform'` first.
+`'kagi'` require `import '@sstock/charts/transform'` first.
 
 ```ts
 function registeredChartTypes(): string[]
@@ -775,7 +775,7 @@ shorter than the four-hour floor, so it is not mistaken for a close.
 Using `generateBars` for a demo chart, plus `clamp` and `roundToTick` for order price clamping:
 
 ```ts
-import { createChart, generateBars, clamp, roundToTick } from 'openalgo-charts';
+import { createChart, generateBars, clamp, roundToTick } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart')!);
 const series = chart.addSeries('candlestick');
@@ -793,7 +793,7 @@ function sanitizeOrderPrice(raw: number, lo: number, hi: number): number {
 To add a live EMA overlay from real data:
 
 ```ts
-import { emaSeries } from 'openalgo-charts';
+import { emaSeries } from '@sstock/charts';
 
 const emaSeries20 = chart.addSeries('line', { style: { color: '#f59e0b' } });
 emaSeries20.setData(emaSeries(bars, 20));

@@ -2,7 +2,7 @@ import {
   dataVariantKey, sharedHistoryRequests,
   type Bar, type BarsRequest, type IndicatorBarsProviderAccess,
   type IndicatorSnapshotRequest, type RequestedBarsSnapshot, type TimeframeFeed,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import { alignRequestedExpression } from './requested-context';
 
 /** Availability is provider knowledge, not inferred from the next observed candle. */

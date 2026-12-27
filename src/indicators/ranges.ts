@@ -1,6 +1,6 @@
 /**
  * Built-in oscillators, ported from their published reference definitions.
- * Part of the lazy `openalgo-charts/indicators` tier.
+ * Part of the lazy `@sstock/charts/indicators` tier.
  *
  * These are reproductions, not inspirations: a user who overlays one of these on
  * the same symbol in the reference platform has to see the same numbers, and the same
@@ -19,8 +19,8 @@
  * own definition, generalised to a source with holes in it, which is what the
  * Relative Volatility Index feeds its two averages.
  */
-import { rsi, sourceValues } from 'openalgo-charts';
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import { rsi, sourceValues } from '@sstock/charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import {
   sma, stdev, highest, lowest, nulls,
   change, roc, rollingSum, swma, stoch, cci,

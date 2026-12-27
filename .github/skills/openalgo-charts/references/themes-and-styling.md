@@ -80,7 +80,7 @@ Neither built-in sets the five optional keys, so the optional defaults above app
 ## Applying a theme
 
 ```ts
-import { createChart, darkTheme, lightTheme } from 'openalgo-charts';
+import { createChart, darkTheme, lightTheme } from '@sstock/charts';
 
 const chart = createChart(el, { theme: darkTheme });   // required: the default is light
 
@@ -101,7 +101,7 @@ Renderers read the theme from the per-frame render context, so `setTheme` repain
 ## verticalGradient
 
 ```ts
-import { verticalGradient } from 'openalgo-charts';
+import { verticalGradient } from '@sstock/charts';
 
 const fill = verticalGradient(ctx, plotHeightDevicePx, 'rgba(41,98,255,0.3)', 'rgba(41,98,255,0)');
 ```

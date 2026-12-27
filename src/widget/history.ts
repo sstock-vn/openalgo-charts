@@ -48,12 +48,12 @@
  * study the host places under an id that came free is another study, which
  * no step reaches for the one it names.
  */
-import { applyChartSettings, DEFAULT_PRICE_SCALE_OPTIONS, filterLinkAppearance, readChartSettings } from 'openalgo-charts';
+import { applyChartSettings, DEFAULT_PRICE_SCALE_OPTIONS, filterLinkAppearance, readChartSettings } from '@sstock/charts';
 import type {
   AddIndicatorOptions, Chart, ChartSettingsValues, IndicatorApi, IndicatorPolicy, IndicatorSettings, IPrimitive, Pane, PriceScaleId, PriceScaleMode,
   PriceScaleOptions, SeriesApi, LinkAppearanceValues, ChartEventMap,
-} from 'openalgo-charts';
-import { DRAWING_STATE_VERSION, type Drawing, type DrawingChangeEvent, type DrawingController, type DrawingsDocument } from 'openalgo-charts/draw';
+} from '@sstock/charts';
+import { DRAWING_STATE_VERSION, type Drawing, type DrawingChangeEvent, type DrawingController, type DrawingsDocument } from '@sstock/charts/draw';
 import { chartTypeOf, isSource, renameSources, same, setChartTypeOf } from './history-values';
 import {
   DEFAULT_KEYS, OBSERVED, REVERSED, diff, empty, fail, fill, former,

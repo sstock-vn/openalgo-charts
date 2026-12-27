@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('/dist/openalgo-charts.mjs', () => import('../../../src/index.ts'));
 vi.mock('/dist/openalgo-charts.widget.mjs', () => import('../../../src/widget/index.ts'));
-vi.mock('openalgo-charts', () => import('../../../src/index.ts'));
+vi.mock('@sstock/charts', () => import('../../../src/index.ts'));
 vi.mock('../src/persist.js', () => ({ autosave: vi.fn() }));
 import { installDom } from '../../../tests/widget-form.test.ts';
 import { renderInputRows, collectInputRows, destroyInputRows } from '../src/indicators.js';

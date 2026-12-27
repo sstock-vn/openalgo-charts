@@ -122,7 +122,7 @@ const off = chart.on('indicatorSettings', (p) => {
 
 Build the settings form from the descriptor, not per indicator. `registeredIndicators()`, `indicatorStyleInputs(descriptor)` and `indicatorDefaults(descriptor)` give a field list that one generic component renders for every indicator. See [indicators](indicators.md).
 
-Drawing tools: import `openalgo-charts/draw` lazily on first use, construct one `DrawingController` per chart, and re-attach it after any rebuild by round-tripping `toJSON()` / `fromJSON()`. See [drawing-tools](drawing-tools.md).
+Drawing tools: import `@sstock/charts/draw` lazily on first use, construct one `DrawingController` per chart, and re-attach it after any rebuild by round-tripping `toJSON()` / `fromJSON()`. See [drawing-tools](drawing-tools.md).
 
 Symbol and interval switching are plain imperative setters on the orchestration class, `setInterval(iv)`, `setChartType(v)`, `loadSymbol(row)`. React sets its own display state and forwards the call; it never diffs chart internals.
 
@@ -144,7 +144,7 @@ const Chart = dynamic(() => import('../components/Chart'), { ssr: false });
 
 In the App Router, `ssr: false` is allowed only inside a Client Component, so this line lives in a small `'use client'` wrapper, not in a Server Component.
 
-**Importing is safe anywhere; creating is not.** Evaluating `openalgo-charts` or any of its tiers touches no DOM, so a top-level import works in a module a server also evaluates, including a Server Component. CI holds this: `npm run skills:coverage` imports every built tier in Node and fails if module evaluation touches the DOM. What must stay in the browser is the call to `createChart` or `createWidget`, which belongs in an effect. A Server Component can import the module, but it cannot hold a chart, or pass one (or a feed with functions) to a Client Component as a prop: build both in the client module. Tier imports for their registration side effect (`import 'openalgo-charts/indicators'`) are safe at the top of any module, or can wait for an `await import(...)` inside the effect when you want them out of the first chunk.
+**Importing is safe anywhere; creating is not.** Evaluating `@sstock/charts` or any of its tiers touches no DOM, so a top-level import works in a module a server also evaluates, including a Server Component. CI holds this: `npm run skills:coverage` imports every built tier in Node and fails if module evaluation touches the DOM. What must stay in the browser is the call to `createChart` or `createWidget`, which belongs in an effect. A Server Component can import the module, but it cannot hold a chart, or pass one (or a feed with functions) to a Client Component as a prop: build both in the client module. Tier imports for their registration side effect (`import '@sstock/charts/indicators'`) are safe at the top of any module, or can wait for an `await import(...)` inside the effect when you want them out of the first chunk.
 
 `ShortcutManager` persistence is already guarded (`typeof localStorage === 'undefined'`), so `persist: true` is safe in a test or SSR environment.
 
@@ -153,7 +153,7 @@ In the App Router, `ssr: false` is allowed only inside a Client Component, so th
 ```tsx
 'use client';
 import { useEffect, useRef } from 'react';
-import { createChart, type Bar, type Chart, type SeriesApi, type SeriesType } from 'openalgo-charts';
+import { createChart, type Bar, type Chart, type SeriesApi, type SeriesType } from '@sstock/charts';
 
 interface Props {
   bars: Bar[];

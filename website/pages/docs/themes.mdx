@@ -17,7 +17,7 @@ subject of the second half of this page.
 Pass a palette at creation - `lightTheme` (default), `darkTheme`, or your own:
 
 ```ts
-import { createChart, lightTheme } from 'openalgo-charts';
+import { createChart, lightTheme } from '@sstock/charts';
 const chart = createChart(el, { theme: lightTheme });
 ```
 
@@ -50,7 +50,7 @@ return chart;`} />
 A theme is a plain object - spread a built-in and override what you need:
 
 ```ts
-import { createChart, darkTheme } from 'openalgo-charts';
+import { createChart, darkTheme } from '@sstock/charts';
 const chart = createChart(el, {
   theme: { ...darkTheme, background: '#0b0f17', upColor: '#00b386', downColor: '#ff5d6c', grid: '#161b27' },
 });
@@ -171,7 +171,7 @@ it ships is a **description** of one, so you render it with the widget code you 
 have:
 
 ```ts
-import { chartSettingsSchema, readChartSettings, applyChartSettings } from 'openalgo-charts';
+import { chartSettingsSchema, readChartSettings, applyChartSettings } from '@sstock/charts';
 
 const tabs = chartSettingsSchema(chart);   // Price, Readout, Axes, Appearance, Trading
 const values = readChartSettings(chart);   // current value of every control, keyed the same way

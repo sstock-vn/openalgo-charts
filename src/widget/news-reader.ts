@@ -5,7 +5,7 @@
  * dropped by generation, because a provider may ignore the signal. Text is
  * kept as plain text; deciding which links are safe to open is the view's.
  */
-import type { InstrumentKey, NewsFeed, NewsItem, NewsPage } from 'openalgo-charts';
+import type { InstrumentKey, NewsFeed, NewsItem, NewsPage } from '@sstock/charts';
 import { errorText } from './localization';
 
 export type NewsStatus = 'idle' | 'loading' | 'ready' | 'empty' | 'error';

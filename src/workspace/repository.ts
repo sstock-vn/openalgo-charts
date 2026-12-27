@@ -1,4 +1,4 @@
-import type { Chart } from 'openalgo-charts';
+import type { Chart } from '@sstock/charts';
 import {
   parseIndicatorTemplatePayload, parseIndicatorTemplate, parseWorkspaceDocument, parseWorkspacePayload,
   type IndicatorTemplateDocument, type IndicatorTemplateInput, type IndicatorTemplatePayload, type WorkspaceDocument, type WorkspaceKind,

@@ -14,7 +14,7 @@ horizontal histogram that reveals high-volume nodes (acceptance) and low-volume 
 (analytics, `profile` tier) and the **`VolumeProfile`** primitive that draws it.
 
 ```ts
-import { computeVolumeProfileSessions, VolumeProfile } from 'openalgo-charts/profile';
+import { computeVolumeProfileSessions, VolumeProfile } from '@sstock/charts/profile';
 
 const result = computeVolumeProfileSessions(bars, { tickSize: 0.05, session: 'composite' });
 chart.addPrimitive(new VolumeProfile(result));

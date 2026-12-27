@@ -1,4 +1,4 @@
-// Trade-management tier (opt-in entry point: "openalgo-charts/trade").
+// Trade-management tier (opt-in entry point: "@sstock/charts/trade").
 // The on-chart order, position and bracket primitives with live P&L, which
 // the trade controller reconciles from book snapshots, and the order engine's
 // place, modify and cancel path.
@@ -93,8 +93,8 @@ export {
   type ValidationCode,
 } from './validation';
 export { orderConstraintsForInstrument } from './instrument';
-export { checkTradingCapability, assertTradingCapability, TradingCapabilityError } from 'openalgo-charts';
-export type { TradingOperation, TradingCapabilities, TradingCapabilityRequest, TradingCapabilitySource, TradingCapabilityResult } from 'openalgo-charts';
+export { checkTradingCapability, assertTradingCapability, TradingCapabilityError } from '@sstock/charts';
+export type { TradingOperation, TradingCapabilities, TradingCapabilityRequest, TradingCapabilitySource, TradingCapabilityResult } from '@sstock/charts';
 export {
   DomLadder,
   ladderCapability,

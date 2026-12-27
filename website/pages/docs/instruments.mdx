@@ -11,8 +11,8 @@ validates and detaches host-supplied metadata without changing existing defaults
 or starting a feed. Providers remain responsible for current market rules.
 
 ```ts
-import { Instrument } from 'openalgo-charts';
-import { orderConstraintsForInstrument, validateQuantity } from 'openalgo-charts/trade';
+import { Instrument } from '@sstock/charts';
+import { orderConstraintsForInstrument, validateQuantity } from '@sstock/charts/trade';
 
 const instrument = new Instrument({
   symbol: 'CONTRACT', exchange: 'NFO', timezone: 'Asia/Kolkata',
@@ -90,7 +90,7 @@ A host that knows a venue's hours but has no tick or quantity rules can apply a
 `SessionCalendar` instead:
 
 ```ts
-import { SessionCalendar } from 'openalgo-charts';
+import { SessionCalendar } from '@sstock/charts';
 
 new SessionCalendar({
   timezone: 'Asia/Kolkata',
@@ -128,7 +128,7 @@ optional fields describe the hours around each session, and a third describes ex
 hours of their own:
 
 ```ts
-import { Instrument } from 'openalgo-charts';
+import { Instrument } from '@sstock/charts';
 
 const instrument = new Instrument({
   symbol: 'CASH', exchange: 'NSE', timezone: 'Asia/Kolkata',
@@ -186,7 +186,7 @@ and returns null when there is none, so a host derives the status only when it s
 none of its own:
 
 ```ts
-import { marketStatusAt, calendarMarketPhase, PriceLevels } from 'openalgo-charts';
+import { marketStatusAt, calendarMarketPhase, PriceLevels } from '@sstock/charts';
 
 const status = marketStatusAt(chart.dataLayer.sessionCalendar, Date.now() / 1000);
 
@@ -207,7 +207,7 @@ post-close and extended-hours bars of the price pane. Nothing is shaded until a 
 calls it.
 
 ```ts
-import { attachSessionShading } from 'openalgo-charts';
+import { attachSessionShading } from '@sstock/charts';
 
 const shading = attachSessionShading(chart);                  // reads the chart's own calendar
 shading.setOptions({ postColor: 'rgba(245,158,11,0.12)' });  // null leaves a phase unshaded
@@ -235,8 +235,8 @@ An instrument whose tick changes with price declares `tickBands`, supplied by th
 from its venue's rules. The library ships no schedule of its own.
 
 ```ts
-import { Instrument } from 'openalgo-charts';
-import { orderConstraintsForInstrument, validatePrice } from 'openalgo-charts/trade';
+import { Instrument } from '@sstock/charts';
+import { orderConstraintsForInstrument, validatePrice } from '@sstock/charts/trade';
 
 const banded = new Instrument({
   symbol: 'BANDED', exchange: 'DEMO', timezone: 'Asia/Kolkata',

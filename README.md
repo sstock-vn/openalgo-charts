@@ -6,8 +6,8 @@
 
 > **Sstock Chart (`@sstock/charts`) is a fork of [OpenAlgo Charts](https://github.com/marketcalls/openalgo-charts),**
 > maintained by SStock under the same Apache-2.0 licence (see `LICENSE` and `NOTICE`). It is not affiliated with
-> or endorsed by the OpenAlgo project. Import paths and the global stay `openalgo-charts` / `OpenAlgoCharts` for
-> now, so the guides below still apply; the npm badges and hosted documentation links describe the upstream package.
+> or endorsed by the OpenAlgo project. Import it as `@sstock/charts`; the script-tag global stays
+> `OpenAlgoCharts` for now. The npm badges, CDN addresses and hosted documentation links describe the upstream package.
 
 Show market prices, add indicators and drawings, set alerts, and replay historical
 data in your web app. Use your own data and interface, or add the optional widget
@@ -27,7 +27,7 @@ with no runtime dependencies.
 ## Install
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 Current version: **2.7.5**. Three reports fixed: a fit keeps the right offset its host configured, the widget's right-click menu has Reset view, and its dialogs move by their title bar. 2.7.4 added: Pivot points in six level sets (Traditional, Fibonacci, Woodie, Classic, DeMark and Camarilla), and in the widget: rows a host adds to the right-click menu, an opt-in full screen button, a study's placement from its own menu, a choice of regular or extended hours where the feed serves both, and thirty timezones. 2.7.3 was a correctness release: saved drawings and layouts survive reloads, a second tab and a reopened layout; alerts fire across history refreshes; live candles follow the history they continue; the price axis labels only tradable prices; and orders and positions keep the exchange and product that identify them. 2.7.2 numbered Elliott wave counts from the point after their origin, as a count is read, with each label centred on its point, and 2.7.1 added the five Elliott wave counts, each drawn from its origin and labelled by degree, for 90 drawing tools.
@@ -46,7 +46,7 @@ Give the chart a container with a height:
 Then create a chart and supply its data:
 
 ```ts
-import { createChart, generateBars } from 'openalgo-charts';
+import { createChart, generateBars } from '@sstock/charts';
 
 const container = document.getElementById('chart');
 if (!container) throw new Error('Chart container not found');
@@ -140,9 +140,9 @@ own styles. See
 ## The whole terminal in one call
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { createWidget } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const widget = createWidget('#terminal', {
   feed: new OpenAlgoDataFeed({ baseUrl: 'http://127.0.0.1:5000', apiKey: 'YOUR_KEY' }),
@@ -177,7 +177,7 @@ The widget uses the same public API as a custom interface. Your app supplies the
 data feed and handles order requests; the widget does not choose a broker or send
 orders on its own. See the [widget guide](./docs/widget.md).
 
-Widget controls and accessible labels accept a typed translation callback with English fallback. See [widget localization](./docs/widget-localization.md). The separate `openalgo-charts/workspace` tier provides validated named layouts, indicator templates and asynchronous storage, with an IndexedDB adapter and revision conflict detection. See [workspaces](./docs/workspaces.md).
+Widget controls and accessible labels accept a typed translation callback with English fallback. See [widget localization](./docs/widget-localization.md). The separate `@sstock/charts/workspace` tier provides validated named layouts, indicator templates and asynchronous storage, with an IndexedDB adapter and revision conflict detection. See [workspaces](./docs/workspaces.md).
 
 ## Tiers
 
@@ -186,15 +186,15 @@ Unused optional tiers stay out of the base chart download.
 
 | Import | Contents | Brotli |
 |---|---|---|
-| `openalgo-charts` | Engine, 13 chart types, panes and scales, custom indicator registry, primitives, alerts, replay, comparisons, chart linking, state, feeds, bar cache, trading overlays, CSV and SVG export | 141.95 kB |
-| `openalgo-charts/indicators` | 113 built-in indicators, calculation helpers and helpers for studies that use external data | 46.00 kB |
-| `openalgo-charts/draw` | 97 drawing tools + a headless drawing controller, clipboard, settings schema, level palette, freehand geometry and SVG icons | 61.86 kB |
-| `openalgo-charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point &amp; Figure, Kagi, and symbol arithmetic (`AAPL/MSFT`) | 6.55 kB |
-| `openalgo-charts/profile` | Volume Profile, Market Profile (TPO) with compact pixel letters, Footprint, order flow | 20.96 kB |
-| `openalgo-charts/trade` | Order, position and bracket tools, account state, order preview and position commands, plus a depth-of-market ladder | 17.29 kB |
-| `openalgo-charts/webgl` | GPU drawing for supported series, with Canvas 2D fallback | 6.99 kB |
-| `openalgo-charts/widget` | `createWidget`: toolbar, bottom bar, Data, Objects, Watchlist and News dock, account summary, symbol search, dialogs, mobile controls, a shortcuts editor, saved layouts, the chart grid (`createChartGrid`) and optional persistence in IndexedDB | 132.91 kB |
-| `openalgo-charts/workspace` | Validated workspace and indicator-template documents, named watchlists, named catalogs with revision checks, asynchronous storage and an IndexedDB adapter; no DOM | 11.89 kB |
+| `@sstock/charts` | Engine, 13 chart types, panes and scales, custom indicator registry, primitives, alerts, replay, comparisons, chart linking, state, feeds, bar cache, trading overlays, CSV and SVG export | 141.95 kB |
+| `@sstock/charts/indicators` | 113 built-in indicators, calculation helpers and helpers for studies that use external data | 46.00 kB |
+| `@sstock/charts/draw` | 97 drawing tools + a headless drawing controller, clipboard, settings schema, level palette, freehand geometry and SVG icons | 61.86 kB |
+| `@sstock/charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point &amp; Figure, Kagi, and symbol arithmetic (`AAPL/MSFT`) | 6.55 kB |
+| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO) with compact pixel letters, Footprint, order flow | 20.96 kB |
+| `@sstock/charts/trade` | Order, position and bracket tools, account state, order preview and position commands, plus a depth-of-market ladder | 17.29 kB |
+| `@sstock/charts/webgl` | GPU drawing for supported series, with Canvas 2D fallback | 6.99 kB |
+| `@sstock/charts/widget` | `createWidget`: toolbar, bottom bar, Data, Objects, Watchlist and News dock, account summary, symbol search, dialogs, mobile controls, a shortcuts editor, saved layouts, the chart grid (`createChartGrid`) and optional persistence in IndexedDB | 132.91 kB |
+| `@sstock/charts/workspace` | Validated workspace and indicator-template documents, named watchlists, named catalogs with revision checks, asynchronous storage and an IndexedDB adapter; no DOM | 11.89 kB |
 
 Everything together is **446.40 kB Brotli**; a widget terminal with built-in indicators (base + draw + indicators + widget) is 382.72 kB. The widget's eight first-use parts (the shortcuts editor, the Layouts menu, the templates list, the chart data dialog, the chart type settings dialog, the grid bar and its menus, and the IndexedDB store) add 21.04 kB in files of their own, fetched only when a widget first uses one. The nine classic-script files together are 460.03 kB. Figures are measured from the 2.7.3 release build. The trade tier is 17.29 kB on its own; base + trade costs 159.24 kB. Sizes use decimal kB.
 
@@ -206,7 +206,7 @@ Candles, hollow and volume candles, OHLC bars, high-low, line, line+markers, ste
 ### Indicators
 
 ```ts
-import 'openalgo-charts/indicators';
+import '@sstock/charts/indicators';
 
 chart.addIndicator('bollinger');                      // overlays the price pane
 const macd = chart.addIndicator('macd', { fastPeriod: 8 });   // gets its own pane
@@ -248,7 +248,7 @@ create a price alert from the chart context menu, and drag its dashed line or
 ### Drawing tools
 
 ```ts
-import { DrawingController } from 'openalgo-charts/draw';
+import { DrawingController } from '@sstock/charts/draw';
 
 const draw = new DrawingController(chart, { magnet: true });
 draw.setTool('trend-line');   // the next two clicks place it
@@ -290,7 +290,7 @@ Each pane carries a right, a left and a hidden overlay price scale, in four mode
 ### Reference levels and axis chrome
 
 ```ts
-import { PriceLevels } from 'openalgo-charts';
+import { PriceLevels } from '@sstock/charts';
 
 const levels = new PriceLevels({
   levels: { previousClose: { line: true, label: true }, sessionHigh: { line: true, label: false } },
@@ -315,7 +315,7 @@ An IANA name, never a fixed offset, so daylight saving is followed rather than a
 ### Market replay
 
 ```ts
-import { ReplayController } from 'openalgo-charts';
+import { ReplayController } from '@sstock/charts';
 
 const replay = new ReplayController(chart, { bars, startIndex: 200, barMs: 500 });
 replay.play({ speed: 2 });          // emits replay:frame per bar
@@ -332,7 +332,7 @@ Existing standalone replay defaults remain unchanged.
 ### Symbol comparison
 
 ```ts
-import { addComparison } from 'openalgo-charts';
+import { addComparison } from '@sstock/charts';
 
 const bn = addComparison(chart, { symbol: 'BANKNIFTY', bars });
 ```
@@ -342,7 +342,7 @@ Each comparison rides a scale of its own in its own real prices (the first takes
 ### Linked chart grids
 
 ```ts
-import { createLinkGroup } from 'openalgo-charts';
+import { createLinkGroup } from '@sstock/charts';
 
 const group = createLinkGroup({ crosshair: true, viewport: true, symbol: false });
 group.add(daily);
@@ -353,7 +353,7 @@ Hover one chart and the same **instant** is marked on the others; pan or zoom on
 
 Nothing crosses a chart boundary as a logical index. The x axis is a gapless index over each chart's own bars, so index 300 is a different instant on every chart: every value is converted index to time on the sender and time back to index on the receiver, against that chart's own data. A daily chart and an hourly chart with different history depth therefore stay on the same instant, which the naive index copy gets right only when both charts hold the same bars. An instant outside a follower's first or last bar is an absence, not a gap, so it draws nothing; inside its range with no bar there it snaps to the nearest bar in time, or draws nothing under `whenMissing: 'hide'`. The linked crosshair is a vertical line only, at reduced opacity: a mirrored horizontal line would assert a price that belongs to another instrument.
 
-For a ready-made grid of widgets with these links, splitters and saved layouts, use `createChartGrid` from `openalgo-charts/widget`.
+For a ready-made grid of widgets with these links, splitters and saved layouts, use `createChartGrid` from `@sstock/charts/widget`.
 
 Symbol sync remains a host partnership even when using optional instrument metadata: the host emits `'symbol'` on the chart's bus (or calls `group.setSymbol`) and supplies the per-member `onSymbol` that loads the bars. A member with no `onSymbol` broadcasts but never follows, which is how you pin one chart of a grid.
 
@@ -386,8 +386,8 @@ also lets you place, select, move, delete, undo and redo drawings.
 ```
 
 ```ts
-import { createChart, darkTheme, generateBars } from 'openalgo-charts';
-import { buildRows, FakeBroker } from 'openalgo-charts/trade';
+import { createChart, darkTheme, generateBars } from '@sstock/charts';
+import { buildRows, FakeBroker } from '@sstock/charts/trade';
 
 const chart = createChart(document.getElementById('depth-chart')!, { theme: darkTheme });
 const bars = generateBars(1700000000, 120, 60);
@@ -479,7 +479,7 @@ trade-count metadata.
 ### Warm-load cache &amp; interval registry
 
 ```ts
-import { withBarCache, registerInterval } from 'openalgo-charts';
+import { withBarCache, registerInterval } from '@sstock/charts';
 
 const feed = withBarCache(new OpenAlgoDataFeed(cfg), { ttlMs: 60_000 });
 registerInterval({ code: '1MO', bucketing: { mode: 'calendar', unit: 'month' } });
@@ -504,14 +504,14 @@ The ordinary paint of every pane, run once into a serialising 2D context at pixe
 ### Render backends
 
 ```ts
-import 'openalgo-charts/webgl';
+import '@sstock/charts/webgl';
 
 const chart = createChart(el, { renderer: 'auto' });   // 'canvas2d' (default) | 'webgl2' | 'auto'
 chart.rendererKind;                                     // what it actually paints with
 chart.on('renderer:fallback', ({ from, to, reason }) => log(reason));
 ```
 
-The series pass on each pane goes through a render backend port. The shipped Canvas2D backend was pixel-identical to 1.9.2 when the port landed in 2.0.0, and the render-parity spec holds later changes to zero differing pixels against a baseline build from `npm run baseline` (it skips when no baseline is present). The `openalgo-charts/webgl` tier registers a WebGL2 backend that batches every standard chart type into one shared offscreen surface per page with analytic anti-aliasing and composites it into the pane's own canvas, so screenshots, the SVG export and the DOM are unchanged and a dashboard of panes never opens more than one GL context. `'webgl2'` throws until the tier is imported and falls back to the 2D path with one warning on a device without WebGL2; `'auto'` is the silent form. A lost context moves the chart to `canvas2d` for the session and emits `renderer:fallback`. Text, dashed lines, gradients, drawings and custom types stay on the 2D context, which already does them well.
+The series pass on each pane goes through a render backend port. The shipped Canvas2D backend was pixel-identical to 1.9.2 when the port landed in 2.0.0, and the render-parity spec holds later changes to zero differing pixels against a baseline build from `npm run baseline` (it skips when no baseline is present). The `@sstock/charts/webgl` tier registers a WebGL2 backend that batches every standard chart type into one shared offscreen surface per page with analytic anti-aliasing and composites it into the pane's own canvas, so screenshots, the SVG export and the DOM are unchanged and a dashboard of panes never opens more than one GL context. `'webgl2'` throws until the tier is imported and falls back to the 2D path with one warning on a device without WebGL2; `'auto'` is the silent form. A lost context moves the chart to `canvas2d` for the session and emits `renderer:fallback`. Text, dashed lines, gradients, drawings and custom types stay on the 2D context, which already does them well.
 
 ### Data
 OpenAlgo REST history + WebSocket ticks with auto-reconnect and resubscribe, live candle aggregation, tick/volume bars, a unified `chart.on(...)` event bus, markers and signals, earnings/dividend/expiry event markers, an IANA chart timezone, and custom price/time formatters. Regular and extended hours, adjusted and raw prices, and a quote currency or unit are each their own provider series (`BarsRequest.variant`, `DataFeed.dataVariants`): nothing is converted locally, and a variant the feed does not declare is reported rather than made up. A session calendar (`chart.setSessionCalendar`, `Instrument.applyTo`) lays the space past the last bar out in the venue's hours, so a drawing placed there lands on a real session time. The same calendar answers which part of the trading day an instant falls in (pre-open, regular, post-close, extended, closed or holiday) and a market status for now (`marketStatusAt`), and `attachSessionShading` washes the pre-open, post-close and extended-hours bars when a host asks for it.

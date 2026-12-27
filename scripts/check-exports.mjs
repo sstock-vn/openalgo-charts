@@ -24,8 +24,6 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const PKG = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-/** The specifier the tiers' sources and declarations import each other by (kept through the package rename). */
-const IMPORT_NAME = 'openalgo-charts';
 const at = (rel) => new URL(`../${rel.replace(/^\.\//, '')}`, import.meta.url);
 const path = (rel) => decodeURIComponent(at(rel).pathname).replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -61,9 +59,8 @@ function declaredValues() {
     types: [],
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
-    // A tier's declarations import the others by specifier; resolve them to dist. They name the
-    // tiers `openalgo-charts/*`, the import path the sources keep, whatever package.json calls the package.
-    paths: Object.fromEntries([PKG.name, IMPORT_NAME].flatMap((name) => [[name, [path('dist/index.d.ts')]], [`${name}/*`, [path('dist/*/index.d.ts')]]])),
+    // A tier's declarations import the others by specifier; resolve them to dist.
+    paths: { [PKG.name]: [path('dist/index.d.ts')], [`${PKG.name}/*`]: [path('dist/*/index.d.ts')] },
   });
   const checker = program.getTypeChecker();
   const out = new Map();

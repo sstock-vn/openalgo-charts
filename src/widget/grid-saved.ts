@@ -25,8 +25,8 @@
  *   from the menu would. A desk opened before it could (a host's hand-off
  *   from another page, a file, the menu) is the newer choice, and stays.
  */
-import { isReplaying } from 'openalgo-charts';
-import type { WorkspacePayload, WorkspaceStore } from 'openalgo-charts/workspace';
+import { isReplaying } from '@sstock/charts';
+import type { WorkspacePayload, WorkspaceStore } from '@sstock/charts/workspace';
 import type { WidgetContext } from './context';
 import type { ChartGrid, ChartGridApplyReport } from './grid';
 import { createLayoutsController, type LayoutsController, type LayoutTarget } from './layouts';

@@ -6,7 +6,7 @@
  * reconnect, a fresh snapshot is diffed against current primitives, so vanished
  * orders are removed (STALE handling) with no special code path.
  */
-import type { IPrimitive, InstrumentKey } from 'openalgo-charts';
+import type { IPrimitive, InstrumentKey } from '@sstock/charts';
 import type { Order, Position } from './types';
 import { isWorking } from './types';
 import { WorkingOrderLine } from './order-line';

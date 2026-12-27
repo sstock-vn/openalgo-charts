@@ -37,7 +37,7 @@
  * full `calc` it had before the built-ins had tails; copying `calcTail` across
  * is an explicit choice.
  */
-import type { Bar, IndicatorDescriptor, IndicatorStore, IndicatorValues, IndicatorSettings } from 'openalgo-charts';
+import type { Bar, IndicatorDescriptor, IndicatorStore, IndicatorValues, IndicatorSettings } from '@sstock/charts';
 
 type Calc = IndicatorDescriptor['calc'];
 export type Tail = NonNullable<IndicatorDescriptor['calcTail']>;

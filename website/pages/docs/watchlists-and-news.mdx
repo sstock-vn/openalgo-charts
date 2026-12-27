@@ -14,17 +14,17 @@ Three pieces work together, each in the tier where it belongs:
 
 | Piece | Where | What it is |
 | --- | --- | --- |
-| `WatchlistRepository` | `openalgo-charts/workspace` | DOM-free named lists with revision-checked storage |
-| `QuoteFeed`, `NewsFeed` | `openalgo-charts` (types only) | the provider contracts your data source implements |
-| The panels | `openalgo-charts/widget` | the Watchlist and News panels, and their DOM-free controllers |
+| `WatchlistRepository` | `@sstock/charts/workspace` | DOM-free named lists with revision-checked storage |
+| `QuoteFeed`, `NewsFeed` | `@sstock/charts` (types only) | the provider contracts your data source implements |
+| The panels | `@sstock/charts/widget` | the Watchlist and News panels, and their DOM-free controllers |
 
 Added in 2.5.5.
 
 ## Add both panels to a widget
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import { WatchlistRepository, createIndexedDbWatchlistStorage } from 'openalgo-charts/workspace';
+import { createWidget } from '@sstock/charts/widget';
+import { WatchlistRepository, createIndexedDbWatchlistStorage } from '@sstock/charts/workspace';
 
 const lists = new WatchlistRepository(createIndexedDbWatchlistStorage(indexedDB), 'account-7');
 
@@ -147,7 +147,7 @@ reference host does with `mountPanelDock` (its grid view instead passes `watchli
 ```ts
 import {
   mountPanelDock, mountDataWindow, createObjectsPanelContent, mountWatchlistPanel, mountNewsPanel,
-} from 'openalgo-charts/widget';
+} from '@sstock/charts/widget';
 
 const dock = mountPanelDock(ctx, stage, {
   data: host => mountDataWindow(ctx, host),

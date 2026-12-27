@@ -14,7 +14,7 @@
  * locked one goes. The order moves and duplicate reach every drawing, a
  * read-only one included, as the controller allows.
  */
-import type { Drawing } from 'openalgo-charts/draw';
+import type { Drawing } from '@sstock/charts/draw';
 import { editableIds, historyStep, type WidgetContext } from './context';
 import { widgetText } from './localization';
 

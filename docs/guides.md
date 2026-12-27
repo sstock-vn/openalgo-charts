@@ -18,7 +18,7 @@ Family-B (price-driven) types come from the transform tier: run a transform,
 then plot the result:
 
 ```ts
-import { runTransform, RenkoTransform } from 'openalgo-charts/transform';
+import { runTransform, RenkoTransform } from '@sstock/charts/transform';
 const bricks = runTransform(new RenkoTransform({ boxSize: 5 }), bars);
 chart.addSeries('candlestick').setData(bricks); // Renko renders as candles
 ```
@@ -27,7 +27,7 @@ Or have the chart apply the transform itself, to the bars you feed
 it, live: the series keeps taking your bars, and bricks form as ticks land.
 
 ```ts
-import 'openalgo-charts/transform';
+import '@sstock/charts/transform';
 const series = chart.addSeries('candlestick', { transform: { type: 'renko', options: { boxSize: 5 } } });
 series.setData(bars);   // your own bars
 series.update(bar);     // a tick moves the forming brick
@@ -37,7 +37,7 @@ Point &amp; Figure and Kagi have dedicated renderers registered when you import 
 transform tier:
 
 ```ts
-import { runTransform, PointFigureTransform } from 'openalgo-charts/transform';
+import { runTransform, PointFigureTransform } from '@sstock/charts/transform';
 const cols = runTransform(new PointFigureTransform({ boxSize: 1, reversal: 3 }), bars);
 chart.addSeries('point-figure').setData(cols); // columns carry their own boxSize
 ```
@@ -58,7 +58,7 @@ markers.setMarkers([{ time, position: 'belowBar', shape: 'arrowUp', size: 'mediu
 
 chart.addEventMarkers().setEvents([{ time, type: 'earnings', label: 'E' }]);
 
-import { emaSeries } from 'openalgo-charts';
+import { emaSeries } from '@sstock/charts';
 chart.addSeries('line', { style: { color: '#f0a020' } }).setData(emaSeries(bars, 21));
 ```
 
@@ -66,7 +66,7 @@ Built-in indicators (EMA, RSI, ATR, Supertrend) mirror `openalgo.ta` semantics
 and return plottable bars (warmup slots carry NaN, which the line renderer skips):
 
 ```ts
-import { rsiSeries, supertrendSeries } from 'openalgo-charts';
+import { rsiSeries, supertrendSeries } from '@sstock/charts';
 
 // Supertrend overlay: green uptrend / red downtrend (direction -1 = up, +1 = down)
 const { up, down } = supertrendSeries(bars, 10, 3);
@@ -109,7 +109,7 @@ latest raw bar on every tick, especially while replay owns a truncated series.
 ## Chart trading
 
 ```ts
-import { OrderEngine } from 'openalgo-charts/trade';
+import { OrderEngine } from '@sstock/charts/trade';
 
 const eng = new OrderEngine({ feed, constraints: { tickSize: 0.05, priceBand, freezeQty },
   armed: false, gate: (req) => confirm(`Place ${req.side} ${req.qty}?`), mode: 'analyzer' });
@@ -154,7 +154,7 @@ an arm/confirm gate. Use `analyzer` mode to route to a sandbox.
 ## Profiles &amp; order flow
 
 ```ts
-import { computeVolumeProfile, HorizontalProfile } from 'openalgo-charts/profile';
+import { computeVolumeProfile, HorizontalProfile } from '@sstock/charts/profile';
 const vp = computeVolumeProfile(bars, 0.05, 0.7);
 chart.addPrimitive(new HorizontalProfile({ buckets: vp.buckets, poc: vp.poc, vah: vp.vah, val: vp.val, width: 140, side: 'right', barColor: '#345', vaColor: '#456' }));
 ```
@@ -165,7 +165,7 @@ data-dependency note in `footprint.ts`.
 ## Writing a custom chart style
 
 ```ts
-import { registerChartType } from 'openalgo-charts';
+import { registerChartType } from '@sstock/charts';
 registerChartType('my-style', {
   defaultStyle: { color: '#fff' },
   isPriceSeries: true,
@@ -185,7 +185,7 @@ is the same API the trade layer, markers, and profiles are built on.
 Pass a full palette: `lightTheme` (the bare-chart default), `darkTheme`, or your own `ChartTheme`:
 
 ```ts
-import { createChart, lightTheme } from 'openalgo-charts';
+import { createChart, lightTheme } from '@sstock/charts';
 const chart = createChart(el, { theme: lightTheme });
 // or a custom palette: { ...darkTheme, upColor: '#00b386', background: '#0b0f17', ... }
 ```
@@ -227,7 +227,7 @@ chart.addSeries('area', { style: { areaTopColor: 'rgba(79,140,255,0.5)', areaBot
 Aggregate raw trade ticks into bars by clock interval, tick count, or volume:
 
 ```ts
-import { TickBarAggregator } from 'openalgo-charts';
+import { TickBarAggregator } from '@sstock/charts';
 const agg = new TickBarAggregator({ mode: 'volume', perBar: 5000 }); // or {mode:'ticks',count:100} / {mode:'interval',seconds:60}
 ws.onTrade(t => { const u = agg.onTick({ time: t.timeSec, price: t.price, qty: t.qty }); if (u) series.update(u.bar); });
 ```
@@ -236,7 +236,7 @@ For footprint/orderflow, feed **classified** ticks (bid vs ask) to the streaming
 aggregator:
 
 ```ts
-import { FootprintAggregator } from 'openalgo-charts/profile';
+import { FootprintAggregator } from '@sstock/charts/profile';
 const fa = new FootprintAggregator({ mode: 'interval', seconds: 60 }, 0.05);
 ws.onTrade(t => { const u = fa.onTick({ time: t.timeSec, price: t.price, qty: t.qty, side: t.atBid ? 'bid' : 'ask' });
   footprint.setBars(/* accumulate u.bar */); });

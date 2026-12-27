@@ -1411,7 +1411,7 @@ class SelfTest(unittest.TestCase):
         status, hdrs, body = self.get("/examples/yfinance/server.py")
         self.assertEqual(status, 200)
         self.assertEqual(hdrs["Cache-Control"], "no-store, must-revalidate")
-        self.assertIn(b"openalgo-charts", body)
+        self.assertIn(b"@sstock/charts", body)
         status, hdrs, _ = self.get("/examples/yfinance/src/main.js")
         self.assertEqual(status, 200)
         self.assertTrue(hdrs["Content-Type"].startswith("application/javascript"))

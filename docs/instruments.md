@@ -11,8 +11,8 @@ API is not used. The host supplies current exchange rules; the library does not
 download a calendar or infer trading rules from observed candles.
 
 ```ts
-import { Instrument, CandleBuilder } from 'openalgo-charts';
-import { orderConstraintsForInstrument, validateQuantity } from 'openalgo-charts/trade';
+import { Instrument, CandleBuilder } from '@sstock/charts';
+import { orderConstraintsForInstrument, validateQuantity } from '@sstock/charts/trade';
 
 const instrument = new Instrument({
   symbol: 'CONTRACT', exchange: 'NFO', timezone: 'Asia/Kolkata',

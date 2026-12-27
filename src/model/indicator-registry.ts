@@ -7,7 +7,7 @@
  * indicator id. Each `plot` names a registered **chart type**, so indicators
  * ride the existing Family-A renderers and add no drawing code at all.
  *
- * The built-in descriptors live in the lazy `openalgo-charts/indicators` tier;
+ * The built-in descriptors live in the lazy `@sstock/charts/indicators` tier;
  * only the registry and the runtime ship in the base bundle, so an app that
  * plots its own maths pays nothing for the catalog.
  */
@@ -1116,7 +1116,7 @@ export function getIndicator(id: string): IndicatorDescriptor {
   const d = registry.get(id);
   if (d === undefined) {
     throw new Error(
-      `openalgo-charts: unknown indicator "${id}", did you import 'openalgo-charts/indicators'?`,
+      `openalgo-charts: unknown indicator "${id}", did you import '@sstock/charts/indicators'?`,
     );
   }
   return d;

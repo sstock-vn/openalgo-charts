@@ -52,7 +52,7 @@ chart.on('pan', ({ from, to }) => syncRange(from, to));   // ChartViewportEvent
 ```
 
 The draw tier adds its `draw:*` and `drawing:*` names to the map by declaration merging,
-so they are typed once `openalgo-charts/draw` (or the widget) is imported. The payload
+so they are typed once `@sstock/charts/draw` (or the widget) is imported. The payload
 types are exported (`ChartViewportEvent`, `PaneEvent`, `DrawingEvent` and the rest), and
 any one of them is also `ChartEventMap['name']`.
 
@@ -60,7 +60,7 @@ An event of your own, emitted by a study descriptor's `ctx.emit` for instance, i
 the same way, once, and is then typed everywhere:
 
 ```ts
-declare module 'openalgo-charts' {
+declare module '@sstock/charts' {
   interface ChartEventMap {
     'myapp:signal': { price: number };
   }
@@ -199,7 +199,7 @@ the next instrument's calendar. Group and visibility preferences remain availabl
 ### Click details and custom hosts
 
 ```ts
-import type { ChartEventClick } from 'openalgo-charts';
+import type { ChartEventClick } from '@sstock/charts';
 
 const off = chart.on('event:click', ({ id, cluster, events }) => {   // ChartEventClick
   showEventDetails({ id, cluster, events });
@@ -226,7 +226,7 @@ rich blocks are rendered as text. Escape and Close dismiss it, Tab stays within 
 and closing returns focus to the opener when appropriate.
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
+import { createWidget } from '@sstock/charts/widget';
 
 const widget = createWidget(container, {
   eventDetails: {
@@ -595,7 +595,7 @@ the indicator is the only thing that knows what a crossover of its own columns m
 trigger arrives on the ordinary bus:
 
 ```ts
-import 'openalgo-charts/indicators';
+import '@sstock/charts/indicators';
 
 chart.on('indicator:alert', ({ indicatorId, instanceId, alertId, title, message, time, index }) => {
   toast(`${title} on bar ${index}`);

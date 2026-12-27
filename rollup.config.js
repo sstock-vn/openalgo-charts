@@ -46,17 +46,17 @@ const typesFile = {
  * inlined: a second, private copy. That is only a size cost for pure
  * functions, but for the registries (chart types, indicators) it is a
  * correctness bug: a tier would register into a Map that `createChart` never
- * reads. Tiers therefore import shared runtime state from `openalgo-charts`,
+ * reads. Tiers therefore import shared runtime state from `@sstock/charts`,
  * which is external for tier builds and emitted as a plain import.
  *
  * The same rule holds one level up. The widget builds on the draw tier (the
- * controller, the icon sprite, the tool registry), so `openalgo-charts/draw`
+ * controller, the icon sprite, the tool registry), so `@sstock/charts/draw`
  * and every other tier specifier are external too. A widget that inlined the
  * draw tier would carry a second `DrawingController` class and a second tool
  * table, and `instanceof` would stop agreeing across them; `check-dts.mjs`
  * fails the build if a tier's declarations inline one of those classes.
  */
-const PKG = 'openalgo-charts';
+const PKG = '@sstock/charts';
 const specifierOf = (key) => (key === 'index' ? PKG : `${PKG}/${key}`);
 const tierExternal = (id) => id === PKG || id.startsWith(`${PKG}/`);
 
@@ -129,7 +129,7 @@ const js = Object.entries(entries).map(([key, input]) => ({
  * The script-tag build: one classic script per tier, for a page that loads no
  * modules. The base file defines the `OpenAlgoCharts` global, as it always
  * has, and each tier file adds itself to it under its subpath name, so
- * `import { X } from 'openalgo-charts/draw'` reads `OpenAlgoCharts.draw.X`.
+ * `import { X } from '@sstock/charts/draw'` reads `OpenAlgoCharts.draw.X`.
  * A key per tier rather than one flat object keeps two tiers' names from
  * colliding (base and widget both export `withAlpha`, with different code).
  *

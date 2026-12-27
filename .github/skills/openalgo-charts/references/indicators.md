@@ -81,16 +81,16 @@ controls configure the line. Turning the average off leaves gaps, not zeroes.
 ## The one-line import rule
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import 'openalgo-charts/indicators'; // side effect: registers all 113 built-ins
+import { createChart } from '@sstock/charts';
+import '@sstock/charts/indicators'; // side effect: registers all 113 built-ins
 ```
 
-- The base bundle ships **only** the registry (`registerIndicator`, `getIndicator`, ...) and the runtime (`IndicatorInstance`). The catalog lives in the lazy `openalgo-charts/indicators` tier.
+- The base bundle ships **only** the registry (`registerIndicator`, `getIndicator`, ...) and the runtime (`IndicatorInstance`). The catalog lives in the lazy `@sstock/charts/indicators` tier.
 - The import is a side effect. `src/indicators/index.ts` calls `registerBuiltinIndicators()` at module scope; it is also exported and idempotent, so a bundler that tree-shakes a bare side-effect import can call it explicitly.
-- `getIndicator(id)` throws for an unregistered id, with a message naming the id and pointing at the missing `'openalgo-charts/indicators'` import. `chart.addIndicator` calls it, so guard user-supplied ids with `hasIndicator(id)`.
+- `getIndicator(id)` throws for an unregistered id, with a message naming the id and pointing at the missing `'@sstock/charts/indicators'` import. `chart.addIndicator` calls it, so guard user-supplied ids with `hasIndicator(id)`.
 - `registeredIndicators()` reflects what has been registered *so far*. Read it after the tier import.
 
-**A tier must import the registry from the package entry (`'openalgo-charts'`), never a deep path.** Each tier is its own rollup bundle with `openalgo-charts` marked external (`rollup.config.js`, `tierExternal`). A deep import is *inlined* instead (a second, private `Map`), so the tier registers into a registry `createChart` never reads. This applies to any tier bundle you build yourself.
+**A tier must import the registry from the package entry (`'@sstock/charts'`), never a deep path.** Each tier is its own rollup bundle with `@sstock/charts` marked external (`rollup.config.js`, `tierExternal`). A deep import is *inlined* instead (a second, private `Map`), so the tier registers into a registry `createChart` never reads. This applies to any tier bundle you build yourself.
 
 ## The 113 built-ins
 
@@ -529,7 +529,7 @@ disabled draft never blocks OK or Apply: an invalid one is not written and the
 stored value stands, a valid one is kept. Defaults resets hidden inputs too, and
 Cancel restores the settings and so the rows they show. A host with its own form
 reads the same rules through `inputStates` and `inputConditionMet` from
-`openalgo-charts/widget` (see [widget](./widget.md)).
+`@sstock/charts/widget` (see [widget](./widget.md)).
 
 ## The settings model
 
@@ -553,7 +553,7 @@ Opacity folds into the colour as alpha (a canvas stroke has no opacity channel).
 Generating a dialog from a descriptor:
 
 ```ts
-import { indicatorStyleInputs, plotStyleKeys } from 'openalgo-charts';
+import { indicatorStyleInputs, plotStyleKeys } from '@sstock/charts';
 
 const descriptor = getIndicator(instance.indicatorId);
 const current = instance.settings();
@@ -768,7 +768,7 @@ gap.
 Read the session out of the bar gaps instead:
 
 ```ts
-import { sessionStartFlags, calendarPeriodFlags, isNewZonedPeriod } from 'openalgo-charts';
+import { sessionStartFlags, calendarPeriodFlags, isNewZonedPeriod } from '@sstock/charts';
 
 const times = bars.map((b) => b.time);
 const zone = chart.timezone();                                  // 'Asia/Kolkata' by default
@@ -793,7 +793,7 @@ of a session you meant: an opening range, the cash hours inside an extended sess
 exchange's hours drawn on another exchange's chart. State those instead.
 
 ```ts
-import { parseSessionSpec, inSessionAt, sessionFlags } from 'openalgo-charts';
+import { parseSessionSpec, inSessionAt, sessionFlags } from '@sstock/charts';
 
 parseSessionSpec('0915-1015');        // { start: 555, end: 615 }
 parseSessionSpec('0930-1600:23456');  // { start: 570, end: 960, days: [2,3,4,5,6] }
@@ -827,7 +827,7 @@ populates. A custom indicator with a calendar anchor should read it the same way
 built-ins do:
 
 ```ts
-import { DEFAULT_TIMEZONE, isValidTimezone } from 'openalgo-charts';
+import { DEFAULT_TIMEZONE, isValidTimezone } from '@sstock/charts';
 
 const zoneOf = (s: Readonly<Record<string, unknown>>): string => {
   const v = s.timezone;
@@ -905,7 +905,7 @@ registerIndicator({
   Apply). The timestamp row keeps its own time-only pick.
 - **Pane and scale.** The point lives where a pick of the price reads it: the
   explicit `pick` target, or the one scale on one pane the study's plots are drawn
-  on. `studyInputTarget(chart, study, key)` from `openalgo-charts/draw` answers it,
+  on. `studyInputTarget(chart, study, key)` from `@sstock/charts/draw` answers it,
   null when it cannot be told (plots on two scales and no explicit target), in
   which case there is no pick and no anchor.
 - **The anchor.** The drawing tier's `DrawingController` draws it for every study
@@ -937,7 +937,7 @@ registerIndicator({
 An indicator is data, not code in the core: the chart never switches on an id, and each plot names a registered chart type, so you add no drawing code. `calc` must return one array per plot key, exactly `bars.length` long, with `null` in warmup slots (the line renderer breaks across them and autoscale skips them).
 
 ```ts
-import { registerIndicator, sourceValues, type IndicatorSource } from 'openalgo-charts';
+import { registerIndicator, sourceValues, type IndicatorSource } from '@sstock/charts';
 
 registerIndicator({
   id: 'my-momentum',                 // `momentum` is taken: registering it would replace the built-in
@@ -1326,7 +1326,7 @@ retry on a later eligible live revision, not a repeated read. Independent
 successful alerts keep their checkpoints. Subscriber exceptions occur after
 native dispatch is committed and do not retry that delivery.
 
-For a signal arriving from outside the calculation entirely (a subscription your `attach(ctx)` opened), use `ctx.emit(event, payload)` on the attach context instead. That is the imperative half, it puts anything on the same bus, and it has no watermark. A host listening for your name gets it typed once the name is merged into `ChartEventMap` (`declare module 'openalgo-charts' { interface ChartEventMap { 'mystudy:signal': MyPayload } }`); without that, `chart.on` takes it through the deprecated string overload.
+For a signal arriving from outside the calculation entirely (a subscription your `attach(ctx)` opened), use `ctx.emit(event, payload)` on the attach context instead. That is the imperative half, it puts anything on the same bus, and it has no watermark. A host listening for your name gets it typed once the name is merged into `ChartEventMap` (`declare module '@sstock/charts' { interface ChartEventMap { 'mystudy:signal': MyPayload } }`); without that, `chart.on` takes it through the deprecated string overload.
 
 ## Pane shading and price-bar colours (1.8.1)
 
@@ -1393,7 +1393,7 @@ calc: (bars) => ({ haOpen: [], haHigh: [], haLow: [], haClose: [] }),   // four 
 Do not branch on the interval string. A study written against `'1m'`, `'5m'` and `'15m'` misbehaves on `'3m'`, and a host's own registered code was never in the list.
 
 ```ts
-import { intervalParts, isIntradayInterval, isDailyInterval, isSecondsInterval, isTickInterval } from 'openalgo-charts';
+import { intervalParts, isIntradayInterval, isDailyInterval, isSecondsInterval, isTickInterval } from '@sstock/charts';
 
 intervalParts('120m');   // { multiplier: 2, unit: 'h' }   canonical, the same answer as '2h'
 intervalParts('zz');     // null
@@ -1405,7 +1405,7 @@ Answers are read off the **bucketing rule**, not the code's spelling, so any reg
 ## Colour helpers (1.8.1)
 
 ```ts
-import { withAlpha, fromGradient } from 'openalgo-charts';
+import { withAlpha, fromGradient } from '@sstock/charts';
 
 withAlpha('#26a69a', 0.12);                        // 'rgba(38,166,154,0.12)'
 fromGradient(v, 30, 70, '#ef5350', '#26a69a');     // sRGB blend, alpha included, clamped
@@ -1417,13 +1417,13 @@ Use these in a `colorBy`, `background` or `barColors` rather than hand-rolling a
 
 Use Tier 2 when the series has its own timestamps: cumulative volume delta, PCR,
 or an external analytics feed. Per-bar open interest uses the built-ins above.
-`createTier2Indicator` (exported from `openalgo-charts/indicators`) wraps a
+`createTier2Indicator` (exported from `@sstock/charts/indicators`) wraps a
 fetch/subscribe lifecycle into an ordinary `IndicatorDescriptor`: the runtime,
 settings model, panes, levels, and removal are identical.
 
 ```ts
-import { registerIndicator } from 'openalgo-charts';
-import { createTier2Indicator } from 'openalgo-charts/indicators';
+import { registerIndicator } from '@sstock/charts';
+import { createTier2Indicator } from '@sstock/charts/indicators';
 
 registerIndicator(createTier2Indicator({
   id: 'external-position-index',
@@ -1509,10 +1509,10 @@ isolation matters. For concurrent module registration and host CSP boundaries, s
 
 ## Higher timeframes: `securitySeries` (2.4.0)
 
-The one fold from the chart's own bars to a coarser interval, one value per source bar, so a study can read the daily high on a 5-minute chart without a second data source. Exported from `openalgo-charts/indicators`.
+The one fold from the chart's own bars to a coarser interval, one value per source bar, so a study can read the daily high on a 5-minute chart without a second data source. Exported from `@sstock/charts/indicators`.
 
 ```ts
-import { securitySeries } from 'openalgo-charts/indicators';
+import { securitySeries } from '@sstock/charts/indicators';
 
 const day = securitySeries(bars, '1d', { timezone: String(settings.timezone ?? '') || undefined });
 // day.open / high / low / close / volume / oi: (number | null)[] aligned to bars
@@ -1538,12 +1538,12 @@ Buckets follow the chart's calendar: a day is a day in `timezone`, a week starts
 `securityExpression(bars, interval, expression, options?)` folds OHLC, volume and
 open interest into requested bars, evaluates the expression there, then aligns
 its named result columns to the original bars. Import it and
-`SecurityExpressionOptions` from `openalgo-charts/indicators`. Applying an average
+`SecurityExpressionOptions` from `@sstock/charts/indicators`. Applying an average
 to `securitySeries(...).close` instead counts repeated aligned values as separate
 observations and gives a different result.
 
 ```ts
-import { securityExpression, sma, nulls } from 'openalgo-charts/indicators';
+import { securityExpression, sma, nulls } from '@sstock/charts/indicators';
 
 const result = securityExpression(bars, '1h', requested => ({
   mean: nulls(sma(requested.map(bar => bar.close), 20)),
@@ -1660,14 +1660,14 @@ alone and reads no later bar can be given the input with `withTimeframe`.
 
 ### `withTimeframe(descriptor)`
 
-Exported from `openalgo-charts/indicators`. It returns the descriptor with the `timeframe`
+Exported from `@sstock/charts/indicators`. It returns the descriptor with the `timeframe`
 input added after its ungrouped inputs (ahead of a grouped section) and a `calc` and
 `calcTail` that behave as above. The tail is not enumerable, like a built-in's own, so a
 spread of the result does not carry it.
 
 ```ts
-import { registerIndicator, getIndicator } from 'openalgo-charts';
-import { withTimeframe } from 'openalgo-charts/indicators';
+import { registerIndicator, getIndicator } from '@sstock/charts';
+import { withTimeframe } from '@sstock/charts/indicators';
 
 registerIndicator(withTimeframe(getIndicator('mfi')));         // the built-in, now with a timeframe
 registerIndicator(withTimeframe({ id: 'my-range', /* ... */ })); // your own descriptor
@@ -1686,7 +1686,7 @@ supplies the observations and metadata. Neither fetches data, registers a
 provider, aggregates candles or changes the existing `securitySeries` and
 `securityExpression` defaults.
 
-These exports come from `openalgo-charts/indicators`; `RequestedBarsSnapshot`
+These exports come from `@sstock/charts/indicators`; `RequestedBarsSnapshot`
 is also exported from base for provider implementations:
 
 | Export | Contract |
@@ -1722,7 +1722,7 @@ emits only when that selected row changes; the first target is an initial
 reading. Several rows becoming available together select the latest row.
 
 ```ts
-import { alignRequestedExpression, type RequestedExpression } from 'openalgo-charts/indicators';
+import { alignRequestedExpression, type RequestedExpression } from '@sstock/charts/indicators';
 
 const snapshot = {
   bars: [10, 20, 30].map((close, i) => ({ time: i * 120, open: close, high: close, low: close, close })),
@@ -1760,8 +1760,8 @@ The chart's provider must expose `requestSnapshot`; a raw bar provider remains
 valid for raw requests but cannot supply explicit availability automatically.
 
 ```ts
-import { registerIndicator } from 'openalgo-charts';
-import { createRequestedIndicator } from 'openalgo-charts/indicators';
+import { registerIndicator } from '@sstock/charts';
+import { createRequestedIndicator } from '@sstock/charts/indicators';
 
 registerIndicator(createRequestedIndicator({
   id: 'benchmark-close', name: 'Benchmark close', placement: 'pane', inputs: [],
@@ -1823,7 +1823,7 @@ transport, page merging or live subscription; the host announces external change
 
 **Data variants (2.5.6).** A request that names no `variant` is sent in the
 chart's session and adjustment: `inheritedDataVariant(dataContext.variant)` from
-`openalgo-charts/indicators`, so a benchmark lines up with extended-hours bars bar for
+`@sstock/charts/indicators`, so a benchmark lines up with extended-hours bars bar for
 bar. The currency and unit stay behind, since they belong to the instrument asked
 for. Name a `variant` in the request to override (`{}` asks for the provider's
 default); a malformed one publishes `error`. A change of the chart's variant alone
@@ -1904,7 +1904,7 @@ stay negative into the original history, and ties select the latest bar. Rank us
 previous observations only, counts equality and requires a finite current subject.
 
 ```ts
-import { barsSince, sma, highestBars, nulls } from 'openalgo-charts/indicators';
+import { barsSince, sma, highestBars, nulls } from '@sstock/charts/indicators';
 
 const values = [100, 2, 4, 6, 8, 10];
 const resets = [false, true, false, false, true, false];
@@ -1939,7 +1939,7 @@ than every neighbor; a low must be strictly smaller. Ties on either side reject 
 candidate. Zero widths are valid; two zero widths return the finite current value.
 
 ```ts
-import { pivotHigh } from 'openalgo-charts/indicators';
+import { pivotHigh } from '@sstock/charts/indicators';
 
 const highs = [1, 5, 2, 1, 0];
 const right = [1, 1, 1, 2, 3];
@@ -1976,7 +1976,7 @@ Every item is optional and additive: a descriptor written against 2.3.2 computes
 `ema`, `rsi`, `atr`/`trueRange`, and `supertrend` ship in the **base** bundle: the tier imports them rather than reimplementing them. Use these when you want to compute a value and plot it yourself, and skip the managed runtime (no legend row, no auto-recompute, no settings dialog, no pane management).
 
 ```ts
-import { ema, emaSeries, rsi, rsiSeries, atr, trueRange, supertrend, supertrendSeries } from 'openalgo-charts';
+import { ema, emaSeries, rsi, rsiSeries, atr, trueRange, supertrend, supertrendSeries } from '@sstock/charts';
 ```
 
 | Function | Signature | Warmup |
@@ -2003,8 +2003,8 @@ The tier's import side effect registers all 113. You do not have to take all
 id, so a bundle can register only what it draws:
 
 ```ts
-import { registerIndicator } from 'openalgo-charts';
-import { BOLLINGER, RSI, SUPERTREND } from 'openalgo-charts/indicators';
+import { registerIndicator } from '@sstock/charts';
+import { BOLLINGER, RSI, SUPERTREND } from '@sstock/charts/indicators';
 
 for (const d of [BOLLINGER, RSI, SUPERTREND]) registerIndicator(d);
 ```
@@ -2068,7 +2068,7 @@ detection without a bare string.
 
 ## Calc helpers not covered above
 
-All exported from `openalgo-charts/indicators`, all returning a full-length array:
+All exported from `@sstock/charts/indicators`, all returning a full-length array:
 
 ```ts
 highestBars(values, period)                  // bars since the period high

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('/dist/openalgo-charts.mjs', () => import('../../../src/index.ts'));
 vi.mock('/dist/openalgo-charts.widget.mjs', () => import('../../../src/widget/index.ts'));
-vi.mock('openalgo-charts', () => import('../../../src/index.ts'));
-vi.mock('openalgo-charts/draw', () => import('../../../src/draw/index.ts'));
+vi.mock('@sstock/charts', () => import('../../../src/index.ts'));
+vi.mock('@sstock/charts/draw', () => import('../../../src/draw/index.ts'));
 vi.mock('../src/persist.js', () => ({ autosave: vi.fn() }));
 import { Chart, darkTheme, registerIndicator } from '../../../src/index.ts';
 import { DrawingController } from '../../../src/draw/index.ts';

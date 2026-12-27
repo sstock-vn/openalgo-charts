@@ -6,7 +6,7 @@ delivery. No event sends an order. `chart.destroy()` destroys its controller;
 explicit `alerts.destroy()` unsubscribes and releases the chart for a new owner.
 
 ```ts
-import { AlertController, type AlertTriggeredPayload } from 'openalgo-charts';
+import { AlertController, type AlertTriggeredPayload } from '@sstock/charts';
 
 chart.setDataContext({ symbol: 'CONTRACT', exchange: 'DERIVATIVES', interval: '1m' });
 const alerts = new AlertController(chart);

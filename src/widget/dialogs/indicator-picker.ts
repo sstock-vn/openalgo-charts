@@ -14,9 +14,9 @@
  * secondary control.
  */
 import { widgetText } from '../localization';
-import { registeredIndicators } from 'openalgo-charts';
-import type { IndicatorApi, IndicatorDescriptor } from 'openalgo-charts';
-import type { WorkspaceStore } from 'openalgo-charts/workspace';
+import { registeredIndicators } from '@sstock/charts';
+import type { IndicatorApi, IndicatorDescriptor } from '@sstock/charts';
+import type { WorkspaceStore } from '@sstock/charts/workspace';
 import type { WidgetContext } from '../context';
 import { button, dialogFrame, el, openPanel, type PanelHandle } from '../form';
 import { templateStoreOf } from '../layouts-templates';

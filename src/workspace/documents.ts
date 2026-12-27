@@ -1,8 +1,8 @@
 import type {
   ChartState, ChartSettingsState, DataVariant, IndicatorState, LinkMissingPolicy, PaneState, PriceScaleId, PriceScaleState,
   SeriesState, SeriesTransformSpec,
-} from 'openalgo-charts';
-import { normalizeDataVariant, parseAlertsDocument, parseIndicatorPolicy, parsePaneState } from 'openalgo-charts';
+} from '@sstock/charts';
+import { normalizeDataVariant, parseAlertsDocument, parseIndicatorPolicy, parsePaneState } from '@sstock/charts';
 import { boolean, choice, list, number, readJson, record, string, WorkspaceDocumentError, type Json } from './json';
 import { hostOwnedStudy } from '../model/indicator-policy';
 import { isPriceScaleId } from '../model/price-axis-layout';

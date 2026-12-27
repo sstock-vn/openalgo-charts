@@ -1,6 +1,6 @@
 # Workspace tier
 
-Use the optional `openalgo-charts/workspace` entry point for named configurations.
+Use the optional `@sstock/charts/workspace` entry point for named configurations.
 It is DOM-free, registers nothing and imports shared chart types and alert-document
 validation from the base entry. See [the host integration guide](../../../../docs/workspaces.md) for a
 complete example, limits, restore ownership and account-switch requirements.
@@ -172,7 +172,7 @@ DOM-free named symbol lists in the same tier and with the same storage disciplin
 workspaces. Source of truth: `src/workspace/watchlists.ts`.
 
 ```ts
-import { WatchlistRepository, createIndexedDbWatchlistStorage } from 'openalgo-charts/workspace';
+import { WatchlistRepository, createIndexedDbWatchlistStorage } from '@sstock/charts/workspace';
 
 const lists = new WatchlistRepository(createIndexedDbWatchlistStorage(indexedDB), 'account-7');
 const tech = await lists.createList('Tech', [{ symbol: 'INFY', exchange: 'NSE' }]);
@@ -223,7 +223,7 @@ Source of truth: `src/workspace/drawing-templates.ts`. The widget takes one as
 `WidgetOptions.drawingTemplates` (see [widget](widget.md)).
 
 ```ts
-import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from 'openalgo-charts/workspace';
+import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from '@sstock/charts/workspace';
 
 const templates = new DrawingTemplateRepository(createIndexedDbDrawingTemplateStorage(indexedDB), 'account-7');
 await templates.saveTemplate('Swing low support', 'trend-line', { 'style.color': '#f0a020', 'style.lineWidth': 2 });

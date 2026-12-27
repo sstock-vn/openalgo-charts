@@ -6,7 +6,7 @@
  * A module of its own so a part that only wants a menu does not depend on
  * the top bar, and through it on the layouts and the persistence code.
  */
-import { chromeIcon, chromeIconSvg } from 'openalgo-charts/draw';
+import { chromeIcon, chromeIconSvg } from '@sstock/charts/draw';
 import { h, glyph, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import { ariaKeys } from './keymap';

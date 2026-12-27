@@ -3,7 +3,7 @@
 // as protected rather than offering controls the chart would refuse.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('/dist/openalgo-charts.mjs', () => import('../../../src/index.ts'));
-vi.mock('openalgo-charts', () => import('../../../src/index.ts'));
+vi.mock('@sstock/charts', () => import('../../../src/index.ts'));
 vi.mock('../src/persist.js', () => ({ autosave: vi.fn() }));
 import '../../../src/indicators/index.ts';
 import { Chart, ChartObjects } from '../../../src/index.ts';

@@ -1,4 +1,4 @@
-import type { AlertDrawingLevel, AlertDrawingValue } from 'openalgo-charts';
+import type { AlertDrawingLevel, AlertDrawingValue } from '@sstock/charts';
 import type { AtLeast, Drawing, DrawingValueContext, FibLevel, ScreenPoint } from './types';
 import { activeLevels, fibLevelPrice, formatRatio } from './levels';
 

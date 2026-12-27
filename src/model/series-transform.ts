@@ -92,7 +92,7 @@ export function addSeriesTransform(type: string, definition: SeriesTransformDefi
 export function getSeriesTransform(type: string): SeriesTransformDefinition {
   const definition = registry.get(type);
   if (definition === undefined) {
-    throw new Error(`openalgo-charts: unknown series transform "${type}"; import 'openalgo-charts/transform' first`);
+    throw new Error(`openalgo-charts: unknown series transform "${type}"; import '@sstock/charts/transform' first`);
   }
   return definition;
 }

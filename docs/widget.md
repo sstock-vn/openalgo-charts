@@ -1,6 +1,6 @@
 # The widget tier
 
-`openalgo-charts/widget` turns the engine into a working terminal in one call: a chart
+`@sstock/charts/widget` turns the engine into a working terminal in one call: a chart
 with a top bar (symbol, interval, chart type, theme, settings, indicators, objects), a drawing
 rail down the left, a status line, the dialogs behind each of those buttons, keyboard
 shortcuts with a `?` panel that lists them, and optional persistence of the layout. It
@@ -10,7 +10,7 @@ is one of nine loadable tiers and the only tier that supplies application contro
 
 ## Engine and interface separation
 
-`openalgo-charts` and the seven non-widget optional tiers contain no toolbar, no dialog, no menu and no
+`@sstock/charts` and the seven non-widget optional tiers contain no toolbar, no dialog, no menu and no
 stylesheet. The engine creates canvas and container elements; it does not provide application controls. The widget is a host,
 packaged: everything it draws in HTML it drives through the same public API a host of
 your own would use (`createChart`, `DrawingController`, `chartSettingsSchema`, the
@@ -35,20 +35,20 @@ module-scope DOM access ever creeps in.
 ## Install
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
-The widget entry imports `openalgo-charts` and `openalgo-charts/draw` itself. The
+The widget entry imports `@sstock/charts` and `@sstock/charts/draw` itself. The
 indicator picker offers whatever the indicator registry holds, so import
-`openalgo-charts/indicators` alongside it for the 113 built-ins; without that import the
+`@sstock/charts/indicators` alongside it for the 113 built-ins; without that import the
 picker offers only what you registered yourself.
 
 ## One call
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { createWidget } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const widget = createWidget('#terminal', {
   feed: new OpenAlgoDataFeed({ baseUrl: 'http://127.0.0.1:5000', apiKey: 'YOUR_KEY' }),
@@ -117,8 +117,8 @@ optional, and its tab, top bar button and mobile More entry appear only when the
 supplies its source. Both need `panels` on. Added in 2.5.5.
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import { WatchlistRepository, createIndexedDbWatchlistStorage } from 'openalgo-charts/workspace';
+import { createWidget } from '@sstock/charts/widget';
+import { WatchlistRepository, createIndexedDbWatchlistStorage } from '@sstock/charts/workspace';
 
 const widget = createWidget('#chart', {
   feed, symbol: 'INFY', exchange: 'NSE',
@@ -171,7 +171,7 @@ mounts the panels in both of its pages. See
 
 `createLayoutsController(store, target, options?)` (since 2.5.10) holds one saved layout
 for a widget or a chart grid, DOM-free, over a `WorkspaceStore` from
-`openalgo-charts/workspace` that it takes as a type only. Its target captures and applies
+`@sstock/charts/workspace` that it takes as a type only. Its target captures and applies
 workspace payloads (`grid.getWorkspace()` and `grid.applyWorkspace(payload)` for a grid),
 and it runs save, save as, rename, delete, open and autosave one at a time with revision
 checks. See [workspaces](./workspaces.md#catalog-transactions-and-storage) and the
@@ -372,11 +372,11 @@ fold is remembered with the rail's other preferences and travels in `getState().
 ## Extending the rail with your own tools
 
 The rail is a view of the draw tier's tool registry. Register a tool the way
-`openalgo-charts/draw` documents, then name it in `rail.tools`:
+`@sstock/charts/draw` documents, then name it in `rail.tools`:
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import { registerDrawingTool, LINE_FIELDS, type DrawingTool } from 'openalgo-charts/draw';
+import { createWidget } from '@sstock/charts/widget';
+import { registerDrawingTool, LINE_FIELDS, type DrawingTool } from '@sstock/charts/draw';
 
 const midline: DrawingTool = {
   id: 'midline',

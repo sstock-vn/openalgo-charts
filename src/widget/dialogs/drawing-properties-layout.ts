@@ -7,7 +7,7 @@
  * The layout is kept beside the widget context, as the colour picker's look
  * is, so a custom context needs nothing new and the dialog reads it at mount.
  */
-import type { Drawing, DrawingPatch, IntervalUnit } from 'openalgo-charts/draw';
+import type { Drawing, DrawingPatch, IntervalUnit } from '@sstock/charts/draw';
 import type { WidgetContext } from '../context';
 import { button } from '../form';
 import { widgetText } from '../localization';

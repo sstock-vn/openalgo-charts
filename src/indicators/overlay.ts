@@ -1,7 +1,7 @@
 /**
  * Built-in overlays, the ten price-pane studies whose behaviour
  * is specified against the published reference definitions rather than this library's own.
- * Part of the lazy `openalgo-charts/indicators` tier.
+ * Part of the lazy `@sstock/charts/indicators` tier.
  *
  * Parity note, and the reason `ema` is absent from the imports: the reference `ema`
  * seeds from the SMA of the first `length` values and is `na` before that, while
@@ -10,10 +10,10 @@
  * land on the same pixels as a reference platform plot uses `smaSeededEma` from `./calc`.
  *
  * `atr` and the `sourceValues` helper come from the base bundle
- * (`openalgo-charts`), not deep paths, see the note in `src/indicators/index.ts`.
+ * (`@sstock/charts`), not deep paths, see the note in `src/indicators/index.ts`.
  */
-import { atr, sourceValues } from 'openalgo-charts';
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import { atr, sourceValues } from '@sstock/charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import { sma, wma, highest, lowest, nulls, smaSeededEma, alma, linreg, standardError } from './calc';
 import { emaOfGapped } from './smoothing';
 import { withTail, windowTail, whole } from './tail';

@@ -16,7 +16,7 @@ bar has left.
 Ten kinds, one primitive:
 
 ```ts
-import { PriceLevels } from 'openalgo-charts';
+import { PriceLevels } from '@sstock/charts';
 
 const levels = new PriceLevels({ timezone: 'Asia/Kolkata' });
 chart.addPrimitive(levels);   // the price pane, wherever it sits
@@ -121,7 +121,7 @@ The numbers are computable without a canvas, which is what makes them testable a
 lets a host put them in a readout rather than on a line:
 
 ```ts
-import { computePriceLevels } from 'openalgo-charts';
+import { computePriceLevels } from '@sstock/charts';
 
 const values = computePriceLevels({
   bars,                          // readonly Bar[]
@@ -153,7 +153,7 @@ names, and two owners would put two lines on one price. So the family ships the 
 in both directions instead of drawing it:
 
 ```ts
-import { lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel } from 'openalgo-charts';
+import { lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel } from '@sstock/charts';
 
 // series style -> a level group, so the row reads like every other row
 const level = lastPriceLevelFromSeriesStyle(chart.primarySeriesInfo()?.style ?? {});

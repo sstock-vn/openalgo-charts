@@ -1,4 +1,4 @@
-import type { DataFeed, SymbolMatch } from 'openalgo-charts';
+import type { DataFeed, SymbolMatch } from '@sstock/charts';
 import { h, type WidgetContext } from './context';
 import { widgetText } from './localization';
 

@@ -4,7 +4,7 @@
  * `createChartGrid(container, options)` lays one widget out per cell on a rows
  * by columns grid, puts splitters between the tracks, keeps one cell active,
  * links the charts through the engine's link groups, and reads and writes the
- * portable payload of `openalgo-charts/workspace`, so a saved desk opens here
+ * portable payload of `@sstock/charts/workspace`, so a saved desk opens here
  * with the geometry, weights, focus and links it was saved with.
  *
  * Decisions worth recording:
@@ -42,9 +42,9 @@
  * grid-tracks.ts (the tracks and their splitters) and grid-capture.ts (one
  * picture of every chart).
  */
-import type { ChartTheme, DataFeed, DataVariant, LinkChart, LinkOptions, ResolvedLinkOptions } from 'openalgo-charts';
-import type { WorkspaceChartState, WorkspacePane, WorkspacePayload, WorkspaceStore } from 'openalgo-charts/workspace';
-import type { DrawingsDocument } from 'openalgo-charts/draw';
+import type { ChartTheme, DataFeed, DataVariant, LinkChart, LinkOptions, ResolvedLinkOptions } from '@sstock/charts';
+import type { WorkspaceChartState, WorkspacePane, WorkspacePayload, WorkspaceStore } from '@sstock/charts/workspace';
+import type { DrawingsDocument } from '@sstock/charts/draw';
 import {
   WidgetBus, createOverlayStack, createTipController, h,
   type AsyncStorageLike, type OverlayOptions, type OverlayStack, type StorageLike, type TipController, type WidgetContext, type WidgetStorage,
@@ -120,7 +120,7 @@ export interface ChartGridOptions extends Omit<WidgetOptions, 'persist' | 'stora
   bottombar?: boolean;
   /**
    * Saved layouts of the whole desk, and indicator templates in every
-   * chart's picker: a `WorkspaceRepository` from `openalgo-charts/workspace`,
+   * chart's picker: a `WorkspaceRepository` from `@sstock/charts/workspace`,
    * or a host's own `WorkspaceStore`. With the grid bar (`toolbar`) the grid
    * keeps a layouts controller over every chart: a Layouts control in the bar
    * saves and opens the desk, autosave follows it, and the layout that was

@@ -7,7 +7,7 @@ Source of truth: `src/scale/price-scale.ts`, `src/scale/time-scale.ts`, `src/sca
 ## PriceScaleOptions
 
 ```ts
-import { DEFAULT_PRICE_SCALE_OPTIONS } from 'openalgo-charts';
+import { DEFAULT_PRICE_SCALE_OPTIONS } from '@sstock/charts';
 // { marginTop: 0.1, marginBottom: 0.1, minMove: 0, mode: 'linear', inverted: false }
 ```
 
@@ -358,7 +358,7 @@ scale-copy ownership are separate template concerns.
 ## TimeScaleOptions
 
 ```ts
-import { DEFAULT_TIME_SCALE_OPTIONS } from 'openalgo-charts';
+import { DEFAULT_TIME_SCALE_OPTIONS } from '@sstock/charts';
 // { barSpacing: 8, minBarSpacing: 1, maxBarSpacing: 80, rightOffset: 4 }
 ```
 

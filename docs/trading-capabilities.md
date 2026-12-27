@@ -1,8 +1,8 @@
 # Trading capabilities
 
 `TradingCapabilities` declares which existing trading operations a feed or host
-supports. The same query is available from `openalgo-charts` and
-`openalgo-charts/trade`, so controls and write boundaries can use one contract.
+supports. The same query is available from `@sstock/charts` and
+`@sstock/charts/trade`, so controls and write boundaries can use one contract.
 It does not place orders, change broker mode or create a second order authority.
 
 ```ts
@@ -84,7 +84,7 @@ import {
   isReplaying,
   type TradingCapabilities,
   type TradingCapabilitySource,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 
 function tradingSource(
   chart: object,

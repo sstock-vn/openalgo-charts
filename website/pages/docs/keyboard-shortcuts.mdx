@@ -55,7 +55,7 @@ Examples: `'Alt+KeyR'`, `'Mod+ArrowLeft'`, `'Shift+Digit0'`.
 ## Configure at creation
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(el, {
   shortcuts: {
@@ -165,7 +165,7 @@ Exported for building your own shortcut UI:
 ```ts
 import {
   parseCombo, normalizeCombo, formatCombo, isValidCombo, isReservedCombo, eventToCombo,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 
 formatCombo('Alt+KeyR');            // 'Alt + R'  (or '⌥ R' on macOS)
 normalizeCombo('Shift+Mod+KeyA');   // 'Mod+Shift+KeyA'
@@ -188,7 +188,7 @@ const off = chart.shortcuts?.on((e) => {
 
 ## The widget's shortcuts editor (since 2.5.10)
 
-`openalgo-charts/widget` puts every chord it answers to in one keymap: its own editing keys
+`@sstock/charts/widget` puts every chord it answers to in one keymap: its own editing keys
 and tool chords, the rail's keys, and the chart commands above. Press `?` over a widget and
 the shortcuts panel lists them all, and is also where a user changes them:
 

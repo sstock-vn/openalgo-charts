@@ -8,7 +8,7 @@ import { Callout } from 'nextra/components'
 
 # On-chart trading
 
-The **trade tier** (`openalgo-charts/trade`) adds a full trade-management layer: working
+The **trade tier** (`@sstock/charts/trade`) adds a full trade-management layer: working
 order lines, a position marker with live P&amp;L, OCO brackets, an order state machine with
 validation, and a depth-of-market ladder. The `OrderEngine` write path talks to any broker
 through a small `OrderFeed` interface (`place` / `modify` / `cancel`) - the OpenAlgo adapter
@@ -28,7 +28,7 @@ Keep alert delivery separate from the trading write path.
 
 <Callout type="info">
 Two trade interfaces exist and are easy to confuse. The trade tier's `OrderFeed`
-(`place` / `modify` / `cancel`, from `openalgo-charts/trade`) is the broker write
+(`place` / `modify` / `cancel`, from `@sstock/charts/trade`) is the broker write
 path used by `OrderEngine`, and is what `OpenAlgoTradeFeed` implements. The base
 export `TradeFeed` (`placeOrder` / `modifyOrder` / `cancelOrder` +
 `subscribeOrders` / `subscribePositions`) is a higher-level shape - implement
@@ -84,7 +84,7 @@ while the chart pans/zooms. It draws on the overlay canvas (so it lands in
 screenshots) and routes clicks through `chart.subscribeClick`.
 
 ```ts
-import { BuySellButtons } from 'openalgo-charts';
+import { BuySellButtons } from '@sstock/charts';
 
 const panel = new BuySellButtons({ id: 'trade', position: 'top-left', qty: 1 });
 chart.addPrimitive(panel);
@@ -175,7 +175,7 @@ instead of becoming `working`, and a missing action is quarantined instead of be
 arm/confirm gate and analyzer (sandbox) mode:
 
 ```ts
-import { OrderEngine } from 'openalgo-charts/trade';
+import { OrderEngine } from '@sstock/charts/trade';
 
 const eng = new OrderEngine({
   feed,
@@ -302,7 +302,7 @@ heatmap, degrading gracefully when only top-of-book is available. Add it with
 `chart.addPrimitive` and push a fresh book snapshot with `setDepth` on each tick.
 
 ```ts
-import { DomLadder } from 'openalgo-charts/trade';
+import { DomLadder } from '@sstock/charts/trade';
 
 const ladder = new DomLadder({ tickSize: 0.05, groupBy: 1, maxRows: 60 });
 chart.addPrimitive(ladder);      // draws as a right-side depth strip
@@ -335,8 +335,8 @@ rendering, aggregation, or testing without instantiating `DomLadder`.
 import {
   ladderCapability, buildRows, visibleRows,
   DEFAULT_DOM_LADDER_OPTIONS,
-} from 'openalgo-charts/trade';
-import type { LadderTier, LadderRow, DomLadderOptions } from 'openalgo-charts/trade';
+} from '@sstock/charts/trade';
+import type { LadderTier, LadderRow, DomLadderOptions } from '@sstock/charts/trade';
 
 // Detect what the live payload supports.
 const tier: LadderTier = ladderCapability(depth); // -> 'none' | 'compact' | 'deep'
@@ -362,8 +362,8 @@ down (2.5 groups by 2), so every row stays a tradable price. Without a schedule,
 step by `tickSize * groupBy` exactly as before, a fractional `groupBy` included.
 
 ```ts
-import { TickSchedule } from 'openalgo-charts';
-import { DomLadder, buildRows } from 'openalgo-charts/trade';
+import { TickSchedule } from '@sstock/charts';
+import { DomLadder, buildRows } from '@sstock/charts/trade';
 
 // Synthetic rules for illustration: 0.01 below 100 and 0.05 from 100.
 const ticks = new TickSchedule([{ tick: 0.01 }, { from: 100, tick: 0.05 }]);
@@ -381,8 +381,8 @@ Five pure functions over `Position` data, called on every LTP tick.
 import {
   unrealizedPnl, unrealizedPnlPercent, breakeven,
   riskReward, bracketValid,
-} from 'openalgo-charts/trade';
-import type { Position } from 'openalgo-charts/trade';
+} from '@sstock/charts/trade';
+import type { Position } from '@sstock/charts/trade';
 
 const pos: Position = { symbol: 'RELIANCE', netQty: 10, avgPrice: 2900 };
 
@@ -414,7 +414,7 @@ function bracketValid(side: 'BUY' | 'SELL', entry: number, stop: number, target:
 terminal states. It is the canonical filter for "still live in the book".
 
 ```ts
-import { isWorking } from 'openalgo-charts/trade';
+import { isWorking } from '@sstock/charts/trade';
 
 const active = orders.filter(isWorking);
 ```
@@ -427,8 +427,8 @@ guesses. It is pure and stateless: pass the current `ClientOrderState` and an
 the event is not valid for the current state, so spurious events are ignored.
 
 ```ts
-import { transition, canTransition, isTerminal } from 'openalgo-charts/trade';
-import type { ClientOrderState, OrderEvent } from 'openalgo-charts/trade';
+import { transition, canTransition, isTerminal } from '@sstock/charts/trade';
+import type { ClientOrderState, OrderEvent } from '@sstock/charts/trade';
 
 let state: ClientOrderState = 'pending_place';
 
@@ -464,8 +464,8 @@ It snaps the price to the nearest tick, checks the price band, and enforces the
 exchange freeze-quantity limit.
 
 ```ts
-import { validateOrder, withinPriceBand } from 'openalgo-charts/trade';
-import type { OrderConstraints, PriceBand, ValidationResult } from 'openalgo-charts/trade';
+import { validateOrder, withinPriceBand } from '@sstock/charts/trade';
+import type { OrderConstraints, PriceBand, ValidationResult } from '@sstock/charts/trade';
 
 const band: PriceBand = { lower: 2700, upper: 3100 };
 const c: OrderConstraints = { tickSize: 0.05, priceBand: band, freezeQty: 1800 };
@@ -495,8 +495,8 @@ schedule's `minMove`. Without `tickSchedule`, or with it null, snapping is exact
 constant `tickSize` path above.
 
 ```ts
-import { TickSchedule } from 'openalgo-charts';
-import { validatePrice, type OrderConstraints } from 'openalgo-charts/trade';
+import { TickSchedule } from '@sstock/charts';
+import { validatePrice, type OrderConstraints } from '@sstock/charts/trade';
 
 // Synthetic rules for illustration. Real schedules come from your venue's metadata.
 const ticks = new TickSchedule([{ tick: 0.01 }, { from: 10, tick: 0.05 }, { from: 100, tick: 0.1 }]);
@@ -526,8 +526,8 @@ primitives. Call `reconcile` on every book update or reconnect; it is
 idempotent and correctly handles new, changed, and vanished orders.
 
 ```ts
-import { TradeController } from 'openalgo-charts/trade';
-import type { TradeHost } from 'openalgo-charts/trade';
+import { TradeController } from '@sstock/charts/trade';
+import type { TradeHost } from '@sstock/charts/trade';
 
 // chart must implement addPrimitive / removePrimitive.
 const controller = new TradeController(chart);
@@ -570,7 +570,7 @@ rows on that exchange and rows that name none.
 `removePrimitive` qualifies. `IPrimitive` is exported from the base package:
 
 ```ts
-// import type { IPrimitive } from 'openalgo-charts';
+// import type { IPrimitive } from '@sstock/charts';
 interface TradeHost {
   addPrimitive(p: IPrimitive): void;
   removePrimitive(p: IPrimitive): void;
@@ -592,7 +592,7 @@ and a compact price tag on the axis. The hit-test returns `order:<id>` with an
 `order:<id>::close` with a `pointer` cursor on the close segment.
 
 ```ts
-import { WorkingOrderLine } from 'openalgo-charts/trade';
+import { WorkingOrderLine } from '@sstock/charts/trade';
 
 const line = new WorkingOrderLine(order);
 chart.addPrimitive(line);
@@ -609,7 +609,7 @@ profit/loss sign. Hit-test returns `position:<symbol>`, or `position:<hitKey>` w
 with `{ hitKey }`, which `TradeController` does for two rows of one symbol.
 
 ```ts
-import { PositionMarker } from 'openalgo-charts/trade';
+import { PositionMarker } from '@sstock/charts/trade';
 
 const marker = new PositionMarker(position);
 chart.addPrimitive(marker);
@@ -628,8 +628,8 @@ hit-tests return `bracket-sl:<symbol>` and `bracket-tp:<symbol>` with
 when the book names them (since 2.7.3).
 
 ```ts
-import { BracketGroup } from 'openalgo-charts/trade';
-import type { BracketState } from 'openalgo-charts/trade';
+import { BracketGroup } from '@sstock/charts/trade';
+import type { BracketState } from '@sstock/charts/trade';
 
 const bracket = new BracketGroup({
   symbol: 'RELIANCE', side: 'BUY',
@@ -649,7 +649,7 @@ preview, durations and native position commands; see
 [Accounts and advanced orders](/docs/trading-accounts#fakebroker).
 
 ```ts
-import { FakeBroker, OrderEngine, TradeController } from 'openalgo-charts/trade';
+import { FakeBroker, OrderEngine, TradeController } from '@sstock/charts/trade';
 
 const broker = new FakeBroker();
 const engine = new OrderEngine({ feed: broker, constraints: { tickSize: 0.05 } });
@@ -679,12 +679,12 @@ broker.emitDepth('RELIANCE', depth);
 ## Live order and position feed
 
 `OpenAlgoTradeFeed`, `decodeOrder`, and `mapPosition` are exported from the base
-package (`openalgo-charts`), not from the trade tier. `OpenAlgoTradeConfig` is
+package (`@sstock/charts`), not from the trade tier. `OpenAlgoTradeConfig` is
 documented in [Types](/docs/types).
 
 ```ts
-import { OpenAlgoTradeFeed } from 'openalgo-charts';
-import { OrderEngine } from 'openalgo-charts/trade';
+import { OpenAlgoTradeFeed } from '@sstock/charts';
+import { OrderEngine } from '@sstock/charts/trade';
 
 const feed = new OpenAlgoTradeFeed({
   baseUrl: 'http://127.0.0.1:5000',

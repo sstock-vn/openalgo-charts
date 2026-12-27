@@ -5,7 +5,7 @@
  * checks that tell what kind of failure a write met. Its own module so the
  * engine stays under the line limit; order-engine.ts re-exports all of it.
  */
-import type { TradingCapabilitySource } from 'openalgo-charts';
+import type { TradingCapabilitySource } from '@sstock/charts';
 import type { AccountStateSource } from './account';
 import type { OrderDuration, TradingFeatureSource } from './features';
 import type { ClientOrderState } from './order-state-machine';
@@ -125,7 +125,7 @@ export interface ModifyPatch {
 /**
  * The minimal broker write interface the `OrderEngine` drives: place / modify /
  * cancel. `OpenAlgoTradeFeed` implements this. Distinct from the base-tier
- * `TradeFeed` (a higher-level place + subscribe shape in `openalgo-charts`):
+ * `TradeFeed` (a higher-level place + subscribe shape in `@sstock/charts`):
  * implement `OrderFeed` for the engine's write path.
  */
 export interface OrderFeed {

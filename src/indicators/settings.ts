@@ -8,8 +8,8 @@
  * whichever family it lives in. Tier-internal: the tier index does not
  * re-export it.
  */
-import { DEFAULT_TIMEZONE, isValidTimezone } from 'openalgo-charts';
-import type { IndicatorSource } from 'openalgo-charts';
+import { DEFAULT_TIMEZONE, isValidTimezone } from '@sstock/charts';
+import type { IndicatorSource } from '@sstock/charts';
 
 export type Settings = Readonly<Record<string, unknown>>;
 

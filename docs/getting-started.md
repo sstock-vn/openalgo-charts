@@ -7,13 +7,13 @@ measured with `size-limit` on the 2.7.5 build. Optional tiers are separate impor
 ## Install
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 ## Your first chart
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const container = document.getElementById('chart');
 if (!container) throw new Error('Chart container not found');
@@ -35,7 +35,7 @@ edge (IST date strings, epoch milliseconds); see the OpenAlgo adapter below.
 ## Live updates
 
 ```ts
-import { CandleBuilder } from 'openalgo-charts';
+import { CandleBuilder } from '@sstock/charts';
 
 const builder = new CandleBuilder({ intervalSec: 60, volumeMode: 'ltq-sum' });
 builder.seed(lastHistoricalBar);
@@ -59,20 +59,20 @@ Only pay for what you use: each of the nine tiers is a separate entry point.
 
 | Import | Contents |
 |---|---|
-| `openalgo-charts` | base chart engine, registries, feeds, alerts, replay, comparisons, appearance linking, grouped timeline events, chart state and exports |
-| `openalgo-charts/trade` | order/position/bracket lines, DOM ladder, order engine |
-| `openalgo-charts/transform` | Renko, Range, Point &amp; Figure, Kagi, Line Break, Heikin Ashi |
-| `openalgo-charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow |
-| `openalgo-charts/indicators` | 113 built-in indicators (SMA/EMA/MACD/Bollinger/RSI/ADX/...) + the Tier-2 contract |
-| `openalgo-charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, a headless controller and opt-in drawing linking |
-| `openalgo-charts/webgl` | the WebGL2 series backend behind `renderer: 'auto'` |
-| `openalgo-charts/workspace` | portable layouts, indicator templates, revisioned catalogs and asynchronous storage |
-| `openalgo-charts/widget` | the chart with its chrome in one `createWidget` call: top bar, drawing rail, status line, dialogs, shortcuts, persistence. The only tier that supplies application controls |
+| `@sstock/charts` | base chart engine, registries, feeds, alerts, replay, comparisons, appearance linking, grouped timeline events, chart state and exports |
+| `@sstock/charts/trade` | order/position/bracket lines, DOM ladder, order engine |
+| `@sstock/charts/transform` | Renko, Range, Point &amp; Figure, Kagi, Line Break, Heikin Ashi |
+| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow |
+| `@sstock/charts/indicators` | 113 built-in indicators (SMA/EMA/MACD/Bollinger/RSI/ADX/...) + the Tier-2 contract |
+| `@sstock/charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, a headless controller and opt-in drawing linking |
+| `@sstock/charts/webgl` | the WebGL2 series backend behind `renderer: 'auto'` |
+| `@sstock/charts/workspace` | portable layouts, indicator templates, revisioned catalogs and asynchronous storage |
+| `@sstock/charts/widget` | the chart with its chrome in one `createWidget` call: top bar, drawing rail, status line, dialogs, shortcuts, persistence. The only tier that supplies application controls |
 
 ## OpenAlgo data
 
 ```ts
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const feed = new OpenAlgoDataFeed({ baseUrl: 'http://127.0.0.1:5000', apiKey: 'YOUR_KEY' });
 // from/to are UTC seconds; the adapter converts them to IST YYYY-MM-DD for OpenAlgo.
@@ -88,7 +88,7 @@ Live LTP / Quote / Depth come from the WS adapter. Feed its LTP ticks through a
 `CandleBuilder` and call `series.update()`:
 
 ```ts
-import { OpenAlgoWsFeed, CandleBuilder } from 'openalgo-charts';
+import { OpenAlgoWsFeed, CandleBuilder } from '@sstock/charts';
 const ws = new OpenAlgoWsFeed({ url: 'ws://127.0.0.1:8765', apiKey: 'YOUR_KEY' });
 const liveBuilder = new CandleBuilder({ intervalSec: 60, volumeMode: 'ltq-sum' });
 const lastBar = bars[bars.length - 1];

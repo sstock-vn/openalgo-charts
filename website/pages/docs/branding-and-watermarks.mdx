@@ -26,7 +26,7 @@ The host can provide an accessible link alongside the chart for keyboard and scr
 users. The packaged widget and reference host include that access.
 
 ```ts
-import { createChart } from 'openalgo-charts'
+import { createChart } from '@sstock/charts'
 
 const chart = createChart(container)
 
@@ -92,7 +92,7 @@ Open **Chart settings > Appearance** to configure the watermark. The same schema
 the packaged widget, reference demo and OpenAlgo `/trading`, with these flat keys:
 
 ```ts
-import { applyChartSettings, readChartSettings } from 'openalgo-charts'
+import { applyChartSettings, readChartSettings } from '@sstock/charts'
 
 applyChartSettings(chart, { 'watermark.visible': true })
 const values = readChartSettings(chart)

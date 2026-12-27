@@ -4,7 +4,7 @@
 
 Source of truth: `src/core/trading-controller.ts`, `src/core/chart.ts` (`get trading`, `tradeHost`, `subscribeClick`, `subscribeDrag`), `src/primitives/price-line.ts`, `src/primitives/buy-sell-buttons.ts`. Tests: `tests/trading-controller.test.ts`, `tests/trade-ui.test.ts`, `tests/buy-sell-buttons.test.ts`.
 
-Ships in the **base** bundle (`openalgo-charts`). No extra entry point, no broker dependency. For the transactional order engine, state machine and DOM ladder, see [trade-tier](trade-tier.md).
+Ships in the **base** bundle (`@sstock/charts`). No extra entry point, no broker dependency. For the transactional order engine, state machine and DOM ladder, see [trade-tier](trade-tier.md).
 
 ## Mental model: a two-way loop
 
@@ -26,7 +26,7 @@ The chart applies one optimistic write on drag end (`order.price` is updated loc
 `chart.trading` is a **getter**, not a method. The `TradingController` is constructed on first access and cached.
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 const chart = createChart(el);
 chart.addSeries('candlestick').setData(bars);
 chart.trading.syncState({ positions, orders, trades });
@@ -40,8 +40,8 @@ chart.trading.syncState({ positions, orders, trades });
 ## Worked example: full round trip
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import type { TradingOrder, TradingPosition } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
+import type { TradingOrder, TradingPosition } from '@sstock/charts';
 
 const chart = createChart(el);
 chart.addSeries('candlestick').setData(bars);
@@ -200,7 +200,7 @@ A bracket child is any `TradingOrder` with `bracketRole` set. `parentId` links i
 An in-plot trade panel (base export). Draws on the overlay canvas, so it survives pan/zoom and lands in screenshots.
 
 ```ts
-import { BuySellButtons } from 'openalgo-charts';
+import { BuySellButtons } from '@sstock/charts';
 
 const panel = new BuySellButtons({ id: 'trade', position: 'top-left', qty: 1, scale: 0.75 });
 chart.addPrimitive(panel);

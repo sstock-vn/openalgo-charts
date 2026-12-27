@@ -8,9 +8,9 @@
  * hidden or inactive control block a save it cannot show.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Chart, darkTheme, registerIndicator, type ChartSettingsInput, type IndicatorInput } from 'openalgo-charts';
-import { DrawingController } from 'openalgo-charts/draw';
-import { inputConditionMet, inputStates } from 'openalgo-charts/widget';
+import { Chart, darkTheme, registerIndicator, type ChartSettingsInput, type IndicatorInput } from '@sstock/charts';
+import { DrawingController } from '@sstock/charts/draw';
+import { inputConditionMet, inputStates } from '@sstock/charts/widget';
 import { controlsFromInputs, renderForm, type FormOptions } from '../src/widget/form';
 import { mountIndicatorSettings } from '../src/widget/dialogs/indicator-settings';
 import { createOverlayStack, WidgetBus, WidgetStorage, type WidgetContext } from '../src/widget/context';

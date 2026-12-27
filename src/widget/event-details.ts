@@ -1,5 +1,5 @@
-import { DEFAULT_TIMEZONE } from 'openalgo-charts';
-import type { ChartEvent, ChartEventDetails, EventDetailSpan, EventMarkerDetails } from 'openalgo-charts';
+import { DEFAULT_TIMEZONE } from '@sstock/charts';
+import type { ChartEvent, ChartEventDetails, EventDetailSpan, EventMarkerDetails } from '@sstock/charts';
 import { createOverlayStack, h, type OverlayStack } from './context';
 import { widgetText, type WidgetTranslationOptions } from './localization';
 import { safeNewsUrl } from './news-panel';

@@ -19,7 +19,7 @@
  *   calls it stays pure, drops an unknown unit, a count that is not a whole
  *   number inside the unit's bounds, and a range left with no end.
  */
-import { tryResolveInterval } from 'openalgo-charts';
+import { tryResolveInterval } from '@sstock/charts';
 import { isRecord } from './drawing-fields';
 import type { DrawingIntervalRange, DrawingIntervalUnits, IntervalUnit } from './types';
 

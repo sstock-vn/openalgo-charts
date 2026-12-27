@@ -1,4 +1,4 @@
-import { tryResolveInterval, type Bucketing } from 'openalgo-charts';
+import { tryResolveInterval, type Bucketing } from '@sstock/charts';
 import { h, type WidgetContext } from './context';
 import { eventKeyCombo, fromChartCombo } from './keymap';
 import { widgetText } from './localization';

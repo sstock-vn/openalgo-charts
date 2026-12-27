@@ -8,25 +8,25 @@ description: >-
 
 # OpenAlgo Charts skill
 
-`openalgo-charts` is a from-scratch, dependency-free HTML5-canvas charting engine: a canvas rendering pipeline with vector export, no DOM per bar, nine bundle entry points, zero runtime dependencies.
+`@sstock/charts` is a from-scratch, dependency-free HTML5-canvas charting engine: a canvas rendering pipeline with vector export, no DOM per bar, nine bundle entry points, zero runtime dependencies.
 
-Works the same whether the project is a downstream npm consumer app or an upstream `openalgo-charts` source checkout. Detect which one you are in and resolve every API name from whatever typings are locally available.
+Works the same whether the project is a downstream npm consumer app or an upstream `@sstock/charts` source checkout. Detect which one you are in and resolve every API name from whatever typings are locally available.
 
 ## Source lookup order
 
 Do not assume you are inside the upstream source repository.
 
 1. In a consumer app, inspect the installed package first:
-   - `node_modules/openalgo-charts/package.json` for the actual version.
-   - `node_modules/openalgo-charts/dist/index.d.ts` for the base API surface, and `dist/{trade,draw,indicators,transform,profile,webgl,widget,workspace}/index.d.ts` for each tier.
+   - `node_modules/@sstock/charts/package.json` for the actual version.
+   - `node_modules/@sstock/charts/dist/index.d.ts` for the base API surface, and `dist/{trade,draw,indicators,transform,profile,webgl,widget,workspace}/index.d.ts` for each tier.
 2. In the upstream repo, inspect `dist/index.d.ts` first, then `src/` if generated output is unavailable.
 3. `ARCHITECTURE.md` and `website/pages/docs/*.mdx` are supporting evidence, but local typings win when they disagree.
 
 Verify before answering (copy-paste):
 
 ```sh
-node -p "require('./node_modules/openalgo-charts/package.json').version"
-rg -n "createChart|addSeries|addIndicator|DrawingController|OrderEngine" node_modules/openalgo-charts/dist/index.d.ts
+node -p "require('./node_modules/@sstock/charts/package.json').version"
+rg -n "createChart|addSeries|addIndicator|DrawingController|OrderEngine" node_modules/@sstock/charts/dist/index.d.ts
 # upstream checkout instead of a consumer app:
 rg -n "createChart|addSeries|addIndicator" dist/index.d.ts src/index.ts
 # which tiers does this project actually load?
@@ -51,34 +51,34 @@ Eight layers, in dependency order. Most bugs come from confusing one for another
 ## Install and tiers
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 Import only what you use. Each tier is a separate entry point, so a feature you do not load costs zero bytes. The workspace tier is pure configuration and persistence; it registers nothing.
 
 | Import | Contents | Brotli limit |
 |---|---|---|
-| `openalgo-charts` | Engine, 13 chart types, panes and scales, primitives, registries, chart state and settings schema, market replay, symbol comparison, chart linking with appearance adapters, grouped timeline events, shared loading controller, request pool, warm-load bar cache, interval registry, chart timezone, trading visualization, OpenAlgo feeds, EMA/RSI/ATR/Supertrend calculators, vector SVG export, the render backend port | 141.95 kB |
-| `openalgo-charts/indicators` | 113 built-in indicators + the Tier-2 external-data contract | 46.00 kB |
-| `openalgo-charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, opt-in drawing links and a headless `DrawingController` with multi-select, z-order, a per-tool settings schema, the 1.9.x migration, the clipboard and the icon builders | 61.86 kB |
-| `openalgo-charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point and Figure, Kagi | 6.55 kB |
-| `openalgo-charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow | 20.96 kB |
-| `openalgo-charts/trade` | Order engine, state machine, order/position/bracket lines, DOM ladder | 159.24 kB with base |
-| `openalgo-charts/webgl` | The WebGL2 series backend behind `renderer: 'auto' \| 'webgl2'`; composites into the pane's canvas, falls back to 2D for the session on context loss | 6.99 kB |
-| `openalgo-charts/widget` | `createWidget`: the chart with a top bar, drawing rail, responsive mobile controls with drawing search, tool groups and shared Favorites, status line, settings and indicator dialogs with Running studies first, drawing properties, event details, right-click menu, keymap and optional persistence. The only tier that ships DOM; imports the draw tier itself | 131.31 kB |
-| `openalgo-charts/workspace` | Portable workspace/template documents, asynchronous catalog repository and atomic IndexedDB adapter; no UI or market data | 11.89 kB |
+| `@sstock/charts` | Engine, 13 chart types, panes and scales, primitives, registries, chart state and settings schema, market replay, symbol comparison, chart linking with appearance adapters, grouped timeline events, shared loading controller, request pool, warm-load bar cache, interval registry, chart timezone, trading visualization, OpenAlgo feeds, EMA/RSI/ATR/Supertrend calculators, vector SVG export, the render backend port | 141.95 kB |
+| `@sstock/charts/indicators` | 113 built-in indicators + the Tier-2 external-data contract | 46.00 kB |
+| `@sstock/charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, opt-in drawing links and a headless `DrawingController` with multi-select, z-order, a per-tool settings schema, the 1.9.x migration, the clipboard and the icon builders | 61.86 kB |
+| `@sstock/charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point and Figure, Kagi | 6.55 kB |
+| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow | 20.96 kB |
+| `@sstock/charts/trade` | Order engine, state machine, order/position/bracket lines, DOM ladder | 159.24 kB with base |
+| `@sstock/charts/webgl` | The WebGL2 series backend behind `renderer: 'auto' \| 'webgl2'`; composites into the pane's canvas, falls back to 2D for the session on context loss | 6.99 kB |
+| `@sstock/charts/widget` | `createWidget`: the chart with a top bar, drawing rail, responsive mobile controls with drawing search, tool groups and shared Favorites, status line, settings and indicator dialogs with Running studies first, drawing properties, event details, right-click menu, keymap and optional persistence. The only tier that ships DOM; imports the draw tier itself | 131.31 kB |
+| `@sstock/charts/workspace` | Portable workspace/template documents, asynchronous catalog repository and atomic IndexedDB adapter; no UI or market data | 11.89 kB |
 
 Limits are the CI-enforced budgets in `.size-limit.json`. This reference targets 2.7.5.
 In a source checkout, run `npm run size` before quoting byte counts. In a consumer app,
 check the installed version and measure its actual imports with the app's bundler.
 Reference measurements and every budget row live in [bundling-and-tiers](references/bundling-and-tiers.md).
 
-The clipboard lives in the **draw** tier, not the base one, because it needs the drawing-tool registry. `DrawingClipboard` and friends come from `openalgo-charts/draw`.
+The clipboard lives in the **draw** tier, not the base one, because it needs the drawing-tool registry. `DrawingClipboard` and friends come from `@sstock/charts/draw`.
 
 ## The 60-second chart
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart')!);
 const series = chart.addSeries('candlestick');
@@ -100,13 +100,13 @@ chart.fitContent();
 3. **One bar per time per series, ascending.** Duplicate times collapse to the last one written.
 4. **Nothing crosses a chart boundary as a logical index. Sync by instant.** Because rule 2 makes the index a property of *that chart's own bars*, index 300 is a different moment on every chart in a grid. Any value passed between charts (a linked crosshair, a shared viewport, a highlighted bar) converts index to time on the sender with `indexToTimeFloat` and time back to index on the receiver with `timeToIndex` / `timeToIndexFloat`, against that chart's own `DataLayer`. `createLinkGroup`, `followerIndex` and `followerRange` do this; a hand-rolled `b.setVisibleLogicalRange(a.getVisibleLogicalRange())` does not, and it looks correct until the two charts hold different bars. An instant outside the receiver's first or last bar is an **absence**: draw nothing rather than clamping to an edge bar. See [chart-linking](references/chart-linking.md).
 5. **Never cache the forming bar.** A closed bar is immutable; the last bar is alive until its interval ends. Serving a snapshot of it puts a stale close on the last-price line, the axis tag, the header LTP and every indicator computed off it, with no spinner and no staleness badge. `withBarCache` drops trailing unclosed bars for this reason. A fast wrong price is a worse failure than a slow right one on a chart that draws Buy and Sell buttons.
-6. **Never deep-import.** `import { X } from 'openalgo-charts'` or a published tier specifier only. A deep path into `dist/` internals inlines a second copy of the registry Map, and `createChart` will never see what your tier registered. See `rollup.config.js`.
-7. **A tier must be imported before its features resolve.** `chart.addIndicator('macd')` needs `import 'openalgo-charts/indicators'`; `addSeries('kagi')` needs `import 'openalgo-charts/transform'` and throws a specific tier-naming error without it.
+6. **Never deep-import.** `import { X } from '@sstock/charts'` or a published tier specifier only. A deep path into `dist/` internals inlines a second copy of the registry Map, and `createChart` will never see what your tier registered. See `rollup.config.js`.
+7. **A tier must be imported before its features resolve.** `chart.addIndicator('macd')` needs `import '@sstock/charts/indicators'`; `addSeries('kagi')` needs `import '@sstock/charts/transform'` and throws a specific tier-naming error without it.
 8. **Price-scale margins are fractions of the pane height, not padding on the data span.** The data band occupies `1 - marginTop - marginBottom` of the pane.
 9. **Drawing anchors are `{ time, price }`, never pixels.** Pixel anchors slide the moment a gap collapses or the user zooms.
 10. **Canvas drawing happens in bitmap pixels.** Multiply media px by `dpr` in any custom primitive, or it blurs and misaligns on HiDPI.
-11. **`chart.trading` renders trade state; it does not place orders.** The host pushes exchange state in and turns the emitted `trading:*` events into broker calls. The transactional path is `openalgo-charts/trade`. `OpenAlgoTradeFeed` serializes edits per order and retains only acknowledged changes for later payloads. A failed on-wire modify requires a fresh readable orderbook from `getOrders()` before another edit; cancellation retains its order identity and capability checks.
-12. **The engine ships no DOM chrome; `openalgo-charts/widget` is the one tier that does.** The base and the seven non-widget optional tiers have no toolbar, no dialogs, no settings forms, no command palette. Drawing tools, indicator settings, replay transports and order menus are the host's UI, driven by descriptors and events. A host that does not want to write that chrome imports the widget tier and calls `createWidget` (see [widget](references/widget.md)); a host that does gets the *description* of that UI: `chartSettingsSchema(chart)` for a settings dialog, the `contextmenu` event for a right-click menu, and `chart.priceAxisState(...)` for a menu raised on a price axis. Chrome you write is held to the UI standard in [themes-and-styling](references/themes-and-styling.md#host-chrome-the-ui-standard): styled scrollbars, small square swatches, paired up/down colours on one row, themed form controls, and no control with nothing behind it.
+11. **`chart.trading` renders trade state; it does not place orders.** The host pushes exchange state in and turns the emitted `trading:*` events into broker calls. The transactional path is `@sstock/charts/trade`. `OpenAlgoTradeFeed` serializes edits per order and retains only acknowledged changes for later payloads. A failed on-wire modify requires a fresh readable orderbook from `getOrders()` before another edit; cancellation retains its order identity and capability checks.
+12. **The engine ships no DOM chrome; `@sstock/charts/widget` is the one tier that does.** The base and the seven non-widget optional tiers have no toolbar, no dialogs, no settings forms, no command palette. Drawing tools, indicator settings, replay transports and order menus are the host's UI, driven by descriptors and events. A host that does not want to write that chrome imports the widget tier and calls `createWidget` (see [widget](references/widget.md)); a host that does gets the *description* of that UI: `chartSettingsSchema(chart)` for a settings dialog, the `contextmenu` event for a right-click menu, and `chart.priceAxisState(...)` for a menu raised on a price axis. Chrome you write is held to the UI standard in [themes-and-styling](references/themes-and-styling.md#host-chrome-the-ui-standard): styled scrollbars, small square swatches, paired up/down colours on one row, themed form controls, and no control with nothing behind it.
 13. **A control with no data in the current context is rendered disabled, not hidden.** `PriceLevels.available(kind)` and `PriceAxisState.active` / `scaled` / `movable` exist to be read for exactly this. Hiding it loses the information that the state is off.
 14. **Never use emojis or icons in code, comments, logs, or generated UI text.** Project rule.
 
@@ -159,13 +159,13 @@ Detailed reference for each topic is in `references/`. Read the one that matches
 | Gaps for weekends | the gapless-axis rule | it is intended; whitespace points if you want a gap | shifting timestamps |
 | Realtime ticks | last-bar vs full replace | `series.update(bar)` | `setData` on every tick |
 | Loading older history | `setHistoryLoader` | `prependData` + `historyLoadComplete` | rebuilding and re-fitting |
-| Indicator not found | is the tier imported | `import 'openalgo-charts/indicators'` | registering it by hand |
+| Indicator not found | is the tier imported | `import '@sstock/charts/indicators'` | registering it by hand |
 | Which indicator id to use | the catalogue in [indicators](references/indicators.md) | the exact id from the 113-row table, guarded with `hasIndicator(id)` | guessing an id from the display name |
-| Indicator settings UI | descriptor `inputs` + generated style keys | build the form from the descriptor, apply with `setSettings`; or `openalgo-charts/widget` (`mountIndicatorSettings`, or the whole terminal via `createWidget`) for a host that does not want to write chrome | expecting the engine itself to have a dialog |
-| Drawing tools | `DrawingController` | headless controller + host toolbar; or `createWidget` from `openalgo-charts/widget`, which ships the rail | expecting the engine itself to have a toolbar |
+| Indicator settings UI | descriptor `inputs` + generated style keys | build the form from the descriptor, apply with `setSettings`; or `@sstock/charts/widget` (`mountIndicatorSettings`, or the whole terminal via `createWidget`) for a host that does not want to write chrome | expecting the engine itself to have a dialog |
+| Drawing tools | `DrawingController` | headless controller + host toolbar; or `createWidget` from `@sstock/charts/widget`, which ships the rail | expecting the engine itself to have a toolbar |
 | Volume in its own pane | `paneIndex` and `priceScaleId` | `addSeries('histogram', { paneIndex: 1 })` | a second chart |
 | Volume inside the price pane | overlay scale | `priceScaleId: ''` plus scale margins | manual y math |
-| Placing real orders | which layer | `openalgo-charts/trade` `OrderEngine` | `chart.trading` (visualization only) |
+| Placing real orders | which layer | `@sstock/charts/trade` `OrderEngine` | `chart.trading` (visualization only) |
 | Order lines on the chart | which layer | `chart.trading` sync + `trading:*` events | drawing your own price lines |
 | Custom overlay | primitive vs chart type | `IPrimitive` + `addPrimitive` | a custom chart type for decoration |
 | Bar-by-bar replay | `ReplayController` | headless controller + host transport bar; indicators rebuild from the prefix | a second chart, or slicing data by hand |
@@ -179,7 +179,7 @@ Detailed reference for each topic is in `references/`. Read the one that matches
 | A monthly / tick / volume timeframe | `registerInterval` | a `Bucketing` rule (`calendar`, `ticks`, `volume`), then `bucketStartOf` | `intervalToSeconds` on a code that has no fixed length |
 | Unknown interval code | `isKnownInterval(code)` | validate the picker; `resolveInterval` throws `UnknownIntervalError` | catching the throw and defaulting to 60 seconds |
 | Percent / rebased axis | `priceScale.mode` | `'percentage'` or `'indexed-to-100'` plus a baseline | recomputing the data into percentages |
-| Settings dialog | `chartSettingsSchema(chart)` | render the tabs, round-trip with `read`/`applyChartSettings`; or `mountSettingsDialog` / `createWidget` from `openalgo-charts/widget` | hardcoding a control list |
+| Settings dialog | `chartSettingsSchema(chart)` | render the tabs, round-trip with `read`/`applyChartSettings`; or `mountSettingsDialog` / `createWidget` from `@sstock/charts/widget` | hardcoding a control list |
 | Right-click menu | `contextmenu` event | `preventDefault()` + `target.kind` | hit-testing the pointer yourself |
 | Menu on a price axis | `target.side` / `target.scaleId` | `chart.priceAxisState(pane, scaleId)`, acted on by the `setPriceAxis*` calls | assuming pane 0's right scale |
 | Previous close, session high/low, bid/ask lines | `PriceLevels` | one primitive, one options group per level, `line` and `label` together | a `PriceLine` per level with its own tag bookkeeping |

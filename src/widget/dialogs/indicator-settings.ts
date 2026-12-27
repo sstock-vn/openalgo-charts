@@ -15,8 +15,8 @@
  */
 import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
-import { getIndicator, indicatorDefaults, indicatorStyleInputs } from 'openalgo-charts';
-import type { Chart, IndicatorApi, IndicatorBarSource, IndicatorDescriptor, IndicatorInput, IndicatorSettings, IndicatorStudySource } from 'openalgo-charts';
+import { getIndicator, indicatorDefaults, indicatorStyleInputs } from '@sstock/charts';
+import type { Chart, IndicatorApi, IndicatorBarSource, IndicatorDescriptor, IndicatorInput, IndicatorSettings, IndicatorStudySource } from '@sstock/charts';
 import type { WidgetContext } from '../context';
 import { mountIndicatorInputControls, type IndicatorInputControlsHandle } from '../indicator-input-controls';
 import { studyNames } from '../objects-panel';

@@ -13,8 +13,8 @@ import { widgetText } from '../localization';
 import {
   DEFAULT_FIB, LEVEL_NEUTRAL, applyDrawingSettings, cloneLevels, drawingSettingsSchema, formatRatio, gannLabel,
   levelColor, readDrawingSetting,
-} from 'openalgo-charts/draw';
-import type { Drawing, FibLevel, SettingsSchema } from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
+import type { Drawing, FibLevel, SettingsSchema } from '@sstock/charts/draw';
 import { drawingToolOf, type WidgetContext } from '../context';
 import { button, chromeGlyph, declinedPanel, el, openPanel, placePanel, selectionPoint, stopOwnKeys, type PanelHandle } from '../form';
 import { colorPickerLook, createColorPicker, type ColorPickerHandle } from '../color-picker';

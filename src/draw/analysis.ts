@@ -1,5 +1,5 @@
 /** Pure OHLCV analysis. Inputs are sorted by ascending UTC timestamp. */
-import type { Bar } from 'openalgo-charts';
+import type { Bar } from '@sstock/charts';
 
 /** Partial results have unavailable anchor history, missing volume or unusable prices. */
 export type AnalysisStatus = 'ready' | 'partial' | 'missing-volume' | 'zero-volume' | 'empty' | 'invalid-data';

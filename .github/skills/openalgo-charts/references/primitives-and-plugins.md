@@ -412,7 +412,7 @@ const widget = createWidget(container, {
 ## `PriceLevels`: the reference-level family
 
 ```ts
-import { PriceLevels, PRICE_LEVEL_KINDS, computePriceLevels } from 'openalgo-charts';
+import { PriceLevels, PRICE_LEVEL_KINDS, computePriceLevels } from '@sstock/charts';
 
 const levels = new PriceLevels({
   levels: {
@@ -456,7 +456,7 @@ Defaults: `previousClose`, `sessionHigh` and `sessionLow` are on (dashed); every
 The pane already draws the last-price line and tag from `SeriesStyle.priceLineVisible` / `lastValueVisible`. Two owners would paint it twice, so the `lastPrice` level defaults to off and two helpers translate between the shapes:
 
 ```ts
-import { lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel } from 'openalgo-charts';
+import { lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel } from '@sstock/charts';
 
 const style = chart.primarySeriesInfo()!.style;
 const row = lastPriceLevelFromSeriesStyle(style);            // { line, label } for your menu
@@ -476,7 +476,7 @@ Session boundaries are cached per bar array (a `WeakMap` keyed on identity plus 
 Complete, HiDPI-correct, and hit-testable:
 
 ```ts
-import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit } from 'openalgo-charts';
+import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit } from '@sstock/charts';
 
 class SupplyZone implements IPrimitive {
   private host: PrimitiveHost | null = null;
@@ -540,7 +540,7 @@ chart.subscribeClick((id) => { if (id === 'supply-zone') openZoneEditor(); });
 `registerChartType(type, entry)` adds a per-bar renderer the core dispatches to; there is no core change and no `switch`.
 
 ```ts
-import { registerChartType } from 'openalgo-charts';
+import { registerChartType } from '@sstock/charts';
 
 registerChartType('range-band', {
   defaultStyle: { lineWidth: 1.5, color: '#4f8cff' },
@@ -565,7 +565,7 @@ chart.addSeries('range-band').setData(bars);
 
 Those two neighbours, and only they, carry `edgeX` (since 2.5.9): the x (media px) of the plot edge between them and the bars in view, `0` on the left and the plot width on the right. A neighbour can sit millions of pixels away (a level held for a session on an axis of five-second bars), so cut the segment to it at `edgeX`, plus whatever your stroke needs, rather than stroke it all the way out: a renderer that builds its own geometry (a quad per dash, a vertex per step) would otherwise pay for the whole off-screen length on every frame. Draw nothing of the neighbour's own (a dot, a body); it is there for the segment. A neighbour is the series' very next bar, value or not: when it, or the bar in view next to it, has no value (a whitespace item or a study's NaN), join nothing across it. Autoscale still reads only the bars in view, through `extents`. The built-in renderers also keep a dashed line's pattern anchored to the first bar in view, so drawing the neighbours moves no dash that was already on screen. A custom type is never reduced by the level of detail (`conflate`), even one registered under a built-in name; the built-in renderers are below one CSS px per bar. The array and its objects belong to the pane, which rewrites them in place the next time it draws the series: copy anything kept past that. `rc` is `{ plotHeight, maxVolume, theme }`, media px, the visible-window volume peak, and the palette.
 
-`registeredChartTypes()` lists every registered id. `'point-figure'` and `'kagi'` live in the transform tier and only resolve once `openalgo-charts/transform` is imported.
+`registeredChartTypes()` lists every registered id. `'point-figure'` and `'kagi'` live in the transform tier and only resolve once `@sstock/charts/transform` is imported.
 
 **Write a chart type only when the thing is one mark per bar on the time axis, driven by `Bar` fields, and it should feed autoscale through `extents`.** Everything else is a primitive: zones spanning arbitrary prices, bands between two other series, chrome and controls, anything hit-testable, anything anchored to `{ time, price }` rather than to a bar, and anything that must sit on the overlay canvas.
 

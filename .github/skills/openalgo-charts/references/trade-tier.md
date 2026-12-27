@@ -1,4 +1,4 @@
-# Trade tier (`openalgo-charts/trade`)
+# Trade tier (`@sstock/charts/trade`)
 
 `orderConstraintsForInstrument(instrument)` maps a validated base `Instrument` to
 the existing `OrderConstraints`: price tick, quantity grid and fractional quantity
@@ -13,7 +13,7 @@ or freeze limits when available. See [instrument metadata](../../../../docs/inst
 
 Source of truth: every file in `src/trade/`, plus `src/feed/openalgo-trade.ts` (the `OrderFeed` adapter) and `src/feed/types.ts` (`MarketDepth`). Tests: `tests/trade.test.ts`, `tests/order-engine.test.ts`, `tests/dom-ladder.test.ts`. Demos: `examples/phase8-trade.html`, `examples/phase9-chart-trading.html`, `examples/phase10-dom.html`.
 
-Separate bundle entry: `import { OrderEngine } from 'openalgo-charts/trade'` -> `dist/openalgo-charts.trade.mjs`. `OpenAlgoTradeFeed`, `decodeOrder`, `mapPosition` (and the deprecated `mapOrder`, removed in 3.0.0) are in the **base** package, not this one.
+Separate bundle entry: `import { OrderEngine } from '@sstock/charts/trade'` -> `dist/openalgo-charts.trade.mjs`. `OpenAlgoTradeFeed`, `decodeOrder`, `mapPosition` (and the deprecated `mapOrder`, removed in 3.0.0) are in the **base** package, not this one.
 
 ## Which tier
 
@@ -166,7 +166,7 @@ Check order: `qty <= 0` -> reject; `qty > freezeQty` -> reject; snap with `round
 `tickSchedule` replaces the constant snap: `validatePrice` rounds with `tickSchedule.round(price)`, which returns exact decimals (`===` is safe), the nearer valid price at any price-to-tick ratio, and rounds a written halfway price up. Null, like absent, keeps the constant `tickSize` snap. `tickSize` is then read only by older code; give it `tickSchedule.minMove`. The price band still runs on the snapped price, so a price inside the limits as typed can snap outside them and be refused. `OrderEngine.placeOrder` (typed prices, triggers included) and `requestModify` (drags, a stop-limit's carried trigger included) both go through it. A plain band list in place of a `TickSchedule` throws a `TypeError` naming `new TickSchedule(bands)`.
 
 ```ts
-import { TickSchedule } from 'openalgo-charts';
+import { TickSchedule } from '@sstock/charts';
 const ticks = new TickSchedule([{ tick: 0.01 }, { from: 10, tick: 0.05 }, { from: 100, tick: 0.1 }]);
 validatePrice(10.03, { tickSize: ticks.minMove, tickSchedule: ticks }); // { ok: true, price: 10.05 }
 validatePrice(9.996, { tickSize: ticks.minMove, tickSchedule: ticks }); // { ok: true, price: 10 }
@@ -302,7 +302,7 @@ Snapshots are validated: a non-finite figure is an unreadable snapshot (`error`)
 `OpenAlgoTradeFeed.place` refuses `account`, `duration`, `expiresAt` and `leverage` pre-flight: OpenAlgo's placeorder has no such fields and one key is one account.
 
 ```ts
-import { AccountManager, FakeBroker, OrderEngine } from 'openalgo-charts/trade';
+import { AccountManager, FakeBroker, OrderEngine } from '@sstock/charts/trade';
 const broker = new FakeBroker({ accounts: [{ id: 'SBX-1', mode: 'analyzer', balance: 100000 }] });
 const accounts = new AccountManager({ feed: broker, mode: 'analyzer' });
 const engine = new OrderEngine({ feed: broker, mode: 'analyzer', armed: true, constraints: { tickSize: 0.05 },
@@ -320,8 +320,8 @@ Full guide: website `docs/trading-accounts`.
 ## Worked example: engine + OpenAlgo + chart gesture
 
 ```ts
-import { createChart, OpenAlgoTradeFeed } from 'openalgo-charts';
-import { OrderEngine, TradeController, type Order } from 'openalgo-charts/trade';
+import { createChart, OpenAlgoTradeFeed } from '@sstock/charts';
+import { OrderEngine, TradeController, type Order } from '@sstock/charts/trade';
 
 const chart = createChart(el);
 chart.addSeries('candlestick').setData(bars);

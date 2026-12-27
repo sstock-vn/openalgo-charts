@@ -92,7 +92,7 @@ describe('indicator registry', () => {
   });
 
   it('throws a tier-aware message for an unknown id', () => {
-    expect(() => getIndicator('nope')).toThrow(/openalgo-charts\/indicators/);
+    expect(() => getIndicator('nope')).toThrow(/@sstock\/charts\/indicators/);
     expect(hasIndicator('nope')).toBe(false);
   });
 

@@ -17,7 +17,7 @@ Scaffold a first working chart. Do not write a demo page unless the user asked f
 ```sh
 cat package.json
 rg -n "\"(react|next|vue|svelte|vite|webpack)\"" package.json
-node -p "require('./node_modules/openalgo-charts/package.json').version" 2>/dev/null || echo "not installed"
+node -p "require('./node_modules/@sstock/charts/package.json').version" 2>/dev/null || echo "not installed"
 ```
 
 Pick the shape from what you find:
@@ -35,20 +35,20 @@ Read [react-integration](../openalgo-charts/references/react-integration.md) for
 ## Step 2 - install
 
 ```sh
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 Add tier imports only for what the user actually asked for. Each unused tier is bytes for nothing.
 
 | They asked for | Add |
 |---|---|
-| indicators | `import 'openalgo-charts/indicators'` |
-| drawing tools | `import { DrawingController } from 'openalgo-charts/draw'` |
-| Renko / Heikin Ashi / P&F / Kagi | `import 'openalgo-charts/transform'` |
-| volume or market profile, footprint | `import { ... } from 'openalgo-charts/profile'` |
-| placing orders | `import { OrderEngine } from 'openalgo-charts/trade'` |
-| packaged toolbar, rail and dialogs | `import { createWidget } from 'openalgo-charts/widget'` |
-| optional GPU series rendering | `import 'openalgo-charts/webgl'`, then `renderer: 'auto'` |
+| indicators | `import '@sstock/charts/indicators'` |
+| drawing tools | `import { DrawingController } from '@sstock/charts/draw'` |
+| Renko / Heikin Ashi / P&F / Kagi | `import '@sstock/charts/transform'` |
+| volume or market profile, footprint | `import { ... } from '@sstock/charts/profile'` |
+| placing orders | `import { OrderEngine } from '@sstock/charts/trade'` |
+| packaged toolbar, rail and dialogs | `import { createWidget } from '@sstock/charts/widget'` |
+| optional GPU series rendering | `import '@sstock/charts/webgl'`, then `renderer: 'auto'` |
 
 ## Step 3 - write the chart
 
@@ -64,7 +64,7 @@ Requirements the scaffold must satisfy:
 Vanilla baseline:
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart')!);
 const series = chart.addSeries('candlestick');
@@ -91,7 +91,7 @@ If the user wants a recent-bar default, pass
 If the project already has a bar source, use it. If the user names OpenAlgo, wire the real feed rather than a fetch by hand - see [feeds-and-live](../openalgo-charts/references/feeds-and-live.md):
 
 ```ts
-import { OpenAlgoLiveDataFeed } from 'openalgo-charts';
+import { OpenAlgoLiveDataFeed } from '@sstock/charts';
 
 const feed = new OpenAlgoLiveDataFeed({ baseUrl, apiKey, wsUrl });
 const to = Math.floor(Date.now() / 1000);

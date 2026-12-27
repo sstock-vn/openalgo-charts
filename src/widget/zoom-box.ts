@@ -8,7 +8,7 @@
  * is taken in the capture phase, so the chart never starts a pan under it,
  * and nothing it does enters the drawing model or its undo history.
  */
-import type { LogicalRange, PriceRange } from 'openalgo-charts';
+import type { LogicalRange, PriceRange } from '@sstock/charts';
 import { h, type WidgetContext } from './context';
 
 /** A press that travels less than this is a click, and zooms nothing. */

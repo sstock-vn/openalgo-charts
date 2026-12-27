@@ -6,7 +6,7 @@
  * presenter's mode rings the pointer while it is pressed, so a watcher can
  * follow a drag. The eraser is the drawing controller's own.
  */
-import { chromeCursor } from 'openalgo-charts/draw';
+import { chromeCursor } from '@sstock/charts/draw';
 import { h, type WidgetContext } from './context';
 import { chromeGlyph } from './form';
 import { widgetText } from './localization';

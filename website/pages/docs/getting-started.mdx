@@ -20,7 +20,7 @@ npm route, for an app you are building.
 ## Install
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 No peer dependencies, no CSS to import, no web component registration. It runs in any modern
@@ -43,7 +43,7 @@ In a real app you would pass your own bars instead of `generateBars` (a seeded s
 walk used here so the demo is reproducible):
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const container = document.getElementById('chart');
 if (!container) throw new Error('Chart container not found');
@@ -74,7 +74,7 @@ Push new ticks into the last bar (or append a new one) with `series.update()`. A
 `CandleBuilder` turns a raw tick stream into interval OHLC for you:
 
 ```ts
-import { CandleBuilder } from 'openalgo-charts';
+import { CandleBuilder } from '@sstock/charts';
 
 const builder = new CandleBuilder({ intervalSec: 60, volumeMode: 'ltq-sum' });
 builder.seed(lastHistoricalBar);
@@ -95,20 +95,20 @@ Pay only for what you use: nine tiers, each with a separate entry point.
 
 | Import | Contents |
 |---|---|
-| `openalgo-charts` | base engine, standard chart types, markers, grouped timeline events, appearance linking, indicator registry, feeds and instrument metadata |
-| `openalgo-charts/trade` | order / position / bracket lines, DOM ladder, order engine |
-| `openalgo-charts/transform` | Renko, Range, Point &amp; Figure, Kagi, Line Break, Heikin Ashi |
-| `openalgo-charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow |
-| `openalgo-charts/indicators` | 113 built-in indicators (SMA/EMA/MACD/Bollinger/RSI/ADX/VWAP/Supertrend/HalfTrend/CPR/...) + the Tier-2 contract |
-| `openalgo-charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, a headless controller and opt-in drawing linking |
-| `openalgo-charts/webgl` | the WebGL2 series backend behind `renderer: 'auto'`, composited into the pane's canvas |
-| `openalgo-charts/widget` | the chart with its chrome in one `createWidget` call: top bar, drawing rail, status line, dialogs, right-click menu, shortcuts, persistence. The only tier that supplies application controls |
-| `openalgo-charts/workspace` | validated named workspace and indicator-template documents, asynchronous catalog storage and an IndexedDB adapter; no DOM or registration side effects |
+| `@sstock/charts` | base engine, standard chart types, markers, grouped timeline events, appearance linking, indicator registry, feeds and instrument metadata |
+| `@sstock/charts/trade` | order / position / bracket lines, DOM ladder, order engine |
+| `@sstock/charts/transform` | Renko, Range, Point &amp; Figure, Kagi, Line Break, Heikin Ashi |
+| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow |
+| `@sstock/charts/indicators` | 113 built-in indicators (SMA/EMA/MACD/Bollinger/RSI/ADX/VWAP/Supertrend/HalfTrend/CPR/...) + the Tier-2 contract |
+| `@sstock/charts/draw` | 90 drawing tools, including Anchored VWAP and fixed-range Volume Profile, a headless controller and opt-in drawing linking |
+| `@sstock/charts/webgl` | the WebGL2 series backend behind `renderer: 'auto'`, composited into the pane's canvas |
+| `@sstock/charts/widget` | the chart with its chrome in one `createWidget` call: top bar, drawing rail, status line, dialogs, right-click menu, shortcuts, persistence. The only tier that supplies application controls |
+| `@sstock/charts/workspace` | validated named workspace and indicator-template documents, asynchronous catalog storage and an IndexedDB adapter; no DOM or registration side effects |
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import { OrderEngine } from 'openalgo-charts/trade';
-import { runTransform, RenkoTransform } from 'openalgo-charts/transform';
+import { createChart } from '@sstock/charts';
+import { OrderEngine } from '@sstock/charts/trade';
+import { runTransform, RenkoTransform } from '@sstock/charts/transform';
 ```
 
 ## Next steps

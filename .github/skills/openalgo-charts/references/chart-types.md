@@ -8,7 +8,7 @@ Types are resolved through a registry, so the core never switches on type. `regi
 
 ## Base tier: 13 types
 
-All 13 are registered by importing `openalgo-charts`. `isPriceSeries` marks the family whose last close can drive the last-price line/tag and whose first instance becomes the chart's primary series.
+All 13 are registered by importing `@sstock/charts`. `isPriceSeries` marks the family whose last close can drive the last-price line/tag and whose first instance becomes the chart's primary series.
 
 | Type | Draws | `isPriceSeries` | Autoscale extents per bar | Style keys it reads |
 |---|---|---|---|---|
@@ -106,7 +106,7 @@ These two are valid `SeriesType` names in the base typings but are registered by
 Calling `addSeries('point-figure')` without loading the tier throws exactly:
 
 ```
-openalgo-charts: series type "point-figure" needs the transform tier, import 'openalgo-charts/transform' first
+openalgo-charts: series type "point-figure" needs the transform tier, import '@sstock/charts/transform' first
 ```
 
 Any other unregistered name throws `openalgo-charts: unknown series type "<name>"`.
@@ -114,7 +114,7 @@ Any other unregistered name throws `openalgo-charts: unknown series type "<name>
 Fix by importing the tier for its registration side effect before creating series:
 
 ```ts
-import 'openalgo-charts/transform';
+import '@sstock/charts/transform';
 ```
 
 Heikin Ashi, Renko, Range and Line Break need **no** new type, their transforms emit ordinary bars that render as `'candlestick'`. Only P&F and Kagi have custom renderers. See [transforms](transforms.md) and [bundling-and-tiers](bundling-and-tiers.md).

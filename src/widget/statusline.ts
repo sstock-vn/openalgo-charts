@@ -28,8 +28,8 @@
  * instrument's prices after a symbol, interval or linked change.
  */
 import { widgetText } from './localization';
-import type { Bar, Chart, CrosshairMoveEvent } from 'openalgo-charts';
-import { formatZonedCrosshairLabel } from 'openalgo-charts';
+import type { Bar, Chart, CrosshairMoveEvent } from '@sstock/charts';
+import { formatZonedCrosshairLabel } from '@sstock/charts';
 import { h, type WidgetContext } from './context';
 import { dataVariantLabel } from './data-status';
 import { MarketStatusHold, marketStatusReading, sessionStateShown } from './bottombar-status';

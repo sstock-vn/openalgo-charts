@@ -1,4 +1,4 @@
-import type { IndicatorSettings } from 'openalgo-charts';
+import type { IndicatorSettings } from '@sstock/charts';
 
 /** Explicit sufficient seed lengths, not convergence guarantees for recursive kernels. */
 export function timeframeHistoryBars(id: string, settings: Readonly<IndicatorSettings>): number | null {

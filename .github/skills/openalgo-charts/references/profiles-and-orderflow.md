@@ -7,10 +7,10 @@ Source of truth: `src/profile/*.ts`, `dist/profile/index.d.ts`, `tests/profiles.
 ## Setup
 
 ```ts
-import { computeMarketProfile, MarketProfile } from 'openalgo-charts/profile';
+import { computeMarketProfile, MarketProfile } from '@sstock/charts/profile';
 ```
 
-`openalgo-charts/profile` is a separate entry point (`package.json` `exports["./profile"]`), not part of the base bundle. See [bundling-and-tiers](bundling-and-tiers.md).
+`@sstock/charts/profile` is a separate entry point (`package.json` `exports["./profile"]`), not part of the base bundle. See [bundling-and-tiers](bundling-and-tiers.md).
 
 **Every profile ships as two halves: a pure compute function and a canvas primitive.** Nothing here is a series type, there is no `chart.addSeries('volumeProfile')`. Compute a result object, attach a primitive with `chart.addPrimitive(primitive, paneIndex?)` (the price pane when none is named), detach with `chart.removePrimitive(primitive)`. See [primitives-and-plugins](primitives-and-plugins.md).
 
@@ -163,7 +163,7 @@ Returns `MarketProfileResult` = `{ sessions: MarketProfileSessionResult[], optio
 A window you write by hand should name its own zone for the same reason:
 
 ```ts
-import { computeMarketProfile } from 'openalgo-charts/profile';
+import { computeMarketProfile } from '@sstock/charts/profile';
 
 const result = computeMarketProfile(bars, {
   window: { startMinute: 9 * 60 + 30, endMinute: 16 * 60, zone: 'America/New_York', name: 'RTH' },
@@ -401,7 +401,7 @@ Use it for a price-keyed distribution the built-ins do not model, delivery volum
 ### Volume profile over the visible range
 
 ```ts
-import { computeVolumeProfileSessions, VolumeProfile } from 'openalgo-charts/profile';
+import { computeVolumeProfileSessions, VolumeProfile } from '@sstock/charts/profile';
 
 chart.addSeries('candlestick').setData(bars);
 const profile = new VolumeProfile(null, { displayMode: 'buySell', width: 110 });
@@ -422,7 +422,7 @@ chart.fitContent();
 ### Market profile for one Indian cash session
 
 ```ts
-import { computeMarketProfile, MarketProfile, TRADING_HOURS, rowTicksFor } from 'openalgo-charts/profile';
+import { computeMarketProfile, MarketProfile, TRADING_HOURS, rowTicksFor } from '@sstock/charts/profile';
 
 const result = computeMarketProfile(oneMinuteBars, {
   tickSize: 0.05,
@@ -446,7 +446,7 @@ chart.on('crosshair:move', (e) => {
 ### Footprint from a live classified tick stream
 
 ```ts
-import { Footprint, FootprintAggregator, type FootprintBar } from 'openalgo-charts/profile';
+import { Footprint, FootprintAggregator, type FootprintBar } from '@sstock/charts/profile';
 
 const TICK = 0.05;
 const footprint = new Footprint({ tickSize: TICK, statsRows: ['volume', 'delta', 'cvd'] });

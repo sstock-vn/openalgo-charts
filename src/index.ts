@@ -1,4 +1,4 @@
-// OpenAlgo Charts public API: the base tier, the `openalgo-charts` entry.
+// OpenAlgo Charts public API: the base tier, the `@sstock/charts` entry.
 // Every other tier has an entry of its own and imports its base from here.
 
 export { VERSION, version } from './version';
@@ -67,7 +67,7 @@ export type { CandleStyle, CandleTier, CandleGeometry } from './render/candles';
 
 // render backend port: the 2D backend ships here and registers itself; the
 // GPU backend registers under 'webgl2' from its own lazy tier
-// ('openalgo-charts/webgl') and `renderer: 'auto'` picks it up. Nothing under
+// ('@sstock/charts/webgl') and `renderer: 'auto'` picks it up. Nothing under
 // render/webgl is imported here: that is what keeps it out of the base bundle.
 export {
   registerRenderBackend, unregisterRenderBackend, registeredRenderBackends,
@@ -84,7 +84,7 @@ export type { SeriesStyle } from './render/series-style';
 export { registerChartType, getChartType, registeredChartTypes } from './model/chart-type-registry';
 export type { SeriesType, RendererEntry, DrawItem, SeriesRenderContext } from './model/chart-type-registry';
 
-// indicator registry (built-in descriptors ship in 'openalgo-charts/indicators')
+// indicator registry (built-in descriptors ship in '@sstock/charts/indicators')
 export {
   registerIndicator,
   getIndicator,
@@ -257,7 +257,7 @@ export { supertrend, supertrendSeries, type SupertrendPoint } from './indicators
 // optional OHLC-preserving conflation / downsampling (§4.4)
 export { conflationGroupSize, conflateBars, conflateItems, mergeBars } from './model/conflation';
 
-// Family-B transforms live in the lazy 'openalgo-charts/transform' entry point
+// Family-B transforms live in the lazy '@sstock/charts/transform' entry point
 // (importing it also registers the 'point-figure' and 'kagi' renderers), so they
 // are intentionally NOT re-exported from the base bundle. The registry they
 // fill for in-chart transforms (`chart.setSeriesTransform`) is here, so a chart

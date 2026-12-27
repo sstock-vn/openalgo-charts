@@ -5,7 +5,7 @@
  * selected or not (`priceTag: 'axis'`, `showTime`), in its own colour. Text is
  * left to the pane, which formats it as the crosshair readout.
  */
-import type { AxisMarks, PrimitiveRenderContext } from 'openalgo-charts';
+import type { AxisMarks, PrimitiveRenderContext } from '@sstock/charts';
 import type { Drawing, DrawingSelectionStyle, DrawingTool } from './types';
 import { getDrawingTool, hasDrawingTool } from './registry';
 import { contrastText, withAlpha } from '../render/pill';

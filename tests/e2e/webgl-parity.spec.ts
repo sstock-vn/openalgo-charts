@@ -192,7 +192,7 @@ test('webgl2 paints what canvas2d paints for every native series type at every z
       }
 
       // The tier registers the backend as a side effect of being imported,
-      // the way a host's `import 'openalgo-charts/webgl'` would.
+      // the way a host's `import '@sstock/charts/webgl'` would.
       const base = (await import('/dist/openalgo-charts.mjs')) as unknown as BaseMod;
       const tier = (await import('/dist/openalgo-charts.webgl.mjs')) as unknown as TierMod;
       const supported = tier.isWebGL2Supported();

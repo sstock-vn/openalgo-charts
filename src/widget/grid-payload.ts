@@ -6,10 +6,10 @@
  * Its own module so grid.ts keeps the grid itself; everything here is plain
  * data in and plain data out.
  */
-import { isKnownInterval, registeredIndicators } from 'openalgo-charts';
+import { isKnownInterval, registeredIndicators } from '@sstock/charts';
 import { isChartTypeChoice } from './chart-type-choice';
-import type { DrawingDocumentStore, DrawingsDocument } from 'openalgo-charts/draw';
-import type { WorkspacePayload } from 'openalgo-charts/workspace';
+import type { DrawingDocumentStore, DrawingsDocument } from '@sstock/charts/draw';
+import type { WorkspacePayload } from '@sstock/charts/workspace';
 import { checkLinks } from './grid-links';
 import { isRecord } from '../helpers/validate';
 

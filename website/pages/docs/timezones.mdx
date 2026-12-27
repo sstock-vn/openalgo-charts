@@ -12,7 +12,7 @@ Every chart labels time in one **IANA timezone**. It defaults to `Asia/Kolkata`,
 option changes it:
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(el, { timezone: 'America/New_York' });
 ```
@@ -44,7 +44,7 @@ crosshair, the session-anchored indicators and the profiles all read the zone yo
 ## Set it at construction
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(el, {
   timezone: 'America/New_York',
@@ -76,7 +76,7 @@ If the name comes from user input, a URL, or a saved profile, guard it instead o
 a throw:
 
 ```ts
-import { isValidTimezone, DEFAULT_TIMEZONE } from 'openalgo-charts';
+import { isValidTimezone, DEFAULT_TIMEZONE } from '@sstock/charts';
 
 const wanted = localStorage.getItem('tz') ?? DEFAULT_TIMEZONE;
 chart.setTimezone(isValidTimezone(wanted) ? wanted : DEFAULT_TIMEZONE);
@@ -297,7 +297,7 @@ A `SessionWindow` for the profiles is two minute counts from midnight. **Those m
 now read on a wall clock, not on IST**, which makes a hand-written window mean what it says:
 
 ```ts
-import { computeMarketProfile } from 'openalgo-charts/profile';
+import { computeMarketProfile } from '@sstock/charts/profile';
 
 // 09:30 to 16:00, on whichever zone the profile is computed for.
 computeMarketProfile(bars, {
@@ -335,7 +335,7 @@ The built-in presets each carry the zone their numbers are written in:
 | `us-regular` | 09:30 to 16:00 | `America/New_York` |
 
 ```ts
-import { computeMarketProfile, TRADING_HOURS } from 'openalgo-charts/profile';
+import { computeMarketProfile, TRADING_HOURS } from '@sstock/charts/profile';
 
 computeMarketProfile(bars, { tickSize: 0.01, window: TRADING_HOURS['us-regular'] });
 ```
@@ -352,7 +352,7 @@ the summer and are deliberately an hour later in winter, where the market actual
 Volume profile takes the same option:
 
 ```ts
-import { computeVolumeProfileSessions } from 'openalgo-charts/profile';
+import { computeVolumeProfileSessions } from '@sstock/charts/profile';
 
 computeVolumeProfileSessions(bars, { session: 'day', timezone: chart.timezone() });
 ```
@@ -372,7 +372,7 @@ range, the cash hours inside an extended session, or one exchange's hours drawn 
 exchange's chart are all things you have to state. Three base-bundle helpers do that:
 
 ```ts
-import { parseSessionSpec, inSessionAt, sessionFlags } from 'openalgo-charts';
+import { parseSessionSpec, inSessionAt, sessionFlags } from '@sstock/charts';
 
 parseSessionSpec('0915-1015');        // { start: 555, end: 615 }
 parseSessionSpec('0930-1600:23456');  // { start: 570, end: 960, days: [2, 3, 4, 5, 6] }
@@ -418,7 +418,7 @@ read in the calendar's own IANA zone, never in the chart's display zone and neve
 fixed offset, so the answer does not move when a user relabels the chart:
 
 ```ts
-import { SessionCalendar } from 'openalgo-charts';
+import { SessionCalendar } from '@sstock/charts';
 
 const ny = new SessionCalendar({
   timezone: 'America/New_York', sessions: ['0930-1600:23456'],
@@ -471,7 +471,7 @@ import {
   utcSecondsToZonedDateString, // -> '2024-06-05'
   zonedStringToUtcSeconds,     // '2024-06-05 09:30' on a zone -> UTC seconds
   zoneOffsetSeconds,           // -> -14400 for New York in June
-} from 'openalgo-charts';
+} from '@sstock/charts';
 
 const zone = chart.timezone();
 legend.textContent = formatZonedCrosshairLabel(bar.time, zone);
@@ -481,7 +481,7 @@ Boundary tests take the same zone argument, so a custom indicator can reset on t
 calendar:
 
 ```ts
-import { isNewZonedDay, isNewZonedPeriod, sessionStartFlags } from 'openalgo-charts';
+import { isNewZonedDay, isNewZonedPeriod, sessionStartFlags } from '@sstock/charts';
 
 isNewZonedDay(prev.time, bar.time, zone);
 isNewZonedPeriod(prev.time, bar.time, 'quarter', zone);

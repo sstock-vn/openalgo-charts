@@ -1,4 +1,4 @@
-import { chromeIconSvg, registeredDrawingTools, type DrawingTool } from 'openalgo-charts/draw';
+import { chromeIconSvg, registeredDrawingTools, type DrawingTool } from '@sstock/charts/draw';
 import { glyph, h, type WidgetContext } from './context';
 import { selectBox } from './form';
 import { widgetText } from './localization';

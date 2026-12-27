@@ -7,7 +7,7 @@ Source of truth: `src/core/chart.ts`, `src/model/series.ts`, `src/index.ts`.
 ## First chart
 
 ```ts
-import { createChart, darkTheme } from 'openalgo-charts';
+import { createChart, darkTheme } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart')!, { theme: darkTheme });
 
@@ -86,7 +86,7 @@ does not need to be loaded again.
 | `navigation` | `Partial<ChartNavigationOptions>` | `{ panEnabled: true, zoomEnabled: true, mousePan: 'both', defaultVisibleBars: 0 }` | Independent native user navigation, mouse/pen plot-pan direction and the initial/reset view. Touch retains two-axis panning. Use `setNavigationOptions` at runtime. |
 | `conflate` | `boolean` | `true` | Level of detail for a zoomed-out chart. Under about one CSS px per bar (exactly one at a whole pixel ratio) the bars sharing a device-pixel column draw as one OHLC-preserving stick; lines keep each column's first, lowest, highest and last values and histograms its lowest and highest. Above that spacing nothing changes, and the default `timeScale.minBarSpacing: 1` never zooms out past it. `false` draws every bar at every zoom. See [data-and-time](data-and-time.md#level-of-detail-conflate). Not re-appliable. |
 | `conflationFactor` | `number` | `1` | Column width in sticks: `2` merges into two-stick columns, from spacings under two CSS px. Not re-appliable. |
-| `renderer` | `'canvas2d' \| 'webgl2' \| 'auto'` | `'canvas2d'` | Which backend paints the series. `'webgl2'` throws until `openalgo-charts/webgl` has been imported, and on a device without WebGL2 falls back to `canvas2d` with one console warning; `'auto'` takes `webgl2` when it is registered and works on this device, else `canvas2d`, silently. Decided once, at construction; read the result from `chart.rendererKind`. See [Render backends](#render-backends). |
+| `renderer` | `'canvas2d' \| 'webgl2' \| 'auto'` | `'canvas2d'` | Which backend paints the series. `'webgl2'` throws until `@sstock/charts/webgl` has been imported, and on a device without WebGL2 falls back to `canvas2d` with one console warning; `'auto'` takes `webgl2` when it is registered and works on this device, else `canvas2d`, silently. Decided once, at construction; read the result from `chart.rendererKind`. See [Render backends](#render-backends). |
 | `renderBackend` | `RenderBackendFactory` | from `renderer` | Build the backend yourself, one call per pane, bypassing `renderer` and the registry. A factory that returns `null` gets the 2D backend for that pane. |
 | `grid` | `Partial<GridOptions>` | `vertLines`/`horzLines` `true` | Visibility plus per-axis colour, dash, width and spacing. Unset colours fall through to the theme. |
 | `canvas` | `CanvasOptions` | `{}` | Grid, crosshair, scale text/lines, plot margins in one block. See [settings-and-menus](settings-and-menus.md). |
@@ -185,7 +185,7 @@ given, which keeps a host that prepares its own elements working.
 
 `chart.setSeriesTransform(series, spec | null): boolean` has the
 chart apply a transform itself (Heikin Ashi, Renko, range bars, line break, point
-and figure, Kagi, once `openalgo-charts/transform` is imported): the series
+and figure, Kagi, once `@sstock/charts/transform` is imported): the series
 keeps taking the host's bars through `setData`, `update` and `prependData`,
 `getData` returns them, and the chart draws the elements, formed again on every
 tick. A new transform type selects its renderer. `chart.seriesTransform(series)`
@@ -319,10 +319,10 @@ and imports no optional tier. A widget already owns one at `widget.objects`; its
 [widget tier](widget.md#objects-panel).
 
 ```ts
-import { ChartObjects } from 'openalgo-charts';
+import { ChartObjects } from '@sstock/charts';
 
 const objects = new ChartObjects(chart, {
-  drawings: draw, // optional structural DrawingController from openalgo-charts/draw
+  drawings: draw, // optional structural DrawingController from @sstock/charts/draw
   onSettings: row => openExistingEditor(row.kind, row.sourceId),
 });
 const off = objects.subscribe(rows => renderInventory(rows));
@@ -432,7 +432,7 @@ chart.setVisibleLogicalRange(range);           // restore the user's zoom
 
 ### ChartNavigationOptions
 
-Exported from `openalgo-charts`:
+Exported from `@sstock/charts`:
 
 ```ts
 interface ChartNavigationOptions {
@@ -674,11 +674,11 @@ Choosing one: `chart.rendererKind` (a `RenderBackendKind`; the deprecated `chart
 
 The export path bypasses the backend: `exportSVG` calls each renderer's `draw` directly on the serialising context, because a document has no pixels to take from a GPU. `candleGeometry` in [chart-types](chart-types.md#renderer-geometry) is the shared snapping source a second backend must reproduce.
 
-### The WebGL2 tier (`openalgo-charts/webgl`)
+### The WebGL2 tier (`@sstock/charts/webgl`)
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import 'openalgo-charts/webgl';                 // registers the 'webgl2' backend
+import { createChart } from '@sstock/charts';
+import '@sstock/charts/webgl';                 // registers the 'webgl2' backend
 
 const chart = createChart(el, { renderer: 'auto' });
 chart.rendererKind;                             // 'webgl2' where WebGL2 works, else 'canvas2d'
@@ -867,7 +867,7 @@ an old destination in the toolbar.
 
 ## Study policies
 
-`IndicatorPolicy` (from `openalgo-charts`) restricts what a user may do with a study,
+`IndicatorPolicy` (from `@sstock/charts`) restricts what a user may do with a study,
 flag by flag; each defaults to `true`, mirroring the drawing policy. Pass it to
 `chart.addIndicator(id, settings, { policy })`, read it with `indicator.policy()` (only
 the flags that are `false`) and replace it with `indicator.setPolicy(policy | null)`,

@@ -32,7 +32,7 @@ import skillsCoverageSource from '../scripts/check-skills-coverage.mjs?raw';
 // fix-up as rollup.config.js.
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, '$1');
 const at = (rel: string) => ROOT + rel;
-const PKG = 'openalgo-charts';
+const PKG = '@sstock/charts';
 const WIDGET_BUNDLE = 'dist/openalgo-charts.widget.mjs';
 const WIDGET_TYPES = './dist/widget/index.d.ts';
 
@@ -53,14 +53,14 @@ const esTiers = configs.filter(
 );
 const dtsTiers = configs.filter((c) => c.output.file.endsWith('.d.ts'));
 
-/** `dist/openalgo-charts.draw.mjs` is `openalgo-charts/draw`; the base file is the bare name. */
+/** `dist/openalgo-charts.draw.mjs` is `@sstock/charts/draw`; the base file is the bare name. */
 function specifierOfBundle(file: string): string {
   const m = /^dist\/openalgo-charts(?:\.([a-z]+))?\.mjs$/.exec(file);
   if (!m) throw new Error(`not a tier bundle: ${file}`);
   return m[1] ? `${PKG}/${m[1]}` : PKG;
 }
 
-/** `./draw` in `exports` is `openalgo-charts/draw`; `.` is the bare name. */
+/** `./draw` in `exports` is `@sstock/charts/draw`; `.` is the bare name. */
 const specifierOfExport = (key: string) => (key === '.' ? PKG : `${PKG}/${key.slice(2)}`);
 
 const exportsMap = pkg.exports as Record<string, { types: string; import: string; default: string }>;
@@ -113,7 +113,7 @@ describe('the widget shares one engine with the page rather than inlining a seco
     }
     // Its own modules and node built-ins are not external.
     expect(widget.external?.('./styles')).toBe(false);
-    expect(widget.external?.('openalgo-charts-something-else')).toBe(false);
+    expect(widget.external?.('@sstock/charts-something-else')).toBe(false);
   });
 
   it('emits each external tier as a sibling path so dist/ serves with no import map', () => {
@@ -198,16 +198,16 @@ describe('the tier ACL keeps the engine DOM-free', () => {
 
   it('the widget reaches the draw tier through its package specifier only', async () => {
     const [relative] = await acl('src/widget/probe.ts', '../draw/index');
-    expect(relative).toContain("'openalgo-charts/draw'");
+    expect(relative).toContain("'@sstock/charts/draw'");
     expect(await acl('src/widget/dialogs/probe.ts', '../../draw/controller')).toHaveLength(1);
-    expect(await acl('src/widget/probe.ts', 'openalgo-charts/draw')).toHaveLength(0);
+    expect(await acl('src/widget/probe.ts', '@sstock/charts/draw')).toHaveLength(0);
   });
 
   it('the widget takes Chart from the package, never from core', async () => {
     const [relative] = await acl('src/widget/probe.ts', '../core/chart');
-    expect(relative).toContain("'openalgo-charts'");
+    expect(relative).toContain("'@sstock/charts'");
     expect(await acl('src/widget/probe.ts', '../index')).toHaveLength(1);
-    expect(await acl('src/widget/probe.ts', 'openalgo-charts')).toHaveLength(0);
+    expect(await acl('src/widget/probe.ts', '@sstock/charts')).toHaveLength(0);
   });
 
   it('the widget may still import pure helpers by path, as every tier does', async () => {

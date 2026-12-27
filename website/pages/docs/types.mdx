@@ -7,10 +7,10 @@ import { Callout } from 'nextra/components'
 
 # Types Reference
 
-Every TypeScript type exported from `openalgo-charts`. Import only what you need:
+Every TypeScript type exported from `@sstock/charts`. Import only what you need:
 
 ```ts
-import type { Bar, ChartOptions, SeriesApi } from 'openalgo-charts';
+import type { Bar, ChartOptions, SeriesApi } from '@sstock/charts';
 ```
 
 ---
@@ -188,7 +188,7 @@ interface ChartNavigationOptions {
 }
 ```
 
-Exported from `openalgo-charts`. Defaults are `{ mousePan: 'both', defaultVisibleBars: 0 }`.
+Exported from `@sstock/charts`. Defaults are `{ mousePan: 'both', defaultVisibleBars: 0 }`.
 Pass a partial block as `ChartOptions.navigation`, read the resolved values with
 `chart.navigationOptions(): Readonly<ChartNavigationOptions>`, or update them with
 `chart.setNavigationOptions(patch: Partial<ChartNavigationOptions>): void`.
@@ -368,7 +368,7 @@ interface PriceAxisSlot {
 }
 ```
 
-These types are exported from `openalgo-charts`. `priceAxisPlacement(pane, id)`
+These types are exported from `@sstock/charts`. `priceAxisPlacement(pane, id)`
 returns a detached placement or `null`; `setPriceAxisPlacement(pane, id, side,
 order?)` returns whether placement changed. `priceAxisLayout(pane = 0)` returns
 the active columns. Placement can remain configured when a scale has no column.
@@ -555,7 +555,7 @@ type SeriesType =
 The string token passed to `chart.addSeries(type)`. See [Chart Types](/docs/chart-types) for descriptions of each type.
 
 <Callout type="warning">
-`'point-figure'` and `'kagi'` are registered by the transform tier. Import `'openalgo-charts/transform'` before using them or the registry will throw.
+`'point-figure'` and `'kagi'` are registered by the transform tier. Import `'@sstock/charts/transform'` before using them or the registry will throw.
 </Callout>
 
 ### `DrawItem`
@@ -1219,7 +1219,7 @@ interface SupertrendPoint {
 One element per bar in the array returned by `supertrend(bars, period, multiplier)`. `value` holds the Supertrend band level; it is `NaN` for warmup bars while ATR accumulates the required history, and on a bar with no ATR or no close, which leaves the bands and the direction as they were for the next complete bar. `direction` follows the OpenAlgo convention: `-1` means the band is below price and acting as support (uptrend, bullish); `+1` means it is above price and acting as resistance (downtrend, bearish).
 
 ```ts
-import type { SupertrendPoint } from 'openalgo-charts';
+import type { SupertrendPoint } from '@sstock/charts';
 ```
 
 See also `supertrendSeries`, which splits the same output into two `Bar[]` arrays, one per direction, so each renders as a separately-colored line that breaks at every trend flip.

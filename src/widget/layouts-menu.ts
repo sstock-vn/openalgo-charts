@@ -22,7 +22,7 @@
  * It loads on first use (lazy.ts): `openLayoutsMenu` in layouts-widget.ts is
  * the door, and the status sentence the top bar shares lives there too.
  */
-import type { WorkspaceDocument } from 'openalgo-charts/workspace';
+import type { WorkspaceDocument } from '@sstock/charts/workspace';
 import type { WidgetContext } from './context';
 import { button, dialogFrame, el, openPanel, type PanelHandle } from './form';
 import { errorText, widgetText } from './localization';

@@ -1,5 +1,5 @@
 import { widgetText } from './localization';
-import { chartTypeIcon, chromeIconSvg } from 'openalgo-charts/draw';
+import { chartTypeIcon, chromeIconSvg } from '@sstock/charts/draw';
 import { h, glyph, historyPress, historyReady, type WidgetContext } from './context';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
 import type { RailHandle } from './rail';

@@ -1,5 +1,5 @@
 /**
- * Indicator tier (opt-in: "openalgo-charts/indicators").
+ * Indicator tier (opt-in: "@sstock/charts/indicators").
  *
  * The Tier-1 built-ins, computed from the chart's own bars, no extra data,
  * plus the Tier-2 contract for indicators that own an external fetch/subscribe
@@ -7,8 +7,8 @@
  * `registeredIndicators()` counts them.
  *
  * ```ts
- * import { createChart } from 'openalgo-charts';
- * import 'openalgo-charts/indicators';
+ * import { createChart } from '@sstock/charts';
+ * import '@sstock/charts/indicators';
  *
  * const chart = createChart(el);
  * chart.addSeries('candlestick').setData(bars);
@@ -17,14 +17,14 @@
  * ```
  *
  * `registerIndicator` is imported from the package specifier
- * `'openalgo-charts'`, never a relative path: each tier is its own bundle, and
+ * `'@sstock/charts'`, never a relative path: each tier is its own bundle, and
  * rollup.config.js (`tierExternal`) leaves only the package specifiers
  * external, so a relative import of `../index` or of the registry module
  * would inline a second copy of the registry and `chart.addIndicator` would
  * never find what this tier registers.
  */
-import { registerIndicator } from 'openalgo-charts';
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import { registerIndicator } from '@sstock/charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import { SMA, EMA, WMA, VWAP, BOLLINGER, SUPERTREND, PARABOLIC_SAR, ICHIMOKU, HALFTREND } from './trend';
 import { RSI, MACD, STOCHASTIC, ADX, CCI, MFI, ATR, WILLIAMS_VIX_FIX } from './momentum';
 import { VOLUME, OBV, ADL } from './volume';

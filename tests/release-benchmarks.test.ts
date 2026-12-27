@@ -7,7 +7,7 @@
  * entry would be caught in review.
  *
  * The package was renamed at 0.1.0 and its versions restarted, so an entry
- * names its `package` (absent: the one it grew from, `openalgo-charts`) and
+ * names its `package` (absent: the one it grew from, `@sstock/charts`) and
  * the release it was measured against may be one of the earlier name
  * (`comparedWithPackage`). Versions order within one package; across the two
  * the file is newest first by date.

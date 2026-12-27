@@ -1,6 +1,6 @@
 import { widgetText } from '../localization';
 import { colorPickerLook } from '../color-picker';
-import { alertSettingsSchema, dataVariantKey, getBarCondition, utcSecondsToZonedParts, zoneOffsetSeconds, type Alert, type AlertCondition, type AlertInput, type AlertPatch, type AlertPolicy, type AlertRepeat, type AlertSource, type DataVariant } from 'openalgo-charts';
+import { alertSettingsSchema, dataVariantKey, getBarCondition, utcSecondsToZonedParts, zoneOffsetSeconds, type Alert, type AlertCondition, type AlertInput, type AlertPatch, type AlertPolicy, type AlertRepeat, type AlertSource, type DataVariant } from '@sstock/charts';
 import { dataVariantLabel } from '../data-status';
 import type { WidgetContext } from '../context';
 import { button, controlsFromInputs, dialogFrame, el, openPanel, renderForm, type FormControl, type FormHandle, type PanelHandle } from '../form';

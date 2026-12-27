@@ -5,19 +5,19 @@
 ## Import rule
 
 ```ts
-import { runTransform, RenkoTransform } from 'openalgo-charts/transform';
+import { runTransform, RenkoTransform } from '@sstock/charts/transform';
 ```
 
 Importing the tier registers the `'point-figure'` and `'kagi'` chart types as a side effect (`registerTransformChartTypes()`, exported and idempotent for bundlers that tree-shake a bare side-effect import). Heikin Ashi, Renko, Range, and Line Break need no registration, they render as `'candlestick'`.
 
-The tier imports `registerChartType` from `'openalgo-charts'`, never a deep path: a deep import inlines a second copy of the chart-type registry and `createChart` never sees the renderers. Same rule as the indicator tier, see [bundling-and-tiers](./bundling-and-tiers.md).
+The tier imports `registerChartType` from `'@sstock/charts'`, never a deep path: a deep import inlines a second copy of the chart-type registry and `createChart` never sees the renderers. Same rule as the indicator tier, see [bundling-and-tiers](./bundling-and-tiers.md).
 
 ## In-chart transforms
 
 The chart can apply a transform itself. The series is fed the host's own bars and draws the elements, formed again on every tick:
 
 ```ts
-import 'openalgo-charts/transform'; // registers the six transforms and the P&F and Kagi renderers
+import '@sstock/charts/transform'; // registers the six transforms and the P&F and Kagi renderers
 
 const series = chart.addSeries('candlestick', { transform: { type: 'renko' } });
 series.setData(bars);                        // the raw bars, as for any series
@@ -153,7 +153,7 @@ A chart of `NIFTY1!/NSE:RELIANCE`, `(A+B)/2`, `1/GOLD`, or any expression over
 any number of legs. Two calls, deliberately separate:
 
 ```ts
-import { parseExpression, evaluateExpression, isPlainSymbol } from 'openalgo-charts/transform';
+import { parseExpression, evaluateExpression, isPlainSymbol } from '@sstock/charts/transform';
 
 const expr = parseExpression('NSEIX:NIFTY1!/NSE:RELIANCE+NASDAQ:META');
 expr.symbols;  // ['NSEIX:NIFTY1!', 'NSE:RELIANCE', 'NASDAQ:META'] -> fetch exactly these

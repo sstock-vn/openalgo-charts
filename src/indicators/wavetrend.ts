@@ -1,7 +1,7 @@
 /**
  * WaveTrend Pro: a channel oscillator, its signal line, a momentum histogram,
  * zone-filtered crosses and a four-class divergence engine. Part of the lazy
- * `openalgo-charts/indicators` tier.
+ * `@sstock/charts/indicators` tier.
  *
  * The oscillator asks one question: how far has the source strayed from its own
  * exponential mean, measured in units of how far it usually strays. The 0.015
@@ -31,8 +31,8 @@
  *     a per-bar line colour, neither of which the line renderer has. The
  *     labelled plates carry the same information.
  */
-import { sourceValues } from 'openalgo-charts';
-import type { IndicatorDescriptor, SeriesMarker } from 'openalgo-charts';
+import { sourceValues } from '@sstock/charts';
+import type { IndicatorDescriptor, SeriesMarker } from '@sstock/charts';
 import {
   smaSeededEma, nulls, pivotHigh, pivotLow, barsSince, valueWhen,
 } from './calc';

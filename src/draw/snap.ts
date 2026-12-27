@@ -12,8 +12,8 @@
  * candidates are compared where they are painted, in pixels, and the price an
  * anchor takes is read back through the pane's own scale.
  */
-import { getIndicator } from 'openalgo-charts';
-import type { Bar } from 'openalgo-charts';
+import { getIndicator } from '@sstock/charts';
+import type { Bar } from '@sstock/charts';
 import type { DrawingPoint, MagnetMode, MagnetRadius } from './types';
 import type { DrawingChartHost } from './controller-types';
 

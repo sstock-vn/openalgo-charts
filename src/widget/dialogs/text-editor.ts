@@ -11,9 +11,9 @@
  * pan and the widget's chords would read a Backspace as "delete the drawing".
  */
 import { widgetText } from '../localization';
-import { drawingSettingsSchema } from 'openalgo-charts/draw';
-import type { Drawing, DrawingText, DrawingTool, ScreenPoint } from 'openalgo-charts/draw';
-import type { Chart } from 'openalgo-charts';
+import { drawingSettingsSchema } from '@sstock/charts/draw';
+import type { Drawing, DrawingText, DrawingTool, ScreenPoint } from '@sstock/charts/draw';
+import type { Chart } from '@sstock/charts';
 import { boxIn, drawingToolOf, type WidgetContext } from '../context';
 import { declinedPanel, el, openPanel, type PanelHandle } from '../form';
 

@@ -2,7 +2,7 @@
  * The draw tier's events on the chart bus, added to the base's `ChartEventMap`
  * by declaration merging. The base declares the map and cannot name a
  * `Drawing` without importing this tier, so the names arrive with the tier: a
- * host that imports `openalgo-charts/draw` (or the widget, which does) gets
+ * host that imports `@sstock/charts/draw` (or the widget, which does) gets
  * `chart.on('draw:add', ...)` typed.
  *
  * Two families, two granularities, both kept. `draw:*` reports per drawing and
@@ -14,13 +14,13 @@
  * drawing's properties listens to the first; one that refreshes a list or an
  * undo button listens to the second.
  */
-import type { EmptyEvent } from 'openalgo-charts';
+import type { EmptyEvent } from '@sstock/charts';
 import type {
   DrawingChangeEvent, DrawingEvent, DrawingIdEvent, DrawingIdsEvent, DrawingListEvent, DrawingModeEvent, DrawingToolEvent,
 } from './controller-types';
 import type { DrawingController } from './controller';
 
-declare module 'openalgo-charts' {
+declare module '@sstock/charts' {
   interface ChartEventMap {
     /** A drawing tool became active, or none is (`tool: null`). */
     'draw:tool': DrawingToolEvent;

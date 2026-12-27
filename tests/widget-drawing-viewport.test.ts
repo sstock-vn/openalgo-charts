@@ -5,9 +5,9 @@
  * screen is not a time and a price the chart could map.
  */
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import { Chart, darkTheme } from 'openalgo-charts';
-import type { Bar } from 'openalgo-charts';
-import { DrawingController, registerBuiltinDrawingTools } from 'openalgo-charts/draw';
+import { Chart, darkTheme } from '@sstock/charts';
+import type { Bar } from '@sstock/charts';
+import { DrawingController, registerBuiltinDrawingTools } from '@sstock/charts/draw';
 import { createOverlayStack, WidgetBus, WidgetStorage, type OverlayStack, type WidgetContext } from '../src/widget/context';
 import { mountDrawingProperties, mountTextEditor } from '../src/widget/dialogs/index';
 import { installDom, asDoc, asEl, type FakeElement, type Dom } from './widget-form.test';

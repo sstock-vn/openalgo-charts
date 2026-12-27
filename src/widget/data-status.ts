@@ -1,5 +1,5 @@
-import { IndicatorInputError } from 'openalgo-charts';
-import type { DataAdjustment, DataLoadingController, DataLoadingSnapshot, DataSession, DataVariant, DataVariantDimension } from 'openalgo-charts';
+import { IndicatorInputError } from '@sstock/charts';
+import type { DataAdjustment, DataLoadingController, DataLoadingSnapshot, DataSession, DataVariant, DataVariantDimension } from '@sstock/charts';
 import { errorText, widgetText, type WidgetTranslationOptions } from './localization';
 import { h, type WidgetContext } from './context';
 

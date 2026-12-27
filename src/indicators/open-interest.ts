@@ -1,5 +1,5 @@
 /** Per-bar position levels from the instrument itself, with no external alignment. */
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import { str } from './settings';
 
 const reading = (value: number | undefined): number | null =>

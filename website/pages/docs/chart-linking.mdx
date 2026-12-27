@@ -18,7 +18,7 @@ link badge, the colour chips and the menu are yours to draw. A
 desk needs them.
 
 ```ts
-import { createChart, createLinkGroup } from 'openalgo-charts';
+import { createChart, createLinkGroup } from '@sstock/charts';
 
 const group = createLinkGroup({ crosshair: true, viewport: true });
 group.add(chartA);
@@ -306,7 +306,7 @@ and applies one; the core never emits `chartType` on its own, just as it never e
 `interval`:
 
 ```ts
-import { createLinkGroup, registeredChartTypes, type SeriesType } from 'openalgo-charts';
+import { createLinkGroup, registeredChartTypes, type SeriesType } from '@sstock/charts';
 
 const group = createLinkGroup({ chartType: true });
 for (const { chart, series } of cells) {
@@ -335,7 +335,7 @@ switch. Settings patches emit `style:change`; a host that changes appearance thr
 other setters can call `syncAppearance(chart)` explicitly.
 
 ```ts
-import { createLinkGroup, readChartSettings, applyChartSettings } from 'openalgo-charts';
+import { createLinkGroup, readChartSettings, applyChartSettings } from '@sstock/charts';
 
 const group = createLinkGroup({ appearance: true });
 for (const chart of [chartA, chartB]) {
@@ -379,8 +379,8 @@ drawing code out of the base bundle. Each member brings a `LinkDrawingsAdapter` 
 sharer kept for its group:
 
 ```ts
-import { createLinkGroup } from 'openalgo-charts';
-import { createDrawingLinkGroup, DrawingController } from 'openalgo-charts/draw';
+import { createLinkGroup } from '@sstock/charts';
+import { createDrawingLinkGroup, DrawingController } from '@sstock/charts/draw';
 
 const group = createLinkGroup({ symbol: true, drawings: true });
 const sharing = createDrawingLinkGroup({ enabled: true });   // the group's switch rules
@@ -439,7 +439,7 @@ directly. Both the switch and each chart's instrument identity must be explicit.
 exchange must match exactly; unknown or blank identity is ineligible.
 
 ```ts
-import { DrawingController, createDrawingLinkGroup } from 'openalgo-charts/draw';
+import { DrawingController, createDrawingLinkGroup } from '@sstock/charts/draw';
 
 const drawings = createDrawingLinkGroup({ enabled: true });
 const drawA = new DrawingController(chartA);
@@ -738,8 +738,8 @@ When opening a saved desk, pass only the flags to `createLinkGroup`: the group l
 group's id and name, are not link options, and `options()` would report them back.
 
 ```ts
-import { createLinkGroup, type LinkGroup } from 'openalgo-charts';
-import { parseWorkspaceDocument, type WorkspacePane } from 'openalgo-charts/workspace';
+import { createLinkGroup, type LinkGroup } from '@sstock/charts';
+import { parseWorkspaceDocument, type WorkspacePane } from '@sstock/charts/workspace';
 
 const desk = parseWorkspaceDocument(saved);
 const { groups, ...deskFlags } = desk.sync;
@@ -788,7 +788,7 @@ live chart, so a host that wants its own linking policy (a shared indicator read
 tooltip over four charts, a custom snap) does not have to re-derive them:
 
 ```ts
-import { followerIndex, followerRange } from 'openalgo-charts';
+import { followerIndex, followerRange } from '@sstock/charts';
 
 // Leader instant -> the follower's own bar, or null for "draw nothing".
 const i = followerIndex(follower.dataLayer, timeSec, 'hide');

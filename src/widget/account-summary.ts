@@ -10,8 +10,8 @@
  * Figures from before a dropped connection stay visible, marked stale, rather
  * than vanishing or passing for current ones.
  */
-import type { AccountSnapshot, AccountStateSource } from 'openalgo-charts/trade';
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import type { AccountSnapshot, AccountStateSource } from '@sstock/charts/trade';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { h, type WidgetContext } from './context';
 import { errorText, widgetText } from './localization';
 import { openMenu } from './menu';

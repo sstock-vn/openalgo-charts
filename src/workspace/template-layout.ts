@@ -2,7 +2,7 @@ import {
   getIndicator, parsePaneState, registeredIndicators,
   type Chart, type ChartRestoreOptions, type IndicatorDescriptor, type IndicatorState, type IndicatorStudySource,
   type PaneState, type PriceScaleId, type PriceScaleState,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import {
   hostOwnedStudy, MAX_PANE_SLOT, parseIndicatorStates, parseIndicatorTemplatePayload, releaseScaleOwner,
   type IndicatorTemplateInput, type IndicatorTemplateLayout, type IndicatorTemplatePayload, type IndicatorTemplatePlotBinding,

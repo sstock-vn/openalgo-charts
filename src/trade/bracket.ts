@@ -6,7 +6,7 @@
  * They hit-test as `bracket-sl:<symbol>` and `bracket-tp:<symbol>`, or with a
  * `hitKey` in place of the symbol, as `PositionMarker` does.
  */
-import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
+import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from '@sstock/charts';
 import type { OrderSide } from './types';
 import { riskReward } from './pnl';
 import { withAlpha, drawPill } from '../render/pill';

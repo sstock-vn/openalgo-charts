@@ -13,7 +13,7 @@ enforced Brotli budgets. It is a **general library that ships an Indian default*
 IST is the default timezone, never an assumption baked into behaviour.
 
 **The engine ships no DOM.** The base and the seven other DOM-free tiers contain no toolbar,
-dialog, menu or picker; those live in the host. `openalgo-charts/widget` is the one tier
+dialog, menu or picker; those live in the host. `@sstock/charts/widget` is the one tier
 that does ship them: a packaged host that drives the engine only through its public API,
 kept out of every other bundle by the ESLint tier ACL and `npm run shake`. The yfinance
 demo (`examples/yfinance/index.html`) is the reference host and the place to prove a

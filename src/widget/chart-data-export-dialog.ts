@@ -1,4 +1,4 @@
-import type { ChartDataCsvOptions } from 'openalgo-charts';
+import type { ChartDataCsvOptions } from '@sstock/charts';
 import { colorPickerLook } from './color-picker';
 import type { WidgetContext } from './context';
 import { button, dialogFrame, el, openPanel, renderForm, type FormControl, type PanelHandle } from './form';

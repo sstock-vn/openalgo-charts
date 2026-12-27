@@ -59,14 +59,14 @@ See [events-and-state](./events-and-state.md).
 
 ```ts
 import { registerIndicator } from 'openalgo-charts/dist/index.mjs'; // wrong: second registry
-import { registerIndicator } from 'openalgo-charts';                // right
+import { registerIndicator } from '@sstock/charts';                // right
 ```
 
 For the same reason `dist/openalgo-charts.all.mjs` is a docs-site bundle, excluded from `files` and `exports`, importing it in an app defeats the tiering and can reintroduce the duplicate registry.
 
-**A missing tier throws a specific, greppable message: read it instead of guessing.** `openalgo-charts: unknown indicator "<id>", did you import 'openalgo-charts/indicators'?`; `openalgo-charts: series type "point-figure" needs the transform tier, import 'openalgo-charts/transform' first`; `openalgo-charts: unknown series type "<type>"`; `openalgo-charts: unknown drawing tool "<id>"`. Only `point-figure` and `kagi` get the friendly transform message, Heikin Ashi, Renko, Range and Line Break render as `candlestick` and need no new type.
+**A missing tier throws a specific, greppable message: read it instead of guessing.** `openalgo-charts: unknown indicator "<id>", did you import '@sstock/charts/indicators'?`; `openalgo-charts: series type "point-figure" needs the transform tier, import '@sstock/charts/transform' first`; `openalgo-charts: unknown series type "<type>"`; `openalgo-charts: unknown drawing tool "<id>"`. Only `point-figure` and `kagi` get the friendly transform message, Heikin Ashi, Renko, Range and Line Break render as `candlestick` and need no new type.
 
-**Tier imports are side effects; an over-aggressive bundler can drop them.** `package.json` `sideEffects` whitelists the tier paths. If a bare `import 'openalgo-charts/indicators'` gets shaken out, call the explicit registrar instead: `registerBuiltinIndicators()`, `registerTransformChartTypes()`, `registerBuiltinDrawingTools()`, all idempotent.
+**Tier imports are side effects; an over-aggressive bundler can drop them.** `package.json` `sideEffects` whitelists the tier paths. If a bare `import '@sstock/charts/indicators'` gets shaken out, call the explicit registrar instead: `registerBuiltinIndicators()`, `registerTransformChartTypes()`, `registerBuiltinDrawingTools()`, all idempotent.
 
 **Registering an id that already exists overwrites it silently, no warning, last write wins.** True for `registerChartType`, `registerIndicator` and `registerDrawingTool`. Namespace custom ids.
 
@@ -309,25 +309,25 @@ Never assume the version, an API name, or which tiers are loaded. Run these firs
 
 ```bash
 # 1. Which version is actually present
-grep -m1 '"version"' node_modules/openalgo-charts/package.json   # consumer app
+grep -m1 '"version"' node_modules/@sstock/charts/package.json   # consumer app
 grep -m1 '"version"' package.json                                 # upstream checkout
 # The exported VERSION / version() constant is hand-maintained and has drifted before; trust package.json.
 
 # 2. Does the symbol exist in THIS build? Typings are ground truth.
-grep -n "setPlacementMode\|legendOffset\|matchDrawingShortcut" node_modules/openalgo-charts/dist/index.d.ts
+grep -n "setPlacementMode\|legendOffset\|matchDrawingShortcut" node_modules/@sstock/charts/dist/index.d.ts
 grep -n "setPlacementMode\|legendOffset\|matchDrawingShortcut" dist/index.d.ts
 
 # 3. Which tier owns it (each tier has its own .d.ts)
-ls node_modules/openalgo-charts/dist/*.d.ts node_modules/openalgo-charts/dist/*/index.d.ts
+ls node_modules/@sstock/charts/dist/*.d.ts node_modules/@sstock/charts/dist/*/index.d.ts
 ls dist/*.d.ts dist/*/index.d.ts
 
 # 4. Which tiers the user's source actually imports, and any illegal deep imports
-grep -rn "openalgo-charts" src/ app/ components/ 2>/dev/null | grep -i "import\|require" | sort -u
+grep -rn "@sstock/charts" src/ app/ components/ 2>/dev/null | grep -i "import\|require" | sort -u
 # Anything matching openalgo-charts/dist/ or openalgo-charts/src/ is the duplicate-registry bug.
 
 # 5. Enumerate what is registered at runtime, rather than trusting a docs list
 #    registeredChartTypes(), registeredIndicators(), BUILTIN_DRAWING_TOOLS
-grep -n "BUILTIN_INDICATORS\|BUILTIN_DRAWING_TOOLS" node_modules/openalgo-charts/dist/*/index.d.ts
+grep -n "BUILTIN_INDICATORS\|BUILTIN_DRAWING_TOOLS" node_modules/@sstock/charts/dist/*/index.d.ts
 ```
 
 On Windows PowerShell substitute `Select-String -Pattern` for `grep` and `Get-ChildItem` for `ls`.

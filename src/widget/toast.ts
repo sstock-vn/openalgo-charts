@@ -5,7 +5,7 @@
  * their own, and the clock stops while the pointer rests on one so a message
  * can be read at the reader's pace rather than the timer's.
  */
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { widgetText, type WidgetTranslationOptions } from './localization';
 
 export type ToastKind = 'info' | 'success' | 'error';

@@ -30,7 +30,7 @@ supplied a feed; custom terminals can subscribe to the same state contract.
 <DataLoadingDemo />
 
 ```ts
-import { DataLoadingController, withBarCache } from 'openalgo-charts';
+import { DataLoadingController, withBarCache } from '@sstock/charts';
 
 const data = new DataLoadingController(withBarCache(sourceFeed), {
   timeoutMs: 15_000,
@@ -96,8 +96,8 @@ supply, and `widget.goTo` wires it to the widget's own controller; see
 [Go to a date or range](/docs/widget#go-to-a-date-or-range).
 
 ```ts
-import { zonedStringToUtcSeconds } from 'openalgo-charts';
-import { DateNavigator } from 'openalgo-charts/widget';
+import { zonedStringToUtcSeconds } from '@sstock/charts';
+import { DateNavigator } from '@sstock/charts/widget';
 
 const navigator = new DateNavigator({
   chart,
@@ -203,7 +203,7 @@ loading lifecycle.
 Create a series, then call `setData` with a sorted array of bars:
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(el);
 const series = chart.addSeries('candlestick');
@@ -362,7 +362,7 @@ When your WebSocket feed delivers raw trade ticks (price + quantity) rather
 than completed candles, use `CandleBuilder` to bucket them into OHLC bars.
 
 ```ts
-import { CandleBuilder } from 'openalgo-charts';
+import { CandleBuilder } from '@sstock/charts';
 
 const builder = new CandleBuilder({
   intervalSec: 60,          // 1-minute bars
@@ -525,7 +525,7 @@ autoscale and the crosshair see every bar.
 Fixed-size merge helpers are also available for manual use:
 
 ```ts
-import { conflateBars, mergeBars } from 'openalgo-charts';
+import { conflateBars, mergeBars } from '@sstock/charts';
 
 const merged = conflateBars(bars, 5);   // merge every 5 bars into one
 const single = mergeBars(bars.slice(0, 5)); // merge a specific group

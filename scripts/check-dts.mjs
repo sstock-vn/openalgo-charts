@@ -15,7 +15,7 @@
  *
  * The widget adds a second seam of the same shape one level up: it builds on
  * the draw tier, so a `DrawingController` inlined into its declarations is a
- * different class from the one `openalgo-charts/draw` exports, and
+ * different class from the one `@sstock/charts/draw` exports, and
  * `widget.draw` stops being assignable to a host's own controller variable.
  *
  * Last, a host compiles against the built declarations, so the draw tier's
@@ -70,8 +70,8 @@ for (const [file, ownForbidden] of Object.entries(TIERS)) {
       console.error(
         `check-dts: ${file} inlines "${decl}".\n` +
         '  A tier must import shared types from the entry that owns them:\n' +
-        "    import type { IPrimitive } from 'openalgo-charts';\n" +
-        "    import type { DrawingController } from 'openalgo-charts/draw';\n" +
+        "    import type { IPrimitive } from '@sstock/charts';\n" +
+        "    import type { DrawingController } from '@sstock/charts/draw';\n" +
         '  A relative import gets bundled in as a second declaration, and the\n' +
         '  private members make it a different type to every consumer.',
       );
@@ -107,7 +107,7 @@ try {
 }
 
 // The draw tier types its events on the chart bus by merging them into the
-// base's `ChartEventMap`, inside `declare module 'openalgo-charts'`. A
+// base's `ChartEventMap`, inside `declare module '@sstock/charts'`. A
 // declaration bundler may drop a block like that, and nothing else would
 // notice: the draw names would fall back to the deprecated string overload and
 // compile anyway. So compile a host against the built declarations, where
@@ -120,8 +120,8 @@ try {
 // OpenAlgoTradeFeed against OrderFeed, did not compile for it.
 const HOST = 'tests/types/chart-events-host.ts';
 const DIST_PATHS = {
-  'openalgo-charts': ['dist/index.d.ts'],
-  ...Object.fromEntries(Object.keys(TIERS).map((file) => [`openalgo-charts/${file.split('/')[1]}`, [file]])),
+  '@sstock/charts': ['dist/index.d.ts'],
+  ...Object.fromEntries(Object.keys(TIERS).map((file) => [`@sstock/charts/${file.split('/')[1]}`, [file]])),
 };
 const hostOptions = {
   strict: true, noUncheckedIndexedAccess: true, exactOptionalPropertyTypes: true,
@@ -131,9 +131,9 @@ const hostOptions = {
   baseUrl: process.cwd(), paths: DIST_PATHS,
 };
 const program = ts.createProgram([HOST, ...Object.values(DIST_PATHS).flat()], hostOptions);
-const draw = ts.resolveModuleName('openalgo-charts/draw', HOST, hostOptions, ts.sys).resolvedModule;
+const draw = ts.resolveModuleName('@sstock/charts/draw', HOST, hostOptions, ts.sys).resolvedModule;
 if (!draw?.resolvedFileName.replace(/\\/g, '/').endsWith('/dist/draw/index.d.ts')) {
-  console.error(`check-dts: ${HOST} did not resolve openalgo-charts/draw to dist/draw/index.d.ts`);
+  console.error(`check-dts: ${HOST} did not resolve @sstock/charts/draw to dist/draw/index.d.ts`);
   failed = true;
 }
 const typeErrors = ts.getPreEmitDiagnostics(program).filter((d) => d.category === ts.DiagnosticCategory.Error);

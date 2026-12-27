@@ -3,7 +3,7 @@
  * extend right, unfinished auction lines, the visible-range profile, and the
  * flip markers. Kept apart from the column renderer, which they only read.
  */
-import type { PrimitiveRenderContext } from 'openalgo-charts';
+import type { PrimitiveRenderContext } from '@sstock/charts';
 import type { FootprintAuction, FootprintZone } from './footprint-signals';
 import type { FootprintBar } from './profile-model';
 import { valueArea } from './profile-model';

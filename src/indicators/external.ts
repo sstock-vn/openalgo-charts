@@ -28,7 +28,7 @@ import type {
   IndicatorSettings,
   IndicatorStore,
   IndicatorValues,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import { inheritedDataVariant, passingContext } from './inherited-variant';
 
 /** One external observation: a timestamp plus a value per plot key. */

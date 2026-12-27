@@ -18,7 +18,7 @@
 import {
   DEFAULT_TIMEZONE, tryResolveInterval, utcSecondsToZonedParts, zonedWallClockToUtcSeconds,
   type InstrumentSession, type SessionCalendarSource,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 
 /**
  * How a range measures its span: trading sessions, calendar months or years

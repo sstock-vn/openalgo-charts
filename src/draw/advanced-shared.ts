@@ -1,5 +1,5 @@
 /** Internal drawing geometry in media pixels, shared by paint and hit testing. */
-import type { PrimitiveRenderContext } from 'openalgo-charts';
+import type { PrimitiveRenderContext } from '@sstock/charts';
 import type {
   AnchoredTool, DrawContext, Drawing, DrawingTool, HitContext, ScreenPoint, ToolAnchors,
 } from './types';

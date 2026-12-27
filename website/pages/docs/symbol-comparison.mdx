@@ -15,7 +15,7 @@ index, NIFTY against BANKNIFTY, a pair against its hedge. It is headless like th
 chips and the legend rows are yours to draw from `list()`.
 
 ```ts
-import { createChart, addComparison } from 'openalgo-charts';
+import { createChart, addComparison } from '@sstock/charts';
 
 const chart = createChart(el);
 chart.addSeries('candlestick').setData(niftyBars);
@@ -142,7 +142,7 @@ later `comparisonController(chart, options)` returns the same controller and app
 ignored them):
 
 ```ts
-import { comparisonController } from 'openalgo-charts';
+import { comparisonController } from '@sstock/charts';
 
 const cc = comparisonController(chart);
 cc.setMode('indexed-to-100');   // or 'percentage', or 'none'

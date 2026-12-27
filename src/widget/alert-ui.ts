@@ -1,5 +1,5 @@
-import { darkTheme, lightTheme, type AlertController, type Chart, type ChartTheme } from 'openalgo-charts';
-import type { DrawingController } from 'openalgo-charts/draw';
+import { darkTheme, lightTheme, type AlertController, type Chart, type ChartTheme } from '@sstock/charts';
+import type { DrawingController } from '@sstock/charts/draw';
 import { createOverlayStack, createTipController, h, WidgetBus, WidgetStorage, type WidgetContext } from './context';
 import { mountAlertEditor, mountAlertsPanel, type AlertEditorOptions } from './dialogs/alerts';
 import { WIDGET_COMPONENT_CSS } from './component-styles';

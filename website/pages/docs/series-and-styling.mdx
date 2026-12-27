@@ -178,7 +178,7 @@ Per-bar colour means computing a colour string per bar, and hand-rolling that en
 private `#rrggbb` parser in every project. Two helpers ship in the base bundle instead:
 
 ```ts
-import { withAlpha, fromGradient } from 'openalgo-charts';
+import { withAlpha, fromGradient } from '@sstock/charts';
 
 withAlpha('#26a69a', 0.12);                  // 'rgba(38,166,154,0.12)'
 fromGradient(rsi, 30, 70, '#ef5350', '#26a69a');   // red at 30, green at 70, mixed between

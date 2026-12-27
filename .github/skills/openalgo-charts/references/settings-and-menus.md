@@ -9,7 +9,7 @@ The library still ships no DOM chrome. What it ships is the description of a dia
 ## The schema
 
 ```ts
-import { chartSettingsSchema, readChartSettings, applyChartSettings } from 'openalgo-charts';
+import { chartSettingsSchema, readChartSettings, applyChartSettings } from '@sstock/charts';
 
 const tabs = chartSettingsSchema(chart);        // ChartSettingsTab[]
 const values = readChartSettings(chart);        // { 'canvas.grid.vertColor': '#1e2436', ... }
@@ -151,7 +151,7 @@ chart.setCanvasOptions({
 **Option overrides theme when set; theme is the default.** Theme colours are deliberately not copied into the options, because that would freeze the palette and make a later `setTheme` a silent no-op for everything the dialog had touched. Each resolver falls through field by field instead:
 
 ```ts
-import { resolveGridStyle, resolveCrosshairStyle, resolveScaleStyle, resolvePlotMargins, dashPattern } from 'openalgo-charts';
+import { resolveGridStyle, resolveCrosshairStyle, resolveScaleStyle, resolvePlotMargins, dashPattern } from '@sstock/charts';
 ```
 
 They are exported as values, not just types, so a host can preview with the same code that paints. (`computeGridLines` and `drawGrid` themselves are internal.) An axis switched off yields no line positions at all, so visibility costs nothing downstream.

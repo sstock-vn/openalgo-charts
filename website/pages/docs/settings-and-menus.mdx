@@ -26,7 +26,7 @@ Every snippet below is working code, not pseudocode. The reference host in
 Three calls, and nothing in your dialog names a control:
 
 ```ts
-import { chartSettingsSchema, readChartSettings, applyChartSettings } from 'openalgo-charts';
+import { chartSettingsSchema, readChartSettings, applyChartSettings } from '@sstock/charts';
 
 const tabs   = chartSettingsSchema(chart);   // ChartSettingsTab[]: the dialog, described
 const values = readChartSettings(chart);     // { 'symbol.upColor': '#26a69a', ... }
@@ -139,7 +139,7 @@ One renderer that handles every control kind the schema can produce, including t
 row. This is the reference host's code with its CSS class names left in:
 
 ```js
-import { chartSettingsSchema, readChartSettings, applyChartSettings } from 'openalgo-charts';
+import { chartSettingsSchema, readChartSettings, applyChartSettings } from '@sstock/charts';
 
 /**
  * One widget, tagged with the flat key it writes so the form can be read back
@@ -550,7 +550,7 @@ The whole menu, painted from state and nothing else. Note that every action repa
 menu left open while the user toggles things never shows a stale tick:
 
 ```js
-import { PRICE_SCALE_MODES } from 'openalgo-charts';
+import { PRICE_SCALE_MODES } from '@sstock/charts';
 
 // PRICE_SCALE_MODES is the engine's order. The labels and the chords are ours.
 const MODE_LABEL = {
@@ -670,7 +670,7 @@ style object.
 
 ```js
 import { PriceLevels, PRICE_LEVEL_KINDS,
-         lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel } from 'openalgo-charts';
+         lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel } from '@sstock/charts';
 
 const levels = new PriceLevels({ timezone: 'Asia/Kolkata' });
 chart.addPrimitive(levels);   // no pane: the price pane, wherever it sits

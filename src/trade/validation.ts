@@ -10,7 +10,7 @@
  * live in the feed (see the OpenAlgo compatibility note: the production terminal
  * calls `trade.place` directly and never constructs `OrderEngine`).
  */
-import type { TickSchedule } from 'openalgo-charts';
+import type { TickSchedule } from '@sstock/charts';
 import { roundToTick } from '../helpers/math';
 
 export interface PriceBand {

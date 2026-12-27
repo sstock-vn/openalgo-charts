@@ -3,7 +3,7 @@ import {
   type Bar, type ChartDataContext, type IndicatorCalcContext, type IndicatorDataStatus,
   type IndicatorDescriptor, type IndicatorRequestState, type IndicatorSettings,
   type IndicatorSnapshotRequest, type IndicatorStore, type IndicatorValues, type RequestedBarsSnapshot,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import { alignRequestedExpression, type RequestedAlignmentOptions } from './requested-context';
 import { inheritedDataVariant, passingContext } from './inherited-variant';
 

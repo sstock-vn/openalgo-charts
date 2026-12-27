@@ -12,7 +12,7 @@
 import {
   formatZonedTime, formatZonedTimeSeconds, marketStatusAt, utcSecondsToZonedParts, zoneOffsetSeconds,
   type Chart, type MarketStatus, type SessionCalendarSource, type SessionPhase,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import { widgetText, type WidgetTranslationOptions } from './localization';
 
 /** The status as the chrome prints it. */

@@ -16,7 +16,7 @@
  * control in them takes the widget's buttons, menus, focus ring and
  * scrollbars rather than a second set of styles that could drift.
  */
-import { chromeIconSvg, layoutIconPath } from 'openalgo-charts/draw';
+import { chromeIconSvg, layoutIconPath } from '@sstock/charts/draw';
 import { h, type OverlayStack, type TipController } from './context';
 import { glyphSvg } from './form';
 import { CHART_GRID_LAYOUTS, isChartGridLayout, type ChartGridLayoutId } from './grid-layouts';

@@ -14,9 +14,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { makeCtx } from './helpers/fake-ctx';
-import { INDICATOR_SOURCES } from 'openalgo-charts';
-import type { ChartSettingsInput } from 'openalgo-charts';
-import { chromeIconSvg, LINE_STYLE_OPTIONS, FONT_OPTIONS, FONT_FIELDS, type SettingsField } from 'openalgo-charts/draw';
+import { INDICATOR_SOURCES } from '@sstock/charts';
+import type { ChartSettingsInput } from '@sstock/charts';
+import { chromeIconSvg, LINE_STYLE_OPTIONS, FONT_OPTIONS, FONT_FIELDS, type SettingsField } from '@sstock/charts/draw';
 import { DIALOG_CSS } from '../src/widget/dialogs/index';
 import {
   controlsFromInputs, controlsFromFields, renderForm, formatNumber, placePanel, openPanel,

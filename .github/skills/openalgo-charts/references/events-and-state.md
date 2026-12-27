@@ -4,7 +4,7 @@
 
 ## The bus
 
-One bus covers everything, typed by `ChartEventMap` (2.6.0): an interface from `openalgo-charts` that names every event with its payload (`src/core/chart-events.ts`). The draw tier adds its `draw:*` and `drawing:*` names to it by declaration merging (`src/draw/events.ts`), so they are typed once `openalgo-charts/draw` (or the widget) is imported.
+One bus covers everything, typed by `ChartEventMap` (2.6.0): an interface from `@sstock/charts` that names every event with its payload (`src/core/chart-events.ts`). The draw tier adds its `draw:*` and `drawing:*` names to it by declaration merging (`src/draw/events.ts`), so they are typed once `@sstock/charts/draw` (or the widget) is imported.
 
 ```ts
 const off = chart.on('crosshair:move', (e) => { e.time; });   // e: CrosshairMoveEvent
@@ -21,7 +21,7 @@ chart.off('crosshair:move');            // drop every listener for the name
 - **A name outside the map** compiles through a string overload that is deprecated and goes in 3.0.0. For an event of your own, declare it once and it is typed everywhere:
 
 ```ts
-declare module 'openalgo-charts' {
+declare module '@sstock/charts' {
   interface ChartEventMap { 'myapp:signal': { price: number } }
 }
 chart.on('myapp:signal', ({ price }) => mark(price));
@@ -33,7 +33,7 @@ chart.on('myapp:signal', ({ price }) => mark(price));
 - The listener set is copied before dispatch, so subscribing or unsubscribing from inside a handler is safe.
 - Names: a new name is `namespace:action`, lower case, hyphen-joined, present tense (`objects:change`, `draw:preview-clear`). Older names keep their spelling (the camelCase pane and indicator events, single words, `trading:*` in snake case, `branding:changed`, `timezone:changed`, `alerts:changed`, `alerts:restored`).
 - One payload shape per name. A name with nothing to report carries an empty object, typed `EmptyEvent`; `events:change` alone carries `undefined`.
-- Named payload types, all type-only exports: `EmptyEvent`, `ChartHoverEvent`, `ChartDragCancelEvent`, `ChartViewportEvent`, `ChartResizeEvent`, `LazyLoadEvent`, `PaneEvent`, `PaneMovedEvent`, `PaneMaximizedEvent`, `PaneCollapsedEvent`, `PriceAxisPlacementChangedEvent`, `IndicatorInstanceEvent`, `IndicatorDataStatusEvent`, `TimezoneChangedEvent`, `PickStartEvent`, `PickEndEvent`, `AlertChangeEvent`, `AlertRemovedEvent`, `AlertErrorEvent`, `AlertsChangedEvent`, `AlertsRestoredEvent`, `TradingOrderModifyEvent`, `TradingBracketModifyEvent`, and from `openalgo-charts/draw` `DrawingEvent`, `DrawingListEvent`, `DrawingIdsEvent`, `DrawingIdEvent`, `DrawingToolEvent` and `DrawingModeEvent`. Any payload is also `ChartEventMap['name']`.
+- Named payload types, all type-only exports: `EmptyEvent`, `ChartHoverEvent`, `ChartDragCancelEvent`, `ChartViewportEvent`, `ChartResizeEvent`, `LazyLoadEvent`, `PaneEvent`, `PaneMovedEvent`, `PaneMaximizedEvent`, `PaneCollapsedEvent`, `PriceAxisPlacementChangedEvent`, `IndicatorInstanceEvent`, `IndicatorDataStatusEvent`, `TimezoneChangedEvent`, `PickStartEvent`, `PickEndEvent`, `AlertChangeEvent`, `AlertRemovedEvent`, `AlertErrorEvent`, `AlertsChangedEvent`, `AlertsRestoredEvent`, `TradingOrderModifyEvent`, `TradingBracketModifyEvent`, and from `@sstock/charts/draw` `DrawingEvent`, `DrawingListEvent`, `DrawingIdsEvent`, `DrawingIdEvent`, `DrawingToolEvent` and `DrawingModeEvent`. Any payload is also `ChartEventMap['name']`.
 
 ## Event catalogue
 
@@ -226,7 +226,7 @@ formatter functions or a price scale's data-derived baseline.
 
 Rejection is total, never partial: a non-object, or one without a numeric `version`, gives `reason: 'not a chart state object'`; a `version` greater than `CHART_STATE_VERSION` gives `state version N is newer than M`. An **older** version is accepted. `CHART_STATE_VERSION` is `2` and is exported from the package root; since `getState()` still writes `1` for a chart whose price pane is on top, a host validating a saved state should refuse only `version > CHART_STATE_VERSION`, never demand equality.
 
-**An indicator whose tier was never imported is skipped, not thrown.** `restoreState` checks `hasIndicator(id)` and moves on, so a layout saved with `openalgo-charts/indicators` loaded still restores everything else in an app that omits the tier. Empty positive panes are then removed. A pane containing a live study or host primitive survives even with no series, including studies that render only levels or perform calculations without plots.
+**An indicator whose tier was never imported is skipped, not thrown.** `restoreState` checks `hasIndicator(id)` and moves on, so a layout saved with `@sstock/charts/indicators` loaded still restores everything else in an app that omits the tier. Empty positive panes are then removed. A pane containing a live study or host primitive survives even with no series, including studies that render only levels or perform calculations without plots.
 
 **Restore the viewport after your data lands.** Logical ranges index bars, so `viewport` is skipped entirely while `dataLayer.length === 0`. Calling `restoreState` a second time is safe and idempotent, indicators are removed and rebuilt, not duplicated.
 

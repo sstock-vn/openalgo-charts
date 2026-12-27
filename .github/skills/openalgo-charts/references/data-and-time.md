@@ -81,7 +81,7 @@ its response; do not infer capability from observed zero or missing values.
 **Bar times are UTC seconds, never milliseconds and never `Date`.** `UTCSeconds` is a bare `number`, so a millisecond timestamp compiles fine and then places the bar ~50,000 years in the future, which silently destroys the shared axis. Convert at the feed edge with `epochMsToUtcSeconds` (`src/feed/time.ts`).
 
 ```ts
-import type { Bar } from 'openalgo-charts';
+import type { Bar } from '@sstock/charts';
 
 const bar: Bar = { time: 1700000000, open: 100, high: 102, low: 99.5, close: 101, volume: 12000 };
 ```
@@ -195,7 +195,7 @@ The same trigger also emits the observable `lazy-load` event (`{ from, to, direc
 Internal time is UTC seconds. What the chart *labels* it in is `ChartOptions.timezone`, an IANA name that **defaults to `Asia/Kolkata`**. IST is the default, not a property of the engine: any zone the runtime recognises works, and daylight saving is followed rather than approximated because the name is resolved per instant.
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(el, { timezone: 'America/New_York' });
 
@@ -305,7 +305,7 @@ A `timeFormatter` sees the boundary as `tickMark: 'day'` (or `'month'` / `'year'
 `TickBarAggregator` (`src/feed/tick-aggregator.ts`) builds bars from raw trade ticks on any `Bucketing` rule:
 
 ```ts
-import { TickBarAggregator } from 'openalgo-charts';
+import { TickBarAggregator } from '@sstock/charts';
 
 const agg = new TickBarAggregator({ mode: 'ticks', count: 100 });
 // { mode: 'volume', perBar: 5000 }

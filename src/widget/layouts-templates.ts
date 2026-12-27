@@ -15,10 +15,10 @@
  * then), and Ctrl+Y applies the template again. Steps taken before the apply
  * are gone, because the studies they name were rebuilt.
  */
-import { isReplaying, type ChartRestoreOptions, type ChartState } from 'openalgo-charts';
+import { isReplaying, type ChartRestoreOptions, type ChartState } from '@sstock/charts';
 import type {
   IndicatorTemplateDocument, IndicatorTemplateInput, IndicatorTemplatePlan, WorkspaceStore,
-} from 'openalgo-charts/workspace';
+} from '@sstock/charts/workspace';
 import type { WidgetContext } from './context';
 import { hostOwnedStudy } from '../model/indicator-policy';
 

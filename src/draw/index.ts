@@ -1,5 +1,5 @@
 /**
- * Drawing tier (opt-in: "openalgo-charts/draw").
+ * Drawing tier (opt-in: "@sstock/charts/draw").
  *
  * The built-in tools plus a headless controller. Importing this module
  * registers every built-in tool as a side effect. The named descriptor
@@ -7,8 +7,8 @@
  * is the full list and `registeredDrawingTools()` reads the live registry.
  *
  * ```ts
- * import { createChart } from 'openalgo-charts';
- * import { DrawingController } from 'openalgo-charts/draw';
+ * import { createChart } from '@sstock/charts';
+ * import { DrawingController } from '@sstock/charts/draw';
  *
  * const chart = createChart(el);
  * chart.addSeries('candlestick').setData(bars);

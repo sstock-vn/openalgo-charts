@@ -10,7 +10,7 @@
  * (`keyboardRoute`), so a chord acts once whatever the pointer rests on.
  * None uses Alt with a bare arrow, which is the browser's back and forward.
  */
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { h } from './context';
 import type { ChartGridLinkGroup } from './grid-links';
 import type { Keymap } from './keymap';

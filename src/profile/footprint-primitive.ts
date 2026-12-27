@@ -1,5 +1,5 @@
 /** Footprint columns, volume profiles and cluster ladders from classified trades. */
-import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
+import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from '@sstock/charts';
 import { bucketPrice, valueArea, type FootprintBar, type FootprintCell } from './profile-model';
 import { MAX_EMPTY_ROWS, diagonalImbalances, stackedImbalances } from './footprint';
 import { footprintTextColor, readableTextColor, type FootprintTextColorMode } from './footprint-colors';

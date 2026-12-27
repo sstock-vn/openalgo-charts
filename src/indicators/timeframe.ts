@@ -35,7 +35,7 @@ import {
   type IndicatorSettings,
   type IndicatorStore,
   type IndicatorValues,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import { keyOf, localDays, securityExpression } from './security';
 import { createTimeframeHistory, UnfoldableTimeframe } from './timeframe-history';
 import { timeframeHistoryBars } from './timeframe-warmup';

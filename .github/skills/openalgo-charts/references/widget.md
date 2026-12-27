@@ -36,9 +36,9 @@ Source of truth: `src/widget/index.ts` (the export list), `src/widget/widget.ts`
 
 ## What it is
 
-`openalgo-charts/widget` is one of nine tiers and the only one that builds DOM. `createWidget(container, options)` returns a `Widget` that owns a `Chart`, a `DrawingController`, and the chrome around them: top bar (symbol box, interval pills, chart type, indicators, capture, settings, theme), drawing rail, status line, the settings dialog, the indicator picker and per-indicator settings, drawing properties, a level editor for the fib and gann family, an in-place text editor for the text tools, a right-click menu, a keymap with a `?` shortcuts panel, toasts, one injected stylesheet, and optional layout persistence.
+`@sstock/charts/widget` is one of nine tiers and the only one that builds DOM. `createWidget(container, options)` returns a `Widget` that owns a `Chart`, a `DrawingController`, and the chrome around them: top bar (symbol box, interval pills, chart type, indicators, capture, settings, theme), drawing rail, status line, the settings dialog, the indicator picker and per-indicator settings, drawing properties, a level editor for the fib and gann family, an in-place text editor for the text tools, a right-click menu, a keymap with a `?` shortcuts panel, toasts, one injected stylesheet, and optional layout persistence.
 
-**The engine still ships no DOM.** Rule 12 of the hub skill stands for `openalgo-charts` and the seven other DOM-free tiers. The widget is the exception by design: it is a host, packaged, and it drives the engine only through the public API (`createChart`, `DrawingController`, `chartSettingsSchema`, `drawingSettingsSchema`, the `contextmenu` event, the registries). Enforced by the ESLint tier ACL (nothing under `src/` except `src/widget/` may import it; the widget reaches the engine and the draw tier only through `openalgo-charts` and `openalgo-charts/draw`), by `npm run shake` (a chart-only import is asserted free of the `oac-widget` CSS scope), and by the size rows.
+**The engine still ships no DOM.** Rule 12 of the hub skill stands for `@sstock/charts` and the seven other DOM-free tiers. The widget is the exception by design: it is a host, packaged, and it drives the engine only through the public API (`createChart`, `DrawingController`, `chartSettingsSchema`, `drawingSettingsSchema`, the `contextmenu` event, the registries). Enforced by the ESLint tier ACL (nothing under `src/` except `src/widget/` may import it; the widget reaches the engine and the draw tier only through `@sstock/charts` and `@sstock/charts/draw`), by `npm run shake` (a chart-only import is asserted free of the `oac-widget` CSS scope), and by the size rows.
 
 ## Setup
 
@@ -56,9 +56,9 @@ text with vetted links, and `eventDetails.actions` adds host buttons (the type i
 still wins, one label at a time. See the timeline section in `primitives-and-plugins.md`.
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';                 // the picker lists what the registry holds
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { createWidget } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';                 // the picker lists what the registry holds
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const widget = createWidget('#terminal', {
   feed: new OpenAlgoDataFeed({ baseUrl: 'http://127.0.0.1:5000', apiKey: 'YOUR_KEY' }),
@@ -70,7 +70,7 @@ const widget = createWidget('#terminal', {
 });
 ```
 
-`container` is an `HTMLElement`, a CSS selector, or an element id and must exist before the call. Give it a real height for rendering; since 2.1.3 an initially hidden chart can receive data and apply its pending initial view when layout reports a usable width. See [host-integration](host-integration.md#hidden-charts-and-preferred-views). The widget imports `openalgo-charts` and `openalgo-charts/draw` itself; the indicator tier is the host's import because not every terminal wants 113 indicators.
+`container` is an `HTMLElement`, a CSS selector, or an element id and must exist before the call. Give it a real height for rendering; since 2.1.3 an initially hidden chart can receive data and apply its pending initial view when layout reports a usable width. See [host-integration](host-integration.md#hidden-charts-and-preferred-views). The widget imports `@sstock/charts` and `@sstock/charts/draw` itself; the indicator tier is the host's import because not every terminal wants 113 indicators.
 
 Importing the module touches no DOM; only `createWidget` does (it injects the stylesheet and builds the root then). Import it anywhere, call it once the container exists. `npm run skills:coverage` imports the built tier under Node and fails on a module-scope `document` access.
 
@@ -460,9 +460,9 @@ Color swatches stay compact. Theme overrides should target these tokens.
 | `persist` | `boolean \| string` | off | `true` uses the `default` namespace; a string names one, so two widgets on a page keep separate layouts. |
 | `storage` | `StorageLike \| AsyncStorageLike \| null` | IndexedDB (since 2.5.10), else the page's `localStorage` | The store behind `persist`. A synchronous one (`localStorage`) restores before `createWidget` returns, as before 2.5.10; an asynchronous one restores when `ready` settles. |
 | `drawingScope` | `'instrument' \| 'chart'` | `'instrument'` | (since 2.5.9) Whose drawings the chart shows. `'instrument'`: each symbol and exchange keeps its own, swapped by `setSymbol`, a restored layout or a watchlist pick. `'chart'`: one set that stays whatever symbol is loaded, as before; `widget.instrumentDrawings` is then null. See Drawings per instrument, below. |
-| `drawingTemplates` | `DrawingTemplateStore` | none | (since 2.5.9) Saved drawing looks: a tool's default and named templates, from `openalgo-charts/workspace` (`DrawingTemplateRepository`). Without one no template control is shown. See Drawing toolbar, style templates and coordinates, below. |
+| `drawingTemplates` | `DrawingTemplateStore` | none | (since 2.5.9) Saved drawing looks: a tool's default and named templates, from `@sstock/charts/workspace` (`DrawingTemplateRepository`). Without one no template control is shown. See Drawing toolbar, style templates and coordinates, below. |
 | `drawingToolbar` | `boolean \| DrawingToolbarConfig` | on with the rail | (since 2.5.9) The floating toolbar over the selected drawings on a desktop layout. Since 2.7.5 an object lays it out: `{ position?: 'follow' \| 'fixed'; items?: DrawingToolbarItem[]; lineWidths?: number[]; moreItems?: DrawingToolbarMoreItem[] }`. `DrawingToolbarItem` is `'handle' \| 'line-color' \| 'text-color' \| 'fill' \| 'width' \| 'style' \| 'font-size' \| 'settings' \| 'lock' \| 'delete' \| 'more' \| '\|'` (default `DEFAULT_TOOLBAR_ITEMS`, today's bar); `'font-size'` offers `TOOLBAR_FONT_SIZES` for `text.fontSize`; `'handle'` is a grip that drags the bar (a following bar stops following), which then keeps that spot (relative to the chart, clamped inside it) across selections and, in the widget's storage under `drawbar-spot`, across reloads; each control still shows only where every selected schema has its field, and a separator with nothing shown on one side hides. `DrawingToolbarMoreItem` is `'properties' \| 'clone' \| 'copy' \| 'hide' \| 'order' \| 'visibility' \| 'templates'`, `order` and `visibility` submenus; `visibility` offers the Visibility presets (current interval and above, and below, only, all), each one undo step. |
-| `workspaces` | `WorkspaceStore` | none | (since 2.5.10) Saved layouts and indicator templates: a `WorkspaceRepository` from `openalgo-charts/workspace`, or a host's own store, taken as a type only. Adds the Layouts menu (a top bar button, and a More sheet row on a phone) and templates in the indicator picker, and reopens the layout that was active when the page last closed. See Layouts menu and indicator templates, below. |
+| `workspaces` | `WorkspaceStore` | none | (since 2.5.10) Saved layouts and indicator templates: a `WorkspaceRepository` from `@sstock/charts/workspace`, or a host's own store, taken as a type only. Adds the Layouts menu (a top bar button, and a More sheet row on a phone) and templates in the indicator picker, and reopens the layout that was active when the page last closed. See Layouts menu and indicator templates, below. |
 | `layouts` | `LayoutsController \| false` | a controller over this widget | (since 2.5.10) What the Layouts menu drives. A chart grid gives its charts `false` (no chart saves a layout of its own there) unless the host passes one controller for the whole grid, which every chart's menu then drives. `false` keeps `workspaces` for templates only. |
 | `drawingStore` | `DrawingDocumentStore` | beside the layout with `persist`, else in memory | (since 2.5.9) Where each instrument's drawings are kept in `'instrument'` scope. Not a `ChartGridOptions` field: the grid gives each cell its own. |
 | `locale` | `string` | the runtime's | BCP 47 tag for the numbers on the status line. |
@@ -579,7 +579,7 @@ opens it even when the dock is on. `rows: 'compact'` lists each object on one li
 double-click opens the drawing's settings. The defaults are the panel and the card rows, as before.
 
 ```ts
-import { mountObjectsPanel } from 'openalgo-charts/widget';
+import { mountObjectsPanel } from '@sstock/charts/widget';
 
 const panel = mountObjectsPanel(widget.context, openButton, {
   objects: widget.objects,
@@ -686,7 +686,7 @@ An empty or whitespace-only SSR `<style id="oac-widget-css" nonce="...">` is fil
 
 ## Custom rail tools
 
-`registerDrawingTool` from `openalgo-charts/draw` **before** `createWidget`, then name the id in `rail.tools` (and `rail.favorites` to pin it). The rail reads the registry once when it builds: an id it cannot find is not shown, and an unknown favourite is dropped. A custom id appears in the rail only where `RAIL_GROUPS` places it, so a tool outside every group is reachable by pin, chord or `draw.setTool`. The rail labels the button with the tool's `name`; a glyph is drawn when `DRAWING_TOOL_ICONS` has the id. A tool's `shortcut` is bound through the widget keymap and listed in the `?` panel; a conflicting binding is reported, not silently overridden. Its `settings` schema decides what the properties dialog shows, so a control exists only for a field the tool's `draw` reads.
+`registerDrawingTool` from `@sstock/charts/draw` **before** `createWidget`, then name the id in `rail.tools` (and `rail.favorites` to pin it). The rail reads the registry once when it builds: an id it cannot find is not shown, and an unknown favourite is dropped. A custom id appears in the rail only where `RAIL_GROUPS` places it, so a tool outside every group is reachable by pin, chord or `draw.setTool`. The rail labels the button with the tool's `name`; a glyph is drawn when `DRAWING_TOOL_ICONS` has the id. A tool's `shortcut` is bound through the widget keymap and listed in the `?` panel; a conflicting binding is reported, not silently overridden. Its `settings` schema decides what the properties dialog shows, so a control exists only for a field the tool's `draw` reads.
 
 ## Packaging facts
 
@@ -704,16 +704,16 @@ persistence. Restore the complete chart document once, with the drawing and
 alert controllers already attached. Do not restore drawings again afterward.
 
 - `package.json` `exports['./widget']`: `types: ./dist/widget/index.d.ts`, `import` and `default`: `./dist/openalgo-charts.widget.mjs`. Listed in `sideEffects` (importing registers the dialogs).
-- `rollup.config.js`: `openalgo-charts` and every `openalgo-charts/<tier>` are external for tier builds and emitted as sibling paths (`./openalgo-charts.mjs`, `./openalgo-charts.draw.mjs`), so `dist/` serves with no import map. The widget must never inline the base or the draw tier; `check-dts.mjs` fails a build whose `dist/widget/index.d.ts` declares `Chart` or `DrawingController`.
+- `rollup.config.js`: `@sstock/charts` and every `@sstock/charts/<tier>` are external for tier builds and emitted as sibling paths (`./openalgo-charts.mjs`, `./openalgo-charts.draw.mjs`), so `dist/` serves with no import map. The widget must never inline the base or the draw tier; `check-dts.mjs` fails a build whose `dist/widget/index.d.ts` declares `Chart` or `DrawingController`.
 - `.size-limit.json`: `Widget tier` row (the bundle alone), `Widget first-use parts` row (every part, by the glob `dist/openalgo-charts.widget.*.mjs`, since a part's name changes with its content) and `Widget terminal` row (base + draw + indicators + widget); `Everything` includes the widget. Read the budgets there and measure with `npm run size`; never quote either from memory.
 - A page with no module support loads the widget from the script-tag build: `openalgo-charts.standalone.js`, `openalgo-charts.draw.standalone.js`, then `openalgo-charts.widget.standalone.js`, and calls `OpenAlgoCharts.widget.createWidget`. That file bundles the first-use parts below rather than fetching them, since a classic script cannot share a split chunk. See [bundling-and-tiers](bundling-and-tiers.md).
 - Parts that load on first use (since 2.5.10, `src/widget/lazy.ts`): UI a plain widget never opens is not in `openalgo-charts.widget.mjs` but in files beside it, `openalgo-charts.widget.<part>-<hash>.mjs`, fetched with `import()` the first time it is needed. A part resolves against the tier's own URL, so `dist/` or a CDN path needs nothing more and a bundler splits it the same way; under CSP, `script-src` allows the tier's origin as it already must. Once a part has arrived it opens synchronously; a part that cannot load says so in a toast each time it is asked for (a browser keeps a failed module fetch until the page reloads). While a part loads, a control pressed again asks once, the last control pressed is the one answered, and a request the user has moved on from by the time it arrives (a press elsewhere, Escape, or typing into another field) opens nothing (`usePart` and `PartAsk` in lazy.ts). Its rules join the widget's one stylesheet (`addWidgetStyles`), keeping that sheet's nonce. The `Widget tier` size row measures the tier file, which keeps everything a widget loads before a user opens a part (`preserveEntrySignatures: 'allow-extension'`); the file then also exports, under minified names, the shell helpers the parts import. Those are no API: no declaration names them, and `npm run skills:coverage` counts declared exports only. Because those names change from build to build, a tier file works only with the parts built with it; the hash in a part's name is of its content (`chunkFileNames` in rollup.config.js), so a new tier file asks for its own parts and never meets one a cache kept. A host serving `dist/` itself serves the tier files (names unchanged across releases) with revalidation and may cache the hashed parts for a long time; a CDN URL pins the exact version, never a range. Never refer to a part by its full file name: a test route or a size row matches it by glob, and a CSP allows its directory. `npm run build` empties `dist/` first, so no part from an earlier build is packed or measured.
 
 ## Pitfalls
 
-- **Expecting the engine to have grown a UI.** Only `openalgo-charts/widget` has one. `createChart` still returns a bare canvas chart.
+- **Expecting the engine to have grown a UI.** Only `@sstock/charts/widget` has one. `createChart` still returns a bare canvas chart.
 - **Deep-importing the widget or the draw tier.** Two `DrawingController` classes, two tool tables, `widget.draw` not assignable to your variable. Package specifiers only (hub rule 6).
-- **An indicator picker that is empty.** The indicators tier was not imported. `import 'openalgo-charts/indicators'`.
+- **An indicator picker that is empty.** The indicators tier was not imported. `import '@sstock/charts/indicators'`.
 - **Container with no size.** Same as `createChart`: give it a height before the call.
 - **Two widgets sharing one persistence namespace.** Pass a distinct string to `persist` for each.
 - **An interval code the registry does not know.** `interval`, `intervals` and `setInterval` throw `UnknownIntervalError`; register the code first.
@@ -845,8 +845,8 @@ loading line when its request is cancelled.
 `DateNavigator` is the DOM-free coordinator behind it, for custom hosts:
 
 ```ts
-import { zonedStringToUtcSeconds } from 'openalgo-charts';
-import { DateNavigator, openDateNavigation } from 'openalgo-charts/widget';
+import { zonedStringToUtcSeconds } from '@sstock/charts';
+import { DateNavigator, openDateNavigation } from '@sstock/charts/widget';
 
 const navigator = new DateNavigator({
   chart: () => currentChart,                  // or a Chart; re-read after each load
@@ -928,14 +928,14 @@ Rules the coordinator applies:
 
 `createChartGrid(container, options)` returns a `ChartGrid`: one widget per cell on a
 rows by columns grid, with splitters, one active cell, linking through the base
-`LinkGroup`, and the portable `WorkspacePayload` of `openalgo-charts/workspace`. It is
+`LinkGroup`, and the portable `WorkspacePayload` of `@sstock/charts/workspace`. It is
 part of the widget tier, not a new one. Source of truth: `src/widget/grid.ts`. Its cells
 carry no bottom bar of their own (since 2.5.10). `bottombar: true` puts one under the grid,
 acting on the active chart.
 
 ```ts
-import { createChartGrid } from 'openalgo-charts/widget';
-import { parseWorkspacePayload } from 'openalgo-charts/workspace';
+import { createChartGrid } from '@sstock/charts/widget';
+import { parseWorkspacePayload } from '@sstock/charts/workspace';
 
 const grid = createChartGrid('#desk', { feed, symbol: 'RELIANCE', exchange: 'NSE', interval: '5m',
   preset: '2x2', links: { crosshair: true, viewport: true }, persist: 'desk' });
@@ -1086,7 +1086,7 @@ const report = grid.applyWorkspace(parseWorkspacePayload(fileText)); // { applie
 `createLayoutsController(store, target, options?)` holds one saved layout for one widget or
 one chart grid. It is DOM-free: a menu drives it and renders its state. Source of truth:
 `src/widget/layouts.ts`. `store` is a `WorkspaceStore` (`WorkspaceRepository` from
-`openalgo-charts/workspace`, or a host's own); the widget tier imports that tier as types
+`@sstock/charts/workspace`, or a host's own); the widget tier imports that tier as types
 only, so the workspace bundle loads only in a host that passes a store.
 
 ```ts
@@ -1284,8 +1284,8 @@ and mobile More entries) appears only when its source is supplied, and each need
 `news-reader.ts`.
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import { WatchlistRepository, createIndexedDbWatchlistStorage } from 'openalgo-charts/workspace';
+import { createWidget } from '@sstock/charts/widget';
+import { WatchlistRepository, createIndexedDbWatchlistStorage } from '@sstock/charts/workspace';
 
 const widget = createWidget('#chart', {
   feed, symbol: 'INFY', exchange: 'NSE',
@@ -1361,7 +1361,7 @@ builds one as `widget.history` and hands it to every piece as `ctx.history`; Ctr
 and Ctrl+Shift+Z, the rail's Undo and Redo, and the mobile Drawing and More sheets all walk it.
 
 ```ts
-import { ChartHistory } from 'openalgo-charts/widget';
+import { ChartHistory } from '@sstock/charts/widget';
 
 const history = new ChartHistory(chart, { draw, onError: e => console.warn(e) });
 history.undo(); history.redo();           // false when there is nothing, or the step failed
@@ -1503,7 +1503,7 @@ while a tool is placing, while a drawing is dragged (`draw:preview`), in the nar
 **Style templates.** Pass a store and the widget holds its catalog:
 
 ```ts
-import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from 'openalgo-charts/workspace';
+import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from '@sstock/charts/workspace';
 
 const templates = new DrawingTemplateRepository(createIndexedDbDrawingTemplateStorage(indexedDB), 'account-1');
 const widget = createWidget('#chart', { feed, symbol: 'INFY', drawingTemplates: templates });

@@ -5,7 +5,7 @@
  * menu. Kept out of `drawing-toolbar.ts` so the toolbar's own wiring stays
  * one readable function; everything here is a piece it composes.
  */
-import type { SettingsField } from 'openalgo-charts/draw';
+import type { SettingsField } from '@sstock/charts/draw';
 import type { WidgetContext } from './context';
 import { colorPickerLook, createColorPicker, type ColorPickerHandle } from './color-picker';
 import { button, el } from './form';
