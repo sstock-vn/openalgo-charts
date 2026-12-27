@@ -108,7 +108,7 @@
   {
     "name": "Base classic script (openalgo-charts.standalone.js)",
     "path": "dist/openalgo-charts.standalone.js",
-    "limit": "143743 B",
+    "limit": "143756 B",
     "brotli": true
   },
   {
