@@ -253,6 +253,20 @@ describe('drawing toolbar', () => {
     expect(w.draw.get(d.id)).toBeDefined();
   });
 
+  it('keeps its one tab stop on the control last used when the bar hides and comes back', () => {
+    const { w, root } = make();
+    const d = line(w);
+    const stops = () => root.querySelectorAll('[data-drawbar]').filter((c) => c.tabIndex === 0);
+    // The bar is still hidden while it first paints: that hides no control of its own.
+    w.draw.select(d.id);
+    expect(stops()).toEqual([control(root, 'more')]);
+    control(root, 'width').focus();
+    w.draw.select(null);
+    expect(bar(root).hidden).toBe(true);
+    w.draw.select(d.id);
+    expect(stops()).toEqual([control(root, 'width')]);
+  });
+
   it('walks its controls with the arrows instead of nudging the drawing, and Escape goes back to the chart', () => {
     const { w, doc, root } = make();
     const d = line(w);

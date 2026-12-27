@@ -50,13 +50,13 @@
       "dist/openalgo-charts.widget.mjs",
       "dist/openalgo-charts.widget.index-*.mjs"
     ],
-    "limit": "165225 B",
+    "limit": "165310 B",
     "brotli": true
   },
   {
     "name": "Widget first-use parts (shortcuts panel, Layouts menu, templates list, chart data dialog, chart type settings dialog, grid bar and menus, IndexedDB store)",
     "path": "dist/openalgo-charts.widget.!(index)-*.mjs",
-    "limit": "19197 B",
+    "limit": "19200 B",
     "brotli": true
   },
   {
@@ -68,7 +68,7 @@
       "dist/openalgo-charts.widget.mjs",
       "dist/openalgo-charts.widget.index-*.mjs"
     ],
-    "limit": "430576 B",
+    "limit": "430661 B",
     "brotli": true
   },
   {
@@ -91,7 +91,7 @@
       "dist/openalgo-charts.widget.index-*.mjs",
       "dist/openalgo-charts.workspace.mjs"
     ],
-    "limit": "495343 B",
+    "limit": "495428 B",
     "brotli": true
   },
   {
@@ -107,7 +107,7 @@
       "dist/openalgo-charts.widget.standalone.js",
       "dist/openalgo-charts.workspace.standalone.js"
     ],
-    "limit": "500174 B",
+    "limit": "500261 B",
     "brotli": true
   },
   {
@@ -119,7 +119,7 @@
   {
     "name": "Widget classic script (widget first-use parts inlined)",
     "path": "dist/openalgo-charts.widget.standalone.js",
-    "limit": "168178 B",
+    "limit": "168265 B",
     "brotli": true
   }
 ]

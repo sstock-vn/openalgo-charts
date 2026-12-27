@@ -13,9 +13,9 @@ async function settle(page: Page) {
 test('the gallery exposes every registered drawing in both its picker and rail', async ({ page }) => {
   await mount(page);
   const ids = await page.evaluate(() => (window as any).drawingGallery.tools.map((t: any) => t.id));
-  expect(ids.length).toBe(90);
-  expect(new Set(ids).size).toBe(90);
-  expect(await page.locator('#tool option').count()).toBe(90);
+  expect(ids.length).toBe(97);
+  expect(new Set(ids).size).toBe(97);
+  expect(await page.locator('#tool option').count()).toBe(97);
   const missing = await page.evaluate(async () => {
     const path = '/dist/openalgo-charts.widget.mjs';
     const module = await import(path);
@@ -320,16 +320,19 @@ test.describe('touch drawing catalog', () => {
         const api = (window as any).drawingGallery;
         const drawing = api.widget.draw.drawings()[0];
         api.widget.draw.select(drawing.id);
-        return JSON.stringify(drawing.points);
+        return JSON.stringify(drawing.viewportPoints ?? drawing.points);
       });
       await settle(page);
       const anchor = await page.evaluate(() => {
         const { widget } = (window as any).drawingGallery;
-        const p = widget.draw.drawings()[0].points[0];
+        const drawing = widget.draw.drawings()[0];
         const rect = document.querySelectorAll('#chart canvas')[1].getBoundingClientRect();
-        const x = rect.left + widget.chart.timeToCoordinate(p.time),
-          y = rect.top + widget.chart.priceToCoordinate(p.price);
-        return { x, y };
+        // A drawing pinned to the screen has no time or price: its anchor is where it shows.
+        const at =
+          drawing.space === 'viewport'
+            ? widget.draw.screenPoints(drawing.id)[0]
+            : { x: widget.chart.timeToCoordinate(drawing.points[0].time), y: widget.chart.priceToCoordinate(drawing.points[0].price) };
+        return { x: rect.left + at.x, y: rect.top + at.y };
       });
       if (touch) await dragTouch([anchor, { x: anchor.x + 9, y: anchor.y + 6 }, { x: anchor.x + 18, y: anchor.y + 12 }]);
       else
@@ -354,7 +357,10 @@ test.describe('touch drawing catalog', () => {
             );
           }
         }, anchor);
-      const after = await page.evaluate(() => JSON.stringify((window as any).drawingGallery.widget.draw.drawings()[0].points));
+      const after = await page.evaluate(() => {
+        const drawing = (window as any).drawingGallery.widget.draw.drawings()[0];
+        return JSON.stringify(drawing.viewportPoints ?? drawing.points);
+      });
       expect(after, tool.id + ' touch handle').not.toEqual(before);
       if (['fib-circles', 'pitchfork', 'gartley'].includes(tool.id)) await page.screenshot({ path: info.outputPath('phone-' + tool.id + '.png') });
     }

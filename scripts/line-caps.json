@@ -8,7 +8,6 @@
     "src/model/indicator-instance.ts": 2224,
     "src/widget/grid.ts": 1511,
     "src/widget/history.ts": 1539,
-    "src/widget/rail.ts": 1614,
     "src/widget/widget.ts": 1893
   }
 }

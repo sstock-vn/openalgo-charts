@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { registerIndicator, type Bar } from '../src/index';
-import { hasDrawingTool, getDrawingTool } from '../src/draw/index';
+import { hasDrawingTool, getDrawingTool, registeredDrawingTools } from '../src/draw/index';
 import {
   createWidget,
   sanitizeRailPrefs,
@@ -88,6 +88,16 @@ const addLine = (w: Widget, price = 100): string =>
   w.draw.add({ tool: 'horizontal-line', points: [{ time: T0 + 5 * DAY, price }], style: {}, paneIndex: 0 }).id;
 
 describe('building the rail', () => {
+  it('lists every built-in tool once, so a new one is not left off the default rail', () => {
+    const listed = RAIL_GROUPS.flatMap((g) => (g.items ?? []).flatMap((i) => i.tool ?? []));
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(
+      registeredDrawingTools()
+        .map((t) => t.id)
+        .filter((id) => !listed.includes(id)),
+    ).toEqual([]);
+  });
+
   it('renders the cursor, one button per group that has registered tools, and the controls block', () => {
     const { rail, doc } = make();
     expect(rail.getAttribute('role')).toBe('toolbar');

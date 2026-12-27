@@ -114,6 +114,16 @@ export function valueAcross(drawings: readonly Drawing[], field: SettingsField, 
 let sequence = 0;
 
 /**
+ * Whether the arrows and Tab can land on one of the bar's controls. The bar
+ * itself does not count: it is painted while still hidden, and that hides no
+ * control of its own.
+ */
+function reachable(node: HTMLElement, bar: HTMLElement): boolean {
+  const parent = node.parentElement as HTMLElement | null;
+  return !(node as HTMLButtonElement).disabled && !node.hidden && bar.contains(node) && (parent === bar || !parent?.hidden);
+}
+
+/**
  * Mount the toolbar in `host` (the widget's stage), right after the chart in
  * the tab order, so Tab from the focused chart reaches it.
  */
@@ -250,10 +260,7 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
   };
   const order = items.flatMap((item) => focusables[item] ?? []);
   // A colour trigger stands down with its swatch, which is what a missing field hides.
-  const controls = (): HTMLElement[] =>
-    order.filter(
-      (node) => !(node as HTMLButtonElement).disabled && !node.hidden && bar.contains(node) && !(node.parentElement as HTMLElement | null)?.hidden,
-    );
+  const controls = (): HTMLElement[] => order.filter((node) => reachable(node, bar));
 
   /** One tab stop for the whole bar, on the control last used. */
   let current: HTMLElement = more;
