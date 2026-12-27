@@ -131,7 +131,8 @@ test('the widget searches through the OpenAlgo feed with no host lookup', async 
   await page.evaluate(() => (window as any).__feedEvents.widget.setSymbol('RELIANCE', 'NSE'));
   await input.click();
   await input.fill('INFY');
-  await expect(results.locator('.oac-symbol-picker__row .oac-menu__label')).toHaveText(['NSE:INFY', 'BSE:INFY']);
+  await expect(results.locator('.oac-symbol-picker__row .oac-menu__label')).toHaveText(['INFY', 'INFY']);
+  await expect(results.locator('.oac-symbol-picker__row .oac-symbol-picker__exchange')).toHaveText(['NSE', 'BSE']);
   await input.press('Enter');
   await expect
     .poll(() =>

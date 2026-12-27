@@ -236,7 +236,7 @@ for (const surface of ['widget', 'demo'] as const)
       const errors = await mount(page, surface, width),
         c = controls(page, surface);
       await c.field('instrument').fill('sam');
-      const result = page.getByRole('option', { name: 'X2:SAME Second venue' });
+      const result = page.getByRole('option', { name: /^SAME\s*Second venue\s*X2$/ });
       await expect(result).toBeVisible();
       await fits(page);
       await page.screenshot({ path: info.outputPath(`${surface}-${width}-symbol.png`) });
@@ -358,7 +358,7 @@ for (const surface of ['widget', 'demo'] as const) {
       });
     const select = async () => {
       await c.field('instrument').fill('sam');
-      await page.getByRole('option', { name: 'X2:SAME Second venue' }).click();
+      await page.getByRole('option', { name: /^SAME\s*Second venue\s*X2$/ }).click();
       await expect(c.field('instrument')).toHaveValue('SAME');
     };
     expect(await pair()).toEqual({ instrument: 'AAA', venue: '', ordinaryPrototype: true });

@@ -61,10 +61,19 @@ declare global {
 const CEILING = 0.85;
 
 /**
- * One control in two states, drawn alike on purpose: the second state is the
- * first with a mark added. Nothing else may pass the ceiling.
+ * Drawn alike on purpose: one control in two states, where the second state is
+ * the first with a mark added, and the magnifier, whose sign alone says search,
+ * zoom in or zoom out. Nothing else may pass the ceiling.
  */
-const STATE_PAIRS = new Set(['star~star-filled', 'eye~eye-off', 'link~unlink', 'pin~pin-filled']);
+const STATE_PAIRS = new Set([
+  'star~star-filled',
+  'eye~eye-off',
+  'link~unlink',
+  'pin~pin-filled',
+  'search~zoom-in',
+  'search~zoom-out',
+  'zoom-in~zoom-out',
+]);
 
 /** Every pair among one family's ids. */
 const allPairs = (ids: readonly string[]): [string, string][] => ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b] as [string, string]));

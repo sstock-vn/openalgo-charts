@@ -80,7 +80,7 @@ test('symbol results preserve an explicit venue and direct interval entry owns t
   await page.getByRole('button', { name: /^Change symbol, / }).click();
   const input = page.getByPlaceholder('Symbol or expression');
   await input.fill('reliance');
-  await page.getByRole('option', { name: /NSE:RELIANCE\.NS/ }).click();
+  await page.getByRole('option', { name: /^RELIANCE\.NS.*NSE$/ }).click();
   // The request names the symbol as the load starts, and the host ignores
   // direct entry until that load has finished, so wait for both.
   await page.waitForFunction(() => {
