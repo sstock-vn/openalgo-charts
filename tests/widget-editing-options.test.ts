@@ -2,7 +2,7 @@
  * The widget options for placing, editing and offering drawings reach the
  * parts that read them, and leave the widget as it was when absent.
  */
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Bar, ContextMenuEvent } from '../src/index';
 import { createWidget, type Widget, type WidgetOptions } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeElement } from './helpers/fake-dom-widget';
@@ -21,6 +21,7 @@ const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({
 
 const live: Widget[] = [];
 afterEach(() => {
+  vi.unstubAllGlobals();
   for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
 });
 
@@ -247,7 +248,19 @@ describe('drawingProperties layout', () => {
     expect(w.draw.get(d.id)!.style.color).toBe('#111111');
     expect(w.draw.get(d.id)!.style.lineWidth).toBeUndefined();
     expect(w.draw.get(d.id)!.style.lineStyle).toBeUndefined();
+    expect(w.draw.get(d.id)!.text).toBeUndefined();
     expect(w.history?.canUndo() ?? false).toBe(canUndo);
+  });
+
+  it('Cancel takes a label typed meanwhile away, and the drawing still paints', () => {
+    const { w, root, d } = open({ doubleClickOpensProperties: true, drawingProperties: { footer: 'ok-cancel' } });
+    const reported: unknown[] = [];
+    vi.stubGlobal('reportError', (error: unknown) => reported.push(error));
+    w.draw.update(d.id, { text: { value: 'Support' } });
+    buttonLabelled(root, 'Cancel').click();
+    expect(w.draw.get(d.id)!.text).toBeUndefined();
+    // A primitive that throws while painting is reported, not thrown.
+    expect(reported).toEqual([]);
   });
 
   it('Ok records one undo step', () => {

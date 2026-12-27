@@ -1000,10 +1000,8 @@ export class DrawingController {
     if (patch.points !== undefined) {
       const points = patch.points.map((p) => ({ ...p }));
       const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
-      // A patch that moved exactly one anchor (a price typed into a settings
-      // field) is told which, so the constraint leaves that one where it was
-      // put, the same as a drag of its handle would. A move to the viewport
-      // empties the list, which leaves nothing to constrain.
+      // A patch that moved exactly one anchor (a price typed into a settings field) is told which, so the constraint
+      // leaves that one where it was put, as a drag of its handle would. A move to the viewport empties the list.
       d.points = tool?.constrain === undefined || points.length === 0 ? points : tool.constrain(points, changedAnchor(d.points, points));
     }
     if (patch.space !== undefined) {
@@ -1016,6 +1014,8 @@ export class DrawingController {
     if (patch.viewportPoints !== undefined) d.viewportPoints = patch.viewportPoints.map((p) => ({ x: p.x, y: p.y }));
     if (patch.style !== undefined) d.style = { ...d.style, ...patch.style };
     if (patch.text !== undefined) d.text = { ...d.text, ...patch.text };
+    // Text without a value is no text: every painter reads the value.
+    if (d.text?.value === undefined) delete d.text;
     if (patch.props !== undefined) d.props = { ...d.props, ...patch.props };
     if (patch.locked !== undefined) d.locked = patch.locked;
     if (patch.visible !== undefined) d.visible = patch.visible;
