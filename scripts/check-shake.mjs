@@ -299,7 +299,13 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 // every pane) and the held-drag cursor (`PrimitiveHit.dragCursor`) are core
 // input and paint paths a plain chart reaches. The build measures 91435
 // bytes, 700 over the previous ceiling; retain the exact ceiling.
-const LIMIT_BYTES = 91435;
+//
+// Four steps went by without the limit following them, each measured on the dist
+// of its tag: future slots on the session calendar and the objects list's drawing
+// names, 140 bytes (2.7.5-sstock.19); the legend hidden under a measure, 47
+// (2.7.5-sstock.21); the clean-up before 0.1.0, 31; the import paths renamed to
+// @sstock/charts, 90. 91743 bytes (89.59 KiB), up 308 from 91435; allow 89.59 KiB.
+const LIMIT_BYTES = 91743;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.
