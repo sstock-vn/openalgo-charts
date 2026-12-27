@@ -1537,7 +1537,7 @@ widget.drawingTemplates?.templatesFor('trend-line');   // saved looks for one to
 **Coordinates.** The properties dialog's Coordinates tab lists each anchor as a date, a
 time and a price. Times are on the chart's clock (`chart.timezone()`, IST unless the chart
 says otherwise), with seconds only when the anchor has them. Prices show at the pane's
-precision (two decimals at least) when that is exact, and in full when it is not. A row is
+precision (two decimals at least), rounded since 2.7.5 even off that grid. A row is
 written on Enter or when the focus leaves the row, after it validates, as one `draw.update`
 and so one undo step; a field left as shown keeps its exact value. Not on `change`: a date
 or time field reports one for each segment typed, and each would be a step of its own. A

@@ -5,9 +5,9 @@
  *
  * Times are read and written on the chart's own clock (`chart.timezone()`),
  * the one its time axis is labelled in, so a time typed here lands on the
- * candle the user reads it from. A price shows at the pane's precision when
- * it sits on that grid, and in full when it does not, so opening the tab and
- * leaving it never moves an anchor by rounding it.
+ * candle the user reads it from. A price shows rounded to the pane's
+ * precision; a field is written only when its text changed, so opening the
+ * tab and leaving it never moves an anchor by that rounding.
  *
  * An anchor is committed on Enter, or when the focus leaves its row, after
  * the whole row validates: one row is one `update`, so one undo step, and
@@ -41,11 +41,14 @@ export function parseTypedPrice(text: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-/** A price as the field shows it: at `digits` when that is exact, else in full, never in exponent form. */
+/**
+ * A price as the field shows it: rounded to `digits`, the series precision
+ * the axis and the status line print at, never in exponent form. Since 2.7.5
+ * an off-grid price is rounded too; the field is written back only when its
+ * text changed, so the anchor keeps its full value.
+ */
 export function formatAnchorPrice(price: number, digits: number): string {
-  const fixed = price.toFixed(Math.max(0, Math.min(10, digits)));
-  if (Number(fixed) === price) return fixed;
-  return String(Number(price.toFixed(10)));
+  return price.toFixed(Math.max(0, Math.min(12, digits)));
 }
 
 /** An anchor's bar as the bar field shows it: its index from the first loaded bar, in the clock's shape. */

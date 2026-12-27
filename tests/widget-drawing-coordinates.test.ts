@@ -73,11 +73,12 @@ describe('typed anchor values', () => {
     for (const bad of ['', 'abc', '12.3.4', '--1', '1e', 'Infinity', '0x10']) expect(parseTypedPrice(bad), bad).toBeNull();
   });
 
-  it('shows a price at the pane precision when that is exact, and in full when it is not', () => {
+  it('shows a price rounded to the series precision, never in exponent form', () => {
     expect(formatAnchorPrice(2468.35, 2)).toBe('2468.35');
     expect(formatAnchorPrice(2468.3, 2)).toBe('2468.30');
-    expect(formatAnchorPrice(2471.123456, 2)).toBe('2471.123456');
-    expect(formatAnchorPrice(1e-7, 2)).toBe('1e-7');
+    expect(formatAnchorPrice(2471.123456, 2)).toBe('2471.12');
+    expect(formatAnchorPrice(30.8725247, 2)).toBe('30.87');
+    expect(formatAnchorPrice(1e-7, 8)).toBe('0.00000010');
   });
 
   it('reads a date and a time on a zone\'s clock, across a daylight saving change', () => {
@@ -104,7 +105,7 @@ describe('the coordinates tab', () => {
     expect(first.date.value).toBe(`2026-09-${String(wall.day).padStart(2, '0')}`);
     expect(first.time.value).toBe(`${String(wall.hour).padStart(2, '0')}:${String(wall.minute).padStart(2, '0')}`);
     expect(first.price.value).toBe(formatAnchorPrice(bars[12].low, 2));
-    expect(row(d.id, 1).price.value).toBe('2471.123456');
+    expect(row(d.id, 1).price.value).toBe('2471.12');
     expect(el.querySelector('.oac-coords__zone')!.textContent).toContain('Asia/Kolkata');
     const ny = make({ timezone: 'America/New_York' });
     const other = trend(ny.w);
@@ -135,6 +136,18 @@ describe('the coordinates tab', () => {
     expect(w.draw.get(d.id)!.points[0].time).toBe(bars[12].time);
     expect(w.draw.get(d.id)!.points[1].price).toBe(2480.5);
     w.history.undo();
+    expect(w.draw.get(d.id)!.points[1].price).toBe(2471.123456);
+  });
+
+  it('keeps an off-grid price whole when its row is written without touching the price', () => {
+    const { w } = make();
+    const d = trend(w);
+    const { row } = open(w, [d.id]);
+    const second = row(d.id, 1);
+    expect(second.price.value).toBe('2471.12');
+    second.time.focus();
+    second.time.value = '10:45';
+    leave(w);
     expect(w.draw.get(d.id)!.points[1].price).toBe(2471.123456);
   });
 

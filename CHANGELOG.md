@@ -415,6 +415,12 @@ All notable changes to OpenAlgo Charts.
 
 ### Fixed
 
+- **The Coordinates tab shows a price rounded to the series precision.**
+  An off-grid anchor printed in full (30.8725247); it now reads at the
+  precision the price axis and the status line use (30.87). A field is
+  written only when its text changed, so the anchor keeps its full value,
+  and typing still takes any number.
+
 - **Closing an inline text editor no longer throws.** A browser blurs a
   focused field while it removes it; the editor's blur commits and closes
   its own panel, so the overlay's removal threw NotFoundError, and Escape
