@@ -1,6 +1,6 @@
 {
   "name": "@sstock/charts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dependency-free canvas charting engine maintained by SStock (a fork of OpenAlgo Charts): professional-grade interactive rendering, advanced on-chart trading, and a one-call widget tier that adds the toolbar, drawing rail, dialogs and shortcuts.",
   "license": "Apache-2.0",
   "author": "SStock",

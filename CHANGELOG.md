@@ -2,7 +2,7 @@
 
 All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
 
-## Unreleased
+## 0.2.0
 
 ### Changed
 

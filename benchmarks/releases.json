@@ -2,6 +2,368 @@
   "schema": 1,
   "releases": [
     {
+      "version": "0.2.0",
+      "package": "@sstock/charts",
+      "date": "2026-12-27",
+      "comparedWith": "0.1.0",
+      "runs": {
+        "release": 5,
+        "previous": 5
+      },
+      "machine": {
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "logicalCpus": 4,
+        "os": "Linux 7.0.0-1024-azure",
+        "browser": "headless Chromium 149.0.7827.55",
+        "gl": "software GL (SwiftShader)",
+        "dpr": 1
+      },
+      "cells": [
+        {
+          "renderer": "canvas2d",
+          "bars": 10000,
+          "metric": "pan",
+          "releaseP95": [
+            6,
+            6.7,
+            7.1,
+            9.1,
+            6.9
+          ],
+          "previousP95": [
+            8.4,
+            6.3,
+            6.5,
+            6.3,
+            7.1
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 10000,
+          "metric": "zoomOut",
+          "releaseP95": [
+            25.4,
+            21.4,
+            21.6,
+            22.1,
+            22.4
+          ],
+          "previousP95": [
+            22.8,
+            21.1,
+            19.6,
+            22.2,
+            19.4
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 10000,
+          "metric": "tick",
+          "releaseP95": [
+            37.7,
+            28.4,
+            30.4,
+            29.7,
+            29.1
+          ],
+          "previousP95": [
+            32,
+            29.8,
+            32.7,
+            28.6,
+            33.9
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 50000,
+          "metric": "pan",
+          "releaseP95": [
+            6.7,
+            5.8,
+            7.2,
+            6.8,
+            7.3
+          ],
+          "previousP95": [
+            6.6,
+            6,
+            5.9,
+            8.7,
+            7
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 50000,
+          "metric": "zoomOut",
+          "releaseP95": [
+            40.6,
+            36.2,
+            46.3,
+            35.1,
+            38.5
+          ],
+          "previousP95": [
+            43.2,
+            41.8,
+            33.9,
+            40,
+            35.4
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 50000,
+          "metric": "tick",
+          "releaseP95": [
+            57.9,
+            74.3,
+            78.9,
+            67.5,
+            75.9
+          ],
+          "previousP95": [
+            78.6,
+            62.5,
+            71.3,
+            60.9,
+            77.8
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 200000,
+          "metric": "pan",
+          "releaseP95": [
+            8.4,
+            7.3,
+            6.7,
+            7.7,
+            6.6
+          ],
+          "previousP95": [
+            6.8,
+            8.9,
+            8.1,
+            7.3,
+            8.3
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 200000,
+          "metric": "zoomOut",
+          "releaseP95": [
+            116.9,
+            127,
+            113.9,
+            121.7,
+            116.7
+          ],
+          "previousP95": [
+            117.1,
+            112.6,
+            115.5,
+            113.5,
+            116.4
+          ]
+        },
+        {
+          "renderer": "canvas2d",
+          "bars": 200000,
+          "metric": "tick",
+          "releaseP95": [
+            122.7,
+            143.5,
+            115.3,
+            141.4,
+            150.6
+          ],
+          "previousP95": [
+            117.5,
+            137.7,
+            146.9,
+            148.2,
+            117.6
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 10000,
+          "metric": "pan",
+          "releaseP95": [
+            39.8,
+            39.2,
+            39.2,
+            39.3,
+            39.6
+          ],
+          "previousP95": [
+            39.4,
+            40.9,
+            40.3,
+            39,
+            38.9
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 10000,
+          "metric": "zoomOut",
+          "releaseP95": [
+            48.2,
+            47.5,
+            47.4,
+            52.9,
+            48.6
+          ],
+          "previousP95": [
+            48.4,
+            47.9,
+            48,
+            47.7,
+            50.5
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 10000,
+          "metric": "tick",
+          "releaseP95": [
+            87.1,
+            85.5,
+            85.8,
+            86.8,
+            91.3
+          ],
+          "previousP95": [
+            106.3,
+            86.4,
+            90,
+            86.3,
+            88.4
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 50000,
+          "metric": "pan",
+          "releaseP95": [
+            49.8,
+            39.3,
+            39.6,
+            40,
+            39.2
+          ],
+          "previousP95": [
+            38.9,
+            44.8,
+            45.1,
+            38.9,
+            38.9
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 50000,
+          "metric": "zoomOut",
+          "releaseP95": [
+            61.1,
+            59,
+            57.9,
+            58.7,
+            60.6
+          ],
+          "previousP95": [
+            58.8,
+            57.9,
+            58.8,
+            63.9,
+            57.8
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 50000,
+          "metric": "tick",
+          "releaseP95": [
+            110.8,
+            106.4,
+            108.3,
+            108.9,
+            111.9
+          ],
+          "previousP95": [
+            107.1,
+            109.8,
+            111.4,
+            108.3,
+            113.1
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 200000,
+          "metric": "pan",
+          "releaseP95": [
+            38.3,
+            39,
+            39,
+            38.7,
+            42.5
+          ],
+          "previousP95": [
+            39.4,
+            39.1,
+            38.6,
+            39.6,
+            41.2
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 200000,
+          "metric": "zoomOut",
+          "releaseP95": [
+            119.1,
+            117.8,
+            120.3,
+            120.2,
+            120
+          ],
+          "previousP95": [
+            116.7,
+            121.4,
+            116.6,
+            119.6,
+            120.3
+          ]
+        },
+        {
+          "renderer": "webgl2",
+          "bars": 200000,
+          "metric": "tick",
+          "releaseP95": [
+            212.8,
+            186.2,
+            184.7,
+            218,
+            197.5
+          ],
+          "previousP95": [
+            183.7,
+            195.2,
+            218.1,
+            193.9,
+            183.4
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.0",
       "package": "@sstock/charts",
       "date": "2026-11-24",
