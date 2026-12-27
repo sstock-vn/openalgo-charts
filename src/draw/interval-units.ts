@@ -1,5 +1,5 @@
 /**
- * Visibility per interval unit, the form TradingView's Visibility tab writes:
+ * Visibility per interval unit, the form the Visibility tab writes:
  * per unit (ticks, seconds, minutes, hours, days, weeks, months) a switch and
  * a range of counts, so a drawing can show on minutes 1 to 15 and on days but
  * not on hours, which one range of bar lengths (`DrawingIntervalRange`, the
@@ -26,7 +26,7 @@ import type { DrawingIntervalRange, DrawingIntervalUnits, IntervalUnit } from '.
 /** Every unit, shortest first; ticks have no length and sort below seconds. */
 export const INTERVAL_UNITS: readonly IntervalUnit[] = ['tick', 'second', 'minute', 'hour', 'day', 'week', 'month'];
 
-/** The counts each unit offers, as TradingView's Visibility rows: the lowest and highest, ends included. */
+/** The counts each unit offers in the Visibility rows: the lowest and highest, ends included. */
 export const INTERVAL_UNIT_BOUNDS: Readonly<Record<IntervalUnit, readonly [number, number]>> = {
   tick: [1, 1000], second: [1, 59], minute: [1, 59], hour: [1, 24], day: [1, 366], week: [1, 52], month: [1, 12],
 };
@@ -142,7 +142,7 @@ function rangeLength(code: string | undefined): number | null {
   return at === null || size === null ? null : at.count * size;
 }
 
-/** The presets of TradingView's Visibility submenu. */
+/** The presets of the Visibility submenu. */
 export type VisibilityPreset = 'current-and-above' | 'current-and-below' | 'current-only' | 'all';
 
 /** The units a preset writes on a chart at `interval`; null shows the drawing everywhere (`'all'`, or no unit to measure from). */

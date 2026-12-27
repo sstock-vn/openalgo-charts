@@ -501,7 +501,7 @@ describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
     expect([parseFloat(String(bar(second.root).style.left)), parseFloat(String(bar(second.root).style.top))]).toEqual(moved);
   });
 
-  it('dragging the grip of a following bar pins it there, as TradingView', () => {
+  it('dragging the grip of a following bar pins it there', () => {
     const { w, root } = make({ drawingToolbar: { items: ['handle', 'line-color', 'lock'] } });
     const chartEl = root.querySelector('.oac-chart') as FakeElement;
     chartEl.parentElement!.rect = { left: 0, top: 40, width: 1000, height: 576 };

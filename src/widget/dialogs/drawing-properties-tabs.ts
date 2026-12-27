@@ -1,8 +1,8 @@
 /**
  * The tabs of the drawing properties dialog: by default Style (every field)
  * and Coordinates (the anchors); a host lays out its own through
- * `DrawingPropertiesLayout.tabs`, as TradingView splits Style, Text and
- * Coordinates, each fields tab taking the schema groups it names.
+ * `DrawingPropertiesLayout.tabs` (Style, Text and Coordinates, say), each
+ * fields tab taking the schema groups it names.
  */
 import type { SettingsField } from 'openalgo-charts/draw';
 import type { WidgetContext } from '../context';

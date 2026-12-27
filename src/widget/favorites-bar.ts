@@ -1,6 +1,6 @@
 /**
  * The favourites bar (`RailOptions.favoritesBar`): the starred tools in a
- * floating bar over the chart, as TradingView's, in place of the pins in the
+ * floating bar over the chart, in place of the pins in the
  * rail. A grip drags it anywhere on the chart, a rail control
  * (`'favorites-bar'`) shows and hides it, and both the spot and the shown
  * state live in the rail's preferences, so they survive a reload.

@@ -1,6 +1,6 @@
 /**
  * The Visibility tab of the drawing properties dialog (a tab of kind
- * `'visibility'`): TradingView's rows, one per interval unit, each a switch
+ * `'visibility'`): one row per interval unit, each a switch
  * and the lowest and highest count it shows at. Every edit writes the whole
  * set as visibility per unit (`Drawing.intervals` `{ units }`); a row left on
  * over its whole span writes nothing, so a drawing shown everywhere keeps no

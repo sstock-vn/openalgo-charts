@@ -33,7 +33,7 @@ const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, 
   d.calc(data, { ...defaults(d), ...over }, {});
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
-describe('TV momentum catalogue', () => {
+describe('momentum oscillator catalogue', () => {
   it('exports the nine studies under their the reference platform ids', () => {
     expect(OSCILLATOR_INDICATORS.map((d) => d.id)).toEqual([
       'aroon',

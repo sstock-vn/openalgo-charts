@@ -364,7 +364,7 @@ export const ELLIPSE: DrawingTool = {
 } satisfies AnchoredTool<2, true>;
 
 /**
- * A parallel channel's six handles, as TradingView's: its anchors where they
+ * A parallel channel's six handles: its anchors where they
  * are (both ends of the base, and the width anchor on the second line's
  * middle), then the second line's two ends and the base's middle. The order
  * is what `dragChannelHandle` reads.
@@ -438,7 +438,7 @@ export const PARALLEL_CHANNEL: DrawingTool = {
     c.ctx.stroke();
     c.ctx.setLineDash([]);
     if (c.style.midline === true) {
-      // Halfway between the lines, in the line colour, its own dash and width (TradingView's dashed middle line).
+      // Halfway between the lines, in the line colour, its own dash and width (a dashed middle line by default).
       c.ctx.lineWidth = strokeWidth(c.style.midlineWidth ?? 1, c.rc.dpr);
       c.ctx.setLineDash(dashFor(c.style.midlineStyle ?? 'dashed', c.rc.dpr));
       c.ctx.beginPath();

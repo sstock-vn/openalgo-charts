@@ -180,7 +180,7 @@ export interface DrawingStyle {
   priceTag?: 'pane' | 'axis' | 'none';
   /** Vertical line: a date pill on the time axis in the line's colour. Since 2.7.5. */
   showTime?: boolean;
-  /** Parallel channel: a line halfway between its two lines, as TradingView's. Default false. Since 2.7.5. */
+  /** Parallel channel: a line halfway between its two lines. Default false. Since 2.7.5. */
   midline?: boolean;
   /** The midline's dash. Default `'dashed'`. Since 2.7.5. */
   midlineStyle?: 'solid' | 'dashed' | 'dotted';
@@ -279,7 +279,7 @@ export interface DrawingIntervalRange {
   units?: undefined;
 }
 
-/** A unit of chart interval, as TradingView's Visibility rows list them. Since 2.7.5. */
+/** A unit of chart interval, as the Visibility rows list them. Since 2.7.5. */
 export type IntervalUnit = 'tick' | 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month';
 
 /**

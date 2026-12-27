@@ -7,7 +7,7 @@ All notable changes to OpenAlgo Charts.
 ### Added
 
 - **Ruler mode, `DrawingController.setRuler` / `ruling()`**: a measure
-  that is never a drawing, as TradingView's ruler. The next click or a
+  that is never a drawing. The next click or a
   press-drag puts down a temporary ruler that reads like the Shift+click
   one; a second click or the release holds it, and the click after takes
   it away and ends the mode. Nothing is saved or undoable. `draw:ruler`
@@ -16,8 +16,7 @@ All notable changes to OpenAlgo Charts.
   still arms the measure shape.
 
 - **`RailOptions.zoomPrice`**: the rail's zoom box becomes a rectangle
-  that fits its prices to the plot as well as its bars, as TradingView's
-  does, turning the price axis' auto-fit off; a zoom out puts the axis
+  that fits its prices to the plot as well as its bars, turning the price axis' auto-fit off; a zoom out puts the axis
   back as it was. Off by default: the box zooms time only, as before.
 
 - **`RailControl` `{ tool, label }`**: a tool button in the rail's
@@ -27,16 +26,16 @@ All notable changes to OpenAlgo Charts.
 
 - **`ChartOptions.legendHiddenWhileMeasuring`**: no legend row paints
   while a drawing measure is live (`draw:measure`), the studies', the fold
-  row and a host's own `PaneLegend` alike, as TradingView hides its legend
-  under the ruler. Off by default.
+  row and a host's own `PaneLegend` alike, so the ruler reads alone.
+  Off by default.
 
 - **A selected long or short position tags its levels on the price axis in
-  their colours**, as TradingView's: the target in the profit colour, the
+  their colours**: the target in the profit colour, the
   entry in its line's, the stop in the loss colour, with the box's two
   edges on the time axis (`selection.axisMarks`). `DrawingTool.axisAnchors`
   takes the chart theme and may return `priceColors` for any tool.
 
-- **The rail's look, as TradingView's:** `RailOptions.look` colours the
+- **The rail's look:** `RailOptions.look` colours the
   rail, its armed button and a button under the pointer
   (`hoverBackground`) and can drop the rule under the cursor
   (`cursorSeparator: false`); `flyoutArrow: 'hover-strip'` shows a strip
@@ -46,28 +45,28 @@ All notable changes to OpenAlgo Charts.
   (`OverlayOptions.gap` and `offsetY` underneath). Defaults unchanged.
 
 - **`WidgetOptions.keyDefaults`** (`KeymapOptions.defaults`): the host's
-  default chords by widget command, as TradingView's keymap where Cmd+Y
+  default chords by widget command, for a keymap where Cmd+Y
   redoes and Cmd+Shift+Z does not (`{ redo: 'Mod+Y', 'redo-alt': null }`).
   Reset returns to them and nothing is saved for them; a saved user chord
   still wins.
 
-- **The measure, as TradingView's ruler:** `DrawingControllerOptions.measureBands`
+- **The measure reads on the axes:** `DrawingControllerOptions.measureBands`
   tags the Shift+click ruler's prices and times on the axes with a band
   between, and the measure's lines go through the text hook
   (`measure.change`, `measure.span`, `measure.volume`).
 
-- **`WidgetOptions.objectsList`**: the objects list as TradingView's object
-  tree, a floating draggable dialog (`form: 'dialog'`) with create group and
+- **`WidgetOptions.objectsList`**: the objects list as a floating
+  draggable dialog (`form: 'dialog'`) with create group and
   close in its head, and one-line rows (`rows: 'compact'`) with lock, eye and
   delete on hover. The panel with card rows stays the default.
 
 - **`RailOptions.favoritesBar`**: the starred tools in a floating,
-  draggable bar over the chart, as TradingView's favourites toolbar, with a
+  draggable bar over the chart, with a
   `'favorites-bar'` rail control; the spot and shown state are kept in the
   rail's preferences. Off by default: pins stay in the rail.
 
 - **`RailOptions.tips`**: inline rail tips (`TipSpec.layout`), no chord,
-  and a host hint per tool, as TradingView's rail; the default tips are
+  and a host hint per tool; the default tips are
   unchanged.
 
 - **Switch rows in menus** (`MenuRow.mark: 'switch'`, and an empty string
@@ -76,8 +75,8 @@ All notable changes to OpenAlgo Charts.
   drops the magnet's mode dot.
 
 - **`DrawingControllerOptions.magnetIndicators`**: on the price pane the
-  magnet also snaps to the visible overlay studies' values at the bar, as
-  TradingView's "Snap to indicators". Off by default.
+  magnet also snaps to the visible overlay studies' values at the bar.
+  Off by default.
 
 - **`DrawingStyle.curve`** on the brush and highlighter: `'centripetal'`
   strokes the ink with a centripetal Catmull-Rom spline, which cannot
@@ -88,7 +87,7 @@ All notable changes to OpenAlgo Charts.
   (`DrawingTextKey`: header, target, stop, footer, with their values); no
   hook keeps the English.
 
-- **Fib retracement and extension take TradingView's options:**
+- **Fib retracement and extension take more level options:**
   `levelsFrom`, `levelLabel`, `levelPrice`, `levelLabelSide`, `legStyle`
   and `legColor`, in their schema; an alert on a level follows
   `levelsFrom`. The defaults paint as before.
@@ -110,7 +109,7 @@ All notable changes to OpenAlgo Charts.
 
 - **Visibility per interval unit (document version 4).** `Drawing.intervals`
   may be `{ units }`: per unit (ticks to months) a switch and a range of
-  counts, as TradingView's Visibility tab, so minutes 1 to 15 and days but
+  counts, so minutes 1 to 15 and days but
   no hours can be said. `intervalUnitOf`, `INTERVAL_UNIT_BOUNDS`,
   `visibilityPreset` and `rangeToUnits` come with it. `DRAWING_STATE_VERSION`
   is 4, written only while a drawing carries units: version 2 and 3
@@ -118,14 +117,14 @@ All notable changes to OpenAlgo Charts.
 
 - **The drawing properties dialog takes the host's tabs and a rename.**
   `DrawingPropertiesLayout.tabs` splits the fields by schema group into
-  tabs (TradingView's Style, Text, Coordinates); `rename` writes
+  tabs (Style, Text, Coordinates, say); `rename` writes
   `props.name` from a pencil by the title, which then shows it, as does the
   drawing's row in the objects list; a centred
   dialog moves by its title bar. `DrawingPropertiesOptions.tab` takes any
   tab id.
 
-- **The vertical line has a handle in the middle of every pane**, as
-  TradingView's; before, the handle sat where the anchor's price landed,
+- **The vertical line has a handle in the middle of every pane**;
+  before, the handle sat where the anchor's price landed,
   clamped to an edge in the other panes.
 
 - **The drawing toolbar takes a grip and a font size.** `DrawingToolbarItem`
@@ -134,9 +133,9 @@ All notable changes to OpenAlgo Charts.
   (`TOOLBAR_FONT_SIZES` for drawings whose schema has `text.fontSize`).
   Each row of the width menu pictures its width (`MenuRow.iconStroke`).
 - **Bold and italic are B and I buttons** on the text size's row of the
-  drawing properties dialog, as TradingView's (`FormControl.toggle`).
+  drawing properties dialog (`FormControl.toggle`).
 
-- **The parallel channel has TradingView's six handles.** Both ends of both
+- **The parallel channel has six handles.** Both ends of both
   lines and both middles: an end of the second line moves that end of the
   channel with the width kept; the base's middle moves the base alone,
   parallel, and the width anchor still moves the second line.
@@ -144,7 +143,7 @@ All notable changes to OpenAlgo Charts.
 - **A tick nudge without a tick size uses the series' precision.** With
   `nudge: 'tick'` and no `minMove` on the pane's scale, one arrow press moves
   a drawing one unit of the first series' `precision` (2 gives 0.01) instead of a
-  pixel, as TradingView moves one price-scale unit.
+  pixel: one price-scale unit.
 
 - **Future slots follow a daily feed's own week.** Without a session
   calendar, a daily feed whose recent bars never trade on some days of the
@@ -409,7 +408,7 @@ All notable changes to OpenAlgo Charts.
   ruler no longer tags the axes under `selection.axisMarks` alone; that is
   `measureBands` now.
 
-- **The arrow marker places in one click**, as TradingView's: the click is
+- **The arrow marker places in one click**: the click is
   the tail and the head lands 60 px up and to the right; both ends stay
   handles. A saved arrow keeps its two anchors.
 

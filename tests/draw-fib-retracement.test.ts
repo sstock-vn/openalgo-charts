@@ -1,5 +1,5 @@
 /**
- * The fib retracement's TradingView options (I1.3): levels from either end,
+ * The fib retracement's options: levels from either end,
  * ratio or percent labels, the price after, in parentheses or not at all,
  * labels left of the ladder, and a styled trend leg. The defaults paint as
  * before.

@@ -1,6 +1,6 @@
 /**
- * `RailOptions.favoritesBar` (I4.1): the starred tools in a floating bar over
- * the chart, as TradingView's favourites toolbar, dragged by its grip and
+ * `RailOptions.favoritesBar`: the starred tools in a floating bar over the
+ * chart, dragged by its grip and
  * shown or hidden by a rail control, both kept in the rail's preferences.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';

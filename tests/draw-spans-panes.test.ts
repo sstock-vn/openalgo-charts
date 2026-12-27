@@ -77,7 +77,7 @@ describe('drawings that span panes', () => {
     for (const ids of Object.values(painted(w))) expect(ids).toEqual([]);
   });
 
-  it('puts the handle in the middle of every pane, whatever the anchor price reads there (TradingView)', () => {
+  it('puts the handle in the middle of every pane, whatever the anchor price reads there', () => {
     const rc = (height: number) => ({
       plotWidth: 800, plotHeight: height, dpr: 1, priceAxisWidth: 60, theme: darkTheme,
       priceScale: { priceToY: (p: number) => 400 - p }, timeScale: { indexToX: (i: number) => i * 10 },

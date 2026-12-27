@@ -27,8 +27,8 @@ export interface MenuRow {
   /** Makes the row one of a set of choices, true for the current one; a row without it is an action. */
   on?: boolean;
   /**
-   * `'switch'`: an on/off row with a switch at its right edge, as
-   * TradingView's "Always..." rows; `on` is its state. A pick flips it in
+   * `'switch'`: an on/off row with a switch at its right edge, for a
+   * standing preference ("Always..."); `on` is its state. A pick flips it in
    * place and the menu stays open. Since 2.7.5.
    */
   mark?: 'switch' | undefined;

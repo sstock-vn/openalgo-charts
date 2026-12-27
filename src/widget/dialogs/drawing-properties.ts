@@ -305,7 +305,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   );
   const centre = drawingPropertiesLayout(ctx).placement === 'center';
   if (anchor === undefined) placePanel(ctx.root, frame.el, centre ? centredPoint(ctx.root, frame.el) : { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) });
-  // A centred dialog moves by its title bar, as TradingView's.
+  // A centred dialog moves by its title bar.
   if (centre) off.push(attachDialogDrag(doc, frame.head, frame.el));
   const handle: PanelHandle = {
     el: frame.el,

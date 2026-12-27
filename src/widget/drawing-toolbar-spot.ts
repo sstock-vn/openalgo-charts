@@ -1,8 +1,8 @@
 /**
  * Where the drawing toolbar sits once a trader has dragged it by its grip
- * (the `'handle'` item), as TradingView's floating toolbar keeps the spot it
- * was put in: across selections, across reloads (in the widget's storage),
- * clamped inside the chart when the chart shrinks.
+ * (the `'handle'` item): it keeps the spot it was dropped at, across
+ * selections, across reloads (in the widget's storage), clamped inside the
+ * chart when the chart shrinks.
  */
 import type { WidgetStorage } from './widget-storage';
 
@@ -65,7 +65,7 @@ export function attachToolbarGrip(doc: Document, grip: HTMLElement, move: (dx: n
  * The spot of a bar and its grip in one: `spot()` is null until the bar is
  * dragged or a spot was saved; a drag re-places the bar through `place()` and
  * saves where it ends. A following bar that is dragged stays where it was put
- * from then on, as TradingView's. With no grip, only a saved spot applies.
+ * from then on. With no grip, only a saved spot applies.
  */
 export function toolbarSpot(opts: {
   doc: Document; storage: WidgetStorage | undefined; grip: HTMLElement | undefined; bar: HTMLElement;

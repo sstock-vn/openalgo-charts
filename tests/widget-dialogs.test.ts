@@ -731,7 +731,7 @@ describe('mountTextEditor', () => {
 
   it('drops the newline a plaintext-only box adds after a line break at the end', () => {
     // Chrome's plaintext-only editing types "abc", Enter as the text "abc\n\n": the second newline only holds the
-    // caret on the empty last line. TradingView keeps "abc\n" (d-text); a newline inside the text stays.
+    // caret on the empty last line. The text kept is "abc\n"; a newline inside the text stays.
     const { doc } = installDom();
     const end = doc.createElement('div');
     end.appendChild(doc.createTextNode('abc\n\n'));

@@ -167,20 +167,20 @@ export interface RailOptions {
   controls?: readonly RailControl[];
   /**
    * False drops the dot that marks the magnet's mode on its button (weak a
-   * ring, strong a disc), as TradingView's rail; the mode still shows in its
+   * ring, strong a disc), for a plainer rail; the mode still shows in its
    * menu. Default true. Since 2.7.5.
    */
   modeMarks?: boolean;
   /**
    * The rail's tips: `layout` `'inline'` puts the second line beside the
    * name (default `'stacked'`), `chord: false` leaves the chord out (default
-   * true), and `hint` words the second line for a tool, as TradingView's
-   * "Click and drag" hints; undefined keeps the rail's own. Since 2.7.5.
+   * true), and `hint` words the second line for a tool (a "Click and drag"
+   * hint, say); undefined keeps the rail's own. Since 2.7.5.
    */
   tips?: RailTipOptions;
   /**
-   * True puts the starred tools in a floating bar over the chart, as
-   * TradingView's favourites toolbar, instead of pinning them in the rail;
+   * True puts the starred tools in a floating bar over the chart instead of
+   * pinning them in the rail;
    * its grip drags it, the `'favorites-bar'` control shows and hides it, and
    * both are kept in the rail's preferences. Default false. Since 2.7.5.
    */

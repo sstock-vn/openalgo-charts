@@ -87,8 +87,7 @@ export function cycleColor(i: number): string {
 /**
  * The price of a fib retracement's or extension's level: from the base (the
  * first anchor, or an extension's third) along the leg, or with `'end'` from
- * the far end back, so ratio 0 sits on the leg's end, as TradingView's
- * reversed levels.
+ * the far end back, so ratio 0 sits on the leg's end (reversed levels).
  */
 export function fibLevelPrice(points: readonly { price: number }[], anchors: 2 | 3, ratio: number, from: 'start' | 'end' = 'start'): number {
   const base = anchors === 2 ? points[0]!.price : points[2]!.price; // the anchors the tool declares

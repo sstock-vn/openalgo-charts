@@ -32,7 +32,7 @@ export interface DrawingToolbarConfig {
   moreItems?: readonly DrawingToolbarMoreItem[];
 }
 
-/** The text sizes the font-size menu offers, in px (TradingView's list). */
+/** The text sizes the font-size menu offers, in px. */
 export const TOOLBAR_FONT_SIZES: readonly number[] = [10, 11, 12, 14, 16, 20, 24, 28, 32, 40];
 
 /** Today's controls, in today's order. */
@@ -90,7 +90,7 @@ export function toolbarExtras(ctx: WidgetContext, id: string, items: readonly Dr
     focus['font-size'] = sizeButton;
   }
   if (items.includes('handle')) {
-    // The grip a fixed bar is dragged by (drawing-toolbar-spot.ts); not a tab stop, as TradingView's is not.
+    // The grip a fixed bar is dragged by (drawing-toolbar-spot.ts); a pointer affordance, not a tab stop.
     const grip = el(doc, 'span', 'oac-drawbar__handle');
     grip.dataset.drawbar = 'handle';
     grip.setAttribute('aria-hidden', 'true');

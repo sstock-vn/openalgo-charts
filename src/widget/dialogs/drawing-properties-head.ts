@@ -1,6 +1,6 @@
 /**
  * The title bar of the drawing properties dialog: what moves a centred
- * dialog (its title bar, as TradingView's), and the pencil that renames the
+ * dialog (its title bar), and the pencil that renames the
  * drawing (`DrawingPropertiesLayout.rename`, written to `props.name`).
  */
 import type { WidgetContext } from '../context';
