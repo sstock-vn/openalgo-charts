@@ -3,7 +3,7 @@ import { fakeDom, flatBar } from './helpers.js';
 
 vi.mock('../src/feed.js', () => ({ fetchBars: vi.fn(), abortFetch: vi.fn() }));
 vi.mock('../src/toolbar.js', () => ({ renderToolbar: vi.fn(), ticon: () => '' }));
-vi.mock('../src/status.js', async importOriginal => ({ ...await importOriginal(), setLegend: vi.fn(), barStamp: () => '' }));
+vi.mock('../src/status.js', async (importOriginal) => ({ ...(await importOriginal()), setLegend: vi.fn(), barStamp: () => '' }));
 import { fetchBars, abortFetch } from '../src/feed.js';
 import { initReplay, enterReplay, startReplayAt, exitReplay, loadReplaySubBars } from '../src/replay.js';
 
@@ -13,13 +13,22 @@ describe('reference replay transitions', () => {
     fakeDom();
     document.addEventListener = () => {};
     globalThis.window = { addEventListener() {} };
-    app = { chart: { panes: () => [] }, price: { getData: () => [flatBar(1, 10), flatBar(2, 11)] },
-      req: { symbol: 'FIRST', interval: '1d', period: '1mo' }, currentBars: [],
-      replay: null, replayPicking: false, replayShades: [], alerts: { setPaused: vi.fn() } };
+    app = {
+      chart: { panes: () => [] },
+      price: { getData: () => [flatBar(1, 10), flatBar(2, 11)] },
+      req: { symbol: 'FIRST', interval: '1d', period: '1mo' },
+      currentBars: [],
+      replay: null,
+      replayPicking: false,
+      replayShades: [],
+      alerts: { setPaused: vi.fn() },
+    };
     initReplay(app);
     vi.clearAllMocks();
   });
-  afterEach(() => { delete globalThis.window; });
+  afterEach(() => {
+    delete globalThis.window;
+  });
 
   it('cannot enter or load replay while a workspace switch is pending', async () => {
     app.workspaceLoading = true;
@@ -31,7 +40,11 @@ describe('reference replay transitions', () => {
 
   it('locks before loading and rejects a result after cancellation', async () => {
     let resolve;
-    fetchBars.mockReturnValue(new Promise(done => { resolve = done; }));
+    fetchBars.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
     const start = startReplayAt(0);
     expect(app.replayLoading).toBe(true);
     expect(app.alerts.setPaused).toHaveBeenLastCalledWith(true);
@@ -51,8 +64,10 @@ describe('reference replay transitions', () => {
     await loadReplaySubBars();
     app.req.period = '3mo';
     await loadReplaySubBars();
-    expect(fetchBars.mock.calls.map(call => call.slice(0, 3))).toEqual([
-      ['FIRST', '60m', '1mo'], ['SECOND', '60m', '1mo'], ['SECOND', '60m', '3mo'],
+    expect(fetchBars.mock.calls.map((call) => call.slice(0, 3))).toEqual([
+      ['FIRST', '60m', '1mo'],
+      ['SECOND', '60m', '1mo'],
+      ['SECOND', '60m', '3mo'],
     ]);
   });
 
@@ -63,14 +78,19 @@ describe('reference replay transitions', () => {
     // Extended hours are another series: the regular finer bars cannot stand in for them.
     app.req.session = 'extended';
     await loadReplaySubBars();
-    expect(fetchBars.mock.calls.map(call => [call[0], call[1], call[3]?.variant])).toEqual([
-      ['FIRST', '15m', undefined], ['FIRST', '15m', { session: 'extended' }],
+    expect(fetchBars.mock.calls.map((call) => [call[0], call[1], call[3]?.variant])).toEqual([
+      ['FIRST', '15m', undefined],
+      ['FIRST', '15m', { session: 'extended' }],
     ]);
   });
 
   it('captures the selected chart request while focus changes during loading', async () => {
     let resolve;
-    fetchBars.mockReturnValue(new Promise(done => { resolve = done; }));
+    fetchBars.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
     app.chart2 = { panes: () => [], primarySeries: () => app.price, timezone: () => 'UTC' };
     app.p2 = { symbol: 'SECOND', interval: '1h', period: '1mo' };
     app.focusPane = 2;
@@ -95,6 +115,6 @@ describe('reference replay transitions', () => {
     await loadReplaySubBars();
     timezone = 'Asia/Kolkata';
     await loadReplaySubBars();
-    expect(fetchBars.mock.calls.map(call => call[3]?.timezone)).toEqual(['UTC', 'Asia/Kolkata']);
+    expect(fetchBars.mock.calls.map((call) => call[3]?.timezone)).toEqual(['UTC', 'Asia/Kolkata']);
   });
 });

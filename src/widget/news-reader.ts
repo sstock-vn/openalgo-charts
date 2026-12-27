@@ -43,10 +43,11 @@ export interface NewsReaderOptions {
 
 const message = (error: unknown): string => errorText({}, error);
 /** Control characters become spaces; a line break survives only where the field allows one. */
-const controls = (value: string, breaks: boolean): string => Array.from(value, char => {
-  const code = char.charCodeAt(0);
-  return code >= 32 && code !== 127 ? char : breaks && char === '\n' ? char : ' ';
-}).join('');
+const controls = (value: string, breaks: boolean): string =>
+  Array.from(value, (char) => {
+    const code = char.charCodeAt(0);
+    return code >= 32 && code !== 127 ? char : breaks && char === '\n' ? char : ' ';
+  }).join('');
 const line = (value: string, max: number): string => controls(value, false).replace(/\s+/g, ' ').trim().slice(0, max);
 const block = (value: string, max: number): string => controls(value.replace(/\r\n?/g, '\n'), true).trim().slice(0, max);
 
@@ -55,7 +56,8 @@ function sanitize(input: NewsItem): NewsItem | null {
   if (input === null || typeof input !== 'object') return null;
   const { id, time } = input;
   const headline = typeof input.headline === 'string' ? line(input.headline, 500) : '';
-  if (typeof id !== 'string' || id === '' || id.length > 256 || headline === '' || typeof time !== 'number' || !Number.isFinite(time) || time <= 0) return null;
+  if (typeof id !== 'string' || id === '' || id.length > 256 || headline === '' || typeof time !== 'number' || !Number.isFinite(time) || time <= 0)
+    return null;
   const out: NewsItem = { id, headline, time };
   const source = typeof input.source === 'string' ? line(input.source, 120) : '';
   if (source !== '') out.source = source;
@@ -91,7 +93,9 @@ export class NewsReader {
     this._staleAfter = Math.max(0, options.staleAfterMs ?? 300000);
     this._maxItems = Math.max(1, Math.round(options.maxItems ?? 500));
     this._now = options.now ?? Date.now;
-    this._onChange = snapshot => { if (!this._destroyed) options.onChange?.(snapshot); };
+    this._onChange = (snapshot) => {
+      if (!this._destroyed) options.onChange?.(snapshot);
+    };
   }
 
   /** Follow another instrument. The same identity is a no-op; null clears the list. */
@@ -108,7 +112,10 @@ export class NewsReader {
     this._refreshFailed = false;
     this._loadedAt = null;
     this._status = 'idle';
-    if (next === null) { this._emit(); return; }
+    if (next === null) {
+      this._emit();
+      return;
+    }
     void this.refresh();
   }
 
@@ -122,8 +129,10 @@ export class NewsReader {
     if (page === undefined) return;
     if (page instanceof Error) {
       this._error = page.message;
-      if (this._items.length > 0) { this._status = 'ready'; this._refreshFailed = true; }
-      else this._status = 'error';
+      if (this._items.length > 0) {
+        this._status = 'ready';
+        this._refreshFailed = true;
+      } else this._status = 'error';
     } else {
       this._items = [];
       this._cursor = this._take(page.items) > 0 ? this._nextCursor(page, undefined) : null;
@@ -182,8 +191,11 @@ export class NewsReader {
     this._controllers.add(controller);
     try {
       const page = await this._feed.getNews({
-        symbol: instrument.symbol, exchange: instrument.exchange, limit: this._pageSize,
-        ...(cursor === undefined ? {} : { cursor }), signal: controller.signal,
+        symbol: instrument.symbol,
+        exchange: instrument.exchange,
+        limit: this._pageSize,
+        ...(cursor === undefined ? {} : { cursor }),
+        signal: controller.signal,
       });
       if (generation !== this._generation || this._destroyed) return undefined;
       return page !== null && typeof page === 'object' && Array.isArray(page.items) ? page : new Error('The news source returned no page');
@@ -196,7 +208,7 @@ export class NewsReader {
 
   /** Merge a page, newest first, one per ID. Returns how many were new, or 0 once the cap stops paging. */
   private _take(items: readonly NewsItem[]): number {
-    const seen = new Set(this._items.map(existing => existing.id));
+    const seen = new Set(this._items.map((existing) => existing.id));
     let added = 0;
     for (const raw of items) {
       const clean = sanitize(raw);
@@ -207,7 +219,10 @@ export class NewsReader {
     }
     // Stable, so items sharing a timestamp keep the provider's order.
     this._items.sort((a, b) => b.time - a.time);
-    if (this._items.length >= this._maxItems) { this._items.length = this._maxItems; return 0; }
+    if (this._items.length >= this._maxItems) {
+      this._items.length = this._maxItems;
+      return 0;
+    }
     return added;
   }
 
@@ -222,14 +237,22 @@ export class NewsReader {
     for (const controller of this._controllers) controller.abort();
     this._controllers.clear();
     this._loadingMore = false;
-    if (this._staleTimer !== null) { clearTimeout(this._staleTimer); this._staleTimer = null; }
+    if (this._staleTimer !== null) {
+      clearTimeout(this._staleTimer);
+      this._staleTimer = null;
+    }
   }
 
   private _scheduleStale(): void {
     if (this._staleTimer !== null) clearTimeout(this._staleTimer);
     // Nothing else happens when news ages, so the reader says so itself.
-    this._staleTimer = setTimeout(() => { this._staleTimer = null; this._emit(); }, this._staleAfter + 1);
+    this._staleTimer = setTimeout(() => {
+      this._staleTimer = null;
+      this._emit();
+    }, this._staleAfter + 1);
   }
 
-  private _emit(): void { this._onChange(this.snapshot()); }
+  private _emit(): void {
+    this._onChange(this.snapshot());
+  }
 }

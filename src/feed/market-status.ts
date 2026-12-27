@@ -89,16 +89,20 @@ const PHASE_ORDER: readonly SessionPhase[] = ['regular', 'pre', 'post', 'extende
 export function partitionPhases(from: number, to: number, windows: readonly PhaseWindow[]): SessionPhaseSpan[] {
   const edges: [time: number, rank: number, delta: number][] = [];
   for (const w of windows) {
-    const start = Math.max(w.start, from), end = Math.min(w.end, to);
+    const start = Math.max(w.start, from),
+      end = Math.min(w.end, to);
     if (start < end) edges.push([start, w.rank, 1], [end, w.rank, -1]);
   }
   edges.sort((a, b) => a[0] - b[0]);
-  const open = PHASE_ORDER.map(() => 0), out: { phase: SessionPhase; start: number; end: number }[] = [];
+  const open = PHASE_ORDER.map(() => 0),
+    out: { phase: SessionPhase; start: number; end: number }[] = [];
   // `e` is read inside `edges`, and every rank is an index of `PHASE_ORDER`, so of `open`.
   for (let t = from, e = 0; t < to;) {
     while (e < edges.length && edges[e]![0] <= t) open[edges[e]![1]]! += edges[e++]![2];
-    const next = e < edges.length ? edges[e]![0] : to, rank = open.findIndex(count => count > 0);
-    const phase = rank < 0 ? 'closed' : PHASE_ORDER[rank]!, last = out[out.length - 1];
+    const next = e < edges.length ? edges[e]![0] : to,
+      rank = open.findIndex((count) => count > 0);
+    const phase = rank < 0 ? 'closed' : PHASE_ORDER[rank]!,
+      last = out[out.length - 1];
     if (last?.phase === phase) last.end = next;
     else out.push({ phase, start: t, end: next });
     t = next;
@@ -114,17 +118,19 @@ const AHEAD = 14 * DAY;
 
 /** The status at `utcSeconds` from a source known to lay out phases. */
 export function statusOf(source: SessionPhaseSource, utcSeconds: number): MarketStatus {
-  const from = utcSeconds - BEHIND, to = utcSeconds + AHEAD, spans = source.phaseSpans(from, to);
-  const at = spans.findIndex(span => utcSeconds >= span.start && utcSeconds < span.end);
+  const from = utcSeconds - BEHIND,
+    to = utcSeconds + AHEAD,
+    spans = source.phaseSpans(from, to);
+  const at = spans.findIndex((span) => utcSeconds >= span.start && utcSeconds < span.end);
   // A host's own source may leave a gap; an hour nobody accounts for is not trading.
   const now = spans[at] ?? { phase: 'closed', start: utcSeconds, end: utcSeconds };
   const changesAt = at >= 0 && now.end < to ? now.end : null;
-  const next = changesAt === null ? undefined : spans.find(span => span.start === changesAt);
-  const session = now.phase === 'regular' ? now : spans.find(span => span.phase === 'regular' && span.start > utcSeconds);
+  const next = changesAt === null ? undefined : spans.find((span) => span.start === changesAt);
+  const session = now.phase === 'regular' ? now : spans.find((span) => span.phase === 'regular' && span.start > utcSeconds);
   return {
     phase: now.phase,
     changesAt,
-    nextPhase: changesAt === null ? null : next?.phase ?? 'closed',
+    nextPhase: changesAt === null ? null : (next?.phase ?? 'closed'),
     opensAt: session && session.start > from ? session.start : null,
     closesAt: session && session.end < to ? session.end : null,
   };
@@ -159,13 +165,22 @@ export function marketStatusAt(
  * leaves the phase unknown rather than stopping the frame.
  */
 export function calendarMarketPhase(source: SessionPhaseSource): MarketPhaseFn {
-  let spans: readonly SessionPhaseSpan[] = [], from = NaN, to = NaN, hint = 0;
-  return bar => {
+  let spans: readonly SessionPhaseSpan[] = [],
+    from = NaN,
+    to = NaN,
+    hint = 0;
+  return (bar) => {
     const t = bar.time;
     if (!(t >= from && t < to)) {
       if (!Number.isFinite(t)) return null;
-      from = t - DAY; to = t + 7 * DAY; hint = 0;
-      try { spans = source.phaseSpans(from, to); } catch { spans = []; }
+      from = t - DAY;
+      to = t + 7 * DAY;
+      hint = 0;
+      try {
+        spans = source.phaseSpans(from, to);
+      } catch {
+        spans = [];
+      }
     }
     if (spans[hint] && t < spans[hint]!.start) hint = 0;
     while (hint < spans.length && t >= spans[hint]!.end) hint++;

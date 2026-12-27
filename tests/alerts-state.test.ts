@@ -12,7 +12,9 @@ import { workspaceFixture } from './helpers/workspace-fixture';
 
 const cleanup: (() => void)[] = [];
 const bar = (time: number, close: number): Bar => ({ time, open: close, high: close, low: close, close });
-afterEach(() => { for (const dispose of cleanup.splice(0).reverse()) dispose(); });
+afterEach(() => {
+  for (const dispose of cleanup.splice(0).reverse()) dispose();
+});
 
 function chartOnly(initial = [bar(60, 10), bar(120, 10), bar(180, 10), bar(240, 10), bar(300, 10)]) {
   const doc = fakeDocument();
@@ -23,7 +25,7 @@ function chartOnly(initial = [bar(60, 10), bar(120, 10), bar(180, 10), bar(240, 
   const series = chart.addSeries('candlestick');
   series.setData(initial);
   const fired: AlertTriggeredPayload[] = [];
-  chart.on('alert:triggered', event => fired.push(event as AlertTriggeredPayload));
+  chart.on('alert:triggered', (event) => fired.push(event as AlertTriggeredPayload));
   return { chart, series, fired };
 }
 
@@ -37,16 +39,27 @@ function setup(now = () => 1000, initial?: Bar[]) {
 }
 
 const saved = (patch: Partial<Alert> = {}): Alert => ({
-  id: 'saved', source: { kind: 'price', price: 13 }, condition: 'crossingUp',
-  policy: 'onBarClose', repeat: 'once', state: 'armed', title: 'Saved alert', cooldownSeconds: 0,
-  scope: { symbol: 'ONE', exchange: 'TEST', interval: '1m' }, ...patch,
+  id: 'saved',
+  source: { kind: 'price', price: 13 },
+  condition: 'crossingUp',
+  policy: 'onBarClose',
+  repeat: 'once',
+  state: 'armed',
+  title: 'Saved alert',
+  cooldownSeconds: 0,
+  scope: { symbol: 'ONE', exchange: 'TEST', interval: '1m' },
+  ...patch,
 });
 
 describe('alert documents and chart restoration', () => {
   it('round-trips detached payloads and lifecycle through chart state', () => {
     const a = setup();
-    a.alerts.add({ id: 'level', source: { kind: 'price', price: 13 }, title: 'Breakout',
-      payload: { route: 'desktop', labels: ['watch'], enabled: false, count: 0 } });
+    a.alerts.add({
+      id: 'level',
+      source: { kind: 'price', price: 13 },
+      title: 'Breakout',
+      payload: { route: 'desktop', labels: ['watch'], enabled: false, count: 0 },
+    });
     const state = a.chart.getState();
     expect(state.alerts).toMatchObject({ version: 1, alerts: [{ id: 'level', policy: 'onBarClose', state: 'armed' }] });
     expect(state).toEqual(JSON.parse(JSON.stringify(state)));
@@ -73,13 +86,13 @@ describe('alert documents and chart restoration', () => {
     b.chart.on('alerts:restore', () => phases.push('alerts'));
     b.chart.restoreState(state);
     expect(phases).toEqual(['drawings', 'alerts']);
-    expect(b.chart.indicators().map(item => item.id)).toEqual([slow.id, fast.id]);
+    expect(b.chart.indicators().map((item) => item.id)).toEqual([slow.id, fast.id]);
     expect(b.drawings.get('level-line')?.points[0].price).toBe(13);
-    expect(b.alerts.list().map(item => item.id)).toEqual(['slow', 'fast', 'line']);
+    expect(b.alerts.list().map((item) => item.id)).toEqual(['slow', 'fast', 'line']);
     expect(b.fired).toEqual([]);
     b.series.update(bar(300, 14));
     b.series.update(bar(360, 14));
-    expect(b.fired.map(item => item.alertId)).toEqual(['fast', 'line']);
+    expect(b.fired.map((item) => item.alertId)).toEqual(['fast', 'line']);
   });
 
   it('replaces alert state on repeated restores and clears it for a legacy chart', () => {
@@ -89,7 +102,7 @@ describe('alert documents and chart restoration', () => {
     const state = { version: 1, alerts: { version: 1, alerts: [saved()] } };
     chart.restoreState(state);
     chart.restoreState(state);
-    expect(alerts.list().map(item => item.id)).toEqual(['saved']);
+    expect(alerts.list().map((item) => item.id)).toEqual(['saved']);
     expect(drawings.get('old-line')).toBeUndefined();
     chart.restoreState({ version: 1 });
     expect(alerts.list()).toEqual([]);
@@ -122,23 +135,28 @@ describe('alert documents and chart restoration', () => {
     series.update(bar(360, 10));
     series.update(bar(420, 14));
     series.update(bar(480, 14));
-    expect(fired.map(item => item.alertId)).toEqual(['saved']);
+    expect(fired.map((item) => item.alertId)).toEqual(['saved']);
   });
 
   it('drops dangling drawing and plot anchors after restoration, with reasons', () => {
     const { chart, alerts, fired } = setup();
     const study = chart.addIndicator('ema', { length: 1 });
     const removed: { alert: Alert; reason: string }[] = [];
-    chart.on('alert:removed', event => removed.push(event as typeof removed[number]));
-    alerts.fromJSON({ version: 1, alerts: [
-      saved({ id: 'missing-line', source: { kind: 'drawing', drawingId: 'absent' } }),
-      saved({ id: 'missing-study', source: { kind: 'indicator', instanceId: 'absent', plotKey: 'ma', value: 13 } }),
-      saved({ id: 'missing-plot', source: { kind: 'indicator', instanceId: study.id, plotKey: 'absent', value: 13 } }),
-      saved(),
-    ] });
-    expect(alerts.list().map(item => item.id)).toEqual(['saved']);
-    expect(removed.map(item => [item.alert.id, item.reason])).toEqual([
-      ['missing-line', 'drawing-missing'], ['missing-study', 'indicator-missing'], ['missing-plot', 'plot-missing'],
+    chart.on('alert:removed', (event) => removed.push(event as (typeof removed)[number]));
+    alerts.fromJSON({
+      version: 1,
+      alerts: [
+        saved({ id: 'missing-line', source: { kind: 'drawing', drawingId: 'absent' } }),
+        saved({ id: 'missing-study', source: { kind: 'indicator', instanceId: 'absent', plotKey: 'ma', value: 13 } }),
+        saved({ id: 'missing-plot', source: { kind: 'indicator', instanceId: study.id, plotKey: 'absent', value: 13 } }),
+        saved(),
+      ],
+    });
+    expect(alerts.list().map((item) => item.id)).toEqual(['saved']);
+    expect(removed.map((item) => [item.alert.id, item.reason])).toEqual([
+      ['missing-line', 'drawing-missing'],
+      ['missing-study', 'indicator-missing'],
+      ['missing-plot', 'plot-missing'],
     ]);
     expect(fired).toEqual([]);
   });
@@ -179,7 +197,12 @@ describe('alert documents and chart restoration', () => {
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
     let reads = 0;
-    const accessor = { get dangerous() { reads++; return 'value'; } };
+    const accessor = {
+      get dangerous() {
+        reads++;
+        return 'value';
+      },
+    };
     const symbol = { [Symbol('hidden')]: 1 };
     for (const payload of [cyclic, accessor, symbol, new Date(), 1n, { missing: undefined }, [undefined], [NaN]]) {
       expect(() => alerts.fromJSON({ version: 1, alerts: [saved({ payload })] })).toThrow(/JSON|cycle/i);
@@ -192,7 +215,13 @@ describe('alert documents and chart restoration', () => {
     const { alerts } = setup();
     let reads = 0;
     const list: unknown[] = [];
-    Object.defineProperty(list, '0', { enumerable: true, get: () => { reads++; return saved(); } });
+    Object.defineProperty(list, '0', {
+      enumerable: true,
+      get: () => {
+        reads++;
+        return saved();
+      },
+    });
     expect(() => alerts.fromJSON({ version: 1, alerts: list })).toThrow(/JSON|data/i);
     expect(reads).toBe(0);
     expect(() => alerts.fromJSON({ version: 1, alerts: new Array(1) })).toThrow(/JSON|data/i);
@@ -210,9 +239,14 @@ describe('alert documents and chart restoration', () => {
   it('rejects a workspace payload that would otherwise lose private routing fields', () => {
     const fixture = workspaceFixture();
     const pane = fixture.panes[0];
-    expect(() => parseWorkspaceDocument({ ...fixture, panes: [{ ...pane,
-      chart: { version: 1, alerts: { version: 1, alerts: [saved({ payload: { accountId: 'routing-account' } })] } },
-    }], activePaneId: 'p0', layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] } })).toThrow(/payload/i);
+    expect(() =>
+      parseWorkspaceDocument({
+        ...fixture,
+        panes: [{ ...pane, chart: { version: 1, alerts: { version: 1, alerts: [saved({ payload: { accountId: 'routing-account' } })] } } }],
+        activePaneId: 'p0',
+        layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] },
+      }),
+    ).toThrow(/payload/i);
   });
 
   it('does not let extra scope fields bypass JSON-safe persistence', () => {
@@ -225,17 +259,28 @@ describe('alert documents and chart restoration', () => {
     const hidden = Object.defineProperty({}, 'route', { value: 'hidden' });
     const extraArray = Object.assign([1], { route: 'hidden' });
     for (const payload of [{ [Symbol('route')]: 'hidden' }, hidden, extraArray]) {
-      expect(() => parseWorkspaceDocument({ ...fixture, panes: [{ ...fixture.panes[0],
-        chart: { version: 1, alerts: { version: 1, alerts: [saved({ payload })] } },
-      }], activePaneId: 'p0', layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] } })).toThrow(/payload/i);
+      expect(() =>
+        parseWorkspaceDocument({
+          ...fixture,
+          panes: [{ ...fixture.panes[0], chart: { version: 1, alerts: { version: 1, alerts: [saved({ payload })] } } }],
+          activePaneId: 'p0',
+          layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] },
+        }),
+      ).toThrow(/payload/i);
     }
   });
 
   it('preserves consumed intrabar matches, including a cooldown-suppressed bar', () => {
     let now = 1000;
     const a = setup(() => now);
-    a.alerts.add({ id: 'repeat', source: { kind: 'price', price: 13 }, condition: 'greaterThan',
-      policy: 'onTouch', repeat: 'everyTime', cooldownSeconds: 100 });
+    a.alerts.add({
+      id: 'repeat',
+      source: { kind: 'price', price: 13 },
+      condition: 'greaterThan',
+      policy: 'onTouch',
+      repeat: 'everyTime',
+      cooldownSeconds: 100,
+    });
     a.series.update(bar(300, 14));
     now = 1010;
     a.series.update(bar(360, 15));
@@ -248,7 +293,7 @@ describe('alert documents and chart restoration', () => {
     b.series.update(bar(360, 17));
     expect(b.fired).toEqual([]);
     b.series.update(bar(420, 18));
-    expect(b.fired.map(item => item.time)).toEqual([420]);
+    expect(b.fired.map((item) => item.time)).toEqual([420]);
   });
 
   it('keeps closed-bar watermarks when restored history moves backwards', () => {
@@ -261,18 +306,21 @@ describe('alert documents and chart restoration', () => {
     b.series.update(bar(360, 14));
     expect(b.fired).toEqual([]);
     b.series.update(bar(420, 14));
-    expect(b.fired.map(item => item.time)).toEqual([360]);
+    expect(b.fired.map((item) => item.time)).toEqual([360]);
   });
 
   it('preserves once-state and cooldown, and expires elapsed armed alerts on restore', () => {
     const a = setup();
-    a.alerts.fromJSON({ version: 1, alerts: [
-      saved({ id: 'once', state: 'triggered', lastTriggeredAt: 990, lastTriggeredTime: 240 }),
-      saved({ id: 'cooldown', condition: 'greaterThan', repeat: 'everyTime', cooldownSeconds: 100,
-        lastTriggeredAt: 990, lastTriggeredTime: 240 }),
-      saved({ id: 'expired', expiresAt: 999 }), saved({ id: 'disabled', state: 'disabled' }),
-    ] });
-    expect(a.alerts.list().map(item => item.state)).toEqual(['triggered', 'armed', 'expired', 'disabled']);
+    a.alerts.fromJSON({
+      version: 1,
+      alerts: [
+        saved({ id: 'once', state: 'triggered', lastTriggeredAt: 990, lastTriggeredTime: 240 }),
+        saved({ id: 'cooldown', condition: 'greaterThan', repeat: 'everyTime', cooldownSeconds: 100, lastTriggeredAt: 990, lastTriggeredTime: 240 }),
+        saved({ id: 'expired', expiresAt: 999 }),
+        saved({ id: 'disabled', state: 'disabled' }),
+      ],
+    });
+    expect(a.alerts.list().map((item) => item.state)).toEqual(['triggered', 'armed', 'expired', 'disabled']);
     a.series.update(bar(300, 14));
     a.series.update(bar(360, 14));
     expect(a.fired).toEqual([]);
@@ -283,10 +331,13 @@ describe('alert documents and chart restoration', () => {
     const { chart } = setup();
     const study = chart.addIndicator('ema', { length: 1 });
     const before = chart.getState();
-    const bad = { ...before, indicators: [
-      { indicatorId: 'ema', instanceId: study.id, settings: { length: 2 }, paneIndex: 0 },
-      { indicatorId: 'ema', instanceId: study.id, settings: { length: 5 }, paneIndex: 0 },
-    ] };
+    const bad = {
+      ...before,
+      indicators: [
+        { indicatorId: 'ema', instanceId: study.id, settings: { length: 2 }, paneIndex: 0 },
+        { indicatorId: 'ema', instanceId: study.id, settings: { length: 5 }, paneIndex: 0 },
+      ],
+    };
     expect(chart.restoreState(bad).applied).toBe(false);
     expect(chart.getState()).toEqual(before);
   });
@@ -314,7 +365,7 @@ describe('alert documents and chart restoration', () => {
     series.prependData([{ ...bar(0, 14), open: 10 }]);
     expect(fired).toEqual([]);
     series.update({ ...bar(731 * 86400, 14), open: 10 });
-    expect(fired.map(item => item.time)).toEqual([730 * 86400]);
+    expect(fired.map((item) => item.time)).toEqual([730 * 86400]);
   });
 
   it('avoids generated-id collisions with a restored identity that appears later in the list', () => {
@@ -322,11 +373,14 @@ describe('alert documents and chart restoration', () => {
     const probe = chart.addIndicator('ema');
     const next = Number(probe.id.slice(probe.id.lastIndexOf('-') + 1)) + 1;
     const retained = `ema-${next}`;
-    chart.restoreState({ version: 1, indicators: [
-      { indicatorId: 'ema', settings: { length: 3 }, paneIndex: 0 },
-      { indicatorId: 'ema', instanceId: retained, settings: { length: 5 }, paneIndex: 0 },
-    ] });
-    const ids = chart.indicators().map(item => item.id);
+    chart.restoreState({
+      version: 1,
+      indicators: [
+        { indicatorId: 'ema', settings: { length: 3 }, paneIndex: 0 },
+        { indicatorId: 'ema', instanceId: retained, settings: { length: 5 }, paneIndex: 0 },
+      ],
+    });
+    const ids = chart.indicators().map((item) => item.id);
     expect(ids[1]).toBe(retained);
     expect(ids[0]).not.toBe(retained);
     expect(new Set([...ids, chart.addIndicator('ema').id]).size).toBe(3);
@@ -337,12 +391,23 @@ describe('alert documents and chart restoration', () => {
     const study = chart.addIndicator('ema', { length: 1 });
     alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'ma', value: 13 } });
     const fixture = workspaceFixture();
-    const workspace = parseWorkspaceDocument({ ...fixture, panes: [{ ...fixture.panes[0], chart: chart.getState() }],
-      activePaneId: 'p0', layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] } });
+    const workspace = parseWorkspaceDocument({
+      ...fixture,
+      panes: [{ ...fixture.panes[0], chart: chart.getState() }],
+      activePaneId: 'p0',
+      layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] },
+    });
     expect(workspace.panes[0].chart.indicators?.[0].instanceId).toBe(study.id);
     expect(workspace.panes[0].chart.alerts?.alerts[0].source).toMatchObject({ instanceId: study.id });
-    const template = parseIndicatorTemplate({ kind: 'indicator-template', version: 1, id: 'studies', name: 'Studies',
-      createdAt: 1, updatedAt: 1, indicators: chart.getState().indicators });
+    const template = parseIndicatorTemplate({
+      kind: 'indicator-template',
+      version: 1,
+      id: 'studies',
+      name: 'Studies',
+      createdAt: 1,
+      updatedAt: 1,
+      indicators: chart.getState().indicators,
+    });
     expect(template.indicators[0].instanceId).toBeUndefined();
     chart.restoreState({ version: 1, indicators: template.indicators });
     expect(chart.indicators()[0].id).not.toBe(study.id);
@@ -351,8 +416,13 @@ describe('alert documents and chart restoration', () => {
 
   it('reports invalid embedded alerts through the workspace document error contract', () => {
     const fixture = workspaceFixture();
-    expect(() => parseWorkspaceDocument({ ...fixture, panes: [{ ...fixture.panes[0],
-      chart: { version: 1, alerts: { version: 99, alerts: [] } },
-    }], activePaneId: 'p0', layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] } })).toThrow(WorkspaceDocumentError);
+    expect(() =>
+      parseWorkspaceDocument({
+        ...fixture,
+        panes: [{ ...fixture.panes[0], chart: { version: 1, alerts: { version: 99, alerts: [] } } }],
+        activePaneId: 'p0',
+        layout: { rows: 1, columns: 1, slots: [fixture.layout.slots[0]] },
+      }),
+    ).toThrow(WorkspaceDocumentError);
   });
 });

@@ -75,13 +75,20 @@ export function keyToDrawingAction(e: DrawingKeyEvent, ctx: DrawingKeyContext): 
 
   if (mod) {
     switch (key.toLowerCase()) {
-      case 'z': return shift ? { type: 'redo' } : { type: 'undo' };
-      case 'y': return shift ? null : { type: 'redo' };
-      case 'c': return !shift && target ? { type: 'copy' } : null;
-      case 'x': return !shift && target ? { type: 'cut' } : null;
-      case 'v': return shift ? null : { type: 'paste' };
-      case 'd': return !shift && target ? { type: 'duplicate' } : null;
-      default: return null;
+      case 'z':
+        return shift ? { type: 'redo' } : { type: 'undo' };
+      case 'y':
+        return shift ? null : { type: 'redo' };
+      case 'c':
+        return !shift && target ? { type: 'copy' } : null;
+      case 'x':
+        return !shift && target ? { type: 'cut' } : null;
+      case 'v':
+        return shift ? null : { type: 'paste' };
+      case 'd':
+        return !shift && target ? { type: 'duplicate' } : null;
+      default:
+        return null;
     }
   }
 
@@ -92,10 +99,15 @@ export function keyToDrawingAction(e: DrawingKeyEvent, ctx: DrawingKeyContext): 
   if (!ctx.hasSelection) return null;
   const step = shift ? NUDGE_STEP_SHIFT_PX : NUDGE_STEP_PX;
   switch (key) {
-    case 'ArrowLeft': return { type: 'nudge', dx: -step, dy: 0 };
-    case 'ArrowRight': return { type: 'nudge', dx: step, dy: 0 };
-    case 'ArrowUp': return { type: 'nudge', dx: 0, dy: -step };
-    case 'ArrowDown': return { type: 'nudge', dx: 0, dy: step };
-    default: return null;
+    case 'ArrowLeft':
+      return { type: 'nudge', dx: -step, dy: 0 };
+    case 'ArrowRight':
+      return { type: 'nudge', dx: step, dy: 0 };
+    case 'ArrowUp':
+      return { type: 'nudge', dx: 0, dy: -step };
+    case 'ArrowDown':
+      return { type: 'nudge', dx: 0, dy: step };
+    default:
+      return null;
   }
 }

@@ -61,7 +61,9 @@ export function mountFavoritesBar(ctx: WidgetContext, deps: FavoritesBarDeps): F
   row.style.display = 'contents';
   bar.append(grip, row);
   // A press on the bar is the bar's: the chart under it must not start a pan or a placement.
-  const stop = (e: Event): void => { e.stopPropagation(); };
+  const stop = (e: Event): void => {
+    e.stopPropagation();
+  };
   bar.addEventListener('pointerdown', stop);
   bar.addEventListener('dblclick', stop);
   frame.appendChild(bar);
@@ -70,7 +72,8 @@ export function mountFavoritesBar(ctx: WidgetContext, deps: FavoritesBarDeps): F
   const shown = (): boolean => deps.prefs().favoritesBarHidden !== true;
   /** Keep the bar inside the chart once both have a size. */
   const clamp = (x: number, y: number): { x: number; y: number } => {
-    const w = frame.clientWidth - bar.offsetWidth, hh = frame.clientHeight - bar.offsetHeight;
+    const w = frame.clientWidth - bar.offsetWidth,
+      hh = frame.clientHeight - bar.offsetHeight;
     return { x: w > 0 ? Math.min(Math.max(0, x), w) : Math.max(0, x), y: hh > 0 ? Math.min(Math.max(0, y), hh) : Math.max(0, y) };
   };
   const place = (): void => {
@@ -84,12 +87,19 @@ export function mountFavoritesBar(ctx: WidgetContext, deps: FavoritesBarDeps): F
     if (toggle !== undefined) setPressed(toggle, shown());
     if (!bar.hidden) place();
   };
-  const detach = attachToolbarGrip(doc, grip, (dx, dy) => {
-    const at = clamp((parseFloat(bar.style.left) || 0) + dx, (parseFloat(bar.style.top) || 0) + dy);
-    deps.prefs().favoritesBarSpot = at;
-    bar.style.left = `${at.x}px`;
-    bar.style.top = `${at.y}px`;
-  }, () => { deps.save(); });
+  const detach = attachToolbarGrip(
+    doc,
+    grip,
+    (dx, dy) => {
+      const at = clamp((parseFloat(bar.style.left) || 0) + dx, (parseFloat(bar.style.top) || 0) + dy);
+      deps.prefs().favoritesBarSpot = at;
+      bar.style.left = `${at.x}px`;
+      bar.style.top = `${at.y}px`;
+    },
+    () => {
+      deps.save();
+    },
+  );
 
   return {
     render: (make) => {
@@ -99,15 +109,21 @@ export function mountFavoritesBar(ctx: WidgetContext, deps: FavoritesBarDeps): F
       return true;
     },
     buttons: () => Array.from(row.childNodes) as HTMLElement[],
-    control: () => (toggle ??= deps.makeBtn({
-      cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(doc, 'star'),
-      tip: () => ({ title: widgetText(ctx, 'Show favorite drawing tools toolbar'), side: 'right' }),
-      onClick: () => {
-        if (shown()) deps.prefs().favoritesBarHidden = true; else delete deps.prefs().favoritesBarHidden;
-        deps.save();
-        paint();
-      },
-    })),
-    destroy: () => { detach(); bar.remove(); },
+    control: () =>
+      (toggle ??= deps.makeBtn({
+        cls: 'oac-rail__btn--chrome',
+        glyphEl: chromeGlyph(doc, 'star'),
+        tip: () => ({ title: widgetText(ctx, 'Show favorite drawing tools toolbar'), side: 'right' }),
+        onClick: () => {
+          if (shown()) deps.prefs().favoritesBarHidden = true;
+          else delete deps.prefs().favoritesBarHidden;
+          deps.save();
+          paint();
+        },
+      })),
+    destroy: () => {
+      detach();
+      bar.remove();
+    },
   };
 }

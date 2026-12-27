@@ -33,8 +33,12 @@ import { Chart } from '../src/core/chart';
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 import type { RecordingContext } from './helpers/fake-ctx';
 import {
-  chartSettingsSchema, readChartSettings, applyChartSettings,
-  type ChartSettingsInput, type ChartSettingsValue, type ChartSettingsValues,
+  chartSettingsSchema,
+  readChartSettings,
+  applyChartSettings,
+  type ChartSettingsInput,
+  type ChartSettingsValue,
+  type ChartSettingsValues,
 } from '../src/model/chart-settings';
 import type { Bar } from '../src/model/bar';
 import type { SeriesType } from '../src/model/chart-type-registry';
@@ -82,7 +86,13 @@ function build(type: SeriesType = 'candlestick'): { chart: Chart; el: FakeElemen
     document: doc,
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(900, 600);
   chart.addSeries(type).setData(BARS);
@@ -114,7 +124,8 @@ function scales(chart: Chart): ScaleSnapshot[] {
       marginBottom: scale.options.marginBottom,
       mode: scale.options.mode,
       inverted: scale.options.inverted,
-    })));
+    })),
+  );
 }
 
 /** Every numeric and boolean control the schema declares, flattened. */
@@ -177,7 +188,10 @@ describe('settings reversibility', () => {
 
   it('leaves the volume overlay where its host put it when plot margins move', () => {
     const chart = mount();
-    const overlay = chart.panes()[0].scales().find((s) => s.options.marginTop === 0.82);
+    const overlay = chart
+      .panes()[0]
+      .scales()
+      .find((s) => s.options.marginTop === 0.82);
     expect(overlay).toBeDefined();
 
     applyChartSettings(chart, { 'canvas.margins.top': 30 });

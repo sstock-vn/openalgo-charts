@@ -20,19 +20,31 @@ const bars: Bar[] = Array.from({ length: 120 }, (_, i) => ({ time: 1700000000 + 
 
 function rig(): { chart: Chart; draw: DrawingController } {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
-    document: fakeDocument(), raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } }, pixelRatio: () => 1, shortcuts: false,
+    document: fakeDocument(),
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars);
   return { chart, draw: new DrawingController(chart) };
 }
-const at = (chart: Chart, x: number, y: number): DrawingPoint => ({ time: chart.coordinateToTime(x), price: chart.coordinateToPrice(y, 0) as number });
+const at = (chart: Chart, x: number, y: number): DrawingPoint => ({
+  time: chart.coordinateToTime(x),
+  price: chart.coordinateToPrice(y, 0) as number,
+});
 const px = (chart: Chart, p: DrawingPoint) => ({ x: chart.timeToCoordinate(p.time), y: chart.priceToCoordinate(p.price, 0) as number });
-const click = (chart: Chart, p: DrawingPoint): void => chart.emit('click', { id: null, time: p.time, price: p.price, paneIndex: 0, point: { x: 0, y: 0 } });
+const click = (chart: Chart, p: DrawingPoint): void =>
+  chart.emit('click', { id: null, time: p.time, price: p.price, paneIndex: 0, point: { x: 0, y: 0 } });
 
 /** The y of the parallel line at screen x, as the tool paints it from the stored anchors. */
 function parallelY(chart: Chart, points: DrawingPoint[], x: number): number {
-  const [a, b, t] = points.map(p => px(chart, p)) as [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }];
+  const [a, b, t] = points.map((p) => px(chart, p)) as [{ x: number; y: number }, { x: number; y: number }, { x: number; y: number }];
   const dy = t.y - (a.y + (b.y - a.y) * 0.5);
   return a.y + dy + (b.y - a.y) * ((x - a.x) / (b.x - a.x));
 }
@@ -59,7 +71,12 @@ describe('parallel channel third anchor', () => {
 
   it('dragging the 3rd handle keeps the parallel under the pointer', () => {
     const { chart, draw } = rig();
-    const d = draw.add({ tool: 'parallel-channel', paneIndex: 0, style: {}, points: [at(chart, 100, 400), at(chart, 500, 200), at(chart, 300, 250)] });
+    const d = draw.add({
+      tool: 'parallel-channel',
+      paneIndex: 0,
+      style: {},
+      points: [at(chart, 100, 400), at(chart, 500, 200), at(chart, 300, 250)],
+    });
     const to = at(chart, 450, 150);
     chart.emit('drag', { id: `draw:${d.id}#2`, ...to, paneIndex: 0 });
     chart.emit('drag:end', {});
@@ -67,7 +84,10 @@ describe('parallel channel third anchor', () => {
   });
 
   it('the hook keeps the stored meaning: the anchor sits on the base midpoint column', () => {
-    const landed = PARALLEL_CHANNEL.landAnchor!(2, { x: 150, y: 300 }, [{ x: 100, y: 400 }, { x: 500, y: 200 }]);
+    const landed = PARALLEL_CHANNEL.landAnchor!(2, { x: 150, y: 300 }, [
+      { x: 100, y: 400 },
+      { x: 500, y: 200 },
+    ]);
     expect(landed.x).toBe(300);
     expect(landed.y).toBeCloseTo(300 - 375 + 300);
     expect(PARALLEL_CHANNEL.landAnchor!(1, { x: 10, y: 20 }, [{ x: 100, y: 400 }])).toEqual({ x: 10, y: 20 });

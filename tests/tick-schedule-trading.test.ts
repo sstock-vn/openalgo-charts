@@ -82,8 +82,13 @@ function engine(constraints: OrderConstraints = SCHEDULED) {
   const clock = { t: 0 };
   let n = 0;
   const eng = new OrderEngine({
-    feed: broker, constraints, armed: true, minModifyIntervalMs: 0,
-    now: () => clock.t, idGen: () => `c${++n}`, onValidationError: reason => errors.push(reason),
+    feed: broker,
+    constraints,
+    armed: true,
+    minModifyIntervalMs: 0,
+    now: () => clock.t,
+    idGen: () => `c${++n}`,
+    onValidationError: (reason) => errors.push(reason),
   });
   return { broker, eng, errors };
 }
@@ -137,10 +142,18 @@ function tradingHost() {
   let onDrag: (id: string, price: number) => void = () => {};
   let onDragEnd: (id: string, price: number) => void = () => {};
   const host: TradingHost = {
-    addPrimitive: primitive => { added.push(primitive); },
-    removePrimitive: primitive => { const index = added.indexOf(primitive); if (index >= 0) added.splice(index, 1); },
+    addPrimitive: (primitive) => {
+      added.push(primitive);
+    },
+    removePrimitive: (primitive) => {
+      const index = added.indexOf(primitive);
+      if (index >= 0) added.splice(index, 1);
+    },
     subscribeClick: () => {},
-    subscribeDrag: (drag, end) => { onDrag = drag; if (end) onDragEnd = end; },
+    subscribeDrag: (drag, end) => {
+      onDrag = drag;
+      if (end) onDragEnd = end;
+    },
   };
   const line = (): PriceLine => added.find((p): p is PriceLine => p instanceof PriceLine)!;
   return { host, line, drag: (id: string, p: number) => onDrag(id, p), end: (id: string, p: number) => onDragEnd(id, p) };

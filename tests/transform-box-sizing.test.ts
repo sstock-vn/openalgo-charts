@@ -10,12 +10,16 @@ const closes = (values: number[]): Bar[] => values.map((c, i) => bar(i, c, c, c,
 describe('Renko brick sizing and prices', () => {
   it('keeps the fixed close-driven bricks it always built', () => {
     const bricks = runTransform(new RenkoTransform({ boxSize: 1 }), closes([100, 102.5, 101]));
-    expect(bricks.map(b => [b.open, b.close])).toEqual([[100, 101], [101, 102], [102, 101]]);
+    expect(bricks.map((b) => [b.open, b.close])).toEqual([
+      [100, 101],
+      [101, 102],
+      [102, 101],
+    ]);
   });
 
   it('sizes each brick as a percent of the price it starts from', () => {
     const bricks = runTransform(new RenkoTransform({ mode: 'percent', percent: 1 }), closes([100, 104]));
-    expect(bricks.map(b => b.close - b.open)).toEqual([1, 1.01, 1.0201].map(v => expect.closeTo(v, 9)));
+    expect(bricks.map((b) => b.close - b.open)).toEqual([1, 1.01, 1.0201].map((v) => expect.closeTo(v, 9)));
   });
 
   it('sizes bricks from the ATR, a percent of the ATR being the ATR mode with the multiplier over 100', () => {
@@ -29,8 +33,8 @@ describe('Renko brick sizing and prices', () => {
 
   it('builds bricks from the wick with high and low prices, low first on an up bar', () => {
     const bars = [bar(0, 100, 100, 100, 100), bar(1, 100, 102, 97, 101)];
-    expect(runTransform(new RenkoTransform({ boxSize: 1 }), bars).map(b => b.close)).toEqual([101]);
-    expect(runTransform(new RenkoTransform({ boxSize: 1, method: 'hl' }), bars).map(b => b.close)).toEqual([99, 98, 97, 98, 99, 100, 101, 102]);
+    expect(runTransform(new RenkoTransform({ boxSize: 1 }), bars).map((b) => b.close)).toEqual([101]);
+    expect(runTransform(new RenkoTransform({ boxSize: 1, method: 'hl' }), bars).map((b) => b.close)).toEqual([99, 98, 97, 98, 99, 100, 101, 102]);
   });
 
   it('rejects a percent mode without a percent', () => {
@@ -41,7 +45,9 @@ describe('Renko brick sizing and prices', () => {
 
 describe('point and figure percent of ATR', () => {
   it('matches the ATR mode with the multiplier divided by 100', () => {
-    const bars = Array.from({ length: 40 }, (_, i) => bar(i, 100 + Math.sin(i / 3) * 8, 102 + Math.sin(i / 3) * 8, 98 + Math.sin(i / 3) * 8, 100 + Math.sin(i / 3) * 8));
+    const bars = Array.from({ length: 40 }, (_, i) =>
+      bar(i, 100 + Math.sin(i / 3) * 8, 102 + Math.sin(i / 3) * 8, 98 + Math.sin(i / 3) * 8, 100 + Math.sin(i / 3) * 8),
+    );
     const share = runTransform(new PointFigureTransform({ mode: 'atrPercent', percent: 50, atrPeriod: 5 }), bars);
     const atr = runTransform(new PointFigureTransform({ mode: 'atr', atrMultiplier: 0.5, atrPeriod: 5 }), bars);
     expect(share).toEqual(atr);

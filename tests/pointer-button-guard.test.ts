@@ -15,15 +15,24 @@ import type { IPrimitive, PrimitiveHit } from '../src/primitives/primitive';
 function fakeDoc(): Document {
   const make = (tag: string): Record<string, unknown> => {
     const el: Record<string, unknown> = {
-      tagName: tag.toUpperCase(), style: {}, children: [],
-      appendChild(c: unknown) { (el.children as unknown[]).push(c); return c; },
+      tagName: tag.toUpperCase(),
+      style: {},
+      children: [],
+      appendChild(c: unknown) {
+        (el.children as unknown[]).push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
     if (tag === 'canvas') {
-      el.width = 0; el.height = 0;
+      el.width = 0;
+      el.height = 0;
       el.getContext = () => makeCtx().ctx;
     }
     return el;
@@ -39,13 +48,21 @@ function captureContainer(doc: Document) {
     ownerDocument: doc,
     style: {} as Record<string, string>,
     children: [] as unknown[],
-    clientWidth: 800, clientHeight: 600, tabIndex: 0,
+    clientWidth: 800,
+    clientHeight: 600,
+    tabIndex: 0,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-    getAttribute: () => null, setAttribute() {}, hasAttribute: () => false,
+    getAttribute: () => null,
+    setAttribute() {},
+    hasAttribute: () => false,
     contains: () => false,
-    appendChild(c: unknown) { (el.children as unknown[]).push(c); return c; },
+    appendChild(c: unknown) {
+      (el.children as unknown[]).push(c);
+      return c;
+    },
     remove() {},
-    setPointerCapture() {}, releasePointerCapture() {},
+    setPointerCapture() {},
+    releasePointerCapture() {},
     addEventListener(type: string, fn: (e: unknown) => void) {
       const arr = listeners.get(type) ?? [];
       arr.push(fn);
@@ -53,7 +70,11 @@ function captureContainer(doc: Document) {
     },
     removeEventListener(type: string, fn: (e: unknown) => void) {
       const arr = listeners.get(type);
-      if (arr) listeners.set(type, arr.filter((f) => f !== fn));
+      if (arr)
+        listeners.set(
+          type,
+          arr.filter((f) => f !== fn),
+        );
     },
   };
   const dispatch = (type: string, e: Record<string, unknown>) => {
@@ -68,20 +89,24 @@ const buyButton: IPrimitive = {
   zOrder: () => 'top',
   draw: () => {},
   hitTest: (x: number, y: number): PrimitiveHit | null =>
-    x >= 100 && x <= 200 && y >= 20 && y <= 40
-      ? { externalId: 'trade:buy', zOrder: 'top', distance: 0, cursor: 'pointer' }
-      : null,
+    x >= 100 && x <= 200 && y >= 20 && y <= 40 ? { externalId: 'trade:buy', zOrder: 'top', distance: 0, cursor: 'pointer' } : null,
 };
 
-const ev = (button: number, clientX: number, clientY: number) =>
-  ({ pointerType: 'mouse', pointerId: 1, button, clientX, clientY });
+const ev = (button: number, clientX: number, clientY: number) => ({ pointerType: 'mouse', pointerId: 1, button, clientX, clientY });
 
 function mountChart() {
   const doc = fakeDoc();
   const { el, dispatch } = captureContainer(doc);
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.addSeries('candlestick').setData([
     { time: 1000, open: 10, high: 12, low: 8, close: 11 },

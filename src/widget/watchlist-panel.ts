@@ -25,7 +25,10 @@ import { QuoteBoard, quoteChange, type QuoteBoardStatus, type QuoteRowStatus } f
 import { mountSymbolPicker, type SymbolPickerHandle } from './symbol-picker';
 
 export type WatchlistSortKey = 'list' | 'symbol' | 'last' | 'change' | 'percent';
-export interface WatchlistSort { key: WatchlistSortKey; direction: 'ascending' | 'descending' }
+export interface WatchlistSort {
+  key: WatchlistSortKey;
+  direction: 'ascending' | 'descending';
+}
 
 export interface WatchlistPanelOptions {
   /** Named lists: a `WatchlistRepository` from `@sstock/charts/workspace`, or any implementation of its store contract. */
@@ -64,7 +67,12 @@ interface Row {
   percent: HTMLElement;
 }
 
-const COLUMNS = [['symbol', 'Symbol'], ['last', 'Last'], ['change', 'Chg'], ['percent', 'Chg%']] as const;
+const COLUMNS = [
+  ['symbol', 'Symbol'],
+  ['last', 'Last'],
+  ['change', 'Chg'],
+  ['percent', 'Chg%'],
+] as const;
 const SORT_KEY = 'watchlist-sort';
 const keyOf = (entry: InstrumentKey): string => JSON.stringify([entry.symbol, entry.exchange]);
 const sameInstrument = (a: InstrumentKey, b: InstrumentKey): boolean => a.symbol === b.symbol && a.exchange === b.exchange;
@@ -79,7 +87,8 @@ function readSort(raw: unknown): WatchlistSort {
   const value = raw as Partial<WatchlistSort> | null;
   const key = value?.key;
   return key === 'symbol' || key === 'last' || key === 'change' || key === 'percent'
-    ? { key, direction: value?.direction === 'ascending' ? 'ascending' : 'descending' } : { key: 'list', direction: 'ascending' };
+    ? { key, direction: value?.direction === 'ascending' ? 'ascending' : 'descending' }
+    : { key: 'list', direction: 'ascending' };
 }
 
 /** Mount the watchlist into a host element, typically the widget's panel dock. */
@@ -115,7 +124,13 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
   nameInput.maxLength = 120;
   nameInput.setAttribute('aria-label', text('name', 'List name'));
   nameInput.autocomplete = 'off';
-  const saveName = button(doc, { label: text('save', 'Save'), variant: 'primary', onClick: () => { void submitName(); } });
+  const saveName = button(doc, {
+    label: text('save', 'Save'),
+    variant: 'primary',
+    onClick: () => {
+      void submitName();
+    },
+  });
   const cancelName = button(doc, { label: text('cancel', 'Cancel'), onClick: () => closeForms() });
   nameForm.append(nameInput, cancelName, saveName);
 
@@ -123,7 +138,13 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
   confirm.hidden = true;
   const confirmText = el(doc, 'span', 'oac-watchlist__confirm-text');
   const keepButton = button(doc, { label: text('keep', 'Keep list'), onClick: () => closeForms() });
-  const dropButton = button(doc, { label: '', variant: 'danger', onClick: () => { void removeList(); } });
+  const dropButton = button(doc, {
+    label: '',
+    variant: 'danger',
+    onClick: () => {
+      void removeList();
+    },
+  });
   confirm.append(confirmText, keepButton, dropButton);
 
   const add = el(doc, 'div', 'oac-watchlist__add');
@@ -132,7 +153,13 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
   input.placeholder = text('addPlaceholder', 'Add symbol');
   input.setAttribute('aria-label', text('addSymbol', 'Add symbol'));
   input.autocomplete = 'off';
-  const addCurrent = button(doc, { label: '', onClick: () => { const current = ctx.symbol(); if (current.symbol !== '') void addEntry({ ...current }); } });
+  const addCurrent = button(doc, {
+    label: '',
+    onClick: () => {
+      const current = ctx.symbol();
+      if (current.symbol !== '') void addEntry({ ...current });
+    },
+  });
   addCurrent.classList.add('oac-watchlist__add-current');
   add.append(input, addCurrent);
 
@@ -178,9 +205,12 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
   let listId: string | null = null;
   let sort = readSort(ctx.storage?.get(SORT_KEY) ?? lastSort.get(store) ?? null);
   let formMode: 'create' | 'rename' | null = null;
-  let pointerHold = false, focusHold = false;
+  let pointerHold = false,
+    focusHold = false;
   let order: string[] = [];
-  let pending = false, destroyed = false, loadFailed = false;
+  let pending = false,
+    destroyed = false,
+    loadFailed = false;
   const rows = new Map<string, Row>();
   const visibleRows = new Set<Element>();
   let number: Intl.NumberFormat, percent: Intl.NumberFormat;
@@ -194,26 +224,38 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
   const board = new QuoteBoard({ feed: options.quotes, staleAfterMs: options.staleAfterMs, pollMs: options.pollMs, onChange: () => schedule() });
   const win = doc.defaultView as (Window & { IntersectionObserver?: typeof IntersectionObserver }) | null;
   const Observer = win?.IntersectionObserver;
-  const observer = Observer ? new Observer(entries => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) visibleRows.add(entry.target); else visibleRows.delete(entry.target);
-    }
-    syncVisible();
-  }, { root: scroll }) : null;
+  const observer = Observer
+    ? new Observer(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) visibleRows.add(entry.target);
+            else visibleRows.delete(entry.target);
+          }
+          syncVisible();
+        },
+        { root: scroll },
+      )
+    : null;
 
-  const current = (): Watchlist | null => catalog?.lists.find(item => item.id === listId) ?? null;
+  const current = (): Watchlist | null => catalog?.lists.find((item) => item.id === listId) ?? null;
   const canonical = (entry: InstrumentKey): InstrumentKey => {
     if (options.normalize) {
       try {
         const next = options.normalize({ symbol: entry.symbol, exchange: entry.exchange });
         if (typeof next?.symbol === 'string' && typeof next.exchange === 'string') return { symbol: next.symbol, exchange: next.exchange };
-      } catch { /* A host mapping that fails leaves the entry as saved. */ }
+      } catch {
+        /* A host mapping that fails leaves the entry as saved. */
+      }
     }
     return { symbol: entry.symbol, exchange: entry.exchange };
   };
   const price = (value: number, entry: InstrumentKey): string => {
     if (options.formatPrice) {
-      try { return String(options.formatPrice(value, { ...entry })); } catch { /* A host formatter failing falls back to the default. */ }
+      try {
+        return String(options.formatPrice(value, { ...entry }));
+      } catch {
+        /* A host formatter failing falls back to the default. */
+      }
     }
     return number.format(value);
   };
@@ -224,33 +266,55 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     const zone = ctx.chart.timezone();
     if (stamp?.zone !== zone) {
       let format: Intl.DateTimeFormat | null = null;
-      try { format = new Intl.DateTimeFormat(ctx.locale, { timeZone: zone, timeStyle: 'medium' }); } catch { /* An unusable locale or zone falls back to ISO text. */ }
+      try {
+        format = new Intl.DateTimeFormat(ctx.locale, { timeZone: zone, timeStyle: 'medium' });
+      } catch {
+        /* An unusable locale or zone falls back to ISO text. */
+      }
       stamp = { zone, format };
     }
-    try { if (stamp.format !== null) return stamp.format.format(new Date(ms)); } catch { /* Out of range: ISO text below. */ }
+    try {
+      if (stamp.format !== null) return stamp.format.format(new Date(ms));
+    } catch {
+      /* Out of range: ISO text below. */
+    }
     return new Date(ms).toISOString();
   };
-  const write = (node: HTMLElement, value: string): void => { if (node.textContent !== value) node.textContent = value; };
+  const write = (node: HTMLElement, value: string): void => {
+    if (node.textContent !== value) node.textContent = value;
+  };
 
   function schedule(): void {
     if (pending || destroyed) return;
     pending = true;
-    queueMicrotask(() => { pending = false; paint(); });
+    queueMicrotask(() => {
+      pending = false;
+      paint();
+    });
   }
 
   /** Which rows want quotes: those on screen, in screen order, and none while the page is hidden. */
   function syncVisible(): void {
     if (destroyed) return;
     const hidden = (doc as Document & { hidden?: boolean }).hidden === true;
-    board.setVisible(hidden ? [] : order.map(key => rows.get(key)!).filter(row => observer === null || visibleRows.has(row.el)).map(row => row.entry));
+    board.setVisible(
+      hidden
+        ? []
+        : order
+            .map((key) => rows.get(key)!)
+            .filter((row) => observer === null || visibleRows.has(row.el))
+            .map((row) => row.entry),
+    );
   }
 
-  function showMessage(value: string): void { message.textContent = value; message.hidden = value === ''; }
+  function showMessage(value: string): void {
+    message.textContent = value;
+    message.hidden = value === '';
+  }
 
   function fail(error: unknown): void {
     const conflict = error instanceof Error && error.name === 'WatchlistConflictError';
-    showMessage(conflict ? text('conflict', 'The watchlists changed in another session. The saved lists are shown.')
-      : errorText(ctx, error));
+    showMessage(conflict ? text('conflict', 'The watchlists changed in another session. The saved lists are shown.') : errorText(ctx, error));
     void reload();
   }
 
@@ -258,9 +322,13 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     if (destroyed || (!force && catalog !== null && next.revision < catalog.revision)) return;
     catalog = next;
     loadFailed = false;
-    const ids = new Set(next.lists.map(item => item.id));
-    listId = next.activeListId !== null && ids.has(next.activeListId) ? next.activeListId
-      : listId !== null && ids.has(listId) ? listId : next.lists[0]?.id ?? null;
+    const ids = new Set(next.lists.map((item) => item.id));
+    listId =
+      next.activeListId !== null && ids.has(next.activeListId)
+        ? next.activeListId
+        : listId !== null && ids.has(listId)
+          ? listId
+          : (next.lists[0]?.id ?? null);
     syncRows();
   }
 
@@ -280,7 +348,7 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
       if (!rows.has(key)) rows.set(key, createRow(entry));
       else rows.get(key)!.entry = entry;
     }
-    order = order.filter(key => keys.has(key));
+    order = order.filter((key) => keys.has(key));
     for (const entry of entries) if (!order.includes(keyOf(entry))) order.push(keyOf(entry));
     paint();
     syncVisible();
@@ -298,19 +366,27 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     open.appendChild(el(doc, 'span', 'oac-watchlist__symbol', entry.symbol));
     if (entry.exchange !== '') open.appendChild(el(doc, 'span', 'oac-watchlist__exchange', entry.exchange));
     const row: Row = {
-      entry, el: tr, open,
+      entry,
+      el: tr,
+      open,
       last: el(doc, 'td', 'oac-watchlist__last'),
       change: el(doc, 'td', 'oac-watchlist__change'),
       percent: el(doc, 'td', 'oac-watchlist__percent'),
     };
     open.addEventListener('click', () => options.onSelect?.({ ...row.entry }));
-    open.addEventListener('keydown', event => onRowKey(event as KeyboardEvent, row));
+    open.addEventListener('keydown', (event) => onRowKey(event as KeyboardEvent, row));
     th.appendChild(open);
     const actions = el(doc, 'td', 'oac-watchlist__actions');
-    actions.appendChild(button(doc, {
-      label: text('remove', 'Remove {name}', { name: describeEntry(entry) }), icon: 'close', iconOnly: true,
-      onClick: () => { void removeEntry(row.entry); },
-    }));
+    actions.appendChild(
+      button(doc, {
+        label: text('remove', 'Remove {name}', { name: describeEntry(entry) }),
+        icon: 'close',
+        iconOnly: true,
+        onClick: () => {
+          void removeEntry(row.entry);
+        },
+      }),
+    );
     tr.append(th, row.last, row.change, row.percent, actions);
     body.appendChild(tr);
     observer?.observe(tr);
@@ -341,15 +417,21 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
    */
   let moving: Promise<void> = Promise.resolve();
   function moveRow(entry: WatchlistEntry, step: number): void {
-    moving = moving.then(async () => {
-      const list = current();
-      if (destroyed || list === null || catalog === null || sort.key !== 'list') return;
-      const index = list.entries.findIndex(item => sameInstrument(item, entry));
-      const target = index + step;
-      if (index < 0 || target < 0 || target >= list.entries.length) return;
-      showMessage('');
-      try { await store.moveEntry(list.id, entry, target, { expectedRevision: catalog.revision }); } catch (error) { fail(error); }
-    }).catch(() => {});
+    moving = moving
+      .then(async () => {
+        const list = current();
+        if (destroyed || list === null || catalog === null || sort.key !== 'list') return;
+        const index = list.entries.findIndex((item) => sameInstrument(item, entry));
+        const target = index + step;
+        if (index < 0 || target < 0 || target >= list.entries.length) return;
+        showMessage('');
+        try {
+          await store.moveEntry(list.id, entry, target, { expectedRevision: catalog.revision });
+        } catch (error) {
+          fail(error);
+        }
+      })
+      .catch(() => {});
   }
 
   function sorted(): string[] {
@@ -363,18 +445,24 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
       if (sort.key === 'last') return quote.last;
       return quoteChange(quote)?.[sort.key === 'change' ? 'change' : 'percent'] ?? null;
     };
-    return entries.map((entry, index) => ({ key: keyOf(entry), index, value: value(entry) })).sort((a, b) => {
-      if (a.value === null || b.value === null) return a.value === b.value ? a.index - b.index : a.value === null ? 1 : -1;
-      const c = typeof a.value === 'string' ? a.value.localeCompare(b.value as string) : a.value - (b.value as number);
-      return c !== 0 ? c * direction : a.index - b.index;
-    }).map(item => item.key);
+    return entries
+      .map((entry, index) => ({ key: keyOf(entry), index, value: value(entry) }))
+      .sort((a, b) => {
+        if (a.value === null || b.value === null) return a.value === b.value ? a.index - b.index : a.value === null ? 1 : -1;
+        const c = typeof a.value === 'string' ? a.value.localeCompare(b.value as string) : a.value - (b.value as number);
+        return c !== 0 ? c * direction : a.index - b.index;
+      })
+      .map((item) => item.key);
   }
 
   function cycleSort(key: WatchlistSortKey): void {
     const first = key === 'symbol' ? 'ascending' : 'descending';
-    sort = sort.key !== key ? { key, direction: first }
-      : sort.direction === first ? { key, direction: first === 'ascending' ? 'descending' : 'ascending' }
-        : { key: 'list', direction: 'ascending' };
+    sort =
+      sort.key !== key
+        ? { key, direction: first }
+        : sort.direction === first
+          ? { key, direction: first === 'ascending' ? 'descending' : 'ascending' }
+          : { key: 'list', direction: 'ascending' };
     ctx.storage?.set(SORT_KEY, sort);
     lastSort.set(store, sort);
     paint();
@@ -383,25 +471,41 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
 
   function stateLabel(state: QuoteRowStatus): string {
     return {
-      loading: text('state.loading', 'Loading'), live: text('state.live', 'Live'), delayed: text('state.delayed', 'Delayed'),
-      snapshot: text('state.snapshot', 'Snapshot'), stale: text('state.stale', 'Stale'),
-      unavailable: text('state.unavailable', 'No quote'), error: text('state.error', 'Could not load'),
+      loading: text('state.loading', 'Loading'),
+      live: text('state.live', 'Live'),
+      delayed: text('state.delayed', 'Delayed'),
+      snapshot: text('state.snapshot', 'Snapshot'),
+      stale: text('state.stale', 'Stale'),
+      unavailable: text('state.unavailable', 'No quote'),
+      error: text('state.error', 'Could not load'),
     }[state];
   }
 
-  const shown = (): boolean => [...rows.values()].some(row => board.row(row.entry).quote !== null);
+  const shown = (): boolean => [...rows.values()].some((row) => board.row(row.entry).quote !== null);
 
   function statusText(state: QuoteBoardStatus): string {
     switch (state) {
-      case 'unavailable': return text('status.unavailable', 'No quote source. Rows show symbols only.');
-      case 'snapshot': return text('status.snapshot', 'Snapshot quotes');
-      case 'connecting': return text('status.connecting', 'Connecting to quotes');
-      case 'live': return text('status.live', 'Live quotes');
+      case 'unavailable':
+        return text('status.unavailable', 'No quote source. Rows show symbols only.');
+      case 'snapshot':
+        return text('status.snapshot', 'Snapshot quotes');
+      case 'connecting':
+        return text('status.connecting', 'Connecting to quotes');
+      case 'live':
+        return text('status.live', 'Live quotes');
       // The stale warning is about values on screen; with none shown it would be false.
-      case 'reconnecting': return shown() ? text('status.reconnecting', 'Reconnecting. Quotes shown may be stale.') : text('status.reconnectingEmpty', 'Reconnecting to quotes.');
-      case 'disconnected': return shown() ? text('status.disconnected', 'Quotes disconnected. Values shown are stale.') : text('status.disconnectedEmpty', 'Quotes disconnected.');
-      case 'error': return text('status.error', 'Quotes could not refresh: {error}', { error: board.error() ?? '' });
-      default: return '';
+      case 'reconnecting':
+        return shown()
+          ? text('status.reconnecting', 'Reconnecting. Quotes shown may be stale.')
+          : text('status.reconnectingEmpty', 'Reconnecting to quotes.');
+      case 'disconnected':
+        return shown()
+          ? text('status.disconnected', 'Quotes disconnected. Values shown are stale.')
+          : text('status.disconnectedEmpty', 'Quotes disconnected.');
+      case 'error':
+        return text('status.error', 'Quotes could not refresh: {error}', { error: board.error() ?? '' });
+      default:
+        return '';
     }
   }
 
@@ -410,7 +514,7 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     const list = current();
     const lists = catalog?.lists ?? [];
     // List selector: rebuilt only when the names or order changed.
-    const signature = JSON.stringify(lists.map(item => [item.id, item.name]));
+    const signature = JSON.stringify(lists.map((item) => [item.id, item.name]));
     if (select.dataset.signature !== signature) {
       select.dataset.signature = signature;
       select.textContent = '';
@@ -432,8 +536,9 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     caption.textContent = list?.name ?? text('title', 'Watchlist');
 
     const chartInstrument = ctx.symbol();
-    const inList = list?.entries.some(entry => sameInstrument(canonical(entry), chartInstrument)) === true;
-    addCurrent.textContent = chartInstrument.symbol === '' ? text('addChart', 'Add chart symbol') : text('addCurrent', 'Add {symbol}', { symbol: chartInstrument.symbol });
+    const inList = list?.entries.some((entry) => sameInstrument(canonical(entry), chartInstrument)) === true;
+    addCurrent.textContent =
+      chartInstrument.symbol === '' ? text('addChart', 'Add chart symbol') : text('addCurrent', 'Add {symbol}', { symbol: chartInstrument.symbol });
     addCurrent.disabled = chartInstrument.symbol === '' || inList || loadFailed;
     addCurrent.title = inList ? text('inList', 'Already in this list') : '';
     input.disabled = loadFailed;
@@ -445,10 +550,12 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
       if (sameInstrument(canonical(row.entry), chartInstrument)) row.el.setAttribute('aria-current', 'true');
       else row.el.removeAttribute('aria-current');
       const move = quote === null ? null : quoteChange(quote);
-      write(row.last, quote !== null ? price(quote.last, row.entry)
-        : state.status === 'loading' ? text('quoteLoading', '...') : text('noQuote', 'n/a'));
-      write(row.change, move === null ? '' : signed(move.change, n => price(n, row.entry)));
-      write(row.percent, move === null ? '' : `${signed(move.percent, n => percent.format(n))}%`);
+      write(
+        row.last,
+        quote !== null ? price(quote.last, row.entry) : state.status === 'loading' ? text('quoteLoading', '...') : text('noQuote', 'n/a'),
+      );
+      write(row.change, move === null ? '' : signed(move.change, (n) => price(n, row.entry)));
+      write(row.percent, move === null ? '' : `${signed(move.percent, (n) => percent.format(n))}%`);
       for (const cell of [row.change, row.percent]) {
         cell.classList.toggle('is-up', move !== null && move.change > 0);
         cell.classList.toggle('is-down', move !== null && move.change < 0);
@@ -461,7 +568,7 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
 
     // Order: the sort, unless the hand is on the rows and the sort follows values.
     const held = sort.key !== 'list' && (pointerHold || focusHold);
-    const wanted = held ? order.concat(sorted().filter(key => !order.includes(key))).filter(key => rows.has(key)) : sorted();
+    const wanted = held ? order.concat(sorted().filter((key) => !order.includes(key))).filter((key) => rows.has(key)) : sorted();
     const active = doc.activeElement as HTMLElement | null;
     wanted.forEach((key, index) => {
       const node = rows.get(key)!.el;
@@ -482,15 +589,20 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     status.hidden = described === '';
     status.dataset.state = quoteState;
     empty.hidden = loadFailed || (lists.length > 0 && (list?.entries.length ?? 0) > 0);
-    write(empty, lists.length === 0 ? text('empty.none', 'No watchlists yet. Add a symbol to start one.')
-      : text('empty.list', 'This list is empty. Add the chart symbol or type one above.'));
+    write(
+      empty,
+      lists.length === 0
+        ? text('empty.none', 'No watchlists yet. Add a symbol to start one.')
+        : text('empty.list', 'This list is empty. Add the chart symbol or type one above.'),
+    );
     scroll.hidden = (list?.entries.length ?? 0) === 0;
   }
 
   // ── changes ──────────────────────────────────────────────────────────
   async function reload(): Promise<void> {
-    try { apply(await store.load(), true); }
-    catch (error) {
+    try {
+      apply(await store.load(), true);
+    } catch (error) {
       if (destroyed) return;
       loadFailed = true;
       showMessage(text('loadFailed', 'Watchlists could not load: {error}', { error: errorText(ctx, error) }));
@@ -503,7 +615,7 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     const entry = canonical(typed);
     const list = current();
     // Another spelling of a listed instrument would chart the same thing from two rows.
-    if (list?.entries.some(item => sameInstrument(canonical(item), entry))) {
+    if (list?.entries.some((item) => sameInstrument(canonical(item), entry))) {
       showMessage(text('duplicate', '{name} is already in this list', { name: describeEntry(entry) }));
       return;
     }
@@ -512,14 +624,20 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
         const created = await store.createList(text('defaultName', 'Watchlist'), [entry]);
         await store.setActiveList(created.id);
       } else await store.addEntry(list.id, entry);
-    } catch (error) { fail(error); }
+    } catch (error) {
+      fail(error);
+    }
   }
 
   async function removeEntry(entry: WatchlistEntry): Promise<void> {
     const list = current();
     if (list === null) return;
     showMessage('');
-    try { await store.removeEntry(list.id, entry); } catch (error) { fail(error); }
+    try {
+      await store.removeEntry(list.id, entry);
+    } catch (error) {
+      fail(error);
+    }
   }
 
   function closeForms(): void {
@@ -531,7 +649,7 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
   function editName(mode: 'create' | 'rename'): void {
     closeForms();
     formMode = mode;
-    nameInput.value = mode === 'rename' ? current()?.name ?? '' : text('newName', 'List {number}', { number: (catalog?.lists.length ?? 0) + 1 });
+    nameInput.value = mode === 'rename' ? (current()?.name ?? '') : text('newName', 'List {number}', { number: (catalog?.lists.length ?? 0) + 1 });
     nameForm.hidden = false;
     nameInput.focus();
     nameInput.select?.();
@@ -549,7 +667,9 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
         const created = await store.createList(name);
         await store.setActiveList(created.id);
       } else if (list !== null) await store.renameList(list.id, name);
-    } catch (error) { fail(error); }
+    } catch (error) {
+      fail(error);
+    }
   }
 
   function askDelete(): void {
@@ -567,7 +687,11 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     closeForms();
     if (list === null) return;
     showMessage('');
-    try { await store.removeList(list.id); } catch (error) { fail(error); }
+    try {
+      await store.removeList(list.id);
+    } catch (error) {
+      fail(error);
+    }
   }
 
   // ── events ───────────────────────────────────────────────────────────
@@ -581,15 +705,26 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     store.setActiveList(id).catch(fail);
   };
   select.addEventListener('change', onSelectList);
-  const onSubmit = (event: Event): void => { event.preventDefault(); void submitName(); };
+  const onSubmit = (event: Event): void => {
+    event.preventDefault();
+    void submitName();
+  };
   nameForm.addEventListener('submit', onSubmit);
-  const onNameKey = (event: Event): void => { if ((event as KeyboardEvent).key === 'Escape' && !nameForm.hidden) { event.stopPropagation(); closeForms(); } };
+  const onNameKey = (event: Event): void => {
+    if ((event as KeyboardEvent).key === 'Escape' && !nameForm.hidden) {
+      event.stopPropagation();
+      closeForms();
+    }
+  };
   nameForm.addEventListener('keydown', onNameKey);
   let picker: SymbolPickerHandle | null = null;
   if (ctx.symbolSearch) {
     picker = mountSymbolPicker(ctx, input, {
       search: ctx.symbolSearch,
-      onSelect: (symbol, exchange) => { input.value = ''; void addEntry({ symbol, exchange: exchange ?? ctx.symbol().exchange }); },
+      onSelect: (symbol, exchange) => {
+        input.value = '';
+        void addEntry({ symbol, exchange: exchange ?? ctx.symbol().exchange });
+      },
     });
   }
   const onAddKey = (event: Event): void => {
@@ -607,21 +742,35 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
     void addEntry({ symbol, exchange: ctx.symbol().exchange });
   };
   input.addEventListener('keydown', onAddKey);
-  const onEnter = (): void => { pointerHold = true; };
-  const onLeave = (): void => { pointerHold = false; schedule(); };
+  const onEnter = (): void => {
+    pointerHold = true;
+  };
+  const onLeave = (): void => {
+    pointerHold = false;
+    schedule();
+  };
   // The rows, not the header: a click on a column heading is a deliberate sort.
   body.addEventListener('pointerenter', onEnter);
   body.addEventListener('pointerleave', onLeave);
-  const onFocusIn = (): void => { focusHold = true; };
+  const onFocusIn = (): void => {
+    focusHold = true;
+  };
   const onFocusOut = (event: Event): void => {
     const next = (event as FocusEvent).relatedTarget as Node | null;
-    if (next === null || !body.contains(next)) { focusHold = false; schedule(); }
+    if (next === null || !body.contains(next)) {
+      focusHold = false;
+      schedule();
+    }
   };
   body.addEventListener('focusin', onFocusIn);
   body.addEventListener('focusout', onFocusOut);
   // Keys typed here are the panel's, and a press here is never a pan on the chart.
-  const stopKeys = (event: Event): void => { if ((event as KeyboardEvent).key !== 'Escape' && (event as KeyboardEvent).key !== 'Tab') event.stopPropagation(); };
-  const stopPointer = (event: Event): void => { event.stopPropagation(); };
+  const stopKeys = (event: Event): void => {
+    if ((event as KeyboardEvent).key !== 'Escape' && (event as KeyboardEvent).key !== 'Tab') event.stopPropagation();
+  };
+  const stopPointer = (event: Event): void => {
+    event.stopPropagation();
+  };
   root.addEventListener('keydown', stopKeys);
   root.addEventListener('pointerdown', stopPointer);
   const onVisibility = (): void => syncVisible();
@@ -629,7 +778,7 @@ export function mountWatchlistPanel(ctx: WidgetContext, host: HTMLElement, optio
   const offContext = ctx.chart.on('data:context', () => schedule());
   // Row times are shown in the chart's zone, and a stale row gets no quote to repaint it.
   const offZone = ctx.chart.on('timezone:changed', () => schedule());
-  const offStore = store.subscribe(next => apply(next));
+  const offStore = store.subscribe((next) => apply(next));
 
   const destroy = (): void => {
     if (destroyed) return;

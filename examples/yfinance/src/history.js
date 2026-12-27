@@ -24,7 +24,9 @@ const slot = (pane) => (pane === 2 ? 'history2' : 'history');
 /** The chart the shared controls act on: the focused one. */
 const focused = () => (app?.focusPane === 2 && app.chart2 ? 2 : 1);
 
-export function initHistory(a) { app = a; }
+export function initHistory(a) {
+  app = a;
+}
 
 /** The timeline of chart `pane`, or null before its first chart. */
 export function historyFor(pane = 1) {
@@ -48,9 +50,12 @@ export function attachHistory(pane = 1) {
   else {
     history = app[slot(pane)] = new ChartHistory(chart, {
       draw,
-      onError: ({ direction, error }) => toast('error', `That step could not be ${direction === 'undo' ? 'undone' : 'redone'}: ${error?.message ?? error}`),
+      onError: ({ direction, error }) =>
+        toast('error', `That step could not be ${direction === 'undo' ? 'undone' : 'redone'}: ${error?.message ?? error}`),
     });
-    history.subscribe(() => { for (const listener of listeners) listener(); });
+    history.subscribe(() => {
+      for (const listener of listeners) listener();
+    });
   }
   for (const listener of listeners) listener();
   return history;

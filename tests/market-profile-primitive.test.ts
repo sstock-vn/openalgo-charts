@@ -6,7 +6,12 @@ import type { Bar } from '../src/model/bar';
 import type { PrimitiveRenderContext } from '../src/primitives/primitive';
 
 const bar = (time: number, low: number, high: number, volume = 100): Bar => ({
-  time, open: low, high, low, close: high, volume,
+  time,
+  open: low,
+  high,
+  low,
+  close: high,
+  volume,
 });
 
 function makeResult() {
@@ -19,12 +24,27 @@ function recorder() {
   const calls = { fillText: 0, fillRect: 0, stroke: 0, drawImage: 0 };
   const ctx = {
     canvas: {},
-    globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
-    save() {}, restore() {},
-    beginPath() {}, moveTo() {}, lineTo() {},
-    stroke() { calls.stroke++; },
-    fillRect() { calls.fillRect++; },
-    fillText() { calls.fillText++; },
+    globalAlpha: 1,
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    font: '',
+    textAlign: '',
+    textBaseline: '',
+    save() {},
+    restore() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {
+      calls.stroke++;
+    },
+    fillRect() {
+      calls.fillRect++;
+    },
+    fillText() {
+      calls.fillText++;
+    },
   } as unknown as CanvasRenderingContext2D;
   return { ctx, calls };
 }
@@ -32,7 +52,9 @@ function recorder() {
 function makeRc(startTime: number, endTime: number): PrimitiveRenderContext {
   return {
     dpr: 2,
-    plotWidth: 600, plotHeight: 300, priceAxisWidth: 60,
+    plotWidth: 600,
+    plotHeight: 300,
+    priceAxisWidth: 60,
     timeScale: { indexToX: (i: number) => 100 + i * 40 },
     priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndex: (t: number) => (t === startTime ? 0 : t === endTime ? 5 : 5) },
@@ -47,7 +69,7 @@ describe('MarketProfile primitive', () => {
     const { ctx, calls } = recorder();
     mp.draw(ctx, makeRc(t0, t0 + 1800));
     expect(calls.fillText).toBeGreaterThan(0); // TPO letters + labels
-    expect(calls.stroke).toBeGreaterThan(0);   // POC / VA / IB lines
+    expect(calls.stroke).toBeGreaterThan(0); // POC / VA / IB lines
   });
 
   it('draws solid blocks when letters are disabled', () => {
@@ -63,14 +85,25 @@ describe('MarketProfile primitive', () => {
     // real canvas ignores, so the blocks took whatever fill came before them.
     const { result, t0 } = makeResult();
     const blocksOnly = {
-      blockDisplay: 'blocks', showValueAreaLabels: false, showPocLabel: false, showSessionLabel: false,
-      showPoc: false, showValueArea: false, fillValueArea: false, showInitialBalance: false,
-      showSinglePrints: false, showTails: false, colorMode: 'period', color: '#3a6ea5',
+      blockDisplay: 'blocks',
+      showValueAreaLabels: false,
+      showPocLabel: false,
+      showSessionLabel: false,
+      showPoc: false,
+      showValueArea: false,
+      fillValueArea: false,
+      showInitialBalance: false,
+      showSinglePrints: false,
+      showTails: false,
+      colorMode: 'period',
+      color: '#3a6ea5',
     } as const;
     const fills = (periodColors: readonly string[]): unknown[] => {
       const { ctx } = recorder();
       const seen: unknown[] = [];
-      ctx.fillRect = () => { seen.push(ctx.fillStyle); };
+      ctx.fillRect = () => {
+        seen.push(ctx.fillStyle);
+      };
       new MarketProfile(result, { ...blocksOnly, periodColors }).draw(ctx, makeRc(t0, t0 + 1800));
       return [...new Set(seen)];
     };
@@ -97,7 +130,9 @@ describe('MarketProfile primitive', () => {
 function makeScaledRc(startTime: number, endTime: number, pxPerPrice: number): PrimitiveRenderContext {
   return {
     dpr: 2,
-    plotWidth: 600, plotHeight: 300, priceAxisWidth: 60,
+    plotWidth: 600,
+    plotHeight: 300,
+    priceAxisWidth: 60,
     timeScale: { indexToX: (i: number) => 100 + i * 40 },
     priceScale: { priceToY: (p: number) => 400 - p * pxPerPrice, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndex: (t: number) => (t === startTime ? 0 : t === endTime ? 5 : 5) },
@@ -111,11 +146,28 @@ function alphaRecorder() {
   const rectAlphas: number[] = [];
   const ctx: Record<string, unknown> = {
     canvas: {},
-    globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
-    save() {}, restore() {},
-    beginPath() {}, rect() {}, clip() {}, moveTo() {}, lineTo() {}, stroke() {}, setLineDash() {},
-    fillRect() { rectAlphas.push(ctx.globalAlpha as number); },
-    fillText() { letterAlphas.push(ctx.globalAlpha as number); },
+    globalAlpha: 1,
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    font: '',
+    textAlign: '',
+    textBaseline: '',
+    save() {},
+    restore() {},
+    beginPath() {},
+    rect() {},
+    clip() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    setLineDash() {},
+    fillRect() {
+      rectAlphas.push(ctx.globalAlpha as number);
+    },
+    fillText() {
+      letterAlphas.push(ctx.globalAlpha as number);
+    },
   };
   return { ctx: ctx as unknown as CanvasRenderingContext2D, letterAlphas, rectAlphas };
 }
@@ -137,7 +189,7 @@ describe('TPO letter / brick auto transition', () => {
     const mp = new MarketProfile(result, quiet);
     const { ctx, letterAlphas, rectAlphas } = alphaRecorder();
     mp.draw(ctx, makeScaledRc(t0, t0 + 1800, 1)); // 1px per price unit -> tiny rows
-    expect(letterAlphas).toHaveLength(0);   // no glyphs at all
+    expect(letterAlphas).toHaveLength(0); // no glyphs at all
     expect(rectAlphas.length).toBeGreaterThan(0); // but the blocks still render
   });
 
@@ -150,7 +202,7 @@ describe('TPO letter / brick auto transition', () => {
     expect(letterAlphas.length).toBeGreaterThan(0);
     const a = Math.max(...letterAlphas);
     expect(a).toBeGreaterThan(0);
-    expect(a).toBeLessThan(1);   // partially faded, not fully on
+    expect(a).toBeLessThan(1); // partially faded, not fully on
   });
 
   it('explicit blockDisplay overrides the auto behaviour', () => {
@@ -176,8 +228,8 @@ describe('MarketProfile hit-testing', () => {
     const mp = new MarketProfile(result);
     const { ctx } = alphaRecorder();
     const rc = makeScaledRc(t0, t0 + 1800, 20);
-    mp.draw(ctx, rc);                       // hit-testing needs drawn geometry
-    const x = 150;                          // inside the session box (102..298)
+    mp.draw(ctx, rc); // hit-testing needs drawn geometry
+    const x = 150; // inside the session box (102..298)
     const hit = mp.hitTest(x, 50);
     expect(hit?.externalId).toBe('mp:0');
     const hover = mp.hoverAt(x, rc.priceScale.priceToY(110));
@@ -190,9 +242,15 @@ describe('MarketProfile hit-testing', () => {
 describe('compact TPO text', () => {
   const quiet = {
     blockDisplay: 'compact',
-    showValueAreaLabels: false, showPocLabel: false, showSessionLabel: false,
-    showPoc: false, showValueArea: false, fillValueArea: false,
-    showInitialBalance: false, showSinglePrints: false, showTails: false,
+    showValueAreaLabels: false,
+    showPocLabel: false,
+    showSessionLabel: false,
+    showPoc: false,
+    showValueArea: false,
+    fillValueArea: false,
+    showInitialBalance: false,
+    showSinglePrints: false,
+    showTails: false,
     opacity: 1,
   } as const;
 
@@ -258,8 +316,7 @@ describe('per-session split overrides', () => {
   function twoDays() {
     const t0 = istStringToUtcSeconds('2024-01-15 09:15:00');
     // Each session has a row visited only by B, making split vs packed visible.
-    const bars = [bar(t0, 100, 100), bar(t0 + 1800, 101, 101),
-      bar(t0 + 86400, 100, 100), bar(t0 + 88200, 101, 101)];
+    const bars = [bar(t0, 100, 100), bar(t0 + 1800, 101, 101), bar(t0 + 86400, 100, 100), bar(t0 + 88200, 101, 101)];
     const options = { tickSize: 1, session: 'day', blockMinutes: 30 } as const;
     return { t0, bars, options, result: computeMarketProfile(bars, options) };
   }
@@ -268,8 +325,12 @@ describe('per-session split overrides', () => {
     const { t0, result } = twoDays();
     const original = JSON.stringify(result);
     const mp = new MarketProfile(result, {
-      blockDisplay: 'letters', profileSpacing: 0, letterWidth: 8,
-      showValueAreaLabels: false, showPocLabel: false, showSessionLabel: false,
+      blockDisplay: 'letters',
+      profileSpacing: 0,
+      letterWidth: 8,
+      showValueAreaLabels: false,
+      showPocLabel: false,
+      showSessionLabel: false,
     });
     const rc = makeScaledRc(t0, t0 + 1800, 10);
     Object.assign(rc, {
@@ -279,7 +340,9 @@ describe('per-session split overrides', () => {
     });
     const { ctx } = alphaRecorder();
     let xs: number[] = [];
-    ctx.fillText = (text, x) => { if (text === 'B') xs.push(x); };
+    ctx.fillText = (text, x) => {
+      if (text === 'B') xs.push(x);
+    };
     mp.draw(ctx, rc);
     expect(xs).toEqual([54, 154]);
     expect(mp.setSessionSplit(0, true)).toBe(true);
@@ -299,9 +362,7 @@ describe('per-session split overrides', () => {
     const mp = new MarketProfile(result);
     mp.setSessionSplit(0, true);
     mp.setOptions({ colorMode: 'valueArea', blockDisplay: 'compact' });
-    mp.setData(computeMarketProfile([
-      bar(t0 - 86400, 100, 101), bar(t0 - 300, 99, 101), ...bars,
-    ], { ...options, rowTicks: 2 }));
+    mp.setData(computeMarketProfile([bar(t0 - 86400, 100, 101), bar(t0 - 300, 99, 101), ...bars], { ...options, rowTicks: 2 }));
     expect([0, 1, 2].map((i) => mp.isSessionSplit(i))).toEqual([false, true, false]);
   });
 
@@ -332,16 +393,22 @@ describe('session open marker', () => {
   it.each([false, true])('keeps # in a narrow newest session (split=%s)', (split) => {
     const { result, t0 } = makeResult();
     const mp = new MarketProfile(result, {
-      blockDisplay: 'letters', showSessionOpen: true, showLastPrice: true, split, profileSpacing: 0,
+      blockDisplay: 'letters',
+      showSessionOpen: true,
+      showLastPrice: true,
+      split,
+      profileSpacing: 0,
     });
     const rc = makeScaledRc(t0, t0 + 1800, 20);
     Object.assign(rc, {
       timeScale: { indexToX: (i: number) => 100 + i * 20 },
-      dataLayer: { timeToIndex: (t: number) => t === t0 ? 0 : 1 },
+      dataLayer: { timeToIndex: (t: number) => (t === t0 ? 0 : 1) },
     });
     const { ctx } = alphaRecorder();
     const marks: { text: string; x: number }[] = [];
-    ctx.fillText = (text, x) => { if (text === 'o' || text === '#') marks.push({ text, x }); };
+    ctx.fillText = (text, x) => {
+      if (text === 'o' || text === '#') marks.push({ text, x });
+    };
     mp.draw(ctx, rc);
     expect(marks.map((m) => m.text)).toEqual(['o', '#']);
     expect(Math.abs(marks[1].x - marks[0].x)).toBeGreaterThanOrEqual(6 * rc.dpr);
@@ -350,13 +417,17 @@ describe('session open marker', () => {
   it('keeps # inside the plot for a one-bar newest session at the right edge', () => {
     const { bars, t0 } = makeResult();
     const mp = new MarketProfile(computeMarketProfile(bars.slice(0, 1), { tickSize: 1 }), {
-      blockDisplay: 'letters', showLastPrice: true, profileSpacing: 0,
+      blockDisplay: 'letters',
+      showLastPrice: true,
+      profileSpacing: 0,
     });
     const rc = makeScaledRc(t0, t0, 20);
     Object.assign(rc, { timeScale: { indexToX: () => rc.plotWidth - 2 } });
     const { ctx } = alphaRecorder();
     const xs: number[] = [];
-    ctx.fillText = (text, x) => { if (text === '#') xs.push(x); };
+    ctx.fillText = (text, x) => {
+      if (text === '#') xs.push(x);
+    };
     mp.draw(ctx, rc);
     expect(xs).toHaveLength(1);
     expect(xs[0]).toBeLessThanOrEqual((rc.plotWidth - 3) * rc.dpr);
@@ -365,13 +436,17 @@ describe('session open marker', () => {
   it('reserves space for o inside the first profile at the left plot edge', () => {
     const { result, t0 } = makeResult();
     const mp = new MarketProfile(result, {
-      blockDisplay: 'letters', showSessionOpen: true, profileSpacing: 0,
+      blockDisplay: 'letters',
+      showSessionOpen: true,
+      profileSpacing: 0,
     });
     const rc = makeScaledRc(t0, t0 + 1800, 20);
     Object.assign(rc, { timeScale: { indexToX: (i: number) => i * 200 } });
     const { ctx } = alphaRecorder();
     const xs: number[] = [];
-    ctx.fillText = (text, x) => { if (text === 'o') xs.push(x); };
+    ctx.fillText = (text, x) => {
+      if (text === 'o') xs.push(x);
+    };
     mp.draw(ctx, rc);
     expect(xs).toHaveLength(1);
     expect(xs[0]).toBeGreaterThanOrEqual(3 * rc.dpr);
@@ -380,11 +455,14 @@ describe('session open marker', () => {
   it('keeps the LTP marker clear of the optional TPO count column', () => {
     const { result, t0 } = makeResult();
     const mp = new MarketProfile(result, {
-      blockDisplay: 'letters', showLastPrice: true, showTpoCounts: true,
+      blockDisplay: 'letters',
+      showLastPrice: true,
+      showTpoCounts: true,
     });
     const rc = makeScaledRc(t0, t0 + 1800, 20);
     const { ctx } = alphaRecorder();
-    let markX = 0, countX = 0;
+    let markX = 0,
+      countX = 0;
     ctx.fillText = (text, x) => {
       if (text === '#') markX = x;
       if (text === '2') countX = x;
@@ -399,12 +477,16 @@ describe('session open marker', () => {
     bars[0].open = 103.4;
     const result = computeMarketProfile(bars, { tickSize: 1, rowTicks: 2 });
     const mp = new MarketProfile(result, {
-      blockDisplay: 'letters', showSessionOpen: true, sessionOpenColor: '#ff0000',
+      blockDisplay: 'letters',
+      showSessionOpen: true,
+      sessionOpenColor: '#ff0000',
     });
     const rc = makeScaledRc(t0, t0 + 1800, 20);
     const { ctx } = alphaRecorder();
     const marks: { x: number; y: number; color: string | CanvasGradient | CanvasPattern }[] = [];
-    ctx.fillText = (text, x, y) => { if (text === 'o') marks.push({ x, y, color: ctx.fillStyle }); };
+    ctx.fillText = (text, x, y) => {
+      if (text === 'o') marks.push({ x, y, color: ctx.fillStyle });
+    };
     mp.draw(ctx, rc);
     expect(marks).toHaveLength(1);
     expect(marks[0].y).toBe(rc.priceScale.priceToY(104) * rc.dpr); // The model buckets to the nearest row.
@@ -421,13 +503,16 @@ describe('session open marker', () => {
     const { t0, bars } = makeResult();
     const allBars = [...bars, bar(t0 + 86400, 100, 110), bar(t0 + 88200, 105, 109)];
     const mp = new MarketProfile(computeMarketProfile(allBars, { tickSize: 1 }), {
-      blockDisplay: 'letters', showLastPrice: true,
+      blockDisplay: 'letters',
+      showLastPrice: true,
     });
     const rc = makeScaledRc(t0, t0 + 88200, 20);
     Object.assign(rc, { dataLayer: { timeToIndex: (t: number) => allBars.findIndex((b) => b.time === t) } });
     const { ctx } = alphaRecorder();
     const marks: number[] = [];
-    ctx.fillText = (text, _x, y) => { if (text === '#') marks.push(y); };
+    ctx.fillText = (text, _x, y) => {
+      if (text === '#') marks.push(y);
+    };
     mp.draw(ctx, rc);
     expect(marks).toEqual([rc.priceScale.priceToY(109) * rc.dpr]);
     allBars[3].close = 106;

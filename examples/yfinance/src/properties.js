@@ -10,8 +10,17 @@
 // the fields their schemas share, and writes through `updateMany` so one
 // edit is one undo entry.
 import {
-  drawingSettingsSchema, readDrawingSettings, applyDrawingSettings, getDrawingTool, chromeIconSvg, CHROME_ICON_STROKE,
-  formatRatio, gannLabel, cloneLevels, DEFAULT_FIB, INTERVAL_FIELDS,
+  drawingSettingsSchema,
+  readDrawingSettings,
+  applyDrawingSettings,
+  getDrawingTool,
+  chromeIconSvg,
+  CHROME_ICON_STROKE,
+  formatRatio,
+  gannLabel,
+  cloneLevels,
+  DEFAULT_FIB,
+  INTERVAL_FIELDS,
 } from '/dist/openalgo-charts.draw.mjs';
 import { el, inTextField, toast, MOD } from './ui.js';
 import { attachTip } from './hover.js';
@@ -26,10 +35,46 @@ export const PROPBAR_POS_KEY = 'oa-charts-propbar';
 
 /** The palette behind every colour swatch: greys, saturated, tints, shades. */
 export const PALETTE = [
-  '#ffffff', '#d1d4dc', '#b2b5be', '#9598a1', '#787b86', '#5d606b', '#434651', '#2a2e39', '#1e222d', '#000000',
-  '#f23645', '#ff9800', '#ffe100', '#4caf50', '#089981', '#00bcd4', '#2962ff', '#673ab7', '#9c27b0', '#e91e63',
-  '#faa1a4', '#ffcc80', '#fff176', '#a5d6a7', '#80cbc4', '#80deea', '#90caf9', '#b39ddb', '#ce93d8', '#f48fb1',
-  '#b22833', '#e65100', '#fbc02d', '#388e3c', '#00695c', '#0097a7', '#1565c0', '#4527a0', '#6a1b9a', '#ad1457',
+  '#ffffff',
+  '#d1d4dc',
+  '#b2b5be',
+  '#9598a1',
+  '#787b86',
+  '#5d606b',
+  '#434651',
+  '#2a2e39',
+  '#1e222d',
+  '#000000',
+  '#f23645',
+  '#ff9800',
+  '#ffe100',
+  '#4caf50',
+  '#089981',
+  '#00bcd4',
+  '#2962ff',
+  '#673ab7',
+  '#9c27b0',
+  '#e91e63',
+  '#faa1a4',
+  '#ffcc80',
+  '#fff176',
+  '#a5d6a7',
+  '#80cbc4',
+  '#80deea',
+  '#90caf9',
+  '#b39ddb',
+  '#ce93d8',
+  '#f48fb1',
+  '#b22833',
+  '#e65100',
+  '#fbc02d',
+  '#388e3c',
+  '#00695c',
+  '#0097a7',
+  '#1565c0',
+  '#4527a0',
+  '#6a1b9a',
+  '#ad1457',
 ];
 export const WIDTH_PRESETS = [1, 2, 3, 4];
 export const FONT_SIZE_PRESETS = [10, 12, 14, 16, 20, 24, 32];
@@ -138,16 +183,19 @@ const GLYPH = {
 };
 const XMLNS = 'http://www.w3.org/2000/svg';
 const glyph = (id, stroke = CHROME_ICON_STROKE) =>
-  `<svg xmlns="${XMLNS}" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"`
-  + ` stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPH[id]}"/></svg>`;
+  `<svg xmlns="${XMLNS}" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"` +
+  ` stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${GLYPH[id]}"/></svg>`;
 const chrome = (id) => chromeIconSvg(id, { size: 16 });
 const DASH = { solid: '', dashed: '6 4', dotted: '1 3' };
 /** A stroke sample: the line as it will be drawn, at `width` px and `style`. */
 const linePreview = (width, style, long = false) => {
   const w = long ? 56 : 28;
-  return `<svg xmlns="${XMLNS}" viewBox="0 0 ${w} 16" width="${w}" height="16" fill="none" stroke="currentColor"`
-    + ` stroke-linecap="round" aria-hidden="true"><path d="M2 8h${w - 4}" stroke-width="${width}"`
-    + (DASH[style] ? ` stroke-dasharray="${DASH[style]}"` : '') + '/></svg>';
+  return (
+    `<svg xmlns="${XMLNS}" viewBox="0 0 ${w} 16" width="${w}" height="16" fill="none" stroke="currentColor"` +
+    ` stroke-linecap="round" aria-hidden="true"><path d="M2 8h${w - 4}" stroke-width="${width}"` +
+    (DASH[style] ? ` stroke-dasharray="${DASH[style]}"` : '') +
+    '/></svg>'
+  );
 };
 
 /** A drawing whose policy keeps the user from editing it. */
@@ -241,25 +289,39 @@ export function mountPropertiesBar(app, anchorEl) {
   bar.setAttribute('aria-label', 'Drawing properties');
   // A press on the bar is the bar's: window listeners that close menus on
   // any press outside their own box must not see it as "outside".
-  bar.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+  bar.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+  });
   host.appendChild(bar);
 
-  let ids = [];        // the selection the bar edits, primary first
-  let shownReadOnly = false;   // whether the bar was built in its read-only form
-  let schema = null;   // the fields shared by every selected tool
+  let ids = []; // the selection the bar edits, primary first
+  let shownReadOnly = false; // whether the bar was built in its read-only form
+  let schema = null; // the fields shared by every selected tool
   let pinned = loadPos();
-  let pop = null;      // { el, for } while a popover is open
+  let pop = null; // { el, for } while a popover is open
   let colorPickerHandle = null;
-  let editor = null;   // the inline text editor while one is open
-  let off = [];        // unsubscribers on the chart the bar last attached to
-  let syncers = [];    // refresh each control's state from the model
+  let editor = null; // the inline text editor while one is open
+  let off = []; // unsubscribers on the chart the bar last attached to
+  let syncers = []; // refresh each control's state from the model
 
   // ── model access ───────────────────────────────────────────────────────
   const drawingsOf = () => ids.map((id) => (app.draw ? app.draw.get(id) : undefined)).filter(Boolean);
   const primary = () => drawingsOf()[0];
-  const values = () => { const d = primary(); return d && schema ? readDrawingSettings(d, schema) : {}; };
-  const toolOf = (d) => { try { return getDrawingTool(d.tool); } catch (_) { return null; } };
-  const toolName = (d) => { const t = toolOf(d); return t ? t.name : d.tool; };
+  const values = () => {
+    const d = primary();
+    return d && schema ? readDrawingSettings(d, schema) : {};
+  };
+  const toolOf = (d) => {
+    try {
+      return getDrawingTool(d.tool);
+    } catch (_) {
+      return null;
+    }
+  };
+  const toolName = (d) => {
+    const t = toolOf(d);
+    return t ? t.name : d.tool;
+  };
   /** A boolean field as drawn: the value, else the tool's own default for it. */
   function boolOf(path) {
     const v = values()[path];
@@ -289,13 +351,17 @@ export function mountPropertiesBar(app, anchorEl) {
       const raw = localStorage.getItem(PROPBAR_POS_KEY);
       const p = raw ? JSON.parse(raw) : null;
       return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : null;
-    } catch (_) { return null; }
+    } catch (_) {
+      return null;
+    }
   }
   function savePos() {
     try {
       if (pinned) localStorage.setItem(PROPBAR_POS_KEY, JSON.stringify(pinned));
       else localStorage.removeItem(PROPBAR_POS_KEY);
-    } catch (_) { /* storage is a convenience */ }
+    } catch (_) {
+      /* storage is a convenience */
+    }
   }
   /** The chart container's offset inside the host: the rail sits to its left. */
   function chartOffset() {
@@ -317,7 +383,7 @@ export function mountPropertiesBar(app, anchorEl) {
     const cr = c.getBoundingClientRect();
     return { x: cr.left - hr.left, y: cr.top - hr.top, w: cr.width, h: cr.height };
   }
-  let fitted = -1;     // the room the bar was last laid out for; -1 lays it out again
+  let fitted = -1; // the room the bar was last laid out for; -1 lays it out again
   /**
    * Lay the bar out for the room it has. It keeps one row while that fits; a
    * bar wider than the plot stacks at its separator and is then sized to its
@@ -360,7 +426,10 @@ export function mountPropertiesBar(app, anchorEl) {
     const chart = app.chart;
     if (!chart) return null;
     const o = chartOffset();
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity;
     for (const d of live) {
       // The controller knows where a drawing pinned to the screen is; the
       // chart can only map the time and price of one that is not.
@@ -368,8 +437,10 @@ export function mountPropertiesBar(app, anchorEl) {
       const at = pinned || d.points.map((p) => ({ x: chart.timeToCoordinate(p.time), y: chart.priceToCoordinate(p.price, d.paneIndex) }));
       for (const { x: cx, y: cy } of at) {
         if (!Number.isFinite(cx) || cy === null || !Number.isFinite(cy)) continue;
-        x0 = Math.min(x0, cx + o.x); x1 = Math.max(x1, cx + o.x);
-        y0 = Math.min(y0, cy + o.y); y1 = Math.max(y1, cy + o.y);
+        x0 = Math.min(x0, cx + o.x);
+        x1 = Math.max(x1, cx + o.x);
+        y0 = Math.min(y0, cy + o.y);
+        y1 = Math.max(y1, cy + o.y);
       }
     }
     return Number.isFinite(x0) && Number.isFinite(y0) ? { x0, y0, x1, y1 } : null;
@@ -377,7 +448,10 @@ export function mountPropertiesBar(app, anchorEl) {
   /** Above the selection, below it when there is no room, or where it was dragged. */
   function reposition() {
     if (bar.hidden) return;
-    if (pinned) { place(pinned.x, pinned.y); return; }
+    if (pinned) {
+      place(pinned.x, pinned.y);
+      return;
+    }
     const b = bounds(drawingsOf());
     // Laid out first: a bar that stacks is taller, and the height decides the side.
     fit();
@@ -405,9 +479,13 @@ export function mountPropertiesBar(app, anchorEl) {
     closePop();
     const p = document.createElement('div');
     p.className = 'pb-pop';
-    p.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    p.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
     // The page's chords (Delete, Backspace, Escape) stay out of a form.
-    p.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
+    p.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') e.stopPropagation();
+    });
     build(p);
     host.appendChild(p);
     const hr = host.getBoundingClientRect();
@@ -420,7 +498,8 @@ export function mountPropertiesBar(app, anchorEl) {
     p.style.maxHeight = Math.max(0, box.h - 8) + 'px';
     const w = p.offsetWidth || 200;
     const hgt = p.offsetHeight || 100;
-    const top = box.y + 4, bottom = box.y + box.h - 4;
+    const top = box.y + 4,
+      bottom = box.y + box.h - 4;
     let x = br.left - hr.left;
     let y = bar.offsetTop + bar.offsetHeight + 6;
     if (y + hgt > bottom) {
@@ -434,7 +513,10 @@ export function mountPropertiesBar(app, anchorEl) {
   // A popover the page's overlay stack already took down (its Escape removes
   // the node) is not open, whatever this module last recorded.
   const popOpen = () => !!pop && pop.el.isConnected !== false;
-  const togglePop = (btn, build) => { if (popOpen() && pop.for === btn) closePop(); else openPop(btn, build); };
+  const togglePop = (btn, build) => {
+    if (popOpen() && pop.for === btn) closePop();
+    else openPop(btn, build);
+  };
 
   // ── control kit ────────────────────────────────────────────────────────
   function button(html, tip, onClick, cls) {
@@ -445,17 +527,29 @@ export function mountPropertiesBar(app, anchorEl) {
     // A string is the title alone; a spec or a function passes through, or
     // its chord and sub line are lost and the name reads "[object Object]".
     attachTip(b, typeof tip === 'string' ? { title: tip, side: 'top' } : tip);
-    if (onClick) b.addEventListener('click', (e) => { e.stopPropagation(); onClick(e); });
+    if (onClick)
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onClick(e);
+      });
     bar.appendChild(b);
     return b;
   }
-  const span = (cls, parent) => { const s = document.createElement('span'); s.className = cls; parent.appendChild(s); return s; };
+  const span = (cls, parent) => {
+    const s = document.createElement('span');
+    s.className = cls;
+    parent.appendChild(s);
+    return s;
+  };
   const vsep = () => span('vsep', bar);
 
   function toggleBtn(field, html, tip) {
     const b = button(html, tip, () => apply({ [field.path]: !boolOf(field.path) }));
     b.dataset.path = field.path;
-    const paint = () => { b.classList.toggle('is-on', boolOf(field.path)); b.setAttribute('aria-pressed', String(boolOf(field.path))); };
+    const paint = () => {
+      b.classList.toggle('is-on', boolOf(field.path));
+      b.setAttribute('aria-pressed', String(boolOf(field.path)));
+    };
     paint();
     syncers.push(paint);
     return b;
@@ -497,7 +591,9 @@ export function mountPropertiesBar(app, anchorEl) {
           row.appendChild(cb);
           row.appendChild(lab);
           p.appendChild(row);
-          syncers.push(() => { cb.checked = boolOf(toggle.path); });
+          syncers.push(() => {
+            cb.checked = boolOf(toggle.path);
+          });
         }
         const grid = document.createElement('div');
         grid.className = 'pb-grid';
@@ -522,9 +618,10 @@ export function mountPropertiesBar(app, anchorEl) {
         applyTokens(p, widgetTokens(chartTheme(), currentTheme()));
         colorPickerHandle = createColorPicker(document, {
           id: `pb-shared-${field.path.replace(/[^a-z0-9]/gi, '-')}`,
-          label: `${opts.tip || field.label} picker`, value: current(),
+          label: `${opts.tip || field.label} picker`,
+          value: current(),
           openOverlay: app.alertUi?.context.openOverlay,
-          onChange: next => apply(toggle ? { [field.path]: next, [toggle.path]: true } : { [field.path]: next }),
+          onChange: (next) => apply(toggle ? { [field.path]: next, [toggle.path]: true } : { [field.path]: next }),
         });
         const shared = document.createElement('div');
         shared.className = 'pb-row pb-shared-color';
@@ -567,13 +664,23 @@ export function mountPropertiesBar(app, anchorEl) {
     // The label beside it is not tied to it, so the slider carries the name.
     range.setAttribute('aria-label', field.label);
     range.dataset.path = field.path;
-    range.min = '0'; range.max = '100'; range.step = '1';
+    range.min = '0';
+    range.max = '100';
+    range.step = '1';
     const out = document.createElement('output');
-    const cur = () => { const v = values()[field.path]; return Math.round((v === undefined ? 0.12 : v) * 100); };
-    const paint = () => { range.value = String(cur()); out.textContent = cur() + '%'; };
+    const cur = () => {
+      const v = values()[field.path];
+      return Math.round((v === undefined ? 0.12 : v) * 100);
+    };
+    const paint = () => {
+      range.value = String(cur());
+      out.textContent = cur() + '%';
+    };
     paint();
     syncers.push(paint);
-    range.addEventListener('input', () => { out.textContent = range.value + '%'; });
+    range.addEventListener('input', () => {
+      out.textContent = range.value + '%';
+    });
     range.addEventListener('change', () => {
       const v = Number(range.value) / 100;
       apply(toggle ? { [field.path]: v, [toggle.path]: v > 0 } : { [field.path]: v });
@@ -590,23 +697,34 @@ export function mountPropertiesBar(app, anchorEl) {
     b.dataset.path = field.path;
     b.dataset.pop = 'opacity';
     const val = span('pb-val', b);
-    const paint = () => { const v = values()[field.path]; val.textContent = Math.round((v === undefined ? 0.12 : v) * 100) + '%'; };
+    const paint = () => {
+      const v = values()[field.path];
+      val.textContent = Math.round((v === undefined ? 0.12 : v) * 100) + '%';
+    };
     paint();
     syncers.push(paint);
-    b.addEventListener('click', (e) => { e.stopPropagation(); togglePop(b, (p) => p.appendChild(opacityRow(field, null))); });
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePop(b, (p) => p.appendChild(opacityRow(field, null)));
+    });
     return b;
   }
 
   /** A number as a readout button: presets in the popover, then a stepper bound to the field's range. */
   function numberBtn(field, presets, opts) {
     const unit = opts.unit || '';
-    const cur = () => { const v = values()[field.path]; return v === undefined ? opts.fallback : v; };
+    const cur = () => {
+      const v = values()[field.path];
+      return v === undefined ? opts.fallback : v;
+    };
     const b = button(opts.icon || '', opts.tip || field.label, null);
     b.dataset.path = field.path;
     b.dataset.pop = 'number';
     const val = span('pb-val', b);
     span('pb-chev', b).innerHTML = chrome('chevron-down');
-    const paint = () => { val.textContent = fmtNum(cur()) + unit; };
+    const paint = () => {
+      val.textContent = fmtNum(cur()) + unit;
+    };
     paint();
     syncers.push(paint);
     const min = field.min === undefined ? -Infinity : field.min;
@@ -623,7 +741,10 @@ export function mountPropertiesBar(app, anchorEl) {
           it.setAttribute('aria-pressed', String(cur() === v));
           it.dataset.preset = String(v);
           it.innerHTML = (opts.preview ? opts.preview(v) : '') + '<span>' + fmtNum(v) + unit + '</span>';
-          it.addEventListener('click', () => { apply({ [field.path]: v }); closePop(); });
+          it.addEventListener('click', () => {
+            apply({ [field.path]: v });
+            closePop();
+          });
           p.appendChild(it);
         }
         const hr = document.createElement('hr');
@@ -648,7 +769,12 @@ export function mountPropertiesBar(app, anchorEl) {
         plus.innerHTML = chrome('plus');
         plus.dataset.act = 'step-plus';
         plus.setAttribute('aria-label', 'Increase');
-        const set = (n) => { if (Number.isFinite(n)) { apply({ [field.path]: clamp(snap(n, step), min, max) }); inp.value = fmtNum(cur()); } else inp.value = fmtNum(cur()); };
+        const set = (n) => {
+          if (Number.isFinite(n)) {
+            apply({ [field.path]: clamp(snap(n, step), min, max) });
+            inp.value = fmtNum(cur());
+          } else inp.value = fmtNum(cur());
+        };
         minus.addEventListener('click', () => set(cur() - step));
         plus.addEventListener('click', () => set(cur() + step));
         inp.addEventListener('change', () => set(inp.value.trim() === '' ? NaN : Number(inp.value)));
@@ -656,7 +782,9 @@ export function mountPropertiesBar(app, anchorEl) {
         row.appendChild(inp);
         row.appendChild(plus);
         p.appendChild(row);
-        syncers.push(() => { if (document.activeElement !== inp) inp.value = fmtNum(cur()); });
+        syncers.push(() => {
+          if (document.activeElement !== inp) inp.value = fmtNum(cur());
+        });
       });
     });
     return b;
@@ -670,7 +798,9 @@ export function mountPropertiesBar(app, anchorEl) {
     b.dataset.pop = 'lineStyle';
     const sample = span('pb-ls', b);
     span('pb-chev', b).innerHTML = chrome('chevron-down');
-    const paint = () => { sample.innerHTML = linePreview(2, cur()); };
+    const paint = () => {
+      sample.innerHTML = linePreview(2, cur());
+    };
     paint();
     syncers.push(paint);
     b.addEventListener('click', (e) => {
@@ -683,7 +813,10 @@ export function mountPropertiesBar(app, anchorEl) {
           it.setAttribute('aria-pressed', String(cur() === o.value));
           it.dataset.value = o.value;
           it.innerHTML = linePreview(2, o.value, true) + '<span>' + o.label + '</span>';
-          it.addEventListener('click', () => { apply({ [field.path]: o.value }); closePop(); });
+          it.addEventListener('click', () => {
+            apply({ [field.path]: o.value });
+            closePop();
+          });
           p.appendChild(it);
         }
       });
@@ -711,9 +844,13 @@ export function mountPropertiesBar(app, anchorEl) {
       sel.value = v === undefined || v === '' ? (opts[0] ? opts[0].value : '') : v;
     };
     fill();
-    syncers.push(() => { if (document.activeElement !== sel) fill(); });
+    syncers.push(() => {
+      if (document.activeElement !== sel) fill();
+    });
     sel.addEventListener('change', () => apply({ [field.path]: sel.value }));
-    sel.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    sel.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
     parent.appendChild(sel);
     return sel;
   }
@@ -734,17 +871,23 @@ export function mountPropertiesBar(app, anchorEl) {
         ctl.type = 'checkbox';
         ctl.checked = boolOf(field.path);
         ctl.addEventListener('change', () => apply({ [field.path]: ctl.checked }));
-        syncers.push(() => { ctl.checked = boolOf(field.path); });
+        syncers.push(() => {
+          ctl.checked = boolOf(field.path);
+        });
         break;
       }
       case 'color': {
         ctl = document.createElement('input');
         ctl.type = 'color';
         ctl.className = 'swatch';
-        const paint = () => { ctl.value = hexOf(val()) || hexOf(values()['style.color']) || DEFAULT_COLOR; };
+        const paint = () => {
+          ctl.value = hexOf(val()) || hexOf(values()['style.color']) || DEFAULT_COLOR;
+        };
         paint();
         ctl.addEventListener('change', () => apply({ [field.path]: ctl.value }));
-        syncers.push(() => { if (document.activeElement !== ctl) paint(); });
+        syncers.push(() => {
+          if (document.activeElement !== ctl) paint();
+        });
         break;
       }
       case 'number': {
@@ -753,10 +896,18 @@ export function mountPropertiesBar(app, anchorEl) {
         if (field.min !== undefined) ctl.min = String(field.min);
         if (field.max !== undefined) ctl.max = String(field.max);
         if (field.step !== undefined) ctl.step = String(field.step);
-        const paint = () => { const v = val(); ctl.value = v === undefined ? '' : fmtNum(v); };
+        const paint = () => {
+          const v = val();
+          ctl.value = v === undefined ? '' : fmtNum(v);
+        };
         paint();
-        ctl.addEventListener('change', () => { if (ctl.value.trim() !== '') apply({ [field.path]: Number(ctl.value) }); else paint(); });
-        syncers.push(() => { if (document.activeElement !== ctl) paint(); });
+        ctl.addEventListener('change', () => {
+          if (ctl.value.trim() !== '') apply({ [field.path]: Number(ctl.value) });
+          else paint();
+        });
+        syncers.push(() => {
+          if (document.activeElement !== ctl) paint();
+        });
         break;
       }
       case 'opacity': {
@@ -781,10 +932,15 @@ export function mountPropertiesBar(app, anchorEl) {
         ctl = document.createElement(multi ? 'textarea' : 'input');
         if (!multi) ctl.type = 'text';
         ctl.setAttribute('spellcheck', 'false');
-        const paint = () => { const v = val(); ctl.value = v === undefined ? '' : String(v); };
+        const paint = () => {
+          const v = val();
+          ctl.value = v === undefined ? '' : String(v);
+        };
         paint();
         ctl.addEventListener('change', () => apply({ [field.path]: ctl.value }));
-        syncers.push(() => { if (document.activeElement !== ctl) paint(); });
+        syncers.push(() => {
+          if (document.activeElement !== ctl) paint();
+        });
         if (multi) {
           ctl.dataset.path = field.path;
           ctl.id = id;
@@ -829,7 +985,11 @@ export function mountPropertiesBar(app, anchorEl) {
     const d0 = live[0];
     const byPath = new Map(schema.fields.map((f) => [f.path, f]));
     const shown = new Set();
-    const take = (path) => { const f = byPath.get(path); if (f) shown.add(path); return f; };
+    const take = (path) => {
+      const f = byPath.get(path);
+      if (f) shown.add(path);
+      return f;
+    };
 
     // Grip, then what is selected.
     const grip = document.createElement('span');
@@ -861,7 +1021,9 @@ export function mountPropertiesBar(app, anchorEl) {
     shownReadOnly = live.every(isReadOnly);
     if (shownReadOnly) {
       span('pb-note', bar).textContent = 'Read-only';
-      const copy = button(chrome('duplicate'), { title: 'Duplicate as your own drawing', chord: `${MOD}+D`, side: 'top' }, () => { app.draw.duplicate(ids.slice()); });
+      const copy = button(chrome('duplicate'), { title: 'Duplicate as your own drawing', chord: `${MOD}+D`, side: 'top' }, () => {
+        app.draw.duplicate(ids.slice());
+      });
       copy.dataset.act = 'duplicate';
       return;
     }
@@ -870,9 +1032,18 @@ export function mountPropertiesBar(app, anchorEl) {
     const colours = colorControls(schema);
     const ctlFor = (path) => colours.find((c) => c.field.path === path);
     const strokeC = ctlFor('style.color');
-    if (strokeC) { take('style.color'); colorBtn(strokeC, { tip: 'Color' }); }
+    if (strokeC) {
+      take('style.color');
+      colorBtn(strokeC, { tip: 'Color' });
+    }
     const widthF = take('style.lineWidth');
-    if (widthF) numberBtn(widthF, WIDTH_PRESETS, { unit: 'px', fallback: DEFAULT_LINE_WIDTH, tip: 'Line width', preview: (w) => linePreview(w, 'solid', true) });
+    if (widthF)
+      numberBtn(widthF, WIDTH_PRESETS, {
+        unit: 'px',
+        fallback: DEFAULT_LINE_WIDTH,
+        tip: 'Line width',
+        preview: (w) => linePreview(w, 'solid', true),
+      });
     const styleF = take('style.lineStyle');
     if (styleF) lineStyleBtn(styleF);
 
@@ -886,7 +1057,10 @@ export function mountPropertiesBar(app, anchorEl) {
       colorBtn(fillC, { tip: 'Fill', fallback: () => values()['style.color'] });
     } else {
       const opF = byPath.get('style.fillOpacity');
-      if (opF && opF.kind === 'opacity') { take(opF.path); opacityBtn(opF); }
+      if (opF && opF.kind === 'opacity') {
+        take(opF.path);
+        opacityBtn(opF);
+      }
     }
 
     // Text. When the text is the drawing its face sits on the bar and the
@@ -896,7 +1070,10 @@ export function mountPropertiesBar(app, anchorEl) {
     if (schema.textIsContent) {
       take('text.value');
       const textC = ctlFor('text.color');
-      if (textC) { take('text.color'); colorBtn(textC, { tip: 'Text color', fallback: () => values()['style.color'] }); }
+      if (textC) {
+        take('text.color');
+        colorBtn(textC, { tip: 'Text color', fallback: () => values()['style.color'] });
+      }
       const sizeF = take('text.fontSize');
       if (sizeF) numberBtn(sizeF, FONT_SIZE_PRESETS, { fallback: 14, tip: 'Font size' });
       const famF = take('text.fontFamily');
@@ -906,7 +1083,9 @@ export function mountPropertiesBar(app, anchorEl) {
       const italF = take('text.italic');
       if (italF) toggleBtn(italF, '<i>I</i>', 'Italic');
       if (live.length === 1) {
-        const eb = button(chrome('text'), { title: 'Edit text', chord: 'Enter', sub: 'Double-click the text also opens it', side: 'top' }, () => editText(d0.id));
+        const eb = button(chrome('text'), { title: 'Edit text', chord: 'Enter', sub: 'Double-click the text also opens it', side: 'top' }, () =>
+          editText(d0.id),
+        );
         eb.dataset.path = 'text.value';
         eb.dataset.act = 'edit-text';
       }
@@ -916,7 +1095,10 @@ export function mountPropertiesBar(app, anchorEl) {
       const b = button(chrome('text'), () => ({ title: values()['text.value'] ? 'Edit label' : 'Add label', side: 'top' }), null);
       b.dataset.path = 'text.value';
       b.dataset.pop = 'text';
-      b.addEventListener('click', (e) => { e.stopPropagation(); togglePop(b, (p) => fieldRows(textFields, p)); });
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePop(b, (p) => fieldRows(textFields, p));
+      });
       // The name follows at once, not on the next hover.
       const paint = () => {
         b.classList.toggle('is-on', !!values()['text.value']);
@@ -933,20 +1115,24 @@ export function mountPropertiesBar(app, anchorEl) {
     const spaceF = take('space');
     if (spaceF) {
       // One name; the pressed state says pinned.
-      const pin = button(glyph('pin'), () => ({
-        title: 'Pin to the screen',
-        sub: values().space === 'viewport' ? 'Click to follow the bars again' : 'Stays put when the chart pans or zooms',
-        side: 'top',
-      }), () => {
-        const want = values().space === 'viewport' ? 'data' : 'viewport';
-        apply({ space: want });
-        // The controller converts nothing on a pane folded to its strip or
-        // hidden behind a maximized one, and the toggle reads the model back,
-        // so a click that changed nothing says why.
-        if (drawingsOf().some((d) => (d.space || 'data') !== want)) {
-          toast('info', `A drawing can be ${want === 'viewport' ? 'pinned' : 'unpinned'} only while its pane is on screen`);
-        }
-      });
+      const pin = button(
+        glyph('pin'),
+        () => ({
+          title: 'Pin to the screen',
+          sub: values().space === 'viewport' ? 'Click to follow the bars again' : 'Stays put when the chart pans or zooms',
+          side: 'top',
+        }),
+        () => {
+          const want = values().space === 'viewport' ? 'data' : 'viewport';
+          apply({ space: want });
+          // The controller converts nothing on a pane folded to its strip or
+          // hidden behind a maximized one, and the toggle reads the model back,
+          // so a click that changed nothing says why.
+          if (drawingsOf().some((d) => (d.space || 'data') !== want)) {
+            toast('info', `A drawing can be ${want === 'viewport' ? 'pinned' : 'unpinned'} only while its pane is on screen`);
+          }
+        },
+      );
       pin.dataset.path = 'space';
       const paint = () => {
         const on = values().space === 'viewport';
@@ -977,15 +1163,17 @@ export function mountPropertiesBar(app, anchorEl) {
           const d = primary();
           const tool = d && toolOf(d);
           const defaults = tool && tool.defaultStyle && tool.defaultStyle.levels ? tool.defaultStyle.levels : DEFAULT_FIB;
-          p.appendChild(buildLevelEditor({
-            levels: values()[levelsF.path] || cloneLevels(defaults),
-            defaults: cloneLevels(defaults),
-            showLabels: labelsF ? boolOf(labelsF.path) : undefined,
-            fallbackColor: values()['style.color'],
-            labelOf: levelLabeller(d ? d.tool : ''),
-            onChange: (levels) => apply({ [levelsF.path]: levels }),
-            onLabels: (on) => apply({ [labelsF.path]: on }),
-          }));
+          p.appendChild(
+            buildLevelEditor({
+              levels: values()[levelsF.path] || cloneLevels(defaults),
+              defaults: cloneLevels(defaults),
+              showLabels: labelsF ? boolOf(labelsF.path) : undefined,
+              fallbackColor: values()['style.color'],
+              labelOf: levelLabeller(d ? d.tool : ''),
+              onChange: (levels) => apply({ [levelsF.path]: levels }),
+              onLabels: (on) => apply({ [labelsF.path]: on }),
+            }),
+          );
           const labels = labelsF ? p.querySelector('.lved__head input') : null;
           if (labels) labels.dataset.path = labelsF.path;
         });
@@ -997,7 +1185,10 @@ export function mountPropertiesBar(app, anchorEl) {
     if (rest.length) {
       const b = button(chrome('settings'), 'More settings', null);
       b.dataset.pop = 'more';
-      b.addEventListener('click', (e) => { e.stopPropagation(); togglePop(b, (p) => fieldRows(rest, p)); });
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePop(b, (p) => fieldRows(rest, p));
+      });
     }
 
     vsep();
@@ -1046,7 +1237,13 @@ export function mountPropertiesBar(app, anchorEl) {
         const rows = [
           { act: 'front', icon: chrome('front'), label: 'Bring to front', run: (id) => app.draw.bringToFront(id) },
           { act: 'back', icon: chrome('back'), label: 'Send to back', run: (id) => app.draw.sendToBack(id) },
-          { act: 'above', icon: glyph('above'), label: 'In front of the series', on: !behind && !between, run: (id) => app.draw.bringAboveSeries(id) },
+          {
+            act: 'above',
+            icon: glyph('above'),
+            label: 'In front of the series',
+            on: !behind && !between,
+            run: (id) => app.draw.bringAboveSeries(id),
+          },
           { act: 'behind', icon: glyph('behind'), label: 'Behind the series', on: behind, run: (id) => app.draw.sendBehindSeries(id) },
         ];
         for (const r of rows) {
@@ -1058,18 +1255,28 @@ export function mountPropertiesBar(app, anchorEl) {
           it.innerHTML = r.icon + '<span>' + r.label + '</span>';
           // The controller reorders one drawing at a time (the list position
           // is part of the order), so a multi-selection is several entries.
-          it.addEventListener('click', () => { for (const id of ids.slice()) r.run(id); closePop(); });
+          it.addEventListener('click', () => {
+            for (const id of ids.slice()) r.run(id);
+            closePop();
+          });
           p.appendChild(it);
         }
       });
     });
 
-    const dup = button(chrome('duplicate'), { title: 'Duplicate', chord: `${MOD}+D`, side: 'top' }, () => { app.draw.duplicate(ids.slice()); });
+    const dup = button(chrome('duplicate'), { title: 'Duplicate', chord: `${MOD}+D`, side: 'top' }, () => {
+      app.draw.duplicate(ids.slice());
+    });
     dup.dataset.act = 'duplicate';
-    const del = button(chrome('trash'), { title: 'Delete', chord: 'Del', side: 'top' }, () => {
-      if (typeof app.draw.removeMany === 'function') app.draw.removeMany(ids.slice());
-      else for (const id of ids.slice()) app.draw.remove(id);
-    }, 'danger');
+    const del = button(
+      chrome('trash'),
+      { title: 'Delete', chord: 'Del', side: 'top' },
+      () => {
+        if (typeof app.draw.removeMany === 'function') app.draw.removeMany(ids.slice());
+        else for (const id of ids.slice()) app.draw.remove(id);
+      },
+      'danger',
+    );
     del.dataset.act = 'delete';
   }
 
@@ -1092,7 +1299,12 @@ export function mountPropertiesBar(app, anchorEl) {
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
     });
-    grip.addEventListener('dblclick', (e) => { e.stopPropagation(); pinned = null; savePos(); reposition(); });
+    grip.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      pinned = null;
+      savePos();
+      reposition();
+    });
   }
 
   // ── inline text ────────────────────────────────────────────────────────
@@ -1105,17 +1317,29 @@ export function mountPropertiesBar(app, anchorEl) {
     closePop();
     const tool = toolOf(d);
     editor = openTextEditor({
-      app, id, host, chartEl: chartEl(),
+      app,
+      id,
+      host,
+      chartEl: chartEl(),
       fallback: tool && tool.defaultText && tool.defaultText.value ? tool.defaultText.value : 'Text',
-      onDone: () => { editor = null; },
+      onDone: () => {
+        editor = null;
+      },
     });
     return editor;
   }
   function settleEditor(commit) {
-    if (editor && editor.isOpen()) { if (commit) editor.commit(); else editor.cancel(); }
+    if (editor && editor.isOpen()) {
+      if (commit) editor.commit();
+      else editor.cancel();
+    }
     editor = null;
   }
-  const dialogOpen = () => ['setmodal', 'chartset', 'cmpmodal', 'textmodal'].some((id) => { const n = el(id); return !!n && n.hidden === false; });
+  const dialogOpen = () =>
+    ['setmodal', 'chartset', 'cmpmodal', 'textmodal'].some((id) => {
+      const n = el(id);
+      return !!n && n.hidden === false;
+    });
 
   // Double-click on a text drawing opens the editor, and the chart must not
   // also read the double-click as "reset the view": this runs in the capture
@@ -1134,7 +1358,10 @@ export function mountPropertiesBar(app, anchorEl) {
   // while a tool is armed, so this cannot collide with "finish the shape".
   const onKey = (e) => {
     if (e.key === 'Escape') {
-      if (pop) { closePop(); return; }
+      if (pop) {
+        closePop();
+        return;
+      }
       // Nothing of the bar's own to close: Escape then closes the bar the
       // way it closes every floating control, by clearing the selection it
       // belongs to. A press something else already used (the rail marks its
@@ -1166,8 +1393,13 @@ export function mountPropertiesBar(app, anchorEl) {
     if (!editor || !editor.isOpen()) return;
     const box = editor.el;
     if (!(e.target === box || (box.contains && box.contains(e.target)))) return;
-    if (e.key === 'Escape') { e.preventDefault(); editor.cancel(); }
-    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); editor.commit(); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      editor.cancel();
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      editor.commit();
+    }
     e.stopImmediatePropagation();
   };
   const chartBox = chartEl();
@@ -1185,14 +1417,23 @@ export function mountPropertiesBar(app, anchorEl) {
    * select without the bar flickering.
    */
   function show(id) {
-    if (!app.draw) { hide(); return; }
+    if (!app.draw) {
+      hide();
+      return;
+    }
     const next = app.draw.selection ? app.draw.selection().slice() : [app.draw.selected()].filter(Boolean);
     if (id && !next.includes(id) && app.draw.get(id)) next.unshift(id);
     const same = !bar.hidden && next.length === ids.length && next.every((x, i) => x === ids[i]);
     ids = next;
     const live = drawingsOf();
-    if (!live.length) { hide(); return; }
-    if (same) { sync(); return; }
+    if (!live.length) {
+      hide();
+      return;
+    }
+    if (same) {
+      sync();
+      return;
+    }
     closePop();
     schema = withIntervalFields(commonSchema(live.map((d) => d.tool)));
     build(live);
@@ -1204,10 +1445,17 @@ export function mountPropertiesBar(app, anchorEl) {
   function sync() {
     if (bar.hidden) return;
     const live = drawingsOf();
-    if (!live.length) { hide(); return; }
+    if (!live.length) {
+      hide();
+      return;
+    }
     // The host made the selection read-only, or lifted that: the controls
     // on the bar are the wrong set, so it is built again rather than synced.
-    if (live.every(isReadOnly) !== shownReadOnly) { ids = []; show(); return; }
+    if (live.every(isReadOnly) !== shownReadOnly) {
+      ids = [];
+      show();
+      return;
+    }
     const shown = bar.textContent;
     for (const s of syncers) s();
     // A readout that changed (a width, a font size) changes the bar's own
@@ -1228,14 +1476,21 @@ export function mountPropertiesBar(app, anchorEl) {
     off = [];
     settleEditor(false);
     const chart = app.chart;
-    if (!chart || !app.draw) { hide(); return; }
+    if (!chart || !app.draw) {
+      hide();
+      return;
+    }
     off.push(chart.on('draw:select', () => show()));
     off.push(chart.on('draw:update', sync));
     // A new interval leaves a drawing picked from the objects panel selected
     // while it is still off the chart, and its note must name the new one.
     off.push(chart.on('data:context', sync));
     // A removal filters the selection without a select event of its own.
-    off.push(chart.on('draw:remove', () => { if (!bar.hidden) show(); }));
+    off.push(
+      chart.on('draw:remove', () => {
+        if (!bar.hidden) show();
+      }),
+    );
     off.push(chart.on('viewport', reposition));
     off.push(chart.on('resize', reposition));
     show();
@@ -1258,7 +1513,14 @@ export function mountPropertiesBar(app, anchorEl) {
   // are one call.
   const api = {
     el: bar,
-    attach, show, sync, reposition: sync, hide, destroy, editText, apply,
+    attach,
+    show,
+    sync,
+    reposition: sync,
+    hide,
+    destroy,
+    editText,
+    apply,
     selection: () => ids.slice(),
     schema: () => schema,
     popover: () => (pop ? pop.el : null),

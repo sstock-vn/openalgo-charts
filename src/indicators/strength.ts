@@ -43,8 +43,7 @@ import { zip } from './series';
  */
 function tsiSeries(values: readonly number[], shortLength: number, longLength: number): number[] {
   const pc = change(values);
-  const doubleSmooth = (v: readonly number[]): number[] =>
-    emaOfGapped(emaOfGapped(v, longLength), shortLength);
+  const doubleSmooth = (v: readonly number[]): number[] => emaOfGapped(emaOfGapped(v, longLength), shortLength);
   const smoothed = doubleSmooth(pc);
   const smoothedAbs = doubleSmooth(pc.map((v) => Math.abs(v)));
   // The smoothers return one value per input, here and in every study below.
@@ -124,12 +123,24 @@ export const PPO: IndicatorDescriptor = {
     { key: 'slowLength', type: 'number', label: 'Slow length', default: 26, min: 1, max: 500, step: 1 },
     { key: 'signalLength', type: 'number', label: 'Signal length', default: 9, min: 1, max: 500, step: 1 },
     {
-      key: 'oscType', type: 'select', label: 'Oscillator MA type', default: 'EMA',
-      options: [{ label: 'EMA', value: 'EMA' }, { label: 'SMA', value: 'SMA' }],
+      key: 'oscType',
+      type: 'select',
+      label: 'Oscillator MA type',
+      default: 'EMA',
+      options: [
+        { label: 'EMA', value: 'EMA' },
+        { label: 'SMA', value: 'SMA' },
+      ],
     },
     {
-      key: 'sigType', type: 'select', label: 'Signal MA type', default: 'EMA',
-      options: [{ label: 'EMA', value: 'EMA' }, { label: 'SMA', value: 'SMA' }],
+      key: 'sigType',
+      type: 'select',
+      label: 'Signal MA type',
+      default: 'EMA',
+      options: [
+        { label: 'EMA', value: 'EMA' },
+        { label: 'SMA', value: 'SMA' },
+      ],
     },
     { key: 'histUpColor', type: 'color', label: 'Histogram up', default: '#26a69a' },
     { key: 'histUpFadeColor', type: 'color', label: 'Histogram up (weakening)', default: '#b2dfdb' },
@@ -140,7 +151,10 @@ export const PPO: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'hist', type: 'column', title: 'Histogram', colorKey: 'histUpColor',
+      key: 'hist',
+      type: 'column',
+      title: 'Histogram',
+      colorKey: 'histUpColor',
       style: { base: 0 },
       // Four states, not one colour: the sign says which side of zero, and the
       // direction against the previous bar says whether that momentum is
@@ -237,7 +251,11 @@ export const TSI: IndicatorDescriptor = {
     { key: 'signal', type: 'line', title: 'Signal', colorKey: 'signalColor', style: { lineWidth: 1.5 } },
   ],
   calc: (bars, s) => {
-    const value = tsiSeries(bars.map((b) => b.close), int(s, 'short', 13), int(s, 'long', 25));
+    const value = tsiSeries(
+      bars.map((b) => b.close),
+      int(s, 'short', 13),
+      int(s, 'long', 25),
+    );
     return {
       tsi: nulls(value),
       signal: nulls(emaOfGapped(value, int(s, 'signal', 13))),
@@ -271,7 +289,11 @@ export const SMI_ERGODIC_INDICATOR: IndicatorDescriptor = {
     { key: 'sig', type: 'line', title: 'Signal', colorKey: 'signalColor', style: { lineWidth: 1.5 } },
   ],
   calc: (bars, s) => {
-    const erg = tsiSeries(bars.map((b) => b.close), int(s, 'shortlen', 5), int(s, 'longlen', 20));
+    const erg = tsiSeries(
+      bars.map((b) => b.close),
+      int(s, 'shortlen', 5),
+      int(s, 'longlen', 20),
+    );
     return { erg: nulls(erg), sig: nulls(emaOfGapped(erg, int(s, 'siglen', 5))) };
   },
 };
@@ -294,12 +316,19 @@ export const SMI_ERGODIC_OSCILLATOR: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'osc', type: 'histogram', title: 'SMI Ergodic Oscillator',
-      colorKey: 'color', style: { base: 0 },
+      key: 'osc',
+      type: 'histogram',
+      title: 'SMI Ergodic Oscillator',
+      colorKey: 'color',
+      style: { base: 0 },
     },
   ],
   calc: (bars, s) => {
-    const erg = tsiSeries(bars.map((b) => b.close), int(s, 'shortlen', 5), int(s, 'longlen', 20));
+    const erg = tsiSeries(
+      bars.map((b) => b.close),
+      int(s, 'shortlen', 5),
+      int(s, 'longlen', 20),
+    );
     const sig = emaOfGapped(erg, int(s, 'siglen', 5));
     return { osc: nulls(zip(erg, sig, (v, sg) => v - sg)) };
   },
@@ -348,12 +377,17 @@ export const SMI: IndicatorDescriptor = {
   calc: (bars, s) => {
     const lengthK = int(s, 'lengthK', 10);
     const lengthD = int(s, 'lengthD', 3);
-    const highestHigh = highest(bars.map((b) => b.high), lengthK);
-    const lowestLow = lowest(bars.map((b) => b.low), lengthK);
+    const highestHigh = highest(
+      bars.map((b) => b.high),
+      lengthK,
+    );
+    const lowestLow = lowest(
+      bars.map((b) => b.low),
+      lengthK,
+    );
     const span = zip(highestHigh, lowestLow, (h, ll) => h - ll);
     const relative = bars.map((b, i) => b.close - (highestHigh[i]! + lowestLow[i]!) / 2);
-    const emaEma = (v: readonly number[]): number[] =>
-      emaOfGapped(emaOfGapped(v, lengthD), lengthD);
+    const emaEma = (v: readonly number[]): number[] => emaOfGapped(emaOfGapped(v, lengthD), lengthD);
     const numerator = emaEma(relative);
     const denominator = emaEma(span);
     // A window with no range at all (a halted or synthetic flat series) divides

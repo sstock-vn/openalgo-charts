@@ -17,14 +17,20 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const T0 = 1_700_000_000;
 const bar = (time: number, close = 100): Bar => ({ time, open: 100, high: Math.max(101, close), low: 99, close, volume: 5 });
-const series = (start: number, count: number, close: number): Bar[] =>
-  Array.from({ length: count }, (_, i) => bar(start + i * 60, close + i));
+const series = (start: number, count: number, close: number): Bar[] => Array.from({ length: count }, (_, i) => bar(start + i * 60, close + i));
 const base: BarsRequest = { symbol: 'AAPL', exchange: 'US', interval: '1m', from: T0, to: T0 + 600 };
 const extended = { session: 'extended' as const };
-const settle = async (): Promise<void> => { for (let i = 0; i < 16; i++) await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 16; i++) await Promise.resolve();
+};
 const last = <T>(items: readonly T[]): T => items[items.length - 1];
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(fn => fn()); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+});
 
 function variantFeed(extra: Partial<DataFeed> = {}): DataFeed & { calls: BarsRequest[] } {
   const calls: BarsRequest[] = [];
@@ -32,7 +38,7 @@ function variantFeed(extra: Partial<DataFeed> = {}): DataFeed & { calls: BarsReq
     calls,
     // The extended series is a different series, with different prices, so a
     // cache or pool that mixes the two shows up in the closes, not just the count.
-    getBars: async req => {
+    getBars: async (req) => {
       calls.push({ ...req });
       return series(T0, 11, req.variant?.session === 'extended' ? 500 : 100);
     },
@@ -96,7 +102,12 @@ describe('data variants in the bar cache', () => {
 describe('data variants in shared history requests', () => {
   it('never lets two variants share one request in flight', async () => {
     const seen: unknown[] = [];
-    const pool = new HistoryRequestPool({ getBars: req => { seen.push(req.variant); return new Promise<Bar[]>(() => {}); } });
+    const pool = new HistoryRequestPool({
+      getBars: (req) => {
+        seen.push(req.variant);
+        return new Promise<Bar[]>(() => {});
+      },
+    });
     void pool.getBars({ ...base });
     void pool.getBars({ ...base, variant: extended });
     void pool.getBars({ ...base, variant: { session: 'extended' } });
@@ -113,10 +124,17 @@ describe('data variants in the loading controller', () => {
   }
 
   it('reports a variant the provider never declared as unsupported and asks it for nothing', async () => {
-    let subscribed = 0, cached = 0;
+    let subscribed = 0,
+      cached = 0;
     const feed = variantFeed({
-      getCachedBars: async () => { cached++; return undefined; },
-      subscribeBars: () => { subscribed++; return () => {}; },
+      getCachedBars: async () => {
+        cached++;
+        return undefined;
+      },
+      subscribeBars: () => {
+        subscribed++;
+        return () => {};
+      },
     });
     const controller = make(feed);
     await controller.load({ ...base, variant: extended });
@@ -147,8 +165,14 @@ describe('data variants in the loading controller', () => {
     const queries: unknown[] = [];
     const streams: BarsRequest[] = [];
     const feed = variantFeed({
-      dataVariants: query => { queries.push({ ...query, signal: undefined }); return Promise.resolve({ sessions: ['regular', 'extended'] }); },
-      subscribeBars: req => { streams.push(req); return () => {}; },
+      dataVariants: (query) => {
+        queries.push({ ...query, signal: undefined });
+        return Promise.resolve({ sessions: ['regular', 'extended'] });
+      },
+      subscribeBars: (req) => {
+        streams.push(req);
+        return () => {};
+      },
     });
     const controller = make(feed);
     await controller.load({ ...base });
@@ -168,11 +192,18 @@ describe('data variants in the loading controller', () => {
     let first = true;
     const feed = variantFeed({
       dataVariants: () => ({ sessions: ['extended'] }),
-      getBars: req => {
-        if (first) { first = false; return Promise.resolve(series(T0, 11, 100)); }
-        return new Promise<Bar[]>(resolve => { pending.push({ variant: req.variant, signal: req.signal, resolve }); });
+      getBars: (req) => {
+        if (first) {
+          first = false;
+          return Promise.resolve(series(T0, 11, 100));
+        }
+        return new Promise<Bar[]>((resolve) => {
+          pending.push({ variant: req.variant, signal: req.signal, resolve });
+        });
       },
-      subscribeBars: (): UnsubscribeFn => () => { released++; },
+      subscribeBars: (): UnsubscribeFn => () => {
+        released++;
+      },
     });
     const controller = make(feed);
     await controller.load({ ...base });
@@ -180,26 +211,31 @@ describe('data variants in the loading controller', () => {
     // A repair of the regular series is in flight when the session switches.
     void controller.refresh();
     await settle();
-    expect(pending.map(item => item.variant)).toEqual([undefined]);
+    expect(pending.map((item) => item.variant)).toEqual([undefined]);
     const switching = controller.load({ ...base, variant: extended });
     expect(pending[0].signal?.aborted).toBe(true);
     expect(released).toBe(1);
     expect(controller.bars()).toEqual([]);
     expect(controller.getState()).toMatchObject({ status: 'loading', bars: [] });
     await settle();
-    expect(pending.map(item => item.variant)).toEqual([undefined, extended]);
+    expect(pending.map((item) => item.variant)).toEqual([undefined, extended]);
     // The regular answer arriving late changes nothing.
     pending[0].resolve(series(T0, 11, 100));
     pending[1].resolve(series(T0, 3, 500));
     await switching;
     await settle();
-    expect(controller.bars().map(value => value.close)).toEqual([500, 501, 502]);
+    expect(controller.bars().map((value) => value.close)).toEqual([500, 501, 502]);
     expect(controller.getState().request?.variant).toEqual(extended);
   });
 
   it('drops a declaration answer that lands after a newer load', async () => {
     let answer!: (value: { sessions: ('regular' | 'extended')[] }) => void;
-    const feed = variantFeed({ dataVariants: () => new Promise(resolve => { answer = resolve; }) });
+    const feed = variantFeed({
+      dataVariants: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
     const controller = make(feed);
     const first = controller.load({ ...base, variant: extended });
     await controller.load({ ...base, symbol: 'MSFT' });
@@ -240,14 +276,20 @@ describe('data variants in the loading controller', () => {
     answer = 'both';
     await controller.load({ ...base, variant: extended });
     expect(controller.getState()).toMatchObject({ status: 'ready' });
-    expect(feed.calls.map(call => call.variant)).toEqual([extended]);
+    expect(feed.calls.map((call) => call.variant)).toEqual([extended]);
   });
 
   it('retries a declared variant whose history failed without asking about it again', async () => {
-    let queries = 0, fail = true;
-    const feed = variantFeed({ dataVariants: () => { queries++; return { sessions: ['regular', 'extended'] }; } });
+    let queries = 0,
+      fail = true;
+    const feed = variantFeed({
+      dataVariants: () => {
+        queries++;
+        return { sessions: ['regular', 'extended'] };
+      },
+    });
     const plain = feed.getBars;
-    feed.getBars = req => (fail ? Promise.reject(new Error('history down')) : plain(req));
+    feed.getBars = (req) => (fail ? Promise.reject(new Error('history down')) : plain(req));
     const controller = make(feed);
     await controller.load({ ...base, variant: extended });
     expect(controller.getState().status).toBe('error');
@@ -277,17 +319,24 @@ describe('data variants in the loading controller', () => {
     await controller.loadMore(T0 - 3600);
     const paged = feed.calls.length;
     expect(paged).toBeGreaterThan(1);
-    expect(feed.calls.slice(1).every(call => call.to !== undefined && call.to < T0)).toBe(true);
+    expect(feed.calls.slice(1).every((call) => call.to !== undefined && call.to < T0)).toBe(true);
     await controller.refresh();
-    expect(feed.calls.slice(paged).map(call => call.noCache)).toEqual([true]);
-    expect(feed.calls.every(call => !('variant' in call))).toBe(true);
+    expect(feed.calls.slice(paged).map((call) => call.noCache)).toEqual([true]);
+    expect(feed.calls.every((call) => !('variant' in call))).toBe(true);
   });
 });
 
 describe('data variants at the OpenAlgo adapter', () => {
   it('refuses a variant its history API cannot serve instead of relabelling the default series', async () => {
     let fetched = 0;
-    const feed = new OpenAlgoDataFeed({ baseUrl: 'http://x', apiKey: 'k', fetchImpl: (async () => { fetched++; throw new Error('no'); }) as unknown as typeof fetch });
+    const feed = new OpenAlgoDataFeed({
+      baseUrl: 'http://x',
+      apiKey: 'k',
+      fetchImpl: (async () => {
+        fetched++;
+        throw new Error('no');
+      }) as unknown as typeof fetch,
+    });
     await expect(feed.getBars({ ...base, variant: extended })).rejects.toMatchObject({ name: 'DataVariantUnsupportedError' });
     expect(fetched).toBe(0);
   });
@@ -296,7 +345,10 @@ describe('data variants at the OpenAlgo adapter', () => {
 describe('data variants at the synthetic feed', () => {
   it('serves its one series as the default and refuses any other variant', async () => {
     const ticks: (() => void)[] = [];
-    const feed = new FakeDataFeed(60, cb => { ticks.push(cb); return () => {}; });
+    const feed = new FakeDataFeed(60, (cb) => {
+      ticks.push(cb);
+      return () => {};
+    });
     expect((await feed.getBars({ ...base })).length).toBeGreaterThan(0);
     expect(await feed.getBars({ ...base, variant: {} })).toEqual(await feed.getBars({ ...base }));
     await expect(feed.getBars({ ...base, variant: extended })).rejects.toMatchObject({ name: 'DataVariantUnsupportedError' });
@@ -305,7 +357,9 @@ describe('data variants at the synthetic feed', () => {
     feed.subscribeBars({ ...base, variant: {} }, () => {});
     expect(ticks).toHaveLength(1);
     // Behind the bar cache too, the default series is never handed out under another label.
-    await expect(withBarCache(feed).getBars({ ...base, variant: { currency: 'EUR' } })).rejects.toMatchObject({ name: 'DataVariantUnsupportedError' });
+    await expect(withBarCache(feed).getBars({ ...base, variant: { currency: 'EUR' } })).rejects.toMatchObject({
+      name: 'DataVariantUnsupportedError',
+    });
   });
 });
 
@@ -317,8 +371,17 @@ describe('data variants survive instrument metadata', () => {
     chart.applySize(800, 600);
     chart.addSeries('candlestick');
     chart.setDataContext({ symbol: 'AAPL', exchange: 'US', interval: '1m', variant: extended });
-    new Instrument({ symbol: 'AAPL', exchange: 'US', timezone: 'America/New_York', priceTick: 0.01, pricePrecision: 2,
-      quantityStep: 1, intervals: ['1m'], calendar: { sessions: ['0930-1600:23456'] }, hasOpenInterest: false }).applyTo(chart, '1m');
+    new Instrument({
+      symbol: 'AAPL',
+      exchange: 'US',
+      timezone: 'America/New_York',
+      priceTick: 0.01,
+      pricePrecision: 2,
+      quantityStep: 1,
+      intervals: ['1m'],
+      calendar: { sessions: ['0930-1600:23456'] },
+      hasOpenInterest: false,
+    }).applyTo(chart, '1m');
     // The capability changed, so the chart really took a new context from the metadata.
     expect(chart.getDataContext()).toEqual({ symbol: 'AAPL', exchange: 'US', interval: '1m', hasOpenInterest: false, variant: extended });
   });

@@ -22,12 +22,20 @@ export class IndicatorBackground implements IPrimitive {
   private _host: PrimitiveHost | null = null;
   private _visible = true;
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
   /** The same layer the bands use: behind the series, so the candles stay crisp. */
-  public zOrder(): ZOrder { return 'bottom'; }
+  public zOrder(): ZOrder {
+    return 'bottom';
+  }
   /** Shading has no price of its own and must never widen the pane's range. */
-  public autoscaleInfo(): null { return null; }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
   public setColors(colors: readonly (string | null)[], bars: readonly Bar[]): void {
     this._colors = colors;
@@ -60,8 +68,7 @@ export class IndicatorBackground implements IPrimitive {
     // neighbouring runs share an edge exactly instead of overlapping by a pixel.
     // Clamped to the plot because nothing clips it: the axis strips, drawn in
     // absolute coordinates, share this canvas.
-    const edge = (i: number): number =>
-      Math.min(w, Math.max(0, Math.round(rc.timeScale.indexToX(off + i - 0.5) * d)));
+    const edge = (i: number): number => Math.min(w, Math.max(0, Math.round(rc.timeScale.indexToX(off + i - 0.5) * d)));
 
     ctx.save();
     for (let i = lo, start = lo; i <= hi; i++) {

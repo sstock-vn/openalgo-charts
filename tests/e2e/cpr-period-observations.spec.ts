@@ -13,31 +13,50 @@ declare global {
 
 test('CPR omits incomplete prior periods and redraws corrected observations', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 900, height: 600 });
-  await page.route('**/cpr-period-observations.html', route => route.fulfill({
-    contentType: 'text/html',
-    body: '<!doctype html><style>html,body{margin:0;background:#101010}#chart{width:900px;height:600px}</style><div id="chart"></div>',
-  }));
+  await page.route('**/cpr-period-observations.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><style>html,body{margin:0;background:#101010}#chart{width:900px;height:600px}</style><div id="chart"></div>',
+    }),
+  );
   await page.goto('/cpr-period-observations.html');
   const initial = await page.evaluate(async () => {
     const url = '/dist/openalgo-charts.all.mjs';
-    const lib = await import(url) as typeof Charts;
+    const lib = (await import(url)) as typeof Charts;
     const chart = lib.createChart(document.getElementById('chart')!, {
-      theme: lib.darkTheme, branding: false, animZoom: false, animAutoscale: false,
-      timeNavigator: false, pixelRatio: () => 1, timezone: 'UTC',
+      theme: lib.darkTheme,
+      branding: false,
+      animZoom: false,
+      animAutoscale: false,
+      timeNavigator: false,
+      pixelRatio: () => 1,
+      timezone: 'UTC',
     });
     // The end of 1 January first: CPR never hands on the first loaded period,
     // so the 2 January session is the first one it reads.
-    const bars = [{ time: Date.UTC(2024, 0, 1, 11) / 1000, open: 5, high: 7, low: 4, close: 5 }, ...Array.from({ length: 9 }, (_, i) => ({
-      time: Date.UTC(2024, 0, 2 + Math.floor(i / 3), 9 + i % 3) / 1000,
-      open: 5, high: i < 3 ? [100, NaN, 10][i] : 7, low: i < 3 ? i : 4, close: 5,
-    }))];
+    const bars = [
+      { time: Date.UTC(2024, 0, 1, 11) / 1000, open: 5, high: 7, low: 4, close: 5 },
+      ...Array.from({ length: 9 }, (_, i) => ({
+        time: Date.UTC(2024, 0, 2 + Math.floor(i / 3), 9 + (i % 3)) / 1000,
+        open: 5,
+        high: i < 3 ? [100, NaN, 10][i] : 7,
+        low: i < 3 ? i : 4,
+        close: 5,
+      })),
+    ];
     const source = chart.addSeries('line', { style: { color: '#888888' } });
     source.setData(bars);
     const study = chart.addIndicator('cpr', {
-      pivotMode: 'manual', showDaily: true, showWeekly: false, showMonthly: false,
-      displaysupport: false, displayresistance: false, displaycpr: false, dPivotColor: '#ff9900',
+      pivotMode: 'manual',
+      showDaily: true,
+      showWeekly: false,
+      showMonthly: false,
+      displaysupport: false,
+      displayresistance: false,
+      displaycpr: false,
+      dPivotColor: '#ff9900',
     });
     const plot = study.series('dPivot')!;
     plot.applyOptions({ lineWidth: 3, priceLineVisible: false, lastValueVisible: false });
@@ -45,7 +64,8 @@ test('CPR omits incomplete prior periods and redraws corrected observations', as
     plot.priceScale().setPriceRange({ min: 0, max: 40 });
     chart.setVisibleLogicalRange({ from: -1, to: 10 });
     const ink = (index: number, value: number) => {
-      const x = chart.timeScale.indexToX(index), y = plot.priceScale().priceToY(value);
+      const x = chart.timeScale.indexToX(index),
+        y = plot.priceScale().priceToY(value);
       const pixels = chart.panes()[study.paneIndex].base.ctx.getImageData(Math.round(x - 2), Math.round(y - 2), 5, 5).data;
       let count = 0;
       for (let i = 0; i < pixels.length; i += 4) {
@@ -54,7 +74,7 @@ test('CPR omits incomplete prior periods and redraws corrected observations', as
       return count;
     };
     const snapshot = async () => {
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       return { values: study.values().dPivot, falseLevel: ink(4.5, 5), corrected: ink(4.5, 35), recovered: ink(7.5, 16 / 3) };
     };
     window.__cprPeriod = { source, bars, snapshot };

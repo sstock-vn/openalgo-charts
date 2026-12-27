@@ -33,16 +33,29 @@ for (const scale of [1, 1.25]) {
       page.on('pageerror', (e) => errors.push(String(e)));
       await page.setViewportSize({ width: W + 40, height: 2 * H + 60 });
       // A blank page: the default fixture runs a chart of its own underneath.
-      await page.route('**/indicator-tick-parity.html', (route) => route.fulfill({
-        contentType: 'text/html',
-        body: '<!doctype html><style>html,body{margin:0;background:#0d0e12}</style>',
-      }));
+      await page.route('**/indicator-tick-parity.html', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: '<!doctype html><style>html,body{margin:0;background:#0d0e12}</style>',
+        }),
+      );
       await page.goto('/indicator-tick-parity.html');
 
       const report = await page.evaluate(
         async ({ w, h, studies }) => {
-          interface Bar { time: number; open: number; high: number; low: number; close: number; volume: number }
-          interface SeriesLike { setData(b: Bar[]): void; update(b: Bar): void; prependData(b: Bar[]): void }
+          interface Bar {
+            time: number;
+            open: number;
+            high: number;
+            low: number;
+            close: number;
+            volume: number;
+          }
+          interface SeriesLike {
+            setData(b: Bar[]): void;
+            update(b: Bar): void;
+            prependData(b: Bar[]): void;
+          }
           interface ChartLike {
             addSeries(t: string): SeriesLike;
             addIndicator(id: string): unknown;
@@ -70,8 +83,11 @@ for (const scale of [1, 1.25]) {
             const open = price;
             const close = 1000 + Math.sin(i / 17) * 18 + (rnd() - 0.5) * 6;
             all.push({
-              time: 1_735_689_600 + i * 300, open, close,
-              high: Math.max(open, close) + rnd() * 3, low: Math.min(open, close) - rnd() * 3,
+              time: 1_735_689_600 + i * 300,
+              open,
+              close,
+              high: Math.max(open, close) + rnd() * 3,
+              low: Math.min(open, close) - rnd() * 3,
               volume: Math.floor(1000 + rnd() * 9000),
             });
             price = close;
@@ -80,13 +96,18 @@ for (const scale of [1, 1.25]) {
           // Per-bar colours, one read from the bar after it, so a tick
           // recolours the forming bar and the one before it.
           const coloured = {
-            id: 'tick-parity-coloured', name: 'Tick parity', placement: 'pane', inputs: [],
+            id: 'tick-parity-coloured',
+            name: 'Tick parity',
+            placement: 'pane',
+            inputs: [],
             plots: [
               { key: 'diff', type: 'histogram', title: 'Diff', colorBy: ({ value }: { value: number }) => (value >= 0 ? '#26a69a' : '#ef5350') },
               {
-                key: 'lead', type: 'line', title: 'Lead',
+                key: 'lead',
+                type: 'line',
+                title: 'Lead',
                 colorBy: ({ index, values }: { index: number; values: Record<string, (number | null)[]> }) =>
-                  ((values.diff[index + 1] ?? 0) >= 0 ? '#1e88e5' : '#fb8c00'),
+                  (values.diff[index + 1] ?? 0) >= 0 ? '#1e88e5' : '#fb8c00',
               },
             ],
             calc: (bars: Bar[]) => ({ diff: bars.map((b) => b.close - b.open), lead: bars.map((b) => b.open) }),
@@ -107,11 +128,12 @@ for (const scale of [1, 1.25]) {
           };
           const charts = [make(next, 0), make(base, h + 20)];
 
-          const frame = (): Promise<void> =>
-            new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+          const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
           let last = all[all.length - 1];
-          const write = (bar: Bar): void => { for (const c of charts) c.series.update(bar); };
+          const write = (bar: Bar): void => {
+            for (const c of charts) c.series.update(bar);
+          };
           const tick = (close: number): void => {
             last = { ...last, close, high: Math.max(last.high, close), low: Math.min(last.low, close) };
             write(last);
@@ -126,9 +148,21 @@ for (const scale of [1, 1.25]) {
             ['forming bar down', () => tick(last.close - 11)],
             ['forming bar back to its open', () => tick(last.open)],
             ['appended bar', () => open()],
-            ['three writes before one frame', () => { tick(last.close + 3); open(); tick(last.close - 2); }],
+            [
+              'three writes before one frame',
+              () => {
+                tick(last.close + 3);
+                open();
+                tick(last.close - 2);
+              },
+            ],
             ['correction far back', () => write({ ...all[200], close: all[200].close + 40, high: all[200].high + 40 })],
-            ['page of history', () => { for (const c of charts) c.series.prependData(all.slice(0, 80)); }],
+            [
+              'page of history',
+              () => {
+                for (const c of charts) c.series.prependData(all.slice(0, 80));
+              },
+            ],
             ['tick after history', () => tick(last.close + 2)],
           ];
 
@@ -152,18 +186,26 @@ for (const scale of [1, 1.25]) {
           for (const [step, run] of steps) {
             run();
             await frame();
-            const a = planes(charts[0].host), b = planes(charts[1].host);
+            const a = planes(charts[0].host),
+              b = planes(charts[1].host);
             let differing = Math.abs(a.length - b.length);
             for (let c = 0; c < Math.min(a.length, b.length); c++) {
-              const x = a[c], y = b[c];
-              if (x.length !== y.length) { differing += Math.abs(x.length - y.length) / 4; continue; }
+              const x = a[c],
+                y = b[c];
+              if (x.length !== y.length) {
+                differing += Math.abs(x.length - y.length) / 4;
+                continue;
+              }
               for (let i = 0; i < x.length; i += 4) {
                 if (x[i] !== y[i] || x[i + 1] !== y[i + 1] || x[i + 2] !== y[i + 2] || x[i + 3] !== y[i + 3]) differing++;
               }
             }
             out.push({ step, planes: a.length, distinct: distinct(a), differing });
           }
-          for (const c of charts) { c.chart.destroy(); c.host.remove(); }
+          for (const c of charts) {
+            c.chart.destroy();
+            c.host.remove();
+          }
           return out;
         },
         { w: W, h: H, studies: STUDIES },

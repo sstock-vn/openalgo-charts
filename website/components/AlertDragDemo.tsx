@@ -128,6 +128,13 @@ el.dataset.alertDragReady = 'true';
 return { destroy() { delete el.dataset.alertDragReady; listeners.abort(); alerts.destroy(); chart.destroy(); } };`;
 
 export default function AlertDragDemo() {
-  return <div id="alert-drag-demo"><RunnableExample height={560} code={code}
-    caption="Synthetic candles and study readings. Drag the price level, either price-band boundary, or the study level in the lower pane. Price previews snap to a 0.25 tick. The saved-value readout changes once on release; Escape cancels. No live feed or external delivery is connected." /></div>;
+  return (
+    <div id="alert-drag-demo">
+      <RunnableExample
+        height={560}
+        code={code}
+        caption="Synthetic candles and study readings. Drag the price level, either price-band boundary, or the study level in the lower pane. Price previews snap to a 0.25 tick. The saved-value readout changes once on release; Escape cancels. No live feed or external delivery is connected."
+      />
+    </div>
+  );
 }

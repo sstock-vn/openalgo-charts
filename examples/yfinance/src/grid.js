@@ -7,9 +7,7 @@
 import '/dist/openalgo-charts.indicators.mjs';
 import { createChartGrid } from '/dist/openalgo-charts.widget.mjs';
 import { WorkspaceRepository, createIndexedDbWorkspaceStorage } from '/dist/openalgo-charts.workspace.mjs';
-import {
-  GRID_INTERVALS, GRID_PRESET_LABELS, gridFeeds, presetGlyph, takeGridHandoff, readGridFile, gridDocument,
-} from './grid-view.js';
+import { GRID_INTERVALS, GRID_PRESET_LABELS, gridFeeds, presetGlyph, takeGridHandoff, readGridFile, gridDocument } from './grid-view.js';
 import { THEME_KEY } from './ui.js';
 import { sessionCalendarFor } from './ticks.js';
 import { attachReferenceTimeframes, referenceTimeframePreferences } from './timeframes.js';
@@ -20,14 +18,30 @@ const FIRST_VISIT = ['AAPL', 'MSFT', 'RELIANCE.NS', '^NSEI'];
 
 /** Build the grid view in `doc` and return the grid. */
 export function initGridView(doc = document) {
-  const $ = id => doc.getElementById(id);
+  const $ = (id) => doc.getElementById(id);
   const view = doc.defaultView;
-  const storage = (() => { try { return view.localStorage; } catch { return null; } })();
-  const read = key => { try { return storage?.getItem(key) ?? null; } catch { return null; } };
-  const paintPage = name => {
+  const storage = (() => {
+    try {
+      return view.localStorage;
+    } catch {
+      return null;
+    }
+  })();
+  const read = (key) => {
+    try {
+      return storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const paintPage = (name) => {
     doc.documentElement.dataset.theme = name;
     doc.documentElement.style.colorScheme = name;
-    try { storage?.setItem(THEME_KEY, name); } catch { /* private mode */ }
+    try {
+      storage?.setItem(THEME_KEY, name);
+    } catch {
+      /* private mode */
+    }
   };
   const theme = read(THEME_KEY) === 'light' ? 'light' : 'dark';
   paintPage(theme);
@@ -36,20 +50,42 @@ export function initGridView(doc = document) {
   // answered, and a hand-off then replaces those charts. Their requests wait
   // until the hand-off is applied; by then the replaced charts have cancelled
   // them, so none reaches the source.
-  const handed = takeGridHandoff((() => { try { return view.sessionStorage; } catch { return null; } })());
+  const handed = takeGridHandoff(
+    (() => {
+      try {
+        return view.sessionStorage;
+      } catch {
+        return null;
+      }
+    })(),
+  );
   let release = () => {};
-  const ready = handed === null ? undefined : new Promise(resolve => { release = resolve; });
+  const ready =
+    handed === null
+      ? undefined
+      : new Promise((resolve) => {
+          release = resolve;
+        });
   const coarse = view.matchMedia?.('(pointer: coarse)').matches === true;
   const feeds = gridFeeds({ ready });
   const grid = createChartGrid($('grid'), {
     // Each chart loads the history period its layout saved.
-    document: doc, feed: feeds, symbol: 'AAPL', exchange: '', interval: '1d', intervals: GRID_INTERVALS,
+    document: doc,
+    feed: feeds,
+    symbol: 'AAPL',
+    exchange: '',
+    interval: '1d',
+    intervals: GRID_INTERVALS,
     timeframePreferences: referenceTimeframePreferences(),
-    theme, preset: '2x2', persist: PERSIST, links: { crosshair: true, viewport: true },
+    theme,
+    preset: '2x2',
+    persist: PERSIST,
+    links: { crosshair: true, viewport: true },
     // The grid's own bar: layouts up to sixteen charts, maximize, link groups,
     // one picture of every chart and the desk's saved layouts. The page's bar
     // keeps only the file. The bar under the charts acts on the active one.
-    toolbar: true, bottombar: true,
+    toolbar: true,
+    bottombar: true,
     // Each chart's venue hours, as on the main page: the bar under the charts
     // says whether the active chart's market is open, and sizes its ranges in sessions.
     sessionCalendar: ({ symbol }) => sessionCalendarFor(symbol),
@@ -71,13 +107,18 @@ export function initGridView(doc = document) {
   });
   const attached = new WeakSet();
   const attach = () => {
-    for (const { widget } of grid.cells()) if (!attached.has(widget.chart)) {
-      attachReferenceTimeframes(widget.chart, feeds.provider); attached.add(widget.chart);
-    }
+    for (const { widget } of grid.cells())
+      if (!attached.has(widget.chart)) {
+        attachReferenceTimeframes(widget.chart, feeds.provider);
+        attached.add(widget.chart);
+      }
   };
-  attach(); grid.on('layout', attach);
+  attach();
+  grid.on('layout', attach);
   view.addEventListener('pagehide', () => feeds.destroy(), { once: true });
-  const status = text => { $('grid-status-text').textContent = text; };
+  const status = (text) => {
+    $('grid-status-text').textContent = text;
+  };
   const glyph = $('grid-glyph');
   glyph.style.display = 'inline-block';
   glyph.style.verticalAlign = '-3px';
@@ -98,15 +139,25 @@ export function initGridView(doc = document) {
   /** Validate the whole file, then apply it all or not at all. */
   const openLayout = (text, from) => {
     let payload;
-    try { payload = readGridFile(text); }
-    catch (error) { status(`Could not open the layout from ${from}: ${error.message}`); return false; }
+    try {
+      payload = readGridFile(text);
+    } catch (error) {
+      status(`Could not open the layout from ${from}: ${error.message}`);
+      return false;
+    }
     const report = grid.applyWorkspace(payload);
-    status(report.applied ? `Opened the layout from ${from}: ${grid.cells().length} charts`
-      : `Could not open the layout from ${from}, nothing changed: ${report.reason}`);
+    status(
+      report.applied
+        ? `Opened the layout from ${from}: ${grid.cells().length} charts`
+        : `Could not open the layout from ${from}, nothing changed: ${report.reason}`,
+    );
     return report.applied;
   };
 
-  $('grid-import').addEventListener('click', () => { $('grid-file').value = ''; $('grid-file').click(); });
+  $('grid-import').addEventListener('click', () => {
+    $('grid-file').value = '';
+    $('grid-file').click();
+  });
   $('grid-file').addEventListener('change', async () => {
     const file = $('grid-file').files?.[0];
     if (file) openLayout(await file.text(), file.name);

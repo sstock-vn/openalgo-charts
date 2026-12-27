@@ -16,12 +16,8 @@ import { bucketKeys, keyOf, securityExpression } from '../src/indicators/securit
 import { Chart } from '../src/core/chart';
 import { CHART_STATE_VERSION } from '../src/model/chart-state';
 import { registerInterval, resolveInterval } from '../src/feed/intervals';
-import {
-  getIndicator, indicatorDefaults, registerIndicator, registeredIndicators, IndicatorInputError,
-} from '../src/model/indicator-registry';
-import type {
-  IndicatorCalcContext, IndicatorDescriptor, IndicatorSettings, IndicatorStore, IndicatorValues,
-} from '../src/model/indicator-registry';
+import { getIndicator, indicatorDefaults, registerIndicator, registeredIndicators, IndicatorInputError } from '../src/model/indicator-registry';
+import type { IndicatorCalcContext, IndicatorDescriptor, IndicatorSettings, IndicatorStore, IndicatorValues } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
 import { fakeDocument } from './helpers/fake-dom';
 import { registerTransformChartTypes, RenkoTransform } from '../src/transform/index';
@@ -111,8 +107,7 @@ function context(interval: string | undefined, bars: readonly Bar[], timezone = 
   };
 }
 
-const settingsFor = (d: IndicatorDescriptor, patch: IndicatorSettings = {}): IndicatorSettings =>
-  ({ ...indicatorDefaults(d), ...patch });
+const settingsFor = (d: IndicatorDescriptor, patch: IndicatorSettings = {}): IndicatorSettings => ({ ...indicatorDefaults(d), ...patch });
 
 /** The first place two results disagree, compared with Object.is, or null. */
 function firstDifference(a: IndicatorValues, b: IndicatorValues): string | null {
@@ -140,14 +135,24 @@ function splice(prev: IndicatorValues, tail: IndicatorValues, from: number, n: n
 }
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
+afterEach(() => {
+  while (cleanups.length > 0) cleanups.pop()!();
+});
 
 function makeChart(timezone?: string): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
     ...(timezone === undefined ? {} : { timezone }),
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   cleanups.push(() => chart.destroy());
@@ -158,11 +163,35 @@ function makeChart(timezone?: string): Chart {
 
 /** Studies where a higher timeframe changes the line. */
 const OPTED_IN = [
-  'sma', 'ema', 'wma', 'vwma', 'hma', 'dema', 'tema', 'alma', 'smma', 't3', 'lsma', 'kama', 'mcginley-dynamic',
-  'zlema', 'vidya',
-  'bollinger', 'keltner-channel', 'donchian', 'envelope',
-  'supertrend', 'parabolic-sar', 'atr',
-  'rsi', 'macd', 'stochastic', 'stochastic-rsi', 'williams-percent-r', 'cci', 'adx',
+  'sma',
+  'ema',
+  'wma',
+  'vwma',
+  'hma',
+  'dema',
+  'tema',
+  'alma',
+  'smma',
+  't3',
+  'lsma',
+  'kama',
+  'mcginley-dynamic',
+  'zlema',
+  'vidya',
+  'bollinger',
+  'keltner-channel',
+  'donchian',
+  'envelope',
+  'supertrend',
+  'parabolic-sar',
+  'atr',
+  'rsi',
+  'macd',
+  'stochastic',
+  'stochastic-rsi',
+  'williams-percent-r',
+  'cci',
+  'adx',
 ].sort();
 
 describe('which built-ins take a timeframe', () => {
@@ -195,7 +224,11 @@ describe('which built-ins take a timeframe', () => {
 
   it('refuses a descriptor that already has the key, or brings its own data', () => {
     const base: IndicatorDescriptor = {
-      id: 'tf-own', name: 'Own', placement: 'pane', inputs: [], plots: [{ key: 'v', type: 'line', title: 'V' }],
+      id: 'tf-own',
+      name: 'Own',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', type: 'line', title: 'V' }],
       calc: (bars) => ({ v: bars.map((b) => b.close) }),
     };
     expect(() => withTimeframe(withTimeframe(base))).toThrow(/timeframe/);
@@ -211,9 +244,19 @@ describe('an empty timeframe is the study as it was', () => {
     const result = { v: [1, 2, 3] };
     const tailResult = { v: [3] };
     const base: IndicatorDescriptor = {
-      id: 'tf-forward', name: 'Forward', placement: 'pane', inputs: [], plots: [{ key: 'v', type: 'line', title: 'V' }],
-      calc: (...args) => { calls.push(['calc', ...args]); return result; },
-      calcTail: (...args) => { calls.push(['tail', ...args]); return tailResult; },
+      id: 'tf-forward',
+      name: 'Forward',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', type: 'line', title: 'V' }],
+      calc: (...args) => {
+        calls.push(['calc', ...args]);
+        return result;
+      },
+      calcTail: (...args) => {
+        calls.push(['tail', ...args]);
+        return tailResult;
+      },
     };
     const d = withTimeframe(base);
     const bars = nseMinutes(1, 5).slice(0, 3);
@@ -224,7 +267,10 @@ describe('an empty timeframe is the study as it was', () => {
       const settings: IndicatorSettings = timeframe === undefined ? {} : { timeframe };
       expect(d.calc(bars, settings, store, ctx)).toBe(result);
       expect(d.calcTail!(bars, settings, 2, result, store, ctx)).toBe(tailResult);
-      expect(calls).toEqual([['calc', bars, settings, store, ctx], ['tail', bars, settings, 2, result, store, ctx]]);
+      expect(calls).toEqual([
+        ['calc', bars, settings, store, ctx],
+        ['tail', bars, settings, 2, result, store, ctx],
+      ]);
       expect(calls[0][1]).toBe(bars);
       expect(calls[0][2]).toBe(settings);
       expect(calls[0][3]).toBe(store);
@@ -257,9 +303,17 @@ describe('an empty timeframe is the study as it was', () => {
       const d = getIndicator(id);
       const counts = { tails: 0, fulls: 0 };
       const probe: IndicatorDescriptor = {
-        ...d, id: `tf-probe-${id}`,
-        calc: (...args) => { counts.fulls++; return d.calc(...args); },
-        calcTail: (...args) => { const out = d.calcTail!(...args); if (out !== null) counts.tails++; return out; },
+        ...d,
+        id: `tf-probe-${id}`,
+        calc: (...args) => {
+          counts.fulls++;
+          return d.calc(...args);
+        },
+        calcTail: (...args) => {
+          const out = d.calcTail!(...args);
+          if (out !== null) counts.tails++;
+          return out;
+        },
       };
       registerIndicator(probe);
       return { d, counts, api: chart.addIndicator(probe.id) };
@@ -267,7 +321,8 @@ describe('an empty timeframe is the study as it was', () => {
     for (let e = 0; e < 60; e++) {
       const last = data[data.length - 1];
       const bar = e % 5 === 4 ? step(rnd, last.time + 60, last) : { ...step(rnd, last.time, last), open: last.open };
-      if (bar.time === last.time) data[data.length - 1] = bar; else data.push(bar);
+      if (bar.time === last.time) data[data.length - 1] = bar;
+      else data.push(bar);
       series.update(bar);
       for (const p of probes) {
         expect(firstDifference(p.api.values(), p.d.calc(data, settingsFor(p.d), {})), `${p.d.id} event ${e}`).toBeNull();
@@ -285,7 +340,11 @@ describe('an empty timeframe is the study as it was', () => {
 describe('a timeframe folds the chart bars and reads each completed bucket', () => {
   it('is the study on bars folded by hand, one bucket late', () => {
     const bars = nseMinutes(3, 21);
-    for (const [tf, size] of [['15m', 900], ['1h', 3600], ['30m', 1800]] as const) {
+    for (const [tf, size] of [
+      ['15m', 900],
+      ['1h', 3600],
+      ['30m', 1800],
+    ] as const) {
       const { folded, bucket } = handFold(bars, size);
       for (const id of ['ema', 'rsi', 'supertrend', 'macd', 'bollinger', 'atr', 'adx', 'stochastic', 'donchian']) {
         const d = getIndicator(id);
@@ -313,21 +372,20 @@ describe('a timeframe folds the chart bars and reads each completed bucket', () 
         changes.push(`${ist.getUTCHours()}:${String(ist.getUTCMinutes()).padStart(2, '0')}`);
       }
     }
-    expect(changes).toEqual([
-      '10:15', '11:15', '12:15', '13:15', '14:15', '15:15',
-      '9:15', '10:15', '11:15', '12:15', '13:15', '14:15', '15:15',
-    ]);
+    expect(changes).toEqual(['10:15', '11:15', '12:15', '13:15', '14:15', '15:15', '9:15', '10:15', '11:15', '12:15', '13:15', '14:15', '15:15']);
   });
 
   it('reads the open from most of the loaded days, whatever the first bar of one day is', () => {
     // An illiquid day that trades first at 09:17, and a history that starts
     // mid-session: neither moves the anchor off 09:15.
-    const bars = nseMinutes(4, 9).filter((_, i) => !(i >= 375 && i < 377)).slice(100);
+    const bars = nseMinutes(4, 9)
+      .filter((_, i) => !(i >= 375 && i < 377))
+      .slice(100);
     const d = getIndicator('sma');
     const got = d.calc(bars, settingsFor(d, { timeframe: '1h', length: 1 }), {}, context('1m', bars)).ma;
     const at = (hhmm: string, day: number): number => {
       const [h, m] = hhmm.split(':').map(Number);
-      return bars.findIndex((b) => b.time === opens(4)[day] + ((h * 60 + m) - 555) * 60);
+      return bars.findIndex((b) => b.time === opens(4)[day] + (h * 60 + m - 555) * 60);
     };
     for (const day of [1, 2, 3]) {
       expect(got[at('10:15', day)], `day ${day}`).not.toBe(got[at('10:14', day)]);
@@ -393,7 +451,11 @@ describe('a timeframe folds the chart bars and reads each completed bucket', () 
 
 // ── live ──────────────────────────────────────────────────────────────────────
 
-interface Run { events: number; tails: number; failure: string | null }
+interface Run {
+  events: number;
+  tails: number;
+  failure: string | null;
+}
 
 /** Ticks and appended bars, the way the runtime drives a study: tail from the last bar, else a full calc. */
 function drive(d: IndicatorDescriptor, settings: IndicatorSettings, seed: number, events: number, initial: number): Run {
@@ -427,7 +489,11 @@ describe('live ticks on a timeframe', () => {
       const d = getIndicator(id);
       let events = 0;
       let tails = 0;
-      for (const [tf, initial] of [['15m', 200], ['1h', 370], ['1d', 800]] as const) {
+      for (const [tf, initial] of [
+        ['15m', 200],
+        ['1h', 370],
+        ['1d', 800],
+      ] as const) {
         const run = drive(d, settingsFor(d, { timeframe: tf }), 90 + initial, 120, initial);
         expect(run.failure, `${id} ${tf}`).toBeNull();
         events += run.events;
@@ -440,7 +506,10 @@ describe('live ticks on a timeframe', () => {
   it('recomputes in full on every tick for settings that read ahead of the bar', () => {
     // A negative displacement puts a later bucket's value on an earlier bar,
     // so the forming bucket changes what is already shown: no carry is exact.
-    for (const [id, patch] of [['donchian', { length: 3, offset: -2 }], ['vwma', { length: 3, offset: -1 }]] as const) {
+    for (const [id, patch] of [
+      ['donchian', { length: 3, offset: -2 }],
+      ['vwma', { length: 3, offset: -1 }],
+    ] as const) {
       const d = getIndicator(id);
       const run = drive(d, settingsFor(d, { timeframe: '15m', ...patch }), 5, 80, 200);
       expect(run.failure, id).toBeNull();
@@ -463,7 +532,8 @@ describe('live ticks on a timeframe', () => {
     for (let e = 0; e < 90; e++) {
       const last = data[data.length - 1];
       const bar = e % 6 === 5 ? all[next++] : { ...step(rnd, last.time, data[data.length - 2]), open: last.open };
-      if (bar.time === last.time) data[data.length - 1] = bar; else data.push(bar);
+      if (bar.time === last.time) data[data.length - 1] = bar;
+      else data.push(bar);
       series.update(bar);
       for (const api of [ema, st]) {
         const d = getIndicator(api.indicatorId);
@@ -487,7 +557,10 @@ describe('what a timeframe refuses', () => {
     cleanups.push(registerInterval({ code: 'T100', bucketing: { mode: 'ticks', count: 100 } }));
     cleanups.push(registerInterval({ code: 'V5K', bucketing: { mode: 'volume', perBar: 5000 } }));
     const d = getIndicator('ema');
-    const run = (timeframe: unknown, interval = '1m') => () => d.calc(bars, settingsFor(d, { timeframe }), {}, context(interval, bars));
+    const run =
+      (timeframe: unknown, interval = '1m') =>
+      () =>
+        d.calc(bars, settingsFor(d, { timeframe }), {}, context(interval, bars));
     expect(run('T100')).toThrow(IndicatorInputError);
     expect(run('T100')).toThrow(/trade flow/);
     expect(run('V5K')).toThrow(/trade flow/);
@@ -510,11 +583,34 @@ describe('what a timeframe refuses', () => {
     const d = getIndicator('rsi');
     const run = (timeframe: string, interval: string): IndicatorValues =>
       d.calc(bars, settingsFor(d, { timeframe, length: 2 }), {}, context(interval, bars));
-    for (const [tf, chart] of [['5m', '3m'], ['15m', '10m'], ['5m', '2m'], ['45m', '30m'], ['W', '2D'], ['M', 'W'], ['Q', '2M']]) {
-      expect(run(tf, chart).rsi.every((v) => v === null), `${tf} on ${chart}`).toBe(true);
+    for (const [tf, chart] of [
+      ['5m', '3m'],
+      ['15m', '10m'],
+      ['5m', '2m'],
+      ['45m', '30m'],
+      ['W', '2D'],
+      ['M', 'W'],
+      ['Q', '2M'],
+    ]) {
+      expect(
+        run(tf, chart).rsi.every((v) => v === null),
+        `${tf} on ${chart}`,
+      ).toBe(true);
     }
-    for (const [tf, chart] of [['5m', '1m'], ['15m', '5m'], ['1h', '5m'], ['15m', '3m'], ['D', '5m'], ['D', '3m'],
-      ['W', '5m'], ['W', 'D'], ['M', 'D'], ['M', '5m'], ['Q', 'M'], ['2M', 'M']]) {
+    for (const [tf, chart] of [
+      ['5m', '1m'],
+      ['15m', '5m'],
+      ['1h', '5m'],
+      ['15m', '3m'],
+      ['D', '5m'],
+      ['D', '3m'],
+      ['W', '5m'],
+      ['W', 'D'],
+      ['M', 'D'],
+      ['M', '5m'],
+      ['Q', 'M'],
+      ['2M', 'M'],
+    ]) {
       expect(() => run(tf, chart), `${tf} on ${chart}`).not.toThrow();
     }
     // A fold that completes buckets inside these bars still computes.
@@ -528,8 +624,7 @@ describe('what a timeframe refuses', () => {
     const refused = chart.addIndicator('ema', { timeframe: '5m' });
     expect(refused.values().ma.every((v) => v === null)).toBe(true);
     expect(refused.dataStatus()?.state).toBe('error');
-    expect(String((refused.dataStatus() as { error: unknown }).error))
-      .toMatch(/"5m" is not a whole multiple of the chart's "3m" bars/);
+    expect(String((refused.dataStatus() as { error: unknown }).error)).toMatch(/"5m" is not a whole multiple of the chart's "3m" bars/);
     const ema = chart.addIndicator('ema', { timeframe: '15m' });
     expect(ema.values().ma.some((v) => v !== null)).toBe(true);
     ema.setSettings({ timeframe: '5m' });
@@ -669,9 +764,15 @@ describe('a timeframe on a transformed chart', () => {
   it('marks only the chart bars of a transformed series as transformed in the calc context', () => {
     const seen: (boolean | undefined)[] = [];
     registerIndicator({
-      id: 'transformed-probe', name: 'Transformed probe', placement: 'onchart', inputs: [],
+      id: 'transformed-probe',
+      name: 'Transformed probe',
+      placement: 'onchart',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
-      calc: (b, _s, _store, ctx) => { seen.push(ctx?.transformed); return { v: b.map((bar) => bar.close) }; },
+      calc: (b, _s, _store, ctx) => {
+        seen.push(ctx?.transformed);
+        return { v: b.map((bar) => bar.close) };
+      },
     });
     const plain = makeChart();
     plain.addSeries('candlestick').setData(bars);
@@ -690,19 +791,81 @@ describe('a timeframe on a transformed chart', () => {
 
 /** What 2.5.10 wrote for these studies: no timeframe key anywhere. */
 const SAVED_2510 = [
-  { indicatorId: 'ema', instanceId: 'ema-1', paneIndex: 0, visible: true, settings: {
-    length: 9, source: 'close', color: '#f5a623', 'ma:opacity': 100, 'ma:width': 1.5, 'ma:lineStyle': 'solid', 'ma:type': 'line' } },
-  { indicatorId: 'rsi', instanceId: 'rsi-2', paneIndex: 1, visible: true, settings: {
-    length: 14, source: 'close', color: '#e0b020', overbought: 70, oversold: 30, bandColor: '#7e57c2',
-    'rsi:opacity': 100, 'rsi:width': 1.5, 'rsi:lineStyle': 'solid', 'rsi:type': 'line' } },
-  { indicatorId: 'supertrend', instanceId: 'supertrend-3', paneIndex: 0, visible: true, settings: {
-    period: 7, multiplier: 3, upColor: '#26a69a', downColor: '#ef5350',
-    'up:opacity': 100, 'up:width': 2, 'up:lineStyle': 'solid', 'up:type': 'line',
-    'down:opacity': 100, 'down:width': 2, 'down:lineStyle': 'solid', 'down:type': 'line' } },
-  { indicatorId: 'vwap', instanceId: 'vwap-4', paneIndex: 0, visible: true, settings: {
-    anchor: 'session', source: 'hlc3', offset: 0, calcMode: 'stdev', showBand1: true, bandMult1: 1, showBand2: false,
-    bandMult2: 2, showBand3: false, bandMult3: 3, color: '#2962ff', band1Color: '#4caf50', band2Color: '#808000',
-    band3Color: '#00bcd4' } },
+  {
+    indicatorId: 'ema',
+    instanceId: 'ema-1',
+    paneIndex: 0,
+    visible: true,
+    settings: {
+      length: 9,
+      source: 'close',
+      color: '#f5a623',
+      'ma:opacity': 100,
+      'ma:width': 1.5,
+      'ma:lineStyle': 'solid',
+      'ma:type': 'line',
+    },
+  },
+  {
+    indicatorId: 'rsi',
+    instanceId: 'rsi-2',
+    paneIndex: 1,
+    visible: true,
+    settings: {
+      length: 14,
+      source: 'close',
+      color: '#e0b020',
+      overbought: 70,
+      oversold: 30,
+      bandColor: '#7e57c2',
+      'rsi:opacity': 100,
+      'rsi:width': 1.5,
+      'rsi:lineStyle': 'solid',
+      'rsi:type': 'line',
+    },
+  },
+  {
+    indicatorId: 'supertrend',
+    instanceId: 'supertrend-3',
+    paneIndex: 0,
+    visible: true,
+    settings: {
+      period: 7,
+      multiplier: 3,
+      upColor: '#26a69a',
+      downColor: '#ef5350',
+      'up:opacity': 100,
+      'up:width': 2,
+      'up:lineStyle': 'solid',
+      'up:type': 'line',
+      'down:opacity': 100,
+      'down:width': 2,
+      'down:lineStyle': 'solid',
+      'down:type': 'line',
+    },
+  },
+  {
+    indicatorId: 'vwap',
+    instanceId: 'vwap-4',
+    paneIndex: 0,
+    visible: true,
+    settings: {
+      anchor: 'session',
+      source: 'hlc3',
+      offset: 0,
+      calcMode: 'stdev',
+      showBand1: true,
+      bandMult1: 1,
+      showBand2: false,
+      bandMult2: 2,
+      showBand3: false,
+      bandMult3: 3,
+      color: '#2962ff',
+      band1Color: '#4caf50',
+      band2Color: '#808000',
+      band3Color: '#00bcd4',
+    },
+  },
 ];
 
 // ── what a fold costs ─────────────────────────────────────────────────────────
@@ -713,8 +876,7 @@ describe('the fold reads the zone once per day, not once per bar', () => {
   // took a quarter of a second.
   it('cuts every bar exactly as keyOf does, across offset changes and odd offsets', () => {
     const rnd = prng(99);
-    const zones = ['Asia/Kolkata', 'America/New_York', 'Europe/London', 'Australia/Lord_Howe', 'Pacific/Chatham',
-      'America/Sao_Paulo', 'Etc/UTC'];
+    const zones = ['Asia/Kolkata', 'America/New_York', 'Europe/London', 'Australia/Lord_Howe', 'Pacific/Chatham', 'America/Sao_Paulo', 'Etc/UTC'];
     cleanups.push(registerInterval({ code: 'tf-month', bucketing: { mode: 'calendar', unit: 'month' } }));
     cleanups.push(registerInterval({ code: 'tf-ny-quarter', bucketing: { mode: 'calendar', unit: 'quarter', timezone: 'America/New_York' } }));
     const codes = ['1m', '15m', '1h', '4h', '75m', '1d', '2d', '1w', '2w', 'tf-month', 'tf-ny-quarter'];
@@ -745,7 +907,9 @@ describe('the fold reads the zone once per day, not once per bar', () => {
       calls.n++;
       return original.call(this, date);
     };
-    cleanups.push(() => { Intl.DateTimeFormat.prototype.formatToParts = original; });
+    cleanups.push(() => {
+      Intl.DateTimeFormat.prototype.formatToParts = original;
+    });
     const d = getIndicator('ema');
     d.calc(bars, settingsFor(d, { timeframe: '1h' }), {}, context('1m', bars));
     securityExpression(bars, '15m', (requested) => ({ c: requested.map((b) => b.close) }), { timezone: 'Asia/Kolkata', session: '0915-1530' });

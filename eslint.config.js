@@ -30,17 +30,14 @@ const LAZY_TIERS = ['indicators', 'draw', 'transform', 'profile', 'trade', 'webg
  * Base-tier directories. Everything here lands in `openalgo-charts.mjs`, so an
  * import from one of these into a lazy tier is a size regression by definition.
  */
-const BASE_DIRS = [
-  'core', 'render', 'scale', 'model', 'primitives',
-  'input', 'feed', 'replay', 'compare', 'link', 'helpers', 'alerts',
-];
+const BASE_DIRS = ['core', 'render', 'scale', 'model', 'primitives', 'input', 'feed', 'replay', 'compare', 'link', 'helpers', 'alerts'];
 
 /**
  * File length. A source file past `maxLines` is usually doing more than one
  * job: chart.ts reached 6,729 lines before 2.5.7 split it by responsibility.
  * The files in `caps` were already over the limit when it arrived, so each is
- * held to its size on the day it was listed. A cap may be lowered, never
- * raised, and tests/line-caps.test.ts makes a file that drops under the limit
+ * held to its size on the day it was listed. The list was measured again, once,
+ * when `bun fmt` first formatted the tree. A cap may be lowered, never raised, and tests/line-caps.test.ts makes a file that drops under the limit
  * leave the list.
  */
 const LINES = JSON.parse(readFileSync(new URL('./scripts/line-caps.json', import.meta.url), 'utf8'));
@@ -57,6 +54,10 @@ export default tseslint.config(
 
   js.configs.recommended,
   ...tseslint.configs.recommended,
+
+  // `bun fmt` breaks a long `(x as T)[key]` before the bracket, which this rule
+  // reads as a missing semicolon. The formatter writes every semicolon.
+  { rules: { 'no-unexpected-multiline': 'off' } },
 
   {
     files: ['**/*.ts'],
@@ -129,7 +130,8 @@ export default tseslint.config(
             })),
             {
               group: ['**/core/**', '../core/*', '../../core/*', '../index', '../index.ts', '../all', '../all.ts'],
-              message: "Import Chart, createChart and the option types from '@sstock/charts': a relative path inlines a second Chart class into the widget bundle.",
+              message:
+                "Import Chart, createChart and the option types from '@sstock/charts': a relative path inlines a second Chart class into the widget bundle.",
             },
           ],
         },

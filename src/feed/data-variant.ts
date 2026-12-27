@@ -73,11 +73,12 @@ const CHOICES: Partial<Record<DataVariantDimension, readonly string[]>> = { sess
 export function normalizeDataVariant(input: unknown): Readonly<DataVariant> | undefined {
   if (input == null) return undefined;
   const source = input as Record<string, unknown>;
-  if (typeof input !== 'object' || Array.isArray(input)
-    || Object.keys(source).some(key => !DIMENSIONS.includes(key as DataVariantDimension))) throw new TypeError('Invalid data variant');
+  if (typeof input !== 'object' || Array.isArray(input) || Object.keys(source).some((key) => !DIMENSIONS.includes(key as DataVariantDimension)))
+    throw new TypeError('Invalid data variant');
   const out: Record<string, unknown> = {};
   for (const key of DIMENSIONS) {
-    const value = source[key], choices = CHOICES[key];
+    const value = source[key],
+      choices = CHOICES[key];
     if (value === undefined) continue;
     if (choices ? !choices.includes(value as string) : typeof value !== 'string' || !value.trim() || value.length > 32) {
       throw new TypeError(`Invalid data ${key}: ${String(value)}`);
@@ -94,7 +95,7 @@ export function normalizeDataVariant(input: unknown): Readonly<DataVariant> | un
  */
 export function dataVariantKey(variant?: DataVariant): string {
   const v = normalizeDataVariant(variant);
-  return v ? JSON.stringify(DIMENSIONS.map(key => v[key] ?? null)) : '';
+  return v ? JSON.stringify(DIMENSIONS.map((key) => v[key] ?? null)) : '';
 }
 
 /**
@@ -107,8 +108,8 @@ export function dataVariantKey(variant?: DataVariant): string {
 export function unsupportedDataVariant(capabilities: DataVariantCapabilities | undefined, variant?: DataVariant): DataVariantDimension | null {
   const v = normalizeDataVariant(variant);
   const listed = (key: DataVariantDimension): readonly string[] | undefined =>
-    capabilities?.[key === 'currency' ? 'currencies' : `${key}s` as keyof DataVariantCapabilities];
-  return DIMENSIONS.find(key => v?.[key] !== undefined && !listed(key)?.includes(v[key]!)) ?? null;
+    capabilities?.[key === 'currency' ? 'currencies' : (`${key}s` as keyof DataVariantCapabilities)];
+  return DIMENSIONS.find((key) => v?.[key] !== undefined && !listed(key)?.includes(v[key]!)) ?? null;
 }
 
 /** The error a provider or the loading controller raises for an undeclared variant. */
@@ -165,7 +166,10 @@ export interface DataContextTarget {
 export function publishDataContext(chart: DataContextTarget, context: ChartDataContext | undefined): void {
   const variant = normalizeDataVariant(context?.variant);
   const next = context && { ...context };
-  if (next) { delete next.variant; if (variant) next.variant = variant; }
+  if (next) {
+    delete next.variant;
+    if (variant) next.variant = variant;
+  }
   chart.setDataContext(next);
   if (next && dataVariantKey(chart.getDataContext()?.variant) !== dataVariantKey(variant)) {
     chart.setDataContext({ ...next, interval: next.interval === undefined ? '' : undefined, [PASSING]: true } as ChartDataContext);

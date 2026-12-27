@@ -1,8 +1,5 @@
 /** Bound a request to every supplied lifetime, even when its provider ignores cancellation. */
-export function runAbortable<T>(
-  work: (signal: AbortSignal) => Promise<T> | T,
-  signals: readonly (AbortSignal | undefined)[],
-): Promise<T> {
+export function runAbortable<T>(work: (signal: AbortSignal) => Promise<T> | T, signals: readonly (AbortSignal | undefined)[]): Promise<T> {
   const sources = [...new Set(signals.filter((signal): signal is AbortSignal => signal !== undefined))];
   const controller = sources.length === 1 ? null : new AbortController();
   const signal = controller?.signal ?? sources[0]!; // no controller means exactly one source
@@ -27,8 +24,11 @@ export function runAbortable<T>(
         controller?.abort(source.reason);
       });
     };
-    const aborted = sources.find(source => source.aborted);
-    if (aborted) { abort(aborted); return; }
+    const aborted = sources.find((source) => source.aborted);
+    if (aborted) {
+      abort(aborted);
+      return;
+    }
     for (const source of sources) {
       const listener = (): void => abort(source);
       listeners.set(source, listener);
@@ -38,8 +38,8 @@ export function runAbortable<T>(
       // Both handlers remain attached if work aborts synchronously, so a late
       // provider failure is consumed after the caller has stopped waiting.
       void Promise.resolve(work(signal)).then(
-        value => finish(() => resolve(value)),
-        error => finish(() => reject(error)),
+        (value) => finish(() => resolve(value)),
+        (error) => finish(() => reject(error)),
       );
     } catch (error) {
       finish(() => reject(error));

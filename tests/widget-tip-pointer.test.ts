@@ -28,9 +28,13 @@ function specificity(selector: string): [number, number, number] {
   let s = selector;
   const out: [number, number, number] = [0, 0, 0];
   for (const m of s.matchAll(/:not\(([^)]*)\)/g)) {
-    const best = m[1]!.split(',').map((x) => specificity(x.trim()))
+    const best = m[1]!
+      .split(',')
+      .map((x) => specificity(x.trim()))
       .sort((p, q) => q[0] - p[0] || q[1] - p[1] || q[2] - p[2])[0]!;
-    out[0] += best[0]; out[1] += best[1]; out[2] += best[2];
+    out[0] += best[0];
+    out[1] += best[1];
+    out[2] += best[2];
   }
   s = s.replace(/:not\([^)]*\)/g, ' ');
   out[0] += (s.match(/#[\w-]+/g) ?? []).length;
@@ -46,11 +50,19 @@ function tipPointerEvents(css: string): string | null {
   for (const m of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const pe = /pointer-events:\s*([a-z]+)\s*(!important)?/.exec(m[2]!);
     if (pe === null) continue;
-    for (const selector of m[1]!.split(/,(?![^(]*\))/).map((x) => x.trim()).filter(reachesTip)) {
+    for (const selector of m[1]!
+      .split(/,(?![^(]*\))/)
+      .map((x) => x.trim())
+      .filter(reachesTip)) {
       const cand = { value: pe[1]!, important: pe[2] !== undefined, spec: specificity(selector) };
       // Positive when the candidate outranks the standing winner; a tie goes to the later rule.
-      const rank = best === null ? 1 : (Number(cand.important) - Number(best.important))
-        || cand.spec[0] - best.spec[0] || cand.spec[1] - best.spec[1] || cand.spec[2] - best.spec[2];
+      const rank =
+        best === null
+          ? 1
+          : Number(cand.important) - Number(best.important) ||
+            cand.spec[0] - best.spec[0] ||
+            cand.spec[1] - best.spec[1] ||
+            cand.spec[2] - best.spec[2];
       if (rank >= 0) best = cand;
     }
   }

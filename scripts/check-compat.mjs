@@ -112,7 +112,10 @@ export function deprecations(text = readFileSync(join(ROOT, 'COMPATIBILITY.md'),
   const major = Number(PKG.version.split('.')[0]);
   const rows = [];
   for (const line of section.split('\n')) {
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+    const cells = line
+      .split('|')
+      .slice(1, -1)
+      .map((c) => c.trim());
     if (cells.length < 5 || !/^\d+\.\d+\.\d+$/.test(cells[3])) continue;
     if (Number(cells[3].split('.')[0]) <= major) continue;
     rows.push({ names: [...cells[0].matchAll(/`([^`]+)`/g)].map((m) => m[1]), removedIn: cells[3] });
@@ -124,8 +127,9 @@ export function deprecations(text = readFileSync(join(ROOT, 'COMPATIBILITY.md'),
 function deprecatedBy(rows, where) {
   const path = where.replace(/\(.*$/, '').replace(/\[\]/g, '');
   const parts = path.split('.');
-  return rows.find((row) => row.names.includes(path)
-    || (parts.length > 1 && row.names.includes(parts[0]) && row.names.includes(parts[parts.length - 1])));
+  return rows.find(
+    (row) => row.names.includes(path) || (parts.length > 1 && row.names.includes(parts[0]) && row.names.includes(parts[parts.length - 1])),
+  );
 }
 
 // Declarations -------------------------------------------------------------
@@ -140,8 +144,9 @@ function dropPrivateMembers(text, fileName) {
   const visit = (node) => {
     if (ts.isClassDeclaration(node)) {
       for (const member of node.members) {
-        const isPrivate = (member.name !== undefined && ts.isPrivateIdentifier(member.name))
-          || (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Private) !== 0;
+        const isPrivate =
+          (member.name !== undefined && ts.isPrivateIdentifier(member.name)) ||
+          (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Private) !== 0;
         if (isPrivate) cuts.push([member.getFullStart(), member.getEnd()]);
       }
     }
@@ -172,12 +177,23 @@ function packageFiles(label, dir) {
 
 function createProgram(packages) {
   const options = {
-    strict: true, noEmit: true, skipLibCheck: true, types: [],
-    target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    types: [],
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
   };
   const host = ts.createCompilerHost(options, true);
-  const text = (f) => { for (const p of packages) { const t = p.files.get(fileKey(f)); if (t !== undefined) return t; } return undefined; };
+  const text = (f) => {
+    for (const p of packages) {
+      const t = p.files.get(fileKey(f));
+      if (t !== undefined) return t;
+    }
+    return undefined;
+  };
   const getSourceFile = host.getSourceFile.bind(host);
   const fileExists = host.fileExists.bind(host);
   const readFile = host.readFile.bind(host);
@@ -187,12 +203,17 @@ function createProgram(packages) {
   };
   host.fileExists = (f) => text(f) !== undefined || fileExists(f);
   host.readFile = (f) => text(f) ?? readFile(f);
-  host.resolveModuleNameLiterals = (literals, containingFile) => literals.map((literal) => {
-    const owner = packages.find((p) => fileKey(containingFile).startsWith(fileKey(p.root) + '/'));
-    const tier = owner?.tiers.find((t) => t.specifier === literal.text);
-    return { resolvedModule: tier && { resolvedFileName: tier.file, extension: ts.Extension.Dts, isExternalLibraryImport: false } };
-  });
-  return ts.createProgram(packages.flatMap((p) => p.tiers.map((t) => t.file)), options, host);
+  host.resolveModuleNameLiterals = (literals, containingFile) =>
+    literals.map((literal) => {
+      const owner = packages.find((p) => fileKey(containingFile).startsWith(fileKey(p.root) + '/'));
+      const tier = owner?.tiers.find((t) => t.specifier === literal.text);
+      return { resolvedModule: tier && { resolvedFileName: tier.file, extension: ts.Extension.Dts, isExternalLibraryImport: false } };
+    });
+  return ts.createProgram(
+    packages.flatMap((p) => p.tiers.map((t) => t.file)),
+    options,
+    host,
+  );
 }
 
 // The walk -----------------------------------------------------------------
@@ -225,20 +246,22 @@ class Walk {
 
   id(type) {
     let id = this.ids.get(type);
-    if (id === undefined) { id = this.nextId++; this.ids.set(type, id); }
+    if (id === undefined) {
+      id = this.nextId++;
+      this.ids.set(type, id);
+    }
     return id;
   }
 
   show(type) {
-    const text = this.checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)
-      .replace(/import\("[^"]*"\)\./g, '');
+    const text = this.checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation).replace(/import\("[^"]*"\)\./g, '');
     return text.length > 160 ? `${text.slice(0, 157)}...` : text;
   }
 
   /** A generic position read as its constraint: `K extends keyof M` as `keyof M`, `M[K]` as every value of M. */
   settle(type) {
-    const generic = ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Conditional
-      | ts.TypeFlags.Substitution | ts.TypeFlags.Index;
+    const generic =
+      ts.TypeFlags.TypeParameter | ts.TypeFlags.IndexedAccess | ts.TypeFlags.Conditional | ts.TypeFlags.Substitution | ts.TypeFlags.Index;
     for (let i = 0; i < 4 && (type.flags & generic) !== 0; i++) {
       type = this.checker.getBaseConstraintOfType(type) ?? this.checker.getAnyType();
     }
@@ -300,7 +323,9 @@ class Walk {
     return null;
   }
 
-  assignable(source, target) { return this.checker.isTypeAssignableTo(source, target); }
+  assignable(source, target) {
+    return this.checker.isTypeAssignableTo(source, target);
+  }
 
   compare(o, n, pol, where, sink, mode = 0) {
     o = this.settle(o);
@@ -310,7 +335,10 @@ class Walk {
     const key = `${this.id(o)}|${this.id(n)}|${pol}|${mode}`;
     const known = this.memo.get(key);
     if (known === 'busy') return; // a cycle: assume the rest of it holds, as the compiler does
-    if (known !== undefined) { sink.push(...known); return; }
+    if (known !== undefined) {
+      sink.push(...known);
+      return;
+    }
     this.memo.set(key, 'busy');
     const found = [];
     const name = this.nameOf(o);
@@ -329,14 +357,16 @@ class Walk {
     if (c.isTupleType(o) && c.isTupleType(n)) return this.compareTuple(o, n, pol, where, out, pass);
     if (c.isArrayType(o) && c.isArrayType(n)) {
       const readonly = (t) => t.getSymbol()?.getName() === 'ReadonlyArray';
-      if ((pol & OUT) && !readonly(o) && readonly(n)) this.note(out, 'now-readonly', where, OUT);
-      if ((pol & IN) && readonly(o) && !readonly(n)) this.note(out, 'now-mutable', where, IN);
+      if (pol & OUT && !readonly(o) && readonly(n)) this.note(out, 'now-readonly', where, OUT);
+      if (pol & IN && readonly(o) && !readonly(n)) this.note(out, 'now-mutable', where, IN);
       return this.compare(c.getTypeArguments(o)[0], c.getTypeArguments(n)[0], pol, `${where}[]`, out, pass);
     }
     if (this.isLibReference(o) || this.isLibReference(n)) {
-      if (o.getSymbol() === n.getSymbol() && (o.objectFlags & ts.ObjectFlags.Reference) && (n.objectFlags & ts.ObjectFlags.Reference)) {
+      if (o.getSymbol() === n.getSymbol() && o.objectFlags & ts.ObjectFlags.Reference && n.objectFlags & ts.ObjectFlags.Reference) {
         const na = c.getTypeArguments(n);
-        c.getTypeArguments(o).forEach((t, i) => { if (na[i]) this.compare(t, na[i], pol, `${where}<${i}>`, out, pass); });
+        c.getTypeArguments(o).forEach((t, i) => {
+          if (na[i]) this.compare(t, na[i], pol, `${where}<${i}>`, out, pass);
+        });
         return;
       }
       return this.leaf(o, n, pol, where, out, mode);
@@ -358,12 +388,12 @@ class Walk {
   leaf(o, n, pol, where, out, mode) {
     // A constant's literal type follows its value: `SAVE_DEBOUNCE_MS = 400` becoming 500 changes behaviour, not a type.
     const literal = ts.TypeFlags.StringLiteral | ts.TypeFlags.NumberLiteral | ts.TypeFlags.BooleanLiteral;
-    if ((mode & LOOSE) && (o.flags & literal) && (n.flags & literal)) {
+    if (mode & LOOSE && o.flags & literal && n.flags & literal) {
       o = this.checker.getBaseTypeOfLiteralType(o);
       n = this.checker.getBaseTypeOfLiteralType(n);
     }
-    if ((pol & IN) && !this.assignable(o, n)) this.note(out, 'narrowed', where, IN, `${this.show(o)} -> ${this.show(n)}`);
-    if ((pol & OUT) && (o.flags & ts.TypeFlags.Void) === 0 && !this.assignable(n, o)) {
+    if (pol & IN && !this.assignable(o, n)) this.note(out, 'narrowed', where, IN, `${this.show(o)} -> ${this.show(n)}`);
+    if (pol & OUT && (o.flags & ts.TypeFlags.Void) === 0 && !this.assignable(n, o)) {
       this.note(out, 'narrowed', where, OUT, `${this.show(o)} -> ${this.show(n)}`);
     }
   }
@@ -371,7 +401,9 @@ class Walk {
   compareTuple(o, n, pol, where, out, mode) {
     const oa = this.checker.getTypeArguments(o);
     const na = this.checker.getTypeArguments(n);
-    oa.forEach((t, i) => { if (na[i]) this.compare(t, na[i], pol, `${where}[${i}]`, out, mode); });
+    oa.forEach((t, i) => {
+      if (na[i]) this.compare(t, na[i], pol, `${where}[${i}]`, out, mode);
+    });
     if (na.length < oa.length) this.note(out, 'tuple-shorter', where, pol, `${oa.length} -> ${na.length}`);
     if (na.length > oa.length) this.note(out, 'tuple-longer', where, pol, `${oa.length} -> ${na.length}`);
   }
@@ -379,15 +411,24 @@ class Walk {
   /** The member of `parts` that stands for `part`: the same type, the same literal, or the same identity and tags. */
   partner(part, parts) {
     if (parts.includes(part)) return part;
-    const unit = ts.TypeFlags.Literal | ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Void
-      | ts.TypeFlags.String | ts.TypeFlags.Number | ts.TypeFlags.Boolean | ts.TypeFlags.BigInt | ts.TypeFlags.ESSymbol;
-    if (part.flags & unit) return parts.find((p) => (p.flags & unit) && this.assignable(p, part) && this.assignable(part, p));
+    const unit =
+      ts.TypeFlags.Literal |
+      ts.TypeFlags.Undefined |
+      ts.TypeFlags.Null |
+      ts.TypeFlags.Void |
+      ts.TypeFlags.String |
+      ts.TypeFlags.Number |
+      ts.TypeFlags.Boolean |
+      ts.TypeFlags.BigInt |
+      ts.TypeFlags.ESSymbol;
+    if (part.flags & unit) return parts.find((p) => p.flags & unit && this.assignable(p, part) && this.assignable(part, p));
     const key = this.identity(part);
     if (key === null && !this.isObject(part)) return undefined;
     const candidates = parts.filter((p) => (key === null ? this.isObject(p) && this.identity(p) === null : this.identity(p) === key));
     // Variants of one union often share an identity (`Common & { type: 'number' }`,
     // `Common & { type: 'color' }`); their literal tags tell them apart.
-    const tags = this.checker.getPropertiesOfType(part)
+    const tags = this.checker
+      .getPropertiesOfType(part)
       .map((prop) => ({ name: prop.getName(), type: this.checker.getTypeOfSymbol(prop) }))
       .filter((tag) => (tag.type.flags & ts.TypeFlags.Literal) !== 0);
     const tagOf = (p, tag) => {
@@ -410,8 +451,12 @@ class Walk {
     const used = new Set();
     for (const part of oParts) {
       const match = this.partner(part, nParts);
-      if (match !== undefined) { used.add(match); this.compare(part, match, pol, where, out, pass); continue; }
-      if ((pol & IN) && !this.assignable(part, n)) this.note(out, 'no-longer-accepted', where, IN, this.show(part));
+      if (match !== undefined) {
+        used.add(match);
+        this.compare(part, match, pol, where, out, pass);
+        continue;
+      }
+      if (pol & IN && !this.assignable(part, n)) this.note(out, 'no-longer-accepted', where, IN, this.show(part));
     }
     if ((pol & OUT) === 0) return;
     // A new literal, or a new object where the union already handed back
@@ -422,13 +467,14 @@ class Walk {
       if (!this.isObject(t)) return 'other';
       if (this.checker.isArrayType(t) || this.checker.isTupleType(t)) return 'array';
       return this.checker.getPropertiesOfType(t).length === 0 && this.checker.getSignaturesOfType(t, ts.SignatureKind.Call).length > 0
-        ? 'function' : 'object';
+        ? 'function'
+        : 'object';
     };
     const oldShapes = new Set(oParts.map(shape));
     for (const part of nParts) {
       if (used.has(part) || this.assignable(part, o)) continue;
-      const additive = (part.flags & (ts.TypeFlags.Literal | ts.TypeFlags.EnumLiteral)) !== 0
-        || (shape(part) !== 'other' && oldShapes.has(shape(part)));
+      const additive =
+        (part.flags & (ts.TypeFlags.Literal | ts.TypeFlags.EnumLiteral)) !== 0 || (shape(part) !== 'other' && oldShapes.has(shape(part)));
       this.note(out, additive ? 'variant-added' : 'may-now-return', where, OUT, this.show(part));
     }
   }
@@ -444,22 +490,28 @@ class Walk {
       if (!isPublic(name)) continue;
       const at = `${where}.${name}`;
       const q = c.getPropertyOfType(n, name);
-      if (q === undefined) { this.note(out, 'removed', at, pol); continue; }
+      if (q === undefined) {
+        this.note(out, 'removed', at, pol);
+        continue;
+      }
       const oOptional = (p.flags & ts.SymbolFlags.Optional) !== 0;
       const nOptional = (q.flags & ts.SymbolFlags.Optional) !== 0;
-      if ((pol & IN) && oOptional && !nOptional) this.note(out, 'now-required', at, IN);
-      if ((pol & OUT) && !oOptional && nOptional) this.note(out, 'now-optional', at, OUT);
+      if (pol & IN && oOptional && !nOptional) this.note(out, 'now-required', at, IN);
+      if (pol & OUT && !oOptional && nOptional) this.note(out, 'now-optional', at, OUT);
       this.compare(c.getTypeOfSymbol(p), c.getTypeOfSymbol(q), pol, at, out, mode | (oOptional || nOptional ? OPTIONAL : 0));
     }
     if (pol & IN) {
       for (const q of c.getPropertiesOfType(n)) {
-        if ((q.flags & ts.SymbolFlags.Optional) || !isPublic(q.getName()) || c.getPropertyOfType(o, q.getName())) continue;
+        if (q.flags & ts.SymbolFlags.Optional || !isPublic(q.getName()) || c.getPropertyOfType(o, q.getName())) continue;
         this.note(out, 'new-required', `${where}.${q.getName()}`, IN);
       }
     }
     for (const info of c.getIndexInfosOfType(o)) {
       const other = c.getIndexInfosOfType(n).find((i) => i.keyType === info.keyType);
-      if (other === undefined) { this.note(out, 'index-removed', where, pol, this.show(info.keyType)); continue; }
+      if (other === undefined) {
+        this.note(out, 'index-removed', where, pol, this.show(info.keyType));
+        continue;
+      }
       this.compare(info.type, other.type, pol, `${where}[${this.show(info.keyType)}]`, out, mode);
     }
     for (const kind of [ts.SignatureKind.Call, ts.SignatureKind.Construct]) {
@@ -467,7 +519,10 @@ class Walk {
       if (os.length === 0) continue;
       const ns = c.getSignaturesOfType(n, kind);
       const label = kind === ts.SignatureKind.Construct ? `new ${where}` : where;
-      if (ns.length === 0) { this.note(out, 'not-callable', label, pol); continue; }
+      if (ns.length === 0) {
+        this.note(out, 'not-callable', label, pol);
+        continue;
+      }
       this.compareOverloads(os, ns, pol, label, out, mode);
     }
   }
@@ -506,8 +561,8 @@ class Walk {
       return c.isArrayType(restType) ? c.getTypeArguments(restType)[0] : c.getAnyType();
     };
     // The host calls what the library hands back, and the library calls what the host passes in.
-    if ((pol & OUT) && b.required > a.required) this.note(out, 'more-arguments', where, OUT, `${a.required} -> ${b.required}`);
-    if ((pol & IN) && a.required > b.params.length && !b.rest) this.note(out, 'fewer-arguments', where, IN, `${b.params.length} < ${a.required}`);
+    if (pol & OUT && b.required > a.required) this.note(out, 'more-arguments', where, OUT, `${a.required} -> ${b.required}`);
+    if (pol & IN && a.required > b.params.length && !b.rest) this.note(out, 'fewer-arguments', where, IN, `${b.params.length} < ${a.required}`);
     const count = Math.max(a.params.length, b.params.length);
     for (let i = 0; i < count; i++) {
       const at = `${where}(${a.params[i]?.getName() ?? b.params[i]?.getName() ?? i})`;
@@ -571,14 +626,20 @@ export function comparePackages(oldDir, newDir, rows) {
     const now = current.tiers.find((t) => t.specifier === tier.specifier);
     const summary = { specifier: tier.specifier, kept: 0, added: [], findings: [] };
     tiers.push(summary);
-    if (now === undefined) { summary.findings.push({ kind: 'tier-removed', where: tier.specifier, pol: OUT }); continue; }
+    if (now === undefined) {
+      summary.findings.push({ kind: 'tier-removed', where: tier.specifier, pol: OUT });
+      continue;
+    }
     const before = exportsOf(checker, program, tier.file);
     const after = exportsOf(checker, program, now.file);
     if (before === null || after === null) throw new Error(`check-compat: cannot read ${before === null ? tier.file : now.file}`);
     summary.added = [...after.keys()].filter((name) => !before.has(name)).sort();
     for (const [name, o] of before) {
       const n = after.get(name);
-      if (n === undefined) { summary.findings.push({ kind: 'export-removed', where: name, pol: OUT }); continue; }
+      if (n === undefined) {
+        summary.findings.push({ kind: 'export-removed', where: name, pol: OUT });
+        continue;
+      }
       summary.kept++;
       if (o.value && !n.value) summary.findings.push({ kind: 'no-longer-value', where: name, pol: OUT });
       if (o.type && !n.type) summary.findings.push({ kind: 'no-longer-type', where: name, pol: OUT });
@@ -597,16 +658,18 @@ export function comparePackages(oldDir, newDir, rows) {
   }
   for (const summary of tiers) {
     const seen = new Set();
-    summary.findings = summary.findings.filter((f) => {
-      const key = `${f.kind}|${f.where}|${f.pol}|${f.detail ?? ''}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).map((f) => {
-      const row = deprecatedBy(rows, f.where);
-      const status = ADDITIVE.has(f.kind) ? 'additive' : row ? 'deprecated' : 'narrowing';
-      return { ...f, status, direction: DIRECTION[f.pol], removedIn: row?.removedIn };
-    });
+    summary.findings = summary.findings
+      .filter((f) => {
+        const key = `${f.kind}|${f.where}|${f.pol}|${f.detail ?? ''}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((f) => {
+        const row = deprecatedBy(rows, f.where);
+        const status = ADDITIVE.has(f.kind) ? 'additive' : row ? 'deprecated' : 'narrowing';
+        return { ...f, status, direction: DIRECTION[f.pol], removedIn: row?.removedIn };
+      });
     findings.push(...summary.findings.map((f) => ({ ...f, tier: summary.specifier })));
   }
   const exported = new Set(current.tiers.flatMap((t) => [...(exportsOf(checker, program, t.file)?.keys() ?? [])]));
@@ -619,7 +682,10 @@ export function comparePackages(oldDir, newDir, rows) {
 
 function main() {
   const args = process.argv.slice(2);
-  const flag = (name) => { const i = args.indexOf(name); return i === -1 ? undefined : args[i + 1]; };
+  const flag = (name) => {
+    const i = args.indexOf(name);
+    return i === -1 ? undefined : args[i + 1];
+  };
   const verbose = args.includes('--verbose');
   const against = flag('--against')?.split(',') ?? BASELINES.map((b) => b.version);
   if (against.length === 0) {
@@ -646,8 +712,10 @@ function main() {
     console.log(`check-compat: ${release ?? `${PKG.version} (working tree)`} against ${version}${why ? `, ${why}` : ''}`);
     for (const tier of result.tiers) {
       const count = (status) => tier.findings.filter((f) => f.status === status).length;
-      console.log(`  ${tier.specifier.padEnd(28)} ${String(tier.kept).padStart(4)} kept  ${String(tier.added.length).padStart(4)} added  `
-        + `${count('additive')} widened  ${count('deprecated')} deprecated  ${count('narrowing')} narrowed or removed`);
+      console.log(
+        `  ${tier.specifier.padEnd(28)} ${String(tier.kept).padStart(4)} kept  ${String(tier.added.length).padStart(4)} added  ` +
+          `${count('additive')} widened  ${count('deprecated')} deprecated  ${count('narrowing')} narrowed or removed`,
+      );
       if (verbose && tier.added.length > 0) console.log(`      added: ${tier.added.join(', ')}`);
     }
     // A type several tiers reach is one finding, printed once.
@@ -657,18 +725,26 @@ function main() {
       if ((f.status === 'additive' && !verbose) || printed.has(key)) continue;
       printed.add(key);
       const via = f.via && f.via !== f.where.split(/[.(]/)[0] ? `, via ${f.via}` : '';
-      console.log(`  ${f.status === 'narrowing' ? 'FAIL' : f.status}: ${f.where} (${f.direction}${via}): ${KINDS[f.kind]}`
-        + `${f.detail ? `: ${f.detail}` : ''}${f.removedIn ? ` [removed in ${f.removedIn}]` : ''}`);
+      console.log(
+        `  ${f.status === 'narrowing' ? 'FAIL' : f.status}: ${f.where} (${f.direction}${via}): ${KINDS[f.kind]}` +
+          `${f.detail ? `: ${f.detail}` : ''}${f.removedIn ? ` [removed in ${f.removedIn}]` : ''}`,
+      );
     }
     if (result.findings.some((f) => f.status === 'narrowing')) failed = true;
   }
   const out = flag('--json');
-  if (out) writeFileSync(out, `${JSON.stringify(results, null, 2)}
-`);
+  if (out)
+    writeFileSync(
+      out,
+      `${JSON.stringify(results, null, 2)}
+`,
+    );
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (failed) {
-    console.error(`check-compat: a removal or a narrowing against ${against.join(' and ')} (${seconds}s). A minor release is additive: `
-      + 'restore the name or the type, or deprecate it for the next major in COMPATIBILITY.md (Deprecated APIs).');
+    console.error(
+      `check-compat: a removal or a narrowing against ${against.join(' and ')} (${seconds}s). A minor release is additive: ` +
+        'restore the name or the type, or deprecate it for the next major in COMPATIBILITY.md (Deprecated APIs).',
+    );
     process.exit(1);
   }
   console.log(`check-compat: every tier is additive against ${against.join(' and ')} (${seconds}s)`);

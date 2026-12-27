@@ -49,8 +49,10 @@ export function distToPolyline(px: number, py: number, pts: readonly ScreenPoint
 /** Normalised rect corners from two opposite anchors. */
 export function rectOf(a: ScreenPoint, b: ScreenPoint): { x0: number; y0: number; x1: number; y1: number } {
   return {
-    x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y),
-    x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y),
+    x0: Math.min(a.x, b.x),
+    y0: Math.min(a.y, b.y),
+    x1: Math.max(a.x, b.x),
+    y1: Math.max(a.y, b.y),
   };
 }
 
@@ -83,8 +85,10 @@ export function distToRect(px: number, py: number, a: ScreenPoint, b: ScreenPoin
   const inside = px >= r.x0 && px <= r.x1 && py >= r.y0 && py <= r.y1;
   if (inside && filled) return 0;
   const corners: ScreenPoint[] = [
-    { x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 },
-    { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 },
+    { x: r.x0, y: r.y0 },
+    { x: r.x1, y: r.y0 },
+    { x: r.x1, y: r.y1 },
+    { x: r.x0, y: r.y1 },
   ];
   let best = Infinity;
   for (let i = 0; i < 4; i++) {
@@ -113,9 +117,7 @@ export function distToEllipse(px: number, py: number, a: ScreenPoint, b: ScreenP
 }
 
 /** Clamp a segment's endpoints out to the plot edges, keeping its slope. */
-export function extendSegment(
-  a: ScreenPoint, b: ScreenPoint, width: number, left: boolean, right: boolean,
-): [ScreenPoint, ScreenPoint] {
+export function extendSegment(a: ScreenPoint, b: ScreenPoint, width: number, left: boolean, right: boolean): [ScreenPoint, ScreenPoint] {
   const dx = b.x - a.x;
   if (dx === 0) return [a, b]; // vertical: nothing to extend along x
   const slope = (b.y - a.y) / dx;

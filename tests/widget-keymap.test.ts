@@ -8,8 +8,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { ShortcutManager } from '../src/input/shortcuts';
 import { drawingShortcuts } from '../src/draw/index';
 import {
-  Keymap, parseKeyCombo, eventKeyCombo, formatKeyCombo, fromChartCombo, commandChord,
-  type KeyEventLike, type KeyScope,
+  Keymap,
+  parseKeyCombo,
+  eventKeyCombo,
+  formatKeyCombo,
+  fromChartCombo,
+  commandChord,
+  type KeyEventLike,
+  type KeyScope,
 } from '../src/widget/keymap';
 import { fakeWidgetDocument, fireKey } from './helpers/fake-dom-widget';
 
@@ -78,7 +84,9 @@ describe('formatKeyCombo and fromChartCombo', () => {
     try {
       expect(new Keymap().isMac).toBe(true);
       expect(formatKeyCombo('Mod+z')).toBe('Cmd+Z');
-    } finally { vi.unstubAllGlobals(); }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('translates the engine code-based combos into the key form', () => {
@@ -94,8 +102,12 @@ describe('formatKeyCombo and fromChartCombo', () => {
 describe('Keymap.handle', () => {
   const claimed = (): KeyEventLike & { prevented: boolean; stopped: boolean } => {
     const e = { key: 't', altKey: true, prevented: false, stopped: false } as KeyEventLike & { prevented: boolean; stopped: boolean };
-    e.preventDefault = () => { e.prevented = true; };
-    e.stopPropagation = () => { e.stopped = true; };
+    e.preventDefault = () => {
+      e.prevented = true;
+    };
+    e.stopPropagation = () => {
+      e.stopped = true;
+    };
     return e;
   };
 
@@ -114,8 +126,23 @@ describe('Keymap.handle', () => {
   it('a declining action leaves the key to the next layered binding, then to nobody', () => {
     const km = new Keymap();
     const order: string[] = [];
-    km.register('Escape', () => { order.push('first'); return false; }, 'global', { label: 'first' });
-    km.register('Escape', () => { order.push('second'); }, 'global', { label: 'second', layered: true });
+    km.register(
+      'Escape',
+      () => {
+        order.push('first');
+        return false;
+      },
+      'global',
+      { label: 'first' },
+    );
+    km.register(
+      'Escape',
+      () => {
+        order.push('second');
+      },
+      'global',
+      { label: 'second', layered: true },
+    );
     expect(km.handle(key('Escape'))).toBe(true);
     expect(order).toEqual(['first', 'second']);
     expect(km.conflicts()).toEqual([]);
@@ -128,8 +155,20 @@ describe('Keymap.handle', () => {
     let scopes: KeyScope[] = ['global'];
     const km = new Keymap({ scopes: () => scopes });
     const hits: string[] = [];
-    km.register('ArrowDown', () => { hits.push('rail'); }, 'rail');
-    km.register('ArrowDown', () => { hits.push('widget'); }, 'widget');
+    km.register(
+      'ArrowDown',
+      () => {
+        hits.push('rail');
+      },
+      'rail',
+    );
+    km.register(
+      'ArrowDown',
+      () => {
+        hits.push('widget');
+      },
+      'widget',
+    );
     expect(km.handle(key('ArrowDown'))).toBe(false);
     scopes = ['widget', 'global'];
     km.handle(key('ArrowDown'));
@@ -268,7 +307,11 @@ describe('commands', () => {
     expect(b).toMatchObject({ command: 'tool:trend-line', rebindable: true, combo: 'Alt+t', defaultCombo: 'Alt+t' });
     km.register('Escape', () => {}, 'widget', { command: 'leave', rebindable: false });
     km.register('Alt+Q', () => {});
-    expect(km.list().map((x) => [x.command, x.rebindable])).toEqual([['tool:trend-line', true], ['leave', false], [null, false]]);
+    expect(km.list().map((x) => [x.command, x.rebindable])).toEqual([
+      ['tool:trend-line', true],
+      ['leave', false],
+      [null, false],
+    ]);
   });
 });
 
@@ -276,10 +319,38 @@ describe('rebind', () => {
   const make = (): { km: Keymap; hits: string[] } => {
     const km = new Keymap({ isMac: false, scopes: () => ['widget', 'global'] });
     const hits: string[] = [];
-    km.register('Mod+Z', () => { hits.push('undo'); }, 'widget', { command: 'undo', label: 'Undo' });
-    km.register('Alt+T', () => { hits.push('trend'); }, 'widget', { command: 'tool:trend-line', label: 'Trend line' });
-    km.register('Alt+H', () => { hits.push('hline'); }, 'widget', { command: 'tool:horizontal-line', label: 'Horizontal line' });
-    km.register('Escape', () => { hits.push('leave'); }, 'widget', { command: 'leave', label: 'Leave', rebindable: false });
+    km.register(
+      'Mod+Z',
+      () => {
+        hits.push('undo');
+      },
+      'widget',
+      { command: 'undo', label: 'Undo' },
+    );
+    km.register(
+      'Alt+T',
+      () => {
+        hits.push('trend');
+      },
+      'widget',
+      { command: 'tool:trend-line', label: 'Trend line' },
+    );
+    km.register(
+      'Alt+H',
+      () => {
+        hits.push('hline');
+      },
+      'widget',
+      { command: 'tool:horizontal-line', label: 'Horizontal line' },
+    );
+    km.register(
+      'Escape',
+      () => {
+        hits.push('leave');
+      },
+      'widget',
+      { command: 'leave', label: 'Leave', rebindable: false },
+    );
     km.register('ArrowLeft', () => false, 'widget', { command: 'nudge-left', label: 'Nudge', layered: true, rebindable: false });
     return { km, hits };
   };
@@ -295,7 +366,10 @@ describe('rebind', () => {
     expect(km.chord('tool:trend-line')).toBe('Alt+y');
     expect(km.overrides()).toEqual({ 'tool:trend-line': 'Alt+y' });
     expect(seen).toHaveBeenCalledWith({ commands: ['tool:trend-line'] });
-    const row = km.describe().flatMap((g) => g.rows).find((r) => r.command === 'tool:trend-line');
+    const row = km
+      .describe()
+      .flatMap((g) => g.rows)
+      .find((r) => r.command === 'tool:trend-line');
     expect(row).toMatchObject({ combo: 'Alt+y', display: 'Alt+Y', defaultCombo: 'Alt+t', changed: true, rebindable: true });
   });
 
@@ -326,7 +400,10 @@ describe('rebind', () => {
     km.handle(key('h', { altKey: true, code: 'KeyH' }));
     expect(hits).toEqual(['trend']);
     expect(km.conflicts()).toEqual([]);
-    const hline = km.describe().flatMap((g) => g.rows).find((r) => r.command === 'tool:horizontal-line');
+    const hline = km
+      .describe()
+      .flatMap((g) => g.rows)
+      .find((r) => r.command === 'tool:horizontal-line');
     expect(hline).toMatchObject({ combo: '', display: '', changed: true });
   });
 
@@ -409,7 +486,12 @@ describe('overrides and applyOverrides', () => {
     km.register('Escape', () => {}, 'widget', { command: 'leave', rebindable: false });
     km.rebind('undo', 'Alt+U');
     km.applyOverrides({
-      'tool:trend-line': 'Alt+Y', leave: 'Alt+E', broken: 'Foo+x', reserved: 'Ctrl+W', odd: 7, 'chart:': 'KeyA',
+      'tool:trend-line': 'Alt+Y',
+      leave: 'Alt+E',
+      broken: 'Foo+x',
+      reserved: 'Ctrl+W',
+      odd: 7,
+      'chart:': 'KeyA',
     });
     expect(km.chord('undo')).toBe('Mod+z');
     expect(km.chord('tool:trend-line')).toBe('Alt+y');
@@ -434,7 +516,10 @@ describe('overrides and applyOverrides', () => {
   it('says nothing when handed the record it already holds, so keymaps sharing one cannot echo', () => {
     // Two charts that pass each other their record on every change, the way
     // cells of one grid share the user's chords: one change, one round.
-    const pair = [new Keymap({ isMac: false, chart: new ShortcutManager({ isMac: false }) }), new Keymap({ isMac: false, chart: new ShortcutManager({ isMac: false }) })];
+    const pair = [
+      new Keymap({ isMac: false, chart: new ShortcutManager({ isMac: false }) }),
+      new Keymap({ isMac: false, chart: new ShortcutManager({ isMac: false }) }),
+    ];
     const heard = [vi.fn(), vi.fn()];
     pair.forEach((km, i) => {
       km.register('Alt+T', () => {}, 'widget', { command: 'tool:trend-line' });
@@ -465,7 +550,12 @@ describe('host defaults', () => {
     expect(redo).not.toHaveBeenCalled();
     expect(km.handle(key('y', { metaKey: true }))).toBe(true);
     expect(redo).toHaveBeenCalledTimes(1);
-    expect(km.describe().flatMap((g) => g.rows).find((r) => r.command === 'redo')?.changed).toBe(false);
+    expect(
+      km
+        .describe()
+        .flatMap((g) => g.rows)
+        .find((r) => r.command === 'redo')?.changed,
+    ).toBe(false);
   });
 
   it('are what reset returns to', () => {
@@ -521,7 +611,10 @@ describe('the chart commands', () => {
     expect(km.rebind('chart:fitContent', 'Mod+KeyW')).toMatchObject({ ok: false, reason: 'reserved' });
     expect(km.rebind('chart:fitContent', 'Alt+')).toMatchObject({ ok: false, reason: 'invalid' });
     expect(km.rebind('chart:nothing', 'Alt+KeyG')).toMatchObject({ ok: false, reason: 'unknown' });
-    const row = km.describe().find((g) => g.group === 'Chart')?.rows.find((r) => r.command === 'chart:fitContent');
+    const row = km
+      .describe()
+      .find((g) => g.group === 'Chart')
+      ?.rows.find((r) => r.command === 'chart:fitContent');
     expect(row).toMatchObject({ combo: 'Alt+g', defaultCombo: 'Alt+f', changed: true, rebindable: true });
   });
 
@@ -560,7 +653,12 @@ describe('the chart commands', () => {
     expect(km.reset('tool:vertical-line').ok).toBe(true);
     expect(km.reset('chart:toggleGridVert').ok).toBe(true);
     expect(sm.handleKey('Alt+KeyV')).toBe('toggleGridVert');
-    expect(km.conflicts().filter((c) => c.source === 'chart').map((c) => c.combo)).toEqual(['Alt+v']);
+    expect(
+      km
+        .conflicts()
+        .filter((c) => c.source === 'chart')
+        .map((c) => c.combo),
+    ).toEqual(['Alt+v']);
     expect(km.overrides()).toEqual({});
   });
 
@@ -582,7 +680,10 @@ describe('the chart commands', () => {
   it('lists a chart command the user unbound, so it can be reset, and a plain listing cannot rebind', () => {
     const { km } = make();
     km.rebind('chart:screenshot', null);
-    const row = km.describe().find((g) => g.group === 'Chart')?.rows.find((r) => r.command === 'chart:screenshot');
+    const row = km
+      .describe()
+      .find((g) => g.group === 'Chart')
+      ?.rows.find((r) => r.command === 'chart:screenshot');
     expect(row).toMatchObject({ combo: '', display: '', changed: true });
     const listOnly = new Keymap({ chart: { list: () => new ShortcutManager().list() } });
     expect(listOnly.rebind('chart:fitContent', 'Alt+KeyG')).toMatchObject({ ok: false, reason: 'fixed' });
@@ -603,7 +704,10 @@ describe('capture', () => {
     // A listener on the same node after the keymap's: the dialog's own Escape.
     doc.addEventListener('keydown', later, true);
     const seen: string[] = [];
-    const release = km.capture((e) => { seen.push(e.key); return e.key === 'Tab' ? false : undefined; });
+    const release = km.capture((e) => {
+      seen.push(e.key);
+      return e.key === 'Tab' ? false : undefined;
+    });
     expect(km.capturing).toBe(true);
     const t = fireKey(el, 't', { altKey: true });
     const esc = fireKey(el, 'Escape');
@@ -634,7 +738,9 @@ describe('capture', () => {
     first.attach(doc as unknown as Document);
     second.attach(doc as unknown as Document);
     const seen: string[] = [];
-    const release = second.capture((e) => { seen.push(e.key); });
+    const release = second.capture((e) => {
+      seen.push(e.key);
+    });
     fireKey(el, 'h', { altKey: true, code: 'KeyH' });
     expect(seen).toEqual(['h']);
     expect(picked).not.toHaveBeenCalled();

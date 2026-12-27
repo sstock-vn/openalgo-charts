@@ -11,15 +11,24 @@ import type { Bar } from '../src/model/bar';
 function recordingDoc(): Document {
   const make = (tag: string): Record<string, unknown> => {
     const el: Record<string, unknown> = {
-      tagName: tag.toUpperCase(), style: {}, children: [],
-      appendChild(c: unknown) { (el.children as unknown[]).push(c); return c; },
+      tagName: tag.toUpperCase(),
+      style: {},
+      children: [],
+      appendChild(c: unknown) {
+        (el.children as unknown[]).push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
     if (tag === 'canvas') {
-      el.width = 0; el.height = 0;
+      el.width = 0;
+      el.height = 0;
       el.getContext = () => new RecordingContext() as unknown as CanvasRenderingContext2D;
     }
     return el;
@@ -29,9 +38,13 @@ function recordingDoc(): Document {
 function makeChart(opts: Record<string, unknown> = {}): Chart {
   const doc = recordingDoc();
   const container = doc.createElement('div') as unknown as Record<string, unknown>;
-  container.clientWidth = 800; container.clientHeight = 600;
+  container.clientWidth = 800;
+  container.clientHeight = 600;
   return new Chart(container as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1, raf: { schedule: () => 0, cancel: () => {} }, ...opts,
+    document: doc,
+    pixelRatio: () => 1,
+    raf: { schedule: () => 0, cancel: () => {} },
+    ...opts,
   });
 }
 const bar = (time: number, c: number): Bar => ({ time, open: c, high: c + 2, low: c - 2, close: c, volume: 100 });
@@ -41,7 +54,10 @@ describe('DataLayer visible-range binary search (Gap 7)', () => {
   it('returns exactly the bars in the logical window', () => {
     const dl = new DataLayer();
     const id = dl.createSeries();
-    dl.setSeriesData(id, Array.from({ length: 100 }, (_, i) => b(1000 + i * 60, i)));
+    dl.setSeriesData(
+      id,
+      Array.from({ length: 100 }, (_, i) => b(1000 + i * 60, i)),
+    );
     const win = dl.visibleBars(id, 10, 20);
     expect(win.map((x) => x.index)).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
     expect(win[0].bar.close).toBe(10);
@@ -72,11 +88,19 @@ describe('FakeDataFeed.subscribeBars streams (not a silent no-op)', () => {
   it('emits deterministic advancing bars on the injected scheduler and stops on unsubscribe', () => {
     let fire: (() => void) | null = null;
     let cleared = false;
-    const scheduler = (cb: () => void): (() => void) => { fire = cb; return () => { cleared = true; fire = null; }; };
+    const scheduler = (cb: () => void): (() => void) => {
+      fire = cb;
+      return () => {
+        cleared = true;
+        fire = null;
+      };
+    };
     const feed = new FakeDataFeed(60, scheduler);
     const bars: Bar[] = [];
     const off = feed.subscribeBars!({ symbol: 'X', exchange: 'NSE', interval: '1m', from: 1000 }, (b) => bars.push(b));
-    fire!(); fire!(); fire!();
+    fire!();
+    fire!();
+    fire!();
     expect(bars).toHaveLength(3);
     expect(bars[1].time - bars[0].time).toBe(60); // advances by the interval
     expect(bars.every((b) => b.high >= b.close && b.low <= b.close)).toBe(true);
@@ -90,15 +114,20 @@ describe('Custom time formatter (Gap 10)', () => {
   it('drawTimeAxis routes axis labels through a custom formatter (UTC seconds)', () => {
     const dl = new DataLayer();
     const id = dl.createSeries();
-    dl.setSeriesData(id, Array.from({ length: 20 }, (_, i) => b(1_700_000_000 + i * 60, i)));
+    dl.setSeriesData(
+      id,
+      Array.from({ length: 20 }, (_, i) => b(1_700_000_000 + i * 60, i)),
+    );
     const ts = new TimeScale();
     ts.setWidth(400);
     ts.setBaseIndex(dl.baseIndex);
     ts.fitContent(dl.length);
     const seen: number[] = [];
     const rec = new RecordingContext();
-    drawTimeAxis(rec as unknown as CanvasRenderingContext2D, ts, dl,
-      { plotWidth: 400, plotHeight: 100 } as never, 1, undefined, (s) => { seen.push(s); return 'X'; });
+    drawTimeAxis(rec as unknown as CanvasRenderingContext2D, ts, dl, { plotWidth: 400, plotHeight: 100 } as never, 1, undefined, (s) => {
+      seen.push(s);
+      return 'X';
+    });
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every((s) => s >= 1_700_000_000)).toBe(true); // real bar times, not IST-mangled
   });

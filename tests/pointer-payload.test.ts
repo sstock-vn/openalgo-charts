@@ -11,7 +11,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   Chart,
-  type ChartClickEvent, type ChartDragEvent, type ChartDragEndEvent, type CrosshairMoveEvent, type PointerSample,
+  type ChartClickEvent,
+  type ChartDragEvent,
+  type ChartDragEndEvent,
+  type CrosshairMoveEvent,
+  type PointerSample,
 } from '../src/core/chart';
 import { fakeDocument } from './helpers/fake-dom';
 import type { Bar } from '../src/model/bar';
@@ -20,7 +24,11 @@ import type { IPrimitive, PrimitiveHit } from '../src/primitives/primitive';
 const bars = (n = 60): Bar[] =>
   Array.from({ length: n }, (_, i) => ({
     time: 1735689600 + i * 300,
-    open: 100 + i, high: 101 + i, low: 99 + i, close: 100.5 + i, volume: 10,
+    open: 100 + i,
+    high: 101 + i,
+    low: 99 + i,
+    close: 100.5 + i,
+    volume: 10,
   }));
 
 /** The private handlers and layout the tests reach into. */
@@ -41,8 +49,16 @@ interface Handlers {
  */
 function makeChart(): { chart: Chart; h: Handlers } {
   const chart = new Chart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars());
@@ -51,11 +67,16 @@ function makeChart(): { chart: Chart; h: Handlers } {
 
 /** A pointer-event-shaped object with no pressure key, like a synthetic event. */
 const hover = (x: number, y: number, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
-  clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 0,
-  preventDefault() {}, ...extra,
+  clientX: x,
+  clientY: y,
+  pointerId: 1,
+  pointerType: 'mouse',
+  button: 0,
+  buttons: 0,
+  preventDefault() {},
+  ...extra,
 });
-const press = (x: number, y: number, extra: Record<string, unknown> = {}): Record<string, unknown> =>
-  hover(x, y, { buttons: 1, ...extra });
+const press = (x: number, y: number, extra: Record<string, unknown> = {}): Record<string, unknown> => hover(x, y, { buttons: 1, ...extra });
 const release = hover;
 
 /** Anything under the pointer is a two-axis draggable handle, so a press arms a drag. */
@@ -88,15 +109,15 @@ describe('crosshair:move pointer payload', () => {
     expect(e.point).toEqual({ x: 400, y: 300 });
     expect(e.paneIndex).toBe(0);
     expect(e.pressed).toBe(false);
-    expect(Object.keys(e).sort()).toEqual([
-      'bar', 'index', 'modifiers', 'paneIndex', 'point', 'pointerType', 'pressed', 'pressure', 'price', 'time',
-    ]);
+    expect(Object.keys(e).sort()).toEqual(['bar', 'index', 'modifiers', 'paneIndex', 'point', 'pointerType', 'pressed', 'pressure', 'price', 'time']);
   });
 
   it('hands the same payload to subscribeCrosshairMove', () => {
     const { chart, h } = makeChart();
     let seen: CrosshairMoveEvent | null = null;
-    chart.subscribeCrosshairMove((p) => { seen = p; });
+    chart.subscribeCrosshairMove((p) => {
+      seen = p;
+    });
     h._onPointerMove(hover(400, 300, { ctrlKey: true, pointerType: 'touch' }));
     expect(seen).not.toBeNull();
     expect((seen as unknown as CrosshairMoveEvent).modifiers).toEqual({ shift: false, alt: false, ctrl: true, meta: false });
@@ -132,14 +153,13 @@ describe('crosshair:move pointer payload', () => {
 
     chart.setPlacementMode(true);
     h._onPointerDown(press(400, 300));
-    h._onPointerMove(press(430, 320, {
-      pointerType: 'pen', pressure: 0.6,
-      getCoalescedEvents: () => [
-        press(410, 305, { pressure: 0.2 }),
-        press(420, 312, { pressure: 0.4 }),
-        press(430, 320, { pressure: 0.6 }),
-      ],
-    }));
+    h._onPointerMove(
+      press(430, 320, {
+        pointerType: 'pen',
+        pressure: 0.6,
+        getCoalescedEvents: () => [press(410, 305, { pressure: 0.2 }), press(420, 312, { pressure: 0.4 }), press(430, 320, { pressure: 0.6 })],
+      }),
+    );
     const e = last(seen);
     expect(e.pressed).toBe(true);
     // The drag payload's space: container x, pane-local y (the top pane here,
@@ -203,7 +223,17 @@ describe('click pointer payload', () => {
     expect(c.pointerType).toBe('pen');
     expect(c.pressure).toBeCloseTo(0.9, 12);
     expect(Object.keys(c).sort()).toEqual([
-      'ctrlKey', 'id', 'metaKey', 'modifiers', 'paneIndex', 'point', 'pointerType', 'pressure', 'price', 'shiftKey', 'time',
+      'ctrlKey',
+      'id',
+      'metaKey',
+      'modifiers',
+      'paneIndex',
+      'point',
+      'pointerType',
+      'pressure',
+      'price',
+      'shiftKey',
+      'time',
     ]);
   });
 
@@ -262,14 +292,14 @@ describe('drag pointer payload', () => {
     const drags: ChartDragEvent[] = [];
     chart.on('drag', (p) => drags.push(p as ChartDragEvent));
     h._onPointerDown(press(400, 300));
-    h._onPointerMove(press(430, 320, {
-      altKey: true, pointerType: 'pen', pressure: 0.6,
-      getCoalescedEvents: () => [
-        press(410, 305, { pressure: 0.2 }),
-        press(420, 312, { pressure: 0.4 }),
-        press(430, 320, { pressure: 0.6 }),
-      ],
-    }));
+    h._onPointerMove(
+      press(430, 320, {
+        altKey: true,
+        pointerType: 'pen',
+        pressure: 0.6,
+        getCoalescedEvents: () => [press(410, 305, { pressure: 0.2 }), press(420, 312, { pressure: 0.4 }), press(430, 320, { pressure: 0.6 })],
+      }),
+    );
 
     expect(drags).toHaveLength(1);
     const d = drags[0];
@@ -290,7 +320,17 @@ describe('drag pointer payload', () => {
     expect(d.pointerType).toBe('pen');
     expect(d.pressure).toBeCloseTo(0.6, 12);
     expect(Object.keys(d).sort()).toEqual([
-      'fromPrice', 'fromTime', 'id', 'modifiers', 'paneIndex', 'point', 'pointerType', 'pressure', 'price', 'samples', 'time',
+      'fromPrice',
+      'fromTime',
+      'id',
+      'modifiers',
+      'paneIndex',
+      'point',
+      'pointerType',
+      'pressure',
+      'price',
+      'samples',
+      'time',
     ]);
   });
 
@@ -319,9 +359,11 @@ describe('drag pointer payload', () => {
     // Well clear of the divider, which would win the press over the primitive.
     const y0 = top + 40;
     h._onPointerDown(press(400, y0));
-    h._onPointerMove(press(420, y0 + 10, {
-      getCoalescedEvents: () => [press(410, y0 + 5), press(420, y0 + 10)],
-    }));
+    h._onPointerMove(
+      press(420, y0 + 10, {
+        getCoalescedEvents: () => [press(410, y0 + 5), press(420, y0 + 10)],
+      }),
+    );
 
     const d = drags[0];
     expect(d.paneIndex).toBe(1);
@@ -348,9 +390,7 @@ describe('drag pointer payload', () => {
     expect(e.modifiers).toEqual({ shift: false, alt: false, ctrl: false, meta: true });
     expect(e.pointerType).toBe('mouse');
     expect(e.pressure).toBe(0);
-    expect(Object.keys(e).sort()).toEqual([
-      'id', 'modifiers', 'paneIndex', 'point', 'pointerType', 'pressure', 'price', 'time',
-    ]);
+    expect(Object.keys(e).sort()).toEqual(['id', 'modifiers', 'paneIndex', 'point', 'pointerType', 'pressure', 'price', 'time']);
   });
 
   it('leaves the subscribeDrag callbacks as they were', () => {
@@ -358,7 +398,10 @@ describe('drag pointer payload', () => {
     chart.addPrimitive(grip, 0);
     const moves: unknown[][] = [];
     const ends: unknown[][] = [];
-    chart.subscribeDrag((...args) => moves.push(args), (...args) => ends.push(args));
+    chart.subscribeDrag(
+      (...args) => moves.push(args),
+      (...args) => ends.push(args),
+    );
     h._onPointerDown(press(400, 300));
     h._onPointerMove(press(430, 320, { getCoalescedEvents: () => [press(415, 310), press(430, 320)] }));
     h._onPointerUp(release(430, 320));
@@ -370,7 +413,6 @@ describe('drag pointer payload', () => {
     expect(ends[0]).toHaveLength(3);
   });
 });
-
 
 describe('primitive drag lifecycle', () => {
   it('announces the press before the first move without requiring a drag callback', () => {
@@ -388,7 +430,10 @@ describe('primitive drag lifecycle', () => {
     const { chart, h } = makeChart();
     chart.addPrimitive(grip, 0);
     const events: string[] = [];
-    chart.on('drag:cancel', (p) => { expect(p).toEqual({ id: 'grip', paneIndex: 0, reason: 'pointercancel' }); events.push('cancel'); });
+    chart.on('drag:cancel', (p) => {
+      expect(p).toEqual({ id: 'grip', paneIndex: 0, reason: 'pointercancel' });
+      events.push('cancel');
+    });
     chart.on('drag:end', () => events.push('end'));
     chart.on('click', () => events.push('click'));
     h._onPointerDown(press(400, 300));

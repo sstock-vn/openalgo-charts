@@ -8,15 +8,12 @@
  * so an overnight session stays one session instead of being cut at midnight.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  parseSessionSpec, inSessionAt, sessionFlags, zonedWallClockToUtcSeconds,
-} from '../src/feed/time';
+import { parseSessionSpec, inSessionAt, sessionFlags, zonedWallClockToUtcSeconds } from '../src/feed/time';
 
 const IST = 'Asia/Kolkata';
 const NY = 'America/New_York';
 // 2026-01-04 is a Sunday, so the 5th is a Monday and the 10th a Saturday.
-const ist = (day: number, hour: number, minute: number): number =>
-  zonedWallClockToUtcSeconds(2026, 1, day, hour, minute, 0, IST);
+const ist = (day: number, hour: number, minute: number): number => zonedWallClockToUtcSeconds(2026, 1, day, hour, minute, 0, IST);
 
 describe('parseSessionSpec', () => {
   it('reads a plain window as minutes from midnight', () => {
@@ -25,7 +22,9 @@ describe('parseSessionSpec', () => {
 
   it('ignores whitespace and reads the day filter', () => {
     expect(parseSessionSpec('  0930 - 1600 : 23456  ')).toEqual({
-      start: 570, end: 960, days: [2, 3, 4, 5, 6],
+      start: 570,
+      end: 960,
+      days: [2, 3, 4, 5, 6],
     });
   });
 
@@ -33,8 +32,17 @@ describe('parseSessionSpec', () => {
     // A settings field hands this a half-typed string on every keystroke, so a
     // throw here would take the chart down mid-edit.
     for (const bad of [
-      '2400-0100', '0915-2460', '0960-1000', '915-1015', '0915-1015:0',
-      '0915-1015:8', '0915_1015', '', '0915-', 'abcd-efgh', '0915-1015:',
+      '2400-0100',
+      '0915-2460',
+      '0960-1000',
+      '915-1015',
+      '0915-1015:0',
+      '0915-1015:8',
+      '0915_1015',
+      '',
+      '0915-',
+      'abcd-efgh',
+      '0915-1015:',
     ]) {
       expect(parseSessionSpec(bad)).toBeNull();
     }

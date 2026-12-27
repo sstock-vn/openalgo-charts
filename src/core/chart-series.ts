@@ -29,9 +29,7 @@ import type { PriceScale } from '../scale/price-scale';
 import { createSeriesRecord, type SeriesApi, type BarConfirmationOptions, type SeriesUpdateOptions } from '../model/series';
 import { bindSeriesProvenance, SeriesProvenance, validateSeriesOptions } from '../model/series-provenance';
 import { getChartType, type SeriesType } from '../model/chart-type-registry';
-import {
-  getSeriesTransform, type SeriesTransformRun, type SeriesTransformSpec,
-} from '../model/series-transform';
+import { getSeriesTransform, type SeriesTransformRun, type SeriesTransformSpec } from '../model/series-transform';
 import type { SeriesStyle } from '../render/series-style';
 import type { Bar, SeriesDataItem } from '../model/bar';
 import { toBar } from '../model/bar';
@@ -79,7 +77,10 @@ export interface SeriesHost {
 }
 
 /** A transformed series: the choice as set, and the run holding its source bars. */
-interface Transformed { readonly spec: SeriesTransformSpec; readonly run: SeriesTransformRun }
+interface Transformed {
+  readonly spec: SeriesTransformSpec;
+  readonly run: SeriesTransformRun;
+}
 
 const copySpec = (spec: SeriesTransformSpec): SeriesTransformSpec =>
   spec.options === undefined ? { type: spec.type } : { type: spec.type, options: { ...spec.options } };
@@ -93,8 +94,14 @@ const copySpec = (spec: SeriesTransformSpec): SeriesTransformSpec =>
  */
 interface TransformRuns {
   set(series: ChartSeries, api: SeriesApi, spec: SeriesTransformSpec | null, notify: boolean): boolean;
-  tick(series: ChartSeries, dataId: number, run: SeriesTransformRun, bar: Bar, options: SeriesUpdateOptions | undefined,
-    owner: { readonly pane: Pane }): void;
+  tick(
+    series: ChartSeries,
+    dataId: number,
+    run: SeriesTransformRun,
+    bar: Bar,
+    options: SeriesUpdateOptions | undefined,
+    owner: { readonly pane: Pane },
+  ): void;
 }
 
 let transformRuns: TransformRuns | null = null;
@@ -115,7 +122,8 @@ export class ChartSeries {
 
   public _setSeriesType(series: SeriesApi, type: SeriesType, notify: boolean): boolean {
     if (this._host.seriesType(series) === null) return false;
-    const record = this._host._seriesRecords.get(series)!, owner = this._host._seriesOwners.get(series)!;
+    const record = this._host._seriesRecords.get(series)!,
+      owner = this._host._seriesOwners.get(series)!;
     const entry = getChartType(type);
     if (record.type === type) return false;
     const precision = record.style.precision;
@@ -184,8 +192,7 @@ export class ChartSeries {
    * (indicator plots), so an indicator's line never becomes the price series
    * that drives the magnet crosshair and the OHLC legend.
    */
-  public _createSeries(type: SeriesType, options: AddSeriesOptions, claimPrimary: boolean,
-    preservedFormats?: PreservedScaleFormats): SeriesApi {
+  public _createSeries(type: SeriesType, options: AddSeriesOptions, claimPrimary: boolean, preservedFormats?: PreservedScaleFormats): SeriesApi {
     // Built first, so an invalid transform throws before the series exists.
     const transform = options.transform === undefined ? undefined : this._newTransform(options.transform);
     // The pane next, so an index that names no slot throws before the series exists too.
@@ -247,8 +254,7 @@ export class ChartSeries {
       },
       prependData: (bars: readonly SeriesDataItem[]): void => this._prependData(dataId, bars.map(toBar)),
       update: (bar: SeriesDataItem, metadata?: SeriesUpdateOptions): void => this._updateBar(dataId, toBar(bar), metadata, owner),
-      getData: (): Bar[] => this._transforms.get(dataId)?.run.source().slice()
-        ?? this._host._dataLayer.indexedBars(dataId).map((ib) => ib.bar),
+      getData: (): Bar[] => this._transforms.get(dataId)?.run.source().slice() ?? this._host._dataLayer.indexedBars(dataId).map((ib) => ib.bar),
       applyOptions: (patch: Partial<SeriesStyle>): void => {
         for (const key of Object.keys(patch) as (keyof SeriesStyle)[]) delete owner.inheritedStyle[key];
         Object.assign(record.style, patch);
@@ -266,7 +272,10 @@ export class ChartSeries {
         this._host._seriesProvenance.delete(dataId);
         this._transforms.delete(dataId);
         if (this._host._firstDataId.value === dataId) this._host._firstDataId.value = null;
-        if (this._host._primary?.record === record) { this._host._primary = null; owner.pane.setSourceSeries(null); }
+        if (this._host._primary?.record === record) {
+          this._host._primary = null;
+          owner.pane.setSourceSeries(null);
+        }
         if (!owner.indicatorOwned) this._host._studies._reconcileIndicatorRanges();
         this._host._timeScale.setBaseIndex(this._host._dataLayer.baseIndex);
         this._host._layout._recomputeAxisColumns();
@@ -301,9 +310,11 @@ export class ChartSeries {
 
   public _applySeriesPriceFormat(scale: PriceScale, pf: AddSeriesOptions['priceFormat'], preserveFormat = false): void {
     if (pf) {
-      if (pf.type === 'custom') { if (!preserveFormat) scale.setPriceFormatter(pf.formatter); }
-      else if (pf.type === 'volume') { if (!preserveFormat) scale.setPriceFormatter(compactVolume); }
-      else if (pf.type === 'percent') {
+      if (pf.type === 'custom') {
+        if (!preserveFormat) scale.setPriceFormatter(pf.formatter);
+      } else if (pf.type === 'volume') {
+        if (!preserveFormat) scale.setPriceFormatter(compactVolume);
+      } else if (pf.type === 'percent') {
         const digits = pf.precision ?? 2;
         if (!preserveFormat) scale.setPriceFormatter((v) => `${v.toFixed(digits)}%`);
       } else {
@@ -339,9 +350,9 @@ export class ChartSeries {
    * and no other pane has anything new to show.
    */
   public _sharedAxis(): number[] {
-    const layer = this._host._dataLayer, scale = this._host._timeScale;
-    return [layer.length, layer.indexToTime(0) ?? 0, layer.indexToTime(layer.baseIndex) ?? 0,
-      scale.visibleRange().to, scale.barSpacing, scale.width];
+    const layer = this._host._dataLayer,
+      scale = this._host._timeScale;
+    return [layer.length, layer.indexToTime(0) ?? 0, layer.indexToTime(layer.baseIndex) ?? 0, scale.visibleRange().to, scale.barSpacing, scale.width];
   }
 
   /**
@@ -354,7 +365,7 @@ export class ChartSeries {
    */
   public _invalidateWrite(panes: Iterable<Pane>, before: readonly number[]): void {
     const after = this._sharedAxis();
-    const indices = [...panes].map(pane => this._host._panes.indexOf(pane));
+    const indices = [...panes].map((pane) => this._host._panes.indexOf(pane));
     if (indices.includes(-1) || after.some((value, i) => value !== before[i])) {
       this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
       return;
@@ -375,10 +386,11 @@ export class ChartSeries {
    * repaints these panes while the readings are on.
    */
   private _clockedPanes(): number[] {
-    const chrome = this._host._axisChrome, out: number[] = [];
+    const chrome = this._host._axisChrome,
+      out: number[] = [];
     if (chrome.barCountdown === true) {
       this._host._panes.forEach((pane, index) => {
-        if (pane.series().some(s => s.style.visible !== false && getChartType(s.type).isPriceSeries)) out.push(index);
+        if (pane.series().some((s) => s.style.visible !== false && getChartType(s.type).isPriceSeries)) out.push(index);
       });
     }
     if (chrome.sessionClock) out.push(this._host._bottomPaneIndex());
@@ -390,7 +402,10 @@ export class ChartSeries {
     validateSeriesOptions(options, true);
     const run = this._transforms.get(dataId)?.run;
     // A run exists only once a transform was registered, which installed the runs.
-    if (run !== undefined) { transformRuns!.tick(this, dataId, run, bar, options, owner); return; }
+    if (run !== undefined) {
+      transformRuns!.tick(this, dataId, run, bar, options, owner);
+      return;
+    }
     const before = this._sharedAxis();
     const bars = this._host._dataLayer.seriesBars(dataId);
     const tailTime = bars[bars.length - 1]?.time;
@@ -413,8 +428,12 @@ export class ChartSeries {
     if (dataId === this._host._firstDataId.value) this._host._emit('data:update', { kind: 'update', time: bar.time });
   }
 
-  public _setData(dataId: number, bars: readonly Bar[], options: BarConfirmationOptions | undefined,
-    owner: { readonly pane: Pane; readonly indicatorOwned: boolean }): void {
+  public _setData(
+    dataId: number,
+    bars: readonly Bar[],
+    options: BarConfirmationOptions | undefined,
+    owner: { readonly pane: Pane; readonly indicatorOwned: boolean },
+  ): void {
     validateSeriesOptions(options);
     const before = this._sharedAxis();
     if (dataId === this._host._firstDataId.value) this._host._motion._stopNavigationMotion();

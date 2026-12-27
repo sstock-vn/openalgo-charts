@@ -28,7 +28,10 @@ function feedFor(
     return { ok: true, status: 200, json: async () => out } as Response;
   }) as unknown as typeof fetch;
   const feed = new OpenAlgoTradeFeed({
-    baseUrl: 'http://x', apiKey: 'k', fetchImpl, constraints: opts.constraints,
+    baseUrl: 'http://x',
+    apiKey: 'k',
+    fetchImpl,
+    constraints: opts.constraints,
   });
   return { feed, calls };
 }
@@ -98,7 +101,9 @@ describe('feed-level idempotency (reaches a caller that skips OrderEngine)', () 
   it('two concurrent places with one token produce exactly one order', async () => {
     // The double-click case: both calls start before either resolves.
     let release: (v: unknown) => void = () => {};
-    const gate = new Promise((r) => { release = r; });
+    const gate = new Promise((r) => {
+      release = r;
+    });
     const { feed, calls } = feedFor({ onPost: () => ({ orderid: 'OA1' }) });
     const a = feed.place(order({ clientToken: 'dbl' }));
     const b = feed.place(order({ clientToken: 'dbl' })).catch((e: Error) => e);

@@ -20,14 +20,28 @@ import type { BarsRequest, DataFeed } from '../src/feed/types';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((yes) => { resolve = yes; });
+  const promise = new Promise<T>((yes) => {
+    resolve = yes;
+  });
   return { promise, resolve };
 }
-const bar = (time: number, close = 23802, volume = 65): Bar =>
-  ({ time, open: 23800, high: Math.max(23804, close), low: Math.min(23798, close), close, volume });
+const bar = (time: number, close = 23802, volume = 65): Bar => ({
+  time,
+  open: 23800,
+  high: Math.max(23804, close),
+  low: Math.min(23798, close),
+  close,
+  volume,
+});
 const req: BarsRequest = { symbol: 'NIFTY', exchange: 'NFO', interval: '1m', from: 100, to: 300 };
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(fn => fn()); vi.useRealTimers(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.useRealTimers();
+});
 function make(feed: DataFeed, options = {}) {
   const controller = new DataLoadingController(feed, { now: () => 300, ...options });
   cleanups.push(() => controller.destroy());
@@ -43,7 +57,7 @@ describe('a refresh against a lagging REST history', () => {
 
     // Live ticks complete the bar at 300 and it goes on screen.
     controller.pushBar(bar(300, 23810));
-    expect(controller.bars().map(b => b.time)).toEqual([100, 200, 300]);
+    expect(controller.bars().map((b) => b.time)).toEqual([100, 200, 300]);
 
     // The repair poll fires. The window it repairs is [100, 300], which
     // contains the bar REST does not have.
@@ -51,7 +65,7 @@ describe('a refresh against a lagging REST history', () => {
 
     // The bar the user watched form must still be there. Deleting it because
     // a slower source has not mentioned it yet is the defect.
-    expect(controller.bars().map(b => b.time)).toEqual([100, 200, 300]);
+    expect(controller.bars().map((b) => b.time)).toEqual([100, 200, 300]);
     expect(controller.bars()[2].close).toBe(23810);
   });
 
@@ -71,7 +85,7 @@ describe('a refresh against a lagging REST history', () => {
     pending.resolve([bar(100), bar(200)]);
     await work;
 
-    expect(controller.bars().map(b => b.time)).toEqual([100, 200, 300]);
+    expect(controller.bars().map((b) => b.time)).toEqual([100, 200, 300]);
   });
 
   it('still lets REST correct a bar it does know about', async () => {
@@ -80,16 +94,14 @@ describe('a refresh against a lagging REST history', () => {
     // has not caught up to is left alone.
     let calls = 0;
     const controller = make({
-      getBars: async () => (++calls === 1
-        ? [bar(100), bar(200, 23802)]
-        : [bar(100), bar(200, 23850)]),
+      getBars: async () => (++calls === 1 ? [bar(100), bar(200, 23802)] : [bar(100), bar(200, 23850)]),
     });
     await controller.load(req);
     controller.pushBar(bar(300, 23810));
 
     await controller.refresh();
 
-    const times = controller.bars().map(b => b.time);
+    const times = controller.bars().map((b) => b.time);
     expect(times).toEqual([100, 200, 300]);
     expect(controller.bars()[1].close).toBe(23850);
     expect(controller.bars()[2].close).toBe(23810);

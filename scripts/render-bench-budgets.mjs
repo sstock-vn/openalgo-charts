@@ -32,7 +32,8 @@
  */
 
 const DESKTOP = {
-  reference: 'the merged Release 3 build before its 2.5.8 version bump, lowest p95 of five runs on an 8-core desktop CPU (16 logical) in headless Chromium 149, 2026-09-26',
+  reference:
+    'the merged Release 3 build before its 2.5.8 version bump, lowest p95 of five runs on an 8-core desktop CPU (16 logical) in headless Chromium 149, 2026-09-26',
   margin: 4,
   floorMs: 17,
   measuredP95Ms: {

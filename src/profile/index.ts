@@ -63,11 +63,7 @@ export {
   type Imbalance,
   type StackedImbalance,
 } from './footprint';
-export {
-  createTradeClassifier,
-  type TradePrint,
-  type TradeClassification,
-} from './footprint-classify';
+export { createTradeClassifier, type TradePrint, type TradeClassification } from './footprint-classify';
 export {
   footprintSignals,
   DEFAULT_FOOTPRINT_SIGNAL_OPTIONS,
@@ -79,11 +75,7 @@ export {
   type FootprintZoneEnd,
   type FootprintAuction,
 } from './footprint-signals';
-export {
-  HorizontalProfile,
-  type ProfileLevel,
-  type HorizontalProfileOptions,
-} from './profile-primitive';
+export { HorizontalProfile, type ProfileLevel, type HorizontalProfileOptions } from './profile-primitive';
 export {
   Footprint,
   DEFAULT_FOOTPRINT_OPTIONS,
@@ -99,8 +91,4 @@ export {
   type FootprintZoneAlert,
 } from './footprint-primitive';
 export { FOOTPRINT_THEMES, type FootprintThemeName, type FootprintThemeColors } from './footprint-themes';
-export {
-  FootprintAggregator,
-  type FootprintTick,
-  type FootprintUpdate,
-} from './footprint-aggregator';
+export { FootprintAggregator, type FootprintTick, type FootprintUpdate } from './footprint-aggregator';

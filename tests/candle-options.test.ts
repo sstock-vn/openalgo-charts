@@ -34,8 +34,7 @@ const STYLE: CandleStyle = {
   wickVisible: true,
 };
 
-const bar = (time: number, o: number, h: number, l: number, c: number): Bar =>
-  ({ time, open: o, high: h, low: l, close: c, volume: 100 });
+const bar = (time: number, o: number, h: number, l: number, c: number): Bar => ({ time, open: o, high: h, low: l, close: c, volume: 100 });
 
 const items = (bars: readonly Bar[]): CandleDrawItem[] => bars.map((b, i) => ({ x: 10 + i * 10, bar: b }));
 const toY = (v: number): number => 1000 - v;
@@ -51,13 +50,10 @@ const wicks = (rec: RecordingContext): (string | undefined)[] =>
   rec.ops.filter((o) => o.type === 'fillRect' && o.args[2] === WICK_W).map((o) => o.fillStyle);
 const bodies = (rec: RecordingContext): (string | undefined)[] =>
   rec.ops.filter((o) => o.type === 'fillRect' && o.args[2] !== WICK_W).map((o) => o.fillStyle);
-const outlines = (rec: RecordingContext): (string | undefined)[] =>
-  rec.ops.filter((o) => o.type === 'strokeRect').map((o) => o.strokeStyle);
-const bodyWidths = (rec: RecordingContext): number[] =>
-  rec.ops.filter((o) => o.type === 'fillRect' && o.args[2] !== WICK_W).map((o) => o.args[2]);
+const outlines = (rec: RecordingContext): (string | undefined)[] => rec.ops.filter((o) => o.type === 'strokeRect').map((o) => o.strokeStyle);
+const bodyWidths = (rec: RecordingContext): number[] => rec.ops.filter((o) => o.type === 'fillRect' && o.args[2] !== WICK_W).map((o) => o.args[2]);
 // Left edge of each filled body, which identifies the bar it belongs to.
-const bodyXs = (rec: RecordingContext): number[] =>
-  rec.ops.filter((o) => o.type === 'fillRect' && o.args[2] !== WICK_W).map((o) => o.args[0]);
+const bodyXs = (rec: RecordingContext): number[] => rec.ops.filter((o) => o.type === 'fillRect' && o.args[2] !== WICK_W).map((o) => o.args[0]);
 
 describe('candle style flags reach the canvas', () => {
   // The width filter above only separates wick from body while they differ.
@@ -139,11 +135,7 @@ describe('candle style flags reach the canvas', () => {
 describe('color bars based on previous close', () => {
   // b1 rises off its own open but closes below b0's close; b2 falls from its
   // own open but closes above b1's close. The two rules disagree on both.
-  const data = items([
-    bar(0, 98, 106, 94, 100),
-    bar(1, 90, 98, 88, 95),
-    bar(2, 105, 110, 100, 103),
-  ]);
+  const data = items([bar(0, 98, 106, 94, 100), bar(1, 90, 98, 88, 95), bar(2, 105, 110, 100, 103)]);
 
   it('picks the opposite colour to open/close on a bar where the rules disagree', () => {
     const byOpen = bodies(paint(data));
@@ -218,7 +210,11 @@ describe('previous-close colouring reaches the chart', () => {
   const falling = Array.from({ length: 40 }, (_, i) => bar(i, 199 - 2 * i, 202 - 2 * i, 196 - 2 * i, 200 - 2 * i));
 
   /** Body colours of one painted frame, with the range the chart settled on. */
-  function paintChart(style: Partial<SeriesStyle>, from: number, type: SeriesType = 'candlestick'): {
+  function paintChart(
+    style: Partial<SeriesStyle>,
+    from: number,
+    type: SeriesType = 'candlestick',
+  ): {
     bodies: (string | undefined)[];
     from: number;
   } {
@@ -227,18 +223,24 @@ describe('previous-close colouring reaches the chart', () => {
       document,
       pixelRatio: () => 1,
       shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
-    chart.addSeries(type, {
-      style: { upColor: UP.body, downColor: DOWN.body, borderVisible: false, wickVisible: false, ...style },
-    }).setData(falling);
+    chart
+      .addSeries(type, {
+        style: { upColor: UP.body, downColor: DOWN.body, borderVisible: false, wickVisible: false, ...style },
+      })
+      .setData(falling);
     rec.ops.length = 0; // only the frame the range change paints
     chart.setVisibleLogicalRange({ from, to: falling.length - 1 });
     return {
-      bodies: rec.ops
-        .filter((o) => o.type === 'fillRect' && (o.fillStyle === UP.body || o.fillStyle === DOWN.body))
-        .map((o) => o.fillStyle),
+      bodies: rec.ops.filter((o) => o.type === 'fillRect' && (o.fillStyle === UP.body || o.fillStyle === DOWN.body)).map((o) => o.fillStyle),
       from: chart.getVisibleLogicalRange().from,
     };
   }

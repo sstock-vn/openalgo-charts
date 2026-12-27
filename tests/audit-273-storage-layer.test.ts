@@ -19,8 +19,12 @@ beforeAll(ensureWindowGlobal);
 class Store implements StorageLike {
   public readonly map = new Map<string, string>();
   public failRemove = false;
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
   public removeItem(k: string): void {
     if (this.failRemove) throw new Error('remove unavailable');
     this.map.delete(k);
@@ -28,30 +32,51 @@ class Store implements StorageLike {
 }
 
 class PageStorage extends Store {
-  public get length(): number { return this.map.size; }
-  public key(i: number): string | null { return [...this.map.keys()][i] ?? null; }
-  public clear(): void { this.map.clear(); }
+  public get length(): number {
+    return this.map.size;
+  }
+  public key(i: number): string | null {
+    return [...this.map.keys()][i] ?? null;
+  }
+  public clear(): void {
+    this.map.clear();
+  }
 }
 
 const widgets: Widget[] = [];
-afterEach(() => { for (const w of widgets.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of widgets.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions): Widget {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 800, 600) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, panels: false, mobile: 'never',
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} }, ...opts,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    panels: false,
+    mobile: 'never',
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...opts,
   });
   w.chart.applySize(800, 600);
   widgets.push(w);
   return w;
 }
-const feed = (): DataFeed => { const bars = walk(240, 11); return { getBars: async (_r: BarsRequest) => bars }; };
+const feed = (): DataFeed => {
+  const bars = walk(240, 11);
+  return { getBars: async (_r: BarsRequest) => bars };
+};
 const line = (w: Widget, price: number) => {
   const bars = w.series.getData();
   return w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: bars[50]?.time ?? 1_700_000_000, price }] });
 };
-const prices = (w: Widget): number[] => w.draw.drawings().map(d => d.points[0]!.price);
+const prices = (w: Widget): number[] => w.draw.drawings().map((d) => d.points[0]!.price);
 
 describe('the recovery journal', () => {
   it('never replays an older value over a newer one that landed after its cleanup failed', async () => {
@@ -60,7 +85,7 @@ describe('the recovery journal', () => {
     journal.failRemove = true;
     store.journal = journal;
     const errors: WidgetStorageError[] = [];
-    const a = new WidgetStorage('n02', store, { onError: e => errors.push(e) });
+    const a = new WidgetStorage('n02', store, { onError: (e) => errors.push(e) });
     await a.load();
     a.set('state', { revision: 1 });
     await a.flush();
@@ -101,13 +126,17 @@ describe('a removal a synchronous store refuses', () => {
     // The widget's drawing adapter, as it reads once a refused removal throws (widget-persist.ts storedDrawings).
     const storage = new WidgetStorage('n03', store);
     const drawingStore: DrawingDocumentStore = {
-      get: key => storage.get('drawings:' + key),
+      get: (key) => storage.get('drawings:' + key),
       set: (key, document) => storage.set('drawings:' + key, document),
-      remove: key => { if (storage.remove('drawings:' + key) === false) throw new Error('The drawing store refused the removal'); },
+      remove: (key) => {
+        if (storage.remove('drawings:' + key) === false) throw new Error('The drawing store refused the removal');
+      },
     };
     const w = make({ symbol: 'AAA', exchange: 'NSE', persist: 'n03', storage: store, drawingStore });
     const errors: string[] = [];
-    w.on('status', e => { if (e.kind === 'error') errors.push(e.text); });
+    w.on('status', (e) => {
+      if (e.kind === 'error') errors.push(e.text);
+    });
     const drawn = line(w, 111);
     expect(store.map.has('oac-widget:n03:drawings:NSE:AAA')).toBe(true);
     store.failRemove = true;
@@ -123,7 +152,10 @@ describe('a removal a synchronous store refuses', () => {
 
 describe('the default store when IndexedDB fails to open', () => {
   const g = globalThis as { indexedDB?: unknown; localStorage?: unknown };
-  afterEach(() => { delete g.indexedDB; delete g.localStorage; });
+  afterEach(() => {
+    delete g.indexedDB;
+    delete g.localStorage;
+  });
   /** The next page load: a new connection over the same records. */
   const nextPage = (db: FakeIndexedDb): FakeIndexedDb => {
     const next = new FakeIndexedDb();
@@ -132,7 +164,9 @@ describe('the default store when IndexedDB fails to open', () => {
   };
   const errorsOf = (w: Widget): string[] => {
     const out: string[] = [];
-    w.on('status', e => { if (e.kind === 'error') out.push(e.text); });
+    w.on('status', (e) => {
+      if (e.kind === 'error') out.push(e.text);
+    });
     return out;
   };
 
@@ -160,14 +194,15 @@ describe('the default store when IndexedDB fails to open', () => {
     const errors = errorsOf(b);
     await b.ready;
     await settle();
-    expect((b.root as unknown as FakeElement).querySelector('.oac-toast__msg')?.textContent)
-      .toBe('Saved chart settings could not be read, so changes are kept for this session only: UnknownError: Internal error opening backing store');
+    expect((b.root as unknown as FakeElement).querySelector('.oac-toast__msg')?.textContent).toBe(
+      'Saved chart settings could not be read, so changes are kept for this session only: UnknownError: Internal error opening backing store',
+    );
     expect(errors.length).toBeGreaterThan(0);
     line(b, 222);
     await b.context.storage.flush();
     b.destroy();
     await settle();
-    expect([...page.map.keys()].filter(k => k.startsWith('oac-widget:desk:'))).toEqual([]);
+    expect([...page.map.keys()].filter((k) => k.startsWith('oac-widget:desk:'))).toEqual([]);
     // The next session reads the database again, and finds what the first one saved.
     g.indexedDB = nextPage(db);
     const c = make({ persist: 'desk', symbol: 'INFY', exchange: 'NSE', feed: feed() });
@@ -189,6 +224,6 @@ describe('the default store when IndexedDB fails to open', () => {
     await settle();
     expect(prices(b)).toEqual([111]);
     expect(errors).toEqual([]);
-    expect([...page.map.keys()].filter(k => k.startsWith('oac-widget:desk:'))).toEqual([]);
+    expect([...page.map.keys()].filter((k) => k.startsWith('oac-widget:desk:'))).toEqual([]);
   });
 });

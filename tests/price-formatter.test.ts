@@ -9,15 +9,24 @@ const bar = (time: number, c: number): Bar => ({ time, open: c, high: c + 2, low
 function recordingDoc(): Document {
   const make = (tag: string): Record<string, unknown> => {
     const el: Record<string, unknown> = {
-      tagName: tag.toUpperCase(), style: {}, children: [],
-      appendChild(c: unknown) { (el.children as unknown[]).push(c); return c; },
+      tagName: tag.toUpperCase(),
+      style: {},
+      children: [],
+      appendChild(c: unknown) {
+        (el.children as unknown[]).push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
     if (tag === 'canvas') {
-      el.width = 0; el.height = 0;
+      el.width = 0;
+      el.height = 0;
       const rec = new RecordingContext();
       el.__rec = rec;
       el.getContext = () => rec as unknown as CanvasRenderingContext2D;
@@ -30,9 +39,13 @@ function recordingDoc(): Document {
 function makeChart(opts: Record<string, unknown> = {}): Chart {
   const doc = recordingDoc();
   const container = doc.createElement('div') as unknown as Record<string, unknown>;
-  container.clientWidth = 800; container.clientHeight = 600;
+  container.clientWidth = 800;
+  container.clientHeight = 600;
   return new Chart(container as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1, raf: { schedule: () => 0, cancel: () => {} }, ...opts,
+    document: doc,
+    pixelRatio: () => 1,
+    raf: { schedule: () => 0, cancel: () => {} },
+    ...opts,
   });
 }
 
@@ -82,8 +95,10 @@ describe('Chart.priceFormatter option', () => {
 describe('priceFormat: percent', () => {
   it('suffixes without scaling, at two decimals by default', () => {
     const chart = makeChart();
-    chart.addSeries('line', { priceFormat: { type: 'percent' } })
-      .setData([{ time: 1000, value: 62.244 }, { time: 1060, value: 63 }]);
+    chart.addSeries('line', { priceFormat: { type: 'percent' } }).setData([
+      { time: 1000, value: 62.244 },
+      { time: 1060, value: 63 },
+    ]);
     expect(chart.panes()[0].priceScale.format(62.244)).toBe('62.24%');
     // A 0..1 study keeps its own value rather than being multiplied to look nicer.
     expect(chart.panes()[0].priceScale.format(0.62)).toBe('0.62%');
@@ -91,8 +106,7 @@ describe('priceFormat: percent', () => {
 
   it('honours an explicit precision', () => {
     const chart = makeChart();
-    chart.addSeries('line', { priceFormat: { type: 'percent', precision: 1 } })
-      .setData([{ time: 1000, value: 5 }]);
+    chart.addSeries('line', { priceFormat: { type: 'percent', precision: 1 } }).setData([{ time: 1000, value: 5 }]);
     expect(chart.panes()[0].priceScale.format(62.244)).toBe('62.2%');
   });
 });
@@ -107,10 +121,14 @@ describe('IndicatorPlot.priceFormat', () => {
       name: 'Percent Study',
       placement: 'pane',
       inputs: [],
-      plots: [{
-        key: 'v', type: 'line', title: 'V',
-        priceFormat: { type: 'percent', precision: 2 },
-      }],
+      plots: [
+        {
+          key: 'v',
+          type: 'line',
+          title: 'V',
+          priceFormat: { type: 'percent', precision: 2 },
+        },
+      ],
       calc: (b) => ({ v: b.map((_, i) => i / 100) }),
     });
 

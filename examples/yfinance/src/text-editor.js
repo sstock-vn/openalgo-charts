@@ -46,12 +46,17 @@ export function wrapLines(measure, t, value, maxWidth) {
   const out = [];
   for (const para of paragraphs) {
     const words = para.split(/\s+/).filter((w) => w !== '');
-    if (words.length === 0) { out.push(''); continue; }
+    if (words.length === 0) {
+      out.push('');
+      continue;
+    }
     let line = words[0];
     for (let i = 1; i < words.length; i++) {
       const next = `${line} ${words[i]}`;
-      if (measure(next) > maxWidth) { out.push(line); line = words[i]; }
-      else line = next;
+      if (measure(next) > maxWidth) {
+        out.push(line);
+        line = words[i];
+      } else line = next;
     }
     out.push(line);
   }
@@ -67,7 +72,9 @@ export function measurer(font, size) {
   try {
     const canvas = typeof document !== 'undefined' && document.createElement ? document.createElement('canvas') : null;
     ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-  } catch (_) { ctx = null; }
+  } catch (_) {
+    ctx = null;
+  }
   if (ctx && typeof ctx.measureText === 'function') {
     ctx.font = font;
     return (s) => ctx.measureText(s).width;
@@ -114,10 +121,18 @@ export function readEditable(node) {
   let lastBr = false;
   const walk = (n) => {
     for (const c of n.childNodes || []) {
-      if (c.nodeType === 3) { out += c.nodeValue || ''; lastBr = false; continue; }
+      if (c.nodeType === 3) {
+        out += c.nodeValue || '';
+        lastBr = false;
+        continue;
+      }
       if (c.nodeType !== 1) continue;
       const tag = String(c.nodeName).toUpperCase();
-      if (tag === 'BR') { out += '\n'; lastBr = true; continue; }
+      if (tag === 'BR') {
+        out += '\n';
+        lastBr = true;
+        continue;
+      }
       if ((tag === 'DIV' || tag === 'P') && out !== '' && !out.endsWith('\n')) out += '\n';
       lastBr = false;
       walk(c);
@@ -196,12 +211,21 @@ export function openTextEditor({ app, id, host, chartEl, fallback = 'Text', onDo
   // The chart's pointer capture and the page's chords both live outside
   // this box; nothing that happens inside it is theirs.
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'click', 'dblclick', 'contextmenu', 'keyup', 'keypress']) {
-    box.addEventListener(ev, (e) => { e.stopPropagation(); });
+    box.addEventListener(ev, (e) => {
+      e.stopPropagation();
+    });
   }
   box.addEventListener('keydown', (e) => {
     e.stopPropagation();
-    if (e.key === 'Escape') { e.preventDefault(); cancel(); return; }
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancel();
+      return;
+    }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      commit();
+    }
   });
   box.addEventListener('blur', commit);
   if (wrapping) {
@@ -228,7 +252,9 @@ export function openTextEditor({ app, id, host, chartEl, fallback = 'Text', onDo
       sel.removeAllRanges();
       sel.addRange(range);
     }
-  } catch (_) { /* a selection is a convenience, not the edit */ }
+  } catch (_) {
+    /* a selection is a convenience, not the edit */
+  }
 
   return { el: box, id, frame, commit, cancel, isOpen: () => !closed };
 }

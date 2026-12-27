@@ -34,18 +34,17 @@ const rowFiles = BENCH_RENDERERS.flatMap((r) => BENCH_BAR_COUNTS.map((b) => `${r
 if (existsSync(out)) for (const name of readdirSync(out)) if (rowFiles.includes(name)) rmSync(join(out, name));
 
 const cli = join(root, 'node_modules', '@playwright', 'test', 'cli.js');
-const result = spawnSync(
-  process.execPath,
-  [cli, 'test', '--project=render-bench', ...process.argv.slice(2)],
-  { cwd: root, stdio: 'inherit', env: { ...process.env, OAC_RENDER_BENCH: '1', OAC_RENDER_BENCH_OUT: out } },
-);
+const result = spawnSync(process.execPath, [cli, 'test', '--project=render-bench', ...process.argv.slice(2)], {
+  cwd: root,
+  stdio: 'inherit',
+  env: { ...process.env, OAC_RENDER_BENCH: '1', OAC_RENDER_BENCH_OUT: out },
+});
 if (result.error) {
   console.error(`render bench: could not start Playwright: ${result.error.message}`);
   process.exit(1);
 }
 
-const records = rowFiles.filter((name) => existsSync(join(out, name)))
-  .map((name) => JSON.parse(readFileSync(join(out, name), 'utf8')));
+const records = rowFiles.filter((name) => existsSync(join(out, name))).map((name) => JSON.parse(readFileSync(join(out, name), 'utf8')));
 if (records.length > 0) {
   const head = ['Renderer', 'Bars', ...BENCH_METRICS.map((m) => `${BENCH_METRIC_LABELS[m]} (budget)`)];
   const rows = records.map((rec) => [

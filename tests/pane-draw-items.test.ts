@@ -29,33 +29,64 @@ class Holder implements IRenderBackend {
   public readonly kind = 'canvas2d' as const;
   public frames: { items: readonly DrawItem[]; objects: DrawItem[]; xs: number[]; bars: Bar[] }[] = [];
   private readonly _inner = new Canvas2dBackend();
-  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void { this._inner.mount(canvas, ctx); }
-  public resize(w: number, h: number, dpr: number): void { this._inner.resize(w, h, dpr); }
-  public beginFrame(clear: boolean): void { this._inner.beginFrame(clear); }
+  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void {
+    this._inner.mount(canvas, ctx);
+  }
+  public resize(w: number, h: number, dpr: number): void {
+    this._inner.resize(w, h, dpr);
+  }
+  public beginFrame(clear: boolean): void {
+    this._inner.beginFrame(clear);
+  }
   public drawSeries(
-    entry: RendererEntry, items: readonly DrawItem[], priceToY: (p: number) => number,
-    barSpacing: number, dpr: number, style: SeriesStyle, rc: SeriesRenderContext,
+    entry: RendererEntry,
+    items: readonly DrawItem[],
+    priceToY: (p: number) => number,
+    barSpacing: number,
+    dpr: number,
+    style: SeriesStyle,
+    rc: SeriesRenderContext,
   ): void {
     this.frames.push({ items, objects: [...items], xs: items.map((it) => it.x), bars: items.map((it) => it.bar) });
     this._inner.drawSeries(entry, items, priceToY, barSpacing, dpr, style, rc);
   }
-  public endFrame(): void { this._inner.endFrame(); }
-  public overlay2d(): CanvasRenderingContext2D | null { return this._inner.overlay2d(); }
-  public destroy(): void { this._inner.destroy(); }
+  public endFrame(): void {
+    this._inner.endFrame();
+  }
+  public overlay2d(): CanvasRenderingContext2D | null {
+    return this._inner.overlay2d();
+  }
+  public destroy(): void {
+    this._inner.destroy();
+  }
 }
 
-const bars = (count: number): Bar[] => Array.from({ length: count }, (_, i) => {
-  const c = 100 + Math.sin(i / 7) * 5;
-  return { time: 1_700_000_000 + i * 60, open: c - 0.4, high: c + 1, low: c - 1, close: c, volume: 100 + i };
-});
+const bars = (count: number): Bar[] =>
+  Array.from({ length: count }, (_, i) => {
+    const c = 100 + Math.sin(i / 7) * 5;
+    return { time: 1_700_000_000 + i * 60, open: c - 0.4, high: c + 1, low: c - 1, close: c, volume: 100 + i };
+  });
 
 function rig(options: { minBarSpacing?: number } = {}): { chart: Chart; holder: () => Holder; paint: () => void } {
   const doc = fakeDocument();
   const holders: Holder[] = [];
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    renderBackend: () => { const h = new Holder(); holders.push(h); return h; },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    renderBackend: () => {
+      const h = new Holder();
+      holders.push(h);
+      return h;
+    },
     ...(options.minBarSpacing === undefined ? {} : { timeScale: { minBarSpacing: options.minBarSpacing } }),
   });
   chart.applySize(800, 500);
@@ -167,8 +198,14 @@ describe('visibleSpan', () => {
     const empty = layer.createSeries();
     const all = bars(600);
     layer.setSeriesData(dense, all);
-    layer.setSeriesData(sparse, all.filter((_, i) => i % 7 === 3 || i > 590));
-    layer.setSeriesData(gapped, all.map((b, i) => (i % 11 < 3 ? { ...b, open: NaN, high: NaN, low: NaN, close: NaN } : b)));
+    layer.setSeriesData(
+      sparse,
+      all.filter((_, i) => i % 7 === 3 || i > 590),
+    );
+    layer.setSeriesData(
+      gapped,
+      all.map((b, i) => (i % 11 < 3 ? { ...b, open: NaN, high: NaN, low: NaN, close: NaN } : b)),
+    );
     layer.setSeriesData(empty, []);
     for (let trial = 0; trial < 400; trial++) {
       const from = rnd() * 700 - 50;
@@ -187,7 +224,8 @@ describe('visibleSpan', () => {
 
 /** Every bar of a series whose shared index lies in [from, to] rounded outward, by a plain scan. */
 function scan(layer: DataLayer, id: number, from: number, to: number): { index: number; bar: Bar }[] {
-  const lo = Math.max(0, Math.floor(from)), hi = Math.min(layer.baseIndex, Math.ceil(to));
+  const lo = Math.max(0, Math.floor(from)),
+    hi = Math.min(layer.baseIndex, Math.ceil(to));
   const out: { index: number; bar: Bar }[] = [];
   for (const bar of layer.seriesBars(id)) {
     const index = layer.timeToIndex(bar.time);
@@ -207,8 +245,14 @@ describe('the time axis day test', () => {
     const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
     const istMidnight = 1_700_000_000 - ((1_700_000_000 + 19_800) % 86_400);
     const cases: [number, number][] = [
-      [istMidnight - 1, istMidnight], [istMidnight, istMidnight + 1], [istMidnight - 0.5, istMidnight + 0.25],
-      [-86_400 * 3 - 19_800 - 1, -86_400 * 3 - 19_800], [-1, 0], [0, 1], [NaN, 5], [5, NaN],
+      [istMidnight - 1, istMidnight],
+      [istMidnight, istMidnight + 1],
+      [istMidnight - 0.5, istMidnight + 0.25],
+      [-86_400 * 3 - 19_800 - 1, -86_400 * 3 - 19_800],
+      [-1, 0],
+      [0, 1],
+      [NaN, 5],
+      [5, NaN],
     ];
     for (let i = 0; i < 20_000; i++) {
       const a = (rnd() - 0.3) * 4e9;
@@ -225,12 +269,13 @@ describe('the time axis day test', () => {
  * points must never leak into the next: a long line then a short one, and an
  * HLC area, which strokes its edges and then draws its close line.
  */
-describe('the line renderers\' point buffers', () => {
+describe("the line renderers' point buffers", () => {
   const toY = (v: number): number => 400 - v * 1.7;
-  const line = (count: number, gapAt = -1): { x: number; bar: Bar }[] => Array.from({ length: count }, (_, i) => {
-    const v = i === gapAt ? NaN : 100 + Math.sin(i / 3) * 20;
-    return { x: 5 + i * 2.5, bar: { time: i, open: v, high: v + 3, low: v - 3, close: v } };
-  });
+  const line = (count: number, gapAt = -1): { x: number; bar: Bar }[] =>
+    Array.from({ length: count }, (_, i) => {
+      const v = i === gapAt ? NaN : 100 + Math.sin(i / 3) * 20;
+      return { x: 5 + i * 2.5, bar: { time: i, open: v, high: v + 3, low: v - 3, close: v } };
+    });
   /** The path ops a context received, as `[type, x, y]`. */
   const path = (ops: readonly { type: string; args: number[] }[]): [string, number, number][] =>
     ops.filter((op) => op.type === 'moveTo' || op.type === 'lineTo').map((op) => [op.type, op.args[0], op.args[1]]);
@@ -239,7 +284,10 @@ describe('the line renderers\' point buffers', () => {
     const out: [string, number, number][] = [];
     let open = false;
     for (const p of pts) {
-      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) { open = false; continue; }
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+        open = false;
+        continue;
+      }
       out.push([open ? 'lineTo' : 'moveTo', p.x * dpr, p.y * dpr]);
       open = true;
     }
@@ -247,7 +295,13 @@ describe('the line renderers\' point buffers', () => {
   };
 
   it('draw the polyline the point helpers describe, call after call', () => {
-    for (const [count, gap, dpr, step] of [[5000, 40, 1, false], [3, -1, 2, true], [700, 5, 1.25, true], [1, -1, 1, false], [0, -1, 1, true]] as const) {
+    for (const [count, gap, dpr, step] of [
+      [5000, 40, 1, false],
+      [3, -1, 2, true],
+      [700, 5, 1.25, true],
+      [1, -1, 1, false],
+      [0, -1, 1, true],
+    ] as const) {
       const items = line(count, gap);
       const { ctx, rec } = makeCtx();
       drawLine(ctx, items, toY, dpr, { step });
@@ -256,7 +310,7 @@ describe('the line renderers\' point buffers', () => {
     }
   });
 
-  it('keep an HLC area\'s edges and its close line apart', () => {
+  it("keep an HLC area's edges and its close line apart", () => {
     const items = line(300, 120);
     const { ctx, rec } = makeCtx();
     drawHlcArea(ctx, items, toY, 2, { highColor: '#111111', lowColor: '#222222' });
@@ -264,9 +318,11 @@ describe('the line renderers\' point buffers', () => {
     const lows = valuePoints(items, toY, (b) => b.low);
     const closes = valuePoints(items, toY);
     // The band's fill, then each edge, then the close line, in that order.
-    const fill: [string, number, number][] = [['moveTo', highs[0].x * 2, highs[0].y * 2],
+    const fill: [string, number, number][] = [
+      ['moveTo', highs[0].x * 2, highs[0].y * 2],
       ...highs.map((p): [string, number, number] => ['lineTo', p.x * 2, p.y * 2]),
-      ...[...lows].reverse().map((p): [string, number, number] => ['lineTo', p.x * 2, p.y * 2])];
+      ...[...lows].reverse().map((p): [string, number, number] => ['lineTo', p.x * 2, p.y * 2]),
+    ];
     expect(path(rec.ops)).toEqual([...fill, ...expected(highs, 2), ...expected(lows, 2), ...expected(closes, 2)]);
   });
 

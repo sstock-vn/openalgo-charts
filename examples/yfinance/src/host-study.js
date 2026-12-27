@@ -15,8 +15,14 @@ export const HOST_STUDY_POLICY = Object.freeze({ removable: false, configurable:
 /** The host's protected study on `chart`, if it holds one. */
 export function hostStudy(chart) {
   if (!chart) return undefined;
-  return chart.indicators().find((study) => study.indicatorId === 'vwap' && typeof study.policy === 'function'
-    && Object.keys(HOST_STUDY_POLICY).every((flag) => study.policy()[flag] === false));
+  return chart
+    .indicators()
+    .find(
+      (study) =>
+        study.indicatorId === 'vwap' &&
+        typeof study.policy === 'function' &&
+        Object.keys(HOST_STUDY_POLICY).every((flag) => study.policy()[flag] === false),
+    );
 }
 
 /** Add the protected study, or return the one already there. */

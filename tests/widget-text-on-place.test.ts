@@ -12,16 +12,34 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, t
 beforeAll(ensureWindowGlobal);
 
 const T0 = 1700000100;
-const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 300, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 1000 }));
+const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({
+  time: T0 + i * 300,
+  open: 100 + i,
+  high: 102 + i,
+  low: 99 + i,
+  close: 101 + i,
+  volume: 1000,
+}));
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions = {}): { w: Widget; root: FakeElement } {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 1000, 640) as unknown as HTMLElement, {
-    document: doc as unknown as Document, persist: false, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    persist: false,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(900, 560);

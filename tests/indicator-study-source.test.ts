@@ -16,10 +16,12 @@ describe('resolved study input columns', () => {
 
   it('preserves gaps and detaches the returned column', () => {
     const column = [null, NaN, Infinity, 5];
-    const result = sourceValues(bars, source, { resolveSource: ref => {
-      expect(ref).toEqual(source);
-      return column;
-    } });
+    const result = sourceValues(bars, source, {
+      resolveSource: (ref) => {
+        expect(ref).toEqual(source);
+        return column;
+      },
+    });
     expect(result).toEqual(column);
     result[3] = 9;
     expect(column[3]).toBe(5);
@@ -29,8 +31,13 @@ describe('resolved study input columns', () => {
     expect(() => sourceValues(bars, source, { resolveSource: () => column })).toThrow(/length|align/i);
   });
 
-  it.each([null, {}, { kind: 'indicator', instanceId: '', plotKey: 'line' },
-    { kind: 'indicator', instanceId: 'producer', plotKey: '' }, { ...source, kind: 'price' }])('rejects malformed reference %j', value => {
+  it.each([
+    null,
+    {},
+    { kind: 'indicator', instanceId: '', plotKey: 'line' },
+    { kind: 'indicator', instanceId: 'producer', plotKey: '' },
+    { ...source, kind: 'price' },
+  ])('rejects malformed reference %j', (value) => {
     expect(() => sourceValues(bars, value as never, { resolveSource: () => [1, 2, 3, 4] })).toThrow();
   });
 });

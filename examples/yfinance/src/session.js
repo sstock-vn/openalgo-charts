@@ -24,9 +24,9 @@ export function extendedSessionAvailable(symbol, interval) {
 }
 
 /** The session a request names, regular when it names none or one this page does not know. */
-export const sessionOf = request => (request?.session === 'extended' ? 'extended' : 'regular');
+export const sessionOf = (request) => (request?.session === 'extended' ? 'extended' : 'regular');
 
 /** The engine variant for a request: extended hours, or undefined for the default series. */
-export const requestVariant = request => (sessionOf(request) === 'extended' ? EXTENDED : undefined);
+export const requestVariant = (request) => (sessionOf(request) === 'extended' ? EXTENDED : undefined);
 
-export const sessionLabel = session => (session === 'extended' ? 'Extended hours' : 'Regular hours');
+export const sessionLabel = (session) => (session === 'extended' ? 'Extended hours' : 'Regular hours');

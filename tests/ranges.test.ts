@@ -27,8 +27,7 @@ const rising = (n = 60): Bar[] => bars(n, (i) => 100 + i);
 const falling = (n = 60): Bar[] => bars(n, (i) => 500 - i * 2);
 
 const defaults = (d: IndicatorDescriptor) => indicatorDefaults(d);
-const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  d.calc(data, { ...defaults(d), ...over }, {});
+const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) => d.calc(data, { ...defaults(d), ...over }, {});
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
 /** A plain window scan, so the expectation never reuses the implementation's helpers. */
@@ -95,7 +94,10 @@ describe('Stochastic RSI', () => {
   it('is the RSI stochastic smoothed twice, recomputed from the RSI series', () => {
     const data = wave();
     const out = run(STOCHASTIC_RSI, data);
-    const r = rsi(data.map((b) => b.close), 14);
+    const r = rsi(
+      data.map((b) => b.close),
+      14,
+    );
     const stochAt = (i: number): number => {
       let hi = -Infinity;
       let lo = Infinity;
@@ -152,7 +154,12 @@ describe('Williams Percent Range', () => {
     // close == high on every bar, and the series rises, so the close is the
     // highest high of the window: 100 * (src - max) / (max - min) is 0 / span.
     const data: Bar[] = Array.from({ length: 30 }, (_, i) => ({
-      time: i, open: 100 + i, high: 100 + i, low: 95 + i, close: 100 + i, volume: 1,
+      time: i,
+      open: 100 + i,
+      high: 100 + i,
+      low: 95 + i,
+      close: 100 + i,
+      volume: 1,
     }));
     const out = run(WILLIAMS_PERCENT_R, data);
     expect(out.percentR[13]).toBe(0);
@@ -161,7 +168,12 @@ describe('Williams Percent Range', () => {
 
   it('is exactly -100 when the close makes the window low', () => {
     const data: Bar[] = Array.from({ length: 30 }, (_, i) => ({
-      time: i, open: 200 - i, high: 205 - i, low: 200 - i, close: 200 - i, volume: 1,
+      time: i,
+      open: 200 - i,
+      high: 205 - i,
+      low: 200 - i,
+      close: 200 - i,
+      volume: 1,
     }));
     const out = run(WILLIAMS_PERCENT_R, data);
     expect(out.percentR[13]).toBe(-100);
@@ -189,8 +201,7 @@ describe('Williams Percent Range', () => {
 
   it('runs -100..0, the mirror of a stochastic', () => {
     expect(WILLIAMS_PERCENT_R.range?.(defaults(WILLIAMS_PERCENT_R))).toEqual({ min: -100, max: 0 });
-    expect(WILLIAMS_PERCENT_R.levels?.(defaults(WILLIAMS_PERCENT_R)).map((l) => l.price))
-      .toEqual([-20, -50, -80]);
+    expect(WILLIAMS_PERCENT_R.levels?.(defaults(WILLIAMS_PERCENT_R)).map((l) => l.price)).toEqual([-20, -50, -80]);
     for (const v of run(WILLIAMS_PERCENT_R, wave()).percentR) {
       if (v === null) continue;
       expect(v).toBeGreaterThanOrEqual(-100);
@@ -221,8 +232,7 @@ describe('Ultimate Oscillator', () => {
       tr.push(hi - lo);
     }
     const i = 60;
-    const avg = (length: number): number =>
-      windowSum(bp, i - 1, length) / windowSum(tr, i - 1, length);
+    const avg = (length: number): number => windowSum(bp, i - 1, length) / windowSum(tr, i - 1, length);
     const expected = (100 * (4 * avg(7) + 2 * avg(14) + avg(28))) / 7;
     expect(run(ULTIMATE_OSCILLATOR, data).uo[i] as number).toBeCloseTo(expected, 10);
   });
@@ -247,7 +257,12 @@ describe('Relative Vigor Index', () => {
     // close - open equals high - low bar for bar, so the two sums are the same
     // number and the ratio is 1 whatever the smoothing does.
     const data: Bar[] = Array.from({ length: 40 }, (_, i) => ({
-      time: i, open: 100 + i, high: 101 + i + (i % 3), low: 100 + i, close: 101 + i + (i % 3), volume: 1,
+      time: i,
+      open: 100 + i,
+      high: 101 + i + (i % 3),
+      low: 100 + i,
+      close: 101 + i + (i % 3),
+      volume: 1,
     }));
     const out = run(RELATIVE_VIGOR_INDEX, data);
     expect(out.rvgi[20] as number).toBeCloseTo(1, 12);
@@ -293,7 +308,12 @@ describe('Relative Vigor Index', () => {
 
   it('gaps rather than dividing by zero when every bar is a doji', () => {
     const flat: Bar[] = Array.from({ length: 30 }, (_, i) => ({
-      time: i, open: 100, high: 100, low: 100, close: 100, volume: 1,
+      time: i,
+      open: 100,
+      high: 100,
+      low: 100,
+      close: 100,
+      volume: 1,
     }));
     expect(run(RELATIVE_VIGOR_INDEX, flat).rvgi.every((v) => v === null)).toBe(true);
   });
@@ -343,7 +363,12 @@ describe('Relative Volatility Index', () => {
     expect(upper - ma).toBeCloseTo(ma - lower, 10);
     expect(upper).toBeGreaterThan(ma);
     // Twice the multiplier times the deviation, recomputed from the study.
-    const mean = windowSum(out.rvi.map((v) => v as number), at + 5, 14) / 14;
+    const mean =
+      windowSum(
+        out.rvi.map((v) => v as number),
+        at + 5,
+        14,
+      ) / 14;
     let acc = 0;
     for (let k = 0; k < 14; k++) {
       const d = (out.rvi[at + 5 - k] as number) - mean;
@@ -428,9 +453,18 @@ describe("Pring's Special K", () => {
     const r = 1.001;
     const data = bars(1200, (i) => 100 * Math.pow(r, i));
     const terms: readonly [number, number][] = [
-      [1, 10], [2, 15], [3, 20], [4, 30],
-      [1, 40], [2, 65], [3, 75], [4, 100],
-      [1, 195], [2, 265], [3, 390], [4, 530],
+      [1, 10],
+      [2, 15],
+      [3, 20],
+      [4, 30],
+      [1, 40],
+      [2, 65],
+      [3, 75],
+      [4, 100],
+      [1, 195],
+      [2, 265],
+      [3, 390],
+      [4, 530],
     ];
     let expected = 0;
     for (const [weight, length] of terms) expected += weight * 100 * (Math.pow(r, length) - 1);

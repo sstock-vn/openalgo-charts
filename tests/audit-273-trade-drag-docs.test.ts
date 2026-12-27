@@ -78,13 +78,18 @@ type Recipe = { move(id: string, price: number): void; release(id: string, price
 function runRecipe(path: string, scope: Record<string, unknown>): Recipe {
   const code = codeOf(path).find((c) => c.includes('subscribeDrag') && c.includes('function draw'))!;
   const source = ts.createSourceFile('recipe.ts', code, ts.ScriptTarget.Latest, true);
-  const kept = source.statements.filter((s) =>
-    (ts.isFunctionDeclaration(s) && s.name !== undefined && !(s.name.text in scope))
-    || (ts.isExpressionStatement(s) && /^chart\.(on|subscribeDrag)\(/.test(s.getText(source))));
+  const kept = source.statements.filter(
+    (s) =>
+      (ts.isFunctionDeclaration(s) && s.name !== undefined && !(s.name.text in scope)) ||
+      (ts.isExpressionStatement(s) && /^chart\.(on|subscribeDrag)\(/.test(s.getText(source))),
+  );
   const recipe = {} as Recipe;
   const chart = {
     on: () => {},
-    subscribeDrag: (move: Recipe['move'], release: Recipe['release']) => { recipe.move = move; recipe.release = release; },
+    subscribeDrag: (move: Recipe['move'], release: Recipe['release']) => {
+      recipe.move = move;
+      recipe.release = release;
+    },
   };
   const js = ts.transpile(kept.map((s) => s.getText(source)).join('\n'), { target: ts.ScriptTarget.ES2022 });
   const names = Object.keys(scope);
@@ -94,30 +99,62 @@ function runRecipe(path: string, scope: Record<string, unknown>): Recipe {
 
 class Host {
   public live: IPrimitive[] = [];
-  public addPrimitive(p: IPrimitive): void { this.live.push(p); }
-  public removePrimitive(p: IPrimitive): void { this.live = this.live.filter((q) => q !== p); }
-  public line(): Order { return (this.live.find((p) => p instanceof WorkingOrderLine) as WorkingOrderLine).order; }
+  public addPrimitive(p: IPrimitive): void {
+    this.live.push(p);
+  }
+  public removePrimitive(p: IPrimitive): void {
+    this.live = this.live.filter((q) => q !== p);
+  }
+  public line(): Order {
+    return (this.live.find((p) => p instanceof WorkingOrderLine) as WorkingOrderLine).order;
+  }
 }
 
 async function setUp(path: string, req: Pick<PlaceRequest, 'type' | 'price' | 'triggerPrice'>, modify: OrderFeed['modify']) {
   const host = new Host();
   const controller = new TradeController(host);
-  const engine = new OrderEngine({ armed: true, constraints: { tickSize: 0.05 },
-    feed: { place: async () => ({ orderId: 'OA1' }), modify, cancel: async () => {} } });
+  const engine = new OrderEngine({
+    armed: true,
+    constraints: { tickSize: 0.05 },
+    feed: { place: async () => ({ orderId: 'OA1' }), modify, cancel: async () => {} },
+  });
   const placed = await engine.placeOrder({ symbol: 'INFY', exchange: 'NSE', side: 'BUY', qty: 10, ...req });
-  const row: Order = { id: 'OA1', symbol: 'INFY', exchange: 'NSE', product: 'MIS', side: 'BUY', type: req.type, qty: 10,
-    filledQty: 0, price: req.price ?? 0, status: 'working', ...(req.triggerPrice === undefined ? {} : { triggerPrice: req.triggerPrice }) };
+  const row: Order = {
+    id: 'OA1',
+    symbol: 'INFY',
+    exchange: 'NSE',
+    product: 'MIS',
+    side: 'BUY',
+    type: req.type,
+    qty: 10,
+    filledQty: 0,
+    price: req.price ?? 0,
+    status: 'working',
+    ...(req.triggerPrice === undefined ? {} : { triggerPrice: req.triggerPrice }),
+  };
   const book = { orders: [row], positions: [] };
   const clients = new Map([['order:OA1', placed.clientId!]]);
   const reads: number[] = [];
-  const refresh = (): void => { reads.push(reads.length); };
-  const recipe = path === 'trade-tier.md'
-    ? runRecipe(path, { book, drafts: new Map(), controller, instrument: { symbol: 'INFY', exchange: 'NSE' },
-      clientOf: clients, engine, refreshBook: refresh })
-    : runRecipe(path, { book, drafts: new Map(), tc: controller, SYM: 'INFY', brokerToClient: clients, eng: engine });
+  const refresh = (): void => {
+    reads.push(reads.length);
+  };
+  const recipe =
+    path === 'trade-tier.md'
+      ? runRecipe(path, {
+          book,
+          drafts: new Map(),
+          controller,
+          instrument: { symbol: 'INFY', exchange: 'NSE' },
+          clientOf: clients,
+          engine,
+          refreshBook: refresh,
+        })
+      : runRecipe(path, { book, drafts: new Map(), tc: controller, SYM: 'INFY', brokerToClient: clients, eng: engine });
   return { host, engine, recipe, reads, clientId: placed.clientId! };
 }
-const settle = async (): Promise<void> => { for (let i = 0; i < 15; i++) await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 15; i++) await Promise.resolve();
+};
 
 describe('a documented drag previews the fields the engine sends', () => {
   const cases: [string, Pick<PlaceRequest, 'type' | 'price' | 'triggerPrice'>, number, ModifyPatch][] = [
@@ -130,7 +167,9 @@ describe('a documented drag previews the fields the engine sends', () => {
   for (const path of ['trade-tier.md', 'phase9-chart-trading.html']) {
     it.each(cases)(`${path}: %s`, async (_name, req, drop, expected) => {
       const sent: ModifyPatch[] = [];
-      const h = await setUp(path, req, async (_id, patch) => { sent.push({ ...patch }); });
+      const h = await setUp(path, req, async (_id, patch) => {
+        sent.push({ ...patch });
+      });
       h.recipe.move('order:OA1', drop);
       const shown = h.host.line();
       // The line follows the pointer.
@@ -147,8 +186,14 @@ describe('a documented drag previews the fields the engine sends', () => {
 describe('the documented release reads the book after the broker answers', () => {
   it('trade-tier.md', async () => {
     let answer!: () => void;
-    const h = await setUp('trade-tier.md', { type: 'LIMIT', price: 100 },
-      () => new Promise<void>((resolve) => { answer = resolve; }));
+    const h = await setUp(
+      'trade-tier.md',
+      { type: 'LIMIT', price: 100 },
+      () =>
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        }),
+    );
     h.recipe.move('order:OA1', 105);
     h.recipe.release('order:OA1', 105);
     await settle();

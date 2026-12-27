@@ -50,21 +50,25 @@ function smoothPath(xs: number[], ys: number[], closed: boolean): { points: Scre
     const previous = points[points.length - 1];
     if (!previous || previous[0] !== xs[i] || previous[1] !== ys[i]) points.push([xs[i]!, ys[i]!]);
   }
-  if (closed && points.length > 1 && points[0]![0] === points[points.length - 1]![0]
-    && points[0]![1] === points[points.length - 1]![1]) points.pop();
+  if (closed && points.length > 1 && points[0]![0] === points[points.length - 1]![0] && points[0]![1] === points[points.length - 1]![1]) points.pop();
   if (points.length < 2) return null;
   const segments: CubicSegment[] = [];
   if (points.length > 2) {
     const n = points.length;
     for (let i = 0; i < (closed ? n : n - 1); i++) {
-      const a = points[i]!, b = points[(i + 1) % n]!;
+      const a = points[i]!,
+        b = points[(i + 1) % n]!;
       const before = points[closed ? (i + n - 1) % n : Math.max(0, i - 1)]!;
       const after = points[closed ? (i + 2) % n : Math.min(n - 1, i + 2)]!;
       // Cubic controls take one third of the half-chord tangent. Repeated open
       // endpoints avoid inventing an extra anchor; closed paths wrap the seam.
       const segment: CubicSegment = [
-        a[0] + (b[0] - before[0]) / 6, a[1] + (b[1] - before[1]) / 6,
-        b[0] - (after[0] - a[0]) / 6, b[1] - (after[1] - a[1]) / 6, b[0], b[1],
+        a[0] + (b[0] - before[0]) / 6,
+        a[1] + (b[1] - before[1]) / 6,
+        b[0] - (after[0] - a[0]) / 6,
+        b[1] - (after[1] - a[1]) / 6,
+        b[0],
+        b[1],
       ];
       if (!segment.every(Number.isFinite)) return null;
       segments.push(segment);
@@ -106,7 +110,10 @@ function drawPlate(
   const by = style?.verticalAlign === 'top' ? y : style?.verticalAlign === 'bottom' ? y - h : y - h / 2;
   if (clip) {
     if (![bx, by, w, h].every(Number.isFinite) || bx + w < 0 || bx > clip.w || by + h < 0 || by > clip.h) return null;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, clip.w, clip.h); ctx.clip();
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, clip.w, clip.h);
+    ctx.clip();
   }
   ctx.beginPath();
   roundRectPath(ctx, bx, by, w, h, 3 * d);
@@ -144,27 +151,37 @@ export class IndicatorDrawings implements IPrimitive {
     this._priceScale = priceScale;
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; this._hits = []; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+    this._hits = [];
+  }
   /** Over the series, under the crosshair: these are annotations on the data. */
-  public zOrder(): ZOrder { return 'normal'; }
+  public zOrder(): ZOrder {
+    return 'normal';
+  }
   /**
    * A shape is drawn where the descriptor put it and never argues with the
    * scale. A projection reaching far above the data would otherwise squash the
    * study it annotates into a band a few pixels tall.
    */
-  public autoscaleInfo(): null { return null; }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
   public setItems(items: readonly IndicatorDrawing[]): void {
-    for (const item of items) if (item.kind === 'label' || item.kind === 'box') {
-      validateTextStyle(item);
-      if (item.verticalAlign !== undefined && !['top', 'middle', 'bottom'].includes(item.verticalAlign)) {
-        throw new TypeError('Drawing verticalAlign must be top, middle or bottom');
+    for (const item of items)
+      if (item.kind === 'label' || item.kind === 'box') {
+        validateTextStyle(item);
+        if (item.verticalAlign !== undefined && !['top', 'middle', 'bottom'].includes(item.verticalAlign)) {
+          throw new TypeError('Drawing verticalAlign must be top, middle or bottom');
+        }
+        if (item.kind === 'box' && item.align !== undefined && !['left', 'center', 'right'].includes(item.align)) {
+          throw new TypeError('Box align must be left, center or right');
+        }
       }
-      if (item.kind === 'box' && item.align !== undefined && !['left', 'center', 'right'].includes(item.align)) {
-        throw new TypeError('Box align must be left, center or right');
-      }
-    }
     this._items = items;
     this._hits = [];
     this._host?.requestUpdate();
@@ -204,7 +221,18 @@ export class IndicatorDrawings implements IPrimitive {
         const px = x(item.at);
         const py = y(item.at);
         if (!styled && (px < -m || px > w + m || py < -m || py > h + m)) continue;
-        const rect = drawPlate(ctx, d, px, py, item.text, item.color ?? ink, item.textColor, item.align ?? 'center', item, styled ? { w, h } : undefined);
+        const rect = drawPlate(
+          ctx,
+          d,
+          px,
+          py,
+          item.text,
+          item.color ?? ink,
+          item.textColor,
+          item.align ?? 'center',
+          item,
+          styled ? { w, h } : undefined,
+        );
         if (rect) this._recordHit(item, rect, d, styled ? { w, h } : undefined);
         continue;
       }
@@ -217,15 +245,25 @@ export class IndicatorDrawings implements IPrimitive {
         if (pts.length < 2) continue;
         const xs = new Array<number>(pts.length);
         const ys = new Array<number>(pts.length);
-        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        let x0 = Infinity,
+          x1 = -Infinity,
+          y0 = Infinity,
+          y1 = -Infinity;
         let valid = true;
         // Every loop here stays inside the points, and xs and ys are sized to them.
         for (let i = 0; i < pts.length; i++) {
-          if (!Number.isFinite(pts[i]!.time) || !Number.isFinite(pts[i]!.price)) { valid = false; break; }
+          if (!Number.isFinite(pts[i]!.time) || !Number.isFinite(pts[i]!.price)) {
+            valid = false;
+            break;
+          }
           const px = x(pts[i]!);
           const py = y(pts[i]!);
-          if (!Number.isFinite(px) || !Number.isFinite(py)) { valid = false; break; }
-          xs[i] = px; ys[i] = py;
+          if (!Number.isFinite(px) || !Number.isFinite(py)) {
+            valid = false;
+            break;
+          }
+          xs[i] = px;
+          ys[i] = py;
           if (px < x0) x0 = px;
           if (px > x1) x1 = px;
           if (py < y0) y0 = py;
@@ -237,9 +275,12 @@ export class IndicatorDrawings implements IPrimitive {
         if (smooth && path === null) continue;
         if (path) {
           for (const segment of path.segments) {
-            for (let i = 0; i < segment.length; i += 2) { // a segment is three x, y pairs
-              x0 = Math.min(x0, segment[i]!); x1 = Math.max(x1, segment[i]!);
-              y0 = Math.min(y0, segment[i + 1]!); y1 = Math.max(y1, segment[i + 1]!);
+            for (let i = 0; i < segment.length; i += 2) {
+              // a segment is three x, y pairs
+              x0 = Math.min(x0, segment[i]!);
+              x1 = Math.max(x1, segment[i]!);
+              y0 = Math.min(y0, segment[i + 1]!);
+              y1 = Math.max(y1, segment[i + 1]!);
             }
           }
         }
@@ -249,7 +290,9 @@ export class IndicatorDrawings implements IPrimitive {
           // Normal primitives paint after axes, so their layer does not supply
           // a plot clip. Interpolated overshoot must stay inside the data area.
           ctx.save();
-          ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, h);
+          ctx.clip();
         }
         ctx.beginPath();
         ctx.moveTo(xs[0]!, ys[0]!);
@@ -288,7 +331,12 @@ export class IndicatorDrawings implements IPrimitive {
         const rw = Math.abs(bx - ax);
         const rh = Math.abs(by - ay);
         if (styled && (!Number.isFinite(rw) || !Number.isFinite(rh))) continue;
-        if (styled) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
+        if (styled) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, h);
+          ctx.clip();
+        }
         if (item.fillColor !== undefined) {
           ctx.globalAlpha = item.opacity ?? 0.12;
           ctx.fillStyle = item.fillColor;
@@ -320,10 +368,22 @@ export class IndicatorDrawings implements IPrimitive {
           const slope = (by - ay) / dx;
           const aIsLeft = ax <= bx;
           if (item.extendLeft === true) {
-            if (aIsLeft) { ay -= slope * ax; ax = 0; } else { by -= slope * bx; bx = 0; }
+            if (aIsLeft) {
+              ay -= slope * ax;
+              ax = 0;
+            } else {
+              by -= slope * bx;
+              bx = 0;
+            }
           }
           if (item.extendRight === true) {
-            if (aIsLeft) { by += slope * (w - bx); bx = w; } else { ay += slope * (w - ax); ax = w; }
+            if (aIsLeft) {
+              by += slope * (w - bx);
+              bx = w;
+            } else {
+              ay += slope * (w - ax);
+              ax = w;
+            }
           }
         }
       }
@@ -345,7 +405,8 @@ export class IndicatorDrawings implements IPrimitive {
   private _recordHit(item: { id?: string; tooltip?: string }, rect: PlateRect, d: number, clip?: { w: number; h: number }): void {
     const id = item.id ?? item.tooltip;
     if (id === undefined) return;
-    const x = clip ? Math.max(0, rect.x) : rect.x, y = clip ? Math.max(0, rect.y) : rect.y;
+    const x = clip ? Math.max(0, rect.x) : rect.x,
+      y = clip ? Math.max(0, rect.y) : rect.y;
     const right = clip ? Math.min(clip.w, rect.x + rect.w) : rect.x + rect.w;
     const bottom = clip ? Math.min(clip.h, rect.y + rect.h) : rect.y + rect.h;
     if (clip && (right <= x || bottom <= y)) return;
@@ -358,14 +419,7 @@ export class IndicatorDrawings implements IPrimitive {
    * else in the layer, and only while the chart reports the pointer on it, so
    * it costs nothing on a frame with nothing hovered.
    */
-  private _drawTooltip(
-    ctx: CanvasRenderingContext2D,
-    rc: PrimitiveRenderContext,
-    d: number,
-    w: number,
-    h: number,
-    ink: string,
-  ): void {
+  private _drawTooltip(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, d: number, w: number, h: number, ink: string): void {
     const id = rc.hoverId;
     if (id === null || id === undefined) return;
     const hit = this._hits.find((r) => r.id === id && r.tooltip !== undefined);

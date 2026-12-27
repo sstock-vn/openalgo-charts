@@ -6,62 +6,88 @@ import type * as Widgets from '../../src/widget/index';
 type Surface = 'widget' | 'demo';
 type SourceUi = { chart: Chart; producer: IndicatorApi; consumer: IndicatorApi; open(id: string): void };
 type DemoHost = Window & { __oac: { app: { chart: Chart; loading: boolean } } };
-declare global { interface Window { __studySourceUi: SourceUi } }
+declare global {
+  interface Window {
+    __studySourceUi: SourceUi;
+  }
+}
 
 async function paint(page: Page) {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function mount(page: Page, surface: Surface) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1200, height: 850 });
   if (surface === 'widget') {
-    await page.route('**/native-study-source-ui.html', route => route.fulfill({ contentType: 'text/html', body:
-      '<!doctype html><html><head><style>html,body{margin:0;background:#111318}#host{height:800px}</style></head><body><div id="host"></div></body></html>' }));
+    await page.route('**/native-study-source-ui.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><html><head><style>html,body{margin:0;background:#111318}#host{height:800px}</style></head><body><div id="host"></div></body></html>',
+      }),
+    );
     await page.goto('/native-study-source-ui.html');
   } else {
     const base = `http://127.0.0.1:${process.env.OAC_E2E_DEMO_PORT || '8124'}`;
     const response = await page.request.get(`${base}/api/history?symbol=AAPL&interval=1d&period=1mo`);
     expect(response.ok()).toBe(true);
     await page.goto(`${base}/examples/yfinance/index.html?test=1`);
-    await page.waitForFunction(() => Boolean((window as DemoHost).__oac?.app.chart)
-      && !(window as DemoHost).__oac.app.loading);
+    await page.waitForFunction(() => Boolean((window as DemoHost).__oac?.app.chart) && !(window as DemoHost).__oac.app.loading);
   }
-  await page.evaluate(async kind => {
-    const baseUrl = '/dist/openalgo-charts.mjs', widgetUrl = '/dist/openalgo-charts.widget.mjs';
-    const lib = await import(baseUrl) as typeof Charts;
-    const widgets = await import(widgetUrl) as typeof Widgets;
+  await page.evaluate(async (kind) => {
+    const baseUrl = '/dist/openalgo-charts.mjs',
+      widgetUrl = '/dist/openalgo-charts.widget.mjs';
+    const lib = (await import(baseUrl)) as typeof Charts;
+    const widgets = (await import(widgetUrl)) as typeof Widgets;
     let chart: Chart, open: SourceUi['open'];
     if (kind === 'widget') {
       const widget = widgets.createWidget(document.getElementById('host')!, {
-        persist: false, rail: false, symbol: 'SOURCE', interval: '1m',
-        branding: false, animZoom: false, animAutoscale: false, timeNavigator: false,
+        persist: false,
+        rail: false,
+        symbol: 'SOURCE',
+        interval: '1m',
+        branding: false,
+        animZoom: false,
+        animAutoscale: false,
+        timeNavigator: false,
       });
       chart = widget.chart;
-      open = id => { widgets.mountIndicatorSettings(widget.context, undefined, { instanceId: id }); };
+      open = (id) => {
+        widgets.mountIndicatorSettings(widget.context, undefined, { instanceId: id });
+      };
     } else {
       chart = (window as DemoHost).__oac.app.chart;
       const path = '/examples/yfinance/src/indicators.js';
-      const settings = await import(path) as { openSettings(id: string): void };
-      open = id => settings.openSettings(id);
+      const settings = (await import(path)) as { openSettings(id: string): void };
+      open = (id) => settings.openSettings(id);
     }
     for (const study of [...chart.indicators()]) chart.removeIndicator(study.id);
-    lib.registerIndicator({ id: 'browser-source-choice', name: 'Source choice', placement: 'onchart',
+    lib.registerIndicator({
+      id: 'browser-source-choice',
+      name: 'Source choice',
+      placement: 'onchart',
       inputs: [
         { key: 'source', type: 'source', label: 'Source', default: 'close', allowStudyOutputs: true },
         { key: 'factor', type: 'number', label: 'Factor', default: 1 },
         { key: 'color', type: 'color', label: 'Color', default: '#3366ff' },
       ],
       plots: [{ key: 'value', type: 'line', title: 'Signal', colorKey: 'color', style: { lineWidth: 4 } }],
-      calc: (bars, settings, _store, context) => ({ value:
-        lib.sourceValues(bars, settings.source as Charts.IndicatorStudySource, context)
-          .map(value => value === null || !Number.isFinite(value) ? null : value * Number(settings.factor)),
+      calc: (bars, settings, _store, context) => ({
+        value: lib
+          .sourceValues(bars, settings.source as Charts.IndicatorStudySource, context)
+          .map((value) => (value === null || !Number.isFinite(value) ? null : value * Number(settings.factor))),
       }),
     });
-    chart.primarySeries()!.setData(Array.from({ length: 32 }, (_, index) => ({
-      time: 1700000040 + index * 60, open: 100 + index, high: 102 + index, low: 98 + index, close: 100 + index,
-    })));
+    chart.primarySeries()!.setData(
+      Array.from({ length: 32 }, (_, index) => ({
+        time: 1700000040 + index * 60,
+        open: 100 + index,
+        high: 102 + index,
+        low: 98 + index,
+        close: 100 + index,
+      })),
+    );
     const producer = chart.addIndicator('browser-source-choice', { factor: 2, color: '#ff9933' });
     const consumer = chart.addIndicator('browser-source-choice', { factor: 3, color: '#3366ff' });
     producer.setVisible(false);
@@ -75,9 +101,12 @@ async function mount(page: Page, surface: Surface) {
 
 function controls(page: Page, surface: Surface) {
   const dialog = page.locator(surface === 'widget' ? '.oac-indset' : '#setmodal');
-  return { dialog, source: surface === 'widget' ? dialog.getByLabel('Source', { exact: true }) : dialog.locator('select[data-key="source"]'),
+  return {
+    dialog,
+    source: surface === 'widget' ? dialog.getByLabel('Source', { exact: true }) : dialog.locator('select[data-key="source"]'),
     accept: surface === 'widget' ? dialog.getByRole('button', { name: 'OK', exact: true }) : dialog.locator('#set-ok'),
-    cancel: surface === 'widget' ? dialog.getByRole('button', { name: 'Cancel', exact: true }) : dialog.locator('#set-x') };
+    cancel: surface === 'widget' ? dialog.getByRole('button', { name: 'Cancel', exact: true }) : dialog.locator('#set-x'),
+  };
 }
 
 async function lastValue(page: Page) {
@@ -102,7 +131,7 @@ async function blueInk(page: Page) {
 async function legendText(page: Page) {
   return page.evaluate(() => {
     const svg = new DOMParser().parseFromString(window.__studySourceUi.chart.exportSVG(), 'image/svg+xml');
-    return [...svg.querySelectorAll('text')].map(node => node.textContent ?? '');
+    return [...svg.querySelectorAll('text')].map((node) => node.textContent ?? '');
   });
 }
 
@@ -134,11 +163,13 @@ for (const surface of ['widget', 'demo'] as const) {
     await accept.click();
     await expect.poll(() => lastValue(page)).toBe(786);
     expect(await page.evaluate(() => window.__studySourceUi.consumer.settings().source)).toEqual({
-      kind: 'indicator', instanceId: producerId, plotKey: 'value',
+      kind: 'indicator',
+      instanceId: producerId,
+      plotKey: 'value',
     });
     const dependentLegend = await legendText(page);
     expect(dependentLegend.join(' ')).not.toContain('[object Object]');
-    expect(dependentLegend.some(text => text.includes(producerId) && text.includes('value'))).toBe(true);
+    expect(dependentLegend.some((text) => text.includes(producerId) && text.includes('value'))).toBe(true);
     expect(await blueInk(page)).toBeGreaterThan(100);
     await page.screenshot({ path: info.outputPath(`${surface}-dependent-output.png`) });
 
@@ -170,14 +201,17 @@ for (const surface of ['widget', 'demo'] as const) {
     ({ dialog, source, cancel } = controls(page, surface));
     await expect(source.locator('option:checked')).toHaveText(`Unavailable study output: ${producerId} / value`);
     expect(await page.evaluate(() => window.__studySourceUi.consumer.settings().source)).toEqual({
-      kind: 'indicator', instanceId: producerId, plotKey: 'value',
+      kind: 'indicator',
+      instanceId: producerId,
+      plotKey: 'value',
     });
-    expect(await page.evaluate(() => window.__studySourceUi.consumer.values().value.every(value => value === null))).toBe(true);
+    expect(await page.evaluate(() => window.__studySourceUi.consumer.values().value.every((value) => value === null))).toBe(true);
     const unavailableLegend = await legendText(page);
     expect(unavailableLegend.join(' ')).not.toContain('[object Object]');
-    expect(unavailableLegend.some(text => text.includes(producerId) && text.includes('value'))).toBe(true);
+    expect(unavailableLegend.some((text) => text.includes(producerId) && text.includes('value'))).toBe(true);
     await page.screenshot({ path: info.outputPath(`${surface}-unavailable-source.png`) });
-    if (surface === 'widget') await source.press('Escape'); else await cancel.click();
+    if (surface === 'widget') await source.press('Escape');
+    else await cancel.click();
     await expect(dialog).toBeHidden();
     expect(errors).toEqual([]);
   });

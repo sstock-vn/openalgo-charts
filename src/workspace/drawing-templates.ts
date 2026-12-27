@@ -76,7 +76,10 @@ export interface DrawingTemplateStorage {
   write(namespace: string, catalog: DrawingTemplateCatalog, expectedRevision: number, options?: DrawingTemplateOperationOptions): Promise<void>;
 }
 
-export interface DrawingTemplateRepositoryOptions { now?: () => number; id?: () => string }
+export interface DrawingTemplateRepositoryOptions {
+  now?: () => number;
+  id?: () => string;
+}
 
 /**
  * What the widget calls, and nothing more. `DrawingTemplateRepository`
@@ -100,7 +103,10 @@ export interface DrawingTemplateStore {
 }
 
 export class DrawingTemplateConflictError extends Error {
-  constructor() { super('The saved drawing templates changed in another session. Reload and retry.'); this.name = 'DrawingTemplateConflictError'; }
+  constructor() {
+    super('The saved drawing templates changed in another session. Reload and retry.');
+    this.name = 'DrawingTemplateConflictError';
+  }
 }
 
 /**
@@ -149,8 +155,12 @@ function parseTemplate(input: Json): DrawingTemplate {
   const source = record(input, 'drawing template');
   const createdAt = number(source.createdAt, 'createdAt', 0);
   return {
-    id: string(source.id, 'template ID', 100), name: string(source.name, 'name', 120), tool: toolId(source.tool),
-    values: parseDrawingTemplateValues(source.values), createdAt, updatedAt: number(source.updatedAt, 'updatedAt', createdAt),
+    id: string(source.id, 'template ID', 100),
+    name: string(source.name, 'name', 120),
+    tool: toolId(source.tool),
+    values: parseDrawingTemplateValues(source.values),
+    createdAt,
+    updatedAt: number(source.updatedAt, 'updatedAt', createdAt),
   };
 }
 
@@ -164,9 +174,9 @@ export function parseDrawingTemplateCatalog(input: unknown): DrawingTemplateCata
   const source = record(readJson(input, CATALOG), 'drawing template catalog');
   if (source.version !== 1) throw new WorkspaceDocumentError('Unsupported drawing template catalog version');
   const templates = list(source.templates, 'drawing templates', MAX_TEMPLATES).map(parseTemplate);
-  if (new Set(templates.map(item => item.id)).size !== templates.length) throw new WorkspaceDocumentError('Duplicate template ID');
+  if (new Set(templates.map((item) => item.id)).size !== templates.length) throw new WorkspaceDocumentError('Duplicate template ID');
   const defaults = list(source.defaults, 'drawing defaults', MAX_DEFAULTS).map(parseDefault);
-  if (new Set(defaults.map(item => item.tool)).size !== defaults.length) throw new WorkspaceDocumentError('Duplicate tool default');
+  if (new Set(defaults.map((item) => item.tool)).size !== defaults.length) throw new WorkspaceDocumentError('Duplicate tool default');
   return { version: 1, revision: number(source.revision, 'catalog revision', 0, Number.MAX_SAFE_INTEGER, true), templates, defaults };
 }
 
@@ -191,19 +201,25 @@ export class DrawingTemplateRepository implements DrawingTemplateStore {
     this._id = options.id ?? randomId;
   }
 
-  get namespace(): string { return this._catalog.namespace; }
+  get namespace(): string {
+    return this._catalog.namespace;
+  }
 
-  load(): Promise<DrawingTemplateCatalog> { return this._catalog.load(); }
+  load(): Promise<DrawingTemplateCatalog> {
+    return this._catalog.load();
+  }
 
-  subscribe(listener: (catalog: DrawingTemplateCatalog) => void): () => void { return this._catalog.subscribe(listener); }
+  subscribe(listener: (catalog: DrawingTemplateCatalog) => void): () => void {
+    return this._catalog.subscribe(listener);
+  }
 
   async saveTemplate(name: string, tool: string, values: DrawingTemplateValues, options?: DrawingTemplateOperationOptions): Promise<DrawingTemplate> {
     const title = string(name, 'name', 120);
     const id = toolId(tool);
     const parsed = parseDrawingTemplateValues(values);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const now = this._now();
-      const existing = catalog.templates.find(item => item.tool === id && sameName(item.name, title));
+      const existing = catalog.templates.find((item) => item.tool === id && sameName(item.name, title));
       if (existing) {
         existing.values = parsed;
         existing.updatedAt = this._later(existing.updatedAt, now);
@@ -217,9 +233,9 @@ export class DrawingTemplateRepository implements DrawingTemplateStore {
 
   async renameTemplate(id: string, name: string, options?: DrawingTemplateOperationOptions): Promise<DrawingTemplate> {
     const title = string(name, 'name', 120);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const doc = this._find(catalog, id);
-      if (catalog.templates.some(item => item !== doc && item.tool === doc.tool && sameName(item.name, title))) {
+      if (catalog.templates.some((item) => item !== doc && item.tool === doc.tool && sameName(item.name, title))) {
         throw new WorkspaceDocumentError(`A template named ${title} already exists for this tool`);
       }
       doc.name = title;
@@ -229,30 +245,32 @@ export class DrawingTemplateRepository implements DrawingTemplateStore {
   }
 
   async removeTemplate(id: string, options?: DrawingTemplateOperationOptions): Promise<void> {
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const doc = this._find(catalog, id);
-      catalog.templates = catalog.templates.filter(item => item !== doc);
+      catalog.templates = catalog.templates.filter((item) => item !== doc);
     }, options);
   }
 
   async setDefault(tool: string, values: DrawingTemplateValues | null, options?: DrawingTemplateOperationOptions): Promise<void> {
     const id = toolId(tool);
     const parsed = values === null ? null : parseDrawingTemplateValues(values);
-    return this._catalog.transact(catalog => {
-      const existing = catalog.defaults.find(item => item.tool === id);
+    return this._catalog.transact((catalog) => {
+      const existing = catalog.defaults.find((item) => item.tool === id);
       if (parsed === null) {
-        catalog.defaults = catalog.defaults.filter(item => item !== existing);
+        catalog.defaults = catalog.defaults.filter((item) => item !== existing);
         return;
       }
       const updatedAt = this._later(existing?.updatedAt ?? 0, this._now());
-      if (existing) { existing.values = parsed; existing.updatedAt = updatedAt; }
-      else catalog.defaults.push({ tool: id, values: parsed, updatedAt });
+      if (existing) {
+        existing.values = parsed;
+        existing.updatedAt = updatedAt;
+      } else catalog.defaults.push({ tool: id, values: parsed, updatedAt });
     }, options);
   }
 
   private _find(catalog: DrawingTemplateCatalog, id: string): DrawingTemplate {
     const key = string(id, 'template ID', 100);
-    const doc = catalog.templates.find(item => item.id === key);
+    const doc = catalog.templates.find((item) => item.id === key);
     if (!doc) throw new WorkspaceDocumentError('Saved drawing template does not exist');
     return doc;
   }
@@ -263,7 +281,7 @@ export class DrawingTemplateRepository implements DrawingTemplateStore {
 
   private _newId(catalog: DrawingTemplateCatalog): string {
     const id = string(this._id(), 'generated template ID', 100);
-    if (catalog.templates.some(item => item.id === id)) throw new WorkspaceDocumentError('Generated template ID collision');
+    if (catalog.templates.some((item) => item.id === id)) throw new WorkspaceDocumentError('Generated template ID collision');
     return id;
   }
 }
@@ -283,6 +301,15 @@ export type IndexedDbDrawingTemplateStorage = IndexedDbCatalogStorage<DrawingTem
  * catalog, the contract the workspace and watchlist adapters keep. Pass the
  * host's indexedDB explicitly; importing this module needs no browser.
  */
-export function createIndexedDbDrawingTemplateStorage(factory: IDBFactory, databaseName = 'openalgo-chart-drawing-templates'): IndexedDbDrawingTemplateStorage {
-  return createIndexedDbCatalogStorage(factory, databaseName, 'Drawing template', parseDrawingTemplateCatalog, () => new DrawingTemplateConflictError());
+export function createIndexedDbDrawingTemplateStorage(
+  factory: IDBFactory,
+  databaseName = 'openalgo-chart-drawing-templates',
+): IndexedDbDrawingTemplateStorage {
+  return createIndexedDbCatalogStorage(
+    factory,
+    databaseName,
+    'Drawing template',
+    parseDrawingTemplateCatalog,
+    () => new DrawingTemplateConflictError(),
+  );
 }

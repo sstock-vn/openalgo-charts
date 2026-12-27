@@ -81,7 +81,18 @@ describe('rdpSimplify', () => {
   it('handles empty, one-point and two-point strokes', () => {
     expect(rdpSimplify([], 5)).toEqual([]);
     expect(rdpSimplify([{ x: 3, y: 4 }], 5)).toEqual([{ x: 3, y: 4 }]);
-    expect(rdpSimplify([{ x: 0, y: 0 }, { x: 1, y: 1 }], 500)).toEqual([{ x: 0, y: 0 }, { x: 1, y: 1 }]);
+    expect(
+      rdpSimplify(
+        [
+          { x: 0, y: 0 },
+          { x: 1, y: 1 },
+        ],
+        500,
+      ),
+    ).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: 1 },
+    ]);
   });
 
   it('keeps the first and last points whatever the tolerance', () => {
@@ -117,19 +128,39 @@ describe('rdpSimplify', () => {
     // The excursion to x=20 lies on the line through the ends, so a distance
     // to that line would be zero and the whole out-and-back would vanish.
     const input: ScreenPoint[] = [
-      { x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }, { x: 15, y: 0 }, { x: 20, y: 0 },
-      { x: 15, y: 0 }, { x: 10, y: 0 },
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 10, y: 0 },
+      { x: 15, y: 0 },
+      { x: 20, y: 0 },
+      { x: 15, y: 0 },
+      { x: 10, y: 0 },
     ];
-    expect(rdpSimplify(input, 1)).toEqual([{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 10, y: 0 }]);
+    expect(rdpSimplify(input, 1)).toEqual([
+      { x: 0, y: 0 },
+      { x: 20, y: 0 },
+      { x: 10, y: 0 },
+    ]);
   });
 
   it('keeps the corners of a closed loop whose ends coincide', () => {
     const loop: ScreenPoint[] = [
-      { x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 5 }, { x: 10, y: 10 },
-      { x: 5, y: 10 }, { x: 0, y: 10 }, { x: 0, y: 5 }, { x: 0, y: 0 },
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+      { x: 10, y: 10 },
+      { x: 5, y: 10 },
+      { x: 0, y: 10 },
+      { x: 0, y: 5 },
+      { x: 0, y: 0 },
     ];
     expect(rdpSimplify(loop, 1)).toEqual([
-      { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 0, y: 0 },
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+      { x: 0, y: 0 },
     ]);
   });
 
@@ -150,7 +181,12 @@ describe('catmullRom', () => {
   });
 
   it('degrades two points to a straight line', () => {
-    expect(record([{ x: 1, y: 2 }, { x: 30, y: 40 }])).toEqual([
+    expect(
+      record([
+        { x: 1, y: 2 },
+        { x: 30, y: 40 },
+      ]),
+    ).toEqual([
       { type: 'moveTo', args: [1, 2] },
       { type: 'lineTo', args: [30, 40] },
     ]);
@@ -169,7 +205,12 @@ describe('catmullRom', () => {
   });
 
   it('matches the closed-form conversion for a known stroke', () => {
-    const ops = record([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 10 }, { x: 30, y: 10 }]);
+    const ops = record([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 20, y: 10 },
+      { x: 30, y: 10 },
+    ]);
     const expected = [
       // First segment: the doubled start point gives a tangent along the segment.
       [10 / 6, 0, 10 - 20 / 6, -10 / 6, 10, 0],
@@ -215,9 +256,11 @@ describe('catmullRom', () => {
 
   it('puts the control points on the segment ends at tension 0', () => {
     const pts = rdpSimplify(jitteryStroke(), 2);
-    record(pts, 0).slice(1).forEach((op, i) => {
-      expect(op.args).toEqual([pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y]);
-    });
+    record(pts, 0)
+      .slice(1)
+      .forEach((op, i) => {
+        expect(op.args).toEqual([pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, pts[i + 1].x, pts[i + 1].y]);
+      });
   });
 
   it('clamps tension to 0..1', () => {
@@ -281,7 +324,13 @@ describe('catmullRom curve', () => {
   });
 
   it('passes through every point and survives repeated points (centripetal)', () => {
-    const pts: ScreenPoint[] = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 5 }, { x: 30, y: -5 }, { x: 30, y: -5 }];
+    const pts: ScreenPoint[] = [
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+      { x: 10, y: 5 },
+      { x: 30, y: -5 },
+      { x: 30, y: -5 },
+    ];
     const ops = record(pts, undefined, 'centripetal');
     const curves = ops.slice(1);
     curves.forEach((op, i) => {
@@ -336,19 +385,34 @@ describe('pressureWidth', () => {
 describe('freehand tools follow DrawingStyle.curve', () => {
   registerBuiltinDrawingTools();
   const RC = {
-    plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60, theme: darkTheme,
+    plotWidth: 800,
+    plotHeight: 400,
+    dpr: 1,
+    priceAxisWidth: 60,
+    theme: darkTheme,
     priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
     timeScale: { indexToX: (i: number) => i },
     dataLayer: { timeToIndexFloat: (t: number) => t },
     bars: () => [],
   };
   const curves = (tool: string, style: Drawing['style']): number[][] => {
-    const d: Drawing = { id: 'f', tool, paneIndex: 0, zIndex: 0, style,
-      points: [0, 1, 2, 120, 121, 240].map((t) => ({ time: t, price: 100 + t / 4 })) };
+    const d: Drawing = {
+      id: 'f',
+      tool,
+      paneIndex: 0,
+      zIndex: 0,
+      style,
+      points: [0, 1, 2, 120, 121, 240].map((t) => ({ time: t, price: 100 + t / 4 })),
+    };
     const rec = new RecordingContext();
     getDrawingTool(tool).draw({
-      ctx: rec as unknown as CanvasRenderingContext2D, rc: RC as never, pts: projectAnchors(RC as never, d), drawing: d,
-      style: { color: '#4f8cff', lineWidth: 2, ...style }, selected: false, formatPrice: (p: number) => p.toFixed(2),
+      ctx: rec as unknown as CanvasRenderingContext2D,
+      rc: RC as never,
+      pts: projectAnchors(RC as never, d),
+      drawing: d,
+      style: { color: '#4f8cff', lineWidth: 2, ...style },
+      selected: false,
+      formatPrice: (p: number) => p.toFixed(2),
     } as DrawContext);
     return rec.ops.filter((o) => o.type === 'bezierCurveTo').map((o) => o.args);
   };

@@ -12,8 +12,13 @@ import { Pane } from '../src/core/pane';
 import { fakeDocument } from './helpers/fake-dom';
 import { makeCtx, type RecordingContext, type Op } from './helpers/fake-ctx';
 import {
-  createRenderBackend, registerRenderBackend, unregisterRenderBackend, registeredRenderBackends,
-  resolveRenderBackend, type IRenderBackend, type RenderBackendKind,
+  createRenderBackend,
+  registerRenderBackend,
+  unregisterRenderBackend,
+  registeredRenderBackends,
+  resolveRenderBackend,
+  type IRenderBackend,
+  type RenderBackendKind,
 } from '../src/render/backend';
 import { Canvas2dBackend } from '../src/render/canvas2d-backend';
 import { getChartType, type DrawItem, type RendererEntry, type SeriesRenderContext } from '../src/model/chart-type-registry';
@@ -45,7 +50,13 @@ function makeChart(options: ChartOptions = {}): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...options,
   });
   chart.applySize(800, 600);
@@ -62,9 +73,9 @@ function loaded(options: ChartOptions = {}): Chart {
   const chart = makeChart(options);
   const data = bars(120);
   chart.addSeries('candlestick').setData(data);
-  chart.addSeries('histogram', { paneIndex: 1 }).setData(
-    data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })),
-  );
+  chart
+    .addSeries('histogram', { paneIndex: 1 })
+    .setData(data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })));
   chart.fitContent();
   return chart;
 }
@@ -98,18 +109,35 @@ class SpyBackend implements IRenderBackend {
   public mount(canvas: HTMLCanvasElement, ctx2d: CanvasRenderingContext2D | null): void {
     this.mounted = { canvas, ctx2d };
   }
-  public resize(w: number, h: number, dpr: number): void { this.resizes.push([w, h, dpr]); }
-  public beginFrame(clear: boolean): void { this.frames.push(clear); this.log.push('begin'); }
+  public resize(w: number, h: number, dpr: number): void {
+    this.resizes.push([w, h, dpr]);
+  }
+  public beginFrame(clear: boolean): void {
+    this.frames.push(clear);
+    this.log.push('begin');
+  }
   public drawSeries(
-    entry: RendererEntry, items: readonly DrawItem[], priceToY: (p: number) => number,
-    barSpacing: number, dpr: number, style: SeriesStyle, rc: SeriesRenderContext,
+    entry: RendererEntry,
+    items: readonly DrawItem[],
+    priceToY: (p: number) => number,
+    barSpacing: number,
+    dpr: number,
+    style: SeriesStyle,
+    rc: SeriesRenderContext,
   ): void {
     this.calls.push({ entry, items, priceToY, barSpacing, dpr, style, rc });
     this.log.push('series');
   }
-  public endFrame(): void { this.ends++; this.log.push('end'); }
-  public overlay2d(): CanvasRenderingContext2D | null { return this.mounted?.ctx2d ?? null; }
-  public destroy(): void { this.destroyed++; }
+  public endFrame(): void {
+    this.ends++;
+    this.log.push('end');
+  }
+  public overlay2d(): CanvasRenderingContext2D | null {
+    return this.mounted?.ctx2d ?? null;
+  }
+  public destroy(): void {
+    this.destroyed++;
+  }
 }
 
 afterEach(() => {
@@ -178,8 +206,12 @@ describe('Canvas2dBackend', () => {
 
     const seen: unknown[] = [];
     const entry: RendererEntry = {
-      defaultStyle: {}, isPriceSeries: true,
-      draw: (g, items, toY, bs, dpr, s, rc) => { seen.push(g, items, toY, bs, dpr, s, rc); g.fillRect(1, 2, 3, 4); },
+      defaultStyle: {},
+      isPriceSeries: true,
+      draw: (g, items, toY, bs, dpr, s, rc) => {
+        seen.push(g, items, toY, bs, dpr, s, rc);
+        g.fillRect(1, 2, 3, 4);
+      },
       extents: (b) => ({ min: b.low, max: b.high }),
     };
     const items: DrawItem[] = [{ x: 1, bar: { time: 0, open: 1, high: 2, low: 0, close: 1 } }];
@@ -275,7 +307,13 @@ describe('the pane and the backend', () => {
 
   it('hands the backend exactly the series pass, framed by begin and end, per pane', () => {
     const spies: SpyBackend[] = [];
-    const chart = loaded({ renderBackend: () => { const s = new SpyBackend(); spies.push(s); return s; } });
+    const chart = loaded({
+      renderBackend: () => {
+        const s = new SpyBackend();
+        spies.push(s);
+        return s;
+      },
+    });
     expect(chart.renderer).toBe('webgl2');
     expect(spies).toHaveLength(2);
     for (const spy of spies) {

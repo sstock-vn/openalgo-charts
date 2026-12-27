@@ -14,8 +14,8 @@ import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
  */
 
 function stubEnv(): void {
-  vi.stubGlobal('window', {});                 // _attachInput bails without it
-  vi.stubGlobal('requestAnimationFrame', () => 0);  // kinetic fling after a pan
+  vi.stubGlobal('window', {}); // _attachInput bails without it
+  vi.stubGlobal('requestAnimationFrame', () => 0); // kinetic fling after a pan
   vi.stubGlobal('cancelAnimationFrame', () => {});
 }
 
@@ -29,8 +29,15 @@ function mount() {
   container.tabIndex = 0;
 
   const chart = new Chart(container as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.addSeries('candlestick').setData([
     { time: 1000, open: 10, high: 12, low: 8, close: 11 },
@@ -46,9 +53,7 @@ function mount() {
     el.dispatch('pointerdown', pointer('down', from[0], from[1]));
     const steps = 6;
     for (let i = 1; i <= steps; i++) {
-      el.dispatch('pointermove', pointer('move',
-        from[0] + ((to[0] - from[0]) * i) / steps,
-        from[1] + ((to[1] - from[1]) * i) / steps));
+      el.dispatch('pointermove', pointer('move', from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps));
     }
     el.dispatch('pointerup', pointer('up', to[0], to[1]));
   };

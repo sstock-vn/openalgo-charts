@@ -26,17 +26,33 @@ for (let day = 0; ; day++) {
   if (weekday !== 0 && weekday !== 6) SESSIONS.push(bar(time, 100 + SESSIONS.length));
 }
 const NOW = at(2024, 6, 28, 16, 0);
-const flush = async (): Promise<void> => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 30; i++) await Promise.resolve();
+};
 
 const live: Widget[] = [];
-afterEach(() => { for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy(); });
+afterEach(() => {
+  for (const widget of live.splice(0)) if (!widget.isDestroyed) widget.destroy();
+});
 
 function make(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'NIFTY', exchange: 'NSE', interval: '1d', lookbackBars: 60, now: () => NOW * 1000, ...options,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'NIFTY',
+    exchange: 'NSE',
+    interval: '1d',
+    lookbackBars: 60,
+    now: () => NOW * 1000,
+    ...options,
   });
   widget.chart.applySize(800, 600);
   live.push(widget);
@@ -46,9 +62,9 @@ function make(options: WidgetOptions = {}) {
 /** A date-range feed over SESSIONS that records every request. */
 function rangeFeed(requests: BarsRequest[], extra: Partial<DataFeed> = {}): DataFeed {
   return {
-    getBars: async request => {
+    getBars: async (request) => {
       requests.push(request);
-      return SESSIONS.filter(value => value.time >= (request.from ?? -Infinity) && value.time <= (request.to ?? Infinity));
+      return SESSIONS.filter((value) => value.time >= (request.from ?? -Infinity) && value.time <= (request.to ?? Infinity));
     },
     ...extra,
   };
@@ -62,19 +78,33 @@ const centreTime = (widget: Widget): number | undefined => {
 /** A range feed whose requests after the first wait for `release`. */
 function gatedFeed(requests: BarsRequest[]): { feed: DataFeed; release(): void } {
   let release!: () => void;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  return { release, feed: { getBars: async request => {
-    requests.push(request);
-    if (requests.length > 1) await gate;
-    return SESSIONS.filter(value => value.time >= (request.from ?? -Infinity) && value.time <= (request.to ?? Infinity));
-  } } };
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    release,
+    feed: {
+      getBars: async (request) => {
+        requests.push(request);
+        if (requests.length > 1) await gate;
+        return SESSIONS.filter((value) => value.time >= (request.from ?? -Infinity) && value.time <= (request.to ?? Infinity));
+      },
+    },
+  };
 }
 
 describe('widget go-to flow', () => {
   it('loads the missing history in one reach and keeps the placement through later data', async () => {
     const requests: BarsRequest[] = [];
     let push!: (value: Bar) => void;
-    const { widget } = make({ feed: rangeFeed(requests, { subscribeBars: (_request, onBar) => { push = onBar; return () => {}; } }) });
+    const { widget } = make({
+      feed: rangeFeed(requests, {
+        subscribeBars: (_request, onBar) => {
+          push = onBar;
+          return () => {};
+        },
+      }),
+    });
     await flush();
     const loaded = widget.series.getData().length;
     expect(loaded).toBeLessThan(60);
@@ -99,9 +129,18 @@ describe('widget go-to flow', () => {
   it('places a date requested during the first load after that load, not before it', async () => {
     const requests: BarsRequest[] = [];
     let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const base = rangeFeed(requests);
-    const { widget } = make({ feed: { getBars: async request => { await gate; return base.getBars(request); } } });
+    const { widget } = make({
+      feed: {
+        getBars: async (request) => {
+          await gate;
+          return base.getBars(request);
+        },
+      },
+    });
     // Far enough from the newest bar that centring it needs no shift toward the right margin.
     const target = at(2024, 2, 15, 9, 15);
     const pending = widget.goTo({ from: at(2024, 2, 15) });
@@ -114,12 +153,16 @@ describe('widget go-to flow', () => {
   it('cancels a request when the symbol changes and when the widget is destroyed', async () => {
     const requests: BarsRequest[] = [];
     let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const base = rangeFeed(requests);
-    const feed: DataFeed = { getBars: async request => {
-      if (requests.length > 0) await gate;
-      return base.getBars(request);
-    } };
+    const feed: DataFeed = {
+      getBars: async (request) => {
+        if (requests.length > 0) await gate;
+        return base.getBars(request);
+      },
+    };
     const { widget } = make({ feed });
     await flush();
     const changed = widget.goTo({ from: at(2023, 10, 16) });
@@ -152,9 +195,15 @@ describe('widget go-to flow', () => {
   it('settles at once when the context changes while it waits for a load that never finishes', async () => {
     // A feed that ignores cancellation: the first load never resolves.
     for (const change of [
-      (widget: Widget) => { widget.setSymbol('BANKNIFTY'); },
-      (widget: Widget) => { widget.restoreState({ symbol: 'BANKNIFTY', exchange: 'NSE', interval: '1d' }); },
-      (widget: Widget) => { widget.setInterval('1h'); },
+      (widget: Widget) => {
+        widget.setSymbol('BANKNIFTY');
+      },
+      (widget: Widget) => {
+        widget.restoreState({ symbol: 'BANKNIFTY', exchange: 'NSE', interval: '1d' });
+      },
+      (widget: Widget) => {
+        widget.setInterval('1h');
+      },
     ]) {
       const { widget } = make({ feed: { getBars: () => new Promise<Bar[]>(() => {}) } });
       const settled = vi.fn();
@@ -170,7 +219,9 @@ describe('widget go-to flow', () => {
   it('abandons a loading request when the user pans or zooms, and leaves the view where they put it', async () => {
     for (const move of [
       (_widget: Widget, root: FakeElement) => {
-        root.querySelector('.oac-chart')!.dispatch('wheel', { clientX: 300, clientY: 220, deltaX: 0, deltaY: -100, deltaMode: 0, preventDefault: () => {} });
+        root
+          .querySelector('.oac-chart')!
+          .dispatch('wheel', { clientX: 300, clientY: 220, deltaX: 0, deltaY: -100, deltaMode: 0, preventDefault: () => {} });
       },
       (widget: Widget) => {
         const view = widget.chart.getVisibleLogicalRange();
@@ -208,13 +259,19 @@ describe('widget go-to flow', () => {
   it('keeps a loading request through the view moves the widget makes for arriving data', async () => {
     const requests: BarsRequest[] = [];
     let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     let extra: Bar[] = [];
-    const { widget } = make({ feed: { getBars: async request => {
-      requests.push(request);
-      if (requests.length === 2) await gate;
-      return [...SESSIONS.filter(value => value.time >= (request.from ?? -Infinity) && value.time <= (request.to ?? Infinity)), ...extra];
-    } } });
+    const { widget } = make({
+      feed: {
+        getBars: async (request) => {
+          requests.push(request);
+          if (requests.length === 2) await gate;
+          return [...SESSIONS.filter((value) => value.time >= (request.from ?? -Infinity) && value.time <= (request.to ?? Infinity)), ...extra];
+        },
+      },
+    });
     await flush();
     const settled = vi.fn();
     void widget.goTo({ from: at(2023, 10, 16) }).then(settled);
@@ -240,12 +297,18 @@ describe('widget go-to flow', () => {
 
   it('leaves the first load of a new symbol unwatched and no watch behind from an earlier request', async () => {
     let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const base = rangeFeed([]);
-    const { widget } = make({ feed: { getBars: async request => {
-      if (request.symbol === 'BANKNIFTY') await gate;
-      return base.getBars(request);
-    } } });
+    const { widget } = make({
+      feed: {
+        getBars: async (request) => {
+          if (request.symbol === 'BANKNIFTY') await gate;
+          return base.getBars(request);
+        },
+      },
+    });
     await flush();
     expect(await widget.goTo({ from: at(2023, 10, 16) })).toMatchObject({ status: 'placed' });
     widget.setSymbol('BANKNIFTY');
@@ -284,12 +347,18 @@ describe('widget go-to flow', () => {
     const replay = new ReplayController(widget.chart, { startIndex: 20 });
     try {
       const count = requests.length;
-      expect(await widget.goTo({ from: at(2023, 1, 10) }))
-        .toEqual({ status: 'partial', history: 'unavailable', from: bars[0].time, to: bars[0].time });
+      expect(await widget.goTo({ from: at(2023, 1, 10) })).toEqual({
+        status: 'partial',
+        history: 'unavailable',
+        from: bars[0].time,
+        to: bars[0].time,
+      });
       expect(await widget.goTo({ from: bars[bars.length - 2].time })).toEqual({ status: 'no-data' });
       expect(await widget.goTo({ from: bars[10].time })).toMatchObject({ status: 'placed', from: bars[10].time });
       expect(requests).toHaveLength(count);
-    } finally { replay.stop(); }
+    } finally {
+      replay.stop();
+    }
   });
 
   it('lets the latest of several quick requests win', async () => {
@@ -308,13 +377,17 @@ describe('widget go-to flow', () => {
   it('keeps empty older windows apart from exhaustion, and loads nothing while the controller is paused', async () => {
     const requests: BarsRequest[] = [];
     const listed = at(2024, 3, 1);
-    const { widget } = make({ feed: { getBars: async request => {
-      requests.push(request);
-      return SESSIONS.filter(value => value.time >= Math.max(listed, request.from ?? -Infinity) && value.time <= (request.to ?? Infinity));
-    } } });
+    const { widget } = make({
+      feed: {
+        getBars: async (request) => {
+          requests.push(request);
+          return SESSIONS.filter((value) => value.time >= Math.max(listed, request.from ?? -Infinity) && value.time <= (request.to ?? Infinity));
+        },
+      },
+    });
     await flush();
     // The reach loads the listing's first sessions, then finds only empty windows.
-    const first = SESSIONS.find(value => value.time >= listed)!.time;
+    const first = SESSIONS.find((value) => value.time >= listed)!.time;
     expect(widget.series.getData()[0].time).toBeGreaterThan(first);
     const result = await widget.goTo({ from: at(2023, 1, 10) });
     expect(result).toEqual({ status: 'partial', history: 'empty', from: first, to: first });
@@ -396,7 +469,7 @@ describe('widget go-to panel', () => {
     panel.querySelector('[data-mode="range"]')!.click();
     const fields = panel.querySelectorAll('input');
     // Daily bars: two dates and no times.
-    expect(fields.filter(field => !field.closest('[hidden]')).map(field => field.type)).toEqual(['date', 'date']);
+    expect(fields.filter((field) => !field.closest('[hidden]')).map((field) => field.type)).toEqual(['date', 'date']);
     fields[0].value = '2024-06-10';
     fields[2].value = '2024-06-05';
     panel.querySelector('[data-action="go-to"]')!.click();
@@ -429,8 +502,12 @@ describe('widget go-to panel', () => {
 
   it('cancels its loading request when dismissed, so the view stays where the user left it', async () => {
     for (const dismiss of [
-      (panel: FakeElement) => { panel.querySelector('.oac-dialog__head button')!.click(); },
-      (panel: FakeElement) => { fireKey(panel, 'Escape'); },
+      (panel: FakeElement) => {
+        panel.querySelector('.oac-dialog__head button')!.click();
+      },
+      (panel: FakeElement) => {
+        fireKey(panel, 'Escape');
+      },
     ]) {
       const requests: BarsRequest[] = [];
       const { feed, release } = gatedFeed(requests);
@@ -480,7 +557,11 @@ describe('widget go-to panel', () => {
     await flush();
     daily.widget.openDateNavigation();
     let panel = daily.root.querySelector('.oac-goto')!;
-    const shown = (): string[] => panel.querySelectorAll('input').filter(field => !field.closest('[hidden]')).map(field => field.type);
+    const shown = (): string[] =>
+      panel
+        .querySelectorAll('input')
+        .filter((field) => !field.closest('[hidden]'))
+        .map((field) => field.type);
     expect(shown()).toEqual(['date']);
     expect(panel.querySelector('.oac-goto__hint')!.textContent).toBe('Dates are in Asia/Kolkata.');
 
@@ -512,14 +593,18 @@ describe('widget go-to panel', () => {
       expect(entry.getAttribute('aria-disabled')).toBe('true');
       entry.click();
       expect(compact.root.querySelector('.oac-goto')).toBeNull();
-    } finally { off(); }
+    } finally {
+      off();
+    }
   });
 
   it('shows a pending request it did not start and reports its outcome in place', async () => {
     const { widget, root } = make({ feed: rangeFeed([]) });
     await flush();
     let settle!: (result: DateNavigationResult) => void;
-    const result = new Promise<DateNavigationResult>(resolve => { settle = resolve; });
+    const result = new Promise<DateNavigationResult>((resolve) => {
+      settle = resolve;
+    });
     const target = { from: at(2023, 1, 10), to: at(2023, 2, 10, 23, 59) };
     const navigate = vi.fn();
     openDateNavigation(widget.context, undefined, { navigate, pending: { target, result } });
@@ -539,11 +624,36 @@ describe('widget go-to panel', () => {
     const off = registerInterval({ code: 'T50', bucketing: { mode: 'ticks', count: 50 } });
     try {
       for (const [interval, change] of [
-        ['1h', (widget: Widget) => { widget.setInterval('1d'); }],
-        ['1d', (widget: Widget) => { widget.setInterval('1h'); }],
-        ['1d', (widget: Widget) => { widget.setInterval('T50'); }],
-        ['1d', (widget: Widget) => { widget.restoreState({ symbol: 'NIFTY', exchange: 'NSE', interval: '1h' }); }],
-        ['1d', (widget: Widget) => { widget.chart.setTimezone('America/New_York'); }],
+        [
+          '1h',
+          (widget: Widget) => {
+            widget.setInterval('1d');
+          },
+        ],
+        [
+          '1d',
+          (widget: Widget) => {
+            widget.setInterval('1h');
+          },
+        ],
+        [
+          '1d',
+          (widget: Widget) => {
+            widget.setInterval('T50');
+          },
+        ],
+        [
+          '1d',
+          (widget: Widget) => {
+            widget.restoreState({ symbol: 'NIFTY', exchange: 'NSE', interval: '1h' });
+          },
+        ],
+        [
+          '1d',
+          (widget: Widget) => {
+            widget.chart.setTimezone('America/New_York');
+          },
+        ],
       ] as const) {
         const { widget, root } = make({ interval, feed: rangeFeed([]) });
         await flush();
@@ -559,7 +669,9 @@ describe('widget go-to panel', () => {
         expect(root.querySelector('.oac-goto')).toBeNull();
         expect(panel.isConnected).toBe(false);
       }
-    } finally { off(); }
+    } finally {
+      off();
+    }
   });
 
   it('clears its loading line when a context change cancels its request', async () => {
@@ -588,7 +700,12 @@ describe('widget go-to panel', () => {
     const { widget, root } = make({ feed: rangeFeed([]) });
     await flush();
     let settle!: (result: DateNavigationResult) => void;
-    const navigate = vi.fn(() => new Promise<DateNavigationResult>(resolve => { settle = resolve; }));
+    const navigate = vi.fn(
+      () =>
+        new Promise<DateNavigationResult>((resolve) => {
+          settle = resolve;
+        }),
+    );
     const cancel = vi.fn();
     const status = vi.fn();
     const ctx = Object.create(widget.context, { status: { value: status } }) as typeof widget.context;

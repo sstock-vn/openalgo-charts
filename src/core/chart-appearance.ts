@@ -71,7 +71,11 @@ export class ChartAppearance {
   public _brandingOptions: false | LogoWatermarkOptions = false;
   private _watermark: TextWatermark | null = null;
   public _watermarkOptions: ChartWatermarkOptions = {
-    visible: false, text: '', color: '#9aa4b2', opacity: 0.08, fontSize: 64,
+    visible: false,
+    text: '',
+    color: '#9aa4b2',
+    opacity: 0.08,
+    fontSize: 64,
   };
 
   public constructor(host: AppearanceHost) {
@@ -81,11 +85,19 @@ export class ChartAppearance {
   public setBranding(options: boolean | LogoWatermarkOptions): void {
     if (this._host._branding !== null) this._host.removePrimitive(this._host._branding);
     this._host._branding = null;
-    this._brandingOptions = options === false ? false : {
-      position: 'bottom-left', margin: 14, opacity: 1, padding: 8,
-      label: 'Chart by OpenAlgo', href: 'https://openalgo.in', id: 'chart-branding',
-      ...(options === true ? {} : options),
-    };
+    this._brandingOptions =
+      options === false
+        ? false
+        : {
+            position: 'bottom-left',
+            margin: 14,
+            opacity: 1,
+            padding: 8,
+            label: 'Chart by OpenAlgo',
+            href: 'https://openalgo.in',
+            id: 'chart-branding',
+            ...(options === true ? {} : options),
+          };
     if (this._brandingOptions !== false) {
       if (typeof this._brandingOptions.padding === 'object') this._brandingOptions.padding = { ...this._brandingOptions.padding };
       this._host._branding = new LogoWatermark(this._brandingOptions);
@@ -186,7 +198,11 @@ export class ChartAppearance {
         const pane = this._host._panes[i]!; // `i` walks the panes, and the layout has a box for each
         const ctx: PaneRenderContext = {
           ...this._host._renderContext(i),
-          dpr: 1, hoverId: null, hoverKey: null, dragId: null, paintBackground: background,
+          dpr: 1,
+          hoverId: null,
+          hoverKey: null,
+          dragId: null,
+          paintBackground: background,
         };
         // At ratio 1 the DOM draws the separator as a 1px border on the pane
         // box and lets the canvas start below it, its last row hidden by the
@@ -199,10 +215,7 @@ export class ChartAppearance {
           svg.fillStyle = this._host._theme.paneSeparator;
           svg.fillRect(0, layout[i]!.top, width, 1);
         }
-        svg.pushGroup(
-          { 'data-pane': i },
-          { translate: { x: 0, y: top }, clip: { x: 0, y: 0, width, height: paneHeight } },
-        );
+        svg.pushGroup({ 'data-pane': i }, { translate: { x: 0, y: top }, clip: { x: 0, y: 0, width, height: paneHeight } });
         // A Full frame's sequence for one pane, minus the crosshair.
         pane.autoscale(ctx);
         pane.paintBase(ctx, g);

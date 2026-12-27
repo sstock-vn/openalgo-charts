@@ -26,10 +26,7 @@ describe('InvalidateMask', () => {
     const m = new InvalidateMask();
     m.addTimeScaleOp({ type: 'fitContent' });
     m.addTimeScaleOp({ type: 'applyBarSpacing', value: 8 });
-    expect(m.timeScaleOps()).toEqual([
-      { type: 'fitContent' },
-      { type: 'applyBarSpacing', value: 8 },
-    ]);
+    expect(m.timeScaleOps()).toEqual([{ type: 'fitContent' }, { type: 'applyBarSpacing', value: 8 }]);
   });
 
   it('isEmpty reflects all three channels', () => {

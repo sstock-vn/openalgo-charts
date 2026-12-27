@@ -76,8 +76,10 @@ export function drawPointFigure(
       ctx.beginPath();
       if (up) {
         // X glyph
-        ctx.moveTo(cx - r, yTop); ctx.lineTo(cx + r, yBot);
-        ctx.moveTo(cx + r, yTop); ctx.lineTo(cx - r, yBot);
+        ctx.moveTo(cx - r, yTop);
+        ctx.lineTo(cx + r, yBot);
+        ctx.moveTo(cx + r, yTop);
+        ctx.lineTo(cx - r, yBot);
       } else {
         // O glyph
         ctx.ellipse(cx, (yTop + yBot) / 2, r, Math.abs(yBot - yTop) / 2, 0, 0, Math.PI * 2);

@@ -16,9 +16,7 @@ import type { TimeScaleOptions } from '../scale/time-scale';
 import type { PriceScaleOptions } from '../scale/price-scale';
 import type { TickMarkType } from '../render/axis';
 import type { CanvasOptions, GridOptions } from '../render/grid';
-import type {
-  RenderBackendFactory, RenderBackendKind, RendererChoice, RendererFallbackReason,
-} from '../render/backend';
+import type { RenderBackendFactory, RenderBackendKind, RendererChoice, RendererFallbackReason } from '../render/backend';
 import type { PriceScaleId, PriceFormat } from '../model/series';
 import type { SeriesType } from '../model/chart-type-registry';
 import type { SeriesTransformSpec } from '../model/series-transform';
@@ -45,7 +43,10 @@ export type DoubleClickAction = 'reset' | 'maximize' | 'none';
  * an axis; `'axis'` scopes it to the axis: a price axis goes back to auto-fit,
  * the time axis back to the default view, and nothing else moves.
  */
-export interface DoubleClickOptions { plot?: DoubleClickAction; axes?: 'chart' | 'axis' }
+export interface DoubleClickOptions {
+  plot?: DoubleClickAction;
+  axes?: 'chart' | 'axis';
+}
 /**
  * The `dblclick` event. `paneIndex` is the pane under the pointer. A listener
  * that acts on the double-click itself (opening a text editor for the selected
@@ -591,8 +592,7 @@ export interface ChartDragEndEvent extends PointerInfo {
  * object. `primitive` is anything hit-testable that is not one of the named
  * kinds (a price line, an order pill, a marker).
  */
-export type ContextMenuTargetKind =
-  | 'drawing' | 'indicator' | 'legend' | 'primitive' | 'series' | 'price-scale' | 'time-scale' | 'empty';
+export type ContextMenuTargetKind = 'drawing' | 'indicator' | 'legend' | 'primitive' | 'series' | 'price-scale' | 'time-scale' | 'empty';
 
 export interface ContextMenuTarget {
   kind: ContextMenuTargetKind;
@@ -623,9 +623,20 @@ export { PRICE_SCALE_MODES } from '../scale/price-scale';
  * own, and so announce it with `layout:change`.
  */
 export type LayoutSetter =
-  | 'setPaneWeight' | 'setPriceAxisOptions' | 'setPriceAxisAutoFit' | 'setPriceAxisLockRatio'
-  | 'setPriceScaleOptions' | 'setAutoScale' | 'setGridOptions' | 'setCanvasOptions' | 'setStatusLineOptions'
-  | 'setWatermarkOptions' | 'setTradingSettings' | 'setAxisChromeOptions' | 'setEventOptions' | 'applyOptions'
+  | 'setPaneWeight'
+  | 'setPriceAxisOptions'
+  | 'setPriceAxisAutoFit'
+  | 'setPriceAxisLockRatio'
+  | 'setPriceScaleOptions'
+  | 'setAutoScale'
+  | 'setGridOptions'
+  | 'setCanvasOptions'
+  | 'setStatusLineOptions'
+  | 'setWatermarkOptions'
+  | 'setTradingSettings'
+  | 'setAxisChromeOptions'
+  | 'setEventOptions'
+  | 'applyOptions'
   | 'setNavigationOptions';
 
 /**

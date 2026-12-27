@@ -61,7 +61,10 @@ export class LineBreakTransform implements ISeriesTransform {
     // Only the last N lines decide a break, so the rest are dropped: a copy per
     // live tick then costs N lines, not every line since the history began.
     if (this._lines.length > this._n) this._lines.splice(0, this._lines.length - this._n);
-    const line = withVolume({ time: bar.time, open: box.open, high: Math.max(box.open, box.close), low: Math.min(box.open, box.close), close: box.close }, this._volume);
+    const line = withVolume(
+      { time: bar.time, open: box.open, high: Math.max(box.open, box.close), low: Math.min(box.open, box.close), close: box.close },
+      this._volume,
+    );
     this._volume = NaN;
     return [line];
   }

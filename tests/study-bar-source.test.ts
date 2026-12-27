@@ -11,7 +11,13 @@ function makeChart(): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   return chart;
@@ -23,11 +29,14 @@ const BOX = 0.5;
 
 /** A five-bar simple moving average of the close, the plan's reference study. */
 function sma(bars: readonly Bar[], length = 5): (number | null)[] {
-  return bars.map((_, i) => i + 1 < length ? null : bars.slice(i + 1 - length, i + 1).reduce((sum, bar) => sum + bar.close, 0) / length);
+  return bars.map((_, i) => (i + 1 < length ? null : bars.slice(i + 1 - length, i + 1).reduce((sum, bar) => sum + bar.close, 0) / length));
 }
 
 registerIndicator({
-  id: 'bar-source-sma', name: 'Bar source SMA', placement: 'onchart', inputs: [],
+  id: 'bar-source-sma',
+  name: 'Bar source SMA',
+  placement: 'onchart',
+  inputs: [],
   plots: [{ key: 'value', type: 'line', title: 'SMA' }],
   calc: (bars): IndicatorValues => ({ value: sma(bars) }),
 });
@@ -57,10 +66,15 @@ describe('study bar source', () => {
     const study = chart.addIndicator('bar-source-sma', {}, { barSource: 'underlying' });
     const bricks = chart.primaryBars();
     const raw = sma(bars);
-    expect(study.values().value).toEqual(completedOn(bars).map(i => raw[i]));
+    expect(study.values().value).toEqual(completedOn(bars).map((i) => raw[i]));
     // Written on the bricks' own times: the raw bars never reach the shared axis.
     expect(chart.dataLayer.length).toBe(bricks.length);
-    expect(study.series('value')!.getData().map(point => point.time)).toEqual(bricks.map(brick => brick.time));
+    expect(
+      study
+        .series('value')!
+        .getData()
+        .map((point) => point.time),
+    ).toEqual(bricks.map((brick) => brick.time));
   });
 
   it('switches either way live, and follows the forming bar on every tick', () => {
@@ -69,15 +83,17 @@ describe('study bar source', () => {
     const series = chart.addSeries('candlestick', { transform: { type: 'renko', options: { boxSize: BOX } } });
     series.setData(bars.slice(0, 200));
     const study = chart.addIndicator('bar-source-sma');
-    const changes = vi.fn(); chart.on('objects:change', changes);
+    const changes = vi.fn();
+    chart.on('objects:change', changes);
     expect(study.setBarSource('underlying')).toBe(true);
     expect(study.setBarSource('underlying')).toBe(false);
     expect(changes).toHaveBeenCalledTimes(1);
     for (const bar of bars.slice(200)) {
       series.update({ ...bar, close: bar.open });
       series.update(bar);
-      const source = series.getData(), raw = sma(source);
-      expect(chart.indicators()[0].values().value).toEqual(completedOn(source).map(i => raw[i]));
+      const source = series.getData(),
+        raw = sma(source);
+      expect(chart.indicators()[0].values().value).toEqual(completedOn(source).map((i) => raw[i]));
     }
     expect(study.setBarSource('chart')).toBe(true);
     expect(study.values().value).toEqual(sma(chart.primaryBars()));
@@ -107,11 +123,19 @@ describe('study bar source', () => {
     // A study that builds its marks while it computes, dated at the bars it computes on.
     let marks: { time: number; position: 'aboveBar'; shape: 'circle'; size: 'small'; color: string }[] = [];
     registerIndicator({
-      id: 'bar-source-marks', name: 'Bar source marks', placement: 'onchart', inputs: [], markerAnchor: 'price',
+      id: 'bar-source-marks',
+      name: 'Bar source marks',
+      placement: 'onchart',
+      inputs: [],
+      markerAnchor: 'price',
       plots: [{ key: 'value', type: 'line', title: 'Close' }],
       calc: (calcBars): IndicatorValues => {
-        marks = calcBars.flatMap((bar, i) => i % 25 === 24 ? [{ time: bar.time, position: 'aboveBar' as const, shape: 'circle' as const, size: 'small' as const, color: '#26a69a' }] : []);
-        return { value: calcBars.map(bar => bar.close) };
+        marks = calcBars.flatMap((bar, i) =>
+          i % 25 === 24
+            ? [{ time: bar.time, position: 'aboveBar' as const, shape: 'circle' as const, size: 'small' as const, color: '#26a69a' }]
+            : [],
+        );
+        return { value: calcBars.map((bar) => bar.close) };
       },
       markers: () => marks,
     });
@@ -120,12 +144,13 @@ describe('study bar source', () => {
     chart.addSeries('candlestick', { transform: { type: 'renko', options: { boxSize: BOX } } }).setData(bars);
     const written = vi.spyOn(SeriesMarkers.prototype, 'setMarkers');
     chart.addIndicator('bar-source-marks', {}, { barSource: 'underlying' });
-    const placed = written.mock.calls[written.mock.calls.length - 1][0].map(mark => mark.time);
+    const placed = written.mock.calls[written.mock.calls.length - 1][0].map((mark) => mark.time);
     written.mockRestore();
-    const bricks = chart.primaryBars(), index = completedOn(bars);
+    const bricks = chart.primaryBars(),
+      index = completedOn(bars);
     const expected = bars.flatMap((_, i) => {
       if (i % 25 !== 24) return [];
-      const k = index.findIndex(source => source >= i);
+      const k = index.findIndex((source) => source >= i);
       return k < 0 ? [] : [bricks[k].time];
     });
     expect(expected.length).toBeGreaterThan(5);
@@ -145,14 +170,14 @@ describe('study bar source', () => {
     const other = makeChart();
     other.addSeries('candlestick', { transform: { type: 'renko', options: { boxSize: BOX } } }).setData(bars);
     expect(other.restoreState(saved).applied).toBe(true);
-    expect(other.indicators().map(study => study.barSource())).toEqual(['underlying', 'chart']);
+    expect(other.indicators().map((study) => study.barSource())).toEqual(['underlying', 'chart']);
     expect(other.indicators()[0].values()).toEqual(chart.indicators()[0].values());
     expect(other.getState().indicators).toEqual(saved.indicators);
     const bad = { ...saved, indicators: [{ ...saved.indicators[0], barSource: 'raw' }] };
     const report = other.restoreState(bad);
     expect(report.applied).toBe(false);
     expect(report.reason).toMatch(/bar source/);
-    expect(other.indicators().map(study => study.barSource())).toEqual(['underlying', 'chart']);
+    expect(other.indicators().map((study) => study.barSource())).toEqual(['underlying', 'chart']);
   });
 
   it('honours the study policy and refuses a value it does not know', () => {
@@ -171,10 +196,16 @@ describe('a study lifecycle on a transformed chart', () => {
   it('hands attach the bars the study computes on', () => {
     let read: (() => readonly Bar[]) | null = null;
     registerIndicator({
-      id: 'bar-source-attach', name: 'Bar source attach', placement: 'pane', inputs: [],
+      id: 'bar-source-attach',
+      name: 'Bar source attach',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'value', type: 'line', title: 'Close' }],
-      calc: (bars): IndicatorValues => ({ value: bars.map(bar => bar.close) }),
-      attach: (ctx) => { read = ctx.bars; return () => {}; },
+      calc: (bars): IndicatorValues => ({ value: bars.map((bar) => bar.close) }),
+      attach: (ctx) => {
+        read = ctx.bars;
+        return () => {};
+      },
     });
     const chart = makeChart();
     const bars = walk(200);

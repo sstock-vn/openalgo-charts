@@ -8,7 +8,11 @@ import type { ChartDataCsvFormatters, ChartDataCsvOptions, ChartDataCsvRange } f
 // alignment and formatting modules import too: declared here, they made those
 // modules and this one import each other.
 export type {
-  ChartDataCsvRange, ChartDataColumn, ChartDataProjectionContext, ChartDataCsvFormatters, ChartDataCsvOptions,
+  ChartDataCsvRange,
+  ChartDataColumn,
+  ChartDataProjectionContext,
+  ChartDataCsvFormatters,
+  ChartDataCsvOptions,
 } from './chart-data-export-types';
 
 function ownOption(options: ChartDataCsvOptions, key: keyof ChartDataCsvOptions): unknown {
@@ -22,7 +26,8 @@ function selectedFormatters(input: unknown): ChartDataCsvFormatters {
   if (input === undefined) return {};
   if (!isPlainObject(input)) throw new TypeError('Invalid CSV formatters');
   const properties = Object.getOwnPropertyDescriptors(input);
-  for (const key of Reflect.ownKeys(properties)) { // own keys, so each has a descriptor
+  for (const key of Reflect.ownKeys(properties)) {
+    // own keys, so each has a descriptor
     if (!['time', 'value', 'header'].includes(key as string) || !('value' in properties[key as string]!)) {
       throw new TypeError('Invalid CSV formatter property');
     }
@@ -53,7 +58,8 @@ function selectedIds(input: unknown): boolean | string[] {
     }
     const id = property.value;
     if (seen.has(id)) throw new RangeError(`Duplicate CSV indicator ID: ${id}`);
-    seen.add(id); ids.push(id);
+    seen.add(id);
+    ids.push(id);
   }
   return ids.length === 0 ? false : ids;
 }
@@ -62,7 +68,8 @@ function selectedRange(input: unknown): ChartDataCsvRange {
   if (input === undefined) return {};
   if (!isPlainObject(input)) throw new TypeError('Invalid CSV range');
   const properties = Object.getOwnPropertyDescriptors(input);
-  for (const key of Reflect.ownKeys(properties)) { // own keys, as above
+  for (const key of Reflect.ownKeys(properties)) {
+    // own keys, as above
     if ((key !== 'from' && key !== 'to') || !('value' in properties[key]!)) throw new TypeError('Invalid CSV range property');
   }
   const range: { from?: number; to?: number } = {};
@@ -95,7 +102,8 @@ export function exportChartDataCsv(chart: Chart, options: ChartDataCsvOptions = 
   const alignment = requestedAlignment === undefined ? 'source' : requestedAlignment;
   if (alignment !== 'source' && alignment !== 'display') throw new TypeError('Invalid CSV alignment');
   const projectTime = ownOption(options, 'projectTime') as ChartDataCsvOptions['projectTime'];
-  if (projectTime !== undefined && (typeof projectTime !== 'function' || alignment !== 'display')) throw new TypeError('CSV projectTime requires display alignment and a function');
+  if (projectTime !== undefined && (typeof projectTime !== 'function' || alignment !== 'display'))
+    throw new TypeError('CSV projectTime requires display alignment and a function');
   const formatters = selectedFormatters(ownOption(options, 'formatters'));
   const snapshot = captureCsvSnapshot(chart, selection, alignment, range, options.comparisons);
   const rows = alignCsvRows(snapshot, alignment, range, projectTime);

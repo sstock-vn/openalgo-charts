@@ -16,8 +16,11 @@ import { AlertController, Chart, type Bar } from '../src/index';
 import { DrawingController } from '../src/draw/index';
 import { createWidget, type StorageLike, type Widget } from '../src/widget/index';
 import {
-  WorkspaceRepository, parseWorkspaceCatalog, parseWorkspaceDocument,
-  type WorkspaceCatalog, type WorkspaceStorage,
+  WorkspaceRepository,
+  parseWorkspaceCatalog,
+  parseWorkspaceDocument,
+  type WorkspaceCatalog,
+  type WorkspaceStorage,
 } from '../src/workspace/index';
 import { DOCUMENT_RELEASES } from '../scripts/compat-packages.mjs';
 import { fakeDocument } from './helpers/fake-dom';
@@ -32,7 +35,13 @@ const at = (path: string): Json => {
   if (doc === undefined) throw new Error(`no fixture ${path}.json`);
   return structuredClone(doc);
 };
-const VERSIONS = [...new Set(Object.keys(FILES).map((f) => f.split('/')[3]).filter((v): v is string => /^\d+\.\d+\.\d+$/.test(v ?? '')))];
+const VERSIONS = [
+  ...new Set(
+    Object.keys(FILES)
+      .map((f) => f.split('/')[3])
+      .filter((v): v is string => /^\d+\.\d+\.\d+$/.test(v ?? '')),
+  ),
+];
 const BARS = at('bars') as { primary: Bar[]; second: Bar[] };
 /** The page's fixed clock: 2026-09-10 12:02 IST. */
 const NOW_MS = Date.UTC(2026, 8, 10, 6, 32);
@@ -41,8 +50,15 @@ const NOW = Math.floor(NOW_MS / 1000);
 // ---------------------------------------------------------------------------
 // What may change when a document is loaded and saved again, and why.
 
-interface Change { path: string; change: 'added' | 'removed' | 'changed' }
-interface Named { path: string; change: Change['change']; why: string }
+interface Change {
+  path: string;
+  change: 'added' | 'removed' | 'changed';
+}
+interface Named {
+  path: string;
+  change: Change['change'];
+  why: string;
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -81,8 +97,14 @@ function expectOnlyNamed(before: Json, after: Json, named: readonly Named[]): vo
   const found = changes(before, after);
   const unnamed = found.filter((c) => !named.some((n) => n.change === c.change && matches(n.path, c.path)));
   const stale = named.filter((n) => !found.some((c) => n.change === c.change && matches(n.path, c.path)));
-  expect(unnamed.map((c) => `${c.change} ${c.path}`), 'a change no one named').toEqual([]);
-  expect(stale.map((n) => `${n.change} ${n.path}: ${n.why}`), 'a named change that no longer happens').toEqual([]);
+  expect(
+    unnamed.map((c) => `${c.change} ${c.path}`),
+    'a change no one named',
+  ).toEqual([]);
+  expect(
+    stale.map((n) => `${n.change} ${n.path}: ${n.why}`),
+    'a named change that no longer happens',
+  ).toEqual([]);
 }
 
 /** The same changes one level down, inside a document that holds a chart state. */
@@ -96,31 +118,52 @@ const under = (prefix: string, list: readonly Named[]): Named[] => list.map((n) 
 const SAVED_SINCE_254: readonly Named[] = [
   { path: 'navigation.panEnabled', change: 'added', why: 'the pan switch (2.5.4), on, as a 2.5.1 chart pans' },
   { path: 'navigation.zoomEnabled', change: 'added', why: 'the zoom switch (2.5.4), on, as a 2.5.1 chart zooms' },
-  { path: 'panes.*.priceScale.minPrecision', change: 'added', why: 'the scale precision floor (2.5.4), which an older state left to the scale it landed on' },
+  {
+    path: 'panes.*.priceScale.minPrecision',
+    change: 'added',
+    why: 'the scale precision floor (2.5.4), which an older state left to the scale it landed on',
+  },
   { path: 'panes.*.priceScale.fixedRange', change: 'added', why: 'the declared auto-fit band (2.5.4), null where the scale has none' },
   { path: 'panes.*.priceScale.placement', change: 'added', why: 'the axis side and order (2.5.4), the default placement a 2.5.1 axis had' },
-  { path: 'panes.1.priceScale.indicatorRange', change: 'added', why: 'who owns the RSI pane\'s fixed range (2.5.4): the study, not a range the user pinned' },
+  {
+    path: 'panes.1.priceScale.indicatorRange',
+    change: 'added',
+    why: "who owns the RSI pane's fixed range (2.5.4): the study, not a range the user pinned",
+  },
   { path: 'priceOnlyAutoScale', change: 'added', why: 'the auto-fit preference (2.5.4), at its default' },
   { path: 'indicatorLegendCollapsed', change: 'added', why: 'the study legend preference (2.5.4), at its default' },
 ];
 /** 2.6.0's study timeframe input, a7922a74: empty is the chart's own interval, the only one a study computed on before. */
-const TIMEFRAME: Named = { path: 'indicators.*.settings.timeframe', change: 'added', why: 'the study timeframe input (2.6.0), empty, the chart\'s own interval' };
+const TIMEFRAME: Named = {
+  path: 'indicators.*.settings.timeframe',
+  change: 'added',
+  why: "the study timeframe input (2.6.0), empty, the chart's own interval",
+};
 /** Restoring mirrors the saved grid whole into canvas options, including on each published baseline itself (`--self`). */
 const GRID_MIRROR = 'restoring the saved grid mirrors it whole into the canvas options, as the published baselines do on their own documents';
 /** The unit tests' fake DOM lays the widget out at another plot width than the browser that wrote the layout. */
-const PLOT_WIDTH = 'bar spacing is the saved view in pixels per bar, and the fake DOM\'s plot is narrower than the browser\'s; the view itself round-trips';
+const PLOT_WIDTH =
+  "bar spacing is the saved view in pixels per bar, and the fake DOM's plot is narrower than the browser's; the view itself round-trips";
 /** The widget's own reads and writes on start, the same in 2.5.1 and 2.6.0 (`--self`). */
 const WIDGET_START: readonly Named[] = [
-  { path: 'oac-widget:compat:state.chart.viewport.from', change: 'changed', why: 'a widget whose host sets its bars itself has no load for the saved view to wait for, so it keeps the default view, as 2.5.1 and 2.6.0 do' },
+  {
+    path: 'oac-widget:compat:state.chart.viewport.from',
+    change: 'changed',
+    why: 'a widget whose host sets its bars itself has no load for the saved view to wait for, so it keeps the default view, as 2.5.1 and 2.6.0 do',
+  },
   { path: 'oac-widget:compat:state.chart.viewport.to', change: 'changed', why: 'as viewport.from' },
   { path: 'oac-widget:compat:state.chart.barSpacing', change: 'changed', why: 'as viewport.from' },
   { path: 'oac-widget:compat:state.chart.canvas.grid', change: 'added', why: GRID_MIRROR },
   { path: 'oac-widget:compat:rail', change: 'added', why: 'the rail writes the preferences it restored under their own key, as 2.5.1 and 2.6.0 do' },
 ];
 /** 2.6.3 stamps a widget state with the version that wrote it, which tells its restore a drag was chosen rather than recorded by default. */
-const SAVED_BY = 'the writer\'s version (2.6.3), which tells a later restore that a recorded drag was chosen, not the old default';
+const SAVED_BY = "the writer's version (2.6.3), which tells a later restore that a recorded drag was chosen, not the old default";
 /** An unstamped widget state recorded the engine's default drag, so the widget restores its own (2.6.3). */
-const DRAG: Named = { path: 'chart.navigation.mousePan', change: 'changed', why: 'every state before 2.6.3 recorded the default \'both\', chosen or not, so an unstamped one restores with the widget\'s own drag, \'horizontal\'' };
+const DRAG: Named = {
+  path: 'chart.navigation.mousePan',
+  change: 'changed',
+  why: "every state before 2.6.3 recorded the default 'both', chosen or not, so an unstamped one restores with the widget's own drag, 'horizontal'",
+};
 /** What `openWorkspace`, the write this test makes, changes in any catalog. */
 const OPENED: readonly Named[] = [
   { path: 'revision', change: 'changed', why: 'every committed change moves the catalog one revision on' },
@@ -193,17 +236,52 @@ const CHANGES: Record<string, Record<string, readonly Named[]>> = {
       { path: 'oac-widget:compat:state.panels', change: 'added', why: 'the panel dock (2.5.3), closed, as a 2.5.1 widget had none' },
       { path: 'oac-widget:compat:state.savedBy', change: 'added', why: SAVED_BY },
       ...under('oac-widget:compat:state', [DRAG]),
-      { path: 'oac-widget:compat:drawings:NSE:RELIANCE', change: 'added', why: 'drawings are kept per instrument since 2.5.9: the layout\'s own drawings are copied under the instrument it was saved on, and stay in the layout too' },
+      {
+        path: 'oac-widget:compat:drawings:NSE:RELIANCE',
+        change: 'added',
+        why: "drawings are kept per instrument since 2.5.9: the layout's own drawings are copied under the instrument it was saved on, and stay in the layout too",
+      },
     ],
-    '2.6.0': [...WIDGET_START, { path: 'oac-widget:compat:state.savedBy', change: 'added', why: SAVED_BY }, ...under('oac-widget:compat:state', [DRAG])],
-    '2.6.4': [...WIDGET_START, { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' }],
-    '2.6.5': [...WIDGET_START, { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' }],
-    '2.6.6': [...WIDGET_START, { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' }],
-    '2.7.2': [...WIDGET_START, { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' }],
-    '2.7.3': [...WIDGET_START, { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' }],
-    '2.7.4': [...WIDGET_START, { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' }],
+    '2.6.0': [
+      ...WIDGET_START,
+      { path: 'oac-widget:compat:state.savedBy', change: 'added', why: SAVED_BY },
+      ...under('oac-widget:compat:state', [DRAG]),
+    ],
+    '2.6.4': [
+      ...WIDGET_START,
+      { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' },
+    ],
+    '2.6.5': [
+      ...WIDGET_START,
+      { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' },
+    ],
+    '2.6.6': [
+      ...WIDGET_START,
+      { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' },
+    ],
+    '2.7.2': [
+      ...WIDGET_START,
+      { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' },
+    ],
+    '2.7.3': [
+      ...WIDGET_START,
+      { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' },
+    ],
+    '2.7.4': [
+      ...WIDGET_START,
+      { path: 'oac-widget:compat:state.savedBy', change: 'changed', why: 'the restored state records the current writer version' },
+    ],
   },
-  'workspace-catalog': { '2.5.1': OPENED, '2.6.0': OPENED, '2.6.4': OPENED, '2.6.5': OPENED, '2.6.6': OPENED, '2.7.2': OPENED, '2.7.3': OPENED, '2.7.4': OPENED },
+  'workspace-catalog': {
+    '2.5.1': OPENED,
+    '2.6.0': OPENED,
+    '2.6.4': OPENED,
+    '2.6.5': OPENED,
+    '2.6.6': OPENED,
+    '2.7.2': OPENED,
+    '2.7.3': OPENED,
+    '2.7.4': OPENED,
+  },
 };
 const named = (doc: string, version: string): readonly Named[] => CHANGES[doc]?.[version] ?? [];
 
@@ -215,7 +293,13 @@ function makeChart(): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(960, 600);
   chart.addSeries('candlestick').setData(BARS.primary);
@@ -234,18 +318,28 @@ class MemoryStorage implements StorageLike {
   public constructor(entries: Record<string, Json> = {}) {
     this.map = new Map(Object.entries(entries).map(([k, v]) => [k, JSON.stringify(v)]));
   }
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
   /** Not `entries`: a store with that method is taken for an asynchronous one. */
-  public dump(): Record<string, Json> { return Object.fromEntries([...this.map].map(([k, v]) => [k, JSON.parse(v) as Json])); }
+  public dump(): Record<string, Json> {
+    return Object.fromEntries([...this.map].map(([k, v]) => [k, JSON.parse(v) as Json]));
+  }
 }
 
 const widgets: Widget[] = [];
 beforeAll(ensureWindowGlobal);
 // The page's clock, for what reads the time itself (the widget's alerts,
 // which expire an alert a week after the fixture was written).
-beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: NOW_MS }); });
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW_MS });
+});
 afterEach(() => {
   for (const w of widgets.splice(0)) if (!w.isDestroyed) w.destroy();
   vi.useRealTimers();
@@ -257,7 +351,13 @@ function makeWidget(storage: StorageLike, instrument: { symbol?: string; exchang
   const widget = createWidget(fakeContainer(doc, 960, 600) as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     mobile: 'never',
     persist: 'compat',
     storage,
@@ -298,8 +398,8 @@ describe.each(VERSIONS)('documents saved by %s', (version) => {
     const report = chart.restoreState(golden);
     expect(report.applied, report.reason).toBe(true);
     expect(chart.indicators().length).toBe((golden.indicators as unknown[]).length);
-    expect(draw.drawings().length).toBe(((golden.drawings as { drawings: unknown[] }).drawings).length);
-    expect(alerts.list().length).toBe(((golden.alerts as { alerts: unknown[] }).alerts).length);
+    expect(draw.drawings().length).toBe((golden.drawings as { drawings: unknown[] }).drawings.length);
+    expect(alerts.list().length).toBe((golden.alerts as { alerts: unknown[] }).alerts.length);
     expectOnlyNamed(golden, JSON.parse(JSON.stringify(chart.getState())), named('chart-state', version));
   });
 
@@ -330,7 +430,9 @@ describe.each(VERSIONS)('documents saved by %s', (version) => {
     const widget = makeWidget(storage);
     widget.series.setData(BARS.primary);
     const state = golden['oac-widget:compat:state'] as {
-      symbol: string; interval: string; chart: { indicators: unknown[]; drawings: { drawings: unknown[] }; alerts: { alerts: unknown[] } };
+      symbol: string;
+      interval: string;
+      chart: { indicators: unknown[]; drawings: { drawings: unknown[] }; alerts: { alerts: unknown[] } };
     };
     expect([widget.symbol(), widget.interval()]).toEqual([state.symbol, state.interval]);
     expect(widget.chart.indicators().length).toBe(state.chart.indicators.length);

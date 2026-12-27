@@ -116,9 +116,7 @@ export interface AccountState {
   readonly generation: number;
 }
 
-export type AccountSelectResult =
-  | { ok: true; snapshot: AccountSnapshot }
-  | { ok: false; reason: string; cancelled?: boolean };
+export type AccountSelectResult = { ok: true; snapshot: AccountSnapshot } | { ok: false; reason: string; cancelled?: boolean };
 
 export type AccountReadResult<T> =
   | { ok: true; accountId: string; rows: readonly T[]; dropped: number }
@@ -155,7 +153,8 @@ function readAccount(raw: unknown): TradingAccount | null {
   const r = raw as Record<string, unknown>;
   if (!nonEmpty(r.id) || !isMode(r.mode)) return null;
   return {
-    id: r.id, mode: r.mode,
+    id: r.id,
+    mode: r.mode,
     ...(nonEmpty(r.name) ? { name: r.name } : {}),
     ...(nonEmpty(r.currency) ? { currency: r.currency } : {}),
   };
@@ -218,17 +217,29 @@ export class AccountManager implements AccountStateSource {
     this._state = {
       status: support === null ? 'idle' : 'unsupported',
       ...(support === null ? {} : { reason: support }),
-      mode: this._mode, accounts: [], selectedId: null, snapshot: null, generation: 0,
+      mode: this._mode,
+      accounts: [],
+      selectedId: null,
+      snapshot: null,
+      generation: 0,
     };
   }
 
-  public get mode(): TradeMode { return this._mode; }
-  public getState(): AccountState { return this._state; }
-  public selectedAccount(): string | null { return this._state.selectedId; }
+  public get mode(): TradeMode {
+    return this._mode;
+  }
+  public getState(): AccountState {
+    return this._state;
+  }
+  public selectedAccount(): string | null {
+    return this._state.selectedId;
+  }
 
   public subscribe(listener: (state: AccountState) => void): () => void {
     this._listeners.add(listener);
-    return () => { this._listeners.delete(listener); };
+    return () => {
+      this._listeners.delete(listener);
+    };
   }
 
   /** Null when the feature is usable, otherwise why not. */
@@ -241,10 +252,17 @@ export class AccountManager implements AccountStateSource {
       if (!host.supported) return host.reason;
     }
     const f = this._feed;
-    const implemented = feature === 'accounts' ? f.listAccounts !== undefined && f.getAccountSnapshot !== undefined
-      : feature === 'executions' ? f.getExecutions !== undefined
-        : feature === 'orderHistory' ? f.getOrderHistory !== undefined : true;
-    return implemented ? null : `${feature === 'accounts' ? 'Account data' : feature === 'executions' ? 'Execution history' : 'Order history'} is not implemented by this feed`;
+    const implemented =
+      feature === 'accounts'
+        ? f.listAccounts !== undefined && f.getAccountSnapshot !== undefined
+        : feature === 'executions'
+          ? f.getExecutions !== undefined
+          : feature === 'orderHistory'
+            ? f.getOrderHistory !== undefined
+            : true;
+    return implemented
+      ? null
+      : `${feature === 'accounts' ? 'Account data' : feature === 'executions' ? 'Execution history' : 'Order history'} is not implemented by this feed`;
   }
 
   private _set(patch: AccountPatch): void {
@@ -254,7 +272,11 @@ export class AccountManager implements AccountStateSource {
     const next = merged as AccountState;
     this._state = next;
     for (const listener of [...this._listeners]) {
-      try { listener(next); } catch { /* A host listener's bug must not stop the others or the manager. */ }
+      try {
+        listener(next);
+      } catch {
+        /* A host listener's bug must not stop the others or the manager. */
+      }
     }
   }
 
@@ -303,7 +325,7 @@ export class AccountManager implements AccountStateSource {
       this._aborts.delete(abort);
     }
     const current = this._state.selectedId;
-    const target = listed.find(a => a.id === current) ?? listed.find(a => a.id === this._initial) ?? listed[0];
+    const target = listed.find((a) => a.id === current) ?? listed.find((a) => a.id === this._initial) ?? listed[0];
     if (target === undefined) {
       const reason = `The provider listed no ${this._mode} account`;
       this._set({ status: 'error', reason, accounts: [], selectedId: null, snapshot: null });
@@ -318,7 +340,7 @@ export class AccountManager implements AccountStateSource {
     if (this._destroyed) return { ok: false, reason: 'The account manager was destroyed' };
     const support = this._support('accounts');
     if (support !== null) return { ok: false, reason: support };
-    if (!this._state.accounts.some(account => account.id === accountId)) {
+    if (!this._state.accounts.some((account) => account.id === accountId)) {
       return { ok: false, reason: `Account ${accountId} is not available in ${this._mode} mode` };
     }
     return this._load(accountId, this._advance(), null);
@@ -366,16 +388,23 @@ export class AccountManager implements AccountStateSource {
     if (subscribe === undefined) return;
     const live = (): boolean => !this._destroyed && this._state.generation === generation && this._state.selectedId === accountId;
     try {
-      this._unsubscribe = subscribe.call(this._feed, accountId, raw => {
-        if (!live()) return;
-        const read = this._accept(raw, accountId);
-        // A push for another account or ledger is somebody else's reading, and
-        // one older than what is shown arrived out of order: neither replaces it.
-        if (typeof read === 'string') return;
-        const shown = this._state.snapshot;
-        if (shown !== null && read.asOf < shown.asOf) return;
-        this._set({ status: 'ready', reason: undefined, snapshot: read });
-      }, () => { if (live()) this.disconnected(); });
+      this._unsubscribe = subscribe.call(
+        this._feed,
+        accountId,
+        (raw) => {
+          if (!live()) return;
+          const read = this._accept(raw, accountId);
+          // A push for another account or ledger is somebody else's reading, and
+          // one older than what is shown arrived out of order: neither replaces it.
+          if (typeof read === 'string') return;
+          const shown = this._state.snapshot;
+          if (shown !== null && read.asOf < shown.asOf) return;
+          this._set({ status: 'ready', reason: undefined, snapshot: read });
+        },
+        () => {
+          if (live()) this.disconnected();
+        },
+      );
     } catch {
       this._unsubscribe = null;
     }
@@ -390,13 +419,13 @@ export class AccountManager implements AccountStateSource {
     if (this._destroyed || this._state.status === 'unsupported') return;
     const generation = this._advance();
     const snapshot = this._state.snapshot;
-    this._set(snapshot === null
-      ? { status: 'error', reason, generation }
-      : { status: 'stale', reason, generation });
+    this._set(snapshot === null ? { status: 'error', reason, generation } : { status: 'stale', reason, generation });
   }
 
   /** Re-list and reload after a disconnect. The same as `refresh`, named for the call site. */
-  public reconnect(): Promise<AccountSelectResult> { return this.refresh(); }
+  public reconnect(): Promise<AccountSelectResult> {
+    return this.refresh();
+  }
 
   /**
    * A position row carries its account only when the provider stamps one. A
@@ -404,11 +433,15 @@ export class AccountManager implements AccountStateSource {
    * selected account's, because that is the account the provider was asked for.
    */
   public positions(): Promise<AccountReadResult<Position>> {
-    return this._read('accounts', (id, signal) => this._feed.getAccountPositions?.(id, signal), (row: unknown, accountId) => {
-      const r = row as Partial<Position> | null;
-      if (r === null || typeof r !== 'object' || (r.accountId !== undefined && r.accountId !== accountId)) return null;
-      return nonEmpty(r.symbol) && Number.isFinite(r.netQty) && Number.isFinite(r.avgPrice) ? row as Position : null;
-    });
+    return this._read(
+      'accounts',
+      (id, signal) => this._feed.getAccountPositions?.(id, signal),
+      (row: unknown, accountId) => {
+        const r = row as Partial<Position> | null;
+        if (r === null || typeof r !== 'object' || (r.accountId !== undefined && r.accountId !== accountId)) return null;
+        return nonEmpty(r.symbol) && Number.isFinite(r.netQty) && Number.isFinite(r.avgPrice) ? (row as Position) : null;
+      },
+    );
   }
 
   public executions(query: Omit<AccountHistoryQuery, 'accountId'> = {}): Promise<AccountReadResult<Execution>> {

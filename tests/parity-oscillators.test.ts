@@ -15,8 +15,16 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  AROON, AROON_OSCILLATOR, AWESOME_OSCILLATOR, BALANCE_OF_POWER, CHANDE_MOMENTUM,
-  COPPOCK_CURVE, DPO, FISHER_TRANSFORM, CONNORS_RSI, connorsStreak,
+  AROON,
+  AROON_OSCILLATOR,
+  AWESOME_OSCILLATOR,
+  BALANCE_OF_POWER,
+  CHANDE_MOMENTUM,
+  COPPOCK_CURVE,
+  DPO,
+  FISHER_TRANSFORM,
+  CONNORS_RSI,
+  connorsStreak,
 } from '../src/indicators/oscillators';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
@@ -27,7 +35,12 @@ const at = (i: number): number => 1735689600000 + i * 900000;
 /** Bars from explicit highs and lows, with open and close pinned inside them. */
 const hlBars = (highs: readonly number[], lows: readonly number[]): Bar[] =>
   highs.map((h, i) => ({
-    time: at(i), open: (h + lows[i]) / 2, high: h, low: lows[i], close: (h + lows[i]) / 2, volume: 1000,
+    time: at(i),
+    open: (h + lows[i]) / 2,
+    high: h,
+    low: lows[i],
+    close: (h + lows[i]) / 2,
+    volume: 1000,
   }));
 
 /** Bars carrying a close only: high and low sit one unit either side. */
@@ -37,8 +50,7 @@ const closeBars = (closes: readonly number[]): Bar[] =>
 const run = (d: IndicatorDescriptor, bars: readonly Bar[], over: Record<string, unknown> = {}) =>
   d.calc(bars, { ...indicatorDefaults(d), ...over }, {} as never);
 
-const firstFinite = (a: readonly (number | null)[]): number =>
-  a.findIndex((v) => typeof v === 'number' && Number.isFinite(v));
+const firstFinite = (a: readonly (number | null)[]): number => a.findIndex((v) => typeof v === 'number' && Number.isFinite(v));
 
 describe('Aroon', () => {
   // length 3, so the window is 4 bars (the study counts the gaps between bars,
@@ -63,12 +75,8 @@ describe('Aroon', () => {
 
   it('maps the offset to the extreme onto 0..100', () => {
     const out = run(AROON, hlBars(highs, lows), { length: 3 });
-    expect(out.up.slice(3)).toEqual([
-      100 / 3 * 1, 0, 100, 100, 100 / 3 * 2,
-    ].map((v) => expect.closeTo(v, 10)));
-    expect(out.down.slice(3)).toEqual([
-      100 / 3 * 2, 100, 100, 100 / 3 * 2, 100 / 3 * 1,
-    ].map((v) => expect.closeTo(v, 10)));
+    expect(out.up.slice(3)).toEqual([(100 / 3) * 1, 0, 100, 100, (100 / 3) * 2].map((v) => expect.closeTo(v, 10)));
+    expect(out.down.slice(3)).toEqual([(100 / 3) * 2, 100, 100, (100 / 3) * 2, (100 / 3) * 1].map((v) => expect.closeTo(v, 10)));
   });
 
   it('starts at index length, one bar after the window fills', () => {
@@ -98,9 +106,7 @@ describe('Aroon Oscillator', () => {
 
   it('is the signed gap between the two legs', () => {
     const out = run(AROON_OSCILLATOR, bars, { length: 3 });
-    expect(out.osc.slice(3)).toEqual([
-      -100 / 3, -100, 0, 100 / 3, 100 / 3,
-    ].map((v) => expect.closeTo(v, 10)));
+    expect(out.osc.slice(3)).toEqual([-100 / 3, -100, 0, 100 / 3, 100 / 3].map((v) => expect.closeTo(v, 10)));
   });
 
   it('shares Aroon warmup and carries a zero edge only where the line prints', () => {
@@ -123,8 +129,12 @@ describe('Awesome Oscillator', () => {
   // the oscillator is 29i - 355.25: 601.75 at bar 33, rising by 29 a bar. The
   // same study read off the close instead would print 594.5.
   const squares: Bar[] = Array.from({ length: 40 }, (_, i) => ({
-    time: at(i), open: i * i + 1000, high: i * i + i + 1000, low: i * i - 1 + 1000,
-    close: i * i + 1000, volume: 1000,
+    time: at(i),
+    open: i * i + 1000,
+    high: i * i + i + 1000,
+    low: i * i - 1 + 1000,
+    close: i * i + 1000,
+    volume: 1000,
   }));
 
   it('is the gap between the 5 and 34 bar midpoint averages', () => {
@@ -151,7 +161,9 @@ describe('Awesome Oscillator', () => {
     // A straight line makes each average lag by (period - 1) / 2, so the gap is
     // 16.5 - 2. Useful because it also drives the colour rule to an exact tie.
     const ramp = closeBars(Array.from({ length: 40 }, (_, i) => i)).map((b, i) => ({
-      ...b, high: i + 1, low: i - 1,
+      ...b,
+      high: i + 1,
+      low: i - 1,
     }));
     const out = run(AWESOME_OSCILLATOR, ramp);
     expect(out.ao[33] as number).toBeCloseTo(14.5, 10);
@@ -162,8 +174,7 @@ describe('Awesome Oscillator', () => {
     // printed bar has no previous value and reads rising.
     const s = indicatorDefaults(AWESOME_OSCILLATOR);
     const colorBy = AWESOME_OSCILLATOR.plots[0].colorBy!;
-    const call = (i: number) =>
-      colorBy({ value: out.ao[i] as number, index: i, values: out, settings: s });
+    const call = (i: number) => colorBy({ value: out.ao[i] as number, index: i, values: out, settings: s });
     expect(call(33)).toBe(s.upColor);
     expect(call(34)).toBe(s.downColor);
   });
@@ -211,9 +222,7 @@ describe('Chande Momentum Oscillator', () => {
 
   it('is the signed ratio of summed up moves to summed total movement', () => {
     const out = run(CHANDE_MOMENTUM, closeBars(closes), { length: 3 });
-    expect(out.cmo.slice(3)).toEqual([
-      200 / 3, 50, -25, -100, -100,
-    ].map((v) => expect.closeTo(v, 10)));
+    expect(out.cmo.slice(3)).toEqual([200 / 3, 50, -25, -100, -100].map((v) => expect.closeTo(v, 10)));
   });
 
   it('starts at index length, because the first bar has no change behind it', () => {
@@ -260,7 +269,9 @@ describe('Coppock Curve', () => {
 
   it('gaps where a rate of change divides by a zero base', () => {
     const out = run(COPPOCK_CURVE, closeBars([0, 10, 20, 30, 40, 50, 60]), {
-      wmaLength: 2, longRoCLength: 2, shortRoCLength: 1,
+      wmaLength: 2,
+      longRoCLength: 2,
+      shortRoCLength: 1,
     });
     // Bar 2 divides by close[0] = 0, so it is undefined, and the weighted
     // average carrying it is undefined too. Bar 4 is the first clean window.

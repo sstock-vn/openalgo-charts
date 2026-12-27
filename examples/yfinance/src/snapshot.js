@@ -15,8 +15,14 @@ let menuTarget = null;
 /** A PNG blob of the chart as it stands. */
 export function snapshotBlob(target = capturePaneTarget(app)) {
   return new Promise((resolve, reject) => {
-    if (!target?.chart.takeScreenshot) { reject(new Error('no screenshot in this build')); return; }
-    if (!target.current()) { reject(new Error('chart changed; open the snapshot menu again')); return; }
+    if (!target?.chart.takeScreenshot) {
+      reject(new Error('no screenshot in this build'));
+      return;
+    }
+    if (!target.current()) {
+      reject(new Error('chart changed; open the snapshot menu again'));
+      return;
+    }
     const canvas = target.chart.takeScreenshot();
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas produced no image'))), 'image/png');
   });
@@ -71,23 +77,33 @@ export function openSnapMenu(anchor) {
     menu = document.createElement('div');
     menu.id = 'snapmenu';
     menu.innerHTML =
-      '<div class="head">Chart snapshot</div>'
-      + '<button id="snap-save">' + ticon('download') + '<span>Save PNG</span>'
-      + '<span class="key">Ctrl+Alt+S</span></button>'
-      + '<button id="snap-copy">' + ticon('copy') + '<span>Copy image</span>'
-      + '<span class="key">Ctrl+Shift+S</span></button>'
-      + '<button id="snap-data">' + ticon('download') + '<span>Download chart data (CSV)</span></button>';
+      '<div class="head">Chart snapshot</div>' +
+      '<button id="snap-save">' +
+      ticon('download') +
+      '<span>Save PNG</span>' +
+      '<span class="key">Ctrl+Alt+S</span></button>' +
+      '<button id="snap-copy">' +
+      ticon('copy') +
+      '<span>Copy image</span>' +
+      '<span class="key">Ctrl+Shift+S</span></button>' +
+      '<button id="snap-data">' +
+      ticon('download') +
+      '<span>Download chart data (CSV)</span></button>';
     document.body.appendChild(menu);
     el('snap-save').addEventListener('click', () => downloadSnapshot());
     el('snap-copy').addEventListener('click', () => copySnapshot());
-    el('snap-data').addEventListener('click', () => { const target = menuTarget; closeSnapMenu(); openChartDataControls(app, target); });
+    el('snap-data').addEventListener('click', () => {
+      const target = menuTarget;
+      closeSnapMenu();
+      openChartDataControls(app, target);
+    });
   }
   const r = anchor.getBoundingClientRect();
   menu.hidden = false;
   // Placed after unhiding so the measured width is the real one, and pulled
   // back inside the window rather than opening off the right edge.
   const w = menu.offsetWidth;
-  menu.style.top = (r.bottom + 6) + 'px';
+  menu.style.top = r.bottom + 6 + 'px';
   menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
 }
 
@@ -107,7 +123,12 @@ export function initSnapshot(a) {
   document.addEventListener('keydown', (e) => {
     // The physical key: Ctrl+Option+S types no 's' on macOS.
     if (!e.ctrlKey || e.code !== 'KeyS') return;
-    if (e.altKey) { e.preventDefault(); downloadSnapshot(capturePaneTarget(app)); }
-    else if (e.shiftKey) { e.preventDefault(); copySnapshot(capturePaneTarget(app)); }
+    if (e.altKey) {
+      e.preventDefault();
+      downloadSnapshot(capturePaneTarget(app));
+    } else if (e.shiftKey) {
+      e.preventDefault();
+      copySnapshot(capturePaneTarget(app));
+    }
   });
 }

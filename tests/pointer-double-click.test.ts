@@ -31,14 +31,26 @@ beforeAll(() => {
 const bars = (n = 60): Bar[] =>
   Array.from({ length: n }, (_, i) => ({
     time: 1735689600 + i * 300,
-    open: 100 + i, high: 101 + i, low: 99 + i, close: 100.5 + i, volume: 10,
+    open: 100 + i,
+    high: 101 + i,
+    low: 99 + i,
+    close: 100.5 + i,
+    volume: 10,
   }));
 
 function makeChart(): { chart: Chart; el: FakeElement } {
   const el = fakeDocument().createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars());
@@ -54,11 +66,19 @@ function makeChart(): { chart: Chart; el: FakeElement } {
  * line arms, so both are set here.
  */
 function clickableLine(chart: Chart): void {
-  chart.subscribeDrag(() => {}, () => {});
-  chart.addPrimitive(new PriceLine({
-    price: 130, id: 'legend::hide', cursor: 'ns-resize',
-    color: '#4f8cff',
-  }), 0);
+  chart.subscribeDrag(
+    () => {},
+    () => {},
+  );
+  chart.addPrimitive(
+    new PriceLine({
+      price: 130,
+      id: 'legend::hide',
+      cursor: 'ns-resize',
+      color: '#4f8cff',
+    }),
+    0,
+  );
 }
 
 describe('a press on a primitive fires one click, not two', () => {
@@ -102,11 +122,19 @@ describe('a press on a primitive fires one click, not two', () => {
     // release swallowed by a context menu, and it must still end the drag.
     const { chart, el } = makeChart();
     const ends: string[] = [];
-    chart.subscribeDrag(() => {}, (id) => ends.push(id));
-    chart.addPrimitive(new PriceLine({
-      price: 130, id: 'legend::hide', cursor: 'ns-resize',
-      color: '#4f8cff',
-    }), 0);
+    chart.subscribeDrag(
+      () => {},
+      (id) => ends.push(id),
+    );
+    chart.addPrimitive(
+      new PriceLine({
+        price: 130,
+        id: 'legend::hide',
+        cursor: 'ns-resize',
+        color: '#4f8cff',
+      }),
+      0,
+    );
 
     const y = chart.priceToCoordinate(130) as number;
     el.dispatch('pointerdown', pointer('down', 400, y));
@@ -119,7 +147,9 @@ describe('a press on a primitive fires one click, not two', () => {
   it('fires one click for a plain press on the plot, too', () => {
     const { chart, el } = makeChart();
     let n = 0;
-    chart.on('click', () => { n++; });
+    chart.on('click', () => {
+      n++;
+    });
     el.dispatch('pointerdown', pointer('down', 300, 200));
     el.dispatch('pointerup', pointer('up', 300, 200));
     el.dispatch('pointermove', pointer('move', 302, 201, { buttons: 0 }));

@@ -15,7 +15,10 @@ beforeAll(ensureWindowGlobal);
 const T0 = zonedWallClockToUtcSeconds(2026, 9, 14, 9, 15, 0, 'Asia/Kolkata');
 const bars: Bar[] = (() => {
   let seed = 3;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647 - 0.5;
+  };
   let close = 2468.35;
   return Array.from({ length: 70 }, (_, i) => {
     const open = close;
@@ -25,13 +28,23 @@ const bars: Bar[] = (() => {
 })();
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 1000, 640) as unknown as HTMLElement, {
-    document: doc as unknown as Document, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(900, 560);
@@ -40,13 +53,22 @@ function make(opts: WidgetOptions = {}) {
   return { w, doc, root: w.root as unknown as FakeElement };
 }
 
-const trend = (w: Widget, extra: Record<string, unknown> = {}) => w.draw.add({
-  tool: 'trend-line', paneIndex: 0, style: {},
-  points: [{ time: bars[12].time, price: bars[12].low }, { time: bars[48].time, price: 2471.123456 }], ...extra,
-});
+const trend = (w: Widget, extra: Record<string, unknown> = {}) =>
+  w.draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: bars[12].time, price: bars[12].low },
+      { time: bars[48].time, price: 2471.123456 },
+    ],
+    ...extra,
+  });
 
 /** Take the focus out of the dialog, as a click on the chart does. */
-const leave = (w: Widget): void => { (w.root.querySelector('.oac-chart') as unknown as FakeElement).focus(); };
+const leave = (w: Widget): void => {
+  (w.root.querySelector('.oac-chart') as unknown as FakeElement).focus();
+};
 
 function open(w: Widget, ids: string[]) {
   const dialog = mountDrawingProperties(w.context, undefined, { ids, tab: 'coordinates' });
@@ -81,12 +103,18 @@ describe('typed anchor values', () => {
     expect(formatAnchorPrice(1e-7, 8)).toBe('0.00000010');
   });
 
-  it('reads a date and a time on a zone\'s clock, across a daylight saving change', () => {
+  it("reads a date and a time on a zone's clock, across a daylight saving change", () => {
     expect(parseAnchorTime('2026-09-14', '09:15', 'Asia/Kolkata')).toBe(T0);
     // New York is four hours behind UTC in July and five in December.
     expect(parseAnchorTime('2026-07-01', '09:30', 'America/New_York')).toBe(Date.UTC(2026, 6, 1, 13, 30) / 1000);
     expect(parseAnchorTime('2026-12-01', '09:30:15', 'America/New_York')).toBe(Date.UTC(2026, 11, 1, 14, 30, 15) / 1000);
-    for (const [date, time] of [['2026-02-30', '09:15'], ['2026-13-01', '09:15'], ['14/09/2026', '09:15'], ['2026-09-14', '25:00'], ['2026-09-14', '9:5']]) {
+    for (const [date, time] of [
+      ['2026-02-30', '09:15'],
+      ['2026-13-01', '09:15'],
+      ['14/09/2026', '09:15'],
+      ['2026-09-14', '25:00'],
+      ['2026-09-14', '9:5'],
+    ]) {
       expect(parseAnchorTime(date, time, 'UTC'), `${date} ${time}`).toBeNull();
     }
     expect(anchorWallClock(T0, 'Asia/Kolkata')).toEqual({ date: '2026-09-14', time: '09:15', seconds: false });
@@ -239,11 +267,22 @@ describe('the coordinates tab', () => {
       expect((row(fixed.id, 0)[input] as unknown as { disabled: boolean }).disabled).toBe(true);
     }
     dialog.close();
-    const pinned = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { value: 'Session high' }, space: 'viewport', points: [], viewportPoints: [{ x: 0.2, y: 0.2 }] });
+    const pinned = w.draw.add({
+      tool: 'text',
+      paneIndex: 0,
+      style: {},
+      text: { value: 'Session high' },
+      space: 'viewport',
+      points: [],
+      viewportPoints: [{ x: 0.2, y: 0.2 }],
+    });
     const stroke = w.draw.add({ tool: 'brush', paneIndex: 0, style: {}, points: bars.slice(5, 15).map((b) => ({ time: b.time, price: b.close })) });
     open(w, [pinned.id, stroke.id]);
     const notes = root.querySelectorAll('.oac-coords__note').map((n) => n.textContent);
-    expect(notes).toEqual(['Pinned to the screen: its anchors are not a time and a price.', 'A freehand stroke has 10 points. Move it on the chart.']);
+    expect(notes).toEqual([
+      'Pinned to the screen: its anchors are not a time and a price.',
+      'A freehand stroke has 10 points. Move it on the chart.',
+    ]);
   });
 
   it('follows a drag while open, but keeps what is being typed', () => {
@@ -254,7 +293,12 @@ describe('the coordinates tab', () => {
     first.price.focus();
     first.price.value = '2400';
     // The drawing moves under the dialog: another row follows, the typed one stays.
-    w.draw.update(d.id, { points: [{ time: bars[13].time, price: bars[13].low }, { time: bars[50].time, price: 2475 }] });
+    w.draw.update(d.id, {
+      points: [
+        { time: bars[13].time, price: bars[13].low },
+        { time: bars[50].time, price: 2475 },
+      ],
+    });
     expect(row(d.id, 1).price.value).toBe('2475.00');
     expect(first.price.value).toBe('2400');
     expect(doc.activeElement).toBe(first.price);

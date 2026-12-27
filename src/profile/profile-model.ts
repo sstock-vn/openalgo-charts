@@ -61,7 +61,9 @@ export interface FootprintBar {
  * The prices a run of sessions covers, each session's levels sorted high to
  * low, or null when none has a level: what a session profile autoscales to.
  */
-export function sessionsPriceRange(sessions: readonly { readonly levels: readonly { readonly price: number }[] }[]): { min: number; max: number } | null {
+export function sessionsPriceRange(
+  sessions: readonly { readonly levels: readonly { readonly price: number }[] }[],
+): { min: number; max: number } | null {
   let min = Infinity;
   let max = -Infinity;
   for (const s of sessions) {

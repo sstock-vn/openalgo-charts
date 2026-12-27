@@ -1,10 +1,7 @@
 import { DrawingController, BUILTIN_DRAWING_TOOLS, drawingShortcuts } from '/dist/openalgo-charts.draw.mjs';
 import { el, inTextField, MOD } from './ui.js';
 import { clipboardPort, activeDraw, canClip, clipboardAction } from './clipboard.js';
-import {
-  buildRail, syncRail, syncMobileControls, observeMobileControls,
-  armCursor, setDrawLock, magnetMode, stayMode, toolName,
-} from './rail.js';
+import { buildRail, syncRail, syncMobileControls, observeMobileControls, armCursor, setDrawLock, magnetMode, stayMode, toolName } from './rail.js';
 import { autosave } from './persist.js';
 import { followSessionMarks } from './session-marks.js';
 import { historyFor, historyPress, initHistory, onHistoryChange } from './history.js';
@@ -28,10 +25,16 @@ export function attachDrawing() {
     app.shortcuts = drawingShortcuts();
     buildRail();
   }
-  app.chart.on('draw:tool', ({ tool }) => { syncRail(tool); syncMobileControls(tool); armCursor(el('chart'), tool); });
+  app.chart.on('draw:tool', ({ tool }) => {
+    syncRail(tool);
+    syncMobileControls(tool);
+    armCursor(el('chart'), tool);
+  });
   // A drawing with a policy is the host's (a session mark put back after a
   // rebuild), not something the user just drew.
-  app.chart.on('draw:add', ({ drawing }) => { if (!drawing.policy) el('status').textContent = `drew ${toolName(drawing.tool)}`; });
+  app.chart.on('draw:add', ({ drawing }) => {
+    if (!drawing.policy) el('status').textContent = `drew ${toolName(drawing.tool)}`;
+  });
   followSessionMarks(app.chart, app.draw, () => app.req?.symbol);
   // The modifier gestures leave no drawing behind to explain them, so the
   // status line says what is on the chart and how it goes.
@@ -73,8 +76,10 @@ export function drawToolbarState(draw) {
   const sel = draw ? draw.selection() : [];
   const del = sel.filter((id) => draw.get(id)?.policy?.editable !== false).length;
   return {
-    undo: !!draw && draw.canUndo(), redo: !!draw && draw.canRedo(),
-    del, readOnly: sel.length > 0 && del === 0,
+    undo: !!draw && draw.canUndo(),
+    redo: !!draw && draw.canRedo(),
+    del,
+    readOnly: sel.length > 0 && del === 0,
     clear: draw ? draw.drawings().filter((d) => d.policy?.editable !== false).length : 0,
   };
 }
@@ -96,11 +101,13 @@ function syncDrawToolbar() {
 export function fillToolPicker() {
   const sel = el('drawtool');
   const none = document.createElement('option');
-  none.value = ''; none.textContent = 'Cursor';
+  none.value = '';
+  none.textContent = 'Cursor';
   sel.appendChild(none);
   for (const t of BUILTIN_DRAWING_TOOLS) {
     const o = document.createElement('option');
-    o.value = t.id; o.textContent = t.name;
+    o.value = t.id;
+    o.textContent = t.name;
     sel.appendChild(o);
   }
 }
@@ -109,7 +116,11 @@ export function initDrawing(a) {
   app = a;
   initHistory(a);
   fillToolPicker();
-  el('drawtool').addEventListener('change', () => { if (!app.draw) return; setDrawLock(false); app.draw.setTool(el('drawtool').value || null); });
+  el('drawtool').addEventListener('change', () => {
+    if (!app.draw) return;
+    setDrawLock(false);
+    app.draw.setTool(el('drawtool').value || null);
+  });
   el('drawundo').addEventListener('click', () => historyPress('undo', 1));
   el('drawredo').addEventListener('click', () => historyPress('redo', 1));
   onHistoryChange(syncDrawToolbar);

@@ -21,10 +21,7 @@
  */
 import { rsi, sourceValues } from '@sstock/charts';
 import type { IndicatorDescriptor } from '@sstock/charts';
-import {
-  sma, stdev, highest, lowest, nulls,
-  change, roc, rollingSum, swma, stoch, cci,
-} from './calc';
+import { sma, stdev, highest, lowest, nulls, change, roc, rollingSum, swma, stoch, cci } from './calc';
 import { fromFirstValue, smoothingBlock, smoothingInputs, smoothingPlots, smoothingFill } from './smoothing';
 import { withTimeframe } from './timeframe';
 import { int, offsetOf, str, src } from './settings';
@@ -161,8 +158,14 @@ export const WILLIAMS_PERCENT_R: IndicatorDescriptor = withTimeframe({
   calc: (bars, s) => {
     const length = int(s, 'length', 14);
     const values = sourceValues(bars, src(s));
-    const hi = highest(bars.map((b) => b.high), length);
-    const lo = lowest(bars.map((b) => b.low), length);
+    const hi = highest(
+      bars.map((b) => b.high),
+      length,
+    );
+    const lo = lowest(
+      bars.map((b) => b.low),
+      length,
+    );
     // Both extremes hold one value per bar.
     const out = values.map((v, i) => {
       const span = hi[i]! - lo[i]!;
@@ -305,10 +308,7 @@ export const RELATIVE_VOLATILITY_INDEX: IndicatorDescriptor = {
     { key: 'fillColor', type: 'color', label: 'Background', default: '#7e57c2' },
     ...smoothingInputs('RVI', 'SMA', 14),
   ],
-  plots: [
-    { key: 'rvi', type: 'line', title: 'RVI', colorKey: 'color', style: { lineWidth: 1.5 } },
-    ...smoothingPlots('RVI'),
-  ],
+  plots: [{ key: 'rvi', type: 'line', title: 'RVI', colorKey: 'color', style: { lineWidth: 1.5 } }, ...smoothingPlots('RVI')],
   fills: [
     smoothingFill(),
     // The 80/20 shading spans two reference lines rather than two series, so its
@@ -352,7 +352,13 @@ export const RELATIVE_VOLATILITY_INDEX: IndicatorDescriptor = {
       rvi: nulls(shift(rvi, offsetOf(s, 'offset', 0))),
       // The offset moves the RVI line only; the block reads the unshifted
       // values and stays where it is.
-      ...smoothingBlock(rvi, bars.map((b) => b.volume ?? 0), s, 'SMA', 14),
+      ...smoothingBlock(
+        rvi,
+        bars.map((b) => b.volume ?? 0),
+        s,
+        'SMA',
+        14,
+      ),
       // Never null and never shifted: reference lines stay put when the plot is
       // offset, and the shading covers the pane through the study's warmup.
       bandHigh: new Array<number>(n).fill(80),
@@ -393,10 +399,13 @@ export const WOODIES_CCI: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'hist', type: 'histogram', title: 'CCI Turbo Histogram',
+      key: 'hist',
+      type: 'histogram',
+      title: 'CCI Turbo Histogram',
       // `colorKey` is only the fallback a settings UI restyles; `colorBy` wins
       // bar by bar.
-      colorKey: 'upColor', style: { base: 0 },
+      colorKey: 'upColor',
+      style: { base: 0 },
       colorBy: ({ index, values, settings }) => {
         const up = str(settings, 'upColor', '#009688');
         const down = str(settings, 'downColor', '#f44336');

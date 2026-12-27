@@ -10,8 +10,12 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument } from './helpers
 
 beforeAll(ensureWindowGlobal);
 const grids: ChartGrid[] = [];
-afterEach(() => { for (const grid of grids.splice(0)) grid.destroy(); });
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+afterEach(() => {
+  for (const grid of grids.splice(0)) grid.destroy();
+});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 const extended = { session: 'extended' as const };
 
 function withVariant(variant: unknown) {
@@ -35,8 +39,19 @@ describe('workspace documents carry data variants', () => {
   });
 
   it('migrates a widget state with its variant', () => {
-    const doc = migrateWidgetWorkspace({ version: 1, symbol: 'AAPL', exchange: 'US', interval: '5m', chartType: 'candlestick',
-      theme: 'dark', variant: extended, chart: { version: 1 } }, { id: 'w', name: 'W', now: 5 });
+    const doc = migrateWidgetWorkspace(
+      {
+        version: 1,
+        symbol: 'AAPL',
+        exchange: 'US',
+        interval: '5m',
+        chartType: 'candlestick',
+        theme: 'dark',
+        variant: extended,
+        chart: { version: 1 },
+      },
+      { id: 'w', name: 'W', now: 5 },
+    );
     expect(doc.panes[0].variant).toEqual(extended);
   });
 });
@@ -45,16 +60,32 @@ describe('chart grid carries data variants', () => {
   function makeGrid(feed: DataFeed) {
     const doc = fakeWidgetDocument();
     const grid = createChartGrid(fakeContainer(doc, 1200, 800) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1, feed, preset: '1x2',
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-      symbol: 'AAPL', exchange: 'US', interval: '1m', now: () => 60_000_000, rail: false,
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      feed,
+      preset: '1x2',
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      symbol: 'AAPL',
+      exchange: 'US',
+      interval: '1m',
+      now: () => 60_000_000,
+      rail: false,
     });
     grids.push(grid);
     return grid;
   }
   const feed = (requests: BarsRequest[]): DataFeed => ({
     dataVariants: () => ({ sessions: ['regular', 'extended'] }),
-    getBars: async request => { requests.push(request); return [{ time: 60, open: 1, high: 1, low: 1, close: 1 } as Bar]; },
+    getBars: async (request) => {
+      requests.push(request);
+      return [{ time: 60, open: 1, high: 1, low: 1, close: 1 } as Bar];
+    },
   });
 
   it('saves each chart variant and reopens it on the same series', async () => {
@@ -71,13 +102,13 @@ describe('chart grid carries data variants', () => {
     await flush();
     expect(target.applyWorkspace(payload)).toEqual({ applied: true });
     await flush();
-    expect(target.cells().map(cell => cell.widget.variant())).toEqual([undefined, extended]);
-    expect(reopened.filter(request => request.variant !== undefined).map(request => request.variant)).toEqual([extended]);
+    expect(target.cells().map((cell) => cell.widget.variant())).toEqual([undefined, extended]);
+    expect(reopened.filter((request) => request.variant !== undefined).map((request) => request.variant)).toEqual([extended]);
   });
 
   it('reopens a chart saved on the default series as the default, whatever the cell showed', async () => {
     const saved = makeGrid(feed([])).getWorkspace();
-    expect(saved.panes.some(pane => pane.variant !== undefined)).toBe(false);
+    expect(saved.panes.some((pane) => pane.variant !== undefined)).toBe(false);
     const requests: BarsRequest[] = [];
     const target = makeGrid(feed(requests));
     target.cells()[0].widget.setDataVariant(extended);
@@ -85,8 +116,8 @@ describe('chart grid carries data variants', () => {
     const count = requests.length;
     expect(target.applyWorkspace(saved)).toEqual({ applied: true });
     await flush();
-    expect(target.cells().map(cell => cell.widget.variant())).toEqual([undefined, undefined]);
-    expect(requests.slice(count).map(request => request.variant)).toEqual([undefined]);
+    expect(target.cells().map((cell) => cell.widget.variant())).toEqual([undefined, undefined]);
+    expect(requests.slice(count).map((request) => request.variant)).toEqual([undefined]);
   });
 
   it('gives a new cell the active chart variant', async () => {
@@ -99,11 +130,11 @@ describe('chart grid carries data variants', () => {
 
   it('refuses a payload whose variant it cannot read, and keeps the charts it had', async () => {
     const grid = makeGrid(feed([]));
-    const before = grid.cells().map(cell => cell.widget);
+    const before = grid.cells().map((cell) => cell.widget);
     const payload = grid.getWorkspace();
     (payload.panes[0] as { variant?: unknown }).variant = { session: 'overnight' };
     const report = grid.applyWorkspace(payload);
     expect(report.applied).toBe(false);
-    expect(grid.cells().map(cell => cell.widget)).toEqual(before);
+    expect(grid.cells().map((cell) => cell.widget)).toEqual(before);
   });
 });

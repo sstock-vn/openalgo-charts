@@ -12,15 +12,17 @@ function chartWith(symbol, instances) {
       events.get(event).add(callback);
       return () => events.get(event).delete(callback);
     },
-    emit(event, payload) { for (const callback of [...(events.get(event) || [])]) callback(payload); },
+    emit(event, payload) {
+      for (const callback of [...(events.get(event) || [])]) callback(payload);
+    },
     listeners: () => [...events.values()].reduce((sum, items) => sum + items.size, 0),
     indicators: () => instances,
     getDataContext: () => ({ symbol, interval: '1d' }),
   };
 }
-const instance = id => ({ id, indicatorId: sampleId, name: 'Source signal sample' });
-const request = instanceId => ({ instanceId, indicatorId: sampleId, paneIndex: 0 });
-const node = id => document.getElementById(id);
+const instance = (id) => ({ id, indicatorId: sampleId, name: 'Source signal sample' });
+const request = (instanceId) => ({ instanceId, indicatorId: sampleId, paneIndex: 0 });
+const node = (id) => document.getElementById(id);
 
 describe('host-owned indicator source', () => {
   beforeEach(() => {
@@ -35,7 +37,7 @@ describe('host-owned indicator source', () => {
     const descriptor = sourceSignalDescriptor();
     expect(descriptor).toMatchObject({ id: sampleId, category: 'Examples', hasSource: true, markerAnchor: 'price' });
     const bars = Array.from({ length: 25 }, (_, i) => ({ time: i + 1, open: 100, high: 104, low: 98, close: 102 }));
-    expect(descriptor.plots.find(plot => plot.key === 'helper').style.color).toBe('transparent');
+    expect(descriptor.plots.find((plot) => plot.key === 'helper').style.color).toBe('transparent');
     expect(descriptor.calc(bars)).toMatchObject({ up: expect.any(Array), down: expect.any(Array), helper: Array(25).fill(101) });
     expect(descriptor.calc(bars).up[12]).toBeNull();
     expect(descriptor.calc(bars).down[12]).toBe(102);
@@ -65,7 +67,8 @@ describe('host-owned indicator source', () => {
     expect(node('indsource').hidden).toBe(false);
     secondary.emit('indicatorRemoved', request('second'));
     expect(node('indsource').hidden).toBe(true);
-    off1(); off2();
+    off1();
+    off2();
   });
 
   it('closes on owner destruction and detaches stale chart event handlers', () => {

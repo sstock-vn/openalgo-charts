@@ -20,20 +20,30 @@ beforeAll(ensureWindowGlobal);
 /** A minute boundary. */
 const T = 1_700_000_040;
 const cleanup: (() => void)[] = [];
-afterEach(() => { for (const stop of cleanup.splice(0).reverse()) stop(); });
-const flush = async (): Promise<void> => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+afterEach(() => {
+  for (const stop of cleanup.splice(0).reverse()) stop();
+});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 
 function deferred() {
   let resolve!: (bars: Bar[]) => void;
   let reject!: (error: Error) => void;
-  const promise = new Promise<Bar[]>((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise<Bar[]>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
 
 function make(history: () => Promise<Bar[]>) {
   const sockets: SocketLike[] = [];
   const feed = new OpenAlgoLiveDataFeed({
-    baseUrl: 'https://feed.test', apiKey: 'fixture', wsUrl: 'ws://feed.test', heartbeat: { timeoutMs: 0 },
+    baseUrl: 'https://feed.test',
+    apiKey: 'fixture',
+    wsUrl: 'ws://feed.test',
+    heartbeat: { timeoutMs: 0 },
     fetchImpl: (async () => ({ ok: true, json: async () => ({ status: 'success', data: await history() }) }) as Response) as typeof fetch,
     socketFactory: () => {
       const socket: SocketLike = { readyState: 1, send: () => {}, close: () => {}, onopen: null, onclose: null, onmessage: null };
@@ -44,17 +54,36 @@ function make(history: () => Promise<Bar[]>) {
   cleanup.push(() => feed.close());
   const doc = fakeWidgetDocument();
   const widget: Widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    feed, symbol: 'X', exchange: 'NSE', interval: '1m', lookbackBars: 30, now: () => (T + 30) * 1000,
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    feed,
+    symbol: 'X',
+    exchange: 'NSE',
+    interval: '1m',
+    lookbackBars: 30,
+    now: () => (T + 30) * 1000,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   widget.chart.applySize(800, 600);
   cleanup.push(() => widget.destroy());
   sockets[0]!.onmessage?.({ data: JSON.stringify({ type: 'auth', status: 'success' }) });
   const fired: AlertTriggeredPayload[] = [];
-  widget.chart.on('alert:triggered', payload => fired.push(payload as AlertTriggeredPayload));
-  const tick = (time: number, price: number): void => sockets[0]!.onmessage?.({ data: JSON.stringify({
-    type: 'market_data', mode: 1, topic: 'X.NSE', data: { ltp: price, ltq: 1, timestamp: time } }) });
+  widget.chart.on('alert:triggered', (payload) => fired.push(payload as AlertTriggeredPayload));
+  const tick = (time: number, price: number): void =>
+    sockets[0]!.onmessage?.({
+      data: JSON.stringify({
+        type: 'market_data',
+        mode: 1,
+        topic: 'X.NSE',
+        data: { ltp: price, ltq: 1, timestamp: time },
+      }),
+    });
   return { widget, fired, tick };
 }
 
@@ -71,10 +100,10 @@ describe('an alert armed after the last update, whose first tick arrives during 
     expect(fired).toHaveLength(1);
   });
 
-  it.each(['onTouch', 'onBarClose'] as const)('judges that tick, %s', async policy => {
+  it.each(['onTouch', 'onBarClose'] as const)('judges that tick, %s', async (policy) => {
     const pending = deferred();
     let calls = 0;
-    const { widget, fired, tick } = make(async () => ++calls === 1 ? [b1, b2] : pending.promise);
+    const { widget, fired, tick } = make(async () => (++calls === 1 ? [b1, b2] : pending.promise));
     await flush();
     widget.alerts.add({ ...level, policy });
     const refresh = widget.reload();
@@ -86,14 +115,14 @@ describe('an alert armed after the last update, whose first tick arrives during 
     pending.resolve([b1, b2]);
     await refresh;
     await flush();
-    expect(fired.map(event => [event.time, event.price])).toEqual([[T, policy === 'onTouch' ? 100 : 101]]);
-    expect(widget.series.getData().find(bar => bar.time === T)).toMatchObject({ high: 101, close: 101 });
+    expect(fired.map((event) => [event.time, event.price])).toEqual([[T, policy === 'onTouch' ? 100 : 101]]);
+    expect(widget.series.getData().find((bar) => bar.time === T)).toMatchObject({ high: 101, close: 101 });
   });
 
   it('judges it when the refresh fails too', async () => {
     const pending = deferred();
     let calls = 0;
-    const { widget, fired, tick } = make(async () => ++calls === 1 ? [b1, b2] : pending.promise);
+    const { widget, fired, tick } = make(async () => (++calls === 1 ? [b1, b2] : pending.promise));
     await flush();
     widget.alerts.add({ ...level, policy: 'onTouch' });
     const refresh = widget.reload();
@@ -109,7 +138,7 @@ describe('an alert armed after the last update, whose first tick arrives during 
   it('stays silent when only history moved the bar across the level', async () => {
     const pending = deferred();
     let calls = 0;
-    const { widget, fired, tick } = make(async () => ++calls === 1 ? [b1, b2] : pending.promise);
+    const { widget, fired, tick } = make(async () => (++calls === 1 ? [b1, b2] : pending.promise));
     await flush();
     widget.alerts.add({ ...level, policy: 'onTouch' });
     widget.alerts.add({ ...level, policy: 'onBarClose' });
@@ -121,7 +150,7 @@ describe('an alert armed after the last update, whose first tick arrives during 
     expect(fired).toEqual([]);
     // The stream after the refresh is judged as usual.
     tick(T + 65, 99.6);
-    expect(fired.map(event => event.time)).toEqual([T + 60]);
+    expect(fired.map((event) => event.time)).toEqual([T + 60]);
   });
 });
 
@@ -129,7 +158,7 @@ describe('a touch that crosses and returns inside one bar while a refresh is out
   it('fires once on the excursion', async () => {
     const pending = deferred();
     let calls = 0;
-    const { widget, fired, tick } = make(async () => ++calls === 1 ? [b1, b2] : pending.promise);
+    const { widget, fired, tick } = make(async () => (++calls === 1 ? [b1, b2] : pending.promise));
     await flush();
     widget.alerts.add({ ...level, policy: 'onTouch' });
     tick(T + 35, 99.5);
@@ -141,7 +170,7 @@ describe('a touch that crosses and returns inside one bar while a refresh is out
     await refresh;
     await flush();
     expect(widget.series.getData().slice(-1)[0]).toMatchObject({ time: T, high: 101, close: 99.6 });
-    expect(fired.map(event => [event.time, event.price])).toEqual([[T, 100]]);
+    expect(fired.map((event) => [event.time, event.price])).toEqual([[T, 100]]);
   });
 });
 
@@ -153,12 +182,20 @@ describe('the data controller across a refresh that held the display', () => {
     const pending = deferred();
     let calls = 0;
     let push!: (value: Bar) => void;
-    const controller = new DataLoadingController({ getBars: async () => ++calls === 1 ? [bar(60, 11), bar(120, 12)] : pending.promise,
-      subscribeBars: (_request, callback) => { push = callback; return () => {}; } }, { now: () => 300 });
+    const controller = new DataLoadingController(
+      {
+        getBars: async () => (++calls === 1 ? [bar(60, 11), bar(120, 12)] : pending.promise),
+        subscribeBars: (_request, callback) => {
+          push = callback;
+          return () => {};
+        },
+      },
+      { now: () => 300 },
+    );
     cleanup.push(() => controller.destroy());
     await controller.load(req);
     const seen: [string, string, number[]][] = [];
-    controller.subscribe(state => seen.push([state.reason, state.status, state.bars.map(item => item.close)]));
+    controller.subscribe((state) => seen.push([state.reason, state.status, state.bars.map((item) => item.close)]));
     const refresh = controller.refresh();
     push(bar(120, 13));
     push(bar(120, 14));
@@ -177,9 +214,16 @@ describe('the data controller across a refresh that held the display', () => {
   function streamed(second: () => Promise<Bar[]>) {
     let calls = 0;
     let push!: (value: Bar) => void;
-    const controller = new DataLoadingController({
-      getBars: async request => request.symbol !== 'AAA' ? [bar(60, 50)] : ++calls === 1 ? [bar(60, 11), bar(120, 12)] : second(),
-      subscribeBars: (_request, callback) => { push = callback; return () => {}; } }, { now: () => 300 });
+    const controller = new DataLoadingController(
+      {
+        getBars: async (request) => (request.symbol !== 'AAA' ? [bar(60, 50)] : ++calls === 1 ? [bar(60, 11), bar(120, 12)] : second()),
+        subscribeBars: (_request, callback) => {
+          push = callback;
+          return () => {};
+        },
+      },
+      { now: () => 300 },
+    );
     cleanup.push(() => controller.destroy());
     return { controller, push: (value: Bar) => push(value) };
   }
@@ -190,13 +234,16 @@ describe('the data controller across a refresh that held the display', () => {
     await controller.load(req);
     controller.setPaused(true);
     const seen: [string, number[]][] = [];
-    controller.subscribe(state => seen.push([state.reason, state.bars.map(item => item.close)]));
+    controller.subscribe((state) => seen.push([state.reason, state.bars.map((item) => item.close)]));
     const refresh = controller.refresh();
     push(bar(120, 13));
     pending.resolve([bar(60, 11), bar(120, 12)]);
     await refresh;
-    expect(seen).toEqual([['state', [11, 12]], ['refresh', [11, 12]]]);
-    expect(controller.bars().map(item => item.close)).toEqual([11, 13]);
+    expect(seen).toEqual([
+      ['state', [11, 12]],
+      ['refresh', [11, 12]],
+    ]);
+    expect(controller.bars().map((item) => item.close)).toEqual([11, 13]);
   });
 
   it('stops when a listener moves to another instrument on the way', async () => {
@@ -205,8 +252,8 @@ describe('the data controller across a refresh that held the display', () => {
     await controller.load(req);
     const seen: [string, string | undefined, number[]][] = [];
     let moved: Promise<readonly Bar[]> | undefined;
-    controller.subscribe(state => {
-      seen.push([state.reason, state.request?.symbol, state.bars.map(item => item.close)]);
+    controller.subscribe((state) => {
+      seen.push([state.reason, state.request?.symbol, state.bars.map((item) => item.close)]);
       if (state.reason === 'live') moved ??= controller.load({ ...req, symbol: 'BBB' });
     });
     const refresh = controller.refresh();
@@ -215,19 +262,24 @@ describe('the data controller across a refresh that held the display', () => {
     pending.resolve([bar(60, 11), bar(120, 12)]);
     await refresh;
     await moved;
-    expect(seen.filter(([, symbol]) => symbol === 'AAA')).toEqual([['state', 'AAA', [11, 12]], ['live', 'AAA', [11, 13]]]);
+    expect(seen.filter(([, symbol]) => symbol === 'AAA')).toEqual([
+      ['state', 'AAA', [11, 12]],
+      ['live', 'AAA', [11, 13]],
+    ]);
     // Nothing of the abandoned refresh reaches the new instrument's snapshots.
-    expect(seen.filter(([, symbol, closes]) => symbol === 'BBB' && closes.some(close => close !== 50))).toEqual([]);
-    expect(controller.bars().map(item => item.close)).toEqual([50]);
+    expect(seen.filter(([, symbol, closes]) => symbol === 'BBB' && closes.some((close) => close !== 50))).toEqual([]);
+    expect(controller.bars().map((item) => item.close)).toEqual([50]);
   });
 
   it('shows nothing extra when the stream delivered nothing meanwhile', async () => {
-    const controller = new DataLoadingController({ getBars: async () => [bar(60, 11), bar(120, 12)],
-      subscribeBars: () => () => {} }, { now: () => 300 });
+    const controller = new DataLoadingController(
+      { getBars: async () => [bar(60, 11), bar(120, 12)], subscribeBars: () => () => {} },
+      { now: () => 300 },
+    );
     cleanup.push(() => controller.destroy());
     await controller.load(req);
     const reasons: string[] = [];
-    controller.subscribe(state => reasons.push(state.reason));
+    controller.subscribe((state) => reasons.push(state.reason));
     await controller.refresh();
     expect(reasons).toEqual(['state', 'refresh']);
   });

@@ -4,9 +4,7 @@
  * days, but no hours, which one range of bar lengths cannot say.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  cloneIntervals, intervalUnitOf, rangeToUnits, readIntervalVisibility, visibilityPreset,
-} from '../src/draw/interval-units';
+import { cloneIntervals, intervalUnitOf, rangeToUnits, readIntervalVisibility, visibilityPreset } from '../src/draw/interval-units';
 import { drawingShownOnInterval, drawingsDocumentVersion } from '../src/draw/intervals';
 import { migrateDrawings } from '../src/draw/migrate';
 import { decodeClipboardPayload, encodeClipboardPayload } from '../src/draw/clipboard';
@@ -18,8 +16,16 @@ registerBuiltinDrawingTools();
 
 const shown = (intervals: Drawing['intervals'], code: string): boolean => drawingShownOnInterval({ intervals }, code);
 const line = (intervals?: Drawing['intervals']): Drawing => ({
-  id: 'a', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-  points: [{ time: 1700000000, price: 10 }, { time: 1700000900, price: 11 }], ...(intervals === undefined ? {} : { intervals }),
+  id: 'a',
+  tool: 'trend-line',
+  paneIndex: 0,
+  zIndex: 0,
+  style: {},
+  points: [
+    { time: 1700000000, price: 10 },
+    { time: 1700000900, price: 11 },
+  ],
+  ...(intervals === undefined ? {} : { intervals }),
 });
 
 describe('the chart interval as a unit and a count', () => {
@@ -31,8 +37,10 @@ describe('the chart interval as a unit and a count', () => {
 
   it('D day 1, W week 1, M month 1, 12M month 12', () => {
     // No month is built in (a bare M would read as minutes): a host registers its calendar codes.
-    const offs = [registerInterval({ code: '1M', bucketing: { mode: 'calendar', unit: 'month' } }),
-      registerInterval({ code: '12M', bucketing: { mode: 'calendar', unit: 'month', count: 12 } })];
+    const offs = [
+      registerInterval({ code: '1M', bucketing: { mode: 'calendar', unit: 'month' } }),
+      registerInterval({ code: '12M', bucketing: { mode: 'calendar', unit: 'month', count: 12 } }),
+    ];
     expect(intervalUnitOf('1D')).toEqual({ unit: 'day', count: 1 });
     expect(intervalUnitOf('1W')).toEqual({ unit: 'week', count: 1 });
     expect(intervalUnitOf('1M')).toEqual({ unit: 'month', count: 1 });
@@ -70,22 +78,35 @@ describe('the units form filters', () => {
 describe('ranges, presets and reading', () => {
   it('rangeToUnits(1m..1h)', () => {
     // Every minute count lies inside, so minutes stay absent (shown at every count); ticks have no length to compare.
-    expect(rangeToUnits({ from: '1m', to: '1h' })).toEqual({ units: { second: false, hour: { from: 1, to: 1 }, day: false, week: false, month: false } });
+    expect(rangeToUnits({ from: '1m', to: '1h' })).toEqual({
+      units: { second: false, hour: { from: 1, to: 1 }, day: false, week: false, month: false },
+    });
   });
 
   it('preset current-and-above on 15m', () => {
     expect(visibilityPreset('current-and-above', '15m')).toEqual({ units: { tick: false, second: false, minute: { from: 15 } } });
-    expect(visibilityPreset('current-and-below', '15m')).toEqual({ units: { minute: { to: 15 }, hour: false, day: false, week: false, month: false } });
-    expect(visibilityPreset('current-only', '15m')).toEqual({ units: {
-      tick: false, second: false, minute: { from: 15, to: 15 }, hour: false, day: false, week: false, month: false,
-    } });
+    expect(visibilityPreset('current-and-below', '15m')).toEqual({
+      units: { minute: { to: 15 }, hour: false, day: false, week: false, month: false },
+    });
+    expect(visibilityPreset('current-only', '15m')).toEqual({
+      units: {
+        tick: false,
+        second: false,
+        minute: { from: 15, to: 15 },
+        hour: false,
+        day: false,
+        week: false,
+        month: false,
+      },
+    });
     expect(visibilityPreset('all', '15m')).toBeNull();
     expect(visibilityPreset('current-only', 'nonsense')).toBeNull();
   });
 
   it('sanitiser drops bad counts', () => {
-    expect(readIntervalVisibility({ units: { minute: { from: 0, to: 15 }, hour: { from: 2.5 }, day: false, eon: false, week: 'x' } }))
-      .toEqual({ units: { minute: { to: 15 }, day: false } });
+    expect(readIntervalVisibility({ units: { minute: { from: 0, to: 15 }, hour: { from: 2.5 }, day: false, eon: false, week: 'x' } })).toEqual({
+      units: { minute: { to: 15 }, day: false },
+    });
     expect(readIntervalVisibility({ units: { eon: false } })).toBeNull();
     expect(readIntervalVisibility({ from: '1m' })).toEqual({ from: '1m' });
   });

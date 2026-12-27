@@ -6,17 +6,34 @@ const response = (body, status = 200) => ({ ok: status < 400, status, json: asyn
 function server() {
   const asked = [];
   let fail = false;
-  const fetchImpl = vi.fn(async url => {
+  const fetchImpl = vi.fn(async (url) => {
     asked.push(decodeURIComponent(String(url).split('symbols=')[1]));
     if (fail) return response({ error: 'fixture: offline' }, 502);
-    return response(decodeURIComponent(String(url).split('symbols=')[1]).split(',').map((symbol, i) => ({
-      symbol, exchange: '', last: 100 + i, previousClose: 99, time: 1700000000,
-    })));
+    return response(
+      decodeURIComponent(String(url).split('symbols=')[1])
+        .split(',')
+        .map((symbol, i) => ({
+          symbol,
+          exchange: '',
+          last: 100 + i,
+          previousClose: 99,
+          time: 1700000000,
+        })),
+    );
   });
-  return { fetchImpl, asked, setFail: on => { fail = on; } };
+  return {
+    fetchImpl,
+    asked,
+    setFail: (on) => {
+      fail = on;
+    },
+  };
 }
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('reference quote feed', () => {
   it('answers every row stream from one shared poll and skips what the source cannot quote', async () => {
@@ -25,9 +42,13 @@ describe('reference quote feed', () => {
     const feed = referenceQuoteFeed({ pollMs: 1000, fetchImpl: s.fetchImpl });
     const seen = { A: [], B: [] };
     const status = [];
-    const offA = feed.subscribeQuotes([{ symbol: 'AAPL', exchange: '' }], { onQuote: q => seen.A.push(q.last), onStatus: v => status.push(v) });
-    feed.subscribeQuotes([{ symbol: 'MSFT', exchange: '' }], { onQuote: q => seen.B.push(q.last) });
-    feed.subscribeQuotes([{ symbol: 'AAPL/MSFT', exchange: '' }], { onQuote: () => { throw new Error('an expression has no quote'); } });
+    const offA = feed.subscribeQuotes([{ symbol: 'AAPL', exchange: '' }], { onQuote: (q) => seen.A.push(q.last), onStatus: (v) => status.push(v) });
+    feed.subscribeQuotes([{ symbol: 'MSFT', exchange: '' }], { onQuote: (q) => seen.B.push(q.last) });
+    feed.subscribeQuotes([{ symbol: 'AAPL/MSFT', exchange: '' }], {
+      onQuote: () => {
+        throw new Error('an expression has no quote');
+      },
+    });
     await vi.advanceTimersByTimeAsync(0);
     expect(s.asked).toEqual(['AAPL,MSFT']);
     expect(seen).toEqual({ A: [100], B: [101] });
@@ -45,7 +66,10 @@ describe('reference quote feed', () => {
     const s = server();
     const feed = referenceQuoteFeed({ pollMs: 1000, fetchImpl: s.fetchImpl });
     const status = [];
-    feed.subscribeQuotes([{ symbol: 'AAPL', exchange: '' }], { onQuote: () => {}, onStatus: (v, error) => status.push(error ? `${v}: ${error.message}` : v) });
+    feed.subscribeQuotes([{ symbol: 'AAPL', exchange: '' }], {
+      onQuote: () => {},
+      onStatus: (v, error) => status.push(error ? `${v}: ${error.message}` : v),
+    });
     await vi.advanceTimersByTimeAsync(0);
     s.setFail(true);
     await vi.advanceTimersByTimeAsync(1000);
@@ -62,7 +86,10 @@ describe('reference quote feed', () => {
     const fetchImpl = vi.fn(async () => response({ error: 'quotes are served only with --fixture', code: 'not_available' }, 501));
     const feed = referenceQuoteFeed({ pollMs: 1000, fetchImpl });
     const status = [];
-    feed.subscribeQuotes([{ symbol: 'AAPL', exchange: '' }], { onQuote: () => {}, onStatus: (v, error) => status.push(error ? `${v}: ${error.message}` : v) });
+    feed.subscribeQuotes([{ symbol: 'AAPL', exchange: '' }], {
+      onQuote: () => {},
+      onStatus: (v, error) => status.push(error ? `${v}: ${error.message}` : v),
+    });
     await vi.advanceTimersByTimeAsync(5000);
     expect(status).toEqual(['connecting', 'disconnected: quotes are served only with --fixture']);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -76,7 +103,7 @@ describe('reference quote feed', () => {
     await expect(feed.getQuotes({ instruments: [{ symbol: 'AAPL', exchange: '' }] })).rejects.toThrow('only with --fixture');
     await expect(feed.getQuotes({ instruments: [{ symbol: 'MSFT', exchange: '' }] })).rejects.toThrow('only with --fixture');
     const status = [];
-    feed.subscribeQuotes([{ symbol: 'NVDA', exchange: '' }], { onQuote: () => {}, onStatus: v => status.push(v) });
+    feed.subscribeQuotes([{ symbol: 'NVDA', exchange: '' }], { onQuote: () => {}, onStatus: (v) => status.push(v) });
     await vi.advanceTimersByTimeAsync(5000);
     await expect(feed.getQuotes({ instruments: [{ symbol: 'TCS.NS', exchange: '' }] })).rejects.toThrow('only with --fixture');
     expect(status).toEqual(['disconnected']);
@@ -95,7 +122,7 @@ describe('reference quote feed', () => {
     expect(feed.stats()).toMatchObject({ subscribes: 1, unsubscribes: 1, requests: 1 });
   });
 
-  it('asks the snapshot endpoint only for tickers, with the caller\'s signal', async () => {
+  it("asks the snapshot endpoint only for tickers, with the caller's signal", async () => {
     const s = server();
     const feed = referenceQuoteFeed({ fetchImpl: s.fetchImpl });
     const signal = new AbortController().signal;
@@ -119,7 +146,7 @@ describe('reference news feed', () => {
   });
 
   it('keeps the ticker as the whole identity for watchlist search results', () => {
-    const hit = watchlistSymbolSearch('reliance').find(item => item.symbol === 'RELIANCE.NS');
+    const hit = watchlistSymbolSearch('reliance').find((item) => item.symbol === 'RELIANCE.NS');
     expect(hit).toBeDefined();
     expect(hit.exchange).toBeUndefined();
   });
@@ -128,7 +155,11 @@ describe('reference news feed', () => {
 describe('reference panel storage', () => {
   it('keeps the watchlist sort where a rebuilt dock finds it again', () => {
     const saved = new Map();
-    const local = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) };
+    const local = {
+      getItem: (key) => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, value),
+      removeItem: (key) => saved.delete(key),
+    };
     // Each symbol load rebuilds the dock, and with it the panel: a new storage over the same page store.
     expect(panelStorage(local).set('watchlist-sort', { key: 'percent', direction: 'descending' })).toBe(true);
     expect(panelStorage(local).get('watchlist-sort')).toEqual({ key: 'percent', direction: 'descending' });

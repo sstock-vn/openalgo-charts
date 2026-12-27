@@ -6,9 +6,7 @@
  * a catalog or on its own.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  createMemoryWorkspaceStorage, parseWorkspaceCatalog, parseWorkspaceDocument, WorkspaceRepository,
-} from '../src/workspace/index';
+import { createMemoryWorkspaceStorage, parseWorkspaceCatalog, parseWorkspaceDocument, WorkspaceRepository } from '../src/workspace/index';
 import { workspaceFixture } from './helpers/workspace-fixture';
 
 /** A one-chart layout whose drawings make it about `nodes` JSON values. */
@@ -16,8 +14,16 @@ function layout(nodes: number) {
   const doc = workspaceFixture();
   // A brush sample is three values (the record, its time and its price).
   const points = Array.from({ length: Math.floor(nodes / 3) }, (_, i) => ({ time: 1700000000 + i * 60, price: 100 + (i % 7) }));
-  (doc.panes[0].chart as Record<string, unknown>).drawings = { version: 2, drawings: [{ id: 'stroke', tool: 'brush', points, style: {}, paneIndex: 0, zIndex: 0 }] };
-  return { ...doc, panes: [doc.panes[0]], activePaneId: 'p0', layout: { rows: 1, columns: 1, slots: [{ paneId: 'p0', row: 0, column: 0, rowSpan: 1, columnSpan: 1 }] } };
+  (doc.panes[0].chart as Record<string, unknown>).drawings = {
+    version: 2,
+    drawings: [{ id: 'stroke', tool: 'brush', points, style: {}, paneIndex: 0, zIndex: 0 }],
+  };
+  return {
+    ...doc,
+    panes: [doc.panes[0]],
+    activePaneId: 'p0',
+    layout: { rows: 1, columns: 1, slots: [{ paneId: 'p0', row: 0, column: 0, rowSpan: 1, columnSpan: 1 }] },
+  };
 }
 
 function catalogOf(documents: unknown[]) {
@@ -25,7 +31,7 @@ function catalogOf(documents: unknown[]) {
 }
 
 describe('workspace catalog capacity', () => {
-  it('saves more layouts than one document\'s node limit holds in total', async () => {
+  it("saves more layouts than one document's node limit holds in total", async () => {
     let n = 0;
     const repo = new WorkspaceRepository(createMemoryWorkspaceStorage(), 'acct', { id: () => `layout-${++n}`, now: () => 1000 + n });
     const payload = layout(24000);

@@ -1,7 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  initStatus, exchangeOf, nameOf, descriptionOf, venueLive, marketStatusReading,
-  previousSessionClose, dayChangeReading, venueCalendar, SESSIONS,
+  initStatus,
+  exchangeOf,
+  nameOf,
+  descriptionOf,
+  venueLive,
+  marketStatusReading,
+  previousSessionClose,
+  dayChangeReading,
+  venueCalendar,
+  SESSIONS,
 } from '../src/status.js';
 import { UP, DOWN } from '../src/ui.js';
 import { flatBar } from './helpers.js';
@@ -35,7 +43,9 @@ describe('symbol classification', () => {
 });
 
 describe('session hours', () => {
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('says which venues are trading right now, in their own zone', () => {
     vi.useFakeTimers({ now: KOLKATA_MORNING });
@@ -71,7 +81,9 @@ describe('session hours', () => {
       SESSIONS.NSE = { ...regular, exceptions: { '2024-01-03': [] } };
       expect(marketStatusReading('RELIANCE.NS')).toEqual({ text: 'Market holiday' });
       expect(venueLive('RELIANCE.NS')).toBe(false);
-    } finally { SESSIONS.NSE = regular; }
+    } finally {
+      SESSIONS.NSE = regular;
+    }
     expect(marketStatusReading('RELIANCE.NS')).toEqual({ text: 'Market open', color: UP });
   });
 
@@ -94,7 +106,9 @@ describe('session hours', () => {
       expect(marketStatusReading('RELIANCE.NS')).toEqual({ text: 'Market closed' });
       expect(venueLive('RELIANCE.NS')).toBe(false);
       expect(asked).toHaveBeenCalledTimes(2);
-    } finally { SESSIONS.NSE = regular; }
+    } finally {
+      SESSIONS.NSE = regular;
+    }
   });
 
   it('takes a venue that serves a pre-open and no post-close', () => {
@@ -108,7 +122,9 @@ describe('session hours', () => {
       expect(venueCalendar('US').calendar).not.toHaveProperty('postMarketMinutes');
       expect(marketStatusReading('AAPL', 'extended')).toEqual({ text: 'Pre-market' });
       expect(venueLive('AAPL', 'extended')).toBe(true);
-    } finally { SESSIONS.US = us; }
+    } finally {
+      SESSIONS.US = us;
+    }
   });
 });
 
@@ -118,7 +134,9 @@ describe('status-line readings', () => {
     app = { req: {}, currentBars: [], chartTimezone: 'Asia/Kolkata' };
     initStatus(app);
   });
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('reads a secondary instrument and its own bars without changing the primary context', () => {
     app.req = { symbol: '^FTSE' };
@@ -169,9 +187,9 @@ describe('status-line readings', () => {
     const bars = [flatBar(day1, 100), flatBar(day2, 102)];
     app.currentBars = bars;
     expect(previousSessionClose()).toBe(100);
-    bars[0].close = 50;                       // same array: the memo still answers
+    bars[0].close = 50; // same array: the memo still answers
     expect(previousSessionClose()).toBe(100);
-    app.currentBars = bars.slice();           // a new array is a new answer
+    app.currentBars = bars.slice(); // a new array is a new answer
     expect(previousSessionClose()).toBe(50);
   });
 });

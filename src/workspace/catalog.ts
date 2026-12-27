@@ -40,8 +40,12 @@ export class CatalogQueue<C extends { revision: number }> {
   private readonly _listeners = new Set<(catalog: C) => void>();
   private _queue: Promise<void> = Promise.resolve();
 
-  public constructor(private readonly _storage: CatalogStorage<C>, namespace: string,
-    private readonly _kind: CatalogKind<C>, private readonly _empty: () => C) {
+  public constructor(
+    private readonly _storage: CatalogStorage<C>,
+    namespace: string,
+    private readonly _kind: CatalogKind<C>,
+    private readonly _empty: () => C,
+  ) {
     this.namespace = string(namespace, 'storage namespace');
   }
 
@@ -52,14 +56,16 @@ export class CatalogQueue<C extends { revision: number }> {
 
   public subscribe(listener: (catalog: C) => void): () => void {
     this._listeners.add(listener);
-    return () => { this._listeners.delete(listener); };
+    return () => {
+      this._listeners.delete(listener);
+    };
   }
 
   public transact<T>(mutate: (catalog: C) => T, options: { signal?: AbortSignal | undefined; expectedRevision?: number } = {}): Promise<T> {
     const { signal } = options;
     // A malformed revision is the caller's mistake: refused before the queue, never read against storage.
-    const expected = options.expectedRevision === undefined ? undefined
-      : number(options.expectedRevision, 'expected revision', 0, Number.MAX_SAFE_INTEGER, true);
+    const expected =
+      options.expectedRevision === undefined ? undefined : number(options.expectedRevision, 'expected revision', 0, Number.MAX_SAFE_INTEGER, true);
     const operation = this._queue.then(async () => {
       signal?.throwIfAborted();
       const catalog = await this._read();
@@ -74,11 +80,20 @@ export class CatalogQueue<C extends { revision: number }> {
       await this._storage.write(this.namespace, next, revision, { signal });
       for (const listener of Array.from(this._listeners)) {
         // A host listener failing is reported, but the write has committed and resolves.
-        try { listener(copy(next)); } catch (error) { queueMicrotask(() => { throw error; }); }
+        try {
+          listener(copy(next));
+        } catch (error) {
+          queueMicrotask(() => {
+            throw error;
+          });
+        }
       }
       return result === undefined ? result : copy(result);
     });
-    this._queue = operation.then(() => {}, () => {});
+    this._queue = operation.then(
+      () => {},
+      () => {},
+    );
     return operation;
   }
 
@@ -94,7 +109,10 @@ export class CatalogQueue<C extends { revision: number }> {
  * It keeps the IndexedDB adapter's contract: a stale or skipping write is
  * refused, and a corrupt stored catalog is never replaced.
  */
-export function createMemoryCatalogStorage<C extends { revision: number }>(seed: Readonly<Record<string, unknown>>, kind: CatalogKind<C>): CatalogStorage<C> {
+export function createMemoryCatalogStorage<C extends { revision: number }>(
+  seed: Readonly<Record<string, unknown>>,
+  kind: CatalogKind<C>,
+): CatalogStorage<C> {
   // Copies in and out: a caller holding a seed or a read value cannot reach the stored one.
   const values = new Map<string, unknown>(Object.entries(seed).map(([key, value]) => [key, copy(value)]));
   return {

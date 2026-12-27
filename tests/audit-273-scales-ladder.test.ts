@@ -66,14 +66,13 @@ describe('the ladder of an instrument with a declared tick', () => {
 
   it('labels a low-priced stock on a 0.01 tick at the tick, not between ticks', () => {
     // 8.10 to 8.15 on a one minute chart: the step was 0.005, printed 8.10 8.10 8.11 8.11 ...
-    const s = ticked(0.01, 8.10, 8.15);
-    expect(s.ticks(priceTickCount(600)).map((p) => s.format(p)))
-      .toEqual(['8.10', '8.11', '8.12', '8.13', '8.14', '8.15']);
+    const s = ticked(0.01, 8.1, 8.15);
+    expect(s.ticks(priceTickCount(600)).map((p) => s.format(p))).toEqual(['8.10', '8.11', '8.12', '8.13', '8.14', '8.15']);
   });
 
   it('keeps an option premium on its 0.05 tick', () => {
     // 2.00 to 2.35 printed 2.02, 2.08, 2.13: none of them a price the option trades at.
-    const s = ticked(0.05, 2.00, 2.35);
+    const s = ticked(0.05, 2.0, 2.35);
     const labels = s.ticks(priceTickCount(600)).map((p) => s.format(p));
     expect(labels.length).toBeGreaterThan(2);
     for (const label of labels) expect(whole(Number(label) / 0.05), label).toBe(true);
@@ -98,16 +97,30 @@ describe('the ladder of an instrument with a declared tick', () => {
     // painted: tick 0.01, bars between 8.10 and 8.15.
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(900, 640);
     chart.setPriceScaleOptions({ minMove: 0.01 });
     const s = chart.addSeries('candlestick');
     const closes = [8.12, 8.13, 8.11, 8.12, 8.14, 8.13, 8.12, 8.11, 8.12, 8.13];
-    s.setData(closes.map((c, i) => ({
-      time: 1_700_000_000 + i * 60, open: c, high: Math.min(8.15, c + 0.02), low: Math.max(8.10, c - 0.02), close: c,
-    })));
+    s.setData(
+      closes.map((c, i) => ({
+        time: 1_700_000_000 + i * 60,
+        open: c,
+        high: Math.min(8.15, c + 0.02),
+        low: Math.max(8.1, c - 0.02),
+        close: c,
+      })),
+    );
     const pane = chart.panes()[0]!;
     const base = pane.base.ctx as unknown as RecordingContext;
     base.ops.length = 0;
@@ -127,7 +140,12 @@ describe('the ladder of an instrument with a declared tick', () => {
 
 describe('the decimals of a declared tick', () => {
   it('prints every multiple of a fractional tick exactly, at a wide range', () => {
-    for (const [tick, price] of [[0.25, 100.25], [0.125, 100.125], [2.5, 102.5], [0.03125, 100.03125]] as const) {
+    for (const [tick, price] of [
+      [0.25, 100.25],
+      [0.125, 100.125],
+      [2.5, 102.5],
+      [0.03125, 100.03125],
+    ] as const) {
       const s = ticked(tick, 90, 110);
       expect(s.format(price), `tick ${tick}`).toBe(String(price));
     }
@@ -149,7 +167,10 @@ describe('the decimals of a declared tick', () => {
 
 describe('tiny prices', () => {
   it('tells rungs apart below a hundred-millionth', () => {
-    for (const [lo, hi] of [[1.1e-8, 1.35e-8], [1.2e-10, 1.5e-10]] as const) {
+    for (const [lo, hi] of [
+      [1.1e-8, 1.35e-8],
+      [1.2e-10, 1.5e-10],
+    ] as const) {
       const s = new PriceScale();
       s.setHeight(400);
       s.autoscale(lo, hi);

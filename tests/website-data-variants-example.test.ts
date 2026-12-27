@@ -10,9 +10,15 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement
 // declare is reported, never fetched.
 
 beforeAll(ensureWindowGlobal);
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 let widget: Widget | null = null;
-afterEach(() => { widget?.destroy(); widget = null; vi.unstubAllGlobals(); });
+afterEach(() => {
+  widget?.destroy();
+  widget = null;
+  vi.unstubAllGlobals();
+});
 
 function exampleCode(): string {
   const section = examplesPage.split('## Regular and extended hours')[1];
@@ -44,9 +50,25 @@ it('loads each session from the provider and reports the adjustment it does not 
   const lib = {
     createWidget: (host: HTMLElement, options: WidgetOptions) => {
       const feed = options.feed!;
-      widget = createWidget(host, { ...options, document: doc as unknown as Document, pixelRatio: () => 1,
-        raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-        feed: { ...feed, getBars: request => { requests.push(request.variant ?? null); return feed.getBars(request); } } });
+      widget = createWidget(host, {
+        ...options,
+        document: doc as unknown as Document,
+        pixelRatio: () => 1,
+        raf: {
+          schedule: (cb) => {
+            cb();
+            return 1;
+          },
+          cancel: () => {},
+        },
+        feed: {
+          ...feed,
+          getBars: (request) => {
+            requests.push(request.variant ?? null);
+            return feed.getBars(request);
+          },
+        },
+      });
       widget.chart.applySize(900, 440);
       return widget;
     },
@@ -59,14 +81,14 @@ it('loads each session from the provider and reports the adjustment it does not 
   expect(regular).toBe(3 * 78);
   // The example wires `onclick`, which the fake document does not dispatch, so it is called as a press would.
   const press = (label: string): void => {
-    const button = (el as unknown as FakeElement).querySelectorAll('button').find(item => item.textContent === label);
+    const button = (el as unknown as FakeElement).querySelectorAll('button').find((item) => item.textContent === label);
     (button as unknown as { onclick: () => void }).onclick();
   };
   press('Extended hours');
   await flush();
   expect(shown()).toBe(3 * 192);
   // The regular bars are the middle of the extended day, not a second derivation.
-  const extendedTimes = new Set(widget!.series.getData().map(bar => bar.time));
+  const extendedTimes = new Set(widget!.series.getData().map((bar) => bar.time));
   expect(widget!.chart.getDataContext()?.variant).toEqual({ session: 'extended' });
   press('Raw prices');
   await flush();

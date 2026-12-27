@@ -19,7 +19,10 @@ beforeAll(() => {
 const BARS: Bar[] = (() => {
   let price = 812;
   let seed = 5;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   return Array.from({ length: 120 }, (_, i) => {
     const open = price;
     const close = open + (next() - 0.5) * 9;
@@ -29,13 +32,22 @@ const BARS: Bar[] = (() => {
 })();
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function makeChart(): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div') as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(BARS);
@@ -43,16 +55,30 @@ function makeChart(): Chart {
   return chart;
 }
 
-const line = (draw: DrawingController, a = 20, b = 40, extra: Partial<DrawingInput> = {}) => draw.add({
-  tool: 'trend-line', paneIndex: 0, style: { color: '#e0a030' },
-  points: [{ time: BARS[a].time, price: BARS[a].close }, { time: BARS[b].time, price: BARS[b].close }], ...extra,
-});
+const line = (draw: DrawingController, a = 20, b = 40, extra: Partial<DrawingInput> = {}) =>
+  draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: { color: '#e0a030' },
+    points: [
+      { time: BARS[a].time, price: BARS[a].close },
+      { time: BARS[b].time, price: BARS[b].close },
+    ],
+    ...extra,
+  });
 
 /** One body drag from `from` by `dt` seconds and `dp` in price, in `steps` frames, then the release. */
 function dragBody(chart: Chart, id: string, from: DrawingPoint, dt: number, dp: number, alt = true, steps = 3, end = true): void {
   for (let i = 1; i <= steps; i++) {
-    chart.emit('drag', { id: `draw:${id}`, time: from.time + (dt * i) / steps, price: from.price + (dp * i) / steps,
-      paneIndex: 0, fromTime: from.time, fromPrice: from.price, modifiers: { alt } });
+    chart.emit('drag', {
+      id: `draw:${id}`,
+      time: from.time + (dt * i) / steps,
+      price: from.price + (dp * i) / steps,
+      paneIndex: 0,
+      fromTime: from.time,
+      fromPrice: from.price,
+      modifiers: { alt },
+    });
   }
   if (end) chart.emit('drag:end', {});
 }
@@ -116,7 +142,7 @@ describe('Alt+drag on a body moves a copy and leaves the drawing', () => {
     expect(draw.selection()).toEqual(copies.map((c) => c.id));
   });
 
-  it('gives the copy no policy and no link lineage: it is the user\'s own drawing', () => {
+  it("gives the copy no policy and no link lineage: it is the user's own drawing", () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
     const d = line(draw, 20, 40, { policy: { persistent: false }, props: { [DRAWING_LINK_METADATA_KEY]: { version: 1, id: 'x', context: 'y' } } });
@@ -124,7 +150,7 @@ describe('Alt+drag on a body moves a copy and leaves the drawing', () => {
     const copy = draw.drawings()[1];
     expect(copy.policy).toBeUndefined();
     expect(copy.props?.[DRAWING_LINK_METADATA_KEY]).toBeUndefined();
-    expect(draw.toJSON().drawings.map((x) => x.id)).toEqual([copy.id]);   // the original was transient
+    expect(draw.toJSON().drawings.map((x) => x.id)).toEqual([copy.id]); // the original was transient
   });
 
   it('takes the copy back out when the drag is cancelled, with nothing to undo', () => {
@@ -171,8 +197,15 @@ describe('Alt+drag on a body moves a copy and leaves the drawing', () => {
     const d = line(draw);
     const a0 = { ...draw.get(d.id)!.points[0] };
     const from = { time: a0.time + 5, price: a0.price };
-    chart.emit('drag', { id: `draw:${d.id}`, time: from.time + 607, price: from.price + 0.3, paneIndex: 0,
-      fromTime: from.time, fromPrice: from.price, modifiers: { alt: true } });
+    chart.emit('drag', {
+      id: `draw:${d.id}`,
+      time: from.time + 607,
+      price: from.price + 0.3,
+      paneIndex: 0,
+      fromTime: from.time,
+      fromPrice: from.price,
+      modifiers: { alt: true },
+    });
     chart.emit('drag:end', {});
     const copy = draw.drawings()[1];
     const bar = BARS[30];
@@ -205,7 +238,15 @@ describe('Alt+drag on a body moves a copy and leaves the drawing', () => {
 describe("dragCopy: 'mod'", () => {
   const dragWith = (chart: Chart, id: string, from: DrawingPoint, modifiers: Record<string, boolean>): void => {
     for (let i = 1; i <= 3; i++) {
-      chart.emit('drag', { id: `draw:${id}`, time: from.time + 600 * i, price: from.price + 3 * i, paneIndex: 0, fromTime: from.time, fromPrice: from.price, modifiers });
+      chart.emit('drag', {
+        id: `draw:${id}`,
+        time: from.time + 600 * i,
+        price: from.price + 3 * i,
+        paneIndex: 0,
+        fromTime: from.time,
+        fromPrice: from.price,
+        modifiers,
+      });
     }
     chart.emit('drag:end', {});
   };

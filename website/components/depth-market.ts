@@ -6,9 +6,11 @@ export type DepthScenario = 'option-option' | 'spot-option';
 
 function noise(index: number, salt: number): number {
   let state = (Math.imul(index + 1000, 1664525) + Math.imul(salt, 1013904223)) >>> 0;
-  state ^= state << 13; state >>>= 0;
+  state ^= state << 13;
+  state >>>= 0;
   state ^= state >>> 17;
-  state ^= state << 5; state >>>= 0;
+  state ^= state << 5;
+  state >>>= 0;
   return state / 4294967296;
 }
 
@@ -24,9 +26,7 @@ function chartTicks(sequence: number): number {
 
 function chartClose(sequence: number, scenario: DepthScenario): number {
   const change = chartTicks(sequence) - 2000;
-  return scenario === 'spot-option'
-    ? Math.round((24000 + change * 1.4) * 100) / 100
-    : chartTicks(sequence) * DEPTH_TICK_SIZE;
+  return scenario === 'spot-option' ? Math.round((24000 + change * 1.4) * 100) / 100 : chartTicks(sequence) * DEPTH_TICK_SIZE;
 }
 
 export function chartBar(sequence: number, scenario: DepthScenario): Bar {
@@ -38,7 +38,8 @@ export function chartBar(sequence: number, scenario: DepthScenario): Bar {
   const round = (value: number): number => Math.round(value * 100) / 100;
   return {
     time: 1700000000 + (sequence + 80) * 60,
-    open, close,
+    open,
+    close,
     high: round(Math.max(open, close) + upper),
     low: round(Math.min(open, close) - lower),
     volume: Math.round(700 + noise(sequence, 5) * 950 + (sequence % 31 === 0 ? 1500 : 0)),
@@ -47,10 +48,10 @@ export function chartBar(sequence: number, scenario: DepthScenario): Bar {
 
 export function makeDepth(frame: number, levels: number): MarketDepth {
   const centreTick = chartTicks(frame);
-  const side = (direction: number) => Array.from({ length: levels }, (_, index) => ({
-    price: ((centreTick + direction * (index + 1)) * 5) / 100,
-    qty: 20 + ((index * 37 + frame * 19 + (direction > 0 ? 43 : 0)) % 180)
-      + (index % 11 === 0 ? 240 : 0),
-  }));
+  const side = (direction: number) =>
+    Array.from({ length: levels }, (_, index) => ({
+      price: ((centreTick + direction * (index + 1)) * 5) / 100,
+      qty: 20 + ((index * 37 + frame * 19 + (direction > 0 ? 43 : 0)) % 180) + (index % 11 === 0 ? 240 : 0),
+    }));
   return { bids: side(-1), asks: side(1), ltp: centreTick * DEPTH_TICK_SIZE };
 }

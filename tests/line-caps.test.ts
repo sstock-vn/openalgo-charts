@@ -13,8 +13,10 @@ type Sources = Record<string, string>;
 type Glob = { glob(pattern: string, options: { query: string; import: string; eager: true }): Sources };
 // Keys come back as '../src/...'; the caps name files from the package root.
 const SOURCES: Sources = Object.fromEntries(
-  Object.entries((import.meta as unknown as Glob).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }))
-    .map(([key, text]) => [key.replace(/^\.\.\//, ''), text]),
+  Object.entries((import.meta as unknown as Glob).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true })).map(([key, text]) => [
+    key.replace(/^\.\.\//, ''),
+    text,
+  ]),
 );
 
 const MAX_LINES = limits.maxLines;

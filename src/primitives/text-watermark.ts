@@ -40,8 +40,7 @@ const DEFAULT_FONT = '600 {size}px system-ui, -apple-system, "Segoe UI", sans-se
 export class TextWatermark implements IPrimitive {
   private _host: PrimitiveHost | null = null;
   // The constructor copies an absent color or font as undefined, read as unset.
-  private _opts: Required<Omit<TextWatermarkOptions, 'color' | 'font'>>
-    & { [K in 'color' | 'font']?: TextWatermarkOptions[K] | undefined };
+  private _opts: Required<Omit<TextWatermarkOptions, 'color' | 'font'>> & { [K in 'color' | 'font']?: TextWatermarkOptions[K] | undefined };
 
   public constructor(opts: TextWatermarkOptions) {
     this._opts = {
@@ -55,12 +54,22 @@ export class TextWatermark implements IPrimitive {
     };
   }
 
-  public zOrder(): ZOrder { return this._opts.zOrder; }
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public autoscaleInfo(): null { return null; }
+  public zOrder(): ZOrder {
+    return this._opts.zOrder;
+  }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public autoscaleInfo(): null {
+    return null;
+  }
   /** Never hit: the mark must not eat a click aimed at the chart beneath it. */
-  public hitTest(): null { return null; }
+  public hitTest(): null {
+    return null;
+  }
 
   public setOptions(patch: Partial<TextWatermarkOptions>): void {
     this._opts = { ...this._opts, ...patch };

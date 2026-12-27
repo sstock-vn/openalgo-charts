@@ -23,7 +23,11 @@ import { fakeDocument } from './helpers/fake-dom';
 const T0 = 1_700_000_000;
 const STEP = 60;
 const BARS: Bar[] = Array.from({ length: 200 }, (_, i) => ({
-  time: T0 + i * STEP, open: 100 + (i % 7), high: 104 + (i % 7), low: 97 + (i % 7), close: 101 + (i % 7),
+  time: T0 + i * STEP,
+  open: 100 + (i % 7),
+  high: 104 + (i % 7),
+  low: 97 + (i % 7),
+  close: 101 + (i % 7),
 }));
 const LAST = BARS[BARS.length - 1];
 
@@ -44,18 +48,25 @@ function probe(options: ProbeOptions = {}): { id: string; recompute: () => void 
   let attachment: IndicatorAttachContext | undefined;
   const id = `repaint-scope-probe-${sequence++}`;
   registerIndicator({
-    id, name: 'Probe', placement: 'pane', inputs: [],
+    id,
+    name: 'Probe',
+    placement: 'pane',
+    inputs: [],
     plots: [
       { key: 'v', type: 'line', title: 'Value' },
       ...(options.overlay ? [{ key: 'o', type: 'line' as const, title: 'On price', overlay: true }] : []),
     ],
-    calc: input => ({ v: input.map(bar => bar.close - bar.open), o: input.map(bar => bar.close) }),
+    calc: (input) => ({ v: input.map((bar) => bar.close - bar.open), o: input.map((bar) => bar.close) }),
     ...(options.level ? { levels: ({ bars }: { bars: readonly Bar[] }) => [{ price: bars[bars.length - 1]?.close ?? 0 }] } : {}),
-    ...(options.barColors ? {
-      barColors: ({ bars }: { bars: readonly Bar[] }) => bars.map((bar, i) =>
-        i === bars.length - 1 && Math.round(bar.close * 10) % 2 === 1 ? '#ff0000' : null),
-    } : {}),
-    attach: context => { attachment = context; },
+    ...(options.barColors
+      ? {
+          barColors: ({ bars }: { bars: readonly Bar[] }) =>
+            bars.map((bar, i) => (i === bars.length - 1 && Math.round(bar.close * 10) % 2 === 1 ? '#ff0000' : null)),
+        }
+      : {}),
+    attach: (context) => {
+      attachment = context;
+    },
   });
   return { id, recompute: () => attachment?.requestRecompute() };
 }
@@ -78,8 +89,19 @@ function fixture(study: ProbeOptions = {}) {
   const queue = new Map<number, () => void>();
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, now: () => now,
-    raf: { schedule: cb => { queue.set(++id, cb); return id; }, cancel: key => { queue.delete(key); } },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    now: () => now,
+    raf: {
+      schedule: (cb) => {
+        queue.set(++id, cb);
+        return id;
+      },
+      cancel: (key) => {
+        queue.delete(key);
+      },
+    },
   });
   charts.push(chart);
   const frame = (): void => {
@@ -87,14 +109,16 @@ function fixture(study: ProbeOptions = {}) {
     const due = [...queue.entries()];
     for (const [key, cb] of due) if (queue.delete(key)) cb();
   };
-  const settle = (): void => { for (let i = 0; i < 50 && queue.size > 0; i++) frame(); };
+  const settle = (): void => {
+    for (let i = 0; i < 50 && queue.size > 0; i++) frame();
+  };
   chart.applySize(800, 600);
   const price = chart.addSeries('candlestick');
   price.setData(BARS);
   const { id: studyId, recompute } = probe(study);
   chart.addIndicator(studyId);
   const other: SeriesApi = chart.addSeries('line', { paneIndex: 2 });
-  other.setData(BARS.map(bar => ({ time: bar.time, value: bar.close * 2 })));
+  other.setData(BARS.map((bar) => ({ time: bar.time, value: bar.close * 2 })));
   settle();
   expect(chart.panes()).toHaveLength(3);
   return { chart, price, other, recompute, frame, settle, queue };
@@ -105,7 +129,7 @@ function paints(chart: Chart, act: () => void): { base: number[]; top: number[] 
   const base = vi.spyOn(Pane.prototype, 'paintBase');
   const top = vi.spyOn(Pane.prototype, 'paintTop');
   act();
-  const count = (calls: unknown[]): number[] => chart.panes().map(pane => calls.filter(c => c === pane).length);
+  const count = (calls: unknown[]): number[] => chart.panes().map((pane) => calls.filter((c) => c === pane).length);
   const out = { base: count(base.mock.contexts), top: count(top.mock.contexts) };
   base.mockRestore();
   top.mockRestore();
@@ -142,14 +166,20 @@ describe('a live tick', () => {
       f.price.update({ ...LAST, close });
       f.frame();
     });
-    const levels = f.chart.panes()[1].primitives().map(p => (p as { options?: () => { price?: number } }).options?.().price);
+    const levels = f.chart
+      .panes()[1]
+      .primitives()
+      .map((p) => (p as { options?: () => { price?: number } }).options?.().price);
     expect(levels).toContain(close);
     expect(counts.base).toEqual([1, 1, 0]);
   });
 
   it('that recolours the forming bar repaints the price pane, not every pane', () => {
     const f = fixture({ barColors: true });
-    const color = (): string | undefined => { const data = f.price.getData(); return data[data.length - 1]?.color; };
+    const color = (): string | undefined => {
+      const data = f.price.getData();
+      return data[data.length - 1]?.color;
+    };
     expect(color()).toBeUndefined();
     const counts = paints(f.chart, () => {
       f.price.update({ ...LAST, close: LAST.close + 0.1 });
@@ -168,7 +198,10 @@ describe('a live tick', () => {
       f.frame();
     });
     expect(tick.base).toEqual([1, 1, 1]);
-    const recompute = paints(f.chart, () => { f.recompute(); f.settle(); });
+    const recompute = paints(f.chart, () => {
+      f.recompute();
+      f.settle();
+    });
     expect(recompute.base).toEqual([0, 1, 1]);
   });
 
@@ -176,7 +209,7 @@ describe('a live tick', () => {
     const f = fixture();
     // A histogram is not a price series, so its pane has no last-price tag
     // and no countdown, and nothing here writes to it.
-    f.chart.addSeries('histogram', { paneIndex: 3 }).setData(BARS.map(bar => ({ time: bar.time, value: bar.close })));
+    f.chart.addSeries('histogram', { paneIndex: 3 }).setData(BARS.map((bar) => ({ time: bar.time, value: bar.close })));
     f.chart.setAxisChromeOptions({ barCountdown: true });
     f.settle();
     const counts = paints(f.chart, () => {
@@ -212,16 +245,22 @@ describe('a live tick', () => {
 });
 
 describe('a study recompute', () => {
-  it('repaints the study\'s own pane and nothing else', () => {
+  it("repaints the study's own pane and nothing else", () => {
     const f = fixture();
-    const counts = paints(f.chart, () => { f.recompute(); f.settle(); });
+    const counts = paints(f.chart, () => {
+      f.recompute();
+      f.settle();
+    });
     expect(counts.base).toEqual([0, 1, 0]);
   });
 
   it('also repaints a pane its output targets', () => {
     const f = fixture({ overlay: true });
     expect(f.chart.panes()[0].series()).toHaveLength(2);
-    const counts = paints(f.chart, () => { f.recompute(); f.settle(); });
+    const counts = paints(f.chart, () => {
+      f.recompute();
+      f.settle();
+    });
     expect(counts.base).toEqual([1, 1, 0]);
   });
 
@@ -233,10 +272,16 @@ describe('a study recompute', () => {
     let attachment: IndicatorAttachContext | undefined;
     const id = `repaint-scope-probe-${sequence++}`;
     registerIndicator({
-      id, name: 'Band', placement: 'pane', inputs: [],
+      id,
+      name: 'Band',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'o', type: 'line', title: 'On price', overlay: true }],
-      calc: input => { extent += 1000; return { o: input.map(bar => bar.close) }; },
-      attach: context => {
+      calc: (input) => {
+        extent += 1000;
+        return { o: input.map((bar) => bar.close) };
+      },
+      attach: (context) => {
         attachment = context;
         context.addPrimitive?.({ zOrder: () => 'normal', draw: () => {}, autoscaleInfo: () => ({ min: 0, max: extent }) });
       },
@@ -245,7 +290,10 @@ describe('a study recompute', () => {
     f.settle();
     const pane = f.chart.panes()[3];
     expect(pane.series()).toHaveLength(0);
-    const counts = paints(f.chart, () => { attachment?.requestRecompute(); f.settle(); });
+    const counts = paints(f.chart, () => {
+      attachment?.requestRecompute();
+      f.settle();
+    });
     expect(counts.base).toEqual([1, 0, 0, 1]);
     expect(pane.priceScale.priceRange().max).toBeGreaterThanOrEqual(extent);
   });
@@ -255,8 +303,11 @@ describe('a study that opens a pane', () => {
   it('repaints every pane, because making room resizes their canvases', () => {
     const f = fixture();
     const { id } = probe();
-    const counts = paints(f.chart, () => { f.chart.addIndicator(id); f.settle(); });
+    const counts = paints(f.chart, () => {
+      f.chart.addIndicator(id);
+      f.settle();
+    });
     expect(f.chart.panes()).toHaveLength(4);
-    expect(counts.base.every(n => n >= 1)).toBe(true);
+    expect(counts.base.every((n) => n >= 1)).toBe(true);
   });
 });

@@ -25,7 +25,9 @@ const FIVE = 5 * MIN;
 function stubSeries(initial: readonly Bar[] = []): SeriesApi & { data: Bar[] } {
   let data: Bar[] = [...initial];
   const api = {
-    setData: (b: readonly Bar[]) => { data = [...b]; },
+    setData: (b: readonly Bar[]) => {
+      data = [...b];
+    },
     prependData: () => {},
     update: () => {},
     getData: () => data,
@@ -42,10 +44,14 @@ function host(): ReplayChartHost & { events: string[] } {
   const events: string[] = [];
   return {
     events,
-    emit: (e: string) => { events.push(e); },
+    emit: (e: string) => {
+      events.push(e);
+    },
     timeScale: {
-      barSpacing: 8, rightOffset: 0,
-      setBarSpacing: () => {}, setRightOffset: () => {},
+      barSpacing: 8,
+      rightOffset: 0,
+      setBarSpacing: () => {},
+      setRightOffset: () => {},
     },
   } as ReplayChartHost & { events: string[] };
 }
@@ -96,7 +102,9 @@ describe('a 5-minute bar over 1-minute data takes five steps', () => {
       }
       replay.step();
       expect(series.getData()[2].oi).toBe(400);
-    } finally { replay.stop(); }
+    } finally {
+      replay.stop();
+    }
   });
 
   it('reports five steps and advances through them one at a time', () => {
@@ -132,7 +140,7 @@ describe('a 5-minute bar over 1-minute data takes five steps', () => {
     expect(shown).toHaveLength(4);
     const forming = shown[3];
     const firstMinute = sub[3 * 5];
-    expect(forming.time).toBe(display[3].time);     // still bucket 3, not a new bar
+    expect(forming.time).toBe(display[3].time); // still bucket 3, not a new bar
     expect(forming.open).toBe(firstMinute.open);
     expect(forming.close).toBe(firstMinute.close);
     expect(forming.close).not.toBe(display[3].close); // the point: not the final close
@@ -159,7 +167,11 @@ describe('a 5-minute bar over 1-minute data takes five steps', () => {
     const series = stubSeries(display);
     const r = new ReplayController(host(), { series, bars: display, subBars: tampered, startIndex: 0 });
 
-    r.step(); r.step(); r.step(); r.step(); r.step(); // through bar 1 to its close
+    r.step();
+    r.step();
+    r.step();
+    r.step();
+    r.step(); // through bar 1 to its close
     expect(r.state()).toMatchObject({ index: 1, subIndex: 4 });
     expect(series.getData()[1]).toEqual(display[1]);
   });
@@ -169,7 +181,8 @@ describe('a 5-minute bar over 1-minute data takes five steps', () => {
     const series = stubSeries(display);
     const r = new ReplayController(host(), { series, bars: display, subBars: sub, startIndex: 2 });
 
-    r.step(); r.step(); // bar 3, minute 1
+    r.step();
+    r.step(); // bar 3, minute 1
     expect(r.state()).toMatchObject({ index: 3, subIndex: 1 });
     r.stepBack();
     expect(r.state()).toMatchObject({ index: 3, subIndex: 0 });
@@ -207,7 +220,7 @@ describe('a 5-minute bar over 1-minute data takes five steps', () => {
     r.step(); // bar 3 forming
     expect(price.getData()).toHaveLength(4);
     expect(volume.getData()).toHaveLength(3); // through bar 2 only
-    expect(r.state().bar?.volume).toBe(10);   // the partial, for the host to use
+    expect(r.state().bar?.volume).toBe(10); // the partial, for the host to use
 
     for (let i = 0; i < 4; i++) r.step(); // close bar 3
     expect(r.state()).toMatchObject({ index: 3, subIndex: 4 });
@@ -219,20 +232,34 @@ describe('a 5-minute bar over 1-minute data takes five steps', () => {
     const series = stubSeries(display);
     const events: string[] = [];
     const h = host();
-    h.emit = (e: string) => { events.push(e); };
+    h.emit = (e: string) => {
+      events.push(e);
+    };
     const tick: { fn: (() => void) | null } = { fn: null };
     let clock = 0;
     const r = new ReplayController(h, {
-      series, bars: display, subBars: sub, startIndex: 2, barMs: 10,
+      series,
+      bars: display,
+      subBars: sub,
+      startIndex: 2,
+      barMs: 10,
       now: () => clock,
-      scheduler: (cb) => { tick.fn = cb; return () => { tick.fn = null; }; },
+      scheduler: (cb) => {
+        tick.fn = cb;
+        return () => {
+          tick.fn = null;
+        };
+      },
     });
     r.seek(2);
     // Rewind to the start of the last bar, then play it out step by step.
     for (let i = 0; i < 4; i++) r.stepBack();
     expect(r.state()).toMatchObject({ index: 2, subIndex: 0 });
     r.play();
-    for (let i = 0; i < 6; i++) { clock += 10; tick.fn?.(); }
+    for (let i = 0; i < 6; i++) {
+      clock += 10;
+      tick.fn?.();
+    }
     expect(r.state()).toMatchObject({ index: 2, subIndex: 4 });
     expect(events).toContain('replay:end');
   });
@@ -271,7 +298,9 @@ function formation(display: Bar[], sub: Bar[]): { shown: Bar[]; reported: Bar[] 
       shown.push(series.getData()[1]);
       reported.push(r.state().bar as Bar);
     }
-  } finally { r.stop(); }
+  } finally {
+    r.stop();
+  }
   return { shown, reported };
 }
 
@@ -314,9 +343,12 @@ describe('a forming bar grows the way a live one does when the feeds disagree', 
     shown.slice(0, 4).forEach((b, k) => {
       const seen = minutes.slice(0, k + 1);
       expect(b).toEqual({
-        time: display[1].time, open: minutes[0].open,
-        high: Math.max(...seen.map((m) => m.high)), low: Math.min(...seen.map((m) => m.low)),
-        close: seen[k].close, volume: 10 * (k + 1),
+        time: display[1].time,
+        open: minutes[0].open,
+        high: Math.max(...seen.map((m) => m.high)),
+        low: Math.min(...seen.map((m) => m.low)),
+        close: seen[k].close,
+        volume: 10 * (k + 1),
       });
     });
   });

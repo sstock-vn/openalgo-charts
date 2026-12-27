@@ -4,7 +4,11 @@ import { applyChartSettings, readChartSettings } from '../src/model/chart-settin
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 
 const bars = Array.from({ length: 200 }, (_, i) => ({
-  time: 1700000000 + i * 60, open: 100, high: 102, low: 98, close: 101,
+  time: 1700000000 + i * 60,
+  open: 100,
+  high: 102,
+  low: 98,
+  close: 101,
 }));
 const charts: Chart[] = [];
 afterEach(() => {
@@ -17,8 +21,17 @@ function mount(options: Partial<ChartOptions> = {}, load = true) {
   const document = fakeDocument();
   const el = document.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel() {} }, ...options,
+    document,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel() {},
+    },
+    ...options,
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -30,7 +43,7 @@ function mount(options: Partial<ChartOptions> = {}, load = true) {
 describe('mouse panning preferences', () => {
   it('keeps autofit during a horizontal mouse drag with minor vertical jitter', () => {
     const { chart, series, el } = mount({ navigation: { defaultBarSpacing: 8 }, animAutoscale: false });
-    series.setData(bars.map((bar, i) => i === 70 ? { ...bar, high: 200 } : bar));
+    series.setData(bars.map((bar, i) => (i === 70 ? { ...bar, high: 200 } : bar)));
     chart.resetScale();
     const scale = chart.panes()[0].priceScale;
     expect(scale.priceRange().max).toBeLessThan(110);
@@ -83,8 +96,18 @@ describe('mouse panning preferences', () => {
       frames.clear();
       batch.forEach((cb) => cb());
     };
-    const { chart, el } = mount({ now: () => time, animZoom: false,
-      raf: { schedule: (cb) => { frames.set(++nextId, cb); return nextId; }, cancel: (id) => { frames.delete(id); } },
+    const { chart, el } = mount({
+      now: () => time,
+      animZoom: false,
+      raf: {
+        schedule: (cb) => {
+          frames.set(++nextId, cb);
+          return nextId;
+        },
+        cancel: (id) => {
+          frames.delete(id);
+        },
+      },
     });
     frame();
     el.dispatch('pointerdown', pointer('down', 400, 220, { pointerType }));

@@ -4,11 +4,46 @@
 // reader sees. Colors are defined in styles/globals.css (.tok-*).
 
 const KEYWORDS = new Set([
-  'const', 'let', 'var', 'function', 'return', 'if', 'else', 'for', 'while',
-  'new', 'import', 'from', 'export', 'await', 'async', 'class', 'extends',
-  'super', 'this', 'true', 'false', 'null', 'undefined', 'typeof',
-  'instanceof', 'in', 'of', 'void', 'switch', 'case', 'break', 'continue',
-  'default', 'try', 'catch', 'finally', 'throw', 'delete', 'yield', 'as',
+  'const',
+  'let',
+  'var',
+  'function',
+  'return',
+  'if',
+  'else',
+  'for',
+  'while',
+  'new',
+  'import',
+  'from',
+  'export',
+  'await',
+  'async',
+  'class',
+  'extends',
+  'super',
+  'this',
+  'true',
+  'false',
+  'null',
+  'undefined',
+  'typeof',
+  'instanceof',
+  'in',
+  'of',
+  'void',
+  'switch',
+  'case',
+  'break',
+  'continue',
+  'default',
+  'try',
+  'catch',
+  'finally',
+  'throw',
+  'delete',
+  'yield',
+  'as',
 ]);
 
 function esc(s: string): string {
@@ -47,8 +82,14 @@ export function highlight(code: string): string {
       const q = c;
       let j = i + 1;
       while (j < n) {
-        if (code[j] === '\\') { j += 2; continue; }
-        if (code[j] === q) { j++; break; }
+        if (code[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (code[j] === q) {
+          j++;
+          break;
+        }
         j++;
       }
       out += `<span class="tok-str">${esc(code.slice(i, j))}</span>`;

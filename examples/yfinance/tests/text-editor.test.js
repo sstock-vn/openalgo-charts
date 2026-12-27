@@ -3,8 +3,16 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { installDom } from './fake-dom.js';
 import {
-  fontOf, wrapLines, textFrame, readEditable, openTextEditor, measurer,
-  DEFAULT_FONT, TEXT_PAD, LINE_GAP, TEXT_SIZE,
+  fontOf,
+  wrapLines,
+  textFrame,
+  readEditable,
+  openTextEditor,
+  measurer,
+  DEFAULT_FONT,
+  TEXT_PAD,
+  LINE_GAP,
+  TEXT_SIZE,
 } from '../src/text-editor.js';
 
 const measure7 = (s) => s.length * 7;
@@ -48,7 +56,7 @@ describe('textFrame', () => {
     expect(textFrame(chart, { ...base, text: { value: 'a', fontSize: 10, valign: 'bottom' } }, measure7).y).toBe(200 - h);
   });
 
-  it('measures the tool\'s fallback for an empty value and defaults the size', () => {
+  it("measures the tool's fallback for an empty value and defaults the size", () => {
     const d = { points: [{ time: 0, price: 0 }], paneIndex: 0, style: {}, text: { value: '' } };
     const f = textFrame(chart, d, measure7, 'Note');
     expect(f.lines).toEqual(['Note']);
@@ -66,8 +74,14 @@ describe('textFrame', () => {
 
 describe('readEditable', () => {
   let doc;
-  beforeEach(() => { doc = installDom().document; });
-  const el = (tag, ...kids) => { const n = doc.createElement(tag); for (const k of kids) n.appendChild(typeof k === 'string' ? doc.createTextNode(k) : k); return n; };
+  beforeEach(() => {
+    doc = installDom().document;
+  });
+  const el = (tag, ...kids) => {
+    const n = doc.createElement(tag);
+    for (const k of kids) n.appendChild(typeof k === 'string' ? doc.createTextNode(k) : k);
+    return n;
+  };
 
   it('folds br and block wrappers back to newlines', () => {
     expect(readEditable(el('div', 'a', el('br'), 'b'))).toBe('a\nb');
@@ -75,7 +89,7 @@ describe('readEditable', () => {
     expect(readEditable(el('div', el('div', 'a'), el('div', el('br'))))).toBe('a\n');
   });
 
-  it('drops the browser\'s trailing placeholder br only', () => {
+  it("drops the browser's trailing placeholder br only", () => {
     expect(readEditable(el('div', 'a', el('br')))).toBe('a');
     expect(readEditable(el('div', 'a', el('br'), el('br')))).toBe('a\n');
     expect(readEditable(el('div'))).toBe('');
@@ -98,14 +112,28 @@ describe('openTextEditor', () => {
   beforeEach(() => {
     dom = installDom();
     updates = [];
-    const d = { id: 'd1', tool: 'text', points: [{ time: 100, price: 50 }], paneIndex: 0, style: { color: '#abcdef' }, text: { value: 'Hi', fontSize: 10, wrap: true, wrapWidth: 100 } };
+    const d = {
+      id: 'd1',
+      tool: 'text',
+      points: [{ time: 100, price: 50 }],
+      paneIndex: 0,
+      style: { color: '#abcdef' },
+      text: { value: 'Hi', fontSize: 10, wrap: true, wrapWidth: 100 },
+    };
     app = {
       chart: { timeToCoordinate: (t) => t, priceToCoordinate: (p) => p },
-      draw: { get: (id) => (id === 'd1' ? d : undefined), update: (id, patch) => { updates.push([id, patch]); d.text = { ...d.text, ...patch.text }; return true; } },
+      draw: {
+        get: (id) => (id === 'd1' ? d : undefined),
+        update: (id, patch) => {
+          updates.push([id, patch]);
+          d.text = { ...d.text, ...patch.text };
+          return true;
+        },
+      },
     };
   });
 
-  it('sits at the frame, offset by the chart\'s place in the host, in the drawing\'s face', () => {
+  it("sits at the frame, offset by the chart's place in the host, in the drawing's face", () => {
     const done = [];
     const ed = openTextEditor({ app, id: 'd1', host: dom.stage, chartEl: dom.chart, onDone: (c) => done.push(c) });
     expect(ed.el.parentNode).toBe(dom.stage);
@@ -114,12 +142,12 @@ describe('openTextEditor', () => {
     expect(ed.el.style.color).toBe('#abcdef');
     expect(ed.el.style.lineHeight).toBe('13.5px');
     expect(ed.el.style.whiteSpace).toBe('pre-wrap');
-    expect(ed.el.style.width).toBe((2 * 7 + 10) + 'px');
+    expect(ed.el.style.width).toBe(2 * 7 + 10 + 'px');
     expect(ed.el.textContent).toBe('Hi');
     ed.el.textContent = 'Hi there friend';
     ed.el.fire('input');
     // Wrapped at 100px: "Hi there" (8 chars) fits, "friend" goes to the next line.
-    expect(ed.el.style.width).toBe((8 * 7 + 10) + 'px');
+    expect(ed.el.style.width).toBe(8 * 7 + 10 + 'px');
     ed.commit();
     expect(updates).toEqual([['d1', { text: { value: 'Hi there friend' } }]]);
     expect(done).toEqual([true]);

@@ -20,8 +20,8 @@ function specifiers(path: string): string[] {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const out: string[] = [];
   const visit = (node: ts.Node): void => {
-    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier
-      && ts.isStringLiteral(node.moduleSpecifier)) out.push(node.moduleSpecifier.text);
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier))
+      out.push(node.moduleSpecifier.text);
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
       const arg = node.arguments[0];
       out.push(arg !== undefined && ts.isStringLiteral(arg) ? arg.text : '<dynamic>');
@@ -59,7 +59,10 @@ describe('base-shipped calculators', () => {
     const leaks: string[] = [];
     for (const file of shipped) {
       for (const spec of specifiers(file)) {
-        if (!spec.startsWith('.')) { leaks.push(`${file} -> ${spec}`); continue; }
+        if (!spec.startsWith('.')) {
+          leaks.push(`${file} -> ${spec}`);
+          continue;
+        }
         const target = resolveFrom(file, spec);
         if (LAZY_TIERS.includes(target.split('/')[0]!) && !shipped.has(`${target}.ts`)) leaks.push(`${file} -> ${spec}`);
       }

@@ -26,13 +26,17 @@ beforeAll(() => {
 /** A seeded random walk, so the fixture looks like a traded stock. */
 function walk(n = 80): Bar[] {
   let seed = 7;
-  const rand = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const rand = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   const out: Bar[] = [];
   let close = 1500;
   for (let i = 0; i < n; i++) {
     const open = close;
     close = Math.round((open + (rand() - 0.5) * 12) * 100) / 100;
-    const high = Math.max(open, close) + rand() * 4, low = Math.min(open, close) - rand() * 4;
+    const high = Math.max(open, close) + rand() * 4,
+      low = Math.min(open, close) - rand() * 4;
     out.push({ time: 1735699500 + i * 300, open, high, low, close, volume: 1000 + Math.round(rand() * 900) });
   }
   return out;
@@ -41,8 +45,16 @@ function walk(n = 80): Bar[] {
 function makeChart(): { chart: Chart; el: FakeElement } {
   const el = fakeDocument().createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(walk());
@@ -100,8 +112,12 @@ describe('host subscriptions beside the trade layer', () => {
     chart.trading.setOrders([order()]);
     const modifies: { orderId: string; newPrice: number; previousPrice: number }[] = [];
     chart.on('trading:order_modify', (e) => modifies.push(e));
-    const hostMoves: string[] = [], hostEnds: string[] = [];
-    chart.subscribeDrag((id) => hostMoves.push(id), (id) => hostEnds.push(id));
+    const hostMoves: string[] = [],
+      hostEnds: string[] = [];
+    chart.subscribeDrag(
+      (id) => hostMoves.push(id),
+      (id) => hostEnds.push(id),
+    );
 
     // The line away from its pill group: that part of the line drags.
     const at = { x: 60, y: chart.priceToCoordinate(PRICE) as number };
@@ -117,9 +133,13 @@ describe('host subscriptions beside the trade layer', () => {
 
   it('a host that subscribed before the trade layer was built keeps its callbacks', () => {
     const { chart, el } = makeChart();
-    const hostClicks: string[] = [], hostEnds: string[] = [];
+    const hostClicks: string[] = [],
+      hostEnds: string[] = [];
     chart.subscribeClick((id) => hostClicks.push(id));
-    chart.subscribeDrag(() => {}, (id) => hostEnds.push(id));
+    chart.subscribeDrag(
+      () => {},
+      (id) => hostEnds.push(id),
+    );
     chart.trading.setOrders([order()]);
     const cancels: unknown[] = [];
     chart.on('trading:order_cancel', (e) => cancels.push(e));
@@ -135,7 +155,8 @@ describe('host subscriptions beside the trade layer', () => {
   it('two host click subscriptions both hear a click, and each unsubscribes alone', () => {
     const { chart, el } = makeChart();
     chart.trading.setOrders([order()]);
-    const a: string[] = [], b: string[] = [];
+    const a: string[] = [],
+      b: string[] = [];
     const offA = chart.subscribeClick((id) => a.push(id));
     chart.subscribeClick((id) => b.push(id));
     const at = xOf(chart, 'ord:o1::close', PRICE);
@@ -150,7 +171,9 @@ describe('host subscriptions beside the trade layer', () => {
 
   it('a throwing host callback does not stop the trade layer', () => {
     const { chart, el } = makeChart();
-    chart.subscribeClick(() => { throw new Error('host bug'); });
+    chart.subscribeClick(() => {
+      throw new Error('host bug');
+    });
     chart.trading.setOrders([order()]);
     const cancels: unknown[] = [];
     chart.on('trading:order_cancel', (e) => cancels.push(e));
@@ -177,7 +200,8 @@ describe('host subscriptions beside the trade layer', () => {
 
   it('two crosshair subscriptions both follow the pointer, and each unsubscribes alone', () => {
     const { chart, el } = makeChart();
-    const a: (number | null)[] = [], b: (number | null)[] = [];
+    const a: (number | null)[] = [],
+      b: (number | null)[] = [];
     const offA = chart.subscribeCrosshairMove((e: CrosshairMoveEvent) => a.push(e.index));
     chart.subscribeCrosshairMove((e: CrosshairMoveEvent) => b.push(e.index));
 

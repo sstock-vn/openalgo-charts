@@ -3,7 +3,9 @@ import type { Chart, IndicatorApi } from '../../src/index';
 import type * as Charts from '../../src/index';
 
 declare global {
-  interface Window { __paneReorder: { chart: Chart; rsi: IndicatorApi; macd: IndicatorApi } }
+  interface Window {
+    __paneReorder: { chart: Chart; rsi: IndicatorApi; macd: IndicatorApi };
+  }
 }
 
 const W = 960;
@@ -15,15 +17,17 @@ const DOWN: [number, number, number] = [255, 176, 0];
 const RSI: [number, number, number] = [255, 0, 255];
 
 async function paint(page: Page) {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function route(page: Page, name: string) {
   await page.setViewportSize({ width: 1000, height: 700 });
-  await page.route(`**/${name}`, route => route.fulfill({
-    contentType: 'text/html',
-    body: `<!doctype html><html><head><style>html,body{margin:0;background:#101010}#c{width:${W}px;height:${H}px}</style></head><body><div id="c"></div></body></html>`,
-  }));
+  await page.route(`**/${name}`, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><head><style>html,body{margin:0;background:#101010}#c{width:${W}px;height:${H}px}</style></head><body><div id="c"></div></body></html>`,
+    }),
+  );
   await page.goto('/' + name);
 }
 
@@ -34,65 +38,100 @@ async function route(page: Page, name: string) {
  */
 async function mount(page: Page, bottom: boolean, movable = true) {
   await route(page, 'pane-reorder.html');
-  await page.evaluate(async ([up, down, rsiColor, move, movablePrimaryPane]) => {
-    const { createChart, darkTheme } = await import('/dist/openalgo-charts.mjs') as typeof Charts;
-    await import('/dist/openalgo-charts.indicators.mjs');
-    const chart = createChart(document.getElementById('c')!, {
-      theme: darkTheme, branding: false, animZoom: false, animAutoscale: false, movablePrimaryPane,
-    });
-    const bars = Array.from({ length: 160 }, (_, i) => {
-      const close = 100 + Math.sin(i / 6) * 8 + i * 0.05;
-      return { time: 1700000000 + i * 300, open: close - 1, high: close + 2, low: close - 2, close, volume: 100 + i };
-    });
-    const hex = (c: number[]) => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-    chart.addSeries('candlestick', { style: { upColor: hex(up), downColor: hex(down), borderUpColor: hex(up), borderDownColor: hex(down),
-      wickUpColor: hex(up), wickDownColor: hex(down) } }).setData(bars);
-    const rsi = chart.addIndicator('rsi', { color: hex(rsiColor) });
-    const macd = chart.addIndicator('macd');
-    if (move) chart.setPrimaryPaneIndex(2);
-    window.__paneReorder = { chart, rsi, macd };
-  }, [UP, DOWN, RSI, bottom, movable] as const);
+  await page.evaluate(
+    async ([up, down, rsiColor, move, movablePrimaryPane]) => {
+      const { createChart, darkTheme } = (await import('/dist/openalgo-charts.mjs')) as typeof Charts;
+      await import('/dist/openalgo-charts.indicators.mjs');
+      const chart = createChart(document.getElementById('c')!, {
+        theme: darkTheme,
+        branding: false,
+        animZoom: false,
+        animAutoscale: false,
+        movablePrimaryPane,
+      });
+      const bars = Array.from({ length: 160 }, (_, i) => {
+        const close = 100 + Math.sin(i / 6) * 8 + i * 0.05;
+        return { time: 1700000000 + i * 300, open: close - 1, high: close + 2, low: close - 2, close, volume: 100 + i };
+      });
+      const hex = (c: number[]) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+      chart
+        .addSeries('candlestick', {
+          style: {
+            upColor: hex(up),
+            downColor: hex(down),
+            borderUpColor: hex(up),
+            borderDownColor: hex(down),
+            wickUpColor: hex(up),
+            wickDownColor: hex(down),
+          },
+        })
+        .setData(bars);
+      const rsi = chart.addIndicator('rsi', { color: hex(rsiColor) });
+      const macd = chart.addIndicator('macd');
+      if (move) chart.setPrimaryPaneIndex(2);
+      window.__paneReorder = { chart, rsi, macd };
+    },
+    [UP, DOWN, RSI, bottom, movable] as const,
+  );
   await paint(page);
 }
 
-const paneBoxes = (page: Page) => page.evaluate(() => window.__paneReorder.chart.panes()
-  .map(pane => { const r = pane.element.getBoundingClientRect(); return { top: r.top, height: r.height }; }));
+const paneBoxes = (page: Page) =>
+  page.evaluate(() =>
+    window.__paneReorder.chart.panes().map((pane) => {
+      const r = pane.element.getBoundingClientRect();
+      return { top: r.top, height: r.height };
+    }),
+  );
 
 /** Pixels of one colour on a pane's base canvas, where its series paint. */
-const pixels = (page: Page, paneIndex: number, rgb: readonly [number, number, number]) => page.evaluate(([index, [r, g, b]]) => {
-  const canvas = window.__paneReorder.chart.panes()[index].base.element;
-  if (!canvas.width || !canvas.height) return 0;
-  const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-  let hits = 0;
-  for (let i = 0; i < data.length; i += 4) if (Math.abs(data[i] - r) < 24 && Math.abs(data[i + 1] - g) < 24 && Math.abs(data[i + 2] - b) < 24) hits++;
-  return hits;
-}, [paneIndex, rgb] as const);
+const pixels = (page: Page, paneIndex: number, rgb: readonly [number, number, number]) =>
+  page.evaluate(
+    ([index, [r, g, b]]) => {
+      const canvas = window.__paneReorder.chart.panes()[index].base.element;
+      if (!canvas.width || !canvas.height) return 0;
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      let hits = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (Math.abs(data[i] - r) < 24 && Math.abs(data[i + 1] - g) < 24 && Math.abs(data[i + 2] - b) < 24) hits++;
+      return hits;
+    },
+    [paneIndex, rgb] as const,
+  );
 
-const candles = async (page: Page, paneIndex: number) => await pixels(page, paneIndex, UP) + await pixels(page, paneIndex, DOWN);
+const candles = async (page: Page, paneIndex: number) => (await pixels(page, paneIndex, UP)) + (await pixels(page, paneIndex, DOWN));
 
 /** Bright text in the last strip of a pane's base canvas: the time axis labels. */
-const axisText = (page: Page, paneIndex: number) => page.evaluate(([index, axis]) => {
-  const canvas = window.__paneReorder.chart.panes()[index].base.element;
-  const ratio = canvas.width / canvas.getBoundingClientRect().width;
-  const rows = Math.round(axis * ratio);
-  const data = canvas.getContext('2d')!.getImageData(0, canvas.height - rows, Math.round(canvas.width * 0.8), rows).data;
-  let bright = 0;
-  for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 300) bright++;
-  return bright;
-}, [paneIndex, TIME_AXIS] as const);
+const axisText = (page: Page, paneIndex: number) =>
+  page.evaluate(
+    ([index, axis]) => {
+      const canvas = window.__paneReorder.chart.panes()[index].base.element;
+      const ratio = canvas.width / canvas.getBoundingClientRect().width;
+      const rows = Math.round(axis * ratio);
+      const data = canvas.getContext('2d')!.getImageData(0, canvas.height - rows, Math.round(canvas.width * 0.8), rows).data;
+      let bright = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 300) bright++;
+      return bright;
+    },
+    [paneIndex, TIME_AXIS] as const,
+  );
 
 /** One of a study row's controls, found once the pointer has revealed it and it holds still. */
 async function rowControl(page: Page, study: 'rsi' | 'macd', action: string): Promise<{ x: number; y: number }> {
-  const find = () => page.evaluate(([key, name]) => {
-    const { chart } = window.__paneReorder;
-    const handle = window.__paneReorder[key];
-    const buttons = (handle.legend() as unknown as { _buttons: { id: string; x: number; y: number }[] })._buttons;
-    const button = buttons.find(b => b.id.endsWith('::' + name));
-    if (!button) return null;
-    const pane = chart.panes()[handle.paneIndex].element.getBoundingClientRect();
-    return { x: pane.left + button.x + 8, y: pane.top + button.y + 8 };
-  }, [study, action] as const);
-  const pane = await page.evaluate(key => window.__paneReorder[key].paneIndex, study);
+  const find = () =>
+    page.evaluate(
+      ([key, name]) => {
+        const { chart } = window.__paneReorder;
+        const handle = window.__paneReorder[key];
+        const buttons = (handle.legend() as unknown as { _buttons: { id: string; x: number; y: number }[] })._buttons;
+        const button = buttons.find((b) => b.id.endsWith('::' + name));
+        if (!button) return null;
+        const pane = chart.panes()[handle.paneIndex].element.getBoundingClientRect();
+        return { x: pane.left + button.x + 8, y: pane.top + button.y + 8 };
+      },
+      [study, action] as const,
+    );
+  const pane = await page.evaluate((key) => window.__paneReorder[key].paneIndex, study);
   const boxes = await paneBoxes(page);
   await page.mouse.move(40, boxes[pane].top + 15);
   await paint(page);
@@ -112,7 +151,7 @@ async function rowControl(page: Page, study: 'rsi' | 'macd', action: string): Pr
 
 test('the price pane paints at the bottom of the stack, owns the time axis, and survives a save and restore', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await mount(page, true);
   expect(await page.evaluate(() => window.__paneReorder.chart.primaryPaneIndex())).toBe(2);
   const boxes = await paneBoxes(page);
@@ -139,13 +178,19 @@ test('the price pane paints at the bottom of the stack, owns the time axis, and 
 
   const saved = await page.evaluate(() => JSON.stringify(window.__paneReorder.chart.getState()));
   expect(JSON.parse(saved)).toMatchObject({ version: 2, primaryPane: 2 });
-  await page.evaluate(async state => {
-    const { createChart, darkTheme } = await import('/dist/openalgo-charts.mjs') as typeof Charts;
+  await page.evaluate(async (state) => {
+    const { createChart, darkTheme } = (await import('/dist/openalgo-charts.mjs')) as typeof Charts;
     const old = window.__paneReorder.chart;
     const bars = old.primaryBars().slice();
     const style = old.primarySeriesInfo()!.style;
     old.destroy();
-    const chart = createChart(document.getElementById('c')!, { theme: darkTheme, branding: false, animZoom: false, animAutoscale: false, movablePrimaryPane: true });
+    const chart = createChart(document.getElementById('c')!, {
+      theme: darkTheme,
+      branding: false,
+      animZoom: false,
+      animAutoscale: false,
+      movablePrimaryPane: true,
+    });
     chart.addSeries('candlestick', { style: { ...style } }).setData(bars);
     const report = chart.restoreState(JSON.parse(state));
     if (!report.applied) throw new Error(report.reason);
@@ -163,7 +208,7 @@ test('the price pane paints at the bottom of the stack, owns the time axis, and 
 
 test('study rows move past the price pane from their own controls until it sits at the bottom', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await mount(page, false);
   expect(await candles(page, 0)).toBeGreaterThan(200);
   // RSI sits just below the price pane: its Up control displaces the price pane down a slot.
@@ -176,8 +221,13 @@ test('study rows move past the price pane from their own controls until it sits 
   await page.mouse.click(again.x, again.y);
   await page.mouse.move(980, 690);
   await paint(page);
-  expect(await page.evaluate(() => ({ primary: window.__paneReorder.chart.primaryPaneIndex(),
-    rsi: window.__paneReorder.rsi.paneIndex, macd: window.__paneReorder.macd.paneIndex }))).toEqual({ primary: 2, rsi: 0, macd: 1 });
+  expect(
+    await page.evaluate(() => ({
+      primary: window.__paneReorder.chart.primaryPaneIndex(),
+      rsi: window.__paneReorder.rsi.paneIndex,
+      macd: window.__paneReorder.macd.paneIndex,
+    })),
+  ).toEqual({ primary: 2, rsi: 0, macd: 1 });
   expect(await candles(page, 2)).toBeGreaterThan(200);
   expect(await candles(page, 0)).toBe(0);
   await page.screenshot({ path: info.outputPath('moved-by-study-controls.png') });
@@ -198,14 +248,20 @@ test('study rows move past the price pane from their own controls until it sits 
 
 test('without the option the up control of the first study leaves the price pane on top, where pane 0 still reads prices', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await mount(page, false, false);
-  const probe = () => page.evaluate(() => {
-    const { chart, rsi } = window.__paneReorder;
-    const y = chart.priceToCoordinate(100, 0);
-    return { movable: chart.movablePrimaryPane(), primary: chart.primaryPaneIndex(), rsi: rsi.paneIndex,
-      price: y === null ? null : chart.coordinateToPrice(y, 0), refused: chart.setPrimaryPaneIndex(2) };
-  });
+  const probe = () =>
+    page.evaluate(() => {
+      const { chart, rsi } = window.__paneReorder;
+      const y = chart.priceToCoordinate(100, 0);
+      return {
+        movable: chart.movablePrimaryPane(),
+        primary: chart.primaryPaneIndex(),
+        rsi: rsi.paneIndex,
+        price: y === null ? null : chart.coordinateToPrice(y, 0),
+        refused: chart.setPrimaryPaneIndex(2),
+      };
+    });
   const before = await probe();
   expect(before).toMatchObject({ movable: false, primary: 0, rsi: 1, refused: false });
   expect(before.price).toBeCloseTo(100, 6);
@@ -229,33 +285,48 @@ test('without the option the up control of the first study leaves the price pane
  */
 async function mountWidget(page: Page, movable?: boolean) {
   await route(page, 'pane-reorder-widget.html');
-  await page.evaluate(async ([up, down, movablePrimaryPane]) => {
-    const { createWidget } = await import('/dist/openalgo-charts.widget.mjs');
-    await import('/dist/openalgo-charts.indicators.mjs');
-    const bars = Array.from({ length: 160 }, (_, i) => {
-      const close = 100 + Math.sin(i / 6) * 8 + i * 0.05;
-      return { time: 1700000000 + i * 300, open: close - 1, high: close + 2, low: close - 2, close, volume: 100 + i };
-    });
-    const widget = createWidget(document.getElementById('c')!, {
-      symbol: 'NOVA', exchange: 'NSE', interval: '5m', persist: false, rail: false, animZoom: false, animAutoscale: false,
-      feed: { getBars: async () => bars, subscribeBars: () => () => {} },
-      ...(movablePrimaryPane === null ? {} : { movablePrimaryPane }),
-    });
-    widget.series.setData(bars);
-    const hex = (c: number[]) => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-    widget.series.applyOptions({ upColor: hex(up), downColor: hex(down), borderUpColor: hex(up), borderDownColor: hex(down),
-      wickUpColor: hex(up), wickDownColor: hex(down) });
-    const rsi = widget.chart.addIndicator('rsi', { color: '#ff00ff' });
-    const macd = widget.chart.addIndicator('macd');
-    (window as unknown as { __widget: unknown }).__widget = widget;
-    window.__paneReorder = { chart: widget.chart, rsi, macd };
-  }, [UP, DOWN, movable ?? null] as const);
+  await page.evaluate(
+    async ([up, down, movablePrimaryPane]) => {
+      const { createWidget } = await import('/dist/openalgo-charts.widget.mjs');
+      await import('/dist/openalgo-charts.indicators.mjs');
+      const bars = Array.from({ length: 160 }, (_, i) => {
+        const close = 100 + Math.sin(i / 6) * 8 + i * 0.05;
+        return { time: 1700000000 + i * 300, open: close - 1, high: close + 2, low: close - 2, close, volume: 100 + i };
+      });
+      const widget = createWidget(document.getElementById('c')!, {
+        symbol: 'NOVA',
+        exchange: 'NSE',
+        interval: '5m',
+        persist: false,
+        rail: false,
+        animZoom: false,
+        animAutoscale: false,
+        feed: { getBars: async () => bars, subscribeBars: () => () => {} },
+        ...(movablePrimaryPane === null ? {} : { movablePrimaryPane }),
+      });
+      widget.series.setData(bars);
+      const hex = (c: number[]) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+      widget.series.applyOptions({
+        upColor: hex(up),
+        downColor: hex(down),
+        borderUpColor: hex(up),
+        borderDownColor: hex(down),
+        wickUpColor: hex(up),
+        wickDownColor: hex(down),
+      });
+      const rsi = widget.chart.addIndicator('rsi', { color: '#ff00ff' });
+      const macd = widget.chart.addIndicator('macd');
+      (window as unknown as { __widget: unknown }).__widget = widget;
+      window.__paneReorder = { chart: widget.chart, rsi, macd };
+    },
+    [UP, DOWN, movable ?? null] as const,
+  );
   await paint(page);
 }
 
 test('the widget pane menu moves the price pane to the bottom and the saved widget state keeps it there', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await mountWidget(page, true);
   const moveDown = async () => {
     const boxes = await paneBoxes(page);
@@ -282,22 +353,31 @@ test('the widget pane menu moves the price pane to the bottom and the saved widg
   await paint(page);
   expect(await candles(page, 2)).toBeGreaterThan(200);
   expect(await candles(page, 0)).toBe(0);
-  const state = await page.evaluate(() => JSON.parse(JSON.stringify((window as unknown as { __widget: { getState(): unknown } }).__widget.getState())));
+  const state = await page.evaluate(() =>
+    JSON.parse(JSON.stringify((window as unknown as { __widget: { getState(): unknown } }).__widget.getState())),
+  );
   expect(state.chart).toMatchObject({ version: 2, primaryPane: 2 });
   await page.screenshot({ path: info.outputPath('widget-price-bottom.png') });
   expect(errors).toEqual([]);
 });
 
-test('a widget built without the option keeps the price pane on top: the up control of the first study and its menu row do nothing', async ({ page }, info) => {
+test('a widget built without the option keeps the price pane on top: the up control of the first study and its menu row do nothing', async ({
+  page,
+}, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await mountWidget(page);
-  const probe = () => page.evaluate(() => {
-    const { chart, rsi } = window.__paneReorder;
-    const y = chart.priceToCoordinate(100, 0);
-    return { movable: chart.movablePrimaryPane(), primary: chart.primaryPaneIndex(), rsi: rsi.paneIndex,
-      price: y === null ? null : chart.coordinateToPrice(y, 0) };
-  });
+  const probe = () =>
+    page.evaluate(() => {
+      const { chart, rsi } = window.__paneReorder;
+      const y = chart.priceToCoordinate(100, 0);
+      return {
+        movable: chart.movablePrimaryPane(),
+        primary: chart.primaryPaneIndex(),
+        rsi: rsi.paneIndex,
+        price: y === null ? null : chart.coordinateToPrice(y, 0),
+      };
+    });
   const before = await probe();
   expect(before).toMatchObject({ movable: false, primary: 0, rsi: 1 });
   expect(before.price).toBeCloseTo(100, 6);
@@ -321,7 +401,9 @@ test('a widget built without the option keeps the price pane on top: the up cont
   expect(after.price).toBeCloseTo(100, 6);
   expect(await candles(page, 0)).toBeGreaterThan(200);
   expect(await candles(page, 1)).toBe(0);
-  const state = await page.evaluate(() => JSON.parse(JSON.stringify((window as unknown as { __widget: { getState(): unknown } }).__widget.getState())));
+  const state = await page.evaluate(() =>
+    JSON.parse(JSON.stringify((window as unknown as { __widget: { getState(): unknown } }).__widget.getState())),
+  );
   expect(state.chart.version).toBe(1);
   expect(state.chart).not.toHaveProperty('primaryPane');
   await page.screenshot({ path: info.outputPath('widget-pinned-price-top.png') });

@@ -43,8 +43,14 @@ const WIDGET_EVENTS = ['symbol', 'interval', 'variant', 'theme', 'layout'] as co
  * `layout` event; an alert does not.
  */
 const CHART_EVENTS = [
-  'alert:created', 'alert:updated', 'alert:removed', 'alert:triggered', 'alert:expired',
-  'replay:start', 'replay:stop', 'replay:end',
+  'alert:created',
+  'alert:updated',
+  'alert:removed',
+  'alert:triggered',
+  'alert:expired',
+  'replay:start',
+  'replay:stop',
+  'replay:end',
 ] as const;
 
 /** Alert fields the chart advances as bars close; see the module notes. */
@@ -60,11 +66,14 @@ export function layoutChartState(chart: WidgetChartState): WorkspaceChartState {
   if (alerts === undefined || !Array.isArray(alerts.alerts)) return out;
   return {
     ...out,
-    alerts: { ...alerts, alerts: alerts.alerts.map(alert => {
-      const kept = { ...alert } as Record<string, unknown>;
-      for (const key of ALERT_BOOKKEEPING) delete kept[key];
-      return kept as unknown as typeof alert;
-    }) },
+    alerts: {
+      ...alerts,
+      alerts: alerts.alerts.map((alert) => {
+        const kept = { ...alert } as Record<string, unknown>;
+        for (const key of ALERT_BOOKKEEPING) delete kept[key];
+        return kept as unknown as typeof alert;
+      }),
+    },
   };
 }
 
@@ -76,9 +85,21 @@ export function layoutChartState(chart: WidgetChartState): WorkspaceChartState {
  * chart grid.
  */
 export function widgetPane(id: string, state: WidgetState, chart: WorkspaceChartState): WorkspacePane {
-  return { id, symbol: state.symbol, exchange: state.exchange, interval: state.interval, ...(state.variant ? { variant: state.variant } : {}),
-    chartType: state.chartType, chart, settings: { [THEME_SETTING]: state.theme }, volume: false,
-    magnet: state.rail?.magnet ?? 'off', stay: state.rail?.stay ?? false, comparisons: [], comparisonMode: 'percent' };
+  return {
+    id,
+    symbol: state.symbol,
+    exchange: state.exchange,
+    interval: state.interval,
+    ...(state.variant ? { variant: state.variant } : {}),
+    chartType: state.chartType,
+    chart,
+    settings: { [THEME_SETTING]: state.theme },
+    volume: false,
+    magnet: state.rail?.magnet ?? 'off',
+    stay: state.rail?.stay ?? false,
+    comparisons: [],
+    comparisonMode: 'percent',
+  };
 }
 
 /**
@@ -91,8 +112,14 @@ export function restorePane(widget: Widget, pane: WorkspacePane, withTheme: bool
   const theme = withTheme ? pane.settings[THEME_SETTING] : undefined;
   const rail = widget.getState().rail;
   return widget.restoreState({
-    version: 1, symbol: pane.symbol, exchange: pane.exchange, interval: pane.interval, chartType: pane.chartType, chart: pane.chart,
-    ...(theme === 'dark' || theme === 'light' ? { theme } : {}), ...(pane.variant ? { variant: pane.variant } : {}),
+    version: 1,
+    symbol: pane.symbol,
+    exchange: pane.exchange,
+    interval: pane.interval,
+    chartType: pane.chartType,
+    chart: pane.chart,
+    ...(theme === 'dark' || theme === 'light' ? { theme } : {}),
+    ...(pane.variant ? { variant: pane.variant } : {}),
     ...(rail === null ? {} : { rail: { ...rail, magnet: pane.magnet, stay: pane.stay } }),
   });
 }
@@ -120,7 +147,9 @@ export function widgetLayoutTarget(widget: Widget): LayoutTarget {
       const pane = widgetPane(PANE, state, layoutChartState(state.chart));
       return {
         layout: { rows: 1, columns: 1, slots: [{ paneId: PANE, row: 0, column: 0, rowSpan: 1, columnSpan: 1 }] },
-        panes: [pane], activePaneId: PANE, sync: { crosshair: true, viewport: true, symbol: false, interval: false },
+        panes: [pane],
+        activePaneId: PANE,
+        sync: { crosshair: true, viewport: true, symbol: false, interval: false },
       };
     },
     apply(payload): LayoutApplyReport {
@@ -134,12 +163,14 @@ export function widgetLayoutTarget(widget: Widget): LayoutTarget {
     },
     subscribe(listener) {
       const offs = [
-        ...WIDGET_EVENTS.map(event => widget.on(event, listener)),
-        ...CHART_EVENTS.map(event => widget.chart.on(event, listener)),
+        ...WIDGET_EVENTS.map((event) => widget.on(event, listener)),
+        ...CHART_EVENTS.map((event) => widget.chart.on(event, listener)),
         // An undo or a redo puts the chart back without raising any event.
         widget.history.subscribe(listener),
       ];
-      return () => { for (const off of offs) off(); };
+      return () => {
+        for (const off of offs) off();
+      };
     },
     suspended: () => isReplaying(widget.chart),
   };

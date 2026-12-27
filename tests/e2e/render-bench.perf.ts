@@ -197,7 +197,8 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
       const env = (() => {
         const probeGl = document.createElement('canvas').getContext('webgl2');
         const info = probeGl?.getExtension('WEBGL_debug_renderer_info');
-        const gl = probeGl === null ? 'none' : String(info ? probeGl.getParameter(info.UNMASKED_RENDERER_WEBGL) : probeGl.getParameter(probeGl.RENDERER));
+        const gl =
+          probeGl === null ? 'none' : String(info ? probeGl.getParameter(info.UNMASKED_RENDERER_WEBGL) : probeGl.getParameter(probeGl.RENDERER));
         probeGl?.getExtension('WEBGL_lose_context')?.loseContext();
         return { userAgent: navigator.userAgent, gl, dpr: devicePixelRatio, cores: navigator.hardwareConcurrency, version: base.VERSION };
       })();
@@ -256,27 +257,47 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
           ...options,
           renderer,
           raf: {
-            schedule: (cb: () => void) => { const id = next++; queued.set(id, cb); return id; },
-            cancel: (id: number) => { queued.delete(id); },
+            schedule: (cb: () => void) => {
+              const id = next++;
+              queued.set(id, cb);
+              return id;
+            },
+            cancel: (id: number) => {
+              queued.delete(id);
+            },
           },
         });
         let fell = false;
-        chart.on('renderer:fallback', () => { fell = true; });
+        chart.on('renderer:fallback', () => {
+          fell = true;
+        });
         const frame = (): number => {
           const batch = [...queued.values()];
           queued.clear();
           for (const cb of batch) cb();
           return batch.length;
         };
-        const settle = (): void => { for (let i = 0; i < 240 && frame() > 0; i++); };
+        const settle = (): void => {
+          for (let i = 0; i < 240 && frame() > 0; i++);
+        };
         return { host, chart, frame, settle, fellBack: () => fell };
       };
 
       const pointer = (host: HTMLElement, type: string, x: number, y: number, buttons: number): void => {
-        host.dispatchEvent(new PointerEvent(type, {
-          bubbles: true, cancelable: true, composed: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
-          button: 0, buttons, clientX: x, clientY: y,
-        }));
+        host.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: 0,
+            buttons,
+            clientX: x,
+            clientY: y,
+          }),
+        );
       };
 
       // A macrotask between steps, outside the timed window, so the browser
@@ -284,7 +305,9 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
       const yieldTask = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
       const measure = async (
-        m: Mounted, counts: { warmup: number; samples: number }, step: (i: number) => void,
+        m: Mounted,
+        counts: { warmup: number; samples: number },
+        step: (i: number) => void,
       ): Promise<{ samples: number[]; scriptSamples: number[]; emptySteps: number; viewMoves: number; gpuDraws: number }> => {
         const samples: number[] = [];
         const scriptSamples: number[] = [];
@@ -329,7 +352,10 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
         }
         let most = 0;
         let total = 0;
-        for (const n of counts.values()) { total += n; if (n > most) most = n; }
+        for (const n of counts.values()) {
+          total += n;
+          if (n > most) most = n;
+        }
         return { distinct: counts.size, ink: total - most };
       };
 
@@ -358,8 +384,14 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
       const panRun = await measure(priceChart, plan.pan, (i) => pointer(priceChart.host, 'pointermove', x0 + (i + 1) * spacing, y0, 1));
       pointer(priceChart.host, 'pointerup', x0 + (plan.pan.warmup + plan.pan.samples) * spacing, y0, 0);
       const pan = {
-        ...panRun, kindBefore: panKindBefore, kindAfter: pc.rendererKind, fellBack: priceChart.fellBack(),
-        ...inkOf(pc), visibleBars: panView, studyPasses: 0, steps: plan.pan.warmup + plan.pan.samples,
+        ...panRun,
+        kindBefore: panKindBefore,
+        kindAfter: pc.rendererKind,
+        fellBack: priceChart.fellBack(),
+        ...inkOf(pc),
+        visibleBars: panView,
+        studyPasses: 0,
+        steps: plan.pan.warmup + plan.pan.samples,
       };
 
       // A fit also stops the fling the drag's release started.
@@ -373,8 +405,14 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
       const zoomRun = await measure(priceChart, plan.zoomOut, (i) => pointer(priceChart.host, 'pointermove', x0 + ((i + 1) % 2), y0, 1));
       pointer(priceChart.host, 'pointerup', x0, y0, 0);
       const zoomOut = {
-        ...zoomRun, kindBefore: zoomKindBefore, kindAfter: pc.rendererKind, fellBack: priceChart.fellBack(),
-        ...inkOf(pc), visibleBars: zoomView, studyPasses: 0, steps: plan.zoomOut.warmup + plan.zoomOut.samples,
+        ...zoomRun,
+        kindBefore: zoomKindBefore,
+        kindAfter: pc.rendererKind,
+        fellBack: priceChart.fellBack(),
+        ...inkOf(pc),
+        visibleBars: zoomView,
+        studyPasses: 0,
+        steps: plan.zoomOut.warmup + plan.zoomOut.samples,
       };
       pc.destroy();
       priceChart.host.remove();
@@ -392,7 +430,13 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
       for (const id of studies) {
         const d = registry.get(id);
         if (d === undefined) throw new Error(`no study registered as ${id}`);
-        const counted: Descriptor = { ...d, calc: (...a: Parameters<Descriptor['calc']>) => { studyPasses++; return d.calc(...a); } };
+        const counted: Descriptor = {
+          ...d,
+          calc: (...a: Parameters<Descriptor['calc']>) => {
+            studyPasses++;
+            return d.calc(...a);
+          },
+        };
         const tail = d.calcTail;
         if (tail !== undefined) {
           counted.calcTail = (...a: Parameters<NonNullable<Descriptor['calcTail']>>) => {
@@ -417,8 +461,14 @@ async function measureRow(page: Page, renderer: Renderer, bars: number): Promise
         series.update({ ...last, close, high: Math.max(last.high, close), low: Math.min(last.low, close) });
       });
       const tick = {
-        ...tickRun, kindBefore: tickKindBefore, kindAfter: tc.rendererKind, fellBack: tickChart.fellBack(),
-        ...inkOf(tc), visibleBars: tickView, studyPasses, steps: plan.tick.warmup + plan.tick.samples,
+        ...tickRun,
+        kindBefore: tickKindBefore,
+        kindAfter: tc.rendererKind,
+        fellBack: tickChart.fellBack(),
+        ...inkOf(tc),
+        visibleBars: tickView,
+        studyPasses,
+        steps: plan.tick.warmup + plan.tick.samples,
       };
       tc.destroy();
       tickChart.host.remove();
@@ -447,11 +497,15 @@ for (const renderer of BENCH_RENDERERS) {
       let report: PageReport;
       try {
         const context = await browser.newContext({
-          viewport: { width: W, height: H }, deviceScaleFactor: 1, baseURL: String(testInfo.project.use.baseURL),
+          viewport: { width: W, height: H },
+          deviceScaleFactor: 1,
+          baseURL: String(testInfo.project.use.baseURL),
         });
         const page = await context.newPage();
         page.on('pageerror', (e) => errors.push(String(e)));
-        page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        page.on('console', (m) => {
+          if (m.type() === 'error') errors.push(m.text());
+        });
         report = await measureRow(page, renderer, bars);
       } finally {
         await browser.close();
@@ -475,14 +529,21 @@ for (const renderer of BENCH_RENDERERS) {
       const out = resolve(process.env.OAC_RENDER_BENCH_OUT ?? join(testInfo.project.testDir, '..', '..', 'artifacts', 'render-bench'));
       mkdirSync(out, { recursive: true });
       const record = {
-        renderer, bars, measuredAt: new Date().toISOString(), env: report.env,
-        margin: RENDER_BENCH_BUDGETS.margin, floorMs: RENDER_BENCH_BUDGETS.floorMs, reference: RENDER_BENCH_BUDGETS.reference,
+        renderer,
+        bars,
+        measuredAt: new Date().toISOString(),
+        env: report.env,
+        margin: RENDER_BENCH_BUDGETS.margin,
+        floorMs: RENDER_BENCH_BUDGETS.floorMs,
+        reference: RENDER_BENCH_BUDGETS.reference,
         browserArgs: BROWSER_ARGS[renderer],
         rows,
-        checks: Object.fromEntries(BENCH_METRICS.map((m) => {
-          const { samples: _samples, scriptSamples: _script, ...rest } = report[m];
-          return [m, rest];
-        })),
+        checks: Object.fromEntries(
+          BENCH_METRICS.map((m) => {
+            const { samples: _samples, scriptSamples: _script, ...rest } = report[m];
+            return [m, rest];
+          }),
+        ),
         samples: Object.fromEntries(BENCH_METRICS.map((m) => [m, report[m].samples.map(round)])),
         scriptSamples: Object.fromEntries(BENCH_METRICS.map((m) => [m, report[m].scriptSamples.map(round)])),
       };
@@ -491,7 +552,9 @@ for (const renderer of BENCH_RENDERERS) {
       console.log(`render bench, ${renderer}, ${bars} bars (${report.env.gl}, ${report.env.cores} logical CPUs)`);
       for (const r of rows) {
         const verdict = r.p95 <= r.budget ? 'ok' : 'OVER BUDGET';
-        console.log(`  ${r.label.padEnd(26)} p50 ${String(r.p50).padStart(8)}  p95 ${String(r.p95).padStart(8)}  max ${String(r.max).padStart(8)}  script p95 ${String(r.scriptP95).padStart(8)}  budget ${String(r.budget).padStart(6)} ms  ${verdict}`);
+        console.log(
+          `  ${r.label.padEnd(26)} p50 ${String(r.p50).padStart(8)}  p95 ${String(r.p95).padStart(8)}  max ${String(r.max).padStart(8)}  script p95 ${String(r.scriptP95).padStart(8)}  budget ${String(r.budget).padStart(6)} ms  ${verdict}`,
+        );
       }
 
       // The run has to have measured what it claims before any number counts.

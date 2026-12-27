@@ -9,10 +9,7 @@
  * expectation along with it.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  ADAPTIVE_INDICATORS,
-  KAMA, KELTNER_CHANNEL, LSMA, KLINGER_OSCILLATOR, KNOW_SURE_THING, LINREG_SLOPE,
-} from '../src/indicators/adaptive';
+import { ADAPTIVE_INDICATORS, KAMA, KELTNER_CHANNEL, LSMA, KLINGER_OSCILLATOR, KNOW_SURE_THING, LINREG_SLOPE } from '../src/indicators/adaptive';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -30,10 +27,8 @@ const bar = (i: number, close: number, half = 1, volume = 1000): Bar => ({
   close,
   volume,
 });
-const from = (closes: readonly number[], half = 1, volume = 1000): Bar[] =>
-  closes.map((c, i) => bar(i, c, half, volume));
-const ramp = (n: number, f: (i: number) => number, half = 1, volume = 1000): Bar[] =>
-  Array.from({ length: n }, (_, i) => bar(i, f(i), half, volume));
+const from = (closes: readonly number[], half = 1, volume = 1000): Bar[] => closes.map((c, i) => bar(i, c, half, volume));
+const ramp = (n: number, f: (i: number) => number, half = 1, volume = 1000): Bar[] => Array.from({ length: n }, (_, i) => bar(i, f(i), half, volume));
 
 const run = (d: IndicatorDescriptor, data: Bar[], overrides: Record<string, unknown> = {}) =>
   d.calc(data, { ...indicatorDefaults(d), ...overrides }, {});
@@ -103,9 +98,15 @@ describe('Linear Regression Slope', () => {
   });
 
   it('reads zero on a flat tape and negative on a falling one', () => {
-    const flat = run(LINREG_SLOPE, ramp(30, () => 100)).slope;
+    const flat = run(
+      LINREG_SLOPE,
+      ramp(30, () => 100),
+    ).slope;
     for (let i = 13; i < 30; i++) expect(at(flat, i)).toBe(0);
-    const down = run(LINREG_SLOPE, ramp(30, (i) => 100 - 1.5 * i)).slope;
+    const down = run(
+      LINREG_SLOPE,
+      ramp(30, (i) => 100 - 1.5 * i),
+    ).slope;
     expect(at(down, 29)).toBeCloseTo(-1.5, 12);
   });
 
@@ -187,7 +188,10 @@ describe('Klinger Oscillator', () => {
     //   34-bar average at bar 33: (-1000 + 33 * 1000) / 34
     //   55-bar average at bar 54: (-1000 + 54 * 1000) / 55
     // and each then decays toward 1000 at its own alpha, 2/35 and 2/56.
-    const out = run(KLINGER_OSCILLATOR, ramp(80, () => 100, 1, V));
+    const out = run(
+      KLINGER_OSCILLATOR,
+      ramp(80, () => 100, 1, V),
+    );
     expect(at(out.kvo, 54)).toBeCloseTo(fast(54) - slow(54), 9);
     expect(at(out.kvo, 60)).toBeCloseTo(fast(60) - slow(60), 9);
     expect(at(out.kvo, 79)).toBeCloseTo(fast(79) - slow(79), 9);
@@ -198,7 +202,10 @@ describe('Klinger Oscillator', () => {
     // The spread is unknown until bar 54, so the 13-bar signal cannot use an
     // average that reaches back past it: its first value is the plain mean of
     // bars 54 to 66, not a recursion carried through the warmup gap.
-    const out = run(KLINGER_OSCILLATOR, ramp(80, () => 100, 1, V));
+    const out = run(
+      KLINGER_OSCILLATOR,
+      ramp(80, () => 100, 1, V),
+    );
     let acc = 0;
     for (let i = 54; i <= 66; i++) acc += fast(i) - slow(i);
     expect(at(out.signal, 66)).toBeCloseTo(acc / 13, 9);
@@ -231,8 +238,7 @@ describe('Keltner Channels', () => {
       expect(at(out.basis, 30), bandsStyle).toBeCloseTo(100, 10);
       expect(at(out.upper, 30), bandsStyle).toBeCloseTo(104, 10);
       expect(at(out.lower, 30), bandsStyle).toBeCloseTo(96, 10);
-      expect(at(run(KELTNER_CHANNEL, data, { bandsStyle, mult: 0.5 }).upper, 30), bandsStyle)
-        .toBeCloseTo(101, 10);
+      expect(at(run(KELTNER_CHANNEL, data, { bandsStyle, mult: 0.5 }).upper, 30), bandsStyle).toBeCloseTo(101, 10);
     }
   });
 
@@ -243,8 +249,7 @@ describe('Keltner Channels', () => {
     // A 5-bar basis against the same 10-bar range average reverses that.
     expect(firstLive(run(KELTNER_CHANNEL, data, { length: 5 }).upper)).toBe(9);
     // The raw range needs no window of its own, so only the basis holds it back.
-    expect(firstLive(run(KELTNER_CHANNEL, data, { length: 5, bandsStyle: 'True Range' }).upper))
-      .toBe(4);
+    expect(firstLive(run(KELTNER_CHANNEL, data, { length: 5, bandsStyle: 'True Range' }).upper)).toBe(4);
     // The averaged range runs over its own ATR length, which is free to be the
     // slower of the two.
     expect(firstLive(run(KELTNER_CHANNEL, data, { length: 5, atrlength: 20 }).upper)).toBe(19);
@@ -275,7 +280,10 @@ describe("Kaufman's Adaptive Moving Average", () => {
   });
 
   it('treats a window that never moved as maximally inefficient, not as a divide by zero', () => {
-    const out = run(KAMA, ramp(30, () => 100)).kama;
+    const out = run(
+      KAMA,
+      ramp(30, () => 100),
+    ).kama;
     for (let i = 10; i < 30; i++) {
       expect(Number.isFinite(at(out, i)), `bar ${i}`).toBe(true);
       expect(at(out, i)).toBeCloseTo(100, 12);

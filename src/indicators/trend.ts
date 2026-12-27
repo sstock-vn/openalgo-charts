@@ -7,8 +7,15 @@
  * in `src/indicators/index.ts`.
  */
 import {
-  supertrend, atr, sourceValues, sourceValue,
-  sessionStartFlags, calendarPeriodFlags, isNewIstDay, isNewZonedDay, DEFAULT_TIMEZONE,
+  supertrend,
+  atr,
+  sourceValues,
+  sourceValue,
+  sessionStartFlags,
+  calendarPeriodFlags,
+  isNewIstDay,
+  isNewZonedDay,
+  DEFAULT_TIMEZONE,
 } from '@sstock/charts';
 import type { Bar, IndicatorDescriptor, IndicatorSource, IndicatorStudySource } from '@sstock/charts';
 import { sma, wma, stdev, highest, lowest, nulls, smaSeededEma } from './calc';
@@ -32,24 +39,25 @@ type Kernel = (values: readonly number[], period: number, options?: NumericalWin
 function movingAverage(id: string, name: string, color: string, kernel: Kernel, recursive: boolean): IndicatorDescriptor {
   const calc: Calc = (bars, s, _store, context) => {
     const source = src(s) as IndicatorSource | IndicatorStudySource;
-    const values = typeof source === 'string' ? sourceValues(bars, source)
-      : sourceValues(bars, source, context).map(value => value ?? NaN);
-    return { ma: nulls(kernel(values, int(s, 'length', 9),
-      typeof source === 'string' ? undefined : { missing: 'propagate' })) };
+    const values = typeof source === 'string' ? sourceValues(bars, source) : sourceValues(bars, source, context).map((value) => value ?? NaN);
+    return { ma: nulls(kernel(values, int(s, 'length', 9), typeof source === 'string' ? undefined : { missing: 'propagate' })) };
   };
-  return withTail({
-    id,
-    name,
-    category: 'Trend',
-    placement: 'onchart',
-    inputs: [
-      { key: 'length', type: 'number', label: 'Length', default: 9, min: 1, max: 1000, step: 1 },
-      { key: 'source', type: 'source', label: 'Source', default: 'close', allowStudyOutputs: true },
-      { key: 'color', type: 'color', label: 'Color', default: color },
-    ],
-    plots: [{ key: 'ma', type: 'line', title: name, colorKey: 'color', style: { color, lineWidth: 1.5 } }],
-    calc,
-  }, (own) => (recursive ? emaTail(own) : windowAverageTail(own, kernel)));
+  return withTail(
+    {
+      id,
+      name,
+      category: 'Trend',
+      placement: 'onchart',
+      inputs: [
+        { key: 'length', type: 'number', label: 'Length', default: 9, min: 1, max: 1000, step: 1 },
+        { key: 'source', type: 'source', label: 'Source', default: 'close', allowStudyOutputs: true },
+        { key: 'color', type: 'color', label: 'Color', default: color },
+      ],
+      plots: [{ key: 'ma', type: 'line', title: name, colorKey: 'color', style: { color, lineWidth: 1.5 } }],
+      calc,
+    },
+    (own) => (recursive ? emaTail(own) : windowAverageTail(own, kernel)),
+  );
 }
 
 /**
@@ -70,7 +78,7 @@ function windowAverageTail(calc: Calc, kernel: Kernel): Tail {
     const column = claim === undefined ? undefined : ctx?.resolveSource?.(source);
     if (claim === undefined || !whole(length) || !Array.isArray(column) || column.length !== bars.length) return null;
     const start = Math.max(0, from - length);
-    const values = column.slice(start).map(value => value ?? NaN);
+    const values = column.slice(start).map((value) => value ?? NaN);
     return settle(claim, { ma: nulls(kernel(values, length, { missing: 'propagate' })) }, from - start, previous, from);
   };
 }
@@ -82,20 +90,40 @@ function emaTail(calc: Calc): Tail {
     if (!whole(length)) return null;
     const source = src(s) as IndicatorSource | IndicatorStudySource;
     if (typeof source === 'string') {
-      return machineTail(calc, `${length}|${source}`, {
-        keys: ['ma'],
-        start: seeded,
-        step: (st, i, row) => { row[0] = cell(smooth(st, sourceValue(bars[i]!, source), length, true)); },
-      }, bars, from, previous, store);
+      return machineTail(
+        calc,
+        `${length}|${source}`,
+        {
+          keys: ['ma'],
+          start: seeded,
+          step: (st, i, row) => {
+            row[0] = cell(smooth(st, sourceValue(bars[i]!, source), length, true));
+          },
+        },
+        bars,
+        from,
+        previous,
+        store,
+      );
     }
     if (claimOf(store, calc, bars, from) === undefined) return null;
     const column = ctx?.resolveSource?.(source);
     if (!Array.isArray(column) || column.length !== bars.length) return null;
-    return machineTail(calc, `${length}|${source.instanceId}|${source.plotKey}`, {
-      keys: ['ma'],
-      start: observed,
-      step: (st, i, row) => { row[0] = cell(observedStep(st, column[i] ?? NaN, length)); },
-    }, bars, from, previous, store);
+    return machineTail(
+      calc,
+      `${length}|${source.instanceId}|${source.plotKey}`,
+      {
+        keys: ['ma'],
+        start: observed,
+        step: (st, i, row) => {
+          row[0] = cell(observedStep(st, column[i] ?? NaN, length));
+        },
+      },
+      bars,
+      from,
+      previous,
+      store,
+    );
   };
 }
 
@@ -120,29 +148,35 @@ function bollinger(bars: readonly Bar[], s: Readonly<Record<string, unknown>>): 
   return { upper: nulls(upper), basis: nulls(basis), lower: nulls(lower) };
 }
 
-export const BOLLINGER: IndicatorDescriptor = withTimeframe(withTail({
-  id: 'bollinger',
-  name: 'Bollinger Bands',
-  category: 'Volatility',
-  placement: 'onchart',
-  inputs: [
-    { key: 'length', type: 'number', label: 'Length', default: 20, min: 2, max: 1000, step: 1 },
-    { key: 'stdDev', type: 'number', label: 'StdDev', default: 2, min: 0.1, max: 10, step: 0.1 },
-    { key: 'source', type: 'source', label: 'Source', default: 'close' },
-    { key: 'basisColor', type: 'color', label: 'Basis', default: '#f5a623' },
-    { key: 'bandColor', type: 'color', label: 'Bands', default: '#4f8cff' },
-  ],
-  plots: [
-    { key: 'upper', type: 'line', title: 'BB Upper', colorKey: 'bandColor', style: { lineWidth: 1 } },
-    { key: 'basis', type: 'line', title: 'BB Basis', colorKey: 'basisColor', style: { lineWidth: 1.5 } },
-    { key: 'lower', type: 'line', title: 'BB Lower', colorKey: 'bandColor', style: { lineWidth: 1 } },
-  ],
-  calc: bollinger,
-}, (calc) => windowTail(calc, (s) => {
-  // The basis and the deviation both read one window of the source.
-  const length = int(s, 'length', 20);
-  return whole(length) ? length - 1 : null;
-})));
+export const BOLLINGER: IndicatorDescriptor = withTimeframe(
+  withTail(
+    {
+      id: 'bollinger',
+      name: 'Bollinger Bands',
+      category: 'Volatility',
+      placement: 'onchart',
+      inputs: [
+        { key: 'length', type: 'number', label: 'Length', default: 20, min: 2, max: 1000, step: 1 },
+        { key: 'stdDev', type: 'number', label: 'StdDev', default: 2, min: 0.1, max: 10, step: 0.1 },
+        { key: 'source', type: 'source', label: 'Source', default: 'close' },
+        { key: 'basisColor', type: 'color', label: 'Basis', default: '#f5a623' },
+        { key: 'bandColor', type: 'color', label: 'Bands', default: '#4f8cff' },
+      ],
+      plots: [
+        { key: 'upper', type: 'line', title: 'BB Upper', colorKey: 'bandColor', style: { lineWidth: 1 } },
+        { key: 'basis', type: 'line', title: 'BB Basis', colorKey: 'basisColor', style: { lineWidth: 1.5 } },
+        { key: 'lower', type: 'line', title: 'BB Lower', colorKey: 'bandColor', style: { lineWidth: 1 } },
+      ],
+      calc: bollinger,
+    },
+    (calc) =>
+      windowTail(calc, (s) => {
+        // The basis and the deviation both read one window of the source.
+        const length = int(s, 'length', 20);
+        return whole(length) ? length - 1 : null;
+      }),
+  ),
+);
 
 /**
  * Which calendar boundary restarts the accumulation. The reference also offers
@@ -150,7 +184,6 @@ export const BOLLINGER: IndicatorDescriptor = withTimeframe(withTail({
  * layer has no access to, so they are not offered rather than silently wrong.
  */
 type VwapAnchor = 'session' | 'week' | 'month' | 'quarter' | 'year' | 'continuous';
-
 
 /**
  * Per-bar flags for the first bar of each anchor period, on the calendar of
@@ -179,8 +212,15 @@ const DAY = 86400;
  * short. Plus the time and restart flag of the last bar.
  */
 interface Reading {
-  gaps: number; median: number; below: number; equal: number;
-  opens: number; short: number; open: number; last: number; flag: boolean;
+  gaps: number;
+  median: number;
+  below: number;
+  equal: number;
+  opens: number;
+  short: number;
+  open: number;
+  last: number;
+  flag: boolean;
 }
 
 const readable = (r: Reading): boolean => r.median > 0 && r.median < DAY;
@@ -195,9 +235,19 @@ function readingOf(times: readonly number[], flag: boolean): Reading {
   gaps.sort((a, b) => a - b);
   const median = gaps.length === 0 ? 0 : gaps[gaps.length >> 1]!;
   const r: Reading = {
-    gaps: gaps.length, median, below: 0, equal: 0, opens: 0, short: 0, open: times[0]!, last: times[times.length - 1]!, flag,
+    gaps: gaps.length,
+    median,
+    below: 0,
+    equal: 0,
+    opens: 0,
+    short: 0,
+    open: times[0]!,
+    last: times[times.length - 1]!,
+    flag,
   };
-  for (const g of gaps) if (g < median) r.below++; else if (g === median) r.equal++;
+  for (const g of gaps)
+    if (g < median) r.below++;
+    else if (g === median) r.equal++;
   if (readable(r)) {
     for (let i = 1; i < times.length; i++) {
       if (times[i]! - times[i - 1]! < breakGap(r)) continue;
@@ -244,7 +294,12 @@ function advance(r: Reading, time: number, anchor: Exclude<VwapAnchor, 'continuo
   return r.flag;
 }
 
-interface VwapState { pv: number; vol: number; pv2: number; reading: Reading | null }
+interface VwapState {
+  pv: number;
+  vol: number;
+  pv2: number;
+  reading: Reading | null;
+}
 
 /**
  * VWAP's tail resumes its three running totals. A restart flag depends on the
@@ -267,343 +322,420 @@ function vwapTail(calc: Calc): Tail {
     // computed on, which ends at bar `from`; for the tail, `ready` sets them.
     let flags: boolean[] = [];
     let ahead: boolean[] = [];
-    return machineTail(calc, `${anchor}|${source}|${zone}|${percent}|${shows.join()}|${mults.join()}`, {
-      keys: ['vwap', 'upper1', 'lower1', 'upper2', 'lower2', 'upper3', 'lower3'],
-      // `machineTail` runs these only once `from` indexes a bar, so the head
-      // and its flags run through bar `from`.
-      start: (): VwapState => {
-        const head = from + 1 === n ? bars : bars.slice(0, from + 1);
-        flags = anchorRestarts(head, anchor, zone);
-        return {
-          pv: 0, vol: 0, pv2: 0,
-          reading: anchor === 'continuous' ? null : readingOf(head.map((b) => b.time), flags[from]!),
-        };
-      },
-      ready: (st) => {
-        const r = st.reading;
-        if (r === null || anchor === 'continuous') {
-          ahead = [false, false];
-          return true;
-        }
-        if (r.last !== bars[from]!.time) return false;
-        // Read before `advance`, which moves the reading on to the appended bar.
-        const current = r.flag;
-        const appended = n === from + 2 ? advance(r, bars[n - 1]!.time, anchor, zone) : false;
-        ahead = [current, appended === true];
-        return appended !== null;
-      },
-      step: (st, i, row) => {
-        if (i < from ? flags[i] : ahead[i - from]) { st.pv = 0; st.vol = 0; st.pv2 = 0; }
-        const bar = bars[i]!;
-        const v = bar.volume ?? 0;
-        const x = sourceValue(bar, source);
-        let mean = NaN;
-        let basis = NaN;
-        if (Number.isFinite(x) && Number.isFinite(v)) {
-          st.pv += x * v;
-          st.pv2 += x * x * v;
-          st.vol += v;
-          if (st.vol > 0) {
-            mean = st.pv / st.vol;
-            const variance = Math.max(0, st.pv2 / st.vol - mean * mean);
-            basis = percent ? mean * 0.01 : Math.sqrt(variance);
+    return machineTail(
+      calc,
+      `${anchor}|${source}|${zone}|${percent}|${shows.join()}|${mults.join()}`,
+      {
+        keys: ['vwap', 'upper1', 'lower1', 'upper2', 'lower2', 'upper3', 'lower3'],
+        // `machineTail` runs these only once `from` indexes a bar, so the head
+        // and its flags run through bar `from`.
+        start: (): VwapState => {
+          const head = from + 1 === n ? bars : bars.slice(0, from + 1);
+          flags = anchorRestarts(head, anchor, zone);
+          return {
+            pv: 0,
+            vol: 0,
+            pv2: 0,
+            reading:
+              anchor === 'continuous'
+                ? null
+                : readingOf(
+                    head.map((b) => b.time),
+                    flags[from]!,
+                  ),
+          };
+        },
+        ready: (st) => {
+          const r = st.reading;
+          if (r === null || anchor === 'continuous') {
+            ahead = [false, false];
+            return true;
           }
-        }
-        row[0] = cell(mean);
-        const live = Number.isFinite(mean) && Number.isFinite(basis);
-        for (let b = 0; b < 3; b++) {
-          row[1 + 2 * b] = shows[b] && live ? cell(mean + basis * mults[b]!) : null;
-          row[2 + 2 * b] = shows[b] && live ? cell(mean - basis * mults[b]!) : null;
-        }
+          if (r.last !== bars[from]!.time) return false;
+          // Read before `advance`, which moves the reading on to the appended bar.
+          const current = r.flag;
+          const appended = n === from + 2 ? advance(r, bars[n - 1]!.time, anchor, zone) : false;
+          ahead = [current, appended === true];
+          return appended !== null;
+        },
+        step: (st, i, row) => {
+          if (i < from ? flags[i] : ahead[i - from]) {
+            st.pv = 0;
+            st.vol = 0;
+            st.pv2 = 0;
+          }
+          const bar = bars[i]!;
+          const v = bar.volume ?? 0;
+          const x = sourceValue(bar, source);
+          let mean = NaN;
+          let basis = NaN;
+          if (Number.isFinite(x) && Number.isFinite(v)) {
+            st.pv += x * v;
+            st.pv2 += x * x * v;
+            st.vol += v;
+            if (st.vol > 0) {
+              mean = st.pv / st.vol;
+              const variance = Math.max(0, st.pv2 / st.vol - mean * mean);
+              basis = percent ? mean * 0.01 : Math.sqrt(variance);
+            }
+          }
+          row[0] = cell(mean);
+          const live = Number.isFinite(mean) && Number.isFinite(basis);
+          for (let b = 0; b < 3; b++) {
+            row[1 + 2 * b] = shows[b] && live ? cell(mean + basis * mults[b]!) : null;
+            row[2 + 2 * b] = shows[b] && live ? cell(mean - basis * mults[b]!) : null;
+          }
+        },
       },
-    }, bars, from, previous, store);
+      bars,
+      from,
+      previous,
+      store,
+    );
   };
 }
 
-export const VWAP: IndicatorDescriptor = withTail({
-  id: 'vwap',
-  name: 'VWAP',
-  category: 'Volume',
-  placement: 'onchart',
-  inputs: [
-    {
-      key: 'anchor', type: 'select', label: 'Anchor Period', default: 'session',
-      options: [
-        { label: 'Session', value: 'session' },
-        { label: 'Week', value: 'week' },
-        { label: 'Month', value: 'month' },
-        { label: 'Quarter', value: 'quarter' },
-        { label: 'Year', value: 'year' },
-        { label: 'Continuous', value: 'continuous' },
-      ],
-    },
-    { key: 'source', type: 'source', label: 'Source', default: 'hlc3' },
-    { key: 'offset', type: 'number', label: 'Offset', default: 0, min: -500, max: 500, step: 1 },
-    {
-      key: 'calcMode', type: 'select', label: 'Bands Calculation Mode', default: 'stdev',
-      options: [
-        { label: 'Standard Deviation', value: 'stdev' },
-        { label: 'Percentage', value: 'percent' },
-      ],
-      group: 'Bands',
-    },
-    { key: 'showBand1', type: 'boolean', label: 'Band #1', default: true, group: 'Bands' },
-    { key: 'bandMult1', type: 'number', label: 'Bands Multiplier #1', default: 1, min: 0, step: 0.5, group: 'Bands' },
-    { key: 'showBand2', type: 'boolean', label: 'Band #2', default: false, group: 'Bands' },
-    { key: 'bandMult2', type: 'number', label: 'Bands Multiplier #2', default: 2, min: 0, step: 0.5, group: 'Bands' },
-    { key: 'showBand3', type: 'boolean', label: 'Band #3', default: false, group: 'Bands' },
-    { key: 'bandMult3', type: 'number', label: 'Bands Multiplier #3', default: 3, min: 0, step: 0.5, group: 'Bands' },
-    { key: 'color', type: 'color', label: 'VWAP', default: '#2962ff' },
-    { key: 'band1Color', type: 'color', label: 'Band #1', default: '#4caf50', group: 'Bands' },
-    { key: 'band2Color', type: 'color', label: 'Band #2', default: '#808000', group: 'Bands' },
-    { key: 'band3Color', type: 'color', label: 'Band #3', default: '#00bcd4', group: 'Bands' },
-  ],
-  plots: [
-    { key: 'vwap', type: 'line', title: 'VWAP', colorKey: 'color', style: { lineWidth: 1.5 } },
-    { key: 'upper1', type: 'line', title: 'Upper Band #1', colorKey: 'band1Color', style: { lineWidth: 1 } },
-    { key: 'lower1', type: 'line', title: 'Lower Band #1', colorKey: 'band1Color', style: { lineWidth: 1 } },
-    { key: 'upper2', type: 'line', title: 'Upper Band #2', colorKey: 'band2Color', style: { lineWidth: 1 } },
-    { key: 'lower2', type: 'line', title: 'Lower Band #2', colorKey: 'band2Color', style: { lineWidth: 1 } },
-    { key: 'upper3', type: 'line', title: 'Upper Band #3', colorKey: 'band3Color', style: { lineWidth: 1 } },
-    { key: 'lower3', type: 'line', title: 'Lower Band #3', colorKey: 'band3Color', style: { lineWidth: 1 } },
-  ],
-  // Each band pair shades between its own two edges. A hidden band's columns are
-  // all null, so its fill resolves to nothing without needing a second switch.
-  fills: [
-    { between: ['upper1', 'lower1'], colorUpKey: 'band1Color', colorDownKey: 'band1Color', opacity: 0.05 },
-    { between: ['upper2', 'lower2'], colorUpKey: 'band2Color', colorDownKey: 'band2Color', opacity: 0.05 },
-    { between: ['upper3', 'lower3'], colorUpKey: 'band3Color', colorDownKey: 'band3Color', opacity: 0.05 },
-  ],
-  calc: (bars, s) => {
-    const n = bars.length;
-    const values = sourceValues(bars, src(s, 'source', 'hlc3'));
-    const anchor = str(s, 'anchor', 'session') as VwapAnchor;
-    const percentMode = s.calcMode === 'percent';
-    const offset = offsetOf(s, 'offset', 0);
+export const VWAP: IndicatorDescriptor = withTail(
+  {
+    id: 'vwap',
+    name: 'VWAP',
+    category: 'Volume',
+    placement: 'onchart',
+    inputs: [
+      {
+        key: 'anchor',
+        type: 'select',
+        label: 'Anchor Period',
+        default: 'session',
+        options: [
+          { label: 'Session', value: 'session' },
+          { label: 'Week', value: 'week' },
+          { label: 'Month', value: 'month' },
+          { label: 'Quarter', value: 'quarter' },
+          { label: 'Year', value: 'year' },
+          { label: 'Continuous', value: 'continuous' },
+        ],
+      },
+      { key: 'source', type: 'source', label: 'Source', default: 'hlc3' },
+      { key: 'offset', type: 'number', label: 'Offset', default: 0, min: -500, max: 500, step: 1 },
+      {
+        key: 'calcMode',
+        type: 'select',
+        label: 'Bands Calculation Mode',
+        default: 'stdev',
+        options: [
+          { label: 'Standard Deviation', value: 'stdev' },
+          { label: 'Percentage', value: 'percent' },
+        ],
+        group: 'Bands',
+      },
+      { key: 'showBand1', type: 'boolean', label: 'Band #1', default: true, group: 'Bands' },
+      { key: 'bandMult1', type: 'number', label: 'Bands Multiplier #1', default: 1, min: 0, step: 0.5, group: 'Bands' },
+      { key: 'showBand2', type: 'boolean', label: 'Band #2', default: false, group: 'Bands' },
+      { key: 'bandMult2', type: 'number', label: 'Bands Multiplier #2', default: 2, min: 0, step: 0.5, group: 'Bands' },
+      { key: 'showBand3', type: 'boolean', label: 'Band #3', default: false, group: 'Bands' },
+      { key: 'bandMult3', type: 'number', label: 'Bands Multiplier #3', default: 3, min: 0, step: 0.5, group: 'Bands' },
+      { key: 'color', type: 'color', label: 'VWAP', default: '#2962ff' },
+      { key: 'band1Color', type: 'color', label: 'Band #1', default: '#4caf50', group: 'Bands' },
+      { key: 'band2Color', type: 'color', label: 'Band #2', default: '#808000', group: 'Bands' },
+      { key: 'band3Color', type: 'color', label: 'Band #3', default: '#00bcd4', group: 'Bands' },
+    ],
+    plots: [
+      { key: 'vwap', type: 'line', title: 'VWAP', colorKey: 'color', style: { lineWidth: 1.5 } },
+      { key: 'upper1', type: 'line', title: 'Upper Band #1', colorKey: 'band1Color', style: { lineWidth: 1 } },
+      { key: 'lower1', type: 'line', title: 'Lower Band #1', colorKey: 'band1Color', style: { lineWidth: 1 } },
+      { key: 'upper2', type: 'line', title: 'Upper Band #2', colorKey: 'band2Color', style: { lineWidth: 1 } },
+      { key: 'lower2', type: 'line', title: 'Lower Band #2', colorKey: 'band2Color', style: { lineWidth: 1 } },
+      { key: 'upper3', type: 'line', title: 'Upper Band #3', colorKey: 'band3Color', style: { lineWidth: 1 } },
+      { key: 'lower3', type: 'line', title: 'Lower Band #3', colorKey: 'band3Color', style: { lineWidth: 1 } },
+    ],
+    // Each band pair shades between its own two edges. A hidden band's columns are
+    // all null, so its fill resolves to nothing without needing a second switch.
+    fills: [
+      { between: ['upper1', 'lower1'], colorUpKey: 'band1Color', colorDownKey: 'band1Color', opacity: 0.05 },
+      { between: ['upper2', 'lower2'], colorUpKey: 'band2Color', colorDownKey: 'band2Color', opacity: 0.05 },
+      { between: ['upper3', 'lower3'], colorUpKey: 'band3Color', colorDownKey: 'band3Color', opacity: 0.05 },
+    ],
+    calc: (bars, s) => {
+      const n = bars.length;
+      const values = sourceValues(bars, src(s, 'source', 'hlc3'));
+      const anchor = str(s, 'anchor', 'session') as VwapAnchor;
+      const percentMode = s.calcMode === 'percent';
+      const offset = offsetOf(s, 'offset', 0);
 
-    const vwap = new Array<number>(n).fill(NaN);
-    // The band half-width in price terms, before the multiplier. Kept as its own
-    // column so all three bands share one accumulation pass.
-    const basis = new Array<number>(n).fill(NaN);
+      const vwap = new Array<number>(n).fill(NaN);
+      // The band half-width in price terms, before the multiplier. Kept as its own
+      // column so all three bands share one accumulation pass.
+      const basis = new Array<number>(n).fill(NaN);
 
-    // Where the accumulation restarts. A session anchor comes from the bar
-    // gaps, not from a calendar: the reference's "session" is the exchange's
-    // trading day, and a fixed midnight lands inside it for every exchange but
-    // one, restarting VWAP partway through the afternoon. The coarser anchors
-    // are calendar tests on the chart's own zone, and they are applied to
-    // session opens for the same reason: a New York Friday runs into Saturday
-    // on a clock five and a half hours ahead of it.
-    const restarts = anchorRestarts(bars, anchor, zoneOf(s));
+      // Where the accumulation restarts. A session anchor comes from the bar
+      // gaps, not from a calendar: the reference's "session" is the exchange's
+      // trading day, and a fixed midnight lands inside it for every exchange but
+      // one, restarting VWAP partway through the afternoon. The coarser anchors
+      // are calendar tests on the chart's own zone, and they are applied to
+      // session opens for the same reason: a New York Friday runs into Saturday
+      // on a clock five and a half hours ahead of it.
+      const restarts = anchorRestarts(bars, anchor, zoneOf(s));
 
-    let pv = 0;
-    let vol = 0;
-    let pv2 = 0;
-    // `values`, `vwap` and `basis` hold one value per bar.
-    for (let i = 0; i < n; i++) {
-      if (restarts[i]) { pv = 0; vol = 0; pv2 = 0; }
-      const v = bars[i]!.volume ?? 0;
-      const x = values[i]!;
-      // A missing price or an unusable volume leaves this bar absent and the
-      // totals as they were. Adding it in would blank the line and every band
-      // until the next restart, which on the continuous anchor is never. An
-      // undefined volume is still a bar that traded nothing.
-      if (!Number.isFinite(x) || !Number.isFinite(v)) continue;
-      pv += x * v;
-      pv2 += x * x * v;
-      vol += v;
-      if (vol <= 0) continue;
-      const mean = pv / vol;
-      vwap[i] = mean;
-      // Volume-weighted variance. Clamped at zero because accumulated rounding
-      // can drive an all-but-flat window a hair negative.
-      const variance = Math.max(0, pv2 / vol - mean * mean);
-      basis[i] = percentMode ? mean * 0.01 : Math.sqrt(variance);
-    }
-
-    const band = (show: boolean, mult: number, sign: number): number[] => {
-      const out = new Array<number>(n).fill(NaN);
-      if (!show) return out;
+      let pv = 0;
+      let vol = 0;
+      let pv2 = 0;
+      // `values`, `vwap` and `basis` hold one value per bar.
       for (let i = 0; i < n; i++) {
-        if (Number.isFinite(vwap[i]) && Number.isFinite(basis[i])) {
-          out[i] = vwap[i]! + sign * basis[i]! * mult;
+        if (restarts[i]) {
+          pv = 0;
+          vol = 0;
+          pv2 = 0;
         }
+        const v = bars[i]!.volume ?? 0;
+        const x = values[i]!;
+        // A missing price or an unusable volume leaves this bar absent and the
+        // totals as they were. Adding it in would blank the line and every band
+        // until the next restart, which on the continuous anchor is never. An
+        // undefined volume is still a bar that traded nothing.
+        if (!Number.isFinite(x) || !Number.isFinite(v)) continue;
+        pv += x * v;
+        pv2 += x * x * v;
+        vol += v;
+        if (vol <= 0) continue;
+        const mean = pv / vol;
+        vwap[i] = mean;
+        // Volume-weighted variance. Clamped at zero because accumulated rounding
+        // can drive an all-but-flat window a hair negative.
+        const variance = Math.max(0, pv2 / vol - mean * mean);
+        basis[i] = percentMode ? mean * 0.01 : Math.sqrt(variance);
       }
-      return out;
-    };
-    const b1 = s.showBand1 !== false;
-    const b2 = s.showBand2 === true;
-    const b3 = s.showBand3 === true;
-    const m1 = num(s, 'bandMult1', 1);
-    const m2 = num(s, 'bandMult2', 2);
-    const m3 = num(s, 'bandMult3', 3);
 
-    return {
-      vwap: nulls(shift(vwap, offset)),
-      upper1: nulls(shift(band(b1, m1, 1), offset)),
-      lower1: nulls(shift(band(b1, m1, -1), offset)),
-      upper2: nulls(shift(band(b2, m2, 1), offset)),
-      lower2: nulls(shift(band(b2, m2, -1), offset)),
-      upper3: nulls(shift(band(b3, m3, 1), offset)),
-      lower3: nulls(shift(band(b3, m3, -1), offset)),
-    };
-  },
-}, vwapTail);
+      const band = (show: boolean, mult: number, sign: number): number[] => {
+        const out = new Array<number>(n).fill(NaN);
+        if (!show) return out;
+        for (let i = 0; i < n; i++) {
+          if (Number.isFinite(vwap[i]) && Number.isFinite(basis[i])) {
+            out[i] = vwap[i]! + sign * basis[i]! * mult;
+          }
+        }
+        return out;
+      };
+      const b1 = s.showBand1 !== false;
+      const b2 = s.showBand2 === true;
+      const b3 = s.showBand3 === true;
+      const m1 = num(s, 'bandMult1', 1);
+      const m2 = num(s, 'bandMult2', 2);
+      const m3 = num(s, 'bandMult3', 3);
 
-export const SUPERTREND: IndicatorDescriptor = withTimeframe(withTail({
-  id: 'supertrend',
-  name: 'Supertrend',
-  category: 'Trend',
-  placement: 'onchart',
-  inputs: [
-    { key: 'period', type: 'number', label: 'ATR Period', default: 10, min: 1, max: 200, step: 1 },
-    { key: 'multiplier', type: 'number', label: 'Multiplier', default: 3, min: 0.1, max: 20, step: 0.1 },
-    { key: 'upColor', type: 'color', label: 'Uptrend', default: '#26a69a' },
-    { key: 'downColor', type: 'color', label: 'Downtrend', default: '#ef5350' },
-  ],
-  // Two plots so the band changes color at a flip: each carries null while the
-  // other is active, and the line renderer breaks across the gap.
-  plots: [
-    { key: 'up', type: 'line', title: 'Supertrend Up', colorKey: 'upColor', style: { lineWidth: 2 } },
-    { key: 'down', type: 'line', title: 'Supertrend Down', colorKey: 'downColor', style: { lineWidth: 2 } },
-  ],
-  /**
-   * The reference shades the gap between the stop and the candle bodies, using a
-   * hidden body-middle plot as the far edge. `bodyMid` is that edge: a value
-   * column with no plot of its own, so the band has something to fill against
-   * without drawing a second line through the candles.
-   *
-   * Only one side is live at a time, so the inactive side's fill resolves to
-   * nothing and the shading recolours at the flip along with the stop.
-   */
-  fills: [
-    { between: ['bodyMid', 'up'], colorUpKey: 'upColor', colorDownKey: 'upColor', opacity: 0.1 },
-    { between: ['bodyMid', 'down'], colorUpKey: 'downColor', colorDownKey: 'downColor', opacity: 0.1 },
-  ],
-  calc: (bars, s) => {
-    const st = supertrend(bars, int(s, 'period', 10), num(s, 'multiplier', 3));
-    const up: (number | null)[] = [];
-    const down: (number | null)[] = [];
-    const bodyMid: (number | null)[] = [];
-    for (let i = 0; i < st.length; i++) {
-      const p = st[i]!;
-      const live = Number.isFinite(p.value);
-      up.push(live && p.direction === -1 ? p.value : null);
-      down.push(live && p.direction === 1 ? p.value : null);
-      // Null wherever the stop is, so the shaded region starts where the line
-      // does rather than running back through the warmup.
-      const bar = bars[i];
-      bodyMid.push(live && bar !== undefined ? (bar.open + bar.close) / 2 : null);
-    }
-    return { up, down, bodyMid };
-  },
-}, (calc) => (bars, s, from, previous, store) => {
-  const period = int(s, 'period', 10);
-  const multiplier = num(s, 'multiplier', 3);
-  if (!whole(period)) return null;
-  const turn: { direction: -1 | 1 } = { direction: 1 };
-  return machineTail(calc, `${period}|${multiplier}`, {
-    keys: ['up', 'down', 'bodyMid'],
-    start: supertrendState,
-    step: (st, i, row) => {
-      const value = supertrendStep(st, bars, i, period, multiplier, turn);
-      const live = Number.isFinite(value);
-      const bar = bars[i];
-      row[0] = live && turn.direction === -1 ? value : null;
-      row[1] = live && turn.direction === 1 ? value : null;
-      row[2] = live && bar !== undefined ? (bar.open + bar.close) / 2 : null;
+      return {
+        vwap: nulls(shift(vwap, offset)),
+        upper1: nulls(shift(band(b1, m1, 1), offset)),
+        lower1: nulls(shift(band(b1, m1, -1), offset)),
+        upper2: nulls(shift(band(b2, m2, 1), offset)),
+        lower2: nulls(shift(band(b2, m2, -1), offset)),
+        upper3: nulls(shift(band(b3, m3, 1), offset)),
+        lower3: nulls(shift(band(b3, m3, -1), offset)),
+      };
     },
-  }, bars, from, previous, store);
-}));
-
-export const PARABOLIC_SAR: IndicatorDescriptor = withTimeframe(withTail({
-  id: 'parabolic-sar',
-  name: 'Parabolic SAR',
-  category: 'Trend',
-  placement: 'onchart',
-  inputs: [
-    { key: 'start', type: 'number', label: 'Start', default: 0.02, min: 0.001, max: 1, step: 0.001 },
-    { key: 'increment', type: 'number', label: 'Increment', default: 0.02, min: 0.001, max: 1, step: 0.001 },
-    { key: 'maximum', type: 'number', label: 'Maximum', default: 0.2, min: 0.01, max: 1, step: 0.01 },
-    { key: 'color', type: 'color', label: 'Color', default: '#e0b020' },
-  ],
-  plots: [{
-    key: 'sar', type: 'line', title: 'SAR', colorKey: 'color',
-    style: { markersOnly: true, markerRadius: 1.5 },
-  }],
-  calc: (bars, s) => {
-    const n = bars.length;
-    const out = new Array<number>(n).fill(NaN);
-    const step = num(s, 'start', 0.02);
-    const inc = num(s, 'increment', 0.02);
-    const max = num(s, 'maximum', 0.2);
-
-    // Only complete bars take part. A bar missing its high, low or close is a
-    // gap that leaves the stop, trend and acceleration as they were: it cannot
-    // seed, and the clamp reads the two complete bars before this one, so one
-    // hole cannot turn the stop NaN for the rest of the history.
-    let prev: Bar | undefined;
-    let prev2: Bar | undefined;
-    let rising = false;
-    let sar = NaN;
-    let ep = NaN;
-    let af = step;
-
-    for (let i = 0; i < n; i++) {
-      const bar = bars[i]!;
-      if (!Number.isFinite(bar.high) || !Number.isFinite(bar.low) || !Number.isFinite(bar.close)) continue;
-      if (prev === undefined) { prev = bar; continue; }
-      if (prev2 === undefined) {
-        rising = bar.close >= prev.close;
-        sar = rising ? prev.low : prev.high;
-        ep = rising ? bar.high : bar.low;
-        // The seed bar carries the seed itself. Accelerating and testing for a
-        // reversal on it uses an extreme point taken from that same bar, which can
-        // flip the trend before a single step has been walked.
-        out[i] = sar;
-        prev2 = prev;
-        prev = bar;
-        continue;
-      }
-
-      sar += af * (ep - sar);
-
-      // The reversal is decided on the propagated stop, before the clamp below:
-      // a stop pulled back inside the prior two bars can no longer be breached,
-      // so clamping first swallows flips the definition does fire. On a reversal
-      // the stop is the ending trend's extreme, and that extreme includes this
-      // bar: a stop left inside the bar that triggered it is already breached
-      // the moment it is plotted.
-      if (rising && bar.low < sar) {
-        rising = false; sar = Math.max(ep, bar.high); ep = bar.low; af = step;
-      } else if (!rising && bar.high > sar) {
-        rising = true; sar = Math.min(ep, bar.low); ep = bar.high; af = step;
-      } else if (rising && bar.high > ep) {
-        ep = bar.high; af = Math.min(max, af + inc);
-      } else if (!rising && bar.low < ep) {
-        ep = bar.low; af = Math.min(max, af + inc);
-      }
-
-      // SAR may not penetrate the prior two bars' range, on whichever side the
-      // trend now runs. Applied last so a reversal stop is contained too.
-      if (rising) sar = Math.min(sar, prev.low, prev2.low);
-      else sar = Math.max(sar, prev.high, prev2.high);
-
-      out[i] = sar;
-      prev2 = prev;
-      prev = bar;
-    }
-    return { sar: nulls(out) };
   },
-}, (calc) => (bars, s, from, previous, store) => {
-  const start = num(s, 'start', 0.02);
-  const inc = num(s, 'increment', 0.02);
-  const max = num(s, 'maximum', 0.2);
-  return machineTail(calc, `${start}|${inc}|${max}`, {
-    keys: ['sar'],
-    start: () => sarState(start),
-    step: (st, i, row) => { row[0] = cell(sarStep(st, bars[i]!, start, inc, max)); },
-  }, bars, from, previous, store);
-}));
+  vwapTail,
+);
+
+export const SUPERTREND: IndicatorDescriptor = withTimeframe(
+  withTail(
+    {
+      id: 'supertrend',
+      name: 'Supertrend',
+      category: 'Trend',
+      placement: 'onchart',
+      inputs: [
+        { key: 'period', type: 'number', label: 'ATR Period', default: 10, min: 1, max: 200, step: 1 },
+        { key: 'multiplier', type: 'number', label: 'Multiplier', default: 3, min: 0.1, max: 20, step: 0.1 },
+        { key: 'upColor', type: 'color', label: 'Uptrend', default: '#26a69a' },
+        { key: 'downColor', type: 'color', label: 'Downtrend', default: '#ef5350' },
+      ],
+      // Two plots so the band changes color at a flip: each carries null while the
+      // other is active, and the line renderer breaks across the gap.
+      plots: [
+        { key: 'up', type: 'line', title: 'Supertrend Up', colorKey: 'upColor', style: { lineWidth: 2 } },
+        { key: 'down', type: 'line', title: 'Supertrend Down', colorKey: 'downColor', style: { lineWidth: 2 } },
+      ],
+      /**
+       * The reference shades the gap between the stop and the candle bodies, using a
+       * hidden body-middle plot as the far edge. `bodyMid` is that edge: a value
+       * column with no plot of its own, so the band has something to fill against
+       * without drawing a second line through the candles.
+       *
+       * Only one side is live at a time, so the inactive side's fill resolves to
+       * nothing and the shading recolours at the flip along with the stop.
+       */
+      fills: [
+        { between: ['bodyMid', 'up'], colorUpKey: 'upColor', colorDownKey: 'upColor', opacity: 0.1 },
+        { between: ['bodyMid', 'down'], colorUpKey: 'downColor', colorDownKey: 'downColor', opacity: 0.1 },
+      ],
+      calc: (bars, s) => {
+        const st = supertrend(bars, int(s, 'period', 10), num(s, 'multiplier', 3));
+        const up: (number | null)[] = [];
+        const down: (number | null)[] = [];
+        const bodyMid: (number | null)[] = [];
+        for (let i = 0; i < st.length; i++) {
+          const p = st[i]!;
+          const live = Number.isFinite(p.value);
+          up.push(live && p.direction === -1 ? p.value : null);
+          down.push(live && p.direction === 1 ? p.value : null);
+          // Null wherever the stop is, so the shaded region starts where the line
+          // does rather than running back through the warmup.
+          const bar = bars[i];
+          bodyMid.push(live && bar !== undefined ? (bar.open + bar.close) / 2 : null);
+        }
+        return { up, down, bodyMid };
+      },
+    },
+    (calc) => (bars, s, from, previous, store) => {
+      const period = int(s, 'period', 10);
+      const multiplier = num(s, 'multiplier', 3);
+      if (!whole(period)) return null;
+      const turn: { direction: -1 | 1 } = { direction: 1 };
+      return machineTail(
+        calc,
+        `${period}|${multiplier}`,
+        {
+          keys: ['up', 'down', 'bodyMid'],
+          start: supertrendState,
+          step: (st, i, row) => {
+            const value = supertrendStep(st, bars, i, period, multiplier, turn);
+            const live = Number.isFinite(value);
+            const bar = bars[i];
+            row[0] = live && turn.direction === -1 ? value : null;
+            row[1] = live && turn.direction === 1 ? value : null;
+            row[2] = live && bar !== undefined ? (bar.open + bar.close) / 2 : null;
+          },
+        },
+        bars,
+        from,
+        previous,
+        store,
+      );
+    },
+  ),
+);
+
+export const PARABOLIC_SAR: IndicatorDescriptor = withTimeframe(
+  withTail(
+    {
+      id: 'parabolic-sar',
+      name: 'Parabolic SAR',
+      category: 'Trend',
+      placement: 'onchart',
+      inputs: [
+        { key: 'start', type: 'number', label: 'Start', default: 0.02, min: 0.001, max: 1, step: 0.001 },
+        { key: 'increment', type: 'number', label: 'Increment', default: 0.02, min: 0.001, max: 1, step: 0.001 },
+        { key: 'maximum', type: 'number', label: 'Maximum', default: 0.2, min: 0.01, max: 1, step: 0.01 },
+        { key: 'color', type: 'color', label: 'Color', default: '#e0b020' },
+      ],
+      plots: [
+        {
+          key: 'sar',
+          type: 'line',
+          title: 'SAR',
+          colorKey: 'color',
+          style: { markersOnly: true, markerRadius: 1.5 },
+        },
+      ],
+      calc: (bars, s) => {
+        const n = bars.length;
+        const out = new Array<number>(n).fill(NaN);
+        const step = num(s, 'start', 0.02);
+        const inc = num(s, 'increment', 0.02);
+        const max = num(s, 'maximum', 0.2);
+
+        // Only complete bars take part. A bar missing its high, low or close is a
+        // gap that leaves the stop, trend and acceleration as they were: it cannot
+        // seed, and the clamp reads the two complete bars before this one, so one
+        // hole cannot turn the stop NaN for the rest of the history.
+        let prev: Bar | undefined;
+        let prev2: Bar | undefined;
+        let rising = false;
+        let sar = NaN;
+        let ep = NaN;
+        let af = step;
+
+        for (let i = 0; i < n; i++) {
+          const bar = bars[i]!;
+          if (!Number.isFinite(bar.high) || !Number.isFinite(bar.low) || !Number.isFinite(bar.close)) continue;
+          if (prev === undefined) {
+            prev = bar;
+            continue;
+          }
+          if (prev2 === undefined) {
+            rising = bar.close >= prev.close;
+            sar = rising ? prev.low : prev.high;
+            ep = rising ? bar.high : bar.low;
+            // The seed bar carries the seed itself. Accelerating and testing for a
+            // reversal on it uses an extreme point taken from that same bar, which can
+            // flip the trend before a single step has been walked.
+            out[i] = sar;
+            prev2 = prev;
+            prev = bar;
+            continue;
+          }
+
+          sar += af * (ep - sar);
+
+          // The reversal is decided on the propagated stop, before the clamp below:
+          // a stop pulled back inside the prior two bars can no longer be breached,
+          // so clamping first swallows flips the definition does fire. On a reversal
+          // the stop is the ending trend's extreme, and that extreme includes this
+          // bar: a stop left inside the bar that triggered it is already breached
+          // the moment it is plotted.
+          if (rising && bar.low < sar) {
+            rising = false;
+            sar = Math.max(ep, bar.high);
+            ep = bar.low;
+            af = step;
+          } else if (!rising && bar.high > sar) {
+            rising = true;
+            sar = Math.min(ep, bar.low);
+            ep = bar.high;
+            af = step;
+          } else if (rising && bar.high > ep) {
+            ep = bar.high;
+            af = Math.min(max, af + inc);
+          } else if (!rising && bar.low < ep) {
+            ep = bar.low;
+            af = Math.min(max, af + inc);
+          }
+
+          // SAR may not penetrate the prior two bars' range, on whichever side the
+          // trend now runs. Applied last so a reversal stop is contained too.
+          if (rising) sar = Math.min(sar, prev.low, prev2.low);
+          else sar = Math.max(sar, prev.high, prev2.high);
+
+          out[i] = sar;
+          prev2 = prev;
+          prev = bar;
+        }
+        return { sar: nulls(out) };
+      },
+    },
+    (calc) => (bars, s, from, previous, store) => {
+      const start = num(s, 'start', 0.02);
+      const inc = num(s, 'increment', 0.02);
+      const max = num(s, 'maximum', 0.2);
+      return machineTail(
+        calc,
+        `${start}|${inc}|${max}`,
+        {
+          keys: ['sar'],
+          start: () => sarState(start),
+          step: (st, i, row) => {
+            row[0] = cell(sarStep(st, bars[i]!, start, inc, max));
+          },
+        },
+        bars,
+        from,
+        previous,
+        store,
+      );
+    },
+  ),
+);
 
 export const ICHIMOKU: IndicatorDescriptor = {
   id: 'ichimoku',
@@ -633,12 +765,14 @@ export const ICHIMOKU: IndicatorDescriptor = {
   // The Kumo. Two lines are not the same picture as a filled cloud: the shading
   // is what makes "price is above the cloud" and "the cloud flipped" readable,
   // and which span leads is itself the signal, hence the two colours.
-  fills: [{
-    between: ['spanA', 'spanB'],
-    colorUpKey: 'cloudUpColor',
-    colorDownKey: 'cloudDownColor',
-    opacity: 0.14,
-  }],
+  fills: [
+    {
+      between: ['spanA', 'spanB'],
+      colorUpKey: 'cloudUpColor',
+      colorDownKey: 'cloudDownColor',
+      opacity: 0.14,
+    },
+  ],
   calc: (bars, s) => {
     const n = bars.length;
     // Whole bars, the way every built-in reads a length (./settings): `mid` indexes
@@ -723,19 +857,31 @@ export const HALFTREND: IndicatorDescriptor = {
     { key: 'up', type: 'line', title: 'HalfTrend Up', colorKey: 'upColor', style: { lineWidth: 2 } },
     { key: 'down', type: 'line', title: 'HalfTrend Down', colorKey: 'downColor', style: { lineWidth: 2 } },
     {
-      key: 'atrHigh', type: 'line', title: 'Channel High', colorKey: 'downColor',
+      key: 'atrHigh',
+      type: 'line',
+      title: 'Channel High',
+      colorKey: 'downColor',
       style: { markersOnly: true, markerRadius: 1 },
     },
     {
-      key: 'atrLow', type: 'line', title: 'Channel Low', colorKey: 'upColor',
+      key: 'atrLow',
+      type: 'line',
+      title: 'Channel Low',
+      colorKey: 'upColor',
       style: { markersOnly: true, markerRadius: 1 },
     },
     {
-      key: 'buySignal', type: 'line', title: 'Buy', colorKey: 'upColor',
+      key: 'buySignal',
+      type: 'line',
+      title: 'Buy',
+      colorKey: 'upColor',
       style: { markersOnly: true, markerRadius: 3.5 },
     },
     {
-      key: 'sellSignal', type: 'line', title: 'Sell', colorKey: 'downColor',
+      key: 'sellSignal',
+      type: 'line',
+      title: 'Sell',
+      colorKey: 'downColor',
       style: { markersOnly: true, markerRadius: 3.5 },
     },
   ],
@@ -758,18 +904,26 @@ export const HALFTREND: IndicatorDescriptor = {
       const b = buy[i];
       if (b !== null && b !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'atPrice' as const, price: b,
-          shape: 'labelUp' as const, size: 'small' as const,
-          color: str(settings, 'upColor', '#2962ff'), text: 'Buy',
+          time: bars[i]!.time,
+          position: 'atPrice' as const,
+          price: b,
+          shape: 'labelUp' as const,
+          size: 'small' as const,
+          color: str(settings, 'upColor', '#2962ff'),
+          text: 'Buy',
         });
         continue;
       }
       const sg = sell[i];
       if (sg !== null && sg !== undefined) {
         out.push({
-          time: bars[i]!.time, position: 'atPrice' as const, price: sg,
-          shape: 'labelDown' as const, size: 'small' as const,
-          color: str(settings, 'downColor', '#ef5350'), text: 'Sell',
+          time: bars[i]!.time,
+          position: 'atPrice' as const,
+          price: sg,
+          shape: 'labelDown' as const,
+          size: 'small' as const,
+          color: str(settings, 'downColor', '#ef5350'),
+          text: 'Sell',
         });
       }
     }
@@ -793,7 +947,12 @@ export const HALFTREND: IndicatorDescriptor = {
 
     const highs = bars.map((b) => b.high);
     const lows = bars.map((b) => b.low);
-    const halfAtr = atr(highs, lows, bars.map((b) => b.close), int(s, 'atrPeriod', 100));
+    const halfAtr = atr(
+      highs,
+      lows,
+      bars.map((b) => b.close),
+      int(s, 'atrPeriod', 100),
+    );
     const meanHigh = sma(highs, amp);
     const meanLow = sma(lows, amp);
     const rollHigh = highest(highs, amp);

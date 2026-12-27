@@ -67,16 +67,20 @@ export interface SessionCalendarSpec extends InstrumentCalendar {
 }
 
 type Fail = (message: string) => never;
-const failWith = (subject: string): Fail => message => { throw new Error(`Invalid ${subject}: ${message}`); };
+const failWith =
+  (subject: string): Fail =>
+  (message) => {
+    throw new Error(`Invalid ${subject}: ${message}`);
+  };
 const fail = failWith('instrument');
 function record(value: unknown, f: Fail = fail): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)
-    || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) return f('expected a plain object');
-  if (Object.values(Object.getOwnPropertyDescriptors(value)).some(item => !('value' in item))) return f('accessors are not metadata');
+  if (!value || typeof value !== 'object' || Array.isArray(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value)))
+    return f('expected a plain object');
+  if (Object.values(Object.getOwnPropertyDescriptors(value)).some((item) => !('value' in item))) return f('accessors are not metadata');
   return value as Record<string, unknown>;
 }
 function text(value: unknown, label: string, f: Fail = fail): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > 200 || Array.from(value).some(char => char.charCodeAt(0) < 32)) return f(label);
+  if (typeof value !== 'string' || !value.trim() || value.length > 200 || Array.from(value).some((char) => char.charCodeAt(0) < 32)) return f(label);
   return value;
 }
 function positive(value: unknown, label: string): number {
@@ -85,14 +89,16 @@ function positive(value: unknown, label: string): number {
 }
 function strings(value: unknown, limit: number, f: Fail = fail): string[] {
   if (!Array.isArray(value) || value.length > limit) return f('invalid list');
-  return value.map(item => text(item, 'invalid list item', f));
+  return value.map((item) => text(item, 'invalid list item', f));
 }
 function sessions(value: unknown, f: Fail, label = 'invalid session'): readonly string[] {
   const result = strings(value, 16, f);
-  if (result.some(item => !parseSessionSpec(item))) return f(label);
+  if (result.some((item) => !parseSessionSpec(item))) return f(label);
   return Object.freeze(result);
 }
-function dateString(date: Date): string { return date.toISOString().slice(0, 10); }
+function dateString(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
 function date(value: string, f: Fail): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return f('invalid exception date');
   const result = new Date(value + 'T00:00:00Z');
@@ -113,7 +119,10 @@ function exceptionsOf(calendar: Record<string, unknown>, f: Fail): Readonly<Reco
   if (calendar.exceptions !== undefined) {
     const values = record(calendar.exceptions, f);
     if (Object.keys(values).length > 3660) return f('too many session exceptions');
-    for (const [key, value] of Object.entries(values)) { date(key, f); exceptions[key] = sessions(value, f); }
+    for (const [key, value] of Object.entries(values)) {
+      date(key, f);
+      exceptions[key] = sessions(value, f);
+    }
   }
   return Object.freeze(exceptions);
 }
@@ -137,7 +146,8 @@ function extendedOf(calendar: Record<string, unknown>, f: Fail): ExtendedHours {
 function metadata(input: unknown): InstrumentMetadata {
   // The order of these checks decides which fault a host sees when an input
   // has several, and a host may match on that message, so it does not move.
-  const raw = record(input), calendar = record(raw.calendar);
+  const raw = record(input),
+    calendar = record(raw.calendar);
   const timezone = zone(raw.timezone, fail);
   const priceTick = positive(raw.priceTick, 'price tick');
   const precision = raw.pricePrecision;
@@ -159,8 +169,12 @@ function metadata(input: unknown): InstrumentMetadata {
   // grid every band lies on; a coarser one would move valid prices.
   if (bands && bands.minMove !== priceTick) return fail(`price tick ${priceTick} must equal the schedule's minimum move ${bands.minMove}`);
   return Object.freeze({
-    symbol: text(raw.symbol, 'symbol'), exchange: text(raw.exchange, 'exchange'), timezone,
-    priceTick, pricePrecision: precision, quantityStep: positive(raw.quantityStep, 'quantity step'),
+    symbol: text(raw.symbol, 'symbol'),
+    exchange: text(raw.exchange, 'exchange'),
+    timezone,
+    priceTick,
+    pricePrecision: precision,
+    quantityStep: positive(raw.quantityStep, 'quantity step'),
     intervals: Object.freeze(intervals),
     calendar: Object.freeze({ sessions: sessions(calendar.sessions, fail), exceptions, ...extendedOf(calendar, fail) }),
     // A boolean by the check above; said again for a checker without strict
@@ -172,8 +186,11 @@ function metadata(input: unknown): InstrumentMetadata {
 
 function boundary(day: Date, minute: number, timezone: string, f: Fail): number {
   const civil = new Date(day.getTime() + minute * 60000);
-  const year = civil.getUTCFullYear(), month = civil.getUTCMonth() + 1, d = civil.getUTCDate();
-  const hour = civil.getUTCHours(), min = civil.getUTCMinutes();
+  const year = civil.getUTCFullYear(),
+    month = civil.getUTCMonth() + 1,
+    d = civil.getUTCDate();
+  const hour = civil.getUTCHours(),
+    min = civil.getUTCMinutes();
   const answer = zonedWallClockToUtcSeconds(year, month, d, hour, min, 0, timezone);
   const actual = utcSecondsToZonedParts(answer, timezone);
   if (actual.year !== year || actual.month !== month || actual.day !== d || actual.hour !== hour || actual.minute !== min) {
@@ -203,11 +220,14 @@ class SessionHours {
   private readonly _pre: number;
   private readonly _post: number;
 
-  public constructor(private readonly _zone: string, calendar: InstrumentCalendar, private readonly _fail: Fail) {
-    this._sessions = calendar.sessions.map(item => parseSessionSpec(item)!);
-    this._exceptions = new Map(Object.entries(calendar.exceptions ?? {})
-      .map(([key, value]) => [key, value.map(item => parseSessionSpec(item)!)]));
-    this._extended = (calendar.extendedHours ?? []).map(item => parseSessionSpec(item)!);
+  public constructor(
+    private readonly _zone: string,
+    calendar: InstrumentCalendar,
+    private readonly _fail: Fail,
+  ) {
+    this._sessions = calendar.sessions.map((item) => parseSessionSpec(item)!);
+    this._exceptions = new Map(Object.entries(calendar.exceptions ?? {}).map(([key, value]) => [key, value.map((item) => parseSessionSpec(item)!)]));
+    this._extended = (calendar.extendedHours ?? []).map((item) => parseSessionSpec(item)!);
     this._pre = (calendar.preMarketMinutes ?? 0) * 60;
     this._post = (calendar.postMarketMinutes ?? 0) * 60;
   }
@@ -219,7 +239,8 @@ class SessionHours {
    * fall in a daylight-saving gap that has nothing to do with the instant.
    */
   private _windows(day: Date, overnightOnly: boolean, specs?: readonly SessionSpec[]): InstrumentSession[] {
-    const out: InstrumentSession[] = [], key = dateString(day);
+    const out: InstrumentSession[] = [],
+      key = dateString(day);
     for (const spec of specs ?? this._exceptions.get(key) ?? this._sessions) {
       if (spec.days && !spec.days.includes(day.getUTCDay() + 1)) continue;
       if (overnightOnly && spec.end > spec.start) continue;
@@ -235,7 +256,7 @@ class SessionHours {
   private _day(utcSeconds: number): (offset: number) => Date {
     if (!Number.isFinite(utcSeconds) || !Number.isFinite(new Date(utcSeconds * 1000).getTime())) return this._fail('invalid timestamp');
     const p = utcSecondsToZonedParts(utcSeconds, this._zone);
-    return offset => new Date(Date.UTC(p.year, p.month - 1, p.day + offset));
+    return (offset) => new Date(Date.UTC(p.year, p.month - 1, p.day + offset));
   }
 
   public at(utcSeconds: number): InstrumentSession | null {
@@ -277,7 +298,8 @@ class SessionHours {
     const regular = this._windows(day, false);
     for (const w of regular) out.push({ rank: 0, start: w.open, end: w.close });
     if (regular.length > 0) {
-      const open = Math.min(...regular.map(w => w.open)), close = Math.max(...regular.map(w => w.close));
+      const open = Math.min(...regular.map((w) => w.open)),
+        close = Math.max(...regular.map((w) => w.close));
       if (this._pre > 0) out.push({ rank: 1, start: open - this._pre, end: open });
       if (this._post > 0) out.push({ rank: 2, start: close, end: close + this._post });
     }
@@ -288,7 +310,7 @@ class SessionHours {
     // Closed by an exception. A holiday only where the weekly hours would have
     // opened; an exception closing a weekend changes nothing a reader can see.
     const weekday = day.getUTCDay() + 1;
-    if (!this._sessions.some(spec => !spec.days || spec.days.includes(weekday))) return;
+    if (!this._sessions.some((spec) => !spec.days || spec.days.includes(weekday))) return;
     // Midnight, not a session boundary: a zone that skips it still has a date,
     // so this takes the nearest instant instead of refusing.
     const midnight = (d: Date): number => zonedWallClockToUtcSeconds(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), 0, 0, 0, this._zone);
@@ -296,18 +318,22 @@ class SessionHours {
   }
 
   public spans(from: number, to: number): SessionPhaseSpan[] {
-    const day = this._day(from), last = this._day(to)(0);
+    const day = this._day(from),
+      last = this._day(to)(0);
     if (!(to > from) || to - from > MAX_PHASE_RANGE) return this._fail('phase range must be ascending and at most 400 days');
     // Two dates back and one ahead: a window opening two dates before `from`
     // can still be in its post-close hours, and a pre-open can begin on the
     // date before the opening it leads to.
-    const out: PhaseWindow[] = [], days = Math.round((last.getTime() - day(0).getTime()) / 86400000);
+    const out: PhaseWindow[] = [],
+      days = Math.round((last.getTime() - day(0).getTime()) / 86400000);
     for (let offset = -2; offset <= days + 1; offset++) this._layOut(day(offset), out);
     return partitionPhases(from, to, out);
   }
 
   // `spans` fails a range that is not ascending, and lays one out over any other.
-  public phaseAt(utcSeconds: number): SessionPhase { return this.spans(utcSeconds, utcSeconds + 1)[0]!.phase; }
+  public phaseAt(utcSeconds: number): SessionPhase {
+    return this.spans(utcSeconds, utcSeconds + 1)[0]!.phase;
+  }
 }
 
 /**
@@ -324,7 +350,8 @@ export class SessionCalendar {
   private readonly _hours: SessionHours;
 
   public constructor(input: unknown) {
-    const f = failWith('session calendar'), raw = record(input, f);
+    const f = failWith('session calendar'),
+      raw = record(input, f);
     this.timezone = zone(raw.timezone, f);
     const exceptions = exceptionsOf(raw, f);
     this.calendar = Object.freeze({ sessions: sessions(raw.sessions, f), exceptions, ...extendedOf(raw, f) });
@@ -332,16 +359,22 @@ export class SessionCalendar {
   }
 
   /** The window active at an instant. Closed dates and breaks return null, never inferred hours. */
-  public sessionAt(utcSeconds: number): InstrumentSession | null { return this._hours.at(utcSeconds); }
+  public sessionAt(utcSeconds: number): InstrumentSession | null {
+    return this._hours.at(utcSeconds);
+  }
 
   /**
    * The window active at an instant, or else the next one to open, looking at
    * most about a year ahead. Null when nothing opens in that time.
    */
-  public sessionFrom(utcSeconds: number): InstrumentSession | null { return this._hours.from(utcSeconds); }
+  public sessionFrom(utcSeconds: number): InstrumentSession | null {
+    return this._hours.from(utcSeconds);
+  }
 
   /** The part of the trading day an instant falls in. */
-  public phaseAt(utcSeconds: number): SessionPhase { return this._hours.phaseAt(utcSeconds); }
+  public phaseAt(utcSeconds: number): SessionPhase {
+    return this._hours.phaseAt(utcSeconds);
+  }
 
   /**
    * The phases from one instant to another, as consecutive spans clipped to
@@ -352,7 +385,9 @@ export class SessionCalendar {
   }
 
   /** The market status at an instant: pass `Date.now() / 1000` for now. */
-  public marketStatusAt(utcSeconds: number): MarketStatus { return statusOf(this, utcSeconds); }
+  public marketStatusAt(utcSeconds: number): MarketStatus {
+    return statusOf(this, utcSeconds);
+  }
 
   /**
    * Lay the chart's time axis past the last bar out in these hours, and
@@ -381,9 +416,10 @@ function dropHoursOnSymbolChange(chart: Chart): void {
   if (watched.has(chart)) return;
   watched.add(chart);
   chart.on('data:context', () => {
-    const hours = chart.dataLayer.sessionCalendar, context = chart.getDataContext();
-    if (hours instanceof Instrument
-      && (hours.metadata.symbol !== context?.symbol || hours.metadata.exchange !== context?.exchange)) chart.dataLayer.setSessionCalendar(null);
+    const hours = chart.dataLayer.sessionCalendar,
+      context = chart.getDataContext();
+    if (hours instanceof Instrument && (hours.metadata.symbol !== context?.symbol || hours.metadata.exchange !== context?.exchange))
+      chart.dataLayer.setSessionCalendar(null);
   });
 }
 
@@ -405,22 +441,32 @@ export class Instrument {
   }
 
   /** Provider tokens are exact: a feed may distinguish monthly M from minute m. */
-  public supportsInterval(code: string): boolean { return this.metadata.intervals.includes(code); }
+  public supportsInterval(code: string): boolean {
+    return this.metadata.intervals.includes(code);
+  }
 
   /** Formats display only. The source bars retain their unrounded values. */
-  public formatPrice(value: number): string { return Number.isFinite(value) ? value.toFixed(this.metadata.pricePrecision) : ''; }
+  public formatPrice(value: number): string {
+    return Number.isFinite(value) ? value.toFixed(this.metadata.pricePrecision) : '';
+  }
 
   /** Resolve an active window. Closed dates and breaks return null, never inferred hours. */
-  public sessionAt(utcSeconds: number): InstrumentSession | null { return this._hours.at(utcSeconds); }
+  public sessionAt(utcSeconds: number): InstrumentSession | null {
+    return this._hours.at(utcSeconds);
+  }
 
   /**
    * The window active at an instant, or else the next one to open, looking at
    * most about a year ahead. Null when nothing opens in that time.
    */
-  public sessionFrom(utcSeconds: number): InstrumentSession | null { return this._hours.from(utcSeconds); }
+  public sessionFrom(utcSeconds: number): InstrumentSession | null {
+    return this._hours.from(utcSeconds);
+  }
 
   /** The part of the trading day an instant falls in. */
-  public phaseAt(utcSeconds: number): SessionPhase { return this._hours.phaseAt(utcSeconds); }
+  public phaseAt(utcSeconds: number): SessionPhase {
+    return this._hours.phaseAt(utcSeconds);
+  }
 
   /**
    * The phases from one instant to another, as consecutive spans clipped to
@@ -431,7 +477,9 @@ export class Instrument {
   }
 
   /** The market status at an instant: pass `Date.now() / 1000` for now. */
-  public marketStatusAt(utcSeconds: number): MarketStatus { return statusOf(this, utcSeconds); }
+  public marketStatusAt(utcSeconds: number): MarketStatus {
+    return statusOf(this, utcSeconds);
+  }
 
   /** The host clears old bars and owns source loading; only metadata is applied here. */
   public applyTo(chart: Chart, interval: string): void {
@@ -439,9 +487,14 @@ export class Instrument {
     if (chart.isDestroyed) return fail('chart is destroyed');
     const series = chart.primarySeries();
     if (!series) return fail('chart needs a primary series');
-    const previous = chart.getDataContext(), m = this.metadata;
-    if (previous && (previous.symbol !== m.symbol || previous.exchange !== m.exchange || previous.interval !== interval)
-      && chart.primaryBars().length) return fail('clear previous source bars before applying metadata');
+    const previous = chart.getDataContext(),
+      m = this.metadata;
+    if (
+      previous &&
+      (previous.symbol !== m.symbol || previous.exchange !== m.exchange || previous.interval !== interval) &&
+      chart.primaryBars().length
+    )
+      return fail('clear previous source bars before applying metadata');
     chart.setTimezone(m.timezone);
     // The scale holds one tick, so a schedule gives it the common grid: the
     // axis then prints every band and its own snap never moves a valid price.
@@ -449,11 +502,16 @@ export class Instrument {
     // Oscillators and volume use their own units, even when their panes already exist.
     // The primary series can use a left or hidden scale instead of the chart default.
     series.priceScale().setOptions({ minMove: m.priceTick });
-    series.priceScale().setPriceFormatter(value => this.formatPrice(value));
+    series.priceScale().setPriceFormatter((value) => this.formatPrice(value));
     // The variant is the host's choice of provider series, not instrument metadata, so it stays.
     // An undefined `hasOpenInterest` is the unknown capability, which the chart reads as absent.
-    chart.setDataContext({ symbol: m.symbol, exchange: m.exchange, interval, hasOpenInterest: m.hasOpenInterest,
-      ...(previous?.variant === undefined ? {} : { variant: previous.variant }) } satisfies LooseOptional<ChartDataContext> as ChartDataContext);
+    chart.setDataContext({
+      symbol: m.symbol,
+      exchange: m.exchange,
+      interval,
+      hasOpenInterest: m.hasOpenInterest,
+      ...(previous?.variant === undefined ? {} : { variant: previous.variant }),
+    } satisfies LooseOptional<ChartDataContext> as ChartDataContext);
     // Times past the last bar follow this instrument's sessions, so a drawing
     // placed there after a close lands on the next opening. Another
     // instrument replaces them, and a context moved to another symbol drops

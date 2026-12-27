@@ -14,8 +14,15 @@ function rc(overrides: Partial<PrimitiveRenderContext> = {}): PrimitiveRenderCon
   const timeScale = new TimeScale();
   timeScale.setWidth(600);
   return {
-    timeScale, priceScale, dataLayer: new DataLayer(), plotWidth: 600, plotHeight: 400,
-    priceAxisWidth: 56, dpr: 1, theme: darkTheme, ...overrides,
+    timeScale,
+    priceScale,
+    dataLayer: new DataLayer(),
+    plotWidth: 600,
+    plotHeight: 400,
+    priceAxisWidth: 56,
+    dpr: 1,
+    theme: darkTheme,
+    ...overrides,
   };
 }
 
@@ -65,7 +72,11 @@ describe('BuySellButtons', () => {
   it('setQty / setColors request a repaint via the host', () => {
     let updates = 0;
     const p = new BuySellButtons();
-    p.attached({ requestUpdate: () => { updates++; } });
+    p.attached({
+      requestUpdate: () => {
+        updates++;
+      },
+    });
     p.setMark(100);
     p.setQty(3);
     p.setColors('#0af', '#f0a');

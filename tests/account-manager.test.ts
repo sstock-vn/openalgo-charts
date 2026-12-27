@@ -5,7 +5,10 @@ import { FakeBroker, type FakeAccountSeed, type FakeBrokerOperation } from '../s
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  const promise = new Promise<T>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
   return { promise, resolve, reject };
 }
 
@@ -34,15 +37,27 @@ function heldBroker(seeds = SANDBOX) {
     holds.set(key, [...(holds.get(key) ?? []), gate]);
     return gate;
   };
-  return { broker, hold, tick: (seconds = 1) => { clock += seconds; } };
+  return {
+    broker,
+    hold,
+    tick: (seconds = 1) => {
+      clock += seconds;
+    },
+  };
 }
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('account capability', () => {
   it('reports unsupported, with the reason, when the provider declares no accounts', async () => {
     const legacy = new AccountManager({ feed: new FakeBroker() });
-    expect(legacy.getState()).toMatchObject({ status: 'unsupported', reason: 'Account data is not declared by this provider', accounts: [], selectedId: null, snapshot: null });
+    expect(legacy.getState()).toMatchObject({
+      status: 'unsupported',
+      reason: 'Account data is not declared by this provider',
+      accounts: [],
+      selectedId: null,
+      snapshot: null,
+    });
     expect(await legacy.refresh()).toMatchObject({ ok: false, reason: 'Account data is not declared by this provider' });
     expect(await legacy.select('SBX-1')).toMatchObject({ ok: false });
     const refused = new AccountManager({ feed: new FakeBroker({ accounts: SANDBOX, features: { accounts: false } }) });
@@ -67,14 +82,21 @@ describe('account listing and selection', () => {
     const sandbox = new AccountManager({ feed: broker, mode: 'analyzer' });
     expect(await sandbox.refresh()).toMatchObject({ ok: true });
     const state = sandbox.getState();
-    expect(state.accounts.map(account => account.id)).toEqual(['SBX-1', 'SBX-2']);
+    expect(state.accounts.map((account) => account.id)).toEqual(['SBX-1', 'SBX-2']);
     expect(state).toMatchObject({ status: 'ready', selectedId: 'SBX-1', mode: 'analyzer' });
-    expect(state.snapshot).toMatchObject({ accountId: 'SBX-1', mode: 'analyzer', balance: 100_000, equity: 100_000, marginUsed: 0, marginAvailable: 100_000 });
+    expect(state.snapshot).toMatchObject({
+      accountId: 'SBX-1',
+      mode: 'analyzer',
+      balance: 100_000,
+      equity: 100_000,
+      marginUsed: 0,
+      marginAvailable: 100_000,
+    });
     expect(await sandbox.select('LIVE-1')).toMatchObject({ ok: false, reason: 'Account LIVE-1 is not available in analyzer mode' });
     expect(sandbox.selectedAccount()).toBe('SBX-1');
     const live = new AccountManager({ feed: broker, mode: 'live' });
     await live.refresh();
-    expect(live.getState().accounts.map(account => account.id)).toEqual(['LIVE-1']);
+    expect(live.getState().accounts.map((account) => account.id)).toEqual(['LIVE-1']);
   });
 
   it('honours an initial account and keeps the selection across a refresh', async () => {
@@ -92,15 +114,17 @@ describe('account listing and selection', () => {
     const { broker } = heldBroker();
     const manager = new AccountManager({ feed: broker, mode: 'analyzer' });
     const seen: AccountState['status'][] = [];
-    manager.subscribe(() => { throw new Error('host bug'); });
-    const off = manager.subscribe(state => seen.push(state.status));
+    manager.subscribe(() => {
+      throw new Error('host bug');
+    });
+    const off = manager.subscribe((state) => seen.push(state.status));
     await manager.refresh();
     expect(seen).toContain('loading');
     expect(seen[seen.length - 1]).toBe('ready');
     off();
     await manager.select('SBX-2');
     expect(seen[seen.length - 1]).toBe('ready');
-    expect(seen.filter(status => status === 'ready')).toHaveLength(1);
+    expect(seen.filter((status) => status === 'ready')).toHaveLength(1);
   });
 });
 
@@ -111,7 +135,10 @@ describe('stale account responses', () => {
     await manager.refresh();
     const signals: AbortSignal[] = [];
     const original = broker.getAccountSnapshot.bind(broker);
-    broker.getAccountSnapshot = (id: string, signal: AbortSignal) => { signals.push(signal); return original(id, signal); };
+    broker.getAccountSnapshot = (id: string, signal: AbortSignal) => {
+      signals.push(signal);
+      return original(id, signal);
+    };
     const slow = hold('snapshot', 'SBX-1');
     const first = manager.select('SBX-1');
     const second = manager.select('SBX-2');
@@ -129,9 +156,15 @@ describe('stale account responses', () => {
     const base = (accountId: string, asOf: number, equity: number): AccountSnapshot => ({ accountId, mode: 'analyzer', asOf, equity });
     const feed: AccountFeed = {
       features: { accounts: true },
-      listAccounts: async () => [{ id: 'A', mode: 'analyzer' }, { id: 'B', mode: 'analyzer' }],
+      listAccounts: async () => [
+        { id: 'A', mode: 'analyzer' },
+        { id: 'B', mode: 'analyzer' },
+      ],
       getAccountSnapshot: async (id: string) => base(id, 100, id === 'A' ? 10 : 20),
-      subscribeAccount: (_id, onSnapshot) => { pushes.push(onSnapshot); return unsubscribed; },
+      subscribeAccount: (_id, onSnapshot) => {
+        pushes.push(onSnapshot);
+        return unsubscribed;
+      },
     };
     const manager = new AccountManager({ feed, mode: 'analyzer' });
     await manager.refresh();
@@ -162,12 +195,16 @@ describe('stale account responses', () => {
   it('fails closed on an unreadable figure rather than showing a guess', async () => {
     const feed: AccountFeed = {
       features: { accounts: true },
-      listAccounts: async () => [{ id: 'A', mode: 'analyzer' }, { id: '', mode: 'analyzer' }, { id: 'X', mode: 'simulated' as never }],
+      listAccounts: async () => [
+        { id: 'A', mode: 'analyzer' },
+        { id: '', mode: 'analyzer' },
+        { id: 'X', mode: 'simulated' as never },
+      ],
       getAccountSnapshot: async () => ({ accountId: 'A', mode: 'analyzer', asOf: 1, equity: Number.NaN }),
     };
     const manager = new AccountManager({ feed, mode: 'analyzer' });
     await manager.refresh();
-    expect(manager.getState().accounts.map(account => account.id)).toEqual(['A']);
+    expect(manager.getState().accounts.map((account) => account.id)).toEqual(['A']);
     expect(manager.getState()).toMatchObject({ status: 'error', snapshot: null, reason: 'The account snapshot could not be read: equity' });
   });
 });
@@ -218,9 +255,9 @@ describe('account history reads', () => {
     expect(await manager.positions()).toMatchObject({ ok: true, accountId: 'SBX-1', rows: [{ symbol: 'SYN', netQty: 4, avgPrice: 100 }] });
     const executions = await manager.executions();
     expect(executions).toMatchObject({ ok: true, accountId: 'SBX-1' });
-    expect(executions.ok && executions.rows.map(row => row.qty)).toEqual([4]);
+    expect(executions.ok && executions.rows.map((row) => row.qty)).toEqual([4]);
     const history = await manager.orderHistory({ symbol: 'SYN' });
-    expect(history.ok && history.rows.map(row => [row.accountId, row.order.status, row.clientToken])).toEqual([['SBX-1', 'filled', 't1']]);
+    expect(history.ok && history.rows.map((row) => [row.accountId, row.order.status, row.clientToken])).toEqual([['SBX-1', 'filled', 't1']]);
   });
 
   it('cancels a history read when the account changes before it answers', async () => {
@@ -266,7 +303,7 @@ describe('account history reads', () => {
     await manager.refresh();
     const read = await manager.positions();
     expect(read).toMatchObject({ ok: true, accountId: 'A', dropped: 1 });
-    expect(read.ok && read.rows.map(row => row.symbol)).toEqual(['S', 'U']);
+    expect(read.ok && read.rows.map((row) => row.symbol)).toEqual(['S', 'U']);
   });
 
   it('gets positions from the simulated provider stamped with their account', async () => {

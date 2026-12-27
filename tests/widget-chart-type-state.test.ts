@@ -6,18 +6,38 @@ import { fakeWidgetDocument, fakeContainer, ensureWindowGlobal } from './helpers
 
 beforeAll(ensureWindowGlobal);
 const widgets: Widget[] = [];
-afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
+afterEach(() => {
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
 const bars = Array.from({ length: 30 }, (_, i) => ({
-  time: 1700000000 + i * 60, open: 100 + i % 5, high: 110 + i % 5, low: 90 + i % 5,
-  close: 105 + i % 5, volume: 100 + i, oi: 500 + i, color: i === 5 ? '#aabbcc' : undefined,
+  time: 1700000000 + i * 60,
+  open: 100 + (i % 5),
+  high: 110 + (i % 5),
+  low: 90 + (i % 5),
+  close: 105 + (i % 5),
+  volume: 100 + i,
+  oi: 500 + i,
+  color: i === 5 ? '#aabbcc' : undefined,
 }));
 
 function fixture(options: WidgetOptions = {}) {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, pixelRatio: () => 1,
-    rail: false, panels: false, mobile: 'never', animZoom: false, animAutoscale: false,
-    raf: { schedule: cb => { cb(); return 1; }, cancel() {} }, ...options,
+    document: document as unknown as Document,
+    pixelRatio: () => 1,
+    rail: false,
+    panels: false,
+    mobile: 'never',
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel() {},
+    },
+    ...options,
   });
   widgets.push(widget);
   widget.chart.applySize(800, 600);
@@ -31,13 +51,25 @@ describe('widget chart type state', () => {
     const w = fixture();
     const series = w.series;
     const record = w.chart.panes()[0].series()[0];
-    const style = { title: 'Primary source', color: '#abcdef', lineWidth: 4, lineStyle: 'dashed' as const,
-      upColor: '#008844', downColor: '#bb2200', wickVisible: false, precision: 3,
-      priceLineVisible: false, lastValueVisible: false, barOffset: 1 };
+    const style = {
+      title: 'Primary source',
+      color: '#abcdef',
+      lineWidth: 4,
+      lineStyle: 'dashed' as const,
+      upColor: '#008844',
+      downColor: '#bb2200',
+      wickVisible: false,
+      precision: 3,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      barOffset: 1,
+    };
     series.applyOptions(style);
     const viewport = w.chart.getVisibleLogicalRange();
-    const changes = vi.fn(); w.chart.on('data:update', changes);
-    const layout = vi.fn(); w.on('layout', layout);
+    const changes = vi.fn();
+    w.chart.on('data:update', changes);
+    const layout = vi.fn();
+    w.on('layout', layout);
     for (const type of ['line', 'area', 'bar', 'candlestick']) {
       w.setChartType(type);
       expect(w.series).toBe(series);
@@ -62,7 +94,8 @@ describe('widget chart type state', () => {
     expect(w.chart.movePriceAxis(0, 'right', 'left')).toBe(true);
     const scale = series.priceScale();
     scale.setOptions({ inverted: true, minMove: 0.25, minPrecision: 3 });
-    scale.setAutoScale(false); scale.setPriceRange({ min: 50, max: 150 });
+    scale.setAutoScale(false);
+    scale.setPriceRange({ min: 50, max: 150 });
     expect(w.chart.setPriceAxisLockRatio(0, 'left', true)).toBe(true);
     const scaleState = w.getState().chart.panes?.[0].scales?.left;
     const markers = series.createMarkers();
@@ -77,8 +110,13 @@ describe('widget chart type state', () => {
   });
 
   it('retains panes, indicator instances and their source data', () => {
-    registerIndicator({ id: 'type-state-study', name: 'Type state study', placement: 'pane', inputs: [],
-      plots: [{ key: 'value', type: 'line', title: 'Value' }], calc: data => ({ value: data.map(bar => bar.close * 2) }),
+    registerIndicator({
+      id: 'type-state-study',
+      name: 'Type state study',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'value', type: 'line', title: 'Value' }],
+      calc: (data) => ({ value: data.map((bar) => bar.close * 2) }),
     });
     const w = fixture();
     const indicator = w.chart.addIndicator('type-state-study');
@@ -96,17 +134,22 @@ describe('widget chart type state', () => {
 
   it('keeps same-type and invalid selections free of mutations and notifications', () => {
     const w = fixture();
-    const series = w.series, state = w.getState();
-    const layout = vi.fn(), changed = vi.fn();
-    w.on('layout', layout); w.chart.on('objects:change', changed); w.chart.on('data:update', changed);
+    const series = w.series,
+      state = w.getState();
+    const layout = vi.fn(),
+      changed = vi.fn();
+    w.on('layout', layout);
+    w.chart.on('objects:change', changed);
+    w.chart.on('data:update', changed);
     w.setChartType('candlestick');
     expect(() => w.setChartType('unregistered-type')).toThrow(/not a registered chart type/);
     expect(w.series).toBe(series);
     expect(w.getState()).toEqual(state);
-    expect(layout).not.toHaveBeenCalled(); expect(changed).not.toHaveBeenCalled();
+    expect(layout).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
   });
 
-  it.each(['step', 'line-markers'])('drops inherited %s geometry defaults when selecting line', type => {
+  it.each(['step', 'line-markers'])('drops inherited %s geometry defaults when selecting line', (type) => {
     const w = fixture({ chartType: type });
     w.setChartType('line');
     expect(w.chart.primarySeriesInfo()?.style.step).toBeUndefined();
@@ -128,7 +171,7 @@ describe('widget chart type state', () => {
     expect(defaults.chart.primarySeriesInfo()?.style).toMatchObject({ thickColor: '#26a69a', thinColor: '#ef5350' });
   });
 
-  it.each(['point-figure', 'kagi'])('selects the %s renderer without transforming host-owned data', type => {
+  it.each(['point-figure', 'kagi'])('selects the %s renderer without transforming host-owned data', (type) => {
     registerTransformChartTypes();
     const w = fixture();
     const series = w.series;
@@ -153,7 +196,8 @@ describe('widget chart type state', () => {
     const w = fixture();
     w.series.applyOptions({ color: '#667788', lineWidth: 5 });
     w.setChartType('area');
-    const saved = w.getState(), series = w.series;
+    const saved = w.getState(),
+      series = w.series;
     w.setChartType('line');
     expect(w.restoreState(saved).applied).toBe(true);
     expect(w.series).toBe(series);
@@ -189,7 +233,7 @@ describe('widget chart type state', () => {
     const w = fixture();
     const seen: [string, string | undefined][] = [];
     const layouts: string[] = [];
-    w.on('layout', event => {
+    w.on('layout', (event) => {
       seen.push([w.chartType(), w.chart.primarySeriesInfo()?.type]);
       if (event.reason === 'chartType') layouts.push(event.chartType!);
     });
@@ -209,7 +253,8 @@ describe('widget chart type state', () => {
 
 describe('native series renderer changes', () => {
   it('rejects unknown types and foreign, removed or destroyed series handles', () => {
-    const w = fixture(), other = fixture();
+    const w = fixture(),
+      other = fixture();
     const before = w.getState();
     expect(() => w.chart.setSeriesType(w.series, 'unregistered-type' as SeriesType)).toThrow(/unknown series type/);
     expect(w.chart.seriesType(w.series)).toBe('candlestick');
@@ -230,7 +275,9 @@ describe('native series renderer changes', () => {
     const w = fixture();
     const series = w.chart.addSeries('line', { paneIndex: 1, priceScaleId: 'overlay:native', style: { lineWidth: 3 } });
     series.setData(bars);
-    const pane = w.chart.panes()[1], record = pane.series()[0], scale = series.priceScale();
+    const pane = w.chart.panes()[1],
+      record = pane.series()[0],
+      scale = series.priceScale();
     expect(w.chart.setSeriesType(series, 'area')).toBe(true);
     expect(w.chart.primarySeries()).toBe(w.series);
     expect(pane.series()[0]).toBe(record);
@@ -244,7 +291,8 @@ describe('native series renderer changes', () => {
     const type = 'type-state-precision' as SeriesType;
     registerChartType(type, { ...getChartType('line'), defaultStyle: { precision: 1 } });
     const w = fixture();
-    const scale = w.series.priceScale(), format = scale.format(107.123);
+    const scale = w.series.priceScale(),
+      format = scale.format(107.123);
     expect(w.chart.setSeriesType(w.series, type)).toBe(true);
     expect(scale.format(107.123)).toBe('107.1');
     expect(w.chart.setSeriesType(w.series, 'candlestick')).toBe(true);
@@ -254,19 +302,21 @@ describe('native series renderer changes', () => {
     expect(scale.format(107.123)).toBe('107.123');
   });
 
-  it.each<PriceFormat>([{ type: 'percent', precision: 1 }, { type: 'volume' },
-    { type: 'custom', formatter: value => `value:${value}` }])('restores an explicit $type formatter after leaving a renderer precision default', priceFormat => {
-    const type = 'type-state-format-precision' as SeriesType;
-    registerChartType(type, { ...getChartType('line'), defaultStyle: { precision: 2 } });
-    const w = fixture();
-    const series = w.chart.addSeries('line', { paneIndex: 1, priceFormat });
-    series.setData(bars);
-    const scale = series.priceScale();
-    const original = scale.format(12.345);
-    if (priceFormat.type === 'percent') expect(original).toBe('12.3%');
-    expect(w.chart.setSeriesType(series, type)).toBe(true);
-    expect(scale.format(12.345)).toBe('12.35');
-    expect(w.chart.setSeriesType(series, 'line')).toBe(true);
-    expect(scale.format(12.345)).toBe(original);
-  });
+  it.each<PriceFormat>([{ type: 'percent', precision: 1 }, { type: 'volume' }, { type: 'custom', formatter: (value) => `value:${value}` }])(
+    'restores an explicit $type formatter after leaving a renderer precision default',
+    (priceFormat) => {
+      const type = 'type-state-format-precision' as SeriesType;
+      registerChartType(type, { ...getChartType('line'), defaultStyle: { precision: 2 } });
+      const w = fixture();
+      const series = w.chart.addSeries('line', { paneIndex: 1, priceFormat });
+      series.setData(bars);
+      const scale = series.priceScale();
+      const original = scale.format(12.345);
+      if (priceFormat.type === 'percent') expect(original).toBe('12.3%');
+      expect(w.chart.setSeriesType(series, type)).toBe(true);
+      expect(scale.format(12.345)).toBe('12.35');
+      expect(w.chart.setSeriesType(series, 'line')).toBe(true);
+      expect(scale.format(12.345)).toBe(original);
+    },
+  );
 });

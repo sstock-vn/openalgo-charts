@@ -30,32 +30,60 @@ export class RecordingContext {
   public textAlign = 'left';
   public textBaseline = 'alphabetic';
 
-  public save(): void { this.ops.push({ type: 'save', args: [] }); }
-  public restore(): void { this.ops.push({ type: 'restore', args: [] }); }
-  public beginPath(): void { this.ops.push({ type: 'beginPath', args: [] }); }
-  public closePath(): void { this.ops.push({ type: 'closePath', args: [] }); }
-  public moveTo(x: number, y: number): void { this.ops.push({ type: 'moveTo', args: [x, y] }); }
-  public lineTo(x: number, y: number): void { this.ops.push({ type: 'lineTo', args: [x, y] }); }
-  public arc(x: number, y: number, r: number): void { this.ops.push({ type: 'arc', args: [x, y, r] }); }
+  public save(): void {
+    this.ops.push({ type: 'save', args: [] });
+  }
+  public restore(): void {
+    this.ops.push({ type: 'restore', args: [] });
+  }
+  public beginPath(): void {
+    this.ops.push({ type: 'beginPath', args: [] });
+  }
+  public closePath(): void {
+    this.ops.push({ type: 'closePath', args: [] });
+  }
+  public moveTo(x: number, y: number): void {
+    this.ops.push({ type: 'moveTo', args: [x, y] });
+  }
+  public lineTo(x: number, y: number): void {
+    this.ops.push({ type: 'lineTo', args: [x, y] });
+  }
+  public arc(x: number, y: number, r: number): void {
+    this.ops.push({ type: 'arc', args: [x, y, r] });
+  }
   public quadraticCurveTo(cx: number, cy: number, x: number, y: number): void {
     this.ops.push({ type: 'quadraticCurveTo', args: [cx, cy, x, y] });
   }
   public bezierCurveTo(c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number): void {
     this.ops.push({ type: 'bezierCurveTo', args: [c1x, c1y, c2x, c2y, x, y] });
   }
-  public ellipse(x: number, y: number, rx: number, ry: number): void { this.ops.push({ type: 'ellipse', args: [x, y, rx, ry] }); }
-  public stroke(): void { this.ops.push({ type: 'stroke', args: [], strokeStyle: this.strokeStyle, lineWidth: this.lineWidth }); }
-  public fill(): void { this.ops.push({ type: 'fill', args: [], fillStyle: this.fillStyle }); }
+  public ellipse(x: number, y: number, rx: number, ry: number): void {
+    this.ops.push({ type: 'ellipse', args: [x, y, rx, ry] });
+  }
+  public stroke(): void {
+    this.ops.push({ type: 'stroke', args: [], strokeStyle: this.strokeStyle, lineWidth: this.lineWidth });
+  }
+  public fill(): void {
+    this.ops.push({ type: 'fill', args: [], fillStyle: this.fillStyle });
+  }
   public fillRect(x: number, y: number, w: number, h: number): void {
     this.ops.push({ type: 'fillRect', args: [x, y, w, h], fillStyle: this.fillStyle });
   }
   public strokeRect(x: number, y: number, w: number, h: number): void {
     this.ops.push({ type: 'strokeRect', args: [x, y, w, h], strokeStyle: this.strokeStyle });
   }
-  public setLineDash(d: number[]): void { this.ops.push({ type: 'setLineDash', args: [...d] }); }
-  public rect(x: number, y: number, w: number, h: number): void { this.ops.push({ type: 'rect', args: [x, y, w, h] }); }
-  public roundRect(x: number, y: number, w: number, h: number, r: number): void { this.ops.push({ type: 'roundRect', args: [x, y, w, h, r] }); }
-  public clip(): void { this.ops.push({ type: 'clip', args: [] }); }
+  public setLineDash(d: number[]): void {
+    this.ops.push({ type: 'setLineDash', args: [...d] });
+  }
+  public rect(x: number, y: number, w: number, h: number): void {
+    this.ops.push({ type: 'rect', args: [x, y, w, h] });
+  }
+  public roundRect(x: number, y: number, w: number, h: number, r: number): void {
+    this.ops.push({ type: 'roundRect', args: [x, y, w, h, r] });
+  }
+  public clip(): void {
+    this.ops.push({ type: 'clip', args: [] });
+  }
   /**
    * The returned handle names its own stops through `toString`, because that is
    * how a gradient reaches an assertion: it is set as `fillStyle`, so the op
@@ -81,13 +109,27 @@ export class RecordingContext {
   public fillText(t: string, x: number, y: number): void {
     this.ops.push({ type: 'fillText', args: [x, y], fillStyle: this.fillStyle, text: t, font: this.font });
   }
-  public measureText(t: string): { width: number } { return { width: t.length * 6 }; }
-  public setTransform(): void { this.ops.push({ type: 'setTransform', args: [] }); }
-  public translate(x: number, y: number): void { this.ops.push({ type: 'translate', args: [x, y] }); }
-  public rotate(a: number): void { this.ops.push({ type: 'rotate', args: [a] }); }
-  public clearRect(x: number, y: number, w: number, h: number): void { this.ops.push({ type: 'clearRect', args: [x, y, w, h] }); }
-  public scale(): void { this.ops.push({ type: 'scale', args: [] }); }
-  public drawImage(_img: unknown, x: number, y: number): void { this.ops.push({ type: 'drawImage', args: [x, y] }); }
+  public measureText(t: string): { width: number } {
+    return { width: t.length * 6 };
+  }
+  public setTransform(): void {
+    this.ops.push({ type: 'setTransform', args: [] });
+  }
+  public translate(x: number, y: number): void {
+    this.ops.push({ type: 'translate', args: [x, y] });
+  }
+  public rotate(a: number): void {
+    this.ops.push({ type: 'rotate', args: [a] });
+  }
+  public clearRect(x: number, y: number, w: number, h: number): void {
+    this.ops.push({ type: 'clearRect', args: [x, y, w, h] });
+  }
+  public scale(): void {
+    this.ops.push({ type: 'scale', args: [] });
+  }
+  public drawImage(_img: unknown, x: number, y: number): void {
+    this.ops.push({ type: 'drawImage', args: [x, y] });
+  }
 
   public count(type: string): number {
     return this.ops.filter((o) => o.type === type).length;
@@ -110,7 +152,7 @@ export function makeCtx(): { ctx: CanvasRenderingContext2D; rec: RecordingContex
 export class FontMeasuringContext extends RecordingContext {
   public override measureText(t: string): { width: number } {
     // The size is the token that ends in px; read without a pattern, so no input can make it slow.
-    const size = Number.parseFloat(this.font.split(' ').find(token => token.endsWith('px')) ?? '10');
+    const size = Number.parseFloat(this.font.split(' ').find((token) => token.endsWith('px')) ?? '10');
     return { width: t.length * size * 0.6 };
   }
 }

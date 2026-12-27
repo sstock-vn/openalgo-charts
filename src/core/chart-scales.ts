@@ -125,14 +125,17 @@ export class ChartScales {
     // price overlays use explicit plot assignments or stable axis placement.
     for (const instance of this._host._indicators) {
       const resources = instance.renderResources();
-      const series = resources.series.filter(item => this._host._seriesOwners.get(item.api)?.pane === pane);
-      const primitives = resources.primitives.filter(item => pane.hasPrimitive(item.primitive) && pane.primitiveScaleId(item.primitive) !== null);
-      const movingSeries = series.filter(item => this._host._seriesRecords.get(item.api)?.scaleId === from);
-      const movingPrimitives = primitives.filter(item => pane.primitiveScaleId(item.primitive) === from);
+      const series = resources.series.filter((item) => this._host._seriesOwners.get(item.api)?.pane === pane);
+      const primitives = resources.primitives.filter((item) => pane.hasPrimitive(item.primitive) && pane.primitiveScaleId(item.primitive) !== null);
+      const movingSeries = series.filter((item) => this._host._seriesRecords.get(item.api)?.scaleId === from);
+      const movingPrimitives = primitives.filter((item) => pane.primitiveScaleId(item.primitive) === from);
       if (!movingSeries.length && !movingPrimitives.length) continue;
-      if (movingSeries.some(item => item.overlay) || movingPrimitives.some(item => item.overlay)) return false;
-      if (series.some(item => !item.overlay && this._host._seriesRecords.get(item.api)?.scaleId !== from)
-        || primitives.some(item => !item.overlay && pane.primitiveScaleId(item.primitive) !== from)) return false;
+      if (movingSeries.some((item) => item.overlay) || movingPrimitives.some((item) => item.overlay)) return false;
+      if (
+        series.some((item) => !item.overlay && this._host._seriesRecords.get(item.api)?.scaleId !== from) ||
+        primitives.some((item) => !item.overlay && pane.primitiveScaleId(item.primitive) !== from)
+      )
+        return false;
     }
     return true;
   }

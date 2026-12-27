@@ -25,9 +25,15 @@ function rc(hoverId?: string): PrimitiveRenderContext {
   const timeScale = new TimeScale();
   timeScale.setWidth(800);
   return {
-    timeScale, priceScale, dataLayer: new DataLayer(),
-    plotWidth: 800, plotHeight: 300, priceAxisWidth: 56, dpr: 1,
-    theme: darkTheme, hoverId,
+    timeScale,
+    priceScale,
+    dataLayer: new DataLayer(),
+    plotWidth: 800,
+    plotHeight: 300,
+    priceAxisWidth: 56,
+    dpr: 1,
+    theme: darkTheme,
+    hoverId,
   };
 }
 
@@ -42,7 +48,10 @@ function paint(opts: PaneLegendOptions, values: readonly LegendValue[] = [], hov
   const { ctx, rec } = makeCtx();
   const texts: string[] = [];
   const base = rec.fillText.bind(rec);
-  rec.fillText = (t: string, x: number, y: number): void => { texts.push(t); base(t, x, y); };
+  rec.fillText = (t: string, x: number, y: number): void => {
+    texts.push(t);
+    base(t, x, y);
+  };
   const legend = new PaneLegend(opts);
   legend.setValues(values);
   legend.draw(ctx, rc(hoverId));
@@ -90,14 +99,30 @@ const VALUES: readonly LegendValue[] = [
 ];
 
 const BASE_TEXTS = [
-  'AAPL', 'Market open',
-  'O', '101.00', 'H', '102.00', 'L', '100.00', 'C', '101.50',
-  '+0.50 (+0.49%)', 'Vol', '1.2M', '101.42',
+  'AAPL',
+  'Market open',
+  'O',
+  '101.00',
+  'H',
+  '102.00',
+  'L',
+  '100.00',
+  'C',
+  '101.50',
+  '+0.50 (+0.49%)',
+  'Vol',
+  '1.2M',
+  '101.42',
   '+2.10 (+2.11%)',
 ];
 
-const symbol = (statusLine?: PaneLegendOptions['statusLine']): PaneLegendOptions =>
-  ({ id: 'sym', title: 'AAPL', status: STATUS, actions: ['hide', 'settings', 'close'], statusLine });
+const symbol = (statusLine?: PaneLegendOptions['statusLine']): PaneLegendOptions => ({
+  id: 'sym',
+  title: 'AAPL',
+  status: STATUS,
+  actions: ['hide', 'settings', 'close'],
+  statusLine,
+});
 
 describe('defaults reproduce the row as it drew before the switches existed', () => {
   it('keeps OI off by default and renders an explicitly enabled zero reading', () => {
@@ -110,16 +135,24 @@ describe('defaults reproduce the row as it drew before the switches existed', ()
   });
 
   it('lays out swatch, title, params and a labelled reading unchanged', () => {
-    const { rec, texts } = paint(
-      { id: 'ind', title: 'EMA', params: '20 close', color: '#f5a623' },
-      [{ label: 'C', text: '101.50' }],
-    );
+    const { rec, texts } = paint({ id: 'ind', title: 'EMA', params: '20 close', color: '#f5a623' }, [{ label: 'C', text: '101.50' }]);
     expect(rec.ops.map((o) => o.type)).toEqual([
-      'save', 'beginPath', 'rect', 'clip', 'beginPath', 'arc', 'fill', 'fillText', 'fillText', 'fillText', 'fillText', 'restore',
+      'save',
+      'beginPath',
+      'rect',
+      'clip',
+      'beginPath',
+      'arc',
+      'fill',
+      'fillText',
+      'fillText',
+      'fillText',
+      'fillText',
+      'restore',
     ]);
     expect(texts).toEqual(['EMA', '20 close', 'C', '101.50']);
     // left 8, swatch centre 8+3, advance 11; then width + 6 (3 before a value).
-    expect(rec.ops.find(op => op.type === 'arc')?.args).toEqual([11, 15, 3]);
+    expect(rec.ops.find((op) => op.type === 'arc')?.args).toEqual([11, 15, 3]);
     expect(textXs(rec)).toEqual([19, 43, 97, 106]);
     expect(rec.ops.every((o) => o.type !== 'fillText' || o.args[1] === 15)).toBe(true);
   });
@@ -181,7 +214,11 @@ describe('each switch removes exactly its own field', () => {
     // The title sits before the market state, so it does not move; everything
     // after it shifts left by exactly the missing text plus its gap.
     expect(textXs(off.rec)[0]).toBe(textXs(on.rec)[0]);
-    expect(textXs(off.rec).slice(1)).toEqual(textXs(on.rec).slice(2).map((x) => x - shift));
+    expect(textXs(off.rec).slice(1)).toEqual(
+      textXs(on.rec)
+        .slice(2)
+        .map((x) => x - shift),
+    );
   });
 
   it('places the logo before the title and moves the row over by its width', () => {
@@ -229,8 +266,8 @@ describe('background plate', () => {
     const box = rec.ops[plate(rec)].args;
     const xs = textXs(rec);
     const end = xs[xs.length - 1] + W(BASE_TEXTS[BASE_TEXTS.length - 1]);
-    expect(box[0]).toBe(4);              // 8 left inset less 4 px padding
-    expect(box[1]).toBe(6);              // top of an 18 px row at top 6
+    expect(box[0]).toBe(4); // 8 left inset less 4 px padding
+    expect(box[1]).toBe(6); // top of an 18 px row at top 6
     expect(box[0] + box[2]).toBe(end + 4); // 4 px past the last glyph, no trailing gap
     expect(box[3]).toBe(18);
   });
@@ -257,10 +294,8 @@ describe('background plate', () => {
 });
 
 describe('hit-test ids survive every switch', () => {
-  const buttonIds = (legend: PaneLegend): string[] =>
-    (legend as unknown as { _buttons: { id: string; x: number }[] })._buttons.map((b) => b.id);
-  const buttons = (legend: PaneLegend): { id: string; x: number }[] =>
-    (legend as unknown as { _buttons: { id: string; x: number }[] })._buttons;
+  const buttonIds = (legend: PaneLegend): string[] => (legend as unknown as { _buttons: { id: string; x: number }[] })._buttons.map((b) => b.id);
+  const buttons = (legend: PaneLegend): { id: string; x: number }[] => (legend as unknown as { _buttons: { id: string; x: number }[] })._buttons;
 
   const variants: readonly [string, PaneLegendOptions['statusLine']][] = [
     ['defaults', undefined],
@@ -274,10 +309,19 @@ describe('hit-test ids survive every switch', () => {
     ['lastValueLabel', { lastValueLabel: false }],
     ['lastDayChange', { lastDayChange: false }],
     ['background', { background: true }],
-    ['everything off', {
-      logo: false, title: false, marketStatus: false, chartValues: false,
-      barChange: false, volume: false, lastValueLabel: false, lastDayChange: false,
-    }],
+    [
+      'everything off',
+      {
+        logo: false,
+        title: false,
+        marketStatus: false,
+        chartValues: false,
+        barChange: false,
+        volume: false,
+        lastValueLabel: false,
+        lastDayChange: false,
+      },
+    ],
   ];
 
   for (const [name, statusLine] of variants) {
@@ -307,7 +351,10 @@ describe('option plumbing', () => {
     const { ctx, rec } = makeCtx();
     const texts: string[] = [];
     const base = rec.fillText.bind(rec);
-    rec.fillText = (t: string, x: number, y: number): void => { texts.push(t); base(t, x, y); };
+    rec.fillText = (t: string, x: number, y: number): void => {
+      texts.push(t);
+      base(t, x, y);
+    };
     legend.setValues(VALUES);
     legend.draw(ctx, rc());
     expect(texts).toEqual(without(BASE_TEXTS, 'AAPL', 'Vol', '1.2M'));
@@ -316,14 +363,18 @@ describe('option plumbing', () => {
   it('reads a status callback on every frame', () => {
     let open = true;
     const legend = new PaneLegend({
-      id: 'sym', title: 'AAPL',
+      id: 'sym',
+      title: 'AAPL',
       status: (): LegendStatusData => ({ marketStatus: { text: open ? 'Market open' : 'Market closed' } }),
     });
     const first = makeCtx();
     const seen: string[] = [];
     for (const { ctx, rec } of [first, makeCtx()]) {
       const base = rec.fillText.bind(rec);
-      rec.fillText = (t: string, x: number, y: number): void => { seen.push(t); base(t, x, y); };
+      rec.fillText = (t: string, x: number, y: number): void => {
+        seen.push(t);
+        base(t, x, y);
+      };
       legend.draw(ctx, rc());
       open = false;
     }
@@ -333,7 +384,11 @@ describe('option plumbing', () => {
   it('repaints when a reading changes only its field tag', () => {
     const legend = new PaneLegend({ id: 'sym', title: 'AAPL' });
     let updates = 0;
-    legend.attached({ requestUpdate: (): void => { updates += 1; } });
+    legend.attached({
+      requestUpdate: (): void => {
+        updates += 1;
+      },
+    });
     legend.setValues([{ text: '1.2M' }]);
     legend.setValues([{ text: '1.2M' }]);
     expect(updates).toBe(1);

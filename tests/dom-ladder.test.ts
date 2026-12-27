@@ -42,8 +42,7 @@ describe('buildRows aggregation', () => {
     const ungrouped = buildRows(depth(20), 0.05, 1);
     expect(grouped.length).toBeLessThan(ungrouped.length);
     // total qty is preserved across aggregation
-    const sum = (rows: { bidQty: number; askQty: number }[]) =>
-      rows.reduce((a, r) => a + r.bidQty + r.askQty, 0);
+    const sum = (rows: { bidQty: number; askQty: number }[]) => rows.reduce((a, r) => a + r.bidQty + r.askQty, 0);
     expect(sum(grouped)).toBe(sum(ungrouped));
   });
 });
@@ -126,8 +125,12 @@ function constantRows(book: MarketDepth, tickSize: number, groupBy = 1): LadderR
   const add = (price: number, qty: number, side: 'bid' | 'ask'): void => {
     const key = bucket(price);
     let row = map.get(key);
-    if (row === undefined) { row = { price: key, bidQty: 0, askQty: 0 }; map.set(key, row); }
-    if (side === 'bid') row.bidQty += qty; else row.askQty += qty;
+    if (row === undefined) {
+      row = { price: key, bidQty: 0, askQty: 0 };
+      map.set(key, row);
+    }
+    if (side === 'bid') row.bidQty += qty;
+    else row.askQty += qty;
   };
   for (const b of book.bids) add(b.price, b.qty, 'bid');
   for (const a of book.asks) add(a.price, a.qty, 'ask');
@@ -136,16 +139,18 @@ function constantRows(book: MarketDepth, tickSize: number, groupBy = 1): LadderR
 
 describe('buildRows with a tick schedule', () => {
   it('keeps each level on the price its own band allows across the boundary', () => {
-    expect(buildRows(straddle(), BANDED).map(row => row.price))
-      .toEqual([100.2, 100.15, 100.1, 100.05, 100, 99.99, 99.98, 99.97, 99.96, 99.95]);
+    expect(buildRows(straddle(), BANDED).map((row) => row.price)).toEqual([100.2, 100.15, 100.1, 100.05, 100, 99.99, 99.98, 99.97, 99.96, 99.95]);
     // One constant step cannot serve both bands: the upper tick folds the cent
     // levels below 100 into rows the book does not have.
-    expect(buildRows(straddle(), 0.05).map(row => row.price)).toEqual([100.2, 100.15, 100.1, 100.05, 100, 99.95]);
+    expect(buildRows(straddle(), 0.05).map((row) => row.price)).toEqual([100.2, 100.15, 100.1, 100.05, 100, 99.95]);
   });
 
   it('moves an off-grid level to the nearest price its band allows', () => {
     const odd: MarketDepth = { ltp: 100, bids: [level(99.994, 3)], asks: [level(100.03, 4), level(100.05, 5)] };
-    expect(buildRows(odd, BANDED)).toEqual([{ price: 100.05, bidQty: 0, askQty: 9 }, { price: 99.99, bidQty: 3, askQty: 0 }]);
+    expect(buildRows(odd, BANDED)).toEqual([
+      { price: 100.05, bidQty: 0, askQty: 9 },
+      { price: 99.99, bidQty: 3, askQty: 0 },
+    ]);
   });
 
   it('groups ticks of the band each level is in, preserving every quantity', () => {
@@ -154,9 +159,9 @@ describe('buildRows with a tick schedule', () => {
     expect(total(rows)).toBe(total(buildRows(book, BANDED)));
     // Five cents below 100, five nickels from 100.
     for (const row of rows) expect(onGrid(row.price, row.price < 100 ? 0.05 : 0.25)).toBe(true);
-    expect(rows.filter(row => row.price < 100).length).toBe(10);
+    expect(rows.filter((row) => row.price < 100).length).toBe(10);
     // 101.05 through 101.25: an ask rounds up to its group, never below its price.
-    expect(rows.find(row => row.price === 101.25)).toEqual({ price: 101.25, bidQty: 0, askQty: 121 + 122 + 123 + 124 + 125 });
+    expect(rows.find((row) => row.price === 101.25)).toEqual({ price: 101.25, bidQty: 0, askQty: 121 + 122 + 123 + 124 + 125 });
   });
 
   it('never lets a group in one band label a row with a price the next band forbids', () => {
@@ -175,7 +180,7 @@ describe('buildRows with a tick schedule', () => {
     expect(buildRows(book, BANDED, 2.5)).toEqual(buildRows(book, BANDED, 2));
     for (const groupBy of [0, 0.5, 1.9]) expect(buildRows(book, BANDED, groupBy)).toEqual(buildRows(book, BANDED, 1));
     for (const row of buildRows(book, BANDED, 2.5)) expect(onGrid(row.price, row.price < 100 ? 0.02 : 0.1)).toBe(true);
-    expect(buildRows(book, 0.05, 2.5).some(row => !onGrid(row.price, 0.05))).toBe(true);
+    expect(buildRows(book, 0.05, 2.5).some((row) => !onGrid(row.price, 0.05))).toBe(true);
   });
 
   it('keeps the ungrouped constant tick path exactly as it was', () => {

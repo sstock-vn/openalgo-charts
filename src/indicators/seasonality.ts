@@ -54,9 +54,7 @@ const NEUTRAL = '#787b86';
 const LIGHT_ALPHA = 0.1;
 const HEAVY_ALPHA = 0.5;
 
-const MONTH_NAMES: readonly string[] = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+const MONTH_NAMES: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
  * `#rrggbb` plus an alpha byte. A heatmap that varied hue as well as strength
@@ -173,10 +171,7 @@ interface SeasonalityMatrix {
   skipped: Set<number>;
 }
 
-function buildMatrix(
-  bars: readonly Bar[],
-  settings: Readonly<Record<string, unknown>>,
-): SeasonalityMatrix {
+function buildMatrix(bars: readonly Bar[], settings: Readonly<Record<string, unknown>>): SeasonalityMatrix {
   const spans = monthSpans(bars, zoneOf(settings));
   const startYear = Math.round(num(settings, 'startYear', 2015));
   const skipped = ignoredKeys(str(settings, 'ignoredMonths', ''));
@@ -275,11 +270,20 @@ export const SEASONALITY: IndicatorDescriptor = {
     { key: 'posColor', type: 'color', label: 'Positive Color', default: POS_DEFAULT, group: 'Color settings' },
     { key: 'negColor', type: 'color', label: 'Negative Color', default: NEG_DEFAULT, group: 'Color settings' },
     {
-      key: 'cutoffPercent', type: 'number', label: 'Color intensity cutoff (%)', default: 10,
-      min: 0, max: 100, step: 1, group: 'Color settings',
+      key: 'cutoffPercent',
+      type: 'number',
+      label: 'Color intensity cutoff (%)',
+      default: 10,
+      min: 0,
+      max: 100,
+      step: 1,
+      group: 'Color settings',
     },
     {
-      key: 'tablePosition', type: 'select', label: 'Table Position', default: 'Center',
+      key: 'tablePosition',
+      type: 'select',
+      label: 'Table Position',
+      default: 'Center',
       options: [
         { label: 'Left', value: 'Left' },
         { label: 'Center', value: 'Center' },
@@ -288,18 +292,33 @@ export const SEASONALITY: IndicatorDescriptor = {
       group: 'Heatmap settings',
     },
     {
-      key: 'tableWidth', type: 'number', label: 'Table Width (%)', default: 100,
-      min: 0, max: 100, step: 1, group: 'Heatmap settings',
+      key: 'tableWidth',
+      type: 'number',
+      label: 'Table Width (%)',
+      default: 100,
+      min: 0,
+      max: 100,
+      step: 1,
+      group: 'Heatmap settings',
     },
     {
-      key: 'tableHeight', type: 'number', label: 'Table Height (%)', default: 95,
-      min: 0, max: 100, step: 1, group: 'Heatmap settings',
+      key: 'tableHeight',
+      type: 'number',
+      label: 'Table Height (%)',
+      default: 95,
+      min: 0,
+      max: 100,
+      step: 1,
+      group: 'Heatmap settings',
     },
     { key: 'showAvg', type: 'boolean', label: 'Show Averages', default: true, group: 'Heatmap settings' },
     { key: 'showStDev', type: 'boolean', label: 'Show Standard Deviation', default: true, group: 'Heatmap settings' },
     { key: 'showPos', type: 'boolean', label: 'Show Percent Positive', default: true, group: 'Heatmap settings' },
     {
-      key: 'ignoredMonths', type: 'text', label: 'Ignored months', default: 'YYYY-MM, YYYY-MM',
+      key: 'ignoredMonths',
+      type: 'text',
+      label: 'Ignored months',
+      default: 'YYYY-MM, YYYY-MM',
       group: 'Additional settings',
     },
   ],
@@ -332,7 +351,7 @@ export const SEASONALITY: IndicatorDescriptor = {
           continue;
         }
         const v = row[m] ?? null;
-        cells.push(v === null ? { text: '' } : { text: pct(v), bgColor: rampColor(v, cutoff, pos, neg) } as TableCell);
+        cells.push(v === null ? { text: '' } : ({ text: pct(v), bgColor: rampColor(v, cutoff, pos, neg) } as TableCell));
       }
       rows.push(cells);
       rowWeights.push(1);
@@ -352,7 +371,7 @@ export const SEASONALITY: IndicatorDescriptor = {
         const cells: TableCell[] = [labelCell('Avgs:')];
         for (let m = 0; m < 12; m++) {
           const v = mean(column(matrix, m));
-          cells.push(v === null ? { text: '' } : { text: pct(v), bgColor: rampColor(v, cutoff, pos, neg) } as TableCell);
+          cells.push(v === null ? { text: '' } : ({ text: pct(v), bgColor: rampColor(v, cutoff, pos, neg) } as TableCell));
         }
         rows.push(cells);
         rowWeights.push(1);
@@ -375,9 +394,7 @@ export const SEASONALITY: IndicatorDescriptor = {
         const cells: TableCell[] = [labelCell('Pos%:')];
         for (let m = 0; m < 12; m++) {
           const v = percentPositive(column(matrix, m));
-          cells.push(v === null
-            ? { text: '' }
-            : { text: `${Math.round(v)}%`, bgColor: rampColor(v - 50, 50, pos, neg) } as TableCell);
+          cells.push(v === null ? { text: '' } : ({ text: `${Math.round(v)}%`, bgColor: rampColor(v - 50, 50, pos, neg) } as TableCell));
         }
         rows.push(cells);
         rowWeights.push(1);

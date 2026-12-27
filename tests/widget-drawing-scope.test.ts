@@ -9,43 +9,65 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { registerIndicator, type Bar } from '../src/index';
 import type { DrawingInput } from '../src/draw/index';
 import {
-  createChartGrid, createWidget, DRAWINGS_KEY_PREFIX, STATE_KEY, STORAGE_PREFIX,
-  type ChartGrid, type ChartGridOptions, type StorageLike, type Widget, type WidgetOptions,
+  createChartGrid,
+  createWidget,
+  DRAWINGS_KEY_PREFIX,
+  STATE_KEY,
+  STORAGE_PREFIX,
+  type ChartGrid,
+  type ChartGridOptions,
+  type StorageLike,
+  type Widget,
+  type WidgetOptions,
 } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
 beforeAll(() => {
   registerIndicator({
-    id: 'scope-osc', name: 'Scope oscillator', placement: 'pane',
+    id: 'scope-osc',
+    name: 'Scope oscillator',
+    placement: 'pane',
     inputs: [{ key: 'length', type: 'number', label: 'Length', default: 5 }],
     plots: [{ key: 'v', title: 'Value', type: 'line' }],
-    calc: b => ({ v: b.map(x => x.close - x.open) }),
+    calc: (b) => ({ v: b.map((x) => x.close - x.open) }),
   });
 });
 
 const T0 = 1_700_000_000;
-const bars = (n = 40): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5;
-  return { time: T0 + i * 60, open: c - 1, high: c + 2, low: c - 2, close: c };
-});
+const bars = (n = 40): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5;
+    return { time: T0 + i * 60, open: c - 1, high: c + 2, low: c - 2, close: c };
+  });
 const line = (price: number, extra: Partial<DrawingInput> = {}): DrawingInput => ({
-  tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: T0 + 10 * 60, price }], ...extra,
+  tool: 'horizontal-line',
+  paneIndex: 0,
+  style: {},
+  points: [{ time: T0 + 10 * 60, price }],
+  ...extra,
 });
 /** The turn an action ran in is over: observed chart changes are recorded then. */
-const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 /** What `alert:removed` carries. */
-interface AlertRemovedPayload { alert: { id: string }; reason: string }
+interface AlertRemovedPayload {
+  alert: { id: string };
+  reason: string;
+}
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
   public failWrites: RegExp | null = null;
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
   public setItem(k: string, v: string): void {
     if (this.failWrites?.test(k)) throw new Error('quota');
     this.map.set(k, v);
   }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 const widgets: Widget[] = [];
@@ -59,9 +81,19 @@ afterEach(() => {
 function make(opts: WidgetOptions = {}): Widget {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 800, 600) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, panels: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'AAA', exchange: 'NSE', ...opts,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    panels: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'AAA',
+    exchange: 'NSE',
+    ...opts,
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars());
@@ -75,7 +107,7 @@ function show(w: Widget, symbol: string): void {
   w.series.setData(bars());
 }
 
-const prices = (w: Widget): number[] => w.draw.drawings().map(d => d.points[0].price);
+const prices = (w: Widget): number[] => w.draw.drawings().map((d) => d.points[0].price);
 
 describe('the widget keeps drawings per instrument', () => {
   it('swaps drawings with the symbol, and a chart scope keeps one set for a host that wants it', () => {
@@ -121,12 +153,21 @@ describe('the widget keeps drawings per instrument', () => {
 
   it('gives the drawings of a saved layout that names no symbol to the symbol charted', () => {
     const store = new MemoryStorage();
-    store.setItem(`${STORAGE_PREFIX}blank:${STATE_KEY}`, JSON.stringify({
-      version: 1, symbol: '', exchange: '', interval: '1d', chartType: 'candlestick', theme: 'dark', rail: null,
-      chart: { version: 1, drawings: { version: 2, drawings: [{ ...line(101), id: 'kept', zIndex: 0 }] } },
-    }));
+    store.setItem(
+      `${STORAGE_PREFIX}blank:${STATE_KEY}`,
+      JSON.stringify({
+        version: 1,
+        symbol: '',
+        exchange: '',
+        interval: '1d',
+        chartType: 'candlestick',
+        theme: 'dark',
+        rail: null,
+        chart: { version: 1, drawings: { version: 2, drawings: [{ ...line(101), id: 'kept', zIndex: 0 }] } },
+      }),
+    );
     const w = make({ persist: 'blank', storage: store });
-    expect(w.draw.drawings().map(d => d.id)).toEqual(['kept']);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual(['kept']);
     expect(JSON.parse(store.map.get(`${STORAGE_PREFIX}blank:${DRAWINGS_KEY_PREFIX}NSE:AAA`)!).drawings).toHaveLength(1);
   });
 
@@ -144,18 +185,23 @@ describe('the widget keeps drawings per instrument', () => {
     const older = { ...onA, points: [{ ...onA.points[0], price: 95 }] };
     const layout = { ...state, symbol: 'AAA', chart: { ...state.chart, drawings: { version: 2, drawings: [older] } } };
     const removed: AlertRemovedPayload[] = [];
-    w.chart.on('alert:removed', event => removed.push(event as AlertRemovedPayload));
+    w.chart.on('alert:removed', (event) => removed.push(event as AlertRemovedPayload));
     expect(w.restoreState(layout).applied).toBe(true);
     expect(w.symbol()).toBe('AAA');
     w.series.setData(bars());
-    expect(w.draw.drawings().map(d => d.id)).toEqual([onA.id]);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([onA.id]);
     expect(prices(w)).toEqual([101]);
     // B's alert was judged against B's drawings, which were on screen, and A's against A's.
     expect(removed).toEqual([]);
-    expect(w.alerts.list().map(a => a.id).sort()).toEqual([alertA.id, alertB.id].sort());
+    expect(
+      w.alerts
+        .list()
+        .map((a) => a.id)
+        .sort(),
+    ).toEqual([alertA.id, alertB.id].sort());
     expect(w.alerts.availability(alertA.id).available).toBe(true);
     show(w, 'BBB');
-    expect(w.draw.drawings().map(d => d.id)).toEqual([onB.id]);
+    expect(w.draw.drawings().map((d) => d.id)).toEqual([onB.id]);
     expect(w.alerts.availability(alertB.id).available).toBe(true);
   });
 
@@ -179,11 +225,11 @@ describe('alerts anchored to a drawing across a symbol change', () => {
     const onA = w.draw.add(line(101, { id: 'level' }));
     const alert = w.alerts.add({ source: { kind: 'drawing', drawingId: onA.id } });
     const removed: AlertRemovedPayload[] = [];
-    w.chart.on('alert:removed', event => removed.push(event as AlertRemovedPayload));
+    w.chart.on('alert:removed', (event) => removed.push(event as AlertRemovedPayload));
     const fired: unknown[] = [];
-    w.chart.on('alert:triggered', event => fired.push(event));
+    w.chart.on('alert:triggered', (event) => fired.push(event));
     show(w, 'BBB');
-    expect(w.alerts.list().map(a => a.id)).toEqual([alert.id]);
+    expect(w.alerts.list().map((a) => a.id)).toEqual([alert.id]);
     expect(w.alerts.availability(alert.id)).toMatchObject({ available: false, reason: 'Instrument context differs' });
     // B has a drawing under the same id: it is not A's, and the alert is not its.
     w.draw.add(line(90, { id: 'level' }));
@@ -196,7 +242,7 @@ describe('alerts anchored to a drawing across a symbol change', () => {
     expect(w.alerts.availability(alert.id).available).toBe(true);
     // Deleted on its own instrument, it goes as it always did.
     w.draw.remove(onA.id);
-    expect(removed.map(r => r.reason)).toEqual(['drawing-removed']);
+    expect(removed.map((r) => r.reason)).toEqual(['drawing-removed']);
   });
 });
 
@@ -244,12 +290,27 @@ describe('the chart grid keeps drawings per chart and per instrument', () => {
   function makeGrid(options: ChartGridOptions = {}): ChartGrid {
     const doc = fakeWidgetDocument();
     const grid = createChartGrid(fakeContainer(doc, 1200, 800) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-      symbol: 'AAA', exchange: 'NSE', interval: '1m', rail: false, preset: '1x2', ...options,
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      symbol: 'AAA',
+      exchange: 'NSE',
+      interval: '1m',
+      rail: false,
+      preset: '1x2',
+      ...options,
     });
     grids.push(grid);
-    for (const cell of grid.cells()) { cell.widget.chart.applySize(600, 400); cell.widget.series.setData(bars()); }
+    for (const cell of grid.cells()) {
+      cell.widget.chart.applySize(600, 400);
+      cell.widget.series.setData(bars());
+    }
     return grid;
   }
   const cell = (grid: ChartGrid, i: number): Widget => grid.cells()[i].widget;

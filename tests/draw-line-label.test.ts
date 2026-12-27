@@ -14,8 +14,16 @@ import type { Drawing } from '../src/draw/types';
 import type { PrimitiveRenderContext } from '../src/primitives/primitive';
 
 const line = (text: Drawing['text'], style: Drawing['style'] = {}): Drawing => ({
-  id: 'l', tool: 'trend-line', paneIndex: 0, zIndex: 0, style,
-  points: [{ time: 100, price: 100 }, { time: 300, price: 300 }], ...(text ? { text } : {}),
+  id: 'l',
+  tool: 'trend-line',
+  paneIndex: 0,
+  zIndex: 0,
+  style,
+  points: [
+    { time: 100, price: 100 },
+    { time: 300, price: 300 },
+  ],
+  ...(text ? { text } : {}),
 });
 
 /** Frames are measured without a canvas here: no probe, so width is the length estimate. */
@@ -62,7 +70,11 @@ describe('line label frame', () => {
 
 describe('line label paint', () => {
   const rc = {
-    plotWidth: 800, plotHeight: 500, priceAxisWidth: 64, dpr: 1, theme: darkTheme,
+    plotWidth: 800,
+    plotHeight: 500,
+    priceAxisWidth: 64,
+    dpr: 1,
+    theme: darkTheme,
     timeScale: { indexToX: (i: number) => i },
     priceScale: { priceToY: (p: number) => p, format: (p: number) => p.toFixed(2) },
     dataLayer: { timeToIndexFloat: (t: number) => t },
@@ -79,8 +91,8 @@ describe('line label paint', () => {
 
   it('paints the text turned along the line', () => {
     const rec = paint(line({ value: 'Breakout' }));
-    const text = rec.ops.filter(o => o.type === 'fillText');
-    expect(text.map(o => o.text)).toEqual(['Breakout']);
+    const text = rec.ops.filter((o) => o.type === 'fillText');
+    expect(text.map((o) => o.text)).toEqual(['Breakout']);
     expect(rec.count('rotate')).toBe(1);
   });
 
@@ -92,7 +104,10 @@ describe('line label paint', () => {
   });
 
   it('hit test unchanged: the label is not part of the line', () => {
-    const pts = [{ x: 0, y: 50 }, { x: 100, y: 50 }] as [{ x: number; y: number }, { x: number; y: number }];
+    const pts = [
+      { x: 0, y: 50 },
+      { x: 100, y: 50 },
+    ] as [{ x: number; y: number }, { x: number; y: number }];
     const h = { pts, drawing: line({ value: 'Label' }), rc } as never;
     const bare = { pts, drawing: line(undefined), rc } as never;
     expect(TREND_LINE.distance(50, 30, h)).toBe(TREND_LINE.distance(50, 30, bare));
@@ -100,12 +115,18 @@ describe('line label paint', () => {
 
   it('the line family and the arrow offer the label fields and report a frame', () => {
     for (const tool of [TREND_LINE, RAY, ARROW]) {
-      expect(tool.settings?.fields.some(f => f.path === 'text.value')).toBe(true);
-      expect(tool.settings?.fields.some(f => f.path === 'text.valign')).toBe(true);
+      expect(tool.settings?.fields.some((f) => f.path === 'text.value')).toBe(true);
+      expect(tool.settings?.fields.some((f) => f.path === 'text.valign')).toBe(true);
       expect(tool.labelFrame).toBeTypeOf('function');
     }
     expect(RECTANGLE.labelFrame).toBeTypeOf('function');
-    const f = RECTANGLE.labelFrame!([{ x: 0, y: 0 }, { x: 200, y: 100 }], { ...line({ value: 'Box' }), tool: 'rectangle' });
+    const f = RECTANGLE.labelFrame!(
+      [
+        { x: 0, y: 0 },
+        { x: 200, y: 100 },
+      ],
+      { ...line({ value: 'Box' }), tool: 'rectangle' },
+    );
     expect(f.angle).toBe(0);
     expect(f.x - f.width / 2).toBeCloseTo(6);
   });

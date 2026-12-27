@@ -76,12 +76,15 @@ describe('IndicatorFill gradient', () => {
     // y(70) = (100-70)*2 = 60, y(30) = (100-30)*2 = 140
     expect(calls.gradients).toHaveLength(1);
     expect([calls.gradients[0].y0, calls.gradients[0].y1]).toEqual([60, 140]);
-    expect(calls.gradients[0].stops).toEqual([[0, '#aaa'], [1, '#bbb']]);
+    expect(calls.gradients[0].stops).toEqual([
+      [0, '#aaa'],
+      [1, '#bbb'],
+    ]);
     expect(calls.fills).toHaveLength(1);
     expect(calls.fills[0]).not.toBe('#0f0');
   });
 
-  it('spans the band\'s own extent when no values are given', () => {
+  it("spans the band's own extent when no values are given", () => {
     const f = new IndicatorFill({
       colorUp: '#0f0',
       colorDown: '#f00',
@@ -97,7 +100,8 @@ describe('IndicatorFill gradient', () => {
 
   it('one value given, the other from the band', () => {
     const f = new IndicatorFill({
-      colorUp: '#0f0', colorDown: '#f00',
+      colorUp: '#0f0',
+      colorDown: '#f00',
       gradient: { topValue: 100, topColor: '#aaa', bottomColor: '#bbb' },
     });
     f.setPoints(flat);
@@ -110,10 +114,14 @@ describe('IndicatorFill gradient', () => {
 
   it('a degenerate band still paints', () => {
     const f = new IndicatorFill({
-      colorUp: '#0f0', colorDown: '#f00',
+      colorUp: '#0f0',
+      colorDown: '#f00',
       gradient: { topColor: '#aaa', bottomColor: '#bbb' },
     });
-    f.setPoints([{ index: 0, a: 50, b: 50 }, { index: 1, a: 50, b: 50 }]);
+    f.setPoints([
+      { index: 0, a: 50, b: 50 },
+      { index: 1, a: 50, b: 50 },
+    ]);
     const { ctx, rec } = makeCtx();
     f.draw(ctx, rc);
     const calls = read(rec);
@@ -123,7 +131,8 @@ describe('IndicatorFill gradient', () => {
 
   it('gradient replaces both up and down colours across a crossing', () => {
     const f = new IndicatorFill({
-      colorUp: '#0f0', colorDown: '#f00',
+      colorUp: '#0f0',
+      colorDown: '#f00',
       gradient: { topValue: 60, bottomValue: 40, topColor: '#aaa', bottomColor: '#bbb' },
     });
     f.setPoints([
@@ -144,7 +153,8 @@ describe('IndicatorFill gradient', () => {
 
   it('setOptions clears the gradient back to the flat fill', () => {
     const f = new IndicatorFill({
-      colorUp: '#0f0', colorDown: '#f00',
+      colorUp: '#0f0',
+      colorDown: '#f00',
       gradient: { topColor: '#aaa', bottomColor: '#bbb' },
     });
     f.setPoints(flat);
@@ -159,12 +169,16 @@ describe('IndicatorFill gradient', () => {
   it('path geometry is unchanged by the gradient', () => {
     const a = new IndicatorFill({ colorUp: '#0f0', colorDown: '#f00' });
     const b = new IndicatorFill({
-      colorUp: '#0f0', colorDown: '#f00',
+      colorUp: '#0f0',
+      colorDown: '#f00',
       gradient: { topColor: '#aaa', bottomColor: '#bbb' },
     });
-    a.setPoints(flat); b.setPoints(flat);
-    const ca = makeCtx(); const cb = makeCtx();
-    a.draw(ca.ctx, rc); b.draw(cb.ctx, rc);
+    a.setPoints(flat);
+    b.setPoints(flat);
+    const ca = makeCtx();
+    const cb = makeCtx();
+    a.draw(ca.ctx, rc);
+    b.draw(cb.ctx, rc);
     expect(read(cb.rec).path).toEqual(read(ca.rec).path);
   });
 });
@@ -211,7 +225,8 @@ describe('IndicatorFill per-bar colour', () => {
 
   it('a point colour beats the gradient, the rest of the band still grades', () => {
     const f = new IndicatorFill({
-      colorUp: '#0f0', colorDown: '#f00',
+      colorUp: '#0f0',
+      colorDown: '#f00',
       gradient: { topValue: 70, bottomValue: 30, topColor: '#aaa', bottomColor: '#bbb' },
     });
     f.setPoints([

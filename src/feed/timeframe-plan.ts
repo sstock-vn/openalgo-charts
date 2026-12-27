@@ -4,7 +4,11 @@ import { utcSecondsToZonedParts, zonedWallClockToUtcSeconds } from './time';
 import type { BarsRequest } from './types';
 
 /** A candle label and the half-open observation window it represents. */
-export interface TimeframeBucket { time: number; from: number; to: number }
+export interface TimeframeBucket {
+  time: number;
+  from: number;
+  to: number;
+}
 
 /** Native wire token, timestamp convention and declared retention limits. */
 export interface TimeframeSource {
@@ -39,7 +43,7 @@ function rule(code: string): Bucketing {
 }
 
 function months(b: Bucketing): number {
-  return b.mode === 'calendar' ? (b.count ?? 1) * ({ month: 1, quarter: 3, year: 12 }[b.unit]) : 0;
+  return b.mode === 'calendar' ? (b.count ?? 1) * { month: 1, quarter: 3, year: 12 }[b.unit] : 0;
 }
 
 function equivalent(a: Bucketing, b: Bucketing): boolean {
@@ -64,12 +68,12 @@ function covers(source: TimeframeSource, req: BarsRequest): boolean {
 /** Prefer a native alias, otherwise the coarsest compatible source with coverage. */
 export function planTimeframe(request: BarsRequest, market: TimeframeMarket): TimeframePlan {
   const target = rule(request.interval);
-  const sources = market.sources.map(source => ({ source, rule: rule(source.interval) }));
-  const native = sources.find(item => equivalent(target, item.rule) && covers(item.source, request));
+  const sources = market.sources.map((source) => ({ source, rule: rule(source.interval) }));
+  const native = sources.find((item) => equivalent(target, item.rule) && covers(item.source, request));
   if (native) return { interval: request.interval, source: native.source, native: true, market };
-  const candidates = sources.filter(item => compatible(target, item.rule));
+  const candidates = sources.filter((item) => compatible(target, item.rule));
   if (!candidates.length) throw new Error(`No compatible source for ${request.interval}`);
-  const covered = candidates.filter(item => covers(item.source, request));
+  const covered = candidates.filter((item) => covers(item.source, request));
   if (!covered.length) throw new Error(`Insufficient source coverage for ${request.interval}`);
   covered.sort((a, b) => (b.rule.mode === 'interval' ? b.rule.seconds : 0) - (a.rule.mode === 'interval' ? a.rule.seconds : 0));
   const instant = request.from ?? request.to ?? Date.now() / 1000;
@@ -80,7 +84,7 @@ export function planTimeframe(request: BarsRequest, market: TimeframeMarket): Ti
     const bucket = timeframeBucketAt(plan, probe);
     // A candle inside a bucket can fit by accident while the next crosses its
     // edge. Intraday divisibility must also hold at the target opening.
-    const edge = target.mode === 'interval' && target.seconds < 86400 ? bucket?.from ?? probe : probe;
+    const edge = target.mode === 'interval' && target.seconds < 86400 ? (bucket?.from ?? probe) : probe;
     const bounds = source.bounds(edge);
     if (bounds && bucket && bounds.from >= bucket.from && bounds.to <= bucket.to && bounds.to > bounds.from) return plan;
   }
@@ -106,7 +110,8 @@ function civilBucket(time: number, seconds: number, timezone: string): Timeframe
 export function timeframeBucketAt(plan: TimeframePlan, time: number): TimeframeBucket | null {
   if (!Number.isFinite(time)) throw new Error('Invalid timeframe timestamp');
   if (plan.native) return plan.source.bounds(time);
-  const b = rule(plan.interval), calendar = plan.market.calendar;
+  const b = rule(plan.interval),
+    calendar = plan.market.calendar;
   if (b.mode === 'calendar') {
     const from = bucketStartOf(b, time, calendar.timezone);
     return { time: from, from, to: nextBucketStart(b, time, calendar.timezone)! };

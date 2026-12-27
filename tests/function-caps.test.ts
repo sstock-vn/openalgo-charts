@@ -5,7 +5,8 @@
  * except the ones listed there, each held to its length on the day it was
  * listed. Like the file caps, the list only shrinks: a listed function that
  * comes under the limit, or is gone, must leave it, and a cap is lowered as
- * its function is split, never raised.
+ * its function is split, never raised. The list was measured again, once, when
+ * `bun fmt` first formatted the tree.
  *
  * Measured from the declaration to its closing brace, comments included:
  * function declarations, methods, constructors, accessors, and function
@@ -22,8 +23,10 @@ type Sources = Record<string, string>;
 type Glob = { glob(pattern: string, options: { query: string; import: string; eager: true }): Sources };
 // Keys come back as '../src/...'; the caps name files from the package root.
 const SOURCES: Sources = Object.fromEntries(
-  Object.entries((import.meta as unknown as Glob).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }))
-    .map(([key, text]) => [key.replace(/^\.\.\//, ''), text]),
+  Object.entries((import.meta as unknown as Glob).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true })).map(([key, text]) => [
+    key.replace(/^\.\.\//, ''),
+    text,
+  ]),
 );
 
 const MAX_LINES = limits.maxLines;
@@ -36,11 +39,21 @@ function lengths(path: string): Map<string, number> {
   const line = (pos: number): number => source.getLineAndCharacterOfPosition(pos).line;
   const visit = (node: ts.Node, owner: string | null): void => {
     let name: string | null = null;
-    if ((ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node)
-      || ts.isGetAccessor(node) || ts.isSetAccessor(node)) && node.body !== undefined) {
-      name = ts.isConstructorDeclaration(node) ? 'constructor' : node.name?.getText(source) ?? '(anonymous)';
-    } else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer !== undefined
-      && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
+    if (
+      (ts.isFunctionDeclaration(node) ||
+        ts.isMethodDeclaration(node) ||
+        ts.isConstructorDeclaration(node) ||
+        ts.isGetAccessor(node) ||
+        ts.isSetAccessor(node)) &&
+      node.body !== undefined
+    ) {
+      name = ts.isConstructorDeclaration(node) ? 'constructor' : (node.name?.getText(source) ?? '(anonymous)');
+    } else if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined &&
+      (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
+    ) {
       name = node.name.text;
     }
     if (name !== null) {
@@ -49,13 +62,13 @@ function lengths(path: string): Map<string, number> {
       out.set(key, Math.max(out.get(key) ?? 0, count));
     }
     const next = ts.isClassDeclaration(node) && node.name !== undefined ? node.name.text : owner;
-    ts.forEachChild(node, child => visit(child, next));
+    ts.forEachChild(node, (child) => visit(child, next));
   };
   visit(source, null);
   return out;
 }
 
-const measured = new Map(Object.keys(SOURCES).map(path => [path, lengths(path)]));
+const measured = new Map(Object.keys(SOURCES).map((path) => [path, lengths(path)]));
 
 describe('function length caps', () => {
   it('lists only functions that are still over the limit, each within its cap', () => {

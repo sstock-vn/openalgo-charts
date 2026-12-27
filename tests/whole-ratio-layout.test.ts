@@ -30,7 +30,9 @@ const BARS: Bar[] = Array.from({ length: 120 }, (_, i) => {
 });
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 /**
  * A price pane over two line panes at 1 : 0.25 : 0.25 in 800 x 600, which
@@ -40,14 +42,25 @@ function mount(ratio: number): { chart: Chart; el: FakeElement } {
   const document = fakeDocument();
   const el = document.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document, pixelRatio: () => ratio, shortcuts: false, timeNavigator: false, animZoom: false, animAutoscale: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document,
+    pixelRatio: () => ratio,
+    shortcuts: false,
+    timeNavigator: false,
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(BARS);
-  chart.addSeries('line', { paneIndex: 1 }).setData(BARS.map(b => ({ time: b.time, value: 50 + Math.sin(b.time / 3000) * 10 })));
-  chart.addSeries('line', { paneIndex: 2 }).setData(BARS.map(b => ({ time: b.time, value: b.volume ?? 0 })));
+  chart.addSeries('line', { paneIndex: 1 }).setData(BARS.map((b) => ({ time: b.time, value: 50 + Math.sin(b.time / 3000) * 10 })));
+  chart.addSeries('line', { paneIndex: 2 }).setData(BARS.map((b) => ({ time: b.time, value: b.volume ?? 0 })));
   chart.setPaneWeight(1, 0.25);
   chart.setPaneWeight(2, 0.25);
   return { chart, el };
@@ -56,21 +69,22 @@ function mount(ratio: number): { chart: Chart; el: FakeElement } {
 const PANE_STYLE = ['position', 'width', 'flex', 'display', 'overflow', 'boxSizing', 'borderTopStyle', 'borderTopWidth', 'borderTopColor'];
 const CANVAS_STYLE = ['position', 'top', 'left', 'width', 'height', 'zIndex'];
 const pick = (style: Record<string, string>, keys: readonly string[]): Record<string, string | undefined> =>
-  Object.fromEntries(keys.map(key => [key, style[key]]));
+  Object.fromEntries(keys.map((key) => [key, style[key]]));
 const ops = (ctx: CanvasRenderingContext2D): unknown[] => (ctx as unknown as RecordingContext).ops;
 
 /** The DOM each pane is on screen: its box, its canvases, and anything else it shows over them. */
 function layout(chart: Chart): unknown {
-  return chart.panes().map(pane => {
+  return chart.panes().map((pane) => {
     const layers = [pane.base, pane.top];
     const children = (pane.element as unknown as { children: { style: Record<string, string> }[] }).children;
     return {
       box: pick(pane.element.style as unknown as Record<string, string>, PANE_STYLE),
-      canvases: layers.map(layer => ({
-        width: layer.element.width, height: layer.element.height,
+      canvases: layers.map((layer) => ({
+        width: layer.element.width,
+        height: layer.element.height,
         style: pick(layer.element.style as unknown as Record<string, string>, CANVAS_STYLE),
       })),
-      shownOver: children.filter(child => !layers.some(layer => layer.element === (child as unknown)) && child.style.display !== 'none').length,
+      shownOver: children.filter((child) => !layers.some((layer) => layer.element === (child as unknown)) && child.style.display !== 'none').length,
     };
   });
 }
@@ -81,8 +95,8 @@ function frame(chart: Chart): unknown {
     ops(pane.base.ctx).length = 0;
     ops(pane.top.ctx).length = 0;
   }
-  chart.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
-  return chart.panes().map(pane => [ops(pane.base.ctx), ops(pane.top.ctx)]);
+  chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
+  return chart.panes().map((pane) => [ops(pane.base.ctx), ops(pane.top.ctx)]);
 }
 
 /**
@@ -93,16 +107,22 @@ function frame(chart: Chart): unknown {
  */
 function coordinates(chart: Chart, el: FakeElement): unknown {
   let top = 0;
-  const origins = chart.panes().map(pane => {
+  const origins = chart.panes().map((pane) => {
     const origin = top + (parseFloat(pane.element.style.borderTopWidth ?? '') || 0);
     top += parseFloat(pane.element.style.flex.split(' ')[2]);
     return origin;
   });
-  const prices = [[96, 100, 104], [45, 50, 55], [120, 160, 200]];
-  const host = chart.panes().map((_, i) => prices[i].map(price => {
-    const y = chart.priceToCoordinate(price, i);
-    return { y, back: y === null ? null : chart.coordinateToPrice(y, i) };
-  }));
+  const prices = [
+    [96, 100, 104],
+    [45, 50, 55],
+    [120, 160, 200],
+  ];
+  const host = chart.panes().map((_, i) =>
+    prices[i].map((price) => {
+      const y = chart.priceToCoordinate(price, i);
+      return { y, back: y === null ? null : chart.coordinateToPrice(y, i) };
+    }),
+  );
   const heard: unknown[] = [];
   chart.on('crosshair:move', (e) => {
     const move = e as { paneIndex: number | null; price: number | null; point: { x: number; y: number } | null };
@@ -116,19 +136,22 @@ function coordinates(chart: Chart, el: FakeElement): unknown {
 /** SHA-256 of the JSON form, through the platform digest so the suite needs no runtime typings. */
 const digest = async (value: unknown): Promise<string> => {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
-  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 };
 
 describe('panes at a whole-number device pixel ratio', () => {
-  it('wear the 1 px border, with the lower panes\' canvases under it, as in 2.5.5', () => {
+  it("wear the 1 px border, with the lower panes' canvases under it, as in 2.5.5", () => {
     const { chart } = mount(1);
     const separator = chart.theme().paneSeparator;
     const panes = chart.panes();
-    expect(panes.map(pane => pane.element.style.flex)).toEqual(['0 0 400px', '0 0 100px', '0 0 100px']);
+    expect(panes.map((pane) => pane.element.style.flex)).toEqual(['0 0 400px', '0 0 100px', '0 0 100px']);
     expect(panes[0].element.style.borderTopWidth).toBe('0px');
     for (const pane of panes.slice(1)) {
-      expect([pane.element.style.borderTopStyle, pane.element.style.borderTopWidth, pane.element.style.borderTopColor])
-        .toEqual(['solid', '1px', separator]);
+      expect([pane.element.style.borderTopStyle, pane.element.style.borderTopWidth, pane.element.style.borderTopColor]).toEqual([
+        'solid',
+        '1px',
+        separator,
+      ]);
       expect(pane.element.style.boxSizing).toBe('border-box');
     }
   });

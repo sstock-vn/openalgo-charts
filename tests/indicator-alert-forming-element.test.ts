@@ -11,8 +11,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import '../src/indicators/index';
 import {
-  Chart, generateBars, registerIndicator, registerSeriesTransform,
-  type Bar, type IndicatorAlertFrequency, type IndicatorAlertPayload, type IndicatorBarSource, type IndicatorCalcContext,
+  Chart,
+  generateBars,
+  registerIndicator,
+  registerSeriesTransform,
+  type Bar,
+  type IndicatorAlertFrequency,
+  type IndicatorAlertPayload,
+  type IndicatorBarSource,
+  type IndicatorCalcContext,
   type SeriesTransformSpec,
 } from '../src/index';
 import { registerTransformChartTypes } from '../src/transform/index';
@@ -22,7 +29,7 @@ registerTransformChartTypes();
 
 const charts: Chart[] = [];
 let sequence = 0;
-afterEach(() => charts.splice(0).forEach(chart => chart.destroy()));
+afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 
 /** Five-minute bars from 1 October 2026, 09:15 IST. */
 const START = Date.UTC(2026, 9, 1, 3, 45) / 1000;
@@ -67,8 +74,12 @@ function mount(spec: SeriesTransformSpec, history: readonly Bar[], late = false)
   const document = fakeDocument();
   const clock = { now: late ? at(1000) : history[history.length - 1]!.time + 150 };
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1, shortcuts: false, timezone: 'Asia/Kolkata',
-    axisChrome: { clock: () => clock.now }, raf: { schedule: () => 1, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timezone: 'Asia/Kolkata',
+    axisChrome: { clock: () => clock.now },
+    raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -77,7 +88,7 @@ function mount(spec: SeriesTransformSpec, history: readonly Bar[], late = false)
   series.setData(history);
   chart.setSeriesTransform(series, spec);
   const events: IndicatorAlertPayload[] = [];
-  chart.on('indicator:alert', payload => events.push(payload as IndicatorAlertPayload));
+  chart.on('indicator:alert', (payload) => events.push(payload as IndicatorAlertPayload));
   /** One more source bar, halfway into it, and the pass it starts. */
   const feed = (bar: Bar, read: () => unknown): void => {
     if (!late) clock.now = bar.time + 150;
@@ -97,13 +108,19 @@ function crossStudy(level: number, frequency?: IndicatorAlertFrequency): string 
   const message = ({ bars, index }: { bars: readonly Bar[]; index: number }): string => `${bars[index]!.close} at ${index + 1} of ${bars.length}`;
   const timing = frequency === undefined ? {} : { frequency };
   registerIndicator({
-    id, name: 'Element cross', placement: 'onchart', inputs: [],
+    id,
+    name: 'Element cross',
+    placement: 'onchart',
+    inputs: [],
     plots: [{ key: 'close', type: 'line', title: 'Close' }],
-    calc: bars => ({ close: bars.map(bar => bar.close) }),
+    calc: (bars) => ({ close: bars.map((bar) => bar.close) }),
     alerts: [
       { id: 'element', title: 'New element', ...timing, when: () => true, message },
       {
-        id: 'cross', title: `Crossed ${level}`, ...timing, message,
+        id: 'cross',
+        title: `Crossed ${level}`,
+        ...timing,
+        message,
         when: ({ bars, index }) => index > 0 && (bars[index - 1]!.close - level) * (bars[index]!.close - level) < 0,
       },
     ],
@@ -111,11 +128,12 @@ function crossStudy(level: number, frequency?: IndicatorAlertFrequency): string 
   return id;
 }
 
-const summary = (events: readonly IndicatorAlertPayload[]) => events.map(e => ({ alertId: e.alertId, index: e.index, time: e.time, message: e.message }));
-const closes = (chart: Chart): number[] => chart.primaryBars().map(bar => bar.close);
+const summary = (events: readonly IndicatorAlertPayload[]) =>
+  events.map((e) => ({ alertId: e.alertId, index: e.index, time: e.time, message: e.message }));
+const closes = (chart: Chart): number[] => chart.primaryBars().map((bar) => bar.close);
 
 describe('study alerts on an in-chart Kagi chart', () => {
-  it.each(['chart', 'underlying'] as IndicatorBarSource[])('judges each new vertex once through a reversal, on %s bars', barSource => {
+  it.each(['chart', 'underlying'] as IndicatorBarSource[])('judges each new vertex once through a reversal, on %s bars', (barSource) => {
     const h = mount(KAGI, KAGI_HISTORY);
     expect(closes(h.chart)).toEqual([104, 100, 105]);
     const study = h.chart.addIndicator(crossStudy(105.5), {}, { barSource });
@@ -127,9 +145,9 @@ describe('study alerts on an in-chart Kagi chart', () => {
       fired.push(summary(h.events.slice(before)));
     }
     const vertices = h.chart.primaryBars();
-    expect(vertices.map(bar => bar.close)).toEqual([104, 100, 106, 102, 105]);
+    expect(vertices.map((bar) => bar.close)).toEqual([104, 100, 106, 102, 105]);
     // The turning points are dated at the bar that turned the line.
-    expect(vertices.map(bar => bar.time)).toEqual([at(1), at(3), at(6), at(8), at(9)]);
+    expect(vertices.map((bar) => bar.time)).toEqual([at(1), at(3), at(6), at(8), at(9)]);
     // 106 and 102 only move the forming vertex: nothing new to judge, and the
     // revised vertex is not judged again (100 to 106 would cross 105.5).
     expect(fired).toEqual([
@@ -153,7 +171,7 @@ describe('study alerts on an in-chart Kagi chart', () => {
     const h = mount(KAGI, KAGI_HISTORY);
     const study = h.chart.addIndicator(crossStudy(1000, frequency));
     for (const bar of KAGI_FEED) h.feed(bar, () => study.values());
-    expect(h.events.filter(e => e.alertId === 'element').map(e => e.index)).toEqual(expected);
+    expect(h.events.filter((e) => e.alertId === 'element').map((e) => e.index)).toEqual(expected);
   });
 
   it('judges the first reversal after a history of one vertex', () => {
@@ -163,7 +181,7 @@ describe('study alerts on an in-chart Kagi chart', () => {
     const study = h.chart.addIndicator(crossStudy(1000));
     for (const bar of session([101.5, 99], 2, 101)) h.feed(bar, () => study.values());
     expect(closes(h.chart)).toEqual([101.5, 99]);
-    expect(h.events.map(e => ({ alertId: e.alertId, index: e.index, time: e.time }))).toEqual([{ alertId: 'element', index: 1, time: at(3) + 1 }]);
+    expect(h.events.map((e) => ({ alertId: e.alertId, index: e.index, time: e.time }))).toEqual([{ alertId: 'element', index: 1, time: at(3) + 1 }]);
   });
 
   it('closes each vertex once when the clock has passed every bar', () => {
@@ -172,8 +190,10 @@ describe('study alerts on an in-chart Kagi chart', () => {
     const h = mount(KAGI, KAGI_HISTORY, true);
     const study = h.chart.addIndicator(crossStudy(1000, 'onBarClose'));
     for (const bar of KAGI_FEED) h.feed(bar, () => study.values());
-    expect(h.events.filter(e => e.alertId === 'element').map(e => ({ index: e.index, time: e.time })))
-      .toEqual([{ index: 3, time: at(6) + 1 }, { index: 4, time: at(8) + 1 }]);
+    expect(h.events.filter((e) => e.alertId === 'element').map((e) => ({ index: e.index, time: e.time }))).toEqual([
+      { index: 3, time: at(6) + 1 },
+      { index: 4, time: at(8) + 1 },
+    ]);
   });
 
   it('stays silent when a tick takes a provisional vertex back, and judges it when it forms again', () => {
@@ -183,25 +203,33 @@ describe('study alerts on an in-chart Kagi chart', () => {
     h.feed(KAGI_FEED[0]!, read);
     // The next bar's first tick turns the line at 106; its second takes the turn back.
     h.feed(source(6, 106, 103), read);
-    expect(h.events.map(e => e.index)).toEqual([3]);
+    expect(h.events.map((e) => e.index)).toEqual([3]);
     h.feed(source(6, 106, 105), read);
     expect(closes(h.chart)).toEqual([104, 100, 106]);
     expect(h.events).toHaveLength(1);
     // The bar after turns it at 106 again: a new vertex, judged as one.
     h.feed(source(7, 105, 103.5), read);
     expect(closes(h.chart)).toEqual([104, 100, 106, 103.5]);
-    expect(h.events.map(e => ({ index: e.index, time: e.time }))).toEqual([{ index: 3, time: at(6) + 1 }, { index: 3, time: at(7) + 1 }]);
+    expect(h.events.map((e) => ({ index: e.index, time: e.time }))).toEqual([
+      { index: 3, time: at(6) + 1 },
+      { index: 3, time: at(7) + 1 },
+    ]);
   });
 });
 
 describe('study alerts on an in-chart range bar chart', () => {
   it('judges each new range bar once while the forming one is extended and completed', () => {
     const h = mount(RANGE, RANGE_HISTORY);
-    expect(h.chart.primaryBars().map(bar => [bar.time, bar.close])).toEqual([[at(3), 102.2], [at(4), 101.5]]);
+    expect(h.chart.primaryBars().map((bar) => [bar.time, bar.close])).toEqual([
+      [at(3), 102.2],
+      [at(4), 101.5],
+    ]);
     const study = h.chart.addIndicator(crossStudy(103.2));
     for (const bar of RANGE_FEED) h.feed(bar, () => study.values());
-    expect(h.chart.primaryBars().map(bar => [bar.time, bar.high, bar.low, bar.close])).toEqual([
-      [at(3), 102.2, 100, 102.2], [at(7), 103, 100.8, 103], [at(9), 103.4, 102.9, 102.9],
+    expect(h.chart.primaryBars().map((bar) => [bar.time, bar.high, bar.low, bar.close])).toEqual([
+      [at(3), 102.2, 100, 102.2],
+      [at(7), 103, 100.8, 103],
+      [at(9), 103.4, 102.9, 102.9],
     ]);
     expect(summary(h.events)).toEqual([
       { alertId: 'element', index: 2, time: at(8), message: '103.4 at 3 of 3' },
@@ -218,7 +246,7 @@ describe('study alerts on an in-chart range bar chart', () => {
     const h = mount(RANGE, RANGE_HISTORY);
     const study = h.chart.addIndicator(crossStudy(1000, frequency));
     for (const bar of RANGE_FEED) h.feed(bar, () => study.values());
-    expect(h.events.filter(e => e.alertId === 'element').map(e => e.index)).toEqual(expected);
+    expect(h.events.filter((e) => e.alertId === 'element').map((e) => e.index)).toEqual(expected);
   });
 });
 
@@ -227,17 +255,28 @@ function observer() {
   const id = `forming-observer-${sequence++}`;
   const seen: { isNew: boolean; isRealtime: boolean; change?: string; provenance?: string }[] = [];
   const record = (ctx?: IndicatorCalcContext): void => {
-    seen.push({ isNew: ctx!.barState.isNew, isRealtime: ctx!.barState.isRealtime, change: ctx!.execution?.change, provenance: ctx!.execution?.provenance });
+    seen.push({
+      isNew: ctx!.barState.isNew,
+      isRealtime: ctx!.barState.isRealtime,
+      change: ctx!.execution?.change,
+      provenance: ctx!.execution?.provenance,
+    });
   };
   let tails = 0;
   registerIndicator({
-    id, name: 'Observer', placement: 'onchart', inputs: [],
+    id,
+    name: 'Observer',
+    placement: 'onchart',
+    inputs: [],
     plots: [{ key: 'close', type: 'line', title: 'Close' }],
-    calc: (bars, _settings, _store, ctx) => { record(ctx); return { close: bars.map(bar => bar.close) }; },
+    calc: (bars, _settings, _store, ctx) => {
+      record(ctx);
+      return { close: bars.map((bar) => bar.close) };
+    },
     calcTail: (bars, _settings, from, _previous, _store, ctx) => {
       record(ctx);
       tails++;
-      return { close: bars.slice(from).map(bar => bar.close) };
+      return { close: bars.slice(from).map((bar) => bar.close) };
     },
   });
   return { id, seen, tails: () => tails };
@@ -250,7 +289,8 @@ describe('what a calculation is told on a forming element dated again', () => {
   it.each([
     ['Kagi', KAGI, KAGI_HISTORY, KAGI_FEED, [revised, appended, revised, appended, revised]],
     ['range bar', RANGE, RANGE_HISTORY, RANGE_FEED, [revised, revised, revised, appended, revised]],
-  ] as [string, SeriesTransformSpec, Bar[], Bar[], typeof revised[]][])('says live, new only when an element was appended, and takes the tail on a %s chart',
+  ] as [string, SeriesTransformSpec, Bar[], Bar[], (typeof revised)[]][])(
+    'says live, new only when an element was appended, and takes the tail on a %s chart',
     (_name, spec, history, feed, expected) => {
       const h = mount(spec, history);
       const probe = observer();
@@ -260,7 +300,8 @@ describe('what a calculation is told on a forming element dated again', () => {
       expect(probe.seen.slice(first)).toEqual(expected);
       expect(probe.tails()).toBe(feed.length);
       expect(study.values().close).toEqual(closes(h.chart));
-    });
+    },
+  );
 
   it('says every source bar is new to a study on the bars under a Kagi chart', () => {
     const h = mount(KAGI, KAGI_HISTORY);
@@ -268,8 +309,13 @@ describe('what a calculation is told on a forming element dated again', () => {
     const study = h.chart.addIndicator(probe.id, {}, { barSource: 'underlying' });
     const first = probe.seen.length;
     for (const bar of KAGI_FEED) h.feed(bar, () => study.values());
-    expect(probe.seen.slice(first).map(seen => [seen.isNew, seen.isRealtime, seen.change]))
-      .toEqual([[true, true, 'replace'], [true, true, 'append'], [true, true, 'replace'], [true, true, 'append'], [true, true, 'replace']]);
+    expect(probe.seen.slice(first).map((seen) => [seen.isNew, seen.isRealtime, seen.change])).toEqual([
+      [true, true, 'replace'],
+      [true, true, 'append'],
+      [true, true, 'replace'],
+      [true, true, 'append'],
+      [true, true, 'replace'],
+    ]);
     // Its values are read across onto the vertices, so it takes the full calculation.
     expect(probe.tails()).toBe(0);
   });
@@ -282,7 +328,7 @@ describe('what a calculation is told on a forming element dated again', () => {
     const bars = generateBars(START, 400, 300);
     const live = mount(spec, bars.slice(0, 300));
     const studies = [live.chart.addIndicator('ema', { length: 5 }), live.chart.addIndicator('sma', { length: 4 })];
-    for (const bar of bars.slice(300)) live.feed(bar, () => studies.forEach(s => s.values()));
+    for (const bar of bars.slice(300)) live.feed(bar, () => studies.forEach((s) => s.values()));
     const loaded = mount(spec, bars);
     expect(closes(live.chart)).toEqual(closes(loaded.chart));
     const full = [loaded.chart.addIndicator('ema', { length: 5 }), loaded.chart.addIndicator('sma', { length: 4 })];
@@ -296,13 +342,21 @@ describe('what a calculation is told on a forming element dated again', () => {
  */
 let scripted: Bar[] = [];
 registerSeriesTransform('scripted-elements', {
-  name: 'Scripted', renderer: 'candlestick', inputs: [],
+  name: 'Scripted',
+  renderer: 'candlestick',
+  inputs: [],
   create: () => {
     const given: Bar[] = [];
     return {
-      setData: bars => { given.splice(0, given.length, ...bars); scripted = [...bars]; },
+      setData: (bars) => {
+        given.splice(0, given.length, ...bars);
+        scripted = [...bars];
+      },
       prepend: () => {},
-      update: bar => { given.push(bar); return 0; },
+      update: (bar) => {
+        given.push(bar);
+        return 0;
+      },
       source: () => given,
       elements: () => scripted,
       sourceIndex: () => null,
@@ -323,14 +377,18 @@ describe('a correction on a transformed chart still seeds silently', () => {
     const alerts = h.chart.addIndicator(id);
     const study = h.chart.addIndicator(probe.id);
     scripted = [...elements];
-    h.feed(newer, () => { alerts.values(); study.values(); });
+    h.feed(newer, () => {
+      alerts.values();
+      study.values();
+    });
     expect(h.chart.primaryBars()).toEqual(elements);
-    return { events: h.events.filter(e => e.alertId === 'element').map(e => e.index), told: probe.seen[probe.seen.length - 1] };
+    return { events: h.events.filter((e) => e.alertId === 'element').map((e) => e.index), told: probe.seen[probe.seen.length - 1] };
   }
 
   it('judges what follows a forming element dated forward', () => {
     expect(step([...ELEMENTS.slice(0, 3), redated, newer])).toEqual({
-      events: [4], told: { isNew: true, isRealtime: true, change: 'append', provenance: 'live' },
+      events: [4],
+      told: { isNew: true, isRealtime: true, change: 'append', provenance: 'live' },
     });
   });
 
@@ -340,7 +398,8 @@ describe('a correction on a transformed chart still seeds silently', () => {
     ['fewer elements', ELEMENTS.slice(0, 3)],
   ] as [string, Bar[]][])('stays silent when %s', (_name, elements) => {
     expect(step(elements)).toEqual({
-      events: [], told: { isNew: false, isRealtime: false, change: 'correction', provenance: 'history' },
+      events: [],
+      told: { isNew: false, isRealtime: false, change: 'correction', provenance: 'history' },
     });
   });
 });

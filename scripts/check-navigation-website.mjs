@@ -9,8 +9,8 @@ const base = (process.argv[2] ?? 'http://127.0.0.1:4174/openalgo-charts').replac
 const origin = new URL(base).origin;
 const root = new URL('../', import.meta.url);
 const artifacts = new URL('artifacts/navigation-website/', root);
-const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const esmFiles = async path => (await readdir(new URL(path, root))).filter(name => name.endsWith('.mjs')).sort();
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const esmFiles = async (path) => (await readdir(new URL(path, root))).filter((name) => name.endsWith('.mjs')).sort();
 const builtFiles = await esmFiles('dist/');
 const siteFiles = await esmFiles('website/lib/oac/');
 assert.ok(builtFiles.length > 0, 'Build the library before checking the website');
@@ -20,24 +20,28 @@ const bundleHashes = new Map();
 for (const name of builtFiles) {
   const hash = digest(await readFile(new URL(`dist/${name}`, root)));
   bundleHashes.set(name, hash);
-  assert.equal(digest(await readFile(new URL(`website/lib/oac/${name}`, root))), hash,
-    `Rebuild the website: its ${name} differs from dist`);
+  assert.equal(digest(await readFile(new URL(`website/lib/oac/${name}`, root))), hash, `Rebuild the website: its ${name} differs from dist`);
 }
 const demoFiles = ['openalgo-charts.mjs', 'openalgo-charts.profile.mjs'];
 for (const name of demoFiles) {
-  assert.equal(digest(await readFile(new URL(`website/public/demos/dist/${name}`, root))), bundleHashes.get(name),
-    `Rebuild the website: the embedded demos have a stale ${name}`);
+  assert.equal(
+    digest(await readFile(new URL(`website/public/demos/dist/${name}`, root))),
+    bundleHashes.get(name),
+    `Rebuild the website: the embedded demos have a stale ${name}`,
+  );
 }
 await mkdir(artifacts, { recursive: true });
 
 const browser = await chromium.launch();
 try {
   const context = await browser.newContext({
-    viewport: { width: 1600, height: 1100 }, deviceScaleFactor: 2,
-    colorScheme: 'dark', serviceWorkers: 'block',
+    viewport: { width: 1600, height: 1100 },
+    deviceScaleFactor: 2,
+    colorScheme: 'dark',
+    serviceWorkers: 'block',
   });
   const blocked = new Set();
-  await context.route('**/*', route => {
+  await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.origin === origin || !['http:', 'https:'].includes(url.protocol)) return route.continue();
     blocked.add(url.origin);
@@ -48,7 +52,7 @@ try {
   await context.addInitScript(() => localStorage.setItem('oac-theme', 'dark'));
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
 
   // Record what the browser actually paints without changing the library or its data.
   // A full-canvas background fill starts each frame; retain only that frame's candles.
@@ -71,8 +75,11 @@ try {
   for (const name of demoFiles) {
     const response = await page.request.get(`${base}/demos/dist/${name}`);
     assert.equal(response.status(), 200, `The preview must serve ${name}`);
-    assert.equal(digest(await response.body()), bundleHashes.get(name),
-      `The preview serves stale ${name} bytes even though the source copy is current`);
+    assert.equal(
+      digest(await response.body()),
+      bundleHashes.get(name),
+      `The preview serves stale ${name} bytes even though the source copy is current`,
+    );
   }
 
   const settle = async () => {
@@ -102,7 +109,7 @@ try {
       await page.mouse.up();
     }
   };
-  const dragPlot = async chart => {
+  const dragPlot = async (chart) => {
     await chart.scrollIntoViewIfNeeded();
     const box = await chart.boundingBox();
     assert.ok(box && box.width > 180 && box.height > 160, 'The chart must have a usable plot');
@@ -131,19 +138,26 @@ try {
     await page.waitForTimeout(200);
     await page.mouse.click(x, y);
   };
-  const view = frame => frame.evaluate(() => {
-    const chart = window.__chart();
-    const scale = chart.panes()[0].priceScale;
-    return {
-      time: chart.getVisibleLogicalRange(), price: scale.priceRange(), autoScale: scale.autoScale,
-    };
-  });
+  const view = (frame) =>
+    frame.evaluate(() => {
+      const chart = window.__chart();
+      const scale = chart.panes()[0].priceScale;
+      return {
+        time: chart.getVisibleLogicalRange(),
+        price: scale.priceRange(),
+        autoScale: scale.autoScale,
+      };
+    });
 
   const results = [];
   const panResults = [];
   for (const demo of [
     { name: 'market-profile', route: '/docs/market-profile-examples/', title: 'Interactive compact market profile demo' },
-    { name: 'orderflow', route: '/docs/profiles-and-orderflow/', title: 'Interactive footprint chart with profile, cluster ladder and heatmap styles' },
+    {
+      name: 'orderflow',
+      route: '/docs/profiles-and-orderflow/',
+      title: 'Interactive footprint chart with profile, cluster ladder and heatmap styles',
+    },
   ]) {
     const response = await page.goto(`${base}${demo.route}`);
     assert.equal(response.status(), 200, demo.route);
@@ -160,10 +174,14 @@ try {
     const original = await frame.evaluate(() => {
       const chart = window.__chart();
       return {
-        viewport: chart.getVisibleLogicalRange(), navigation: chart.navigationOptions(),
-        scales: chart.panes().map(pane => pane.scales().map(scale => ({
-          range: scale.priceRange(), autoScale: scale.autoScale,
-        }))),
+        viewport: chart.getVisibleLogicalRange(),
+        navigation: chart.navigationOptions(),
+        scales: chart.panes().map((pane) =>
+          pane.scales().map((scale) => ({
+            range: scale.priceRange(),
+            autoScale: scale.autoScale,
+          })),
+        ),
       };
     });
     try {
@@ -196,8 +214,14 @@ try {
       const reset = await view(frame);
       assert.notDeepEqual(reset.price, horizontalAfter.price, `${demo.name}: the reset button must restore the price view`);
       assert.notEqual(resetHash, horizontalHash, `${demo.name}: reset must change visible pixels`);
-      panResults.push({ chart: demo.name, defaultMode: original.navigation.mousePan, before: panBefore,
-        both: panAfter, horizontal: horizontalAfter, reset });
+      panResults.push({
+        chart: demo.name,
+        defaultMode: original.navigation.mousePan,
+        before: panBefore,
+        both: panAfter,
+        horizontal: horizontalAfter,
+        reset,
+      });
 
       await frame.evaluate(() => {
         const chart = window.__chart();
@@ -206,7 +230,7 @@ try {
         // where both directions have visible room, then restore its original view.
         if (spacing < 4 || spacing > 30) {
           chart.timeScale.setBarSpacing(12);
-          chart.invalidate(mask => mask.invalidateGlobal(3));
+          chart.invalidate((mask) => mask.invalidateGlobal(3));
         }
       });
       const before = await frame.evaluate(() => window.__chart().timeScale.barSpacing);
@@ -224,15 +248,17 @@ try {
       assert.notEqual(rightHash, leftHash, `${demo.name}: right drag must change visible pixels`);
       results.push({ chart: demo.name, spacing: { before, left, right } });
     } finally {
-      await frame.evaluate(state => {
+      await frame.evaluate((state) => {
         const chart = window.__chart();
         chart.setNavigationOptions(state.navigation);
         chart.setVisibleLogicalRange(state.viewport);
-        chart.panes().forEach((pane, i) => pane.scales().forEach((scale, j) => {
-          scale.setPriceRange(state.scales[i][j].range);
-          scale.setAutoScale(state.scales[i][j].autoScale);
-        }));
-        chart.invalidate(mask => mask.invalidateGlobal(3));
+        chart.panes().forEach((pane, i) =>
+          pane.scales().forEach((scale, j) => {
+            scale.setPriceRange(state.scales[i][j].range);
+            scale.setAutoScale(state.scales[i][j].autoScale);
+          }),
+        );
+        chart.invalidate((mask) => mask.invalidateGlobal(3));
       }, original);
     }
   }
@@ -243,17 +269,27 @@ try {
   await card.getByRole('button', { name: 'Candles', exact: true }).click();
   const gallery = card.locator('.oac-card__chart');
   await expect(gallery.locator('canvas').first()).toBeVisible();
-  const candlePaint = async () => gallery.locator('canvas').first().evaluate(canvas => {
-    const dpr = canvas.width / canvas.getBoundingClientRect().width;
-    const plotRight = canvas.width - 56 * dpr;
-    const plotBottom = canvas.height - 22 * dpr;
-    const rects = (window.__navigationCanvasRects.get(canvas) ?? []).filter(rect =>
-      rect.x >= 0 && rect.x + rect.width < plotRight && rect.y >= 0 &&
-      rect.y + rect.height < plotBottom && rect.width > 0 && rect.width < 80 * dpr);
-    // Candle colours plus plot bounds exclude the background, grid and axis tags.
-    // Wicks remain narrower than bodies, so the maximum is the painted body width.
-    return { count: rects.length, width: Math.max(0, ...rects.map(rect => rect.width)), rects, dpr };
-  });
+  const candlePaint = async () =>
+    gallery
+      .locator('canvas')
+      .first()
+      .evaluate((canvas) => {
+        const dpr = canvas.width / canvas.getBoundingClientRect().width;
+        const plotRight = canvas.width - 56 * dpr;
+        const plotBottom = canvas.height - 22 * dpr;
+        const rects = (window.__navigationCanvasRects.get(canvas) ?? []).filter(
+          (rect) =>
+            rect.x >= 0 &&
+            rect.x + rect.width < plotRight &&
+            rect.y >= 0 &&
+            rect.y + rect.height < plotBottom &&
+            rect.width > 0 &&
+            rect.width < 80 * dpr,
+        );
+        // Candle colours plus plot bounds exclude the background, grid and axis tags.
+        // Wicks remain narrower than bodies, so the maximum is the painted body width.
+        return { count: rects.length, width: Math.max(0, ...rects.map((rect) => rect.width)), rects, dpr };
+      });
   await expect.poll(async () => (await candlePaint()).count).toBeGreaterThan(20);
   const beforeHash = await capture(gallery, 'gallery-candles-before');
   const before = await candlePaint();
@@ -261,14 +297,15 @@ try {
   const leftHash = await capture(gallery, 'gallery-candles-left');
   const left = await candlePaint();
   assert.notEqual(leftHash, beforeHash, 'Gallery candles must visibly change after a left drag');
-  assert.ok(left.count > 20 && left.width > before.width,
-    `Gallery left drag must paint wider candles (${before.width} to ${left.width} device px)`);
+  assert.ok(left.count > 20 && left.width > before.width, `Gallery left drag must paint wider candles (${before.width} to ${left.width} device px)`);
   await dragAxis(gallery, 1);
   const rightHash = await capture(gallery, 'gallery-candles-right');
   const right = await candlePaint();
   assert.notEqual(rightHash, leftHash, 'Gallery candles must visibly change after a right drag');
-  assert.ok(right.count > 20 && right.width < left.width,
-    `Gallery right drag must paint narrower candles (${left.width} to ${right.width} device px)`);
+  assert.ok(
+    right.count > 20 && right.width < left.width,
+    `Gallery right drag must paint narrower candles (${left.width} to ${right.width} device px)`,
+  );
   results.push({ chart: 'gallery-candles', paintedWidth: { before: before.width, left: left.width, right: right.width } });
 
   await capture(gallery, 'gallery-candles-pan-before');
@@ -276,19 +313,22 @@ try {
   const { dx, dy } = await dragPlot(gallery);
   await capture(gallery, 'gallery-candles-pan-both');
   const panAfter = await candlePaint();
-  const shifted = panBefore.rects.filter(beforeRect => panAfter.rects.some(afterRect =>
-    beforeRect.color === afterRect.color && beforeRect.width === afterRect.width &&
-    Math.abs(beforeRect.height - afterRect.height) <= 1 &&
-    Math.abs(afterRect.x - beforeRect.x - dx * panBefore.dpr) <= 2 &&
-    Math.abs(afterRect.y - beforeRect.y - dy * panBefore.dpr) <= 2));
-  assert.ok(shifted.length > 20,
-    `Gallery default panning must translate candles in both directions (${shifted.length} matched painted rectangles)`);
+  const shifted = panBefore.rects.filter((beforeRect) =>
+    panAfter.rects.some(
+      (afterRect) =>
+        beforeRect.color === afterRect.color &&
+        beforeRect.width === afterRect.width &&
+        Math.abs(beforeRect.height - afterRect.height) <= 1 &&
+        Math.abs(afterRect.x - beforeRect.x - dx * panBefore.dpr) <= 2 &&
+        Math.abs(afterRect.y - beforeRect.y - dy * panBefore.dpr) <= 2,
+    ),
+  );
+  assert.ok(shifted.length > 20, `Gallery default panning must translate candles in both directions (${shifted.length} matched painted rectangles)`);
   await clickReset(gallery, 56);
   await capture(gallery, 'gallery-candles-pan-reset');
   const reset = await candlePaint();
   assert.equal(reset.width, before.width, 'Gallery reset must restore the original fitted candle width');
-  panResults.push({ chart: 'gallery-candles', matchedPaintedRectangles: shifted.length,
-    movement: { x: dx * panBefore.dpr, y: dy * panBefore.dpr } });
+  panResults.push({ chart: 'gallery-candles', matchedPaintedRectangles: shifted.length, movement: { x: dx * panBefore.dpr, y: dy * panBefore.dpr } });
 
   await page.goto(`${base}/docs/mobile/`);
   const navigation = page.locator('.oac-example').filter({
@@ -300,7 +340,7 @@ try {
   const retainedCanvas = await widget.locator('canvas').first().elementHandle();
   await navigation.getByRole('button', { name: 'Width: 360 px', exact: true }).click();
   await expect(widget).not.toHaveClass(/is-mobile/);
-  assert(await retainedCanvas.evaluate(canvas => canvas.isConnected), 'Width changes retain the same chart');
+  assert(await retainedCanvas.evaluate((canvas) => canvas.isConnected), 'Width changes retain the same chart');
   await navigation.getByRole('button', { name: 'Width: 760 px', exact: true }).click();
   await expect(widget).toHaveClass(/is-mobile/);
   await widget.locator('[data-mobile-action=draw]').click();
@@ -318,11 +358,20 @@ try {
   results.push({ chart: 'mobile-navigation-example', retainedCanvas: true, permittedTools: 3, extremaVisible: true });
 
   assert.deepEqual(errors, [], 'The checked website pages must have no browser exceptions');
-  console.log(JSON.stringify({
-    checkedBundles: siteFiles.length, embeddedBundles: demoFiles.length,
-    nativeAxisDrags: results, nativePlotPans: panResults, blockedExternalOrigins: [...blocked],
-    screenshots: fileURLToPath(artifacts),
-  }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        checkedBundles: siteFiles.length,
+        embeddedBundles: demoFiles.length,
+        nativeAxisDrags: results,
+        nativePlotPans: panResults,
+        blockedExternalOrigins: [...blocked],
+        screenshots: fileURLToPath(artifacts),
+      },
+      null,
+      2,
+    ),
+  );
 } finally {
   await browser.close();
 }

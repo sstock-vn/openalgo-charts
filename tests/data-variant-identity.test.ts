@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  dataVariantKey, normalizeDataVariant, publishDataContext, unsupportedDataVariant,
-} from '../src/feed/data-variant';
+import { dataVariantKey, normalizeDataVariant, publishDataContext, unsupportedDataVariant } from '../src/feed/data-variant';
 import { inheritedDataVariant } from '../src/indicators/index';
 import { createRequestedIndicator } from '../src/indicators/requested-indicator';
 import { createTier2Indicator, type Tier2Context } from '../src/indicators/external';
@@ -14,9 +12,16 @@ import * as base from '../src/index';
 import { fakeDocument } from './helpers/fake-dom';
 
 const cleanups: (() => void)[] = [];
-afterEach(() => cleanups.splice(0).reverse().forEach(fn => fn()));
+afterEach(() =>
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn()),
+);
 const bar = (time: number) => ({ time, open: 100, high: 101, low: 99, close: 100 });
-const settle = async (): Promise<void> => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+};
 function mount(): Chart {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), { document, raf: { schedule: () => 0 }, shortcuts: false });
@@ -38,9 +43,17 @@ describe('data variant identity', () => {
 
   it('rejects what it cannot serve faithfully rather than guessing', () => {
     for (const bad of [
-      'extended', [], { session: 'overnight' }, { adjustment: 'split-only' }, { currency: '' }, { currency: '   ' },
-      { unit: 7 }, { currency: 'X'.repeat(33) }, { timezone: 'UTC' },
-    ]) expect(() => normalizeDataVariant(bad), JSON.stringify(bad)).toThrow(TypeError);
+      'extended',
+      [],
+      { session: 'overnight' },
+      { adjustment: 'split-only' },
+      { currency: '' },
+      { currency: '   ' },
+      { unit: 7 },
+      { currency: 'X'.repeat(33) },
+      { timezone: 'UTC' },
+    ])
+      expect(() => normalizeDataVariant(bad), JSON.stringify(bad)).toThrow(TypeError);
   });
 
   it('keys by value, not by field order, and keys the default as empty', () => {
@@ -77,9 +90,15 @@ describe('data variant identity', () => {
   });
 
   it('refuses a variant on the live stream, which carries one series per instrument', () => {
-    const feed = new OpenAlgoLiveDataFeed({ apiKey: 'k', baseUrl: '', wsUrl: 'ws://test', socketFactory: () => ({ send() {}, close() {}, readyState: 1 }) as never });
-    expect(() => feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '1m', variant: { session: 'extended' } }, () => {}))
-      .toThrow(expect.objectContaining({ name: 'DataVariantUnsupportedError' }) as Error);
+    const feed = new OpenAlgoLiveDataFeed({
+      apiKey: 'k',
+      baseUrl: '',
+      wsUrl: 'ws://test',
+      socketFactory: () => ({ send() {}, close() {}, readyState: 1 }) as never,
+    });
+    expect(() => feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '1m', variant: { session: 'extended' } }, () => {})).toThrow(
+      expect.objectContaining({ name: 'DataVariantUnsupportedError' }) as Error,
+    );
   });
 });
 
@@ -89,16 +108,27 @@ describe('publishing a variant to a chart', () => {
     const price = chart.addSeries('candlestick');
     let ctx!: IndicatorAttachContext;
     const requests: IndicatorBarsRequest[] = [];
-    chart.setBarsProvider(request => { requests.push(request); return new Promise(() => {}); });
-    registerIndicator({ id: 'variant-probe', name: 'Variant probe', placement: 'pane', inputs: [],
-      plots: [{ key: 'v', title: 'V', type: 'line' }], calc: bars => ({ v: bars.map(() => 1) }),
-      attach: context => { ctx = context; } });
+    chart.setBarsProvider((request) => {
+      requests.push(request);
+      return new Promise(() => {});
+    });
+    registerIndicator({
+      id: 'variant-probe',
+      name: 'Variant probe',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'v', title: 'V', type: 'line' }],
+      calc: (bars) => ({ v: bars.map(() => 1) }),
+      attach: (context) => {
+        ctx = context;
+      },
+    });
     publishDataContext(chart, { symbol: 'AAPL', exchange: 'US', interval: '1m' });
     price.setData([bar(60), bar(120)]);
     chart.setEvents([{ time: 60, type: 'dividend', label: 'D' }]);
     chart.addIndicator('variant-probe');
     const changes: unknown[] = [];
-    ctx.subscribeDataChanges!(change => changes.push(change));
+    ctx.subscribeDataChanges!((change) => changes.push(change));
     const inFlight = ctx.requestBars!({ symbol: 'SPY', interval: '1m', from: 0, to: 120 });
     const aborted = expect(inFlight).rejects.toBeDefined();
     const revision = ctx.requestState!().source!.revision;
@@ -127,45 +157,66 @@ describe('publishing a variant to a chart', () => {
     const snapshots: IndicatorSnapshotRequest[] = [];
     chart.setBarsProvider({
       requestBars: async () => [],
-      requestSnapshot: request => { snapshots.push(request); return new Promise(() => {}); },
+      requestSnapshot: (request) => {
+        snapshots.push(request);
+        return new Promise(() => {});
+      },
     });
     publishDataContext(chart, { symbol: 'AAPL', exchange: 'US', interval: '1m' });
     chart.addSeries('candlestick').setData([bar(60), bar(120)]);
     // A requested study that asks in the chart's own interval, the usual shape.
-    registerIndicator(createRequestedIndicator({
-      id: 'variant-once-requested', name: 'Requested', placement: 'pane', inputs: [], plots: [{ key: 'v', type: 'line', title: 'V' }],
-      request: ctx => ({ symbol: 'SPY', interval: ctx.dataContext?.interval ?? '', from: 0, to: 120 }),
-      expression: requested => ({ v: requested.map(value => value.close) }),
-    }));
+    registerIndicator(
+      createRequestedIndicator({
+        id: 'variant-once-requested',
+        name: 'Requested',
+        placement: 'pane',
+        inputs: [],
+        plots: [{ key: 'v', type: 'line', title: 'V' }],
+        request: (ctx) => ({ symbol: 'SPY', interval: ctx.dataContext?.interval ?? '', from: 0, to: 120 }),
+        expression: (requested) => ({ v: requested.map((value) => value.close) }),
+      }),
+    );
     const fetched: Tier2Context[] = [];
-    registerIndicator(createTier2Indicator({
-      id: 'variant-once-external', name: 'External', placement: 'pane', inputs: [], plots: [{ key: 'v', type: 'line', title: 'V' }],
-      fetch: context => { fetched.push(context); return new Promise(() => {}); },
-    }));
+    registerIndicator(
+      createTier2Indicator({
+        id: 'variant-once-external',
+        name: 'External',
+        placement: 'pane',
+        inputs: [],
+        plots: [{ key: 'v', type: 'line', title: 'V' }],
+        fetch: (context) => {
+          fetched.push(context);
+          return new Promise(() => {});
+        },
+      }),
+    );
     const requested = chart.addIndicator('variant-once-requested');
     chart.addIndicator('variant-once-external');
     const alerts = new AlertController(chart);
     alerts.add({ source: { kind: 'price', price: 100 }, condition: 'crossingUp' });
     await settle();
     const statuses: IndicatorDataStatus['state'][] = [];
-    requested.subscribeDataStatus(status => statuses.push(status.state));
+    requested.subscribeDataStatus((status) => statuses.push(status.state));
     const contexts: (ChartDataContext | undefined)[] = [];
-    chart.on('data:context', context => contexts.push({ ...(context as ChartDataContext) }));
+    chart.on('data:context', (context) => contexts.push({ ...(context as ChartDataContext) }));
     let checkpoints = 0;
-    chart.on('alerts:checkpoint', () => { checkpoints++; });
+    chart.on('alerts:checkpoint', () => {
+      checkpoints++;
+    });
     const before = { snapshots: snapshots.length, fetched: fetched.length };
 
     publishDataContext(chart, { symbol: 'AAPL', exchange: 'US', interval: '1m', variant: { session: 'extended' } });
 
     // The chart compares variants itself, so a variant-only change is one
     // context: the detour through a context with the interval cleared never runs.
-    expect(contexts.map(context => [context?.interval, context?.variant])).toEqual([['1m', { session: 'extended' }]]);
+    expect(contexts.map((context) => [context?.interval, context?.variant])).toEqual([['1m', { session: 'extended' }]]);
     // The library's own studies and alerts wait for the real one: nothing
     // asks a provider for the interval-less context, reports an error for it
     // or saves the alerts twice.
-    expect(snapshots.slice(before.snapshots).map(request => [request.interval, request.variant])).toEqual([['1m', { session: 'extended' }]]);
-    expect(fetched.slice(before.fetched).map(context => [context.dataContext?.interval, context.dataContext?.variant]))
-      .toEqual([['1m', { session: 'extended' }]]);
+    expect(snapshots.slice(before.snapshots).map((request) => [request.interval, request.variant])).toEqual([['1m', { session: 'extended' }]]);
+    expect(fetched.slice(before.fetched).map((context) => [context.dataContext?.interval, context.dataContext?.variant])).toEqual([
+      ['1m', { session: 'extended' }],
+    ]);
     expect(statuses).not.toContain('error');
     expect(checkpoints).toBe(1);
     alerts.destroy();
@@ -175,7 +226,7 @@ describe('publishing a variant to a chart', () => {
     const chart = mount();
     chart.setDataContext({ symbol: 'AAPL', exchange: 'US', interval: '1m' });
     const seen: (ChartDataContext | undefined)[] = [];
-    chart.on('data:context', context => seen.push(context));
+    chart.on('data:context', (context) => seen.push(context));
     chart.setDataContext({ symbol: 'AAPL', exchange: 'US', interval: '1m', variant: { session: 'extended' } });
     expect(chart.getDataContext()?.variant).toEqual({ session: 'extended' });
     expect(seen).toHaveLength(1);

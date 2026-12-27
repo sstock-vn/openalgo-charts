@@ -70,10 +70,17 @@ describe('one icon system', () => {
 
 const T0 = 1_700_000_000;
 const bars: Bar[] = Array.from({ length: 30 }, (_, i) => ({
-  time: T0 + i * 300, open: 100 + i, high: 102 + i, low: 98 + i, close: 101 + i, volume: 1000,
+  time: T0 + i * 300,
+  open: 100 + i,
+  high: 102 + i,
+  low: 98 + i,
+  close: 101 + i,
+  volume: 1000,
 }));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions = {}): { w: Widget; root: FakeElement } {
   const doc = fakeWidgetDocument();
@@ -81,7 +88,13 @@ function make(opts: WidgetOptions = {}): { w: Widget; root: FakeElement } {
   const w = createWidget(container as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     feed: { getBars: async () => bars, subscribeBars: () => () => {} },
     ...opts,
   });
@@ -99,7 +112,7 @@ describe('chart type glyphs', () => {
     for (const id of offered) expect(chartTypeIcon(id), id).toBeTypeOf('string');
   });
 
-  it('shows each type\'s glyph beside its name in the menu and on the type button', () => {
+  it("shows each type's glyph beside its name in the menu and on the type button", () => {
     const { w, root } = make();
     const type = root.querySelector('.oac-topbar__type') as FakeElement;
     expect(glyphOf(type)).toBe(chromeIconSvg('chart-candlestick'));
@@ -121,7 +134,7 @@ describe('chart type glyphs', () => {
     for (const r of rows) expect(glyphOf(r), r.dataset.chartType).toBe(chromeIconSvg(`chart-${r.dataset.chartType}`));
   });
 
-  it('keeps a host type\'s row aligned with an empty slot, and shows its name alone on the button', () => {
+  it("keeps a host type's row aligned with an empty slot, and shows its name alone on the button", () => {
     registerChartType('host-ribbon', { ...getChartType('line') });
     expect(registeredChartTypes()).toContain('host-ribbon');
     const { root } = make({ chartType: 'host-ribbon' });
@@ -153,10 +166,17 @@ describe('menu rows', () => {
 
   it('tick a switched-on context menu row with the registry check, in the marker column', () => {
     const { w, root } = make();
-    mountContextMenu(w.context, undefined, { event: {
-      paneIndex: 0, point: { x: 790, y: 200 }, price: null, time: null, index: null, preventDefault: () => {},
-      target: { kind: 'price-scale', id: null, side: 'right', scaleId: 'right' },
-    } });
+    mountContextMenu(w.context, undefined, {
+      event: {
+        paneIndex: 0,
+        point: { x: 790, y: 200 },
+        price: null,
+        time: null,
+        index: null,
+        preventDefault: () => {},
+        target: { kind: 'price-scale', id: null, side: 'right', scaleId: 'right' },
+      },
+    });
     const fit = root.querySelector('.oac-ctx [data-act="axis-autofit"]') as FakeElement;
     expect(fit.getAttribute('aria-checked')).toBe('true');
     expect(fit.querySelector('.oac-ctx__mark .oac-glyph')?.innerHTML).toBe(chromeIconSvg('check'));
@@ -170,7 +190,11 @@ describe('theme and settings glyphs', () => {
     const tabs = root.querySelectorAll('.oac-settings [role="tab"]');
     expect(tabs.length).toBeGreaterThan(2);
     const expected: Record<string, string> = {
-      price: 'chart-candlestick', readout: 'legend', axes: 'axes', appearance: 'panels', trading: 'trading',
+      price: 'chart-candlestick',
+      readout: 'legend',
+      axes: 'axes',
+      appearance: 'panels',
+      trading: 'trading',
     };
     for (const t of tabs) expect(glyphOf(t), t.dataset.tab).toBe(chromeIconSvg(expected[t.dataset.tab as string]));
   });

@@ -20,8 +20,9 @@ function audit(scope: string | null): string[] {
   // A toggle named for the other state: "Unlock" pressed, "Show" checked on a hidden drawing,
   // "Remove X from selection" pressed.
   const OPPOSITE = /^(Unlock|Unpin|Unhide|Show|Deselect|Restore)\b|\bfrom selection$/i;
-  const CONTROL = 'button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=link], [role=menuitem], '
-    + '[role=menuitemcheckbox], [role=menuitemradio], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=option]';
+  const CONTROL =
+    'button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=link], [role=menuitem], ' +
+    '[role=menuitemcheckbox], [role=menuitemradio], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=slider], [role=option]';
   const shown = (n: Element): boolean => {
     const r = n.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return false;
@@ -36,19 +37,34 @@ function audit(scope: string | null): string[] {
   const content = (n: Element): string => {
     let out = '';
     for (const c of Array.from(n.childNodes)) {
-      if (c.nodeType === 3) { out += ' ' + c.nodeValue; continue; }
+      if (c.nodeType === 3) {
+        out += ' ' + c.nodeValue;
+        continue;
+      }
       if (c.nodeType !== 1) continue;
       const el = c as Element;
       if (el.getAttribute('aria-hidden') === 'true') continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
-      if (el.getAttribute('aria-label')) { out += ' ' + el.getAttribute('aria-label'); continue; }
-      if (el.tagName === 'svg') { out += ' ' + (el.querySelector(':scope > title')?.textContent ?? ''); continue; }
+      if (el.getAttribute('aria-label')) {
+        out += ' ' + el.getAttribute('aria-label');
+        continue;
+      }
+      if (el.tagName === 'svg') {
+        out += ' ' + (el.querySelector(':scope > title')?.textContent ?? '');
+        continue;
+      }
       out += ' ' + content(el);
     }
     return collapse(out);
   };
-  const byIds = (ids: string | null): string => collapse((ids ?? '').split(/\s+/).map(id => document.getElementById(id)?.textContent ?? '').join(' '));
+  const byIds = (ids: string | null): string =>
+    collapse(
+      (ids ?? '')
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' '),
+    );
   const nameOf = (n: Element): string => {
     const labelled = byIds(n.getAttribute('aria-labelledby'));
     if (labelled) return labelled;
@@ -74,8 +90,13 @@ function audit(scope: string | null): string[] {
     if (!shown(n)) continue;
     const name = nameOf(n);
     if (name === '') problems.push(`${where(n)}: no accessible name`);
-    for (const [what, value] of [['name', name], ['title', n.getAttribute('title')], ['aria-label', n.getAttribute('aria-label')],
-      ['aria-description', n.getAttribute('aria-description')], ['placeholder', n.getAttribute('placeholder')]] as const) {
+    for (const [what, value] of [
+      ['name', name],
+      ['title', n.getAttribute('title')],
+      ['aria-label', n.getAttribute('aria-label')],
+      ['aria-description', n.getAttribute('aria-description')],
+      ['placeholder', n.getAttribute('placeholder')],
+    ] as const) {
       if (value && LEAK.test(value)) problems.push(`${where(n)}: ${what} "${value}"`);
     }
     const on = n.getAttribute('aria-pressed') === 'true' || n.getAttribute('aria-checked') === 'true';
@@ -102,17 +123,24 @@ async function check(page: Page, found: string[], state: string, scope: string |
 test.describe('the widget chrome', () => {
   test('names every control, leaks no value, and keeps toggle names true to their state', async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.setViewportSize({ width: 1280, height: 760 });
     await page.goto('/tests/e2e/widget-drawing-ui-fixture.html');
     await page.waitForFunction(() => (window as any).__drawUi?.ready === true);
     const found: string[] = [];
     await check(page, found, 'at rest');
 
-    await page.evaluate(() => { const { widget, ids } = (window as any).__drawUi; widget.draw.update(ids.box, { locked: true }); widget.draw.select(ids.trend); });
+    await page.evaluate(() => {
+      const { widget, ids } = (window as any).__drawUi;
+      widget.draw.update(ids.box, { locked: true });
+      widget.draw.select(ids.trend);
+    });
     await expect(page.locator('.oac-drawbar')).toBeVisible();
     await check(page, found, 'a drawing selected');
-    await page.evaluate(() => { const { widget, ids } = (window as any).__drawUi; widget.draw.select(ids.box); });
+    await page.evaluate(() => {
+      const { widget, ids } = (window as any).__drawUi;
+      widget.draw.select(ids.box);
+    });
     await check(page, found, 'a locked drawing selected');
     await page.locator('.oac-drawbar [data-drawbar="more"]').click();
     await check(page, found, 'the drawing toolbar more menu');
@@ -126,8 +154,10 @@ test.describe('the widget chrome', () => {
       const { widget, ids } = (window as any).__drawUi;
       const [a, b] = widget.draw.get(ids.trend).points;
       const box = widget.root.querySelector('.oac-chart').getBoundingClientRect();
-      return { x: box.left + (widget.chart.timeToCoordinate(a.time) + widget.chart.timeToCoordinate(b.time)) / 2,
-        y: box.top + (widget.chart.priceToCoordinate(a.price) + widget.chart.priceToCoordinate(b.price)) / 2 };
+      return {
+        x: box.left + (widget.chart.timeToCoordinate(a.time) + widget.chart.timeToCoordinate(b.time)) / 2,
+        y: box.top + (widget.chart.priceToCoordinate(a.price) + widget.chart.priceToCoordinate(b.price)) / 2,
+      };
     });
     await page.mouse.click(at.x, at.y, { button: 'right' });
     await check(page, found, 'the right-click menu on a drawing');
@@ -137,20 +167,36 @@ test.describe('the widget chrome', () => {
       const { widget, ids } = (window as any).__drawUi;
       const { mountContextMenu } = await import('/dist/openalgo-charts.widget.mjs' as string);
       widget.draw.update(ids.trend, { visible: false });
-      mountContextMenu(widget.context, undefined, { event: { paneIndex: widget.chart.primaryPaneIndex(), point: { x: 200, y: 200 },
-        price: null, time: null, index: null, target: { kind: 'drawing', id: 'draw:' + ids.trend }, preventDefault: () => {} } });
+      mountContextMenu(widget.context, undefined, {
+        event: {
+          paneIndex: widget.chart.primaryPaneIndex(),
+          point: { x: 200, y: 200 },
+          price: null,
+          time: null,
+          index: null,
+          target: { kind: 'drawing', id: 'draw:' + ids.trend },
+          preventDefault: () => {},
+        },
+      });
     });
     await expect(page.locator('.oac-ctx [aria-checked="true"]').first()).toBeVisible();
     await check(page, found, 'the right-click menu on a hidden drawing');
     await page.keyboard.press('Escape');
-    await page.evaluate(() => { const { widget, ids } = (window as any).__drawUi; widget.draw.update(ids.trend, { visible: true }); });
+    await page.evaluate(() => {
+      const { widget, ids } = (window as any).__drawUi;
+      widget.draw.update(ids.trend, { visible: true });
+    });
 
     await page.locator('.oac-rail__group').first().dispatchEvent('contextmenu');
     await check(page, found, 'a rail flyout');
     await page.keyboard.press('Escape');
 
-    for (const [state, open] of [['objects', 'openObjects'], ['chart settings', 'openSettings'], ['alerts', 'openAlerts']] as const) {
-      await page.evaluate(open => (window as any).__drawUi.widget[open](), open);
+    for (const [state, open] of [
+      ['objects', 'openObjects'],
+      ['chart settings', 'openSettings'],
+      ['alerts', 'openAlerts'],
+    ] as const) {
+      await page.evaluate((open) => (window as any).__drawUi.widget[open](), open);
       await page.waitForTimeout(100);
       await check(page, found, state);
       await page.evaluate(() => (window as any).__drawUi.widget.context.overlays.closeAll());
@@ -172,7 +218,13 @@ test.describe('the widget chrome', () => {
     await page.evaluate(() => {
       const widget = (window as any).__widget;
       const bars = widget.chart.primaryBars();
-      const d = widget.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, locked: true, points: [{ time: bars[bars.length - 20].time, price: bars[bars.length - 20].close }] });
+      const d = widget.draw.add({
+        tool: 'horizontal-line',
+        paneIndex: 0,
+        style: {},
+        locked: true,
+        points: [{ time: bars[bars.length - 20].time, price: bars[bars.length - 20].close }],
+      });
       widget.draw.select(d.id);
     });
     await check(page, found, 'phone with a locked drawing selected');
@@ -185,7 +237,11 @@ test.describe('the widget chrome', () => {
 test.describe('the demo host', () => {
   let demoUp: boolean | null = null;
   test.beforeEach(async ({ request }) => {
-    if (demoUp === null) demoUp = await request.get(`${DEMO}/api/history?symbol=AAPL&interval=1d&period=1mo`).then(r => r.ok(), () => false);
+    if (demoUp === null)
+      demoUp = await request.get(`${DEMO}/api/history?symbol=AAPL&interval=1d&period=1mo`).then(
+        (r) => r.ok(),
+        () => false,
+      );
     test.skip(!demoUp, 'the yfinance demo server is not up (playwright.config.ts starts it when a Python 3 is on PATH)');
   });
 
@@ -194,17 +250,28 @@ test.describe('the demo host', () => {
     await page.goto(DEMO_PAGE);
     await page.waitForFunction(() => Boolean((window as any).__oac?.app.currentBars.length));
   };
-  const select = (page: Page, tool: string, extra: Record<string, unknown> = {}) => page.evaluate(([tool, extra]) => {
-    const { draw, app } = (window as any).__oac;
-    const bars = app.currentBars;
-    const a = bars[bars.length - 40], b = bars[bars.length - 10];
-    const points = tool === 'text' ? [{ time: a.time, price: a.high }] : [{ time: a.time, price: a.low }, { time: b.time, price: b.high }];
-    draw.select(draw.add({ tool, paneIndex: 0, style: {}, points, ...extra }).id);
-  }, [tool, extra] as const);
+  const select = (page: Page, tool: string, extra: Record<string, unknown> = {}) =>
+    page.evaluate(
+      ([tool, extra]) => {
+        const { draw, app } = (window as any).__oac;
+        const bars = app.currentBars;
+        const a = bars[bars.length - 40],
+          b = bars[bars.length - 10];
+        const points =
+          tool === 'text'
+            ? [{ time: a.time, price: a.high }]
+            : [
+                { time: a.time, price: a.low },
+                { time: b.time, price: b.high },
+              ];
+        draw.select(draw.add({ tool, paneIndex: 0, style: {}, points, ...extra }).id);
+      },
+      [tool, extra] as const,
+    );
 
   test('names every control, leaks no value, and keeps toggle names true to their state', async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e.message));
     await open(page, 1440, 900);
     const found: string[] = [];
     await check(page, found, 'at rest');

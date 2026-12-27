@@ -15,12 +15,13 @@ import { fromFirstValue, emaOfGapped, smoothingMa } from '../src/indicators/smoo
 import { sma, wma, rma, vwma, smaSeededEma } from '../src/indicators/calc';
 import { windowMean } from '../src/indicators/window-mean';
 import {
-  srgbLuminance, luminance as canvasLuminance, contrastText, withAlpha as canvasWithAlpha,
+  srgbLuminance,
+  luminance as canvasLuminance,
+  contrastText,
+  withAlpha as canvasWithAlpha,
   parseColor as canvasParse,
 } from '../src/render/pill';
-import {
-  luminance as tokenLuminance, withAlpha as tokenWithAlpha, parseColor as tokenParse, themeMode,
-} from '../src/widget/tokens';
+import { luminance as tokenLuminance, withAlpha as tokenWithAlpha, parseColor as tokenParse, themeMode } from '../src/widget/tokens';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -74,10 +75,7 @@ function expectBitwise(actual: readonly number[], expected: readonly number[], l
 // cannot carry an oracle along with it.
 
 /** The momentum and ranges copy, whose smoother is told where the tail starts. */
-function fromFirstValueCopy(
-  values: readonly number[],
-  smooth: (tail: readonly number[], start: number) => number[],
-): number[] {
+function fromFirstValueCopy(values: readonly number[], smooth: (tail: readonly number[], start: number) => number[]): number[] {
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   let start = 0;
@@ -88,10 +86,7 @@ function fromFirstValueCopy(
   return out;
 }
 /** The wavetrend copy: the same alignment for a smoother that needs no offset. */
-function fromFirstValueWavetrend(
-  values: readonly number[],
-  smooth: (tail: readonly number[]) => number[],
-): number[] {
+function fromFirstValueWavetrend(values: readonly number[], smooth: (tail: readonly number[]) => number[]): number[] {
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   let start = 0;
@@ -114,11 +109,16 @@ function emaOfGappedCopy(values: readonly number[], period: number): number[] {
 /** The momentum copy: every kernel starts at the first real value. */
 function smoothingAligned(kind: string, values: readonly number[], vols: readonly number[], length: number): number[] {
   switch (kind) {
-    case 'EMA': return fromFirstValueCopy(values, (t) => smaSeededEma(t, length));
-    case 'SMMA (RMA)': return fromFirstValueCopy(values, (t) => rma(t, length));
-    case 'WMA': return fromFirstValueCopy(values, (t) => wma(t, length));
-    case 'VWMA': return fromFirstValueCopy(values, (t, start) => vwma(t, vols.slice(start), length));
-    default: return fromFirstValueCopy(values, (t) => sma(t, length));
+    case 'EMA':
+      return fromFirstValueCopy(values, (t) => smaSeededEma(t, length));
+    case 'SMMA (RMA)':
+      return fromFirstValueCopy(values, (t) => rma(t, length));
+    case 'WMA':
+      return fromFirstValueCopy(values, (t) => wma(t, length));
+    case 'VWMA':
+      return fromFirstValueCopy(values, (t, start) => vwma(t, vols.slice(start), length));
+    default:
+      return fromFirstValueCopy(values, (t) => sma(t, length));
   }
 }
 /** The ranges copy: the EMA finds its own seed and is not sliced. */
@@ -131,11 +131,16 @@ function smoothingEmaUnsliced(kind: string, values: readonly number[], vols: rea
  */
 function smoothingRaw(kind: string, values: readonly number[], vols: readonly number[], length: number): number[] {
   switch (kind) {
-    case 'EMA': return smaSeededEma(values, length);
-    case 'SMMA (RMA)': return rma(values, length);
-    case 'WMA': return wma(values, length);
-    case 'VWMA': return vwma(values, vols, length);
-    default: return sma(values, length);
+    case 'EMA':
+      return smaSeededEma(values, length);
+    case 'SMMA (RMA)':
+      return rma(values, length);
+    case 'WMA':
+      return wma(values, length);
+    case 'VWMA':
+      return vwma(values, vols, length);
+    default:
+      return sma(values, length);
   }
 }
 
@@ -150,12 +155,24 @@ describe('fromFirstValue', () => {
     });
     expect(seen).toEqual([2, 4]);
     expectBitwise(out, [NaN, NaN, 10, 20, NaN, 40], 'padded');
-    expectBitwise(fromFirstValue([NaN, NaN], () => [1, 2]), [NaN, NaN], 'all missing');
-    expectBitwise(fromFirstValue([], () => []), [], 'empty');
+    expectBitwise(
+      fromFirstValue([NaN, NaN], () => [1, 2]),
+      [NaN, NaN],
+      'all missing',
+    );
+    expectBitwise(
+      fromFirstValue([], () => []),
+      [],
+      'empty',
+    );
   });
 
   it('never writes past the input, whatever length the smoother returns', () => {
-    expectBitwise(fromFirstValue([NaN, 1, 2], () => [7, 8, 9, 10]), [NaN, 7, 8], 'long tail');
+    expectBitwise(
+      fromFirstValue([NaN, 1, 2], () => [7, 8, 9, 10]),
+      [NaN, 7, 8],
+      'long tail',
+    );
   });
 
   it('matches the three copies it replaced, bit for bit, whatever the smoother', () => {
@@ -167,7 +184,7 @@ describe('fromFirstValue', () => {
       ['long', (t) => [...t, 1, 2, 3]],
     ];
     for (let seed = 1; seed <= 40; seed++) {
-      const v = series(seed, 1 + (seed * 29) % 200);
+      const v = series(seed, 1 + ((seed * 29) % 200));
       for (const [name, smooth] of smoothers) {
         const merged = fromFirstValue(v, smooth);
         expectBitwise(merged, fromFirstValueCopy(v, smooth), `seed ${seed} ${name} (momentum and ranges copies)`);
@@ -180,7 +197,7 @@ describe('fromFirstValue', () => {
 describe('emaOfGapped', () => {
   it('matches the four copies it replaced, bit for bit, for every period', () => {
     for (let seed = 1; seed <= 60; seed++) {
-      const n = 1 + (seed * 37) % 260;
+      const n = 1 + ((seed * 37) % 260);
       const v = series(seed, n);
       for (const period of [1, 2, 3, 5, 9, 14, 25, 50, n - 1, n, n + 1, 2.5, 0, -2]) {
         expectBitwise(emaOfGapped(v, period), emaOfGappedCopy(v, period), `seed ${seed} period ${period}`);
@@ -193,12 +210,11 @@ describe('smoothingMa', () => {
   // Every caller passes a length through its `int` setting reader, a whole
   // number of at least 1, so these are the lengths the kernel switch can meet.
   // 2 ** 53 + 2 is what that reader returns for an absurd setting.
-  const lengths = (n: number): number[] => [1, 2, 3, 4, 7, 14, 20, 50, n - 1, n, n + 1, 1e6, 2 ** 53 + 2]
-    .filter((l) => l >= 1);
+  const lengths = (n: number): number[] => [1, 2, 3, 4, 7, 14, 20, 50, n - 1, n, n + 1, 1e6, 2 ** 53 + 2].filter((l) => l >= 1);
 
   it('matches the four copies it replaced, bit for bit, on gapped series', () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const n = 1 + (seed * 53) % 300;
+      const n = 1 + ((seed * 53) % 300);
       const v = series(seed, n);
       const vol = volumes(seed, n);
       for (const kind of KINDS) {
@@ -238,12 +254,15 @@ describe('one copy of each shared indicator helper', () => {
   // first place. So the modules are read as text, resolved at transform time
   // like the tier-boundary suite's sources: every definition of a shared piece
   // has to be the one in smoothing.ts.
-  const SOURCES = (import.meta as unknown as {
-    glob(pattern: string, options: { query: string; import: string; eager: true }): Record<string, string>;
-  }).glob('../src/indicators/*.ts', { query: '?raw', import: 'default', eager: true });
-  const definedIn = (pattern: RegExp): string[] => Object.keys(SOURCES)
-    .filter((path) => pattern.test(SOURCES[path]))
-    .map((path) => path.slice(path.lastIndexOf('/') + 1));
+  const SOURCES = (
+    import.meta as unknown as {
+      glob(pattern: string, options: { query: string; import: string; eager: true }): Record<string, string>;
+    }
+  ).glob('../src/indicators/*.ts', { query: '?raw', import: 'default', eager: true });
+  const definedIn = (pattern: RegExp): string[] =>
+    Object.keys(SOURCES)
+      .filter((path) => pattern.test(SOURCES[path]))
+      .map((path) => path.slice(path.lastIndexOf('/') + 1));
 
   it.each([
     ['the first-value alignment', /function fromFirstValue\b/],
@@ -260,7 +279,7 @@ describe('one copy of each shared indicator helper', () => {
 });
 
 describe('relative luminance', () => {
-  it('is one kernel, read through each module\'s own parser', () => {
+  it("is one kernel, read through each module's own parser", () => {
     for (const c of ['#26a69a', '#131722', '#abc', '#ffffff', '#000', 'rgba(300, 1, 2.5, 2)', 'rgb(10.1,0,0)']) {
       const canvas = canvasParse(c);
       const token = tokenParse(c);
@@ -321,8 +340,11 @@ describe("the widget's Rgba", () => {
     // noResolve keeps the program to these three files; the exports between
     // them still resolve, and nothing else is parsed.
     const program = ts.createProgram(files, {
-      noResolve: true, noEmit: true, target: ts.ScriptTarget.ES2020,
-      module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+      noResolve: true,
+      noEmit: true,
+      target: ts.ScriptTarget.ES2020,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
     });
     const checker = program.getTypeChecker();
     const entry = checker.getSymbolAtLocation(program.getSourceFile(files[0])!)!;

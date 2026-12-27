@@ -5,8 +5,16 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  VertexBatch, FLOATS_PER_VERTEX, VERTICES_PER_QUAD, INDICES_PER_QUAD, SOLID,
-  OFFSET_POS, OFFSET_COLOR, OFFSET_LOCAL, OFFSET_SHAPE, VERTEX_BYTES,
+  VertexBatch,
+  FLOATS_PER_VERTEX,
+  VERTICES_PER_QUAD,
+  INDICES_PER_QUAD,
+  SOLID,
+  OFFSET_POS,
+  OFFSET_COLOR,
+  OFFSET_LOCAL,
+  OFFSET_SHAPE,
+  VERTEX_BYTES,
 } from '../src/render/webgl/batch';
 import type { PremultipliedRgba } from '../src/render/webgl/color';
 
@@ -14,7 +22,14 @@ const RED: PremultipliedRgba = [1, 0, 0, 1];
 const HALF: PremultipliedRgba = [0, 0.5, 0, 0.5];
 
 interface Vertex {
-  x: number; y: number; color: number[]; u: number; v: number; hx: number; hy: number; rad: number;
+  x: number;
+  y: number;
+  color: number[];
+  u: number;
+  v: number;
+  hx: number;
+  hy: number;
+  rad: number;
 }
 
 /** The four vertices of quad `q`, decoded through the documented layout. */
@@ -24,8 +39,14 @@ function quad(b: VertexBatch, q: number): Vertex[] {
     const o = (q * VERTICES_PER_QUAD + i) * FLOATS_PER_VERTEX;
     const f = b.vertices;
     out.push({
-      x: f[o], y: f[o + 1], color: [f[o + 2], f[o + 3], f[o + 4], f[o + 5]],
-      u: f[o + 6], v: f[o + 7], hx: f[o + 8], hy: f[o + 9], rad: f[o + 10],
+      x: f[o],
+      y: f[o + 1],
+      color: [f[o + 2], f[o + 3], f[o + 4], f[o + 5]],
+      u: f[o + 6],
+      v: f[o + 7],
+      hx: f[o + 8],
+      hy: f[o + 9],
+      rad: f[o + 10],
     });
   }
   return out;
@@ -57,8 +78,18 @@ describe('rect', () => {
     expect(b.floatCount).toBe(44);
     const q = quad(b, 0);
     // Whole-pixel edges: no skirt, the quad is exactly the rect.
-    expect(q.map((v) => [v.x, v.y])).toEqual([[10, 20], [14, 20], [10, 26], [14, 26]]);
-    expect(q.map((v) => [v.u, v.v])).toEqual([[-2, -3], [2, -3], [-2, 3], [2, 3]]);
+    expect(q.map((v) => [v.x, v.y])).toEqual([
+      [10, 20],
+      [14, 20],
+      [10, 26],
+      [14, 26],
+    ]);
+    expect(q.map((v) => [v.u, v.v])).toEqual([
+      [-2, -3],
+      [2, -3],
+      [-2, 3],
+      [2, 3],
+    ]);
     for (const v of q) {
       expect([v.hx, v.hy, v.rad]).toEqual([2, 3, 0]);
       expect(v.color).toEqual(RED);
@@ -69,8 +100,18 @@ describe('rect', () => {
     const b = new VertexBatch();
     b.rect(10.5, 20, 4, 6, RED);
     const q = quad(b, 0);
-    expect(q.map((v) => [v.x, v.y])).toEqual([[9.5, 19], [15.5, 19], [9.5, 27], [15.5, 27]]);
-    expect(q.map((v) => [v.u, v.v])).toEqual([[-3, -4], [3, -4], [-3, 4], [3, 4]]);
+    expect(q.map((v) => [v.x, v.y])).toEqual([
+      [9.5, 19],
+      [15.5, 19],
+      [9.5, 27],
+      [15.5, 27],
+    ]);
+    expect(q.map((v) => [v.u, v.v])).toEqual([
+      [-3, -4],
+      [3, -4],
+      [-3, 4],
+      [3, 4],
+    ]);
     expect([q[0].hx, q[0].hy]).toEqual([2, 3]);
   });
 
@@ -89,8 +130,18 @@ describe('segment', () => {
     b.segment(0, 0, 10, 0, 1.5, RED, true);
     const q = quad(b, 0);
     // Half length 5, half width 1.5, one-pixel skirt: the quad spans 7.5 by 2.5 from the centre (5, 0).
-    expect(q.map((v) => [v.x, v.y])).toEqual([[-2.5, -2.5], [12.5, -2.5], [-2.5, 2.5], [12.5, 2.5]]);
-    expect(q.map((v) => [v.u, v.v])).toEqual([[-7.5, -2.5], [7.5, -2.5], [-7.5, 2.5], [7.5, 2.5]]);
+    expect(q.map((v) => [v.x, v.y])).toEqual([
+      [-2.5, -2.5],
+      [12.5, -2.5],
+      [-2.5, 2.5],
+      [12.5, 2.5],
+    ]);
+    expect(q.map((v) => [v.u, v.v])).toEqual([
+      [-7.5, -2.5],
+      [7.5, -2.5],
+      [-7.5, 2.5],
+      [7.5, 2.5],
+    ]);
     for (const v of q) expect([v.hx, v.hy, v.rad]).toEqual([5, 0, 1.5]);
   });
 
@@ -106,8 +157,18 @@ describe('segment', () => {
     b.segment(0, 0, 0, 10, 1, RED, true);
     const q = quad(b, 0);
     // Along +y: the local u axis points down the page, v to the left.
-    expect(q.map((v) => [v.x, v.y])).toEqual([[2, -2], [2, 12], [-2, -2], [-2, 12]]);
-    expect(q.map((v) => [v.u, v.v])).toEqual([[-7, -2], [7, -2], [-7, 2], [7, 2]]);
+    expect(q.map((v) => [v.x, v.y])).toEqual([
+      [2, -2],
+      [2, 12],
+      [-2, -2],
+      [-2, 12],
+    ]);
+    expect(q.map((v) => [v.u, v.v])).toEqual([
+      [-7, -2],
+      [7, -2],
+      [-7, 2],
+      [7, 2],
+    ]);
   });
 
   it('draws a dot for a zero-length round segment and nothing for a butt one', () => {
@@ -117,7 +178,12 @@ describe('segment', () => {
     b.segment(5, 5, 5, 5, 2, RED, true);
     expect(b.quadCount).toBe(1);
     const q = quad(b, 0);
-    expect(q.map((v) => [v.x, v.y])).toEqual([[2, 2], [8, 2], [2, 8], [8, 8]]);
+    expect(q.map((v) => [v.x, v.y])).toEqual([
+      [2, 2],
+      [8, 2],
+      [2, 8],
+      [8, 8],
+    ]);
     expect([q[0].hx, q[0].hy, q[0].rad]).toEqual([0, 0, 2]);
   });
 
@@ -134,7 +200,12 @@ describe('quad and triangle', () => {
     const b = new VertexBatch();
     b.quad(0, 0, RED, 10, 0, HALF, 0, 10, RED, 10, 10, HALF);
     const q = quad(b, 0);
-    expect(q.map((v) => [v.x, v.y])).toEqual([[0, 0], [10, 0], [0, 10], [10, 10]]);
+    expect(q.map((v) => [v.x, v.y])).toEqual([
+      [0, 0],
+      [10, 0],
+      [0, 10],
+      [10, 10],
+    ]);
     expect(q.map((v) => v.color)).toEqual([RED, HALF, RED, HALF]);
     for (const v of q) expect([v.u, v.v, v.hx, v.hy, v.rad]).toEqual([0, 0, SOLID, SOLID, 0]);
   });
@@ -143,7 +214,12 @@ describe('quad and triangle', () => {
     const b = new VertexBatch();
     b.triangle(0, 0, RED, 10, 0, RED, 5, 5, HALF);
     const q = quad(b, 0);
-    expect(q.map((v) => [v.x, v.y])).toEqual([[0, 0], [10, 0], [5, 5], [5, 5]]);
+    expect(q.map((v) => [v.x, v.y])).toEqual([
+      [0, 0],
+      [10, 0],
+      [5, 5],
+      [5, 5],
+    ]);
     expect(q[3].color).toEqual(HALF);
   });
 });

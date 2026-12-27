@@ -7,7 +7,10 @@ export interface ImportEdge {
   line: number;
 }
 
-export function measureCycles(root: string, options?: { dir?: string; tsconfig?: string }): {
+export function measureCycles(
+  root: string,
+  options?: { dir?: string; tsconfig?: string },
+): {
   modules: string[];
   edges: ImportEdge[];
   unresolved: string[];

@@ -7,20 +7,35 @@ import type { LegendValue } from '../src/primitives/pane-legend';
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 
 registerIndicator({
-  id: 'readout-close', name: 'Readout close', category: 'Test', placement: 'onchart',
-  inputs: [], plots: [{ key: 'value', title: 'Value', type: 'line' }],
-  calc: bars => ({ value: bars.map(bar => bar.close) }),
+  id: 'readout-close',
+  name: 'Readout close',
+  category: 'Test',
+  placement: 'onchart',
+  inputs: [],
+  plots: [{ key: 'value', title: 'Value', type: 'line' }],
+  calc: (bars) => ({ value: bars.map((bar) => bar.close) }),
 });
 const bar = (time: number, close: number) => ({ time, open: close, high: close + 1, low: close - 1, close });
 const charts: Chart[] = [];
-afterEach(() => { charts.splice(0).forEach(chart => chart.destroy()); vi.unstubAllGlobals(); });
+afterEach(() => {
+  charts.splice(0).forEach((chart) => chart.destroy());
+  vi.unstubAllGlobals();
+});
 function mount(step = 60) {
   vi.stubGlobal('window', {});
   const document = fakeDocument();
   const el = document.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document, shortcuts: false, timeNavigator: false,
-    raf: { schedule: cb => { cb(); return 1; }, cancel() {} },
+    document,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel() {},
+    },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -35,7 +50,9 @@ function text(indicator: IndicatorApi): string {
   indicator.values(); // Flush pending calculations as a real host read does.
   return (indicator.legend() as unknown as { _values: LegendValue[] })._values[0]?.text;
 }
-function expected(chart: Chart, price: number): string { return chart.panes()[0].priceScale.format(price); }
+function expected(chart: Chart, price: number): string {
+  return chart.panes()[0].priceScale.format(price);
+}
 
 describe('selected candle study readouts', () => {
   it('gives physical hover priority and initializes a newly added study at that candle', () => {
@@ -74,7 +91,8 @@ describe('selected candle study readouts', () => {
     const leader = mount();
     const follower = mount(300);
     const group = createLinkGroup({ viewport: false });
-    group.add(leader.chart); group.add(follower.chart);
+    group.add(leader.chart);
+    group.add(follower.chart);
     const callback = vi.fn();
     const rebroadcast = vi.fn();
     follower.chart.subscribeCrosshairMove(callback);
@@ -95,7 +113,8 @@ describe('selected candle study readouts', () => {
     const leader = mount();
     const follower = mount(300);
     const group = createLinkGroup({ viewport: false, whenMissing: 'hide' });
-    group.add(leader.chart); group.add(follower.chart);
+    group.add(leader.chart);
+    group.add(follower.chart);
     leader.move(10);
     expect(text(follower.indicator)).toBe(expected(follower.chart, 102));
     leader.move(11);

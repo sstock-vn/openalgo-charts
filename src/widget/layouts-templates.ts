@@ -16,9 +16,7 @@
  * are gone, because the studies they name were rebuilt.
  */
 import { isReplaying, type ChartRestoreOptions, type ChartState } from '@sstock/charts';
-import type {
-  IndicatorTemplateDocument, IndicatorTemplateInput, IndicatorTemplatePlan, WorkspaceStore,
-} from '@sstock/charts/workspace';
+import type { IndicatorTemplateDocument, IndicatorTemplateInput, IndicatorTemplatePlan, WorkspaceStore } from '@sstock/charts/workspace';
 import type { WidgetContext } from './context';
 import { hostOwnedStudy } from '../model/indicator-policy';
 
@@ -39,9 +37,17 @@ export function templateStoreOf(ctx: WidgetContext): WorkspaceStore | undefined 
 }
 
 /** The price pane's slot as a chart state names it: version 2 carries one below the top. */
-const layoutState = (indicators: ChartState['indicators'], panes: ChartState['panes'], primaryPane: number | undefined, rest: Partial<ChartState>): ChartState => ({
-  version: primaryPane !== undefined && primaryPane > 0 ? 2 : 1, indicators: indicators ?? [], panes,
-  ...(primaryPane === undefined ? {} : { primaryPane }), ...rest,
+const layoutState = (
+  indicators: ChartState['indicators'],
+  panes: ChartState['panes'],
+  primaryPane: number | undefined,
+  rest: Partial<ChartState>,
+): ChartState => ({
+  version: primaryPane !== undefined && primaryPane > 0 ? 2 : 1,
+  indicators: indicators ?? [],
+  panes,
+  ...(primaryPane === undefined ? {} : { primaryPane }),
+  ...rest,
 });
 
 /**
@@ -51,8 +57,12 @@ const layoutState = (indicators: ChartState['indicators'], panes: ChartState['pa
  */
 function preserved(plan: IndicatorTemplatePlan, now: ChartState): ChartRestoreOptions {
   const panes = now.panes ?? [];
-  return { preserveScaleFormats: (plan.restoreOptions?.preserveScaleFormats ?? []).filter(({ paneIndex, scaleId }) =>
-    panes[paneIndex] !== undefined && (scaleId === 'right' || Object.prototype.hasOwnProperty.call(panes[paneIndex].scales ?? {}, scaleId))) };
+  return {
+    preserveScaleFormats: (plan.restoreOptions?.preserveScaleFormats ?? []).filter(
+      ({ paneIndex, scaleId }) =>
+        panes[paneIndex] !== undefined && (scaleId === 'right' || Object.prototype.hasOwnProperty.call(panes[paneIndex].scales ?? {}, scaleId)),
+    ),
+  };
 }
 
 /**
@@ -61,8 +71,13 @@ function preserved(plan: IndicatorTemplatePlan, now: ChartState): ChartRestoreOp
  * panes. False when appending found nothing to add. A failure puts the chart
  * back as it was and throws.
  */
-export function applyIndicatorTemplate(ctx: Pick<WidgetContext, 'chart' | 'history'>, store: WorkspaceStore,
-  template: IndicatorTemplateInput, mode: IndicatorTemplateApplyMode, label?: string): boolean {
+export function applyIndicatorTemplate(
+  ctx: Pick<WidgetContext, 'chart' | 'history'>,
+  store: WorkspaceStore,
+  template: IndicatorTemplateInput,
+  mode: IndicatorTemplateApplyMode,
+  label?: string,
+): boolean {
   const { chart } = ctx;
   if (store.planIndicatorTemplateState === undefined) throw new Error('This template store cannot apply templates');
   // A replay owns the bars on screen; studies rebuilt now would compute from a moment in the past.
@@ -74,32 +89,54 @@ export function applyIndicatorTemplate(ctx: Pick<WidgetContext, 'chart' | 'histo
   const kept = { drawings: before.drawings, alerts: before.alerts };
   // So does a price source moved over a study the plan keeps: a restore that
   // rebuilds the studies without naming it puts the source back at the bottom.
-  const above = before.sourceAbove !== undefined && plan.indicators.some(study => study.instanceId === before.sourceAbove)
-    ? { sourceAbove: before.sourceAbove } : {};
+  const above =
+    before.sourceAbove !== undefined && plan.indicators.some((study) => study.instanceId === before.sourceAbove)
+      ? { sourceAbove: before.sourceAbove }
+      : {};
   let started = false;
-  const off = chart.on('state:restore:start', () => { started = true; });
+  const off = chart.on('state:restore:start', () => {
+    started = true;
+  });
   try {
-    const report = chart.restoreState(layoutState(plan.indicators,
-      plan.panes ?? (mode === 'append' ? before.panes : before.panes?.slice(0, 1)), plan.primaryPane, { ...kept, ...above }), plan.restoreOptions ?? {});
+    const report = chart.restoreState(
+      layoutState(plan.indicators, plan.panes ?? (mode === 'append' ? before.panes : before.panes?.slice(0, 1)), plan.primaryPane, {
+        ...kept,
+        ...above,
+      }),
+      plan.restoreOptions ?? {},
+    );
     if (!report.applied) throw new Error(report.reason ?? 'The template could not be applied');
     if (report.indicators !== plan.indicators.length) throw new Error('The chart did not restore every study');
   } catch (error) {
     // Only a restore that began changed anything; one refused up front left the chart alone.
     if (started) {
-      chart.restoreState(layoutState(before.indicators, before.panes, before.primaryPane, {
-        ...kept, ...(before.sourceAbove === undefined ? {} : { sourceAbove: before.sourceAbove }), viewport: before.viewport, barSpacing: before.barSpacing,
-      }), preserved(plan, chart.getState()));
+      chart.restoreState(
+        layoutState(before.indicators, before.panes, before.primaryPane, {
+          ...kept,
+          ...(before.sourceAbove === undefined ? {} : { sourceAbove: before.sourceAbove }),
+          viewport: before.viewport,
+          barSpacing: before.barSpacing,
+        }),
+        preserved(plan, chart.getState()),
+      );
     }
     throw error;
-  } finally { off(); }
+  } finally {
+    off();
+  }
   const after = chart.getState();
   // Each way puts back the studies and panes of one side and keeps what the
   // chart holds then: a drawing or an alert added since is not the template's.
   const swap = (side: ChartState): boolean => {
     const now = chart.getState();
-    return chart.restoreState(layoutState(side.indicators, side.panes, side.primaryPane,
-      { ...(side.sourceAbove === undefined ? {} : { sourceAbove: side.sourceAbove }), drawings: now.drawings, alerts: now.alerts }),
-    preserved(plan, now)).applied;
+    return chart.restoreState(
+      layoutState(side.indicators, side.panes, side.primaryPane, {
+        ...(side.sourceAbove === undefined ? {} : { sourceAbove: side.sourceAbove }),
+        drawings: now.drawings,
+        alerts: now.alerts,
+      }),
+      preserved(plan, now),
+    ).applied;
   };
   ctx.history?.push({ label, undo: () => swap(before), redo: () => swap(after) });
   return true;
@@ -121,8 +158,10 @@ export { hostOwnedStudy as hostKept };
 export function saveIndicatorTemplate(ctx: Pick<WidgetContext, 'chart'>, store: WorkspaceStore, name: string): Promise<IndicatorTemplateDocument> {
   let input: IndicatorTemplateInput;
   try {
-    input = store.captureIndicatorTemplate?.(ctx.chart) ?? (ctx.chart.getState().indicators ?? []).filter(study => !hostOwnedStudy(study.policy));
-  } catch (error) { return Promise.reject(error); }
+    input = store.captureIndicatorTemplate?.(ctx.chart) ?? (ctx.chart.getState().indicators ?? []).filter((study) => !hostOwnedStudy(study.policy));
+  } catch (error) {
+    return Promise.reject(error);
+  }
   const studies = Array.isArray(input) ? input : input.indicators;
   if (studies.length === 0) return Promise.reject(new Error('The chart has no studies of yours to save'));
   return store.createTemplate(name, input);

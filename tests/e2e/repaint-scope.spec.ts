@@ -20,14 +20,17 @@ import { test, expect, type Page } from '@playwright/test';
 async function canvases(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const chart = (window as any).__api.chart;
-    return chart.panes().flatMap((pane: { element: HTMLElement }) =>
-      [...pane.element.querySelectorAll('canvas')].map(canvas => (canvas as HTMLCanvasElement).toDataURL()));
+    return chart
+      .panes()
+      .flatMap((pane: { element: HTMLElement }) =>
+        [...pane.element.querySelectorAll('canvas')].map((canvas) => (canvas as HTMLCanvasElement).toDataURL()),
+      );
   });
 }
 
 /** Wait until the chart has had two animation frames to paint what is pending. */
 async function frames(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -48,16 +51,22 @@ for (const scale of [1, 1.25]) {
         const { registerIndicator } = await import('/dist/openalgo-charts.mjs' as string);
         const api = (window as any).__api;
         registerIndicator({
-          id: 'e2e-repaint-scope', name: 'Range', placement: 'pane', inputs: [],
+          id: 'e2e-repaint-scope',
+          name: 'Range',
+          placement: 'pane',
+          inputs: [],
           plots: [{ key: 'v', type: 'line', title: 'Range' }],
-          calc: (input: { high: number; low: number }[]) => ({ v: input.map(bar => bar.high - bar.low) }),
+          calc: (input: { high: number; low: number }[]) => ({ v: input.map((bar) => bar.high - bar.low) }),
         });
         api.chart.addIndicator('e2e-repaint-scope');
         // Paint counts per pane, by instance, so the bundle's own class is untouched.
         api.paints = api.chart.panes().map(() => 0);
         api.chart.panes().forEach((pane: any, i: number) => {
           const paint = pane.paintBase;
-          pane.paintBase = function (...args: unknown[]) { api.paints[i]++; return paint.apply(this, args); };
+          pane.paintBase = function (...args: unknown[]) {
+            api.paints[i]++;
+            return paint.apply(this, args);
+          };
         });
       });
       await frames(page);
@@ -67,19 +76,24 @@ for (const scale of [1, 1.25]) {
       await page.evaluate(() => (window as any).__api.chart.invalidate((m: any) => m.invalidateGlobal(3)));
       await frames(page);
 
-      const tick = (kind: 'replace' | 'append', step: number) => page.evaluate(({ kind, step }) => {
-        const api = (window as any).__api;
-        const data = api.price.getData();
-        const last = data[data.length - 1];
-        api.paints.fill(0);
-        // A new high past the range, then prices back inside it, so the price
-        // scale has to re-measure both ways.
-        const close = last.close + (step % 2 === 0 ? 9 : -4);
-        const bar = kind === 'append'
-          ? { time: last.time + 300, open: last.close, high: Math.max(last.close, close) + 1, low: Math.min(last.close, close) - 1, close }
-          : { ...last, high: Math.max(last.high, close + 1), low: Math.min(last.low, close - 1), close };
-        api.price.update(bar);
-      }, { kind, step });
+      const tick = (kind: 'replace' | 'append', step: number) =>
+        page.evaluate(
+          ({ kind, step }) => {
+            const api = (window as any).__api;
+            const data = api.price.getData();
+            const last = data[data.length - 1];
+            api.paints.fill(0);
+            // A new high past the range, then prices back inside it, so the price
+            // scale has to re-measure both ways.
+            const close = last.close + (step % 2 === 0 ? 9 : -4);
+            const bar =
+              kind === 'append'
+                ? { time: last.time + 300, open: last.close, high: Math.max(last.close, close) + 1, low: Math.min(last.close, close) - 1, close }
+                : { ...last, high: Math.max(last.high, close + 1), low: Math.min(last.low, close - 1), close };
+            api.price.update(bar);
+          },
+          { kind, step },
+        );
 
       const steps: ('replace' | 'append')[] = ['replace', 'replace', 'replace', 'append', 'replace', 'replace'];
       for (const [step, kind] of steps.entries()) {
@@ -91,7 +105,10 @@ for (const scale of [1, 1.25]) {
           // and line panes have nothing new to show.
           expect(paints, `paints after ${kind} ${step}`).toEqual([1, 0, 0, 1]);
         } else {
-          expect(paints.every((n: number) => n >= 1), `paints after ${kind} ${step}`).toBe(true);
+          expect(
+            paints.every((n: number) => n >= 1),
+            `paints after ${kind} ${step}`,
+          ).toBe(true);
         }
         const local = await canvases(page);
         await page.evaluate(() => (window as any).__api.chart.invalidate((m: any) => m.invalidateGlobal(3)));
@@ -114,7 +131,7 @@ for (const scale of [1, 1.25]) {
 // before each tick.
 for (const reading of ['sessionClock', 'barCountdown'] as const) {
   test(`a live tick keeps the ${reading} reading the time on a pane the tick does not write to`, async ({ page }) => {
-    await page.evaluate(reading => {
+    await page.evaluate((reading) => {
       const api = (window as any).__api;
       const data = api.price.getData();
       // Inside the forming bar, so the countdown has a close to count to.
@@ -122,30 +139,36 @@ for (const reading of ['sessionClock', 'barCountdown'] as const) {
       api.chart.setAxisChromeOptions({ [reading]: true, clock: () => api.clockAt });
       // A second host line on the bottom pane, for the countdown's ticks to write to.
       api.bottom = api.chart.addSeries('line', { paneIndex: 2, style: { color: '#7e57c2' } });
-      api.bottom.setData(data.map((b: { time: number; close: number }) => ({ time: b.time, value: b.close % 40 + 30 })));
+      api.bottom.setData(data.map((b: { time: number; close: number }) => ({ time: b.time, value: (b.close % 40) + 30 })));
       api.paints = api.chart.panes().map(() => 0);
       api.chart.panes().forEach((pane: any, i: number) => {
         const paint = pane.paintBase;
-        pane.paintBase = function (...args: unknown[]) { api.paints[i]++; return paint.apply(this, args); };
+        pane.paintBase = function (...args: unknown[]) {
+          api.paints[i]++;
+          return paint.apply(this, args);
+        };
       });
     }, reading);
     await frames(page);
     expect(await page.evaluate(() => (window as any).__api.chart.panes().length)).toBe(3);
     for (let step = 1; step <= 3; step++) {
-      await page.evaluate(([step, reading]) => {
-        const api = (window as any).__api;
-        api.clockAt += 7;
-        api.paints.fill(0);
-        if (reading === 'sessionClock') {
-          const data = api.price.getData();
-          const last = data[data.length - 1];
-          api.price.update({ ...last, close: last.close + (step as number) / 10 });
-        } else {
-          const data = api.bottom.getData();
-          const last = data[data.length - 1];
-          api.bottom.update({ ...last, value: last.value + (step as number) / 10 });
-        }
-      }, [step, reading] as const);
+      await page.evaluate(
+        ([step, reading]) => {
+          const api = (window as any).__api;
+          api.clockAt += 7;
+          api.paints.fill(0);
+          if (reading === 'sessionClock') {
+            const data = api.price.getData();
+            const last = data[data.length - 1];
+            api.price.update({ ...last, close: last.close + (step as number) / 10 });
+          } else {
+            const data = api.bottom.getData();
+            const last = data[data.length - 1];
+            api.bottom.update({ ...last, value: last.value + (step as number) / 10 });
+          }
+        },
+        [step, reading] as const,
+      );
       await frames(page);
       // The tick's pane, the reading's pane, and not the histogram between them.
       expect(await page.evaluate(() => [...(window as any).__api.paints]), `paints after tick ${step}`).toEqual([1, 0, 1]);
@@ -168,7 +191,11 @@ test('a fling and a wheel-zoom glide ask for one animation frame per frame', asy
       if (w.__current !== null) w.__frames.set(w.__current, (w.__frames.get(w.__current) ?? 0) + 1);
       return original((t: number) => {
         w.__current = t;
-        try { cb(t); } finally { w.__current = null; }
+        try {
+          cb(t);
+        } finally {
+          w.__current = null;
+        }
       });
     };
   });
@@ -192,14 +219,25 @@ test('a fling and a wheel-zoom glide ask for one animation frame per frame', asy
   const released = await page.evaluate(async () => {
     const host = document.getElementById('c')!;
     const touch = (type: string, x: number): void => {
-      host.dispatchEvent(new PointerEvent(type, {
-        bubbles: true, pointerId: 41, pointerType: 'touch', isPrimary: true, button: 0,
-        buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: 250,
-      }));
+      host.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 41,
+          pointerType: 'touch',
+          isPrimary: true,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: x,
+          clientY: 250,
+        }),
+      );
     };
-    const frame = (): Promise<void> => new Promise(done => requestAnimationFrame(() => done()));
+    const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()));
     touch('pointerdown', 700);
-    for (let x = 670; x >= 460; x -= 30) { await frame(); touch('pointermove', x); }
+    for (let x = 670; x >= 460; x -= 30) {
+      await frame();
+      touch('pointermove', x);
+    }
     touch('pointerup', 460);
     return (window as any).__api.chart.timeScale.rightOffset as number;
   });

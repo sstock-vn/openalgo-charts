@@ -38,15 +38,30 @@ const BARS: Bar[] = Array.from({ length: 40 }, (_, i) => {
 });
 
 const charts: Chart[] = [];
-beforeAll(() => { (globalThis as { window?: unknown }).window ??= {}; });
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+beforeAll(() => {
+  (globalThis as { window?: unknown }).window ??= {};
+});
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function mount(candles: { priceScaleId?: 'left' | 'right' } = {}): { chart: Chart; el: FakeElement } {
   const document = fakeDocument();
   const el = document.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, animZoom: false, animAutoscale: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -75,13 +90,13 @@ function paint(chart: Chart, paneIndex: number, primitive: IPrimitive): unknown[
   return rec.ops;
 }
 
-const paneOf = (chart: Chart, primitive: IPrimitive): number => chart.panes().findIndex(pane => pane.hasPrimitive(primitive));
+const paneOf = (chart: Chart, primitive: IPrimitive): number => chart.panes().findIndex((pane) => pane.hasPrimitive(primitive));
 const layers = <T>(pane: Pane, type: new (...args: never[]) => T): T[] =>
   pane.primitives().filter((p): p is T & IPrimitive => p instanceof type) as T[];
 /** SHA-256 of the JSON form, through the platform digest so the suite needs no runtime typings. */
 const digest = async (value: unknown): Promise<string> => {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
-  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
 /** Every study-owned drawing and marker layer: its pane, its binding and what it paints. */
@@ -92,21 +107,39 @@ function ownedLayers(chart: Chart, study: IndicatorApi): { kind: string; pane: n
     .map(({ primitive, overlay }) => {
       const pane = paneOf(chart, primitive);
       return {
-        kind: primitive.constructor.name, pane, overlay,
-        scale: chart.panes()[pane].primitiveScaleId(primitive), ops: paint(chart, pane, primitive),
+        kind: primitive.constructor.name,
+        pane,
+        overlay,
+        scale: chart.panes()[pane].primitiveScaleId(primitive),
+        ops: paint(chart, pane, primitive),
       };
     });
 }
 
 const untargetedPane: IndicatorDescriptor = {
-  id: 'targets-untargeted-pane', name: 'Untargeted pane', placement: 'pane', inputs: [],
-  plots: [{ key: 'osc', type: 'line', title: 'Osc' }, { key: 'alt', type: 'line', title: 'Alt' }],
-  calc: bars => ({ osc: bars.map((_, i) => 30 + i), alt: bars.map((_, i) => 60 - i / 2) }),
+  id: 'targets-untargeted-pane',
+  name: 'Untargeted pane',
+  placement: 'pane',
+  inputs: [],
+  plots: [
+    { key: 'osc', type: 'line', title: 'Osc' },
+    { key: 'alt', type: 'line', title: 'Alt' },
+  ],
+  calc: (bars) => ({ osc: bars.map((_, i) => 30 + i), alt: bars.map((_, i) => 60 - i / 2) }),
   draws: ({ bars }) => [
     { kind: 'line', from: { time: bars[2].time, price: 32 }, to: { time: bars[30].time, price: 60 }, color: '#4f8cff', lineStyle: 'dashed' },
     { kind: 'box', from: { time: bars[10].time, price: 40 }, to: { time: bars[20].time, price: 50 }, fillColor: '#26a69a', text: 'Zone', id: 'zone' },
     { kind: 'label', at: { time: bars[25].time, price: 55 }, text: 'Two\nrows', color: '#ef5350', align: 'left' },
-    { kind: 'polyline', points: [{ time: bars[5].time, price: 35 }, { time: bars[15].time, price: 45 }, { time: bars[25].time, price: 40 }], closed: true, fillColor: '#ffa726' },
+    {
+      kind: 'polyline',
+      points: [
+        { time: bars[5].time, price: 35 },
+        { time: bars[15].time, price: 45 },
+        { time: bars[25].time, price: 40 },
+      ],
+      closed: true,
+      fillColor: '#ffa726',
+    },
   ],
   markers: ({ bars }) => [
     { time: bars[12].time, position: 'aboveBar', shape: 'arrowDown', size: 'small', color: '#ef5350', text: 'Hi' },
@@ -116,9 +149,13 @@ const untargetedPane: IndicatorDescriptor = {
 };
 
 const untargetedPrice: IndicatorDescriptor = {
-  id: 'targets-untargeted-price', name: 'Untargeted price', placement: 'onchart', markerAnchor: 'price', inputs: [],
+  id: 'targets-untargeted-price',
+  name: 'Untargeted price',
+  placement: 'onchart',
+  markerAnchor: 'price',
+  inputs: [],
   plots: [{ key: 'mid', type: 'line', title: 'Mid' }],
-  calc: bars => ({ mid: bars.map(bar => (bar.open + bar.close) / 2) }),
+  calc: (bars) => ({ mid: bars.map((bar) => (bar.open + bar.close) / 2) }),
   draws: ({ bars }) => [
     { kind: 'box', from: { time: bars[8].time, price: 125 }, to: { time: bars[16].time, price: 115 }, color: '#ef5350', text: 'Supply\n125' },
   ],
@@ -145,20 +182,22 @@ describe('descriptors that name no target', () => {
       { kind: 'SeriesMarkers', pane: 0, overlay: true, scale: null },
       { kind: 'IndicatorDrawings', pane: 0, overlay: false, scale: 'right' },
     ]);
-    expect(paneLayers.every(layer => layer.ops.length > 0) && priceLayers.every(layer => layer.ops.length > 0)).toBe(true);
+    expect(paneLayers.every((layer) => layer.ops.length > 0) && priceLayers.every((layer) => layer.ops.length > 0)).toBe(true);
     // Re-pinned when pane boundaries moved onto whole device pixels: with that
     // rounding bypassed, these op streams still hash to the digests pinned before.
-    expect(await digest(paneLayers.map(layer => layer.ops))).toBe('fa75466e0876a1a537e6859d4bf8f96a02ee4be5671ae9a3d2fd16c9de6d8723');
-    expect(await digest(priceLayers.map(layer => layer.ops))).toBe('e6737b9553bd21ee5cfe92260aa35ea63819a5146141eb449efbf061918bf833');
+    expect(await digest(paneLayers.map((layer) => layer.ops))).toBe('fa75466e0876a1a537e6859d4bf8f96a02ee4be5671ae9a3d2fd16c9de6d8723');
+    expect(await digest(priceLayers.map((layer) => layer.ops))).toBe('e6737b9553bd21ee5cfe92260aa35ea63819a5146141eb449efbf061918bf833');
   });
 
   it('leave a layer first made on a live pass above the studies after it, and restack nothing', () => {
     const make = (name: string, from: number): string => {
       const id = `targets-untargeted-late-${name}-${seq++}`;
       registerIndicator({
-        ...untargetedPrice, id, name,
-        draws: context => (context.bars.length >= from ? untargetedPrice.draws!(context) : []),
-        markers: context => (context.bars.length >= from ? untargetedPrice.markers!(context) : []),
+        ...untargetedPrice,
+        id,
+        name,
+        draws: (context) => (context.bars.length >= from ? untargetedPrice.draws!(context) : []),
+        markers: (context) => (context.bars.length >= from ? untargetedPrice.markers!(context) : []),
       });
       return id;
     };
@@ -171,7 +210,7 @@ describe('descriptors that name no target', () => {
 });
 
 type Route = 'study' | 'price' | 'alt' | 'guide';
-const ROUTES = (['study', 'price', 'alt', 'guide'] as const).map(value => ({ label: value, value }));
+const ROUTES = (['study', 'price', 'alt', 'guide'] as const).map((value) => ({ label: value, value }));
 /** Where a routed output goes: nowhere special, the price pane, or a named plot. */
 const target = (route: Route): { overlay?: boolean; plot?: string } =>
   route === 'price' ? { overlay: true } : route === 'study' ? {} : { plot: route };
@@ -182,23 +221,35 @@ const PLOTS: IndicatorDescriptor['plots'] = [
   { key: 'alt', type: 'line', title: 'Alt' },
   { key: 'guide', type: 'line', title: 'Guide', overlay: true },
 ];
-const CALC: IndicatorDescriptor['calc'] = bars => ({
-  osc: bars.map((_, i) => 30 + i), alt: bars.map((_, i) => 500 + i), guide: bars.map(bar => bar.close),
+const CALC: IndicatorDescriptor['calc'] = (bars) => ({
+  osc: bars.map((_, i) => 30 + i),
+  alt: bars.map((_, i) => 500 + i),
+  guide: bars.map((bar) => bar.close),
 });
 
 let seq = 0;
 function routedDraws(): string {
   const id = `targets-draws-${seq++}`;
   registerIndicator({
-    id, name: 'Routed drawings', placement: 'pane', plots: PLOTS, calc: CALC,
+    id,
+    name: 'Routed drawings',
+    placement: 'pane',
+    plots: PLOTS,
+    calc: CALC,
     inputs: [{ key: 'zone', type: 'select', label: 'Zone', default: 'price', options: ROUTES }],
     draws: ({ bars, settings }) => {
       const route = settings.zone as Route;
       const [lo, hi] = route === 'alt' ? [510, 520] : route === 'study' ? [40, 50] : [112, 124];
       return [
         { kind: 'line', from: { time: bars[2].time, price: 32 }, to: { time: bars[30].time, price: 60 }, id: 'ray' } as never,
-        { kind: 'box', from: { time: bars[10].time, price: hi }, to: { time: bars[20].time, price: lo },
-          fillColor: '#26a69a', id: 'zone', ...target(route) } as never,
+        {
+          kind: 'box',
+          from: { time: bars[10].time, price: hi },
+          to: { time: bars[20].time, price: lo },
+          fillColor: '#26a69a',
+          id: 'zone',
+          ...target(route),
+        } as never,
       ];
     },
   });
@@ -208,19 +259,24 @@ function routedDraws(): string {
 const owned = (study: IndicatorApi): { primitive: IPrimitive; overlay: boolean }[] =>
   (study as unknown as { renderResources(): { primitives: { primitive: IPrimitive; overlay: boolean }[] } }).renderResources().primitives;
 const drawingObjects = (study: IndicatorApi): IPrimitive[] =>
-  owned(study).filter(({ primitive }) => primitive instanceof IndicatorDrawings).map(({ primitive }) => primitive);
+  owned(study)
+    .filter(({ primitive }) => primitive instanceof IndicatorDrawings)
+    .map(({ primitive }) => primitive);
 /** The study's drawing layers: pane, binding, placement role and which shapes each holds. */
 function drawLayers(chart: Chart, study: IndicatorApi): { pane: number; scale: string | null; overlay: boolean; ids: (string | undefined)[] }[] {
-  return owned(study).filter(({ primitive }) => primitive instanceof IndicatorDrawings).map(({ primitive, overlay }) => {
-    const pane = paneOf(chart, primitive);
-    return {
-      pane, scale: chart.panes()[pane]?.primitiveScaleId(primitive) ?? null, overlay,
-      ids: (primitive as unknown as { _items: { id?: string }[] })._items.map(item => item.id),
-    };
-  });
+  return owned(study)
+    .filter(({ primitive }) => primitive instanceof IndicatorDrawings)
+    .map(({ primitive, overlay }) => {
+      const pane = paneOf(chart, primitive);
+      return {
+        pane,
+        scale: chart.panes()[pane]?.primitiveScaleId(primitive) ?? null,
+        overlay,
+        ids: (primitive as unknown as { _items: { id?: string }[] })._items.map((item) => item.id),
+      };
+    });
 }
-const drawingsOn = (chart: Chart, paneIndex: number): IPrimitive[] =>
-  layers(chart.panes()[paneIndex], IndicatorDrawings) as unknown as IPrimitive[];
+const drawingsOn = (chart: Chart, paneIndex: number): IPrimitive[] => layers(chart.panes()[paneIndex], IndicatorDrawings) as unknown as IPrimitive[];
 const allDrawings = (chart: Chart): number => chart.panes().reduce((sum, _, i) => sum + drawingsOn(chart, i).length, 0);
 const click = (el: FakeElement, x: number, y: number): void => {
   el.dispatch('pointerdown', pointer('down', x, y));
@@ -232,14 +288,21 @@ const paneTop = (chart: Chart, paneIndex: number): number => (chart as unknown a
  * the pane draws them, each with its owner, its kind and the ids it holds.
  */
 function stack(chart: Chart, studies: Record<string, IndicatorApi>, paneIndex: number): string[] {
-  return chart.panes()[paneIndex].primitives().flatMap(primitive => {
-    const owner = Object.entries(studies).find(([, study]) => owned(study).some(item => item.primitive === primitive))?.[0];
-    const items = primitive instanceof SeriesMarkers ? (primitive as unknown as { _markers: { id?: string }[] })._markers
-      : primitive instanceof IndicatorDrawings ? (primitive as unknown as { _items: { id?: string }[] })._items : undefined;
-    if (owner === undefined || items === undefined) return [];
-    const ids = items.flatMap(item => (item.id === undefined ? [] : [item.id])).join(',');
-    return [`${owner} ${primitive instanceof SeriesMarkers ? 'marks' : 'shapes'}${ids ? ` ${ids}` : ''}`];
-  });
+  return chart
+    .panes()
+    [paneIndex].primitives()
+    .flatMap((primitive) => {
+      const owner = Object.entries(studies).find(([, study]) => owned(study).some((item) => item.primitive === primitive))?.[0];
+      const items =
+        primitive instanceof SeriesMarkers
+          ? (primitive as unknown as { _markers: { id?: string }[] })._markers
+          : primitive instanceof IndicatorDrawings
+            ? (primitive as unknown as { _items: { id?: string }[] })._items
+            : undefined;
+      if (owner === undefined || items === undefined) return [];
+      const ids = items.flatMap((item) => (item.id === undefined ? [] : [item.id])).join(',');
+      return [`${owner} ${primitive instanceof SeriesMarkers ? 'marks' : 'shapes'}${ids ? ` ${ids}` : ''}`];
+    });
 }
 /** Append one bar the way a live feed does, then let every study catch up. */
 function tick(chart: Chart, i: number): void {
@@ -277,7 +340,7 @@ describe('drawing targets', () => {
     const { chart } = mount();
     const study = chart.addIndicator(id, { zone: 'alt' });
     const guide = chart.addIndicator(id, { zone: 'guide' });
-    const bound = (item: IndicatorApi) => drawLayers(chart, item).map(layer => `${layer.pane}:${layer.scale}`);
+    const bound = (item: IndicatorApi) => drawLayers(chart, item).map((layer) => `${layer.pane}:${layer.scale}`);
     expect(study.setPlotPriceScales({ alt: 'overlay:alt' })).toBe(true);
     expect(bound(study)).toEqual([`${study.paneIndex}:right`, `${study.paneIndex}:overlay:alt`]);
     expect(study.setPlotPriceScales({ alt: null })).toBe(true);
@@ -311,7 +374,10 @@ describe('drawing targets', () => {
   it('hides and shows every target layer with the study', () => {
     const { chart } = mount();
     const study = chart.addIndicator(routedDraws(), { zone: 'price' });
-    const painted = () => ownedLayers(chart, study).filter(layer => layer.kind === 'IndicatorDrawings').map(layer => layer.ops.length > 0);
+    const painted = () =>
+      ownedLayers(chart, study)
+        .filter((layer) => layer.kind === 'IndicatorDrawings')
+        .map((layer) => layer.ops.length > 0);
     expect(painted()).toEqual([true, true]);
     study.setVisible(false);
     expect(painted()).toEqual([false, false]);
@@ -329,7 +395,10 @@ describe('drawing targets', () => {
       { pane: 1, scale: 'right', overlay: false, ids: ['ray'] },
       { pane: 0, scale: null, overlay: true, ids: ['zone'] },
     ]);
-    const painted = () => ownedLayers(chart, study).filter(layer => layer.kind === 'IndicatorDrawings').map(layer => layer.ops.length > 0);
+    const painted = () =>
+      ownedLayers(chart, study)
+        .filter((layer) => layer.kind === 'IndicatorDrawings')
+        .map((layer) => layer.ops.length > 0);
     expect(painted()).toEqual([false, false]);
     study.setVisible(true);
     expect(painted()).toEqual([true, true]);
@@ -341,9 +410,9 @@ describe('drawing targets', () => {
     const study = chart.addIndicator(id, { zone: 'price' });
     const other = chart.addIndicator(id, { zone: 'alt' });
     expect(chart.moveIndicator(other.id, chart.panes().length)).toBe(true);
-    expect(drawLayers(chart, other).map(layer => layer.pane)).toEqual([other.paneIndex, other.paneIndex]);
+    expect(drawLayers(chart, other).map((layer) => layer.pane)).toEqual([other.paneIndex, other.paneIndex]);
     expect(chart.moveIndicator(study.id, other.paneIndex)).toBe(true);
-    expect(drawLayers(chart, study).map(layer => layer.pane)).toEqual([other.paneIndex, 0]);
+    expect(drawLayers(chart, study).map((layer) => layer.pane)).toEqual([other.paneIndex, 0]);
     expect(drawingsOn(chart, 0)).toHaveLength(1);
     const removable = chart.addIndicator(id, { zone: 'price' });
     expect(drawingsOn(chart, 0)).toHaveLength(2);
@@ -358,7 +427,9 @@ describe('drawing targets', () => {
   it('reports clicks on a routed box where it is drawn: on pane zero and on its plot scale', () => {
     const { chart, el } = mount();
     const clicks: string[] = [];
-    chart.subscribeClick(id => { clicks.push(id); });
+    chart.subscribeClick((id) => {
+      clicks.push(id);
+    });
     const study = chart.addIndicator(routedDraws(), { zone: 'price' });
     click(el, chart.timeToCoordinate(BARS[15].time), chart.priceToCoordinate(118, 0)!);
     expect(clicks).toEqual(['zone']);
@@ -399,16 +470,26 @@ describe('drawing targets', () => {
     expect(drawingsOn(chart, 0)).toEqual([kept[1]]);
     first.remove();
     expect(drawingObjects(second)).toEqual(kept);
-    expect(drawLayers(chart, second).map(layer => layer.ids)).toEqual([['ray'], ['zone']]);
+    expect(drawLayers(chart, second).map((layer) => layer.ids)).toEqual([['ray'], ['zone']]);
   });
 
-  it.each([{ plot: 'missing' }, { plot: 'alt', overlay: true }])('rejects the target %j before changing any layer', bad => {
+  it.each([{ plot: 'missing' }, { plot: 'alt', overlay: true }])('rejects the target %j before changing any layer', (bad) => {
     const id = `targets-invalid-draws-${seq++}`;
     registerIndicator({
-      id, name: 'Invalid', placement: 'pane', plots: PLOTS, calc: CALC,
+      id,
+      name: 'Invalid',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
       inputs: [{ key: 'bad', type: 'boolean', label: 'Bad', default: true }],
-      draws: ({ bars, settings }) => [{ kind: 'line', from: { time: bars[1].time, price: 110 }, to: { time: bars[9].time, price: 120 },
-        ...(settings.bad === true ? bad : { overlay: true }) } as never],
+      draws: ({ bars, settings }) => [
+        {
+          kind: 'line',
+          from: { time: bars[1].time, price: 110 },
+          to: { time: bars[9].time, price: 120 },
+          ...(settings.bad === true ? bad : { overlay: true }),
+        } as never,
+      ],
     });
     const { chart } = mount();
     expect(() => chart.addIndicator(id)).toThrow(/declared plot or the price pane/);
@@ -425,7 +506,11 @@ describe('drawing targets', () => {
 function routedMarks(placement: 'pane' | 'onchart' = 'pane'): string {
   const id = `targets-marks-${seq++}`;
   registerIndicator({
-    id, name: 'Routed markers', placement, plots: PLOTS, calc: CALC,
+    id,
+    name: 'Routed markers',
+    placement,
+    plots: PLOTS,
+    calc: CALC,
     inputs: [{ key: 'mark', type: 'select', label: 'Mark', default: 'price', options: ROUTES }],
     markers: ({ bars, settings }) => {
       const route = settings.mark as Route;
@@ -433,8 +518,16 @@ function routedMarks(placement: 'pane' | 'onchart' = 'pane'): string {
         { time: bars[5].time, position: 'atPrice', price: 35, shape: 'circle', size: 'small', color: '#888888', id: 'plain' },
         route === 'price'
           ? { time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'big', color: '#26a69a', id: 'sig', overlay: true }
-          : { time: bars[15].time, position: 'atPrice', price: route === 'alt' ? 515 : route === 'study' ? 45 : 118,
-            shape: 'circle', size: 'big', color: '#26a69a', id: 'sig', ...target(route) },
+          : {
+              time: bars[15].time,
+              position: 'atPrice',
+              price: route === 'alt' ? 515 : route === 'study' ? 45 : 118,
+              shape: 'circle',
+              size: 'big',
+              color: '#26a69a',
+              id: 'sig',
+              ...target(route),
+            },
       ] as never;
     },
   });
@@ -446,25 +539,32 @@ function seriesName(chart: Chart, study: IndicatorApi, layer: IPrimitive): strin
   const records = (chart as unknown as { _seriesRecords: Map<SeriesApi, { dataId: number }> })._seriesRecords;
   const id = (layer as unknown as { _seriesId: number })._seriesId;
   if (records.get(chart.primarySeries()!)?.dataId === id) return 'primary';
-  return ['osc', 'alt', 'guide'].find(key => records.get(study.series(key)!)?.dataId === id) ?? 'none';
+  return ['osc', 'alt', 'guide'].find((key) => records.get(study.series(key)!)?.dataId === id) ?? 'none';
 }
 const markerObjects = (study: IndicatorApi): IPrimitive[] =>
-  owned(study).filter(({ primitive }) => primitive instanceof SeriesMarkers).map(({ primitive }) => primitive);
+  owned(study)
+    .filter(({ primitive }) => primitive instanceof SeriesMarkers)
+    .map(({ primitive }) => primitive);
 function markerLayers(chart: Chart, study: IndicatorApi): { pane: number; overlay: boolean; series: string; ids: (string | undefined)[] }[] {
-  return owned(study).filter(({ primitive }) => primitive instanceof SeriesMarkers).map(({ primitive, overlay }) => ({
-    pane: paneOf(chart, primitive), overlay, series: seriesName(chart, study, primitive),
-    ids: (primitive as unknown as { _markers: { id?: string }[] })._markers.map(marker => marker.id),
-  }));
+  return owned(study)
+    .filter(({ primitive }) => primitive instanceof SeriesMarkers)
+    .map(({ primitive, overlay }) => ({
+      pane: paneOf(chart, primitive),
+      overlay,
+      series: seriesName(chart, study, primitive),
+      ids: (primitive as unknown as { _markers: { id?: string }[] })._markers.map((marker) => marker.id),
+    }));
 }
-const markersOn = (chart: Chart, paneIndex: number): IPrimitive[] =>
-  layers(chart.panes()[paneIndex], SeriesMarkers) as unknown as IPrimitive[];
+const markersOn = (chart: Chart, paneIndex: number): IPrimitive[] => layers(chart.panes()[paneIndex], SeriesMarkers) as unknown as IPrimitive[];
 const allMarkers = (chart: Chart): number => chart.panes().reduce((sum, _, i) => sum + markersOn(chart, i).length, 0);
 
 describe('marker targets', () => {
   it('measures a price-pane group against the candles and keeps untargeted marks on the first plot', () => {
     const { chart, el } = mount();
     const clicks: string[] = [];
-    chart.subscribeClick(id => { clicks.push(id); });
+    chart.subscribeClick((id) => {
+      clicks.push(id);
+    });
     const study = chart.addIndicator(routedMarks());
     expect(markerLayers(chart, study)).toEqual([
       { pane: 1, overlay: false, series: 'osc', ids: ['plain'] },
@@ -486,7 +586,9 @@ describe('marker targets', () => {
     const id = routedMarks();
     const { chart, el } = mount();
     const clicks: string[] = [];
-    chart.subscribeClick(item => { clicks.push(item); });
+    chart.subscribeClick((item) => {
+      clicks.push(item);
+    });
     const alt = chart.addIndicator(id, { mark: 'alt' }, { plotPriceScaleIds: { alt: 'left' } });
     const guide = chart.addIndicator(id, { mark: 'guide' });
     expect(markerLayers(chart, alt)).toEqual([
@@ -505,7 +607,9 @@ describe('marker targets', () => {
   it('follows a scale reassignment of the plot it names', () => {
     const { chart, el } = mount();
     const clicks: string[] = [];
-    chart.subscribeClick(item => { clicks.push(item); });
+    chart.subscribeClick((item) => {
+      clicks.push(item);
+    });
     const study = chart.addIndicator(routedMarks(), { mark: 'alt' });
     const pane = chart.panes()[study.paneIndex];
     const drawnAt = () => (markerObjects(study)[1] as unknown as { _lastPositions: { y: number }[] })._lastPositions[0].y;
@@ -519,7 +623,7 @@ describe('marker targets', () => {
     const right = pane.scaleFor('right').priceToY(515);
     expect(Math.abs(right - left)).toBeGreaterThan(20);
     expect(drawnAt()).toBeCloseTo(right, 6);
-    expect(markerLayers(chart, study).map(layer => layer.series)).toEqual(['osc', 'alt']);
+    expect(markerLayers(chart, study).map((layer) => layer.series)).toEqual(['osc', 'alt']);
   });
 
   it('moves marks between groups when settings change and releases the layer they left', () => {
@@ -543,10 +647,10 @@ describe('marker targets', () => {
     const study = chart.addIndicator(routedMarks());
     const kept = markerObjects(study);
     study.setVisible(false);
-    expect(markerLayers(chart, study).map(layer => layer.ids)).toEqual([[], []]);
+    expect(markerLayers(chart, study).map((layer) => layer.ids)).toEqual([[], []]);
     expect(markerObjects(study)).toEqual(kept);
     study.setVisible(true);
-    expect(markerLayers(chart, study).map(layer => layer.ids)).toEqual([['plain'], ['sig']]);
+    expect(markerLayers(chart, study).map((layer) => layer.ids)).toEqual([['plain'], ['sig']]);
     expect(markerObjects(study)).toEqual(kept);
   });
 
@@ -556,9 +660,9 @@ describe('marker targets', () => {
     const study = chart.addIndicator(id);
     const other = chart.addIndicator(id, { mark: 'alt' });
     expect(chart.moveIndicator(other.id, chart.panes().length)).toBe(true);
-    expect(markerLayers(chart, other).map(layer => layer.pane)).toEqual([other.paneIndex, other.paneIndex]);
+    expect(markerLayers(chart, other).map((layer) => layer.pane)).toEqual([other.paneIndex, other.paneIndex]);
     expect(chart.moveIndicator(study.id, other.paneIndex)).toBe(true);
-    expect(markerLayers(chart, study).map(layer => layer.pane)).toEqual([other.paneIndex, 0]);
+    expect(markerLayers(chart, study).map((layer) => layer.pane)).toEqual([other.paneIndex, 0]);
     const removable = chart.addIndicator(id);
     expect(markersOn(chart, 0)).toHaveLength(2);
     expect(chart.removePane(removable.paneIndex)).toBe(true);
@@ -600,20 +704,38 @@ describe('marker targets', () => {
     expect(markersOn(chart, 0)).toEqual([kept[1]]);
     first.remove();
     expect(markerObjects(second)).toEqual(kept);
-    expect(markerLayers(chart, second).map(layer => layer.ids)).toEqual([['plain'], ['sig']]);
+    expect(markerLayers(chart, second).map((layer) => layer.ids)).toEqual([['plain'], ['sig']]);
   });
 
   it('waits for candles before drawing a price-pane group', () => {
     const id = `targets-late-${seq++}`;
     registerIndicator({
-      id, name: 'Late candles', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      markers: ({ bars }) => bars.length < 5 ? [] : [{ time: bars[4].time, position: 'aboveBar', shape: 'circle', size: 'small',
-        color: '#ef5350', id: 'late', overlay: true } as never],
+      id,
+      name: 'Late candles',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      markers: ({ bars }) =>
+        bars.length < 5
+          ? []
+          : [{ time: bars[4].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#ef5350', id: 'late', overlay: true } as never],
     });
     const document = fakeDocument();
     const chart = new Chart(document.createElement('div') as unknown as FakeElement, {
-      document, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, animZoom: false, animAutoscale: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      timeNavigator: false,
+      animZoom: false,
+      animAutoscale: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     charts.push(chart);
     chart.applySize(800, 600);
@@ -643,17 +765,29 @@ describe('marker targets', () => {
     expect(drawingsOn(one, 0)).toHaveLength(0);
     expect(markerObjects(b)).toEqual(keptMarks);
     expect(drawingObjects(d)).toEqual(keptDraws);
-    expect(markerLayers(two, b).map(layer => layer.ids)).toEqual([['plain'], ['sig']]);
-    expect(drawLayers(two, d).map(layer => layer.ids)).toEqual([['ray'], ['zone']]);
+    expect(markerLayers(two, b).map((layer) => layer.ids)).toEqual([['plain'], ['sig']]);
+    expect(drawLayers(two, d).map((layer) => layer.ids)).toEqual([['ray'], ['zone']]);
   });
 
-  it.each([{ plot: 'missing' }, { plot: 'alt', overlay: true }])('rejects the marker target %j before changing any layer', bad => {
+  it.each([{ plot: 'missing' }, { plot: 'alt', overlay: true }])('rejects the marker target %j before changing any layer', (bad) => {
     const id = `targets-invalid-marks-${seq++}`;
     registerIndicator({
-      id, name: 'Invalid', placement: 'pane', plots: PLOTS, calc: CALC,
+      id,
+      name: 'Invalid',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
       inputs: [{ key: 'bad', type: 'boolean', label: 'Bad', default: true }],
-      markers: ({ bars, settings }) => [{ time: bars[3].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#ef5350',
-        ...(settings.bad === true ? bad : { overlay: true }) } as never],
+      markers: ({ bars, settings }) => [
+        {
+          time: bars[3].time,
+          position: 'aboveBar',
+          shape: 'circle',
+          size: 'small',
+          color: '#ef5350',
+          ...(settings.bad === true ? bad : { overlay: true }),
+        } as never,
+      ],
     });
     const { chart } = mount();
     expect(() => chart.addIndicator(id)).toThrow(/declared plot or the price pane/);
@@ -666,17 +800,22 @@ describe('marker targets', () => {
     expect(markerLayers(chart, study)).toEqual(before);
   });
 
-  it('stacks marks sent to the candles with the study\'s own marks there, and splits them when the study moves', () => {
+  it("stacks marks sent to the candles with the study's own marks there, and splits them when the study moves", () => {
     const id = `targets-shared-anchor-${seq++}`;
     registerIndicator({
-      id, name: 'Shared anchor', placement: 'onchart', markerAnchor: 'price', inputs: [],
+      id,
+      name: 'Shared anchor',
+      placement: 'onchart',
+      markerAnchor: 'price',
+      inputs: [],
       plots: [{ key: 'osc', type: 'line', title: 'Osc' }],
-      calc: bars => ({ osc: bars.map(bar => bar.close) }),
-      markers: ({ bars }) => [
-        { time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'own' },
-        { time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#ef5350', id: 'sent', overlay: true },
-        { time: bars[20].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'later' },
-      ] as never,
+      calc: (bars) => ({ osc: bars.map((bar) => bar.close) }),
+      markers: ({ bars }) =>
+        [
+          { time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'own' },
+          { time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#ef5350', id: 'sent', overlay: true },
+          { time: bars[20].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'later' },
+        ] as never,
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
@@ -684,8 +823,9 @@ describe('marker targets', () => {
     // One under the other at the shared bar, rather than one on top of the other.
     const [layer] = markerObjects(study);
     paint(chart, 0, layer);
-    const at = Object.fromEntries((layer as unknown as { _lastPositions: { id: string; y: number }[] })._lastPositions
-      .map(({ id: mark, y }) => [mark, y]));
+    const at = Object.fromEntries(
+      (layer as unknown as { _lastPositions: { id: string; y: number }[] })._lastPositions.map(({ id: mark, y }) => [mark, y]),
+    );
     expect(at.sent - at.own).toBeCloseTo(effectiveMarkerPx('small', chart.timeScale.barSpacing) + 4, 6);
     // In a pane of its own the study's marks anchor to its plot, so the sent mark
     // gets a group on the candles, and rejoins them when the study comes back.
@@ -699,15 +839,21 @@ describe('marker targets', () => {
     expect(allMarkers(chart)).toBe(1);
   });
 
-  it('keeps marks that name the plot the study\'s own marks anchor to in that one layer', () => {
+  it("keeps marks that name the plot the study's own marks anchor to in that one layer", () => {
     const id = `targets-first-plot-${seq++}`;
     registerIndicator({
-      id, name: 'First plot', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      markers: ({ bars }) => [
-        { time: bars[15].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'named', plot: 'osc' },
-        { time: bars[15].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#888888', id: 'other', plot: 'alt' },
-        { time: bars[15].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#ef5350', id: 'own' },
-      ] as never,
+      id,
+      name: 'First plot',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      markers: ({ bars }) =>
+        [
+          { time: bars[15].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'named', plot: 'osc' },
+          { time: bars[15].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#888888', id: 'other', plot: 'alt' },
+          { time: bars[15].time, position: 'aboveBar', shape: 'circle', size: 'small', color: '#ef5350', id: 'own' },
+        ] as never,
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
@@ -729,21 +875,35 @@ describe('marker targets', () => {
     const holed = (column: number[]): (number | null)[] => column.map((value, i) => (i === gap ? null : value));
     const id = `targets-named-gap-${seq++}`;
     registerIndicator({
-      id, name: 'Named gap', placement: 'pane', inputs: [],
-      plots: order.map(key => ({ key, type: 'line' as const, title: key, ...(onPrice.has(key) ? { overlay: true } : {}) })),
-      calc: bars => Object.fromEntries(order.map(key => [key, holed(bars.map(bar => bar.close))])),
-      markers: ({ bars }) => order.map(key => ({ time: bars[gap].time, position: 'belowBar', shape: 'circle', size: 'small',
-        color: '#26a69a', id: key, plot: key })) as never,
+      id,
+      name: 'Named gap',
+      placement: 'pane',
+      inputs: [],
+      plots: order.map((key) => ({ key, type: 'line' as const, title: key, ...(onPrice.has(key) ? { overlay: true } : {}) })),
+      calc: (bars) => Object.fromEntries(order.map((key) => [key, holed(bars.map((bar) => bar.close))])),
+      markers: ({ bars }) =>
+        order.map((key) => ({
+          time: bars[gap].time,
+          position: 'belowBar',
+          shape: 'circle',
+          size: 'small',
+          color: '#26a69a',
+          id: key,
+          plot: key,
+        })) as never,
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
     const drawn = (): string[] => {
       const under = chart.panes()[0].scaleFor('right').priceToY(BARS[gap].low) + effectiveMarkerPx('small', chart.timeScale.barSpacing);
-      return markerObjects(study).flatMap(layer => {
-        paint(chart, paneOf(chart, layer), layer);
-        return (layer as unknown as { _lastPositions: { id: string; y: number }[] })._lastPositions
-          .map(({ id: mark, y }) => (Math.abs(y - under) < 1e-6 ? mark : `${mark} elsewhere`));
-      }).sort();
+      return markerObjects(study)
+        .flatMap((layer) => {
+          paint(chart, paneOf(chart, layer), layer);
+          return (layer as unknown as { _lastPositions: { id: string; y: number }[] })._lastPositions.map(({ id: mark, y }) =>
+            Math.abs(y - under) < 1e-6 ? mark : `${mark} elsewhere`,
+          );
+        })
+        .sort();
     };
     expect(drawn()).toEqual(['band', 'guide']);
     expect(chart.moveIndicator(study.id, 0)).toBe(true);
@@ -758,22 +918,43 @@ describe('price-pane drawings on the instrument scale', () => {
   const localOnly = (): string => {
     const id = `targets-local-only-${seq++}`;
     registerIndicator({
-      id, name: 'Local plots only', placement: 'pane', plots: PLOTS.slice(0, 2), calc: CALC, inputs: [],
-      draws: ({ bars }) => [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 },
-        fillColor: '#26a69a', id: 'zone', overlay: true } as never],
+      id,
+      name: 'Local plots only',
+      placement: 'pane',
+      plots: PLOTS.slice(0, 2),
+      calc: CALC,
+      inputs: [],
+      draws: ({ bars }) => [
+        {
+          kind: 'box',
+          from: { time: bars[10].time, price: 124 },
+          to: { time: bars[20].time, price: 112 },
+          fillColor: '#26a69a',
+          id: 'zone',
+          overlay: true,
+        } as never,
+      ],
     });
     return id;
   };
   const clicks = (chart: Chart): string[] => {
     const seen: string[] = [];
-    chart.subscribeClick(id => { seen.push(id); });
+    chart.subscribeClick((id) => {
+      seen.push(id);
+    });
     return seen;
   };
-  const onCandles = (chart: Chart, el: FakeElement): void =>
-    click(el, chart.timeToCoordinate(BARS[15].time), chart.priceToCoordinate(118, 0)!);
+  const onCandles = (chart: Chart, el: FakeElement): void => click(el, chart.timeToCoordinate(BARS[15].time), chart.priceToCoordinate(118, 0)!);
 
   it.each([
-    ['moved to the left axis', () => { const mounted = mount(); expect(mounted.chart.movePriceAxis(0, 'right', 'left')).toBe(true); return mounted; }],
+    [
+      'moved to the left axis',
+      () => {
+        const mounted = mount();
+        expect(mounted.chart.movePriceAxis(0, 'right', 'left')).toBe(true);
+        return mounted;
+      },
+    ],
     ['added on the left scale', () => mount({ priceScaleId: 'left' })],
   ])('draws on the candles when they are %s, without reserving the right axis', (_, setup) => {
     const { chart, el } = setup();
@@ -803,8 +984,19 @@ describe('price-pane drawings on the instrument scale', () => {
     const document = fakeDocument();
     const el = document.createElement('div') as unknown as FakeElement;
     const chart = new Chart(el, {
-      document, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, animZoom: false, animAutoscale: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      timeNavigator: false,
+      animZoom: false,
+      animAutoscale: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     charts.push(chart);
     chart.applySize(800, 600);
@@ -813,9 +1005,22 @@ describe('price-pane drawings on the instrument scale', () => {
     // The guide puts a price on pane zero, which is where the price-pane box goes.
     const id = `targets-candles-elsewhere-${seq++}`;
     registerIndicator({
-      id, name: 'Candles elsewhere', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      draws: ({ bars }) => [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 },
-        fillColor: '#26a69a', id: 'zone', overlay: true } as never],
+      id,
+      name: 'Candles elsewhere',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      draws: ({ bars }) => [
+        {
+          kind: 'box',
+          from: { time: bars[10].time, price: 124 },
+          to: { time: bars[20].time, price: 112 },
+          fillColor: '#26a69a',
+          id: 'zone',
+          overlay: true,
+        } as never,
+      ],
     });
     const study = chart.addIndicator(id);
     expect(drawLayers(chart, study)).toEqual([{ pane: 0, scale: null, overlay: true, ids: ['zone'] }]);
@@ -832,7 +1037,7 @@ describe('price-pane drawings on the instrument scale', () => {
     expect(chart.setSeriesPriceScale(chart.primarySeries()!, 'overlay:candles')).toBe(true);
     // Squeezed into the lower half, so the scale it left no longer agrees with it.
     chart.primarySeries()!.priceScale().setOptions({ marginTop: 0.85 });
-    chart.invalidate(mask => mask.invalidateGlobal(InvalidationLevel.Full));
+    chart.invalidate((mask) => mask.invalidateGlobal(InvalidationLevel.Full));
     expect(Math.abs(chart.priceToCoordinate(118, 0)! - chart.panes()[0].scaleFor('right').priceToY(118))).toBeGreaterThan(50);
     onCandles(chart, el);
     expect(seen).toEqual(['zone']);
@@ -841,7 +1046,7 @@ describe('price-pane drawings on the instrument scale', () => {
 
 /** Which of the named studies owns each primitive, in the order the pane draws them. */
 function owners(studies: Record<string, IndicatorApi>, primitives: IPrimitive[]): (string | undefined)[] {
-  return primitives.map(primitive => Object.entries(studies).find(([, study]) => owned(study).some(item => item.primitive === primitive))?.[0]);
+  return primitives.map((primitive) => Object.entries(studies).find(([, study]) => owned(study).some((item) => item.primitive === primitive))?.[0]);
 }
 
 describe('routed layer lifecycle', () => {
@@ -849,22 +1054,34 @@ describe('routed layer lifecycle', () => {
     const make = (name: string, routes: (count: number) => boolean): string => {
       const id = `targets-order-${name}-${seq++}`;
       registerIndicator({
-        id, name, placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-        draws: ({ bars }) => routes(bars.length) ? [{ kind: 'box', from: { time: bars[10].time, price: 124 },
-          to: { time: bars[20].time, price: 112 }, overlay: true } as never] : [],
-        markers: ({ bars }) => routes(bars.length) ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle',
-          size: 'small', color: '#26a69a', overlay: true } as never] : [],
+        id,
+        name,
+        placement: 'pane',
+        plots: PLOTS,
+        calc: CALC,
+        inputs: [],
+        draws: ({ bars }) =>
+          routes(bars.length)
+            ? [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 }, overlay: true } as never]
+            : [],
+        markers: ({ bars }) =>
+          routes(bars.length)
+            ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', overlay: true } as never]
+            : [],
       });
       return id;
     };
     const { chart } = mount();
     const studies = {
-      A: chart.addIndicator(make('A', count => count !== 41)),
+      A: chart.addIndicator(make('A', (count) => count !== 41)),
       B: chart.addIndicator(make('B', () => true)),
-      C: chart.addIndicator(make('C', count => count >= 42)),
+      C: chart.addIndicator(make('C', (count) => count >= 42)),
     };
     const order = () => [owners(studies, drawingsOn(chart, 0)), owners(studies, markersOn(chart, 0))];
-    expect(order()).toEqual([['A', 'B'], ['A', 'B']]);
+    expect(order()).toEqual([
+      ['A', 'B'],
+      ['A', 'B'],
+    ]);
     const live = (i: number) => {
       chart.primarySeries()!.update({ time: T0 + i * 60, open: 120, high: 123, low: 117, close: 121 });
       studies.A.values();
@@ -872,17 +1089,26 @@ describe('routed layer lifecycle', () => {
     live(40);
     expect(order()).toEqual([['B'], ['B']]);
     live(41);
-    expect(order()).toEqual([['A', 'B', 'C'], ['A', 'B', 'C']]);
-    expect(chart.indicators().map(study => study.id)).toEqual([studies.A.id, studies.B.id, studies.C.id]);
+    expect(order()).toEqual([
+      ['A', 'B', 'C'],
+      ['A', 'B', 'C'],
+    ]);
+    expect(chart.indicators().map((study) => study.id)).toEqual([studies.A.id, studies.B.id, studies.C.id]);
   });
 
   it('moves a price-pane group to replacement candles and releases the one on the old series', () => {
     const id = `targets-replaced-${seq++}`;
     registerIndicator({
-      id, name: 'Replaced candles', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
+      id,
+      name: 'Replaced candles',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
       // A fixed time, so the group is still returned while the chart has no candles.
-      markers: () => [{ time: BARS[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a',
-        id: 'sig', overlay: true } as never],
+      markers: () => [
+        { time: BARS[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'sig', overlay: true } as never,
+      ],
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
@@ -899,18 +1125,30 @@ describe('routed layer lifecycle', () => {
   it('checks the style of every routed drawing before the study layer changes', () => {
     const id = `targets-style-draws-${seq++}`;
     registerIndicator({
-      id, name: 'Styled drawings', placement: 'pane', plots: PLOTS, calc: CALC,
+      id,
+      name: 'Styled drawings',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
       inputs: [{ key: 'bad', type: 'boolean', label: 'Bad', default: false }],
-      draws: ({ bars, settings }) => [
-        { kind: 'line', from: { time: bars[2].time, price: 32 }, to: { time: bars[30].time, price: 60 }, id: settings.bad ? 'next' : 'ray' },
-        { kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 }, text: 'Zone', id: 'zone',
-          overlay: true, ...(settings.bad === true ? { verticalAlign: 'sideways' } : {}) },
-      ] as never,
+      draws: ({ bars, settings }) =>
+        [
+          { kind: 'line', from: { time: bars[2].time, price: 32 }, to: { time: bars[30].time, price: 60 }, id: settings.bad ? 'next' : 'ray' },
+          {
+            kind: 'box',
+            from: { time: bars[10].time, price: 124 },
+            to: { time: bars[20].time, price: 112 },
+            text: 'Zone',
+            id: 'zone',
+            overlay: true,
+            ...(settings.bad === true ? { verticalAlign: 'sideways' } : {}),
+          },
+        ] as never,
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
     const before = drawLayers(chart, study);
-    expect(before.map(layer => layer.ids)).toEqual([['ray'], ['zone']]);
+    expect(before.map((layer) => layer.ids)).toEqual([['ray'], ['zone']]);
     study.setSettings({ bad: true });
     expect(study.dataStatus()?.state).toBe('error');
     expect(drawLayers(chart, study)).toEqual(before);
@@ -919,18 +1157,40 @@ describe('routed layer lifecycle', () => {
   it('checks the style of every routed mark before the study layer changes', () => {
     const id = `targets-style-marks-${seq++}`;
     registerIndicator({
-      id, name: 'Styled marks', placement: 'pane', plots: PLOTS, calc: CALC,
+      id,
+      name: 'Styled marks',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
       inputs: [{ key: 'bad', type: 'boolean', label: 'Bad', default: false }],
-      markers: ({ bars, settings }) => [
-        { time: bars[5].time, position: 'atPrice', price: 35, shape: 'circle', size: 'small', color: '#888888', id: settings.bad ? 'next' : 'plain' },
-        { time: bars[15].time, position: 'belowBar', shape: 'labelUp', size: 'small', color: '#26a69a', text: 'Up', id: 'sig',
-          overlay: true, ...(settings.bad === true ? { textColor: '' } : {}) },
-      ] as never,
+      markers: ({ bars, settings }) =>
+        [
+          {
+            time: bars[5].time,
+            position: 'atPrice',
+            price: 35,
+            shape: 'circle',
+            size: 'small',
+            color: '#888888',
+            id: settings.bad ? 'next' : 'plain',
+          },
+          {
+            time: bars[15].time,
+            position: 'belowBar',
+            shape: 'labelUp',
+            size: 'small',
+            color: '#26a69a',
+            text: 'Up',
+            id: 'sig',
+            overlay: true,
+            ...(settings.bad === true ? { textColor: '' } : {}),
+          },
+        ] as never,
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
     const before = markerLayers(chart, study);
-    expect(before.map(layer => layer.ids)).toEqual([['plain'], ['sig']]);
+    expect(before.map((layer) => layer.ids)).toEqual([['plain'], ['sig']]);
     study.setSettings({ bad: true });
     expect(study.dataStatus()?.state).toBe('error');
     expect(markerLayers(chart, study)).toEqual(before);
@@ -940,36 +1200,61 @@ describe('routed layer lifecycle', () => {
     registerIndicator(SMA);
     const id = `targets-consumer-${seq++}`;
     registerIndicator({
-      ...SMA, id, name: 'Routed consumer', placement: 'pane',
-      draws: ({ bars }) => [
-        { kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 }, id: 'zone', overlay: true },
-        { kind: 'label', at: { time: bars[25].time, price: 120 }, text: 'MA', id: 'tag', plot: 'ma' },
-      ] as never,
-      markers: ({ bars }) => [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a',
-        id: 'sig', overlay: true } as never],
+      ...SMA,
+      id,
+      name: 'Routed consumer',
+      placement: 'pane',
+      draws: ({ bars }) =>
+        [
+          { kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 }, id: 'zone', overlay: true },
+          { kind: 'label', at: { time: bars[25].time, price: 120 }, text: 'MA', id: 'tag', plot: 'ma' },
+        ] as never,
+      markers: ({ bars }) => [
+        { time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'sig', overlay: true } as never,
+      ],
     });
     const { chart } = mount();
     const producer = chart.addIndicator('sma', { length: 2 });
     const consumer = chart.addIndicator(id, { length: 2, source: { kind: 'indicator', instanceId: producer.id, plotKey: 'ma' } });
-    expect(drawLayers(chart, consumer).map(layer => layer.ids)).toEqual([['zone'], ['tag']]);
-    expect(markerLayers(chart, consumer).map(layer => layer.ids)).toEqual([['sig']]);
+    expect(drawLayers(chart, consumer).map((layer) => layer.ids)).toEqual([['zone'], ['tag']]);
+    expect(markerLayers(chart, consumer).map((layer) => layer.ids)).toEqual([['sig']]);
     producer.remove();
     consumer.values();
     expect(consumer.dataStatus()?.state).toBe('error');
-    expect(drawLayers(chart, consumer).map(layer => layer.ids)).toEqual([[], []]);
-    expect(markerLayers(chart, consumer).map(layer => layer.ids)).toEqual([[]]);
-    expect(ownedLayers(chart, consumer).every(layer => layer.ops.length === 0)).toBe(true);
+    expect(drawLayers(chart, consumer).map((layer) => layer.ids)).toEqual([[], []]);
+    expect(markerLayers(chart, consumer).map((layer) => layer.ids)).toEqual([[]]);
+    expect(ownedLayers(chart, consumer).every((layer) => layer.ops.length === 0)).toBe(true);
   });
 
   it('keeps the outputs synced before a rejected drawing target and leaves every drawing layer as it was', () => {
     const id = `targets-partial-${seq++}`;
     registerIndicator({
-      id, name: 'Partial pass', placement: 'pane', plots: PLOTS, inputs: [{ key: 'bad', type: 'boolean', label: 'Bad', default: false }],
+      id,
+      name: 'Partial pass',
+      placement: 'pane',
+      plots: PLOTS,
+      inputs: [{ key: 'bad', type: 'boolean', label: 'Bad', default: false }],
       calc: (bars, settings) => ({ ...CALC(bars, settings, {}), osc: bars.map(() => (settings.bad === true ? 2 : 1)) }),
-      markers: ({ bars, settings }) => [{ time: bars[5].time, position: 'atPrice', price: 35, shape: 'circle', size: 'small',
-        color: '#888888', id: settings.bad === true ? 'next' : 'plain' }],
-      draws: ({ bars, settings }) => [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 },
-        id: 'zone', ...(settings.bad === true ? { plot: 'missing' } : { overlay: true }) } as never],
+      markers: ({ bars, settings }) => [
+        {
+          time: bars[5].time,
+          position: 'atPrice',
+          price: 35,
+          shape: 'circle',
+          size: 'small',
+          color: '#888888',
+          id: settings.bad === true ? 'next' : 'plain',
+        },
+      ],
+      draws: ({ bars, settings }) => [
+        {
+          kind: 'box',
+          from: { time: bars[10].time, price: 124 },
+          to: { time: bars[20].time, price: 112 },
+          id: 'zone',
+          ...(settings.bad === true ? { plot: 'missing' } : { overlay: true }),
+        } as never,
+      ],
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
@@ -979,17 +1264,27 @@ describe('routed layer lifecycle', () => {
     expect(drawLayers(chart, study)).toEqual(before);
     // Earlier outputs of the same pass are not rolled back.
     expect(study.values().osc[0]).toBe(2);
-    expect(markerLayers(chart, study).map(layer => layer.ids)).toEqual([['next']]);
+    expect(markerLayers(chart, study).map((layer) => layer.ids)).toEqual([['next']]);
   });
 
   it('holds back the bar colours of a settings change whose drawing target is rejected', () => {
     const id = `targets-settings-colours-${seq++}`;
     registerIndicator({
-      id, name: 'Coloured settings', placement: 'pane', plots: PLOTS, calc: CALC,
+      id,
+      name: 'Coloured settings',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
       inputs: [{ key: 'bad', type: 'boolean', label: 'Bad', default: false }],
       barColors: ({ bars, settings }) => bars.map(() => (settings.bad === true ? '#ff0000' : '#00ff00')),
-      draws: ({ bars, settings }) => [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 },
-        ...(settings.bad === true ? { plot: 'missing' } : { overlay: true }) } as never],
+      draws: ({ bars, settings }) => [
+        {
+          kind: 'box',
+          from: { time: bars[10].time, price: 124 },
+          to: { time: bars[20].time, price: 112 },
+          ...(settings.bad === true ? { plot: 'missing' } : { overlay: true }),
+        } as never,
+      ],
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
@@ -1002,21 +1297,44 @@ describe('routed layer lifecycle', () => {
     expect(chart.primarySeries()!.getData()[0].color).toBe('#00ff00');
   });
 
-  it('keeps a study\'s marks under its shapes on the candles when a later study restacks the pane', () => {
+  it("keeps a study's marks under its shapes on the candles when a later study restacks the pane", () => {
     // The reference sample's shape: plates and a range box on the candles from the first pass.
     const sample = `targets-sample-${seq++}`;
     registerIndicator({
-      id: sample, name: 'Sample', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      markers: ({ bars }) => [{ time: bars[15].time, position: 'belowBar', shape: 'labelUp', size: 'small', color: '#26a69a',
-        text: 'Buy', id: 'buy', overlay: true } as never],
-      draws: ({ bars }) => [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 },
-        id: 'range', overlay: true } as never],
+      id: sample,
+      name: 'Sample',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      markers: ({ bars }) => [
+        {
+          time: bars[15].time,
+          position: 'belowBar',
+          shape: 'labelUp',
+          size: 'small',
+          color: '#26a69a',
+          text: 'Buy',
+          id: 'buy',
+          overlay: true,
+        } as never,
+      ],
+      draws: ({ bars }) => [
+        { kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 }, id: 'range', overlay: true } as never,
+      ],
     });
     const late = `targets-late-box-${seq++}`;
     registerIndicator({
-      id: late, name: 'Late box', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      draws: ({ bars }) => (bars.length > 40 ? [{ kind: 'box', from: { time: bars[25].time, price: 124 },
-        to: { time: bars[30].time, price: 112 }, id: 'late', overlay: true } as never] : []),
+      id: late,
+      name: 'Late box',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      draws: ({ bars }) =>
+        bars.length > 40
+          ? [{ kind: 'box', from: { time: bars[25].time, price: 124 }, to: { time: bars[30].time, price: 112 }, id: 'late', overlay: true } as never]
+          : [],
     });
     const { chart } = mount();
     const studies = { A: chart.addIndicator(sample), B: chart.addIndicator(late) };
@@ -1025,30 +1343,44 @@ describe('routed layer lifecycle', () => {
     expect(stack(chart, studies, 0)).toEqual(['A marks buy', 'A shapes range', 'B shapes late']);
   });
 
-  it('leaves an untargeted study\'s late layers where they land when a routed study restacks on the same pass', () => {
+  it("leaves an untargeted study's late layers where they land when a routed study restacks on the same pass", () => {
     const untargeted = (from: number): string => {
       const id = `targets-untargeted-beside-${seq++}`;
       registerIndicator({
-        ...untargetedPrice, id,
-        draws: context => (context.bars.length >= from ? untargetedPrice.draws!(context) : []),
-        markers: context => (context.bars.length >= from ? untargetedPrice.markers!(context) : []),
+        ...untargetedPrice,
+        id,
+        draws: (context) => (context.bars.length >= from ? untargetedPrice.draws!(context) : []),
+        markers: (context) => (context.bars.length >= from ? untargetedPrice.markers!(context) : []),
         tables: ({ bars }) => (bars.length >= from ? [{ id: 'grid', rows: [[{ text: 'Grid' }]] }] : []),
       });
       return id;
     };
     const routed = `targets-routed-beside-${seq++}`;
     registerIndicator({
-      id: routed, name: 'Routed late', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      markers: ({ bars }) => (bars.length > 40 ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small',
-        color: '#26a69a', overlay: true } as never] : []),
-      draws: ({ bars }) => (bars.length > 40 ? [{ kind: 'box', from: { time: bars[10].time, price: 124 },
-        to: { time: bars[20].time, price: 112 }, overlay: true } as never] : []),
+      id: routed,
+      name: 'Routed late',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      markers: ({ bars }) =>
+        bars.length > 40
+          ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', overlay: true } as never]
+          : [],
+      draws: ({ bars }) =>
+        bars.length > 40
+          ? [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 }, overlay: true } as never]
+          : [],
     });
     // Everything the named studies own on the price pane, in the order it is drawn.
-    const drawn = (chart: Chart, studies: Record<string, IndicatorApi>): string[] => chart.panes()[0].primitives().flatMap(primitive => {
-      const [owner] = owners(studies, [primitive]);
-      return owner === undefined ? [] : [`${owner} ${primitive.constructor.name}`];
-    });
+    const drawn = (chart: Chart, studies: Record<string, IndicatorApi>): string[] =>
+      chart
+        .panes()[0]
+        .primitives()
+        .flatMap((primitive) => {
+          const [owner] = owners(studies, [primitive]);
+          return owner === undefined ? [] : [`${owner} ${primitive.constructor.name}`];
+        });
     // U first draws on a live pass, V on its first pass; R, when present, routes on the same live pass as U.
     const run = (withRouted: boolean): string[] => {
       const { chart } = mount();
@@ -1060,11 +1392,17 @@ describe('routed layer lifecycle', () => {
     // What an untargeted study has always done: its late layers land on top of the pane.
     const base = run(false);
     expect(base).toEqual([
-      'U PaneLegend', 'V PaneLegend', 'V SeriesMarkers', 'V ChartTable', 'V IndicatorDrawings',
-      'U SeriesMarkers', 'U ChartTable', 'U IndicatorDrawings',
+      'U PaneLegend',
+      'V PaneLegend',
+      'V SeriesMarkers',
+      'V ChartTable',
+      'V IndicatorDrawings',
+      'U SeriesMarkers',
+      'U ChartTable',
+      'U IndicatorDrawings',
     ]);
     const beside = run(true);
-    expect(beside.filter(layer => !layer.startsWith('R '))).toEqual(base);
+    expect(beside.filter((layer) => !layer.startsWith('R '))).toEqual(base);
     expect(beside).toEqual([...base, 'R SeriesMarkers', 'R IndicatorDrawings']);
   });
 
@@ -1073,17 +1411,26 @@ describe('routed layer lifecycle', () => {
     // The guide comes first in each list, and the price pane is left out of one pass only.
     const onPrice = (count: number): boolean => count !== 41;
     registerIndicator({
-      id, name: 'Recreated', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      markers: ({ bars }) => [
-        { time: bars[12].time, position: 'atPrice', price: 118, shape: 'circle', size: 'small', color: '#888888', id: 'g', plot: 'guide' },
-        ...(onPrice(bars.length) ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a',
-          id: 'p', overlay: true }] : []),
-      ] as never,
-      draws: ({ bars }) => [
-        { kind: 'box', from: { time: bars[2].time, price: 124 }, to: { time: bars[8].time, price: 112 }, id: 'g', plot: 'guide' },
-        ...(onPrice(bars.length) ? [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 },
-          id: 'p', overlay: true }] : []),
-      ] as never,
+      id,
+      name: 'Recreated',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      markers: ({ bars }) =>
+        [
+          { time: bars[12].time, position: 'atPrice', price: 118, shape: 'circle', size: 'small', color: '#888888', id: 'g', plot: 'guide' },
+          ...(onPrice(bars.length)
+            ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', id: 'p', overlay: true }]
+            : []),
+        ] as never,
+      draws: ({ bars }) =>
+        [
+          { kind: 'box', from: { time: bars[2].time, price: 124 }, to: { time: bars[8].time, price: 112 }, id: 'g', plot: 'guide' },
+          ...(onPrice(bars.length)
+            ? [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 }, id: 'p', overlay: true }]
+            : []),
+        ] as never,
     });
     const { chart } = mount();
     const studies = { S: chart.addIndicator(id) };
@@ -1098,12 +1445,25 @@ describe('routed layer lifecycle', () => {
   it('publishes no bar colours from a pass that creates a routed layer and then fails', () => {
     const id = `targets-colours-${seq++}`;
     registerIndicator({
-      id, name: 'Coloured', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
+      id,
+      name: 'Coloured',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
       barColors: ({ bars }) => bars.map(() => (bars.length > 40 ? '#ff0000' : '#00ff00')),
-      markers: ({ bars }) => (bars.length > 40 ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small',
-        color: '#26a69a', overlay: true } as never] : []),
-      draws: ({ bars }) => [{ kind: 'box', from: { time: bars[10].time, price: 124 }, to: { time: bars[20].time, price: 112 },
-        ...(bars.length > 40 ? { plot: 'missing' } : { overlay: true }) } as never],
+      markers: ({ bars }) =>
+        bars.length > 40
+          ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', overlay: true } as never]
+          : [],
+      draws: ({ bars }) => [
+        {
+          kind: 'box',
+          from: { time: bars[10].time, price: 124 },
+          to: { time: bars[20].time, price: 112 },
+          ...(bars.length > 40 ? { plot: 'missing' } : { overlay: true }),
+        } as never,
+      ],
     });
     const { chart } = mount();
     const study = chart.addIndicator(id);
@@ -1115,18 +1475,29 @@ describe('routed layer lifecycle', () => {
     expect(chart.primarySeries()!.getData()[0].color).toBe('#00ff00');
   });
 
-  it('runs no other study\'s bar colours in the middle of a pass that creates a routed layer', () => {
+  it("runs no other study's bar colours in the middle of a pass that creates a routed layer", () => {
     const routed = `targets-routed-late-${seq++}`;
     registerIndicator({
-      id: routed, name: 'Routed late', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      markers: ({ bars }) => (bars.length > 40 ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small',
-        color: '#26a69a', overlay: true } as never] : []),
+      id: routed,
+      name: 'Routed late',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      markers: ({ bars }) =>
+        bars.length > 40
+          ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', overlay: true } as never]
+          : [],
     });
     const strict = `targets-strict-colours-${seq++}`;
     const handed: number[] = [];
     registerIndicator({
-      id: strict, name: 'Strict colours', placement: 'onchart', plots: [{ key: 'x', type: 'line', title: 'X' }], inputs: [],
-      calc: bars => ({ x: bars.map(bar => bar.close) }),
+      id: strict,
+      name: 'Strict colours',
+      placement: 'onchart',
+      plots: [{ key: 'x', type: 'line', title: 'X' }],
+      inputs: [],
+      calc: (bars) => ({ x: bars.map((bar) => bar.close) }),
       // A hook entitled to assume that its values describe the bars it is handed.
       barColors: ({ bars, values }) => {
         if (values.x.length !== bars.length) throw new Error('stale values');
@@ -1147,15 +1518,27 @@ describe('routed layer lifecycle', () => {
   it('lets the study order decide the bar colours again once a routed restack is over', () => {
     const late = `targets-restack-then-reorder-${seq++}`;
     registerIndicator({
-      id: late, name: 'Routed late', placement: 'pane', plots: PLOTS, calc: CALC, inputs: [],
-      markers: ({ bars }) => (bars.length > 40 ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small',
-        color: '#26a69a', overlay: true } as never] : []),
+      id: late,
+      name: 'Routed late',
+      placement: 'pane',
+      plots: PLOTS,
+      calc: CALC,
+      inputs: [],
+      markers: ({ bars }) =>
+        bars.length > 40
+          ? [{ time: bars[15].time, position: 'belowBar', shape: 'circle', size: 'small', color: '#26a69a', overlay: true } as never]
+          : [],
     });
     const painter = (color: string): string => {
       const id = `targets-painter-${seq++}`;
       registerIndicator({
-        id, name: `Paints ${color}`, placement: 'onchart', plots: [{ key: 'x', type: 'line', title: 'X' }], inputs: [],
-        calc: bars => ({ x: bars.map(bar => bar.close) }), barColors: ({ bars }) => bars.map(() => color),
+        id,
+        name: `Paints ${color}`,
+        placement: 'onchart',
+        plots: [{ key: 'x', type: 'line', title: 'X' }],
+        inputs: [],
+        calc: (bars) => ({ x: bars.map((bar) => bar.close) }),
+        barColors: ({ bars }) => bars.map(() => color),
       });
       return id;
     };
@@ -1177,9 +1560,12 @@ describe('the documented scale callback of a drawing layer', () => {
   it('says the same in the website and the skills reference: the layer stays on the pane it was added to', () => {
     // The paragraph or bullet that hands a layer one series' scale, with its line breaks folded.
     const said = (text: string): string =>
-      text.split(/\n\s*\n|\n(?=- )/).find(block => block.includes('() => series.priceScale()'))?.replace(/\s+/g, ' ') ?? '';
+      text
+        .split(/\n\s*\n|\n(?=- )/)
+        .find((block) => block.includes('() => series.priceScale()'))
+        ?.replace(/\s+/g, ' ') ?? '';
     for (const text of [siteIndicators, skillIndicators]) {
-      expect(said(text)).toContain('to follow one series on that series\' own pane');
+      expect(said(text)).toContain("to follow one series on that series' own pane");
       expect(said(text)).not.toContain('wherever the series goes');
     }
   });

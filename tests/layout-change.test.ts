@@ -14,21 +14,32 @@ import { Chart, type LayoutChangeEvent } from '../src/core/chart';
 import type { Bar } from '../src/model/bar';
 import { fakeDocument } from './helpers/fake-dom';
 
-const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5;
-  return { time: 1_700_000_000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: 10 + i };
-});
+const bars = (n: number): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5;
+    return { time: 1_700_000_000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: 10 + i };
+  });
 
 function makeChart(options: ConstructorParameters<typeof Chart>[1] = {}): { chart: Chart; heard: string[] } {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} }, ...options,
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars(80));
   chart.addIndicator('rsi');
   const heard: string[] = [];
-  chart.on('layout:change', payload => heard.push((payload as LayoutChangeEvent).setter));
+  chart.on('layout:change', (payload) => heard.push((payload as LayoutChangeEvent).setter));
   return { chart, heard };
 }
 
@@ -70,7 +81,9 @@ describe('layout:change', () => {
   it('keeps objects:change for the pan and zoom switches beside layout:change', () => {
     const { chart, heard } = makeChart();
     let objects = 0;
-    chart.on('objects:change', () => { objects++; });
+    chart.on('objects:change', () => {
+      objects++;
+    });
     chart.setNavigationOptions({ panEnabled: false });
     expect(objects).toBe(1);
     expect(heard).toEqual(['setNavigationOptions']);
@@ -89,7 +102,9 @@ describe('layout:change', () => {
   it('fires after the change is in place, so a listener reads the new value', () => {
     const { chart } = makeChart();
     let seen: boolean | undefined;
-    chart.on('layout:change', () => { seen = chart.gridOptions().vertLines; });
+    chart.on('layout:change', () => {
+      seen = chart.gridOptions().vertLines;
+    });
     chart.setGridOptions({ vertLines: false });
     expect(seen).toBe(false);
   });

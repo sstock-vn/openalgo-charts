@@ -9,9 +9,8 @@ const levels = ['Pivot', 'S1', 'S2', 'S3', 'R1', 'R2', 'R3', 'Bc', 'Tc'];
 const ordinary = [35, -30, -65, -130, 70, 135, 170, 50, 20];
 // Complete next period: high7, low4, final close5, pivot16/3.
 const recovered = [
-  5.333333333333333, 3.666666666666666, 2.333333333333333,
-  0.6666666666666661, 6.666666666666666, 8.333333333333332,
-  9.666666666666666, 5.5, 5.166666666666666,
+  5.333333333333333, 3.666666666666666, 2.333333333333333, 0.6666666666666661, 6.666666666666666, 8.333333333333332, 9.666666666666666, 5.5,
+  5.166666666666666,
 ];
 
 /**
@@ -20,44 +19,79 @@ const recovered = [
  * 3 are the first period whose start the history covers, 4 and 5 the two after.
  */
 function observations(period: Period): Bar[] {
-  const dates = period === 'daily'
-    ? [[0, 1, 9], [0, 2, 9], [0, 2, 10], [0, 2, 11], [0, 3, 9], [0, 4, 9]]
-    : period === 'weekly'
-      ? [[-1, 29, 9], [0, 1, 9], [0, 2, 9], [0, 3, 9], [0, 8, 9], [0, 15, 9]]
-      : [[-1, 29, 9], [0, 2, 9], [0, 3, 9], [0, 4, 9], [1, 2, 9], [2, 2, 9]];
+  const dates =
+    period === 'daily'
+      ? [
+          [0, 1, 9],
+          [0, 2, 9],
+          [0, 2, 10],
+          [0, 2, 11],
+          [0, 3, 9],
+          [0, 4, 9],
+        ]
+      : period === 'weekly'
+        ? [
+            [-1, 29, 9],
+            [0, 1, 9],
+            [0, 2, 9],
+            [0, 3, 9],
+            [0, 8, 9],
+            [0, 15, 9],
+          ]
+        : [
+            [-1, 29, 9],
+            [0, 2, 9],
+            [0, 3, 9],
+            [0, 4, 9],
+            [1, 2, 9],
+            [2, 2, 9],
+          ];
   return dates.map(([month, day, hour], i) => ({
     time: Date.UTC(2024, month, day, hour) / 1000,
-    open: 5, high: [1000, 100, 20, 10, 7, 7][i], low: [-1000, 0, 1, 2, 4, 4][i], close: 5,
+    open: 5,
+    high: [1000, 100, 20, 10, 7, 7][i],
+    low: [-1000, 0, 1, 2, 4, 4][i],
+    close: 5,
   }));
 }
 
 function run(bars: readonly Bar[], period: Period) {
-  return CPR.calc(bars, {
-    ...indicatorDefaults(CPR), pivotMode: 'manual', timezone: 'UTC', displayS1R1: true,
-    showDaily: period === 'daily', showWeekly: period === 'weekly', showMonthly: period === 'monthly',
-  }, {});
+  return CPR.calc(
+    bars,
+    {
+      ...indicatorDefaults(CPR),
+      pivotMode: 'manual',
+      timezone: 'UTC',
+      displayS1R1: true,
+      showDaily: period === 'daily',
+      showWeekly: period === 'weekly',
+      showMonthly: period === 'monthly',
+    },
+    {},
+  );
 }
 
 function readings(bars: readonly Bar[], period: Period, index: number) {
   const values = run(bars, period);
-  return levels.map(level => values[prefixes[period] + level][index]);
+  return levels.map((level) => values[prefixes[period] + level][index]);
 }
 
 for (const period of ['daily', 'weekly', 'monthly'] as const) {
   describe(`CPR incomplete ${period} observations`, () => {
     it('preserves all ordinary levels and the warmup through the first covered period', () => {
-      const bars = observations(period), values = run(bars, period);
+      const bars = observations(period),
+        values = run(bars, period);
       for (const level of levels) expect(values[prefixes[period] + level].slice(0, 4)).toEqual([null, null, null, null]);
       expect(readings(bars, period, 4)).toEqual(ordinary);
       expect(readings(bars, period, 5)).toEqual(recovered);
-      for (const prefix of Object.values(prefixes).filter(p => p !== prefixes[period])) {
+      for (const prefix of Object.values(prefixes).filter((p) => p !== prefixes[period])) {
         for (const level of levels) expect(values[prefix + level]).toEqual(Array(6).fill(null));
       }
     });
 
     for (const field of ['high', 'low'] as const) {
       for (const position of [1, 2, 3]) {
-        it.each([NaN, Infinity, -Infinity])(`keeps ${field} unavailable from observation ${position} until the next boundary (%s)`, missing => {
+        it.each([NaN, Infinity, -Infinity])(`keeps ${field} unavailable from observation ${position} until the next boundary (%s)`, (missing) => {
           const bars = observations(period);
           bars[position][field] = missing;
           expect(readings(bars, period, 4)).toEqual(Array(9).fill(null));
@@ -66,14 +100,14 @@ for (const period of ['daily', 'weekly', 'monthly'] as const) {
       }
     }
 
-    it.each([NaN, Infinity, -Infinity])('uses the final close after an earlier unavailable close (%s)', missing => {
+    it.each([NaN, Infinity, -Infinity])('uses the final close after an earlier unavailable close (%s)', (missing) => {
       const bars = observations(period);
       bars[1].close = missing;
       bars[2].close = missing;
       expect(readings(bars, period, 4)).toEqual(ordinary);
     });
 
-    it.each([NaN, Infinity, -Infinity])('withholds all nine levels when the final close is unavailable (%s)', missing => {
+    it.each([NaN, Infinity, -Infinity])('withholds all nine levels when the final close is unavailable (%s)', (missing) => {
       const bars = observations(period);
       bars[3].close = missing;
       expect(readings(bars, period, 4)).toEqual(Array(9).fill(null));
@@ -133,7 +167,9 @@ function nseFiveMinute(days: number): Bar[] {
       const open = close;
       close = Math.round(open * (1 + (rnd() - 0.5) * 0.004) * 20) / 20;
       out.push({
-        time: day + 3 * 3600 + 45 * 60 + k * 300, open, close,
+        time: day + 3 * 3600 + 45 * 60 + k * 300,
+        open,
+        close,
         high: Math.round(Math.max(open, close) * (1 + rnd() * 0.001) * 20) / 20,
         low: Math.round(Math.min(open, close) * (1 - rnd() * 0.001) * 20) / 20,
       });
@@ -150,19 +186,21 @@ describe('CPR on a history that begins inside a period', () => {
   // History cut 40 bars into the first session, on a Thursday, and on the 20th:
   // the first period loaded is a slice of the real one.
   const cuts: readonly (readonly [Period, string])[] = [
-    ['daily', '2024-03-04T12:35'], ['weekly', '2024-03-07T09:15'], ['monthly', '2024-03-20T09:15'],
+    ['daily', '2024-03-04T12:35'],
+    ['weekly', '2024-03-07T09:15'],
+    ['monthly', '2024-03-20T09:15'],
   ];
 
   for (const [period, from] of cuts) {
     it(`prints no ${period} level from the partial first period, and the full history's level everywhere else`, () => {
-      const start = all.findIndex(bar => ist(bar) === from);
+      const start = all.findIndex((bar) => ist(bar) === from);
       expect(start).toBeGreaterThan(0);
       const cut = all.slice(start);
       const full = run(all, period);
       const part = run(cut, period);
       // The second loaded period would carry the partial first one's frame; the
       // third is the first whose previous period the history covers.
-      const [second, third] = cut.map((_, i) => i).filter(i => i > 0 && isBoundary(cut, i, period));
+      const [second, third] = cut.map((_, i) => i).filter((i) => i > 0 && isBoundary(cut, i, period));
       expect(second, 'a second period').toBeDefined();
       expect(third, 'a third period').toBeDefined();
       for (const level of levels) {

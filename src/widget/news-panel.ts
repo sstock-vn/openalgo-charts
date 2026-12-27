@@ -37,7 +37,9 @@ export function safeNewsUrl(value: string | undefined): string | null {
   try {
     const url = new URL(candidate);
     return (url.protocol === 'http:' || url.protocol === 'https:') && url.username === '' && url.password === '' ? url.href : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** Mount the news reader into a host element, typically the widget's panel dock. */
@@ -52,7 +54,12 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
   const instrumentLabel = el(doc, 'span', 'oac-news__instrument');
   const exchangeLabel = el(doc, 'span', 'oac-news__exchange');
   heading.append(instrumentLabel, exchangeLabel);
-  const refreshButton = button(doc, { label: text('refresh', 'Refresh'), onClick: () => { void reader.refresh(); } });
+  const refreshButton = button(doc, {
+    label: text('refresh', 'Refresh'),
+    onClick: () => {
+      void reader.refresh();
+    },
+  });
   refreshButton.setAttribute('aria-label', text('refreshNews', 'Refresh news'));
   bar.append(heading, refreshButton);
   const status = el(doc, 'div', 'oac-news__status');
@@ -62,7 +69,12 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
   list.setAttribute('aria-label', text('headlines', 'Headlines'));
   const more = el(doc, 'div', 'oac-news__more');
   const moreError = el(doc, 'p', 'oac-news__more-error');
-  const loadMore = button(doc, { label: '', onClick: () => { void reader.loadMore(); } });
+  const loadMore = button(doc, {
+    label: '',
+    onClick: () => {
+      void reader.loadMore();
+    },
+  });
   const end = el(doc, 'span', 'oac-news__end');
   more.append(moreError, loadMore, end);
   const detail = el(doc, 'article', 'oac-news__detail');
@@ -80,10 +92,19 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
   let snapshot: NewsSnapshot | null = null;
   let openId: string | null = null;
   const items = new Map<string, { li: HTMLElement; open: HTMLButtonElement; item: NewsItem }>();
-  const zone = (): string => { try { return ctx.chart.timezone(); } catch { return DEFAULT_TIMEZONE; } };
+  const zone = (): string => {
+    try {
+      return ctx.chart.timezone();
+    } catch {
+      return DEFAULT_TIMEZONE;
+    }
+  };
   const formatter = (style: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
-    try { return new Intl.DateTimeFormat(ctx.locale, { timeZone: zone(), ...style }); }
-    catch { return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...style }); }
+    try {
+      return new Intl.DateTimeFormat(ctx.locale, { timeZone: zone(), ...style });
+    } catch {
+      return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...style });
+    }
   };
   // One formatter per zone, not per item: a page repaints every headline's time.
   let stamp: { zone: string; format: Intl.DateTimeFormat } | null = null;
@@ -91,14 +112,26 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
     if (stamp?.zone !== zone()) stamp = { zone: zone(), format: formatter({ dateStyle: 'medium', timeStyle: 'short' }) };
     return stamp.format.format(new Date(seconds * 1000));
   };
-  const iso = (seconds: number): string => { try { return new Date(seconds * 1000).toISOString(); } catch { return ''; } };
+  const iso = (seconds: number): string => {
+    try {
+      return new Date(seconds * 1000).toISOString();
+    } catch {
+      return '';
+    }
+  };
   const instrument = (): InstrumentKey | null => {
     const current = ctx.symbol();
     return current.symbol === '' ? null : { symbol: current.symbol, exchange: current.exchange };
   };
   const reader = new NewsReader({
-    feed: options.feed, pageSize: options.pageSize, staleAfterMs: options.staleAfterMs, maxItems: options.maxItems,
-    onChange: next => { snapshot = next; paint(); },
+    feed: options.feed,
+    pageSize: options.pageSize,
+    staleAfterMs: options.staleAfterMs,
+    maxItems: options.maxItems,
+    onChange: (next) => {
+      snapshot = next;
+      paint();
+    },
   });
 
   const meta = (item: NewsItem, into: HTMLElement): void => {
@@ -112,12 +145,14 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
   function statusFor(state: NewsSnapshot): { text: string; kind: string } {
     const symbol = state.instrument?.symbol ?? '';
     if (state.instrument === null) return { text: text('status.none', 'Choose a symbol to see its news'), kind: 'idle' };
-    if (state.status === 'loading') return state.items.length > 0
-      ? { text: text('status.refreshing', 'Refreshing news for {symbol}', { symbol }), kind: 'loading' }
-      : { text: text('status.loading', 'Loading news for {symbol}', { symbol }), kind: 'loading' };
+    if (state.status === 'loading')
+      return state.items.length > 0
+        ? { text: text('status.refreshing', 'Refreshing news for {symbol}', { symbol }), kind: 'loading' }
+        : { text: text('status.loading', 'Loading news for {symbol}', { symbol }), kind: 'loading' };
     if (state.status === 'empty') return { text: text('status.empty', 'No news for {symbol}', { symbol }), kind: 'empty' };
     if (state.status === 'error') return { text: text('status.error', 'News could not load: {error}', { error: state.error ?? '' }), kind: 'error' };
-    if (state.refreshFailed) return { text: text('status.staleFailed', 'Showing earlier news. Refresh failed: {error}', { error: state.error ?? '' }), kind: 'stale' };
+    if (state.refreshFailed)
+      return { text: text('status.staleFailed', 'Showing earlier news. Refresh failed: {error}', { error: state.error ?? '' }), kind: 'stale' };
     const updated = state.loadedAt === null ? '' : formatter({ timeStyle: 'short' }).format(new Date(state.loadedAt));
     if (state.stale) return { text: text('status.stale', 'Updated {time}. Refresh for newer news.', { time: updated }), kind: 'stale' };
     return { text: text('status.ready', 'Updated {time}', { time: updated }), kind: 'ready' };
@@ -133,8 +168,12 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
     status.textContent = described.text;
     status.dataset.state = described.kind;
 
-    const ids = new Set(state.items.map(item => item.id));
-    for (const [id, row] of items) if (!ids.has(id)) { row.li.remove(); items.delete(id); }
+    const ids = new Set(state.items.map((item) => item.id));
+    for (const [id, row] of items)
+      if (!ids.has(id)) {
+        row.li.remove();
+        items.delete(id);
+      }
     state.items.forEach((item, index) => {
       let row = items.get(item.id);
       if (!row) {
@@ -208,7 +247,9 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
     if (openId !== null) closeDetail(false);
     reader.setInstrument(next);
   };
-  const stopPointer = (event: Event): void => { event.stopPropagation(); };
+  const stopPointer = (event: Event): void => {
+    event.stopPropagation();
+  };
   root.addEventListener('pointerdown', stopPointer);
   const offs = [
     ctx.chart.on('data:context', follow),
@@ -222,7 +263,8 @@ export function mountNewsPanel(ctx: WidgetContext, host: HTMLElement, options: N
   follow();
   paint();
   return {
-    el: root, initialFocus: refreshButton,
+    el: root,
+    initialFocus: refreshButton,
     refresh: () => reader.refresh(),
     destroy: () => {
       if (destroyed) return;

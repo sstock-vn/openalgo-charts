@@ -7,8 +7,14 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
-  OpenAlgoWsFeed, parseMessage, parseTopic, classifyAuthAck, readSequence, backoffDelayMs,
-  type WsControlMessage, type WsState,
+  OpenAlgoWsFeed,
+  parseMessage,
+  parseTopic,
+  classifyAuthAck,
+  readSequence,
+  backoffDelayMs,
+  type WsControlMessage,
+  type WsState,
 } from '../src/feed/openalgo-ws';
 
 interface Fake {
@@ -29,12 +35,25 @@ interface Fake {
 
 function fakeSocket(): Fake {
   const s: Fake = {
-    sent: [], closed: 0, readyState: 1,
-    onopen: null, onclose: null, onerror: null, onmessage: null,
-    send(d: string) { s.sent.push(d); },
-    close() { s.closed += 1; },
-    emit(v: unknown) { s.onmessage?.({ data: typeof v === 'string' ? v : JSON.stringify(v) }); },
-    ack() { s.emit({ type: 'auth', status: 'success', message: 'Authentication successful' }); },
+    sent: [],
+    closed: 0,
+    readyState: 1,
+    onopen: null,
+    onclose: null,
+    onerror: null,
+    onmessage: null,
+    send(d: string) {
+      s.sent.push(d);
+    },
+    close() {
+      s.closed += 1;
+    },
+    emit(v: unknown) {
+      s.onmessage?.({ data: typeof v === 'string' ? v : JSON.stringify(v) });
+    },
+    ack() {
+      s.emit({ type: 'auth', status: 'success', message: 'Authentication successful' });
+    },
   };
   return s;
 }
@@ -45,15 +64,23 @@ function actionsOf(sock: Fake): string[] {
 
 /** A feed over a growing list of fake sockets; heartbeat off unless a test wants it. */
 function makeFeed(cfg: Partial<ConstructorParameters<typeof OpenAlgoWsFeed>[0]> = {}): {
-  ws: OpenAlgoWsFeed; sockets: Fake[]; states: WsState[]; control: WsControlMessage[];
+  ws: OpenAlgoWsFeed;
+  sockets: Fake[];
+  states: WsState[];
+  control: WsControlMessage[];
 } {
   const sockets: Fake[] = [];
   const ws = new OpenAlgoWsFeed({
-    url: 'ws://x', apiKey: 'k',
+    url: 'ws://x',
+    apiKey: 'k',
     heartbeat: { timeoutMs: 0 },
     reconnect: { baseDelayMs: 100, jitter: false },
     ...cfg,
-    socketFactory: () => { const s = fakeSocket(); sockets.push(s); return s; },
+    socketFactory: () => {
+      const s = fakeSocket();
+      sockets.push(s);
+      return s;
+    },
   });
   const states: WsState[] = [];
   const control: WsControlMessage[] = [];
@@ -62,7 +89,9 @@ function makeFeed(cfg: Partial<ConstructorParameters<typeof OpenAlgoWsFeed>[0]> 
   return { ws, sockets, states, control };
 }
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('handshake gating', () => {
   it('holds every data frame until the server acknowledges the auth frame', () => {

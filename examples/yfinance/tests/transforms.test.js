@@ -1,6 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { getSeriesTransform } from '/dist/openalgo-charts.mjs';
-import { BOX_DEFAULTS, boxFields, boxOptions, chartTypeSeries, inChartTransforms, keepsView, sameType, savedTransforms, showsVolume } from '../src/transforms.js';
+import {
+  BOX_DEFAULTS,
+  boxFields,
+  boxOptions,
+  chartTypeSeries,
+  inChartTransforms,
+  keepsView,
+  sameType,
+  savedTransforms,
+  showsVolume,
+} from '../src/transforms.js';
 
 const PF_QUARTER = { mode: 'percent', percent: 0.25, reversal: 2, method: 'close' };
 
@@ -20,9 +30,14 @@ describe('chartTypeSeries', () => {
   });
 
   it('draws point and figure and Renko with their own options, or their defaults until they have some', () => {
-    expect(chartTypeSeries('t:point-figure').transform)
-      .toEqual({ type: 'point-figure', options: { mode: 'atr', atrMultiplier: 1, atrPeriod: 14, reversal: 3, method: 'hl' } });
-    expect(chartTypeSeries('t:renko')).toEqual({ type: 'candlestick', transform: { type: 'renko', options: { mode: 'fixed', boxSize: 0, method: 'close' } } });
+    expect(chartTypeSeries('t:point-figure').transform).toEqual({
+      type: 'point-figure',
+      options: { mode: 'atr', atrMultiplier: 1, atrPeriod: 14, reversal: 3, method: 'hl' },
+    });
+    expect(chartTypeSeries('t:renko')).toEqual({
+      type: 'candlestick',
+      transform: { type: 'renko', options: { mode: 'fixed', boxSize: 0, method: 'close' } },
+    });
     const kept = { 'point-figure': PF_QUARTER, renko: { mode: 'atrPercent', percent: 40, atrPeriod: 14, method: 'hl' } };
     expect(chartTypeSeries('t:point-figure', kept).transform).toEqual({ type: 'point-figure', options: PF_QUARTER });
     expect(chartTypeSeries('t:renko', kept).transform).toEqual({ type: 'renko', options: kept.renko });
@@ -40,10 +55,25 @@ describe('chartTypeSeries', () => {
         }
       }
     }
-    expect(boxOptions('point-figure', { mode: 'fixed', size: 0, reversal: 3, method: 'hl' })).toEqual({ mode: 'fixed', boxSize: 0, reversal: 3, method: 'hl' });
-    expect(boxOptions('point-figure', { mode: 'atr', size: 1.5, reversal: 3, method: 'hl' }))
-      .toEqual({ mode: 'atr', atrMultiplier: 1.5, atrPeriod: 14, reversal: 3, method: 'hl' });
-    expect(boxOptions('renko', { mode: 'atrPercent', size: 50, method: 'close' })).toEqual({ mode: 'atrPercent', percent: 50, atrPeriod: 14, method: 'close' });
+    expect(boxOptions('point-figure', { mode: 'fixed', size: 0, reversal: 3, method: 'hl' })).toEqual({
+      mode: 'fixed',
+      boxSize: 0,
+      reversal: 3,
+      method: 'hl',
+    });
+    expect(boxOptions('point-figure', { mode: 'atr', size: 1.5, reversal: 3, method: 'hl' })).toEqual({
+      mode: 'atr',
+      atrMultiplier: 1.5,
+      atrPeriod: 14,
+      reversal: 3,
+      method: 'hl',
+    });
+    expect(boxOptions('renko', { mode: 'atrPercent', size: 50, method: 'close' })).toEqual({
+      mode: 'atrPercent',
+      percent: 50,
+      atrPeriod: 14,
+      method: 'close',
+    });
     // Keys left out read as the engine reads them: an option put back to its default is dropped from the spec.
     expect(boxFields('point-figure', {})).toEqual({ mode: 'fixed', size: 0, atrPeriod: 14, reversal: 3, method: 'hl' });
     expect(boxFields('renko', { mode: 'atr' })).toEqual({ mode: 'atr', size: 1, atrPeriod: 14, reversal: 3, method: 'close' });
@@ -93,8 +123,17 @@ describe('saved transform options', () => {
   });
 
   it('refuses options the engine would refuse, or a transform without settings here', () => {
-    for (const transforms of [null, [], 'renko', { renko: null }, { kagi: {} }, { renko: { reversal: 2 } },
-      { 'point-figure': { mode: 'percent', percent: 'one' } }, { 'point-figure': { reversal: 1.5 } }, { renko: { method: 'open' } }]) {
+    for (const transforms of [
+      null,
+      [],
+      'renko',
+      { renko: null },
+      { kagi: {} },
+      { renko: { reversal: 2 } },
+      { 'point-figure': { mode: 'percent', percent: 'one' } },
+      { 'point-figure': { reversal: 1.5 } },
+      { renko: { method: 'open' } },
+    ]) {
       expect(savedTransforms({ transforms }), JSON.stringify(transforms)).toBeNull();
     }
   });

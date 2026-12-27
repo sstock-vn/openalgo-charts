@@ -10,31 +10,37 @@ const ORIGIN = `http://127.0.0.1:${process.env.OAC_E2E_DEMO_PORT || '8124'}`;
 
 test.use({ viewport: { width: 1360, height: 900 } });
 test.beforeEach(async ({ page, request }) => {
-  const up = await request.get(ORIGIN + '/api/history?symbol=AAPL&interval=1d&period=1mo').then(r => r.ok(), () => false);
+  const up = await request.get(ORIGIN + '/api/history?symbol=AAPL&interval=1d&period=1mo').then(
+    (r) => r.ok(),
+    () => false,
+  );
   test.skip(!up, 'the yfinance fixture server is not available');
   await page.goto(ORIGIN + '/examples/yfinance/index.html?test=1');
   await page.waitForFunction(() => (window as any).__oac?.app.chart && !(window as any).__oac.app.loading && (window as any).__oac.app.history);
 });
 
 async function paint(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
-const model = (page: Page) => page.evaluate(() => {
-  const app = (window as any).__oac.app;
-  return {
-    studies: app.chart.indicators().map((s: any) => s.indicatorId),
-    type: app.chart.primarySeriesInfo()?.type,
-    drawings: app.draw.drawings().length,
-    inverted: app.chart.priceAxisState(app.chart.primaryPaneIndex(), 'right')?.inverted,
-    // The axis menu inverts one scale: every study pane stays upright.
-    studyPanesInverted: app.chart.panes().map((_: unknown, i: number) => i)
-      .filter((i: number) => i !== app.chart.primaryPaneIndex())
-      .some((i: number) => app.chart.priceAxisState(i, 'right')?.inverted),
-    // The demo's own copy of the study list, which it rebuilds the chart from.
-    remembered: app.activeIndicators.map((s: any) => s.indicatorId),
-  };
-});
+const model = (page: Page) =>
+  page.evaluate(() => {
+    const app = (window as any).__oac.app;
+    return {
+      studies: app.chart.indicators().map((s: any) => s.indicatorId),
+      type: app.chart.primarySeriesInfo()?.type,
+      drawings: app.draw.drawings().length,
+      inverted: app.chart.priceAxisState(app.chart.primaryPaneIndex(), 'right')?.inverted,
+      // The axis menu inverts one scale: every study pane stays upright.
+      studyPanesInverted: app.chart
+        .panes()
+        .map((_: unknown, i: number) => i)
+        .filter((i: number) => i !== app.chart.primaryPaneIndex())
+        .some((i: number) => app.chart.priceAxisState(i, 'right')?.inverted),
+      // The demo's own copy of the study list, which it rebuilds the chart from.
+      remembered: app.activeIndicators.map((s: any) => s.indicatorId),
+    };
+  });
 
 async function chartBox(page: Page) {
   return page.evaluate(() => {
@@ -46,7 +52,7 @@ async function chartBox(page: Page) {
 
 test('Ctrl+Z and Ctrl+Y walk a study, a line, a scale and a type rebuild on the reference host', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   // What the page loaded is where the timeline starts.
   await page.evaluate(() => (window as any).__oac.app.history.clear());
   const start = await model(page);
@@ -57,39 +63,39 @@ test('Ctrl+Z and Ctrl+Y walk a study, a line, a scale and a type rebuild on the 
   await page.getByRole('searchbox', { name: 'Search indicators' }).fill('MACD');
   await page.locator('.oac-pick__list [role="option"][data-id="macd"]').click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect.poll(() => model(page).then(m => m.studies)).toEqual([...start.studies, 'macd']);
+  await expect.poll(() => model(page).then((m) => m.studies)).toEqual([...start.studies, 'macd']);
 
   // A line placed with two clicks.
   await page.locator('#rail .rail__group[data-group="lines"]').click();
   const box = await chartBox(page);
-  await page.mouse.click(box.x + box.width * 0.30, box.y + box.height * 0.45);
-  await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.30);
-  await expect.poll(() => model(page).then(m => m.drawings)).toBe(1);
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.45);
+  await page.mouse.click(box.x + box.width * 0.55, box.y + box.height * 0.3);
+  await expect.poll(() => model(page).then((m) => m.drawings)).toBe(1);
   await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.7);
 
   // The price scale inverted from its axis menu, a change the chart does not announce.
   await page.mouse.click(box.x + box.width - 20, box.y + box.height * 0.5, { button: 'right' });
   await expect(page.locator('#axmenu')).toBeVisible();
   await page.locator('#axmenu .axrow', { hasText: 'Invert' }).first().click();
-  await expect.poll(() => model(page).then(m => m.inverted)).toBe(true);
+  await expect.poll(() => model(page).then((m) => m.inverted)).toBe(true);
   await page.keyboard.press('Escape');
   await page.mouse.click(5, 5);
 
   // A chart type, which the demo builds as a new chart.
   await page.getByRole('button', { name: /^Chart type, / }).click();
   await page.getByRole('menuitemradio', { name: 'Line', exact: true }).click();
-  await expect.poll(() => model(page).then(m => m.type)).toBe('line');
+  await expect.poll(() => model(page).then((m) => m.type)).toBe('line');
   await paint(page);
   await page.screenshot({ path: info.outputPath('reference-all-steps.png') });
 
   // Back through all four, the pointer over the chart.
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.keyboard.press('ControlOrMeta+z');
-  await expect.poll(() => model(page).then(m => m.type)).toBe('candlestick');
+  await expect.poll(() => model(page).then((m) => m.type)).toBe('candlestick');
   await page.keyboard.press('ControlOrMeta+z');
-  await expect.poll(() => model(page).then(m => m.inverted)).toBe(false);
+  await expect.poll(() => model(page).then((m) => m.inverted)).toBe(false);
   await page.keyboard.press('ControlOrMeta+z');
-  await expect.poll(() => model(page).then(m => m.drawings)).toBe(0);
+  await expect.poll(() => model(page).then((m) => m.drawings)).toBe(0);
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => model(page)).toMatchObject({ studies: start.studies, remembered: start.studies });
   const undo = page.locator('#rail .rail__btn[aria-label="Undo"]');
@@ -100,16 +106,22 @@ test('Ctrl+Z and Ctrl+Y walk a study, a line, a scale and a type rebuild on the 
 
   // Forward again: the chord for the first two, the rail's Redo for the rest.
   await page.keyboard.press('ControlOrMeta+y');
-  await expect.poll(() => model(page).then(m => m.remembered)).toEqual([...start.studies, 'macd']);
+  await expect.poll(() => model(page).then((m) => m.remembered)).toEqual([...start.studies, 'macd']);
   await page.keyboard.press('ControlOrMeta+y');
-  await expect.poll(() => model(page).then(m => m.drawings)).toBe(1);
+  await expect.poll(() => model(page).then((m) => m.drawings)).toBe(1);
   await expect(redo).toHaveAttribute('aria-disabled', 'false');
   await redo.click();
-  await expect.poll(() => model(page).then(m => m.inverted)).toBe(true);
+  await expect.poll(() => model(page).then((m) => m.inverted)).toBe(true);
   await redo.click();
-  await expect.poll(() => model(page)).toMatchObject({
-    studies: [...start.studies, 'macd'], drawings: 1, inverted: true, studyPanesInverted: false, type: 'line',
-  });
+  await expect
+    .poll(() => model(page))
+    .toMatchObject({
+      studies: [...start.studies, 'macd'],
+      drawings: 1,
+      inverted: true,
+      studyPanesInverted: false,
+      type: 'line',
+    });
   await expect(redo).toHaveAttribute('aria-disabled', 'true');
   await paint(page);
   await page.screenshot({ path: info.outputPath('reference-all-redone.png') });
@@ -119,17 +131,25 @@ test('Ctrl+Z and Ctrl+Y walk a study, a line, a scale and a type rebuild on the 
 
 test('a study settings session is one step, and a linked appearance change is undone on both charts', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   const study = await page.evaluate(() => {
     const app = (window as any).__oac.app;
     const made = app.chart.addIndicator('ema', { length: 20 });
     return made.id;
   });
   await page.evaluate(() => (window as any).__oac.app.history.clear());
-  const length = () => page.evaluate(id => (window as any).__oac.app.chart.indicators().find((s: any) => s.id === id)?.settings().length, study);
+  const length = () =>
+    page.evaluate(
+      (id) =>
+        (window as any).__oac.app.chart
+          .indicators()
+          .find((s: any) => s.id === id)
+          ?.settings().length,
+      study,
+    );
 
   // One session: a tab switch commits the form, and so does Apply.
-  await page.evaluate(async id => (await import('/examples/yfinance/src/indicators.js' as string)).openSettings(id), study);
+  await page.evaluate(async (id) => (await import('/examples/yfinance/src/indicators.js' as string)).openSettings(id), study);
   await expect(page.locator('#setmodal')).toBeVisible();
   await page.locator('#set-body [data-key="length"]').fill('9');
   await page.locator('.set-tab[data-tab="style"]').click();
@@ -153,11 +173,12 @@ test('a study settings session is one step, and a linked appearance change is un
   await page.getByRole('button', { name: /^Chart linking \(/ }).click();
   await page.getByRole('menuitemcheckbox', { name: /^Appearance/ }).click();
   await page.keyboard.press('Escape');
-  const up = () => page.evaluate(async () => {
-    const { readChartSettings } = await import('/dist/openalgo-charts.mjs' as string);
-    const app = (window as any).__oac.app;
-    return [readChartSettings(app.chart)['symbol.upColor'], readChartSettings(app.chart2)['symbol.upColor']];
-  });
+  const up = () =>
+    page.evaluate(async () => {
+      const { readChartSettings } = await import('/dist/openalgo-charts.mjs' as string);
+      const app = (window as any).__oac.app;
+      return [readChartSettings(app.chart)['symbol.upColor'], readChartSettings(app.chart2)['symbol.upColor']];
+    });
   const start = await up();
   await page.locator('#chart').focus();
   await page.getByRole('button', { name: 'Chart settings (or right-click the chart)', exact: true }).click();
@@ -166,13 +187,14 @@ test('a study settings session is one step, and a linked appearance change is un
   await page.locator('#cset-ok').click();
   await expect.poll(up).toEqual(['#11aa22', '#11aa22']);
   expect(await page.evaluate(() => (window as any).__oac.app.history2.canUndo())).toBe(false);
-  const green = () => page.evaluate(() => {
-    const canvas = (window as any).__oac.app.chart2.panes()[0].element.querySelector('canvas') as HTMLCanvasElement;
-    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
-    let count = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i] === 0x11 && data[i + 1] === 0xaa && data[i + 2] === 0x22) count++;
-    return count;
-  });
+  const green = () =>
+    page.evaluate(() => {
+      const canvas = (window as any).__oac.app.chart2.panes()[0].element.querySelector('canvas') as HTMLCanvasElement;
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] === 0x11 && data[i + 1] === 0xaa && data[i + 2] === 0x22) count++;
+      return count;
+    });
   await paint(page);
   await expect.poll(green).toBeGreaterThan(50);
   await page.screenshot({ path: info.outputPath('reference-linked-colour.png') });

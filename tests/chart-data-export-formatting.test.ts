@@ -5,16 +5,23 @@ import { fakeDocument } from './helpers/fake-dom';
 import '../src/indicators/index';
 
 const charts: Chart[] = [];
-afterEach(() => { charts.splice(0).forEach(c => c.destroy()); vi.restoreAllMocks(); });
+afterEach(() => {
+  charts.splice(0).forEach((c) => c.destroy());
+  vi.restoreAllMocks();
+});
 function setup() {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), { document, shortcuts: false, raf: { schedule: () => 0 } });
-  charts.push(chart); chart.applySize(800, 500);
+  charts.push(chart);
+  chart.applySize(800, 500);
   const series = chart.addSeries('candlestick');
-  series.setData([{ time: -0.5, open: -1, high: 0, low: -2, close: -1, volume: 0 }, { time: 0.5, open: 3, high: 4, low: 2, close: 3 }]);
+  series.setData([
+    { time: -0.5, open: -1, high: 0, low: -2, close: -1, volume: 0 },
+    { time: 0.5, open: 3, high: 4, low: 2, close: 3 },
+  ]);
   return { chart, series };
 }
-const quoted = (value: string) => /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+const quoted = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
 
 describe('CSV presentation callbacks', () => {
   it('retains raw UTC identity while adding identical human time labels', () => {
@@ -46,7 +53,8 @@ describe('CSV presentation callbacks', () => {
   });
 
   it.each(['=SUM(1,2)', '+CMD', '-1+2', '@X', '\ttext', '\rtext', '\ntext', '  =x', '\ufeff+x'])(
-    'protects formatter text %j before applying CSV escaping', text => {
+    'protects formatter text %j before applying CSV escaping',
+    (text) => {
       const { chart } = setup();
       const csv = exportChartDataCsv(chart, { formatters: { time: () => text, value: () => text } });
       expect(csv).toContain(`-0.5,${quoted("'" + text)},${quoted("'" + text)},`);
@@ -57,7 +65,7 @@ describe('CSV presentation callbacks', () => {
   it('escapes ordinary formatted quotes and preserves canonical prefixes for duplicate headers', () => {
     const { chart } = setup();
     const csv = exportChartDataCsv(chart, { formatters: { header: () => 'same,"label"', value: () => 'a,"b"\nc' } });
-    expect(csv.split('\r\n')[0]).toBe(['time', 'open', 'high', 'low', 'close', 'volume', 'oi'].map(key => quoted(`${key}:same,"label"`)).join(','));
+    expect(csv.split('\r\n')[0]).toBe(['time', 'open', 'high', 'low', 'close', 'volume', 'oi'].map((key) => quoted(`${key}:same,"label"`)).join(','));
     expect(csv).toContain('"a,""b""\nc"');
   });
 
@@ -65,10 +73,18 @@ describe('CSV presentation callbacks', () => {
     const { chart, series } = setup();
     const study = chart.addIndicator('sma', { length: 1 });
     let changed = false;
-    const csv = exportChartDataCsv(chart, { formatters: { header: column => {
-      if (!changed) { changed = true; series.setData([{ time: 99, close: 99 }]); study.remove(); }
-      return column.key;
-    } } });
+    const csv = exportChartDataCsv(chart, {
+      formatters: {
+        header: (column) => {
+          if (!changed) {
+            changed = true;
+            series.setData([{ time: 99, close: 99 }]);
+            study.remove();
+          }
+          return column.key;
+        },
+      },
+    });
     expect(csv).toBe(`time,open,high,low,close,volume,oi,indicator:${study.id}:ma\r\n-0.5,-1,0,-2,-1,0,,-1\r\n0.5,3,4,2,3,,,3\r\n`);
   });
 
@@ -76,7 +92,15 @@ describe('CSV presentation callbacks', () => {
     const { chart } = setup();
     let price = 7;
     const sample = vi.fn((time: number) => ({ time, open: price, high: price, low: price, close: price }));
-    const csv = exportChartDataCsv(chart, { comparisons: [{ symbol: 'OTHER', barAt: sample }], formatters: { header: column => { price = 99; return column.key; } } });
+    const csv = exportChartDataCsv(chart, {
+      comparisons: [{ symbol: 'OTHER', barAt: sample }],
+      formatters: {
+        header: (column) => {
+          price = 99;
+          return column.key;
+        },
+      },
+    });
     expect(sample).toHaveBeenCalledTimes(2);
     expect(csv).toContain('-0.5,-1,0,-2,-1,0,,7\r\n0.5,3,4,2,3,,,7\r\n');
   });
@@ -85,37 +109,59 @@ describe('CSV presentation callbacks', () => {
     const { chart } = setup();
     let count = 0;
     const sample = (time: number) => ({ time, open: 0, high: 0, low: 0, close: ++count });
-    const csv = exportChartDataCsv(chart, { comparisons: [{ symbol: 'A', barAt: sample }, { symbol: 'B', barAt: sample }] });
+    const csv = exportChartDataCsv(chart, {
+      comparisons: [
+        { symbol: 'A', barAt: sample },
+        { symbol: 'B', barAt: sample },
+      ],
+    });
     expect(csv).toContain('-0.5,-1,0,-2,-1,0,,1,2\r\n0.5,3,4,2,3,,,3,4\r\n');
   });
 
   it('keeps deliberately colliding formatted header labels unique', () => {
     const { chart } = setup();
-    const csv = exportChartDataCsv(chart, { formatters: { header: column => column.key === 'close' ? 'time:x' : 'x' } });
+    const csv = exportChartDataCsv(chart, { formatters: { header: (column) => (column.key === 'close' ? 'time:x' : 'x') } });
     const headers = csv.split('\r\n')[0].split(',');
     expect(new Set(headers).size).toBe(7);
   });
 
-  it.each(['time', 'value', 'header'] as const)('rejects a non-string %s result and propagates callback errors', key => {
+  it.each(['time', 'value', 'header'] as const)('rejects a non-string %s result and propagates callback errors', (key) => {
     const { chart } = setup();
     expect(() => exportChartDataCsv(chart, { formatters: { [key]: () => 3 } } as ChartDataCsvOptions)).toThrow(TypeError);
-    expect(() => exportChartDataCsv(chart, { formatters: { [key]: () => { throw new Error('failed callback'); } } })).toThrow('failed callback');
+    expect(() =>
+      exportChartDataCsv(chart, {
+        formatters: {
+          [key]: () => {
+            throw new Error('failed callback');
+          },
+        },
+      }),
+    ).toThrow('failed callback');
   });
 
-  it.each([{ alignment: 'pixels' }, { alignment: null }, { projectTime: () => 1 }, { alignment: 'display', projectTime: 3 },
-    { formatters: [] }, { formatters: { value: 4 } }, { formatters: { extra: () => '' } }])(
-    'validates presentation options before reading the chart (%#)', options => {
-      const chart = { primaryBars: vi.fn(), indicators: vi.fn() } as unknown as Chart;
-      expect(() => exportChartDataCsv(chart, options as ChartDataCsvOptions)).toThrow(TypeError);
-      expect(chart.primaryBars).not.toHaveBeenCalled(); expect(chart.indicators).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    { alignment: 'pixels' },
+    { alignment: null },
+    { projectTime: () => 1 },
+    { alignment: 'display', projectTime: 3 },
+    { formatters: [] },
+    { formatters: { value: 4 } },
+    { formatters: { extra: () => '' } },
+  ])('validates presentation options before reading the chart (%#)', (options) => {
+    const chart = { primaryBars: vi.fn(), indicators: vi.fn() } as unknown as Chart;
+    expect(() => exportChartDataCsv(chart, options as ChartDataCsvOptions)).toThrow(TypeError);
+    expect(chart.primaryBars).not.toHaveBeenCalled();
+    expect(chart.indicators).not.toHaveBeenCalled();
+  });
 
-  it.each(['alignment', 'projectTime', 'formatters', 'value'])('rejects %s accessors without invoking them', key => {
-    const get = vi.fn(() => { throw new Error('invoked getter'); });
+  it.each(['alignment', 'projectTime', 'formatters', 'value'])('rejects %s accessors without invoking them', (key) => {
+    const get = vi.fn(() => {
+      throw new Error('invoked getter');
+    });
     const options = key === 'value' ? { formatters: Object.defineProperty({}, key, { get }) } : Object.defineProperty({}, key, { get });
     const chart = { primaryBars: vi.fn(), indicators: vi.fn() } as unknown as Chart;
-    expect(() => exportChartDataCsv(chart, options)).toThrow(TypeError); expect(get).not.toHaveBeenCalled();
+    expect(() => exportChartDataCsv(chart, options)).toThrow(TypeError);
+    expect(get).not.toHaveBeenCalled();
     expect(chart.primaryBars).not.toHaveBeenCalled();
   });
 });

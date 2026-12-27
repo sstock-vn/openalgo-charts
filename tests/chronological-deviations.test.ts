@@ -18,7 +18,7 @@ describe('default chronological weighted and deviation windows', () => {
     expect(dev([1e16, 1, 1], 3)).toEqual([NaN, NaN, 4444444444444443.5]);
   });
 
-  it.each([wma, stdev, dev])('omits nonfinite windows and recovers after their expiry', run => {
+  it.each([wma, stdev, dev])('omits nonfinite windows and recovers after their expiry', (run) => {
     const suffix = [2, 3, 4];
     for (const hole of [NaN, Infinity, -Infinity]) {
       const result = run([1, hole, ...suffix], 2);
@@ -41,7 +41,7 @@ describe('default chronological weighted and deviation windows', () => {
     expect(dev([1e308, -1e308], [2, 2])).toEqual([NaN, 1e308]);
   });
 
-  it.each([wma, stdev, dev])('is independent of later bars and forming-bar revisions', run => {
+  it.each([wma, stdev, dev])('is independent of later bars and forming-bar revisions', (run) => {
     const values = Object.freeze([10.46, 18.45, 12.48, 15.35, 37.86, 34.97]);
     const complete = run(values, 3);
     for (let end = 0; end <= values.length; end++) expect(run(values.slice(0, end), 3)).toEqual(complete.slice(0, end));

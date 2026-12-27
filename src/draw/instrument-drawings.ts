@@ -157,7 +157,10 @@ const EMPTY: DrawingsDocument = { version: drawingsDocumentVersion([]), drawings
 const isEmpty = (document: DrawingsDocument): boolean => document.drawings.length === 0 && !document.groups?.length;
 
 /** A study as a document's panes name it: its id, and its kind when the chart says. */
-interface PaneStudy { readonly id: string; readonly indicatorId?: string }
+interface PaneStudy {
+  readonly id: string;
+  readonly indicatorId?: string;
+}
 
 /**
  * The panes a document was drawn on, slot by slot: null for the price pane,
@@ -185,14 +188,14 @@ function paneStudy(value: unknown): PaneStudy | null {
 function paneKeysOf(value: unknown): PaneKeys | null {
   const panes = (value as { panes?: unknown } | null)?.panes;
   if (!Array.isArray(panes)) return null;
-  const keys = panes.map(key => key === null ? null : Array.isArray(key) ? key.map(paneStudy) : undefined);
-  return keys.every(key => key === null || (key !== undefined && key.every(study => study !== null))) ? keys as PaneKeys : null;
+  const keys = panes.map((key) => (key === null ? null : Array.isArray(key) ? key.map(paneStudy) : undefined));
+  return keys.every((key) => key === null || (key !== undefined && key.every((study) => study !== null))) ? (keys as PaneKeys) : null;
 }
 
 /** The kinds of study on a pane, in one order, or null when one of them is not known. */
 function kindsOf(key: readonly PaneStudy[]): string | null {
-  const kinds = key.map(study => study.indicatorId);
-  return kinds.every(kind => kind !== undefined) ? kinds.sort().join('\n') : null;
+  const kinds = key.map((study) => study.indicatorId);
+  return kinds.every((kind) => kind !== undefined) ? kinds.sort().join('\n') : null;
 }
 
 /**
@@ -204,8 +207,9 @@ function kindsOf(key: readonly PaneStudy[]): string | null {
  * does not report them), a pane keeps its slot while no other claimed it.
  */
 function slotsIn(from: PaneKeys, to: PaneKeys): number[] {
-  const slots = from.map(key => key === null ? to.indexOf(null)
-    : to.findIndex(other => other !== null && other.some(study => key.some(mine => mine.id === study.id))));
+  const slots = from.map((key) =>
+    key === null ? to.indexOf(null) : to.findIndex((other) => other !== null && other.some((study) => key.some((mine) => mine.id === study.id))),
+  );
   const taken = new Set(slots);
   return slots.map((slot, i) => {
     const key = from[i];
@@ -230,10 +234,13 @@ function slotsIn(from: PaneKeys, to: PaneKeys): number[] {
 function onPanes(document: DrawingsDocument, from: PaneKeys, to: PaneKeys): DrawingsDocument {
   const slots = slotsIn(from, to);
   const taken = new Set(slots);
-  return documentOf(document.drawings.flatMap(d => {
-    const slot = d.paneIndex < from.length ? slots[d.paneIndex]! : d.paneIndex < to.length && !taken.has(d.paneIndex) ? d.paneIndex : -1;
-    return slot < 0 ? [] : [slot === d.paneIndex ? d : { ...d, paneIndex: slot }];
-  }), document.groups);
+  return documentOf(
+    document.drawings.flatMap((d) => {
+      const slot = d.paneIndex < from.length ? slots[d.paneIndex]! : d.paneIndex < to.length && !taken.has(d.paneIndex) ? d.paneIndex : -1;
+      return slot < 0 ? [] : [slot === d.paneIndex ? d : { ...d, paneIndex: slot }];
+    }),
+    document.groups,
+  );
 }
 
 /** A stored value as a document, on the panes `onto` when both name theirs, or the empty document for none. */
@@ -250,17 +257,17 @@ function readOnto(value: unknown, onto: PaneKeys | null): DrawingsDocument {
  * other as `theirs` has it, and theirs' new drawings after ours.
  */
 function withTheirs(base: DrawingsDocument, ours: DrawingsDocument, theirs: DrawingsDocument): DrawingsDocument {
-  const was = new Map(base.drawings.map(d => [d.id, JSON.stringify(d)]));
-  const now = new Map(theirs.drawings.map(d => [d.id, d]));
-  const drawings = ours.drawings.flatMap(d => {
+  const was = new Map(base.drawings.map((d) => [d.id, JSON.stringify(d)]));
+  const now = new Map(theirs.drawings.map((d) => [d.id, d]));
+  const drawings = ours.drawings.flatMap((d) => {
     const before = was.get(d.id);
     if (before !== JSON.stringify(d)) return [d];
     const other = now.get(d.id);
     return other === undefined ? [] : [JSON.stringify(other) === before ? d : other];
   });
-  const have = new Set(drawings.map(d => d.id));
+  const have = new Set(drawings.map((d) => d.id));
   for (const d of theirs.drawings) if (!have.has(d.id) && !was.has(d.id)) drawings.push(d);
-  return documentOf(drawings, [...ours.groups ?? [], ...theirs.groups ?? []]);
+  return documentOf(drawings, [...(ours.groups ?? []), ...(theirs.groups ?? [])]);
 }
 
 /**
@@ -281,9 +288,17 @@ export function instrumentDrawingsKey(instrument: DrawingInstrument | null | und
 export function memoryDrawingStore(): DrawingDocumentStore {
   const entries = new Map<string, string>();
   return {
-    get: key => { const text = entries.get(key); return text === undefined ? null : JSON.parse(text) as unknown; },
-    set: (key, document) => { entries.set(key, JSON.stringify(document)); return true; },
-    remove: key => { entries.delete(key); },
+    get: (key) => {
+      const text = entries.get(key);
+      return text === undefined ? null : (JSON.parse(text) as unknown);
+    },
+    set: (key, document) => {
+      entries.set(key, JSON.stringify(document));
+      return true;
+    },
+    remove: (key) => {
+      entries.delete(key);
+    },
   };
 }
 
@@ -295,9 +310,16 @@ export function memoryDrawingStore(): DrawingDocumentStore {
  */
 export function webStorageDrawingStore(storage: DrawingTextStorage, prefix: string): DrawingDocumentStore {
   return {
-    get: key => { const text = storage.getItem(prefix + key); return text === null ? null : JSON.parse(text) as unknown; },
-    set: (key, document) => { storage.setItem(prefix + key, JSON.stringify(document)); },
-    remove: key => { storage.removeItem(prefix + key); },
+    get: (key) => {
+      const text = storage.getItem(prefix + key);
+      return text === null ? null : (JSON.parse(text) as unknown);
+    },
+    set: (key, document) => {
+      storage.setItem(prefix + key, JSON.stringify(document));
+    },
+    remove: (key) => {
+      storage.removeItem(prefix + key);
+    },
   };
 }
 
@@ -314,9 +336,17 @@ export function migrateUnscopedDrawings(store: DrawingDocumentStore, key: string
   if (isEmpty(migrated)) return false;
   let existing: unknown;
   // A store that cannot say what it holds is not written over.
-  try { existing = store.get(key); } catch { return false; }
+  try {
+    existing = store.get(key);
+  } catch {
+    return false;
+  }
   if (existing !== null && existing !== undefined) return false;
-  try { return store.set(key, migrated) !== false; } catch { return false; }
+  try {
+    return store.set(key, migrated) !== false;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -363,20 +393,26 @@ export class InstrumentDrawings {
     this._store = options.store ?? memoryDrawingStore();
     this._keyOf = options.key ?? instrumentDrawingsKey;
     this._onError = options.onError;
-    if (chart.isDestroyed === true || controller.isDestroyed) { this._destroyed = true; return; }
+    if (chart.isDestroyed === true || controller.isDestroyed) {
+      this._destroyed = true;
+      return;
+    }
     this._off.push(
-      chart.on('data:context', context => this._follow(context as DrawingInstrument | undefined)),
-      chart.on('drawing:change', payload => this._changed(payload)),
+      chart.on('data:context', (context) => this._follow(context as DrawingInstrument | undefined)),
+      chart.on('drawing:change', (payload) => this._changed(payload)),
       chart.on('draw:restore', () => this._restored()),
       // After the controller's own listener has put the document on.
-      chart.on('drawings:restore', document => this._restoredOnPanes(document)),
-      chart.on('paneRemoved', value => { this._pending?.panes.splice((value as { paneIndex: number }).paneIndex, 1); }),
-      chart.on('paneMoved', value => {
-        const panes = this._pending?.panes, { from, to } = value as { from: number; to: number };
+      chart.on('drawings:restore', (document) => this._restoredOnPanes(document)),
+      chart.on('paneRemoved', (value) => {
+        this._pending?.panes.splice((value as { paneIndex: number }).paneIndex, 1);
+      }),
+      chart.on('paneMoved', (value) => {
+        const panes = this._pending?.panes,
+          { from, to } = value as { from: number; to: number };
         if (panes !== undefined && from < panes.length && to < panes.length) [panes[from], panes[to]] = [panes[to]!, panes[from]!];
       }),
       chart.on('state:restore:end', () => this._settle()),
-      chart.on('draw:destroy', payload => {
+      chart.on('draw:destroy', (payload) => {
         if ((payload as { controller?: unknown } | null)?.controller === controller) this.destroy();
       }),
       chart.on('destroy', () => this.destroy()),
@@ -385,10 +421,14 @@ export class InstrumentDrawings {
     if (key !== null) this._start(key, options.prefer ?? 'stored');
   }
 
-  public get isDestroyed(): boolean { return this._destroyed; }
+  public get isDestroyed(): boolean {
+    return this._destroyed;
+  }
 
   /** The key of the instrument whose drawings are on the chart, or null before the chart has named one. */
-  public key(): string | null { return this._key; }
+  public key(): string | null {
+    return this._key;
+  }
 
   /**
    * Move to another instrument now, without waiting for the chart's data
@@ -411,8 +451,10 @@ export class InstrumentDrawings {
   public document(instrument: DrawingInstrument): DrawingsDocument | null {
     const key = this._keyFor(instrument);
     if (key === null) return null;
-    const document = key === this._key && !this._destroyed
-      ? this._stamped(this._draw.toJSON(), this._pending?.panes ?? this._panes()) : this._read(key, this._panes());
+    const document =
+      key === this._key && !this._destroyed
+        ? this._stamped(this._draw.toJSON(), this._pending?.panes ?? this._panes())
+        : this._read(key, this._panes());
     return document === null || isEmpty(document) ? null : document;
   }
 
@@ -426,8 +468,11 @@ export class InstrumentDrawings {
   public setDocument(instrument: DrawingInstrument, document: unknown): void {
     const key = this._keyFor(instrument);
     if (this._destroyed || key === null) return;
-    const panes = key === this._key ? this._pending?.panes ?? this._panes() : this._panes();
-    if (key === this._key) { this._draw.fromJSON(readOnto(document, panes)); return; }
+    const panes = key === this._key ? (this._pending?.panes ?? this._panes()) : this._panes();
+    if (key === this._key) {
+      this._draw.fromJSON(readOnto(document, panes));
+      return;
+    }
     this._write(key, this._stamped(readOnto(document, panes), panes));
   }
 
@@ -443,7 +488,7 @@ export class InstrumentDrawings {
   public static merge(base: unknown, ours: unknown, theirs: unknown): DrawingsDocument {
     const panes = paneKeysOf(ours);
     const merged = withTheirs(readOnto(base, panes), migrateDrawings(ours), readOnto(theirs, panes));
-    return panes === null ? merged : { ...merged, panes: [...panes] } as StoredDocument;
+    return panes === null ? merged : ({ ...merged, panes: [...panes] } as StoredDocument);
   }
 
   /** Write the current instrument's document now, and any the store refused before. False while one is still refused. */
@@ -465,7 +510,11 @@ export class InstrumentDrawings {
 
   private _keyFor(instrument: DrawingInstrument | null | undefined): string | null {
     if (instrument === null || instrument === undefined) return null;
-    try { return this._keyOf(instrument); } catch { return null; }
+    try {
+      return this._keyOf(instrument);
+    } catch {
+      return null;
+    }
   }
 
   /** The drawings the controller would save, as text. */
@@ -506,10 +555,11 @@ export class InstrumentDrawings {
       // Onto the panes standing now when every one it is drawn on is there.
       // Otherwise the chart may not have its layout yet (a widget reads its
       // drawings first): they stay as drawn until one lands (`_settle`).
-      const stamp = paneKeysOf(value), panes = this._panes();
+      const stamp = paneKeysOf(value),
+        panes = this._panes();
       if (stamp !== null && panes !== null) {
         const slots = slotsIn(stamp, panes);
-        if (stored.drawings.every(d => (slots[d.paneIndex] ?? -1) >= 0)) stored = onPanes(stored, stamp, panes);
+        if (stored.drawings.every((d) => (slots[d.paneIndex] ?? -1) >= 0)) stored = onPanes(stored, stamp, panes);
         else this._pending = { text: '', stamp, panes: [...stamp] };
       }
       if (JSON.stringify(stored) !== live) this._load(stored);
@@ -518,7 +568,10 @@ export class InstrumentDrawings {
       return;
     }
     // Nothing stored for it and nothing on the chart: nothing to write.
-    if (stored === null && isEmpty(JSON.parse(live) as DrawingsDocument)) { this._text = live; return; }
+    if (stored === null && isEmpty(JSON.parse(live) as DrawingsDocument)) {
+      this._text = live;
+      return;
+    }
     // The drawings on the chart are this instrument's: a document saved
     // before there were instruments, or the one the host has just loaded.
     this._text = null;
@@ -530,7 +583,10 @@ export class InstrumentDrawings {
     const key = this._keyFor(context);
     // A context naming no instrument leaves the drawings with the last one.
     if (key === null || key === this._key) return;
-    if (this._key === null) { this._start(key, 'stored'); return; }
+    if (this._key === null) {
+      this._start(key, 'stored');
+      return;
+    }
     this._swap(key);
   }
 
@@ -556,8 +612,11 @@ export class InstrumentDrawings {
   /** Put `document` on the controller without the change it announces being written back. */
   private _load(document: DrawingsDocument): void {
     this._swapping = true;
-    try { this._draw.fromJSON(document); }
-    finally { this._swapping = false; }
+    try {
+      this._draw.fromJSON(document);
+    } finally {
+      this._swapping = false;
+    }
   }
 
   private _changed(payload: unknown): void {
@@ -627,7 +686,12 @@ export class InstrumentDrawings {
     const panes = this._pending?.panes ?? this._panes();
     if (this._text === null || this._held.has(key)) return this._stamped(ours, panes);
     let value: unknown;
-    try { value = this._store.get(key); } catch (error) { this._report('read', key, error); return this._stamped(ours, panes); }
+    try {
+      value = this._store.get(key);
+    } catch (error) {
+      this._report('read', key, error);
+      return this._stamped(ours, panes);
+    }
     const theirs = this._read(key, panes, value) ?? EMPTY;
     return this._stamped(withTheirs(JSON.parse(this._text) as DrawingsDocument, ours, theirs), panes);
   }
@@ -651,8 +715,12 @@ export class InstrumentDrawings {
   private _raw(key: string): unknown {
     const held = this._held.get(key);
     if (held !== undefined) return JSON.parse(held) as unknown;
-    try { return this._store.get(key); }
-    catch (error) { this._report('read', key, error); return null; }
+    try {
+      return this._store.get(key);
+    } catch (error) {
+      this._report('read', key, error);
+      return null;
+    }
   }
 
   /**
@@ -665,12 +733,19 @@ export class InstrumentDrawings {
   }
 
   private _report(operation: InstrumentDrawingsError['operation'], key: string, error: unknown): void {
-    try { this._onError?.({ operation, key, error }); } catch { /* A host's report cannot undo the swap. */ }
+    try {
+      this._onError?.({ operation, key, error });
+    } catch {
+      /* A host's report cannot undo the swap. */
+    }
   }
 }
 
 /** `new InstrumentDrawings(chart, controller, options)`, as a function. */
-export function createInstrumentDrawings(chart: InstrumentDrawingsChart, controller: DrawingController,
-  options: InstrumentDrawingsOptions = {}): InstrumentDrawings {
+export function createInstrumentDrawings(
+  chart: InstrumentDrawingsChart,
+  controller: DrawingController,
+  options: InstrumentDrawingsOptions = {},
+): InstrumentDrawings {
   return new InstrumentDrawings(chart, controller, options);
 }

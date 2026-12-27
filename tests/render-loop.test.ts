@@ -7,8 +7,13 @@ describe('RenderLoop coalescing', () => {
     const pending: Array<() => void> = [];
     let frames = 0;
     const loop = new RenderLoop(
-      () => { frames++; },
-      (cb) => { pending.push(cb); return pending.length; },
+      () => {
+        frames++;
+      },
+      (cb) => {
+        pending.push(cb);
+        return pending.length;
+      },
     );
 
     loop.requestFrame();
@@ -31,7 +36,9 @@ describe('RenderLoop coalescing', () => {
     const loop = new RenderLoop(
       () => {},
       () => 42,
-      (h) => { cancelled = h; },
+      (h) => {
+        cancelled = h;
+      },
     );
     loop.requestFrame();
     expect(loop.scheduled).toBe(true);

@@ -17,14 +17,33 @@ beforeAll(() => {
 });
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); vi.restoreAllMocks(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+  vi.restoreAllMocks();
+});
 
-const bars: Bar[] = Array.from({ length: 80 }, (_, i) => ({ time: 1700000000 + i * 60, open: 100, high: 101 + (i % 3), low: 99, close: 100.5, volume: 10 }));
+const bars: Bar[] = Array.from({ length: 80 }, (_, i) => ({
+  time: 1700000000 + i * 60,
+  open: 100,
+  high: 101 + (i % 3),
+  low: 99,
+  close: 100.5,
+  volume: 10,
+}));
 
 function make(options: Partial<ChartOptions> = {}): { chart: Chart; host: PaneLegend } {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 1; }, cancel: () => {} }, ...options,
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars);
@@ -38,7 +57,9 @@ function make(options: Partial<ChartOptions> = {}): { chart: Chart; host: PaneLe
 /** Which legends paint on one full frame. */
 function painted(chart: Chart): Set<PaneLegend> {
   const seen = new Set<PaneLegend>();
-  const spy = vi.spyOn(PaneLegend.prototype, 'draw').mockImplementation(function (this: PaneLegend) { seen.add(this); });
+  const spy = vi.spyOn(PaneLegend.prototype, 'draw').mockImplementation(function (this: PaneLegend) {
+    seen.add(this);
+  });
   chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
   spy.mockRestore();
   return seen;

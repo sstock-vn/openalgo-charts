@@ -14,20 +14,33 @@ import { TradeController } from '../src/trade/trade-controller';
 import type { IPrimitive } from '../src/index';
 import type { Order } from '../src/trade/types';
 
-const order = { orderid: 'OA1', symbol: 'INFY', exchange: 'NSE', product: 'MIS', action: 'BUY', pricetype: 'LIMIT',
-  quantity: 10, price: 100, order_status: 'open' };
+const order = {
+  orderid: 'OA1',
+  symbol: 'INFY',
+  exchange: 'NSE',
+  product: 'MIS',
+  action: 'BUY',
+  pricetype: 'LIMIT',
+  quantity: 10,
+  price: 100,
+  order_status: 'open',
+};
 const position = { symbol: 'INFY', exchange: 'NSE', product: 'MIS', quantity: '10', average_price: '100' };
 
 function feedReplying(replies: Record<string, unknown>): OpenAlgoTradeFeed {
-  const fetchImpl = (async (url: string) => ({ ok: true, status: 200,
-    json: async () => replies[String(url).replace('http://x', '')] } as Response)) as unknown as typeof fetch;
+  const fetchImpl = (async (url: string) =>
+    ({ ok: true, status: 200, json: async () => replies[String(url).replace('http://x', '')] }) as Response) as unknown as typeof fetch;
   return new OpenAlgoTradeFeed({ baseUrl: 'http://x', apiKey: 'k', fetchImpl, verifyMode: 'off' });
 }
 
 class Host {
   public live: IPrimitive[] = [];
-  public addPrimitive(p: IPrimitive): void { this.live.push(p); }
-  public removePrimitive(p: IPrimitive): void { this.live = this.live.filter((q) => q !== p); }
+  public addPrimitive(p: IPrimitive): void {
+    this.live.push(p);
+  }
+  public removePrimitive(p: IPrimitive): void {
+    this.live = this.live.filter((q) => q !== p);
+  }
 }
 
 describe('the positionbook takes only its own collection shape', () => {
@@ -49,7 +62,10 @@ describe('the positionbook takes only its own collection shape', () => {
     tc.reconcile([], await good.getPositions(), instrument);
     expect(tc.positionCount()).toBe(1);
     const wrong = feedReplying({ '/api/v1/positionbook': { status: 'success', data: { orders: [] } } });
-    await wrong.getPositions().then((rows) => tc.reconcile([], rows, instrument), () => undefined);
+    await wrong.getPositions().then(
+      (rows) => tc.reconcile([], rows, instrument),
+      () => undefined,
+    );
     expect(tc.positionCount()).toBe(1);
   });
 
@@ -67,6 +83,6 @@ describe('the orderbook keeps both shapes it accepted', () => {
     { status: 'success', data: [order] },
   ])('reads %j', async (reply) => {
     const feed = feedReplying({ '/api/v1/orderbook': reply });
-    expect((await feed.getOrders() as Order[]).map((o) => o.id)).toEqual(['OA1']);
+    expect(((await feed.getOrders()) as Order[]).map((o) => o.id)).toEqual(['OA1']);
   });
 });

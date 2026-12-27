@@ -36,38 +36,51 @@ const lagOf = (length: number): number => Math.floor((length - 1) / 2);
  * ramp with an odd length the line sits on the source exactly, which is the lag
  * it exists to remove.
  */
-export const ZLEMA: IndicatorDescriptor = withTimeframe(withTail({
-  id: 'zlema',
-  name: 'Zero Lag EMA',
-  category: 'Trend',
-  placement: 'onchart',
-  inputs: [
-    { key: 'length', type: 'number', label: 'Length', default: 20, min: 1, max: 1000, step: 1 },
-    { key: 'source', type: 'source', label: 'Source', default: 'close' },
-    { key: 'color', type: 'color', label: 'ZLEMA', default: '#00bcd4' },
-  ],
-  plots: [{ key: 'zlema', type: 'line', title: 'ZLEMA', colorKey: 'color', style: { color: '#00bcd4', lineWidth: 1.5 } }],
-  calc: (bars, s) => {
-    const length = int(s, 'length', 20);
-    const lag = lagOf(length);
-    const values = sourceValues(bars, src(s));
-    // `lag` is a whole number of bars, read only once `i` has passed it.
-    const data = values.map((x, i) => (i >= lag ? x + (x - values[i - lag]!) : NaN));
-    return { zlema: nulls(smaSeededEma(data, length)) };
-  },
-}, (calc) => (bars, s, from, previous, store) => {
-  const length = int(s, 'length', 20);
-  const lag = lagOf(length);
-  const source = src(s);
-  return machineTail(calc, `${length}|${source}`, {
-    keys: ['zlema'],
-    start: seeded,
-    step: (st, i, row) => {
-      const x = sourceValue(bars[i]!, source);
-      row[0] = cell(smooth(st, i >= lag ? x + (x - sourceValue(bars[i - lag]!, source)) : NaN, length, true));
+export const ZLEMA: IndicatorDescriptor = withTimeframe(
+  withTail(
+    {
+      id: 'zlema',
+      name: 'Zero Lag EMA',
+      category: 'Trend',
+      placement: 'onchart',
+      inputs: [
+        { key: 'length', type: 'number', label: 'Length', default: 20, min: 1, max: 1000, step: 1 },
+        { key: 'source', type: 'source', label: 'Source', default: 'close' },
+        { key: 'color', type: 'color', label: 'ZLEMA', default: '#00bcd4' },
+      ],
+      plots: [{ key: 'zlema', type: 'line', title: 'ZLEMA', colorKey: 'color', style: { color: '#00bcd4', lineWidth: 1.5 } }],
+      calc: (bars, s) => {
+        const length = int(s, 'length', 20);
+        const lag = lagOf(length);
+        const values = sourceValues(bars, src(s));
+        // `lag` is a whole number of bars, read only once `i` has passed it.
+        const data = values.map((x, i) => (i >= lag ? x + (x - values[i - lag]!) : NaN));
+        return { zlema: nulls(smaSeededEma(data, length)) };
+      },
     },
-  }, bars, from, previous, store);
-}));
+    (calc) => (bars, s, from, previous, store) => {
+      const length = int(s, 'length', 20);
+      const lag = lagOf(length);
+      const source = src(s);
+      return machineTail(
+        calc,
+        `${length}|${source}`,
+        {
+          keys: ['zlema'],
+          start: seeded,
+          step: (st, i, row) => {
+            const x = sourceValue(bars[i]!, source);
+            row[0] = cell(smooth(st, i >= lag ? x + (x - sourceValue(bars[i - lag]!, source)) : NaN, length, true));
+          },
+        },
+        bars,
+        from,
+        previous,
+        store,
+      );
+    },
+  ),
+);
 
 /**
  * The share of the last `length` one-bar changes that went one way, the
@@ -104,7 +117,10 @@ function vidyaMachine(bars: readonly Bar[], s: Settings): Machine<{ value: numbe
       const next = Number.isNaN(st.value) ? x : weight * x + (1 - weight) * st.value;
       // A bar with no reading keeps the average where it stood, so the next
       // complete window resumes from it rather than from a fresh seed.
-      if (!Number.isFinite(x) || !Number.isFinite(weight) || !Number.isFinite(next)) { row[0] = null; return; }
+      if (!Number.isFinite(x) || !Number.isFinite(weight) || !Number.isFinite(next)) {
+        row[0] = null;
+        return;
+      }
       st.value = next;
       row[0] = next;
     },
@@ -126,22 +142,26 @@ function vidyaMachine(bars: readonly Bar[], s: Settings): Machine<{ value: numbe
  * line, and a bar whose window holds a missing value is absent, with the line
  * resuming afterwards from the value it held.
  */
-export const VIDYA: IndicatorDescriptor = withTimeframe(withTail({
-  id: 'vidya',
-  name: 'Variable Index Dynamic Average',
-  category: 'Trend',
-  placement: 'onchart',
-  inputs: [
-    { key: 'length', type: 'number', label: 'Length', default: 9, min: 1, max: 1000, step: 1 },
-    { key: 'cmoLength', type: 'number', label: 'CMO Length', default: 9, min: 1, max: 1000, step: 1 },
-    { key: 'source', type: 'source', label: 'Source', default: 'close' },
-    { key: 'color', type: 'color', label: 'VIDYA', default: '#ff9800' },
-  ],
-  plots: [{ key: 'vidya', type: 'line', title: 'VIDYA', colorKey: 'color', style: { color: '#ff9800', lineWidth: 1.5 } }],
-  calc: (bars, s) => stepAll(vidyaMachine(bars, s), bars.length),
-}, (calc) => (bars, s, from, previous, store) => machineTail(
-  calc, `${int(s, 'length', 9)}|${int(s, 'cmoLength', 9)}|${src(s)}`, vidyaMachine(bars, s), bars, from, previous, store,
-)));
+export const VIDYA: IndicatorDescriptor = withTimeframe(
+  withTail(
+    {
+      id: 'vidya',
+      name: 'Variable Index Dynamic Average',
+      category: 'Trend',
+      placement: 'onchart',
+      inputs: [
+        { key: 'length', type: 'number', label: 'Length', default: 9, min: 1, max: 1000, step: 1 },
+        { key: 'cmoLength', type: 'number', label: 'CMO Length', default: 9, min: 1, max: 1000, step: 1 },
+        { key: 'source', type: 'source', label: 'Source', default: 'close' },
+        { key: 'color', type: 'color', label: 'VIDYA', default: '#ff9800' },
+      ],
+      plots: [{ key: 'vidya', type: 'line', title: 'VIDYA', colorKey: 'color', style: { color: '#ff9800', lineWidth: 1.5 } }],
+      calc: (bars, s) => stepAll(vidyaMachine(bars, s), bars.length),
+    },
+    (calc) => (bars, s, from, previous, store) =>
+      machineTail(calc, `${int(s, 'length', 9)}|${int(s, 'cmoLength', 9)}|${src(s)}`, vidyaMachine(bars, s), bars, from, previous, store),
+  ),
+);
 
 /**
  * Elder-Ray: how far buyers pushed the high above the consensus value, and how
@@ -155,42 +175,53 @@ export const VIDYA: IndicatorDescriptor = withTimeframe(withTail({
  * zero the bull column is the taller and where both are below the bear column
  * is the deeper.
  */
-export const ELDER_RAY: IndicatorDescriptor = withTail({
-  id: 'elder-ray',
-  name: 'Elder-Ray Index',
-  category: 'Momentum',
-  placement: 'pane',
-  inputs: [
-    { key: 'length', type: 'number', label: 'Length', default: 13, min: 1, max: 500, step: 1 },
-    { key: 'bullColor', type: 'color', label: 'Bull Power', default: '#26a69a' },
-    { key: 'bearColor', type: 'color', label: 'Bear Power', default: '#ef5350' },
-  ],
-  plots: [
-    { key: 'bull', type: 'histogram', title: 'Bull Power', colorKey: 'bullColor', style: { color: '#26a69a', base: 0 } },
-    { key: 'bear', type: 'histogram', title: 'Bear Power', colorKey: 'bearColor', style: { color: '#ef5350', base: 0 } },
-  ],
-  calc: (bars, s) => {
-    const ema = smaSeededEma(sourceValues(bars, 'close'), int(s, 'length', 13));
-    // `ema` holds one value per bar.
-    return {
-      bull: nulls(zip(bars, ema, (b, e) => b.high - e)),
-      bear: nulls(zip(bars, ema, (b, e) => b.low - e)),
-    };
-  },
-  levels: () => [{ price: 0, color: '#787b86', title: 'Zero', dashed: true }],
-}, (calc) => (bars, s, from, previous, store) => {
-  const length = int(s, 'length', 13);
-  return machineTail(calc, `${length}`, {
-    keys: ['bull', 'bear'],
-    start: seeded,
-    step: (st, i, row) => {
-      const b = bars[i]!;
-      const ema = smooth(st, b.close, length, true);
-      row[0] = cell(b.high - ema);
-      row[1] = cell(b.low - ema);
+export const ELDER_RAY: IndicatorDescriptor = withTail(
+  {
+    id: 'elder-ray',
+    name: 'Elder-Ray Index',
+    category: 'Momentum',
+    placement: 'pane',
+    inputs: [
+      { key: 'length', type: 'number', label: 'Length', default: 13, min: 1, max: 500, step: 1 },
+      { key: 'bullColor', type: 'color', label: 'Bull Power', default: '#26a69a' },
+      { key: 'bearColor', type: 'color', label: 'Bear Power', default: '#ef5350' },
+    ],
+    plots: [
+      { key: 'bull', type: 'histogram', title: 'Bull Power', colorKey: 'bullColor', style: { color: '#26a69a', base: 0 } },
+      { key: 'bear', type: 'histogram', title: 'Bear Power', colorKey: 'bearColor', style: { color: '#ef5350', base: 0 } },
+    ],
+    calc: (bars, s) => {
+      const ema = smaSeededEma(sourceValues(bars, 'close'), int(s, 'length', 13));
+      // `ema` holds one value per bar.
+      return {
+        bull: nulls(zip(bars, ema, (b, e) => b.high - e)),
+        bear: nulls(zip(bars, ema, (b, e) => b.low - e)),
+      };
     },
-  }, bars, from, previous, store);
-});
+    levels: () => [{ price: 0, color: '#787b86', title: 'Zero', dashed: true }],
+  },
+  (calc) => (bars, s, from, previous, store) => {
+    const length = int(s, 'length', 13);
+    return machineTail(
+      calc,
+      `${length}`,
+      {
+        keys: ['bull', 'bear'],
+        start: seeded,
+        step: (st, i, row) => {
+          const b = bars[i]!;
+          const ema = smooth(st, b.close, length, true);
+          row[0] = cell(b.high - ema);
+          row[1] = cell(b.low - ema);
+        },
+      },
+      bars,
+      from,
+      previous,
+      store,
+    );
+  },
+);
 
 /**
  * One bar of a cycle stochastic: where `x` sits in the range of the last
@@ -215,10 +246,15 @@ function cycleStochastic(window: number[], x: number, length: number, previous: 
 }
 
 interface Stc {
-  fast: Seeded; slow: Seeded;
+  fast: Seeded;
+  slow: Seeded;
   /** The last `cycle` MACD values and smoothed first stochastics, gaps kept as NaN. */
-  macd: number[]; pfs: number[];
-  f1: number; pf: number; f2: number; stc: number;
+  macd: number[];
+  pfs: number[];
+  f1: number;
+  pf: number;
+  f2: number;
+  stc: number;
 }
 
 function stcMachine(bars: readonly Bar[], s: Settings): Machine<Stc> {
@@ -270,30 +306,38 @@ function stcMachine(bars: readonly Bar[], s: Settings): Machine<Stc> {
  * The first value lands at `slow + 2 * cycle - 3`: the MACD's warmup, then one
  * full window for each stochastic, bar 67 at the defaults.
  */
-export const SCHAFF_TREND_CYCLE: IndicatorDescriptor = withTail({
-  id: 'schaff-trend-cycle',
-  name: 'Schaff Trend Cycle',
-  category: 'Momentum',
-  placement: 'pane',
-  inputs: [
-    { key: 'fastLength', type: 'number', label: 'Fast Length', default: 23, min: 1, max: 500, step: 1 },
-    { key: 'slowLength', type: 'number', label: 'Slow Length', default: 50, min: 1, max: 500, step: 1 },
-    { key: 'cycleLength', type: 'number', label: 'Cycle Length', default: 10, min: 1, max: 500, step: 1 },
-    { key: 'factor', type: 'number', label: 'Smoothing Factor', default: 0.5, min: 0.01, max: 1, step: 0.01 },
-    { key: 'source', type: 'source', label: 'Source', default: 'close' },
-    { key: 'color', type: 'color', label: 'STC', default: '#2962ff' },
-  ],
-  plots: [{ key: 'stc', type: 'line', title: 'STC', colorKey: 'color', style: { color: '#2962ff', lineWidth: 1.5 } }],
-  calc: (bars, s) => stepAll(stcMachine(bars, s), bars.length),
-  levels: () => [
-    { price: 75, color: '#ef5350', title: 'Upper', dashed: true },
-    { price: 25, color: '#26a69a', title: 'Lower', dashed: true },
-  ],
-  range: () => ({ min: 0, max: 100 }),
-}, (calc) => (bars, s, from, previous, store) => machineTail(
-  calc,
-  `${int(s, 'fastLength', 23)}|${int(s, 'slowLength', 50)}|${int(s, 'cycleLength', 10)}|${num(s, 'factor', 0.5)}|${src(s)}`,
-  stcMachine(bars, s), bars, from, previous, store,
-));
+export const SCHAFF_TREND_CYCLE: IndicatorDescriptor = withTail(
+  {
+    id: 'schaff-trend-cycle',
+    name: 'Schaff Trend Cycle',
+    category: 'Momentum',
+    placement: 'pane',
+    inputs: [
+      { key: 'fastLength', type: 'number', label: 'Fast Length', default: 23, min: 1, max: 500, step: 1 },
+      { key: 'slowLength', type: 'number', label: 'Slow Length', default: 50, min: 1, max: 500, step: 1 },
+      { key: 'cycleLength', type: 'number', label: 'Cycle Length', default: 10, min: 1, max: 500, step: 1 },
+      { key: 'factor', type: 'number', label: 'Smoothing Factor', default: 0.5, min: 0.01, max: 1, step: 0.01 },
+      { key: 'source', type: 'source', label: 'Source', default: 'close' },
+      { key: 'color', type: 'color', label: 'STC', default: '#2962ff' },
+    ],
+    plots: [{ key: 'stc', type: 'line', title: 'STC', colorKey: 'color', style: { color: '#2962ff', lineWidth: 1.5 } }],
+    calc: (bars, s) => stepAll(stcMachine(bars, s), bars.length),
+    levels: () => [
+      { price: 75, color: '#ef5350', title: 'Upper', dashed: true },
+      { price: 25, color: '#26a69a', title: 'Lower', dashed: true },
+    ],
+    range: () => ({ min: 0, max: 100 }),
+  },
+  (calc) => (bars, s, from, previous, store) =>
+    machineTail(
+      calc,
+      `${int(s, 'fastLength', 23)}|${int(s, 'slowLength', 50)}|${int(s, 'cycleLength', 10)}|${num(s, 'factor', 0.5)}|${src(s)}`,
+      stcMachine(bars, s),
+      bars,
+      from,
+      previous,
+      store,
+    ),
+);
 
 export const EXPONENTIAL_INDICATORS: readonly IndicatorDescriptor[] = [ZLEMA, VIDYA, ELDER_RAY, SCHAFF_TREND_CYCLE];

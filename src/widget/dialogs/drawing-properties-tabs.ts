@@ -16,7 +16,7 @@ import { drawingPropertiesLayout, openingTab, rememberTab, type DrawingPropertie
 export function fieldsOfTab(fields: readonly SettingsField[], tab: DrawingPropertiesTab, tabs: readonly DrawingPropertiesTab[]): SettingsField[] {
   if (tab.kind !== 'fields') return [];
   if (tab.groups !== undefined) return fields.filter((f) => f.group !== undefined && tab.groups!.includes(f.group));
-  const claimed = new Set(tabs.flatMap((t) => (t.kind === 'fields' ? t.groups ?? [] : [])));
+  const claimed = new Set(tabs.flatMap((t) => (t.kind === 'fields' ? (t.groups ?? []) : [])));
   return fields.filter((f) => f.group === undefined || !claimed.has(f.group));
 }
 
@@ -35,13 +35,17 @@ export interface PropertiesTabs {
  * through `renderFields`, and the anchors' pane, built on first view (most
  * edits never open it).
  */
-export function mountPropertiesTabs(ctx: WidgetContext, body: HTMLElement, spec: {
-  opening: string | undefined;
-  fields(): readonly SettingsField[];
-  renderFields(pane: HTMLElement, fields: SettingsField[]): FormHandle | null;
-  coordinates(pane: HTMLElement): DrawingCoordinatesHandle;
-  visibility(pane: HTMLElement): DrawingVisibilityHandle;
-}): PropertiesTabs {
+export function mountPropertiesTabs(
+  ctx: WidgetContext,
+  body: HTMLElement,
+  spec: {
+    opening: string | undefined;
+    fields(): readonly SettingsField[];
+    renderFields(pane: HTMLElement, fields: SettingsField[]): FormHandle | null;
+    coordinates(pane: HTMLElement): DrawingCoordinatesHandle;
+    visibility(pane: HTMLElement): DrawingVisibilityHandle;
+  },
+): PropertiesTabs {
   const doc = ctx.document;
   const all: readonly DrawingPropertiesTab[] = drawingPropertiesLayout(ctx).tabs ?? [
     { id: 'style', label: widgetText(ctx, 'Style'), kind: 'fields', icon: 'brush' },
@@ -76,8 +80,17 @@ export function mountPropertiesTabs(ctx: WidgetContext, body: HTMLElement, spec:
     const list = shown();
     if (!list.some((t) => t.id === tab)) tab = list[0]?.id ?? tab;
     nav?.remove();
-    nav = tabList(doc, list.map((t) => ({ id: t.id, label: t.label, ...(t.icon === undefined ? {} : { icon: t.icon }) })), tab, 'row',
-      (next) => { tab = next; rememberTab(ctx, next); show(); }).el;
+    nav = tabList(
+      doc,
+      list.map((t) => ({ id: t.id, label: t.label, ...(t.icon === undefined ? {} : { icon: t.icon }) })),
+      tab,
+      'row',
+      (next) => {
+        tab = next;
+        rememberTab(ctx, next);
+        show();
+      },
+    ).el;
     body.insertBefore(nav, body.firstChild);
     for (const t of list) {
       if (t.kind !== 'fields') continue;
@@ -94,8 +107,17 @@ export function mountPropertiesTabs(ctx: WidgetContext, body: HTMLElement, spec:
   render();
   return {
     render,
-    sync: (values) => { for (const form of forms) form.sync(values); },
-    refresh: () => { coords?.refresh(); units?.refresh(); },
-    destroy: () => { for (const form of forms.splice(0)) form.destroy(); coords?.destroy(); units?.destroy(); },
+    sync: (values) => {
+      for (const form of forms) form.sync(values);
+    },
+    refresh: () => {
+      coords?.refresh();
+      units?.refresh();
+    },
+    destroy: () => {
+      for (const form of forms.splice(0)) form.destroy();
+      coords?.destroy();
+      units?.destroy();
+    },
   };
 }

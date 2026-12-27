@@ -15,20 +15,38 @@ beforeAll(ensureWindowGlobal);
 const T0 = 1_700_000_000;
 const bars: Bar[] = Array.from({ length: 30 }, (_, i) => ({ time: T0 + i * 86400, open: 99, high: 102, low: 98, close: 100 }));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(extra: Partial<WidgetOptions> = {}) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} }, ...extra,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...extra,
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars);
   live.push(w);
   const root = w.root as unknown as FakeElement;
-  const id = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, props: { name: 'Breakout' },
-    points: [{ time: T0 + 2 * 86400, price: 99 }, { time: T0 + 9 * 86400, price: 101 }] }).id;
+  const id = w.draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    props: { name: 'Breakout' },
+    points: [
+      { time: T0 + 2 * 86400, price: 99 },
+      { time: T0 + 9 * 86400, price: 101 },
+    ],
+  }).id;
   w.draw.select(null);
   const row = (): FakeElement => root.querySelector(`[data-object-id="drawing:${id}"]`) as FakeElement;
   return { w, root, id, row };
@@ -59,7 +77,9 @@ describe('objects list dialog', () => {
     // Hidden until the row is hovered or holds focus.
     const css = WIDGET_CSS + OBJECTS_PANEL_CSS;
     expect(css).toContain('.oac-objects-content--compact .oac-objects__actions { flex-wrap: nowrap; visibility: hidden; }');
-    expect(css).toContain('.oac-objects-content--compact .oac-objects__row:is(:hover, :focus-within) > .oac-objects__actions { visibility: visible; }');
+    expect(css).toContain(
+      '.oac-objects-content--compact .oac-objects__row:is(:hover, :focus-within) > .oac-objects__actions { visibility: visible; }',
+    );
   });
 
   it('click selects the drawing', () => {

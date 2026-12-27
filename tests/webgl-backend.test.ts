@@ -19,9 +19,7 @@ import { drawLine } from '../src/render/line';
 import type { SeriesStyle } from '../src/render/series-style';
 import { darkTheme } from '../src/theme';
 import type { Bar } from '../src/model/bar';
-import {
-  WebGL2Backend, GlDevice, createWebGL2Backend, registerWebGL2Backend, isWebGL2Supported, type GlSurface,
-} from '../src/render/webgl/backend';
+import { WebGL2Backend, GlDevice, createWebGL2Backend, registerWebGL2Backend, isWebGL2Supported, type GlSurface } from '../src/render/webgl/backend';
 import { FLOATS_PER_VERTEX, VERTICES_PER_QUAD, SOLID } from '../src/render/webgl/batch';
 import { parsePremultiplied, TRANSPARENT, type PremultipliedRgba } from '../src/render/webgl/color';
 
@@ -57,42 +55,94 @@ class FakeGl {
   public readonly DEPTH_TEST = 0x0b71;
   public readonly CULL_FACE = 0x0b44;
 
-  private _log(name: string, ...args: unknown[]): void { this.calls.push({ name, args }); }
-  public isContextLost(): boolean { return this.lost; }
-  public createShader(type: number): object { this._log('createShader', type); return { type }; }
+  private _log(name: string, ...args: unknown[]): void {
+    this.calls.push({ name, args });
+  }
+  public isContextLost(): boolean {
+    return this.lost;
+  }
+  public createShader(type: number): object {
+    this._log('createShader', type);
+    return { type };
+  }
   public shaderSource(): void {}
   public compileShader(): void {}
-  public getShaderParameter(): boolean { return !this.failCompile; }
-  public getShaderInfoLog(): string { return 'fake compile failure'; }
+  public getShaderParameter(): boolean {
+    return !this.failCompile;
+  }
+  public getShaderInfoLog(): string {
+    return 'fake compile failure';
+  }
   public deleteShader(): void {}
-  public createProgram(): object { this.programs++; return { program: this.programs }; }
+  public createProgram(): object {
+    this.programs++;
+    return { program: this.programs };
+  }
   public attachShader(): void {}
   public linkProgram(): void {}
-  public getProgramParameter(): boolean { return true; }
-  public getProgramInfoLog(): string { return ''; }
+  public getProgramParameter(): boolean {
+    return true;
+  }
+  public getProgramInfoLog(): string {
+    return '';
+  }
   public deleteProgram(): void {}
-  public getAttribLocation(_p: object, name: string): number { return ['a_pos', 'a_color', 'a_local', 'a_shape'].indexOf(name); }
-  public getUniformLocation(_p: object, name: string): object { return { name }; }
-  public useProgram(p: object): void { this._log('useProgram', p); }
-  public createBuffer(): object { return {}; }
-  public bindBuffer(target: number): void { this._log('bindBuffer', target); }
+  public getAttribLocation(_p: object, name: string): number {
+    return ['a_pos', 'a_color', 'a_local', 'a_shape'].indexOf(name);
+  }
+  public getUniformLocation(_p: object, name: string): object {
+    return { name };
+  }
+  public useProgram(p: object): void {
+    this._log('useProgram', p);
+  }
+  public createBuffer(): object {
+    return {};
+  }
+  public bindBuffer(target: number): void {
+    this._log('bindBuffer', target);
+  }
   public bufferData(target: number, data: ArrayBufferView, usage: number, offset = 0, length?: number): void {
     this._log('bufferData', target, usage, offset, length);
     if (target === this.ARRAY_BUFFER) this.uploads.push((data as Float32Array).slice(offset, offset + (length ?? (data as Float32Array).length)));
     else this.indexUploads++;
   }
-  public createVertexArray(): object { return {}; }
-  public bindVertexArray(v: object | null): void { this._log('bindVertexArray', v); }
-  public enableVertexAttribArray(i: number): void { this._log('enableVertexAttribArray', i); }
-  public vertexAttribPointer(...args: unknown[]): void { this._log('vertexAttribPointer', ...args); }
-  public enable(cap: number): void { this._log('enable', cap); }
-  public disable(cap: number): void { this._log('disable', cap); }
-  public blendFunc(s: number, d: number): void { this._log('blendFunc', s, d); }
-  public viewport(...args: number[]): void { this._log('viewport', ...args); }
-  public scissor(...args: number[]): void { this._log('scissor', ...args); }
-  public clearColor(...args: number[]): void { this._log('clearColor', ...args); }
-  public clear(mask: number): void { this._log('clear', mask); }
-  public uniform2f(_u: object, x: number, y: number): void { this._log('uniform2f', x, y); }
+  public createVertexArray(): object {
+    return {};
+  }
+  public bindVertexArray(v: object | null): void {
+    this._log('bindVertexArray', v);
+  }
+  public enableVertexAttribArray(i: number): void {
+    this._log('enableVertexAttribArray', i);
+  }
+  public vertexAttribPointer(...args: unknown[]): void {
+    this._log('vertexAttribPointer', ...args);
+  }
+  public enable(cap: number): void {
+    this._log('enable', cap);
+  }
+  public disable(cap: number): void {
+    this._log('disable', cap);
+  }
+  public blendFunc(s: number, d: number): void {
+    this._log('blendFunc', s, d);
+  }
+  public viewport(...args: number[]): void {
+    this._log('viewport', ...args);
+  }
+  public scissor(...args: number[]): void {
+    this._log('scissor', ...args);
+  }
+  public clearColor(...args: number[]): void {
+    this._log('clearColor', ...args);
+  }
+  public clear(mask: number): void {
+    this._log('clear', mask);
+  }
+  public uniform2f(_u: object, x: number, y: number): void {
+    this._log('uniform2f', x, y);
+  }
   public drawElements(mode: number, count: number, type: number, offset: number): void {
     this._log('drawElements', mode, count, type, offset);
     this.draws.push(count);
@@ -121,7 +171,10 @@ class FakeSurface implements GlSurface {
     this.listeners.set(type, list);
   }
   public removeEventListener(type: string, fn: (e: Event) => void): void {
-    this.listeners.set(type, (this.listeners.get(type) ?? []).filter((f) => f !== fn));
+    this.listeners.set(
+      type,
+      (this.listeners.get(type) ?? []).filter((f) => f !== fn),
+    );
   }
   public fire(type: string): void {
     for (const fn of this.listeners.get(type) ?? []) fn({ preventDefault() {} } as unknown as Event);
@@ -163,14 +216,32 @@ function decode(floats: Float32Array): Shape[] {
       if (Math.abs(dy) < 1e-9 && Math.abs(dx - 1) < 1e-9) {
         out.push({ kind: 'rect', x: r6(cx - hx), y: r6(cy - hy), w: r6(2 * hx), h: r6(2 * hy), color: color(0) });
       } else {
-        out.push({ kind: 'segment', x0: r6(cx - dx * hx), y0: r6(cy - dy * hx), x1: r6(cx + dx * hx), y1: r6(cy + dy * hx), hw: r6(hy), round: false, color: color(0) });
+        out.push({
+          kind: 'segment',
+          x0: r6(cx - dx * hx),
+          y0: r6(cy - dy * hx),
+          x1: r6(cx + dx * hx),
+          y1: r6(cy + dy * hx),
+          hw: r6(hy),
+          round: false,
+          color: color(0),
+        });
       }
       continue;
     }
     const ex = -v(0, 6);
     const dx = (v(1, 0) - v(0, 0)) / (2 * ex);
     const dy = (v(1, 1) - v(0, 1)) / (2 * ex);
-    out.push({ kind: 'segment', x0: r6(cx - dx * hx), y0: r6(cy - dy * hx), x1: r6(cx + dx * hx), y1: r6(cy + dy * hx), hw: r6(rad), round: true, color: color(0) });
+    out.push({
+      kind: 'segment',
+      x0: r6(cx - dx * hx),
+      y0: r6(cy - dy * hx),
+      x1: r6(cx + dx * hx),
+      y1: r6(cy + dy * hx),
+      hw: r6(rad),
+      round: true,
+      color: color(0),
+    });
   }
   return out;
 }
@@ -207,7 +278,10 @@ function expectShapes(got: Shape[], want: Shape[]): void {
 
 /** The rects a 2D `strokeRect(x, y, w, h)` at line width L covers, as the backend's ring rule states it. */
 function ring(x: number, y: number, w: number, h: number, L: number, color: number[]): Shape[] {
-  const ox = x - L / 2, oy = y - L / 2, ow = w + L, oh = h + L;
+  const ox = x - L / 2,
+    oy = y - L / 2,
+    ow = w + L,
+    oh = h + L;
   const rect = (rx: number, ry: number, rw: number, rh: number): Shape => ({ kind: 'rect', x: r6(rx), y: r6(ry), w: r6(rw), h: r6(rh), color });
   if (w - L <= 0 || h - L <= 0) return [rect(ox, oy, ow, oh)];
   return [rect(ox, oy, ow, L), rect(ox, oy + oh - L, ow, L), rect(ox, oy + L, L, oh - 2 * L), rect(ox + ow - L, oy + L, L, oh - 2 * L)];
@@ -219,10 +293,13 @@ function shapesOf2d(ops: Op[], L: number): Shape[] {
   let path: [number, number][][] = [];
   let arcs: { x: number; y: number; r: number }[] = [];
   for (const op of ops) {
-    if (op.type === 'fillRect') out.push({ kind: 'rect', x: op.args[0], y: op.args[1], w: op.args[2], h: op.args[3], color: rgba(op.fillStyle as string) });
+    if (op.type === 'fillRect')
+      out.push({ kind: 'rect', x: op.args[0], y: op.args[1], w: op.args[2], h: op.args[3], color: rgba(op.fillStyle as string) });
     else if (op.type === 'strokeRect') out.push(...ring(op.args[0], op.args[1], op.args[2], op.args[3], L, rgba(op.strokeStyle as string)));
-    else if (op.type === 'beginPath') { path = []; arcs = []; }
-    else if (op.type === 'moveTo') path.push([[op.args[0], op.args[1]]]);
+    else if (op.type === 'beginPath') {
+      path = [];
+      arcs = [];
+    } else if (op.type === 'moveTo') path.push([[op.args[0], op.args[1]]]);
     else if (op.type === 'lineTo') {
       if (path.length === 0) path.push([]);
       path[path.length - 1].push([op.args[0], op.args[1]]);
@@ -237,7 +314,8 @@ function shapesOf2d(ops: Op[], L: number): Shape[] {
         }
       }
     } else if (op.type === 'fill') {
-      for (const a of arcs) out.push({ kind: 'segment', x0: a.x, y0: a.y, x1: a.x, y1: a.y, hw: a.r, round: true, color: rgba(op.fillStyle as string) });
+      for (const a of arcs)
+        out.push({ kind: 'segment', x0: a.x, y0: a.y, x1: a.x, y1: a.y, hw: a.r, round: true, color: rgba(op.fillStyle as string) });
       arcs = [];
     }
   }
@@ -256,18 +334,19 @@ function bars(count: number, colorEvery = 0): Bar[] {
     // close-versus-previous-close disagree on some bars.
     const o = p + ((i % 3) - 1) * 1.1;
     p += Math.sin(i / 3) * 3 + ((i % 5) - 2) * 0.7;
-    const bar: Bar = { time: T0 + i * 60, open: o, high: Math.max(o, p) + 1.3, low: Math.min(o, p) - 0.9, close: p, volume: 50 + (i * 37) % 100 };
+    const bar: Bar = { time: T0 + i * 60, open: o, high: Math.max(o, p) + 1.3, low: Math.min(o, p) - 0.9, close: p, volume: 50 + ((i * 37) % 100) };
     if (colorEvery > 0 && i % colorEvery === 0) bar.color = 'rgba(255,200,0,0.5)';
     out.push(bar);
   }
   return out;
 }
 
-const items = (data: readonly Bar[], spacing: number, prevClose?: number): DrawItem[] => data.map((bar, i) => {
-  const it: DrawItem = { x: 10 + i * spacing, bar };
-  if (i === 0 && prevClose !== undefined) it.prevClose = prevClose;
-  return it;
-});
+const items = (data: readonly Bar[], spacing: number, prevClose?: number): DrawItem[] =>
+  data.map((bar, i) => {
+    const it: DrawItem = { x: 10 + i * spacing, bar };
+    if (i === 0 && prevClose !== undefined) it.prevClose = prevClose;
+    return it;
+  });
 
 const priceToY = (p: number): number => 300 - (p - 80) * 5;
 const rc = (plotHeight = 300, maxVolume = 0): SeriesRenderContext => ({ plotHeight, maxVolume, theme: darkTheme });
@@ -293,7 +372,16 @@ function rig(available = true, widthPx = 800, heightPx = 400): Rig {
 }
 
 /** One series in one frame; returns the shapes uploaded for it. */
-function frame(r: Rig, type: string, data: readonly Bar[], style: SeriesStyle = {}, spacing = 8, dpr = 1, context = rc(), prevClose?: number): Shape[] {
+function frame(
+  r: Rig,
+  type: string,
+  data: readonly Bar[],
+  style: SeriesStyle = {},
+  spacing = 8,
+  dpr = 1,
+  context = rc(),
+  prevClose?: number,
+): Shape[] {
   r.backend.beginFrame(true);
   r.backend.drawSeries(getChartType(type), items(data, spacing, prevClose), priceToY, spacing, dpr, style, context);
   r.backend.endFrame();
@@ -306,7 +394,13 @@ function makeChart(options: ChartOptions = {}): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...options,
   });
   chart.applySize(800, 600);
@@ -475,11 +569,17 @@ describe('candles', () => {
   };
   const themed = (s: SeriesStyle, extra: Partial<CandleStyle> = {}): CandleStyle => ({
     ...DEFAULT_CANDLE_STYLE,
-    upColor: s.upColor ?? darkTheme.upColor, downColor: s.downColor ?? darkTheme.downColor,
-    borderUpColor: s.borderUpColor ?? darkTheme.upColor, borderDownColor: s.borderDownColor ?? darkTheme.downColor,
-    wickUpColor: s.wickUpColor ?? darkTheme.wickUpColor, wickDownColor: s.wickDownColor ?? darkTheme.wickDownColor,
-    borderVisible: s.borderVisible ?? true, bodyVisible: s.bodyVisible ?? true, wickVisible: s.wickVisible ?? true,
-    colorByPreviousClose: s.colorByPreviousClose, ...extra,
+    upColor: s.upColor ?? darkTheme.upColor,
+    downColor: s.downColor ?? darkTheme.downColor,
+    borderUpColor: s.borderUpColor ?? darkTheme.upColor,
+    borderDownColor: s.borderDownColor ?? darkTheme.downColor,
+    wickUpColor: s.wickUpColor ?? darkTheme.wickUpColor,
+    wickDownColor: s.wickDownColor ?? darkTheme.wickDownColor,
+    borderVisible: s.borderVisible ?? true,
+    bodyVisible: s.bodyVisible ?? true,
+    wickVisible: s.wickVisible ?? true,
+    colorByPreviousClose: s.colorByPreviousClose,
+    ...extra,
   });
 
   it('emits the wick and body rects drawCandles fills, in order, with the same colours', () => {
@@ -499,7 +599,14 @@ describe('candles', () => {
       { bodyVisible: false, borderVisible: false },
       { wickVisible: false },
       { colorByPreviousClose: true },
-      { upColor: '#112233', downColor: '#445566', borderUpColor: '#778899', borderDownColor: '#aabbcc', wickUpColor: '#ddeeff', wickDownColor: '#001122' },
+      {
+        upColor: '#112233',
+        downColor: '#445566',
+        borderUpColor: '#778899',
+        borderDownColor: '#aabbcc',
+        wickUpColor: '#ddeeff',
+        wickDownColor: '#001122',
+      },
       { upColor: '#112233', wickUpColor: '#112233', downColor: '#445566', wickDownColor: '#445566', borderVisible: false },
     ];
     for (const style of styles) {
@@ -527,7 +634,19 @@ describe('candles', () => {
     const geo = candleGeometry(10, 12, 2);
     const top = Math.round(priceToY(104) * 2);
     const bodyH = Math.round(priceToY(100) * 2) - top;
-    expectShapes([got[0]], [{ kind: 'rect', x: geo.wickX, y: Math.round(priceToY(106) * 2), w: 2, h: Math.round(priceToY(98) * 2) - Math.round(priceToY(106) * 2), color: rgba(darkTheme.wickUpColor) }]);
+    expectShapes(
+      [got[0]],
+      [
+        {
+          kind: 'rect',
+          x: geo.wickX,
+          y: Math.round(priceToY(106) * 2),
+          w: 2,
+          h: Math.round(priceToY(98) * 2) - Math.round(priceToY(106) * 2),
+          color: rgba(darkTheme.wickUpColor),
+        },
+      ],
+    );
     expectShapes(got.slice(1), ring(geo.bodyX + 0.5, top + 0.5, geo.bodyW - 1, bodyH - 1, 2, rgba(darkTheme.upColor)));
   });
 
@@ -560,10 +679,21 @@ describe('bars, columns and histogram', () => {
   it('emits the range and tick rects drawBars fills, with per-bar colour and previous-close colouring', () => {
     const data = bars(20, 4);
     for (const style of [{}, { colorByPreviousClose: true }, { upColor: '#123456', downColor: '#654321' }] as SeriesStyle[]) {
-      for (const [type, hl] of [['bar', false], ['high-low', true]] as const) {
+      for (const [type, hl] of [
+        ['bar', false],
+        ['high-low', true],
+      ] as const) {
         const got = frame(rig(), type, data, style, 8, 1, rc(), 101);
         const { ctx, rec } = makeCtx();
-        drawBars(ctx, items(data, 8, 101), priceToY, 8, 1, { ...style, upColor: style.upColor ?? darkTheme.upColor, downColor: style.downColor ?? darkTheme.downColor }, hl);
+        drawBars(
+          ctx,
+          items(data, 8, 101),
+          priceToY,
+          8,
+          1,
+          { ...style, upColor: style.upColor ?? darkTheme.upColor, downColor: style.downColor ?? darkTheme.downColor },
+          hl,
+        );
         expectShapes(got, shapesOf2d(rec.ops, 1));
         expect(got).toHaveLength(hl ? 20 : 60);
       }
@@ -575,7 +705,11 @@ describe('bars, columns and histogram', () => {
     for (const style of [{}, { color: '#abcdef' }, { base: 100 }, { upColor: '#111111', downColor: '#222222', base: 90 }] as SeriesStyle[]) {
       const got = frame(rig(), 'column', data, style, 8);
       const { ctx, rec } = makeCtx();
-      drawColumns(ctx, items(data, 8), priceToY, 8, 1, { ...style, upColor: style.upColor ?? darkTheme.upColor, downColor: style.downColor ?? darkTheme.downColor });
+      drawColumns(ctx, items(data, 8), priceToY, 8, 1, {
+        ...style,
+        upColor: style.upColor ?? darkTheme.upColor,
+        downColor: style.downColor ?? darkTheme.downColor,
+      });
       expectShapes(got, shapesOf2d(rec.ops, 1));
       expect(got).toHaveLength(15);
     }
@@ -601,7 +735,8 @@ describe('lines', () => {
     drawLine(ctx, items(data, 8), priceToY, dpr, { ...style, color: style.color ?? darkTheme.lineColor });
     return shapesOf2d(rec.ops, 1);
   };
-  const gapped = (data: Bar[], at: number[]): Bar[] => data.map((b, i) => (at.includes(i) ? { time: b.time, open: NaN, high: NaN, low: NaN, close: NaN } : b));
+  const gapped = (data: Bar[], at: number[]): Bar[] =>
+    data.map((b, i) => (at.includes(i) ? { time: b.time, open: NaN, high: NaN, low: NaN, close: NaN } : b));
 
   it('strokes one round segment per span at half the device line width, breaking at gaps', () => {
     const data = gapped(bars(20), [5, 6, 12]);
@@ -615,7 +750,7 @@ describe('lines', () => {
     }
   });
 
-  it('colours the segment arriving at a bar in that bar\'s colour, as the 2D run split does', () => {
+  it("colours the segment arriving at a bar in that bar's colour, as the 2D run split does", () => {
     const data = bars(12, 3);
     data[7].color = '#00ff00';
     const got = frame(rig(), 'line', data, {});
@@ -653,11 +788,19 @@ describe('lines', () => {
     // Three flat points 8 px apart: a 16 px path. Dashed is 6 on 4 off.
     const got = frame(rig(), 'line', data, { lineStyle: 'dashed' }) as Extract<Shape, { kind: 'segment' }>[];
     const y = priceToY(100);
-    expect(got.map((s) => [s.x0, s.x1])).toEqual([[10, 16], [20, 26]]);
+    expect(got.map((s) => [s.x0, s.x1])).toEqual([
+      [10, 16],
+      [20, 26],
+    ]);
     expect(got.every((s) => s.round && s.y0 === y && s.y1 === y)).toBe(true);
     // Dotted is 1 on 3 off: a dash spanning the join is one piece per segment.
     const dotted = frame(rig(), 'line', data, { lineStyle: 'dotted' }) as Extract<Shape, { kind: 'segment' }>[];
-    expect(dotted.map((s) => [s.x0, s.x1])).toEqual([[10, 11], [14, 15], [18, 19], [22, 23]]);
+    expect(dotted.map((s) => [s.x0, s.x1])).toEqual([
+      [10, 11],
+      [14, 15],
+      [18, 19],
+      [22, 23],
+    ]);
     // Solid emits one piece per span.
     expect(frame(rig(), 'line', data, {})).toHaveLength(2);
   });
@@ -708,8 +851,8 @@ describe('lines joining a neighbour beyond the view', () => {
 
   it('paints the dashes from the first bar in view exactly as it does without the neighbours', () => {
     const data = bars(40);
-    const same = (a: Shape, b: Shape): boolean => a.kind === 'segment' && b.kind === 'segment'
-      && [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].every((d) => Math.abs(d) < 1e-3);
+    const same = (a: Shape, b: Shape): boolean =>
+      a.kind === 'segment' && b.kind === 'segment' && [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].every((d) => Math.abs(d) < 1e-3);
     for (const dpr of [1, 2]) {
       for (const type of ['line', 'step'] as const) {
         for (const lineStyle of ['dashed', 'dotted'] as const) {
@@ -755,8 +898,10 @@ describe('lines joining a neighbour beyond the view', () => {
 });
 
 describe('area, baseline and HLC area', () => {
-  const fills = (shapes: Shape[]): Extract<Shape, { kind: 'fill' }>[] => shapes.filter((s): s is Extract<Shape, { kind: 'fill' }> => s.kind === 'fill');
-  const segments = (shapes: Shape[]): Extract<Shape, { kind: 'segment' }>[] => shapes.filter((s): s is Extract<Shape, { kind: 'segment' }> => s.kind === 'segment');
+  const fills = (shapes: Shape[]): Extract<Shape, { kind: 'fill' }>[] =>
+    shapes.filter((s): s is Extract<Shape, { kind: 'fill' }> => s.kind === 'fill');
+  const segments = (shapes: Shape[]): Extract<Shape, { kind: 'segment' }>[] =>
+    shapes.filter((s): s is Extract<Shape, { kind: 'segment' }> => s.kind === 'segment');
 
   it('fills one trapezoid per span down to the plot bottom, graded top to bottom, and strokes the line over it', () => {
     const data = bars(6);
@@ -772,7 +917,12 @@ describe('area, baseline and HLC area', () => {
       // The gradient runs from the top colour at y 0 to the bottom one at the base.
       for (let i = 0; i < 2; i++) {
         const t = q.pts[i][1] / 300;
-        expect(sameColor(q.colors[i], top.map((c) => c * (1 - t)))).toBe(true);
+        expect(
+          sameColor(
+            q.colors[i],
+            top.map((c) => c * (1 - t)),
+          ),
+        ).toBe(true);
       }
       expect(q.colors[2]).toEqual([0, 0, 0, 0]);
     }
@@ -810,7 +960,12 @@ describe('area, baseline and HLC area', () => {
       expect(q.pts[1][1]).toBe(baseY);
       expect(q.pts[2][1]).toBe(baseY);
       const t = q.pts[0][1] / baseY;
-      expect(sameColor(q.colors[0], topFill.map((c) => c * (1 - t)))).toBe(true);
+      expect(
+        sameColor(
+          q.colors[0],
+          topFill.map((c) => c * (1 - t)),
+        ),
+      ).toBe(true);
       expect(q.colors[1]).toEqual([0, 0, 0, 0]);
     }
     for (const q of below) {
@@ -825,7 +980,12 @@ describe('area, baseline and HLC area', () => {
     expect(s.every((seg) => !seg.round && seg.hw === 1)).toBe(true);
     expect(s.every((seg) => sameColor(seg.color, rgba(darkTheme.baselineTopLine)))).toBe(true);
     // A series entirely below takes the bottom line colour and only flat fills.
-    const low = frame(rig(), 'baseline', data.map((b) => ({ ...b, close: b.close - 20 })), { baseValue: 100 });
+    const low = frame(
+      rig(),
+      'baseline',
+      data.map((b) => ({ ...b, close: b.close - 20 })),
+      { baseValue: 100 },
+    );
     expect(segments(low).every((seg) => sameColor(seg.color, rgba(darkTheme.baselineBottomLine)))).toBe(true);
     expect(fills(low)).toHaveLength(3);
     expect(fills(low).every((q) => q.pts[0][1] > baseY)).toBe(true);
@@ -837,10 +997,21 @@ describe('area, baseline and HLC area', () => {
     const f = fills(got);
     expect(f).toHaveLength(4);
     for (let i = 0; i < 4; i++) {
-      expectShapes([f[i]], [{ kind: 'fill', colors: f[i].colors, pts: [
-        [10 + i * 8, priceToY(data[i].high)], [18 + i * 8, priceToY(data[i + 1].high)],
-        [10 + i * 8, priceToY(data[i].low)], [18 + i * 8, priceToY(data[i + 1].low)],
-      ] }]);
+      expectShapes(
+        [f[i]],
+        [
+          {
+            kind: 'fill',
+            colors: f[i].colors,
+            pts: [
+              [10 + i * 8, priceToY(data[i].high)],
+              [18 + i * 8, priceToY(data[i + 1].high)],
+              [10 + i * 8, priceToY(data[i].low)],
+              [18 + i * 8, priceToY(data[i + 1].low)],
+            ],
+          },
+        ],
+      );
       expect(sameColor(f[i].colors[0], rgba('rgba(79,140,255,0.15)'))).toBe(true);
     }
     // Close line only: four round segments in the theme line colour.
@@ -860,8 +1031,12 @@ describe('area, baseline and HLC area', () => {
 
 describe('fallback to the 2D context', () => {
   const custom = (log: string[]): RendererEntry => ({
-    defaultStyle: {}, isPriceSeries: true,
-    draw: (g, its) => { log.push('draw'); g.fillRect(1, 2, 3, its.length); },
+    defaultStyle: {},
+    isPriceSeries: true,
+    draw: (g, its) => {
+      log.push('draw');
+      g.fillRect(1, 2, 3, its.length);
+    },
     extents: (b) => ({ min: b.low, max: b.high }),
   });
 
@@ -938,7 +1113,12 @@ describe('fallback to the 2D context', () => {
     let current = '#000';
     Object.defineProperty(ctx, 'fillStyle', {
       get: () => current,
-      set: (v: string) => { if (v === 'lime') { asked++; current = '#00ff00'; } else current = v; },
+      set: (v: string) => {
+        if (v === 'lime') {
+          asked++;
+          current = '#00ff00';
+        } else current = v;
+      },
     });
     const data = bars(3).map((b) => ({ ...b, color: 'lime' }));
     const got = frame(r, 'histogram', data);
@@ -959,9 +1139,9 @@ describe('in a chart', () => {
     expect(chart.renderer).toBe('webgl2');
     const data = bars(120);
     chart.addSeries('candlestick').setData(data);
-    chart.addSeries('histogram', { paneIndex: 1 }).setData(
-      data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })),
-    );
+    chart
+      .addSeries('histogram', { paneIndex: 1 })
+      .setData(data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })));
     chart.fitContent();
     expect(device.refs).toBe(2);
     expect(surface.contexts).toBe(1);

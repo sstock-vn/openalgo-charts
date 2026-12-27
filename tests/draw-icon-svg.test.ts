@@ -7,13 +7,20 @@
  * a cursor value is something a browser will actually take.
  */
 import { describe, it, expect } from 'vitest';
+import { iconSvg, chromeIconSvg, iconSprite, iconUse, toolCursor, ICON_SYMBOL_PREFIX } from '../src/draw/icon-svg';
 import {
-  iconSvg, chromeIconSvg, iconSprite, iconUse, toolCursor, ICON_SYMBOL_PREFIX,
-} from '../src/draw/icon-svg';
-import {
-  DRAWING_TOOL_ICONS, drawingToolIconIds, ICON_VIEWBOX, ICON_STROKE, ICON_SIZE,
-  CHROME_ICONS, CHROME_ICON_FILLED, chromeIconIds, CHROME_ICON_VIEWBOX, CHROME_ICON_STROKE,
-  DRAWING_TOOL_ACCENTS, CHROME_ICON_ACCENTS,
+  DRAWING_TOOL_ICONS,
+  drawingToolIconIds,
+  ICON_VIEWBOX,
+  ICON_STROKE,
+  ICON_SIZE,
+  CHROME_ICONS,
+  CHROME_ICON_FILLED,
+  chromeIconIds,
+  CHROME_ICON_VIEWBOX,
+  CHROME_ICON_STROKE,
+  DRAWING_TOOL_ACCENTS,
+  CHROME_ICON_ACCENTS,
 } from '../src/draw/icons';
 
 const TOOL_IDS = drawingToolIconIds();
@@ -24,9 +31,7 @@ const CHROME_IDS = chromeIconIds();
  * accent, if it has one, filled and not stroked. The registry path already
  * outlines the accent's marks, with the frame's stroke, width, caps and joins.
  */
-function expected(
-  registry: Readonly<Record<string, string>>, accents: Readonly<Record<string, string>>, id: string,
-): Record<string, string>[] {
+function expected(registry: Readonly<Record<string, string>>, accents: Readonly<Record<string, string>>, id: string): Record<string, string>[] {
   const out: Record<string, string>[] = [{ d: registry[id] }];
   if (accents[id] !== undefined) out.push({ d: accents[id], fill: 'currentColor', stroke: 'none' });
   return out;
@@ -157,8 +162,7 @@ describe('chromeIconSvg', () => {
 
 describe('iconSprite', () => {
   const symbols = (svg: string): { id: string; viewBox: string; body: string }[] =>
-    [...svg.matchAll(/<symbol id="([^"]+)" viewBox="([^"]+)">(.*?)<\/symbol>/g)]
-      .map((m) => ({ id: m[1], viewBox: m[2], body: m[3] }));
+    [...svg.matchAll(/<symbol id="([^"]+)" viewBox="([^"]+)">(.*?)<\/symbol>/g)].map((m) => ({ id: m[1], viewBox: m[2], body: m[3] }));
 
   it('is one hidden svg with one symbol per glyph by default', () => {
     const svg = iconSprite();
@@ -262,7 +266,7 @@ describe('toolCursor', () => {
     expect(halo.stroke).toBe('#000');
     // The halo has to clear the glyph by exactly one CSS pixel each side at
     // the requested size, whatever that size is.
-    const px = (Number(halo['stroke-width']) - Number(glyph['stroke-width'])) * 20 / 24;
+    const px = ((Number(halo['stroke-width']) - Number(glyph['stroke-width'])) * 20) / 24;
     expect(px).toBeCloseTo(2, 5);
   });
 
@@ -287,7 +291,7 @@ describe('toolCursor', () => {
 
   it('scales the halo with the image so it stays one pixel at any size', () => {
     const [halo, glyph] = paths(parse(toolCursor('ray', { size: 32 })).svg);
-    expect((Number(halo['stroke-width']) - Number(glyph['stroke-width'])) * 32 / 24).toBeCloseTo(2, 2);
+    expect(((Number(halo['stroke-width']) - Number(glyph['stroke-width'])) * 32) / 24).toBeCloseTo(2, 2);
   });
 
   it('picks the halo that contrasts: black under a light glyph, white under a dark one', () => {

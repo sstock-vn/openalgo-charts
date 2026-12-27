@@ -11,14 +11,18 @@ import { useRouter } from 'next/router';
  */
 export function Moved({ to, title }: { to: string; title: string }) {
   const router = useRouter();
-  useEffect(() => { void router.replace(to); }, [router, to]);
+  useEffect(() => {
+    void router.replace(to);
+  }, [router, to]);
   return (
     <>
       <Head>
         <meta httpEquiv="refresh" content={`0; url=${router.basePath}${to}`} />
         <meta name="robots" content="noindex" />
       </Head>
-      <p>This guide is now part of <Link href={to}>{title}</Link>.</p>
+      <p>
+        This guide is now part of <Link href={to}>{title}</Link>.
+      </p>
     </>
   );
 }

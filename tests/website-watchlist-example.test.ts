@@ -37,21 +37,28 @@ interface ExampleFeed {
 function runExample() {
   const built = { series: 0 };
   // The example's bar generator, wrapped so a quote that reads a candle is caught building one.
-  const code = exampleCode().replace('function stockBars(', 'function simulatedBars(')
-    + '\n;function stockBars(...args) { built.series++; return simulatedBars(...args); }';
+  const code =
+    exampleCode().replace('function stockBars(', 'function simulatedBars(') +
+    '\n;function stockBars(...args) { built.series++; return simulatedBars(...args); }';
   let options: { feed: ExampleFeed; watchlist: { quotes: QuoteFeed } } | null = null;
   const lib = {
-    WatchlistRepository, createMemoryWatchlistStorage,
-    createWidget: (_el: unknown, given: typeof options) => { options = given; return { openWatchlist: () => true }; },
+    WatchlistRepository,
+    createMemoryWatchlistStorage,
+    createWidget: (_el: unknown, given: typeof options) => {
+      options = given;
+      return { openWatchlist: () => true };
+    },
   };
   new Function('el', 'lib', 'built', code)({}, lib, built);
   expect(options).not.toBeNull();
   return { built, options: options! };
 }
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-it('prices the watchlist example\'s rows from its quote source, never from a candle', async () => {
+it("prices the watchlist example's rows from its quote source, never from a candle", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(Date.UTC(2026, 8, 25, 6, 30));
   const { built, options } = runExample();
@@ -60,7 +67,7 @@ it('prices the watchlist example\'s rows from its quote source, never from a can
   built.series = 0;
   const [snapshot] = await quotes.getQuotes({ instruments: [nova] });
   const ticks: QuoteSnapshot[] = [];
-  const stop = quotes.subscribeQuotes!([nova], { onQuote: quote => ticks.push(quote) });
+  const stop = quotes.subscribeQuotes!([nova], { onQuote: (quote) => ticks.push(quote) });
   await vi.advanceTimersByTimeAsync(2100);
   stop();
   expect(ticks.length).toBeGreaterThan(0);
@@ -69,7 +76,7 @@ it('prices the watchlist example\'s rows from its quote source, never from a can
   expect(snapshot.last).toBeGreaterThan(0);
 });
 
-it('keeps the example\'s chart and rows on one simulated market, so they agree', async () => {
+it("keeps the example's chart and rows on one simulated market, so they agree", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(Date.UTC(2026, 8, 25, 6, 30));
   const { options } = runExample();
@@ -80,12 +87,13 @@ it('keeps the example\'s chart and rows on one simulated market, so they agree',
   // As the simulated market moves, the forming bar and the row move together.
   const formed: Bar[] = [];
   const ticks: QuoteSnapshot[] = [];
-  const stopBars = options.feed.subscribeBars!(request, bar => formed.push(bar));
-  const stopQuotes = options.watchlist.quotes.subscribeQuotes!([{ symbol: 'ORBIT', exchange: 'DEMO' }], { onQuote: q => ticks.push(q) });
+  const stopBars = options.feed.subscribeBars!(request, (bar) => formed.push(bar));
+  const stopQuotes = options.watchlist.quotes.subscribeQuotes!([{ symbol: 'ORBIT', exchange: 'DEMO' }], { onQuote: (q) => ticks.push(q) });
   await vi.advanceTimersByTimeAsync(7000);
-  stopBars(); stopQuotes();
+  stopBars();
+  stopQuotes();
   expect(formed.length).toBeGreaterThan(0);
   expect(formed[formed.length - 1].time).toBe(history[history.length - 1].time);
   expect(formed[formed.length - 1].close).toBe(ticks[ticks.length - 1].last);
-  expect(new Set(ticks.map(tick => tick.last)).size).toBeGreaterThan(1);
+  expect(new Set(ticks.map((tick) => tick.last)).size).toBeGreaterThan(1);
 });

@@ -16,8 +16,12 @@
  *   session that traded. The clock sizes the fetch; the bars place the view.
  */
 import {
-  DEFAULT_TIMEZONE, tryResolveInterval, utcSecondsToZonedParts, zonedWallClockToUtcSeconds,
-  type InstrumentSession, type SessionCalendarSource,
+  DEFAULT_TIMEZONE,
+  tryResolveInterval,
+  utcSecondsToZonedParts,
+  zonedWallClockToUtcSeconds,
+  type InstrumentSession,
+  type SessionCalendarSource,
 } from '@sstock/charts';
 
 /**
@@ -137,7 +141,8 @@ function sessionBefore(calendar: SessionCalendarSource, t: number): InstrumentSe
     if (s.open >= t) continue;
     // The probe landed a day back; walk forward to the last window opening before t,
     // which on a date with a break is its afternoon window, not its morning one.
-    for (let next = calendar.sessionFrom(s.close); next !== null && next.open < t && next.open > s.open; next = calendar.sessionFrom(next.close)) s = next;
+    for (let next = calendar.sessionFrom(s.close); next !== null && next.open < t && next.open > s.open; next = calendar.sessionFrom(next.close))
+      s = next;
     return s;
   }
   return null;
@@ -158,7 +163,10 @@ function sessionsStart(calendar: SessionCalendarSource, end: number, count: numb
   for (let guard = 0; guard < count * 12 + 12; guard++) {
     const p = sessionBefore(calendar, first);
     if (p === null) break;
-    if (p.date === date) { first = p.open; continue; }
+    if (p.date === date) {
+      first = p.open;
+      continue;
+    }
     if (dates >= count) break;
     dates++;
     date = p.date;
@@ -169,7 +177,9 @@ function sessionsStart(calendar: SessionCalendarSource, end: number, count: numb
       const spans = calendar.phaseSpans(first - DAY, first);
       const last = spans[spans.length - 1];
       if (last !== undefined && last.phase === 'pre' && last.end === first) first = last.start;
-    } catch { /* The opening stands without its pre-open. */ }
+    } catch {
+      /* The opening stands without its pre-open. */
+    }
   }
   return first;
 }
@@ -245,13 +255,21 @@ export function rangeWindow(range: WidgetRange, options: RangeWindowOptions): Wi
       let start: number | null = null;
       if (options.calendar) {
         // A calendar that cannot answer (a window a clock change removes) falls back to dates.
-        try { start = sessionsStart(options.calendar, end, count); } catch { start = null; }
+        try {
+          start = sessionsStart(options.calendar, end, count);
+        } catch {
+          start = null;
+        }
       }
       from = start ?? (bars !== null ? datesBack(bars, zone, count) : weekdaysBack(end, zone, count));
       break;
     }
-    case 'month': from = monthsBack(end, zone, count); break;
-    case 'year': from = monthsBack(end, zone, count * 12); break;
+    case 'month':
+      from = monthsBack(end, zone, count);
+      break;
+    case 'year':
+      from = monthsBack(end, zone, count * 12);
+      break;
     case 'ytd': {
       const p = utcSecondsToZonedParts(end, zone);
       from = zonedWallClockToUtcSeconds(p.year, 1, 1, 0, 0, 0, zone);

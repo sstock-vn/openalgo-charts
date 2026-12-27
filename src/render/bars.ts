@@ -83,14 +83,11 @@ export function drawBars(
     // non-finite reference falls back to close-versus-own-open rather than
     // inventing one. See `CandleStyle.colorByPreviousClose`.
     const ref = i > 0 ? items[i - 1]!.bar.close : item.prevClose;
-    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref)
-      ? item.bar.close >= ref
-      : b.close >= b.open;
+    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref) ? item.bar.close >= ref : b.close >= b.open;
     // A per-bar colour override wins over the up/down verdict, the
     // same override the candle renderer honours. The whole bar takes it: range,
     // open tick and close tick are one glyph.
-    ctx.fillStyle = item.bar.color
-      ?? (up ? (style.upColor ?? '#26a69a') : (style.downColor ?? '#ef5350'));
+    ctx.fillStyle = item.bar.color ?? (up ? (style.upColor ?? '#26a69a') : (style.downColor ?? '#ef5350'));
     ctx.fillRect(cx - half, yHigh, lw, Math.max(1, yLow - yHigh));
     if (!highLowOnly) {
       ctx.fillRect(cx - tick, yOpen - half, tick, lw); // open tick (left)
@@ -127,8 +124,7 @@ export function drawColumns(
     // `style.color` sits between the two, again as in the histogram: a single
     // colour is what an indicator plot's Colour control writes, and a column
     // that read only the up/down pair left that control inert.
-    ctx.fillStyle = item.bar.color ?? style.color
-      ?? (up ? (style.upColor ?? '#26a69a') : (style.downColor ?? '#ef5350'));
+    ctx.fillStyle = item.bar.color ?? style.color ?? (up ? (style.upColor ?? '#26a69a') : (style.downColor ?? '#ef5350'));
     const top = Math.min(baseY, yClose);
     ctx.fillRect(cx - half, top, w, Math.max(1, Math.abs(baseY - yClose)));
   }

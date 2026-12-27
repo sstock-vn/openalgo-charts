@@ -27,9 +27,13 @@ export const isSource = (v: unknown): v is { kind: 'indicator'; instanceId: stri
 export function renameSources(settings: Readonly<IndicatorSettings>, rename: (id: string) => string): IndicatorSettings {
   const out: IndicatorSettings = {};
   for (const [key, value] of Object.entries(settings)) {
-    out[key] = isSource(value) ? { ...value, instanceId: rename(value.instanceId) }
-      : Array.isArray(value) ? value.map(item => (isRecord(item) ? { ...item } : item)) as never
-      : isRecord(value) ? { ...value } as never : value;
+    out[key] = isSource(value)
+      ? { ...value, instanceId: rename(value.instanceId) }
+      : Array.isArray(value)
+        ? (value.map((item) => (isRecord(item) ? { ...item } : item)) as never)
+        : isRecord(value)
+          ? ({ ...value } as never)
+          : value;
   }
   return out;
 }
@@ -41,14 +45,18 @@ export function renameSources(settings: Readonly<IndicatorSettings>, rename: (id
  * with no transform records exactly what it always did.
  */
 export function chartTypeOf(chart: Chart, series: SeriesApi): string | null {
-  const type = chart.seriesType(series), transform = chart.seriesTransform(series);
+  const type = chart.seriesType(series),
+    transform = chart.seriesTransform(series);
   return type === null || transform === null ? type : `${type}+${transform.type}`;
 }
 
 /** Put a recorded chart type back, through the host's own setter when it gave one. */
 export function setChartTypeOf(chart: Chart, series: SeriesApi, recorded: string, set?: (type: string) => unknown): void {
   const [type, transform] = recorded.split('+') as [SeriesType, string | undefined];
-  if (set !== undefined) { set(transform ?? type); return; }
+  if (set !== undefined) {
+    set(transform ?? type);
+    return;
+  }
   chart.setSeriesTransform(series, transform === undefined ? null : { type: transform });
   chart.setSeriesType(series, type);
 }

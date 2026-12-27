@@ -42,11 +42,20 @@ describe('mapHistoryResponse', () => {
 
 describe('OpenAlgoDataFeed.getBars (offline, injected fetch)', () => {
   it.each([
-    ['1d', 'D'], ['1D', 'D'], ['1w', 'W'], ['1W', 'W'], ['1M', 'M'], ['MN', 'M'],
-    ['D', 'D'], ['5m', '5m'], ['custom-session', 'custom-session'],
+    ['1d', 'D'],
+    ['1D', 'D'],
+    ['1w', 'W'],
+    ['1W', 'W'],
+    ['1M', 'M'],
+    ['MN', 'M'],
+    ['D', 'D'],
+    ['5m', '5m'],
+    ['custom-session', 'custom-session'],
   ])('uses the broker history token for %s while preserving custom tokens', async (interval, expected) => {
     let received: Record<string, unknown> = {};
-    const feed = new OpenAlgoDataFeed({ baseUrl: 'https://feed.test', apiKey: 'fixture',
+    const feed = new OpenAlgoDataFeed({
+      baseUrl: 'https://feed.test',
+      apiKey: 'fixture',
       fetchImpl: (async (_url, init) => {
         received = JSON.parse(String(init?.body)) as Record<string, unknown>;
         return { ok: true, json: async () => ({ status: 'success', data: [] }) } as Response;
@@ -57,10 +66,14 @@ describe('OpenAlgoDataFeed.getBars (offline, injected fetch)', () => {
   });
 
   it('surfaces a broker error response rather than presenting it as empty history', async () => {
-    const feed = new OpenAlgoDataFeed({ baseUrl: 'https://feed.test', apiKey: 'fixture',
+    const feed = new OpenAlgoDataFeed({
+      baseUrl: 'https://feed.test',
+      apiKey: 'fixture',
       fetchImpl: (async () => ({ ok: true, json: async () => ({ status: 'error', message: 'Interval unavailable' }) }) as Response) as typeof fetch,
     });
-    await expect(feed.getBars({ symbol: 'X', exchange: 'NSE', interval: '1m', from: 1_700_000_000, to: 1_700_500_000 })).rejects.toThrow('Interval unavailable');
+    await expect(feed.getBars({ symbol: 'X', exchange: 'NSE', interval: '1m', from: 1_700_000_000, to: 1_700_500_000 })).rejects.toThrow(
+      'Interval unavailable',
+    );
   });
 
   it('posts to /api/v1/history and maps the response', async () => {
@@ -86,7 +99,14 @@ describe('OpenAlgoDataFeed.getBars (offline, injected fetch)', () => {
 
     expect(calledUrl).toBe('http://localhost:5000/api/v1/history');
     // dates must be IST YYYY-MM-DD strings, not raw seconds
-    expect(calledBody).toMatchObject({ apikey: 'k', symbol: 'RELIANCE', exchange: 'NSE', interval: '1m', start_date: '2024-01-15', end_date: '2024-01-20' });
+    expect(calledBody).toMatchObject({
+      apikey: 'k',
+      symbol: 'RELIANCE',
+      exchange: 'NSE',
+      interval: '1m',
+      start_date: '2024-01-15',
+      end_date: '2024-01-20',
+    });
     expect(bars).toHaveLength(1);
     expect(bars[0]).toMatchObject({ time: 1_700_000_000, close: 1.5, volume: 5 });
   });
@@ -97,7 +117,7 @@ describe('OpenAlgoDataFeed.getBars (offline, injected fetch)', () => {
   });
 
   it('throws on a non-ok response', async () => {
-    const fakeFetch = (async () => ({ ok: false, status: 500 } as Response)) as unknown as typeof fetch;
+    const fakeFetch = (async () => ({ ok: false, status: 500 }) as Response) as unknown as typeof fetch;
     const feed = new OpenAlgoDataFeed({ baseUrl: 'http://x', apiKey: 'k', fetchImpl: fakeFetch });
     await expect(feed.getBars({ symbol: 'X', exchange: 'NSE', interval: '1m', from: 1_700_000_000, to: 1_700_500_000 })).rejects.toThrow();
   });

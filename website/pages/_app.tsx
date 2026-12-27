@@ -12,5 +12,9 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export default function App({ Component, pageProps }: AppProps) {
-  return <div className={`${manrope.variable} ${plexMono.variable} oac-site-root`}><Component {...pageProps} /></div>;
+  return (
+    <div className={`${manrope.variable} ${plexMono.variable} oac-site-root`}>
+      <Component {...pageProps} />
+    </div>
+  );
 }

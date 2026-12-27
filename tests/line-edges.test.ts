@@ -90,14 +90,16 @@ describe('a line-family segment to a neighbour beyond the view', () => {
     const [, x0, y0] = p[0];
     const [, x1, y1] = p[1];
     // Collinear with the first bar in view and the real neighbour.
-    const ax = items[0].x, ay = toY(items[0].bar.close);
+    const ax = items[0].x,
+      ay = toY(items[0].bar.close);
     const cross = (x1 - ax) * (y0 - ay) - (y1 - ay) * (x0 - ax);
     expect(Math.abs(cross) / Math.hypot(x1 - ax, y1 - ay)).toBeLessThan(1e-6);
     expect(x1).toBe(120);
     // And the right end sits on the line to the right neighbour.
     const [, xr, yr] = p[p.length - 1];
     const [, xp, yp] = p[p.length - 2];
-    const bx = items[4].x, by = toY(items[4].bar.close);
+    const bx = items[4].x,
+      by = toY(items[4].bar.close);
     const crossR = (bx - xp) * (yr - yp) - (by - yp) * (xr - xp);
     expect(Math.abs(crossR) / Math.hypot(bx - xp, by - yp)).toBeLessThan(1e-6);
   });
@@ -126,8 +128,12 @@ describe('a line-family segment to a neighbour beyond the view', () => {
     }
   });
 
-  it('starts a step line\'s dash pattern at its first bar in view, after the horizontal and the vertical leg', () => {
-    for (const [lineStyle, far] of [['dashed', 9_999_997.3], ['dotted', 41.7], ['dashed', 3.1]] as const) {
+  it("starts a step line's dash pattern at its first bar in view, after the horizontal and the vertical leg", () => {
+    for (const [lineStyle, far] of [
+      ['dashed', 9_999_997.3],
+      ['dotted', 41.7],
+      ['dashed', 3.1],
+    ] as const) {
       const items = sparse(far);
       const { ctx, rec } = makeCtx();
       drawLine(ctx, items, toY, 1, { lineStyle, step: true });
@@ -136,20 +142,27 @@ describe('a line-family segment to a neighbour beyond the view', () => {
       expect(p[0][2]).toBe(toY(60));
       expect(p[1]).toEqual(['lineTo', 120, toY(60)]);
       expect(p[2]).toEqual(['lineTo', 120, toY(100)]);
-      const lead = (p[1][1] - p[0][1]) + Math.abs(p[2][2] - p[1][2]);
+      const lead = p[1][1] - p[0][1] + Math.abs(p[2][2] - p[1][2]);
       const period = DASH_PERIOD[lineStyle];
       expect(Math.abs(lead / period - Math.round(lead / period))).toBeLessThan(1e-9);
     }
   });
 
-  it('strokes a dashed line\'s legs beyond the view apart from the bars\' own path, which is the one drawn without them', () => {
+  it("strokes a dashed line's legs beyond the view apart from the bars' own path, which is the one drawn without them", () => {
     for (const dpr of [1, 2]) {
-      for (const [lineStyle, step] of [['dashed', false], ['dotted', false], ['dashed', true]] as const) {
+      for (const [lineStyle, step] of [
+        ['dashed', false],
+        ['dotted', false],
+        ['dashed', true],
+      ] as const) {
         const style: SeriesStyle = { lineStyle, step };
         const offsets: number[] = [];
         const { ctx, rec } = makeCtx();
         const stroke = rec.stroke.bind(rec);
-        rec.stroke = (): void => { offsets.push((rec as unknown as { lineDashOffset?: number }).lineDashOffset ?? 0); stroke(); };
+        rec.stroke = (): void => {
+          offsets.push((rec as unknown as { lineDashOffset?: number }).lineDashOffset ?? 0);
+          stroke();
+        };
         drawLine(ctx, sparse(), toY, dpr, style);
         // The leg in, the bars in view, the leg out: three strokes.
         const strokes = rec.ops.map((o, i) => (o.type === 'stroke' ? i : -1)).filter((i) => i >= 0);
@@ -169,14 +182,14 @@ describe('a line-family segment to a neighbour beyond the view', () => {
     }
   });
 
-  it('keeps a solid line\'s legs in its one stroke, so a translucent line has no seam', () => {
+  it("keeps a solid line's legs in its one stroke, so a translucent line has no seam", () => {
     const { ctx, rec } = makeCtx();
     drawLine(ctx, sparse(), toY, 1, { color: 'rgba(64,160,255,0.5)' });
     expect(rec.count('stroke')).toBe(1);
     expect(rec.count('beginPath')).toBe(1);
   });
 
-  it('leaves a solid line\'s near neighbour exactly where it is', () => {
+  it("leaves a solid line's near neighbour exactly where it is", () => {
     const items: DrawItem[] = [
       { x: -7, bar: bar(60), edgeX: 0 },
       { x: 1, bar: bar(100) },
@@ -242,7 +255,7 @@ describe('a line-family segment to a neighbour beyond the view', () => {
     expectInsideView(rec.ops, 1);
   });
 
-  it('cuts an area\'s fill and outline, a baseline and an HLC band the same way', () => {
+  it("cuts an area's fill and outline, a baseline and an HLC band the same way", () => {
     for (const dpr of [1, 2]) {
       const area = makeCtx();
       drawArea(area.ctx, sparse(), toY, dpr, 300, { lineStyle: 'dashed' });
@@ -261,14 +274,17 @@ describe('a line-family segment to a neighbour beyond the view', () => {
     }
   });
 
-  it('keeps an HLC band\'s two edges on the same x at the cut', () => {
+  it("keeps an HLC band's two edges on the same x at the cut", () => {
     const { ctx, rec } = makeCtx();
     drawHlcArea(ctx, sparse(), toY, 1, {});
     // The band: highs left to right, then lows right to left, one point per bar in reach.
     const p = path(rec.ops);
     const band = p.slice(0, 1 + 5 + 5);
     const highs = band.slice(1, 6).map(([, x]) => x);
-    const lows = band.slice(6).map(([, x]) => x).reverse();
+    const lows = band
+      .slice(6)
+      .map(([, x]) => x)
+      .reverse();
     expect(highs).toEqual(lows);
   });
 });
@@ -302,10 +318,11 @@ describe('a gap at the edge of the view', () => {
     { x: PLOT + 1e7, bar: bar(130), edgeX: PLOT },
   ];
   /** What a canvas actually draws: it ignores a point with a coordinate that is not finite. */
-  const drawn = (ops: readonly Op[]): string[] => ops
-    .filter((o) => ['moveTo', 'lineTo', 'rect', 'stroke', 'fill', 'clip'].includes(o.type))
-    .filter((o) => o.args.every(Number.isFinite))
-    .map((o) => `${o.type} ${o.args.join(' ')}`);
+  const drawn = (ops: readonly Op[]): string[] =>
+    ops
+      .filter((o) => ['moveTo', 'lineTo', 'rect', 'stroke', 'fill', 'clip'].includes(o.type))
+      .filter((o) => o.args.every(Number.isFinite))
+      .map((o) => `${o.type} ${o.args.join(' ')}`);
   const renderers: [string, (ctx: CanvasRenderingContext2D, items: DrawItem[]) => void][] = [
     ['line', (ctx, items) => drawLine(ctx, items, toY, 1, {})],
     ['dashed line', (ctx, items) => drawLine(ctx, items, toY, 1, { lineStyle: 'dashed' })],
@@ -315,7 +332,10 @@ describe('a gap at the edge of the view', () => {
   ];
 
   it('is never bridged: every renderer draws what the bars in view draw on their own', () => {
-    for (const [name, items] of [['beyond', gapBeyond()], ['within', gapWithin()]] as const) {
+    for (const [name, items] of [
+      ['beyond', gapBeyond()],
+      ['within', gapWithin()],
+    ] as const) {
       for (const [label, draw] of renderers) {
         const edged = makeCtx();
         draw(edged.ctx, items);
@@ -326,7 +346,7 @@ describe('a gap at the edge of the view', () => {
     }
   });
 
-  it('holds a step\'s last value out to a neighbour that is a gap, and draws nothing from one on the left', () => {
+  it("holds a step's last value out to a neighbour that is a gap, and draws nothing from one on the left", () => {
     // A step holds its value until the next bar, gap or not, as it does in
     // view; that is not a bridge. A gap on the left has no value to hold.
     const finite = (ops: readonly Op[]): [string, number, number][] => path(ops).filter(([, x, y]) => Number.isFinite(x) && Number.isFinite(y));
@@ -335,13 +355,14 @@ describe('a gap at the edge of the view', () => {
       drawLine(edged.ctx, gapBeyond(), toY, 1, { step: true, lineStyle });
       const alone = makeCtx();
       drawLine(alone.ctx, gapBeyond().slice(1, -1), toY, 1, { step: true, lineStyle });
-      const want = finite(alone.rec.ops), got = finite(edged.rec.ops);
+      const want = finite(alone.rec.ops),
+        got = finite(edged.rec.ops);
       expect(got.slice(0, want.length)).toEqual(want);
       expect(got[got.length - 1]).toEqual(['lineTo', PLOT + 9.5, toY(95)]);
     }
   });
 
-  it('holds a step at the neighbour\'s level up to a first bar in view that is a gap, on a leg of its own anchored to that bar', () => {
+  it("holds a step at the neighbour's level up to a first bar in view that is a gap, on a leg of its own anchored to that bar", () => {
     // A step holds its value until the next bar, gap or not, as it does in
     // view; that is not a bridge. The hold is a stroke of its own, a whole
     // number of dash periods long from the corner under the gap, so its

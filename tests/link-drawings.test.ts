@@ -23,13 +23,19 @@ class MemberChart implements LinkChart {
   on(event: string, cb: (payload: unknown) => void) {
     if (!this.listeners.has(event)) this.listeners.set(event, new Set());
     this.listeners.get(event)!.add(cb);
-    return () => { this.listeners.get(event)?.delete(cb); };
+    return () => {
+      this.listeners.get(event)?.delete(cb);
+    };
   }
   emit(event: string, payload: unknown) {
     for (const cb of [...(this.listeners.get(event) ?? [])]) cb(payload);
   }
-  panes() { return this.isDestroyed ? [] : [{}]; }
-  getVisibleLogicalRange() { return { from: 0, to: 10 }; }
+  panes() {
+    return this.isDestroyed ? [] : [{}];
+  }
+  getVisibleLogicalRange() {
+    return { from: 0, to: 10 };
+  }
   setVisibleLogicalRange() {}
   addPrimitive(_primitive: IPrimitive) {}
   removePrimitive(_primitive: IPrimitive) {}
@@ -37,14 +43,23 @@ class MemberChart implements LinkChart {
 
 /** An adapter that records what the group asked of it, in order. */
 function recorder(log: string[], name: string): LinkDrawingsAdapter {
-  return { join: () => { log.push(`${name}:join`); }, leave: () => { log.push(`${name}:leave`); } };
+  return {
+    join: () => {
+      log.push(`${name}:join`);
+    },
+    leave: () => {
+      log.push(`${name}:leave`);
+    },
+  };
 }
 
 describe('drawings channel membership', () => {
   it('is off by default and joins or leaves every member as the switch moves', () => {
     const log: string[] = [];
     const group = createLinkGroup();
-    const a = new MemberChart(); const b = new MemberChart(); const c = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const c = new MemberChart();
     group.add(a, { drawings: recorder(log, 'a') });
     group.add(b, { drawings: recorder(log, 'b') });
     group.add(c); // no adapter: it never shares drawings
@@ -61,7 +76,8 @@ describe('drawings channel membership', () => {
   it('joins a member added while the channel is on and leaves when it is removed', () => {
     const log: string[] = [];
     const group = createLinkGroup({ drawings: true });
-    const a = new MemberChart(); const b = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
     group.add(a, { drawings: recorder(log, 'a') });
     group.add(b, { drawings: recorder(log, 'b') });
     group.remove(b);
@@ -89,7 +105,8 @@ describe('drawings channel membership', () => {
   it('lets a destroyed chart leave without the group touching it again', () => {
     const log: string[] = [];
     const group = createLinkGroup({ drawings: true });
-    const a = new MemberChart(); const b = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
     group.add(a, { drawings: recorder(log, 'a') });
     group.add(b, { drawings: recorder(log, 'b') });
     b.isDestroyed = true;
@@ -115,10 +132,18 @@ describe('drawings channel membership', () => {
     const log: string[] = [];
     const group = createLinkGroup();
     const a = new MemberChart();
-    group.add(a, { drawings: {
-      join: () => { log.push('join'); group.setOptions({ drawings: true }); },
-      leave: () => { log.push('leave'); group.remove(a); },
-    } });
+    group.add(a, {
+      drawings: {
+        join: () => {
+          log.push('join');
+          group.setOptions({ drawings: true });
+        },
+        leave: () => {
+          log.push('leave');
+          group.remove(a);
+        },
+      },
+    });
     group.setOptions({ drawings: true });
     group.setOptions({ drawings: false });
     expect(log).toEqual(['join', 'leave']);
@@ -127,14 +152,21 @@ describe('drawings channel membership', () => {
 
   /** An adapter whose `leave` takes its own chart out of the group again, as a host tidying up might. */
   const selfRemoving = (log: string[], group: ReturnType<typeof createLinkGroup>, chart: MemberChart): LinkDrawingsAdapter => ({
-    join: () => { log.push('a:join'); },
-    leave: () => { log.push('a:leave'); group.remove(chart); },
+    join: () => {
+      log.push('a:join');
+    },
+    leave: () => {
+      log.push('a:leave');
+      group.remove(chart);
+    },
   });
 
   it('keeps the other members when a leaving adapter removes its chart again', () => {
     const log: string[] = [];
     const group = createLinkGroup({ drawings: true });
-    const a = new MemberChart(); const b = new MemberChart(); const c = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const c = new MemberChart();
     group.add(a, { drawings: selfRemoving(log, group, a) });
     group.add(b, { drawings: recorder(log, 'b') });
     group.add(c, { drawings: recorder(log, 'c') });
@@ -146,7 +178,9 @@ describe('drawings channel membership', () => {
   it('lets every member leave on destroy when an adapter calls back into the group', () => {
     const log: string[] = [];
     const group = createLinkGroup({ drawings: true });
-    const a = new MemberChart(); const b = new MemberChart(); const c = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const c = new MemberChart();
     group.add(a, { drawings: selfRemoving(log, group, a) });
     group.add(b, { drawings: recorder(log, 'b') });
     group.add(c, { drawings: recorder(log, 'c') });
@@ -159,13 +193,21 @@ describe('drawings channel membership', () => {
     for (const spoil of ['remove', 'destroy chart', 'destroy group'] as const) {
       const log: string[] = [];
       const group = createLinkGroup();
-      const a = new MemberChart(); const b = new MemberChart();
-      group.add(a, { drawings: { join: () => {
-        log.push('a:join');
-        if (spoil === 'remove') group.remove(b);
-        else if (spoil === 'destroy chart') b.isDestroyed = true;
-        else group.destroy();
-      }, leave: () => { log.push('a:leave'); } } });
+      const a = new MemberChart();
+      const b = new MemberChart();
+      group.add(a, {
+        drawings: {
+          join: () => {
+            log.push('a:join');
+            if (spoil === 'remove') group.remove(b);
+            else if (spoil === 'destroy chart') b.isDestroyed = true;
+            else group.destroy();
+          },
+          leave: () => {
+            log.push('a:leave');
+          },
+        },
+      });
       group.add(b, { drawings: recorder(log, 'b') });
       group.setOptions({ drawings: true });
       // B was never joined, so nothing is left for it to leave, and the sharer never holds it.
@@ -177,11 +219,23 @@ describe('drawings channel membership', () => {
   it('drops a destroyed chart even when its leaving adapter removes another member', () => {
     const log: string[] = [];
     const group = createLinkGroup({ drawings: true });
-    const a = new MemberChart(); const b = new MemberChart(); const c = new MemberChart();
+    const a = new MemberChart();
+    const b = new MemberChart();
+    const c = new MemberChart();
     group.add(a, { drawings: recorder(log, 'a') });
     group.add(b, { drawings: recorder(log, 'b') });
     // A host tidying up the cell of a destroyed chart takes the chart beside it out too.
-    group.add(c, { drawings: { join: () => { log.push('c:join'); }, leave: () => { log.push('c:leave'); group.remove(a); } } });
+    group.add(c, {
+      drawings: {
+        join: () => {
+          log.push('c:join');
+        },
+        leave: () => {
+          log.push('c:leave');
+          group.remove(a);
+        },
+      },
+    });
     c.isDestroyed = true;
     expect(() => c.emit('destroy', undefined)).not.toThrow();
     expect(group.members()).toEqual([b]);
@@ -191,18 +245,28 @@ describe('drawings channel membership', () => {
 
 describe('drawings channel on real charts, drawings kept per instrument', () => {
   const live: Array<() => void> = [];
-  afterEach(() => { for (const off of live.splice(0)) off(); });
+  afterEach(() => {
+    for (const off of live.splice(0)) off();
+  });
 
   /** A seeded random walk, one five-minute bar after another, like a real session. */
   function walk(seed: number, count: number, start: number): Bar[] {
-    let s = seed, close = start;
-    const rand = (): number => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+    let s = seed,
+      close = start;
+    const rand = (): number => {
+      s = (s * 1103515245 + 12345) % 2147483648;
+      return s / 2147483648;
+    };
     return Array.from({ length: count }, (_, i) => {
       const open = close;
       close = Math.round(open * (1 + (rand() - 0.5) * 0.012) * 100) / 100;
-      return { time: 1758771900 + i * 300, open, close,
+      return {
+        time: 1758771900 + i * 300,
+        open,
+        close,
         high: Math.round(Math.max(open, close) * (1 + rand() * 0.004) * 100) / 100,
-        low: Math.round(Math.min(open, close) * (1 - rand() * 0.004) * 100) / 100 };
+        low: Math.round(Math.min(open, close) * (1 - rand() * 0.004) * 100) / 100,
+      };
     });
   }
 
@@ -216,8 +280,16 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
   function cell(symbol: string, seed: number) {
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
     const series = chart.addSeries('candlestick');
@@ -238,8 +310,15 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
     const bars = c.bars();
     const low = bars.reduce((a, b) => (b.low < a.low ? b : a));
     const high = bars.reduce((a, b) => (b.high > a.high ? b : a));
-    return c.draw.add({ tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: low.time, price: low.low }, { time: high.time, price: high.high }] });
+    return c.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: low.time, price: low.low },
+        { time: high.time, price: high.high },
+      ],
+    });
   }
 
   function link(cells: Cell[], options: { symbol?: boolean; drawings?: boolean }) {
@@ -248,11 +327,14 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
     for (const c of cells) {
       group.add(c.chart, {
         symbol: c.chart.getDataContext()?.symbol,
-        onSymbol: next => c.load(next),
+        onSymbol: (next) => c.load(next),
         drawings: { join: () => sharing.add(c.chart, c.draw), leave: () => sharing.remove(c.chart) },
       });
     }
-    live.push(() => { group.destroy(); sharing.destroy(); });
+    live.push(() => {
+      group.destroy();
+      sharing.destroy();
+    });
     return { group, sharing };
   }
 
@@ -261,10 +343,11 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
     c.load(symbol);
     group.setSymbol(c.chart, symbol);
   };
-  const lines = (c: Cell) => c.draw.drawings().map(d => d.points);
+  const lines = (c: Cell) => c.draw.drawings().map((d) => d.points);
 
   it('shares a drawing between charts on one instrument while the channel is on', () => {
-    const a = cell('INFY', 3); const b = cell('INFY', 5);
+    const a = cell('INFY', 3);
+    const b = cell('INFY', 5);
     const { group } = link([a, b], { drawings: true });
     const made = trend(a);
     expect(lines(b)).toEqual([made.points]);
@@ -282,7 +365,8 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
   });
 
   it('shares nothing between charts on different instruments', () => {
-    const a = cell('INFY', 3); const b = cell('TCS', 5);
+    const a = cell('INFY', 3);
+    const b = cell('TCS', 5);
     link([a, b], { drawings: true });
     trend(a);
     trend(b);
@@ -293,7 +377,8 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
   });
 
   it('moves with the instrument under symbol linking and brings shared drawings back with it', () => {
-    const a = cell('INFY', 3); const b = cell('INFY', 5);
+    const a = cell('INFY', 3);
+    const b = cell('INFY', 5);
     const { group } = link([a, b], { symbol: true, drawings: true });
     const infy = trend(a);
     expect(lines(b)).toEqual([infy.points]);
@@ -308,16 +393,17 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
     expect(lines(a)).toEqual([infy.points]);
     expect(lines(b)).toEqual([infy.points]);
     // Still one drawing in two places: an edit on either reaches the other.
-    const moved = infy.points.map(p => ({ ...p, price: Math.round(p.price * 1.01 * 100) / 100 }));
+    const moved = infy.points.map((p) => ({ ...p, price: Math.round(p.price * 1.01 * 100) / 100 }));
     b.draw.update(b.draw.drawings()[0].id, { points: moved });
     expect(lines(a)).toEqual([moved]);
     // The TCS line stayed with TCS on both charts.
-    expect(a.scoped.document({ symbol: 'TCS', exchange: 'NSE' })?.drawings.map(d => d.points)).toEqual([tcs.points]);
-    expect(b.scoped.document({ symbol: 'TCS', exchange: 'NSE' })?.drawings.map(d => d.points)).toEqual([tcs.points]);
+    expect(a.scoped.document({ symbol: 'TCS', exchange: 'NSE' })?.drawings.map((d) => d.points)).toEqual([tcs.points]);
+    expect(b.scoped.document({ symbol: 'TCS', exchange: 'NSE' })?.drawings.map((d) => d.points)).toEqual([tcs.points]);
   });
 
   it('keeps the copies a chart holds when it leaves the group, and sends it nothing after', () => {
-    const a = cell('INFY', 3); const b = cell('INFY', 5);
+    const a = cell('INFY', 3);
+    const b = cell('INFY', 5);
     const { group } = link([a, b], { drawings: true });
     const first = trend(a);
     group.remove(b.chart);
@@ -328,12 +414,13 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
   });
 
   it('reconnects a copy when sharing resumes, and the chart already sharing sets its state', () => {
-    const a = cell('INFY', 3); const b = cell('INFY', 5);
+    const a = cell('INFY', 3);
+    const b = cell('INFY', 5);
     const { group } = link([a, b], { drawings: true });
     const made = trend(a);
     group.setOptions({ drawings: false });
     // While unlinked, an edit to the copy stays on the chart that made it.
-    const lowered = made.points.map(p => ({ ...p, price: Math.round(p.price * 0.98 * 100) / 100 }));
+    const lowered = made.points.map((p) => ({ ...p, price: Math.round(p.price * 0.98 * 100) / 100 }));
     b.draw.update(b.draw.drawings()[0].id, { points: lowered });
     expect(lines(a)).toEqual([made.points]);
     expect(lines(b)).toEqual([lowered]);
@@ -341,13 +428,14 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
     // reconnects, and B's unlinked edit gives way to A's drawing.
     group.setOptions({ drawings: true });
     expect(lines(b)).toEqual([made.points]);
-    const raised = made.points.map(p => ({ ...p, price: Math.round(p.price * 1.02 * 100) / 100 }));
+    const raised = made.points.map((p) => ({ ...p, price: Math.round(p.price * 1.02 * 100) / 100 }));
     a.draw.update(made.id, { points: raised });
     expect(lines(b)).toEqual([raised]);
   });
 
   it('applies a deletion made while a chart was out of the group when it rejoins', () => {
-    const a = cell('INFY', 3); const b = cell('INFY', 5);
+    const a = cell('INFY', 3);
+    const b = cell('INFY', 5);
     const { group, sharing } = link([a, b], { drawings: true });
     const made = trend(a);
     group.remove(b.chart);
@@ -357,21 +445,21 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
     expect(b.draw.drawings()).toEqual([]);
   });
 
-  it('never carries one instrument\'s drawing onto another when a chart changes instrument alone', () => {
-    const a = cell('INFY', 3); const b = cell('INFY', 5);
+  it("never carries one instrument's drawing onto another when a chart changes instrument alone", () => {
+    const a = cell('INFY', 3);
+    const b = cell('INFY', 5);
     const { group, sharing } = link([a, b], { drawings: true });
     const infy = trend(a);
     choose(group, b, 'SBIN');
     expect(b.draw.drawings()).toEqual([]);
-    const away = a.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {},
-      points: [{ time: a.bars()[100].time, price: a.bars()[100].high }] });
+    const away = a.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: a.bars()[100].time, price: a.bars()[100].high }] });
     expect(b.draw.drawings()).toEqual([]);
     const sbin = trend(b);
     expect(lines(a)).toEqual([infy.points, away.points]);
     // Back on INFY, the copy it held reconnects and follows A's edits again.
     choose(group, b, 'INFY');
     expect(lines(b)).toEqual([infy.points]);
-    const raised = infy.points.map(p => ({ ...p, price: Math.round(p.price * 1.02 * 100) / 100 }));
+    const raised = infy.points.map((p) => ({ ...p, price: Math.round(p.price * 1.02 * 100) / 100 }));
     a.draw.update(infy.id, { points: raised });
     expect(lines(b)).toEqual([raised]);
     // A drawing made while it was away is not pushed at it on arrival: it is
@@ -380,7 +468,7 @@ describe('drawings channel on real charts, drawings kept per instrument', () => 
     expect(sharing.share(a.chart, [away.id])).toBe(1);
     expect(lines(b)).toEqual([raised, away.points]);
     // The SBIN level stayed with SBIN.
-    expect(b.scoped.document({ symbol: 'SBIN', exchange: 'NSE' })?.drawings.map(d => d.points)).toEqual([sbin.points]);
+    expect(b.scoped.document({ symbol: 'SBIN', exchange: 'NSE' })?.drawings.map((d) => d.points)).toEqual([sbin.points]);
   });
 });
 

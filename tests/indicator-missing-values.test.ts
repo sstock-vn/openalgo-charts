@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  sma, wma, rma, stdev, dev, smaSeededEma, highest, lowest,
-  highestBars, lowestBars, percentRank,
-} from '../src/indicators/calc';
+import { sma, wma, rma, stdev, dev, smaSeededEma, highest, lowest, highestBars, lowestBars, percentRank } from '../src/indicators/calc';
 import type { NumericalWindowOptions } from '../src/indicators/statistics';
 
 const skip: NumericalWindowOptions = { missing: 'skip' };
@@ -19,81 +16,103 @@ function expectNumbers(actual: readonly number[], expected: readonly number[]): 
 
 const cases = [
   {
-    name: 'sma', run: sma,
+    name: 'sma',
+    run: sma,
     legacy: [NaN, 1.5, NaN, NaN, 4.5, NaN],
     skipped: [NaN, NaN, NaN, 2, 4, 4, 6, 6],
     propagated: [NaN, NaN, 2, NaN, NaN, 6, 8, NaN],
-    singleSkip: [NaN, 2, 2, 4], singlePropagate: [NaN, 2, NaN, 4],
+    singleSkip: [NaN, 2, 2, 4],
+    singlePropagate: [NaN, 2, NaN, 4],
   },
   {
-    name: 'wma', run: wma,
+    name: 'wma',
+    run: wma,
     legacy: [NaN, 5 / 3, NaN, NaN, 14 / 3, NaN],
     skipped: [NaN, NaN, NaN, 7 / 3, 13 / 3, 13 / 3, 19 / 3, 19 / 3],
     propagated: [NaN, NaN, 7 / 3, NaN, NaN, 19 / 3, 25 / 3, NaN],
-    singleSkip: [NaN, 2, 2, 4], singlePropagate: [NaN, 2, NaN, 4],
+    singleSkip: [NaN, 2, 2, 4],
+    singlePropagate: [NaN, 2, NaN, 4],
   },
   {
-    name: 'rma', run: rma,
+    name: 'rma',
+    run: rma,
     legacy: [NaN, 1.5, NaN, 2.75, 3.875, NaN],
     skipped: [NaN, NaN, NaN, 2, 3.5, 3.5, 5.25, 5.25],
     propagated: [NaN, NaN, 2, NaN, NaN, 6, 7.5, NaN],
-    singleSkip: [NaN, 2, 2, 4], singlePropagate: [NaN, 2, NaN, 4],
+    singleSkip: [NaN, 2, 2, 4],
+    singlePropagate: [NaN, 2, NaN, 4],
   },
   {
-    name: 'stdev', run: stdev,
+    name: 'stdev',
+    run: stdev,
     legacy: [NaN, 0.5, NaN, NaN, 0.5, NaN],
     skipped: [NaN, NaN, NaN, 1, 1, 1, 1, 1],
     propagated: [NaN, NaN, 1, NaN, NaN, 1, 1, NaN],
-    singleSkip: [NaN, 0, 0, 0], singlePropagate: [NaN, 0, NaN, 0],
+    singleSkip: [NaN, 0, 0, 0],
+    singlePropagate: [NaN, 0, NaN, 0],
   },
   {
-    name: 'dev', run: dev,
+    name: 'dev',
+    run: dev,
     legacy: [NaN, 0.5, NaN, NaN, 0.5, NaN],
     skipped: [NaN, NaN, NaN, 1, 1, 1, 1, 1],
     propagated: [NaN, NaN, 1, NaN, NaN, 1, 1, NaN],
-    singleSkip: [NaN, 0, 0, 0], singlePropagate: [NaN, 0, NaN, 0],
+    singleSkip: [NaN, 0, 0, 0],
+    singlePropagate: [NaN, 0, NaN, 0],
   },
   {
-    name: 'smaSeededEma', run: smaSeededEma,
+    name: 'smaSeededEma',
+    run: smaSeededEma,
     legacy: [NaN, 1.5, NaN, 3.1666666666666665, 4.388888888888888, NaN],
     skipped: [NaN, NaN, NaN, 2, 4, 4, 6, 6],
     propagated: [NaN, NaN, 2, NaN, NaN, 6, 8, NaN],
-    singleSkip: [NaN, 2, 2, 4], singlePropagate: [NaN, 2, NaN, 4],
+    singleSkip: [NaN, 2, 2, 4],
+    singlePropagate: [NaN, 2, NaN, 4],
   },
   {
-    name: 'highest', run: highest,
+    name: 'highest',
+    run: highest,
     legacy: [NaN, 2, 2, 4, 5, 5],
     skipped: [NaN, NaN, NaN, 3, 5, 5, 7, 7],
     propagated: [NaN, NaN, 3, NaN, NaN, 7, 9, NaN],
-    singleSkip: [NaN, 2, 2, 4], singlePropagate: [NaN, 2, NaN, 4],
+    singleSkip: [NaN, 2, 2, 4],
+    singlePropagate: [NaN, 2, NaN, 4],
   },
   {
-    name: 'lowest', run: lowest,
+    name: 'lowest',
+    run: lowest,
     legacy: [NaN, 1, 2, 4, 4, 5],
     skipped: [NaN, NaN, NaN, 1, 3, 3, 5, 5],
     propagated: [NaN, NaN, 1, NaN, NaN, 5, 7, NaN],
-    singleSkip: [NaN, 2, 2, 4], singlePropagate: [NaN, 2, NaN, 4],
+    singleSkip: [NaN, 2, 2, 4],
+    singlePropagate: [NaN, 2, NaN, 4],
   },
   {
-    name: 'highestBars', run: highestBars,
+    name: 'highestBars',
+    run: highestBars,
     legacy: [NaN, 0, 0, 0, 0, 0],
     skipped: [NaN, NaN, NaN, 0, 0, -1, 0, -1],
     propagated: [NaN, NaN, 0, NaN, NaN, 0, 0, NaN],
-    singleSkip: [NaN, 0, -1, 0], singlePropagate: [NaN, 0, NaN, 0],
+    singleSkip: [NaN, 0, -1, 0],
+    singlePropagate: [NaN, 0, NaN, 0],
   },
   {
-    name: 'lowestBars', run: lowestBars,
+    name: 'lowestBars',
+    run: lowestBars,
     legacy: [NaN, -1, 0, 0, -1, 0],
     skipped: [NaN, NaN, NaN, -2, -1, -2, -2, -3],
     propagated: [NaN, NaN, -1, NaN, NaN, -1, -1, NaN],
-    singleSkip: [NaN, 0, -1, 0], singlePropagate: [NaN, 0, NaN, 0],
+    singleSkip: [NaN, 0, -1, 0],
+    singlePropagate: [NaN, 0, NaN, 0],
   },
   {
-    name: 'percentRank', run: percentRank,
+    name: 'percentRank',
+    run: percentRank,
     legacy: [NaN, NaN, 0, 50, 50, 0],
     skipped: [NaN, NaN, NaN, NaN, 100, NaN, 100, NaN],
     propagated: [NaN, NaN, NaN, NaN, NaN, NaN, 100, NaN],
-    singleSkip: [NaN, NaN, NaN, 100], singlePropagate: [NaN, NaN, NaN, NaN],
+    singleSkip: [NaN, NaN, NaN, 100],
+    singlePropagate: [NaN, NaN, NaN, NaN],
   },
 ];
 
@@ -152,8 +171,7 @@ describe('opt-in scalar-window missing policies', () => {
 
   it('excludes the rank subject from history and counts equality', () => {
     expectNumbers(percentRank([3, 1, 2, 2, 0], 2, propagate), [NaN, NaN, 50, 100, 0]);
-    expectNumbers(percentRank([NaN, 3, NaN, 1, 2, NaN, 0, 2, NaN], 2, skip),
-      [NaN, NaN, NaN, NaN, 50, NaN, 0, 100, NaN]);
+    expectNumbers(percentRank([NaN, 3, NaN, 1, 2, NaN, 0, 2, NaN], 2, skip), [NaN, NaN, NaN, NaN, 50, NaN, 0, 100, NaN]);
     expectNumbers(percentRank([2, 1, NaN, 1], 1, skip), [NaN, 0, NaN, 100]);
   });
 
@@ -184,8 +202,10 @@ describe('opt-in finite arithmetic at numerical limits', () => {
   const maximum = Number.MAX_VALUE;
   const minimum = Number.MIN_VALUE;
   const averages = [
-    { name: 'sma', run: sma }, { name: 'wma', run: wma },
-    { name: 'rma', run: rma }, { name: 'smaSeededEma', run: smaSeededEma },
+    { name: 'sma', run: sma },
+    { name: 'wma', run: wma },
+    { name: 'rma', run: rma },
+    { name: 'smaSeededEma', run: smaSeededEma },
   ];
 
   it.each(averages)('$name retains constant extreme and subnormal values through seed and updates', ({ run }) => {
@@ -198,15 +218,22 @@ describe('opt-in finite arithmetic at numerical limits', () => {
     }
   });
 
-  it.each([{ name: 'stdev', run: stdev }, { name: 'dev', run: dev }])('$name is zero for constant extreme inputs', ({ run }) => {
+  it.each([
+    { name: 'stdev', run: stdev },
+    { name: 'dev', run: dev },
+  ])('$name is zero for constant extreme inputs', ({ run }) => {
     for (const constant of [maximum, -maximum, minimum, -minimum]) {
       expect(run([constant, constant, constant], 3, {})[2]).toBe(0);
     }
   });
 
   it.each([
-    [-1, 1, 1], [1, -1, 1], [1, 1, -1],
-    [1, -1, -1], [-1, 1, -1], [-1, -1, 1],
+    [-1, 1, 1],
+    [1, -1, 1],
+    [1, 1, -1],
+    [1, -1, -1],
+    [-1, 1, -1],
+    [-1, -1, 1],
   ])('keeps asymmetric extreme deviations finite for signs [%s, %s, %s]', (...signs) => {
     const values = signs.map((sign) => sign * maximum);
     expect(stdev(values, 3, {})[2] / maximum).toBeCloseTo(Math.sqrt(8) / 3, 14);
@@ -241,7 +268,11 @@ describe('opt-in finite arithmetic at numerical limits', () => {
 
   it('retains small residuals after ordinary or overflowing cancellation', () => {
     for (const run of [sma, rma, smaSeededEma]) {
-      for (const values of [[1e16, 1, -1e16], [1e16, -1e16, 1], [1, 1e16, -1e16]]) {
+      for (const values of [
+        [1e16, 1, -1e16],
+        [1e16, -1e16, 1],
+        [1, 1e16, -1e16],
+      ]) {
         expect(run(values, 3, {})[2]).toBe(1 / 3);
       }
       expect(run([1e308, 1e308, -1e308, -1e308, 1e-100], 5, {})[4]).toBe(2e-101);

@@ -1,17 +1,35 @@
 import type { Chart } from '@sstock/charts';
 import {
-  parseIndicatorTemplatePayload, parseIndicatorTemplate, parseWorkspaceDocument, parseWorkspacePayload,
-  type IndicatorTemplateDocument, type IndicatorTemplateInput, type IndicatorTemplatePayload, type WorkspaceDocument, type WorkspaceKind,
-  type WorkspacePayload, type WorkspaceParseOptions,
+  parseIndicatorTemplatePayload,
+  parseIndicatorTemplate,
+  parseWorkspaceDocument,
+  parseWorkspacePayload,
+  type IndicatorTemplateDocument,
+  type IndicatorTemplateInput,
+  type IndicatorTemplatePayload,
+  type WorkspaceDocument,
+  type WorkspaceKind,
+  type WorkspacePayload,
+  type WorkspaceParseOptions,
 } from './documents';
 import { CatalogQueue, randomId, type CatalogKind } from './catalog';
 import { boolean, CATALOG, list, number, readJson, record, string, WorkspaceDocumentError } from './json';
-import { captureIndicatorTemplate, planIndicatorTemplateState, type IndicatorTemplateApplyOptions, type IndicatorTemplatePlan } from './template-layout';
+import {
+  captureIndicatorTemplate,
+  planIndicatorTemplateState,
+  type IndicatorTemplateApplyOptions,
+  type IndicatorTemplatePlan,
+} from './template-layout';
 import type { IndicatorTemplateMode } from './templates';
 
 export interface WorkspaceCatalog {
-  version: 1; revision: number; workspaces: WorkspaceDocument[]; templates: IndicatorTemplateDocument[];
-  recentWorkspaceIds: string[]; activeWorkspaceId: string | null; autosave: boolean;
+  version: 1;
+  revision: number;
+  workspaces: WorkspaceDocument[];
+  templates: IndicatorTemplateDocument[];
+  recentWorkspaceIds: string[];
+  activeWorkspaceId: string | null;
+  autosave: boolean;
 }
 
 export interface WorkspaceOperationOptions {
@@ -34,7 +52,10 @@ export interface WorkspaceStorage {
   read(namespace: string): Promise<unknown | null>;
   write(namespace: string, catalog: WorkspaceCatalog, expectedRevision: number, options?: WorkspaceOperationOptions): Promise<void>;
 }
-export interface WorkspaceRepositoryOptions { now?: () => number; id?: () => string }
+export interface WorkspaceRepositoryOptions {
+  now?: () => number;
+  id?: () => string;
+}
 
 /**
  * What a layouts control calls, and nothing more. `WorkspaceRepository`
@@ -62,7 +83,12 @@ export interface WorkspaceStore {
   createTemplate(name: string, input: IndicatorTemplateInput, options?: WorkspaceOperationOptions): Promise<IndicatorTemplateDocument>;
   saveTemplate(id: string, input: IndicatorTemplateInput, options?: WorkspaceOperationOptions): Promise<IndicatorTemplateDocument>;
   rename(kind: WorkspaceKind, id: string, name: string, options?: WorkspaceOperationOptions): Promise<void>;
-  duplicate(kind: WorkspaceKind, id: string, name: string, options?: WorkspaceOperationOptions): Promise<WorkspaceDocument | IndicatorTemplateDocument>;
+  duplicate(
+    kind: WorkspaceKind,
+    id: string,
+    name: string,
+    options?: WorkspaceOperationOptions,
+  ): Promise<WorkspaceDocument | IndicatorTemplateDocument>;
   remove(kind: WorkspaceKind, id: string, options?: WorkspaceOperationOptions): Promise<void>;
   /** Store the autosave preference. It starts no timer: the control that holds a layout saves it. */
   setAutosave(enabled: boolean, options?: WorkspaceOperationOptions): Promise<void>;
@@ -78,12 +104,19 @@ export interface WorkspaceStore {
    * picker offers saved templates only when the store has it: applying one
    * without a plan could lose the chart's panes and scales.
    */
-  planIndicatorTemplateState?(chart: Chart, incoming: IndicatorTemplateInput, mode: IndicatorTemplateMode,
-    options?: IndicatorTemplateApplyOptions): IndicatorTemplatePlan;
+  planIndicatorTemplateState?(
+    chart: Chart,
+    incoming: IndicatorTemplateInput,
+    mode: IndicatorTemplateMode,
+    options?: IndicatorTemplateApplyOptions,
+  ): IndicatorTemplatePlan;
 }
 
 export class WorkspaceConflictError extends Error {
-  constructor() { super('The saved workspace changed in another session. Reload and retry.'); this.name = 'WorkspaceConflictError'; }
+  constructor() {
+    super('The saved workspace changed in another session. Reload and retry.');
+    this.name = 'WorkspaceConflictError';
+  }
 }
 type Document = WorkspaceDocument | IndicatorTemplateDocument;
 
@@ -94,19 +127,26 @@ export const WORKSPACE_CATALOG: CatalogKind<WorkspaceCatalog> = { parse: parseWo
 export function parseWorkspaceCatalog(input: unknown): WorkspaceCatalog {
   const source = record(readJson(input, CATALOG), 'workspace catalog');
   if (source.version !== 1) throw new WorkspaceDocumentError('Unsupported workspace catalog version');
-  const workspaces = list(source.workspaces, 'workspaces', 100).map(doc => parseWorkspaceDocument(doc));
+  const workspaces = list(source.workspaces, 'workspaces', 100).map((doc) => parseWorkspaceDocument(doc));
   const templates = list(source.templates, 'templates', 100).map(parseIndicatorTemplate);
-  const ids = [...workspaces, ...templates].map(item => item.id);
+  const ids = [...workspaces, ...templates].map((item) => item.id);
   if (new Set(ids).size !== ids.length) throw new WorkspaceDocumentError('Duplicate document ID');
-  const workspaceIds = new Set(workspaces.map(item => item.id));
-  const recentWorkspaceIds = list(source.recentWorkspaceIds, 'recent workspaces', 10).map(id => string(id, 'recent workspace ID', 100));
-  if (new Set(recentWorkspaceIds).size !== recentWorkspaceIds.length || recentWorkspaceIds.some(id => !workspaceIds.has(id))) {
+  const workspaceIds = new Set(workspaces.map((item) => item.id));
+  const recentWorkspaceIds = list(source.recentWorkspaceIds, 'recent workspaces', 10).map((id) => string(id, 'recent workspace ID', 100));
+  if (new Set(recentWorkspaceIds).size !== recentWorkspaceIds.length || recentWorkspaceIds.some((id) => !workspaceIds.has(id))) {
     throw new WorkspaceDocumentError('Invalid recent workspace IDs');
   }
   const activeWorkspaceId = source.activeWorkspaceId === null ? null : string(source.activeWorkspaceId, 'active workspace ID', 100);
   if (activeWorkspaceId !== null && !workspaceIds.has(activeWorkspaceId)) throw new WorkspaceDocumentError('Active workspace is missing');
-  return { version: 1, revision: number(source.revision, 'catalog revision', 0, Number.MAX_SAFE_INTEGER, true),
-    workspaces, templates, recentWorkspaceIds, activeWorkspaceId, autosave: boolean(source.autosave, 'autosave') };
+  return {
+    version: 1,
+    revision: number(source.revision, 'catalog revision', 0, Number.MAX_SAFE_INTEGER, true),
+    workspaces,
+    templates,
+    recentWorkspaceIds,
+    activeWorkspaceId,
+    autosave: boolean(source.autosave, 'autosave'),
+  };
 }
 
 function emptyCatalog(): WorkspaceCatalog {
@@ -138,18 +178,32 @@ export class WorkspaceRepository implements WorkspaceStore {
     this._id = options.id ?? randomId;
   }
 
-  get namespace(): string { return this._catalog.namespace; }
+  get namespace(): string {
+    return this._catalog.namespace;
+  }
 
-  load(): Promise<WorkspaceCatalog> { return this._catalog.load(); }
+  load(): Promise<WorkspaceCatalog> {
+    return this._catalog.load();
+  }
 
-  subscribe(listener: (catalog: WorkspaceCatalog) => void): () => void { return this._catalog.subscribe(listener); }
+  subscribe(listener: (catalog: WorkspaceCatalog) => void): () => void {
+    return this._catalog.subscribe(listener);
+  }
 
   async createWorkspace(name: string, input: WorkspacePayload, options?: WorkspaceOperationOptions): Promise<WorkspaceDocument> {
     const payload = parseWorkspacePayload(input);
     const title = string(name, 'name', 120);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const now = this._now();
-      const doc = parseWorkspaceDocument({ ...payload, kind: 'workspace', version: 1, id: this._newId(catalog), name: title, createdAt: now, updatedAt: now });
+      const doc = parseWorkspaceDocument({
+        ...payload,
+        kind: 'workspace',
+        version: 1,
+        id: this._newId(catalog),
+        name: title,
+        createdAt: now,
+        updatedAt: now,
+      });
       catalog.workspaces.push(doc);
       return doc;
     }, options);
@@ -157,7 +211,7 @@ export class WorkspaceRepository implements WorkspaceStore {
 
   async saveWorkspace(id: string, input: WorkspacePayload, options?: WorkspaceOperationOptions): Promise<WorkspaceDocument> {
     const payload = parseWorkspacePayload(input);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const existing = this._find(catalog, 'workspace', id) as WorkspaceDocument;
       const doc = parseWorkspaceDocument({ ...existing, ...payload, updatedAt: this._updatedAt(existing) });
       catalog.workspaces[catalog.workspaces.indexOf(existing)] = doc;
@@ -168,10 +222,17 @@ export class WorkspaceRepository implements WorkspaceStore {
   async createTemplate(name: string, input: IndicatorTemplateInput, options?: WorkspaceOperationOptions): Promise<IndicatorTemplateDocument> {
     const payload = parseIndicatorTemplatePayload(input);
     const title = string(name, 'name', 120);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const now = this._now();
-      const doc = parseIndicatorTemplate({ kind: 'indicator-template', version: 1, id: this._newId(catalog), name: title,
-        createdAt: now, updatedAt: now, ...payload });
+      const doc = parseIndicatorTemplate({
+        kind: 'indicator-template',
+        version: 1,
+        id: this._newId(catalog),
+        name: title,
+        createdAt: now,
+        updatedAt: now,
+        ...payload,
+      });
       catalog.templates.push(doc);
       return doc;
     }, options);
@@ -180,10 +241,17 @@ export class WorkspaceRepository implements WorkspaceStore {
   /** Update reusable study settings without changing the saved template identity. */
   async saveTemplate(id: string, input: IndicatorTemplateInput, options?: WorkspaceOperationOptions): Promise<IndicatorTemplateDocument> {
     const payload = parseIndicatorTemplatePayload(input);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const existing = this._find(catalog, 'indicator-template', id) as IndicatorTemplateDocument;
-      const doc = parseIndicatorTemplate({ kind: 'indicator-template', version: existing.version,
-        id: existing.id, name: existing.name, createdAt: existing.createdAt, updatedAt: this._updatedAt(existing), ...payload });
+      const doc = parseIndicatorTemplate({
+        kind: 'indicator-template',
+        version: existing.version,
+        id: existing.id,
+        name: existing.name,
+        createdAt: existing.createdAt,
+        updatedAt: this._updatedAt(existing),
+        ...payload,
+      });
       catalog.templates[catalog.templates.indexOf(existing)] = doc;
       return doc;
     }, options);
@@ -191,42 +259,49 @@ export class WorkspaceRepository implements WorkspaceStore {
 
   async rename(kind: WorkspaceKind, id: string, name: string, options?: WorkspaceOperationOptions): Promise<void> {
     const title = string(name, 'name', 120);
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const doc = this._find(catalog, kind, id);
       doc.name = title;
       doc.updatedAt = this._updatedAt(doc);
     }, options);
   }
 
-  async duplicate(kind: WorkspaceKind, id: string, name: string, options?: WorkspaceOperationOptions): Promise<WorkspaceDocument | IndicatorTemplateDocument> {
+  async duplicate(
+    kind: WorkspaceKind,
+    id: string,
+    name: string,
+    options?: WorkspaceOperationOptions,
+  ): Promise<WorkspaceDocument | IndicatorTemplateDocument> {
     const title = string(name, 'name', 120);
-    return this._catalog.transact(catalog => this._insert(catalog, this._find(catalog, kind, id), title), options);
+    return this._catalog.transact((catalog) => this._insert(catalog, this._find(catalog, kind, id), title), options);
   }
 
   async remove(kind: WorkspaceKind, id: string, options?: WorkspaceOperationOptions): Promise<void> {
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       this._find(catalog, kind, id);
-      if (kind === 'indicator-template') catalog.templates = catalog.templates.filter(item => item.id !== id);
+      if (kind === 'indicator-template') catalog.templates = catalog.templates.filter((item) => item.id !== id);
       else {
-        catalog.workspaces = catalog.workspaces.filter(item => item.id !== id);
-        catalog.recentWorkspaceIds = catalog.recentWorkspaceIds.filter(item => item !== id);
+        catalog.workspaces = catalog.workspaces.filter((item) => item.id !== id);
+        catalog.recentWorkspaceIds = catalog.recentWorkspaceIds.filter((item) => item !== id);
         if (catalog.activeWorkspaceId === id) catalog.activeWorkspaceId = catalog.recentWorkspaceIds[0] ?? null;
       }
     }, options);
   }
 
   async openWorkspace(id: string, options?: WorkspaceOpenOptions): Promise<WorkspaceDocument> {
-    return this._catalog.transact(catalog => {
+    return this._catalog.transact((catalog) => {
       const doc = this._find(catalog, 'workspace', id) as WorkspaceDocument;
       catalog.activeWorkspaceId = doc.id;
-      catalog.recentWorkspaceIds = [doc.id, ...catalog.recentWorkspaceIds.filter(item => item !== doc.id)].slice(0, 10);
+      catalog.recentWorkspaceIds = [doc.id, ...catalog.recentWorkspaceIds.filter((item) => item !== doc.id)].slice(0, 10);
       return doc;
     }, options);
   }
 
   async setAutosave(enabled: boolean, options?: WorkspaceOperationOptions): Promise<void> {
     const value = boolean(enabled, 'autosave');
-    return this._catalog.transact(catalog => { catalog.autosave = value; }, options);
+    return this._catalog.transact((catalog) => {
+      catalog.autosave = value;
+    }, options);
   }
 
   /**
@@ -236,15 +311,21 @@ export class WorkspaceRepository implements WorkspaceStore {
    */
   async importDocument(input: unknown, options?: WorkspaceOperationOptions): Promise<WorkspaceDocument | IndicatorTemplateDocument> {
     const doc = documentOf(input, { keepPolicy: false });
-    return this._catalog.transact(catalog => this._insert(catalog, doc, doc.name), options);
+    return this._catalog.transact((catalog) => this._insert(catalog, doc, doc.name), options);
   }
 
   /** `captureIndicatorTemplate`, as the store member a widget reaches it through. */
-  captureIndicatorTemplate(chart: Chart): IndicatorTemplatePayload { return captureIndicatorTemplate(chart); }
+  captureIndicatorTemplate(chart: Chart): IndicatorTemplatePayload {
+    return captureIndicatorTemplate(chart);
+  }
 
   /** `planIndicatorTemplateState`, as the store member a widget reaches it through. */
-  planIndicatorTemplateState(chart: Chart, incoming: IndicatorTemplateInput, mode: IndicatorTemplateMode,
-    options?: IndicatorTemplateApplyOptions): IndicatorTemplatePlan {
+  planIndicatorTemplateState(
+    chart: Chart,
+    incoming: IndicatorTemplateInput,
+    mode: IndicatorTemplateMode,
+    options?: IndicatorTemplateApplyOptions,
+  ): IndicatorTemplatePlan {
     return planIndicatorTemplateState(chart, incoming, mode, options);
   }
 
@@ -256,7 +337,7 @@ export class WorkspaceRepository implements WorkspaceStore {
   private _find(catalog: WorkspaceCatalog, kind: WorkspaceKind, id: string): Document {
     if (kind !== 'workspace' && kind !== 'indicator-template') throw new WorkspaceDocumentError('Unsupported document kind');
     const key = string(id, 'document ID', 100);
-    const doc = (kind === 'workspace' ? catalog.workspaces : catalog.templates).find(item => item.id === key);
+    const doc = (kind === 'workspace' ? catalog.workspaces : catalog.templates).find((item) => item.id === key);
     if (!doc) throw new WorkspaceDocumentError(`Saved ${kind} does not exist`);
     return doc;
   }
@@ -267,7 +348,8 @@ export class WorkspaceRepository implements WorkspaceStore {
 
   private _newId(catalog: WorkspaceCatalog): string {
     const id = string(this._id(), 'generated document ID', 100);
-    if ([...catalog.workspaces, ...catalog.templates].some(item => item.id === id)) throw new WorkspaceDocumentError('Generated document ID collision');
+    if ([...catalog.workspaces, ...catalog.templates].some((item) => item.id === id))
+      throw new WorkspaceDocumentError('Generated document ID collision');
     return id;
   }
 

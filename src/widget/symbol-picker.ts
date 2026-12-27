@@ -13,14 +13,25 @@ function rowText(doc: Document, row: HTMLElement, hit: SymbolMatch, query: strin
   const symbol = h(doc, 'span', 'oac-menu__label oac-symbol-picker__symbol');
   markMatch(doc, symbol, hit.symbol, query);
   row.appendChild(symbol);
-  if (hit.name) { const name = h(doc, 'span', 'oac-menu__sub oac-symbol-picker__name'); markMatch(doc, name, hit.name, query); row.appendChild(name); }
-  if (hit.exchange) { const exchange = h(doc, 'span', 'oac-symbol-picker__exchange'); exchange.textContent = hit.exchange; row.appendChild(exchange); }
+  if (hit.name) {
+    const name = h(doc, 'span', 'oac-menu__sub oac-symbol-picker__name');
+    markMatch(doc, name, hit.name, query);
+    row.appendChild(name);
+  }
+  if (hit.exchange) {
+    const exchange = h(doc, 'span', 'oac-symbol-picker__exchange');
+    exchange.textContent = hit.exchange;
+    row.appendChild(exchange);
+  }
 }
 
 /** Write `text` into `el`, with each case-insensitive occurrence of `query` in a `mark`. */
 function markMatch(doc: Document, el: HTMLElement, text: string, query: string): void {
   const needle = query.trim().toLowerCase();
-  if (needle === '') { el.textContent = text; return; }
+  if (needle === '') {
+    el.textContent = text;
+    return;
+  }
   const hay = text.toLowerCase();
   let from = 0;
   for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) {
@@ -51,7 +62,7 @@ export function feedSymbolSearch(feed: DataFeed | undefined, exchange: () => str
   return async (query, context) => {
     const hits = await feed.searchSymbols!({ query, signal: context?.signal });
     const typed = query.trim().toUpperCase();
-    const at = hits.findIndex(hit => !hit.contractGroup && hit.exchange === exchange() && hit.symbol.toUpperCase() === typed);
+    const at = hits.findIndex((hit) => !hit.contractGroup && hit.exchange === exchange() && hit.symbol.toUpperCase() === typed);
     return at > 0 ? [hits[at]!, ...hits.slice(0, at), ...hits.slice(at + 1)] : hits; // at is a found index
   };
 }
@@ -84,7 +95,12 @@ export function safeSymbolIconUrl(value: string | undefined): string | null {
   if (typeof value !== 'string') return null;
   const candidate = value.trim();
   if (/^https:\/\/[^\s]+$/i.test(candidate)) {
-    try { const url = new URL(candidate); return url.username || url.password ? null : url.href; } catch { return null; }
+    try {
+      const url = new URL(candidate);
+      return url.username || url.password ? null : url.href;
+    } catch {
+      return null;
+    }
   }
   return /^\/(?!\/)[\w./%-]+(?:\?[\w=&.%-]+)?$/.test(candidate) ? candidate : null;
 }
@@ -106,7 +122,11 @@ function mobileHead(ctx: WidgetContext, close: () => void): HTMLElement {
 /** Labels over the inline results, laid out on the rows' own columns. */
 function columnHead(ctx: WidgetContext): HTMLElement {
   const head = h(ctx.document, 'div', 'oac-symbol-picker__columns', { 'aria-hidden': 'true' });
-  const columns = [['symbol', 'schema.ui.symbolColumn', 'Symbol'], ['name', 'schema.ui.descriptionColumn', 'Description'], ['exchange', 'schema.ui.exchangeColumn', 'Exchange']] as const;
+  const columns = [
+    ['symbol', 'schema.ui.symbolColumn', 'Symbol'],
+    ['name', 'schema.ui.descriptionColumn', 'Description'],
+    ['exchange', 'schema.ui.exchangeColumn', 'Exchange'],
+  ] as const;
   for (const [column, key, fallback] of columns) {
     const cell = h(ctx.document, 'span', `oac-symbol-picker__${column}`);
     cell.textContent = widgetText(ctx, key, {}, fallback);
@@ -138,8 +158,18 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   let query = '';
   let searching = false;
 
-  const clearTimer = (): void => { if (timer !== null) { clearTimeout(timer); timer = null; } };
-  const invalidate = (): void => { sequence++; clearTimer(); pending?.abort(); pending = null; };
+  const clearTimer = (): void => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  const invalidate = (): void => {
+    sequence++;
+    clearTimer();
+    pending?.abort();
+    pending = null;
+  };
   const close = (): void => {
     invalidate();
     const closer = closeOverlay;
@@ -158,12 +188,13 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   const ensurePanel = (): void => {
     if (panel !== null) return;
     panel = h(doc, 'div', `oac-symbol-picker ${inline ? 'oac-symbol-picker--inline' : mobile ? 'oac-mobile-results' : 'oac-menu oac-sym__results'}`, {
-      role: mobile ? 'region' : 'listbox', 'aria-label': widgetText(ctx, 'schema.ui.symbolResults', {}, 'Symbols'),
+      role: mobile ? 'region' : 'listbox',
+      'aria-label': widgetText(ctx, 'schema.ui.symbolResults', {}, 'Symbols'),
     });
     // Focus stays in the field, as in any combobox: the top bar puts the
     // chart's symbol back into its field on blur, and a selection is refused
     // once the field no longer holds the text that was searched.
-    panel.addEventListener('mousedown', event => event.preventDefault());
+    panel.addEventListener('mousedown', (event) => event.preventDefault());
     if (mobile) panel.appendChild(mobileHead(ctx, close));
     panel.appendChild(h(doc, 'div', 'oac-symbol-picker__categories'));
     if (inline) panel.appendChild(columnHead(ctx));
@@ -174,15 +205,30 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
     input.setAttribute('aria-controls', list.id);
     input.setAttribute('aria-expanded', 'true');
     const currentPanel = panel;
-    if (inline) { inline.appendChild(panel); closeOverlay = () => currentPanel.remove(); return; }
+    if (inline) {
+      inline.appendChild(panel);
+      closeOverlay = () => currentPanel.remove();
+      return;
+    }
     closeOverlay = ctx.openOverlay(panel, {
-      anchor: input, placement: 'below', initialFocus: null, dismissOnOutside: true,
-      onClose: () => { if (panel === currentPanel) close(); },
+      anchor: input,
+      placement: 'below',
+      initialFocus: null,
+      dismissOnOutside: true,
+      onClose: () => {
+        if (panel === currentPanel) close();
+      },
     });
   };
   const select = (hit: SymbolMatch): void => {
-    if (destroyed || searching || !visible.includes(hit) || input.value.trim() !== query
-      || (options.context === undefined ? undefined : JSON.stringify(options.context())) !== contextAtQuery) return;
+    if (
+      destroyed ||
+      searching ||
+      !visible.includes(hit) ||
+      input.value.trim() !== query ||
+      (options.context === undefined ? undefined : JSON.stringify(options.context())) !== contextAtQuery
+    )
+      return;
     const symbol = hit.symbol.trim();
     if (symbol === '') return;
     // Leave the field while the results still show: a field that commits on
@@ -195,37 +241,65 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
     if (panel === null || list === null) return;
     const categories = panel.querySelector('.oac-symbol-picker__categories') as HTMLElement;
     categories.textContent = '';
-    const classes = Array.from(new Set(hits.map(hit => hit.assetClass?.trim()).filter((value): value is string => Boolean(value))));
+    const classes = Array.from(new Set(hits.map((hit) => hit.assetClass?.trim()).filter((value): value is string => Boolean(value))));
     if (classes.length > 1) {
       for (const value of ['', ...classes]) {
         const button = h(doc, 'button', 'oac-symbol-picker__category', { type: 'button', 'aria-pressed': String(category === value) });
         button.textContent = value || widgetText(ctx, 'schema.ui.allAssets', {}, 'All');
-        button.addEventListener('click', () => { invalidate(); category = value; expanded = null; active = 0; paint(); });
+        button.addEventListener('click', () => {
+          invalidate();
+          category = value;
+          expanded = null;
+          active = 0;
+          paint();
+        });
         categories.appendChild(button);
       }
     }
     list.textContent = '';
-    const filtered = hits.filter(hit => category === '' || hit.assetClass === category);
+    const filtered = hits.filter((hit) => category === '' || hit.assetClass === category);
     const group = expanded?.contractGroup;
-    visible = group === undefined ? filtered.slice() : group.contracts.filter(hit => typeof hit.symbol === 'string');
+    visible = group === undefined ? filtered.slice() : group.contracts.filter((hit) => typeof hit.symbol === 'string');
     if (group !== undefined) {
       const back = h(doc, 'button', 'oac-symbol-picker__back', { type: 'button' });
       back.textContent = widgetText(ctx, 'schema.ui.backToSymbols', {}, 'Back to symbols');
-      back.addEventListener('click', () => { expanded = null; active = 0; paint(); });
+      back.addEventListener('click', () => {
+        expanded = null;
+        active = 0;
+        paint();
+      });
       list.appendChild(back);
-      if (group.label) { const label = h(doc, 'div', 'oac-head'); label.textContent = group.label; list.appendChild(label); }
+      if (group.label) {
+        const label = h(doc, 'div', 'oac-head');
+        label.textContent = group.label;
+        list.appendChild(label);
+      }
     }
     visible.forEach((hit, index) => {
       if (typeof hit.symbol !== 'string') return;
-      const button = h(doc, 'button', `oac-symbol-picker__row oac-menu__row${index === active ? ' is-active' : ''}`, { type: 'button', role: 'option' });
+      const button = h(doc, 'button', `oac-symbol-picker__row oac-menu__row${index === active ? ' is-active' : ''}`, {
+        type: 'button',
+        role: 'option',
+      });
       if (mobile) button.dataset.mobileAction = 'pick-symbol';
       const icon = safeSymbolIconUrl(hit.iconUrl);
-      if (icon !== null) { const image = h(doc, 'img', 'oac-symbol-picker__icon', { src: icon, alt: '' }); button.appendChild(image); }
+      if (icon !== null) {
+        const image = h(doc, 'img', 'oac-symbol-picker__icon', { src: icon, alt: '' });
+        button.appendChild(image);
+      }
       rowText(doc, button, hit, query);
-      if (hit.contractGroup) { const groupHint = h(doc, 'span', 'oac-symbol-picker__group'); groupHint.textContent = widgetText(ctx, 'schema.ui.showContracts', {}, 'Contracts'); button.appendChild(groupHint); }
-      button.addEventListener('click', event => {
+      if (hit.contractGroup) {
+        const groupHint = h(doc, 'span', 'oac-symbol-picker__group');
+        groupHint.textContent = widgetText(ctx, 'schema.ui.showContracts', {}, 'Contracts');
+        button.appendChild(groupHint);
+      }
+      button.addEventListener('click', (event) => {
         event.stopPropagation();
-        if (hit.contractGroup) { expanded = hit; active = 0; paint(); } else select(hit);
+        if (hit.contractGroup) {
+          expanded = hit;
+          active = 0;
+          paint();
+        } else select(hit);
       });
       list?.appendChild(button);
     });
@@ -238,7 +312,10 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   const search = (value: string): void => {
     invalidate();
     query = value.trim();
-    if (query === '' && !inline) { close(); return; }
+    if (query === '' && !inline) {
+      close();
+      return;
+    }
     category = '';
     expanded = null;
     hits = [];
@@ -258,17 +335,36 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
     };
     status('schema.ui.searchingSymbols', 'Searching');
     // Typed text stays committable: a lookup that fails leaves raw entry to the field.
-    const failed = (): void => { if (ticket !== sequence) return; searching = false; status('schema.ui.symbolSearchFailed', 'Search unavailable'); };
+    const failed = (): void => {
+      if (ticket !== sequence) return;
+      searching = false;
+      status('schema.ui.symbolSearchFailed', 'Search unavailable');
+    };
     timer = setTimeout(() => {
       timer = null;
       pending = new AbortController();
       let answer: Promise<readonly SymbolMatch[]>;
-      try { answer = Promise.resolve(options.search(query, { signal: pending.signal })); } catch { failed(); return; }
-      void answer.then(next => {
-        if (destroyed || ticket !== sequence || panel === null || input.value.trim() !== query || (options.context === undefined ? undefined : JSON.stringify(options.context())) !== contextAtQuery) return;
+      try {
+        answer = Promise.resolve(options.search(query, { signal: pending.signal }));
+      } catch {
+        failed();
+        return;
+      }
+      void answer.then((next) => {
+        if (
+          destroyed ||
+          ticket !== sequence ||
+          panel === null ||
+          input.value.trim() !== query ||
+          (options.context === undefined ? undefined : JSON.stringify(options.context())) !== contextAtQuery
+        )
+          return;
         searching = false;
-        hits = next.filter(hit => typeof hit.symbol === 'string' && hit.symbol.trim() !== '');
-        if (hits.length === 0 && !inline) { close(); return; }
+        hits = next.filter((hit) => typeof hit.symbol === 'string' && hit.symbol.trim() !== '');
+        if (hits.length === 0 && !inline) {
+          close();
+          return;
+        }
         active = 0;
         paint();
       }, failed);
@@ -277,9 +373,19 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   const onInput = (): void => search(input.value);
   const onKey = (event: KeyboardEvent): void => {
     if (event.isComposing || event.keyCode === 229) return;
-    if (event.key === 'Escape') { if (panel !== null) { event.preventDefault(); close(); } return; }
-    if (searching || input.value.trim() !== query
-      || (options.context === undefined ? undefined : JSON.stringify(options.context())) !== contextAtQuery) return;
+    if (event.key === 'Escape') {
+      if (panel !== null) {
+        event.preventDefault();
+        close();
+      }
+      return;
+    }
+    if (
+      searching ||
+      input.value.trim() !== query ||
+      (options.context === undefined ? undefined : JSON.stringify(options.context())) !== contextAtQuery
+    )
+      return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (visible.length === 0) return;
       event.preventDefault();
@@ -290,7 +396,11 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
       event.preventDefault();
       event.stopImmediatePropagation();
       const hit = visible[active]!; // checked in the condition above
-      if (hit.contractGroup) { expanded = hit; active = 0; paint(); } else select(hit);
+      if (hit.contractGroup) {
+        expanded = hit;
+        active = 0;
+        paint();
+      } else select(hit);
     }
   };
   const onBlur = (event: FocusEvent): void => {
@@ -306,10 +416,24 @@ export function mountSymbolPicker(ctx: WidgetContext, input: HTMLInputElement, o
   const offSymbol = ctx.bus.on('symbol', close);
   const offInterval = ctx.bus.on('interval', close);
   return {
-    open: (value?: string) => { if (destroyed) return; input.focus(); if (value !== undefined) input.value = value; if (inline || input.value.trim() !== '') search(input.value); },
+    open: (value?: string) => {
+      if (destroyed) return;
+      input.focus();
+      if (value !== undefined) input.value = value;
+      if (inline || input.value.trim() !== '') search(input.value);
+    },
     canCommitRaw: () => !searching && visible.length === 0,
     close,
-    destroy: () => { if (destroyed) return; destroyed = true; close(); offSymbol(); offInterval(); input.removeEventListener('input', onInput); input.removeEventListener('keydown', onKey); input.removeEventListener('blur', onBlur); },
+    destroy: () => {
+      if (destroyed) return;
+      destroyed = true;
+      close();
+      offSymbol();
+      offInterval();
+      input.removeEventListener('input', onInput);
+      input.removeEventListener('keydown', onKey);
+      input.removeEventListener('blur', onBlur);
+    },
   };
 }
 

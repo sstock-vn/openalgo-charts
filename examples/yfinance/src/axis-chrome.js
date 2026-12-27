@@ -1,5 +1,7 @@
 let app;
-export function initAxisChrome(a) { app = a; }
+export function initAxisChrome(a) {
+  app = a;
+}
 
 // ── axis chrome ────────────────────────────────────────────────────────
 // The corner clock and the countdown row inside the last-price tag are
@@ -16,7 +18,7 @@ export function initAxisChrome(a) { app = a; }
 // switch in the settings is used: that choice is the user's, and it stands
 // wherever the page is shown and after a reload.
 const axisChrome = { sessionClock: true, barCountdown: true };
-const CLOCK_KEY = 'oa-charts:corner-clock';   // under the page's storage prefix (persist.js)
+const CLOCK_KEY = 'oa-charts:corner-clock'; // under the page's storage prefix (persist.js)
 let clockChoice;
 export function applyAxisChrome() {
   if (!app.chart || typeof app.chart.setAxisChromeOptions !== 'function') return;
@@ -28,7 +30,11 @@ export function applyAxisChrome() {
 export function followBottombar() {
   if (clockChoice === undefined) {
     let saved = null;
-    try { saved = localStorage.getItem(CLOCK_KEY); } catch (_) { /* private mode: no earlier choice */ }
+    try {
+      saved = localStorage.getItem(CLOCK_KEY);
+    } catch (_) {
+      /* private mode: no earlier choice */
+    }
     clockChoice = saved === 'true' ? true : saved === 'false' ? false : null;
   }
   if (!app.bottombar || !app.chart || typeof app.chart.setAxisChromeOptions !== 'function') return;
@@ -48,7 +54,9 @@ export function syncAxisChromeFromChart() {
     try {
       if (clockChoice === null) localStorage.removeItem(CLOCK_KEY);
       else localStorage.setItem(CLOCK_KEY, String(clockChoice));
-    } catch (_) { /* private mode: the choice lasts the visit */ }
+    } catch (_) {
+      /* private mode: the choice lasts the visit */
+    }
   }
   Object.assign(axisChrome, now);
 }
@@ -70,8 +78,13 @@ export function syncStatusLineFromChart() {
 // `setTradingSettings` takes patch names (`longColor`), so carrying the
 // choice across a rebuild means translating between the two.
 const TRADE_PATCH_KEY = {
-  long: 'longColor', short: 'shortColor', order: 'orderColor',
-  tp: 'tpColor', sl: 'slColor', buy: 'buyColor', sell: 'sellColor',
+  long: 'longColor',
+  short: 'shortColor',
+  order: 'orderColor',
+  tp: 'tpColor',
+  sl: 'slColor',
+  buy: 'buyColor',
+  sell: 'sellColor',
 };
 const tradeChoice = {};
 export function applyTradeChoice() {

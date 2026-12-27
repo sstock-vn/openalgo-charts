@@ -19,7 +19,15 @@ describe('V2-H1: trade adapter matches OpenAlgo order contract', () => {
   it('place sends the mandatory product + strategy fields', async () => {
     const { calls, feed } = captureFeed();
     await feed.place({ symbol: 'SBIN', exchange: 'NSE', side: 'BUY', type: 'LIMIT', qty: 10, price: 16, product: 'CNC', mode: 'live' });
-    expect(calls[0].body).toMatchObject({ strategy: 'openalgo-charts', symbol: 'SBIN', action: 'BUY', exchange: 'NSE', pricetype: 'LIMIT', product: 'CNC', quantity: 10 });
+    expect(calls[0].body).toMatchObject({
+      strategy: 'openalgo-charts',
+      symbol: 'SBIN',
+      action: 'BUY',
+      exchange: 'NSE',
+      pricetype: 'LIMIT',
+      product: 'CNC',
+      quantity: 10,
+    });
   });
 
   it('place defaults product to MIS when unspecified', async () => {
@@ -34,7 +42,17 @@ describe('V2-H1: trade adapter matches OpenAlgo order contract', () => {
     await feed.modify('OA1', { price: 16.5 });
     const m = calls[1].body;
     expect(calls[1].url).toBe('http://x/api/v1/modifyorder');
-    expect(m).toMatchObject({ orderid: 'OA1', strategy: 'openalgo-charts', symbol: 'SBIN', action: 'BUY', exchange: 'NSE', pricetype: 'LIMIT', product: 'CNC', quantity: 10, price: 16.5 });
+    expect(m).toMatchObject({
+      orderid: 'OA1',
+      strategy: 'openalgo-charts',
+      symbol: 'SBIN',
+      action: 'BUY',
+      exchange: 'NSE',
+      pricetype: 'LIMIT',
+      product: 'CNC',
+      quantity: 10,
+      price: 16.5,
+    });
   });
 
   it('modify of an unknown order throws (no silent partial payload)', async () => {
@@ -43,7 +61,16 @@ describe('V2-H1: trade adapter matches OpenAlgo order contract', () => {
   });
 
   it('coerces string quantities/prices from the books', () => {
-    const o = mapOrder({ orderid: 'X', symbol: 'SBIN', action: 'SELL', pricetype: 'SL', quantity: '5', price: 99, trigger_price: '98.5', order_status: 'open' });
+    const o = mapOrder({
+      orderid: 'X',
+      symbol: 'SBIN',
+      action: 'SELL',
+      pricetype: 'SL',
+      quantity: '5',
+      price: 99,
+      trigger_price: '98.5',
+      order_status: 'open',
+    });
     expect(o.qty).toBe(5);
     expect(o.triggerPrice).toBe(98.5);
     const p = mapPosition({ symbol: 'YESBANK', quantity: '-104', average_price: '17.2' });
@@ -71,8 +98,12 @@ describe('V2-H2: WS schema + pre-auth gating', () => {
     const sent: string[] = [];
     let sock!: SocketLike;
     const feed = new OpenAlgoWsFeed({
-      url: 'ws://x', apiKey: 'k',
-      socketFactory: () => { sock = { send: (d) => sent.push(d), close: () => {}, onopen: null, onclose: null, onmessage: null, readyState: 0 }; return sock; },
+      url: 'ws://x',
+      apiKey: 'k',
+      socketFactory: () => {
+        sock = { send: (d) => sent.push(d), close: () => {}, onopen: null, onclose: null, onmessage: null, readyState: 0 };
+        return sock;
+      },
     });
     feed.connect();
     feed.subscribe('LTP', 'SBIN', 'NSE'); // before open: recorded, not sent
@@ -107,7 +138,10 @@ describe('V2-M3: destroy detaches primitives', () => {
     let detached = 0;
     const line = new PriceLine({ price: 100, color: '#fff', lineWidth: 1, dashed: false, id: 'x' });
     const origDetached = line.detached.bind(line);
-    line.detached = () => { detached++; origDetached(); };
+    line.detached = () => {
+      detached++;
+      origDetached();
+    };
     pane.addPrimitive(line, { requestUpdate: () => {} });
     pane.destroy();
     expect(detached).toBe(1);

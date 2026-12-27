@@ -9,8 +9,7 @@ describe('RSI (Wilder)', () => {
   it('matches the canonical Wilder/StockCharts worked example', () => {
     // The textbook 14-period RSI example; first RSI value ≈ 70.53.
     const closes = [
-      44.3389, 44.0902, 44.1497, 43.6124, 44.3278, 44.8264, 45.0955, 45.4245,
-      45.8433, 46.0826, 45.8931, 46.0328, 45.6140, 46.2820, 46.2820,
+      44.3389, 44.0902, 44.1497, 43.6124, 44.3278, 44.8264, 45.0955, 45.4245, 45.8433, 46.0826, 45.8931, 46.0328, 45.614, 46.282, 46.282,
     ];
     const r = rsi(closes, 14);
     expect(r[14]).toBeCloseTo(70.53, 0); // within 0.5
@@ -102,9 +101,9 @@ describe('sma recovers from a warmup gap', () => {
     // any indicator chained onto one with a warmup produced nothing at all.
     const values = [NaN, NaN, 1, 2, 3, 4, 5, 6];
     const out = sma(values, 3);
-    expect(Number.isNaN(out[3])).toBe(true);   // window still holds a NaN
-    expect(out[4]).toBeCloseTo(2, 9);          // 1+2+3: recovered
-    expect(out[7]).toBeCloseTo(5, 9);          // 4+5+6
+    expect(Number.isNaN(out[3])).toBe(true); // window still holds a NaN
+    expect(out[4]).toBeCloseTo(2, 9); // 1+2+3: recovered
+    expect(out[7]).toBeCloseTo(5, 9); // 4+5+6
   });
 
   it('reports NaN only while the gap is inside the window', () => {
@@ -112,6 +111,6 @@ describe('sma recovers from a warmup gap', () => {
     expect(out[1]).toBeCloseTo(1.5, 9);
     expect(Number.isNaN(out[2])).toBe(true);
     expect(Number.isNaN(out[3])).toBe(true);
-    expect(out[4]).toBeCloseTo(4.5, 9);        // the gap has left the window
+    expect(out[4]).toBeCloseTo(4.5, 9); // the gap has left the window
   });
 });

@@ -60,8 +60,8 @@ interface Prepared {
 }
 
 function prepare(snapshot: RequestedBarsSnapshot, expression: RequestedExpression): Prepared {
-  if (!record(snapshot) || !Array.isArray(snapshot.bars) || !Array.isArray(snapshot.availableAt)
-    || !Array.isArray(snapshot.confirmed)) invalid('snapshot must contain bars, availableAt and confirmed arrays');
+  if (!record(snapshot) || !Array.isArray(snapshot.bars) || !Array.isArray(snapshot.availableAt) || !Array.isArray(snapshot.confirmed))
+    invalid('snapshot must contain bars, availableAt and confirmed arrays');
   const n = snapshot.bars.length;
   if (snapshot.availableAt.length !== n || snapshot.confirmed.length !== n) invalid('snapshot arrays must have equal lengths');
   if (typeof expression !== 'function') invalid('expression must be a function');
@@ -73,9 +73,12 @@ function prepare(snapshot: RequestedBarsSnapshot, expression: RequestedExpressio
   for (let i = 0; i < n; i++) {
     const bar = snapshot.bars[i];
     if (!record(bar) || !Number.isFinite(bar.time) || bar.time <= previous) invalid('bar times must be finite and strictly increasing');
-    if (['open', 'high', 'low', 'close'].some(key => typeof bar[key] !== 'number')
-      || (bar.volume !== undefined && typeof bar.volume !== 'number')
-      || (bar.oi !== undefined && typeof bar.oi !== 'number')) invalid('bar readings must be numbers');
+    if (
+      ['open', 'high', 'low', 'close'].some((key) => typeof bar[key] !== 'number') ||
+      (bar.volume !== undefined && typeof bar.volume !== 'number') ||
+      (bar.oi !== undefined && typeof bar.oi !== 'number')
+    )
+      invalid('bar readings must be numbers');
     const at = snapshot.availableAt[i];
     if (at !== null && (!Number.isFinite(at) || at < bar.time)) invalid('availability must be null or finite and at or after bar opening');
     if (typeof snapshot.confirmed[i] !== 'boolean') invalid('confirmation must be boolean');
@@ -123,7 +126,9 @@ function prepare(snapshot: RequestedBarsSnapshot, expression: RequestedExpressio
  * columns), plus expression cost. No transport, aggregation or clock inference.
  */
 export function alignRequestedExpression(
-  targetTimes: readonly number[], snapshot: RequestedBarsSnapshot, expression: RequestedExpression,
+  targetTimes: readonly number[],
+  snapshot: RequestedBarsSnapshot,
+  expression: RequestedExpression,
   options: RequestedAlignmentOptions = {},
 ): IndicatorValues {
   if (!Array.isArray(targetTimes)) invalid('target times must be an array');
@@ -164,21 +169,28 @@ export function alignRequestedExpression(
  * Runtime is O(n * columns + windows * columns), plus expression cost.
  */
 export function requestedIntrabars(
-  targetWindows: readonly RequestedTimeWindow[], snapshot: RequestedBarsSnapshot, expression: RequestedExpression,
+  targetWindows: readonly RequestedTimeWindow[],
+  snapshot: RequestedBarsSnapshot,
+  expression: RequestedExpression,
   options: RequestedIntrabarOptions = {},
 ): RequestedIntrabarValues {
   if (!Array.isArray(targetWindows)) invalid('target windows must be an array');
   let previousEnd = -Infinity;
   for (const window of targetWindows) {
-    if (!record(window) || !Number.isFinite(window.start) || !Number.isFinite(window.end)
-      || window.start >= window.end || window.start < previousEnd) invalid('windows must be finite, ordered and nonoverlapping with start < end');
+    if (!record(window) || !Number.isFinite(window.start) || !Number.isFinite(window.end) || window.start >= window.end || window.start < previousEnd)
+      invalid('windows must be finite, ordered and nonoverlapping with start < end');
     previousEnd = window.end;
   }
   if (!record(options) || (options.asOf !== undefined && !Number.isFinite(options.asOf))) invalid('asOf must be finite');
   const { bars, eligibleAt, values } = prepare(snapshot, expression);
   const keys = Object.keys(values);
   const out: RequestedIntrabarValues = { times: targetWindows.map(() => []), values: {} };
-  for (const key of keys) column(out.values, key, targetWindows.map(() => []));
+  for (const key of keys)
+    column(
+      out.values,
+      key,
+      targetWindows.map(() => []),
+    );
   // `out` holds one list per window in every column; `row` reads as `Prepared` says.
   let row = 0;
   for (let i = 0; i < targetWindows.length; i++) {

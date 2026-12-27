@@ -8,8 +8,14 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  Chart, generateBars, registerIndicator,
-  type Bar, type IndicatorAlertFrequency, type IndicatorAlertPayload, type IndicatorBarSource, type SeriesApi,
+  Chart,
+  generateBars,
+  registerIndicator,
+  type Bar,
+  type IndicatorAlertFrequency,
+  type IndicatorAlertPayload,
+  type IndicatorBarSource,
+  type SeriesApi,
 } from '../src/index';
 import { registerTransformChartTypes, runTransform, RenkoTransform } from '../src/transform/index';
 import { fakeDocument } from './helpers/fake-dom';
@@ -19,7 +25,7 @@ registerTransformChartTypes();
 const BOX = 0.5;
 const charts: Chart[] = [];
 let sequence = 0;
-afterEach(() => charts.splice(0).forEach(chart => chart.destroy()));
+afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 
 /** Five hours of one-minute bars from a seeded random walk. */
 const history = (): Bar[] => generateBars(1_700_000_040, 300, 60);
@@ -35,11 +41,16 @@ const last = (bars: readonly Bar[]): Bar => bars[bars.length - 1]!;
 function crossStudy(levels: readonly number[], frequency?: IndicatorAlertFrequency): string {
   const id = `element-step-${sequence++}`;
   registerIndicator({
-    id, name: 'Element cross', placement: 'onchart', inputs: [],
+    id,
+    name: 'Element cross',
+    placement: 'onchart',
+    inputs: [],
     plots: [{ key: 'close', type: 'line', title: 'Close' }],
-    calc: bars => ({ close: bars.map(bar => bar.close) }),
+    calc: (bars) => ({ close: bars.map((bar) => bar.close) }),
     alerts: levels.map((level, k) => ({
-      id: `above-${k}`, title: `Crossed ${level}`, ...(frequency === undefined ? {} : { frequency }),
+      id: `above-${k}`,
+      title: `Crossed ${level}`,
+      ...(frequency === undefined ? {} : { frequency }),
       when: ({ bars, index }) => index > 0 && bars[index - 1]!.close < level && bars[index]!.close >= level,
       message: ({ bars, values, index }) => `${values.close![index]} at ${index + 1} of ${bars.length}`,
     })),
@@ -55,8 +66,12 @@ function mount(options: { transform?: boolean; now?: number } = {}) {
   const document = fakeDocument();
   const clock = { now: options.now ?? 2_000_000_000 };
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1, shortcuts: false, timezone: 'Etc/UTC',
-    axisChrome: { clock: () => clock.now }, raf: { schedule: () => 1, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timezone: 'Etc/UTC',
+    axisChrome: { clock: () => clock.now },
+    raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -65,7 +80,7 @@ function mount(options: { transform?: boolean; now?: number } = {}) {
     ? chart.addSeries('candlestick', { transform: { type: 'renko', options: { boxSize: BOX } } })
     : chart.addSeries('candlestick');
   const events: IndicatorAlertPayload[] = [];
-  chart.on('indicator:alert', payload => events.push(payload as IndicatorAlertPayload));
+  chart.on('indicator:alert', (payload) => events.push(payload as IndicatorAlertPayload));
   return { chart, series, events, clock };
 }
 
@@ -85,10 +100,11 @@ const levelsAbove = (bars: readonly Bar[]): number[] => {
   return [edge + BOX / 2, edge + 1.5 * BOX];
 };
 
-const summary = (events: readonly IndicatorAlertPayload[]) => events.map(e => ({ alertId: e.alertId, time: e.time, index: e.index, message: e.message }));
+const summary = (events: readonly IndicatorAlertPayload[]) =>
+  events.map((e) => ({ alertId: e.alertId, time: e.time, index: e.index, message: e.message }));
 
 describe('alerts on a pass that appends several elements', () => {
-  it.each(['chart', 'underlying'] as IndicatorBarSource[])('judges each brick one source bar completes, on %s bars', barSource => {
+  it.each(['chart', 'underlying'] as IndicatorBarSource[])('judges each brick one source bar completes, on %s bars', (barSource) => {
     const bars = history();
     const h = mount({ transform: true });
     h.series.setData(bars);
@@ -104,14 +120,13 @@ describe('alerts on a pass that appends several elements', () => {
     // On the chart's bars each brick is a bar of the study, judged in turn, and
     // the value is the brick's close. On the underlying bars both bricks read
     // the source bar that completed them, which is judged once, at the first.
-    const value = (i: number): number => barSource === 'chart' ? bricks[i]!.close : next.close;
+    const value = (i: number): number => (barSource === 'chart' ? bricks[i]!.close : next.close);
     const n = bricks.length;
     expect(summary(h.events)).toEqual([
       { alertId: 'above-0', time: bricks[n - 2]!.time, index: n - 2, message: `${value(n - 2)} at ${n - 1} of ${n - 1}` },
-      ...barSource === 'chart'
-        ? [{ alertId: 'above-1', time: bricks[n - 1]!.time, index: n - 1, message: `${value(n - 1)} at ${n} of ${n}` }] : [],
+      ...(barSource === 'chart' ? [{ alertId: 'above-1', time: bricks[n - 1]!.time, index: n - 1, message: `${value(n - 1)} at ${n} of ${n}` }] : []),
     ]);
-    expect(h.events.every(e => e.indicatorId === study.indicatorId && e.instanceId === study.id)).toBe(true);
+    expect(h.events.every((e) => e.indicatorId === study.indicatorId && e.instanceId === study.id)).toBe(true);
 
     // The forming bar ticks on without completing another brick: nothing new to judge.
     const judged = h.events.length;
@@ -140,7 +155,7 @@ describe('alerts on a pass that appends several elements', () => {
     ]);
   });
 
-  it.each(['everyUpdate', 'oncePerBar', 'once'] as IndicatorAlertFrequency[])('judges each new brick for a %s alert', frequency => {
+  it.each(['everyUpdate', 'oncePerBar', 'once'] as IndicatorAlertFrequency[])('judges each new brick for a %s alert', (frequency) => {
     const bars = history();
     const h = mount({ transform: true });
     h.series.setData(bars);
@@ -148,7 +163,8 @@ describe('alerts on a pass that appends several elements', () => {
     const next = twoBrickBar(bars);
     h.series.update(next);
     study.values();
-    const bricks = h.chart.primaryBars(), n = bricks.length;
+    const bricks = h.chart.primaryBars(),
+      n = bricks.length;
     expect(summary(h.events)).toEqual([
       { alertId: 'above-0', time: bricks[n - 2]!.time, index: n - 2, message: `${bricks[n - 2]!.close} at ${n - 1} of ${n - 1}` },
       { alertId: 'above-1', time: bricks[n - 1]!.time, index: n - 1, message: `${bricks[n - 1]!.close} at ${n} of ${n}` },
@@ -164,7 +180,8 @@ describe('alerts on a pass that appends several elements', () => {
     const study = h.chart.addIndicator(crossStudy(levelsAbove(bars), 'onBarClose'));
     h.series.update(next);
     study.values();
-    const bricks = h.chart.primaryBars(), n = bricks.length;
+    const bricks = h.chart.primaryBars(),
+      n = bricks.length;
     expect(summary(h.events)).toEqual([
       { alertId: 'above-0', time: bricks[n - 2]!.time, index: n - 2, message: `${bricks[n - 2]!.close} at ${n - 1} of ${n - 1}` },
     ]);
@@ -196,7 +213,7 @@ describe('alerts on a pass that appends several elements', () => {
     const h = mount();
     h.series.setData(shown);
     const study = h.chart.addIndicator(crossStudy(levelsAbove(bars)));
-    const edited = all.map((bar, i) => i === 3 ? { ...bar, close: bar.close + BOX, high: bar.high + BOX } : bar);
+    const edited = all.map((bar, i) => (i === 3 ? { ...bar, close: bar.close + BOX, high: bar.high + BOX } : bar));
     h.series.setData(edited);
     study.values();
     expect(h.events).toEqual([]);

@@ -66,7 +66,11 @@ export function dragDialog(root: HTMLElement, dialog: HTMLElement): void {
     // Capture keeps the drag alive when the pointer outruns the bar. A
     // scripted press has no live pointer to capture, and still moves the
     // dialog while it stays over the bar.
-    try { head.setPointerCapture(down.pointerId); } catch { /* no live pointer */ }
+    try {
+      head.setPointerCapture(down.pointerId);
+    } catch {
+      /* no live pointer */
+    }
     head.addEventListener('pointermove', move);
     head.addEventListener('pointerup', end);
     head.addEventListener('pointercancel', end);

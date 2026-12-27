@@ -8,7 +8,7 @@ import { createChart } from '/dist/openalgo-charts.mjs';
 import { fakeDocument } from '../../../tests/helpers/fake-dom';
 import { installDom } from './fake-dom.js';
 
-vi.mock('../src/persist.js', async importOriginal => ({ ...await importOriginal(), autosave: vi.fn() }));
+vi.mock('../src/persist.js', async (importOriginal) => ({ ...(await importOriginal()), autosave: vi.fn() }));
 import { initToolbar } from '../src/toolbar.js';
 import { chartTypeSeries } from '../src/transforms.js';
 import { OVERLAY_CLOSE } from '../src/ui.js';
@@ -20,12 +20,24 @@ const bars = Array.from({ length: 80 }, (_, i) => {
 });
 
 let dom, app, chart, changeType;
-const field = id => dom.document.getElementById(id);
-const presets = () => field('box-body').querySelectorAll('button').filter(b => b.classList.contains('box-preset'));
-const radios = () => field('box-body').querySelectorAll('input').filter(input => input.type === 'radio');
+const field = (id) => dom.document.getElementById(id);
+const presets = () =>
+  field('box-body')
+    .querySelectorAll('button')
+    .filter((b) => b.classList.contains('box-preset'));
+const radios = () =>
+  field('box-body')
+    .querySelectorAll('input')
+    .filter((input) => input.type === 'radio');
 const swatches = () => field('box-body').querySelectorAll('[data-key]');
-const choose = (select, value) => { select.value = value; select.fire('change'); };
-const typed = (input, value) => { input.value = String(value); input.fire('input'); };
+const choose = (select, value) => {
+  select.value = value;
+  select.fire('change');
+};
+const typed = (input, value) => {
+  input.value = String(value);
+  input.fire('input');
+};
 /** The type and options the dialog last asked the toolbar to rebuild with. */
 const asked = () => changeType.mock.calls.at(-1);
 
@@ -33,8 +45,17 @@ const asked = () => changeType.mock.calls.at(-1);
 function show(chartType, transforms = {}) {
   chart?.destroy();
   chart = createChart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(900, 600);
   const { type, transform } = chartTypeSeries(chartType, transforms);
@@ -49,12 +70,18 @@ const target = () => ({ pane: 1, chart: app.chart, request: app.req, current: ()
 beforeEach(() => {
   dom = installDom();
   const node = (tag, id, parent = dom.document.body) => {
-    const element = dom.document.createElement(tag); element.id = id; parent.appendChild(element); return element;
+    const element = dom.document.createElement(tag);
+    element.id = id;
+    parent.appendChild(element);
+    return element;
   };
   node('div', 'status');
   node('select', 'ctype');
-  const modal = node('div', 'boxmodal'); modal.hidden = true;
-  node('span', 'box-title', modal); node('div', 'box-body', modal); node('p', 'box-error', modal);
+  const modal = node('div', 'boxmodal');
+  modal.hidden = true;
+  node('span', 'box-title', modal);
+  node('div', 'box-body', modal);
+  node('p', 'box-error', modal);
   for (const id of ['box-x', 'box-cancel', 'box-ok']) node('button', id, modal);
   app = { req: { symbol: 'AAPL', interval: '1d', period: '1y' }, transforms: {} };
   initToolbar(app);
@@ -62,7 +89,11 @@ beforeEach(() => {
   app.changeType = changeType = vi.fn();
   initBoxSettings(app);
 });
-afterEach(() => { closeBoxSettings(); chart?.destroy(); chart = null; });
+afterEach(() => {
+  closeBoxSettings();
+  chart?.destroy();
+  chart = null;
+});
 
 describe('opening the box settings', () => {
   it('opens only while point and figure or Renko is the type drawn', () => {
@@ -96,8 +127,11 @@ describe('opening the box settings', () => {
     expect(field('box-size').value).toBe('2');
     expect(field('box-reversal').value).toBe('4');
     expect(field('box-hint').textContent).toBe('Multiple of the 20-bar ATR.');
-    expect(radios().map(radio => [radio.value, radio.checked])).toEqual([['close', true], ['hl', false]]);
-    expect(swatches().map(swatch => swatch._colorPicker.read())).toEqual(['#112233', '#445566']);
+    expect(radios().map((radio) => [radio.value, radio.checked])).toEqual([
+      ['close', true],
+      ['hl', false],
+    ]);
+    expect(swatches().map((swatch) => swatch._colorPicker.read())).toEqual(['#112233', '#445566']);
     // Nothing touched: OK has nothing to rebuild.
     applyBoxSettings();
     expect(changeType).not.toHaveBeenCalled();
@@ -108,14 +142,14 @@ describe('opening the box settings', () => {
     show('t:point-figure');
     openBoxSettings(target());
     expect([field('box-method').value, field('box-size').value, field('box-reversal').value]).toEqual(['atr', '1', '3']);
-    expect(radios().find(radio => radio.checked).value).toBe('hl');
-    expect(swatches().map(swatch => swatch._colorPicker.read())).toEqual(['#26a69a', '#ef5350']);
+    expect(radios().find((radio) => radio.checked).value).toBe('hl');
+    expect(swatches().map((swatch) => swatch._colorPicker.read())).toEqual(['#26a69a', '#ef5350']);
     show('t:renko');
     openBoxSettings(target());
     expect([field('box-method').value, field('box-size').value]).toEqual(['fixed', '0']);
     expect(field('box-reversal')).toBeNull();
-    expect(radios().find(radio => radio.checked).value).toBe('close');
-    expect(swatches().map(swatch => swatch._colorPicker.read())).toEqual([chart.theme().upColor, chart.theme().downColor]);
+    expect(radios().find((radio) => radio.checked).value).toBe('close');
+    expect(swatches().map((swatch) => swatch._colorPicker.read())).toEqual([chart.theme().upColor, chart.theme().downColor]);
   });
 });
 
@@ -123,22 +157,24 @@ describe('what the controls write', () => {
   it('offers each transform its own percent presets, and a preset is the Percent method at that value', () => {
     show('t:point-figure');
     openBoxSettings(target());
-    expect(presets().map(b => b.textContent)).toEqual(['0.05%', '0.10%', '0.15%', '0.25%', '0.50%', '1%', '2%', '3%']);
+    expect(presets().map((b) => b.textContent)).toEqual(['0.05%', '0.10%', '0.15%', '0.25%', '0.50%', '1%', '2%', '3%']);
     presets()[3].click();
     expect([field('box-method').value, field('box-size').value]).toEqual(['percent', '0.25']);
-    expect(presets().map(b => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true', 'false', 'false', 'false', 'false']);
+    expect(presets().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true', 'false', 'false', 'false', 'false']);
     // A size typed to another value is no longer the preset.
     typed(field('box-size'), 0.3);
-    expect(presets().some(b => b.classList.contains('is-on'))).toBe(false);
+    expect(presets().some((b) => b.classList.contains('is-on'))).toBe(false);
     typed(field('box-size'), 0.25);
     applyBoxSettings();
-    expect(asked()[1]).toEqual({ chartType: 't:point-figure',
-      transforms: { 'point-figure': { mode: 'percent', percent: 0.25, reversal: 3, method: 'hl' } } });
+    expect(asked()[1]).toEqual({
+      chartType: 't:point-figure',
+      transforms: { 'point-figure': { mode: 'percent', percent: 0.25, reversal: 3, method: 'hl' } },
+    });
     expect(asked()[2]).toEqual({ label: 'Point and figure settings' });
 
     show('t:renko');
     openBoxSettings(target());
-    expect(presets().map(b => b.textContent)).toEqual(['0.05%', '0.10%', '0.25%', '0.50%', '1%', '2%', '3%', '5%']);
+    expect(presets().map((b) => b.textContent)).toEqual(['0.05%', '0.10%', '0.25%', '0.50%', '1%', '2%', '3%', '5%']);
     presets()[7].click();
     applyBoxSettings();
     expect(asked()[1].transforms).toEqual({ renko: { mode: 'percent', percent: 5, method: 'close' } });
@@ -152,8 +188,10 @@ describe('what the controls write', () => {
     ['atrPercent', 60, { mode: 'atrPercent', percent: 60, atrPeriod: 14 }],
   ])('writes the %s method with size %s as the options the engine reads', (mode, size, options) => {
     // Renko starts from a saved percent brick, so a fixed brick from history is a change there too.
-    for (const [type, kind, rest, saved] of [['t:point-figure', 'point-figure', { reversal: 3, method: 'hl' }, {}],
-      ['t:renko', 'renko', { method: 'close' }, { renko: { mode: 'percent', percent: 1, method: 'close' } }]]) {
+    for (const [type, kind, rest, saved] of [
+      ['t:point-figure', 'point-figure', { reversal: 3, method: 'hl' }, {}],
+      ['t:renko', 'renko', { method: 'close' }, { renko: { mode: 'percent', percent: 1, method: 'close' } }],
+    ]) {
       show(type, saved);
       openBoxSettings(target());
       choose(field('box-method'), mode);
@@ -183,17 +221,20 @@ describe('what the controls write', () => {
   it('writes the reversal and the prices the columns are built from', () => {
     show('t:point-figure');
     openBoxSettings(target());
-    expect([...field('box-reversal').children].map(o => o.textContent)).toEqual(['1 box', ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `${n} boxes`)]);
+    expect([...field('box-reversal').children].map((o) => o.textContent)).toEqual([
+      '1 box',
+      ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `${n} boxes`),
+    ]);
     field('box-reversal').value = '5';
-    radios().find(radio => radio.value === 'close').checked = true;
-    radios().find(radio => radio.value === 'hl').checked = false;
+    radios().find((radio) => radio.value === 'close').checked = true;
+    radios().find((radio) => radio.value === 'hl').checked = false;
     applyBoxSettings();
     expect(asked()[1].transforms['point-figure']).toEqual({ mode: 'atr', atrMultiplier: 1, atrPeriod: 14, reversal: 5, method: 'close' });
 
     show('t:renko');
     openBoxSettings(target());
-    radios().find(radio => radio.value === 'close').checked = false;
-    radios().find(radio => radio.value === 'hl').checked = true;
+    radios().find((radio) => radio.value === 'close').checked = false;
+    radios().find((radio) => radio.value === 'hl').checked = true;
     applyBoxSettings();
     expect(asked()[1].transforms.renko).toEqual({ mode: 'fixed', boxSize: 0, method: 'hl' });
   });
@@ -204,7 +245,10 @@ describe('what the controls write', () => {
     openBoxSettings(target());
     typed(field('box-size'), 3);
     applyBoxSettings();
-    expect(asked()[1].transforms).toEqual({ renko: { ...renko, atrMultiplier: 3 }, 'point-figure': { mode: 'fixed', boxSize: 3, reversal: 2, method: 'hl' } });
+    expect(asked()[1].transforms).toEqual({
+      renko: { ...renko, atrMultiplier: 3 },
+      'point-figure': { mode: 'fixed', boxSize: 3, reversal: 2, method: 'hl' },
+    });
   });
 
   it('recolours in place when only the colours change: one step, no rebuild', () => {
@@ -231,15 +275,18 @@ describe('what the controls write', () => {
     swatches()[1]._colorPicker.write('#ab47bc');
     presets()[0].click();
     applyBoxSettings();
-    expect(asked()[2]).toEqual({ label: 'Point and figure settings',
-      fromColors: { upColor: '#26a69a', downColor: '#ef5350' }, colors: { upColor: '#26a69a', downColor: '#ab47bc' } });
+    expect(asked()[2]).toEqual({
+      label: 'Point and figure settings',
+      fromColors: { upColor: '#26a69a', downColor: '#ef5350' },
+      colors: { upColor: '#26a69a', downColor: '#ab47bc' },
+    });
     // The rebuild applies them; the dialog leaves the chart it is about to replace alone.
     expect(chart.primarySeriesInfo().style.downColor).toBeUndefined();
   });
 });
 
 describe('leaving without applying', () => {
-  it.each(['box-cancel', 'box-x', 'boxmodal'])('writes nothing when closed by %s', id => {
+  it.each(['box-cancel', 'box-x', 'boxmodal'])('writes nothing when closed by %s', (id) => {
     show('t:point-figure');
     openBoxSettings(target());
     presets()[5].click();
@@ -256,8 +303,12 @@ describe('leaving without applying', () => {
   it('keeps a size it cannot use open with the reason, and applies nothing', () => {
     show('t:renko');
     openBoxSettings(target());
-    for (const [mode, size, error] of [['percent', 0, 'Enter a size above 0'], ['atr', 0, 'Enter a size above 0'],
-      ['fixed', -1, 'Enter a size of 0 or more'], ['fixed', '', 'Enter a size of 0 or more']]) {
+    for (const [mode, size, error] of [
+      ['percent', 0, 'Enter a size above 0'],
+      ['atr', 0, 'Enter a size above 0'],
+      ['fixed', -1, 'Enter a size of 0 or more'],
+      ['fixed', '', 'Enter a size of 0 or more'],
+    ]) {
       choose(field('box-method'), mode);
       typed(field('box-size'), size);
       expect(applyBoxSettings()).toBe(false);

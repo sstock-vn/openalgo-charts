@@ -63,19 +63,28 @@ afterEach(() => {
   for (const chart of charts.splice(0)) chart.destroy();
 });
 
-const bars = (n: number, from = 0): Bar[] => Array.from({ length: n }, (_, k) => {
-  const i = k + from;
-  const c = 100 + Math.sin(i / 4) * 5 + i * 0.05;
-  return { time: 1700000000 + i * 60, open: c - 0.5, high: c + 1, low: c - 1, close: c, volume: 10 + i };
-});
+const bars = (n: number, from = 0): Bar[] =>
+  Array.from({ length: n }, (_, k) => {
+    const i = k + from;
+    const c = 100 + Math.sin(i / 4) * 5 + i * 0.05;
+    return { time: 1700000000 + i * 60, open: c - 0.5, high: c + 1, low: c - 1, close: c, volume: 10 + i };
+  });
 
 /** A measured chart; `movable` false leaves `movablePrimaryPane` out, the default a host gets. */
 function makeChart(options: Partial<ChartOptions> = {}, movable = true): { chart: Chart; el: FakeElement } {
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...(movable ? { movablePrimaryPane: true } : {}),
     ...options,
   });
@@ -103,16 +112,21 @@ function reordered(options: Partial<ChartOptions> = {}) {
 }
 
 /** Pane heights as the DOM boxes carry them, which is what hit testing reads. */
-const heights = (chart: Chart): number[] =>
-  chart.panes().map((pane) => parseFloat(pane.element.style.flex.split(' ')[2]));
+const heights = (chart: Chart): number[] => chart.panes().map((pane) => parseFloat(pane.element.style.flex.split(' ')[2]));
 const tops = (chart: Chart): number[] => {
   let top = 0;
-  return heights(chart).map((h) => { const t = top; top += h; return t; });
+  return heights(chart).map((h) => {
+    const t = top;
+    top += h;
+    return t;
+  });
 };
 const holds = (chart: Chart, index: number, type: abstract new (...args: never[]) => unknown): boolean =>
-  chart.panes()[index].primitives().some((primitive) => primitive instanceof type);
-const firstValues = (values: Record<string, readonly (number | null)[] | undefined>): readonly (number | null)[] =>
-  Object.values(values)[0] ?? [];
+  chart
+    .panes()
+    [index].primitives()
+    .some((primitive) => primitive instanceof type);
+const firstValues = (values: Record<string, readonly (number | null)[] | undefined>): readonly (number | null)[] => Object.values(values)[0] ?? [];
 const tap = (el: FakeElement, x: number, y: number): void => {
   el.dispatch('pointerdown', pointer('down', x, y));
   el.dispatch('pointerup', pointer('up', x, y));
@@ -121,7 +135,10 @@ const tap = (el: FakeElement, x: number, y: number): void => {
 let sequence = 0;
 function study(patch: Partial<IndicatorDescriptor>): IndicatorDescriptor {
   const descriptor: IndicatorDescriptor = {
-    id: `primary-pane-${sequence++}`, name: 'Primary pane probe', placement: 'pane', inputs: [],
+    id: `primary-pane-${sequence++}`,
+    name: 'Primary pane probe',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'value', title: 'Value', type: 'line' }],
     calc: (data) => ({ value: data.map((bar) => bar.close) }),
     ...patch,
@@ -159,7 +176,10 @@ describe('moving the primary pane', () => {
     expect(chart.setPrimaryPaneIndex(2)).toBe(true);
     // Every step is an ordinary adjacent move, so anything that follows panes by
     // `paneMoved` (drawings, alerts, a host's own bookkeeping) follows this too.
-    expect(moves).toEqual([{ from: 0, to: 1 }, { from: 1, to: 2 }]);
+    expect(moves).toEqual([
+      { from: 0, to: 1 },
+      { from: 1, to: 2 },
+    ]);
     expect([rsi.paneIndex, macd.paneIndex, chart.primaryPaneIndex()]).toEqual([0, 1, 2]);
 
     expect(chart.setPrimaryPaneIndex(2)).toBe(false);
@@ -186,7 +206,7 @@ describe('moving the primary pane', () => {
     const { chart } = reordered();
     const h = heights(chart);
     // The last pane below boundaries rounded onto whole pixels (the ratio is 1 here).
-    expect(h[2]).toBeCloseTo(H - Math.round(H * 0.64 / 1.64), 6);
+    expect(h[2]).toBeCloseTo(H - Math.round((H * 0.64) / 1.64), 6);
     const y = chart.priceToCoordinate(100)!;
     expect(y).toBeGreaterThan(tops(chart)[2]);
     expect(chart.coordinateToPrice(y)).toBeCloseTo(100, 6);
@@ -201,8 +221,7 @@ describe('moving the primary pane', () => {
 });
 
 describe('a chart that does not opt in keeps the price pane on top, the default', () => {
-  const press = (chart: Chart, id: string): boolean =>
-    (chart as unknown as { _handleLegendAction(id: string): boolean })._handleLegendAction(id);
+  const press = (chart: Chart, id: string): boolean => (chart as unknown as { _handleLegendAction(id: string): boolean })._handleLegendAction(id);
 
   it('reads the option back, off unless the host turns it on', () => {
     expect(makeChart({}, false).chart.movablePrimaryPane()).toBe(false);
@@ -247,7 +266,10 @@ describe('a chart that does not opt in keeps the price pane on top, the default'
     expect(report.reason).toMatch(/movablePrimaryPane/);
     expect(chart.crosshairMode()).toBe('normal');
     expect(chart.primaryPaneIndex()).toBe(0);
-    expect(chart.indicators().map((item) => [item.indicatorId, item.paneIndex])).toEqual([['rsi', 1], ['macd', 2]]);
+    expect(chart.indicators().map((item) => [item.indicatorId, item.paneIndex])).toEqual([
+      ['rsi', 1],
+      ['macd', 2],
+    ]);
     // A version 2 state that keeps the price pane on top is one it can take.
     expect(chart.restoreState({ version: 2, panes: chart.getState().panes, primaryPane: 0 }).applied).toBe(true);
   });
@@ -305,7 +327,10 @@ describe('the price pane keeps its data through a move', () => {
     chart.addIndicator('rsi');
     expect(chart.setPrimaryPaneIndex(1)).toBe(true);
     const descriptor = createRequestedIndicator({
-      id: `primary-pane-requested-${sequence++}`, name: 'Requested overlay', placement: 'onchart', inputs: [],
+      id: `primary-pane-requested-${sequence++}`,
+      name: 'Requested overlay',
+      placement: 'onchart',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'Value' }],
       request: (ctx) => ({ symbol: 'OTHER', interval: '1m', from: 0, to: ctx.bars[ctx.bars.length - 1]?.time ?? 0 }),
       expression: (requested) => ({ v: requested.map((bar) => bar.close) }),
@@ -343,7 +368,11 @@ describe('price overlays land on the price pane, not on slot zero', () => {
     const bare: IPrimitive = { zOrder: () => 'normal', draw: () => {} };
     chart.addPrimitive(bare);
     expect(chart.panes()[2].primitives()).toContain(bare);
-    const lines = (pane: number): number => chart.panes()[pane].primitives().filter((item) => item instanceof PriceLine).length;
+    const lines = (pane: number): number =>
+      chart
+        .panes()
+        [pane].primitives()
+        .filter((item) => item instanceof PriceLine).length;
     const [studyLines, priceLines] = [lines(0), lines(2)];
     chart.trading.setOrders([{ id: 'o1', type: 'limit', side: 'buy', price: 99, size: 1 }]);
     expect(lines(2)).toBe(priceLines + 1);
@@ -372,7 +401,10 @@ describe('price overlays land on the price pane, not on slot zero', () => {
   it('draws a study plot that forces itself onto the price pane on the price pane', () => {
     const { chart } = reordered();
     const descriptor = study({
-      plots: [{ key: 'value', title: 'Value', type: 'line' }, { key: 'band', title: 'Band', type: 'line', overlay: true }],
+      plots: [
+        { key: 'value', title: 'Value', type: 'line' },
+        { key: 'band', title: 'Band', type: 'line', overlay: true },
+      ],
       calc: (data) => ({ value: data.map(() => 1), band: data.map((bar) => bar.close) }),
     });
     const instance = chart.addIndicator(descriptor.id);
@@ -386,7 +418,10 @@ describe('price overlays land on the price pane, not on slot zero', () => {
     const { chart } = reordered();
     const descriptor = study({
       placement: 'onchart',
-      plots: [{ key: 'a', title: 'A', type: 'line', overlay: true }, { key: 'b', title: 'B', type: 'line' }],
+      plots: [
+        { key: 'a', title: 'A', type: 'line', overlay: true },
+        { key: 'b', title: 'B', type: 'line' },
+      ],
       fills: [{ between: ['a', 'b'] }],
       calc: (data) => ({ a: data.map((bar) => bar.close + 1), b: data.map((bar) => bar.close - 1) }),
     });
@@ -397,12 +432,16 @@ describe('price overlays land on the price pane, not on slot zero', () => {
   it('anchors price-anchored study marks to the candles on the moved pane', () => {
     const { chart } = reordered();
     const descriptor = study({
-      placement: 'onchart', markerAnchor: 'price',
+      placement: 'onchart',
+      markerAnchor: 'price',
       calc: (data) => ({ value: data.map((bar) => bar.close + 20) }),
       markers: ({ bars: data }) => [{ time: data[data.length - 1].time, position: 'aboveBar', shape: 'arrowDown', size: 'small', color: '#f00' }],
     });
     chart.addIndicator(descriptor.id);
-    const markers = chart.panes()[2].primitives().filter((item) => item instanceof SeriesMarkers) as SeriesMarkers[];
+    const markers = chart
+      .panes()[2]
+      .primitives()
+      .filter((item) => item instanceof SeriesMarkers) as SeriesMarkers[];
     expect(markers).toHaveLength(1);
     expect((markers[0] as unknown as { _seriesId: number })._seriesId).toBe(chart.panes()[2].series()[0].dataId);
   });
@@ -476,7 +515,12 @@ describe('primary interactions follow the price pane', () => {
     const { chart } = reordered();
     chart.setPriceScaleOptions({ minMove: 0.05 });
     const seen: (number | undefined)[] = [];
-    const descriptor = study({ calc: (data, _settings, _store, ctx) => { seen.push(ctx?.tickSize); return { value: data.map((bar) => bar.close) }; } });
+    const descriptor = study({
+      calc: (data, _settings, _store, ctx) => {
+        seen.push(ctx?.tickSize);
+        return { value: data.map((bar) => bar.close) };
+      },
+    });
     chart.addIndicator(descriptor.id);
     expect(seen[seen.length - 1]).toBe(0.05);
   });
@@ -504,7 +548,12 @@ describe('drawings, alerts and links follow the price pane', () => {
     const line = draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: t, price: 100 }] });
     expect(chart.setPrimaryPaneIndex(2)).toBe(true);
     expect(draw.get(line.id)?.paneIndex).toBe(2);
-    expect(chart.panes()[2].primitives().some((item) => item instanceof DrawingLayer)).toBe(true);
+    expect(
+      chart
+        .panes()[2]
+        .primitives()
+        .some((item) => item instanceof DrawingLayer),
+    ).toBe(true);
 
     const bar = chart.primaryBars()[60];
     chart.emit('crosshair:move', { time: bar.time, price: bar.high + 0.2, paneIndex: 2, bar });
@@ -523,8 +572,11 @@ describe('drawings, alerts and links follow the price pane', () => {
     disposers.push(() => alerts.destroy());
     const before = alerts.add({ source: { kind: 'price', price: 100 }, condition: 'crossingUp' });
     expect(chart.setPrimaryPaneIndex(2)).toBe(true);
-    const lineOn = (pane: number, id: string): boolean => chart.panes()[pane].primitives()
-      .some((item) => item instanceof PriceLine && (item.options() as { id?: string }).id === `alert:${id}:0`);
+    const lineOn = (pane: number, id: string): boolean =>
+      chart
+        .panes()
+        [pane].primitives()
+        .some((item) => item instanceof PriceLine && (item.options() as { id?: string }).id === `alert:${id}:0`);
     expect(lineOn(2, before.id)).toBe(true);
     expect(alerts.availability(before.id)).toMatchObject({ available: true, paneIndex: 2 });
 
@@ -532,7 +584,10 @@ describe('drawings, alerts and links follow the price pane', () => {
     expect(lineOn(2, after.id)).toBe(true);
 
     const overlay = study({
-      plots: [{ key: 'value', title: 'Value', type: 'line' }, { key: 'band', title: 'Band', type: 'line', overlay: true }],
+      plots: [
+        { key: 'value', title: 'Value', type: 'line' },
+        { key: 'band', title: 'Band', type: 'line', overlay: true },
+      ],
       calc: (data) => ({ value: data.map(() => 1), band: data.map((bar) => bar.close) }),
     });
     const instance = chart.addIndicator(overlay.id);
@@ -550,7 +605,10 @@ describe('drawings, alerts and links follow the price pane', () => {
     expect(a.chart.setPrimaryPaneIndex(2)).toBe(true);
     const drawA = new DrawingController(a.chart);
     const drawB = new DrawingController(b.chart);
-    disposers.push(() => drawA.destroy(), () => drawB.destroy());
+    disposers.push(
+      () => drawA.destroy(),
+      () => drawB.destroy(),
+    );
     const group = new DrawingLinkGroup({ enabled: true });
     disposers.push(() => group.destroy());
     const identity = { symbol: 'ABC', exchange: 'NSE' };
@@ -570,12 +628,20 @@ describe('drawings, alerts and links follow the price pane', () => {
 
   it('pastes a price-pane drawing onto the price pane wherever it now sits, on its own chart and on another', async () => {
     let text = '';
-    const port = { writeText: async (value: string) => { text = value; }, readText: async () => text };
+    const port = {
+      writeText: async (value: string) => {
+        text = value;
+      },
+      readText: async () => text,
+    };
     const a = reordered();
     const b = stacked();
     const drawA = new DrawingController(a.chart, { clipboard: port, clipboardFallbackToMemory: false });
     const drawB = new DrawingController(b.chart, { clipboard: port, clipboardFallbackToMemory: false });
-    disposers.push(() => drawA.destroy(), () => drawB.destroy());
+    disposers.push(
+      () => drawA.destroy(),
+      () => drawB.destroy(),
+    );
     const t = bars(1, 30)[0].time;
     const candlesLine = drawA.add({ tool: 'horizontal-line', paneIndex: 2, style: {}, points: [{ time: t, price: 101 }] });
     const rsiLine = drawA.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: t, price: 50 }] });
@@ -600,7 +666,12 @@ describe('drawings, alerts and links follow the price pane', () => {
 
   it('folds a study-pane drawing onto the last study pane of a chart with fewer, never onto its price pane', async () => {
     let text = '';
-    const port = { writeText: async (value: string) => { text = value; }, readText: async () => text };
+    const port = {
+      writeText: async (value: string) => {
+        text = value;
+      },
+      readText: async () => text,
+    };
     const a = reordered();
     const small = makeChart();
     small.chart.addSeries('candlestick').setData(bars(120));
@@ -608,7 +679,10 @@ describe('drawings, alerts and links follow the price pane', () => {
     expect(small.chart.setPrimaryPaneIndex(1)).toBe(true);
     const drawA = new DrawingController(a.chart, { clipboard: port, clipboardFallbackToMemory: false });
     const drawSmall = new DrawingController(small.chart, { clipboard: port, clipboardFallbackToMemory: false });
-    disposers.push(() => drawA.destroy(), () => drawSmall.destroy());
+    disposers.push(
+      () => drawA.destroy(),
+      () => drawSmall.destroy(),
+    );
     const macdLine = drawA.add({ tool: 'horizontal-line', paneIndex: 1, style: {}, points: [{ time: bars(1, 30)[0].time, price: 0 }] });
     expect(await drawA.copy(macdLine.id)).toBe(true);
     expect((await drawSmall.paste()).map((d) => d.paneIndex)).toEqual([0]);
@@ -745,7 +819,11 @@ describe('saving and restoring the price pane position', () => {
     expect(report.applied).toBe(true);
     expect(chart.primaryPaneIndex()).toBe(2);
     expect(moves.length).toBeGreaterThan(0);
-    expect(chart.indicators().map((item) => [item.indicatorId, item.paneIndex])).toEqual([['rsi', 0], ['macd', 1], ['ema', 2]]);
+    expect(chart.indicators().map((item) => [item.indicatorId, item.paneIndex])).toEqual([
+      ['rsi', 0],
+      ['macd', 1],
+      ['ema', 2],
+    ]);
     expect(chart.panes()[2].series()[0].type).toBe('candlestick');
     expect(chart.paneCollapsed(0)).toBe(true);
     expect(target.drawings()[0].paneIndex).toBe(2);
@@ -760,7 +838,10 @@ describe('saving and restoring the price pane position', () => {
     const { chart } = reordered();
     expect(chart.restoreState(document).applied).toBe(true);
     expect(chart.primaryPaneIndex()).toBe(0);
-    expect(chart.indicators().map((item) => [item.indicatorId, item.paneIndex])).toEqual([['rsi', 1], ['macd', 2]]);
+    expect(chart.indicators().map((item) => [item.indicatorId, item.paneIndex])).toEqual([
+      ['rsi', 1],
+      ['macd', 2],
+    ]);
   });
 
   it('leaves the price pane where it is when a partial restore names no panes', () => {
@@ -822,8 +903,11 @@ describe('portable templates', () => {
     expect(byId.get('rsi')).toBe(1);
     expect(byId.get('macd')).toBe(2);
     expect(template.layout?.panes[0].weight).toBe(1);
-    expect(template.layout?.plots.filter((plot) => plot.instanceId === template.indicators.find((item) => item.indicatorId === 'ema')?.instanceId)
-      .every((plot) => plot.paneIndex === 0)).toBe(true);
+    expect(
+      template.layout?.plots
+        .filter((plot) => plot.instanceId === template.indicators.find((item) => item.indicatorId === 'ema')?.instanceId)
+        .every((plot) => plot.paneIndex === 0),
+    ).toBe(true);
   });
 
   it('applies a captured template to a reordered chart without moving its price pane', () => {
@@ -833,11 +917,20 @@ describe('portable templates', () => {
     const { chart } = reordered();
     const plan = planIndicatorTemplateState(chart, template, 'replace');
     expect(plan.primaryPane).toBe(2);
-    const report = chart.restoreState({ version: 2, indicators: plan.indicators, panes: plan.panes, primaryPane: plan.primaryPane }, plan.restoreOptions);
+    const report = chart.restoreState(
+      { version: 2, indicators: plan.indicators, panes: plan.panes, primaryPane: plan.primaryPane },
+      plan.restoreOptions,
+    );
     expect(report.applied).toBe(true);
     expect(chart.primaryPaneIndex()).toBe(2);
     const placed = chart.indicators().map((item) => [item.indicatorId, item.paneIndex]);
-    expect(placed).toEqual(expect.arrayContaining([['ema', 2], ['rsi', 0], ['macd', 1]]));
+    expect(placed).toEqual(
+      expect.arrayContaining([
+        ['ema', 2],
+        ['rsi', 0],
+        ['macd', 1],
+      ]),
+    );
     expect(chart.panes()[2].series()[0].type).toBe('candlestick');
   });
 
@@ -847,10 +940,19 @@ describe('portable templates', () => {
     const template = captureIndicatorTemplate(donor.chart);
     const { chart } = reordered();
     const plan = planIndicatorTemplateState(chart, template, 'append');
-    expect(chart.restoreState({ version: 2, indicators: plan.indicators, panes: plan.panes, primaryPane: plan.primaryPane }, plan.restoreOptions).applied).toBe(true);
+    expect(
+      chart.restoreState({ version: 2, indicators: plan.indicators, panes: plan.panes, primaryPane: plan.primaryPane }, plan.restoreOptions).applied,
+    ).toBe(true);
     expect(chart.primaryPaneIndex()).toBe(2);
-    const added = chart.indicators().slice(2).map((item) => [item.indicatorId, item.paneIndex]);
-    expect(added).toEqual([['rsi', 3], ['macd', 4], ['ema', 2]]);
+    const added = chart
+      .indicators()
+      .slice(2)
+      .map((item) => [item.indicatorId, item.paneIndex]);
+    expect(added).toEqual([
+      ['rsi', 3],
+      ['macd', 4],
+      ['ema', 2],
+    ]);
   });
 
   it('keeps price-pane drawings on the price pane when a replace empties a study pane above it', () => {
@@ -865,8 +967,10 @@ describe('portable templates', () => {
     const before = chart.getState();
     const plan = planIndicatorTemplateState(chart, template, 'replace');
     // The host keeps its drawings through the swap of studies, in the chart's slots as they stood.
-    const report = chart.restoreState({ version: 2, indicators: plan.indicators, panes: plan.panes, primaryPane: plan.primaryPane,
-      drawings: before.drawings }, plan.restoreOptions);
+    const report = chart.restoreState(
+      { version: 2, indicators: plan.indicators, panes: plan.panes, primaryPane: plan.primaryPane, drawings: before.drawings },
+      plan.restoreOptions,
+    );
     expect(report.applied).toBe(true);
     // The emptied CCI pane above the price pane is pruned, and the price pane moves up a slot.
     expect(chart.panes()).toHaveLength(3);
@@ -882,7 +986,8 @@ describe('portable templates', () => {
     draw.destroy();
     // RSI is not registered where the layout is opened, so its pane above the price pane empties and goes.
     saved.indicators = saved.indicators.map((item: { indicatorId: string }) =>
-      item.indicatorId === 'rsi' ? { ...item, indicatorId: 'primary-pane-not-registered' } : item);
+      item.indicatorId === 'rsi' ? { ...item, indicatorId: 'primary-pane-not-registered' } : item,
+    );
     const { chart } = makeChart();
     chart.addSeries('candlestick').setData(bars(120));
     expect(chart.restoreState(saved).applied).toBe(true);
@@ -904,7 +1009,8 @@ describe('portable templates', () => {
     const saved = JSON.parse(JSON.stringify(source.chart.getState()));
     draw.destroy();
     saved.indicators = saved.indicators.map((item: { indicatorId: string }) =>
-      item.indicatorId === 'rsi' ? { ...item, indicatorId: 'primary-pane-not-registered' } : item);
+      item.indicatorId === 'rsi' ? { ...item, indicatorId: 'primary-pane-not-registered' } : item,
+    );
     const { chart } = makeChart({}, false);
     chart.addSeries('candlestick').setData(bars(120));
     expect(chart.restoreState(saved).applied).toBe(true);
@@ -917,26 +1023,46 @@ describe('portable templates', () => {
   });
 
   it('maps a legacy study list onto the price pane where it sits', () => {
-    const planned = planIndicatorTemplate([
-      { indicatorId: 'rsi', settings: {}, paneIndex: 0 },
-      { indicatorId: 'ema', settings: {}, paneIndex: 1 },
-    ], [
-      { indicatorId: 'sma', settings: {}, paneIndex: 0 },
-      { indicatorId: 'macd', settings: {}, paneIndex: 1 },
-    ], 'append', new Set(['rsi', 'ema', 'sma', 'macd']), 2, 1);
-    expect(planned.map((item) => [item.indicatorId, item.paneIndex])).toEqual([['rsi', 0], ['ema', 1], ['sma', 1], ['macd', 2]]);
+    const planned = planIndicatorTemplate(
+      [
+        { indicatorId: 'rsi', settings: {}, paneIndex: 0 },
+        { indicatorId: 'ema', settings: {}, paneIndex: 1 },
+      ],
+      [
+        { indicatorId: 'sma', settings: {}, paneIndex: 0 },
+        { indicatorId: 'macd', settings: {}, paneIndex: 1 },
+      ],
+      'append',
+      new Set(['rsi', 'ema', 'sma', 'macd']),
+      2,
+      1,
+    );
+    expect(planned.map((item) => [item.indicatorId, item.paneIndex])).toEqual([
+      ['rsi', 0],
+      ['ema', 1],
+      ['sma', 1],
+      ['macd', 2],
+    ]);
   });
 });
 
 describe('the widget pane menu', () => {
   const event = (paneIndex: number, target: ContextMenuEvent['target'] = { kind: 'empty', id: null }): ContextMenuEvent => ({
-    paneIndex, point: { x: 400, y: 10 }, price: null, time: null, index: null, preventDefault() {}, target,
+    paneIndex,
+    point: { x: 400, y: 10 },
+    price: null,
+    time: null,
+    index: null,
+    preventDefault() {},
+    target,
   });
   const rows = (chart: Chart, paneIndex: number, target?: ContextMenuEvent['target']): Map<string, MenuItem> => {
     const ctx = { chart, draw: { drawings: () => [] } } as unknown as WidgetContext;
-    return new Map(contextMenuEntries(ctx, event(paneIndex, target))
-      .filter((entry): entry is MenuItem => !entry.kind || entry.kind === 'item')
-      .map((entry) => [entry.id ?? '', entry]));
+    return new Map(
+      contextMenuEntries(ctx, event(paneIndex, target))
+        .filter((entry): entry is MenuItem => !entry.kind || entry.kind === 'item')
+        .map((entry) => [entry.id ?? '', entry]),
+    );
   };
 
   it('moves the price pane down and up, greyed at the edges, and never offers to fold it', () => {
@@ -974,14 +1100,27 @@ describe('the widget pane menu', () => {
 
 describe('the packaged widget', () => {
   const widgets: Widget[] = [];
-  afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
+  afterEach(() => {
+    for (const widget of widgets.splice(0)) widget.destroy();
+  });
   const make = (extra: { movablePrimaryPane?: boolean } = {}): Widget => {
     ensureWindowGlobal();
     const document = fakeWidgetDocument();
     const w = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-      document: document as unknown as Document, pixelRatio: () => 1,
-      rail: false, panels: false, mobile: 'never', animZoom: false, animAutoscale: false,
-      raf: { schedule: (cb) => { cb(); return 1; }, cancel() {} },
+      document: document as unknown as Document,
+      pixelRatio: () => 1,
+      rail: false,
+      panels: false,
+      mobile: 'never',
+      animZoom: false,
+      animAutoscale: false,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel() {},
+      },
       ...extra,
     });
     widgets.push(w);
@@ -1005,8 +1144,7 @@ describe('the packaged widget', () => {
     const w = make();
     const rsi = w.chart.addIndicator('rsi');
     const y = w.chart.priceToCoordinate(100, 0)!;
-    const press = (id: string): boolean =>
-      (w.chart as unknown as { _handleLegendAction(id: string): boolean })._handleLegendAction(id);
+    const press = (id: string): boolean => (w.chart as unknown as { _handleLegendAction(id: string): boolean })._handleLegendAction(id);
     expect(press(`indicator:${rsi.id}::up`)).toBe(true);
     expect(rsi.paneIndex).toBe(1);
     expect(w.chart.primaryPaneIndex()).toBe(0);

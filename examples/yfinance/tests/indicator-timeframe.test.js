@@ -11,11 +11,21 @@ import { INTERVALS, intervalLabel } from '../src/intervals.js';
 // the chart's own timeframe first, then the intervals this host serves.
 const input = { key: 'timeframe', type: 'interval', label: 'Timeframe', default: '' };
 const cleanups = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(dispose => dispose()); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((dispose) => dispose());
+  vi.unstubAllGlobals();
+});
 
 function form(value) {
-  const dom = installDom(); vi.stubGlobal('document', dom.doc); vi.stubGlobal('window', dom.win);
-  const host = dom.doc.createElement('div'); host.id = 'set-body'; dom.root.appendChild(host);
+  const dom = installDom();
+  vi.stubGlobal('document', dom.doc);
+  vi.stubGlobal('window', dom.win);
+  const host = dom.doc.createElement('div');
+  host.id = 'set-body';
+  dom.root.appendChild(host);
   renderInputRows(host, [input], { timeframe: value });
   cleanups.push(() => destroyInputRows(host));
   return { host, field: host.querySelector('#set-body_timeframe') };
@@ -26,9 +36,9 @@ describe('the timeframe input', () => {
     const { host, field } = form('');
     expect(field.tagName).toBe('SELECT');
     const options = field.querySelectorAll('option');
-    expect(options.map(o => o.value)).toEqual(['', ...INTERVALS]);
+    expect(options.map((o) => o.value)).toEqual(['', ...INTERVALS]);
     expect(options[0].textContent).toBe('Chart');
-    expect(options.slice(1).map(o => o.textContent)).toEqual(INTERVALS.map(intervalLabel));
+    expect(options.slice(1).map((o) => o.textContent)).toEqual(INTERVALS.map(intervalLabel));
     field.value = '1h';
     field.fire('change');
     expect(collectInputRows(host)).toEqual({ timeframe: '1h' });
@@ -37,7 +47,7 @@ describe('the timeframe input', () => {
   it('keeps a saved code the host does not list, rather than dropping it to the chart', () => {
     const { host, field } = form('2h');
     expect(field.value).toBe('2h');
-    expect(field.querySelectorAll('option').map(o => o.value)).toEqual(['', ...INTERVALS, '2h']);
+    expect(field.querySelectorAll('option').map((o) => o.value)).toEqual(['', ...INTERVALS, '2h']);
     expect(collectInputRows(host)).toEqual({ timeframe: '2h' });
   });
 });

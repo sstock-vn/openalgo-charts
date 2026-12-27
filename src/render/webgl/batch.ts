@@ -144,10 +144,18 @@ export class VertexBatch {
    * edge to edge under a line that covers the seam.
    */
   public quad(
-    x0: number, y0: number, c0: PremultipliedRgba,
-    x1: number, y1: number, c1: PremultipliedRgba,
-    x2: number, y2: number, c2: PremultipliedRgba,
-    x3: number, y3: number, c3: PremultipliedRgba,
+    x0: number,
+    y0: number,
+    c0: PremultipliedRgba,
+    x1: number,
+    y1: number,
+    c1: PremultipliedRgba,
+    x2: number,
+    y2: number,
+    c2: PremultipliedRgba,
+    x3: number,
+    y3: number,
+    c3: PremultipliedRgba,
   ): void {
     const o = this._claim();
     const v = this.vertices;
@@ -159,9 +167,15 @@ export class VertexBatch {
 
   /** A solid triangle: a quad whose last corner repeats, leaving one triangle degenerate. */
   public triangle(
-    x0: number, y0: number, c0: PremultipliedRgba,
-    x1: number, y1: number, c1: PremultipliedRgba,
-    x2: number, y2: number, c2: PremultipliedRgba,
+    x0: number,
+    y0: number,
+    c0: PremultipliedRgba,
+    x1: number,
+    y1: number,
+    c1: PremultipliedRgba,
+    x2: number,
+    y2: number,
+    c2: PremultipliedRgba,
   ): void {
     this.quad(x0, y0, c0, x1, y1, c1, x2, y2, c2, x2, y2, c2);
   }
@@ -175,8 +189,16 @@ export class VertexBatch {
   }
 
   private _vertex(
-    v: Float32Array, o: number, x: number, y: number, c: PremultipliedRgba,
-    u: number, w: number, hx: number, hy: number, rad: number,
+    v: Float32Array,
+    o: number,
+    x: number,
+    y: number,
+    c: PremultipliedRgba,
+    u: number,
+    w: number,
+    hx: number,
+    hy: number,
+    rad: number,
   ): void {
     v[o] = x;
     v[o + 1] = y;

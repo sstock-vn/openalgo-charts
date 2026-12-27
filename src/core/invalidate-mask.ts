@@ -102,11 +102,7 @@ export class InvalidateMask {
   }
 
   public isEmpty(): boolean {
-    return (
-      this._globalLevel === InvalidationLevel.None &&
-      this._panes.size === 0 &&
-      this._timeScaleOps.length === 0
-    );
+    return this._globalLevel === InvalidationLevel.None && this._panes.size === 0 && this._timeScaleOps.length === 0;
   }
 
   /**

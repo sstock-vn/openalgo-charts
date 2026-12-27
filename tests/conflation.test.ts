@@ -18,11 +18,7 @@ describe('conflationGroupSize', () => {
 
 describe('mergeBars (OHLC-preserving)', () => {
   it('open=first, close=last, high=max, low=min, volume=sum', () => {
-    const m = mergeBars([
-      bar(1, 10, 12, 9, 11, 100),
-      bar(2, 11, 15, 8, 14, 200),
-      bar(3, 14, 14, 7, 9, 50),
-    ]);
+    const m = mergeBars([bar(1, 10, 12, 9, 11, 100), bar(2, 11, 15, 8, 14, 200), bar(3, 14, 14, 7, 9, 50)]);
     expect(m).toMatchObject({ time: 1, open: 10, high: 15, low: 7, close: 9, volume: 350 });
   });
   it('omits volume when no bar has it', () => {
@@ -32,10 +28,7 @@ describe('mergeBars (OHLC-preserving)', () => {
 });
 
 describe('conflateBars', () => {
-  const bars = [
-    bar(1, 10, 12, 9, 11, 1), bar(2, 11, 13, 10, 12, 1), bar(3, 12, 14, 11, 13, 1),
-    bar(4, 13, 15, 12, 14, 1), bar(5, 14, 16, 13, 15, 1),
-  ];
+  const bars = [bar(1, 10, 12, 9, 11, 1), bar(2, 11, 13, 10, 12, 1), bar(3, 12, 14, 11, 13, 1), bar(4, 13, 15, 12, 14, 1), bar(5, 14, 16, 13, 15, 1)];
 
   it('is identity for groupSize <= 1', () => {
     expect(conflateBars(bars, 1)).toEqual(bars);

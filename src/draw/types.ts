@@ -380,17 +380,17 @@ export type DrawingInput = Omit<Drawing, 'id' | 'zIndex' | 'createdAt'> & {
  * place on screen) is left out of the patch and the rest of it applies, and
  * `DrawingController.update` returns false.
  */
-export type DrawingPatch = Partial<Pick<Drawing,
-  'points' | 'style' | 'text' | 'props' | 'locked' | 'visible' | 'zIndex' | 'policy' | 'space' | 'viewportPoints'>>
-  & {
-    /** A series-band entry to paint directly above, or null to leave the series band. */
-    stackAbove?: string | null;
-    /**
-     * The intervals to show the drawing on, replacing any range it had, or
-     * null (or a range with neither end) to show it on every interval.
-     */
-    intervals?: DrawingIntervalRange | DrawingIntervalUnits | null;
-  };
+export type DrawingPatch = Partial<
+  Pick<Drawing, 'points' | 'style' | 'text' | 'props' | 'locked' | 'visible' | 'zIndex' | 'policy' | 'space' | 'viewportPoints'>
+> & {
+  /** A series-band entry to paint directly above, or null to leave the series band. */
+  stackAbove?: string | null;
+  /**
+   * The intervals to show the drawing on, replacing any range it had, or
+   * null (or a range with neither end) to show it on every interval.
+   */
+  intervals?: DrawingIntervalRange | DrawingIntervalUnits | null;
+};
 
 /**
  * What `DrawingController.placeInStack` puts a drawing next to: another
@@ -459,8 +459,14 @@ export interface DrawContext {
  * (`bars`, `span`, `days`, `hours`, `minutes`) and volume (`volume`). A line
  * break in the host's text starts a new line of the label. Since 2.7.5.
  */
-export type DrawingTextKey = 'position.header' | 'position.target' | 'position.stop' | 'position.footer'
-  | 'measure.change' | 'measure.span' | 'measure.volume';
+export type DrawingTextKey =
+  | 'position.header'
+  | 'position.target'
+  | 'position.stop'
+  | 'position.footer'
+  | 'measure.change'
+  | 'measure.span'
+  | 'measure.volume';
 
 /** One handle a tool offers (`DrawingTool.handles`). Since 2.7.5. */
 export interface DrawingHandle {
@@ -653,7 +659,10 @@ export interface DrawingTool {
    * a position's target, entry and stop in their zones' colours. `theme` is
    * the chart's, for a colour that defaults to one of its own.
    */
-  axisAnchors?(drawing: Drawing, theme: PrimitiveRenderContext['theme']): { prices: number[]; times: number[]; priceColors?: ReadonlyArray<string | undefined> };
+  axisAnchors?(
+    drawing: Drawing,
+    theme: PrimitiveRenderContext['theme'],
+  ): { prices: number[]; times: number[]; priceColors?: ReadonlyArray<string | undefined> };
   /**
    * Every handle the drawing offers at `pts` (its anchors in media px), in
    * order: the first `points.length` are its anchors, where they are; any
@@ -730,8 +739,11 @@ export interface DrawingTool {
  * Internal to the tier, like the two types below; the public contract stays
  * {@link DrawingTool}.
  */
-export type AtLeast<T, N extends number, A extends T[] = []> =
-  number extends N ? T[] : A['length'] extends N ? [...A, ...T[]] : AtLeast<T, N, [...A, T]>;
+export type AtLeast<T, N extends number, A extends T[] = []> = number extends N
+  ? T[]
+  : A['length'] extends N
+    ? [...A, ...T[]]
+    : AtLeast<T, N, [...A, T]>;
 
 /**
  * The anchors a built-in tool that declares `points: N` is handed. The layer
@@ -741,9 +753,9 @@ export type AtLeast<T, N extends number, A extends T[] = []> =
  * the first `N` points. A tool that can be pinned (`V` true) is promised the
  * screen anchors only: its `drawing.points` is empty in the viewport.
  */
-export type ToolAnchors<N extends number, V extends boolean = false> =
-  { pts: AtLeast<ScreenPoint, N extends 0 ? 1 : N> }
-  & (V extends true ? unknown : { drawing: Drawing & { points: AtLeast<DrawingPoint, N extends 0 ? 1 : N> } });
+export type ToolAnchors<N extends number, V extends boolean = false> = { pts: AtLeast<ScreenPoint, N extends 0 ? 1 : N> } & (V extends true
+  ? unknown
+  : { drawing: Drawing & { points: AtLeast<DrawingPoint, N extends 0 ? 1 : N> } });
 
 /**
  * A built-in tool written against {@link ToolAnchors}. `satisfies` ties the
@@ -753,14 +765,16 @@ export type ToolAnchors<N extends number, V extends boolean = false> =
  * `bounds` is promised the full set too: it is asked only of a complete
  * anchor set (layer.ts, `toolBounds`).
  */
-export type AnchoredTool<N extends number, V extends boolean = false> =
-  Omit<DrawingTool, 'points' | 'viewport' | 'expand' | 'bounds' | 'labelFrame' | 'handles' | 'draw' | 'distance'> & {
-    points: N;
-    viewport?: V;
-    expand?(clicked: AtLeast<DrawingPoint, N>, ctx: ExpandContext): DrawingPoint[];
-    bounds?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): { x0: number; y0: number; x1: number; y1: number };
-    labelFrame?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): LabelFrame;
-    handles?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): DrawingHandle[];
-    draw(c: DrawContext & ToolAnchors<N, V>): void;
-    distance(x: number, y: number, c: HitContext & ToolAnchors<N, V>): number | null;
-  };
+export type AnchoredTool<N extends number, V extends boolean = false> = Omit<
+  DrawingTool,
+  'points' | 'viewport' | 'expand' | 'bounds' | 'labelFrame' | 'handles' | 'draw' | 'distance'
+> & {
+  points: N;
+  viewport?: V;
+  expand?(clicked: AtLeast<DrawingPoint, N>, ctx: ExpandContext): DrawingPoint[];
+  bounds?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): { x0: number; y0: number; x1: number; y1: number };
+  labelFrame?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): LabelFrame;
+  handles?(pts: ToolAnchors<N, V>['pts'], drawing: Drawing): DrawingHandle[];
+  draw(c: DrawContext & ToolAnchors<N, V>): void;
+  distance(x: number, y: number, c: HitContext & ToolAnchors<N, V>): number | null;
+};

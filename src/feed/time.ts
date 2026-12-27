@@ -177,7 +177,13 @@ const ZONE_CACHES = new Map<string, ZoneCache>();
 const PARTS_CACHE_LIMIT = 4096;
 
 const WEEKDAY_INDEX: Readonly<Record<string, number>> = {
-  Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6,
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
 };
 
 function zoneCache(zone: string): ZoneCache {
@@ -191,8 +197,12 @@ function zoneCache(zone: string): ZoneCache {
         // hour 24 at local midnight, which would put every session opening bar
         // on the previous day.
         hourCycle: 'h23',
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
         weekday: 'short',
       });
     } catch {
@@ -225,18 +235,39 @@ function buildParts(format: Intl.DateTimeFormat, utcSeconds: number): CachedPart
   let weekday = 4; // 1970-01-01 was a Thursday
   for (const part of format.formatToParts(new Date(utcSeconds * 1000))) {
     switch (part.type) {
-      case 'year': year = Number(part.value); break;
-      case 'month': month = Number(part.value); break;
-      case 'day': day = Number(part.value); break;
-      case 'hour': hour = Number(part.value) % 24; break;
-      case 'minute': minute = Number(part.value); break;
-      case 'second': second = Number(part.value); break;
-      case 'weekday': weekday = WEEKDAY_INDEX[part.value] ?? 0; break;
-      default: break;
+      case 'year':
+        year = Number(part.value);
+        break;
+      case 'month':
+        month = Number(part.value);
+        break;
+      case 'day':
+        day = Number(part.value);
+        break;
+      case 'hour':
+        hour = Number(part.value) % 24;
+        break;
+      case 'minute':
+        minute = Number(part.value);
+        break;
+      case 'second':
+        second = Number(part.value);
+        break;
+      case 'weekday':
+        weekday = WEEKDAY_INDEX[part.value] ?? 0;
+        break;
+      default:
+        break;
     }
   }
   return {
-    year, month, day, hour, minute, second, weekday,
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second,
+    weekday,
     dayIndex: Math.floor(Date.UTC(year, month - 1, day) / 86400000),
   };
 }
@@ -266,8 +297,13 @@ export function utcSecondsToZonedParts(utcSeconds: number, zone: string = DEFAUL
   // A copy on purpose: the cached object is handed to every repeat reader of
   // this second, so a caller that adjusted a field would corrupt all of them.
   return {
-    year: p.year, month: p.month, day: p.day,
-    hour: p.hour, minute: p.minute, second: p.second, weekday: p.weekday,
+    year: p.year,
+    month: p.month,
+    day: p.day,
+    hour: p.hour,
+    minute: p.minute,
+    second: p.second,
+    weekday: p.weekday,
   };
 }
 
@@ -333,18 +369,18 @@ export function isNewZonedYear(prevUtcSeconds: number, utcSeconds: number, zone:
 }
 
 /** The boundary test for one period, for a caller that carries the period as data. */
-export function isNewZonedPeriod(
-  prevUtcSeconds: number,
-  utcSeconds: number,
-  period: ZonedPeriod,
-  zone: string = DEFAULT_TIMEZONE,
-): boolean {
+export function isNewZonedPeriod(prevUtcSeconds: number, utcSeconds: number, period: ZonedPeriod, zone: string = DEFAULT_TIMEZONE): boolean {
   switch (period) {
-    case 'week': return isNewZonedWeek(prevUtcSeconds, utcSeconds, zone);
-    case 'month': return isNewZonedMonth(prevUtcSeconds, utcSeconds, zone);
-    case 'quarter': return isNewZonedQuarter(prevUtcSeconds, utcSeconds, zone);
-    case 'year': return isNewZonedYear(prevUtcSeconds, utcSeconds, zone);
-    default: return isNewZonedDay(prevUtcSeconds, utcSeconds, zone);
+    case 'week':
+      return isNewZonedWeek(prevUtcSeconds, utcSeconds, zone);
+    case 'month':
+      return isNewZonedMonth(prevUtcSeconds, utcSeconds, zone);
+    case 'quarter':
+      return isNewZonedQuarter(prevUtcSeconds, utcSeconds, zone);
+    case 'year':
+      return isNewZonedYear(prevUtcSeconds, utcSeconds, zone);
+    default:
+      return isNewZonedDay(prevUtcSeconds, utcSeconds, zone);
   }
 }
 
@@ -360,7 +396,9 @@ export function zonedStringToUtcSeconds(input: string, zone: string = DEFAULT_TI
     throw new Error(`openalgo-charts: unparseable time string "${input}"`);
   }
   return zonedWallClockToUtcSeconds(
-    Number(dt[1]), Number(dt[2]), Number(dt[3]),
+    Number(dt[1]),
+    Number(dt[2]),
+    Number(dt[3]),
     dt[4] !== undefined ? Number(dt[4]) : 0,
     dt[5] !== undefined ? Number(dt[5]) : 0,
     dt[6] !== undefined ? Number(dt[6]) : 0,
@@ -378,8 +416,12 @@ export function zonedStringToUtcSeconds(input: string, zone: string = DEFAULT_TI
  * the same choice `Date` makes.
  */
 export function zonedWallClockToUtcSeconds(
-  year: number, month: number, day: number,
-  hour = 0, minute = 0, second = 0,
+  year: number,
+  month: number,
+  day: number,
+  hour = 0,
+  minute = 0,
+  second = 0,
   zone: string = DEFAULT_TIMEZONE,
 ): number {
   const wall = Math.floor(Date.UTC(year, month - 1, day, hour, minute, second) / 1000);
@@ -400,9 +442,7 @@ export function startOfZonedWeek(utcSeconds: number, zone: string = DEFAULT_TIME
   // Step back in calendar days, not by 86400 seconds: a DST week is 167 or 169
   // hours long and subtracting fixed days would land on the wrong date.
   const civil = new Date(Date.UTC(p.year, p.month - 1, p.day - backToMonday));
-  return zonedWallClockToUtcSeconds(
-    civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate(), 0, 0, 0, zone,
-  );
+  return zonedWallClockToUtcSeconds(civil.getUTCFullYear(), civil.getUTCMonth() + 1, civil.getUTCDate(), 0, 0, 0, zone);
 }
 
 /** UTC seconds of the local midnight opening this instant's month in `zone`. */
@@ -523,9 +563,7 @@ export function sessionStartFlags(times: readonly number[], zone: string = DEFAU
     // bars). The two answers are pinned identical for the default zone, so the
     // branch buys back the old speed for every existing caller and changes
     // nothing about what it returns.
-    const isNewDay = zone === DEFAULT_TIMEZONE
-      ? isNewIstDay
-      : (prev: number, now: number): boolean => isNewZonedDay(prev, now, zone);
+    const isNewDay = zone === DEFAULT_TIMEZONE ? isNewIstDay : (prev: number, now: number): boolean => isNewZonedDay(prev, now, zone);
     for (let i = 1; i < times.length; i++) out[i] = isNewDay(times[i - 1]!, times[i]!);
     return out;
   }
@@ -544,10 +582,7 @@ export function sessionStartFlags(times: readonly number[], zone: string = DEFAU
  * test runs bar to bar, which is the same thing when each bar is its own
  * session.
  */
-export function calendarPeriodFlags(
-  times: readonly number[],
-  isNew: (prevUtcSeconds: number, utcSeconds: number) => boolean,
-): boolean[] {
+export function calendarPeriodFlags(times: readonly number[], isNew: (prevUtcSeconds: number, utcSeconds: number) => boolean): boolean[] {
   const out = new Array<boolean>(times.length).fill(false);
   const starts = sessionStartIndices(times);
   if (starts === null) {
@@ -630,11 +665,7 @@ function inSessionParts(p: CachedParts, spec: SessionSpec): boolean {
 }
 
 /** True if this instant falls inside `spec` as read in `zone`. */
-export function inSessionAt(
-  utcSeconds: number,
-  spec: SessionSpec,
-  zone: string = DEFAULT_TIMEZONE,
-): boolean {
+export function inSessionAt(utcSeconds: number, spec: SessionSpec, zone: string = DEFAULT_TIMEZONE): boolean {
   return inSessionParts(resolveParts(utcSeconds, zone), spec);
 }
 
@@ -644,11 +675,7 @@ export function inSessionAt(
  * character, and the caller can check `parseSessionSpec` itself to tell an
  * empty window from a bad one.
  */
-export function sessionFlags(
-  times: readonly number[],
-  spec: string | SessionSpec,
-  zone: string = DEFAULT_TIMEZONE,
-): boolean[] {
+export function sessionFlags(times: readonly number[], spec: string | SessionSpec, zone: string = DEFAULT_TIMEZONE): boolean[] {
   const out = new Array<boolean>(times.length).fill(false);
   const s = typeof spec === 'string' ? parseSessionSpec(spec) : spec;
   if (s === null) return out;

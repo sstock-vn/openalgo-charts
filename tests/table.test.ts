@@ -15,14 +15,23 @@ function rc(dpr = 1): PrimitiveRenderContext {
   const timeScale = new TimeScale();
   timeScale.setWidth(600);
   return {
-    timeScale, priceScale, dataLayer: new DataLayer(),
-    plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, dpr, theme: darkTheme,
+    timeScale,
+    priceScale,
+    dataLayer: new DataLayer(),
+    plotWidth: 600,
+    plotHeight: 400,
+    priceAxisWidth: 56,
+    dpr,
+    theme: darkTheme,
   };
 }
 
 const grid = [
   [{ text: 'Year' }, { text: 'Jan' }],
-  [{ text: '2024', bgColor: '#222222' }, { text: '1.2%', bgColor: '#26a69a' }],
+  [
+    { text: '2024', bgColor: '#222222' },
+    { text: '1.2%', bgColor: '#26a69a' },
+  ],
 ];
 
 describe('tableOrigin', () => {
@@ -85,7 +94,12 @@ describe('ChartTable', () => {
   it('honours a per-column width array', () => {
     const { ctx, rec } = makeCtx();
     const t = new ChartTable({ position: 'top-left', margin: 0, cellWidth: [30, 90], cellHeight: 20 });
-    t.setRows([[{ text: 'a', bgColor: '#111' }, { text: 'b', bgColor: '#222' }]]);
+    t.setRows([
+      [
+        { text: 'a', bgColor: '#111' },
+        { text: 'b', bgColor: '#222' },
+      ],
+    ]);
     t.draw(ctx, rc());
     const rects = rec.ops.filter((o) => o.type === 'fillRect');
     expect(rects[0].args[2]).toBe(30); // first column width
@@ -121,7 +135,11 @@ describe('ChartTable', () => {
     const { ctx, rec } = makeCtx();
     const t = new ChartTable({ cellWidth: 40, cellHeight: 20 });
     t.setRows([
-      [{ text: 'a', bgColor: '#111' }, { text: 'b', bgColor: '#111' }, { text: 'c', bgColor: '#111' }],
+      [
+        { text: 'a', bgColor: '#111' },
+        { text: 'b', bgColor: '#111' },
+        { text: 'c', bgColor: '#111' },
+      ],
       [{ text: 'd', bgColor: '#111' }],
     ]);
     t.draw(ctx, rc());
@@ -135,9 +153,18 @@ describe('ChartTable percentage sizing', () => {
     // Declared 30/90 is a 1:3 split. At 100% of a 600px plot that must become
     // 150/450, not 30/90 nudged over.
     const t = new ChartTable({
-      position: 'top-left', margin: 0, cellWidth: [30, 90], cellHeight: 20, widthPercent: 100,
+      position: 'top-left',
+      margin: 0,
+      cellWidth: [30, 90],
+      cellHeight: 20,
+      widthPercent: 100,
     });
-    t.setRows([[{ text: 'a', bgColor: '#111' }, { text: 'b', bgColor: '#222' }]]);
+    t.setRows([
+      [
+        { text: 'a', bgColor: '#111' },
+        { text: 'b', bgColor: '#222' },
+      ],
+    ]);
     t.draw(ctx, rc());
     const rects = rec.ops.filter((o) => o.type === 'fillRect');
     expect(rects[0].args[2]).toBe(150);
@@ -187,7 +214,10 @@ describe('ChartTable row weights', () => {
     const { ctx, rec } = makeCtx();
     // Weights 1/0.5/1 over 200px (50% of a 400px plot): 80 / 40 / 80.
     const t = new ChartTable({
-      position: 'top-left', margin: 0, cellWidth: 40, heightPercent: 50,
+      position: 'top-left',
+      margin: 0,
+      cellWidth: 40,
+      heightPercent: 50,
       rowWeights: [1, 0.5, 1],
     });
     t.setRows([[{ text: 'a', bgColor: '#111' }], [{ text: 'b', bgColor: '#222' }], [{ text: 'c', bgColor: '#333' }]]);
@@ -200,7 +230,10 @@ describe('ChartTable row weights', () => {
   it('treats a missing, zero or negative weight as 1', () => {
     const { ctx, rec } = makeCtx();
     const t = new ChartTable({
-      position: 'top-left', margin: 0, cellWidth: 40, cellHeight: 10,
+      position: 'top-left',
+      margin: 0,
+      cellWidth: 40,
+      cellHeight: 10,
       rowWeights: [2, 0, -1],
     });
     t.setRows([[{ text: 'a', bgColor: '#111' }], [{ text: 'b', bgColor: '#222' }], [{ text: 'c', bgColor: '#333' }]]);
@@ -219,7 +252,7 @@ describe('a cell stays inside its own cell', () => {
   const WIDE = [
     [{ text: 'Moving averages' }, { text: 'Oscillators' }],
     [{ text: 'SMA 20: 1244.95' }, { text: 'RSI: 27.22' }],
-  ]
+  ];
 
   it('clips a cell whose text is wider than its column', () => {
     const { ctx, rec } = makeCtx();
@@ -238,7 +271,7 @@ describe('a cell stays inside its own cell', () => {
   /** The width the grid actually painted, read off its own background fill. */
   const drawnWidth = (
     rows: readonly (readonly { text: string }[])[],
-    options: Partial<ConstructorParameters<typeof ChartTable>[0]>
+    options: Partial<ConstructorParameters<typeof ChartTable>[0]>,
   ): number | null => {
     const { ctx, rec } = makeCtx();
     const t = new ChartTable({ background: '#101010', ...options });
@@ -269,7 +302,7 @@ describe('a cell stays inside its own cell', () => {
         [{ text: 'A' }, { text: '' }],
         [{ text: 'B' }, { text: '' }],
       ],
-      { cellWidth: 'auto' }
+      { cellWidth: 'auto' },
     );
     expect(width).toBeGreaterThan(28);
   });
@@ -282,16 +315,16 @@ describe('a cell stays inside its own cell', () => {
 });
 
 describe('ChartTable measured fonts', () => {
-  const render = (
-    rows: readonly (readonly TableCell[])[],
-    options: Partial<ChartTableOptions> = {},
-    dpr = 1,
-  ) => {
+  const render = (rows: readonly (readonly TableCell[])[], options: Partial<ChartTableOptions> = {}, dpr = 1) => {
     // The recording context has constant text metrics and no state stack.
     // SVG exercises font-dependent measurement and real save/restore together.
     const ctx = new SvgContext(600 * dpr, 400 * dpr, { strict: true });
     const table = new ChartTable({
-      position: 'top-left', margin: 0, cellWidth: 'auto', background: '#101010', ...options,
+      position: 'top-left',
+      margin: 0,
+      cellWidth: 'auto',
+      background: '#101010',
+      ...options,
     });
     table.setRows(rows);
     table.draw(ctx.asCanvasContext(), rc(dpr));
@@ -320,7 +353,9 @@ describe('ChartTable measured fonts', () => {
 
   it('selects the widest rendered cell after applying row weights', () => {
     const result = render([[{ text: '8888' }], [{ text: '88888888' }]], {
-      cellHeight: 18, rowWeights: [2, 0.5], fontSize: 40,
+      cellHeight: 18,
+      rowWeights: [2, 0.5],
+      fontSize: 40,
     });
     expect(result.fonts).toEqual([22, 5]);
     expect(result.width).toBe(58);
@@ -330,16 +365,24 @@ describe('ChartTable measured fonts', () => {
     { dpr: 1, fonts: [6, 18], width: 50 },
     { dpr: 1.5, fonts: [9, 27], width: 74 },
   ])('measures weighted percentage rows at DPR $dpr', ({ dpr, fonts, width }) => {
-    const result = render([[{ text: '88888888' }], [{ text: '8888' }]], {
-      heightPercent: 10, rowWeights: [1, 3], fontSize: 40,
-    }, dpr);
+    const result = render(
+      [[{ text: '88888888' }], [{ text: '8888' }]],
+      {
+        heightPercent: 10,
+        rowWeights: [1, 3],
+        fontSize: 40,
+      },
+      dpr,
+    );
     expect(result.fonts).toEqual(fonts);
     expect(result.width).toBe(width);
   });
 
   it('uses measured column proportions when stretching and hit-testing the table', () => {
     const result = render([[{ text: '8888' }, { text: '88888888', fontSize: 5 }]], {
-      fontSize: 40, widthPercent: 50, id: 'readings',
+      fontSize: 40,
+      widthPercent: 50,
+      id: 'readings',
     });
     // The clamped columns measure 34.2 and 32 media px before stretching.
     expect(result.width).toBe(300);

@@ -23,15 +23,25 @@ function mount(mode: 'linear' | 'logarithmic'): { chart: Chart; el: FakeElement;
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   // A decade of prices, the reason to use a log scale: 100 rising to 1000.
-  chart.addSeries('candlestick').setData(Array.from({ length: 80 }, (_, i) => {
-    const p = 100 * Math.pow(10, i / 79);
-    return { time: 1_700_000_000 + i * 86400, open: p, high: p * 1.01, low: p * 0.99, close: p };
-  }));
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 80 }, (_, i) => {
+      const p = 100 * Math.pow(10, i / 79);
+      return { time: 1_700_000_000 + i * 86400, open: p, high: p * 1.01, low: p * 0.99, close: p };
+    }),
+  );
   chart.setPriceScaleOptions({ mode });
   return { chart, el, scale: chart.panes()[0]!.priceScale };
 }
@@ -77,7 +87,8 @@ describe('dragging a logarithmic price axis', () => {
     const { chart, el, scale } = mount('linear');
     const { min, max } = scale.priceRange();
     dragAxis(el, 40);
-    const centre = (min + max) / 2, half = ((max - min) / 2) * Math.exp(40 * 0.005);
+    const centre = (min + max) / 2,
+      half = ((max - min) / 2) * Math.exp(40 * 0.005);
     expect(scale.priceRange()).toEqual({ min: centre - half, max: centre + half });
     expect(scale.autoScale).toBe(false);
     chart.destroy();
@@ -108,23 +119,38 @@ describe('the logarithmic ladder', () => {
     const s = logScale(2, 3000);
     const rungs = s.ticks(priceTickCount(600));
     for (const decade of [1, 10, 100, 1000]) {
-      expect(rungs.some((p) => p >= decade && p < decade * 10), `${decade}: ${rungs.join(' ')}`).toBe(true);
+      expect(
+        rungs.some((p) => p >= decade && p < decade * 10),
+        `${decade}: ${rungs.join(' ')}`,
+      ).toBe(true);
     }
     // The bottom of the pane is labelled too, not only the top quarter.
     expect(Math.max(...rungs.map((p) => s.priceToY(p)))).toBeGreaterThan(450);
   });
 
   it('keeps its labels apart where a linear ladder crowds them', () => {
-    for (const [lo, hi] of [[2, 3000], [100, 1000], [100, 300], [0.5, 4000]] as const) {
+    for (const [lo, hi] of [
+      [2, 3000],
+      [100, 1000],
+      [100, 300],
+      [0.5, 4000],
+    ] as const) {
       const s = logScale(lo, hi);
-      const ys = s.ticks(priceTickCount(600)).map((p) => s.priceToY(p)).sort((a, b) => a - b);
+      const ys = s
+        .ticks(priceTickCount(600))
+        .map((p) => s.priceToY(p))
+        .sort((a, b) => a - b);
       expect(ys.length, `${lo}..${hi}`).toBeGreaterThan(2);
       for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!, `${lo}..${hi}`).toBeGreaterThanOrEqual(AXIS_TAG_HEIGHT);
     }
   });
 
   it('labels every rung with its own price', () => {
-    for (const [lo, hi] of [[2, 3000], [100, 1000], [95, 105]] as const) {
+    for (const [lo, hi] of [
+      [2, 3000],
+      [100, 1000],
+      [95, 105],
+    ] as const) {
       const s = logScale(lo, hi);
       const rungs = s.ticks(priceTickCount(600));
       const labels = rungs.map((p) => s.format(p));
@@ -145,7 +171,11 @@ describe('the logarithmic ladder', () => {
     // A rung rounded to nothing once left a zero-width window, and the search
     // for its roundest price never ended: the frame would have hung.
     const cases: [number, number, number, number][] = [
-      [1e-9, 2e-9, 90, 1], [1e-9, 2e-9, 600, 0.05], [1e-320, 1e-300, 600, 0], [1e300, 1.7e308, 600, 0], [5, 5.000001, 600, 1],
+      [1e-9, 2e-9, 90, 1],
+      [1e-9, 2e-9, 600, 0.05],
+      [1e-320, 1e-300, 600, 0],
+      [1e300, 1.7e308, 600, 0],
+      [5, 5.000001, 600, 1],
     ];
     for (const [lo, hi, h, tick] of cases) {
       const s = new PriceScale({ mode: 'logarithmic', minMove: tick });

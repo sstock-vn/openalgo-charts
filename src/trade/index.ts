@@ -75,13 +75,7 @@ export {
   type Execution,
   type OrderHistoryEntry,
 } from './account';
-export {
-  transition,
-  canTransition,
-  isTerminal,
-  type ClientOrderState,
-  type OrderEvent,
-} from './order-state-machine';
+export { transition, canTransition, isTerminal, type ClientOrderState, type OrderEvent } from './order-state-machine';
 export {
   validateOrder,
   validateQuantity,
@@ -94,7 +88,13 @@ export {
 } from './validation';
 export { orderConstraintsForInstrument } from './instrument';
 export { checkTradingCapability, assertTradingCapability, TradingCapabilityError } from '@sstock/charts';
-export type { TradingOperation, TradingCapabilities, TradingCapabilityRequest, TradingCapabilitySource, TradingCapabilityResult } from '@sstock/charts';
+export type {
+  TradingOperation,
+  TradingCapabilities,
+  TradingCapabilityRequest,
+  TradingCapabilitySource,
+  TradingCapabilityResult,
+} from '@sstock/charts';
 export {
   DomLadder,
   ladderCapability,

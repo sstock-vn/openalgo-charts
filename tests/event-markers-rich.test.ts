@@ -10,7 +10,10 @@ import { makeCtx } from './helpers/fake-ctx';
 function context(spacing = 30, dpr = 1): PrimitiveRenderContext {
   const dataLayer = new DataLayer();
   const id = dataLayer.createSeries();
-  dataLayer.setSeriesData(id, [100, 200, 500].map(time => ({ time, open: 1, high: 1, low: 1, close: 1 })));
+  dataLayer.setSeriesData(
+    id,
+    [100, 200, 500].map((time) => ({ time, open: 1, high: 1, low: 1, close: 1 })),
+  );
   const timeScale = new TimeScale({ barSpacing: spacing, rightOffset: 0.5, maxBarSpacing: 200 });
   timeScale.setWidth(300);
   timeScale.setBaseIndex(2);
@@ -22,7 +25,10 @@ const earnings: ChartEvent = { id: 'earnings', time: 200, type: 'earnings', labe
 describe('rich timeline markers', () => {
   it('selects the visible top badge when unclustered events overlap', () => {
     const markers = new EventMarkers();
-    markers.setEvents([{ ...earnings, id: 'a', title: 'Covered' }, { ...earnings, id: 'b', title: 'Visible' }]);
+    markers.setEvents([
+      { ...earnings, id: 'a', title: 'Covered' },
+      { ...earnings, id: 'b', title: 'Visible' },
+    ]);
     markers.draw(makeCtx().ctx, context());
     const hit = markers.hitTest(255, 188)!;
     expect(markers.detailsForHit(hit.externalId)?.events[0].title).toBe('Visible');
@@ -30,8 +36,10 @@ describe('rich timeline markers', () => {
   it('keeps duplicate host ids from resolving a different event badge', () => {
     const markers = new EventMarkers();
     const rc = context();
-    markers.setEvents([{ ...earnings, id: 'same', time: 100, title: 'First' },
-      { ...earnings, id: 'same', time: 500, title: 'Second' }]);
+    markers.setEvents([
+      { ...earnings, id: 'same', time: 100, title: 'First' },
+      { ...earnings, id: 'same', time: 500, title: 'Second' },
+    ]);
     markers.draw(makeCtx().ctx, rc);
     const first = markers.hitTest(rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(100)), 188)!;
     const second = markers.hitTest(rc.timeScale.indexToX(rc.dataLayer.timeToIndexFloat(500)), 188)!;
@@ -46,7 +54,7 @@ describe('rich timeline markers', () => {
     markers.setEvents([event]);
     const { ctx, rec } = makeCtx();
     markers.draw(ctx, rc);
-    expect(rec.ops.find(op => op.type === 'arc')?.args).toEqual([270, 188, 8]);
+    expect(rec.ops.find((op) => op.type === 'arc')?.args).toEqual([270, 188, 8]);
     expect(markers.hitTest(270, 188)?.externalId).toBe('earnings');
     expect(event.time).toBe(350);
   });
@@ -58,21 +66,29 @@ describe('rich timeline markers', () => {
     event.label = 'Changed';
     const { ctx, rec } = makeCtx();
     markers.draw(ctx, context());
-    expect(rec.ops.find(op => op.type === 'fillText')?.text).toBe('E');
+    expect(rec.ops.find((op) => op.type === 'fillText')?.text).toBe('E');
   });
 
   it('owns rich detail blocks all the way down, and tolerates malformed ones', () => {
     const markers = new EventMarkers();
-    const blocks = [{ type: 'paragraph', text: [{ text: 'Original', href: 'https://example.com/a' }] }, { type: 'list', items: ['One', [{ text: 'Two' }]] }];
+    const blocks = [
+      { type: 'paragraph', text: [{ text: 'Original', href: 'https://example.com/a' }] },
+      { type: 'list', items: ['One', [{ text: 'Two' }]] },
+    ];
     markers.setEvents([{ ...earnings, details: { summary: 'S', blocks } as ChartEvent['details'] }]);
     blocks[0].text![0].text = 'Changed';
     (blocks[1].items![1] as Array<{ text: string }>)[0].text = 'Changed';
     const stored = markers.events()[0].details as { blocks: typeof blocks };
-    expect(stored.blocks).toEqual([{ type: 'paragraph', text: [{ text: 'Original', href: 'https://example.com/a' }] }, { type: 'list', items: ['One', [{ text: 'Two' }]] }]);
+    expect(stored.blocks).toEqual([
+      { type: 'paragraph', text: [{ text: 'Original', href: 'https://example.com/a' }] },
+      { type: 'list', items: ['One', [{ text: 'Two' }]] },
+    ]);
     // A copy handed out is the caller's own.
     stored.blocks[0].text![0].text = 'Edited';
     expect((markers.events()[0].details as { blocks: typeof blocks }).blocks[0].text![0].text).toBe('Original');
-    expect(() => markers.setEvents([{ ...earnings, details: { blocks: [null, { type: 'list', items: 'x' }, 3] } as unknown as ChartEvent['details'] }])).not.toThrow();
+    expect(() =>
+      markers.setEvents([{ ...earnings, details: { blocks: [null, { type: 'list', items: 'x' }, 3] } as unknown as ChartEvent['details'] }]),
+    ).not.toThrow();
     // Only plain data is copied: anything else a host attached is shared, as before.
     const when = new Date(0);
     markers.setEvents([{ ...earnings, details: { summary: 'S', source: when } as unknown as ChartEvent['details'] }]);
@@ -82,7 +98,8 @@ describe('rich timeline markers', () => {
   it('owns details built without a prototype, which are plain data too', () => {
     const markers = new EventMarkers();
     const details = Object.assign(Object.create(null) as ChartEventDetails, {
-      summary: 'Original', fields: [Object.assign(Object.create(null) as EventDetailField, { label: 'Revenue', value: '100' })],
+      summary: 'Original',
+      fields: [Object.assign(Object.create(null) as EventDetailField, { label: 'Revenue', value: '100' })],
     });
     markers.setEvents([{ ...earnings, details }]);
     details.summary = 'Changed';
@@ -93,7 +110,7 @@ describe('rich timeline markers', () => {
     expect((markers.events()[0].details as ChartEventDetails).summary).toBe('Original');
   });
 
-  it.each([NaN, Infinity, -Infinity])('rejects a nonfinite timestamp atomically: %s', time => {
+  it.each([NaN, Infinity, -Infinity])('rejects a nonfinite timestamp atomically: %s', (time) => {
     const markers = new EventMarkers();
     markers.setEvents([earnings]);
     expect(() => markers.setEvents([{ ...earnings, time }])).toThrow(/time/i);
@@ -109,7 +126,7 @@ describe('rich timeline markers', () => {
     markers.setEvents([{ ...earnings, time: 547 }]);
     const { ctx, rec } = makeCtx();
     markers.draw(ctx, rc);
-    expect(rec.ops.some(op => op.type === 'rect' && op.args.join() === '0,0,600,400')).toBe(true);
+    expect(rec.ops.some((op) => op.type === 'rect' && op.args.join() === '0,0,600,400')).toBe(true);
     expect(rec.count('clip')).toBe(1);
     expect(markers.hitTest(302, 188)).toBeNull();
     expect(markers.hitTest(299, 188)?.externalId).toBe('earnings');
@@ -117,14 +134,17 @@ describe('rich timeline markers', () => {
 
   it('hides every descendant and restores a child only when all its ancestors are visible', () => {
     const markers = new EventMarkers();
-    const groups: EventGroup[] = [{ id: 'all', label: 'All' }, { id: 'company', label: 'Company', parentId: 'all' }];
+    const groups: EventGroup[] = [
+      { id: 'all', label: 'All' },
+      { id: 'company', label: 'Company', parentId: 'all' },
+    ];
     markers.setGroups(groups);
     markers.setEvents([earnings, { id: 'other', time: 500, type: 'news', label: 'N' }]);
     markers.setGroupVisible('all', false);
     markers.setGroupVisible('company', true);
     const first = makeCtx();
     markers.draw(first.ctx, context());
-    expect(first.rec.ops.filter(op => op.type === 'fillText').map(op => op.text)).toEqual(['N']);
+    expect(first.rec.ops.filter((op) => op.type === 'fillText').map((op) => op.text)).toEqual(['N']);
     expect(markers.isGroupVisible('company')).toBe(false);
     markers.setGroupVisible('all', true);
     markers.draw(makeCtx().ctx, context());
@@ -140,11 +160,18 @@ describe('rich timeline markers', () => {
     markers.setGroups([{ id: 'company', label: 'Company' }]);
     for (const groups of [
       [{ id: 'a', label: 'A', parentId: 'a' }],
-      [{ id: 'a', label: 'A', parentId: 'b' }, { id: 'b', label: 'B', parentId: 'a' }],
-      [{ id: 'a', label: 'A' }, { id: 'a', label: 'Duplicate' }],
+      [
+        { id: 'a', label: 'A', parentId: 'b' },
+        { id: 'b', label: 'B', parentId: 'a' },
+      ],
+      [
+        { id: 'a', label: 'A' },
+        { id: 'a', label: 'Duplicate' },
+      ],
       [{ id: 'a', label: 'A', parentId: 'missing' }],
-    ]) expect(() => markers.setGroups(groups)).toThrow();
-    expect(markers.groups().map(group => group.id)).toEqual(['company']);
+    ])
+      expect(() => markers.setGroups(groups)).toThrow();
+    expect(markers.groups().map((group) => group.id)).toEqual(['company']);
     expect(() => markers.setGroupVisible('missing', false)).toThrow();
   });
 
@@ -158,9 +185,9 @@ describe('rich timeline markers', () => {
     const clustered = makeCtx();
     markers.draw(clustered.ctx, context());
     expect(clustered.rec.count('arc')).toBe(1);
-    expect(clustered.rec.ops.find(op => op.type === 'fillText')?.text).toBe('2');
+    expect(clustered.rec.ops.find((op) => op.type === 'fillText')?.text).toBe('2');
     const hit = markers.hitTest(255.5, 188)!;
-    expect(markers.detailsForHit(hit.externalId)?.events.map(event => event.id)).toEqual(['earnings', 'next']);
+    expect(markers.detailsForHit(hit.externalId)?.events.map((event) => event.id)).toEqual(['earnings', 'next']);
     expect(markers.detailsForHit(hit.externalId)?.cluster).toBe(true);
   });
 

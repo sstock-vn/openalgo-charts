@@ -11,13 +11,23 @@ import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 import type { Drawing } from '../src/draw/types';
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach((fn) => fn()); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 /** A seeded walk: wide enough bars that every anchor has room around it. */
 const BARS = (() => {
   let price = 2400;
   let seed = 11;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   return Array.from({ length: 100 }, (_, i) => {
     const open = price;
     const close = open + (next() - 0.5) * 30;
@@ -35,7 +45,10 @@ function mount(options: ConstructorParameters<typeof DrawingController>[1] = {})
   chart.addSeries('candlestick').setData(BARS);
   chart.setVisibleLogicalRange({ from: 0, to: 100 });
   const draw = new DrawingController(chart, options);
-  cleanups.push(() => draw.destroy(), () => chart.destroy());
+  cleanups.push(
+    () => draw.destroy(),
+    () => chart.destroy(),
+  );
   const keys = (shift: boolean) => ({ shiftKey: shift });
   const move = (x: number, y: number, shift = false) => el.dispatch('pointermove', pointer('move', x, y, { buttons: 0, ...keys(shift) }));
   const click = (x: number, y: number, shift = false) => {
@@ -50,7 +63,10 @@ function mount(options: ConstructorParameters<typeof DrawingController>[1] = {})
 function previewOf(chart: Chart): () => Drawing | null {
   const spy = vi.spyOn(DrawingLayer.prototype, 'setPreview');
   return () => {
-    const top = chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top');
+    const top = chart
+      .panes()[0]
+      .primitives()
+      .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top');
     for (let i = spy.mock.calls.length - 1; i >= 0; i--) {
       if (spy.mock.contexts[i] === top) return spy.mock.calls[i][0];
     }

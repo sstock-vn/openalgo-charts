@@ -27,7 +27,10 @@ const STEP = 60;
 const BARS: Bar[] = (() => {
   let price = 100;
   let seed = 7;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   return Array.from({ length: 120 }, (_, i) => {
     const open = price;
     const close = open + (next() - 0.5) * 6;
@@ -39,13 +42,22 @@ const BARS: Bar[] = (() => {
 })();
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function makeChart(): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div') as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(BARS);
@@ -67,10 +79,16 @@ const dragHandle = (chart: Chart, id: string, handle: number, to: DrawingPoint, 
   chart.emit('drag:end', {});
 };
 
-const trendLine = (draw: DrawingController, pane = 0, a = 10, b = 20) => draw.add({
-  tool: 'trend-line', paneIndex: pane, style: {},
-  points: [{ time: BARS[a].time, price: BARS[a].close }, { time: BARS[b].time, price: BARS[b].close }],
-});
+const trendLine = (draw: DrawingController, pane = 0, a = 10, b = 20) =>
+  draw.add({
+    tool: 'trend-line',
+    paneIndex: pane,
+    style: {},
+    points: [
+      { time: BARS[a].time, price: BARS[a].close },
+      { time: BARS[b].time, price: BARS[b].close },
+    ],
+  });
 
 describe('the magnet pulls a handle in hand', () => {
   it('strong: the handle lands on the nearest O/H/L/C of the bar under it, at the bar time', () => {
@@ -138,11 +156,25 @@ describe('the magnet pulls a handle in hand', () => {
   it('never pulls a drawing pinned to the viewport', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart, { magnet: 'strong' });
-    const d = draw.add({ tool: 'rectangle', paneIndex: 0, style: {}, points: [], space: 'viewport',
-      viewportPoints: [{ x: 0.2, y: 0.2 }, { x: 0.4, y: 0.4 }] });
+    const d = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: {},
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.2, y: 0.2 },
+        { x: 0.4, y: 0.4 },
+      ],
+    });
     const before = draw.get(d.id)!.viewportPoints!.map((p) => ({ ...p }));
-    dragHandle(chart, d.id, 1, { time: BARS[60].time + 11, price: BARS[60].high + 0.2 },
-      { point: { x: chart.timeToCoordinate(BARS[60].time + 11), y: chart.priceToCoordinate(BARS[60].high + 0.2, 0) } });
+    dragHandle(
+      chart,
+      d.id,
+      1,
+      { time: BARS[60].time + 11, price: BARS[60].high + 0.2 },
+      { point: { x: chart.timeToCoordinate(BARS[60].time + 11), y: chart.priceToCoordinate(BARS[60].high + 0.2, 0) } },
+    );
     const after = draw.get(d.id)!.viewportPoints!;
     const rect = chart.plotRect(0)!;
     expect(after[0]).toEqual(before[0]);
@@ -160,8 +192,14 @@ describe('the magnet pulls a whole shape in hand', () => {
     const from = { time: a0.time + 30, price: a0.price + 0.1 };
     const dt = BARS[40].time + 9 - a0.time;
     const dp = BARS[40].low + 0.3 - a0.price;
-    chart.emit('drag', { id: `draw:${d.id}`, time: from.time + dt, price: from.price + dp, paneIndex: 0,
-      fromTime: from.time, fromPrice: from.price });
+    chart.emit('drag', {
+      id: `draw:${d.id}`,
+      time: from.time + dt,
+      price: from.price + dp,
+      paneIndex: 0,
+      fromTime: from.time,
+      fromPrice: from.price,
+    });
     chart.emit('drag:end', {});
     const [b0, b1] = draw.get(d.id)!.points;
     expect(b0).toEqual({ time: BARS[40].time, price: BARS[40].low });
@@ -174,8 +212,14 @@ describe('the magnet pulls a whole shape in hand', () => {
     const draw = new DrawingController(chart);
     const d = trendLine(draw);
     const [a0] = draw.get(d.id)!.points.map((p) => ({ ...p }));
-    chart.emit('drag', { id: `draw:${d.id}`, time: a0.time + 30 + 609, price: a0.price + 3.3, paneIndex: 0,
-      fromTime: a0.time + 30, fromPrice: a0.price });
+    chart.emit('drag', {
+      id: `draw:${d.id}`,
+      time: a0.time + 30 + 609,
+      price: a0.price + 3.3,
+      paneIndex: 0,
+      fromTime: a0.time + 30,
+      fromPrice: a0.price,
+    });
     chart.emit('drag:end', {});
     expect(draw.get(d.id)!.points[0]).toEqual({ time: a0.time + 609, price: a0.price + 3.3 });
   });
@@ -190,8 +234,14 @@ describe('Ctrl or Cmd held is a strong magnet for as long as it is held', () => 
     const draw = new DrawingController(chart);
     draw.setTool('horizontal-line');
     hover(chart, 50, BARS[50].high + 2, { modifiers: { ctrl: true } });
-    chart.emit('click', { id: null, time: BARS[50].time + 13, price: BARS[50].high + 2, paneIndex: 0,
-      point: { x: 0, y: 0 }, modifiers: { ctrl: true } });
+    chart.emit('click', {
+      id: null,
+      time: BARS[50].time + 13,
+      price: BARS[50].high + 2,
+      paneIndex: 0,
+      point: { x: 0, y: 0 },
+      modifiers: { ctrl: true },
+    });
     expect(draw.drawings()[0].points[0]).toEqual({ time: BARS[50].time, price: BARS[50].high });
   });
 
@@ -210,7 +260,10 @@ describe('Ctrl or Cmd held is a strong magnet for as long as it is held', () => 
     const draw = new DrawingController(chart);
     draw.setTool('trend-line');
     const ring = (): DrawingPoint | null => {
-      const layer = chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer | undefined;
+      const layer = chart
+        .panes()[0]
+        .primitives()
+        .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer | undefined;
       return layer?.snapPoint() ?? null;
     };
     hover(chart, 50, BARS[50].low - 1);

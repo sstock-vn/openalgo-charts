@@ -9,17 +9,33 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(() => { for (const widget of live.splice(0)) widget.destroy(); vi.restoreAllMocks(); });
+afterEach(() => {
+  for (const widget of live.splice(0)) widget.destroy();
+  vi.restoreAllMocks();
+});
 const bar = (time: number, close = 10): Bar => ({ time, open: 10, high: Math.max(12, close), low: 9, close });
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 const last = <T>(items: readonly T[]): T => items[items.length - 1];
 const extended = { session: 'extended' as const };
 function make(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'AAA', exchange: 'X', interval: '1m', now: () => 60_000_000, ...options,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'AAA',
+    exchange: 'X',
+    interval: '1m',
+    now: () => 60_000_000,
+    ...options,
   });
   widget.chart.applySize(800, 600);
   live.push(widget);
@@ -32,7 +48,7 @@ function sessionFeed(extra: Partial<DataFeed> & { count?: number } = {}): DataFe
   return {
     requests,
     dataVariants: () => ({ sessions: ['regular', 'extended'] }),
-    getBars: async request => {
+    getBars: async (request) => {
       requests.push(request);
       const base = request.variant?.session === 'extended' ? 50 : 10;
       return Array.from({ length: count }, (_, i) => bar(60 * (i + 1), base + i));
@@ -45,8 +61,16 @@ const manyBars = { count: 100 };
 const SAVED_VIEW = { from: 20, to: 40 };
 function memoryStorage() {
   const entries = new Map<string, string>();
-  return { getItem: (key: string) => entries.get(key) ?? null, keys: () => entries.keys(),
-    setItem: (key: string, value: string) => { entries.set(key, value); }, removeItem: (key: string) => { entries.delete(key); } };
+  return {
+    getItem: (key: string) => entries.get(key) ?? null,
+    keys: () => entries.keys(),
+    setItem: (key: string, value: string) => {
+      entries.set(key, value);
+    },
+    removeItem: (key: string) => {
+      entries.delete(key);
+    },
+  };
 }
 
 describe('widget data variants', () => {
@@ -54,10 +78,10 @@ describe('widget data variants', () => {
     const feed = sessionFeed();
     const { widget } = make({ feed, variant: extended });
     await flush();
-    expect(feed.requests.map(request => request.variant)).toEqual([extended]);
+    expect(feed.requests.map((request) => request.variant)).toEqual([extended]);
     expect(widget.variant()).toEqual(extended);
     expect(widget.chart.getDataContext()).toEqual({ symbol: 'AAA', exchange: 'X', interval: '1m', variant: extended });
-    expect(widget.series.getData().map(value => value.close)).toEqual([50, 51]);
+    expect(widget.series.getData().map((value) => value.close)).toEqual([50, 51]);
     expect(widget.getState().variant).toEqual(extended);
   });
 
@@ -66,18 +90,20 @@ describe('widget data variants', () => {
     const signals: (AbortSignal | undefined)[] = [];
     let hold = false;
     const feed = sessionFeed({
-      subscribeBars: (): UnsubscribeFn => () => { released++; },
+      subscribeBars: (): UnsubscribeFn => () => {
+        released++;
+      },
     });
     const plain = feed.getBars;
-    feed.getBars = request => {
+    feed.getBars = (request) => {
       signals.push(request.signal);
       return hold ? new Promise<Bar[]>(() => {}) : plain(request);
     };
     const { widget } = make({ feed });
     await flush();
-    expect(widget.series.getData().map(value => value.close)).toEqual([10, 11]);
+    expect(widget.series.getData().map((value) => value.close)).toEqual([10, 11]);
     const announced: unknown[] = [];
-    widget.on('variant', payload => announced.push(payload));
+    widget.on('variant', (payload) => announced.push(payload));
     // A repair of the regular series is still on the wire when the session switches.
     hold = true;
     void widget.reload();
@@ -135,7 +161,7 @@ describe('widget data variants', () => {
     widget.setDataVariant(extended);
     await flush();
     const announced: unknown[] = [];
-    widget.on('variant', payload => announced.push(payload));
+    widget.on('variant', (payload) => announced.push(payload));
     const report = widget.restoreState(saved);
     expect(report).toMatchObject({ applied: true, chart: { applied: true } });
     await flush();
@@ -181,7 +207,7 @@ describe('widget data variants', () => {
     const feed = sessionFeed(manyBars);
     const other = make({ feed, persist: 'views', storage, variant: extended }).widget;
     await flush();
-    expect(feed.requests.map(request => request.variant)).toEqual([extended]);
+    expect(feed.requests.map((request) => request.variant)).toEqual([extended]);
     expect(other.chart.getVisibleLogicalRange()).not.toEqual(SAVED_VIEW);
   });
 
@@ -192,7 +218,7 @@ describe('widget data variants', () => {
     first.chart.setVisibleLogicalRange(SAVED_VIEW);
     first.destroy();
     // A later build saved a variant this one cannot name.
-    const key = [...storage.keys()].find(name => name.endsWith(':state'))!;
+    const key = [...storage.keys()].find((name) => name.endsWith(':state'))!;
     storage.setItem(key, JSON.stringify({ ...JSON.parse(storage.getItem(key)!), variant: { session: 'overnight' } }));
     const feed = sessionFeed(manyBars);
     const widget = make({ feed, persist: 'unread', storage }).widget;
@@ -204,7 +230,15 @@ describe('widget data variants', () => {
 
   it('shows a variant the provider does not declare as unsupported, fetches nothing and offers no retry', async () => {
     const requests: BarsRequest[] = [];
-    const { widget, root } = make({ feed: { getBars: async request => { requests.push(request); return [bar(60)]; } }, variant: extended });
+    const { widget, root } = make({
+      feed: {
+        getBars: async (request) => {
+          requests.push(request);
+          return [bar(60)];
+        },
+      },
+      variant: extended,
+    });
     await flush();
     expect(requests).toHaveLength(0);
     expect(widget.dataController?.getState()).toMatchObject({ status: 'unsupported', unsupported: 'session' });
@@ -221,7 +255,7 @@ describe('widget data variants', () => {
   });
 
   it('names a non-default variant on the status line, localised', async () => {
-    const { widget, root } = make({ feed: sessionFeed(), translate: (key, fallback) => key === 'Extended hours' ? 'Hors seance' : fallback });
+    const { widget, root } = make({ feed: sessionFeed(), translate: (key, fallback) => (key === 'Extended hours' ? 'Hors seance' : fallback) });
     await flush();
     const label = root.querySelector('.oac-statusline__variant')!;
     expect(label.hidden).toBe(true);

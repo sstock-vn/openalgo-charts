@@ -7,12 +7,7 @@
  * changes, which is the whole point of the file.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  CHAIKIN_MONEY_FLOW,
-  EASE_OF_MOVEMENT,
-  NET_VOLUME,
-  FLOW_INDICATORS,
-} from '../src/indicators/flow';
+import { CHAIKIN_MONEY_FLOW, EASE_OF_MOVEMENT, NET_VOLUME, FLOW_INDICATORS } from '../src/indicators/flow';
 import { OBV, ADL } from '../src/indicators/volume';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
@@ -39,20 +34,13 @@ describe('Net Volume', () => {
   //   bar 2  close unchanged, so neither direction holds:               0
   //   bar 3  close fell, the whole bar's volume counts negative:    -250
   //   bar 4  close rose but the bar traded nothing:                    0
-  const seq: Bar[] = [
-    bar(0, 100, 500),
-    bar(1, 102, 300),
-    bar(2, 102, 400),
-    bar(3, 99, 250),
-    bar(4, 101, 0),
-  ];
+  const seq: Bar[] = [bar(0, 100, 500), bar(1, 102, 300), bar(2, 102, 400), bar(3, 99, 250), bar(4, 101, 0)];
 
-  it('signs the bar\'s own volume by the direction of its close', () => {
+  it("signs the bar's own volume by the direction of its close", () => {
     const out = NET_VOLUME.calc(seq, defaults(NET_VOLUME), {});
     // The plus zero only normalises a negative zero, which -volume produces on
     // a down bar that traded nothing and which toEqual would otherwise reject.
-    expect(out.net.map((v) => (v === null ? null : (v as number) + 0)))
-      .toEqual([0, 300, 0, -250, 0]);
+    expect(out.net.map((v) => (v === null ? null : (v as number) + 0))).toEqual([0, 300, 0, -250, 0]);
   });
 
   it('has no warmup gap: the first bar prints zero rather than null', () => {
@@ -141,10 +129,7 @@ describe('zero-denominator handling across the family', () => {
   it('contributes nothing for a rangeless bar rather than blanking the A/D line', () => {
     // Bar 0 closes at its high: multiplier +1, so the line sits at +10.
     // Bar 1 has no range, so it adds nothing and the line holds at +10.
-    const seq: Bar[] = [
-      { time: 1, open: 100, high: 102, low: 98, close: 102, volume: 10 },
-      flat(2, 102, 40),
-    ];
+    const seq: Bar[] = [{ time: 1, open: 100, high: 102, low: 98, close: 102, volume: 10 }, flat(2, 102, 40)];
     const out = ADL.calc(seq, defaults(ADL), {});
     expect(out.adl[0]).toBeCloseTo(10, 12);
     expect(out.adl[1]).toBeCloseTo(10, 12);

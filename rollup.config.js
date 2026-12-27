@@ -67,9 +67,7 @@ const tierExternal = (id) => id === PKG || id.startsWith(`${PKG}/`);
  * relative path just as happily. (The .d.ts builds keep the bare specifier,
  * which TypeScript resolves through package.json exports.)
  */
-const tierPaths = Object.fromEntries(
-  Object.keys(entries).map((key) => [specifierOf(key), `./${outFile[key]}.mjs`]),
-);
+const tierPaths = Object.fromEntries(Object.keys(entries).map((key) => [specifierOf(key), `./${outFile[key]}.mjs`]));
 
 const abs = (rel) => new URL(rel, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
@@ -105,9 +103,10 @@ const aliasSelf = {
  * first, or a rebuild would leave the previous parts there for `npm pack` and
  * the parts' size row to pick up.
  */
-const outputOf = (key) => key === 'widget'
-  ? { dir: 'dist', entryFileNames: `${outFile[key]}.mjs`, chunkFileNames: `${outFile[key]}.[name]-[hash].mjs` }
-  : { file: `dist/${outFile[key]}.mjs` };
+const outputOf = (key) =>
+  key === 'widget'
+    ? { dir: 'dist', entryFileNames: `${outFile[key]}.mjs`, chunkFileNames: `${outFile[key]}.[name]-[hash].mjs` }
+    : { file: `dist/${outFile[key]}.mjs` };
 
 const js = Object.entries(entries).map(([key, input]) => ({
   input,
@@ -119,10 +118,7 @@ const js = Object.entries(entries).map(([key, input]) => ({
     sourcemap: true,
     paths: tierPaths,
   },
-  plugins: [
-    typescript({ tsconfig: './tsconfig.build.json' }),
-    terser({ format: { comments: false } }),
-  ],
+  plugins: [typescript({ tsconfig: './tsconfig.build.json' }), terser({ format: { comments: false } })],
 }));
 
 /**
@@ -172,10 +168,7 @@ const scriptTags = Object.entries(entries).map(([key, input]) => ({
     // always shipped.
     sourcemap: key === 'index',
   },
-  plugins: [
-    typescript({ tsconfig: './tsconfig.build.json' }),
-    terser({ format: { comments: false } }),
-  ],
+  plugins: [typescript({ tsconfig: './tsconfig.build.json' }), terser({ format: { comments: false } })],
 }));
 
 // Combined bundle (base + every tier in one module instance), docs live demos
@@ -189,11 +182,7 @@ const allBundle = {
     format: 'es',
     sourcemap: true,
   },
-  plugins: [
-    aliasSelf,
-    typescript({ tsconfig: './tsconfig.build.json' }),
-    terser({ format: { comments: false } }),
-  ],
+  plugins: [aliasSelf, typescript({ tsconfig: './tsconfig.build.json' }), terser({ format: { comments: false } })],
 };
 
 const types = Object.entries(entries).map(([key, input]) => ({

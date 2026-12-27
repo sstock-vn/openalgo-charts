@@ -22,7 +22,7 @@ const feed: DataFeed = { getBars: async (request: BarsRequest) => walk(120, 100 
 /** Microtasks, then a turn of the timer queue: a store write and the menu's first read both land. */
 const settle = async (): Promise<void> => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
   for (let i = 0; i < 12; i++) await Promise.resolve();
 };
 
@@ -56,7 +56,7 @@ async function saveAs(root: FakeElement, name: string): Promise<void> {
   fireKey(menu, 'Escape');
 }
 
-const symbols = (grid: ChartGrid): string[] => grid.cells().map(cell => cell.widget.symbol());
+const symbols = (grid: ChartGrid): string[] => grid.cells().map((cell) => cell.widget.symbol());
 
 describe('the chart grid saved layouts', () => {
   it('are one Layouts control at the end of the grid bar, and no chart has one', () => {
@@ -88,14 +88,14 @@ describe('the chart grid saved layouts', () => {
     await saveAs(root, 'Two charts');
     const [layout] = (await repo.load()).workspaces;
     expect(layout.name).toBe('Two charts');
-    expect(layout.panes.map(pane => pane.symbol)).toEqual(['AAA', 'BBB']);
+    expect(layout.panes.map((pane) => pane.symbol)).toEqual(['AAA', 'BBB']);
     expect(control(root).textContent).toBe('Two charts');
     grid.setPreset('2x2');
     grid.cells()[3].widget.setSymbol('DDD');
     await saveAs(root, 'Four charts');
     expect(symbols(grid)).toEqual(['AAA', 'BBB', 'AAA', 'DDD']);
     const menu = await openMenu(root);
-    const row = menu.querySelectorAll('.oac-layouts__row').find(r => r.textContent.includes('Two charts'))!;
+    const row = menu.querySelectorAll('.oac-layouts__row').find((r) => r.textContent.includes('Two charts'))!;
     row.click();
     await settle();
     expect(symbols(grid)).toEqual(['AAA', 'BBB']);
@@ -127,7 +127,7 @@ describe('the chart grid saved layouts', () => {
     expect(control(root).dataset.attention).toBe('false');
     grid.cells()[3].widget.setSymbol('FFF');
     // Past autosave's quiet period, with no menu open to compare it sooner.
-    await new Promise(resolve => setTimeout(resolve, 1100));
+    await new Promise((resolve) => setTimeout(resolve, 1100));
     await settle();
     expect(control(root).dataset.attention).toBe('true');
   });
@@ -151,8 +151,9 @@ describe('the chart grid saved layouts', () => {
     const storage = createMemoryWorkspaceStorage();
     let fail = false;
     const flaky: WorkspaceStorage = {
-      read: key => storage.read(key),
-      write: (key, catalog, expected, options) => fail ? Promise.reject(new Error('quota exceeded')) : storage.write(key, catalog, expected, options),
+      read: (key) => storage.read(key),
+      write: (key, catalog, expected, options) =>
+        fail ? Promise.reject(new Error('quota exceeded')) : storage.write(key, catalog, expected, options),
     };
     const repo = account(flaky)();
     await repo.setAutosave(true);
@@ -203,7 +204,9 @@ describe('the chart grid saved layouts', () => {
     await grid.ready;
     // A hand-off from another page, which the reference host opens here.
     const handed = grid.getWorkspace();
-    handed.panes.forEach(pane => { pane.symbol = 'HHH'; });
+    handed.panes.forEach((pane) => {
+      pane.symbol = 'HHH';
+    });
     expect(grid.applyWorkspace(handed).applied).toBe(true);
     await settle();
     expect(symbols(grid)).toEqual(['HHH', 'HHH']);
@@ -221,12 +224,14 @@ describe('the chart grid saved layouts', () => {
     try {
       expect(must(menu, '.oac-layouts__row').getAttribute('aria-disabled')).toBe('true');
       grid.cells()[0].widget.setSymbol('RRR');
-      await new Promise(resolve => setTimeout(resolve, 1100));
+      await new Promise((resolve) => setTimeout(resolve, 1100));
       await settle();
       expect((await repo.load()).workspaces[0].panes[0].symbol).toBe('AAA');
       expect(must(menu, '.oac-layouts__autosave-state').textContent).toBe('Autosave waits for the replay to end');
-    } finally { replay.stop(); }
-    await new Promise(resolve => setTimeout(resolve, 1100));
+    } finally {
+      replay.stop();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1100));
     await settle();
     expect((await repo.load()).workspaces[0].panes[0].symbol).toBe('RRR');
   });
@@ -234,18 +239,21 @@ describe('the chart grid saved layouts', () => {
   it('drive a controller the host passes from the bar alone, never reopening or ending it', async () => {
     const repo = account()();
     let target: ChartGrid | null = null;
-    const controller = createLayoutsController(repo, { capture: () => target!.getWorkspace(), apply: payload => target!.applyWorkspace(payload) });
+    const controller = createLayoutsController(repo, { capture: () => target!.getWorkspace(), apply: (payload) => target!.applyWorkspace(payload) });
     // Who still listens to the host's controller: the grid's bar and menu let go of it with the grid.
     let listening = 0;
     const subscribe = controller.subscribe.bind(controller);
-    controller.subscribe = listener => {
+    controller.subscribe = (listener) => {
       listening++;
       const off = subscribe(listener);
-      return () => { listening--; off(); };
+      return () => {
+        listening--;
+        off();
+      };
     };
     const { grid, root } = make({ workspaces: repo, layouts: controller });
     target = grid;
-    expect(grid.cells().every(cell => cell.widget.layouts === null)).toBe(true);
+    expect(grid.cells().every((cell) => cell.widget.layouts === null)).toBe(true);
     await saveAs(root, 'Hosted');
     expect(controller.state().layoutId).not.toBeNull();
     await openMenu(root);
@@ -253,7 +261,7 @@ describe('the chart grid saved layouts', () => {
     grid.destroy();
     expect(listening).toBe(0);
     // Still the host's: it answers after the grid has gone.
-    expect((await controller.reload()).workspaces.map(doc => doc.name)).toEqual(['Hosted']);
+    expect((await controller.reload()).workspaces.map((doc) => doc.name)).toEqual(['Hosted']);
     controller.destroy();
   });
 });

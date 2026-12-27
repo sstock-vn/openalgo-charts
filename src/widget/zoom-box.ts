@@ -31,7 +31,10 @@ export const ZOOM_BOX_CSS = `
 `;
 
 /** A view a zoom left: its bars, and with a price zoom the price axis as it stood. */
-interface View { range: LogicalRange; price?: { range: PriceRange; auto: boolean } | undefined }
+interface View {
+  range: LogicalRange;
+  price?: { range: PriceRange; auto: boolean } | undefined;
+}
 
 /** `onChange` hears each arming, disarming, zoom and zoom out, for the controls that show them. */
 export function createZoomBox(ctx: WidgetContext, target: HTMLElement, onChange: () => void, price = false): ZoomBox {
@@ -59,22 +62,33 @@ export function createZoomBox(ctx: WidgetContext, target: HTMLElement, onChange:
   const paint = (x0: number, x1: number, y1: number): void => {
     const rect = chart.plotRect(chart.primaryPaneIndex());
     if (rect === null) return;
-    if (box === null) { box = h(doc, 'div', 'oac-zoom-box' + (price ? ' oac-zoom-box--rect' : '')); target.appendChild(box); }
+    if (box === null) {
+      box = h(doc, 'div', 'oac-zoom-box' + (price ? ' oac-zoom-box--rect' : ''));
+      target.appendChild(box);
+    }
     box.style.left = `${rect.left + Math.min(x0, x1)}px`;
     box.style.width = `${Math.abs(x1 - x0)}px`;
-    if (price) { box.style.top = `${Math.min(startY, y1)}px`; box.style.height = `${Math.abs(y1 - startY)}px`; }
+    if (price) {
+      box.style.top = `${Math.min(startY, y1)}px`;
+      box.style.height = `${Math.abs(y1 - startY)}px`;
+    }
   };
   /** Fit the prices between two container ys to the plot, keeping the axis as it was for a zoom out. */
   const zoomPrices = (y0: number, y1: number): View['price'] => {
     const scale = chart.primarySeries()?.priceScale();
-    const a = chart.coordinateToPrice(y0), b = chart.coordinateToPrice(y1);
+    const a = chart.coordinateToPrice(y0),
+      b = chart.coordinateToPrice(y1);
     if (scale === undefined || a === null || b === null || a === b) return undefined;
     const was = { range: scale.priceRange(), auto: scale.autoScale };
     scale.setAutoScale(false);
     scale.setPriceRange({ min: Math.min(a, b), max: Math.max(a, b) });
     return was;
   };
-  const clear = (): void => { box?.remove(); box = null; start = null; };
+  const clear = (): void => {
+    box?.remove();
+    box = null;
+    start = null;
+  };
 
   const onDown = (e: Event): void => {
     const pe = e as PointerEvent;
@@ -111,7 +125,8 @@ export function createZoomBox(ctx: WidgetContext, target: HTMLElement, onChange:
     // The bars the box ends on show whole, half a bar to spare on each side:
     // fitting the box's own edges put those bars' centres on the plot's edges,
     // so the last bar the box took was cut in half.
-    const i0 = Math.round(ts.xToIndex(Math.min(from, x))), i1 = Math.round(ts.xToIndex(Math.max(from, x)));
+    const i0 = Math.round(ts.xToIndex(Math.min(from, x))),
+      i1 = Math.round(ts.xToIndex(Math.max(from, x)));
     chart.setVisibleLogicalRange({ from: i0 - 0.5, to: Math.max(i1, i0 + 1) + 0.5 });
     setArmed(false);
   };
@@ -125,14 +140,21 @@ export function createZoomBox(ctx: WidgetContext, target: HTMLElement, onChange:
     if (armed === on) return;
     armed = on;
     target.classList.toggle('oac-zoom-on', on);
-    if (on) { ctx.draw.setTool(null); doc.addEventListener('keydown', onKey, true); }
-    else { clear(); doc.removeEventListener('keydown', onKey, true); }
+    if (on) {
+      ctx.draw.setTool(null);
+      doc.addEventListener('keydown', onKey, true);
+    } else {
+      clear();
+      doc.removeEventListener('keydown', onKey, true);
+    }
     onChange();
   };
 
   target.addEventListener('pointerdown', onDown, true);
   // A drawing tool armed from anywhere ends the zoom: one mode at a time.
-  const offTool = chart.on('draw:tool', (p) => { if ((p as { tool: string | null }).tool !== null) setArmed(false); });
+  const offTool = chart.on('draw:tool', (p) => {
+    if ((p as { tool: string | null }).tool !== null) setArmed(false);
+  });
 
   return {
     armed: () => armed,
@@ -142,7 +164,8 @@ export function createZoomBox(ctx: WidgetContext, target: HTMLElement, onChange:
       const view = back.pop();
       const scale = chart.primarySeries()?.priceScale();
       if (view?.price !== undefined && scale !== undefined) {
-        if (view.price.auto) scale.setAutoScale(true); else scale.setPriceRange(view.price.range);
+        if (view.price.auto) scale.setAutoScale(true);
+        else scale.setPriceRange(view.price.range);
       }
       if (view !== undefined) chart.setVisibleLogicalRange(view.range);
       onChange();

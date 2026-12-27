@@ -5,25 +5,53 @@ import { fakeDocument, type FakeElement } from './helpers/fake-dom';
 
 const charts: Chart[] = [];
 let next = 0;
-afterEach(() => { charts.splice(0).forEach(chart => chart.destroy()); vi.unstubAllGlobals(); });
+afterEach(() => {
+  charts.splice(0).forEach((chart) => chart.destroy());
+  vi.unstubAllGlobals();
+});
 
 function fixture() {
   vi.stubGlobal('window', {});
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div') as unknown as FakeElement, {
-    document, pixelRatio: () => 1, shortcuts: false, animZoom: false, animAutoscale: false,
-    raf: { schedule: callback => { callback(); return 1; }, cancel() {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel() {},
+    },
   });
-  charts.push(chart); chart.applySize(800, 600);
-  chart.addSeries('candlestick').setData(Array.from({ length: 20 }, (_, i) => ({
-    time: 1700000000 + i * 60, open: 100 + i, high: 103 + i, low: 99 + i, close: 102 + i,
-  })));
+  charts.push(chart);
+  chart.applySize(800, 600);
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 20 }, (_, i) => ({
+      time: 1700000000 + i * 60,
+      open: 100 + i,
+      high: 103 + i,
+      low: 99 + i,
+      close: 102 + i,
+    })),
+  );
   const id = `plot-scale-state-${next++}`;
-  registerIndicator({ id, name: 'Mixed readings', placement: 'pane', inputs: [],
-    plots: [{ key: 'upper', title: 'Upper', type: 'line' }, { key: 'lower', title: 'Lower', type: 'line' },
-      { key: 'price', title: 'Price', type: 'line', overlay: true }],
-    fills: [{ between: ['upper', 'lower'] }], range: () => ({ min: 0, max: 100 }),
-    calc: bars => ({ upper: bars.map(() => 75), lower: bars.map(() => 25), price: bars.map(bar => bar.close) }),
+  registerIndicator({
+    id,
+    name: 'Mixed readings',
+    placement: 'pane',
+    inputs: [],
+    plots: [
+      { key: 'upper', title: 'Upper', type: 'line' },
+      { key: 'lower', title: 'Lower', type: 'line' },
+      { key: 'price', title: 'Price', type: 'line', overlay: true },
+    ],
+    fills: [{ between: ['upper', 'lower'] }],
+    range: () => ({ min: 0, max: 100 }),
+    calc: (bars) => ({ upper: bars.map(() => 75), lower: bars.map(() => 25), price: bars.map((bar) => bar.close) }),
   });
   return { chart, id };
 }
@@ -51,11 +79,13 @@ describe('per-plot assignments in chart state', () => {
   });
 
   it.each([{ unknown: 'left' }, { upper: 'bad' }, { upper: 'left' }, { upper: null }])(
-    'rejects invalid saved assignments %j before callbacks or mutation', assignments => {
+    'rejects invalid saved assignments %j before callbacks or mutation',
+    (assignments) => {
       const { chart, id } = fixture();
       const study = chart.addIndicator(id);
       const before = chart.getState();
-      const start = vi.fn(); chart.on('state:restore:start', start);
+      const start = vi.fn();
+      chart.on('state:restore:start', start);
       const payload = JSON.parse(JSON.stringify(before));
       payload.indicators[0].plotPriceScaleIds = assignments;
       expect(chart.restoreState(payload).applied).toBe(false);
@@ -89,7 +119,7 @@ describe('per-plot assignments in chart state', () => {
     }
   });
 
-  it.each(['accessor', 'nonenumerable', 'inherited'])('rejects an outer %s map field without reading or mutating it', kind => {
+  it.each(['accessor', 'nonenumerable', 'inherited'])('rejects an outer %s map field without reading or mutating it', (kind) => {
     const { chart, id } = fixture();
     const study = chart.addIndicator(id);
     const payload = chart.getState();
@@ -109,7 +139,9 @@ describe('per-plot assignments in chart state', () => {
     const payload = chart.getState();
     const assignments = { price: 'left' as const };
     payload.indicators![0].plotPriceScaleIds = assignments;
-    chart.on('state:restore:start', () => { Object.assign(assignments, { price: 'invalid' }); });
+    chart.on('state:restore:start', () => {
+      Object.assign(assignments, { price: 'invalid' });
+    });
     expect(chart.restoreState(payload).applied).toBe(true);
     expect(chart.indicators()[0].plotPriceScaleId('price')).toBe('left');
     expect(chart.getState().indicators![0].plotPriceScaleIds).toEqual({ price: 'left' });
@@ -121,7 +153,7 @@ describe('per-plot assignments in chart state', () => {
     chart.setPriceAxisOptions(1, 'overlay:band', { minPrecision: 4 });
     chart.setPriceAxisOptions(0, 'left', { minPrecision: 3 });
     study.updateLegendValues();
-    const readings = (item: typeof study) => (item.legend() as unknown as { _values: { text: string }[] })._values.map(value => value.text);
+    const readings = (item: typeof study) => (item.legend() as unknown as { _values: { text: string }[] })._values.map((value) => value.text);
     const before = readings(study);
     expect(before).toEqual(['75.0000', '25.0000', '121.000']);
     expect(chart.restoreState(chart.getState()).applied).toBe(true);
@@ -155,10 +187,16 @@ describe('per-plot assignments in chart state', () => {
 
   it('replaces a prior percent formatter when a moved plot explicitly requests price units', () => {
     const { chart, id } = fixture();
-    registerIndicator({ id: `${id}-units`, name: 'Independent units', placement: 'pane', inputs: [],
-      plots: [{ key: 'signal', title: 'Signal', type: 'line', priceFormat: { type: 'price', precision: 2 } },
-        { key: 'band', title: 'Band', type: 'line', priceScaleId: 'overlay:band', priceFormat: { type: 'percent', precision: 0 } }],
-      calc: bars => ({ signal: bars.map(() => 0.35), band: bars.map(() => 67) }),
+    registerIndicator({
+      id: `${id}-units`,
+      name: 'Independent units',
+      placement: 'pane',
+      inputs: [],
+      plots: [
+        { key: 'signal', title: 'Signal', type: 'line', priceFormat: { type: 'price', precision: 2 } },
+        { key: 'band', title: 'Band', type: 'line', priceScaleId: 'overlay:band', priceFormat: { type: 'percent', precision: 0 } },
+      ],
+      calc: (bars) => ({ signal: bars.map(() => 0.35), band: bars.map(() => 67) }),
     });
     const study = chart.addIndicator(`${id}-units`);
     expect(study.setPriceScale('left')).toBe(true);

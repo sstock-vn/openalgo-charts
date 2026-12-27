@@ -40,7 +40,13 @@ function makeChart(): Chart {
     document: doc,
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   return chart;
@@ -49,7 +55,10 @@ function makeChart(): Chart {
 const bars = (n: number): Bar[] =>
   Array.from({ length: n }, (_, i) => ({
     time: 1735689600 + i * 60,
-    open: 1339.5 + i, high: 1340.2 + i, low: 1339.1 + i, close: 1339.7 + i,
+    open: 1339.5 + i,
+    high: 1340.2 + i,
+    low: 1339.1 + i,
+    close: 1339.7 + i,
   }));
 
 /** The reported chart: candles on pane 0, the tick not yet pushed down. */
@@ -66,14 +75,20 @@ function priced(): Chart {
  * and 1.25/100 implies two decimals.
  */
 registerIndicator({
-  id: 'pane-precision-vix', name: 'VIX Fix (test)', placement: 'pane', inputs: [],
+  id: 'pane-precision-vix',
+  name: 'VIX Fix (test)',
+  placement: 'pane',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'VIX' }],
   calc: (b) => ({ v: b.map((_, i) => 0.3 + i / (b.length - 1)) }),
 });
 
 /** An oscillator that declares its band, the way the built-in RSI does. */
 registerIndicator({
-  id: 'pane-precision-rsi', name: 'RSI (test)', placement: 'pane', inputs: [],
+  id: 'pane-precision-rsi',
+  name: 'RSI (test)',
+  placement: 'pane',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'RSI' }],
   range: () => ({ min: 0, max: 100 }),
   calc: (b) => ({ v: b.map((_, i) => 30 + (i % 40)) }),
@@ -81,7 +96,10 @@ registerIndicator({
 
 /** A cumulative study running to millions, where a decimal is not information. */
 registerIndicator({
-  id: 'pane-precision-obv', name: 'OBV (test)', placement: 'pane', inputs: [],
+  id: 'pane-precision-obv',
+  name: 'OBV (test)',
+  placement: 'pane',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'OBV' }],
   calc: (b) => ({ v: b.map((_, i) => 1_000_000 + i * 5_000) }),
 });
@@ -89,9 +107,15 @@ registerIndicator({
 /** Records what `calc` was told the instrument's tick is. */
 let calcTick: number | undefined;
 registerIndicator({
-  id: 'pane-precision-calc-tick', name: 'Calc Tick (test)', placement: 'pane', inputs: [],
+  id: 'pane-precision-calc-tick',
+  name: 'Calc Tick (test)',
+  placement: 'pane',
+  inputs: [],
   plots: [{ key: 'v', type: 'line', title: 'v' }],
-  calc: (b, _s, _store, ctx) => { calcTick = ctx?.tickSize; return { v: b.map(() => 1) }; },
+  calc: (b, _s, _store, ctx) => {
+    calcTick = ctx?.tickSize;
+    return { v: b.map(() => 1) };
+  },
 });
 
 describe('the instrument tick stops at the panes that quote the instrument', () => {
@@ -111,8 +135,7 @@ describe('the instrument tick stops at the panes that quote the instrument', () 
     // instrument's tick this ladder read "0.3, 0.5, 0.8, 1.0, 1.3", which is
     // not merely coarse: the gridlines sit at 0.25 and 0.75, so two of those
     // five labels named a price the line beside them was not drawn at.
-    expect(scale.ticks(6).map((t) => scale.format(t)))
-      .toEqual(['0.25', '0.50', '0.75', '1.00', '1.25']);
+    expect(scale.ticks(6).map((t) => scale.format(t))).toEqual(['0.25', '0.50', '0.75', '1.00', '1.25']);
     // The precision is the pane's own range talking, not a floor that happens
     // to be two: the band it covers is what sets it.
     const { min, max } = scale.priceRange();
@@ -142,8 +165,7 @@ describe('the instrument tick stops at the panes that quote the instrument', () 
     // reading of 62.24 to "62" -- past the part a trader comparing it to the 70
     // level is looking at. Two decimals is the floor, the same one the percent
     // branch of `precision()` has always settled on for the same reason.
-    expect([scale.format(70), scale.format(50), scale.format(30)])
-      .toEqual(['70.00', '50.00', '30.00']);
+    expect([scale.format(70), scale.format(50), scale.format(30)]).toEqual(['70.00', '50.00', '30.00']);
     expect(scale.format(62.2449)).toBe('62.24');
   });
 

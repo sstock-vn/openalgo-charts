@@ -11,9 +11,7 @@ import { fakeDocument } from './helpers/fake-dom';
 import { DrawingController, DRAWING_STATE_VERSION, migrateDrawings as fromTier } from '../src/draw/index';
 import { migrateDrawings } from '../src/draw/migrate';
 import { levelColor, cycleColor, LEVEL_NEUTRAL } from '../src/draw/levels';
-import {
-  decodeClipboardPayload, encodeClipboardPayload, DRAWING_CLIPBOARD_KEY, DRAWING_CLIPBOARD_VERSION,
-} from '../src/draw/clipboard';
+import { decodeClipboardPayload, encodeClipboardPayload, DRAWING_CLIPBOARD_KEY, DRAWING_CLIPBOARD_VERSION } from '../src/draw/clipboard';
 import type { Bar } from '../src/model/bar';
 import type { Drawing, DrawingsDocument, FibLevel } from '../src/draw/types';
 
@@ -35,8 +33,14 @@ const bars = (n: number): Bar[] =>
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -45,9 +49,22 @@ function makeChart(): Chart {
 
 /** The 1.9.x text keys; none may survive in a 2.0 style bag. */
 const LEGACY_TEXT_KEYS = [
-  'text', 'fontSize', 'fontFamily', 'fontWeight', 'fontStyle', 'background', 'backgroundColor',
-  'backgroundOpacity', 'border', 'borderColor', 'wrap', 'wrapWidth', 'textAlign', 'textVAlign',
-  'textPosition', 'fontColor',
+  'text',
+  'fontSize',
+  'fontFamily',
+  'fontWeight',
+  'fontStyle',
+  'background',
+  'backgroundColor',
+  'backgroundOpacity',
+  'border',
+  'borderColor',
+  'wrap',
+  'wrapWidth',
+  'textAlign',
+  'textVAlign',
+  'textPosition',
+  'fontColor',
 ];
 
 /** A brush stroke the way a pointer produces one: a few hundred close samples. */
@@ -61,43 +78,82 @@ const strokePoints = (n: number): { time: number; price: number }[] =>
 function v1Layout(): unknown[] {
   return [
     {
-      id: 'd1', tool: 'text', paneIndex: 0,
+      id: 'd1',
+      tool: 'text',
+      paneIndex: 0,
       points: [{ time: 1700003600, price: 101.5 }],
       style: {
-        text: 'Breakout\nwatch', fontSize: 14, fontWeight: 'bold', fontStyle: 'normal',
-        background: true, backgroundColor: '#1e222d', backgroundOpacity: 0.8,
-        border: true, borderColor: '#2962ff', wrap: true, wrapWidth: 220,
-        textAlign: 'center', textVAlign: 'middle', fontColor: '#ffffff', fontFamily: 'Georgia',
+        text: 'Breakout\nwatch',
+        fontSize: 14,
+        fontWeight: 'bold',
+        fontStyle: 'normal',
+        background: true,
+        backgroundColor: '#1e222d',
+        backgroundOpacity: 0.8,
+        border: true,
+        borderColor: '#2962ff',
+        wrap: true,
+        wrapWidth: 220,
+        textAlign: 'center',
+        textVAlign: 'middle',
+        fontColor: '#ffffff',
+        fontFamily: 'Georgia',
         color: '#2962ff',
       },
     },
     {
-      id: 'd2', tool: 'callout', paneIndex: 0,
-      points: [{ time: 1700001200, price: 98.2 }, { time: 1700002400, price: 104.1 }],
+      id: 'd2',
+      tool: 'callout',
+      paneIndex: 0,
+      points: [
+        { time: 1700001200, price: 98.2 },
+        { time: 1700002400, price: 104.1 },
+      ],
       style: { fontSize: 12, text: 'Note', color: '#f23645', lineWidth: 1 },
     },
     {
-      id: 'd3', tool: 'fib-retracement', paneIndex: 0,
-      points: [{ time: 1700000600, price: 95 }, { time: 1700004200, price: 105 }],
+      id: 'd3',
+      tool: 'fib-retracement',
+      paneIndex: 0,
+      points: [
+        { time: 1700000600, price: 95 },
+        { time: 1700004200, price: 105 },
+      ],
       style: {
-        showLabels: true, levels: [0, 0.382, 0.5, 0.618, 1, 1.618],
-        fill: true, fillOpacity: 0.06, color: '#089981',
+        showLabels: true,
+        levels: [0, 0.382, 0.5, 0.618, 1, 1.618],
+        fill: true,
+        fillOpacity: 0.06,
+        color: '#089981',
       },
     },
     {
-      id: 'd4', tool: 'long-position', paneIndex: 0,
+      id: 'd4',
+      tool: 'long-position',
+      paneIndex: 0,
       points: [
-        { time: 1700003000, price: 100 }, { time: 1700005400, price: 103 }, { time: 1700005400, price: 98.5 },
+        { time: 1700003000, price: 100 },
+        { time: 1700005400, price: 103 },
+        { time: 1700005400, price: 98.5 },
       ],
       style: { showLabels: true, fillOpacity: 0.13, accountSize: 250000, risk: 0.5 },
     },
     {
-      id: 'd5', tool: 'trend-line', paneIndex: 0, locked: true, visible: false,
-      points: [{ time: 1700000300, price: 96 }, { time: 1700006900, price: 106 }],
+      id: 'd5',
+      tool: 'trend-line',
+      paneIndex: 0,
+      locked: true,
+      visible: false,
+      points: [
+        { time: 1700000300, price: 96 },
+        { time: 1700006900, price: 106 },
+      ],
       style: { extendLeft: false, extendRight: false, color: '#ff9900', lineWidth: 2, lineStyle: 'dashed' },
     },
     {
-      id: 'd6', tool: 'brush', paneIndex: 1,
+      id: 'd6',
+      tool: 'brush',
+      paneIndex: 1,
       points: strokePoints(400),
       style: { lineWidth: 2 },
     },
@@ -117,18 +173,26 @@ describe('a 1.9.2 layout', () => {
     expect(doc.version).toBe(2);
     expect(DRAWING_STATE_VERSION).toBe(4);
     expect(doc.drawings.map((d) => d.id)).toEqual(['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
-    expect(doc.drawings.map((d) => d.tool)).toEqual([
-      'text', 'callout', 'fib-retracement', 'long-position', 'trend-line', 'brush',
-    ]);
+    expect(doc.drawings.map((d) => d.tool)).toEqual(['text', 'callout', 'fib-retracement', 'long-position', 'trend-line', 'brush']);
   });
 
   it('lifts the text tool out of the style bag', () => {
     const t = byId(migrateDrawings(v1Layout()), 'd1');
     expect(t.text).toEqual({
-      value: 'Breakout\nwatch', color: '#ffffff', fontSize: 14, fontFamily: 'Georgia', bold: true,
-      align: 'center', valign: 'middle', wrap: true, wrapWidth: 220,
-      background: true, backgroundColor: '#1e222d', backgroundOpacity: 0.8,
-      border: true, borderColor: '#2962ff',
+      value: 'Breakout\nwatch',
+      color: '#ffffff',
+      fontSize: 14,
+      fontFamily: 'Georgia',
+      bold: true,
+      align: 'center',
+      valign: 'middle',
+      wrap: true,
+      wrapWidth: 220,
+      background: true,
+      backgroundColor: '#1e222d',
+      backgroundOpacity: 0.8,
+      border: true,
+      borderColor: '#2962ff',
     });
     // `fontStyle: 'normal'` is the default, so no `italic` flag appears at all.
     expect(t.text).not.toHaveProperty('italic');
@@ -169,7 +233,11 @@ describe('a 1.9.2 layout', () => {
     expect(l.locked).toBe(true);
     expect(l.visible).toBe(false);
     expect(l.style).toEqual({
-      extendLeft: false, extendRight: false, color: '#ff9900', lineWidth: 2, lineStyle: 'dashed',
+      extendLeft: false,
+      extendRight: false,
+      color: '#ff9900',
+      lineWidth: 2,
+      lineStyle: 'dashed',
     });
   });
 
@@ -240,22 +308,49 @@ describe('a version 2 document', () => {
   it('passes through unchanged', () => {
     const draw = new DrawingController(makeChart());
     draw.add({
-      tool: 'rectangle', paneIndex: 0, zIndex: -2, locked: true, visible: false,
+      tool: 'rectangle',
+      paneIndex: 0,
+      zIndex: -2,
+      locked: true,
+      visible: false,
       style: { color: '#123456', fill: true, fillOpacity: 0.3 },
       text: { value: 'zone', color: '#fff', bold: true, italic: false, align: 'center', position: 'inside' },
-      props: { note: 'breakout', tags: ['a', 'b'], grid: { rows: 2, cells: [[1, 2], [3, 4]] }, tail: null },
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 110 }],
+      props: {
+        note: 'breakout',
+        tags: ['a', 'b'],
+        grid: {
+          rows: 2,
+          cells: [
+            [1, 2],
+            [3, 4],
+          ],
+        },
+        tail: null,
+      },
+      points: [
+        { time: 1700000000, price: 100 },
+        { time: 1700000600, price: 110 },
+      ],
     });
     draw.add({
-      tool: 'fib-retracement', paneIndex: 0, zIndex: 3,
+      tool: 'fib-retracement',
+      paneIndex: 0,
+      zIndex: 3,
       style: { levels: [{ ratio: 0.5, color: '#0f0', enabled: false, label: 'half' }, { ratio: 1 }], showLabels: true },
       text: { value: '' },
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 110 }],
+      points: [
+        { time: 1700000000, price: 100 },
+        { time: 1700000600, price: 110 },
+      ],
     });
     draw.add({
-      tool: 'fib-time-zone', paneIndex: 1,
+      tool: 'fib-time-zone',
+      paneIndex: 1,
       style: { levels: [{ ratio: 1 }, { ratio: 2 }, { ratio: 3 }], color: '#abc' },
-      points: [{ time: 1700000000, price: 100 }, { time: 1700000600, price: 110 }],
+      points: [
+        { time: 1700000000, price: 100 },
+        { time: 1700000600, price: 110 },
+      ],
     });
     const doc = draw.toJSON();
     expect(doc.drawings.every((d) => typeof d.createdAt === 'number')).toBe(true);
@@ -275,14 +370,20 @@ describe('a version 2 document', () => {
     // which is graceful and lossy; the field is the user's own hand.
     const doc: DrawingsDocument = {
       version: DRAWING_STATE_VERSION,
-      drawings: [{
-        id: 'b', tool: 'brush', paneIndex: 0, zIndex: 0, style: { pressure: true },
-        points: [
-          { time: 1700000000, price: 100, pressure: 0.25 },
-          { time: 1700000060, price: 101 },
-          { time: 1700000120, price: 102, pressure: 2 } as unknown as { time: number; price: number },
-        ],
-      }],
+      drawings: [
+        {
+          id: 'b',
+          tool: 'brush',
+          paneIndex: 0,
+          zIndex: 0,
+          style: { pressure: true },
+          points: [
+            { time: 1700000000, price: 100, pressure: 0.25 },
+            { time: 1700000060, price: 101 },
+            { time: 1700000120, price: 102, pressure: 2 } as unknown as { time: number; price: number },
+          ],
+        },
+      ],
     };
     const out = migrateDrawings(doc);
     expect(out.drawings[0].points).toEqual([
@@ -294,10 +395,21 @@ describe('a version 2 document', () => {
 
   it('keeps an empty level list empty, and every level field it knows', () => {
     const doc = migrateDrawings({
-      version: 2, drawings: [{
-        id: 'a', tool: 'fib-extension', paneIndex: 0, zIndex: 0, style: { levels: [] },
-        points: [{ time: 1, price: 2 }, { time: 3, price: 4 }, { time: 5, price: 6 }],
-      }],
+      version: 2,
+      drawings: [
+        {
+          id: 'a',
+          tool: 'fib-extension',
+          paneIndex: 0,
+          zIndex: 0,
+          style: { levels: [] },
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+            { time: 5, price: 6 },
+          ],
+        },
+      ],
     });
     expect(doc.drawings[0].style.levels).toEqual([]);
   });
@@ -313,21 +425,45 @@ function v2Document(): DrawingsDocument {
     version: 2,
     drawings: [
       {
-        id: 'd1', tool: 'rectangle', paneIndex: 0, zIndex: 1, createdAt: 1727400000000,
-        points: [{ time: 1700000000, price: 2140.5 }, { time: 1700003600, price: 2162.25 }],
+        id: 'd1',
+        tool: 'rectangle',
+        paneIndex: 0,
+        zIndex: 1,
+        createdAt: 1727400000000,
+        points: [
+          { time: 1700000000, price: 2140.5 },
+          { time: 1700003600, price: 2162.25 },
+        ],
         style: { color: '#089981', fill: true, fillOpacity: 0.12 },
         text: { value: 'Demand', color: '#ffffff', position: 'outside' },
-        props: { note: 'weekly low' }, locked: true, stackAbove: 'source:primary',
+        props: { note: 'weekly low' },
+        locked: true,
+        stackAbove: 'source:primary',
         policy: { editable: false, listed: true },
       },
       {
-        id: 'd2', tool: 'text', paneIndex: 0, zIndex: 0, createdAt: 1727400001000, points: [],
-        space: 'viewport', viewportPoints: [{ x: 0.05, y: 0.08 }],
-        style: {}, text: { value: 'Plan: fade the open', fontSize: 14 },
+        id: 'd2',
+        tool: 'text',
+        paneIndex: 0,
+        zIndex: 0,
+        createdAt: 1727400001000,
+        points: [],
+        space: 'viewport',
+        viewportPoints: [{ x: 0.05, y: 0.08 }],
+        style: {},
+        text: { value: 'Plan: fade the open', fontSize: 14 },
       },
       {
-        id: 'd3', tool: 'trend-line', paneIndex: 0, zIndex: -1, createdAt: 1727400002000, visible: false,
-        points: [{ time: 1700000900, price: 2138 }, { time: 1700009000, price: 2171.75 }],
+        id: 'd3',
+        tool: 'trend-line',
+        paneIndex: 0,
+        zIndex: -1,
+        createdAt: 1727400002000,
+        visible: false,
+        points: [
+          { time: 1700000900, price: 2138 },
+          { time: 1700009000, price: 2171.75 },
+        ],
         style: { lineWidth: 2, lineStyle: 'dashed', extendRight: true },
       },
     ],
@@ -381,10 +517,38 @@ describe('version 2 to version 3', () => {
 
   it('drops a range that names no usable bound on load, and keeps the drawing', () => {
     const doc = migrateDrawings({
-      version: 3, drawings: [
-        { id: 'a', tool: 'trend-line', paneIndex: 0, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }], intervals: { from: 7 } },
-        { id: 'b', tool: 'trend-line', paneIndex: 0, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }], intervals: '1m-1h' },
-        { id: 'c', tool: 'trend-line', paneIndex: 0, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }], intervals: { from: 7, to: '1h' } },
+      version: 3,
+      drawings: [
+        {
+          id: 'a',
+          tool: 'trend-line',
+          paneIndex: 0,
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+          ],
+          intervals: { from: 7 },
+        },
+        {
+          id: 'b',
+          tool: 'trend-line',
+          paneIndex: 0,
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+          ],
+          intervals: '1m-1h',
+        },
+        {
+          id: 'c',
+          tool: 'trend-line',
+          paneIndex: 0,
+          points: [
+            { time: 1, price: 2 },
+            { time: 3, price: 4 },
+          ],
+          intervals: { from: 7, to: '1h' },
+        },
       ],
     });
     expect(doc.drawings.map((d) => d.id)).toEqual(['a', 'b', 'c']);
@@ -395,9 +559,23 @@ describe('version 2 to version 3', () => {
   });
 
   it('pastes a range whole or not at all, where a load is lenient', () => {
-    const payload = (intervals: unknown) => JSON.stringify({
-      [DRAWING_CLIPBOARD_KEY]: { version: 3, drawings: [{ tool: 'trend-line', paneIndex: 0, intervals, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }] }] },
-    });
+    const payload = (intervals: unknown) =>
+      JSON.stringify({
+        [DRAWING_CLIPBOARD_KEY]: {
+          version: 3,
+          drawings: [
+            {
+              tool: 'trend-line',
+              paneIndex: 0,
+              intervals,
+              points: [
+                { time: 1, price: 2 },
+                { time: 3, price: 4 },
+              ],
+            },
+          ],
+        },
+      });
     expect(decodeClipboardPayload(payload({ from: '1m', to: '1h' }))?.[0].intervals).toEqual({ from: '1m', to: '1h' });
     expect(decodeClipboardPayload(payload({ from: 7, to: '1h' }))).toBeNull();
     expect(decodeClipboardPayload(payload({}))).toBeNull();
@@ -416,13 +594,25 @@ describe('version 2 to version 3', () => {
  * range when it next saves. The skill reference and the website say so.
  */
 describe('an older reader and a newer document', () => {
-  const entry = { tool: 'trend-line', paneIndex: 0, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }] };
+  const entry = {
+    tool: 'trend-line',
+    paneIndex: 0,
+    points: [
+      { time: 1, price: 2 },
+      { time: 3, price: 4 },
+    ],
+  };
 
   it('writes a copy as version 3 only when it carries a range, so a version 2 reader takes the rest', () => {
     const version = (drawings: Drawing[]) =>
       (JSON.parse(encodeClipboardPayload(drawings)) as Record<string, { version: number }>)[DRAWING_CLIPBOARD_KEY].version;
     expect(version([{ ...entry, id: 'a', zIndex: 0, style: {} }])).toBe(2);
-    expect(version([{ ...entry, id: 'a', zIndex: 0, style: {} }, { ...entry, id: 'b', zIndex: 0, style: {}, intervals: { to: '1h' } }])).toBe(3);
+    expect(
+      version([
+        { ...entry, id: 'a', zIndex: 0, style: {} },
+        { ...entry, id: 'b', zIndex: 0, style: {}, intervals: { to: '1h' } },
+      ]),
+    ).toBe(3);
   });
 
   it('refuses a clipboard payload newer than it reads', () => {
@@ -433,7 +623,8 @@ describe('an older reader and a newer document', () => {
 
   it('reads a document newer than it knows by keeping what it knows, never by emptying the chart', () => {
     const later = {
-      version: DRAWING_STATE_VERSION + 1, layers: ['a later field'],
+      version: DRAWING_STATE_VERSION + 1,
+      layers: ['a later field'],
       drawings: [{ ...entry, id: 'x', style: { color: '#f23645' }, intervals: { to: '1h' }, laterField: { any: 1 } }],
     };
     const doc = migrateDrawings(later);
@@ -447,11 +638,21 @@ describe('an older reader and a newer document', () => {
 describe('garbage', () => {
   it('yields an empty document and never throws', () => {
     const junk: unknown[] = [
-      null, undefined, 'nope', 42, true, {}, { version: 2 }, { version: 2, drawings: 'x' },
-      { drawings: null }, [1, 'two', null], [[]], [[{ tool: 'text' }]],
-      [{ tool: 'trend-line' }],                                             // no points
-      [{ tool: 'trend-line', points: [] }],                                 // empty points
-      [{ tool: '', points: [{ time: 1, price: 2 }] }],                      // no tool
+      null,
+      undefined,
+      'nope',
+      42,
+      true,
+      {},
+      { version: 2 },
+      { version: 2, drawings: 'x' },
+      { drawings: null },
+      [1, 'two', null],
+      [[]],
+      [[{ tool: 'text' }]],
+      [{ tool: 'trend-line' }], // no points
+      [{ tool: 'trend-line', points: [] }], // empty points
+      [{ tool: '', points: [{ time: 1, price: 2 }] }], // no tool
       [{ tool: 7, points: [{ time: 1, price: 2 }] }],
       [{ tool: 'trend-line', points: [{ time: 1, price: null }] }],
       [{ tool: 'trend-line', points: [{ time: 'soon', price: 2 }] }],
@@ -461,22 +662,34 @@ describe('garbage', () => {
     ];
     for (const input of junk) {
       let doc: DrawingsDocument | undefined;
-      expect(() => { doc = migrateDrawings(input); }, JSON.stringify(input)).not.toThrow();
+      expect(() => {
+        doc = migrateDrawings(input);
+      }, JSON.stringify(input)).not.toThrow();
       expect(doc, JSON.stringify(input)).toEqual({ version: 2, drawings: [] });
     }
   });
 
   it('drops only the entries it cannot draw, in place', () => {
-    const good = { id: 'ok', tool: 'trend-line', paneIndex: 0, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }], style: {} };
+    const good = {
+      id: 'ok',
+      tool: 'trend-line',
+      paneIndex: 0,
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
+      style: {},
+    };
     const doc = migrateDrawings([42, good, { tool: 'trend-line', points: [{ time: Number.NaN, price: 1 }] }, { ...good, id: 'ok2' }]);
     expect(doc.drawings.map((d) => d.id)).toEqual(['ok', 'ok2']);
   });
 
   it('never lets a saved key reach Object.prototype', () => {
-    const text = '[{"id":"x","tool":"trend-line","points":[{"time":1,"price":2}],'
-      + '"style":{"__proto__":{"polluted":true},"color":"#abc"},'
-      + '"props":{"__proto__":{"polluted":true},"k":1},'
-      + '"text":{"value":"x","__proto__":{"polluted":true}},"__proto__":{"polluted":true}}]';
+    const text =
+      '[{"id":"x","tool":"trend-line","points":[{"time":1,"price":2}],' +
+      '"style":{"__proto__":{"polluted":true},"color":"#abc"},' +
+      '"props":{"__proto__":{"polluted":true},"k":1},' +
+      '"text":{"value":"x","__proto__":{"polluted":true}},"__proto__":{"polluted":true}}]';
     const doc = migrateDrawings(JSON.parse(text));
     expect(doc.drawings).toHaveLength(1);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -488,15 +701,22 @@ describe('garbage', () => {
 
 describe('fields', () => {
   const entry = (extra: Record<string, unknown>): unknown => ({
-    id: 'e', tool: 'trend-line', paneIndex: 0, style: {},
-    points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
+    id: 'e',
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: 1, price: 2 },
+      { time: 3, price: 4 },
+    ],
     ...extra,
   });
   const one = (extra: Record<string, unknown>): Drawing => migrateDrawings([entry(extra)]).drawings[0];
 
   it('drops unknown fields at every level', () => {
     const d = one({
-      meta: { owner: 'me' }, selected: true,
+      meta: { owner: 'me' },
+      selected: true,
       style: { color: '#abc', glow: 4, onDraw: null, nested: { a: 1 }, levels: [0.5] },
       text: { value: 'hi', onClick: 'x', size: 3 },
     });
@@ -528,14 +748,28 @@ describe('fields', () => {
   it('validates the style bag key by key', () => {
     const d = one({
       style: {
-        color: 7, fillColor: '#f00', lineWidth: 'fat', fillOpacity: 0.5, lineStyle: 'wavy',
-        fill: 'yes', extendRight: true, showLabels: false, showStats: true, pressure: false,
-        accountSize: Number.NaN, risk: 2,
+        color: 7,
+        fillColor: '#f00',
+        lineWidth: 'fat',
+        fillOpacity: 0.5,
+        lineStyle: 'wavy',
+        fill: 'yes',
+        extendRight: true,
+        showLabels: false,
+        showStats: true,
+        pressure: false,
+        accountSize: Number.NaN,
+        risk: 2,
       },
     });
     expect(d.style).toEqual({
-      fillColor: '#f00', fillOpacity: 0.5, extendRight: true, showLabels: false,
-      showStats: true, pressure: false, risk: 2,
+      fillColor: '#f00',
+      fillOpacity: 0.5,
+      extendRight: true,
+      showLabels: false,
+      showStats: true,
+      pressure: false,
+      risk: 2,
     });
   });
 
@@ -543,14 +777,35 @@ describe('fields', () => {
     expect(one({ text: { color: '#fff', bold: true } })).not.toHaveProperty('text');
     const d = one({
       text: {
-        value: 'v', color: 1, fontSize: '12', fontFamily: 'Mono', bold: 'yes', italic: true,
-        align: 'sideways', valign: 'bottom', position: 'inside', wrap: true, wrapWidth: 100,
-        background: true, backgroundColor: '#000', backgroundOpacity: 0.5, border: false, borderColor: 3,
+        value: 'v',
+        color: 1,
+        fontSize: '12',
+        fontFamily: 'Mono',
+        bold: 'yes',
+        italic: true,
+        align: 'sideways',
+        valign: 'bottom',
+        position: 'inside',
+        wrap: true,
+        wrapWidth: 100,
+        background: true,
+        backgroundColor: '#000',
+        backgroundOpacity: 0.5,
+        border: false,
+        borderColor: 3,
       },
     });
     expect(d.text).toEqual({
-      value: 'v', fontFamily: 'Mono', italic: true, valign: 'bottom', position: 'inside',
-      wrap: true, wrapWidth: 100, background: true, backgroundColor: '#000', backgroundOpacity: 0.5,
+      value: 'v',
+      fontFamily: 'Mono',
+      italic: true,
+      valign: 'bottom',
+      position: 'inside',
+      wrap: true,
+      wrapWidth: 100,
+      background: true,
+      backgroundColor: '#000',
+      backgroundOpacity: 0.5,
       border: false,
     });
   });
@@ -567,16 +822,42 @@ describe('fields', () => {
   it('maps every 1.9.x text key to its new name', () => {
     const d = one({
       style: {
-        text: 'T', fontColor: '#fff', fontSize: 16, fontFamily: 'Serif', fontWeight: 'bold', fontStyle: 'italic',
-        textAlign: 'right', textVAlign: 'top', textPosition: 'outside', wrap: false, wrapWidth: 300,
-        background: true, backgroundColor: '#111', backgroundOpacity: 0.9, border: true, borderColor: '#222',
+        text: 'T',
+        fontColor: '#fff',
+        fontSize: 16,
+        fontFamily: 'Serif',
+        fontWeight: 'bold',
+        fontStyle: 'italic',
+        textAlign: 'right',
+        textVAlign: 'top',
+        textPosition: 'outside',
+        wrap: false,
+        wrapWidth: 300,
+        background: true,
+        backgroundColor: '#111',
+        backgroundOpacity: 0.9,
+        border: true,
+        borderColor: '#222',
         color: '#abc',
       },
     });
     expect(d.text).toEqual({
-      value: 'T', color: '#fff', fontSize: 16, fontFamily: 'Serif', bold: true, italic: true,
-      align: 'right', valign: 'top', position: 'outside', wrap: false, wrapWidth: 300,
-      background: true, backgroundColor: '#111', backgroundOpacity: 0.9, border: true, borderColor: '#222',
+      value: 'T',
+      color: '#fff',
+      fontSize: 16,
+      fontFamily: 'Serif',
+      bold: true,
+      italic: true,
+      align: 'right',
+      valign: 'top',
+      position: 'outside',
+      wrap: false,
+      wrapWidth: 300,
+      background: true,
+      backgroundColor: '#111',
+      backgroundOpacity: 0.9,
+      border: true,
+      borderColor: '#222',
     });
     expect(d.style).toEqual({ color: '#abc' });
     // A 1.9.x shape with text styling but no text has no label to keep.
@@ -592,14 +873,25 @@ describe('fields', () => {
 
 describe('levels', () => {
   const fib = (tool: string, levels: unknown): FibLevel[] | undefined =>
-    migrateDrawings([{
-      id: 'l', tool, paneIndex: 0, style: { levels },
-      points: [{ time: 1, price: 2 }, { time: 3, price: 4 }, { time: 5, price: 6 }],
-    }]).drawings[0].style.levels;
+    migrateDrawings([
+      {
+        id: 'l',
+        tool,
+        paneIndex: 0,
+        style: { levels },
+        points: [
+          { time: 1, price: 2 },
+          { time: 3, price: 4 },
+          { time: 5, price: 6 },
+        ],
+      },
+    ]).drawings[0].style.levels;
 
   it('colours bare ratios by the family convention', () => {
     expect(fib('fib-extension', [0, 0.618, 1.618])).toEqual([
-      { ratio: 0, color: LEVEL_NEUTRAL }, { ratio: 0.618, color: '#089981' }, { ratio: 1.618, color: '#e91e63' },
+      { ratio: 0, color: LEVEL_NEUTRAL },
+      { ratio: 0.618, color: '#089981' },
+      { ratio: 1.618, color: '#e91e63' },
     ]);
     expect(fib('fib-channel', [0.5])).toEqual([{ ratio: 0.5, color: levelColor(0.5) }]);
     expect(fib('fib-fan', [0.382])).toEqual([{ ratio: 0.382, color: levelColor(0.382) }]);
@@ -608,24 +900,24 @@ describe('levels', () => {
 
   it('colours a Gann fan by position and leaves a time zone uncoloured', () => {
     expect(fib('gann-fan', [0.5, 1, 2])).toEqual([
-      { ratio: 0.5, color: cycleColor(0) }, { ratio: 1, color: cycleColor(1) }, { ratio: 2, color: cycleColor(2) },
+      { ratio: 0.5, color: cycleColor(0) },
+      { ratio: 1, color: cycleColor(1) },
+      { ratio: 2, color: cycleColor(2) },
     ]);
-    expect(fib('fib-time-zone', [1, 2, 3, 5, 8])).toEqual([
-      { ratio: 1 }, { ratio: 2 }, { ratio: 3 }, { ratio: 5 }, { ratio: 8 },
-    ]);
+    expect(fib('fib-time-zone', [1, 2, 3, 5, 8])).toEqual([{ ratio: 1 }, { ratio: 2 }, { ratio: 3 }, { ratio: 5 }, { ratio: 8 }]);
   });
 
   it('keeps what a level record says about itself and nothing else', () => {
-    expect(fib('fib-retracement', [
-      { ratio: 0.5, color: '#f00', enabled: false, label: 'half', glow: true },
-      { ratio: 1, color: 5, enabled: 'no', label: null },
-    ])).toEqual([{ ratio: 0.5, color: '#f00', enabled: false, label: 'half' }, { ratio: 1 }]);
+    expect(
+      fib('fib-retracement', [
+        { ratio: 0.5, color: '#f00', enabled: false, label: 'half', glow: true },
+        { ratio: 1, color: 5, enabled: 'no', label: null },
+      ]),
+    ).toEqual([{ ratio: 0.5, color: '#f00', enabled: false, label: 'half' }, { ratio: 1 }]);
   });
 
   it('skips a rung it cannot read, and drops a ladder with none left', () => {
-    expect(fib('fib-retracement', [0.5, 'x', null, { ratio: 'a' }, { ratio: 1 }])).toEqual([
-      { ratio: 0.5, color: levelColor(0.5) }, { ratio: 1 },
-    ]);
+    expect(fib('fib-retracement', [0.5, 'x', null, { ratio: 'a' }, { ratio: 1 }])).toEqual([{ ratio: 0.5, color: levelColor(0.5) }, { ratio: 1 }]);
     expect(fib('fib-retracement', ['x', null])).toBeUndefined();
     expect(fib('fib-retracement', 'all')).toBeUndefined();
     expect(fib('fib-retracement', [])).toEqual([]);
@@ -634,19 +926,47 @@ describe('levels', () => {
 
 describe('props', () => {
   const props = (value: unknown): Record<string, unknown> | undefined =>
-    migrateDrawings([{
-      id: 'p', tool: 'table', paneIndex: 0, style: {}, props: value, points: [{ time: 1, price: 2 }],
-    }]).drawings[0].props;
+    migrateDrawings([
+      {
+        id: 'p',
+        tool: 'table',
+        paneIndex: 0,
+        style: {},
+        props: value,
+        points: [{ time: 1, price: 2 }],
+      },
+    ]).drawings[0].props;
 
   it('keeps anything JSON would write and drops what it would not', () => {
     const fn = (): number => 1;
-    expect(props({
-      label: 'x', count: 3, on: true, none: null, list: [1, 'two', null, fn, undefined],
-      cells: [['a', 'b'], ['c', 'd']], nested: { a: { b: { c: [1, { d: 2 }] } } },
-      fn, gone: undefined, nan: Number.NaN, inf: Infinity,
-    })).toEqual({
-      label: 'x', count: 3, on: true, none: null, list: [1, 'two', null, null, null],
-      cells: [['a', 'b'], ['c', 'd']], nested: { a: { b: { c: [1, { d: 2 }] } } },
+    expect(
+      props({
+        label: 'x',
+        count: 3,
+        on: true,
+        none: null,
+        list: [1, 'two', null, fn, undefined],
+        cells: [
+          ['a', 'b'],
+          ['c', 'd'],
+        ],
+        nested: { a: { b: { c: [1, { d: 2 }] } } },
+        fn,
+        gone: undefined,
+        nan: Number.NaN,
+        inf: Infinity,
+      }),
+    ).toEqual({
+      label: 'x',
+      count: 3,
+      on: true,
+      none: null,
+      list: [1, 'two', null, null, null],
+      cells: [
+        ['a', 'b'],
+        ['c', 'd'],
+      ],
+      nested: { a: { b: { c: [1, { d: 2 }] } } },
     });
     expect(props({})).toEqual({});
     expect(props(null)).toBeUndefined();
@@ -663,7 +983,14 @@ describe('props', () => {
 
 describe('ids', () => {
   const line = (id: unknown): unknown => ({
-    id, tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
+    id,
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: 1, price: 2 },
+      { time: 3, price: 4 },
+    ],
   });
 
   it('keeps ids, and gives a second holder of an id a fresh one', () => {
@@ -702,26 +1029,44 @@ describe('the tier entry and the clipboard', () => {
     const text = JSON.stringify({
       [DRAWING_CLIPBOARD_KEY]: {
         version: 1,
-        drawings: [{
-          tool: 'fib-retracement', paneIndex: 0, style: { levels: [0, 0.618, 1] },
-          points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
-        }],
+        drawings: [
+          {
+            tool: 'fib-retracement',
+            paneIndex: 0,
+            style: { levels: [0, 0.618, 1] },
+            points: [
+              { time: 1, price: 2 },
+              { time: 3, price: 4 },
+            ],
+          },
+        ],
       },
     });
     const decoded = decodeClipboardPayload(text);
     expect(decoded?.[0].style.levels).toEqual([
-      { ratio: 0, color: LEVEL_NEUTRAL }, { ratio: 0.618, color: '#089981' }, { ratio: 1, color: LEVEL_NEUTRAL },
+      { ratio: 0, color: LEVEL_NEUTRAL },
+      { ratio: 0.618, color: '#089981' },
+      { ratio: 1, color: LEVEL_NEUTRAL },
     ]);
   });
 
   it('is lenient where the clipboard is strict: a bad flag loses the flag on load and the paste on paste', () => {
     const entry = {
-      tool: 'trend-line', paneIndex: 0, locked: 'yes',
-      points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
+      tool: 'trend-line',
+      paneIndex: 0,
+      locked: 'yes',
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
     };
     expect(migrateDrawings([entry]).drawings).toHaveLength(1);
-    expect(decodeClipboardPayload(JSON.stringify({
-      [DRAWING_CLIPBOARD_KEY]: { version: 2, drawings: [entry] },
-    }))).toBeNull();
+    expect(
+      decodeClipboardPayload(
+        JSON.stringify({
+          [DRAWING_CLIPBOARD_KEY]: { version: 2, drawings: [entry] },
+        }),
+      ),
+    ).toBeNull();
   });
 });

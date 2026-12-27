@@ -16,7 +16,13 @@
  */
 import type { EmptyEvent } from '@sstock/charts';
 import type {
-  DrawingChangeEvent, DrawingEvent, DrawingIdEvent, DrawingIdsEvent, DrawingListEvent, DrawingModeEvent, DrawingToolEvent,
+  DrawingChangeEvent,
+  DrawingEvent,
+  DrawingIdEvent,
+  DrawingIdsEvent,
+  DrawingListEvent,
+  DrawingModeEvent,
+  DrawingToolEvent,
 } from './controller-types';
 import type { DrawingController } from './controller';
 

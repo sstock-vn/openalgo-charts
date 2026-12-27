@@ -64,10 +64,16 @@ function declarationKind(node) {
 
 /** Every import edge between modules under `root/dir`, paths relative to `root`. */
 function importGraph(root, dir, tsconfig) {
-  const config = ts.getParsedCommandLineOfConfigFile(join(root, tsconfig), {}, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: (d) => { throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n')); },
-  });
+  const config = ts.getParsedCommandLineOfConfigFile(
+    join(root, tsconfig),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: (d) => {
+        throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n'));
+      },
+    },
+  );
   const files = walk(join(root, dir));
   const known = new Set(files);
   const rel = (p) => slash(relative(root, p));
@@ -109,16 +115,25 @@ function components(modules, edges, kinds) {
   const onStack = new Set();
   const out = [];
   const connect = (v) => {
-    index.set(v, counter); low.set(v, counter); counter++;
-    stack.push(v); onStack.add(v);
+    index.set(v, counter);
+    low.set(v, counter);
+    counter++;
+    stack.push(v);
+    onStack.add(v);
     for (const w of next.get(v)) {
-      if (!index.has(w)) { connect(w); low.set(v, Math.min(low.get(v), low.get(w))); }
-      else if (onStack.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
+      if (!index.has(w)) {
+        connect(w);
+        low.set(v, Math.min(low.get(v), low.get(w)));
+      } else if (onStack.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
     }
     if (low.get(v) !== index.get(v)) return;
     const component = [];
     let w;
-    do { w = stack.pop(); onStack.delete(w); component.push(w); } while (w !== v);
+    do {
+      w = stack.pop();
+      onStack.delete(w);
+      component.push(w);
+    } while (w !== v);
     if (component.length > 1 || next.get(v).has(v)) out.push(component.sort());
   };
   for (const m of modules) if (!index.has(m)) connect(m);
@@ -152,11 +167,15 @@ export function ratchetProblems(sizes, ratchet) {
   const held = [...ratchet].sort((a, b) => b - a);
   const list = (xs) => `[${xs.join(', ')}]`;
   if (measured.length > held.length || measured.some((n, i) => n > held[i])) {
-    return [`type-inclusive import cycles grew to ${list(measured)} against the ratchet ${list(held)}. Break the new loop: `
-      + 'import the type from the module that declares it, or move it to a module both sides import.'];
+    return [
+      `type-inclusive import cycles grew to ${list(measured)} against the ratchet ${list(held)}. Break the new loop: ` +
+        'import the type from the module that declares it, or move it to a module both sides import.',
+    ];
   }
   if (measured.length < held.length || measured.some((n, i) => n < held[i])) {
-    return [`type-inclusive import cycles shrank to ${list(measured)}: lower "typeInclusive" in scripts/import-cycles.json to match, so they cannot grow back.`];
+    return [
+      `type-inclusive import cycles shrank to ${list(measured)}: lower "typeInclusive" in scripts/import-cycles.json to match, so they cannot grow back.`,
+    ];
   }
   return [];
 }
@@ -169,7 +188,8 @@ function main() {
   const sizes = measured.typeInclusive.map((c) => c.length);
   const inside = (component, kinds) => {
     const set = new Set(component);
-    return measured.edges.filter((e) => kinds.has(e.kind) && set.has(e.from) && set.has(e.to))
+    return measured.edges
+      .filter((e) => kinds.has(e.kind) && set.has(e.from) && set.has(e.to))
       .map((e) => `${e.from}:${e.line} -> ${e.to} (${e.kind})`);
   };
   const problems = measured.unresolved.map((u) => `unresolved import ${u}`);
@@ -178,10 +198,13 @@ function main() {
   }
   problems.push(...ratchetProblems(sizes, ratchet));
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  console.log(`check-cycles: ${measured.modules.length} modules, ${measured.edges.length} imports; runtime cycles ${measured.runtime.length}; `
-    + `type-inclusive components [${sizes.join(', ')}], ratchet [${ratchet.join(', ')}] (${seconds}s)`);
+  console.log(
+    `check-cycles: ${measured.modules.length} modules, ${measured.edges.length} imports; runtime cycles ${measured.runtime.length}; ` +
+      `type-inclusive components [${sizes.join(', ')}], ratchet [${ratchet.join(', ')}] (${seconds}s)`,
+  );
   if (verbose) {
-    for (const c of measured.typeInclusive) console.log(`  ${c.length} modules:\n    ${c.length > 12 ? `${c.slice(0, 12).join(', ')}, ...` : c.join(', ')}`);
+    for (const c of measured.typeInclusive)
+      console.log(`  ${c.length} modules:\n    ${c.length > 12 ? `${c.slice(0, 12).join(', ')}, ...` : c.join(', ')}`);
   }
   if (problems.length > 0) {
     for (const p of problems) console.error(`FAIL: ${p}`);

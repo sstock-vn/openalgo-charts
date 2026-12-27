@@ -1,12 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  VORTEX,
-  VOLATILITY_STOP,
-  TREND_STRENGTH_INDEX,
-  WILLIAMS_FRACTALS,
-  RSI_DIVERGENCE,
-  SIGNAL_INDICATORS,
-} from '../src/indicators/signals';
+import { VORTEX, VOLATILITY_STOP, TREND_STRENGTH_INDEX, WILLIAMS_FRACTALS, RSI_DIVERGENCE, SIGNAL_INDICATORS } from '../src/indicators/signals';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -23,22 +16,19 @@ const rising = (n = 40): Bar[] => bars(n, (i) => 100 + i);
 /** The mirror, stepping twice as fast so the true range is asymmetric. */
 const falling = (n = 40): Bar[] => bars(n, (i) => 200 - i * 2);
 /** Swings whose amplitude drifts, so successive pivots disagree with price. */
-const swings = (n = 400): Bar[] =>
-  bars(n, (i) => 100 + Math.sin(i / 9) * 9 + Math.cos(i / 4) * 4 + Math.sin(i / 29) * 6);
+const swings = (n = 400): Bar[] => bars(n, (i) => 100 + Math.sin(i / 9) * 9 + Math.cos(i / 4) * 4 + Math.sin(i / 29) * 6);
 /** Swings under a downward drift, which is what a hidden bearish pair needs. */
 const sinking = (n = 200): Bar[] => bars(n, (i) => 100 + Math.sin(i / 5) * 10 - i * 0.05);
 
 const defaults = (d: IndicatorDescriptor) => indicatorDefaults(d);
-const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  d.calc(data, { ...defaults(d), ...over }, {});
+const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) => d.calc(data, { ...defaults(d), ...over }, {});
 const markersOf = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) => {
   const settings = { ...defaults(d), ...over };
   return d.markers?.({ bars: data, values: d.calc(data, settings, {}), settings }) ?? [];
 };
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 const count = (col: readonly (number | null)[]): number => col.filter((v) => v !== null).length;
-const hits = (col: readonly (number | null)[]): number[] =>
-  col.reduce<number[]>((acc, v, i) => (v === null ? acc : [...acc, i]), []);
+const hits = (col: readonly (number | null)[]): number[] => col.reduce<number[]>((acc, v, i) => (v === null ? acc : [...acc, i]), []);
 
 describe('Signal indicator catalogue', () => {
   it('exports the six studies under their catalogue ids', () => {
@@ -116,11 +106,7 @@ describe('Vortex Indicator', () => {
       const i = at - k;
       vmp += Math.abs(data[i].high - data[i - 1].low);
       vmm += Math.abs(data[i].low - data[i - 1].high);
-      travel += Math.max(
-        data[i].high - data[i].low,
-        Math.abs(data[i].high - data[i - 1].close),
-        Math.abs(data[i].low - data[i - 1].close),
-      );
+      travel += Math.max(data[i].high - data[i].low, Math.abs(data[i].high - data[i - 1].close), Math.abs(data[i].low - data[i - 1].close));
     }
     expect(out.vip[at]).toBeCloseTo(vmp / travel, 12);
     expect(out.vim[at]).toBeCloseTo(vmm / travel, 12);
@@ -186,7 +172,10 @@ describe('Volatility Stop', () => {
     const out = run(VOLATILITY_STOP, wave());
     let prev: number | null = null;
     for (const v of out.up) {
-      if (v === null) { prev = null; continue; } // the trend ended; the next run restarts
+      if (v === null) {
+        prev = null;
+        continue;
+      } // the trend ended; the next run restarts
       if (prev !== null) expect(v).toBeGreaterThanOrEqual(prev - 1e-9);
       prev = v;
     }
@@ -246,12 +235,20 @@ describe('Trend Strength Index', () => {
     const length = 10;
     const at = 50;
     const out = run(TREND_STRENGTH_INDEX, data, { length });
-    let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+    let sx = 0,
+      sy = 0,
+      sxx = 0,
+      syy = 0,
+      sxy = 0;
     for (let k = 0; k < length; k++) {
       const i = at - k;
       const x = data[i].close;
       const y = i;
-      sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+      sx += x;
+      sy += y;
+      sxx += x * x;
+      syy += y * y;
+      sxy += x * y;
     }
     const cov = length * sxy - sx * sy;
     const den = Math.sqrt(length * sxx - sx * sx) * Math.sqrt(length * syy - sy * sy);
@@ -265,7 +262,12 @@ describe('Trend Strength Index', () => {
   });
 
   it('has no answer for a flat series, where the deviation is zero', () => {
-    expect(run(TREND_STRENGTH_INDEX, bars(30, () => 100)).tsi.every((v) => v === null)).toBe(true);
+    expect(
+      run(
+        TREND_STRENGTH_INDEX,
+        bars(30, () => 100),
+      ).tsi.every((v) => v === null),
+    ).toBe(true);
   });
 
   it('warms up over the window, so the first value is at index 13', () => {

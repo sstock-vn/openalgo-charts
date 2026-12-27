@@ -49,8 +49,11 @@ if (!(runs >= 1 && previousRuns >= 1)) fail('--runs and --previous-runs must be 
 /** The highest release tag below this version, or, with none below it yet, the last release of the package it grew from. */
 function previousTag() {
   const all = execFileSync('git', ['tag', '--list', 'v*'], { cwd: root, encoding: 'utf8' })
-    .split('\n').map((t) => t.trim()).filter((t) => /^v\d+\.\d+\.\d+$/.test(t))
-    .map((t) => t.slice(1)).sort(compareVersions);
+    .split('\n')
+    .map((t) => t.trim())
+    .filter((t) => /^v\d+\.\d+\.\d+$/.test(t))
+    .map((t) => t.slice(1))
+    .sort(compareVersions);
   const tags = all.filter((v) => compareVersions(v, version) < 0);
   const pick = tags.length > 0 ? tags[tags.length - 1] : all[all.length - 1];
   if (pick === undefined) fail(`no release tag below ${version}`);
@@ -97,13 +100,19 @@ if (!args.includes('--reuse')) {
 
 /** Every run's rows, by kind, checked to be timings of the expected version. */
 function collect(kind, expected) {
-  const dirs = existsSync(out) ? readdirSync(out).filter((d) => d.startsWith(`${kind}-run`)).sort() : [];
+  const dirs = existsSync(out)
+    ? readdirSync(out)
+        .filter((d) => d.startsWith(`${kind}-run`))
+        .sort()
+    : [];
   if (dirs.length === 0) fail(`no ${kind} runs in ${out}`);
-  return dirs.map((d) => rowFiles.map((f) => {
-    const rec = JSON.parse(readFileSync(join(out, d, f), 'utf8'));
-    if (rec.env.version !== expected) fail(`${join(d, f)} timed ${rec.env.version}, expected ${expected}`);
-    return rec;
-  }));
+  return dirs.map((d) =>
+    rowFiles.map((f) => {
+      const rec = JSON.parse(readFileSync(join(out, d, f), 'utf8'));
+      if (rec.env.version !== expected) fail(`${join(d, f)} timed ${rec.env.version}, expected ${expected}`);
+      return rec;
+    }),
+  );
 }
 
 const releaseRuns = collect('release', version);
@@ -113,10 +122,11 @@ const cells = [];
 for (const renderer of BENCH_RENDERERS) {
   for (const bars of BENCH_BAR_COUNTS) {
     for (const metric of BENCH_METRICS) {
-      const p95s = (all) => all.map((run) => {
-        const rec = run.find((r) => r.renderer === renderer && r.bars === bars);
-        return rec.rows.find((row) => row.metric === metric).p95;
-      });
+      const p95s = (all) =>
+        all.map((run) => {
+          const rec = run.find((r) => r.renderer === renderer && r.bars === bars);
+          return rec.rows.find((row) => row.metric === metric).p95;
+        });
       cells.push({ renderer, bars, metric, releaseP95: p95s(releaseRuns), previousP95: p95s(previousRunsData) });
     }
   }
@@ -144,8 +154,7 @@ const entry = {
 };
 
 const data = readReleases();
-data.releases = [entry, ...data.releases.filter((r) => r.version !== version || (r.package ?? LEGACY) !== name)]
-  .sort(newestFirst);
+data.releases = [entry, ...data.releases.filter((r) => r.version !== version || (r.package ?? LEGACY) !== name)].sort(newestFirst);
 writeFileSync(DATA_FILE, `${JSON.stringify(data, null, 2)}\n`);
 writePage(data);
 console.log(`bench:release: wrote the ${version} entry (against ${previous}) to benchmarks/releases.json and website/pages/benchmarks.mdx`);

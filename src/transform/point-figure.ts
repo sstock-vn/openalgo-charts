@@ -231,8 +231,13 @@ export class PointFigureTransform implements ISeriesTransform {
       const up = hb - this._top;
       const down = this._bot - lb;
       if (up <= 0 && down <= 0) return [];
-      if (up >= down) { this._top = hb; this._dir = 1; }
-      else { this._bot = lb; this._dir = -1; }
+      if (up >= down) {
+        this._top = hb;
+        this._dir = 1;
+      } else {
+        this._bot = lb;
+        this._dir = -1;
+      }
       this._time = bar.time;
       return [];
     }

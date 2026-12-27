@@ -15,18 +15,36 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PriceScale } from '../src/scale/price-scale';
 import {
-  AXIS_LABEL_PRIORITY, AXIS_TAG_HEIGHT, AXIS_TAG_HEIGHT_COUNTDOWN,
-  barCountdownSeconds, drawLastPriceLine, drawLastPriceTag, drawPriceAxis,
-  drawSessionClock, drawTimeAxisPill, formatCountdown, formatUtcOffset,
-  lastPriceTagHeight, medianBarInterval, priceTickCount, resolveAxisLabels,
-  type AxisLabelBand, type BarTimeSource, type LastPriceTagOptions, type PlotLayout,
+  AXIS_LABEL_PRIORITY,
+  AXIS_TAG_HEIGHT,
+  AXIS_TAG_HEIGHT_COUNTDOWN,
+  barCountdownSeconds,
+  drawLastPriceLine,
+  drawLastPriceTag,
+  drawPriceAxis,
+  drawSessionClock,
+  drawTimeAxisPill,
+  formatCountdown,
+  formatUtcOffset,
+  lastPriceTagHeight,
+  medianBarInterval,
+  priceTickCount,
+  resolveAxisLabels,
+  type AxisLabelBand,
+  type BarTimeSource,
+  type LastPriceTagOptions,
+  type PlotLayout,
 } from '../src/render/axis';
 import { makeCtx, type Op, type RecordingContext } from './helpers/fake-ctx';
 import { Chart, type AxisChromeOptions } from '../src/core/chart';
 import { fakeDocument } from './helpers/fake-dom';
 
 const LAYOUT: PlotLayout = {
-  plotWidth: 600, plotHeight: 400, priceAxisWidth: 56, timeAxisHeight: 22, plotLeft: 0,
+  plotWidth: 600,
+  plotHeight: 400,
+  priceAxisWidth: 56,
+  timeAxisHeight: 22,
+  plotLeft: 0,
 };
 
 /** A measured linear scale: 400px of pane over 90..110, so 100 sits at y=200. */
@@ -37,8 +55,7 @@ function scale(): PriceScale {
   return ps;
 }
 
-const texts = (rec: RecordingContext): (string | undefined)[] =>
-  rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text);
+const texts = (rec: RecordingContext): (string | undefined)[] => rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text);
 
 /**
  * The rungs the axis labels: a label within half a tag of the pane's top or
@@ -54,8 +71,7 @@ const labelled = (ps: PriceScale, height = LAYOUT.plotHeight): number[] =>
 const ofType = (rec: RecordingContext, type: string): Op[] => rec.ops.filter((o) => o.type === type);
 
 /** UTC seconds for a UTC wall clock. */
-const utc = (y: number, mo: number, d: number, h = 0, mi = 0, s = 0): number =>
-  Math.floor(Date.UTC(y, mo - 1, d, h, mi, s) / 1000);
+const utc = (y: number, mo: number, d: number, h = 0, mi = 0, s = 0): number => Math.floor(Date.UTC(y, mo - 1, d, h, mi, s) / 1000);
 
 /** A `DataLayer`-shaped reader over a plain list of bar times. */
 function timeSource(times: readonly number[]): BarTimeSource {
@@ -338,22 +354,30 @@ describe('session clock', () => {
   it('reads a named zone, and follows it through a DST changeover', () => {
     const summer = makeCtx();
     drawSessionClock(summer.ctx, LAYOUT, 1, {
-      visible: true, now: () => utc(2026, 7, 15, 13, 30), timezone: 'America/New_York',
+      visible: true,
+      now: () => utc(2026, 7, 15, 13, 30),
+      timezone: 'America/New_York',
     });
     expect(texts(summer.rec)).toEqual(['09:30:00', 'UTC-4']);
 
     const winter = makeCtx();
     drawSessionClock(winter.ctx, LAYOUT, 1, {
-      visible: true, now: () => utc(2026, 1, 15, 14, 30), timezone: 'America/New_York',
+      visible: true,
+      now: () => utc(2026, 1, 15, 14, 30),
+      timezone: 'America/New_York',
     });
     expect(texts(winter.rec)).toEqual(['09:30:00', 'UTC-5']);
   });
 
   it('falls back to the default zone rather than throwing on a name it cannot resolve', () => {
     const { ctx, rec } = makeCtx();
-    expect(() => drawSessionClock(ctx, LAYOUT, 1, {
-      visible: true, now: () => T, timezone: 'Mars/Olympus_Mons',
-    })).not.toThrow();
+    expect(() =>
+      drawSessionClock(ctx, LAYOUT, 1, {
+        visible: true,
+        now: () => T,
+        timezone: 'Mars/Olympus_Mons',
+      }),
+    ).not.toThrow();
     expect(texts(rec)).toEqual(['09:15:07', 'UTC+5:30']);
   });
 
@@ -462,11 +486,13 @@ describe('price-axis label overlap suppression', () => {
     const collide = ticks[2];
 
     const { ctx, rec } = makeCtx();
-    drawPriceAxis(ctx, ps, LAYOUT, 1, undefined, [{
-      y: Math.round(ps.priceToY(collide)),
-      height: lastPriceTagHeight(1),
-      priority: AXIS_LABEL_PRIORITY.lastPrice,
-    }]);
+    drawPriceAxis(ctx, ps, LAYOUT, 1, undefined, [
+      {
+        y: Math.round(ps.priceToY(collide)),
+        height: lastPriceTagHeight(1),
+        priority: AXIS_LABEL_PRIORITY.lastPrice,
+      },
+    ]);
     expect(texts(rec)).toEqual(all.filter((_, i) => i !== 2));
   });
 
@@ -492,9 +518,7 @@ describe('price-axis label overlap suppression', () => {
     // moment that density changes.
     const rungs = ps.ticks(priceTickCount(LAYOUT.plotHeight));
     const midway = (ps.priceToY(rungs[1]) + ps.priceToY(rungs[2])) / 2;
-    drawPriceAxis(ctx, ps, LAYOUT, 1, undefined, [
-      { y: Math.round(midway), height: 16, priority: AXIS_LABEL_PRIORITY.lastPrice },
-    ]);
+    drawPriceAxis(ctx, ps, LAYOUT, 1, undefined, [{ y: Math.round(midway), height: 16, priority: AXIS_LABEL_PRIORITY.lastPrice }]);
     expect(texts(rec)).toEqual(labelled(ps).map((p) => ps.format(p)));
   });
 
@@ -502,11 +526,13 @@ describe('price-axis label overlap suppression', () => {
     const ps = scale();
     const ticks = labelled(ps);
     const { ctx, rec } = makeCtx();
-    drawPriceAxis(ctx, ps, LAYOUT, 1, undefined, [{
-      y: Math.round(ps.priceToY(ticks[2])),
-      height: 16,
-      priority: AXIS_LABEL_PRIORITY.tick - 1,
-    }]);
+    drawPriceAxis(ctx, ps, LAYOUT, 1, undefined, [
+      {
+        y: Math.round(ps.priceToY(ticks[2])),
+        height: 16,
+        priority: AXIS_LABEL_PRIORITY.tick - 1,
+      },
+    ]);
     expect(texts(rec)).toEqual(ticks.map((p) => ps.format(p)));
   });
 
@@ -514,11 +540,13 @@ describe('price-axis label overlap suppression', () => {
     const ps = scale();
     const ticks = labelled(ps);
     const { ctx, rec } = makeCtx();
-    drawPriceAxis(ctx, ps, { ...LAYOUT, plotLeft: 60 }, 1, undefined, [{
-      y: Math.round(ps.priceToY(ticks[1])),
-      height: lastPriceTagHeight(1),
-      priority: AXIS_LABEL_PRIORITY.lastPrice,
-    }]);
+    drawPriceAxis(ctx, ps, { ...LAYOUT, plotLeft: 60 }, 1, undefined, [
+      {
+        y: Math.round(ps.priceToY(ticks[1])),
+        height: lastPriceTagHeight(1),
+        priority: AXIS_LABEL_PRIORITY.lastPrice,
+      },
+    ]);
     expect(texts(rec)).toEqual(ticks.map((p) => ps.format(p)).filter((_, i) => i !== 1));
   });
 });
@@ -555,12 +583,14 @@ describe('a tick label at a pane edge', () => {
   });
 
   it('is kept once half a tag clears the edge, and left out a pixel nearer', () => {
-    const clear = nudged(AXIS_TAG_HEIGHT / 2), near = nudged(AXIS_TAG_HEIGHT / 2 - 1);
+    const clear = nudged(AXIS_TAG_HEIGHT / 2),
+      near = nudged(AXIS_TAG_HEIGHT / 2 - 1);
     expect(Math.round(clear.priceToY(110))).toBe(8);
     expect(Math.round(clear.priceToY(90))).toBe(392);
     expect(Math.round(near.priceToY(110))).toBe(7);
     expect(Math.round(near.priceToY(90))).toBe(393);
-    const kept = drawn(clear), cut = drawn(near);
+    const kept = drawn(clear),
+      cut = drawn(near);
     expect(kept).toContain('110.0');
     expect(kept).toContain('90.0');
     expect(cut).not.toContain('110.0');
@@ -703,7 +733,13 @@ describe('the pane reserves the band its last-price tag will cover', () => {
     const chart = new Chart(el, {
       document: doc,
       pixelRatio: () => 1,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       shortcuts: false,
       timeNavigator: false,
     });
@@ -712,8 +748,7 @@ describe('the pane reserves the band its last-price tag will cover', () => {
     return chart;
   }
 
-  const paneRec = (chart: Chart): RecordingContext =>
-    chart.panes()[0].base.ctx as unknown as RecordingContext;
+  const paneRec = (chart: Chart): RecordingContext => chart.panes()[0].base.ctx as unknown as RecordingContext;
 
   /** The tag's box: the only fillRect drawn past the plot edge. */
   function tagBox(chart: Chart): { centre: number; h: number } {
@@ -728,8 +763,8 @@ describe('the pane reserves the band its last-price tag will cover', () => {
    * is not mistaken for a tick.
    */
   const drawnTicks = (chart: Chart): string[] =>
-    paneRec(chart).ops
-      .filter((o) => o.type === 'fillText' && o.args[0] >= 800 - 56 && o.fillStyle === chart.theme().axisText)
+    paneRec(chart)
+      .ops.filter((o) => o.type === 'fillText' && o.args[0] >= 800 - 56 && o.fillStyle === chart.theme().axisText)
       .map((o) => o.text as string);
 
   /** Every label the ladder asked for, before any suppression. */
@@ -803,7 +838,10 @@ describe('the pane reserves the band its last-price tag will cover', () => {
 describe('axis chrome a host can actually switch on', () => {
   const BARS = Array.from({ length: 30 }, (_, i) => ({
     time: 1700000000 + i * 300, // five-minute bars
-    open: 100, high: 101, low: 99, close: 100.5,
+    open: 100,
+    high: 101,
+    low: 99,
+    close: 100.5,
   }));
 
   /** A chart whose wall clock is frozen, so the countdown is a fixed string. */
@@ -814,7 +852,13 @@ describe('axis chrome a host can actually switch on', () => {
     const chart = new Chart(el, {
       document: doc,
       pixelRatio: () => 1,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       shortcuts: false,
       timeNavigator: false,
       axisChrome,
@@ -824,8 +868,7 @@ describe('axis chrome a host can actually switch on', () => {
     return chart;
   }
 
-  const rec = (chart: Chart): RecordingContext =>
-    chart.panes()[0].base.ctx as unknown as RecordingContext;
+  const rec = (chart: Chart): RecordingContext => chart.panes()[0].base.ctx as unknown as RecordingContext;
 
   it('draws no corner clock and no countdown until asked', () => {
     const drawn = texts(rec(mount()));

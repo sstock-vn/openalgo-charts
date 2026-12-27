@@ -35,8 +35,14 @@ const bars = (n: number): Bar[] =>
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -48,7 +54,11 @@ const rc = {
   timeScale: { indexToX: (i: number) => i },
   priceScale: { priceToY: (p: number) => p, format: (p: number) => String(p) },
   dataLayer: { timeToIndexFloat: (t: number) => t },
-  plotWidth: W, plotHeight: H, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+  plotWidth: W,
+  plotHeight: H,
+  priceAxisWidth: 60,
+  dpr: 1,
+  theme: darkTheme,
 } as never;
 
 /** A host with a working bus and a record of the primitives it was handed. */
@@ -61,10 +71,18 @@ function busHost(): DrawingChartHost & { layers: { layer: DrawingLayer; pane: nu
       const list = handlers.get(event) ?? [];
       list.push(handler);
       handlers.set(event, list);
-      return () => handlers.set(event, (handlers.get(event) ?? []).filter((h) => h !== handler));
+      return () =>
+        handlers.set(
+          event,
+          (handlers.get(event) ?? []).filter((h) => h !== handler),
+        );
     },
-    emit: (event, payload) => { for (const h of handlers.get(event) ?? []) h(payload); },
-    addPrimitive: (p: IPrimitive, pane = 0) => { layers.push({ layer: p as DrawingLayer, pane }); },
+    emit: (event, payload) => {
+      for (const h of handlers.get(event) ?? []) h(payload);
+    },
+    addPrimitive: (p: IPrimitive, pane = 0) => {
+      layers.push({ layer: p as DrawingLayer, pane });
+    },
     removePrimitive: () => {},
     dataLayer: { baseIndex: 2, indexToTime: (i: number) => 1700000000 + i * 300 } as unknown as DataLayer,
     getVisibleLogicalRange: () => null,
@@ -74,8 +92,15 @@ function busHost(): DrawingChartHost & { layers: { layer: DrawingLayer; pane: nu
 }
 
 const lineAt = (id: string, zIndex = 0, extra: Partial<Drawing> = {}): Drawing => ({
-  id, tool: 'trend-line', paneIndex: 0, zIndex, style: {},
-  points: [{ time: 100, price: 100 }, { time: 300, price: 300 }],
+  id,
+  tool: 'trend-line',
+  paneIndex: 0,
+  zIndex,
+  style: {},
+  points: [
+    { time: 100, price: 100 },
+    { time: 300, price: 300 },
+  ],
   ...extra,
 });
 
@@ -108,7 +133,10 @@ function recordLevels(chart: Chart): number[] {
 }
 
 const topLayerOf = (chart: Chart, pane = 0): DrawingLayer =>
-  chart.panes()[pane].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
+  chart
+    .panes()
+    [pane].primitives()
+    .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as DrawingLayer;
 
 describe('the controller tracks the drawing under the pointer', () => {
   it('reads the hit id off the chart hover event, body or handle, and reports it once', () => {
@@ -119,9 +147,9 @@ describe('the controller tracks the drawing under the pointer', () => {
     const a = draw.add(lineAt('a'));
     expect(draw.hovered()).toBeNull();
     chart.emit('hover', { id: `draw:${a.id}` });
-    chart.emit('hover', { id: `draw:${a.id}#1` });   // a handle of the same drawing
+    chart.emit('hover', { id: `draw:${a.id}#1` }); // a handle of the same drawing
     expect(draw.hovered()).toBe(a.id);
-    chart.emit('hover', { id: 'legend:remove' });     // something that is not a drawing
+    chart.emit('hover', { id: 'legend:remove' }); // something that is not a drawing
     expect(draw.hovered()).toBeNull();
     chart.emit('hover', { id: null });
     expect(seen).toEqual([a.id, null]);
@@ -195,8 +223,16 @@ describe('hover costs the overlay tier only', () => {
     const bottom = new DrawingLayer('bottom');
     const top = new DrawingLayer('top');
     top.setBelow(bottom);
-    top.attached({ requestUpdate: () => { topUpdates++; } });
-    bottom.attached({ requestUpdate: () => { bottomUpdates++; } });
+    top.attached({
+      requestUpdate: () => {
+        topUpdates++;
+      },
+    });
+    bottom.attached({
+      requestUpdate: () => {
+        bottomUpdates++;
+      },
+    });
     topUpdates = 0;
     bottomUpdates = 0;
     top.setHovered('x');
@@ -211,7 +247,11 @@ describe('hover costs the overlay tier only', () => {
   it('a standalone bottom layer still repaints itself, since nothing else will', () => {
     let updates = 0;
     const layer = new DrawingLayer('bottom');
-    layer.attached({ requestUpdate: () => { updates++; } });
+    layer.attached({
+      requestUpdate: () => {
+        updates++;
+      },
+    });
     layer.setHovered('x');
     expect(updates).toBe(1);
   });
@@ -231,11 +271,19 @@ describe('hover costs the overlay tier only', () => {
   });
 
   /** A hover through the chart's own pointer path, not a bus emission. */
-  const pointer = (chart: Chart) => (x: number, y: number): void => {
-    (chart as unknown as { _onPointerMove(e: unknown): void })._onPointerMove({
-      clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 0, preventDefault() {},
-    });
-  };
+  const pointer =
+    (chart: Chart) =>
+    (x: number, y: number): void => {
+      (chart as unknown as { _onPointerMove(e: unknown): void })._onPointerMove({
+        clientX: x,
+        clientY: y,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: 0,
+        buttons: 0,
+        preventDefault() {},
+      });
+    };
 
   it('end to end: a real pointer move between drawings, and off to empty space, stays at the cursor level', () => {
     // Both drawing layers are 'top' primitives, so the chart has nothing on

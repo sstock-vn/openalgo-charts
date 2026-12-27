@@ -8,8 +8,12 @@ import { DrawingController } from '../src/draw/index';
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 
 const charts: Chart[] = [];
-beforeAll(() => { (globalThis as unknown as { window: unknown }).window ??= {}; });
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+beforeAll(() => {
+  (globalThis as unknown as { window: unknown }).window ??= {};
+});
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function mount(options: ChartOptions = {}) {
   const doc = fakeDocument();
@@ -17,8 +21,18 @@ function mount(options: ChartOptions = {}) {
   Object.defineProperty(doc, 'defaultView', { value: { open: (...args: unknown[]) => opened.push(args) } });
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} }, ...options,
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -29,8 +43,16 @@ function mount(options: ChartOptions = {}) {
   return { chart, el, opened };
 }
 
-const logos = (chart: Chart) => chart.panes().flatMap((p) => p.primitives()).filter((p) => p instanceof LogoWatermark);
-const texts = (chart: Chart) => chart.panes().flatMap((p) => p.primitives()).filter((p) => p instanceof TextWatermark);
+const logos = (chart: Chart) =>
+  chart
+    .panes()
+    .flatMap((p) => p.primitives())
+    .filter((p) => p instanceof LogoWatermark);
+const texts = (chart: Chart) =>
+  chart
+    .panes()
+    .flatMap((p) => p.primitives())
+    .filter((p) => p instanceof TextWatermark);
 const click = (el: FakeElement, x = 28, y = 550, extra = {}) => {
   el.dispatch('pointerdown', pointer('down', x, y, extra));
   el.dispatch('pointerup', pointer('up', x, y, extra));
@@ -66,8 +88,12 @@ describe('owned chart branding', () => {
   it('opens a completed touch click once and consumes drawing and trading clicks', () => {
     const { chart, el, opened } = mount();
     let clicks = 0;
-    chart.subscribeClick(() => { clicks++; });
-    chart.on('click', () => { clicks++; });
+    chart.subscribeClick(() => {
+      clicks++;
+    });
+    chart.on('click', () => {
+      clicks++;
+    });
     chart.setPlacementMode(true);
     click(el, 28, 550, { pointerType: 'touch' });
     expect(opened).toHaveLength(1);
@@ -108,9 +134,15 @@ describe('owned chart branding', () => {
     let clicks = 0;
     let crosshair = 0;
     let pans = 0;
-    chart.on('click', () => { clicks++; });
-    chart.on('crosshair:move', () => { crosshair++; });
-    chart.on('pan', () => { pans++; });
+    chart.on('click', () => {
+      clicks++;
+    });
+    chart.on('crosshair:move', () => {
+      crosshair++;
+    });
+    chart.on('pan', () => {
+      pans++;
+    });
     el.dispatch('pointerdown', pointer('down', 28, 550));
     el.dispatch('pointermove', pointer('move', 28, 550, { buttons: 0 }));
     el.dispatch('pointermove', pointer('move', 200, 200, { buttons: 0 }));
@@ -135,14 +167,18 @@ describe('owned chart branding', () => {
     expect(opened).toEqual([]);
   });
 
-  it.each([[2, 1], [1, 2]])('consumes a complete branding pinch while placing, releasing pointers %s then %s', (first, last) => {
+  it.each([
+    [2, 1],
+    [1, 2],
+  ])('consumes a complete branding pinch while placing, releasing pointers %s then %s', (first, last) => {
     const { chart, el, opened } = mount();
     chart.setPlacementMode(true);
     const clicks: unknown[] = [];
     chart.on('click', (event) => clicks.push(event));
     el.dispatch('pointerdown', pointer('down', 28, 550, { pointerType: 'touch', pointerId: 1 }));
     el.dispatch('pointerdown', pointer('down', 300, 300, { pointerType: 'touch', pointerId: 2 }));
-    const release = (id: number) => el.dispatch('pointerup', pointer('up', id === 1 ? 28 : 300, id === 1 ? 550 : 300, { pointerType: 'touch', pointerId: id }));
+    const release = (id: number) =>
+      el.dispatch('pointerup', pointer('up', id === 1 ? 28 : 300, id === 1 ? 550 : 300, { pointerType: 'touch', pointerId: id }));
     release(first);
     release(last);
     expect(opened).toEqual([]);
@@ -192,7 +228,10 @@ describe('owned chart branding', () => {
   it('keeps the navigator clear of a revealed corner label on a narrow chart', () => {
     const { chart, el } = mount({ timeNavigator: { fadeSeconds: 0 }, branding: { revealSeconds: 0 } });
     chart.applySize(320, 600);
-    const nav = chart.panes()[0].primitives().find((p) => p instanceof TimeNavigator)! as TimeNavigator;
+    const nav = chart
+      .panes()[0]
+      .primitives()
+      .find((p) => p instanceof TimeNavigator)! as TimeNavigator;
     el.dispatch('pointermove', pointer('move', 200, 550, { buttons: 0 }));
     expect(nav.hitTest(60, 550)).not.toBeNull();
     el.dispatch('pointermove', pointer('move', 28, 550, { buttons: 0 }));
@@ -214,8 +253,15 @@ describe('a drawing over the brand mark', () => {
     const draw = new DrawingController(rig.chart);
     const rect = rig.chart.plotRect(0)!;
     // Anchored just up and left of the mark's centre, so the note's box covers it.
-    const note = draw.add({ tool: 'text', paneIndex: 0, style: {}, points: [], space: 'viewport',
-      viewportPoints: [{ x: 16 / rect.width, y: 540 / rect.height }], text: { value: 'Pinned over the corner mark' } });
+    const note = draw.add({
+      tool: 'text',
+      paneIndex: 0,
+      style: {},
+      points: [],
+      space: 'viewport',
+      viewportPoints: [{ x: 16 / rect.width, y: 540 / rect.height }],
+      text: { value: 'Pinned over the corner mark' },
+    });
     return { ...rig, draw, note };
   }
 
@@ -235,14 +281,14 @@ describe('a drawing over the brand mark', () => {
   it('selects the drawing on a click, lights it on hover and hands it the double click', () => {
     const { chart, el, draw, note, opened } = withNote();
     const hovered: unknown[] = [];
-    chart.on('hover', event => hovered.push((event as { id: string | null }).id));
+    chart.on('hover', (event) => hovered.push((event as { id: string | null }).id));
     el.dispatch('pointermove', pointer('move', 28, 550, { buttons: 0 }));
     expect(hovered[hovered.length - 1]).toBe(`draw:${note.id}`);
     click(el);
     expect(opened).toEqual([]);
     expect(draw.selection()).toEqual([note.id]);
     const doubles: unknown[] = [];
-    chart.on('dblclick', event => doubles.push(event));
+    chart.on('dblclick', (event) => doubles.push(event));
     el.dispatch('dblclick', { clientX: 28, clientY: 550, preventDefault() {}, stopPropagation() {} });
     expect(doubles).toHaveLength(1);
   });
@@ -250,7 +296,7 @@ describe('a drawing over the brand mark', () => {
   it('hands a press on a line crossing the mark to the line', () => {
     const { chart, el, opened } = mount({ raf: { schedule: () => 1, cancel: () => {} } });
     const clicks: string[] = [];
-    chart.subscribeClick(id => clicks.push(id));
+    chart.subscribeClick((id) => clicks.push(id));
     chart.addPriceLine({ price: chart.coordinateToPrice(550, 0)!, id: 'order-line', color: '#2f6df6' });
     click(el);
     expect(opened).toEqual([]);
@@ -268,8 +314,12 @@ describe('a drawing over the brand mark', () => {
 describe('chart text watermark settings', () => {
   it('offers shared controls that render automatic context, custom text, and reset to off', () => {
     const { chart } = mount();
-    const keys = chartSettingsSchema(chart).find((tab) => tab.id === 'appearance')!.inputs.map((i) => i.key);
-    expect(keys).toEqual(expect.arrayContaining(['watermark.visible', 'watermark.text', 'watermark.color', 'watermark.opacity', 'watermark.fontSize']));
+    const keys = chartSettingsSchema(chart)
+      .find((tab) => tab.id === 'appearance')!
+      .inputs.map((i) => i.key);
+    expect(keys).toEqual(
+      expect.arrayContaining(['watermark.visible', 'watermark.text', 'watermark.color', 'watermark.opacity', 'watermark.fontSize']),
+    );
     chart.setDataContext({ symbol: 'NIFTY', interval: '5m' });
     applyChartSettings(chart, { 'watermark.visible': true });
     expect(chart.exportSVG()).toContain('>NIFTY 5m</text>');
@@ -279,8 +329,12 @@ describe('chart text watermark settings', () => {
     expect(svg).toContain('fill="#123456"');
     expect(svg).toContain('opacity="0.25"');
     expect(svg).toContain('font-size="40"');
-    const defaults = Object.fromEntries(chartSettingsSchema(chart).flatMap((tab) => tab.inputs)
-      .filter((input) => input.type !== 'colorPair').map((input) => [input.key, input.default]));
+    const defaults = Object.fromEntries(
+      chartSettingsSchema(chart)
+        .flatMap((tab) => tab.inputs)
+        .filter((input) => input.type !== 'colorPair')
+        .map((input) => [input.key, input.default]),
+    );
     applyChartSettings(chart, defaults);
     expect(texts(chart)).toHaveLength(0);
   });

@@ -12,8 +12,10 @@ import { h, type WidgetContext } from './context';
 export function dataVariantLabel(ctx: WidgetTranslationOptions, variant: Readonly<DataVariant> | undefined, only?: DataVariantDimension): string {
   if (variant === undefined) return '';
   const words: Record<DataSession | DataAdjustment, string> = {
-    regular: widgetText(ctx, 'Regular hours'), extended: widgetText(ctx, 'Extended hours'),
-    adjusted: widgetText(ctx, 'Adjusted prices'), raw: widgetText(ctx, 'Raw prices'),
+    regular: widgetText(ctx, 'Regular hours'),
+    extended: widgetText(ctx, 'Extended hours'),
+    adjusted: widgetText(ctx, 'Adjusted prices'),
+    raw: widgetText(ctx, 'Raw prices'),
   };
   const parts: string[] = [];
   for (const key of ['session', 'adjustment', 'currency', 'unit'] as const) {
@@ -32,7 +34,10 @@ export interface DataStatusHandle {
 
 /** Compact status furniture shares the widget palette and leaves the canvas reachable. */
 export function mountDataStatus(
-  ctx: WidgetContext, stage: HTMLElement, controller: DataLoadingController | null, retry: () => void,
+  ctx: WidgetContext,
+  stage: HTMLElement,
+  controller: DataLoadingController | null,
+  retry: () => void,
 ): DataStatusHandle {
   const el = h(ctx.document, 'div', 'oac-data-status');
   el.setAttribute('role', 'status');
@@ -52,24 +57,57 @@ export function mountDataStatus(
       const symbol = state.request?.symbol ?? '';
       const interval = state.request?.interval ?? '';
       switch (state.status) {
-        case 'loading': rows.push({ text: widgetText(ctx, 'Loading {symbol} {interval}', { symbol, interval }) }); break;
-        case 'refreshing': rows.push({ text: widgetText(ctx, 'Refreshing {symbol} {interval}', { symbol, interval }) }); break;
-        case 'empty': rows.push({ text: widgetText(ctx, 'No bars for {symbol} {interval}', { symbol, interval }), label: widgetText(ctx, 'Retry chart data'), retry }); break;
-        case 'stale': rows.push({ text: widgetText(ctx, 'History is stale for {symbol} {interval}', { symbol, interval }), label: widgetText(ctx, 'Retry chart data'), retry }); break;
+        case 'loading':
+          rows.push({ text: widgetText(ctx, 'Loading {symbol} {interval}', { symbol, interval }) });
+          break;
+        case 'refreshing':
+          rows.push({ text: widgetText(ctx, 'Refreshing {symbol} {interval}', { symbol, interval }) });
+          break;
+        case 'empty':
+          rows.push({
+            text: widgetText(ctx, 'No bars for {symbol} {interval}', { symbol, interval }),
+            label: widgetText(ctx, 'Retry chart data'),
+            retry,
+          });
+          break;
+        case 'stale':
+          rows.push({
+            text: widgetText(ctx, 'History is stale for {symbol} {interval}', { symbol, interval }),
+            label: widgetText(ctx, 'Retry chart data'),
+            retry,
+          });
+          break;
         // The reason rides with the retry. It used to arrive in a toast beside
         // this row, so one failure was told twice over the chart and a third
         // time in the status line, and in a grid of charts once more per chart.
-        case 'error': rows.push({ text: state.error
-          ? widgetText(ctx, 'Could not load {symbol} {interval}: {error}', { symbol, interval, error: errorText(ctx, state.error) })
-          : widgetText(ctx, 'Could not load {symbol} {interval}', { symbol, interval }), label: widgetText(ctx, 'Retry chart data'), retry }); break;
+        case 'error':
+          rows.push({
+            text: state.error
+              ? widgetText(ctx, 'Could not load {symbol} {interval}: {error}', { symbol, interval, error: errorText(ctx, state.error) })
+              : widgetText(ctx, 'Could not load {symbol} {interval}', { symbol, interval }),
+            label: widgetText(ctx, 'Retry chart data'),
+            retry,
+          });
+          break;
         // No retry: the same provider would give the same answer. The way out is another variant.
-        case 'unsupported': rows.push({ text: widgetText(ctx, 'Not available from this source: {variant}',
-          { variant: dataVariantLabel(ctx, state.request?.variant, state.unsupported) }) }); break;
+        case 'unsupported':
+          rows.push({
+            text: widgetText(ctx, 'Not available from this source: {variant}', {
+              variant: dataVariantLabel(ctx, state.request?.variant, state.unsupported),
+            }),
+          });
+          break;
       }
       if (state.historyStatus === 'limited') rows.push({ text: widgetText(ctx, 'History retention limit reached') });
       else if (state.historyStatus === 'loading') rows.push({ text: widgetText(ctx, 'Loading older history') });
-      else if (state.historyStatus === 'error') rows.push({ text: widgetText(ctx, 'Could not load older history'),
-        label: widgetText(ctx, 'Retry older history'), retry: () => { void controller?.loadMore(); } });
+      else if (state.historyStatus === 'error')
+        rows.push({
+          text: widgetText(ctx, 'Could not load older history'),
+          label: widgetText(ctx, 'Retry older history'),
+          retry: () => {
+            void controller?.loadMore();
+          },
+        });
     }
     for (const indicator of ctx.chart.indicators()) {
       const status = indicator.dataStatus();
@@ -81,11 +119,19 @@ export function mountDataStatus(
         rows.push({ text: why.startsWith(`${indicator.name}: `) ? why : widgetText(ctx, '{name}: {error}', { name: indicator.name, error: why }) });
         continue;
       }
-      const label = { loading: widgetText(ctx, 'Loading'), empty: widgetText(ctx, 'No data'), unsupported: widgetText(ctx, 'Unsupported'), error: widgetText(ctx, 'Could not load') }[status.state];
-      rows.push({ text: `${indicator.name}: ${label}`, label: widgetText(ctx, 'Retry {name}', { name: indicator.name }),
-        retry: status.state === 'loading' ? undefined : () => indicator.retryData() });
+      const label = {
+        loading: widgetText(ctx, 'Loading'),
+        empty: widgetText(ctx, 'No data'),
+        unsupported: widgetText(ctx, 'Unsupported'),
+        error: widgetText(ctx, 'Could not load'),
+      }[status.state];
+      rows.push({
+        text: `${indicator.name}: ${label}`,
+        label: widgetText(ctx, 'Retry {name}', { name: indicator.name }),
+        retry: status.state === 'loading' ? undefined : () => indicator.retryData(),
+      });
     }
-    const next = JSON.stringify(rows.map(row => [row.text, row.label, !!row.retry]));
+    const next = JSON.stringify(rows.map((row) => [row.text, row.label, !!row.retry]));
     if (signature === next) return;
     signature = next;
     el.textContent = '';
@@ -108,12 +154,18 @@ export function mountDataStatus(
   };
   // An indicator can publish its first status inside its constructor, before
   // Chart has added the instance to its public collection.
-  const changed = (): void => { render(); queueMicrotask(render); };
-  const cleanups = (['indicator:data-status', 'indicatorRemoved'] as const).map(event => ctx.chart.on(event, changed));
+  const changed = (): void => {
+    render();
+    queueMicrotask(render);
+  };
+  const cleanups = (['indicator:data-status', 'indicatorRemoved'] as const).map((event) => ctx.chart.on(event, changed));
   render();
   return {
     el,
-    update: snapshot => { state = snapshot; render(); },
+    update: (snapshot) => {
+      state = snapshot;
+      render();
+    },
     destroy: () => {
       destroyed = true;
       for (const cleanup of cleanups) cleanup();

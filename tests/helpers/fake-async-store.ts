@@ -48,7 +48,9 @@ export class FakeAsyncStore implements AsyncStorageLike {
 
   public subscribe(listener: (key: string, value: string | null) => void): () => void {
     this.listeners.add(listener);
-    return () => { this.listeners.delete(listener); };
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   /** Another tab writing to the store: the value lands, and every listener hears of it. */
@@ -59,13 +61,23 @@ export class FakeAsyncStore implements AsyncStorageLike {
   }
 
   /** Answer the calls held so far, in the order they were made. */
-  public release(): void { for (const run of this.held.splice(0)) run(); }
+  public release(): void {
+    for (const run of this.held.splice(0)) run();
+  }
 
-  public writes(): string[] { return this.calls.filter(c => !c.startsWith('entries')); }
+  public writes(): string[] {
+    return this.calls.filter((c) => !c.startsWith('entries'));
+  }
 
   private answer<T>(fn: () => T): Promise<T> {
     return new Promise<T>((resolve, reject) => {
-      const run = (): void => { try { resolve(fn()); } catch (error) { reject(error); } };
+      const run = (): void => {
+        try {
+          resolve(fn());
+        } catch (error) {
+          reject(error);
+        }
+      };
       if (this.silent) return;
       if (this.hold) this.held.push(run);
       else queueMicrotask(run);
@@ -74,4 +86,6 @@ export class FakeAsyncStore implements AsyncStorageLike {
 }
 
 /** Let every queued microtask, and the ones they queue, run. */
-export const settle = async (): Promise<void> => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+export const settle = async (): Promise<void> => {
+  for (let i = 0; i < 30; i++) await Promise.resolve();
+};

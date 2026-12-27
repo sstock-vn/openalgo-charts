@@ -11,16 +11,18 @@ import { describe, expect, it } from 'vitest';
 import compatibility from '../COMPATIBILITY.md?raw';
 
 type Sources = Record<string, string>;
-const SOURCES = (import.meta as unknown as {
-  glob(pattern: string, options: { query: string; import: string; eager: true }): Sources;
-}).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true });
+const SOURCES = (
+  import.meta as unknown as {
+    glob(pattern: string, options: { query: string; import: string; eager: true }): Sources;
+  }
+).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true });
 
 /** The string members of a union type alias, read with the compiler. */
 function members(file: string, alias: string): string[] {
   const source = ts.createSourceFile(file, SOURCES[file], ts.ScriptTarget.Latest, true);
   const decl = source.statements.find((s): s is ts.TypeAliasDeclaration => ts.isTypeAliasDeclaration(s) && s.name.text === alias);
   if (decl === undefined || !ts.isUnionTypeNode(decl.type)) throw new Error(`${alias} is not a union in ${file}`);
-  return decl.type.types.flatMap(t => (ts.isLiteralTypeNode(t) && ts.isStringLiteral(t.literal) ? [t.literal.text] : []));
+  return decl.type.types.flatMap((t) => (ts.isLiteralTypeNode(t) && ts.isStringLiteral(t.literal) ? [t.literal.text] : []));
 }
 
 /** Every string a source file spells out in code, comments and type positions left out. */
@@ -40,13 +42,10 @@ function literals(): Set<string> {
 
 describe('the widget message catalog', () => {
   it('holds only keys that some code shows or COMPATIBILITY.md lists as kept for host catalogs', () => {
-    const keys = [
-      ...members('../src/widget/localization.ts', 'WidgetBuiltinMessage'),
-      ...members('../src/widget/grid-text.ts', 'ChartGridMessage'),
-    ];
+    const keys = [...members('../src/widget/localization.ts', 'WidgetBuiltinMessage'), ...members('../src/widget/grid-text.ts', 'ChartGridMessage')];
     expect(keys.length).toBeGreaterThan(500);
     const shown = literals();
-    const unread = keys.filter(key => !shown.has(key) && !compatibility.includes(`"${key}"`));
+    const unread = keys.filter((key) => !shown.has(key) && !compatibility.includes(`"${key}"`));
     expect(unread).toEqual([]);
   });
 });

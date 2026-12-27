@@ -25,8 +25,15 @@ function makeRc(overrides: Partial<PrimitiveRenderContext> = {}): PrimitiveRende
   const timeScale = new TimeScale();
   timeScale.setWidth(600);
   return {
-    timeScale, priceScale, dataLayer: dl, plotWidth: 600, plotHeight: 400,
-    priceAxisWidth: 56, dpr: 1, theme: darkTheme, ...overrides,
+    timeScale,
+    priceScale,
+    dataLayer: dl,
+    plotWidth: 600,
+    plotHeight: 400,
+    priceAxisWidth: 56,
+    dpr: 1,
+    theme: darkTheme,
+    ...overrides,
   };
 }
 
@@ -64,8 +71,15 @@ describe('pill color helpers', () => {
 
 describe('PriceLine visual states', () => {
   const opts = {
-    price: 100, color: '#26a69a', lineWidth: 1, dashed: false,
-    id: 'ord1', cursor: 'ns-resize', leftLabel: 'BUY 10 LIMIT', closeButton: true, extentFromRight: 0.3,
+    price: 100,
+    color: '#26a69a',
+    lineWidth: 1,
+    dashed: false,
+    id: 'ord1',
+    cursor: 'ns-resize',
+    leftLabel: 'BUY 10 LIMIT',
+    closeButton: true,
+    extentFromRight: 0.3,
   };
 
   it('hover thickens the line of an interactive price line', () => {
@@ -80,8 +94,7 @@ describe('PriceLine visual states', () => {
   it('does not apply hover styling to non-interactive lines', () => {
     const mk = (hoverId?: string) => {
       const c = makeCtx();
-      new PriceLine({ price: 100, color: '#e0b020', lineWidth: 1, dashed: true, id: 'ltp' })
-        .draw(c.ctx, makeRc({ hoverId: hoverId ?? null }));
+      new PriceLine({ price: 100, color: '#e0b020', lineWidth: 1, dashed: true, id: 'ltp' }).draw(c.ctx, makeRc({ hoverId: hoverId ?? null }));
       return c.rec.ops.find((o) => o.type === 'stroke')!.lineWidth!;
     };
     expect(mk('ltp')).toBe(mk(undefined)); // same width hovered or not
@@ -137,7 +150,15 @@ describe('PriceLine visual states', () => {
 
 describe('trade primitives visual states', () => {
   const order = (o: Partial<Order> = {}): Order => ({
-    id: 'o1', symbol: 'X', side: 'BUY', type: 'LIMIT', qty: 10, filledQty: 0, price: 100, status: 'working', ...o,
+    id: 'o1',
+    symbol: 'X',
+    side: 'BUY',
+    type: 'LIMIT',
+    qty: 10,
+    filledQty: 0,
+    price: 100,
+    status: 'working',
+    ...o,
   });
 
   it('WorkingOrderLine thickens on hover and dims while pending', () => {

@@ -1,8 +1,18 @@
 import {
-  IndicatorInputError, dataVariantKey, normalizeDataVariant,
-  type Bar, type ChartDataContext, type IndicatorCalcContext, type IndicatorDataStatus,
-  type IndicatorDescriptor, type IndicatorRequestState, type IndicatorSettings,
-  type IndicatorSnapshotRequest, type IndicatorStore, type IndicatorValues, type RequestedBarsSnapshot,
+  IndicatorInputError,
+  dataVariantKey,
+  normalizeDataVariant,
+  type Bar,
+  type ChartDataContext,
+  type IndicatorCalcContext,
+  type IndicatorDataStatus,
+  type IndicatorDescriptor,
+  type IndicatorRequestState,
+  type IndicatorSettings,
+  type IndicatorSnapshotRequest,
+  type IndicatorStore,
+  type IndicatorValues,
+  type RequestedBarsSnapshot,
 } from '@sstock/charts';
 import { alignRequestedExpression, type RequestedAlignmentOptions } from './requested-context';
 import { inheritedDataVariant, passingContext } from './inherited-variant';
@@ -17,8 +27,10 @@ export interface RequestedIndicatorContext {
 }
 
 /** A requested expression with an instance-owned snapshot lifecycle. */
-export interface RequestedIndicatorDescriptor extends Pick<IndicatorDescriptor,
-  'id' | 'name' | 'category' | 'placement' | 'inputs' | 'plots' | 'levels' | 'range'> {
+export interface RequestedIndicatorDescriptor extends Pick<
+  IndicatorDescriptor,
+  'id' | 'name' | 'category' | 'placement' | 'inputs' | 'plots' | 'levels' | 'range'
+> {
   /** False refreshes on range/provider/data changes, not price-only source revisions. Default true. */
   refreshOnSourceUpdate?: boolean;
   /**
@@ -38,11 +50,7 @@ export interface RequestedIndicatorDescriptor extends Pick<IndicatorDescriptor,
    * Under asOf, only the known, confirmed prefix available by that cutoff is
    * supplied. Provider correctness for historical value versions remains required.
    */
-  expression(
-    bars: readonly Readonly<Bar>[],
-    settings: Readonly<IndicatorSettings>,
-    ctx: RequestedIndicatorContext,
-  ): IndicatorValues;
+  expression(bars: readonly Readonly<Bar>[], settings: Readonly<IndicatorSettings>, ctx: RequestedIndicatorContext): IndicatorValues;
   /** carry retains the latest eligible row, including null; missing emits a newly selected row only. */
   gaps?: RequestedAlignmentOptions['gaps'];
   /**
@@ -82,35 +90,60 @@ interface State {
 const STATE = '__requestedIndicator';
 const EMPTY: RequestedBarsSnapshot = { bars: [], availableAt: [], confirmed: [] };
 const stateOf = (store: IndicatorStore): State | undefined => store[STATE] as State | undefined;
-const invalid = (message: string): never => { throw new IndicatorInputError(`Requested indicator: ${message}`); };
+const invalid = (message: string): never => {
+  throw new IndicatorInputError(`Requested indicator: ${message}`);
+};
 
-function checkedRequest(value: Omit<IndicatorSnapshotRequest, 'signal'>, market?: Readonly<ChartDataContext>): Omit<IndicatorSnapshotRequest, 'signal'> {
-  if (value === null || typeof value !== 'object'
-    || typeof value.symbol !== 'string' || value.symbol.trim() === ''
-    || typeof value.interval !== 'string' || value.interval.trim() === ''
-    || (value.exchange !== undefined && typeof value.exchange !== 'string')
-    || !Number.isFinite(value.from) || !Number.isFinite(value.to) || value.from > value.to
-    || (value.asOf !== undefined && !Number.isFinite(value.asOf))
-    || (value.warmupBars !== undefined && (!Number.isInteger(value.warmupBars) || value.warmupBars < 0 || value.warmupBars > 100_000))) invalid('request requires an instrument and a finite ordered time window');
+function checkedRequest(
+  value: Omit<IndicatorSnapshotRequest, 'signal'>,
+  market?: Readonly<ChartDataContext>,
+): Omit<IndicatorSnapshotRequest, 'signal'> {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    typeof value.symbol !== 'string' ||
+    value.symbol.trim() === '' ||
+    typeof value.interval !== 'string' ||
+    value.interval.trim() === '' ||
+    (value.exchange !== undefined && typeof value.exchange !== 'string') ||
+    !Number.isFinite(value.from) ||
+    !Number.isFinite(value.to) ||
+    value.from > value.to ||
+    (value.asOf !== undefined && !Number.isFinite(value.asOf)) ||
+    (value.warmupBars !== undefined && (!Number.isInteger(value.warmupBars) || value.warmupBars < 0 || value.warmupBars > 100_000))
+  )
+    invalid('request requires an instrument and a finite ordered time window');
   let variant;
-  try { variant = value.variant === undefined ? inheritedDataVariant(market?.variant) : normalizeDataVariant(value.variant); }
-  catch { invalid('request variant must be a data variant'); }
+  try {
+    variant = value.variant === undefined ? inheritedDataVariant(market?.variant) : normalizeDataVariant(value.variant);
+  } catch {
+    invalid('request variant must be a data variant');
+  }
   // An absent `exchange` or `asOf` is copied as undefined, which a provider
   // reads as absent; the request types keep those members exact for hosts.
-  return { symbol: value.symbol, exchange: value.exchange, interval: value.interval, from: value.from, to: value.to, asOf: value.asOf,
+  return {
+    symbol: value.symbol,
+    exchange: value.exchange,
+    interval: value.interval,
+    from: value.from,
+    to: value.to,
+    asOf: value.asOf,
     ...(value.warmupBars === undefined ? {} : { warmupBars: value.warmupBars }),
-    ...(variant ? { variant } : {}) } as Omit<IndicatorSnapshotRequest, 'signal'>;
+    ...(variant ? { variant } : {}),
+  } as Omit<IndicatorSnapshotRequest, 'signal'>;
 }
 
 /** Validate every row before truncation, including rows beyond an availability barrier. */
 function ownSnapshot(value: RequestedBarsSnapshot, asOf?: number): RequestedBarsSnapshot {
   let copied: readonly Bar[] = [];
-  alignRequestedExpression([], value, bars => { copied = bars; return {}; });
+  alignRequestedExpression([], value, (bars) => {
+    copied = bars;
+    return {};
+  });
   let count = copied.length;
   if (asOf !== undefined) {
     count = 0;
-    while (count < copied.length && value.confirmed[count]
-      && value.availableAt[count] !== null && value.availableAt[count]! <= asOf) count++;
+    while (count < copied.length && value.confirmed[count] && value.availableAt[count] !== null && value.availableAt[count]! <= asOf) count++;
   }
   return Object.freeze({
     bars: Object.freeze(copied.slice(0, count)),
@@ -135,15 +168,22 @@ function validateDescriptor(d: RequestedIndicatorDescriptor): void {
  */
 export function createRequestedIndicator(d: RequestedIndicatorDescriptor): IndicatorDescriptor {
   validateDescriptor(d);
-  const columns = [...new Set(d.plots.flatMap(plot => plot.ohlc === undefined
-    ? [plot.key] : [plot.ohlc.open, plot.ohlc.high, plot.ohlc.low, plot.ohlc.close]))];
+  const columns = [
+    ...new Set(d.plots.flatMap((plot) => (plot.ohlc === undefined ? [plot.key] : [plot.ohlc.open, plot.ohlc.high, plot.ohlc.low, plot.ohlc.close]))),
+  ];
   // Native hosts can contain calculation errors instead of throwing to attach.
   const failures = new WeakMap<IndicatorStore, { snapshot: RequestedBarsSnapshot | null; error: unknown }>();
   // As in `createTier2Indicator`: the optional members are copied whether or
   // not `d` sets them, and `levels` and `range` are methods.
   return {
-    id: d.id, name: d.name, category: d.category, placement: d.placement,
-    inputs: d.inputs, plots: d.plots, levels: d.levels, range: d.range,
+    id: d.id,
+    name: d.name,
+    category: d.category,
+    placement: d.placement,
+    inputs: d.inputs,
+    plots: d.plots,
+    levels: d.levels,
+    range: d.range,
     calc: (bars, settings, store, calculation) => {
       const state = stateOf(store);
       try {
@@ -151,14 +191,21 @@ export function createRequestedIndicator(d: RequestedIndicatorDescriptor): Indic
         // context carries it so, which readers take as absent; as in `refresh`
         // below, the public type stays exact for hosts.
         const context = { ...state?.context, bars, settings, calculation } as RequestedIndicatorContext;
-        const times = d.targetTimes?.(context) ?? bars.map(bar => bar.time);
+        const times = d.targetTimes?.(context) ?? bars.map((bar) => bar.time);
         if (!Array.isArray(times) || times.length !== bars.length) invalid('target times must match source length');
-        const values = alignRequestedExpression(times, state?.snapshot ?? EMPTY,
-          requested => d.expression(requested, settings, context), { gaps: d.gaps });
+        const values = alignRequestedExpression(times, state?.snapshot ?? EMPTY, (requested) => d.expression(requested, settings, context), {
+          gaps: d.gaps,
+        });
         for (const column of columns) {
-          if (state?.snapshot?.bars.length && !Object.prototype.hasOwnProperty.call(values, column)) invalid(`expression is missing plot column ${column}`);
+          if (state?.snapshot?.bars.length && !Object.prototype.hasOwnProperty.call(values, column))
+            invalid(`expression is missing plot column ${column}`);
           if (!Object.prototype.hasOwnProperty.call(values, column)) {
-            Object.defineProperty(values, column, { value: new Array<null>(bars.length).fill(null), enumerable: true, writable: true, configurable: true });
+            Object.defineProperty(values, column, {
+              value: new Array<null>(bars.length).fill(null),
+              enumerable: true,
+              writable: true,
+              configurable: true,
+            });
           }
         }
         failures.delete(store);
@@ -168,10 +215,16 @@ export function createRequestedIndicator(d: RequestedIndicatorDescriptor): Indic
         throw error;
       }
     },
-    attach: ctx => {
+    attach: (ctx) => {
       const state = stateOf(ctx.store) ?? {
-        owner: 0, key: null, completed: null, wanted: null, request: null,
-        snapshot: null, context: null, status: { state: 'empty' },
+        owner: 0,
+        key: null,
+        completed: null,
+        wanted: null,
+        request: null,
+        snapshot: null,
+        context: null,
+        status: { state: 'empty' },
       };
       ctx.store[STATE] = state;
       const owner = ++state.owner;
@@ -203,33 +256,39 @@ export function createRequestedIndicator(d: RequestedIndicatorDescriptor): Indic
       const observe = (request: Pending): void => {
         if (observed === request) return;
         observed = request;
-        void request.promise.then(value => {
-          if (!current() || state.request !== request || request.controller.signal.aborted) return;
-          let snapshot: RequestedBarsSnapshot;
-          try { snapshot = ownSnapshot(value, request.selection.request.asOf); }
-          catch (error) { completeError(request, error); return; }
-          state.request = null;
-          observed = null;
-          const previous = state.snapshot;
-          state.snapshot = snapshot;
-          state.completed = request.selection.version;
-          try {
-            ctx.requestRecompute();
-            const failure = failures.get(ctx.store);
-            if (failure?.snapshot === snapshot) throw failure.error;
-          }
-          catch (error) {
-            if (current() && state.snapshot === snapshot && state.key === request.selection.key) {
-              state.snapshot = previous;
-              publish({ state: 'error', error });
-              if (state.wanted?.version !== request.selection.version) refresh();
+        void request.promise.then(
+          (value) => {
+            if (!current() || state.request !== request || request.controller.signal.aborted) return;
+            let snapshot: RequestedBarsSnapshot;
+            try {
+              snapshot = ownSnapshot(value, request.selection.request.asOf);
+            } catch (error) {
+              completeError(request, error);
+              return;
             }
-            return;
-          }
-          if (!current() || state.snapshot !== snapshot) return;
-          if (state.request === null) publish({ state: snapshot.bars.length ? 'ready' : 'empty' });
-          refresh();
-        }, error => completeError(request, error));
+            state.request = null;
+            observed = null;
+            const previous = state.snapshot;
+            state.snapshot = snapshot;
+            state.completed = request.selection.version;
+            try {
+              ctx.requestRecompute();
+              const failure = failures.get(ctx.store);
+              if (failure?.snapshot === snapshot) throw failure.error;
+            } catch (error) {
+              if (current() && state.snapshot === snapshot && state.key === request.selection.key) {
+                state.snapshot = previous;
+                publish({ state: 'error', error });
+                if (state.wanted?.version !== request.selection.version) refresh();
+              }
+              return;
+            }
+            if (!current() || state.snapshot !== snapshot) return;
+            if (state.request === null) publish({ state: snapshot.bars.length ? 'ready' : 'empty' });
+            refresh();
+          },
+          (error) => completeError(request, error),
+        );
       };
       const completeError = (request: Pending, error: unknown): void => {
         if (!current() || state.request !== request || request.controller.signal.aborted) return;
@@ -242,14 +301,20 @@ export function createRequestedIndicator(d: RequestedIndicatorDescriptor): Indic
       const start = (request: Pending): void => {
         if (!current() || state.request !== request || request.controller.signal.aborted || request.started) return;
         request.started = true;
-        try { request.resolve(ctx.requestSnapshot!({ ...request.selection.request, signal: request.controller.signal })); }
-        catch (error) { request.reject(error); }
+        try {
+          request.resolve(ctx.requestSnapshot!({ ...request.selection.request, signal: request.controller.signal }));
+        } catch (error) {
+          request.reject(error);
+        }
       };
       const load = (selection: Selection): void => {
         const controller = new AbortController();
         let resolve!: Pending['resolve'];
         let reject!: Pending['reject'];
-        const promise = new Promise<RequestedBarsSnapshot>((answer, fail) => { resolve = answer; reject = fail; });
+        const promise = new Promise<RequestedBarsSnapshot>((answer, fail) => {
+          resolve = answer;
+          reject = fail;
+        });
         const request: Pending = { selection, controller, started: false, promise, resolve, reject };
         // The same pending promise can be adopted before or during provider entry.
         state.request = request;
@@ -267,8 +332,10 @@ export function createRequestedIndicator(d: RequestedIndicatorDescriptor): Indic
         const requestState = ctx.requestState?.();
         const replay = requestState?.replay;
         const context = {
-          bars: ctx.bars(), settings: ctx.settings(),
-          dataContext: ctx.dataContext?.(), requestState,
+          bars: ctx.bars(),
+          settings: ctx.settings(),
+          dataContext: ctx.dataContext?.(),
+          requestState,
         } as RequestedIndicatorContext;
         state.context = context;
         let selected: Omit<IndicatorSnapshotRequest, 'signal'> | null;
@@ -279,34 +346,75 @@ export function createRequestedIndicator(d: RequestedIndicatorDescriptor): Indic
           // The chart's variant is part of its source even when the request
           // does not inherit it: the source bars themselves are another series.
           variant = dataVariantKey(context.dataContext?.variant);
+        } catch (error) {
+          if (fresh()) {
+            clear();
+            if (fresh()) publish({ state: 'error', error });
+          }
+          return;
         }
-        catch (error) { if (fresh()) { clear(); if (fresh()) publish({ state: 'error', error }); } return; }
         if (!fresh()) return;
-        if (selected === null || ctx.requestSnapshot === undefined || requestState?.supportsSnapshots === false
-          || (replay !== undefined && replay.asOf === undefined)) {
-          clear(); if (fresh()) { state.key = null; publish({ state: 'unsupported' }); } return;
+        if (
+          selected === null ||
+          ctx.requestSnapshot === undefined ||
+          requestState?.supportsSnapshots === false ||
+          (replay !== undefined && replay.asOf === undefined)
+        ) {
+          clear();
+          if (fresh()) {
+            state.key = null;
+            publish({ state: 'unsupported' });
+          }
+          return;
         }
-        if (context.bars.length === 0) { clear(); if (fresh()) publish({ state: 'empty' }); return; }
+        if (context.bars.length === 0) {
+          clear();
+          if (fresh()) publish({ state: 'empty' });
+          return;
+        }
         const source = requestState?.source;
         const market = context.dataContext;
         const key = JSON.stringify([
-          selected.symbol, selected.exchange, selected.interval, selected.asOf, selected.warmupBars,
-          market?.symbol, market?.exchange, market?.interval, variant, selected.variant ?? null,
-          requestState?.providerRevision, source?.sourceId,
-          replay === undefined ? source?.historyRevision : null, replay !== undefined,
+          selected.symbol,
+          selected.exchange,
+          selected.interval,
+          selected.asOf,
+          selected.warmupBars,
+          market?.symbol,
+          market?.exchange,
+          market?.interval,
+          variant,
+          selected.variant ?? null,
+          requestState?.providerRevision,
+          source?.sourceId,
+          replay === undefined ? source?.historyRevision : null,
+          replay !== undefined,
         ]);
         const backward = replay?.asOf !== undefined && previous?.asOf !== undefined && replay.asOf < previous.asOf;
-        if (state.key !== key || backward) { clear(); if (!fresh()) return; state.key = key; }
+        if (state.key !== key || backward) {
+          clear();
+          if (!fresh()) return;
+          state.key = key;
+        }
         if (replay?.asOf !== undefined) selected.asOf = selected.asOf === undefined ? replay.asOf : Math.min(selected.asOf, replay.asOf);
         const version = JSON.stringify([
-          key, selected.from, selected.to, selected.asOf, selected.warmupBars,
+          key,
+          selected.from,
+          selected.to,
+          selected.asOf,
+          selected.warmupBars,
           replay === undefined && d.refreshOnSourceUpdate !== false ? source?.revision : null,
-          requestState?.dataRevision, replay?.time, replay?.forming, fallbackRevision,
+          requestState?.dataRevision,
+          replay?.time,
+          replay?.forming,
+          fallbackRevision,
         ]);
         const selection = { key, version, request: selected };
         state.wanted = selection;
-        if (state.request !== null) { observe(state.request); start(state.request); }
-        else if (retry || state.completed !== version) load(selection);
+        if (state.request !== null) {
+          observe(state.request);
+          start(state.request);
+        } else if (retry || state.completed !== version) load(selection);
       };
       const cleanup = (): void => {
         if (!active) return;
@@ -316,13 +424,22 @@ export function createRequestedIndicator(d: RequestedIndicatorDescriptor): Indic
         if (state.owner !== owner) return;
         ctx.setDataRetry?.(null);
         // A synchronous style reattachment can adopt this request and snapshot.
-        queueMicrotask(() => { if (state.owner === owner) cancel(); });
+        queueMicrotask(() => {
+          if (state.owner === owner) cancel();
+        });
       };
-      const abort = (): void => { if (state.owner === owner) cancel(); cleanup(); };
+      const abort = (): void => {
+        if (state.owner === owner) cancel();
+        cleanup();
+      };
       ctx.signal?.addEventListener('abort', abort, { once: true });
-      unsubscribe = ctx.subscribeRequestChanges !== undefined
-        ? ctx.subscribeRequestChanges(() => refresh())
-        : ctx.subscribeDataChanges?.(() => { fallbackRevision++; refresh(); }) ?? (() => {});
+      unsubscribe =
+        ctx.subscribeRequestChanges !== undefined
+          ? ctx.subscribeRequestChanges(() => refresh())
+          : (ctx.subscribeDataChanges?.(() => {
+              fallbackRevision++;
+              refresh();
+            }) ?? (() => {}));
       ctx.setDataRetry?.(() => refresh(true));
       const failure = failures.get(ctx.store);
       ctx.setDataStatus?.(failure?.snapshot === state.snapshot ? { state: 'error', error: failure.error } : state.status);

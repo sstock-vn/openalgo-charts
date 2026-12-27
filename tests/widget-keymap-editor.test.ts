@@ -8,8 +8,17 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import type { Bar } from '../src/index';
 import {
-  createWidget, openShortcutsPanel, contextMenuEntries, mountContextMenu, mountDrawingProperties, KEYMAP_KEY, STORAGE_PREFIX,
-  type Widget, type WidgetOptions, type StorageLike, type WidgetMessageKey,
+  createWidget,
+  openShortcutsPanel,
+  contextMenuEntries,
+  mountContextMenu,
+  mountDrawingProperties,
+  KEYMAP_KEY,
+  STORAGE_PREFIX,
+  type Widget,
+  type WidgetOptions,
+  type StorageLike,
+  type WidgetMessageKey,
 } from '../src/widget/index';
 import { fakeWidgetDocument, fakeContainer, fireKey, fire, ensureWindowGlobal, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -20,33 +29,62 @@ const T0 = 1700000000;
 /** A seeded random walk, so a failing snapshot of the chart reads like a traded instrument. */
 const bars = (n: number): Bar[] => {
   let seed = 7;
-  const next = (): number => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const next = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
   let price = 100;
   return Array.from({ length: n }, (_, i) => {
     const open = price;
     price = Math.max(1, price * (1 + (next() - 0.5) * 0.03));
-    return { time: T0 + i * DAY, open, high: Math.max(open, price) * 1.004, low: Math.min(open, price) * 0.996, close: price, volume: 1000 + Math.round(next() * 500) };
+    return {
+      time: T0 + i * DAY,
+      open,
+      high: Math.max(open, price) * 1.004,
+      low: Math.min(open, price) * 0.996,
+      close: price,
+      volume: 1000 + Math.round(next() * 500),
+    };
   });
 };
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
-interface Made { w: Widget; doc: FakeDocument; root: FakeElement; chartEl: FakeElement }
+interface Made {
+  w: Widget;
+  doc: FakeDocument;
+  root: FakeElement;
+  chartEl: FakeElement;
+}
 
 function make(opts: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocument()): Made {
   const container = fakeContainer(doc);
   const w = createWidget(container as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(800, 600);
@@ -93,7 +131,7 @@ describe('a moved chord does what the old one did', () => {
     expect(w.draw.drawings()).toHaveLength(0);
   });
 
-  it('a moved tool chord picks its tool, and the fixed keys keep the tier\'s declines', () => {
+  it("a moved tool chord picks its tool, and the fixed keys keep the tier's declines", () => {
     const { w, chartEl } = make();
     w.context.keymap.rebind('tool:trend-line', 'Alt+Y');
     fireKey(chartEl, 't', { altKey: true, code: 'KeyT' });
@@ -108,7 +146,7 @@ describe('a moved chord does what the old one did', () => {
     expect(w.context.keymap.rebind('shortcuts', 'Alt+K')).toMatchObject({ ok: false, reason: 'fixed' });
   });
 
-  it('the context menu, the properties dialog and the toolbar\'s more menu name the chord in force', () => {
+  it("the context menu, the properties dialog and the toolbar's more menu name the chord in force", () => {
     const { w, root } = make();
     const km = w.context.keymap;
     const id = addLine(w);
@@ -126,21 +164,48 @@ describe('a moved chord does what the old one did', () => {
     const before = menuChords();
     expect(before['draw-copy']).toBe(km.format('Mod+C'));
     // Fit all bars names the chart's chord too, as every other row with one does.
-    const fit = contextMenuEntries(w.context, { paneIndex: 0, point: { x: 200, y: 150 }, price: 100, time: T0 + 5 * DAY, index: 5, preventDefault: () => {}, target: { kind: 'empty', id: null } })
-      .find((e) => 'id' in e && e.id === 'chart-fit') as { chord?: string };
+    const fit = contextMenuEntries(w.context, {
+      paneIndex: 0,
+      point: { x: 200, y: 150 },
+      price: 100,
+      time: T0 + 5 * DAY,
+      index: 5,
+      preventDefault: () => {},
+      target: { kind: 'empty', id: null },
+    }).find((e) => 'id' in e && e.id === 'chart-fit') as { chord?: string };
     expect(fit.chord).toBe(km.format('Alt+F'));
     // Painted rows keep the chord out of the name and carry it as the row's shortcut.
-    mountContextMenu(w.context, undefined, { event: { paneIndex: 0, point: { x: 200, y: 150 }, price: 100, time: T0 + 5 * DAY, index: 5, preventDefault: () => {}, target: { kind: 'empty', id: null } } });
+    mountContextMenu(w.context, undefined, {
+      event: {
+        paneIndex: 0,
+        point: { x: 200, y: 150 },
+        price: 100,
+        time: T0 + 5 * DAY,
+        index: 5,
+        preventDefault: () => {},
+        target: { kind: 'empty', id: null },
+      },
+    });
     const row = root.querySelector('.oac-ctx [data-act="chart-fit"]') as FakeElement;
     expect(row.querySelector('.oac-ctx__key')!.getAttribute('aria-hidden')).toBe('true');
     expect(row.getAttribute('aria-keyshortcuts')).toBe('Alt+F');
     expect(before['draw-delete']).toBe(km.format('Delete'));
-    for (const [command, combo] of [['copy', 'Alt+Shift+C'], ['cut', 'Alt+Shift+X'], ['paste', 'Alt+Shift+V'], ['duplicate', 'Alt+Shift+D'], ['delete', 'Alt+Shift+Backspace']]) {
+    for (const [command, combo] of [
+      ['copy', 'Alt+Shift+C'],
+      ['cut', 'Alt+Shift+X'],
+      ['paste', 'Alt+Shift+V'],
+      ['duplicate', 'Alt+Shift+D'],
+      ['delete', 'Alt+Shift+Backspace'],
+    ]) {
       expect(km.rebind(command, combo).ok, command).toBe(true);
     }
     const after = menuChords();
-    expect([after['draw-copy'], after['draw-cut'], after['draw-duplicate'], after['draw-delete']])
-      .toEqual([km.format('Alt+Shift+C'), km.format('Alt+Shift+X'), km.format('Alt+Shift+D'), km.format('Alt+Shift+Backspace')]);
+    expect([after['draw-copy'], after['draw-cut'], after['draw-duplicate'], after['draw-delete']]).toEqual([
+      km.format('Alt+Shift+C'),
+      km.format('Alt+Shift+X'),
+      km.format('Alt+Shift+D'),
+      km.format('Alt+Shift+Backspace'),
+    ]);
     // Paste shows on an empty spot once the clipboard holds a drawing.
     void w.draw.copy([id]);
     expect(menuChords()['draw-paste']).toBe(km.format('Alt+Shift+V'));
@@ -195,7 +260,7 @@ describe('a moved chord does what the old one did', () => {
   });
 });
 
-describe('the user\'s chords persist', () => {
+describe("the user's chords persist", () => {
   it('are written under the keymap key and put back in a new widget on the same storage', () => {
     const store = new MemoryStorage();
     const key = `${STORAGE_PREFIX}default:${KEYMAP_KEY}`;
@@ -203,7 +268,10 @@ describe('the user\'s chords persist', () => {
     first.w.context.keymap.rebind('tool:trend-line', 'Alt+H', { replace: true });
     first.w.context.keymap.rebind('chart:fitContent', 'Alt+KeyG');
     expect(JSON.parse(store.map.get(key) as string)).toEqual({
-      'tool:trend-line': 'Alt+h', 'tool:horizontal-line': null, 'chart:toggleGridHorz': null, 'chart:fitContent': ['Alt+KeyG'],
+      'tool:trend-line': 'Alt+h',
+      'tool:horizontal-line': null,
+      'chart:toggleGridHorz': null,
+      'chart:fitContent': ['Alt+KeyG'],
     });
     first.w.destroy();
 
@@ -220,7 +288,7 @@ describe('the user\'s chords persist', () => {
     expect(again.w.chart.shortcuts?.handleKey('Alt+KeyF')).toBe('fitContent');
   });
 
-  it('keyDefaults move the shell\'s chords without writing a record', () => {
+  it("keyDefaults move the shell's chords without writing a record", () => {
     const store = new MemoryStorage();
     const { w } = make({ persist: true, storage: store, keyDefaults: { redo: null, 'redo-alt': 'Mod+Y' } });
     const km = w.context.keymap;
@@ -311,7 +379,9 @@ describe('the shortcuts panel as an editor', () => {
     expect(reset(m.root, 'tool:trend-line').classList.contains('is-idle')).toBe(true);
     expect((m.root.querySelector('.oac-keys__reset-all') as FakeElement).disabled).toBe(true);
     // The rail keys carry no command and stay listed as they were.
-    expect(m.root.querySelectorAll('.oac-keys__row').some((r) => r.dataset.command === undefined && r.querySelector('.oac-keys__change') === null)).toBe(true);
+    expect(
+      m.root.querySelectorAll('.oac-keys__row').some((r) => r.dataset.command === undefined && r.querySelector('.oac-keys__change') === null),
+    ).toBe(true);
   });
 
   it('records the next chord pressed, and Escape cancels without closing the panel', () => {
@@ -352,7 +422,7 @@ describe('the shortcuts panel as an editor', () => {
     expect(notice.querySelector('span')?.textContent).toMatch(/Toggle horizontal grid/);
     expect(m.w.context.keymap.chord('tool:trend-line')).toBe('Alt+t');
     // Cancel leaves both where they were.
-    (notice.querySelectorAll('button')[0]).click();
+    notice.querySelectorAll('button')[0].click();
     expect(m.root.querySelector('.oac-keys__conflict')).toBeNull();
     expect(m.w.context.keymap.chord('tool:horizontal-line')).toBe('Alt+h');
 
@@ -397,7 +467,7 @@ describe('the shortcuts panel as an editor', () => {
     expect(tab.immediateStopped).toBe(false);
   });
 
-  it('rebinds a chart command with the physical key, through the chart\'s manager', () => {
+  it("rebinds a chart command with the physical key, through the chart's manager", () => {
     const m = make();
     const panel = open(m);
     change(m.root, 'chart:fitContent').click();
@@ -419,7 +489,9 @@ describe('the shortcuts panel as an editor', () => {
       expect(chordOf(m.root, 'chart:fitContent')).toBe('Cmd+G');
       // Cmd+G, the chord the row names, is what now fits the content.
       expect(m.w.chart.shortcuts?.handleKey('Mod+KeyG')).toBe('fitContent');
-    } finally { vi.unstubAllGlobals(); }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('resets a row, offers the choice when its default is taken, and resets all after a confirmation', () => {
@@ -487,7 +559,12 @@ describe('the shortcuts panel as an editor', () => {
     };
     // The panel asks for the new keys, so a catalog translates those instead.
     const asked: string[] = [];
-    const m = make({ translate: (key, fallback) => { asked.push(key); return messages[key as WidgetMessageKey] ?? fallback; } });
+    const m = make({
+      translate: (key, fallback) => {
+        asked.push(key);
+        return messages[key as WidgetMessageKey] ?? fallback;
+      },
+    });
     open(m);
     expect(asked).toContain('{count} chart shortcuts struck through: another shortcut uses the same chord here and takes precedence.');
     expect(asked.some((k) => /arms a drawing tool/.test(k))).toBe(false);

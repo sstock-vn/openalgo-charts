@@ -9,15 +9,24 @@ const bar = (time: number, c: number): Bar => ({ time, open: c, high: c + 2, low
 function recordingDoc(): Document {
   const make = (tag: string): Record<string, unknown> => {
     const el: Record<string, unknown> = {
-      tagName: tag.toUpperCase(), style: {}, children: [],
-      appendChild(c: unknown) { (el.children as unknown[]).push(c); return c; },
+      tagName: tag.toUpperCase(),
+      style: {},
+      children: [],
+      appendChild(c: unknown) {
+        (el.children as unknown[]).push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
     if (tag === 'canvas') {
-      el.width = 0; el.height = 0;
+      el.width = 0;
+      el.height = 0;
       const rec = new RecordingContext();
       el.__rec = rec;
       el.getContext = () => rec as unknown as CanvasRenderingContext2D;
@@ -30,9 +39,12 @@ function recordingDoc(): Document {
 function makeChart(): Chart {
   const doc = recordingDoc();
   const container = doc.createElement('div') as unknown as Record<string, unknown>;
-  container.clientWidth = 800; container.clientHeight = 600;
+  container.clientWidth = 800;
+  container.clientHeight = 600;
   return new Chart(container as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1, raf: { schedule: () => 0, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    raf: { schedule: () => 0, cancel: () => {} },
   });
 }
 
@@ -51,7 +63,9 @@ describe('unified event bus', () => {
   it('once() fires exactly one time', () => {
     const chart = makeChart();
     let count = 0;
-    chart.once('tick', () => { count += 1; });
+    chart.once('tick', () => {
+      count += 1;
+    });
     chart.emit('tick', null);
     chart.emit('tick', null);
     expect(count).toBe(1);
@@ -60,8 +74,12 @@ describe('unified event bus', () => {
   it('off(event) drops every listener for that event', () => {
     const chart = makeChart();
     let hits = 0;
-    chart.on('x', () => { hits += 1; });
-    chart.on('x', () => { hits += 1; });
+    chart.on('x', () => {
+      hits += 1;
+    });
+    chart.on('x', () => {
+      hits += 1;
+    });
     chart.off('x');
     chart.emit('x', null);
     expect(hits).toBe(0);
@@ -70,8 +88,12 @@ describe('unified event bus', () => {
   it('a throwing listener does not stop the others', () => {
     const chart = makeChart();
     let reached = false;
-    chart.on('boom', () => { throw new Error('nope'); });
-    chart.on('boom', () => { reached = true; });
+    chart.on('boom', () => {
+      throw new Error('nope');
+    });
+    chart.on('boom', () => {
+      reached = true;
+    });
     expect(() => chart.emit('boom', null)).not.toThrow();
     expect(reached).toBe(true);
   });
@@ -88,9 +110,11 @@ describe('unified event bus', () => {
   it('emits ready on a microtask after construction', async () => {
     const chart = makeChart();
     let ready = false;
-    chart.on('ready', () => { ready = true; });
-    expect(ready).toBe(false);       // not synchronous
-    await Promise.resolve();          // flush the microtask queue
+    chart.on('ready', () => {
+      ready = true;
+    });
+    expect(ready).toBe(false); // not synchronous
+    await Promise.resolve(); // flush the microtask queue
     expect(ready).toBe(true);
   });
 

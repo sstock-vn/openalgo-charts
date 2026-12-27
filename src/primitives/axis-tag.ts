@@ -33,8 +33,16 @@ interface AxisTagContext {
  * is measured from the axis width and not clipped. Price levels clip always
  * and price lines do not, which is how each has always drawn.
  */
-export function drawAxisTag(ctx: CanvasRenderingContext2D, rc: AxisTagContext, y: number, text: string,
-  fill: string, ink: string, height: number, clipAlways: boolean): void {
+export function drawAxisTag(
+  ctx: CanvasRenderingContext2D,
+  rc: AxisTagContext,
+  y: number,
+  text: string,
+  fill: string,
+  ink: string,
+  height: number,
+  clipAlways: boolean,
+): void {
   if (rc.priceAxisSide === 'hidden' || !(rc.priceAxisWidth > 0)) return;
   const dpr = rc.dpr;
   const padX = 6 * dpr;
@@ -53,7 +61,8 @@ export function drawAxisTag(ctx: CanvasRenderingContext2D, rc: AxisTagContext, y
         ctx.rect(Math.min(edge, outer), 0, available + 1, maxY);
         ctx.clip();
       }
-      const padding = Math.min(padX, available / 4), textWidth = ctx.measureText(text).width;
+      const padding = Math.min(padX, available / 4),
+        textWidth = ctx.measureText(text).width;
       const width = Math.min(available, textWidth + padding * 2);
       const x = left ? edge - 1 - width : edge + 1;
       const tagY = Math.max(height / 2, Math.min(maxY - height / 2, y));

@@ -11,9 +11,7 @@
  * range by rerunning its window from the bar before the tick.
  */
 import { plotStyleKeys, withAlpha, zonedDayIndex } from '@sstock/charts';
-import type {
-  Bar, DrawAnchor, IndicatorDescriptor, IndicatorDrawing, IndicatorLineStyle, IndicatorPlot,
-} from '@sstock/charts';
+import type { Bar, DrawAnchor, IndicatorDescriptor, IndicatorDrawing, IndicatorLineStyle, IndicatorPlot } from '@sstock/charts';
 import { withTail, claimOf, resumable, settle, type Cell, type Tail } from './tail';
 import { type Settings, num, str, zoneOf } from './settings';
 
@@ -27,7 +25,13 @@ const deviationOf = (s: Settings): number => Math.max(0.01, num(s, 'deviation', 
  * `high` at `highAt`; while it falls, `low` at `lowAt`. Before the first
  * reversal both are open: the highest high and the lowest low so far.
  */
-interface Swing { dir: number; high: number; highAt: number; low: number; lowAt: number }
+interface Swing {
+  dir: number;
+  high: number;
+  highAt: number;
+  low: number;
+  lowAt: number;
+}
 
 const swingStart = (): Swing => ({ dir: 0, high: NaN, highAt: -1, low: NaN, lowAt: -1 });
 
@@ -36,8 +40,7 @@ const swingStart = (): Swing => ({ dir: 0, high: NaN, highAt: -1, low: NaN, lowA
  * that a move of exactly the deviation reverses: 90 * 0.1 is not 9 in binary.
  * A move of nothing never reverses, even from a zero extreme.
  */
-const reverses = (move: number, from: number, deviation: number): boolean =>
-  move > 0 && 100 * move >= Math.abs(from) * deviation;
+const reverses = (move: number, from: number, deviation: number): boolean => move > 0 && 100 * move >= Math.abs(from) * deviation;
 
 /** Advance the walk over one bar, writing each swing point it places or clears. */
 function swingStep(st: Swing, bar: Bar, i: number, deviation: number, write: (index: number, value: Cell) => void): void {
@@ -45,8 +48,14 @@ function swingStep(st: Swing, bar: Bar, i: number, deviation: number, write: (in
   const l = bar.low;
   if (!Number.isFinite(h) || !Number.isFinite(l)) return;
   if (st.dir === 0) {
-    if (!(h <= st.high)) { st.high = h; st.highAt = i; }
-    if (!(l >= st.low)) { st.low = l; st.lowAt = i; }
+    if (!(h <= st.high)) {
+      st.high = h;
+      st.highAt = i;
+    }
+    if (!(l >= st.low)) {
+      st.low = l;
+      st.lowAt = i;
+    }
     // One bar holding both extremes says nothing about which came first.
     if (st.highAt === st.lowAt) return;
     const rising = st.lowAt < st.highAt;
@@ -58,31 +67,43 @@ function swingStep(st: Swing, bar: Bar, i: number, deviation: number, write: (in
     // A new extreme wins over a reversal on the same bar: its high came with it.
     if (h > st.high) {
       write(st.highAt, null);
-      st.high = h; st.highAt = i;
+      st.high = h;
+      st.highAt = i;
       write(i, h);
     } else if (reverses(st.high - l, st.high, deviation)) {
-      st.dir = -1; st.low = l; st.lowAt = i;
+      st.dir = -1;
+      st.low = l;
+      st.lowAt = i;
       write(i, l);
     }
   } else if (l < st.low) {
     write(st.lowAt, null);
-    st.low = l; st.lowAt = i;
+    st.low = l;
+    st.lowAt = i;
     write(i, l);
   } else if (reverses(h - st.low, st.low, deviation)) {
-    st.dir = 1; st.high = h; st.highAt = i;
+    st.dir = 1;
+    st.high = h;
+    st.highAt = i;
     write(i, h);
   }
 }
 
 const ZIGZAG_PLOT: IndicatorPlot = {
-  key: 'zigzag', type: 'line', title: 'ZigZag', colorKey: 'color', style: { color: '#2962ff', lineWidth: 2 },
+  key: 'zigzag',
+  type: 'line',
+  title: 'ZigZag',
+  colorKey: 'color',
+  style: { color: '#2962ff', lineWidth: 2 },
 };
 
 const zigzagCalc: Calc = (bars, s) => {
   const out = new Array<Cell>(bars.length).fill(null);
   const deviation = deviationOf(s);
   const st = swingStart();
-  const write = (j: number, v: Cell): void => { out[j] = v; };
+  const write = (j: number, v: Cell): void => {
+    out[j] = v;
+  };
   for (let i = 0; i < bars.length; i++) swingStep(st, bars[i]!, i, deviation, write);
   return { zigzag: out };
 };
@@ -159,44 +180,49 @@ const LINE_STYLES: readonly IndicatorLineStyle[] = ['solid', 'dashed', 'dotted']
  * too, and they take their colour, opacity, thickness and line style from the
  * plot's own style settings.
  */
-export const ZIGZAG: IndicatorDescriptor = withTail({
-  id: 'zigzag',
-  name: 'ZigZag',
-  category: 'Trend',
-  placement: 'onchart',
-  inputs: [
-    { key: 'deviation', type: 'number', label: 'Deviation (%)', default: 5, min: 0.01, max: 100, step: 0.1 },
-    { key: 'color', type: 'color', label: 'ZigZag', default: '#2962ff' },
-  ],
-  plots: [ZIGZAG_PLOT],
-  calc: zigzagCalc,
-  draws: ({ bars, values, settings }) => {
-    const col = values.zigzag ?? [];
-    const points: DrawAnchor[] = [];
-    for (let i = 0; i < bars.length; i++) {
-      const v = col[i];
-      if (typeof v === 'number' && Number.isFinite(v)) points.push({ time: bars[i]!.time, price: v });
-    }
-    const keys = plotStyleKeys(ZIGZAG_PLOT);
-    const color = str(settings, keys.color, '#2962ff');
-    const opacity = num(settings, keys.opacity, 100);
-    const width = num(settings, keys.width, 2);
-    const chosen = settings[keys.lineStyle];
-    const style = LINE_STYLES.includes(chosen as IndicatorLineStyle) ? chosen as IndicatorLineStyle : 'solid';
-    const legs: IndicatorDrawing[] = [];
-    for (let j = 1; j < points.length; j++) {
-      legs.push({
-        kind: 'line', from: points[j - 1]!, to: points[j]!,
-        color: opacity >= 100 ? color : withAlpha(color, Math.max(0, opacity) / 100),
-        lineWidth: width > 0 ? width : 2,
-        // The last leg is provisional, so it never shares the style of the
-        // confirmed ones.
-        lineStyle: j < points.length - 1 ? style : style === 'dashed' ? 'dotted' : 'dashed',
-      });
-    }
-    return legs;
+export const ZIGZAG: IndicatorDescriptor = withTail(
+  {
+    id: 'zigzag',
+    name: 'ZigZag',
+    category: 'Trend',
+    placement: 'onchart',
+    inputs: [
+      { key: 'deviation', type: 'number', label: 'Deviation (%)', default: 5, min: 0.01, max: 100, step: 0.1 },
+      { key: 'color', type: 'color', label: 'ZigZag', default: '#2962ff' },
+    ],
+    plots: [ZIGZAG_PLOT],
+    calc: zigzagCalc,
+    draws: ({ bars, values, settings }) => {
+      const col = values.zigzag ?? [];
+      const points: DrawAnchor[] = [];
+      for (let i = 0; i < bars.length; i++) {
+        const v = col[i];
+        if (typeof v === 'number' && Number.isFinite(v)) points.push({ time: bars[i]!.time, price: v });
+      }
+      const keys = plotStyleKeys(ZIGZAG_PLOT);
+      const color = str(settings, keys.color, '#2962ff');
+      const opacity = num(settings, keys.opacity, 100);
+      const width = num(settings, keys.width, 2);
+      const chosen = settings[keys.lineStyle];
+      const style = LINE_STYLES.includes(chosen as IndicatorLineStyle) ? (chosen as IndicatorLineStyle) : 'solid';
+      const legs: IndicatorDrawing[] = [];
+      for (let j = 1; j < points.length; j++) {
+        legs.push({
+          kind: 'line',
+          from: points[j - 1]!,
+          to: points[j]!,
+          color: opacity >= 100 ? color : withAlpha(color, Math.max(0, opacity) / 100),
+          lineWidth: width > 0 ? width : 2,
+          // The last leg is provisional, so it never shares the style of the
+          // confirmed ones.
+          lineStyle: j < points.length - 1 ? style : style === 'dashed' ? 'dotted' : 'dashed',
+        });
+      }
+      return legs;
+    },
   },
-}, zigzagTail);
+  zigzagTail,
+);
 
 /** 52 weeks in days. */
 const WINDOW_DAYS = 364;
@@ -268,25 +294,28 @@ function yearRange(bars: readonly Bar[], zone: string, start: number): { high: C
  * a year of that interval's history to start. A bar with no high or low is
  * skipped and costs the window nothing else.
  */
-export const HIGH_LOW_52_WEEK: IndicatorDescriptor = withTail({
-  id: 'high-low-52-week',
-  name: '52 Week High/Low',
-  category: 'Trend',
-  placement: 'onchart',
-  inputs: [
-    { key: 'highColor', type: 'color', label: '52W High', default: '#26a69a' },
-    { key: 'lowColor', type: 'color', label: '52W Low', default: '#ef5350' },
-  ],
-  plots: [
-    { key: 'high', type: 'step', title: '52W High', colorKey: 'highColor', style: { color: '#26a69a', lineWidth: 1.5 } },
-    { key: 'low', type: 'step', title: '52W Low', colorKey: 'lowColor', style: { color: '#ef5350', lineWidth: 1.5 } },
-  ],
-  calc: (bars, s) => yearRange(bars, zoneOf(s), 0),
-}, (calc) => (bars, s, from, previous, store) => {
-  const claim = claimOf(store, calc, bars, from);
-  if (claim === undefined) return null;
-  const start = Math.max(0, from - 1);
-  return settle(claim, yearRange(bars, zoneOf(s), start), from - start, previous, from);
-});
+export const HIGH_LOW_52_WEEK: IndicatorDescriptor = withTail(
+  {
+    id: 'high-low-52-week',
+    name: '52 Week High/Low',
+    category: 'Trend',
+    placement: 'onchart',
+    inputs: [
+      { key: 'highColor', type: 'color', label: '52W High', default: '#26a69a' },
+      { key: 'lowColor', type: 'color', label: '52W Low', default: '#ef5350' },
+    ],
+    plots: [
+      { key: 'high', type: 'step', title: '52W High', colorKey: 'highColor', style: { color: '#26a69a', lineWidth: 1.5 } },
+      { key: 'low', type: 'step', title: '52W Low', colorKey: 'lowColor', style: { color: '#ef5350', lineWidth: 1.5 } },
+    ],
+    calc: (bars, s) => yearRange(bars, zoneOf(s), 0),
+  },
+  (calc) => (bars, s, from, previous, store) => {
+    const claim = claimOf(store, calc, bars, from);
+    if (claim === undefined) return null;
+    const start = Math.max(0, from - 1);
+    return settle(claim, yearRange(bars, zoneOf(s), start), from - start, previous, from);
+  },
+);
 
 export const SWING_INDICATORS: readonly IndicatorDescriptor[] = [ZIGZAG, HIGH_LOW_52_WEEK];

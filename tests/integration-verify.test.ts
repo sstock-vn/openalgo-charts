@@ -9,9 +9,7 @@
  * a state the broker can report and the shared table had no edge for.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import {
-  OpenAlgoWsFeed, classifyAuthAck, type SocketLike, type WsControlMessage,
-} from '../src/feed/openalgo-ws';
+import { OpenAlgoWsFeed, classifyAuthAck, type SocketLike, type WsControlMessage } from '../src/feed/openalgo-ws';
 import { OpenAlgoTradeFeed } from '../src/feed/openalgo-trade';
 import { OpenAlgoLiveDataFeed } from '../src/feed/openalgo-live';
 import { OrderEngine, isPreflightFailure } from '../src/trade/order-engine';
@@ -29,16 +27,27 @@ interface Fake extends SocketLike {
 
 function fakeSocket(): Fake {
   const s: Fake = {
-    sent: [], closed: 0, readyState: 1,
-    onopen: null, onclose: null, onerror: null, onmessage: null,
-    send: (d: string) => { s.sent.push(d); },
-    close: () => { s.closed++; },
+    sent: [],
+    closed: 0,
+    readyState: 1,
+    onopen: null,
+    onclose: null,
+    onerror: null,
+    onmessage: null,
+    send: (d: string) => {
+      s.sent.push(d);
+    },
+    close: () => {
+      s.closed++;
+    },
     emit: (d: string) => s.onmessage?.({ data: d }),
   };
   return s;
 }
 
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /* ── 1. the refusal the real proxy actually sends ───────────────────────── */
 
@@ -62,10 +71,15 @@ describe('an auth refusal is recognised in the shape the OpenAlgo proxy sends it
     const sockets: Fake[] = [];
     const control: WsControlMessage[] = [];
     const ws = new OpenAlgoWsFeed({
-      url: 'ws://x', apiKey: 'bad',
+      url: 'ws://x',
+      apiKey: 'bad',
       reconnect: { baseDelayMs: 100, jitter: false },
       heartbeat: { timeoutMs: 0 },
-      socketFactory: () => { const s = fakeSocket(); sockets.push(s); return s; },
+      socketFactory: () => {
+        const s = fakeSocket();
+        sockets.push(s);
+        return s;
+      },
     });
     ws.onControl((m) => control.push(m));
     ws.connect();
@@ -82,8 +96,12 @@ describe('an auth refusal is recognised in the shape the OpenAlgo proxy sends it
 
 /* ── 2. the pre-flight marker, raised in one file and set in another ────── */
 
-function tradeFeed(routes: Record<string, unknown>, cfg: Record<string, unknown> = {}): {
-  feed: OpenAlgoTradeFeed; paths: string[];
+function tradeFeed(
+  routes: Record<string, unknown>,
+  cfg: Record<string, unknown> = {},
+): {
+  feed: OpenAlgoTradeFeed;
+  paths: string[];
 } {
   const paths: string[] = [];
   const fetchImpl = (async (url: string) => {
@@ -156,9 +174,12 @@ describe('an authoritative rejection lands on every field, not just the honest o
   });
 
   it('leaves no order reading working after the broker said rejected', async () => {
-    const { feed } = tradeFeed({
-      '/api/v1/placeorder': { status: 'success', orderid: 'B1' },
-    }, { verifyMode: 'off' });
+    const { feed } = tradeFeed(
+      {
+        '/api/v1/placeorder': { status: 'success', orderid: 'B1' },
+      },
+      { verifyMode: 'off' },
+    );
     const eng = new OrderEngine({ feed, constraints: C, armed: true });
     const r = await eng.placeOrder({ symbol: 'X', side: 'BUY', type: 'LIMIT', qty: 10, price: 100 });
     const id = r.clientId as string;
@@ -177,7 +198,9 @@ describe('the composed live feed can reach the socket options the gate made nece
   it('passes auth.requireAck through, so a proxy that answers nothing still works', () => {
     let sock: Fake | undefined;
     const feed = new OpenAlgoLiveDataFeed({
-      apiKey: 'k', baseUrl: '', wsUrl: 'ws://x',
+      apiKey: 'k',
+      baseUrl: '',
+      wsUrl: 'ws://x',
       auth: { requireAck: false },
       socketFactory: () => (sock = fakeSocket()),
     });
@@ -191,7 +214,10 @@ describe('the composed live feed can reach the socket options the gate made nece
   it('names a depth level through the DataFeed interface, not only the concrete class', () => {
     let sock: Fake | undefined;
     const live = new OpenAlgoLiveDataFeed({
-      apiKey: 'k', baseUrl: '', wsUrl: 'ws://x', socketFactory: () => (sock = fakeSocket()),
+      apiKey: 'k',
+      baseUrl: '',
+      wsUrl: 'ws://x',
+      socketFactory: () => (sock = fakeSocket()),
     });
     (sock as Fake).emit(JSON.stringify({ type: 'auth', status: 'success' }));
     const feed: DataFeed = live; // the type a chart holds

@@ -54,15 +54,18 @@ export function readableTextColor(preferred: string, background: string): string
   if (!parsed) return rgb(target);
   const displayed = mix(bg, parsed, Math.max(0, Math.min(1, parsed.a)));
   if (contrast(displayed) >= 4.5) return preferred;
-  let low = 0, high = 1;
+  let low = 0,
+    high = 1;
   let best = target;
   for (let i = 0; i < 10; i++) {
     const amount = (low + high) / 2;
     const blended = mix(displayed, target, amount);
     // Test the actual quantized output, so rounding cannot drop it below 4.5.
     const candidate = { r: Math.round(blended.r), g: Math.round(blended.g), b: Math.round(blended.b), a: 1 };
-    if (contrast(candidate) >= 4.5) { high = amount; best = candidate; }
-    else low = amount;
+    if (contrast(candidate) >= 4.5) {
+      high = amount;
+      best = candidate;
+    } else low = amount;
   }
   return rgb(best);
 }
@@ -79,19 +82,27 @@ export function footprintTextColor(input: FootprintTextColorInput): string {
   const sideColor = side === 'ask' ? buy : side === 'bid' ? sell : deltaColor;
   let selected = neutral;
   switch (mode) {
-    case 'contrast': break;
-    case 'side': selected = sideColor; break;
-    case 'delta': selected = deltaColor; break;
+    case 'contrast':
+      break;
+    case 'side':
+      selected = sideColor;
+      break;
+    case 'delta':
+      selected = deltaColor;
+      break;
     case 'dominant':
       if (side === 'single' || (side === 'ask' && askVol > bidVol) || (side === 'bid' && bidVol > askVol)) selected = deltaColor;
       break;
-    case 'imbalance': if (input.hot) selected = sideColor; break;
+    case 'imbalance':
+      if (input.hot) selected = sideColor;
+      break;
     case 'volume': {
       const qty = side === 'ask' ? askVol : side === 'bid' ? bidVol : askVol + bidVol;
       const strength = input.peak > 0 ? Math.max(0, Math.min(1, qty / input.peak)) : 0;
       if (strength >= 1) selected = sideColor;
       else if (strength > 0 && sideColor !== neutral) {
-        const from = parseColor(neutral), to = parseColor(sideColor);
+        const from = parseColor(neutral),
+          to = parseColor(sideColor);
         if (from && to) selected = rgb(mix(from, to, strength));
       }
       break;

@@ -9,25 +9,41 @@ import { intervalLabel } from './intervals.js';
 let app;
 export function initVolume(a) {
   app = a;
-  document.addEventListener?.('oac:theme', () => { refreshVolume(1); refreshVolume(2); });
+  document.addEventListener?.('oac:theme', () => {
+    refreshVolume(1);
+    refreshVolume(2);
+  });
 }
 
 export const VOLUME_DEFAULTS = {
-  'volume.visible': true, 'volume.colorByDirection': true,
-  'volume.showMA': false, 'volume.maPeriod': 20, 'volume.maColor': '#e6b53c',
-  'volume.maWidth': 1.5, 'volume.maStyle': 'solid',
+  'volume.visible': true,
+  'volume.colorByDirection': true,
+  'volume.showMA': false,
+  'volume.maPeriod': 20,
+  'volume.maColor': '#e6b53c',
+  'volume.maWidth': 1.5,
+  'volume.maStyle': 'solid',
 };
 
-export const VOLUME_TAB = { id: 'volume', label: 'Volume', inputs: [
-  { key: 'volume.visible', type: 'boolean', label: 'Show volume', group: 'Histogram' },
-  { key: 'volume.colorByDirection', type: 'boolean', label: 'Match candle colors', group: 'Histogram' },
-  { key: 'volume.showMA', type: 'boolean', label: 'Show moving average', group: 'Moving average' },
-  { key: 'volume.maPeriod', type: 'number', label: 'Period', min: 1, max: 500, step: 1, group: 'Moving average' },
-  { key: 'volume.maColor', type: 'color', label: 'Color', group: 'Moving average' },
-  { key: 'volume.maWidth', type: 'number', label: 'Thickness', min: 1, max: 5, step: 0.5, group: 'Moving average' },
-  { key: 'volume.maStyle', type: 'select', label: 'Line style', group: 'Moving average',
-    options: ['solid', 'dashed', 'dotted'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) })) },
-].map(input => ({ ...input, default: VOLUME_DEFAULTS[input.key] })) };
+export const VOLUME_TAB = {
+  id: 'volume',
+  label: 'Volume',
+  inputs: [
+    { key: 'volume.visible', type: 'boolean', label: 'Show volume', group: 'Histogram' },
+    { key: 'volume.colorByDirection', type: 'boolean', label: 'Match candle colors', group: 'Histogram' },
+    { key: 'volume.showMA', type: 'boolean', label: 'Show moving average', group: 'Moving average' },
+    { key: 'volume.maPeriod', type: 'number', label: 'Period', min: 1, max: 500, step: 1, group: 'Moving average' },
+    { key: 'volume.maColor', type: 'color', label: 'Color', group: 'Moving average' },
+    { key: 'volume.maWidth', type: 'number', label: 'Thickness', min: 1, max: 5, step: 0.5, group: 'Moving average' },
+    {
+      key: 'volume.maStyle',
+      type: 'select',
+      label: 'Line style',
+      group: 'Moving average',
+      options: ['solid', 'dashed', 'dotted'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
+    },
+  ].map((input) => ({ ...input, default: VOLUME_DEFAULTS[input.key] })),
+};
 
 export function volumeValues(saved = {}) {
   const values = { ...VOLUME_DEFAULTS };
@@ -44,10 +60,9 @@ export function volumeValues(saved = {}) {
   return values;
 }
 
-const suffixFor = pane => pane === 2 ? '2' : '';
+const suffixFor = (pane) => (pane === 2 ? '2' : '');
 export function volumeSettings(pane = selectedPane(app)) {
-  return volumeValues({ 'volume.visible': pane === 1 ? el('volshow').checked : true,
-    ...app['volumeSettings' + suffixFor(pane)] });
+  return volumeValues({ 'volume.visible': pane === 1 ? el('volshow').checked : true, ...app['volumeSettings' + suffixFor(pane)] });
 }
 
 export function applyVolumeSettings(pane, patch) {
@@ -76,52 +91,72 @@ export function volumeAveragePoint(bars, index, period) {
 }
 
 export function volumeAverage(bars, period) {
-  let total = 0, count = 0;
+  let total = 0,
+    count = 0;
   return bars.map((bar, index) => {
-    if (Number.isFinite(bar.close)) { total += bar.close; count++; }
-    if (index >= period && Number.isFinite(bars[index - period].close)) { total -= bars[index - period].close; count--; }
+    if (Number.isFinite(bar.close)) {
+      total += bar.close;
+      count++;
+    }
+    if (index >= period && Number.isFinite(bars[index - period].close)) {
+      total -= bars[index - period].close;
+      count--;
+    }
     const value = count === period ? total / period : NaN;
     return { time: bar.time, open: value, high: value, low: value, close: value };
   });
 }
 
 export function attachVolume(pane = 1, enabled = true) {
-  const suffix = suffixFor(pane), chart = app['chart' + suffix];
+  const suffix = suffixFor(pane),
+    chart = app['chart' + suffix];
   app['volume' + suffix] = null;
   app['volumeMA' + suffix] = null;
   app['volLegend' + suffix] = null;
   app['volumeReadings' + suffix] = new Map();
   if (!enabled) return;
   const histogram = chart.addSeries('histogram', {
-    priceScaleId: '', priceFormat: { type: 'volume' },
+    priceScaleId: '',
+    priceFormat: { type: 'volume' },
     style: { color: '#33415e', base: 0, priceLineVisible: false, lastValueVisible: false },
   });
   histogram.priceScale().setOptions({ marginTop: 0.82, marginBottom: 0 });
   app['volume' + suffix] = histogram;
   app['volumeMA' + suffix] = chart.addSeries('line', {
-    priceScaleId: '', priceFormat: { type: 'volume' },
+    priceScaleId: '',
+    priceFormat: { type: 'volume' },
     style: { priceLineVisible: false, lastValueVisible: false },
   });
   const legend = new PaneLegend({ id: 'volume', title: 'Vol', actions: ['hide'] });
   app['volLegend' + suffix] = legend;
   chart.addPrimitive(legend);
-  chart.subscribeClick(id => { if (id === 'volume::hide') setVolumeShown(!volumeShown(pane), pane); });
-  chart.on('data:update', change => {
+  chart.subscribeClick((id) => {
+    if (id === 'volume::hide') setVolumeShown(!volumeShown(pane), pane);
+  });
+  chart.on('data:update', (change) => {
     if (app['chart' + suffix] === chart) refreshVolume(pane, change);
   });
   refreshVolume(pane);
 }
 
 export function refreshVolume(pane = 1, change) {
-  const suffix = suffixFor(pane), chart = app?.['chart' + suffix];
-  const histogram = app?.['volume' + suffix], average = app?.['volumeMA' + suffix];
+  const suffix = suffixFor(pane),
+    chart = app?.['chart' + suffix];
+  const histogram = app?.['volume' + suffix],
+    average = app?.['volumeMA' + suffix];
   if (!chart || !histogram || !average) return;
-  const settings = volumeSettings(pane), bars = chart.primaryBars();
+  const settings = volumeSettings(pane),
+    bars = chart.primaryBars();
   const style = { upColor: chart.theme().upColor, downColor: chart.theme().downColor, ...chart.primarySeriesInfo()?.style };
-  const direction = settings['volume.colorByDirection'], period = settings['volume.maPeriod'];
+  const direction = settings['volume.colorByDirection'],
+    period = settings['volume.maPeriod'];
   histogram.applyOptions({ visible: settings['volume.visible'] });
-  average.applyOptions({ visible: settings['volume.visible'] && settings['volume.showMA'],
-    color: settings['volume.maColor'], lineWidth: settings['volume.maWidth'], lineStyle: settings['volume.maStyle'] });
+  average.applyOptions({
+    visible: settings['volume.visible'] && settings['volume.showMA'],
+    color: settings['volume.maColor'],
+    lineWidth: settings['volume.maWidth'],
+    lineStyle: settings['volume.maStyle'],
+  });
   // A transform that forms elements at times of its own reports a tick as one
   // update, but the tick can complete several bricks or withdraw a provisional
   // one, so writing the last point alone would leave a gap or a stale bar on
@@ -132,7 +167,7 @@ export function refreshVolume(pane = 1, change) {
   if (change?.kind === 'update' && bars.length && !ownTimes) {
     histogram.update(volumePoint(bars.at(-1), bars.at(-2)?.close, style, direction));
     if (settings['volume.showMA']) {
-      const window = bars.slice(-period).map(bar => ({ time: bar.time, close: bar.volume ?? NaN }));
+      const window = bars.slice(-period).map((bar) => ({ time: bar.time, close: bar.volume ?? NaN }));
       const point = volumeAveragePoint(window, window.length - 1, period);
       average.update(point);
       app['volumeReadings' + suffix].set(point.time, point.close);
@@ -142,15 +177,15 @@ export function refreshVolume(pane = 1, change) {
     histogram.setData(points);
     const averages = settings['volume.showMA'] ? volumeAverage(points, period) : [];
     average.setData(averages);
-    app['volumeReadings' + suffix] = new Map(averages.map(point => [point.time, point.close]));
+    app['volumeReadings' + suffix] = new Map(averages.map((point) => [point.time, point.close]));
   }
-  app['volLegend' + suffix]?.setOptions({ hidden: !settings['volume.visible'],
-    params: settings['volume.showMA'] ? 'MA ' + period : '' });
+  app['volLegend' + suffix]?.setOptions({ hidden: !settings['volume.visible'], params: settings['volume.showMA'] ? 'MA ' + period : '' });
   setVolumeLegend(bars.at(-1), pane);
 }
 
 export function setVolumeLegend(bar, pane = 1) {
-  const suffix = suffixFor(pane), legend = app['volLegend' + suffix];
+  const suffix = suffixFor(pane),
+    legend = app['volLegend' + suffix];
   if (!legend) return;
   const average = app['volumeReadings' + suffix]?.get(bar?.time);
   legend.setValues([
@@ -183,9 +218,13 @@ export function setLegend(bar) {
     params: `${intervalLabel(app.req.interval || '')} · ${exchangeOf(app.req.symbol || '')}`,
   });
   setCompareLegends(bar);
-  if (!bar) { app.symbolLegend.setValues([]); app.volLegend && app.volLegend.setValues([]); return; }
+  if (!bar) {
+    app.symbolLegend.setValues([]);
+    app.volLegend && app.volLegend.setValues([]);
+    return;
+  }
   const displayed = app.chart.primaryBars();
-  const i = displayed.findIndex(item => item.time === bar.time);
+  const i = displayed.findIndex((item) => item.time === bar.time);
   const prevClose = i > 0 ? displayed[i - 1].close : bar.open;
   const chg = bar.close - prevClose;
   const pct = prevClose ? (chg / prevClose) * 100 : 0;
@@ -203,7 +242,8 @@ export function setLegend(bar) {
     { label: 'C', text: fmt(bar.close), color: col, field: 'ohlc', priority: 10 },
     { text: `${sign}${fmt(chg)} (${sign}${pct.toFixed(2)}%)`, color: chg >= 0 ? UP : DOWN, field: 'change' },
     ...(app.chart?.hasOpenInterest !== false && Number.isFinite(bar.oi)
-      ? [{ label: 'OI', text: fmtVol(bar.oi), color: col, field: 'openInterest' }] : []),
+      ? [{ label: 'OI', text: fmtVol(bar.oi), color: col, field: 'openInterest' }]
+      : []),
   ]);
   // Volume gets its own row, the way a volume study would.
   setVolumeLegend(bar);

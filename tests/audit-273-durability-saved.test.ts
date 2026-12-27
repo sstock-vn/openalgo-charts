@@ -13,8 +13,14 @@ import { registerIndicator, type Bar } from '../src/index';
 import { createDrawingLinkGroup, type DrawingInput } from '../src/draw/index';
 import { WorkspaceRepository, createMemoryWorkspaceStorage } from '../src/workspace/index';
 import {
-  createWidget, DRAWINGS_KEY_PREFIX, SAVE_DEBOUNCE_MS, STATE_KEY, STORAGE_PREFIX,
-  type StorageLike, type Widget, type WidgetOptions,
+  createWidget,
+  DRAWINGS_KEY_PREFIX,
+  SAVE_DEBOUNCE_MS,
+  STATE_KEY,
+  STORAGE_PREFIX,
+  type StorageLike,
+  type Widget,
+  type WidgetOptions,
 } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement } from './helpers/fake-dom-widget';
 import { FakeAsyncStore, settle } from './helpers/fake-async-store';
@@ -23,50 +29,80 @@ beforeAll(ensureWindowGlobal);
 beforeAll(() => {
   for (const id of ['saved-osc', 'saved-osc-b']) {
     registerIndicator({
-      id, name: 'Saved oscillator', placement: 'pane',
+      id,
+      name: 'Saved oscillator',
+      placement: 'pane',
       inputs: [{ key: 'length', type: 'number', label: 'Length', default: 5 }],
       plots: [{ key: 'v', title: 'Value', type: 'line' }],
-      calc: b => ({ v: b.map(x => x.close - x.open) }),
+      calc: (b) => ({ v: b.map((x) => x.close - x.open) }),
     });
   }
 });
 
 const T0 = 1_700_000_000;
-const bars = (n = 40): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5;
-  return { time: T0 + i * 60, open: c - 1, high: c + 2, low: c - 2, close: c };
-});
+const bars = (n = 40): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5;
+    return { time: T0 + i * 60, open: c - 1, high: c + 2, low: c - 2, close: c };
+  });
 const line = (price: number, extra: Partial<DrawingInput> = {}): DrawingInput => ({
-  tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: T0 + 10 * 60, price }], ...extra,
+  tool: 'horizontal-line',
+  paneIndex: 0,
+  style: {},
+  points: [{ time: T0 + 10 * 60, price }],
+  ...extra,
 });
-const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 /** As storage-idb.ts does: each write that lands is announced to every listener, this page's and other tabs'. */
 class AnnouncingStore extends FakeAsyncStore {
   public override setItem(key: string, value: string): Promise<void> {
-    return super.setItem(key, value).then(() => { for (const l of [...this.listeners]) l(key, value); });
+    return super.setItem(key, value).then(() => {
+      for (const l of [...this.listeners]) l(key, value);
+    });
   }
   public override removeItem(key: string): Promise<void> {
-    return super.removeItem(key).then(() => { for (const l of [...this.listeners]) l(key, null); });
+    return super.removeItem(key).then(() => {
+      for (const l of [...this.listeners]) l(key, null);
+    });
   }
 }
 
 const widgets: Widget[] = [];
-afterEach(() => { for (const w of widgets.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of widgets.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function make(opts: WidgetOptions = {}): Widget {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 800, 600) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, panels: false, mobile: 'never',
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'AAA', exchange: 'NSE', ...opts,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    panels: false,
+    mobile: 'never',
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'AAA',
+    exchange: 'NSE',
+    ...opts,
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars());
@@ -79,14 +115,22 @@ function show(w: Widget, symbol: string): void {
   w.series.setData(bars());
 }
 
-const prices = (w: Widget): number[] => w.draw.drawings().map(d => d.points[0].price);
-const storedDoc = (store: { map: Map<string, string> }, ns: string, key: string): { drawings: Array<{ id: string; paneIndex: number; points: Array<{ price: number }> }> } | null => {
+const prices = (w: Widget): number[] => w.draw.drawings().map((d) => d.points[0].price);
+const storedDoc = (
+  store: { map: Map<string, string> },
+  ns: string,
+  key: string,
+): { drawings: Array<{ id: string; paneIndex: number; points: Array<{ price: number }> }> } | null => {
   const text = store.map.get(`${STORAGE_PREFIX}${ns}:${DRAWINGS_KEY_PREFIX}${key}`);
   return text === undefined ? null : JSON.parse(text);
 };
 const storedPrices = (store: { map: Map<string, string> }, ns: string, key: string): number[] =>
-  (storedDoc(store, ns, key)?.drawings ?? []).map(d => d.points[0].price);
-const where = (w: Widget): string[] => w.draw.drawings().map(d => `${d.id}@${d.paneIndex}`).sort();
+  (storedDoc(store, ns, key)?.drawings ?? []).map((d) => d.points[0].price);
+const where = (w: Widget): string[] =>
+  w.draw
+    .drawings()
+    .map((d) => `${d.id}@${d.paneIndex}`)
+    .sort();
 
 describe('D2: two writers on one instrument', () => {
   it('keeps the drawing another tab saved when this one saves its own, over a synchronous store', () => {
@@ -104,14 +148,22 @@ describe('D2: two writers on one instrument', () => {
     const store = new AnnouncingStore();
     const a = make({ persist: 'desk', storage: store });
     const b = make({ persist: 'desk', storage: store });
-    await a.ready; await b.ready; await settle();
-    a.series.setData(bars()); b.series.setData(bars());
+    await a.ready;
+    await b.ready;
+    await settle();
+    a.series.setData(bars());
+    b.series.setData(bars());
     a.draw.add(line(101));
-    await a.context.storage.flush(); await settle();
+    await a.context.storage.flush();
+    await settle();
     b.draw.add(line(202));
-    await b.context.storage.flush(); await settle();
-    expect(JSON.parse(store.map.get('oac-widget:desk:drawings:NSE:AAA')!).drawings.map((d: { points: Array<{ price: number }> }) => d.points[0].price).sort())
-      .toEqual([101, 202]);
+    await b.context.storage.flush();
+    await settle();
+    expect(
+      JSON.parse(store.map.get('oac-widget:desk:drawings:NSE:AAA')!)
+        .drawings.map((d: { points: Array<{ price: number }> }) => d.points[0].price)
+        .sort(),
+    ).toEqual([101, 202]);
   });
 
   it('keeps the deletion another tab made when this one edits after it', () => {
@@ -132,18 +184,39 @@ describe('D2: two writers on one instrument', () => {
     const doc = fakeWidgetDocument();
     const listeners = new Map<string, Set<() => void>>();
     (doc as unknown as { defaultView: unknown }).defaultView = {
-      addEventListener: (type: string, fn: () => void) => { listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)); },
-      removeEventListener: (type: string, fn: () => void) => { listeners.get(type)?.delete(fn); },
+      addEventListener: (type: string, fn: () => void) => {
+        listeners.set(type, (listeners.get(type) ?? new Set()).add(fn));
+      },
+      removeEventListener: (type: string, fn: () => void) => {
+        listeners.get(type)?.delete(fn);
+      },
     };
     const w = createWidget(fakeContainer(doc, 800, 600) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1, panels: false, mobile: 'never',
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} }, persist: 'desk', storage: store,
-      symbol: 'AAA', exchange: 'NSE',
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      panels: false,
+      mobile: 'never',
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      persist: 'desk',
+      storage: store,
+      symbol: 'AAA',
+      exchange: 'NSE',
     });
     w.chart.applySize(800, 600);
     w.series.setData(bars());
     widgets.push(w);
-    return { w, pagehide: () => { for (const fn of [...(listeners.get('pagehide') ?? [])]) fn(); } };
+    return {
+      w,
+      pagehide: () => {
+        for (const fn of [...(listeners.get('pagehide') ?? [])]) fn();
+      },
+    };
   }
   const layoutKey = `${STORAGE_PREFIX}desk:${STATE_KEY}`;
 
@@ -188,12 +261,14 @@ describe('D3: a saved layout and the newer drawings of its instrument', () => {
     w.draw.add(line(100));
     await layouts.saveAs('Swing');
     await layouts.saveAs('Intraday');
-    w.draw.add(line(101)); w.draw.add(line(102)); w.draw.add(line(103));
+    w.draw.add(line(101));
+    w.draw.add(line(102));
+    w.draw.add(line(103));
     await layouts.flush();
     show(w, 'BANKNIFTY');
     w.draw.add(line(500));
     await layouts.flush();
-    const swing = (await repo.load()).workspaces.find(x => x.name === 'Swing')!;
+    const swing = (await repo.load()).workspaces.find((x) => x.name === 'Swing')!;
     expect((await layouts.open(swing.id)).applied).toBe(true);
     w.series.setData(bars());
     expect(w.symbol()).toBe('NIFTY');
@@ -211,10 +286,12 @@ describe('D3: a saved layout and the newer drawings of its instrument', () => {
     await wait(10);
     w.draw.add(line(100));
     await w.layouts!.saveAs('Swing');
-    w.draw.add(line(101)); w.draw.add(line(102));
+    w.draw.add(line(101));
+    w.draw.add(line(102));
     w.destroy();
     const again = make({ persist: 'w', storage, workspaces: repo(), symbol: 'NIFTY' });
-    await wait(10); await wait(10);
+    await wait(10);
+    await wait(10);
     again.series.setData(bars());
     expect(prices(again)).toEqual([100, 101, 102]);
     expect(storedPrices(storage, 'w', 'NSE:NIFTY')).toEqual([100, 101, 102]);
@@ -232,7 +309,11 @@ describe('D3: a saved layout and the newer drawings of its instrument', () => {
     w.series.setData(bars());
     expect(prices(w)).toEqual([101]);
     // A layout for CCC, which has nothing stored, brings its drawings there.
-    const seeded = { ...state, symbol: 'CCC', chart: { ...state.chart, drawings: { version: 2, drawings: [{ ...line(303), id: 'seed', zIndex: 0 }] } } };
+    const seeded = {
+      ...state,
+      symbol: 'CCC',
+      chart: { ...state.chart, drawings: { version: 2, drawings: [{ ...line(303), id: 'seed', zIndex: 0 }] } },
+    };
     expect(w.restoreState(seeded).applied).toBe(true);
     w.series.setData(bars());
     expect(prices(w)).toEqual([303]);
@@ -269,18 +350,31 @@ describe('D4: a persisted layout this page cannot restore in full', () => {
     const store = new FakeAsyncStore();
     store.map.set(key, refused);
     const second = make({ persist: 'p', storage: store });
-    await second.ready; await settle();
+    await second.ready;
+    await settle();
     second.setInterval('5m');
     await wait(SAVE_DEBOUNCE_MS + 100);
-    await second.context.storage.flush(); await settle();
+    await second.context.storage.flush();
+    await settle();
     expect(store.map.get(key)).toBe(refused);
   });
 
   it('saves again once the host restores a layout of its own', async () => {
     const store = new MemoryStorage();
     const key = `${STORAGE_PREFIX}p:${STATE_KEY}`;
-    store.map.set(key, JSON.stringify({ version: 1, symbol: 'AAA', exchange: 'NSE', interval: '1d', chartType: 'candlestick',
-      theme: 'dark', rail: null, chart: { version: 99 } }));
+    store.map.set(
+      key,
+      JSON.stringify({
+        version: 1,
+        symbol: 'AAA',
+        exchange: 'NSE',
+        interval: '1d',
+        chartType: 'candlestick',
+        theme: 'dark',
+        rail: null,
+        chart: { version: 99 },
+      }),
+    );
     const w = make({ persist: 'p', storage: store });
     const fresh = make();
     expect(w.restoreState(fresh.getState()).applied).toBe(true);
@@ -337,7 +431,7 @@ describe('D5: study panes removed while another instrument is on screen', () => 
     w.draw.add({ ...line(0), id: 'on-second', paneIndex: second.paneIndex });
     show(w, 'BBB');
     expect(w.chart.movePane(2, -1)).toBe(true);
-    expect(w.chart.indicators().find(s => s.id === second.id)?.paneIndex).toBe(1);
+    expect(w.chart.indicators().find((s) => s.id === second.id)?.paneIndex).toBe(1);
     show(w, 'AAA');
     expect(where(w)).toEqual(['on-first@2', 'on-second@1']);
   });
@@ -358,7 +452,8 @@ describe('D5: study panes removed while another instrument is on screen', () => 
 
 describe('D6: a link member added without a context source', () => {
   it('keeps sharing, and keeps what it received, across a symbol round trip', () => {
-    const sa = new MemoryStorage(), sb = new MemoryStorage();
+    const sa = new MemoryStorage(),
+      sb = new MemoryStorage();
     const a = make({ persist: 'a', storage: sa });
     const b = make({ persist: 'b', storage: sb });
     const sharing = createDrawingLinkGroup({ enabled: true });

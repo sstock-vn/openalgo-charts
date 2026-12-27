@@ -11,17 +11,34 @@ describe('the optional handler declarations', () => {
   it('take host handlers with a narrower parameter, as methods do', () => {
     const onButton = (anchor: HTMLButtonElement): boolean => anchor !== null;
     const topbar: Pick<TopbarOptions, 'onDataWindow' | 'onWatchlist' | 'onNews' | 'onGoTo'> = {
-      onDataWindow: onButton, onWatchlist: onButton, onNews: onButton, onGoTo: onButton,
+      onDataWindow: onButton,
+      onWatchlist: onButton,
+      onNews: onButton,
+      onGoTo: onButton,
     };
     const mobile: Pick<MobileOptions, 'onDataWindow' | 'onWatchlist' | 'onNews' | 'onGoTo' | 'onLayouts'> = {
-      onDataWindow: onButton, onWatchlist: onButton, onNews: onButton, onGoTo: onButton, onLayouts: onButton,
+      onDataWindow: onButton,
+      onWatchlist: onButton,
+      onNews: onButton,
+      onGoTo: onButton,
+      onLayouts: onButton,
     };
     const content = { destroy: (): void => {} };
     const dock: Pick<PanelDockOptions, 'watchlist' | 'news'> = {
-      watchlist: (host: HTMLDivElement) => { void host; return content; }, news: (host: HTMLDivElement) => { void host; return content; },
+      watchlist: (host: HTMLDivElement) => {
+        void host;
+        return content;
+      },
+      news: (host: HTMLDivElement) => {
+        void host;
+        return content;
+      },
     };
     const hooks: Pick<ContextMenuHooks, 'onOrder' | 'tradingLocked'> = {
-      onOrder: (order: OrderRequest & { price: number }) => { void order; }, tradingLocked: () => false,
+      onOrder: (order: OrderRequest & { price: number }) => {
+        void order;
+      },
+      tradingLocked: () => false,
     };
     expect([topbar, mobile, dock, hooks].every((declared) => Object.keys(declared).length > 0)).toBe(true);
   });

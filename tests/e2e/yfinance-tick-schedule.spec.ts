@@ -6,13 +6,27 @@ const PAGE = '/examples/yfinance/index.html?test=1';
 const PROBE = '/api/history?symbol=BANDED&interval=1d&period=1mo';
 let serverUp: boolean | null = null;
 
-interface HostOrder { price: number }
-interface HostBracket { entry: number; target: number; stop: number }
-interface HostTicks { round(price: number): number; step(price: number, ticks: number): number; minMove: number }
+interface HostOrder {
+  price: number;
+}
+interface HostBracket {
+  entry: number;
+  target: number;
+  stop: number;
+}
+interface HostTicks {
+  round(price: number): number;
+  step(price: number, ticks: number): number;
+  minMove: number;
+}
 
 test.use({ viewport: { width: 1280, height: 900 } });
 test.beforeEach(async ({ request, page }) => {
-  if (serverUp === null) serverUp = await request.get(PROBE).then(response => response.ok(), () => false);
+  if (serverUp === null)
+    serverUp = await request.get(PROBE).then(
+      (response) => response.ok(),
+      () => false,
+    );
   test.skip(!serverUp, 'The reference fixture server is unavailable');
   await page.goto(PAGE);
   await page.waitForFunction(() => Boolean((window as any).__oac?.app?.currentBars?.length));
@@ -28,7 +42,7 @@ test.beforeEach(async ({ request, page }) => {
 });
 
 async function paint(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 /** Keep the boundary on screen: the fixture's latest bars can sit either side of it. */
@@ -38,21 +52,25 @@ async function pinRange(page: Page, min: number, max: number): Promise<void> {
 }
 
 async function point(page: Page, price: number, across = 0.93): Promise<{ x: number; y: number; price: number }> {
-  return page.evaluate(({ price, across }) => {
-    const chart = (window as any).__oac.app.chart;
-    const rect = document.getElementById('chart')!.getBoundingClientRect();
-    const y = Math.round(rect.top + chart.priceToCoordinate(price, 0));
-    return { x: Math.round(rect.left + (rect.width - 72) * across), y, price: chart.coordinateToPrice(y - rect.top, 0) };
-  }, { price, across });
+  return page.evaluate(
+    ({ price, across }) => {
+      const chart = (window as any).__oac.app.chart;
+      const rect = document.getElementById('chart')!.getBoundingClientRect();
+      const y = Math.round(rect.top + chart.priceToCoordinate(price, 0));
+      return { x: Math.round(rect.left + (rect.width - 72) * across), y, price: chart.coordinateToPrice(y - rect.top, 0) };
+    },
+    { price, across },
+  );
 }
 
 const round = (page: Page, price: number): Promise<number> =>
-  page.evaluate(price => ((window as any).__oac.app.ticks as HostTicks).round(price), price);
+  page.evaluate((price) => ((window as any).__oac.app.ticks as HostTicks).round(price), price);
 const onGrid = (price: number): boolean => {
   const units = price >= 100 ? price * 20 : price * 100;
   return Math.abs(units - Math.round(units)) < 1e-6;
 };
-const orders = (page: Page): Promise<HostOrder[]> => page.evaluate(() => (window as any).__oac.app.orders.map((o: HostOrder) => ({ price: o.price })));
+const orders = (page: Page): Promise<HostOrder[]> =>
+  page.evaluate(() => (window as any).__oac.app.orders.map((o: HostOrder) => ({ price: o.price })));
 const status = (page: Page): Promise<string> => page.locator('#status').innerText();
 
 test('right-click entry and a dragged order line follow the band each price is in', async ({ page }, info) => {
@@ -132,7 +150,7 @@ test('bracket legs snap in their own band and keep one tick from the entry', asy
   await page.mouse.up();
   await paint(page);
   const parked = await page.evaluate(() => (window as any).__oac.app.bracket as HostBracket);
-  expect(parked.stop).toBe(await page.evaluate(entry => ((window as any).__oac.app.ticks as HostTicks).step(entry, -1), parked.entry));
+  expect(parked.stop).toBe(await page.evaluate((entry) => ((window as any).__oac.app.ticks as HostTicks).step(entry, -1), parked.entry));
   await page.screenshot({ path: info.outputPath('host-bracket-across-boundary.png') });
 });
 
@@ -141,9 +159,10 @@ test('a price alert dragged into the upper band lands on the tick of that band',
   expect(await page.evaluate(() => (window as any).__oac.app.chart.tickSchedule()?.bands.length)).toBe(2);
   const id = await page.evaluate(() => (window as any).__oac.app.alerts.add({ source: { kind: 'price', price: 99.4 }, title: 'Band alert' }).id);
   await paint(page);
-  const stored = (): Promise<number> => page.evaluate(alertId => (window as any).__oac.app.alerts.list()
-    .find((alert: { id: string }) => alert.id === alertId).source.price, id);
-  const from = await point(page, 99.4, 0.35), to = await point(page, 100.33, 0.35);
+  const stored = (): Promise<number> =>
+    page.evaluate((alertId) => (window as any).__oac.app.alerts.list().find((alert: { id: string }) => alert.id === alertId).source.price, id);
+  const from = await point(page, 99.4, 0.35),
+    to = await point(page, 100.33, 0.35);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 12 });

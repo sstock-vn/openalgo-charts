@@ -9,8 +9,12 @@ import { fakeWidgetDocument, fakeContainer, ensureWindowGlobal, fire, type FakeE
 beforeAll(ensureWindowGlobal);
 registerTransformChartTypes();
 const widgets: Widget[] = [];
-afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+afterEach(() => {
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 
 /** A seeded random walk that trades like a stock, one bar a minute. */
 const walk = generateBars(1_700_000_000, 240, 60);
@@ -18,9 +22,21 @@ const walk = generateBars(1_700_000_000, 240, 60);
 function fixture(options: WidgetOptions = {}): Widget {
   const document = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(document) as unknown as HTMLElement, {
-    document: document as unknown as Document, pixelRatio: () => 1,
-    rail: false, panels: false, mobile: 'never', animZoom: false, animAutoscale: false,
-    raf: { schedule: cb => { cb(); return 1; }, cancel() {} }, ...options,
+    document: document as unknown as Document,
+    pixelRatio: () => 1,
+    rail: false,
+    panels: false,
+    mobile: 'never',
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel() {},
+    },
+    ...options,
   });
   widgets.push(widget);
   widget.chart.applySize(800, 600);
@@ -31,11 +47,20 @@ function fixture(options: WidgetOptions = {}): Widget {
 function fed(options: WidgetOptions = {}): { widget: Widget; push: (bar: Bar) => void } {
   let push: (bar: Bar) => void = () => {};
   const widget = fixture({
-    symbol: 'AAA', exchange: 'X', interval: '1m', now: () => walk[walk.length - 1].time + 30,
-    feed: { getBars: async () => walk.slice(), subscribeBars: (_request, onBar) => { push = onBar; return () => {}; } },
+    symbol: 'AAA',
+    exchange: 'X',
+    interval: '1m',
+    now: () => walk[walk.length - 1].time + 30,
+    feed: {
+      getBars: async () => walk.slice(),
+      subscribeBars: (_request, onBar) => {
+        push = onBar;
+        return () => {};
+      },
+    },
     ...options,
   });
-  return { widget, push: bar => push(bar) };
+  return { widget, push: (bar) => push(bar) };
 }
 
 const transformed = (type: string, source: readonly Bar[]): Bar[] => {
@@ -48,14 +73,15 @@ describe('widget chart types the chart transforms', () => {
   it('lists every transform once in the chart type menu, after the renderers', () => {
     const choices = chartTypeChoices();
     expect(choices.slice(-6)).toEqual(['heikin-ashi', 'renko', 'range-bars', 'line-break', 'point-figure', 'kagi']);
-    expect(choices.filter(id => id === 'point-figure')).toHaveLength(1);
+    expect(choices.filter((id) => id === 'point-figure')).toHaveLength(1);
     expect(['heikin-ashi', 'renko', 'range-bars', 'line-break'].map(chartTypeLabel)).toEqual(['Heikin Ashi', 'Renko', 'Range bars', 'Line break']);
   });
 
   it('applies the transform to the bars it loads, ticks it live, and saves it', async () => {
     const { widget, push } = fed();
     await flush();
-    const layouts = vi.fn(); widget.on('layout', layouts);
+    const layouts = vi.fn();
+    widget.on('layout', layouts);
     widget.setChartType('renko');
     expect(widget.chartType()).toBe('renko');
     expect(widget.chart.seriesTransform(widget.series)).toEqual({ type: 'renko' });
@@ -137,7 +163,7 @@ describe('widget chart types the chart transforms', () => {
     await flush();
     widget.history.clear();
     widget.setChartType('line-break');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(widget.history.peekUndo()?.changes).toEqual(['chart-type']);
     widget.history.undo();
     expect(widget.chartType()).toBe('candlestick');
@@ -168,9 +194,14 @@ describe('widget chart types the chart transforms', () => {
   });
 
   it('keeps the brick size when a page of older history arrives', async () => {
-    const recent = walk.slice(120), older = walk.slice(0, 120);
+    const recent = walk.slice(120),
+      older = walk.slice(0, 120);
     const widget = fixture({
-      symbol: 'AAA', exchange: 'X', interval: '1m', chartType: 'renko', now: () => walk[walk.length - 1].time + 30,
+      symbol: 'AAA',
+      exchange: 'X',
+      interval: '1m',
+      chartType: 'renko',
+      now: () => walk[walk.length - 1].time + 30,
       feed: { getBars: async () => recent.slice(), getBarsPage: async () => ({ bars: older.slice(), hasMore: false }) },
     });
     await flush();
@@ -191,7 +222,12 @@ describe('widget chart types the chart transforms', () => {
     const store = new Map<string, string>();
     const storage = {
       getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => { store.set(key, value); }, removeItem: (key: string) => { store.delete(key); },
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
     };
     const first = fed({ persist: true, storage }).widget;
     await flush();

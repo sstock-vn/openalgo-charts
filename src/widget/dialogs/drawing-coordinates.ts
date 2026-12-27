@@ -91,7 +91,10 @@ let sequence = 0;
  * selection cannot be edited, or null; with one, every field is read-only.
  */
 export function mountDrawingCoordinates(
-  ctx: WidgetContext, host: HTMLElement, ids: () => readonly string[], why: () => string | null,
+  ctx: WidgetContext,
+  host: HTMLElement,
+  ids: () => readonly string[],
+  why: () => string | null,
 ): DrawingCoordinatesHandle {
   const { chart, draw } = ctx;
   const doc = ctx.document;
@@ -142,7 +145,11 @@ export function mountDrawingCoordinates(
       if (typed === null) {
         // The field to fix: the date when it names no day, else the time.
         const dateReads = parseWallClock(row.date.value, '00:00', zone) !== null;
-        fail(row, dateReads && !bars ? row.time : row.date, widgetText(ctx, bars ? 'Enter a bar number' : 'Enter a date and a time on the chart clock'));
+        fail(
+          row,
+          dateReads && !bars ? row.time : row.date,
+          widgetText(ctx, bars ? 'Enter a bar number' : 'Enter a date and a time on the chart clock'),
+        );
         return;
       }
       time = typed;
@@ -150,8 +157,14 @@ export function mountDrawingCoordinates(
     let price = point.price;
     if (row.price.value !== row.shown.price) {
       const typed = parseTypedPrice(row.price.value);
-      if (typed === null) { fail(row, row.price, widgetText(ctx, 'Enter a price as a number')); return; }
-      if (typed <= 0 && logarithmic(d)) { fail(row, row.price, widgetText(ctx, 'A logarithmic scale needs a price above zero')); return; }
+      if (typed === null) {
+        fail(row, row.price, widgetText(ctx, 'Enter a price as a number'));
+        return;
+      }
+      if (typed <= 0 && logarithmic(d)) {
+        fail(row, row.price, widgetText(ctx, 'A logarithmic scale needs a price above zero'));
+        return;
+      }
       price = typed;
     }
     if (time === point.time && price === point.price) return;
@@ -218,7 +231,9 @@ export function mountDrawingCoordinates(
     const editing = inside ? (focused.closest('[data-anchor]') as HTMLElement | null)?.dataset.anchor : undefined;
     zone = chart.timezone();
     const locked = why();
-    const drawings = ids().map((id) => draw.get(id)).filter((d): d is Drawing => d !== undefined);
+    const drawings = ids()
+      .map((id) => draw.get(id))
+      .filter((d): d is Drawing => d !== undefined);
     const shape = JSON.stringify([zone, drawings.map((d) => [d.id, d.tool, d.space ?? 'data', d.points.length])]);
     const rebuild = shape !== layout;
     layout = shape;
@@ -228,7 +243,7 @@ export function mountDrawingCoordinates(
       const head = el(doc, 'div', 'oac-coords__head');
       head.append(
         el(doc, 'span', '', widgetText(ctx, bars ? 'Bar' : 'Date')),
-        ...bars ? [] : [el(doc, 'span', '', widgetText(ctx, 'Time'))],
+        ...(bars ? [] : [el(doc, 'span', '', widgetText(ctx, 'Time'))]),
         el(doc, 'span', '', widgetText(ctx, 'Price')),
       );
       root.append(head, el(doc, 'p', 'oac-coords__zone', widgetText(ctx, 'Times are on the chart clock, {zone}.', { zone })));
@@ -236,15 +251,25 @@ export function mountDrawingCoordinates(
     for (const d of drawings) {
       // An unregistered tool still has its anchors.
       const tool = drawingToolOf(d.tool);
-      if (rebuild && drawings.length > 1) root.appendChild(el(doc, 'div', 'oac-head', widgetText(ctx, `schema.drawing.${d.tool}.name`, {}, tool?.name ?? d.tool)));
-      if (d.space === 'viewport') { if (rebuild) note(widgetText(ctx, 'Pinned to the screen: its anchors are not a time and a price.')); continue; }
-      if (tool?.freehand === true) { if (rebuild) note(widgetText(ctx, 'A freehand stroke has {count} points. Move it on the chart.', { count: d.points.length })); continue; }
+      if (rebuild && drawings.length > 1)
+        root.appendChild(el(doc, 'div', 'oac-head', widgetText(ctx, `schema.drawing.${d.tool}.name`, {}, tool?.name ?? d.tool)));
+      if (d.space === 'viewport') {
+        if (rebuild) note(widgetText(ctx, 'Pinned to the screen: its anchors are not a time and a price.'));
+        continue;
+      }
+      if (tool?.freehand === true) {
+        if (rebuild) note(widgetText(ctx, 'A freehand stroke has {count} points. Move it on the chart.', { count: d.points.length }));
+        continue;
+      }
       const readOnly = locked !== null || editableIds(draw, [d.id]).length === 0;
       d.points.forEach((point, index) => {
         const key = `${d.id}:${index}`;
         wanted.add(key);
         let row = rows.get(key);
-        if (row === undefined) { row = makeRow(d.id, index); rows.set(key, row); }
+        if (row === undefined) {
+          row = makeRow(d.id, index);
+          rows.set(key, row);
+        }
         // The row being typed in keeps its text; every other one follows the model.
         if (key !== editing) fill(row, d, point);
         for (const input of [row.date, row.time, row.price]) {

@@ -60,7 +60,7 @@ export function neighbour<C extends PlacedCell>(cells: readonly C[], cell: C, di
     return lo < at + len && lo + n > at;
   };
   const start = (c: C): number => Math.abs((across ? c.row : c.column) - at);
-  return cells.filter(c => c !== cell && meets(c) && overlaps(c)).sort((a, b) => start(a) - start(b))[0];
+  return cells.filter((c) => c !== cell && meets(c) && overlaps(c)).sort((a, b) => start(a) - start(b))[0];
 }
 
 interface GridKeysHost {
@@ -78,12 +78,16 @@ interface GridKeysHost {
 
 const ARROWS: Readonly<Record<GridDirection, string>> = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' };
 const FOCUS_LABEL = {
-  left: 'Make the chart to the left active', right: 'Make the chart to the right active',
-  up: 'Make the chart above active', down: 'Make the chart below active',
+  left: 'Make the chart to the left active',
+  right: 'Make the chart to the right active',
+  up: 'Make the chart above active',
+  down: 'Make the chart below active',
 } as const;
 const SWAP_LABEL = {
-  left: 'Swap with the chart to the left', right: 'Swap with the chart to the right',
-  up: 'Swap with the chart above', down: 'Swap with the chart below',
+  left: 'Swap with the chart to the left',
+  right: 'Swap with the chart to the right',
+  up: 'Swap with the chart above',
+  down: 'Swap with the chart below',
 } as const;
 
 /**
@@ -94,15 +98,21 @@ const SWAP_LABEL = {
  * swaps with it.
  */
 export function installGridKeys(host: GridKeysHost): Array<() => void> {
-  const km = host.keymap, t = host.text;
+  const km = host.keymap,
+    t = host.text;
   const group = 'Chart grid';
   const offs = [
     km.register('Alt+Enter', () => host.toggleMaximize(), 'widget', { label: widgetText(t, 'Maximize or restore the chart'), group }),
-    km.register('Escape', () => {
-      if (!host.maximized()) return false;
-      host.restore();
-      return true;
-    }, 'widget', { label: widgetText(t, 'Restore the grid'), group, layered: true }),
+    km.register(
+      'Escape',
+      () => {
+        if (!host.maximized()) return false;
+        host.restore();
+        return true;
+      },
+      'widget',
+      { label: widgetText(t, 'Restore the grid'), group, layered: true },
+    ),
   ];
   for (const dir of ['left', 'right', 'up', 'down'] as const) {
     offs.push(
@@ -140,7 +150,15 @@ const HEAD = '.oac-topbar';
  */
 export function installHeaderDrag<C extends PlacedCell>(host: HeaderDragHost<C>): () => void {
   const { doc, body, root } = host;
-  interface Drag { cell: C; head: HTMLElement; x: number; y: number; pointer: number; moving: boolean; over: C | null }
+  interface Drag {
+    cell: C;
+    head: HTMLElement;
+    x: number;
+    y: number;
+    pointer: number;
+    moving: boolean;
+    over: C | null;
+  }
   let drag: Drag | null = null;
 
   /** The cell whose bar background `target` is on, or undefined. */
@@ -149,7 +167,7 @@ export function installHeaderDrag<C extends PlacedCell>(host: HeaderDragHost<C>)
     if (el === null || typeof el.closest !== 'function' || el.closest(CONTROL) !== null) return undefined;
     const head = el.closest(HEAD) as HTMLElement | null;
     if (head === null) return undefined;
-    const cell = host.cells().find(c => c.element.contains(head));
+    const cell = host.cells().find((c) => c.element.contains(head));
     return cell === undefined ? undefined : { cell, head };
   };
   const inside = (c: C, x: number, y: number): boolean => {
@@ -174,7 +192,11 @@ export function installHeaderDrag<C extends PlacedCell>(host: HeaderDragHost<C>)
     d.over?.element.removeAttribute('data-drop');
     d.cell.element.removeAttribute('data-dragging');
     root.removeAttribute('data-dragging');
-    try { d.head.releasePointerCapture?.(d.pointer); } catch { /* the pointer is gone already */ }
+    try {
+      d.head.releasePointerCapture?.(d.pointer);
+    } catch {
+      /* the pointer is gone already */
+    }
     if (commit && d.over !== null) host.swap(d.cell, d.over);
   };
   const onMove = (e: PointerEvent): void => {
@@ -182,21 +204,33 @@ export function installHeaderDrag<C extends PlacedCell>(host: HeaderDragHost<C>)
     if (d === null || e.pointerId !== d.pointer) return;
     if (!d.moving) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_THRESHOLD) return;
-      if (!host.enabled()) { end(false); return; }
+      if (!host.enabled()) {
+        end(false);
+        return;
+      }
       d.moving = true;
       root.setAttribute('data-dragging', 'true');
       d.cell.element.setAttribute('data-dragging', 'true');
-      try { d.head.setPointerCapture?.(d.pointer); } catch { /* a synthetic pointer has nothing to capture */ }
+      try {
+        d.head.setPointerCapture?.(d.pointer);
+      } catch {
+        /* a synthetic pointer has nothing to capture */
+      }
     }
     e.preventDefault();
-    mark(host.cells().find(c => c !== d.cell && inside(c, e.clientX, e.clientY)) ?? null);
+    mark(host.cells().find((c) => c !== d.cell && inside(c, e.clientX, e.clientY)) ?? null);
   };
-  const onUp = (e: PointerEvent): void => { if (drag !== null && e.pointerId === drag.pointer) end(true); };
+  const onUp = (e: PointerEvent): void => {
+    if (drag !== null && e.pointerId === drag.pointer) end(true);
+  };
   const onCancel = (): void => end(false);
   const onKey = (e: KeyboardEvent): void => {
     if (e.key !== 'Escape' || drag === null) return;
     // Only a drag in progress claims Escape; a press that never moved leaves it to the chart.
-    if (drag.moving) { e.preventDefault(); e.stopPropagation(); }
+    if (drag.moving) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     end(false);
   };
   const onDown = (e: PointerEvent): void => {

@@ -6,14 +6,17 @@
 import type { AnchoredTool, AtLeast, DrawContext, DrawingPoint, DrawingTextKey, DrawingTool, ExpandContext } from './types';
 import { distToSegment, distToRect, rectOf } from './geometry';
 import {
-  type SettingsField, type SettingsSchema,
-  LINE_FIELDS, FONT_FIELDS, LINE_WIDTH_FIELD, LINE_STYLE_FIELD, SHOW_LABELS_FIELD,
+  type SettingsField,
+  type SettingsSchema,
+  LINE_FIELDS,
+  FONT_FIELDS,
+  LINE_WIDTH_FIELD,
+  LINE_STYLE_FIELD,
+  SHOW_LABELS_FIELD,
   composeSettings,
 } from './schema';
 import { timeBound } from './analysis';
-import {
-  OPACITY_FIELD, applyStroke, label, chip, grouped, arrowHead, tintOf, VALID_COLOR, INVALID_COLOR,
-} from './tool-paint';
+import { OPACITY_FIELD, applyStroke, label, chip, grouped, arrowHead, tintOf, VALID_COLOR, INVALID_COLOR } from './tool-paint';
 
 /**
  * The position tools' own controls. Sizing inputs live in the style bag as
@@ -62,9 +65,7 @@ function compactNumber(n: number): string {
 // ── measurement & positions ───────────────────────────────────────────────
 
 /** Measurers are tinted by direction, so they read width, dash and opacity but not a colour. */
-const MEASURE_SETTINGS: SettingsSchema = composeSettings([
-  LINE_WIDTH_FIELD, LINE_STYLE_FIELD, OPACITY_FIELD, SHOW_LABELS_FIELD, FONT_FIELDS,
-]);
+const MEASURE_SETTINGS: SettingsSchema = composeSettings([LINE_WIDTH_FIELD, LINE_STYLE_FIELD, OPACITY_FIELD, SHOW_LABELS_FIELD, FONT_FIELDS]);
 
 /** What a measure box reports, for a host that writes its own label. */
 export interface MeasureFacts {
@@ -96,11 +97,21 @@ export interface MeasureToolOptions {
 function measureLines(c: DrawContext, f: MeasureFacts): string[] {
   const sign = f.change >= 0 ? '+' : '';
   const step = (c.rc.priceScale as { options?: { minMove?: number } } | undefined)?.options?.minMove ?? 0;
-  const change = `${sign}${c.formatPrice(f.change)}`, percent = `${sign}${f.percent.toFixed(2)}%`;
+  const change = `${sign}${c.formatPrice(f.change)}`,
+    percent = `${sign}${f.percent.toFixed(2)}%`;
   const ticks = step > 0 ? `${sign}${grouped(Math.round(f.change / step))}` : '';
   const s = Math.max(0, Math.round(f.seconds));
-  const span = { bars: grouped(f.bars), span: humanSpan(f.seconds), days: String(Math.floor(s / 86400)), hours: String(Math.floor((s % 86400) / 3600)), minutes: String(Math.floor((s % 3600) / 60)) };
-  const lines = [...worded(c, 'measure.change', { change, percent, ticks }, `${change} (${percent})`), ...worded(c, 'measure.span', span, `${span.bars} bars, ${span.span}`)];
+  const span = {
+    bars: grouped(f.bars),
+    span: humanSpan(f.seconds),
+    days: String(Math.floor(s / 86400)),
+    hours: String(Math.floor((s % 86400) / 3600)),
+    minutes: String(Math.floor((s % 3600) / 60)),
+  };
+  const lines = [
+    ...worded(c, 'measure.change', { change, percent, ticks }, `${change} (${percent})`),
+    ...worded(c, 'measure.span', span, `${span.bars} bars, ${span.span}`),
+  ];
   if (f.volume !== undefined) lines.push(...worded(c, 'measure.volume', { volume: compactNumber(f.volume) }, `Vol ${compactNumber(f.volume)}`));
   return lines;
 }
@@ -109,72 +120,83 @@ function measureLines(c: DrawContext, f: MeasureFacts): string[] {
 export function createMeasureTool(options: MeasureToolOptions = {}): DrawingTool {
   const labels = options.labels;
   return {
-  id: 'measure', name: 'Measure', points: 2,
-  defaultStyle: { fill: true, showLabels: true, fillOpacity: 0.14 },
-  settings: MEASURE_SETTINGS,
-  draw: (c) => {
-    const r = rectOf(c.pts[0], c.pts[1]);
-    const d = c.rc.dpr;
-    const p = c.drawing.points;
-    const chg = p[1].price - p[0].price;
-    const pct = p[0].price !== 0 ? (chg / p[0].price) * 100 : 0;
-    const up = chg >= 0;
-    const tint = tintOf(c, up);
-    c.ctx.save();
-    c.ctx.globalAlpha = c.style.fillOpacity ?? 0.14;
-    c.ctx.fillStyle = tint;
-    c.ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
-    c.ctx.restore();
-    applyStroke(c);
-    c.ctx.strokeStyle = tint;
-    c.ctx.strokeRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
-    c.ctx.setLineDash([]);
+    id: 'measure',
+    name: 'Measure',
+    points: 2,
+    defaultStyle: { fill: true, showLabels: true, fillOpacity: 0.14 },
+    settings: MEASURE_SETTINGS,
+    draw: (c) => {
+      const r = rectOf(c.pts[0], c.pts[1]);
+      const d = c.rc.dpr;
+      const p = c.drawing.points;
+      const chg = p[1].price - p[0].price;
+      const pct = p[0].price !== 0 ? (chg / p[0].price) * 100 : 0;
+      const up = chg >= 0;
+      const tint = tintOf(c, up);
+      c.ctx.save();
+      c.ctx.globalAlpha = c.style.fillOpacity ?? 0.14;
+      c.ctx.fillStyle = tint;
+      c.ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+      c.ctx.restore();
+      applyStroke(c);
+      c.ctx.strokeStyle = tint;
+      c.ctx.strokeRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+      c.ctx.setLineDash([]);
 
-    // Two arrows: one along price at the start level, one along time. They are
-    // what make the box read as a measurement rather than a highlight.
-    const midX = (r.x0 + r.x1) / 2;
-    const y0 = c.pts[0].y;
-    const y1 = c.pts[1].y;
-    c.ctx.strokeStyle = tint;
-    c.ctx.beginPath();
-    c.ctx.moveTo(r.x0, y0);
-    c.ctx.lineTo(r.x1, y0);
-    c.ctx.stroke();
-    arrowHead(c, { x: r.x0, y: y0 }, { x: r.x1, y: y0 });
-    c.ctx.beginPath();
-    c.ctx.moveTo(midX, y0);
-    c.ctx.lineTo(midX, y1);
-    c.ctx.stroke();
-    arrowHead(c, { x: midX, y: y0 }, { x: midX, y: y1 });
+      // Two arrows: one along price at the start level, one along time. They are
+      // what make the box read as a measurement rather than a highlight.
+      const midX = (r.x0 + r.x1) / 2;
+      const y0 = c.pts[0].y;
+      const y1 = c.pts[1].y;
+      c.ctx.strokeStyle = tint;
+      c.ctx.beginPath();
+      c.ctx.moveTo(r.x0, y0);
+      c.ctx.lineTo(r.x1, y0);
+      c.ctx.stroke();
+      arrowHead(c, { x: r.x0, y: y0 }, { x: r.x1, y: y0 });
+      c.ctx.beginPath();
+      c.ctx.moveTo(midX, y0);
+      c.ctx.lineTo(midX, y1);
+      c.ctx.stroke();
+      arrowHead(c, { x: midX, y: y0 }, { x: midX, y: y1 });
 
-    if (c.style.showLabels === false) return;
-    // Bars come from logical indices, so the count matches the gapless axis
-    // rather than raw elapsed time; the calendar span comes from the times.
-    const i0 = c.rc.dataLayer.timeToIndexFloat(p[0].time);
-    const i1 = c.rc.dataLayer.timeToIndexFloat(p[1].time);
-    const bars = Math.abs(Math.round(i1 - i0));
-    let volume: number | undefined;
-    // Volume over the span, when the pane can hand us the bars.
-    const src = c.rc.bars?.();
-    if (src !== undefined && src.length > 0) {
-      const lo = Math.min(p[0].time, p[1].time);
-      const hi = Math.max(p[0].time, p[1].time);
-      let vol = 0;
-      let seen = false;
-      // Read the window again on every paint because its last bar may be live.
-      for (let i = timeBound(src, lo); i < src.length; i++) {
-        const b = src[i]!; // i is in range
-        if (b.time > hi) break;
-        if (b.volume !== undefined) { vol += b.volume; seen = true; }
+      if (c.style.showLabels === false) return;
+      // Bars come from logical indices, so the count matches the gapless axis
+      // rather than raw elapsed time; the calendar span comes from the times.
+      const i0 = c.rc.dataLayer.timeToIndexFloat(p[0].time);
+      const i1 = c.rc.dataLayer.timeToIndexFloat(p[1].time);
+      const bars = Math.abs(Math.round(i1 - i0));
+      let volume: number | undefined;
+      // Volume over the span, when the pane can hand us the bars.
+      const src = c.rc.bars?.();
+      if (src !== undefined && src.length > 0) {
+        const lo = Math.min(p[0].time, p[1].time);
+        const hi = Math.max(p[0].time, p[1].time);
+        let vol = 0;
+        let seen = false;
+        // Read the window again on every paint because its last bar may be live.
+        for (let i = timeBound(src, lo); i < src.length; i++) {
+          const b = src[i]!; // i is in range
+          if (b.time > hi) break;
+          if (b.volume !== undefined) {
+            vol += b.volume;
+            seen = true;
+          }
+        }
+        if (seen) volume = vol;
       }
-      if (seen) volume = vol;
-    }
-    const facts: MeasureFacts = { change: chg, percent: pct, bars, seconds: Math.abs(p[1].time - p[0].time), ...(volume === undefined ? {} : { volume }) };
-    const lines = labels === undefined ? measureLines(c, facts) : [...labels(facts, c.formatPrice)];
-    chip(c, lines, midX, Math.max(y0, y1) + 6 * d, tint, { align: 'center', place: 'below', inside: { flipY: Math.min(y0, y1) - 6 * d } });
-  },
-  distance: (x, y, h) => distToRect(x, y, h.pts[0], h.pts[1], true),
-} satisfies AnchoredTool<2>;
+      const facts: MeasureFacts = {
+        change: chg,
+        percent: pct,
+        bars,
+        seconds: Math.abs(p[1].time - p[0].time),
+        ...(volume === undefined ? {} : { volume }),
+      };
+      const lines = labels === undefined ? measureLines(c, facts) : [...labels(facts, c.formatPrice)];
+      chip(c, lines, midX, Math.max(y0, y1) + 6 * d, tint, { align: 'center', place: 'below', inside: { flipY: Math.min(y0, y1) - 6 * d } });
+    },
+    distance: (x, y, h) => distToRect(x, y, h.pts[0], h.pts[1], true),
+  } satisfies AnchoredTool<2>;
 }
 
 export const MEASURE: DrawingTool = createMeasureTool();
@@ -227,7 +249,8 @@ function positionAnchors(clicked: AtLeast<DrawingPoint, 1>, ctx: ExpandContext, 
       if (!dragged && risk !== null) {
         // Sized in ticks: the prices are exact, only the box's right edge comes off the screen.
         const end = ctx.fromPixel({ x: endX, y: e.y });
-        if (end !== null) return [{ ...entry }, { time: end.time, price: entry.price + face * risk * rr }, { time: end.time, price: entry.price - face * risk }];
+        if (end !== null)
+          return [{ ...entry }, { time: end.time, price: entry.price + face * risk * rr }, { time: end.time, price: entry.price - face * risk }];
       }
       // Screen y grows downward, so a long's target sits at a smaller y.
       const targetY = dragged ? t.y : e.y - face * size.riskPx * rr;
@@ -244,11 +267,7 @@ function positionAnchors(clicked: AtLeast<DrawingPoint, 1>, ctx: ExpandContext, 
   const bars = Math.max(5, Math.round(ctx.visibleBars * 0.08));
   const span = Math.max(1, ctx.barSeconds) * bars;
   const far = dragged && second.time > entry.time ? second.time : entry.time + span;
-  return [
-    { ...entry },
-    { time: far, price: entry.price + reward },
-    { time: far, price: entry.price - reward / rr },
-  ];
+  return [{ ...entry }, { time: far, price: entry.price + reward }, { time: far, price: entry.price - reward / rr }];
 }
 
 /**
@@ -303,7 +322,9 @@ function worded(c: DrawContext, key: DrawingTextKey, vars: Record<string, string
  */
 function positionTool(id: string, name: string, long: boolean, size: PositionSizing = DEFAULT_SIZING): DrawingTool {
   return {
-    id, name, points: 2,
+    id,
+    name,
+    points: 2,
     defaultStyle: { showLabels: true, fillOpacity: 0.13, accountSize: 100000, risk: 1 },
     settings: composeSettings([LINE_FIELDS, OPACITY_FIELD, SHOW_LABELS_FIELD, POSITION_FIELDS, FONT_FIELDS]),
     expand: (clicked, ctx) => positionAnchors(clicked, ctx, long, size),
@@ -337,7 +358,11 @@ function positionTool(id: string, name: string, long: boolean, size: PositionSiz
       band(yE, yS, lossColor);
       applyStroke(c);
       // Each level in its zone's colour; the entry keeps the tool's accent.
-      for (const [y, color] of [[yT, profitColor], [yS, lossColor], [yE, c.style.color]] as const) {
+      for (const [y, color] of [
+        [yT, profitColor],
+        [yS, lossColor],
+        [yE, c.style.color],
+      ] as const) {
         const yy = Math.round(y) + 0.5;
         c.ctx.strokeStyle = color;
         c.ctx.beginPath();
@@ -350,16 +375,14 @@ function positionTool(id: string, name: string, long: boolean, size: PositionSiz
       const risk = Math.abs(entry.price - stop.price);
       const reward = Math.abs(target.price - entry.price);
       const rr = risk > 0 ? reward / risk : 0;
-      const pctOf = (delta: number): string =>
-        (entry.price !== 0 ? (delta / entry.price) * 100 : 0).toFixed(2);
+      const pctOf = (delta: number): string => (entry.price !== 0 ? (delta / entry.price) * 100 : 0).toFixed(2);
       // The direction is read off the geometry so it flips live as a drag
       // crosses the entry; only a box with no height yet takes the tool's.
-      const direction = target.price === entry.price ? (long ? 'Long' : 'Short')
-        : target.price > entry.price ? 'Long' : 'Short';
+      const direction = target.price === entry.price ? (long ? 'Long' : 'Short') : target.price > entry.price ? 'Long' : 'Short';
       // Money at risk is what the account and risk percent say; size is what
       // that buys at the stop distance. Neither exists without an account.
       const account = c.style.accountSize ?? 0;
-      const loss = account > 0 ? account * (c.style.risk ?? 0) / 100 : 0;
+      const loss = account > 0 ? (account * (c.style.risk ?? 0)) / 100 : 0;
       const qty = risk > 0 ? loss / risk : 0;
       const cx = (x0 + x1) / 2;
       const top = Math.min(yE, yT, yS);
@@ -369,18 +392,49 @@ function positionTool(id: string, name: string, long: boolean, size: PositionSiz
       let above = top;
       const ratio = rr.toFixed(2);
       if (props.showLossSize !== false && loss > 0) {
-        above -= chip(c, worded(c, 'position.footer', { money: grouped(loss, 2), qty: sizeText(qty), rr: ratio }, `Loss ${grouped(loss, 2)}  Size ${sizeText(qty)}`),
-          cx, above, c.rc.theme.background, { align: 'center', place: 'above' }) + 4 * d;
+        above -=
+          chip(
+            c,
+            worded(
+              c,
+              'position.footer',
+              { money: grouped(loss, 2), qty: sizeText(qty), rr: ratio },
+              `Loss ${grouped(loss, 2)}  Size ${sizeText(qty)}`,
+            ),
+            cx,
+            above,
+            c.rc.theme.background,
+            { align: 'center', place: 'above' },
+          ) +
+          4 * d;
       }
       if (props.showHeader !== false) {
-        chip(c, worded(c, 'position.header', { direction, rr: ratio }, `${direction}  R:R ${ratio}`), cx, above, c.rc.theme.background, { align: 'center', place: 'above' });
+        chip(c, worded(c, 'position.header', { direction, rr: ratio }, `${direction}  R:R ${ratio}`), cx, above, c.rc.theme.background, {
+          align: 'center',
+          place: 'above',
+        });
       }
-      const zone = (delta: number, price: number) => ({ amount: c.formatPrice(delta), percent: pctOf(delta), price: c.formatPrice(price), rr: ratio });
+      const zone = (delta: number, price: number) => ({
+        amount: c.formatPrice(delta),
+        percent: pctOf(delta),
+        price: c.formatPrice(price),
+        rr: ratio,
+      });
       if (props.showTargetLabel !== false && reward > 0) {
-        chip(c, worded(c, 'position.target', zone(reward, target.price), `Target +${pctOf(reward)}%${at(target.price)}`), cx, (yE + yT) / 2, profitColor, { align: 'center', place: 'middle' });
+        chip(
+          c,
+          worded(c, 'position.target', zone(reward, target.price), `Target +${pctOf(reward)}%${at(target.price)}`),
+          cx,
+          (yE + yT) / 2,
+          profitColor,
+          { align: 'center', place: 'middle' },
+        );
       }
       if (props.showStopLabel !== false && risk > 0) {
-        chip(c, worded(c, 'position.stop', zone(risk, stop.price), `Stop -${pctOf(risk)}%${at(stop.price)}`), cx, (yE + yS) / 2, lossColor, { align: 'center', place: 'middle' });
+        chip(c, worded(c, 'position.stop', zone(risk, stop.price), `Stop -${pctOf(risk)}%${at(stop.price)}`), cx, (yE + yS) / 2, lossColor, {
+          align: 'center',
+          place: 'middle',
+        });
       }
     },
     // Selected, the three levels tag the price axis in their zones' colours
@@ -389,7 +443,8 @@ function positionTool(id: string, name: string, long: boolean, size: PositionSiz
       const [entry, target, stop] = d.points;
       if (entry === undefined || target === undefined) return { prices: d.points.map((p) => p.price), times: d.points.map((p) => p.time) };
       const props = d.props ?? {};
-      const zone = (key: string, up: boolean): string => (typeof props[key] === 'string' ? props[key] as string : up ? theme.upColor : theme.downColor);
+      const zone = (key: string, up: boolean): string =>
+        typeof props[key] === 'string' ? (props[key] as string) : up ? theme.upColor : theme.downColor;
       const levels = stop === undefined ? [target.price, entry.price] : [target.price, entry.price, stop.price];
       return { prices: levels, times: [entry.time, target.time], priceColors: [zone('profitColor', true), d.style.color, zone('lossColor', false)] };
     },
@@ -422,7 +477,9 @@ export const LONG_POSITION = positionTool('long-position', 'Long Position', true
 export function createPositionTool(id: string, name: string, long: boolean, opts: PositionToolOptions = {}): DrawingTool {
   const pos = (v: number | undefined, fallback: number): number => (v !== undefined && Number.isFinite(v) && v > 0 ? v : fallback);
   return positionTool(id, name, long, {
-    ratio: pos(opts.ratio, DEFAULT_SIZING.ratio), riskPx: pos(opts.riskPx, DEFAULT_SIZING.riskPx), widthPx: pos(opts.widthPx, DEFAULT_SIZING.widthPx),
+    ratio: pos(opts.ratio, DEFAULT_SIZING.ratio),
+    riskPx: pos(opts.riskPx, DEFAULT_SIZING.riskPx),
+    widthPx: pos(opts.widthPx, DEFAULT_SIZING.widthPx),
     ...(opts.ticks !== undefined && opts.ticks > 0 ? { ticks: opts.ticks } : {}),
   });
 }
@@ -435,7 +492,9 @@ export const SHORT_POSITION = positionTool('short-position', 'Short Position', f
  * without caring where price went.
  */
 export const PRICE_RANGE: DrawingTool = {
-  id: 'price-range', name: 'Price Range', points: 2,
+  id: 'price-range',
+  name: 'Price Range',
+  points: 2,
   defaultStyle: { fill: true, showLabels: true, fillOpacity: 0.1 },
   settings: MEASURE_SETTINGS,
   draw: (c) => {
@@ -458,13 +517,21 @@ export const PRICE_RANGE: DrawingTool = {
     applyStroke(c);
     c.ctx.strokeStyle = tint;
     c.ctx.beginPath();
-    for (const y of [y0, y1]) { c.ctx.moveTo(x0, Math.round(y) + 0.5); c.ctx.lineTo(x1, Math.round(y) + 0.5); }
+    for (const y of [y0, y1]) {
+      c.ctx.moveTo(x0, Math.round(y) + 0.5);
+      c.ctx.lineTo(x1, Math.round(y) + 0.5);
+    }
     // The measured leg, with arrow heads at both ends.
     const mx = (x0 + x1) / 2;
-    c.ctx.moveTo(mx, y0); c.ctx.lineTo(mx, y1);
+    c.ctx.moveTo(mx, y0);
+    c.ctx.lineTo(mx, y1);
     const dir = y1 > y0 ? 1 : -1;
-    c.ctx.moveTo(mx - 4 * d, y1 - 5 * d * dir); c.ctx.lineTo(mx, y1); c.ctx.lineTo(mx + 4 * d, y1 - 5 * d * dir);
-    c.ctx.moveTo(mx - 4 * d, y0 + 5 * d * dir); c.ctx.lineTo(mx, y0); c.ctx.lineTo(mx + 4 * d, y0 + 5 * d * dir);
+    c.ctx.moveTo(mx - 4 * d, y1 - 5 * d * dir);
+    c.ctx.lineTo(mx, y1);
+    c.ctx.lineTo(mx + 4 * d, y1 - 5 * d * dir);
+    c.ctx.moveTo(mx - 4 * d, y0 + 5 * d * dir);
+    c.ctx.lineTo(mx, y0);
+    c.ctx.lineTo(mx + 4 * d, y0 + 5 * d * dir);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
     if (c.style.showLabels === false) return;
@@ -475,7 +542,9 @@ export const PRICE_RANGE: DrawingTool = {
 } satisfies AnchoredTool<2>;
 
 export const DATE_RANGE: DrawingTool = {
-  id: 'date-range', name: 'Date Range', points: 2,
+  id: 'date-range',
+  name: 'Date Range',
+  points: 2,
   defaultStyle: { fill: true, showLabels: true, fillOpacity: 0.1 },
   settings: composeSettings([LINE_FIELDS, OPACITY_FIELD, SHOW_LABELS_FIELD, FONT_FIELDS]),
   draw: (c) => {
@@ -493,12 +562,20 @@ export const DATE_RANGE: DrawingTool = {
     c.ctx.restore();
     applyStroke(c);
     c.ctx.beginPath();
-    for (const x of [x0, x1]) { c.ctx.moveTo(Math.round(x) + 0.5, y0); c.ctx.lineTo(Math.round(x) + 0.5, y1); }
+    for (const x of [x0, x1]) {
+      c.ctx.moveTo(Math.round(x) + 0.5, y0);
+      c.ctx.lineTo(Math.round(x) + 0.5, y1);
+    }
     const my = (y0 + y1) / 2;
-    c.ctx.moveTo(x0, my); c.ctx.lineTo(x1, my);
+    c.ctx.moveTo(x0, my);
+    c.ctx.lineTo(x1, my);
     const dir = x1 > x0 ? 1 : -1;
-    c.ctx.moveTo(x1 - 5 * d * dir, my - 4 * d); c.ctx.lineTo(x1, my); c.ctx.lineTo(x1 - 5 * d * dir, my + 4 * d);
-    c.ctx.moveTo(x0 + 5 * d * dir, my - 4 * d); c.ctx.lineTo(x0, my); c.ctx.lineTo(x0 + 5 * d * dir, my + 4 * d);
+    c.ctx.moveTo(x1 - 5 * d * dir, my - 4 * d);
+    c.ctx.lineTo(x1, my);
+    c.ctx.lineTo(x1 - 5 * d * dir, my + 4 * d);
+    c.ctx.moveTo(x0 + 5 * d * dir, my - 4 * d);
+    c.ctx.lineTo(x0, my);
+    c.ctx.lineTo(x0 + 5 * d * dir, my + 4 * d);
     c.ctx.stroke();
     c.ctx.setLineDash([]);
     if (c.style.showLabels === false) return;
@@ -518,7 +595,9 @@ export const DATE_RANGE: DrawingTool = {
  * cone, so the drawing says "if this continues" rather than just marking a line.
  */
 export const FORECAST: DrawingTool = {
-  id: 'forecast', name: 'Forecast', points: 2,
+  id: 'forecast',
+  name: 'Forecast',
+  points: 2,
   defaultStyle: { fill: true, showLabels: true, fillOpacity: 0.12, lineStyle: 'dashed' },
   settings: MEASURE_SETTINGS,
   draw: (c) => {
@@ -558,10 +637,17 @@ export const FORECAST: DrawingTool = {
     // Anchor chip: where the projection was struck from.
     chip(c, [c.formatPrice(p[0].price), isoDate(p[0].time)], a.x, a.y, tint, { align: 'center' });
     // Projection chip: the move, and what it lands on when.
-    chip(c, [
-      `${sign}${c.formatPrice(chg)} (${sign}${pct.toFixed(2)}%) in ${humanSpan(p[1].time - p[0].time)}`,
-      `${c.formatPrice(p[1].price)}, ${isoDate(p[1].time)}`,
-    ], b.x, b.y, tint, { align: 'center', place: 'below' });
+    chip(
+      c,
+      [
+        `${sign}${c.formatPrice(chg)} (${sign}${pct.toFixed(2)}%) in ${humanSpan(p[1].time - p[0].time)}`,
+        `${c.formatPrice(p[1].price)}, ${isoDate(p[1].time)}`,
+      ],
+      b.x,
+      b.y,
+      tint,
+      { align: 'center', place: 'below' },
+    );
     // Verdict, once the window has actually elapsed: did price get there? A
     // forecast nobody scores is just a line.
     const bars = c.rc.bars?.();
@@ -570,10 +656,12 @@ export const FORECAST: DrawingTool = {
       for (const bar of bars) {
         if (bar.time < p[0].time) continue;
         if (bar.time > p[1].time) break;
-        if (up ? bar.high >= p[1].price : bar.low <= p[1].price) { hit = true; break; }
+        if (up ? bar.high >= p[1].price : bar.low <= p[1].price) {
+          hit = true;
+          break;
+        }
       }
-      chip(c, [hit ? 'SUCCESS' : 'MISSED'], b.x, b.y + 36 * d,
-        hit ? VALID_COLOR : INVALID_COLOR, { align: 'center', place: 'below' });
+      chip(c, [hit ? 'SUCCESS' : 'MISSED'], b.x, b.y + 36 * d, hit ? VALID_COLOR : INVALID_COLOR, { align: 'center', place: 'below' });
     }
   },
   distance: (x, y, h) => distToSegment(x, y, h.pts[0], h.pts[1]),

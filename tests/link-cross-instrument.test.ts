@@ -29,7 +29,11 @@ const DAY = 86400;
 const T0 = 1700438400;
 
 const bar = (time: number, value: number): Bar => ({
-  time, open: value, high: value + 1, low: value - 1, close: value,
+  time,
+  open: value,
+  high: value + 1,
+  low: value - 1,
+  close: value,
 });
 
 /**
@@ -43,7 +47,13 @@ function makeChart(bars: readonly Bar[]): { chart: Chart; el: HTMLElement } {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars);
@@ -53,8 +63,7 @@ function makeChart(bars: readonly Bar[]): { chart: Chart; el: HTMLElement } {
 
 /** Drive the real pointer path so the crosshair event carries a real instant. */
 function hoverAt(el: HTMLElement, x: number): void {
-  (el as unknown as { dispatch(t: string, e: unknown): void })
-    .dispatch('pointermove', pointer('move', x, 200, { buttons: 0 }));
+  (el as unknown as { dispatch(t: string, e: unknown): void }).dispatch('pointermove', pointer('move', x, 200, { buttons: 0 }));
 }
 
 /** INFY: 75 five-minute bars on day 5, one session. */
@@ -89,7 +98,9 @@ beforeEach(() => {
   // pointer handler runs and every hover assertion below would be vacuous.
   vi.stubGlobal('window', {});
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('link: different symbol AND different interval stay aligned by instant', () => {
   it('the two charts really are misaligned by index, or nothing below proves anything', () => {
@@ -309,7 +320,7 @@ describe('link: different symbol AND different interval stay aligned by instant'
     group.add(leader.chart);
     group.add(follower.chart);
 
-    const afternoon = infy5m[40].time;           // 12:35 on day 5
+    const afternoon = infy5m[40].time; // 12:35 on day 5
     expect(afternoon).toBe(T0 + 5 * DAY + 12 * HOUR + 35 * MIN);
     hoverAt(leader.el, leader.chart.timeToCoordinate(afternoon));
 

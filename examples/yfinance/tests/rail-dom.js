@@ -17,12 +17,19 @@ export class FakeEvent {
     this.currentTarget = null;
     Object.assign(this, init);
   }
-  preventDefault() { this.defaultPrevented = true; }
-  stopPropagation() { this.propagationStopped = true; }
+  preventDefault() {
+    this.defaultPrevented = true;
+  }
+  stopPropagation() {
+    this.propagationStopped = true;
+  }
 }
 
 class Listeners {
-  constructor() { this.capture = new Map(); this.bubble = new Map(); }
+  constructor() {
+    this.capture = new Map();
+    this.bubble = new Map();
+  }
   add(type, fn, opts) {
     const cap = opts === true || (opts && opts.capture === true);
     const m = cap ? this.capture : this.bubble;
@@ -33,7 +40,11 @@ class Listeners {
     const cap = opts === true || (opts && opts.capture === true);
     const m = cap ? this.capture : this.bubble;
     const list = m.get(type);
-    if (list) m.set(type, list.filter((f) => f !== fn));
+    if (list)
+      m.set(
+        type,
+        list.filter((f) => f !== fn),
+      );
   }
   run(phase, ev, self) {
     const list = (phase === 'capture' ? this.capture : this.bubble).get(ev.type) || [];
@@ -83,9 +94,15 @@ export class FakeNode {
     this.dataset = {};
     this.style = {
       _p: {},
-      setProperty(k, v) { this._p[k] = v; },
-      removeProperty(k) { delete this._p[k]; },
-      getPropertyValue(k) { return this._p[k] || ''; },
+      setProperty(k, v) {
+        this._p[k] = v;
+      },
+      removeProperty(k) {
+        delete this._p[k];
+      },
+      getPropertyValue(k) {
+        return this._p[k] || '';
+      },
     };
     this.hidden = false;
     this.tabIndex = -1;
@@ -94,30 +111,61 @@ export class FakeNode {
     this.rect = null;
     this.size = null;
   }
-  get parentElement() { return this.parentNode; }
-  get id() { return this._attrs.get('id') || ''; }
-  set id(v) { this._attrs.set('id', v); }
-  get className() { return Array.from(this._classes).join(' '); }
-  set className(v) { this._classes = new Set(String(v).split(/\s+/).filter(Boolean)); }
+  get parentElement() {
+    return this.parentNode;
+  }
+  get id() {
+    return this._attrs.get('id') || '';
+  }
+  set id(v) {
+    this._attrs.set('id', v);
+  }
+  get className() {
+    return Array.from(this._classes).join(' ');
+  }
+  set className(v) {
+    this._classes = new Set(String(v).split(/\s+/).filter(Boolean));
+  }
   get classList() {
     const set = this._classes;
     return {
-      add: (...cs) => { for (const c of cs) set.add(c); },
-      remove: (...cs) => { for (const c of cs) set.delete(c); },
-      toggle: (c, on) => { const want = on === undefined ? !set.has(c) : Boolean(on); if (want) set.add(c); else set.delete(c); return want; },
+      add: (...cs) => {
+        for (const c of cs) set.add(c);
+      },
+      remove: (...cs) => {
+        for (const c of cs) set.delete(c);
+      },
+      toggle: (c, on) => {
+        const want = on === undefined ? !set.has(c) : Boolean(on);
+        if (want) set.add(c);
+        else set.delete(c);
+        return want;
+      },
       contains: (c) => set.has(c),
     };
   }
   // `data-*` attributes and `dataset` are one store, as in a browser.
   setAttribute(k, v) {
-    if (k === 'class') { this.className = v; return; }
-    if (k === 'tabindex') { this.tabIndex = Number(v); return; }
-    if (k.startsWith('data-')) { this.dataset[dataKey(k)] = String(v); return; }
+    if (k === 'class') {
+      this.className = v;
+      return;
+    }
+    if (k === 'tabindex') {
+      this.tabIndex = Number(v);
+      return;
+    }
+    if (k.startsWith('data-')) {
+      this.dataset[dataKey(k)] = String(v);
+      return;
+    }
     this._attrs.set(k, String(v));
   }
   getAttribute(k) {
     if (k === 'class') return this.className;
-    if (k.startsWith('data-')) { const v = this.dataset[dataKey(k)]; return v === undefined ? null : v; }
+    if (k.startsWith('data-')) {
+      const v = this.dataset[dataKey(k)];
+      return v === undefined ? null : v;
+    }
     return this._attrs.has(k) ? this._attrs.get(k) : null;
   }
   hasAttribute(k) {
@@ -125,7 +173,10 @@ export class FakeNode {
     if (k.startsWith('data-')) return this.dataset[dataKey(k)] !== undefined;
     return this._attrs.has(k);
   }
-  removeAttribute(k) { if (k.startsWith('data-')) delete this.dataset[dataKey(k)]; else this._attrs.delete(k); }
+  removeAttribute(k) {
+    if (k.startsWith('data-')) delete this.dataset[dataKey(k)];
+    else this._attrs.delete(k);
+  }
   appendChild(c) {
     if (c.parentNode) c.parentNode.removeChild(c);
     c.parentNode = this;
@@ -140,7 +191,8 @@ export class FakeNode {
     if (c.parentNode) c.parentNode.removeChild(c);
     c.parentNode = this;
     const i = ref ? this.children.indexOf(ref) : -1;
-    if (i >= 0) this.children.splice(i, 0, c); else this.children.push(c);
+    if (i >= 0) this.children.splice(i, 0, c);
+    else this.children.push(c);
     return c;
   }
   removeChild(c) {
@@ -149,8 +201,12 @@ export class FakeNode {
     c.parentNode = null;
     return c;
   }
-  remove() { if (this.parentNode) this.parentNode.removeChild(this); }
-  get firstChild() { return this.children[0] || null; }
+  remove() {
+    if (this.parentNode) this.parentNode.removeChild(this);
+  }
+  get firstChild() {
+    return this.children[0] || null;
+  }
   get isConnected() {
     const doc = this.ownerDocument;
     return doc.body.contains(this) || doc.head.contains(this);
@@ -159,16 +215,25 @@ export class FakeNode {
     for (let x = n; x; x = x.parentNode) if (x === this) return true;
     return false;
   }
-  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
-  set textContent(v) { this.children = []; this._text = String(v); }
-  get innerHTML() { return this._html !== undefined ? this._html : this.textContent; }
+  get textContent() {
+    return this._text + this.children.map((c) => c.textContent).join('');
+  }
+  set textContent(v) {
+    this.children = [];
+    this._text = String(v);
+  }
+  get innerHTML() {
+    return this._html !== undefined ? this._html : this.textContent;
+  }
   set innerHTML(v) {
     this.children = [];
     this._text = '';
     this._html = String(v);
     parseInto(this, String(v));
   }
-  matches(sel) { return sel.split(',').some((part) => matchesSimple(this, parseSimple(part.trim()))); }
+  matches(sel) {
+    return sel.split(',').some((part) => matchesSimple(this, parseSimple(part.trim())));
+  }
   closest(sel) {
     if (this.matches(sel)) return this;
     const up = this.parentNode;
@@ -176,27 +241,42 @@ export class FakeNode {
   }
   all() {
     const out = [];
-    const walk = (n) => { for (const c of n.children) { out.push(c); walk(c); } };
+    const walk = (n) => {
+      for (const c of n.children) {
+        out.push(c);
+        walk(c);
+      }
+    };
     walk(this);
     return out;
   }
   querySelectorAll(sel) {
     const parts = sel.split(',').map((p) => p.trim().split(/\s+/).map(parseSimple));
-    return this.all().filter((n) => parts.some((chain) => {
-      const last = chain[chain.length - 1];
-      if (!matchesSimple(n, last)) return false;
-      // Ancestors must match the leading compounds, in order.
-      let idx = chain.length - 2;
-      for (let a = n.parentNode; a && idx >= 0 && a !== this.parentNode; a = a.parentNode) {
-        if (matchesSimple(a, chain[idx])) idx -= 1;
-      }
-      return idx < 0;
-    }));
+    return this.all().filter((n) =>
+      parts.some((chain) => {
+        const last = chain[chain.length - 1];
+        if (!matchesSimple(n, last)) return false;
+        // Ancestors must match the leading compounds, in order.
+        let idx = chain.length - 2;
+        for (let a = n.parentNode; a && idx >= 0 && a !== this.parentNode; a = a.parentNode) {
+          if (matchesSimple(a, chain[idx])) idx -= 1;
+        }
+        return idx < 0;
+      }),
+    );
   }
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
-  addEventListener(t, fn, o) { this._listeners.add(t, fn, o); }
-  removeEventListener(t, fn, o) { this._listeners.remove(t, fn, o); }
-  dispatchEvent(ev) { return this.ownerDocument.dispatch(ev, this); }
+  querySelector(sel) {
+    return this.querySelectorAll(sel)[0] || null;
+  }
+  addEventListener(t, fn, o) {
+    this._listeners.add(t, fn, o);
+  }
+  removeEventListener(t, fn, o) {
+    this._listeners.remove(t, fn, o);
+  }
+  dispatchEvent(ev) {
+    return this.ownerDocument.dispatch(ev, this);
+  }
   focus() {
     const doc = this.ownerDocument;
     if (doc.activeElement === this) return;
@@ -215,13 +295,19 @@ export class FakeNode {
     doc.activeElement = doc.body;
     this.dispatchEvent(new FakeEvent('blur', { bubbles: false }));
   }
-  click() { this.dispatchEvent(new FakeEvent('click', { detail: 1, target: this })); }
+  click() {
+    this.dispatchEvent(new FakeEvent('click', { detail: 1, target: this }));
+  }
   getBoundingClientRect() {
     const r = this.rect || { left: 0, top: 0, width: 32, height: 32 };
     return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.left + r.width, bottom: r.top + r.height };
   }
-  get offsetWidth() { return this.size ? this.size.width : 100; }
-  get offsetHeight() { return this.size ? this.size.height : 20; }
+  get offsetWidth() {
+    return this.size ? this.size.width : 100;
+  }
+  get offsetHeight() {
+    return this.size ? this.size.height : 20;
+  }
 }
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"' };
@@ -233,7 +319,10 @@ function parseInto(root, html) {
   const stack = [root];
   let m;
   while ((m = re.exec(html))) {
-    if (m[1]) { if (stack.length > 1) stack.pop(); continue; }
+    if (m[1]) {
+      if (stack.length > 1) stack.pop();
+      continue;
+    }
     if (m[2]) {
       const node = new FakeNode(m[2], doc);
       const attrRe = /([\w:-]+)(?:="([^"]*)")?/g;
@@ -267,15 +356,25 @@ export class FakeDocument {
     this.fullscreenElement = null;
     this.window = null;
   }
-  createElement(tag) { return new FakeNode(tag, this); }
+  createElement(tag) {
+    return new FakeNode(tag, this);
+  }
   getElementById(id) {
     for (const n of [...this.head.all(), ...this.body.all()]) if (n.id === id) return n;
     return null;
   }
-  querySelectorAll(sel) { return this.body.querySelectorAll(sel); }
-  querySelector(sel) { return this.body.querySelector(sel); }
-  addEventListener(t, fn, o) { this._listeners.add(t, fn, o); }
-  removeEventListener(t, fn, o) { this._listeners.remove(t, fn, o); }
+  querySelectorAll(sel) {
+    return this.body.querySelectorAll(sel);
+  }
+  querySelector(sel) {
+    return this.body.querySelector(sel);
+  }
+  addEventListener(t, fn, o) {
+    this._listeners.add(t, fn, o);
+  }
+  removeEventListener(t, fn, o) {
+    this._listeners.remove(t, fn, o);
+  }
   /** Capture from the window down to the target, then bubble back up. */
   dispatch(ev, target) {
     ev.target = target;
@@ -303,8 +402,12 @@ export class FakeWindow {
     this.document = doc;
     doc.window = this;
   }
-  addEventListener(t, fn, o) { this._listeners.add(t, fn, o); }
-  removeEventListener(t, fn, o) { this._listeners.remove(t, fn, o); }
+  addEventListener(t, fn, o) {
+    this._listeners.add(t, fn, o);
+  }
+  removeEventListener(t, fn, o) {
+    this._listeners.remove(t, fn, o);
+  }
   dispatchEvent(ev) {
     ev.target = this;
     this._listeners.run('capture', ev, this);

@@ -16,7 +16,11 @@ const PROBE = '/api/history?symbol=AAPL&interval=1d&period=1mo';
 let serverUp: boolean | null = null;
 
 test.beforeEach(async ({ request, page }) => {
-  if (serverUp === null) serverUp = await request.get(PROBE).then(response => response.ok(), () => false);
+  if (serverUp === null)
+    serverUp = await request.get(PROBE).then(
+      (response) => response.ok(),
+      () => false,
+    );
   test.skip(!serverUp, 'The reference fixture server is unavailable');
   await page.setViewportSize({ width: 1280, height: 820 });
   await page.goto(PAGE);
@@ -42,17 +46,28 @@ async function place(page: Page): Promise<{ line: string; level: string }> {
     const b = lowest(mid + 3, to);
     let top = from;
     for (let i = from; i <= to; i++) if (bars[i].high > bars[top].high) top = i;
-    const line = draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#ff00ff', lineWidth: 3 },
-      points: [{ time: bars[a].time, price: bars[a].low }, { time: bars[b].time, price: bars[b].low }] });
-    const level = draw.add({ tool: 'horizontal-line', paneIndex: 0, style: { color: '#00e5ff', lineWidth: 3 },
-      points: [{ time: bars[top].time, price: bars[top].high }] });
+    const line = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#ff00ff', lineWidth: 3 },
+      points: [
+        { time: bars[a].time, price: bars[a].low },
+        { time: bars[b].time, price: bars[b].low },
+      ],
+    });
+    const level = draw.add({
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      style: { color: '#00e5ff', lineWidth: 3 },
+      points: [{ time: bars[top].time, price: bars[top].high }],
+    });
     draw.select(null);
     return { line: line.id, level: level.id };
   });
 }
 
 /** Two frames: whatever changed lands on the canvases in the next one. */
-const frames = (page: Page) => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+const frames = (page: Page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 /**
  * Pixels of the chart's canvases in a drawing's colour, after the next frame:
@@ -61,27 +76,33 @@ const frames = (page: Page) => page.evaluate(() => new Promise(resolve => reques
  * anti-aliased text leaves scattered pixels in that colour range, which no
  * glyph stroke ever runs 12 pixels long.
  */
-const painted = async (page: Page) => { await frames(page); return page.evaluate(() => {
-  let magenta = 0;
-  let cyan = 0;
-  for (const cv of document.querySelectorAll<HTMLCanvasElement>('#chart canvas')) {
-    const ctx = cv.getContext('2d');
-    if (!ctx || cv.width === 0 || cv.height === 0) continue;
-    const { data } = ctx.getImageData(0, 0, cv.width, cv.height);
-    for (let y = 0; y < cv.height; y++) {
-      let run = 0;
-      for (let x = 0; x <= cv.width; x++) {
-        const i = (y * cv.width + x) * 4;
-        const isCyan = x < cv.width && data[i] < 40 && data[i + 1] > 200 && data[i + 2] > 225;
-        if (x < cv.width && data[i] > 225 && data[i + 1] < 50 && data[i + 2] > 225) magenta++;
-        if (isCyan) { run++; continue; }
-        if (run >= 12) cyan += run;
-        run = 0;
+const painted = async (page: Page) => {
+  await frames(page);
+  return page.evaluate(() => {
+    let magenta = 0;
+    let cyan = 0;
+    for (const cv of document.querySelectorAll<HTMLCanvasElement>('#chart canvas')) {
+      const ctx = cv.getContext('2d');
+      if (!ctx || cv.width === 0 || cv.height === 0) continue;
+      const { data } = ctx.getImageData(0, 0, cv.width, cv.height);
+      for (let y = 0; y < cv.height; y++) {
+        let run = 0;
+        for (let x = 0; x <= cv.width; x++) {
+          const i = (y * cv.width + x) * 4;
+          const isCyan = x < cv.width && data[i] < 40 && data[i + 1] > 200 && data[i + 2] > 225;
+          if (x < cv.width && data[i] > 225 && data[i + 1] < 50 && data[i + 2] > 225) magenta++;
+          if (isCyan) {
+            run++;
+            continue;
+          }
+          if (run >= 12) cyan += run;
+          run = 0;
+        }
       }
     }
-  }
-  return { magenta, cyan };
-}); };
+    return { magenta, cyan };
+  });
+};
 
 /** Use a favorite when present, otherwise choose the interval from the grouped menu. */
 async function switchTo(page: Page, label: string, code: string): Promise<void> {
@@ -99,7 +120,7 @@ async function switchTo(page: Page, label: string, code: string): Promise<void> 
 
 /** Pick an interval for one end of the selected drawing's range from the properties bar. */
 async function limit(page: Page, path: 'intervals.from' | 'intervals.to', value: string): Promise<void> {
-  if (await page.locator('.pb-pop').count() === 0) await page.locator('#propbar [data-pop="more"]').click();
+  if ((await page.locator('.pb-pop').count()) === 0) await page.locator('#propbar [data-pop="more"]').click();
   await page.locator(`.pb-pop select[data-path="${path}"]`).selectOption(value);
 }
 
@@ -113,16 +134,16 @@ test('the page opens on the five years a daily chart loads, with no range it had
 
 test('a range set from the properties bar shows and hides each drawing as the interval changes', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   const s = await place(page);
   const before = await painted(page);
   expect(before.magenta).toBeGreaterThan(40);
   expect(before.cyan).toBeGreaterThan(40);
 
   // Weekly bars and up for the line: off the daily chart at once, kept in the model.
-  await page.evaluate(id => (window as any).__oac.app.draw.select(id), s.line);
+  await page.evaluate((id) => (window as any).__oac.app.draw.select(id), s.line);
   await limit(page, 'intervals.from', '1wk');
-  expect(await page.evaluate(id => (window as any).__oac.app.draw.get(id).intervals, s.line)).toEqual({ from: '1wk' });
+  expect(await page.evaluate((id) => (window as any).__oac.app.draw.get(id).intervals, s.line)).toEqual({ from: '1wk' });
   await expect(page.locator('#propbar [data-note="interval"]')).toHaveText(/hidden on 1d/i);
   await page.screenshot({ path: info.outputPath('line-hidden-on-daily.png') });
   await page.keyboard.press('Escape');
@@ -133,11 +154,11 @@ test('a range set from the properties bar shows and hides each drawing as the in
 
   // On weekly bars the line is drawn; limit the level to daily bars and down.
   await switchTo(page, '1W', '1wk');
-  expect(await page.evaluate(id => (window as any).__oac.app.draw.shownOnInterval(id), s.line)).toBe(true);
+  expect(await page.evaluate((id) => (window as any).__oac.app.draw.shownOnInterval(id), s.line)).toBe(true);
   const weekly = await painted(page);
   expect(weekly.magenta).toBeGreaterThan(40);
   expect(weekly.cyan).toBeGreaterThan(40);
-  await page.evaluate(id => (window as any).__oac.app.draw.select(id), s.level);
+  await page.evaluate((id) => (window as any).__oac.app.draw.select(id), s.level);
   await limit(page, 'intervals.to', '1d');
   await page.keyboard.press('Escape');
   await page.evaluate(() => (window as any).__oac.app.draw.select(null));
@@ -154,7 +175,8 @@ test('a range set from the properties bar shows and hides each drawing as the in
   const saved = await page.evaluate(() => (window as any).__oac.app.draw.toJSON());
   expect(saved.version).toBe(3);
   expect(saved.drawings.map((d: { id: string; intervals?: unknown }) => [d.id, d.intervals])).toEqual([
-    [s.line, { from: '1wk' }], [s.level, { to: '1d' }],
+    [s.line, { from: '1wk' }],
+    [s.level, { to: '1d' }],
   ]);
   await page.screenshot({ path: info.outputPath('daily-level-shown-line-hidden.png') });
   expect(errors).toEqual([]);
@@ -162,12 +184,15 @@ test('a range set from the properties bar shows and hides each drawing as the in
 
 test('Select all leaves out what the interval hides, and the hidden note follows the interval', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   const s = await place(page);
-  await page.evaluate(id => (window as any).__oac.app.draw.update(id, { intervals: { from: '1wk' } }), s.line);
+  await page.evaluate((id) => (window as any).__oac.app.draw.update(id, { intervals: { from: '1wk' } }), s.line);
   const shown = await page.evaluate(() => {
     const { draw } = (window as any).__oac.app;
-    return draw.drawings().filter((d: { id: string }) => draw.shownOnInterval(d.id)).map((d: { id: string }) => d.id);
+    return draw
+      .drawings()
+      .filter((d: { id: string }) => draw.shownOnInterval(d.id))
+      .map((d: { id: string }) => d.id);
   });
   expect(shown).toContain(s.level);
   expect(shown).not.toContain(s.line);
@@ -186,13 +211,14 @@ test('Select all leaves out what the interval hides, and the hidden note follows
   // on screen. This page rebuilds its chart on a pill, which drops the
   // selection, so the context is changed on the chart in place, as a host
   // that keeps its chart across intervals does.
-  await page.evaluate(id => (window as any).__oac.app.draw.select(id), s.line);
+  await page.evaluate((id) => (window as any).__oac.app.draw.select(id), s.line);
   const note = page.locator('#propbar [data-note="interval"]');
   await expect(note).toHaveText(/hidden on 1d/i);
-  const context = (interval: string) => page.evaluate((iv) => {
-    const { chart } = (window as any).__oac.app;
-    chart.setDataContext({ ...chart.getDataContext(), interval: iv });
-  }, interval);
+  const context = (interval: string) =>
+    page.evaluate((iv) => {
+      const { chart } = (window as any).__oac.app;
+      chart.setDataContext({ ...chart.getDataContext(), interval: iv });
+    }, interval);
   await context('1h');
   expect(await page.evaluate(() => [...(window as any).__oac.app.draw.selection()])).toEqual([s.line]);
   await expect(note).toHaveText(/hidden on 1h/i);
@@ -211,14 +237,16 @@ test('a click where a hidden drawing lies selects nothing, and the same click se
   const at = await page.evaluate((id) => {
     const { chart, draw } = (window as any).__oac.app;
     const [p0, p1] = draw.get(id).points;
-    return { x: (chart.timeToCoordinate(p0.time) + chart.timeToCoordinate(p1.time)) / 2,
-      y: (chart.priceToCoordinate(p0.price, 0) + chart.priceToCoordinate(p1.price, 0)) / 2 };
+    return {
+      x: (chart.timeToCoordinate(p0.time) + chart.timeToCoordinate(p1.time)) / 2,
+      y: (chart.priceToCoordinate(p0.price, 0) + chart.priceToCoordinate(p1.price, 0)) / 2,
+    };
   }, s.line);
-  await page.evaluate(id => (window as any).__oac.app.draw.update(id, { intervals: { from: '1wk' } }), s.line);
+  await page.evaluate((id) => (window as any).__oac.app.draw.update(id, { intervals: { from: '1wk' } }), s.line);
   await frames(page);
   await page.mouse.click(box.x + at.x, box.y + at.y);
   expect(await page.evaluate(() => [...(window as any).__oac.app.draw.selection()])).toEqual([]);
-  await page.evaluate(id => (window as any).__oac.app.draw.update(id, { intervals: null }), s.line);
+  await page.evaluate((id) => (window as any).__oac.app.draw.update(id, { intervals: null }), s.line);
   await page.mouse.move(box.x + 5, box.y + 5);
   await frames(page);
   await page.mouse.click(box.x + at.x, box.y + at.y);

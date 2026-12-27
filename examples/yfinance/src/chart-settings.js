@@ -26,8 +26,8 @@ let app;
 // `applyChartSettings` takes a patch back, so a control the engine adds
 // appears here on its own.
 let chartSetTab = null;
-let chartSetBefore = null;          // values as they were when the dialog opened
-const chartSetDirty = new Set();    // keys this session touched, for Cancel
+let chartSetBefore = null; // values as they were when the dialog opened
+const chartSetDirty = new Set(); // keys this session touched, for Cancel
 let chartSetTarget = null;
 let disposeSettings = null;
 
@@ -45,7 +45,7 @@ export function chartDecorationsForRebuild(chart) {
   return options;
 }
 
-export const normalizeLegendIconSize = value => Number.isFinite(value) ? Math.max(12, Math.min(28, value)) : 16;
+export const normalizeLegendIconSize = (value) => (Number.isFinite(value) ? Math.max(12, Math.min(28, value)) : 16);
 
 /** Series are host-owned, so the engine's state restore only returns their styles. */
 export function restorePrimaryStyle(chart, state) {
@@ -69,11 +69,22 @@ const CSET_ICON = {
 };
 const cseticon = (id) => '<svg viewBox="0 0 20 20">' + (CSET_ICON[id] || '') + '</svg>';
 
-const settingsTabs = chart => [...chartSettingsSchema(chart).map(tab => tab.id === 'readout'
-  ? { ...tab, inputs: [...tab.inputs, { key: 'legend.iconSize', label: 'Legend button size', type: 'number',
-    default: 16, min: 12, max: 28, step: 1 }] } : tab), VOLUME_TAB];
-const settingsValues = target => ({ ...readChartSettings(target.chart), ...volumeSettings(target.pane),
-  'legend.iconSize': normalizeLegendIconSize(target.chart.legendIconSize?.()) });
+const settingsTabs = (chart) => [
+  ...chartSettingsSchema(chart).map((tab) =>
+    tab.id === 'readout'
+      ? {
+          ...tab,
+          inputs: [...tab.inputs, { key: 'legend.iconSize', label: 'Legend button size', type: 'number', default: 16, min: 12, max: 28, step: 1 }],
+        }
+      : tab,
+  ),
+  VOLUME_TAB,
+];
+const settingsValues = (target) => ({
+  ...readChartSettings(target.chart),
+  ...volumeSettings(target.pane),
+  'legend.iconSize': normalizeLegendIconSize(target.chart.legendIconSize?.()),
+});
 function writeSettings(target, patch) {
   if (patch['time.timezone'] !== undefined && patch['time.timezone'] !== target.chart.timezone()) exitReplay(target.pane);
   const chartPatch = Object.fromEntries(Object.entries(patch).filter(([key]) => !key.startsWith('volume.') && key !== 'legend.iconSize'));
@@ -94,7 +105,10 @@ export function openChartSettings(tabId, target = capturePaneTarget(app)) {
     el('status').textContent = 'load chart history before changing its settings';
     return;
   }
-  if (!chartSettingsSchema) { el('status').textContent = 'chart settings are not in this build of dist/'; return; }
+  if (!chartSettingsSchema) {
+    el('status').textContent = 'chart settings are not in this build of dist/';
+    return;
+  }
   if (chartSetTarget) closeChartSettings(true);
   chartSetTarget = target;
   const tabs = settingsTabs(target.chart);
@@ -122,18 +136,27 @@ export function renderChartSettings() {
     const b = document.createElement('button');
     b.className = 'cset-tab' + (t.id === chartSetTab ? ' is-on' : '');
     b.innerHTML = cseticon(t.id === 'volume' ? 'price' : t.id) + '<span>' + esc(t.label) + '</span>';
-    b.addEventListener('click', () => { chartSetTab = t.id; renderChartSettings(); });
+    b.addEventListener('click', () => {
+      chartSetTab = t.id;
+      renderChartSettings();
+    });
     nav.appendChild(b);
   }
   // On a phone the tabs are one scrolling row, and its faded edge says there are more.
   markOverflow(nav);
   const tab = tabs.find((t) => t.id === chartSetTab) || tabs[0];
   if (!tab) return;
-  renderInputRows(el('cset-body'), tab.inputs, values, (key, value) => {
-    if (!settingsOwner()) return;
-    chartSetDirty.add(key);
-    writeSettings(target, { [key]: value });
-  }, (key, option) => chartSettingUnavailable(key, option, target));
+  renderInputRows(
+    el('cset-body'),
+    tab.inputs,
+    values,
+    (key, value) => {
+      if (!settingsOwner()) return;
+      chartSetDirty.add(key);
+      writeSettings(target, { [key]: value });
+    },
+    (key, option) => chartSettingUnavailable(key, option, target),
+  );
 }
 
 /**
@@ -154,8 +177,7 @@ export function chartSettingUnavailable(key, option, target = chartSetTarget || 
     return 'Open interest is unavailable for this instrument';
   }
   if (key === 'statusLine.titleMode' && option === 'description') {
-    return descriptionOf(symbol) ? null
-      : 'No long name for ' + (symbol || 'this symbol').toUpperCase() + ' in this demo';
+    return descriptionOf(symbol) ? null : 'No long name for ' + (symbol || 'this symbol').toUpperCase() + ' in this demo';
   }
   if (key === 'statusLine.marketStatus' && marketStatusReading(symbol) === undefined) {
     return 'No session hours for ' + exchangeOf(symbol);
@@ -167,17 +189,21 @@ export function chartSettingUnavailable(key, option, target = chartSetTarget || 
   const longPos = app.position && app.position.netQty > 0;
   const shortPos = app.position && app.position.netQty < 0;
   switch (key) {
-    case 'trading.longColor': return longPos ? null : 'No long position on the chart';
-    case 'trading.shortColor': return shortPos ? null : 'No short position on the chart';
+    case 'trading.longColor':
+      return longPos ? null : 'No long position on the chart';
+    case 'trading.shortColor':
+      return shortPos ? null : 'No short position on the chart';
     case 'trading.orderColor':
       return app.orders.length || app.bracket ? null : 'No resting order or bracket on the chart';
-    case 'trading.tpColor': case 'trading.slColor':
+    case 'trading.tpColor':
+    case 'trading.slColor':
       return app.bracket ? null : 'No bracket on the chart';
     case 'trading.buyColor':
       return app.fills.some((f) => f.shape === 'arrowUp') ? null : 'No buy execution on the chart';
     case 'trading.sellColor':
       return app.fills.some((f) => f.shape === 'arrowDown') ? null : 'No sell execution on the chart';
-    default: return null;
+    default:
+      return null;
   }
 }
 
@@ -293,5 +319,7 @@ export function initChartSettings(a) {
   el('cset-ok').addEventListener('click', () => closeChartSettings(false));
   el('cset-cancel').addEventListener('click', () => closeChartSettings(true));
   el('cset-x').addEventListener('click', () => closeChartSettings(true));
-  el('chartset').addEventListener('click', (e) => { if (e.target.id === 'chartset') closeChartSettings(true); });
+  el('chartset').addEventListener('click', (e) => {
+    if (e.target.id === 'chartset') closeChartSettings(true);
+  });
 }

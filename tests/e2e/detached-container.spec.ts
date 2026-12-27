@@ -15,31 +15,39 @@ import type * as Charts from '../../src/index';
  */
 
 declare global {
-  interface Window { __park: { chart: Chart; range: () => string; swaps: number } }
+  interface Window {
+    __park: { chart: Chart; range: () => string; swaps: number };
+  }
 }
 
 async function mount(page: Page): Promise<void> {
   await page.setViewportSize({ width: 900, height: 560 });
-  await page.route('**/detached-container.html', route => route.fulfill({
-    contentType: 'text/html',
-    body: `<!doctype html><html><head><style>
+  await page.route('**/detached-container.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><head><style>
       html,body{margin:0;background:#101010;color:#c8ccd8;font:13px system-ui,sans-serif}
       #slot{position:absolute;left:20px;top:20px;width:820px;height:480px}
       #slot > div{width:100%;height:100%}
       #other{display:flex;align-items:center;justify-content:center;background:#16181f;border:1px solid #2a3046}
     </style></head><body><div id="slot"><div id="chart"></div></div></body></html>`,
-  }));
+    }),
+  );
   await page.goto('/detached-container.html');
   await page.evaluate(async () => {
-    const { createChart, darkTheme } = await import('/dist/openalgo-charts.mjs') as typeof Charts;
+    const { createChart, darkTheme } = (await import('/dist/openalgo-charts.mjs')) as typeof Charts;
     const host = document.getElementById('chart')!;
     const chart = createChart(host, { theme: darkTheme, branding: false, timeNavigator: false, animZoom: false, animAutoscale: false });
     // A seeded walk whose volatility clusters, with an overnight gap each session.
-    let seed = 20260927, price = 2412, vol = 1.4, time = 1_758_000_000;
+    let seed = 20260927,
+      price = 2412,
+      vol = 1.4,
+      time = 1_758_000_000;
     const rnd = (): number => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0), seed / 4294967296);
     const bars = Array.from({ length: 300 }, (_, i) => {
       vol = Math.max(0.4, Math.min(7, vol * (0.88 + rnd() * 0.26)));
-      const open = price, close = open + (rnd() - 0.5) * 2 * vol;
+      const open = price,
+        close = open + (rnd() - 0.5) * 2 * vol;
       price = close;
       time += (i + 1) % 75 === 0 ? 17 * 3600 : 300;
       return { time, open, high: Math.max(open, close) + rnd() * vol, low: Math.min(open, close) - rnd() * vol, close };
@@ -53,22 +61,27 @@ async function mount(page: Page): Promise<void> {
     // The view by what a key moves: a parked container is measured at no size,
     // so its visible range collapses whatever the keys do.
     const state = { chart, range: () => JSON.stringify([chart.timeScale.rightOffset, chart.timeScale.barSpacing]), swaps: 0 };
-    document.addEventListener('keydown', e => {
-      if (e.code !== 'KeyS') return;
-      state.swaps++;
-      if (host.isConnected) slot.replaceChild(other, host); else slot.replaceChild(host, other);
-    }, true);
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.code !== 'KeyS') return;
+        state.swaps++;
+        if (host.isConnected) slot.replaceChild(other, host);
+        else slot.replaceChild(host, other);
+      },
+      true,
+    );
     window.__park = state;
   });
   await frames(page);
 }
 
 const frames = (page: Page): Promise<void> =>
-  page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 
 test('a parked chart does not answer hover-scoped keys, and waits for the pointer once it is back', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await mount(page);
   const range = (): Promise<string> => page.evaluate(() => window.__park.range());
 

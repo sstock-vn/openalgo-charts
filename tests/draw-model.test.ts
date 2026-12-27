@@ -22,10 +22,13 @@ beforeAll(() => {
   // A tool with default text, so the merge is testable without depending on
   // which built-in happens to declare one.
   registerDrawingTool({
-    id: 'test-note', name: 'Test note', points: 1,
+    id: 'test-note',
+    name: 'Test note',
+    points: 1,
     defaultStyle: { color: '#123456' },
     defaultText: { value: 'Note', fontSize: 14 },
-    draw: () => {}, distance: () => 0,
+    draw: () => {},
+    distance: () => 0,
   });
 });
 
@@ -39,8 +42,14 @@ const bars = (n: number): Bar[] =>
 function makeChart(): Chart {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
     document: fakeDocument(),
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
-    pixelRatio: () => 1, shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(W, H);
   chart.addSeries('candlestick').setData(bars(120));
@@ -63,8 +72,13 @@ function stubHost(): DrawingChartHost {
 
 const line = (draw: DrawingController, extra: Partial<Drawing> = {}): Drawing =>
   draw.add({
-    tool: 'trend-line', paneIndex: 0, style: {},
-    points: [{ time: 1700001000, price: 100 }, { time: 1700002000, price: 104 }],
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: 1700001000, price: 100 },
+      { time: 1700002000, price: 104 },
+    ],
     ...extra,
   });
 
@@ -93,7 +107,10 @@ describe('add', () => {
     expect(plain.text).toEqual({ value: 'Note', fontSize: 14 });
     expect(plain.style.color).toBe('#123456');
     const own = draw.add({
-      tool: 'test-note', paneIndex: 0, style: {}, points: [{ time: 1, price: 1 }],
+      tool: 'test-note',
+      paneIndex: 0,
+      style: {},
+      points: [{ time: 1, price: 1 }],
       text: { value: 'Mine', bold: true },
     });
     expect(own.text).toEqual({ value: 'Mine', fontSize: 14, bold: true });
@@ -162,7 +179,7 @@ describe('updateMany and removeMany', () => {
   it('records nothing when no patch names a live drawing', () => {
     const draw = new DrawingController(makeChart());
     line(draw);
-    draw.fromJSON(draw.toJSON());        // keeps the drawing, clears the history
+    draw.fromJSON(draw.toJSON()); // keeps the drawing, clears the history
     draw.updateMany([{ id: 'nope', patch: { locked: true } }]);
     expect(draw.canUndo()).toBe(false);
   });
@@ -211,9 +228,15 @@ describe('toJSON and fromJSON', () => {
   it('serialises to a versioned document of deep copies', () => {
     const draw = new DrawingController(makeChart());
     const d = draw.add({
-      tool: 'fib-retracement', paneIndex: 0, style: { levels: [{ ratio: 0.5 }] },
-      text: { value: 'x' }, props: { rows: [1] },
-      points: [{ time: 1, price: 1 }, { time: 2, price: 2 }],
+      tool: 'fib-retracement',
+      paneIndex: 0,
+      style: { levels: [{ ratio: 0.5 }] },
+      text: { value: 'x' },
+      props: { rows: [1] },
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
     });
     const doc = draw.toJSON();
     // Version 3 only for an interval range; this drawing has none.
@@ -249,23 +272,45 @@ describe('toJSON and fromJSON', () => {
     const draw = new DrawingController(makeChart());
     draw.fromJSON([
       {
-        id: 'old-1', tool: 'text', paneIndex: 0, points: [{ time: 1, price: 2 }],
+        id: 'old-1',
+        tool: 'text',
+        paneIndex: 0,
+        points: [{ time: 1, price: 2 }],
         style: {
-          color: '#abc', text: 'Hello', fontColor: '#fff', fontWeight: 'bold', fontStyle: 'italic',
-          textAlign: 'center', textVAlign: 'bottom', textPosition: 'outside', fontSize: 16,
+          color: '#abc',
+          text: 'Hello',
+          fontColor: '#fff',
+          fontWeight: 'bold',
+          fontStyle: 'italic',
+          textAlign: 'center',
+          textVAlign: 'bottom',
+          textPosition: 'outside',
+          fontSize: 16,
         },
       },
       {
-        id: 'old-2', tool: 'fib-retracement', paneIndex: 0, locked: true,
-        points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
+        id: 'old-2',
+        tool: 'fib-retracement',
+        paneIndex: 0,
+        locked: true,
+        points: [
+          { time: 1, price: 2 },
+          { time: 3, price: 4 },
+        ],
         style: { levels: [0, 0.5, 1] },
       },
     ]);
     const [t, f] = draw.drawings();
     expect(t.id).toBe('old-1');
     expect(t.text).toEqual({
-      value: 'Hello', color: '#fff', bold: true, italic: true,
-      align: 'center', valign: 'bottom', position: 'outside', fontSize: 16,
+      value: 'Hello',
+      color: '#fff',
+      bold: true,
+      italic: true,
+      align: 'center',
+      valign: 'bottom',
+      position: 'outside',
+      fontSize: 16,
     });
     expect(t.style).toEqual({ color: '#abc' });
     expect(t.zIndex).toBe(0);
@@ -279,11 +324,18 @@ describe('toJSON and fromJSON', () => {
 
   it('restores a 1.9.x array left in the chart state, and writes a document back', () => {
     const chart = makeChart();
-    chart.setDrawingState([{
-      id: 'legacy', tool: 'rectangle', paneIndex: 0,
-      points: [{ time: 1, price: 2 }, { time: 3, price: 4 }],
-      style: { color: '#abc', text: 'zone' },
-    }]);
+    chart.setDrawingState([
+      {
+        id: 'legacy',
+        tool: 'rectangle',
+        paneIndex: 0,
+        points: [
+          { time: 1, price: 2 },
+          { time: 3, price: 4 },
+        ],
+        style: { color: '#abc', text: 'zone' },
+      },
+    ]);
     const draw = new DrawingController(chart);
     expect(draw.drawings()).toHaveLength(1);
     expect(draw.drawings()[0].text).toEqual({ value: 'zone' });
@@ -318,7 +370,16 @@ describe('toJSON and fromJSON', () => {
 
   it('gives two drawings sharing an id their own ids', () => {
     const draw = new DrawingController(makeChart());
-    const entry = { id: 'dup', tool: 'trend-line', paneIndex: 0, points: [{ time: 1, price: 2 }, { time: 3, price: 4 }], style: {} };
+    const entry = {
+      id: 'dup',
+      tool: 'trend-line',
+      paneIndex: 0,
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
+      style: {},
+    };
     draw.fromJSON([entry, entry]);
     const ids = draw.drawings().map((d) => d.id);
     expect(ids).toHaveLength(2);
@@ -331,7 +392,10 @@ describe('duplicate', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
     const a = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: { color: '#f00' }, text: { value: 'a' },
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#f00' },
+      text: { value: 'a' },
       points: [
         { time: chart.coordinateToTime(200), price: chart.coordinateToPrice(300, 0) as number },
         { time: chart.coordinateToTime(400), price: chart.coordinateToPrice(200, 0) as number },
@@ -358,7 +422,7 @@ describe('duplicate', () => {
   it('returns nothing and records nothing for unknown ids', () => {
     const draw = new DrawingController(makeChart());
     line(draw);
-    draw.fromJSON(draw.toJSON());        // keeps the drawing, clears the history
+    draw.fromJSON(draw.toJSON()); // keeps the drawing, clears the history
     expect(draw.duplicate(['nope'])).toEqual([]);
     expect(draw.drawings()).toHaveLength(1);
     expect(draw.canUndo()).toBe(false);
@@ -370,7 +434,9 @@ describe('nudge', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
     const d = draw.add({
-      tool: 'trend-line', paneIndex: 0, style: {},
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
       points: [
         { time: chart.coordinateToTime(200), price: chart.coordinateToPrice(300, 0) as number },
         { time: chart.coordinateToTime(400), price: chart.coordinateToPrice(200, 0) as number },
@@ -381,8 +447,7 @@ describe('nudge', () => {
     draw.nudge([d.id], 5, 0);
     for (let i = 0; i < 2; i++) {
       const dx = chart.timeToCoordinate(d.points[i].time) - chart.timeToCoordinate(before[i].time);
-      const dy = (chart.priceToCoordinate(d.points[i].price, 0) as number)
-        - (chart.priceToCoordinate(before[i].price, 0) as number);
+      const dy = (chart.priceToCoordinate(d.points[i].price, 0) as number) - (chart.priceToCoordinate(before[i].price, 0) as number);
       expect(dx).toBeCloseTo(15, 6);
       expect(dy).toBeCloseTo(-7, 6);
     }
@@ -419,6 +484,6 @@ describe('nudge', () => {
     const p0 = d.points[0].price;
     draw.nudge([d.id], 16, 10);
     expect(d.points[0].time).toBe(t0 + 600);
-    expect(d.points[0].price).toBe(p0);   // no price mapping: time only
+    expect(d.points[0].price).toBe(p0); // no price mapping: time only
   });
 });

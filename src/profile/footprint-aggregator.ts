@@ -9,8 +9,14 @@
  */
 import type { FootprintBar, FootprintCell } from './profile-model';
 import {
-  addTickVolume, auctionAt, footprintRowPrice, footprintRowSize, minTradeSizeOf, validateClassifiedTrade,
-  type ClassifiedTrade, type FootprintBuildOptions,
+  addTickVolume,
+  auctionAt,
+  footprintRowPrice,
+  footprintRowSize,
+  minTradeSizeOf,
+  validateClassifiedTrade,
+  type ClassifiedTrade,
+  type FootprintBuildOptions,
 } from './footprint';
 import type { TickTimeframe } from '../feed/tick-aggregator';
 
@@ -69,8 +75,17 @@ export class FootprintAggregator {
   private _snapshot(): FootprintBar {
     const cells = Array.from(this._cells.values(), (cell) => ({ ...cell })).sort((a, b) => b.price - a.price);
     return {
-      time: this._time, cells, delta: this._delta, minDelta: this._minDelta, maxDelta: this._maxDelta, rowSize: this._rowSize,
-      open: this._openPrice, high: this._high, low: this._low, close: this._close, tradeCount: this._count,
+      time: this._time,
+      cells,
+      delta: this._delta,
+      minDelta: this._minDelta,
+      maxDelta: this._maxDelta,
+      rowSize: this._rowSize,
+      open: this._openPrice,
+      high: this._high,
+      low: this._low,
+      close: this._close,
+      tradeCount: this._count,
       auction: auctionAt(this._ticks, this._high, this._low, this._tickSize),
     };
   }
@@ -123,11 +138,19 @@ export class FootprintAggregator {
 
     const price = footprintRowPrice(tick.price, this._tickSize, this._rowTicks);
     let cell = this._cells.get(price);
-    if (cell === undefined) { cell = { price, bidVol: 0, askVol: 0 }; this._cells.set(price, cell); }
+    if (cell === undefined) {
+      cell = { price, bidVol: 0, askVol: 0 };
+      this._cells.set(price, cell);
+    }
     addTickVolume(this._ticks, tick, this._tickSize);
     if (tick.qty >= this._minSize) {
-      if (tick.side === 'bid') { cell.bidVol += tick.qty; this._delta -= tick.qty; }
-      else { cell.askVol += tick.qty; this._delta += tick.qty; }
+      if (tick.side === 'bid') {
+        cell.bidVol += tick.qty;
+        this._delta -= tick.qty;
+      } else {
+        cell.askVol += tick.qty;
+        this._delta += tick.qty;
+      }
       this._minDelta = Math.min(this._minDelta, this._delta);
       this._maxDelta = Math.max(this._maxDelta, this._delta);
       this._count += 1;

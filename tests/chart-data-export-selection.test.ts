@@ -24,8 +24,12 @@ function setup(data: Bar[] = [bar(-0.25, 1), bar(0.125, 3), bar(0.25, 5), bar(0.
   return { chart, series, data };
 }
 function unreadChart() {
-  const primaryBars = vi.fn(() => { throw new Error('unexpected primary read'); });
-  const indicators = vi.fn(() => { throw new Error('unexpected indicator read'); });
+  const primaryBars = vi.fn(() => {
+    throw new Error('unexpected primary read');
+  });
+  const indicators = vi.fn(() => {
+    throw new Error('unexpected indicator read');
+  });
   return { chart: { primaryBars, indicators } as unknown as Chart, primaryBars, indicators };
 }
 const unsafe = (value: unknown): ChartDataCsvOptions => value as ChartDataCsvOptions;
@@ -37,22 +41,19 @@ describe('selected chart data CSV', () => {
     const slow = chart.addIndicator('sma', { length: 2 });
     slow.setVisible(false);
     const csv = exportChartDataCsv(chart, { indicators: [slow.id, fast.id], range: { from: 0.125, to: 0.25 } });
-    expect(csv).toBe(`${header},indicator:${slow.id}:ma,indicator:${fast.id}:ma\r\n`
-      + '0.125,3,4,2,3,,,2,3\r\n0.25,5,6,4,5,,,4,5\r\n');
+    expect(csv).toBe(`${header},indicator:${slow.id}:ma,indicator:${fast.id}:ma\r\n` + '0.125,3,4,2,3,,,2,3\r\n0.25,5,6,4,5,,,4,5\r\n');
   });
 
   it('filters inclusive fractional and negative UTC times after full-history warmup', () => {
     const { chart } = setup();
     const study = chart.addIndicator('sma', { length: 3 });
     const prefix = `${header},indicator:${study.id}:ma\r\n`;
-    expect(exportChartDataCsv(chart, { indicators: [study.id], range: { from: 0.25, to: 0.375 } }))
-      .toBe(prefix + '0.25,5,6,4,5,,,3\r\n0.375,7,8,6,7,,,5\r\n');
-    expect(exportChartDataCsv(chart, { range: { from: -0.25, to: -0.25 } }))
-      .toBe(prefix + '-0.25,1,2,0,1,,,\r\n');
-    expect(exportChartDataCsv(chart, { range: { to: -0.125 } }))
-      .toBe(prefix + '-0.25,1,2,0,1,,,\r\n');
-    expect(exportChartDataCsv(chart, { range: { from: 0.375 } }))
-      .toBe(prefix + '0.375,7,8,6,7,,,5\r\n');
+    expect(exportChartDataCsv(chart, { indicators: [study.id], range: { from: 0.25, to: 0.375 } })).toBe(
+      prefix + '0.25,5,6,4,5,,,3\r\n0.375,7,8,6,7,,,5\r\n',
+    );
+    expect(exportChartDataCsv(chart, { range: { from: -0.25, to: -0.25 } })).toBe(prefix + '-0.25,1,2,0,1,,,\r\n');
+    expect(exportChartDataCsv(chart, { range: { to: -0.125 } })).toBe(prefix + '-0.25,1,2,0,1,,,\r\n');
+    expect(exportChartDataCsv(chart, { range: { from: 0.375 } })).toBe(prefix + '0.375,7,8,6,7,,,5\r\n');
   });
 
   it('retains default bytes with true, undefined and empty unrestricted ranges', () => {
@@ -95,8 +96,9 @@ describe('selected chart data CSV', () => {
     const producer = chart.addIndicator('sma', { length: 2 });
     const consumer = chart.addIndicator('sma', { length: 2, source: { kind: 'indicator', instanceId: producer.id, plotKey: 'ma' } });
     series.update(bar(0.375, 11));
-    expect(exportChartDataCsv(chart, { indicators: [consumer.id], range: { from: 0.375 } }))
-      .toBe(`${header},indicator:${consumer.id}:ma\r\n0.375,11,12,10,11,,,6\r\n`);
+    expect(exportChartDataCsv(chart, { indicators: [consumer.id], range: { from: 0.375 } })).toBe(
+      `${header},indicator:${consumer.id}:ma\r\n0.375,11,12,10,11,,,6\r\n`,
+    );
   });
 
   it('exports only the installed replay prefix despite a range beyond its boundary', () => {
@@ -104,8 +106,9 @@ describe('selected chart data CSV', () => {
     const study = chart.addIndicator('sma', { length: 2 });
     const replay = new ReplayController(chart, { series, bars: data, startIndex: 1 });
     cleanup.push(() => replay.stop());
-    expect(exportChartDataCsv(chart, { indicators: [study.id], range: { from: 0.125, to: 10 } }))
-      .toBe(`${header},indicator:${study.id}:ma\r\n0.125,3,4,2,3,,,2\r\n`);
+    expect(exportChartDataCsv(chart, { indicators: [study.id], range: { from: 0.125, to: 10 } })).toBe(
+      `${header},indicator:${study.id}:ma\r\n0.125,3,4,2,3,,,2\r\n`,
+    );
     expect(chart.primaryBars()).toHaveLength(2);
   });
 
@@ -113,11 +116,19 @@ describe('selected chart data CSV', () => {
     const { chart, series } = setup([bar(1, 2), bar(2, 4)]);
     const study = chart.addIndicator('sma', { length: 1 });
     const accepted = study.values().ma;
-    const csv = exportChartDataCsv(chart, { indicators: [study.id], comparisons: [{ symbol: 'OTHER', barAt: time => {
-      (accepted as (number | null)[])[1] = 999;
-      series.update(bar(2, 90));
-      return bar(time, 7);
-    } }] });
+    const csv = exportChartDataCsv(chart, {
+      indicators: [study.id],
+      comparisons: [
+        {
+          symbol: 'OTHER',
+          barAt: (time) => {
+            (accepted as (number | null)[])[1] = 999;
+            series.update(bar(2, 90));
+            return bar(time, 7);
+          },
+        },
+      ],
+    });
     expect(csv).toBe(`${header},indicator:${study.id}:ma,comparison:1:OTHER:close\r\n1,2,3,1,2,,,2,7\r\n2,4,5,3,4,,,4,7\r\n`);
   });
 
@@ -125,18 +136,30 @@ describe('selected chart data CSV', () => {
     const { chart, series } = setup();
     const study = chart.addIndicator('sma', { length: 1 });
     const accepted = study.values();
-    vi.spyOn(study, 'values').mockImplementation(() => { series.setData([bar(9, 99)]); return accepted; });
+    vi.spyOn(study, 'values').mockImplementation(() => {
+      series.setData([bar(9, 99)]);
+      return accepted;
+    });
     expect(() => exportChartDataCsv(chart, { indicators: [study.id] })).toThrow(/changed|stable|snapshot/i);
   });
 
   it('rejects primary mutation inside the initial native calculation flush', () => {
     const { chart, series } = setup();
     let mutate = false;
-    registerIndicator({ id: 'csv-selection-mutating', name: 'Selection mutation', placement: 'onchart', inputs: [],
-      plots: [{ key: 'value', type: 'line', title: 'Value' }], calc: data => {
-        if (mutate) { mutate = false; series.setData([bar(9, 99)]); }
-        return { value: data.map(item => item.close) };
-      } });
+    registerIndicator({
+      id: 'csv-selection-mutating',
+      name: 'Selection mutation',
+      placement: 'onchart',
+      inputs: [],
+      plots: [{ key: 'value', type: 'line', title: 'Value' }],
+      calc: (data) => {
+        if (mutate) {
+          mutate = false;
+          series.setData([bar(9, 99)]);
+        }
+        return { value: data.map((item) => item.close) };
+      },
+    });
     const study = chart.addIndicator('csv-selection-mutating');
     series.update(bar(0.375, 8));
     mutate = true;
@@ -144,14 +167,22 @@ describe('selected chart data CSV', () => {
   });
 
   it('retains raw declared plot keys and order without expanding a candle calculation', () => {
-    registerIndicator({ id: 'csv-selection-candle', name: 'Selected candle', placement: 'onchart', inputs: [],
-      plots: [{ key: 'constructor', type: 'candlestick', title: 'Candle', ohlc: { open: 'o', high: 'h', low: 'l', close: 'c' } },
-        { key: 'scalar', type: 'line', title: 'Scalar' }],
-      calc: () => ({ o: [1], h: [3], l: [0], c: [2], scalar: [7] }) });
+    registerIndicator({
+      id: 'csv-selection-candle',
+      name: 'Selected candle',
+      placement: 'onchart',
+      inputs: [],
+      plots: [
+        { key: 'constructor', type: 'candlestick', title: 'Candle', ohlc: { open: 'o', high: 'h', low: 'l', close: 'c' } },
+        { key: 'scalar', type: 'line', title: 'Scalar' },
+      ],
+      calc: () => ({ o: [1], h: [3], l: [0], c: [2], scalar: [7] }),
+    });
     const { chart } = setup([bar(1, 2)]);
     const study = chart.addIndicator('csv-selection-candle');
-    expect(exportChartDataCsv(chart, { indicators: Object.freeze([study.id]) }))
-      .toBe(`${header},indicator:${study.id}:constructor,indicator:${study.id}:scalar\r\n1,2,3,1,2,,,,7\r\n`);
+    expect(exportChartDataCsv(chart, { indicators: Object.freeze([study.id]) })).toBe(
+      `${header},indicator:${study.id}:constructor,indicator:${study.id}:scalar\r\n1,2,3,1,2,,,,7\r\n`,
+    );
   });
 
   it('detaches validated IDs and bounds before invoking native calculations', () => {
@@ -162,22 +193,26 @@ describe('selected chart data CSV', () => {
     const range = { from: 0.25, to: 0.25 };
     const list = chart.indicators.bind(chart);
     vi.spyOn(chart, 'indicators').mockImplementation(() => {
-      ids[0] = first.id; range.from = -2; range.to = 9;
+      ids[0] = first.id;
+      range.from = -2;
+      range.to = 9;
       return list();
     });
     series.update(bar(0.375, 11));
-    expect(exportChartDataCsv(chart, { indicators: ids, range }))
-      .toBe(`${header},indicator:${second.id}:ma\r\n0.25,5,6,4,5,,,4\r\n`);
+    expect(exportChartDataCsv(chart, { indicators: ids, range })).toBe(`${header},indicator:${second.id}:ma\r\n0.25,5,6,4,5,,,4\r\n`);
   });
 });
 
 describe('CSV selection and range validation', () => {
-  it.each([null, 0, 'sma', {}, [1], [''], [' '], new Array(1)].map(indicators => ({ indicators })))('rejects malformed selectors before any chart read (%#)', ({ indicators }) => {
-    const fixture = unreadChart();
-    expect(() => exportChartDataCsv(fixture.chart, unsafe({ indicators }))).toThrow(TypeError);
-    expect(fixture.primaryBars).not.toHaveBeenCalled();
-    expect(fixture.indicators).not.toHaveBeenCalled();
-  });
+  it.each([null, 0, 'sma', {}, [1], [''], [' '], new Array(1)].map((indicators) => ({ indicators })))(
+    'rejects malformed selectors before any chart read (%#)',
+    ({ indicators }) => {
+      const fixture = unreadChart();
+      expect(() => exportChartDataCsv(fixture.chart, unsafe({ indicators }))).toThrow(TypeError);
+      expect(fixture.primaryBars).not.toHaveBeenCalled();
+      expect(fixture.indicators).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects duplicate instance IDs before any chart read', () => {
     const fixture = unreadChart();
@@ -198,15 +233,26 @@ describe('CSV selection and range validation', () => {
     expect(values).not.toHaveBeenCalled();
   });
 
-  it.each([null, [], 2, new Date(), { from: NaN }, { to: Infinity }, { from: -Infinity },
-    { from: '1' }, { until: 1 }, { [Symbol('hidden')]: 1 }, Object.create({ from: 1 })].map(range => ({ range })))(
-    'rejects malformed ranges before any chart read (%#)', ({ range }) => {
-      const fixture = unreadChart();
-      expect(() => exportChartDataCsv(fixture.chart, unsafe({ range }))).toThrow(TypeError);
-      expect(fixture.primaryBars).not.toHaveBeenCalled();
-      expect(fixture.indicators).not.toHaveBeenCalled();
-    },
-  );
+  it.each(
+    [
+      null,
+      [],
+      2,
+      new Date(),
+      { from: NaN },
+      { to: Infinity },
+      { from: -Infinity },
+      { from: '1' },
+      { until: 1 },
+      { [Symbol('hidden')]: 1 },
+      Object.create({ from: 1 }),
+    ].map((range) => ({ range })),
+  )('rejects malformed ranges before any chart read (%#)', ({ range }) => {
+    const fixture = unreadChart();
+    expect(() => exportChartDataCsv(fixture.chart, unsafe({ range }))).toThrow(TypeError);
+    expect(fixture.primaryBars).not.toHaveBeenCalled();
+    expect(fixture.indicators).not.toHaveBeenCalled();
+  });
 
   it('rejects reversed bounds before any chart read', () => {
     const fixture = unreadChart();
@@ -215,8 +261,10 @@ describe('CSV selection and range validation', () => {
     expect(fixture.indicators).not.toHaveBeenCalled();
   });
 
-  it.each(['range', 'indicators'] as const)('rejects inherited %s accessors without invoking them', key => {
-    const get = vi.fn(() => { throw new Error('getter invoked'); });
+  it.each(['range', 'indicators'] as const)('rejects inherited %s accessors without invoking them', (key) => {
+    const get = vi.fn(() => {
+      throw new Error('getter invoked');
+    });
     const prototype = Object.defineProperty({}, key, { get });
     const fixture = unreadChart();
     expect(() => exportChartDataCsv(fixture.chart, Object.create(prototype))).toThrow(TypeError);
@@ -226,8 +274,11 @@ describe('CSV selection and range validation', () => {
   });
 
   it.each(['range', 'indicators', 'from', 'to', 'array-index', 'array-extra', 'range-extra'])(
-    'rejects own %s accessors without invoking them', target => {
-      const get = vi.fn(() => { throw new Error('getter invoked'); });
+    'rejects own %s accessors without invoking them',
+    (target) => {
+      const get = vi.fn(() => {
+        throw new Error('getter invoked');
+      });
       const options: Record<string, unknown> = {};
       if (target === 'range' || target === 'indicators') Object.defineProperty(options, target, { get });
       else if (target.startsWith('array')) {

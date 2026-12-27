@@ -12,29 +12,32 @@
  * the style's.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import {
-  NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE, TABLE,
-  ARROW_LEFT, ARROW_RIGHT, ARROW_UP,
-} from '../src/draw/annotation-tools';
+import { NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE, TABLE, ARROW_LEFT, ARROW_RIGHT, ARROW_UP } from '../src/draw/annotation-tools';
 import { registerBuiltinDrawingTools } from '../src/draw/tools';
 import { registeredDrawingTools } from '../src/draw/registry';
 import { RecordingContext } from './helpers/fake-ctx';
 import type { DrawingTool, DrawContext, Drawing, DrawingText } from '../src/draw/types';
 
-beforeAll(() => { registerBuiltinDrawingTools(); });
+beforeAll(() => {
+  registerBuiltinDrawingTools();
+});
 
 // The price scale formats the price a price note shows, for its hit test as for its paint.
 const PANE = { plotWidth: 800, plotHeight: 400, dpr: 1, priceScale: { format: (p: number) => p.toFixed(2) } };
 
 function drawingOf(tool: DrawingTool, text?: Partial<DrawingText> | null): Drawing {
   const d: Drawing = {
-    id: 'd1', tool: tool.id, paneIndex: 0, zIndex: 0,
+    id: 'd1',
+    tool: tool.id,
+    paneIndex: 0,
+    zIndex: 0,
     points: [{ time: 1735689600, price: 1339.7 }],
     style: { ...tool.defaultStyle },
   };
   // `null` means no text block at all; undefined means the tool's default.
-  if (text === undefined) { if (tool.defaultText !== undefined) d.text = { ...tool.defaultText }; }
-  else if (text !== null) d.text = { ...tool.defaultText, value: '', ...text } as DrawingText;
+  if (text === undefined) {
+    if (tool.defaultText !== undefined) d.text = { ...tool.defaultText };
+  } else if (text !== null) d.text = { ...tool.defaultText, value: '', ...text } as DrawingText;
   return d;
 }
 
@@ -55,10 +58,8 @@ function paint(tool: DrawingTool, text?: Partial<DrawingText> | null, x = 300, y
   return rec;
 }
 
-const texts = (rec: RecordingContext): string[] =>
-  rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
-const boxes = (rec: RecordingContext) =>
-  rec.ops.filter((o) => o.type === 'roundRect' || o.type === 'rect');
+const texts = (rec: RecordingContext): string[] => rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
+const boxes = (rec: RecordingContext) => rec.ops.filter((o) => o.type === 'roundRect' || o.type === 'rect');
 
 const ALL = [NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE, TABLE];
 
@@ -120,8 +121,7 @@ describe('the text block, not the style bag, dresses the plate', () => {
 
   it('sets the face from the block', () => {
     const font = (rec: RecordingContext) => rec.ops.find((o) => o.type === 'fillText')?.font ?? '';
-    expect(font(paint(NOTE, { value: 'x', fontSize: 20, bold: true, italic: true, fontFamily: 'Georgia' })))
-      .toBe('italic 700 20px Georgia');
+    expect(font(paint(NOTE, { value: 'x', fontSize: 20, bold: true, italic: true, fontFamily: 'Georgia' }))).toBe('italic 700 20px Georgia');
     expect(font(paint(NOTE, { value: 'x' }))).toContain('12px');
   });
 });
@@ -192,9 +192,7 @@ describe('the sideways arrows are the vertical one turned', () => {
       const rec = paint(tool, null);
       // moveTo counts: a horizontal arrow's shaft starts at the tip, so
       // measuring lineTo alone misses the length that makes it horizontal.
-      const xs = rec.ops
-        .filter((o) => o.type === 'lineTo' || o.type === 'moveTo')
-        .map((o) => o.args[0]);
+      const xs = rec.ops.filter((o) => o.type === 'lineTo' || o.type === 'moveTo').map((o) => o.args[0]);
       return { min: Math.min(...xs), max: Math.max(...xs) };
     };
     const l = at(ARROW_LEFT);
@@ -213,9 +211,13 @@ describe('the sideways arrows are the vertical one turned', () => {
     const d = drawingOf(ARROW_UP, null);
     d.style.fill = false;
     ARROW_UP.draw({
-      ctx: rec as unknown as CanvasRenderingContext2D, rc: { ...PANE, theme: { background: '#000' } },
-      pts: [{ x: 300, y: 200 }], drawing: d, style: { color: '#4f8cff', lineWidth: 1, ...d.style },
-      selected: false, formatPrice: (p: number) => String(p),
+      ctx: rec as unknown as CanvasRenderingContext2D,
+      rc: { ...PANE, theme: { background: '#000' } },
+      pts: [{ x: 300, y: 200 }],
+      drawing: d,
+      style: { color: '#4f8cff', lineWidth: 1, ...d.style },
+      selected: false,
+      formatPrice: (p: number) => String(p),
     } as unknown as DrawContext);
     expect(filled.count('fill')).toBe(1);
     expect(rec.count('fill')).toBe(0);

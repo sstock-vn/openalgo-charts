@@ -9,21 +9,13 @@
  * change an answer: IST is a fixed offset, and tests/profile-timezone.test.ts
  * pins the two paths together rather than assuming they agree.
  */
-import {
-  DEFAULT_TIMEZONE,
-  IST_OFFSET_SECONDS,
-  utcSecondsToIstParts,
-  utcSecondsToZonedParts,
-  zonedDayIndex,
-} from '../feed/time';
+import { DEFAULT_TIMEZONE, IST_OFFSET_SECONDS, utcSecondsToIstParts, utcSecondsToZonedParts, zonedDayIndex } from '../feed/time';
 
 const DAY_SECONDS = 86400;
 
 /** Calendar parts of an instant on `zone`'s clock. */
 export function partsIn(utcSeconds: number, zone: string): { year: number; month: number; day: number; hour: number; minute: number } {
-  return zone === DEFAULT_TIMEZONE
-    ? utcSecondsToIstParts(utcSeconds)
-    : utcSecondsToZonedParts(utcSeconds, zone);
+  return zone === DEFAULT_TIMEZONE ? utcSecondsToIstParts(utcSeconds) : utcSecondsToZonedParts(utcSeconds, zone);
 }
 
 /** Minutes from local midnight in `zone`. */

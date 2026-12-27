@@ -20,8 +20,7 @@ export interface InputState {
 
 type Values = Readonly<Record<string, unknown>>;
 
-const own = (values: Values, key: string): unknown =>
-  Object.prototype.hasOwnProperty.call(values, key) ? values[key] : undefined;
+const own = (values: Values, key: string): unknown => (Object.prototype.hasOwnProperty.call(values, key) ? values[key] : undefined);
 
 /**
  * Whether `condition` holds for `values`. Only own settings are read, so an
@@ -31,8 +30,8 @@ const own = (values: Values, key: string): unknown =>
 export function inputConditionMet(condition: IndicatorInputCondition | undefined, values: Values): boolean {
   if (condition === null || typeof condition !== 'object') return true;
   const c = condition as Partial<Record<'all' | 'any' | 'is' | 'isNot', unknown>> & { key?: unknown };
-  if (Array.isArray(c.all)) return c.all.every(item => inputConditionMet(item as IndicatorInputCondition, values));
-  if (Array.isArray(c.any)) return c.any.some(item => inputConditionMet(item as IndicatorInputCondition, values));
+  if (Array.isArray(c.all)) return c.all.every((item) => inputConditionMet(item as IndicatorInputCondition, values));
+  if (Array.isArray(c.any)) return c.any.some((item) => inputConditionMet(item as IndicatorInputCondition, values));
   if (typeof c.key !== 'string') return true;
   const value = own(values, c.key);
   // includes() is SameValueZero, so a NaN setting can still be matched.
@@ -67,7 +66,9 @@ function keysOf(condition: unknown, out: string[] = []): string[] {
 export function inputStates(
   inputs: readonly (IndicatorInputPresentation & {
     key: string;
-    enabled?: { key: string }; up?: { key: string }; down?: { key: string };
+    enabled?: { key: string };
+    up?: { key: string };
+    down?: { key: string };
     pair?: { enabled?: { key: string } | undefined; up?: { key: string }; down?: { key: string } } | undefined;
   })[],
   values: Values,
@@ -89,10 +90,13 @@ export function inputStates(
     if (state !== undefined) return state;
     pending.add(input);
     const dependsOn = keysOf(input.activeWhen);
-    const visible = inputConditionMet(input.visibleWhen, values)
-      && keysOf(input.visibleWhen).every(k => resolve(k)?.visible !== false);
-    const active = inputConditionMet(input.activeWhen, values)
-      && dependsOn.every(k => { const s = resolve(k); return s === undefined || (s.visible && s.active); });
+    const visible = inputConditionMet(input.visibleWhen, values) && keysOf(input.visibleWhen).every((k) => resolve(k)?.visible !== false);
+    const active =
+      inputConditionMet(input.activeWhen, values) &&
+      dependsOn.every((k) => {
+        const s = resolve(k);
+        return s === undefined || (s.visible && s.active);
+      });
     pending.delete(input);
     state = { visible, active, dependsOn };
     out.set(input.key, state);

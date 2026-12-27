@@ -23,12 +23,15 @@ typecheckIntegration(['integration/script-engine.test.ts'], {
 // checkout whose package.json moved on without a rebuild runs its old build.
 const { VERSION: built } = await import(pathToFileURL(resolve(scriptRoot, 'dist/core/index.js')).href);
 const stated = JSON.parse(readFileSync(resolve(scriptRoot, 'package.json'), 'utf8')).version;
-process.stdout.write(built === stated
-  ? `script engine ${built}: public adapter types compatible; testing runtime boundary.\n`
-  : `script engine build ${built} under package.json ${stated}: the build is stale, so cases that need a newer engine skip; `
-    + 'rebuild the checkout to run them. Public adapter types compatible; testing runtime boundary.\n');
-const run = spawnSync(process.execPath, [
-  'node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.script-engine.config.ts',
-], { stdio: 'inherit', env: { ...process.env, SCRIPT_ENGINE_ROOT: scriptRoot } });
+process.stdout.write(
+  built === stated
+    ? `script engine ${built}: public adapter types compatible; testing runtime boundary.\n`
+    : `script engine build ${built} under package.json ${stated}: the build is stale, so cases that need a newer engine skip; ` +
+        'rebuild the checkout to run them. Public adapter types compatible; testing runtime boundary.\n',
+);
+const run = spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--config', 'vitest.script-engine.config.ts'], {
+  stdio: 'inherit',
+  env: { ...process.env, SCRIPT_ENGINE_ROOT: scriptRoot },
+});
 if (run.error) throw run.error;
 process.exit(run.status ?? 1);

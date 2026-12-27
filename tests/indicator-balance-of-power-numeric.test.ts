@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bar } from '../src/index';
 import { BALANCE_OF_POWER } from '../src/indicators/oscillators';
 
-const reading = (values: Omit<Bar, 'time'>): number | null =>
-  BALANCE_OF_POWER.calc([{ time: 0, ...values }], {}, {}).bop[0];
+const reading = (values: Omit<Bar, 'time'>): number | null => BALANCE_OF_POWER.calc([{ time: 0, ...values }], {}, {}).bop[0];
 
 describe('Balance of Power numeric boundaries', () => {
   it.each([

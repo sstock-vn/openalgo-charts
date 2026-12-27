@@ -44,7 +44,10 @@ import { timeframeHistoryBars } from './timeframe-warmup';
 const KEY = 'timeframe';
 
 const INPUT: IndicatorInput = {
-  key: KEY, type: 'interval', label: 'Timeframe', default: '',
+  key: KEY,
+  type: 'interval',
+  label: 'Timeframe',
+  default: '',
   tooltip: 'Compute on a higher timeframe, using independent history when the host supports it. Values appear once their periods close.',
 };
 
@@ -106,7 +109,7 @@ function plan(d: IndicatorDescriptor, s: Readonly<IndicatorSettings>, ctx: Indic
     throw new IndicatorInputError(`${d.name}: "${tf}" bars close on trade flow, not the clock, so they cannot be folded`);
   }
   const code = ctx?.interval;
-  const chart = code === undefined || code === '' ? null : tryResolveInterval(code)?.bucketing ?? null;
+  const chart = code === undefined || code === '' ? null : (tryResolveInterval(code)?.bucketing ?? null);
   if (chart !== null) {
     if (!isTimeBucketed(chart)) {
       throw new IndicatorInputError(`${d.name}: the chart's "${code ?? ''}" bars close on trade flow, not the clock, so they cannot be folded`);
@@ -114,7 +117,9 @@ function plan(d: IndicatorDescriptor, s: Readonly<IndicatorSettings>, ctx: Indic
     if (span(found.bucketing) <= span(chart)) return null;
   }
   if (ctx?.transformed === true) {
-    throw new IndicatorInputError(`${d.name}: this chart draws transformed bars, which a timeframe cannot fold; compute the study on the underlying bars`);
+    throw new IndicatorInputError(
+      `${d.name}: this chart draws transformed bars, which a timeframe cannot fold; compute the study on the underlying bars`,
+    );
   }
   for (const input of d.inputs) {
     const value = s[input.key];
@@ -134,7 +139,9 @@ function plan(d: IndicatorDescriptor, s: Readonly<IndicatorSettings>, ctx: Indic
 function localPlan(d: IndicatorDescriptor, s: Readonly<IndicatorSettings>, ctx: IndicatorCalcContext | undefined): Fold | null {
   const fold = plan(d, s, ctx);
   if (fold !== null && fold.chart !== null && !nests(fold.bucketing, fold.chart)) {
-    throw new UnfoldableTimeframe(`${d.name}: "${fold.tf}" is not a whole multiple of the chart's "${ctx?.interval ?? ''}" bars, so they cannot be folded to it`);
+    throw new UnfoldableTimeframe(
+      `${d.name}: "${fold.tf}" is not a whole multiple of the chart's "${ctx?.interval ?? ''}" bars, so they cannot be folded to it`,
+    );
   }
   return fold;
 }
@@ -162,7 +169,10 @@ function sessionOpen(bars: readonly Bar[], zone: string): number | null {
   let best: number | null = null;
   let most = 0;
   for (const [minute, count] of votes) {
-    if (count > most || (count === most && best !== null && minute < best)) { best = minute; most = count; }
+    if (count > most || (count === most && best !== null && minute < best)) {
+      best = minute;
+      most = count;
+    }
   }
   return best;
 }
@@ -198,7 +208,12 @@ function same(a: IndicatorValues, b: IndicatorValues, count: number): boolean {
  * its result. `identity` is a fold that grouped no two bars, which is the
  * chart's own timeframe and its values the study's own.
  */
-interface Memo { tf: string; zone: string; sessionStart: number | null; identity: boolean }
+interface Memo {
+  tf: string;
+  zone: string;
+  sessionStart: number | null;
+  identity: boolean;
+}
 
 const memos = new WeakMap<object, Memo>();
 
@@ -230,8 +245,7 @@ export function withTimeframe(descriptor: IndicatorDescriptor, options: Timefram
     throw new Error(`withTimeframe: ${descriptor.id} brings its own data, which a timeframe cannot fold`);
   }
   const at = descriptor.inputs.findIndex((input) => input.group !== undefined);
-  const inputs = at < 0 ? [...descriptor.inputs, INPUT]
-    : [...descriptor.inputs.slice(0, at), INPUT, ...descriptor.inputs.slice(at)];
+  const inputs = at < 0 ? [...descriptor.inputs, INPUT] : [...descriptor.inputs.slice(0, at), INPUT, ...descriptor.inputs.slice(at)];
 
   const calc: IndicatorDescriptor['calc'] = (bars, settings, store, ctx) => {
     const fold = localPlan(descriptor, settings, ctx);
@@ -243,19 +257,24 @@ export function withTimeframe(descriptor: IndicatorDescriptor, options: Timefram
     const sessionStart = sub ? sessionOpen(bars, fold.zone) : null;
     let count = 0;
     let settled = true;
-    const values = securityExpression(bars, fold.tf, (requested) => {
-      count = requested.length;
-      const result = descriptor.calc(requested, settings, store, folded(ctx, fold.tf, count));
-      // The forming bucket is shown nowhere, so a tick inside it can carry the
-      // held result only when the completed buckets read the same without it.
-      // A causal study always does; one set to read ahead (a negative
-      // displacement) does not, and recomputes in full on every tick.
-      if (count > 1) {
-        const before = descriptor.calc(requested.slice(0, -1), settings, {}, folded(ctx, fold.tf, count - 1));
-        settled = same(before, result, count - 1);
-      }
-      return result;
-    }, { mode: 'confirmed', timezone: fold.zone, ...(sessionStart === null ? {} : { session: sessionAt(sessionStart) }) });
+    const values = securityExpression(
+      bars,
+      fold.tf,
+      (requested) => {
+        count = requested.length;
+        const result = descriptor.calc(requested, settings, store, folded(ctx, fold.tf, count));
+        // The forming bucket is shown nowhere, so a tick inside it can carry the
+        // held result only when the completed buckets read the same without it.
+        // A causal study always does; one set to read ahead (a negative
+        // displacement) does not, and recomputes in full on every tick.
+        if (count > 1) {
+          const before = descriptor.calc(requested.slice(0, -1), settings, {}, folded(ctx, fold.tf, count - 1));
+          settled = same(before, result, count - 1);
+        }
+        return result;
+      },
+      { mode: 'confirmed', timezone: fold.zone, ...(sessionStart === null ? {} : { session: sessionAt(sessionStart) }) },
+    );
     if (fold.chart === null && count === bars.length) {
       remember(store, { tf: fold.tf, zone: fold.zone, sessionStart, identity: true });
       return descriptor.calc(bars, settings, store, ctx);
@@ -272,7 +291,7 @@ export function withTimeframe(descriptor: IndicatorDescriptor, options: Timefram
     const n = bars.length;
     if (memo === undefined || memo.tf !== fold.tf || memo.zone !== fold.zone || from < 0 || from >= n) return null;
     // Grouping nothing, the study is its own; a tick keeps that, a new bar may not.
-    if (memo.identity) return n === from + 1 ? descriptor.calcTail?.(bars, settings, from, previous, store, ctx) ?? null : null;
+    if (memo.identity) return n === from + 1 ? (descriptor.calcTail?.(bars, settings, from, previous, store, ctx) ?? null) : null;
     // Bar `from` was there before with this time, so the completed bucket it
     // reads is unchanged. A bar after it in the same bucket reads the same one;
     // a bar that opens a new bucket completes one, which needs the full fold.
@@ -292,7 +311,10 @@ export function withTimeframe(descriptor: IndicatorDescriptor, options: Timefram
   // Not enumerable, like a built-in's own tail: a spread that brings another
   // calc must not splice this tail onto that calc's numbers (see ./tail).
   Object.defineProperty(out, 'calcTail', { value: tail, enumerable: false, writable: true, configurable: true });
-  return createTimeframeHistory(descriptor, out,
-    options.historyBars ?? (settings => timeframeHistoryBars(descriptor.id, settings)),
-    (settings, context) => plan(descriptor, settings, context)?.tf ?? null);
+  return createTimeframeHistory(
+    descriptor,
+    out,
+    options.historyBars ?? ((settings) => timeframeHistoryBars(descriptor.id, settings)),
+    (settings, context) => plan(descriptor, settings, context)?.tf ?? null,
+  );
 }

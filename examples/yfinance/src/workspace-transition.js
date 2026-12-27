@@ -9,8 +9,20 @@ import { requestVariant } from './session.js';
 function owned(promise, signal) {
   return new Promise((resolve, reject) => {
     const cleanup = () => signal.removeEventListener('abort', cancel);
-    const cancel = () => { cleanup(); reject(signal.reason); };
-    Promise.resolve(promise).then(value => { cleanup(); resolve(value); }, error => { cleanup(); reject(error); });
+    const cancel = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    Promise.resolve(promise).then(
+      (value) => {
+        cleanup();
+        resolve(value);
+      },
+      (error) => {
+        cleanup();
+        reject(error);
+      },
+    );
     if (signal.aborted) cancel();
     else signal.addEventListener('abort', cancel, { once: true });
   });
@@ -18,14 +30,20 @@ function owned(promise, signal) {
 
 function validateStudiesAndDrawings(state) {
   for (const study of state.indicators || []) {
-    try { getIndicator(study.indicatorId); }
-    catch { throw new Error(`Unavailable layout study: ${study.indicatorId}`); }
+    try {
+      getIndicator(study.indicatorId);
+    } catch {
+      throw new Error(`Unavailable layout study: ${study.indicatorId}`);
+    }
   }
   // Any document version this build reads: a save is written as the lowest
   // version that holds it, so one with no interval range is still version 2.
   const version = state.drawings?.version;
-  if (state.drawings !== undefined && !Array.isArray(state.drawings)
-    && !(Number.isInteger(version) && version >= 2 && version <= DRAWING_STATE_VERSION)) {
+  if (
+    state.drawings !== undefined &&
+    !Array.isArray(state.drawings) &&
+    !(Number.isInteger(version) && version >= 2 && version <= DRAWING_STATE_VERSION)
+  ) {
     throw new Error('Unsupported layout drawing document version');
   }
   const drawings = Array.isArray(state.drawings) ? state.drawings : state.drawings?.drawings || [];
@@ -70,12 +88,12 @@ export async function prepareReferenceWorkspace(input, { signal, fetch = sourceB
   try {
     controller.signal.throwIfAborted();
     const sources = [layout, ...(layout.secondary ? [layout.secondary] : [])];
-    const loaded = sources.map(async source => {
+    const loaded = sources.map(async (source) => {
       const timezone = source.state?.timezone || source.timezone || DEFAULT_TZ;
       const bars = await fetch(source.request, { timezone, signal: controller.signal });
       controller.signal.throwIfAborted();
       if (!Array.isArray(bars) || !bars.length) throw new Error(`No history bars for ${source.request.symbol}`);
-      return bars.map(bar => ({ ...bar }));
+      return bars.map((bar) => ({ ...bar }));
     });
     return { layout, bars: await owned(Promise.all(loaded), controller.signal) };
   } catch (error) {
@@ -111,22 +129,37 @@ export class ReferenceWorkspaceTransition {
       // Storage honors cancellation until commit. Once committed, await its
       // receipt so a simultaneous cancellation cannot bypass compensation.
       const receipt = await persist(signal);
-      try { this.assertCurrent(operation, before); }
-      catch (error) {
-        try { await receipt?.rollback?.(); }
-        catch (rollbackError) { throw new AggregateError([error, rollbackError], 'The layout changed and storage recovery failed'); }
+      try {
+        this.assertCurrent(operation, before);
+      } catch (error) {
+        try {
+          await receipt?.rollback?.();
+        } catch (rollbackError) {
+          throw new AggregateError([error, rollbackError], 'The layout changed and storage recovery failed');
+        }
         throw error;
       }
       this.unwatch(operation);
       this.publishing = true;
-      try { this.callbacks.install(prepared); }
-      catch (error) {
+      try {
+        this.callbacks.install(prepared);
+      } catch (error) {
         const failures = [error];
-        try { this.callbacks.install(before); } catch (rollbackError) { failures.push(rollbackError); }
-        try { await receipt?.rollback?.(); } catch (rollbackError) { failures.push(rollbackError); }
+        try {
+          this.callbacks.install(before);
+        } catch (rollbackError) {
+          failures.push(rollbackError);
+        }
+        try {
+          await receipt?.rollback?.();
+        } catch (rollbackError) {
+          failures.push(rollbackError);
+        }
         if (failures.length > 1) throw new AggregateError(failures, 'Layout installation and recovery failed');
         throw error;
-      } finally { this.publishing = false; }
+      } finally {
+        this.publishing = false;
+      }
       return prepared;
     } catch (error) {
       operation.controller.abort(error);

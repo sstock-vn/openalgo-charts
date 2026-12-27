@@ -9,7 +9,7 @@ it('reports the real replay boundary through start, pause and stop', () => {
   const chart = new Chart(doc.createElement('div'), { document: doc, shortcuts: false, raf: { schedule: () => 0 } });
   chart.applySize(800, 600);
   const series = chart.addSeries('candlestick');
-  const bars = [60, 120, 180].map(time => ({ time, open: 10, high: 12, low: 9, close: 11 }));
+  const bars = [60, 120, 180].map((time) => ({ time, open: 10, high: 12, low: 9, close: 11 }));
   series.setData(bars);
   expect(isReplaying(chart)).toBe(false);
   const replay = new ReplayController(chart, { series, bars, startIndex: 1 });
@@ -19,5 +19,8 @@ it('reports the real replay boundary through start, pause and stop', () => {
     expect(isReplaying(chart)).toBe(true);
     replay.stop();
     expect(isReplaying(chart)).toBe(false);
-  } finally { replay.stop(); chart.destroy(); }
+  } finally {
+    replay.stop();
+    chart.destroy();
+  }
 });

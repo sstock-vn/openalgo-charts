@@ -1,7 +1,12 @@
 import type { Bar } from './bar';
 import type {
-  IndicatorAlertContext, IndicatorAlertFrequency, IndicatorAlertPayload, IndicatorAlertSpec,
-  IndicatorCalcContext, IndicatorSettings, IndicatorValues,
+  IndicatorAlertContext,
+  IndicatorAlertFrequency,
+  IndicatorAlertPayload,
+  IndicatorAlertSpec,
+  IndicatorCalcContext,
+  IndicatorSettings,
+  IndicatorValues,
 } from './indicator-registry';
 
 /** What a declared alert delivers before the instance adds whose it is. */
@@ -37,7 +42,8 @@ function copyValues(values: IndicatorValues, end?: number): IndicatorValues {
   const result: IndicatorValues = {};
   for (const key of Object.keys(values)) {
     Object.defineProperty(result, key, {
-      value: Object.freeze(values[key]!.slice(0, end)), enumerable: true, // an own key
+      value: Object.freeze(values[key]!.slice(0, end)),
+      enumerable: true, // an own key
     });
   }
   return Object.freeze(result);
@@ -48,9 +54,14 @@ function copyValues(values: IndicatorValues, end?: number): IndicatorValues {
  * before the newest is judged as it stood when it was the newest, so a pass
  * that appended several bars reads each the way separate appends would have.
  */
-export function alertContext(bars: readonly Bar[], values: IndicatorValues, settings: Readonly<IndicatorSettings>,
-  index: number): IndicatorAlertContext {
-  return index === bars.length - 1 ? { bars, values, settings, index }
+export function alertContext(
+  bars: readonly Bar[],
+  values: IndicatorValues,
+  settings: Readonly<IndicatorSettings>,
+  index: number,
+): IndicatorAlertContext {
+  return index === bars.length - 1
+    ? { bars, values, settings, index }
     : { bars: Object.freeze(bars.slice(0, index + 1)), values: copyValues(values, index + 1), settings, index };
 }
 
@@ -62,7 +73,7 @@ export function alertContext(bars: readonly Bar[], values: IndicatorValues, sett
  * study, judged once, at the first of them.
  */
 export function studyBarTime(bars: readonly Bar[], sampled?: IndicatorAlertPolicyPass['sampled']): (index: number) => number {
-  return sampled ? i => sampled.bars[sampled.sourceIndex[i]!]!.time : i => bars[i]!.time;
+  return sampled ? (i) => sampled.bars[sampled.sourceIndex[i]!]!.time : (i) => bars[i]!.time;
 }
 
 /** Explicit policies only. The instance retains the omitted-frequency legacy path. */
@@ -87,8 +98,12 @@ export class IndicatorAlertPolicy {
       if (ids.has(spec.id)) throw new TypeError('Explicit indicator alert ids must be unique');
       ids.add(spec.id);
       this._entries.push({
-        spec: Object.freeze({ ...spec, frequency }), onceSpent: false,
-        perBarTime: -Infinity, closedTime: -Infinity, failedCloses: new Set(), busy: false,
+        spec: Object.freeze({ ...spec, frequency }),
+        onceSpent: false,
+        perBarTime: -Infinity,
+        closedTime: -Infinity,
+        failedCloses: new Set(),
+        busy: false,
       });
     }
   }
@@ -99,9 +114,10 @@ export class IndicatorAlertPolicy {
     const execution = pass.calculation.execution;
     const native = execution !== undefined;
     const replaying = execution?.provenance === 'replay';
-    const generation = !this._initialized || this._native !== native || (native && (
-      execution.sourceId !== this._sourceId || execution.historyRevision !== this._historyRevision || replaying !== this._replaying
-    ));
+    const generation =
+      !this._initialized ||
+      this._native !== native ||
+      (native && (execution.sourceId !== this._sourceId || execution.historyRevision !== this._historyRevision || replaying !== this._replaying));
     if (native) {
       if (!generation && this._revision !== undefined && execution.revision <= this._revision) return;
     } else {
@@ -131,7 +147,7 @@ export class IndicatorAlertPolicy {
     }
     if (refresh || !live || pass.bars.length === 0) return;
 
-    const bars = Object.freeze(pass.bars.map(bar => Object.freeze({ ...bar })));
+    const bars = Object.freeze(pass.bars.map((bar) => Object.freeze({ ...bar })));
     const values = copyValues(pass.values);
     const settings = Object.freeze({ ...pass.settings });
     const current = (): boolean => this._epoch === epoch && pass.current();
@@ -153,10 +169,12 @@ export class IndicatorAlertPolicy {
       if (entry.busy) continue;
       const close = entry.spec.frequency === 'onBarClose';
       const indices = close ? this._closeIndices(entry, read, last, closed) : fresh;
-      for (const index of indices) { // bar indices, `last` at most
+      for (const index of indices) {
+        // bar indices, `last` at most
         if (!current()) return;
         if (entry.spec.frequency === 'once' && entry.onceSpent) break;
-        const time = bars[index]!.time, bar = read(index);
+        const time = bars[index]!.time,
+          bar = read(index);
         if (entry.spec.frequency === 'oncePerBar' && bar <= entry.perBarTime) continue;
         const context = alertContext(bars, values, settings, index);
         let committed = false;
@@ -169,8 +187,7 @@ export class IndicatorAlertPolicy {
             if (close) this._judgeClose(entry, bar);
             continue;
           }
-          const message = typeof entry.spec.message === 'function'
-            ? entry.spec.message(context) : entry.spec.message ?? entry.spec.title;
+          const message = typeof entry.spec.message === 'function' ? entry.spec.message(context) : (entry.spec.message ?? entry.spec.title);
           if (!current()) return;
           const payload: PolicyAlert = { alertId: entry.spec.id, title: entry.spec.title, message, time, index };
           // Native event dispatch is the commitment boundary. A subscriber
@@ -184,7 +201,10 @@ export class IndicatorAlertPolicy {
         } catch (error) {
           if (!current()) return;
           if (close && !committed) entry.failedCloses.add(bar);
-          if (!failed) { failed = true; firstError = error; }
+          if (!failed) {
+            failed = true;
+            firstError = error;
+          }
         } finally {
           entry.busy = false;
         }

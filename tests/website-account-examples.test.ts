@@ -11,24 +11,41 @@ class FakeNode {
   public type = '';
   public onclick: (() => Promise<void>) | null = null;
   public constructor(public readonly tag: string) {}
-  public append(...nodes: FakeNode[]): void { this.children.push(...nodes); }
-  public appendChild(node: FakeNode): FakeNode { this.children.push(node); return node; }
+  public append(...nodes: FakeNode[]): void {
+    this.children.push(...nodes);
+  }
+  public appendChild(node: FakeNode): FakeNode {
+    this.children.push(node);
+    return node;
+  }
   public addEventListener(): void {}
-  public all(): FakeNode[] { return [this, ...this.children.flatMap(child => child.all())]; }
+  public all(): FakeNode[] {
+    return [this, ...this.children.flatMap((child) => child.all())];
+  }
 }
 
 const realDocument = (globalThis as { document?: unknown }).document;
-afterEach(() => { (globalThis as { document?: unknown }).document = realDocument; });
-const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(done => setTimeout(done, 0)); };
+afterEach(() => {
+  (globalThis as { document?: unknown }).document = realDocument;
+});
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done, 0));
+};
 
 /** Run an example the way the docs page does, with the real trade classes and a stand-in widget. */
 async function run(code: string) {
   const brokers: FakeBroker[] = [];
   class Recorded extends FakeBroker {
-    public constructor(options?: FakeBrokerOptions) { super(options); brokers.push(this); }
+    public constructor(options?: FakeBrokerOptions) {
+      super(options);
+      brokers.push(this);
+    }
   }
   const lib = {
-    FakeBroker: Recorded, AccountManager, OrderEngine, generateBars,
+    FakeBroker: Recorded,
+    AccountManager,
+    OrderEngine,
+    generateBars,
     createWidget: () => ({ series: { setData: () => {} }, destroy: () => {} }),
   };
   (globalThis as { document?: unknown }).document = { createElement: (tag: string) => new FakeNode(tag) };
@@ -37,13 +54,13 @@ async function run(code: string) {
   await settle();
   const nodes = el.all();
   const click = async (label: string) => {
-    const button = nodes.find(node => node.tag === 'button' && node.textContent === label);
+    const button = nodes.find((node) => node.tag === 'button' && node.textContent === label);
     if (button?.onclick == null) throw new Error(`no button ${label}`);
     await button.onclick();
     await settle();
-    return nodes.find(node => node.tag === 'span')!.textContent;
+    return nodes.find((node) => node.tag === 'span')!.textContent;
   };
-  return { broker: brokers[0], click, buttons: nodes.filter(node => node.tag === 'button').map(node => node.textContent) };
+  return { broker: brokers[0], click, buttons: nodes.filter((node) => node.tag === 'button').map((node) => node.textContent) };
 }
 
 describe('website sandbox broker example', () => {

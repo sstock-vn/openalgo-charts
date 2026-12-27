@@ -87,15 +87,19 @@ function stateRange(input: unknown): { min: number; max: number } {
 
 function scaleState(input: unknown, legacy: boolean): PriceScaleState {
   const value = stateRecord(input);
-  const field = (key: string, fallback: unknown): unknown => value[key] === undefined && legacy ? fallback : value[key];
+  const field = (key: string, fallback: unknown): unknown => (value[key] === undefined && legacy ? fallback : value[key]);
   const mode = field('mode', 'linear');
-  const inverted = field('inverted', false), autoScale = field('autoScale', true);
-  if (!PRICE_SCALE_MODES.includes(mode as PriceScaleMode)
-    || typeof inverted !== 'boolean' || typeof autoScale !== 'boolean') throw new Error('Invalid price scale mode or flags');
+  const inverted = field('inverted', false),
+    autoScale = field('autoScale', true);
+  if (!PRICE_SCALE_MODES.includes(mode as PriceScaleMode) || typeof inverted !== 'boolean' || typeof autoScale !== 'boolean')
+    throw new Error('Invalid price scale mode or flags');
   const result: PriceScaleState = {
     marginTop: stateNumber(field('marginTop', 0.1), 'top scale margin'),
     marginBottom: stateNumber(field('marginBottom', 0.1), 'bottom scale margin'),
-    minMove: stateNumber(field('minMove', 0), 'scale tick', 0), mode: mode as PriceScaleMode, inverted, autoScale,
+    minMove: stateNumber(field('minMove', 0), 'scale tick', 0),
+    mode: mode as PriceScaleMode,
+    inverted,
+    autoScale,
   };
   if (value.minPrecision !== undefined) {
     result.minPrecision = stateNumber(value.minPrecision, 'scale precision', 0, 100);
@@ -113,14 +117,21 @@ function scaleState(input: unknown, legacy: boolean): PriceScaleState {
   if (value.ratioLock !== undefined) {
     const lock = stateRecord(value.ratioLock);
     if (autoScale || !result.range) throw new Error('A scale ratio lock requires a manual range');
-    result.ratioLock = { barSpacing: stateNumber(lock.barSpacing, 'ratio bar spacing', Number.MIN_VALUE),
-      height: stateNumber(lock.height, 'ratio height', Number.MIN_VALUE) };
+    result.ratioLock = {
+      barSpacing: stateNumber(lock.barSpacing, 'ratio bar spacing', Number.MIN_VALUE),
+      height: stateNumber(lock.height, 'ratio height', Number.MIN_VALUE),
+    };
   }
   if (value.placement !== undefined) {
     const placement = stateRecord(value.placement);
-    if (!Object.prototype.hasOwnProperty.call(placement, 'side') || !Object.prototype.hasOwnProperty.call(placement, 'order')
-      || !['left', 'right', 'hidden'].includes(placement.side as string)
-      || typeof placement.order !== 'number' || !Number.isSafeInteger(placement.order) || placement.order < 0) {
+    if (
+      !Object.prototype.hasOwnProperty.call(placement, 'side') ||
+      !Object.prototype.hasOwnProperty.call(placement, 'order') ||
+      !['left', 'right', 'hidden'].includes(placement.side as string) ||
+      typeof placement.order !== 'number' ||
+      !Number.isSafeInteger(placement.order) ||
+      placement.order < 0
+    ) {
       throw new Error('Invalid price axis placement side or order');
     }
     result.placement = { side: placement.side as PriceAxisPlacement['side'], order: placement.order };
@@ -131,8 +142,10 @@ function scaleState(input: unknown, legacy: boolean): PriceScaleState {
 /** Validate and detach a pane snapshot before either a chart or workspace accepts it. */
 export function parsePaneState(input: unknown, allowLegacyPartial = false): PaneState {
   const value = stateRecord(input);
-  const result: PaneState = { weight: stateNumber(value.weight, 'pane weight', Number.MIN_VALUE),
-    priceScale: scaleState(value.priceScale, allowLegacyPartial) };
+  const result: PaneState = {
+    weight: stateNumber(value.weight, 'pane weight', Number.MIN_VALUE),
+    priceScale: scaleState(value.priceScale, allowLegacyPartial),
+  };
   if (value.scales !== undefined) {
     const scales = stateRecord(value.scales);
     result.scales = {};

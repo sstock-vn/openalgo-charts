@@ -11,11 +11,16 @@ export function validateAlert(alert: Alert): void {
   if (!source || !['price', 'indicator', 'barCondition', 'drawing'].includes(source.kind)) throw new Error('Unknown alert source');
   if (source.kind === 'barCondition' && !text(source.id)) throw new Error('Invalid bar condition id');
   if (source.kind === 'indicator' && (!text(source.instanceId) || !text(source.plotKey))) throw new Error('Invalid indicator source');
-  if (source.kind === 'drawing' && (!text(source.drawingId) || (source.level !== undefined && !text(source.level))
-    || (source.input !== undefined && (!source.input || !text(source.input.instanceId) || !text(source.input.plotKey))))) {
+  if (
+    source.kind === 'drawing' &&
+    (!text(source.drawingId) ||
+      (source.level !== undefined && !text(source.level)) ||
+      (source.input !== undefined && (!source.input || !text(source.input.instanceId) || !text(source.input.plotKey))))
+  ) {
     throw new Error('Invalid drawing source');
   }
-  if (source.kind === 'barCondition' ? alert.condition !== 'matches' : !CONDITIONS.includes(alert.condition)) throw new Error('Invalid source condition');
+  if (source.kind === 'barCondition' ? alert.condition !== 'matches' : !CONDITIONS.includes(alert.condition))
+    throw new Error('Invalid source condition');
   if (source.kind === 'price' || source.kind === 'indicator') {
     const lower = source.kind === 'price' ? source.price : source.value;
     const upper = source.kind === 'price' ? source.upperPrice : source.upperValue;
@@ -37,8 +42,11 @@ export function validateAlert(alert: Alert): void {
   }
   // A variant this build cannot name would evaluate on some other series.
   if (scope.variant !== undefined) {
-    try { normalizeDataVariant(dataRecord(scope.variant)); }
-    catch { throw new Error('Invalid alert scope variant'); }
+    try {
+      normalizeDataVariant(dataRecord(scope.variant));
+    } catch {
+      throw new Error('Invalid alert scope variant');
+    }
   }
   for (const key of ['expiresAt', 'lastTriggeredAt', 'lastTriggeredTime', 'lastClosedTime', 'lastTouchedTime'] as const) {
     if (alert[key] !== undefined && !Number.isFinite(alert[key])) throw new Error(`Invalid alert ${key}`);
@@ -47,14 +55,19 @@ export function validateAlert(alert: Alert): void {
 
 /** Detached configuration, retaining the runtime payload's identity. */
 export function copyAlert(alert: Alert): Alert {
-  return { ...alert, source: alert.source.kind === 'drawing'
-    ? { ...alert.source, ...(alert.source.input ? { input: { ...alert.source.input } } : {}) }
-    : { ...alert.source }, scope: { ...alert.scope, ...(alert.scope.variant ? { variant: { ...alert.scope.variant } } : {}) } };
+  return {
+    ...alert,
+    source:
+      alert.source.kind === 'drawing'
+        ? { ...alert.source, ...(alert.source.input ? { input: { ...alert.source.input } } : {}) }
+        : { ...alert.source },
+    scope: { ...alert.scope, ...(alert.scope.variant ? { variant: { ...alert.scope.variant } } : {}) },
+  };
 }
 
 function dataRecord(input: unknown): Record<string, unknown> {
-  if (input === null || typeof input !== 'object' || Array.isArray(input)
-    || ![Object.prototype, null].includes(Object.getPrototypeOf(input))) throw new Error('Alert document needs plain JSON records');
+  if (input === null || typeof input !== 'object' || Array.isArray(input) || ![Object.prototype, null].includes(Object.getPrototypeOf(input)))
+    throw new Error('Alert document needs plain JSON records');
   for (const key of Reflect.ownKeys(input)) {
     const descriptor = Object.getOwnPropertyDescriptor(input, key)!;
     if (typeof key !== 'string' || !('value' in descriptor) || !descriptor.enumerable) throw new Error('Alert document needs JSON data properties');
@@ -92,7 +105,7 @@ function jsonPayload(input: unknown): unknown {
     ancestors.add(value);
     let result: unknown;
     if (Array.isArray(value)) {
-      result = dataArray(value).map(item => visit(item, depth + 1));
+      result = dataArray(value).map((item) => visit(item, depth + 1));
     } else {
       const record = dataRecord(value);
       const copy: Record<string, unknown> = {};
@@ -118,16 +131,21 @@ export function parseAlertsDocument(input: unknown): AlertsDocument {
   const document = Array.isArray(input) ? { version: 1, alerts: input } : dataRecord(input);
   if (document.version !== 1 || !Array.isArray(document.alerts) || document.alerts.length > 10000) throw new Error('Unsupported alert document');
   const ids = new Set<string>();
-  const alerts = dataArray(document.alerts).map(item => {
+  const alerts = dataArray(document.alerts).map((item) => {
     const record = dataRecord(item);
     const source = dataRecord(record.source);
     if (source.input !== undefined) dataRecord(source.input);
-    const fallback = (key: string, value: unknown): unknown => record[key] === undefined ? value : record[key];
+    const fallback = (key: string, value: unknown): unknown => (record[key] === undefined ? value : record[key]);
     const scope = dataRecord(fallback('scope', {}));
     const alert = {
-      id: record.id, source: { ...source }, condition: fallback('condition', source.kind === 'barCondition' ? 'matches' : 'crossing'),
-      policy: fallback('policy', 'onBarClose'), repeat: fallback('repeat', 'once'), state: fallback('state', 'armed'),
-      title: fallback('title', 'Chart alert'), cooldownSeconds: fallback('cooldownSeconds', 0),
+      id: record.id,
+      source: { ...source },
+      condition: fallback('condition', source.kind === 'barCondition' ? 'matches' : 'crossing'),
+      policy: fallback('policy', 'onBarClose'),
+      repeat: fallback('repeat', 'once'),
+      state: fallback('state', 'armed'),
+      title: fallback('title', 'Chart alert'),
+      cooldownSeconds: fallback('cooldownSeconds', 0),
       scope: jsonPayload(Object.fromEntries(Object.entries(scope).filter(([, value]) => value !== undefined))),
     } as unknown as Alert;
     for (const key of ['message', 'expiresAt', 'lastTriggeredAt', 'lastTriggeredTime', 'lastClosedTime', 'lastTouchedTime'] as const) {

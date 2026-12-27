@@ -25,10 +25,19 @@ import { hasTextStyle, textFont, validateTextStyle } from '../render/text-style'
  * anchor, `labelDown` is the mirror. Both require `text`.
  */
 export type MarkerShape =
-  | 'arrowUp' | 'arrowDown' | 'circle' | 'square'
-  | 'triangleUp' | 'triangleDown' | 'diamond' | 'flag' | 'text'
-  | 'labelUp' | 'labelDown'
-  | 'cross' | 'xcross';
+  | 'arrowUp'
+  | 'arrowDown'
+  | 'circle'
+  | 'square'
+  | 'triangleUp'
+  | 'triangleDown'
+  | 'diamond'
+  | 'flag'
+  | 'text'
+  | 'labelUp'
+  | 'labelDown'
+  | 'cross'
+  | 'xcross';
 /**
  * `paneTop` and `paneBottom` pin the glyph to the edge of the plot rather than
  * to a price, so a squeeze dot or a session flag sits in a fixed row whatever
@@ -71,39 +80,54 @@ export function effectiveMarkerPx(size: MarkerSize, barSpacing: number): number 
   return Math.max(4, Math.min(SIZE_PX[size], Math.floor(barSpacing)));
 }
 
-export function drawShape(
-  ctx: CanvasRenderingContext2D,
-  shape: MarkerShape,
-  cx: number,
-  cy: number,
-  px: number,
-  color: string,
-): void {
+export function drawShape(ctx: CanvasRenderingContext2D, shape: MarkerShape, cx: number, cy: number, px: number, color: string): void {
   const r = px / 2;
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
   ctx.beginPath();
   switch (shape) {
     case 'arrowUp':
-      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx - r, cy + r); ctx.closePath(); ctx.fill();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy + r);
+      ctx.lineTo(cx - r, cy + r);
+      ctx.closePath();
+      ctx.fill();
       break;
     case 'triangleUp':
-      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx - r, cy + r); ctx.closePath(); ctx.fill();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy + r);
+      ctx.lineTo(cx - r, cy + r);
+      ctx.closePath();
+      ctx.fill();
       break;
     case 'arrowDown':
-      ctx.moveTo(cx, cy + r); ctx.lineTo(cx + r, cy - r); ctx.lineTo(cx - r, cy - r); ctx.closePath(); ctx.fill();
+      ctx.moveTo(cx, cy + r);
+      ctx.lineTo(cx + r, cy - r);
+      ctx.lineTo(cx - r, cy - r);
+      ctx.closePath();
+      ctx.fill();
       break;
     case 'triangleDown':
-      ctx.moveTo(cx, cy + r); ctx.lineTo(cx + r, cy - r); ctx.lineTo(cx - r, cy - r); ctx.closePath(); ctx.fill();
+      ctx.moveTo(cx, cy + r);
+      ctx.lineTo(cx + r, cy - r);
+      ctx.lineTo(cx - r, cy - r);
+      ctx.closePath();
+      ctx.fill();
       break;
     case 'circle':
-      ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
       break;
     case 'square':
       ctx.fillRect(cx - r, cy - r, px, px);
       break;
     case 'diamond':
-      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.fill();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.fill();
       break;
     case 'flag':
       ctx.fillRect(cx - 1, cy - r, Math.max(1, px / 8), px); // pole
@@ -119,8 +143,10 @@ export function drawShape(
     }
     case 'xcross':
       ctx.lineWidth = Math.max(1, Math.round(px / 6));
-      ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r);
-      ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r);
+      ctx.moveTo(cx - r, cy - r);
+      ctx.lineTo(cx + r, cy + r);
+      ctx.moveTo(cx + r, cy - r);
+      ctx.lineTo(cx - r, cy + r);
       ctx.stroke();
       break;
     case 'text':
@@ -179,8 +205,17 @@ export function drawLabel(
   paintLabel(ctx, up, cx, anchorY, text, color, fontPx, layout);
 }
 
-function paintLabel(ctx: CanvasRenderingContext2D, up: boolean, cx: number, anchorY: number, text: string,
-  color: string, fontPx: number, layout: ReturnType<typeof labelLayout>, style?: MarkerTextStyle): void {
+function paintLabel(
+  ctx: CanvasRenderingContext2D,
+  up: boolean,
+  cx: number,
+  anchorY: number,
+  text: string,
+  color: string,
+  fontPx: number,
+  layout: ReturnType<typeof labelLayout>,
+  style?: MarkerTextStyle,
+): void {
   const { w, h, top, tail, lines, lh, textW } = layout;
 
   ctx.fillStyle = color;
@@ -264,7 +299,12 @@ const isLabel = (m: SeriesMarker): boolean => m.shape === 'labelUp' || m.shape =
 const isStyled = (m: SeriesMarker): boolean => hasTextStyle(m) || m.textColor !== undefined;
 const markerFontPx = (m: SeriesMarker): number => m.fontSize ?? Math.max(9, markerSizePx(m.size));
 
-interface LaneBox { l: number; r: number; t: number; b: number }
+interface LaneBox {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
+}
 
 function extraRows(text: string): number {
   let n = 0;
@@ -294,9 +334,7 @@ function laneBox(m: SeriesMarker, x: number, y: number, px: number, fontPx: numb
   if (isLabel(m)) {
     const h = fontPx + fontPx * 0.64 + (rows === 0 ? 0 : fontPx * LINE_H * rows);
     const tail = fontPx * 0.42;
-    return m.shape === 'labelUp'
-      ? { l: x - half, r: x + half, t: y, b: y + tail + h }
-      : { l: x - half, r: x + half, t: y - tail - h, b: y };
+    return m.shape === 'labelUp' ? { l: x - half, r: x + half, t: y, b: y + tail + h } : { l: x - half, r: x + half, t: y - tail - h, b: y };
   }
   const textH = fontPx + rows * fontPx * LINE_H;
   const top = below ? y + px : y - px - textH;
@@ -325,7 +363,11 @@ function placeInLane(lane: LaneBox[], dir: -1 | 1, box: LaneBox, gap: number, ke
       if (other.r <= box.l || other.l >= box.r || other.b <= box.t + dy || other.t >= box.b + dy) continue;
       dy = dir < 0 ? other.t - gap - box.b : other.b + gap - box.t;
       moved = true;
-      if (Math.abs(dy) > limit) { dy = 0; moved = false; break; }
+      if (Math.abs(dy) > limit) {
+        dy = 0;
+        moved = false;
+        break;
+      }
     }
   }
   box.t += dy;
@@ -335,11 +377,15 @@ function placeInLane(lane: LaneBox[], dir: -1 | 1, box: LaneBox, gap: number, ke
 }
 
 /** Where a painted mark landed, in media px, for hit-testing; a styled mark is clipped to the plot. */
-interface MarkPosition { id: string; x: number; y: number; clip?: { width: number; height: number } | undefined }
+interface MarkPosition {
+  id: string;
+  x: number;
+  y: number;
+  clip?: { width: number; height: number } | undefined;
+}
 
 /** Where a mark sits before lanes move it, in device px; NaN when it has nothing to sit on. */
-function anchorY(m: SeriesMarker, bar: Bar | undefined, px: number, gap: number, priceScale: PriceScale,
-  rc: PrimitiveRenderContext): number {
+function anchorY(m: SeriesMarker, bar: Bar | undefined, px: number, gap: number, priceScale: PriceScale, rc: PrimitiveRenderContext): number {
   if (m.position === 'paneTop') {
     // Pinned to the plot edge, stacking inward, so the row never moves
     // with the scale and needs no bar under it.
@@ -460,34 +506,60 @@ function laneWindow(
 }
 
 /** Paint one placed mark, clipped to the plot when it is styled, and record where it landed. */
-function paintMark(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, m: SeriesMarker, x: number, y: number,
-  px: number, fontPx: number, drawText: boolean, below: boolean, styled: boolean, label: boolean, positions: MarkPosition[]): void {
+function paintMark(
+  ctx: CanvasRenderingContext2D,
+  rc: PrimitiveRenderContext,
+  m: SeriesMarker,
+  x: number,
+  y: number,
+  px: number,
+  fontPx: number,
+  drawText: boolean,
+  below: boolean,
+  styled: boolean,
+  label: boolean,
+  positions: MarkPosition[],
+): void {
   const ty = below ? y + px : y - px;
-  let textW = 0, layout: ReturnType<typeof labelLayout> | undefined;
+  let textW = 0,
+    layout: ReturnType<typeof labelLayout> | undefined;
   if (styled) {
     if (drawText) ctx.font = textFont(m, fontPx, FAMILY, label);
-    let left = x - px / 2, right = x + px / 2, top = y - px / 2, bottom = y + px / 2;
+    let left = x - px / 2,
+      right = x + px / 2,
+      top = y - px / 2,
+      bottom = y + px / 2;
     if (drawText && m.text !== undefined) {
       if (label) {
         layout = labelLayout(ctx, m.shape === 'labelUp', y, m.text, fontPx);
-        left = x - layout.w / 2; right = x + layout.w / 2;
-        top = Math.min(y, layout.top); bottom = Math.max(y, layout.top + layout.h);
+        left = x - layout.w / 2;
+        right = x + layout.w / 2;
+        top = Math.min(y, layout.top);
+        bottom = Math.max(y, layout.top + layout.h);
       } else {
         const lines = m.text.split('\n');
         for (const line of lines) textW = Math.max(textW, ctx.measureText(line).width);
         const textH = fontPx + (lines.length - 1) * fontPx * LINE_H;
-        left = Math.min(left, x - textW / 2); right = Math.max(right, x + textW / 2);
-        top = Math.min(top, below ? ty : ty - textH); bottom = Math.max(bottom, below ? ty + textH : ty);
+        left = Math.min(left, x - textW / 2);
+        right = Math.max(right, x + textW / 2);
+        top = Math.min(top, below ? ty : ty - textH);
+        bottom = Math.max(bottom, below ? ty + textH : ty);
       }
     }
     if (!label && ![left, right, top, bottom].every(Number.isFinite)) {
       // Unrenderable text cannot erase an independently sized signal glyph.
       drawText = false;
-      left = x - px / 2; right = x + px / 2; top = y - px / 2; bottom = y + px / 2;
+      left = x - px / 2;
+      right = x + px / 2;
+      top = y - px / 2;
+      bottom = y + px / 2;
     }
-    if (![left, right, top, bottom].every(Number.isFinite) || right < 0 || left > rc.plotWidth * rc.dpr
-      || bottom < 0 || top > rc.plotHeight * rc.dpr) return;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, rc.plotWidth * rc.dpr, rc.plotHeight * rc.dpr); ctx.clip();
+    if (![left, right, top, bottom].every(Number.isFinite) || right < 0 || left > rc.plotWidth * rc.dpr || bottom < 0 || top > rc.plotHeight * rc.dpr)
+      return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, rc.plotWidth * rc.dpr, rc.plotHeight * rc.dpr);
+    ctx.clip();
   }
   const clip = styled ? { width: rc.plotWidth, height: rc.plotHeight } : undefined;
   if (m.shape === 'labelUp' || m.shape === 'labelDown') {
@@ -556,9 +628,16 @@ export class SeriesMarkers implements IPrimitive {
     this._priceScale = priceScale;
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; this._lastPositions = []; }
-  public zOrder(): ZOrder { return 'normal'; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+    this._lastPositions = [];
+  }
+  public zOrder(): ZOrder {
+    return 'normal';
+  }
 
   public setMarkers(markers: readonly SeriesMarker[]): void {
     for (const marker of markers) {
@@ -581,7 +660,10 @@ export class SeriesMarkers implements IPrimitive {
    * also kept by font and string: setting the font is the costly part.
    */
   private _textWidth(ctx: CanvasRenderingContext2D, m: SeriesMarker, fontPx: number, dpr: number): number {
-    if (this._widthDpr !== dpr) { this._widths = new Map(); this._widthDpr = dpr; }
+    if (this._widthDpr !== dpr) {
+      this._widths = new Map();
+      this._widthDpr = dpr;
+    }
     let w = this._widths.get(m);
     if (w !== undefined) return w;
     const font = textFont(m, fontPx, FAMILY, isLabel(m));
@@ -615,12 +697,15 @@ export class SeriesMarkers implements IPrimitive {
       const fontPx = markerFontPx(m) * dpr;
       return Number.isFinite(fontPx) && fontPx > 0 ? fontPx : NaN;
     };
-    const halfOf = (m: SeriesMarker, fontPx: number): number => halfWidth(m, this._textWidth(ctx, m, fontPx, dpr),
-      fontPx, effectiveMarkerPx(m.size, rc.timeScale.barSpacing) * dpr);
+    const halfOf = (m: SeriesMarker, fontPx: number): number =>
+      halfWidth(m, this._textWidth(ctx, m, fontPx, dpr), fontPx, effectiveMarkerPx(m.size, rc.timeScale.barSpacing) * dpr);
 
     ctx.save();
     const window = laneWindow(markers, this._anyStyled, rc, range, laneFont, halfOf);
-    if (window === null) { ctx.restore(); return; }
+    if (window === null) {
+      ctx.restore();
+      return;
+    }
     const { start, widest } = window;
     const laneGap = 2 * dpr;
     const lanes: Record<-1 | 1, LaneBox[]> = { [-1]: [], [1]: [] };

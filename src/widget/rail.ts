@@ -18,8 +18,13 @@
 import { widgetText } from './localization';
 import type { Chart } from '@sstock/charts';
 import {
-  hasDrawingTool, drawingShortcuts,
-  iconSprite, iconUse, chromeIconSvg, toolCursor, DRAWING_TOOL_ICONS,
+  hasDrawingTool,
+  drawingShortcuts,
+  iconSprite,
+  iconUse,
+  chromeIconSvg,
+  toolCursor,
+  DRAWING_TOOL_ICONS,
   type MagnetMode,
 } from '@sstock/charts/draw';
 import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type TipSpec, type WidgetContext } from './context';
@@ -28,14 +33,30 @@ import { chromeGlyph } from './form';
 import { openMenu, type MenuRow } from './menu';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
 import { mountFavoritesBar } from './favorites-bar';
-import { modePrefsOf, railChevron, railModeControls, sanitizeModePrefs, setFace, setPressed, type RailBtnSpec, type RailModePrefs, type RailTip } from './rail-controls';
+import {
+  modePrefsOf,
+  railChevron,
+  railModeControls,
+  sanitizeModePrefs,
+  setFace,
+  setPressed,
+  type RailBtnSpec,
+  type RailModePrefs,
+  type RailTip,
+} from './rail-controls';
 import { railCursors } from './rail-cursors';
 
 export const MAGNET_MODES: readonly MagnetMode[] = ['off', 'weak', 'strong'];
 
-export interface RailGroupItem { head?: string; tool?: string }
+export interface RailGroupItem {
+  head?: string;
+  tool?: string;
+}
 export interface RailGroup {
-  id?: string; title?: string; items?: RailGroupItem[]; sep?: boolean;
+  id?: string;
+  title?: string;
+  items?: RailGroupItem[];
+  sep?: boolean;
   /** The group's list width in CSS pixels, over `RailFlyoutStyle.maxWidth`. Since 2.7.5. */
   width?: number;
 }
@@ -46,86 +67,164 @@ export interface RailGroup {
  * not from here: the rail cannot spell a tool differently from the registry.
  */
 export const RAIL_GROUPS: readonly RailGroup[] = [
-  { id: 'lines', title: 'Lines', items: [
-    { head: 'Lines' },
-    { tool: 'trend-line' }, { tool: 'ray' }, { tool: 'extended-line' }, { tool: 'arrow' },
-    { tool: 'info-line' }, { tool: 'trend-angle' },
-    { head: 'Horizontal and vertical' },
-    { tool: 'horizontal-line' }, { tool: 'horizontal-ray' }, { tool: 'vertical-line' }, { tool: 'cross-line' },
-  ] },
-  { id: 'channels', title: 'Channels', items: [
-    { head: 'Channels' },
-    { tool: 'parallel-channel' }, { tool: 'fib-channel' },
-    { tool: 'disjoint-channel' }, { tool: 'flat-top-bottom' }, { tool: 'regression-channel' },
-    { head: 'Pitchforks' },
-    { tool: 'pitchfork' }, { tool: 'schiff-pitchfork' }, { tool: 'modified-schiff-pitchfork' }, { tool: 'inside-pitchfork' },
-  ] },
-  { id: 'fib', title: 'Fibonacci and Gann', items: [
-    { head: 'Fibonacci' },
-    { tool: 'fib-retracement' }, { tool: 'fib-extension' }, { tool: 'fib-time-zone' }, { tool: 'fib-fan' },
-    { tool: 'fib-extension-two-point' }, { tool: 'fib-speed-resistance-fan' },
-    { tool: 'trend-fib-time' }, { tool: 'fib-circles' }, { tool: 'fib-speed-resistance-arcs' },
-    { tool: 'fib-wedge' }, { tool: 'fib-spiral' },
-    { head: 'Gann' },
-    { tool: 'gann-fan' }, { tool: 'gann-box' }, { tool: 'gann-square' },
-  ] },
+  {
+    id: 'lines',
+    title: 'Lines',
+    items: [
+      { head: 'Lines' },
+      { tool: 'trend-line' },
+      { tool: 'ray' },
+      { tool: 'extended-line' },
+      { tool: 'arrow' },
+      { tool: 'info-line' },
+      { tool: 'trend-angle' },
+      { head: 'Horizontal and vertical' },
+      { tool: 'horizontal-line' },
+      { tool: 'horizontal-ray' },
+      { tool: 'vertical-line' },
+      { tool: 'cross-line' },
+    ],
+  },
+  {
+    id: 'channels',
+    title: 'Channels',
+    items: [
+      { head: 'Channels' },
+      { tool: 'parallel-channel' },
+      { tool: 'fib-channel' },
+      { tool: 'disjoint-channel' },
+      { tool: 'flat-top-bottom' },
+      { tool: 'regression-channel' },
+      { head: 'Pitchforks' },
+      { tool: 'pitchfork' },
+      { tool: 'schiff-pitchfork' },
+      { tool: 'modified-schiff-pitchfork' },
+      { tool: 'inside-pitchfork' },
+    ],
+  },
+  {
+    id: 'fib',
+    title: 'Fibonacci and Gann',
+    items: [
+      { head: 'Fibonacci' },
+      { tool: 'fib-retracement' },
+      { tool: 'fib-extension' },
+      { tool: 'fib-time-zone' },
+      { tool: 'fib-fan' },
+      { tool: 'fib-extension-two-point' },
+      { tool: 'fib-speed-resistance-fan' },
+      { tool: 'trend-fib-time' },
+      { tool: 'fib-circles' },
+      { tool: 'fib-speed-resistance-arcs' },
+      { tool: 'fib-wedge' },
+      { tool: 'fib-spiral' },
+      { head: 'Gann' },
+      { tool: 'gann-fan' },
+      { tool: 'gann-box' },
+      { tool: 'gann-square' },
+    ],
+  },
   { sep: true },
-  { id: 'shapes', title: 'Shapes', items: [
-    { head: 'Shapes' },
-    { tool: 'rectangle' }, { tool: 'rotated-rectangle' }, { tool: 'ellipse' }, { tool: 'circle' }, { tool: 'triangle' },
-    { head: 'Paths' },
-    { tool: 'path' }, { tool: 'polyline' }, { tool: 'arc' }, { tool: 'curve' }, { tool: 'double-curve' },
-  ] },
-  { id: 'cycles', title: 'Cycles', items: [
-    { head: 'Cycles' },
-    { tool: 'cyclic-lines' }, { tool: 'time-cycles' }, { tool: 'sine-line' },
-  ] },
-  { id: 'patterns', title: 'Patterns', items: [
-    { head: 'Patterns' },
-    { tool: 'xabcd-pattern' }, { tool: 'abcd-pattern' }, { tool: 'head-shoulders' },
-    { head: 'Elliott waves' },
-    { tool: 'elliott-impulse' }, { tool: 'elliott-correction' }, { tool: 'elliott-triangle' },
-    { tool: 'elliott-double-combo' }, { tool: 'elliott-triple-combo' },
-    { head: 'Harmonic patterns' },
-    { tool: 'gartley' }, { tool: 'bat' }, { tool: 'butterfly' }, { tool: 'crab' }, { tool: 'shark' }, { tool: 'cypher' },
-  ] },
-  { id: 'geometry', title: 'Geometric studies', items: [
-    { head: 'Geometric studies' },
-    { tool: 'sonic' }, { tool: 'supersonic' }, { tool: 'golden-sonic' }, { tool: 'golden-supersonic' },
-    { tool: 'dedekind-tessellation' },
-  ] },
-  { id: 'marks', title: 'Arrows and marks', items: [
-    { head: 'Arrows' },
-    { tool: 'arrow-up' }, { tool: 'arrow-down' }, { tool: 'arrow-left' }, { tool: 'arrow-right' },
-    { head: 'Marks' },
-    { tool: 'flag-mark' }, { tool: 'icon-stamp' }, { tool: 'price-label' }, { tool: 'signpost' },
-  ] },
+  {
+    id: 'shapes',
+    title: 'Shapes',
+    items: [
+      { head: 'Shapes' },
+      { tool: 'rectangle' },
+      { tool: 'rotated-rectangle' },
+      { tool: 'ellipse' },
+      { tool: 'circle' },
+      { tool: 'triangle' },
+      { head: 'Paths' },
+      { tool: 'path' },
+      { tool: 'polyline' },
+      { tool: 'arc' },
+      { tool: 'curve' },
+      { tool: 'double-curve' },
+    ],
+  },
+  { id: 'cycles', title: 'Cycles', items: [{ head: 'Cycles' }, { tool: 'cyclic-lines' }, { tool: 'time-cycles' }, { tool: 'sine-line' }] },
+  {
+    id: 'patterns',
+    title: 'Patterns',
+    items: [
+      { head: 'Patterns' },
+      { tool: 'xabcd-pattern' },
+      { tool: 'abcd-pattern' },
+      { tool: 'head-shoulders' },
+      { head: 'Elliott waves' },
+      { tool: 'elliott-impulse' },
+      { tool: 'elliott-correction' },
+      { tool: 'elliott-triangle' },
+      { tool: 'elliott-double-combo' },
+      { tool: 'elliott-triple-combo' },
+      { head: 'Harmonic patterns' },
+      { tool: 'gartley' },
+      { tool: 'bat' },
+      { tool: 'butterfly' },
+      { tool: 'crab' },
+      { tool: 'shark' },
+      { tool: 'cypher' },
+    ],
+  },
+  {
+    id: 'geometry',
+    title: 'Geometric studies',
+    items: [
+      { head: 'Geometric studies' },
+      { tool: 'sonic' },
+      { tool: 'supersonic' },
+      { tool: 'golden-sonic' },
+      { tool: 'golden-supersonic' },
+      { tool: 'dedekind-tessellation' },
+    ],
+  },
+  {
+    id: 'marks',
+    title: 'Arrows and marks',
+    items: [
+      { head: 'Arrows' },
+      { tool: 'arrow-up' },
+      { tool: 'arrow-down' },
+      { tool: 'arrow-left' },
+      { tool: 'arrow-right' },
+      { head: 'Marks' },
+      { tool: 'flag-mark' },
+      { tool: 'icon-stamp' },
+      { tool: 'price-label' },
+      { tool: 'signpost' },
+    ],
+  },
   { sep: true },
-  { id: 'forecast', title: 'Forecasting', items: [
-    { head: 'Forecasting' },
-    { tool: 'long-position' }, { tool: 'short-position' }, { tool: 'forecast' },
-  ] },
-  { id: 'analysis', title: 'Volume studies', items: [
-    { head: 'Volume studies' },
-    { tool: 'anchored-vwap' }, { tool: 'fixed-range-volume-profile' },
-  ] },
-  { id: 'measure', title: 'Measurers', items: [
-    { head: 'Measurers' },
-    { tool: 'price-range' }, { tool: 'date-range' }, { tool: 'measure' },
-  ] },
+  {
+    id: 'forecast',
+    title: 'Forecasting',
+    items: [{ head: 'Forecasting' }, { tool: 'long-position' }, { tool: 'short-position' }, { tool: 'forecast' }],
+  },
+  { id: 'analysis', title: 'Volume studies', items: [{ head: 'Volume studies' }, { tool: 'anchored-vwap' }, { tool: 'fixed-range-volume-profile' }] },
+  { id: 'measure', title: 'Measurers', items: [{ head: 'Measurers' }, { tool: 'price-range' }, { tool: 'date-range' }, { tool: 'measure' }] },
   { sep: true },
-  { id: 'text', title: 'Text and notes', items: [
-    { head: 'Text and notes' },
-    { tool: 'text' }, { tool: 'note' }, { tool: 'callout' }, { tool: 'balloon' }, { tool: 'comment' },
-    { tool: 'price-note' }, { tool: 'table' },
-    { head: 'Brushes' },
-    { tool: 'brush' }, { tool: 'highlighter' },
-  ] },
+  {
+    id: 'text',
+    title: 'Text and notes',
+    items: [
+      { head: 'Text and notes' },
+      { tool: 'text' },
+      { tool: 'note' },
+      { tool: 'callout' },
+      { tool: 'balloon' },
+      { tool: 'comment' },
+      { tool: 'price-note' },
+      { tool: 'table' },
+      { head: 'Brushes' },
+      { tool: 'brush' },
+      { tool: 'highlighter' },
+    ],
+  },
 ];
 
 /** A tool's display name from the registry, or the id itself for one the registry lacks. */
-export const toolName = (id: string | null): string =>
-  (id === null ? null : drawingToolOf(id))?.name ?? String(id ?? 'Cursor');
+export const toolName = (id: string | null): string => (id === null ? null : drawingToolOf(id))?.name ?? String(id ?? 'Cursor');
 
 export interface RailPrefs extends RailModePrefs {
   favorites: string[];
@@ -275,18 +374,36 @@ function shapeRailTip(tip: () => RailTip | null, o: RailTipOptions | undefined):
     if (spec === null) return null;
     const { tool, ...rest } = spec;
     const hint = tool === undefined ? undefined : o.hint?.(tool);
-    return { ...rest, ...(o.chord === false ? { chord: undefined } : {}), ...(hint === undefined ? {} : { sub: hint }), layout: o.layout ?? 'stacked' };
+    return {
+      ...rest,
+      ...(o.chord === false ? { chord: undefined } : {}),
+      ...(hint === undefined ? {} : { sub: hint }),
+      layout: o.layout ?? 'stacked',
+    };
   };
 }
 
 /** The host's list style as the custom properties the list's rules read, on the list itself: it lives in the overlay, not the rail. */
 function styledFlyout(el: HTMLElement, s: RailFlyoutStyle = {}, width?: number): HTMLElement {
   const px: Array<[string, number | undefined]> = [
-    ['row-h', s.rowHeight], ['font', s.fontSize], ['pad', s.padding], ['row-pad', s.rowPadding], ['row-r', s.rowRadius], ['glyph', s.glyph],
-    ['max-w', s.maxWidth], ['r', s.radius], ['w', width],
+    ['row-h', s.rowHeight],
+    ['font', s.fontSize],
+    ['pad', s.padding],
+    ['row-pad', s.rowPadding],
+    ['row-r', s.rowRadius],
+    ['glyph', s.glyph],
+    ['max-w', s.maxWidth],
+    ['r', s.radius],
+    ['w', width],
   ];
   for (const [name, v] of px) if (v !== undefined) el.style.setProperty(`--oac-fly-${name}`, `${v}px`);
-  const css: Array<[string, string | undefined]> = [['on-bg', s.activeBackground], ['on-tx', s.activeColor], ['shadow', s.shadow], ['bd', s.border], ['bg', s.background]];
+  const css: Array<[string, string | undefined]> = [
+    ['on-bg', s.activeBackground],
+    ['on-tx', s.activeColor],
+    ['shadow', s.shadow],
+    ['bd', s.border],
+    ['bg', s.background],
+  ];
   for (const [name, v] of css) if (v !== undefined) el.style.setProperty(`--oac-fly-${name}`, v);
   if (s.headRules === true) el.classList.add('oac-fly--rules');
   // A group's width is the list's outer width, border and padding inside it.
@@ -304,11 +421,32 @@ function styledFlyout(el: HTMLElement, s: RailFlyoutStyle = {}, width?: number):
  * measure that is never a drawing, in place of the measure shape.
  */
 export type RailControl =
-  | 'magnet' | 'stay' | 'lock' | 'hide' | 'delete' | 'undo' | 'redo' | 'collapse' | 'objects' | '|' | '~' | RailToolControl
-  | 'magnet-toggle' | 'lock-all' | 'hide-all' | 'remove-all' | 'zoom' | 'zoom-out' | 'favorites-bar';
+  | 'magnet'
+  | 'stay'
+  | 'lock'
+  | 'hide'
+  | 'delete'
+  | 'undo'
+  | 'redo'
+  | 'collapse'
+  | 'objects'
+  | '|'
+  | '~'
+  | RailToolControl
+  | 'magnet-toggle'
+  | 'lock-all'
+  | 'hide-all'
+  | 'remove-all'
+  | 'zoom'
+  | 'zoom-out'
+  | 'favorites-bar';
 
 /** A tool's own button in `RailOptions.controls` (see {@link RailControl}). */
-export interface RailToolControl { tool: string; label?: string; ruler?: boolean }
+export interface RailToolControl {
+  tool: string;
+  label?: string;
+  ruler?: boolean;
+}
 
 export interface RailMetrics {
   /** The rail's width. */
@@ -323,9 +461,12 @@ const DEFAULT_CONTROLS: readonly RailControl[] = ['magnet', 'stay', '|', 'lock',
 
 /** The host's sizes, colours and arrow as the custom properties and classes the rail's rules read, on the rail itself. */
 function applyRailLook(host: HTMLElement, o: RailOptions): void {
-  const set = (name: string, v: string | undefined): void => { if (v !== undefined) host.style.setProperty(`--oac-rail-${name}`, v); };
+  const set = (name: string, v: string | undefined): void => {
+    if (v !== undefined) host.style.setProperty(`--oac-rail-${name}`, v);
+  };
   const px = (v: number | undefined): string | undefined => (v === undefined ? undefined : `${v}px`);
-  const m = o.metrics, look = o.look;
+  const m = o.metrics,
+    look = o.look;
   set('w', px(m?.width));
   set('btn-w', px(m?.buttonWidth));
   set('btn-h', px(m?.buttonHeight));
@@ -347,26 +488,52 @@ function removeAllRows(ctx: WidgetContext, refresh: () => void): MenuRow[] {
   const draw = ctx.draw;
   const all = draw.drawings();
   const picked = all.filter((d) => d.policy?.selectable !== false).length;
-  const n = editableIds(draw, all.map((d) => d.id)).length;
+  const n = editableIds(
+    draw,
+    all.map((d) => d.id),
+  ).length;
   return [
-    { label: widgetText(ctx, 'Select all ({count})', { count: picked }), icon: 'cursor', disabled: picked === 0, onSelect: () => {
-      draw.select(all.map((d) => d.id));
-      refresh();
-    } },
-    { label: widgetText(ctx, 'Remove all drawings ({count})', { count: n }), icon: 'trash', danger: true, disabled: n === 0, onSelect: () => {
-      draw.clear();   // one undo step, so it is recoverable
-      refresh();
-      ctx.status(n > 0 ? widgetText(ctx, n === 1 ? 'Removed {count} drawing' : 'Removed {count} drawings', { count: n }) : widgetText(ctx, 'No drawings to remove'));
-    } },
+    {
+      label: widgetText(ctx, 'Select all ({count})', { count: picked }),
+      icon: 'cursor',
+      disabled: picked === 0,
+      onSelect: () => {
+        draw.select(all.map((d) => d.id));
+        refresh();
+      },
+    },
+    {
+      label: widgetText(ctx, 'Remove all drawings ({count})', { count: n }),
+      icon: 'trash',
+      danger: true,
+      disabled: n === 0,
+      onSelect: () => {
+        draw.clear(); // one undo step, so it is recoverable
+        refresh();
+        ctx.status(
+          n > 0
+            ? widgetText(ctx, n === 1 ? 'Removed {count} drawing' : 'Removed {count} drawings', { count: n })
+            : widgetText(ctx, 'No drawings to remove'),
+        );
+      },
+    },
   ];
 }
 
 /** The `'objects'` control, or undefined when the host gave nothing for it to open. */
-function objectsButton(ctx: WidgetContext, open: (() => void) | undefined, makeBtn: (spec: RailBtnSpec) => HTMLButtonElement): HTMLButtonElement | undefined {
-  return open === undefined ? undefined : makeBtn({
-    cls: 'oac-rail__btn--chrome', glyphEl: chromeGlyph(ctx.document, 'panels'),
-    tip: () => ({ title: widgetText(ctx, 'Objects'), side: 'right' }), onClick: () => open(),
-  });
+function objectsButton(
+  ctx: WidgetContext,
+  open: (() => void) | undefined,
+  makeBtn: (spec: RailBtnSpec) => HTMLButtonElement,
+): HTMLButtonElement | undefined {
+  return open === undefined
+    ? undefined
+    : makeBtn({
+        cls: 'oac-rail__btn--chrome',
+        glyphEl: chromeGlyph(ctx.document, 'panels'),
+        tip: () => ({ title: widgetText(ctx, 'Objects'), side: 'right' }),
+        onClick: () => open(),
+      });
 }
 
 /**
@@ -375,11 +542,17 @@ function objectsButton(ctx: WidgetContext, open: (() => void) | undefined, makeB
  * list, an unregistered tool) and the entry is skipped.
  */
 function layoutControls(
-  doc: Document, box: HTMLElement, order: readonly RailControl[],
-  button: (name: string) => HTMLElement | undefined, tool: (c: RailToolControl) => HTMLElement | null,
+  doc: Document,
+  box: HTMLElement,
+  order: readonly RailControl[],
+  button: (name: string) => HTMLElement | undefined,
+  tool: (c: RailToolControl) => HTMLElement | null,
 ): void {
   for (const c of order) {
-    if (c === '|' || c === '~') { box.appendChild(h(doc, 'div', c === '|' ? 'oac-rail__sep' : 'oac-rail__spacer', c === '|' ? { role: 'separator' } : {})); continue; }
+    if (c === '|' || c === '~') {
+      box.appendChild(h(doc, 'div', c === '|' ? 'oac-rail__sep' : 'oac-rail__spacer', c === '|' ? { role: 'separator' } : {}));
+      continue;
+    }
     const el = typeof c === 'object' ? tool(c) : button(c);
     if (el === null || el === undefined) continue;
     if (typeof c === 'string') el.dataset.control = c;
@@ -388,11 +561,25 @@ function layoutControls(
 }
 
 /** The ruler control: arms ruler mode and shows it pressed while the mode is on. */
-function rulerButton(ctx: WidgetContext, makeBtn: (spec: RailBtnSpec) => HTMLButtonElement, tip: () => RailTip, offs: Array<() => void>): HTMLButtonElement {
+function rulerButton(
+  ctx: WidgetContext,
+  makeBtn: (spec: RailBtnSpec) => HTMLButtonElement,
+  tip: () => RailTip,
+  offs: Array<() => void>,
+): HTMLButtonElement {
   const draw = ctx.draw;
-  const b = makeBtn({ cls: 'oac-rail__ruler', glyphEl: toolGlyph(ctx.document, 'measure'), tip, onClick: () => { draw.setRuler(!draw.ruling()); } });
+  const b = makeBtn({
+    cls: 'oac-rail__ruler',
+    glyphEl: toolGlyph(ctx.document, 'measure'),
+    tip,
+    onClick: () => {
+      draw.setRuler(!draw.ruling());
+    },
+  });
   b.dataset.ruler = 'measure';
-  const sync = (): void => { setPressed(b, draw.ruling()); };
+  const sync = (): void => {
+    setPressed(b, draw.ruling());
+  };
   sync();
   offs.push(ctx.chart.on('draw:ruler', sync));
   return b;
@@ -465,8 +652,9 @@ export function sanitizeRailPrefs(raw: unknown, groups: readonly RailGroup[], to
   if (raw === null || typeof raw !== 'object') return out;
   const r = raw as Record<string, unknown>;
   if (Array.isArray(r.favorites)) {
-    out.favorites = (r.favorites as unknown[]).filter((id, i, a): id is string =>
-      typeof id === 'string' && hasDrawingTool(id) && a.indexOf(id) === i);
+    out.favorites = (r.favorites as unknown[]).filter(
+      (id, i, a): id is string => typeof id === 'string' && hasDrawingTool(id) && a.indexOf(id) === i,
+    );
   }
   if (typeof r.magnet === 'string' && (MAGNET_MODES as readonly string[]).includes(r.magnet)) out.magnet = r.magnet as MagnetMode;
   out.stay = r.stay === true;
@@ -515,26 +703,58 @@ function railKeys(ctx: WidgetContext, host: HTMLElement, d: RailKeyDeps): { dest
   const bind = (combo: string, fn: () => boolean | void, label: string): void => {
     unbind.push(ctx.keymap.register(combo, fn, 'rail', { label, group: 'Tool rail' }));
   };
-  bind('ArrowDown', () => { go(d.buttons().indexOf(current() as HTMLElement) + 1); }, 'Next tool');
-  bind('ArrowUp', () => { go(d.buttons().indexOf(current() as HTMLElement) - 1); }, 'Previous tool');
-  bind('Home', () => { go(0); }, 'First tool');
-  bind('End', () => { go(d.buttons().length - 1); }, 'Last tool');
-  bind('ArrowRight', () => {
-    const cur = current();
-    return cur !== null && cur.dataset.group !== undefined && cur.dataset.group !== '' && d.openGroup(cur.dataset.group, cur);
-  }, 'Open the group');
-  bind('Escape', () => {
-    const hadFlyout = d.flyoutOpen();
-    d.closeFlyout();
-    ctx.tips.hide();
-    const chartEl = d.chart;
-    if (chartEl !== undefined && typeof chartEl.focus === 'function') chartEl.focus();
-    else current()?.blur();
-    // A click leaves focus on the button it armed, so with no flyout to close
-    // the key is declined once focus has moved: the shell's Escape then
-    // disarms the tool in the same press instead of asking for a second one.
-    return hadFlyout;
-  }, 'Back to the chart');
+  bind(
+    'ArrowDown',
+    () => {
+      go(d.buttons().indexOf(current() as HTMLElement) + 1);
+    },
+    'Next tool',
+  );
+  bind(
+    'ArrowUp',
+    () => {
+      go(d.buttons().indexOf(current() as HTMLElement) - 1);
+    },
+    'Previous tool',
+  );
+  bind(
+    'Home',
+    () => {
+      go(0);
+    },
+    'First tool',
+  );
+  bind(
+    'End',
+    () => {
+      go(d.buttons().length - 1);
+    },
+    'Last tool',
+  );
+  bind(
+    'ArrowRight',
+    () => {
+      const cur = current();
+      return cur !== null && cur.dataset.group !== undefined && cur.dataset.group !== '' && d.openGroup(cur.dataset.group, cur);
+    },
+    'Open the group',
+  );
+  bind(
+    'Escape',
+    () => {
+      const hadFlyout = d.flyoutOpen();
+      d.closeFlyout();
+      ctx.tips.hide();
+      const chartEl = d.chart;
+      if (chartEl !== undefined && typeof chartEl.focus === 'function') chartEl.focus();
+      else current()?.blur();
+      // A click leaves focus on the button it armed, so with no flyout to close
+      // the key is declined once focus has moved: the shell's Escape then
+      // disarms the tool in the same press instead of asking for a second one.
+      return hadFlyout;
+    },
+    'Back to the chart',
+  );
   const onFocusIn = (e: Event): void => {
     const t = e.target as HTMLElement | null;
     const b = t !== null && typeof t.closest === 'function' ? (t.closest('.oac-rail__btn') as HTMLElement | null) : null;
@@ -568,7 +788,9 @@ function railFold(ctx: WidgetContext, host: HTMLElement, s: RailFoldStore): { ap
   tab.innerHTML = chromeIconSvg('chevrons-right');
   tab.hidden = true;
   ctx.tips.attach(tab, () => ({ title: widgetText(ctx, 'Show drawing tools'), side: 'right' }), TIP_DWELL_MS);
-  tab.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+  tab.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+  });
   // A rail mounted with no parent yet has nowhere to put its tab; folding it
   // then only hides it, which is all such a host can show.
   host.parentNode?.insertBefore(tab, host.nextSibling);
@@ -589,7 +811,9 @@ function railFold(ctx: WidgetContext, host: HTMLElement, s: RailFoldStore): { ap
     apply();
     if (hadFocus) (next ? tab : s.unfoldTarget())?.focus();
   };
-  tab.addEventListener('click', () => { set(false); });
+  tab.addEventListener('click', () => {
+    set(false);
+  });
   return {
     apply,
     set,
@@ -609,7 +833,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   const allowed = opts.tools === undefined ? null : new Set(opts.tools);
   const toolsOf = (g: RailGroup): string[] =>
-    (g.items ?? []).filter((i) => i.tool !== undefined && hasDrawingTool(i.tool) && (allowed === null || allowed.has(i.tool)))
+    (g.items ?? [])
+      .filter((i) => i.tool !== undefined && hasDrawingTool(i.tool) && (allowed === null || allowed.has(i.tool)))
       .map((i) => i.tool as string);
   const groups = opts.groups ?? RAIL_GROUPS;
   const groupById = (id: string): RailGroup | undefined => groups.find((g) => g.id === id);
@@ -619,8 +844,10 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   if (ctx.storage.get(RAIL_PREFS_KEY) === null && opts.favorites) {
     prefs.favorites = opts.favorites.filter((id, i, a) => hasDrawingTool(id) && a.indexOf(id) === i);
   }
-  let latch = false;   // a double-click's hold on one tool
-  const savePrefs = (): void => { ctx.storage.set(RAIL_PREFS_KEY, prefs); };
+  let latch = false; // a double-click's hold on one tool
+  const savePrefs = (): void => {
+    ctx.storage.set(RAIL_PREFS_KEY, prefs);
+  };
   const lastOf = (g: RailGroup): string | null => prefs.last[g.id ?? ''] ?? toolsOf(g)[0] ?? null;
 
   // Tips read the chord in force, so a tool the user moved shows where it
@@ -647,8 +874,12 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     else target.style.removeProperty('--oac-tool-cursor');
   };
 
-  const applyMagnet = (): void => { draw.setOptions({ magnet: prefs.magnet }); };
-  const applyStay = (): void => { draw.setOptions({ stayInDrawingMode: prefs.stay || latch }); };
+  const applyMagnet = (): void => {
+    draw.setOptions({ magnet: prefs.magnet });
+  };
+  const applyStay = (): void => {
+    draw.setOptions({ stayInDrawingMode: prefs.stay || latch });
+  };
 
   const setMagnetMode = (mode: MagnetMode): void => {
     if (!MAGNET_MODES.includes(mode)) throw new Error(`openalgo-charts widget: unknown magnet mode "${String(mode)}"`);
@@ -661,9 +892,13 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     const next = MAGNET_MODES[(MAGNET_MODES.indexOf(prefs.magnet) + 1) % MAGNET_MODES.length]!; // wrapped into the three modes
     setMagnetMode(next);
     // The magnet snaps to study values too (draw/snap.ts), not only to O/H/L/C.
-    ctx.status(next === 'off' ? widgetText(ctx, 'Magnet off')
-      : next === 'weak' ? widgetText(ctx, 'Magnet weak: snaps when a bar or study value is within a few pixels')
-      : widgetText(ctx, 'Magnet strong: every anchor lands on the nearest bar or study value'));
+    ctx.status(
+      next === 'off'
+        ? widgetText(ctx, 'Magnet off')
+        : next === 'weak'
+          ? widgetText(ctx, 'Magnet weak: snaps when a bar or study value is within a few pixels')
+          : widgetText(ctx, 'Magnet strong: every anchor lands on the nearest bar or study value'),
+    );
     return next;
   };
   const setStayMode = (on: boolean): void => {
@@ -702,15 +937,22 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     b.tabIndex = -1;
     b.appendChild(spec.glyphEl);
     ctx.tips.attach(b, shapeRailTip(spec.tip, opts.tips), TIP_DWELL_MS);
-    b.addEventListener('click', (e) => { if (!b.classList.contains('is-off')) spec.onClick(e as MouseEvent); });
+    b.addEventListener('click', (e) => {
+      if (!b.classList.contains('is-off')) spec.onClick(e as MouseEvent);
+    });
     if (spec.onContext) {
-      b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); spec.onContext?.(e as MouseEvent); });
+      b.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        spec.onContext?.(e as MouseEvent);
+      });
     }
     return b;
   };
   const setGlyph = (b: HTMLElement, next: HTMLElement): void => {
     const cur = b.querySelector('.oac-glyph');
-    if (cur) cur.replaceWith(next); else b.insertBefore(next, b.firstChild);
+    if (cur) cur.replaceWith(next);
+    else b.insertBefore(next, b.firstChild);
   };
   const sep = (): HTMLElement => h(doc, 'div', 'oac-rail__sep', { role: 'separator' });
 
@@ -719,7 +961,10 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__tool',
       glyphEl: toolGlyph(doc, 'cursor'),
       tip: () => ({ title: widgetText(ctx, 'Cursor'), chord: 'Esc', side: 'right' }),
-      onClick: () => { setDrawLock(false); arm(null); },
+      onClick: () => {
+        setDrawLock(false);
+        arm(null);
+      },
     });
     b.dataset.tools = '';
     return b;
@@ -730,13 +975,29 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__tool oac-rail__fav',
       glyphEl: toolGlyph(doc, id),
       // Its name is not the group button's, which may show the same tool.
-      tip: () => ({ title: widgetText(ctx, '{name} (pinned)', { name: translatedTool(id) }), tool: id, chord: chordOf(id), sub: widgetText(ctx, 'Pinned. Right-click to unpin'), side: 'right' }),
+      tip: () => ({
+        title: widgetText(ctx, '{name} (pinned)', { name: translatedTool(id) }),
+        tool: id,
+        chord: chordOf(id),
+        sub: widgetText(ctx, 'Pinned. Right-click to unpin'),
+        side: 'right',
+      }),
       onClick: (e) => {
-        if (e.detail >= 2 && !prefs.stay) { hold(id); return; }
+        if (e.detail >= 2 && !prefs.stay) {
+          hold(id);
+          return;
+        }
         setDrawLock(false);
         arm(id);
       },
-      onContext: () => openRailMenu(b, [{ label: widgetText(ctx, opts.favoritesBar === true ? 'Remove from favorites' : 'Unpin from rail'), icon: 'star', onSelect: () => toggleFavorite(id, false) }]),
+      onContext: () =>
+        openRailMenu(b, [
+          {
+            label: widgetText(ctx, opts.favoritesBar === true ? 'Remove from favorites' : 'Unpin from rail'),
+            icon: 'star',
+            onSelect: () => toggleFavorite(id, false),
+          },
+        ]),
     });
     b.dataset.tools = id;
     return b;
@@ -753,9 +1014,12 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__tool oac-rail__group',
       glyphEl: toolGlyph(doc, lastOf(g) ?? tools[0]!), // the rail builds a group button only for a group with tools
       tip: () => ({
-        title: translatedTool(lastOf(g)), tool: lastOf(g) ?? undefined,
+        title: translatedTool(lastOf(g)),
+        tool: lastOf(g) ?? undefined,
         chord: chordOf(lastOf(g)),
-        sub: widgetText(ctx, prefs.stay ? '{group}: chevron for the rest' : '{group}: chevron for the rest. Double-click keeps it active', { group: g.title === undefined ? '' : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }),
+        sub: widgetText(ctx, prefs.stay ? '{group}: chevron for the rest' : '{group}: chevron for the rest. Double-click keeps it active', {
+          group: g.title === undefined ? '' : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title),
+        }),
         side: 'right',
       }),
       onClick: (e) => {
@@ -763,12 +1027,25 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
         // press that went down on it and was dragged away.
         const onChevron = downOnChevron && e.detail !== 0;
         downOnChevron = false;
-        if (fly !== null && b.getAttribute('aria-expanded') === 'true') { closeFlyout(); return; }
-        if (onChevron) { openGroupFlyout(g, b, false); return; }
-        if (e.detail >= 2 && !prefs.stay) { const t = lastOf(g); if (t !== null) hold(t); return; }
+        if (fly !== null && b.getAttribute('aria-expanded') === 'true') {
+          closeFlyout();
+          return;
+        }
+        if (onChevron) {
+          openGroupFlyout(g, b, false);
+          return;
+        }
+        if (e.detail >= 2 && !prefs.stay) {
+          const t = lastOf(g);
+          if (t !== null) hold(t);
+          return;
+        }
         // A click on a tool that is already armed is a request for the list:
         // arming it again would do nothing the user could see.
-        if (draw.activeTool() === lastOf(g)) { openGroupFlyout(g, b, false); return; }
+        if (draw.activeTool() === lastOf(g)) {
+          openGroupFlyout(g, b, false);
+          return;
+        }
         setDrawLock(false);
         arm(lastOf(g));
       },
@@ -776,7 +1053,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     });
     b.addEventListener('pointerdown', (e) => {
       const target = e.target as Element | null;
-      downOnChevron = (e as PointerEvent).pointerType !== 'touch' && typeof target?.closest === 'function' && target.closest('.oac-rail__chev') !== null;
+      downOnChevron =
+        (e as PointerEvent).pointerType !== 'touch' && typeof target?.closest === 'function' && target.closest('.oac-rail__chev') !== null;
     });
     b.dataset.tools = tools.join(',');
     b.dataset.group = g.id ?? '';
@@ -789,12 +1067,21 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── flyout ───────────────────────────────────────────────────────────
   let fly: { el: HTMLElement; close: () => void } | null = null;
-  const closeFlyout = (): void => { fly?.close(); };
+  const closeFlyout = (): void => {
+    fly?.close();
+  };
 
   const openGroupFlyout = (g: RailGroup, anchor: HTMLElement, viaKeyboard: boolean): void => {
     closeFlyout();
     ctx.tips.hide();
-    const m = styledFlyout(h(doc, 'div', 'oac-fly', { role: 'menu', 'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title) }), opts.flyout, g.width);
+    const m = styledFlyout(
+      h(doc, 'div', 'oac-fly', {
+        role: 'menu',
+        'aria-label': g.title === undefined ? widgetText(ctx, 'Tools') : widgetText(ctx, `schema.rail.${g.id}.title`, {}, g.title),
+      }),
+      opts.flyout,
+      g.width,
+    );
     const armed = draw.activeTool();
     const rows: HTMLElement[] = [];
     for (const it of g.items ?? []) {
@@ -816,7 +1103,9 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       const pinned = isFavorite(tool);
       // One name; the pressed state says pinned.
       const star = h(doc, 'button', 'oac-fly__star', {
-        type: 'button', 'aria-pressed': String(pinned), 'aria-label': widgetText(ctx, opts.favoritesBar === true ? 'Add to favorites' : 'Pin to rail'),
+        type: 'button',
+        'aria-pressed': String(pinned),
+        'aria-label': widgetText(ctx, opts.favoritesBar === true ? 'Add to favorites' : 'Pin to rail'),
       });
       star.tabIndex = -1;
       star.innerHTML = chromeIconSvg(pinned ? 'star-filled' : 'star');
@@ -830,7 +1119,10 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
         star.setAttribute('aria-pressed', String(on));
         star.innerHTML = chromeIconSvg(on ? 'star-filled' : 'star');
       };
-      star.addEventListener('click', (e) => { e.stopPropagation(); togglePin(); });
+      star.addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePin();
+      });
       row.addEventListener('click', (e) => {
         e.stopPropagation();
         pick(tool);
@@ -841,16 +1133,22 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
           ke.preventDefault();
           ke.stopPropagation();
           if ((ke.target as HTMLElement).closest('.oac-fly__star') !== null) togglePin();
-          else { pick(tool); anchor.focus(); }
+          else {
+            pick(tool);
+            anchor.focus();
+          }
         }
       });
       rows.push(row);
       m.appendChild(row);
     }
     const pick = (tool: string): void => {
-      if (g.id !== undefined) { prefs.last[g.id] = tool; savePrefs(); }
+      if (g.id !== undefined) {
+        prefs.last[g.id] = tool;
+        savePrefs();
+      }
       closeFlyout();
-      setDrawLock(false);   // a pick from the list is one placement, like a single click
+      setDrawLock(false); // a pick from the list is one placement, like a single click
       arm(tool);
     };
     // Arrows walk the rows, ArrowRight reaches the row's star and ArrowLeft
@@ -859,24 +1157,45 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       const ke = e as KeyboardEvent;
       const cur = (ke.target as HTMLElement).closest('.oac-fly__row') as HTMLElement | null;
       const at = cur === null ? -1 : rows.indexOf(cur);
-      const go = (i: number): void => { rows[(i + rows.length) % rows.length]?.focus(); };
+      const go = (i: number): void => {
+        rows[(i + rows.length) % rows.length]?.focus();
+      };
       switch (ke.key) {
-        case 'ArrowDown': go(at + 1); break;
-        case 'ArrowUp': go(at - 1); break;
-        case 'Home': go(0); break;
-        case 'End': go(rows.length - 1); break;
-        case 'ArrowRight': (cur?.querySelector('.oac-fly__star') as HTMLElement | null)?.focus(); break;
-        case 'ArrowLeft': cur?.focus(); break;
-        default: return;
+        case 'ArrowDown':
+          go(at + 1);
+          break;
+        case 'ArrowUp':
+          go(at - 1);
+          break;
+        case 'Home':
+          go(0);
+          break;
+        case 'End':
+          go(rows.length - 1);
+          break;
+        case 'ArrowRight':
+          (cur?.querySelector('.oac-fly__star') as HTMLElement | null)?.focus();
+          break;
+        case 'ArrowLeft':
+          cur?.focus();
+          break;
+        default:
+          return;
       }
       ke.preventDefault();
       ke.stopPropagation();
     });
     const first = rows.find((r) => r.getAttribute('aria-checked') === 'true') ?? rows[0] ?? null;
     const close = ctx.openOverlay(m, {
-      anchor, placement: 'beside', edge: host, gap: opts.flyout?.offset, offsetY: opts.flyout?.offsetY,
+      anchor,
+      placement: 'beside',
+      edge: host,
+      gap: opts.flyout?.offset,
+      offsetY: opts.flyout?.offsetY,
       initialFocus: viaKeyboard ? first : m,
-      onClose: () => { if (fly !== null && fly.el === m) fly = null; },
+      onClose: () => {
+        if (fly !== null && fly.el === m) fly = null;
+      },
     });
     fly = { el: m, close };
   };
@@ -897,12 +1216,17 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       glyphEl: chromeGlyph(doc, 'magnet'),
       tip: () => ({
         title: widgetText(ctx, 'Magnet: {mode}', { mode: widgetText(ctx, `schema.magnet.${prefs.magnet}`, {}, prefs.magnet) }),
-        sub: prefs.magnet === 'off' ? widgetText(ctx, 'Click for weak: snaps when a bar or study value is within a few pixels')
-          : prefs.magnet === 'weak' ? widgetText(ctx, 'Click for strong: every anchor lands on the nearest bar or study value')
-          : widgetText(ctx, 'Click to switch the magnet off'),
+        sub:
+          prefs.magnet === 'off'
+            ? widgetText(ctx, 'Click for weak: snaps when a bar or study value is within a few pixels')
+            : prefs.magnet === 'weak'
+              ? widgetText(ctx, 'Click for strong: every anchor lands on the nearest bar or study value')
+              : widgetText(ctx, 'Click to switch the magnet off'),
         side: 'right',
       }),
-      onClick: () => { cycleMagnet(); },
+      onClick: () => {
+        cycleMagnet();
+      },
     });
     ctl.stay = makeBtn({
       cls: 'oac-rail__btn--chrome',
@@ -920,7 +1244,11 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       glyphEl: chromeGlyph(doc, 'unlock'),
       tip: () => {
         const sel = selectionOf();
-        return { title: widgetText(ctx, 'Lock drawing'), sub: sel.length === 0 ? widgetText(ctx, 'Select a drawing first') : stateOf(sel).readOnly ?? undefined, side: 'right' };
+        return {
+          title: widgetText(ctx, 'Lock drawing'),
+          sub: sel.length === 0 ? widgetText(ctx, 'Select a drawing first') : (stateOf(sel).readOnly ?? undefined),
+          side: 'right',
+        };
       },
       onClick: () => {
         runDrawingAction(ctx, 'lock', selectionOf());
@@ -933,8 +1261,14 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       tip: () => {
         const sel = selectionOf();
         const state = stateOf(sel);
-        return { title: widgetText(ctx, 'Hide drawing'), side: 'right', sub: sel.length === 0 ? widgetText(ctx, 'Select a drawing first')
-          : state.readOnly ?? (state.hidden ? undefined : widgetText(ctx, 'Stays selected, so the eye brings it back')) };
+        return {
+          title: widgetText(ctx, 'Hide drawing'),
+          side: 'right',
+          sub:
+            sel.length === 0
+              ? widgetText(ctx, 'Select a drawing first')
+              : (state.readOnly ?? (state.hidden ? undefined : widgetText(ctx, 'Stays selected, so the eye brings it back'))),
+        };
       },
       onClick: () => {
         runDrawingAction(ctx, 'visible', selectionOf());
@@ -951,8 +1285,18 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
         const n = state.editable.length;
         const why = state.noDelete ?? undefined;
         return sel.length > 0
-          ? { title: n > 1 ? widgetText(ctx, 'Delete {count} drawings', { count: n }) : widgetText(ctx, 'Delete drawing'), chord: chordFor('delete', 'Delete'), sub: why ?? widgetText(ctx, 'Right-click to remove all'), side: 'right' }
-          : { title: widgetText(ctx, 'Delete drawing'), chord: chordFor('delete', 'Delete'), sub: widgetText(ctx, 'Select one first. Right-click to remove all'), side: 'right' };
+          ? {
+              title: n > 1 ? widgetText(ctx, 'Delete {count} drawings', { count: n }) : widgetText(ctx, 'Delete drawing'),
+              chord: chordFor('delete', 'Delete'),
+              sub: why ?? widgetText(ctx, 'Right-click to remove all'),
+              side: 'right',
+            }
+          : {
+              title: widgetText(ctx, 'Delete drawing'),
+              chord: chordFor('delete', 'Delete'),
+              sub: widgetText(ctx, 'Select one first. Right-click to remove all'),
+              side: 'right',
+            };
       },
       onClick: () => {
         runDrawingAction(ctx, 'delete', selectionOf());
@@ -964,23 +1308,46 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       cls: 'oac-rail__btn--chrome',
       glyphEl: chromeGlyph(doc, 'undo'),
       tip: () => ({ title: widgetText(ctx, 'Undo'), chord: chordFor('undo', 'Mod+Z'), side: 'right' }),
-      onClick: () => { historyPress(ctx, 'undo'); refreshControls(); },
+      onClick: () => {
+        historyPress(ctx, 'undo');
+        refreshControls();
+      },
     });
     ctl.redo = makeBtn({
       cls: 'oac-rail__btn--chrome',
       glyphEl: chromeGlyph(doc, 'redo'),
       // Ctrl+Y while it still redoes, else wherever the listed Redo went.
       tip: () => ({ title: widgetText(ctx, 'Redo'), chord: chordFor('redo-alt', 'Mod+Y') ?? chordFor('redo', undefined), side: 'right' }),
-      onClick: () => { historyPress(ctx, 'redo'); refreshControls(); },
+      onClick: () => {
+        historyPress(ctx, 'redo');
+        refreshControls();
+      },
     });
     ctl.collapse = makeBtn({
       cls: 'oac-rail__btn--chrome oac-rail__collapse',
       glyphEl: chromeGlyph(doc, 'chevrons-left'),
-      tip: () => ({ title: widgetText(ctx, 'Hide drawing tools'), sub: widgetText(ctx, 'The chart takes the space. The tab at its bottom left brings them back'), side: 'right' }),
-      onClick: () => { setCollapsed(true); },
+      tip: () => ({
+        title: widgetText(ctx, 'Hide drawing tools'),
+        sub: widgetText(ctx, 'The chart takes the space. The tab at its bottom left brings them back'),
+        side: 'right',
+      }),
+      onClick: () => {
+        setCollapsed(true);
+      },
     });
     const names: Record<string, string> = { hide: 'eye', delete: 'trash' };
-    layoutControls(doc, box, opts.controls ?? DEFAULT_CONTROLS, (name) => (name === 'objects' ? objectsButton(ctx, opts.onObjects, makeBtn) : name === 'favorites-bar' ? favBar.control() : modes.button(name) ?? ctl[names[name] ?? name]), toolControl);
+    layoutControls(
+      doc,
+      box,
+      opts.controls ?? DEFAULT_CONTROLS,
+      (name) =>
+        name === 'objects'
+          ? objectsButton(ctx, opts.onObjects, makeBtn)
+          : name === 'favorites-bar'
+            ? favBar.control()
+            : (modes.button(name) ?? ctl[names[name] ?? name]),
+      toolControl,
+    );
     return box;
   };
   // A tool of its own in the block (a measure, say): a click arms it, another disarms it.
@@ -989,8 +1356,13 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     const tip = (): RailTip => ({ title: label ?? translatedTool(id), tool: id, chord: chordOf(id), side: 'right' });
     if (ruler === true && id === 'measure') return rulerButton(ctx, makeBtn, tip, offs);
     const b = makeBtn({
-      cls: 'oac-rail__tool', glyphEl: toolGlyph(doc, id), tip,
-      onClick: () => { setDrawLock(false); arm(draw.activeTool() === id ? null : id); },
+      cls: 'oac-rail__tool',
+      glyphEl: toolGlyph(doc, id),
+      tip,
+      onClick: () => {
+        setDrawLock(false);
+        arm(draw.activeTool() === id ? null : id);
+      },
     });
     b.dataset.tools = id;
     return b;
@@ -999,14 +1371,22 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const fold = railFold(ctx, host, {
     folded: () => prefs.collapsed === true,
     store: (on) => {
-      if (on) { closeFlyout(); prefs.collapsed = true; } else delete prefs.collapsed;
+      if (on) {
+        closeFlyout();
+        prefs.collapsed = true;
+      } else delete prefs.collapsed;
       savePrefs();
     },
     unfoldTarget: () => ctl.collapse,
   });
   const setCollapsed = fold.set;
 
-  interface BtnState { on?: boolean; off?: boolean; glyph?: string; pressed?: boolean }
+  interface BtnState {
+    on?: boolean;
+    off?: boolean;
+    glyph?: string;
+    pressed?: boolean;
+  }
   const setState = (b: HTMLButtonElement | undefined, s: BtnState): void => {
     if (b === undefined) return;
     b.classList.toggle('is-on', s.on === true);
@@ -1075,7 +1455,10 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     renderFavorites();
     host.appendChild(h(doc, 'div', 'oac-rail__sep oac-rail__sep--cursor', { role: 'separator' }));
     for (const g of groups) {
-      if (g.sep) { host.appendChild(sep()); continue; }
+      if (g.sep) {
+        host.appendChild(sep());
+        continue;
+      }
       if (toolsOf(g).length > 0) host.appendChild(groupButton(g));
     }
     host.appendChild(controlsBlock());
@@ -1085,7 +1468,7 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   const sync = (toolIn: string | null): void => {
     const tool = toolIn ?? null;
     let armed: HTMLElement | null = null;
-    for (const b of [...Array.from(host.querySelectorAll('.oac-rail__tool')) as HTMLElement[], ...favBar.buttons()]) {
+    for (const b of [...(Array.from(host.querySelectorAll('.oac-rail__tool')) as HTMLElement[]), ...favBar.buttons()]) {
       const tools = (b.dataset.tools ?? '').split(',').filter(Boolean);
       const on = tool === null ? tools.length === 0 : tools.includes(tool);
       b.classList.toggle('is-on', on);
@@ -1095,7 +1478,10 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       // A group stands for whichever of its tools was armed last, however it
       // was armed: a chord or a restored layout counts as a pick.
       if (on && b.dataset.group && tools.length > 0 && tool !== null) {
-        if (prefs.last[b.dataset.group] !== tool) { prefs.last[b.dataset.group] = tool; savePrefs(); }
+        if (prefs.last[b.dataset.group] !== tool) {
+          prefs.last[b.dataset.group] = tool;
+          savePrefs();
+        }
         if (b.dataset.face !== tool) {
           b.dataset.face = tool;
           setGlyph(b, toolGlyph(doc, tool));
@@ -1110,7 +1496,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
   };
 
   const keys = railKeys(ctx, host, {
-    buttons, setRoving,
+    buttons,
+    setRoving,
     openGroup: (groupId, anchor) => {
       const g = groupById(groupId);
       if (g === undefined) return false;
@@ -1124,10 +1511,42 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   // ── follow the controller ────────────────────────────────────────────
   const offs: Array<() => void> = [];
-  const cursors = opts.cursors === true ? railCursors({ ctx, makeBtn, openMenu: openRailMenu, mode: () => prefs.cursorMode ?? 'cross',
-    setMode: (m) => { prefs.cursorMode = m; savePrefs(); }, disarm: () => { setDrawLock(false); arm(null); }, target: opts.cursorTarget, cleanups: offs }) : null;
-  const modes = railModeControls({ ctx, makeBtn, openMenu: openRailMenu, prefs: () => prefs, save: savePrefs, magnet: () => prefs.magnet, setMagnet: setMagnetMode, cleanups: offs, target: opts.cursorTarget, zoomPrice: opts.zoomPrice });
-  offs.push(chart.on('draw:tool', (p) => { sync((p as { tool: string | null }).tool); }));
+  const cursors =
+    opts.cursors === true
+      ? railCursors({
+          ctx,
+          makeBtn,
+          openMenu: openRailMenu,
+          mode: () => prefs.cursorMode ?? 'cross',
+          setMode: (m) => {
+            prefs.cursorMode = m;
+            savePrefs();
+          },
+          disarm: () => {
+            setDrawLock(false);
+            arm(null);
+          },
+          target: opts.cursorTarget,
+          cleanups: offs,
+        })
+      : null;
+  const modes = railModeControls({
+    ctx,
+    makeBtn,
+    openMenu: openRailMenu,
+    prefs: () => prefs,
+    save: savePrefs,
+    magnet: () => prefs.magnet,
+    setMagnet: setMagnetMode,
+    cleanups: offs,
+    target: opts.cursorTarget,
+    zoomPrice: opts.zoomPrice,
+  });
+  offs.push(
+    chart.on('draw:tool', (p) => {
+      sync((p as { tool: string | null }).tool);
+    }),
+  );
   for (const ev of ['draw:select', 'drawing:select', 'drawing:change', 'draw:add', 'draw:remove', 'draw:update', 'draw:paste', 'draw:cut'] as const) {
     offs.push(chart.on(ev, refreshControls));
   }
@@ -1136,7 +1555,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
 
   applyMagnet();
   applyStay();
-  modes.apply(); cursors?.apply();
+  modes.apply();
+  cursors?.apply();
   build();
   fold.apply();
 
@@ -1145,15 +1565,20 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
     sync,
     refresh: refreshControls,
     prefs: () => ({
-      favorites: prefs.favorites.slice(), magnet: prefs.magnet, stay: prefs.stay, last: { ...prefs.last },
-      ...(prefs.collapsed === true ? { collapsed: true } : {}), ...modePrefsOf(prefs),
+      favorites: prefs.favorites.slice(),
+      magnet: prefs.magnet,
+      stay: prefs.stay,
+      last: { ...prefs.last },
+      ...(prefs.collapsed === true ? { collapsed: true } : {}),
+      ...modePrefsOf(prefs),
     }),
     restorePrefs: (raw) => {
       prefs = sanitizeRailPrefs(raw, groups, toolsOf);
       savePrefs();
       applyMagnet();
       applyStay();
-      modes.apply(); cursors?.apply();
+      modes.apply();
+      cursors?.apply();
       build();
       fold.apply();
     },
@@ -1181,7 +1606,8 @@ export function mountRail(ctx: WidgetContext, host: HTMLElement, opts: RailOptio
       for (const off of offs) off();
       keys.destroy();
       armCursor(null);
-      fold.destroy(); favBar.destroy();
+      fold.destroy();
+      favBar.destroy();
       host.textContent = '';
     },
   };

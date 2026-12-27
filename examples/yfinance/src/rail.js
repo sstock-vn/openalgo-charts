@@ -1,12 +1,33 @@
 import {
-  getDrawingTool, hasDrawingTool, drawingShortcuts, matchDrawingShortcut, keyToDrawingAction,
-  iconSprite, toolCursor, DRAWING_TOOL_ICONS, BUILTIN_DRAWING_TOOLS,
-  ICON_SIZE, ICON_STROKE, CHROME_ICON_SIZE, CHROME_ICON_STROKE,
+  getDrawingTool,
+  hasDrawingTool,
+  drawingShortcuts,
+  matchDrawingShortcut,
+  keyToDrawingAction,
+  iconSprite,
+  toolCursor,
+  DRAWING_TOOL_ICONS,
+  BUILTIN_DRAWING_TOOLS,
+  ICON_SIZE,
+  ICON_STROKE,
+  CHROME_ICON_SIZE,
+  CHROME_ICON_STROKE,
 } from '/dist/openalgo-charts.draw.mjs';
 import { el, inTextField, MOD, markOverflow } from './ui.js';
 import {
-  RAIL_FLYOUT_CSS, toolGlyph, chromeGlyph, attachRailTip, hideRailTip, refreshTipLabel,
-  openFlyout, closeFlyout, flyoutOpen, flyoutEl, openRailMenu, closeRailMenu, railMenuOpen,
+  RAIL_FLYOUT_CSS,
+  toolGlyph,
+  chromeGlyph,
+  attachRailTip,
+  hideRailTip,
+  refreshTipLabel,
+  openFlyout,
+  closeFlyout,
+  flyoutOpen,
+  flyoutEl,
+  openRailMenu,
+  closeRailMenu,
+  railMenuOpen,
 } from './rail-flyout.js';
 import { historyPress, historyReady, initHistory, onHistoryChange } from './history.js';
 
@@ -35,81 +56,160 @@ export const MAGNET_MODES = ['off', 'weak', 'strong'];
  * differently from the registry.
  */
 export const RAIL_GROUPS = [
-  { id: 'lines', title: 'Lines', items: [
-    { head: 'Lines' },
-    { tool: 'trend-line' }, { tool: 'ray' }, { tool: 'extended-line' }, { tool: 'arrow' },
-    { tool: 'info-line' }, { tool: 'trend-angle' },
-    { head: 'Horizontal and vertical' },
-    { tool: 'horizontal-line' }, { tool: 'horizontal-ray' }, { tool: 'vertical-line' }, { tool: 'cross-line' },
-  ] },
-  { id: 'channels', title: 'Channels', items: [
-    { head: 'Channels' },
-    { tool: 'parallel-channel' }, { tool: 'fib-channel' },
-    { tool: 'disjoint-channel' }, { tool: 'flat-top-bottom' }, { tool: 'regression-channel' },
-    { head: 'Pitchforks' },
-    { tool: 'pitchfork' }, { tool: 'schiff-pitchfork' }, { tool: 'modified-schiff-pitchfork' }, { tool: 'inside-pitchfork' },
-  ] },
-  { id: 'fib', title: 'Fibonacci and Gann', items: [
-    { head: 'Fibonacci' },
-    { tool: 'fib-retracement' }, { tool: 'fib-extension' }, { tool: 'fib-time-zone' }, { tool: 'fib-fan' },
-    { tool: 'fib-extension-two-point' }, { tool: 'fib-speed-resistance-fan' },
-    { tool: 'trend-fib-time' }, { tool: 'fib-circles' }, { tool: 'fib-speed-resistance-arcs' },
-    { tool: 'fib-wedge' }, { tool: 'fib-spiral' },
-    { head: 'Gann' },
-    { tool: 'gann-fan' }, { tool: 'gann-box' }, { tool: 'gann-square' },
-  ] },
+  {
+    id: 'lines',
+    title: 'Lines',
+    items: [
+      { head: 'Lines' },
+      { tool: 'trend-line' },
+      { tool: 'ray' },
+      { tool: 'extended-line' },
+      { tool: 'arrow' },
+      { tool: 'info-line' },
+      { tool: 'trend-angle' },
+      { head: 'Horizontal and vertical' },
+      { tool: 'horizontal-line' },
+      { tool: 'horizontal-ray' },
+      { tool: 'vertical-line' },
+      { tool: 'cross-line' },
+    ],
+  },
+  {
+    id: 'channels',
+    title: 'Channels',
+    items: [
+      { head: 'Channels' },
+      { tool: 'parallel-channel' },
+      { tool: 'fib-channel' },
+      { tool: 'disjoint-channel' },
+      { tool: 'flat-top-bottom' },
+      { tool: 'regression-channel' },
+      { head: 'Pitchforks' },
+      { tool: 'pitchfork' },
+      { tool: 'schiff-pitchfork' },
+      { tool: 'modified-schiff-pitchfork' },
+      { tool: 'inside-pitchfork' },
+    ],
+  },
+  {
+    id: 'fib',
+    title: 'Fibonacci and Gann',
+    items: [
+      { head: 'Fibonacci' },
+      { tool: 'fib-retracement' },
+      { tool: 'fib-extension' },
+      { tool: 'fib-time-zone' },
+      { tool: 'fib-fan' },
+      { tool: 'fib-extension-two-point' },
+      { tool: 'fib-speed-resistance-fan' },
+      { tool: 'trend-fib-time' },
+      { tool: 'fib-circles' },
+      { tool: 'fib-speed-resistance-arcs' },
+      { tool: 'fib-wedge' },
+      { tool: 'fib-spiral' },
+      { head: 'Gann' },
+      { tool: 'gann-fan' },
+      { tool: 'gann-box' },
+      { tool: 'gann-square' },
+    ],
+  },
   { sep: true },
-  { id: 'shapes', title: 'Shapes', items: [
-    { head: 'Shapes' },
-    { tool: 'rectangle' }, { tool: 'rotated-rectangle' }, { tool: 'ellipse' }, { tool: 'circle' }, { tool: 'triangle' },
-    { head: 'Paths' },
-    { tool: 'path' }, { tool: 'polyline' }, { tool: 'arc' }, { tool: 'curve' }, { tool: 'double-curve' },
-  ] },
-  { id: 'cycles', title: 'Cycles', items: [
-    { head: 'Cycles' },
-    { tool: 'cyclic-lines' }, { tool: 'time-cycles' }, { tool: 'sine-line' },
-  ] },
-  { id: 'patterns', title: 'Patterns', items: [
-    { head: 'Patterns' },
-    { tool: 'xabcd-pattern' }, { tool: 'abcd-pattern' }, { tool: 'head-shoulders' },
-    { head: 'Elliott waves' },
-    { tool: 'elliott-impulse' }, { tool: 'elliott-correction' }, { tool: 'elliott-triangle' },
-    { tool: 'elliott-double-combo' }, { tool: 'elliott-triple-combo' },
-    { head: 'Harmonic patterns' },
-    { tool: 'gartley' }, { tool: 'bat' }, { tool: 'butterfly' }, { tool: 'crab' }, { tool: 'shark' }, { tool: 'cypher' },
-  ] },
-  { id: 'geometry', title: 'Geometric studies', items: [
-    { head: 'Geometric studies' },
-    { tool: 'sonic' }, { tool: 'supersonic' }, { tool: 'golden-sonic' }, { tool: 'golden-supersonic' },
-    { tool: 'dedekind-tessellation' },
-  ] },
-  { id: 'marks', title: 'Arrows and marks', items: [
-    { head: 'Arrows' },
-    { tool: 'arrow-up' }, { tool: 'arrow-down' }, { tool: 'arrow-left' }, { tool: 'arrow-right' },
-    { head: 'Marks' },
-    { tool: 'flag-mark' }, { tool: 'icon-stamp' }, { tool: 'price-label' }, { tool: 'signpost' },
-  ] },
+  {
+    id: 'shapes',
+    title: 'Shapes',
+    items: [
+      { head: 'Shapes' },
+      { tool: 'rectangle' },
+      { tool: 'rotated-rectangle' },
+      { tool: 'ellipse' },
+      { tool: 'circle' },
+      { tool: 'triangle' },
+      { head: 'Paths' },
+      { tool: 'path' },
+      { tool: 'polyline' },
+      { tool: 'arc' },
+      { tool: 'curve' },
+      { tool: 'double-curve' },
+    ],
+  },
+  { id: 'cycles', title: 'Cycles', items: [{ head: 'Cycles' }, { tool: 'cyclic-lines' }, { tool: 'time-cycles' }, { tool: 'sine-line' }] },
+  {
+    id: 'patterns',
+    title: 'Patterns',
+    items: [
+      { head: 'Patterns' },
+      { tool: 'xabcd-pattern' },
+      { tool: 'abcd-pattern' },
+      { tool: 'head-shoulders' },
+      { head: 'Elliott waves' },
+      { tool: 'elliott-impulse' },
+      { tool: 'elliott-correction' },
+      { tool: 'elliott-triangle' },
+      { tool: 'elliott-double-combo' },
+      { tool: 'elliott-triple-combo' },
+      { head: 'Harmonic patterns' },
+      { tool: 'gartley' },
+      { tool: 'bat' },
+      { tool: 'butterfly' },
+      { tool: 'crab' },
+      { tool: 'shark' },
+      { tool: 'cypher' },
+    ],
+  },
+  {
+    id: 'geometry',
+    title: 'Geometric studies',
+    items: [
+      { head: 'Geometric studies' },
+      { tool: 'sonic' },
+      { tool: 'supersonic' },
+      { tool: 'golden-sonic' },
+      { tool: 'golden-supersonic' },
+      { tool: 'dedekind-tessellation' },
+    ],
+  },
+  {
+    id: 'marks',
+    title: 'Arrows and marks',
+    items: [
+      { head: 'Arrows' },
+      { tool: 'arrow-up' },
+      { tool: 'arrow-down' },
+      { tool: 'arrow-left' },
+      { tool: 'arrow-right' },
+      { head: 'Marks' },
+      { tool: 'flag-mark' },
+      { tool: 'icon-stamp' },
+      { tool: 'price-label' },
+      { tool: 'signpost' },
+    ],
+  },
   { sep: true },
-  { id: 'forecast', title: 'Forecasting', items: [
-    { head: 'Forecasting' },
-    { tool: 'long-position' }, { tool: 'short-position' }, { tool: 'forecast' },
-  ] },
-  { id: 'analysis', title: 'Volume studies', items: [
-    { head: 'Volume studies' },
-    { tool: 'anchored-vwap' }, { tool: 'fixed-range-volume-profile' },
-  ] },
-  { id: 'measure', title: 'Measurers', items: [
-    { head: 'Measurers' },
-    { tool: 'price-range' }, { tool: 'date-range' }, { tool: 'measure' },
-  ] },
+  {
+    id: 'forecast',
+    title: 'Forecasting',
+    items: [{ head: 'Forecasting' }, { tool: 'long-position' }, { tool: 'short-position' }, { tool: 'forecast' }],
+  },
+  { id: 'analysis', title: 'Volume studies', items: [{ head: 'Volume studies' }, { tool: 'anchored-vwap' }, { tool: 'fixed-range-volume-profile' }] },
+  { id: 'measure', title: 'Measurers', items: [{ head: 'Measurers' }, { tool: 'price-range' }, { tool: 'date-range' }, { tool: 'measure' }] },
   { sep: true },
-  { id: 'text', title: 'Text and notes', items: [
-    { head: 'Text and notes' },
-    { tool: 'text' }, { tool: 'note' }, { tool: 'callout' }, { tool: 'balloon' }, { tool: 'comment' },
-    { tool: 'price-note' }, { tool: 'table' },
-    { head: 'Brushes' },
-    { tool: 'brush' }, { tool: 'highlighter' },
-  ] },
+  {
+    id: 'text',
+    title: 'Text and notes',
+    items: [
+      { head: 'Text and notes' },
+      { tool: 'text' },
+      { tool: 'note' },
+      { tool: 'callout' },
+      { tool: 'balloon' },
+      { tool: 'comment' },
+      { tool: 'price-note' },
+      { tool: 'table' },
+      { head: 'Brushes' },
+      { tool: 'brush' },
+      { tool: 'highlighter' },
+    ],
+  },
 ];
 
 const groupById = (id) => RAIL_GROUPS.find((g) => g.id === id);
@@ -129,11 +229,15 @@ export function chordOf(id) {
 
 // ── preferences ────────────────────────────────────────────────────────
 const prefs = { favorites: [], magnet: 'off', stay: false, last: {}, collapsed: false };
-let latch = false;   // a double-click's hold on one tool; see setDrawLock
+let latch = false; // a double-click's hold on one tool; see setDrawLock
 
 function loadPrefs() {
   let raw = null;
-  try { raw = JSON.parse(localStorage.getItem(RAIL_PREFS_KEY) || 'null'); } catch { raw = null; }
+  try {
+    raw = JSON.parse(localStorage.getItem(RAIL_PREFS_KEY) || 'null');
+  } catch {
+    raw = null;
+  }
   prefs.favorites = [];
   prefs.magnet = 'off';
   prefs.stay = false;
@@ -159,12 +263,19 @@ function loadPrefs() {
 function savePrefs() {
   // The store is a convenience: a private window or a full quota loses
   // the pins between visits, never the rail.
-  try { localStorage.setItem(RAIL_PREFS_KEY, JSON.stringify(prefs)); } catch { /* see above */ }
+  try {
+    localStorage.setItem(RAIL_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* see above */
+  }
 }
 
 /** A copy of what the rail remembers. Tests read it; the page never needs to. */
 export const railPrefs = () => ({
-  favorites: prefs.favorites.slice(), magnet: prefs.magnet, stay: prefs.stay, last: { ...prefs.last },
+  favorites: prefs.favorites.slice(),
+  magnet: prefs.magnet,
+  stay: prefs.stay,
+  last: { ...prefs.last },
   collapsed: prefs.collapsed,
 });
 
@@ -180,13 +291,18 @@ export function focusChart(pane) {
   const selected = pane === 2 && app.chart2 ? 2 : 1;
   const changed = app.focusPane !== selected;
   app.focusPane = selected;
-  for (const [id, index] of [['chart', 1], ['chart2', 2]]) {
+  for (const [id, index] of [
+    ['chart', 1],
+    ['chart2', 2],
+  ]) {
     el(id)?.setAttribute('data-chart-focused', String(index === selected));
   }
   syncMobileControls(activeDraw()?.activeTool());
   if (changed) app.onFocusPane?.(selected);
 }
-const eachDraw = (fn) => { for (const d of [app.draw, app.draw2]) if (d) fn(d); };
+const eachDraw = (fn) => {
+  for (const d of [app.draw, app.draw2]) if (d) fn(d);
+};
 const mobileObserved = new WeakSet();
 const navigationObserved = new WeakSet();
 const selectionOf = (d) => {
@@ -213,9 +329,12 @@ export function armCursor(box, tool) {
  * block over the line it wipes. The tier ships no eraser glyph, so the rail
  * draws its own, inline like the tier's.
  */
-const ERASER_GLYPH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" '
-  + 'stroke="currentColor" stroke-width="' + CHROME_ICON_STROKE + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-  + '<path d="M9 2.5l4.5 4.5-6 6H4.5L2.5 11zM5.75 5.75l4.5 4.5M9.5 14h4"/></svg>';
+const ERASER_GLYPH =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="none" ' +
+  'stroke="currentColor" stroke-width="' +
+  CHROME_ICON_STROKE +
+  '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M9 2.5l4.5 4.5-6 6H4.5L2.5 11zM5.75 5.75l4.5 4.5M9.5 14h4"/></svg>';
 
 const erasing = () => Boolean(app.draw && typeof app.draw.erasing === 'function' && app.draw.erasing());
 
@@ -253,9 +372,12 @@ export function cycleMagnet() {
   setMagnetMode(next);
   const status = el('status');
   if (status) {
-    status.textContent = next === 'off' ? `magnet off · hold ${MOD} to snap while placing or dragging`
-      : next === 'weak' ? 'magnet weak: snaps when a bar or study value is within a few pixels'
-      : 'magnet strong: every anchor lands on the nearest bar or study value';
+    status.textContent =
+      next === 'off'
+        ? `magnet off · hold ${MOD} to snap while placing or dragging`
+        : next === 'weak'
+          ? 'magnet weak: snaps when a bar or study value is within a few pixels'
+          : 'magnet strong: every anchor lands on the nearest bar or study value';
   }
 }
 
@@ -334,9 +456,16 @@ function makeBtn({ cls, glyph, tip, onClick, onContext }) {
   b.tabIndex = -1;
   b.innerHTML = '<span class="rail__glyph">' + glyph + '</span>';
   attachRailTip(b, tip);
-  b.addEventListener('click', (e) => { closeRailMenu(); if (!b.classList.contains('is-off')) onClick(e); });
+  b.addEventListener('click', (e) => {
+    closeRailMenu();
+    if (!b.classList.contains('is-off')) onClick(e);
+  });
   if (onContext) {
-    b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); onContext(e); });
+    b.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onContext(e);
+    });
   }
   return b;
 }
@@ -361,7 +490,10 @@ function cursorButton() {
     cls: 'rail__tool',
     glyph: toolGlyph('cursor'),
     tip: () => ({ title: 'Cursor', chord: 'Esc', side: 'right' }),
-    onClick: () => { setDrawLock(false); arm(null); },
+    onClick: () => {
+      setDrawLock(false);
+      arm(null);
+    },
   });
   b.dataset.tools = '';
   return b;
@@ -373,13 +505,14 @@ function favoriteButton(id) {
     glyph: toolGlyph(id),
     tip: () => ({ title: toolName(id), chord: chordOf(id), sub: 'Pinned. Right-click to unpin', side: 'right' }),
     onClick: (e) => {
-      if (e.detail >= 2 && !prefs.stay) { hold(id); return; }
+      if (e.detail >= 2 && !prefs.stay) {
+        hold(id);
+        return;
+      }
       setDrawLock(false);
       arm(id);
     },
-    onContext: () => openRailMenu(b, [
-      { label: 'Unpin from rail', icon: 'star', onSelect: () => toggleFavorite(id, false) },
-    ]),
+    onContext: () => openRailMenu(b, [{ label: 'Unpin from rail', icon: 'star', onSelect: () => toggleFavorite(id, false) }]),
   });
   b.dataset.tools = id;
   return b;
@@ -407,12 +540,24 @@ function groupButton(g) {
     onClick: (e) => {
       if (!app.draw) return;
       const onChevron = Boolean(e.target && e.target.closest && e.target.closest('.rail__chev'));
-      if (flyoutOpen() && flyoutEl() && b.getAttribute('aria-expanded') === 'true') { closeFlyout(); return; }
-      if (onChevron) { openGroupFlyout(g, b, false); return; }
-      if (e.detail >= 2 && !prefs.stay) { hold(lastOf(g)); return; }
+      if (flyoutOpen() && flyoutEl() && b.getAttribute('aria-expanded') === 'true') {
+        closeFlyout();
+        return;
+      }
+      if (onChevron) {
+        openGroupFlyout(g, b, false);
+        return;
+      }
+      if (e.detail >= 2 && !prefs.stay) {
+        hold(lastOf(g));
+        return;
+      }
       // A click on a tool that is already armed is a request for the list:
       // arming it again would do nothing the user could see.
-      if (app.draw.activeTool() === lastOf(g)) { openGroupFlyout(g, b, false); return; }
+      if (app.draw.activeTool() === lastOf(g)) {
+        openGroupFlyout(g, b, false);
+        return;
+      }
       setDrawLock(false);
       arm(lastOf(g));
     },
@@ -433,7 +578,7 @@ function groupButton(g) {
 function openGroupFlyout(g, anchor, viaKeyboard) {
   openFlyout({
     anchor,
-    edge: el('rail'),   // clear the rail, not just the button inside it
+    edge: el('rail'), // clear the rail, not just the button inside it
     group: { title: g.title, items: g.items.filter((i) => i.head || hasDrawingTool(i.tool)) },
     armed: app.draw ? app.draw.activeTool() : null,
     nameOf: toolName,
@@ -442,7 +587,7 @@ function openGroupFlyout(g, anchor, viaKeyboard) {
     onPick: (tool) => {
       prefs.last[g.id] = tool;
       savePrefs();
-      setDrawLock(false);   // a pick from the list is one placement, like a single click
+      setDrawLock(false); // a pick from the list is one placement, like a single click
       arm(tool);
     },
     onPin: (tool, on) => toggleFavorite(tool, on),
@@ -451,7 +596,7 @@ function openGroupFlyout(g, anchor, viaKeyboard) {
 }
 
 // ── the controls block ─────────────────────────────────────────────────
-const ctl = {};   // the control buttons, for refreshControls
+const ctl = {}; // the control buttons, for refreshControls
 
 function controlsBlock() {
   const box = document.createElement('div');
@@ -462,9 +607,12 @@ function controlsBlock() {
     glyph: chromeGlyph('magnet'),
     tip: () => ({
       title: 'Magnet: ' + prefs.magnet,
-      sub: (prefs.magnet === 'off' ? 'Click for weak: snaps when a bar or study value is within a few pixels'
-        : prefs.magnet === 'weak' ? 'Click for strong: every anchor lands on the nearest bar or study value'
-        : 'Click to switch the magnet off') + `. Hold ${MOD} for a strong snap while placing or dragging`,
+      sub:
+        (prefs.magnet === 'off'
+          ? 'Click for weak: snaps when a bar or study value is within a few pixels'
+          : prefs.magnet === 'weak'
+            ? 'Click for strong: every anchor lands on the nearest bar or study value'
+            : 'Click to switch the magnet off') + `. Hold ${MOD} for a strong snap while placing or dragging`,
       side: 'right',
     }),
     onClick: cycleMagnet,
@@ -477,8 +625,7 @@ function controlsBlock() {
     tip: () => ({
       title: erasing() ? 'Eraser: on' : 'Eraser',
       chord: erasing() ? 'Esc' : undefined,
-      sub: erasing() ? 'Click or drag across drawings to delete them. Click to stop'
-        : 'Click, then click or drag across drawings to delete them',
+      sub: erasing() ? 'Click or drag across drawings to delete them. Click to stop' : 'Click, then click or drag across drawings to delete them',
       side: 'right',
     }),
     onClick: () => setEraser(!erasing()),
@@ -521,8 +668,13 @@ function controlsBlock() {
     glyph: chromeGlyph('eye'),
     tip: () => {
       const sel = selectionOf(app.draw);
-      return { title: 'Hide drawing', side: 'right', sub: !sel.length ? 'Select a drawing first'
-        : readOnlySub(sel) ?? (allHidden(sel) ? undefined : 'Stays selected, so the eye brings it back') };
+      return {
+        title: 'Hide drawing',
+        side: 'right',
+        sub: !sel.length
+          ? 'Select a drawing first'
+          : (readOnlySub(sel) ?? (allHidden(sel) ? undefined : 'Stays selected, so the eye brings it back')),
+      };
     },
     onClick: () => {
       const sel = selectionOf(app.draw);
@@ -541,7 +693,12 @@ function controlsBlock() {
       // The count is what the press deletes: read-only drawings stay.
       const n = sel.filter((id) => isEditable(app.draw.get(id))).length;
       return sel.length
-        ? { title: n > 1 ? `Delete ${n} drawings` : 'Delete drawing', chord: 'Del', sub: readOnlySub(sel) ?? 'Right-click to remove all', side: 'right' }
+        ? {
+            title: n > 1 ? `Delete ${n} drawings` : 'Delete drawing',
+            chord: 'Del',
+            sub: readOnlySub(sel) ?? 'Right-click to remove all',
+            side: 'right',
+          }
         : { title: 'Delete drawing', chord: 'Del', sub: 'Select one first. Right-click to remove all', side: 'right' };
     },
     onClick: () => {
@@ -561,16 +718,27 @@ function controlsBlock() {
       const picked = onChart.filter((d) => d.policy?.selectable !== false).length;
       const n = all.filter(isEditable).length;
       openRailMenu(ctl.trash, [
-        { label: `Select all (${picked})`, icon: 'cursor', disabled: picked === 0, onSelect: () => {
-          app.draw.select(onChart.map((d) => d.id));
-          refreshControls();
-        } },
-        { label: `Remove all drawings (${n})`, icon: 'trash', danger: true, disabled: n === 0, onSelect: () => {
-          app.draw.clear();   // one undo step, so it is recoverable
-          refreshControls();
-          const status = el('status');
-          if (status) status.textContent = n ? `removed ${n} drawing${n === 1 ? '' : 's'}` : 'no drawings to remove';
-        } },
+        {
+          label: `Select all (${picked})`,
+          icon: 'cursor',
+          disabled: picked === 0,
+          onSelect: () => {
+            app.draw.select(onChart.map((d) => d.id));
+            refreshControls();
+          },
+        },
+        {
+          label: `Remove all drawings (${n})`,
+          icon: 'trash',
+          danger: true,
+          disabled: n === 0,
+          onSelect: () => {
+            app.draw.clear(); // one undo step, so it is recoverable
+            refreshControls();
+            const status = el('status');
+            if (status) status.textContent = n ? `removed ${n} drawing${n === 1 ? '' : 's'}` : 'no drawings to remove';
+          },
+        },
       ]);
     },
   });
@@ -582,14 +750,20 @@ function controlsBlock() {
     glyph: chromeGlyph('undo'),
     tip: () => ({ title: 'Undo', chord: `${MOD}+Z`, side: 'right' }),
     // The main chart's whole timeline: a study or a pane, not only a drawing.
-    onClick: () => { historyPress('undo', 1); refreshControls(); },
+    onClick: () => {
+      historyPress('undo', 1);
+      refreshControls();
+    },
   });
   box.appendChild(ctl.undo);
   ctl.redo = makeBtn({
     cls: 'rail__btn--chrome',
     glyph: chromeGlyph('redo'),
     tip: () => ({ title: 'Redo', chord: `${MOD}+Y`, side: 'right' }),
-    onClick: () => { historyPress('redo', 1); refreshControls(); },
+    onClick: () => {
+      historyPress('redo', 1);
+      refreshControls();
+    },
   });
   box.appendChild(ctl.redo);
   box.appendChild(sep());
@@ -649,7 +823,10 @@ export function applyRailCollapsed() {
   const on = prefs.collapsed === true && foldable();
   rail.classList.toggle('is-collapsed', on);
   if (rail.parentNode && rail.parentNode.classList) rail.parentNode.classList.toggle('has-rail', !on);
-  if (tab) { tab.hidden = !on; refreshTipLabel(tab); }
+  if (tab) {
+    tab.hidden = !on;
+    refreshTipLabel(tab);
+  }
 }
 
 export const railCollapsed = () => prefs.collapsed === true;
@@ -661,7 +838,10 @@ export function setRailCollapsed(on) {
   const rail = el('rail');
   const active = document.activeElement;
   const hadFocus = next ? Boolean(rail && active && rail.contains(active)) : Boolean(railTab && active === railTab);
-  if (next) { closeFlyout(); hideRailTip(); }
+  if (next) {
+    closeFlyout();
+    hideRailTip();
+  }
   prefs.collapsed = next;
   savePrefs();
   applyRailCollapsed();
@@ -673,8 +853,18 @@ export function setRailCollapsed(on) {
 const isEditable = (d) => !!d && d.policy?.editable !== false;
 /** The sub line of a control that is off because nothing selected may be edited. */
 const readOnlySub = (ids) => (ids.some((id) => isEditable(app.draw.get(id))) ? undefined : 'Read-only');
-const allLocked = (ids) => ids.length > 0 && ids.every((id) => { const d = app.draw.get(id); return d && d.locked === true; });
-const allHidden = (ids) => ids.length > 0 && ids.every((id) => { const d = app.draw.get(id); return d && d.visible === false; });
+const allLocked = (ids) =>
+  ids.length > 0 &&
+  ids.every((id) => {
+    const d = app.draw.get(id);
+    return d && d.locked === true;
+  });
+const allHidden = (ids) =>
+  ids.length > 0 &&
+  ids.every((id) => {
+    const d = app.draw.get(id);
+    return d && d.visible === false;
+  });
 
 function setState(b, { on, off, glyph, pressed }) {
   if (!b) return;
@@ -747,7 +937,10 @@ export function buildRail() {
   renderFavorites();
   rail.appendChild(sep());
   for (const g of RAIL_GROUPS) {
-    if (g.sep) { rail.appendChild(sep()); continue; }
+    if (g.sep) {
+      rail.appendChild(sep());
+      continue;
+    }
     if (toolsOf(g).length) rail.appendChild(groupButton(g));
   }
   rail.appendChild(controlsBlock());
@@ -809,7 +1002,10 @@ export function syncRail(tool) {
     // face is tracked on the button itself, since the pick may already have
     // written the preference before the controller answered.
     if (on && b.dataset.group && tools.length) {
-      if (prefs.last[b.dataset.group] !== tool) { prefs.last[b.dataset.group] = tool; savePrefs(); }
+      if (prefs.last[b.dataset.group] !== tool) {
+        prefs.last[b.dataset.group] = tool;
+        savePrefs();
+      }
       if (b.dataset.face !== tool) {
         b.dataset.face = tool;
         b.querySelector('.rail__glyph').innerHTML = toolGlyph(tool);
@@ -827,7 +1023,11 @@ export function syncRail(tool) {
 }
 
 // ── keyboard ───────────────────────────────────────────────────────────
-const dialogOpen = () => ['chartset', 'setmodal', 'cmpmodal', 'textmodal'].some((id) => { const n = el(id); return n && !n.hidden; });
+const dialogOpen = () =>
+  ['chartset', 'setmodal', 'cmpmodal', 'textmodal'].some((id) => {
+    const n = el(id);
+    return n && !n.hidden;
+  });
 const railOwnsFocus = () => {
   const a = document.activeElement;
   if (!a) return false;
@@ -848,10 +1048,18 @@ function onRailKey(e) {
     b.focus();
   };
   switch (e.key) {
-    case 'ArrowDown': go(at + 1); break;
-    case 'ArrowUp': go(at - 1); break;
-    case 'Home': go(0); break;
-    case 'End': go(btns.length - 1); break;
+    case 'ArrowDown':
+      go(at + 1);
+      break;
+    case 'ArrowUp':
+      go(at - 1);
+      break;
+    case 'Home':
+      go(0);
+      break;
+    case 'End':
+      go(btns.length - 1);
+      break;
     case 'ArrowRight':
       if (cur && cur.dataset.group) openGroupFlyout(groupById(cur.dataset.group), cur, true);
       else return;
@@ -865,7 +1073,8 @@ function onRailKey(e) {
       else if (cur) cur.blur();
       break;
     }
-    default: return;
+    default:
+      return;
   }
   e.preventDefault();
   e.stopPropagation();
@@ -885,7 +1094,10 @@ function onGlobalKey(e) {
   if (inTextField(e) || dialogOpen() || railOwnsFocus() || app.alertUi?.isOpen() || app.alertUi2?.isOpen()) return;
   const d = activeDraw();
   if (!d) return;
-  const claim = () => { e.preventDefault(); e.stopPropagation(); };
+  const claim = () => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
   const tool = matchDrawingShortcut(e);
   if (tool) {
     setDrawLock(false);
@@ -899,16 +1111,22 @@ function onGlobalKey(e) {
     hasTarget: typeof d.hovered === 'function' && d.hovered() !== null,
     editingText: false,
     // A ruler or the eraser takes Escape the way a tool being placed does.
-    placing: d.activeTool() !== null || (typeof d.measuring === 'function' && d.measuring())
-      || (typeof d.erasing === 'function' && d.erasing()),
+    placing: d.activeTool() !== null || (typeof d.measuring === 'function' && d.measuring()) || (typeof d.erasing === 'function' && d.erasing()),
   });
   if (!action) {
     // The focused chart's alert is a fallback only after drawing ownership.
     const alerts = d === app.draw2 ? app.alerts2 : app.alerts;
     const alertId = alerts?.hovered();
-    if (alertId === undefined || d.activeTool() !== null
-        || (e.key !== 'Delete' && e.key !== 'Backspace')
-        || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (
+      alertId === undefined ||
+      d.activeTool() !== null ||
+      (e.key !== 'Delete' && e.key !== 'Backspace') ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.shiftKey
+    )
+      return;
     alerts.remove(alertId);
     claim();
     refreshControls();
@@ -922,20 +1140,35 @@ function onGlobalKey(e) {
   };
   switch (action.type) {
     // The focused chart's timeline, which holds its drawings with everything else.
-    case 'undo': historyPress('undo', d === app.draw2 ? 2 : 1); break;
-    case 'redo': historyPress('redo', d === app.draw2 ? 2 : 1); break;
-    case 'delete': for (const id of targets()) d.remove(id); break;
-    case 'duplicate': if (typeof d.duplicate === 'function') d.duplicate(targets()); break;
-    case 'nudge': if (typeof d.nudge === 'function') d.nudge(targets(), action.dx, action.dy); break;
+    case 'undo':
+      historyPress('undo', d === app.draw2 ? 2 : 1);
+      break;
+    case 'redo':
+      historyPress('redo', d === app.draw2 ? 2 : 1);
+      break;
+    case 'delete':
+      for (const id of targets()) d.remove(id);
+      break;
+    case 'duplicate':
+      if (typeof d.duplicate === 'function') d.duplicate(targets());
+      break;
+    case 'nudge':
+      if (typeof d.nudge === 'function') d.nudge(targets(), action.dx, action.dy);
+      break;
     case 'cancel':
       d.cancel();
       if (d.activeTool() === null) setDrawLock(false);
       e.preventDefault();
       refreshControls();
       return;
-    case 'finish': d.finish(); break;
-    case 'popAnchor': d.popAnchor(); break;
-    default: return;   // copy, cut, paste
+    case 'finish':
+      d.finish();
+      break;
+    case 'popAnchor':
+      d.popAnchor();
+      break;
+    default:
+      return; // copy, cut, paste
   }
   claim();
   refreshControls();
@@ -952,8 +1185,9 @@ export const propertiesBarHandle = () => propertiesBar;
 
 export function showWidget(id) {
   if (!propertiesBar) return;
-  if (id) { if (typeof propertiesBar.show === 'function') propertiesBar.show(id); }
-  else if (typeof propertiesBar.hide === 'function') propertiesBar.hide();
+  if (id) {
+    if (typeof propertiesBar.show === 'function') propertiesBar.show(id);
+  } else if (typeof propertiesBar.hide === 'function') propertiesBar.hide();
 }
 export function positionWidget() {
   if (propertiesBar && typeof propertiesBar.reposition === 'function') propertiesBar.reposition();
@@ -980,7 +1214,11 @@ export function initRail(a, opts = {}) {
   // A study or a pane changes what Undo would do without any drawing event.
   onHistoryChange(refreshControls);
   window.addEventListener('keydown', onGlobalKey, true);
-  const closeAll = () => { closeFlyout(); closeRailMenu(); hideRailTip(); };
+  const closeAll = () => {
+    closeFlyout();
+    closeRailMenu();
+    hideRailTip();
+  };
   window.addEventListener('blur', closeAll);
   window.addEventListener('resize', closeAll);
   // The shell bar still toggles the legacy checkbox; follow it, so the two
@@ -996,10 +1234,15 @@ export function initRail(a, opts = {}) {
 
 /** Scale the current logical range around its center through the chart's public API. */
 export function zoomVisibleRange(chart, factor) {
-  if (!chart || typeof chart.getVisibleLogicalRange !== 'function'
-      || typeof chart.setVisibleLogicalRange !== 'function'
-      || chart.navigationOptions?.().zoomEnabled === false
-      || !Number.isFinite(factor) || factor <= 0) return false;
+  if (
+    !chart ||
+    typeof chart.getVisibleLogicalRange !== 'function' ||
+    typeof chart.setVisibleLogicalRange !== 'function' ||
+    chart.navigationOptions?.().zoomEnabled === false ||
+    !Number.isFinite(factor) ||
+    factor <= 0
+  )
+    return false;
   const range = chart.getVisibleLogicalRange();
   if (!range || !Number.isFinite(range.from) || !Number.isFinite(range.to) || range.to <= range.from) return false;
   const scale = chart.timeScale;
@@ -1016,7 +1259,7 @@ export function zoomVisibleRange(chart, factor) {
 /** Update buttons in place so policy changes do not close an open toolbar dialog. */
 export function syncNavigationControls() {
   if (!app) return;
-  const allowed = chart => Boolean(chart && chart.isDestroyed !== true && chart.navigationOptions?.().zoomEnabled !== false);
+  const allowed = (chart) => Boolean(chart && chart.isDestroyed !== true && chart.navigationOptions?.().zoomEnabled !== false);
   const selected = allowed(activeChart());
   for (const id of ['mobile-zoom-in', 'mobile-zoom-out', 'mobile-fit', 'toolbar-fit', 'fit']) {
     const control = el(id);
@@ -1088,19 +1331,35 @@ export function initMobile(a) {
 
   picker.addEventListener('change', () => setMobileTool(picker.value));
   el('mobile-cursor').addEventListener('click', () => setMobileTool(null));
-  el('mobile-undo').addEventListener('click', () => { historyPress('undo'); syncMobileControls(activeDraw()?.activeTool()); });
-  el('mobile-redo').addEventListener('click', () => { historyPress('redo'); syncMobileControls(activeDraw()?.activeTool()); });
+  el('mobile-undo').addEventListener('click', () => {
+    historyPress('undo');
+    syncMobileControls(activeDraw()?.activeTool());
+  });
+  el('mobile-redo').addEventListener('click', () => {
+    historyPress('redo');
+    syncMobileControls(activeDraw()?.activeTool());
+  });
   onHistoryChange(() => syncMobileControls(activeDraw()?.activeTool()));
   // The magnet's label changes length with its mode, and with it how much of the bar is off screen.
-  el('mobile-magnet').addEventListener('click', () => { cycleMagnet(); syncMobileControls(activeDraw()?.activeTool()); markOverflow(el('mobilebar')); });
+  el('mobile-magnet').addEventListener('click', () => {
+    cycleMagnet();
+    syncMobileControls(activeDraw()?.activeTool());
+    markOverflow(el('mobilebar'));
+  });
   el('mobile-zoom-out').addEventListener('click', () => zoomVisibleRange(activeChart(), 1.25));
   el('mobile-zoom-in').addEventListener('click', () => zoomVisibleRange(activeChart(), 0.8));
-  el('mobile-fit').addEventListener('click', () => { const chart = activeChart(); if (chart && chart.navigationOptions?.().zoomEnabled !== false) chart.resetScale(); });
+  el('mobile-fit').addEventListener('click', () => {
+    const chart = activeChart();
+    if (chart && chart.navigationOptions?.().zoomEnabled !== false) chart.resetScale();
+  });
 
   el('mobilebar').addEventListener('pointerdown', (event) => event.stopPropagation());
   // Eight controls in a phone's width: the faded edge says the row goes on.
   markOverflow(el('mobilebar'));
-  for (const [id, pane] of [['chart', 1], ['chart2', 2]]) {
+  for (const [id, pane] of [
+    ['chart', 1],
+    ['chart2', 2],
+  ]) {
     const node = el(id);
     if (!node) continue;
     node.tabIndex = 0;

@@ -10,10 +10,13 @@ for (const dpr of [1, 1.25, 2]) {
       const moduleUrl = '/dist/openalgo-charts.profile.mjs';
       const { MarketProfile, computeMarketProfile } = await import(moduleUrl);
       const t0 = Date.UTC(2026, 7, 28, 3, 45) / 1000;
-      const result = computeMarketProfile([
-        { time: t0, open: 100, high: 110, low: 100, close: 110, volume: 15000 },
-        { time: t0 + 1800, open: 105, high: 108, low: 105, close: 108, volume: 20000 },
-      ], { tickSize: 1, rowTicks: 1, session: 'day' });
+      const result = computeMarketProfile(
+        [
+          { time: t0, open: 100, high: 110, low: 100, close: 110, volume: 15000 },
+          { time: t0 + 1800, open: 105, high: 108, low: 105, close: 108, volume: 20000 },
+        ],
+        { tickSize: 1, rowTicks: 1, session: 'day' },
+      );
       const original = JSON.stringify(result);
       const canvas = document.createElement('canvas');
       const dpr = devicePixelRatio;
@@ -21,23 +24,33 @@ for (const dpr of [1, 1.25, 2]) {
       canvas.height = Math.round(160 * dpr);
       const ctx = canvas.getContext('2d')!;
       const mp = new MarketProfile(result, {
-        blockDisplay: 'compact', opacity: 1, profileSpacing: 0,
-        showPoc: false, showValueArea: false, fillValueArea: false,
-        showInitialBalance: false, showSinglePrints: false, showTails: false,
+        blockDisplay: 'compact',
+        opacity: 1,
+        profileSpacing: 0,
+        showPoc: false,
+        showValueArea: false,
+        fillValueArea: false,
+        showInitialBalance: false,
+        showSinglePrints: false,
+        showTails: false,
         showSessionLabel: false,
       });
       mp.draw(ctx, {
-        dpr, plotWidth: 320, plotHeight: 80,
+        dpr,
+        plotWidth: 320,
+        plotHeight: 80,
         priceScale: { priceToY: (p: number) => 40.3 + (110 - p) * 5 },
         timeScale: { indexToX: (i: number) => 20 + i * 200 },
-        dataLayer: { timeToIndex: (t: number) => t === t0 ? 0 : 1 },
+        dataLayer: { timeToIndex: (t: number) => (t === t0 ? 0 : 1) },
       });
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let ink = 0, partial = 0, outsidePlot = 0;
+      let ink = 0,
+        partial = 0,
+        outsidePlot = 0;
       for (let i = 3; i < data.length; i += 4) {
         if (data[i]) ink++;
         if (data[i] > 0 && data[i] < 255) partial++;
-        if (data[i] && Math.floor((i / 4) / canvas.width) >= 80 * dpr) outsidePlot++;
+        if (data[i] && Math.floor(i / 4 / canvas.width) >= 80 * dpr) outsidePlot++;
       }
       return { ink, partial, outsidePlot, unchanged: JSON.stringify(result) === original };
     });
@@ -76,8 +89,10 @@ async function rightClickDay(page: Page, index: number) {
   await page.waitForFunction((index) => {
     const chart = (window as any).__chart();
     const session = (window as any).__profileResult().sessions[index];
-    return (window as any).__mp().hoverAt(chart.timeScale.indexToX(index * 75) + 14,
-      chart.panes()[0].priceScale.priceToY(session.poc))?.sessionIndex === index;
+    return (
+      (window as any).__mp().hoverAt(chart.timeScale.indexToX(index * 75) + 14, chart.panes()[0].priceScale.priceToY(session.poc))?.sessionIndex ===
+      index
+    );
   }, index);
   const point = await page.evaluate((index) => {
     const chart = (window as any).__chart();
@@ -99,8 +114,8 @@ test('right-click splits and unsplits only the chosen day and preserves its choi
   await page.waitForFunction(() => typeof (window as any).__profileResult === 'function');
   await page.getByRole('button', { name: 'Fit sessions', exact: true }).click();
   const before = await page.evaluate(() => JSON.stringify((window as any).__profileResult()));
-  const states = () => page.evaluate(() => (window as any).__profileResult().sessions
-    .map((_: unknown, index: number) => (window as any).__mp().isSessionSplit(index)));
+  const states = () =>
+    page.evaluate(() => (window as any).__profileResult().sessions.map((_: unknown, index: number) => (window as any).__mp().isSessionSplit(index)));
   await rightClickDay(page, 2);
   await expect(page.locator('#profile-menu-title')).toHaveText('1 Sept 2026');
   await page.getByRole('menuitem', { name: 'Split this day', exact: true }).click();
@@ -143,8 +158,11 @@ test('theme switching preserves split choices, markers and analytics', async ({ 
   });
   await expect(page.locator('#theme option')).toHaveText(['Dark', 'Blue', 'Graphite', 'Emerald', 'Ivory']);
   const backgrounds = {
-    blue: 'rgb(0, 0, 38)', graphite: 'rgb(20, 22, 25)', emerald: 'rgb(7, 27, 23)',
-    ivory: 'rgb(246, 244, 238)', dark: 'rgb(13, 14, 18)',
+    blue: 'rgb(0, 0, 38)',
+    graphite: 'rgb(20, 22, 25)',
+    emerald: 'rgb(7, 27, 23)',
+    ivory: 'rgb(246, 244, 238)',
+    dark: 'rgb(13, 14, 18)',
   };
   for (const [name, background] of Object.entries(backgrounds)) {
     await page.locator('#theme').selectOption(name);

@@ -14,8 +14,14 @@ import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorSettings, IndicatorValues } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
 
-const bar = (i: number, close: number, high: number, low: number): Bar =>
-  ({ time: 1735689600 + i * 900, open: close, high, low, close, volume: 1000 });
+const bar = (i: number, close: number, high: number, low: number): Bar => ({
+  time: 1735689600 + i * 900,
+  open: close,
+  high,
+  low,
+  close,
+  volume: 1000,
+});
 
 // length 3.
 //   bar  close  high  low   true range
@@ -37,17 +43,16 @@ const bar = (i: number, close: number, high: number, low: number): Bar =>
 //     bar 5: 12 - ((14 + 10.5) / 2 + 12) / 2     = -1/8
 //   the least-squares line through (0, 1), (1, -5/12), (2, 7/8) ends at 61/144,
 //   and through (0, -5/12), (1, 7/8), (2, -1/8) at 37/144.
-const bars: Bar[] = [
-  bar(0, 10, 11, 9), bar(1, 11, 12, 10), bar(2, 12, 13, 11),
-  bar(3, 11, 12.5, 10.5), bar(4, 13, 14, 12), bar(5, 12, 13, 11),
-];
-const settings = (over: Record<string, unknown> = {}): IndicatorSettings =>
-  ({ ...indicatorDefaults(VOLATILITY_SQUEEZE), length: 3, ...over });
+const bars: Bar[] = [bar(0, 10, 11, 9), bar(1, 11, 12, 10), bar(2, 12, 13, 11), bar(3, 11, 12.5, 10.5), bar(4, 13, 14, 12), bar(5, 12, 13, 11)];
+const settings = (over: Record<string, unknown> = {}): IndicatorSettings => ({ ...indicatorDefaults(VOLATILITY_SQUEEZE), length: 3, ...over });
 
 /** A seeded random walk, the shape of a traded stock. */
 function walk(n: number): Bar[] {
   let s = 11;
-  const rnd = (): number => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const rnd = (): number => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
   const out: Bar[] = [];
   let price = 500;
   for (let i = 0; i < n; i++) {
@@ -95,8 +100,7 @@ describe('Volatility Squeeze', () => {
     const dot = (i: number) => dots.colorBy!({ value: 0, index: i, values: out, settings: s });
     expect(dot(2)).toBe(s.offColor);
     expect(dot(3)).toBe(s.onColor);
-    const paint = (values: IndicatorValues, i: number) =>
-      momentum.colorBy!({ value: values.momentum[i] as number, index: i, values, settings: s });
+    const paint = (values: IndicatorValues, i: number) => momentum.colorBy!({ value: values.momentum[i] as number, index: i, values, settings: s });
     // Bar 4 is the first reading, compared with zero: above it and rising.
     expect(paint(out, 4)).toBe(s.upColor);
     // Bar 5 is still above zero but lower than bar 4: weakening.

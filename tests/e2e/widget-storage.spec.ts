@@ -11,16 +11,17 @@ import { VERSION } from '../../src/version';
 async function mount(page: Page, query: string, width = 1200): Promise<void> {
   await page.setViewportSize({ width, height: 760 });
   await page.goto(`/tests/e2e/widget-storage-fixture.html?${query}`);
-  await page.waitForFunction(version => {
+  await page.waitForFunction((version) => {
     const f = (window as any).fixture;
     return f?.version === version && f.ready && f.loaded() > 0;
   }, VERSION);
 }
 
-const facts = (page: Page) => page.evaluate(() => {
-  const w = (window as any).fixture.widget;
-  return { symbol: w.symbol(), interval: w.interval(), theme: w.theme(), studies: w.chart.indicators().map((i: any) => i.indicatorId) };
-});
+const facts = (page: Page) =>
+  page.evaluate(() => {
+    const w = (window as any).fixture.widget;
+    return { symbol: w.symbol(), interval: w.interval(), theme: w.theme(), studies: w.chart.indicators().map((i: any) => i.indicatorId) };
+  });
 
 const requests = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).fixture.requests.slice());
 const records = (page: Page): Promise<Record<string, string>> => page.evaluate(() => (window as any).fixture.records());
@@ -34,16 +35,17 @@ const stored = async (page: Page, key: string): Promise<any> => {
 };
 
 /** Magenta pixels on the chart's canvases: the support line is the only magenta on screen. */
-const magenta = (page: Page): Promise<number> => page.evaluate(() => {
-  let count = 0;
-  for (const canvas of document.querySelectorAll('.oac-widget .oac-chart canvas')) {
-    const c = canvas as HTMLCanvasElement;
-    if (c.width === 0 || c.height === 0) continue;
-    const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
-    for (let p = 0; p < data.length; p += 4) if (data[p + 3] > 120 && data[p] > 180 && data[p + 1] < 90 && data[p + 2] > 180) count++;
-  }
-  return count;
-});
+const magenta = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    let count = 0;
+    for (const canvas of document.querySelectorAll('.oac-widget .oac-chart canvas')) {
+      const c = canvas as HTMLCanvasElement;
+      if (c.width === 0 || c.height === 0) continue;
+      const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+      for (let p = 0; p < data.length; p += 4) if (data[p + 3] > 120 && data[p] > 180 && data[p + 1] < 90 && data[p + 2] > 180) count++;
+    }
+    return count;
+  });
 
 test('a layout survives a reload on IndexedDB, and the reload asks the feed for the saved instrument alone', async ({ page }, info) => {
   await mount(page, 'ns=desk&symbol=INFY');
@@ -51,7 +53,11 @@ test('a layout survives a reload on IndexedDB, and the reload asks the feed for 
   expect(await page.evaluate(() => [(window as any).fixture.hiddenAtStart, (window as any).fixture.requestsAtStart])).toEqual([true, 0]);
   await page.locator('.oac-topbar [data-interval="15m"]').click();
   await expect.poll(() => requests(page)).toEqual(['INFY 1d', 'INFY 15m']);
-  await page.waitForFunction(() => (window as any).fixture.loaded() > 0 && (window as any).fixture.widget.series.getData()[1].time - (window as any).fixture.widget.series.getData()[0].time === 900);
+  await page.waitForFunction(
+    () =>
+      (window as any).fixture.loaded() > 0 &&
+      (window as any).fixture.widget.series.getData()[1].time - (window as any).fixture.widget.series.getData()[0].time === 900,
+  );
   await page.locator('.oac-topbar .oac-topbar__theme').click();
   const line = await page.evaluate(() => (window as any).fixture.drawSupport());
   await page.evaluate(() => (window as any).fixture.widget.chart.addIndicator('sma', { length: 20 }));
@@ -77,14 +83,22 @@ test('a layout an earlier release left in localStorage opens from IndexedDB, cop
   expect(await page.evaluate(() => (window as any).fixture.hiddenAtStart)).toBe(false);
   await page.locator('.oac-topbar [data-interval="1h"]').click();
   await expect.poll(() => requests(page)).toEqual(['TCS 1d', 'TCS 1h']);
-  await page.waitForFunction(() => (window as any).fixture.widget.series.getData().length > 0
-    && (window as any).fixture.widget.series.getData()[1].time - (window as any).fixture.widget.series.getData()[0].time === 3600);
+  await page.waitForFunction(
+    () =>
+      (window as any).fixture.widget.series.getData().length > 0 &&
+      (window as any).fixture.widget.series.getData()[1].time - (window as any).fixture.widget.series.getData()[0].time === 3600,
+  );
   const line = await page.evaluate(() => (window as any).fixture.drawSupport());
   await page.evaluate(() => (window as any).fixture.widget.destroy());
-  const legacy = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage)
-    .filter(k => k.startsWith('oac-widget:legacy:')).map(k => [k, localStorage.getItem(k)])));
+  const legacy = await page.evaluate(() =>
+    Object.fromEntries(
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith('oac-widget:legacy:'))
+        .map((k) => [k, localStorage.getItem(k)]),
+    ),
+  );
   expect(Object.keys(legacy).sort()).toEqual(['oac-widget:legacy:drawings:NSE:TCS', 'oac-widget:legacy:state']);
-  expect(Object.keys(await records(page)).filter(k => k.startsWith('oac-widget:legacy:'))).toEqual([]);
+  expect(Object.keys(await records(page)).filter((k) => k.startsWith('oac-widget:legacy:'))).toEqual([]);
 
   // The default store now: IndexedDB, empty for this namespace.
   await mount(page, 'ns=legacy');
@@ -124,7 +138,10 @@ test('the last change before the page goes away survives through the journal whe
   await expect.poll(() => page.evaluate(() => localStorage.getItem('oac-widget-journal:journal'))).toBeNull();
 });
 
-test('two tabs on one namespace: a line drawn in one is there when the other opens its instrument, and neither loses it', async ({ page, context }, info) => {
+test('two tabs on one namespace: a line drawn in one is there when the other opens its instrument, and neither loses it', async ({
+  page,
+  context,
+}, info) => {
   await mount(page, 'ns=tabs&symbol=INFY');
   const other = await context.newPage();
   await mount(other, 'ns=tabs&symbol=TCS');
@@ -146,7 +163,7 @@ test('a host that passes localStorage keeps it, and the widget restores before c
   await mount(page, 'ns=kept&symbol=INFY&storage=local');
   await page.locator('.oac-topbar [data-interval="5m"]').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('oac-widget:kept:state') ?? '{}').interval)).toBe('5m');
-  expect(Object.keys(await records(page)).filter(k => k.startsWith('oac-widget:kept:'))).toEqual([]);
+  expect(Object.keys(await records(page)).filter((k) => k.startsWith('oac-widget:kept:'))).toEqual([]);
   await page.evaluate(() => (window as any).fixture.widget.destroy());
   await mount(page, 'ns=kept&storage=local');
   expect(await page.evaluate(() => [(window as any).fixture.hiddenAtStart, (window as any).fixture.widget.interval()])).toEqual([false, '5m']);

@@ -3,10 +3,7 @@ import { chartTypeIcon, chromeIconSvg } from '@sstock/charts/draw';
 import { h, glyph, historyPress, historyReady, type WidgetContext } from './context';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
 import type { RailHandle } from './rail';
-import {
-  chartTypeChoices, chartTypeLabel, intervalLabel,
-  brandingLink, type SymbolSearch, type TopbarState,
-} from './topbar';
+import { chartTypeChoices, chartTypeLabel, intervalLabel, brandingLink, type SymbolSearch, type TopbarState } from './topbar';
 import { mountSymbolPicker, type SymbolPickerHandle } from './symbol-picker';
 import { timeBuckets } from './date-navigator';
 import { SCALE_TOGGLES, sessionRows, type BottombarControls } from './bottombar';
@@ -114,8 +111,12 @@ interface ActionIdentity {
 /** The data attributes an action's identity is read from, so a repaint can put focus back on the same control. */
 const IDENTITY_KEYS = ['tool', 'interval', 'chartType', 'range', 'scale', 'zone'] as const;
 
-function fillIntervals(opts: MobileOptions, body: HTMLElement, close: () => void,
-  makeAction: (action: string, label: string, onClick: () => void) => HTMLButtonElement): void {
+function fillIntervals(
+  opts: MobileOptions,
+  body: HTMLElement,
+  close: () => void,
+  makeAction: (action: string, label: string, onClick: () => void) => HTMLButtonElement,
+): void {
   for (const code of opts.intervals) {
     const button = makeAction('pick-interval', intervalLabel(code), () => {
       opts.onInterval(code);
@@ -133,10 +134,12 @@ function fillIntervals(opts: MobileOptions, body: HTMLElement, close: () => void
  * choice of regular or extended hours: what the bottom bar shows on a desktop.
  */
 function scaleAndSessionRows(
-  ctx: WidgetContext, controls: BottombarControls,
+  ctx: WidgetContext,
+  controls: BottombarControls,
   row: (cls: string, text: string) => HTMLElement,
   makeAction: (name: string, label: string, run: (button: HTMLButtonElement) => void) => HTMLButtonElement,
-  refresh: () => void, close: () => void,
+  refresh: () => void,
+  close: () => void,
 ): void {
   const scales = row('oac-mobile-sheet__scales', widgetText(ctx, 'schema.ui.bottombar.scale', {}, 'Price scale'));
   const scale = controls.scale();
@@ -154,8 +157,13 @@ function scaleAndSessionRows(
   const session = controls.session?.() ?? null;
   if (session === null) return;
   const sessions = row('oac-mobile-sheet__sessions', widgetText(ctx, 'Session'));
-  for (const choice of sessionRows(ctx, session, (next) => { controls.setSession?.(next); close(); })) {
-    const button = makeAction('session', choice.label, () => { if (choice.disabled !== true) choice.onSelect(); });
+  for (const choice of sessionRows(ctx, session, (next) => {
+    controls.setSession?.(next);
+    close();
+  })) {
+    const button = makeAction('session', choice.label, () => {
+      if (choice.disabled !== true) choice.onSelect();
+    });
     button.setAttribute('aria-pressed', String(choice.on === true));
     button.setAttribute('aria-disabled', String(choice.disabled === true));
     sessions.appendChild(button);
@@ -177,7 +185,9 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
   let sheet: OpenSheet | null = null;
   const offs: Array<() => void> = [];
 
-  const stopPointer = (event: Event): void => { event.stopPropagation(); };
+  const stopPointer = (event: Event): void => {
+    event.stopPropagation();
+  };
   root.addEventListener('pointerdown', stopPointer);
 
   const makeAction = (name: string, label: string, run: (button: HTMLButtonElement) => void): HTMLButtonElement => {
@@ -194,11 +204,15 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
    * Undo and redo for the whole chart, shown disabled with nothing to take
    * back: the same timeline as the desktop chords and rail.
    */
-  const historyActions = (): HTMLButtonElement[] => (['undo', 'redo'] as const).map((direction) => {
-    const button = makeAction(direction, widgetText(ctx, direction === 'undo' ? 'Undo' : 'Redo'), () => { historyPress(ctx, direction); refresh(); });
-    button.setAttribute('aria-disabled', String(!historyReady(ctx, direction)));
-    return button;
-  });
+  const historyActions = (): HTMLButtonElement[] =>
+    (['undo', 'redo'] as const).map((direction) => {
+      const button = makeAction(direction, widgetText(ctx, direction === 'undo' ? 'Undo' : 'Redo'), () => {
+        historyPress(ctx, direction);
+        refresh();
+      });
+      button.setAttribute('aria-disabled', String(!historyReady(ctx, direction)));
+      return button;
+    });
 
   const identityOf = (element: HTMLElement): ActionIdentity | null => {
     const button = element.closest('[data-mobile-action]') as HTMLElement | null;
@@ -211,8 +225,11 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
 
   const findIdentity = (host: HTMLElement, identity: ActionIdentity): HTMLElement | null => {
     const candidates = Array.from(host.querySelectorAll('[data-mobile-action]')) as HTMLElement[];
-    return candidates.find((button) => button.dataset.mobileAction === identity.action
-      && IDENTITY_KEYS.every(key => button.dataset[key] === identity[key])) ?? null;
+    return (
+      candidates.find(
+        (button) => button.dataset.mobileAction === identity.action && IDENTITY_KEYS.every((key) => button.dataset[key] === identity[key]),
+      ) ?? null
+    );
   };
 
   const closeSheet = (): void => {
@@ -245,7 +262,10 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
       const identity = hadBodyFocus ? identityOf(focused) : null;
       const scrollTop = body.scrollTop;
       if (update !== undefined) update();
-      else { body.textContent = ''; paint(body, closeSheet); }
+      else {
+        body.textContent = '';
+        paint(body, closeSheet);
+      }
       body.scrollTop = scrollTop;
       if (hadBodyFocus) {
         const next = identity === null ? null : findIdentity(body, identity);
@@ -264,7 +284,9 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
       placement: 'center',
       dismissOnOutside: true,
       initialFocus: typeof initialFocus === 'function' ? initialFocus(body) : initialFocus,
-      onClose: () => { if (sheet === entry) sheet = null; },
+      onClose: () => {
+        if (sheet === entry) sheet = null;
+      },
     });
   };
 
@@ -272,12 +294,21 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
   if (opts.topbar) {
     const header = h(doc, 'div', 'oac-mobile__header', { role: 'toolbar', 'aria-label': widgetText(ctx, 'Chart header') });
     symbolInput = h(doc, 'input', 'oac-mobile__symbol', {
-      type: 'text', 'aria-label': widgetText(ctx, 'Symbol'), placeholder: widgetText(ctx, 'Symbol'), autocomplete: 'off', spellcheck: 'false',
+      type: 'text',
+      'aria-label': widgetText(ctx, 'Symbol'),
+      placeholder: widgetText(ctx, 'Symbol'),
+      autocomplete: 'off',
+      spellcheck: 'false',
     });
     intervalButton = makeAction('interval', '', (anchor) => {
       if (opts.timeframePreferences) {
-        openTimeframeMenu(ctx, anchor, { intervals: opts.intervals, current: () => opts.state().interval,
-          preferences: opts.timeframePreferences, ...(opts.canSelectInterval ? { canSelect: opts.canSelectInterval } : {}), onSelect: opts.onInterval });
+        openTimeframeMenu(ctx, anchor, {
+          intervals: opts.intervals,
+          current: () => opts.state().interval,
+          preferences: opts.timeframePreferences,
+          ...(opts.canSelectInterval ? { canSelect: opts.canSelectInterval } : {}),
+          onSelect: opts.onInterval,
+        });
         return;
       }
       openSheet(widgetText(ctx, 'Interval'), anchor, (body, close) => {
@@ -291,12 +322,13 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
       refresh();
       symbolInput?.blur();
     };
-    if (opts.search !== undefined) picker = mountSymbolPicker(ctx, symbolInput, {
-      search: opts.search,
-      onSelect: commitSymbol,
-      context: () => `${opts.state().exchange}:${opts.state().symbol}:${opts.state().interval}`,
-      variant: 'mobile',
-    });
+    if (opts.search !== undefined)
+      picker = mountSymbolPicker(ctx, symbolInput, {
+        search: opts.search,
+        onSelect: commitSymbol,
+        context: () => `${opts.state().exchange}:${opts.state().symbol}:${opts.state().interval}`,
+        variant: 'mobile',
+      });
     symbolInput.addEventListener('keydown', (event) => {
       if ((event as KeyboardEvent).key === 'Enter') {
         event.preventDefault();
@@ -314,7 +346,9 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
   let lockButton: HTMLButtonElement | null = null;
   let deleteButton: HTMLButtonElement | null = null;
   if (opts.rail !== null) {
-    propertiesButton = makeAction('properties', widgetText(ctx, 'Properties'), (anchor) => { opts.onProperties(anchor); });
+    propertiesButton = makeAction('properties', widgetText(ctx, 'Properties'), (anchor) => {
+      opts.onProperties(anchor);
+    });
     // The rules every drawing surface keeps (drawing-actions.ts).
     lockButton = makeAction('lock', widgetText(ctx, 'Lock'), () => {
       runDrawingAction(ctx, 'lock', ctx.draw.selection());
@@ -333,86 +367,139 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
   let studiesButton: HTMLButtonElement | null = null;
   if (opts.rail !== null) {
     drawButton = makeAction('draw', widgetText(ctx, 'Draw'), (anchor) => {
-      openSheet(widgetText(ctx, 'Drawing'), anchor, (body, close) => mountMobileDrawings(ctx, body, {
-        rail: opts.rail!, tools: opts.tools, makeAction, historyActions, refresh, close,
-      }), body => body.querySelector<HTMLElement>('.oac-mobile-sheet__controls button, .oac-mobile__tool')
-        ?? body.querySelector<HTMLElement>('[data-mobile-action="cursor"]'));
+      openSheet(
+        widgetText(ctx, 'Drawing'),
+        anchor,
+        (body, close) =>
+          mountMobileDrawings(ctx, body, {
+            rail: opts.rail!,
+            tools: opts.tools,
+            makeAction,
+            historyActions,
+            refresh,
+            close,
+          }),
+        (body) =>
+          body.querySelector<HTMLElement>('.oac-mobile-sheet__controls button, .oac-mobile__tool') ??
+          body.querySelector<HTMLElement>('[data-mobile-action="cursor"]'),
+      );
     });
     bar.appendChild(drawButton);
   }
   if (opts.topbar && opts.indicators) {
-    studiesButton = makeAction('studies', widgetText(ctx, 'Indicators'), (anchor) => { opts.onIndicators(anchor); });
+    studiesButton = makeAction('studies', widgetText(ctx, 'Indicators'), (anchor) => {
+      opts.onIndicators(anchor);
+    });
     bar.appendChild(studiesButton);
   }
   if (opts.topbar) {
-    bar.appendChild(makeAction('objects', widgetText(ctx, 'Objects'), (anchor) => { opts.onObjects(anchor); }));
-    if (opts.onDataWindow) bar.appendChild(makeAction('data-window', widgetText(ctx, 'schema.ui.dataWindow', {}, 'Data'), (anchor) => { opts.onDataWindow?.(anchor); }));
-    bar.appendChild(makeAction('more', widgetText(ctx, 'More'), (anchor) => {
-      openSheet(widgetText(ctx, 'More'), anchor, (body, close) => {
-        const bottom = opts.bottombar;
-        // The bar's readout first, since the sheet stands in for the hidden bar.
-        if (bottom !== undefined) body.appendChild(statusNote(bottom));
-        // Then: a step taken on a narrow screen needs a way back that does not depend on a tool being active.
-        body.append(...historyActions());
-        if (opts.onCapture) body.appendChild(makeAction('capture', widgetText(ctx, 'Capture'), () => {
-          close();
-          opts.onCapture?.(anchor);
-        }));
-        // Layouts: the same menu as the top bar's button.
-        if (opts.onLayouts) body.appendChild(makeAction('layouts', widgetText(ctx, 'schema.ui.layouts.title', {}, 'Layouts'), () => { close(); opts.onLayouts?.(anchor); }));
-        for (const [key, label, handler] of [['watchlist', 'Watchlist', opts.onWatchlist], ['news', 'News', opts.onNews]] as const) {
-          if (handler) body.appendChild(makeAction(key, widgetText(ctx, `schema.ui.dock.${key}`, {}, label), () => { close(); handler(anchor); }));
-        }
-        if (opts.onAlerts) body.appendChild(makeAction('alerts', widgetText(ctx, 'Alerts'), () => {
-          close();
-          opts.onAlerts?.(anchor);
-        }));
-        if (opts.onGoTo) {
-          const goTo = makeAction('go-to', widgetText(ctx, 'Go to'), () => {
+    bar.appendChild(
+      makeAction('objects', widgetText(ctx, 'Objects'), (anchor) => {
+        opts.onObjects(anchor);
+      }),
+    );
+    if (opts.onDataWindow)
+      bar.appendChild(
+        makeAction('data-window', widgetText(ctx, 'schema.ui.dataWindow', {}, 'Data'), (anchor) => {
+          opts.onDataWindow?.(anchor);
+        }),
+      );
+    bar.appendChild(
+      makeAction('more', widgetText(ctx, 'More'), (anchor) => {
+        openSheet(widgetText(ctx, 'More'), anchor, (body, close) => {
+          const bottom = opts.bottombar;
+          // The bar's readout first, since the sheet stands in for the hidden bar.
+          if (bottom !== undefined) body.appendChild(statusNote(bottom));
+          // Then: a step taken on a narrow screen needs a way back that does not depend on a tool being active.
+          body.append(...historyActions());
+          if (opts.onCapture)
+            body.appendChild(
+              makeAction('capture', widgetText(ctx, 'Capture'), () => {
+                close();
+                opts.onCapture?.(anchor);
+              }),
+            );
+          // Layouts: the same menu as the top bar's button.
+          if (opts.onLayouts)
+            body.appendChild(
+              makeAction('layouts', widgetText(ctx, 'schema.ui.layouts.title', {}, 'Layouts'), () => {
+                close();
+                opts.onLayouts?.(anchor);
+              }),
+            );
+          for (const [key, label, handler] of [
+            ['watchlist', 'Watchlist', opts.onWatchlist],
+            ['news', 'News', opts.onNews],
+          ] as const) {
+            if (handler)
+              body.appendChild(
+                makeAction(key, widgetText(ctx, `schema.ui.dock.${key}`, {}, label), () => {
+                  close();
+                  handler(anchor);
+                }),
+              );
+          }
+          if (opts.onAlerts)
+            body.appendChild(
+              makeAction('alerts', widgetText(ctx, 'Alerts'), () => {
+                close();
+                opts.onAlerts?.(anchor);
+              }),
+            );
+          if (opts.onGoTo) {
+            const goTo = makeAction('go-to', widgetText(ctx, 'Go to'), () => {
+              close();
+              opts.onGoTo?.(anchor);
+            });
+            goTo.setAttribute('aria-disabled', String(timeBuckets(opts.state().interval) === null));
+            body.appendChild(goTo);
+          }
+          // An action, as the top bar's theme button words it: "Light theme" read as the state.
+          const theme = makeAction(
+            'theme',
+            opts.state().theme === 'dark' ? widgetText(ctx, 'Switch to the light theme') : widgetText(ctx, 'Switch to the dark theme'),
+            () => {
+              opts.onTheme();
+              close();
+            },
+          );
+          body.appendChild(theme);
+          const settings = makeAction('settings', widgetText(ctx, 'Chart settings'), () => {
             close();
-            opts.onGoTo?.(anchor);
+            opts.onSettings(anchor);
           });
-          goTo.setAttribute('aria-disabled', String(timeBuckets(opts.state().interval) === null));
-          body.appendChild(goTo);
-        }
-        // An action, as the top bar's theme button words it: "Light theme" read as the state.
-        const theme = makeAction('theme', opts.state().theme === 'dark' ? widgetText(ctx, 'Switch to the light theme') : widgetText(ctx, 'Switch to the dark theme'), () => {
-          opts.onTheme();
-          close();
+          settings.setAttribute('aria-disabled', String(!opts.settingsAvailable()));
+          body.appendChild(settings);
+          const link = brandingLink(ctx.chart, ctx);
+          if (link !== null) {
+            const branding = h(doc, 'a', 'oac-mobile__action oac-mobile__branding', {
+              href: link.href,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              'aria-label': link.label,
+            });
+            branding.dataset.mobileAction = 'branding';
+            branding.textContent = link.label;
+            body.appendChild(branding);
+          }
+          if (bottom !== undefined) barRows(body, bottom, anchor, close);
+          const heading = h(doc, 'div', 'oac-head');
+          heading.textContent = widgetText(ctx, 'Chart type');
+          body.appendChild(heading);
+          for (const id of chartTypeChoices()) {
+            const button = makeAction('chart-type', widgetText(ctx, `schema.chartType.${id}`, {}, chartTypeLabel(id)), () => {
+              opts.onChartType(id);
+              close();
+            });
+            // The same glyph as the desktop menu, beside the words a phone keeps.
+            if (chartTypeIcon(id) !== undefined) button.prepend(glyph(doc, chromeIconSvg(`chart-${id}`), 'chrome'));
+            button.dataset.chartType = id;
+            button.setAttribute('aria-pressed', String(opts.state().chartType === id));
+            body.appendChild(button);
+          }
         });
-        body.appendChild(theme);
-        const settings = makeAction('settings', widgetText(ctx, 'Chart settings'), () => {
-          close();
-          opts.onSettings(anchor);
-        });
-        settings.setAttribute('aria-disabled', String(!opts.settingsAvailable()));
-        body.appendChild(settings);
-        const link = brandingLink(ctx.chart, ctx);
-        if (link !== null) {
-          const branding = h(doc, 'a', 'oac-mobile__action oac-mobile__branding', {
-            href: link.href, target: '_blank', rel: 'noopener noreferrer', 'aria-label': link.label,
-          });
-          branding.dataset.mobileAction = 'branding';
-          branding.textContent = link.label;
-          body.appendChild(branding);
-        }
-        if (bottom !== undefined) barRows(body, bottom, anchor, close);
-        const heading = h(doc, 'div', 'oac-head');
-        heading.textContent = widgetText(ctx, 'Chart type');
-        body.appendChild(heading);
-        for (const id of chartTypeChoices()) {
-          const button = makeAction('chart-type', widgetText(ctx, `schema.chartType.${id}`, {}, chartTypeLabel(id)), () => {
-            opts.onChartType(id);
-            close();
-          });
-          // The same glyph as the desktop menu, beside the words a phone keeps.
-          if (chartTypeIcon(id) !== undefined) button.prepend(glyph(doc, chromeIconSvg(`chart-${id}`), 'chrome'));
-          button.dataset.chartType = id;
-          button.setAttribute('aria-pressed', String(opts.state().chartType === id));
-          body.appendChild(button);
-        }
-      });
-    }));
+      }),
+    );
   }
   if (bar.children.length > 0) footer.appendChild(bar);
   if (footer.children.length > 0) root.appendChild(footer);
@@ -502,11 +589,11 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
     sheet?.repaint();
   }
 
-  const pointerQuery = mode === 'auto' ? doc.defaultView?.matchMedia?.('(pointer: coarse)') ?? null : null;
+  const pointerQuery = mode === 'auto' ? (doc.defaultView?.matchMedia?.('(pointer: coarse)') ?? null) : null;
   // Any form field counts: a focused checkbox only delays a switch until blur,
   // and naming the keyboard-raising input types costs the tier bytes.
-  const typing = (el: Element | null): boolean => el !== null && ctx.root.contains(el)
-    && (/^(INPUT|TEXTAREA)$/.test(el.tagName) || (el as HTMLElement).isContentEditable === true);
+  const typing = (el: Element | null): boolean =>
+    el !== null && ctx.root.contains(el) && (/^(INPUT|TEXTAREA)$/.test(el.tagName) || (el as HTMLElement).isContentEditable === true);
   // Set when a switch waits for a text field to lose focus.
   let held = false;
   const apply = (whileTyping: boolean): void => {
@@ -518,18 +605,27 @@ export function mountMobile(ctx: WidgetContext, opts: MobileOptions): MobileHand
     // over a size nobody can see.
     if (modeApplied && !(width * height > 0)) return;
     const next = resolveMobileMode(mode, width, height, pointerQuery?.matches === true);
-    if (modeApplied && next === mobile) { held = false; return; }
+    if (modeApplied && next === mobile) {
+      held = false;
+      return;
+    }
     // An on-screen keyboard can shorten the container past the tablet
     // height; switching then would hide the field being typed in and
     // dismiss the keyboard. The switch waits for the field to lose focus.
-    if (modeApplied && !whileTyping && typing(doc.activeElement)) { held = true; return; }
+    if (modeApplied && !whileTyping && typing(doc.activeElement)) {
+      held = true;
+      return;
+    }
     held = false;
     modeApplied = true;
     mobile = next;
     ctx.root.classList.toggle('is-mobile', mobile);
     ctx.root.dataset.mobile = String(mobile);
     root.hidden = !mobile;
-    if (!mobile) { closeSheet(); clearSearch(); }
+    if (!mobile) {
+      closeSheet();
+      clearSearch();
+    }
   };
   const applyMode = (): void => apply(false);
 

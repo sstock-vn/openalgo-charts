@@ -18,8 +18,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Chart } from '../src/core/chart';
 import {
-  chartSettingsSchema, readChartSettings, applyChartSettings,
-  type ChartSettingsValue, type ChartSettingsValues, type ChartSettingsInput,
+  chartSettingsSchema,
+  readChartSettings,
+  applyChartSettings,
+  type ChartSettingsValue,
+  type ChartSettingsValues,
+  type ChartSettingsInput,
 } from '../src/model/chart-settings';
 import type { IndicatorInput } from '../src/model/indicator-registry';
 import { PaneLegend } from '../src/primitives/pane-legend';
@@ -38,7 +42,13 @@ function mount(withData = true): Chart {
   const chart = new Chart(el, {
     document: doc,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     shortcuts: false,
     timeNavigator: false,
   });
@@ -67,9 +77,12 @@ function valueInputs(input: ChartSettingsInput): IndicatorInput[] {
 /** A value the control does not currently hold, so a write is observable. */
 function mutate(input: IndicatorInput, current: ChartSettingsValue): ChartSettingsValue {
   switch (input.type) {
-    case 'text': return current === 'Research' ? '' : 'Research';
-    case 'boolean': return current !== true;
-    case 'color': return current === '#abcdef' ? '#123456' : '#abcdef';
+    case 'text':
+      return current === 'Research' ? '' : 'Research';
+    case 'boolean':
+      return current !== true;
+    case 'color':
+      return current === '#abcdef' ? '#123456' : '#abcdef';
     case 'number': {
       const min = input.min ?? 0;
       const step = input.step ?? 1;
@@ -79,7 +92,8 @@ function mutate(input: IndicatorInput, current: ChartSettingsValue): ChartSettin
       const other = input.options.find((o) => o.value !== current);
       return other === undefined ? current : other.value;
     }
-    default: return current;
+    default:
+      return current;
   }
 }
 

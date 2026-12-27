@@ -7,7 +7,13 @@ import { PIVOT_POINTS, STUDY_INDICATORS } from '../src/indicators/studies';
 /** 09:30 IST on the given IST calendar date, in UTC seconds. */
 const istMorning = (y: number, m: number, d: number): number => Date.UTC(y, m - 1, d, 4) / 1000;
 
-interface Day { date: readonly [number, number, number]; open: number; high: number; low: number; close: number }
+interface Day {
+  date: readonly [number, number, number];
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
 
 /**
  * Six hourly bars per day. The open, the extremes and the close each sit on a
@@ -17,8 +23,14 @@ interface Day { date: readonly [number, number, number]; open: number; high: num
 const session = ({ date, open, high, low, close }: Day): Bar[] => {
   const mid = (high + low) / 2;
   const t = istMorning(...date);
-  const bar = (i: number, o: number, h: number, l: number, c: number): Bar =>
-    ({ time: t + i * 3600, open: o, high: h, low: l, close: c, volume: 100 });
+  const bar = (i: number, o: number, h: number, l: number, c: number): Bar => ({
+    time: t + i * 3600,
+    open: o,
+    high: h,
+    low: l,
+    close: c,
+    volume: 100,
+  });
   return [
     bar(0, open, Math.max(open, mid) + 0.5, Math.min(open, mid) - 0.5, mid),
     bar(1, mid, high, mid - 1, mid),
@@ -41,8 +53,13 @@ const bars = DAYS.flatMap(session);
 const WED = 12;
 const THU = 18;
 
-const settings = (over: IndicatorSettings = {}): IndicatorSettings =>
-  ({ ...indicatorDefaults(PIVOT_POINTS), frame: 'daily', show4: true, show5: true, ...over });
+const settings = (over: IndicatorSettings = {}): IndicatorSettings => ({
+  ...indicatorDefaults(PIVOT_POINTS),
+  frame: 'daily',
+  show4: true,
+  show5: true,
+  ...over,
+});
 const calc = (over: IndicatorSettings = {}, input: readonly Bar[] = bars): Record<string, (number | null)[]> =>
   PIVOT_POINTS.calc(input, settings(over), {}) as Record<string, (number | null)[]>;
 const at = (values: Record<string, (number | null)[]>, i: number): Record<string, number | null> =>
@@ -73,25 +90,57 @@ describe('Pivot Points Standard: the six level sets', () => {
   // Tuesday: open 95, high 110, low 90, close 100. Range 20. Wednesday opens at 104.
   it('traditional', () => {
     expectLevels(at(calc({ kind: 'traditional' }), WED), {
-      p: 100, r1: 110, s1: 90, r2: 120, s2: 80, r3: 130, s3: 70, r4: 140, s4: 60, r5: 150, s5: 50,
+      p: 100,
+      r1: 110,
+      s1: 90,
+      r2: 120,
+      s2: 80,
+      r3: 130,
+      s3: 70,
+      r4: 140,
+      s4: 60,
+      r5: 150,
+      s5: 50,
     });
   });
 
   it('fibonacci', () => {
     expectLevels(at(calc({ kind: 'fibonacci' }), WED), {
-      p: 100, r1: 107.64, s1: 92.36, r2: 112.36, s2: 87.64, r3: 120, s3: 80,
+      p: 100,
+      r1: 107.64,
+      s1: 92.36,
+      r2: 112.36,
+      s2: 87.64,
+      r3: 120,
+      s3: 80,
     });
   });
 
   it('woodie weights the open of the period being traded', () => {
     expectLevels(at(calc({ kind: 'woodie' }), WED), {
-      p: 102, r1: 114, s1: 94, r2: 122, s2: 82, r3: 134, s3: 74, r4: 154, s4: 54,
+      p: 102,
+      r1: 114,
+      s1: 94,
+      r2: 122,
+      s2: 82,
+      r3: 134,
+      s3: 74,
+      r4: 154,
+      s4: 54,
     });
   });
 
   it('classic', () => {
     expectLevels(at(calc({ kind: 'classic' }), WED), {
-      p: 100, r1: 110, s1: 90, r2: 120, s2: 80, r3: 140, s3: 60, r4: 160, s4: 40,
+      p: 100,
+      r1: 110,
+      s1: 90,
+      r2: 120,
+      s2: 80,
+      r3: 140,
+      s3: 60,
+      r4: 160,
+      s4: 40,
     });
   });
 
@@ -117,11 +166,16 @@ describe('Pivot Points Standard: the six level sets', () => {
   it('camarilla', () => {
     expectLevels(at(calc({ kind: 'camarilla' }), WED), {
       p: 100,
-      r1: 100 + 22 / 12, s1: 100 - 22 / 12,
-      r2: 100 + 22 / 6, s2: 100 - 22 / 6,
-      r3: 105.5, s3: 94.5,
-      r4: 111, s4: 89,
-      r5: (110 / 90) * 100, s5: 200 - (110 / 90) * 100,
+      r1: 100 + 22 / 12,
+      s1: 100 - 22 / 12,
+      r2: 100 + 22 / 6,
+      s2: 100 - 22 / 6,
+      r3: 105.5,
+      s3: 94.5,
+      r4: 111,
+      s4: 89,
+      r5: (110 / 90) * 100,
+      s5: 200 - (110 / 90) * 100,
     });
   });
 });
@@ -170,8 +224,11 @@ describe('Pivot Points Standard: frames', () => {
     const t = (d: number, h: number): number => Date.UTC(2024, 0, d, h) / 1000;
     const flat = (time: number, c: number): Bar => ({ time, open: c, high: c + 1, low: c - 1, close: c, volume: 1 });
     const series = [
-      flat(Date.UTC(2023, 10, 15, 15) / 1000, 80), flat(Date.UTC(2023, 11, 15, 15) / 1000, 90),
-      flat(t(30, 15), 100), flat(t(31, 20), 120), flat(Date.UTC(2024, 1, 1, 15) / 1000, 121),
+      flat(Date.UTC(2023, 10, 15, 15) / 1000, 80),
+      flat(Date.UTC(2023, 11, 15, 15) / 1000, 90),
+      flat(t(30, 15), 100),
+      flat(t(31, 20), 120),
+      flat(Date.UTC(2024, 1, 1, 15) / 1000, 121),
     ];
     const ist = calc({ frame: 'monthly' }, series);
     const ny = calc({ frame: 'monthly', timezone: 'America/New_York' }, series);

@@ -4,15 +4,20 @@ import type { Widget } from '../../src/widget/widget';
 declare global {
   interface Window {
     __objectsDemo: {
-      widget: Widget; lineId: string; futureId: string; indicatorId: string;
-      profileVisible: boolean; orderCalls: number; recreate(): void;
+      widget: Widget;
+      lineId: string;
+      futureId: string;
+      indicatorId: string;
+      profileVisible: boolean;
+      orderCalls: number;
+      recreate(): void;
     };
   }
 }
 
 async function mount(page: Page): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/tests/e2e/widget-objects-fixture.html');
   await page.waitForFunction(() => !!window.__objectsDemo);
@@ -30,15 +35,18 @@ async function open(page: Page) {
 }
 
 async function drawingInk(page: Page): Promise<number> {
-  return page.locator('.oac-chart canvas').nth(1).evaluate(element => {
-    const canvas = element as HTMLCanvasElement;
-    const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-    let count = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] > 180 && pixels[i + 1] < 90 && pixels[i + 2] > 180 && pixels[i + 3] > 80) count++;
-    }
-    return count;
-  });
+  return page
+    .locator('.oac-chart canvas')
+    .nth(1)
+    .evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const pixels = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 180 && pixels[i + 1] < 90 && pixels[i + 2] > 180 && pixels[i + 3] > 80) count++;
+      }
+      return count;
+    });
 }
 
 test('a Shift or Ctrl click on the canvas adds a drawing to the selection and toggles one out', async ({ page }, info) => {
@@ -48,17 +56,27 @@ test('a Shift or Ctrl click on the canvas adds a drawing to the selection and to
   const ids = await page.evaluate(() => {
     const { widget, lineId } = window.__objectsDemo;
     const [a, b] = widget.draw.get(lineId)!.points;
-    const other = widget.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#ff00ff', lineWidth: 4 },
-      points: [{ time: a.time, price: a.price - 3 }, { time: b.time, price: b.price - 3 }] });
+    const other = widget.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#ff00ff', lineWidth: 4 },
+      points: [
+        { time: a.time, price: a.price - 3 },
+        { time: b.time, price: b.price - 3 },
+      ],
+    });
     return [lineId, other.id];
   });
-  const middle = (id: string) => page.evaluate((drawingId) => {
-    const { widget } = window.__objectsDemo;
-    const [a, b] = widget.draw.get(drawingId)!.points;
-    const rect = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
-    return { x: rect.left + widget.chart.timeToCoordinate((a.time + b.time) / 2),
-      y: rect.top + widget.chart.priceToCoordinate((a.price + b.price) / 2)! };
-  }, id);
+  const middle = (id: string) =>
+    page.evaluate((drawingId) => {
+      const { widget } = window.__objectsDemo;
+      const [a, b] = widget.draw.get(drawingId)!.points;
+      const rect = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
+      return {
+        x: rect.left + widget.chart.timeToCoordinate((a.time + b.time) / 2),
+        y: rect.top + widget.chart.priceToCoordinate((a.price + b.price) / 2)!,
+      };
+    }, id);
   const [first, second] = [await middle(ids[0]), await middle(ids[1])];
   const selection = () => page.evaluate(() => window.__objectsDemo.widget.draw.selection());
   await page.mouse.click(first.x, first.y);
@@ -82,13 +100,15 @@ test('drawing rows follow canvas selection and operate on the real drawing with 
     const { widget, lineId } = window.__objectsDemo;
     const points = widget.draw.get(lineId)!.points;
     const rect = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
-    return { x: rect.left + widget.chart.timeToCoordinate((points[0].time + points[1].time) / 2)!,
-      y: rect.top + widget.chart.priceToCoordinate((points[0].price + points[1].price) / 2)! };
+    return {
+      x: rect.left + widget.chart.timeToCoordinate((points[0].time + points[1].time) / 2)!,
+      y: rect.top + widget.chart.priceToCoordinate((points[0].price + points[1].price) / 2)!,
+    };
   });
   await page.mouse.click(point.x, point.y);
-  await expect.poll(() => page.evaluate(() => window.__objectsDemo.widget.draw.selection())).toEqual([
-    await page.evaluate(() => window.__objectsDemo.lineId),
-  ]);
+  await expect
+    .poll(() => page.evaluate(() => window.__objectsDemo.widget.draw.selection()))
+    .toEqual([await page.evaluate(() => window.__objectsDemo.lineId)]);
   const panel = await open(page);
   const line = panel.locator('[data-object-id^="drawing:"]').filter({ has: page.getByText('Trend Line', { exact: true }) });
   await expect(line.getByRole('button', { name: 'Select Trend Line', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -129,10 +149,14 @@ test('focus brings future anchors into view and primary/profile actions reflect 
   const coordinates = await page.evaluate(() => {
     const { widget, futureId } = window.__objectsDemo;
     const pane = widget.chart.panes()[0];
-    return { width: widget.chart.timeScale.width, height: pane.priceScale.height,
-      points: widget.draw.get(futureId)!.points.map(point => ({
-        x: widget.chart.timeToCoordinate(point.time), y: widget.chart.priceToCoordinate(point.price),
-      })) };
+    return {
+      width: widget.chart.timeScale.width,
+      height: pane.priceScale.height,
+      points: widget.draw.get(futureId)!.points.map((point) => ({
+        x: widget.chart.timeToCoordinate(point.time),
+        y: widget.chart.priceToCoordinate(point.price),
+      })),
+    };
   });
   for (const point of coordinates.points) {
     expect(point.x).toBeGreaterThan(0);
@@ -168,26 +192,30 @@ test('hidden indicator state survives widget replacement and direct removal refr
   expect(errors).toEqual([]);
 });
 
-for (const [width, height] of [[350, 440], [350, 240], [700, 240]]) {
+for (const [width, height] of [
+  [350, 440],
+  [350, 240],
+  [700, 240],
+]) {
   test(`Objects controls stay reachable in a ${width}x${height} host`, async ({ page }, info) => {
     const errors = await mount(page);
-    await page.locator('#host').evaluate((node, size) => {
-      (node as HTMLElement).style.width = `${size[0]}px`;
-      (node as HTMLElement).style.height = `${size[1]}px`;
-    }, [width, height]);
+    await page.locator('#host').evaluate(
+      (node, size) => {
+        (node as HTMLElement).style.width = `${size[0]}px`;
+        (node as HTMLElement).style.height = `${size[1]}px`;
+      },
+      [width, height],
+    );
     // The widget rebuilds its chrome from a ResizeObserver, so opening the
     // panel in the same frame as the resize raced it: the Enter landed on an
     // Objects button that the relayout then replaced, and the panel never
     // appeared. A human cannot resize and press within one frame; this test
     // could, and did, about one run in three. Wait for the new width to reach
     // the canvas before touching anything.
-    await page.waitForFunction(
-      (w) => {
-        const canvas = document.querySelector('.oac-chart canvas');
-        return canvas !== null && canvas.getBoundingClientRect().width <= w;
-      },
-      width,
-    );
+    await page.waitForFunction((w) => {
+      const canvas = document.querySelector('.oac-chart canvas');
+      return canvas !== null && canvas.getBoundingClientRect().width <= w;
+    }, width);
     const panel = await open(page);
     await expect(panel).toBeVisible();
     const host = (await page.locator('#host').boundingBox())!;
@@ -198,7 +226,7 @@ for (const [width, height] of [[350, 440], [350, 240], [700, 240]]) {
     const done = panel.getByRole('button', { name: 'Done', exact: true });
     const actionBounds = (await done.boundingBox())!;
     expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(host.y + host.height);
-    expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    expect(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     await panel.getByRole('searchbox').fill('pane 2');
     await expect(panel.locator('.oac-objects__row')).toHaveCount(1);
     await panel.getByRole('searchbox').fill('missing');
@@ -217,8 +245,10 @@ async function midpoint(page: Page, id: string): Promise<{ x: number; y: number 
     const { widget } = window.__objectsDemo;
     const [p, q] = widget.draw.get(drawingId)!.points;
     const rect = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
-    return { x: rect.left + widget.chart.timeToCoordinate((p.time + q.time) / 2)!,
-      y: rect.top + widget.chart.priceToCoordinate((p.price + q.price) / 2)! };
+    return {
+      x: rect.left + widget.chart.timeToCoordinate((p.time + q.time) / 2)!,
+      y: rect.top + widget.chart.priceToCoordinate((p.price + q.price) / 2)!,
+    };
   }, id);
 }
 
@@ -228,12 +258,24 @@ test('drawing policies hold on the canvas, the keys, the menu and the objects pa
   const ids = await page.evaluate(() => {
     const { widget } = window.__objectsDemo;
     const t = (i: number): number => 1700000000 + i * 60;
-    const fixed = widget.draw.add({ tool: 'trend-line', paneIndex: 0,
-      points: [{ time: t(60), price: 96 }, { time: t(90), price: 102 }],
-      style: { color: '#ff00ff', lineWidth: 4 }, policy: { editable: false, persistent: false } }).id;
+    const fixed = widget.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      points: [
+        { time: t(60), price: 96 },
+        { time: t(90), price: 102 },
+      ],
+      style: { color: '#ff00ff', lineWidth: 4 },
+      policy: { editable: false, persistent: false },
+    }).id;
     // Below the trend line's whole price span, so no click aimed at it lands on both.
-    const quiet = widget.draw.add({ tool: 'horizontal-line', paneIndex: 0,
-      points: [{ time: t(20), price: 93 }], style: {}, policy: { listed: false } }).id;
+    const quiet = widget.draw.add({
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      points: [{ time: t(20), price: 93 }],
+      style: {},
+      policy: { listed: false },
+    }).id;
     widget.draw.select(null);
     return { fixed, quiet };
   });

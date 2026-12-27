@@ -34,10 +34,25 @@ const bars = (n: number, close: (i: number) => number, spread: (i: number) => [n
  * is the point: with a symmetric bar the extreme of the highs and the extreme of
  * the lows differ by a constant, which hides every mix-up between the two.
  */
-const stepped = (n = 12): Bar[] => bars(n, (i) => 100 + i, () => [3, 1]);
+const stepped = (n = 12): Bar[] =>
+  bars(
+    n,
+    (i) => 100 + i,
+    () => [3, 1],
+  );
 /** A pure ramp, for the identities that only hold on a straight line. */
-const ramp = (n = 40, a = 100, b = 0.5): Bar[] => bars(n, (i) => a + b * i, () => [1, 1]);
-const flat = (n = 12): Bar[] => bars(n, () => 100, () => [1, 1]);
+const ramp = (n = 40, a = 100, b = 0.5): Bar[] =>
+  bars(
+    n,
+    (i) => a + b * i,
+    () => [1, 1],
+  );
+const flat = (n = 12): Bar[] =>
+  bars(
+    n,
+    () => 100,
+    () => [1, 1],
+  );
 
 const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
   d.calc(data, { ...indicatorDefaults(d), ...over }, {});
@@ -76,20 +91,16 @@ describe('overlay catalogue', () => {
     expect([d(ENVELOPE, 'length'), d(ENVELOPE, 'percent')]).toEqual([20, 10]);
     expect([d(DONCHIAN, 'length'), d(DONCHIAN, 'offset')]).toEqual([20, 0]);
     expect([d(CHANDE_KROLL_STOP, 'p'), d(CHANDE_KROLL_STOP, 'x'), d(CHANDE_KROLL_STOP, 'q')]).toEqual([10, 1, 9]);
-    expect([d(CHANDELIER_EXIT, 'length'), d(CHANDELIER_EXIT, 'atrLength'), d(CHANDELIER_EXIT, 'atrMultiplier')])
-      .toEqual([22, 22, 3]);
+    expect([d(CHANDELIER_EXIT, 'length'), d(CHANDELIER_EXIT, 'atrLength'), d(CHANDELIER_EXIT, 'atrMultiplier')]).toEqual([22, 22, 3]);
     expect([
       d(STANDARD_ERROR_BANDS, 'periods'),
       d(STANDARD_ERROR_BANDS, 'errors'),
       d(STANDARD_ERROR_BANDS, 'method'),
       d(STANDARD_ERROR_BANDS, 'averagePeriods'),
     ]).toEqual([21, 2, 'Simple', 3]);
-    expect([
-      d(MA_CHANNEL, 'upperLength'),
-      d(MA_CHANNEL, 'lowerLength'),
-      d(MA_CHANNEL, 'upperOffset'),
-      d(MA_CHANNEL, 'lowerOffset'),
-    ]).toEqual([20, 20, 0, 0]);
+    expect([d(MA_CHANNEL, 'upperLength'), d(MA_CHANNEL, 'lowerLength'), d(MA_CHANNEL, 'upperOffset'), d(MA_CHANNEL, 'lowerOffset')]).toEqual([
+      20, 20, 0, 0,
+    ]);
   });
 });
 
@@ -132,7 +143,11 @@ describe('DEMA', () => {
    * and nothing at all before `2 * length - 2`.
    */
   it('re-seeds its second pass after the first pass warmup', () => {
-    const data = bars(9, (i) => i + 1, () => [1, 1]);
+    const data = bars(
+      9,
+      (i) => i + 1,
+      () => [1, 1],
+    );
     const out = run(DEMA, data, { length: 3 }).dema;
     expect(firstIndex(out)).toBe(4);
     near(out[4], 5);
@@ -194,7 +209,11 @@ describe('Envelope', () => {
     // A step, not a ramp: on a straight line an exponential average and a simple
     // one of the same length carry an identical lag and the two are
     // indistinguishable. Closes hold at 100 and then jump to 110.
-    const data = bars(8, (i) => (i < 3 ? 100 : 110), () => [1, 1]);
+    const data = bars(
+      8,
+      (i) => (i < 3 ? 100 : 110),
+      () => [1, 1],
+    );
     const out = run(ENVELOPE, data, { length: 3, percent: 10, exponential: true });
     expect(firstIndex(out.basis)).toBe(2);
     // Seed (100 + 100 + 100) / 3, then alpha 2 / (3 + 1) onto the 110s.
@@ -301,9 +320,16 @@ describe('Standard Error Bands', () => {
    * deviation divisor `periods - 1` it would be sqrt(0.75) instead.
    */
   it('centres on the regression endpoint and spreads by the residual standard error', () => {
-    const data = bars(6, (i) => (i % 3 === 2 ? 3 : 0), () => [1, 1]);
+    const data = bars(
+      6,
+      (i) => (i % 3 === 2 ? 3 : 0),
+      () => [1, 1],
+    );
     const out = run(STANDARD_ERROR_BANDS, data, {
-      periods: 3, errors: 1, method: 'Simple', averagePeriods: 1,
+      periods: 3,
+      errors: 1,
+      method: 'Simple',
+      averagePeriods: 1,
     });
     const se = Math.sqrt(1.5);
     expect(firstIndex(out.basis)).toBe(2);
@@ -318,7 +344,10 @@ describe('Standard Error Bands', () => {
   it('collapses all three bands onto the line when the closes are exactly linear', () => {
     const data = ramp(30, 100, 2);
     const out = run(STANDARD_ERROR_BANDS, data, {
-      periods: 5, errors: 2, method: 'Simple', averagePeriods: 1,
+      periods: 5,
+      errors: 2,
+      method: 'Simple',
+      averagePeriods: 1,
     });
     // A perfect fit leaves no residual, so the standard error is zero rather
     // than a small non-finite artefact of dividing by it.
@@ -330,7 +359,10 @@ describe('Standard Error Bands', () => {
 
   it('collapses onto a flat series without dividing by zero', () => {
     const out = run(STANDARD_ERROR_BANDS, flat(20), {
-      periods: 5, errors: 2, method: 'Simple', averagePeriods: 1,
+      periods: 5,
+      errors: 2,
+      method: 'Simple',
+      averagePeriods: 1,
     });
     near(out.upper[10], 100);
     near(out.basis[10], 100);
@@ -340,7 +372,10 @@ describe('Standard Error Bands', () => {
   it('smooths each leg on its own, which pushes the first bar out by the averaging window', () => {
     const data = ramp(40, 100, 2);
     const out = run(STANDARD_ERROR_BANDS, data, {
-      periods: 5, errors: 2, method: 'Simple', averagePeriods: 4,
+      periods: 5,
+      errors: 2,
+      method: 'Simple',
+      averagePeriods: 4,
     });
     // (periods - 1) + (averagePeriods - 1).
     expect(firstIndex(out.basis)).toBe(7);
@@ -353,10 +388,16 @@ describe('Standard Error Bands', () => {
   it('honours the weighted and exponential smoothing choices', () => {
     const data = ramp(40, 100, 2);
     const weighted = run(STANDARD_ERROR_BANDS, data, {
-      periods: 5, errors: 2, method: 'Weighted', averagePeriods: 3,
+      periods: 5,
+      errors: 2,
+      method: 'Weighted',
+      averagePeriods: 3,
     });
     const exponential = run(STANDARD_ERROR_BANDS, data, {
-      periods: 5, errors: 2, method: 'Exponential', averagePeriods: 3,
+      periods: 5,
+      errors: 2,
+      method: 'Exponential',
+      averagePeriods: 3,
     });
     // The weighted average lags a ramp by (period - 1) / 3 bars.
     near(weighted.basis[20], 100 + 2 * (20 - 2 / 3));
@@ -386,7 +427,10 @@ describe('Moving Average Channel', () => {
 
   it('displaces each leg by its own offset', () => {
     const out = run(MA_CHANNEL, data, {
-      upperLength: 3, lowerLength: 3, upperOffset: 2, lowerOffset: -1,
+      upperLength: 3,
+      lowerLength: 3,
+      upperOffset: 2,
+      lowerOffset: -1,
     });
     // The upper leg's bar 5 value lands at bar 7, the lower leg's at bar 4.
     near(out.upper[7], 107);

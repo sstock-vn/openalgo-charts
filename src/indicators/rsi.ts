@@ -68,7 +68,10 @@ export function rsi(values: readonly number[], period = 14): number[] {
  * non-finite points) instead of dropping to zero.
  */
 export function rsiSeries(bars: readonly Bar[], period = 14): Bar[] {
-  const r = rsi(bars.map((b) => b.close), period);
+  const r = rsi(
+    bars.map((b) => b.close),
+    period,
+  );
   // `r` has one value per bar.
   return bars.map((b, i) => ({ time: b.time, open: r[i]!, high: r[i]!, low: r[i]!, close: r[i]! }));
 }

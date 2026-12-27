@@ -33,15 +33,47 @@
 import { transition, isTerminal, type ClientOrderState, type OrderEvent } from './order-state-machine';
 import { validateOrder, validatePrice, validateQuantity, type OrderConstraints, type ValidationResult } from './validation';
 import type { OrderSide, OrderStatus, OrderType } from './types';
-import { checkTradingCapability, type TradingCapabilities, type TradingCapabilityRequest, type TradingCapabilityResult, type TradingCapabilitySource } from '@sstock/charts';
-import { checkTradingFeature, ORDER_DURATIONS, type OrderDuration, type TradingFeature, type TradingFeatureRequest, type TradingFeatureSource } from './features';
+import {
+  checkTradingCapability,
+  type TradingCapabilities,
+  type TradingCapabilityRequest,
+  type TradingCapabilityResult,
+  type TradingCapabilitySource,
+} from '@sstock/charts';
+import {
+  checkTradingFeature,
+  ORDER_DURATIONS,
+  type OrderDuration,
+  type TradingFeature,
+  type TradingFeatureRequest,
+  type TradingFeatureSource,
+} from './features';
 import { errorText, nonEmpty } from './text';
 import {
-  isBrokerRejection, isPreflightFailure,
-  type BracketOrderRequest, type BracketReceipt, type BrokerOrderUpdate, type ClosePositionRequest, type CommandReceipt, type CommandResult,
-  type GateFn, type IntentState, type MarketOrderOptions, type ModifyOptions, type ModifyPatch, type OrderEngineOptions, type OrderFeed,
-  type OrderKind, type OrderPreview, type PlaceRequest, type PlaceResult, type PositionCommandRequest, type PreviewResult,
-  type ReversePositionRequest, type TradeMode, type TradingCommand,
+  isBrokerRejection,
+  isPreflightFailure,
+  type BracketOrderRequest,
+  type BracketReceipt,
+  type BrokerOrderUpdate,
+  type ClosePositionRequest,
+  type CommandReceipt,
+  type CommandResult,
+  type GateFn,
+  type IntentState,
+  type MarketOrderOptions,
+  type ModifyOptions,
+  type ModifyPatch,
+  type OrderEngineOptions,
+  type OrderFeed,
+  type OrderKind,
+  type OrderPreview,
+  type PlaceRequest,
+  type PlaceResult,
+  type PositionCommandRequest,
+  type PreviewResult,
+  type ReversePositionRequest,
+  type TradeMode,
+  type TradingCommand,
 } from './order-types';
 
 export * from './order-types';
@@ -102,7 +134,7 @@ function readPreview(raw: unknown): OrderPreview | string {
     out[key] = r[key];
   }
   if (r.warnings !== undefined) {
-    if (!Array.isArray(r.warnings) || !r.warnings.every(w => typeof w === 'string')) return 'warnings';
+    if (!Array.isArray(r.warnings) || !r.warnings.every((w) => typeof w === 'string')) return 'warnings';
     out.warnings = [...r.warnings];
   }
   return out as OrderPreview;
@@ -189,23 +221,35 @@ export class OrderEngine {
     this._maxSettled = Math.max(0, opts.maxSettledOrders ?? DEFAULT_MAX_SETTLED);
   }
 
-  public get mode(): TradeMode { return this._mode; }
-  public state(clientId: string): ClientOrderState | undefined { return this._orders.get(clientId)?.state; }
+  public get mode(): TradeMode {
+    return this._mode;
+  }
+  public state(clientId: string): ClientOrderState | undefined {
+    return this._orders.get(clientId)?.state;
+  }
 
   /** Client-owned intent: what we did, as opposed to what the broker confirmed. */
-  public intentState(clientId: string): IntentState | undefined { return this._orders.get(clientId)?.intent; }
+  public intentState(clientId: string): IntentState | undefined {
+    return this._orders.get(clientId)?.intent;
+  }
 
   /**
    * The broker's own last word. Undefined means the broker has said nothing
    * about this order yet, however far `state` has advanced on transport results.
    */
-  public brokerStatus(clientId: string): OrderStatus | undefined { return this._orders.get(clientId)?.brokerStatus; }
+  public brokerStatus(clientId: string): OrderStatus | undefined {
+    return this._orders.get(clientId)?.brokerStatus;
+  }
 
   /** Whether a row is a plain order, a position command, or a leg of a provider bracket. */
-  public orderKind(clientId: string): OrderKind | undefined { return this._orders.get(clientId)?.kind; }
+  public orderKind(clientId: string): OrderKind | undefined {
+    return this._orders.get(clientId)?.kind;
+  }
 
   /** The account an order or command was sent for, fixed when it was sent. */
-  public orderAccount(clientId: string): string | undefined { return this._orders.get(clientId)?.req.account; }
+  public orderAccount(clientId: string): string | undefined {
+    return this._orders.get(clientId)?.req.account;
+  }
 
   /** Client ids of a provider bracket's legs. */
   public bracketLegs(clientId: string): { stopLoss?: string; takeProfit?: string } | undefined {
@@ -219,8 +263,14 @@ export class OrderEngine {
   }
 
   private _orderCapability(operation: 'modify' | 'cancel', order: Tracked): TradingCapabilityResult {
-    return this._capability({ operation, symbol: order.req.symbol, exchange: order.req.exchange,
-      type: order.req.type, mode: this._mode, orderId: order.brokerId });
+    return this._capability({
+      operation,
+      symbol: order.req.symbol,
+      exchange: order.req.exchange,
+      type: order.req.type,
+      mode: this._mode,
+      orderId: order.brokerId,
+    });
   }
 
   /** The feed must declare a feature; host features, when given, may refuse it as well. */
@@ -230,8 +280,7 @@ export class OrderEngine {
   }
 
   private _featureRequest(feature: TradingFeature, req: TrackedRequest & { duration?: OrderDuration }): TradingFeatureRequest {
-    return { feature, symbol: req.symbol, exchange: req.exchange, account: req.account, mode: this._mode,
-      type: req.type, duration: req.duration };
+    return { feature, symbol: req.symbol, exchange: req.exchange, account: req.account, mode: this._mode, type: req.type, duration: req.duration };
   }
 
   /**
@@ -264,7 +313,7 @@ export class OrderEngine {
     const state = source.getState();
     const id = state.selectedId;
     if (!nonEmpty(id)) return { ok: false, reason: 'No account is selected' };
-    const mode = state.mode !== this._mode ? state.mode : state.accounts.find(account => account.id === id)?.mode ?? state.mode;
+    const mode = state.mode !== this._mode ? state.mode : (state.accounts.find((account) => account.id === id)?.mode ?? state.mode);
     return mode === this._mode ? { ok: true, id } : { ok: false, reason: `The selected account ${id} is in ${mode} mode, not ${this._mode}` };
   }
 
@@ -299,7 +348,11 @@ export class OrderEngine {
   /** Place capability, then the newer request fields. Null when the order may go. */
   private _permitOrder(req: PlaceRequest): string | null {
     const capability = this._capability({
-      operation: 'place', symbol: req.symbol, exchange: req.exchange, type: req.type, mode: this._mode,
+      operation: 'place',
+      symbol: req.symbol,
+      exchange: req.exchange,
+      type: req.type,
+      mode: this._mode,
     });
     return capability.supported ? this._schema(req) : capability.reason;
   }
@@ -330,9 +383,10 @@ export class OrderEngine {
     const held = this._orders.get(token);
     return {
       ok: false,
-      reason: held?.intent === 'AMBIGUOUS'
-        ? 'duplicate clientToken: the first attempt was never confirmed and may be live'
-        : 'duplicate clientToken (idempotent skip)',
+      reason:
+        held?.intent === 'AMBIGUOUS'
+          ? 'duplicate clientToken: the first attempt was never confirmed and may be live'
+          : 'duplicate clientToken (idempotent skip)',
       clientId: token,
       state: held?.state,
       intent: held?.intent,
@@ -412,7 +466,10 @@ export class OrderEngine {
    */
   private _writeFailed(o: Tracked, err: unknown, pending: IntentState, previousState: ClientOrderState, previousIntent: IntentState): void {
     if (isPreflightFailure(err)) {
-      if (o.intent === pending) { o.state = previousState; o.intent = previousIntent; }
+      if (o.intent === pending) {
+        o.state = previousState;
+        o.intent = previousIntent;
+      }
       this._onValidationError?.(errorText(err));
     } else {
       o.state = transition(o.state, 'reject');
@@ -504,15 +561,23 @@ export class OrderEngine {
   /** Close a whole position, or part of it when `qty` is given, through the provider's own close. */
   public closePosition(request: ClosePositionRequest): Promise<CommandResult> {
     const close = this._feed.closePosition;
-    return this._positionCommand('close', { ...request }, request.qty === undefined ? 'close' : 'partialClose',
-      close === undefined ? undefined : req => close.call(this._feed, { ...req, mode: this._mode }));
+    return this._positionCommand(
+      'close',
+      { ...request },
+      request.qty === undefined ? 'close' : 'partialClose',
+      close === undefined ? undefined : (req) => close.call(this._feed, { ...req, mode: this._mode }),
+    );
   }
 
   /** Reverse a position through the provider's own reverse. */
   public reversePosition(request: ReversePositionRequest): Promise<CommandResult> {
     const reverse = this._feed.reversePosition;
-    return this._positionCommand('reverse', { ...request }, 'reverse',
-      reverse === undefined ? undefined : req => reverse.call(this._feed, { ...req, mode: this._mode }));
+    return this._positionCommand(
+      'reverse',
+      { ...request },
+      'reverse',
+      reverse === undefined ? undefined : (req) => reverse.call(this._feed, { ...req, mode: this._mode }),
+    );
   }
 
   /**
@@ -522,8 +587,11 @@ export class OrderEngine {
    * without its exchange let a second close out while the first was unresolved.
    */
   private static _samePosition(a: TrackedRequest, b: PositionCommandRequest): boolean {
-    return a.symbol === b.symbol && (a.account ?? '') === (b.account ?? '')
-      && (a.exchange === undefined || b.exchange === undefined || a.exchange === b.exchange);
+    return (
+      a.symbol === b.symbol &&
+      (a.account ?? '') === (b.account ?? '') &&
+      (a.exchange === undefined || b.exchange === undefined || a.exchange === b.exchange)
+    );
   }
 
   /**
@@ -569,14 +637,19 @@ export class OrderEngine {
     this._sentTokens.add(token);
     const finalReq: ClosePositionRequest = { ...req, clientToken: token };
     const ask = this._confirmCommand;
-    if (!this._armed && !await this._confirmed([token], ask ? () => ask({ kind, request: { ...finalReq } }) : undefined)) return blocked('not confirmed');
+    if (!this._armed && !(await this._confirmed([token], ask ? () => ask({ kind, request: { ...finalReq } }) : undefined)))
+      return blocked('not confirmed');
     const current = this._accountStill(finalReq) ?? this._permitCommand(kind, finalReq, feature, send !== undefined);
     if (current !== null) {
       this._sentTokens.delete(token);
       return blocked(current);
     }
     const tracked: Tracked = {
-      clientId: token, kind, state: 'pending_place', intent: 'SUBMITTING', writeRevision: 0,
+      clientId: token,
+      kind,
+      state: 'pending_place',
+      intent: 'SUBMITTING',
+      writeRevision: 0,
       req: { symbol: finalReq.symbol, exchange: finalReq.exchange, qty: finalReq.qty, account: finalReq.account },
     };
     this._orders.set(token, tracked);
@@ -584,7 +657,8 @@ export class OrderEngine {
       const receipt = await send!(finalReq);
       // The request left, and an answer naming nothing the stream could report
       // on is the same as not knowing whether it happened.
-      if (!nonEmpty(receipt?.commandId)) return { ...this._outcome(tracked, this._failed(tracked, new Error('the broker returned no command id'))), kind };
+      if (!nonEmpty(receipt?.commandId))
+        return { ...this._outcome(tracked, this._failed(tracked, new Error('the broker returned no command id'))), kind };
       this._submitted(tracked, receipt.commandId);
       return { ...this._outcome(tracked), kind };
     } catch (err) {
@@ -637,7 +711,8 @@ export class OrderEngine {
     for (const claimed of tokens) this._sentTokens.add(claimed);
     const finalReq: BracketOrderRequest = { ...req, price: v.price, triggerPrice: v.triggerPrice, stopLoss, takeProfit, clientToken: token };
     const ask = this._confirmCommand;
-    if (!this._armed && !await this._confirmed(tokens, ask ? () => ask({ kind: 'bracket', request: { ...finalReq } }) : undefined)) return blocked('not confirmed');
+    if (!this._armed && !(await this._confirmed(tokens, ask ? () => ask({ kind: 'bracket', request: { ...finalReq } }) : undefined)))
+      return blocked('not confirmed');
     const current = this._accountStill(finalReq) ?? permit();
     if (current !== null) {
       this._release(tokens);
@@ -646,13 +721,20 @@ export class OrderEngine {
     const exit: OrderSide = buy ? 'SELL' : 'BUY';
     const leg = { symbol: req.symbol, exchange: req.exchange, side: exit, qty: req.qty, account: req.account };
     const tracked: Tracked = {
-      clientId: token, kind: 'bracket', state: 'pending_place', intent: 'SUBMITTING', req: finalReq, writeRevision: 0,
+      clientId: token,
+      kind: 'bracket',
+      state: 'pending_place',
+      intent: 'SUBMITTING',
+      req: finalReq,
+      writeRevision: 0,
       legReqs: { stop: { ...leg, type: 'SL-M', triggerPrice: stopLoss }, target: { ...leg, type: 'LIMIT', price: takeProfit } },
     };
     this._orders.set(token, tracked);
     // The legs may already be known from the order stream, whatever the transport says.
     const result = (reason?: string): CommandResult => ({
-      ...this._outcome(tracked, reason), kind: 'bracket', ...(tracked.legs === undefined ? {} : { legs: { ...tracked.legs } }),
+      ...this._outcome(tracked, reason),
+      kind: 'bracket',
+      ...(tracked.legs === undefined ? {} : { legs: { ...tracked.legs } }),
     });
     let receipt: BracketReceipt;
     try {
@@ -664,7 +746,10 @@ export class OrderEngine {
     }
     if (!nonEmpty(receipt?.orderId)) return result(this._failed(tracked, new Error('the broker returned no order id')));
     this._submitted(tracked, receipt.orderId);
-    for (const [suffix, brokerId] of [['stop', receipt.stopLossId], ['target', receipt.takeProfitId]] as const) {
+    for (const [suffix, brokerId] of [
+      ['stop', receipt.stopLossId],
+      ['target', receipt.takeProfitId],
+    ] as const) {
       if (nonEmpty(brokerId)) this._submitted(this._leg(tracked, suffix), brokerId);
     }
     return result();
@@ -679,8 +764,14 @@ export class OrderEngine {
     const clientId = `${parent.clientId}:${suffix}`;
     let row = this._orders.get(clientId);
     if (row === undefined) {
-      row = { clientId, kind: suffix === 'stop' ? 'bracket-stop' : 'bracket-target', state: 'pending_place', intent: 'SUBMITTING',
-        writeRevision: 0, req: { ...parent.legReqs![suffix] } };
+      row = {
+        clientId,
+        kind: suffix === 'stop' ? 'bracket-stop' : 'bracket-target',
+        state: 'pending_place',
+        intent: 'SUBMITTING',
+        writeRevision: 0,
+        req: { ...parent.legReqs![suffix] },
+      };
       this._orders.set(clientId, row);
     }
     parent.legs = { ...parent.legs, [LEG_KEY[suffix]]: clientId };
@@ -704,7 +795,10 @@ export class OrderEngine {
   public linkOco(clientIdA: string, clientIdB: string): void {
     const a = this._orders.get(clientIdA);
     const b = this._orders.get(clientIdB);
-    if (a && b) { a.ocoPeer = clientIdB; b.ocoPeer = clientIdA; }
+    if (a && b) {
+      a.ocoPeer = clientIdB;
+      b.ocoPeer = clientIdA;
+    }
   }
 
   /**
@@ -749,7 +843,9 @@ export class OrderEngine {
     const prior = this._modifying.get(clientId);
     const flush = this._flushModify(clientId);
     const all = prior === undefined ? flush : Promise.all([prior, flush]).then(() => undefined);
-    const clear = (): void => { if (this._modifying.get(clientId) === all) this._modifying.delete(clientId); };
+    const clear = (): void => {
+      if (this._modifying.get(clientId) === all) this._modifying.delete(clientId);
+    };
     this._modifying.set(clientId, all);
     all.then(clear, clear);
     return all;
@@ -777,9 +873,7 @@ export class OrderEngine {
       // Stop-limit moves as a pair. The gap between limit and trigger is the
       // user's decision, so carry it rather than collapsing the two onto one
       // level or, as before, leaving the trigger behind at the old price.
-      const offset = o.req.triggerPrice !== undefined && o.req.price !== undefined
-        ? o.req.triggerPrice - o.req.price
-        : 0;
+      const offset = o.req.triggerPrice !== undefined && o.req.price !== undefined ? o.req.triggerPrice - o.req.price : 0;
       const trigger = explicitTrigger ?? level + offset;
       const t = this._validateTrigger(trigger, o.req.qty);
       return t.ok ? { ok: true, patch: { price: level, triggerPrice: t.price } } : t;

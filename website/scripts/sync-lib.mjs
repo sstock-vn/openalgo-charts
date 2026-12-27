@@ -61,22 +61,25 @@ console.log('[sync-lib] copied standalone profile demo and its bundles into webs
 // Keep the order-flow docs embed identical to the standalone replay demo.
 const orderflowOutput = resolve(here, '..', 'public', 'demos', 'orderflow');
 mkdirSync(orderflowOutput, { recursive: true });
-const orderflowHtml = readFileSync(resolve(here, '..', '..', 'examples', 'orderflow', 'index.html'), 'utf8')
-  .replaceAll("from '/dist/", "from '../dist/");
+const orderflowHtml = readFileSync(resolve(here, '..', '..', 'examples', 'orderflow', 'index.html'), 'utf8').replaceAll(
+  "from '/dist/",
+  "from '../dist/",
+);
 writeFileSync(join(orderflowOutput, 'index.html'), orderflowHtml);
 console.log('[sync-lib] copied standalone order-flow demo into website/public/demos');
 
 // The profiles selector uses the same maintained pages at both entry points.
-const profilesHtml = readFileSync(resolve(here, '..', '..', 'examples', 'phase11-profiles.html'), 'utf8')
-  .replaceAll("from '../dist/", "from './dist/");
+const profilesHtml = readFileSync(resolve(here, '..', '..', 'examples', 'phase11-profiles.html'), 'utf8').replaceAll(
+  "from '../dist/",
+  "from './dist/",
+);
 writeFileSync(resolve(demoOutput, '..', 'phase11-profiles.html'), profilesHtml);
 
 // The drawing catalog is shared by the standalone demo and website embeds.
 const drawingOutput = resolve(demoOutput, '..', 'drawings');
 mkdirSync(drawingOutput, { recursive: true });
 for (const name of ['index.html', 'gallery.js']) {
-  const source = readFileSync(resolve(here, '..', '..', 'examples', 'drawings', name), 'utf8')
-    .replaceAll("from '/dist/", "from '../dist/");
+  const source = readFileSync(resolve(here, '..', '..', 'examples', 'drawings', name), 'utf8').replaceAll("from '/dist/", "from '../dist/");
   writeFileSync(join(drawingOutput, name), source);
 }
 for (const name of wanted) copyFileSync(join(distDir, name), join(demoBundles, name));

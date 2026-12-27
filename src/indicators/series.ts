@@ -36,16 +36,14 @@ export function shiftFlags(flags: readonly boolean[], k: number): boolean[] {
  * must stay non-null throughout, because the shading covers the whole pane and
  * not just the stretch where the study prints.
  */
-export const constant = (n: number, value: number): (number | null)[] =>
-  new Array<number | null>(n).fill(value);
+export const constant = (n: number, value: number): (number | null)[] => new Array<number | null>(n).fill(value);
 
 /**
  * the reference `nz(volume)`: a bar the feed gave no usable volume for traded nothing.
  * `?? 0` would cover only an absent volume, and one NaN would then reach a
  * running total and blank it for the rest of the history.
  */
-export const volumeOf = (b: Bar): number =>
-  typeof b.volume === 'number' && Number.isFinite(b.volume) ? b.volume : 0;
+export const volumeOf = (b: Bar): number => (typeof b.volume === 'number' && Number.isFinite(b.volume) ? b.volume : 0);
 
 /** `f` over two series pairwise, for two series that hold one value per bar each. */
 export function zip<A, B>(a: readonly A[], b: readonly B[], f: (x: A, y: B) => number): number[] {

@@ -82,13 +82,24 @@ export type ExpressionNode =
  * rather than shipped with a bound that is quietly wrong.
  */
 const FN_ARITY: Record<ExpressionFunctionName, 1 | 2> = {
-  abs: 1, sqrt: 1, ln: 1, log: 1, log10: 1, exp: 1, min: 2, max: 2, pow: 2,
+  abs: 1,
+  sqrt: 1,
+  ln: 1,
+  log: 1,
+  log10: 1,
+  exp: 1,
+  min: 2,
+  max: 2,
+  pow: 2,
 };
 /** The functions an expression may call. */
 export type ExpressionFunctionName = 'abs' | 'sqrt' | 'ln' | 'log' | 'log10' | 'exp' | 'min' | 'max' | 'pow';
 
 export class ExpressionError extends Error {
-  public constructor(message: string, public readonly position: number) {
+  public constructor(
+    message: string,
+    public readonly position: number,
+  ) {
     super(`openalgo-charts: ${message}`);
     this.name = 'ExpressionError';
   }
@@ -96,10 +107,7 @@ export class ExpressionError extends Error {
 
 // ── tokenizer ─────────────────────────────────────────────────────────────
 
-type Tok =
-  | { t: 'num'; v: number; i: number }
-  | { t: 'sym'; v: string; i: number }
-  | { t: 'op'; v: string; i: number };
+type Tok = { t: 'num'; v: number; i: number } | { t: 'sym'; v: string; i: number } | { t: 'op'; v: string; i: number };
 
 /**
  * A symbol is letters, digits and the punctuation exchanges actually use:
@@ -118,7 +126,10 @@ function tokenize(src: string): Tok[] {
     // Each read of src[i] or src[j] here sits inside a loop that tests the
     // index against src.length.
     const c = src[i]!;
-    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') { i++; continue; }
+    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') {
+      i++;
+      continue;
+    }
 
     if (c === "'" || c === '"') {
       const end = src.indexOf(c, i + 1);
@@ -148,17 +159,36 @@ function tokenize(src: string): Tok[] {
       while (j < src.length && SYM_BODY.test(src[j]!)) j++;
       // A trailing ':' is an exchange prefix the user has not finished typing.
       let name = src.slice(i, j);
-      while (name.endsWith(':')) { name = name.slice(0, -1); j--; }
+      while (name.endsWith(':')) {
+        name = name.slice(0, -1);
+        j--;
+      }
       out.push({ t: 'sym', v: name, i });
       i = j;
       continue;
     }
 
-    if ('+-*/^(),'.includes(c)) { out.push({ t: 'op', v: c, i }); i++; continue; }
+    if ('+-*/^(),'.includes(c)) {
+      out.push({ t: 'op', v: c, i });
+      i++;
+      continue;
+    }
     // The keypad prints these; accept them so a pasted expression works.
-    if (c === '×') { out.push({ t: 'op', v: '*', i }); i++; continue; }
-    if (c === '÷') { out.push({ t: 'op', v: '/', i }); i++; continue; }
-    if (c === '−') { out.push({ t: 'op', v: '-', i }); i++; continue; }
+    if (c === '×') {
+      out.push({ t: 'op', v: '*', i });
+      i++;
+      continue;
+    }
+    if (c === '÷') {
+      out.push({ t: 'op', v: '/', i });
+      i++;
+      continue;
+    }
+    if (c === '−') {
+      out.push({ t: 'op', v: '-', i });
+      i++;
+      continue;
+    }
 
     throw new ExpressionError(`unexpected "${c}" in expression`, i);
   }
@@ -178,7 +208,10 @@ function parse(toks: Tok[], src: string): ExpressionNode {
   function primary(): ExpressionNode {
     const t = peek();
     if (t === undefined) throw new ExpressionError('expression ended early', src.length);
-    if (t.t === 'num') { p++; return { k: 'num', v: t.v }; }
+    if (t.t === 'num') {
+      p++;
+      return { k: 'num', v: t.v };
+    }
     if (t.t === 'sym') {
       p++;
       const fn = t.v.toLowerCase();
@@ -188,7 +221,10 @@ function parse(toks: Tok[], src: string): ExpressionNode {
         if (!(peek()?.t === 'op' && peek()?.v === ')')) {
           for (;;) {
             args.push(expr(0));
-            if (peek()?.t === 'op' && peek()?.v === ',') { p++; continue; }
+            if (peek()?.t === 'op' && peek()?.v === ',') {
+              p++;
+              continue;
+            }
             break;
           }
         }
@@ -209,12 +245,20 @@ function parse(toks: Tok[], src: string): ExpressionNode {
       p++;
       return inner;
     }
-    if (t.v === '-') { p++; return { k: 'neg', a: unary() }; }
-    if (t.v === '+') { p++; return unary(); }
+    if (t.v === '-') {
+      p++;
+      return { k: 'neg', a: unary() };
+    }
+    if (t.v === '+') {
+      p++;
+      return unary();
+    }
     throw new ExpressionError(`unexpected "${t.v}"`, t.i);
   }
 
-  function unary(): ExpressionNode { return primary(); }
+  function unary(): ExpressionNode {
+    return primary();
+  }
 
   function expr(min: number): ExpressionNode {
     let left = unary();
@@ -239,10 +283,22 @@ function parse(toks: Tok[], src: string): ExpressionNode {
 }
 
 function collect(n: ExpressionNode, into: string[]): void {
-  if (n.k === 'sym') { if (!into.includes(n.name)) into.push(n.name); return; }
-  if (n.k === 'neg') { collect(n.a, into); return; }
-  if (n.k === 'bin') { collect(n.a, into); collect(n.b, into); return; }
-  if (n.k === 'fn') { for (const a of n.args) collect(a, into); }
+  if (n.k === 'sym') {
+    if (!into.includes(n.name)) into.push(n.name);
+    return;
+  }
+  if (n.k === 'neg') {
+    collect(n.a, into);
+    return;
+  }
+  if (n.k === 'bin') {
+    collect(n.a, into);
+    collect(n.b, into);
+    return;
+  }
+  if (n.k === 'fn') {
+    for (const a of n.args) collect(a, into);
+  }
 }
 
 /**
@@ -272,13 +328,18 @@ export function isPlainSymbol(source: string): boolean {
   try {
     const e = parseExpression(source);
     return e.ast.k === 'sym';
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 // ── evaluation ────────────────────────────────────────────────────────────
 
 /** A value and, when bounding, the range it could have covered. */
-interface Iv { lo: number; hi: number }
+interface Iv {
+  lo: number;
+  hi: number;
+}
 
 const NA: Iv = { lo: NaN, hi: NaN };
 const bad = (v: Iv): boolean => !Number.isFinite(v.lo) || !Number.isFinite(v.hi);
@@ -321,19 +382,29 @@ function mono(a: Iv, f: (x: number) => number): Iv {
 
 function evalNode(n: ExpressionNode, leg: (s: string) => Iv | null): Iv {
   switch (n.k) {
-    case 'num': return { lo: n.v, hi: n.v };
-    case 'sym': return leg(n.name) ?? NA;
-    case 'neg': { const a = evalNode(n.a, leg); return bad(a) ? NA : { lo: -a.hi, hi: -a.lo }; }
+    case 'num':
+      return { lo: n.v, hi: n.v };
+    case 'sym':
+      return leg(n.name) ?? NA;
+    case 'neg': {
+      const a = evalNode(n.a, leg);
+      return bad(a) ? NA : { lo: -a.hi, hi: -a.lo };
+    }
     case 'bin': {
       const a = evalNode(n.a, leg);
       const b = evalNode(n.b, leg);
       if (bad(a) || bad(b)) return NA;
       switch (n.op) {
-        case '+': return { lo: a.lo + b.lo, hi: a.hi + b.hi };
-        case '-': return { lo: a.lo - b.hi, hi: a.hi - b.lo };
-        case '*': return mul(a, b);
-        case '/': return div(a, b);
-        case '^': return pow(a, b);
+        case '+':
+          return { lo: a.lo + b.lo, hi: a.hi + b.hi };
+        case '-':
+          return { lo: a.lo - b.hi, hi: a.hi - b.lo };
+        case '*':
+          return mul(a, b);
+        case '/':
+          return div(a, b);
+        case '^':
+          return pow(a, b);
       }
       return NA;
     }
@@ -344,14 +415,23 @@ function evalNode(n: ExpressionNode, leg: (s: string) => Iv | null): Iv {
       // a is always there and b is for the two-argument functions.
       const [a, b] = xs as [Iv, Iv];
       switch (n.name) {
-        case 'abs': return absIv(a);
-        case 'sqrt': return a.lo < 0 ? NA : mono(a, Math.sqrt);
-        case 'ln': case 'log': return a.lo <= 0 ? NA : mono(a, Math.log);
-        case 'log10': return a.lo <= 0 ? NA : mono(a, Math.log10);
-        case 'exp': return mono(a, Math.exp);
-        case 'min': return { lo: Math.min(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
-        case 'max': return { lo: Math.max(a.lo, b.lo), hi: Math.max(a.hi, b.hi) };
-        case 'pow': return pow(a, b);
+        case 'abs':
+          return absIv(a);
+        case 'sqrt':
+          return a.lo < 0 ? NA : mono(a, Math.sqrt);
+        case 'ln':
+        case 'log':
+          return a.lo <= 0 ? NA : mono(a, Math.log);
+        case 'log10':
+          return a.lo <= 0 ? NA : mono(a, Math.log10);
+        case 'exp':
+          return mono(a, Math.exp);
+        case 'min':
+          return { lo: Math.min(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
+        case 'max':
+          return { lo: Math.max(a.lo, b.lo), hi: Math.max(a.hi, b.hi) };
+        case 'pow':
+          return pow(a, b);
       }
       return NA;
     }
@@ -376,11 +456,7 @@ function evalNode(n: ExpressionNode, leg: (s: string) => Iv | null): Iv {
  * activity of the matched legs, independently of the price expression.
  * Open interest is always absent: an expression has no single contract position.
  */
-export function evaluateExpression(
-  expr: SymbolExpression,
-  legs: Readonly<Record<string, readonly Bar[]>>,
-  options: EvaluateOptions = {},
-): Bar[] {
+export function evaluateExpression(expr: SymbolExpression, legs: Readonly<Record<string, readonly Bar[]>>, options: EvaluateOptions = {}): Bar[] {
   const wantRange = options.ohlc === 'interval';
   // parseExpression refuses an expression that names no symbol.
   const primaryName = options.primary ?? expr.symbols[0]!;
@@ -407,15 +483,20 @@ export function evaluateExpression(
     let whole = true;
     for (const [s, m] of index) {
       const b = m.get(pb.time);
-      if (b === undefined) { whole = false; break; }
+      if (b === undefined) {
+        whole = false;
+        break;
+      }
       cur.set(s, b);
     }
     if (!whole) continue;
 
-    const pick = (field: 'open' | 'close') => (s: string): Iv | null => {
-      const b = cur.get(s);
-      return b === undefined ? null : { lo: b[field], hi: b[field] };
-    };
+    const pick =
+      (field: 'open' | 'close') =>
+      (s: string): Iv | null => {
+        const b = cur.get(s);
+        return b === undefined ? null : { lo: b[field], hi: b[field] };
+      };
     const open = evalNode(expr.ast, pick('open'));
     const close = evalNode(expr.ast, pick('close'));
     if (bad(open) || bad(close)) continue;

@@ -30,14 +30,19 @@ import { windowMean, windowSum } from './window-mean';
 // indexes between elements, and the undefined that comes back computes as NaN
 // and compares false, which is the historical output those paths preserve.
 
-interface Observation { value: number; index: number }
+interface Observation {
+  value: number;
+  index: number;
+}
 
 /**
  * Opt-in windows require positive safe-integer periods and finite observations.
  * Keeping original indices lets skipped gaps age an extreme's bar offset.
  */
 function observationWindows(
-  values: readonly number[], period: number, options: NumericalWindowOptions,
+  values: readonly number[],
+  period: number,
+  options: NumericalWindowOptions,
   evaluate: (window: readonly Observation[], index: number) => number,
   previousOnly = false,
 ): number[] {
@@ -75,7 +80,9 @@ function checkedParameterSeries(parameters: readonly number[], length: number, m
 
 /** Retained history lets later windows grow past an earlier, shorter window. */
 function varyingWindows(
-  values: readonly number[], periods: readonly number[], options: NumericalWindowOptions | undefined,
+  values: readonly number[],
+  periods: readonly number[],
+  options: NumericalWindowOptions | undefined,
   evaluate: (window: readonly Observation[], index: number) => number,
   previousOnly = false,
 ): number[] {
@@ -94,8 +101,12 @@ function varyingWindows(
     const value = values[i]!;
     if (!previousOnly) observe(value, i);
     const period = periods[i]!;
-    if (!Number.isNaN(period) && period <= history.length &&
-        (policy === 'skip' || period <= consecutive) && (!previousOnly || Number.isFinite(value))) {
+    if (
+      !Number.isNaN(period) &&
+      period <= history.length &&
+      (policy === 'skip' || period <= consecutive) &&
+      (!previousOnly || Number.isFinite(value))
+    ) {
       out[i] = evaluate(history.slice(history.length - period), i);
     }
     if (previousOnly) observe(value, i);
@@ -158,13 +169,12 @@ export function finiteAverage(values: readonly number[], weights?: readonly numb
     denominator += weight;
     const term = values[i]! * weight;
     const next = sum + term;
-    correction += Math.abs(sum) >= Math.abs(term) ? (sum - next) + term : (term - next) + sum;
+    correction += Math.abs(sum) >= Math.abs(term) ? sum - next + term : term - next + sum;
     sum = next;
   }
   if (minimum === maximum) return minimum;
   const numerator = sum + correction;
-  const average = Number.isFinite(numerator) && Number.isSafeInteger(denominator)
-    ? numerator / denominator : exactFiniteAverage(values, weights);
+  const average = Number.isFinite(numerator) && Number.isSafeInteger(denominator) ? numerator / denominator : exactFiniteAverage(values, weights);
   // A convex average is bounded by its participating observations.
   return Math.max(minimum, Math.min(maximum, average));
 }
@@ -191,14 +201,14 @@ function observationDeviation(window: readonly Observation[], squared: boolean):
   if (spread === 0) return 0;
   // Binary scaling also preserves subnormal inputs before final rounding.
   const scale = 2 ** Math.min(1023, Math.floor(Math.log2(Number.isFinite(spread) ? spread : maximum)));
-  deltas = Number.isFinite(spread)
-    ? deltas.map((delta) => delta / scale)
-    : window.map(({ value }) => value / scale - origin / scale);
+  deltas = Number.isFinite(spread) ? deltas.map((delta) => delta / scale) : window.map(({ value }) => value / scale - origin / scale);
   const center = finiteAverage(deltas);
-  const meanDeviation = finiteAverage(deltas.map((delta) => {
-    const distance = Math.abs(delta - center);
-    return squared ? distance * distance : distance;
-  }));
+  const meanDeviation = finiteAverage(
+    deltas.map((delta) => {
+      const distance = Math.abs(delta - center);
+      return squared ? distance * distance : distance;
+    }),
+  );
   // Both population deviations are bounded by the largest absolute input.
   return Math.min(maximum, (squared ? Math.sqrt(meanDeviation) : meanDeviation) * scale);
 }
@@ -212,9 +222,7 @@ function observationExtreme(window: readonly Observation[], high: boolean): Obse
   return best;
 }
 
-function observedSmoothing(
-  values: readonly number[], period: number, options: NumericalWindowOptions, currentWeight: number,
-): number[] {
+function observedSmoothing(values: readonly number[], period: number, options: NumericalWindowOptions, currentWeight: number): number[] {
   const policy = windowPolicy(period, options);
   const out = new Array<number>(values.length).fill(NaN);
   let count = 0;
@@ -223,8 +231,11 @@ function observedSmoothing(
   for (let i = 0; i < values.length; i++) {
     const value = values[i]!;
     if (!Number.isFinite(value)) {
-      if (policy === 'propagate') { count = 0; seed.length = 0; previous = NaN; }
-      else if (count === period) out[i] = previous;
+      if (policy === 'propagate') {
+        count = 0;
+        seed.length = 0;
+        previous = NaN;
+      } else if (count === period) out[i] = previous;
       continue;
     }
     if (count < period) {
@@ -295,11 +306,20 @@ export function wma(values: readonly number[], period: number, options?: Numeric
 /** Bar-aligned lengths weight the newest selected observation most; NaN lengths give gaps. */
 export function wma(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function wma(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
-  if (typeof period !== 'number') return varyingWindows(values, period, options,
-    (window) => finiteAverage(window.map((item) => item.value), window.map((_, i) => i + 1)));
-  if (options !== undefined) return observationWindows(values, period, options, (window) => {
-    return finiteAverage(window.map((item) => item.value), window.map((_, i) => i + 1));
-  });
+  if (typeof period !== 'number')
+    return varyingWindows(values, period, options, (window) =>
+      finiteAverage(
+        window.map((item) => item.value),
+        window.map((_, i) => i + 1),
+      ),
+    );
+  if (options !== undefined)
+    return observationWindows(values, period, options, (window) => {
+      return finiteAverage(
+        window.map((item) => item.value),
+        window.map((_, i) => i + 1),
+      );
+    });
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 0 || n < period) return out;
@@ -324,12 +344,17 @@ function seededSmoothing(values: readonly number[], period: number, exponential:
   const out = new Array<number>(values.length).fill(NaN);
   if (values.length < period) return out;
   const weight = 2 / (period + 1);
-  let consecutive = 0, running = NaN, seeded = false;
+  let consecutive = 0,
+    running = NaN,
+    seeded = false;
   // The seed window starts at `i + 1 - period`, which `period` consecutive
   // values before and at `i` keep at zero or above.
   for (let i = 0; i < values.length; i++) {
     const value = values[i]!;
-    if (!Number.isFinite(value)) { consecutive = 0; continue; }
+    if (!Number.isFinite(value)) {
+      consecutive = 0;
+      continue;
+    }
     if (!seeded) {
       if (++consecutive < period) continue;
       let sum = 0;
@@ -340,8 +365,7 @@ function seededSmoothing(values: readonly number[], period: number, exponential:
       seeded = true;
     } else {
       // Overflow from an actual update remains committed. It is not a new seed.
-      running = exponential ? value * weight + running * (1 - weight)
-        : (running * (period - 1) + value) / period;
+      running = exponential ? value * weight + running * (1 - weight) : (running * (period - 1) + value) / period;
     }
     if (Number.isFinite(running)) out[i] = running === 0 ? 0 : running;
   }
@@ -390,10 +414,8 @@ export function stdev(values: readonly number[], period: number, options?: Numer
 /** Bar-aligned lengths select the current population; NaN lengths give gaps. Arrays default to propagation. */
 export function stdev(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function stdev(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
-  if (typeof period !== 'number') return varyingWindows(values, period, options,
-    (window) => observationDeviation(window, true));
-  if (options !== undefined) return observationWindows(values, period, options,
-    (window) => observationDeviation(window, true));
+  if (typeof period !== 'number') return varyingWindows(values, period, options, (window) => observationDeviation(window, true));
+  if (options !== undefined) return observationWindows(values, period, options, (window) => observationDeviation(window, true));
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 0 || n < period) return out;
@@ -425,10 +447,8 @@ export function highest(values: readonly number[], period: number, options?: Num
 /** Bar-aligned lengths select the current maximum window; NaN lengths give gaps. */
 export function highest(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function highest(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
-  if (typeof period !== 'number') return varyingWindows(values, period, options,
-    (window) => observationExtreme(window, true).value);
-  if (options !== undefined) return observationWindows(values, period, options,
-    (window) => observationExtreme(window, true).value);
+  if (typeof period !== 'number') return varyingWindows(values, period, options, (window) => observationExtreme(window, true).value);
+  if (options !== undefined) return observationWindows(values, period, options, (window) => observationExtreme(window, true).value);
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 0) return out;
@@ -453,10 +473,8 @@ export function lowest(values: readonly number[], period: number, options?: Nume
 /** Bar-aligned lengths select the current minimum window; NaN lengths give gaps. */
 export function lowest(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function lowest(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
-  if (typeof period !== 'number') return varyingWindows(values, period, options,
-    (window) => observationExtreme(window, false).value);
-  if (options !== undefined) return observationWindows(values, period, options,
-    (window) => observationExtreme(window, false).value);
+  if (typeof period !== 'number') return varyingWindows(values, period, options, (window) => observationExtreme(window, false).value);
+  if (options !== undefined) return observationWindows(values, period, options, (window) => observationExtreme(window, false).value);
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 0) return out;
@@ -548,10 +566,8 @@ export function dev(values: readonly number[], period: number, options?: Numeric
 /** Bar-aligned lengths select the current deviation window; NaN lengths give gaps. */
 export function dev(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function dev(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
-  if (typeof period !== 'number') return varyingWindows(values, period, options,
-    (window) => observationDeviation(window, false));
-  if (options !== undefined) return observationWindows(values, period, options,
-    (window) => observationDeviation(window, false));
+  if (typeof period !== 'number') return varyingWindows(values, period, options, (window) => observationDeviation(window, false));
+  if (options !== undefined) return observationWindows(values, period, options, (window) => observationDeviation(window, false));
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 0 || n < period) return out;
@@ -581,16 +597,30 @@ export function percentRank(values: readonly number[], period: number, options?:
 export function percentRank(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function percentRank(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
   // The window builders hand `evaluate` the index of the bar they are on.
-  if (typeof period !== 'number') return varyingWindows(values, period, options, (window, index) => {
-    let count = 0;
-    for (const item of window) if (item.value <= values[index]!) count++;
-    return count * 100 / window.length;
-  }, true);
-  if (options !== undefined) return observationWindows(values, period, options, (window, index) => {
-    let count = 0;
-    for (const item of window) if (item.value <= values[index]!) count++;
-    return count * 100 / period;
-  }, true);
+  if (typeof period !== 'number')
+    return varyingWindows(
+      values,
+      period,
+      options,
+      (window, index) => {
+        let count = 0;
+        for (const item of window) if (item.value <= values[index]!) count++;
+        return (count * 100) / window.length;
+      },
+      true,
+    );
+  if (options !== undefined)
+    return observationWindows(
+      values,
+      period,
+      options,
+      (window, index) => {
+        let count = 0;
+        for (const item of window) if (item.value <= values[index]!) count++;
+        return (count * 100) / period;
+      },
+      true,
+    );
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 0) return out;
@@ -608,12 +638,7 @@ export function percentRank(values: readonly number[], period: number | readonly
  * the reference `alma`: Gaussian-weighted MA, `offset` 0..1 and `sigma` > 0. A period
  * that is not a whole number of 1 or more gives NaN throughout.
  */
-export function alma(
-  values: readonly number[],
-  period: number,
-  offset: number,
-  sigma: number,
-): number[] {
+export function alma(values: readonly number[], period: number, offset: number, sigma: number): number[] {
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   // The kernel is built per window position, so it needs a whole period.
@@ -640,11 +665,7 @@ export function alma(
 }
 
 /** the reference `vwma`: `sma(src * volume, len) / sma(volume, len)`. */
-export function vwma(
-  values: readonly number[],
-  volumes: readonly number[],
-  period: number,
-): number[] {
+export function vwma(values: readonly number[], volumes: readonly number[], period: number): number[] {
   const n = values.length;
   const pv = new Array<number>(n);
   for (let i = 0; i < n; i++) pv[i] = values[i]! * (volumes[i] ?? 0);
@@ -670,10 +691,8 @@ export function highestBars(values: readonly number[], period: number, options?:
 /** Bar-aligned lengths retain original offsets and latest ties; NaN lengths give gaps. */
 export function highestBars(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function highestBars(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
-  if (typeof period !== 'number') return varyingWindows(values, period, options,
-    (window, index) => observationExtreme(window, true).index - index);
-  if (options !== undefined) return observationWindows(values, period, options,
-    (window, index) => observationExtreme(window, true).index - index);
+  if (typeof period !== 'number') return varyingWindows(values, period, options, (window, index) => observationExtreme(window, true).index - index);
+  if (options !== undefined) return observationWindows(values, period, options, (window, index) => observationExtreme(window, true).index - index);
   return extremeBars(values, period, true);
 }
 
@@ -690,10 +709,8 @@ export function lowestBars(values: readonly number[], period: number, options?: 
 /** Bar-aligned lengths retain original offsets and latest ties; NaN lengths give gaps. */
 export function lowestBars(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[];
 export function lowestBars(values: readonly number[], period: number | readonly number[], options?: NumericalWindowOptions): number[] {
-  if (typeof period !== 'number') return varyingWindows(values, period, options,
-    (window, index) => observationExtreme(window, false).index - index);
-  if (options !== undefined) return observationWindows(values, period, options,
-    (window, index) => observationExtreme(window, false).index - index);
+  if (typeof period !== 'number') return varyingWindows(values, period, options, (window, index) => observationExtreme(window, false).index - index);
+  if (options !== undefined) return observationWindows(values, period, options, (window, index) => observationExtreme(window, false).index - index);
   return extremeBars(values, period, false);
 }
 
@@ -709,7 +726,10 @@ function extremeBars(values: readonly number[], period: number, wantHigh: boolea
       const v = values[i - k]!;
       // Ties resolve to the most recent bar, matching the reference: the strict
       // comparison leaves `at` on the newer index when values are equal.
-      if (wantHigh ? v > best : v < best) { best = v; at = k; }
+      if (wantHigh ? v > best : v < best) {
+        best = v;
+        at = k;
+      }
     }
     // Normalised so a current-bar extreme is +0, not the -0 that negating a
     // zero offset produces. Arithmetic is unaffected, but -0 leaks into
@@ -804,12 +824,7 @@ export function swma(values: readonly number[]): number[] {
  * independent: Stochastic RSI passes the RSI in for all three, which is why
  * this cannot just take bars.
  */
-export function stoch(
-  source: readonly number[],
-  high: readonly number[],
-  low: readonly number[],
-  period: number,
-): number[] {
+export function stoch(source: readonly number[], high: readonly number[], low: readonly number[], period: number): number[] {
   const n = source.length;
   const out = new Array<number>(n).fill(NaN);
   const hi = highest(high, period);
@@ -830,11 +845,7 @@ export function stoch(
  * not their mean. That difference is visible on Median's default length of 3.
  * A percentage above 100, or NaN, has no reading.
  */
-export function percentileNearestRank(
-  values: readonly number[],
-  period: number,
-  percentage: number,
-): number[] {
+export function percentileNearestRank(values: readonly number[], period: number, percentage: number): number[] {
   const n = values.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 0 || n < period) return out;
@@ -864,11 +875,7 @@ export function percentileNearestRank(
  * 0. A period that is not a whole number above 1 gives NaN throughout, as it
  * did before.
  */
-export function correlation(
-  a: readonly number[],
-  b: readonly number[],
-  period: number,
-): number[] {
+export function correlation(a: readonly number[], b: readonly number[], period: number): number[] {
   const n = a.length;
   const out = new Array<number>(n).fill(NaN);
   if (period <= 1 || n < period) return out;
@@ -878,16 +885,25 @@ export function correlation(
     // Summing squares and cross products in one pass and subtracting at the
     // end cancels catastrophically at ordinary price levels: at 1e5 with 0.01
     // moves it was off by about one percent, and at 1e9 it had no value.
-    let sumA = 0, sumB = 0, cross = 0, squaresA = 0, squaresB = 0;
-    for (let k = i - period + 1; k <= i; k++) { sumA += a[k]!; sumB += b[k]!; }
+    let sumA = 0,
+      sumB = 0,
+      cross = 0,
+      squaresA = 0,
+      squaresB = 0;
+    for (let k = i - period + 1; k <= i; k++) {
+      sumA += a[k]!;
+      sumB += b[k]!;
+    }
     const meanA = sumA / period;
     const meanB = sumB / period;
     for (let k = i - period + 1; k <= i; k++) {
       const x = a[k]! - meanA;
       const y = b[k]! - meanB;
-      cross += x * y; squaresA += x * x; squaresB += y * y;
+      cross += x * y;
+      squaresA += x * x;
+      squaresB += y * y;
     }
-    const value = (cross / period) / (Math.sqrt(squaresA / period) * Math.sqrt(squaresB / period));
+    const value = cross / period / (Math.sqrt(squaresA / period) * Math.sqrt(squaresB / period));
     if (Number.isFinite(value)) out[i] = value;
   }
   return out;
@@ -999,10 +1015,11 @@ export function pivotLow(values: readonly number[], left: number | readonly numb
   return pivot(values, left, right, false);
 }
 
-function varyingPivot(
-  values: readonly number[], left: number | readonly number[], right: number | readonly number[], wantHigh: boolean,
-): number[] {
-  for (const [label, widths] of [['Left pivot width', left], ['Right pivot width', right]] as const) {
+function varyingPivot(values: readonly number[], left: number | readonly number[], right: number | readonly number[], wantHigh: boolean): number[] {
+  for (const [label, widths] of [
+    ['Left pivot width', left],
+    ['Right pivot width', right],
+  ] as const) {
     if (typeof widths === 'number') checkedVaryingParameter(widths, 0, label, false);
     else checkedParameterSeries(widths, values.length, 0, label);
   }
@@ -1070,11 +1087,7 @@ export function barsSince(cond: readonly boolean[]): number[] {
  * is the latest. An occurrence that is not a whole number of 0 or more gives
  * NaN throughout, and so does a hit past the end of a shorter `source`.
  */
-export function valueWhen(
-  cond: readonly boolean[],
-  source: readonly number[],
-  occurrence: number,
-): number[] {
+export function valueWhen(cond: readonly boolean[], source: readonly number[], occurrence: number): number[] {
   const n = cond.length;
   const out = new Array<number>(n).fill(NaN);
   // Only a whole occurrence of zero or more counts back through the hits.

@@ -33,7 +33,10 @@ function bars(n = 400): Bar[] {
     const c = o + Math.sin(i / 13) * 9 + Math.cos(i / 7) * 4;
     out.push({
       time: 1735689600 + i * 300,
-      open: o, high: Math.max(o, c) + 2.5, low: Math.min(o, c) - 2.5, close: c,
+      open: o,
+      high: Math.max(o, c) + 2.5,
+      low: Math.min(o, c) - 2.5,
+      close: c,
       volume: 100_000 + (i % 37) * 5_000,
     });
     p = c;
@@ -44,8 +47,16 @@ function bars(n = 400): Bar[] {
 function chartWithTick(): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(1200, 800);
   chart.addSeries('candlestick').setData(bars());
@@ -57,7 +68,9 @@ function chartWithTick(): Chart {
 
 // Ids only: registeredIndicators() hands back whole descriptors, and vitest
 // prints the argument as the case name.
-const ALL = registeredIndicators().map((d) => d.id).sort();
+const ALL = registeredIndicators()
+  .map((d) => d.id)
+  .sort();
 
 describe('every registered indicator lands on a scale that quotes what it measures', () => {
   it('has indicators to sweep, so a broken registry cannot pass this file', () => {
@@ -93,7 +106,10 @@ describe('every registered indicator lands on a scale that quotes what it measur
 describe('a custom descriptor inherits the rule with nothing declared', () => {
   it('gets the study-pane treatment on a pane of its own', () => {
     registerIndicator({
-      id: 'sweep-custom-pane', name: 'Custom (test)', placement: 'pane', inputs: [],
+      id: 'sweep-custom-pane',
+      name: 'Custom (test)',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       // Spanning 0..1.19, the shape of the percentage study that was reported.
       calc: (b) => ({ v: b.map((_, i) => (i % 120) / 100) }),
@@ -110,7 +126,10 @@ describe('a custom descriptor inherits the rule with nothing declared', () => {
     // point needs three decimals, and asking for two would round its whole
     // range into a handful of rungs.
     registerIndicator({
-      id: 'sweep-custom-tight', name: 'Custom Tight (test)', placement: 'pane', inputs: [],
+      id: 'sweep-custom-tight',
+      name: 'Custom Tight (test)',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((_, i) => 0.2 + (i % 50) / 1000) }),
     });
@@ -121,7 +140,10 @@ describe('a custom descriptor inherits the rule with nothing declared', () => {
 
   it('gets the instrument tick when it overlays the candles', () => {
     registerIndicator({
-      id: 'sweep-custom-overlay', name: 'Custom Overlay (test)', placement: 'onchart', inputs: [],
+      id: 'sweep-custom-overlay',
+      name: 'Custom Overlay (test)',
+      placement: 'onchart',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
     });

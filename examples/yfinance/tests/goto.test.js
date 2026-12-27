@@ -27,11 +27,13 @@ describe('reference go-to loading', () => {
   let app;
   /** View listeners the loader holds on either chart, which must not outlive a load. */
   let listening;
-  const chart = () => ({ on: (name, cb) => {
-    const entry = { name, cb };
-    listening.add(entry);
-    return () => listening.delete(entry);
-  } });
+  const chart = () => ({
+    on: (name, cb) => {
+      const entry = { name, cb };
+      listening.add(entry);
+      return () => listening.delete(entry);
+    },
+  });
   beforeEach(() => {
     fakeDom({ period: '5y' });
     listening = new Set();
@@ -41,7 +43,9 @@ describe('reference go-to loading', () => {
       req: { symbol: 'AAPL', interval: '1d', period: '5y' },
       // An hourly second chart: it widens by its own interval's ranges, not the main chart's.
       p2: { symbol: 'MSFT', interval: '1h', period: '1mo' },
-      load: vi.fn(async () => { app.req.period = document.getElementById('period').value; }),
+      load: vi.fn(async () => {
+        app.req.period = document.getElementById('period').value;
+      }),
       loadSecondary: vi.fn(async () => true),
     };
     initGoTo(app);
@@ -64,7 +68,9 @@ describe('reference go-to loading', () => {
   });
 
   it('surfaces a failed load and never loads during replay', async () => {
-    app.load = vi.fn(async () => { app.loadFailed = true; });
+    app.load = vi.fn(async () => {
+      app.loadFailed = true;
+    });
     await expect(loadPaneHistory(1, 0)).rejects.toThrow('could not load');
     expect(listening.size).toBe(0);
     app.loadFailed = false;
@@ -79,7 +85,10 @@ describe('reference go-to loading', () => {
     expect(app.p2.period).toBe('6mo');
     expect(app.loadSecondary).toHaveBeenCalledTimes(1);
     expect(app.load).not.toHaveBeenCalled();
-    app.loadSecondary = vi.fn(async () => { app.loadFailed2 = true; return false; });
+    app.loadSecondary = vi.fn(async () => {
+      app.loadFailed2 = true;
+      return false;
+    });
     await expect(loadPaneHistory(2, 0)).rejects.toThrow('could not load');
     expect(listening.size).toBe(0);
   });

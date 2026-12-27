@@ -6,7 +6,12 @@
  */
 
 /** A parsed colour: channels on the 0 to 255 scale and alpha on 0 to 1, neither clamped. */
-export interface Rgba { r: number; g: number; b: number; a: number; }
+export interface Rgba {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
 
 /** Parse #rgb/#rrggbb/#rrggbbaa and rgb()/rgba() strings. Null when unknown. */
 export function parseColor(color: string): Rgba | null {
@@ -219,8 +224,10 @@ export function drawPillGroup(
       const mx = cx + w / 2;
       const p = 3.5 * dpr;
       ctx.beginPath();
-      ctx.moveTo(mx - p, yCenter - p); ctx.lineTo(mx + p, yCenter + p);
-      ctx.moveTo(mx + p, yCenter - p); ctx.lineTo(mx - p, yCenter + p);
+      ctx.moveTo(mx - p, yCenter - p);
+      ctx.lineTo(mx + p, yCenter + p);
+      ctx.moveTo(mx + p, yCenter - p);
+      ctx.lineTo(mx - p, yCenter + p);
       ctx.stroke();
     } else {
       ctx.fillStyle = s.textColor;
@@ -232,4 +239,3 @@ export function drawPillGroup(
   }
   return { x0: x / dpr, x1: (cx - gap) / dpr, closeX0: closeX0 / dpr };
 }
-

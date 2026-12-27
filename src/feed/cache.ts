@@ -49,7 +49,17 @@
  * refreshes the entry); `invalidate()` and `clear()` drop entries by hand.
  */
 import type { Bar, UTCSeconds } from '../model/bar';
-import type { BarsPage, BarsPageRequest, BarsRequest, DataFeed, MarketDepth, UnsubscribeFn, LiveBarMeta, SymbolMatch, SymbolSearchRequest } from './types';
+import type {
+  BarsPage,
+  BarsPageRequest,
+  BarsRequest,
+  DataFeed,
+  MarketDepth,
+  UnsubscribeFn,
+  LiveBarMeta,
+  SymbolMatch,
+  SymbolSearchRequest,
+} from './types';
 import { nextBucketStart, tryResolveInterval } from './intervals';
 import { dataVariantKey, type DataVariantCapabilities, type DataVariantQuery } from './data-variant';
 
@@ -182,7 +192,10 @@ function cloneBars(bars: Bar[]): Bar[] {
 }
 
 /** Recency and size bookkeeping, kept in memory even when the store is not. */
-interface IndexEntry { lastUsed: number; bars: number }
+interface IndexEntry {
+  lastUsed: number;
+  bars: number;
+}
 
 function throwIfAborted(signal?: AbortSignal): void {
   signal?.throwIfAborted();
@@ -226,8 +239,7 @@ export class BarCache implements DataFeed {
     // live bar continuing the last history bar's bucket. Nothing here reads the
     // extra arguments; they only have to survive the hop.
     if (typeof feed.subscribeBars === 'function') {
-      this.subscribeBars = (req, onBar, ...rest): UnsubscribeFn =>
-        (feed.subscribeBars as (...a: unknown[]) => UnsubscribeFn)(req, onBar, ...rest);
+      this.subscribeBars = (req, onBar, ...rest): UnsubscribeFn => (feed.subscribeBars as (...a: unknown[]) => UnsubscribeFn)(req, onBar, ...rest);
     }
     if (typeof feed.subscribeDepth === 'function') {
       this.subscribeDepth = (req, onDepth, ...rest): UnsubscribeFn =>
@@ -330,12 +342,7 @@ export class BarCache implements DataFeed {
     return { entries: this._index.size, bars, hits: this._hits, misses: this._misses, evictions: this._evictions };
   }
 
-  private async _lookup(
-    key: string,
-    interval: string,
-    from: UTCSeconds,
-    to: UTCSeconds,
-  ): Promise<Bar[] | undefined> {
+  private async _lookup(key: string, interval: string, from: UTCSeconds, to: UTCSeconds): Promise<Bar[] | undefined> {
     const entry = await this._readEntry(key, interval);
     if (entry === undefined) return undefined;
     const nowMs = this._now();
@@ -365,14 +372,7 @@ export class BarCache implements DataFeed {
     return out;
   }
 
-  private async _put(
-    key: string,
-    from: UTCSeconds,
-    to: UTCSeconds,
-    interval: string,
-    bars: Bar[],
-    signal?: AbortSignal,
-  ): Promise<void> {
+  private async _put(key: string, from: UTCSeconds, to: UTCSeconds, interval: string, bars: Bar[], signal?: AbortSignal): Promise<void> {
     const nowMs = this._now();
     const nowSec = Math.floor(nowMs / 1000);
     const requested = bars.filter((bar) => bar.time >= from && bar.time <= to);
@@ -453,7 +453,10 @@ export class BarCache implements DataFeed {
       let victim: string | undefined;
       let oldest = Infinity;
       for (const [k, e] of this._index) {
-        if (e.lastUsed < oldest) { oldest = e.lastUsed; victim = k; }
+        if (e.lastUsed < oldest) {
+          oldest = e.lastUsed;
+          victim = k;
+        }
       }
       if (victim === undefined) return;
       this._evictions++;

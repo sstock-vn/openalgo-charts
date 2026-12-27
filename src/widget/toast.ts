@@ -75,9 +75,14 @@ export function mountToasts(host: HTMLElement, doc: Document = host.ownerDocumen
         setTimeout(() => node.remove(), TOAST_LEAVE_MS);
       },
     };
-    const arm = (): void => { if (ms > 0) timer = setTimeout(handle.dismiss, ms); };
+    const arm = (): void => {
+      if (ms > 0) timer = setTimeout(handle.dismiss, ms);
+    };
     x.addEventListener('click', handle.dismiss);
-    node.addEventListener('pointerenter', () => { if (timer !== 0) clearTimeout(timer); timer = 0; });
+    node.addEventListener('pointerenter', () => {
+      if (timer !== 0) clearTimeout(timer);
+      timer = 0;
+    });
     node.addEventListener('pointerleave', arm);
 
     host.appendChild(node);
@@ -95,7 +100,9 @@ export function mountToasts(host: HTMLElement, doc: Document = host.ownerDocumen
 
   return {
     toast,
-    clear: () => { for (const t of Array.from(live)) t.dismiss(); },
+    clear: () => {
+      for (const t of Array.from(live)) t.dismiss();
+    },
     count: () => live.size,
     destroy: () => {
       for (const t of Array.from(live)) t.node.remove();

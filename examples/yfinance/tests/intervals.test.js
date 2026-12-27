@@ -1,13 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import * as engine from '/dist/openalgo-charts.mjs';
 import {
-  CUSTOM_INTERVALS, customInterval, intervalSeconds,
-  INTERVALS, intervalLabel, intervalName, periodsFor, clampPeriod, PERIODS, PERIOD_DAYS, fillIntervalSelect,
-  resolvePickerInterval, UnknownIntervalError, rangeLoad,
+  CUSTOM_INTERVALS,
+  customInterval,
+  intervalSeconds,
+  INTERVALS,
+  intervalLabel,
+  intervalName,
+  periodsFor,
+  clampPeriod,
+  PERIODS,
+  PERIOD_DAYS,
+  fillIntervalSelect,
+  resolvePickerInterval,
+  UnknownIntervalError,
+  rangeLoad,
 } from '../src/intervals.js';
 import { DEFAULT_RANGES, rangeInterval } from '/dist/openalgo-charts.widget.mjs';
 import { fakeDom } from './helpers.js';
-
 
 describe('interval registry', () => {
   it('registers the calendar codes so the picker and the registry agree', () => {
@@ -68,7 +78,7 @@ describe('ranges an interval can serve', () => {
   });
 
   it('loads a preset range at an interval whose history reaches all of it', () => {
-    const range = id => DEFAULT_RANGES.find(r => r.id === id);
+    const range = (id) => DEFAULT_RANGES.find((r) => r.id === id);
     const load = (id, days) => rangeLoad(range(id), days * 86400, rangeInterval);
     expect(load('1D', 3)).toEqual({ interval: '5m', period: '5d' });
     expect(load('5D', 7)).toEqual({ interval: '5m', period: '1mo' });
@@ -112,7 +122,11 @@ describe('resolvePickerInterval', () => {
   it('throws UnknownIntervalError, carrying the code, for anything else', () => {
     expect(() => resolvePickerInterval('3x')).toThrow(UnknownIntervalError);
     let caught = null;
-    try { resolvePickerInterval('3x'); } catch (e) { caught = e; }
+    try {
+      resolvePickerInterval('3x');
+    } catch (e) {
+      caught = e;
+    }
     expect(caught.name).toBe('UnknownIntervalError');
     expect(caught.code).toBe('3x');
     expect(caught.message).toContain('3x');

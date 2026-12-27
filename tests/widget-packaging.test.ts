@@ -45,12 +45,11 @@ interface RollupEntry {
 
 // The widget writes its parts that load on first use beside it, so its output
 // is a directory with a named entry file; that file is the tier bundle.
-const configs = (rollupConfig as unknown as RollupEntry[]).map((c) => (c.output.dir === undefined ? c
-  : { ...c, output: { ...c.output, file: `${c.output.dir}/${c.output.entryFileNames}` } }));
-// The tier bundles: ESM, under dist/, and not the docs-only combined bundle.
-const esTiers = configs.filter(
-  (c) => c.output.format === 'es' && c.output.file.endsWith('.mjs') && !c.output.file.includes('.all.'),
+const configs = (rollupConfig as unknown as RollupEntry[]).map((c) =>
+  c.output.dir === undefined ? c : { ...c, output: { ...c.output, file: `${c.output.dir}/${c.output.entryFileNames}` } },
 );
+// The tier bundles: ESM, under dist/, and not the docs-only combined bundle.
+const esTiers = configs.filter((c) => c.output.format === 'es' && c.output.file.endsWith('.mjs') && !c.output.file.includes('.all.'));
 const dtsTiers = configs.filter((c) => c.output.file.endsWith('.d.ts'));
 
 /** `dist/openalgo-charts.draw.mjs` is `@sstock/charts/draw`; the base file is the bare name. */

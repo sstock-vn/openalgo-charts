@@ -10,13 +10,24 @@ function fakeHost() {
   let dragCb: (id: string, p: number) => void = () => {};
   let dragEndCb: (id: string, p: number) => void = () => {};
   const host: TradingHost = {
-    addPrimitive: (p) => { added.push(p); },
-    removePrimitive: (p) => { const i = added.indexOf(p); if (i >= 0) added.splice(i, 1); },
-    subscribeClick: (cb) => { clickCb = cb; },
-    subscribeDrag: (onDrag, onEnd) => { dragCb = onDrag; if (onEnd) dragEndCb = onEnd; },
+    addPrimitive: (p) => {
+      added.push(p);
+    },
+    removePrimitive: (p) => {
+      const i = added.indexOf(p);
+      if (i >= 0) added.splice(i, 1);
+    },
+    subscribeClick: (cb) => {
+      clickCb = cb;
+    },
+    subscribeDrag: (onDrag, onEnd) => {
+      dragCb = onDrag;
+      if (onEnd) dragEndCb = onEnd;
+    },
   };
   return {
-    host, added,
+    host,
+    added,
     click: (id: string) => clickCb(id),
     drag: (id: string, p: number) => dragCb(id, p),
     dragEnd: (id: string, p: number) => dragEndCb(id, p),

@@ -37,7 +37,10 @@ function sameBucketing(a: Bucketing, b: Bucketing): boolean {
   return false;
 }
 
-export interface QuickEntryHandle { close(): void; destroy(): void }
+export interface QuickEntryHandle {
+  close(): void;
+  destroy(): void;
+}
 
 function editable(target: EventTarget | null): boolean {
   for (let node = target as HTMLElement | null; node !== null; node = node.parentElement) {
@@ -75,21 +78,39 @@ export function mountQuickEntry(ctx: WidgetContext, options: QuickEntryOptions):
     close();
     if (mode === 'symbol' && options.dialog === true && options.search) {
       closer = openSymbolSearchDialog(ctx, {
-        search: options.search, initial, selectInitial: false, context: () => `${ctx.symbol().exchange}:${ctx.symbol().symbol}:${ctx.interval()}`,
-        onSelect: (symbol, exchange) => { closer = null; options.onSymbol(symbol, exchange); },
+        search: options.search,
+        initial,
+        selectInitial: false,
+        context: () => `${ctx.symbol().exchange}:${ctx.symbol().symbol}:${ctx.interval()}`,
+        onSelect: (symbol, exchange) => {
+          closer = null;
+          options.onSymbol(symbol, exchange);
+        },
       });
       return;
     }
-    panel = h(doc, 'section', 'oac-quick-entry', { role: 'dialog', 'aria-label': widgetText(ctx, mode === 'symbol' ? 'schema.ui.enterSymbol' : 'schema.ui.enterInterval', {}, mode === 'symbol' ? 'Enter symbol' : 'Enter interval') });
+    panel = h(doc, 'section', 'oac-quick-entry', {
+      role: 'dialog',
+      'aria-label': widgetText(
+        ctx,
+        mode === 'symbol' ? 'schema.ui.enterSymbol' : 'schema.ui.enterInterval',
+        {},
+        mode === 'symbol' ? 'Enter symbol' : 'Enter interval',
+      ),
+    });
     input = h(doc, 'input', 'oac-quick-entry__input', {
-      type: 'text', autocomplete: 'off', spellcheck: 'false',
+      type: 'text',
+      autocomplete: 'off',
+      spellcheck: 'false',
       'aria-label': widgetText(ctx, mode === 'symbol' ? 'schema.ui.symbol' : 'schema.ui.interval', {}, mode === 'symbol' ? 'Symbol' : 'Interval'),
     });
     input.value = initial;
     const message = h(doc, 'div', 'oac-quick-entry__message', { role: 'alert' });
     panel.append(input, message);
     const field = input;
-    field.addEventListener('input', () => { message.textContent = ''; });
+    field.addEventListener('input', () => {
+      message.textContent = '';
+    });
     const onFieldKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Enter' || (event as KeyboardEvent).isComposing) return;
       event.preventDefault();
@@ -97,7 +118,10 @@ export function mountQuickEntry(ctx: WidgetContext, options: QuickEntryOptions):
       const value = field.value.trim();
       if (mode === 'symbol') {
         if (picker !== null && !picker.canCommitRaw()) return;
-        if (value === '') { message.textContent = widgetText(ctx, 'schema.ui.symbolRequired', {}, 'Enter a symbol'); return; }
+        if (value === '') {
+          message.textContent = widgetText(ctx, 'schema.ui.symbolRequired', {}, 'Enter a symbol');
+          return;
+        }
         close();
         options.onSymbol(value.toUpperCase());
       } else {
@@ -112,11 +136,20 @@ export function mountQuickEntry(ctx: WidgetContext, options: QuickEntryOptions):
       }
     };
     const currentPanel = panel;
-    closer = ctx.openOverlay(panel, { placement: 'center', initialFocus: field, onClose: () => { if (panel === currentPanel) close(); } });
+    closer = ctx.openOverlay(panel, {
+      placement: 'center',
+      initialFocus: field,
+      onClose: () => {
+        if (panel === currentPanel) close();
+      },
+    });
     if (mode === 'symbol' && options.search) {
       picker = mountSymbolPicker(ctx, field, {
         search: options.search,
-        onSelect: (symbol, exchange) => { close(); options.onSymbol(symbol, exchange); },
+        onSelect: (symbol, exchange) => {
+          close();
+          options.onSymbol(symbol, exchange);
+        },
         context: () => `${ctx.symbol().exchange}:${ctx.symbol().symbol}:${ctx.interval()}`,
       });
       picker.open(initial);
@@ -131,8 +164,8 @@ export function mountQuickEntry(ctx: WidgetContext, options: QuickEntryOptions):
     if (target === null || !ctx.root.contains(target as Node) || focused === null || !ctx.root.contains(focused) || editable(target)) return;
     if (ctx.overlays.size() > 0 || ctx.draw.activeTool() !== null || !options.enabled()) return;
     const combo = eventKeyCombo(event);
-    if (ctx.keymap.list().some(binding => binding.combo === combo && ctx.keymap.activeScopes().includes(binding.scope))) return;
-    if (ctx.chart.shortcuts?.list().some(binding => !binding.isDisabled && binding.combos.some(chord => fromChartCombo(chord) === combo))) return;
+    if (ctx.keymap.list().some((binding) => binding.combo === combo && ctx.keymap.activeScopes().includes(binding.scope))) return;
+    if (ctx.chart.shortcuts?.list().some((binding) => !binding.isDisabled && binding.combos.some((chord) => fromChartCombo(chord) === combo))) return;
     event.preventDefault();
     event.stopPropagation();
     open(/[0-9]/.test(event.key) && !(options.symbolKeys ?? '').includes(event.key) ? 'interval' : 'symbol', event.key);
@@ -140,7 +173,17 @@ export function mountQuickEntry(ctx: WidgetContext, options: QuickEntryOptions):
   doc.addEventListener('keydown', onKey, true);
   const offSymbol = ctx.bus.on('symbol', close);
   const offInterval = ctx.bus.on('interval', close);
-  return { close, destroy: () => { if (destroyed) return; destroyed = true; close(); offSymbol(); offInterval(); doc.removeEventListener('keydown', onKey, true); } };
+  return {
+    close,
+    destroy: () => {
+      if (destroyed) return;
+      destroyed = true;
+      close();
+      offSymbol();
+      offInterval();
+      doc.removeEventListener('keydown', onKey, true);
+    },
+  };
 }
 
 export const QUICK_ENTRY_CSS = `

@@ -19,42 +19,65 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-const bars = (count: number, base = 100, t0 = 60): Bar[] => Array.from({ length: count }, (_, i) => {
-  const close = base + Math.sin(i / 4) * 5;
-  return { time: t0 + i * 60, open: close - 1, high: close + 2, low: close - 2, close };
-});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+const bars = (count: number, base = 100, t0 = 60): Bar[] =>
+  Array.from({ length: count }, (_, i) => {
+    const close = base + Math.sin(i / 4) * 5;
+    return { time: t0 + i * 60, open: close - 1, high: close + 2, low: close - 2, close };
+  });
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 /** A size observer the test fires by hand, installed as the document's window. */
 class FakeResizeObserver {
   public static all: FakeResizeObserver[] = [];
   public readonly targets: unknown[] = [];
-  public constructor(private readonly cb: () => void) { FakeResizeObserver.all.push(this); }
-  public observe(target: unknown): void { this.targets.push(target); }
+  public constructor(private readonly cb: () => void) {
+    FakeResizeObserver.all.push(this);
+  }
+  public observe(target: unknown): void {
+    this.targets.push(target);
+  }
   public unobserve(): void {}
-  public disconnect(): void { this.targets.length = 0; }
+  public disconnect(): void {
+    this.targets.length = 0;
+  }
   public static fire(target: unknown): void {
     for (const o of FakeResizeObserver.all) if (o.targets.includes(target)) o.cb();
   }
 }
 
-interface FakeWindow { fire(type: string): void }
+interface FakeWindow {
+  fire(type: string): void;
+}
 
 /** A window with the size observer and page lifecycle listeners a test can fire. */
 function withWindow(doc: FakeDocument): FakeDocument {
   const listeners = new Map<string, Set<(e: unknown) => void>>();
   (doc as unknown as { defaultView: unknown }).defaultView = {
     ResizeObserver: FakeResizeObserver,
-    addEventListener: (type: string, fn: (e: unknown) => void) => { listeners.set(type, (listeners.get(type) ?? new Set()).add(fn)); },
-    removeEventListener: (type: string, fn: (e: unknown) => void) => { listeners.get(type)?.delete(fn); },
-    fire: (type: string) => { for (const fn of [...(listeners.get(type) ?? [])]) fn({ type }); },
+    addEventListener: (type: string, fn: (e: unknown) => void) => {
+      listeners.set(type, (listeners.get(type) ?? new Set()).add(fn));
+    },
+    removeEventListener: (type: string, fn: (e: unknown) => void) => {
+      listeners.get(type)?.delete(fn);
+    },
+    fire: (type: string) => {
+      for (const fn of [...(listeners.get(type) ?? [])]) fn({ type });
+    },
   };
   return doc;
 }
@@ -62,19 +85,40 @@ const windowOf = (doc: FakeDocument): FakeWindow => (doc as unknown as { default
 const SAVED = 'oac-widget:desk:grid';
 const stored = (storage: MemoryStorage): WorkspacePayload => JSON.parse(storage.map.get(SAVED)!) as WorkspacePayload;
 
-interface Pending { request: BarsRequest; resolve(bars: Bar[]): void; reject(error: Error): void }
+interface Pending {
+  request: BarsRequest;
+  resolve(bars: Bar[]): void;
+  reject(error: Error): void;
+}
 function pendingFeed(): { feed: DataFeed; requests: Pending[] } {
   const requests: Pending[] = [];
-  const feed: DataFeed = { getBars: request => new Promise<Bar[]>((resolve, reject) => { requests.push({ request, resolve, reject }); }) };
+  const feed: DataFeed = {
+    getBars: (request) =>
+      new Promise<Bar[]>((resolve, reject) => {
+        requests.push({ request, resolve, reject });
+      }),
+  };
   return { feed, requests };
 }
 
 function makeGrid(options: ChartGridOptions = {}, doc: FakeDocument = fakeWidgetDocument()) {
   const container = fakeContainer(doc, 1200, 800);
   const grid = createChartGrid(container as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'AAA', exchange: 'NSE', interval: '1m', now: () => 60_000_000, rail: false, ...options,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'AAA',
+    exchange: 'NSE',
+    interval: '1m',
+    now: () => 60_000_000,
+    rail: false,
+    ...options,
   });
   live.push(grid);
   measure(grid);
@@ -100,21 +144,32 @@ describe('chart grid presets and lifecycle', () => {
     expect(created).toHaveBeenCalledTimes(4);
     expect(grid.cells()).toHaveLength(4);
     expect(grid.cells()[0].widget).toBe(first);
-    expect(grid.cells().map(cell => [cell.row, cell.column])).toEqual([[0, 0], [0, 1], [1, 0], [1, 1]]);
-    expect(grid.cells().map(cell => cell.widget.symbol())).toEqual(['AAA', 'AAA', 'AAA', 'AAA']);
+    expect(grid.cells().map((cell) => [cell.row, cell.column])).toEqual([
+      [0, 0],
+      [0, 1],
+      [1, 0],
+      [1, 1],
+    ]);
+    expect(grid.cells().map((cell) => cell.widget.symbol())).toEqual(['AAA', 'AAA', 'AAA', 'AAA']);
     expect(root.querySelectorAll('.oac-widget')).toHaveLength(4);
-    const kept = grid.cells().slice(0, 2).map(cell => cell.widget);
-    const dropped = grid.cells().slice(2).map(cell => cell.widget);
+    const kept = grid
+      .cells()
+      .slice(0, 2)
+      .map((cell) => cell.widget);
+    const dropped = grid
+      .cells()
+      .slice(2)
+      .map((cell) => cell.widget);
     grid.setPreset('1x2');
     expect(created).toHaveBeenCalledTimes(4);
     expect(destroyed).toHaveBeenCalledTimes(2);
-    expect(grid.cells().map(cell => cell.widget)).toEqual(kept);
-    expect(dropped.every(widget => widget.isDestroyed)).toBe(true);
+    expect(grid.cells().map((cell) => cell.widget)).toEqual(kept);
+    expect(dropped.every((widget) => widget.isDestroyed)).toBe(true);
     expect(root.querySelectorAll('.oac-grid__cell')).toHaveLength(2);
     expect(grid.layout()).toEqual({ rows: 1, columns: 2, preset: '1x2', rowWeights: [1], columnWeights: [1, 1] });
     grid.destroy();
     expect(destroyed).toHaveBeenCalledTimes(4);
-    expect(kept.every(widget => widget.isDestroyed)).toBe(true);
+    expect(kept.every((widget) => widget.isDestroyed)).toBe(true);
     expect(container.children).toHaveLength(0);
     expect(grid.isDestroyed).toBe(true);
   });
@@ -150,7 +205,7 @@ describe('chart grid data loading', () => {
     // Identical requests share one feed call across the two charts.
     expect(requests).toHaveLength(1);
     grid.cells()[1].widget.setSymbol('BBB');
-    expect(requests.map(entry => entry.request.symbol)).toEqual(['AAA', 'BBB']);
+    expect(requests.map((entry) => entry.request.symbol)).toEqual(['AAA', 'BBB']);
     const survivor = grid.cells()[0].widget;
     grid.setPreset('1x1');
     expect(requests[1].request.signal?.aborted).toBe(true);
@@ -169,7 +224,7 @@ describe('chart grid data loading', () => {
   it('switches a linked follower to the new instrument and drops the stale answer for the old one', async () => {
     const { feed, requests } = pendingFeed();
     const { grid } = makeGrid({ feed, preset: '1x2', links: { symbol: true } });
-    const [leader, follower] = grid.cells().map(cell => cell.widget);
+    const [leader, follower] = grid.cells().map((cell) => cell.widget);
     const symbolEvents = [0, 0];
     leader.on('symbol', () => symbolEvents[0]++);
     follower.on('symbol', () => symbolEvents[1]++);
@@ -177,7 +232,7 @@ describe('chart grid data loading', () => {
     expect(symbolEvents).toEqual([1, 1]);
     expect(follower.symbol()).toBe('CCC');
     expect(follower.exchange()).toBe('BSE');
-    expect(requests.map(entry => entry.request.symbol)).toEqual(['AAA', 'CCC']);
+    expect(requests.map((entry) => entry.request.symbol)).toEqual(['AAA', 'CCC']);
     expect(requests[0].request.signal?.aborted).toBe(true);
     requests[0].resolve(bars(5, 900));
     await flush();
@@ -191,11 +246,11 @@ describe('chart grid data loading', () => {
 
   it('follows a linked interval once in each chart without an echo', () => {
     const { grid } = makeGrid({ preset: '1x3', links: { interval: true } });
-    const widgets = grid.cells().map(cell => cell.widget);
+    const widgets = grid.cells().map((cell) => cell.widget);
     const counts = widgets.map(() => 0);
     widgets.forEach((widget, i) => widget.on('interval', () => counts[i]++));
     widgets[2].setInterval('5m');
-    expect(widgets.map(widget => widget.interval())).toEqual(['5m', '5m', '5m']);
+    expect(widgets.map((widget) => widget.interval())).toEqual(['5m', '5m', '5m']);
     expect(counts).toEqual([1, 1, 1]);
   });
 });
@@ -203,7 +258,7 @@ describe('chart grid data loading', () => {
 describe('chart grid linked navigation', () => {
   it('mirrors a pan once, without echoing back to the leader', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { viewport: true, crosshair: false } });
-    const [a, b] = grid.cells().map(cell => cell.widget.chart);
+    const [a, b] = grid.cells().map((cell) => cell.widget.chart);
     grid.cells()[0].widget.series.setData(bars(200));
     grid.cells()[1].widget.series.setData(bars(200));
     await flush();
@@ -218,7 +273,7 @@ describe('chart grid linked navigation', () => {
   it('keeps a view set by freshly loaded bars local until the next real navigation', async () => {
     const { feed, requests } = pendingFeed();
     const { grid } = makeGrid({ feed, preset: '1x2', links: { viewport: true, crosshair: false } });
-    const [a, b] = grid.cells().map(cell => cell.widget.chart);
+    const [a, b] = grid.cells().map((cell) => cell.widget.chart);
     requests[0].resolve(bars(300));
     await flush();
     a.setVisibleLogicalRange({ from: 100, to: 160 });
@@ -238,7 +293,7 @@ describe('chart grid linked navigation', () => {
 describe('chart grid linked appearance and undo', () => {
   it('applies a linked appearance change outside the timeline of the chart following it, and walks it back on every chart', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { appearance: true, crosshair: false, viewport: false } });
-    const [leader, follower] = grid.cells().map(cell => cell.widget);
+    const [leader, follower] = grid.cells().map((cell) => cell.widget);
     for (const widget of [leader, follower]) widget.series.setData(bars(120));
     await flush();
     leader.history.clear();
@@ -268,7 +323,7 @@ describe('chart grid theme', () => {
     const themes: string[] = [];
     grid.on('theme', ({ theme }) => themes.push(theme));
     grid.cells()[1].widget.setTheme('light');
-    expect(grid.cells().map(cell => cell.widget.theme())).toEqual(['light', 'light', 'light']);
+    expect(grid.cells().map((cell) => cell.widget.theme())).toEqual(['light', 'light', 'light']);
     expect(grid.theme()).toBe('light');
     expect(root.dataset.theme).toBe('light');
     expect(themes).toEqual(['light']);
@@ -282,7 +337,16 @@ describe('chart grid focus and keyboard routing', () => {
     for (const cell of cells) cell.widget.series.setData(bars(200));
     await flush();
     const hits = [0, 0];
-    cells.forEach((cell, i) => cell.widget.context.keymap.register('x', () => { hits[i]++; return true; }, 'widget'));
+    cells.forEach((cell, i) =>
+      cell.widget.context.keymap.register(
+        'x',
+        () => {
+          hits[i]++;
+          return true;
+        },
+        'widget',
+      ),
+    );
     const activated: string[] = [];
     grid.on('active', ({ id }) => activated.push(id));
     expect(grid.setActive(cells[1].id, { focus: true })).toBe(true);
@@ -295,7 +359,7 @@ describe('chart grid focus and keyboard routing', () => {
     fire(chartEl(grid, 0), 'pointerenter');
     fireKey(doc.activeElement, 'x');
     expect(hits).toEqual([0, 1]);
-    const [a, b] = cells.map(cell => cell.widget.chart.getVisibleLogicalRange());
+    const [a, b] = cells.map((cell) => cell.widget.chart.getVisibleLogicalRange());
     fireKey(doc.activeElement, 'ArrowLeft', { code: 'ArrowLeft' });
     expect(cells[0].widget.chart.getVisibleLogicalRange()).toEqual(a);
     expect(cells[1].widget.chart.getVisibleLogicalRange()).not.toEqual(b);
@@ -307,7 +371,16 @@ describe('chart grid focus and keyboard routing', () => {
     for (const cell of cells) cell.widget.series.setData(bars(200));
     await flush();
     const hits = [0, 0];
-    cells.forEach((cell, i) => cell.widget.context.keymap.register('x', () => { hits[i]++; return true; }, 'widget'));
+    cells.forEach((cell, i) =>
+      cell.widget.context.keymap.register(
+        'x',
+        () => {
+          hits[i]++;
+          return true;
+        },
+        'widget',
+      ),
+    );
     grid.setActive(cells[1].id);
     fire(root, 'pointerenter');
     fire(cells[0].widget.root as unknown as FakeElement, 'pointerenter');
@@ -360,17 +433,22 @@ describe('chart grid splitters and resizing', () => {
     expect(grid.layout().columnWeights).toEqual([0.4, 1.6]);
     fire(split, 'dblclick');
     expect(grid.layout().columnWeights).toEqual([1, 1]);
-    expect(reasons.every(reason => reason === 'weights')).toBe(true);
+    expect(reasons.every((reason) => reason === 'weights')).toBe(true);
     expect(grid.getWorkspace().layout.columnWeights).toEqual([1, 1]);
   });
 
   it('names the charts, splitters and tabs through the host translator', () => {
-    const translate = (key: string, fallback: string): string => ({
-      'Resize columns {first} and {second}': 'Ajustar columnas {first} y {second}', 'Chart {index}': 'Grafico {index}', Charts: 'Graficos',
-    } as Record<string, string>)[key] ?? fallback;
+    const translate = (key: string, fallback: string): string =>
+      (
+        ({
+          'Resize columns {first} and {second}': 'Ajustar columnas {first} y {second}',
+          'Chart {index}': 'Grafico {index}',
+          Charts: 'Graficos',
+        }) as Record<string, string>
+      )[key] ?? fallback;
     const { grid, root } = makeGrid({ preset: '1x2', translate });
     expect(root.querySelector('.oac-grid__split')!.getAttribute('aria-label')).toBe('Ajustar columnas 1 y 2');
-    expect(grid.cells().map(cell => (cell.element as unknown as FakeElement).getAttribute('aria-label'))).toEqual(['Grafico 1', 'Grafico 2']);
+    expect(grid.cells().map((cell) => (cell.element as unknown as FakeElement).getAttribute('aria-label'))).toEqual(['Grafico 1', 'Grafico 2']);
     expect(root.querySelector('.oac-grid__tabs')!.getAttribute('aria-label')).toBe('Graficos');
   });
 
@@ -378,16 +456,20 @@ describe('chart grid splitters and resizing', () => {
     const { grid, root } = makeGrid();
     const payload = grid.getWorkspace();
     const pane = payload.panes[0];
-    payload.layout = { rows: 2, columns: 2, slots: [
-      { paneId: 'wide', row: 0, column: 0, rowSpan: 1, columnSpan: 2 },
-      { paneId: 'left', row: 1, column: 0, rowSpan: 1, columnSpan: 1 },
-      { paneId: 'right', row: 1, column: 1, rowSpan: 1, columnSpan: 1 },
-    ] };
-    payload.panes = ['wide', 'left', 'right'].map(id => ({ ...pane, id }));
+    payload.layout = {
+      rows: 2,
+      columns: 2,
+      slots: [
+        { paneId: 'wide', row: 0, column: 0, rowSpan: 1, columnSpan: 2 },
+        { paneId: 'left', row: 1, column: 0, rowSpan: 1, columnSpan: 1 },
+        { paneId: 'right', row: 1, column: 1, rowSpan: 1, columnSpan: 1 },
+      ],
+    };
+    payload.panes = ['wide', 'left', 'right'].map((id) => ({ ...pane, id }));
     payload.activePaneId = 'left';
     expect(grid.applyWorkspace(payload)).toEqual({ applied: true });
     const splits = root.querySelectorAll('.oac-grid__split');
-    expect(splits.map(split => [split.dataset.axis, split.style.gridArea])).toEqual([
+    expect(splits.map((split) => [split.dataset.axis, split.style.gridArea])).toEqual([
       ['column', '3 / 2 / 4 / 3'],
       ['row', '2 / 1 / 3 / 4'],
     ]);
@@ -407,20 +489,20 @@ describe('chart grid splitters and resizing', () => {
     FakeResizeObserver.fire(root);
     expect(grid.compact()).toBe(true);
     expect(root.dataset.compact).toBe('true');
-    expect(grid.cells().map(cell => (cell.element as unknown as FakeElement).hidden)).toEqual([false, true, true, true]);
-    expect(root.querySelectorAll('.oac-grid__split').every(split => split.hidden)).toBe(true);
+    expect(grid.cells().map((cell) => (cell.element as unknown as FakeElement).hidden)).toEqual([false, true, true, true]);
+    expect(root.querySelectorAll('.oac-grid__split').every((split) => split.hidden)).toBe(true);
     const tabs = root.querySelectorAll('.oac-grid__tab');
-    expect(tabs.map(tab => tab.textContent)).toEqual(['AAA 1m', 'AAA 1m', 'ZZZ 1m', 'AAA 1m']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['AAA 1m', 'AAA 1m', 'ZZZ 1m', 'AAA 1m']);
     // Tabs that read the same are named by their place, a unique one by its text.
-    expect(tabs.map(tab => tab.getAttribute('aria-label'))).toEqual(['AAA 1m (1)', 'AAA 1m (2)', null, 'AAA 1m (4)']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual(['AAA 1m (1)', 'AAA 1m (2)', null, 'AAA 1m (4)']);
     tabs[2].click();
     expect(grid.active().id).toBe(grid.cells()[2].id);
-    expect(grid.cells().map(cell => (cell.element as unknown as FakeElement).hidden)).toEqual([true, true, false, true]);
+    expect(grid.cells().map((cell) => (cell.element as unknown as FakeElement).hidden)).toEqual([true, true, false, true]);
     expect(root.querySelectorAll('.oac-grid__tab')[2].getAttribute('aria-selected')).toBe('true');
     root.rect = { left: 0, top: 0, width: 900, height: 700 };
     FakeResizeObserver.fire(root);
     expect(grid.compact()).toBe(false);
-    expect(grid.cells().every(cell => !(cell.element as unknown as FakeElement).hidden)).toBe(true);
+    expect(grid.cells().every((cell) => !(cell.element as unknown as FakeElement).hidden)).toBe(true);
     expect((root.querySelector('.oac-grid__tabs') as FakeElement).hidden).toBe(true);
     expect(reasons).toEqual(['compact', 'compact']);
   });
@@ -442,12 +524,15 @@ describe('chart grid workspaces', () => {
     const payload = parseWorkspacePayload(JSON.stringify(source.getWorkspace()));
     expect(payload.layout).toMatchObject({ rows: 2, columns: 2, preset: '2x2', rowWeights: [1, 1], columnWeights: [1, 1] });
     expect(payload.sync).toMatchObject({ crosshair: true, viewport: false, symbol: false, interval: false });
-    expect(payload.panes.map(pane => [pane.symbol, pane.interval, pane.settings['widget.theme']])).toEqual([
-      ['AAA', '1m', 'light'], ['BBB', '1m', 'light'], ['CCC', '1m', 'light'], ['DDD', '5m', 'light'],
+    expect(payload.panes.map((pane) => [pane.symbol, pane.interval, pane.settings['widget.theme']])).toEqual([
+      ['AAA', '1m', 'light'],
+      ['BBB', '1m', 'light'],
+      ['CCC', '1m', 'light'],
+      ['DDD', '5m', 'light'],
     ]);
     const { grid: target } = makeGrid();
     expect(target.applyWorkspace(payload)).toEqual({ applied: true });
-    expect(target.cells().map(cell => cell.widget.symbol())).toEqual(['AAA', 'BBB', 'CCC', 'DDD']);
+    expect(target.cells().map((cell) => cell.widget.symbol())).toEqual(['AAA', 'BBB', 'CCC', 'DDD']);
     expect(target.cells()[3].widget.interval()).toBe('5m');
     expect(target.active().id).toBe(payload.activePaneId);
     expect(target.theme()).toBe('light');
@@ -455,7 +540,7 @@ describe('chart grid workspaces', () => {
     expect(target.cells()[1].widget.chart.getState().indicators).toHaveLength(1);
     const again = parseWorkspacePayload(JSON.stringify(target.getWorkspace()));
     expect(again.layout).toEqual(payload.layout);
-    expect(again.panes.map(pane => pane.id)).toEqual(payload.panes.map(pane => pane.id));
+    expect(again.panes.map((pane) => pane.id)).toEqual(payload.panes.map((pane) => pane.id));
   });
 
   it('persists the workspace and restores it on the next construction', async () => {
@@ -467,11 +552,11 @@ describe('chart grid workspaces', () => {
     grid.setLinks({ viewport: false });
     await flush();
     const saved = JSON.parse(storage.map.get('oac-widget:desk:grid')!) as WorkspacePayload;
-    expect(saved.panes.map(pane => pane.symbol)).toEqual(['AAA', 'BBB']);
+    expect(saved.panes.map((pane) => pane.symbol)).toEqual(['AAA', 'BBB']);
     expect(saved.activePaneId).toBe(grid.cells()[1].id);
     grid.destroy();
     const { grid: restored } = makeGrid({ persist: 'desk', storage });
-    expect(restored.cells().map(cell => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
+    expect(restored.cells().map((cell) => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
     expect(restored.active().id).toBe(saved.activePaneId);
     expect(restored.linkOptions().viewport).toBe(false);
     storage.map.set('oac-widget:desk:grid', '{"layout":7}');
@@ -482,7 +567,7 @@ describe('chart grid workspaces', () => {
   it('rolls back a failed import: the old charts stay and the staged ones are cancelled', () => {
     const { feed, requests } = pendingFeed();
     const { grid, root } = makeGrid({ feed, preset: '1x2', links: { crosshair: true, viewport: true } });
-    const before = grid.cells().map(cell => cell.widget);
+    const before = grid.cells().map((cell) => cell.widget);
     grid.setActive(grid.cells()[1].id);
     const payload = grid.getWorkspace();
     payload.panes = [
@@ -490,16 +575,20 @@ describe('chart grid workspaces', () => {
       { ...payload.panes[0], id: 'n1', symbol: 'NEW2' },
       { ...payload.panes[0], id: 'n2', symbol: 'NEW3', chart: { ...payload.panes[0].chart, version: 99 } as never },
     ];
-    payload.layout = { rows: 1, columns: 3, slots: payload.panes.map((pane, column) => ({ paneId: pane.id, row: 0, column, rowSpan: 1, columnSpan: 1 })) };
+    payload.layout = {
+      rows: 1,
+      columns: 3,
+      slots: payload.panes.map((pane, column) => ({ paneId: pane.id, row: 0, column, rowSpan: 1, columnSpan: 1 })),
+    };
     payload.activePaneId = 'n0';
     const destroyed = vi.spyOn(Chart.prototype, 'destroy');
     const report = grid.applyWorkspace(payload);
     expect(report.applied).toBe(false);
     expect(report.reason).toMatch(/n2/);
     expect(destroyed).toHaveBeenCalledTimes(3);
-    expect(requests.filter(entry => entry.request.symbol.startsWith('NEW')).every(entry => entry.request.signal?.aborted)).toBe(true);
-    expect(grid.cells().map(cell => cell.widget)).toEqual(before);
-    expect(before.some(widget => widget.isDestroyed)).toBe(false);
+    expect(requests.filter((entry) => entry.request.symbol.startsWith('NEW')).every((entry) => entry.request.signal?.aborted)).toBe(true);
+    expect(grid.cells().map((cell) => cell.widget)).toEqual(before);
+    expect(before.some((widget) => widget.isDestroyed)).toBe(false);
     expect(root.querySelectorAll('.oac-widget')).toHaveLength(2);
     expect(grid.active().id).toBe(grid.cells()[1].id);
     expect(grid.layout()).toMatchObject({ rows: 1, columns: 2 });
@@ -507,17 +596,86 @@ describe('chart grid workspaces', () => {
   });
 
   it.each([
-    ['an unknown interval', (p: WorkspacePayload) => { p.panes[0].interval = '7q'; }, /interval/],
-    ['an unknown chart type', (p: WorkspacePayload) => { p.panes[0].chartType = 'nope'; }, /chart type/],
-    ['an unavailable study', (p: WorkspacePayload) => { p.panes[0].chart.indicators = [{ indicatorId: 'missing-study', settings: {}, paneIndex: 0 }]; }, /study/],
-    ['comparison symbols', (p: WorkspacePayload) => { p.panes[0].comparisons = [{ id: 'c', symbol: 'X', exchange: '', visible: true }]; }, /comparison/],
-    ['conflicting linked symbols', (p: WorkspacePayload) => { p.sync.symbol = true; p.panes[1].symbol = 'OTHER'; }, /linked/],
-    ['linked symbols on different exchanges', (p: WorkspacePayload) => { p.sync.symbol = true; p.panes[1].exchange = 'BSE'; }, /linked symbols/],
-    ['conflicting linked intervals', (p: WorkspacePayload) => { p.sync.interval = true; p.panes[1].interval = '5m'; }, /linked intervals/],
-    ['a negative track weight', (p: WorkspacePayload) => { p.layout.columnWeights = [1, -1]; }, /weights/],
-    ['track weights that miss a track', (p: WorkspacePayload) => { p.layout.rowWeights = [1, 1]; }, /weights/],
-    ['overlapping slots', (p: WorkspacePayload) => { p.layout.slots[1].column = 0; }, /slot/],
-    ['a missing active chart', (p: WorkspacePayload) => { p.activePaneId = 'gone'; }, /active/],
+    [
+      'an unknown interval',
+      (p: WorkspacePayload) => {
+        p.panes[0].interval = '7q';
+      },
+      /interval/,
+    ],
+    [
+      'an unknown chart type',
+      (p: WorkspacePayload) => {
+        p.panes[0].chartType = 'nope';
+      },
+      /chart type/,
+    ],
+    [
+      'an unavailable study',
+      (p: WorkspacePayload) => {
+        p.panes[0].chart.indicators = [{ indicatorId: 'missing-study', settings: {}, paneIndex: 0 }];
+      },
+      /study/,
+    ],
+    [
+      'comparison symbols',
+      (p: WorkspacePayload) => {
+        p.panes[0].comparisons = [{ id: 'c', symbol: 'X', exchange: '', visible: true }];
+      },
+      /comparison/,
+    ],
+    [
+      'conflicting linked symbols',
+      (p: WorkspacePayload) => {
+        p.sync.symbol = true;
+        p.panes[1].symbol = 'OTHER';
+      },
+      /linked/,
+    ],
+    [
+      'linked symbols on different exchanges',
+      (p: WorkspacePayload) => {
+        p.sync.symbol = true;
+        p.panes[1].exchange = 'BSE';
+      },
+      /linked symbols/,
+    ],
+    [
+      'conflicting linked intervals',
+      (p: WorkspacePayload) => {
+        p.sync.interval = true;
+        p.panes[1].interval = '5m';
+      },
+      /linked intervals/,
+    ],
+    [
+      'a negative track weight',
+      (p: WorkspacePayload) => {
+        p.layout.columnWeights = [1, -1];
+      },
+      /weights/,
+    ],
+    [
+      'track weights that miss a track',
+      (p: WorkspacePayload) => {
+        p.layout.rowWeights = [1, 1];
+      },
+      /weights/,
+    ],
+    [
+      'overlapping slots',
+      (p: WorkspacePayload) => {
+        p.layout.slots[1].column = 0;
+      },
+      /slot/,
+    ],
+    [
+      'a missing active chart',
+      (p: WorkspacePayload) => {
+        p.activePaneId = 'gone';
+      },
+      /active/,
+    ],
   ])('refuses %s before building anything', (_name, change, reason) => {
     const { grid } = makeGrid({ preset: '1x2' });
     const payload = grid.getWorkspace();
@@ -533,9 +691,15 @@ describe('chart grid workspaces', () => {
   it('links the applied charts on their own saved instrument, not the one the grid showed before', () => {
     const { grid } = makeGrid({ preset: '1x2', links: { symbol: true, interval: true } });
     const payload = grid.getWorkspace();
-    for (const pane of payload.panes) { pane.symbol = 'ZZZ'; pane.interval = '5m'; }
+    for (const pane of payload.panes) {
+      pane.symbol = 'ZZZ';
+      pane.interval = '5m';
+    }
     expect(grid.applyWorkspace(payload)).toEqual({ applied: true });
-    expect(grid.cells().map(cell => [cell.widget.symbol(), cell.widget.interval()])).toEqual([['ZZZ', '5m'], ['ZZZ', '5m']]);
+    expect(grid.cells().map((cell) => [cell.widget.symbol(), cell.widget.interval()])).toEqual([
+      ['ZZZ', '5m'],
+      ['ZZZ', '5m'],
+    ]);
     grid.cells()[0].widget.setSymbol('YYY');
     expect(grid.cells()[1].widget.symbol()).toBe('YYY');
   });
@@ -550,9 +714,12 @@ describe('chart grid workspaces', () => {
     payload.sync = { crosshair: true, viewport: true, symbol: false, interval: false };
     const count = requests.length;
     expect(grid.applyWorkspace(payload).applied).toBe(true);
-    expect(requests.slice(count).map(entry => [entry.request.symbol, entry.request.interval])).toEqual([['LEFT', '1m'], ['RIGHT', '5m']]);
-    expect(grid.cells().map(cell => cell.widget.symbol())).toEqual(['LEFT', 'RIGHT']);
-    expect(requests.slice(0, count).every(entry => entry.request.signal?.aborted)).toBe(true);
+    expect(requests.slice(count).map((entry) => [entry.request.symbol, entry.request.interval])).toEqual([
+      ['LEFT', '1m'],
+      ['RIGHT', '5m'],
+    ]);
+    expect(grid.cells().map((cell) => cell.widget.symbol())).toEqual(['LEFT', 'RIGHT']);
+    expect(requests.slice(0, count).every((entry) => entry.request.signal?.aborted)).toBe(true);
   });
 
   it('restores saved track weights onto the tracks and the splitters', () => {
@@ -573,14 +740,17 @@ describe('chart grid workspaces', () => {
     payload.panes[1].interval = '5m';
     payload.sync = { crosshair: false, viewport: false, symbol: false, interval: false };
     expect(grid.applyWorkspace(payload)).toEqual({ applied: true });
-    expect(grid.cells().map(cell => [cell.widget.symbol(), cell.widget.interval()])).toEqual([['LEFT', '1m'], ['RIGHT', '5m']]);
+    expect(grid.cells().map((cell) => [cell.widget.symbol(), cell.widget.interval()])).toEqual([
+      ['LEFT', '1m'],
+      ['RIGHT', '5m'],
+    ]);
   });
 
   it('keeps every price pane on top unless the grid opts in, and then carries a moved one to another grid that did', () => {
     const { grid: pinned } = makeGrid({ preset: '1x2' });
-    expect(pinned.cells().map(cell => cell.widget.chart.movablePrimaryPane())).toEqual([false, false]);
+    expect(pinned.cells().map((cell) => cell.widget.chart.movablePrimaryPane())).toEqual([false, false]);
     const { grid: source } = makeGrid({ preset: '1x2', movablePrimaryPane: true });
-    expect(source.cells().map(cell => cell.widget.chart.movablePrimaryPane())).toEqual([true, true]);
+    expect(source.cells().map((cell) => cell.widget.chart.movablePrimaryPane())).toEqual([true, true]);
     const chart = source.cells()[1].widget.chart;
     chart.addIndicator('rsi');
     expect(chart.setPrimaryPaneIndex(1)).toBe(true);
@@ -592,7 +762,7 @@ describe('chart grid workspaces', () => {
     expect(refused.reason).toMatch(/movablePrimaryPane/);
     const { grid: target } = makeGrid({ preset: '1x2', movablePrimaryPane: true });
     expect(target.applyWorkspace(payload)).toEqual({ applied: true });
-    expect(target.cells().map(cell => cell.widget.chart.primaryPaneIndex())).toEqual([0, 1]);
+    expect(target.cells().map((cell) => cell.widget.chart.primaryPaneIndex())).toEqual([0, 1]);
   });
 
   it('restores each chart drawing magnet and stay mode', () => {
@@ -601,9 +771,15 @@ describe('chart grid workspaces', () => {
     payload.panes[1].magnet = 'strong';
     payload.panes[1].stay = true;
     expect(grid.applyWorkspace(payload)).toEqual({ applied: true });
-    const rails = grid.cells().map(cell => cell.widget.getState().rail);
-    expect(rails.map(rail => [rail?.magnet, rail?.stay])).toEqual([['off', false], ['strong', true]]);
-    expect(grid.getWorkspace().panes.map(pane => [pane.magnet, pane.stay])).toEqual([['off', false], ['strong', true]]);
+    const rails = grid.cells().map((cell) => cell.widget.getState().rail);
+    expect(rails.map((rail) => [rail?.magnet, rail?.stay])).toEqual([
+      ['off', false],
+      ['strong', true],
+    ]);
+    expect(grid.getWorkspace().panes.map((pane) => [pane.magnet, pane.stay])).toEqual([
+      ['off', false],
+      ['strong', true],
+    ]);
   });
 
   it('says the active chart changed when a preset or an applied layout moves it', () => {
@@ -631,7 +807,12 @@ describe('chart grid history periods', () => {
     const asked: string[] = [];
     const feed = (chart: { readonly id: string; readonly historyPeriod?: string }): DataFeed => {
       built.push({ ...chart });
-      return { getBars: async request => { asked.push(`${request.symbol}:${chart.historyPeriod ?? 'default'}`); return []; } };
+      return {
+        getBars: async (request) => {
+          asked.push(`${request.symbol}:${chart.historyPeriod ?? 'default'}`);
+          return [];
+        },
+      };
     };
     return { feed, built, asked };
   }
@@ -639,20 +820,29 @@ describe('chart grid history periods', () => {
   it('builds each chart feed from its saved period and writes the period back', async () => {
     const { feed, built, asked } = periodFeeds();
     const { grid } = makeGrid({ feed, preset: '1x2' });
-    expect(built.map(chart => chart.historyPeriod)).toEqual([undefined, undefined]);
+    expect(built.map((chart) => chart.historyPeriod)).toEqual([undefined, undefined]);
     const payload = grid.getWorkspace();
-    expect(payload.panes.every(pane => !('historyPeriod' in pane))).toBe(true);
-    payload.panes = [{ ...payload.panes[0], id: 'long', symbol: 'LLL', historyPeriod: '5y' }, { ...payload.panes[1], id: 'plain', symbol: 'PPP' }];
-    payload.layout.slots = [{ ...payload.layout.slots[0], paneId: 'long' }, { ...payload.layout.slots[1], paneId: 'plain' }];
+    expect(payload.panes.every((pane) => !('historyPeriod' in pane))).toBe(true);
+    payload.panes = [
+      { ...payload.panes[0], id: 'long', symbol: 'LLL', historyPeriod: '5y' },
+      { ...payload.panes[1], id: 'plain', symbol: 'PPP' },
+    ];
+    payload.layout.slots = [
+      { ...payload.layout.slots[0], paneId: 'long' },
+      { ...payload.layout.slots[1], paneId: 'plain' },
+    ];
     payload.activePaneId = 'long';
     expect(grid.applyWorkspace(parseWorkspacePayload(JSON.stringify(payload)))).toEqual({ applied: true });
     await flush();
-    expect(built.slice(2)).toEqual([{ id: 'long', historyPeriod: '5y' }, { id: 'plain', historyPeriod: undefined }]);
+    expect(built.slice(2)).toEqual([
+      { id: 'long', historyPeriod: '5y' },
+      { id: 'plain', historyPeriod: undefined },
+    ]);
     expect(asked).toContain('LLL:5y');
     expect(asked).toContain('PPP:default');
-    expect(grid.cells().map(cell => cell.historyPeriod)).toEqual(['5y', undefined]);
+    expect(grid.cells().map((cell) => cell.historyPeriod)).toEqual(['5y', undefined]);
     const saved = parseWorkspacePayload(JSON.stringify(grid.getWorkspace()));
-    expect(saved.panes.map(pane => pane.historyPeriod)).toEqual(['5y', undefined]);
+    expect(saved.panes.map((pane) => pane.historyPeriod)).toEqual(['5y', undefined]);
   });
 
   it('gives a chart a larger preset adds the active chart period with its instrument', () => {
@@ -681,17 +871,17 @@ describe('chart grid linked exchanges', () => {
     vi.useFakeTimers();
     const storage = new MemoryStorage();
     const { grid } = makeGrid({ persist: 'desk', storage, preset: '1x2', links: { symbol: true } });
-    const [leader, follower] = grid.cells().map(cell => cell.widget);
+    const [leader, follower] = grid.cells().map((cell) => cell.widget);
     leader.setSymbol('AAA', 'BSE');
     expect([follower.symbol(), follower.exchange()]).toEqual(['AAA', 'BSE']);
     follower.setSymbol('AAA', 'NSE');
     expect([leader.symbol(), leader.exchange()]).toEqual(['AAA', 'NSE']);
     leader.setSymbol('AAA', 'BSE');
     await flush();
-    expect(stored(storage).panes.map(pane => pane.exchange)).toEqual(['BSE', 'BSE']);
+    expect(stored(storage).panes.map((pane) => pane.exchange)).toEqual(['BSE', 'BSE']);
     grid.destroy();
     const { grid: restored } = makeGrid({ persist: 'desk', storage, preset: '1x3' });
-    expect(restored.cells().map(cell => `${cell.widget.symbol()}:${cell.widget.exchange()}`)).toEqual(['AAA:BSE', 'AAA:BSE']);
+    expect(restored.cells().map((cell) => `${cell.widget.symbol()}:${cell.widget.exchange()}`)).toEqual(['AAA:BSE', 'AAA:BSE']);
   });
 
   it('adopts the active chart exchange when symbol linking is switched on', () => {
@@ -699,20 +889,20 @@ describe('chart grid linked exchanges', () => {
     grid.cells()[1].widget.setSymbol('AAA', 'BSE');
     grid.setActive(grid.cells()[0].id);
     grid.setLinks({ symbol: true });
-    expect(grid.cells().map(cell => `${cell.widget.symbol()}:${cell.widget.exchange()}`)).toEqual(['AAA:NSE', 'AAA:NSE']);
+    expect(grid.cells().map((cell) => `${cell.widget.symbol()}:${cell.widget.exchange()}`)).toEqual(['AAA:NSE', 'AAA:NSE']);
     expect(grid.applyWorkspace(grid.getWorkspace())).toEqual({ applied: true });
   });
 
   it('adopts the active chart symbol and interval, not the last one changed, when linking is switched on', () => {
     const { grid } = makeGrid({ preset: '1x3' });
-    const widgets = grid.cells().map(cell => cell.widget);
+    const widgets = grid.cells().map((cell) => cell.widget);
     widgets[2].setSymbol('CCC');
     widgets[2].setInterval('5m');
     widgets[0].setSymbol('DDD');
     widgets[0].setInterval('15m');
     grid.setActive(grid.cells()[2].id);
     grid.setLinks({ symbol: true, interval: true });
-    expect(widgets.map(widget => `${widget.symbol()} ${widget.interval()}`)).toEqual(['CCC 5m', 'CCC 5m', 'CCC 5m']);
+    expect(widgets.map((widget) => `${widget.symbol()} ${widget.interval()}`)).toEqual(['CCC 5m', 'CCC 5m', 'CCC 5m']);
   });
 });
 
@@ -731,7 +921,7 @@ describe('chart grid persistence timing', () => {
     expect(stored(storage).sync.symbol).toBe(true);
     grid.cells()[1].widget.setSymbol('BBB');
     await flush();
-    expect(stored(storage).panes.map(pane => pane.symbol)).toEqual(['BBB', 'BBB']);
+    expect(stored(storage).panes.map((pane) => pane.symbol)).toEqual(['BBB', 'BBB']);
   });
 
   it('flushes a pending save when the page hides, goes away or the grid is destroyed', async () => {
@@ -850,7 +1040,7 @@ describe('chart grid keys that belong to the grid', () => {
 describe('chart grid linked viewports across hidden charts', () => {
   it('brings a chart that was hidden onto the linked window when it is shown again', async () => {
     const { grid } = makeGrid({ preset: '1x3', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
     // Compact: only the first chart has a plot, the others are zero wide.
@@ -872,7 +1062,7 @@ describe('chart grid linked viewports across hidden charts', () => {
   it('keeps a chart that fitted a new instrument on that view through a resize', async () => {
     const { feed, requests } = pendingFeed();
     const { grid } = makeGrid({ feed, preset: '1x2', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     requests[0].resolve(bars(200));
     await flush();
     charts[0].setVisibleLogicalRange({ from: 30, to: 60 });
@@ -888,7 +1078,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('forgets the linked window when the chart holding it changes instrument, and only then', async () => {
     const { grid } = makeGrid({ preset: '1x3', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
     const own = charts[2].getVisibleLogicalRange();
@@ -911,7 +1101,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('keeps a chart whose first bars fitted its view on that view through a resize', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { viewport: true, crosshair: false } });
-    const [a, b] = grid.cells().map(cell => cell.widget.chart);
+    const [a, b] = grid.cells().map((cell) => cell.widget.chart);
     grid.cells()[0].widget.series.setData(bars(200));
     await flush();
     a.setVisibleLogicalRange({ from: 30, to: 60 });
@@ -959,7 +1149,8 @@ describe('chart grid linked viewports across hidden charts', () => {
     const chart = grid.cells()[0].widget.chart;
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
-    const before = chart.getVisibleLogicalRange(), spacing = chart.timeScale.barSpacing;
+    const before = chart.getVisibleLogicalRange(),
+      spacing = chart.timeScale.barSpacing;
     chart.applySize(900, 400);
     // A wider chart shows more bars at the same bar width.
     expect(chart.timeScale.barSpacing).toBe(spacing);
@@ -974,7 +1165,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('keeps a resized chart on the right edge while new bars arrive, in step with the others', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
     charts[0].setVisibleLogicalRange({ from: 160, to: 203 });
@@ -991,7 +1182,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('shows a hidden chart on the window the linked charts reached with new bars, not the last pan', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
     charts[1].applySize(0, 400);
@@ -1005,7 +1196,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('pulls no chart back to a window from before viewport linking was switched off and on', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
     charts[0].setVisibleLogicalRange({ from: 30, to: 60 });
@@ -1026,7 +1217,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('forgets the linked window when the chart it follows is removed', async () => {
     const { grid } = makeGrid({ preset: '1x3', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
     const edge = charts[1].getVisibleLogicalRange().to;
@@ -1041,7 +1232,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('shows the chart the window was read from on its own window, which followed new bars while hidden', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     for (const cell of grid.cells()) cell.widget.series.setData(bars(200));
     await flush();
     charts[0].setVisibleLogicalRange({ from: 160, to: 203 });
@@ -1053,7 +1244,7 @@ describe('chart grid linked viewports across hidden charts', () => {
 
   it('moves the linked window to a chart that takes it, so it follows the bars that chart receives', async () => {
     const { grid } = makeGrid({ preset: '1x2', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     grid.cells()[0].widget.series.setData(bars(205));
     grid.cells()[1].widget.series.setData(bars(200));
     await flush();
@@ -1072,7 +1263,7 @@ describe('chart grid linked viewports across hidden charts', () => {
   it('keeps the linked window on what a refreshed chart shows, not on its bars before they were re-anchored', async () => {
     const { feed, requests } = pendingFeed();
     const { grid } = makeGrid({ feed, preset: '1x2', links: { viewport: true, crosshair: false } });
-    const charts = grid.cells().map(cell => cell.widget.chart);
+    const charts = grid.cells().map((cell) => cell.widget.chart);
     requests[0].resolve(bars(200));
     await flush();
     charts[1].applySize(0, 400);

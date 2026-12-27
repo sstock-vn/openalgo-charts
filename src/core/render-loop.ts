@@ -15,9 +15,7 @@ const noopCancel: RafCanceller = () => {};
  * would otherwise wait on a browser frame that never comes), else the
  * platform's animation frame, else a 16 ms timer where there is none.
  */
-export function resolveRaf(
-  opts?: { schedule: RafScheduler; cancel?: RafCanceller },
-): { schedule: RafScheduler; cancel: RafCanceller } {
+export function resolveRaf(opts?: { schedule: RafScheduler; cancel?: RafCanceller }): { schedule: RafScheduler; cancel: RafCanceller } {
   if (opts) return { schedule: opts.schedule, cancel: opts.cancel ?? noopCancel };
   if (typeof requestAnimationFrame === 'function') {
     return { schedule: (cb) => requestAnimationFrame(cb), cancel: (h) => cancelAnimationFrame(h) };

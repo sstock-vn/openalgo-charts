@@ -18,7 +18,12 @@ const history = (): Bar[] => [
 const req: BarsRequest = { symbol: 'AAA', exchange: 'X', interval: 'D', from: 0, to: 8 * DAY };
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(fn => fn()); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+});
 function make(feed: DataFeed, options: DataLoadingOptions = {}) {
   const controller = new DataLoadingController(feed, { now: () => 8 * DAY, ...options });
   cleanups.push(() => controller.destroy());
@@ -37,7 +42,7 @@ describe('bars that break OHLC rules', () => {
     const controller = make({ getBars: async () => history() }, { invalidBars: 'repair' });
     await controller.load(req);
     expect(controller.getState().status).toBe('ready');
-    const byTime = new Map(controller.bars().map(bar => [bar.time, bar]));
+    const byTime = new Map(controller.bars().map((bar) => [bar.time, bar]));
     expect(byTime.get(2 * DAY)).toMatchObject({ open: 10, high: 10.2, low: 9.5, close: 10.2 });
     expect(byTime.get(3 * DAY)).toMatchObject({ open: 10, high: 10.5, low: 10, close: 10.3 });
   });
@@ -45,13 +50,13 @@ describe('bars that break OHLC rules', () => {
   it('repair drops a bar with a non-finite price and keeps the rest', async () => {
     const controller = make({ getBars: async () => history() }, { invalidBars: 'repair' });
     await controller.load(req);
-    expect(controller.bars().map(bar => bar.time / DAY)).toEqual([1, 2, 3, 4, 5, 7]);
+    expect(controller.bars().map((bar) => bar.time / DAY)).toEqual([1, 2, 3, 4, 5, 7]);
   });
 
   it('repair keeps a bar whose volume is negative, without a volume', async () => {
     const controller = make({ getBars: async () => history() }, { invalidBars: 'repair' });
     await controller.load(req);
-    const bar = controller.bars().find(value => value.time === 5 * DAY)!;
+    const bar = controller.bars().find((value) => value.time === 5 * DAY)!;
     expect(bar.volume).toBeUndefined();
     expect(bar.close).toBe(10.2);
   });
@@ -60,7 +65,7 @@ describe('bars that break OHLC rules', () => {
     const controller = make({ getBars: async () => history() }, { invalidBars: 'drop' });
     await controller.load(req);
     expect(controller.getState().status).toBe('ready');
-    expect(controller.bars().map(bar => bar.time / DAY)).toEqual([1, 4, 7]);
+    expect(controller.bars().map((bar) => bar.time / DAY)).toEqual([1, 4, 7]);
   });
 
   it('reports counts once per batch with the request', async () => {
@@ -74,16 +79,19 @@ describe('bars that break OHLC rules', () => {
 
   it('applies the mode to a cached snapshot, an older page and a pushed live bar', async () => {
     const broken = (time: number): Bar => ({ time, open: 10, high: 9, low: 9.5, close: 10.2 });
-    const controller = make({
-      getCachedBars: async () => [broken(6 * DAY), good(7 * DAY)],
-      getBars: async () => [broken(6 * DAY), good(7 * DAY)],
-      getBarsPage: async () => ({ bars: [good(4 * DAY), broken(5 * DAY)], hasMore: false }),
-    }, { invalidBars: 'repair' });
+    const controller = make(
+      {
+        getCachedBars: async () => [broken(6 * DAY), good(7 * DAY)],
+        getBars: async () => [broken(6 * DAY), good(7 * DAY)],
+        getBarsPage: async () => ({ bars: [good(4 * DAY), broken(5 * DAY)], hasMore: false }),
+      },
+      { invalidBars: 'repair' },
+    );
     await controller.load(req);
     expect(controller.getState().status).toBe('ready');
     await controller.loadMore();
-    expect(controller.bars().map(bar => bar.time / DAY)).toEqual([4, 5, 6, 7]);
-    expect(controller.bars().find(bar => bar.time === 5 * DAY)!.high).toBe(10.2);
+    expect(controller.bars().map((bar) => bar.time / DAY)).toEqual([4, 5, 6, 7]);
+    expect(controller.bars().find((bar) => bar.time === 5 * DAY)!.high).toBe(10.2);
     controller.pushBar(broken(8 * DAY));
     expect(controller.getState().status).toBe('ready');
     expect(controller.bars()[controller.bars().length - 1]).toMatchObject({ time: 8 * DAY, high: 10.2, low: 9 });
@@ -94,6 +102,6 @@ describe('bars that break OHLC rules', () => {
     await controller.load(req);
     controller.pushBar({ time: 2 * DAY, open: 10, high: 9, low: 9.5, close: 10.2 });
     expect(controller.getState().status).toBe('ready');
-    expect(controller.bars().map(bar => bar.time / DAY)).toEqual([1]);
+    expect(controller.bars().map((bar) => bar.time / DAY)).toEqual([1]);
   });
 });

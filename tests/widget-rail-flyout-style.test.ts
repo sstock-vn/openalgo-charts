@@ -14,14 +14,24 @@ beforeAll(ensureWindowGlobal);
 const T0 = 1_700_000_000;
 const bars = (n = 30): Bar[] => Array.from({ length: n }, (_, i) => ({ time: T0 + i * 86400, open: 99, high: 102, low: 98, close: 100 }));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 function openLines(rail: RailOptions | undefined, extra: WidgetOptions = {}): FakeElement {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    ...(rail === undefined ? {} : { rail }), ...extra,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...(rail === undefined ? {} : { rail }),
+    ...extra,
   });
   w.chart.applySize(800, 600);
   w.series.setData(bars());
@@ -43,10 +53,20 @@ describe('rail flyout style', () => {
   });
 
   it('sizes the list and its rows from rail.flyout, and colours the armed row', () => {
-    const fly = openLines({ flyout: {
-      rowHeight: 40, fontSize: 14, padding: 0, rowPadding: 12, rowRadius: 0, glyph: 28, maxWidth: 400, headRules: true,
-      activeBackground: '#131722', activeColor: '#ffffff',
-    } });
+    const fly = openLines({
+      flyout: {
+        rowHeight: 40,
+        fontSize: 14,
+        padding: 0,
+        rowPadding: 12,
+        rowRadius: 0,
+        glyph: 28,
+        maxWidth: 400,
+        headRules: true,
+        activeBackground: '#131722',
+        activeColor: '#ffffff',
+      },
+    });
     expect(prop(fly, '--oac-fly-row-h')).toBe('40px');
     expect(prop(fly, '--oac-fly-font')).toBe('14px');
     expect(prop(fly, '--oac-fly-pad')).toBe('0px');
@@ -75,13 +95,19 @@ describe('rail flyout style', () => {
 
   it('shows the flyout chords in that style when the widget is built with it', () => {
     const fly = openLines(undefined, { chordStyle: 'symbols' });
-    const chords = fly.querySelectorAll('.oac-fly__chord').map(el => el.textContent).filter(Boolean);
+    const chords = fly
+      .querySelectorAll('.oac-fly__chord')
+      .map((el) => el.textContent)
+      .filter(Boolean);
     expect(chords.length).toBeGreaterThan(0);
     for (const c of chords) expect(c).not.toContain('+T');
   });
 
   it('a group width wins over maxWidth', () => {
-    const fly = openLines({ flyout: { maxWidth: 400 }, groups: [{ id: 'lines', title: 'Lines', width: 292, items: [{ tool: 'trend-line' }, { tool: 'ray' }] }] });
+    const fly = openLines({
+      flyout: { maxWidth: 400 },
+      groups: [{ id: 'lines', title: 'Lines', width: 292, items: [{ tool: 'trend-line' }, { tool: 'ray' }] }],
+    });
     expect(prop(fly, '--oac-fly-w')).toBe('292px');
     expect(WIDGET_CSS).toMatch(/\.oac-fly \{[^}]*width: var\(--oac-fly-w, auto\)/);
   });
@@ -100,8 +126,15 @@ describe('rail flyout offsets', () => {
   function placed(flyout: RailOptions['flyout'], top = 300): FakeElement {
     const doc = fakeWidgetDocument();
     const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       ...(flyout === undefined ? {} : { rail: { flyout } }),
     });
     w.chart.applySize(800, 600);
@@ -115,7 +148,10 @@ describe('rail flyout offsets', () => {
     fire(btn, 'contextmenu');
     return root.querySelector('.oac-fly') as FakeElement;
   }
-  const at = (fly: FakeElement): { left: number; top: number } => ({ left: Number.parseFloat(fly.style.left as string), top: Number.parseFloat(fly.style.top as string) });
+  const at = (fly: FakeElement): { left: number; top: number } => ({
+    left: Number.parseFloat(fly.style.left as string),
+    top: Number.parseFloat(fly.style.top as string),
+  });
 
   it('sits 6 px off the rail, its top on the button, by default', () => {
     expect(at(placed(undefined))).toEqual({ left: 58, top: 300 });
@@ -130,4 +166,3 @@ describe('rail flyout offsets', () => {
     expect(at(placed({ offsetY: -6 }, 4)).top).toBe(8);
   });
 });
-

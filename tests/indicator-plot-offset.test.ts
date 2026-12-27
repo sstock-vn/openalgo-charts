@@ -24,21 +24,38 @@ class Recorder implements IRenderBackend {
   public readonly kind = 'canvas2d' as const;
   public readonly calls: { style: SeriesStyle; items: DrawItem[] }[] = [];
   private readonly _inner = new Canvas2dBackend();
-  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void { this._inner.mount(canvas, ctx); }
-  public resize(w: number, h: number, dpr: number): void { this._inner.resize(w, h, dpr); }
-  public beginFrame(clear: boolean): void { this._inner.beginFrame(clear); }
+  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void {
+    this._inner.mount(canvas, ctx);
+  }
+  public resize(w: number, h: number, dpr: number): void {
+    this._inner.resize(w, h, dpr);
+  }
+  public beginFrame(clear: boolean): void {
+    this._inner.beginFrame(clear);
+  }
   public drawSeries(
-    entry: RendererEntry, items: readonly DrawItem[], priceToY: (p: number) => number,
-    barSpacing: number, dpr: number, style: SeriesStyle, rc: SeriesRenderContext,
+    entry: RendererEntry,
+    items: readonly DrawItem[],
+    priceToY: (p: number) => number,
+    barSpacing: number,
+    dpr: number,
+    style: SeriesStyle,
+    rc: SeriesRenderContext,
   ): void {
     // Copies of the items, not the items: the pane reuses them from frame to
     // frame, so a record kept past the next frame has to own its own.
     this.calls.push({ style, items: items.map((it) => ({ ...it })) });
     this._inner.drawSeries(entry, items, priceToY, barSpacing, dpr, style, rc);
   }
-  public endFrame(): void { this._inner.endFrame(); }
-  public overlay2d(): CanvasRenderingContext2D | null { return this._inner.overlay2d(); }
-  public destroy(): void { this._inner.destroy(); }
+  public endFrame(): void {
+    this._inner.endFrame();
+  }
+  public overlay2d(): CanvasRenderingContext2D | null {
+    return this._inner.overlay2d();
+  }
+  public destroy(): void {
+    this._inner.destroy();
+  }
 }
 
 const point = (i: number): Bar => ({ time: 1000 + i * 60, open: 100 + i, high: 100 + i, low: 100 + i, close: 100 + i });
@@ -48,11 +65,25 @@ describe('barOffset on a series', () => {
     const doc = fakeDocument();
     const recorders: Recorder[] = [];
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-      renderBackend: () => { const r = new Recorder(); recorders.push(r); return r; },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      renderBackend: () => {
+        const r = new Recorder();
+        recorders.push(r);
+        return r;
+      },
     });
-    const paint = (): void => { chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full)); };
+    const paint = (): void => {
+      chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
+    };
     chart.applySize(800, 600);
     const series = chart.addSeries('line');
     const data = Array.from({ length: 10 }, (_, i) => point(i));
@@ -88,26 +119,44 @@ describe('barOffset on a series', () => {
 });
 
 describe('IndicatorPlot.offset', () => {
-  interface Rig { host: IndicatorHost; styles: Record<string, unknown>[]; fills: IndicatorFill[]; legend: string[][] }
+  interface Rig {
+    host: IndicatorHost;
+    styles: Record<string, unknown>[];
+    fills: IndicatorFill[];
+    legend: string[][];
+  }
   function rig(source: Bar[]): Rig {
     const styles: Record<string, unknown>[] = [];
     const fills: IndicatorFill[] = [];
     const legend: string[][] = [];
     const host: IndicatorHost = {
-      addIndicatorLegend: () => ({ setOptions: () => {}, setValues: (v: { text: string }[]) => { legend.push(v.map((x) => x.text)); } }) as never,
+      addIndicatorLegend: () =>
+        ({
+          setOptions: () => {},
+          setValues: (v: { text: string }[]) => {
+            legend.push(v.map((x) => x.text));
+          },
+        }) as never,
       removeIndicatorLegend: () => {},
       legendRowsOn: () => 0,
       addIndicatorSeries: (_t, _p, style): SeriesApi => {
         styles.push(style ?? {});
         return {
-          setData: () => {}, prependData: () => {}, update: () => {}, getData: () => [],
-          applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+          setData: () => {},
+          prependData: () => {},
+          update: () => {},
+          getData: () => [],
+          applyOptions: () => {},
+          remove: () => {},
+          priceScale: () => ({}) as never,
           createMarkers: () => ({ setMarkers: () => {} }) as never,
         };
       },
       addIndicatorLevel: () => ({}) as never,
       removeIndicatorLevel: () => {},
-      addIndicatorFill: (fill) => { fills.push(fill); },
+      addIndicatorFill: (fill) => {
+        fills.push(fill);
+      },
       removeIndicatorFill: () => {},
       removeIndicatorMarkers: () => {},
       addIndicatorTable: () => ({ setRows: () => {}, setOptions: () => {} }) as never,
@@ -120,7 +169,10 @@ describe('IndicatorPlot.offset', () => {
   }
 
   const d: IndicatorDescriptor = {
-    id: 'off-2', name: 'Displaced', placement: 'onchart', inputs: [],
+    id: 'off-2',
+    name: 'Displaced',
+    placement: 'onchart',
+    inputs: [],
     plots: [
       { key: 'a', type: 'line', title: 'a', offset: 2 },
       { key: 'b', type: 'line', title: 'b', offset: 2 },

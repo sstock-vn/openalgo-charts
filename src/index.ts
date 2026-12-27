@@ -5,31 +5,83 @@ export { VERSION, version } from './version';
 
 export { createChart, Chart, compactVolume, PRICE_SCALE_MODES } from './core/chart';
 export type {
-  ChartOptions, ChartNavigationOptions, ChartWatermarkOptions, BrandingChangedEvent, PlotRect, AddSeriesOptions, CrosshairMoveEvent, ChartEventOptions,
-  AddIndicatorOptions, ChartApplyOptions,
-  ContextMenuEvent, ContextMenuTarget, ContextMenuTargetKind, PriceAxisState, LayoutChangeEvent, LayoutSetter,
-  AxisChromeOptions, ZoomAnchor, DoubleClickAction, DoubleClickOptions, DoubleClickEvent, ExportSvgOptions,
-  PointerModifiers, PointerKind, PointerSample, PointerInfo,
-  ChartClickEvent, ChartEventClick, ChartDragEvent, ChartDragEndEvent, RendererFallbackEvent,
+  ChartOptions,
+  ChartNavigationOptions,
+  ChartWatermarkOptions,
+  BrandingChangedEvent,
+  PlotRect,
+  AddSeriesOptions,
+  CrosshairMoveEvent,
+  ChartEventOptions,
+  AddIndicatorOptions,
+  ChartApplyOptions,
+  ContextMenuEvent,
+  ContextMenuTarget,
+  ContextMenuTargetKind,
+  PriceAxisState,
+  LayoutChangeEvent,
+  LayoutSetter,
+  AxisChromeOptions,
+  ZoomAnchor,
+  DoubleClickAction,
+  DoubleClickOptions,
+  DoubleClickEvent,
+  ExportSvgOptions,
+  PointerModifiers,
+  PointerKind,
+  PointerSample,
+  PointerInfo,
+  ChartClickEvent,
+  ChartEventClick,
+  ChartDragEvent,
+  ChartDragEndEvent,
+  RendererFallbackEvent,
 } from './core/chart';
 // The bus's inventory: every name `chart.on` takes and its payload. A tier or a
 // host adds names by declaration merging into `ChartEventMap`.
 export type {
-  ChartEventMap, EmptyEvent, ChartHoverEvent, ChartDragCancelEvent, ChartViewportEvent, ChartResizeEvent, LazyLoadEvent,
-  PaneEvent, PaneMovedEvent, PaneMaximizedEvent, PaneCollapsedEvent, PriceAxisPlacementChangedEvent,
-  IndicatorInstanceEvent, IndicatorDataStatusEvent, TimezoneChangedEvent, PickStartEvent, PickEndEvent,
+  ChartEventMap,
+  EmptyEvent,
+  ChartHoverEvent,
+  ChartDragCancelEvent,
+  ChartViewportEvent,
+  ChartResizeEvent,
+  LazyLoadEvent,
+  PaneEvent,
+  PaneMovedEvent,
+  PaneMaximizedEvent,
+  PaneCollapsedEvent,
+  PriceAxisPlacementChangedEvent,
+  IndicatorInstanceEvent,
+  IndicatorDataStatusEvent,
+  TimezoneChangedEvent,
+  PickStartEvent,
+  PickEndEvent,
 } from './core/chart-events';
 // vector export: the serialising context behind `chart.exportSVG`, exported so
 // a host can run its own primitives or a bare renderer into one.
 export { SvgContext, SvgLinearGradient } from './render/svg-export';
 export type { SvgContextOptions } from './render/svg-export';
 export { exportChartDataCsv } from './model/chart-data-export';
-export type { ChartDataCsvOptions, ChartDataCsvRange, ChartDataColumn, ChartDataProjectionContext, ChartDataCsvFormatters } from './model/chart-data-export';
+export type {
+  ChartDataCsvOptions,
+  ChartDataCsvRange,
+  ChartDataColumn,
+  ChartDataProjectionContext,
+  ChartDataCsvFormatters,
+} from './model/chart-data-export';
 export { Pane } from './core/pane';
 export { ChartObjects } from './model/chart-objects';
 export type {
-  ChartObjectKind, ChartObjectCapabilities, ChartObjectSnapshot, ChartObjectDefinition,
-  ChartObjectProvider, ChartObjectDrawing, ChartObjectDrawingSource, ChartObjectDrawingGroup, ChartObjectsOptions,
+  ChartObjectKind,
+  ChartObjectCapabilities,
+  ChartObjectSnapshot,
+  ChartObjectDefinition,
+  ChartObjectProvider,
+  ChartObjectDrawing,
+  ChartObjectDrawingSource,
+  ChartObjectDrawingGroup,
+  ChartObjectsOptions,
   ChartObjectBand,
 } from './model/chart-objects';
 export { darkTheme, lightTheme, DEFAULT_THEME } from './theme';
@@ -55,10 +107,7 @@ export type { PriceAxisSide, PriceAxisPlacement, PriceAxisSlot } from './model/p
 // canvas option block (grid, crosshair, scales, margins). The resolvers are
 // values because a host building its own settings dialog previews with them.
 export { dashPattern, resolveGridStyle, resolveScaleStyle, resolvePlotMargins, SCALE_FONT_MIN, SCALE_FONT_MAX } from './render/grid';
-export type {
-  CanvasOptions, CanvasLineStyle, GridOptions, GridStyle, GridAxisStyle,
-  ScaleCanvasOptions, PlotMarginOptions,
-} from './render/grid';
+export type { CanvasOptions, CanvasLineStyle, GridOptions, GridStyle, GridAxisStyle, ScaleCanvasOptions, PlotMarginOptions } from './render/grid';
 export { resolveCrosshairStyle } from './render/crosshair';
 export type { CrosshairOptions, CrosshairStyle } from './render/crosshair';
 
@@ -70,12 +119,14 @@ export type { CandleStyle, CandleTier, CandleGeometry } from './render/candles';
 // ('@sstock/charts/webgl') and `renderer: 'auto'` picks it up. Nothing under
 // render/webgl is imported here: that is what keeps it out of the base bundle.
 export {
-  registerRenderBackend, unregisterRenderBackend, registeredRenderBackends,
-  resolveRenderBackend, createRenderBackend, backendDegradation,
+  registerRenderBackend,
+  unregisterRenderBackend,
+  registeredRenderBackends,
+  resolveRenderBackend,
+  createRenderBackend,
+  backendDegradation,
 } from './render/backend';
-export type {
-  IRenderBackend, RenderBackendKind, RendererChoice, RenderBackendFactory, RenderDevice, RendererFallbackReason,
-} from './render/backend';
+export type { IRenderBackend, RenderBackendKind, RendererChoice, RenderBackendFactory, RenderDevice, RendererFallbackReason } from './render/backend';
 export { Canvas2dBackend } from './render/canvas2d-backend';
 export { DEFAULT_HISTOGRAM_STYLE } from './render/histogram';
 export type { HistogramStyle } from './render/histogram';
@@ -147,32 +198,27 @@ export type { IndicatorPolicy, IndicatorEditOptions } from './model/indicator-po
 
 // serialisable chart state (saved layouts / templates / drawings passthrough)
 export { CHART_STATE_VERSION, parsePaneState } from './model/chart-state';
-export type {
-  ChartState,
-  PaneState,
-  PriceScaleState,
-  SeriesState,
-  IndicatorState,
-  RestoreReport,
-  ChartRestoreOptions,
-} from './model/chart-state';
+export type { ChartState, PaneState, PriceScaleState, SeriesState, IndicatorState, RestoreReport, ChartRestoreOptions } from './model/chart-state';
 
 // settings dialog: a declarative schema in the same control vocabulary the
 // indicator form already uses, plus its round-trip pair
 export { chartSettingsSchema, readChartSettings, applyChartSettings } from './model/chart-settings';
 export type {
-  ChartSettingsTab, ChartSettingsTabId, ChartSettingsValue, ChartSettingsValues, ChartSettingsState,
+  ChartSettingsTab,
+  ChartSettingsTabId,
+  ChartSettingsValue,
+  ChartSettingsValues,
+  ChartSettingsState,
   // `ChartSettingsTab.inputs` is typed as these, so a host building its own
   // settings dialog cannot annotate the value it is handed without the name.
-  ChartSettingsInput, ChartSettingsColorPairInput,
+  ChartSettingsInput,
+  ChartSettingsColorPairInput,
 } from './model/chart-settings';
 
 // headless market replay (host renders its own transport bar)
 export { ReplayController } from './replay/controller';
 export { isReplaying } from './model/replay-window';
-export type {
-  ReplayOptions, ReplayState, ReplaySimulation, ReplayScheduler, ReplayChartHost, ReplayViewport,
-} from './replay/controller';
+export type { ReplayOptions, ReplayState, ReplaySimulation, ReplayScheduler, ReplayChartHost, ReplayViewport } from './replay/controller';
 export type { ReplayTiming, ReplayBarEndTime } from './replay/timeline';
 export { ReplayGroup } from './replay/group';
 export type { ReplayScope, ReplayGroupChartHost, ReplayGroupMember, ReplayGroupOptions, ReplayGroupState } from './replay/group';
@@ -180,8 +226,13 @@ export type { ReplayScope, ReplayGroupChartHost, ReplayGroupMember, ReplayGroupO
 // headless multi-symbol comparison (host renders its own symbol chips)
 export { addComparison, comparisonController, ComparisonController } from './compare/controller';
 export type {
-  ComparisonOptions, ComparisonHandle, ComparisonMode, ComparisonBaseline,
-  ComparisonControllerOptions, ComparisonChartHost, ComparisonPane,
+  ComparisonOptions,
+  ComparisonHandle,
+  ComparisonMode,
+  ComparisonBaseline,
+  ComparisonControllerOptions,
+  ComparisonChartHost,
+  ComparisonPane,
 } from './compare/controller';
 export { alignToPrimary } from './compare/align';
 export type { ComparisonAlignment } from './compare/align';
@@ -191,9 +242,15 @@ export type { ComparisonAlignment } from './compare/align';
 // daily chart and an hourly one stay on the same instant.
 export { LinkGroup, createLinkGroup, followerIndex, followerRange, LinkCrosshair, LINK_CROSSHAIR_ALPHA, filterLinkAppearance } from './link/index';
 export type {
-  LinkChart, LinkOptions, LinkMemberOptions, ResolvedLinkOptions,
-  LinkDataLayer, LinkMissingPolicy,
-  LinkAppearanceAdapter, LinkAppearanceValues, LinkDrawingsAdapter,
+  LinkChart,
+  LinkOptions,
+  LinkMemberOptions,
+  ResolvedLinkOptions,
+  LinkDataLayer,
+  LinkMissingPolicy,
+  LinkAppearanceAdapter,
+  LinkAppearanceValues,
+  LinkDrawingsAdapter,
 } from './link/index';
 
 export { CandleBuilder, DEFAULT_CANDLE_BUILDER_OPTIONS } from './feed/candle-builder';
@@ -203,7 +260,16 @@ export type { SeriesApi, PriceScaleId, PriceFormat, BarConfirmationOptions, Seri
 
 // primitives / plugin API
 export { bestHit } from './primitives/primitive';
-export type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, PrimitiveAnchor, PrimitivePlacement, ZOrder } from './primitives/primitive';
+export type {
+  AxisMarks,
+  IPrimitive,
+  PrimitiveHit,
+  PrimitiveHost,
+  PrimitiveRenderContext,
+  PrimitiveAnchor,
+  PrimitivePlacement,
+  ZOrder,
+} from './primitives/primitive';
 export { IndicatorFill } from './primitives/indicator-fill';
 export type { IndicatorFillOptions, FillPoint, FillGradient } from './primitives/indicator-fill';
 export { IndicatorDrawings } from './primitives/indicator-draws';
@@ -216,12 +282,21 @@ export type { PriceLineOptions } from './primitives/price-line';
 // price-level family: previous close, session high/low, extended-hours opens
 // and closes, bid/ask: each a line and an axis tag that toggle together.
 export {
-  PriceLevels, PRICE_LEVEL_KINDS, computePriceLevels,
-  lastPriceLevelFromSeriesStyle, seriesStyleForLastPriceLevel,
+  PriceLevels,
+  PRICE_LEVEL_KINDS,
+  computePriceLevels,
+  lastPriceLevelFromSeriesStyle,
+  seriesStyleForLastPriceLevel,
 } from './primitives/price-levels';
 export type {
-  PriceLevelKind, PriceLevelStyle, PriceLevelsOptions, PriceLevelValues,
-  PriceLevelInput, PriceLevelQuote, MarketPhase, MarketPhaseFn,
+  PriceLevelKind,
+  PriceLevelStyle,
+  PriceLevelsOptions,
+  PriceLevelValues,
+  PriceLevelInput,
+  PriceLevelQuote,
+  MarketPhase,
+  MarketPhaseFn,
 } from './primitives/price-levels';
 export { SeriesMarkers, markerSizePx, effectiveMarkerPx, drawShape, drawLabel } from './primitives/markers';
 export type { SeriesMarker, MarkerShape, MarkerPosition, MarkerSize } from './primitives/markers';
@@ -240,13 +315,29 @@ export { ChartTable, tableOrigin, DEFAULT_CHART_TABLE_OPTIONS } from './primitiv
 export type { TableCell, TablePosition, ChartTableOptions } from './primitives/table';
 export { PaneLegend } from './primitives/pane-legend';
 export type {
-  PaneLegendOptions, PaneLegendAction, LegendValue, LegendField, LegendTitleMode,
-  LegendStatusData, LegendStatusSource, LegendStatusLineOptions,
+  PaneLegendOptions,
+  PaneLegendAction,
+  LegendValue,
+  LegendField,
+  LegendTitleMode,
+  LegendStatusData,
+  LegendStatusSource,
+  LegendStatusLineOptions,
 } from './primitives/pane-legend';
 export { TimeNavigator, DEFAULT_TIME_NAVIGATOR_OPTIONS } from './primitives/time-navigator';
 export type { TimeNavigatorOptions, TimeNavigatorAction } from './primitives/time-navigator';
 export { EventMarkers } from './primitives/event-markers';
-export type { ChartEvent, ChartEventDetails, EventDetailField, EventDetailSpan, EventDetailInline, EventDetailBlock, EventGroup, EventMarkersOptions, EventMarkerDetails } from './primitives/event-markers';
+export type {
+  ChartEvent,
+  ChartEventDetails,
+  EventDetailField,
+  EventDetailSpan,
+  EventDetailInline,
+  EventDetailBlock,
+  EventGroup,
+  EventMarkersOptions,
+  EventMarkerDetails,
+} from './primitives/event-markers';
 
 // indicators
 export { ema, emaSeries } from './indicators/ema';
@@ -268,8 +359,35 @@ export type { SeriesTransformSpec, SeriesTransformRun, SeriesTransformDefinition
 export type { Bar, LinePoint, Whitespace, SeriesDataItem, UTCSeconds, OriginalTime } from './model/bar';
 export { isWhitespace, toBar } from './model/bar';
 
-export type { DataFeed, TradeFeed, BarsRequest, BarsPageRequest, BarsPage, BarSubscriptionOptions, LiveBarMeta, MarketDepth, DepthLevel, OrderSide, OrderType, PlaceOrder, UnsubscribeFn, SymbolMatch, SymbolSearchRequest } from './feed/types';
-export type { InstrumentKey, QuoteSnapshot, QuoteRequest, QuoteStreamStatus, QuoteStreamHandlers, QuoteFeed, NewsRequest, NewsItem, NewsPage, NewsFeed } from './feed/types';
+export type {
+  DataFeed,
+  TradeFeed,
+  BarsRequest,
+  BarsPageRequest,
+  BarsPage,
+  BarSubscriptionOptions,
+  LiveBarMeta,
+  MarketDepth,
+  DepthLevel,
+  OrderSide,
+  OrderType,
+  PlaceOrder,
+  UnsubscribeFn,
+  SymbolMatch,
+  SymbolSearchRequest,
+} from './feed/types';
+export type {
+  InstrumentKey,
+  QuoteSnapshot,
+  QuoteRequest,
+  QuoteStreamStatus,
+  QuoteStreamHandlers,
+  QuoteFeed,
+  NewsRequest,
+  NewsItem,
+  NewsPage,
+  NewsFeed,
+} from './feed/types';
 export { Instrument, SessionCalendar } from './feed/instrument';
 export { planTimeframe, timeframeBucketAt } from './feed/timeframe-plan';
 export { aggregateTimeframeBars } from './feed/timeframe-bars';
@@ -283,24 +401,71 @@ export type { SessionPhase, SessionPhaseSpan, SessionPhaseSource, MarketStatus }
 export { TickSchedule } from './feed/tick-schedule';
 export type { TickBand } from './feed/tick-schedule';
 export { checkTradingCapability, assertTradingCapability, TradingCapabilityError } from './feed/trading-capabilities';
-export type { TradingOperation, TradingCapabilities, TradingCapabilityRequest, TradingCapabilitySource, TradingCapabilityResult } from './feed/trading-capabilities';
+export type {
+  TradingOperation,
+  TradingCapabilities,
+  TradingCapabilityRequest,
+  TradingCapabilitySource,
+  TradingCapabilityResult,
+} from './feed/trading-capabilities';
 export { HistoryRequestPool, sharedHistoryRequests } from './feed/request-pool';
 export type { HistoryRequestPoolOptions } from './feed/request-pool';
 export { DataLoadingController } from './feed/data-controller';
-export {
-  normalizeDataVariant, dataVariantKey, unsupportedDataVariant, dataVariantError, publishDataContext,
+export { normalizeDataVariant, dataVariantKey, unsupportedDataVariant, dataVariantError, publishDataContext } from './feed/data-variant';
+export type {
+  DataVariant,
+  DataSession,
+  DataAdjustment,
+  DataVariantDimension,
+  DataVariantCapabilities,
+  DataVariantQuery,
+  DataContextTarget,
 } from './feed/data-variant';
 export type {
-  DataVariant, DataSession, DataAdjustment, DataVariantDimension, DataVariantCapabilities, DataVariantQuery, DataContextTarget,
-} from './feed/data-variant';
-export type { DataLoadingOptions, DataLoadingSnapshot, DataLoadingStatus, HistoryLoadingStatus, DataUpdateReason, InvalidBarsMode, InvalidBarsReport } from './feed/data-controller';
+  DataLoadingOptions,
+  DataLoadingSnapshot,
+  DataLoadingStatus,
+  HistoryLoadingStatus,
+  DataUpdateReason,
+  InvalidBarsMode,
+  InvalidBarsReport,
+} from './feed/data-controller';
 export type { ChartDataContext, IndicatorDataChange, IndicatorDataStatus } from './model/indicator-registry';
 export { OpenAlgoDataFeed, mapHistoryResponse, rowTimeToUtcSeconds } from './feed/openalgo-rest';
 export type { OpenAlgoConfig } from './feed/openalgo-rest';
-export { OpenAlgoWsFeed, parseMessage, formatSubscribe, formatUnsubscribe, parseTopic, classifyAuthAck, readSequence, backoffDelayMs } from './feed/openalgo-ws';
-export type { OpenAlgoWsConfig, SocketLike, SocketFactory, WsMode, LtpEvent, WsState, WsControlMessage, WsClientWarning, OrderUpdateEvent } from './feed/openalgo-ws';
+export {
+  OpenAlgoWsFeed,
+  parseMessage,
+  formatSubscribe,
+  formatUnsubscribe,
+  parseTopic,
+  classifyAuthAck,
+  readSequence,
+  backoffDelayMs,
+} from './feed/openalgo-ws';
+export type {
+  OpenAlgoWsConfig,
+  SocketLike,
+  SocketFactory,
+  WsMode,
+  LtpEvent,
+  WsState,
+  WsControlMessage,
+  WsClientWarning,
+  OrderUpdateEvent,
+} from './feed/openalgo-ws';
 export { OpenAlgoTradeFeed, mapOrder, mapPosition, decodeOrder, mapOrderStatus } from './feed/openalgo-trade';
-export type { OpenAlgoTradeConfig, ModeCheck, RawOrder, DecodedOrder, OrderBookSnapshot, QuarantinedRow, OrderDecodeIssue, OrderDecodeCode, OrderDecodeResult } from './feed/openalgo-trade';
+export type {
+  OpenAlgoTradeConfig,
+  ModeCheck,
+  RawOrder,
+  DecodedOrder,
+  OrderBookSnapshot,
+  QuarantinedRow,
+  OrderDecodeIssue,
+  OrderDecodeCode,
+  OrderDecodeResult,
+} from './feed/openalgo-trade';
 export { OpenAlgoLiveDataFeed, intervalToSeconds } from './feed/openalgo-live';
 export type { OpenAlgoLiveConfig } from './feed/openalgo-live';
 export { FakeDataFeed, generateBars } from './feed/fake-feed';
@@ -314,21 +479,36 @@ export type { TickTimeframe, AggTick, BarUpdate, TickBarOptions } from './feed/t
 // warm-load bar caching: a DataFeed -> DataFeed wrapper, so any custom feed
 // gets it, not just OpenAlgoDataFeed.
 export { withBarCache, BarCache, barCacheKey, barCloseSec, BAR_CACHE_VERSION } from './feed/cache';
-export type {
-  BarCacheOptions, BarCacheStore, BarCacheStats, CachedBars, CachedBarsRequest, MaybePromise,
-} from './feed/cache';
+export type { BarCacheOptions, BarCacheStore, BarCacheStats, CachedBars, CachedBarsRequest, MaybePromise } from './feed/cache';
 
 // interval registry: an interval code resolves to a bucketing rule, which is
 // not always a duration (a month and a 500-tick bar both have no fixed length).
 export {
-  registerInterval, unregisterInterval, registeredIntervals,
-  resolveInterval, tryResolveInterval, isKnownInterval,
-  bucketStartOf, nextBucketStart, isTimeBucketed, UnknownIntervalError,
-  intervalParts, isIntradayInterval, isDailyInterval, isSecondsInterval, isTickInterval,
+  registerInterval,
+  unregisterInterval,
+  registeredIntervals,
+  resolveInterval,
+  tryResolveInterval,
+  isKnownInterval,
+  bucketStartOf,
+  nextBucketStart,
+  isTimeBucketed,
+  UnknownIntervalError,
+  intervalParts,
+  isIntradayInterval,
+  isDailyInterval,
+  isSecondsInterval,
+  isTickInterval,
 } from './feed/intervals';
 export type {
-  IntervalDescriptor, Bucketing, IntervalBucketing, CalendarBucketing,
-  TickCountBucketing, VolumeBucketing, CalendarUnit, IntervalParts,
+  IntervalDescriptor,
+  Bucketing,
+  IntervalBucketing,
+  CalendarBucketing,
+  TickCountBucketing,
+  VolumeBucketing,
+  CalendarUnit,
+  IntervalParts,
 } from './feed/intervals';
 export {
   epochMsToUtcSeconds,
@@ -422,13 +602,37 @@ export type { PickKind, PickHost, PickOptions, PickHandle, PickPoint } from './i
 export { AlertController } from './alerts/controller';
 export { alertSettingsSchema } from './alerts/schema';
 export type {
-  Alert, AlertChartHost, AlertCondition, AlertControllerOptions, AlertInput, AlertPatch,
-  AlertPolicy, AlertRepeat, AlertScope, AlertSource, AlertState, AlertTriggeredPayload, ChartDataUpdate,
-  AlertAvailability, AlertEventPayload, PriceAlertSource, IndicatorAlertSource, BarConditionAlertSource,
-  BarCondition, BarConditionContext,
-  AlertDrawingValue, AlertDrawingLevel, AlertDrawingInfo, AlertDrawingProvider,
+  Alert,
+  AlertChartHost,
+  AlertCondition,
+  AlertControllerOptions,
+  AlertInput,
+  AlertPatch,
+  AlertPolicy,
+  AlertRepeat,
+  AlertScope,
+  AlertSource,
+  AlertState,
+  AlertTriggeredPayload,
+  ChartDataUpdate,
+  AlertAvailability,
+  AlertEventPayload,
+  PriceAlertSource,
+  IndicatorAlertSource,
+  BarConditionAlertSource,
+  BarCondition,
+  BarConditionContext,
+  AlertDrawingValue,
+  AlertDrawingLevel,
+  AlertDrawingInfo,
+  AlertDrawingProvider,
   DrawingAlertSource,
-  AlertsDocument, AlertChangeEvent, AlertRemovedEvent, AlertErrorEvent, AlertsChangedEvent, AlertsRestoredEvent,
+  AlertsDocument,
+  AlertChangeEvent,
+  AlertRemovedEvent,
+  AlertErrorEvent,
+  AlertsChangedEvent,
+  AlertsRestoredEvent,
 } from './alerts/types';
 export { parseAlertsDocument } from './alerts/document';
 export { registerBarCondition, unregisterBarCondition, getBarCondition, registeredBarConditions } from './alerts/bar-conditions';

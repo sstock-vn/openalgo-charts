@@ -14,7 +14,7 @@ const IST = 'Asia/Kolkata';
 const NY = 'America/New_York';
 const ist = (y: number, m: number, d: number, hh = 0, mm = 0): number => zonedWallClockToUtcSeconds(y, m, d, hh, mm, 0, IST);
 const ny = (y: number, m: number, d: number, hh = 0, mm = 0): number => zonedWallClockToUtcSeconds(y, m, d, hh, mm, 0, NY);
-const range = (id: string): WidgetRange => DEFAULT_RANGES.find(r => r.id === id)!;
+const range = (id: string): WidgetRange => DEFAULT_RANGES.find((r) => r.id === id)!;
 const nse = new SessionCalendar({ timezone: IST, sessions: ['0915-1530:23456'] });
 
 describe('rangeWindow', () => {
@@ -62,8 +62,10 @@ describe('rangeWindow', () => {
   it('counts the dates of the loaded bars without a calendar', () => {
     const bars = [
       { time: ist(2025, 9, 29, 15, 29) },
-      { time: ist(2025, 9, 30, 9, 15) }, { time: ist(2025, 9, 30, 15, 29) },
-      { time: ist(2025, 10, 1, 9, 15) }, { time: ist(2025, 10, 1, 10, 0) },
+      { time: ist(2025, 9, 30, 9, 15) },
+      { time: ist(2025, 9, 30, 15, 29) },
+      { time: ist(2025, 10, 1, 9, 15) },
+      { time: ist(2025, 10, 1, 10, 0) },
     ];
     const end = bars[bars.length - 1].time;
     expect(rangeWindow(range('1D'), { end, zone: IST, bars }).from).toBe(ist(2025, 10, 1, 9, 15));
@@ -76,7 +78,7 @@ describe('rangeWindow', () => {
     expect(rangeWindow(range('5D'), { end: ist(2025, 10, 6, 8, 0), zone: IST }).from).toBe(ist(2025, 9, 29));
   });
 
-  it('counts months, years and the year to date on the zone\'s calendar', () => {
+  it("counts months, years and the year to date on the zone's calendar", () => {
     const end = ist(2025, 3, 31, 12, 0);
     expect(rangeWindow(range('1M'), { end, zone: IST }).from).toBe(ist(2025, 2, 28));
     expect(rangeWindow(range('3M'), { end, zone: IST }).from).toBe(ist(2024, 12, 31));
@@ -93,14 +95,18 @@ describe('rangeWindow', () => {
   });
 
   it('falls back to dates when the calendar cannot answer', () => {
-    const broken = { sessionFrom: (): never => { throw new Error('gap'); } };
+    const broken = {
+      sessionFrom: (): never => {
+        throw new Error('gap');
+      },
+    };
     const bars = [{ time: ist(2025, 10, 1, 9, 15) }, { time: ist(2025, 10, 1, 10, 0) }];
     expect(rangeWindow(range('1D'), { end: bars[1].time, zone: IST, calendar: broken, bars }).from).toBe(bars[0].time);
   });
 });
 
 describe('rangeInterval', () => {
-  it('uses the range\'s own interval when offered, else the nearest by ratio', () => {
+  it("uses the range's own interval when offered, else the nearest by ratio", () => {
     expect(rangeInterval(range('1D'), ['1m', '5m', '1d'])).toBe('1m');
     expect(rangeInterval(range('1D'), ['5m', '15m', '1d'])).toBe('5m');
     // 30 minutes sits between 15 and 60 by ratio; the longer loads fewer bars.
@@ -115,6 +121,9 @@ describe('rangeInterval', () => {
       expect(rangeInterval({ id: 'x', label: 'x', interval: 'MO', unit: 'all' }, ['1d', '1w', 'MO'])).toBe('MO');
       expect(rangeInterval({ id: 'x', label: 'x', interval: '4w', unit: 'all' }, ['1d', 'MO', 'T100'])).toBe('MO');
       expect(rangeInterval(range('1D'), ['T100'])).toBe('1m');
-    } finally { offMonth(); offTicks(); }
+    } finally {
+      offMonth();
+      offTicks();
+    }
   });
 });

@@ -22,7 +22,11 @@ const METRICS = ['pan', 'zoomOut', 'tick'];
 
 type Cell = { renderer: string; bars: number; metric: string; releaseP95: number[]; previousP95: number[] };
 type Release = {
-  version: string; date: string; comparedWith: string; package?: string; comparedWithPackage?: string;
+  version: string;
+  date: string;
+  comparedWith: string;
+  package?: string;
+  comparedWithPackage?: string;
   runs: { release: number; previous: number };
   machine: { cpu: string; logicalCpus: number; os: string; browser: string; gl: string; dpr: number };
   cells: Cell[];
@@ -40,7 +44,10 @@ const newer = (a: string, b: string): boolean => {
 
 describe('release benchmarks', () => {
   it('has an entry for the package version', () => {
-    expect(releases.filter((r) => packageOf(r) === pkg.name).map((r) => r.version), `run bun run bench:release for ${pkg.version}`).toContain(pkg.version);
+    expect(
+      releases.filter((r) => packageOf(r) === pkg.name).map((r) => r.version),
+      `run bun run bench:release for ${pkg.version}`,
+    ).toContain(pkg.version);
   });
 
   it('lists each version once, newest first, each against an older release', () => {

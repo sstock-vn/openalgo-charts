@@ -11,12 +11,21 @@ import type { Bar } from '../src/model/bar';
 /** A seeded random walk of bars, some without a volume or an open interest. */
 function walk(count: number, seed: number): Bar[] {
   let state = seed;
-  const random = (): number => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const random = (): number => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
   let close = 1480;
   return Array.from({ length: count }, (_, i) => {
     const open = close;
     close = Math.max(1, open + (random() - 0.5) * 18);
-    const bar: Bar = { time: 1_700_000_000 + i * 60, open, high: Math.max(open, close) + random() * 4, low: Math.min(open, close) - random() * 4, close };
+    const bar: Bar = {
+      time: 1_700_000_000 + i * 60,
+      open,
+      high: Math.max(open, close) + random() * 4,
+      low: Math.min(open, close) - random() * 4,
+      close,
+    };
     if (random() < 0.7) bar.volume = Math.round(random() * 9000);
     if (random() < 0.5) bar.oi = Math.round(random() * 90000);
     return bar;
@@ -25,9 +34,11 @@ function walk(count: number, seed: number): Bar[] {
 
 describe('widenBar', () => {
   it('takes the union of the extremes and the larger volume, and the rest from the base', () => {
-    const bases = walk(200, 3), observed = walk(200, 8);
+    const bases = walk(200, 3),
+      observed = walk(200, 8);
     for (let i = 0; i < bases.length; i++) {
-      const base = bases[i]!, other = observed[i]!;
+      const base = bases[i]!,
+        other = observed[i]!;
       const merged = widenBar(base, other);
       expect(merged).toEqual({
         ...base,
@@ -44,7 +55,10 @@ describe('widenBar', () => {
 
   it('gives a volume to a bar only when one side had one', () => {
     const [a, b] = walk(2, 5);
-    const bare = (bar: Bar): Bar => { const { volume: _v, ...rest } = bar; return rest; };
+    const bare = (bar: Bar): Bar => {
+      const { volume: _v, ...rest } = bar;
+      return rest;
+    };
     expect(widenBar(bare(a!), bare(b!)).volume).toBeUndefined();
     expect(widenBar(bare(a!), { ...b!, volume: 12 }).volume).toBe(12);
     expect(widenBar({ ...a!, volume: 30 }, bare(b!)).volume).toBe(30);

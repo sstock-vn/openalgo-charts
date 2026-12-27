@@ -12,9 +12,16 @@ function fakeChart() {
   const lines = [];
   const removed = [];
   return {
-    lines, removed,
+    lines,
+    removed,
     addPriceLine: (opts) => {
-      const line = { ...opts, setPrice: (p) => { line.price = p; }, setOptions: () => {} };
+      const line = {
+        ...opts,
+        setPrice: (p) => {
+          line.price = p;
+        },
+        setOptions: () => {},
+      };
       lines.push(line);
       return line;
     },
@@ -30,9 +37,17 @@ describe('the bracket', () => {
     dom = fakeDom({ qty: '100' });
     fakeStorage();
     app = {
-      chart: fakeChart(), req: { symbol: 'AAPL' }, currentBars: [flatBar(1, 100)],
-      bracket: null, bLines: null, orders: [], nextOrderId: 1, position: null, posLine: null,
-      fills: [], markersApi: null,
+      chart: fakeChart(),
+      req: { symbol: 'AAPL' },
+      currentBars: [flatBar(1, 100)],
+      bracket: null,
+      bLines: null,
+      orders: [],
+      nextOrderId: 1,
+      position: null,
+      posLine: null,
+      fills: [],
+      markersApi: null,
     };
     initOrders(app);
     initBracket(app);

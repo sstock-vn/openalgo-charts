@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  WorkspaceRepository, WorkspaceConflictError, parseWorkspaceCatalog,
-  type WorkspaceCatalog, type WorkspaceStorage,
+  WorkspaceRepository,
+  WorkspaceConflictError,
+  parseWorkspaceCatalog,
+  type WorkspaceCatalog,
+  type WorkspaceStorage,
 } from '../src/workspace/index';
 import { workspaceFixture } from './helpers/workspace-fixture';
 
@@ -10,10 +13,16 @@ function memory() {
   const calls: string[] = [];
   let fail = false;
   const storage: WorkspaceStorage = {
-    async read(namespace) { calls.push(`read:${namespace}`); return values.get(namespace) ?? null; },
+    async read(namespace) {
+      calls.push(`read:${namespace}`);
+      return values.get(namespace) ?? null;
+    },
     async write(namespace, catalog, expectedRevision) {
       calls.push(`write:${namespace}`);
-      if (fail) { fail = false; throw new Error('quota'); }
+      if (fail) {
+        fail = false;
+        throw new Error('quota');
+      }
       if ((values.get(namespace)?.revision ?? 0) !== expectedRevision) throw new WorkspaceConflictError();
       values.set(namespace, structuredClone(catalog));
     },
@@ -22,7 +31,16 @@ function memory() {
   let clock = 1000;
   const options = { id: () => `item-${++next}`, now: () => clock++ };
   const repo = new WorkspaceRepository(storage, 'user-a', options);
-  return { repo, storage, values, calls, options, failNext: () => { fail = true; } };
+  return {
+    repo,
+    storage,
+    values,
+    calls,
+    options,
+    failNext: () => {
+      fail = true;
+    },
+  };
 }
 
 describe('workspace repository', () => {
@@ -57,7 +75,11 @@ describe('workspace repository', () => {
     const doc = await repo.createWorkspace('Desk', workspaceFixture());
     const controller = new AbortController();
     const read = storage.read.bind(storage);
-    storage.read = async namespace => { const value = await read(namespace); controller.abort(new Error('superseded')); return value; };
+    storage.read = async (namespace) => {
+      const value = await read(namespace);
+      controller.abort(new Error('superseded'));
+      return value;
+    };
     calls.length = 0;
     await expect(repo.openWorkspace(doc.id, { signal: controller.signal })).rejects.toThrow('superseded');
     expect(calls).toEqual(['read:user-a']);
@@ -109,7 +131,7 @@ describe('workspace repository', () => {
     const empty = await repo.createTemplate('Clear', []);
     expect(JSON.parse(await repo.exportDocument('indicator-template', empty.id)).indicators).toEqual([]);
     await repo.remove('indicator-template', created.id);
-    expect((await repo.load()).templates.map(item => item.name)).toEqual(['Renamed copy', 'Clear']);
+    expect((await repo.load()).templates.map((item) => item.name)).toEqual(['Renamed copy', 'Clear']);
   });
 
   it('updates a template in place with detached settings and reusable identities', async () => {
@@ -122,7 +144,7 @@ describe('workspace repository', () => {
     const updated = await pending;
     expect(updated).toMatchObject({ id: original.id, name: original.name, createdAt: original.createdAt });
     expect(updated.updatedAt).toBeGreaterThan(original.updatedAt);
-    expect(updated.indicators.map(item => item.instanceId)).toEqual([undefined, undefined]);
+    expect(updated.indicators.map((item) => item.instanceId)).toEqual([undefined, undefined]);
     expect(updated.indicators[0].settings.period).toBe(9);
     expect((await repo.load()).templates[1]).toEqual(untouched);
     await repo.saveTemplate(original.id, []);
@@ -190,7 +212,7 @@ describe('workspace repository', () => {
     const second = repo.createWorkspace('Second', input);
     await Promise.all([first, second, repo.setAutosave(true)]);
     const catalog = await repo.load();
-    expect(catalog.workspaces.map(doc => doc.panes[0].symbol)).toEqual(['BHEL', 'CHANGED']);
+    expect(catalog.workspaces.map((doc) => doc.panes[0].symbol)).toEqual(['BHEL', 'CHANGED']);
     expect(catalog.autosave).toBe(true);
     expect(catalog.revision).toBe(3);
   });
@@ -198,22 +220,21 @@ describe('workspace repository', () => {
   it('does not redirect an in-flight save when the host opens another account namespace', async () => {
     const store = memory();
     const other = new WorkspaceRepository(store.storage, 'user-b', store.options);
-    await Promise.all([
-      store.repo.createWorkspace('A', workspaceFixture()), other.createWorkspace('B', workspaceFixture()),
-    ]);
-    expect((await store.repo.load()).workspaces.map(doc => doc.name)).toEqual(['A']);
-    expect((await other.load()).workspaces.map(doc => doc.name)).toEqual(['B']);
-    expect(store.calls.filter(call => call.startsWith('write:'))).toEqual(['write:user-a', 'write:user-b']);
+    await Promise.all([store.repo.createWorkspace('A', workspaceFixture()), other.createWorkspace('B', workspaceFixture())]);
+    expect((await store.repo.load()).workspaces.map((doc) => doc.name)).toEqual(['A']);
+    expect((await other.load()).workspaces.map((doc) => doc.name)).toEqual(['B']);
+    expect(store.calls.filter((call) => call.startsWith('write:'))).toEqual(['write:user-a', 'write:user-b']);
   });
 
   it('lets the atomic adapter reject a stale revision without losing the winner', async () => {
     const store = memory();
     const other = new WorkspaceRepository(store.storage, 'user-a', store.options);
     const settled = await Promise.allSettled([
-      store.repo.createWorkspace('One', workspaceFixture()), other.createWorkspace('Two', workspaceFixture()),
+      store.repo.createWorkspace('One', workspaceFixture()),
+      other.createWorkspace('Two', workspaceFixture()),
     ]);
-    expect(settled.filter(result => result.status === 'fulfilled')).toHaveLength(1);
-    const rejection = settled.find(result => result.status === 'rejected');
+    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    const rejection = settled.find((result) => result.status === 'rejected');
     expect(rejection?.status === 'rejected' && rejection.reason).toBeInstanceOf(WorkspaceConflictError);
     expect((await store.repo.load()).workspaces).toHaveLength(1);
   });
@@ -248,10 +269,13 @@ describe('workspace repository', () => {
     const store = memory();
     const valid = await store.repo.load();
     for (const corrupt of [
-      { ...valid, version: 99 }, { ...valid, revision: -1 },
-      { ...valid, recentWorkspaceIds: ['missing'] }, { ...valid, activeWorkspaceId: 'missing' },
+      { ...valid, version: 99 },
+      { ...valid, revision: -1 },
+      { ...valid, recentWorkspaceIds: ['missing'] },
+      { ...valid, activeWorkspaceId: 'missing' },
       { ...valid, workspaces: [workspaceFixture(), workspaceFixture()] },
-    ]) expect(() => parseWorkspaceCatalog(corrupt)).toThrow();
+    ])
+      expect(() => parseWorkspaceCatalog(corrupt)).toThrow();
     store.values.set('user-a', { ...valid, revision: -1 });
     await expect(store.repo.createWorkspace('No overwrite', workspaceFixture())).rejects.toThrow();
     expect(store.values.get('user-a')?.revision).toBe(-1);

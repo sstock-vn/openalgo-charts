@@ -14,8 +14,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Chart } from '../src/core/chart';
 import { ChartObjects } from '../src/model/chart-objects';
 import {
-  DrawingController, DrawingLayer, INTERVAL_FIELDS, composeSettings, readDrawingSettings, applyDrawingSettings,
-  coerceSettingValue, drawingShownOnInterval, clearMemoryClipboard,
+  DrawingController,
+  DrawingLayer,
+  INTERVAL_FIELDS,
+  composeSettings,
+  readDrawingSettings,
+  applyDrawingSettings,
+  coerceSettingValue,
+  drawingShownOnInterval,
+  clearMemoryClipboard,
 } from '../src/draw/index';
 import { intervalLength, readIntervalRange } from '../src/draw/intervals';
 import { registerInterval } from '../src/feed/intervals';
@@ -26,7 +33,10 @@ import type { Drawing, DrawingInput } from '../src/draw/types';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
-  cleanups.splice(0).reverse().forEach((fn) => fn());
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
   clearMemoryClipboard();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -36,7 +46,10 @@ afterEach(() => {
 const BARS = (() => {
   let price = 2140;
   let seed = 97;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   return Array.from({ length: 100 }, (_, i) => {
     const open = price;
     const close = open + (next() - 0.5) * 18;
@@ -55,7 +68,10 @@ function mount(context: { interval?: string; symbol?: string } | undefined = { s
   chart.setVisibleLogicalRange({ from: 0, to: 100 });
   if (context !== undefined) chart.setDataContext(context);
   const draw = new DrawingController(chart);
-  cleanups.push(() => draw.destroy(), () => chart.destroy());
+  cleanups.push(
+    () => draw.destroy(),
+    () => chart.destroy(),
+  );
   const mods = (k: { ctrl?: boolean }) => ({ ctrlKey: k.ctrl === true });
   const move = (x: number, y: number, pressed = false, k: { ctrl?: boolean } = {}) =>
     el.dispatch('pointermove', pointer('move', x, y, { buttons: pressed ? 1 : 0, ...mods(k) }));
@@ -76,7 +92,11 @@ function mount(context: { interval?: string; symbol?: string } | undefined = { s
   const post = (x: number, extra: Partial<DrawingInput> = {}) =>
     draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [at(x, 150), at(x + 20, 450)], ...extra });
   const interval = (code: string) => chart.setDataContext({ symbol: 'INFY', interval: code });
-  const layers = () => chart.panes()[0].primitives().filter((p): p is DrawingLayer => p instanceof DrawingLayer);
+  const layers = () =>
+    chart
+      .panes()[0]
+      .primitives()
+      .filter((p): p is DrawingLayer => p instanceof DrawingLayer);
   return { chart, draw, el, move, click, drag, at, post, interval, layers };
 }
 
@@ -121,7 +141,9 @@ describe('which intervals a range admits', () => {
     try {
       expect(drawingShownOnInterval({ intervals: HOURLY_AND_BELOW }, 'T500')).toBe(true);
       expect(drawingShownOnInterval({ intervals: { from: 'T500', to: '1h' } }, '1m')).toBe(true);
-    } finally { off(); }
+    } finally {
+      off();
+    }
     expect(drawingShownOnInterval({ intervals: HOURLY_AND_BELOW }, 'unregistered')).toBe(true);
     expect(drawingShownOnInterval({ intervals: HOURLY_AND_BELOW }, null)).toBe(true);
   });
@@ -138,7 +160,9 @@ describe('which intervals a range admits', () => {
       expect(intervalLength('6mo')! > intervalLength('1q')!).toBe(true);
       const d = { intervals: { from: 'W', to: '1mo' } };
       expect(['D', 'W', '1mo', '1q'].map((c) => drawingShownOnInterval(d, c))).toEqual([false, true, true, false]);
-    } finally { offs.forEach((off) => off()); }
+    } finally {
+      offs.forEach((off) => off());
+    }
   });
 
   it('keeps a stored range only when it names a bound, and a bound only when it is a code', () => {
@@ -203,11 +227,11 @@ describe('on the chart', () => {
     expect(draw.selection()).toEqual([ranged.id]);
   });
 
-  it('waits out the context a data variant change passes through, as the chart\'s own listeners do', () => {
+  it("waits out the context a data variant change passes through, as the chart's own listeners do", () => {
     const { chart, draw, post, interval } = mount();
     const ranged = post(400, { intervals: HOURLY_AND_BELOW });
     interval('D');
-    draw.select(ranged.id);                                   // picked on purpose, from an objects panel
+    draw.select(ranged.id); // picked on purpose, from an objects panel
     const objects = new ChartObjects(chart, { drawings: draw });
     cleanups.push(() => objects.destroy());
     const marks: (boolean | undefined)[] = [];
@@ -260,10 +284,19 @@ describe('on the chart', () => {
     const ranged = post(300, { intervals: HOURLY_AND_BELOW });
     const plain = post(400);
     interval('D');
-    drag([[250, 250], [480, 350]], { ctrl: true });
+    drag(
+      [
+        [250, 250],
+        [480, 350],
+      ],
+      { ctrl: true },
+    );
     expect(draw.selection()).toEqual([plain.id]);
     draw.setEraser(true);
-    drag([[250, 300], [480, 302]]);
+    drag([
+      [250, 300],
+      [480, 302],
+    ]);
     expect(draw.drawings().map((d) => d.id)).toEqual([ranged.id]);
   });
 
@@ -275,8 +308,12 @@ describe('on the chart', () => {
     const top = layers().find((l) => l.zOrder() === 'top')!;
     const before = draw.get(plain.id)!.points[0].time;
     const seen = vi.spyOn(DrawingLayer.prototype, 'setDrawings');
-    drag([[510, 300], [560, 320], [600, 340]]);
-    expect(draw.get(plain.id)!.points[0].time).not.toBe(before);   // the drag moved it
+    drag([
+      [510, 300],
+      [560, 320],
+      [600, 340],
+    ]);
+    expect(draw.get(plain.id)!.points[0].time).not.toBe(before); // the drag moved it
     // Every frame of the drag lists the top layer again, and none lists the hidden one.
     const onTop = seen.mock.calls.filter((_, i) => seen.mock.contexts[i] === top).map((c) => (c[0] as Drawing[]).map((d) => d.id));
     expect(onTop.length).toBeGreaterThan(1);
@@ -287,18 +324,35 @@ describe('on the chart', () => {
     const listeners = new Map<string, Set<(p: unknown) => void>>();
     const host = {
       on(event: string, cb: (p: unknown) => void) {
-        const set = listeners.get(event) ?? new Set(); set.add(cb); listeners.set(event, set);
-        return () => { set.delete(cb); };
+        const set = listeners.get(event) ?? new Set();
+        set.add(cb);
+        listeners.set(event, set);
+        return () => {
+          set.delete(cb);
+        };
       },
-      emit(event: string, payload: unknown) { for (const cb of [...listeners.get(event) ?? []]) cb(payload); },
-      addPrimitive() {}, removePrimitive() {},
+      emit(event: string, payload: unknown) {
+        for (const cb of [...(listeners.get(event) ?? [])]) cb(payload);
+      },
+      addPrimitive() {},
+      removePrimitive() {},
       dataLayer: new DataLayer(),
       getVisibleLogicalRange: () => ({ from: 0, to: 2 }),
-      drawingState: () => null, setDrawingState() {},
+      drawingState: () => null,
+      setDrawingState() {},
     };
     const draw = new DrawingController(host);
     cleanups.push(() => draw.destroy());
-    const d = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1, price: 1 }, { time: 2, price: 2 }], intervals: { to: '1h' } });
+    const d = draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 1, price: 1 },
+        { time: 2, price: 2 },
+      ],
+      intervals: { to: '1h' },
+    });
     expect(draw.interval()).toBeNull();
     expect(draw.shownOnInterval(d.id)).toBe(true);
     host.emit('data:context', { symbol: 'X', interval: 'D' });
@@ -313,16 +367,32 @@ describe('on the chart', () => {
     vi.stubGlobal('window', {});
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div') as unknown as HTMLElement, {
-      document: doc, pixelRatio: () => 1, shortcuts: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     cleanups.push(() => chart.destroy());
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData(BARS);
     chart.setDataContext({ symbol: 'INFY', interval: '15m' });
     const draw = new DrawingController(chart);
-    draw.add({ tool: 'rectangle', paneIndex: 0, style: { color: '#7a3cf0' }, intervals: HOURLY_AND_BELOW,
-      points: [{ time: BARS[20].time, price: BARS[20].low }, { time: BARS[60].time, price: BARS[60].high }] });
+    draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: { color: '#7a3cf0' },
+      intervals: HOURLY_AND_BELOW,
+      points: [
+        { time: BARS[20].time, price: BARS[20].low },
+        { time: BARS[60].time, price: BARS[60].high },
+      ],
+    });
     expect(chart.exportSVG()).toContain('#7a3cf0');
     chart.setDataContext({ symbol: 'INFY', interval: 'D' });
     expect(chart.exportSVG()).not.toContain('#7a3cf0');
@@ -372,9 +442,9 @@ describe('setting a range', () => {
 
   it('takes a range the host clears into history, so no undo or redo brings it back', () => {
     const { draw, post } = mount();
-    const d = post(400);                                          // the user's first step
-    draw.update(d.id, { intervals: HOURLY_AND_BELOW });           // and second
-    draw.update(d.id, { intervals: null }, { force: true });      // the host's own act
+    const d = post(400); // the user's first step
+    draw.update(d.id, { intervals: HOURLY_AND_BELOW }); // and second
+    draw.update(d.id, { intervals: null }, { force: true }); // the host's own act
     expect(draw.get(d.id)!.intervals).toBeUndefined();
     // The second step set what the host has since cleared, so it now does
     // nothing and is gone; the first is left, and a full undo and redo of
@@ -391,7 +461,7 @@ describe('setting a range', () => {
     const { draw, post } = mount();
     const d = post(400);
     draw.update(d.id, { policy: { editable: false } });
-    expect(draw.update(d.id, { intervals: HOURLY_AND_BELOW })).toBe(false);   // not the user's to change
+    expect(draw.update(d.id, { intervals: HOURLY_AND_BELOW })).toBe(false); // not the user's to change
     expect(draw.get(d.id)!.intervals).toBeUndefined();
     draw.update(d.id, { intervals: HOURLY_AND_BELOW }, { force: true });
     draw.update(d.id, { policy: { editable: true } });
@@ -422,7 +492,8 @@ describe('setting a range', () => {
     const d = post(400, { intervals: HOURLY_AND_BELOW });
     const schema = composeSettings([INTERVAL_FIELDS]);
     expect(INTERVAL_FIELDS.map((f) => [f.path, f.kind, f.group])).toEqual([
-      ['intervals.from', 'interval', 'visibility'], ['intervals.to', 'interval', 'visibility'],
+      ['intervals.from', 'interval', 'visibility'],
+      ['intervals.to', 'interval', 'visibility'],
     ]);
     expect(readDrawingSettings(d, schema)).toEqual({ 'intervals.from': '1m', 'intervals.to': '1h' });
     const widened = applyDrawingSettings(d, { 'intervals.to': ' D ' }, schema);
@@ -448,13 +519,16 @@ describe('the object inventory', () => {
     const objects = new ChartObjects(chart, { drawings: draw });
     cleanups.push(() => objects.destroy());
     const seen: boolean[] = [];
-    objects.subscribe((rows) => { const row = rows.find((r) => r.id === 'drawing:' + ranged.id); if (row) seen.push(row.hiddenOnInterval === true); });
+    objects.subscribe((rows) => {
+      const row = rows.find((r) => r.id === 'drawing:' + ranged.id);
+      if (row) seen.push(row.hiddenOnInterval === true);
+    });
     expect(objects.get('drawing:' + ranged.id)!.hiddenOnInterval).toBeUndefined();
     expect(objects.get('drawing:' + ranged.id)!.capabilities.focus).toBe(true);
     interval('D');
     const row = objects.get('drawing:' + ranged.id)!;
     expect(row.hiddenOnInterval).toBe(true);
-    expect(row.visible).toBe(true);                  // the user's switch is untouched
+    expect(row.visible).toBe(true); // the user's switch is untouched
     expect(row.capabilities.focus).toBe(false);
     expect(row.capabilities.select).toBe(true);
     expect(objects.get('drawing:' + plain.id)!.hiddenOnInterval).toBeUndefined();
@@ -466,7 +540,7 @@ describe('the object inventory', () => {
   it('tells a subscriber when the interval is the only thing that changed on a row', () => {
     const { chart, draw, post, interval } = mount();
     const ranged = post(400, { intervals: HOURLY_AND_BELOW });
-    chart.primarySeries()!.setData([]);                  // no bars: no row offers focus either way
+    chart.primarySeries()!.setData([]); // no bars: no row offers focus either way
     const objects = new ChartObjects(chart, { drawings: draw });
     cleanups.push(() => objects.destroy());
     const seen: (boolean | undefined)[] = [];
@@ -482,13 +556,26 @@ describe('the object inventory', () => {
     const drawings = [at(10), at(20), at(30)];
     const hiddenOnInterval = vi.fn(() => ['d20']);
     const source = {
-      drawings: () => drawings, get: (id: string) => drawings.find((d) => d.id === id),
-      selection: () => [], select: () => {}, update: () => {}, remove: () => false, hiddenOnInterval,
+      drawings: () => drawings,
+      get: (id: string) => drawings.find((d) => d.id === id),
+      selection: () => [],
+      select: () => {},
+      update: () => {},
+      remove: () => false,
+      hiddenOnInterval,
     };
     const objects = new ChartObjects(chart, { drawings: source });
     cleanups.push(() => objects.destroy());
-    expect(objects.list().filter((r) => r.kind === 'drawing').map((r) => [r.id, r.hiddenOnInterval === true, r.capabilities.focus]))
-      .toEqual([['drawing:d10', false, true], ['drawing:d20', true, false], ['drawing:d30', false, true]]);
+    expect(
+      objects
+        .list()
+        .filter((r) => r.kind === 'drawing')
+        .map((r) => [r.id, r.hiddenOnInterval === true, r.capabilities.focus]),
+    ).toEqual([
+      ['drawing:d10', false, true],
+      ['drawing:d20', true, false],
+      ['drawing:d30', false, true],
+    ]);
     hiddenOnInterval.mockClear();
     objects.refresh();
     expect(hiddenOnInterval).toHaveBeenCalledTimes(1);

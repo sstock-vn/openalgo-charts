@@ -26,8 +26,17 @@
  *   another's instrument.
  */
 import {
-  applyChartSettings, createLinkGroup, isKnownInterval, readChartSettings,
-  type Chart, type ChartEventMap, type LinkChart, type LinkGroup, type LinkMemberOptions, type LinkOptions, type ResolvedLinkOptions,
+  applyChartSettings,
+  createLinkGroup,
+  isKnownInterval,
+  readChartSettings,
+  type Chart,
+  type ChartEventMap,
+  type LinkChart,
+  type LinkGroup,
+  type LinkMemberOptions,
+  type LinkOptions,
+  type ResolvedLinkOptions,
 } from '@sstock/charts';
 import { DrawingLinkGroup } from '@sstock/charts/draw';
 import type { WorkspaceLinkChannels, WorkspaceLinkGroup, WorkspacePayload, WorkspaceSync } from '@sstock/charts/workspace';
@@ -80,7 +89,14 @@ const MAX_LINK_GROUPS = LETTERS.length;
  */
 const NO_EXCHANGE = '-';
 export const ALL_OFF: ResolvedLinkOptions = {
-  crosshair: false, viewport: false, symbol: false, interval: false, chartType: false, appearance: false, drawings: false, whenMissing: 'nearest',
+  crosshair: false,
+  viewport: false,
+  symbol: false,
+  interval: false,
+  chartType: false,
+  appearance: false,
+  drawings: false,
+  whenMissing: 'nearest',
 };
 
 /**
@@ -93,8 +109,13 @@ export const instrument = (symbol: string, exchange: string): string => JSON.str
 /** The channels a group writes: the four the schema requires, then only what differs from off. */
 function savedChannels(o: ResolvedLinkOptions): WorkspaceLinkChannels {
   return {
-    crosshair: o.crosshair, viewport: o.viewport, symbol: o.symbol, interval: o.interval, appearance: o.appearance,
-    ...(o.chartType ? { chartType: true } : {}), ...(o.drawings ? { drawings: true } : {}),
+    crosshair: o.crosshair,
+    viewport: o.viewport,
+    symbol: o.symbol,
+    interval: o.interval,
+    appearance: o.appearance,
+    ...(o.chartType ? { chartType: true } : {}),
+    ...(o.drawings ? { drawings: true } : {}),
     ...(o.whenMissing === 'hide' ? { whenMissing: 'hide' as const } : {}),
   };
 }
@@ -102,8 +123,13 @@ function savedChannels(o: ResolvedLinkOptions): WorkspaceLinkChannels {
 /** A saved group's or desk's channels as link options; absent optional channels are off. */
 export function channelsOf(sync: Partial<WorkspaceLinkChannels>): ResolvedLinkOptions {
   return {
-    crosshair: sync.crosshair === true, viewport: sync.viewport === true, symbol: sync.symbol === true, interval: sync.interval === true,
-    chartType: sync.chartType === true, appearance: sync.appearance === true, drawings: sync.drawings === true,
+    crosshair: sync.crosshair === true,
+    viewport: sync.viewport === true,
+    symbol: sync.symbol === true,
+    interval: sync.interval === true,
+    chartType: sync.chartType === true,
+    appearance: sync.appearance === true,
+    drawings: sync.drawings === true,
     whenMissing: sync.whenMissing === 'hide' ? 'hide' : 'nearest',
   };
 }
@@ -122,17 +148,19 @@ export function checkLinks(p: WorkspacePayload): string {
     if (!Array.isArray(sync.groups) || sync.groups.length > MAX_LINK_GROUPS) return 'invalid link groups';
     const ids = new Set<string>();
     for (const g of sync.groups) {
-      if (typeof g !== 'object' || g === null || typeof g.id !== 'string' || g.id === '' || ids.has(g.id)) return 'invalid or duplicate link group id';
+      if (typeof g !== 'object' || g === null || typeof g.id !== 'string' || g.id === '' || ids.has(g.id))
+        return 'invalid or duplicate link group id';
       ids.add(g.id);
-      groups.push({ channels: g, panes: panes.filter(pane => pane.linkGroup === g.id) });
+      groups.push({ channels: g, panes: panes.filter((pane) => pane.linkGroup === g.id) });
     }
-    for (const pane of panes) if (pane.linkGroup !== undefined && !ids.has(pane.linkGroup)) return `${pane.id}: undeclared link group ${String(pane.linkGroup)}`;
+    for (const pane of panes)
+      if (pane.linkGroup !== undefined && !ids.has(pane.linkGroup)) return `${pane.id}: undeclared link group ${String(pane.linkGroup)}`;
   }
   for (const { channels, panes: members } of groups) {
-    const differ = (key: (pane: typeof panes[number]) => string): boolean => new Set(members.map(key)).size > 1;
-    if (channels.symbol === true && differ(x => instrument(x.symbol, x.exchange))) return 'linked symbols differ between charts';
-    if (channels.interval === true && differ(x => x.interval)) return 'linked intervals differ between charts';
-    if (channels.chartType === true && differ(x => x.chartType)) return 'linked chart types differ between charts';
+    const differ = (key: (pane: (typeof panes)[number]) => string): boolean => new Set(members.map(key)).size > 1;
+    if (channels.symbol === true && differ((x) => instrument(x.symbol, x.exchange))) return 'linked symbols differ between charts';
+    if (channels.interval === true && differ((x) => x.interval)) return 'linked intervals differ between charts';
+    if (channels.chartType === true && differ((x) => x.chartType)) return 'linked chart types differ between charts';
   }
   return '';
 }
@@ -147,19 +175,32 @@ export function linkMember(chart: Chart, own: () => boolean, follow: (move: () =
   return {
     // The link group asks only for names the chart's map declares, so the
     // forward stays on the typed overload rather than the string form 3.0.0 drops.
-    on: (event, cb) => chart.on(event as keyof ChartEventMap, event === 'pan' || event === 'zoom'
-      ? payload => { if (!own()) cb(payload); }
-      : event === 'symbol'
-        ? payload => { const p = payload as { symbol: string; exchange: string }; cb({ symbol: instrument(p.symbol, p.exchange) }); }
-        : cb),
+    on: (event, cb) =>
+      chart.on(
+        event as keyof ChartEventMap,
+        event === 'pan' || event === 'zoom'
+          ? (payload) => {
+              if (!own()) cb(payload);
+            }
+          : event === 'symbol'
+            ? (payload) => {
+                const p = payload as { symbol: string; exchange: string };
+                cb({ symbol: instrument(p.symbol, p.exchange) });
+              }
+            : cb,
+      ),
     getVisibleLogicalRange: () => chart.getVisibleLogicalRange(),
-    setVisibleLogicalRange: range => follow(() => chart.setVisibleLogicalRange(range)),
-    get dataLayer() { return chart.dataLayer; },
-    get isDestroyed() { return chart.isDestroyed; },
+    setVisibleLogicalRange: (range) => follow(() => chart.setVisibleLogicalRange(range)),
+    get dataLayer() {
+      return chart.dataLayer;
+    },
+    get isDestroyed() {
+      return chart.isDestroyed;
+    },
     panes: () => chart.panes(),
     addPrimitive: (primitive, pane) => chart.addPrimitive(primitive, pane),
-    removePrimitive: primitive => chart.removePrimitive(primitive),
-    setLinkedCrosshairIndex: index => chart.setLinkedCrosshairIndex(index),
+    removePrimitive: (primitive) => chart.removePrimitive(primitive),
+    setLinkedCrosshairIndex: (index) => chart.setLinkedCrosshairIndex(index),
   };
 }
 
@@ -173,19 +214,24 @@ function memberOptions(cell: LinkedCell, group: GridGroup): LinkMemberOptions {
   const { widget } = cell;
   const chart = widget.chart;
   return {
-    symbol: instrument(widget.symbol(), widget.exchange()), interval: widget.interval(), chartType: widget.chartType(),
-    onSymbol: key => { const [symbol, exchange] = JSON.parse(key) as [string, string]; widget.setSymbol(symbol, exchange); },
-    onInterval: interval => {
+    symbol: instrument(widget.symbol(), widget.exchange()),
+    interval: widget.interval(),
+    chartType: widget.chartType(),
+    onSymbol: (key) => {
+      const [symbol, exchange] = JSON.parse(key) as [string, string];
+      widget.setSymbol(symbol, exchange);
+    },
+    onInterval: (interval) => {
       if (!isKnownInterval(interval)) return false;
       widget.setInterval(interval);
       return true;
     },
-    onChartType: type => {
+    onChartType: (type) => {
       if (!isChartTypeChoice(type)) return false;
       widget.history.ignore(() => widget.setChartType(type));
       return widget.chartType() === type;
     },
-    appearance: { read: () => readChartSettings(chart), apply: values => widget.history.ignore(() => applyChartSettings(chart, values)) },
+    appearance: { read: () => readChartSettings(chart), apply: (values) => widget.history.ignore(() => applyChartSettings(chart, values)) },
     drawings: {
       join: () => group.drawings.add(chart, widget.draw, () => ({ symbol: widget.symbol(), exchange: widget.exchange() || NO_EXCHANGE })),
       leave: () => group.drawings.remove(chart),
@@ -201,24 +247,29 @@ export class GridLinks<C extends LinkedCell> {
 
   /** A new, empty group on the grid's channels with `links` over them, or null when every letter is taken. */
   public create(options: { id?: string | undefined; name?: string | null; links?: LinkOptions | undefined } = {}): GridGroup<C> | null {
-    const free = (l: string): boolean => !this.groups.some(g => g.letter === l);
+    const free = (l: string): boolean => !this.groups.some((g) => g.letter === l);
     // The grid names a group by its letter, so a saved group comes back under
     // the letter it was marked with, gaps an emptied group left included.
     const own = options.id !== undefined && /^[a-p]$/.test(options.id) ? options.id.toUpperCase() : '';
     const letter = own !== '' && free(own) ? own : [...LETTERS].find(free);
     if (letter === undefined) return null;
     let id = options.id ?? letter.toLowerCase();
-    for (let n = 2; this.groups.some(g => g.id === id); n++) id = `${letter.toLowerCase()}${n}`;
+    for (let n = 2; this.groups.some((g) => g.id === id); n++) id = `${letter.toLowerCase()}${n}`;
     const group: GridGroup<C> = {
-      id, letter, name: options.name ?? null, links: createLinkGroup({ ...this.defaults, ...options.links }),
-      drawings: new DrawingLinkGroup({ enabled: true }), view: null, keeper: null,
+      id,
+      letter,
+      name: options.name ?? null,
+      links: createLinkGroup({ ...this.defaults, ...options.links }),
+      drawings: new DrawingLinkGroup({ enabled: true }),
+      view: null,
+      keeper: null,
     };
     this.groups.push(group);
     return group;
   }
 
   public find(id: string): GridGroup<C> | undefined {
-    return this.groups.find(g => g.id === id);
+    return this.groups.find((g) => g.id === id);
   }
 
   /**
@@ -239,13 +290,16 @@ export class GridLinks<C extends LinkedCell> {
     if (group === null) return;
     cell.group = null;
     group.links.remove(cell.member);
-    if (group.keeper === cell) { group.view = null; group.keeper = null; }
+    if (group.keeper === cell) {
+      group.view = null;
+      group.keeper = null;
+    }
   }
 
   /** Drop the groups no chart is in. */
   public prune(cells: readonly C[]): void {
     for (const group of this.groups.slice()) {
-      if (cells.some(c => c.group === group)) continue;
+      if (cells.some((c) => c.group === group)) continue;
       this.groups.splice(this.groups.indexOf(group), 1);
       group.links.destroy();
       group.drawings.destroy();
@@ -261,7 +315,7 @@ export class GridLinks<C extends LinkedCell> {
 
   /** One group holding every chart under no name: the desk as it linked before groups. */
   public trivial(cells: readonly C[]): boolean {
-    return this.groups.length === 1 && this.groups[0]!.name === null && cells.every(c => c.group === this.groups[0]); // length checked first
+    return this.groups.length === 1 && this.groups[0]!.name === null && cells.every((c) => c.group === this.groups[0]); // length checked first
   }
 
   /** The channels of `cell`'s group, or every channel off for a chart in none. */
@@ -275,18 +329,26 @@ export class GridLinks<C extends LinkedCell> {
    */
   public sync(cells: readonly C[], name: (group: GridGroup<C>) => string): WorkspaceSync {
     if (this.trivial(cells)) return savedChannels(this.groups[0]!.links.options()) as WorkspaceSync; // trivial: exactly one group
-    const whole = this.groups.find(g => cells.every(c => c.group === g));
+    const whole = this.groups.find((g) => cells.every((c) => c.group === g));
     const flat = savedChannels(whole?.links.options() ?? ALL_OFF);
-    const groups: WorkspaceLinkGroup[] = this.groups.filter(g => cells.some(c => c.group === g))
-      .map(g => ({ id: g.id, name: name(g), ...savedChannels(g.links.options()) }));
+    const groups: WorkspaceLinkGroup[] = this.groups
+      .filter((g) => cells.some((c) => c.group === g))
+      .map((g) => ({ id: g.id, name: name(g), ...savedChannels(g.links.options()) }));
     return { ...flat, groups };
   }
 }
 
 /** The link groups as the public API reports them. */
-export function describeGroups<C extends LinkedCell>(links: GridLinks<C>, cells: readonly C[], name: (group: GridGroup<C>) => string): ChartGridLinkGroup[] {
-  return links.groups.map(g => ({
-    id: g.id, name: name(g), letter: g.letter, links: g.links.options(),
-    cells: cells.filter(c => c.group === g).map(c => c.id),
+export function describeGroups<C extends LinkedCell>(
+  links: GridLinks<C>,
+  cells: readonly C[],
+  name: (group: GridGroup<C>) => string,
+): ChartGridLinkGroup[] {
+  return links.groups.map((g) => ({
+    id: g.id,
+    name: name(g),
+    letter: g.letter,
+    links: g.links.options(),
+    cells: cells.filter((c) => c.group === g).map((c) => c.id),
   }));
 }

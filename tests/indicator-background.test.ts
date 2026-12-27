@@ -15,18 +15,22 @@ import { makeCtx, type Op } from './helpers/fake-ctx';
 // index i maps to time 1000 + i*60 and to x = i*10, so the band edge before
 // bar i sits at (i - 0.5) * 10. `shift` stands in for a page of history: the
 // same time then resolves to a later logical index.
-const bars = (n: number): Bar[] =>
-  Array.from({ length: n }, (_, i) => ({ time: 1000 + i * 60, open: 1, high: 1, low: 1, close: 1 }));
+const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => ({ time: 1000 + i * 60, open: 1, high: 1, low: 1, close: 1 }));
 
-const rcOf = (opts: { dpr?: number; from?: number; to?: number; shift?: number } = {}): PrimitiveRenderContext => ({
-  timeScale: {
-    indexToX: (i: number) => i * 10,
-    visibleRange: () => ({ from: opts.from ?? -5, to: opts.to ?? 100 }),
-  },
-  priceScale: { priceToY: (p: number) => 500 - p },
-  dataLayer: { timeToIndexFloat: (t: number) => (t - 1000) / 60 + (opts.shift ?? 0) },
-  plotWidth: 400, plotHeight: 300, priceAxisWidth: 60, dpr: opts.dpr ?? 1, theme: darkTheme,
-} as unknown as PrimitiveRenderContext);
+const rcOf = (opts: { dpr?: number; from?: number; to?: number; shift?: number } = {}): PrimitiveRenderContext =>
+  ({
+    timeScale: {
+      indexToX: (i: number) => i * 10,
+      visibleRange: () => ({ from: opts.from ?? -5, to: opts.to ?? 100 }),
+    },
+    priceScale: { priceToY: (p: number) => 500 - p },
+    dataLayer: { timeToIndexFloat: (t: number) => (t - 1000) / 60 + (opts.shift ?? 0) },
+    plotWidth: 400,
+    plotHeight: 300,
+    priceAxisWidth: 60,
+    dpr: opts.dpr ?? 1,
+    theme: darkTheme,
+  }) as unknown as PrimitiveRenderContext;
 
 function run(colors: readonly (string | null)[], rc: PrimitiveRenderContext = rcOf()): Op[] {
   const bg = new IndicatorBackground();
@@ -44,7 +48,10 @@ describe('IndicatorBackground', () => {
     expect(ops.map((o) => o.fillStyle)).toEqual(['#f00', '#0f0']);
     // Full pane height, and the runs abut exactly: 25 is both the red band's
     // right edge and the green band's left one.
-    expect(ops.map((o) => o.args)).toEqual([[0, 0, 25, 300], [25, 0, 10, 300]]);
+    expect(ops.map((o) => o.args)).toEqual([
+      [0, 0, 25, 300],
+      [25, 0, 10, 300],
+    ]);
   });
 
   it('leaves a bar with no colour unshaded', () => {
@@ -80,7 +87,10 @@ describe('IndicatorBackground', () => {
 
   it('stays on its own bars when a page of history shifts every index', () => {
     const ops = fills(run(['#f00', '#0f0'], rcOf({ shift: 5 })));
-    expect(ops.map((o) => o.args)).toEqual([[45, 0, 10, 300], [55, 0, 10, 300]]);
+    expect(ops.map((o) => o.args)).toEqual([
+      [45, 0, 10, 300],
+      [55, 0, 10, 300],
+    ]);
   });
 
   it('draws in device pixels', () => {
@@ -105,7 +115,11 @@ describe('IndicatorBackground', () => {
 
   it('asks for a repaint when its colours or its visibility change', () => {
     let updates = 0;
-    const host: PrimitiveHost = { requestUpdate: () => { updates += 1; } };
+    const host: PrimitiveHost = {
+      requestUpdate: () => {
+        updates += 1;
+      },
+    };
     const bg = new IndicatorBackground();
     bg.attached(host);
     bg.setColors(['#f00'], bars(1));

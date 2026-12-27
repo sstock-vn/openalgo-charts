@@ -10,8 +10,15 @@
  * change removes, reads as no status at all rather than stopping the chrome.
  */
 import {
-  formatZonedTime, formatZonedTimeSeconds, marketStatusAt, utcSecondsToZonedParts, zoneOffsetSeconds,
-  type Chart, type MarketStatus, type SessionCalendarSource, type SessionPhase,
+  formatZonedTime,
+  formatZonedTimeSeconds,
+  marketStatusAt,
+  utcSecondsToZonedParts,
+  zoneOffsetSeconds,
+  type Chart,
+  type MarketStatus,
+  type SessionCalendarSource,
+  type SessionPhase,
 } from '@sstock/charts';
 import { widgetText, type WidgetTranslationOptions } from './localization';
 
@@ -70,8 +77,11 @@ function when(t: number, nowSec: number, zone: string, locale: string | undefine
   const key = `${locale ?? ''}\u0000${zone}`;
   let format = weekdayFormats.get(key);
   if (format === undefined) {
-    try { format = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: 'short' }); }
-    catch { format = new Intl.DateTimeFormat(undefined, { timeZone: zone, weekday: 'short' }); }
+    try {
+      format = new Intl.DateTimeFormat(locale, { timeZone: zone, weekday: 'short' });
+    } catch {
+      format = new Intl.DateTimeFormat(undefined, { timeZone: zone, weekday: 'short' });
+    }
     weekdayFormats.set(key, format);
   }
   return `${format.format(new Date(t * 1000))} ${time}`;
@@ -80,7 +90,9 @@ function when(t: number, nowSec: number, zone: string, locale: string | undefine
 /** The status as words, the next change on the chart's clock. */
 export function marketStatusReading(
   ctx: WidgetTranslationOptions & { readonly locale?: string | undefined },
-  status: MarketStatus, nowSec: number, zone: string,
+  status: MarketStatus,
+  nowSec: number,
+  zone: string,
 ): MarketStatusReading {
   const phase = status.phase;
   const label = widgetText(ctx, `schema.ui.market.${phase}`, {}, PHASE_LABELS[phase]);
@@ -113,14 +125,20 @@ export class MarketStatusHold {
     if (calendar !== this._calendar || nowSec < this._from || nowSec >= this._until) {
       this._calendar = calendar;
       this._from = nowSec;
-      try { this._status = marketStatusAt(calendar, nowSec); } catch { this._status = null; }
+      try {
+        this._status = marketStatusAt(calendar, nowSec);
+      } catch {
+        this._status = null;
+      }
       this._until = this._status?.changesAt ?? nowSec + 86400;
     }
     return this._status;
   }
 
   /** When the held status next needs reading again, in UTC seconds. */
-  public until(): number { return this._until; }
+  public until(): number {
+    return this._until;
+  }
 }
 
 /** Whether the chart's switches let a readout show the session state (the settings dialog's "Session state"). */

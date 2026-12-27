@@ -14,7 +14,9 @@ export interface TickBand {
 
 const MAX_BANDS = 64;
 
-function fail(message: string): never { throw new Error(`Invalid tick schedule: ${message}`); }
+function fail(message: string): never {
+  throw new Error(`Invalid tick schedule: ${message}`);
+}
 // Descriptor reads never run a getter and never see an inherited field.
 function own(band: unknown, key: string): unknown {
   return band !== null && typeof band === 'object' ? Object.getOwnPropertyDescriptor(band, key)?.value : undefined;
@@ -30,7 +32,9 @@ function onGrid(price: number, tick: number): boolean {
   const units = price / tick;
   return Math.abs(units - Math.round(units)) <= 8 * Number.EPSILON * Math.max(1, Math.abs(units));
 }
-function gcd(a: number, b: number): number { return b ? gcd(b, a % b) : a; }
+function gcd(a: number, b: number): number {
+  return b ? gcd(b, a % b) : a;
+}
 
 /**
  * A validated, ordered tick schedule: the increment an instrument trades in
@@ -51,32 +55,37 @@ export class TickSchedule {
   /** Validated like any host metadata: a plain JSON list is enough. */
   public constructor(bands: readonly TickBand[]) {
     if (!Array.isArray(bands) || !bands.length || bands.length > MAX_BANDS) fail(`expected 1 to ${MAX_BANDS} bands`);
-    const out: TickBand[] = [], digits: number[] = [];
+    const out: TickBand[] = [],
+      digits: number[] = [];
     // An index loop, not forEach: forEach skips a hole, and the band after it
     // would then find no previous band to check its bound against.
     for (let i = 0; i < bands.length; i++) {
       const band: unknown = bands[i];
-      const tick = own(band, 'tick'), from = own(band, 'from'), name = `bands[${i}]`;
+      const tick = own(band, 'tick'),
+        from = own(band, 'from'),
+        name = `bands[${i}]`;
       if (typeof tick !== 'number' || !Number.isFinite(tick) || tick <= 0 || decimals(tick) < 0) {
         fail(`${name}.tick must be a positive number with at most 12 decimals`);
       }
       digits.push(decimals(tick));
       if (!i) {
-        if (from !== undefined) fail(`${name} covers every lower price, including zero and negatives, so it takes no from; use price limits for a floor`);
+        if (from !== undefined)
+          fail(`${name} covers every lower price, including zero and negatives, so it takes no from; use price limits for a floor`);
         out.push(Object.freeze({ tick }));
         continue;
       }
       if (typeof from !== 'number' || !Number.isFinite(from)) fail(`${name}.from must be a finite number`);
       const previous = out[i - 1]!; // every earlier band pushed one entry or failed
-      if (previous.from !== undefined && from <= previous.from) fail(`${name}.from ${from} must be above bands[${i - 1}].from ${previous.from}; bounds are strictly ascending`);
+      if (previous.from !== undefined && from <= previous.from)
+        fail(`${name}.from ${from} must be above bands[${i - 1}].from ${previous.from}; bounds are strictly ascending`);
       if (!onGrid(from, tick)) fail(`${name}.from ${from} is not a multiple of ${name}.tick ${tick}`);
       if (!onGrid(from, previous.tick)) fail(`${name}.from ${from} is not a multiple of bands[${i - 1}].tick ${previous.tick}`);
       // Stored exactly as `round` would return it, so a boundary compares equal.
       out.push(Object.freeze({ from: +(Math.round(from / tick) * tick).toFixed(digits[i]), tick }));
     }
     const scale = 10 ** Math.max(...digits);
-    const units = out.map(band => Math.round(band.tick * scale));
-    if (units.some(unit => !Number.isSafeInteger(unit))) fail('the ticks have no common grid in safe integers');
+    const units = out.map((band) => Math.round(band.tick * scale));
+    if (units.some((unit) => !Number.isSafeInteger(unit))) fail('the ticks have no common grid in safe integers');
     this.bands = Object.freeze(out);
     this._digits = digits;
     this.minMove = +(units.reduce(gcd) / scale).toFixed(Math.max(...digits));
@@ -110,7 +119,8 @@ export class TickSchedule {
    */
   public round(price: number): number {
     if (!Number.isFinite(price)) return NaN;
-    const band = this._band(price), { tick } = this.bands[band]!;
+    const band = this._band(price),
+      { tick } = this.bands[band]!;
     // The midpoint is itself a decimal with one more digit than the tick, so
     // it is parsed from that decimal: 10.025 then compares equal to a typed
     // 10.025, which binary stores a hair below itself. Any allowance for that
@@ -128,7 +138,8 @@ export class TickSchedule {
    */
   public step(price: number, ticks: number): number {
     if (!Number.isInteger(ticks)) throw new RangeError('TickSchedule.step needs a whole number of ticks');
-    let p = this.round(price), left = ticks;
+    let p = this.round(price),
+      left = ticks;
     while (left && Number.isFinite(p)) {
       const up = left > 0;
       let band = this._band(p);

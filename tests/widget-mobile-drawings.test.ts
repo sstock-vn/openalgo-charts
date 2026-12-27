@@ -6,25 +6,46 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, t
 beforeAll(() => {
   ensureWindowGlobal();
   registerDrawingTool({
-    id: 'mobile-custom-tool', name: 'Host study', points: 1, draw: () => {}, distance: () => 0,
+    id: 'mobile-custom-tool',
+    name: 'Host study',
+    points: 1,
+    draw: () => {},
+    distance: () => 0,
   });
 });
 
 const widgets: Widget[] = [];
-afterEach(() => { for (const widget of widgets.splice(0)) widget.destroy(); });
+afterEach(() => {
+  for (const widget of widgets.splice(0)) widget.destroy();
+});
 
 class MemoryStorage implements StorageLike {
   private readonly _values = new Map<string, string>();
-  public getItem(key: string): string | null { return this._values.get(key) ?? null; }
-  public setItem(key: string, value: string): void { this._values.set(key, value); }
-  public removeItem(key: string): void { this._values.delete(key); }
+  public getItem(key: string): string | null {
+    return this._values.get(key) ?? null;
+  }
+  public setItem(key: string, value: string): void {
+    this._values.set(key, value);
+  }
+  public removeItem(key: string): void {
+    this._values.delete(key);
+  }
 }
 
 function make(options: WidgetOptions = {}) {
   const doc = fakeWidgetDocument();
   const widget = createWidget(fakeContainer(doc, 390, 700) as unknown as HTMLElement, {
-    document: doc as unknown as Document, mobile: 'always', pixelRatio: () => 1,
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} }, ...options,
+    document: doc as unknown as Document,
+    mobile: 'always',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    ...options,
   });
   widgets.push(widget);
   widget.chart.applySize(390, 700);
@@ -36,7 +57,7 @@ function make(options: WidgetOptions = {}) {
   return { widget, doc, root, opener };
 }
 
-const tools = (root: FakeElement): string[] => root.querySelectorAll('.oac-mobile__tool').map(row => row.dataset.tool!);
+const tools = (root: FakeElement): string[] => root.querySelectorAll('.oac-mobile__tool').map((row) => row.dataset.tool!);
 const search = (root: FakeElement): FakeElement => root.querySelector('.oac-mobile-drawings__search')!;
 const groups = (root: FakeElement): FakeElement => root.querySelector('.oac-mobile-drawings__groups')!;
 const pin = (root: FakeElement, tool: string): FakeElement => root.querySelector(`[data-mobile-action="favorite"][data-tool="${tool}"]`)!;
@@ -45,7 +66,7 @@ describe('mobile drawing discovery', () => {
   it('finds allowed drawings by id, registry name and localized label', () => {
     const { root } = make({
       rail: { tools: ['trend-line', 'rectangle'] },
-      translate: (key, fallback) => key === 'schema.drawing.trend-line.name' ? 'Ligne de tendance' : fallback,
+      translate: (key, fallback) => (key === 'schema.drawing.trend-line.name' ? 'Ligne de tendance' : fallback),
     });
     expect(search(root)).not.toBeNull();
     for (const query of ['  TrEnD-LiNe  ', 'trend line', 'LIGNE DE']) {
@@ -65,10 +86,14 @@ describe('mobile drawing discovery', () => {
   it('browses existing translated groups without hiding host registered drawings', () => {
     const { widget, root } = make({
       rail: { tools: ['trend-line', 'rectangle', 'mobile-custom-tool', 'missing-tool'] },
-      translate: (key, fallback) => key === 'schema.rail.shapes.title' ? 'Formes' : fallback,
+      translate: (key, fallback) => (key === 'schema.rail.shapes.title' ? 'Formes' : fallback),
     });
     expect(groups(root)).not.toBeNull();
-    expect(groups(root).querySelectorAll('option').map(option => option.getAttribute('value'))).toEqual(['all', 'favorites', 'lines', 'shapes']);
+    expect(
+      groups(root)
+        .querySelectorAll('option')
+        .map((option) => option.getAttribute('value')),
+    ).toEqual(['all', 'favorites', 'lines', 'shapes']);
     expect(groups(root).querySelector('[value="shapes"]')?.textContent).toBe('Formes');
     groups(root).value = 'shapes';
     fire(groups(root), 'change');

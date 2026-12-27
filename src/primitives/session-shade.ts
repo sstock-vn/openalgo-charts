@@ -90,17 +90,31 @@ export class SessionShade implements IPrimitive {
     this._opts = { ...options };
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
   /** Behind the series, like any background: the candles stay crisp over it. */
-  public zOrder(): ZOrder { return 'bottom'; }
+  public zOrder(): ZOrder {
+    return 'bottom';
+  }
   /** A wash has no price and never widens the range. */
-  public autoscaleInfo(): null { return null; }
+  public autoscaleInfo(): null {
+    return null;
+  }
   /** Never hit, so every click reaches the bars and drawings under it. */
-  public hitTest(): null { return null; }
-  public hitBounds(): null { return null; }
+  public hitTest(): null {
+    return null;
+  }
+  public hitBounds(): null {
+    return null;
+  }
 
-  public options(): SessionShadeOptions { return { ...this._opts }; }
+  public options(): SessionShadeOptions {
+    return { ...this._opts };
+  }
 
   public setOptions(patch: SessionShadeOptions): void {
     this._opts = { ...this._opts, ...patch };
@@ -111,15 +125,19 @@ export class SessionShade implements IPrimitive {
   }
 
   public draw(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext): void {
-    const o = this._opts, data = rc.dataLayer, n = data.length;
+    const o = this._opts,
+      data = rc.dataLayer,
+      n = data.length;
     if (o.visible === false || n < 2) return;
     const own = data.sessionCalendar;
-    const source = o.calendar ?? (own?.phaseSpans ? own as SessionPhaseSource : null);
+    const source = o.calendar ?? (own?.phaseSpans ? (own as SessionPhaseSource) : null);
     if (source === null) return;
     const range = rc.timeScale.visibleRange();
-    const lo = Math.max(0, Math.floor(range.from)), hi = Math.min(n - 1, Math.ceil(range.to));
+    const lo = Math.max(0, Math.floor(range.from)),
+      hi = Math.min(n - 1, Math.ceil(range.to));
     if (lo > hi || !intraday(data, lo, hi)) return;
-    const from = data.indexToTime(lo)!, to = data.indexToTime(hi)! + 1;
+    const from = data.indexToTime(lo)!,
+      to = data.indexToTime(hi)! + 1;
     if (to - from > MAX_VISIBLE) return;
 
     const spans = this._spans(source, from, to);
@@ -127,14 +145,16 @@ export class SessionShade implements IPrimitive {
     // theme colour the tint cannot read (a named or hsl() colour) would come
     // back opaque and cover the whole column, so the built-in theme's own
     // colour stands in for it.
-    const [alpha, grey, builtIn] = luminance(rc.theme.background) < 0.5 ? [0.1, 0.13, darkTheme] as const : [0.07, 0.1, lightTheme] as const;
+    const [alpha, grey, builtIn] = luminance(rc.theme.background) < 0.5 ? ([0.1, 0.13, darkTheme] as const) : ([0.07, 0.1, lightTheme] as const);
     const tint = (key: 'lineColor' | 'axisText', a: number): string => withAlpha(parseColor(rc.theme[key]) ? rc.theme[key] : builtIn[key], a);
     const colors: Partial<Record<SessionPhase, string | null>> = {
       pre: o.preColor !== undefined ? o.preColor : tint('lineColor', alpha),
       post: o.postColor !== undefined ? o.postColor : withAlpha('#f59e0b', alpha),
       extended: o.extendedColor !== undefined ? o.extendedColor : tint('axisText', grey),
     };
-    const d = rc.dpr, w = rc.plotWidth * d, h = rc.plotHeight * d;
+    const d = rc.dpr,
+      w = rc.plotWidth * d,
+      h = rc.plotHeight * d;
     // Edges on bar midpoints, as the indicator background has them, so two
     // spans meet exactly. The pane clips to the plot anyway; the clamp keeps a
     // run reaching far off screen from asking for a rect millions of pixels wide.
@@ -143,7 +163,8 @@ export class SessionShade implements IPrimitive {
     for (const span of spans) {
       const color = colors[span.phase];
       if (!color || span.end <= from || span.start >= to) continue;
-      const a = firstAtOrAfter(data, span.start, lo, hi), b = firstAtOrAfter(data, span.end, lo, hi) - 1;
+      const a = firstAtOrAfter(data, span.start, lo, hi),
+        b = firstAtOrAfter(data, span.end, lo, hi) - 1;
       if (a > b) continue;
       const x = edge(a - 0.5);
       ctx.fillStyle = color;
@@ -164,7 +185,11 @@ export class SessionShade implements IPrimitive {
     let spans: readonly SessionPhaseSpan[];
     // A calendar that cannot answer, such as a window a daylight-saving
     // change removes, shades nothing rather than stopping the frame.
-    try { spans = source.phaseSpans(from - pad, to + pad); } catch { spans = []; }
+    try {
+      spans = source.phaseSpans(from - pad, to + pad);
+    } catch {
+      spans = [];
+    }
     this._cache = { source, from: from - pad, to: to + pad, spans };
     return spans;
   }
@@ -186,7 +211,7 @@ export function attachSessionShading(chart: Chart, options: SessionShadeOptions 
     // A host that took the shade off with `removePrimitive` still holds this
     // handle, and asking again means it wants the shading back, not a handle
     // that shades nothing.
-    if (!chart.isDestroyed && !chart.panes().some(pane => pane.primitives().includes(existing.shade))) {
+    if (!chart.isDestroyed && !chart.panes().some((pane) => pane.primitives().includes(existing.shade))) {
       chart.addPrimitive(existing.shade, { anchor: 'primary-pane' });
     }
     existing.shading.setOptions(options);
@@ -195,7 +220,7 @@ export function attachSessionShading(chart: Chart, options: SessionShadeOptions 
   const shade = new SessionShade(options);
   chart.addPrimitive(shade, { anchor: 'primary-pane' });
   const shading: SessionShading = {
-    setOptions: patch => shade.setOptions(patch),
+    setOptions: (patch) => shade.setOptions(patch),
     options: () => shade.options(),
     destroy: () => {
       if (attachedTo.get(chart)?.shading !== shading) return;

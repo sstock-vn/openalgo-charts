@@ -1,6 +1,13 @@
 import {
-  SessionCalendar, planTimeframe, timeframeBucketAt, withTimeframes,
-  resolveInterval, tryResolveInterval, registerInterval, utcSecondsToZonedParts, zonedWallClockToUtcSeconds,
+  SessionCalendar,
+  planTimeframe,
+  timeframeBucketAt,
+  withTimeframes,
+  resolveInterval,
+  tryResolveInterval,
+  registerInterval,
+  utcSecondsToZonedParts,
+  zonedWallClockToUtcSeconds,
 } from '/dist/openalgo-charts.mjs';
 import { createTimeframeProvider } from '/dist/openalgo-charts.indicators.mjs';
 import { createTimeframePreferences } from '/dist/openalgo-charts.widget.mjs';
@@ -17,7 +24,7 @@ function calendarFor(req) {
   const instrument = instrumentFor(req.symbol);
   if (instrument) return new SessionCalendar({ timezone: instrument.metadata.timezone, ...instrument.metadata.calendar });
   const venue = exchangeOf(req.symbol);
-  return req.variant?.session === 'extended' && venue === 'US' ? extended : venueCalendar(venue) ?? allDay;
+  return req.variant?.session === 'extended' && venue === 'US' ? extended : (venueCalendar(venue) ?? allDay);
 }
 
 function bounds(calendar, interval, time) {
@@ -38,14 +45,15 @@ function bounds(calendar, interval, time) {
 
 /** The source's wire tokens, retention and timestamp conventions, independent of display timezone. */
 export function referenceMarket(req, now = Date.now() / 1000) {
-  const venue = exchangeOf(req.symbol), calendar = calendarFor(req);
+  const venue = exchangeOf(req.symbol),
+    calendar = calendarFor(req);
   const known = venue in SESSIONS || instrumentFor(req.symbol) !== null;
   return {
     key: `reference:${venue}:${calendar.timezone}:${req.variant?.session ?? 'regular'}`,
     calendar,
-    sources: NATIVE_INTERVALS.map(interval => ({
+    sources: NATIVE_INTERVALS.map((interval) => ({
       interval,
-      bounds: time => known ? bounds(calendar, interval, time) : null,
+      bounds: (time) => (known ? bounds(calendar, interval, time) : null),
       earliest: SOURCE_MAX_DAYS[interval] ? now - SOURCE_MAX_DAYS[interval] * DAY : -2208988800,
       ...(interval === '1m' ? { maxSpanSeconds: 5 * DAY } : {}),
     })),
@@ -69,44 +77,67 @@ export function referenceSource(interval, symbol = 'AAPL', variant, now = Date.n
 }
 
 export function referenceSupports(interval, symbol, variant) {
-  try { referenceSource(interval, symbol, variant); return true; } catch { return false; }
+  try {
+    referenceSource(interval, symbol, variant);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** One shared resampler and confirmed-history provider for every chart on the page. */
 export function createReferenceTimeframes(source, { now = () => Date.now() / 1000 } = {}) {
   const latest = new Map();
-  const key = req => `${req.symbol}|${req.interval}|${req.variant?.session ?? 'regular'}`;
-  const feed = withTimeframes({
-    getBars: async req => {
-      const bars = await source.getBars({ ...req, allowEmpty: true });
-      if (bars.length) {
-        const id = key(req), previous = latest.get(id), horizon = Math.min(req.to ?? now(), now());
-        // Older warmup pages cannot replace the tail, but a fresh tail can
-        // regress when the source falls behind. The stale badge must see it.
-        const seen = previous && previous.horizon > horizon ? previous : { horizon, time: bars.at(-1).time };
-        latest.delete(id); latest.set(id, seen);
-        if (latest.size > 128) latest.delete(latest.keys().next().value);
-      }
-      return bars;
+  const key = (req) => `${req.symbol}|${req.interval}|${req.variant?.session ?? 'regular'}`;
+  const feed = withTimeframes(
+    {
+      getBars: async (req) => {
+        const bars = await source.getBars({ ...req, allowEmpty: true });
+        if (bars.length) {
+          const id = key(req),
+            previous = latest.get(id),
+            horizon = Math.min(req.to ?? now(), now());
+          // Older warmup pages cannot replace the tail, but a fresh tail can
+          // regress when the source falls behind. The stale badge must see it.
+          const seen = previous && previous.horizon > horizon ? previous : { horizon, time: bars.at(-1).time };
+          latest.delete(id);
+          latest.set(id, seen);
+          if (latest.size > 128) latest.delete(latest.keys().next().value);
+        }
+        return bars;
+      },
+      ...(source.dataVariants ? { dataVariants: (req) => source.dataVariants(req) } : {}),
     },
-    ...(source.dataVariants ? { dataVariants: req => source.dataVariants(req) } : {}),
-  }, { market: req => referenceMarket(req, now()), now });
+    { market: (req) => referenceMarket(req, now()), now },
+  );
   const destroy = feed.destroy;
-  feed.destroy = () => { latest.clear(); destroy(); };
-  const provider = createTimeframeProvider(feed, { now, availability: (bar, req) => {
-    const bucket = timeframeBucketAt(feed.resolve({ ...req, exchange: req.exchange ?? '' }), bar.time);
-    return { at: bucket?.to ?? null, confirmed: bucket !== null && bucket.to <= now() };
-  } });
-  return { feed, provider, latest: req => latest.get(key({ ...req, interval: feed.resolve(req).source.interval }))?.time };
+  feed.destroy = () => {
+    latest.clear();
+    destroy();
+  };
+  const provider = createTimeframeProvider(feed, {
+    now,
+    availability: (bar, req) => {
+      const bucket = timeframeBucketAt(feed.resolve({ ...req, exchange: req.exchange ?? '' }), bar.time);
+      return { at: bucket?.to ?? null, confirmed: bucket !== null && bucket.to <= now() };
+    },
+  });
+  return { feed, provider, latest: (req) => latest.get(key({ ...req, interval: feed.resolve(req).source.interval }))?.time };
 }
 
-export function attachReferenceTimeframes(chart, provider) { chart.setBarsProvider(provider); }
+export function attachReferenceTimeframes(chart, provider) {
+  chart.setBarsProvider(provider);
+}
 
 let preferences;
 export function referenceTimeframePreferences() {
   if (!preferences) {
     let storage = null;
-    try { storage = globalThis.localStorage; } catch { /* The page still works when persistence is blocked. */ }
+    try {
+      storage = globalThis.localStorage;
+    } catch {
+      /* The page still works when persistence is blocked. */
+    }
     preferences = createTimeframePreferences({ storage, key: 'oac-reference-timeframes', defaults: ['5m', '15m', '30m', '1h', '1d'] });
   }
   return preferences;

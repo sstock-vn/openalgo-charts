@@ -7,16 +7,29 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
-  WorkspaceRepository, WorkspaceConflictError, WorkspaceDocumentError, createMemoryWorkspaceStorage, parseWorkspaceCatalog,
-  type WorkspaceCatalog, type WorkspaceOperationOptions, type WorkspaceStorage, type WorkspaceStore,
+  WorkspaceRepository,
+  WorkspaceConflictError,
+  WorkspaceDocumentError,
+  createMemoryWorkspaceStorage,
+  parseWorkspaceCatalog,
+  type WorkspaceCatalog,
+  type WorkspaceOperationOptions,
+  type WorkspaceStorage,
+  type WorkspaceStore,
 } from '../src/workspace/index';
 import { workspaceFixture } from './helpers/workspace-fixture';
 
 function counted(storage: WorkspaceStorage) {
   const calls: string[] = [];
   const wrapped: WorkspaceStorage = {
-    read: namespace => { calls.push('read'); return storage.read(namespace); },
-    write: (namespace, catalog, expected, options) => { calls.push('write'); return storage.write(namespace, catalog, expected, options); },
+    read: (namespace) => {
+      calls.push('read');
+      return storage.read(namespace);
+    },
+    write: (namespace, catalog, expected, options) => {
+      calls.push('write');
+      return storage.write(namespace, catalog, expected, options);
+    },
   };
   return { storage: wrapped, calls };
 }
@@ -99,8 +112,9 @@ describe('workspace store revisions', () => {
     const controller = new AbortController();
     controller.abort(new Error('superseded'));
     const revision = (await mine.load()).revision;
-    await expect(mine.saveWorkspace(ids.workspace, workspaceFixture(), { signal: controller.signal, expectedRevision: revision }))
-      .rejects.toThrow('superseded');
+    await expect(mine.saveWorkspace(ids.workspace, workspaceFixture(), { signal: controller.signal, expectedRevision: revision })).rejects.toThrow(
+      'superseded',
+    );
     expect((await mine.load()).revision).toBe(revision);
   });
 });
@@ -109,10 +123,10 @@ describe('workspace store subscribe', () => {
   it('delivers each commit, in order, before that change resolves', async () => {
     const { mine } = sessions();
     const events: string[] = [];
-    mine.subscribe(catalog => events.push(`commit ${catalog.revision}`));
-    const first = mine.createWorkspace('One', workspaceFixture()).then(doc => events.push(`resolved ${doc.name}`));
+    mine.subscribe((catalog) => events.push(`commit ${catalog.revision}`));
+    const first = mine.createWorkspace('One', workspaceFixture()).then((doc) => events.push(`resolved ${doc.name}`));
     const second = mine.setAutosave(true).then(() => events.push('resolved autosave'));
-    const third = mine.createWorkspace('Two', workspaceFixture()).then(doc => events.push(`resolved ${doc.name}`));
+    const third = mine.createWorkspace('Two', workspaceFixture()).then((doc) => events.push(`resolved ${doc.name}`));
     await Promise.all([first, second, third]);
     expect(events).toEqual(['commit 1', 'resolved One', 'commit 2', 'resolved autosave', 'commit 3', 'resolved Two']);
   });
@@ -120,8 +134,11 @@ describe('workspace store subscribe', () => {
   it('hands each listener a detached copy of the committed catalog', async () => {
     const { mine, shared } = sessions();
     const seen: WorkspaceCatalog[] = [];
-    mine.subscribe(catalog => { seen.push(catalog); catalog.workspaces.length = 0; });
-    mine.subscribe(catalog => seen.push(catalog));
+    mine.subscribe((catalog) => {
+      seen.push(catalog);
+      catalog.workspaces.length = 0;
+    });
+    mine.subscribe((catalog) => seen.push(catalog));
     await mine.createWorkspace('Desk', workspaceFixture());
     expect(seen).toHaveLength(2);
     expect(seen[1].workspaces).toHaveLength(1);
@@ -138,7 +155,9 @@ describe('workspace store subscribe', () => {
     await expect(mine.rename('workspace', doc.id, 'Stale', { expectedRevision: 1 })).rejects.toBeInstanceOf(WorkspaceConflictError);
     await expect(mine.rename('workspace', 'missing', 'Nope')).rejects.toBeInstanceOf(WorkspaceDocumentError);
     const write = shared.write;
-    shared.write = async () => { throw new Error('quota'); };
+    shared.write = async () => {
+      throw new Error('quota');
+    };
     await expect(theirs.setAutosave(false)).rejects.toThrow('quota');
     shared.write = write;
     expect(listener).toHaveBeenCalledTimes(1);
@@ -150,25 +169,33 @@ describe('workspace store subscribe', () => {
   it('commits and notifies the others when one listener throws', async () => {
     const { mine } = sessions();
     const reported: unknown[] = [];
-    const later = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation(task => {
-      try { task(); } catch (error) { reported.push(error); }
+    const later = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) => {
+      try {
+        task();
+      } catch (error) {
+        reported.push(error);
+      }
     });
     try {
       const after = vi.fn();
-      mine.subscribe(() => { throw new Error('host listener'); });
+      mine.subscribe(() => {
+        throw new Error('host listener');
+      });
       mine.subscribe(after);
       const doc = await mine.createWorkspace('Desk', workspaceFixture());
       expect(doc.name).toBe('Desk');
       expect(after).toHaveBeenCalledTimes(1);
       expect(reported).toEqual([new Error('host listener')]);
-    } finally { later.mockRestore(); }
+    } finally {
+      later.mockRestore();
+    }
   });
 
   it('is a WorkspaceStore, the contract a widget holds', async () => {
     const { mine } = sessions();
     const store: WorkspaceStore = mine;
     const seen: number[] = [];
-    store.subscribe(catalog => seen.push(catalog.revision));
+    store.subscribe((catalog) => seen.push(catalog.revision));
     const doc = await store.createWorkspace('Desk', workspaceFixture(), { expectedRevision: 0 });
     await store.openWorkspace(doc.id, { expectedRevision: 1 });
     await store.setAutosave(true, { expectedRevision: 2 });
@@ -186,8 +213,8 @@ describe('createMemoryWorkspaceStorage', () => {
     const seed = await seedRepo.load();
     const storage = createMemoryWorkspaceStorage({ desk: seed });
     seed.workspaces.length = 0;
-    const read = await storage.read('desk') as WorkspaceCatalog;
-    expect(read.workspaces.map(doc => doc.name)).toEqual(['Seeded']);
+    const read = (await storage.read('desk')) as WorkspaceCatalog;
+    expect(read.workspaces.map((doc) => doc.name)).toEqual(['Seeded']);
     read.workspaces.length = 0;
     expect((await new WorkspaceRepository(storage, 'desk').load()).workspaces).toHaveLength(1);
     expect(await storage.read('other')).toBeNull();
@@ -200,8 +227,8 @@ describe('createMemoryWorkspaceStorage', () => {
     const a = new WorkspaceRepository(storage, 'desk', options);
     const b = new WorkspaceRepository(storage, 'desk', options);
     const settled = await Promise.allSettled([a.createWorkspace('A', workspaceFixture()), b.createWorkspace('B', workspaceFixture())]);
-    expect(settled.map(result => result.status).sort()).toEqual(['fulfilled', 'rejected']);
-    const lost = settled.find(result => result.status === 'rejected') as PromiseRejectedResult;
+    expect(settled.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const lost = settled.find((result) => result.status === 'rejected') as PromiseRejectedResult;
     expect(lost.reason).toBeInstanceOf(WorkspaceConflictError);
     const catalog = await a.load();
     expect(catalog.revision).toBe(1);
@@ -228,7 +255,15 @@ describe('createMemoryWorkspaceStorage', () => {
     const storage = createMemoryWorkspaceStorage();
     const controller = new AbortController();
     controller.abort(new Error('cancelled'));
-    const first = parseWorkspaceCatalog({ version: 1, revision: 1, workspaces: [], templates: [], recentWorkspaceIds: [], activeWorkspaceId: null, autosave: true });
+    const first = parseWorkspaceCatalog({
+      version: 1,
+      revision: 1,
+      workspaces: [],
+      templates: [],
+      recentWorkspaceIds: [],
+      activeWorkspaceId: null,
+      autosave: true,
+    });
     await expect(storage.write('desk', first, 0, { signal: controller.signal })).rejects.toThrow('cancelled');
     expect(await storage.read('desk')).toBeNull();
     await storage.write('desk', first, 0);

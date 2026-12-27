@@ -10,12 +10,22 @@ import { Footprint, computeFootprint } from '../src/profile';
 function mount() {
   const doc = fakeDocument();
   const container = doc.createElement('div') as unknown as Record<string, unknown>;
-  container.clientWidth = 800; container.clientHeight = 600; container.ownerDocument = doc;
+  container.clientWidth = 800;
+  container.clientHeight = 600;
+  container.ownerDocument = doc;
   container.contains = () => false;
   let frames = 0;
   const chart = new Chart(container as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1,
-    raf: { schedule: (cb) => { frames++; cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        frames++;
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   return { chart, frames: () => frames };
 }

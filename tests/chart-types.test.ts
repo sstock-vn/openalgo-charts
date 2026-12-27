@@ -8,12 +8,22 @@ import { makeCtx } from './helpers/fake-ctx';
 
 // Base-tier types (point-figure/kagi register only with the transform tier).
 const ALL: SeriesType[] = [
-  'candlestick', 'hollow-candle', 'volume-candle', 'bar', 'high-low',
-  'line', 'line-markers', 'step', 'area', 'hlc-area', 'baseline', 'column', 'histogram',
+  'candlestick',
+  'hollow-candle',
+  'volume-candle',
+  'bar',
+  'high-low',
+  'line',
+  'line-markers',
+  'step',
+  'area',
+  'hlc-area',
+  'baseline',
+  'column',
+  'histogram',
 ];
 
-const bar = (time: number, o: number, h: number, l: number, c: number, v = 100): Bar =>
-  ({ time, open: o, high: h, low: l, close: c, volume: v });
+const bar = (time: number, o: number, h: number, l: number, c: number, v = 100): Bar => ({ time, open: o, high: h, low: l, close: c, volume: v });
 
 const items = (bars: Bar[]): DrawItem[] => bars.map((b, i) => ({ x: 10 + i * 10, bar: b }));
 const identityY = (v: number): number => 1000 - v; // higher value, smaller y
@@ -40,11 +50,18 @@ describe('chart-type registry', () => {
 describe('line geometry (pure)', () => {
   it('valuePoints projects close to screen points', () => {
     const pts = valuePoints(items([bar(0, 1, 1, 1, 12), bar(1, 1, 1, 1, 8)]), identityY);
-    expect(pts).toEqual([{ x: 10, y: 988 }, { x: 20, y: 992 }]);
+    expect(pts).toEqual([
+      { x: 10, y: 988 },
+      { x: 20, y: 992 },
+    ]);
   });
 
   it('stepPoints produces 2N-1 points (HV staircase)', () => {
-    const pts = stepPoints([{ x: 0, y: 0 }, { x: 10, y: 5 }, { x: 20, y: 3 }]);
+    const pts = stepPoints([
+      { x: 0, y: 0 },
+      { x: 10, y: 5 },
+      { x: 20, y: 3 },
+    ]);
     expect(pts).toHaveLength(5);
     expect(pts[1]).toEqual({ x: 10, y: 0 }); // horizontal first
     expect(pts[2]).toEqual({ x: 10, y: 5 }); // then vertical
@@ -61,7 +78,8 @@ describe('bar geometry (pure)', () => {
 });
 
 describe('renderers draw expected primitives (recording context)', () => {
-  const bs = 8, dpr = 1;
+  const bs = 8,
+    dpr = 1;
   const data = items([bar(0, 10, 12, 9, 11), bar(1, 11, 13, 10, 10), bar(2, 10, 11, 8, 9)]);
 
   it('candlestick fills one body per bar (+ wicks)', () => {
@@ -110,7 +128,9 @@ describe('renderers draw expected primitives (recording context)', () => {
   it('every registered type draws without error', () => {
     for (const t of ALL) {
       const { ctx } = makeCtx();
-      expect(() => getChartType(t).draw(ctx, data, identityY, bs, dpr, getChartType(t).defaultStyle, { plotHeight: 1000, maxVolume: 100, theme: darkTheme })).not.toThrow();
+      expect(() =>
+        getChartType(t).draw(ctx, data, identityY, bs, dpr, getChartType(t).defaultStyle, { plotHeight: 1000, maxVolume: 100, theme: darkTheme }),
+      ).not.toThrow();
     }
   });
 });

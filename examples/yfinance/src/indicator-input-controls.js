@@ -8,7 +8,10 @@ const specs = new WeakMap();
 /** Keep draft parsing separate from native validation of the final patch. */
 export function typedFieldValue(field) {
   return field.dataset.kind === 'price' || field.dataset.kind === 'timestamp'
-    ? field.value.trim() === '' ? undefined : Number(field.value) : field.value;
+    ? field.value.trim() === ''
+      ? undefined
+      : Number(field.value)
+    : field.value;
 }
 
 function errorFor(input, value) {
@@ -49,9 +52,14 @@ export function typedFieldError(field, message) {
 export function bindTypedField(field, input, row) {
   if (!['symbol', 'session', 'multiline', 'price', 'timestamp'].includes(input.type)) return;
   const error = field.ownerDocument.createElement('div');
-  error.className = 'set-input-error'; error.id = field.id + '-error'; error.hidden = true;
-  error.setAttribute('role', 'status'); field.setAttribute('aria-describedby', error.id);
-  row.appendChild(error); specs.set(field, { input, error }); field._error = error;
+  error.className = 'set-input-error';
+  error.id = field.id + '-error';
+  error.hidden = true;
+  error.setAttribute('role', 'status');
+  field.setAttribute('aria-describedby', error.id);
+  row.appendChild(error);
+  specs.set(field, { input, error });
+  field._error = error;
   field.addEventListener('input', () => typedFieldError(field, errorFor(input, typedFieldValue(field))));
 }
 
@@ -75,20 +83,36 @@ export function mountReferenceInputControls(app, target, instance, inputs, host,
   if (!context || context.chart !== target.chart) return null;
   // Chart-local overlays sit below the reference modal and may be clipped by
   // a pane. This short-lived layer shares controls, not that stacking context.
-  const root = document.createElement('div'); root.className = 'oac-widget host-input-actions';
+  const root = document.createElement('div');
+  root.className = 'oac-widget host-input-actions';
   const theme = () => applyTokens(root, widgetTokens(chartTheme(), currentTheme()));
-  theme(); document.addEventListener('oac:theme', theme); document.body.appendChild(root);
+  theme();
+  document.addEventListener('oac:theme', theme);
+  document.body.appendChild(root);
   const overlays = createOverlayStack(root, document);
-  const ctx = { ...context, root, overlays, symbolSearch: context.symbolSearch ?? referenceSymbolSearch,
+  const ctx = {
+    ...context,
+    root,
+    overlays,
+    symbolSearch: context.symbolSearch ?? referenceSymbolSearch,
     openOverlay: (node, options) => {
-      const close = overlays.open(node, { ...options, onClose: () => { closeOverlay(node); options?.onClose?.(); } });
+      const close = overlays.open(node, {
+        ...options,
+        onClose: () => {
+          closeOverlay(node);
+          options?.onClose?.();
+        },
+      });
       openOverlay(node, { close, initialFocus: options?.anchor });
       return close;
     },
   };
   const controls = mountIndicatorInputControls(ctx, {
-    instance, inputs, panel, current,
-    field: key => [...host.querySelectorAll('[data-key]')].find(field => field.dataset.key === key) ?? null,
+    instance,
+    inputs,
+    panel,
+    current,
+    field: (key) => [...host.querySelectorAll('[data-key]')].find((field) => field.dataset.key === key) ?? null,
     onPatch,
     suspend: () => {
       const focus = document.activeElement;
@@ -100,12 +124,19 @@ export function mountReferenceInputControls(app, target, instance, inputs, host,
         if (resumed) return;
         resumed = true;
         if (!current()) return;
-        panel.hidden = false; openOverlay(panel);
+        panel.hidden = false;
+        openOverlay(panel);
         if (focus?.isConnected && panel.contains(focus)) focus.focus();
       };
     },
   });
-  return { ...controls, destroy: () => {
-    controls.destroy(); overlays.destroy(); document.removeEventListener('oac:theme', theme); root.remove();
-  } };
+  return {
+    ...controls,
+    destroy: () => {
+      controls.destroy();
+      overlays.destroy();
+      document.removeEventListener('oac:theme', theme);
+      root.remove();
+    },
+  };
 }

@@ -17,8 +17,7 @@ const bars = (rows: readonly (readonly [number, number, number])[]): Bar[] =>
     volume: 100,
   }));
 
-const sar = (data: readonly Bar[]): readonly (number | null)[] =>
-  PARABOLIC_SAR.calc(data, settings, {}).sar;
+const sar = (data: readonly Bar[]): readonly (number | null)[] => PARABOLIC_SAR.calc(data, settings, {}).sar;
 
 /**
  * Every expectation below is hand-computed from Wilder's rules with the
@@ -44,10 +43,10 @@ describe('Parabolic SAR places the reversal stop outside the bar that triggered 
     const out = sar(longToShort);
     // rising, sar seeded at low[0] = 98 and ep at high[1] = 102.
     expect(out[0]).toBeNull();
-    expect(out[1]).toBeCloseTo(98, 12);        // 98 + 0.02*(102-98) = 98.08, clamped to low[0]
-    expect(out[2]).toBeCloseTo(98, 12);        // clamped to low[0] = 98 again, then ep = 104, af = 0.04
-    expect(out[3]).toBeCloseTo(98.24, 12);     // 98 + 0.04*(104-98)
-    expect(out[4]).toBeCloseTo(98.7056, 12);   // 98.24 + 0.06*(106-98.24)
+    expect(out[1]).toBeCloseTo(98, 12); // 98 + 0.02*(102-98) = 98.08, clamped to low[0]
+    expect(out[2]).toBeCloseTo(98, 12); // clamped to low[0] = 98 again, then ep = 104, af = 0.04
+    expect(out[3]).toBeCloseTo(98.24, 12); // 98 + 0.04*(104-98)
+    expect(out[4]).toBeCloseTo(98.7056, 12); // 98.24 + 0.06*(106-98.24)
   });
 
   it('reverses to the higher of the extreme point and the flip bar high', () => {
@@ -79,10 +78,10 @@ describe('Parabolic SAR places the reversal stop outside the bar that triggered 
   it('carries the falling trail down to the flip bar', () => {
     const out = sar(shortToLong);
     // falling, sar seeded at high[0] = 100 and ep at low[1] = 95.
-    expect(out[1]).toBeCloseTo(100, 12);       // 99.9 clamped up to high[0] = 100
-    expect(out[2]).toBeCloseTo(100, 12);       // clamped to high[0] again, then ep = 93, af = 0.04
-    expect(out[3]).toBeCloseTo(99.72, 12);     // 100 + 0.04*(93-100)
-    expect(out[4]).toBeCloseTo(99.1968, 12);   // 99.72 + 0.06*(91-99.72)
+    expect(out[1]).toBeCloseTo(100, 12); // 99.9 clamped up to high[0] = 100
+    expect(out[2]).toBeCloseTo(100, 12); // clamped to high[0] again, then ep = 93, af = 0.04
+    expect(out[3]).toBeCloseTo(99.72, 12); // 100 + 0.04*(93-100)
+    expect(out[4]).toBeCloseTo(99.1968, 12); // 99.72 + 0.06*(91-99.72)
   });
 
   it('reverses to the lower of the extreme point and the flip bar low', () => {

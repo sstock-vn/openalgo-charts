@@ -10,8 +10,8 @@ const charts: Chart[] = [];
 const releases: (() => void)[] = [];
 let sequence = 0;
 afterEach(() => {
-  releases.splice(0).forEach(release => release());
-  charts.splice(0).forEach(chart => chart.destroy());
+  releases.splice(0).forEach((release) => release());
+  charts.splice(0).forEach((chart) => chart.destroy());
 });
 
 const bar = (time: number, close = 1): Bar => ({ time, open: close, high: close + 1, low: close - 1, close });
@@ -20,8 +20,12 @@ function mount(data = [bar(0, 1), bar(60, 2), bar(120, 3)], interval = '1m', now
   const document = fakeDocument();
   const clock = { now };
   const chart = new Chart(document.createElement('div'), {
-    document, timezone: 'Etc/UTC', pixelRatio: () => 1, shortcuts: false,
-    axisChrome: { clock: () => clock.now }, raf: { schedule: () => 1, cancel: () => {} },
+    document,
+    timezone: 'Etc/UTC',
+    pixelRatio: () => 1,
+    shortcuts: false,
+    axisChrome: { clock: () => clock.now },
+    raf: { schedule: () => 1, cancel: () => {} },
   });
   chart.applySize(800, 600);
   charts.push(chart);
@@ -31,14 +35,17 @@ function mount(data = [bar(0, 1), bar(60, 2), bar(120, 3)], interval = '1m', now
   else source.setData(data);
   const calls: { path: 'full' | 'tail'; ctx: IndicatorCalcContext }[] = [];
   const alerts: number[] = [];
-  chart.on('indicator:alert', value => alerts.push((value as { time: number }).time));
+  chart.on('indicator:alert', (value) => alerts.push((value as { time: number }).time));
   const calculate = (bars: readonly Bar[], from: number, previous?: IndicatorValues): number[] => {
     let total = from > 0 ? Number(previous?.total[from - 1] ?? 0) : 0;
-    return bars.slice(from).map(value => total += value.close);
+    return bars.slice(from).map((value) => (total += value.close));
   };
   const id = `provenance-${sequence++}`;
   registerIndicator({
-    id, name: 'Provenance', placement: 'onchart', inputs: [],
+    id,
+    name: 'Provenance',
+    placement: 'onchart',
+    inputs: [],
     plots: [{ key: 'total', title: 'Total', type: 'line' }],
     alerts: [{ id: 'all', title: 'All', when: () => true }],
     calc(bars, _settings, _store, ctx) {
@@ -51,12 +58,19 @@ function mount(data = [bar(0, 1), bar(60, 2), bar(120, 3)], interval = '1m', now
     },
   });
   const indicator = chart.addIndicator(id);
-  const latest = () => { indicator.values(); return calls[calls.length - 1]; };
+  const latest = () => {
+    indicator.values();
+    return calls[calls.length - 1];
+  };
   return { chart, source, indicator, clock, calls, alerts, latest, id };
 }
 
 describe('source mutation provenance', () => {
-  it.each([[false, 0], [true, 0], [true, 300]] as const)('rebuilds after primary replacement (extra update: %s, time offset: %s)', (extraUpdate, offset) => {
+  it.each([
+    [false, 0],
+    [true, 0],
+    [true, 300],
+  ] as const)('rebuilds after primary replacement (extra update: %s, time offset: %s)', (extraUpdate, offset) => {
     const p = mount([bar(0, 1), bar(60, 2)], '1m', 121, true);
     expect(p.indicator.values().total).toEqual([1, 3]);
     const sourceId = p.latest().ctx.execution!.sourceId;
@@ -186,7 +200,7 @@ describe('source mutation provenance', () => {
 });
 
 describe('provider confirmation', () => {
-  it.each(['ticks', 'volume'] as const)('can settle %s bars without a clock-derived close', mode => {
+  it.each(['ticks', 'volume'] as const)('can settle %s bars without a clock-derived close', (mode) => {
     const code = `provenance-${mode}-${sequence++}`;
     releases.push(registerInterval({ code, bucketing: mode === 'ticks' ? { mode, count: 5 } : { mode, perBar: 50 } }));
     const p = mount([bar(0), bar(10)], code, 10000);
@@ -293,15 +307,17 @@ describe('replay provenance', () => {
     let replay: ReplayController | undefined;
     let entered = false;
     let publishedType: string | null = null;
-    releases.push(p.chart.on('objects:change', () => {
-      if (entered) return;
-      const primary = p.chart.primarySeries();
-      if (!primary) return;
-      entered = true;
-      publishedType = p.chart.seriesType(primary);
-      primary.setData([bar(0, 1), bar(60, 2)], { confirmation: 'forming' });
-      replay = new ReplayController(p.chart, { series: primary, startIndex: 0 });
-    }));
+    releases.push(
+      p.chart.on('objects:change', () => {
+        if (entered) return;
+        const primary = p.chart.primarySeries();
+        if (!primary) return;
+        entered = true;
+        publishedType = p.chart.seriesType(primary);
+        primary.setData([bar(0, 1), bar(60, 2)], { confirmation: 'forming' });
+        replay = new ReplayController(p.chart, { series: primary, startIndex: 0 });
+      }),
+    );
     const replacement = p.chart.addSeries('candlestick');
     expect(replay).toBeDefined();
     releases.push(() => replay?.stop());
@@ -336,7 +352,8 @@ describe('replay provenance', () => {
   it('uses replay formation rather than an old candle wall-clock close', () => {
     const p = mount([bar(0), bar(120)], '2m', 10000);
     const replay = new ReplayController(p.chart, {
-      startIndex: 0, subBars: [bar(0), bar(60), bar(120), bar(180)],
+      startIndex: 0,
+      subBars: [bar(0), bar(60), bar(120), bar(180)],
     });
     releases.push(() => replay.stop());
     replay.step();

@@ -8,8 +8,10 @@ import type { Bar } from '../src/index';
 import { createWidget, type Widget, type WidgetOptions } from '../src/widget/index';
 import { openTemplateNamePrompt, templateMenuRows, type TemplateMenuRow } from '../src/widget/drawing-templates';
 import {
-  DrawingTemplateRepository, createMemoryDrawingTemplateStorage,
-  type DrawingTemplateCatalog, type DrawingTemplateStore,
+  DrawingTemplateRepository,
+  createMemoryDrawingTemplateStorage,
+  type DrawingTemplateCatalog,
+  type DrawingTemplateStore,
 } from '../src/workspace/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fireKey, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -18,7 +20,10 @@ beforeAll(ensureWindowGlobal);
 const T0 = 1700000100;
 const bars: Bar[] = (() => {
   let seed = 11;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647 - 0.5;
+  };
   let close = 812;
   return Array.from({ length: 60 }, (_, i) => {
     const open = close;
@@ -27,17 +32,39 @@ const bars: Bar[] = (() => {
   });
 })();
 
-const settle = async (): Promise<void> => { for (let i = 0; i < 6; i++) await Promise.resolve(); await new Promise((r) => setTimeout(r, 0)); };
+const settle = async (): Promise<void> => {
+  for (let i = 0; i < 6; i++) await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+};
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
-async function make(opts: WidgetOptions = {}, store: DrawingTemplateStore = new DrawingTemplateRepository(createMemoryDrawingTemplateStorage(), 'desk', { id: (() => { let n = 0; return () => `t${++n}`; })() })) {
+async function make(
+  opts: WidgetOptions = {},
+  store: DrawingTemplateStore = new DrawingTemplateRepository(createMemoryDrawingTemplateStorage(), 'desk', {
+    id: (() => {
+      let n = 0;
+      return () => `t${++n}`;
+    })(),
+  }),
+) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 1000, 640) as unknown as HTMLElement, {
-    document: doc as unknown as Document, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    drawingTemplates: store, ...opts,
+    document: doc as unknown as Document,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    drawingTemplates: store,
+    ...opts,
   });
   w.chart.applySize(900, 560);
   w.series.setData(bars);
@@ -75,8 +102,15 @@ describe('drawing templates in the widget', () => {
     const box = place(w, 'rectangle', 5, 25);
     expect(w.draw.get(box)!.style.color).not.toBe('#ab79df');
     // A drawing the host adds, a duplicate and a paste keep the look they came with.
-    const hosted = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#2a9df4' },
-      points: [{ time: bars[2].time, price: bars[2].low }, { time: bars[8].time, price: bars[8].low }] });
+    const hosted = w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#2a9df4' },
+      points: [
+        { time: bars[2].time, price: bars[2].low },
+        { time: bars[8].time, price: bars[8].low },
+      ],
+    });
     expect(w.draw.get(hosted.id)!.style.color).toBe('#2a9df4');
     const [copy] = w.draw.duplicate([hosted.id]);
     expect(copy.style.color).toBe('#2a9df4');
@@ -87,8 +121,15 @@ describe('drawing templates in the widget', () => {
     const first = place(w, 'trend-line');
     w.draw.update(first, { style: { ...w.draw.get(first)!.style, color: '#ab79df', lineWidth: 4 } });
     await w.drawingTemplates!.saveDefault(first);
-    const source = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#2a9df4', lineWidth: 1 },
-      points: [{ time: bars[2].time, price: bars[2].low }, { time: bars[8].time, price: bars[8].low }] });
+    const source = w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#2a9df4', lineWidth: 1 },
+      points: [
+        { time: bars[2].time, price: bars[2].low },
+        { time: bars[8].time, price: bars[8].low },
+      ],
+    });
     // Drawing stays on, so the trend line tool is still in use after each placement.
     w.draw.setOptions({ stayInDrawingMode: true });
     w.draw.setTool('trend-line');
@@ -97,8 +138,15 @@ describe('drawing templates in the widget', () => {
     await w.draw.copy([source.id]);
     const [pasted] = await w.draw.paste();
     expect(w.draw.get(pasted.id)!.style).toMatchObject({ color: '#2a9df4', lineWidth: 1 });
-    const hosted = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: { color: '#f0a020' },
-      points: [{ time: bars[3].time, price: bars[3].low }, { time: bars[9].time, price: bars[9].low }] });
+    const hosted = w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: { color: '#f0a020' },
+      points: [
+        { time: bars[3].time, price: bars[3].low },
+        { time: bars[9].time, price: bars[9].low },
+      ],
+    });
     await settle();
     expect(w.draw.get(hosted.id)!.style.color).toBe('#f0a020');
     // Placements, one after another with the tool still in use, each start with the default.
@@ -126,7 +174,7 @@ describe('drawing templates in the widget', () => {
     expect(w.draw.get(first)!.style.lineWidth).toBe(4);
   });
 
-  it('forgets a default, after which new drawings start with the tool\'s own look', async () => {
+  it("forgets a default, after which new drawings start with the tool's own look", async () => {
     const { w } = await make();
     const first = place(w, 'trend-line');
     w.draw.update(first, { style: { ...w.draw.get(first)!.style, lineWidth: 4 } });
@@ -172,13 +220,21 @@ describe('drawing templates in the widget', () => {
     const mixed = rows(templateMenuRows(w.context, w.drawingTemplates!, [line, box], undefined));
     expect(mixed.find((r) => r.label === 'Save as default for this tool')).toMatchObject({ disabled: true, sub: 'one tool at a time' });
     expect(mixed.some((r) => r.label.startsWith('Apply'))).toBe(false);
-    const fixed = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, policy: { editable: false },
-      points: [{ time: bars[1].time, price: bars[1].low }, { time: bars[9].time, price: bars[9].low }] });
+    const fixed = w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      policy: { editable: false },
+      points: [
+        { time: bars[1].time, price: bars[1].low },
+        { time: bars[9].time, price: bars[9].low },
+      ],
+    });
     const locked = rows(templateMenuRows(w.context, w.drawingTemplates!, [fixed.id], undefined));
     expect(locked.find((r) => r.label === 'Apply Thin')).toMatchObject({ disabled: true, sub: 'read-only' });
   });
 
-  it('asks for a name, refuses an empty one and keeps the prompt open with the store\'s reason', async () => {
+  it("asks for a name, refuses an empty one and keeps the prompt open with the store's reason", async () => {
     const { w, root } = await make();
     const line = place(w, 'trend-line');
     let calls = 0;
@@ -211,9 +267,12 @@ describe('drawing templates in the widget', () => {
     await store.setDefault('ray', { 'style.color': '#123456' });
     expect(w.drawingTemplates!.defaultFor('ray')).toEqual({ 'style.color': '#123456' });
     const broken: DrawingTemplateStore = {
-      load: () => Promise.reject(new Error('offline')), subscribe: () => () => {},
-      saveTemplate: () => Promise.reject(new Error('offline')), renameTemplate: () => Promise.reject(new Error('offline')),
-      removeTemplate: () => Promise.reject(new Error('offline')), setDefault: () => Promise.reject(new Error('offline')),
+      load: () => Promise.reject(new Error('offline')),
+      subscribe: () => () => {},
+      saveTemplate: () => Promise.reject(new Error('offline')),
+      renameTemplate: () => Promise.reject(new Error('offline')),
+      removeTemplate: () => Promise.reject(new Error('offline')),
+      setDefault: () => Promise.reject(new Error('offline')),
     };
     const other = await make({}, broken);
     expect(other.w.drawingTemplates!.catalog()).toBeNull();
@@ -228,10 +287,22 @@ describe('drawing templates in the widget', () => {
     let resolveLoad: (c: DrawingTemplateCatalog) => void = () => {};
     let listener: (c: DrawingTemplateCatalog) => void = () => {};
     const store: DrawingTemplateStore = {
-      load: () => new Promise((resolve) => { resolveLoad = resolve; }),
-      subscribe: (fn) => { listener = fn; return () => {}; },
-      saveTemplate: async () => { throw new Error('unused'); }, renameTemplate: async () => { throw new Error('unused'); },
-      removeTemplate: async () => {}, setDefault: async () => {},
+      load: () =>
+        new Promise((resolve) => {
+          resolveLoad = resolve;
+        }),
+      subscribe: (fn) => {
+        listener = fn;
+        return () => {};
+      },
+      saveTemplate: async () => {
+        throw new Error('unused');
+      },
+      renameTemplate: async () => {
+        throw new Error('unused');
+      },
+      removeTemplate: async () => {},
+      setDefault: async () => {},
     };
     const { w } = await make({}, store);
     listener({ version: 1, revision: 4, templates: [], defaults: [{ tool: 'ray', values: { 'style.lineWidth': 3 }, updatedAt: 1 }] });

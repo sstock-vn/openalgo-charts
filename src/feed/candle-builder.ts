@@ -26,8 +26,7 @@ export function widenBar(base: Bar, observed: Bar): Bar {
     high: Math.max(base.high, observed.high),
     low: Math.min(base.low, observed.low),
     // Bar stays exact for hosts; an undefined volume here is a bar without one.
-    volume: base.volume === undefined && observed.volume === undefined
-      ? undefined : Math.max(base.volume ?? 0, observed.volume ?? 0),
+    volume: base.volume === undefined && observed.volume === undefined ? undefined : Math.max(base.volume ?? 0, observed.volume ?? 0),
   } satisfies LooseOptional<Bar> as Bar;
 }
 

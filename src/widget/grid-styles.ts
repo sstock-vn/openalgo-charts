@@ -9,8 +9,10 @@
 /** Link group hues, by letter: eight, repeated for groups I to P. The letter always says which group. */
 const HUES_DARK = ['#5b9cf6', '#f0a445', '#4cc38a', '#d673d1', '#3fc1c9', '#d9c34a', '#ef6a6a', '#9d85f2'];
 const HUES_LIGHT = ['#1f63c9', '#b8660b', '#17864f', '#a23c9e', '#0e7f86', '#8a7300', '#c0392b', '#6247c4'];
-const hues = (theme: 'dark' | 'light', list: readonly string[]): string => [...'ABCDEFGHIJKLMNOP']
-  .map((letter, i) => `.oac-grid[data-theme="${theme}"] [data-group="${letter}"] { --oac-group: ${list[i % list.length]}; }`).join('\n');
+const hues = (theme: 'dark' | 'light', list: readonly string[]): string =>
+  [...'ABCDEFGHIJKLMNOP']
+    .map((letter, i) => `.oac-grid[data-theme="${theme}"] [data-group="${letter}"] { --oac-group: ${list[i % list.length]}; }`)
+    .join('\n');
 
 export const CHART_GRID_CSS = `
 .oac-grid { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0;

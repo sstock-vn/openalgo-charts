@@ -63,7 +63,9 @@ export function createDrawingTemplates(ctx: WidgetContext, store: DrawingTemplat
   let held: DrawingTemplateCatalog | null = null;
   let destroyed = false;
   const listeners = new Set<() => void>();
-  const notify = (): void => { for (const listener of Array.from(listeners)) listener(); };
+  const notify = (): void => {
+    for (const listener of Array.from(listeners)) listener();
+  };
   const take = (catalog: DrawingTemplateCatalog): void => {
     // A load that lands after a newer commit must not put the older catalog back.
     if (destroyed || (held !== null && catalog.revision < held.revision)) return;
@@ -120,7 +122,9 @@ export function createDrawingTemplates(ctx: WidgetContext, store: DrawingTemplat
     const candidate = d.id;
     placed = candidate;
     // Only the turn that added it can confirm it.
-    queueMicrotask(() => { if (placed === candidate) placed = null; });
+    queueMicrotask(() => {
+      if (placed === candidate) placed = null;
+    });
   };
   const onTool = (): void => {
     const id = placed;
@@ -130,7 +134,9 @@ export function createDrawingTemplates(ctx: WidgetContext, store: DrawingTemplat
     if (d === undefined || values === undefined) return;
     const patches = patchesFor([d.id], values);
     if (patches.length === 0) return;
-    const run = (): void => { draw.updateMany(patches); };
+    const run = (): void => {
+      draw.updateMany(patches);
+    };
     // The host's own act: every recorded step, the placement included, takes it in.
     if (ctx.history !== undefined && !ctx.history.isDestroyed) ctx.history.ignore(run);
     else draw.untracked(run);
@@ -163,10 +169,16 @@ export function createDrawingTemplates(ctx: WidgetContext, store: DrawingTemplat
     apply,
     saveDefault: async (id) => {
       const d = drawingOf(id);
-      await commit(() => store.setDefault(d.tool, capture(d)), widgetText(ctx, 'New {tool} drawings start with this look', { tool: toolLabel(d.tool) }));
+      await commit(
+        () => store.setDefault(d.tool, capture(d)),
+        widgetText(ctx, 'New {tool} drawings start with this look', { tool: toolLabel(d.tool) }),
+      );
     },
     clearDefault: async (tool) => {
-      await commit(() => store.setDefault(tool, null), widgetText(ctx, 'New {tool} drawings start with the standard look', { tool: toolLabel(tool) }));
+      await commit(
+        () => store.setDefault(tool, null),
+        widgetText(ctx, 'New {tool} drawings start with the standard look', { tool: toolLabel(tool) }),
+      );
     },
     saveTemplate: async (id, name) => {
       const d = drawingOf(id);
@@ -177,7 +189,9 @@ export function createDrawingTemplates(ctx: WidgetContext, store: DrawingTemplat
     },
     subscribe: (listener) => {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
     destroy: () => {
       if (destroyed) return;
@@ -206,7 +220,10 @@ export interface TemplateMenuRow {
  * read-only one nothing to apply them to, so those rows are greyed.
  */
 export function templateMenuRows(
-  ctx: WidgetContext, templates: DrawingTemplates, ids: readonly string[], anchor: HTMLElement | undefined,
+  ctx: WidgetContext,
+  templates: DrawingTemplates,
+  ids: readonly string[],
+  anchor: HTMLElement | undefined,
 ): Array<TemplateMenuRow | string> {
   const drawings = ids.map((id) => ctx.draw.get(id)).filter((d): d is Drawing => d !== undefined);
   const tools = new Set(drawings.map((d) => d.tool));
@@ -214,12 +231,18 @@ export function templateMenuRows(
   const primary = drawings[0];
   const editable = editableIds(ctx.draw, ids).length > 0;
   const rows: Array<TemplateMenuRow | string> = [widgetText(ctx, 'Templates')];
-  const quiet = (work: () => Promise<unknown>): void => { void work().catch(() => { /* reported by a toast */ }); };
+  const quiet = (work: () => Promise<unknown>): void => {
+    void work().catch(() => {
+      /* reported by a toast */
+    });
+  };
   rows.push({
     label: widgetText(ctx, 'Save as default for this tool'),
     sub: tool === null ? widgetText(ctx, 'one tool at a time') : undefined,
     disabled: tool === null,
-    onSelect: () => { if (primary !== undefined) quiet(() => templates.saveDefault(primary.id)); },
+    onSelect: () => {
+      if (primary !== undefined) quiet(() => templates.saveDefault(primary.id));
+    },
   });
   if (tool !== null && templates.defaultFor(tool) !== undefined) {
     rows.push({ label: widgetText(ctx, 'Forget the default for this tool'), onSelect: () => quiet(() => templates.clearDefault(tool)) });
@@ -238,7 +261,9 @@ export function templateMenuRows(
       label: widgetText(ctx, 'Apply {name}', { name: item.name }),
       disabled: !editable,
       sub: editable ? undefined : widgetText(ctx, 'read-only'),
-      onSelect: () => { historyStep(ctx, 'template', () => templates.apply(ids, item.values)); },
+      onSelect: () => {
+        historyStep(ctx, 'template', () => templates.apply(ids, item.values));
+      },
     });
   }
   return rows;
@@ -251,11 +276,14 @@ let promptSequence = 0;
  * with the reason when the save fails, so a name the store refused can be
  * changed rather than typed again.
  */
-export function openTemplateNamePrompt(
-  ctx: WidgetContext, anchor: HTMLElement | undefined, save: (name: string) => Promise<unknown>,
-): PanelHandle {
+export function openTemplateNamePrompt(ctx: WidgetContext, anchor: HTMLElement | undefined, save: (name: string) => Promise<unknown>): PanelHandle {
   const doc = ctx.document;
-  const frame = dialogFrame(doc, { translate: ctx.translate, title: widgetText(ctx, 'Save as template'), className: 'oac-template-name', onClose: () => handle.close() });
+  const frame = dialogFrame(doc, {
+    translate: ctx.translate,
+    title: widgetText(ctx, 'Save as template'),
+    className: 'oac-template-name',
+    onClose: () => handle.close(),
+  });
   const label = el(doc, 'label', 'oac-template-name__label', widgetText(ctx, 'Template name'));
   const input = el(doc, 'input', 'oac-template-name__input');
   input.type = 'text';
@@ -285,20 +313,36 @@ export function openTemplateNamePrompt(
       error.textContent = errorText(ctx, reason);
       error.hidden = false;
       input.setAttribute('aria-invalid', 'true');
-    } finally { busy = false; }
+    } finally {
+      busy = false;
+    }
   };
   input.addEventListener('keydown', (event) => {
     if ((event as KeyboardEvent).key !== 'Enter') return;
     event.preventDefault();
     void submit();
   });
-  input.addEventListener('input', () => { error.hidden = true; input.removeAttribute('aria-invalid'); });
+  input.addEventListener('input', () => {
+    error.hidden = true;
+    input.removeAttribute('aria-invalid');
+  });
   frame.actions.appendChild(button(doc, { label: widgetText(ctx, 'Cancel'), onClick: () => handle.close() }));
-  const confirm = frame.actions.appendChild(button(doc, { label: widgetText(ctx, 'Save'), variant: 'primary', onClick: () => { void submit(); } }));
+  const confirm = frame.actions.appendChild(
+    button(doc, {
+      label: widgetText(ctx, 'Save'),
+      variant: 'primary',
+      onClick: () => {
+        void submit();
+      },
+    }),
+  );
   confirm.dataset.action = 'save-template';
-  const handle = openPanel(ctx, frame.el, anchor === undefined
-    ? { placement: 'center', modal: true, initialFocus: input }
-    : { anchor, placement: 'below', initialFocus: input }, () => {});
+  const handle = openPanel(
+    ctx,
+    frame.el,
+    anchor === undefined ? { placement: 'center', modal: true, initialFocus: input } : { anchor, placement: 'below', initialFocus: input },
+    () => {},
+  );
   return handle;
 }
 

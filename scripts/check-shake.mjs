@@ -365,20 +365,27 @@ const TIER_IMPORTS = {
 };
 const DIST = new URL('../dist/', import.meta.url);
 const tierFiles = Object.values(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).exports)
-  .map((entry) => entry.import.replace(/^\.\/dist\//, '')).sort();
+  .map((entry) => entry.import.replace(/^\.\/dist\//, ''))
+  .sort();
 const tierImportErrors = [];
 if (tierFiles.join() !== Object.keys(TIER_IMPORTS).sort().join()) {
   tierImportErrors.push(`TIER_IMPORTS names ${Object.keys(TIER_IMPORTS).sort().join(', ')}; package.json exports ${tierFiles.join(', ')}`);
 }
 for (const file of tierFiles) {
   const body = parseAst(readFileSync(new URL(file, DIST), 'utf8')).body;
-  const imported = [...new Set(body
-    .filter((n) => n.source && ['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(n.type))
-    .map((n) => n.source.value.replace(/^\.\//, '')))].sort();
+  const imported = [
+    ...new Set(
+      body
+        .filter((n) => n.source && ['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(n.type))
+        .map((n) => n.source.value.replace(/^\.\//, '')),
+    ),
+  ].sort();
   const expected = [...(TIER_IMPORTS[file] ?? [])].sort();
   if (imported.join() !== expected.join()) {
-    tierImportErrors.push(`dist/${file} imports [${imported.join(', ')}], TIER_IMPORTS says [${expected.join(', ')}]. `
-      + 'Correct the list and .github/skills/openalgo-charts/references/bundling-and-tiers.md, or the import.');
+    tierImportErrors.push(
+      `dist/${file} imports [${imported.join(', ')}], TIER_IMPORTS says [${expected.join(', ')}]. ` +
+        'Correct the list and .github/skills/openalgo-charts/references/bundling-and-tiers.md, or the import.',
+    );
   }
 }
 for (const e of tierImportErrors) console.error(`FAIL: ${e}`);

@@ -37,8 +37,18 @@ import { readViewportPoints } from './viewport';
 import { drawingsDocumentVersion } from './intervals';
 import { cloneIntervals, readIntervalVisibility } from './interval-units';
 import {
-  isNum, isRecord, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
-  isStyleWord, STYLE_COLORS, STYLE_ENUM_KEYS, STYLE_FLAGS, STYLE_NUMBERS,
+  isNum,
+  isRecord,
+  isUnsafeKey,
+  legacyTextFields,
+  oneOf,
+  readPoints,
+  readText,
+  isStyleWord,
+  STYLE_COLORS,
+  STYLE_ENUM_KEYS,
+  STYLE_FLAGS,
+  STYLE_NUMBERS,
 } from './drawing-fields';
 
 /**
@@ -125,7 +135,9 @@ export function clampClipboardPane(paneIndex: number, count: number, price: numb
  */
 export function freshCopy(d: Drawing): Omit<Drawing, 'id' | 'createdAt' | 'policy'> {
   const { id: _id, createdAt: _createdAt, policy: _policy, ...rest } = cloneDrawing(d);
-  void _id; void _createdAt; void _policy;
+  void _id;
+  void _createdAt;
+  void _policy;
   return rest;
 }
 
@@ -166,9 +178,7 @@ export function encodeClipboardPayload(drawings: readonly Drawing[]): string {
         points: d.points.map(clonePoint),
         // Fractions of the pane, so a paste lands at the same place on any
         // chart, whatever its size.
-        ...(d.space === 'viewport'
-          ? { space: 'viewport', viewportPoints: (d.viewportPoints ?? []).map((p) => ({ x: p.x, y: p.y })) }
-          : {}),
+        ...(d.space === 'viewport' ? { space: 'viewport', viewportPoints: (d.viewportPoints ?? []).map((p) => ({ x: p.x, y: p.y })) } : {}),
         style: d.style ?? {},
         ...(d.text === undefined ? {} : { text: d.text }),
         ...(d.props === undefined ? {} : { props: d.props }),
@@ -195,9 +205,22 @@ const isShortString = (v: unknown): v is string => typeof v === 'string' && v.le
  * out here so the style bag stays closed.
  */
 const LEGACY_TEXT_KEYS = [
-  'text', 'fontSize', 'fontFamily', 'fontWeight', 'fontStyle', 'background', 'backgroundColor',
-  'backgroundOpacity', 'border', 'borderColor', 'wrap', 'wrapWidth', 'textAlign', 'textVAlign',
-  'textPosition', 'fontColor',
+  'text',
+  'fontSize',
+  'fontFamily',
+  'fontWeight',
+  'fontStyle',
+  'background',
+  'backgroundColor',
+  'backgroundOpacity',
+  'border',
+  'borderColor',
+  'wrap',
+  'wrapWidth',
+  'textAlign',
+  'textVAlign',
+  'textPosition',
+  'fontColor',
 ] as const;
 
 function liftLegacyText(style: Record<string, unknown>): DrawingText | null {
@@ -390,11 +413,11 @@ export function decodeClipboardPayload(text: unknown): Omit<Drawing, 'id'>[] | n
   try {
     parsed = JSON.parse(text);
   } catch {
-    return null;                       // plain text from somewhere else
+    return null; // plain text from somewhere else
   }
   if (!isRecord(parsed)) return null;
   const body = parsed[DRAWING_CLIPBOARD_KEY];
-  if (!isRecord(body)) return null;    // valid JSON, but not ours
+  if (!isRecord(body)) return null; // valid JSON, but not ours
   // A payload from a future version may carry fields this build cannot honour,
   // so refuse it rather than paste a half-understood drawing. Older versions
   // are accepted: they go through the same upgrade a saved layout does.
@@ -495,7 +518,7 @@ export class DrawingClipboard {
         await this._port.writeText(text);
         systemOk = true;
       } catch (e) {
-        this._lastError = String(e);   // typically a refused permission
+        this._lastError = String(e); // typically a refused permission
       }
     } else {
       this._lastError = 'openalgo-charts: no system clipboard available';

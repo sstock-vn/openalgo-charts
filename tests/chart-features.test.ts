@@ -16,15 +16,24 @@ const bar = (time: number, c: number): Bar => ({ time, open: c, high: c + 2, low
 function recordingDoc(): Document {
   const make = (tag: string): Record<string, unknown> => {
     const el: Record<string, unknown> = {
-      tagName: tag.toUpperCase(), style: {}, children: [],
-      appendChild(c: unknown) { (el.children as unknown[]).push(c); return c; },
+      tagName: tag.toUpperCase(),
+      style: {},
+      children: [],
+      appendChild(c: unknown) {
+        (el.children as unknown[]).push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
     if (tag === 'canvas') {
-      el.width = 0; el.height = 0;
+      el.width = 0;
+      el.height = 0;
       const rec = new RecordingContext();
       const drawImage = rec.drawImage.bind(rec);
       rec.drawImage = (image: unknown, x: number, y: number): void => {
@@ -44,8 +53,15 @@ describe('takeScreenshot composites every layer', () => {
   it('exports only the visible pane when maximized and resumes the full stack when restored', () => {
     const doc = recordingDoc();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 2,
-      raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 2,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.applySize(800, 600);
     chart.addSeries('candlestick').setData([bar(1000, 10), bar(1060, 11)]);
@@ -54,7 +70,10 @@ describe('takeScreenshot composites every layer', () => {
     expect(chart.panes()[0].base.element.height).toBe(0);
     const shot = chart.takeScreenshot() as unknown as { width: number; height: number; __rec: RecordingContext };
     expect([shot.width, shot.height]).toEqual([1600, 1200]);
-    expect(shot.__rec.ops.filter((op) => op.type === 'drawImage').map((op) => op.args)).toEqual([[0, 0], [0, 0]]);
+    expect(shot.__rec.ops.filter((op) => op.type === 'drawImage').map((op) => op.args)).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
     chart.maximizePane(1);
     const restored = chart.takeScreenshot() as unknown as { __rec: RecordingContext };
     expect(restored.__rec.count('drawImage')).toBe(4);
@@ -67,15 +86,18 @@ describe('takeScreenshot composites every layer', () => {
   it('flattens all panes (base + overlay) into one device-px canvas', () => {
     const doc = recordingDoc();
     const container = doc.createElement('div') as unknown as Record<string, unknown>;
-    container.clientWidth = 800; container.clientHeight = 600;
+    container.clientWidth = 800;
+    container.clientHeight = 600;
     const chart = new Chart(container as unknown as HTMLElement, {
-      document: doc, pixelRatio: () => 2, raf: { schedule: () => 0, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 2,
+      raf: { schedule: () => 0, cancel: () => {} },
     });
     chart.addSeries('candlestick').setData([bar(1000, 10), bar(1060, 11)]);
     chart.addSeries('histogram', { paneIndex: 1 }).setData([{ time: 1000, open: 0, high: 5, low: 0, close: 5 }]);
 
     const shot = chart.takeScreenshot() as unknown as { width: number; height: number; __rec: RecordingContext };
-    expect(shot.width).toBe(1600);  // 800 media px * dpr 2
+    expect(shot.width).toBe(1600); // 800 media px * dpr 2
     expect(shot.height).toBe(1200); // 600 media px * dpr 2
     // 2 panes × (base + top overlay) = 4 drawImage calls
     expect(shot.__rec.count('drawImage')).toBe(4);
@@ -86,9 +108,18 @@ describe('price <-> coordinate conversion', () => {
   it('round-trips a price through priceToCoordinate / coordinateToPrice', () => {
     const doc = recordingDoc();
     const container = doc.createElement('div') as unknown as Record<string, unknown>;
-    container.clientWidth = 800; container.clientHeight = 600;
+    container.clientWidth = 800;
+    container.clientHeight = 600;
     const chart = new Chart(container as unknown as HTMLElement, {
-      document: doc, pixelRatio: () => 1, raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.addSeries('candlestick').setData([bar(1000, 90), bar(1060, 100), bar(1120, 110)]);
     const y = chart.priceToCoordinate(100);
@@ -100,9 +131,18 @@ describe('price <-> coordinate conversion', () => {
   it('resetScale re-fits and keeps prices mappable', () => {
     const doc = recordingDoc();
     const container = doc.createElement('div') as unknown as Record<string, unknown>;
-    container.clientWidth = 800; container.clientHeight = 600;
+    container.clientWidth = 800;
+    container.clientHeight = 600;
     const chart = new Chart(container as unknown as HTMLElement, {
-      document: doc, pixelRatio: () => 1, raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
     });
     chart.addSeries('candlestick').setData([bar(1000, 90), bar(1060, 100), bar(1120, 110)]);
     expect(() => chart.resetScale()).not.toThrow();
@@ -119,9 +159,17 @@ describe('grid line toggle', () => {
   ts.setBaseIndex(dl.baseIndex);
 
   const context = (showVertGrid: boolean, showHorzGrid: boolean): PaneRenderContext => ({
-    timeScale: ts, dataLayer: dl, dpr: 1, priceAxisWidth: 56, timeAxisHeight: 22,
-    showTimeAxis: true, conflate: false, conflationFactor: 1, theme: darkTheme,
-    showVertGrid, showHorzGrid,
+    timeScale: ts,
+    dataLayer: dl,
+    dpr: 1,
+    priceAxisWidth: 56,
+    timeAxisHeight: 22,
+    showTimeAxis: true,
+    conflate: false,
+    conflationFactor: 1,
+    theme: darkTheme,
+    showVertGrid,
+    showHorzGrid,
   });
 
   // moveTo count: every other element is identical between renders, so the delta
@@ -149,9 +197,12 @@ describe('grid line toggle', () => {
   it('exposes runtime grid state via gridOptions()', () => {
     const doc = recordingDoc();
     const container = doc.createElement('div') as unknown as Record<string, unknown>;
-    container.clientWidth = 800; container.clientHeight = 600;
+    container.clientWidth = 800;
+    container.clientHeight = 600;
     const chart = new Chart(container as unknown as HTMLElement, {
-      document: doc, raf: { schedule: () => 0, cancel: () => {} }, grid: { vertLines: false },
+      document: doc,
+      raf: { schedule: () => 0, cancel: () => {} },
+      grid: { vertLines: false },
     });
     expect(chart.gridOptions()).toEqual({ vertLines: false, horzLines: true });
     chart.setGridOptions({ horzLines: false });

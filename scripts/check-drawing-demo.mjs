@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${base}/docs/drawing-tools/`);
   const demo = page.locator('.oac-drawing-demo');
   const status = demo.getByRole('status');
@@ -57,7 +57,11 @@ try {
   await expect(catalogue.locator('option')).toHaveCount(91);
   await catalogue.selectOption('pitchfork');
   await expect(status).toContainText('Pitchfork');
-  for (const [x, y] of [[.2, .55], [.4, .25], [.6, .65]]) {
+  for (const [x, y] of [
+    [0.2, 0.55],
+    [0.4, 0.25],
+    [0.6, 0.65],
+  ]) {
     await plot.click({ position: { x: bounds.width * x, y: bounds.height * y } });
   }
   await expect(status).toContainText('4 drawings');
@@ -70,10 +74,10 @@ try {
 
   // Theme changes recreate the example; controls must remain functional afterward.
   const oldPlot = await plot.elementHandle();
-  const nextTheme = await page.evaluate(() => document.documentElement.classList.contains('dark') ? 'Light' : 'Dark');
+  const nextTheme = await page.evaluate(() => (document.documentElement.classList.contains('dark') ? 'Light' : 'Dark'));
   await page.locator('button[title="Change theme"]').first().click();
   await page.getByRole('option', { name: nextTheme, exact: true }).click();
-  await expect.poll(() => oldPlot.evaluate(node => node.isConnected)).toBe(false);
+  await expect.poll(() => oldPlot.evaluate((node) => node.isConnected)).toBe(false);
   await expect(status).toContainText('3 drawings');
   await demo.getByLabel('Select a drawing').selectOption('demo-zone');
   await demo.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -83,8 +87,10 @@ try {
   await page.reload();
   await expect(status).toContainText('3 drawings');
   await plot.scrollIntoViewIfNeeded();
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-    'Drawing guide must not overflow horizontally on mobile');
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+    'Drawing guide must not overflow horizontally on mobile',
+  );
   await expect(demo.getByRole('button', { name: 'Brush', exact: true })).toBeVisible();
   await expect(plot).toBeVisible();
   await demo.screenshot({ path: 'artifacts/website-drawing-tools-mobile.png' });
@@ -102,10 +108,12 @@ try {
   await page.screenshot({ path: 'artifacts/website-drawing-gallery-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole('button', { name: 'Show sample', exact: true }).click();
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: 'artifacts/website-drawing-gallery.png' });
   assert.deepEqual(errors, []);
-  console.log('Drawing playground passed: real placement, selection, delete, undo/redo, local shortcuts, reset, source, theme recreation, mobile layout, and examples integration.');
+  console.log(
+    'Drawing playground passed: real placement, selection, delete, undo/redo, local shortcuts, reset, source, theme recreation, mobile layout, and examples integration.',
+  );
 } finally {
   await browser.close();
 }

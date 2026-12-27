@@ -3,9 +3,17 @@ import { MA_CROSS } from '../src/indicators/averages';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 
 function calculate(values: readonly number[], shortLength = 1, longLength = 2) {
-  return MA_CROSS.calc(values.map((close, i) => ({
-    time: 1700000000 + i * 60, open: close, high: close, low: close, close,
-  })), { ...indicatorDefaults(MA_CROSS), shortLength, longLength }, {});
+  return MA_CROSS.calc(
+    values.map((close, i) => ({
+      time: 1700000000 + i * 60,
+      open: close,
+      high: close,
+      low: close,
+      close,
+    })),
+    { ...indicatorDefaults(MA_CROSS), shortLength, longLength },
+    {},
+  );
 }
 
 describe('MA Cross numerical event boundaries', () => {

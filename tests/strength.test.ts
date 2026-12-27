@@ -1,15 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  MOMENTUM,
-  ROC,
-  PPO,
-  TRIX,
-  TSI,
-  SMI_ERGODIC_INDICATOR,
-  SMI_ERGODIC_OSCILLATOR,
-  SMI,
-  STRENGTH_INDICATORS,
-} from '../src/indicators/strength';
+import { MOMENTUM, ROC, PPO, TRIX, TSI, SMI_ERGODIC_INDICATOR, SMI_ERGODIC_OSCILLATOR, SMI, STRENGTH_INDICATORS } from '../src/indicators/strength';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -30,12 +20,16 @@ const logRamp = (n = 90): Bar[] => bars(n, (i) => Math.exp(0.01 * i));
 /** Nothing moves at all, and high == low == close, so every range is zero. */
 const frozen = (n = 40, c = 100): Bar[] =>
   Array.from({ length: n }, (_, i) => ({
-    time: 1700000000 + i * 60, open: c, high: c, low: c, close: c, volume: 100,
+    time: 1700000000 + i * 60,
+    open: c,
+    high: c,
+    low: c,
+    close: c,
+    volume: 100,
   }));
 
 const defaults = (d: IndicatorDescriptor) => indicatorDefaults(d);
-const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) =>
-  d.calc(data, { ...defaults(d), ...over }, {});
+const run = (d: IndicatorDescriptor, data: readonly Bar[], over: Record<string, unknown> = {}) => d.calc(data, { ...defaults(d), ...over }, {});
 const firstIndex = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
 /** A rolling mean written out longhand, to check the descriptors from outside. */
@@ -113,7 +107,10 @@ describe('Strength momentum catalogue', () => {
 
 describe('Momentum', () => {
   it('is exactly slope * length on a linear ramp', () => {
-    const out = run(MOMENTUM, bars(60, (i) => 100 + 2 * i));
+    const out = run(
+      MOMENTUM,
+      bars(60, (i) => 100 + 2 * i),
+    );
     expect(out.mom[10]).toBe(20);
     expect(out.mom[59]).toBe(20);
   });
@@ -127,7 +124,11 @@ describe('Momentum', () => {
 
   it('reads the chosen source', () => {
     // Volume rises by 1 a bar in the fixture, close by 2.
-    const out = run(MOMENTUM, bars(60, (i) => 100 + 2 * i), { source: 'volume' });
+    const out = run(
+      MOMENTUM,
+      bars(60, (i) => 100 + 2 * i),
+      { source: 'volume' },
+    );
     expect(out.mom[10]).toBe(10);
   });
 });
@@ -150,9 +151,7 @@ describe('Rate of Change', () => {
   });
 
   it('declares the zero line the source script draws', () => {
-    expect(ROC.levels?.(defaults(ROC))).toEqual([
-      { price: 0, color: '#787b86', title: 'Zero Line', dashed: true },
-    ]);
+    expect(ROC.levels?.(defaults(ROC))).toEqual([{ price: 0, color: '#787b86', title: 'Zero Line', dashed: true }]);
   });
 });
 
@@ -220,7 +219,10 @@ describe('TRIX', () => {
   it('is exactly zero on a constant series', () => {
     // log(1) is 0, so all three EMAs are 0 and the change of a flat triple-EMA
     // is a true zero rather than a rounding artefact.
-    const out = run(TRIX, bars(80, () => 1));
+    const out = run(
+      TRIX,
+      bars(80, () => 1),
+    );
     expect(out.trix[52]).toBe(0);
     expect(out.trix[79]).toBe(0);
   });
@@ -242,9 +244,7 @@ describe('TRIX', () => {
   });
 
   it('declares the zero line the source script draws', () => {
-    expect(TRIX.levels?.(defaults(TRIX))).toEqual([
-      { price: 0, color: '#787b86', title: 'Zero', dashed: true },
-    ]);
+    expect(TRIX.levels?.(defaults(TRIX))).toEqual([{ price: 0, color: '#787b86', title: 'Zero', dashed: true }]);
   });
 });
 
@@ -282,9 +282,7 @@ describe('True Strength Index', () => {
   });
 
   it('declares the zero line the source script draws', () => {
-    expect(TSI.levels?.(defaults(TSI))).toEqual([
-      { price: 0, color: '#787b86', title: 'Zero', dashed: true },
-    ]);
+    expect(TSI.levels?.(defaults(TSI))).toEqual([{ price: 0, color: '#787b86', title: 'Zero', dashed: true }]);
   });
 });
 

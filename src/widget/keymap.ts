@@ -177,18 +177,49 @@ export const KEYMAP_KEY = 'keymap';
 const CHART = 'chart:';
 
 const MOD_ALIASES: Readonly<Record<string, 'Mod' | 'Alt' | 'Shift'>> = {
-  mod: 'Mod', ctrl: 'Mod', control: 'Mod', cmd: 'Mod', command: 'Mod', meta: 'Mod', win: 'Mod',
-  alt: 'Alt', option: 'Alt', opt: 'Alt',
+  mod: 'Mod',
+  ctrl: 'Mod',
+  control: 'Mod',
+  cmd: 'Mod',
+  command: 'Mod',
+  meta: 'Mod',
+  win: 'Mod',
+  alt: 'Alt',
+  option: 'Alt',
+  opt: 'Alt',
   shift: 'Shift',
 };
 
 const KEY_ALIASES: Readonly<Record<string, string>> = {
-  esc: 'Escape', escape: 'Escape', del: 'Delete', delete: 'Delete', backspace: 'Backspace',
-  enter: 'Enter', return: 'Enter', tab: 'Tab', space: 'Space', spacebar: 'Space',
-  left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown',
-  arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', arrowup: 'ArrowUp', arrowdown: 'ArrowDown',
-  home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown', insert: 'Insert',
-  plus: '+', minus: '-', question: '?', slash: '/', period: '.', comma: ',',
+  esc: 'Escape',
+  escape: 'Escape',
+  del: 'Delete',
+  delete: 'Delete',
+  backspace: 'Backspace',
+  enter: 'Enter',
+  return: 'Enter',
+  tab: 'Tab',
+  space: 'Space',
+  spacebar: 'Space',
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+  up: 'ArrowUp',
+  down: 'ArrowDown',
+  arrowleft: 'ArrowLeft',
+  arrowright: 'ArrowRight',
+  arrowup: 'ArrowUp',
+  arrowdown: 'ArrowDown',
+  home: 'Home',
+  end: 'End',
+  pageup: 'PageUp',
+  pagedown: 'PageDown',
+  insert: 'Insert',
+  plus: '+',
+  minus: '-',
+  question: '?',
+  slash: '/',
+  period: '.',
+  comma: ',',
 };
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'OS', 'AltGraph', 'CapsLock', 'Fn']);
@@ -221,7 +252,10 @@ export function parseKeyCombo(spec: string): string {
     modParts = [];
   } else if (s.endsWith('++')) {
     key = '+';
-    modParts = s.slice(0, -2).split('+').map((p) => p.trim());
+    modParts = s
+      .slice(0, -2)
+      .split('+')
+      .map((p) => p.trim());
   } else {
     const parts = s.split('+').map((p) => p.trim());
     key = parts[parts.length - 1]!; // a split always returns at least one part
@@ -267,7 +301,12 @@ export function eventKeyCombo(e: KeyEventLike): string {
 }
 
 const DISPLAY_KEYS: Readonly<Record<string, string>> = {
-  Escape: 'Esc', Delete: 'Del', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down',
+  Escape: 'Esc',
+  Delete: 'Del',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
 };
 
 /**
@@ -316,10 +355,32 @@ export function formatKeyCombo(combo: string, isMac: boolean = detectMac(), styl
  * grammars meet on the layout both of them assume.
  */
 const US_CODES: Readonly<Record<string, string>> = {
-  Equal: '=+', Minus: '-_', Slash: '/?', Comma: ',<', Period: '.>', Semicolon: ';:', Quote: '\'"',
-  BracketLeft: '[{', BracketRight: ']}', Backslash: '\\|', Backquote: '`~',
-  Digit1: '1!', Digit2: '2@', Digit3: '3#', Digit4: '4$', Digit5: '5%', Digit6: '6^', Digit7: '7&', Digit8: '8*', Digit9: '9(', Digit0: '0)',
-  NumpadAdd: '++', NumpadSubtract: '--', NumpadMultiply: '**', NumpadDivide: '//', NumpadDecimal: '..',
+  Equal: '=+',
+  Minus: '-_',
+  Slash: '/?',
+  Comma: ',<',
+  Period: '.>',
+  Semicolon: ';:',
+  Quote: '\'"',
+  BracketLeft: '[{',
+  BracketRight: ']}',
+  Backslash: '\\|',
+  Backquote: '`~',
+  Digit1: '1!',
+  Digit2: '2@',
+  Digit3: '3#',
+  Digit4: '4$',
+  Digit5: '5%',
+  Digit6: '6^',
+  Digit7: '7&',
+  Digit8: '8*',
+  Digit9: '9(',
+  Digit0: '0)',
+  NumpadAdd: '++',
+  NumpadSubtract: '--',
+  NumpadMultiply: '**',
+  NumpadDivide: '//',
+  NumpadDecimal: '..',
 };
 
 /**
@@ -329,7 +390,10 @@ const US_CODES: Readonly<Record<string, string>> = {
  * engine's own display does too.
  */
 export function fromChartCombo(combo: string): string {
-  const parts = combo.split('+').map((p) => p.trim()).filter((p) => p !== '');
+  const parts = combo
+    .split('+')
+    .map((p) => p.trim())
+    .filter((p) => p !== '');
   if (parts.length === 0) return '';
   // parts is not empty, and each match's one group is not optional.
   const code = parts[parts.length - 1]!;
@@ -417,7 +481,11 @@ type Entry = { -readonly [K in keyof KeyBinding]: KeyBinding[K] };
  */
 const RECORDING = new Set<Keymap>();
 
-const fail = (reason: NonNullable<KeyRebindResult['reason']>, conflicts: readonly KeyChordUse[] = []): KeyRebindResult => ({ ok: false, reason, conflicts });
+const fail = (reason: NonNullable<KeyRebindResult['reason']>, conflicts: readonly KeyChordUse[] = []): KeyRebindResult => ({
+  ok: false,
+  reason,
+  conflicts,
+});
 const sameList = (a: readonly string[] | null, b: readonly string[] | null): boolean =>
   a === b || (a !== null && b !== null && a.length === b.length && a.every((c, i) => c === b[i]));
 
@@ -451,12 +519,18 @@ export class Keymap {
     this._defaults = opts.defaults ?? {};
   }
 
-  public get isMac(): boolean { return this._isMac; }
+  public get isMac(): boolean {
+    return this._isMac;
+  }
 
   /** Replace the scope resolver. */
-  public setScopes(fn: () => readonly KeyScope[]): void { this._scopes = fn; }
+  public setScopes(fn: () => readonly KeyScope[]): void {
+    this._scopes = fn;
+  }
 
-  public activeScopes(): readonly KeyScope[] { return this._scopes(); }
+  public activeScopes(): readonly KeyScope[] {
+    return this._scopes();
+  }
 
   /**
    * Bind a chord. Returns a disposer. Throws on a chord the grammar cannot
@@ -476,7 +550,7 @@ export class Keymap {
     const base = rebindable ? this._hostDefault(command as string, combo) : combo; // a rebindable binding has a command
     const entry: Entry = {
       id: this._nextId++,
-      combo: saved === undefined ? base : saved ?? '',
+      combo: saved === undefined ? base : (saved ?? ''),
       defaultCombo: base,
       command,
       rebindable,
@@ -593,7 +667,9 @@ export class Keymap {
   }
 
   /** Whether a control is recording a chord right now. */
-  public get capturing(): boolean { return this._capture !== null; }
+  public get capturing(): boolean {
+    return this._capture !== null;
+  }
 
   /**
    * Resolve and run the binding for an event. True when a binding claimed it,
@@ -634,16 +710,27 @@ export class Keymap {
    * the engine's own listener on the document. Returns the detacher; a second
    * call replaces the first.
    */
-  public attach(target: { addEventListener(t: string, fn: EventListener, opts?: boolean): void; removeEventListener(t: string, fn: EventListener, opts?: boolean): void }): () => void {
+  public attach(target: {
+    addEventListener(t: string, fn: EventListener, opts?: boolean): void;
+    removeEventListener(t: string, fn: EventListener, opts?: boolean): void;
+  }): () => void {
     this._detach?.();
-    const fn = ((e: Event) => { this.handle(e as unknown as KeyEventLike); }) as EventListener;
+    const fn = ((e: Event) => {
+      this.handle(e as unknown as KeyEventLike);
+    }) as EventListener;
     target.addEventListener('keydown', fn, true);
     this._target = target;
-    this._detach = () => { target.removeEventListener('keydown', fn, true); this._detach = null; this._target = null; };
+    this._detach = () => {
+      target.removeEventListener('keydown', fn, true);
+      this._detach = null;
+      this._target = null;
+    };
     return this._detach;
   }
 
-  public list(): readonly KeyBinding[] { return this._bindings.slice(); }
+  public list(): readonly KeyBinding[] {
+    return this._bindings.slice();
+  }
 
   /** Every collision in force: widget against widget, and widget against the engine's keymap. */
   public conflicts(): readonly KeyConflict[] {
@@ -661,7 +748,9 @@ export class Keymap {
     return out;
   }
 
-  public format(combo: string): string { return formatKeyCombo(combo, this._isMac, this._chordStyle); }
+  public format(combo: string): string {
+    return formatKeyCombo(combo, this._isMac, this._chordStyle);
+  }
 
   // ── rebinding ────────────────────────────────────────────────────────
 
@@ -770,7 +859,10 @@ export class Keymap {
   private _setChart(command: string, combos: string[] | null): void {
     const s = this._chart as Required<ChartShortcutSource>;
     const base = this._base(command);
-    const put = (): void => { if (combos === null) s.disable(command); else s.setBinding(command, combos); };
+    const put = (): void => {
+      if (combos === null) s.disable(command);
+      else s.setBinding(command, combos);
+    };
     if (sameList(base, combos)) {
       // Back where it started: let the engine drop its override, then put a
       // host's own binding back when the engine's default is not it.
@@ -1000,8 +1092,15 @@ export class Keymap {
         const mine = this._chartOverrides.has(item.command);
         if ((item.isDisabled || item.combos.length === 0) && !mine) continue;
         const combo = item.isDisabled || item.combos.length === 0 ? '' : fromChartCombo(item.combos[0]!); // not empty past the length test
-        const row: KeymapRow = { label: item.label, combo, display: this.format(combo), command: CHART + item.command, rebindable: editable,
-          defaultCombo: this._chartDefault(item.command, item.combos), changed: mine };
+        const row: KeymapRow = {
+          label: item.label,
+          combo,
+          display: this.format(combo),
+          command: CHART + item.command,
+          rebindable: editable,
+          defaultCombo: this._chartDefault(item.command, item.combos),
+          changed: mine,
+        };
         const by = shadow.get(item.label + '|' + combo);
         if (by !== undefined) row.shadowedBy = by;
         rows.push(row);
@@ -1031,8 +1130,21 @@ export class Keymap {
  * chord is not read as part of the name.
  */
 export function ariaKeys(chord: string): string {
-  const aria: Readonly<Record<string, string>> = { Ctrl: 'Control', Cmd: 'Meta', Opt: 'Alt', Del: 'Delete', Esc: 'Escape', Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown' };
-  return chord.split('+').map(part => aria[part] ?? part).join('+');
+  const aria: Readonly<Record<string, string>> = {
+    Ctrl: 'Control',
+    Cmd: 'Meta',
+    Opt: 'Alt',
+    Del: 'Delete',
+    Esc: 'Escape',
+    Left: 'ArrowLeft',
+    Right: 'ArrowRight',
+    Up: 'ArrowUp',
+    Down: 'ArrowDown',
+  };
+  return chord
+    .split('+')
+    .map((part) => aria[part] ?? part)
+    .join('+');
 }
 
 /**
@@ -1068,7 +1180,9 @@ export interface ShortcutsPanelOptions {
 const LIST_ONLY = new WeakSet<object>();
 
 /** Mark a keymap as list-only for the panel's default. Internal: the tier entry does not export it. */
-export function markListOnly(keymap: object): void { LIST_ONLY.add(keymap); }
+export function markListOnly(keymap: object): void {
+  LIST_ONLY.add(keymap);
+}
 
 /** The panel and its editing controls, fetched when it first opens. Internal. */
 export const shortcutsPart = lazyPart(() => import('./keymap-editor'));
@@ -1086,9 +1200,18 @@ export function openShortcutsPanel(ctx: WidgetContext, opts: ShortcutsPanelOptio
   let close: (() => void) | null = null;
   let wanted = true;
   let slot = WAITING.get(ctx);
-  if (slot === undefined) WAITING.set(ctx, slot = { waiting: null });
-  usePart(shortcutsPart, module => { close = module.mountShortcutsPanel(ctx, opts.edit ?? !LIST_ONLY.has(ctx.keymap)); },
-    error => ctx.toast(partFailed(ctx, widgetText(ctx, 'Keyboard shortcuts'), error), 'error'),
-    () => wanted && !ctx.chart.isDestroyed, { slot, doc: ctx.document });
-  return () => { wanted = false; close?.(); };
+  if (slot === undefined) WAITING.set(ctx, (slot = { waiting: null }));
+  usePart(
+    shortcutsPart,
+    (module) => {
+      close = module.mountShortcutsPanel(ctx, opts.edit ?? !LIST_ONLY.has(ctx.keymap));
+    },
+    (error) => ctx.toast(partFailed(ctx, widgetText(ctx, 'Keyboard shortcuts'), error), 'error'),
+    () => wanted && !ctx.chart.isDestroyed,
+    { slot, doc: ctx.document },
+  );
+  return () => {
+    wanted = false;
+    close?.();
+  };
 }

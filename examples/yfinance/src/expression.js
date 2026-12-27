@@ -9,9 +9,7 @@
  * Legs are fetched in parallel and the first failure wins, because a ratio with
  * one leg missing is not a chart with a gap, it is no chart at all.
  */
-import {
-  parseExpression, evaluateExpression, isPlainSymbol, ExpressionError,
-} from '/dist/openalgo-charts.transform.mjs';
+import { parseExpression, evaluateExpression, isPlainSymbol, ExpressionError } from '/dist/openalgo-charts.transform.mjs';
 import { fetchBars } from './feed.js';
 import { requestVariant } from './session.js';
 
@@ -53,7 +51,12 @@ export function isExpression(text) {
   const s = (text || '').trim();
   if (s === '') return false;
   if (isPlainSymbol(s)) return false;
-  try { parseExpression(s); return true; } catch { return false; }
+  try {
+    parseExpression(s);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -68,9 +71,11 @@ export async function fetchExpressionBars(source, interval, period, opts = {}) {
   const expr = parseExpression(source);
   // A pane-owned signal cancels all its legs together without claiming another
   // chart's slots. Legacy callers retain the primary expression slots.
-  const legs = await Promise.all(expr.symbols.map((symbol, i) =>
-    fetchBars(symbol, interval, period, { ...opts, slot: opts.signal ? undefined : `expr:${i}` })
-      .then((bars) => [symbol, bars])));
+  const legs = await Promise.all(
+    expr.symbols.map((symbol, i) =>
+      fetchBars(symbol, interval, period, { ...opts, slot: opts.signal ? undefined : `expr:${i}` }).then((bars) => [symbol, bars]),
+    ),
+  );
 
   const bySymbol = {};
   for (const [symbol, bars] of legs) {
@@ -84,8 +89,7 @@ export async function fetchExpressionBars(source, interval, period, opts = {}) {
   if (bars.length === 0) {
     // Every leg had data and nothing survived, so the legs never traded at the
     // same timestamps: a different session, or an interval one of them lacks.
-    throw new ExpressionError(
-      `${expr.symbols.join(' and ')} have no bars at the same times on ${interval}`, 0);
+    throw new ExpressionError(`${expr.symbols.join(' and ')} have no bars at the same times on ${interval}`, 0);
   }
   return { bars, expr };
 }
@@ -127,5 +131,8 @@ export function mountOperatorKeypad(input, host, onChange) {
     host.appendChild(b);
     made.push([b, press]);
   }
-  return () => { for (const [b, press] of made) b.removeEventListener('mousedown', press); host.innerHTML = ''; };
+  return () => {
+    for (const [b, press] of made) b.removeEventListener('mousedown', press);
+    host.innerHTML = '';
+  };
 }

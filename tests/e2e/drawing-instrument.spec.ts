@@ -10,15 +10,18 @@ import { VERSION } from '../../src/version';
 async function mount(page: Page, query: string): Promise<void> {
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.goto(`/tests/e2e/drawing-instrument-fixture.html?${query}`);
-  await page.waitForFunction(version => (window as any).fixture?.version === version, VERSION);
+  await page.waitForFunction((version) => (window as any).fixture?.version === version, VERSION);
 }
 
 /** Wait until chart `index` shows `symbol` with its bars on it. */
 async function showing(page: Page, symbol: string, index = 0): Promise<void> {
-  await page.waitForFunction(([s, i]) => {
-    const f = (window as any).fixture;
-    return f.symbol(i) === s && f.loaded(i) === 200;
-  }, [symbol, index] as const);
+  await page.waitForFunction(
+    ([s, i]) => {
+      const f = (window as any).fixture;
+      return f.symbol(i) === s && f.loaded(i) === 200;
+    },
+    [symbol, index] as const,
+  );
 }
 
 async function setSymbol(page: Page, symbol: string, index = 0): Promise<void> {
@@ -26,37 +29,42 @@ async function setSymbol(page: Page, symbol: string, index = 0): Promise<void> {
 }
 
 const drawings = (page: Page, index = 0): Promise<Array<{ id: string; tool: string; points: Array<{ time: number; price: number }> }>> =>
-  page.evaluate(i => (window as any).fixture.drawings(i), index);
+  page.evaluate((i) => (window as any).fixture.drawings(i), index);
 
 /** Magenta pixels on the canvases of chart `index`: the fixture's lines are the only magenta on screen. */
-const magenta = (page: Page, index = 0): Promise<number> => page.evaluate(i => {
-  const charts = document.querySelectorAll('.oac-widget .oac-chart');
-  let count = 0;
-  for (const canvas of charts[i].querySelectorAll('canvas')) {
-    if (canvas.width === 0 || canvas.height === 0) continue;
-    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
-    for (let p = 0; p < data.length; p += 4) {
-      if (data[p + 3] > 120 && data[p] > 180 && data[p + 1] < 90 && data[p + 2] > 180) count++;
+const magenta = (page: Page, index = 0): Promise<number> =>
+  page.evaluate((i) => {
+    const charts = document.querySelectorAll('.oac-widget .oac-chart');
+    let count = 0;
+    for (const canvas of charts[i].querySelectorAll('canvas')) {
+      if (canvas.width === 0 || canvas.height === 0) continue;
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      for (let p = 0; p < data.length; p += 4) {
+        if (data[p + 3] > 120 && data[p] > 180 && data[p + 1] < 90 && data[p + 2] > 180) count++;
+      }
     }
-  }
-  return count;
-}, index);
+    return count;
+  }, index);
 
 test('a trend line drawn with the pointer stays on its symbol and comes back with it', async ({ page }, info) => {
   await mount(page, 'symbol=AAA');
   await showing(page, 'AAA');
   // Placed with two real clicks at two bars' places on the plot.
   const where = await page.evaluate(() => {
-    const f = (window as any).fixture, chart = f.widget.chart, b = f.bars();
+    const f = (window as any).fixture,
+      chart = f.widget.chart,
+      b = f.bars();
     f.widget.draw.setTool('trend-line');
-    return [[b[60].time, b[60].low - 3], [b[150].time, b[150].high + 3]]
-      .map(([time, price]) => ({ x: chart.timeToCoordinate(time), y: chart.priceToCoordinate(price, 0) }));
+    return [
+      [b[60].time, b[60].low - 3],
+      [b[150].time, b[150].high + 3],
+    ].map(([time, price]) => ({ x: chart.timeToCoordinate(time), y: chart.priceToCoordinate(price, 0) }));
   });
   const box = (await page.locator('.oac-widget .oac-chart').boundingBox())!;
   for (const p of where) await page.mouse.click(box.x + p.x, box.y + p.y);
   const placed = await drawings(page);
   expect(placed).toHaveLength(1);
-  await page.evaluate(id => (window as any).fixture.widget.draw.update(id, { style: { color: '#ff00ff', lineWidth: 4 } }), placed[0].id);
+  await page.evaluate((id) => (window as any).fixture.widget.draw.update(id, { style: { color: '#ff00ff', lineWidth: 4 } }), placed[0].id);
   await page.mouse.move(box.x + 5, box.y + 5);
   await page.evaluate(() => (window as any).fixture.widget.draw.select(null));
   await expect.poll(() => magenta(page)).toBeGreaterThan(200);
@@ -85,12 +93,15 @@ test('deleting everything on one symbol leaves the other symbol drawings alone',
   // Everything on B, deleted from the keyboard the way a user would.
   const box = (await page.locator('.oac-widget .oac-chart').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.evaluate(() => { const d = (window as any).fixture.widget.draw; d.select(d.drawings().map((x: any) => x.id)); });
+  await page.evaluate(() => {
+    const d = (window as any).fixture.widget.draw;
+    d.select(d.drawings().map((x: any) => x.id));
+  });
   await page.keyboard.press('Delete');
   expect(await drawings(page)).toEqual([]);
   await setSymbol(page, 'AAA');
   await showing(page, 'AAA');
-  expect((await drawings(page)).map(d => d.id)).toEqual([mine]);
+  expect((await drawings(page)).map((d) => d.id)).toEqual([mine]);
   await setSymbol(page, 'BBB');
   await showing(page, 'BBB');
   expect(await drawings(page)).toEqual([]);
@@ -159,10 +170,10 @@ test('switching back and forth before a load lands leaves each symbol with its o
   expect(await drawings(page)).toEqual([]);
   await expect.poll(() => magenta(page)).toBe(0);
   await setSymbol(page, 'AAA');
-  expect((await drawings(page)).map(d => d.id)).toEqual(onA);
+  expect((await drawings(page)).map((d) => d.id)).toEqual(onA);
   await page.evaluate(() => (window as any).fixture.answer());
   await showing(page, 'AAA');
-  expect((await drawings(page)).map(d => d.id)).toEqual(onA);
+  expect((await drawings(page)).map((d) => d.id)).toEqual(onA);
 });
 
 test('a grid cell keeps drawings per symbol, through a reload of the grid', async ({ page }, info) => {
@@ -202,5 +213,5 @@ test('drawingScope chart keeps one drawing set for the chart, for a host that wa
   const id = await page.evaluate(() => (window as any).fixture.addLine(0, 40, 120));
   await setSymbol(page, 'BBB');
   await showing(page, 'BBB');
-  expect((await drawings(page)).map(d => d.id)).toEqual([id]);
+  expect((await drawings(page)).map((d) => d.id)).toEqual([id]);
 });

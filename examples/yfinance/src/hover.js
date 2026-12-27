@@ -67,7 +67,10 @@ export function showTip(target) {
   const raw = tipSpecs.get(target);
   if (!raw) return;
   const spec = typeof raw === 'function' ? raw() : raw;
-  if (!spec || !spec.title) { hideTip(); return; }
+  if (!spec || !spec.title) {
+    hideTip();
+    return;
+  }
   // A label read at hover time is also the accessible name, so refresh it:
   // the transport's play button is Play or Pause depending on the moment.
   if (typeof raw === 'function') target.setAttribute('aria-label', spec.title);
@@ -82,9 +85,10 @@ export function showTip(target) {
   const host = document.fullscreenElement || document.body;
   if (tipNode.parentNode !== host) host.appendChild(tipNode);
   tipFor = target;
-  tipNode.innerHTML = esc(spec.title)
-    + (spec.chord ? '<span class="tip-chord">' + esc(spec.chord) + '</span>' : '')
-    + (spec.sub ? '<span class="tip-sub">' + esc(spec.sub) + '</span>' : '');
+  tipNode.innerHTML =
+    esc(spec.title) +
+    (spec.chord ? '<span class="tip-chord">' + esc(spec.chord) + '</span>' : '') +
+    (spec.sub ? '<span class="tip-sub">' + esc(spec.sub) + '</span>' : '');
   placeTip(target, spec.side || 'bottom');
   tipNode.classList.add('is-on');
 }
@@ -126,11 +130,15 @@ export function initHover() {
   window.addEventListener('scroll', hideTip, true);
   window.addEventListener('blur', hideTip);
   window.addEventListener('resize', hideTip);
-  document.addEventListener('pointermove', (e) => {
-    // A canvas control's label goes with the chart's hover id, not the pointer's target.
-    if (!tipFor || tipFor === canvasSpot) return;
-    // `pointerleave` never fires for a button that was removed while hovered,
-    // which is exactly what a toolbar rebuild does.
-    if (!tipFor.isConnected || !(tipFor === e.target || tipFor.contains(e.target))) hideTip();
-  }, true);
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      // A canvas control's label goes with the chart's hover id, not the pointer's target.
+      if (!tipFor || tipFor === canvasSpot) return;
+      // `pointerleave` never fires for a button that was removed while hovered,
+      // which is exactly what a toolbar rebuild does.
+      if (!tipFor.isConnected || !(tipFor === e.target || tipFor.contains(e.target))) hideTip();
+    },
+    true,
+  );
 }

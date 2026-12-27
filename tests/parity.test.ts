@@ -15,12 +15,26 @@ const bar = (time: number, c: number): Bar => ({ time, open: c, high: c + 1, low
 function recordingDoc(): Document {
   const make = (tag: string): Record<string, unknown> => {
     const el: Record<string, unknown> = {
-      tagName: tag.toUpperCase(), style: {}, children: [],
-      appendChild(c: unknown) { (el.children as unknown[]).push(c); return c; },
-      remove() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      tagName: tag.toUpperCase(),
+      style: {},
+      children: [],
+      appendChild(c: unknown) {
+        (el.children as unknown[]).push(c);
+        return c;
+      },
+      remove() {},
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+      addEventListener() {},
+      removeEventListener() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
-    if (tag === 'canvas') { el.width = 0; el.height = 0; el.getContext = () => new RecordingContext() as unknown as CanvasRenderingContext2D; }
+    if (tag === 'canvas') {
+      el.width = 0;
+      el.height = 0;
+      el.getContext = () => new RecordingContext() as unknown as CanvasRenderingContext2D;
+    }
     return el;
   };
   return { createElement: (t: string) => make(t) } as unknown as Document;
@@ -28,9 +42,13 @@ function recordingDoc(): Document {
 function makeChart(opts: Record<string, unknown> = {}): Chart {
   const doc = recordingDoc();
   const container = doc.createElement('div') as unknown as Record<string, unknown>;
-  container.clientWidth = 800; container.clientHeight = 600;
+  container.clientWidth = 800;
+  container.clientHeight = 600;
   return new Chart(container as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1, raf: { schedule: () => 0, cancel: () => {} }, ...opts,
+    document: doc,
+    pixelRatio: () => 1,
+    raf: { schedule: () => 0, cancel: () => {} },
+    ...opts,
   });
 }
 
@@ -63,7 +81,9 @@ describe('Task 3: setVisibleLogicalRange', () => {
     ts.setBaseIndex(99);
     ts.fitContent(100);
     let fired = 0;
-    ts.setChangeHandler(() => { fired += 1; });
+    ts.setChangeHandler(() => {
+      fired += 1;
+    });
     ts.setVisibleLogicalRange({ from: 50, to: 50 }); // zero span -> no-op
     expect(fired).toBe(0);
     ts.setVisibleLogicalRange({ from: 40, to: 90 }); // valid
@@ -105,9 +125,12 @@ describe('Task 2: series.applyOptions / remove / visible', () => {
   });
   it('remove() detaches the series and frees its data', () => {
     const chart = makeChart();
-    const a = chart.addSeries('line'); a.setData([bar(100, 1), bar(160, 2)]);
-    const b = chart.addSeries('line'); b.setData([bar(100, 3), bar(160, 4)]);
-    const c = chart.addSeries('line'); c.setData([bar(100, 5), bar(160, 6)]);
+    const a = chart.addSeries('line');
+    a.setData([bar(100, 1), bar(160, 2)]);
+    const b = chart.addSeries('line');
+    b.setData([bar(100, 3), bar(160, 4)]);
+    const c = chart.addSeries('line');
+    c.setData([bar(100, 5), bar(160, 6)]);
     expect(chart.panes()[0].series().length).toBe(3);
     b.remove(); // remove the middle one
     const left = chart.panes()[0].series();
@@ -119,7 +142,15 @@ describe('Task 2: series.applyOptions / remove / visible', () => {
 });
 
 describe('Task 1a: independent per-series price scales + overlay', () => {
-  const immediate = { raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} } };
+  const immediate = {
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  };
   it('a hidden overlay scale does not move the right price axis (volume overlay)', () => {
     const chart = makeChart(immediate);
     const price = chart.addSeries('candlestick');
@@ -129,7 +160,10 @@ describe('Task 1a: independent per-series price scales + overlay', () => {
     const yBot = ps.priceToY(100);
 
     const vol = chart.addSeries('histogram', { priceScaleId: '' });
-    vol.setData([{ time: 100, open: 0, high: 0, low: 0, close: 5000 }, { time: 160, open: 0, high: 0, low: 0, close: 9000 }]);
+    vol.setData([
+      { time: 100, open: 0, high: 0, low: 0, close: 5000 },
+      { time: 160, open: 0, high: 0, low: 0, close: 9000 },
+    ]);
 
     expect(ps.priceToY(110)).toBeCloseTo(yTop, 3); // unchanged by huge volume values
     expect(ps.priceToY(100)).toBeCloseTo(yBot, 3);
@@ -160,7 +194,15 @@ describe('Task 1a: independent per-series price scales + overlay', () => {
 });
 
 describe('Task 1b: reserved left-axis column', () => {
-  const immediate = { raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} } };
+  const immediate = {
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  };
   it('reserves a left-axis column (shrinks the plot) when a left scale is used, and frees it on remove', () => {
     const chart = makeChart(immediate);
     chart.addSeries('line').setData([bar(100, 1), bar(160, 2)]);
@@ -176,7 +218,15 @@ describe('Task 1b: reserved left-axis column', () => {
 });
 
 describe('Task 4: per-series priceFormat', () => {
-  const immediate = { raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} } };
+  const immediate = {
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  };
   it('a custom formatter formats the series axis (currency)', () => {
     const chart = makeChart(immediate);
     const s = chart.addSeries('line', { priceFormat: { type: 'custom', formatter: (v) => 'Rs ' + v.toFixed(2) } });
@@ -197,7 +247,15 @@ describe('Task 4: per-series priceFormat', () => {
 });
 
 describe('Task 6: chart.applyOptions (runtime theme / grid)', () => {
-  const immediate = { raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} } };
+  const immediate = {
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  };
   it('swaps theme and grid live without recreating the chart', () => {
     const chart = makeChart(immediate);
     chart.addSeries('line').setData([bar(100, 1), bar(160, 2)]);
@@ -211,7 +269,15 @@ describe('Task 6: chart.applyOptions (runtime theme / grid)', () => {
 });
 
 describe('Task 7: cosmetic parity', () => {
-  const immediate = { raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} } };
+  const immediate = {
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  };
   it('no-arg fitContent() fits all bars without throwing', () => {
     const chart = makeChart(immediate);
     const s = chart.addSeries('line');
@@ -241,9 +307,22 @@ describe('Task 7: cosmetic parity', () => {
 });
 
 describe('Gap 1: title / priceLineVisible / lastValueVisible', () => {
-  const immediate = { raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} } };
+  const immediate = {
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  };
   const layout = { plotWidth: 200, plotHeight: 100, priceAxisWidth: 60, timeAxisHeight: 20, plotLeft: 0 };
-  const ps = () => { const s = new PriceScale(); s.setHeight(100); s.autoscale(10, 20); return s; };
+  const ps = () => {
+    const s = new PriceScale();
+    s.setHeight(100);
+    s.autoscale(10, 20);
+    return s;
+  };
 
   it('draws the last-price line and its tag separately', () => {
     const lineOnly = makeCtx();
@@ -282,13 +361,30 @@ describe('Gap 2: crosshair line styling', () => {
 });
 
 describe('Gap 3: tickMarkType hint in timeFormatter', () => {
-  const immediate = { raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} } };
+  const immediate = {
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  };
   it('a custom timeFormatter receives a boundary hint', () => {
     const seen = new Set<string>();
-    const chart = makeChart({ ...immediate, timeFormatter: (t: number, tm?: string) => { if (tm) seen.add(tm); return String(t); } });
+    const chart = makeChart({
+      ...immediate,
+      timeFormatter: (t: number, tm?: string) => {
+        if (tm) seen.add(tm);
+        return String(t);
+      },
+    });
     const bars: Bar[] = [];
     let t = 1703030400; // 2023-12-20 UTC, spans into 2024
-    for (let i = 0; i < 45; i++) { bars.push(bar(t, 100 + i)); t += 86400; }
+    for (let i = 0; i < 45; i++) {
+      bars.push(bar(t, 100 + i));
+      t += 86400;
+    }
     chart.addSeries('candlestick').setData(bars);
     chart.fitContent();
     expect(seen.size).toBeGreaterThan(0);

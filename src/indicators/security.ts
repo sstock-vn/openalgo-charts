@@ -109,13 +109,19 @@ export function keyOf(b: Bucketing, time: number, zone: string, sessionStart: nu
   // Anchored to this day's session open. The day index keeps two days' buckets
   // apart, which a per-day floor alone would not.
   const date = utcSecondsToZonedParts(time, zone);
-  const anchor = zonedWallClockToUtcSeconds(date.year, date.month, date.day,
-    Math.floor(sessionStart / 60), sessionStart % 60, 0, zone);
+  const anchor = zonedWallClockToUtcSeconds(date.year, date.month, date.day, Math.floor(sessionStart / 60), sessionStart % 60, 0, zone);
   return zonedDayIndex(time, zone) * 1e6 + Math.floor((time - anchor) / s);
 }
 
 /** One local day: its index since the epoch, its date, and the UTC span from its first instant to the next day's. */
-interface LocalDay { index: number; year: number; month: number; date: number; from: number; to: number }
+interface LocalDay {
+  index: number;
+  year: number;
+  month: number;
+  date: number;
+  from: number;
+  to: number;
+}
 
 /**
  * The local day of each of a run of instants, asking the zone once per day
@@ -131,7 +137,9 @@ export function localDays(zone: string): (time: number) => Readonly<LocalDay> {
     const p = utcSecondsToZonedParts(time, zone);
     const next = new Date(Date.UTC(p.year, p.month - 1, p.day + 1));
     day.index = zonedDayIndex(time, zone);
-    day.year = p.year; day.month = p.month; day.date = p.day;
+    day.year = p.year;
+    day.month = p.month;
+    day.date = p.day;
     day.from = zonedWallClockToUtcSeconds(p.year, p.month, p.day, 0, 0, 0, zone);
     day.to = zonedWallClockToUtcSeconds(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 0, 0, 0, zone);
     return day;
@@ -179,10 +187,7 @@ const finite = (v: number): boolean => Number.isFinite(v);
  * replaced, since a bucket's open interest is the position as at its last bar
  * (see Bar.oi).
  */
-function foldBar(
-  into: { open: number; high: number; low: number; close: number; volume?: number | null; oi?: number | null },
-  bar: Bar,
-): void {
+function foldBar(into: { open: number; high: number; low: number; close: number; volume?: number | null; oi?: number | null }, bar: Bar): void {
   if (!finite(into.open) && finite(bar.open)) into.open = bar.open;
   if (finite(bar.high) && (!finite(into.high) || bar.high > into.high)) into.high = bar.high;
   if (finite(bar.low) && (!finite(into.low) || bar.low < into.low)) into.low = bar.low;
@@ -191,11 +196,7 @@ function foldBar(
   if (bar.oi !== undefined) into.oi = bar.oi;
 }
 
-export function securitySeries(
-  bars: readonly Bar[],
-  interval: string,
-  options: SecurityOptions = {},
-): SecuritySeries {
+export function securitySeries(bars: readonly Bar[], interval: string, options: SecurityOptions = {}): SecuritySeries {
   const zone = options.timezone ?? DEFAULT_TIMEZONE;
   const offset = Math.floor(options.offset ?? 0);
   if (!Number.isFinite(offset) || offset < 0) {
@@ -204,9 +205,7 @@ export function securitySeries(
   const lookahead = options.lookahead === true;
   const { bucketing } = resolveInterval(interval);
   if (bucketing.mode === 'ticks' || bucketing.mode === 'volume') {
-    throw new IndicatorInputError(
-      `securitySeries: "${interval}" closes on trade flow rather than the clock and cannot be folded from time bars`,
-    );
+    throw new IndicatorInputError(`securitySeries: "${interval}" closes on trade flow rather than the clock and cannot be folded from time bars`);
   }
   let sessionStart: number | null = null;
   if (options.session !== undefined) {
@@ -240,7 +239,10 @@ export function securitySeries(
     if (i === 0 || key !== prevKey) {
       buckets.push({
         start: bar.time,
-        open: bar.open, high: bar.high, low: bar.low, close: bar.close,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
         volume: bar.volume === undefined ? null : bar.volume,
         oi: bar.oi === undefined ? null : bar.oi,
       });
@@ -263,19 +265,29 @@ export function securitySeries(
       const src = bi - offset;
       if (src < 0) continue;
       const k = buckets[src]!;
-      open[i] = k.open; high[i] = k.high; low[i] = k.low; close[i] = k.close;
-      volume[i] = k.volume; oi[i] = k.oi; bucketStart[i] = k.start;
+      open[i] = k.open;
+      high[i] = k.high;
+      low[i] = k.low;
+      close[i] = k.close;
+      volume[i] = k.volume;
+      oi[i] = k.oi;
+      bucketStart[i] = k.start;
       continue;
     }
     const k = buckets[bi]!;
     bucketStart[i] = k.start;
     if (lookahead) {
-      open[i] = k.open; high[i] = k.high; low[i] = k.low; close[i] = k.close;
-      volume[i] = k.volume; oi[i] = k.oi;
+      open[i] = k.open;
+      high[i] = k.high;
+      low[i] = k.low;
+      close[i] = k.close;
+      volume[i] = k.volume;
+      oi[i] = k.oi;
       continue;
     }
     if (isNew[i]) {
-      runHigh = bar.high; runLow = bar.low;
+      runHigh = bar.high;
+      runLow = bar.low;
       runVolume = bar.volume === undefined ? null : bar.volume;
       runOi = bar.oi === undefined ? null : bar.oi;
     } else {
@@ -314,7 +326,8 @@ export function securitySeries(
  * invoking the expression. Non-finite expression results become null.
  */
 export function securityExpression(
-  bars: readonly Bar[], interval: string,
+  bars: readonly Bar[],
+  interval: string,
   expression: (bars: readonly Readonly<Bar>[]) => IndicatorValues,
   options: SecurityExpressionOptions = {},
 ): IndicatorValues {
@@ -341,16 +354,18 @@ export function securityExpression(
       throw new IndicatorInputError('securityExpression: expression must return named columns');
     }
     const names = Object.keys(result);
-    if (keys && (names.length !== keys.length || keys.some(key => !Object.prototype.hasOwnProperty.call(result, key)))) {
+    if (keys && (names.length !== keys.length || keys.some((key) => !Object.prototype.hasOwnProperty.call(result, key)))) {
       throw new IndicatorInputError('securityExpression: expression column keys must remain stable');
     }
     for (const key of names) {
       if (!Array.isArray(result[key]) || result[key].length !== folded.length) {
         throw new IndicatorInputError('securityExpression: expression column length must match requested bars');
       }
-      if (!Object.prototype.hasOwnProperty.call(out, key)) Object.defineProperty(out, key, {
-        value: new Array<number | null>(bars.length).fill(null), enumerable: true,
-      });
+      if (!Object.prototype.hasOwnProperty.call(out, key))
+        Object.defineProperty(out, key, {
+          value: new Array<number | null>(bars.length).fill(null),
+          enumerable: true,
+        });
     }
     keys = names;
     return result;

@@ -24,13 +24,18 @@ interface Output {
   banner?: (chunk: { imports: string[] }) => string;
   inlineDynamicImports?: boolean;
 }
-interface Config { input: string; external?: (id: string) => boolean; output: Output }
+interface Config {
+  input: string;
+  external?: (id: string) => boolean;
+  output: Output;
+}
 
 const PKG = '@sstock/charts';
 const configs = rollupConfig as unknown as Config[];
 // The ESM tiers: one .mjs file each, or a directory for the widget and its parts; not the docs bundle.
-const esTiers = configs.filter((c) => c.output.format === 'es' && !c.input.endsWith('all.ts')
-  && (c.output.dir !== undefined || c.output.file!.endsWith('.mjs')));
+const esTiers = configs.filter(
+  (c) => c.output.format === 'es' && !c.input.endsWith('all.ts') && (c.output.dir !== undefined || c.output.file!.endsWith('.mjs')),
+);
 const scripts = configs.filter((c) => c.output.format === 'iife');
 const scriptOf = (input: string) => scripts.find((c) => c.input === input);
 /** `src/draw/index.ts` is the `draw` tier; `src/index.ts` is the base. */
@@ -60,7 +65,7 @@ describe('every tier has a classic-script file', () => {
   });
 });
 
-describe('a tier file uses the page\'s base, never a private copy', () => {
+describe("a tier file uses the page's base, never a private copy", () => {
   it('leaves the same specifiers external as its ESM build', () => {
     for (const c of scripts.filter((s) => s.input !== 'src/index.ts')) {
       const es = esTiers.find((e) => e.input === c.input)!;
@@ -85,24 +90,25 @@ describe('a tier file uses the page\'s base, never a private copy', () => {
 
 describe('a tier file loaded out of order says what to load first', () => {
   const g = globalThis as { OpenAlgoCharts?: unknown };
-  afterEach(() => { delete g.OpenAlgoCharts; });
+  afterEach(() => {
+    delete g.OpenAlgoCharts;
+  });
   const run = (input: string, imports: string[]) => {
     const banner = scriptOf(input)!.output.banner!({ imports });
     return () => new Function(banner)();
   };
 
   it('with no base on the page, names the base file', () => {
-    expect(run('src/profile/index.ts', [])).toThrow(
-      'openalgo-charts.profile.standalone.js needs openalgo-charts.standalone.js loaded before it');
-    expect(run('src/draw/index.ts', [PKG])).toThrow(
-      'openalgo-charts.draw.standalone.js needs openalgo-charts.standalone.js loaded before it');
+    expect(run('src/profile/index.ts', [])).toThrow('openalgo-charts.profile.standalone.js needs openalgo-charts.standalone.js loaded before it');
+    expect(run('src/draw/index.ts', [PKG])).toThrow('openalgo-charts.draw.standalone.js needs openalgo-charts.standalone.js loaded before it');
   });
 
   it('the widget with the base but no draw tier names both files', () => {
     g.OpenAlgoCharts = {};
     const widget = run('src/widget/index.ts', [PKG, `${PKG}/draw`]);
     expect(widget).toThrow(
-      'openalgo-charts.widget.standalone.js needs openalgo-charts.standalone.js and openalgo-charts.draw.standalone.js loaded before it');
+      'openalgo-charts.widget.standalone.js needs openalgo-charts.standalone.js and openalgo-charts.draw.standalone.js loaded before it',
+    );
     g.OpenAlgoCharts = { draw: {} };
     expect(widget).not.toThrow();
   });
@@ -111,7 +117,8 @@ describe('a tier file loaded out of order says what to load first', () => {
 describe('the script-tag build is budgeted', () => {
   it('one row measures all nine files together', () => {
     const rows = (sizeLimit as { path: string | string[] }[]).filter(
-      (r) => Array.isArray(r.path) && r.path.every((p) => p.endsWith('.standalone.js')));
+      (r) => Array.isArray(r.path) && r.path.every((p) => p.endsWith('.standalone.js')),
+    );
     expect(rows).toHaveLength(1);
     expect([...(rows[0].path as string[])].sort()).toEqual(scripts.map((c) => c.output.file).sort());
   });

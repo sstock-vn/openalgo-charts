@@ -10,26 +10,41 @@ import { roundToTick } from '../src/helpers/math';
 import '../src/indicators/index';
 
 const cash = (): InstrumentMetadata => ({
-  symbol: 'CASH', exchange: 'NSE', timezone: 'Asia/Kolkata',
-  priceTick: 0.05, pricePrecision: 2, quantityStep: 1,
-  intervals: ['1m', '1h', 'D'], hasOpenInterest: false,
+  symbol: 'CASH',
+  exchange: 'NSE',
+  timezone: 'Asia/Kolkata',
+  priceTick: 0.05,
+  pricePrecision: 2,
+  quantityStep: 1,
+  intervals: ['1m', '1h', 'D'],
+  hasOpenInterest: false,
   calendar: { sessions: ['0915-1530:23456'], exceptions: { '2026-01-26': [], '2026-01-27': ['1000-1300'] } },
 });
 const time = (iso: string): number => Date.parse(iso) / 1000;
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 function chart(priceScaleId: PriceScaleId = 'right') {
   const doc = fakeDocument();
   const c = new Chart(doc.createElement('div'), { document: doc, shortcuts: false, raf: { schedule: () => 0 } });
-  charts.push(c); c.applySize(800, 600); c.addSeries('candlestick', { priceScaleId }); return c;
+  charts.push(c);
+  c.applySize(800, 600);
+  c.addSeries('candlestick', { priceScaleId });
+  return c;
 }
 
 describe('instrument metadata', () => {
   it('detaches and freezes metadata while omitting unrelated source fields', () => {
-    const source = { ...cash(), apiKey: 'not-metadata', intervals: ['1m', '1h', 'D'],
-      calendar: { sessions: ['0915-1530:23456'], exceptions: { '2026-01-26': [] } } };
+    const source = {
+      ...cash(),
+      apiKey: 'not-metadata',
+      intervals: ['1m', '1h', 'D'],
+      calendar: { sessions: ['0915-1530:23456'], exceptions: { '2026-01-26': [] } },
+    };
     const instrument = new Instrument(source);
-    source.calendar.sessions[0] = '0000-0000'; source.intervals.push('5m');
+    source.calendar.sessions[0] = '0000-0000';
+    source.intervals.push('5m');
     expect(instrument.metadata.calendar.sessions).toEqual(['0915-1530:23456']);
     expect(instrument.metadata.intervals).toEqual(['1m', '1h', 'D']);
     expect(instrument.metadata).not.toHaveProperty('apiKey');
@@ -38,12 +53,21 @@ describe('instrument metadata', () => {
   });
 
   it.each([
-    { symbol: '' }, { timezone: 'Mars/City' }, { priceTick: 0 }, { priceTick: Infinity },
-    { pricePrecision: -1 }, { pricePrecision: 1 }, { quantityStep: NaN }, { quantityStep: 0 },
-    { intervals: [] }, { intervals: ['0m'] }, { intervals: ['1m', '1m'] }, { hasOpenInterest: 'yes' },
+    { symbol: '' },
+    { timezone: 'Mars/City' },
+    { priceTick: 0 },
+    { priceTick: Infinity },
+    { pricePrecision: -1 },
+    { pricePrecision: 1 },
+    { quantityStep: NaN },
+    { quantityStep: 0 },
+    { intervals: [] },
+    { intervals: ['0m'] },
+    { intervals: ['1m', '1m'] },
+    { hasOpenInterest: 'yes' },
     { calendar: { sessions: ['9999-9999'] } },
     { calendar: { sessions: [], exceptions: { '2026-02-30': [] } } },
-  ])('rejects invalid contract before use: %j', patch => {
+  ])('rejects invalid contract before use: %j', (patch) => {
     expect(() => new Instrument({ ...cash(), ...patch })).toThrow();
   });
 
@@ -86,7 +110,9 @@ describe('instrument calendar', () => {
     expect(instrument.sessionAt(time('2026-01-26T05:00:00Z'))).toBeNull();
     expect(instrument.sessionAt(time('2026-01-27T04:29:59Z'))).toBeNull();
     expect(instrument.sessionAt(time('2026-01-27T04:30:00Z'))).toEqual({
-      date: '2026-01-27', open: time('2026-01-27T04:30:00Z'), close: time('2026-01-27T07:30:00Z'),
+      date: '2026-01-27',
+      open: time('2026-01-27T04:30:00Z'),
+      close: time('2026-01-27T07:30:00Z'),
     });
     expect(instrument.sessionAt(time('2026-01-27T07:30:00Z'))).toBeNull();
     expect(instrument.sessionAt(time('2026-01-25T05:00:00Z'))).toBeNull();
@@ -96,9 +122,14 @@ describe('instrument calendar', () => {
     const split = new Instrument({ ...cash(), timezone: 'UTC', calendar: { sessions: ['0900-1200:23456', '1300-1600:23456'] } });
     expect(split.sessionAt(time('2026-01-28T12:30:00Z'))).toBeNull();
     expect(split.sessionAt(time('2026-01-28T13:00:00Z'))?.open).toBe(time('2026-01-28T13:00:00Z'));
-    const overnight = new Instrument({ ...cash(), timezone: 'UTC', calendar: {
-      sessions: ['2200-0200:23456'], exceptions: { '2026-01-27': [] },
-    } });
+    const overnight = new Instrument({
+      ...cash(),
+      timezone: 'UTC',
+      calendar: {
+        sessions: ['2200-0200:23456'],
+        exceptions: { '2026-01-27': [] },
+      },
+    });
     expect(overnight.sessionAt(time('2026-01-27T01:00:00Z'))?.date).toBe('2026-01-26');
     expect(overnight.sessionAt(time('2026-01-28T01:00:00Z'))).toBeNull();
   });
@@ -107,7 +138,9 @@ describe('instrument calendar', () => {
     const instrument = new Instrument({ ...cash(), timezone: 'UTC', calendar: { sessions: ['0000-0000'] } });
     expect(instrument.sessionAt(time('2026-01-25T23:59:59Z'))?.date).toBe('2026-01-25');
     expect(instrument.sessionAt(time('2026-01-26T00:00:00Z'))).toEqual({
-      date: '2026-01-26', open: time('2026-01-26T00:00:00Z'), close: time('2026-01-27T00:00:00Z'),
+      date: '2026-01-26',
+      open: time('2026-01-26T00:00:00Z'),
+      close: time('2026-01-27T00:00:00Z'),
     });
   });
 
@@ -122,7 +155,9 @@ describe('instrument calendar', () => {
   it('keeps a session active when the autumn clock repeats an earlier wall time', () => {
     const instrument = new Instrument({ ...cash(), timezone: 'America/New_York', calendar: { sessions: ['0150-0400'] } });
     expect(instrument.sessionAt(time('2026-11-01T06:15:00Z'))).toEqual({
-      date: '2026-11-01', open: time('2026-11-01T05:50:00Z'), close: time('2026-11-01T09:00:00Z'),
+      date: '2026-11-01',
+      open: time('2026-11-01T05:50:00Z'),
+      close: time('2026-11-01T09:00:00Z'),
     });
   });
 
@@ -136,7 +171,8 @@ describe('instrument calendar', () => {
   });
 
   it('feeds a real candle builder with the resolved session open', () => {
-    const instrument = new Instrument(cash()), tickTime = time('2026-01-28T04:50:00Z');
+    const instrument = new Instrument(cash()),
+      tickTime = time('2026-01-28T04:50:00Z');
     const session = instrument.sessionAt(tickTime)!;
     const builder = new CandleBuilder({ intervalSec: 3600, sessionAnchorSec: session.open });
     const update = builder.onTick({ time: tickTime, price: 100, ltq: 5, oi: 70 });
@@ -150,7 +186,9 @@ describe('the next session', () => {
     const instrument = new Instrument(cash());
     // Inside Wednesday's session: that session.
     expect(instrument.sessionFrom(time('2026-01-28T05:00:00Z'))).toEqual({
-      date: '2026-01-28', open: time('2026-01-28T03:45:00Z'), close: time('2026-01-28T10:00:00Z'),
+      date: '2026-01-28',
+      open: time('2026-01-28T03:45:00Z'),
+      close: time('2026-01-28T10:00:00Z'),
     });
     // At the exclusive close: Thursday's.
     expect(instrument.sessionFrom(time('2026-01-28T10:00:00Z'))?.date).toBe('2026-01-29');
@@ -158,7 +196,9 @@ describe('the next session', () => {
     expect(instrument.sessionFrom(time('2026-01-30T12:00:00Z'))?.date).toBe('2026-02-02');
     // Saturday 24th: Monday 26th is closed and Tuesday 27th is shortened.
     expect(instrument.sessionFrom(time('2026-01-24T06:00:00Z'))).toEqual({
-      date: '2026-01-27', open: time('2026-01-27T04:30:00Z'), close: time('2026-01-27T07:30:00Z'),
+      date: '2026-01-27',
+      open: time('2026-01-27T04:30:00Z'),
+      close: time('2026-01-27T07:30:00Z'),
     });
     const split = new Instrument({ ...cash(), timezone: 'UTC', calendar: { sessions: ['0900-1200:23456', '1300-1600:23456'] } });
     expect(split.sessionFrom(time('2026-01-28T12:30:00Z'))?.open).toBe(time('2026-01-28T13:00:00Z'));
@@ -184,7 +224,9 @@ describe('a session calendar without instrument rules', () => {
     expect(Object.isFrozen(calendar.calendar)).toBe(true);
     const instrument = new Instrument(cash());
     for (const at of ['2026-01-24T06:00:00Z', '2026-01-28T05:00:00Z', '2026-01-28T10:00:00Z']) {
-      expect(calendar.sessionAt(time(at))).toEqual(new Instrument({ ...cash(), calendar: { sessions: ['0915-1530:23456'], exceptions: { '2026-01-26': [] } } }).sessionAt(time(at)));
+      expect(calendar.sessionAt(time(at))).toEqual(
+        new Instrument({ ...cash(), calendar: { sessions: ['0915-1530:23456'], exceptions: { '2026-01-26': [] } } }).sessionAt(time(at)),
+      );
     }
     expect(calendar.sessionFrom(time('2026-01-24T06:00:00Z'))?.date).toBe('2026-01-27');
     expect(instrument.sessionFrom(time('2026-01-24T06:00:00Z'))?.date).toBe('2026-01-27');
@@ -214,10 +256,15 @@ describe('market phases', () => {
   const span = (phase: string, start: number, end: number) => ({ phase, start, end });
   // US-style hours: pre-open from 04:00 and post-close to 20:00 around 09:30 to
   // 16:00, with Thanksgiving closed and the day after it ending at 13:00.
-  const us = (extra: Record<string, unknown> = {}): SessionCalendar => new SessionCalendar({
-    timezone: 'America/New_York', sessions: ['0930-1600:23456'], preMarketMinutes: 330, postMarketMinutes: 240,
-    exceptions: { '2026-11-26': [], '2026-11-27': ['0930-1300'] }, ...extra,
-  });
+  const us = (extra: Record<string, unknown> = {}): SessionCalendar =>
+    new SessionCalendar({
+      timezone: 'America/New_York',
+      sessions: ['0930-1600:23456'],
+      preMarketMinutes: 330,
+      postMarketMinutes: 240,
+      exceptions: { '2026-11-26': [], '2026-11-27': ['0930-1300'] },
+      ...extra,
+    });
 
   it('walks a regular IST day through pre-open, the session, post-close and closed', () => {
     const instrument = nse();
@@ -306,9 +353,14 @@ describe('market phases', () => {
   });
 
   it('gives the session precedence, then pre-open, post-close and extended hours', () => {
-    const calendar = new SessionCalendar({ timezone: 'UTC', sessions: ['0900-1700:23456'], preMarketMinutes: 120,
-      postMarketMinutes: 120, extendedHours: ['0600-2000:23456'] });
-    expect(calendar.phaseSpans(time('2026-01-28T00:00:00Z'), time('2026-01-29T00:00:00Z')).map(s => [s.phase, s.start, s.end])).toEqual([
+    const calendar = new SessionCalendar({
+      timezone: 'UTC',
+      sessions: ['0900-1700:23456'],
+      preMarketMinutes: 120,
+      postMarketMinutes: 120,
+      extendedHours: ['0600-2000:23456'],
+    });
+    expect(calendar.phaseSpans(time('2026-01-28T00:00:00Z'), time('2026-01-29T00:00:00Z')).map((s) => [s.phase, s.start, s.end])).toEqual([
       ['closed', time('2026-01-28T00:00:00Z'), time('2026-01-28T06:00:00Z')],
       ['extended', time('2026-01-28T06:00:00Z'), time('2026-01-28T07:00:00Z')],
       ['pre', time('2026-01-28T07:00:00Z'), time('2026-01-28T09:00:00Z')],
@@ -318,14 +370,31 @@ describe('market phases', () => {
       ['closed', time('2026-01-28T20:00:00Z'), time('2026-01-29T00:00:00Z')],
     ]);
     // An exception closing a date closes its extended hours with it.
-    const closed = new SessionCalendar({ timezone: 'UTC', sessions: ['0900-1700:23456'], extendedHours: ['0600-2000:23456'], exceptions: { '2026-01-28': [] } });
+    const closed = new SessionCalendar({
+      timezone: 'UTC',
+      sessions: ['0900-1700:23456'],
+      extendedHours: ['0600-2000:23456'],
+      exceptions: { '2026-01-28': [] },
+    });
     expect(closed.phaseAt(time('2026-01-28T06:30:00Z'))).toBe('holiday');
   });
 
   it('keeps a lunch break closed, with the extended hours around the whole day', () => {
-    const split = new SessionCalendar({ timezone: 'UTC', sessions: ['0900-1130:23456', '1230-1500:23456'], preMarketMinutes: 30, postMarketMinutes: 30 });
-    expect(split.phaseSpans(time('2026-01-28T08:00:00Z'), time('2026-01-28T16:00:00Z')).map(s => s.phase))
-      .toEqual(['closed', 'pre', 'regular', 'closed', 'regular', 'post', 'closed']);
+    const split = new SessionCalendar({
+      timezone: 'UTC',
+      sessions: ['0900-1130:23456', '1230-1500:23456'],
+      preMarketMinutes: 30,
+      postMarketMinutes: 30,
+    });
+    expect(split.phaseSpans(time('2026-01-28T08:00:00Z'), time('2026-01-28T16:00:00Z')).map((s) => s.phase)).toEqual([
+      'closed',
+      'pre',
+      'regular',
+      'closed',
+      'regular',
+      'post',
+      'closed',
+    ]);
     expect(split.phaseAt(time('2026-01-28T12:00:00Z'))).toBe('closed');
     expect(split.phaseAt(time('2026-01-28T15:15:00Z'))).toBe('post');
   });
@@ -357,12 +426,15 @@ describe('market phases', () => {
 
   it('lays out a round-the-clock calendar as one session', () => {
     const crypto = new SessionCalendar({ timezone: 'UTC', sessions: ['0000-0000'] });
-    expect(crypto.phaseSpans(time('2026-01-24T05:00:00Z'), time('2026-01-27T05:00:00Z')))
-      .toEqual([span('regular', time('2026-01-24T05:00:00Z'), time('2026-01-27T05:00:00Z'))]);
+    expect(crypto.phaseSpans(time('2026-01-24T05:00:00Z'), time('2026-01-27T05:00:00Z'))).toEqual([
+      span('regular', time('2026-01-24T05:00:00Z'), time('2026-01-27T05:00:00Z')),
+    ]);
   });
 
   it('refuses a range it cannot lay out, naming its own kind', () => {
-    const instrument = nse(), calendar = us(), t = time('2026-01-28T00:00:00Z');
+    const instrument = nse(),
+      calendar = us(),
+      t = time('2026-01-28T00:00:00Z');
     expect(() => instrument.phaseSpans(t, t)).toThrow(/Invalid instrument: phase range/);
     expect(() => instrument.phaseSpans(t, t + 401 * 86400)).toThrow(/Invalid instrument: phase range/);
     expect(() => calendar.phaseSpans(t + 60, t)).toThrow(/Invalid session calendar: phase range/);
@@ -407,8 +479,9 @@ describe('market phases', () => {
 });
 
 describe('instrument chart and quantity integration', () => {
-  it.each(['left', ''] as const)('applies the tick to the actual primary scale %j', priceScaleId => {
-    const c = chart(priceScaleId); c.addIndicator('rsi');
+  it.each(['left', ''] as const)('applies the tick to the actual primary scale %j', (priceScaleId) => {
+    const c = chart(priceScaleId);
+    c.addIndicator('rsi');
     const oscillator = c.panes()[1].priceScale;
     const before = { ...oscillator.options };
     new Instrument(cash()).applyTo(c, '1m');
@@ -418,7 +491,8 @@ describe('instrument chart and quantity integration', () => {
   });
 
   it('sets only the instrument price formatting and keeps oscillator units', () => {
-    const c = chart(); c.addIndicator('rsi');
+    const c = chart();
+    c.addIndicator('rsi');
     const before = c.panes()[1].priceScale.format(62.24);
     const instrument = new Instrument({ ...cash(), pricePrecision: 4, hasOpenInterest: true });
     instrument.applyTo(c, '1h');
@@ -430,22 +504,34 @@ describe('instrument chart and quantity integration', () => {
   });
 
   it('rejects stale source application and unsupported intervals before any chart mutation', () => {
-    const c = chart(), instrument = new Instrument(cash());
+    const c = chart(),
+      instrument = new Instrument(cash());
     const before = c.getState();
     expect(() => instrument.applyTo(c, '5m')).toThrow(/interval/i);
-    expect(c.getState()).toEqual(before); expect(c.getDataContext()).toBeUndefined();
+    expect(c.getState()).toEqual(before);
+    expect(c.getDataContext()).toBeUndefined();
     c.setDataContext({ symbol: 'OTHER', exchange: 'NSE', interval: '1m' });
     c.primarySeries()!.setData([{ time: 60, open: 1, high: 2, low: 1, close: 2 }]);
     expect(() => instrument.applyTo(c, '1m')).toThrow(/clear/i);
     expect(c.getDataContext()?.symbol).toBe('OTHER');
-    c.primarySeries()!.setData([]); instrument.applyTo(c, '1m');
+    c.primarySeries()!.setData([]);
+    instrument.applyTo(c, '1m');
     expect(c.getDataContext()?.symbol).toBe('CASH');
   });
 
   it('formats tiny crypto prices without changing stored values or quantity units', () => {
-    const instrument = new Instrument({ ...cash(), symbol: 'COIN', exchange: 'CRYPTO', priceTick: 0.00000001,
-      pricePrecision: 8, quantityStep: 0.001, timezone: 'UTC', calendar: { sessions: ['0000-0000'] } });
-    const c = chart(); instrument.applyTo(c, '1m');
+    const instrument = new Instrument({
+      ...cash(),
+      symbol: 'COIN',
+      exchange: 'CRYPTO',
+      priceTick: 0.00000001,
+      pricePrecision: 8,
+      quantityStep: 0.001,
+      timezone: 'UTC',
+      calendar: { sessions: ['0000-0000'] },
+    });
+    const c = chart();
+    instrument.applyTo(c, '1m');
     const price = 0.123456789;
     c.primarySeries()!.setData([{ time: 60, open: price, high: price, low: price, close: price }]);
     expect(c.primaryBars()[0].close).toBe(price);
@@ -463,7 +549,10 @@ describe('instrument tick schedules', () => {
   // Synthetic rules: 0.02 below 20 and 0.05 from 20. Neither tick divides the
   // other, so the common grid (0.01) is the only honest minimum move.
   const banded = (): InstrumentMetadata => ({
-    ...cash(), symbol: 'BANDED', priceTick: 0.01, tickBands: [{ tick: 0.02 }, { from: 20, tick: 0.05 }],
+    ...cash(),
+    symbol: 'BANDED',
+    priceTick: 0.01,
+    tickBands: [{ tick: 0.02 }, { from: 20, tick: 0.05 }],
   });
 
   it('keeps a constant-tick profile byte-identical, with one snapping rule and no schedule', () => {
@@ -506,7 +595,8 @@ describe('instrument tick schedules', () => {
   });
 
   it('sets the price scale minimum move to the common grid of the schedule and formats every band', () => {
-    const c = chart(); c.addIndicator('rsi');
+    const c = chart();
+    c.addIndicator('rsi');
     const oscillator = { ...c.panes()[1].priceScale.options };
     const instrument = new Instrument(banded());
     instrument.applyTo(c, '1m');
@@ -522,7 +612,11 @@ describe('instrument tick schedules', () => {
 
   it.each<[string, Record<string, unknown>, RegExp]>([
     ['a price tick that is not the common grid', { priceTick: 0.02 }, /price tick 0\.02 must equal the schedule's minimum move 0\.01/],
-    ['a price tick finer than the common grid', { priceTick: 0.005, pricePrecision: 3 }, /price tick 0\.005 must equal the schedule's minimum move 0\.01/],
+    [
+      'a price tick finer than the common grid',
+      { priceTick: 0.005, pricePrecision: 3 },
+      /price tick 0\.005 must equal the schedule's minimum move 0\.01/,
+    ],
     ['unordered bands', { tickBands: [{ tick: 0.02 }, { from: 40, tick: 0.05 }, { from: 20, tick: 0.1 }] }, /ascending/],
     ['a lower bound on the first band', { tickBands: [{ from: 0, tick: 0.01 }] }, /bands\[0\] covers every lower price/],
     ['bands that are not a list', { tickBands: { tick: 0.01 } }, /1 to 64 bands/],
@@ -533,7 +627,10 @@ describe('instrument tick schedules', () => {
 
 describe('instrument ticks on chart drags', () => {
   const banded = (): InstrumentMetadata => ({
-    ...cash(), symbol: 'BANDED', priceTick: 0.01, tickBands: [{ tick: 0.02 }, { from: 20, tick: 0.05 }],
+    ...cash(),
+    symbol: 'BANDED',
+    priceTick: 0.01,
+    tickBands: [{ tick: 0.02 }, { from: 20, tick: 0.05 }],
   });
   /** The chart's drag release, as the trading layer subscribed to it. */
   function release(spy: { mock: { calls: unknown[][] } }): (id: string, price: number) => void {

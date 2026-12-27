@@ -87,29 +87,33 @@ export interface OpenAlgoWsConfig {
    * every active subscription, with jittered exponential backoff. Enabled by
    * default; `close()` is treated as intentional and never reconnects.
    */
-  reconnect?: {
-    enabled?: boolean;
-    baseDelayMs?: number;
-    maxDelayMs?: number;
-    maxAttempts?: number;
-    /** Full jitter on each delay (default true). Off gives the old lockstep timing. */
-    jitter?: boolean;
-    /** Injectable [0,1) source, so a test pins the delay instead of guessing it. */
-    random?: () => number;
-  } | undefined;
+  reconnect?:
+    | {
+        enabled?: boolean;
+        baseDelayMs?: number;
+        maxDelayMs?: number;
+        maxAttempts?: number;
+        /** Full jitter on each delay (default true). Off gives the old lockstep timing. */
+        jitter?: boolean;
+        /** Injectable [0,1) source, so a test pins the delay instead of guessing it. */
+        random?: () => number;
+      }
+    | undefined;
   /** Handshake gating. Data frames wait for the server's answer to `authenticate`. */
-  auth?: {
-    /**
-     * Require a positive acknowledgement (default true). Set false only for a
-     * proxy build known to answer nothing: the connection then counts as
-     * authenticated on transport open, and one AUTH_UNACKNOWLEDGED warning is
-     * raised per connection so the missing guarantee is visible rather than
-     * silently assumed.
-     */
-    requireAck?: boolean;
-    /** Wait for the acknowledgement this long before failing the connection (default 5000). */
-    ackTimeoutMs?: number;
-  } | undefined;
+  auth?:
+    | {
+        /**
+         * Require a positive acknowledgement (default true). Set false only for a
+         * proxy build known to answer nothing: the connection then counts as
+         * authenticated on transport open, and one AUTH_UNACKNOWLEDGED warning is
+         * raised per connection so the missing guarantee is visible rather than
+         * silently assumed.
+         */
+        requireAck?: boolean;
+        /** Wait for the acknowledgement this long before failing the connection (default 5000). */
+        ackTimeoutMs?: number;
+      }
+    | undefined;
   /**
    * Liveness watchdog. After `timeoutMs` with no inbound frame the client asks
    * the far end a direct question and gives it `probeMs` to answer; only
@@ -177,7 +181,10 @@ export function parseOrderUpdate(raw: unknown): OrderUpdateEvent | null {
   if (m.type !== 'order_update') return null;
   const num = (v: unknown): number => {
     if (typeof v === 'number') return v;
-    if (typeof v === 'string' && v.trim() !== '') { const n = Number(v); return Number.isNaN(n) ? 0 : n; }
+    if (typeof v === 'string' && v.trim() !== '') {
+      const n = Number(v);
+      return Number.isNaN(n) ? 0 : n;
+    }
     return 0;
   };
   const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -227,7 +234,11 @@ export function formatUnsubscribe(mode: WsMode, symbol: string, exchange: string
   return JSON.stringify({ action: 'unsubscribe', symbol, exchange, mode: MODE_NUMBER[mode] });
 }
 
-interface DepthLevel { price: number; quantity: number; orders?: number }
+interface DepthLevel {
+  price: number;
+  quantity: number;
+  orders?: number;
+}
 interface RawData {
   symbol?: string;
   exchange?: string;
@@ -253,8 +264,7 @@ interface RawMsg {
 /** Coerce a WS timestamp (epoch s/ms or ISO-8601 string) to UTC seconds. */
 function toSec(ts: number | string | undefined): number {
   if (typeof ts === 'string' && /^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(ts.trim())) ts = Number(ts);
-  if (typeof ts === 'number') return Number.isFinite(ts) && ts > 0
-    ? (ts > 1e12 ? epochMsToUtcSeconds(ts) : Math.floor(ts)) : 0;
+  if (typeof ts === 'number') return Number.isFinite(ts) && ts > 0 ? (ts > 1e12 ? epochMsToUtcSeconds(ts) : Math.floor(ts)) : 0;
   if (typeof ts === 'string' && ts.trim() !== '') {
     const ms = Date.parse(ts); // ISO-8601 with 'Z' is unambiguous UTC
     if (Number.isFinite(ms) && ms > 0) return Math.floor(ms / 1000);
@@ -370,7 +380,9 @@ export function backoffDelayMs(
  * The proxy puts identity on the envelope. Existing nested broker identity
  * takes precedence, with `topic` retained as the final fallback.
  */
-export function parseMessage(raw: unknown): { kind: 'ltp'; event: LtpEvent } | { kind: 'depth'; symbol: string; exchange: string; depth: MarketDepth } | null {
+export function parseMessage(
+  raw: unknown,
+): { kind: 'ltp'; event: LtpEvent } | { kind: 'depth'; symbol: string; exchange: string; depth: MarketDepth } | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const m = raw as RawMsg & RawData;
   const d: RawData = m.data ?? m;
@@ -381,16 +393,24 @@ export function parseMessage(raw: unknown): { kind: 'ltp'; event: LtpEvent } | {
   if (d.depth && (d.depth.buy || d.depth.sell)) {
     const bids = (d.depth.buy ?? []).map((b) => ({ price: b.price, qty: b.quantity }));
     const asks = (d.depth.sell ?? []).map((a) => ({ price: a.price, qty: a.quantity }));
-    const ltp = d.ltp ?? d.last_price ?? (bids[0]?.price ?? 0);
+    const ltp = d.ltp ?? d.last_price ?? bids[0]?.price ?? 0;
     const timeSec = marketTimeSec(d);
-    return { kind: 'depth', symbol, exchange, depth: { bids, asks, ltp,
-      ...(Number.isFinite(timeSec) && timeSec > 0 ? { timeSec } : {}),
-    } };
+    return { kind: 'depth', symbol, exchange, depth: { bids, asks, ltp, ...(Number.isFinite(timeSec) && timeSec > 0 ? { timeSec } : {}) } };
   }
   const price = d.ltp ?? d.last_price;
   if (typeof price === 'number') {
     // A quantity the frame lacks stays undefined, which the event reads as absent.
-    return { kind: 'ltp', event: { symbol, exchange, ltp: price, ltq: d.last_trade_quantity ?? d.ltq, volume: d.volume, timeSec: marketTimeSec(d) } satisfies LooseOptional<LtpEvent> as LtpEvent };
+    return {
+      kind: 'ltp',
+      event: {
+        symbol,
+        exchange,
+        ltp: price,
+        ltq: d.last_trade_quantity ?? d.ltq,
+        volume: d.volume,
+        timeSec: marketTimeSec(d),
+      } satisfies LooseOptional<LtpEvent> as LtpEvent,
+    };
   }
   return null;
 }
@@ -445,8 +465,7 @@ export class OpenAlgoWsFeed {
 
   public constructor(config: OpenAlgoWsConfig) {
     this._config = config;
-    const f = config.socketFactory
-      ?? ((url: string) => new WebSocket(url) as unknown as SocketLike);
+    const f = config.socketFactory ?? ((url: string) => new WebSocket(url) as unknown as SocketLike);
     this._factory = f;
     const r = config.reconnect ?? {};
     this._rc = {
@@ -473,7 +492,10 @@ export class OpenAlgoWsFeed {
     this._userClosed = false;
     this._fatal = false;
     this._attempts = 0;
-    if (this._reconnectTimer !== null) { clearTimeout(this._reconnectTimer); this._reconnectTimer = null; }
+    if (this._reconnectTimer !== null) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+    }
     this._openSocket();
   }
 
@@ -488,10 +510,18 @@ export class OpenAlgoWsFeed {
     this._emitState('connecting');
     const sock = this._factory(this._config.url);
     const token = ++this._epoch;
-    sock.onmessage = (ev): void => { if (token === this._epoch) this._dispatch(ev.data); };
-    sock.onopen = (): void => { if (token === this._epoch) this._onOpen(); };
-    sock.onclose = (): void => { if (token === this._epoch) this._onClose(); };
-    sock.onerror = (): void => { if (token === this._epoch) this._emitState('error'); };
+    sock.onmessage = (ev): void => {
+      if (token === this._epoch) this._dispatch(ev.data);
+    };
+    sock.onopen = (): void => {
+      if (token === this._epoch) this._onOpen();
+    };
+    sock.onclose = (): void => {
+      if (token === this._epoch) this._onClose();
+    };
+    sock.onerror = (): void => {
+      if (token === this._epoch) this._emitState('error');
+    };
     this._sock = sock;
     // Some sockets connect synchronously (readyState OPEN) before onopen fires.
     if (sock.readyState === 1) this._onOpen();
@@ -575,9 +605,10 @@ export class OpenAlgoWsFeed {
   }
 
   private _onAuthFailed(raw: unknown): void {
-    const message = typeof raw === 'object' && raw !== null && typeof (raw as { message?: unknown }).message === 'string'
-      ? (raw as { message: string }).message
-      : 'authentication refused';
+    const message =
+      typeof raw === 'object' && raw !== null && typeof (raw as { message?: unknown }).message === 'string'
+        ? (raw as { message: string }).message
+        : 'authentication refused';
     // The server said no. The same key retried on a timer will be refused again
     // and get rate limited on the way, and it is the one failure a human has to
     // fix, so this does not auto-reconnect. connect() clears it.
@@ -694,7 +725,11 @@ export class OpenAlgoWsFeed {
     this._sock = null;
     this._epoch++;
     if (s === null) return;
-    try { s.close(); } catch { /* already closing or closed */ }
+    try {
+      s.close();
+    } catch {
+      /* already closing or closed */
+    }
   }
 
   public onLtp(cb: (e: LtpEvent) => void): () => void {
@@ -779,9 +814,16 @@ export class OpenAlgoWsFeed {
 
   private _dispatch(data: string): void {
     let raw: unknown;
-    try { raw = JSON.parse(data); } catch { raw = data; } // heartbeats may be plain text
+    try {
+      raw = JSON.parse(data);
+    } catch {
+      raw = data;
+    } // heartbeats may be plain text
     this._armLiveness(); // any inbound frame proves the far end is still there
-    if (isPing(raw)) { this._sock?.send(JSON.stringify({ action: 'pong' })); return; }
+    if (isPing(raw)) {
+      this._sock?.send(JSON.stringify({ action: 'pong' }));
+      return;
+    }
     if (this._phase === 'authenticating') {
       const verdict = classifyAuthAck(raw);
       if (verdict !== null) {
@@ -810,7 +852,10 @@ export class OpenAlgoWsFeed {
     } else {
       if (!this._sequenceOk(rawTopic ?? `depth:${parsed.symbol}.${parsed.exchange}`, raw)) return;
       const { symbol, exchange, depth } = parsed;
-      dispatch([...this._depthCbs].map(cb => () => cb(symbol, exchange, depth)), undefined);
+      dispatch(
+        [...this._depthCbs].map((cb) => () => cb(symbol, exchange, depth)),
+        undefined,
+      );
     }
   }
 }

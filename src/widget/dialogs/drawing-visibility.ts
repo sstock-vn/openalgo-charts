@@ -13,7 +13,13 @@
  * the other handle.
  */
 import {
-  INTERVAL_UNIT_BOUNDS, INTERVAL_UNITS, intervalUnitOf, rangeToUnits, type Drawing, type DrawingIntervalUnits, type IntervalUnit,
+  INTERVAL_UNIT_BOUNDS,
+  INTERVAL_UNITS,
+  intervalUnitOf,
+  rangeToUnits,
+  type Drawing,
+  type DrawingIntervalUnits,
+  type IntervalUnit,
 } from '@sstock/charts/draw';
 import { editableIds, type WidgetContext } from '../context';
 import { el } from '../form';
@@ -27,7 +33,13 @@ export interface DrawingVisibilityHandle {
 }
 
 const UNIT_LABELS: Readonly<Record<IntervalUnit, WidgetBuiltinMessage>> = {
-  tick: 'Ticks', second: 'Seconds', minute: 'Minutes', hour: 'Hours', day: 'Days', week: 'Weeks', month: 'Months',
+  tick: 'Ticks',
+  second: 'Seconds',
+  minute: 'Minutes',
+  hour: 'Hours',
+  day: 'Days',
+  week: 'Weeks',
+  month: 'Months',
 };
 
 /** The rows: the layout's `visibilityUnits`, else the units the host's intervals fall in, else every unit but ticks. */
@@ -40,12 +52,17 @@ export function visibilityUnits(ctx: WidgetContext): IntervalUnit[] {
 
 /** A drawing's visibility as units: its own, its range's, or none. */
 const unitsOf = (d: Drawing | undefined): DrawingIntervalUnits['units'] =>
-  d?.intervals === undefined ? {} : d.intervals.units ?? rangeToUnits(d.intervals).units;
+  d?.intervals === undefined ? {} : (d.intervals.units ?? rangeToUnits(d.intervals).units);
 
 let sequence = 0;
 
 /** Mount the rows into `pane` for the drawings `ids()` names; `lockedOut` greys them with its reason. */
-export function mountDrawingVisibility(ctx: WidgetContext, pane: HTMLElement, ids: () => readonly string[], lockedOut: () => string | null): DrawingVisibilityHandle {
+export function mountDrawingVisibility(
+  ctx: WidgetContext,
+  pane: HTMLElement,
+  ids: () => readonly string[],
+  lockedOut: () => string | null,
+): DrawingVisibilityHandle {
   const doc = ctx.document;
   const box = el(doc, 'div', 'oac-props__visibility');
   pane.appendChild(box);
@@ -67,7 +84,8 @@ export function mountDrawingVisibility(ctx: WidgetContext, pane: HTMLElement, id
       input.setAttribute('aria-label', `${widgetText(ctx, UNIT_LABELS[unit])} ${widgetText(ctx, name)}`);
       return input;
     };
-    const from = count('oac-vis__from', 'From'), to = count('oac-vis__to', 'To');
+    const from = count('oac-vis__from', 'From'),
+      to = count('oac-vis__to', 'To');
     const range = el(doc, 'div', 'oac-vis__range');
     const thumb = (cls: string, count: HTMLInputElement): HTMLInputElement => {
       const input = el(doc, 'input', cls);
@@ -79,14 +97,18 @@ export function mountDrawingVisibility(ctx: WidgetContext, pane: HTMLElement, id
       range.appendChild(input);
       return input;
     };
-    const low = thumb('oac-vis__lo', from), high = thumb('oac-vis__hi', to);
+    const low = thumb('oac-vis__lo', from),
+      high = thumb('oac-vis__hi', to);
     row.append(on, label, from, range, to);
     box.appendChild(row);
     const r = { unit, lo, hi, on, from, to, range, low, high };
     for (const input of [on, from, to]) input.addEventListener('change', write);
     for (const handle of [low, high]) {
       handle.addEventListener('input', () => drag(r, handle));
-      handle.addEventListener('change', () => { drag(r, handle); write(); });
+      handle.addEventListener('change', () => {
+        drag(r, handle);
+        write();
+      });
     }
     return r;
   });
@@ -94,7 +116,8 @@ export function mountDrawingVisibility(ctx: WidgetContext, pane: HTMLElement, id
 
   /** A handle dragged: held on its side of the other one, its count following, nothing written until release. */
   function drag(r: Row, moved: HTMLInputElement): void {
-    const a = Number(r.low.value), b = Number(r.high.value);
+    const a = Number(r.low.value),
+      b = Number(r.high.value);
     if (moved === r.low && a > b) r.low.value = String(b);
     if (moved === r.high && b < a) r.high.value = String(a);
     r.from.value = r.low.value;
@@ -115,12 +138,15 @@ export function mountDrawingVisibility(ctx: WidgetContext, pane: HTMLElement, id
     for (const r of rows) {
       const entry = units[r.unit];
       r.on.checked = entry !== false;
-      r.from.value = String(entry === false || entry === undefined ? r.lo : entry.from ?? r.lo);
-      r.to.value = String(entry === false || entry === undefined ? r.hi : entry.to ?? r.hi);
+      r.from.value = String(entry === false || entry === undefined ? r.lo : (entry.from ?? r.lo));
+      r.to.value = String(entry === false || entry === undefined ? r.hi : (entry.to ?? r.hi));
       r.low.value = r.from.value;
       r.high.value = r.to.value;
       fill(r);
-      for (const input of [r.on, r.from, r.to, r.low, r.high]) { input.disabled = why !== null; input.title = why ?? ''; }
+      for (const input of [r.on, r.from, r.to, r.low, r.high]) {
+        input.disabled = why !== null;
+        input.title = why ?? '';
+      }
       r.from.disabled = r.to.disabled = r.low.disabled = r.high.disabled = why !== null || !r.on.checked;
     }
   }
@@ -133,7 +159,8 @@ export function mountDrawingVisibility(ctx: WidgetContext, pane: HTMLElement, id
         const n = Math.round(Number(input.value));
         return Number.isFinite(n) && input.value.trim() !== '' ? Math.min(r.hi, Math.max(r.lo, n)) : fallback;
       };
-      const a = clamp(r.from, r.lo), b = clamp(r.to, r.hi);
+      const a = clamp(r.from, r.lo),
+        b = clamp(r.to, r.hi);
       const [from, to] = a <= b ? [a, b] : [b, a];
       if (!r.on.checked) units[r.unit] = false;
       else if (from === r.lo && to === r.hi) delete units[r.unit];
@@ -146,5 +173,10 @@ export function mountDrawingVisibility(ctx: WidgetContext, pane: HTMLElement, id
   }
 
   read();
-  return { refresh: read, destroy: () => { box.remove(); } };
+  return {
+    refresh: read,
+    destroy: () => {
+      box.remove();
+    },
+  };
 }

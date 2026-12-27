@@ -110,7 +110,7 @@ export class ChartPanes {
    */
   public _mappedPane(paneIndex: number): Pane | null {
     this._host._ensureScaled(paneIndex);
-    return this._collapsedShown(paneIndex) ? null : this._host._panes[paneIndex] ?? null;
+    return this._collapsedShown(paneIndex) ? null : (this._host._panes[paneIndex] ?? null);
   }
 
   public _ensurePane(index: number): void {
@@ -274,13 +274,15 @@ export class ChartPanes {
   }
 
   private _measureAxisColumns(): void {
-    let left = 0, right = 0;
-    this._host._emptyPriceAxis = !this._host._panes.some(pane => pane.series().length > 0
-      || pane.primitives().some(primitive => pane.primitiveScaleId(primitive) !== null));
+    let left = 0,
+      right = 0;
+    this._host._emptyPriceAxis = !this._host._panes.some(
+      (pane) => pane.series().length > 0 || pane.primitives().some((primitive) => pane.primitiveScaleId(primitive) !== null),
+    );
     for (const pane of this._host._panes) {
       const axes = pane.visibleAxes(this._host._emptyPriceAxis);
-      left = Math.max(left, axes.filter(axis => axis.side === 'left').length);
-      right = Math.max(right, axes.filter(axis => axis.side === 'right').length);
+      left = Math.max(left, axes.filter((axis) => axis.side === 'left').length);
+      right = Math.max(right, axes.filter((axis) => axis.side === 'right').length);
     }
     this._host._axisColumnWidth = Math.max(0, Math.min(this._host._priceAxisWidth, this._host._width / (left + right + 1)));
     this._host._leftAxisWidth = left * this._host._axisColumnWidth;
@@ -342,7 +344,8 @@ export class ChartPanes {
     const sizable = (i: number): boolean => this._layoutWeight(i) > 0 && !this._collapsedShown(i);
     for (let i = 0; i < layout.length - 1; i++) {
       if (Math.abs(y - layout[i]!.top - layout[i]!.height) > ChartPanes.DIVIDER_GRAB) continue;
-      let a = i, b = i + 1;
+      let a = i,
+        b = i + 1;
       while (a >= 0 && !sizable(a)) a--;
       while (b < layout.length && !sizable(b)) b++;
       if (a >= 0 && b < layout.length) return [a, b];
@@ -352,8 +355,9 @@ export class ChartPanes {
 
   /** The work of `Chart.removePane`, which carries the documented contract. */
   public removePane(index: number, options: IndicatorEditOptions): boolean {
-    if (!Number.isInteger(index) || index < 0 || index >= this._host._panes.length || this._host._panes[index] === this._host._primaryPane) return false;
-    if (this._host._indicators.some(study => study.paneIndex === index && !this._host._policyAllows(study, 'removable', options))) return false;
+    if (!Number.isInteger(index) || index < 0 || index >= this._host._panes.length || this._host._panes[index] === this._host._primaryPane)
+      return false;
+    if (this._host._indicators.some((study) => study.paneIndex === index && !this._host._policyAllows(study, 'removable', options))) return false;
     if (this._host._eventPane === index) {
       // The strip goes home to the price pane, before the slots shift.
       const home = this._host._primaryIndex();
@@ -401,7 +405,7 @@ export class ChartPanes {
     this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     this._host._primitives._rehomeAnchored();
     this._host._legendStack._syncLegendPanes();
-    this._remapSavedDrawings(slot => slot === index ? null : slot > index ? slot - 1 : slot);
+    this._remapSavedDrawings((slot) => (slot === index ? null : slot > index ? slot - 1 : slot));
     this._host._emit('paneRemoved', { paneIndex: index });
     return true;
   }
@@ -417,9 +421,9 @@ export class ChartPanes {
    */
   private _remapSavedDrawings(map: (slot: number) => number | null): void {
     const saved = this._host._drawingState as { drawings?: unknown } | unknown[] | null | undefined;
-    const list = Array.isArray(saved) ? saved : Array.isArray(saved?.drawings) ? saved.drawings as unknown[] : null;
+    const list = Array.isArray(saved) ? saved : Array.isArray(saved?.drawings) ? (saved.drawings as unknown[]) : null;
     if (list === null) return;
-    const next = list.flatMap(entry => {
+    const next = list.flatMap((entry) => {
       // An entry without a pane is on pane 0, the way the draw tier reads it.
       const slot = (entry as { paneIndex?: unknown } | null)?.paneIndex ?? 0;
       if (typeof entry !== 'object' || entry === null || !Number.isInteger(slot)) return [entry];
@@ -432,12 +436,19 @@ export class ChartPanes {
   /** The work of `Chart.movePane`, which carries the documented contract. */
   public movePane(index: number, direction: -1 | 1): boolean {
     const target = index + direction;
-    if ((direction !== -1 && direction !== 1) || !Number.isInteger(index)
-      || index < 0 || target < 0 || index >= this._host._panes.length || target >= this._host._panes.length) return false;
+    if (
+      (direction !== -1 && direction !== 1) ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      target < 0 ||
+      index >= this._host._panes.length ||
+      target >= this._host._panes.length
+    )
+      return false;
     const panes = this._host._panes;
     if (!this._host._movablePrimaryPane && (panes[index] === this._host._primaryPane || panes[target] === this._host._primaryPane)) return false;
     // Before the event, so a drawing tier listening to it writes over this with its own.
-    this._remapSavedDrawings(slot => slot === index ? target : slot === target ? index : slot);
+    this._remapSavedDrawings((slot) => (slot === index ? target : slot === target ? index : slot));
     [panes[index], panes[target]] = [panes[target]!, panes[index]!]; // both in range, checked on entry
     if (this._host._eventPane === index) this._host._eventPane = target;
     else if (this._host._eventPane === target) this._host._eventPane = index;
@@ -461,7 +472,8 @@ export class ChartPanes {
 
   /** The work of `Chart.setPrimaryPaneIndex`, which carries the documented contract. */
   public setPrimaryPaneIndex(index: number): boolean {
-    if (this._host._destroyed || !this._host._movablePrimaryPane || !Number.isInteger(index) || index < 0 || index >= this._host._panes.length) return false;
+    if (this._host._destroyed || !this._host._movablePrimaryPane || !Number.isInteger(index) || index < 0 || index >= this._host._panes.length)
+      return false;
     let at = this._host._primaryIndex();
     if (at === index) return false;
     // A `paneMoved` listener may itself move panes, so the walk follows the
@@ -502,15 +514,24 @@ export class ChartPanes {
    * a study prunes its pane on the series alone, see `ChartStudies._forgetIndicator`.
    */
   public _holdsOnlyFurniture(pane: Pane): boolean {
-    return pane !== this._host._primaryPane && pane.series().length === 0
-      && pane.primitives().every(primitive => primitive === this._host._timeNav || this._host._anchored.some(entry => entry.primitive === primitive));
+    return (
+      pane !== this._host._primaryPane &&
+      pane.series().length === 0 &&
+      pane.primitives().every((primitive) => primitive === this._host._timeNav || this._host._anchored.some((entry) => entry.primitive === primitive))
+    );
   }
 
   /** The work of `Chart.setPaneCollapsed`, which carries the documented contract. */
   public setPaneCollapsed(index: number, collapsed: boolean): boolean {
     const pane = this._host._panes[index];
-    if (!Number.isInteger(index) || pane === undefined || pane === this._host._primaryPane
-      || typeof collapsed !== 'boolean' || this._host._collapsed.has(pane) === collapsed) return false;
+    if (
+      !Number.isInteger(index) ||
+      pane === undefined ||
+      pane === this._host._primaryPane ||
+      typeof collapsed !== 'boolean' ||
+      this._host._collapsed.has(pane) === collapsed
+    )
+      return false;
     if (collapsed) this._host._collapsed.add(pane);
     else this._host._collapsed.delete(pane);
     const ended = collapsed && this._maximizedPane === index;
@@ -545,9 +566,13 @@ export class ChartPanes {
   private _paneShares(): { top: number; height: number }[] {
     const bottom = this._bottomPaneIndex();
     const strip = paneLegendRowHeight({ iconSize: this._host._legendIconSize }) + 2 * DEFAULT_LEGEND_TOP;
-    const strips = this._host._panes.map((_, i) => this._collapsedShown(i) ? strip + (i === bottom ? this._host._timeAxisHeight : 0) : 0);
-    let fixed = 0, total = 0;
-    strips.forEach((h, i) => { fixed += h; if (!h) total += this._layoutWeight(i); });
+    const strips = this._host._panes.map((_, i) => (this._collapsedShown(i) ? strip + (i === bottom ? this._host._timeAxisHeight : 0) : 0));
+    let fixed = 0,
+      total = 0;
+    strips.forEach((h, i) => {
+      fixed += h;
+      if (!h) total += this._layoutWeight(i);
+    });
     // Strips taller than the chart shrink together rather than overflow it.
     const shrink = fixed > this._host._height ? this._host._height / fixed : 1;
     const free = Math.max(0, this._host._height - fixed);

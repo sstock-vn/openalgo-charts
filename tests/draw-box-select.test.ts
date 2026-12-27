@@ -19,12 +19,22 @@ import type { Drawing, DrawingInput } from '../src/draw/types';
 import type { PrimitiveRenderContext } from '../src/primitives/primitive';
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach((fn) => fn()); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const BARS = (() => {
   let price = 1500;
   let seed = 23;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
   return Array.from({ length: 100 }, (_, i) => {
     const open = price;
     const close = open + (next() - 0.5) * 24;
@@ -44,7 +54,10 @@ function mount(options: ConstructorParameters<typeof DrawingController>[1] = {})
   chart.addSeries('candlestick').setData(BARS);
   chart.setVisibleLogicalRange({ from: 0, to: 100 });
   const draw = new DrawingController(chart, options);
-  cleanups.push(() => draw.destroy(), () => chart.destroy());
+  cleanups.push(
+    () => draw.destroy(),
+    () => chart.destroy(),
+  );
   const mods = (k: Keys) => ({ ctrlKey: k.ctrl === true, shiftKey: k.shift === true, metaKey: k.meta === true });
   const move = (x: number, y: number, k: Keys = {}, pressed = false) =>
     el.dispatch('pointermove', pointer('move', x, y, { buttons: pressed ? 1 : 0, ...mods(k) }));
@@ -65,20 +78,24 @@ function mount(options: ConstructorParameters<typeof DrawingController>[1] = {})
   const at = (x: number, y: number, pane = 0) => ({ time: chart.coordinateToTime(x), price: chart.coordinateToPrice(y, pane) as number });
   const line = (a: [number, number], b: [number, number], extra: Partial<DrawingInput> = {}) =>
     draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [at(...a), at(...b)], ...extra });
-  const top = () => chart.panes()[0].primitives().find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as GestureLayer;
+  const top = () =>
+    chart
+      .panes()[0]
+      .primitives()
+      .find((p) => p instanceof DrawingLayer && p.zOrder() === 'top') as GestureLayer;
   return { chart, draw, el, move, drag, click, at, line, top };
 }
 
 describe('Ctrl+drag on empty space selects what the box touches', () => {
   it('selects a line the box crosses, though neither anchor is inside it, and leaves one it misses', () => {
     const { draw, drag, line, chart } = mount();
-    const crossed = line([100, 100], [700, 500]);   // passes through the box's middle
-    const inside = line([320, 280], [360, 300]);    // wholly inside
-    line([100, 500], [200, 560]);                   // far away
+    const crossed = line([100, 100], [700, 500]); // passes through the box's middle
+    const inside = line([320, 280], [360, 300]); // wholly inside
+    line([100, 500], [200, 560]); // far away
     const range = chart.getVisibleLogicalRange();
     drag([300, 250], [420, 340], { ctrl: true });
     expect([...draw.selection()].sort()).toEqual([crossed.id, inside.id].sort());
-    expect(chart.getVisibleLogicalRange()).toEqual(range);          // the press did not pan
+    expect(chart.getVisibleLogicalRange()).toEqual(range); // the press did not pan
   });
 
   it('works with Cmd as well, for macOS', () => {
@@ -124,7 +141,7 @@ describe('Ctrl+drag on empty space selects what the box touches', () => {
     const { ctx, rec } = makeCtx();
     top().draw(ctx, top().context()!);
     const rim = rec.ops.find((op) => op.type === 'strokeRect');
-    expect(rim?.args.map(Math.floor)).toEqual([300 - rect.left, 250 - rect.top, 120, 90]);   // on the half pixel, for a crisp rim
+    expect(rim?.args.map(Math.floor)).toEqual([300 - rect.left, 250 - rect.top, 120, 90]); // on the half pixel, for a crisp rim
     expect(rec.ops.some((op) => op.type === 'fillRect')).toBe(true);
     el.dispatch('pointerup', pointer('up', 420, 340, { ctrlKey: true }));
     expect(top().box()).toBeNull();
@@ -206,30 +223,95 @@ describe('Ctrl+drag on empty space selects what the box touches', () => {
 
 describe('what a box touches', () => {
   const rc = {
-    plotWidth: 800, plotHeight: 500, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: 800,
+    plotHeight: 500,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
     timeScale: { indexToX: (i: number) => i },
     priceScale: { priceToY: (p: number) => p, format: String },
     dataLayer: { timeToIndexFloat: (t: number) => t },
   } as unknown as PrimitiveRenderContext;
-  const drawing = (tool: string, points: [number, number][], style: Drawing['style'] = {}): Drawing =>
-    ({ id: tool, tool, paneIndex: 0, zIndex: 0, style, points: points.map(([time, price]) => ({ time, price })) });
+  const drawing = (tool: string, points: [number, number][], style: Drawing['style'] = {}): Drawing => ({
+    id: tool,
+    tool,
+    paneIndex: 0,
+    zIndex: 0,
+    style,
+    points: points.map(([time, price]) => ({ time, price })),
+  });
   const box = { x0: 300, y0: 200, x1: 400, y1: 260 };
 
   it('counts geometry crossing the box, not only anchors inside it', () => {
-    expect(touchesBox(drawing('trend-line', [[100, 100], [700, 400]]), rc, box, 6)).toBe(true);
-    expect(touchesBox(drawing('trend-line', [[100, 400], [200, 450]]), rc, box, 6)).toBe(false);
+    expect(
+      touchesBox(
+        drawing('trend-line', [
+          [100, 100],
+          [700, 400],
+        ]),
+        rc,
+        box,
+        6,
+      ),
+    ).toBe(true);
+    expect(
+      touchesBox(
+        drawing('trend-line', [
+          [100, 400],
+          [200, 450],
+        ]),
+        rc,
+        box,
+        6,
+      ),
+    ).toBe(false);
   });
 
   it('finds a level inside the box whose anchors are both outside it', () => {
     // Levels at 0 (y 100), 0.5 (y 230) and 1 (y 360): only the middle one is in the box.
-    const fib = drawing('fib-retracement', [[320, 100], [380, 360]], { levels: [{ ratio: 0 }, { ratio: 0.5 }, { ratio: 1 }] });
+    const fib = drawing(
+      'fib-retracement',
+      [
+        [320, 100],
+        [380, 360],
+      ],
+      { levels: [{ ratio: 0 }, { ratio: 0.5 }, { ratio: 1 }] },
+    );
     expect(touchesBox(fib, rc, box, 6)).toBe(true);
     expect(touchesBox(fib, rc, { x0: 300, y0: 280, x1: 400, y1: 340 }, 6)).toBe(false);
   });
 
   it('counts a filled shape the box sits inside, and not an outline it sits inside', () => {
-    expect(touchesBox(drawing('rectangle', [[200, 100], [500, 400]], { fill: true }), rc, box, 6)).toBe(true);
-    expect(touchesBox(drawing('rectangle', [[200, 100], [500, 400]], { fill: false }), rc, box, 6)).toBe(false);
+    expect(
+      touchesBox(
+        drawing(
+          'rectangle',
+          [
+            [200, 100],
+            [500, 400],
+          ],
+          { fill: true },
+        ),
+        rc,
+        box,
+        6,
+      ),
+    ).toBe(true);
+    expect(
+      touchesBox(
+        drawing(
+          'rectangle',
+          [
+            [200, 100],
+            [500, 400],
+          ],
+          { fill: false },
+        ),
+        rc,
+        box,
+        6,
+      ),
+    ).toBe(false);
   });
 
   it('samples a path along its length', () => {

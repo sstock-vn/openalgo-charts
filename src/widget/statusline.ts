@@ -153,8 +153,12 @@ export function mountStatusline(ctx: WidgetContext, host: HTMLElement, opts: Sta
   let awaiting = false;
   let titled = false;
 
-  const write = (el: HTMLElement, text: string): void => { if (el.textContent !== text) el.textContent = text; };
-  const show = (el: HTMLElement, on: boolean): void => { if (el.hidden === on) el.hidden = !on; };
+  const write = (el: HTMLElement, text: string): void => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+  const show = (el: HTMLElement, on: boolean): void => {
+    if (el.hidden === on) el.hidden = !on;
+  };
 
   const paint = (): void => {
     const sw = chart.statusLineOptions();
@@ -185,8 +189,7 @@ export function mountStatusline(ctx: WidgetContext, host: HTMLElement, opts: Sta
     const volume = sw.volume !== false && bar !== null && typeof bar.volume === 'number';
     show(vol.el, volume);
     if (volume && bar !== null) write(vol.val, compact.format(bar.volume as number));
-    const openInterest = sw.openInterest === true && chart.hasOpenInterest !== false
-      && bar?.oi !== undefined && Number.isFinite(bar.oi);
+    const openInterest = sw.openInterest === true && chart.hasOpenInterest !== false && bar?.oi !== undefined && Number.isFinite(bar.oi);
     show(oi.el, openInterest);
     if (openInterest && bar?.oi !== undefined) write(oi.val, compact.format(bar.oi));
     write(time, barTime !== null && bar !== null ? formatZonedCrosshairLabel(barTime, chart.timezone()) : '');
@@ -218,7 +221,15 @@ export function mountStatusline(ctx: WidgetContext, host: HTMLElement, opts: Sta
     if (marketTimer !== 0) clearTimeout(marketTimer);
     marketTimer = 0;
     marketWake = wake;
-    if (wake !== 0) marketTimer = setTimeout(() => { marketTimer = 0; marketWake = 0; paintMarket(); }, Math.max(1, wake - nowSec) * 1000 + 50);
+    if (wake !== 0)
+      marketTimer = setTimeout(
+        () => {
+          marketTimer = 0;
+          marketWake = 0;
+          paintMarket();
+        },
+        Math.max(1, wake - nowSec) * 1000 + 50,
+      );
   }
 
   const lastBar = (): { bar: Bar | null; time: number | null } => {
@@ -236,11 +247,18 @@ export function mountStatusline(ctx: WidgetContext, host: HTMLElement, opts: Sta
     paint();
   };
 
-  const follow = (): void => { const l = lastBar(); setBar(l.bar, l.time); };
+  const follow = (): void => {
+    const l = lastBar();
+    setBar(l.bar, l.time);
+  };
 
   const onMove = (payload: unknown): void => {
     const e = payload as CrosshairMoveEvent;
-    if (e.bar !== null && e.bar !== undefined) { following = false; setBar(e.bar, e.time); return; }
+    if (e.bar !== null && e.bar !== undefined) {
+      following = false;
+      setBar(e.bar, e.time);
+      return;
+    }
     // The pointer left: the last bar is what the row shows, as the legend does.
     following = true;
     follow();
@@ -248,7 +266,10 @@ export function mountStatusline(ctx: WidgetContext, host: HTMLElement, opts: Sta
   const onData = (payload: unknown): void => {
     const kind = (payload as { kind?: string } | undefined)?.kind;
     if (kind === 'reset') awaiting = false;
-    if (following) { follow(); return; }
+    if (following) {
+      follow();
+      return;
+    }
     // A tick on the bar the pointer holds changes its readings without a
     // pointer move; any other bar under the pointer is closed and stays put.
     const l = lastBar();
@@ -257,7 +278,9 @@ export function mountStatusline(ctx: WidgetContext, host: HTMLElement, opts: Sta
   const off = chart.on('crosshair:move', onMove);
   const offContext = chart.on('data:context', paint);
   const offData = chart.on('data:update', onData);
-  const offResize = chart.on('resize', () => { if (following) follow(); });
+  const offResize = chart.on('resize', () => {
+    if (following) follow();
+  });
   const offZone = chart.on('timezone:changed', paint);
 
   const handle: StatuslineHandle = {
@@ -280,9 +303,16 @@ export function mountStatusline(ctx: WidgetContext, host: HTMLElement, opts: Sta
       if (awaiting) setBar(null, null);
       else follow();
     },
-    setBar: (b, t) => { following = b === null; setBar(b, t); },
+    setBar: (b, t) => {
+      following = b === null;
+      setBar(b, t);
+    },
     refresh: () => {
-      if (following) { const l = lastBar(); bar = l.bar; barTime = l.time; }
+      if (following) {
+        const l = lastBar();
+        bar = l.bar;
+        barTime = l.time;
+      }
       paint();
     },
     destroy: () => {

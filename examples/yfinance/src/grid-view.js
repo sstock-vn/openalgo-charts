@@ -15,7 +15,7 @@ export const GRID_INTERVALS = ['1m', '5m', '15m', '1h', '1d', '1w'];
  * them: the library's own names, so the line and the picker's tiles say the
  * same thing.
  */
-export const GRID_PRESET_LABELS = Object.fromEntries(Object.keys(CHART_GRID_LAYOUTS).map(id => [id, CHART_GRID_LAYOUT_NAMES[id]]));
+export const GRID_PRESET_LABELS = Object.fromEntries(Object.keys(CHART_GRID_LAYOUTS).map((id) => [id, CHART_GRID_LAYOUT_NAMES[id]]));
 
 /** Where the main page leaves a layout it cannot show, for this page to open. */
 export const GRID_HANDOFF_KEY = 'oac-grid-handoff';
@@ -40,7 +40,8 @@ const ALIASES = { '1wk': '1w' };
  */
 export function gridPeriod(interval, saved) {
   const days = PERIOD_DAYS[saved];
-  const source = referenceSource(interval), cap = SOURCE_MAX_DAYS[source] ?? Infinity;
+  const source = referenceSource(interval),
+    cap = SOURCE_MAX_DAYS[source] ?? Infinity;
   return days >= (MIN_DAYS[interval] ?? 0) && days <= cap ? saved : PERIODS[interval] || (cap < 31 ? '5d' : cap < 366 ? '1mo' : '1y');
 }
 
@@ -53,14 +54,15 @@ export function gridPeriod(interval, saved) {
 export function gridFeed(source = new YFinanceDataFeed(), { ready, period } = {}) {
   const feed = source.resolve ? source : createReferenceTimeframes(source).feed;
   return {
-    resolve: req => feed.resolve(req),
-    getBars: async req => {
+    resolve: (req) => feed.resolve(req),
+    getBars: async (req) => {
       await ready;
       if (req.signal?.aborted) throw new AbortedError();
-      const selected = gridPeriod(req.interval, period), to = Date.now() / 1000;
+      const selected = gridPeriod(req.interval, period),
+        to = Date.now() / 1000;
       return feed.getBars({ ...req, period: selected, from: to - Math.min(PERIOD_DAYS[selected], 40000) * 86400, to });
     },
-    getBarsPage: req => feed.getBarsPage(req),
+    getBarsPage: (req) => feed.getBarsPage(req),
   };
 }
 
@@ -70,7 +72,8 @@ export function gridFeed(source = new YFinanceDataFeed(), { ready, period } = {}
  * instrument still share one request.
  */
 export function gridFeeds({ ready } = {}, source = new YFinanceDataFeed()) {
-  const feeds = new Map(), service = createReferenceTimeframes(source);
+  const feeds = new Map(),
+    service = createReferenceTimeframes(source);
   const select = ({ historyPeriod }) => {
     if (!feeds.has(historyPeriod)) feeds.set(historyPeriod, gridFeed(service.feed, { ready, period: historyPeriod }));
     return feeds.get(historyPeriod);
@@ -85,7 +88,7 @@ export function gridFeeds({ ready } = {}, source = new YFinanceDataFeed()) {
  * asks before it leaves, so a refusal is shown where the file was chosen.
  */
 export function gridViewRefusal(payload) {
-  const interval = pane => ALIASES[pane.interval] || pane.interval;
+  const interval = (pane) => ALIASES[pane.interval] || pane.interval;
   for (const pane of payload.panes) {
     if (pane.comparisons?.length) return `${pane.symbol}: comparison symbols are not drawn in the grid view`;
     if (!referenceSupports(interval(pane), pane.symbol)) return `${pane.symbol}: the grid view has no ${pane.interval} interval`;
@@ -96,13 +99,13 @@ export function gridViewRefusal(payload) {
   // A linked group makes its charts agree, which would overwrite the ones that do not.
   // Saved groups each link their own charts; without groups the whole desk is one.
   const groups = Array.isArray(payload.sync?.groups)
-    ? payload.sync.groups.map(group => ({ ...group, panes: payload.panes.filter(pane => pane.linkGroup === group.id) }))
+    ? payload.sync.groups.map((group) => ({ ...group, panes: payload.panes.filter((pane) => pane.linkGroup === group.id) }))
     : [{ ...payload.sync, panes: payload.panes }];
   for (const group of groups) {
-    const differ = key => new Set(group.panes.map(key)).size > 1;
-    if (group.symbol && differ(pane => `${pane.symbol}|${pane.exchange}`)) return 'the charts are linked by symbol but show different symbols';
+    const differ = (key) => new Set(group.panes.map(key)).size > 1;
+    if (group.symbol && differ((pane) => `${pane.symbol}|${pane.exchange}`)) return 'the charts are linked by symbol but show different symbols';
     if (group.interval && differ(interval)) return 'the charts are linked by interval but show different intervals';
-    if (group.chartType && differ(pane => pane.chartType)) return 'the charts are linked by chart type but show different chart types';
+    if (group.chartType && differ((pane) => pane.chartType)) return 'the charts are linked by chart type but show different chart types';
   }
   return '';
 }
@@ -115,14 +118,20 @@ export function gridViewRefusal(payload) {
 export function presetGlyph(preset) {
   const spec = Object.prototype.hasOwnProperty.call(CHART_GRID_LAYOUTS, preset) ? CHART_GRID_LAYOUTS[preset] : null;
   if (spec === null) return '';
-  return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"`
-    + ` stroke-linecap="round" stroke-linejoin="round"><path d="${layoutIconPath(spec.rows, spec.columns, spec.slots)}"/></svg>`;
+  return (
+    `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"` +
+    ` stroke-linecap="round" stroke-linejoin="round"><path d="${layoutIconPath(spec.rows, spec.columns, spec.slots)}"/></svg>`
+  );
 }
 
 /** Leave a validated document for the grid view. False when storage refuses it. */
 export function handOffToGrid(document, storage = globalThis.sessionStorage) {
-  try { storage.setItem(GRID_HANDOFF_KEY, JSON.stringify(document)); return true; }
-  catch { return false; }
+  try {
+    storage.setItem(GRID_HANDOFF_KEY, JSON.stringify(document));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Take the document the main page left, once. Null when there is none. */
@@ -131,7 +140,9 @@ export function takeGridHandoff(storage = globalThis.sessionStorage) {
     const text = storage.getItem(GRID_HANDOFF_KEY);
     storage.removeItem(GRID_HANDOFF_KEY);
     return text;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 /** Validate any saved layout file, complete document or bare payload, before a chart changes. */

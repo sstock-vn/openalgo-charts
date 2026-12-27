@@ -34,7 +34,7 @@ function hasStudyKind(value: unknown): boolean {
 function copyReference(value: unknown): IndicatorStudySource {
   if (!isPlainObject(value)) throw new TypeError('Study source reference must be a plain object.');
   const keys = Reflect.ownKeys(value);
-  if (keys.length !== 3 || !keys.every(key => key === 'kind' || key === 'instanceId' || key === 'plotKey')) {
+  if (keys.length !== 3 || !keys.every((key) => key === 'kind' || key === 'instanceId' || key === 'plotKey')) {
     throw new TypeError('Study source reference requires only kind, instanceId and plotKey.');
   }
   const kind = Object.getOwnPropertyDescriptor(value, 'kind');
@@ -63,7 +63,9 @@ export function cloneIndicatorSettings(settings: Readonly<IndicatorSettings>): I
     const value: unknown = property.value;
     Object.defineProperty(result, key, {
       value: hasStudyKind(value) ? copyReference(value) : value,
-      writable: true, configurable: true, enumerable: true,
+      writable: true,
+      configurable: true,
+      enumerable: true,
     });
   }
   return result;
@@ -87,7 +89,8 @@ function enqueue(heap: number[], value: number): void {
 
 /** The least node; the caller dequeues only from a heap that holds one. */
 function dequeue(heap: number[]): number {
-  const first = heap[0]!, last = heap.pop()!;
+  const first = heap[0]!,
+    last = heap.pop()!;
   if (heap.length === 0) return first;
   let index = 0;
   while (index * 2 + 1 < heap.length) {
@@ -121,14 +124,18 @@ export function planIndicatorDependencies(nodes: readonly IndicatorDependencyNod
   const pending = nodes.map(() => 0);
   // `dependents`, `pending` and every position are indices into `nodes`.
   for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i]!, settings = cloneIndicatorSettings(node.settings);
+    const node = nodes[i]!,
+      settings = cloneIndicatorSettings(node.settings);
     for (const key of Object.keys(settings)) {
-      if (hasStudyKind(settings[key]) && !node.descriptor.inputs.some(input =>
-        input.key === key && input.type === 'source' && input.allowStudyOutputs === true)) {
+      if (
+        hasStudyKind(settings[key]) &&
+        !node.descriptor.inputs.some((input) => input.key === key && input.type === 'source' && input.allowStudyOutputs === true)
+      ) {
         throw new TypeError(`Indicator "${node.id}" input "${key}" does not support study sources.`);
       }
     }
-    const edges: IndicatorDependencyEdge[] = [], producers = new Set<number>();
+    const edges: IndicatorDependencyEdge[] = [],
+      producers = new Set<number>();
     for (const input of node.descriptor.inputs) {
       if (input.type !== 'source') continue;
       const own = Object.getOwnPropertyDescriptor(settings, input.key);
@@ -142,8 +149,9 @@ export function planIndicatorDependencies(nodes: readonly IndicatorDependencyNod
       if (source.instanceId === node.id) throw new TypeError(`Indicator "${node.id}" cannot reference itself (self dependency).`);
       const producer = positions.get(source.instanceId);
       if (producer !== undefined) {
-        const plots = nodes[producer]!.descriptor.plots.filter(plot => plot.key === source.plotKey);
-        if (plots.length !== 1) throw new TypeError(`Study source plot "${source.plotKey}" must identify one declared plot on "${source.instanceId}".`);
+        const plots = nodes[producer]!.descriptor.plots.filter((plot) => plot.key === source.plotKey);
+        if (plots.length !== 1)
+          throw new TypeError(`Study source plot "${source.plotKey}" must identify one declared plot on "${source.instanceId}".`);
         if (plots[0]!.ohlc !== undefined) throw new TypeError(`Study source plot "${source.plotKey}" must be scalar, without an OHLC mapping.`);
         producers.add(producer);
       }
@@ -154,7 +162,8 @@ export function planIndicatorDependencies(nodes: readonly IndicatorDependencyNod
     for (const producer of producers) dependents[producer]!.push(i);
   }
 
-  const ready: number[] = [], order: string[] = [];
+  const ready: number[] = [],
+    order: string[] = [];
   for (let i = 0; i < nodes.length; i++) if (pending[i] === 0) enqueue(ready, i);
   while (ready.length > 0) {
     const index = dequeue(ready);

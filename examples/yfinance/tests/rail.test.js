@@ -7,14 +7,38 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { railPage, pressKey, clickOn, pointer, FakeEvent } from './rail-dom.js';
 import { fakeStorage } from './helpers.js';
 import {
-  initRail, buildRail, syncRail, armCursor, setDrawLock, setMagnetMode, cycleMagnet, magnetMode,
-  setStayMode, stayMode, toggleFavorite, favorites, railPrefs, RAIL_PREFS_KEY, RAIL_GROUPS,
-  setRailCollapsed, railCollapsed,
-  showWidget, positionWidget, openTextDialog, refreshControls,
+  initRail,
+  buildRail,
+  syncRail,
+  armCursor,
+  setDrawLock,
+  setMagnetMode,
+  cycleMagnet,
+  magnetMode,
+  setStayMode,
+  stayMode,
+  toggleFavorite,
+  favorites,
+  railPrefs,
+  RAIL_PREFS_KEY,
+  RAIL_GROUPS,
+  setRailCollapsed,
+  railCollapsed,
+  showWidget,
+  positionWidget,
+  openTextDialog,
+  refreshControls,
 } from '../src/rail.js';
 import {
-  closeFlyout, flyoutOpen, flyoutEl, closeRailMenu, hideRailTip, railTipTarget,
-  placeBeside, placeTip, TIP_DWELL_MS,
+  closeFlyout,
+  flyoutOpen,
+  flyoutEl,
+  closeRailMenu,
+  hideRailTip,
+  railTipTarget,
+  placeBeside,
+  placeTip,
+  TIP_DWELL_MS,
 } from '../src/rail-flyout.js';
 import { toolCursor, ICON_SYMBOL_PREFIX } from '/dist/openalgo-charts.draw.mjs';
 
@@ -22,34 +46,74 @@ function fakeDraw() {
   const calls = [];
   const state = { tool: null, opts: {}, selection: [], drawings: [], undo: 0, redo: 0, hovered: null };
   const d = {
-    calls, state,
-    setTool(t) { state.tool = t; calls.push(['setTool', t]); },
+    calls,
+    state,
+    setTool(t) {
+      state.tool = t;
+      calls.push(['setTool', t]);
+    },
     activeTool: () => state.tool,
-    setOptions(p) { Object.assign(state.opts, p); calls.push(['setOptions', { ...p }]); },
+    setOptions(p) {
+      Object.assign(state.opts, p);
+      calls.push(['setOptions', { ...p }]);
+    },
     magnetMode: () => state.opts.magnet || 'off',
     selected: () => state.selection[0] || null,
     selection: () => state.selection,
-    select(ids) { state.selection = Array.isArray(ids) ? ids.slice() : ids ? [ids] : []; calls.push(['select', state.selection.slice()]); },
+    select(ids) {
+      state.selection = Array.isArray(ids) ? ids.slice() : ids ? [ids] : [];
+      calls.push(['select', state.selection.slice()]);
+    },
     hovered: () => state.hovered,
     get: (id) => state.drawings.find((x) => x.id === id),
     drawings: () => state.drawings,
-    update(id, patch) { Object.assign(d.get(id), patch); calls.push(['update', id, patch]); return true; },
+    update(id, patch) {
+      Object.assign(d.get(id), patch);
+      calls.push(['update', id, patch]);
+      return true;
+    },
     remove(id) {
       state.drawings = state.drawings.filter((x) => x.id !== id);
       state.selection = state.selection.filter((x) => x !== id);
       calls.push(['remove', id]);
       return true;
     },
-    clear() { state.drawings = []; state.selection = []; calls.push(['clear']); },
-    undo() { calls.push(['undo']); return true; },
-    redo() { calls.push(['redo']); return true; },
+    clear() {
+      state.drawings = [];
+      state.selection = [];
+      calls.push(['clear']);
+    },
+    undo() {
+      calls.push(['undo']);
+      return true;
+    },
+    redo() {
+      calls.push(['redo']);
+      return true;
+    },
     canUndo: () => state.undo > 0,
     canRedo: () => state.redo > 0,
-    duplicate(ids) { calls.push(['duplicate', ids.slice()]); return []; },
-    nudge(ids, dx, dy) { calls.push(['nudge', ids.slice(), dx, dy]); },
-    cancel() { calls.push(['cancel']); const had = state.tool !== null; state.tool = null; return had; },
-    finish() { calls.push(['finish']); return true; },
-    popAnchor() { calls.push(['popAnchor']); return true; },
+    duplicate(ids) {
+      calls.push(['duplicate', ids.slice()]);
+      return [];
+    },
+    nudge(ids, dx, dy) {
+      calls.push(['nudge', ids.slice(), dx, dy]);
+    },
+    cancel() {
+      calls.push(['cancel']);
+      const had = state.tool !== null;
+      state.tool = null;
+      return had;
+    },
+    finish() {
+      calls.push(['finish']);
+      return true;
+    },
+    popAnchor() {
+      calls.push(['popAnchor']);
+      return true;
+    },
   };
   return d;
 }
@@ -57,8 +121,13 @@ function fakeDraw() {
 function fakeChart() {
   const handlers = {};
   return {
-    on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return () => {}; },
-    emit(ev, p) { for (const fn of handlers[ev] || []) fn(p); },
+    on(ev, fn) {
+      (handlers[ev] = handlers[ev] || []).push(fn);
+      return () => {};
+    },
+    emit(ev, p) {
+      for (const fn of handlers[ev] || []) fn(p);
+    },
     handlers,
   };
 }
@@ -83,15 +152,23 @@ function setup(opts = {}) {
   return app.draw;
 }
 
-beforeEach(() => { vi.useRealTimers(); });
-afterEach(() => { closeFlyout(); closeRailMenu(); hideRailTip(); });
+beforeEach(() => {
+  vi.useRealTimers();
+});
+afterEach(() => {
+  closeFlyout();
+  closeRailMenu();
+  hideRailTip();
+});
 
 describe('sprite and glyphs', () => {
   it('injects the sprite once and draws every tool button and flyout row through <use>', () => {
     setup();
     const sprites = () => page.doc.body.all().filter((n) => n.id === 'oac-rail-sprite');
     expect(sprites()).toHaveLength(1);
-    const symbols = sprites()[0].querySelectorAll('symbol').map((s) => s.getAttribute('id'));
+    const symbols = sprites()[0]
+      .querySelectorAll('symbol')
+      .map((s) => s.getAttribute('id'));
     expect(symbols).toContain(ICON_SYMBOL_PREFIX + 'trend-line');
     // A rebuild (the drawing module calls buildRail again once the tier has answered) adds no second sprite.
     buildRail();
@@ -305,7 +382,7 @@ describe('magnet and stay', () => {
     page.magnet.dispatchEvent(new FakeEvent('change'));
     expect(magnetMode()).toBe('strong');
     setMagnetMode('weak');
-    page.magnet.dispatchEvent(new FakeEvent('change'));   // still checked: weak is kept
+    page.magnet.dispatchEvent(new FakeEvent('change')); // still checked: weak is kept
     expect(magnetMode()).toBe('weak');
     page.magnet.checked = false;
     page.magnet.dispatchEvent(new FakeEvent('change'));
@@ -320,7 +397,11 @@ describe('the eraser and the ruler', () => {
     d.state.measuring = false;
     d.erasing = () => d.state.erasing;
     d.measuring = () => d.state.measuring;
-    d.setEraser = (on) => { d.state.erasing = on; d.calls.push(['setEraser', on]); app.chart.emit('draw:eraser', { active: on }); };
+    d.setEraser = (on) => {
+      d.state.erasing = on;
+      d.calls.push(['setEraser', on]);
+      app.chart.emit('draw:eraser', { active: on });
+    };
     return d;
   };
 
@@ -372,15 +453,21 @@ describe('selection controls', () => {
     clickOn(trash);
     expect(names(d.calls, 'remove')).toHaveLength(0);
 
-    d.state.drawings = [{ id: 'a', tool: 'trend-line' }, { id: 'b', tool: 'ray' }];
+    d.state.drawings = [
+      { id: 'a', tool: 'trend-line' },
+      { id: 'b', tool: 'ray' },
+    ];
     d.select(['a', 'b']);
     app.chart.emit('drawing:select', { ids: ['a', 'b'] });
     for (const b of [lock, eye, trash]) expect(b.classList.contains('is-off')).toBe(false);
 
     clickOn(lock);
-    expect(names(d.calls, 'update')).toEqual([['update', 'a', { locked: true }], ['update', 'b', { locked: true }]]);
+    expect(names(d.calls, 'update')).toEqual([
+      ['update', 'a', { locked: true }],
+      ['update', 'b', { locked: true }],
+    ]);
     expect(lock.getAttribute('aria-pressed')).toBe('true');
-    expect(useIds(lock)).toHaveLength(0);   // chrome glyphs are inline, not sprite
+    expect(useIds(lock)).toHaveLength(0); // chrome glyphs are inline, not sprite
     // The closed padlock while locked, as every other surface shows it; one name throughout.
     expect(lock.dataset.glyph).toBe('lock');
     expect(lock.getAttribute('aria-label')).toBe('Lock drawing');
@@ -422,7 +509,7 @@ describe('selection controls', () => {
     expect(empty.map((r) => r.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
     empty[1].dispatchEvent(new FakeEvent('click'));
     expect(names(d.calls, 'clear')).toHaveLength(0);
-    expect(page.doc.body.querySelector('.rail-menu')).not.toBeNull();   // an inert row does not dismiss the menu
+    expect(page.doc.body.querySelector('.rail-menu')).not.toBeNull(); // an inert row does not dismiss the menu
     closeRailMenu();
 
     d.state.drawings = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
@@ -442,11 +529,7 @@ describe('selection controls', () => {
 
   it('turns lock, eye and trash off for a read-only selection and counts only what each row reaches', () => {
     const d = setup();
-    d.state.drawings = [
-      { id: 'fixed', policy: { editable: false } },
-      { id: 'ghost', policy: { selectable: false } },
-      { id: 'mine' },
-    ];
+    d.state.drawings = [{ id: 'fixed', policy: { editable: false } }, { id: 'ghost', policy: { selectable: false } }, { id: 'mine' }];
     d.select(['fixed']);
     app.chart.emit('drawing:select', { ids: ['fixed'] });
     const [lock, eye, trash] = ['Lock drawing', 'Hide drawing', 'Delete drawing'].map(byLabel);
@@ -562,7 +645,7 @@ describe('keyboard', () => {
     const d = setup();
     const btns = railButtons(page);
     expect(btns.filter((b) => b.tabIndex === 0)).toHaveLength(1);
-    expect(btns[0].tabIndex).toBe(0);   // the cursor, which is what is armed
+    expect(btns[0].tabIndex).toBe(0); // the cursor, which is what is armed
     btns[0].focus();
     pressKey('ArrowDown', {}, btns[0]);
     expect(page.doc.activeElement).toBe(btns[1]);
@@ -670,11 +753,15 @@ describe('tooltips', () => {
 
   it('is placed beside the control and flipped back inside the window', () => {
     const vp = { width: 400, height: 300 };
-    expect(placeTip({ left: 0, top: 100, right: 42, bottom: 132, width: 42, height: 32 }, { width: 120, height: 24 }, vp))
-      .toEqual({ left: 50, top: 104 });
+    expect(placeTip({ left: 0, top: 100, right: 42, bottom: 132, width: 42, height: 32 }, { width: 120, height: 24 }, vp)).toEqual({
+      left: 50,
+      top: 104,
+    });
     // No room on the right: the tip goes to the left of the anchor.
-    expect(placeTip({ left: 340, top: 100, right: 380, bottom: 132, width: 40, height: 32 }, { width: 120, height: 24 }, vp))
-      .toEqual({ left: 212, top: 104 });
+    expect(placeTip({ left: 340, top: 100, right: 380, bottom: 132, width: 40, height: 32 }, { width: 120, height: 24 }, vp)).toEqual({
+      left: 212,
+      top: 104,
+    });
     // Near the bottom edge it is clamped, never off screen.
     const low = placeTip({ left: 0, top: 290, right: 42, bottom: 322, width: 42, height: 32 }, { width: 120, height: 24 }, vp);
     expect(low.top + 24).toBeLessThanOrEqual(vp.height - 6);
@@ -682,8 +769,11 @@ describe('tooltips', () => {
 
   it('flyouts open beside the button and are pulled up rather than running off the bottom', () => {
     const vp = { width: 1280, height: 800 };
-    expect(placeBeside({ left: 0, top: 200, right: 42, bottom: 232 }, { width: 250, height: 300 }, vp))
-      .toEqual({ left: 48, top: 200, side: 'right' });
+    expect(placeBeside({ left: 0, top: 200, right: 42, bottom: 232 }, { width: 250, height: 300 }, vp)).toEqual({
+      left: 48,
+      top: 200,
+      side: 'right',
+    });
     const low = placeBeside({ left: 0, top: 700, right: 42, bottom: 732 }, { width: 250, height: 300 }, vp);
     expect(low.top).toBe(800 - 300 - 8);
     expect(placeBeside({ left: 1200, top: 10, right: 1240, bottom: 42 }, { width: 250, height: 100 }, vp).side).toBe('left');
@@ -715,7 +805,14 @@ describe('properties bar seam', () => {
       editText: (id) => calls.push(['editText', id]),
     };
     let mountedWith = null;
-    setup({ init: { mountPropertiesBar: (a, anchor) => { mountedWith = { a, anchor }; return handle; } } });
+    setup({
+      init: {
+        mountPropertiesBar: (a, anchor) => {
+          mountedWith = { a, anchor };
+          return handle;
+        },
+      },
+    });
     expect(mountedWith.a).toBe(app);
     expect(mountedWith.anchor).toBe(page.stage);
     // buildRail saw the first chart: the bar was attached to it once.
@@ -734,7 +831,11 @@ describe('properties bar seam', () => {
     expect(calls.filter((c) => c[0] === 'attach')).toHaveLength(2);
     // Without a bar mounted the seam is inert, so the page loads either way.
     setup();
-    expect(() => { showWidget('d1'); positionWidget(); openTextDialog('d1'); }).not.toThrow();
+    expect(() => {
+      showWidget('d1');
+      positionWidget();
+      openTextDialog('d1');
+    }).not.toThrow();
   });
 });
 
@@ -786,9 +887,22 @@ describe('folding the rail', () => {
 describe('module hygiene', () => {
   it('refreshControls is safe before the rail is built and the prefs store is optional', () => {
     page = railPage();
-    globalThis.localStorage = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
+    globalThis.localStorage = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    };
     app = { draw: fakeDraw(), draw2: null, chart: fakeChart(), focusPane: 1, shortcuts: {} };
-    expect(() => { initRail(app); buildRail(); refreshControls(); cycleMagnet(); toggleFavorite('ray'); }).not.toThrow();
+    expect(() => {
+      initRail(app);
+      buildRail();
+      refreshControls();
+      cycleMagnet();
+      toggleFavorite('ray');
+    }).not.toThrow();
     expect(favorites()).toEqual(['ray']);
     toggleFavorite('ray', false);
   });

@@ -42,7 +42,10 @@ export function openSymbolSearchDialog(ctx: WidgetContext, options: SymbolSearch
   const icon = h(doc, 'span', 'oac-symbol-search__icon', { 'aria-hidden': 'true' });
   icon.innerHTML = chromeIconSvg('search');
   const input = h(doc, 'input', 'oac-symbol-search__input', {
-    type: 'text', autocomplete: 'off', spellcheck: 'false', 'aria-label': widgetText(ctx, 'schema.ui.symbol', {}, 'Symbol'),
+    type: 'text',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    'aria-label': widgetText(ctx, 'schema.ui.symbol', {}, 'Symbol'),
     placeholder: widgetText(ctx, 'schema.ui.searchPlaceholder', {}, 'Search'),
   });
   input.value = options.initial ?? '';
@@ -53,12 +56,23 @@ export function openSymbolSearchDialog(ctx: WidgetContext, options: SymbolSearch
   el.append(head, field, results, hint);
   let picker: SymbolPickerHandle | null = null;
   const close = ctx.openOverlay(el, {
-    placement: 'center', modal: true, dismissOnOutside: true, initialFocus: input,
-    onClose: () => { picker?.destroy(); picker = null; },
+    placement: 'center',
+    modal: true,
+    dismissOnOutside: true,
+    initialFocus: input,
+    onClose: () => {
+      picker?.destroy();
+      picker = null;
+    },
   });
   picker = mountSymbolPicker(ctx, input, {
-    search: options.search, container: results, ...(options.context === undefined ? {} : { context: options.context }),
-    onSelect: (symbol, exchange) => { close(); options.onSelect(symbol, exchange); },
+    search: options.search,
+    container: results,
+    ...(options.context === undefined ? {} : { context: options.context }),
+    onSelect: (symbol, exchange) => {
+      close();
+      options.onSelect(symbol, exchange);
+    },
   });
   x.addEventListener('click', close);
   picker.open();

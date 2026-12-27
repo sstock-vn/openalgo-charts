@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test';
 
 for (const width of [1200, 390]) {
-  for (const [unit, count, code] of [['minutes', '7', '7m'], ['months', '5', '5M']]) {
+  for (const [unit, count, code] of [
+    ['minutes', '7', '7m'],
+    ['months', '5', '5M'],
+  ]) {
     test(`custom ${code} controls persist and remove at width ${width}`, async ({ page }, info) => {
       const errors: string[] = [];
-      page.on('pageerror', error => errors.push(error.message));
+      page.on('pageerror', (error) => errors.push(error.message));
       await page.setViewportSize({ width, height: 740 });
       await page.goto('/tests/e2e/widget-mobile-fixture.html?persist&timeframes');
       const ready = () => page.waitForFunction(() => (window as any).__loaded > 0);
@@ -42,14 +45,16 @@ for (const width of [1200, 390]) {
       await expect(favorite).toHaveAttribute('aria-pressed', 'true');
       await menu.screenshot({ path: info.outputPath(`picker-${code}-${width}.png`) });
       await page.keyboard.press('Escape');
-      await page.reload(); await ready();
+      await page.reload();
+      await ready();
       await expect.poll(current).toBe(code);
       await open();
       await expect(favorite).toHaveAttribute('aria-pressed', 'true');
       await remove.click();
       await expect(remove).toBeHidden();
       await page.keyboard.press('Escape');
-      await page.reload(); await ready();
+      await page.reload();
+      await ready();
       await expect.poll(current).toBe(code);
       await open();
       await expect(remove).toBeHidden();

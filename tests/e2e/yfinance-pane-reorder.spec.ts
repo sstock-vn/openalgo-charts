@@ -4,32 +4,49 @@ const ORIGIN = `http://127.0.0.1:${process.env.OAC_E2E_DEMO_PORT || '8124'}`;
 
 test.use({ viewport: { width: 1360, height: 900 } });
 test.beforeEach(async ({ page, request }) => {
-  const up = await request.get(ORIGIN + '/api/history?symbol=AAPL&interval=1d&period=1mo').then(r => r.ok(), () => false);
+  const up = await request.get(ORIGIN + '/api/history?symbol=AAPL&interval=1d&period=1mo').then(
+    (r) => r.ok(),
+    () => false,
+  );
   test.skip(!up, 'the yfinance fixture server is not available');
   await page.goto(ORIGIN + '/examples/yfinance/index.html?test=1');
   await page.waitForFunction(() => (window as any).__oac?.app.chart && !(window as any).__oac.app.loading);
 });
 
 async function paint(page: Page) {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 /** Where each pane of the main chart sits on the page. */
-const boxes = (page: Page) => page.evaluate(() => (window as any).__oac.app.chart.panes()
-  .map((pane: any) => { const r = pane.element.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }));
+const boxes = (page: Page) =>
+  page.evaluate(() =>
+    (window as any).__oac.app.chart.panes().map((pane: any) => {
+      const r = pane.element.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    }),
+  );
 
 /** Which pane holds what the host puts beside the candles. */
-const placement = (page: Page) => page.evaluate(() => {
-  const app = (window as any).__oac.app, chart = app.chart, panes = chart.panes();
-  const holding = (primitive: unknown) => panes.findIndex((pane: any) => pane.primitives().includes(primitive));
-  const scaleOf = (series: any) => series ? panes.findIndex((pane: any) => pane.scales().includes(series.priceScale())) : -1;
-  return {
-    primary: chart.primaryPaneIndex(), panes: panes.length,
-    symbolRow: holding(app.symbolLegend), price: scaleOf(app.price), volume: scaleOf(app.volume),
-    orders: app.orders.map((order: any) => holding(order.line)),
-    rsi: chart.indicators().filter((study: any) => study.indicatorId === 'rsi').map((study: any) => study.paneIndex),
-  };
-});
+const placement = (page: Page) =>
+  page.evaluate(() => {
+    const app = (window as any).__oac.app,
+      chart = app.chart,
+      panes = chart.panes();
+    const holding = (primitive: unknown) => panes.findIndex((pane: any) => pane.primitives().includes(primitive));
+    const scaleOf = (series: any) => (series ? panes.findIndex((pane: any) => pane.scales().includes(series.priceScale())) : -1);
+    return {
+      primary: chart.primaryPaneIndex(),
+      panes: panes.length,
+      symbolRow: holding(app.symbolLegend),
+      price: scaleOf(app.price),
+      volume: scaleOf(app.volume),
+      orders: app.orders.map((order: any) => holding(order.line)),
+      rsi: chart
+        .indicators()
+        .filter((study: any) => study.indicatorId === 'rsi')
+        .map((study: any) => study.paneIndex),
+    };
+  });
 
 async function rightClick(page: Page, pane: number) {
   const box = (await boxes(page))[pane];
@@ -37,9 +54,11 @@ async function rightClick(page: Page, pane: number) {
   await expect(page.locator('#ctxmenu')).toBeVisible();
 }
 
-test('the right-click menu puts the price pane below a study, with its trading lines, and a type switch and a reload keep it there', async ({ page }, info) => {
+test('the right-click menu puts the price pane below a study, with its trading lines, and a type switch and a reload keep it there', async ({
+  page,
+}, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.evaluate(() => {
     const app = (window as any).__oac.app;
     app.chart.restoreState({ version: 1, indicators: [] });
@@ -82,7 +101,10 @@ test('the right-click menu puts the price pane below a study, with its trading l
   expect(await placement(page)).toMatchObject({ primary: 1, symbolRow: 1, price: 1, rsi: [0], orders: [1] });
   await page.screenshot({ path: info.outputPath('host-price-pane-bottom-line.png') });
 
-  await page.evaluate(async () => { const path = '/examples/yfinance/src/persist.js'; (await import(path)).persistLayoutNow(); });
+  await page.evaluate(async () => {
+    const path = '/examples/yfinance/src/persist.js';
+    (await import(path)).persistLayoutNow();
+  });
   await page.reload();
   await page.waitForFunction(() => (window as any).__oac?.app.chart && !(window as any).__oac.app.loading);
   await paint(page);
@@ -95,7 +117,7 @@ test('the right-click menu puts the price pane below a study, with its trading l
 
 test('a drawing copied beside the candles pastes beside the candles on either chart, wherever each keeps its price pane', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.evaluate(() => {
     const app = (window as any).__oac.app;
     app.chart.restoreState({ version: 1, indicators: [] });
@@ -122,19 +144,32 @@ test('a drawing copied beside the candles pastes beside the candles on either ch
       const before = ids(draw);
       app.focusPane = pane;
       await clipboardAction('paste');
-      return draw.drawings().filter((d: any) => !before.has(d.id)).map((d: any) => d.paneIndex);
+      return draw
+        .drawings()
+        .filter((d: any) => !before.has(d.id))
+        .map((d: any) => d.paneIndex);
     };
-    const bars = app.chart.primaryBars(), at = bars[bars.length - 12];
-    const line = app.draw.add({ tool: 'horizontal-line', paneIndex: app.chart.primaryPaneIndex(), style: {},
-      points: [{ time: at.time, price: at.close }] });
+    const bars = app.chart.primaryBars(),
+      at = bars[bars.length - 12];
+    const line = app.draw.add({
+      tool: 'horizontal-line',
+      paneIndex: app.chart.primaryPaneIndex(),
+      style: {},
+      points: [{ time: at.time, price: at.close }],
+    });
     app.focusPane = 1;
     app.draw.select(line.id);
     await clipboardAction('copy');
     const same = await pasteInto(1);
     const other = await pasteInto(2);
-    const bars2 = app.chart2.primaryBars(), at2 = bars2[bars2.length - 20];
-    const line2 = app.draw2.add({ tool: 'horizontal-line', paneIndex: app.chart2.primaryPaneIndex(), style: {},
-      points: [{ time: at2.time, price: at2.close }] });
+    const bars2 = app.chart2.primaryBars(),
+      at2 = bars2[bars2.length - 20];
+    const line2 = app.draw2.add({
+      tool: 'horizontal-line',
+      paneIndex: app.chart2.primaryPaneIndex(),
+      style: {},
+      points: [{ time: at2.time, price: at2.close }],
+    });
     app.focusPane = 2;
     app.draw2.select(line2.id);
     await clipboardAction('copy');

@@ -7,7 +7,9 @@ import { sessionOf } from './session.js';
 const { SessionCalendar } = engine;
 
 let app;
-export function initStatus(a) { app = a; }
+export function initStatus(a) {
+  app = a;
+}
 
 // The venue a yfinance symbol trades on. It answers three questions at once:
 // what the status line prints after the interval, what the ticker title mode
@@ -39,17 +41,31 @@ export const nameOf = (sym) => sym.toUpperCase().replace(/\.(NS|BO)$/, '');
  * symbol that is not here rather than silently drawing the ticker instead.
  */
 export const LONG_NAMES = {
-  AAPL: 'Apple Inc.', MSFT: 'Microsoft Corporation', GOOGL: 'Alphabet Inc.',
-  AMZN: 'Amazon.com, Inc.', META: 'Meta Platforms, Inc.', TSLA: 'Tesla, Inc.',
-  NVDA: 'NVIDIA Corporation', NFLX: 'Netflix, Inc.', AMD: 'Advanced Micro Devices, Inc.',
+  AAPL: 'Apple Inc.',
+  MSFT: 'Microsoft Corporation',
+  GOOGL: 'Alphabet Inc.',
+  AMZN: 'Amazon.com, Inc.',
+  META: 'Meta Platforms, Inc.',
+  TSLA: 'Tesla, Inc.',
+  NVDA: 'NVIDIA Corporation',
+  NFLX: 'Netflix, Inc.',
+  AMD: 'Advanced Micro Devices, Inc.',
   'RELIANCE.NS': 'Reliance Industries Limited',
   'TCS.NS': 'Tata Consultancy Services Limited',
-  'INFY.NS': 'Infosys Limited', 'HDFCBANK.NS': 'HDFC Bank Limited',
-  'ICICIBANK.NS': 'ICICI Bank Limited', 'SBIN.NS': 'State Bank of India',
-  'TATAMOTORS.NS': 'Tata Motors Limited', 'ITC.NS': 'ITC Limited',
-  '^NSEI': 'NIFTY 50', '^NSEBANK': 'NIFTY Bank', '^BSESN': 'S&P BSE SENSEX',
-  '^GSPC': 'S&P 500', '^DJI': 'Dow Jones Industrial Average', '^IXIC': 'NASDAQ Composite',
-  'BTC-USD': 'Bitcoin / US Dollar', 'ETH-USD': 'Ethereum / US Dollar',
+  'INFY.NS': 'Infosys Limited',
+  'HDFCBANK.NS': 'HDFC Bank Limited',
+  'ICICIBANK.NS': 'ICICI Bank Limited',
+  'SBIN.NS': 'State Bank of India',
+  'TATAMOTORS.NS': 'Tata Motors Limited',
+  'ITC.NS': 'ITC Limited',
+  '^NSEI': 'NIFTY 50',
+  '^NSEBANK': 'NIFTY Bank',
+  '^BSESN': 'S&P BSE SENSEX',
+  '^GSPC': 'S&P 500',
+  '^DJI': 'Dow Jones Industrial Average',
+  '^IXIC': 'NASDAQ Composite',
+  'BTC-USD': 'Bitcoin / US Dollar',
+  'ETH-USD': 'Ethereum / US Dollar',
 };
 export const descriptionOf = (sym) => LONG_NAMES[String(sym).toUpperCase()] || null;
 
@@ -80,7 +96,11 @@ const zoneParts = (() => {
     let f = fmts.get(zone);
     if (!f) {
       f = new Intl.DateTimeFormat('en-GB', {
-        timeZone: zone, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
+        timeZone: zone,
+        weekday: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
       });
       fmts.set(zone, f);
     }
@@ -136,7 +156,8 @@ const heldPhases = new WeakMap();
  * session phases reads the same windows by the clock, with no dates closed.
  */
 function venuePhase(venue, ms = Date.now()) {
-  const calendar = venueCalendar(venue), sec = ms / 1000;
+  const calendar = venueCalendar(venue),
+    sec = ms / 1000;
   if (typeof calendar?.marketStatusAt === 'function') {
     let held = heldPhases.get(calendar);
     if (!held || sec < held.from || sec >= held.until) {
@@ -163,7 +184,7 @@ function venuePhase(venue, ms = Date.now()) {
  */
 export function marketStatusReading(symbol = app.req.symbol || '', session = sessionOf(app?.req)) {
   const venue = exchangeOf(symbol);
-  if (!(venue in SESSIONS)) return undefined;    // no hours for this venue
+  if (!(venue in SESSIONS)) return undefined; // no hours for this venue
   if (SESSIONS[venue] === null) return { text: 'Open 24x7', color: UP };
   const phase = venuePhase(venue);
   if (phase === 'regular') return { text: 'Market open', color: UP };
@@ -180,8 +201,9 @@ export function marketStatusReading(symbol = app.req.symbol || '', session = ses
  * decide whether a bar can be late at all.
  */
 export function venueLive(symbol, session = 'regular') {
-  const venue = exchangeOf(symbol), s = SESSIONS[venue];
-  if (s === undefined || s === null) return true;   // unknown hours, or 24x7
+  const venue = exchangeOf(symbol),
+    s = SESSIONS[venue];
+  if (s === undefined || s === null) return true; // unknown hours, or 24x7
   const phase = venuePhase(venue);
   return phase === 'regular' || (session === 'extended' && (phase === 'pre' || phase === 'post'));
 }
@@ -212,13 +234,15 @@ const dayKey = (() => {
 const prevCloseMemo = new WeakMap();
 export function previousSessionClose(bars = app.currentBars, zone = app.chartTimezone) {
   const cached = prevCloseMemo.get(bars);
-  if (cached?.zone === zone && cached.length === bars.length
-    && cached.last === bars.at(-1) && cached.previous === bars.at(-2)) return cached.value;
+  if (cached?.zone === zone && cached.length === bars.length && cached.last === bars.at(-1) && cached.previous === bars.at(-2)) return cached.value;
   let value = null;
   if (bars.length >= 2) {
     const last = dayKey(bars[bars.length - 1].time, zone);
     for (let i = bars.length - 2; i >= 0; i--) {
-      if (dayKey(bars[i].time, zone) !== last) { value = bars[i].close; break; }
+      if (dayKey(bars[i].time, zone) !== last) {
+        value = bars[i].close;
+        break;
+      }
     }
   }
   prevCloseMemo.set(bars, { zone, value, length: bars.length, last: bars.at(-1), previous: bars.at(-2) });
@@ -246,9 +270,10 @@ export function symbolLogo(sym) {
   if (!name) return undefined;
   const hit = logoCache.get(name);
   if (hit) return hit;
-  const side = 36;      // drawn at 3x the 12px the legend paints it at
+  const side = 36; // drawn at 3x the 12px the legend paints it at
   const c = document.createElement('canvas');
-  c.width = side; c.height = side;
+  c.width = side;
+  c.height = side;
   const g = c.getContext('2d');
   let hue = 0;
   for (let i = 0; i < name.length; i++) hue = (hue * 31 + name.charCodeAt(i)) % 360;
@@ -256,12 +281,16 @@ export function symbolLogo(sym) {
   g.fillStyle = `hsl(${hue} 40% 34%)`;
   g.beginPath();
   g.moveTo(r, 0);
-  g.arcTo(side, 0, side, side, r); g.arcTo(side, side, 0, side, r);
-  g.arcTo(0, side, 0, 0, r); g.arcTo(0, 0, side, 0, r);
-  g.closePath(); g.fill();
+  g.arcTo(side, 0, side, side, r);
+  g.arcTo(side, side, 0, side, r);
+  g.arcTo(0, side, 0, 0, r);
+  g.arcTo(0, 0, side, 0, r);
+  g.closePath();
+  g.fill();
   g.fillStyle = '#eef1f7';
   g.font = '700 22px ui-sans-serif, system-ui, sans-serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
   g.fillText(name[0], side / 2, side / 2 + 1);
   logoCache.set(name, c);
   return c;

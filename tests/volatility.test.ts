@@ -111,11 +111,7 @@ describe('Bollinger BandWidth', () => {
   it('measures the band spread as a percentage of the basis', () => {
     // Window {10, 20}: basis 15, band spread 10, so bandwidth is 200/3 %.
     const alternating = bars(4, (i) => (i % 2 === 0 ? 10 : 20));
-    const out = BOLLINGER_BANDWIDTH.calc(
-      alternating,
-      { length: 2, mult: 1, source: 'close', expansionLength: 2, contractionLength: 2 },
-      {},
-    );
+    const out = BOLLINGER_BANDWIDTH.calc(alternating, { length: 2, mult: 1, source: 'close', expansionLength: 2, contractionLength: 2 }, {});
     expect(out.bandwidth[1]).toBeCloseTo(200 / 3, 10);
   });
 
@@ -162,8 +158,7 @@ describe('BBTrend', () => {
     const plot = BB_TREND.plots[0];
     const settings = defaults(BB_TREND);
     const values = { bbtrend: [1, 2, 1.5, -0.5, -1.5, -1] } as Record<string, (number | null)[]>;
-    const at = (i: number): string | undefined =>
-      plot.colorBy?.({ value: values.bbtrend[i] as number, index: i, values, settings });
+    const at = (i: number): string | undefined => plot.colorBy?.({ value: values.bbtrend[i] as number, index: i, values, settings });
     expect(new Set([at(1), at(2), at(4), at(5)]).size).toBe(4);
     // the reference encodes strength as transparency on two base colours, not as four
     // hues: 25 (opaque-ish, bf) while the trend strengthens, 50 (80) as it fades.
@@ -188,8 +183,12 @@ describe('Choppiness Index', () => {
     // Each bar spans exactly 90..110, so 14 true ranges of 20 fit inside a
     // 14-bar range of 20: the ratio is the length, and log_length(length) = 1.
     const ranging: Bar[] = Array.from({ length: 30 }, (_, i) => ({
-      time: 1700000000 + i * 60, open: 100, high: 110, low: 90,
-      close: i % 2 === 0 ? 105 : 95, volume: 1,
+      time: 1700000000 + i * 60,
+      open: 100,
+      high: 110,
+      low: 90,
+      close: i % 2 === 0 ? 105 : 95,
+      volume: 1,
     }));
     const out = CHOPPINESS_INDEX.calc(ranging, defaults(CHOPPINESS_INDEX), {});
     expect(out.chop[29]).toBeCloseTo(100, 10);
@@ -252,7 +251,12 @@ describe('Average Daily Range', () => {
 
   it('averages the last `length` ranges', () => {
     const widening: Bar[] = Array.from({ length: 5 }, (_, i) => ({
-      time: 1700000000 + i * 60, open: 100, high: 100 + i, low: 100, close: 100, volume: 1,
+      time: 1700000000 + i * 60,
+      open: 100,
+      high: 100 + i,
+      low: 100,
+      close: 100,
+      volume: 1,
     }));
     // Ranges 0 1 2 3 4; the last three average to 3.
     expect(AVERAGE_DAILY_RANGE.calc(widening, { length: 3 }, {}).adr[4]).toBe(3);
@@ -286,14 +290,20 @@ describe('Chop Zone', () => {
 
   it('walks every intermediate rung in order', () => {
     const values = { angle: [4, 3, 2, -2, -3, -4] } as Record<string, (number | null)[]>;
-    expect([0, 1, 2, 3, 4, 5].map((i) => colourAt(values, i))).toEqual([
-      '#43a047', '#a5d6a7', '#009688', '#ffb74d', '#ff6d00', '#e91e63',
-    ]);
+    expect([0, 1, 2, 3, 4, 5].map((i) => colourAt(values, i))).toEqual(['#43a047', '#a5d6a7', '#009688', '#ffb74d', '#ff6d00', '#e91e63']);
   });
 
   it('turns turquoise in a sustained advance and dark red in a decline', () => {
-    const up = CHOP_ZONE.calc(bars(80, (i) => 100 + i), defaults(CHOP_ZONE), {});
-    const down = CHOP_ZONE.calc(bars(80, (i) => 200 - i), defaults(CHOP_ZONE), {});
+    const up = CHOP_ZONE.calc(
+      bars(80, (i) => 100 + i),
+      defaults(CHOP_ZONE),
+      {},
+    );
+    const down = CHOP_ZONE.calc(
+      bars(80, (i) => 200 - i),
+      defaults(CHOP_ZONE),
+      {},
+    );
     // A rising EMA gives the reference a negative drop, which the sign flip turns
     // positive, so up is green-side and down is red-side, not the reverse.
     expect(up.angle[79] as number).toBeGreaterThan(5);

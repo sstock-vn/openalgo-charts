@@ -5,12 +5,32 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { darkTheme, lightTheme } from '/dist/openalgo-charts.mjs';
 import {
-  toast, TOAST_MS, TOAST_MAX, TOAST_LEAVE_MS,
-  openOverlay, closeOverlay, closeTopOverlay, topOverlay, openOverlays, overlayKeydown, overlayMutations,
-  focusable, focusables, tabTarget, isOverlayNode,
-  setChartState, chartState, LOADING_DELAY_MS,
-  setTheme, toggleTheme, currentTheme, chartTheme, THEME_KEY,
-  announce, initShell, initOverlays,
+  toast,
+  TOAST_MS,
+  TOAST_MAX,
+  TOAST_LEAVE_MS,
+  openOverlay,
+  closeOverlay,
+  closeTopOverlay,
+  topOverlay,
+  openOverlays,
+  overlayKeydown,
+  overlayMutations,
+  focusable,
+  focusables,
+  tabTarget,
+  isOverlayNode,
+  setChartState,
+  chartState,
+  LOADING_DELAY_MS,
+  setTheme,
+  toggleTheme,
+  currentTheme,
+  chartTheme,
+  THEME_KEY,
+  announce,
+  initShell,
+  initOverlays,
 } from '../src/ui.js';
 
 // ── a document double ──────────────────────────────────────────────────
@@ -48,24 +68,40 @@ class FakeNode {
     this.id = '';
     this.dataset = {};
     this.listeners = {};
-    this.style = { setProperty(k, v) { this[k] = v; } };
+    this.style = {
+      setProperty(k, v) {
+        this[k] = v;
+      },
+    };
   }
   get classList() {
     const s = this.classes;
     return { add: (c) => s.add(c), remove: (c) => s.delete(c), contains: (c) => s.has(c) };
   }
-  get className() { return [...this.classes].join(' '); }
-  set className(v) { this.classes = new Set(String(v).split(/\s+/).filter(Boolean)); }
-  setAttribute(k, v) { this.attrs.set(k, String(v)); }
-  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
-  hasAttribute(k) { return this.attrs.has(k); }
+  get className() {
+    return [...this.classes].join(' ');
+  }
+  set className(v) {
+    this.classes = new Set(String(v).split(/\s+/).filter(Boolean));
+  }
+  setAttribute(k, v) {
+    this.attrs.set(k, String(v));
+  }
+  getAttribute(k) {
+    return this.attrs.has(k) ? this.attrs.get(k) : null;
+  }
+  hasAttribute(k) {
+    return this.attrs.has(k);
+  }
   appendChild(c) {
     if (c.parentElement) c.remove();
     c.parentElement = this;
     this.children.push(c);
     return c;
   }
-  append(...cs) { for (const c of cs) this.appendChild(c); }
+  append(...cs) {
+    for (const c of cs) this.appendChild(c);
+  }
   remove() {
     const p = this.parentElement;
     if (!p) return;
@@ -74,14 +110,34 @@ class FakeNode {
     // A focused element that leaves the document leaves focus on the body.
     if (doc.activeElement && this.contains(doc.activeElement)) doc.activeElement = doc.body;
   }
-  contains(n) { for (let p = n; p; p = p.parentElement) if (p === this) return true; return false; }
-  get isConnected() { return doc.body.contains(this); }
-  * descendants() { for (const c of this.children) { yield c; yield* c.descendants(); } }
-  querySelectorAll(sel) { return [...this.descendants()].filter((n) => matches(n, sel)); }
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
-  addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
-  dispatch(type, extra = {}) { for (const fn of this.listeners[type] || []) fn({ type, target: this, ...extra }); }
-  click() { this.dispatch('click'); }
+  contains(n) {
+    for (let p = n; p; p = p.parentElement) if (p === this) return true;
+    return false;
+  }
+  get isConnected() {
+    return doc.body.contains(this);
+  }
+  *descendants() {
+    for (const c of this.children) {
+      yield c;
+      yield* c.descendants();
+    }
+  }
+  querySelectorAll(sel) {
+    return [...this.descendants()].filter((n) => matches(n, sel));
+  }
+  querySelector(sel) {
+    return this.querySelectorAll(sel)[0] || null;
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] = this.listeners[type] || []).push(fn);
+  }
+  dispatch(type, extra = {}) {
+    for (const fn of this.listeners[type] || []) fn({ type, target: this, ...extra });
+  }
+  click() {
+    this.dispatch('click');
+  }
   focus() {
     if (!this.isConnected) return;
     doc.activeElement = this;
@@ -92,7 +148,10 @@ class FakeNode {
 /** A node with an id, a class, or attributes, appended to `parent`. */
 function make(tag, parent, props = {}) {
   const n = new FakeNode(tag);
-  if (props.id) { n.id = props.id; n.setAttribute('id', props.id); }
+  if (props.id) {
+    n.id = props.id;
+    n.setAttribute('id', props.id);
+  }
   if (props.className) n.className = props.className;
   for (const k of Object.keys(props.attrs || {})) n.setAttribute(k, props.attrs[k]);
   if (props.hidden) n.hidden = true;
@@ -112,19 +171,46 @@ function installDom() {
     querySelector: (sel) => body.querySelector(sel),
     querySelectorAll: (sel) => body.querySelectorAll(sel),
     createElement: (tag) => new FakeNode(tag),
-    addEventListener: (type, fn) => { (docListeners[type] = docListeners[type] || []).push(fn); },
-    dispatchEvent: (ev) => { (docListeners[ev.type] || []).forEach((fn) => fn(ev)); return true; },
+    addEventListener: (type, fn) => {
+      (docListeners[type] = docListeners[type] || []).push(fn);
+    },
+    dispatchEvent: (ev) => {
+      (docListeners[ev.type] || []).forEach((fn) => fn(ev));
+      return true;
+    },
   };
-  doc.body.contains = function contains(n) { for (let p = n; p; p = p.parentElement) if (p === this) return true; return false; };
+  doc.body.contains = function contains(n) {
+    for (let p = n; p; p = p.parentElement) if (p === this) return true;
+    return false;
+  };
   globalThis.document = doc;
-  globalThis.window = { addEventListener: (type, fn) => { (winListeners[type] = winListeners[type] || []).push(fn); } };
+  globalThis.window = {
+    addEventListener: (type, fn) => {
+      (winListeners[type] = winListeners[type] || []).push(fn);
+    },
+  };
   globalThis.localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => { store.set(k, String(v)); },
-    removeItem: (k) => { store.delete(k); },
+    setItem: (k, v) => {
+      store.set(k, String(v));
+    },
+    removeItem: (k) => {
+      store.delete(k);
+    },
   };
-  globalThis.MutationObserver = class { constructor(cb) { this.cb = cb; observers.push(this); } observe() {} };
-  globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } };
+  globalThis.MutationObserver = class {
+    constructor(cb) {
+      this.cb = cb;
+      observers.push(this);
+    }
+    observe() {}
+  };
+  globalThis.CustomEvent = class {
+    constructor(type, init) {
+      this.type = type;
+      this.detail = init && init.detail;
+    }
+  };
   return store;
 }
 
@@ -150,9 +236,13 @@ beforeEach(() => {
   installDom();
   initOverlays();
   // Leave nothing on the stack from the previous test.
-  while (closeTopOverlay()) { /* drain */ }
+  while (closeTopOverlay()) {
+    /* drain */
+  }
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 // ── toasts ─────────────────────────────────────────────────────────────
 describe('toasts', () => {
@@ -209,7 +299,9 @@ describe('overlay stack', () => {
     const wrap = make('div', doc.body, { id, hidden: true });
     const card = make('div', wrap);
     const x = make('button', card, { id: closerId });
-    x.addEventListener('click', () => { wrap.hidden = true; });
+    x.addEventListener('click', () => {
+      wrap.hidden = true;
+    });
     make('input', card, { id: id + '-field' });
     make('button', card, { id: id + '-ok' });
     return wrap;
@@ -234,7 +326,7 @@ describe('overlay stack', () => {
 
   it('lands past the close button, and hands focus back to what was focused at open', () => {
     const opener = make('button', doc.body, { id: 'opener' });
-    doc.activeElement = opener;                   // focused, but no focusin was heard
+    doc.activeElement = opener; // focused, but no focusin was heard
     const dlg = make('div', doc.body, { id: 'setmodal' });
     const head = make('div', dlg, { className: 'set-head' });
     const x = make('button', head, { id: 'set-x' });
@@ -252,7 +344,7 @@ describe('overlay stack', () => {
     const dlg = make('div', doc.body, { id: 'cmpmodal' });
     make('button', dlg, { id: 'x' });
     const field = make('input', dlg, { id: 'cmp-sym' });
-    field.focus();                    // compare.js focuses its box before the observer runs
+    field.focus(); // compare.js focuses its box before the observer runs
     openOverlay(dlg);
     expect(doc.activeElement).toBe(field);
     closeOverlay(dlg);
@@ -262,8 +354,10 @@ describe('overlay stack', () => {
   it('Escape closes the newest overlay only, and swallows the key', () => {
     const a = dialog('setmodal', 'set-x');
     const b = dialog('cmpmodal', 'cmp-x');
-    a.hidden = false; openOverlay(a);
-    b.hidden = false; openOverlay(b);
+    a.hidden = false;
+    openOverlay(a);
+    b.hidden = false;
+    openOverlay(b);
     const e = keyEvent('Escape');
     overlayKeydown(e);
     expect(b.hidden).toBe(true);
@@ -298,8 +392,8 @@ describe('overlay stack', () => {
     mid.focus();
     e = keyEvent('Tab', { shiftKey: false });
     overlayKeydown(e);
-    expect(e.preventDefault).not.toHaveBeenCalled();   // the browser moves within the dialog itself
-    doc.activeElement = doc.body;                       // focus lost with a hidden control
+    expect(e.preventDefault).not.toHaveBeenCalled(); // the browser moves within the dialog itself
+    doc.activeElement = doc.body; // focus lost with a hidden control
     e = keyEvent('Tab', { shiftKey: false });
     overlayKeydown(e);
     expect(doc.activeElement).toBe(first);
@@ -330,7 +424,10 @@ describe('overlay stack', () => {
     overlayMutations([{ type: 'childList', addedNodes: [], removedNodes: [menu] }]);
     expect(topOverlay()).toBe(null);
     const plain = make('div', doc.body, { id: 'legend' });
-    overlayMutations([{ type: 'attributes', target: plain }, { type: 'childList', addedNodes: [plain], removedNodes: [] }]);
+    overlayMutations([
+      { type: 'attributes', target: plain },
+      { type: 'childList', addedNodes: [plain], removedNodes: [] },
+    ]);
     expect(topOverlay()).toBe(null);
     expect(isOverlayNode(plain)).toBe(false);
     expect(isOverlayNode(menu)).toBe(true);
@@ -340,9 +437,10 @@ describe('overlay stack', () => {
     const cset = dialog('chartset', 'cset-x');
     const clicked = vi.fn();
     cset.querySelector('#cset-x').addEventListener('click', clicked);
-    cset.hidden = false; openOverlay(cset);
+    cset.hidden = false;
+    openOverlay(cset);
     closeTopOverlay();
-    expect(clicked).toHaveBeenCalledTimes(1);   // Cancel semantics: the live preview reverts
+    expect(clicked).toHaveBeenCalledTimes(1); // Cancel semantics: the live preview reverts
     expect(cset.hidden).toBe(true);
 
     const ax = make('div', doc.body, { id: 'axmenu' });
@@ -370,7 +468,7 @@ describe('overlay stack', () => {
     const menu = make('div', doc.body, { className: 'menu' });
     make('button', menu);
     openOverlay(menu);
-    opener.remove();                                    // renderToolbar() rebuilt the bar
+    opener.remove(); // renderToolbar() rebuilt the bar
     const twin = make('button', bar, { attrs: { 'aria-label': 'Chart type' } });
     menu.remove();
     closeOverlay(menu);

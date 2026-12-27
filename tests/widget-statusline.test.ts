@@ -16,12 +16,17 @@ beforeAll(ensureWindowGlobal);
 
 const DAY = 86400;
 const T0 = 1700000000;
-const flush = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 
 /** A short seeded random walk, so each instrument has its own last close. */
 function walk(count: number, start: number, seed: number, t0 = T0, step = DAY): Bar[] {
   let state = seed >>> 0 || 1;
-  const random = (): number => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const random = (): number => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
   const out: Bar[] = [];
   let close = start;
   for (let i = 0; i < count; i++) {
@@ -34,12 +39,27 @@ function walk(count: number, start: number, seed: number, t0 = T0, step = DAY): 
   return out;
 }
 
-interface Pending { request: BarsRequest; resolve(bars: Bar[]): void }
+interface Pending {
+  request: BarsRequest;
+  resolve(bars: Bar[]): void;
+}
 function pendingFeed(live?: { push: ((bar: Bar) => void) | null }): { feed: DataFeed; requests: Pending[] } {
   const requests: Pending[] = [];
   const feed: DataFeed = {
-    getBars: request => new Promise<Bar[]>(resolve => { requests.push({ request, resolve }); }),
-    ...(live ? { subscribeBars: (_req: BarsRequest, onBar: (bar: Bar) => void) => { live.push = onBar; return () => { live.push = null; }; } } : {}),
+    getBars: (request) =>
+      new Promise<Bar[]>((resolve) => {
+        requests.push({ request, resolve });
+      }),
+    ...(live
+      ? {
+          subscribeBars: (_req: BarsRequest, onBar: (bar: Bar) => void) => {
+            live.push = onBar;
+            return () => {
+              live.push = null;
+            };
+          },
+        }
+      : {}),
   };
   return { feed, requests };
 }
@@ -56,7 +76,13 @@ function make(opts: WidgetOptions): { w: Widget; root: FakeElement } {
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     locale: 'en-US',
     persist: false,
     ...opts,
@@ -198,7 +224,10 @@ describe('a status line a host mounts itself', () => {
     const primary = w.chart.primarySeries()!;
     const copy = primary.getData.bind(primary);
     let copies = 0;
-    primary.getData = () => { copies++; return copy(); };
+    primary.getData = () => {
+      copies++;
+      return copy();
+    };
     let tail = last(a);
     for (let k = 1; k <= 10; k++) {
       tail = { ...tail, close: tail.close + 0.25 };
@@ -214,10 +243,24 @@ describe('grid cell footers', () => {
     const { feed, requests } = pendingFeed();
     const doc = fakeWidgetDocument();
     const grid = createChartGrid(fakeContainer(doc, 1200, 800) as unknown as HTMLElement, {
-      document: doc as unknown as Document, pixelRatio: () => 1,
-      raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
-      symbol: 'AAA', exchange: 'NSE', interval: '1m', now: () => 60_000_000, rail: false,
-      locale: 'en-US', feed, preset: '1x2', links: { symbol: true, crosshair: false, viewport: false },
+      document: doc as unknown as Document,
+      pixelRatio: () => 1,
+      raf: {
+        schedule: (cb) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
+      symbol: 'AAA',
+      exchange: 'NSE',
+      interval: '1m',
+      now: () => 60_000_000,
+      rail: false,
+      locale: 'en-US',
+      feed,
+      preset: '1x2',
+      links: { symbol: true, crosshair: false, viewport: false },
     });
     grids.push(grid);
     for (const cell of grid.cells()) cell.widget.chart.applySize(600, 400);
@@ -233,7 +276,7 @@ describe('grid cell footers', () => {
     const second = walk(50, 870, 31, 60, 60);
     // The follower asks for the same instrument, so the grid shares one load.
     expect(requests.length).toBeGreaterThan(0);
-    expect(requests.every(p => p.request.symbol === 'BBB')).toBe(true);
+    expect(requests.every((p) => p.request.symbol === 'BBB')).toBe(true);
     expect(grid.cells()[1].widget.symbol()).toBe('BBB');
     for (const pending of requests.splice(0)) pending.resolve(second);
     await flush();

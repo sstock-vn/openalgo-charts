@@ -15,9 +15,15 @@ export type Segment =
   | { readonly kind: 'C'; readonly from: Pt; readonly c1: Pt; readonly c2: Pt; readonly to: Pt }
   | { readonly kind: 'Q'; readonly from: Pt; readonly c: Pt; readonly to: Pt }
   | {
-    readonly kind: 'A'; readonly from: Pt; readonly rx: number; readonly ry: number;
-    readonly rot: number; readonly large: number; readonly sweep: number; readonly to: Pt;
-  };
+      readonly kind: 'A';
+      readonly from: Pt;
+      readonly rx: number;
+      readonly ry: number;
+      readonly rot: number;
+      readonly large: number;
+      readonly sweep: number;
+      readonly to: Pt;
+    };
 
 /** One subpath of a glyph, in absolute coordinates. */
 export interface Subpath {
@@ -40,9 +46,7 @@ export function coords(d: string): number[] {
  * Points along an SVG elliptical arc, from its endpoint form (SVG 1.1 F.6.5).
  * Sixteen samples per half turn: enough for an extent and for a distance.
  */
-export function arcSamples(
-  x1: number, y1: number, rx: number, ry: number, rot: number, large: number, sweep: number, x2: number, y2: number,
-): Pt[] {
+export function arcSamples(x1: number, y1: number, rx: number, ry: number, rot: number, large: number, sweep: number, x2: number, y2: number): Pt[] {
   if (rx === 0 || ry === 0 || (x1 === x2 && y1 === y2)) return [[x2, y2]];
   const phi = (rot * Math.PI) / 180;
   const cos = Math.cos(phi);
@@ -54,7 +58,10 @@ export function arcSamples(
   let a = Math.abs(rx);
   let b = Math.abs(ry);
   const scale = (xp * xp) / (a * a) + (yp * yp) / (b * b);
-  if (scale > 1) { a *= Math.sqrt(scale); b *= Math.sqrt(scale); }
+  if (scale > 1) {
+    a *= Math.sqrt(scale);
+    b *= Math.sqrt(scale);
+  }
   const num = a * a * b * b - a * a * yp * yp - b * b * xp * xp;
   const den = a * a * yp * yp + b * b * xp * xp;
   const k = (large === sweep ? -1 : 1) * Math.sqrt(Math.max(0, num / den));
@@ -62,8 +69,7 @@ export function arcSamples(
   const cyp = (-k * b * xp) / a;
   const cx = cos * cxp - sin * cyp + (x1 + x2) / 2;
   const cy = sin * cxp + cos * cyp + (y1 + y2) / 2;
-  const angle = (ux: number, uy: number, vx: number, vy: number): number =>
-    Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const angle = (ux: number, uy: number, vx: number, vy: number): number => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
   const t1 = angle(1, 0, (xp - cxp) / a, (yp - cyp) / b);
   let dt = angle((xp - cxp) / a, (yp - cyp) / b, (-xp - cxp) / a, (-yp - cyp) / b);
   if (sweep === 0 && dt > 0) dt -= 2 * Math.PI;
@@ -82,10 +88,12 @@ export function samples(g: Segment): Pt[] {
   const n = 16;
   const out: Pt[] = [];
   switch (g.kind) {
-    case 'L': return [g.to];
+    case 'L':
+      return [g.to];
     case 'C':
       for (let i = 1; i <= n; i++) {
-        const t = i / n; const u = 1 - t;
+        const t = i / n;
+        const u = 1 - t;
         out.push([
           u * u * u * g.from[0] + 3 * u * u * t * g.c1[0] + 3 * u * t * t * g.c2[0] + t * t * t * g.to[0],
           u * u * u * g.from[1] + 3 * u * u * t * g.c1[1] + 3 * u * t * t * g.c2[1] + t * t * t * g.to[1],
@@ -94,14 +102,13 @@ export function samples(g: Segment): Pt[] {
       return out;
     case 'Q':
       for (let i = 1; i <= n; i++) {
-        const t = i / n; const u = 1 - t;
-        out.push([
-          u * u * g.from[0] + 2 * u * t * g.c[0] + t * t * g.to[0],
-          u * u * g.from[1] + 2 * u * t * g.c[1] + t * t * g.to[1],
-        ]);
+        const t = i / n;
+        const u = 1 - t;
+        out.push([u * u * g.from[0] + 2 * u * t * g.c[0] + t * t * g.to[0], u * u * g.from[1] + 2 * u * t * g.c[1] + t * t * g.to[1]]);
       }
       return out;
-    case 'A': return arcSamples(g.from[0], g.from[1], g.rx, g.ry, g.rot, g.large, g.sweep, g.to[0], g.to[1]);
+    case 'A':
+      return arcSamples(g.from[0], g.from[1], g.rx, g.ry, g.rot, g.large, g.sweep, g.to[0], g.to[1]);
   }
 }
 
@@ -150,14 +157,19 @@ export function subpaths(d: string): Subpath[] {
           // A leading lower-case m is absolute: there is no current point yet.
           const base = rel && (i > 0 || out.length > 0);
           const p: Pt = [(base ? x : 0) + n[i], (base ? y : 0) + n[i + 1]];
-          if (i === 0) open(p[0], p[1]); else add({ kind: 'L', from: [x, y], to: p });
+          if (i === 0) open(p[0], p[1]);
+          else add({ kind: 'L', from: [x, y], to: p });
         }
         break;
       case 'L':
         for (let i = 0; i + 1 < n.length; i += 2) add({ kind: 'L', from: [x, y], to: [ox() + n[i], oy() + n[i + 1]] });
         break;
-      case 'H': for (const v of n) add({ kind: 'L', from: [x, y], to: [ox() + v, y] }); break;
-      case 'V': for (const v of n) add({ kind: 'L', from: [x, y], to: [x, oy() + v] }); break;
+      case 'H':
+        for (const v of n) add({ kind: 'L', from: [x, y], to: [ox() + v, y] });
+        break;
+      case 'V':
+        for (const v of n) add({ kind: 'L', from: [x, y], to: [x, oy() + v] });
+        break;
       case 'C':
         for (let i = 0; i + 5 < n.length; i += 6) {
           const c1: Pt = [ox() + n[i], oy() + n[i + 1]];
@@ -193,7 +205,13 @@ export function subpaths(d: string): Subpath[] {
       case 'A':
         for (let i = 0; i + 6 < n.length; i += 7) {
           add({
-            kind: 'A', from: [x, y], rx: n[i], ry: n[i + 1], rot: n[i + 2], large: n[i + 3], sweep: n[i + 4],
+            kind: 'A',
+            from: [x, y],
+            rx: n[i],
+            ry: n[i + 1],
+            rot: n[i + 2],
+            large: n[i + 3],
+            sweep: n[i + 4],
             to: [ox() + n[i + 5], oy() + n[i + 6]],
           });
         }
@@ -204,7 +222,8 @@ export function subpaths(d: string): Subpath[] {
         x = sx;
         y = sy;
         break;
-      default: break;
+      default:
+        break;
     }
   }
   return out;
@@ -237,19 +256,27 @@ function ring(s: Subpath): Segment[] {
 /** The same segment walked the other way. */
 function reversed(g: Segment): Segment {
   switch (g.kind) {
-    case 'L': return { kind: 'L', from: g.to, to: g.from };
-    case 'C': return { kind: 'C', from: g.to, c1: g.c2, c2: g.c1, to: g.from };
-    case 'Q': return { kind: 'Q', from: g.to, c: g.c, to: g.from };
-    case 'A': return { ...g, from: g.to, to: g.from, sweep: 1 - g.sweep };
+    case 'L':
+      return { kind: 'L', from: g.to, to: g.from };
+    case 'C':
+      return { kind: 'C', from: g.to, c1: g.c2, c2: g.c1, to: g.from };
+    case 'Q':
+      return { kind: 'Q', from: g.to, c: g.c, to: g.from };
+    case 'A':
+      return { ...g, from: g.to, to: g.from, sweep: 1 - g.sweep };
   }
 }
 
 function token(g: Segment): string {
   switch (g.kind) {
-    case 'L': return `L${g.to}`;
-    case 'C': return `C${g.c1} ${g.c2} ${g.to}`;
-    case 'Q': return `Q${g.c} ${g.to}`;
-    case 'A': return `A${g.rx},${g.ry},${g.rot},${g.large},${g.sweep} ${g.to}`;
+    case 'L':
+      return `L${g.to}`;
+    case 'C':
+      return `C${g.c1} ${g.c2} ${g.to}`;
+    case 'Q':
+      return `Q${g.c} ${g.to}`;
+    case 'A':
+      return `A${g.rx},${g.ry},${g.rot},${g.large},${g.sweep} ${g.to}`;
   }
 }
 
@@ -308,7 +335,7 @@ function inside(p: Pt, poly: readonly Pt[]): boolean {
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i];
     const [xj, yj] = poly[j];
-    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) hit = !hit;
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) hit = !hit;
   }
   return hit;
 }

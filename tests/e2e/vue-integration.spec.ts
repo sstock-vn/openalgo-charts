@@ -17,12 +17,27 @@ import type { Widget } from '../../src/widget/index';
  * stay out of `ref()`.
  */
 
-interface Instance { kind: 'chart' | 'widget'; chart: Chart; widget: Widget | null }
-interface ExampleState {
-  symbol: string; interval: string; theme: 'dark' | 'light'; view: 'chart' | 'widget';
-  mounted: boolean; created: number; destroyed: number; status: string;
+interface Instance {
+  kind: 'chart' | 'widget';
+  chart: Chart;
+  widget: Widget | null;
 }
-interface Tracked { listeners: string[]; containerListeners: number; observations: number; intervals: number }
+interface ExampleState {
+  symbol: string;
+  interval: string;
+  theme: 'dark' | 'light';
+  view: 'chart' | 'widget';
+  mounted: boolean;
+  created: number;
+  destroyed: number;
+  status: string;
+}
+interface Tracked {
+  listeners: string[];
+  containerListeners: number;
+  observations: number;
+  intervals: number;
+}
 
 declare global {
   interface Window {
@@ -59,11 +74,17 @@ function installLedger(): void {
       const capture = captureOf(options);
       const key = `${type}|${capture}`;
       let byKey = listeners.get(this);
-      if (!byKey) { byKey = new Map(); listeners.set(this, byKey); }
+      if (!byKey) {
+        byKey = new Map();
+        listeners.set(this, byKey);
+      }
       let set = byKey.get(key);
-      if (!set) { set = new Set(); byKey.set(key, set); }
+      if (!set) {
+        set = new Set();
+        byKey.set(key, set);
+      }
       set.add(listener);
-      const opts = typeof options === 'object' && options !== null ? options as { once?: boolean; signal?: AbortSignal } : {};
+      const opts = typeof options === 'object' && options !== null ? (options as { once?: boolean; signal?: AbortSignal }) : {};
       // Listeners the platform removes by itself are removed here too.
       if (opts.once) add.call(this, type, () => forget(this, type, listener, capture), { once: true, capture });
       if (opts.signal) add.call(opts.signal, 'abort', () => forget(this, type, listener, capture), { once: true });
@@ -74,44 +95,75 @@ function installLedger(): void {
     forget(this, type, listener, captureOf(options));
     return remove.call(this, type, listener as EventListener, options as EventListenerOptions);
   };
-  const mql = window.MediaQueryList?.prototype as (MediaQueryList & { addListener?: (l: unknown) => void; removeListener?: (l: unknown) => void }) | undefined;
+  const mql = window.MediaQueryList?.prototype as
+    | (MediaQueryList & { addListener?: (l: unknown) => void; removeListener?: (l: unknown) => void })
+    | undefined;
   // The legacy media query calls do not go through addEventListener, so they
   // are routed there, which is what they are equivalent to.
   if (mql?.addListener) {
-    mql.addListener = function (this: MediaQueryList, l: unknown) { this.addEventListener('change', l as EventListener); };
-    mql.removeListener = function (this: MediaQueryList, l: unknown) { this.removeEventListener('change', l as EventListener); };
+    mql.addListener = function (this: MediaQueryList, l: unknown) {
+      this.addEventListener('change', l as EventListener);
+    };
+    mql.removeListener = function (this: MediaQueryList, l: unknown) {
+      this.removeEventListener('change', l as EventListener);
+    };
   }
 
   const observations = new Map<object, Set<unknown>>();
   for (const name of ['ResizeObserver', 'MutationObserver', 'IntersectionObserver'] as const) {
-    const Base = (window as unknown as Record<string, new (...args: unknown[]) => { observe(t: unknown, o?: unknown): void; disconnect(): void; unobserve?(t: unknown): void }>)[name];
+    const Base = (
+      window as unknown as Record<
+        string,
+        new (...args: unknown[]) => { observe(t: unknown, o?: unknown): void; disconnect(): void; unobserve?(t: unknown): void }
+      >
+    )[name];
     if (typeof Base !== 'function') continue;
     const Observed = class extends Base {
-      constructor(...args: unknown[]) { super(...args); observations.set(this, new Set()); }
-      observe(target: unknown, options?: unknown): void { observations.get(this)!.add(target); super.observe(target, options); }
-      unobserve(target: unknown): void { observations.get(this)!.delete(target); super.unobserve?.(target); }
-      disconnect(): void { observations.get(this)!.clear(); super.disconnect(); }
+      constructor(...args: unknown[]) {
+        super(...args);
+        observations.set(this, new Set());
+      }
+      observe(target: unknown, options?: unknown): void {
+        observations.get(this)!.add(target);
+        super.observe(target, options);
+      }
+      unobserve(target: unknown): void {
+        observations.get(this)!.delete(target);
+        super.unobserve?.(target);
+      }
+      disconnect(): void {
+        observations.get(this)!.clear();
+        super.disconnect();
+      }
     };
     Object.defineProperty(window, name, { value: Observed, configurable: true, writable: true });
   }
 
   const intervals = new Set<unknown>();
-  const setI = window.setInterval.bind(window), clearI = window.clearInterval.bind(window);
+  const setI = window.setInterval.bind(window),
+    clearI = window.clearInterval.bind(window);
   window.setInterval = ((handler: TimerHandler, ms?: number, ...args: unknown[]) => {
     const id = setI(handler, ms, ...args);
     intervals.add(id);
     return id;
   }) as typeof window.setInterval;
-  window.clearInterval = ((id?: number) => { intervals.delete(id); clearI(id); }) as typeof window.clearInterval;
+  window.clearInterval = ((id?: number) => {
+    intervals.delete(id);
+    clearI(id);
+  }) as typeof window.clearInterval;
 
   let frames = 0;
   const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (cb: FrameRequestCallback) => { frames++; return raf(cb); };
+  window.requestAnimationFrame = (cb: FrameRequestCallback) => {
+    frames++;
+    return raf(cb);
+  };
 
   const describe = (target: EventTarget): string => {
     if (target === window) return 'window';
     if (target === document) return 'document';
-    if (target instanceof Element) return `${target.tagName.toLowerCase()}${target.id ? '#' + target.id : ''}${target.getAttribute('data-control') ? '[' + target.getAttribute('data-control') + ']' : ''}`;
+    if (target instanceof Element)
+      return `${target.tagName.toLowerCase()}${target.id ? '#' + target.id : ''}${target.getAttribute('data-control') ? '[' + target.getAttribute('data-control') + ']' : ''}`;
     if (typeof MediaQueryList !== 'undefined' && target instanceof MediaQueryList) return `media ${target.media}`;
     return target.constructor?.name ?? 'target';
   };
@@ -120,7 +172,7 @@ function installLedger(): void {
       const live: string[] = [];
       let containerListeners = 0;
       for (const [target, byKey] of listeners) {
-        const inContainer = target instanceof Node && containers.some(c => c === target || c.contains(target));
+        const inContainer = target instanceof Node && containers.some((c) => c === target || c.contains(target));
         for (const [key, set] of byKey) {
           if (set.size === 0) continue;
           if (inContainer) containerListeners += set.size;
@@ -138,8 +190,8 @@ function installLedger(): void {
 
 async function open(page: Page, query = ''): Promise<string[]> {
   const problems: string[] = [];
-  page.on('pageerror', error => problems.push(`pageerror: ${error.message}`));
-  page.on('console', message => {
+  page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
     if (message.type() === 'error' || /\[Vue warn\]/.test(message.text())) problems.push(`${message.type()}: ${message.text()}`);
   });
   await page.addInitScript(installLedger);
@@ -156,11 +208,15 @@ async function candlePixels(page: Page, index: number): Promise<number> {
     const theme = chart.theme();
     const canvas = chart.panes()[0].base.element;
     const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-    const rgb = (hex: string) => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+    const rgb = (hex: string) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
     const colours = [rgb(theme.upColor), rgb(theme.downColor)];
     let n = 0;
     for (let p = 0; p < data.length; p += 4) {
-      if (data[p + 3] > 0 && colours.some(c => Math.abs(data[p] - c[0]) < 24 && Math.abs(data[p + 1] - c[1]) < 24 && Math.abs(data[p + 2] - c[2]) < 24)) n++;
+      if (
+        data[p + 3] > 0 &&
+        colours.some((c) => Math.abs(data[p] - c[0]) < 24 && Math.abs(data[p + 1] - c[1]) < 24 && Math.abs(data[p + 2] - c[2]) < 24)
+      )
+        n++;
     }
     return n;
   }, index);
@@ -194,9 +250,13 @@ test('mounts one chart, paints candles, and follows prop changes without a new c
     const chart = instances[0].chart;
     const bars = chart.primaryBars();
     return {
-      count: instances.length, same: chart === window.__vueFirst, destroyed: chart.isDestroyed,
-      series: chart.panes()[0].series().length, close: bars[bars.length - 1].close,
-      step: bars[1].time - bars[0].time, context: chart.getDataContext(),
+      count: instances.length,
+      same: chart === window.__vueFirst,
+      destroyed: chart.isDestroyed,
+      series: chart.panes()[0].series().length,
+      close: bars[bars.length - 1].close,
+      step: bars[1].time - bars[0].time,
+      context: chart.getDataContext(),
     };
   });
   // setData on the same series of the same chart: no second chart, no second series.
@@ -217,14 +277,15 @@ test('a slow answer for an older symbol never replaces a newer one', async ({ pa
     const { feed } = window.openalgoVueExample;
     const real = feed.getBars.bind(feed);
     window.__vueHeld = [];
-    feed.getBars = request => new Promise((resolve, reject) => {
-      window.__vueHeld!.push({ symbol: request.symbol, release: () => real(request).then(resolve, reject) });
-    });
+    feed.getBars = (request) =>
+      new Promise((resolve, reject) => {
+        window.__vueHeld!.push({ symbol: request.symbol, release: () => real(request).then(resolve, reject) });
+      });
   });
   await page.locator('[data-control="symbol"]').selectOption('BANKNIFTY');
   await expect.poll(() => page.evaluate(() => window.__vueHeld!.length)).toBe(1);
   await page.locator('[data-control="symbol"]').selectOption('RELIANCE');
-  await expect.poll(() => page.evaluate(() => window.__vueHeld!.map(h => h.symbol))).toEqual(['BANKNIFTY', 'RELIANCE']);
+  await expect.poll(() => page.evaluate(() => window.__vueHeld!.map((h) => h.symbol))).toEqual(['BANKNIFTY', 'RELIANCE']);
   await page.evaluate(() => window.__vueHeld![1].release());
   await waitForStatus(page, /^RELIANCE 5m/);
   await page.evaluate(() => window.__vueHeld![0].release());
@@ -243,23 +304,30 @@ test('a slow answer for an older symbol never replaces a newer one', async ({ pa
 test('follows the container size and switches theme in place', async ({ page }) => {
   const problems = await open(page);
   await waitForStatus(page, /^NIFTY 5m/);
-  const width = () => page.evaluate(() => {
-    const { chart } = window.openalgoVueExample.instances[0];
-    const el = document.querySelector<HTMLElement>('[data-view="chart"]')!;
-    return { canvas: chart.panes()[0].base.element.width, css: el.clientWidth, dpr: devicePixelRatio };
-  });
+  const width = () =>
+    page.evaluate(() => {
+      const { chart } = window.openalgoVueExample.instances[0];
+      const el = document.querySelector<HTMLElement>('[data-view="chart"]')!;
+      return { canvas: chart.panes()[0].base.element.width, css: el.clientWidth, dpr: devicePixelRatio };
+    });
   const wide = await width();
   expect(wide.canvas).toBe(Math.round(wide.css * wide.dpr));
   await page.setViewportSize({ width: 720, height: 560 });
-  await expect.poll(async () => { const w = await width(); return w.canvas === Math.round(w.css * w.dpr) && w.css < wide.css; }).toBe(true);
+  await expect
+    .poll(async () => {
+      const w = await width();
+      return w.canvas === Math.round(w.css * w.dpr) && w.css < wide.css;
+    })
+    .toBe(true);
   await expect.poll(() => candlePixels(page, 0)).toBeGreaterThan(300);
 
-  const background = () => page.evaluate(() => {
-    const { chart } = window.openalgoVueExample.instances[0];
-    const canvas = chart.panes()[0].base.element;
-    const [r, g, b] = canvas.getContext('2d')!.getImageData(4, 4, 1, 1).data;
-    return { pixel: [r, g, b], theme: chart.theme().background };
-  });
+  const background = () =>
+    page.evaluate(() => {
+      const { chart } = window.openalgoVueExample.instances[0];
+      const canvas = chart.panes()[0].base.element;
+      const [r, g, b] = canvas.getContext('2d')!.getImageData(4, 4, 1, 1).data;
+      return { pixel: [r, g, b], theme: chart.theme().background };
+    });
   const dark = await background();
   expect(dark.theme).toBe('#0d0e12');
   expect(Math.max(...dark.pixel)).toBeLessThan(40);
@@ -275,7 +343,9 @@ test('follows the container size and switches theme in place', async ({ page }) 
 test('KeepAlive keeps the chart through a view switch, and the widget binds back with v-model', async ({ page }) => {
   const problems = await open(page);
   await waitForStatus(page, /^NIFTY 5m/);
-  await page.evaluate(() => { window.__vueFirst = window.openalgoVueExample.instances[0].chart; });
+  await page.evaluate(() => {
+    window.__vueFirst = window.openalgoVueExample.instances[0].chart;
+  });
 
   await page.locator('[data-control="view-widget"]').click();
   await expect(page.locator('[data-view="widget"] .oac-widget')).toBeVisible();
@@ -283,8 +353,10 @@ test('KeepAlive keeps the chart through a view switch, and the widget binds back
   const parked = await page.evaluate(() => {
     const [chart, widget] = window.openalgoVueExample.instances;
     return {
-      kinds: [chart.kind, widget.kind], chartDestroyed: chart.chart.isDestroyed,
-      chartAttached: chart.chart.panes()[0].base.element.isConnected, widgetHasChart: widget.widget?.chart === widget.chart,
+      kinds: [chart.kind, widget.kind],
+      chartDestroyed: chart.chart.isDestroyed,
+      chartAttached: chart.chart.panes()[0].base.element.isConnected,
+      widgetHasChart: widget.widget?.chart === widget.chart,
     };
   });
   expect(parked).toEqual({ kinds: ['chart', 'widget'], chartDestroyed: false, chartAttached: false, widgetHasChart: true });
@@ -311,9 +383,17 @@ test('KeepAlive keeps the chart through a view switch, and the widget binds back
     const bars = chart.primaryBars();
     const el = document.querySelector<HTMLElement>('[data-view="chart"]')!;
     return {
-      count: instances.length, same: chart === window.__vueFirst, destroyed: chart.isDestroyed, widgetDestroyed: instances[1].chart.isDestroyed,
-      context: chart.getDataContext(), close: bars[bars.length - 1].close, step: bars[1].time - bars[0].time,
-      theme: chart.theme().background, canvas: chart.panes()[0].base.element.width, css: el.clientWidth, dpr: devicePixelRatio,
+      count: instances.length,
+      same: chart === window.__vueFirst,
+      destroyed: chart.isDestroyed,
+      widgetDestroyed: instances[1].chart.isDestroyed,
+      context: chart.getDataContext(),
+      close: bars[bars.length - 1].close,
+      step: bars[1].time - bars[0].time,
+      theme: chart.theme().background,
+      canvas: chart.panes()[0].base.element.width,
+      css: el.clientWidth,
+      dpr: devicePixelRatio,
     };
   });
   expect(back).toMatchObject({ count: 2, same: true, destroyed: false, widgetDestroyed: false, step: 900, theme: '#ffffff' });
@@ -339,7 +419,7 @@ test('a deactivated chart keeps its viewport', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.openalgoVueExample.instances.length)).toBe(2);
   await page.locator('[data-control="view-chart"]').click();
   await expect.poll(() => page.evaluate(() => window.openalgoVueExample.instances[0].chart.panes()[0].base.element.isConnected)).toBe(true);
-  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const after = await range();
   expect(after.from).toBeCloseTo(before.from, 3);
   expect(after.to).toBeCloseTo(before.to, 3);
@@ -372,10 +452,10 @@ test('v-if unmount destroys every chart and leaves nothing listening, and a remo
   const gone = await page.evaluate((els) => {
     const { instances, state } = window.openalgoVueExample;
     return {
-      destroyed: instances.map(i => i.chart.isDestroyed),
+      destroyed: instances.map((i) => i.chart.isDestroyed),
       counted: [state.created, state.destroyed],
-      empty: (els as Element[]).map(el => el.childElementCount),
-      attached: (els as Element[]).map(el => el.isConnected),
+      empty: (els as Element[]).map((el) => el.childElementCount),
+      attached: (els as Element[]).map((el) => el.isConnected),
       ledger: window.__vueLeaks.snapshot(els as Element[]),
     };
   }, holders);
@@ -405,14 +485,16 @@ test('v-if unmount destroys every chart and leaves nothing listening, and a remo
   // And the bare chart, which KeepAlive no longer holds, is built again too.
   await page.locator('[data-control="view-chart"]').click();
   await expect.poll(() => page.evaluate(() => window.openalgoVueExample.instances.length)).toBe(4);
-  expect(await page.evaluate(() => {
-    const { instances } = window.openalgoVueExample;
-    return [instances[3].kind, instances[3].chart !== instances[0].chart, instances[3].chart.isDestroyed];
-  })).toEqual(['chart', true, false]);
+  expect(
+    await page.evaluate(() => {
+      const { instances } = window.openalgoVueExample;
+      return [instances[3].kind, instances[3].chart !== instances[0].chart, instances[3].chart.isDestroyed];
+    }),
+  ).toEqual(['chart', true, false]);
   await expect.poll(() => candlePixels(page, 3)).toBeGreaterThan(400);
   await page.locator('[data-control="mounted"]').uncheck();
   await expect(page.locator('.empty')).toBeVisible();
-  expect(await page.evaluate(() => window.openalgoVueExample.instances.map(i => i.chart.isDestroyed))).toEqual([true, true, true, true]);
+  expect(await page.evaluate(() => window.openalgoVueExample.instances.map((i) => i.chart.isDestroyed))).toEqual([true, true, true, true]);
   const again = await page.evaluate(() => window.__vueLeaks.snapshot([]));
   expect(again.listeners).toEqual(baseline.listeners);
   expect(again.observations).toBe(baseline.observations);

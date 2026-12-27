@@ -27,7 +27,12 @@ let nextStep = 1;
 // anchor's drag: its snapshots are the drawings as they stood, unchanged by it.
 // `step` is the chart-wide history's number for the entry, so drawing edits
 // interleave with the chart's own steps in one timeline.
-export interface DrawingHistoryEntry { before: string; after: string; step: number; external?: InputAnchorStep }
+export interface DrawingHistoryEntry {
+  before: string;
+  after: string;
+  step: number;
+  external?: InputAnchorStep;
+}
 
 /**
  * The slice of the controller the history reads and drives. The controller
@@ -98,27 +103,35 @@ export class DrawingHistory {
     const afterDocument = migrateDrawings(JSON.parse(to));
     const before = beforeDocument.drawings;
     const after = afterDocument.drawings;
-    const left = new Map(before.map(d => [d.id, d]));
-    const right = new Map(after.map(d => [d.id, d]));
-    const beforeOrder = before.filter(d => right.has(d.id)).map(d => d.id);
-    const afterOrder = after.filter(d => left.has(d.id)).map(d => d.id);
-    const moved = afterOrder.some(id => beforeOrder.indexOf(id) !== afterOrder.indexOf(id));
+    const left = new Map(before.map((d) => [d.id, d]));
+    const right = new Map(after.map((d) => [d.id, d]));
+    const beforeOrder = before.filter((d) => right.has(d.id)).map((d) => d.id);
+    const afterOrder = after.filter((d) => left.has(d.id)).map((d) => d.id);
+    const moved = afterOrder.some((id) => beforeOrder.indexOf(id) !== afterOrder.indexOf(id));
     let held = false;
-    const ids = [...new Set([...left.keys(), ...right.keys()])].filter(id => {
+    const ids = [...new Set([...left.keys(), ...right.keys()])].filter((id) => {
       const a = left.get(id);
       const b = right.get(id);
       if (JSON.stringify(a) === JSON.stringify(b) && beforeOrder.indexOf(id) === afterOrder.indexOf(id)) return false;
       // History is what the user did, and a read-only drawing is not theirs
       // to change: its content stays whatever a step says. Its place in the
       // stack is outside the policy, so a step that only restacked it runs.
-      if ((readOnly(a) || readOnly(b) || readOnly(this._host.get(id)))
-        && !(a && b && JSON.stringify({ ...a, zIndex: 0 }) === JSON.stringify({ ...b, zIndex: 0 }))) { held = true; return false; }
+      if (
+        (readOnly(a) || readOnly(b) || readOnly(this._host.get(id))) &&
+        !(a && b && JSON.stringify({ ...a, zIndex: 0 }) === JSON.stringify({ ...b, zIndex: 0 }))
+      ) {
+        held = true;
+        return false;
+      }
       return true;
     });
-    const beforeGroups = new Map((beforeDocument.groups ?? []).map(group => [group.id, group]));
-    const afterGroups = new Map((afterDocument.groups ?? []).map(group => [group.id, group]));
-    const changedGroups = new Set([...beforeGroups.keys(), ...afterGroups.keys()]
-      .filter(id => JSON.stringify(this._place(beforeGroups.get(id), id)) !== JSON.stringify(this._place(afterGroups.get(id), id))));
+    const beforeGroups = new Map((beforeDocument.groups ?? []).map((group) => [group.id, group]));
+    const afterGroups = new Map((afterDocument.groups ?? []).map((group) => [group.id, group]));
+    const changedGroups = new Set(
+      [...beforeGroups.keys(), ...afterGroups.keys()].filter(
+        (id) => JSON.stringify(this._place(beforeGroups.get(id), id)) !== JSON.stringify(this._place(afterGroups.get(id), id)),
+      ),
+    );
     const idle = !ids.length && !changedGroups.size && !moved;
     return { left, right, after, beforeOrder, afterOrder, ids, afterGroups, changedGroups, idle, held };
   }
@@ -131,10 +144,10 @@ export class DrawingHistory {
    */
   private _place(group: DrawingGroup | undefined, id: string, order?: boolean): DrawingGroup | undefined {
     const fixed = (member: string): boolean => readOnly(this._host.get(member));
-    const now = this._host._groups.find(item => item.id === id);
+    const now = this._host._groups.find((item) => item.id === id);
     const kept = now?.members.filter(fixed) ?? [];
     if (!kept.length && !group?.members.some(fixed)) return group;
-    const rest = group?.members.filter(member => !fixed(member) || (order && kept.includes(member))) ?? [];
+    const rest = group?.members.filter((member) => !fixed(member) || (order && kept.includes(member))) ?? [];
     const members = [...new Set([...rest, ...kept])];
     return members.length ? { id, name: (kept.length ? now : group)!.name, members } : undefined;
   }
@@ -148,34 +161,38 @@ export class DrawingHistory {
     const { left, right, after, beforeOrder, afterOrder, ids, afterGroups, changedGroups, idle, held } = this._delta(from, to);
     if (idle && held) return false;
     const changed = new Set(ids);
-    const previous = new Map(this._host._drawings.map(d => [d.id, d]));
-    const regrouped = [...changedGroups].map(id => this._place(afterGroups.get(id), id, true));
-    this._host._groups = this._host._groups.filter(group => !changedGroups.has(group.id));
+    const previous = new Map(this._host._drawings.map((d) => [d.id, d]));
+    const regrouped = [...changedGroups].map((id) => this._place(afterGroups.get(id), id, true));
+    this._host._groups = this._host._groups.filter((group) => !changedGroups.has(group.id));
     for (const group of regrouped) if (group) this._host._groups.push(group);
     // Property history patches in place. Removing and reinserting every edited
     // shape would also undo a later reorder performed on another chart.
-    this._host._drawings = this._host._drawings.filter(d => !changed.has(d.id) || right.has(d.id))
-      .map(d => changed.has(d.id) ? historyPatch(d, left.get(d.id), right.get(d.id)) as Drawing : d);
+    this._host._drawings = this._host._drawings
+      .filter((d) => !changed.has(d.id) || right.has(d.id))
+      .map((d) => (changed.has(d.id) ? (historyPatch(d, left.get(d.id), right.get(d.id)) as Drawing) : d));
     for (let i = 0; i < after.length; i++) {
       const drawing = after[i]!; // i is in range
       // An edit cannot resurrect somebody else's deletion. Only history which
       // actually removed an id can restore it here.
       if (!changed.has(drawing.id) || previous.has(drawing.id) || left.has(drawing.id)) continue;
-      const next = after.slice(i + 1).find(d => this._host.get(d.id) !== undefined);
-      const at = next === undefined ? this._host._drawings.length : this._host._drawings.findIndex(d => d.id === next.id);
+      const next = after.slice(i + 1).find((d) => this._host.get(d.id) !== undefined);
+      const at = next === undefined ? this._host._drawings.length : this._host._drawings.findIndex((d) => d.id === next.id);
       this._host._drawings.splice(at, 0, drawing);
     }
-    const reordered = afterOrder.filter(id => beforeOrder.indexOf(id) !== afterOrder.indexOf(id))
-      .map(id => this._host.get(id)).filter((d): d is Drawing => d !== undefined);
-    const moving = new Set(reordered.map(d => d.id));
+    const reordered = afterOrder
+      .filter((id) => beforeOrder.indexOf(id) !== afterOrder.indexOf(id))
+      .map((id) => this._host.get(id))
+      .filter((d): d is Drawing => d !== undefined);
+    const moving = new Set(reordered.map((d) => d.id));
     let position = 0;
-    this._host._drawings = this._host._drawings.map(d => moving.has(d.id) ? reordered[position++]! : d); // one per moving
+    this._host._drawings = this._host._drawings.map((d) => (moving.has(d.id) ? reordered[position++]! : d)); // one per moving
     this._host._pruneSelection();
     this._host._sync();
     for (const id of ids) {
       const drawing = this._host.get(id);
       const old = previous.get(id);
-      if (drawing !== undefined) this._host._chart.emit(old === undefined ? 'draw:add' : 'draw:update', { drawing, history: true } satisfies DrawingEvent);
+      if (drawing !== undefined)
+        this._host._chart.emit(old === undefined ? 'draw:add' : 'draw:update', { drawing, history: true } satisfies DrawingEvent);
       else if (old !== undefined) this._host._chart.emit('draw:remove', { drawing: old, history: true } satisfies DrawingEvent);
     }
     this._host._emitChange(ids, kind);
@@ -184,8 +201,9 @@ export class DrawingHistory {
 
   public untracked<T>(fn: () => T): T {
     this._untracked++;
-    try { return fn(); }
-    finally {
+    try {
+      return fn();
+    } finally {
       // An edit a throw cut short is still the host's, and must not join the next one.
       if (--this._untracked === 0) this._takeInHostEdit();
     }
@@ -199,17 +217,20 @@ export class DrawingHistory {
     const was = migrateDrawings(JSON.parse(from));
     const now = this._host._document(this._host._drawings);
     const take = <T extends { id: string }>(list: T[], before: readonly T[], after: readonly T[]): T[] => {
-      const left = new Map(before.map(item => [item.id, JSON.stringify(item)]));
-      const right = new Map(after.map(item => [item.id, item]));
-      const changed = new Set([...left.keys(), ...right.keys()]
-        .filter(id => left.get(id) !== (right.has(id) ? JSON.stringify(right.get(id)) : undefined)));
+      const left = new Map(before.map((item) => [item.id, JSON.stringify(item)]));
+      const right = new Map(after.map((item) => [item.id, item]));
+      const changed = new Set(
+        [...left.keys(), ...right.keys()].filter((id) => left.get(id) !== (right.has(id) ? JSON.stringify(right.get(id)) : undefined)),
+      );
       // Changed where a step has it, gone everywhere, and made everywhere: a
       // drawing the host changed is not put into a step from before it existed.
-      const out = list.filter(item => !changed.has(item.id) || right.has(item.id)).map(item => (changed.has(item.id) ? right.get(item.id)! : item));
-      for (const id of changed) if (!left.has(id) && !out.some(item => item.id === id)) out.push(right.get(id)!);
+      const out = list
+        .filter((item) => !changed.has(item.id) || right.has(item.id))
+        .map((item) => (changed.has(item.id) ? right.get(item.id)! : item));
+      for (const id of changed) if (!left.has(id) && !out.some((item) => item.id === id)) out.push(right.get(id)!);
       return out;
     };
-    this._rebase(document => {
+    this._rebase((document) => {
       document.drawings = take(document.drawings, was.drawings, now.drawings);
       document.groups = take(document.groups ?? [], was.groups ?? [], now.groups ?? []);
     });
@@ -228,7 +249,10 @@ export class DrawingHistory {
     // The host's own act, like any edit inside `untracked`: a step nowhere.
     if (this._untracked > 0) return;
     const owner = this._host._anchorSteps;
-    if (owner !== null) { if (!outside) owner(step); return; }
+    if (owner !== null) {
+      if (!outside) owner(step);
+      return;
+    }
     const text = this._host._historyText();
     this._undo.push({ before: text, after: text, step: nextStep++, external: step });
     if (this._undo.length > this._host._opts.historyLimit) this._undo.shift();
@@ -251,7 +275,10 @@ export class DrawingHistory {
     const before = this._host._historyText();
     // The host's own act: no step, both branches kept, and the recorded
     // steps take the change in once it is made.
-    if (this._untracked > 0) { this._hostEdit ??= before; return; }
+    if (this._untracked > 0) {
+      this._hostEdit ??= before;
+      return;
+    }
     this._pendingHistory = { before, after: before, step: nextStep++ };
     this._undo.push(this._pendingHistory);
     if (this._undo.length > this._host._opts.historyLimit) this._undo.shift();

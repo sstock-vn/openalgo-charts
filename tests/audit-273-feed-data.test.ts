@@ -15,8 +15,12 @@ import type { BarSubscriptionOptions, BarsRequest, DataFeed } from '../src/feed/
 import type { Bar } from '../src/model/bar';
 
 const cleanup: (() => void)[] = [];
-afterEach(() => { for (const stop of cleanup.splice(0).reverse()) stop(); });
-const flush = async (): Promise<void> => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+afterEach(() => {
+  for (const stop of cleanup.splice(0).reverse()) stop();
+});
+const flush = async (): Promise<void> => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
 
 /** UTC seconds of a wall-clock time in IST on 12 November 2026 (plus `days`). */
 const ist = (h: number, m: number, days = 0): number => Date.UTC(2026, 10, 12 + days, h, m) / 1000 - 19_800;
@@ -24,15 +28,19 @@ const ist = (h: number, m: number, days = 0): number => Date.UTC(2026, 10, 12 + 
 function liveFeed() {
   let socket: { onmessage: ((event: { data: string }) => void) | null } | undefined;
   const feed = new OpenAlgoLiveDataFeed({
-    apiKey: 'k', baseUrl: '', wsUrl: 'ws://test', heartbeat: { timeoutMs: 0 },
+    apiKey: 'k',
+    baseUrl: '',
+    wsUrl: 'ws://test',
+    heartbeat: { timeoutMs: 0 },
     socketFactory: () => (socket = { readyState: 1, send() {}, close() {}, onopen: null, onclose: null, onmessage: null } as never),
   });
   cleanup.push(() => feed.close());
-  const frame = (data: Record<string, unknown>): void => socket!.onmessage!({ data: JSON.stringify({ data: { symbol: 'X', exchange: 'NSE', ...data } }) });
+  const frame = (data: Record<string, unknown>): void =>
+    socket!.onmessage!({ data: JSON.stringify({ data: { symbol: 'X', exchange: 'NSE', ...data } }) });
   /** Subscribe seeded from `seed`, returning every bar the feed delivers. */
   const subscribe = (interval: string, seed: Bar): Bar[] => {
     const bars: Bar[] = [];
-    feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval, from: 0 }, bar => bars.push(bar), { seedFrom: seed });
+    feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval, from: 0 }, (bar) => bars.push(bar), { seedFrom: seed });
     return bars;
   };
   return { frame, subscribe };
@@ -43,8 +51,14 @@ describe('the live candle grid follows the history it is seeded with', () => {
   it('keeps session-anchored hourly bars on their 09:15 grid', () => {
     const { frame, subscribe } = liveFeed();
     const bars = subscribe('1h', seedAt(ist(10, 15)));
-    for (const [h, m, price] of [[10, 20, 101], [10, 29, 102], [10, 31, 104.8], [11, 10, 106]] as const) frame({ ltp: price, ltq: 1, timestamp: ist(h, m) });
-    expect(bars.map(bar => bar.time)).toEqual([ist(10, 15), ist(10, 15), ist(10, 15), ist(10, 15)]);
+    for (const [h, m, price] of [
+      [10, 20, 101],
+      [10, 29, 102],
+      [10, 31, 104.8],
+      [11, 10, 106],
+    ] as const)
+      frame({ ltp: price, ltq: 1, timestamp: ist(h, m) });
+    expect(bars.map((bar) => bar.time)).toEqual([ist(10, 15), ist(10, 15), ist(10, 15), ist(10, 15)]);
     expect(bars[3]).toMatchObject({ open: 100, high: 106, close: 106 });
     frame({ ltp: 107, ltq: 1, timestamp: ist(11, 16) });
     expect(bars[4]!.time).toBe(ist(11, 15));
@@ -55,7 +69,7 @@ describe('the live candle grid follows the history it is seeded with', () => {
     const bars = subscribe('30m', seedAt(ist(10, 15)));
     frame({ ltp: 101, ltq: 1, timestamp: ist(10, 31) });
     frame({ ltp: 102, ltq: 1, timestamp: ist(10, 46) });
-    expect(bars.map(bar => bar.time)).toEqual([ist(10, 15), ist(10, 45)]);
+    expect(bars.map((bar) => bar.time)).toEqual([ist(10, 15), ist(10, 45)]);
   });
 
   it('keeps a daily bar stamped at IST midnight whole through the day', () => {
@@ -64,7 +78,7 @@ describe('the live candle grid follows the history it is seeded with', () => {
     frame({ ltp: 101, ltq: 1, timestamp: ist(10, 0) });
     frame({ ltp: 102, ltq: 1, timestamp: ist(15, 0) });
     frame({ ltp: 103, ltq: 1, timestamp: ist(9, 20, 1) });
-    expect(bars.map(bar => bar.time)).toEqual([ist(0, 0), ist(0, 0), ist(0, 0, 1)]);
+    expect(bars.map((bar) => bar.time)).toEqual([ist(0, 0), ist(0, 0), ist(0, 0, 1)]);
   });
 
   it('leaves a daily bar stamped at 00:00 UTC exactly as before', () => {
@@ -73,7 +87,7 @@ describe('the live candle grid follows the history it is seeded with', () => {
     const bars = subscribe('D', seedAt(midnight));
     frame({ ltp: 101, ltq: 1, timestamp: ist(10, 0) });
     frame({ ltp: 102, ltq: 1, timestamp: ist(6, 0, 1) });
-    expect(bars.map(bar => bar.time)).toEqual([midnight, midnight + 86_400]);
+    expect(bars.map((bar) => bar.time)).toEqual([midnight, midnight + 86_400]);
   });
 
   it('keeps a Monday-stamped weekly bar whole through Friday', () => {
@@ -83,7 +97,7 @@ describe('the live candle grid follows the history it is seeded with', () => {
     frame({ ltp: 101, ltq: 1, timestamp: monday + 2 * 86_400 + 18_000 });
     frame({ ltp: 102, ltq: 1, timestamp: monday + 4 * 86_400 + 18_000 });
     frame({ ltp: 103, ltq: 1, timestamp: monday + 7 * 86_400 + 18_000 });
-    expect(bars.map(bar => bar.time)).toEqual([monday, monday, monday + 604_800]);
+    expect(bars.map((bar) => bar.time)).toEqual([monday, monday, monday + 604_800]);
   });
 });
 
@@ -94,7 +108,7 @@ describe('live volume without a quantity on the frame', () => {
     frame({ ltp: 101, timestamp: ist(10, 15) + 20 });
     frame({ ltp: 102, timestamp: ist(10, 16) + 5 });
     frame({ ltp: 103, timestamp: ist(10, 16) + 9 });
-    expect(bars.map(bar => bar.volume)).toEqual([1000, undefined, undefined]);
+    expect(bars.map((bar) => bar.volume)).toEqual([1000, undefined, undefined]);
   });
 
   it('takes the change in the day total when a frame carries one but no quantity', () => {
@@ -103,7 +117,7 @@ describe('live volume without a quantity on the frame', () => {
     frame({ ltp: 101, volume: 50_000, timestamp: ist(10, 15) + 20 });
     frame({ ltp: 101, volume: 50_030, timestamp: ist(10, 15) + 40 });
     frame({ ltp: 102, volume: 50_050, timestamp: ist(10, 16) + 5 });
-    expect(bars.map(bar => bar.volume)).toEqual([1000, 1030, 20]);
+    expect(bars.map((bar) => bar.volume)).toEqual([1000, 1030, 20]);
   });
 
   it('still sums the quantity a frame does carry', () => {
@@ -140,8 +154,17 @@ describe('a refresh of the forming bar', () => {
   function streamed(history: () => Bar[], pollIntervalMs = 0) {
     let push!: (value: Bar) => void;
     let options!: BarSubscriptionOptions;
-    const controller = new DataLoadingController({ getBars: async () => history(),
-      subscribeBars: (_request, callback, opts) => { push = callback; options = opts!; return () => {}; } }, { now: () => 300, pollIntervalMs });
+    const controller = new DataLoadingController(
+      {
+        getBars: async () => history(),
+        subscribeBars: (_request, callback, opts) => {
+          push = callback;
+          options = opts!;
+          return () => {};
+        },
+      },
+      { now: () => 300, pollIntervalMs },
+    );
     cleanup.push(() => controller.destroy());
     return { controller, push: (value: Bar) => push(value), resync: () => options.onResync!() };
   }
@@ -156,7 +179,9 @@ describe('a refresh of the forming bar', () => {
       await vi.advanceTimersByTimeAsync(150);
       expect(calls).toBe(2);
       expect(controller.bars()[0]).toMatchObject({ open: 10, high: 15, low: 9, close: 15 });
-    } finally { vi.useRealTimers(); }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('takes the history close on a refresh the host asks for', async () => {
@@ -187,21 +212,43 @@ describe('a derived timeframe fed frames stamped in an older bucket', () => {
     let subscriptions = 0;
     let emit!: (value: Bar) => void;
     const source: DataFeed = {
-      getBars: async () => { requests++; return Array.from({ length: 21 }, (_, i) => bar(start + i * 60, 10)); },
-      subscribeBars: (_request, callback) => { subscriptions++; emit = callback; return () => {}; },
+      getBars: async () => {
+        requests++;
+        return Array.from({ length: 21 }, (_, i) => bar(start + i * 60, 10));
+      },
+      subscribeBars: (_request, callback) => {
+        subscriptions++;
+        emit = callback;
+        return () => {};
+      },
     };
     const now = start + 20 * 60 + 30;
-    const feed = withTimeframes(source, { now: () => now, market: () => ({ key: 'utc', calendar, sources: [{ interval: '1m', bounds: t => {
-      const from = Math.floor(t / 60) * 60;
-      return { time: from, from, to: from + 60 };
-    } }] }) });
+    const feed = withTimeframes(source, {
+      now: () => now,
+      market: () => ({
+        key: 'utc',
+        calendar,
+        sources: [
+          {
+            interval: '1m',
+            bounds: (t) => {
+              const from = Math.floor(t / 60) * 60;
+              return { time: from, from, to: from + 60 };
+            },
+          },
+        ],
+      }),
+    });
     cleanup.push(() => feed.destroy());
     const controller = new DataLoadingController(feed, { now: () => now });
     cleanup.push(() => controller.destroy());
     await controller.load({ symbol: 'X', exchange: 'TEST', interval: '5m', from: start, to: now });
     await flush();
     const before = { requests, subscriptions };
-    for (let i = 0; i < 10; i++) { emit(bar(start + 2 * 60, 10)); await flush(); }
+    for (let i = 0; i < 10; i++) {
+      emit(bar(start + 2 * 60, 10));
+      await flush();
+    }
     expect({ requests, subscriptions }).toEqual(before);
     expect(controller.getState().status).toBe('ready');
     emit(bar(start + 20 * 60, 12));
@@ -213,9 +260,9 @@ describe('a warm load whose tail request comes back empty', () => {
   it('keeps the cached bars and reports the history stale', async () => {
     const T = 1_700_000_040;
     const now = T + 5 * 60 + 30;
-    const full = [0, 1, 2, 3, 4, 5].map(i => bar(T + i * 60, 100 + i));
+    const full = [0, 1, 2, 3, 4, 5].map((i) => bar(T + i * 60, 100 + i));
     let calls = 0;
-    const feed = withBarCache({ getBars: async () => ++calls === 1 ? full : [] }, { now: () => now * 1000 });
+    const feed = withBarCache({ getBars: async () => (++calls === 1 ? full : []) }, { now: () => now * 1000 });
     const request = { symbol: 'X', exchange: 'NSE', interval: '1m', from: T, to: now };
     const first = new DataLoadingController(feed, { now: () => now });
     await first.load(request);
@@ -224,6 +271,6 @@ describe('a warm load whose tail request comes back empty', () => {
     cleanup.push(() => second.destroy());
     await second.load(request);
     expect(second.getState()).toMatchObject({ status: 'stale', error: expect.any(Error) });
-    expect(second.bars().map(value => value.time - T)).toEqual([0, 60, 120, 180, 240]);
+    expect(second.bars().map((value) => value.time - T)).toEqual([0, 60, 120, 180, 240]);
   });
 });

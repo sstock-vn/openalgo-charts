@@ -5,7 +5,10 @@ import type { DrawingTemplateRepository } from '../../src/workspace/drawing-temp
 declare global {
   interface Window {
     __drawUi: {
-      widget: Widget; templates: DrawingTemplateRepository; ready: boolean; errors: string[];
+      widget: Widget;
+      templates: DrawingTemplateRepository;
+      ready: boolean;
+      errors: string[];
       ids: { trend: string; level: string; box: string };
       bars: Array<{ time: number; open: number; high: number; low: number; close: number }>;
     };
@@ -14,7 +17,7 @@ declare global {
 
 async function mount(page: Page, theme: 'dark' | 'light' = 'dark'): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1280, height: 760 });
   await page.goto(`/tests/e2e/widget-drawing-ui-fixture.html?theme=${theme}`);
   await page.waitForFunction(() => window.__drawUi?.ready === true);
@@ -23,34 +26,50 @@ async function mount(page: Page, theme: 'dark' | 'light' = 'dark'): Promise<stri
 
 const WORKSPACE_MODULE = '/dist/openalgo-charts.workspace.mjs';
 
-const select = (page: Page, ...keys: Array<'trend' | 'level' | 'box'>) => page.evaluate(names => {
-  const { widget, ids } = window.__drawUi;
-  widget.draw.select(names.map(name => ids[name]));
-}, keys);
+const select = (page: Page, ...keys: Array<'trend' | 'level' | 'box'>) =>
+  page.evaluate((names) => {
+    const { widget, ids } = window.__drawUi;
+    widget.draw.select(names.map((name) => ids[name]));
+  }, keys);
 
 /** A point on the chart in page pixels, from a time and a price. */
-const at = (page: Page, time: number, price: number) => page.evaluate(([t, p]) => {
-  const { widget } = window.__drawUi;
-  const box = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
-  return { x: box.left + widget.chart.timeToCoordinate(t), y: box.top + widget.chart.priceToCoordinate(p)! };
-}, [time, price] as const);
+const at = (page: Page, time: number, price: number) =>
+  page.evaluate(
+    ([t, p]) => {
+      const { widget } = window.__drawUi;
+      const box = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
+      return { x: box.left + widget.chart.timeToCoordinate(t), y: box.top + widget.chart.priceToCoordinate(p)! };
+    },
+    [time, price] as const,
+  );
 
 /** Pixels of one colour on the top drawing canvas, to see a stroke get heavier. */
-const ink = (page: Page, rgb: [number, number, number]) => page.locator('.oac-chart canvas').nth(1).evaluate((element, target) => {
-  const canvas = element as HTMLCanvasElement;
-  const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-  let n = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    if (Math.abs(data[i] - target[0]) < 40 && Math.abs(data[i + 1] - target[1]) < 40 && Math.abs(data[i + 2] - target[2]) < 40 && data[i + 3] > 120) n++;
-  }
-  return n;
-}, rgb);
+const ink = (page: Page, rgb: [number, number, number]) =>
+  page
+    .locator('.oac-chart canvas')
+    .nth(1)
+    .evaluate((element, target) => {
+      const canvas = element as HTMLCanvasElement;
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (
+          Math.abs(data[i] - target[0]) < 40 &&
+          Math.abs(data[i + 1] - target[1]) < 40 &&
+          Math.abs(data[i + 2] - target[2]) < 40 &&
+          data[i + 3] > 120
+        )
+          n++;
+      }
+      return n;
+    }, rgb);
 
-const style = (page: Page, key: 'trend' | 'level' | 'box') => page.evaluate(name => {
-  const { widget, ids } = window.__drawUi;
-  const d = widget.draw.get(ids[name])!;
-  return { ...d.style, locked: d.locked === true, points: d.points };
-}, key);
+const style = (page: Page, key: 'trend' | 'level' | 'box') =>
+  page.evaluate((name) => {
+    const { widget, ids } = window.__drawUi;
+    const d = widget.draw.get(ids[name])!;
+    return { ...d.style, locked: d.locked === true, points: d.points };
+  }, key);
 
 test('the floating toolbar sits by the selection, edits it in one step and follows a pan', async ({ page }, info) => {
   const errors = await mount(page);
@@ -64,7 +83,7 @@ test('the floating toolbar sits by the selection, edits it in one step and follo
   expect(placed!.x).toBeGreaterThanOrEqual(chart!.x);
   expect(placed!.x + placed!.width).toBeLessThanOrEqual(chart!.x + chart!.width);
   const anchors = await page.evaluate(() => window.__drawUi.widget.draw.screenPoints(window.__drawUi.ids.trend)!);
-  expect(placed!.y + placed!.height).toBeLessThanOrEqual(chart!.y + Math.min(...anchors.map(p => p.y)));
+  expect(placed!.y + placed!.height).toBeLessThanOrEqual(chart!.y + Math.min(...anchors.map((p) => p.y)));
   await page.screenshot({ path: info.outputPath('toolbar.png') });
 
   const before = await ink(page, [240, 160, 32]);
@@ -93,20 +112,21 @@ test('the floating toolbar sits by the selection, edits it in one step and follo
   await expect.poll(async () => (await bar.boundingBox())!.x).not.toBe(x0);
 
   // Dragging the price axis rescales it with no pan or zoom: the bar keeps its gap over the line.
-  const gap = () => page.evaluate(() => {
-    const { widget, ids } = window.__drawUi;
-    const box = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
-    const top = box.top + Math.min(...widget.draw.screenPoints(ids.trend)!.map(p => p.y));
-    return top - widget.root.querySelector('.oac-drawbar')!.getBoundingClientRect().bottom;
-  });
+  const gap = () =>
+    page.evaluate(() => {
+      const { widget, ids } = window.__drawUi;
+      const box = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
+      const top = box.top + Math.min(...widget.draw.screenPoints(ids.trend)!.map((p) => p.y));
+      return top - widget.root.querySelector('.oac-drawbar')!.getBoundingClientRect().bottom;
+    });
   expect(await gap()).toBeCloseTo(10, 0);
   const axisX = chart!.x + chart!.width - 25;
-  const lineTop = await page.evaluate(() => window.__drawUi.widget.draw.screenPoints(window.__drawUi.ids.trend)!.map(p => p.y));
+  const lineTop = await page.evaluate(() => window.__drawUi.widget.draw.screenPoints(window.__drawUi.ids.trend)!.map((p) => p.y));
   await page.mouse.move(axisX, chart!.y + chart!.height * 0.45);
   await page.mouse.down();
   await page.mouse.move(axisX, chart!.y + chart!.height * 0.45 + 90, { steps: 8 });
   await page.mouse.up();
-  expect(await page.evaluate(() => window.__drawUi.widget.draw.screenPoints(window.__drawUi.ids.trend)!.map(p => p.y))).not.toEqual(lineTop);
+  expect(await page.evaluate(() => window.__drawUi.widget.draw.screenPoints(window.__drawUi.ids.trend)!.map((p) => p.y))).not.toEqual(lineTop);
   await expect.poll(gap).toBeCloseTo(10, 0);
   await page.screenshot({ path: info.outputPath('axis-drag.png') });
   expect(errors).toEqual([]);
@@ -141,9 +161,9 @@ test('a mixed selection says mixed, locks and deletes as one step, and a read-on
   expect(errors).toEqual([]);
 });
 
-test('the rail and the right-click menu act on a selection in one step each, by the toolbar\'s rules', async ({ page }, info) => {
+test("the rail and the right-click menu act on a selection in one step each, by the toolbar's rules", async ({ page }, info) => {
   const errors = await mount(page);
-  const order = () => page.evaluate(() => window.__drawUi.widget.draw.drawings().map(d => `${d.id}:${d.zIndex}`));
+  const order = () => page.evaluate(() => window.__drawUi.widget.draw.drawings().map((d) => `${d.id}:${d.zIndex}`));
   const undo = () => page.evaluate(() => window.__drawUi.widget.history.undo());
   await select(page, 'trend', 'level');
   // The rail's lock: one press, one step back.
@@ -153,9 +173,15 @@ test('the rail and the right-click menu act on a selection in one step each, by 
   await undo();
   expect((await style(page, 'trend')).locked || (await style(page, 'level')).locked).toBe(false);
   // A partly locked selection reads unlocked in the menu, deletes, and locks whole in one step.
-  await page.evaluate(() => { const { widget, ids } = window.__drawUi; widget.draw.update(ids.level, { locked: true }); });
+  await page.evaluate(() => {
+    const { widget, ids } = window.__drawUi;
+    widget.draw.update(ids.level, { locked: true });
+  });
   await select(page, 'trend', 'level');
-  const ends = await page.evaluate(() => { const { widget, ids } = window.__drawUi; return widget.draw.get(ids.trend)!.points; });
+  const ends = await page.evaluate(() => {
+    const { widget, ids } = window.__drawUi;
+    return widget.draw.get(ids.trend)!.points;
+  });
   const [a, b] = [await at(page, ends[0]!.time, ends[0]!.price), await at(page, ends[1]!.time, ends[1]!.price)];
   const onTrend = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   const menu = page.locator('.oac-ctx');
@@ -228,11 +254,11 @@ test('a saved default reaches the next drawing placed with that tool, in the one
   await page.getByRole('menuitemradio', { name: '3 px' }).click();
   await bar.locator('[data-drawbar="more"]').click();
   await page.getByRole('menuitem', { name: 'Save as default for this tool' }).click();
-  await expect.poll(() => page.evaluate(async () => (await window.__drawUi.templates.load()).defaults.map(d => d.tool))).toEqual(['trend-line']);
+  await expect.poll(() => page.evaluate(async () => (await window.__drawUi.templates.load()).defaults.map((d) => d.tool))).toEqual(['trend-line']);
   const existing = await page.evaluate(() => window.__drawUi.widget.draw.get(window.__drawUi.ids.box)!.style.lineWidth);
 
   // Place a trend line the way a user does: the rail's tool, two clicks on the chart.
-  const bars = await page.evaluate(() => window.__drawUi.bars.slice(-120, -20).map(b => ({ time: b.time, low: b.low, high: b.high })));
+  const bars = await page.evaluate(() => window.__drawUi.bars.slice(-120, -20).map((b) => ({ time: b.time, low: b.low, high: b.high })));
   const from = await at(page, bars[10].time, bars[10].low);
   const to = await at(page, bars[80].time, bars[80].high);
   await page.evaluate(() => window.__drawUi.widget.draw.setTool('trend-line'));
@@ -260,8 +286,15 @@ test('a named template saves from the more menu and applies to another drawing o
   await page.evaluate(() => {
     const { widget, ids, bars } = window.__drawUi;
     const n = bars.length;
-    (window as unknown as { second: string }).second = widget.draw.add({ tool: 'trend-line', paneIndex: 0, style: {},
-      points: [{ time: bars[n - 90].time, price: bars[n - 90].high }, { time: bars[n - 30].time, price: bars[n - 30].high }] }).id;
+    (window as unknown as { second: string }).second = widget.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: bars[n - 90].time, price: bars[n - 90].high },
+        { time: bars[n - 30].time, price: bars[n - 30].high },
+      ],
+    }).id;
     widget.draw.select(ids.trend);
   });
   await bar.locator('[data-drawbar="more"]').click();
@@ -276,13 +309,15 @@ test('a named template saves from the more menu and applies to another drawing o
   await page.getByRole('menuitem', { name: 'Apply Swing low support' }).click();
   expect(await page.evaluate(() => window.__drawUi.widget.draw.get((window as unknown as { second: string }).second)!.style.color)).toBe('#f0a020');
   await page.evaluate(() => window.__drawUi.widget.history.undo());
-  expect(await page.evaluate(() => window.__drawUi.widget.draw.get((window as unknown as { second: string }).second)!.style.color)).not.toBe('#f0a020');
+  expect(await page.evaluate(() => window.__drawUi.widget.draw.get((window as unknown as { second: string }).second)!.style.color)).not.toBe(
+    '#f0a020',
+  );
   expect(errors).toEqual([]);
 });
 
 test('templates kept in IndexedDB survive a reload, per namespace, and a stale write is refused', async ({ page }) => {
   const errors = await mount(page);
-  const saved = await page.evaluate(async modulePath => {
+  const saved = await page.evaluate(async (modulePath) => {
     const { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } = await import(modulePath);
     const storage = createIndexedDbDrawingTemplateStorage(indexedDB, 'drawing-templates-e2e');
     let n = 0;
@@ -291,14 +326,18 @@ test('templates kept in IndexedDB survive a reload, per namespace, and a stale w
     await repo.setDefault('rectangle', { 'style.fill': true, 'style.fillOpacity': 0.1 });
     // Prepared against revision 1, after the catalog moved on to 2.
     let refused = '';
-    try { await repo.setDefault('ray', { 'style.lineWidth': 3 }, { expectedRevision: 1 }); } catch (error) { refused = (error as Error).name; }
+    try {
+      await repo.setDefault('ray', { 'style.lineWidth': 3 }, { expectedRevision: 1 });
+    } catch (error) {
+      refused = (error as Error).name;
+    }
     const other = await new DrawingTemplateRepository(storage, 'another-account').load();
     await storage.close();
     return { refused, other: other.templates.length + other.defaults.length };
   }, WORKSPACE_MODULE);
   expect(saved).toEqual({ refused: 'DrawingTemplateConflictError', other: 0 });
   await page.reload();
-  const loaded = await page.evaluate(async modulePath => {
+  const loaded = await page.evaluate(async (modulePath) => {
     const { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } = await import(modulePath);
     const storage = createIndexedDbDrawingTemplateStorage(indexedDB, 'drawing-templates-e2e');
     const catalog = await new DrawingTemplateRepository(storage, 'desk').load();
@@ -306,8 +345,18 @@ test('templates kept in IndexedDB survive a reload, per namespace, and a stale w
     return catalog;
   }, WORKSPACE_MODULE);
   expect(loaded).toEqual({
-    version: 1, revision: 2,
-    templates: [{ id: 't1', name: 'Swing low support', tool: 'trend-line', values: { 'style.color': '#f0a020', 'style.lineWidth': 2 }, createdAt: 1000, updatedAt: 1000 }],
+    version: 1,
+    revision: 2,
+    templates: [
+      {
+        id: 't1',
+        name: 'Swing low support',
+        tool: 'trend-line',
+        values: { 'style.color': '#f0a020', 'style.lineWidth': 2 },
+        createdAt: 1000,
+        updatedAt: 1000,
+      },
+    ],
     defaults: [{ tool: 'rectangle', values: { 'style.fill': true, 'style.fillOpacity': 0.1 }, updatedAt: 1000 }],
   });
   expect(errors).toEqual([]);
@@ -322,9 +371,17 @@ test('the coordinates tab shows each anchor on the chart clock and moves it to a
   await dialog.getByRole('tab', { name: 'Coordinates' }).click();
   const anchor = await style(page, 'trend');
   const row = dialog.locator('.oac-coords__row').nth(1);
-  const expected = await page.evaluate(time => {
-    const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-    const p = Object.fromEntries(f.formatToParts(new Date(time * 1000)).map(part => [part.type, part.value]));
+  const expected = await page.evaluate((time) => {
+    const f = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    const p = Object.fromEntries(f.formatToParts(new Date(time * 1000)).map((part) => [part.type, part.value]));
     return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
   }, anchor.points[1].time);
   await expect(row.locator('.oac-coords__date')).toHaveValue(expected.date);
@@ -383,7 +440,7 @@ test('a date typed into the coordinates tab moves the anchor once, when the focu
 test('the objects panel reorders by dragging a row and by Alt with an arrow key', async ({ page }, info) => {
   const errors = await mount(page);
   await page.evaluate(() => window.__drawUi.widget.openObjects());
-  const stack = () => page.evaluate(() => window.__drawUi.widget.objects.stack(0).map(item => item.name));
+  const stack = () => page.evaluate(() => window.__drawUi.widget.objects.stack(0).map((item) => item.name));
   expect(await stack()).toEqual(['RELIANCE', 'Trend Line', 'Horizontal Line', 'Rectangle']);
   const rows = page.locator('.oac-objects__row[data-object-id^="drawing:"]');
   await expect(page.locator('.oac-objects__hint')).toContainText('back to front');
@@ -417,20 +474,29 @@ for (const theme of ['dark', 'light'] as const) {
         const node = document.createElement('span');
         node.style.color = color;
         root.appendChild(node);
-        const rgb = getComputedStyle(node).color.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number) as [number, number, number];
+        const rgb = getComputedStyle(node)
+          .color.match(/\d+(\.\d+)?/g)!
+          .slice(0, 3)
+          .map(Number) as [number, number, number];
         node.remove();
         return rgb;
       };
       const lum = ([r, g, b]: [number, number, number]) => {
-        const c = (v: number) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+        const c = (v: number) => {
+          const s = v / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
         return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
       };
       const ratio = (a: string, b: string) => {
         const [x, y] = [lum(probe(a)), lum(probe(b))];
         return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
       };
-      return Object.fromEntries(['faint', 'up', 'down'].flatMap(role => ['bg', 'panel', 'panel-2', 'elev']
-        .map(surface => [`${role} on ${surface}`, ratio(`var(--oac-${role})`, `var(--oac-${surface})`)])));
+      return Object.fromEntries(
+        ['faint', 'up', 'down'].flatMap((role) =>
+          ['bg', 'panel', 'panel-2', 'elev'].map((surface) => [`${role} on ${surface}`, ratio(`var(--oac-${role})`, `var(--oac-${surface})`)]),
+        ),
+      );
     });
     for (const [pair, value] of Object.entries(ratios)) expect(value, pair).toBeGreaterThanOrEqual(4.5);
     expect(errors).toEqual([]);

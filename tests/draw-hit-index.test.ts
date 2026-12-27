@@ -10,9 +10,18 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  BUILTIN_DRAWING_TOOLS, DrawingLayer, getDrawingTool, hasDrawingTool, registerDrawingTool, sortByZIndex,
-  TREND_LINE, HORIZONTAL_LINE, RECTANGLE, TEXT,
-  type Drawing, type DrawingTool,
+  BUILTIN_DRAWING_TOOLS,
+  DrawingLayer,
+  getDrawingTool,
+  hasDrawingTool,
+  registerDrawingTool,
+  sortByZIndex,
+  TREND_LINE,
+  HORIZONTAL_LINE,
+  RECTANGLE,
+  TEXT,
+  type Drawing,
+  type DrawingTool,
 } from '../src/draw/index';
 import { projectAnchors } from '../src/draw/layer';
 import { toolHitBox, inHitBox } from '../src/draw/hit-index';
@@ -40,7 +49,9 @@ function seeded(seed: number): () => number {
 function marketBars(count: number, seed = 7): { time: number; open: number; high: number; low: number; close: number }[] {
   const rnd = seeded(seed);
   const out = [];
-  let price = 1840, vol = 1.2, time = T0;
+  let price = 1840,
+    vol = 1.2,
+    time = T0;
   for (let i = 0; i < count; i++) {
     vol = Math.max(0.3, Math.min(6, vol * (0.9 + rnd() * 0.22) + (rnd() < 0.03 ? 2 : 0)));
     const open = price;
@@ -56,10 +67,16 @@ function marketBars(count: number, seed = 7): { time: number; open: number; high
 
 /** A render context with affine scales, as the layer's own tests use. */
 function affineRc(width: number, height: number, rnd: () => number): PrimitiveRenderContext {
-  const spacing = 1 + rnd() * 12, origin = rnd() * width;
-  const top = 1900 + rnd() * 100, perPrice = height / (80 + rnd() * 300);
+  const spacing = 1 + rnd() * 12,
+    origin = rnd() * width;
+  const top = 1900 + rnd() * 100,
+    perPrice = height / (80 + rnd() * 300);
   return {
-    plotWidth: width, plotHeight: height, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    plotWidth: width,
+    plotHeight: height,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
     timeScale: { indexToX: (i: number) => origin + i * spacing },
     dataLayer: { timeToIndexFloat: (t: number) => (t - T0) / 60, length: 0 },
     priceScale: { priceToY: (p: number) => (top - p) * perPrice, format: (v: number) => v.toFixed(2) },
@@ -73,10 +90,13 @@ const TEXTS = ['', 'Swing low', 'Breakout\nretest', 'Level|Price\nEntry|1842.5\n
 /** A random drawing of `tool`, in data space or, where the tool allows it, pinned to the plot. */
 function randomDrawing(tool: DrawingTool, rnd: () => number, id: string): Drawing {
   const count = tool.points > 0 ? tool.points + (tool.id.endsWith('position') && rnd() < 0.5 ? 1 : 0) : 2 + Math.floor(rnd() * 6);
-  const levels = rnd() < 0.5 ? undefined : Array.from({ length: 1 + Math.floor(rnd() * 5) }, () => ({
-    ratio: pick(rnd, [0, 0.236, 0.5, 1, 1.618, -0.5, 2.618, 4.236, NaN]),
-    enabled: rnd() < 0.85 ? undefined : false,
-  }));
+  const levels =
+    rnd() < 0.5
+      ? undefined
+      : Array.from({ length: 1 + Math.floor(rnd() * 5) }, () => ({
+          ratio: pick(rnd, [0, 0.236, 0.5, 1, 1.618, -0.5, 2.618, 4.236, NaN]),
+          enabled: rnd() < 0.85 ? undefined : false,
+        }));
   const style = {
     extendLeft: pick(rnd, [undefined, true, false]),
     extendRight: pick(rnd, [undefined, true, false]),
@@ -97,7 +117,13 @@ function randomDrawing(tool: DrawingTool, rnd: () => number, id: string): Drawin
   if (rnd() < 0.1 && count > 1) points[1] = { time: points[0].time, price: points[1].price }; // upright
   if (rnd() < 0.1 && count > 1) points[1] = { time: points[1].time, price: points[0].price }; // level
   return {
-    id, tool: tool.id, paneIndex: 0, zIndex: 0, style, text, points: viewport ? [] : points,
+    id,
+    tool: tool.id,
+    paneIndex: 0,
+    zIndex: 0,
+    style,
+    text,
+    points: viewport ? [] : points,
     ...(viewport ? { space: 'viewport' as const, viewportPoints: points.map(() => ({ x: rnd() * 1.4 - 0.2, y: rnd() * 1.4 - 0.2 })) } : {}),
   } as Drawing;
 }
@@ -110,15 +136,43 @@ describe('a tool box covers every point the tool calls a hit', () => {
   });
 
   it('knows the common tools, and leaves the rest to be asked every time', () => {
-    const left = BUILTIN_DRAWING_TOOLS.filter((t) => !covered.includes(t)).map((t) => t.id).sort();
+    const left = BUILTIN_DRAWING_TOOLS.filter((t) => !covered.includes(t))
+      .map((t) => t.id)
+      .sort();
     // Rays out of the anchors in every direction, or geometry read off the
     // bars: nothing a box short of the whole plot can hold.
     expect(left).toEqual([
-      'anchored-vwap', 'arrow-marker', 'cross-line', 'dedekind-tessellation', 'disjoint-channel', 'fib-circles', 'fib-extension-two-point',
-      'fib-speed-resistance-arcs', 'fib-speed-resistance-fan', 'fib-spiral', 'fib-wedge', 'fixed-range-volume-profile',
-      'flat-top-bottom', 'gann-square', 'gann-square-fixed', 'golden-sonic', 'golden-supersonic', 'icon-stamp', 'info-line',
-      'inside-pitchfork', 'modified-schiff-pitchfork', 'pitchfan', 'pitchfork', 'projection', 'regression-channel', 'schiff-pitchfork', 'sonic',
-      'supersonic', 'trend-angle', 'trend-fib-time', 'triangle-pattern',
+      'anchored-vwap',
+      'arrow-marker',
+      'cross-line',
+      'dedekind-tessellation',
+      'disjoint-channel',
+      'fib-circles',
+      'fib-extension-two-point',
+      'fib-speed-resistance-arcs',
+      'fib-speed-resistance-fan',
+      'fib-spiral',
+      'fib-wedge',
+      'fixed-range-volume-profile',
+      'flat-top-bottom',
+      'gann-square',
+      'gann-square-fixed',
+      'golden-sonic',
+      'golden-supersonic',
+      'icon-stamp',
+      'info-line',
+      'inside-pitchfork',
+      'modified-schiff-pitchfork',
+      'pitchfan',
+      'pitchfork',
+      'projection',
+      'regression-channel',
+      'schiff-pitchfork',
+      'sonic',
+      'supersonic',
+      'trend-angle',
+      'trend-fib-time',
+      'triangle-pattern',
     ]);
     expect(covered.length).toBe(BUILTIN_DRAWING_TOOLS.length - left.length);
   });
@@ -135,7 +189,8 @@ function coversEveryHit(tool: DrawingTool, boxOf: typeof toolHitBox): void {
   const rnd = seeded(tool.id.split('').reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), 11));
   let checked = 0;
   for (let n = 0; n < 40; n++) {
-    const width = 300 + rnd() * 900, height = 150 + rnd() * 600;
+    const width = 300 + rnd() * 900,
+      height = 150 + rnd() * 600;
     const rc = affineRc(width, height, rnd);
     const d = randomDrawing(tool, rnd, `d${n}`);
     if (anchorCount(d) < Math.max(1, tool.points)) continue;
@@ -149,7 +204,8 @@ function coversEveryHit(tool: DrawingTool, boxOf: typeof toolHitBox): void {
       const along = (lo: number, hi: number, fallback: number): number =>
         Number.isFinite(lo) && Number.isFinite(hi) ? lo + rnd() * (hi - lo) : fallback + (rnd() - 0.5) * 400;
       for (let i = 0; i < 40; i++) {
-        const cy = along(box.y0, box.y1, pts[0]?.y ?? 0), cx = along(box.x0, box.x1, pts[0]?.x ?? 0);
+        const cy = along(box.y0, box.y1, pts[0]?.y ?? 0),
+          cx = along(box.x0, box.x1, pts[0]?.x ?? 0);
         if (Number.isFinite(box.x0)) probes.push({ x: box.x0 - 0.001, y: cy });
         if (Number.isFinite(box.x1)) probes.push({ x: box.x1 + 0.001, y: cy });
         if (Number.isFinite(box.y0)) probes.push({ x: cx, y: box.y0 - 0.001 });
@@ -160,7 +216,9 @@ function coversEveryHit(tool: DrawingTool, boxOf: typeof toolHitBox): void {
         if (dist === null || !Number.isFinite(dist) || dist > grab) continue;
         checked++;
         if (!inHitBox(box, x, y)) {
-          expect.fail(`${tool.id}: a hit at (${x}, ${y}), distance ${dist}, grab ${grab}, lies outside ${JSON.stringify(box)} for ${JSON.stringify(d)} at ${JSON.stringify(pts)}`);
+          expect.fail(
+            `${tool.id}: a hit at (${x}, ${y}), distance ${dist}, grab ${grab}, lies outside ${JSON.stringify(box)} for ${JSON.stringify(d)} at ${JSON.stringify(pts)}`,
+          );
         }
       }
     }
@@ -170,7 +228,9 @@ function coversEveryHit(tool: DrawingTool, boxOf: typeof toolHitBox): void {
 }
 
 describe('with text measured on a canvas, a box still covers every hit', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   // The tools whose box follows their measured text: without a canvas they
   // fall back to fixed guesses, which the loop above already covers.
@@ -189,7 +249,9 @@ describe('with text measured on a canvas, a box still covers every hit', () => {
 
 // ── 2. a layer answers as asking every drawing does ───────────────────────
 
-const HANDLE = 5, GRAB = 6, TOUCH = 2;
+const HANDLE = 5,
+  GRAB = 6,
+  TOUCH = 2;
 
 /**
  * What a hover answered before the prefilter, restated from the layer as it
@@ -198,7 +260,9 @@ const HANDLE = 5, GRAB = 6, TOUCH = 2;
  */
 function answerWithoutPrefilter(
   layers: readonly { layer: DrawingLayer; drawings: readonly Drawing[]; selected: readonly string[]; touch: boolean }[],
-  x: number, y: number, rc: PrimitiveRenderContext,
+  x: number,
+  y: number,
+  rc: PrimitiveRenderContext,
 ): PrimitiveHit | null {
   const runnable = (d: Drawing): boolean => hasDrawingTool(d.tool) && (d.space !== 'viewport' || getDrawingTool(d.tool).viewport === true);
   const readOnly = (d: Drawing): boolean => d.policy?.editable === false;
@@ -247,7 +311,13 @@ function answerWithoutPrefilter(
     }
     if (best === null) continue;
     const fixed = readOnly(best.d);
-    const hit: PrimitiveHit = { externalId: `draw:${best.d.id}`, zOrder: 'top', distance: best.distance, cursor: fixed ? 'pointer' : 'move', draggable: !fixed };
+    const hit: PrimitiveHit = {
+      externalId: `draw:${best.d.id}`,
+      zOrder: 'top',
+      distance: best.distance,
+      cursor: fixed ? 'pointer' : 'move',
+      draggable: !fixed,
+    };
     return li === 0 ? hit : { ...hit, paintedBy: layer };
   }
   return null;
@@ -265,8 +335,15 @@ interface Pane {
 
 function paneContext(p: Pane): PrimitiveRenderContext {
   return {
-    timeScale: p.time, priceScale: p.price, readoutPriceScale: p.readout, dataLayer: p.data,
-    plotWidth: p.width, plotHeight: p.height, priceAxisWidth: 60, dpr: 1, theme: darkTheme,
+    timeScale: p.time,
+    priceScale: p.price,
+    readoutPriceScale: p.readout,
+    dataLayer: p.data,
+    plotWidth: p.width,
+    plotHeight: p.height,
+    priceAxisWidth: 60,
+    dpr: 1,
+    theme: darkTheme,
     ...(p.pointerType ? { pointerType: p.pointerType } : {}),
   } as PrimitiveRenderContext;
 }
@@ -308,18 +385,32 @@ function sceneDrawings(bars: ReturnType<typeof marketBars>, rnd: () => number, p
     }
   }
   // A plugin tool the table does not know, answered on every move.
-  out.push({ id: `${prefix}plugin`, tool: 'test-plugin-ring', paneIndex: 0, zIndex: 0, style: {},
-    points: [{ time: bars[60].time, price: bars[60].close }, { time: bars[90].time, price: bars[90].close }] });
+  out.push({
+    id: `${prefix}plugin`,
+    tool: 'test-plugin-ring',
+    paneIndex: 0,
+    zIndex: 0,
+    style: {},
+    points: [
+      { time: bars[60].time, price: bars[60].close },
+      { time: bars[90].time, price: bars[90].close },
+    ],
+  });
   return out;
 }
 
 registerDrawingTool({
-  id: 'test-plugin-ring', name: 'Plugin ring', points: 2, draw() {},
+  id: 'test-plugin-ring',
+  name: 'Plugin ring',
+  points: 2,
+  draw() {},
   distance: (x, y, c) => Math.abs(Math.hypot(x - c.pts[0].x, y - c.pts[0].y) - Math.hypot(c.pts[1].x - c.pts[0].x, c.pts[1].y - c.pts[0].y)),
 });
 
 describe('a layer with the prefilter answers every hover as before', () => {
-  afterEach(() => { for (const tool of BUILTIN_DRAWING_TOOLS) registerDrawingTool(tool); });
+  afterEach(() => {
+    for (const tool of BUILTIN_DRAWING_TOOLS) registerDrawingTool(tool);
+  });
 
   it('across two panes, three layers each, through every change a key follows', () => {
     const rnd = seeded(20260927);
@@ -332,16 +423,21 @@ describe('a layer with the prefilter answers every hover as before', () => {
 
     const groups = panes.map((pane, index) => {
       const all = sceneDrawings(bars, rnd, `p${index}-`);
-      const top = new DrawingLayer('top'), band = new DrawingLayer('series'), bottom = new DrawingLayer('bottom');
+      const top = new DrawingLayer('top'),
+        band = new DrawingLayer('series'),
+        bottom = new DrawingLayer('bottom');
       const split = { top: all.filter((d) => d.zIndex >= 1), band: all.filter((d) => d.zIndex === 0), bottom: all.filter((d) => d.zIndex < 0) };
-      top.setDrawings(split.top); band.setDrawings(split.band); bottom.setDrawings(split.bottom);
+      top.setDrawings(split.top);
+      band.setDrawings(split.band);
+      bottom.setDrawings(split.bottom);
       top.setBelow([band, bottom]);
       const selected = all.filter(() => rnd() < 0.15).map((d) => d.id);
       for (const layer of [top, band, bottom]) layer.setSelected(selected);
       return { pane, top, band, bottom, split, selected, touch: false };
     });
 
-    let compared = 0, hits = 0;
+    let compared = 0,
+      hits = 0;
     const compare = (label: string): void => {
       for (const g of groups) {
         const rc = paneContext(g.pane);
@@ -383,18 +479,31 @@ describe('a layer with the prefilter answers every hover as before', () => {
     groups[0].pane.price.setPriceRange({ min: 1700, max: 2100 });
     groups[1].pane.readout!.setOptions({ mode: 'logarithmic' });
     compare('after a rescale');
-    for (const g of groups) { g.pane.width = 640; g.pane.height = 300; g.pane.time.setWidth(640); g.pane.price.setHeight(300); }
+    for (const g of groups) {
+      g.pane.width = 640;
+      g.pane.height = 300;
+      g.pane.time.setWidth(640);
+      g.pane.price.setHeight(300);
+    }
     compare('after a resize');
     // New bars move every anchor placed past the old last bar.
-    const more = marketBars(460).slice(400).map((b) => ({ ...b, time: b.time + 60 * 30 }));
+    const more = marketBars(460)
+      .slice(400)
+      .map((b) => ({ ...b, time: b.time + 60 * 30 }));
     for (const g of groups) {
       g.pane.data.addBars(1, more);
       g.pane.time.setBaseIndex(g.pane.data.baseIndex);
     }
     compare('after new bars');
-    for (const g of groups) { g.touch = true; for (const layer of [g.top, g.band, g.bottom]) layer.setPointerType('touch'); }
+    for (const g of groups) {
+      g.touch = true;
+      for (const layer of [g.top, g.band, g.bottom]) layer.setPointerType('touch');
+    }
     compare('after a touch');
-    for (const g of groups) { g.touch = false; for (const layer of [g.top, g.band, g.bottom]) layer.setPointerType('mouse'); }
+    for (const g of groups) {
+      g.touch = false;
+      for (const layer of [g.top, g.band, g.bottom]) layer.setPointerType('mouse');
+    }
     groups[0].pane.pointerType = 'touch';
     compare('with a touch in the render context');
     groups[0].pane.pointerType = undefined;
@@ -425,13 +534,32 @@ describe('a kept box goes when what placed it changes', () => {
   // notes pinned to the plot, first and last in paint order, whose anchors
   // project through no scale.
   const bars = marketBars(200);
-  const pinned = (id: string, z: number): Drawing => ({ id, tool: 'text', paneIndex: 0, zIndex: z, style: {}, points: [],
-    text: { value: id }, space: 'viewport', viewportPoints: [{ x: 0.02, y: z < 0 ? 0.02 : 0.9 }] });
-  const trend = (): Drawing => ({ id: 't', tool: 'trend-line', paneIndex: 0, zIndex: 0, style: {},
-    points: [{ time: bars[100].time, price: 1850 }, { time: bars[120].time, price: 1850 }] });
+  const pinned = (id: string, z: number): Drawing => ({
+    id,
+    tool: 'text',
+    paneIndex: 0,
+    zIndex: z,
+    style: {},
+    points: [],
+    text: { value: id },
+    space: 'viewport',
+    viewportPoints: [{ x: 0.02, y: z < 0 ? 0.02 : 0.9 }],
+  });
+  const trend = (): Drawing => ({
+    id: 't',
+    tool: 'trend-line',
+    paneIndex: 0,
+    zIndex: 0,
+    style: {},
+    points: [
+      { time: bars[100].time, price: 1850 },
+      { time: bars[120].time, price: 1850 },
+    ],
+  });
 
   function setup(
-    drawing: Drawing, pane = makePane(bars, 800, 400, { min: 1800, max: 1900 }),
+    drawing: Drawing,
+    pane = makePane(bars, 800, 400, { min: 1800, max: 1900 }),
     opts: { bars?: boolean; pinned?: 'both' | 'first' | 'last' | 'none' } = {},
   ): { layer: DrawingLayer; pane: Pane; rc: () => PrimitiveRenderContext; mid: () => { x: number; y: number } } {
     const layer = new DrawingLayer();
@@ -477,7 +605,13 @@ describe('a kept box goes when what placed it changes', () => {
   });
 
   it('follows a scale mode, even one that maps its two probe prices where they were', () => {
-    const level: Drawing = { ...trend(), points: [{ time: bars[100].time, price: 30 }, { time: bars[120].time, price: 30 }] };
+    const level: Drawing = {
+      ...trend(),
+      points: [
+        { time: bars[100].time, price: 30 },
+        { time: bars[120].time, price: 30 },
+      ],
+    };
     const { layer, pane, rc, mid } = setup(level, makePane(bars, 800, 400, { min: 1, max: 1000 }));
     // Linear and logarithmic agree at 1 and at 1000 on this range, and nowhere between.
     pane.price.setOptions({ mode: 'logarithmic' });
@@ -539,10 +673,14 @@ describe('a kept box goes when what placed it changes', () => {
 
   // Each probe of the key on its own: a change that leaves every other probe
   // exactly where it was, to the bit, and moves the drawing out of its box.
-  for (const [probe, other] of [[0, 1], [1, 0]]) {
+  for (const [probe, other] of [
+    [0, 1],
+    [1, 0],
+  ]) {
     it(`follows a zoom that keeps bar ${probe} where it was`, () => {
       const { layer, pane, rc, mid } = setup(trend());
-      const kept = pane.time.indexToX(probe), moved = pane.time.indexToX(other);
+      const kept = pane.time.indexToX(probe),
+        moved = pane.time.indexToX(other);
       pane.time.setBarSpacing(8);
       pane.time.setRightOffset(pane.time.rightOffset + (pane.time.indexToX(probe) - kept) / 8);
       expect(pane.time.indexToX(probe)).toBe(kept);
@@ -557,9 +695,16 @@ describe('a kept box goes when what placed it changes', () => {
     [1, 1000, { min: 0.5, max: 1.5 }, { min: 0, max: 2 }, 1.2],
   ] as const) {
     it(`follows a rescale that keeps the price ${probe} where it was`, () => {
-      const level: Drawing = { ...trend(), points: [{ time: bars[100].time, price: at }, { time: bars[120].time, price: at }] };
+      const level: Drawing = {
+        ...trend(),
+        points: [
+          { time: bars[100].time, price: at },
+          { time: bars[120].time, price: at },
+        ],
+      };
       const { layer, pane, rc, mid } = setup(level, makePane(bars, 800, 400, from));
-      const kept = pane.price.priceToY(probe), moved = pane.price.priceToY(other);
+      const kept = pane.price.priceToY(probe),
+        moved = pane.price.priceToY(other);
       pane.price.setPriceRange(to);
       expect(pane.price.priceToY(probe)).toBe(kept);
       expect(pane.price.priceToY(other)).not.toBe(moved);
@@ -571,7 +716,8 @@ describe('a kept box goes when what placed it changes', () => {
   // A time at either end of the axis, moved with the count, the other times
   // and the drawings the key projects all as they were: on a pane with no
   // price bars, only the probe of that time sees it.
-  const n = bars.length, t = (i: number): number => bars[i].time;
+  const n = bars.length,
+    t = (i: number): number => bars[i].time;
   for (const { at, time, view, anchors } of [
     // The first gap sizes every index left of the first bar.
     { at: 0, time: t(0) + 30, view: -189, anchors: [t(0) - 600, t(5)] },
@@ -588,8 +734,12 @@ describe('a kept box goes when what placed it changes', () => {
       pane.time.setRightOffset(view);
       const { layer, rc } = setup(d, pane, { bars: false });
       const ends = (): (number | undefined)[] => [0, 1, n - 2, n - 1].map((i) => pane.data.indexToTime(i));
-      const before = ends(), start = projectAnchors(rc(), d)[0];
-      pane.data.setSeriesData(1, bars.map((b, i) => (i === at ? { ...b, time } : b)));
+      const before = ends(),
+        start = projectAnchors(rc(), d)[0];
+      pane.data.setSeriesData(
+        1,
+        bars.map((b, i) => (i === at ? { ...b, time } : b)),
+      );
       expect(pane.data.length).toBe(n);
       expect(ends().filter((v, i) => v !== before[i])).toHaveLength(1);
       const now = projectAnchors(rc(), d)[0];
@@ -617,11 +767,22 @@ describe('a kept box goes when what placed it changes', () => {
     const ist = (wall: string): number => Date.parse(`${wall}+05:30`) / 1000;
     const times: number[] = [];
     for (let t = ist('2026-02-02T09:15:00'); t <= ist('2026-02-02T15:25:00'); t += 300) times.push(t);
-    const pane = makePane(times.map((time) => ({ time, open: 1850, high: 1852, low: 1848, close: 1850 })), 800, 400, { min: 1800, max: 1900 });
+    const pane = makePane(
+      times.map((time) => ({ time, open: 1850, high: 1852, low: 1848, close: 1850 })),
+      800,
+      400,
+      { min: 1800, max: 1900 },
+    );
     pane.time.setBarSpacing(3);
     pane.time.setRightOffset(60);
-    const ray: Drawing = { id: 't', tool: 'horizontal-ray', paneIndex: 0, zIndex: 0, style: {},
-      points: [{ time: ist('2026-02-03T10:00:00'), price: 1850 }] };
+    const ray: Drawing = {
+      id: 't',
+      tool: 'horizontal-ray',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      points: [{ time: ist('2026-02-03T10:00:00'), price: 1850 }],
+    };
     const { layer, rc } = setup(ray, pane);
     const before = projectAnchors(rc(), ray)[0];
     pane.data.setSessionCalendar(new SessionCalendar({ timezone: 'Asia/Kolkata', sessions: ['0915-1530:23456'] }));
@@ -631,8 +792,19 @@ describe('a kept box goes when what placed it changes', () => {
   });
 
   it('follows the plot size, for a drawing pinned to the plot', () => {
-    const box: Drawing = { id: 't', tool: 'rectangle', paneIndex: 0, zIndex: 0, style: { fill: true }, points: [],
-      space: 'viewport', viewportPoints: [{ x: 0.6, y: 0.6 }, { x: 0.7, y: 0.7 }] };
+    const box: Drawing = {
+      id: 't',
+      tool: 'rectangle',
+      paneIndex: 0,
+      zIndex: 0,
+      style: { fill: true },
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.6, y: 0.6 },
+        { x: 0.7, y: 0.7 },
+      ],
+    };
     const { layer, pane, rc } = setup(box);
     pane.width = 1600;
     expect(layer.hitTest(1040, 260, rc())?.externalId).toBe('draw:t');
@@ -671,7 +843,10 @@ describe('a kept box goes when what placed it changes', () => {
   it('follows the drawing list', () => {
     const d = trend();
     const { layer, rc } = setup(d);
-    d.points = [{ time: bars[20].time, price: 1820 }, { time: bars[40].time, price: 1820 }];
+    d.points = [
+      { time: bars[20].time, price: 1820 },
+      { time: bars[40].time, price: 1820 },
+    ];
     layer.setDrawings([pinned('first', -1), d, pinned('last', 1)]);
     const pts = projectAnchors(rc(), d);
     expect(layer.hitTest((pts[0].x + pts[1].x) / 2, pts[0].y, rc())?.externalId).toBe('draw:t');
@@ -679,7 +854,9 @@ describe('a kept box goes when what placed it changes', () => {
 });
 
 describe('a text box follows the fonts', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
   it('measures a note again once a font has loaded', async () => {
     // A document whose text widths change when its fonts finish loading. The
@@ -696,8 +873,15 @@ describe('a text box follows the fonts', () => {
     const layerModule = await import('../src/draw/layer');
     const pane = makePane(marketBars(200), 800, 400, { min: 1800, max: 1900 });
     const rc = paneContext(pane);
-    const note: Drawing = { id: 'n', tool: 'text', paneIndex: 0, zIndex: 0, style: {}, text: { value: 'Support holds', fontSize: 14 },
-      points: [{ time: T0 + 60 * 100, price: 1850 }] };
+    const note: Drawing = {
+      id: 'n',
+      tool: 'text',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      text: { value: 'Support holds', fontSize: 14 },
+      points: [{ time: T0 + 60 * 100, price: 1850 }],
+    };
     const layer = new draw.DrawingLayer();
     layer.setDrawings([note]);
     const at = layerModule.projectAnchors(rc, note)[0];
@@ -722,8 +906,15 @@ describe('a text box follows the fonts', () => {
     const rc = paneContext(pane);
     // 30 characters at 7 px and 16 px of padding: a plate 226 px wide, its
     // top-left 16 px right of and 34 px above the pin.
-    const note: Drawing = { id: 'n', tool: 'note', paneIndex: 0, zIndex: 0, style: {},
-      text: { value: 'Breakout above the weekly high', fontSize: 12 }, points: [{ time: T0 + 60 * 100, price: 1850 }] };
+    const note: Drawing = {
+      id: 'n',
+      tool: 'note',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      text: { value: 'Breakout above the weekly high', fontSize: 12 },
+      points: [{ time: T0 + 60 * 100, price: 1850 }],
+    };
     const layer = new draw.DrawingLayer();
     layer.setDrawings([note]);
     const pin = layerModule.projectAnchors(rc, note)[0];
@@ -744,8 +935,15 @@ describe('a text box follows the fonts', () => {
     const rc = paneContext(pane);
     // 21 characters at 7 px and 14 px of padding: a pill 161 px wide, centred
     // 18 px right of and 30 px above the anchor.
-    const label: Drawing = { id: 'l', tool: 'price-label', paneIndex: 0, zIndex: 0, style: {},
-      text: { value: 'Resistance zone ahead' }, points: [{ time: T0 + 60 * 100, price: 1850 }] };
+    const label: Drawing = {
+      id: 'l',
+      tool: 'price-label',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      text: { value: 'Resistance zone ahead' },
+      points: [{ time: T0 + 60 * 100, price: 1850 }],
+    };
     const layer = new draw.DrawingLayer();
     layer.setDrawings([label]);
     const at = layerModule.projectAnchors(rc, label)[0];
@@ -758,7 +956,9 @@ describe('a text box follows the fonts', () => {
 // ── 4. what it is for ─────────────────────────────────────────────────────
 
 describe('a hover asks only the drawings near the pointer', () => {
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('asks a handful of 500 drawings per move, where it used to ask all 500', () => {
     const bars = marketBars(600);
@@ -770,11 +970,23 @@ describe('a hover asks only the drawings near the pointer', () => {
     const first = bars.length - 150;
     const drawings: Drawing[] = Array.from({ length: 500 }, (_, i) => {
       const tool = tools[i % tools.length];
-      const a = bars[first + Math.floor(rnd() * 140)], b = bars[Math.min(bars.length - 1, first + Math.floor(rnd() * 140) + 3)];
-      return { id: String(i), tool: tool.id, paneIndex: 0, zIndex: 0, style: tool === RECTANGLE ? { fill: false } : {},
+      const a = bars[first + Math.floor(rnd() * 140)],
+        b = bars[Math.min(bars.length - 1, first + Math.floor(rnd() * 140) + 3)];
+      return {
+        id: String(i),
+        tool: tool.id,
+        paneIndex: 0,
+        zIndex: 0,
+        style: tool === RECTANGLE ? { fill: false } : {},
         text: tool === TEXT ? { value: 'Retest' } : undefined,
-        points: tool.points === 1 ? [{ time: a.time, price: a.low + (a.high - a.low) * rnd() }]
-          : [{ time: a.time, price: a.low }, { time: b.time, price: b.high }] };
+        points:
+          tool.points === 1
+            ? [{ time: a.time, price: a.low + (a.high - a.low) * rnd() }]
+            : [
+                { time: a.time, price: a.low },
+                { time: b.time, price: b.high },
+              ],
+      };
     });
     const layer = new DrawingLayer();
     layer.setDrawings(drawings);

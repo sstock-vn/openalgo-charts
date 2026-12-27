@@ -354,7 +354,10 @@ export class SvgContext {
     const r = Array.isArray(radii) ? radii : [radii];
     let [tl, tr, br, bl] = [r[0] ?? 0, r[1] ?? r[0] ?? 0, r[2] ?? r[0] ?? 0, r[3] ?? r[1] ?? r[0] ?? 0];
     const k = Math.min(1, w / Math.max(1e-9, tl + tr, bl + br), h / Math.max(1e-9, tl + bl, tr + br));
-    tl *= k; tr *= k; br *= k; bl *= k;
+    tl *= k;
+    tr *= k;
+    br *= k;
+    bl *= k;
     const a = (rr: number, ex: number, ey: number): string => (rr > 0 ? `A${num(rr)} ${num(rr)} 0 0 1 ${num(ex)} ${num(ey)}` : '');
     this._path +=
       `M${num(x + tl)} ${num(y)}H${num(x + w - tr)}${a(tr, x + w, y + tr)}` +
@@ -382,10 +385,10 @@ export class SvgContext {
     let delta: number;
     if (!ccw) {
       full = a1 - a0 >= TWO_PI;
-      delta = ((a1 - a0) % TWO_PI + TWO_PI) % TWO_PI;
+      delta = (((a1 - a0) % TWO_PI) + TWO_PI) % TWO_PI;
     } else {
       full = a0 - a1 >= TWO_PI;
-      delta = -(((a0 - a1) % TWO_PI + TWO_PI) % TWO_PI);
+      delta = -((((a0 - a1) % TWO_PI) + TWO_PI) % TWO_PI);
     }
     const [sx, sy] = at(a0);
     // An arc joins the subpath in progress; on its own it starts one.
@@ -408,7 +411,10 @@ export class SvgContext {
   }
 
   public fill(rule?: CanvasFillRule | Path2D, _rule?: CanvasFillRule): void {
-    if (typeof rule === 'object') { this._unsupported('fill(Path2D)'); return; }
+    if (typeof rule === 'object') {
+      this._unsupported('fill(Path2D)');
+      return;
+    }
     if (this._path === '') return;
     const paint = this._paint(this.fillStyle);
     if (paint === null) return;
@@ -416,7 +422,10 @@ export class SvgContext {
   }
 
   public stroke(path?: Path2D): void {
-    if (path !== undefined) { this._unsupported('stroke(Path2D)'); return; }
+    if (path !== undefined) {
+      this._unsupported('stroke(Path2D)');
+      return;
+    }
     if (this._path === '') return;
     const attrs = this._strokeAttrs();
     if (attrs === null) return;
@@ -424,7 +433,10 @@ export class SvgContext {
   }
 
   public clip(rule?: CanvasFillRule | Path2D): void {
-    if (typeof rule === 'object') { this._unsupported('clip(Path2D)'); return; }
+    if (typeof rule === 'object') {
+      this._unsupported('clip(Path2D)');
+      return;
+    }
     if (this._path === '') return;
     const id = this._clipId(`<path d="${this._path}"${rule === 'evenodd' ? ' clip-rule="evenodd"' : ''}/>`);
     this._openGroup(`clip-path="url(#${id})"`);
@@ -499,7 +511,10 @@ export class SvgContext {
    */
   public drawImage(source: CanvasImageSource, ...args: number[]): void {
     const href = this._imageHref(source);
-    if (href === null) { this._unsupported('drawImage'); return; }
+    if (href === null) {
+      this._unsupported('drawImage');
+      return;
+    }
     const natural = source as { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number };
     const nw = natural.naturalWidth ?? (typeof natural.width === 'number' ? natural.width : 0);
     const nh = natural.naturalHeight ?? (typeof natural.height === 'number' ? natural.height : 0);
@@ -508,7 +523,7 @@ export class SvgContext {
       const [sx, sy, sw, sh, dx, dy, dw, dh] = args as [number, number, number, number, number, number, number, number];
       this._out.push(
         `<svg x="${num(dx)}" y="${num(dy)}" width="${num(dw)}" height="${num(dh)}" viewBox="${num(sx)} ${num(sy)} ${num(sw)} ${num(sh)}" preserveAspectRatio="none">` +
-        `<image href="${esc(href)}" width="${num(nw)}" height="${num(nh)}" preserveAspectRatio="none"${op}/></svg>`,
+          `<image href="${esc(href)}" width="${num(nw)}" height="${num(nh)}" preserveAspectRatio="none"${op}/></svg>`,
       );
       return;
     }
@@ -516,24 +531,60 @@ export class SvgContext {
     const [dx, dy] = args as [number, number];
     const dw = args.length >= 4 ? args[2]! : nw;
     const dh = args.length >= 4 ? args[3]! : nh;
-    this._out.push(`<image href="${esc(href)}" x="${num(dx)}" y="${num(dy)}" width="${num(dw)}" height="${num(dh)}" preserveAspectRatio="none"${op}/>`);
+    this._out.push(
+      `<image href="${esc(href)}" x="${num(dx)}" y="${num(dy)}" width="${num(dw)}" height="${num(dh)}" preserveAspectRatio="none"${op}/>`,
+    );
   }
 
   // ── calls with no vector form ────────────────────────────────────────────
 
-  public setTransform(): void { this._unsupported('setTransform'); }
-  public resetTransform(): void { this._unsupported('resetTransform'); }
-  public getTransform(): undefined { this._unsupported('getTransform'); return undefined; }
-  public createRadialGradient(): undefined { this._unsupported('createRadialGradient'); return undefined; }
-  public createConicGradient(): undefined { this._unsupported('createConicGradient'); return undefined; }
-  public createPattern(): null { this._unsupported('createPattern'); return null; }
-  public getImageData(): undefined { this._unsupported('getImageData'); return undefined; }
-  public putImageData(): void { this._unsupported('putImageData'); }
-  public createImageData(): undefined { this._unsupported('createImageData'); return undefined; }
-  public strokeText(): void { this._unsupported('strokeText'); }
-  public drawFocusIfNeeded(): void { this._unsupported('drawFocusIfNeeded'); }
-  public isPointInPath(): boolean { this._unsupported('isPointInPath'); return false; }
-  public isPointInStroke(): boolean { this._unsupported('isPointInStroke'); return false; }
+  public setTransform(): void {
+    this._unsupported('setTransform');
+  }
+  public resetTransform(): void {
+    this._unsupported('resetTransform');
+  }
+  public getTransform(): undefined {
+    this._unsupported('getTransform');
+    return undefined;
+  }
+  public createRadialGradient(): undefined {
+    this._unsupported('createRadialGradient');
+    return undefined;
+  }
+  public createConicGradient(): undefined {
+    this._unsupported('createConicGradient');
+    return undefined;
+  }
+  public createPattern(): null {
+    this._unsupported('createPattern');
+    return null;
+  }
+  public getImageData(): undefined {
+    this._unsupported('getImageData');
+    return undefined;
+  }
+  public putImageData(): void {
+    this._unsupported('putImageData');
+  }
+  public createImageData(): undefined {
+    this._unsupported('createImageData');
+    return undefined;
+  }
+  public strokeText(): void {
+    this._unsupported('strokeText');
+  }
+  public drawFocusIfNeeded(): void {
+    this._unsupported('drawFocusIfNeeded');
+  }
+  public isPointInPath(): boolean {
+    this._unsupported('isPointInPath');
+    return false;
+  }
+  public isPointInStroke(): boolean {
+    this._unsupported('isPointInStroke');
+    return false;
+  }
 
   // ── output ───────────────────────────────────────────────────────────────
 
@@ -558,7 +609,9 @@ export class SvgContext {
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xml:space="preserve">` +
       (defs === '' ? '' : `<defs>${defs}</defs>`) +
-      this._out.join('') + close + '</svg>'
+      this._out.join('') +
+      close +
+      '</svg>'
     );
   }
 
@@ -566,18 +619,34 @@ export class SvgContext {
 
   private _snapshot(): Snapshot {
     return {
-      fillStyle: this.fillStyle, strokeStyle: this.strokeStyle, lineWidth: this.lineWidth,
-      lineCap: this.lineCap, lineJoin: this.lineJoin, miterLimit: this.miterLimit,
-      globalAlpha: this.globalAlpha, font: this.font, textAlign: this.textAlign,
-      textBaseline: this.textBaseline, dash: this._dash.slice(), dashOffset: this.lineDashOffset,
+      fillStyle: this.fillStyle,
+      strokeStyle: this.strokeStyle,
+      lineWidth: this.lineWidth,
+      lineCap: this.lineCap,
+      lineJoin: this.lineJoin,
+      miterLimit: this.miterLimit,
+      globalAlpha: this.globalAlpha,
+      font: this.font,
+      textAlign: this.textAlign,
+      textBaseline: this.textBaseline,
+      dash: this._dash.slice(),
+      dashOffset: this.lineDashOffset,
     };
   }
 
   private _apply(s: Snapshot): void {
-    this.fillStyle = s.fillStyle; this.strokeStyle = s.strokeStyle; this.lineWidth = s.lineWidth;
-    this.lineCap = s.lineCap; this.lineJoin = s.lineJoin; this.miterLimit = s.miterLimit;
-    this.globalAlpha = s.globalAlpha; this.font = s.font; this.textAlign = s.textAlign;
-    this.textBaseline = s.textBaseline; this._dash = s.dash; this.lineDashOffset = s.dashOffset;
+    this.fillStyle = s.fillStyle;
+    this.strokeStyle = s.strokeStyle;
+    this.lineWidth = s.lineWidth;
+    this.lineCap = s.lineCap;
+    this.lineJoin = s.lineJoin;
+    this.miterLimit = s.miterLimit;
+    this.globalAlpha = s.globalAlpha;
+    this.font = s.font;
+    this.textAlign = s.textAlign;
+    this.textBaseline = s.textBaseline;
+    this._dash = s.dash;
+    this.lineDashOffset = s.dashOffset;
   }
 
   /** Close every frame above index `i` and frame `i` itself, oldest last. */
@@ -605,8 +674,14 @@ export class SvgContext {
 
   private _rect(x: number, y: number, w: number, h: number, attrs: string): void {
     if (w === 0 || h === 0) return;
-    if (w < 0) { x += w; w = -w; }
-    if (h < 0) { y += h; h = -h; }
+    if (w < 0) {
+      x += w;
+      w = -w;
+    }
+    if (h < 0) {
+      y += h;
+      h = -h;
+    }
     this._out.push(`<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}"${attrs}${this._opacity()}/>`);
   }
 

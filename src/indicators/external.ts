@@ -158,8 +158,7 @@ interface Tier2State {
 
 const STATE = '__tier2';
 
-const stateOf = (store: Record<string, unknown>): Tier2State | undefined =>
-  store[STATE] as Tier2State | undefined;
+const stateOf = (store: Record<string, unknown>): Tier2State | undefined => store[STATE] as Tier2State | undefined;
 
 /** Cache key from the settings that invalidate data. */
 function cacheKey(d: Tier2Descriptor, settings: Readonly<IndicatorSettings>): string {
@@ -170,8 +169,14 @@ function cacheKey(d: Tier2Descriptor, settings: Readonly<IndicatorSettings>): st
 /** Upsert a point by time, keeping the series time-sorted. */
 function upsert(points: Tier2Point[], point: Tier2Point): void {
   const last = points[points.length - 1];
-  if (last === undefined || point.time > last.time) { points.push(point); return; }
-  if (point.time === last.time) { points[points.length - 1] = point; return; }
+  if (last === undefined || point.time > last.time) {
+    points.push(point);
+    return;
+  }
+  if (point.time === last.time) {
+    points[points.length - 1] = point;
+    return;
+  }
   let lo = 0;
   let hi = points.length;
   while (lo < hi) {
@@ -188,11 +193,7 @@ function upsert(points: Tier2Point[], point: Tier2Point): void {
  * the latest point at or before it. Both arrays are time-sorted, so this is a
  * single linear merge, not a per-bar search.
  */
-function align(
-  bars: readonly Bar[],
-  points: readonly Tier2Point[],
-  keys: readonly string[],
-): IndicatorValues {
+function align(bars: readonly Bar[], points: readonly Tier2Point[], keys: readonly string[]): IndicatorValues {
   const out: Record<string, (number | null)[]> = {};
   for (const key of keys) out[key] = new Array<number | null>(bars.length).fill(null);
   if (points.length === 0) return out;
@@ -262,9 +263,19 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
     attach: (ctx) => {
       // A synchronous style reattach inherits pending history and its signal.
       const state: Tier2State = stateOf(ctx.store) ?? {
-        key: null, points: [], live: [], loaded: false, from: 0, to: 0,
-        status: { state: 'empty' }, request: null, subscription: null, generation: 0,
-        completedVersion: null, liveRevision: 0, liveVersions: new Map(),
+        key: null,
+        points: [],
+        live: [],
+        loaded: false,
+        from: 0,
+        to: 0,
+        status: { state: 'empty' },
+        request: null,
+        subscription: null,
+        generation: 0,
+        completedVersion: null,
+        liveRevision: 0,
+        liveVersions: new Map(),
       };
       ctx.store[STATE] = state;
       let generation = ++state.generation;
@@ -276,27 +287,39 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
       const publish = (status: IndicatorDataStatus): void => {
         state.status = status;
         const failure = failures.get(ctx.store);
-        if (current()) ctx.setDataStatus?.((status.state === 'ready' || status.state === 'empty') && failure?.points === state.points
-          ? { state: 'error', error: failure.error } : status);
+        if (current())
+          ctx.setDataStatus?.(
+            (status.state === 'ready' || status.state === 'empty') && failure?.points === state.points
+              ? { state: 'error', error: failure.error }
+              : status,
+          );
       };
       const context = (): Tier2Context => {
         const bars = ctx.bars();
-        const market = ctx.dataContext?.() ?? {
-          symbol: ctx.symbol?.(), interval: ctx.interval?.(),
-        } as Readonly<ChartDataContext>;
+        const market =
+          ctx.dataContext?.() ??
+          ({
+            symbol: ctx.symbol?.(),
+            interval: ctx.interval?.(),
+          } as Readonly<ChartDataContext>);
         const requestState = ctx.requestState?.();
         // The context, and the fallback market above, carry an optional member
         // the runtime lacks as undefined, which a fetch reads as absent. The
         // public types stay exact for hosts, and `requestBars` is a method.
         return {
-          settings: ctx.settings(), bars,
+          settings: ctx.settings(),
+          bars,
           dataContext: { ...market },
-          requestState, asOf: requestState?.replay?.asOf,
-          from: bars[0]?.time ?? 0, to: bars[bars.length - 1]?.time ?? 0,
-          requestBars: ctx.requestBars && ((request: IndicatorBarsRequest) => {
-            const variant = request.variant === undefined ? inheritedDataVariant(market.variant) : request.variant;
-            return ctx.requestBars!(variant === undefined ? request : { ...request, variant });
-          }),
+          requestState,
+          asOf: requestState?.replay?.asOf,
+          from: bars[0]?.time ?? 0,
+          to: bars[bars.length - 1]?.time ?? 0,
+          requestBars:
+            ctx.requestBars &&
+            ((request: IndicatorBarsRequest) => {
+              const variant = request.variant === undefined ? inheritedDataVariant(market.variant) : request.variant;
+              return ctx.requestBars!(variant === undefined ? request : { ...request, variant });
+            }),
         } as Tier2Context;
       };
       const cancel = (): void => {
@@ -331,7 +354,7 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
         if (hadPoints) ctx.requestRecompute();
       };
       const observe = (request: Tier2Request): void => {
-        request.receive = outcome => {
+        request.receive = (outcome) => {
           if (!current() || state.request !== request || request.controller.signal.aborted) return;
           state.request = null;
           state.completedVersion = request.version;
@@ -347,14 +370,16 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
               if (Number.isFinite(point.time) && (request.context.asOf === undefined || point.time <= request.context.asOf)) upsert(merged, point);
             }
           } catch (error) {
-            state.errorKind = 'fetch'; publish({ state: 'error', error });
+            state.errorKind = 'fetch';
+            publish({ state: 'error', error });
             if (request.context.requestState !== undefined) refresh();
             return;
           }
           if (request.mode === 'prepend') for (const point of state.points) upsert(merged, point);
-          if (request.context.asOf === undefined) for (const point of state.live) {
-            if (request.liveAfter === null || (state.liveVersions.get(point.time) ?? 0) > request.liveAfter) upsert(merged, point);
-          }
+          if (request.context.asOf === undefined)
+            for (const point of state.live) {
+              if (request.liveAfter === null || (state.liveVersions.get(point.time) ?? 0) > request.liveAfter) upsert(merged, point);
+            }
           const previous = state.points;
           state.points = merged;
           try {
@@ -372,7 +397,7 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
           }
           if (!current() || state.points !== merged) return;
           if (request.liveAfter !== null) {
-            state.live = state.live.filter(point => (state.liveVersions.get(point.time) ?? 0) > request.liveAfter!);
+            state.live = state.live.filter((point) => (state.liveVersions.get(point.time) ?? 0) > request.liveAfter!);
             for (const [time, revision] of state.liveVersions) if (revision <= request.liveAfter) state.liveVersions.delete(time);
           }
           state.from = state.loaded && request.mode !== 'replace' ? Math.min(state.from, request.from) : request.from;
@@ -388,19 +413,36 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
       const start = (request: Tier2Request): void => {
         if (!current() || state.request !== request || request.started || request.controller.signal.aborted) return;
         request.started = true;
-        const finish = (outcome: Tier2Outcome): void => { request.outcome = outcome; request.receive(outcome); };
+        const finish = (outcome: Tier2Outcome): void => {
+          request.outcome = outcome;
+          request.receive(outcome);
+        };
         let promise: Promise<readonly Tier2Point[]>;
-        try { promise = d.fetch({ ...request.context, from: request.from, to: request.to, signal: request.controller.signal }); }
-        catch (error) { finish({ ok: false, error }); return; }
+        try {
+          promise = d.fetch({ ...request.context, from: request.from, to: request.to, signal: request.controller.signal });
+        } catch (error) {
+          finish({ ok: false, error });
+          return;
+        }
         // The stable request dispatches directly to its current attachment, so
         // adopting work does not add a promise turn to existing custom hosts.
-        void Promise.resolve(promise).then(points => finish({ ok: true, points }), error => finish({ ok: false, error }));
+        void Promise.resolve(promise).then(
+          (points) => finish({ ok: true, points }),
+          (error) => finish({ ok: false, error }),
+        );
       };
       const load = (c: Tier2Context, from: number, to: number, mode: Tier2Request['mode'], version: string, replaceLive = false): void => {
         const controller = new AbortController();
         const request: Tier2Request = {
-          controller, context: c, from, to, mode, version,
-          liveAfter: replaceLive ? state.liveRevision : null, started: false, receive: () => {},
+          controller,
+          context: c,
+          from,
+          to,
+          mode,
+          version,
+          liveAfter: replaceLive ? state.liveRevision : null,
+          started: false,
+          receive: () => {},
         };
         state.request = request;
         observe(request);
@@ -424,15 +466,33 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
         const oldReplay = previous?.requestState?.replay;
         // A change of variant alone is a change of source: the chart's bars are
         // another series. Read as plain JSON, which cannot throw inside a listener.
-        const key = JSON.stringify([cacheKey(d, c.settings), market?.symbol, market?.exchange, market?.interval, market?.variant ?? null,
-          native?.providerRevision, source?.sourceId, replay !== undefined]);
+        const key = JSON.stringify([
+          cacheKey(d, c.settings),
+          market?.symbol,
+          market?.exchange,
+          market?.interval,
+          market?.variant ?? null,
+          native?.providerRevision,
+          source?.sourceId,
+          replay !== undefined,
+        ]);
         const offset = c.bars.length - (previous?.bars.length ?? 0);
-        const safePrepend = previous !== undefined && oldSource !== undefined && source !== undefined
-          && source.change === 'prepend' && source.revision === oldSource.revision + 1
-          && source.historyRevision === oldSource.historyRevision + 1 && c.bars !== previous.bars && offset > 0
-          && previous.bars.every((bar, i) => c.bars[offset + i] === bar);
-        const historyChanged = replay === undefined && source !== undefined && oldSource !== undefined
-          && source.historyRevision !== oldSource.historyRevision && !safePrepend;
+        const safePrepend =
+          previous !== undefined &&
+          oldSource !== undefined &&
+          source !== undefined &&
+          source.change === 'prepend' &&
+          source.revision === oldSource.revision + 1 &&
+          source.historyRevision === oldSource.historyRevision + 1 &&
+          c.bars !== previous.bars &&
+          offset > 0 &&
+          previous.bars.every((bar, i) => c.bars[offset + i] === bar);
+        const historyChanged =
+          replay === undefined &&
+          source !== undefined &&
+          oldSource !== undefined &&
+          source.historyRevision !== oldSource.historyRevision &&
+          !safePrepend;
         const backward = c.asOf !== undefined && oldReplay?.asOf !== undefined && c.asOf < oldReplay.asOf;
         const changed = key !== state.key || historyChanged || backward;
         if (changed) {
@@ -441,30 +501,50 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
           state.key = key;
         }
         let supported: boolean;
-        try { supported = (replay === undefined || (d.supportsReplay === true && Number.isFinite(c.asOf))) && (d.supports?.(c) ?? true); }
-        catch (error) { if (fresh()) publish({ state: 'error', error }); return; }
+        try {
+          supported = (replay === undefined || (d.supportsReplay === true && Number.isFinite(c.asOf))) && (d.supports?.(c) ?? true);
+        } catch (error) {
+          if (fresh()) publish({ state: 'error', error });
+          return;
+        }
         if (!fresh()) return;
         if (!supported) {
-          clear(); if (fresh()) publish({ state: 'unsupported' });
+          clear();
+          if (fresh()) publish({ state: 'unsupported' });
           return;
         }
         if (c.bars.length === 0) {
           // Older hosts use range truncation without native replay metadata.
-          if (native !== undefined) { clear(); if (fresh()) publish({ state: 'empty' }); }
-          else if (state.request === null) publish({ state: 'empty' });
+          if (native !== undefined) {
+            clear();
+            if (fresh()) publish({ state: 'empty' });
+          } else if (state.request === null) publish({ state: 'empty' });
           return;
         }
-        const version = JSON.stringify([key, c.from, d.subscribe === undefined || replay !== undefined ? c.to : null,
-          replay === undefined && d.subscribe === undefined ? source?.revision : null, native?.dataRevision, c.asOf]);
+        const version = JSON.stringify([
+          key,
+          c.from,
+          d.subscribe === undefined || replay !== undefined ? c.to : null,
+          replay === undefined && d.subscribe === undefined ? source?.revision : null,
+          native?.dataRevision,
+          c.asOf,
+        ]);
         // A prefix page can carry the latest revision while its right edge is
         // still unfetched. Revision equality alone cannot certify both ends.
         const uncovered = c.from < state.from || (d.subscribe === undefined && c.to > state.to);
-        if (state.request !== null) { const request = state.request; observe(request); start(request); }
-        else if (retry || changed || (native !== undefined
-          ? state.completedVersion !== version || (uncovered && state.status.state !== 'error')
-          : state.status.state !== 'error')) {
-          const externalChanged = native !== undefined
-            && (state.completedContext?.requestState?.dataRevision ?? state.baseDataRevision) !== native.dataRevision;
+        if (state.request !== null) {
+          const request = state.request;
+          observe(request);
+          start(request);
+        } else if (
+          retry ||
+          changed ||
+          (native !== undefined
+            ? state.completedVersion !== version || (uncovered && state.status.state !== 'error')
+            : state.status.state !== 'error')
+        ) {
+          const externalChanged =
+            native !== undefined && (state.completedContext?.requestState?.dataRevision ?? state.baseDataRevision) !== native.dataRevision;
           if (!state.loaded || retry) load(c, c.from, c.to, 'replace', version, externalChanged);
           else if (replay !== undefined || externalChanged) load(c, c.from, c.to, 'replace', version, externalChanged);
           else if (c.from < state.from) load(c, c.from, state.from, 'prepend', version);
@@ -489,7 +569,10 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
             if (current() && generation === liveGeneration && state.subscription === subscription) subscription.dispose = dispose;
             else dispose();
           } catch (error) {
-            if (current() && state.subscription === subscription) { state.subscription = null; publish({ state: 'error', error }); }
+            if (current() && state.subscription === subscription) {
+              state.subscription = null;
+              publish({ state: 'error', error });
+            }
           }
         }
       };
@@ -505,9 +588,14 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
         stopLive();
         // Hand-built contexts have no lifetime signal. Allow synchronous style
         // reattachment before aborting history that no attachment still owns.
-        queueMicrotask(() => { if (state.generation === detached) cancel(); });
+        queueMicrotask(() => {
+          if (state.generation === detached) cancel();
+        });
       };
-      const abort = (): void => { if (state.generation === generation) cancel(); cleanup(); };
+      const abort = (): void => {
+        if (state.generation === generation) cancel();
+        cleanup();
+      };
       stopLive();
       ctx.signal?.addEventListener('abort', abort, { once: true });
       // Request notifications go with `requestState`: the revisions they
@@ -515,8 +603,10 @@ export function createTier2Indicator(d: Tier2Descriptor): IndicatorDescriptor {
       // bars and identity arrive through data notifications, which `refresh`
       // reads by range. The requested indicator needs a native host for its
       // snapshots, so it takes request notifications whenever they exist.
-      unsubscribeChanges = ctx.requestState !== undefined && ctx.subscribeRequestChanges !== undefined
-        ? ctx.subscribeRequestChanges(() => refresh()) : ctx.subscribeDataChanges?.(() => refresh()) ?? (() => {});
+      unsubscribeChanges =
+        ctx.requestState !== undefined && ctx.subscribeRequestChanges !== undefined
+          ? ctx.subscribeRequestChanges(() => refresh())
+          : (ctx.subscribeDataChanges?.(() => refresh()) ?? (() => {}));
       ctx.setDataRetry?.(() => refresh(true));
       const failure = failures.get(ctx.store);
       if (state.errorKind === 'calc' && failure === undefined) {

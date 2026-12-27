@@ -11,11 +11,24 @@ import { type Pane, type PaneRenderContext } from './pane';
 import { ChartMotion, type MotionHost } from './chart-motion';
 import { ChartPixels, type PixelsHost } from './chart-pixels';
 import {
-  type ZoomAnchor, type DoubleClickAction, type DoubleClickOptions, type ChartWatermarkOptions,
-  type PlotRect, type ChartEventOptions, type AxisChromeOptions, type ExportSvgOptions,
-  type ChartNavigationOptions, type ChartOptions, type AddSeriesOptions, type CrosshairMoveEvent,
-  type PointerInfo, type LayoutSetter,
-  type LayoutChangeEvent, type RendererFallbackEvent, type AddIndicatorOptions, type ChartApplyOptions,
+  type ZoomAnchor,
+  type DoubleClickAction,
+  type DoubleClickOptions,
+  type ChartWatermarkOptions,
+  type PlotRect,
+  type ChartEventOptions,
+  type AxisChromeOptions,
+  type ExportSvgOptions,
+  type ChartNavigationOptions,
+  type ChartOptions,
+  type AddSeriesOptions,
+  type CrosshairMoveEvent,
+  type PointerInfo,
+  type LayoutSetter,
+  type LayoutChangeEvent,
+  type RendererFallbackEvent,
+  type AddIndicatorOptions,
+  type ChartApplyOptions,
 } from './chart-types';
 // The public option and event types live in chart-types.ts. Every name is
 // re-exported here, so an import of './chart' finds what it always found.
@@ -23,12 +36,35 @@ import {
 // and its test record chart.ts as the home of their deprecated members.
 export { compactVolume, PRICE_SCALE_MODES } from './chart-types';
 export type {
-  ZoomAnchor, DoubleClickAction, DoubleClickOptions, DoubleClickEvent, ChartWatermarkOptions, PlotRect, BrandingChangedEvent,
-  ChartEventOptions, AxisChromeOptions, ExportSvgOptions, ChartNavigationOptions, ChartOptions,
-  AddSeriesOptions, CrosshairMoveEvent, PointerModifiers, PointerKind, PointerSample, PointerInfo,
-  ChartEventClick, ChartDragEvent, ChartDragEndEvent, ContextMenuTargetKind,
-  ContextMenuTarget, LayoutSetter, LayoutChangeEvent, ContextMenuEvent, RendererFallbackEvent,
-  AddIndicatorOptions, ChartApplyOptions,
+  ZoomAnchor,
+  DoubleClickAction,
+  DoubleClickOptions,
+  DoubleClickEvent,
+  ChartWatermarkOptions,
+  PlotRect,
+  BrandingChangedEvent,
+  ChartEventOptions,
+  AxisChromeOptions,
+  ExportSvgOptions,
+  ChartNavigationOptions,
+  ChartOptions,
+  AddSeriesOptions,
+  CrosshairMoveEvent,
+  PointerModifiers,
+  PointerKind,
+  PointerSample,
+  PointerInfo,
+  ChartEventClick,
+  ChartDragEvent,
+  ChartDragEndEvent,
+  ContextMenuTargetKind,
+  ContextMenuTarget,
+  LayoutSetter,
+  LayoutChangeEvent,
+  ContextMenuEvent,
+  RendererFallbackEvent,
+  AddIndicatorOptions,
+  ChartApplyOptions,
 } from './chart-types';
 import { isPriceScaleId, type PriceAxisPlacement, type PriceAxisSide, type PriceAxisSlot } from '../model/price-axis-layout';
 import { type ChartTheme, DEFAULT_THEME } from '../theme';
@@ -38,7 +74,11 @@ import type { PriceScaleOptions, PriceScaleMode, PriceScale } from '../scale/pri
 import { medianBarInterval, type BarTimeSource, type TickMarkType, type SessionClockOptions, type BarCountdownOptions } from '../render/axis';
 import { resolvePlotMargins, type CanvasOptions, type GridOptions } from '../render/grid';
 import {
-  resolveRenderBackend, type IRenderBackend, type RenderBackendFactory, type RenderBackendKind, type RendererChoice,
+  resolveRenderBackend,
+  type IRenderBackend,
+  type RenderBackendFactory,
+  type RenderBackendKind,
+  type RendererChoice,
   type RendererFallbackReason,
 } from '../render/backend';
 import { DataLayer, barAtIndex, type SessionCalendarSource } from '../model/data-layer';
@@ -46,9 +86,7 @@ import { type SeriesApi, type SeriesRecord, type PriceScaleId } from '../model/s
 import { type SeriesProvenance } from '../model/series-provenance';
 import { type SeriesType } from '../model/chart-type-registry';
 import type { SeriesTransformSpec } from '../model/series-transform';
-import {
-  type IndicatorBarsProvider, type IndicatorBarsProviderAccess, type IndicatorSettings,
-} from '../model/indicator-registry';
+import { type IndicatorBarsProvider, type IndicatorBarsProviderAccess, type IndicatorSettings } from '../model/indicator-registry';
 
 import { type IndicatorInstance, type IndicatorApi, type IndicatorHost } from '../model/indicator-instance';
 import { type IndicatorEditOptions, type IndicatorPolicy } from '../model/indicator-policy';
@@ -162,7 +200,8 @@ function defaultPixelRatio(): number {
  */
 function sameVariant(a: object | undefined, b: object | undefined): boolean {
   if (a === b) return true;
-  const x = a as Record<string, unknown> | undefined, y = b as Record<string, unknown> | undefined;
+  const x = a as Record<string, unknown> | undefined,
+    y = b as Record<string, unknown> | undefined;
   for (const key of new Set([...Object.keys(x ?? {}), ...Object.keys(y ?? {})])) if (x?.[key] !== y?.[key]) return false;
   return true;
 }
@@ -307,14 +346,26 @@ export class Chart {
   private readonly _legendActions = new WeakMap<PaneLegend, [own: readonly PaneLegendAction[], shown: readonly PaneLegendAction[] | undefined]>();
   /** Saving and restoring the chart state; see chart-state.ts. */
   private readonly _persistence = new ChartPersistence(this as unknown as PersistenceHost);
-  private readonly _indicatorRanges = new Map<string, {
-    pane: Pane; scaleId: PriceScaleId; range: { min: number; max: number };
-    series: readonly SeriesApi[]; token: object;
-  }>();
+  private readonly _indicatorRanges = new Map<
+    string,
+    {
+      pane: Pane;
+      scaleId: PriceScaleId;
+      range: { min: number; max: number };
+      series: readonly SeriesApi[];
+      token: object;
+    }
+  >();
   private readonly _ownedScaleRanges = new Map<PriceScale, object>();
-  private readonly _seriesOwners = new WeakMap<SeriesApi, {
-    pane: Pane; priceFormat?: AddSeriesOptions['priceFormat']; inheritedStyle: Partial<SeriesStyle>; indicatorOwned: boolean;
-  }>();
+  private readonly _seriesOwners = new WeakMap<
+    SeriesApi,
+    {
+      pane: Pane;
+      priceFormat?: AddSeriesOptions['priceFormat'];
+      inheritedStyle: Partial<SeriesStyle>;
+      indicatorOwned: boolean;
+    }
+  >();
   /** Making series and the data paths behind their handles; see chart-series.ts. */
   private readonly _series = new ChartSeries(this as unknown as SeriesHost);
   private _dataContext: Readonly<ChartDataContext> | undefined;
@@ -383,17 +434,46 @@ export class Chart {
   // types are not reads, so these type queries tell it the members are used.
   // Declared, so nothing of it reaches the bundle.
   declare private readonly _readByCollaborators: [
-    typeof this._layoutRatio, typeof this._eventPane, typeof this._lastDragX, typeof this._lastDragT,
-    typeof this._dragVelocity, typeof this._zoomAnchor, typeof this._doubleClick, typeof this._sourceAbove,
-    typeof this._legendActions, typeof this._ownedScaleRanges, typeof this._indicatorsDirty,
-    typeof this._indicatorRefreshes, typeof this._studyLegends, typeof this._firstPane, typeof this._pricePanes,
-    typeof this._branding, typeof this._policyAllows, typeof this._indicatorHost, typeof this._readoutIndex,
-    typeof this._handleLegendAction, typeof this._syncTimeNavPane, typeof this._feedTimeNav,
-    typeof this._onPixelRatio, typeof this._checkPixelRatio, typeof this._paintNow, typeof this._onPointerUp,
-    typeof this._runShortcut, typeof this._updateAccessibleSummary, typeof this._maybeLoadHistory,
-    typeof this._startKinetic, typeof this._onPointerEnter, typeof this._onContextMenu, typeof this._onPointerDown,
-    typeof this._onPointerMove, typeof this._onPointerUpNative, typeof this._onPointerCancel,
-    typeof this._onLostPointerCapture, typeof this._onPointerLeave, typeof this._onWheel, typeof this._onDblClick,
+    typeof this._layoutRatio,
+    typeof this._eventPane,
+    typeof this._lastDragX,
+    typeof this._lastDragT,
+    typeof this._dragVelocity,
+    typeof this._zoomAnchor,
+    typeof this._doubleClick,
+    typeof this._sourceAbove,
+    typeof this._legendActions,
+    typeof this._ownedScaleRanges,
+    typeof this._indicatorsDirty,
+    typeof this._indicatorRefreshes,
+    typeof this._studyLegends,
+    typeof this._firstPane,
+    typeof this._pricePanes,
+    typeof this._branding,
+    typeof this._policyAllows,
+    typeof this._indicatorHost,
+    typeof this._readoutIndex,
+    typeof this._handleLegendAction,
+    typeof this._syncTimeNavPane,
+    typeof this._feedTimeNav,
+    typeof this._onPixelRatio,
+    typeof this._checkPixelRatio,
+    typeof this._paintNow,
+    typeof this._onPointerUp,
+    typeof this._runShortcut,
+    typeof this._updateAccessibleSummary,
+    typeof this._maybeLoadHistory,
+    typeof this._startKinetic,
+    typeof this._onPointerEnter,
+    typeof this._onContextMenu,
+    typeof this._onPointerDown,
+    typeof this._onPointerMove,
+    typeof this._onPointerUpNative,
+    typeof this._onPointerCancel,
+    typeof this._onLostPointerCapture,
+    typeof this._onPointerLeave,
+    typeof this._onWheel,
+    typeof this._onDblClick,
     typeof this._onKeyDown,
   ];
 
@@ -420,7 +500,7 @@ export class Chart {
     }
     if (options.axisChrome?.clock !== undefined) this._wallClock = options.axisChrome.clock;
     const sc = options.shortcuts;
-    this._shortcuts = sc === false ? null : (sc instanceof ShortcutManager ? sc : new ShortcutManager(sc ?? {}));
+    this._shortcuts = sc === false ? null : sc instanceof ShortcutManager ? sc : new ShortcutManager(sc ?? {});
     this._now = options.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : 0));
     this._animZoom = options.animZoom ?? true;
     this._barsProvider = options.barsProvider ?? null;
@@ -461,16 +541,18 @@ export class Chart {
       this._input._timeNavButtons = [...this._timeNav.options().buttons];
       this._input._syncNavigatorPolicy();
       // Hints read from the keymap follow a rebind; hints the host passed stay. A shared manager is let go on destroy.
-      if (own?.hints === undefined && this._shortcuts !== null) this.on('destroy', this._shortcuts.onChange(() => this._timeNav?.setOptions({ hints: this._navHints() })));
+      if (own?.hints === undefined && this._shortcuts !== null)
+        this.on(
+          'destroy',
+          this._shortcuts.onChange(() => this._timeNav?.setOptions({ hints: this._navHints() })),
+        );
     }
 
     // Respect a position set via CSS (absolute/relative/fixed); only force
     // 'relative' when the container is statically positioned. Reading
     // container.style.position alone misses stylesheet rules and would wrongly
     // override an `position: absolute` set in CSS, collapsing the container.
-    const computedPos = typeof getComputedStyle === 'function'
-      ? getComputedStyle(container).position
-      : container.style.position;
+    const computedPos = typeof getComputedStyle === 'function' ? getComputedStyle(container).position : container.style.position;
     if (!computedPos || computedPos === 'static') container.style.position = 'relative';
     container.style.display = 'flex';
     container.style.flexDirection = 'column';
@@ -486,8 +568,15 @@ export class Chart {
     const live = this._doc.createElement('div');
     live.setAttribute('aria-live', 'polite');
     const s = live.style;
-    s.position = 'absolute'; s.width = '1px'; s.height = '1px'; s.overflow = 'hidden';
-    s.clip = 'rect(0 0 0 0)'; s.whiteSpace = 'nowrap'; s.border = '0'; s.padding = '0'; s.margin = '-1px';
+    s.position = 'absolute';
+    s.width = '1px';
+    s.height = '1px';
+    s.overflow = 'hidden';
+    s.clip = 'rect(0 0 0 0)';
+    s.whiteSpace = 'nowrap';
+    s.border = '0';
+    s.padding = '0';
+    s.margin = '-1px';
     container.appendChild(live);
     this._liveRegion = live;
 
@@ -597,7 +686,8 @@ export class Chart {
   public setNavigationOptions(patch: Partial<ChartNavigationOptions>): void {
     const before = this._navigation.defaultVisibleBars;
     const spacing = this._navigation.defaultBarSpacing;
-    const pan = this._navigation.panEnabled, zoom = this._navigation.zoomEnabled;
+    const pan = this._navigation.panEnabled,
+      zoom = this._navigation.zoomEnabled;
     this._input._patchNavigation(patch);
     if (before !== this._navigation.defaultVisibleBars || spacing !== this._navigation.defaultBarSpacing) this.resetScale();
     if (pan !== this._navigation.panEnabled || zoom !== this._navigation.zoomEnabled) this._emit('objects:change', {});
@@ -687,7 +777,11 @@ export class Chart {
   /** Run `fn` with the layout setters it calls counted as part of the caller's change. */
   private _withinLayoutChange<T>(fn: () => T): T {
     this._layoutDepth++;
-    try { return fn(); } finally { this._layoutDepth--; }
+    try {
+      return fn();
+    } finally {
+      this._layoutDepth--;
+    }
   }
 
   /** Add a series and return its data handle. */
@@ -697,9 +791,9 @@ export class Chart {
 
   /** Live renderer type, or null for a foreign, removed or destroyed series handle. */
   public seriesType(series: SeriesApi): SeriesType | null {
-    const record = this._seriesRecords.get(series), owner = this._seriesOwners.get(series);
-    return !this._destroyed && record && owner && this._panes.includes(owner.pane) && owner.pane.series().includes(record)
-      ? record.type : null;
+    const record = this._seriesRecords.get(series),
+      owner = this._seriesOwners.get(series);
+    return !this._destroyed && record && owner && this._panes.includes(owner.pane) && owner.pane.series().includes(record) ? record.type : null;
   }
 
   /** Frozen style snapshot, including renderer defaults, or null for an unavailable handle. */
@@ -716,7 +810,8 @@ export class Chart {
    */
   public setSeriesPriceScale(series: SeriesApi, scaleId: PriceScaleId): boolean {
     if (!isPriceScaleId(scaleId) || this.seriesType(series) === null) return false;
-    const record = this._seriesRecords.get(series)!, owner = this._seriesOwners.get(series)!;
+    const record = this._seriesRecords.get(series)!,
+      owner = this._seriesOwners.get(series)!;
     if (owner.indicatorOwned || record.scaleId === scaleId) return false;
     const target = owner.pane.scaleFor(scaleId);
     record.scaleId = scaleId;
@@ -810,7 +905,9 @@ export class Chart {
   }
 
   /** The chart-owned strip, or null before events or strip options are supplied. */
-  public eventMarkers(): EventMarkers | null { return this._eventMarkers; }
+  public eventMarkers(): EventMarkers | null {
+    return this._eventMarkers;
+  }
 
   /** Configure clustering without replacing event data or group visibility. */
   public setEventMarkerOptions(options: Partial<EventMarkersOptions>): void {
@@ -867,11 +964,7 @@ export class Chart {
    * compute on the host's bars rather than the elements drawn (see
    * `IndicatorApi.setBarSource`).
    */
-  public addIndicator(
-    indicatorId: string,
-    settings: Readonly<IndicatorSettings> = {},
-    options: AddIndicatorOptions = {},
-  ): IndicatorApi {
+  public addIndicator(indicatorId: string, settings: Readonly<IndicatorSettings> = {}, options: AddIndicatorOptions = {}): IndicatorApi {
     return this._studies.addIndicator(indicatorId, settings, options);
   }
 
@@ -966,11 +1059,16 @@ export class Chart {
     // The variant (session, adjustment, currency, unit) is part of the source,
     // as the interval is: a series in another session is other bars.
     const variantChanged = !sameVariant(this._dataContext?.variant, context?.variant);
-    if (this._dataContext?.symbol === context?.symbol && this._dataContext?.exchange === context?.exchange
-      && this._dataContext?.hasOpenInterest === context?.hasOpenInterest
-      && this._dataContext?.interval === context?.interval && !variantChanged && !!this._dataContext === !!context) return;
-    const instrumentChanged = this._dataContext?.symbol !== context?.symbol
-      || this._dataContext?.exchange !== context?.exchange;
+    if (
+      this._dataContext?.symbol === context?.symbol &&
+      this._dataContext?.exchange === context?.exchange &&
+      this._dataContext?.hasOpenInterest === context?.hasOpenInterest &&
+      this._dataContext?.interval === context?.interval &&
+      !variantChanged &&
+      !!this._dataContext === !!context
+    )
+      return;
+    const instrumentChanged = this._dataContext?.symbol !== context?.symbol || this._dataContext?.exchange !== context?.exchange;
     const sourceChanged = instrumentChanged || variantChanged || this._dataContext?.interval !== context?.interval;
     this._dataContext = context ? Object.freeze({ ...context }) : undefined;
     if (sourceChanged) this._cancelBarsRequests();
@@ -984,7 +1082,10 @@ export class Chart {
       this._primitives._syncEvents();
     }
     // Undefined is "not known": the legend then shows open interest when asked to.
-    for (const entry of this._legends) entry.legend.setOptions({ hasOpenInterest: this.hasOpenInterest } satisfies LooseOptional<Partial<PaneLegendOptions>> as Partial<PaneLegendOptions>);
+    for (const entry of this._legends)
+      entry.legend.setOptions({ hasOpenInterest: this.hasOpenInterest } satisfies LooseOptional<
+        Partial<PaneLegendOptions>
+      > as Partial<PaneLegendOptions>);
     this._appearance._syncWatermark();
     this._emit('data:context', this._dataContext);
   }
@@ -1018,8 +1119,7 @@ export class Chart {
 
   /** Whether the configured provider supplies explicit availability snapshots. */
   public hasSnapshotProvider(): boolean {
-    return typeof this._barsProvider === 'object' && this._barsProvider !== null
-      && typeof this._barsProvider.requestSnapshot === 'function';
+    return typeof this._barsProvider === 'object' && this._barsProvider !== null && typeof this._barsProvider.requestSnapshot === 'function';
   }
 
   /** Whether a bars provider is registered, so a host can grey what needs one. */
@@ -1044,7 +1144,9 @@ export class Chart {
   }
 
   /** JSON-safe preferences. Automatic text remains blank in this snapshot. */
-  public watermarkOptions(): Readonly<ChartWatermarkOptions> { return { ...this._appearance._watermarkOptions }; }
+  public watermarkOptions(): Readonly<ChartWatermarkOptions> {
+    return { ...this._appearance._watermarkOptions };
+  }
 
   /**
    * The `IndicatorHost` a study instance talks to; see chart-studies.ts. Kept
@@ -1085,14 +1187,12 @@ export class Chart {
    */
   public setLinkedCrosshairIndex(index: number | null): void {
     if (this.isDestroyed || this._cursor !== null) return;
-    const time = index === null ? null : this._dataLayer.indexToTime(index) ?? null;
+    const time = index === null ? null : (this._dataLayer.indexToTime(index) ?? null);
     if (time === this._input._readoutTime) return;
     this._input._readoutTime = time;
     for (const indicator of this._indicators) indicator.updateLegendValues(index ?? undefined);
-    const bar = index === null || this._firstDataId.value === null ? null
-      : barAtIndex(this._dataLayer, this._firstDataId.value, index) ?? null;
-    const readout: CrosshairMoveEvent = { source: 'linked', time, index,
-      bar, price: null, point: null, paneIndex: null };
+    const bar = index === null || this._firstDataId.value === null ? null : (barAtIndex(this._dataLayer, this._firstDataId.value, index) ?? null);
+    const readout: CrosshairMoveEvent = { source: 'linked', time, index, bar, price: null, point: null, paneIndex: null };
     dispatch(this._input._crosshairCbs, readout);
     this._emit('crosshair:readout', readout);
   }
@@ -1161,19 +1261,25 @@ export class Chart {
   public on<K extends keyof ChartEventMap>(event: K, cb: (payload: ChartEventMap[K]) => void): () => void;
   /** @deprecated Removed in 3.0.0. Use a {@link ChartEventMap} name, or add yours to it by declaration merging (since 2.6.0). */
   public on(event: string, cb: (payload: unknown) => void): () => void;
-  public on(event: string, cb: (payload: never) => void): () => void { return this._bus.on(event, cb); }
+  public on(event: string, cb: (payload: never) => void): () => void {
+    return this._bus.on(event, cb);
+  }
 
   /** Subscribe to the next occurrence of an event, then unsubscribe. Returns a function that cancels it first. */
   public once<K extends keyof ChartEventMap>(event: K, cb: (payload: ChartEventMap[K]) => void): () => void;
   /** @deprecated Removed in 3.0.0. Use a {@link ChartEventMap} name, or add yours to it by declaration merging (since 2.6.0). */
   public once(event: string, cb: (payload: unknown) => void): () => void;
-  public once(event: string, cb: (payload: never) => void): () => void { return this._bus.once(event, cb); }
+  public once(event: string, cb: (payload: never) => void): () => void {
+    return this._bus.once(event, cb);
+  }
 
   /** Remove one listener, or (when `cb` is omitted) every listener for an event. */
   public off<K extends keyof ChartEventMap>(event: K, cb?: (payload: ChartEventMap[K]) => void): void;
   /** @deprecated Removed in 3.0.0. Use a {@link ChartEventMap} name, or add yours to it by declaration merging (since 2.6.0). */
   public off(event: string, cb?: (payload: unknown) => void): void;
-  public off(event: string, cb?: (payload: never) => void): void { this._bus.off(event, cb); }
+  public off(event: string, cb?: (payload: never) => void): void {
+    this._bus.off(event, cb);
+  }
 
   /**
    * Put an event on the chart's bus, for every listener of that name.
@@ -1182,16 +1288,23 @@ export class Chart {
    *   instrument with `setDataContext`, drive a link group with `LinkGroup.setSymbol`,
    *   `setInterval` and `setChartType` (all three since 2.5.10), and keep events of your own on your own emitter.
    */
-  public emit(event: string, payload: unknown): void { this._bus.emit(event, payload); }
+  public emit(event: string, payload: unknown): void {
+    this._bus.emit(event, payload);
+  }
 
   /** @internal The engine's own emit, checked against {@link ChartEventMap}. */
-  public _emit<K extends keyof ChartEventMap>(event: K, payload: ChartEventMap[K]): void { this._bus.emit(event, payload); }
+  public _emit<K extends keyof ChartEventMap>(event: K, payload: ChartEventMap[K]): void {
+    this._bus.emit(event, payload);
+  }
 
   /** Keep internal intermediate ranges from repainting or interrupting a gesture. */
   private _mutateTimeScale<T>(apply: () => T): T {
     this._timeScaleMutationDepth++;
-    try { return apply(); }
-    finally { this._timeScaleMutationDepth--; }
+    try {
+      return apply();
+    } finally {
+      this._timeScaleMutationDepth--;
+    }
   }
 
   /** Emit a viewport event ('pan' | 'zoom') carrying the visible time + logical range. */
@@ -1220,7 +1333,7 @@ export class Chart {
   private _emitViewportIfMoved(before: LogicalRange): void {
     const after = this._timeScale.visibleRange();
     if (after.from === before.from && after.to === before.to) return;
-    const resized = Math.abs((after.to - after.from) - (before.to - before.from)) > 1e-9;
+    const resized = Math.abs(after.to - after.from - (before.to - before.from)) > 1e-9;
     this._emitViewport(resized ? 'zoom' : 'pan');
   }
 
@@ -1231,7 +1344,10 @@ export class Chart {
   public addPrimitive(primitive: IPrimitive, where?: number | PrimitivePlacement): void {
     // `typeof` rather than `??` picks the index: the website compiles this file
     // without strict null checks, where `=== undefined` narrows nothing.
-    if (where === undefined || typeof where === 'number') { this._primitives._addPrimitive(typeof where === 'number' ? where : this._primaryIndex(), primitive); return; }
+    if (where === undefined || typeof where === 'number') {
+      this._primitives._addPrimitive(typeof where === 'number' ? where : this._primaryIndex(), primitive);
+      return;
+    }
     // Chart furniture: a brand mark, a corner clock. It belongs to the CHART,
     // not to whichever pane happens to be last, so the engine re-homes it as
     // panes come and go instead of every host writing its own placeWatermark().
@@ -1343,10 +1459,7 @@ export class Chart {
    * other field is a property of the axis and reaches exactly as far as `scope`
    * says.
    */
-  public setPriceScaleOptions(
-    patch: Partial<PriceScaleOptions>,
-    scope: 'primary' | 'axes' | 'all' = 'primary',
-  ): void {
+  public setPriceScaleOptions(patch: Partial<PriceScaleOptions>, scope: 'primary' | 'axes' | 'all' = 'primary'): void {
     this._priceScaleOptions = { ...this._priceScaleOptions, ...patch };
     for (const pane of this._panes) {
       const scales = scope === 'all' ? pane.scales() : scope === 'axes' ? pane.axisScales() : [pane.priceScale];
@@ -1436,7 +1549,7 @@ export class Chart {
     const pane = this._priceAxisPane(paneIndex);
     if (!pane || !isPriceScaleId(scaleId) || !pane.setAxisPlacement(scaleId, side, order)) return false;
     this._layout._recomputeAxisColumns();
-    this.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+    this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     this._emit('priceAxisPlacementChanged', { paneIndex, scaleId, ...pane.axisPlacement(scaleId) });
     this._emit('objects:change', {});
     return true;
@@ -1444,8 +1557,11 @@ export class Chart {
 
   /** Active price columns in pane CSS coordinates, ordered nearest the plot on each side. */
   public priceAxisLayout(paneIndex = this._primaryIndex()): readonly PriceAxisSlot[] {
-    return this._priceAxisPane(paneIndex)?.axisSlots(this._renderContext(paneIndex))
-      .map(slot => ({ ...slot, x: slot.x + this._leftAxisWidth })) ?? [];
+    return (
+      this._priceAxisPane(paneIndex)
+        ?.axisSlots(this._renderContext(paneIndex))
+        .map((slot) => ({ ...slot, x: slot.x + this._leftAxisWidth })) ?? []
+    );
   }
 
   private _priceAxisPane(paneIndex: number): Pane | undefined {
@@ -1515,10 +1631,14 @@ export class Chart {
     for (const claim of this._indicatorRanges.values()) if (claim.pane === pane && claim.scaleId === from) claim.scaleId = to;
     for (const instance of this._indicators) {
       if (instance.paneIndex !== paneIndex) continue;
-      const local = instance.renderResources().series.filter(item => !item.overlay);
-      const localPrices = instance.renderResources().primitives.filter(item => !item.overlay && pane.primitiveScaleId(item.primitive) !== null);
-      if (local.length ? local.every(item => this._seriesRecords.get(item.api)?.scaleId === to)
-        : localPrices.length && localPrices.every(item => pane.primitiveScaleId(item.primitive) === to)) instance.adoptPriceScale(to);
+      const local = instance.renderResources().series.filter((item) => !item.overlay);
+      const localPrices = instance.renderResources().primitives.filter((item) => !item.overlay && pane.primitiveScaleId(item.primitive) !== null);
+      if (
+        local.length
+          ? local.every((item) => this._seriesRecords.get(item.api)?.scaleId === to)
+          : localPrices.length && localPrices.every((item) => pane.primitiveScaleId(item.primitive) === to)
+      )
+        instance.adoptPriceScale(to);
     }
     // The moved axis keeps its own formatting (the scale object travels with
     // it); the strip it vacated starts again from the chart-wide defaults, the
@@ -1558,7 +1678,7 @@ export class Chart {
     if (typeof on !== 'boolean' || on === this._indicatorLegendCollapsed) return;
     this._indicatorLegendCollapsed = on;
     this._legendStack._restackLegends();
-    this.invalidate(m => m.invalidateGlobal(InvalidationLevel.Cursor));
+    this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Cursor));
     this._emit('objects:change', {});
   }
 
@@ -1593,9 +1713,7 @@ export class Chart {
       // A bare `true` means "on with whatever this clock was configured as",
       // not "on with the defaults, and forget what you were told" (see
       // `_sessionClockForm`).
-      this._axisChrome.sessionClock = patch.sessionClock === true
-        ? this._sessionClockForm ?? true
-        : patch.sessionClock;
+      this._axisChrome.sessionClock = patch.sessionClock === true ? (this._sessionClockForm ?? true) : patch.sessionClock;
     }
     if (patch.barCountdown !== undefined) this._axisChrome.barCountdown = patch.barCountdown;
     if (patch.clock !== undefined) {
@@ -1820,21 +1938,42 @@ export class Chart {
     const fields = Object.getOwnPropertyDescriptors(options);
     const paneIndex = fields.paneIndex?.value as PickOptions['paneIndex'];
     const priceScaleId = fields.priceScaleId?.value as PickOptions['priceScaleId'];
-    if (paneIndex !== undefined && (!Number.isSafeInteger(paneIndex) || paneIndex < 0 || !this._panes[paneIndex])) throw new RangeError('Invalid pick pane');
+    if (paneIndex !== undefined && (!Number.isSafeInteger(paneIndex) || paneIndex < 0 || !this._panes[paneIndex]))
+      throw new RangeError('Invalid pick pane');
     const targetPane = paneIndex ?? (priceScaleId !== undefined ? this._layout._firstPaneSlot() : undefined);
-    if (priceScaleId !== undefined && (kind === 'time' || !isPriceScaleId(priceScaleId)
-      || !Object.prototype.hasOwnProperty.call(this._panes[targetPane!]?.scaleStates() ?? {}, priceScaleId))) throw new RangeError('Invalid pick scale');
-    return beginPickResolved(this, kind, cb as (value: number | PickPoint) => void, payload => {
-      const click = payload as Partial<ChartClickEvent>, point = click?.point, index = click?.paneIndex;
-      if (index === undefined || !Number.isSafeInteger(index) || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)
-        || click.viaDrag || (click.id !== undefined && click.id !== null) || (targetPane !== undefined && index !== targetPane)) return null;
+    if (
+      priceScaleId !== undefined &&
+      (kind === 'time' ||
+        !isPriceScaleId(priceScaleId) ||
+        !Object.prototype.hasOwnProperty.call(this._panes[targetPane!]?.scaleStates() ?? {}, priceScaleId))
+    )
+      throw new RangeError('Invalid pick scale');
+    return beginPickResolved(this, kind, cb as (value: number | PickPoint) => void, (payload) => {
+      const click = payload as Partial<ChartClickEvent>,
+        point = click?.point,
+        index = click?.paneIndex;
+      if (
+        index === undefined ||
+        !Number.isSafeInteger(index) ||
+        !point ||
+        !Number.isFinite(point.x) ||
+        !Number.isFinite(point.y) ||
+        click.viaDrag ||
+        (click.id !== undefined && click.id !== null) ||
+        (targetPane !== undefined && index !== targetPane)
+      )
+        return null;
       const pane = this._panes[index];
       const height = (this._paneLayout()[index]?.height ?? 0) - (index === this._bottomPaneIndex() ? this._timeAxisHeight : 0);
       if (!pane || point.x < this._leftAxisWidth || point.x >= this._width - this._rightAxisWidth || point.y < 0 || point.y >= height) return null;
       if (kind === 'time') return click.time ?? null;
       this._ensureScaled(index);
-      const price = priceScaleId === undefined ? click.price ?? null
-        : Object.prototype.hasOwnProperty.call(pane.scaleStates(), priceScaleId) ? pane.scaleFor(priceScaleId).yToPrice(point.y) : null;
+      const price =
+        priceScaleId === undefined
+          ? (click.price ?? null)
+          : Object.prototype.hasOwnProperty.call(pane.scaleStates(), priceScaleId)
+            ? pane.scaleFor(priceScaleId).yToPrice(point.y)
+            : null;
       return kind === 'price' || price === null ? price : { time: click.time ?? Number.NaN, price };
     });
   }
@@ -2168,7 +2307,7 @@ export class Chart {
     const nav = this._timeNav;
     if (nav === null) return;
     const target = this._bottomPaneIndex(true);
-    const current = this._panes.findIndex(pane => pane.hasPrimitive(nav));
+    const current = this._panes.findIndex((pane) => pane.hasPrimitive(nav));
     this._timeNavPane = target;
     if (target === current || target < 0) return;
     this._panes[current]?.removePrimitive(nav);
@@ -2197,8 +2336,10 @@ export class Chart {
       priceAxisWidth: this._rightAxisWidth,
       axisColumnWidth: this._axisColumnWidth,
       emptyPriceAxis: this._emptyPriceAxis,
-      timeAxisHeight: this._timeAxisHeight, showTimeAxis: paneIndex === this._bottomPaneIndex(),
-      collapsed: this._layout._collapsedShown(paneIndex), legendsHidden: this._legendStack._hidden,
+      timeAxisHeight: this._timeAxisHeight,
+      showTimeAxis: paneIndex === this._bottomPaneIndex(),
+      collapsed: this._layout._collapsedShown(paneIndex),
+      legendsHidden: this._legendStack._hidden,
       conflate: this._conflate,
       conflationFactor: this._conflationFactor,
       theme: this._theme,
@@ -2214,7 +2355,7 @@ export class Chart {
       sessionClock: this._sessionClockOptions(),
       barCountdown: this._barCountdownOptions(),
       stackSlot: (entry: string) => this._primitives._stackSlot(paneIndex, entry),
-      axisTimeMarks: (own) => this._panes.flatMap((pane, i) => i === paneIndex ? own : pane.axisMarks(this._renderContext(i))),
+      axisTimeMarks: (own) => this._panes.flatMap((pane, i) => (i === paneIndex ? own : pane.axisMarks(this._renderContext(i)))),
     };
   }
 
@@ -2243,7 +2384,7 @@ export class Chart {
     if (this._axisChrome.barCountdown !== true) return undefined;
     // A transformed series counts down its forming source bar, not the elements drawn from it.
     const source = this._series._underlying(this._firstDataId.value)?.bars;
-    const bars: BarTimeSource = source === undefined ? this._dataLayer : { baseIndex: source.length - 1, indexToTime: i => source[i]?.time };
+    const bars: BarTimeSource = source === undefined ? this._dataLayer : { baseIndex: source.length - 1, indexToTime: (i) => source[i]?.time };
     const last = bars.indexToTime(bars.baseIndex);
     if (last === undefined) return undefined;
     return {
@@ -2283,11 +2424,20 @@ export class Chart {
     // this frame's mask, so neither asks for a frame of its own meanwhile.
     this._framing = true;
     let moving = false;
-    try { moving = this._motion._step(); this._studies._flushIndicators(); } finally { this._framing = false; }
+    try {
+      moving = this._motion._step();
+      this._studies._flushIndicators();
+    } finally {
+      this._framing = false;
+    }
     const mask = this._pending;
     this._pending = null;
     // The next step is asked for once this one is painted, so a scheduler that runs a frame at once paints each in turn.
-    try { if (mask !== null && !mask.isEmpty()) this._paintFrame(mask); } finally { if (moving && !this._destroyed) this._loop.requestFrame(); }
+    try {
+      if (mask !== null && !mask.isEmpty()) this._paintFrame(mask);
+    } finally {
+      if (moving && !this._destroyed) this._loop.requestFrame();
+    }
   }
 
   private _paintFrame(mask: InvalidateMask): void {
@@ -2318,23 +2468,30 @@ export class Chart {
         // Global crosshair: every pane draws the vertical line at the shared x;
         // only the hovered pane draws the horizontal line + price tag; the bottom
         // pane draws the date tag.
-        const cross = this._cursor === null
-          ? null
-          : { x: crosshairX, yLocal: i === this._input._cursorPane ? this._cursor.y : null, showTimeTag: ctx.showTimeAxis };
+        const cross =
+          this._cursor === null
+            ? null
+            : { x: crosshairX, yLocal: i === this._input._cursorPane ? this._cursor.y : null, showTimeTag: ctx.showTimeAxis };
         pane.paintTop(cross, ctx);
       }
     }
-    if (easing) this.invalidate(m => m.invalidateGlobal(InvalidationLevel.Light));
+    if (easing) this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Light));
     else this._motion._autoscaleTime = null;
     const nav = this._timeNav;
-    if (nav?.animating() && !this._schedulingTimeNav
-      && (!this._input._overlayFrozen || nav.zOrder() !== 'top')
-      && this._panes[this._timeNavPane]?.primitives().includes(nav)) {
+    if (
+      nav?.animating() &&
+      !this._schedulingTimeNav &&
+      (!this._input._overlayFrozen || nav.zOrder() !== 'top') &&
+      this._panes[this._timeNavPane]?.primitives().includes(nav)
+    ) {
       // A stationary pointer still needs the rest of the fade. The guard also
       // bounds reentry from a synchronous injected scheduler with a frozen clock.
       this._schedulingTimeNav = true;
-      try { this.invalidate(m => m.invalidateGlobal(InvalidationLevel.Light)); }
-      finally { this._schedulingTimeNav = false; }
+      try {
+        this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Light));
+      } finally {
+        this._schedulingTimeNav = false;
+      }
     }
     // After the loop, not inside it: swapping a pane's backend while its
     // frame is half painted would hand the rest of that frame to a backend
@@ -2343,7 +2500,10 @@ export class Chart {
     if (this._rendererKind !== null && this._rendererKind !== 'canvas2d') {
       for (const pane of this._panes) {
         const reason = pane.backendDegradation;
-        if (reason !== null) { this._fallbackToCanvas2d(reason); break; }
+        if (reason !== null) {
+          this._fallbackToCanvas2d(reason);
+          break;
+        }
       }
     }
   }
@@ -2408,7 +2568,9 @@ export class Chart {
       a.href = canvas.toDataURL('image/png');
       a.download = filename;
       a.click();
-    } catch { /* ignore (tainted canvas / no DOM) */ }
+    } catch {
+      /* ignore (tainted canvas / no DOM) */
+    }
   }
 
   /** Refresh the polite live-region summary screen readers announce. */
@@ -2501,10 +2663,18 @@ export function createChart(container: HTMLElement, options: ChartOptions = {}):
  */
 function prettyCombo(combo: string): string {
   const KEYS: Record<string, string> = {
-    Equal: '+', Minus: '-', NumpadAdd: '+', NumpadSubtract: '-',
-    ArrowLeft: '<', ArrowRight: '>', ArrowUp: '^', ArrowDown: 'v',
+    Equal: '+',
+    Minus: '-',
+    NumpadAdd: '+',
+    NumpadSubtract: '-',
+    ArrowLeft: '<',
+    ArrowRight: '>',
+    ArrowUp: '^',
+    ArrowDown: 'v',
   };
-  return combo.split('+').map((p) => p.trim())
-    .map((p) => (p === 'Mod' ? (detectMac() ? 'Cmd' : 'Ctrl') : KEYS[p] ?? p.replace(/^(Key|Digit)/, '')))
+  return combo
+    .split('+')
+    .map((p) => p.trim())
+    .map((p) => (p === 'Mod' ? (detectMac() ? 'Cmd' : 'Ctrl') : (KEYS[p] ?? p.replace(/^(Key|Digit)/, ''))))
     .join(' + ');
 }

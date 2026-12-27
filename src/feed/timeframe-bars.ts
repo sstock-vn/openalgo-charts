@@ -3,8 +3,8 @@ import { timeframeBucketAt, type TimeframePlan } from './timeframe-plan';
 
 /** Sort, replace repeated source timestamps, then fold only whole source candles. */
 export function aggregateTimeframeBars(bars: readonly Bar[], plan: TimeframePlan): Bar[] {
-  const sorted = Array.from(new Map(bars.map(bar => [bar.time, bar])).values()).sort((a, b) => a.time - b.time);
-  if (plan.native) return sorted.map(bar => ({ ...bar }));
+  const sorted = Array.from(new Map(bars.map((bar) => [bar.time, bar])).values()).sort((a, b) => a.time - b.time);
+  if (plan.native) return sorted.map((bar) => ({ ...bar }));
   const output: Bar[] = [];
   for (const bar of sorted) {
     const source = plan.source.bounds(bar.time);
@@ -14,7 +14,10 @@ export function aggregateTimeframeBars(bars: readonly Bar[], plan: TimeframePlan
       throw new Error('Source candle crosses timeframe boundaries');
     }
     const last = output[output.length - 1];
-    if (!last || last.time !== bucket.time) { output.push({ ...bar, time: bucket.time }); continue; }
+    if (!last || last.time !== bucket.time) {
+      output.push({ ...bar, time: bucket.time });
+      continue;
+    }
     last.high = Math.max(last.high, bar.high);
     last.low = Math.min(last.low, bar.low);
     last.close = bar.close;

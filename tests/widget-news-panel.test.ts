@@ -5,36 +5,68 @@ import type { WidgetContext } from '../src/widget/context';
 import type { NewsFeed, NewsItem, NewsPage, NewsRequest } from '../src/feed/types';
 import { fakeWidgetDocument, fakeContainer, type FakeElement } from './helpers/fake-dom-widget';
 
-const flush = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
+const flush = async () => {
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function manualFeed() {
   const calls: Array<{ request: NewsRequest; resolve(page: NewsPage): void; reject(error: Error): void }> = [];
-  const feed: NewsFeed = { getNews: request => new Promise((resolve, reject) => { calls.push({ request, resolve, reject }); }) };
+  const feed: NewsFeed = {
+    getNews: (request) =>
+      new Promise((resolve, reject) => {
+        calls.push({ request, resolve, reject });
+      }),
+  };
   return { feed, calls };
 }
 
 function rig(feed: NewsFeed) {
-  const doc = fakeWidgetDocument(), root = fakeContainer(doc);
-  const chart = new Chart(root as unknown as HTMLElement, { document: doc as unknown as Document,
-    shortcuts: false, pixelRatio: () => 1, raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} } });
-  charts.push(chart); chart.applySize(800, 500);
+  const doc = fakeWidgetDocument(),
+    root = fakeContainer(doc);
+  const chart = new Chart(root as unknown as HTMLElement, {
+    document: doc as unknown as Document,
+    shortcuts: false,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  });
+  charts.push(chart);
+  chart.applySize(800, 500);
   chart.setDataContext({ symbol: 'INFY', exchange: 'NSE', interval: '1m' });
   const ctx = {
-    chart, document: doc, root, locale: 'en-US',
+    chart,
+    document: doc,
+    root,
+    locale: 'en-US',
     symbol: () => ({ symbol: chart.getDataContext()?.symbol ?? '', exchange: chart.getDataContext()?.exchange ?? '' }),
   } as unknown as WidgetContext;
-  const host = doc.createElement('div'); root.appendChild(host);
+  const host = doc.createElement('div');
+  root.appendChild(host);
   const panel = mountNewsPanel(ctx, host as unknown as HTMLElement, { feed, pageSize: 2 });
   const q = (selector: string) => (host as FakeElement).querySelector(selector)!;
   const all = (selector: string) => (host as FakeElement).querySelectorAll(selector);
-  const byText = (label: string) => (host as FakeElement).querySelectorAll('button').find(b => b.textContent === label || b.getAttribute('aria-label') === label)!;
+  const byText = (label: string) =>
+    (host as FakeElement).querySelectorAll('button').find((b) => b.textContent === label || b.getAttribute('aria-label') === label)!;
   return { doc, chart, host: host as FakeElement, panel, q, all, byText };
 }
 
-const hostile: NewsItem = { id: 'x1', headline: '<img src=x onerror="alert(1)">Rates <b>cut</b>', source: 'Wire <i>desk</i>',
-  time: 1700000000, summary: 'First line.\nSecond <script>line</script>.', url: 'https://news.example.com/a?b=1' };
+const hostile: NewsItem = {
+  id: 'x1',
+  headline: '<img src=x onerror="alert(1)">Rates <b>cut</b>',
+  source: 'Wire <i>desk</i>',
+  time: 1700000000,
+  summary: 'First line.\nSecond <script>line</script>.',
+  url: 'https://news.example.com/a?b=1',
+};
 
 describe('news panel', () => {
   it('lists headline, source and time for the chart instrument as text, never markup', async () => {
@@ -96,14 +128,25 @@ describe('news panel', () => {
   it('pages older news on request and says when there is no more', async () => {
     const { feed, calls } = manualFeed();
     const r = rig(feed);
-    calls[0].resolve({ items: [{ id: 'a', headline: 'A', time: 30 }, { id: 'b', headline: 'B', time: 20 }], nextCursor: 'p2' });
+    calls[0].resolve({
+      items: [
+        { id: 'a', headline: 'A', time: 30 },
+        { id: 'b', headline: 'B', time: 20 },
+      ],
+      nextCursor: 'p2',
+    });
     await flush();
     r.byText('Load older news').click();
     expect(calls[1].request.cursor).toBe('p2');
     expect(r.byText('Loading older news').disabled).toBe(true);
-    calls[1].resolve({ items: [{ id: 'b', headline: 'B', time: 20 }, { id: 'c', headline: 'C', time: 10 }] });
+    calls[1].resolve({
+      items: [
+        { id: 'b', headline: 'B', time: 20 },
+        { id: 'c', headline: 'C', time: 10 },
+      ],
+    });
     await flush();
-    expect(r.all('.oac-news__headline').map(node => node.textContent)).toEqual(['A', 'B', 'C']);
+    expect(r.all('.oac-news__headline').map((node) => node.textContent)).toEqual(['A', 'B', 'C']);
     const end = r.q('.oac-news__end');
     expect(end.hidden).toBe(false);
     expect(end.textContent).toBe('No older news');
@@ -144,7 +187,7 @@ describe('news panel', () => {
     calls[0].resolve({ items: [{ id: 'old', headline: 'INFY story', time: 5 }] });
     calls[1].resolve({ items: [{ id: 'new', headline: 'TCS story', time: 6 }] });
     await flush();
-    expect(r.all('.oac-news__headline').map(node => node.textContent)).toEqual(['TCS story']);
+    expect(r.all('.oac-news__headline').map((node) => node.textContent)).toEqual(['TCS story']);
     expect(r.q('.oac-news__instrument').textContent).toBe('TCS');
     r.chart.setDataContext({ symbol: 'TCS', exchange: 'NSE', interval: '5m' });
     await flush();

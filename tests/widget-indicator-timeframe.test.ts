@@ -16,7 +16,10 @@ import { installDom, asDoc, asEl, type FakeElement } from './widget-form.test';
 /** A seeded random walk of one-minute bars from 09:15 IST. */
 function minutes(n: number): Bar[] {
   let s = 17;
-  const rnd = (): number => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const rnd = (): number => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
   const out: Bar[] = [];
   let close = 500;
   for (let i = 0; i < n; i++) {
@@ -28,27 +31,52 @@ function minutes(n: number): Bar[] {
 }
 
 const cleanups: (() => void)[] = [];
-afterEach(() => { while (cleanups.length > 0) cleanups.pop()!(); });
+afterEach(() => {
+  while (cleanups.length > 0) cleanups.pop()!();
+});
 
 function rig(intervals?: readonly string[]): { ctx: WidgetContext; chart: Chart; q(sel: string): FakeElement | null } {
   const dom = installDom();
   const doc = asDoc(dom.doc);
   const chart = new Chart(asEl(dom.chartEl), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(958, 660);
   chart.setDataContext({ interval: '1m' });
   chart.addSeries('candlestick').setData(minutes(240));
   const stack: OverlayStack = createOverlayStack(asEl(dom.root), doc);
-  cleanups.push(() => { stack.destroy(); chart.destroy(); });
+  cleanups.push(() => {
+    stack.destroy();
+    chart.destroy();
+  });
   const ctx: WidgetContext = {
-    chart, draw: new DrawingController(chart), root: asEl(dom.root), document: doc, theme: 'dark', chartTheme: darkTheme,
-    keymap: {} as WidgetContext['keymap'], bus: new WidgetBus(), storage: new WidgetStorage('test', null), locale: undefined,
+    chart,
+    draw: new DrawingController(chart),
+    root: asEl(dom.root),
+    document: doc,
+    theme: 'dark',
+    chartTheme: darkTheme,
+    keymap: {} as WidgetContext['keymap'],
+    bus: new WidgetBus(),
+    storage: new WidgetStorage('test', null),
+    locale: undefined,
     toast: () => ({ node: doc.createElement('div'), dismiss: () => {} }),
-    openOverlay: (el, opts) => stack.open(el, opts), status: () => {},
+    openOverlay: (el, opts) => stack.open(el, opts),
+    status: () => {},
     tips: { attach() {}, refreshLabel() {}, show() {}, hide() {}, target: () => null, destroy() {} },
-    overlays: stack, symbol: () => ({ symbol: 'TEST', exchange: 'NSE' }), interval: () => '1m',
+    overlays: stack,
+    symbol: () => ({ symbol: 'TEST', exchange: 'NSE' }),
+    interval: () => '1m',
     ...(intervals === undefined ? {} : { intervals }),
   };
   const layer = stack.layer as unknown as FakeElement;
@@ -103,6 +131,10 @@ describe('the timeframe select in the study settings', () => {
 
   it('controlsFromInputs takes the host list as its third argument', () => {
     const [tf] = controlsFromInputs([{ key: 'tf', type: 'interval', label: 'Timeframe', default: '' }], undefined, ['5m', '1h']);
-    expect(tf.options).toEqual([{ label: 'Chart', value: '' }, { label: '5m', value: '5m' }, { label: '1h', value: '1h' }]);
+    expect(tf.options).toEqual([
+      { label: 'Chart', value: '' },
+      { label: '5m', value: '5m' },
+      { label: '1h', value: '1h' },
+    ]);
   });
 });

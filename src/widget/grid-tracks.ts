@@ -27,7 +27,7 @@ const DENSE_WIDTH = 560;
 const DENSE_HEIGHT = 340;
 
 const round = (v: number): number => Math.round(v * 1e4) / 1e4;
-export const tracks = (weights: readonly number[]): string => weights.map(w => `minmax(0,${w}fr)`).join(` ${GUTTER}px `);
+export const tracks = (weights: readonly number[]): string => weights.map((w) => `minmax(0,${w}fr)`).join(` ${GUTTER}px `);
 
 /** One chart at a time: below the compact width, or while one is maximized. */
 export const solo = (s: GridState): boolean => s.compact || s.maxed;
@@ -45,7 +45,7 @@ export function density(s: GridState): void {
 function valueNow(s: GridState, split: HTMLElement): void {
   const w = split.dataset.axis === 'column' ? s.colW : s.rowW;
   const b = Number(split.dataset.index);
-  split.setAttribute('aria-valuenow', String(Math.round(w[b]! / (w[b]! + w[b + 1]!) * 100)));
+  split.setAttribute('aria-valuenow', String(Math.round((w[b]! / (w[b]! + w[b + 1]!)) * 100)));
 }
 
 function resize(s: GridState, axis: Axis, b: number, first: number, dragging = false): void {
@@ -55,9 +55,14 @@ function resize(s: GridState, axis: Axis, b: number, first: number, dragging = f
   if (next === w[b]) return;
   w[b] = next;
   w[b + 1] = round(pair - next);
-  if (axis === 'column') { s.colW = w; s.body.style.gridTemplateColumns = tracks(w); }
-  else { s.rowW = w; s.body.style.gridTemplateRows = tracks(w); }
-  s.splits.forEach(split => valueNow(s, split));
+  if (axis === 'column') {
+    s.colW = w;
+    s.body.style.gridTemplateColumns = tracks(w);
+  } else {
+    s.rowW = w;
+    s.body.style.gridTemplateRows = tracks(w);
+  }
+  s.splits.forEach((split) => valueNow(s, split));
   density(s);
   if (dragging) scheduleSave(s);
   else saveSoon(s);
@@ -68,9 +73,15 @@ function splitter(s: GridState, axis: Axis, b: number, area: string): void {
   const { doc, body } = s;
   const col = axis === 'column';
   const split = h(doc, 'div', 'oac-grid__split', {
-    role: 'separator', tabindex: '0', 'aria-orientation': col ? 'vertical' : 'horizontal',
-    'aria-label': widgetText(s.text, col ? 'Resize columns {first} and {second}' : 'Resize rows {first} and {second}', { first: b + 1, second: b + 2 }),
-    'aria-valuemin': '15', 'aria-valuemax': '85',
+    role: 'separator',
+    tabindex: '0',
+    'aria-orientation': col ? 'vertical' : 'horizontal',
+    'aria-label': widgetText(s.text, col ? 'Resize columns {first} and {second}' : 'Resize rows {first} and {second}', {
+      first: b + 1,
+      second: b + 2,
+    }),
+    'aria-valuemin': '15',
+    'aria-valuemax': '85',
   });
   split.dataset.axis = axis;
   split.dataset.index = String(b);
@@ -88,7 +99,7 @@ function splitter(s: GridState, axis: Axis, b: number, area: string): void {
     split.setPointerCapture?.(e.pointerId);
     split.classList.add('is-drag');
     const move = (m: PointerEvent): void => {
-      if (size > 0) resize(s, axis, b, first + ((col ? m.clientX : m.clientY) - start) / size * total, true);
+      if (size > 0) resize(s, axis, b, first + (((col ? m.clientX : m.clientY) - start) / size) * total, true);
     };
     const end = (): void => {
       // The drag is over, so its last weights are written now, not after the debounce.
@@ -111,7 +122,10 @@ function splitter(s: GridState, axis: Axis, b: number, area: string): void {
     const w = weights();
     resize(s, axis, b, w[b]! + (dir * 2 - 1) * (w[b]! + w[b + 1]!) * (e.shiftKey ? 0.2 : 0.05));
   });
-  split.addEventListener('dblclick', () => { const w = weights(); resize(s, axis, b, (w[b]! + w[b + 1]!) / 2); });
+  split.addEventListener('dblclick', () => {
+    const w = weights();
+    resize(s, axis, b, (w[b]! + w[b + 1]!) / 2);
+  });
   split.hidden = solo(s);
   body.appendChild(split);
   s.splits.push(split);
@@ -125,10 +139,12 @@ export function splitters(s: GridState, axis: Axis): void {
   for (let b = 0; b < (col ? s.cols : s.rows) - 1; b++) {
     let start = -1;
     for (let i = 0; i <= across; i++) {
-      const open = i < across && !s.cells.some(c => {
-        const [lo, len, at, span] = col ? [c.column, c.columnSpan, c.row, c.rowSpan] : [c.row, c.rowSpan, c.column, c.columnSpan];
-        return lo <= b && lo + len > b + 1 && at <= i && at + span > i;
-      });
+      const open =
+        i < across &&
+        !s.cells.some((c) => {
+          const [lo, len, at, span] = col ? [c.column, c.columnSpan, c.row, c.rowSpan] : [c.row, c.rowSpan, c.column, c.columnSpan];
+          return lo <= b && lo + len > b + 1 && at <= i && at + span > i;
+        });
       if (open && start < 0) start = i;
       if (!open && start >= 0) {
         // Grid lines, with a gutter track between every two chart tracks.

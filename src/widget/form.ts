@@ -33,8 +33,19 @@ import { inputStates } from './input-conditions';
 // ── the unified control model ─────────────────────────────────────────────
 
 export type FormKind =
-  | 'boolean' | 'number' | 'color' | 'text' | 'multiline' | 'select' | 'opacity' | 'colorPair' | 'custom'
-  | 'symbol' | 'session' | 'price' | 'timestamp';
+  | 'boolean'
+  | 'number'
+  | 'color'
+  | 'text'
+  | 'multiline'
+  | 'select'
+  | 'opacity'
+  | 'colorPair'
+  | 'custom'
+  | 'symbol'
+  | 'session'
+  | 'price'
+  | 'timestamp';
 
 /**
  * One row of a generated form, whatever schema it came from. The presentation
@@ -58,11 +69,13 @@ export interface FormControl extends IndicatorInputPresentation {
   /** `select` only. Absent means free-form: the control becomes a text box. */
   options?: readonly { label: string; value: string }[] | undefined;
   /** `colorPair` only: the switch (optional) and the two swatches. */
-  pair?: {
-    enabled?: { key: string } | undefined;
-    up: { key: string; label: string };
-    down: { key: string; label: string };
-  } | undefined;
+  pair?:
+    | {
+        enabled?: { key: string } | undefined;
+        up: { key: string; label: string };
+        down: { key: string; label: string };
+      }
+    | undefined;
   /** `custom` only: what the dialog renders in the control column. */
   custom?: string | undefined;
   /** `boolean` only: a pressed button showing this text (a B or an I) in place of a switch. Since 2.7.5. */
@@ -153,7 +166,9 @@ function intervalOptions(served?: readonly string[]): { label: string; value: st
  * registered code.
  */
 export function controlsFromInputs(
-  inputs: readonly ChartSettingsInput[], translation?: FormTranslationOptions, intervals?: readonly string[],
+  inputs: readonly ChartSettingsInput[],
+  translation?: FormTranslationOptions,
+  intervals?: readonly string[],
 ): FormControl[] {
   const out: FormControl[] = [];
   for (const input of inputs) {
@@ -161,7 +176,10 @@ export function controlsFromInputs(
     switch (input.type) {
       case 'colorPair':
         out.push({
-          key: input.key, kind: 'colorPair', label: input.label, group: input.group,
+          key: input.key,
+          kind: 'colorPair',
+          label: input.label,
+          group: input.group,
           pair: {
             enabled: input.enabled === undefined ? undefined : { key: input.enabled.key },
             up: { key: input.up.key, label: input.up.label },
@@ -171,14 +189,18 @@ export function controlsFromInputs(
         break;
       case 'number':
         out.push({
-          key: input.key, kind: 'number', label: input.label, group: input.group,
-          min: input.min, max: input.max, step: input.step,
+          key: input.key,
+          kind: 'number',
+          label: input.label,
+          group: input.group,
+          min: input.min,
+          max: input.max,
+          step: input.step,
         });
         break;
       case 'price':
       case 'timestamp':
-        out.push({ key: input.key, kind: input.type, label: input.label, group: input.group,
-          min: input.min, max: input.max, step: input.step });
+        out.push({ key: input.key, kind: input.type, label: input.label, group: input.group, min: input.min, max: input.max, step: input.step });
         break;
       case 'select':
         out.push({ key: input.key, kind: 'select', label: input.label, group: input.group, options: input.options });
@@ -191,7 +213,10 @@ export function controlsFromInputs(
         // or the built-in tokens (which the registry does not list) and
         // whatever the host registered. The empty entry is the chart's own.
         out.push({
-          key: input.key, kind: 'select', label: input.label, group: input.group,
+          key: input.key,
+          kind: 'select',
+          label: input.label,
+          group: input.group,
           options: intervalOptions(intervals),
         });
         break;
@@ -229,23 +254,33 @@ export interface FormTranslationOptions extends WidgetTranslationOptions {
 function localizeControls(controls: FormControl[], translation?: FormTranslationOptions): FormControl[] {
   if (translation?.translate === undefined) return controls;
   const label = (key: string, fallback: string): string => widgetText(translation, `schema.${translation.scope}.${key}`, {}, fallback);
-  return controls.map(control => ({
+  return controls.map((control) => ({
     ...control,
     label: label(`${control.key}.label`, control.label),
     group: control.group === undefined ? undefined : label(`group.${control.group}`, control.group),
     tooltip: control.tooltip === undefined ? undefined : label(`${control.key}.tooltip`, control.tooltip),
-    options: control.options?.map(option => ({ ...option, label: option.label === option.value ? option.label : label(`${control.key}.option.${option.value}`, option.label) })),
-    pair: control.pair === undefined ? undefined : {
-      ...control.pair,
-      up: { ...control.pair.up, label: label(`${control.pair.up.key}.label`, control.pair.up.label) },
-      down: { ...control.pair.down, label: label(`${control.pair.down.key}.label`, control.pair.down.label) },
-    },
+    options: control.options?.map((option) => ({
+      ...option,
+      label: option.label === option.value ? option.label : label(`${control.key}.option.${option.value}`, option.label),
+    })),
+    pair:
+      control.pair === undefined
+        ? undefined
+        : {
+            ...control.pair,
+            up: { ...control.pair.up, label: label(`${control.pair.up.key}.label`, control.pair.up.label) },
+            down: { ...control.pair.down, label: label(`${control.pair.down.key}.label`, control.pair.down.label) },
+          },
   }));
 }
 
 /** Our words for the draw tier's group ids. */
 const DRAWING_GROUP_LABELS: Readonly<Record<string, string>> = {
-  line: 'Line', fill: 'Fill', text: 'Text', levels: 'Levels', behavior: 'Behavior',
+  line: 'Line',
+  fill: 'Fill',
+  text: 'Text',
+  levels: 'Levels',
+  behavior: 'Behavior',
 };
 
 /** The row the text colour, size and font share with bold and italic. */
@@ -284,8 +319,7 @@ export function controlsFromFields(fields: readonly SettingsField[], translation
         break;
       case 'select':
       case 'lineStyle':
-        out.push(f.options === undefined ? { ...base, kind: 'text' }
-          : { ...base, kind: 'select', options: f.options });
+        out.push(f.options === undefined ? { ...base, kind: 'text' } : { ...base, kind: 'select', options: f.options });
         break;
       case 'text':
         out.push({ ...base, kind: f.path === 'text.value' ? 'multiline' : 'text' });
@@ -308,9 +342,7 @@ export function formatNumber(n: number): string {
 // ── small DOM kit shared by the dialogs ───────────────────────────────────
 
 /** `h` with the text most dialog calls want in place of attributes: one element factory, two call shapes. */
-export function el<K extends keyof HTMLElementTagNameMap>(
-  doc: Document, tag: K, className?: string, text?: string,
-): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = h(doc, tag, className);
   if (text !== undefined) node.textContent = text;
   return node;
@@ -325,8 +357,10 @@ const XMLNS = 'http://www.w3.org/2000/svg';
  * data: a glyph drawn here instead would escape the registry's checks.
  */
 export function glyphSvg(path: string): string {
-  return `<svg xmlns="${XMLNS}" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"`
-    + ` stroke-width="${CHROME_ICON_STROKE}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  return (
+    `<svg xmlns="${XMLNS}" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor"` +
+    ` stroke-width="${CHROME_ICON_STROKE}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
+  );
 }
 
 /** A chrome glyph wrapped for the stylesheet's `.oac-glyph--chrome` sizing. */
@@ -366,7 +400,10 @@ export function button(doc: Document, spec: ButtonSpec): HTMLButtonElement {
   }
   if (spec.onClick !== undefined) {
     const onClick = spec.onClick;
-    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(e as MouseEvent); });
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onClick(e as MouseEvent);
+    });
   }
   return b;
 }
@@ -395,7 +432,9 @@ export function stopOwnKeys(node: HTMLElement): void {
   });
   // A press inside a panel is never a pan on the chart underneath: the chart
   // captures the pointer on pointerdown, so the event has to stop here.
-  node.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+  node.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+  });
 }
 
 // ── dialog furniture ──────────────────────────────────────────────────────
@@ -447,7 +486,11 @@ export function dialogFrame(doc: Document, spec: DialogFrameSpec): DialogFrame {
   const head = el(doc, 'div', 'oac-dialog__head');
   const title = el(doc, 'span', 'oac-dialog__title', spec.title);
   title.id = titleId;
-  const closeButton = button(doc, { label: widgetText(spec, 'Close'), ...(spec.closeText === true ? {} : { icon: 'close', iconOnly: true }), onClick: () => spec.onClose() });
+  const closeButton = button(doc, {
+    label: widgetText(spec, 'Close'),
+    ...(spec.closeText === true ? {} : { icon: 'close', iconOnly: true }),
+    onClick: () => spec.onClose(),
+  });
   head.appendChild(title);
   head.appendChild(closeButton);
 
@@ -466,8 +509,16 @@ export function dialogFrame(doc: Document, spec: DialogFrameSpec): DialogFrame {
   stopOwnKeys(card);
 
   return {
-    el: card, head, body, foot, lead, actions, closeButton,
-    setTitle: (t) => { title.textContent = t; },
+    el: card,
+    head,
+    body,
+    foot,
+    lead,
+    actions,
+    closeButton,
+    setTitle: (t) => {
+      title.textContent = t;
+    },
   };
 }
 
@@ -524,7 +575,7 @@ export function openPanel(host: PanelHost, panel: HTMLElement, opts: OverlayOpti
   if (root !== null && rails.length > 0) {
     const orient = (): void => {
       const orientation = root.getBoundingClientRect().width <= 720 ? 'horizontal' : 'vertical';
-      rails.forEach(nav => nav.setAttribute('aria-orientation', orientation));
+      rails.forEach((nav) => nav.setAttribute('aria-orientation', orientation));
     };
     orient();
     const Observer = panel.ownerDocument.defaultView?.ResizeObserver;
@@ -543,7 +594,6 @@ export function openPanel(host: PanelHost, panel: HTMLElement, opts: OverlayOpti
   return { el: panel, close: finish, isOpen: () => !closed };
 }
 
-
 /** The slice of a chart a popover needs to sit beside a drawing. */
 interface AnchorChart {
   timeToCoordinate(time: number): number;
@@ -560,7 +610,8 @@ interface AnchorChart {
  * pinned to the viewport; the controller's `screenPoints` is the one to pass.
  */
 export function selectionPoint(
-  root: HTMLElement, chart: AnchorChart,
+  root: HTMLElement,
+  chart: AnchorChart,
   drawings: ReadonlyArray<{ id?: string; paneIndex: number; points: ReadonlyArray<{ time: number; price: number }> }>,
   screenOf?: (id: string) => ReadonlyArray<{ x: number; y: number }> | null,
 ): { x: number; y: number } {
@@ -600,7 +651,11 @@ interface TabListHandle {
  * the list marks the pick itself.
  */
 export function tabList(
-  doc: Document, tabs: readonly TabSpec[], active: string, layout: 'rail' | 'row', onPick: (id: string) => void,
+  doc: Document,
+  tabs: readonly TabSpec[],
+  active: string,
+  layout: 'rail' | 'row',
+  onPick: (id: string) => void,
 ): TabListHandle {
   const nav = el(doc, 'div', `oac-tabs oac-tabs--${layout}`);
   nav.setAttribute('role', 'tablist');
@@ -614,7 +669,10 @@ export function tabList(
       buttons[i]!.tabIndex = on ? 0 : -1;
     });
   };
-  const pick = (id: string): void => { setActive(id); onPick(id); };
+  const pick = (id: string): void => {
+    setActive(id);
+    onPick(id);
+  };
   tabs.forEach((t, i) => {
     const b = el(doc, 'button', 'oac-tab');
     b.type = 'button';
@@ -622,7 +680,10 @@ export function tabList(
     b.dataset.tab = t.id;
     if (t.icon !== undefined) b.appendChild(chromeGlyph(doc, t.icon));
     b.appendChild(el(doc, 'span', 'oac-tab__label', t.label));
-    b.addEventListener('click', (e) => { e.stopPropagation(); pick(t.id); });
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pick(t.id);
+    });
     b.addEventListener('keydown', (e) => {
       const k = (e as KeyboardEvent).key;
       const vertical = nav.getAttribute('aria-orientation') === 'vertical';
@@ -726,25 +787,45 @@ interface Member {
 const activeForms = new WeakMap<HTMLElement, () => void>();
 
 /** A boolean's switch: a checkbox. */
-function checkbox(doc: Document, value: unknown, onChange: (on: boolean) => void): { control: HTMLInputElement; read(): boolean; write(v: unknown): void } {
+function checkbox(
+  doc: Document,
+  value: unknown,
+  onChange: (on: boolean) => void,
+): { control: HTMLInputElement; read(): boolean; write(v: unknown): void } {
   const control = el(doc, 'input');
   control.type = 'checkbox';
   control.checked = value === true;
   control.addEventListener('change', () => onChange(control.checked));
-  return { control, read: () => control.checked, write: (v) => { control.checked = v === true; } };
+  return {
+    control,
+    read: () => control.checked,
+    write: (v) => {
+      control.checked = v === true;
+    },
+  };
 }
 
 /** A `toggle` boolean: a button whose pressed state is the value, named by its label for assistive technology. */
-function toggleButton(doc: Document, text: string, label: string, value: unknown, onToggle: (on: boolean) => void):
-  { control: HTMLButtonElement; read(): boolean; write(v: unknown): void } {
+function toggleButton(
+  doc: Document,
+  text: string,
+  label: string,
+  value: unknown,
+  onToggle: (on: boolean) => void,
+): { control: HTMLButtonElement; read(): boolean; write(v: unknown): void } {
   const control = el(doc, 'button', 'oac-toggle', text);
   control.type = 'button';
   control.setAttribute('aria-label', label);
   control.dataset.toggle = text;
-  const write = (v: unknown): void => { control.setAttribute('aria-pressed', String(v === true)); };
+  const write = (v: unknown): void => {
+    control.setAttribute('aria-pressed', String(v === true));
+  };
   const read = (): boolean => control.getAttribute('aria-pressed') === 'true';
   write(value);
-  control.addEventListener('click', () => { write(!read()); onToggle(read()); });
+  control.addEventListener('click', () => {
+    write(!read());
+    onToggle(read());
+  });
   return { control, read, write };
 }
 
@@ -775,7 +856,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
   const put = (key: string, value: unknown): void => {
     Object.defineProperty(current, key, { value, writable: true, enumerable: true, configurable: true });
   };
-  const conditional = controls.some(c => c.activeWhen !== undefined || c.visibleWhen !== undefined);
+  const conditional = controls.some((c) => c.activeWhen !== undefined || c.visibleWhen !== undefined);
   // The control whose edit is being reported, so focus lost to that edit can
   // go back to it rather than to the top of the form.
   let editing: string | undefined;
@@ -784,14 +865,17 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
   const setError = (key: string, message: string | null): void => {
     const row = rows.get(key);
     if (message === null) errors.delete(key);
-    else { errors.set(key, message); last.delete(key); }
+    else {
+      errors.set(key, message);
+      last.delete(key);
+    }
     if (!row) return;
     row.control.setAttribute('aria-invalid', String(message !== null));
     row.error.textContent = message ?? '';
     row.error.hidden = !errorShown(key);
   };
   const validate = (key: string, value: unknown): string | null => {
-    const spec = controls.find(control => control.key === key);
+    const spec = controls.find((control) => control.key === key);
     if (spec?.kind === 'price' || spec?.kind === 'timestamp') {
       if (typeof value !== 'number' || !Number.isFinite(value)) return widgetText(opts, 'Enter a finite number');
       if (spec.min !== undefined && value < spec.min) return widgetText(opts, 'Minimum: {value}', { value: spec.min });
@@ -811,8 +895,11 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
     last.set(key, value);
     put(key, value);
     editing = key;
-    try { opts.onChange(key, value); }
-    finally { editing = undefined; }
+    try {
+      opts.onChange(key, value);
+    } finally {
+      editing = undefined;
+    }
     // A dialog that syncs from onChange has already re-read the states; one
     // that does not still needs them re-read, and a rebuilt form needs nothing.
     if (!destroyed) applyState(key);
@@ -829,20 +916,28 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         const input = el(doc, 'input', 'oac-input--num');
         // Text retains incomplete exponents and out-of-range drafts. String
         // round-trips the number without the legacy number control's rounding.
-        input.type = 'text'; input.inputMode = 'decimal';
+        input.type = 'text';
+        input.inputMode = 'decimal';
         if (spec.min !== undefined) input.min = String(spec.min);
         if (spec.max !== undefined) input.max = String(spec.max);
         if (spec.step !== undefined) input.step = String(spec.step);
-        const show = (v: unknown): void => { input.value = typeof v === 'number' ? String(v) : ''; };
-        const read = (): number | undefined => input.value.trim() === '' ? undefined : Number(input.value);
+        const show = (v: unknown): void => {
+          input.value = typeof v === 'number' ? String(v) : '';
+        };
+        const read = (): number | undefined => (input.value.trim() === '' ? undefined : Number(input.value));
         show(value);
         input.addEventListener('change', () => emit(key, read()));
-        ctl = input; b = { key, control: input, read, write: show, title: plain };
+        ctl = input;
+        b = { key, control: input, read, write: show, title: plain };
         break;
       }
       case 'boolean': {
-        const t = spec.toggle !== undefined ? toggleButton(doc, spec.toggle, spec.label, value, (on) => emit(key, on)) : checkbox(doc, value, (on) => emit(key, on));
-        ctl = t.control; b = { key, ...t, title: plain };
+        const t =
+          spec.toggle !== undefined
+            ? toggleButton(doc, spec.toggle, spec.label, value, (on) => emit(key, on))
+            : checkbox(doc, value, (on) => emit(key, on));
+        ctl = t.control;
+        b = { key, ...t, title: plain };
         break;
       }
       case 'number': {
@@ -851,7 +946,9 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         if (spec.min !== undefined) input.min = String(spec.min);
         if (spec.max !== undefined) input.max = String(spec.max);
         if (spec.step !== undefined) input.step = String(spec.step);
-        const show = (v: unknown): void => { input.value = typeof v === 'number' && Number.isFinite(v) ? formatNumber(v) : ''; };
+        const show = (v: unknown): void => {
+          input.value = typeof v === 'number' && Number.isFinite(v) ? formatNumber(v) : '';
+        };
         show(value);
         input.addEventListener('change', () => {
           const raw = input.value.trim();
@@ -870,31 +967,47 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         });
         ctl = input;
         b = {
-          key, control: input,
-          read: () => { const n = Number(input.value); return input.value.trim() === '' || !Number.isFinite(n) ? undefined : n; },
-          write: show, title: plain,
+          key,
+          control: input,
+          read: () => {
+            const n = Number(input.value);
+            return input.value.trim() === '' || !Number.isFinite(n) ? undefined : n;
+          },
+          write: show,
+          title: plain,
         };
         break;
       }
       case 'color': {
         const picker = createColorPicker(doc, {
-          ...opts.colorPicker, id: idFor(key), label: spec.label, value, live: opts.live, translate: opts.translate,
-          openOverlay: opts.openOverlay, onChange: next => emit(key, next),
+          ...opts.colorPicker,
+          id: idFor(key),
+          label: spec.label,
+          value,
+          live: opts.live,
+          translate: opts.translate,
+          openOverlay: opts.openOverlay,
+          onChange: (next) => emit(key, next),
         });
         disposers.push(picker.destroy);
         ctl = picker.el;
         // Unlike a text box a swatch says nothing about itself, so its name
         // stays on it while it can act.
-        b = { key, control: picker.input, focus: picker.trigger, read: picker.read, write: picker.write, title: why => why ?? spec.label };
+        b = { key, control: picker.input, focus: picker.trigger, read: picker.read, write: picker.write, title: (why) => why ?? spec.label };
         return { ctl, b };
       }
       case 'opacity': {
         const range = el(doc, 'input', 'oac-range');
         range.type = 'range';
-        range.min = '0'; range.max = '100'; range.step = '1';
+        range.min = '0';
+        range.max = '100';
+        range.step = '1';
         const out = el(doc, 'output', 'oac-out');
         const pct = (v: unknown): number => Math.round((typeof v === 'number' ? Math.min(1, Math.max(0, v)) : 0) * 100);
-        const show = (v: unknown): void => { range.value = String(pct(v)); out.textContent = `${pct(v)}%`; };
+        const show = (v: unknown): void => {
+          range.value = String(pct(v));
+          out.textContent = `${pct(v)}%`;
+        };
         show(value);
         range.addEventListener('input', () => {
           out.textContent = `${range.value}%`;
@@ -922,7 +1035,10 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
             const opt = el(doc, 'option', undefined, o.label);
             opt.value = o.value;
             const reason = unavailable(key, o.value);
-            if (reason !== null) { opt.disabled = true; opt.title = reason; }
+            if (reason !== null) {
+              opt.disabled = true;
+              opt.title = reason;
+            }
             select.appendChild(opt);
           }
           select.value = cur === undefined || cur === '' ? (list[0]?.value ?? '') : cur;
@@ -937,7 +1053,9 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         const area = el(doc, 'textarea', 'oac-input--multi');
         area.rows = 3;
         area.setAttribute('spellcheck', 'false');
-        const show = (v: unknown): void => { area.value = v === undefined || v === null ? '' : String(v); };
+        const show = (v: unknown): void => {
+          area.value = v === undefined || v === null ? '' : String(v);
+        };
         show(value);
         area.addEventListener('change', () => emit(key, area.value));
         ctl = area;
@@ -949,7 +1067,9 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         const input = el(doc, 'input');
         input.type = 'text';
         input.setAttribute('spellcheck', 'false');
-        const show = (v: unknown): void => { input.value = v === undefined || v === null ? '' : String(v); };
+        const show = (v: unknown): void => {
+          input.value = v === undefined || v === null ? '' : String(v);
+        };
         show(value);
         input.addEventListener('change', () => emit(key, input.value));
         ctl = input;
@@ -961,8 +1081,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
   }
 
   const labelFor = (c: FormControl, className: string): HTMLLabelElement => {
-    const label = el(doc, 'label', className, c.kind === 'timestamp'
-      ? widgetText(opts, '{label} (UTC seconds)', { label: c.label }) : c.label);
+    const label = el(doc, 'label', className, c.kind === 'timestamp' ? widgetText(opts, '{label} (UTC seconds)', { label: c.label }) : c.label);
     // The mark rides inside the label so it lands the same way in all three row
     // shapes below. It is for the pointer: inside the label its text would be
     // read as part of the control's name, so the control carries it as its
@@ -980,8 +1099,19 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
     if (c.tooltip !== undefined && c.tooltip !== '') control.setAttribute('aria-description', c.tooltip);
   };
   const member = (c: FormControl, row: HTMLElement, head: HTMLElement | undefined, fields: Bound[], parts: HTMLElement[]): Member => {
-    const m: Member = { control: c, fields, parts, offKeys: fields.map(f => f.key), offEl: row, offClass: 'oac-row--off',
-      titles: [row], row, head, shown: true, enabled: true };
+    const m: Member = {
+      control: c,
+      fields,
+      parts,
+      offKeys: fields.map((f) => f.key),
+      offEl: row,
+      offClass: 'oac-row--off',
+      titles: [row],
+      row,
+      head,
+      shown: true,
+      enabled: true,
+    };
     for (const f of fields) f.member = m;
     members.push(m);
     return m;
@@ -989,7 +1119,8 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
   /** The error line under a control's row, and the control's link to it. */
   const errorLine = (key: string, b: Bound, row: HTMLElement): HTMLElement => {
     const error = el(doc, 'div', 'oac-input-error');
-    error.id = `${idFor(key)}-error`; error.hidden = true;
+    error.id = `${idFor(key)}-error`;
+    error.hidden = true;
     error.setAttribute('role', 'status');
     b.control.setAttribute('aria-describedby', error.id);
     row.appendChild(error);
@@ -998,8 +1129,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
   };
   // Inline rows take the single-value kinds only: a pair is already a row of
   // its own, a custom body is the dialog's, and a multi-line box needs the width.
-  const inlinable = (c: FormControl): boolean =>
-    c.inline !== undefined && c.kind !== 'custom' && c.kind !== 'colorPair' && c.kind !== 'multiline';
+  const inlinable = (c: FormControl): boolean => c.inline !== undefined && c.kind !== 'custom' && c.kind !== 'colorPair' && c.kind !== 'multiline';
 
   let lastGroup: string | undefined;
   let head: HTMLElement | undefined;
@@ -1033,11 +1163,16 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
       const item = el(doc, 'span', 'oac-inline__item');
       item.dataset.key = c.key;
       if (c.kind === 'boolean') item.append(...(c.toggle === undefined ? [f.ctl, label] : [f.ctl])); // a B or I names itself
-      else { item.appendChild(label); item.appendChild(f.ctl); }
+      else {
+        item.appendChild(label);
+        item.appendChild(f.ctl);
+      }
       inline.ctl.appendChild(item);
       errorLine(c.key, f.b, inline.row);
       const m = member(c, inline.row, head, [f.b], [item]);
-      m.offEl = item; m.offClass = 'oac-inline__item--off'; m.titles = [item];
+      m.offEl = item;
+      m.offClass = 'oac-inline__item--off';
+      m.titles = [item];
       rows.get(c.key)!.member = m;
       continue;
     }
@@ -1084,7 +1219,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         f.b.control.id = idFor(half.key);
         // Which swatch is which is not obvious at 26px, and the row is too
         // tight for two more labels, so the name rides on the control.
-        f.b.title = why => why === null ? half.label : `${half.label}: ${why}`;
+        f.b.title = (why) => (why === null ? half.label : `${half.label}: ${why}`);
         f.b.control.setAttribute('aria-label', `${c.label} ${half.label}`);
         f.b.focus?.setAttribute('aria-label', `${c.label} ${half.label}`);
         bound.push(f.b);
@@ -1112,7 +1247,8 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
       row.appendChild(label);
       if (inlinable(c)) {
         row.appendChild(el(doc, 'div', 'oac-row__ctl'));
-        parts = [f.ctl, label]; titles = [label];
+        parts = [f.ctl, label];
+        titles = [label];
       }
     } else if (c.kind === 'multiline') {
       row.classList.add('oac-row--block');
@@ -1129,7 +1265,8 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
         item.dataset.key = c.key;
         item.appendChild(f.ctl);
         ctl.appendChild(item);
-        parts = [label, item]; titles = [label, item];
+        parts = [label, item];
+        titles = [label, item];
       } else {
         ctl.appendChild(f.ctl);
       }
@@ -1158,7 +1295,7 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
 
   // A pair's switch and swatches are named by the pair, as the reader counts them.
   const labelOf = (key: string): string | undefined =>
-    controls.find(c => c.key === key || [c.pair?.enabled, c.pair?.up, c.pair?.down].some(part => part?.key === key))?.label;
+    controls.find((c) => c.key === key || [c.pair?.enabled, c.pair?.up, c.pair?.down].some((part) => part?.key === key))?.label;
   const usable = (b: Bound): boolean => b.member?.shown !== false && !(b.control as HTMLInputElement).disabled;
   const focusFirst = (): boolean => {
     if (destroyed) return false;
@@ -1185,8 +1322,10 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
       let reason: string | null = null;
       if (state !== undefined && !state.active) {
         const names = state.dependsOn.map(labelOf).filter((name): name is string => name !== undefined);
-        reason = names.length > 0 ? widgetText(opts, 'Depends on {inputs}', { inputs: names.join(', ') })
-          : widgetText(opts, 'Not used with the current settings');
+        reason =
+          names.length > 0
+            ? widgetText(opts, 'Depends on {inputs}', { inputs: names.join(', ') })
+            : widgetText(opts, 'Not used with the current settings');
       }
       for (const part of m.parts) part.hidden = !visible;
       const why = new Map<string, string | null>();
@@ -1199,11 +1338,11 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
           node.title = b.title(r);
         }
       }
-      const off = m.fields.length > 0 && m.offKeys.every(key => why.get(key) !== null);
+      const off = m.fields.length > 0 && m.offKeys.every((key) => why.get(key) !== null);
       if (m.offEl !== null) {
         m.offEl.classList.toggle(m.offClass, off);
         const lead = why.get(m.offKeys[0]!) ?? null; // only a custom row has no keys, and its offEl is null
-        for (const node of m.titles) node.title = off ? lead ?? '' : '';
+        for (const node of m.titles) node.title = off ? (lead ?? '') : '';
       }
       const name = m.control.label;
       if (m.shown !== visible) said[visible ? 'shown' : 'hidden'].push(name);
@@ -1225,9 +1364,12 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
     // Focus inside a control that just left, or just turned off, would fall to
     // the page and out of the dialog's trap: hand it to the control whose edit
     // caused this, or to the first control still usable.
-    if (before !== null && host.contains(before)
-      && (members.some(m => !m.shown && m.parts.some(part => part.contains(before))) || (before as HTMLInputElement).disabled)) {
-      const back = cause === undefined ? undefined : bound.find(b => b.key === cause);
+    if (
+      before !== null &&
+      host.contains(before) &&
+      (members.some((m) => !m.shown && m.parts.some((part) => part.contains(before))) || (before as HTMLInputElement).disabled)
+    ) {
+      const back = cause === undefined ? undefined : bound.find((b) => b.key === cause);
       if (back !== undefined && usable(back)) (back.focus ?? back.control).focus();
       else focusFirst();
     }
@@ -1254,15 +1396,17 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
   };
   activeForms.set(host, destroy);
   return {
-    el: host, destroy, setError,
+    el: host,
+    destroy,
+    setError,
     validate: () => {
-      const skipped = new Set(bound.filter(b => !usable(b)).map(b => b.key));
+      const skipped = new Set(bound.filter((b) => !usable(b)).map((b) => b.key));
       for (const b of bound) {
         if (skipped.has(b.key)) continue;
         const error = validate(b.key, b.read());
         if (error !== null || !errors.has(b.key)) setError(b.key, error);
       }
-      return [...errors.keys()].every(key => skipped.has(key));
+      return [...errors.keys()].every((key) => skipped.has(key));
     },
     sync: (values) => {
       if (destroyed) return;

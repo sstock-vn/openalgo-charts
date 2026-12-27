@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { generateBars, getSeriesTransform, registeredSeriesTransforms, type Bar, type SeriesTransformRun } from '../src/index';
 import {
-  registerTransformChartTypes, runTransform, HeikinAshiTransform, RenkoTransform, RangeBarsTransform,
-  LineBreakTransform, PointFigureTransform, KagiTransform, type ISeriesTransform,
+  registerTransformChartTypes,
+  runTransform,
+  HeikinAshiTransform,
+  RenkoTransform,
+  RangeBarsTransform,
+  LineBreakTransform,
+  PointFigureTransform,
+  KagiTransform,
+  type ISeriesTransform,
 } from '../src/transform/index';
 
 registerTransformChartTypes();
@@ -17,13 +24,22 @@ const walk = (count: number): Bar[] => generateBars(1_700_000_000, count, 60);
  */
 function revisions(bar: Bar, seed: number): Bar[] {
   let s = seed >>> 0 || 1;
-  const next = (): number => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 0xffffffff; };
+  const next = (): number => {
+    s ^= s << 13;
+    s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5;
+    s >>>= 0;
+    return s / 0xffffffff;
+  };
   const out: Bar[] = [];
-  let high = bar.open, low = bar.open;
+  let high = bar.open,
+    low = bar.open;
   for (let k = 0; k < 4; k++) {
     const close = bar.low + (bar.high - bar.low) * next();
-    high = Math.max(high, close); low = Math.min(low, close);
-    out.push({ time: bar.time, open: bar.open, high, low, close, volume: Math.round((bar.volume ?? 0) * (k + 1) / 5) });
+    high = Math.max(high, close);
+    low = Math.min(low, close);
+    out.push({ time: bar.time, open: bar.open, high, low, close, volume: Math.round(((bar.volume ?? 0) * (k + 1)) / 5) });
   }
   out.push(bar);
   return out;
@@ -33,7 +49,9 @@ function revisions(bar: Bar, seed: number): Bar[] {
 function referenceIndex(make: () => ISeriesTransform, bars: readonly Bar[]): number[] {
   const t = make();
   const out: number[] = [];
-  bars.forEach((bar, i) => { for (let k = t.push(bar).length; k > 0; k--) out.push(i); });
+  bars.forEach((bar, i) => {
+    for (let k = t.push(bar).length; k > 0; k--) out.push(i);
+  });
   for (let k = t.flush?.().length ?? 0; k > 0; k--) out.push(bars.length - 1);
   return out;
 }
@@ -45,8 +63,11 @@ const CASES: Case[] = [
   ['range-bars', { range: 1.2 }, () => new RangeBarsTransform({ range: 1.2 })],
   ['line-break', { lines: 3 }, () => new LineBreakTransform({ lines: 3 })],
   ['point-figure', { boxSize: 0.5, reversal: 3 }, () => new PointFigureTransform({ boxSize: 0.5, reversal: 3 })],
-  ['point-figure', { mode: 'atr', atrPeriod: 10, reversal: 2, method: 'close' },
-    () => new PointFigureTransform({ mode: 'atr', atrPeriod: 10, reversal: 2, method: 'close' })],
+  [
+    'point-figure',
+    { mode: 'atr', atrPeriod: 10, reversal: 2, method: 'close' },
+    () => new PointFigureTransform({ mode: 'atr', atrPeriod: 10, reversal: 2, method: 'close' }),
+  ],
   ['point-figure', { mode: 'percent', percent: 0.4 }, () => new PointFigureTransform({ mode: 'percent', percent: 0.4 })],
   ['kagi', { reversal: 1 }, () => new KagiTransform({ reversal: 1 })],
 ];
@@ -54,8 +75,12 @@ const CASES: Case[] = [
 describe('series transform registry', () => {
   it('registers the six in-chart transforms with their renderers on tier import', () => {
     expect(registeredSeriesTransforms()).toEqual(['heikin-ashi', 'renko', 'range-bars', 'line-break', 'point-figure', 'kagi']);
-    expect(['heikin-ashi', 'renko', 'range-bars', 'line-break'].map(type => getSeriesTransform(type).renderer))
-      .toEqual(['candlestick', 'candlestick', 'candlestick', 'candlestick']);
+    expect(['heikin-ashi', 'renko', 'range-bars', 'line-break'].map((type) => getSeriesTransform(type).renderer)).toEqual([
+      'candlestick',
+      'candlestick',
+      'candlestick',
+      'candlestick',
+    ]);
     expect(getSeriesTransform('point-figure').renderer).toBe('point-figure');
     expect(getSeriesTransform('kagi').renderer).toBe('kagi');
   });
@@ -122,7 +147,7 @@ describe('live transform runs', () => {
     for (const [type, options] of CASES) {
       const run = getSeriesTransform(type).create(options);
       run.setData(walk(400));
-      const times = run.elements().map(bar => bar.time);
+      const times = run.elements().map((bar) => bar.time);
       for (let i = 1; i < times.length; i++) expect(times[i]).toBeGreaterThan(times[i - 1]);
     }
   });
@@ -140,7 +165,8 @@ describe('live transform runs', () => {
 
   it('sizes an omitted box from the loaded history, once per load', () => {
     const bars = walk(300);
-    const high = Math.max(...bars.map(bar => bar.high)), low = Math.min(...bars.map(bar => bar.low));
+    const high = Math.max(...bars.map((bar) => bar.high)),
+      low = Math.min(...bars.map((bar) => bar.low));
     const box = Number(((high - low) / 40).toPrecision(2));
     const run = getSeriesTransform('renko').create({});
     run.setData(bars);
@@ -150,7 +176,7 @@ describe('live transform runs', () => {
     run.update({ ...last, time: last.time + 60, high: last.high * 3, close: last.high * 3 });
     expect(boxOf(run.elements())).toBe(box);
     // A new load does.
-    const other = bars.map(bar => ({ ...bar, open: bar.open * 10, high: bar.high * 10, low: bar.low * 10, close: bar.close * 10 }));
+    const other = bars.map((bar) => ({ ...bar, open: bar.open * 10, high: bar.high * 10, low: bar.low * 10, close: bar.close * 10 }));
     run.setData(other);
     expect(boxOf(run.elements())).toBe(Number((box * 10).toPrecision(2)));
     // Range and Kagi take twice the box, as the reference host always did.
@@ -201,7 +227,7 @@ describe('Kagi flush', () => {
 });
 
 function boxOf(bricks: readonly Bar[]): number {
-  const sizes = new Set(bricks.map(bar => Number(Math.abs(bar.close - bar.open).toPrecision(6))));
+  const sizes = new Set(bricks.map((bar) => Number(Math.abs(bar.close - bar.open).toPrecision(6))));
   expect(sizes.size).toBe(1);
   return [...sizes][0];
 }

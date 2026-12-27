@@ -89,7 +89,8 @@ export const TOOLBAR_ICON = {
   // Its own key: a second `grid` took the grid lines' icon from the Grid button.
   gridView: '<rect x="2.5" y="4" width="15" height="12" rx="1.6"/><path d="M10 4v12M2.5 10h15"/>',
   // A stack of stored rows with a tick: something held, and held valid.
-  cache: '<ellipse cx="10" cy="5.4" rx="6.2" ry="2.4"/><path d="M3.8 5.4v4.6c0 1.3 2.8 2.4 6.2 2.4s6.2-1.1 6.2-2.4V5.4"/><path d="M3.8 10v4.6c0 1.3 2.8 2.4 6.2 2.4"/><path d="M13 15l1.8 1.8L18 13"/>',
+  cache:
+    '<ellipse cx="10" cy="5.4" rx="6.2" ry="2.4"/><path d="M3.8 5.4v4.6c0 1.3 2.8 2.4 6.2 2.4s6.2-1.1 6.2-2.4V5.4"/><path d="M3.8 10v4.6c0 1.3 2.8 2.4 6.2 2.4"/><path d="M13 15l1.8 1.8L18 13"/>',
   // The mirror of `download`: a layout file going the other way.
   upload: '<path d="M10 12V3m0 0 3.2 3.2M10 3 6.8 6.2"/><path d="M3.5 14v2.5h13V14"/>',
   // Sun and moon for the theme switch: the glyph shown is the theme you would switch to.
@@ -101,9 +102,8 @@ export const TOOLBAR_ICON = {
  * chart-type glyphs, drawn on that tier's 16 grid at the bar's 17px box, so
  * its line lands at the weight of the 20 grid icons beside it.
  */
-export const ticon = (k) => (k.startsWith('chart-')
-  ? chromeIconSvg(k, { size: 17, className: 'tglyph' })
-  : '<svg viewBox="0 0 20 20">' + (TOOLBAR_ICON[k] || '') + '</svg>');
+export const ticon = (k) =>
+  k.startsWith('chart-') ? chromeIconSvg(k, { size: 17, className: 'tglyph' }) : '<svg viewBox="0 0 20 20">' + (TOOLBAR_ICON[k] || '') + '</svg>';
 
 // Each type carries the draw tier's glyph for it, the set the widget's menu
 // reads too. One picture per type: when three kinds of line shared a
@@ -138,9 +138,7 @@ export function brandingLink(chart) {
   if (!chart || typeof chart.brandingOptions !== 'function') return null;
   const options = chart.brandingOptions();
   if (!options || typeof options.href !== 'string' || !/^https?:\/\//i.test(options.href)) return null;
-  const label = typeof options.label === 'string' && options.label.trim()
-    ? options.label.trim()
-    : 'Chart branding';
+  const label = typeof options.label === 'string' && options.label.trim() ? options.label.trim() : 'Chart branding';
   return { href: options.href, label };
 }
 
@@ -153,7 +151,9 @@ let fullscreenControlHomes = [];
 
 export function toggleChartFullscreen() {
   if (document.fullscreenElement) {
-    document.exitFullscreen().catch(error => { el('status').textContent = error.message; });
+    document.exitFullscreen().catch((error) => {
+      el('status').textContent = error.message;
+    });
   } else if (document.body.requestFullscreen) {
     const target = capturePaneTarget(app);
     if (!target?.current()) return;
@@ -172,7 +172,10 @@ export function toggleChartFullscreen() {
 // Moving existing drawing controls preserves their state and listeners.
 export function syncFullscreenChrome() {
   if (!fullscreenControlHomes.length) {
-    fullscreenControlHomes = ['rail', 'mobilebar'].map(id => { const node = el(id); return [node, node?.parentNode]; });
+    fullscreenControlHomes = ['rail', 'mobilebar'].map((id) => {
+      const node = el(id);
+      return [node, node?.parentNode];
+    });
   }
   if (isChartFull() && app.fullscreenPane === 2 && !app.chart2) {
     app.fullscreenPane = null;
@@ -191,7 +194,6 @@ export function syncFullscreenChrome() {
   // The rail's fold tab and its chart offset live beside the rail, so they follow it.
   applyRailCollapsed();
 }
-
 
 function currentTarget(target) {
   if (target?.current()) return true;
@@ -217,7 +219,8 @@ export function changeRequest(target, patch) {
 
 /** What chart `pane` is drawn as: the type, and the options kept for each transform. */
 export function shownType(pane) {
-  return pane === 2 ? { chartType: app.p2.chartType || 'candlestick', transforms: app.p2.transforms || {} }
+  return pane === 2
+    ? { chartType: app.p2.chartType || 'candlestick', transforms: app.p2.transforms || {} }
     : { chartType: el('ctype').value, transforms: app.transforms || {} };
 }
 
@@ -230,7 +233,10 @@ export function shownType(pane) {
 export function changeType(target, next, { label, fromColors, colors } = {}) {
   if (!currentTarget(target)) return;
   const busy = target.pane === 2 ? app.loading2 || app.loadFailed2 : app.loading || app.loadFailed;
-  if (busy) { el('status').textContent = 'wait for chart history before changing its type'; return; }
+  if (busy) {
+    el('status').textContent = 'wait for chart history before changing its type';
+    return;
+  }
   const pane = target.pane;
   const from = { ...shownType(pane), colors: fromColors };
   const to = { chartType: next.chartType, transforms: next.transforms ?? from.transforms, colors };
@@ -286,9 +292,9 @@ export function renderToolbar() {
     brand.setAttribute('aria-label', link.label);
   }
   brand.innerHTML =
-    '<span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true">'
-    + '<path d="M3 17.5 9 7l4 6.5L21 3v4.2l-8 10.3-4-6.5-3.6 6.5z"/></svg></span>'
-    + '<span class="brand-name">OpenAlgo <em>yfinance</em></span>';
+    '<span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M3 17.5 9 7l4 6.5L21 3v4.2l-8 10.3-4-6.5-3.6 6.5z"/></svg></span>' +
+    '<span class="brand-name">OpenAlgo <em>yfinance</em></span>';
   bar.appendChild(brand);
 
   // The bar is a row of named clusters. Each is one box, so a bar that wraps
@@ -307,14 +313,23 @@ export function renderToolbar() {
   if (isSplit()) {
     const selection = tbtn('Chart ' + pane, 'Selected chart');
     selection.classList.add('tbtn--chart');
-    selection.addEventListener('click', () => popupMenu(selection, [1, 2].map(index => ({
-      label: 'Chart ' + index, on: pane === index,
-      onSelect: () => {
-        if (isChartFull()) { app.fullscreenPane = index; syncFullscreenChrome(); }
-        focusChart(index);
-        el(index === 2 ? 'chart2' : 'chart').focus();
-      },
-    }))));
+    selection.addEventListener('click', () =>
+      popupMenu(
+        selection,
+        [1, 2].map((index) => ({
+          label: 'Chart ' + index,
+          on: pane === index,
+          onSelect: () => {
+            if (isChartFull()) {
+              app.fullscreenPane = index;
+              syncFullscreenChrome();
+            }
+            focusChart(index);
+            el(index === 2 ? 'chart2' : 'chart').focus();
+          },
+        })),
+      ),
+    );
     // A child of the bar, not of a cluster: it is sticky against the bar's scroll.
     bar.appendChild(selection);
   }
@@ -348,15 +363,24 @@ export function renderToolbar() {
     input.setAttribute('spellcheck', 'false');
     box.appendChild(input);
     symbolSearchClose = symbolContext.openOverlay(box, {
-      anchor: sym, placement: 'below', initialFocus: input,
-      onClose: () => { symbolSearchClose = null; symbolPicker?.destroy(); symbolPicker = null; },
+      anchor: sym,
+      placement: 'below',
+      initialFocus: input,
+      onClose: () => {
+        symbolSearchClose = null;
+        symbolPicker?.destroy();
+        symbolPicker = null;
+      },
     });
     symbolPicker = mountSymbolPicker(symbolContext, input, {
       search: referenceSymbolSearch,
-      context: () => target.current() ? `${pane}:${target.request.symbol}:${target.request.interval}` : 'changed',
-      onSelect: symbol => { closeSymbolSearch(); changeRequest(target, { symbol }); },
+      context: () => (target.current() ? `${pane}:${target.request.symbol}:${target.request.interval}` : 'changed'),
+      onSelect: (symbol) => {
+        closeSymbolSearch();
+        changeRequest(target, { symbol });
+      },
     });
-    input.addEventListener('keydown', event => {
+    input.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || event.defaultPrevented || !symbolPicker?.canCommitRaw()) return;
       const query = input.value.trim();
       if (!query) return;
@@ -388,9 +412,11 @@ export function renderToolbar() {
     const context = app['inspection' + pane]?.context;
     if (!context) return;
     openTimeframeMenu(context, intervals, {
-      intervals: INTERVALS, preferences, current: () => request.interval,
-      canSelect: code => referenceSupports(code, request.symbol, request.session === 'extended' ? { session: 'extended' } : undefined),
-      onSelect: code => changeRequest(target, { interval: code }),
+      intervals: INTERVALS,
+      preferences,
+      current: () => request.interval,
+      canSelect: (code) => referenceSupports(code, request.symbol, request.session === 'extended' ? { session: 'extended' } : undefined),
+      onSelect: (code) => changeRequest(target, { interval: code }),
     });
   });
   instrument.appendChild(intervals);
@@ -399,10 +425,16 @@ export function renderToolbar() {
   const range = tbtn('<span>' + esc(request.period || '') + '</span>' + ticon('chevron'), 'History range');
   // Only offer ranges this interval can actually serve: an unavailable one
   // comes back empty from Yahoo, which reads as a broken chart.
-  range.addEventListener('click', () => popupMenu(range, periodsFor(request.interval).map((p) => ({
-    label: p, on: p === request.period,
-    onSelect: () => changeRequest(target, { period: p }),
-  }))));
+  range.addEventListener('click', () =>
+    popupMenu(
+      range,
+      periodsFor(request.interval).map((p) => ({
+        label: p,
+        on: p === request.period,
+        onSelect: () => changeRequest(target, { period: p }),
+      })),
+    ),
+  );
   instrument.appendChild(range);
   // Trading session. Extended hours are the source's own pre and post market
   // bars, served only for intraday bars of a US listed stock, so the row is
@@ -411,19 +443,36 @@ export function renderToolbar() {
   // rather than quietly showing regular hours under the old label.
   const session = sessionOf(request);
   let wire = request.interval;
-  try { wire = referenceSource(request.interval, request.symbol); } catch { /* The unsupported state remains visible. */ }
+  try {
+    wire = referenceSource(request.interval, request.symbol);
+  } catch {
+    /* The unsupported state remains visible. */
+  }
   const extendedServed = extendedSessionAvailable(request.symbol, wire);
-  const sessionButton = tbtn('<span>' + esc(sessionLabel(session)) + '</span>' + ticon('chevron'), 'Trading session',
-    extendedServed ? 'Regular or extended hours' : 'Extended hours are served only for intraday bars of US listed stocks');
+  const sessionButton = tbtn(
+    '<span>' + esc(sessionLabel(session)) + '</span>' + ticon('chevron'),
+    'Trading session',
+    extendedServed ? 'Regular or extended hours' : 'Extended hours are served only for intraday bars of US listed stocks',
+  );
   sessionButton.id = 'session-menu';
   sessionButton.setAttribute('aria-haspopup', 'menu');
   if (session === 'extended') sessionButton.classList.add('is-on');
-  sessionButton.addEventListener('click', () => popupMenu(sessionButton, [
-    { label: sessionLabel('regular'), on: session === 'regular', onSelect: () => changeRequest(target, { session: 'regular' }) },
-    { label: sessionLabel('extended'), on: session === 'extended', disabled: !extendedServed,
-      reason: extendedServed ? '' : `Not available for ${request.symbol || 'this symbol'} at ${request.interval}`,
-      onSelect: () => changeRequest(target, { session: 'extended' }) },
-  ], { role: 'menu' }));
+  sessionButton.addEventListener('click', () =>
+    popupMenu(
+      sessionButton,
+      [
+        { label: sessionLabel('regular'), on: session === 'regular', onSelect: () => changeRequest(target, { session: 'regular' }) },
+        {
+          label: sessionLabel('extended'),
+          on: session === 'extended',
+          disabled: !extendedServed,
+          reason: extendedServed ? '' : `Not available for ${request.symbol || 'this symbol'} at ${request.interval}`,
+          onSelect: () => changeRequest(target, { session: 'extended' }),
+        },
+      ],
+      { role: 'menu' },
+    ),
+  );
   instrument.appendChild(sessionButton);
   // Go to a date or range, loading a longer period when the date is older
   // than the one on screen.
@@ -437,10 +486,21 @@ export function renderToolbar() {
   // chart type menu
   const ct = tbtn(ticon(chartTypeIcon(ctype)) + '<span>' + esc(chartTypeLabel(ctype)) + '</span>' + ticon('chevron'), 'Chart type');
   ct.disabled = Boolean(pane === 2 ? app.loading2 || app.loadFailed2 : app.loading || app.loadFailed);
-  ct.addEventListener('click', () => popupMenu(ct, CHART_TYPES.map((t) => (t.group ? { group: t.group } : {
-    label: t.label, icon: t.icon, on: t.v === ctype,
-    onSelect: () => changeType(target, { chartType: t.v }),
-  }))));
+  ct.addEventListener('click', () =>
+    popupMenu(
+      ct,
+      CHART_TYPES.map((t) =>
+        t.group
+          ? { group: t.group }
+          : {
+              label: t.label,
+              icon: t.icon,
+              on: t.v === ctype,
+              onSelect: () => changeType(target, { chartType: t.v }),
+            },
+      ),
+    ),
+  );
   setup.appendChild(ct);
 
   // The settings of a transform that has a dialog, beside the type, and only
@@ -460,14 +520,21 @@ export function renderToolbar() {
     const context = app['inspection' + pane]?.context;
     if (!context) return;
     closeIndicatorPicker();
-    indicatorPicker = mountIndicatorPicker(context, ind, { onAdd: () => {
-      if (pane === 1) rememberIndicators();
-      renderIndicatorChips();
-      autosave();
-    } });
+    indicatorPicker = mountIndicatorPicker(context, ind, {
+      onAdd: () => {
+        if (pane === 1) rememberIndicators();
+        renderIndicatorChips();
+        autosave();
+      },
+    });
   });
   setup.appendChild(ind);
-  const PANELS = { data: ['Data', 'Data window'], objects: ['Objects', 'Chart objects'], watchlist: ['Watchlist', 'Watchlists and quotes'], news: ['News', 'News for this symbol'] };
+  const PANELS = {
+    data: ['Data', 'Data window'],
+    objects: ['Objects', 'Chart objects'],
+    watchlist: ['Watchlist', 'Watchlists and quotes'],
+    news: ['News', 'News for this symbol'],
+  };
   for (const [panel, [label, title]] of Object.entries(PANELS)) {
     const control = tbtn(label, title);
     control.setAttribute('aria-pressed', String(app['inspection' + pane]?.dock.state().panel === panel));
@@ -475,15 +542,21 @@ export function renderToolbar() {
     inspect.appendChild(control);
   }
   const templates = tbtn('Templates', 'Indicator templates');
-  templates.setAttribute('aria-label', 'Templates'); templates.setAttribute('aria-haspopup', 'dialog');
+  templates.setAttribute('aria-label', 'Templates');
+  templates.setAttribute('aria-haspopup', 'dialog');
   templates.setAttribute('aria-controls', 'templatemodal');
-  templates.addEventListener('click', () => { templates.focus(); app.openTemplates?.(); });
+  templates.addEventListener('click', () => {
+    templates.focus();
+    app.openTemplates?.();
+  });
   setup.appendChild(templates);
 
   // compare: a second instrument on the price pane
   const comparisons = comparisonState(target?.pane).items;
-  const cmp = tbtn(ticon('compare') + '<span>Compare</span>',
-    comparisons.length ? `Comparing ${comparisons.map((c) => c.symbol).join(', ')}` : 'Compare a second symbol');
+  const cmp = tbtn(
+    ticon('compare') + '<span>Compare</span>',
+    comparisons.length ? `Comparing ${comparisons.map((c) => c.symbol).join(', ')}` : 'Compare a second symbol',
+  );
   if (comparisons.length) cmp.classList.add('is-on');
   cmp.disabled = !target?.current() || Boolean(app[pane === 2 ? 'loading2' : 'loading'] || app[pane === 2 ? 'loadFailed2' : 'loadFailed']);
   cmp.addEventListener('click', () => openCompare(target));
@@ -493,22 +566,39 @@ export function renderToolbar() {
   alerts.addEventListener('click', () => openAlerts(app));
   inspect.appendChild(alerts);
   const events = tbtn('Events', 'Timeline events (sample data)');
-  events.addEventListener('click', event => { event.stopPropagation(); openTimelineMenu(app, events); });
+  events.addEventListener('click', (event) => {
+    event.stopPropagation();
+    openTimelineMenu(app, events);
+  });
   inspect.appendChild(events);
 
   // replay: enter the session bar by bar, or leave and get the chart back
-  const rp = tbtn(ticon('replay') + '<span>Replay</span>',
-    app.replay ? 'Exit replay' : app.replayLoading ? 'Cancel replay loading' : app.replayPicking ? 'Cancel bar selection' : 'Replay this session bar by bar');
+  const rp = tbtn(
+    ticon('replay') + '<span>Replay</span>',
+    app.replay
+      ? 'Exit replay'
+      : app.replayLoading
+        ? 'Cancel replay loading'
+        : app.replayPicking
+          ? 'Cancel bar selection'
+          : 'Replay this session bar by bar',
+  );
   if (app.replay || app.replayPicking || app.replayLoading) rp.classList.add('is-on');
-  rp.disabled = !app.replay && !app.replayPicking && !app.replayLoading
-    && (!target?.current() || Boolean(app[pane === 2 ? 'loading2' : 'loading'] || app[pane === 2 ? 'loadFailed2' : 'loadFailed']));
-  rp.addEventListener('click', () => ((app.replay || app.replayPicking || app.replayLoading) ? askExitReplay() : enterReplay()));
+  rp.disabled =
+    !app.replay &&
+    !app.replayPicking &&
+    !app.replayLoading &&
+    (!target?.current() || Boolean(app[pane === 2 ? 'loading2' : 'loading'] || app[pane === 2 ? 'loadFailed2' : 'loadFailed']));
+  rp.addEventListener('click', () => (app.replay || app.replayPicking || app.replayLoading ? askExitReplay() : enterReplay()));
   tools.appendChild(rp);
 
   // Snapshot. The chart is a picture people share, and the two things they
   // do with it are save it and paste it, so both are one click from here.
   const snap = tbtn(ticon('camera'), 'Chart snapshot');
-  snap.addEventListener('click', (e) => { e.stopPropagation(); openSnapMenu(snap); });
+  snap.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSnapMenu(snap);
+  });
   tools.appendChild(snap);
   // The arrow the snapshot menu draws beside the same action: a second camera
   // here read as a second copy of the button before it.
@@ -518,24 +608,24 @@ export function renderToolbar() {
   // toggle opens the second chart, the menu decides what crosses between
   // them. Both report "unavailable" against a dist/ without linking rather
   // than sitting there dead.
-  const sp = iconBtn('split', app.linkGroup
-    ? (isSplit() ? 'Close the second chart' : 'Open a second, linked chart')
-    : 'Split view needs a dist/ with chart linking',
-    () => (isSplit() ? closeSplit() : openSplit()));
+  const sp = iconBtn(
+    'split',
+    app.linkGroup ? (isSplit() ? 'Close the second chart' : 'Open a second, linked chart') : 'Split view needs a dist/ with chart linking',
+    () => (isSplit() ? closeSplit() : openSplit()),
+  );
   if (isSplit()) sp.classList.add('is-on');
 
-  const lk = iconBtn('link', app.linkGroup
-    ? 'Chart linking (' + describeLink() + ')'
-    : 'Chart linking needs a newer dist/',
-    () => openLinkMenu(lk));
+  const lk = iconBtn('link', app.linkGroup ? 'Chart linking (' + describeLink() + ')' : 'Chart linking needs a newer dist/', () => openLinkMenu(lk));
   if (app.linkGroup && isSplit() && describeLink() !== 'nothing synced') lk.classList.add('is-on');
 
   // Bar cache. The counter is the point: a feature you can only feel as
   // "that seemed quicker" is a feature nobody can check.
   if (app.cache) {
     const s = app.cache.stats();
-    const cc = tbtn(ticon('cache') + '<span>' + s.hits + '/' + (s.hits + s.misses) + '</span>',
-      `Bar cache: ${s.hits} warm of ${plural(s.hits + s.misses, 'load')}, ${s.entries} series held`);
+    const cc = tbtn(
+      ticon('cache') + '<span>' + s.hits + '/' + (s.hits + s.misses) + '</span>',
+      `Bar cache: ${s.hits} warm of ${plural(s.hits + s.misses, 'load')}, ${s.entries} series held`,
+    );
     if (s.hits > 0) cc.classList.add('is-on');
     cc.addEventListener('click', () => openCacheMenu(cc));
     tools.appendChild(cc);
@@ -548,29 +638,51 @@ export function renderToolbar() {
   view.appendChild(fit);
   // Anchor on the button that was clicked: by the time the handler runs,
   // bar.lastChild is whatever the toolbar appended last, not this button.
-  view.appendChild(iconBtn('grid', 'Grid', (ev) => {
-    if (!currentTarget(target)) return;
-    const grid = target.chart.gridOptions();
-    popupMenu(ev.currentTarget, [
-      ['Both', true, true], ['Horizontal', false, true], ['Vertical', true, false], ['None', false, false],
-    ].map(([label, vertLines, horzLines]) => ({
-      label, on: grid.vertLines === vertLines && grid.horzLines === horzLines,
-      onSelect: () => {
-        if (!currentTarget(target)) return;
-        target.chart.setGridOptions({ vertLines, horzLines });
-        if (target.pane === 1) { el('vgrid').checked = vertLines; el('hgrid').checked = horzLines; }
-        autosave();
-      },
-    })));
-  }));
+  view.appendChild(
+    iconBtn('grid', 'Grid', (ev) => {
+      if (!currentTarget(target)) return;
+      const grid = target.chart.gridOptions();
+      popupMenu(
+        ev.currentTarget,
+        [
+          ['Both', true, true],
+          ['Horizontal', false, true],
+          ['Vertical', true, false],
+          ['None', false, false],
+        ].map(([label, vertLines, horzLines]) => ({
+          label,
+          on: grid.vertLines === vertLines && grid.horzLines === horzLines,
+          onSelect: () => {
+            if (!currentTarget(target)) return;
+            target.chart.setGridOptions({ vertLines, horzLines });
+            if (target.pane === 1) {
+              el('vgrid').checked = vertLines;
+              el('hgrid').checked = horzLines;
+            }
+            autosave();
+          },
+        })),
+      );
+    }),
+  );
   // The magnet is the rail's three-way mode (off, weak, strong); this button
   // cycles it, so the shell and the rail can never disagree.
-  const mg = iconBtn('magnet', 'Magnet: ' + magnetMode(), () => { cycleMagnet(); renderToolbar(); },
-    'Snaps anchors to a bar or study value: off, weak, strong');
+  const mg = iconBtn(
+    'magnet',
+    'Magnet: ' + magnetMode(),
+    () => {
+      cycleMagnet();
+      renderToolbar();
+    },
+    'Snaps anchors to a bar or study value: off, weak, strong',
+  );
   if (magnetMode() !== 'off') mg.classList.add('is-on');
   view.appendChild(mg);
-  const fs = iconBtn(isChartFull() ? 'fullscreenExit' : 'fullscreen',
-    isChartFull() ? 'Exit full screen (Esc)' : 'Full screen chart', toggleChartFullscreen);
+  const fs = iconBtn(
+    isChartFull() ? 'fullscreenExit' : 'fullscreen',
+    isChartFull() ? 'Exit full screen (Esc)' : 'Full screen chart',
+    toggleChartFullscreen,
+  );
   if (isChartFull()) fs.classList.add('is-on');
   view.appendChild(fs);
   view.appendChild(sp);
@@ -584,21 +696,30 @@ export function renderToolbar() {
   const buy = tbtn('<b>Buy</b>', 'Place a Buy OCO bracket: entry, target and stop', pane === 2 ? 'Trading is available on Chart 1' : undefined);
   buy.disabled = pane === 2;
   buy.classList.add('tbtn--buy');
-  buy.addEventListener('click', () => { if (pane === 1 && currentTarget(target)) el('buy').click(); });
+  buy.addEventListener('click', () => {
+    if (pane === 1 && currentTarget(target)) el('buy').click();
+  });
   trading.appendChild(buy);
   const sell = tbtn('<b>Sell</b>', 'Place a Sell OCO bracket: entry, target and stop', pane === 2 ? 'Trading is available on Chart 1' : undefined);
   sell.disabled = pane === 2;
   sell.classList.add('tbtn--sell');
-  sell.addEventListener('click', () => { if (pane === 1 && currentTarget(target)) el('sell').click(); });
+  sell.addEventListener('click', () => {
+    if (pane === 1 && currentTarget(target)) el('sell').click();
+  });
   trading.appendChild(sell);
   // The sandbox broker: the trade tier's account, preview and native close
   // contract against a simulated provider, beside the page's own simulation.
-  const account = tbtn('<span>Account</span>', 'Sandbox broker account',
-    pane === 2 ? 'The sandbox broker trades Chart 1' : 'Figures, preview, durations, native close and reverse');
+  const account = tbtn(
+    '<span>Account</span>',
+    'Sandbox broker account',
+    pane === 2 ? 'The sandbox broker trades Chart 1' : 'Figures, preview, durations, native close and reverse',
+  );
   account.id = 'account';
   account.disabled = pane === 2;
   account.setAttribute('aria-haspopup', 'dialog');
-  account.addEventListener('click', () => { if (pane === 1 && currentTarget(target)) app.openAccount?.(account); });
+  account.addEventListener('click', () => {
+    if (pane === 1 && currentTarget(target)) app.openAccount?.(account);
+  });
   trading.appendChild(account);
 
   workspace.appendChild(iconBtn('gear', 'Chart settings (or right-click the chart)', () => openChartSettings(undefined, target)));
@@ -607,11 +728,19 @@ export function renderToolbar() {
   layouts.setAttribute('aria-label', 'Layouts');
   layouts.setAttribute('aria-haspopup', 'dialog');
   layouts.setAttribute('aria-controls', 'workspacemodal');
-  layouts.addEventListener('click', () => { layouts.focus(); app.openLayouts?.(); });
+  layouts.addEventListener('click', () => {
+    layouts.focus();
+    app.openLayouts?.();
+  });
   workspace.appendChild(layouts);
   // Last, and apart from the gear: a sun beside a cog is two spoked circles in a row.
   const light = currentTheme() === 'light';
-  workspace.appendChild(iconBtn(light ? 'moon' : 'sun', light ? 'Dark theme' : 'Light theme', () => { toggleTheme(); renderToolbar(); }));
+  workspace.appendChild(
+    iconBtn(light ? 'moon' : 'sun', light ? 'Dark theme' : 'Light theme', () => {
+      toggleTheme();
+      renderToolbar();
+    }),
+  );
 
   const status = document.createElement('div');
   status.className = 'status';
@@ -620,7 +749,9 @@ export function renderToolbar() {
   // The readout truncates on a narrow window, so the full line has to be
   // reachable. Copied on hover rather than on write: a dozen call sites
   // assign to #status directly and every one of them would have to remember.
-  status.addEventListener('pointerenter', () => { status.title = statusText.textContent; });
+  status.addEventListener('pointerenter', () => {
+    status.title = statusText.textContent;
+  });
   bar.appendChild(status);
   // On a phone the bar is one scrolling row; its faded edge says which way more lies.
   markOverflow(bar);
@@ -655,6 +786,8 @@ export function initToolbar(a) {
   referenceTimeframePreferences().subscribe(renderToolbar);
   document.addEventListener('fullscreenchange', () => {
     if (!isChartFull()) app.fullscreenPane = null;
-    hideTip(); syncFullscreenChrome(); renderToolbar();
+    hideTip();
+    syncFullscreenChrome();
+    renderToolbar();
   });
 }

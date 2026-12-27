@@ -18,8 +18,15 @@
 import { InvalidationLevel } from './invalidate-mask';
 import { axisDoubleClick } from './chart-dblclick';
 import type {
-  DoubleClickEvent, CrosshairMoveEvent, PointerSample, PointerInfo, ChartDragEvent, ChartDragEndEvent,
-  ContextMenuTarget, ContextMenuEvent, ChartNavigationOptions,
+  DoubleClickEvent,
+  CrosshairMoveEvent,
+  PointerSample,
+  PointerInfo,
+  ChartDragEvent,
+  ChartDragEndEvent,
+  ContextMenuTarget,
+  ContextMenuEvent,
+  ChartNavigationOptions,
 } from './chart-types';
 import type { Chart, ChartClickEvent } from './chart';
 import type { PriceScale } from '../scale/price-scale';
@@ -69,15 +76,19 @@ const MENU_SNAPSHOT_MS = 3000;
  * same builders serve a coalesced sample, and so a field a browser omits
  * degrades to the spec fallback instead of an `undefined` in a host's hands.
  */
-type PointerLike = Partial<Pick<PointerEvent,
-  'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey' | 'pointerType' | 'pressure' | 'buttons'>>;
+type PointerLike = Partial<Pick<PointerEvent, 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey' | 'pointerType' | 'pressure' | 'buttons'>>;
 
 /**
  * One call to a `subscribeDrag` subscription: a move, or the release. One
  * entry per subscription, rather than one per callback, so unsubscribing is
  * one removal.
  */
-interface SubscribedDrag { end: boolean; id: string; price: number; time: number }
+interface SubscribedDrag {
+  end: boolean;
+  id: string;
+  price: number;
+  time: number;
+}
 
 /** A pointer position projected onto the pane under it, as the handlers read it. */
 type LocalPoint = { x: number; y: number; pane: number; localY: number; paneHeight: number };
@@ -249,8 +260,13 @@ export class ChartInput {
   private _dragFrom: { time: number; price: number } = { time: 0, price: 0 };
   /** Active pane-divider drag: which boundary, and the weights/heights at grab time. */
   private _paneResize: {
-    a: number; b: number; startY: number;
-    aWeight: number; bWeight: number; aHeight: number; bHeight: number;
+    a: number;
+    b: number;
+    startY: number;
+    aWeight: number;
+    bWeight: number;
+    aHeight: number;
+    bHeight: number;
   } | null = null;
   private _axisStartCoord = 0;
   private _axisStartMin = 0;
@@ -278,8 +294,7 @@ export class ChartInput {
     // Keyboard: listen on the document when available (so shortcuts fire on hover
     // without focusing the chart), else on the focusable container. The handler
     // gates by scope / hover / focus.
-    const keyTarget: HTMLElement | Document =
-      typeof this._host._doc.addEventListener === 'function' ? this._host._doc : el;
+    const keyTarget: HTMLElement | Document = typeof this._host._doc.addEventListener === 'function' ? this._host._doc : el;
     keyTarget.addEventListener('keydown', this._host._onKeyDown as EventListener);
     this._keyTarget = keyTarget;
   }
@@ -349,7 +364,9 @@ export class ChartInput {
       g.restore();
       this._overlayFrozen = true;
       this._holdSnapshot();
-    } catch { /* zero-sized or detached canvas: nothing to snapshot */ }
+    } catch {
+      /* zero-sized or detached canvas: nothing to snapshot */
+    }
   }
 
   /**
@@ -359,7 +376,8 @@ export class ChartInput {
    */
   private _holdSnapshot(): void {
     this._snapshotRelease?.();
-    const doc = this._host._doc, end = (): void => this._unfreezeOverlay();
+    const doc = this._host._doc,
+      end = (): void => this._unfreezeOverlay();
     const types = typeof doc.addEventListener === 'function' ? ['pointermove', 'pointerdown', 'visibilitychange'] : [];
     const timer = setTimeout(end, MENU_SNAPSHOT_MS);
     for (const type of types) doc.addEventListener(type, end, true);
@@ -371,10 +389,7 @@ export class ChartInput {
   }
 
   /** Build the `contextmenu` payload: where the pointer is, and what it is over. */
-  private _contextMenuEvent(
-    e: MouseEvent,
-    p: { x: number; y: number; pane: number; localY: number; paneHeight: number },
-  ): ContextMenuEvent {
+  private _contextMenuEvent(e: MouseEvent, p: { x: number; y: number; pane: number; localY: number; paneHeight: number }): ContextMenuEvent {
     const plotX = p.x - this._host._leftAxisWidth;
     const onPlot = plotX >= 0 && p.x < this._host._width - this._host._rightAxisWidth;
     const index = onPlot ? Math.round(this._host._timeScale.xToIndex(plotX)) : null;
@@ -446,7 +461,7 @@ export class ChartInput {
 
   /** Vacant aligned cells have no scale target, even if a hidden scale exists. */
   private _axisAt(paneIndex: number, x: number): PriceAxisSlot | undefined {
-    return this._host.priceAxisLayout(paneIndex).find(slot => x >= slot.x && x < slot.x + slot.width);
+    return this._host.priceAxisLayout(paneIndex).find((slot) => x >= slot.x && x < slot.x + slot.width);
   }
 
   /**
@@ -482,7 +497,7 @@ export class ChartInput {
    * pick somewhere nobody can see.
    */
   private _priceAt(paneIndex: number, y: number): number | null {
-    return this._host._layout._collapsedShown(paneIndex) ? null : this._host._panes[paneIndex]?.yToPrice(y) ?? null;
+    return this._host._layout._collapsedShown(paneIndex) ? null : (this._host._panes[paneIndex]?.yToPrice(y) ?? null);
   }
 
   /** Resume overlay repaints after the native context menu closes. */
@@ -499,7 +514,11 @@ export class ChartInput {
   }
 
   /** Container media px to the pane under it and that pane's local y. */
-  private _project(x: number, y: number, layout: { top: number; height: number }[]): { x: number; y: number; pane: number; localY: number; paneHeight: number } {
+  private _project(
+    x: number,
+    y: number,
+    layout: { top: number; height: number }[],
+  ): { x: number; y: number; pane: number; localY: number; paneHeight: number } {
     // Map Y to a pane by cumulative weighted heights, matching the DOM/canvas layout.
     let pane = 0;
     for (let i = 0; i < layout.length; i++) if (y >= layout[i]!.top) pane = i;
@@ -560,9 +579,16 @@ export class ChartInput {
     // optional call only guarded against the method being absent, so the throw
     // aborted the rest of pointerdown, losing the divider grab, the axis-drag
     // arm, and the line-drag arm. Capture is an optimisation; never fatal.
-    try { this._host._container.setPointerCapture?.(e.pointerId); } catch { /* not capturable */ }
+    try {
+      this._host._container.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* not capturable */
+    }
     if (this._navigationCancelled) return;
-    if (this._pointers.size >= 2) { this._beginPinch(); return; } // second finger: pinch, skip single-drag
+    if (this._pointers.size >= 2) {
+      this._beginPinch();
+      return;
+    } // second finger: pinch, skip single-drag
     this._downPane = p.pane;
     this._downX = p.x;
     this._downLocalY = p.localY;
@@ -571,7 +597,10 @@ export class ChartInput {
     // Pane divider: pressing within a few px of the boundary between two panes
     // starts a resize, redistributing weight between them.
     const divider = this._host._layout._dividerAt(p.y);
-    if (divider !== null) { this._beginDividerResize(divider, p); return; }
+    if (divider !== null) {
+      this._beginDividerResize(divider, p);
+      return;
+    }
 
     // Axis-drag rescale: dragging the price axis (right strip) rescales Y;
     // dragging the time axis (bottom strip of the last pane) rescales X.
@@ -582,9 +611,15 @@ export class ChartInput {
     const onLeftAxis = this._host._leftAxisWidth > 0 && p.x < this._host._leftAxisWidth;
     const onPriceAxis = p.x >= plotWidth || onLeftAxis;
     const onTimeAxis = p.pane === this._host._bottomPaneIndex() && p.localY >= p.paneHeight - this._host._timeAxisHeight;
-    if (onPriceAxis) { this._beginPriceAxisDrag(p); return; }
+    if (onPriceAxis) {
+      this._beginPriceAxisDrag(p);
+      return;
+    }
     if (onTimeAxis) {
-      if (this._host._navigation.zoomEnabled === false) { this._axisDrag = 'empty'; return; }
+      if (this._host._navigation.zoomEnabled === false) {
+        this._axisDrag = 'empty';
+        return;
+      }
       this._axisDrag = 'time';
       this._axisStartCoord = p.x;
       this._axisStartSpacing = this._host._timeScale.barSpacing;
@@ -601,7 +636,12 @@ export class ChartInput {
     }
 
     // The mark takes the press only where nothing else answers it: see `_hitAt`.
-    const hit = this._host._panes[p.pane]?.hitTestPrimitives(p.x - this._host._leftAxisWidth, p.localY, this._host._renderContext(p.pane), this._host._branding);
+    const hit = this._host._panes[p.pane]?.hitTestPrimitives(
+      p.x - this._host._leftAxisWidth,
+      p.localY,
+      this._host._renderContext(p.pane),
+      this._host._branding,
+    );
     if (this._host._branding !== null && !hit && this._brandingHit(p.pane, p.x, p.localY)) {
       this._brandingPress = { pointerId: e.pointerId, mark: this._host._branding, moved: false };
       this._dragging = false;
@@ -650,8 +690,16 @@ export class ChartInput {
     if (this._pointers.size > 0 && !this._pointers.has(e.pointerId)) return;
     // Safety: if the primary button is no longer held (missed pointerup, e.g.
     // released over a context menu or outside the window), end any drag now.
-    if ((e.pointerType === 'mouse' || e.pointerType === 'pen') && (e.buttons & 1) === 0
-      && (this._pointers.has(e.pointerId) || this._dragging || this._dragId !== null || this._axisDrag !== null || this._brandingPress !== null || this._indicatorTogglePress !== null)) {
+    if (
+      (e.pointerType === 'mouse' || e.pointerType === 'pen') &&
+      (e.buttons & 1) === 0 &&
+      (this._pointers.has(e.pointerId) ||
+        this._dragging ||
+        this._dragId !== null ||
+        this._axisDrag !== null ||
+        this._brandingPress !== null ||
+        this._indicatorTogglePress !== null)
+    ) {
       if (this._brandingPress !== null) this._brandingPress.moved = true;
       if (this._indicatorTogglePress !== null) this._indicatorTogglePress.moved = true;
       this._host._onPointerUp(e);
@@ -664,7 +712,10 @@ export class ChartInput {
     const p = this._localPoint(e);
     if (this._pointers.has(e.pointerId)) this._pointers.set(e.pointerId, { x: p.x, y: p.y, pane: p.pane });
     if (this._navigationCancelled) return;
-    if (this._pinch !== null) { this._updatePinch(); return; }
+    if (this._pinch !== null) {
+      this._updatePinch();
+      return;
+    }
     if (this._axisDrag === 'empty') return;
     if (this._indicatorTogglePress !== null) {
       if (this._movedFromPress(p.x, p.localY) || p.pane !== this._downPane) {
@@ -673,8 +724,7 @@ export class ChartInput {
       return;
     }
     if (this._brandingPress !== null) {
-      if (this._movedFromPress(p.x, p.localY)
-        || p.pane !== this._downPane || (e.pointerType === 'mouse' && (e.buttons & 1) === 0)) {
+      if (this._movedFromPress(p.x, p.localY) || p.pane !== this._downPane || (e.pointerType === 'mouse' && (e.buttons & 1) === 0)) {
         this._brandingPress.moved = true;
       }
       return;
@@ -716,12 +766,17 @@ export class ChartInput {
     // Placement mode suppresses the pan path, which is where `_pointerMoved`
     // is normally set. Track the gesture here so pointerup can still tell a
     // click from a drag-to-draw.
-    if ((this._placementMode || !this._dragging) && this._pointers.size > 0
-      && this._movedFromPress(p.x, p.localY)) {
+    if ((this._placementMode || !this._dragging) && this._pointers.size > 0 && this._movedFromPress(p.x, p.localY)) {
       this._pointerMoved = true;
     }
-    if (this._dragId !== null) { this._movePrimitiveDrag(e, p); return; }
-    if (this._dragging) { this._movePan(e, p); return; }
+    if (this._dragId !== null) {
+      this._movePrimitiveDrag(e, p);
+      return;
+    }
+    if (this._dragging) {
+      this._movePan(e, p);
+      return;
+    }
     this._updateCursor(p.pane, p.x, p.localY, p.y, e);
   }
 
@@ -731,7 +786,11 @@ export class ChartInput {
     if (togglePress) this._indicatorTogglePress = null;
     // Finish ownership before release: a host can report lost capture synchronously.
     this._pointers.delete(e.pointerId);
-    try { this._host._container.releasePointerCapture?.(e.pointerId); } catch { /* already released */ }
+    try {
+      this._host._container.releasePointerCapture?.(e.pointerId);
+    } catch {
+      /* already released */
+    }
     // A gesture ends once. `_onPointerMove` calls this directly when it finds the
     // button already released, because a release over a context menu or outside
     // the window never reaches us -- and the real `pointerup` still arrives after
@@ -739,7 +798,10 @@ export class ChartInput {
     // falls through to the plain click branch, and fires the same click again at
     // the stale press coordinates. Every host control addressed by
     // `subscribeClick` doubles: a legend's hide toggles twice and looks dead.
-    if (this._endedPointers.has(e.pointerId)) { this._endedPointers.delete(e.pointerId); return; }
+    if (this._endedPointers.has(e.pointerId)) {
+      this._endedPointers.delete(e.pointerId);
+      return;
+    }
     if (this._navigationCancelled) {
       if (this._pointers.size === 0) this._navigationCancelled = false;
       this._endedPointers.add(e.pointerId);
@@ -748,8 +810,13 @@ export class ChartInput {
     if (togglePress) {
       const p = this._localPoint(e);
       this._endedPointers.add(e.pointerId);
-      if (!togglePress.moved && p.pane === this._downPane && Math.abs(p.x - this._downX) <= CLICK_SLOP_PX
-        && Math.abs(p.localY - this._downLocalY) <= CLICK_SLOP_PX && this._host._legendStack._indicatorLegendHit(p.pane, p.x, p.localY)) {
+      if (
+        !togglePress.moved &&
+        p.pane === this._downPane &&
+        Math.abs(p.x - this._downX) <= CLICK_SLOP_PX &&
+        Math.abs(p.localY - this._downLocalY) <= CLICK_SLOP_PX &&
+        this._host._legendStack._indicatorLegendHit(p.pane, p.x, p.localY)
+      ) {
         this._host._handleLegendAction(INDICATOR_LEGEND_TOGGLE);
       }
       return;
@@ -758,9 +825,14 @@ export class ChartInput {
       const press = this._brandingPress;
       this._brandingPress = null;
       const p = this._localPoint(e);
-      if (!press.moved && press.mark === this._host._branding && p.pane === this._downPane
-        && Math.abs(p.x - this._downX) <= CLICK_SLOP_PX && Math.abs(p.localY - this._downLocalY) <= CLICK_SLOP_PX
-        && this._brandingHit(p.pane, p.x, p.localY)) {
+      if (
+        !press.moved &&
+        press.mark === this._host._branding &&
+        p.pane === this._downPane &&
+        Math.abs(p.x - this._downX) <= CLICK_SLOP_PX &&
+        Math.abs(p.localY - this._downLocalY) <= CLICK_SLOP_PX &&
+        this._brandingHit(p.pane, p.x, p.localY)
+      ) {
         const href = press.mark.href();
         if (href && /^https?:\/\//i.test(href)) this._host._doc.defaultView?.open(href, '_blank', 'noopener,noreferrer');
       }
@@ -769,7 +841,10 @@ export class ChartInput {
     }
     if (this._pinch !== null) {
       // Keep the remaining finger in the same gesture so its release cannot place a drawing.
-      if (this._pointers.size === 0) { this._pinch = null; this._dragging = false; }
+      if (this._pointers.size === 0) {
+        this._pinch = null;
+        this._dragging = false;
+      }
       return;
     }
     if (this._paneResize !== null) {
@@ -782,7 +857,10 @@ export class ChartInput {
       this._axisDragScale = null;
       return;
     }
-    if (this._dragId !== null) { this._endPrimitiveDrag(e); return; }
+    if (this._dragId !== null) {
+      this._endPrimitiveDrag(e);
+      return;
+    }
     const wasPanning = this._dragging;
     this._dragging = false;
     // Placement mode: a press-drag-release is how every charting UI draws a
@@ -790,14 +868,26 @@ export class ChartInput {
     // stayed still, so the gesture used to place nothing at all. Replay it as the
     // two clicks it means: press point, then release point. `viaDrag` lets the
     // host ignore the second one for single-anchor tools it already completed.
-    if (this._placementMode && this._pointerMoved) { this._endPlacement(e, wasPanning); return; }
+    if (this._placementMode && this._pointerMoved) {
+      this._endPlacement(e, wasPanning);
+      return;
+    }
     // Always hit-test a clean click: the chart's own chrome (pane-legend
     // buttons) must work whether or not the host subscribed to clicks.
-    if (!this._pointerMoved) { this._endClick(e, wasPanning); return; }
+    if (!this._pointerMoved) {
+      this._endClick(e, wasPanning);
+      return;
+    }
     if (wasPanning) this._setHover(null);
     // A mouse or pen release places the viewport precisely; only a touch flick coasts.
-    if (wasPanning && this._host._navigation.panEnabled !== false && e.pointerType === 'touch' && e.type !== 'pointercancel'
-      && KineticAnimation.shouldAnimate(this._host._dragVelocity)) this._host._startKinetic(this._host._dragVelocity);
+    if (
+      wasPanning &&
+      this._host._navigation.panEnabled !== false &&
+      e.pointerType === 'touch' &&
+      e.type !== 'pointercancel' &&
+      KineticAnimation.shouldAnimate(this._host._dragVelocity)
+    )
+      this._host._startKinetic(this._host._dragVelocity);
   }
 
   /** Whether the pointer at (x, pane y) has left the press by more than the click slop. */
@@ -810,7 +900,8 @@ export class ChartInput {
     const layout = this._host._paneLayout();
     const [a, b] = divider;
     this._paneResize = {
-      a, b,
+      a,
+      b,
       startY: p.y,
       // `_dividerAt` names two panes that exist, and the layout has a box for each.
       aWeight: this._host._panes[a]!.weight,
@@ -825,7 +916,10 @@ export class ChartInput {
   private _beginPriceAxisDrag(p: LocalPoint): void {
     const slot = this._axisAt(p.pane, p.x);
     this._dragging = false;
-    if (!slot || this._host._navigation.zoomEnabled === false) { this._axisDrag = 'empty'; return; }
+    if (!slot || this._host._navigation.zoomEnabled === false) {
+      this._axisDrag = 'empty';
+      return;
+    }
     this._axisDrag = 'price';
     this._axisDragScale = this._host._panes[p.pane]!.scaleFor(slot.scaleId); // a projected point is on a pane
     this._axisStartCoord = p.localY;
@@ -856,8 +950,11 @@ export class ChartInput {
     this._dragging = false;
     this._pointerMoved = false;
     const start: ChartDragEndEvent = {
-      id: hit.externalId, ...this._dragFrom, paneIndex: this._downPane,
-      point: { x: p.x, y: p.localY }, ...pointerInfo(e),
+      id: hit.externalId,
+      ...this._dragFrom,
+      paneIndex: this._downPane,
+      point: { x: p.x, y: p.localY },
+      ...pointerInfo(e),
     };
     this._host._emit('drag:start', start);
   }
@@ -870,10 +967,14 @@ export class ChartInput {
     const time = this._host._xToTime(p.x);
     dispatch(this._dragCbs, { end: false, id: this._dragId!, price, time });
     const drag: ChartDragEvent = {
-      id: this._dragId!, price, time, paneIndex: this._downPane,
+      id: this._dragId!,
+      price,
+      time,
+      paneIndex: this._downPane,
       // The grab origin, so a consumer's delta starts at the press instead of
       // the first move. Otherwise the shape lags the cursor by one event.
-      fromPrice: this._dragFrom.price, fromTime: this._dragFrom.time,
+      fromPrice: this._dragFrom.price,
+      fromTime: this._dragFrom.time,
       point: { x: p.x, y: localY },
       samples: this._dragSamples(e),
       ...pointerInfo(e),
@@ -929,7 +1030,10 @@ export class ChartInput {
     const time = this._host._xToTime(p.x);
     dispatch(this._dragCbs, { end: true, id: this._dragId!, price, time });
     const end: ChartDragEndEvent = {
-      id: this._dragId!, price, time, paneIndex: this._downPane,
+      id: this._dragId!,
+      price,
+      time,
+      paneIndex: this._downPane,
       point: { x: p.x, y: localY },
       ...pointerInfo(e),
     };
@@ -942,7 +1046,9 @@ export class ChartInput {
       const id = this._dragId!;
       dispatch(this._clickCbs, id);
       const click: ChartClickEvent = {
-        id, price, time,
+        id,
+        price,
+        time,
         paneIndex: this._downPane,
         point: { x: this._downX, y: this._downLocalY },
         ...this._clickInfo(e),
@@ -988,7 +1094,7 @@ export class ChartInput {
   /** A release that did not move: a click at the press point, on a hit or on the plot. */
   private _endClick(e: PointerEvent, wasPanning: boolean): void {
     const hit = this._hitAt(this._downPane, this._downX, this._downLocalY);
-    if (wasPanning) this._setHover(e.pointerType === 'touch' ? null : hit ?? null);
+    if (wasPanning) this._setHover(e.pointerType === 'touch' ? null : (hit ?? null));
     // Pane-legend buttons are the chart's own chrome: handle them here so
     // the host doesn't have to re-implement remove/hide/move/maximize.
     if (hit && this._host._handleLegendAction(hit.externalId)) return;
@@ -1066,10 +1172,14 @@ export class ChartInput {
     if (this._host._branding === null || !pane?.hasPrimitive(this._host._branding)) return null;
     const isBottom = paneIndex === this._host._bottomPaneIndex();
     return this._host._branding.hitTest(x - this._host._leftAxisWidth, y, {
-      timeScale: this._host._timeScale, priceScale: pane.priceScale, dataLayer: this._host._dataLayer,
+      timeScale: this._host._timeScale,
+      priceScale: pane.priceScale,
+      dataLayer: this._host._dataLayer,
       plotWidth: this._host._width - this._host._leftAxisWidth - this._host._rightAxisWidth,
       plotHeight: (this._host._paneLayout()[paneIndex]?.height ?? 0) - (isBottom ? this._host._timeAxisHeight : 0),
-      priceAxisWidth: this._host._rightAxisWidth, dpr: this._host._pixelRatio(), theme: this._host._theme,
+      priceAxisWidth: this._host._rightAxisWidth,
+      dpr: this._host._pixelRatio(),
+      theme: this._host._theme,
     });
   }
 
@@ -1079,8 +1189,10 @@ export class ChartInput {
    * is what the user can see and means to grab, and the mark is only a link.
    */
   private _hitAt(paneIndex: number, x: number, y: number): PrimitiveHit | null {
-    return this._host._panes[paneIndex]?.hitTestPrimitives(x - this._host._leftAxisWidth, y, this._host._renderContext(paneIndex), this._host._branding)
-      ?? this._brandingHit(paneIndex, x, y);
+    return (
+      this._host._panes[paneIndex]?.hitTestPrimitives(x - this._host._leftAxisWidth, y, this._host._renderContext(paneIndex), this._host._branding) ??
+      this._brandingHit(paneIndex, x, y)
+    );
   }
 
   public _onPointerLeave(): void {
@@ -1107,8 +1219,7 @@ export class ChartInput {
     const p = this._localPoint(e);
     const onLeft = this._host._leftAxisWidth > 0 && p.x < this._host._leftAxisWidth;
     const onRight = this._host._rightAxisWidth > 0 && p.x >= this._host._width - this._host._rightAxisWidth;
-    const horizontal = !onLeft && !onRight && !e.ctrlKey && !e.metaKey
-      && (e.shiftKey || Math.abs(delta.x) > Math.abs(delta.y));
+    const horizontal = !onLeft && !onRight && !e.ctrlKey && !e.metaKey && (e.shiftKey || Math.abs(delta.x) > Math.abs(delta.y));
     if (horizontal ? this._host._navigation.panEnabled === false : this._host._navigation.zoomEnabled === false) return;
     if (!horizontal && delta.y === 0) return;
     this._unfreezeOverlay();
@@ -1122,7 +1233,7 @@ export class ChartInput {
       const pane = this._host._panes[p.pane]!; // a projected point is on a pane
       const scale = pane.scaleFor(slot.scaleId);
       scale.scaleAtY(p.localY, Math.exp(-wheelLogFactor(delta.y)));
-      this._host.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+      this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
       return;
     }
     if (horizontal) {
@@ -1130,13 +1241,15 @@ export class ChartInput {
       this._host._motion._beginAutoscaleMotion();
       this._host._mutateTimeScale(() => this._host._timeScale.scrollByPixels(-(e.shiftKey && delta.x === 0 ? delta.y : delta.x)));
       this._host._maybeLoadHistory();
-      this._host.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+      this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
       this._host._emitViewport('pan');
       return;
     }
     if (delta.y === 0) return;
-    const focusX = this._host._zoomAnchor === 'right' && !e.ctrlKey && !e.metaKey
-      ? this._host._timeScale.width : Math.max(0, Math.min(this._host._timeScale.width, p.x - this._host._leftAxisWidth));
+    const focusX =
+      this._host._zoomAnchor === 'right' && !e.ctrlKey && !e.metaKey
+        ? this._host._timeScale.width
+        : Math.max(0, Math.min(this._host._timeScale.width, p.x - this._host._leftAxisWidth));
     if (this._host._animZoom) {
       // Every step eases, a trackpad's smallest included: applied at once, a
       // stream of tiny steps tracked the raw event jitter.
@@ -1161,8 +1274,16 @@ export class ChartInput {
     const p = this._localPoint(e);
     if (this._host._legendStack._indicatorLegendHit(p.pane, p.x, p.localY)) return;
     // The mark's own double click does nothing; one on a drawing over it is the drawing's.
-    if (this._brandingHit(p.pane, p.x, p.localY)
-      && !this._host._panes[p.pane]?.hitTestPrimitives(p.x - this._host._leftAxisWidth, p.localY, this._host._renderContext(p.pane), this._host._branding)) return;
+    if (
+      this._brandingHit(p.pane, p.x, p.localY) &&
+      !this._host._panes[p.pane]?.hitTestPrimitives(
+        p.x - this._host._leftAxisWidth,
+        p.localY,
+        this._host._renderContext(p.pane),
+        this._host._branding,
+      )
+    )
+      return;
     const ev: DoubleClickEvent = { paneIndex: p.pane, x: p.x, y: p.y, handled: false };
     this._host._emit('dblclick', ev);
     // While a tool is armed a double-click means "finish this shape" (a
@@ -1171,7 +1292,7 @@ export class ChartInput {
     // press for itself has said so on the event.
     if (this._placementMode || ev.handled) return;
     const option = this._host._doubleClick;
-    const plot = typeof option === 'string' ? option : option.plot ?? 'reset';
+    const plot = typeof option === 'string' ? option : (option.plot ?? 'reset');
     if (typeof option !== 'string' && option.axes === 'axis' && axisDoubleClick(this._host, p, this._axisAt(p.pane, p.x))) return;
     if (plot === 'reset' && this._host._navigation.zoomEnabled !== false) this._host.resetScale();
     else if (plot === 'maximize') this._host.maximizePane(p.pane);
@@ -1186,7 +1307,11 @@ export class ChartInput {
     this._pinch = pinchState(pts[0]!, pts[1]!);
     this._pinchPane = pts[0]!.pane;
     // abort any single-pointer interaction so it doesn't fight the pinch
-    this._dragging = false; this._axisDrag = null; this._axisDragScale = null; this._dragId = null; this._pointerMoved = true;
+    this._dragging = false;
+    this._axisDrag = null;
+    this._axisDragScale = null;
+    this._dragId = null;
+    this._pointerMoved = true;
     this._dragPriceScale = null;
     this._setHover(null);
   }
@@ -1299,25 +1424,50 @@ export class ChartInput {
       return true;
     };
     switch (command) {
-      case 'panLeftBar': return pan(-1);
-      case 'panRightBar': return pan(1);
-      case 'panLeft': return pan(-2);
-      case 'panRight': return pan(2);
-      case 'panLeftFast': return pan(-10);
-      case 'panRightFast': return pan(10);
-      case 'panUp': this._host._primaryPane.priceScale.panByPixels(20); return true;
-      case 'panDown': this._host._primaryPane.priceScale.panByPixels(-20); return true;
-      case 'zoomIn': return zoom(1.1);
-      case 'zoomOut': return zoom(1 / 1.1);
-      case 'resetScale': this._host.resetScale(); return true;
-      case 'fitContent': this._host.fitContent(); return true;
-      case 'screenshot': this._host.downloadScreenshot(); return true;
-      case 'toggleGridVert': this._host.setGridOptions({ vertLines: !this._host._gridVert }); return true;
-      case 'toggleGridHorz': this._host.setGridOptions({ horzLines: !this._host._gridHorz }); return true;
+      case 'panLeftBar':
+        return pan(-1);
+      case 'panRightBar':
+        return pan(1);
+      case 'panLeft':
+        return pan(-2);
+      case 'panRight':
+        return pan(2);
+      case 'panLeftFast':
+        return pan(-10);
+      case 'panRightFast':
+        return pan(10);
+      case 'panUp':
+        this._host._primaryPane.priceScale.panByPixels(20);
+        return true;
+      case 'panDown':
+        this._host._primaryPane.priceScale.panByPixels(-20);
+        return true;
+      case 'zoomIn':
+        return zoom(1.1);
+      case 'zoomOut':
+        return zoom(1 / 1.1);
+      case 'resetScale':
+        this._host.resetScale();
+        return true;
+      case 'fitContent':
+        this._host.fitContent();
+        return true;
+      case 'screenshot':
+        this._host.downloadScreenshot();
+        return true;
+      case 'toggleGridVert':
+        this._host.setGridOptions({ vertLines: !this._host._gridVert });
+        return true;
+      case 'toggleGridHorz':
+        this._host.setGridOptions({ horzLines: !this._host._gridHorz });
+        return true;
       // Through applyOptions, as the grid toggles go through setGridOptions: the
       // mode is saved state, so the change is announced like any other.
-      case 'toggleCrosshairMagnet': this._host.applyOptions({ crosshairMode: this._host._crosshairMode === 'magnet' ? 'normal' : 'magnet' }); return true;
-      default: return false;
+      case 'toggleCrosshairMagnet':
+        this._host.applyOptions({ crosshairMode: this._host._crosshairMode === 'magnet' ? 'normal' : 'magnet' });
+        return true;
+      default:
+        return false;
     }
   }
 
@@ -1330,7 +1480,7 @@ export class ChartInput {
     const id = hit?.externalId ?? null;
     const key = hit?.hoverKey ?? id;
     const held = hit !== null && this._dragId !== null && hit.externalId === this._dragId ? hit.dragCursor : undefined;
-    this._host._container.style.cursor = held ?? (this._dragging && hit?.cursor !== 'pointer' ? 'grabbing' : hit?.cursor ?? '');
+    this._host._container.style.cursor = held ?? (this._dragging && hit?.cursor !== 'pointer' ? 'grabbing' : (hit?.cursor ?? ''));
     if (id === this._hoverId && key === this._hoverKey) return;
     const changedId = id !== this._hoverId;
     // Hover-styled primitives on the base canvas need a light repaint, no
@@ -1369,8 +1519,7 @@ export class ChartInput {
     // The navigator reveals on pointer position, not on hover id. See the note
     // in time-navigator.ts. Only the lowest open pane carries it.
     // The hover label occupies the same bottom strip as the navigation row.
-    this._host._feedTimeNav(paneIndex === this._host._timeNavPane && !this._brandingHit(paneIndex, x, localY)
-      ? { x: plotX, y: localY } : null);
+    this._host._feedTimeNav(paneIndex === this._host._timeNavPane && !this._brandingHit(paneIndex, x, localY) ? { x: plotX, y: localY } : null);
     let y = localY;
     const index = Math.round(this._host._timeScale.xToIndex(plotX));
     let hoveredBar: Bar | null = null;
@@ -1423,7 +1572,8 @@ export class ChartInput {
    * setting a host applies mid-drag holds from that moment.
    */
   public _patchNavigation(patch: Partial<ChartNavigationOptions>): void {
-    const wasPan = this._host._navigation.panEnabled, wasZoom = this._host._navigation.zoomEnabled;
+    const wasPan = this._host._navigation.panEnabled,
+      wasZoom = this._host._navigation.zoomEnabled;
     for (const key of ['panEnabled', 'zoomEnabled'] as const) {
       const field = Object.getOwnPropertyDescriptor(patch, key);
       if (field && 'value' in field && typeof field.value === 'boolean') this._host._navigation[key] = field.value;
@@ -1432,8 +1582,7 @@ export class ChartInput {
     const stopZoom = wasZoom !== false && this._host._navigation.zoomEnabled === false;
     if (stopPan || stopZoom) {
       this._host._motion._stopDisabled(stopPan, stopZoom);
-      if (this._pinch !== null || (stopPan && this._dragging)
-        || (stopZoom && (this._axisDrag === 'price' || this._axisDrag === 'time'))) {
+      if (this._pinch !== null || (stopPan && this._dragging) || (stopZoom && (this._axisDrag === 'price' || this._axisDrag === 'time'))) {
         this._navigationCancelled = true;
         this._dragging = false;
         this._axisDrag = null;
@@ -1464,26 +1613,39 @@ export class ChartInput {
   /** Whether the navigation policy lets a shortcut or navigator command run. */
   public _navigationAllowed(command: string): boolean {
     switch (command) {
-      case 'panLeftBar': case 'panRightBar': case 'panLeft': case 'panRight':
-      case 'panLeftFast': case 'panRightFast': case 'panUp': case 'panDown':
+      case 'panLeftBar':
+      case 'panRightBar':
+      case 'panLeft':
+      case 'panRight':
+      case 'panLeftFast':
+      case 'panRightFast':
+      case 'panUp':
+      case 'panDown':
         return this._host._navigation.panEnabled !== false;
-      case 'zoomIn': case 'zoomOut': case 'resetScale': case 'fitContent':
+      case 'zoomIn':
+      case 'zoomOut':
+      case 'resetScale':
+      case 'fitContent':
         return this._host._navigation.zoomEnabled !== false;
-      default: return true;
+      default:
+        return true;
     }
   }
 
   /** Show only the navigator buttons the policy allows, closing the gap a withheld group leaves. */
   public _syncNavigatorPolicy(): void {
     if (this._host._timeNav === null) return;
-    if (this._timeNavButtons.every(action => action === null || this._navigationAllowed(action))) {
+    if (this._timeNavButtons.every((action) => action === null || this._navigationAllowed(action))) {
       this._host._timeNav.setOptions({ buttons: [...this._timeNavButtons] });
       return;
     }
-    const buttons: (TimeNavigatorOptions['buttons'][number])[] = [];
+    const buttons: TimeNavigatorOptions['buttons'][number][] = [];
     let gap = false;
     for (const action of this._timeNavButtons) {
-      if (action === null) { gap = true; continue; }
+      if (action === null) {
+        gap = true;
+        continue;
+      }
       if (!this._navigationAllowed(action)) continue;
       if (gap && buttons.length > 0) buttons.push(null);
       buttons.push(action);

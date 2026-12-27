@@ -61,7 +61,7 @@ const TOO_MANY_PANES = `Invalid pane list, or more than ${MAX_PANES} panes`;
  * anyway would replace the host's and throw on every frame that reads it.
  */
 const chromeSwitches = ({ sessionClock, barCountdown }: AxisChromeOptions): AxisChromeOptions =>
-  ({ sessionClock, barCountdown } satisfies LooseOptional<AxisChromeOptions> as AxisChromeOptions);
+  ({ sessionClock, barCountdown }) satisfies LooseOptional<AxisChromeOptions> as AxisChromeOptions;
 
 interface PreparedIndicatorRestore {
   specs: IndicatorState[];
@@ -77,7 +77,7 @@ interface PreparedIndicatorRestore {
  * names no slot at all is counted here and nowhere else.
  */
 function withinPaneLimit(studies: PreparedIndicatorRestore, current: number, listed: number): PreparedIndicatorRestore {
-  const slots = new Map(studies.specs.map(spec => [spec.instanceId!, spec.paneIndex]));
+  const slots = new Map(studies.specs.map((spec) => [spec.instanceId!, spec.paneIndex]));
   let panes = Math.max(current, listed);
   for (const id of studies.order) {
     const slot = slots.get(id);
@@ -165,14 +165,16 @@ export class ChartPersistence {
 
   /** The work of `Chart.getState`, which carries the documented contract. */
   public getState(): ChartState & ChartSettingsState & { timezone: string } {
-    const studyInputs = planIndicatorDependencies(this._host._indicators.map(item => item.dependencyNode())).dependencies;
+    const studyInputs = planIndicatorDependencies(this._host._indicators.map((item) => item.dependencyNode())).dependencies;
     const panes: PaneState[] = this._host._panes.map((pane) => {
       const states = pane.scaleStates();
       for (const [instanceId, claim] of this._host._indicatorRanges) {
         if (claim.pane !== pane) continue;
-        const scale = pane.scaleFor(claim.scaleId), token = this._host._ownedScaleRanges.get(scale);
+        const scale = pane.scaleFor(claim.scaleId),
+          token = this._host._ownedScaleRanges.get(scale);
         const ownership = token ? scale.ownedFixedRangeState(token) : null;
-        if (ownership && states[claim.scaleId] && !states[claim.scaleId]!.indicatorRange) states[claim.scaleId]!.indicatorRange = { instanceId, manual: ownership.manual };
+        if (ownership && states[claim.scaleId] && !states[claim.scaleId]!.indicatorRange)
+          states[claim.scaleId]!.indicatorRange = { instanceId, manual: ownership.manual };
       }
       const { right, ...scales } = states;
       const state: PaneState = {
@@ -237,7 +239,7 @@ export class ChartPersistence {
         settings: i.settings(),
         paneIndex: i.paneIndex,
         visible: i.visible(),
-        ...(studyInputs.get(i.id)?.length ? { studyInputs: studyInputs.get(i.id)!.map(edge => edge.inputKey) } : {}),
+        ...(studyInputs.get(i.id)?.length ? { studyInputs: studyInputs.get(i.id)!.map((edge) => edge.inputKey) } : {}),
         ...(i.priceScaleId() === null ? {} : { priceScaleId: i.priceScaleId()! }),
         ...(Object.keys(i.plotPriceScaleIds()).length ? { plotPriceScaleIds: i.plotPriceScaleIds() } : {}),
         // Restrictions only: an unrestricted study saves what it always did.
@@ -282,13 +284,24 @@ export class ChartPersistence {
         const selectors = options.preserveScaleFormats;
         if (!Array.isArray(selectors)) throw new Error('Invalid preserved scale formats');
         const properties = Object.getOwnPropertyDescriptors(selectors); // read below by its own keys
-        if (Reflect.ownKeys(properties).some(key => key !== 'length' && (typeof key !== 'string'
-          || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= selectors.length
-          || !('value' in properties[key]!)))) throw new Error('Invalid preserved scale formats');
+        if (
+          Reflect.ownKeys(properties).some(
+            (key) =>
+              key !== 'length' &&
+              (typeof key !== 'string' || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= selectors.length || !('value' in properties[key]!)),
+          )
+        )
+          throw new Error('Invalid preserved scale formats');
         for (let index = 0; index < selectors.length; index++) {
           const selector = properties[index]?.value as unknown;
-          if (!plain(selector) || typeof selector.paneIndex !== 'number' || !Number.isInteger(selector.paneIndex) || selector.paneIndex < 0
-            || !isPriceScaleId(selector.scaleId)) throw new Error('Invalid preserved scale selector');
+          if (
+            !plain(selector) ||
+            typeof selector.paneIndex !== 'number' ||
+            !Number.isInteger(selector.paneIndex) ||
+            selector.paneIndex < 0 ||
+            !isPriceScaleId(selector.scaleId)
+          )
+            throw new Error('Invalid preserved scale selector');
           const pane = this._host._panes[selector.paneIndex];
           if (!pane || !Object.prototype.hasOwnProperty.call(pane.scaleStates(), selector.scaleId)) {
             throw new Error('Preserved scale must already exist');
@@ -300,14 +313,15 @@ export class ChartPersistence {
       }
       if (s.panes !== undefined) {
         if (!Array.isArray(s.panes) || s.panes.length > MAX_PANES) throw new Error(TOO_MANY_PANES);
-        panes = s.panes.map(pane => parsePaneState(pane, true));
+        panes = s.panes.map((pane) => parsePaneState(pane, true));
       }
       // Checked with the rest, before anything is applied: a slot that names no
       // saved pane would put the price pane's scales on a study pane.
       const slot = Object.getOwnPropertyDescriptor(s, 'primaryPane');
       if (slot && (!('value' in slot) || slot.value !== undefined)) {
         const at: unknown = slot.value;
-        if (typeof at !== 'number' || !Number.isSafeInteger(at) || at < 0 || !(at < (panes?.length ?? 0))) throw new Error('Invalid primary pane slot');
+        if (typeof at !== 'number' || !Number.isSafeInteger(at) || at < 0 || !(at < (panes?.length ?? 0)))
+          throw new Error('Invalid primary pane slot');
         // The same rule a workspace document enforces: a version 1 reader
         // trusts the version and would lay the price pane's scales on slot 0.
         if (s.version < 2) throw new Error('A moved price pane needs chart version 2');
@@ -328,34 +342,49 @@ export class ChartPersistence {
           if (spec.priceScaleId !== undefined && !isPriceScaleId(spec.priceScaleId)) throw new Error('Invalid indicator price scale');
           if (spec.barSource !== undefined) parseIndicatorBarSource(spec.barSource);
           // Here, not when the study is made: by then the studies it replaces are gone.
-          if (spec.paneIndex !== undefined && !(Number.isInteger(spec.paneIndex) && spec.paneIndex >= 0 && spec.paneIndex < MAX_PANES)) throw new Error('Invalid indicator pane');
+          if (spec.paneIndex !== undefined && !(Number.isInteger(spec.paneIndex) && spec.paneIndex >= 0 && spec.paneIndex < MAX_PANES))
+            throw new Error('Invalid indicator pane');
           if (spec.instanceId === undefined) continue;
-          if (typeof spec.instanceId !== 'string' || !spec.instanceId.trim() || reservedIds.has(spec.instanceId)) throw new Error('Invalid or duplicate indicator instance id');
+          if (typeof spec.instanceId !== 'string' || !spec.instanceId.trim() || reservedIds.has(spec.instanceId))
+            throw new Error('Invalid or duplicate indicator instance id');
           reservedIds.add(spec.instanceId);
         }
         this._host._reserveAlertStudyIds(alerts, reservedIds);
-        const used = new Set([...reservedIds, ...this._host._indicatorReservedIds, ...this._host._indicators.map(item => item.id)]);
-        const specs = s.indicators.map(spec => ({ ...spec, settings: cloneIndicatorSettings(spec.settings ?? {}),
-          ...(spec.policy === undefined ? {} : { policy: parseIndicatorPolicy(spec.policy) }) }));
+        const used = new Set([...reservedIds, ...this._host._indicatorReservedIds, ...this._host._indicators.map((item) => item.id)]);
+        const specs = s.indicators.map((spec) => ({
+          ...spec,
+          settings: cloneIndicatorSettings(spec.settings ?? {}),
+          ...(spec.policy === undefined ? {} : { policy: parseIndicatorPolicy(spec.policy) }),
+        }));
         // Missing producers remain reserved even when no descriptor can recreate them.
-        for (const spec of specs) for (const value of Object.values(spec.settings)) {
-          if (value && typeof value === 'object' && 'kind' in value && value.kind === 'indicator'
-            && 'instanceId' in value && typeof value.instanceId === 'string') {
-            used.add(value.instanceId);
-            reservedIds.add(value.instanceId);
+        for (const spec of specs)
+          for (const value of Object.values(spec.settings)) {
+            if (
+              value &&
+              typeof value === 'object' &&
+              'kind' in value &&
+              value.kind === 'indicator' &&
+              'instanceId' in value &&
+              typeof value.instanceId === 'string'
+            ) {
+              used.add(value.instanceId);
+              reservedIds.add(value.instanceId);
+            }
           }
-        }
         let generated = 0;
         for (const spec of specs) {
           if (spec.instanceId === undefined) {
-            do { spec.instanceId = `restored-study-${++generated}`; } while (used.has(spec.instanceId));
+            do {
+              spec.instanceId = `restored-study-${++generated}`;
+            } while (used.has(spec.instanceId));
             used.add(spec.instanceId);
           }
           reservedIds.add(spec.instanceId);
         }
-        const descriptors = new Map(specs.filter(spec => hasIndicator(spec.indicatorId))
-          .map(spec => [spec.instanceId!, getIndicator(spec.indicatorId)]));
-        const nodes = specs.flatMap(spec => {
+        const descriptors = new Map(
+          specs.filter((spec) => hasIndicator(spec.indicatorId)).map((spec) => [spec.instanceId!, getIndicator(spec.indicatorId)]),
+        );
+        const nodes = specs.flatMap((spec) => {
           const descriptor = descriptors.get(spec.instanceId!);
           if (descriptor && spec.plotPriceScaleIds !== undefined) {
             spec.plotPriceScaleIds = parseIndicatorPlotPriceScales(descriptor, spec.plotPriceScaleIds);
@@ -364,12 +393,21 @@ export class ChartPersistence {
             validateIndicatorInputs(descriptor.inputs, spec.settings);
             // Against the slot the price pane will hold once the layout lands:
             // an old layout puts it at the top, a partial one leaves it be.
-            validateIndicatorScaleAssignment(descriptor, spec.priceScaleId, spec.plotPriceScaleIds, spec.paneIndex,
-              panes === undefined ? this._host._primaryIndex() : primaryPane ?? 0);
+            validateIndicatorScaleAssignment(
+              descriptor,
+              spec.priceScaleId,
+              spec.plotPriceScaleIds,
+              spec.paneIndex,
+              panes === undefined ? this._host._primaryIndex() : (primaryPane ?? 0),
+            );
           }
           return descriptor ? [{ id: spec.instanceId!, descriptor, settings: spec.settings }] : [];
         });
-        studies = withinPaneLimit({ specs, order: planIndicatorDependencies(nodes).order, descriptors }, this._host._panes.length, panes?.length ?? 0);
+        studies = withinPaneLimit(
+          { specs, order: planIndicatorDependencies(nodes).order, descriptors },
+          this._host._panes.length,
+          panes?.length ?? 0,
+        );
       }
     } catch (error) {
       return { applied: false, series: [], indicators: 0, reason: error instanceof Error ? error.message : 'Invalid saved alerts or identities' };
@@ -390,13 +428,15 @@ export class ChartPersistence {
       // The layout setters a restore calls are the restore, which the start
       // and end events announce; they do not each fire `layout:change`.
       const report = this._layOrUndo(studies, () => this._restoreState(s, alerts, reservedIds, panes, primaryPane ?? 0, studies, preservedFormats));
-      if (report.applied && generation === this._restoreGeneration && (previousPriceOnly !== this._host._priceOnlyAutoScale
-        || previousLegendCollapsed !== this._host._indicatorLegendCollapsed)) {
+      if (
+        report.applied &&
+        generation === this._restoreGeneration &&
+        (previousPriceOnly !== this._host._priceOnlyAutoScale || previousLegendCollapsed !== this._host._indicatorLegendCollapsed)
+      ) {
         this._host._emit('objects:change', {});
       }
       return report;
-    }
-    finally {
+    } finally {
       preservedFormats.clear();
       // Restore listeners can replace the viewport after its last internal paint.
       this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
@@ -417,18 +457,28 @@ export class ChartPersistence {
     const lay = (): RestoreReport => this._host._withinLayoutChange(() => this._host._mutateTimeScale(restore));
     if (studies === undefined || this._undoing) return lay();
     const before = this.getState();
-    try { return lay(); }
-    catch (error) {
+    try {
+      return lay();
+    } catch (error) {
       this._undoing = true;
-      try { this.restoreState(before); } finally { this._undoing = false; }
+      try {
+        this.restoreState(before);
+      } finally {
+        this._undoing = false;
+      }
       return { applied: false, series: [], indicators: 0, reason: error instanceof Error ? error.message : 'A study could not be rebuilt' };
     }
   }
 
-  private _restoreState(s: ChartState & ChartSettingsState & { timezone?: unknown }, alerts: AlertsDocument | undefined,
-    reservedIds: Set<string>, panes: PaneState[] | undefined, primaryPane: number, studies: PreparedIndicatorRestore | undefined,
-    preservedFormats: PreservedScaleFormats): RestoreReport {
-
+  private _restoreState(
+    s: ChartState & ChartSettingsState & { timezone?: unknown },
+    alerts: AlertsDocument | undefined,
+    reservedIds: Set<string>,
+    panes: PaneState[] | undefined,
+    primaryPane: number,
+    studies: PreparedIndicatorRestore | undefined,
+    preservedFormats: PreservedScaleFormats,
+  ): RestoreReport {
     // Old locks describe the outgoing ranges, not the settings about to be restored.
     if (panes) for (const pane of this._host._panes) pane.clearRatioLocks();
 
@@ -463,7 +513,9 @@ export class ChartPersistence {
     if (panes) {
       for (let i = 0; i < panes.length; i++) this._host._layout._ensurePane(i);
       this._host.setPrimaryPaneIndex(primaryPane);
-      panes.forEach((ps, i) => { this._host._panes[i]!.weight = ps.weight; }); // made just above
+      panes.forEach((ps, i) => {
+        this._host._panes[i]!.weight = ps.weight;
+      }); // made just above
     }
     if (panes || studies) {
       // A layout that does not fold a pane opens it, and the price pane never
@@ -485,13 +537,22 @@ export class ChartPersistence {
       this._host._indicatorRefreshes.clear();
       // A restore is the host's act: it replaces a protected study as well.
       for (const instance of this._host._indicators.splice(0)) instance.remove({ force: true });
-      const byId = new Map(studies.specs.map(spec => [spec.instanceId!, spec]));
+      const byId = new Map(studies.specs.map((spec) => [spec.instanceId!, spec]));
       for (const id of studies.order) {
         const spec = byId.get(id)!;
         const descriptor = studies.descriptors.get(id)!;
         const instance = new IndicatorInstance(
-          this._host._indicatorHost(preservedFormats), descriptor, spec.settings, spec.paneIndex,
-          spec.instanceId, reservedIds, spec.priceScaleId, spec.plotPriceScaleIds, spec.policy, spec.barSource, true,
+          this._host._indicatorHost(preservedFormats),
+          descriptor,
+          spec.settings,
+          spec.paneIndex,
+          spec.instanceId,
+          reservedIds,
+          spec.priceScaleId,
+          spec.plotPriceScaleIds,
+          spec.policy,
+          spec.barSource,
+          true,
         );
         reservedIds.add(instance.id);
         this._host._indicators.push(instance);
@@ -517,20 +578,27 @@ export class ChartPersistence {
         const pane = this._host._panes[i];
         if (pane === undefined) return;
         const entries = [['right', ps.priceScale], ...Object.entries(ps.scales ?? {})] as [PriceScaleId, PriceScaleState][];
-        pane.restoreAxisPlacements(new Map(entries.flatMap(([id, saved]) => saved.placement ? [[id, saved.placement] as const] : [])));
+        pane.restoreAxisPlacements(new Map(entries.flatMap(([id, saved]) => (saved.placement ? [[id, saved.placement] as const] : []))));
         for (const [id, saved] of entries) {
           const scale = pane.scaleFor(id);
           const options: Partial<PriceScaleOptions> = {
-            marginTop: saved.marginTop, marginBottom: saved.marginBottom, minMove: saved.minMove,
-            mode: saved.mode, inverted: saved.inverted,
+            marginTop: saved.marginTop,
+            marginBottom: saved.marginBottom,
+            minMove: saved.minMove,
+            mode: saved.mode,
+            inverted: saved.inverted,
           };
           if (saved.minPrecision !== undefined) options.minPrecision = saved.minPrecision;
           // Legacy snapshots may carry an instrument tick broadcast into an oscillator.
           // New snapshots explicitly preserve the precision configured on each scale.
           scale.setOptions(id === 'right' && saved.minPrecision === undefined ? this._host._scales._scalePatchFor(pane, options) : options);
           const claim = saved.indicatorRange ? this._host._indicatorRanges.get(saved.indicatorRange.instanceId) : undefined;
-          const ownDefault = claim && claim.pane === pane && claim.scaleId === id
-            && saved.fixedRange?.min === claim.range.min && saved.fixedRange?.max === claim.range.max;
+          const ownDefault =
+            claim &&
+            claim.pane === pane &&
+            claim.scaleId === id &&
+            saved.fixedRange?.min === claim.range.min &&
+            saved.fixedRange?.max === claim.range.max;
           if (ownDefault) {
             if (!scale.ownsFixedRange(claim.token)) {
               scale.setFixedRange(null);
@@ -568,7 +636,7 @@ export class ChartPersistence {
     // A study pane above the price pane is as prunable as one below it.
     for (let i = this._host._panes.length - 1; i >= 0; i--) {
       const pane = this._host._panes[i]!;
-      if (!this._host._indicators.some(study => study.paneIndex === i) && this._host._layout._holdsOnlyFurniture(pane)) this._host.removePane(i);
+      if (!this._host._indicators.some((study) => study.paneIndex === i) && this._host._layout._holdsOnlyFurniture(pane)) this._host.removePane(i);
     }
 
     this._host._alertState = alerts;

@@ -11,7 +11,7 @@ import { darkTheme, lightTheme } from '/dist/openalgo-charts.mjs';
 
 export const el = (id) => document.getElementById(id);
 export const fmt = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const round2 = (n) => Math.round(n * 100) / 100;
 /**
  * A chart's studies named apart, by id, the way the widget numbers them: the
@@ -19,14 +19,20 @@ export const round2 = (n) => Math.round(n * 100) / 100;
  * number, and an unlisted study counts after the listed ones.
  */
 export function studyNames(chart) {
-  const all = chart.indicators(), listed = (s) => s.policy?.().listed !== false, shown = all.filter(listed);
+  const all = chart.indicators(),
+    listed = (s) => s.policy?.().listed !== false,
+    shown = all.filter(listed);
   const count = (list) => list.reduce((m, s) => m.set(s.name, (m.get(s.name) ?? 0) + 1), new Map());
-  const repeats = count(shown), everywhere = count(all), seen = new Map();
-  return new Map([...shown, ...all.filter((s) => !listed(s))].map((s) => {
-    const n = (seen.get(s.name) ?? 0) + 1;
-    seen.set(s.name, n);
-    return [s.id, ((listed(s) ? repeats : everywhere).get(s.name) ?? 0) > 1 ? `${s.name} (${n})` : s.name];
-  }));
+  const repeats = count(shown),
+    everywhere = count(all),
+    seen = new Map();
+  return new Map(
+    [...shown, ...all.filter((s) => !listed(s))].map((s) => {
+      const n = (seen.get(s.name) ?? 0) + 1;
+      seen.set(s.name, n);
+      return [s.id, ((listed(s) ? repeats : everywhere).get(s.name) ?? 0) > 1 ? `${s.name} (${n})` : s.name];
+    }),
+  );
 }
 export function fmtVol(v) {
   if (v == null) return '';
@@ -37,7 +43,8 @@ export function fmtVol(v) {
   return String(v);
 }
 
-export const UP = '#089981', DOWN = '#f23645';
+export const UP = '#089981',
+  DOWN = '#f23645';
 /** The key the chords name: Cmd on a Mac, where the handlers take it and Control-click is a right click. */
 export const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '') ? 'Cmd' : 'Ctrl';
 /** A count and its noun, in the singular for one. */
@@ -48,7 +55,9 @@ export const pnlText = (n) => (n < 0 ? '-' : '+') + Math.round(Math.abs(n)).toLo
 
 /** Run `fn` on Escape. Listens on `window` unless a narrower target is given. */
 export function onEscape(fn, target = window) {
-  target.addEventListener('keydown', (e) => { if (e.key === 'Escape') fn(e); });
+  target.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') fn(e);
+  });
 }
 
 /** Whether a key event came from a text control, where the page's chords stay out of the way. */
@@ -102,7 +111,9 @@ export function announce(text) {
   const live = el('live');
   if (!live) return;
   live.textContent = '';
-  setTimeout(() => { live.textContent = text; }, 40);
+  setTimeout(() => {
+    live.textContent = text;
+  }, 40);
 }
 
 // ── toasts ─────────────────────────────────────────────────────────────
@@ -154,7 +165,7 @@ export function toast(kind, message, opts = {}) {
   x.innerHTML = '&times;';
   node.append(msg, x);
 
-  const ms = opts.ms !== undefined ? opts.ms : (TOAST_MS[kind] === undefined ? TOAST_MS.info : TOAST_MS[kind]);
+  const ms = opts.ms !== undefined ? opts.ms : TOAST_MS[kind] === undefined ? TOAST_MS.info : TOAST_MS[kind];
   let timer = 0;
   let gone = false;
   const dismiss = () => {
@@ -164,7 +175,9 @@ export function toast(kind, message, opts = {}) {
     node.classList.add('is-out');
     setTimeout(() => node.remove(), TOAST_LEAVE_MS);
   };
-  const arm = () => { if (ms > 0) timer = setTimeout(dismiss, ms); };
+  const arm = () => {
+    if (ms > 0) timer = setTimeout(dismiss, ms);
+  };
   x.addEventListener('click', dismiss);
   // The clock stops while the pointer is on the toast, so a message can be
   // read at the reader's pace rather than the timer's.
@@ -194,13 +207,18 @@ export function toast(kind, message, opts = {}) {
  * than `hidden = true`. Menus that exist only while open are removed.
  */
 export const OVERLAY_CLOSE = {
-  setmodal: '#set-x', cmpmodal: '#cmp-x', chartset: '#cset-x', boxmodal: '#box-x',
+  setmodal: '#set-x',
+  cmpmodal: '#cmp-x',
+  chartset: '#cset-x',
+  boxmodal: '#box-x',
   workspacemodal: '#ws-close',
   chartdatamodal: '#csv-close',
   templatemodal: '#tp-close',
   indsource: '#indsource-close',
   replayleave: '#rp-leave-stay',
-  snapmenu: 'hide', ctxmenu: 'hide', axmenu: 'hide',
+  snapmenu: 'hide',
+  ctxmenu: 'hide',
+  axmenu: 'hide',
 };
 /**
  * Menus that are created to open and removed to close. The rail's flyouts
@@ -209,12 +227,13 @@ export const OVERLAY_CLOSE = {
  */
 export const OVERLAY_CLASSES = ['menu'];
 
-export const isOverlayNode = (n) => Boolean(n) && n.nodeType === 1 && (
-  Object.prototype.hasOwnProperty.call(OVERLAY_CLOSE, n.id || '')
-  || OVERLAY_CLASSES.some((c) => n.classList && n.classList.contains(c)));
+export const isOverlayNode = (n) =>
+  Boolean(n) &&
+  n.nodeType === 1 &&
+  (Object.prototype.hasOwnProperty.call(OVERLAY_CLOSE, n.id || '') || OVERLAY_CLASSES.some((c) => n.classList && n.classList.contains(c)));
 
-const stack = [];          // { node, close, restore }, newest last
-const focusHistory = [];   // the last few things focused, newest last
+const stack = []; // { node, close, restore }, newest last
+const focusHistory = []; // the last few things focused, newest last
 
 /** Whether `n` can take focus: a control, enabled, and not under a `hidden`. */
 export function focusable(n) {
@@ -222,8 +241,8 @@ export function focusable(n) {
   const ti = n.getAttribute ? n.getAttribute('tabindex') : null;
   if (ti !== null && Number(ti) < 0) return false;
   const tag = n.tagName;
-  const natural = tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA'
-    || (tag === 'A' && n.hasAttribute && n.hasAttribute('href'));
+  const natural =
+    tag === 'BUTTON' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'A' && n.hasAttribute && n.hasAttribute('href'));
   if (!natural && ti === null) return false;
   for (let p = n; p; p = p.parentElement) if (p.hidden) return false;
   return true;
@@ -246,11 +265,18 @@ function closerFor(node) {
     return () => {
       node.hidden = true;
       // The level flyout belongs to the axis menu and goes with it.
-      if (node.id === 'axmenu') { const sub = el('axsub'); if (sub) sub.hidden = true; }
+      if (node.id === 'axmenu') {
+        const sub = el('axsub');
+        if (sub) sub.hidden = true;
+      }
     };
   }
   if (typeof how === 'string') {
-    return () => { const b = node.querySelector(how); if (b) b.click(); else node.hidden = true; };
+    return () => {
+      const b = node.querySelector(how);
+      if (b) b.click();
+      else node.hidden = true;
+    };
   }
   return () => node.remove();
 }
@@ -270,7 +296,10 @@ export function openOverlay(node, opts = {}) {
   // inside it.
   let restore = null;
   for (const f of [active, ...focusHistory.slice().reverse()]) {
-    if (f && f !== document.body && !node.contains(f)) { restore = f; break; }
+    if (f && f !== document.body && !node.contains(f)) {
+      restore = f;
+      break;
+    }
   }
   stack.push({ node, close: opts.close || closerFor(node), restore });
   if (!(active && node.contains(active))) {
@@ -343,9 +372,15 @@ export function overlayKeydown(e) {
   }
   if (e.key !== 'Tab') return;
   const f = focusables(top.node);
-  if (!f.length) { e.preventDefault(); return; }
+  if (!f.length) {
+    e.preventDefault();
+    return;
+  }
   const next = tabTarget(f.length, f.indexOf(document.activeElement), e.shiftKey);
-  if (next !== null) { e.preventDefault(); f[next].focus(); }
+  if (next !== null) {
+    e.preventDefault();
+    f[next].focus();
+  }
 }
 
 /** Feed the stack from mutation records: `hidden` flips and menu nodes coming and going. */
@@ -353,7 +388,8 @@ export function overlayMutations(records) {
   for (const r of records) {
     if (r.type === 'attributes') {
       if (!isOverlayNode(r.target)) continue;
-      if (r.target.hidden) closeOverlay(r.target); else openOverlay(r.target);
+      if (r.target.hidden) closeOverlay(r.target);
+      else openOverlay(r.target);
       continue;
     }
     for (const n of r.removedNodes) if (isOverlayNode(n)) closeOverlay(n);
@@ -365,10 +401,14 @@ let overlaysWired = false;
 export function initOverlays() {
   if (overlaysWired) return;
   overlaysWired = true;
-  document.addEventListener('focusin', (e) => {
-    focusHistory.push(e.target);
-    if (focusHistory.length > 4) focusHistory.shift();
-  }, true);
+  document.addEventListener(
+    'focusin',
+    (e) => {
+      focusHistory.push(e.target);
+      if (focusHistory.length > 4) focusHistory.shift();
+    },
+    true,
+  );
   window.addEventListener('keydown', overlayKeydown, true);
   if (typeof MutationObserver !== 'function') return;
   const observer = new MutationObserver(overlayMutations);
@@ -460,8 +500,14 @@ export function setChartState(state, detail = {}) {
 }
 
 function retryLoad() {
-  if (retryFn) { retryFn(); return; }
-  if (app && typeof app.load === 'function') { app.load(); return; }
+  if (retryFn) {
+    retryFn();
+    return;
+  }
+  if (app && typeof app.load === 'function') {
+    app.load();
+    return;
+  }
   const load = el('load');
   if (load) load.click();
 }
@@ -496,26 +542,48 @@ export const currentTheme = () => themeName;
 // blue for lines and areas.
 const BLUE = '#2962ff';
 const candlePair = {
-  upColor: UP, downColor: DOWN, wickUpColor: UP, wickDownColor: DOWN,
-  lineColor: BLUE, areaTopColor: 'rgba(41,98,255,0.28)', areaBottomColor: 'rgba(41,98,255,0.00)',
-  baselineTopLine: UP, baselineTopFill: 'rgba(8,153,129,0.20)',
-  baselineBottomLine: DOWN, baselineBottomFill: 'rgba(242,54,69,0.20)',
+  upColor: UP,
+  downColor: DOWN,
+  wickUpColor: UP,
+  wickDownColor: DOWN,
+  lineColor: BLUE,
+  areaTopColor: 'rgba(41,98,255,0.28)',
+  areaBottomColor: 'rgba(41,98,255,0.00)',
+  baselineTopLine: UP,
+  baselineTopFill: 'rgba(8,153,129,0.20)',
+  baselineBottomLine: DOWN,
+  baselineBottomFill: 'rgba(242,54,69,0.20)',
   // Dark ink on the tag: white on this green or red falls under 4.5:1 (3.6 and 3.9).
-  lastPriceUp: UP, lastPriceDown: DOWN, lastPriceText: '#151619',
-  buy: UP, sell: DOWN, profit: UP, loss: DOWN,
+  lastPriceUp: UP,
+  lastPriceDown: DOWN,
+  lastPriceText: '#151619',
+  buy: UP,
+  sell: DOWN,
+  profit: UP,
+  loss: DOWN,
 };
 const demoDark = {
-  ...darkTheme, ...candlePair,
-  background: '#151619', grid: '#20222c', axisText: '#b2b5be',
-  axisLine: '#2a2b30', paneSeparator: '#2a2b30', crosshair: '#787b86',
+  ...darkTheme,
+  ...candlePair,
+  background: '#151619',
+  grid: '#20222c',
+  axisText: '#b2b5be',
+  axisLine: '#2a2b30',
+  paneSeparator: '#2a2b30',
+  crosshair: '#787b86',
   // The crosshair's tags carry the same dark ink, which reaches only 4.3:1 on
   // the line's own grey; the light theme's grey gives 6.3:1.
   crosshairLabelBackground: '#9598a1',
 };
 const demoLight = {
-  ...lightTheme, ...candlePair,
-  background: '#ffffff', grid: '#eef1f6', axisText: '#334155',
-  axisLine: '#d4dae3', paneSeparator: '#d4dae3', crosshair: '#9598a1',
+  ...lightTheme,
+  ...candlePair,
+  background: '#ffffff',
+  grid: '#eef1f6',
+  axisText: '#334155',
+  axisLine: '#d4dae3',
+  paneSeparator: '#d4dae3',
+  crosshair: '#9598a1',
 };
 /** The engine palette that goes with the shell's current theme. */
 export const chartTheme = () => (themeName === 'light' ? demoLight : demoDark);
@@ -523,9 +591,7 @@ export const chartTheme = () => (themeName === 'light' ? demoLight : demoDark);
 /** Constructor options shared by both charts when the operating system requests less motion. */
 export function chartMotionOptions(view = globalThis.window) {
   if (!view || typeof view.matchMedia !== 'function') return {};
-  return view.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ? { animZoom: false, animAutoscale: false }
-    : {};
+  return view.matchMedia('(prefers-reduced-motion: reduce)').matches ? { animZoom: false, animAutoscale: false } : {};
 }
 
 export function setTheme(name, opts = {}) {
@@ -535,7 +601,11 @@ export function setTheme(name, opts = {}) {
   // `color-scheme` is what the browser's own pieces read: the list a select
   // drops down, a scrollbar the stylesheet cannot reach, a date field.
   root.style.colorScheme = themeName;
-  try { localStorage.setItem(THEME_KEY, themeName); } catch (_) { /* private mode */ }
+  try {
+    localStorage.setItem(THEME_KEY, themeName);
+  } catch (_) {
+    /* private mode */
+  }
   // Both charts follow, when they exist: the second chart is part of the
   // same workspace, and a dark follower under a light leader is a bug.
   for (const c of [app && app.chart, app && app.chart2]) {
@@ -550,7 +620,11 @@ export const toggleTheme = () => setTheme(themeName === 'dark' ? 'light' : 'dark
 
 export function initTheme() {
   let saved = null;
-  try { saved = localStorage.getItem(THEME_KEY); } catch (_) { /* private mode */ }
+  try {
+    saved = localStorage.getItem(THEME_KEY);
+  } catch (_) {
+    /* private mode */
+  }
   setTheme(saved || 'dark', { silent: true });
 }
 

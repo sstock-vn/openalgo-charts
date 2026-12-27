@@ -21,7 +21,10 @@ const normalized = (value: string): string => value.trim().toLocaleLowerCase().r
 function drawingRow(ctx: WidgetContext, tool: DrawingTool, label: string, opts: DrawingSheetOptions): HTMLElement {
   const doc = ctx.document;
   const row = h(doc, 'div', 'oac-mobile-drawings__row');
-  const button = opts.makeAction('tool', '', () => { ctx.draw.setTool(tool.id); opts.close(); });
+  const button = opts.makeAction('tool', '', () => {
+    ctx.draw.setTool(tool.id);
+    opts.close();
+  });
   button.classList.add('oac-mobile__tool');
   button.dataset.tool = tool.id;
   button.setAttribute('aria-pressed', String(ctx.draw.activeTool() === tool.id));
@@ -29,7 +32,10 @@ function drawingRow(ctx: WidgetContext, tool: DrawingTool, label: string, opts: 
   name.textContent = label;
   button.append(toolGlyph(doc, tool.id), name);
   const pinned = opts.rail.isFavorite(tool.id);
-  const pin = opts.makeAction('favorite', '', () => { opts.rail.toggleFavorite(tool.id); opts.refresh(); });
+  const pin = opts.makeAction('favorite', '', () => {
+    opts.rail.toggleFavorite(tool.id);
+    opts.refresh();
+  });
   pin.classList.add('oac-mobile-drawings__pin');
   pin.dataset.tool = tool.id;
   pin.setAttribute('aria-pressed', String(pinned));
@@ -43,14 +49,31 @@ function drawingControls(ctx: WidgetContext, opts: DrawingSheetOptions): HTMLBut
   if (ctx.draw.activeTool() === null) return [];
   const rail = opts.rail;
   return [
-    opts.makeAction('finish', widgetText(ctx, 'Finish'), () => { ctx.draw.finish(); opts.refresh(); }),
-    opts.makeAction('cancel', widgetText(ctx, 'Cancel'), () => { ctx.draw.cancel(); opts.refresh(); }),
-    ...opts.historyActions(),
-    opts.makeAction('magnet', widgetText(ctx, 'Magnet: {mode}', { mode: widgetText(ctx, `schema.magnet.${rail.magnetMode()}`, {}, rail.magnetMode()) }), () => { rail.cycleMagnet(); opts.refresh(); }),
-    opts.makeAction('stay', widgetText(ctx, 'Keep tool active: {mode}', { mode: rail.stayMode() ? widgetText(ctx, 'on') : widgetText(ctx, 'off') }), () => {
-      rail.setStayMode(!rail.stayMode());
+    opts.makeAction('finish', widgetText(ctx, 'Finish'), () => {
+      ctx.draw.finish();
       opts.refresh();
     }),
+    opts.makeAction('cancel', widgetText(ctx, 'Cancel'), () => {
+      ctx.draw.cancel();
+      opts.refresh();
+    }),
+    ...opts.historyActions(),
+    opts.makeAction(
+      'magnet',
+      widgetText(ctx, 'Magnet: {mode}', { mode: widgetText(ctx, `schema.magnet.${rail.magnetMode()}`, {}, rail.magnetMode()) }),
+      () => {
+        rail.cycleMagnet();
+        opts.refresh();
+      },
+    ),
+    opts.makeAction(
+      'stay',
+      widgetText(ctx, 'Keep tool active: {mode}', { mode: rail.stayMode() ? widgetText(ctx, 'on') : widgetText(ctx, 'off') }),
+      () => {
+        rail.setStayMode(!rail.stayMode());
+        opts.refresh();
+      },
+    ),
   ];
 }
 
@@ -58,23 +81,29 @@ function drawingControls(ctx: WidgetContext, opts: DrawingSheetOptions): HTMLBut
 export function mountMobileDrawings(ctx: WidgetContext, body: HTMLElement, opts: DrawingSheetOptions): () => void {
   const doc = ctx.document;
   const allowed = opts.tools === undefined ? null : new Set(opts.tools);
-  const catalog = (): DrawingTool[] => registeredDrawingTools().filter(tool => allowed === null || allowed.has(tool.id));
+  const catalog = (): DrawingTool[] => registeredDrawingTools().filter((tool) => allowed === null || allowed.has(tool.id));
   const filters = h(doc, 'div', 'oac-mobile-drawings__filters');
   const searchLabel = widgetText(ctx, 'schema.ui.mobile.drawings.search', {}, 'Search drawings');
   const search = h(doc, 'input', 'oac-mobile-drawings__search', {
-    type: 'search', 'aria-label': searchLabel, placeholder: searchLabel, autocomplete: 'off', spellcheck: 'false',
+    type: 'search',
+    'aria-label': searchLabel,
+    placeholder: searchLabel,
+    autocomplete: 'off',
+    spellcheck: 'false',
   });
   search.dataset.mobileAction = 'drawing-search';
   const { wrap, select } = selectBox(doc);
   select.classList.add('oac-mobile-drawings__groups');
   select.dataset.mobileAction = 'drawing-group';
   select.setAttribute('aria-label', widgetText(ctx, 'schema.ui.mobile.drawings.group', {}, 'Drawing group'));
-  const available = new Set(catalog().map(tool => tool.id));
-  const groups = RAIL_GROUPS.filter(group => group.id !== undefined && (group.items ?? []).some(item => item.tool !== undefined && available.has(item.tool)));
+  const available = new Set(catalog().map((tool) => tool.id));
+  const groups = RAIL_GROUPS.filter(
+    (group) => group.id !== undefined && (group.items ?? []).some((item) => item.tool !== undefined && available.has(item.tool)),
+  );
   const choices = [
     ['all', widgetText(ctx, 'schema.ui.mobile.drawings.all', {}, 'All tools')],
     ['favorites', widgetText(ctx, 'schema.ui.mobile.drawings.favorites', {}, 'Favorites')],
-    ...groups.map(group => [group.id!, widgetText(ctx, `schema.rail.${group.id}.title`, {}, group.title ?? group.id!)]),
+    ...groups.map((group) => [group.id!, widgetText(ctx, `schema.rail.${group.id}.title`, {}, group.title ?? group.id!)]),
   ];
   for (const [id, label] of choices) {
     const option = h(doc, 'option', '', { value: id! });
@@ -84,7 +113,10 @@ export function mountMobileDrawings(ctx: WidgetContext, body: HTMLElement, opts:
   select.value = 'all';
   filters.append(search, wrap);
   const controls = h(doc, 'div', 'oac-mobile-sheet__controls');
-  const cursor = opts.makeAction('cursor', widgetText(ctx, 'Cursor'), () => { ctx.draw.setTool(null); opts.close(); });
+  const cursor = opts.makeAction('cursor', widgetText(ctx, 'Cursor'), () => {
+    ctx.draw.setTool(null);
+    opts.close();
+  });
   cursor.classList.add('oac-mobile-drawings__cursor');
   cursor.prepend(toolGlyph(doc, 'cursor'));
   const list = h(doc, 'div', 'oac-mobile-drawings__list', { role: 'group', 'aria-label': widgetText(ctx, 'Drawing tools') });
@@ -97,20 +129,26 @@ export function mountMobileDrawings(ctx: WidgetContext, body: HTMLElement, opts:
     controls.hidden = controls.children.length === 0;
     cursor.setAttribute('aria-pressed', String(ctx.draw.activeTool() === null));
     const query = normalized(search.value);
-    const selectedGroup = groups.find(group => group.id === select.value);
-    const groupTools = selectedGroup === undefined ? null : new Set(selectedGroup.items?.map(item => item.tool));
+    const selectedGroup = groups.find((group) => group.id === select.value);
+    const groupTools = selectedGroup === undefined ? null : new Set(selectedGroup.items?.map((item) => item.tool));
     list.textContent = '';
     for (const tool of catalog()) {
       if (select.value === 'favorites' && !opts.rail.isFavorite(tool.id)) continue;
       if (groupTools !== null && !groupTools.has(tool.id)) continue;
       const label = widgetText(ctx, `schema.drawing.${tool.id}.name`, {}, tool.name);
-      if (query !== '' && ![tool.id, tool.name, label].some(text => normalized(text).includes(query))) continue;
+      if (query !== '' && ![tool.id, tool.name, label].some((text) => normalized(text).includes(query))) continue;
       list.appendChild(drawingRow(ctx, tool, label, opts));
     }
     empty.hidden = list.children.length > 0;
   };
-  for (const [element, event] of [[search, 'input'], [select, 'change']] as const) {
-    element.addEventListener(event, () => { body.scrollTop = 0; opts.refresh(); });
+  for (const [element, event] of [
+    [search, 'input'],
+    [select, 'change'],
+  ] as const) {
+    element.addEventListener(event, () => {
+      body.scrollTop = 0;
+      opts.refresh();
+    });
   }
   repaint();
   return repaint;

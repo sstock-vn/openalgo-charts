@@ -26,12 +26,7 @@ export interface PriceBand {
  * its `CONTRACT_VIOLATION`. Every member is emitted by a branch below: a code
  * nothing can produce would be a label with nothing behind it.
  */
-export type ValidationCode =
-  | 'QTY_INVALID'
-  | 'QTY_STEP'
-  | 'QTY_FREEZE_LIMIT'
-  | 'PRICE_INVALID'
-  | 'PRICE_OUT_OF_BAND';
+export type ValidationCode = 'QTY_INVALID' | 'QTY_STEP' | 'QTY_FREEZE_LIMIT' | 'PRICE_INVALID' | 'PRICE_OUT_OF_BAND';
 
 export interface ValidationResult {
   ok: boolean;
@@ -107,9 +102,7 @@ export function validateQuantity(qty: number, c: OrderConstraints): ValidationRe
     return {
       ok: false,
       code: 'QTY_STEP',
-      reason: c.lotSize !== undefined
-        ? `quantity ${qty} is not a multiple of lot size ${c.lotSize}`
-        : `quantity ${qty} must be a whole number`,
+      reason: c.lotSize !== undefined ? `quantity ${qty} is not a multiple of lot size ${c.lotSize}` : `quantity ${qty} must be a whole number`,
     };
   }
 

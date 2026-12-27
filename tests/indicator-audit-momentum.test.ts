@@ -13,7 +13,12 @@ const closeBars = (closes: readonly number[]): Bar[] =>
 
 const ohlcBars = (rows: readonly [number, number, number][]): Bar[] =>
   rows.map(([high, low, close], i) => ({
-    time: 1700000000 + i * 60, open: close, high, low, close, volume: 100,
+    time: 1700000000 + i * 60,
+    open: close,
+    high,
+    low,
+    close,
+    volume: 100,
   }));
 
 /** 120 bars with no flat stretches, enough to see where each study starts. */
@@ -23,8 +28,7 @@ const wave = (n = 120): Bar[] =>
     return { time: 1700000000 + i * 60, open: c, high: c + 1.5, low: c - 1.5, close: c, volume: 100 + i };
   });
 
-const firstFinite = (col: readonly (number | null)[]): number =>
-  col.findIndex((v) => v !== null);
+const firstFinite = (col: readonly (number | null)[]): number => col.findIndex((v) => v !== null);
 
 describe('MACD uses SMA-seeded exponential averages', () => {
   // Closes 10, 11, 12, 11, 13, 14, 13 with fast 2, slow 3, signal 2.
@@ -113,12 +117,12 @@ describe('ADX smooths a true range that has no bar-0 value', () => {
 
   it('matches the hand-computed +DI and -DI', () => {
     const out = ADX.calc(data, settings, {});
-    expect(out.plusDi[2] as number).toBeCloseTo(50, 10);     // 1 / 2
+    expect(out.plusDi[2] as number).toBeCloseTo(50, 10); // 1 / 2
     expect(out.minusDi[2] as number).toBeCloseTo(0, 10);
-    expect(out.plusDi[3] as number).toBeCloseTo(25, 10);     // 0.5 / 2
-    expect(out.minusDi[3] as number).toBeCloseTo(25, 10);    // 0.5 / 2
-    expect(out.plusDi[4] as number).toBeCloseTo(50, 10);     // 1.25 / 2.5
-    expect(out.minusDi[4] as number).toBeCloseTo(10, 10);    // 0.25 / 2.5
+    expect(out.plusDi[3] as number).toBeCloseTo(25, 10); // 0.5 / 2
+    expect(out.minusDi[3] as number).toBeCloseTo(25, 10); // 0.5 / 2
+    expect(out.plusDi[4] as number).toBeCloseTo(50, 10); // 1.25 / 2.5
+    expect(out.minusDi[4] as number).toBeCloseTo(10, 10); // 0.25 / 2.5
     expect(out.plusDi[5] as number).toBeCloseTo(250 / 9, 10);
     expect(out.minusDi[5] as number).toBeCloseTo(250 / 9, 10);
   });

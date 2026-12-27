@@ -11,8 +11,10 @@ const FIXTURE = '/tests/e2e/widget-layouts-fixture.html';
 
 async function mount(page: Page, query = '', width = 1280, height = 720): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
   await page.setViewportSize({ width, height });
   await page.goto(FIXTURE + query);
   await ready(page);
@@ -39,16 +41,23 @@ async function saveAs(page: Page, name: string, trigger = 'save-as'): Promise<vo
   await expect(menu(page).locator('.oac-layouts__name')).toHaveText(name);
 }
 
-const chart = (page: Page) => page.evaluate(() => {
-  const w = (window as any).__widget;
-  return { symbol: w.symbol(), interval: w.interval(), chartType: w.chartType(), studies: w.chart.indicators().map((s: any) => s.indicatorId) };
-});
+const chart = (page: Page) =>
+  page.evaluate(() => {
+    const w = (window as any).__widget;
+    return { symbol: w.symbol(), interval: w.interval(), chartType: w.chartType(), studies: w.chart.indicators().map((s: any) => s.indicatorId) };
+  });
 
 /** The stored layouts, by name. */
-const stored = (page: Page) => page.evaluate(async () => {
-  const catalog = await (window as any).__repo.load();
-  return Object.fromEntries(catalog.workspaces.map((doc: any) => [doc.name, { interval: doc.panes[0].interval, chartType: doc.panes[0].chartType, symbol: doc.panes[0].symbol }]));
-});
+const stored = (page: Page) =>
+  page.evaluate(async () => {
+    const catalog = await (window as any).__repo.load();
+    return Object.fromEntries(
+      catalog.workspaces.map((doc: any) => [
+        doc.name,
+        { interval: doc.panes[0].interval, chartType: doc.panes[0].chartType, symbol: doc.panes[0].symbol },
+      ]),
+    );
+  });
 
 async function pickChartType(page: Page, name: string): Promise<void> {
   await page.locator('.oac-topbar button[aria-label="Chart type"]').click();
@@ -96,12 +105,12 @@ test('saves, renames, reloads and reopens a layout, asking before it drops a cha
   await page.reload();
   await ready(page);
   await expect(label(page)).toHaveText('Opening range');
-  await expect.poll(() => chart(page).then(c => c.interval)).toBe('15m');
+  await expect.poll(() => chart(page).then((c) => c.interval)).toBe('15m');
 
   // Another symbol, then reopening the saved version asks first.
   await page.locator('.oac-sym__input').fill('TCS');
   await page.locator('.oac-sym__input').press('Enter');
-  await expect.poll(() => chart(page).then(c => c.symbol)).toBe('TCS');
+  await expect.poll(() => chart(page).then((c) => c.symbol)).toBe('TCS');
   await openMenu(page);
   await menu(page).locator('[data-list="recent"] .oac-layouts__row').first().click();
   const confirm = menu(page).locator('.oac-layouts__confirm');
@@ -123,7 +132,10 @@ test('saves, renames, reloads and reopens a layout, asking before it drops a cha
   expect(errors).toEqual([]);
 });
 
-test('a second tab that saved the held layout meanwhile is a conflict, settled with a copy and with an overwrite', async ({ page, context }, info) => {
+test('a second tab that saved the held layout meanwhile is a conflict, settled with a copy and with an overwrite', async ({
+  page,
+  context,
+}, info) => {
   const errors = await mount(page);
   await openMenu(page);
   await saveAs(page, 'Desk', 'save');
@@ -191,7 +203,7 @@ test('autosave writes each change and the chart comes back after a reload', asyn
   await page.keyboard.press('Escape');
   await page.locator('.oac-pills button[data-interval="1h"]').click();
   await pickChartType(page, 'Area');
-  await expect.poll(() => stored(page).then(s => s.Auto), { timeout: 10_000 }).toEqual({ interval: '1h', chartType: 'area', symbol: 'INFY' });
+  await expect.poll(() => stored(page).then((s) => s.Auto), { timeout: 10_000 }).toEqual({ interval: '1h', chartType: 'area', symbol: 'INFY' });
   await page.reload();
   await ready(page);
   await expect.poll(() => chart(page)).toMatchObject({ interval: '1h', chartType: 'area' });
@@ -223,12 +235,12 @@ test('applies an indicator template from the picker, and one undo and redo walk 
   for (let i = 0; i < 2; i++) await picker.locator('.oac-pick__running .oac-pick__remove').first().click();
   await picker.getByRole('searchbox', { name: 'Search indicators' }).fill('sma');
   await picker.locator('.oac-pick__list [role="option"][data-id="sma"]').click();
-  await expect.poll(() => chart(page).then(c => c.studies)).toEqual(['sma']);
+  await expect.poll(() => chart(page).then((c) => c.studies)).toEqual(['sma']);
 
   await picker.locator('[data-action="templates"]').click();
   await templates.locator('.oac-templates__row', { hasText: 'Oscillators' }).locator('[data-action="replace"]').click();
   await expect(templates).toHaveCount(0);
-  await expect.poll(() => chart(page).then(c => c.studies)).toEqual(['rsi', 'macd']);
+  await expect.poll(() => chart(page).then((c) => c.studies)).toEqual(['rsi', 'macd']);
   await expect(page.locator('.oac-toast', { hasText: 'Applied Oscillators' })).toBeVisible();
   await picker.getByRole('button', { name: 'Done', exact: true }).click();
   expect(await page.evaluate(() => (window as any).__widget.chart.panes().length)).toBe(3);
@@ -238,16 +250,16 @@ test('applies an indicator template from the picker, and one undo and redo walk 
   const box = await page.locator('.oac-chart').boundingBox();
   await page.mouse.move(box!.x + box!.width * 0.5, box!.y + box!.height * 0.3);
   await page.keyboard.press('ControlOrMeta+z');
-  await expect.poll(() => chart(page).then(c => c.studies)).toEqual(['sma']);
+  await expect.poll(() => chart(page).then((c) => c.studies)).toEqual(['sma']);
   expect(await page.evaluate(() => (window as any).__widget.chart.panes().length)).toBe(1);
   await page.keyboard.press('ControlOrMeta+y');
-  await expect.poll(() => chart(page).then(c => c.studies)).toEqual(['rsi', 'macd']);
+  await expect.poll(() => chart(page).then((c) => c.studies)).toEqual(['rsi', 'macd']);
 
   // Append puts a copy beside them, in panes of its own.
   await page.locator('.oac-topbar button[aria-label="Indicators"]').click();
   await picker.locator('[data-action="templates"]').click();
   await templates.locator('.oac-templates__row', { hasText: 'Oscillators' }).locator('[data-action="append"]').click();
-  await expect.poll(() => chart(page).then(c => c.studies)).toEqual(['rsi', 'macd', 'rsi', 'macd']);
+  await expect.poll(() => chart(page).then((c) => c.studies)).toEqual(['rsi', 'macd', 'rsi', 'macd']);
   expect(errors).toEqual([]);
 });
 
@@ -273,29 +285,43 @@ for (const theme of ['dark', 'light'] as const) {
 test('the menu and the templates list are styled under a strict stylesheet policy', async ({ page }) => {
   const NONCE = 'openalgo-layouts-csp-test';
   const errors: string[] = [];
-  page.on('pageerror', e => errors.push(String(e)));
+  page.on('pageerror', (e) => errors.push(String(e)));
   await page.addInitScript(() => {
     (window as any).__cspViolations = [];
-    document.addEventListener('securitypolicyviolation', event => { (window as any).__cspViolations.push(event.effectiveDirective); });
+    document.addEventListener('securitypolicyviolation', (event) => {
+      (window as any).__cspViolations.push(event.effectiveDirective);
+    });
   });
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.route('**/widget-layouts-csp.html', route => route.fulfill({
-    contentType: 'text/html',
-    headers: { 'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src-elem 'nonce-${NONCE}'; style-src-attr 'unsafe-inline'; img-src 'self' data:` },
-    body: `<!doctype html><html><head><meta charset="utf-8"><style nonce="${NONCE}">body{margin:0;background:#0d0e12}#t{width:1200px;height:680px}</style></head><body><div id="t"></div></body></html>`,
-  }));
+  await page.route('**/widget-layouts-csp.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      headers: {
+        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src-elem 'nonce-${NONCE}'; style-src-attr 'unsafe-inline'; img-src 'self' data:`,
+      },
+      body: `<!doctype html><html><head><meta charset="utf-8"><style nonce="${NONCE}">body{margin:0;background:#0d0e12}#t{width:1200px;height:680px}</style></head><body><div id="t"></div></body></html>`,
+    }),
+  );
   await page.goto('/widget-layouts-csp.html');
-  await page.evaluate(async nonce => {
+  await page.evaluate(async (nonce) => {
     const { createWidget } = await import('/dist/openalgo-charts.widget.mjs');
     await import('/dist/openalgo-charts.indicators.mjs');
     const { WorkspaceRepository, createMemoryWorkspaceStorage } = await import('/dist/openalgo-charts.workspace.mjs');
     // A seeded random walk, as every chart a person sees.
-    let seed = 7, close = 1486.4;
+    let seed = 7,
+      close = 1486.4;
     const bars = Array.from({ length: 200 }, (_, i) => {
       seed = (seed * 16807) % 2147483647;
       const open = close;
       close = Math.round((open + (seed / 2147483647 - 0.5) * 6) * 20) / 20;
-      return { time: 1_700_000_000 + i * 300, open, high: Math.max(open, close) + 0.6, low: Math.min(open, close) - 0.6, close, volume: 40_000 + (seed % 9000) };
+      return {
+        time: 1_700_000_000 + i * 300,
+        open,
+        high: Math.max(open, close) + 0.6,
+        low: Math.min(open, close) - 0.6,
+        close,
+        volume: 40_000 + (seed % 9000),
+      };
     });
     const workspaces = new WorkspaceRepository(createMemoryWorkspaceStorage(), 'desk');
     const widget = createWidget(document.getElementById('t'), { styleNonce: nonce, symbol: 'INFY', exchange: 'NSE', interval: '5m', workspaces });

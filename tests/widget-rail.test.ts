@@ -8,8 +8,15 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { registerIndicator, type Bar } from '../src/index';
 import { hasDrawingTool, getDrawingTool } from '../src/draw/index';
 import {
-  createWidget, sanitizeRailPrefs, RAIL_GROUPS, RAIL_PREFS_KEY, STORAGE_PREFIX,
-  type Widget, type WidgetOptions, type StorageLike, type RailGroup,
+  createWidget,
+  sanitizeRailPrefs,
+  RAIL_GROUPS,
+  RAIL_PREFS_KEY,
+  STORAGE_PREFIX,
+  type Widget,
+  type WidgetOptions,
+  type StorageLike,
+  type RailGroup,
 } from '../src/widget/index';
 import { fakeWidgetDocument, fakeContainer, fireKey, fire, ensureWindowGlobal, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -17,29 +24,50 @@ beforeAll(ensureWindowGlobal);
 
 const DAY = 86400;
 const T0 = 1700000000;
-const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5;
-  return { time: T0 + i * DAY, open: c - 1, high: c + 2, low: c - 2, close: c, volume: 1000 };
-});
+const bars = (n: number): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5;
+    return { time: T0 + i * DAY, open: c - 1, high: c + 2, low: c - 2, close: c, volume: 1000 };
+  });
 
 class MemoryStorage implements StorageLike {
   public readonly map = new Map<string, string>();
-  public getItem(k: string): string | null { return this.map.get(k) ?? null; }
-  public setItem(k: string, v: string): void { this.map.set(k, v); }
-  public removeItem(k: string): void { this.map.delete(k); }
+  public getItem(k: string): string | null {
+    return this.map.get(k) ?? null;
+  }
+  public setItem(k: string, v: string): void {
+    this.map.set(k, v);
+  }
+  public removeItem(k: string): void {
+    this.map.delete(k);
+  }
 }
 
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
-interface Made { w: Widget; doc: FakeDocument; root: FakeElement; rail: FakeElement; chartEl: FakeElement }
+interface Made {
+  w: Widget;
+  doc: FakeDocument;
+  root: FakeElement;
+  rail: FakeElement;
+  chartEl: FakeElement;
+}
 
 function make(opts: WidgetOptions = {}, doc: FakeDocument = fakeWidgetDocument()): Made {
   const container = fakeContainer(doc);
   const w = createWidget(container as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(800, 600);
@@ -104,7 +132,7 @@ describe('arming a tool', () => {
     expect(lines.getAttribute('aria-expanded')).toBe('true');
     expect(fly.querySelector('.oac-fly__row[aria-checked="true"]')?.dataset.tool).toBe('trend-line');
     // The cursor button drops the tool and the cursor property.
-    (rail.querySelectorAll('.oac-rail__tool')[0]).click();
+    rail.querySelectorAll('.oac-rail__tool')[0].click();
     expect(w.draw.activeTool()).toBeNull();
     expect(chartEl.style.getPropertyValue('--oac-tool-cursor')).toBe('');
   });
@@ -135,7 +163,7 @@ describe('arming a tool', () => {
     expect(w.draw.activeTool()).toBe('trend-line');
     expect(root.querySelector('.oac-fly')).toBeNull();
     // A keyboard click after a press dragged off the chevron is not the chevron.
-    (rail.querySelectorAll('.oac-rail__tool')[0]).click();
+    rail.querySelectorAll('.oac-rail__tool')[0].click();
     fire(chev, 'pointerdown', { pointerType: 'mouse' });
     fire(chev, 'click', { detail: 0 });
     expect(w.draw.activeTool()).toBe('trend-line');
@@ -170,7 +198,7 @@ describe('arming a tool', () => {
     expect(star.getAttribute('aria-pressed')).toBe('true');
     // One name, the pressed state saying it is pinned.
     expect(star.getAttribute('aria-label')).toBe('Pin to rail');
-    expect(root.querySelector('.oac-fly')).not.toBeNull();   // pinning keeps the list open
+    expect(root.querySelector('.oac-fly')).not.toBeNull(); // pinning keeps the list open
     const fav = rail.querySelector('.oac-rail__fav') as FakeElement;
     expect(fav.dataset.tools).toBe('ellipse');
     // Not the name of the group button that may show the same tool.
@@ -294,10 +322,17 @@ describe('the controls block', () => {
 
   it('undo and redo take back a dragged study anchor, and the buttons follow it', () => {
     const { w, rail } = make();
-    registerIndicator({ id: 'rail-anchor-study', name: 'Anchored', placement: 'onchart', inputs: [
-      { key: 'at', type: 'timestamp', label: 'Anchor time', default: T0 + 5 * DAY, pick: true },
-      { key: 'level', type: 'price', label: 'Anchor price', default: 100, pick: true, timeKey: 'at', anchor: true },
-    ], plots: [{ key: 'v', title: 'Level', type: 'line' }], calc: bs => ({ v: bs.map(() => 100) }) });
+    registerIndicator({
+      id: 'rail-anchor-study',
+      name: 'Anchored',
+      placement: 'onchart',
+      inputs: [
+        { key: 'at', type: 'timestamp', label: 'Anchor time', default: T0 + 5 * DAY, pick: true },
+        { key: 'level', type: 'price', label: 'Anchor price', default: 100, pick: true, timeKey: 'at', anchor: true },
+      ],
+      plots: [{ key: 'v', title: 'Level', type: 'line' }],
+      calc: (bs) => ({ v: bs.map(() => 100) }),
+    });
     const study = w.chart.addIndicator('rail-anchor-study');
     const [, , , , , undo, redo] = rail.querySelectorAll('.oac-rail__ctl .oac-rail__btn');
     expect(undo.classList.contains('is-off')).toBe(true);
@@ -322,7 +357,7 @@ describe('the controls block', () => {
     expect(rows.map((r) => r.textContent)).toEqual(['Select all (0)', 'Remove all drawings (0)']);
     expect(rows[1].getAttribute('aria-disabled')).toBe('true');
     rows[1].click();
-    expect(root.querySelector('.oac-menu')).not.toBeNull();   // a disabled row does nothing
+    expect(root.querySelector('.oac-menu')).not.toBeNull(); // a disabled row does nothing
     fire(root.ownerDocument.body, 'pointerdown');
     addLine(w, 100);
     addLine(w, 101);
@@ -432,12 +467,16 @@ describe('tooltips', () => {
 describe('preferences', () => {
   it('sanitizeRailPrefs keeps what this build can honour and drops the rest', () => {
     const toolsOf = (g: RailGroup): string[] => (g.items ?? []).filter((i) => i.tool && hasDrawingTool(i.tool)).map((i) => i.tool as string);
-    const prefs = sanitizeRailPrefs({
-      favorites: ['rectangle', 'rectangle', 'no-such-tool', 42],
-      magnet: 'sideways',
-      stay: 'yes',
-      last: { lines: 'rectangle', shapes: 'circle', nope: 'trend-line' },
-    }, RAIL_GROUPS, toolsOf);
+    const prefs = sanitizeRailPrefs(
+      {
+        favorites: ['rectangle', 'rectangle', 'no-such-tool', 42],
+        magnet: 'sideways',
+        stay: 'yes',
+        last: { lines: 'rectangle', shapes: 'circle', nope: 'trend-line' },
+      },
+      RAIL_GROUPS,
+      toolsOf,
+    );
     expect(prefs).toEqual({ favorites: ['rectangle'], magnet: 'off', stay: false, last: { shapes: 'circle' } });
     expect(sanitizeRailPrefs(null, RAIL_GROUPS, toolsOf)).toEqual({ favorites: [], magnet: 'off', stay: false, last: {} });
     expect(sanitizeRailPrefs({ magnet: 'weak', stay: true }, RAIL_GROUPS, toolsOf)).toMatchObject({ magnet: 'weak', stay: true });
@@ -462,7 +501,9 @@ describe('preferences', () => {
 
 describe('folding the rail', () => {
   const tabOf = (root: FakeElement): FakeElement => root.querySelector('.oac-rail-tab') as FakeElement;
-  const fold = (rail: FakeElement): void => { ctl(rail, 'oac-rail__collapse').click(); };
+  const fold = (rail: FakeElement): void => {
+    ctl(rail, 'oac-rail__collapse').click();
+  };
 
   it('folds behind a tab at the chart edge and comes back from it', () => {
     const { doc, root, rail } = make();

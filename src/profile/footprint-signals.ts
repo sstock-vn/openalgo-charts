@@ -50,9 +50,20 @@ export interface FootprintSignalOptions {
 }
 
 export const DEFAULT_FOOTPRINT_SIGNAL_OPTIONS: FootprintSignalOptions = {
-  imbalanceRatio: 3, imbalanceThreshold: 0, stackedImbalances: 3, multipleNodeBars: 2,
-  bigOrderMultiple: 3, absorptionMultiple: 2, signalLookback: 10, nearExtremeRows: 3,
-  flipBars: 2, flipMinDeltaPct: 8, zoneEnd: 'closeInside', zoneActiveAfter: 1, zoneLookback: 0, formingLastBar: true,
+  imbalanceRatio: 3,
+  imbalanceThreshold: 0,
+  stackedImbalances: 3,
+  multipleNodeBars: 2,
+  bigOrderMultiple: 3,
+  absorptionMultiple: 2,
+  signalLookback: 10,
+  nearExtremeRows: 3,
+  flipBars: 2,
+  flipMinDeltaPct: 8,
+  zoneEnd: 'closeInside',
+  zoneActiveAfter: 1,
+  zoneLookback: 0,
+  formingLastBar: true,
 };
 
 export interface FootprintZone {
@@ -127,16 +138,34 @@ function shapeOf(bar: FootprintBar): Shape {
   const rows = [...bar.cells].sort((a, b) => a.price - b.price);
   let row = bar.rowSize ?? Infinity;
   for (let i = 1; i < rows.length; i++) row = Math.min(row, rows[i]!.price - rows[i - 1]!.price);
-  let volume = 0, sumBid = 0, bidCells = 0, sumAsk = 0, askCells = 0;
+  let volume = 0,
+    sumBid = 0,
+    bidCells = 0,
+    sumAsk = 0,
+    askCells = 0;
   for (const c of rows) {
     volume += c.bidVol + c.askVol;
-    if (c.bidVol > 0) { sumBid += c.bidVol; bidCells++; }
-    if (c.askVol > 0) { sumAsk += c.askVol; askCells++; }
+    if (c.bidVol > 0) {
+      sumBid += c.bidVol;
+      bidCells++;
+    }
+    if (c.askVol > 0) {
+      sumAsk += c.askVol;
+      askCells++;
+    }
   }
   const high = bar.high ?? rows[rows.length - 1]?.price ?? 0;
   const low = bar.low ?? rows[0]?.price ?? 0;
   const top = [...rows].reverse();
-  const poc = volume > 0 ? top[valueArea(top.map(c => c.bidVol + c.askVol), 0).poc]!.price : null;
+  const poc =
+    volume > 0
+      ? top[
+          valueArea(
+            top.map((c) => c.bidVol + c.askVol),
+            0,
+          ).poc
+        ]!.price
+      : null;
   return { bar, rows, row: Number.isFinite(row) ? row : 0, high, low, volume, poc, sumBid, bidCells, sumAsk, askCells };
 }
 
@@ -160,9 +189,13 @@ export function footprintSignals(bars: readonly FootprintBar[], options: Partial
   validate(o);
   const shapes = bars.map(shapeOf);
   const out: FootprintBarSignals[] = shapes.map((s, k) => ({
-    time: s.bar.time, node: false, flip: 0,
-    divergence: s.bar.open !== undefined && s.bar.close !== undefined
-      && ((s.bar.close > s.bar.open && s.bar.delta < 0) || (s.bar.close < s.bar.open && s.bar.delta > 0)),
+    time: s.bar.time,
+    node: false,
+    flip: 0,
+    divergence:
+      s.bar.open !== undefined &&
+      s.bar.close !== undefined &&
+      ((s.bar.close > s.bar.open && s.bar.delta < 0) || (s.bar.close < s.bar.open && s.bar.delta > 0)),
     ...cellSignals(shapes, k, o),
   }));
   for (let k = 0; k < shapes.length; k++) out[k]!.flip = flipAt(shapes, k, o);
@@ -171,7 +204,14 @@ export function footprintSignals(bars: readonly FootprintBar[], options: Partial
   const zone = (kind: FootprintZoneKind, k: number, lowRow: number, highRow: number): void => {
     if (k < first) return;
     const half = shapes[k]!.row / 2;
-    zones.push(resolveZone({ kind, time: shapes[k]!.bar.time, low: lowRow - half, high: highRow + half, endTime: null, activeTime: null, touchTime: null }, shapes, k, o));
+    zones.push(
+      resolveZone(
+        { kind, time: shapes[k]!.bar.time, low: lowRow - half, high: highRow + half, endTime: null, activeTime: null, touchTime: null },
+        shapes,
+        k,
+        o,
+      ),
+    );
   };
   for (let k = 0; k < shapes.length; k++) {
     const s = shapes[k]!;
@@ -189,18 +229,28 @@ export function footprintSignals(bars: readonly FootprintBar[], options: Partial
 
 /** Big limit orders and absorption, measured against the average cell over the lookback. */
 function cellSignals(shapes: readonly Shape[], k: number, o: FootprintSignalOptions): Pick<FootprintBarSignals, 'bigBid' | 'bigAsk' | 'absorption'> {
-  const s = shapes[k]!, n = s.rows.length, near = o.nearExtremeRows;
-  let sumBid = 0, bidCells = 0, sumAsk = 0, askCells = 0;
+  const s = shapes[k]!,
+    n = s.rows.length,
+    near = o.nearExtremeRows;
+  let sumBid = 0,
+    bidCells = 0,
+    sumAsk = 0,
+    askCells = 0;
   for (let j = Math.max(0, k - o.signalLookback + 1); j <= k; j++) {
     const p = shapes[j]!;
-    sumBid += p.sumBid; bidCells += p.bidCells; sumAsk += p.sumAsk; askCells += p.askCells;
+    sumBid += p.sumBid;
+    bidCells += p.bidCells;
+    sumAsk += p.sumAsk;
+    askCells += p.askCells;
   }
-  const avgBid = bidCells ? sumBid / bidCells : 0, avgAsk = askCells ? sumAsk / askCells : 0;
+  const avgBid = bidCells ? sumBid / bidCells : 0,
+    avgAsk = askCells ? sumAsk / askCells : 0;
   const avgCell = bidCells + askCells ? (sumBid + sumAsk) / (bidCells + askCells) : 0;
   const result: Pick<FootprintBarSignals, 'bigBid' | 'bigAsk' | 'absorption'> = { bigBid: null, bigAsk: null, absorption: [] };
   if (n === 0) return result;
   // The largest bid near the low while sellers dominate the bar, or the largest ask near the high while buyers do.
-  let maxBid = 0, maxAsk = 0;
+  let maxBid = 0,
+    maxAsk = 0;
   for (let i = 1; i < n; i++) {
     if (s.rows[i]!.bidVol > s.rows[maxBid]!.bidVol) maxBid = i;
     if (s.rows[i]!.askVol > s.rows[maxAsk]!.askVol) maxAsk = i;
@@ -213,10 +263,13 @@ function cellSignals(shapes: readonly Shape[], k: number, o: FootprintSignalOpti
     let start = -1;
     for (let i = 0; i <= n; i++) {
       const c = s.rows[i];
-      const heavy = c !== undefined && (i < near || i >= n - near)
-        && c.bidVol >= o.absorptionMultiple * avgBid && c.askVol >= o.absorptionMultiple * avgAsk;
+      const heavy =
+        c !== undefined && (i < near || i >= n - near) && c.bidVol >= o.absorptionMultiple * avgBid && c.askVol >= o.absorptionMultiple * avgAsk;
       const joins = heavy && start >= 0 && adjacent(s.rows[i - 1]!.price, c.price, s.row);
-      if (heavy && (start < 0 || joins)) { if (start < 0) start = i; continue; }
+      if (heavy && (start < 0 || joins)) {
+        if (start < 0) start = i;
+        continue;
+      }
       if (start >= 0) result.absorption.push({ low: s.rows[start]!.price, high: s.rows[i - 1]!.price });
       start = heavy ? i : -1;
     }
@@ -234,16 +287,18 @@ function adjacent(lower: number, upper: number, row: number): boolean {
  * last few bars is the extreme of the wider window.
  */
 function flipAt(shapes: readonly Shape[], k: number, o: FootprintSignalOptions): -1 | 0 | 1 {
-  const s = shapes[k]!, delta = s.bar.delta;
+  const s = shapes[k]!,
+    delta = s.bar.delta;
   if (o.flipBars === 0 || delta === 0 || k < o.flipBars || s.volume <= 0) return 0;
   const sign = delta > 0 ? 1 : -1;
   for (let j = k - o.flipBars; j < k; j++) if (Math.sign(shapes[j]!.bar.delta) !== -sign) return 0;
-  if (Math.abs(delta) / s.volume * 100 < o.flipMinDeltaPct) return 0;
+  if ((Math.abs(delta) / s.volume) * 100 < o.flipMinDeltaPct) return 0;
   const recent: number[] = [];
   for (let j = Math.max(0, k - MEDIAN_BARS); j < k; j++) recent.push(Math.abs(shapes[j]!.bar.delta));
   recent.sort((a, b) => a - b);
   if (recent.length && Math.abs(delta) < FLIP_FACTOR * recent[recent.length >> 1]!) return 0;
-  let near = sign > 0 ? Infinity : -Infinity, far = near;
+  let near = sign > 0 ? Infinity : -Infinity,
+    far = near;
   for (let j = Math.max(0, k - SWING_BARS); j <= k; j++) {
     const v = sign > 0 ? shapes[j]!.low : shapes[j]!.high;
     far = sign > 0 ? Math.min(far, v) : Math.max(far, v);
@@ -257,7 +312,8 @@ function markNodes(shapes: readonly Shape[], out: FootprintBarSignals[], o: Foot
   if (o.multipleNodeBars === 0) return;
   let first = 0;
   for (let k = 1; k <= shapes.length; k++) {
-    const a = shapes[k - 1], b = shapes[k];
+    const a = shapes[k - 1],
+      b = shapes[k];
     if (b !== undefined && a!.poc !== null && b.poc !== null && Math.abs(a!.poc - b.poc) <= Math.max(a!.row, b.row) * 1e-6) continue;
     if (k - first >= o.multipleNodeBars && shapes[first]!.poc !== null) {
       for (let j = first; j < k; j++) out[j]!.node = true;
@@ -270,7 +326,8 @@ function markNodes(shapes: readonly Shape[], out: FootprintBarSignals[], o: Foot
 function resolveZone(zone: FootprintZone, shapes: readonly Shape[], k: number, o: FootprintSignalOptions): FootprintZone {
   let beyond = 0;
   for (let j = k + 1; j < shapes.length; j++) {
-    const s = shapes[j]!, close = s.bar.close;
+    const s = shapes[j]!,
+      close = s.bar.close;
     const closed = !(o.formingLastBar && j === shapes.length - 1);
     const touch = s.high >= zone.low && s.low <= zone.high;
     const traverse = s.high >= zone.high && s.low <= zone.low;
@@ -291,7 +348,8 @@ function auctions(shapes: readonly Shape[], o: FootprintSignalOptions): Footprin
   const out: FootprintAuction[] = [];
   const last = o.formingLastBar ? shapes.length - 1 : shapes.length;
   for (let k = 0; k < last; k++) {
-    const s = shapes[k]!, a = s.bar.auction;
+    const s = shapes[k]!,
+      a = s.bar.auction;
     if (a === undefined) continue;
     for (const side of ['high', 'low'] as const) {
       const both = side === 'high' ? a.highBid > 0 && a.highAsk > 0 : a.lowBid > 0 && a.lowAsk > 0;

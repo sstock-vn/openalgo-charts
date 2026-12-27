@@ -7,7 +7,15 @@ import { applyChartSettings, createChart, createLinkGroup, registerIndicator } f
 import { DrawingController } from '/dist/openalgo-charts.draw.mjs';
 import { fakeDocument } from '../../../tests/helpers/fake-dom';
 import {
-  initHistory, attachHistory, historyFor, historyPress, historyReady, withoutHistory, asStep, historyGroup, recordChartType,
+  initHistory,
+  attachHistory,
+  historyFor,
+  historyPress,
+  historyReady,
+  withoutHistory,
+  asStep,
+  historyGroup,
+  recordChartType,
 } from '../src/history.js';
 import { initSplit, joinLink } from '../src/split.js';
 
@@ -19,19 +27,32 @@ const bars = Array.from({ length: 60 }, (_, i) => {
 beforeAll(() => {
   globalThis.window ??= {};
   registerIndicator({
-    id: 'demo-history-study', name: 'Demo history study', placement: 'pane',
+    id: 'demo-history-study',
+    name: 'Demo history study',
+    placement: 'pane',
     inputs: [{ key: 'length', type: 'number', label: 'Length', default: 5 }],
     plots: [{ key: 'value', title: 'Value', type: 'line' }],
-    calc: b => ({ value: b.map(x => x.close) }),
+    calc: (b) => ({ value: b.map((x) => x.close) }),
   });
 });
 const charts = [];
-afterEach(() => { for (const chart of charts.splice(0)) if (!chart.isDestroyed) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) if (!chart.isDestroyed) chart.destroy();
+});
 
 function build(type = 'candlestick', state) {
   const chart = createChart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(900, 600);
@@ -40,7 +61,7 @@ function build(type = 'candlestick', state) {
   if (state) chart.restoreState({ ...state, series: [] });
   return { chart, draw };
 }
-const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function demo() {
   const app = { focusPane: 1, afterHistory: vi.fn() };
@@ -79,7 +100,7 @@ describe('the demo timeline', () => {
   it('records a type switch as a command that rebuilds with the type it replaced', async () => {
     const app = demo();
     let shown = 'candlestick';
-    const show = type => {
+    const show = (type) => {
       shown = type.chartType;
       const state = app.chart.getState();
       app.chart.destroy();
@@ -88,7 +109,7 @@ describe('the demo timeline', () => {
     };
     show({ chartType: 'line', transforms: {} });
     recordChartType(1, { chartType: 'candlestick', transforms: {} }, { chartType: 'line', transforms: {} }, show);
-    recordChartType(1, { chartType: 'line', transforms: {} }, { chartType: 'line', transforms: {} }, show);   // no switch, no step
+    recordChartType(1, { chartType: 'line', transforms: {} }, { chartType: 'line', transforms: {} }, show); // no switch, no step
     app.chart.addIndicator('demo-history-study');
     await settle();
 
@@ -108,8 +129,8 @@ describe('the demo timeline', () => {
     const app = demo();
     const shown = [];
     const quarter = { 'point-figure': { mode: 'percent', percent: 0.25, reversal: 3, method: 'hl' } };
-    const pf = transforms => ({ chartType: 't:point-figure', transforms });
-    const apply = type => shown.push(type.transforms);
+    const pf = (transforms) => ({ chartType: 't:point-figure', transforms });
+    const apply = (type) => shown.push(type.transforms);
     // The defaults spelled out are the defaults: nothing changed, no step.
     recordChartType(1, pf({}), pf({ 'point-figure': { mode: 'atr', atrMultiplier: 1, atrPeriod: 14, reversal: 3, method: 'hl' } }), apply);
     expect(historyReady('undo')).toBe(false);
@@ -120,7 +141,7 @@ describe('the demo timeline', () => {
     expect(shown).toEqual([{}, quarter]);
   });
 
-  it('keeps the demo\'s own changes out, and records a scale change and a settings session as steps', async () => {
+  it("keeps the demo's own changes out, and records a scale change and a settings session as steps", async () => {
     const app = demo();
     withoutHistory(1, () => app.chart.setPriceAxisOptions(0, 'right', { mode: 'percentage' }));
     await settle();
@@ -139,7 +160,7 @@ describe('the demo timeline', () => {
     expect(app.chart.priceAxisState(0, 'right')).toMatchObject({ inverted: false, mode: 'percentage' });
   });
 
-  it('walks the drawing controller\'s own history before a chart has a timeline', () => {
+  it("walks the drawing controller's own history before a chart has a timeline", () => {
     const app = { focusPane: 1 };
     initHistory(app);
     Object.assign(app, build());
@@ -176,7 +197,7 @@ describe('the demo timeline', () => {
       app.linkGroup = createLinkGroup({ appearance: true, crosshair: false, viewport: false });
       Object.assign(app, { req: { symbol: 'AAA', interval: '1d' }, p2: { symbol: 'BBB', interval: '1d' } });
       joinLink();
-      const mode = chart => chart.priceAxisState(0, 'right')?.mode;
+      const mode = (chart) => chart.priceAxisState(0, 'right')?.mode;
 
       historyFor(1).transact(() => applyChartSettings(app.chart, { 'scales.mode': 'logarithmic' }), 'Chart settings');
       expect(mode(app.chart2)).toBe('logarithmic');

@@ -6,9 +6,7 @@
 // /api/quotes, so ten visible rows cost one request per step, not ten. A poll
 // that fails reports the stream as reconnecting, which the panel shows as
 // stale; the next good poll reports it live again and the panel refetches.
-import {
-  WatchlistRepository, createIndexedDbWatchlistStorage, createMemoryWatchlistStorage,
-} from '/dist/openalgo-charts.workspace.mjs';
+import { WatchlistRepository, createIndexedDbWatchlistStorage, createMemoryWatchlistStorage } from '/dist/openalgo-charts.workspace.mjs';
 import { WidgetStorage } from '/dist/openalgo-charts.widget.mjs';
 import { referenceSymbolSearch } from './symbol-search.js';
 
@@ -21,7 +19,11 @@ const TICKER = /^\^?[A-Za-z0-9][A-Za-z0-9.\-=]{0,23}$/;
 
 async function answer(response) {
   let body = null;
-  try { body = await response.json(); } catch { /* A body that is not JSON reports the status below. */ }
+  try {
+    body = await response.json();
+  } catch {
+    /* A body that is not JSON reports the status below. */
+  }
   if (!response.ok) throw Object.assign(new Error(body?.error || `HTTP ${response.status}`), { status: response.status });
   return body;
 }
@@ -37,10 +39,10 @@ export function referenceQuoteFeed({ pollMs = POLL_MS, fetchImpl = (...args) => 
   // A 501 means this server has no quote source at all. Its error answers every
   // later snapshot and poll here, so the page asks exactly once.
   let unavailable = null;
-  const keyOf = instrument => JSON.stringify([instrument.symbol, instrument.exchange]);
+  const keyOf = (instrument) => JSON.stringify([instrument.symbol, instrument.exchange]);
 
   async function request(instruments, signal) {
-    const symbols = [...new Set(instruments.filter(i => i.exchange === '' && TICKER.test(i.symbol)).map(i => i.symbol))];
+    const symbols = [...new Set(instruments.filter((i) => i.exchange === '' && TICKER.test(i.symbol)).map((i) => i.symbol))];
     if (symbols.length === 0) return [];
     if (unavailable) throw unavailable;
     stats.requests++;
@@ -59,7 +61,10 @@ export function referenceQuoteFeed({ pollMs = POLL_MS, fetchImpl = (...args) => 
   }
   function giveUp(error) {
     unavailable = error;
-    if (timer !== null) { clearTimeout(timer); timer = null; }
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
     report('disconnected', error);
   }
   function schedule(delay) {
@@ -69,7 +74,12 @@ export function referenceQuoteFeed({ pollMs = POLL_MS, fetchImpl = (...args) => 
     timer = null;
     inFlight = true;
     try {
-      const quotes = await request([...rows.keys()].map(key => { const [symbol, exchange] = JSON.parse(key); return { symbol, exchange }; }));
+      const quotes = await request(
+        [...rows.keys()].map((key) => {
+          const [symbol, exchange] = JSON.parse(key);
+          return { symbol, exchange };
+        }),
+      );
       report('live');
       for (const quote of quotes) for (const handlers of rows.get(keyOf(quote)) ?? []) handlers.onQuote(quote);
     } catch (error) {
@@ -96,12 +106,17 @@ export function referenceQuoteFeed({ pollMs = POLL_MS, fetchImpl = (...args) => 
           rows.get(key)?.delete(handlers);
           if (rows.get(key)?.size === 0) rows.delete(key);
         }
-        if (rows.size === 0 && timer !== null) { clearTimeout(timer); timer = null; }
+        if (rows.size === 0 && timer !== null) {
+          clearTimeout(timer);
+          timer = null;
+        }
       };
     },
-    subscribed: () => [...rows.keys()].map(key => JSON.parse(key)[0]),
+    subscribed: () => [...rows.keys()].map((key) => JSON.parse(key)[0]),
     stats: () => ({ ...stats }),
-    setOffline(on) { offline = Boolean(on); },
+    setOffline(on) {
+      offline = Boolean(on);
+    },
   };
 }
 
@@ -121,7 +136,7 @@ export const referenceNewsFeed = {
  * the venue (RELIANCE.NS). Search results keep that identity, so a saved row
  * matches the chart and the quote source.
  */
-export const watchlistSymbolSearch = query => referenceSymbolSearch(query).map(({ exchange: _venue, ...hit }) => hit);
+export const watchlistSymbolSearch = (query) => referenceSymbolSearch(query).map(({ exchange: _venue, ...hit }) => hit);
 
 let store = null;
 let quotes = null;
@@ -129,14 +144,23 @@ let quotes = null;
 /** The page's one list store, shared by both charts' panels. A first visit gets a list to try. */
 export function referenceWatchlists() {
   if (store) return store;
-  const storage = typeof indexedDB === 'undefined' ? createMemoryWatchlistStorage()
-    : createIndexedDbWatchlistStorage(indexedDB, 'openalgo-yfinance-watchlists');
+  const storage =
+    typeof indexedDB === 'undefined' ? createMemoryWatchlistStorage() : createIndexedDbWatchlistStorage(indexedDB, 'openalgo-yfinance-watchlists');
   store = new WatchlistRepository(storage, NAMESPACE);
-  store.load().then(catalog => {
-    if (catalog.revision !== 0) return undefined;
-    return store.createList('Reference', FIRST_LIST.map(symbol => ({ symbol, exchange: '' })))
-      .then(list => store.setActiveList(list.id));
-  }).catch(() => { /* The panel reports a storage failure itself. */ });
+  store
+    .load()
+    .then((catalog) => {
+      if (catalog.revision !== 0) return undefined;
+      return store
+        .createList(
+          'Reference',
+          FIRST_LIST.map((symbol) => ({ symbol, exchange: '' })),
+        )
+        .then((list) => store.setActiveList(list.id));
+    })
+    .catch(() => {
+      /* The panel reports a storage failure itself. */
+    });
   return store;
 }
 
@@ -146,12 +170,24 @@ export function referenceQuotes() {
 }
 
 function pageStorage() {
-  try { return typeof globalThis.localStorage?.getItem === 'function' ? globalThis.localStorage : null; } catch { return null; }
+  try {
+    return typeof globalThis.localStorage?.getItem === 'function' ? globalThis.localStorage : null;
+  } catch {
+    return null;
+  }
 }
 
 function memoryStorage() {
   const values = new Map();
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => { values.set(key, String(value)); }, removeItem: key => { values.delete(key); } };
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, String(value));
+    },
+    removeItem: (key) => {
+      values.delete(key);
+    },
+  };
 }
 
 /**

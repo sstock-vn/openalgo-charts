@@ -3,37 +3,58 @@ import { Chart } from '../src/core/chart';
 import { mountWatchlistPanel, type WatchlistPanelOptions } from '../src/widget/watchlist-panel';
 import { createOverlayStack, WidgetBus, WidgetStorage, type WidgetContext } from '../src/widget/context';
 import {
-  WatchlistRepository, WatchlistConflictError, createMemoryWatchlistStorage, type WatchlistStore, type WatchlistStorage,
+  WatchlistRepository,
+  WatchlistConflictError,
+  createMemoryWatchlistStorage,
+  type WatchlistStore,
+  type WatchlistStorage,
 } from '../src/workspace/index';
 import type { InstrumentKey, QuoteFeed, QuoteSnapshot, QuoteStreamHandlers } from '../src/feed/types';
 import { fakeWidgetDocument, fakeContainer, fire, fireKey, type FakeElement } from './helpers/fake-dom-widget';
 
 const nse = (symbol: string): InstrumentKey => ({ symbol, exchange: 'NSE' });
 const flush = async () => {
-  if (vi.isFakeTimers()) { await vi.advanceTimersByTimeAsync(0); return; }
-  for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0));
+  if (vi.isFakeTimers()) {
+    await vi.advanceTimersByTimeAsync(0);
+    return;
+  }
+  for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
 class FakeObserver {
   static last: FakeObserver | null = null;
   readonly observed = new Set<FakeElement>();
-  constructor(private readonly callback: (entries: Array<{ target: FakeElement; isIntersecting: boolean }>) => void) { FakeObserver.last = this; }
-  observe(target: FakeElement) { this.observed.add(target); }
-  unobserve(target: FakeElement) { this.observed.delete(target); }
-  disconnect() { this.observed.clear(); }
-  report(visible: FakeElement[]) { this.callback([...this.observed].map(target => ({ target, isIntersecting: visible.includes(target) }))); }
+  constructor(private readonly callback: (entries: Array<{ target: FakeElement; isIntersecting: boolean }>) => void) {
+    FakeObserver.last = this;
+  }
+  observe(target: FakeElement) {
+    this.observed.add(target);
+  }
+  unobserve(target: FakeElement) {
+    this.observed.delete(target);
+  }
+  disconnect() {
+    this.observed.clear();
+  }
+  report(visible: FakeElement[]) {
+    this.callback([...this.observed].map((target) => ({ target, isIntersecting: visible.includes(target) })));
+  }
 }
 
 function streamingFeed() {
   const streams = new Map<string, QuoteStreamHandlers>();
   const log: string[] = [];
   const feed: QuoteFeed = {
-    getQuotes: async ({ instruments }) => instruments.map(i => ({ ...i, last: 100, previousClose: 100 })),
+    getQuotes: async ({ instruments }) => instruments.map((i) => ({ ...i, last: 100, previousClose: 100 })),
     subscribeQuotes(instruments, handlers) {
-      const id = instruments.map(i => `${i.symbol}@${i.exchange}`).join(',');
-      log.push(`+${id}`); streams.set(id, handlers);
+      const id = instruments.map((i) => `${i.symbol}@${i.exchange}`).join(',');
+      log.push(`+${id}`);
+      streams.set(id, handlers);
       handlers.onStatus?.('live');
-      return () => { log.push(`-${id}`); streams.delete(id); };
+      return () => {
+        log.push(`-${id}`);
+        streams.delete(id);
+      };
     },
   };
   const push = (symbol: string, last: number, previousClose = 100, exchange = 'NSE') =>
@@ -42,39 +63,79 @@ function streamingFeed() {
 }
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); FakeObserver.last = null; vi.useRealTimers(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+  FakeObserver.last = null;
+  vi.useRealTimers();
+});
 
-async function rig(options: {
-  store?: WatchlistStore; storage?: WatchlistStorage; quotes?: QuoteFeed | null; observer?: boolean; lists?: Array<[string, InstrumentKey[]]>;
-  panel?: Partial<WatchlistPanelOptions>; search?: WidgetContext['symbolSearch']; translate?: WidgetContext['translate'];
-} = {}) {
+async function rig(
+  options: {
+    store?: WatchlistStore;
+    storage?: WatchlistStorage;
+    quotes?: QuoteFeed | null;
+    observer?: boolean;
+    lists?: Array<[string, InstrumentKey[]]>;
+    panel?: Partial<WatchlistPanelOptions>;
+    search?: WidgetContext['symbolSearch'];
+    translate?: WidgetContext['translate'];
+  } = {},
+) {
   const doc = fakeWidgetDocument();
   if (options.observer) (doc as unknown as { defaultView: unknown }).defaultView = { IntersectionObserver: FakeObserver };
   const root = fakeContainer(doc);
-  const chart = new Chart(root as unknown as HTMLElement, { document: doc as unknown as Document,
-    shortcuts: false, pixelRatio: () => 1, raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} } });
-  charts.push(chart); chart.applySize(800, 500);
+  const chart = new Chart(root as unknown as HTMLElement, {
+    document: doc as unknown as Document,
+    shortcuts: false,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  });
+  charts.push(chart);
+  chart.applySize(800, 500);
   chart.setDataContext({ symbol: 'INFY', exchange: 'NSE', interval: '1m' });
   // Bars with a distinctive close: a panel that relabelled the last candle as a quote would show it.
   chart.addSeries('candlestick').setData([{ time: 1700000000, open: 9, high: 999.5, low: 8, close: 987.65 }]);
   const stack = createOverlayStack(root as unknown as HTMLElement, doc as unknown as Document);
   const ctx = {
-    chart, document: doc, root, locale: 'en-US', overlays: stack, openOverlay: stack.open, storage: new WidgetStorage('t', null),
-    tips: { attach: () => () => {} }, bus: new WidgetBus(), symbolSearch: options.search, translate: options.translate,
+    chart,
+    document: doc,
+    root,
+    locale: 'en-US',
+    overlays: stack,
+    openOverlay: stack.open,
+    storage: new WidgetStorage('t', null),
+    tips: { attach: () => () => {} },
+    bus: new WidgetBus(),
+    symbolSearch: options.search,
+    translate: options.translate,
     symbol: () => ({ symbol: chart.getDataContext()?.symbol ?? '', exchange: chart.getDataContext()?.exchange ?? '' }),
   } as unknown as WidgetContext;
   let n = 0;
-  const store = options.store ?? new WatchlistRepository(options.storage ?? createMemoryWatchlistStorage(), 'user', { id: () => `l${++n}`, now: () => 1000 });
+  const store =
+    options.store ?? new WatchlistRepository(options.storage ?? createMemoryWatchlistStorage(), 'user', { id: () => `l${++n}`, now: () => 1000 });
   for (const [name, entries] of options.lists ?? []) await store.createList(name, entries);
-  const host = doc.createElement('div'); root.appendChild(host);
+  const host = doc.createElement('div');
+  root.appendChild(host);
   const quotes = options.quotes === undefined ? streamingFeed() : null;
   const onSelect = vi.fn();
-  const panel = mountWatchlistPanel(ctx, host as unknown as HTMLElement, { store, quotes: options.quotes ?? quotes?.feed, onSelect, ...options.panel });
+  const panel = mountWatchlistPanel(ctx, host as unknown as HTMLElement, {
+    store,
+    quotes: options.quotes ?? quotes?.feed,
+    onSelect,
+    ...options.panel,
+  });
   await flush();
   const rows = () => (host as FakeElement).querySelectorAll('tbody tr');
   const cell = (row: FakeElement, name: string) => row.querySelector(`.oac-watchlist__${name}`)!;
-  const symbols = () => rows().map(row => row.dataset.symbol);
-  const button = (label: string) => (host as FakeElement).querySelectorAll('button').find(b => (b.getAttribute('aria-label') ?? b.textContent) === label)!;
+  const symbols = () => rows().map((row) => row.dataset.symbol);
+  const button = (label: string) =>
+    (host as FakeElement).querySelectorAll('button').find((b) => (b.getAttribute('aria-label') ?? b.textContent) === label)!;
   return { doc, root, chart, ctx, host: host as FakeElement, store, panel, quotes, onSelect, rows, cell, symbols, button };
 }
 
@@ -105,7 +166,8 @@ describe('watchlist panel', () => {
 
   it('names its rows and empty prices in the host language', async () => {
     const words: Record<string, string> = {
-      'schema.ui.watchlist.entry': '{symbol} en {exchange}', 'schema.ui.watchlist.noQuote': 'sin dato',
+      'schema.ui.watchlist.entry': '{symbol} en {exchange}',
+      'schema.ui.watchlist.noQuote': 'sin dato',
     };
     const r = await rig({ quotes: null, lists: [['Tech', [nse('INFY')]]], translate: (key, fallback) => words[key] ?? fallback });
     const row = r.rows()[0]!;
@@ -125,7 +187,13 @@ describe('watchlist panel', () => {
   });
 
   it('subscribes only rows reported visible, and releases them on a list switch and on destroy', async () => {
-    const r = await rig({ observer: true, lists: [['Long', [nse('A'), nse('B'), nse('C')]], ['Short', [nse('Z')]]] });
+    const r = await rig({
+      observer: true,
+      lists: [
+        ['Long', [nse('A'), nse('B'), nse('C')]],
+        ['Short', [nse('Z')]],
+      ],
+    });
     const io = FakeObserver.last!;
     expect(io.observed.size).toBe(3);
     expect(r.quotes!.log).toEqual([]);
@@ -168,15 +236,19 @@ describe('watchlist panel', () => {
 
   it('sorts stably by percent change, keeps list order for ties, and holds order under the pointer', async () => {
     const r = await rig({ lists: [['Mix', [nse('A'), nse('B'), nse('C'), nse('D')]]] });
-    r.quotes!.push('A', 101); r.quotes!.push('B', 103); r.quotes!.push('C', 101);
+    r.quotes!.push('A', 101);
+    r.quotes!.push('B', 103);
+    r.quotes!.push('C', 101);
     r.quotes!.streams.get('D@NSE')!.onQuote({ symbol: 'D', exchange: 'NSE', last: 50 });
     await flush();
     const header = r.host.querySelector('th[data-sort="percent"] button') as FakeElement;
-    header.click(); await flush();
+    header.click();
+    await flush();
     // D has no reference close: unknown sorts last in either direction.
     expect(r.symbols()).toEqual(['B', 'A', 'C', 'D']);
     expect(header.parentElement!.getAttribute('aria-sort')).toBe('descending');
-    header.click(); await flush();
+    header.click();
+    await flush();
     expect(r.symbols()).toEqual(['A', 'C', 'B', 'D']);
     const rowsBody = r.host.querySelector('tbody') as FakeElement;
     fire(rowsBody, 'pointerenter');
@@ -188,7 +260,8 @@ describe('watchlist panel', () => {
     fire(rowsBody, 'pointerleave');
     await flush();
     expect(r.symbols()).toEqual(['A', 'B', 'C', 'D']);
-    header.click(); await flush();
+    header.click();
+    await flush();
     expect(header.parentElement!.getAttribute('aria-sort')).toBe('none');
     expect(r.symbols()).toEqual(['A', 'B', 'C', 'D']);
     r.panel.destroy();
@@ -198,24 +271,27 @@ describe('watchlist panel', () => {
     const r = await rig({ lists: [['Tech', [nse('TCS')]]] });
     const add = r.button('Add INFY');
     expect(add.disabled).toBe(false);
-    add.click(); await flush();
+    add.click();
+    await flush();
     expect(r.symbols()).toEqual(['TCS', 'INFY']);
     expect(r.button('Add INFY').disabled).toBe(true);
     expect((await r.store.load()).lists[0].entries).toEqual([nse('TCS'), nse('INFY')]);
-    r.button('Remove TCS on NSE').click(); await flush();
+    r.button('Remove TCS on NSE').click();
+    await flush();
     expect(r.symbols()).toEqual(['INFY']);
     expect((await r.store.load()).lists[0].entries).toEqual([nse('INFY')]);
     r.panel.destroy();
   });
 
-  it('adds a typed symbol on the chart\'s exchange, and starts a first list when there is none', async () => {
+  it("adds a typed symbol on the chart's exchange, and starts a first list when there is none", async () => {
     const r = await rig();
     expect(r.host.querySelector('.oac-watchlist__empty')!.textContent).toContain('No watchlists yet');
     const input = r.host.querySelector('.oac-watchlist__add input') as FakeElement;
     input.value = 'wipro';
-    fireKey(input, 'Enter'); await flush();
+    fireKey(input, 'Enter');
+    await flush();
     const catalog = await r.store.load();
-    expect(catalog.lists.map(list => list.name)).toEqual(['Watchlist']);
+    expect(catalog.lists.map((list) => list.name)).toEqual(['Watchlist']);
     expect(catalog.lists[0].entries).toEqual([nse('WIPRO')]);
     expect(catalog.activeListId).toBe(catalog.lists[0].id);
     expect(r.symbols()).toEqual(['WIPRO']);
@@ -226,15 +302,27 @@ describe('watchlist panel', () => {
   it('waits for a pending lookup before Enter saves the typed text', async () => {
     vi.useFakeTimers();
     let answer!: (hits: readonly InstrumentKey[]) => void;
-    const r = await rig({ lists: [['Tech', [nse('TCS')]]], search: () => new Promise(resolve => { answer = resolve; }) });
+    const r = await rig({
+      lists: [['Tech', [nse('TCS')]]],
+      search: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
     const input = r.host.querySelector('.oac-watchlist__add input') as FakeElement;
-    input.focus(); input.value = 'wip'; fire(input, 'input');
-    fireKey(input, 'Enter'); await flush();
+    input.focus();
+    input.value = 'wip';
+    fire(input, 'input');
+    fireKey(input, 'Enter');
+    await flush();
     await vi.advanceTimersByTimeAsync(150);
-    fireKey(input, 'Enter'); await flush();
+    fireKey(input, 'Enter');
+    await flush();
     expect(r.symbols()).toEqual(['TCS']);
-    answer([{ symbol: 'WIPRO', exchange: 'BSE' }]); await flush();
-    fireKey(input, 'Enter'); await flush();
+    answer([{ symbol: 'WIPRO', exchange: 'BSE' }]);
+    await flush();
+    fireKey(input, 'Enter');
+    await flush();
     expect((await r.store.load()).lists[0]!.entries).toEqual([nse('TCS'), { symbol: 'WIPRO', exchange: 'BSE' }]);
     r.panel.destroy();
   });
@@ -245,24 +333,27 @@ describe('watchlist panel', () => {
     const name = r.host.querySelector('.oac-watchlist__name input') as FakeElement;
     expect(r.doc.activeElement).toBe(name);
     name.value = 'Banks';
-    fire(r.host.querySelector('.oac-watchlist__name')!, 'submit'); await flush();
+    fire(r.host.querySelector('.oac-watchlist__name')!, 'submit');
+    await flush();
     let catalog = await r.store.load();
-    expect(catalog.lists.map(list => list.name)).toEqual(['Tech', 'Banks']);
+    expect(catalog.lists.map((list) => list.name)).toEqual(['Tech', 'Banks']);
     expect(catalog.activeListId).toBe(catalog.lists[1].id);
     expect(r.symbols()).toEqual([]);
     r.button('Rename list').click();
     expect(name.value).toBe('Banks');
     name.value = 'Lenders';
-    fire(r.host.querySelector('.oac-watchlist__name')!, 'submit'); await flush();
+    fire(r.host.querySelector('.oac-watchlist__name')!, 'submit');
+    await flush();
     expect((await r.store.load()).lists[1].name).toBe('Lenders');
     r.button('Delete list').click();
     expect(r.host.querySelector('.oac-watchlist__confirm')!.hidden).toBe(false);
     r.button('Keep list').click();
     expect((await r.store.load()).lists).toHaveLength(2);
     r.button('Delete list').click();
-    r.button('Delete Lenders').click(); await flush();
+    r.button('Delete Lenders').click();
+    await flush();
     catalog = await r.store.load();
-    expect(catalog.lists.map(list => list.name)).toEqual(['Tech']);
+    expect(catalog.lists.map((list) => list.name)).toEqual(['Tech']);
     expect(r.symbols()).toEqual(['TCS']);
     r.panel.destroy();
   });
@@ -272,7 +363,8 @@ describe('watchlist panel', () => {
     const repo = new WatchlistRepository(createMemoryWatchlistStorage(), 'user', { id: () => `l${++n}`, now: () => 1000 });
     // A server-backed store owes the panel these members and no others (typecheck holds this).
     const store: WatchlistStore = {
-      load: () => repo.load(), subscribe: listener => repo.subscribe(listener),
+      load: () => repo.load(),
+      subscribe: (listener) => repo.subscribe(listener),
       createList: (name, entries, options) => repo.createList(name, entries, options),
       renameList: (id, name, options) => repo.renameList(id, name, options),
       removeList: (id, options) => repo.removeList(id, options),
@@ -282,9 +374,11 @@ describe('watchlist panel', () => {
       moveEntry: (id, entry, index, options) => repo.moveEntry(id, entry, index, options),
     };
     const r = await rig({ store, lists: [['Tech', [nse('TCS')]]] });
-    r.button('Add INFY').click(); await flush();
+    r.button('Add INFY').click();
+    await flush();
     const open = r.rows()[1].querySelector('.oac-watchlist__open') as FakeElement;
-    fireKey(open, 'ArrowUp', { altKey: true }); await flush();
+    fireKey(open, 'ArrowUp', { altKey: true });
+    await flush();
     expect(r.symbols()).toEqual(['INFY', 'TCS']);
     expect((await repo.load()).lists[0].entries).toEqual([nse('INFY'), nse('TCS')]);
     r.panel.destroy();
@@ -302,7 +396,8 @@ describe('watchlist panel', () => {
       },
     });
     const r = await rig({ store, lists: [['Tech', [nse('TCS')]]] });
-    r.button('Add INFY').click(); await flush();
+    r.button('Add INFY').click();
+    await flush();
     const alert = r.host.querySelector('.oac-watchlist__message')!;
     expect(alert.hidden).toBe(false);
     expect(alert.getAttribute('role')).toBe('alert');
@@ -316,14 +411,17 @@ describe('watchlist panel', () => {
     const r = await rig({ storage, lists: [['Order', [nse('A'), nse('B'), nse('C')]]] });
     const open = (i: number) => r.rows()[i].querySelector('.oac-watchlist__open') as FakeElement;
     open(0).focus();
-    fireKey(open(0), 'ArrowDown', { altKey: true }); await flush();
+    fireKey(open(0), 'ArrowDown', { altKey: true });
+    await flush();
     expect(r.symbols()).toEqual(['B', 'A', 'C']);
     expect(r.doc.activeElement).toBe(open(1));
-    fireKey(open(1), 'ArrowDown'); await flush();
+    fireKey(open(1), 'ArrowDown');
+    await flush();
     expect(r.doc.activeElement).toBe(open(2));
     // Another session reorders first; the stale move is refused and the saved order shown.
     await new WatchlistRepository(storage, 'user').moveEntry('l1', nse('C'), 0);
-    fireKey(open(2), 'ArrowUp', { altKey: true }); await flush();
+    fireKey(open(2), 'ArrowUp', { altKey: true });
+    await flush();
     expect(r.host.querySelector('.oac-watchlist__message')!.textContent).toContain('changed in another session');
     expect(r.symbols()).toEqual(['C', 'B', 'A']);
     r.panel.destroy();
@@ -348,7 +446,8 @@ describe('watchlist panel', () => {
     const repo = new WatchlistRepository(createMemoryWatchlistStorage(), 'user', { id: () => `l${++n}`, now: () => 1000 });
     let broken = true;
     const store: WatchlistStore = {
-      load: () => repo.load(), subscribe: listener => repo.subscribe(listener),
+      load: () => repo.load(),
+      subscribe: (listener) => repo.subscribe(listener),
       createList: (name, entries, options) => repo.createList(name, entries, options),
       renameList: (id, name, options) => repo.renameList(id, name, options),
       removeList: (id, options) => repo.removeList(id, options),
@@ -357,21 +456,30 @@ describe('watchlist panel', () => {
       removeEntry: (id, entry, options) => repo.removeEntry(id, entry, options),
       moveEntry: (id, entry, index, options) => {
         // A rejection with no text in it throws again inside the panel's own failure handler.
-        if (broken) { broken = false; return Promise.reject(Object.create(null)); }
+        if (broken) {
+          broken = false;
+          return Promise.reject(Object.create(null));
+        }
         return repo.moveEntry(id, entry, index, options);
       },
     };
     const r = await rig({ store, lists: [['Order', [nse('A'), nse('B'), nse('C')]]] });
-    const a = () => r.rows().find(row => row.dataset.symbol === 'A')!.querySelector('.oac-watchlist__open') as FakeElement;
-    fireKey(a(), 'ArrowDown', { altKey: true }); await flush();
+    const a = () =>
+      r
+        .rows()
+        .find((row) => row.dataset.symbol === 'A')!
+        .querySelector('.oac-watchlist__open') as FakeElement;
+    fireKey(a(), 'ArrowDown', { altKey: true });
+    await flush();
     expect(r.symbols()).toEqual(['A', 'B', 'C']);
-    fireKey(a(), 'ArrowDown', { altKey: true }); await flush();
+    fireKey(a(), 'ArrowDown', { altKey: true });
+    await flush();
     expect(r.symbols()).toEqual(['B', 'A', 'C']);
     expect((await repo.load()).lists[0].entries).toEqual([nse('B'), nse('A'), nse('C')]);
     r.panel.destroy();
   });
 
-  it('opens the chosen instrument and marks the chart\'s own row', async () => {
+  it("opens the chosen instrument and marks the chart's own row", async () => {
     const r = await rig({ lists: [['Dual', [nse('INFY'), { symbol: 'INFY', exchange: 'BSE' }]]] });
     expect(r.rows()[0].getAttribute('aria-current')).toBe('true');
     expect(r.rows()[1].getAttribute('aria-current')).toBeNull();
@@ -400,7 +508,10 @@ describe('watchlist panel', () => {
     const r = await rig({ lists: [['Tech', [nse('INFY'), nse('TCS'), nse('WIPRO')]]] });
     const Real = Intl.DateTimeFormat;
     let built = 0;
-    const counting = function (this: unknown, ...args: ConstructorParameters<typeof Intl.DateTimeFormat>) { built++; return new Real(...args); };
+    const counting = function (this: unknown, ...args: ConstructorParameters<typeof Intl.DateTimeFormat>) {
+      built++;
+      return new Real(...args);
+    };
     Intl.DateTimeFormat = counting as unknown as typeof Intl.DateTimeFormat;
     try {
       for (let step = 0; step < 10; step++) {
@@ -409,7 +520,9 @@ describe('watchlist panel', () => {
         }
         await flush();
       }
-    } finally { Intl.DateTimeFormat = Real; }
+    } finally {
+      Intl.DateTimeFormat = Real;
+    }
     expect(r.cell(r.rows()[2], 'last').title).toBe('Live 3:43:29 AM');
     expect(built).toBeLessThanOrEqual(1);
     r.panel.destroy();
@@ -429,8 +542,14 @@ describe('watchlist panel', () => {
   it('does not call values stale when a broken source never showed one', async () => {
     const handlers: QuoteStreamHandlers[] = [];
     const feed: QuoteFeed = {
-      getQuotes: async () => { throw new Error('quotes are served only with --fixture'); },
-      subscribeQuotes(_instruments, stream) { handlers.push(stream); stream.onStatus?.('disconnected'); return () => {}; },
+      getQuotes: async () => {
+        throw new Error('quotes are served only with --fixture');
+      },
+      subscribeQuotes(_instruments, stream) {
+        handlers.push(stream);
+        stream.onStatus?.('disconnected');
+        return () => {};
+      },
     };
     const r = await rig({ quotes: feed, lists: [['Tech', [nse('INFY')]]] });
     const status = () => r.host.querySelector('.oac-watchlist__status')!.textContent;
@@ -450,13 +569,13 @@ describe('watchlist panel', () => {
 
   it('repaints once when its snapshots age into stale, then does no work while the board sits idle', async () => {
     vi.useFakeTimers();
-    const feed: QuoteFeed = { getQuotes: async ({ instruments }) => instruments.map(i => ({ ...i, last: 100, previousClose: 99 })) };
+    const feed: QuoteFeed = { getQuotes: async ({ instruments }) => instruments.map((i) => ({ ...i, last: 100, previousClose: 99 })) };
     const r = await rig({ quotes: feed, panel: { pollMs: 0, staleAfterMs: 1000 }, lists: [['Tech', [nse('INFY'), nse('TCS')]]] });
-    expect(r.rows().map(row => row.dataset.state)).toEqual(['snapshot', 'snapshot']);
+    expect(r.rows().map((row) => row.dataset.state)).toEqual(['snapshot', 'snapshot']);
     // Every paint reads the chart's instrument once, which makes it countable.
     const paints = vi.spyOn(r.ctx, 'symbol');
     await vi.advanceTimersByTimeAsync(1001);
-    expect(r.rows().map(row => row.dataset.state)).toEqual(['stale', 'stale']);
+    expect(r.rows().map((row) => row.dataset.state)).toEqual(['stale', 'stale']);
     expect(paints).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(10000);
     expect(paints).toHaveBeenCalledTimes(1);

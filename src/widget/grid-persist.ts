@@ -34,7 +34,7 @@ export function gridStorage(s: GridState): WidgetStorage {
     // The grid has no status line of its own; the active chart's says it. A
     // read that failed is a toast as well, as in one widget: the charts'
     // first loads take the status line over at once.
-    onError: failure => {
+    onError: (failure) => {
       if (s.destroyed || s.active === null) return;
       const error = errorText(text, failure.error);
       const context = s.active.widget.context;
@@ -49,9 +49,9 @@ export function gridStorage(s: GridState): WidgetStorage {
   });
   // Two tabs on one desk can each change a chart's drawings before either
   // write has landed: each goes in merged into what the other stored.
-  mergeOnCommit(storage, name => (name === DRAWINGS_KEY ? mergeDrawings : null));
+  mergeOnCommit(storage, (name) => (name === DRAWINGS_KEY ? mergeDrawings : null));
   // Closed with the grid, which lets go of this listener with it.
-  storage.subscribe(name => heard(s, name));
+  storage.subscribe((name) => heard(s, name));
   return storage;
 }
 
@@ -63,12 +63,16 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
  * has it, one both changed merged drawing by drawing (`InstrumentDrawings.merge`).
  */
 function mergeDrawings(base: unknown, ours: unknown, theirs: unknown): unknown {
-  const was = readChartDrawings(base), mine = readChartDrawings(ours), other = readChartDrawings(theirs);
+  const was = readChartDrawings(base),
+    mine = readChartDrawings(ours),
+    other = readChartDrawings(theirs);
   const charts: Record<string, Record<string, DrawingsDocument>> = {};
   for (const id of new Set([...was.keys(), ...mine.keys(), ...other.keys()])) {
     const docs: Record<string, DrawingsDocument> = {};
     for (const key of new Set([...(was.get(id)?.keys() ?? []), ...(mine.get(id)?.keys() ?? []), ...(other.get(id)?.keys() ?? [])])) {
-      const b = was.get(id)?.get(key), o = mine.get(id)?.get(key), t = other.get(id)?.get(key);
+      const b = was.get(id)?.get(key),
+        o = mine.get(id)?.get(key),
+        t = other.get(id)?.get(key);
       const doc = same(o, b) ? t : same(t, b) ? o : InstrumentDrawings.merge(b, o, t);
       if (doc !== undefined) docs[key] = doc;
     }
@@ -86,10 +90,12 @@ const changeKey = (cell: string, key: string): string => `${cell}\n${key}`;
  * the store. A document changed again keeps the first: the change to save is
  * everything since.
  */
-export const markChanged = (s: GridState, cell: string) => (key: string, before: DrawingsDocument | undefined): void => {
-  const changed = changeKey(cell, key);
-  if (!s.following && !s.changed.has(changed)) s.changed.set(changed, before);
-};
+export const markChanged =
+  (s: GridState, cell: string) =>
+  (key: string, before: DrawingsDocument | undefined): void => {
+    const changed = changeKey(cell, key);
+    if (!s.following && !s.changed.has(changed)) s.changed.set(changed, before);
+  };
 
 /**
  * Another tab saved part of the desk. Its drawings are taken at once, as
@@ -121,7 +127,8 @@ function followDrawings(s: GridState): void {
       const shown = cell.widget.instrumentDrawings?.key() ?? null;
       let reload = false;
       for (const key of new Set([...mine.keys(), ...(next?.keys() ?? [])])) {
-        const document = next?.get(key), changed = changeKey(cell.id, key);
+        const document = next?.get(key),
+          changed = changeKey(cell.id, key);
         if (same(document, mine.get(key))) continue;
         if (s.changed.has(changed)) {
           mine.set(key, InstrumentDrawings.merge(s.changed.get(changed), mine.get(key), document));
@@ -134,9 +141,15 @@ function followDrawings(s: GridState): void {
       }
       // The chart writes what it shows into `mine` with every change, so a
       // document changed there is newer than the one on the chart.
-      if (reload) cell.widget.instrumentDrawings?.setDocument({ symbol: cell.widget.symbol(), exchange: cell.widget.exchange() }, mine.get(shown as string) ?? []);
+      if (reload)
+        cell.widget.instrumentDrawings?.setDocument(
+          { symbol: cell.widget.symbol(), exchange: cell.widget.exchange() },
+          mine.get(shown as string) ?? [],
+        );
     }
-  } finally { s.following = false; }
+  } finally {
+    s.following = false;
+  }
 }
 
 /**
@@ -152,7 +165,11 @@ export function catchUp(s: GridState, apply: Apply): void {
   if (stored === null) return;
   s.following = true;
   let report: ChartGridApplyReport;
-  try { report = apply(stored as WorkspacePayload, readChartDrawings(s.storage.get(DRAWINGS_KEY))); } finally { s.following = false; }
+  try {
+    report = apply(stored as WorkspacePayload, readChartDrawings(s.storage.get(DRAWINGS_KEY)));
+  } finally {
+    s.following = false;
+  }
   if (report.applied) s.held = true;
 }
 
@@ -176,11 +193,17 @@ export function saveSoon(s: GridState): void {
   s.held = false;
   if (!s.storage.enabled || s.destroyed || s.saveQueued) return;
   s.saveQueued = true;
-  queueMicrotask(() => { s.saveQueued = false; saveNow(s); });
+  queueMicrotask(() => {
+    s.saveQueued = false;
+    saveNow(s);
+  });
 }
 
 export function saveNow(s: GridState): void {
-  if (s.saveTimer !== 0) { clearTimeout(s.saveTimer); s.saveTimer = 0; }
+  if (s.saveTimer !== 0) {
+    clearTimeout(s.saveTimer);
+    s.saveTimer = 0;
+  }
   if (!s.storage.enabled || s.destroyed || s.held || s.restoring || s.active === null) return;
   const desk = s.storage.set(STATE_KEY, s.grid.getWorkspace());
   // Only the charts on the grid: a chart the grid dropped takes its drawings with it.
@@ -208,23 +231,32 @@ export function followChords(s: GridState, cell: Cell): void {
   if (s.options.shortcutsEditor === false) return;
   const km = cell.widget.context.keymap;
   km.applyOverrides(s.chords);
-  cell.offs.push(km.onChange(() => {
-    if (s.sharing) return;
-    s.sharing = true;
-    try {
-      const next = km.overrides();
-      s.chords = next;
-      for (const other of s.cells) if (other !== cell) other.widget.context.keymap.applyOverrides(next);
-      if (Object.keys(next).length === 0) s.storage.remove(KEYMAP_KEY); else s.storage.set(KEYMAP_KEY, next);
-    } finally { s.sharing = false; }
-  }));
+  cell.offs.push(
+    km.onChange(() => {
+      if (s.sharing) return;
+      s.sharing = true;
+      try {
+        const next = km.overrides();
+        s.chords = next;
+        for (const other of s.cells) if (other !== cell) other.widget.context.keymap.applyOverrides(next);
+        if (Object.keys(next).length === 0) s.storage.remove(KEYMAP_KEY);
+        else s.storage.set(KEYMAP_KEY, next);
+      } finally {
+        s.sharing = false;
+      }
+    }),
+  );
 }
 
 /** The desk's chords on every chart built before the store answered. */
 function shareChords(s: GridState): void {
   if (s.options.shortcutsEditor === false) return;
   s.sharing = true;
-  try { for (const cell of s.cells) cell.widget.context.keymap.applyOverrides(s.chords); } finally { s.sharing = false; }
+  try {
+    for (const cell of s.cells) cell.widget.context.keymap.applyOverrides(s.chords);
+  } finally {
+    s.sharing = false;
+  }
 }
 
 /**
@@ -248,12 +280,19 @@ function restore(s: GridState, late: boolean, apply: Apply): void {
   const { storage, options } = s;
   s.chords = storage.get(KEYMAP_KEY);
   // Written now, since nothing was while the store was read; the stored desk is older.
-  if (s.given) { shareChords(s); saveSoon(s); return; }
+  if (s.given) {
+    shareChords(s);
+    saveSoon(s);
+    return;
+  }
   const stored = storage.get(STATE_KEY);
   s.restored = stored === null ? null : apply(stored as WorkspacePayload, readChartDrawings(storage.get(DRAWINGS_KEY)));
   // The desk just read is what the store holds: written back before the
   // user changes it, it would go over whatever another tab saved meanwhile.
-  if (s.restored?.applied === true) { s.held = true; return; }
+  if (s.restored?.applied === true) {
+    s.held = true;
+    return;
+  }
   if (!late) s.grid.setPreset(options.preset ?? '1x1');
   else {
     shareChords(s);
@@ -265,13 +304,18 @@ function restore(s: GridState, late: boolean, apply: Apply): void {
     // The stored desk may only be waiting for a study or chart type the page
     // registers later, so it is kept, not overwritten by this fallback.
     s.held = true;
-    s.grid.active().widget.context.toast(widgetText(s.text, 'The saved layout could not be restored: {error}', { error: s.restored.reason ?? '' }), 'error');
+    s.grid
+      .active()
+      .widget.context.toast(widgetText(s.text, 'The saved layout could not be restored: {error}', { error: s.restored.reason ?? '' }), 'error');
   }
 }
 
 /** Open the stored desk now over a synchronous store, or once an asynchronous one has answered. */
 export function openStoredDesk(s: GridState, apply: Apply): void {
-  if (!s.restoring) { restore(s, false, apply); return; }
+  if (!s.restoring) {
+    restore(s, false, apply);
+    return;
+  }
   s.grid.setPreset(s.options.preset ?? '1x1');
   s.root.style.visibility = 'hidden';
   s.ready = s.storage.load().then(() => {
@@ -279,8 +323,14 @@ export function openStoredDesk(s: GridState, apply: Apply): void {
     s.timeframePreferences.reload();
     s.restoring = false;
     // `ready` never rejects: a desk that cannot be applied is reported, as the widget reports its own.
-    try { restore(s, true, apply); } catch (error) {
-      s.grid.active().widget.context.toast(widgetText(s.text, 'The saved layout could not be restored: {error}', { error: errorText(s.text, error) }), 'error');
-    } finally { s.root.style.visibility = ''; }
+    try {
+      restore(s, true, apply);
+    } catch (error) {
+      s.grid
+        .active()
+        .widget.context.toast(widgetText(s.text, 'The saved layout could not be restored: {error}', { error: errorText(s.text, error) }), 'error');
+    } finally {
+      s.root.style.visibility = '';
+    }
   });
 }

@@ -34,8 +34,14 @@ function withAlphaPercent(hex: string, transparency: number): string {
  * The calc helpers return one value per input, so in this file every series
  * derived from the bars is read at a bar index alongside the bars themselves.
  */
-function bands(values: readonly number[], length: number, mult: number): {
-  middle: number[]; upper: number[]; lower: number[];
+function bands(
+  values: readonly number[],
+  length: number,
+  mult: number,
+): {
+  middle: number[];
+  upper: number[];
+  lower: number[];
 } {
   const n = values.length;
   const middle = sma(values, length);
@@ -116,11 +122,23 @@ export const BOLLINGER_BANDWIDTH: IndicatorDescriptor = {
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     { key: 'mult', type: 'number', label: 'StdDev', default: 2, min: 0.001, max: 50, step: 0.1 },
     {
-      key: 'expansionLength', type: 'number', label: 'Highest Expansion Length', default: 125, min: 1, max: 5000, step: 1,
+      key: 'expansionLength',
+      type: 'number',
+      label: 'Highest Expansion Length',
+      default: 125,
+      min: 1,
+      max: 5000,
+      step: 1,
       tooltip: 'Bars searched for the widest bandwidth reading, drawn as the upper reference line.',
     },
     {
-      key: 'contractionLength', type: 'number', label: 'Lowest Contraction Length', default: 125, min: 1, max: 5000, step: 1,
+      key: 'contractionLength',
+      type: 'number',
+      label: 'Lowest Contraction Length',
+      default: 125,
+      min: 1,
+      max: 5000,
+      step: 1,
       tooltip: 'Bars searched for the narrowest bandwidth reading, drawn as the lower reference line. A squeeze is price sitting on it.',
     },
     { key: 'color', type: 'color', label: 'Bollinger BandWidth', default: '#2962ff' },
@@ -130,8 +148,12 @@ export const BOLLINGER_BANDWIDTH: IndicatorDescriptor = {
   plots: [
     // (upper - lower) / basis, times 100: a percentage of the basis, not a price.
     {
-      key: 'bandwidth', type: 'line', title: 'Bollinger BandWidth', colorKey: 'color',
-      style: { lineWidth: 1.5 }, priceFormat: { type: 'percent' },
+      key: 'bandwidth',
+      type: 'line',
+      title: 'Bollinger BandWidth',
+      colorKey: 'color',
+      style: { lineWidth: 1.5 },
+      priceFormat: { type: 'percent' },
     },
     { key: 'expansion', type: 'line', title: 'Highest Expansion', colorKey: 'expansionColor', style: { lineWidth: 1 } },
     { key: 'contraction', type: 'line', title: 'Lowest Contraction', colorKey: 'contractionColor', style: { lineWidth: 1 } },
@@ -177,7 +199,10 @@ export const BB_TREND: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'bbtrend', type: 'column', title: 'BBTrend', colorKey: 'posColor',
+      key: 'bbtrend',
+      type: 'column',
+      title: 'BBTrend',
+      colorKey: 'posColor',
       style: { base: 0 },
       // Four states, as in the reference switch: the sign says which side of zero,
       // the step against the previous bar says whether it is building or
@@ -246,7 +271,14 @@ export const CHOPPINESS_INDEX: IndicatorDescriptor = {
     const length = int(s, 'length', 14);
     const high = bars.map((b) => b.high);
     const low = bars.map((b) => b.low);
-    const travel = rollingSum(trueRange(high, low, bars.map((b) => b.close)), length);
+    const travel = rollingSum(
+      trueRange(
+        high,
+        low,
+        bars.map((b) => b.close),
+      ),
+      length,
+    );
     // the reference bare `highest(length)` / `lowest(length)` default to `high`
     // and `low`, not to the chart source.
     const hi = highest(high, length);
@@ -297,17 +329,29 @@ export const HISTORICAL_VOLATILITY: IndicatorDescriptor = {
   inputs: [
     { key: 'length', type: 'number', label: 'Length', default: 10, min: 1, max: 2000, step: 1 },
     {
-      key: 'per', type: 'number', label: 'Days per bar unit', default: 1, min: 1, max: 365, step: 1,
+      key: 'per',
+      type: 'number',
+      label: 'Days per bar unit',
+      default: 1,
+      min: 1,
+      max: 365,
+      step: 1,
       tooltip: 'Calendar days each bar covers, used to annualise: 1 for intraday and daily, 7 for weekly and above.',
     },
     { key: 'color', type: 'color', label: 'HV', default: '#2962ff' },
   ],
   // Annualised standard deviation of log returns, already multiplied by 100, so
   // the axis says so rather than leaving a bare 18.4 to be read as a price.
-  plots: [{
-    key: 'hv', type: 'line', title: 'HV', colorKey: 'color', style: { lineWidth: 1.5 },
-    priceFormat: { type: 'percent' },
-  }],
+  plots: [
+    {
+      key: 'hv',
+      type: 'line',
+      title: 'HV',
+      colorKey: 'color',
+      style: { lineWidth: 1.5 },
+      priceFormat: { type: 'percent' },
+    },
+  ],
   calc: (bars, s) => {
     const n = bars.length;
     const per = num(s, 'per', 1);
@@ -344,7 +388,12 @@ export const AVERAGE_DAILY_RANGE: IndicatorDescriptor = {
   ],
   plots: [{ key: 'adr', type: 'line', title: 'ADR', colorKey: 'color', style: { lineWidth: 1.5 } }],
   calc: (bars, s) => ({
-    adr: nulls(sma(bars.map((b) => b.high - b.low), int(s, 'length', 14))),
+    adr: nulls(
+      sma(
+        bars.map((b) => b.high - b.low),
+        int(s, 'length', 14),
+      ),
+    ),
   }),
 };
 
@@ -386,7 +435,10 @@ export const CHOP_ZONE: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'chopZone', type: 'column', title: 'Chop Zone', colorKey: 'yellowColor',
+      key: 'chopZone',
+      type: 'column',
+      title: 'Chop Zone',
+      colorKey: 'yellowColor',
       style: { base: 0 },
       // The reference ternary chain, flattened. Each rung is already bounded above
       // by the rung before it failing, so only one comparison per rung is left.
@@ -410,11 +462,20 @@ export const CHOP_ZONE: IndicatorDescriptor = {
   ],
   calc: (bars) => {
     const n = bars.length;
-    const hi = highest(bars.map((b) => b.high), CHOP_ZONE_PERIODS);
+    const hi = highest(
+      bars.map((b) => b.high),
+      CHOP_ZONE_PERIODS,
+    );
     // Both extremes come off the highs in the reference, so `span` rescales
     // against the 30-bar range of the high series, not the high-low range.
-    const lo = lowest(bars.map((b) => b.high), CHOP_ZONE_PERIODS);
-    const ema34 = smaSeededEma(bars.map((b) => b.close), CHOP_ZONE_EMA_LENGTH);
+    const lo = lowest(
+      bars.map((b) => b.high),
+      CHOP_ZONE_PERIODS,
+    );
+    const ema34 = smaSeededEma(
+      bars.map((b) => b.close),
+      CHOP_ZONE_EMA_LENGTH,
+    );
     const angle = new Array<number>(n).fill(NaN);
     for (let i = 1; i < n; i++) {
       const range = hi[i]! - lo[i]!;
@@ -460,7 +521,13 @@ export const CHAIKIN_VOLATILITY: IndicatorDescriptor = {
   plots: [{ key: 'chaikinVolatility', type: 'line', title: 'Chaikin Volatility', colorKey: 'color', style: { lineWidth: 1.5 } }],
   calc: (bars, s) => ({
     chaikinVolatility: nulls(
-      roc(smaSeededEma(bars.map((b) => b.high - b.low), int(s, 'periods', 10)), int(s, 'rocLookback', 10)),
+      roc(
+        smaSeededEma(
+          bars.map((b) => b.high - b.low),
+          int(s, 'periods', 10),
+        ),
+        int(s, 'rocLookback', 10),
+      ),
     ),
   }),
   levels: () => [{ price: 0, color: '#787b86', title: 'Zero', dashed: true }],
@@ -484,7 +551,14 @@ export const STANDARD_DEVIATION: IndicatorDescriptor = {
   plots: [{ key: 'stdDev', type: 'line', title: 'Standard Deviation', colorKey: 'color', style: { lineWidth: 1.5 } }],
   calc: (bars, s) => {
     const mult = num(s, 'deviations', 1);
-    return { stdDev: nulls(stdev(bars.map((b) => b.close), int(s, 'periods', 5)).map((v) => v * mult)) };
+    return {
+      stdDev: nulls(
+        stdev(
+          bars.map((b) => b.close),
+          int(s, 'periods', 5),
+        ).map((v) => v * mult),
+      ),
+    };
   },
 };
 
@@ -505,7 +579,14 @@ export const STANDARD_ERROR: IndicatorDescriptor = {
   ],
   plots: [{ key: 'stdErr', type: 'line', title: 'Standard Error', colorKey: 'color', style: { lineWidth: 1.5 } }],
   calc: (bars, s) => {
-    return { stdErr: nulls(standardError(bars.map((b) => b.close), int(s, 'length', 14, 3))) };
+    return {
+      stdErr: nulls(
+        standardError(
+          bars.map((b) => b.close),
+          int(s, 'length', 14, 3),
+        ),
+      ),
+    };
   },
 };
 
@@ -530,70 +611,80 @@ const squeezeLength = (s: Readonly<Record<string, unknown>>): number => int(s, '
  * `2 * length - 2`. The histogram is coloured by sign and by direction against
  * the previous bar, a missing previous bar reading as zero.
  */
-export const VOLATILITY_SQUEEZE: IndicatorDescriptor = withTail({
-  id: 'volatility-squeeze',
-  name: 'Volatility Squeeze',
-  category: 'Volatility',
-  placement: 'pane',
-  inputs: [
-    { key: 'length', type: 'number', label: 'Length', default: 20, min: 2, max: 1000, step: 1 },
-    { key: 'bbMult', type: 'number', label: 'BB StdDev', default: 2, min: 0.1, max: 10, step: 0.1 },
-    { key: 'kcMult', type: 'number', label: 'KC Multiplier', default: 1.5, min: 0.1, max: 10, step: 0.1 },
-    { key: 'upColor', type: 'color', label: 'Momentum up', default: '#26a69a' },
-    { key: 'upFadeColor', type: 'color', label: 'Momentum up (weakening)', default: '#a7d8d2' },
-    { key: 'downColor', type: 'color', label: 'Momentum down', default: '#ef5350' },
-    { key: 'downFadeColor', type: 'color', label: 'Momentum down (weakening)', default: '#f5b0ae' },
-    { key: 'onColor', type: 'color', label: 'Squeeze on', default: '#ff9800' },
-    { key: 'offColor', type: 'color', label: 'Squeeze off', default: '#787b86' },
-  ],
-  plots: [
-    {
-      key: 'momentum', type: 'histogram', title: 'Momentum', colorKey: 'upColor',
-      style: { color: '#26a69a', base: 0 },
-      colorBy: ({ value, index, values, settings }) => {
-        const prev = values.momentum?.[index - 1];
-        const before = typeof prev === 'number' && Number.isFinite(prev) ? prev : 0;
-        if (value > 0) return value > before ? str(settings, 'upColor', '#26a69a') : str(settings, 'upFadeColor', '#a7d8d2');
-        return value < before ? str(settings, 'downColor', '#ef5350') : str(settings, 'downFadeColor', '#f5b0ae');
+export const VOLATILITY_SQUEEZE: IndicatorDescriptor = withTail(
+  {
+    id: 'volatility-squeeze',
+    name: 'Volatility Squeeze',
+    category: 'Volatility',
+    placement: 'pane',
+    inputs: [
+      { key: 'length', type: 'number', label: 'Length', default: 20, min: 2, max: 1000, step: 1 },
+      { key: 'bbMult', type: 'number', label: 'BB StdDev', default: 2, min: 0.1, max: 10, step: 0.1 },
+      { key: 'kcMult', type: 'number', label: 'KC Multiplier', default: 1.5, min: 0.1, max: 10, step: 0.1 },
+      { key: 'upColor', type: 'color', label: 'Momentum up', default: '#26a69a' },
+      { key: 'upFadeColor', type: 'color', label: 'Momentum up (weakening)', default: '#a7d8d2' },
+      { key: 'downColor', type: 'color', label: 'Momentum down', default: '#ef5350' },
+      { key: 'downFadeColor', type: 'color', label: 'Momentum down (weakening)', default: '#f5b0ae' },
+      { key: 'onColor', type: 'color', label: 'Squeeze on', default: '#ff9800' },
+      { key: 'offColor', type: 'color', label: 'Squeeze off', default: '#787b86' },
+    ],
+    plots: [
+      {
+        key: 'momentum',
+        type: 'histogram',
+        title: 'Momentum',
+        colorKey: 'upColor',
+        style: { color: '#26a69a', base: 0 },
+        colorBy: ({ value, index, values, settings }) => {
+          const prev = values.momentum?.[index - 1];
+          const before = typeof prev === 'number' && Number.isFinite(prev) ? prev : 0;
+          if (value > 0) return value > before ? str(settings, 'upColor', '#26a69a') : str(settings, 'upFadeColor', '#a7d8d2');
+          return value < before ? str(settings, 'downColor', '#ef5350') : str(settings, 'downFadeColor', '#f5b0ae');
+        },
       },
+      {
+        key: 'squeeze',
+        type: 'line',
+        title: 'Squeeze',
+        colorKey: 'offColor',
+        style: { color: '#787b86', markersOnly: true, markerRadius: 3 },
+        colorBy: ({ index, values, settings }) =>
+          values.state?.[index] === 1 ? str(settings, 'onColor', '#ff9800') : str(settings, 'offColor', '#787b86'),
+      },
+    ],
+    calc: (bars, s) => {
+      const n = bars.length;
+      const length = squeezeLength(s);
+      const high = bars.map((b) => b.high);
+      const low = bars.map((b) => b.low);
+      const close = bars.map((b) => b.close);
+      const { middle, upper, lower } = bands(close, length, num(s, 'bbMult', 2));
+      const range = sma(trueRange(high, low, close), length);
+      const kcMult = num(s, 'kcMult', 1.5);
+      const hh = highest(high, length);
+      const ll = lowest(low, length);
+      const delta = close.map((c, i) => c - ((hh[i]! + ll[i]!) / 2 + middle[i]!) / 2);
+      const state = new Array<number | null>(n).fill(null);
+      const squeeze = new Array<number | null>(n).fill(null);
+      for (let i = 0; i < n; i++) {
+        const rail = kcMult * range[i]!;
+        const upperKc = middle[i]! + rail;
+        const lowerKc = middle[i]! - rail;
+        if (![upper[i], lower[i], upperKc, lowerKc].every(Number.isFinite)) continue;
+        state[i] = lower[i]! > lowerKc && upper[i]! < upperKc ? 1 : 0;
+        squeeze[i] = 0;
+      }
+      return { momentum: nulls(linreg(delta, length)), squeeze, state };
     },
-    {
-      key: 'squeeze', type: 'line', title: 'Squeeze', colorKey: 'offColor',
-      style: { color: '#787b86', markersOnly: true, markerRadius: 3 },
-      colorBy: ({ index, values, settings }) =>
-        values.state?.[index] === 1 ? str(settings, 'onColor', '#ff9800') : str(settings, 'offColor', '#787b86'),
-    },
-  ],
-  calc: (bars, s) => {
-    const n = bars.length;
-    const length = squeezeLength(s);
-    const high = bars.map((b) => b.high);
-    const low = bars.map((b) => b.low);
-    const close = bars.map((b) => b.close);
-    const { middle, upper, lower } = bands(close, length, num(s, 'bbMult', 2));
-    const range = sma(trueRange(high, low, close), length);
-    const kcMult = num(s, 'kcMult', 1.5);
-    const hh = highest(high, length);
-    const ll = lowest(low, length);
-    const delta = close.map((c, i) => c - ((hh[i]! + ll[i]!) / 2 + middle[i]!) / 2);
-    const state = new Array<number | null>(n).fill(null);
-    const squeeze = new Array<number | null>(n).fill(null);
-    for (let i = 0; i < n; i++) {
-      const rail = kcMult * range[i]!;
-      const upperKc = middle[i]! + rail;
-      const lowerKc = middle[i]! - rail;
-      if (![upper[i], lower[i], upperKc, lowerKc].every(Number.isFinite)) continue;
-      state[i] = lower[i]! > lowerKc && upper[i]! < upperKc ? 1 : 0;
-      squeeze[i] = 0;
-    }
-    return { momentum: nulls(linreg(delta, length)), squeeze, state };
   },
-}, (calc) => windowTail(calc, (s) => {
-  // The momentum at a bar fits `length` values that each read `length` bars,
-  // and a slice's first true range has no previous close, so it must fall
-  // outside the last channel window: both hold at 2 * length - 2 for length 2 up.
-  return 2 * squeezeLength(s) - 2;
-}));
+  (calc) =>
+    windowTail(calc, (s) => {
+      // The momentum at a bar fits `length` values that each read `length` bars,
+      // and a slice's first true range has no previous close, so it must fall
+      // outside the last channel window: both hold at 2 * length - 2 for length 2 up.
+      return 2 * squeezeLength(s) - 2;
+    }),
+);
 
 export const VOLATILITY_INDICATORS: readonly IndicatorDescriptor[] = [
   BOLLINGER_PERCENT_B,

@@ -39,8 +39,10 @@ test('named layout controls create rename duplicate export import and delete sav
 test('named autosave off preserves the saved source on reload and explicit or enabled saves persist changes', async ({ page }) => {
   await openDemo(page);
   await page.evaluate(async () => {
-    const path = '/examples/yfinance/src/rail.js', rail = await import(path);
-    rail.setMagnetMode('strong'); rail.setStayMode(true);
+    const path = '/examples/yfinance/src/rail.js',
+      rail = await import(path);
+    rail.setMagnetMode('strong');
+    rail.setStayMode(true);
   });
   await page.getByRole('button', { name: 'Layouts', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Layouts', exact: true });
@@ -52,24 +54,34 @@ test('named autosave off preserves the saved source on reload and explicit or en
   await page.evaluate(async () => {
     (document.getElementById('symbol') as HTMLInputElement).value = 'TSLA';
     await (window as any).__oac.app.load();
-    const railPath = '/examples/yfinance/src/rail.js', rail = await import(railPath);
-    rail.setMagnetMode('off'); rail.setStayMode(false);
-    const path = '/examples/yfinance/src/persist.js'; (await import(path)).persistLayoutNow();
+    const railPath = '/examples/yfinance/src/rail.js',
+      rail = await import(railPath);
+    rail.setMagnetMode('off');
+    rail.setStayMode(false);
+    const path = '/examples/yfinance/src/persist.js';
+    (await import(path)).persistLayoutNow();
   });
   await page.reload();
   await page.waitForFunction(() => (window as any).__oac?.app.chart && !(window as any).__oac.app.loading);
   expect(await page.evaluate(() => (window as any).__oac.app.req.symbol)).toBe('AAPL');
-  expect(await page.evaluate(async () => {
-    const path = '/examples/yfinance/src/rail.js', rail = await import(path); return [rail.magnetMode(), rail.stayMode()];
-  })).toEqual(['strong', true]);
+  expect(
+    await page.evaluate(async () => {
+      const path = '/examples/yfinance/src/rail.js',
+        rail = await import(path);
+      return [rail.magnetMode(), rail.stayMode()];
+    }),
+  ).toEqual(['strong', true]);
   await page.evaluate(async () => {
-    (document.getElementById('symbol') as HTMLInputElement).value = 'MSFT'; await (window as any).__oac.app.load();
+    (document.getElementById('symbol') as HTMLInputElement).value = 'MSFT';
+    await (window as any).__oac.app.load();
   });
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__oac.app.workspaceCatalog.catalog.workspaces[0].panes[0].symbol)).toBe('MSFT');
   await page.evaluate(async () => {
-    (document.getElementById('symbol') as HTMLInputElement).value = 'AMZN'; await (window as any).__oac.app.load();
-    const path = '/examples/yfinance/src/persist.js'; (await import(path)).flushAutosave();
+    (document.getElementById('symbol') as HTMLInputElement).value = 'AMZN';
+    await (window as any).__oac.app.load();
+    const path = '/examples/yfinance/src/persist.js';
+    (await import(path)).flushAutosave();
   });
   await page.getByRole('button', { name: 'Layouts', exact: true }).click();
   await dialog.getByLabel('Autosave current layout', { exact: true }).check();
@@ -77,7 +89,8 @@ test('named autosave off preserves the saved source on reload and explicit or en
   await expect.poll(() => page.evaluate(() => (window as any).__oac.app.workspaceCatalog.catalog.workspaces[0].panes[0].symbol)).toBe('AMZN');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.evaluate(async () => {
-    (document.getElementById('symbol') as HTMLInputElement).value = 'NVDA'; await (window as any).__oac.app.load();
+    (document.getElementById('symbol') as HTMLInputElement).value = 'NVDA';
+    await (window as any).__oac.app.load();
   });
   await expect.poll(() => page.evaluate(() => (window as any).__oac.app.workspaceCatalog.catalog.workspaces[0].panes[0].symbol)).toBe('NVDA');
   await page.reload();
@@ -89,41 +102,67 @@ test('pending named autosave survives replay selection without saving transient 
   await openDemo(page);
   await page.waitForFunction(() => !(window as any).__oac.app.loading);
   const selected = await page.evaluate(async () => {
-    const app = (window as any).__oac.app, catalog = app.workspaceCatalog;
-    const persistPath = '/examples/yfinance/src/persist.js', replayPath = '/examples/yfinance/src/replay.js';
-    const persist = await import(persistPath), replay = await import(replayPath);
-    persist.flushAutosave(); await catalog.flushAutosave();
-    await catalog.create('Replay selection'); await catalog.setAutosave(true);
-    persist.persistLayoutNow(); await catalog.flushAutosave();
+    const app = (window as any).__oac.app,
+      catalog = app.workspaceCatalog;
+    const persistPath = '/examples/yfinance/src/persist.js',
+      replayPath = '/examples/yfinance/src/replay.js';
+    const persist = await import(persistPath),
+      replay = await import(replayPath);
+    persist.flushAutosave();
+    await catalog.flushAutosave();
+    await catalog.create('Replay selection');
+    await catalog.setAutosave(true);
+    persist.persistLayoutNow();
+    await catalog.flushAutosave();
     const previous = localStorage.getItem(persist.LAYOUT_KEY);
     const nextGrid = !app.chart.getState().grid.vertLines;
     app.chart.setGridOptions({ vertLines: nextGrid });
-    persist.autosave(); replay.enterReplay();
-    persist.flushAutosave(); await catalog.flushAutosave();
-    return { picking: app.replayPicking, unchanged: localStorage.getItem(persist.LAYOUT_KEY) === previous,
-      blocked: catalog.autosaveBlocked, error: catalog.error, nextGrid };
+    persist.autosave();
+    replay.enterReplay();
+    persist.flushAutosave();
+    await catalog.flushAutosave();
+    return {
+      picking: app.replayPicking,
+      unchanged: localStorage.getItem(persist.LAYOUT_KEY) === previous,
+      blocked: catalog.autosaveBlocked,
+      error: catalog.error,
+      nextGrid,
+    };
   });
   expect(selected).toMatchObject({ picking: true, unchanged: true, blocked: false, error: '' });
   await page.locator('#rp-pick-cancel').click();
   await expect(page.locator('#replaypick')).toBeHidden();
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app, catalog = app.workspaceCatalog;
-    const persistPath = '/examples/yfinance/src/persist.js', persist = await import(persistPath);
-    persist.autosave(); persist.flushAutosave(); await catalog.flushAutosave();
-    const saved = await catalog.storage.read(catalog.namespace);
-    return { picking: app.replayPicking, blocked: catalog.autosaveBlocked, error: catalog.error,
-      savedGrid: saved.workspaces.find((item: any) => item.id === catalog.currentId).panes[0].chart.grid.vertLines };
-  })).toEqual({ picking: false, blocked: false, error: '', savedGrid: selected.nextGrid });
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app,
+        catalog = app.workspaceCatalog;
+      const persistPath = '/examples/yfinance/src/persist.js',
+        persist = await import(persistPath);
+      persist.autosave();
+      persist.flushAutosave();
+      await catalog.flushAutosave();
+      const saved = await catalog.storage.read(catalog.namespace);
+      return {
+        picking: app.replayPicking,
+        blocked: catalog.autosaveBlocked,
+        error: catalog.error,
+        savedGrid: saved.workspaces.find((item: any) => item.id === catalog.currentId).panes[0].chart.grid.vertLines,
+      };
+    }),
+  ).toEqual({ picking: false, blocked: false, error: '', savedGrid: selected.nextGrid });
 });
 
 test('named layout storage failures stay visible and can be retried without a fallback catalog', async ({ page }) => {
   await page.addInitScript(() => {
     const original = window.indexedDB;
     (window as any).workspaceStorageDenied = true;
-    Object.defineProperty(window, 'indexedDB', { configurable: true, get() {
-      if ((window as any).workspaceStorageDenied) throw new Error('Workspace storage unavailable');
-      return original;
-    } });
+    Object.defineProperty(window, 'indexedDB', {
+      configurable: true,
+      get() {
+        if ((window as any).workspaceStorageDenied) throw new Error('Workspace storage unavailable');
+        return original;
+      },
+    });
   });
   await openDemo(page);
   await page.getByRole('button', { name: 'Layouts', exact: true }).click();
@@ -131,7 +170,9 @@ test('named layout storage failures stay visible and can be retried without a fa
   await expect(dialog.locator('#ws-error')).toContainText('Workspace storage unavailable');
   await dialog.getByLabel('Layout name', { exact: true }).fill('Retry');
   await expect(dialog.getByRole('button', { name: 'New from current', exact: true })).toBeDisabled();
-  await page.evaluate(() => { (window as any).workspaceStorageDenied = false; });
+  await page.evaluate(() => {
+    (window as any).workspaceStorageDenied = false;
+  });
   await dialog.getByRole('button', { name: 'Reload saved layouts', exact: true }).click();
   await expect(dialog.locator('#ws-error')).toBeHidden();
   await page.evaluate(() => {
@@ -169,13 +210,20 @@ test('named layout startup preserves an unavailable saved study and blocks autom
   await page.waitForFunction(() => (window as any).__oac?.app.chart && !(window as any).__oac.app.loading);
   await page.getByRole('button', { name: 'Layouts', exact: true }).click();
   await expect(dialog.locator('#ws-error')).toContainText('unavailable-saved-study');
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app, path = '/examples/yfinance/src/persist.js';
-    (await import(path)).persistLayoutNow(); await app.workspaceCatalog.flushAutosave();
-    const stored = await app.workspaceCatalog.storage.read(app.workspaceCatalog.namespace);
-    return { blocked: app.workspaceCatalog.autosaveBlocked, owner: app.workspaceCatalog.currentId,
-      retained: stored.workspaces[0].panes[0].chart.indicators.some((item: any) => item.indicatorId === 'unavailable-saved-study') };
-  })).toEqual({ blocked: true, owner: null, retained: true });
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app,
+        path = '/examples/yfinance/src/persist.js';
+      (await import(path)).persistLayoutNow();
+      await app.workspaceCatalog.flushAutosave();
+      const stored = await app.workspaceCatalog.storage.read(app.workspaceCatalog.namespace);
+      return {
+        blocked: app.workspaceCatalog.autosaveBlocked,
+        owner: app.workspaceCatalog.currentId,
+        retained: stored.workspaces[0].panes[0].chart.indicators.some((item: any) => item.indicatorId === 'unavailable-saved-study'),
+      };
+    }),
+  ).toEqual({ blocked: true, owner: null, retained: true });
 });
 
 test('closing a pending named import cancels it and replay disables source-changing layout actions', async ({ page }) => {
@@ -187,25 +235,38 @@ test('closing a pending named import cancels it and replay disables source-chang
   await expect(dialog.locator('#ws-current')).toHaveText('Current: Original');
   const text = await page.evaluate(async () => {
     const catalog = (window as any).__oac.app.workspaceCatalog;
-    const source = JSON.parse(await catalog.export(catalog.currentId)); source.panes[0].symbol = 'TSLA';
+    const source = JSON.parse(await catalog.export(catalog.currentId));
+    source.panes[0].symbol = 'TSLA';
     return JSON.stringify(source);
   });
-  let release!: () => void, waiting = false;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/api/history?**', async route => {
-    if (new URL(route.request().url()).searchParams.get('symbol') === 'TSLA') { waiting = true; await gate; }
+  let release!: () => void,
+    waiting = false;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/history?**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('symbol') === 'TSLA') {
+      waiting = true;
+      await gate;
+    }
     await route.continue();
   });
   await dialog.locator('#ws-file').setInputFiles({ name: 'pending.json', mimeType: 'application/json', buffer: Buffer.from(text) });
   await expect.poll(() => waiting).toBe(true);
   await expect(dialog.getByRole('button', { name: 'Save current', exact: true })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click(); release();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  release();
   await expect.poll(() => page.evaluate(() => (window as any).__oac.app.workspaceCatalog.busy)).toBe(false);
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return [app.req.symbol, app.workspaceCatalog.catalog.workspaces.length, app.workspaceLoading];
-  })).toEqual(['AAPL', 1, false]);
-  await page.evaluate(async () => { const path = '/examples/yfinance/src/replay.js'; (await import(path)).enterReplay(); });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return [app.req.symbol, app.workspaceCatalog.catalog.workspaces.length, app.workspaceLoading];
+    }),
+  ).toEqual(['AAPL', 1, false]);
+  await page.evaluate(async () => {
+    const path = '/examples/yfinance/src/replay.js';
+    (await import(path)).enterReplay();
+  });
   await page.getByRole('button', { name: 'Layouts', exact: true }).click();
   for (const name of ['Save current', 'New from current', 'Open selected', 'Import file']) {
     await expect(dialog.getByRole('button', { name, exact: true })).toBeDisabled();
@@ -220,7 +281,8 @@ test('named layout controls retain errors and require refresh before overwriting
   await dialog.getByRole('button', { name: 'New from current', exact: true }).click();
   await expect(dialog.locator('#ws-current')).toHaveText('Current: Desk');
   await page.evaluate(async () => {
-    const catalog = (window as any).__oac.app.workspaceCatalog, path = '/dist/openalgo-charts.workspace.mjs';
+    const catalog = (window as any).__oac.app.workspaceCatalog,
+      path = '/dist/openalgo-charts.workspace.mjs';
     const { WorkspaceRepository } = await import(path);
     await new WorkspaceRepository(catalog.storage, catalog.namespace).rename('workspace', catalog.currentId, 'Remote name');
   });
@@ -245,17 +307,21 @@ test('named layout dialog fits narrow and wide screens and restores keyboard foc
   await expect(dialog.getByLabel('Layout name', { exact: true })).toBeFocused();
   await page.screenshot({ path: info.outputPath('named-layouts-wide.png') });
   await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden(); await expect(opener).toBeFocused();
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
   await page.getByRole('button', { name: 'Full screen chart', exact: true }).click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === document.body)).toBe(true);
-  await opener.click(); await expect(dialog).toBeVisible();
+  await opener.click();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.evaluate(() => document.exitFullscreen());
   await page.setViewportSize({ width: 390, height: 740 });
   await opener.click();
   await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox();
-  expect(box).not.toBeNull(); expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.width).toBeLessThanOrEqual(390);
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.width).toBeLessThanOrEqual(390);
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);
   await page.screenshot({ path: info.outputPath('named-layouts-narrow.png') });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -264,99 +330,181 @@ test('named layout dialog fits narrow and wide screens and restores keyboard foc
 
 test('named workspace catalog publishes through real browser storage and retains saved startup ownership', async ({ page }) => {
   await openDemo(page);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app;
-    const catalogPath = '/examples/yfinance/src/workspace-catalog.js', storagePath = '/dist/openalgo-charts.workspace.mjs';
-    const persistPath = '/examples/yfinance/src/persist.js', adapterPath = '/examples/yfinance/src/workspace-document.js';
-    const { ReferenceWorkspaceCatalog } = await import(catalogPath);
-    const { createIndexedDbWorkspaceStorage } = await import(storagePath);
-    const { workspaceFromLayout } = await import(adapterPath);
-    const { layoutSnapshot } = await import(persistPath);
-    const storage = createIndexedDbWorkspaceStorage(indexedDB, 'reference-catalog-browser-test');
-    const options = { storage, namespace: 'demo', snapshot: () => workspaceFromLayout(layoutSnapshot()), open: app.openWorkspace };
-    const catalog = new ReferenceWorkspaceCatalog(options);
-    await catalog.initialize();
-    const initial = await catalog.create('Original');
-    const source = JSON.parse(await catalog.export(initial.id));
-    source.name = 'Saved source'; source.panes[0].symbol = 'TSLA';
-    const imported = await catalog.import(JSON.stringify(source));
-    const stored = await storage.read('demo');
-    const startup = await new ReferenceWorkspaceCatalog(options).initialize({ schema: 2, version: 1, dataset: 'MSFT|1d|1y' });
-    const chart = app.chart;
-    await storage.close();
-    const error = await catalog.open(initial.id).then(() => '', (failure: Error) => failure.message);
-    return { symbol: app.req.symbol, savedSymbol: stored.workspaces.find((item: any) => item.id === imported.id).panes[0].symbol,
-      currentMatches: catalog.currentId === imported.id, recentMatches: stored.recentWorkspaceIds[0] === imported.id,
-      startupSymbol: startup.request.symbol, autosave: stored.autosave, unchangedAfterFailure: app.chart === chart, error };
-  })).toMatchObject({ symbol: 'TSLA', savedSymbol: 'TSLA', currentMatches: true, recentMatches: true,
-    startupSymbol: 'TSLA', autosave: false, unchangedAfterFailure: true, error: expect.stringMatching(/closed/) });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app;
+      const catalogPath = '/examples/yfinance/src/workspace-catalog.js',
+        storagePath = '/dist/openalgo-charts.workspace.mjs';
+      const persistPath = '/examples/yfinance/src/persist.js',
+        adapterPath = '/examples/yfinance/src/workspace-document.js';
+      const { ReferenceWorkspaceCatalog } = await import(catalogPath);
+      const { createIndexedDbWorkspaceStorage } = await import(storagePath);
+      const { workspaceFromLayout } = await import(adapterPath);
+      const { layoutSnapshot } = await import(persistPath);
+      const storage = createIndexedDbWorkspaceStorage(indexedDB, 'reference-catalog-browser-test');
+      const options = { storage, namespace: 'demo', snapshot: () => workspaceFromLayout(layoutSnapshot()), open: app.openWorkspace };
+      const catalog = new ReferenceWorkspaceCatalog(options);
+      await catalog.initialize();
+      const initial = await catalog.create('Original');
+      const source = JSON.parse(await catalog.export(initial.id));
+      source.name = 'Saved source';
+      source.panes[0].symbol = 'TSLA';
+      const imported = await catalog.import(JSON.stringify(source));
+      const stored = await storage.read('demo');
+      const startup = await new ReferenceWorkspaceCatalog(options).initialize({ schema: 2, version: 1, dataset: 'MSFT|1d|1y' });
+      const chart = app.chart;
+      await storage.close();
+      const error = await catalog.open(initial.id).then(
+        () => '',
+        (failure: Error) => failure.message,
+      );
+      return {
+        symbol: app.req.symbol,
+        savedSymbol: stored.workspaces.find((item: any) => item.id === imported.id).panes[0].symbol,
+        currentMatches: catalog.currentId === imported.id,
+        recentMatches: stored.recentWorkspaceIds[0] === imported.id,
+        startupSymbol: startup.request.symbol,
+        autosave: stored.autosave,
+        unchangedAfterFailure: app.chart === chart,
+        error,
+      };
+    }),
+  ).toMatchObject({
+    symbol: 'TSLA',
+    savedSymbol: 'TSLA',
+    currentMatches: true,
+    recentMatches: true,
+    startupSymbol: 'TSLA',
+    autosave: false,
+    unchangedAfterFailure: true,
+    error: expect.stringMatching(/closed/),
+  });
 });
 
 test('prepared workspace switches both sources only after every history and storage write are ready', async ({ page }, info) => {
   await page.setViewportSize({ width: 1360, height: 900 });
   await openDemo(page);
   let releaseHistory!: () => void;
-  const gate = new Promise<void>(resolve => { releaseHistory = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    releaseHistory = resolve;
+  });
   let waiting = false;
-  await page.route('**/api/history?**', async route => {
-    if (new URL(route.request().url()).searchParams.get('symbol') === 'TSLA') { waiting = true; await gate; }
+  await page.route('**/api/history?**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('symbol') === 'TSLA') {
+      waiting = true;
+      await gate;
+    }
     await route.continue();
   });
   await page.evaluate(async () => {
     const app = (window as any).__oac.app;
     if (typeof app.openWorkspace !== 'function') throw new Error('Workspace switching is not installed');
-    const snapshotPath = '/examples/yfinance/src/persist.js', adapterPath = '/examples/yfinance/src/workspace-document.js';
+    const snapshotPath = '/examples/yfinance/src/persist.js',
+      adapterPath = '/examples/yfinance/src/workspace-document.js';
     const snapshot = (await import(snapshotPath)).layoutSnapshot();
     snapshot.request = { symbol: 'TSLA', interval: '15m', period: '1mo' };
-    snapshot.chartType = 'line'; snapshot.timezone = 'America/New_York'; snapshot.focusPane = 2;
-    snapshot.secondary = { request: { symbol: 'MSFT', interval: '1h', period: '1mo' }, chartType: 't:point-figure', pfmode: 'percent',
-      width: 35, state: { version: 1, timezone: 'Asia/Kolkata', indicators: [] }, comparisons: [] };
-    const stored = new Promise(resolve => { app.releaseWorkspaceStorage = resolve; });
-    app.workspaceResult = app.openWorkspace((await import(adapterPath)).workspaceFromLayout(snapshot), () => stored)
-      .then(() => 'done', (error: Error) => error.message);
+    snapshot.chartType = 'line';
+    snapshot.timezone = 'America/New_York';
+    snapshot.focusPane = 2;
+    snapshot.secondary = {
+      request: { symbol: 'MSFT', interval: '1h', period: '1mo' },
+      chartType: 't:point-figure',
+      pfmode: 'percent',
+      width: 35,
+      state: { version: 1, timezone: 'Asia/Kolkata', indicators: [] },
+      comparisons: [],
+    };
+    const stored = new Promise((resolve) => {
+      app.releaseWorkspaceStorage = resolve;
+    });
+    app.workspaceResult = app
+      .openWorkspace((await import(adapterPath)).workspaceFromLayout(snapshot), () => stored)
+      .then(
+        () => 'done',
+        (error: Error) => error.message,
+      );
   });
   await expect.poll(() => waiting).toBe(true);
-  expect(await page.evaluate(() => { const app = (window as any).__oac.app; return [app.req.symbol, Boolean(app.chart2), app.workspaceLoading]; }))
-    .toEqual(['AAPL', false, true]);
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return [app.req.symbol, Boolean(app.chart2), app.workspaceLoading];
+    }),
+  ).toEqual(['AAPL', false, true]);
   releaseHistory();
   await page.waitForTimeout(150);
   expect(await page.evaluate(() => (window as any).__oac.app.req.symbol)).toBe('AAPL');
-  expect(await page.evaluate(async () => { const app = (window as any).__oac.app; app.releaseWorkspaceStorage(); return await app.workspaceResult; })).toBe('done');
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { primary: app.req, secondary: { symbol: app.p2.symbol, interval: app.p2.interval, period: app.p2.period },
-      types: [app.chart.primarySeriesInfo().type, app.chart2.primarySeriesInfo().type],
-      zones: [app.chart.timezone(), app.chart2.timezone()], focused: app.focusPane,
-      secondaryWidth: (document.getElementById('pane2') as HTMLElement).style.flexBasis, pending: app.workspaceLoading };
-  })).toEqual({ primary: { symbol: 'TSLA', interval: '15m', period: '1mo' }, secondary: { symbol: 'MSFT', interval: '1h', period: '1mo' },
-    types: ['line', 'point-figure'], zones: ['America/New_York', 'Asia/Kolkata'], focused: 2, secondaryWidth: '35%', pending: false });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app;
+      app.releaseWorkspaceStorage();
+      return await app.workspaceResult;
+    }),
+  ).toBe('done');
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        primary: app.req,
+        secondary: { symbol: app.p2.symbol, interval: app.p2.interval, period: app.p2.period },
+        types: [app.chart.primarySeriesInfo().type, app.chart2.primarySeriesInfo().type],
+        zones: [app.chart.timezone(), app.chart2.timezone()],
+        focused: app.focusPane,
+        secondaryWidth: (document.getElementById('pane2') as HTMLElement).style.flexBasis,
+        pending: app.workspaceLoading,
+      };
+    }),
+  ).toEqual({
+    primary: { symbol: 'TSLA', interval: '15m', period: '1mo' },
+    secondary: { symbol: 'MSFT', interval: '1h', period: '1mo' },
+    types: ['line', 'point-figure'],
+    zones: ['America/New_York', 'Asia/Kolkata'],
+    focused: 2,
+    secondaryWidth: '35%',
+    pending: false,
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('reference-prepared-workspace.png') });
 });
 
 test('failed workspace storage and source changes leave the current charts intact', async ({ page }) => {
   await openDemo(page);
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app;
-    if (typeof app.openWorkspace !== 'function') throw new Error('Workspace switching is not installed');
-    const snapshotPath = '/examples/yfinance/src/persist.js', adapterPath = '/examples/yfinance/src/workspace-document.js';
-    const snapshot = (await import(snapshotPath)).layoutSnapshot();
-    snapshot.request = { symbol: 'TSLA', interval: '15m', period: '1mo' };
-    const document = (await import(adapterPath)).workspaceFromLayout(snapshot);
-    const original = app.chart;
-    const failure = await app.openWorkspace(document, () => Promise.reject(new Error('Storage refused'))).then(() => '', (error: Error) => error.message);
-    let release: () => void = () => {};
-    const begun = new Promise<void>(resolve => { release = resolve; });
-    const pending = app.openWorkspace(document, (signal: AbortSignal) => {
-      release();
-      return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
-    }).then(() => '', (error: Error) => error.message);
-    await begun;
-    app.chart.setDataContext({ ...app.chart.getDataContext(), symbol: 'CHANGED' });
-    const cancelled = await pending;
-    return { failure, cancelled, sameChart: app.chart === original, request: app.req.symbol, pending: app.workspaceLoading };
-  })).toMatchObject({ failure: 'Storage refused', cancelled: 'Layout preparation was cancelled', sameChart: true, request: 'AAPL', pending: false });
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app;
+      if (typeof app.openWorkspace !== 'function') throw new Error('Workspace switching is not installed');
+      const snapshotPath = '/examples/yfinance/src/persist.js',
+        adapterPath = '/examples/yfinance/src/workspace-document.js';
+      const snapshot = (await import(snapshotPath)).layoutSnapshot();
+      snapshot.request = { symbol: 'TSLA', interval: '15m', period: '1mo' };
+      const document = (await import(adapterPath)).workspaceFromLayout(snapshot);
+      const original = app.chart;
+      const failure = await app
+        .openWorkspace(document, () => Promise.reject(new Error('Storage refused')))
+        .then(
+          () => '',
+          (error: Error) => error.message,
+        );
+      let release: () => void = () => {};
+      const begun = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const pending = app
+        .openWorkspace(document, (signal: AbortSignal) => {
+          release();
+          return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+        })
+        .then(
+          () => '',
+          (error: Error) => error.message,
+        );
+      await begun;
+      app.chart.setDataContext({ ...app.chart.getDataContext(), symbol: 'CHANGED' });
+      const cancelled = await pending;
+      return { failure, cancelled, sameChart: app.chart === original, request: app.req.symbol, pending: app.workspaceLoading };
+    }),
+  ).toMatchObject({ failure: 'Storage refused', cancelled: 'Layout preparation was cancelled', sameChart: true, request: 'AAPL', pending: false });
 });
 
 test('workspace installation failure restores transformed charts from their original raw histories', async ({ page }) => {
@@ -364,51 +512,110 @@ test('workspace installation failure restores transformed charts from their orig
   await openDemo(page);
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
   await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 0 && !(window as any).__oac.app.loading2);
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app;
-    (document.getElementById('ctype') as HTMLSelectElement).value = 't:heikin-ashi'; app.render();
-    app.p2.chartType = 't:heikin-ashi'; app.rebuildSecondary();
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const before = { primary: app.chart.primaryBars(), secondary: app.chart2.primaryBars(), request: { ...app.req }, p2: { ...app.p2 } };
-    const snapshotPath = '/examples/yfinance/src/persist.js', adapterPath = '/examples/yfinance/src/workspace-document.js';
-    const snapshot = (await import(snapshotPath)).layoutSnapshot(); snapshot.request.symbol = 'TSLA';
-    const documentValue = (await import(adapterPath)).workspaceFromLayout(snapshot);
-    const host = document.getElementById('chart')!, append = host.appendChild;
-    let fail = true, revertedStorage = false;
-    host.appendChild = function<T extends Node>(child: T): T {
-      if (fail) { fail = false; throw new Error('Chart installation refused'); }
-      return append.call(this, child) as T;
-    };
-    let error = '';
-    try { await app.openWorkspace(documentValue, async () => ({ rollback: async () => { revertedStorage = true; } })); }
-    catch (failure) { error = (failure as Error).message; }
-    finally { host.appendChild = append; }
-    return { error, revertedStorage, primary: JSON.stringify(app.chart.primaryBars()) === JSON.stringify(before.primary),
-      secondary: JSON.stringify(app.chart2.primaryBars()) === JSON.stringify(before.secondary),
-      request: app.req, expectedRequest: before.request, secondSymbol: app.p2.symbol, expectedSecondSymbol: before.p2.symbol,
-      pending: app.workspaceLoading };
-  })).toMatchObject({ error: 'Chart installation refused', revertedStorage: true, primary: true, secondary: true,
-    request: { symbol: 'AAPL' }, expectedRequest: { symbol: 'AAPL' }, secondSymbol: 'MSFT', expectedSecondSymbol: 'MSFT', pending: false });
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app;
+      (document.getElementById('ctype') as HTMLSelectElement).value = 't:heikin-ashi';
+      app.render();
+      app.p2.chartType = 't:heikin-ashi';
+      app.rebuildSecondary();
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const before = { primary: app.chart.primaryBars(), secondary: app.chart2.primaryBars(), request: { ...app.req }, p2: { ...app.p2 } };
+      const snapshotPath = '/examples/yfinance/src/persist.js',
+        adapterPath = '/examples/yfinance/src/workspace-document.js';
+      const snapshot = (await import(snapshotPath)).layoutSnapshot();
+      snapshot.request.symbol = 'TSLA';
+      const documentValue = (await import(adapterPath)).workspaceFromLayout(snapshot);
+      const host = document.getElementById('chart')!,
+        append = host.appendChild;
+      let fail = true,
+        revertedStorage = false;
+      host.appendChild = function <T extends Node>(child: T): T {
+        if (fail) {
+          fail = false;
+          throw new Error('Chart installation refused');
+        }
+        return append.call(this, child) as T;
+      };
+      let error = '';
+      try {
+        await app.openWorkspace(documentValue, async () => ({
+          rollback: async () => {
+            revertedStorage = true;
+          },
+        }));
+      } catch (failure) {
+        error = (failure as Error).message;
+      } finally {
+        host.appendChild = append;
+      }
+      return {
+        error,
+        revertedStorage,
+        primary: JSON.stringify(app.chart.primaryBars()) === JSON.stringify(before.primary),
+        secondary: JSON.stringify(app.chart2.primaryBars()) === JSON.stringify(before.secondary),
+        request: app.req,
+        expectedRequest: before.request,
+        secondSymbol: app.p2.symbol,
+        expectedSecondSymbol: before.p2.symbol,
+        pending: app.workspaceLoading,
+      };
+    }),
+  ).toMatchObject({
+    error: 'Chart installation refused',
+    revertedStorage: true,
+    primary: true,
+    secondary: true,
+    request: { symbol: 'AAPL' },
+    expectedRequest: { symbol: 'AAPL' },
+    secondSymbol: 'MSFT',
+    expectedSecondSymbol: 'MSFT',
+    pending: false,
+  });
 });
 
 test('workspace installation keeps drawing anchors and fired alerts without evaluating restored history', async ({ page }) => {
   await openDemo(page);
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app, tail = app.chart.primaryBars().at(-1);
-    const drawing = app.draw.add({ tool: 'horizontal-line', paneIndex: 0, points: [{ time: tail.time, price: 1 }], style: {} });
-    app.alerts.add({ id: 'workspace-armed', source: { kind: 'drawing', drawingId: drawing.id }, condition: 'greaterThan' });
-    app.alerts.add({ id: 'workspace-fired', source: { kind: 'price', price: 1 }, state: 'triggered', repeat: 'once' });
-    const snapshotPath = '/examples/yfinance/src/persist.js', adapterPath = '/examples/yfinance/src/workspace-document.js';
-    const snapshot = (await import(snapshotPath)).layoutSnapshot();
-    const prototype = Object.getPrototypeOf(app.chart), emit = prototype.emit;
-    let triggered = 0;
-    prototype.emit = function(type: string, value: unknown) { if (type === 'alert:triggered') triggered++; return emit.call(this, type, value); };
-    try { await app.openWorkspace((await import(adapterPath)).workspaceFromLayout(snapshot)); }
-    finally { prototype.emit = emit; }
-    return { triggered, anchored: Boolean(app.draw.get(drawing.id)), available: app.alerts.availability('workspace-armed').available,
-      alerts: app.alerts.list().map((alert: any) => [alert.id, alert.state]), pending: app.workspaceLoading };
-  })).toEqual({ triggered: 0, anchored: true, available: true,
-    alerts: [['workspace-armed', 'armed'], ['workspace-fired', 'triggered']], pending: false });
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app,
+        tail = app.chart.primaryBars().at(-1);
+      const drawing = app.draw.add({ tool: 'horizontal-line', paneIndex: 0, points: [{ time: tail.time, price: 1 }], style: {} });
+      app.alerts.add({ id: 'workspace-armed', source: { kind: 'drawing', drawingId: drawing.id }, condition: 'greaterThan' });
+      app.alerts.add({ id: 'workspace-fired', source: { kind: 'price', price: 1 }, state: 'triggered', repeat: 'once' });
+      const snapshotPath = '/examples/yfinance/src/persist.js',
+        adapterPath = '/examples/yfinance/src/workspace-document.js';
+      const snapshot = (await import(snapshotPath)).layoutSnapshot();
+      const prototype = Object.getPrototypeOf(app.chart),
+        emit = prototype.emit;
+      let triggered = 0;
+      prototype.emit = function (type: string, value: unknown) {
+        if (type === 'alert:triggered') triggered++;
+        return emit.call(this, type, value);
+      };
+      try {
+        await app.openWorkspace((await import(adapterPath)).workspaceFromLayout(snapshot));
+      } finally {
+        prototype.emit = emit;
+      }
+      return {
+        triggered,
+        anchored: Boolean(app.draw.get(drawing.id)),
+        available: app.alerts.availability('workspace-armed').available,
+        alerts: app.alerts.list().map((alert: any) => [alert.id, alert.state]),
+        pending: app.workspaceLoading,
+      };
+    }),
+  ).toEqual({
+    triggered: 0,
+    anchored: true,
+    available: true,
+    alerts: [
+      ['workspace-armed', 'armed'],
+      ['workspace-fired', 'triggered'],
+    ],
+    pending: false,
+  });
 });
 
 test('portable reference workspace captures both real charts without losing studies or source ownership', async ({ page }) => {
@@ -429,13 +636,20 @@ test('portable reference workspace captures both real charts without losing stud
     const portable = adapter.workspaceFromLayout(snapshot, { magnet: 'weak', stay: true });
     const restored = adapter.layoutFromWorkspace(portable);
     const again = adapter.workspaceFromLayout(restored);
-    return { same: JSON.stringify(portable) === JSON.stringify(again),
-      primary: restored.request, secondary: restored.secondary.request, focus: restored.focusPane,
-      timezone: restored.timezone, studies: restored.indicators,
-      expectedStudies: snapshot.indicators, secondaryState: restored.secondary.state,
-      expectedSecondaryState: snapshot.secondary.state, chartFields: Object.keys(snapshot).filter(key => key in portable.panes[0].chart),
-      unexpectedFields: Object.keys(app.chart.getState()).filter(key => !(key in portable.panes[0].chart)),
-      containsHistory: JSON.stringify(portable).includes('currentBars') };
+    return {
+      same: JSON.stringify(portable) === JSON.stringify(again),
+      primary: restored.request,
+      secondary: restored.secondary.request,
+      focus: restored.focusPane,
+      timezone: restored.timezone,
+      studies: restored.indicators,
+      expectedStudies: snapshot.indicators,
+      secondaryState: restored.secondary.state,
+      expectedSecondaryState: snapshot.secondary.state,
+      chartFields: Object.keys(snapshot).filter((key) => key in portable.panes[0].chart),
+      unexpectedFields: Object.keys(app.chart.getState()).filter((key) => !(key in portable.panes[0].chart)),
+      containsHistory: JSON.stringify(portable).includes('currentBars'),
+    };
   });
   expect(result.same).toBe(true);
   expect(result.primary.symbol).toBe('AAPL');
@@ -458,78 +672,128 @@ test('primary layout selection is restored before the first history request', as
     app.transforms = { 'point-figure': { mode: 'percent', percent: 0.5, reversal: 2, method: 'close' } };
     await app.load();
     app.chart.setTimezone('America/New_York');
-    const source = '/examples/yfinance/src/persist.js'; (await import(source)).persistLayoutNow();
+    const source = '/examples/yfinance/src/persist.js';
+    (await import(source)).persistLayoutNow();
   });
   const requests: string[] = [];
-  page.on('request', request => {
+  page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.pathname === '/api/history') requests.push(['symbol', 'interval', 'period'].map(key => url.searchParams.get(key)).join('/'));
+    if (url.pathname === '/api/history') requests.push(['symbol', 'interval', 'period'].map((key) => url.searchParams.get(key)).join('/'));
   });
   await page.reload();
   await page.waitForFunction(() => (window as any).__oac?.app.chart && !(window as any).__oac.app.loading);
   expect(requests[0]).toBe('TSLA/15m/1mo');
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { request: app.req, timezone: app.chart.timezone(), type: app.chart.getState().series[0].type,
-      selection: (document.getElementById('ctype') as HTMLSelectElement).value,
-      transform: app.chart.seriesTransform(app.chart.primarySeries()) };
-  })).toEqual({ request: { symbol: 'TSLA', interval: '15m', period: '1mo' }, timezone: 'America/New_York',
-    type: 'point-figure', selection: 't:point-figure',
-    transform: { type: 'point-figure', options: { mode: 'percent', percent: 0.5, reversal: 2, method: 'close' } } });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        request: app.req,
+        timezone: app.chart.timezone(),
+        type: app.chart.getState().series[0].type,
+        selection: (document.getElementById('ctype') as HTMLSelectElement).value,
+        transform: app.chart.seriesTransform(app.chart.primarySeries()),
+      };
+    }),
+  ).toEqual({
+    request: { symbol: 'TSLA', interval: '15m', period: '1mo' },
+    timezone: 'America/New_York',
+    type: 'point-figure',
+    selection: 't:point-figure',
+    transform: { type: 'point-figure', options: { mode: 'percent', percent: 0.5, reversal: 2, method: 'close' } },
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('reference-primary-layout-restored.png') });
 });
 
 test('saved display timezone restores while monthly bars use the exchange calendar', async ({ page }) => {
   await page.addInitScript(() => {
     Date.now = () => Date.UTC(2026, 2, 2, 12);
-    localStorage.setItem('oa-charts:layout', JSON.stringify({ schema: 2, version: 1,
-      dataset: 'TSLA|1mo|5y', request: { symbol: 'TSLA', interval: '1mo', period: '5y' },
-      chartType: 'line', pfmode: 'atr', timezone: 'UTC', indicators: [] }));
+    localStorage.setItem(
+      'oa-charts:layout',
+      JSON.stringify({
+        schema: 2,
+        version: 1,
+        dataset: 'TSLA|1mo|5y',
+        request: { symbol: 'TSLA', interval: '1mo', period: '5y' },
+        chartType: 'line',
+        pfmode: 'atr',
+        timezone: 'UTC',
+        indicators: [],
+      }),
+    );
   });
   const requests: string[] = [];
-  await page.route('**/api/history?**', async route => {
+  await page.route('**/api/history?**', async (route) => {
     const query = new URL(route.request().url()).searchParams;
     requests.push(query.get('symbol') + '/' + query.get('interval') + '/' + query.get('period'));
-    await route.fulfill({ json: ['2026-01-30T14:30:00Z', '2026-02-02T14:30:00Z', '2026-02-27T14:30:00Z'].map((time, i) => ({
-      time: Date.parse(time) / 1000, open: 10 * (i + 1), high: 10 * (i + 1), low: 10 * (i + 1), close: 10 * (i + 1), volume: i + 1,
-    })) });
+    await route.fulfill({
+      json: ['2026-01-30T14:30:00Z', '2026-02-02T14:30:00Z', '2026-02-27T14:30:00Z'].map((time, i) => ({
+        time: Date.parse(time) / 1000,
+        open: 10 * (i + 1),
+        high: 10 * (i + 1),
+        low: 10 * (i + 1),
+        close: 10 * (i + 1),
+        volume: i + 1,
+      })),
+    });
   });
   await openDemo(page);
   expect(requests[0]).toBe('TSLA/1d/5y');
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { timezone: app.chart.timezone(), bars: app.chart.primaryBars().map((bar: any) => ({ time: bar.time, close: bar.close, volume: bar.volume })) };
-  })).toEqual({ timezone: 'UTC', bars: [
-    { time: Date.parse('2026-01-01T05:00:00Z') / 1000, close: 10, volume: 1 },
-    { time: Date.parse('2026-02-01T05:00:00Z') / 1000, close: 30, volume: 5 },
-  ] });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        timezone: app.chart.timezone(),
+        bars: app.chart.primaryBars().map((bar: any) => ({ time: bar.time, close: bar.close, volume: bar.volume })),
+      };
+    }),
+  ).toEqual({
+    timezone: 'UTC',
+    bars: [
+      { time: Date.parse('2026-01-01T05:00:00Z') / 1000, close: 10, volume: 1 },
+      { time: Date.parse('2026-02-01T05:00:00Z') / 1000, close: 30, volume: 5 },
+    ],
+  });
 });
 
 test('all-chart replay shares time, scope and restoration through its controls', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1360, height: 900 });
   await openDemo(page);
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
   await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 30 && !(window as any).__oac.app.loading2);
-  await page.route('**/api/history?**', route => route.fulfill({ json: [] }));
+  await page.route('**/api/history?**', (route) => route.fulfill({ json: [] }));
   const seed = await page.evaluate(() => {
-    const app = (window as any).__oac.app, start = Date.UTC(2024, 0, 2) / 1000;
-    const bars = (step: number, count: number) => Array.from({ length: count }, (_, i) => ({
-      time: start + i * step, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 100 + i,
-    }));
-    app.req.interval = '5m'; app.chart.setDataContext({ ...app.chart.getDataContext(), interval: '5m' });
-    app.currentBars = bars(300, 20); app.chart.primarySeries().setData(app.currentBars);
+    const app = (window as any).__oac.app,
+      start = Date.UTC(2024, 0, 2) / 1000;
+    const bars = (step: number, count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        time: start + i * step,
+        open: 100 + i,
+        high: 102 + i,
+        low: 99 + i,
+        close: 101 + i,
+        volume: 100 + i,
+      }));
+    app.req.interval = '5m';
+    app.chart.setDataContext({ ...app.chart.getDataContext(), interval: '5m' });
+    app.currentBars = bars(300, 20);
+    app.chart.primarySeries().setData(app.currentBars);
     app.chart2.primarySeries().setData(bars(3600, 5));
     app.replayReadoutValues = null;
     const setValues = app.symbolLegend2.setValues.bind(app.symbolLegend2);
     app.symbolLegend2.setValues = (values: any[]) => {
-      app.replayReadoutValues = values.map(value => ({ ...value })); setValues(values);
+      app.replayReadoutValues = values.map((value) => ({ ...value }));
+      setValues(values);
     };
-    return { time: start, views: [app.chart, app.chart2].map(chart => ({
-      barSpacing: chart.timeScale.barSpacing, rightOffset: chart.timeScale.rightOffset,
-    })) };
+    return {
+      time: start,
+      views: [app.chart, app.chart2].map((chart) => ({
+        barSpacing: chart.timeScale.barSpacing,
+        rightOffset: chart.timeScale.rightOffset,
+      })),
+    };
   });
   const time = seed.time;
   await page.locator('#chart').focus();
@@ -538,38 +802,46 @@ test('all-chart replay shares time, scope and restoration through its controls',
   await expect(page.locator('#rp-pick-scope')).toHaveText('All charts');
   await expect(page.locator('#chart2')).toHaveClass(/is-picking/);
   await page.evaluate(async () => {
-    const path = '/examples/yfinance/src/replay.js'; await (await import(path)).startReplayAt(1);
+    const path = '/examples/yfinance/src/replay.js';
+    await (await import(path)).startReplayAt(1);
   });
-  const snapshot = () => page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { time: app.replay.state().time, scope: app.replay.state().scope,
-      counts: [app.chart.primaryBars().length, app.chart2.primaryBars().length],
-      volume: [app.volume.getData().length, app.volume2.getData().length],
-      secondaryReadout: app.replayReadoutValues,
-      secondaryClose: Number(app.replayReadoutValues?.find((value: any) => value.label === 'C')?.text) };
-  });
+  const snapshot = () =>
+    page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        time: app.replay.state().time,
+        scope: app.replay.state().scope,
+        counts: [app.chart.primaryBars().length, app.chart2.primaryBars().length],
+        volume: [app.volume.getData().length, app.volume2.getData().length],
+        secondaryReadout: app.replayReadoutValues,
+        secondaryClose: Number(app.replayReadoutValues?.find((value: any) => value.label === 'C')?.text),
+      };
+    });
   expect(await snapshot()).toMatchObject({ time: time + 600, scope: 'all', counts: [2, 0], volume: [2, 0], secondaryReadout: [] });
-  expect(await page.locator('#replaybar').evaluate(node => node.parentElement?.id)).toBe('split');
+  expect(await page.locator('#replaybar').evaluate((node) => node.parentElement?.id)).toBe('split');
   // No finer bars arrive, so each 5-minute candle forms over five simulated
   // one-minute steps: one step forward is a minute, and the forming candle shows.
-  await page.locator('#rp-fwd').focus(); await page.keyboard.press('Enter');
+  await page.locator('#rp-fwd').focus();
+  await page.keyboard.press('Enter');
   expect(await snapshot()).toMatchObject({ time: time + 660, counts: [3, 0] });
   await page.locator('#chart2').focus();
   await page.locator('#rp-scope').click();
   expect(await snapshot()).toMatchObject({ time: time + 660, scope: 'focused', counts: [3, 5] });
-  expect(await page.evaluate(() => {
-    const scale = (window as any).__oac.app.chart2.timeScale;
-    return { barSpacing: scale.barSpacing, rightOffset: scale.rightOffset };
-  })).toEqual(seed.views[1]);
+  expect(
+    await page.evaluate(() => {
+      const scale = (window as any).__oac.app.chart2.timeScale;
+      return { barSpacing: scale.barSpacing, rightOffset: scale.rightOffset };
+    }),
+  ).toEqual(seed.views[1]);
   await page.locator('#rp-scope').click();
   expect(await snapshot()).toMatchObject({ time: time + 660, scope: 'all', counts: [3, 0] });
-  await page.evaluate(start => (window as any).__oac.app.replay.seekTime(start + 3600), time);
+  await page.evaluate((start) => (window as any).__oac.app.replay.seekTime(start + 3600), time);
   expect(await snapshot()).toMatchObject({ time: time + 3600, counts: [12, 1], volume: [12, 1], secondaryClose: 101 });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('reference-all-replay.png') });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.locator('#replaybar').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.locator('#replaybar').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('reference-all-replay-narrow.png') });
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.locator('#chart2').focus();
@@ -583,16 +855,18 @@ test('all-chart replay shares time, scope and restoration through its controls',
   expect(await snapshot()).toMatchObject({ time: time + 3660, scope: 'focused', counts: [13, 5] });
   await page.locator('#rp-scope').click();
   expect(await snapshot()).toMatchObject({ time: time + 3660, scope: 'all', counts: [13, 1] });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('reference-all-replay-fullscreen.png') });
   await page.getByRole('button', { name: 'Exit full screen (Esc)', exact: true }).click();
   await page.getByRole('button', { name: 'Close the second chart', exact: true }).click();
   await expect(page.locator('#replaybar')).toBeHidden();
   expect(await page.evaluate(() => (window as any).__oac.app.chart.primaryBars().length)).toBe(20);
-  expect(await page.evaluate(() => {
-    const scale = (window as any).__oac.app.chart.timeScale;
-    return { barSpacing: scale.barSpacing, rightOffset: scale.rightOffset };
-  })).toEqual(seed.views[0]);
+  expect(
+    await page.evaluate(() => {
+      const scale = (window as any).__oac.app.chart.timeScale;
+      return { barSpacing: scale.barSpacing, rightOffset: scale.rightOffset };
+    }),
+  ).toEqual(seed.views[0]);
   expect(errors).toEqual([]);
 });
 
@@ -606,22 +880,26 @@ test('narrow chart legends keep whole close readings inside the plot', async ({ 
     const { PaneLegend } = await import(source);
     const draw = PaneLegend.prototype.draw;
     (window as any).__legendReadings = [];
-    PaneLegend.prototype.draw = function(ctx: CanvasRenderingContext2D, rc: any) {
+    PaneLegend.prototype.draw = function (ctx: CanvasRenderingContext2D, rc: any) {
       const fill = ctx.fillText;
       ctx.fillText = (text: string, x: number, y: number) => {
         (window as any).__legendReadings.push({ text, right: x + ctx.measureText(text).width, limit: rc.plotWidth * rc.dpr });
         fill.call(ctx, text, x, y);
       };
-      try { draw.call(this, ctx, rc); } finally { ctx.fillText = fill; }
+      try {
+        draw.call(this, ctx, rc);
+      } finally {
+        ctx.fillText = fill;
+      }
     };
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.mouse.move(5, 835);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const readings = await page.evaluate(() => (window as any).__legendReadings as { text: string; right: number; limit: number }[]);
   expect(readings.length).toBeGreaterThan(0);
-  expect(readings.filter(reading => reading.right > reading.limit + 0.1)).toEqual([]);
-  expect(readings.some(reading => reading.text === 'C')).toBe(true);
+  expect(readings.filter((reading) => reading.right > reading.limit + 0.1)).toEqual([]);
+  expect(readings.some((reading) => reading.text === 'C')).toBe(true);
   await page.screenshot({ path: info.outputPath('reference-compact-readouts.png') });
 });
 
@@ -652,7 +930,9 @@ test('fullscreen follows the selected chart and retains shared controls and dial
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
   await expect(page.locator('#chart2')).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('#shellbar').evaluate(node => { node.scrollLeft = node.scrollWidth; });
+  await page.locator('#shellbar').evaluate((node) => {
+    node.scrollLeft = node.scrollWidth;
+  });
   const selector = await page.getByRole('button', { name: /^Selected chart, / }).boundingBox();
   expect(selector?.x).toBeGreaterThanOrEqual(0);
   expect((selector?.x || 0) + (selector?.width || 0)).toBeLessThanOrEqual(390);
@@ -663,8 +943,8 @@ test('fullscreen follows the selected chart and retains shared controls and dial
   await expect(page.locator('body')).toHaveAttribute('data-fullscreen-pane', '2');
   await page.getByRole('button', { name: 'Close the second chart', exact: true }).click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
-  expect(await page.locator('#rail').evaluate(node => node.parentElement?.matches('main.stage'))).toBe(true);
-  expect(await page.locator('#mobilebar').evaluate(node => node.parentElement?.matches('main.stage'))).toBe(true);
+  expect(await page.locator('#rail').evaluate((node) => node.parentElement?.matches('main.stage'))).toBe(true);
+  expect(await page.locator('#mobilebar').evaluate((node) => node.parentElement?.matches('main.stage'))).toBe(true);
 });
 
 test('shared replay keeps its selected chart owner through focus changes and exit', async ({ page }, info) => {
@@ -672,8 +952,9 @@ test('shared replay keeps its selected chart owner through focus changes and exi
   await openDemo(page);
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
   await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 30 && !(window as any).__oac.app.loading2);
-  await page.route('**/api/history?**', route => new URL(route.request().url()).searchParams.get('interval') === '15m'
-    ? route.fulfill({ json: [] }) : route.continue());
+  await page.route('**/api/history?**', (route) =>
+    new URL(route.request().url()).searchParams.get('interval') === '15m' ? route.fulfill({ json: [] }) : route.continue(),
+  );
   const before = await page.evaluate(() => {
     const app = (window as any).__oac.app;
     return [app.chart.primaryBars().length, app.chart2.primaryBars().length];
@@ -701,15 +982,17 @@ test('shared replay keeps its selected chart owner through focus changes and exi
   expect(await page.evaluate(() => (window as any).__oac.app.chart2.primaryBars().length)).toBe(7);
   await page.screenshot({ path: info.outputPath('reference-owned-replay.png') });
   await page.setViewportSize({ width: 390, height: 844 });
-  expect(await page.locator('#replaybar').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  expect(await page.locator('#replaybar').evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.screenshot({ path: info.outputPath('reference-owned-replay-narrow.png') });
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.getByRole('button', { name: 'Exit replay', exact: true }).click();
   await page.locator('#rp-leave-go').click();
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return [app.chart.primaryBars().length, app.chart2.primaryBars().length];
-  })).toEqual(before);
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return [app.chart.primaryBars().length, app.chart2.primaryBars().length];
+    }),
+  ).toEqual(before);
   await expect(page.locator('#replaybar')).toBeHidden();
 });
 
@@ -720,10 +1003,17 @@ test('pointer replay selection locks both charts and closing its owner cancels p
   await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 30 && !(window as any).__oac.app.loading2);
   let release!: () => void;
   let started!: () => void;
-  const waiting = new Promise<void>(resolve => { started = resolve; });
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/api/history?**', async route => {
-    if (new URL(route.request().url()).searchParams.get('interval') !== '15m') { await route.continue(); return; }
+  const waiting = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/history?**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('interval') !== '15m') {
+      await route.continue();
+      return;
+    }
     started();
     await gate;
     await route.fulfill({ json: [] }).catch(() => {});
@@ -743,16 +1033,18 @@ test('pointer replay selection locks both charts and closing its owner cancels p
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
   await waiting;
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app;
-    for (const chart of [app.chart, app.chart2]) {
-      const tail = chart.primaryBars().at(-1);
-      chart.primarySeries().update({ ...tail, close: tail.close + 1, high: tail.high + 1 });
-    }
-    const source = '/examples/yfinance/src/orders.js';
-    (await import(source)).placeOrder('BUY', 'MARKET', 100);
-    return { pane: app.replayTarget.pane, loading: app.replayLoading, orders: app.orders.length, fired: app.replayDeliveries.length };
-  })).toEqual({ pane: 2, loading: true, orders: 0, fired: 0 });
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app;
+      for (const chart of [app.chart, app.chart2]) {
+        const tail = chart.primaryBars().at(-1);
+        chart.primarySeries().update({ ...tail, close: tail.close + 1, high: tail.high + 1 });
+      }
+      const source = '/examples/yfinance/src/orders.js';
+      (await import(source)).placeOrder('BUY', 'MARKET', 100);
+      return { pane: app.replayTarget.pane, loading: app.replayLoading, orders: app.orders.length, fired: app.replayDeliveries.length };
+    }),
+  ).toEqual({ pane: 2, loading: true, orders: 0, fired: 0 });
   await page.locator('#chart').focus();
   await page.getByRole('button', { name: /^Chart type, / }).click();
   await page.getByRole('menuitemradio', { name: 'Line', exact: true }).click();
@@ -760,10 +1052,12 @@ test('pointer replay selection locks both charts and closing its owner cancels p
   await page.getByRole('button', { name: 'Close the second chart', exact: true }).click();
   release();
   await page.unrouteAll({ behavior: 'wait' });
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { chart: app.chart2, replay: app.replay, owner: app.replayTarget, loading: app.replayLoading };
-  })).toEqual({ chart: null, replay: null, owner: null, loading: false });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return { chart: app.chart2, replay: app.replay, owner: app.replayTarget, loading: app.replayLoading };
+    }),
+  ).toEqual({ chart: null, replay: null, owner: null, loading: false });
 });
 
 test('destroying a chart during active replay releases the transport and clock', async ({ page }) => {
@@ -771,15 +1065,17 @@ test('destroying a chart during active replay releases the transport and clock',
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
   await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 30 && !(window as any).__oac.app.loading2);
   await page.locator('#chart2').focus();
-  expect(await page.evaluate(async () => {
-    const app = (window as any).__oac.app;
-    const source = '/examples/yfinance/src/replay.js';
-    await (await import(source)).startReplayAt(20);
-    const replay = app.replay;
-    replay.play();
-    app.chart2.destroy();
-    return { playing: replay.state().playing, replay: app.replay, owner: app.replayTarget };
-  })).toEqual({ playing: false, replay: null, owner: null });
+  expect(
+    await page.evaluate(async () => {
+      const app = (window as any).__oac.app;
+      const source = '/examples/yfinance/src/replay.js';
+      await (await import(source)).startReplayAt(20);
+      const replay = app.replay;
+      replay.play();
+      app.chart2.destroy();
+      return { playing: replay.state().playing, replay: app.replay, owner: app.replayTarget };
+    }),
+  ).toEqual({ playing: false, replay: null, owner: null });
   await expect(page.locator('#replaybar')).toBeHidden();
 });
 
@@ -792,11 +1088,13 @@ test('comparison charts use independent scales with a common start and honest mi
     await page.locator('#cmp-add').click();
     await expect(page.locator('#cmp-list')).toContainText(symbol);
   }
-  expect(await page.evaluate(async () => {
-    const source = '/dist/openalgo-charts.mjs';
-    const lib = await import(source);
-    return lib.comparisonController((window as any).__oac.chart).baseline;
-  })).toBe('common');
+  expect(
+    await page.evaluate(async () => {
+      const source = '/dist/openalgo-charts.mjs';
+      const lib = await import(source);
+      return lib.comparisonController((window as any).__oac.chart).baseline;
+    }),
+  ).toBe('common');
   await page.locator('#cmp-close').click();
   await page.evaluate(async () => {
     const app = (window as any).__oac.app;
@@ -805,7 +1103,9 @@ test('comparison charts use independent scales with a common start and honest mi
     const { indexCompare } = await import(source);
     app.comparisons.forEach((spec: any, offset: number) => {
       const base = offset ? 50000 : 1000;
-      spec.bars = primary.slice(0, 9).filter((_: any, index: number) => index !== (offset ? 0 : 1))
+      spec.bars = primary
+        .slice(0, 9)
+        .filter((_: any, index: number) => index !== (offset ? 0 : 1))
         .map((bar: any) => {
           const price = base * (1 + primary.indexOf(bar) * 0.02);
           return { time: bar.time, open: price, high: price, low: price, close: price };
@@ -822,10 +1122,12 @@ test('comparison charts use independent scales with a common start and honest mi
     const primary = app.chart.panes()[0].priceScale;
     const source = '/dist/openalgo-charts.mjs';
     const lib = await import(source);
-    return { independent: a.priceScale() !== b.priceScale(),
+    return {
+      independent: a.priceScale() !== b.priceScale(),
       sameStart: lib.comparisonController(app.chart).baselineTime() === app.chart.primaryBars()[2].time,
       difference: Math.abs(a.priceScale().priceToY(1160) - b.priceScale().priceToY(58000)),
-      primaryDifference: Math.abs(a.priceScale().priceToY(1160) - primary.priceToY(primary.baseline * 1160 / 1040)) };
+      primaryDifference: Math.abs(a.priceScale().priceToY(1160) - primary.priceToY((primary.baseline * 1160) / 1040)),
+    };
   });
   expect(coordinates.independent).toBe(true);
   expect(coordinates.sameStart).toBe(true);
@@ -836,7 +1138,10 @@ test('comparison charts use independent scales with a common start and honest mi
     app.comparisonReadings = [];
     app.comparisons.forEach((spec: any, index: number) => {
       const update = spec.legend.setValues.bind(spec.legend);
-      spec.legend.setValues = (values: any[]) => { app.comparisonReadings[index] = values; update(values); };
+      spec.legend.setValues = (values: any[]) => {
+        app.comparisonReadings[index] = values;
+        update(values);
+      };
     });
     const source = '/examples/yfinance/src/compare.js';
     (await import(source)).setCompareLegends(app.chart.primaryBars()[8]);
@@ -849,15 +1154,18 @@ test('comparison charts use independent scales with a common start and honest mi
   });
   await page.getByRole('button', { name: 'Comparing TSLA, NVDA, Compare', exact: true }).click();
   await expect(page.locator('#cmp-list')).toContainText('No common starting bar');
-  expect(await page.evaluate(() => (window as any).__oac.app.comparisons.every((spec: any) =>
-    spec.handle.series.getData().every((bar: any) => !Number.isFinite(bar.close))))).toBe(true);
+  expect(
+    await page.evaluate(() =>
+      (window as any).__oac.app.comparisons.every((spec: any) => spec.handle.series.getData().every((bar: any) => !Number.isFinite(bar.close))),
+    ),
+  ).toBe(true);
   expect(await page.evaluate(() => (window as any).__oac.app.comparisonReadings.every((values: any[]) => values.length === 0))).toBe(true);
   await page.screenshot({ path: info.outputPath('reference-no-common-comparison.png') });
 });
 
 test('comparison controls retain chart ownership and saved visibility through reload', async ({ page }, info) => {
   const faults: string[] = [];
-  page.on('pageerror', error => faults.push(error.message));
+  page.on('pageerror', (error) => faults.push(error.message));
   await page.setViewportSize({ width: 1360, height: 900 });
   await openDemo(page);
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
@@ -874,11 +1182,17 @@ test('comparison controls retain chart ownership and saved visibility through re
   await page.locator('#cmp-sym').fill('NVDA');
   await page.locator('#cmp-add').click();
   await expect(page.locator('#cmp-list')).toContainText('NVDA');
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { first: app.comparisons.map((item: any) => item.symbol), second: app.comparisons2.map((item: any) => item.symbol),
-      mode: app.cmpMode2, source: app.comparisons2[0].dataKey };
-  })).toEqual({ first: [], second: ['TSLA', 'NVDA'], mode: 'indexed-to-100', source: expect.stringContaining('1h') });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        first: app.comparisons.map((item: any) => item.symbol),
+        second: app.comparisons2.map((item: any) => item.symbol),
+        mode: app.cmpMode2,
+        source: app.comparisons2[0].dataKey,
+      };
+    }),
+  ).toEqual({ first: [], second: ['TSLA', 'NVDA'], mode: 'indexed-to-100', source: expect.stringContaining('1h') });
   await page.screenshot({ path: info.outputPath('reference-owned-comparisons.png') });
   await page.getByRole('button', { name: 'Remove NVDA', exact: true }).click();
   await page.locator('#cmp-close').click();
@@ -892,11 +1206,21 @@ test('comparison controls retain chart ownership and saved visibility through re
     const app = (window as any).__oac?.app;
     return app?.comparisons2?.[0]?.handle && !app.loading && !app.loading2 && !app.restoringSecondary;
   });
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { first: app.comparisons.length, symbol: app.comparisons2[0].symbol, hidden: app.comparisons2[0].hidden,
-      visible: app.chart2.panes()[0].series().find((series: any) => series.style.color === app.comparisons2[0].color)?.style.visible, mode: app.cmpMode2 };
-  })).toEqual({ first: 0, symbol: 'TSLA', hidden: true, visible: false, mode: 'indexed-to-100' });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        first: app.comparisons.length,
+        symbol: app.comparisons2[0].symbol,
+        hidden: app.comparisons2[0].hidden,
+        visible: app.chart2
+          .panes()[0]
+          .series()
+          .find((series: any) => series.style.color === app.comparisons2[0].color)?.style.visible,
+        mode: app.cmpMode2,
+      };
+    }),
+  ).toEqual({ first: 0, symbol: 'TSLA', hidden: true, visible: false, mode: 'indexed-to-100' });
   await page.locator('#chart2').focus();
   await page.getByRole('button', { name: /^Chart type, / }).click();
   await page.getByRole('menuitemradio', { name: 'Line', exact: true }).click();
@@ -919,7 +1243,7 @@ test('comparison history failures remain visible and retry uses its own chart in
   await expect(page.locator('#cmp-list')).toContainText('matched');
   await page.locator('#cmp-close').click();
   const history = '**/api/history?**';
-  await page.route(history, route => {
+  await page.route(history, (route) => {
     const url = new URL(route.request().url());
     return url.searchParams.get('symbol') === 'TSLA' && url.searchParams.get('interval') === '15m'
       ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Comparison source unavailable' }) })
@@ -933,10 +1257,12 @@ test('comparison history failures remain visible and retry uses its own chart in
   await page.getByRole('button', { name: 'Comparing TSLA, Compare', exact: true }).click();
   await expect(page.locator('#cmp-list')).toContainText('Comparison source unavailable');
   await expect(page.locator('#cmp-list').getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { primary: app.req.interval, bars: app.comparisons2[0].bars.length, handle: Boolean(app.comparisons2[0].handle) };
-  })).toEqual({ primary: '1d', bars: 0, handle: false });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return { primary: app.req.interval, bars: app.comparisons2[0].bars.length, handle: Boolean(app.comparisons2[0].handle) };
+    }),
+  ).toEqual({ primary: '1d', bars: 0, handle: false });
   await page.screenshot({ path: info.outputPath('reference-comparison-source-error.png') });
   await page.setViewportSize({ width: 390, height: 844 });
   const modal = (await page.locator('#cmpmodal .set-card').boundingBox())!;
@@ -974,7 +1300,7 @@ test('reference selection survives hover and snapshot menus retain their chart o
     const path = '/examples/yfinance/src/split.js';
     // Forty bar widths of empty plot before the first bar.
     (await import(path)).withoutViewportSync(() => app.chart2.setVisibleLogicalRange({ from: -40, to: n + 5 }));
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
   const edge = await page.screenshot({ clip: { x: box.x, y: box.y + 80, width: 3, height: 12 } });
   // The frame's colour as the page composites it over the chart: read from the
@@ -991,21 +1317,24 @@ test('reference selection survives hover and snapshot menus retain their chart o
     const k = a! / 255;
     return [r! * k + br! * (1 - k), g! * k + bg! * (1 - k), b! * k + bb! * (1 - k)].map(Math.round);
   });
-  const visibleSelection = await page.evaluate(async ([encoded, want]) => {
-    const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const context = canvas.getContext('2d')!;
-    context.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    for (let index = 0; index < pixels.length; index += 4) {
-      if ([0, 1, 2].every((c) => Math.abs(pixels[index + c]! - want[c]!) <= 4)) return true;
-    }
-    return false;
-  }, [edge.toString('base64'), frame] as const);
+  const visibleSelection = await page.evaluate(
+    async ([encoded, want]) => {
+      const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let index = 0; index < pixels.length; index += 4) {
+        if ([0, 1, 2].every((c) => Math.abs(pixels[index + c]! - want[c]!) <= 4)) return true;
+      }
+      return false;
+    },
+    [edge.toString('base64'), frame] as const,
+  );
   expect(visibleSelection, 'selected chart border must paint above its canvas').toBe(true);
   await page.screenshot({ path: info.outputPath('reference-selected-chart.png') });
   await page.getByRole('button', { name: 'Chart snapshot', exact: true }).click();
@@ -1018,10 +1347,12 @@ test('reference selection survives hover and snapshot menus retain their chart o
   await primary.focus();
   await page.keyboard.press('Control+Alt+s');
   expect((await primaryExport).suggestedFilename()).toMatch(/^AAPL-1d-.*\.png$/);
-  expect(await page.evaluate(() => ({
-    orders: (window as any).__oac.app.orders.length,
-    fills: (window as any).__oac.app.fills.length,
-  }))).toEqual({ orders: 0, fills: 0 });
+  expect(
+    await page.evaluate(() => ({
+      orders: (window as any).__oac.app.orders.length,
+      fills: (window as any).__oac.app.fills.length,
+    })),
+  ).toEqual({ orders: 0, fills: 0 });
 });
 
 test('shared request and type controls preserve independent charts through reload', async ({ page }, info) => {
@@ -1061,19 +1392,27 @@ test('shared request and type controls preserve independent charts through reloa
   expect(await page.evaluate(() => (window as any).__oac.app.chart2.indicators()[0].settings().length)).toBe(9);
   await page.getByRole('button', { name: 'Grid', exact: true }).click();
   await page.getByRole('menuitemradio', { name: 'None', exact: true }).click();
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return [app.chart.gridOptions().vertLines, app.chart2.gridOptions().vertLines];
-  })).toEqual([true, false]);
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return [app.chart.gridOptions().vertLines, app.chart2.gridOptions().vertLines];
+    }),
+  ).toEqual([true, false]);
   await page.getByRole('button', { name: /^Chart type, / }).click();
   await page.locator('#chart').focus();
   await expect(page.getByRole('button', { name: 'Place a Buy OCO bracket: entry, target and stop', exact: true })).toBeEnabled();
   await page.getByRole('menuitemradio', { name: 'Line', exact: true }).click();
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { primary: app.chart.getState().series[0].type, secondary: app.chart2.getState().series[0].type,
-      symbol: app.req.symbol, study: app.chart2.indicators()[0].id };
-  })).toEqual({ primary: 'candlestick', secondary: 'line', symbol: 'AAPL', study });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        primary: app.chart.getState().series[0].type,
+        secondary: app.chart2.getState().series[0].type,
+        symbol: app.req.symbol,
+        study: app.chart2.indicators()[0].id,
+      };
+    }),
+  ).toEqual({ primary: 'candlestick', secondary: 'line', symbol: 'AAPL', study });
   await page.locator('#chart2').focus();
   await expect(page.getByRole('button', { name: /^Chart type, / })).toContainText('Line');
   await expect(page.locator('#p2bar .pills')).toHaveCount(0);
@@ -1084,12 +1423,19 @@ test('shared request and type controls preserve independent charts through reloa
     const app = (window as any).__oac?.app;
     return app?.chart2?.primaryBars().length > 0 && !app.loading && !app.loading2 && !app.restoringSecondary;
   });
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return { request: app.p2.symbol + '/' + app.p2.interval, type: app.chart2.getState().series[0].type,
-      study: app.chart2.indicators()[0].id, length: app.chart2.indicators()[0].settings().length,
-      grid: app.chart2.gridOptions().vertLines, selected: app.focusPane };
-  })).toEqual({ request: 'TSLA/15m', type: 'line', study, length: 9, grid: false, selected: 2 });
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return {
+        request: app.p2.symbol + '/' + app.p2.interval,
+        type: app.chart2.getState().series[0].type,
+        study: app.chart2.indicators()[0].id,
+        length: app.chart2.indicators()[0].settings().length,
+        grid: app.chart2.gridOptions().vertLines,
+        selected: app.focusPane,
+      };
+    }),
+  ).toEqual({ request: 'TSLA/15m', type: 'line', study, length: 9, grid: false, selected: 2 });
   const restoredView = await page.evaluate(() => (window as any).__oac.app.chart.getVisibleLogicalRange());
   expect(restoredView.from).toBeCloseTo(primaryView.from, 5);
   expect(restoredView.to).toBeCloseTo(primaryView.to, 5);
@@ -1102,7 +1448,7 @@ test('chart settings retain their selected owner through cancel, rebuild and rel
   await openDemo(page);
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
   await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 0);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const firstView = await page.evaluate(() => {
     const chart = (window as any).__oac.app.chart2;
     return { ...chart.timeScale.getVisibleLogicalRange(), count: chart.primaryBars().length, spacing: chart.timeScale.barSpacing };
@@ -1137,7 +1483,7 @@ test('chart settings retain their selected owner through cancel, rebuild and rel
   await page.getByRole('button', { name: /^Chart type, / }).click();
   await page.getByRole('menuitemradio', { name: 'Line', exact: true }).click();
   expect(await page.evaluate(() => (window as any).__oac.app.chart2.statusLineOptions().barChange)).toBe(false);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const secondaryView = await page.evaluate(() => (window as any).__oac.app.chart2.timeScale.getVisibleLogicalRange());
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
   await page.reload();
@@ -1151,7 +1497,10 @@ test('chart settings retain their selected owner through cancel, rebuild and rel
   await page.mouse.move(5, 895);
   await page.screenshot({ path: info.outputPath('reference-owned-settings.png') });
   await settings.click();
-  await page.evaluate(async () => { const source = '/examples/yfinance/src/split.js'; (await import(source)).closeSplit(); });
+  await page.evaluate(async () => {
+    const source = '/examples/yfinance/src/split.js';
+    (await import(source)).closeSplit();
+  });
   await expect(page.locator('#chartset')).toBeHidden();
   expect(await page.evaluate(() => (window as any).__oac.app.chart.statusLineOptions().titleMode)).not.toBe('description');
 });
@@ -1167,14 +1516,16 @@ test('reference volume settings follow each chart and update their own average',
   await page.locator('[data-key="volume.showMA"]').check();
   await page.locator('[data-key="volume.maPeriod"]').fill('3');
   await page.locator('[data-key="volume.maPeriod"]').press('Tab');
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const colorFace = await page.locator('[data-key="volume.maColor"] + .oac-color__trigger').screenshot();
-  const colorPixels = await page.evaluate(async encoded => {
-    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(encoded), value => value.charCodeAt(0))], { type: 'image/png' }));
+  const colorPixels = await page.evaluate(async (encoded) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0))], { type: 'image/png' }));
     const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
     const context = canvas.getContext('2d')!;
-    context.drawImage(bitmap, 0, 0); bitmap.close();
+    context.drawImage(bitmap, 0, 0);
+    bitmap.close();
     const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
     let count = 0;
     for (let at = 0; at < data.length; at += 4) {
@@ -1192,7 +1543,12 @@ test('reference volume settings follow each chart and update their own average',
     const app = (window as any).__oac.app;
     const time = app.chart2.primaryBars()[0].time;
     const bars = [10, 20, 30, 40].map((volume, index) => ({
-      time: time + index * 3600, open: 100, high: 103, low: 97, close: index % 2 ? 99 : 101, volume,
+      time: time + index * 3600,
+      open: 100,
+      high: 103,
+      low: 97,
+      close: index % 2 ? 99 : 101,
+      volume,
     }));
     app.chart2.primarySeries().setData(bars);
     const initial = app.volumeMA2.getData().map((bar: any) => bar.close);
@@ -1200,9 +1556,14 @@ test('reference volume settings follow each chart and update their own average',
     app.chart2.primarySeries().update({ ...bars[3], volume: 60 });
     const replaced = app.volumeMA2.getData().at(-1).close;
     app.chart2.primarySeries().update({ ...bars[3], time: time + 4 * 3600, volume: 50 });
-    return { initial, colors, replaced, appended: app.volumeMA2.getData().at(-1).close,
+    return {
+      initial,
+      colors,
+      replaced,
+      appended: app.volumeMA2.getData().at(-1).close,
       sharedScale: app.volumeMA2.priceScale() === app.volume2.priceScale(),
-      primaryAverage: app.volumeMA.getData().length };
+      primaryAverage: app.volumeMA.getData().length,
+    };
   });
   expect(result.initial).toEqual([NaN, NaN, 20, 30]);
   expect(result.colors).toEqual(['#11aa22', '#cc3344', '#11aa22', '#cc3344']);
@@ -1215,7 +1576,7 @@ test('reference volume settings follow each chart and update their own average',
     await app.loadSecondary();
     const path = '/examples/yfinance/src/split.js';
     (await import(path)).withoutViewportSync(() => app.chart2.resetScale());
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
   await page.reload();
@@ -1228,32 +1589,48 @@ test('reference volume settings follow each chart and update their own average',
   await expect(page.locator('[data-key="volume.maPeriod"]')).toHaveValue('3');
   await page.locator('[data-key="volume.visible"]').uncheck();
   await page.locator('#cset-ok').click();
-  expect(await page.evaluate(() => (window as any).__oac.app.chart.getState().series.filter((series: any) => series.type === 'histogram')[0].style.visible)).not.toBe(false);
-  expect(await page.evaluate(() => (window as any).__oac.app.chart2.getState().series.filter((series: any) => series.priceScaleId === '').every((series: any) => series.style.visible === false))).toBe(true);
+  expect(
+    await page.evaluate(
+      () => (window as any).__oac.app.chart.getState().series.filter((series: any) => series.type === 'histogram')[0].style.visible,
+    ),
+  ).not.toBe(false);
+  expect(
+    await page.evaluate(() =>
+      (window as any).__oac.app.chart2
+        .getState()
+        .series.filter((series: any) => series.priceScaleId === '')
+        .every((series: any) => series.style.visible === false),
+    ),
+  ).toBe(true);
   await page.getByRole('button', { name: 'Chart settings (or right-click the chart)', exact: true }).click();
   await page.locator('#cset-tabs').getByRole('button', { name: 'Volume', exact: true }).click();
   await page.locator('[data-key="volume.visible"]').check();
   await page.locator('#cset-ok').click();
   await page.mouse.move(5, 895);
-  await page.locator('#shellbar').evaluate(element => { element.scrollLeft = 0; });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.locator('#shellbar').evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('reference-volume-average.png') });
   for (const theme of ['dark', 'light']) {
     await page.evaluate(async (name) => {
       const path = '/examples/yfinance/src/ui.js';
       (await import(path)).setTheme(name);
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     }, theme);
     const box = (await page.locator('#chart2').boundingBox())!;
-    const histogram = await page.screenshot({ clip: { x: box.x + 2, y: box.y + box.height * 0.82,
-      width: box.width - 66, height: box.height * 0.14 } });
-    const pixels = await page.evaluate(async encoded => {
-      const bytes = Uint8Array.from(atob(encoded), value => value.charCodeAt(0));
+    const histogram = await page.screenshot({
+      clip: { x: box.x + 2, y: box.y + box.height * 0.82, width: box.width - 66, height: box.height * 0.14 },
+    });
+    const pixels = await page.evaluate(async (encoded) => {
+      const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
       const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
       const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width; canvas.height = bitmap.height;
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
       const context = canvas.getContext('2d')!;
-      context.drawImage(bitmap, 0, 0); bitmap.close();
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
       const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
       const counts = [0, 0];
       for (let at = 0; at < data.length; at += 4) {
@@ -1277,8 +1654,7 @@ test('reference volume settings follow each chart and update their own average',
   await page.locator('#cset-ok').click();
   const bricks = await page.evaluate(() => {
     const app = (window as any).__oac.app;
-    return { plotted: app.volume2.getData().map((bar: any) => bar.close),
-      volumes: app.chart2.primaryBars().map((bar: any) => bar.volume) };
+    return { plotted: app.volume2.getData().map((bar: any) => bar.close), volumes: app.chart2.primaryBars().map((bar: any) => bar.volume) };
   });
   expect(bricks.volumes.length).toBeGreaterThan(3);
   expect(bricks.volumes.every((volume: unknown) => typeof volume === 'number')).toBe(true);
@@ -1297,11 +1673,15 @@ test('reference volume settings follow each chart and update their own average',
   await page.getByRole('menuitemradio', { name: 'Heikin Ashi', exact: true }).click();
   expect(await page.evaluate(() => Boolean((window as any).__oac.app.volume2))).toBe(true);
   const transformed = await page.evaluate(() => {
-    const app = (window as any).__oac.app, chart = app.chart2;
+    const app = (window as any).__oac.app,
+      chart = app.chart2;
     const style = { upColor: chart.theme().upColor, downColor: chart.theme().downColor, ...chart.primarySeriesInfo().style };
-    return { actual: app.volume2.getData().map((bar: any) => [bar.close, bar.color]),
+    return {
+      actual: app.volume2.getData().map((bar: any) => [bar.close, bar.color]),
       expected: chart.primaryBars().map((bar: any) => [bar.volume, bar.close >= bar.open ? style.upColor : style.downColor]),
-      average: app.volumeMA2.getData().length, count: chart.primaryBars().length };
+      average: app.volumeMA2.getData().length,
+      count: chart.primaryBars().length,
+    };
   });
   expect(transformed.actual).toEqual(transformed.expected);
   expect(transformed.average).toBe(transformed.count);
@@ -1317,9 +1697,8 @@ test('transformed price readout uses displayed candles', async ({ page }) => {
     const { fmt } = await import(path);
     const bars = app.chart.primaryBars();
     const svg = new DOMParser().parseFromString(app.chart.exportSVG(), 'image/svg+xml');
-    const texts = [...svg.querySelectorAll('text')].map(node => node.textContent);
-    return { actual: texts[texts.indexOf('C') + 1],
-      expected: fmt(bars.at(-1).close), volume: Boolean(app.volume) };
+    const texts = [...svg.querySelectorAll('text')].map((node) => node.textContent);
+    return { actual: texts[texts.indexOf('C') + 1], expected: fmt(bars.at(-1).close), volume: Boolean(app.volume) };
   });
   expect(reading.actual).toBe(reading.expected);
   expect(reading.volume).toBe(true);
@@ -1334,7 +1713,9 @@ test('display timezone settings affect only their owner and preserve exchange mo
   await page.locator('[data-pick-interval="1mo"]').click();
   await page.waitForFunction(() => !(window as any).__oac.app.loading2 && (window as any).__oac.app.p2.interval === '1mo');
   const before = await page.evaluate(() => (window as any).__oac.app.chart2.primaryBars());
-  await page.evaluate(() => { (window as any).__settingsOwner = (window as any).__oac.app.chart2; });
+  await page.evaluate(() => {
+    (window as any).__settingsOwner = (window as any).__oac.app.chart2;
+  });
   const settings = page.getByRole('button', { name: 'Chart settings (or right-click the chart)', exact: true });
   await settings.click();
   await page.locator('#cset-tabs').getByRole('button', { name: 'Axes', exact: true }).click();
@@ -1367,24 +1748,37 @@ test('volume and daily readout follow the replay prefix without future readings'
     const volumePath = '/examples/yfinance/src/volume.js';
     const replayPath = '/examples/yfinance/src/replay.js';
     const statusPath = '/examples/yfinance/src/status.js';
-    const volume = await import(volumePath), replay = await import(replayPath), status = await import(statusPath);
+    const volume = await import(volumePath),
+      replay = await import(replayPath),
+      status = await import(statusPath);
     volume.applyVolumeSettings(1, { 'volume.showMA': true, 'volume.maPeriod': 3 });
     const count = app.chart.primaryBars().length;
     await replay.startReplayAt(10);
     const samples = [];
     const record = () => {
       const bars = app.chart.primaryBars();
-      const expected = volume.volumeAverage(bars.map((bar: any) => ({ time: bar.time, close: bar.volume })), 3);
-      samples.push({ times: bars.map((bar: any) => bar.time), volume: app.volume.getData(),
-        average: app.volumeMA.getData(), expected, amounts: bars.map((bar: any) => bar.volume),
+      const expected = volume.volumeAverage(
+        bars.map((bar: any) => ({ time: bar.time, close: bar.volume })),
+        3,
+      );
+      samples.push({
+        times: bars.map((bar: any) => bar.time),
+        volume: app.volume.getData(),
+        average: app.volumeMA.getData(),
+        expected,
+        amounts: bars.map((bar: any) => bar.volume),
         reading: status.dayChangeReading(bars, app.chart.timezone())?.text,
         supplied: app.symbolLegend.options().status().lastDayChange?.text,
-        svg: app.chart.exportSVG() });
+        svg: app.chart.exportSVG(),
+      });
     };
     record();
-    app.replay.step(); record();
-    app.replay.stepBack(); record();
-    app.replay.seek(30); record();
+    app.replay.step();
+    record();
+    app.replay.stepBack();
+    record();
+    app.replay.seek(30);
+    record();
     replay.exitReplay();
     return { samples, count, restored: app.volume.getData().length, restoredAverage: app.volumeMA.getData().length };
   });
@@ -1411,11 +1805,18 @@ test('secondary requests cancel stale history and retain the last saved source d
   await page.getByRole('button', { name: 'Save layout', exact: true }).click();
   let release: (() => void) | undefined;
   let cancelled = 0;
-  page.on('requestfailed', request => { if (request.url().includes('symbol=SLOW')) cancelled++; });
-  await page.route('**/api/history**', async route => {
-    if (new URL(route.request().url()).searchParams.get('symbol') !== 'SLOW') { await route.continue(); return; }
+  page.on('requestfailed', (request) => {
+    if (request.url().includes('symbol=SLOW')) cancelled++;
+  });
+  await page.route('**/api/history**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('symbol') !== 'SLOW') {
+      await route.continue();
+      return;
+    }
     const response = await route.fetch();
-    await new Promise<void>(resolve => { release = resolve; });
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await route.fulfill({ response });
   });
   const symbol = async (value: string) => {
@@ -1429,10 +1830,12 @@ test('secondary requests cancel stale history and retain the last saved source d
   try {
     await symbol('SLOW');
     await expect.poll(() => Boolean(release)).toBe(true);
-    expect(await page.evaluate(() => {
-      const app = (window as any).__oac.app;
-      return { loading: app.loading2, bars: app.chart2.primaryBars().length };
-    })).toEqual({ loading: true, bars: 0 });
+    expect(
+      await page.evaluate(() => {
+        const app = (window as any).__oac.app;
+        return { loading: app.loading2, bars: app.chart2.primaryBars().length };
+      }),
+    ).toEqual({ loading: true, bars: 0 });
     await expect(page.getByRole('button', { name: /^Chart type, / })).toBeDisabled();
     await page.evaluate(async () => {
       const source = '/examples/yfinance/src/persist.js';
@@ -1453,11 +1856,19 @@ test('secondary requests cancel stale history and retain the last saved source d
     await expect.poll(() => cancelled).toBe(2);
     release?.();
     release = undefined;
-    expect(await page.evaluate(() => {
-      const app = (window as any).__oac.app;
-      return { secondary: app.chart2, loading: app.loading2, selected: app.focusPane, primary: app.req.symbol,
-        orders: app.orders.length, fills: app.fills.length };
-    })).toEqual({ secondary: null, loading: false, selected: 1, primary: 'AAPL', orders: 0, fills: 0 });
+    expect(
+      await page.evaluate(() => {
+        const app = (window as any).__oac.app;
+        return {
+          secondary: app.chart2,
+          loading: app.loading2,
+          selected: app.focusPane,
+          primary: app.req.symbol,
+          orders: app.orders.length,
+          fills: app.fills.length,
+        };
+      }),
+    ).toEqual({ secondary: null, loading: false, selected: 1, primary: 'AAPL', orders: 0, fills: 0 });
   } finally {
     release?.();
   }
@@ -1488,19 +1899,23 @@ test('reference interval sync is optional and follows the selected chart', async
     return app?.chart2?.primaryBars().length > 0 && !app.loading && !app.loading2 && !app.restoringSecondary;
   });
   expect(await page.evaluate(() => (window as any).__oac.app.linkGroup.options().interval)).toBe(true);
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return [app.req.interval, app.p2.interval];
-  })).toEqual(['30m', '30m']);
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return [app.req.interval, app.p2.interval];
+    }),
+  ).toEqual(['30m', '30m']);
   await page.getByRole('button', { name: /^Chart linking \(/ }).click();
   await page.getByRole('menuitemcheckbox', { name: /^Interval/ }).click();
   await page.locator('#chart').focus();
   await page.locator('#shellbar .pills').getByRole('button', { name: '1D', exact: true }).click();
   await page.waitForFunction(() => !(window as any).__oac.app.loading);
-  expect(await page.evaluate(() => {
-    const app = (window as any).__oac.app;
-    return [app.req.interval, app.p2.interval, app.linkGroup.options().interval];
-  })).toEqual(['1d', '30m', false]);
+  expect(
+    await page.evaluate(() => {
+      const app = (window as any).__oac.app;
+      return [app.req.interval, app.p2.interval, app.linkGroup.options().interval];
+    }),
+  ).toEqual(['1d', '30m', false]);
 });
 
 for (const pane of [1, 2]) {
@@ -1511,20 +1926,27 @@ for (const pane of [1, 2]) {
       await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
       await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 0);
     }
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const point = await page.evaluate(pane => {
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const point = await page.evaluate((pane) => {
       const app = (window as any).__oac.app;
       const chart = pane === 1 ? app.chart : app.chart2;
       const draw = pane === 1 ? app.draw : app.draw2;
       const box = document.querySelector(pane === 1 ? '#chart' : '#chart2')!.getBoundingClientRect();
       chart.panes()[0].priceScale.setAutoScale(false);
       chart.panes()[0].priceScale.setPriceRange({ min: 80, max: 160 });
-      draw.add({ id: 'clicked-context', tool: 'horizontal-line', paneIndex: 0,
-        points: [{ time: chart.primaryBars().at(-1).time, price: 120 }], style: {} });
+      draw.add({
+        id: 'clicked-context',
+        tool: 'horizontal-line',
+        paneIndex: 0,
+        points: [{ time: chart.primaryBars().at(-1).time, price: 120 }],
+        style: {},
+      });
       return { x: box.left + box.width * 0.45, y: box.top + chart.priceToCoordinate(120, 0) };
     }, pane);
     await page.mouse.click(point.x, point.y, { button: 'right' });
-    await page.evaluate(pane => { (window as any).__oac.app.focusPane = pane === 1 ? 2 : 1; }, pane);
+    await page.evaluate((pane) => {
+      (window as any).__oac.app.focusPane = pane === 1 ? 2 : 1;
+    }, pane);
     await page.getByRole('menuitem', { name: 'Create drawing alert...', exact: true }).click();
     const editor = page.getByRole('dialog', { name: 'Create alert', exact: true });
     await expect(editor.getByLabel('Source', { exact: true })).toHaveValue('drawing');
@@ -1536,8 +1958,9 @@ for (const pane of [1, 2]) {
       const app = (window as any).__oac.app;
       return { primary: app.alerts.list(), secondary: app.alerts2?.list() ?? [], orders: app.orders.length };
     });
-    expect(pane === 1 ? result.primary : result.secondary).toMatchObject([{ title: `Chart ${pane} context`,
-      source: { kind: 'drawing', drawingId: 'clicked-context' }, scope: { symbol: pane === 1 ? 'AAPL' : 'MSFT' } }]);
+    expect(pane === 1 ? result.primary : result.secondary).toMatchObject([
+      { title: `Chart ${pane} context`, source: { kind: 'drawing', drawingId: 'clicked-context' }, scope: { symbol: pane === 1 ? 'AAPL' : 'MSFT' } },
+    ]);
     expect(pane === 1 ? result.secondary : result.primary).toEqual([]);
     expect(result.orders).toBe(0);
   });
@@ -1552,11 +1975,17 @@ test('reference oscillator context offers its study alert without price order ac
     const values = study.values().rsi;
     const range = chart.getVisibleLogicalRange();
     let index = Math.max(20, Math.ceil(range.from));
-    while (index < Math.min(values.length - 1, range.to) && !(values[index] > 10 && values[index] < 90
-      && [30, 50, 70].every(level => Math.abs(values[index] - level) > 8))) index++;
+    while (
+      index < Math.min(values.length - 1, range.to) &&
+      !(values[index] > 10 && values[index] < 90 && [30, 50, 70].every((level) => Math.abs(values[index] - level) > 8))
+    )
+      index++;
     const box = document.querySelector('#chart')!.getBoundingClientRect();
-    return { x: box.left + chart.timeToCoordinate(chart.primaryBars()[index].time),
-      y: box.top + chart.priceToCoordinate(values[index], study.paneIndex), id: study.id };
+    return {
+      x: box.left + chart.timeToCoordinate(chart.primaryBars()[index].time),
+      y: box.top + chart.priceToCoordinate(values[index], study.paneIndex),
+      id: study.id,
+    };
   });
   await page.mouse.click(point.x, point.y, { button: 'right' });
   await expect(page.getByRole('menuitem', { name: /Buy|Sell/ })).toHaveCount(0);
@@ -1578,8 +2007,7 @@ test('reference alerts retain drawing anchors through rebuild and reload', async
   const drawingId = await page.evaluate(() => {
     const { app } = (window as any).__oac;
     const tail = app.chart.primaryBars().at(-1);
-    const drawing = app.draw.add({ tool: 'horizontal-line', paneIndex: 0,
-      points: [{ time: tail.time, price: tail.close + 10 }], style: {} });
+    const drawing = app.draw.add({ tool: 'horizontal-line', paneIndex: 0, points: [{ time: tail.time, price: tail.close + 10 }], style: {} });
     app.alertUi.openEditor({ source: { kind: 'drawing', drawingId: drawing.id } });
     return drawing.id;
   });
@@ -1597,8 +2025,8 @@ test('reference alerts retain drawing anchors through rebuild and reload', async
   await page.getByRole('button', { name: /^Chart type, / }).click();
   await page.getByRole('menuitemradio', { name: 'Line', exact: true }).click();
   expect(await page.evaluate(() => (window as any).__oac.app.alerts.list().length)).toBe(3);
-  expect(await page.evaluate(id => (window as any).__oac.chart.indicators().some((study: any) => study.id === id), studyId)).toBe(true);
-  expect(await page.evaluate(id => Boolean((window as any).__oac.draw.get(id)), drawingId)).toBe(true);
+  expect(await page.evaluate((id) => (window as any).__oac.chart.indicators().some((study: any) => study.id === id), studyId)).toBe(true);
+  expect(await page.evaluate((id) => Boolean((window as any).__oac.draw.get(id)), drawingId)).toBe(true);
   await page.evaluate(() => {
     const { app } = (window as any).__oac;
     const tail = app.chart.primaryBars().at(-1);
@@ -1607,12 +2035,17 @@ test('reference alerts retain drawing anchors through rebuild and reload', async
   await expect.poll(() => page.evaluate(() => (window as any).__oac.app.alerts.list()[0].state)).toBe('triggered');
   // Write the layout now rather than waiting out the autosave debounce, which a
   // loaded machine can stretch past the reload.
-  await page.evaluate(async () => { const path = '/examples/yfinance/src/persist.js'; (await import(path)).persistLayoutNow(); });
+  await page.evaluate(async () => {
+    const path = '/examples/yfinance/src/persist.js';
+    (await import(path)).persistLayoutNow();
+  });
   await page.reload();
   await page.waitForFunction(() => (window as any).__oac?.app.alerts?.list().length === 3);
-  expect(await page.evaluate(() => (window as any).__oac.app.alerts.list().find((alert: any) => alert.title === 'Reference study').source.instanceId)).toBe(studyId);
+  expect(
+    await page.evaluate(() => (window as any).__oac.app.alerts.list().find((alert: any) => alert.title === 'Reference study').source.instanceId),
+  ).toBe(studyId);
   expect(await page.evaluate(() => (window as any).__oac.app.alerts.list()[0].state)).toBe('triggered');
-  expect(await page.evaluate(id => Boolean((window as any).__oac.draw.get(id)), drawingId)).toBe(true);
+  expect(await page.evaluate((id) => Boolean((window as any).__oac.draw.get(id)), drawingId)).toBe(true);
   await page.getByRole('button', { name: 'Alerts', exact: true }).click();
   await expect(page.locator('.oac-alerts')).toContainText('Reference drawing');
   await page.screenshot({ path: testInfo.outputPath('reference-alerts-desktop.png') });
@@ -1645,10 +2078,17 @@ test('reference replay loading and playback stay silent and cancellation leaves 
   await openDemo(page);
   let release!: () => void;
   let started!: () => void;
-  const waiting = new Promise<void>(resolve => { started = resolve; });
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/api/history?**', async route => {
-    if (new URL(route.request().url()).searchParams.get('interval') !== '1h') { await route.continue(); return; }
+  const waiting = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/history?**', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('interval') !== '1h') {
+      await route.continue();
+      return;
+    }
     started();
     await gate;
     await route.fulfill({ json: [] }).catch(() => {});
@@ -1673,7 +2113,10 @@ test('reference replay loading and playback stay silent and cancellation leaves 
     return { loading: app.replayLoading, orders: app.orders.length, fills: app.fills.length, fired: (window as any).__alertDeliveries.length };
   });
   expect(loading).toEqual({ loading: true, orders: 0, fills: 0, fired: 0 });
-  await page.evaluate(async () => { const path = '/examples/yfinance/src/replay.js'; (await import(path)).exitReplay(); });
+  await page.evaluate(async () => {
+    const path = '/examples/yfinance/src/replay.js';
+    (await import(path)).exitReplay();
+  });
   release();
   await page.unrouteAll({ behavior: 'wait' });
   const state = await page.evaluate(async () => {
@@ -1694,7 +2137,9 @@ test('reference second-chart alerts restore on reload and stay scoped to that ch
   await openDemo(page);
   await page.getByRole('button', { name: /Open a second, linked chart/ }).click();
   await page.waitForFunction(() => (window as any).__oac?.app.chart2?.primaryBars().length > 0);
-  await page.evaluate(() => { (window as any).__oac.app.focusPane = 2; });
+  await page.evaluate(() => {
+    (window as any).__oac.app.focusPane = 2;
+  });
   await page.getByRole('button', { name: 'Alerts', exact: true }).click();
   await page.getByRole('button', { name: 'Create alert', exact: true }).click();
   await page.locator('.oac-alert-editor [data-key="title"] input').fill('Secondary alert');
@@ -1703,7 +2148,10 @@ test('reference second-chart alerts restore on reload and stay scoped to that ch
   expect(await page.evaluate(() => (window as any).__oac.app.alerts2.list()[0].scope.symbol)).toBe('MSFT');
   // Write the layout now rather than waiting out the autosave debounce, which a
   // loaded machine can stretch past the reload.
-  await page.evaluate(async () => { const path = '/examples/yfinance/src/persist.js'; (await import(path)).persistLayoutNow(); });
+  await page.evaluate(async () => {
+    const path = '/examples/yfinance/src/persist.js';
+    (await import(path)).persistLayoutNow();
+  });
   await page.reload();
   await page.waitForFunction(() => (window as any).__oac?.app.alerts2?.list().length === 1);
   expect(await page.evaluate(() => (window as any).__oac.app.alerts2.list()[0].title)).toBe('Secondary alert');
@@ -1723,7 +2171,11 @@ test.use({
 });
 
 test.beforeEach(async ({ request }) => {
-  if (serverUp === null) serverUp = await request.get(PROBE).then((response) => response.ok(), () => false);
+  if (serverUp === null)
+    serverUp = await request.get(PROBE).then(
+      (response) => response.ok(),
+      () => false,
+    );
   test.skip(!serverUp, 'the yfinance fixture server is not available');
 });
 
@@ -1731,9 +2183,11 @@ async function openDemo(page: Page): Promise<void> {
   const pending = new Set<Request>();
   const failures: { url: string; error: string }[] = [];
   const responses: { url: string; status: number }[] = [];
-  const pageErrors: string[] = [], consoleErrors: string[] = [];
+  const pageErrors: string[] = [],
+    consoleErrors: string[] = [];
   const started = Date.now();
-  let domContentLoaded = false, loaded = false;
+  let domContentLoaded = false,
+    loaded = false;
   const requested = (request: Request) => pending.add(request);
   const finished = (request: Request) => pending.delete(request);
   const failed = (request: Request) => {
@@ -1743,13 +2197,26 @@ async function openDemo(page: Page): Promise<void> {
   const responded = (response: Response) => {
     if (response.status() >= 400) responses.push({ url: response.url(), status: response.status() });
   };
-  const pageError = (error: Error) => { pageErrors.push(error.stack || error.message); };
-  const consoleError = (message: ConsoleMessage) => { if (message.type() === 'error') consoleErrors.push(message.text()); };
-  const domReady = () => { domContentLoaded = true; };
-  const load = () => { loaded = true; };
-  page.on('request', requested); page.on('requestfinished', finished); page.on('requestfailed', failed);
-  page.on('response', responded); page.on('pageerror', pageError); page.on('console', consoleError);
-  page.on('domcontentloaded', domReady); page.on('load', load);
+  const pageError = (error: Error) => {
+    pageErrors.push(error.stack || error.message);
+  };
+  const consoleError = (message: ConsoleMessage) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  };
+  const domReady = () => {
+    domContentLoaded = true;
+  };
+  const load = () => {
+    loaded = true;
+  };
+  page.on('request', requested);
+  page.on('requestfinished', finished);
+  page.on('requestfailed', failed);
+  page.on('response', responded);
+  page.on('pageerror', pageError);
+  page.on('console', consoleError);
+  page.on('domcontentloaded', domReady);
+  page.on('load', load);
   try {
     await page.goto(PAGE);
     await page.waitForFunction(() => {
@@ -1759,15 +2226,32 @@ async function openDemo(page: Page): Promise<void> {
   } catch (error) {
     await test.info().attach('reference-boot-diagnostics', {
       contentType: 'application/json',
-      body: JSON.stringify({ url: page.url(), elapsedMs: Date.now() - started, domContentLoaded, loaded,
-        pending: [...pending].map(request => ({ url: request.url(), type: request.resourceType() })),
-        failures, responses, pageErrors, consoleErrors }, null, 2),
+      body: JSON.stringify(
+        {
+          url: page.url(),
+          elapsedMs: Date.now() - started,
+          domContentLoaded,
+          loaded,
+          pending: [...pending].map((request) => ({ url: request.url(), type: request.resourceType() })),
+          failures,
+          responses,
+          pageErrors,
+          consoleErrors,
+        },
+        null,
+        2,
+      ),
     });
     throw error;
   } finally {
-    page.off('request', requested); page.off('requestfinished', finished); page.off('requestfailed', failed);
-    page.off('response', responded); page.off('pageerror', pageError); page.off('console', consoleError);
-    page.off('domcontentloaded', domReady); page.off('load', load);
+    page.off('request', requested);
+    page.off('requestfinished', finished);
+    page.off('requestfailed', failed);
+    page.off('response', responded);
+    page.off('pageerror', pageError);
+    page.off('console', consoleError);
+    page.off('domcontentloaded', domReady);
+    page.off('load', load);
   }
 }
 
@@ -1775,26 +2259,37 @@ test('a phone drawing bar and the settings opened after it stay inside the scree
   // The bar was one row 473 px wide on a 390 px screen. It widened the page's
   // layout viewport, so the chart settings opened after it were 469 by 1013
   // px and their close button and footer sat off the screen.
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(browserName === 'firefox' ? {} : { isMobile: true }) });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    ...(browserName === 'firefox' ? {} : { isMobile: true }),
+  });
   const page = await context.newPage();
   try {
     await openDemo(page);
-    const fits = (selectors: string[]) => page.evaluate((selectors) => {
-      const vv = window.visualViewport;
-      const w = vv ? vv.width : window.innerWidth, h = vv ? vv.height : window.innerHeight;
-      const off: string[] = [];
-      for (const s of selectors) {
-        const el = document.querySelector(s);
-        if (!el) { off.push(`${s} missing`); continue; }
-        const r = el.getBoundingClientRect();
-        if (r.left < -0.5 || r.top < -0.5 || r.right > w + 0.5 || r.bottom > h + 0.5) off.push(`${s} at ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`);
-      }
-      return { scrollWidth: document.documentElement.scrollWidth, off };
-    }, selectors);
+    const fits = (selectors: string[]) =>
+      page.evaluate((selectors) => {
+        const vv = window.visualViewport;
+        const w = vv ? vv.width : window.innerWidth,
+          h = vv ? vv.height : window.innerHeight;
+        const off: string[] = [];
+        for (const s of selectors) {
+          const el = document.querySelector(s);
+          if (!el) {
+            off.push(`${s} missing`);
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          if (r.left < -0.5 || r.top < -0.5 || r.right > w + 0.5 || r.bottom > h + 0.5)
+            off.push(`${s} at ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)}`);
+        }
+        return { scrollWidth: document.documentElement.scrollWidth, off };
+      }, selectors);
     await page.locator('#mobile-draw').selectOption('trend-line');
     const box = await page.locator('#chart').boundingBox();
     if (!box) throw new Error('the chart has no layout box');
-    const a = { x: box.x + box.width * 0.2, y: box.y + box.height * 0.6 }, b = { x: box.x + box.width * 0.65, y: box.y + box.height * 0.4 };
+    const a = { x: box.x + box.width * 0.2, y: box.y + box.height * 0.6 },
+      b = { x: box.x + box.width * 0.65, y: box.y + box.height * 0.4 };
     await page.touchscreen.tap(a.x, a.y);
     await page.touchscreen.tap(b.x, b.y);
     await expect.poll(() => page.evaluate(() => (window as any).__oac.draw.drawings().length)).toBe(1);
@@ -1809,7 +2304,10 @@ test('a phone drawing bar and the settings opened after it stay inside the scree
       const open = [...document.querySelectorAll('#shellbar button')].find((n) => /^Chart settings/.test(n.getAttribute('aria-label') || ''));
       (open as HTMLElement).scrollIntoView({ inline: 'center' });
     });
-    await page.getByRole('button', { name: /^Chart settings/ }).first().click();
+    await page
+      .getByRole('button', { name: /^Chart settings/ })
+      .first()
+      .click();
     await expect(page.locator('#chartset .cset-card')).toBeVisible();
     expect(await fits(['#chartset .cset-card', '#cset-x', '#cset-ok'])).toEqual({ scrollWidth: 390, off: [] });
     await page.screenshot({ path: info.outputPath('phone-settings-after-drawing.png') });
@@ -1820,7 +2318,9 @@ test('a phone drawing bar and the settings opened after it stay inside the scree
 
 test('compact touch controls draw, undo and navigate in portrait and landscape', async ({ page }) => {
   const errors: string[] = [];
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
   page.on('pageerror', (error) => errors.push(String(error)));
   await openDemo(page);
 
@@ -1836,7 +2336,7 @@ test('compact touch controls draw, undo and navigate in portrait and landscape',
   const box = await chart.boundingBox();
   if (!box) throw new Error('the chart has no layout box');
   await page.touchscreen.tap(box.x + box.width * 0.28, box.y + box.height * 0.46);
-  await page.touchscreen.tap(box.x + box.width * 0.58, box.y + box.height * 0.30);
+  await page.touchscreen.tap(box.x + box.width * 0.58, box.y + box.height * 0.3);
   await expect.poll(() => page.evaluate(() => (window as any).__oac.draw.drawings().length)).toBe(1);
 
   await page.locator('#mobile-cursor').click();
@@ -1851,10 +2351,11 @@ test('compact touch controls draw, undo and navigate in portrait and landscape',
   await page.locator('#mobile-redo').click();
   await expect.poll(() => page.evaluate(() => (window as any).__oac.draw.drawings().length)).toBe(1);
 
-  const span = () => page.evaluate(() => {
-    const range = (window as any).__oac.chart.getVisibleLogicalRange();
-    return range.to - range.from;
-  });
+  const span = () =>
+    page.evaluate(() => {
+      const range = (window as any).__oac.chart.getVisibleLogicalRange();
+      return range.to - range.from;
+    });
   const before = await span();
   await page.locator('#mobile-zoom-in').click();
   expect(await span()).toBeLessThan(before);
@@ -1895,24 +2396,27 @@ test('compact touch controls draw, undo and navigate in portrait and landscape',
 test('reduced motion makes wheel navigation settle in the input frame', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDemo(page);
-  const wheelSpacing = (selector: '#chart' | '#chart2', key: 'chart' | 'chart2') => page.locator(selector).evaluate((node, chartKey) => {
-    const host = (window as any).__oac;
-    const chart = chartKey === 'chart2' ? host.app.chart2 : host.chart;
-    const before = chart.timeScale.barSpacing;
-    const rect = node.getBoundingClientRect();
-    node.dispatchEvent(new WheelEvent('wheel', {
-      deltaY: -120,
-      clientX: rect.left + rect.width / 2,
-      clientY: rect.top + rect.height / 2,
-      bubbles: true,
-      cancelable: true,
-    }));
-    return {
-      before,
-      after: chart.timeScale.barSpacing,
-      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
-    };
-  }, key);
+  const wheelSpacing = (selector: '#chart' | '#chart2', key: 'chart' | 'chart2') =>
+    page.locator(selector).evaluate((node, chartKey) => {
+      const host = (window as any).__oac;
+      const chart = chartKey === 'chart2' ? host.app.chart2 : host.chart;
+      const before = chart.timeScale.barSpacing;
+      const rect = node.getBoundingClientRect();
+      node.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY: -120,
+          clientX: rect.left + rect.width / 2,
+          clientY: rect.top + rect.height / 2,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      return {
+        before,
+        after: chart.timeScale.barSpacing,
+        reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      };
+    }, key);
 
   const wheelFactor = Math.exp(Math.log(1.1) * 1.2);
   const primary = await wheelSpacing('#chart', 'chart');
@@ -1947,9 +2451,15 @@ test('watermark and host branding survive chart-type and profile-mode rebuilds',
   await page.getByRole('button', { name: 'Point and figure settings', exact: true }).click();
   await page.getByRole('button', { name: '1%', exact: true }).click();
   await page.getByRole('button', { name: 'OK', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__oac.chart.seriesTransform((window as any).__oac.chart.primarySeries()).options))
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__oac.chart.seriesTransform((window as any).__oac.chart.primarySeries()).options))
     .toMatchObject({ mode: 'percent', percent: 1 });
-  expect(await page.evaluate(() => (window as any).__oac.chart.watermarkOptions())).toMatchObject({ visible: true, text: 'Research', opacity: 0.2, fontSize: 54 });
+  expect(await page.evaluate(() => (window as any).__oac.chart.watermarkOptions())).toMatchObject({
+    visible: true,
+    text: 'Research',
+    opacity: 0.2,
+    fontSize: 54,
+  });
   await page.evaluate(() => {
     const { chart } = (window as any).__oac;
     chart.setWatermarkOptions(false);

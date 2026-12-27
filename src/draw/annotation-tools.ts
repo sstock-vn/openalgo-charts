@@ -10,20 +10,28 @@ import { distToSegment } from './geometry';
 import { roundRectPath, contrastText } from '../render/pill';
 import {
   type SettingsSchema,
-  LINE_FIELDS, FILL_FIELDS, TEXT_FIELDS, FONT_FIELDS, PLATE_TEXT_FIELDS,
-  COLOR_FIELD, LINE_WIDTH_FIELD, TEXT_VALUE_FIELD, SPACE_FIELD,
+  LINE_FIELDS,
+  FILL_FIELDS,
+  TEXT_FIELDS,
+  FONT_FIELDS,
+  PLATE_TEXT_FIELDS,
+  COLOR_FIELD,
+  LINE_WIDTH_FIELD,
+  TEXT_VALUE_FIELD,
+  SPACE_FIELD,
   composeSettings,
 } from './schema';
 import { drawingTextWidth } from './text-metrics';
-import {
-  applyStroke, fillStyleOf, textOf, fontOf, contentOf, textBox, measureContext, TEXT_PAD, LINE_GAP, TEXT_SIZE,
-} from './tool-paint';
+import { applyStroke, fillStyleOf, textOf, fontOf, contentOf, textBox, measureContext, TEXT_PAD, LINE_GAP, TEXT_SIZE } from './tool-paint';
 
 export const TEXT: DrawingTool = {
   // A box of text measured from its own anchor, so it is the note that can be
   // pinned to the screen. The pinned annotations (note, balloon, signpost)
   // point at a bar, which a fixed place on screen would contradict.
-  id: 'text', name: 'Text', points: 1, viewport: true,
+  id: 'text',
+  name: 'Text',
+  points: 1,
+  viewport: true,
   defaultText: { value: 'Text', fontSize: TEXT_SIZE },
   settings: composeSettings([TEXT_FIELDS, SPACE_FIELD], { textIsContent: true }),
   draw: (c) => {
@@ -35,9 +43,7 @@ export const TEXT: DrawingTool = {
     // The anchor is the box's top, middle or bottom edge: `bottom` is how a
     // note sits above a bar instead of covering it.
     const v = t.valign ?? 'top';
-    const y = v === 'middle' ? c.pts[0].y - box.height / 2
-      : v === 'bottom' ? c.pts[0].y - box.height
-      : c.pts[0].y;
+    const y = v === 'middle' ? c.pts[0].y - box.height / 2 : v === 'bottom' ? c.pts[0].y - box.height : c.pts[0].y;
 
     ctx.save();
     ctx.setLineDash([]);
@@ -62,9 +68,7 @@ export const TEXT: DrawingTool = {
     ctx.textBaseline = 'top';
     const align = t.align ?? 'left';
     ctx.textAlign = align;
-    const tx = align === 'center' ? x + box.width / 2
-      : align === 'right' ? x + box.width - TEXT_PAD * d
-      : x + TEXT_PAD * d;
+    const tx = align === 'center' ? x + box.width / 2 : align === 'right' ? x + box.width - TEXT_PAD * d : x + TEXT_PAD * d;
     let ty = y + TEXT_PAD * d;
     for (const line of box.lines) {
       ctx.fillText(line, tx, ty);
@@ -90,9 +94,7 @@ function textRect(p: ScreenPoint, drawing: Drawing): { x0: number; y0: number; x
   const value = contentOf(drawing, 'Text');
   const size = t.fontSize ?? TEXT_SIZE;
   const probe = measureContext();
-  const box = probe === null
-    ? { width: value.length * size * 0.6 + 10, height: size * LINE_GAP + 10 }
-    : textBox(probe, t, value, 1);
+  const box = probe === null ? { width: value.length * size * 0.6 + 10, height: size * LINE_GAP + 10 } : textBox(probe, t, value, 1);
   const v = t.valign ?? 'top';
   const top = v === 'middle' ? p.y - box.height / 2 : v === 'bottom' ? p.y - box.height : p.y;
   return { x0: p.x, y0: top, x1: p.x + box.width, y1: top + box.height };
@@ -109,7 +111,9 @@ const BUBBLE_SETTINGS: SettingsSchema = composeSettings([COLOR_FIELD, TEXT_VALUE
  * stale the way a typed-in text would. Text, when given, replaces the price.
  */
 export const PRICE_LABEL: DrawingTool = {
-  id: 'price-label', name: 'Price Label', points: 1,
+  id: 'price-label',
+  name: 'Price Label',
+  points: 1,
   settings: composeSettings([COLOR_FIELD, { ...TEXT_VALUE_FIELD, label: 'Text (blank shows the price)' }, FONT_FIELDS]),
   draw: (c) => {
     const p = c.pts[0];
@@ -138,7 +142,9 @@ function priceLabelReach(p: ScreenPoint, d: Drawing, rc: PrimitiveRenderContext)
  * annotates, so the note can sit clear of the price action it refers to.
  */
 export const CALLOUT: DrawingTool = {
-  id: 'callout', name: 'Callout', points: 2,
+  id: 'callout',
+  name: 'Callout',
+  points: 2,
   defaultText: { value: 'Note', fontSize: 12 },
   settings: BUBBLE_SETTINGS,
   draw: (c) => {
@@ -166,7 +172,11 @@ function calloutReach(seat: ScreenPoint, d: Drawing): Plate {
 
 /** Rounded bubble at (x, y) sized to `lines`; returns its device-px box. */
 function calloutBox(
-  c: DrawContext, lines: readonly string[], x: number, y: number, defaultSize: number,
+  c: DrawContext,
+  lines: readonly string[],
+  x: number,
+  y: number,
+  defaultSize: number,
 ): { x: number; y: number; w: number; h: number } {
   const d = c.rc.dpr;
   const t = textOf(c.drawing);
@@ -191,9 +201,7 @@ function hitBubble(d: Drawing, lines: readonly string[], x: number, y: number, g
 }
 
 /** Bubble fill plus the tail from it to `tip`. */
-function calloutTail(
-  c: DrawContext, box: { x: number; y: number; w: number; h: number }, tip: ScreenPoint, color: string,
-): void {
+function calloutTail(c: DrawContext, box: { x: number; y: number; w: number; h: number }, tip: ScreenPoint, color: string): void {
   const d = c.rc.dpr;
   const cx = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
@@ -224,8 +232,11 @@ function calloutTail(
 
 /** Bubble text, centred, in the block's colour or the one that contrasts with the bubble. */
 function calloutText(
-  c: DrawContext, box: { x: number; y: number; w: number; h: number },
-  lines: readonly string[], color: string, defaultSize: number,
+  c: DrawContext,
+  box: { x: number; y: number; w: number; h: number },
+  lines: readonly string[],
+  color: string,
+  defaultSize: number,
 ): void {
   const d = c.rc.dpr;
   const t = textOf(c.drawing);
@@ -247,7 +258,9 @@ const MARK_SETTINGS: SettingsSchema = composeSettings([LINE_FIELDS, FILL_FIELDS]
 
 /** Flag mark: a pennant on a pole at one anchor, for tagging a bar. */
 export const FLAG_MARK: DrawingTool = {
-  id: 'flag-mark', name: 'Flag Mark', points: 1,
+  id: 'flag-mark',
+  name: 'Flag Mark',
+  points: 1,
   defaultStyle: { fill: true, fillOpacity: 0.95 },
   settings: MARK_SETTINGS,
   draw: (c) => {
@@ -289,7 +302,6 @@ export const FLAG_MARK: DrawingTool = {
   },
 } satisfies AnchoredTool<1>;
 
-
 /* ── annotations ───────────────────────────────────────────────────────────
  * Tools whose whole job is to put a human sentence on the chart. They share
  * the plate-and-tail machinery the callout already had, because a note, a
@@ -324,7 +336,11 @@ interface PlateDefaults {
 }
 
 /** Where an annotation is grabbed, in media px: its plate, and a dot or a post at its anchor. */
-interface Reach { plate: Plate; dot?: { at: ScreenPoint; r: number }; post?: Plate }
+interface Reach {
+  plate: Plate;
+  dot?: { at: ScreenPoint; r: number };
+  post?: Plate;
+}
 
 /**
  * The widest of `lines` in `t`'s face at `sizePx`, measured on `ctx`: the
@@ -430,22 +446,21 @@ function paintPlate(
 }
 
 /** Inside the plate, in media px. Annotations are grabbable anywhere on them. */
-function insidePlate(
-  x: number, y: number, bx: number, by: number, w: number, h: number,
-): number | null {
+function insidePlate(x: number, y: number, bx: number, by: number, w: number, h: number): number | null {
   return x >= bx && x <= bx + w && y >= by && y <= by + h ? 0 : null;
 }
 
 /** A plate on a stem: the stem's colour and width apply, and the plate's text surface. */
-const STEMMED_NOTE_SETTINGS: SettingsSchema = composeSettings(
-  [COLOR_FIELD, LINE_WIDTH_FIELD, PLATE_TEXT_FIELDS], { textIsContent: true },
-);
+const STEMMED_NOTE_SETTINGS: SettingsSchema = composeSettings([COLOR_FIELD, LINE_WIDTH_FIELD, PLATE_TEXT_FIELDS], { textIsContent: true });
 /** A plate with a tail: only the colour applies outside the text surface. */
 const TAILED_NOTE_SETTINGS: SettingsSchema = composeSettings([COLOR_FIELD, PLATE_TEXT_FIELDS], { textIsContent: true });
 
 /** Up and to the right of the pin, where the stem meets its bottom-left corner. */
 const NOTE_PLATE: PlateDefaults = {
-  size: 12, opacity: 0.95, fallback: 'Note', at: (p, _w, _h, d) => ({ x: p.x + 16 * d, y: p.y - 34 * d }),
+  size: 12,
+  opacity: 0.95,
+  fallback: 'Note',
+  at: (p, _w, _h, d) => ({ x: p.x + 16 * d, y: p.y - 34 * d }),
 };
 
 /**
@@ -457,7 +472,9 @@ const NOTE_PLATE: PlateDefaults = {
  * wide enough to hold a sentence covers several.
  */
 export const NOTE: DrawingTool = {
-  id: 'note', name: 'Note', points: 1,
+  id: 'note',
+  name: 'Note',
+  points: 1,
   defaultText: { value: 'Note', fontSize: NOTE_PLATE.size },
   settings: STEMMED_NOTE_SETTINGS,
   draw: (c) => {
@@ -486,7 +503,10 @@ export const NOTE: DrawingTool = {
 
 /** Centred over the anchor, clear of the tail. */
 const BALLOON_PLATE: PlateDefaults = {
-  size: 12, opacity: 0.95, fallback: 'Balloon', at: (p, w, h, d) => ({ x: p.x - w / 2, y: p.y - h - 12 * d }),
+  size: 12,
+  opacity: 0.95,
+  fallback: 'Balloon',
+  at: (p, w, h, d) => ({ x: p.x - w / 2, y: p.y - h - 12 * d }),
 };
 
 /**
@@ -497,7 +517,9 @@ const BALLOON_PLATE: PlateDefaults = {
  * would only invite it to drift.
  */
 export const BALLOON: DrawingTool = {
-  id: 'balloon', name: 'Balloon', points: 1,
+  id: 'balloon',
+  name: 'Balloon',
+  points: 1,
   defaultText: { value: 'Balloon', fontSize: BALLOON_PLATE.size },
   settings: TAILED_NOTE_SETTINGS,
   draw: (c) => {
@@ -523,7 +545,10 @@ export const BALLOON: DrawingTool = {
 
 /** Up and to the right of the anchor, the tail off its bottom-left corner. */
 const COMMENT_PLATE: PlateDefaults = {
-  size: 11, opacity: 0.92, fallback: 'Comment', at: (p, _w, h, d) => ({ x: p.x + 8 * d, y: p.y - h - 10 * d }),
+  size: 11,
+  opacity: 0.92,
+  fallback: 'Comment',
+  at: (p, _w, h, d) => ({ x: p.x + 8 * d, y: p.y - h - 10 * d }),
 };
 
 /**
@@ -534,7 +559,9 @@ const COMMENT_PLATE: PlateDefaults = {
  * thing distinguishing them once both are the user's own colour.
  */
 export const COMMENT: DrawingTool = {
-  id: 'comment', name: 'Comment', points: 1,
+  id: 'comment',
+  name: 'Comment',
+  points: 1,
   defaultText: { value: 'Comment', fontSize: COMMENT_PLATE.size },
   settings: TAILED_NOTE_SETTINGS,
   draw: (c) => {
@@ -566,7 +593,10 @@ const POST = 34;
  * whose plate is off the pane stays grabbable.
  */
 const SIGNPOST_PLATE: PlateDefaults = {
-  size: 11, opacity: 0.95, fallback: 'Event', at: (p, w, h, d) => ({ x: p.x - w / 2, y: p.y - POST * d - h }),
+  size: 11,
+  opacity: 0.95,
+  fallback: 'Event',
+  at: (p, w, h, d) => ({ x: p.x - w / 2, y: p.y - POST * d - h }),
   post: (p) => ({ x: p.x - 5, y: p.y - POST, w: 10, h: POST + 4 }),
 };
 
@@ -579,7 +609,9 @@ const SIGNPOST_PLATE: PlateDefaults = {
  * not at a price.
  */
 export const SIGNPOST: DrawingTool = {
-  id: 'signpost', name: 'Signpost', points: 1,
+  id: 'signpost',
+  name: 'Signpost',
+  points: 1,
   defaultText: { value: 'Event', fontSize: SIGNPOST_PLATE.size },
   settings: STEMMED_NOTE_SETTINGS,
   draw: (c) => {
@@ -607,7 +639,11 @@ export const SIGNPOST: DrawingTool = {
 
 /** To the right of the anchor, level with it, the price on its first line. */
 const PRICE_NOTE_PLATE: PlateDefaults = {
-  size: 11, opacity: 0.95, fallback: 'Note', price: true, at: (p, _w, _h, d) => ({ x: p.x + 14 * d, y: p.y - 12 * d }),
+  size: 11,
+  opacity: 0.95,
+  fallback: 'Note',
+  price: true,
+  at: (p, _w, _h, d) => ({ x: p.x + 14 * d, y: p.y - 12 * d }),
 };
 
 /**
@@ -618,7 +654,9 @@ const PRICE_NOTE_PLATE: PlateDefaults = {
  * is worse than no number at all.
  */
 export const PRICE_NOTE: DrawingTool = {
-  id: 'price-note', name: 'Price Note', points: 1,
+  id: 'price-note',
+  name: 'Price Note',
+  points: 1,
   defaultText: { value: 'Note', fontSize: PRICE_NOTE_PLATE.size },
   settings: STEMMED_NOTE_SETTINGS,
   draw: (c) => {
@@ -641,7 +679,11 @@ export const PRICE_NOTE: DrawingTool = {
 } satisfies AnchoredTool<1>;
 
 const PLATES = new Map<DrawingTool, PlateDefaults>([
-  [NOTE, NOTE_PLATE], [BALLOON, BALLOON_PLATE], [COMMENT, COMMENT_PLATE], [SIGNPOST, SIGNPOST_PLATE], [PRICE_NOTE, PRICE_NOTE_PLATE],
+  [NOTE, NOTE_PLATE],
+  [BALLOON, BALLOON_PLATE],
+  [COMMENT, COMMENT_PLATE],
+  [SIGNPOST, SIGNPOST_PLATE],
+  [PRICE_NOTE, PRICE_NOTE_PLATE],
 ]);
 
 /**
@@ -652,19 +694,26 @@ const PLATES = new Map<DrawingTool, PlateDefaults>([
  * tool, and for a drawing short of its anchors.
  */
 export function annotationBox(
-  tool: DrawingTool, pts: readonly ScreenPoint[], d: Drawing, rc: PrimitiveRenderContext,
+  tool: DrawingTool,
+  pts: readonly ScreenPoint[],
+  d: Drawing,
+  rc: PrimitiveRenderContext,
 ): { x0: number; y0: number; x1: number; y1: number } | undefined {
-  const def = PLATES.get(tool), p = pts[0], seat = pts[1];
+  const def = PLATES.get(tool),
+    p = pts[0],
+    seat = pts[1];
   let r: Reach;
   if (tool === CALLOUT && seat !== undefined) r = { plate: calloutReach(seat, d) };
   else if (tool === PRICE_LABEL && p !== undefined) r = priceLabelReach(p, d, rc);
   else if (def !== undefined && p !== undefined) r = plateReach(def, p, d, rc);
   else return undefined;
   const { plate, dot, post } = r;
-  const mark = dot !== undefined ? { x: dot.at.x - dot.r, y: dot.at.y - dot.r, w: 2 * dot.r, h: 2 * dot.r } : post ?? plate;
+  const mark = dot !== undefined ? { x: dot.at.x - dot.r, y: dot.at.y - dot.r, w: 2 * dot.r, h: 2 * dot.r } : (post ?? plate);
   return {
-    x0: Math.min(plate.x, mark.x), y0: Math.min(plate.y, mark.y),
-    x1: Math.max(plate.x + plate.w, mark.x + mark.w), y1: Math.max(plate.y + plate.h, mark.y + mark.h),
+    x0: Math.min(plate.x, mark.x),
+    y0: Math.min(plate.y, mark.y),
+    x1: Math.max(plate.x + plate.w, mark.x + mark.w),
+    y1: Math.max(plate.y + plate.h, mark.y + mark.h),
   };
 }
 
@@ -673,18 +722,20 @@ const TABLE_OPACITY = 0.92;
 
 function tableWidths(ctx: CanvasRenderingContext2D | null, text: DrawingText, rows: string[][], dpr: number): number[] {
   const size = (text.fontSize ?? TABLE_SIZE) * dpr;
-  const widths = Array.from({ length: Math.max(...rows.map(row => row.length)) }, () => 0);
+  const widths = Array.from({ length: Math.max(...rows.map((row) => row.length)) }, () => 0);
   ctx?.save();
   try {
     for (let r = 0; r < rows.length; r++) {
-      if (ctx !== null) ctx.font = fontOf(text, size, r === 0 ? text.bold === true ? '800' : '600' : undefined);
+      if (ctx !== null) ctx.font = fontOf(text, size, r === 0 ? (text.bold === true ? '800' : '600') : undefined);
       for (let col = 0; col < widths.length; col++) {
         const cell = rows[r]![col] ?? ''; // r and col are in range: a short row reads blank
         const width = ctx === null ? cell.length * size * 0.6 : drawingTextWidth(ctx, cell);
         widths[col] = Math.max(widths[col]!, width + 14 * dpr);
       }
     }
-  } finally { ctx?.restore(); }
+  } finally {
+    ctx?.restore();
+  }
   return widths;
 }
 
@@ -699,19 +750,25 @@ function tableWidths(ctx: CanvasRenderingContext2D | null, text: DrawingText, ro
 export const TABLE: DrawingTool = {
   // Laid out from its top-left anchor alone, so a table of levels can stay in
   // a corner of the pane while the chart pans under it.
-  id: 'table', name: 'Table', points: 1, viewport: true,
+  id: 'table',
+  name: 'Table',
+  points: 1,
+  viewport: true,
   defaultText: { value: 'Level|Price\nEntry|-\nStop|-', fontSize: TABLE_SIZE },
-  settings: composeSettings([
-    COLOR_FIELD,
-    { ...LINE_WIDTH_FIELD, label: 'Border width' },
-    TEXT_VALUE_FIELD,
-    FONT_FIELDS,
-    { path: 'text.backgroundColor', label: 'Background color', kind: 'color', group: 'text' },
-    { path: 'text.backgroundOpacity', label: 'Background opacity', kind: 'opacity', min: 0, max: 1, step: 0.01, group: 'text' },
-    { path: 'text.border', label: 'Border', kind: 'boolean', group: 'text' },
-    { path: 'text.borderColor', label: 'Border color', kind: 'color', group: 'text' },
-    SPACE_FIELD,
-  ], { textIsContent: true }),
+  settings: composeSettings(
+    [
+      COLOR_FIELD,
+      { ...LINE_WIDTH_FIELD, label: 'Border width' },
+      TEXT_VALUE_FIELD,
+      FONT_FIELDS,
+      { path: 'text.backgroundColor', label: 'Background color', kind: 'color', group: 'text' },
+      { path: 'text.backgroundOpacity', label: 'Background opacity', kind: 'opacity', min: 0, max: 1, step: 0.01, group: 'text' },
+      { path: 'text.border', label: 'Border', kind: 'boolean', group: 'text' },
+      { path: 'text.borderColor', label: 'Border color', kind: 'color', group: 'text' },
+      SPACE_FIELD,
+    ],
+    { textIsContent: true },
+  ),
   draw: (c) => {
     const d = c.rc.dpr;
     const p = c.pts[0];
@@ -793,17 +850,19 @@ function tableRect(p: ScreenPoint, drawing: Drawing): { x0: number; y0: number; 
 function tableRows(d: Drawing): string[][] {
   // An empty table is an empty grid, which reads as a rendering fault rather
   // than as a table waiting for content, so it falls back like the rest.
-  return contentOf(d, 'Level|Price').split('\n').map((r) => r.split('|'));
+  return contentOf(d, 'Level|Price')
+    .split('\n')
+    .map((r) => r.split('|'));
 }
 
 // ── arrow marks ───────────────────────────────────────────────────────────
 
 /** A single-anchor marker that points at a bar. `up` sits below, pointing up. */
-function arrowMarker(
-  id: string, name: string, up: boolean, axis: 'vertical' | 'left' | 'right' = 'vertical',
-): DrawingTool {
+function arrowMarker(id: string, name: string, up: boolean, axis: 'vertical' | 'left' | 'right' = 'vertical'): DrawingTool {
   return {
-    id, name, points: 1,
+    id,
+    name,
+    points: 1,
     defaultStyle: { fill: true, fillOpacity: 0.9 },
     settings: MARK_SETTINGS,
     draw: (c) => {

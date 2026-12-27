@@ -11,16 +11,32 @@ import { isInvisible } from '../render/pill';
  * back into the pane that imports it.
  */
 interface TagStyle {
-  color?: unknown; upColor?: unknown; downColor?: unknown; closeColor?: unknown;
-  lastValueVisible?: boolean; priceLineVisible?: boolean;
+  color?: unknown;
+  upColor?: unknown;
+  downColor?: unknown;
+  closeColor?: unknown;
+  lastValueVisible?: boolean;
+  priceLineVisible?: boolean;
 }
-interface TagSeries<S> { style: TagStyle; scaleId: S }
+interface TagSeries<S> {
+  style: TagStyle;
+  scaleId: S;
+}
 
 /** The instrument's last bar, for the last-price line and its axis tag. */
-export interface LastPriceEntry { close: number; up: boolean; showLine: boolean; showTag: boolean }
+export interface LastPriceEntry {
+  close: number;
+  up: boolean;
+  showLine: boolean;
+  showTag: boolean;
+}
 
 /** Another series' last value, tagged on the strip its scale is drawn in. */
-export interface ValueTag<S = string> { price: number; color: string; scaleId: S }
+export interface ValueTag<S = string> {
+  price: number;
+  color: string;
+  scaleId: S;
+}
 
 /**
  * The one colour that stands for a series, for a tag that is too small to carry
@@ -63,12 +79,19 @@ function pushTag<S>(s: TagSeries<S>, bar: Bar, valueTags: ValueTag<S>[], fallbac
  * (`colors`) when its style names none, as its own tag does.
  */
 export function seriesValueTags<S>(
-  s: TagSeries<S>, instrument: boolean, latest: { bar: Bar } | null, onScreen: Bar | undefined, valueTags: ValueTag<S>[],
+  s: TagSeries<S>,
+  instrument: boolean,
+  latest: { bar: Bar } | null,
+  onScreen: Bar | undefined,
+  valueTags: ValueTag<S>[],
   colors: { up: string; down: string },
 ): LastPriceEntry | null {
   if (latest === null) return null;
   const shown = onScreen ?? latest.bar;
-  if (!instrument) { pushTag(s, shown, valueTags); return null; }
+  if (!instrument) {
+    pushTag(s, shown, valueTags);
+    return null;
+  }
   if (shown.time !== latest.bar.time) pushTag(s, shown, valueTags, colors);
   const color = seriesTagColor(s.style, latest.bar.close >= latest.bar.open);
   return {

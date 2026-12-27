@@ -4,10 +4,7 @@
  * or the browser owns them.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  keyToDrawingAction, NUDGE_STEP_PX, NUDGE_STEP_SHIFT_PX,
-  type DrawingKeyContext, type DrawingKeyEvent,
-} from '../src/draw/keys';
+import { keyToDrawingAction, NUDGE_STEP_PX, NUDGE_STEP_SHIFT_PX, type DrawingKeyContext, type DrawingKeyEvent } from '../src/draw/keys';
 
 const selected: DrawingKeyContext = { hasSelection: true, hasTarget: false, editingText: false };
 const hovered: DrawingKeyContext = { hasSelection: false, hasTarget: true, editingText: false };
@@ -73,8 +70,7 @@ describe('nudge', () => {
     expect(keyToDrawingAction({ key: 'ArrowRight' }, selected)).toEqual({ type: 'nudge', dx: NUDGE_STEP_PX, dy: 0 });
     expect(keyToDrawingAction({ key: 'ArrowUp' }, selected)).toEqual({ type: 'nudge', dx: 0, dy: -NUDGE_STEP_PX });
     expect(keyToDrawingAction({ key: 'ArrowDown' }, selected)).toEqual({ type: 'nudge', dx: 0, dy: NUDGE_STEP_PX });
-    expect(keyToDrawingAction({ key: 'ArrowDown', shiftKey: true }, selected))
-      .toEqual({ type: 'nudge', dx: 0, dy: NUDGE_STEP_SHIFT_PX });
+    expect(keyToDrawingAction({ key: 'ArrowDown', shiftKey: true }, selected)).toEqual({ type: 'nudge', dx: 0, dy: NUDGE_STEP_SHIFT_PX });
     expect(NUDGE_STEP_PX).toBe(1);
     expect(NUDGE_STEP_SHIFT_PX).toBe(10);
   });

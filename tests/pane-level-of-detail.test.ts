@@ -25,7 +25,9 @@ import type { Bar } from '../src/model/bar';
 import { fakeDocument } from './helpers/fake-dom';
 import { RecordingContext, makeCtx, type Op } from './helpers/fake-ctx';
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 /** A random walk whose bars overlap their neighbours: each opens at the last close. */
 function walk(count: number, seed = 20260926): Bar[] {
@@ -37,9 +39,12 @@ function walk(count: number, seed = 20260926): Bar[] {
     const open = price;
     const close = Math.max(1, open + (rnd() - 0.5) * 8);
     out.push({
-      time: 1_600_000_000 + i * 60, open,
-      high: Math.max(open, close) + rnd() * 3, low: Math.min(open, close) - rnd() * 3,
-      close, volume: Math.floor(1000 + rnd() * 9000),
+      time: 1_600_000_000 + i * 60,
+      open,
+      high: Math.max(open, close) + rnd() * 3,
+      low: Math.min(open, close) - rnd() * 3,
+      close,
+      volume: Math.floor(1000 + rnd() * 9000),
     });
     price = close;
   }
@@ -53,7 +58,12 @@ class Tally extends RecordingContext {
   public marks = 0;
   public constructor() {
     super();
-    this.ops = { push: (op: Op): number => { if (MARKS.has(op.type)) this.marks++; return 0; } } as unknown as Op[];
+    this.ops = {
+      push: (op: Op): number => {
+        if (MARKS.has(op.type)) this.marks++;
+        return 0;
+      },
+    } as unknown as Op[];
   }
 }
 
@@ -66,19 +76,38 @@ class SeriesOnly implements IRenderBackend {
   public readonly series = makeCtx();
   public calls: { items: readonly DrawItem[]; barSpacing: number }[] = [];
   private readonly _inner = new Canvas2dBackend();
-  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void { this._inner.mount(canvas, ctx); }
-  public resize(w: number, h: number, dpr: number): void { this._inner.resize(w, h, dpr); }
-  public beginFrame(clear: boolean): void { this._inner.beginFrame(clear); this.series.rec.ops.length = 0; this.calls = []; }
+  public mount(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D | null): void {
+    this._inner.mount(canvas, ctx);
+  }
+  public resize(w: number, h: number, dpr: number): void {
+    this._inner.resize(w, h, dpr);
+  }
+  public beginFrame(clear: boolean): void {
+    this._inner.beginFrame(clear);
+    this.series.rec.ops.length = 0;
+    this.calls = [];
+  }
   public drawSeries(
-    entry: RendererEntry, items: readonly DrawItem[], priceToY: (p: number) => number,
-    barSpacing: number, dpr: number, style: SeriesStyle, rc: SeriesRenderContext,
+    entry: RendererEntry,
+    items: readonly DrawItem[],
+    priceToY: (p: number) => number,
+    barSpacing: number,
+    dpr: number,
+    style: SeriesStyle,
+    rc: SeriesRenderContext,
   ): void {
     this.calls.push({ items, barSpacing });
     entry.draw(this.series.ctx, items, priceToY, barSpacing, dpr, style, rc);
   }
-  public endFrame(): void { this._inner.endFrame(); }
-  public overlay2d(): CanvasRenderingContext2D | null { return this._inner.overlay2d(); }
-  public destroy(): void { this._inner.destroy(); }
+  public endFrame(): void {
+    this._inner.endFrame();
+  }
+  public overlay2d(): CanvasRenderingContext2D | null {
+    return this._inner.overlay2d();
+  }
+  public destroy(): void {
+    this._inner.destroy();
+  }
 }
 
 interface Rig {
@@ -100,18 +129,39 @@ function rig(bars: readonly Bar[], options: { conflate?: boolean; dpr?: number; 
   }
   const backends: SeriesOnly[] = [];
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => options.dpr ?? 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => options.dpr ?? 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     timeScale: { minBarSpacing: 0.0005 },
     ...(options.conflate === undefined ? {} : { conflate: options.conflate }),
     ...(options.conflationFactor === undefined ? {} : { conflationFactor: options.conflationFactor }),
-    ...(options.tally === true ? {} : { renderBackend: () => { const b = new SeriesOnly(); backends.push(b); return b; } }),
+    ...(options.tally === true
+      ? {}
+      : {
+          renderBackend: () => {
+            const b = new SeriesOnly();
+            backends.push(b);
+            return b;
+          },
+        }),
   });
   chart.applySize(1000, 600);
   chart.addSeries('candlestick').setData(bars as Bar[]);
-  chart.addSeries('histogram', { paneIndex: 1 }).setData(bars.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })));
+  chart
+    .addSeries('histogram', { paneIndex: 1 })
+    .setData(bars.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })));
   chart.fitContent();
-  const paint = (): void => { chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full)); };
+  const paint = (): void => {
+    chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
+  };
   paint();
   return { chart, backends, paint };
 }
@@ -169,17 +219,36 @@ describe('the level-of-detail threshold', () => {
 
   it('reduces the built-in types it knows and leaves anything else in full', () => {
     const kinds: Record<string, LodKind | null> = {
-      candlestick: 'ohlc', 'hollow-candle': 'ohlc', 'volume-candle': 'ohlc', bar: 'ohlc', 'high-low': 'ohlc', 'hlc-area': 'band',
-      line: 'line', 'line-markers': 'line', step: 'line', area: 'line', baseline: 'line',
-      column: 'column', histogram: 'column', kagi: null, 'point-figure': null, 'my-custom-style': null,
+      candlestick: 'ohlc',
+      'hollow-candle': 'ohlc',
+      'volume-candle': 'ohlc',
+      bar: 'ohlc',
+      'high-low': 'ohlc',
+      'hlc-area': 'band',
+      line: 'line',
+      'line-markers': 'line',
+      step: 'line',
+      area: 'line',
+      baseline: 'line',
+      column: 'column',
+      histogram: 'column',
+      kagi: null,
+      'point-figure': null,
+      'my-custom-style': null,
     };
     for (const [type, kind] of Object.entries(kinds)) expect(lodKind(type), type).toBe(kind);
   });
 });
 
 describe('createLodColumns', () => {
-  const bar = (time: number, o: number, h: number, l: number, c: number, extra: Partial<Bar> = {}): Bar =>
-    ({ time, open: o, high: h, low: l, close: c, ...extra });
+  const bar = (time: number, o: number, h: number, l: number, c: number, extra: Partial<Bar> = {}): Bar => ({
+    time,
+    open: o,
+    high: h,
+    low: l,
+    close: c,
+    ...extra,
+  });
 
   function run(kind: LodKind, dpr: number, factor: number, input: readonly [number, Bar][]): { x: number; bar: Bar }[] {
     const out: { x: number; bar: Bar }[] = [];
@@ -199,8 +268,18 @@ describe('createLodColumns', () => {
     ]);
     expect(out).toHaveLength(2);
     expect(out[0].x).toBe(10);
-    expect(out[0].bar).toMatchObject({ time: 1, open: 10, high: 15, low: 7, close: 9, volume: 350, oi: 7,
-      color: '#222222', wickColor: '#333333', borderColor: undefined });
+    expect(out[0].bar).toMatchObject({
+      time: 1,
+      open: 10,
+      high: 15,
+      low: 7,
+      close: 9,
+      volume: 350,
+      oi: 7,
+      color: '#222222',
+      wickColor: '#333333',
+      borderColor: undefined,
+    });
     expect(out[1].x).toBe(11);
     expect(out[1].bar).toMatchObject({ time: 4, open: 9, high: 10, low: 8, close: 10, volume: undefined, oi: undefined });
   });
@@ -221,11 +300,19 @@ describe('createLodColumns', () => {
   it('lays sticks one wick wide at a ratio of two, and centres them in a widened column', () => {
     // dpr 2: a stick is 2 device px; centres at 2.0 and 2.4 media px round to
     // device 4 and 5, whose sticks start at 3 and 4: columns 1 and 2.
-    const at2 = run('ohlc', 2, 1, [[2.0, bar(1, 1, 2, 0, 1)], [2.4, bar(2, 1, 2, 0, 1)], [2.6, bar(3, 1, 3, 0, 2)]]);
+    const at2 = run('ohlc', 2, 1, [
+      [2.0, bar(1, 1, 2, 0, 1)],
+      [2.4, bar(2, 1, 2, 0, 1)],
+      [2.6, bar(3, 1, 3, 0, 2)],
+    ]);
     expect(at2.map((o) => o.x)).toEqual([1.5, 2.5]);
     // Factor 4 at dpr 1: four-pixel columns, the one-pixel stick one in from
     // the left edge, as near the middle as a whole pixel gets.
-    const wide = run('ohlc', 1, 4, [[0.2, bar(1, 1, 2, 0, 1)], [3.4, bar(2, 1, 5, 0, 3)], [4.1, bar(3, 3, 4, 2, 2)]]);
+    const wide = run('ohlc', 1, 4, [
+      [0.2, bar(1, 1, 2, 0, 1)],
+      [3.4, bar(2, 1, 5, 0, 3)],
+      [4.1, bar(3, 3, 4, 2, 2)],
+    ]);
     expect(wide.map((o) => o.x)).toEqual([1, 5]);
     expect(wide[0].bar).toMatchObject({ open: 1, high: 5, low: 0, close: 3 });
   });
@@ -271,33 +358,55 @@ describe('createLodColumns', () => {
     expect(seen[1][0].high).toBe(3);
   });
 
-  it('keeps a line column\'s first, lowest, highest and last value, in order, each once', () => {
+  it("keeps a line column's first, lowest, highest and last value, in order, each once", () => {
     const v = (time: number, c: number): Bar => bar(time, c, c, c, c);
     const out = run('line', 1, 1, [
-      [5.0, v(1, 10)], [5.1, v(2, 14)], [5.2, v(3, 8)], [5.3, v(4, 11)], [5.4, v(5, 9)],
+      [5.0, v(1, 10)],
+      [5.1, v(2, 14)],
+      [5.2, v(3, 8)],
+      [5.3, v(4, 11)],
+      [5.4, v(5, 9)],
       [6.0, v(6, 7)],
-      [7.0, v(7, 3)], [7.1, v(8, 3)], [7.2, v(9, 3)],
+      [7.0, v(7, 3)],
+      [7.1, v(8, 3)],
+      [7.2, v(9, 3)],
     ]);
     expect(out.map((o) => o.bar.time)).toEqual([1, 2, 3, 5, 6, 7, 9]);
     // Highest before lowest keeps that order.
-    const hl = run('line', 1, 1, [[1.0, v(1, 5)], [1.1, v(2, 3)], [1.2, v(3, 9)], [1.3, v(4, 6)]]);
+    const hl = run('line', 1, 1, [
+      [1.0, v(1, 5)],
+      [1.1, v(2, 3)],
+      [1.2, v(3, 9)],
+      [1.3, v(4, 6)],
+    ]);
     expect(hl.map((o) => o.bar.time)).toEqual([1, 2, 3, 4]);
-    const lh = run('line', 1, 1, [[1.0, v(1, 5)], [1.1, v(2, 9)], [1.2, v(3, 3)], [1.3, v(4, 6)]]);
+    const lh = run('line', 1, 1, [
+      [1.0, v(1, 5)],
+      [1.1, v(2, 9)],
+      [1.2, v(3, 3)],
+      [1.3, v(4, 6)],
+    ]);
     expect(lh.map((o) => o.bar.time)).toEqual([1, 2, 3, 4]);
   });
 
   it('keeps one whitespace bar where a line breaks, however long the gap', () => {
     const v = (time: number, c: number): Bar => bar(time, c, c, c, c);
     const out = run('line', 1, 1, [
-      [1.0, v(1, 10)], [1.2, v(2, 12)], [1.3, v(3, NaN)], [1.4, v(4, 11)],
-      [2.0, v(5, NaN)], [3.0, v(6, NaN)], [4.0, v(7, NaN)], [5.0, v(8, 9)],
+      [1.0, v(1, 10)],
+      [1.2, v(2, 12)],
+      [1.3, v(3, NaN)],
+      [1.4, v(4, 11)],
+      [2.0, v(5, NaN)],
+      [3.0, v(6, NaN)],
+      [4.0, v(7, NaN)],
+      [5.0, v(8, 9)],
     ]);
     expect(out.map((o) => o.bar.time)).toEqual([1, 2, 3, 4, 5, 8]);
     expect(Number.isNaN(out[2].bar.close)).toBe(true);
     expect(Number.isNaN(out[4].bar.close)).toBe(true);
   });
 
-  it('keeps an HLC band column\'s first and last bars, its closing extremes, its highest high and lowest low, in order, and a gap once', () => {
+  it("keeps an HLC band column's first and last bars, its closing extremes, its highest high and lowest low, in order, and a gap once", () => {
     // The close peaks in the middle of the column and the highest high and the
     // lowest low sit on bars whose closes are neither extreme: all six stay.
     const out = run('band', 1, 1, [
@@ -320,10 +429,14 @@ describe('createLodColumns', () => {
     expect(lodColumnWidth(2, 1, 'band')).toBe(1);
   });
 
-  it('keeps a histogram column\'s lowest and highest bars and drops its gaps', () => {
+  it("keeps a histogram column's lowest and highest bars and drops its gaps", () => {
     const v = (time: number, c: number): Bar => bar(time, 0, c, 0, c);
     const out = run('column', 1, 1, [
-      [2.0, v(1, 4)], [2.1, v(2, -3)], [2.2, v(3, NaN)], [2.3, v(4, 9)], [2.4, v(5, 1)],
+      [2.0, v(1, 4)],
+      [2.1, v(2, -3)],
+      [2.2, v(3, NaN)],
+      [2.3, v(4, 9)],
+      [2.4, v(5, 1)],
       [3.0, v(6, 2)],
     ]);
     expect(out.map((o) => o.bar.time)).toEqual([2, 4, 6]);
@@ -357,11 +470,18 @@ describe('the series pass', () => {
 
   it('paints the identical op stream with the level of detail on and off above the threshold', () => {
     const bars = walk(3000);
-    for (const [dpr, spacings] of [[1, [1, 1.5, 3, 8]], [2, [1, 2.5]], [1.5, [0.7, 1]]] as const) {
+    for (const [dpr, spacings] of [
+      [1, [1, 1.5, 3, 8]],
+      [2, [1, 2.5]],
+      [1.5, [0.7, 1]],
+    ] as const) {
       for (const spacing of spacings) {
         const on = rig(bars, { dpr });
         const off = rig(bars, { dpr, conflate: false });
-        for (const r of [on, off]) { r.chart.timeScale.setBarSpacing(spacing); r.paint(); }
+        for (const r of [on, off]) {
+          r.chart.timeScale.setBarSpacing(spacing);
+          r.paint();
+        }
         for (let p = 0; p < 2; p++) {
           const a = on.backends[p].series.rec.ops;
           const b = off.backends[p].series.rec.ops;
@@ -369,8 +489,9 @@ describe('the series pass', () => {
           expect(a, `dpr ${dpr} spacing ${spacing} pane ${p}`).toEqual(b);
           expect(on.backends[p].calls[0].barSpacing).toBe(spacing);
           // The chrome too: base canvas ops, grid and axes and tags included.
-          expect((on.chart.panes()[p].base.ctx as unknown as RecordingContext).ops)
-            .toEqual((off.chart.panes()[p].base.ctx as unknown as RecordingContext).ops);
+          expect((on.chart.panes()[p].base.ctx as unknown as RecordingContext).ops).toEqual(
+            (off.chart.panes()[p].base.ctx as unknown as RecordingContext).ops,
+          );
         }
         on.chart.destroy();
         off.chart.destroy();
@@ -382,7 +503,10 @@ describe('the series pass', () => {
     const bars = walk(4000);
     const on = rig(bars);
     const off = rig(bars, { conflate: false });
-    for (const r of [on, off]) { r.chart.timeScale.setBarSpacing(0.3); r.paint(); }
+    for (const r of [on, off]) {
+      r.chart.timeScale.setBarSpacing(0.3);
+      r.paint();
+    }
     const columns = on.chart.timeScale.width;
     for (let p = 0; p < 2; p++) {
       const lod = on.backends[p].series.rec.ops.filter((op) => op.type === 'fillRect');
@@ -401,10 +525,18 @@ describe('the series pass', () => {
     const bars = walk(4000);
     const on = rig(bars, { dpr: 2 });
     const off = rig(bars, { dpr: 2, conflate: false });
-    for (const r of [on, off]) { r.chart.timeScale.setBarSpacing(0.2); r.paint(); }
+    for (const r of [on, off]) {
+      r.chart.timeScale.setBarSpacing(0.2);
+      r.paint();
+    }
     const rows = (ops: readonly Op[]): [number, number] => {
-      let top = Infinity, bottom = -Infinity;
-      for (const op of ops) if (op.type === 'fillRect') { top = Math.min(top, op.args[1]); bottom = Math.max(bottom, op.args[1] + op.args[3]); }
+      let top = Infinity,
+        bottom = -Infinity;
+      for (const op of ops)
+        if (op.type === 'fillRect') {
+          top = Math.min(top, op.args[1]);
+          bottom = Math.max(bottom, op.args[1] + op.args[3]);
+        }
       return [top, bottom];
     };
     const lod = on.backends[0].series.rec.ops;
@@ -451,14 +583,20 @@ describe('the level of detail at the edges', () => {
     for (const spacing of [0.85, 1, 2.5]) {
       const on = rig(bars, { dpr: 1.25 });
       const off = rig(bars, { dpr: 1.25, conflate: false });
-      for (const r of [on, off]) { r.chart.timeScale.setBarSpacing(spacing); r.paint(); }
+      for (const r of [on, off]) {
+        r.chart.timeScale.setBarSpacing(spacing);
+        r.paint();
+      }
       for (let p = 0; p < 2; p++) expect(on.backends[p].series.rec.ops, `spacing ${spacing} pane ${p}`).toEqual(off.backends[p].series.rec.ops);
       on.chart.destroy();
       off.chart.destroy();
     }
     const on = rig(bars, { dpr: 1.25 });
     const off = rig(bars, { dpr: 1.25, conflate: false });
-    for (const r of [on, off]) { r.chart.timeScale.setBarSpacing(0.3); r.paint(); }
+    for (const r of [on, off]) {
+      r.chart.timeScale.setBarSpacing(0.3);
+      r.paint();
+    }
     const candles = on.backends[0].series.rec.ops.filter((op) => op.type === 'fillRect');
     expect(candles.length).toBeLessThan(off.backends[0].series.rec.ops.filter((op) => op.type === 'fillRect').length / 2);
     expect(coverage(candles)).toEqual(coverage(off.backends[0].series.rec.ops));
@@ -483,8 +621,12 @@ describe('the level of detail at the edges', () => {
     for (const spacing of [0.99, 0.8, 0.3]) {
       const on = rig(bars, { dpr: 3 });
       const off = rig(bars, { dpr: 3, conflate: false });
-      for (const r of [on, off]) { r.chart.timeScale.setBarSpacing(spacing); r.paint(); }
-      const lod = coverage(on.backends[0].series.rec.ops), full = coverage(off.backends[0].series.rec.ops);
+      for (const r of [on, off]) {
+        r.chart.timeScale.setBarSpacing(spacing);
+        r.paint();
+      }
+      const lod = coverage(on.backends[0].series.rec.ops),
+        full = coverage(off.backends[0].series.rec.ops);
       expect(on.backends[0].calls[0].items.length).toBeLessThan(off.backends[0].calls[0].items.length);
       expect(near(full, lod).slice(0, 5), `spacing ${spacing}: bar pixels with no stick pixel near`).toEqual([]);
       expect(near(lod, full).slice(0, 5), `spacing ${spacing}: stick pixels with no bar pixel near`).toEqual([]);
@@ -497,10 +639,23 @@ describe('the level of detail at the edges', () => {
     const doc = fakeDocument();
     const backends: SeriesOnly[] = [];
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      timeNavigator: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       timeScale: { minBarSpacing: 0.0005 },
-      renderBackend: () => { const b = new SeriesOnly(); backends.push(b); return b; },
+      renderBackend: () => {
+        const b = new SeriesOnly();
+        backends.push(b);
+        return b;
+      },
     });
     chart.applySize(1000, 600);
     const bars = walk(5000);
@@ -522,8 +677,17 @@ describe('the level of detail at the edges', () => {
   it('survives the chart being destroyed by a primitive in the middle of a frame', () => {
     const doc = fakeDocument();
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      timeNavigator: false,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       timeScale: { minBarSpacing: 0.0005 },
     });
     chart.applySize(800, 500);
@@ -531,7 +695,18 @@ describe('the level of detail at the edges', () => {
     chart.addSeries('line').setData(walk(4000).map((b) => ({ ...b, close: b.close - 3 })));
     chart.timeScale.setBarSpacing(0.1);
     let armed = false;
-    chart.addPrimitive({ zOrder: () => 'bottom', draw: () => { if (armed) { armed = false; chart.destroy(); } } }, 0);
+    chart.addPrimitive(
+      {
+        zOrder: () => 'bottom',
+        draw: () => {
+          if (armed) {
+            armed = false;
+            chart.destroy();
+          }
+        },
+      },
+      0,
+    );
     armed = true;
     expect(() => chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full))).not.toThrow();
     expect(armed).toBe(false);
@@ -563,10 +738,24 @@ describe('an HLC area below the threshold', () => {
     const doc = fakeDocument();
     const backends: SeriesOnly[] = [];
     const chart = new Chart(doc.createElement('div'), {
-      document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, conflate,
-      raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+      document: doc,
+      pixelRatio: () => 1,
+      shortcuts: false,
+      timeNavigator: false,
+      conflate,
+      raf: {
+        schedule: (cb: () => void) => {
+          cb();
+          return 1;
+        },
+        cancel: () => {},
+      },
       timeScale: { minBarSpacing: 0.0005 },
-      renderBackend: () => { const b = new SeriesOnly(); backends.push(b); return b; },
+      renderBackend: () => {
+        const b = new SeriesOnly();
+        backends.push(b);
+        return b;
+      },
     });
     chart.applySize(1000, 600);
     chart.addSeries('hlc-area').setData(bars as Bar[]);
@@ -575,12 +764,13 @@ describe('an HLC area below the threshold', () => {
     return { chart, backend: () => backends[0] };
   }
 
-  it('keeps every closing peak and trough, the band\'s edges, and a break in the close line at a gap', () => {
+  it("keeps every closing peak and trough, the band's edges, and a break in the close line at a gap", () => {
     // A stretch with no prices in the middle, as a feed reports a halt.
-    const bars = walk(20_000).map((b, i) => (i >= 9000 && i < 10_000 ? { time: b.time } as Bar : b));
+    const bars = walk(20_000).map((b, i) => (i >= 9000 && i < 10_000 ? ({ time: b.time } as Bar) : b));
     const on = hlcRig(bars, true);
     const off = hlcRig(bars, false);
-    const a = hlcOps(on.backend().series.rec.ops), b = hlcOps(off.backend().series.rec.ops);
+    const a = hlcOps(on.backend().series.rec.ops),
+      b = hlcOps(off.backend().series.rec.ops);
     // Still reduced: at most six bars to a column, against over twenty to a column drawn in full.
     const columns = on.chart.timeScale.width;
     expect(off.backend().calls[0].items.length).toBeGreaterThan(20 * columns);
@@ -604,7 +794,13 @@ describe('a host renderer under a built-in name', () => {
   it('gets every bar, as any custom type does', () => {
     const builtIn = getChartType('candlestick');
     const seen: number[] = [];
-    registerChartType('candlestick', { ...builtIn, draw: (...args) => { seen.push(args[1].length); builtIn.draw(...args); } });
+    registerChartType('candlestick', {
+      ...builtIn,
+      draw: (...args) => {
+        seen.push(args[1].length);
+        builtIn.draw(...args);
+      },
+    });
     try {
       const bars = walk(4000);
       const r = rig(bars, { conflate: true });

@@ -75,7 +75,8 @@ export function deprecatedTags(doc) {
   const source = ts.createSourceFile('probe.ts', `${doc}\nfunction probe() {}\n`, ts.ScriptTarget.Latest, true);
   const [statement] = source.statements;
   if (statement === undefined) return [];
-  return ts.getJSDocTags(statement)
+  return ts
+    .getJSDocTags(statement)
     .filter((tag) => tag.tagName.text === 'deprecated')
     .map((tag) => ({ at: tag.getStart(source), text: ts.getTextOfJSDocComment(tag.comment) ?? '' }));
 }
@@ -85,14 +86,17 @@ export const deprecationVersionRule = {
   meta: {
     type: 'problem',
     docs: { description: 'Every @deprecated tag names the later major release that removes the API.' },
-    schema: [{
-      type: 'object',
-      properties: { version: { type: 'string' } },
-      additionalProperties: false,
-    }],
+    schema: [
+      {
+        type: 'object',
+        properties: { version: { type: 'string' } },
+        additionalProperties: false,
+      },
+    ],
     messages: {
       missing: '@deprecated must name the release that removes the API, as "removed in X.Y.Z" (see COMPATIBILITY.md).',
-      sameMajor: '@deprecated names removal in {{removal}}, but a deprecated API stays until the next major after {{current}}: name {{next}} or later.',
+      sameMajor:
+        '@deprecated names removal in {{removal}}, but a deprecated API stays until the next major after {{current}}: name {{next}} or later.',
       reached: '@deprecated names removal in {{removal}}, and that release has been reached ({{current}}): remove the API rather than the tag.',
       notDoc: '@deprecated belongs in a /** doc block */, the only comment the editor and the API reference read.',
     },

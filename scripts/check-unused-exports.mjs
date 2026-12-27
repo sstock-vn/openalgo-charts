@@ -48,10 +48,16 @@ function walk(dir, pattern) {
  * uses, each as `file name`, with the count of all exports and of public ones.
  */
 export function findUnusedExports(root, { references = REFERENCES, tsconfig = 'tsconfig.json' } = {}) {
-  const config = ts.getParsedCommandLineOfConfigFile(join(root, tsconfig), {}, {
-    ...ts.sys,
-    onUnRecoverableConfigFileDiagnostic: (d) => { throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n')); },
-  });
+  const config = ts.getParsedCommandLineOfConfigFile(
+    join(root, tsconfig),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: (d) => {
+        throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n'));
+      },
+    },
+  );
   const sources = walk(join(root, 'src'), /\.m?ts$/);
   const tests = references.flatMap((dir) => walk(join(root, dir), /\.(m?ts|m?js)$/));
   const program = ts.createProgram({
@@ -63,12 +69,15 @@ export function findUnusedExports(root, { references = REFERENCES, tsconfig = 't
   const rel = (p) => slash(relative(root, p));
   const origin = (symbol) => {
     let s = symbol;
-    for (let i = 0; s && (s.flags & ts.SymbolFlags.Alias) && i < 16; i++) s = checker.getAliasedSymbol(s);
+    for (let i = 0; s && s.flags & ts.SymbolFlags.Alias && i < 16; i++) s = checker.getAliasedSymbol(s);
     return s;
   };
 
-  const entries = new Set(Object.values(config.options.paths ?? {}).flat()
-    .map((p) => slash(resolve(config.options.pathsBasePath ?? root, p))));
+  const entries = new Set(
+    Object.values(config.options.paths ?? {})
+      .flat()
+      .map((p) => slash(resolve(config.options.pathsBasePath ?? root, p))),
+  );
   const publicSymbols = new Set();
   for (const entry of entries) {
     const module = checker.getSymbolAtLocation(program.getSourceFile(entry));
@@ -122,7 +131,10 @@ export function findUnusedExports(root, { references = REFERENCES, tsconfig = 't
       // An export is reported where it is declared, not at every barrel it passes through.
       if (!s?.declarations?.some((d) => slash(d.getSourceFile().fileName) === path)) continue;
       out.total++;
-      if (publicSymbols.has(s)) { out.public++; continue; }
+      if (publicSymbols.has(s)) {
+        out.public++;
+        continue;
+      }
       const others = [...(users.get(s) ?? [])].filter((f) => f !== file);
       if (others.some((f) => f.startsWith('src/'))) continue;
       const row = `${file} ${exported.name}`;
@@ -140,8 +152,12 @@ export function allowlistProblems(unused, allowed) {
   const listed = new Set(allowed);
   const found = new Set(unused);
   return [
-    ...unused.filter((row) => !listed.has(row)).map((row) => `${row} is exported and nothing uses it: delete it, or drop the export keyword if its own file uses it.`),
-    ...allowed.filter((row) => !found.has(row)).map((row) => `${row} is listed in scripts/unused-exports.json but is used or gone now: take it off the list.`),
+    ...unused
+      .filter((row) => !listed.has(row))
+      .map((row) => `${row} is exported and nothing uses it: delete it, or drop the export keyword if its own file uses it.`),
+    ...allowed
+      .filter((row) => !found.has(row))
+      .map((row) => `${row} is listed in scripts/unused-exports.json but is used or gone now: take it off the list.`),
   ];
 }
 
@@ -152,11 +168,17 @@ function main() {
   const { allowed } = JSON.parse(readFileSync(ALLOWLIST, 'utf8'));
   const problems = allowlistProblems(found.unused, allowed);
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  console.log(`check-unused-exports: ${found.total} exports outside the tier entries, ${found.public} public; `
-    + `${found.unused.length} used by nothing (${allowed.length} listed), ${found.testOnly.length} only by tests, `
-    + `${found.localOnly.length} only in their own file (${seconds}s)`);
+  console.log(
+    `check-unused-exports: ${found.total} exports outside the tier entries, ${found.public} public; ` +
+      `${found.unused.length} used by nothing (${allowed.length} listed), ${found.testOnly.length} only by tests, ` +
+      `${found.localOnly.length} only in their own file (${seconds}s)`,
+  );
   if (verbose) {
-    for (const [label, rows] of [['used by nothing', found.unused], ['only tests', found.testOnly], ['only their own file', found.localOnly]]) {
+    for (const [label, rows] of [
+      ['used by nothing', found.unused],
+      ['only tests', found.testOnly],
+      ['only their own file', found.localOnly],
+    ]) {
       console.log(`  ${label}:`);
       for (const row of rows) console.log(`    ${row}`);
     }

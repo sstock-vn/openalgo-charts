@@ -8,8 +8,15 @@ afterEach(() => vi.unstubAllGlobals());
 it('keeps long table cells grabbable and avoids a phantom fixed-width hit box', () => {
   const { ctx } = makeCtx();
   vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
-  const drawing: Drawing = { id: 'table', tool: 'table', paneIndex: 0, zIndex: 0,
-    points: [{ time: 1, price: 1 }], style: {}, text: { value: 'A long header with many characters|Price\nEntry|23800', fontSize: 11 } };
+  const drawing: Drawing = {
+    id: 'table',
+    tool: 'table',
+    paneIndex: 0,
+    zIndex: 0,
+    points: [{ time: 1, price: 1 }],
+    style: {},
+    text: { value: 'A long header with many characters|Price\nEntry|23800', fontSize: 11 },
+  };
   const h = { drawing, pts: [{ x: 10, y: 10 }] } as HitContext;
   expect(TABLE.distance(230, 20, h)).toBe(0);
   drawing.text!.value = 'X';

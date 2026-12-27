@@ -27,9 +27,7 @@ export class HeikinAshiTransform implements ISeriesTransform {
     // chain alone: averaged in, its NaN close emptied the candle after it too.
     if (!isPriced(bar)) return [{ time: bar.time, open: NaN, high: NaN, low: NaN, close: NaN }];
     const haClose = (bar.open + bar.high + bar.low + bar.close) / 4;
-    const haOpen = Number.isNaN(this._prevOpen)
-      ? (bar.open + bar.close) / 2
-      : (this._prevOpen + this._prevClose) / 2;
+    const haOpen = Number.isNaN(this._prevOpen) ? (bar.open + bar.close) / 2 : (this._prevOpen + this._prevClose) / 2;
     const haHigh = Math.max(bar.high, haOpen, haClose);
     const haLow = Math.min(bar.low, haOpen, haClose);
     this._prevOpen = haOpen;
@@ -37,6 +35,8 @@ export class HeikinAshiTransform implements ISeriesTransform {
     // Volume and open interest pass through as the source bar has them. A bar
     // without them gives an element whose keys hold undefined, which every
     // reader of a Bar takes as absent; the literal is still checked as a Bar.
-    return [{ time: bar.time, open: haOpen, high: haHigh, low: haLow, close: haClose, volume: bar.volume, oi: bar.oi } satisfies LooseOptional<Bar> as Bar];
+    return [
+      { time: bar.time, open: haOpen, high: haHigh, low: haLow, close: haClose, volume: bar.volume, oi: bar.oi } satisfies LooseOptional<Bar> as Bar,
+    ];
   }
 }

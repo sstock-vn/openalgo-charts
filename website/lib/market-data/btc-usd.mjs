@@ -12,12 +12,19 @@ export function parseCandles(payload) {
   if (!Array.isArray(payload) || payload.length === 0) throw new Error('Market candle data is unavailable.');
   const byTime = new Map();
   for (const row of payload) {
-    if (!Array.isArray(row) || row.length < 6 || row.slice(0, 6).some(value => typeof value !== 'number' || !Number.isFinite(value))) {
+    if (!Array.isArray(row) || row.length < 6 || row.slice(0, 6).some((value) => typeof value !== 'number' || !Number.isFinite(value))) {
       throw new Error('Invalid market candle response.');
     }
     const [timestamp, open, high, low, close, volume] = row;
     const time = timestamp / 1000;
-    if (!Number.isSafeInteger(time) || time <= 0 || Math.min(open, high, low, close) <= 0 || high < Math.max(open, close) || low > Math.min(open, close) || volume < 0) {
+    if (
+      !Number.isSafeInteger(time) ||
+      time <= 0 ||
+      Math.min(open, high, low, close) <= 0 ||
+      high < Math.max(open, close) ||
+      low > Math.min(open, close) ||
+      volume < 0
+    ) {
       throw new Error('Invalid market candle values.');
     }
     if (!byTime.has(time)) byTime.set(time, { time, open, high, low, close, volume });
@@ -32,7 +39,10 @@ export function aggregateCandles(bars, seconds) {
   for (const bar of bars) {
     const time = Math.floor(bar.time / seconds) * seconds;
     if (!bucket || bucket.time !== time) {
-      if (bar.time !== time) { bucket = undefined; continue; }
+      if (bar.time !== time) {
+        bucket = undefined;
+        continue;
+      }
       bucket = { ...bar, time };
       result.push(bucket);
     } else {
@@ -50,9 +60,14 @@ export function aggregateCandles(bars, seconds) {
  * earlier work. A failed refresh preserves real history and explicitly marks it stale.
  */
 export function createBtcUsdFeed({
-  onBars, onStatus, fetchImpl = globalThis.fetch, now = Date.now,
-  setTimer = setTimeout, clearTimer = clearTimeout,
-  refreshMs = BTC_USD_REFRESH_MS, timeoutMs = 10000,
+  onBars,
+  onStatus,
+  fetchImpl = globalThis.fetch,
+  now = Date.now,
+  setTimer = setTimeout,
+  clearTimer = clearTimeout,
+  refreshMs = BTC_USD_REFRESH_MS,
+  timeoutMs = 10000,
 }) {
   let interval = '1h';
   let sequence = 0;
@@ -84,7 +99,9 @@ export function createBtcUsdFeed({
     if (!hasData) onStatus({ state: 'loading', interval: requestedInterval });
     try {
       const response = await fetchImpl(CANDLE_URL + ENDPOINTS[requestedInterval], {
-        signal: request.signal, cache: 'no-store', credentials: 'omit',
+        signal: request.signal,
+        cache: 'no-store',
+        credentials: 'omit',
       });
       if (!response.ok) throw new Error(`Market data request failed (${response.status}).`);
       const parsed = parseCandles(await response.json());
@@ -98,7 +115,9 @@ export function createBtcUsdFeed({
     } catch (error) {
       if (disposed || current !== sequence) return;
       onStatus({
-        state: hasData ? 'stale' : 'error', interval: requestedInterval, ...lastUpdate,
+        state: hasData ? 'stale' : 'error',
+        interval: requestedInterval,
+        ...lastUpdate,
         message: request.signal.aborted ? 'Market data request timed out.' : error instanceof Error ? error.message : 'Market data is unavailable.',
       });
     } finally {

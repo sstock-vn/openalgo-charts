@@ -19,8 +19,7 @@ describe('compact pixel alphabet', () => {
   it('paints a recognizable A at exactly 3 by 5 physical pixels', () => {
     const { pixels, drawn } = raster('A');
     expect(drawn).toBe(true);
-    const rows = Array.from({ length: 5 }, (_, y) =>
-      Array.from({ length: 3 }, (_, x) => pixels.has(`${x},${y}`) ? '#' : '.').join(''));
+    const rows = Array.from({ length: 5 }, (_, y) => Array.from({ length: 3 }, (_, x) => (pixels.has(`${x},${y}`) ? '#' : '.')).join(''));
     expect(rows).toEqual(['.#.', '#.#', '###', '#.#', '#.#']);
   });
 

@@ -2,107 +2,145 @@
   "maxLines": 150,
   "caps": {
     "src/core/chart-state.ts": {
-      "ChartPersistence._restoreState": 160,
-      "ChartPersistence.restoreState": 152
+      "ChartPersistence._restoreState": 183,
+      "ChartPersistence.restoreState": 190
     },
     "src/core/chart-studies.ts": {
-      "ChartStudies._indicatorHost": 205
+      "ChartStudies._indicatorHost": 233
     },
     "src/indicators/external.ts": {
-      "createTier2Indicator": 298
+      "createTier2Indicator": 387
     },
     "src/indicators/requested-indicator.ts": {
-      "createRequestedIndicator": 198
+      "createRequestedIndicator": 282
+    },
+    "src/model/chart-objects.ts": {
+      "ChartObjects._read": 235
+    },
+    "src/model/chart-settings.ts": {
+      "appearanceControls": 207,
+      "priceControls": 187
     },
     "src/model/conflation.ts": {
-      "createLodColumns": 196
+      "createLodColumns": 280
     },
     "src/primitives/indicator-draws.ts": {
-      "IndicatorDrawings.draw": 164
+      "IndicatorDrawings.draw": 207
+    },
+    "src/profile/footprint-primitive.ts": {
+      "Footprint._drawColumn": 165
     },
     "src/profile/market-profile-primitive.ts": {
-      "MarketProfile._drawSession": 229
+      "MarketProfile._drawSession": 220
     },
-    "src/render/axis.ts": {
-      "drawTimeAxis": 155
+    "src/widget/bottombar-shell.ts": {
+      "wire": 170
     },
     "src/widget/bottombar.ts": {
-      "mountBottombar": 369
+      "mountBottombar": 430
     },
     "src/widget/color-picker.ts": {
-      "createColorPicker": 186
+      "createColorPicker": 206
     },
     "src/widget/date-navigation-dialog.ts": {
-      "openDateNavigation": 152
+      "openDateNavigation": 192
+    },
+    "src/widget/dialogs/alerts.ts": {
+      "mountAlertEditor": 174,
+      "mountAlertsPanel": 180
     },
     "src/widget/dialogs/context-menu.ts": {
-      "builtEntries": 155
+      "builtEntries": 265,
+      "drawingEntries": 157
     },
     "src/widget/dialogs/drawing-coordinates.ts": {
-      "mountDrawingCoordinates": 189
+      "mountDrawingCoordinates": 212
     },
     "src/widget/dialogs/drawing-properties.ts": {
-      "mountDrawingProperties": 211
+      "mountDrawingProperties": 282
     },
     "src/widget/dialogs/indicator-picker.ts": {
-      "mountIndicatorPicker": 168
+      "mountIndicatorPicker": 226
     },
     "src/widget/dialogs/indicator-settings.ts": {
-      "mountIndicatorSettings": 230
+      "mountIndicatorSettings": 305
     },
     "src/widget/dialogs/level-editor.ts": {
-      "mountLevelEditor": 192
+      "mountLevelEditor": 233
+    },
+    "src/widget/dialogs/settings.ts": {
+      "mountSettingsDialog": 152
+    },
+    "src/widget/dialogs/text-editor.ts": {
+      "mountTextEditor": 156
     },
     "src/widget/drawing-toolbar.ts": {
-      "mountDrawingToolbar": 322
+      "mountDrawingToolbar": 541
     },
     "src/widget/form.ts": {
-      "renderForm": 538
+      "field": 173,
+      "renderForm": 597
     },
     "src/widget/indicator-input-controls.ts": {
-      "mountIndicatorInputControls": 180
+      "mountIndicatorInputControls": 239
     },
     "src/widget/keymap-editor.ts": {
-      "mountShortcutsPanel": 288
+      "mountShortcutsPanel": 350
     },
     "src/widget/layouts-menu.ts": {
-      "mountLayoutsMenu": 379
+      "mountLayoutsMenu": 479
     },
     "src/widget/layouts-templates-menu.ts": {
-      "openTemplatesMenu": 162
+      "openTemplatesMenu": 209
     },
     "src/widget/layouts.ts": {
-      "createLayoutsController": 387
+      "createLayoutsController": 432
+    },
+    "src/widget/menu.ts": {
+      "openMenu": 182
     },
     "src/widget/mobile.ts": {
-      "mountMobile": 431
+      "mountMobile": 519
     },
     "src/widget/news-panel.ts": {
-      "mountNewsPanel": 194
+      "mountNewsPanel": 234
     },
     "src/widget/objects-panel.ts": {
-      "createObjectsPanelContent": 445
+      "createObjectsPanelContent": 521,
+      "updateRow": 157
     },
     "src/widget/overlays.ts": {
-      "createOverlayStack": 154
+      "createOverlayStack": 163
+    },
+    "src/widget/panel-dock.ts": {
+      "mountPanelDock": 212
+    },
+    "src/widget/rail-controls.ts": {
+      "railModeControls": 211
     },
     "src/widget/rail.ts": {
-      "mountRail": 593
+      "mountRail": 788
     },
     "src/widget/statusline.ts": {
-      "mountStatusline": 209
+      "mountStatusline": 239
+    },
+    "src/widget/storage-idb.ts": {
+      "openIndexedDbStore": 169
     },
     "src/widget/symbol-picker.ts": {
-      "mountSymbolPicker": 194
+      "mountSymbolPicker": 298
     },
     "src/widget/topbar.ts": {
-      "mountTopbar": 321
+      "mountTopbar": 408
     },
     "src/widget/watchlist-panel.ts": {
-      "mountWatchlistPanel": 576
+      "mountWatchlistPanel": 716
+    },
+    "src/widget/widget-keys.ts": {
+      "installKeys": 205
     },
     "src/widget/widget.ts": {
-      "WidgetImpl.constructor": 248
+      "WidgetImpl.constructor": 320
     }
   }
 }

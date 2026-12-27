@@ -59,7 +59,10 @@ try {
   console.log('build-baseline: building');
   // The heap `npm run build` gives rollup: a release's full build outgrew the
   // default one on a CI runner, which killed the render-parity job before a test ran.
-  execFileSync(process.execPath, ['--max-old-space-size=4096', join(root, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'), '-c'], { cwd: tree, stdio: 'inherit' });
+  execFileSync(process.execPath, ['--max-old-space-size=4096', join(root, 'node_modules', 'rollup', 'dist', 'bin', 'rollup'), '-c'], {
+    cwd: tree,
+    stdio: 'inherit',
+  });
 
   rmSync(out, { recursive: true, force: true });
   cpSync(join(tree, 'dist'), out, { recursive: true });

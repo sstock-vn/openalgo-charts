@@ -7,7 +7,10 @@
  */
 import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '@sstock/charts';
 
-export interface ProfileLevel { price: number; value: number; }
+export interface ProfileLevel {
+  price: number;
+  value: number;
+}
 
 export interface HorizontalProfileOptions {
   buckets: ProfileLevel[];
@@ -29,10 +32,18 @@ export class HorizontalProfile implements IPrimitive {
     this._opts = opts;
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'bottom'; }
-  public autoscaleInfo(): null { return null; } // overlays existing range
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'bottom';
+  }
+  public autoscaleInfo(): null {
+    return null;
+  } // overlays existing range
 
   public setData(opts: HorizontalProfileOptions): void {
     this._opts = opts;
@@ -46,19 +57,23 @@ export class HorizontalProfile implements IPrimitive {
     const maxVal = o.buckets.reduce((m, b) => Math.max(m, b.value), 0) || 1;
     const stripW = o.width * dpr;
     const baseX = o.side === 'left' ? 0 : rc.plotWidth * dpr;
-    const rowH = Math.max(2 * dpr, ((rc.plotHeight * dpr) / Math.max(1, o.buckets.length)) - dpr);
+    const rowH = Math.max(2 * dpr, (rc.plotHeight * dpr) / Math.max(1, o.buckets.length) - dpr);
 
     ctx.save();
     for (const b of o.buckets) {
       const y = rc.priceScale.priceToY(b.price) * dpr;
       const w = stripW * (b.value / maxVal);
       const inVa = b.price <= o.vah && b.price >= o.val;
-      ctx.fillStyle = b.price === o.poc ? '#f0a020' : (inVa ? o.vaColor : o.barColor);
+      ctx.fillStyle = b.price === o.poc ? '#f0a020' : inVa ? o.vaColor : o.barColor;
       const x = o.side === 'left' ? baseX : baseX - w;
       ctx.fillRect(x, y - rowH / 2, w, rowH);
     }
     // POC + VA lines across the plot
-    for (const [price, color] of [[o.poc, '#f0a020'], [o.vah, '#5a6b8c'], [o.val, '#5a6b8c']] as const) {
+    for (const [price, color] of [
+      [o.poc, '#f0a020'],
+      [o.vah, '#5a6b8c'],
+      [o.val, '#5a6b8c'],
+    ] as const) {
       const y = Math.round(rc.priceScale.priceToY(price) * dpr) + 0.5;
       ctx.strokeStyle = color;
       ctx.lineWidth = Math.max(1, Math.round(dpr));

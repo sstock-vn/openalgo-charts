@@ -112,14 +112,24 @@ describe('data layer time axis', () => {
     /** A bar whose time counts its reads: the other series' bars are built from these. */
     const counted = (time: number): Bar => {
       const b = bar(time);
-      Object.defineProperty(b, 'time', { get: () => { reads++; return time; }, enumerable: true });
+      Object.defineProperty(b, 'time', {
+        get: () => {
+          reads++;
+          return time;
+        },
+        enumerable: true,
+      });
       return b;
     };
     const n = 2_000;
     /** Six series on one-minute bars, a plain series of our own on the same bars plus a few half-minutes, and a spare. */
     const setup = (): { dl: DataLayer; mine: number; spare: number } => {
       const dl = new DataLayer();
-      for (let s = 0; s < 6; s++) dl.setSeriesData(dl.createSeries(), Array.from({ length: n }, (_, i) => counted(i * 60)));
+      for (let s = 0; s < 6; s++)
+        dl.setSeriesData(
+          dl.createSeries(),
+          Array.from({ length: n }, (_, i) => counted(i * 60)),
+        );
       const mine = dl.createSeries();
       dl.setSeriesData(mine, own());
       const spare = dl.createSeries();
@@ -136,16 +146,41 @@ describe('data layer time axis', () => {
 
     const cases: [string, (dl: DataLayer, mine: number, spare: number) => void, (axis: number[]) => void][] = [
       ['re-sending the same times', (dl, mine) => dl.setSeriesData(mine, own()), (axis) => expect(axis.length).toBe(n + 4)],
-      ['dropping a time other series hold', (dl, mine) => dl.setSeriesData(mine, own().filter((b) => b.time !== 600 * 60)),
-        (axis) => expect(axis).toContain(600 * 60)],
-      ['dropping a time no other series holds', (dl, mine) => dl.setSeriesData(mine, own().filter((b) => b.time !== 900 * 60 + 30)),
-        (axis) => expect(axis).not.toContain(900 * 60 + 30)],
-      ['adding a time inside the axis', (dl, mine) => dl.setSeriesData(mine, [...own(), bar(1200 * 60 + 30)]),
-        (axis) => expect(axis).toContain(1200 * 60 + 30)],
-      ['adding bars inside the axis', (dl, mine) => dl.addBars(mine, [bar(700 * 60 + 15), bar(701 * 60 + 15)]),
-        (axis) => expect(axis).toContain(701 * 60 + 15)],
-      ['a live bar landing in history', (dl, mine) => { dl.update(mine, bar(800 * 60 + 45)); },
-        (axis) => expect(axis).toContain(800 * 60 + 45)],
+      [
+        'dropping a time other series hold',
+        (dl, mine) =>
+          dl.setSeriesData(
+            mine,
+            own().filter((b) => b.time !== 600 * 60),
+          ),
+        (axis) => expect(axis).toContain(600 * 60),
+      ],
+      [
+        'dropping a time no other series holds',
+        (dl, mine) =>
+          dl.setSeriesData(
+            mine,
+            own().filter((b) => b.time !== 900 * 60 + 30),
+          ),
+        (axis) => expect(axis).not.toContain(900 * 60 + 30),
+      ],
+      [
+        'adding a time inside the axis',
+        (dl, mine) => dl.setSeriesData(mine, [...own(), bar(1200 * 60 + 30)]),
+        (axis) => expect(axis).toContain(1200 * 60 + 30),
+      ],
+      [
+        'adding bars inside the axis',
+        (dl, mine) => dl.addBars(mine, [bar(700 * 60 + 15), bar(701 * 60 + 15)]),
+        (axis) => expect(axis).toContain(701 * 60 + 15),
+      ],
+      [
+        'a live bar landing in history',
+        (dl, mine) => {
+          dl.update(mine, bar(800 * 60 + 45));
+        },
+        (axis) => expect(axis).toContain(800 * 60 + 45),
+      ],
       ['removing a series', (dl, _mine, spare) => dl.removeSeries(spare), (axis) => expect(axis).not.toContain(30_030)],
     ];
     for (const [label, write, check] of cases) {

@@ -28,7 +28,13 @@ export const INTERVAL_UNITS: readonly IntervalUnit[] = ['tick', 'second', 'minut
 
 /** The counts each unit offers in the Visibility rows: the lowest and highest, ends included. */
 export const INTERVAL_UNIT_BOUNDS: Readonly<Record<IntervalUnit, readonly [number, number]>> = {
-  tick: [1, 1000], second: [1, 59], minute: [1, 59], hour: [1, 24], day: [1, 366], week: [1, 52], month: [1, 12],
+  tick: [1, 1000],
+  second: [1, 59],
+  minute: [1, 59],
+  hour: [1, 24],
+  day: [1, 366],
+  week: [1, 52],
+  month: [1, 12],
 };
 
 /**
@@ -36,13 +42,19 @@ export const INTERVAL_UNIT_BOUNDS: Readonly<Record<IntervalUnit, readonly [numbe
  * none. A month is a mean Gregorian one: 365.2425 days over 12.
  */
 const UNIT_SECONDS = {
-  tick: null, second: 1, minute: 60, hour: 3600, day: 86400, week: 604800, month: 2629746,
+  tick: null,
+  second: 1,
+  minute: 60,
+  hour: 3600,
+  day: 86400,
+  week: 604800,
+  month: 2629746,
 } as const satisfies Record<IntervalUnit, number | null>;
 const CALENDAR_MONTHS = { month: 1, quarter: 3, year: 12 } as const;
 
 /** How an interval closes its bars, or null for an unknown or a blank code. */
 const bucketingOf = (code: string | null | undefined) =>
-  typeof code !== 'string' || code.trim() === '' ? null : tryResolveInterval(code)?.bucketing ?? null;
+  typeof code !== 'string' || code.trim() === '' ? null : (tryResolveInterval(code)?.bucketing ?? null);
 
 /** The months a calendar bar spans. */
 const monthsOf = (b: { unit: keyof typeof CALENDAR_MONTHS; count?: number | undefined }): number =>
@@ -60,7 +72,8 @@ export function intervalLength(code: string | null | undefined): number | null {
 
 /** The bar lengths a range spans, whichever way round it is written; a bound without a length is no limit on its side. */
 export function rangeBounds(range: DrawingIntervalRange): readonly [lo: number, hi: number] {
-  const a = intervalLength(range.from), b = intervalLength(range.to);
+  const a = intervalLength(range.from),
+    b = intervalLength(range.to);
   return a !== null && b !== null ? [Math.min(a, b), Math.max(a, b)] : [a ?? -Infinity, b ?? Infinity];
 }
 
@@ -101,9 +114,13 @@ export function readIntervalUnits(value: unknown): DrawingIntervalUnits | null {
   const units: DrawingIntervalUnits['units'] = {};
   for (const unit of INTERVAL_UNITS) {
     const entry = value.units[unit];
-    if (entry === false) { units[unit] = false; continue; }
+    if (entry === false) {
+      units[unit] = false;
+      continue;
+    }
     if (!isRecord(entry)) continue;
-    const from = readCount(unit, entry.from), to = readCount(unit, entry.to);
+    const from = readCount(unit, entry.from),
+      to = readCount(unit, entry.to);
     if (from === undefined && to === undefined) continue;
     units[unit] = { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
   }
@@ -111,8 +128,7 @@ export function readIntervalUnits(value: unknown): DrawingIntervalUnits | null {
 }
 
 const MAX_CODE = 64;
-const readCode = (v: unknown): string | undefined =>
-  typeof v === 'string' && v.trim() !== '' && v.length <= MAX_CODE ? v.trim() : undefined;
+const readCode = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() !== '' && v.length <= MAX_CODE ? v.trim() : undefined);
 
 /**
  * A stored or requested range as a fresh record, or null when it names no
@@ -121,7 +137,8 @@ const readCode = (v: unknown): string | undefined =>
  */
 export function readIntervalRange(value: unknown): DrawingIntervalRange | null {
   if (!isRecord(value)) return null;
-  const from = readCode(value.from), to = readCode(value.to);
+  const from = readCode(value.from),
+    to = readCode(value.to);
   if (from === undefined && to === undefined) return null;
   return { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
 }
@@ -136,7 +153,8 @@ export function cloneIntervals<T extends DrawingIntervalRange | DrawingIntervalU
   if (value === undefined) return value;
   if (!('units' in value) || value.units === undefined) return { ...value };
   const units: DrawingIntervalUnits['units'] = {};
-  for (const [unit, entry] of Object.entries(value.units) as Array<[IntervalUnit, false | { from?: number; to?: number }]>) units[unit] = entry === false ? false : { ...entry };
+  for (const [unit, entry] of Object.entries(value.units) as Array<[IntervalUnit, false | { from?: number; to?: number }]>)
+    units[unit] = entry === false ? false : { ...entry };
   return { units } as T;
 }
 
@@ -152,7 +170,8 @@ export function rangeToUnits(range: DrawingIntervalRange): DrawingIntervalUnits 
     const size = UNIT_SECONDS[unit];
     if (size === null) continue;
     const [first, last] = INTERVAL_UNIT_BOUNDS[unit];
-    const from = Math.max(first, Math.ceil(lo / size)), to = Math.min(last, Math.floor(hi / size));
+    const from = Math.max(first, Math.ceil(lo / size)),
+      to = Math.min(last, Math.floor(hi / size));
     if (from > to) units[unit] = false;
     else if (from > first || to < last) units[unit] = { from, to };
   }
@@ -169,8 +188,11 @@ export function visibilityPreset(preset: VisibilityPreset, interval: string | nu
   const here = INTERVAL_UNITS.indexOf(at.unit);
   const units: DrawingIntervalUnits['units'] = {};
   INTERVAL_UNITS.forEach((unit, i) => {
-    const below = i < here, above = i > here;
-    if (i === here) units[unit] = preset === 'current-and-above' ? { from: at.count } : preset === 'current-and-below' ? { to: at.count } : { from: at.count, to: at.count };
+    const below = i < here,
+      above = i > here;
+    if (i === here)
+      units[unit] =
+        preset === 'current-and-above' ? { from: at.count } : preset === 'current-and-below' ? { to: at.count } : { from: at.count, to: at.count };
     else if ((below && preset !== 'current-and-below') || (above && preset !== 'current-and-above')) units[unit] = false;
   });
   return { units };

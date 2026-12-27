@@ -31,12 +31,48 @@ export type { WidgetDialogOptions, WidgetSurfaceName } from './dialog-dismiss';
 export type { WidgetEditingOptions } from './widget-editing';
 
 export { widgetText } from './localization';
-export type { WidgetBuiltinMessage, WidgetMessageKey, WidgetMessageValues, WidgetMessageParameters, WidgetTranslator, WidgetTranslationOptions } from './localization';
+export type {
+  WidgetBuiltinMessage,
+  WidgetMessageKey,
+  WidgetMessageValues,
+  WidgetMessageParameters,
+  WidgetTranslator,
+  WidgetTranslationOptions,
+} from './localization';
 
-export { createWidget, stripView, resolveTheme, loadWindow, DEFAULT_INTERVALS, DEFAULT_LOOKBACK_BARS, SAVE_DEBOUNCE_MS, STATE_KEY, DRAWINGS_KEY_PREFIX, WIDGET_STATE_VERSION } from './widget';
-export type { Widget, WidgetOptions, WidgetState, WidgetChartState, WidgetRestoreReport, WidgetEventName, WidgetWatchlistOptions, WidgetNewsOptions } from './widget';
+export {
+  createWidget,
+  stripView,
+  resolveTheme,
+  loadWindow,
+  DEFAULT_INTERVALS,
+  DEFAULT_LOOKBACK_BARS,
+  SAVE_DEBOUNCE_MS,
+  STATE_KEY,
+  DRAWINGS_KEY_PREFIX,
+  WIDGET_STATE_VERSION,
+} from './widget';
+export type {
+  Widget,
+  WidgetOptions,
+  WidgetState,
+  WidgetChartState,
+  WidgetRestoreReport,
+  WidgetEventName,
+  WidgetWatchlistOptions,
+  WidgetNewsOptions,
+} from './widget';
 export { createChartGrid, CHART_GRID_PRESETS } from './grid';
-export type { ChartGrid, ChartGridOptions, ChartGridCell, ChartGridLayout, ChartGridPreset, ChartGridApplyReport, ChartGridEvents, ChartGridEventName } from './grid';
+export type {
+  ChartGrid,
+  ChartGridOptions,
+  ChartGridCell,
+  ChartGridLayout,
+  ChartGridPreset,
+  ChartGridApplyReport,
+  ChartGridEvents,
+  ChartGridEventName,
+} from './grid';
 // The grid's layout catalogue, its link groups and its message keys.
 export { CHART_GRID_LAYOUTS } from './grid-layouts';
 export type { ChartGridLayoutId, ChartGridUnevenLayout, ChartGridLayoutSpec, ChartGridLayoutSlot } from './grid-layouts';
@@ -83,15 +119,47 @@ export { ChartHistory } from './history';
 export type { ChartHistoryOptions, ChartHistoryCommand, ChartHistoryStep, ChartHistoryChange, ChartHistoryError } from './history';
 
 export {
-  WidgetBus, WidgetStorage, STORAGE_PREFIX, defaultStorage, historyPress, historyReady,
-  registerWidgetDialog, registerWidgetDialogs, unregisterWidgetDialog, widgetDialog, registeredWidgetDialogs,
-  createOverlayStack, createTipController, TIP_DWELL_MS,
-  esc, h, glyph, inTextField, focusable, focusables, placeBeside, placeBelow, placeTip, boxIn,
+  WidgetBus,
+  WidgetStorage,
+  STORAGE_PREFIX,
+  defaultStorage,
+  historyPress,
+  historyReady,
+  registerWidgetDialog,
+  registerWidgetDialogs,
+  unregisterWidgetDialog,
+  widgetDialog,
+  registeredWidgetDialogs,
+  createOverlayStack,
+  createTipController,
+  TIP_DWELL_MS,
+  esc,
+  h,
+  glyph,
+  inTextField,
+  focusable,
+  focusables,
+  placeBeside,
+  placeBelow,
+  placeTip,
+  boxIn,
 } from './context';
 export type {
-  WidgetContext, WidgetBusEvents, BusHandler, StorageLike,
-  DialogMount, DialogHandle, WidgetDialogName,
-  OverlayOptions, OverlayStack, TipSpec, TipSource, TipSide, TipController, Box, Size,
+  WidgetContext,
+  WidgetBusEvents,
+  BusHandler,
+  StorageLike,
+  DialogMount,
+  DialogHandle,
+  WidgetDialogName,
+  OverlayOptions,
+  OverlayStack,
+  TipSpec,
+  TipSource,
+  TipSide,
+  TipController,
+  Box,
+  Size,
 } from './context';
 // The asynchronous store contract and the IndexedDB store.
 export type { AsyncStorageLike, WidgetStorageOptions, WidgetStorageError } from './context';
@@ -102,12 +170,37 @@ export { Keymap, openShortcutsPanel, parseKeyCombo, eventKeyCombo, formatKeyComb
 export type { ChordStyle, WidgetKeyOptions } from './keymap';
 export type { WidgetStartOptions } from './widget-persist';
 export type {
-  KeyScope, KeyEventLike, KeyAction, KeyBinding, KeyBindingOptions, KeyConflict, KeymapOptions, KeymapGroup, KeymapRow, ChartShortcutSource,
-  KeyChordUse, KeyRebindResult, KeymapOverrides, KeymapChange, ShortcutsPanelOptions,
+  KeyScope,
+  KeyEventLike,
+  KeyAction,
+  KeyBinding,
+  KeyBindingOptions,
+  KeyConflict,
+  KeymapOptions,
+  KeymapGroup,
+  KeymapRow,
+  ChartShortcutSource,
+  KeyChordUse,
+  KeyRebindResult,
+  KeymapOverrides,
+  KeymapChange,
+  ShortcutsPanelOptions,
 } from './keymap';
 
 export { mountRail, toolGlyph, toolName, sanitizeRailPrefs, RAIL_GROUPS, MAGNET_MODES, RAIL_PREFS_KEY } from './rail';
-export type { RailOptions, RailHandle, RailPrefs, RailGroup, RailGroupItem, RailControl, RailToolControl, RailMetrics, RailFlyoutStyle, RailLook, RailTipOptions } from './rail';
+export type {
+  RailOptions,
+  RailHandle,
+  RailPrefs,
+  RailGroup,
+  RailGroupItem,
+  RailControl,
+  RailToolControl,
+  RailMetrics,
+  RailFlyoutStyle,
+  RailLook,
+  RailTipOptions,
+} from './rail';
 export type { RailCursorMode } from './rail-controls';
 
 export { mountTopbar, chartTypeChoices, chartTypeLabel, intervalLabel, CHART_TYPE_LABELS, SEARCH_DEBOUNCE_MS } from './topbar';
@@ -124,8 +217,24 @@ export { mountToasts, TOAST_MS, TOAST_MAX, TOAST_LEAVE_MS } from './toast';
 export type { Toaster, ToastHandle, ToastKind, ToastOptions } from './toast';
 
 export {
-  widgetTokens, applyTokens, themeMode, token, parseColor, formatColor, luminance, mix, withAlpha,
-  contrastRatio, readableOn, TEXT_CONTRAST, TOKEN_PREFIX, WIDGET_FONT, WIDGET_MONO, RAIL_WIDTH, TOPBAR_HEIGHT, STATUSLINE_HEIGHT,
+  widgetTokens,
+  applyTokens,
+  themeMode,
+  token,
+  parseColor,
+  formatColor,
+  luminance,
+  mix,
+  withAlpha,
+  contrastRatio,
+  readableOn,
+  TEXT_CONTRAST,
+  TOKEN_PREFIX,
+  WIDGET_FONT,
+  WIDGET_MONO,
+  RAIL_WIDTH,
+  TOPBAR_HEIGHT,
+  STATUSLINE_HEIGHT,
 } from './tokens';
 export type { WidgetThemeName, WidgetTokens, Rgba } from './tokens';
 
@@ -134,14 +243,29 @@ export { WIDGET_COMPONENT_CSS } from './component-styles';
 export { mountMobile } from './mobile';
 // The strip under the chart, its preset ranges and the widget options it reads.
 export { mountBottombar, BOTTOMBAR_CSS, BOTTOMBAR_HEIGHT } from './bottombar';
-export type { BottombarContext, BottombarTarget, BottombarOptions, BottombarControls, BottombarHandle, BottombarScaleToggle, BottombarScaleState, BottombarSession } from './bottombar';
+export type {
+  BottombarContext,
+  BottombarTarget,
+  BottombarOptions,
+  BottombarControls,
+  BottombarHandle,
+  BottombarScaleToggle,
+  BottombarScaleState,
+  BottombarSession,
+} from './bottombar';
 export type { MarketStatusReading } from './bottombar-status';
 export { DEFAULT_RANGES, rangeWindow, rangeInterval } from './ranges';
 export type { WidgetRange, WidgetRangeUnit, WidgetRangeWindow, RangeWindowOptions } from './ranges';
 export type { WidgetBottombarOptions, WidgetSessionCalendar } from './bottombar-shell';
 export type { MobileMode, MobileOptions, MobileHandle } from './mobile';
 export { mountDrawingToolbar, TOOLBAR_LINE_WIDTHS, DRAWING_TOOLBAR_CSS } from './drawing-toolbar';
-export { DEFAULT_TOOLBAR_ITEMS, TOOLBAR_FONT_SIZES, type DrawingToolbarConfig, type DrawingToolbarItem, type DrawingToolbarMoreItem } from './drawing-toolbar-config';
+export {
+  DEFAULT_TOOLBAR_ITEMS,
+  TOOLBAR_FONT_SIZES,
+  type DrawingToolbarConfig,
+  type DrawingToolbarItem,
+  type DrawingToolbarMoreItem,
+} from './drawing-toolbar-config';
 export type { DrawingToolbarOptions, DrawingToolbarHandle } from './drawing-toolbar';
 export { createDrawingTemplates, DRAWING_TEMPLATES_CSS } from './drawing-templates';
 export type { DrawingTemplates } from './drawing-templates';
@@ -150,16 +274,40 @@ export type { DrawingTemplates } from './drawing-templates';
 // registry, which is what lights up the top bar's settings and indicator
 // buttons; the widget's stylesheet carries DIALOG_CSS for the same reason.
 export {
-  mountSettingsDialog, mountIndicatorPicker, mountIndicatorSettings, mountDrawingProperties, mountDrawingCoordinates,
-  DRAWING_COORDINATES_CSS, mountLevelEditor, mountTextEditor, mountContextMenu, attachContextMenu, contextMenuEntries,
-  WIDGET_DIALOGS, DIALOG_CSS,
-  mountAlertEditor, mountAlertsPanel,
+  mountSettingsDialog,
+  mountIndicatorPicker,
+  mountIndicatorSettings,
+  mountDrawingProperties,
+  mountDrawingCoordinates,
+  DRAWING_COORDINATES_CSS,
+  mountLevelEditor,
+  mountTextEditor,
+  mountContextMenu,
+  attachContextMenu,
+  contextMenuEntries,
+  WIDGET_DIALOGS,
+  DIALOG_CSS,
+  mountAlertEditor,
+  mountAlertsPanel,
 } from './dialogs/index';
 export type {
-  SettingsDialogOptions, IndicatorPickerOptions, IndicatorSettingsOptions, IndicatorSettingsTab,
-  DrawingPropertiesOptions, DrawingCoordinatesHandle, LevelEditorOptions, TextEditorOptions, TextEditorHandle,
-  ContextMenuHooks, ContextMenuOptions, MenuEntry, MenuItem, OrderRequest, PanelHandle,
-  AlertEditorOptions, AlertsPanelOptions,
+  SettingsDialogOptions,
+  IndicatorPickerOptions,
+  IndicatorSettingsOptions,
+  IndicatorSettingsTab,
+  DrawingPropertiesOptions,
+  DrawingCoordinatesHandle,
+  LevelEditorOptions,
+  TextEditorOptions,
+  TextEditorHandle,
+  ContextMenuHooks,
+  ContextMenuOptions,
+  MenuEntry,
+  MenuItem,
+  OrderRequest,
+  PanelHandle,
+  AlertEditorOptions,
+  AlertsPanelOptions,
 } from './dialogs/index';
 export { renderForm, controlsFromInputs, controlsFromFields } from './form';
 export type { FormControl, FormKind, FormOptions, FormHandle, FormTranslationOptions } from './form';

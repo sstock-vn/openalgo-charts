@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { IndicatorState, PriceScaleId } from '../src/index';
 import {
-  parseIndicatorStates, parseIndicatorTemplate, parseWorkspaceDocument, planIndicatorTemplate,
-  WorkspaceDocumentError, WorkspaceRepository,
+  parseIndicatorStates,
+  parseIndicatorTemplate,
+  parseWorkspaceDocument,
+  planIndicatorTemplate,
+  WorkspaceDocumentError,
+  WorkspaceRepository,
 } from '../src/workspace/index';
 import { workspaceFixture } from './helpers/workspace-fixture';
 
 const study = (patch: Partial<IndicatorState> = {}): IndicatorState => ({
-  indicatorId: 'ema', instanceId: 'original', settings: { period: 9 }, paneIndex: 0, visible: false, ...patch,
+  indicatorId: 'ema',
+  instanceId: 'original',
+  settings: { period: 9 },
+  paneIndex: 0,
+  visible: false,
+  ...patch,
 });
 
 function template(indicators: unknown[]) {
@@ -21,7 +30,8 @@ function workspace(indicators: unknown[]) {
 
 describe('portable indicator scale overrides', () => {
   it.each<PriceScaleId>(['right', 'left', '', 'overlay:', 'overlay:momentum', 'overlay: spaced '])(
-    'retains the exact native scale ID %j in states, workspaces and templates', priceScaleId => {
+    'retains the exact native scale ID %j in states, workspaces and templates',
+    (priceScaleId) => {
       const input = study({ priceScaleId });
       expect(parseIndicatorStates([input])).toEqual([input]);
       expect(parseWorkspaceDocument(JSON.stringify(workspace([input]))).panes[0].chart.indicators).toEqual([input]);
@@ -49,8 +59,9 @@ describe('portable indicator scale overrides', () => {
     expect(parsed).toMatchObject({ priceScaleId: 'left', settings: { period: 9 } });
   });
 
-  it.each([null, 0, true, [], {}, 'center', 'RIGHT', ' left ', 'overlay', 'Overlay:study'].map(priceScaleId => ({ priceScaleId })))(
-    'rejects malformed scale ID $priceScaleId at every document boundary without changing input', ({ priceScaleId }) => {
+  it.each([null, 0, true, [], {}, 'center', 'RIGHT', ' left ', 'overlay', 'Overlay:study'].map((priceScaleId) => ({ priceScaleId })))(
+    'rejects malformed scale ID $priceScaleId at every document boundary without changing input',
+    ({ priceScaleId }) => {
       const input = [{ ...study(), priceScaleId }];
       const before = structuredClone(input);
       expect(() => parseIndicatorStates(input)).toThrow(WorkspaceDocumentError);
@@ -60,12 +71,17 @@ describe('portable indicator scale overrides', () => {
     },
   );
 
-  it.each(['replace', 'append'] as const)('keeps scale overrides while %s planning removes incoming instance identities', mode => {
+  it.each(['replace', 'append'] as const)('keeps scale overrides while %s planning removes incoming instance identities', (mode) => {
     const current = [study({ priceScaleId: 'left' })];
     const incoming = [study({ instanceId: 'copied', paneIndex: 2, priceScaleId: 'overlay:signals' })];
     const result = planIndicatorTemplate(current, incoming, mode, new Set(['ema']), 1);
-    expect(result[result.length - 1]).toEqual({ indicatorId: 'ema', paneIndex: mode === 'append' ? 1 : 2,
-      settings: { period: 9 }, visible: false, priceScaleId: 'overlay:signals' });
+    expect(result[result.length - 1]).toEqual({
+      indicatorId: 'ema',
+      paneIndex: mode === 'append' ? 1 : 2,
+      settings: { period: 9 },
+      visible: false,
+      priceScaleId: 'overlay:signals',
+    });
     if (mode === 'append') expect(result[0]).toEqual(current[0]);
     expect(incoming[0].instanceId).toBe('copied');
     expect(incoming[0].paneIndex).toBe(2);
@@ -73,10 +89,19 @@ describe('portable indicator scale overrides', () => {
 
   it('rejects an invalid template override before any repository storage operation', async () => {
     const calls: string[] = [];
-    const repo = new WorkspaceRepository({
-      async read() { calls.push('read'); return null; },
-      async write() { calls.push('write'); },
-    }, 'scale-test', { now: () => 1, id: () => 'template' });
+    const repo = new WorkspaceRepository(
+      {
+        async read() {
+          calls.push('read');
+          return null;
+        },
+        async write() {
+          calls.push('write');
+        },
+      },
+      'scale-test',
+      { now: () => 1, id: () => 'template' },
+    );
     const malformed = [{ ...study(), priceScaleId: null }] as unknown as IndicatorState[];
     await expect(repo.createTemplate('Invalid', malformed)).rejects.toThrow(WorkspaceDocumentError);
     await expect(repo.saveTemplate('template', malformed)).rejects.toThrow(WorkspaceDocumentError);

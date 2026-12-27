@@ -80,8 +80,12 @@ export function mountAccountSummary(ctx: WidgetContext, host: HTMLElement, optio
     }
     return format.format(value);
   };
-  const write = (node: HTMLElement, text: string): void => { if (node.textContent !== text) node.textContent = text; };
-  const show = (node: HTMLElement, on: boolean): void => { if (node.hidden === on) node.hidden = !on; };
+  const write = (node: HTMLElement, text: string): void => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+  const show = (node: HTMLElement, on: boolean): void => {
+    if (node.hidden === on) node.hidden = !on;
+  };
   const figure = (f: { el: HTMLElement; val: HTMLElement }, value: number | undefined, snapshot: AccountSnapshot | null): void => {
     show(f.el, snapshot !== null && value !== undefined);
     if (snapshot !== null && value !== undefined) write(f.val, money(value, snapshot.currency));
@@ -95,7 +99,7 @@ export function mountAccountSummary(ctx: WidgetContext, host: HTMLElement, optio
     el.classList.toggle('is-disabled', unsupported);
     if (unsupported) el.setAttribute('aria-disabled', 'true');
     else el.removeAttribute('aria-disabled');
-    const account = s.accounts.find(a => a.id === s.selectedId);
+    const account = s.accounts.find((a) => a.id === s.selectedId);
     const label = account === undefined ? widgetText(ctx, 'Account') : (account.name ?? account.id);
     write(name, label);
     pick.setAttribute('aria-label', account === undefined ? label : widgetText(ctx, 'Account: {name}', { name: label }));
@@ -116,11 +120,18 @@ export function mountAccountSummary(ctx: WidgetContext, host: HTMLElement, optio
     figure(used, snapshot?.marginUsed, snapshot);
     figure(available, snapshot?.marginAvailable, snapshot);
     // A narrow status line drops the figures; the picker still carries them.
-    pick.title = [equity, used, available].filter(f => !f.el.hidden)
-      .map(f => `${f.el.firstChild?.textContent ?? ''} ${f.val.textContent ?? ''}`).join(', ');
-    const text = unsupported || s.status === 'error' ? s.reason ?? ''
-      : s.status === 'stale' ? widgetText(ctx, 'Stale')
-        : s.status === 'loading' ? widgetText(ctx, 'Loading account') : '';
+    pick.title = [equity, used, available]
+      .filter((f) => !f.el.hidden)
+      .map((f) => `${f.el.firstChild?.textContent ?? ''} ${f.val.textContent ?? ''}`)
+      .join(', ');
+    const text =
+      unsupported || s.status === 'error'
+        ? (s.reason ?? '')
+        : s.status === 'stale'
+          ? widgetText(ctx, 'Stale')
+          : s.status === 'loading'
+            ? widgetText(ctx, 'Loading account')
+            : '';
     write(state, text);
     state.title = s.reason ?? '';
     state.classList.toggle('is-error', s.status === 'error');
@@ -131,18 +142,27 @@ export function mountAccountSummary(ctx: WidgetContext, host: HTMLElement, optio
   const onPick = (): void => {
     const s = source.getState();
     if (s.status === 'unsupported' || s.accounts.length === 0) return;
-    openMenu(ctx, pick, s.accounts.map(account => ({
-      label: account.name ?? account.id,
-      sub: account.id,
-      on: account.id === s.selectedId,
-      onSelect: () => {
-        const failed = (reason: string): void => { ctx.toast(widgetText(ctx, 'Could not switch account: {error}', { error: reason }), 'error'); };
-        void source.select(account.id).then(
-          result => { if (!result.ok && result.cancelled !== true) failed(result.reason); },
-          (error: unknown) => failed(errorText(ctx, error)),
-        );
-      },
-    })), { ariaLabel: widgetText(ctx, 'Accounts') });
+    openMenu(
+      ctx,
+      pick,
+      s.accounts.map((account) => ({
+        label: account.name ?? account.id,
+        sub: account.id,
+        on: account.id === s.selectedId,
+        onSelect: () => {
+          const failed = (reason: string): void => {
+            ctx.toast(widgetText(ctx, 'Could not switch account: {error}', { error: reason }), 'error');
+          };
+          void source.select(account.id).then(
+            (result) => {
+              if (!result.ok && result.cancelled !== true) failed(result.reason);
+            },
+            (error: unknown) => failed(errorText(ctx, error)),
+          );
+        },
+      })),
+      { ariaLabel: widgetText(ctx, 'Accounts') },
+    );
   };
   pick.addEventListener('click', onPick);
   const off = source.subscribe(render);

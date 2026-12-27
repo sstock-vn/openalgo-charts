@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { installDom } from './fake-dom.js';
 vi.mock('../src/persist.js', () => ({ autosave: vi.fn() }));
-vi.mock('../src/volume.js', async importOriginal => ({ ...await importOriginal(), volumeShown: vi.fn(() => true), setVolumeShown: vi.fn() }));
+vi.mock('../src/volume.js', async (importOriginal) => ({ ...(await importOriginal()), volumeShown: vi.fn(() => true), setVolumeShown: vi.fn() }));
 import { initMenus, openContextMenu, paneCollapseRow, paneMoveRows } from '../src/menus.js';
 
 /**
@@ -16,7 +16,7 @@ function stackChart(primary = 0) {
   const folded = new Set();
   return {
     order: () => order.slice(),
-    panes: () => order.map(name => ({ name })),
+    panes: () => order.map((name) => ({ name })),
     primaryPaneIndex: vi.fn(() => order.indexOf('price')),
     movePane: vi.fn((index, direction) => {
       const target = index + direction;
@@ -25,10 +25,11 @@ function stackChart(primary = 0) {
       [order[index], order[target]] = [order[target], order[index]];
       return true;
     }),
-    paneCollapsed: vi.fn(index => folded.has(order[index])),
+    paneCollapsed: vi.fn((index) => folded.has(order[index])),
     setPaneCollapsed: vi.fn((index, on) => {
       if (order[index] === 'price' || order[index] === undefined || folded.has(order[index]) === on) return false;
-      if (on) folded.add(order[index]); else folded.delete(order[index]);
+      if (on) folded.add(order[index]);
+      else folded.delete(order[index]);
       return true;
     }),
     indicators: () => [],
@@ -40,7 +41,10 @@ function stackChart(primary = 0) {
 function setup(chart, chart2 = null) {
   const { document } = installDom();
   for (const id of ['ctxmenu', 'axmenu', 'axsub', 'chart', 'chart2', 'status', 'chartset', 'setmodal', 'volshow']) {
-    const node = document.createElement('div'); node.id = id; node.hidden = id === 'axmenu' || id === 'axsub'; document.body.appendChild(node);
+    const node = document.createElement('div');
+    node.id = id;
+    node.hidden = id === 'axmenu' || id === 'axsub';
+    document.body.appendChild(node);
   }
   const menu = document.getElementById('ctxmenu');
   const add = (tag, attr, value) => {
@@ -49,20 +53,30 @@ function setup(chart, chart2 = null) {
     menu.appendChild(node);
     return node;
   };
-  add('button', 'data-act', 'alert-create'); add('button', 'data-act', 'alert-list'); add('hr', 'data-sec', 'alerts');
-  add('hr'); add('button', 'data-act', 'delsel'); add('button', 'data-act', 'delall');
-  add('button', 'data-act', 'mark'); add('button', 'data-act', 'unmark');
-  add('hr', 'data-sec', 'clip'); for (const act of ['copy', 'cut', 'paste']) add('button', 'data-act', act);
-  add('hr', 'data-sec', 'ind'); add('button', 'data-act', 'indset');
-  add('hr', 'data-sec', 'pane'); add('button', 'data-act', 'paneup'); add('button', 'data-act', 'panedown');
+  add('button', 'data-act', 'alert-create');
+  add('button', 'data-act', 'alert-list');
+  add('hr', 'data-sec', 'alerts');
+  add('hr');
+  add('button', 'data-act', 'delsel');
+  add('button', 'data-act', 'delall');
+  add('button', 'data-act', 'mark');
+  add('button', 'data-act', 'unmark');
+  add('hr', 'data-sec', 'clip');
+  for (const act of ['copy', 'cut', 'paste']) add('button', 'data-act', act);
+  add('hr', 'data-sec', 'ind');
+  add('button', 'data-act', 'indset');
+  add('hr', 'data-sec', 'pane');
+  add('button', 'data-act', 'paneup');
+  add('button', 'data-act', 'panedown');
   add('button', 'data-act', 'panecollapse');
-  add('hr', 'data-sec', 'vol'); add('button', 'data-act', 'volshow').appendChild(document.createElement('em'));
+  add('hr', 'data-sec', 'vol');
+  add('button', 'data-act', 'volshow').appendChild(document.createElement('em'));
   const request = { symbol: 'X', interval: '1d', period: '1y' };
   initMenus({ chart, chart2, req: request, p2: { ...request }, currentBars: [], draw: null });
   const open = (paneIndex, kind = 'empty', pane = 1) =>
     openContextMenu({ paneIndex, point: { x: 10, y: 10 }, price: null, index: null, target: { kind, id: null } }, pane);
-  const row = act => menu.querySelector(`[data-act="${act}"]`);
-  const popupRow = pattern => [...document.body.querySelectorAll('.menu button')].find(button => pattern.test(button.innerHTML)) || null;
+  const row = (act) => menu.querySelector(`[data-act="${act}"]`);
+  const popupRow = (pattern) => [...document.body.querySelectorAll('.menu button')].find((button) => pattern.test(button.innerHTML)) || null;
   return { open, row, rule: () => menu.querySelector('hr[data-sec="pane"]'), popupRow };
 }
 
@@ -106,7 +120,8 @@ describe('reference host pane moves', () => {
   });
 
   it('gives the split chart its own move rows, acting on that chart', () => {
-    const main = stackChart(), split = stackChart();
+    const main = stackChart(),
+      split = stackChart();
     const rig = setup(main, split);
     rig.open(0, 'empty', 2);
     const down = rig.popupRow(/Move pane down/);

@@ -22,8 +22,12 @@ import { registerIndicator } from '../src/model/indicator-registry';
 import { fakeDocument, type FakeElement } from './helpers/fake-dom';
 import type { RecordingContext } from './helpers/fake-ctx';
 import {
-  chartSettingsSchema, readChartSettings, applyChartSettings,
-  type ChartSettingsInput, type ChartSettingsValue, type ChartSettingsValues,
+  chartSettingsSchema,
+  readChartSettings,
+  applyChartSettings,
+  type ChartSettingsInput,
+  type ChartSettingsValue,
+  type ChartSettingsValues,
 } from '../src/model/chart-settings';
 import type { Bar } from '../src/model/bar';
 import type { SeriesType } from '../src/model/chart-type-registry';
@@ -31,9 +35,13 @@ import type { SeriesType } from '../src/model/chart-type-registry';
 const T0 = 1700000000;
 const MIN = 60;
 
-registerIndicator({ id: 'settings-liveness-overlay', name: 'Distant reading', placement: 'onchart', inputs: [],
+registerIndicator({
+  id: 'settings-liveness-overlay',
+  name: 'Distant reading',
+  placement: 'onchart',
+  inputs: [],
   plots: [{ key: 'reading', type: 'line', title: 'Reading' }],
-  calc: data => ({ reading: data.map(bar => bar.close * 10) }),
+  calc: (data) => ({ reading: data.map((bar) => bar.close * 10) }),
 });
 
 /**
@@ -43,9 +51,10 @@ registerIndicator({ id: 'settings-liveness-overlay', name: 'Distant reading', pl
  * same colour either way.
  */
 const BARS: Bar[] = (() => {
-  const closes = [100, 103, 101, 104, 102, 105, 103, 106, 104, 107,
-    105, 102, 106, 103, 107, 104, 108, 105, 109, 106,
-    110, 107, 111, 108, 112, 109, 113, 110, 114, 111];
+  const closes = [
+    100, 103, 101, 104, 102, 105, 103, 106, 104, 107, 105, 102, 106, 103, 107, 104, 108, 105, 109, 106, 110, 107, 111, 108, 112, 109, 113, 110, 114,
+    111,
+  ];
   return closes.map((close, i) => {
     // Opens alternate above and below the close independently of the trend, so
     // the two verdicts differ on roughly half the bars.
@@ -77,7 +86,13 @@ function mount(type: SeriesType, enableWatermark = true): Harness {
   const chart = new Chart(el, {
     document: doc,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     shortcuts: false,
     timeNavigator: false,
     // The plate is off by default, and its colour and opacity controls have
@@ -134,18 +149,22 @@ function mount(type: SeriesType, enableWatermark = true): Harness {
   /** Put the cursor on the plot, so the crosshair block has something to draw. */
   const hover = (): void => {
     el.dispatch('pointermove', {
-      clientX: 400, clientY: 300, pointerId: 1, pointerType: 'mouse', buttons: 0,
-      preventDefault() {}, stopPropagation() {},
+      clientX: 400,
+      clientY: 300,
+      pointerId: 1,
+      pointerType: 'mouse',
+      buttons: 0,
+      preventDefault() {},
+      stopPropagation() {},
     });
   };
   hover();
 
-  const recs = (): RecordingContext[] => chart.panes().flatMap((p) => [
-    p.base.ctx as unknown as RecordingContext,
-    p.top.ctx as unknown as RecordingContext,
-  ]);
+  const recs = (): RecordingContext[] =>
+    chart.panes().flatMap((p) => [p.base.ctx as unknown as RecordingContext, p.top.ctx as unknown as RecordingContext]);
   return {
-    chart, el,
+    chart,
+    el,
     frame(): string {
       // Re-hover first: the cursor's snapped price is resolved on the move, not
       // on the repaint, so magnet mode only shows up once the pointer has moved
@@ -156,9 +175,7 @@ function mount(type: SeriesType, enableWatermark = true): Harness {
       // on the recorders by the time this returns.
       chart.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
       const recorded = recs()
-        .map((r) => r.ops
-          .map((o) => [o.type, o.args.join(','), o.fillStyle, o.strokeStyle, o.lineWidth, o.text, o.font].join('|'))
-          .join('\n'))
+        .map((r) => r.ops.map((o) => [o.type, o.args.join(','), o.fillStyle, o.strokeStyle, o.lineWidth, o.text, o.font].join('|')).join('\n'))
         .join('\n##\n');
       // The op recorder omits globalAlpha. SVG serializes the actual paint
       // opacity, while recorded ops retain transient crosshair behavior.
@@ -182,9 +199,12 @@ function flipsFor(input: ChartSettingsInput, current: ChartSettingsValues): { ke
   const key = input.key;
   const now = current[key];
   switch (input.type) {
-    case 'text': return [{ key, value: now === 'Research' ? '' : 'Research' }];
-    case 'boolean': return [{ key, value: now !== true }];
-    case 'color': return [{ key, value: now === '#123456' ? '#654321' : '#123456' }];
+    case 'text':
+      return [{ key, value: now === 'Research' ? '' : 'Research' }];
+    case 'boolean':
+      return [{ key, value: now !== true }];
+    case 'color':
+      return [{ key, value: now === '#123456' ? '#654321' : '#123456' }];
     case 'select': {
       // The furthest option that differs, not the first. `precision` reads
       // "Default" and its first alternative is 0, which is the very precision
@@ -202,7 +222,8 @@ function flipsFor(input: ChartSettingsInput, current: ChartSettingsValues): { ke
       const up = Math.min(max, n + step * 2);
       return [{ key, value: up !== n ? up : Math.max(min, n - step * 2) }];
     }
-    default: return [];
+    default:
+      return [];
   }
 }
 
@@ -254,11 +275,19 @@ function exempt(type: SeriesType, key: string): boolean {
 }
 
 const TYPES: SeriesType[] = [
-  'candlestick', 'hollow-candle', 'volume-candle',
-  'bar', 'high-low',
-  'line', 'line-markers', 'step',
-  'area', 'hlc-area', 'baseline',
-  'column', 'histogram',
+  'candlestick',
+  'hollow-candle',
+  'volume-candle',
+  'bar',
+  'high-low',
+  'line',
+  'line-markers',
+  'step',
+  'area',
+  'hlc-area',
+  'baseline',
+  'column',
+  'histogram',
 ];
 
 describe('no settings control is dead', () => {
@@ -321,19 +350,20 @@ describe('the off-frame controls, asserted where they do act', () => {
   beforeEach(() => vi.stubGlobal('window', {}));
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(TYPES)('navigation controls gate gestures independently on a %s chart', type => {
+  it.each(TYPES)('navigation controls gate gestures independently on a %s chart', (type) => {
     const h = mount(type);
     const wheel = (pan: boolean) => {
-      const prevented = vi.fn(), before = h.chart.getVisibleLogicalRange();
-      h.el.dispatch('wheel', { clientX: 400, clientY: 300, deltaX: pan ? 60 : 0,
-        deltaY: pan ? 0 : -100, deltaMode: 0, preventDefault: prevented });
+      const prevented = vi.fn(),
+        before = h.chart.getVisibleLogicalRange();
+      h.el.dispatch('wheel', { clientX: 400, clientY: 300, deltaX: pan ? 60 : 0, deltaY: pan ? 0 : -100, deltaMode: 0, preventDefault: prevented });
       return { changed: JSON.stringify(before) !== JSON.stringify(h.chart.getVisibleLogicalRange()), prevented: prevented.mock.calls.length };
     };
-    for (const pan of [false, true]) for (const zoom of [false, true]) {
-      applyChartSettings(h.chart, { 'navigation.panEnabled': pan, 'navigation.zoomEnabled': zoom });
-      expect(wheel(true)).toEqual({ changed: pan, prevented: Number(pan) });
-      expect(wheel(false)).toEqual({ changed: zoom, prevented: Number(zoom) });
-    }
+    for (const pan of [false, true])
+      for (const zoom of [false, true]) {
+        applyChartSettings(h.chart, { 'navigation.panEnabled': pan, 'navigation.zoomEnabled': zoom });
+        expect(wheel(true)).toEqual({ changed: pan, prevented: Number(pan) });
+        expect(wheel(false)).toEqual({ changed: zoom, prevented: Number(zoom) });
+      }
     h.chart.destroy();
   });
 
@@ -342,8 +372,10 @@ describe('the off-frame controls, asserted where they do act', () => {
     expect(readChartSettings(h.chart)['watermark.visible']).toBe(false);
     const before = h.frame();
     const style = {
-      'watermark.text': 'Research', 'watermark.color': '#123456',
-      'watermark.opacity': 0.25, 'watermark.fontSize': 40,
+      'watermark.text': 'Research',
+      'watermark.color': '#123456',
+      'watermark.opacity': 0.25,
+      'watermark.fontSize': 40,
     };
     applyChartSettings(h.chart, style);
     expect(readChartSettings(h.chart)).toMatchObject(style);

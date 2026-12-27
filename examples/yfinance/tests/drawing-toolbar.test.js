@@ -9,12 +9,21 @@ import { fakeChart, line, T0 } from './draw-host.js';
 
 vi.mock('../src/persist.js', () => ({ autosave: vi.fn() }));
 vi.mock('../src/rail.js', () => ({
-  buildRail: vi.fn(), syncRail: vi.fn(), syncMobileControls: vi.fn(), observeMobileControls: vi.fn(),
-  armCursor: vi.fn(), setDrawLock: vi.fn(), magnetMode: () => 'off', stayMode: () => false,
-  toolName: (id) => ({ 'trend-line': 'Trend Line' }[id] ?? id),
+  buildRail: vi.fn(),
+  syncRail: vi.fn(),
+  syncMobileControls: vi.fn(),
+  observeMobileControls: vi.fn(),
+  armCursor: vi.fn(),
+  setDrawLock: vi.fn(),
+  magnetMode: () => 'off',
+  stayMode: () => false,
+  toolName: (id) => ({ 'trend-line': 'Trend Line' })[id] ?? id,
 }));
 vi.mock('../src/clipboard.js', () => ({
-  clipboardPort: undefined, activeDraw: () => null, canClip: () => false, clipboardAction: vi.fn(),
+  clipboardPort: undefined,
+  activeDraw: () => null,
+  canClip: () => false,
+  clipboardAction: vi.fn(),
 }));
 const { initDrawing, attachDrawing } = await import('../src/drawing.js');
 const { addSessionMark, sessionMarks, clearSessionMarks } = await import('../src/session-marks.js');
@@ -23,7 +32,12 @@ const BUTTONS = ['drawundo', 'drawredo', 'drawdel', 'drawclear'];
 const $ = (id) => document.getElementById(id);
 /** Which of Undo, Redo, Del and Clear are greyed, in that order. */
 const greyed = () => BUTTONS.map((id) => $(id).disabled);
-const second = { points: [{ time: T0 + 2400, price: 90 }, { time: T0 + 3000, price: 95 }] };
+const second = {
+  points: [
+    { time: T0 + 2400, price: 90 },
+    { time: T0 + 3000, price: 95 },
+  ],
+};
 
 let app;
 
@@ -39,7 +53,7 @@ beforeEach(() => {
   attachDrawing();
 });
 
-describe('the toolbar\'s draw buttons', () => {
+describe("the toolbar's draw buttons", () => {
   it('grey each button until it has something to do, following every change and selection', () => {
     expect(greyed()).toEqual([true, true, true, true]);
     const mine = line(app.draw);

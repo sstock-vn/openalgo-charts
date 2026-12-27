@@ -100,4 +100,3 @@ export function getSeriesTransform(type: string): SeriesTransformDefinition {
 export function registeredSeriesTransforms(): string[] {
   return Array.from(registry.keys());
 }
-

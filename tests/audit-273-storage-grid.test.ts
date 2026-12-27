@@ -17,20 +17,37 @@ beforeAll(ensureWindowGlobal);
 
 const feed: DataFeed = { getBars: async (request: BarsRequest) => walk(120, 100 + request.symbol.charCodeAt(0)) };
 const settle = async (): Promise<void> => {
-  for (let r = 0; r < 4; r++) { await microtasks(); await new Promise(resolve => setTimeout(resolve, 5)); }
+  for (let r = 0; r < 4; r++) {
+    await microtasks();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
 };
-const quiet = async (): Promise<void> => { await settle(); await new Promise(resolve => setTimeout(resolve, SAVE_DEBOUNCE_MS + 50)); await settle(); };
-const measure = (grid: ChartGrid): void => { for (const cell of grid.cells()) cell.widget.chart.applySize(600, 400); };
+const quiet = async (): Promise<void> => {
+  await settle();
+  await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 50));
+  await settle();
+};
+const measure = (grid: ChartGrid): void => {
+  for (const cell of grid.cells()) cell.widget.chart.applySize(600, 400);
+};
 const line = (grid: ChartGrid, i: number, price: number): void => {
   const w = grid.cells()[i].widget;
   w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: w.series.getData()[50].time, price }] });
 };
-const prices = (grid: ChartGrid, i: number): number[] => grid.cells()[i].widget.draw.drawings().map(d => d.points[0].price);
+const prices = (grid: ChartGrid, i: number): number[] =>
+  grid
+    .cells()
+    [i].widget.draw.drawings()
+    .map((d) => d.points[0].price);
 /** The stored drawings, by chart and instrument, as the prices of their lines. */
 const stored = (map: Map<string, string>, ns = 'desk'): Record<string, Record<string, number[]>> => {
   const v = JSON.parse(map.get(`oac-widget:${ns}:grid-drawings`) ?? '{"charts":{}}');
-  return Object.fromEntries(Object.entries(v.charts).map(([cell, docs]: [string, any]) =>
-    [cell, Object.fromEntries(Object.entries(docs).map(([k, d]: [string, any]) => [k, d.drawings.map((x: any) => x.points[0].price)]))]));
+  return Object.fromEntries(
+    Object.entries(v.charts).map(([cell, docs]: [string, any]) => [
+      cell,
+      Object.fromEntries(Object.entries(docs).map(([k, d]: [string, any]) => [k, d.drawings.map((x: any) => x.points[0].price)])),
+    ]),
+  );
 };
 const studies = (map: Map<string, string>): number[] =>
   JSON.parse(map.get('oac-widget:desk:grid')!).panes.map((p: any) => (p.chart.indicators ?? []).length);
@@ -88,10 +105,14 @@ describe('the saved layout reopened at page load', () => {
 /** An asynchronous store that announces each write once it has landed, as the IndexedDB store does to other tabs. */
 class AnnouncingStore extends FakeAsyncStore {
   public override setItem(key: string, value: string): Promise<void> {
-    return super.setItem(key, value).then(() => { for (const l of [...this.listeners]) l(key, value); });
+    return super.setItem(key, value).then(() => {
+      for (const l of [...this.listeners]) l(key, value);
+    });
   }
   public override removeItem(key: string): Promise<void> {
-    return super.removeItem(key).then(() => { for (const l of [...this.listeners]) l(key, null); });
+    return super.removeItem(key).then(() => {
+      for (const l of [...this.listeners]) l(key, null);
+    });
   }
 }
 
@@ -179,17 +200,28 @@ describe('two tabs on one desk', () => {
   it('follows another tab over the page storage as well, from the storage events the page fires', async () => {
     const g = globalThis as { addEventListener?: unknown; removeEventListener?: unknown };
     const heard = new Set<(event: unknown) => void>();
-    g.addEventListener = (type: string, fn: (event: unknown) => void) => { if (type === 'storage') heard.add(fn); };
-    g.removeEventListener = (type: string, fn: (event: unknown) => void) => { if (type === 'storage') heard.delete(fn); };
+    g.addEventListener = (type: string, fn: (event: unknown) => void) => {
+      if (type === 'storage') heard.add(fn);
+    };
+    g.removeEventListener = (type: string, fn: (event: unknown) => void) => {
+      if (type === 'storage') heard.delete(fn);
+    };
     try {
       // One localStorage seen from two tabs: a write in one fires the storage event in the other.
       const map = new Map<string, string>();
       const tab = (other: () => unknown) => ({
         getItem: (k: string) => map.get(k) ?? null,
-        setItem: (k: string, v: string) => { map.set(k, v); for (const fn of [...heard]) fn({ storageArea: other(), key: k, newValue: v }); },
-        removeItem: (k: string) => { map.delete(k); for (const fn of [...heard]) fn({ storageArea: other(), key: k, newValue: null }); },
+        setItem: (k: string, v: string) => {
+          map.set(k, v);
+          for (const fn of [...heard]) fn({ storageArea: other(), key: k, newValue: v });
+        },
+        removeItem: (k: string) => {
+          map.delete(k);
+          for (const fn of [...heard]) fn({ storageArea: other(), key: k, newValue: null });
+        },
       });
-      const tabA: ReturnType<typeof tab> = tab(() => tabB), tabB: ReturnType<typeof tab> = tab(() => tabA);
+      const tabA: ReturnType<typeof tab> = tab(() => tabB),
+        tabB: ReturnType<typeof tab> = tab(() => tabA);
       const a = makeGrid({ persist: 'desk', storage: tabA, feed, preset: '1x2' }).grid;
       const b = makeGrid({ persist: 'desk', storage: tabB, feed, preset: '1x2' }).grid;
       await quiet();

@@ -18,10 +18,7 @@
  */
 import { rsi, sourceValues } from '@sstock/charts';
 import type { Bar, IndicatorDescriptor } from '@sstock/charts';
-import {
-  sma, wma, highest, lowest, nulls,
-  change, roc, percentRank, highestBars, lowestBars, rollingSum,
-} from './calc';
+import { sma, wma, highest, lowest, nulls, change, roc, percentRank, highestBars, lowestBars, rollingSum } from './calc';
 import { int, str, src } from './settings';
 import { zip } from './series';
 
@@ -54,10 +51,15 @@ export const AROON: IndicatorDescriptor = {
   ],
   calc: (bars, s) => {
     const length = int(s, 'length', 14);
-    const upBars = highestBars(bars.map((b) => b.high), length + 1);
-    const downBars = lowestBars(bars.map((b) => b.low), length + 1);
-    const scale = (offsets: readonly number[]): number[] =>
-      offsets.map((o) => (100 * (o + length)) / length);
+    const upBars = highestBars(
+      bars.map((b) => b.high),
+      length + 1,
+    );
+    const downBars = lowestBars(
+      bars.map((b) => b.low),
+      length + 1,
+    );
+    const scale = (offsets: readonly number[]): number[] => offsets.map((o) => (100 * (o + length)) / length);
     return { up: nulls(scale(upBars)), down: nulls(scale(downBars)) };
   },
   levels: () => [{ price: 50, color: '#5a6b8c', dashed: true }],
@@ -84,14 +86,18 @@ export const AROON_OSCILLATOR: IndicatorDescriptor = {
     { key: 'upColor', type: 'color', label: 'Positive', default: '#4caf50' },
     { key: 'downColor', type: 'color', label: 'Negative', default: '#ff5252' },
   ],
-  plots: [
-    { key: 'osc', type: 'line', title: 'Oscillator', colorKey: 'upColor', style: { lineWidth: 1.5 } },
-  ],
+  plots: [{ key: 'osc', type: 'line', title: 'Oscillator', colorKey: 'upColor', style: { lineWidth: 1.5 } }],
   fills: [{ between: ['osc', 'zero'], colorUpKey: 'upColor', colorDownKey: 'downColor', opacity: 0.1 }],
   calc: (bars, s) => {
     const length = int(s, 'length', 14);
-    const upBars = highestBars(bars.map((b) => b.high), length + 1);
-    const downBars = lowestBars(bars.map((b) => b.low), length + 1);
+    const upBars = highestBars(
+      bars.map((b) => b.high),
+      length + 1,
+    );
+    const downBars = lowestBars(
+      bars.map((b) => b.low),
+      length + 1,
+    );
     // The calc helpers return one value per input, here and below.
     const osc = zip(upBars, downBars, (o, d) => (100 * (o - d)) / length);
     return { osc: nulls(osc), zero: osc.map((v) => (Number.isFinite(v) ? 0 : null)) };
@@ -128,13 +134,14 @@ export const AWESOME_OSCILLATOR: IndicatorDescriptor = {
     {
       // `colorKey` is only the fallback the settings UI restyles; `colorBy`
       // overrides it bar by bar.
-      key: 'ao', type: 'column', title: 'AO', colorKey: 'upColor',
+      key: 'ao',
+      type: 'column',
+      title: 'AO',
+      colorKey: 'upColor',
       style: { base: 0 },
       colorBy: ({ value, index, values, settings }) => {
         const prev = values.ao?.[index - 1];
-        const rising = prev === null || prev === undefined || !Number.isFinite(prev)
-          ? true
-          : value - prev > 0;
+        const rising = prev === null || prev === undefined || !Number.isFinite(prev) ? true : value - prev > 0;
         return rising ? str(settings, 'upColor', '#009688') : str(settings, 'downColor', '#f44336');
       },
     },
@@ -246,7 +253,14 @@ export const COPPOCK_CURVE: IndicatorDescriptor = {
     const source = bars.map((b) => b.close);
     const long = roc(source, int(s, 'longRoCLength', 14));
     const short = roc(source, int(s, 'shortRoCLength', 11));
-    return { curve: nulls(wma(zip(long, short, (v, sh) => v + sh), int(s, 'wmaLength', 10))) };
+    return {
+      curve: nulls(
+        wma(
+          zip(long, short, (v, sh) => v + sh),
+          int(s, 'wmaLength', 10),
+        ),
+      ),
+    };
   },
 };
 

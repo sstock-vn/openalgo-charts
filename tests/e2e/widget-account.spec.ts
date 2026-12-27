@@ -16,7 +16,7 @@ test.afterEach(async ({ page }, info) => {
 
 async function open(page: Page, query = ''): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1360, height: 820 });
   await page.goto(`/tests/e2e/widget-account-fixture.html${query}`);
   await page.waitForFunction(() => !!window.__account);
@@ -29,7 +29,12 @@ async function layout(page: Page) {
     const line = document.querySelector('.oac-statusline')!.getBoundingClientRect();
     const account = document.querySelector('.oac-statusline .oac-account')!.getBoundingClientRect();
     const tz = document.querySelector('.oac-statusline__tz')!.getBoundingClientRect();
-    return { line: { top: line.top, bottom: line.bottom, right: line.right }, account: { left: account.left, right: account.right, top: account.top, bottom: account.bottom }, tzLeft: tz.left, width: innerWidth };
+    return {
+      line: { top: line.top, bottom: line.bottom, right: line.right },
+      account: { left: account.left, right: account.right, top: account.top, bottom: account.bottom },
+      tzLeft: tz.left,
+      width: innerWidth,
+    };
   });
 }
 
@@ -47,7 +52,9 @@ test('shows the selected sandbox account in the status line and follows the ledg
   expect(box.account.right).toBeLessThanOrEqual(box.tzLeft + 0.5);
   expect(box.account.left).toBeGreaterThan(0);
 
-  const placed = await page.evaluate(() => window.__account.engine.placeOrder({ symbol: 'ACCT', side: 'BUY', type: 'MARKET', qty: 100, clientToken: 'e2e-1' }));
+  const placed = await page.evaluate(() =>
+    window.__account.engine.placeOrder({ symbol: 'ACCT', side: 'BUY', type: 'MARKET', qty: 100, clientToken: 'e2e-1' }),
+  );
   expect(placed.ok).toBe(true);
   await expect(summary.locator('.oac-account__used b')).not.toHaveText('₹0.00');
   const used = await summary.locator('.oac-account__used b').textContent();
@@ -77,7 +84,7 @@ test('switches account from its menu, which lists only the sandbox ledger', asyn
   expect(await page.evaluate(() => window.__account.accounts.selectedAccount())).toBe('SBX-FO');
   // An order after the switch goes to the account now shown.
   await page.evaluate(() => window.__account.engine.placeOrder({ symbol: 'ACCT', side: 'SELL', type: 'MARKET', qty: 10, clientToken: 'e2e-2' }));
-  expect(await page.evaluate(() => window.__account.broker.accountPositions('SBX-FO').map(p => p.netQty))).toEqual([-10]);
+  expect(await page.evaluate(() => window.__account.broker.accountPositions('SBX-FO').map((p) => p.netQty))).toEqual([-10]);
   expect(await page.evaluate(() => window.__account.broker.accountPositions('SBX-EQ'))).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -91,7 +98,11 @@ test('keeps the last figures, marked stale, when the connection drops', async ({
   await expect(summary.locator('.oac-account__state')).toHaveText('Stale');
   await expect(summary.locator('.oac-account__equity b')).toHaveText('₹5,00,000.00');
   await summary.screenshot({ path: info.outputPath('account-stale.png'), animations: 'disabled' });
-  await page.evaluate(async () => { window.__account.broker.reconnect(); window.__account.tick(5); await window.__account.accounts.reconnect(); });
+  await page.evaluate(async () => {
+    window.__account.broker.reconnect();
+    window.__account.tick(5);
+    await window.__account.accounts.reconnect();
+  });
   await expect(summary).toHaveAttribute('data-status', 'ready');
   await expect(summary.locator('.oac-account__state')).toBeHidden();
   expect(errors).toEqual([]);
@@ -117,15 +128,18 @@ test('stays reachable in a narrow status line, keeping the account and its ledge
   // Nothing in the row overlaps: each item starts where the one before it ends.
   const overlaps = await page.evaluate(() => {
     const items = [...document.querySelectorAll('.oac-statusline > *, .oac-statusline .oac-account > *')]
-      .filter(node => (node as HTMLElement).offsetParent !== null && node.getBoundingClientRect().width > 0)
-      .map(node => ({ name: node.className, rect: node.getBoundingClientRect() }));
+      .filter((node) => (node as HTMLElement).offsetParent !== null && node.getBoundingClientRect().width > 0)
+      .map((node) => ({ name: node.className, rect: node.getBoundingClientRect() }));
     const hits: string[] = [];
-    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
-      const a = items[i].rect;
-      const b = items[j].rect;
-      const nested = items[i].name.includes('oac-account') && !items[i].name.includes('__') || items[j].name.includes('oac-account') && !items[j].name.includes('__');
-      if (!nested && a.left < b.right - 0.5 && b.left < a.right - 0.5) hits.push(`${items[i].name} / ${items[j].name}`);
-    }
+    for (let i = 0; i < items.length; i++)
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i].rect;
+        const b = items[j].rect;
+        const nested =
+          (items[i].name.includes('oac-account') && !items[i].name.includes('__')) ||
+          (items[j].name.includes('oac-account') && !items[j].name.includes('__'));
+        if (!nested && a.left < b.right - 0.5 && b.left < a.right - 0.5) hits.push(`${items[i].name} / ${items[j].name}`);
+      }
     return hits;
   });
   expect(overlaps).toEqual([]);

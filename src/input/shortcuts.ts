@@ -59,9 +59,21 @@ interface KeyLike {
 const MOD_ORDER = ['Mod', 'Ctrl', 'Meta', 'Alt', 'Shift'];
 const MOD_SET = new Set(MOD_ORDER);
 const MODIFIER_KEYS = new Set([
-  'Shift', 'Control', 'Alt', 'Meta', 'OS',
-  'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
-  'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'OSLeft', 'OSRight',
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'OS',
+  'ShiftLeft',
+  'ShiftRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight',
+  'OSLeft',
+  'OSRight',
 ]);
 
 /** Internal: the chart's key hints read it too. Not part of the package's API. */
@@ -71,7 +83,10 @@ export function detectMac(): boolean {
 
 /** Parse a combo string into ordered modifiers + a key code, or null if invalid. */
 export function parseCombo(combo: string): { mods: string[]; key: string } | null {
-  const parts = combo.split('+').map((p) => p.trim()).filter((p) => p.length > 0);
+  const parts = combo
+    .split('+')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
   if (parts.length === 0) return null;
   const key = parts[parts.length - 1]!; // not empty, checked above
   if (!/^[A-Za-z0-9]+$/.test(key) || MOD_SET.has(key)) return null;
@@ -95,8 +110,16 @@ export function isValidCombo(combo: string): boolean {
 }
 
 const KEY_DISPLAY: Record<string, string> = {
-  ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
-  Equal: '=', Minus: '-', NumpadAdd: '+', NumpadSubtract: '-', Escape: 'Esc', Space: 'Space',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  Equal: '=',
+  Minus: '-',
+  NumpadAdd: '+',
+  NumpadSubtract: '-',
+  Escape: 'Esc',
+  Space: 'Space',
 };
 
 function displayKey(key: string): string {
@@ -132,8 +155,15 @@ export function eventToCombo(e: KeyLike, isMac: boolean = detectMac()): string {
 
 // Combos the browser / OS reserve - never bindable.
 const RESERVED = new Set([
-  'Mod+KeyW', 'Mod+KeyT', 'Mod+KeyN', 'Mod+KeyQ', 'Mod+KeyR', 'Mod+KeyL',
-  'Mod+Shift+KeyT', 'Mod+Shift+KeyN', 'Mod+Shift+KeyW',
+  'Mod+KeyW',
+  'Mod+KeyT',
+  'Mod+KeyN',
+  'Mod+KeyQ',
+  'Mod+KeyR',
+  'Mod+KeyL',
+  'Mod+Shift+KeyT',
+  'Mod+Shift+KeyN',
+  'Mod+Shift+KeyW',
 ]);
 
 export function isReservedCombo(combo: string): boolean {
@@ -201,8 +231,13 @@ export class ShortcutManager {
 
     const applyOverrides = (o: Record<string, string | string[] | null> | undefined): void => {
       for (const [cmd, val] of Object.entries(o ?? {})) {
-        if (val === null) { this._disabled.add(cmd); continue; }
-        const arr = toArray(val).map(normalizeCombo).filter((c) => c !== '' && !isReservedCombo(c));
+        if (val === null) {
+          this._disabled.add(cmd);
+          continue;
+        }
+        const arr = toArray(val)
+          .map(normalizeCombo)
+          .filter((c) => c !== '' && !isReservedCombo(c));
         this._overrides[cmd] = arr;
       }
     };
@@ -239,7 +274,12 @@ export class ShortcutManager {
       this._entries.set(c.command, {
         command: c.command,
         label: c.label ?? c.command,
-        combos: this._effectiveCombos(c.command, toArray(c.combos).map(normalizeCombo).filter((x) => x !== '')),
+        combos: this._effectiveCombos(
+          c.command,
+          toArray(c.combos)
+            .map(normalizeCombo)
+            .filter((x) => x !== ''),
+        ),
       });
     }
     this._reverse = new Map();
@@ -287,11 +327,15 @@ export class ShortcutManager {
    */
   public onChange(fn: () => void): () => void {
     this._changes.add(fn);
-    return () => { this._changes.delete(fn); };
+    return () => {
+      this._changes.delete(fn);
+    };
   }
 
   public setBinding(command: string, combo: string | string[]): boolean {
-    const arr = toArray(combo).map(normalizeCombo).filter((c) => c !== '' && !isReservedCombo(c));
+    const arr = toArray(combo)
+      .map(normalizeCombo)
+      .filter((c) => c !== '' && !isReservedCombo(c));
     if (arr.length === 0) return false;
     this._overrides[command] = arr;
     this._disabled.delete(command);
@@ -349,7 +393,11 @@ export class ShortcutManager {
 
   private _save(): void {
     if (!this._persist || typeof localStorage === 'undefined') return;
-    try { localStorage.setItem(this._storageKey, JSON.stringify(this.state())); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(this._storageKey, JSON.stringify(this.state()));
+    } catch {
+      /* ignore */
+    }
   }
 
   private _load(): { preset?: ShortcutPreset; overrides?: Record<string, string[]>; disabled?: string[] } | null {
@@ -357,7 +405,9 @@ export class ShortcutManager {
     try {
       const raw = localStorage.getItem(this._storageKey);
       return raw === null ? null : JSON.parse(raw);
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   /** True when a key event targets a text field and should be ignored. */

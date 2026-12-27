@@ -51,14 +51,16 @@ function scheduleError(where: string): TypeError {
  */
 function scheduleBucket(ticks: TickSchedule, n: number): Bucket {
   return (p, side) => {
-    const price = ticks.round(p), { bands } = ticks;
+    const price = ticks.round(p),
+      { bands } = ticks;
     if (n === 1 || !Number.isFinite(price)) return price;
     // A schedule has at least one band (its constructor refuses none), and i
     // walks down from the last to no lower than the first.
     let i = bands.length - 1;
     while (i > 0 && price < bands[i]!.from!) i--;
     const band = bands[i]!;
-    const lower = band.from ?? -Infinity, upper = bands[i + 1]?.from ?? Infinity;
+    const lower = band.from ?? -Infinity,
+      upper = bands[i + 1]?.from ?? Infinity;
     // A boundary is valid in both bands, so it is where a group stops.
     const group = toGroup(Math.round(price / band.tick) / n, side) * n * band.tick;
     return ticks.round(Math.min(Math.max(group, lower), upper));
@@ -92,7 +94,8 @@ function toGroup(groups: number, side: 'bid' | 'ask'): number {
 export function buildRows(depth: MarketDepth, tickSize: number | TickSchedule, groupBy = 1): LadderRow[] {
   let bucket: Bucket;
   if (!isSchedule(tickSize)) {
-    const g = Math.max(1, groupBy), step = tickSize * g;
+    const g = Math.max(1, groupBy),
+      step = tickSize * g;
     // Each level snaps to its nearest tick first, then to its side's group.
     bucket = (p, side) => Math.round(toGroup(Math.round(p / tickSize) / g, side) * step * 1e8) / 1e8;
   } else {
@@ -103,8 +106,12 @@ export function buildRows(depth: MarketDepth, tickSize: number | TickSchedule, g
   const add = (price: number, qty: number, side: 'bid' | 'ask'): void => {
     const key = bucket(price, side);
     let row = map.get(key);
-    if (row === undefined) { row = { price: key, bidQty: 0, askQty: 0 }; map.set(key, row); }
-    if (side === 'bid') row.bidQty += qty; else row.askQty += qty;
+    if (row === undefined) {
+      row = { price: key, bidQty: 0, askQty: 0 };
+      map.set(key, row);
+    }
+    if (side === 'bid') row.bidQty += qty;
+    else row.askQty += qty;
   };
   for (const b of depth.bids) add(b.price, b.qty, 'bid');
   for (const a of depth.asks) add(a.price, a.qty, 'ask');
@@ -160,7 +167,11 @@ export interface DomLadderOptions {
 }
 
 export const DEFAULT_DOM_LADDER_OPTIONS: DomLadderOptions = {
-  tickSize: 0.05, width: 96, groupBy: 1, maxRows: 60, rowHeight: 14,
+  tickSize: 0.05,
+  width: 96,
+  groupBy: 1,
+  maxRows: 60,
+  rowHeight: 14,
 };
 
 export class DomLadder implements IPrimitive {
@@ -176,9 +187,15 @@ export class DomLadder implements IPrimitive {
     if (ticks != null && typeof ticks.round !== 'function') throw scheduleError('DomLadder tickSchedule');
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'top'; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'top';
+  }
 
   public setDepth(depth: MarketDepth): void {
     this._depth = depth;

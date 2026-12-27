@@ -103,14 +103,25 @@ function fakeDocument() {
       tagName: String(tag).toUpperCase(),
       style: {},
       children: [],
-      appendChild(c) { this.children.push(c); return c; },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setPointerCapture() {}, releasePointerCapture() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
-    if (tag === 'canvas') { el.width = 0; el.height = 0; el.getContext = () => noopCtx(); }
+    if (tag === 'canvas') {
+      el.width = 0;
+      el.height = 0;
+      el.getContext = () => noopCtx();
+    }
     return el;
   };
   return { createElement: make };
@@ -145,8 +156,14 @@ function tickPath(ids, n, ticks) {
     pixelRatio: () => 1,
     shortcuts: false,
     raf: {
-      schedule: (cb) => { const h = nextHandle++; pending.set(h, cb); return h; },
-      cancel: (h) => { pending.delete(h); },
+      schedule: (cb) => {
+        const h = nextHandle++;
+        pending.set(h, cb);
+        return h;
+      },
+      cancel: (h) => {
+        pending.delete(h);
+      },
     },
   });
   chart.applySize(800, 600);
@@ -163,7 +180,13 @@ function tickPath(ids, n, ticks) {
   const pass = (id) => passes.set(id, passes.get(id) + 1);
   for (const id of ids) {
     const d = byId.get(id);
-    const counted = { ...d, calc: (...a) => { pass(id); return d.calc(...a); } };
+    const counted = {
+      ...d,
+      calc: (...a) => {
+        pass(id);
+        return d.calc(...a);
+      },
+    };
     if (typeof d.calcTail === 'function') {
       counted.calcTail = (...a) => {
         const out = d.calcTail(...a);
@@ -202,7 +225,12 @@ function tickPath(ids, n, ticks) {
  */
 function timeframeCost(n, timeframe) {
   const data = bars(n).map((b, i) => ({ ...b, time: 1735702200 + i * 60 }));
-  const ctx = { interval: '1m', timezone: 'Asia/Kolkata', now: () => 0, barState: { isNew: false, isConfirmed: false, isRealtime: true, lastIndex: n - 1 } };
+  const ctx = {
+    interval: '1m',
+    timezone: 'Asia/Kolkata',
+    now: () => 0,
+    barState: { isNew: false, isConfirmed: false, isRealtime: true, lastIndex: n - 1 },
+  };
   const prepared = TIMEFRAME.map((id) => [byId.get(id), { ...settingsFor(byId.get(id)), timeframe }]);
   const stores = prepared.map(() => ({}));
   const held = prepared.map(([d, s], k) => d.calc(data, s, stores[k], ctx));
@@ -210,13 +238,17 @@ function timeframeCost(n, timeframe) {
   let t0 = performance.now();
   for (let i = 0; i < iterations; i++) prepared.forEach(([d, s], k) => d.calc(data, s, stores[k], ctx));
   const full = (performance.now() - t0) / iterations;
-  prepared.forEach(([d, s], k) => { held[k] = d.calc(data, s, stores[k], ctx); });
+  prepared.forEach(([d, s], k) => {
+    held[k] = d.calc(data, s, stores[k], ctx);
+  });
   const last = data[n - 1];
   t0 = performance.now();
   let carried = 0;
   for (let i = 0; i < iterations; i++) {
     data[n - 1] = { ...last, close: last.close + i * 0.01 };
-    prepared.forEach(([d, s], k) => { if (d.calcTail(data, s, n - 1, held[k], stores[k], ctx) !== null) carried++; });
+    prepared.forEach(([d, s], k) => {
+      if (d.calcTail(data, s, n - 1, held[k], stores[k], ctx) !== null) carried++;
+    });
   }
   const tick = (performance.now() - t0) / iterations;
   data[n - 1] = last;
@@ -229,14 +261,20 @@ const TIMEFRAME = ['ema', 'supertrend', 'rsi', 'bollinger'];
 
 const results = { calc: [], tick: [], timeframe: [] };
 
-for (const [label, ids] of [['typical', TYPICAL], ['heavy', HEAVY]]) {
+for (const [label, ids] of [
+  ['typical', TYPICAL],
+  ['heavy', HEAVY],
+]) {
   for (const n of [375, 1875, 7500]) {
     const ms = calcCost(ids, n, n > 5000 ? 60 : 200);
     results.calc.push({ set: label, bars: n, ms: +ms.toFixed(3) });
   }
 }
 
-for (const [label, ids] of [['typical', TYPICAL], ['heavy', HEAVY]]) {
+for (const [label, ids] of [
+  ['typical', TYPICAL],
+  ['heavy', HEAVY],
+]) {
   results.tick.push({ set: label, ...tickPath(ids, 1875, 50) });
 }
 
@@ -266,9 +304,11 @@ for (const r of results.timeframe) {
 for (const r of results.tick) {
   for (const [id, n] of Object.entries(r.passes)) {
     if (n === PASSES_PER_FRAME) continue;
-    failures.push(n > PASSES_PER_FRAME
-      ? `tick ${r.set}: ${id} recomputed ${n} times for ${r.ticks} ticks in one frame; recompute is not coalesced to the frame`
-      : `tick ${r.set}: ${id} never recomputed for ${r.ticks} ticks; the frame did not run its studies, so the harness proves nothing`);
+    failures.push(
+      n > PASSES_PER_FRAME
+        ? `tick ${r.set}: ${id} recomputed ${n} times for ${r.ticks} ticks in one frame; recompute is not coalesced to the frame`
+        : `tick ${r.set}: ${id} never recomputed for ${r.ticks} ticks; the frame did not run its studies, so the harness proves nothing`,
+    );
   }
 }
 
@@ -286,16 +326,20 @@ if (JSON_OUT) {
     console.log(`   ${r.set.padEnd(8)} | ${String(r.perIndicator).padStart(20)} | ${r.ms.toFixed(2).padStart(8)}`);
   }
   console.log(
-    `\n   ${results.tick.some((r) => r.perIndicator >= TICKS_IN_BURST)
-      ? 'recompute runs per tick: a burst costs one full pass per tick per indicator'
-      : results.tick.every((r) => r.perIndicator === PASSES_PER_FRAME)
-        ? 'recompute is coalesced: a burst costs one pass per frame'
-        : 'recompute is not one pass per indicator per frame'}`,
+    `\n   ${
+      results.tick.some((r) => r.perIndicator >= TICKS_IN_BURST)
+        ? 'recompute runs per tick: a burst costs one full pass per tick per indicator'
+        : results.tick.every((r) => r.perIndicator === PASSES_PER_FRAME)
+          ? 'recompute is coalesced: a burst costs one pass per frame'
+          : 'recompute is not one pass per indicator per frame'
+    }`,
   );
   console.log(`\nC. a higher timeframe on one-minute bars: ${TIMEFRAME.join(', ')}\n`);
   console.log('   timeframe |  bars | full ms | tick ms');
   for (const r of results.timeframe) {
-    console.log(`   ${(r.timeframe || 'chart').padEnd(9)} | ${String(r.bars).padStart(5)} | ${r.fullMs.toFixed(3).padStart(7)} | ${r.tickMs.toFixed(4).padStart(7)}`);
+    console.log(
+      `   ${(r.timeframe || 'chart').padEnd(9)} | ${String(r.bars).padStart(5)} | ${r.fullMs.toFixed(3).padStart(7)} | ${r.tickMs.toFixed(4).padStart(7)}`,
+    );
   }
 }
 

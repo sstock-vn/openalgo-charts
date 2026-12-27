@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => {
     // Observe real browser timers and canvas output without replacing their work.
     window.__depthTimers = new Set();
@@ -22,7 +22,7 @@ try {
       if (delay === 750) window.__depthTimers.add(id);
       return id;
     };
-    window.clearInterval = id => {
+    window.clearInterval = (id) => {
       window.__depthTimers.delete(id);
       return clearInterval(id);
     };
@@ -53,27 +53,41 @@ try {
   assert.equal(await demo.locator('tbody').textContent(), frozenRows);
   assert.equal(await page.evaluate(() => window.__depthTimers.size), 0);
 
-  const readBook = () => demo.locator('tbody tr').evaluateAll(rows => rows.map(row => ({
-    price: Number(row.children[1].textContent),
-    bid: Number(row.children[0].textContent.replaceAll(',', '')),
-    ask: Number(row.children[2].textContent.replaceAll(',', '')),
-  })));
-  const totals = rows => rows.reduce((sum, row) => [sum[0] + row.bid, sum[1] + row.ask], [0, 0]);
+  const readBook = () =>
+    demo.locator('tbody tr').evaluateAll((rows) =>
+      rows.map((row) => ({
+        price: Number(row.children[1].textContent),
+        bid: Number(row.children[0].textContent.replaceAll(',', '')),
+        ask: Number(row.children[2].textContent.replaceAll(',', '')),
+      })),
+    );
+  const totals = (rows) => rows.reduce((sum, row) => [sum[0] + row.bid, sum[1] + row.ask], [0, 0]);
   const raw = await readBook();
   assert.equal(raw.length, 40, '20 source levels per side should display 40 raw rows');
   const bookBounds = await demo.getByLabel('Scrollable depth rows').boundingBox();
   const headerBounds = await demo.getByRole('columnheader', { name: 'Bid qty' }).boundingBox();
-  assert.ok(headerBounds.y >= bookBounds.y && headerBounds.y < bookBounds.y + 32, 'Column headings must stay visible when the book is scrolled to its centre');
+  assert.ok(
+    headerBounds.y >= bookBounds.y && headerBounds.y < bookBounds.y + 32,
+    'Column headings must stay visible when the book is scrolled to its centre',
+  );
   await page.mouse.move(0, 0);
   await page.waitForTimeout(150);
-  const chartPixels = async () => createHash('sha256').update(await demo.locator('.depth-chart canvas').first().evaluate(canvas => canvas.toDataURL())).digest('hex');
+  const chartPixels = async () =>
+    createHash('sha256')
+      .update(
+        await demo
+          .locator('.depth-chart canvas')
+          .first()
+          .evaluate((canvas) => canvas.toDataURL()),
+      )
+      .digest('hex');
   const originalChart = await chartPixels();
   for (const step of ['0.25', '0.50', '1.00']) {
     await demo.getByLabel('Display row size').selectOption(step);
     const grouped = await readBook();
     assert.ok(grouped.length < raw.length, 'Larger display rows must aggregate the supplied book');
     assert.deepEqual(totals(grouped), totals(raw), 'Grouping must preserve both side totals');
-    assert.ok(grouped.every(row => Math.abs(row.price / Number(step) - Math.round(row.price / Number(step))) < 1e-7));
+    assert.ok(grouped.every((row) => Math.abs(row.price / Number(step) - Math.round(row.price / Number(step))) < 1e-7));
     assert.equal(await snapshot.textContent(), paused, 'Changing grouping must preserve the paused snapshot');
     await page.waitForTimeout(150);
     assert.equal(await chartPixels(), originalChart, 'Ladder grouping must not change the candle chart or its price scale');
@@ -94,14 +108,19 @@ try {
   await page.waitForTimeout(150);
   assert.equal(await chartPixels(), manuallyScaled, 'Grouping must preserve a manually adjusted price scale');
   await demo.getByLabel('Display row size').selectOption('0.05');
-  await demo.locator('canvas').evaluateAll(canvases => canvases.forEach(canvas => window.__depthCanvasText.delete(canvas)));
+  await demo.locator('canvas').evaluateAll((canvases) => canvases.forEach((canvas) => window.__depthCanvasText.delete(canvas)));
   await demo.getByLabel('Chart and ladder').selectOption('spot-option');
   await expect(demo.getByText('NIFTY spot · candlesticks', { exact: true })).toBeVisible();
   await expect.poll(chartPixels).not.toBe(originalChart);
-  await expect.poll(() => demo.locator('.depth-chart canvas').evaluateAll(canvases =>
-    canvases.flatMap(canvas => Array.from(window.__depthCanvasText.get(canvas) ?? []))
-      .some(text => /^24,?0\d\d(?:\.\d+)?$/.test(text))
-  )).toBe(true);
+  await expect
+    .poll(() =>
+      demo
+        .locator('.depth-chart canvas')
+        .evaluateAll((canvases) =>
+          canvases.flatMap((canvas) => Array.from(window.__depthCanvasText.get(canvas) ?? [])).some((text) => /^24,?0\d\d(?:\.\d+)?$/.test(text)),
+        ),
+    )
+    .toBe(true);
   assert.deepEqual(await readBook(), raw, 'Changing the chart instrument must preserve the independent option book');
   await page.waitForTimeout(150);
   const spotChart = await chartPixels();
@@ -125,12 +144,24 @@ try {
   await expect(demo.getByRole('status')).toContainText('simulation only');
   // A grouped bid sits at or below its price and an ask at or above (2.7.3),
   // so no row offers both sides: one would show a better price than the book.
-  assert.equal(await demo.evaluate(root => [...root.querySelectorAll('button')]
-    .filter(b => /^Inspect bid at /.test(b.getAttribute('aria-label') ?? b.textContent ?? ''))
-    .filter(b => [...(b.parentElement?.parentElement?.querySelectorAll('button') ?? [])]
-      .some(o => /^Inspect ask at /.test(o.getAttribute('aria-label') ?? o.textContent ?? ''))).length), 0,
-  'A grouped row must not hold both a bid and an ask');
-  await demo.getByRole('button', { name: /^Inspect ask at / }).first().click();
+  assert.equal(
+    await demo.evaluate(
+      (root) =>
+        [...root.querySelectorAll('button')]
+          .filter((b) => /^Inspect bid at /.test(b.getAttribute('aria-label') ?? b.textContent ?? ''))
+          .filter((b) =>
+            [...(b.parentElement?.parentElement?.querySelectorAll('button') ?? [])].some((o) =>
+              /^Inspect ask at /.test(o.getAttribute('aria-label') ?? o.textContent ?? ''),
+            ),
+          ).length,
+    ),
+    0,
+    'A grouped row must not hold both a bid and an ask',
+  );
+  await demo
+    .getByRole('button', { name: /^Inspect ask at / })
+    .first()
+    .click();
   await expect(demo.getByRole('status')).toContainText('Ask at');
   await demo.getByRole('button', { name: 'Resume updates' }).click();
   await expect(snapshot).not.toHaveText(paused);
@@ -161,7 +192,9 @@ try {
   assert.equal(await page.evaluate(() => performance.timeOrigin), origin, 'Lifecycle check must navigate within the same document');
   assert.equal(await page.evaluate(() => window.__depthTimers.size), 0, 'Unmount must clear the simulation timer');
   assert.deepEqual(errors, []);
-  console.log('Depth demo checks passed: independent candle/ladder scales, option and spot scenarios, changing quantities, pause/resume, quantity-preserving grouping, 5/20/200 levels, row inspection, themes, mobile layout and timer cleanup.');
+  console.log(
+    'Depth demo checks passed: independent candle/ladder scales, option and spot scenarios, changing quantities, pause/resume, quantity-preserving grouping, 5/20/200 levels, row inspection, themes, mobile layout and timer cleanup.',
+  );
 } finally {
   await browser.close();
 }

@@ -8,17 +8,27 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
-  LEVEL_NEUTRAL, CYCLE_PALETTE, levelColor, cycleColor, formatRatio, gannLabel, cloneLevels,
-  DEFAULT_FIB, DEFAULT_FIB_FAN, DEFAULT_GANN_FAN, DEFAULT_GANN_BOX, DEFAULT_FIB_TIME_ZONE,
+  LEVEL_NEUTRAL,
+  CYCLE_PALETTE,
+  levelColor,
+  cycleColor,
+  formatRatio,
+  gannLabel,
+  cloneLevels,
+  DEFAULT_FIB,
+  DEFAULT_FIB_FAN,
+  DEFAULT_GANN_FAN,
+  DEFAULT_GANN_BOX,
+  DEFAULT_FIB_TIME_ZONE,
 } from '../src/draw/levels';
-import {
-  FIB_RETRACEMENT, FIB_EXTENSION, FIB_CHANNEL, FIB_FAN, FIB_TIME_ZONE, GANN_FAN, GANN_BOX,
-} from '../src/draw/fib-tools';
+import { FIB_RETRACEMENT, FIB_EXTENSION, FIB_CHANNEL, FIB_FAN, FIB_TIME_ZONE, GANN_FAN, GANN_BOX } from '../src/draw/fib-tools';
 import { registerBuiltinDrawingTools } from '../src/draw/tools';
 import { RecordingContext } from './helpers/fake-ctx';
 import type { Drawing, DrawingPoint, DrawingTool, DrawContext, FibLevel } from '../src/draw/types';
 
-beforeAll(() => { registerBuiltinDrawingTools(); });
+beforeAll(() => {
+  registerBuiltinDrawingTools();
+});
 
 // ── the palette ───────────────────────────────────────────────────────────
 
@@ -121,7 +131,10 @@ describe('the default ladders', () => {
 // ── the tools ─────────────────────────────────────────────────────────────
 
 const RC = {
-  plotWidth: 800, plotHeight: 400, dpr: 1, priceAxisWidth: 60,
+  plotWidth: 800,
+  plotHeight: 400,
+  dpr: 1,
+  priceAxisWidth: 60,
   theme: { background: '#0d0e12', lineColor: '#4f8cff' },
   priceScale: { priceToY: (p: number) => 400 - p, format: (p: number) => p.toFixed(2) },
   timeScale: { indexToX: (i: number) => i },
@@ -131,12 +144,17 @@ const RC = {
 const toPt = (p: DrawingPoint) => ({ x: p.time / 6, y: 400 - p.price });
 
 const ANCHORS: DrawingPoint[] = [
-  { time: 0, price: 100 }, { time: 600, price: 300 }, { time: 1200, price: 200 },
+  { time: 0, price: 100 },
+  { time: 600, price: 300 },
+  { time: 1200, price: 200 },
 ];
 
 function drawingOf(tool: DrawingTool, style: Record<string, unknown> = {}): Drawing {
   return {
-    id: 'd', tool: tool.id, paneIndex: 0, zIndex: 0,
+    id: 'd',
+    tool: tool.id,
+    paneIndex: 0,
+    zIndex: 0,
     points: ANCHORS.slice(0, Math.max(1, tool.points)),
     style: { ...tool.defaultStyle, ...style },
   };
@@ -157,10 +175,8 @@ function paint(tool: DrawingTool, d: Drawing): RecordingContext {
   return rec;
 }
 
-const strokeColors = (rec: RecordingContext): string[] =>
-  rec.ops.filter((o) => o.type === 'stroke').map((o) => o.strokeStyle ?? '');
-const texts = (rec: RecordingContext): string[] =>
-  rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
+const strokeColors = (rec: RecordingContext): string[] => rec.ops.filter((o) => o.type === 'stroke').map((o) => o.strokeStyle ?? '');
+const texts = (rec: RecordingContext): string[] => rec.ops.filter((o) => o.type === 'fillText').map((o) => o.text ?? '');
 
 describe('fib retracement', () => {
   it('strokes the leg in the drawing colour, then each level in its own', () => {
@@ -241,7 +257,7 @@ describe('fib channel', () => {
 
   it('drops a disabled level from the hit test too', () => {
     const on = drawingOf(FIB_CHANNEL);
-    const h = (d: Drawing) => ({ pts: d.points.map(toPt), drawing: d, rc: RC } as never);
+    const h = (d: Drawing) => ({ pts: d.points.map(toPt), drawing: d, rc: RC }) as never;
     // Level 1 runs from a + (w - b) to w, so w itself is on it.
     const w = toPt(on.points[2]);
     expect(FIB_CHANNEL.distance(w.x, w.y, h(on))).toBeCloseTo(0, 6);

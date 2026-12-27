@@ -1,8 +1,23 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  YFinanceDataFeed, initFeed, barsRequest, fetchBars, fetchNote, abortFetch,
-  classifyHistoryResponse, feedErrorState, staleness, currentStaleness, syncStaleBadge,
-  FeedError, NotFoundError, RateLimitedError, NetworkError, AbortedError, STALE_GRACE_SEC, overdueText,
+  YFinanceDataFeed,
+  initFeed,
+  barsRequest,
+  fetchBars,
+  fetchNote,
+  abortFetch,
+  classifyHistoryResponse,
+  feedErrorState,
+  staleness,
+  currentStaleness,
+  syncStaleBadge,
+  FeedError,
+  NotFoundError,
+  RateLimitedError,
+  NetworkError,
+  AbortedError,
+  STALE_GRACE_SEC,
+  overdueText,
 } from '../src/feed.js';
 import { UnknownIntervalError } from '../src/intervals.js';
 import { fakeDom, flatBar } from './helpers.js';
@@ -20,7 +35,8 @@ const REQ = { symbol: 'AAPL', interval: '1d', period: '1y' };
 
 /** What `fetch` resolves to: the adapter reads the body as text. */
 const response = (status, body) => ({
-  ok: status >= 200 && status < 300, status,
+  ok: status >= 200 && status < 300,
+  status,
   json: async () => body,
   text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
 });
@@ -43,10 +59,15 @@ function fetchQueue(handlers, calls = []) {
 }
 
 /** A request that never completes on its own: it rejects only when its signal fires. */
-const hang = () => (url, { signal }) => new Promise((_, reject) => {
-  signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
-});
-const offline = () => async () => { throw new TypeError('Failed to fetch'); };
+const hang =
+  () =>
+  (url, { signal }) =>
+    new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    });
+const offline = () => async () => {
+  throw new TypeError('Failed to fetch');
+};
 const answer = (status, body) => async () => response(status, body);
 
 describe('YFinanceDataFeed', () => {
@@ -117,7 +138,11 @@ describe('classifyHistoryResponse', () => {
 
   it('types the failures the shell treats differently', () => {
     const err = (status, body) => {
-      try { classifyHistoryResponse(status, body, REQ); } catch (e) { return e; }
+      try {
+        classifyHistoryResponse(status, body, REQ);
+      } catch (e) {
+        return e;
+      }
       return null;
     };
     expect(err(404, '{}')).toBeInstanceOf(NotFoundError);
@@ -126,21 +151,29 @@ describe('classifyHistoryResponse', () => {
     expect(err(503, '').retryable).toBe(true);
     // The server's own faults carry a code and a sentence: the code is what
     // is keyed on, and a 503 with the install instruction is not retried.
-    const notInstalled = err(503, JSON.stringify({ error: 'yfinance is not installed: pip install -r requirements.txt, or start with --fixture', code: 'not_installed' }));
+    const notInstalled = err(
+      503,
+      JSON.stringify({ error: 'yfinance is not installed: pip install -r requirements.txt, or start with --fixture', code: 'not_installed' }),
+    );
     expect(notInstalled).toBeInstanceOf(NetworkError);
     expect(notInstalled.retryable).toBe(false);
     expect(notInstalled.message).toContain('pip install');
     expect(err(500, JSON.stringify({ error: 'nothing here', code: 'no_data' }))).toBeInstanceOf(NotFoundError);
     expect(err(500, JSON.stringify({ error: 'slow down', code: 'rate_limited' }))).toBeInstanceOf(RateLimitedError);
     const throttled = (() => {
-      try { classifyHistoryResponse(429, '{"error":"x","code":"rate_limited"}', REQ, new Map([['Retry-After', '30']])); } catch (e) { return e; }
+      try {
+        classifyHistoryResponse(429, '{"error":"x","code":"rate_limited"}', REQ, new Map([['Retry-After', '30']]));
+      } catch (e) {
+        return e;
+      }
       return null;
     })();
     expect(throttled.retryAfterSec).toBe(30);
     // A 1.x server answered every fault with a 500 and the Python
     // exception's text; the text is still read when there is no code.
-    expect(err(500, JSON.stringify({ error: 'YFRateLimitError: Too Many Requests. Rate limited. Try after a while.' })))
-      .toBeInstanceOf(RateLimitedError);
+    expect(err(500, JSON.stringify({ error: 'YFRateLimitError: Too Many Requests. Rate limited. Try after a while.' }))).toBeInstanceOf(
+      RateLimitedError,
+    );
     expect(err(500, JSON.stringify({ error: 'No data found, symbol may be delisted' }))).toBeInstanceOf(NotFoundError);
     // yfinance's answer for a symbol it does not know is an empty frame.
     const empty = err(200, '[]');
@@ -171,7 +204,9 @@ describe('bar requests', () => {
     initFeed(app);
     vi.useFakeTimers({ now: SATURDAY });
   });
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('wraps the live feed in the bar cache this dist ships', () => {
     expect(app.cache).not.toBeNull();
@@ -208,7 +243,7 @@ describe('bar requests', () => {
   });
 
   it('stops asking past the newest bar while the venue is shut', async () => {
-    const last = Date.UTC(2024, 0, 5, 0) / 1000;   // Friday's daily bar
+    const last = Date.UTC(2024, 0, 5, 0) / 1000; // Friday's daily bar
     stubFetch([flatBar(last - DAY, 99), flatBar(last, 100)], calls);
     await fetchBars('AAPL', '1d', '1y');
     expect(barsRequest('AAPL', '1d', '1y').to).toBe(last + DAY - 1);
@@ -228,7 +263,7 @@ describe('bar requests', () => {
     ];
     stubFetch(bars, calls);
     const out = await fetchBars('ZONE', '1mo', '5y', { timezone: 'America/New_York' });
-    expect(out.map(bar => bar.volume)).toEqual([3, 3]);
+    expect(out.map((bar) => bar.volume)).toEqual([3, 3]);
     expect(app.chartTimezone).toBe('Asia/Kolkata');
   });
 
@@ -286,7 +321,7 @@ describe('superseded requests', () => {
     initFeed(app);
   });
 
-  it('aborts the slot\'s previous request when a newer one starts', async () => {
+  it("aborts the slot's previous request when a newer one starts", async () => {
     const bars = [flatBar(Date.UTC(2024, 0, 5) / 1000, 100)];
     const calls = fetchQueue([hang(), answer(200, bars)]);
     const first = fetchBars('AAPL', '1d', '1y', { slot: 'main' });
@@ -322,7 +357,9 @@ describe('the forming bar and the cache', () => {
     initFeed(app);
     vi.useFakeTimers({ now: WEDNESDAY_1507 });
   });
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('never serves the forming bar warm, and goes back to the wire once it has closed', async () => {
     const bars = [flatBar(at(14, 55), 100), flatBar(at(15, 0), 101), flatBar(at(15, 5), 102)];

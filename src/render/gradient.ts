@@ -15,14 +15,12 @@ export { withAlpha } from './pill';
 
 const perCtx = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
 
-export function verticalGradient(
-  ctx: CanvasRenderingContext2D,
-  heightPx: number,
-  topColor: string,
-  bottomColor: string,
-): CanvasGradient {
+export function verticalGradient(ctx: CanvasRenderingContext2D, heightPx: number, topColor: string, bottomColor: string): CanvasGradient {
   let m = perCtx.get(ctx);
-  if (m === undefined) { m = new Map(); perCtx.set(ctx, m); }
+  if (m === undefined) {
+    m = new Map();
+    perCtx.set(ctx, m);
+  }
   const key = `${Math.round(heightPx)}|${topColor}|${bottomColor}`;
   let g = m.get(key);
   if (g === undefined) {

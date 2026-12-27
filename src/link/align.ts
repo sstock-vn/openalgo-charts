@@ -59,11 +59,7 @@ export type LinkMissingPolicy = 'nearest' | 'hide';
  * Returns an integer: a linked crosshair always sits on one of the follower's
  * own bars, never interpolated between them.
  */
-export function followerIndex(
-  follower: LinkDataLayer,
-  time: number,
-  whenMissing: LinkMissingPolicy = 'nearest',
-): number | null {
+export function followerIndex(follower: LinkDataLayer, time: number, whenMissing: LinkMissingPolicy = 'nearest'): number | null {
   if (!Number.isFinite(time) || follower.length === 0) return null;
   const first = follower.indexToTime(0);
   const last = follower.indexToTime(follower.length - 1);
@@ -113,11 +109,7 @@ export function followerIndex(
  * Clamping it back onto its last bars would show the user a different period
  * than the leader.
  */
-export function followerRange(
-  leader: LinkDataLayer,
-  follower: LinkDataLayer,
-  range: LogicalRange,
-): LogicalRange | null {
+export function followerRange(leader: LinkDataLayer, follower: LinkDataLayer, range: LogicalRange): LogicalRange | null {
   if (leader.length === 0 || follower.length < 2) return null;
   const timeFrom = leader.indexToTimeFloat(range.from);
   const timeTo = leader.indexToTimeFloat(range.to);

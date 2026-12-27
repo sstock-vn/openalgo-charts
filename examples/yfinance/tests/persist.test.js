@@ -4,19 +4,49 @@ import { fakeDom, fakeStorage } from './helpers.js';
 // Restoring a layout reaches into the modules that own the comparisons, the
 // volume flag, the zone and the chrome. None of them is under test here, and
 // each keeps its own `app`, so they are stood in for and their calls read back.
-vi.mock('../src/volume.js', async importOriginal => ({ ...await importOriginal(), volumeShown: vi.fn(() => true), setVolumeShown: vi.fn(),
-  volumeSettings: vi.fn(() => ({ 'volume.visible': true })), applyVolumeSettings: vi.fn() }));
+vi.mock('../src/volume.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  volumeShown: vi.fn(() => true),
+  setVolumeShown: vi.fn(),
+  volumeSettings: vi.fn(() => ({ 'volume.visible': true })),
+  applyVolumeSettings: vi.fn(),
+}));
 vi.mock('../src/timezone.js', () => ({ DEFAULT_TZ: 'Asia/Kolkata', syncTimezoneFromChart: vi.fn() }));
-vi.mock('../src/compare.js', async importOriginal => ({ ...await importOriginal(), syncComparisons: vi.fn() }));
+vi.mock('../src/compare.js', async (importOriginal) => ({ ...(await importOriginal()), syncComparisons: vi.fn() }));
 vi.mock('../src/indicators.js', () => ({ renderIndicatorChips: vi.fn() }));
-vi.mock('../src/toolbar.js', async importOriginal => ({ ...await importOriginal(), renderToolbar: vi.fn() }));
+vi.mock('../src/toolbar.js', async (importOriginal) => ({ ...(await importOriginal()), renderToolbar: vi.fn() }));
 
 import { unregisterInterval, CHART_STATE_VERSION } from '/dist/openalgo-charts.mjs';
 import {
-  LAYOUT_KEY, LEGACY_LAYOUT_KEY, QUARANTINE_PREFIX, QUARANTINE_KEEP, LAYOUT_SCHEMA, SAVE_DEBOUNCE_MS,
-  LayoutError, MIGRATIONS, schemaOf, upgradeLayout, quarantine, quarantinedKeys, readLayout, writeLayout,
-  storageDegraded, migrateStorage, layoutSnapshot, stripView, applyLayout, persistLayoutNow, autosave, flushAutosave,
-  exportLayout, parseLayoutFile, importLayoutFile, initPersist, datasetKey, primaryLayoutSelection, restorePrimarySelection,
+  LAYOUT_KEY,
+  LEGACY_LAYOUT_KEY,
+  QUARANTINE_PREFIX,
+  QUARANTINE_KEEP,
+  LAYOUT_SCHEMA,
+  SAVE_DEBOUNCE_MS,
+  LayoutError,
+  MIGRATIONS,
+  schemaOf,
+  upgradeLayout,
+  quarantine,
+  quarantinedKeys,
+  readLayout,
+  writeLayout,
+  storageDegraded,
+  migrateStorage,
+  layoutSnapshot,
+  stripView,
+  applyLayout,
+  persistLayoutNow,
+  autosave,
+  flushAutosave,
+  exportLayout,
+  parseLayoutFile,
+  importLayoutFile,
+  initPersist,
+  datasetKey,
+  primaryLayoutSelection,
+  restorePrimarySelection,
 } from '../src/persist.js';
 import { setVolumeShown } from '../src/volume.js';
 import { initCompare, syncComparisons } from '../src/compare.js';
@@ -41,8 +71,16 @@ const V1_DOC = {
   panes: [{ weight: 1, priceScale: { autoScale: false, range: { min: 1, max: 2 }, mode: 'normal' } }],
   indicators: [{ indicatorId: 'rsi', settings: { length: 14 }, paneIndex: 1 }],
   drawings: [
-    { id: 'd1', tool: 'trend-line', points: [{ time: 1, price: 2 }, { time: 3, price: 4 }], style: { color: '#fff', text: 'hello', fontColor: '#abc', levels: [0.5] } },
-    { tool: 'text', points: [] },   // no anchors: cannot be drawn, so it goes
+    {
+      id: 'd1',
+      tool: 'trend-line',
+      points: [
+        { time: 1, price: 2 },
+        { time: 3, price: 4 },
+      ],
+      style: { color: '#fff', text: 'hello', fontColor: '#abc', levels: [0.5] },
+    },
+    { tool: 'text', points: [] }, // no anchors: cannot be drawn, so it goes
   ],
   dataset: 'AAPL|1d|1y',
   comparisons: [{ symbol: 'MSFT', color: '#f00' }],
@@ -53,14 +91,22 @@ const V1_DOC = {
 function fakeChart() {
   return {
     state: {
-      version: CHART_STATE_VERSION, timezone: 'Asia/Kolkata', viewport: { from: 10, to: 90 }, barSpacing: 8,
+      version: CHART_STATE_VERSION,
+      timezone: 'Asia/Kolkata',
+      viewport: { from: 10, to: 90 },
+      barSpacing: 8,
       panes: [{ weight: 1, priceScale: { autoScale: false, range: { min: 1, max: 2 } } }],
       indicators: [{ indicatorId: 'rsi', settings: { length: 14 }, paneIndex: 1 }],
       drawings: { version: 2, drawings: [] },
     },
-    getState() { return JSON.parse(JSON.stringify(this.state)); },
+    getState() {
+      return JSON.parse(JSON.stringify(this.state));
+    },
     restored: [],
-    restoreState(s) { this.restored.push(s); return { applied: true, series: [], indicators: (s.indicators || []).length }; },
+    restoreState(s) {
+      this.restored.push(s);
+      return { applied: true, series: [], indicators: (s.indicators || []).length };
+    },
     indicators: () => [1],
     timezone: () => 'Asia/Kolkata',
   };
@@ -68,8 +114,13 @@ function fakeChart() {
 
 function freshApp() {
   const app = {
-    chart: fakeChart(), req: { symbol: 'AAPL', interval: '1d', period: '1y' },
-    comparisons: [], cmpMode: 'percentage', activeIndicators: [], draw: { fromJSON: vi.fn() }, replay: null,
+    chart: fakeChart(),
+    req: { symbol: 'AAPL', interval: '1d', period: '1y' },
+    comparisons: [],
+    cmpMode: 'percentage',
+    activeIndicators: [],
+    draw: { fromJSON: vi.fn() },
+    replay: null,
   };
   initCompare(app);
   return app;
@@ -107,7 +158,9 @@ describe('the layout schema', () => {
     // restoring it switched each drag back to moving price and the pane back
     // to manual scaling. Schema 3 drops that recorded default for both charts.
     const old = {
-      schema: 2, version: 1, dataset: 'AAPL|1d|1y',
+      schema: 2,
+      version: 1,
+      dataset: 'AAPL|1d|1y',
       navigation: { mousePan: 'both', defaultBarSpacing: 8 },
       secondary: { state: { version: 1, navigation: { mousePan: 'both' } } },
     };
@@ -144,7 +197,9 @@ describe('storage', () => {
     store = storageWithKeys();
     vi.useFakeTimers({ now: Date.UTC(2024, 0, 10, 12) });
   });
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('quarantines a corrupt entry instead of throwing on it', () => {
     store.set(LAYOUT_KEY, '{not json');
@@ -262,25 +317,35 @@ describe('storage', () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
-  it.each(['workspaceLoading', 'loading2', 'loadFailed2', 'loadFailed', 'chartSettingsEditing', 'replayPicking'])('does not autosave transient state while %s is set', flag => {
-    const app = freshApp();
-    initPersist(app);
-    autosave();
-    app[flag] = true;
-    flushAutosave();
-    expect(store.has(LAYOUT_KEY)).toBe(false);
-    autosave();
-    vi.advanceTimersByTime(SAVE_DEBOUNCE_MS);
-    expect(store.has(LAYOUT_KEY)).toBe(false);
-  });
+  it.each(['workspaceLoading', 'loading2', 'loadFailed2', 'loadFailed', 'chartSettingsEditing', 'replayPicking'])(
+    'does not autosave transient state while %s is set',
+    (flag) => {
+      const app = freshApp();
+      initPersist(app);
+      autosave();
+      app[flag] = true;
+      flushAutosave();
+      expect(store.has(LAYOUT_KEY)).toBe(false);
+      autosave();
+      vi.advanceTimersByTime(SAVE_DEBOUNCE_MS);
+      expect(store.has(LAYOUT_KEY)).toBe(false);
+    },
+  );
 
   it('keeps named autosave usable after replay selection interrupts a queued recovery save', async () => {
     const app = freshApp();
     initPersist(app);
     let named = null;
     const catalog = new ReferenceWorkspaceCatalog({
-      storage: { read: async () => structuredClone(named), write: async (_key, next) => { named = structuredClone(next); } },
-      namespace: 'reference-replay-test', id: () => 'saved-owner', now: () => 1,
+      storage: {
+        read: async () => structuredClone(named),
+        write: async (_key, next) => {
+          named = structuredClone(next);
+        },
+      },
+      namespace: 'reference-replay-test',
+      id: () => 'saved-owner',
+      now: () => 1,
       snapshot: () => {
         if (workspaceUnavailable(app)) throw new Error('Finish loading, replay or settings changes before saving layouts');
         return workspaceFromLayout({ version: 1, request: { ...app.req }, chartType: 'candlestick' });
@@ -326,7 +391,9 @@ describe('storage', () => {
     const app = freshApp();
     initPersist(app);
     const real = globalThis.localStorage.setItem;
-    globalThis.localStorage.setItem = () => { throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' }); };
+    globalThis.localStorage.setItem = () => {
+      throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+    };
     expect(persistLayoutNow()).toBe('memory');
     expect(storageDegraded()).toBe(true);
     expect(toastsShown(dom)).toHaveLength(1);
@@ -353,9 +420,18 @@ describe('storage', () => {
 /** The document `layoutSnapshot()` would produce for `app`, without going through the module's `app`. */
 function layoutSnapshotFor(app) {
   return {
-    schema: LAYOUT_SCHEMA, ...app.chart.getState(), dataset: datasetKey(app.req),
-    request: { ...app.req }, chartType: 'candlestick', transforms: {}, legendIconSize: 16,
-    comparisons: [], compareMode: app.cmpMode, volume: true, volumeSettings: { 'volume.visible': true }, focusPane: 1,
+    schema: LAYOUT_SCHEMA,
+    ...app.chart.getState(),
+    dataset: datasetKey(app.req),
+    request: { ...app.req },
+    chartType: 'candlestick',
+    transforms: {},
+    legendIconSize: 16,
+    comparisons: [],
+    compareMode: app.cmpMode,
+    volume: true,
+    volumeSettings: { 'volume.visible': true },
+    focusPane: 1,
   };
 }
 
@@ -384,7 +460,9 @@ describe('applying a layout', () => {
   it('saves both chart legend sizes and restores the primary without changing the secondary', () => {
     let size = 24;
     app.chart.legendIconSize = () => size;
-    app.chart.setLegendIconSize = value => { size = value; };
+    app.chart.setLegendIconSize = (value) => {
+      size = value;
+    };
     app.chart2 = { ...fakeChart(), legendIconSize: () => 12, setLegendIconSize: vi.fn() };
     app.p2 = { symbol: 'MSFT', interval: '1d', period: '1y' };
     const snap = layoutSnapshot();
@@ -394,7 +472,8 @@ describe('applying a layout', () => {
     expect(applyLayout(snap).applied).toBe(true);
     expect(size).toBe(24);
     expect(app.chart2.setLegendIconSize).not.toHaveBeenCalled();
-    const legacy = { ...snap }; delete legacy.legendIconSize;
+    const legacy = { ...snap };
+    delete legacy.legendIconSize;
     expect(applyLayout(legacy).applied).toBe(true);
     expect(size).toBe(16);
   });
@@ -404,8 +483,11 @@ describe('applying a layout', () => {
     dom.get('ctype').value = 't:point-figure';
     app.transforms = { 'point-figure': PF_QUARTER, renko: RENKO_ATR };
     const snap = layoutSnapshot();
-    expect(snap).toMatchObject({ request: { symbol: 'TSLA', interval: '15m', period: '1mo' },
-      chartType: 't:point-figure', transforms: { 'point-figure': PF_QUARTER, renko: RENKO_ATR } });
+    expect(snap).toMatchObject({
+      request: { symbol: 'TSLA', interval: '15m', period: '1mo' },
+      chartType: 't:point-figure',
+      transforms: { 'point-figure': PF_QUARTER, renko: RENKO_ATR },
+    });
     // The box mode select is gone, and so is the field it wrote.
     expect(snap).not.toHaveProperty('pfmode');
     expect(snap.request).not.toHaveProperty('account');
@@ -416,12 +498,11 @@ describe('applying a layout', () => {
   it('opens a layout saved with the old box mode on the point and figure options that mode drew', () => {
     const request = { symbol: 'TSLA', interval: '15m', period: '1mo' };
     const pf = { reversal: 3, method: 'hl' };
-    expect(primaryLayoutSelection({ request, pfmode: 'atr' }).transforms)
-      .toEqual({ 'point-figure': { mode: 'atr', atrMultiplier: 1, atrPeriod: 14, ...pf } });
-    expect(primaryLayoutSelection({ request, pfmode: 'percent' }).transforms)
-      .toEqual({ 'point-figure': { mode: 'percent', percent: 1, ...pf } });
-    expect(primaryLayoutSelection({ request, pfmode: 'fixed' }).transforms)
-      .toEqual({ 'point-figure': { mode: 'fixed', boxSize: 0, ...pf } });
+    expect(primaryLayoutSelection({ request, pfmode: 'atr' }).transforms).toEqual({
+      'point-figure': { mode: 'atr', atrMultiplier: 1, atrPeriod: 14, ...pf },
+    });
+    expect(primaryLayoutSelection({ request, pfmode: 'percent' }).transforms).toEqual({ 'point-figure': { mode: 'percent', percent: 1, ...pf } });
+    expect(primaryLayoutSelection({ request, pfmode: 'fixed' }).transforms).toEqual({ 'point-figure': { mode: 'fixed', boxSize: 0, ...pf } });
     // Neither field: every transform draws with its defaults.
     expect(primaryLayoutSelection({ request }).transforms).toEqual({});
     // The new field wins over a stale old one.
@@ -434,10 +515,18 @@ describe('applying a layout', () => {
     expect(datasetKey({ symbol: 'AAPL', interval: '5m', period: '1mo' })).toBe('AAPL|5m|1mo');
     expect(datasetKey({ symbol: 'AAPL', interval: '5m', period: '1mo', session: 'regular' })).toBe('AAPL|5m|1mo');
     expect(datasetKey({ symbol: 'AAPL', interval: '5m', period: '1mo', session: 'extended' })).toBe('AAPL|5m|1mo|extended');
-    expect(primaryLayoutSelection({ request: { symbol: 'AAPL', interval: '5m', period: '1mo', session: 'extended' } }).request)
-      .toEqual({ symbol: 'AAPL', interval: '5m', period: '1mo', session: 'extended' });
-    expect(primaryLayoutSelection({ dataset: 'AAPL|5m|1mo|extended' }).request)
-      .toEqual({ symbol: 'AAPL', interval: '5m', period: '1mo', session: 'extended' });
+    expect(primaryLayoutSelection({ request: { symbol: 'AAPL', interval: '5m', period: '1mo', session: 'extended' } }).request).toEqual({
+      symbol: 'AAPL',
+      interval: '5m',
+      period: '1mo',
+      session: 'extended',
+    });
+    expect(primaryLayoutSelection({ dataset: 'AAPL|5m|1mo|extended' }).request).toEqual({
+      symbol: 'AAPL',
+      interval: '5m',
+      period: '1mo',
+      session: 'extended',
+    });
     expect(() => primaryLayoutSelection({ request: { symbol: 'AAPL', interval: '5m', period: '1mo', session: 'overnight' } })).toThrow();
     expect(primaryLayoutSelection({ version: 1 }).request).toBeNull();
     expect(primaryLayoutSelection({ dataset: 'A|B|1d|1y' }).request).toBeNull();
@@ -446,13 +535,23 @@ describe('applying a layout', () => {
 
   it('rejects invalid explicit selection instead of falling back to an old dataset key', () => {
     const doc = { ...V1_DOC, request: { symbol: 'TSLA', interval: '15m', period: '1mo' } };
-    for (const patch of [{ request: null }, { request: { ...doc.request, symbol: '' } },
-      { request: { ...doc.request, interval: 'unknown' } }, { chartType: 'unknown' },
-      { pfmode: 'unknown' }, { pfmode: 'constructor' }, { timezone: 'Invalid/Zone' },
+    for (const patch of [
+      { request: null },
+      { request: { ...doc.request, symbol: '' } },
+      { request: { ...doc.request, interval: 'unknown' } },
+      { chartType: 'unknown' },
+      { pfmode: 'unknown' },
+      { pfmode: 'constructor' },
+      { timezone: 'Invalid/Zone' },
       // Options the engine would refuse, or a transform with no settings here.
-      { transforms: [] }, { transforms: { renko: { ...RENKO_ATR, reversal: 3 } } }, { transforms: { renko: { mode: 'cubic' } } },
-      { transforms: { 'point-figure': { ...PF_QUARTER, reversal: 0 } } }, { transforms: { 'point-figure': { ...PF_QUARTER, percent: -1 } } },
-      { transforms: { kagi: { reversal: 2 } } }, { transforms: { renko: 'fixed' } }]) {
+      { transforms: [] },
+      { transforms: { renko: { ...RENKO_ATR, reversal: 3 } } },
+      { transforms: { renko: { mode: 'cubic' } } },
+      { transforms: { 'point-figure': { ...PF_QUARTER, reversal: 0 } } },
+      { transforms: { 'point-figure': { ...PF_QUARTER, percent: -1 } } },
+      { transforms: { kagi: { reversal: 2 } } },
+      { transforms: { renko: 'fixed' } },
+    ]) {
       expect(() => upgradeLayout({ ...doc, ...patch })).toThrow(LayoutError);
     }
   });
@@ -460,12 +559,19 @@ describe('applying a layout', () => {
   it('initializes every primary control and the folding timezone before a chart exists', () => {
     app.chart = null;
     const request = { symbol: 'TSLA', interval: '15m', period: '1mo' };
-    expect(restorePrimarySelection({ schema: 2, version: 1, request, chartType: 't:point-figure',
-      transforms: { 'point-figure': PF_QUARTER }, timezone: 'America/New_York' })).toBe(true);
+    expect(
+      restorePrimarySelection({
+        schema: 2,
+        version: 1,
+        request,
+        chartType: 't:point-figure',
+        transforms: { 'point-figure': PF_QUARTER },
+        timezone: 'America/New_York',
+      }),
+    ).toBe(true);
     expect(app.req).toEqual(request);
     expect(app.chartTimezone).toBe('America/New_York');
-    expect(['symbol', 'interval', 'period', 'ctype'].map(id => dom.get(id).value))
-      .toEqual(['TSLA', '15m', '1mo', 't:point-figure']);
+    expect(['symbol', 'interval', 'period', 'ctype'].map((id) => dom.get(id).value)).toEqual(['TSLA', '15m', '1mo', 't:point-figure']);
     expect(app.transforms).toEqual({ 'point-figure': PF_QUARTER });
     // A layout from before the dialogs: its box mode becomes the options it drew with.
     expect(restorePrimarySelection({ schema: 2, version: 1, request, chartType: 't:point-figure', pfmode: 'percent' })).toBe(true);
@@ -476,11 +582,11 @@ describe('applying a layout', () => {
     const doc = { request: { symbol: 'TSLA', interval: '15m', period: '1mo' }, chartType: 'line' };
     expect(restorePrimarySelection(doc)).toBe(false);
     app.chart = null;
-    const before = ['symbol', 'interval', 'period', 'ctype'].map(id => dom.get(id).value);
+    const before = ['symbol', 'interval', 'period', 'ctype'].map((id) => dom.get(id).value);
     app.transforms = { renko: RENKO_ATR };
     expect(() => restorePrimarySelection({ ...doc, timezone: 'Invalid/Zone' })).toThrow(LayoutError);
     expect(() => restorePrimarySelection({ ...doc, transforms: { renko: { mode: 'cubic' } } })).toThrow(LayoutError);
-    expect(['symbol', 'interval', 'period', 'ctype'].map(id => dom.get(id).value)).toEqual(before);
+    expect(['symbol', 'interval', 'period', 'ctype'].map((id) => dom.get(id).value)).toEqual(before);
     expect(app.transforms).toEqual({ renko: RENKO_ATR });
     expect(app.req.symbol).toBe('AAPL');
   });
@@ -493,8 +599,11 @@ describe('applying a layout', () => {
     const snap = layoutSnapshot();
     expect(snap.focusPane).toBe(2);
     expect(snap.transforms).toEqual({ renko: RENKO_ATR });
-    expect(snap.secondary).toMatchObject({ chartType: 't:point-figure', transforms: { 'point-figure': PF_QUARTER },
-      request: { symbol: 'TSLA', interval: '15m', period: '1mo' } });
+    expect(snap.secondary).toMatchObject({
+      chartType: 't:point-figure',
+      transforms: { 'point-figure': PF_QUARTER },
+      request: { symbol: 'TSLA', interval: '15m', period: '1mo' },
+    });
   });
 
   it('drops the view, and only the view, for another dataset', () => {
@@ -608,17 +717,26 @@ describe('layout files', () => {
   });
 
   it('leaves out a study a file restricts, and keeps the protected study of this host through the import', async () => {
-    const doc = { ...upgradeLayout(V1_DOC), dataset: 'MSFT|1h|1mo',
+    const doc = {
+      ...upgradeLayout(V1_DOC),
+      dataset: 'MSFT|1h|1mo',
       indicators: [
         { indicatorId: 'rsi', settings: {}, paneIndex: 1 },
         { indicatorId: 'vwap', settings: {}, paneIndex: 0, instanceId: 'theirs', policy: { removable: false } },
       ],
-      secondary: { state: { indicators: [{ indicatorId: 'sma', settings: {}, paneIndex: 0, policy: { listed: false } }] } } };
+      secondary: { state: { indicators: [{ indicatorId: 'sma', settings: {}, paneIndex: 0, policy: { listed: false } }] } },
+    };
     const parsed = parseLayoutFile(JSON.stringify({ layout: doc }));
     expect(parsed.indicators).toEqual([{ indicatorId: 'rsi', settings: {}, paneIndex: 1 }]);
     expect(parsed.secondary.state.indicators).toEqual([]);
     // The chart holds the host's protected study: the import brings the file's studies and keeps it.
-    const own = { indicatorId: 'vwap', settings: {}, paneIndex: 0, instanceId: 'vwap-9', policy: { removable: false, configurable: false, movable: false } };
+    const own = {
+      indicatorId: 'vwap',
+      settings: {},
+      paneIndex: 0,
+      instanceId: 'vwap-9',
+      policy: { removable: false, configurable: false, movable: false },
+    };
     app.chart.state.indicators = [own];
     app.chart.indicators = () => [{ id: 'vwap-9', indicatorId: 'vwap', policy: () => own.policy }];
     expect(await importLayoutFile(JSON.stringify({ layout: doc }))).toBe(true);
@@ -626,12 +744,26 @@ describe('layout files', () => {
   });
 
   it('drops every drawing policy from a file, so a shared layout cannot plant a drawing no control removes', async () => {
-    const planted = { id: 'x', tool: 'horizontal-line', paneIndex: 0, zIndex: 0, style: {}, points: [{ time: 1, price: 2 }],
-      policy: { editable: false, selectable: false, listed: false } };
+    const planted = {
+      id: 'x',
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      points: [{ time: 1, price: 2 }],
+      policy: { editable: false, selectable: false, listed: false },
+    };
     const drawings = { version: 2, drawings: [planted] };
     const doc = { ...upgradeLayout(V1_DOC), dataset: 'MSFT|1h|1mo', drawings, secondary: { state: { drawings } } };
     const parsed = parseLayoutFile(JSON.stringify({ layout: doc }));
-    expect(parsed.drawings.drawings[0]).toEqual({ id: 'x', tool: 'horizontal-line', paneIndex: 0, zIndex: 0, style: {}, points: [{ time: 1, price: 2 }] });
+    expect(parsed.drawings.drawings[0]).toEqual({
+      id: 'x',
+      tool: 'horizontal-line',
+      paneIndex: 0,
+      zIndex: 0,
+      style: {},
+      points: [{ time: 1, price: 2 }],
+    });
     expect(parsed.secondary.state.drawings.drawings[0].policy).toBeUndefined();
     expect(await importLayoutFile(JSON.stringify({ layout: doc }))).toBe(true);
     expect(JSON.stringify(app.chart.restored[0].drawings)).not.toContain('policy');

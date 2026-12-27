@@ -19,13 +19,21 @@ beforeAll(ensureWindowGlobal);
 function recordingFeed(): { feed: DataFeed; asked: string[] } {
   const asked: string[] = [];
   const bars = walk(120, 640);
-  return { asked, feed: { getBars: async (request: BarsRequest) => { asked.push(`${request.symbol} ${request.interval}`); return bars; } } };
+  return {
+    asked,
+    feed: {
+      getBars: async (request: BarsRequest) => {
+        asked.push(`${request.symbol} ${request.interval}`);
+        return bars;
+      },
+    },
+  };
 }
 
 const makeGrid = (options: ChartGridOptions = {}): ChartGrid => buildGrid(options).grid;
 const visibility = (grid: ChartGrid): string => String((grid.root as unknown as FakeElement).style.visibility ?? '');
 const CHORDS = 'oac-widget:desk:keymap';
-const chords = (grid: ChartGrid): Array<string | null> => grid.cells().map(cell => cell.widget.context.keymap.chord('tool:trend-line'));
+const chords = (grid: ChartGrid): Array<string | null> => grid.cells().map((cell) => cell.widget.context.keymap.chord('tool:trend-line'));
 
 /** A desk saved over a synchronous store: two charts, the second on BBB and active, viewport links off, one chord moved. */
 async function savedDesk(): Promise<MemoryStorage> {
@@ -62,7 +70,7 @@ describe('the chart grid over an asynchronous store', () => {
     await settle();
     expect(visibility(grid)).toBe('');
     expect(grid.restored()).toEqual({ applied: true });
-    expect(grid.cells().map(cell => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
+    expect(grid.cells().map((cell) => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
     expect(grid.active().id).toBe(grid.cells()[1].id);
     expect(grid.linkOptions().viewport).toBe(false);
     expect(chords(grid)).toEqual(['Alt+y', 'Alt+y']);
@@ -89,14 +97,16 @@ describe('the chart grid over an asynchronous store', () => {
     await settle();
     expect(grid.restored()).toBeNull();
     expect(chords(grid)).toEqual(['Alt+y', 'Alt+y']);
-    expect(grid.cells().map(cell => cell.widget.symbol())).toEqual(['AAA', 'AAA']);
+    expect(grid.cells().map((cell) => cell.widget.symbol())).toEqual(['AAA', 'AAA']);
     // One request for both charts on one instrument, as over a synchronous store.
     expect(asked).toEqual(['AAA 1m']);
-    expect(grid.cells().map(cell => cell.widget.series.getData().length)).toEqual([120, 120]);
+    expect(grid.cells().map((cell) => cell.widget.series.getData().length)).toEqual([120, 120]);
     // The preset desk is written once it holds its charts' instrument, and the
     // chords it read are not written back.
-    await vi.waitFor(() => expect(JSON.parse(store.map.get('oac-widget:desk:grid') ?? '{}').panes?.map((pane: { symbol: string }) => pane.symbol)).toEqual(['AAA', 'AAA']));
-    expect(store.writes().filter(call => call.includes(CHORDS))).toEqual([]);
+    await vi.waitFor(() =>
+      expect(JSON.parse(store.map.get('oac-widget:desk:grid') ?? '{}').panes?.map((pane: { symbol: string }) => pane.symbol)).toEqual(['AAA', 'AAA']),
+    );
+    expect(store.writes().filter((call) => call.includes(CHORDS))).toEqual([]);
   });
 
   it('writes nothing before the store answers, and keeps a desk it cannot restore', async () => {
@@ -123,7 +133,9 @@ describe('the chart grid over an asynchronous store', () => {
     store.hold = true;
     const grid = makeGrid({ persist: 'desk', storage: store, feed: recordingFeed().feed, preset: '1x2' });
     const handed = grid.getWorkspace();
-    handed.panes.forEach(pane => { pane.symbol = 'CCC'; });
+    handed.panes.forEach((pane) => {
+      pane.symbol = 'CCC';
+    });
     handed.layout.preset = 'handed';
     expect(grid.applyWorkspace(handed)).toEqual({ applied: true });
     store.hold = false;
@@ -131,7 +143,7 @@ describe('the chart grid over an asynchronous store', () => {
     await grid.ready;
     await settle();
     expect(grid.restored()).toBeNull();
-    expect(grid.cells().map(cell => cell.widget.symbol())).toEqual(['CCC', 'CCC']);
+    expect(grid.cells().map((cell) => cell.widget.symbol())).toEqual(['CCC', 'CCC']);
     expect(chords(grid)).toEqual(['Alt+y', 'Alt+y']);
     await vi.waitFor(() => expect(JSON.parse(store.map.get('oac-widget:desk:grid')!).layout.preset).toBe('handed'));
   });
@@ -142,7 +154,7 @@ describe('the chart grid over an asynchronous store', () => {
     const grid = makeGrid({ persist: 'desk', storage: store, feed: recordingFeed().feed, preset: '1x2' });
     await grid.ready;
     const statuses: string[] = [];
-    grid.active().widget.on('status', e => statuses.push(`${e.kind} ${e.text}`));
+    grid.active().widget.on('status', (e) => statuses.push(`${e.kind} ${e.text}`));
     store.failWrites = new Error('quota exceeded');
     grid.cells()[0].widget.setSymbol('CCC');
     await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS + 10);
@@ -187,7 +199,12 @@ describe('the chart grid over an asynchronous store', () => {
     grid.destroy();
     expect(journal.map.get('oac-widget-journal:desk')).toContain('DDD');
     await settle();
-    expect(store.writes().slice(hidden).some(call => call.includes('DDD'))).toBe(true);
+    expect(
+      store
+        .writes()
+        .slice(hidden)
+        .some((call) => call.includes('DDD')),
+    ).toBe(true);
   });
 
   it('writes nothing when the page hides with no change pending, so a desk another tab saved stays', async () => {
@@ -195,7 +212,7 @@ describe('the chart grid over an asynchronous store', () => {
     const { grid, doc } = buildGrid({ persist: 'desk', storage: store, feed: recordingFeed().feed, preset: '1x2' });
     await grid.ready;
     // The first loads' own saves, past the debounce.
-    await new Promise(resolve => setTimeout(resolve, SAVE_DEBOUNCE_MS + 20));
+    await new Promise((resolve) => setTimeout(resolve, SAVE_DEBOUNCE_MS + 20));
     await settle();
     // Another tab on the same desk saves a newer one, then this tab is left for it.
     const newer = JSON.stringify({ ...grid.getWorkspace(), activePaneId: grid.cells()[1].id });
@@ -210,7 +227,7 @@ describe('the chart grid over an asynchronous store', () => {
     const sync = await savedDesk();
     const grid = makeGrid({ persist: 'desk', storage: sync, feed: recordingFeed().feed });
     expect(visibility(grid)).toBe('');
-    expect(grid.cells().map(cell => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
+    expect(grid.cells().map((cell) => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
     expect(chords(grid)).toEqual(['Alt+y', 'Alt+y']);
     await grid.ready;
   });
@@ -232,7 +249,10 @@ describe('the chart grid over a synchronous store', () => {
     await grid.ready;
     await settle();
     const statuses: string[] = [];
-    for (const cell of grid.cells()) cell.widget.on('status', e => { if (e.kind === 'error') statuses.push(e.text); });
+    for (const cell of grid.cells())
+      cell.widget.on('status', (e) => {
+        if (e.kind === 'error') statuses.push(e.text);
+      });
     store.full = true;
     grid.cells()[0].widget.setSymbol('CCC');
     await settle();
@@ -254,9 +274,15 @@ describe('the chart grid over a synchronous store', () => {
 });
 
 class PageStorage extends MemoryStorage {
-  public get length(): number { return this.map.size; }
-  public key(i: number): string | null { return [...this.map.keys()][i] ?? null; }
-  public clear(): void { this.map.clear(); }
+  public get length(): number {
+    return this.map.size;
+  }
+  public key(i: number): string | null {
+    return [...this.map.keys()][i] ?? null;
+  }
+  public clear(): void {
+    this.map.clear();
+  }
 }
 
 describe('the chart grid default store', () => {
@@ -275,7 +301,7 @@ describe('the chart grid default store', () => {
       await grid.ready;
       await settle();
       expect(grid.restored()).toEqual({ applied: true });
-      expect(grid.cells().map(cell => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
+      expect(grid.cells().map((cell) => cell.widget.symbol())).toEqual(['AAA', 'BBB']);
       expect(chords(grid)).toEqual(['Alt+y', 'Alt+y']);
       expect(asked.sort()).toEqual(['AAA 1m', 'BBB 1m']);
       const records = db.records('openalgo-charts-widget');

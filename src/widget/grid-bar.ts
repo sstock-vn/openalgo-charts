@@ -96,7 +96,8 @@ export const chrome = (doc: Document, svg: string): HTMLSpanElement => {
 
 /** Mount the grid bar into `el`. */
 export function mountGridBar(host: GridBarHost, el: HTMLElement): GridBarHandle {
-  const doc = host.doc, t = txt(host);
+  const doc = host.doc,
+    t = txt(host);
   addWidgetStyles(doc, GRID_BAR_CSS);
   const button = (className: string, label: string): HTMLButtonElement =>
     h(doc, 'button', `oac-btn ${className}`, { type: 'button', 'aria-label': label });
@@ -114,7 +115,10 @@ export function mountGridBar(host: GridBarHost, el: HTMLElement): GridBarHandle 
   // The tip's title is also the button's name, so it carries the words the button shows.
   host.tips.attach(layout, () => {
     const id = host.layout();
-    return { title: isChartGridLayout(id) ? widgetText(t, 'Arrange charts: {name}', { name: layoutName(t, id) }) : widgetText(t, 'Arrange charts'), side: 'bottom' };
+    return {
+      title: isChartGridLayout(id) ? widgetText(t, 'Arrange charts: {name}', { name: layoutName(t, id) }) : widgetText(t, 'Arrange charts'),
+      side: 'bottom',
+    };
   });
   layout.addEventListener('click', () => host.openMenu('layouts', layout));
   // A host that offers no layouts gets no picker, rather than one that opens empty.
@@ -125,7 +129,9 @@ export function mountGridBar(host: GridBarHost, el: HTMLElement): GridBarHandle 
   max.appendChild(maxGlyph);
   const maxLabel = (): string => widgetText(t, host.maximized() ? 'Restore the grid' : 'Maximize the chart');
   host.tips.attach(max, () => ({ title: maxLabel(), sub: host.maximizeBlocked() ?? undefined, side: 'bottom' }));
-  max.addEventListener('click', () => { if (host.maximizeBlocked() === null) host.toggleMaximize(); });
+  max.addEventListener('click', () => {
+    if (host.maximizeBlocked() === null) host.toggleMaximize();
+  });
 
   const link = button('oac-grid__link', widgetText(t, 'Link'));
   link.setAttribute('aria-haspopup', 'menu');
@@ -158,9 +164,9 @@ export function mountGridBar(host: GridBarHost, el: HTMLElement): GridBarHandle 
     const title = widgetText(t, 'schema.ui.layouts.title', {}, 'Layouts');
     const held = (): string | null => {
       const state = controller.state();
-      return state.catalog?.workspaces.find(doc => doc.id === state.layoutId)?.name ?? null;
+      return state.catalog?.workspaces.find((doc) => doc.id === state.layoutId)?.name ?? null;
     };
-    const b = saved = button('oac-grid__saved', title);
+    const b = (saved = button('oac-grid__saved', title));
     b.setAttribute('aria-haspopup', 'dialog');
     const name = h(doc, 'span', 'oac-grid__bar-text');
     b.append(chrome(doc, chromeIconSvg('folder')), name);
@@ -184,7 +190,7 @@ export function mountGridBar(host: GridBarHost, el: HTMLElement): GridBarHandle 
   // A toolbar's own keys: the arrows, Home and End move between its controls,
   // claimed here so no chart pans with them. Tab still reaches each one.
   const controls = [layout, max, link, capture, saved].filter((control): control is HTMLButtonElement => control !== null && !control.hidden);
-  el.addEventListener('keydown', e => {
+  el.addEventListener('keydown', (e) => {
     const at = controls.indexOf(doc.activeElement as HTMLButtonElement);
     const to = rovingIndex(e.key, at, controls.length, ['ArrowLeft', 'ArrowRight']);
     if (to < 0) return;
@@ -218,7 +224,10 @@ export function mountGridBar(host: GridBarHost, el: HTMLElement): GridBarHandle 
   return {
     el,
     refresh,
-    destroy: () => { offSaved?.(); el.textContent = ''; },
+    destroy: () => {
+      offSaved?.();
+      el.textContent = '';
+    },
   };
 }
 

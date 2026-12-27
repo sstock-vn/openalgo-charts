@@ -6,7 +6,9 @@ import { test, expect } from '@playwright/test';
 
 test('renders a non-blank chart with no console/page errors', async ({ page }) => {
   const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
   page.on('pageerror', (e) => errors.push(String(e)));
 
   await page.goto('/');
@@ -28,11 +30,7 @@ test('renders a non-blank chart with no console/page errors', async ({ page }) =
     for (let i = 0; i < data.length; i += 4) if (data[i] > 20 || data[i + 1] > 20 || data[i + 2] > 30) nonbg++;
     return nonbg;
   };
-  await page.waitForFunction(
-    (fn) => new Function('return (' + fn + ')()')() > 2000,
-    countPainted.toString(),
-    { timeout: 5000 },
-  );
+  await page.waitForFunction((fn) => new Function('return (' + fn + ')()')() > 2000, countPainted.toString(), { timeout: 5000 });
   const painted = await page.evaluate(countPainted);
   expect(painted).toBeGreaterThan(2000);
   expect(errors).toEqual([]);

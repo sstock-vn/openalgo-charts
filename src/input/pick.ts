@@ -92,12 +92,17 @@ export function beginPick(host: PickHost, kind: PickKind | 'point', cb: (value: 
 }
 
 /** @internal Chart supplies measured plot bounds and its selected scale. */
-export function beginPickResolved(host: PickHost, kind: PickKind | 'point', cb: (value: number | PickPoint) => void,
-  resolve?: (payload: unknown) => number | PickPoint | null): PickHandle {
+export function beginPickResolved(
+  host: PickHost,
+  kind: PickKind | 'point',
+  cb: (value: number | PickPoint) => void,
+  resolve?: (payload: unknown) => number | PickPoint | null,
+): PickHandle {
   if (kind !== 'price' && kind !== 'time' && kind !== 'point') throw new TypeError('Invalid pick kind');
   const token = {};
   starts.set(host, token);
-  let open = false, invalidated = false;
+  let open = false,
+    invalidated = false;
   const cleanup: (() => void)[] = [];
 
   const finish = (value: number | PickPoint | null): void => {
@@ -113,12 +118,22 @@ export function beginPickResolved(host: PickHost, kind: PickKind | 'point', cb: 
       for (const off of cleanup.splice(0)) off();
     }
   };
-  const cancel: PickHandle = Object.assign(() => { invalidated = true; finish(null); }, { active: () => open });
+  const cancel: PickHandle = Object.assign(
+    () => {
+      invalidated = true;
+      finish(null);
+    },
+    { active: () => open },
+  );
 
   // Install fences before cancelling the previous owner, whose listeners can
   // synchronously replace the context or start a newer capture.
   for (const event of ['destroy', 'state:restore:start', 'data:context', 'paneRemoved', 'paneMoved']) cleanup.push(host.on(event, cancel));
-  cleanup.push(host.on('data:update', payload => { if ((payload as { kind?: string })?.kind === 'reset') cancel(); }));
+  cleanup.push(
+    host.on('data:update', (payload) => {
+      if ((payload as { kind?: string })?.kind === 'reset') cancel();
+    }),
+  );
   active.get(host)?.();
   if (invalidated || starts.get(host) !== token) {
     for (const off of cleanup.splice(0)) off();
@@ -131,23 +146,25 @@ export function beginPickResolved(host: PickHost, kind: PickKind | 'point', cb: 
     const dl = host.dataLayer;
     return dl.indexToTime(Math.round(dl.timeToIndexFloat(time))) ?? time;
   };
-  cleanup.push(host.on('click', (payload) => {
-    if (!open) return;
-    const p = payload as ClickLike;
-    const value = resolve ? resolve(payload) : kind === 'price' ? p.price : kind === 'time' ? p.time : { time: p.time, price: p.price };
-    // A click the chart could not resolve (no pane under it, no bars loaded)
-    // leaves the pick armed rather than answering with a bogus number, and a
-    // point answers only when both of its halves are there.
-    if (value === null) return;
-    if (typeof value === 'object') {
-      const at = Number.isFinite(value.time) ? bar(value.time) : NaN;
-      const { price } = value as { price: number | null };
-      if (Number.isFinite(at) && price !== null && Number.isFinite(price)) finish({ time: at, price });
-      return;
-    }
-    const answer = Number.isFinite(value) && kind === 'time' ? bar(value) : value;
-    if (Number.isFinite(answer)) finish(answer);
-  }));
+  cleanup.push(
+    host.on('click', (payload) => {
+      if (!open) return;
+      const p = payload as ClickLike;
+      const value = resolve ? resolve(payload) : kind === 'price' ? p.price : kind === 'time' ? p.time : { time: p.time, price: p.price };
+      // A click the chart could not resolve (no pane under it, no bars loaded)
+      // leaves the pick armed rather than answering with a bogus number, and a
+      // point answers only when both of its halves are there.
+      if (value === null) return;
+      if (typeof value === 'object') {
+        const at = Number.isFinite(value.time) ? bar(value.time) : NaN;
+        const { price } = value as { price: number | null };
+        if (Number.isFinite(at) && price !== null && Number.isFinite(price)) finish({ time: at, price });
+        return;
+      }
+      const answer = Number.isFinite(value) && kind === 'time' ? bar(value) : value;
+      if (Number.isFinite(answer)) finish(answer);
+    }),
+  );
   active.set(host, cancel);
   host.emit('pick:start', { kind });
   return cancel;

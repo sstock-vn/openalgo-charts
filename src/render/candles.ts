@@ -115,10 +115,10 @@ export type CandleTier = 'full' | 'wick';
  * narrowed it is judged on what it will actually draw.
  */
 export function candleTier(bodyW: number, wickW: number, style: CandleStyle): CandleTier {
-  if (!style.wickVisible) return 'full';       // no wick to hide behind
-  if (style.hollow === true) return 'full';    // the outline IS the candle
+  if (!style.wickVisible) return 'full'; // no wick to hide behind
+  if (style.hollow === true) return 'full'; // the outline IS the candle
   if (style.bodyVisible === false) return 'full';
-  if (bodyW > wickW) return 'full';            // wider than the wick: visible
+  if (bodyW > wickW) return 'full'; // wider than the wick: visible
   // Below 3px `drawCandles` already drops the border; at or above it the
   // outline is its own mark and the body cannot be skipped under it.
   if (style.borderVisible && bodyW >= 3) return 'full';
@@ -213,9 +213,7 @@ export function drawCandles(
     // reference would make it lie. A non-finite reference (a whitespace gap)
     // falls back too, or every bar after a gap would go down off a NaN test.
     const ref = i > 0 ? items[i - 1]!.bar.close : items[i]!.prevClose;
-    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref)
-      ? bar.close >= ref
-      : bar.close >= bar.open;
+    const up = style.colorByPreviousClose === true && ref !== undefined && Number.isFinite(ref) ? bar.close >= ref : bar.close >= bar.open;
     const yOpen = Math.round(priceToY(bar.open) * dpr);
     const yClose = Math.round(priceToY(bar.close) * dpr);
     const yHigh = Math.round(priceToY(bar.high) * dpr);

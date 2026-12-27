@@ -13,31 +13,42 @@ import { widgetText } from '../localization';
  */
 export function renameControl(ctx: WidgetContext, head: HTMLElement, current: () => string, write: (name: string | undefined) => void): HTMLElement {
   const doc = ctx.document;
-  const pencil = button(doc, { label: widgetText(ctx, 'Rename'), icon: 'pencil', iconOnly: true, onClick: () => {
-    const title = head.querySelector('.oac-dialog__title') as HTMLElement | null;
-    const box = el(doc, 'input', 'oac-input oac-props__name');
-    box.type = 'text';
-    box.value = current();
-    box.setAttribute('aria-label', widgetText(ctx, 'Rename'));
-    let done = false;
-    const finish = (keep: boolean): void => {
-      if (done) return;
-      done = true;
-      box.remove();
-      if (title !== null) title.hidden = false;
-      pencil.hidden = false;
-      if (keep) write(box.value.trim() === '' ? undefined : box.value.trim());
-    };
-    box.addEventListener('keydown', (event) => {
-      const key = (event as KeyboardEvent).key;
-      if (key === 'Enter' || key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(key === 'Enter'); }
-    });
-    box.addEventListener('blur', () => { finish(true); });
-    if (title !== null) title.hidden = true;
-    pencil.hidden = true;
-    head.insertBefore(box, pencil);
-    box.focus();
-  } });
+  const pencil = button(doc, {
+    label: widgetText(ctx, 'Rename'),
+    icon: 'pencil',
+    iconOnly: true,
+    onClick: () => {
+      const title = head.querySelector('.oac-dialog__title') as HTMLElement | null;
+      const box = el(doc, 'input', 'oac-input oac-props__name');
+      box.type = 'text';
+      box.value = current();
+      box.setAttribute('aria-label', widgetText(ctx, 'Rename'));
+      let done = false;
+      const finish = (keep: boolean): void => {
+        if (done) return;
+        done = true;
+        box.remove();
+        if (title !== null) title.hidden = false;
+        pencil.hidden = false;
+        if (keep) write(box.value.trim() === '' ? undefined : box.value.trim());
+      };
+      box.addEventListener('keydown', (event) => {
+        const key = (event as KeyboardEvent).key;
+        if (key === 'Enter' || key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(key === 'Enter');
+        }
+      });
+      box.addEventListener('blur', () => {
+        finish(true);
+      });
+      if (title !== null) title.hidden = true;
+      pencil.hidden = true;
+      head.insertBefore(box, pencil);
+      box.focus();
+    },
+  });
   pencil.dataset.act = 'rename';
   return pencil;
 }

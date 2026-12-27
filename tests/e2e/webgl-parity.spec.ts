@@ -148,8 +148,7 @@ interface Report {
  */
 async function warmGpu(page: Page): Promise<boolean> {
   return page.evaluate(async () => {
-    const frame = (): Promise<void> =>
-      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     for (let attempt = 0; attempt < 20; attempt++) {
       const gl = document.createElement('canvas').getContext('webgl2');
       if (gl === null) return false;
@@ -225,8 +224,7 @@ test('webgl2 paints what canvas2d paints for every native series type at every z
       }
       const volume = bars.map((b) => ({ time: b.time, open: 0, high: b.volume, low: 0, close: b.volume }));
 
-      const frame = (): Promise<void> =>
-        new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 
       interface Shot {
         planes: Uint8ClampedArray[];
@@ -304,7 +302,11 @@ test('webgl2 paints what canvas2d paints for every native series type at every z
           // two charts share a theme, so it is the GL render's too.
           let bg = 0;
           let most = 0;
-          for (const [k, n] of histA) if (n > most) { most = n; bg = k; }
+          for (const [k, n] of histA)
+            if (n > most) {
+              most = n;
+              bg = k;
+            }
 
           let ink = 0;
           let differing = 0;
@@ -325,9 +327,12 @@ test('webgl2 paints what canvas2d paints for every native series type at every z
               if (kx === bg && ky === bg) continue;
               ink++;
               if (
-                Math.abs(x[i] - y[i]) > tol || Math.abs(x[i + 1] - y[i + 1]) > tol ||
-                Math.abs(x[i + 2] - y[i + 2]) > tol || Math.abs(x[i + 3] - y[i + 3]) > tol
-              ) differing++;
+                Math.abs(x[i] - y[i]) > tol ||
+                Math.abs(x[i + 1] - y[i + 1]) > tol ||
+                Math.abs(x[i + 2] - y[i + 2]) > tol ||
+                Math.abs(x[i + 3] - y[i + 3]) > tol
+              )
+                differing++;
             }
           }
 
@@ -377,8 +382,14 @@ test('webgl2 paints what canvas2d paints for every native series type at every z
       return { supported, registered, cases: out };
     },
     {
-      w: W, h: H, spacings: SPACINGS, cases: CASES, tol: CHANNEL_TOLERANCE,
-      dominantShare: DOMINANT_SHARE, minRatio: DOMINANT_MIN_RATIO, minColorPixels: MIN_COLOR_PIXELS,
+      w: W,
+      h: H,
+      spacings: SPACINGS,
+      cases: CASES,
+      tol: CHANNEL_TOLERANCE,
+      dominantShare: DOMINANT_SHARE,
+      minRatio: DOMINANT_MIN_RATIO,
+      minColorPixels: MIN_COLOR_PIXELS,
     },
   );
 
@@ -406,10 +417,9 @@ test('webgl2 paints what canvas2d paints for every native series type at every z
     expect.soft(r.dominantOnlyIn2d, `${at}: colours dominant in canvas2d that webgl2 did not paint`).toEqual([]);
     expect.soft(r.dominantOnlyInGl, `${at}: colours dominant in webgl2 that canvas2d did not paint`).toEqual([]);
     const share = r.ink > 0 ? r.differing / r.ink : 0;
-    expect.soft(
-      share,
-      `${at}: ${r.differing} of ${r.ink} ink pixels differ by more than ${CHANNEL_TOLERANCE} in a channel`,
-    ).toBeLessThanOrEqual(MAX_DIFFERING_SHARE);
+    expect
+      .soft(share, `${at}: ${r.differing} of ${r.ink} ink pixels differ by more than ${CHANNEL_TOLERANCE} in a channel`)
+      .toBeLessThanOrEqual(MAX_DIFFERING_SHARE);
   }
   expect(errors).toEqual([]);
 });
@@ -434,14 +444,15 @@ test('a lost GPU context moves the chart to canvas2d for the session, and it kee
     interface TierMod {
       sharedGlDevice: () => { gl: WebGL2RenderingContext | null; available: boolean; lost: boolean };
     }
-    const { chart, price, bars } = (window as unknown as {
-      __api: { chart: ChartLike; price: { setData: (b: unknown[]) => void }; bars: unknown[] };
-    }).__api;
+    const { chart, price, bars } = (
+      window as unknown as {
+        __api: { chart: ChartLike; price: { setData: (b: unknown[]) => void }; bars: unknown[] };
+      }
+    ).__api;
     // The same module instance the fixture imported, so the same shared device.
     const tier = (await import('/dist/openalgo-charts.webgl.mjs')) as unknown as TierMod;
 
-    const frame = (): Promise<void> =>
-      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     const shoot = (): Uint8ClampedArray[] =>
       Array.from(document.querySelectorAll('#c canvas')).map((cv) => {
         const el = cv as HTMLCanvasElement;
@@ -505,7 +516,10 @@ test('a lost GPU context moves the chart to canvas2d for the session, and it kee
     for (let pl = 0; pl < Math.min(before.length, after.length); pl++) {
       const x = before[pl];
       const y = after[pl];
-      if (x.length !== y.length) { changed += Math.abs(x.length - y.length) / 4; continue; }
+      if (x.length !== y.length) {
+        changed += Math.abs(x.length - y.length) / 4;
+        continue;
+      }
       for (let i = 0; i < x.length; i += 4) {
         if (x[i] !== y[i] || x[i + 1] !== y[i + 1] || x[i + 2] !== y[i + 2] || x[i + 3] !== y[i + 3]) changed++;
       }
@@ -523,10 +537,7 @@ test('a lost GPU context moves the chart to canvas2d for the session, and it kee
     };
   });
 
-  expect(
-    result.kindBefore,
-    `the fixture's ?renderer=webgl2 did not take effect (device ${JSON.stringify(result.deviceBefore)})`,
-  ).toBe('webgl2');
+  expect(result.kindBefore, `the fixture's ?renderer=webgl2 did not take effect (device ${JSON.stringify(result.deviceBefore)})`).toBe('webgl2');
   expect(result.contextLost).toBe(true);
   expect(result.events).toEqual([{ from: 'webgl2', to: 'canvas2d', reason: 'context-lost' }]);
   expect(result.kindAfter).toBe('canvas2d');

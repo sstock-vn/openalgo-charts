@@ -14,8 +14,13 @@ function fakeNode(id, value) {
     // Own text plus the children's, the way the real property reads: a
     // toast keeps its message in a child span.
     _text: '',
-    get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); },
-    set textContent(v) { this._text = String(v); this.children = []; },
+    get textContent() {
+      return this._text + this.children.map((c) => c.textContent).join('');
+    },
+    set textContent(v) {
+      this._text = String(v);
+      this.children = [];
+    },
     checked: false,
     hidden: false,
     innerHTML: '',
@@ -25,14 +30,30 @@ function fakeNode(id, value) {
     classList: {
       add: (c) => classes.add(c),
       remove: (c) => classes.delete(c),
-      toggle: (c, on) => { if (on) classes.add(c); else classes.delete(c); },
+      toggle: (c, on) => {
+        if (on) classes.add(c);
+        else classes.delete(c);
+      },
       contains: (c) => classes.has(c),
     },
-    appendChild(child) { this.children.push(child); child.parentNode = this; return child; },
-    append(...nodes) { for (const n of nodes) this.appendChild(n); },
-    remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((c) => c !== this); this.parentNode = null; },
-    setAttribute(k, v) { attrs.set(k, String(v)); },
-    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    appendChild(child) {
+      this.children.push(child);
+      child.parentNode = this;
+      return child;
+    },
+    append(...nodes) {
+      for (const n of nodes) this.appendChild(n);
+    },
+    remove() {
+      if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((c) => c !== this);
+      this.parentNode = null;
+    },
+    setAttribute(k, v) {
+      attrs.set(k, String(v));
+    },
+    getAttribute(k) {
+      return attrs.has(k) ? attrs.get(k) : null;
+    },
     querySelector(sel) {
       if (!subs.has(sel)) subs.set(sel, { textContent: '', className: '' });
       return subs.get(sel);
@@ -70,9 +91,15 @@ export function fakeStorage() {
   const store = new Map();
   globalThis.localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
-    setItem: (k, v) => { store.set(k, String(v)); },
-    removeItem: (k) => { store.delete(k); },
-    clear: () => { store.clear(); },
+    setItem: (k, v) => {
+      store.set(k, String(v));
+    },
+    removeItem: (k) => {
+      store.delete(k);
+    },
+    clear: () => {
+      store.clear();
+    },
   };
   return store;
 }

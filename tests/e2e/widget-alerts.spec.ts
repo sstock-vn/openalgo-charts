@@ -25,21 +25,20 @@ async function openAlertEditor(page: Page, narrow = false): Promise<void> {
 for (const key of ['Delete', 'Backspace']) {
   test(`${key} gives drawings priority over hovered alerts and persists alert removal`, async ({ page }, info) => {
     const errors: string[] = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', (error) => errors.push(error.message));
     await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto('/tests/e2e/widget-alerts-fixture.html');
     await page.waitForFunction(() => !!window.__widgetAlerts);
     const ids = await page.evaluate(() => {
       const { widget, bars } = window.__widgetAlerts;
       widget.draw.clear();
-      const drawing = widget.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {},
-        points: [{ time: bars[80].time, price: 99 }] });
+      const drawing = widget.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: bars[80].time, price: 99 }] });
       const alert = widget.alerts.add({ title: 'Keyboard target', source: { kind: 'price', price: 102 } });
       const kept = widget.alerts.add({ title: 'Retained alert', source: { kind: 'price', price: 101 } });
       widget.draw.select(drawing.id);
       return { drawing: drawing.id, alert: alert.id, kept: kept.id };
     });
-    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const point = await page.evaluate(() => {
       const { widget } = window.__widgetAlerts;
       const rect = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
@@ -49,28 +48,28 @@ for (const key of ['Delete', 'Backspace']) {
     await expect.poll(() => page.evaluate(() => window.__widgetAlerts.widget.alerts.hovered())).toBe(ids.alert);
     await page.keyboard.press(key);
     expect(await page.evaluate(() => window.__widgetAlerts.widget.draw.drawings())).toEqual([]);
-    expect(await page.evaluate(() => window.__widgetAlerts.widget.alerts.list().map(item => item.id))).toEqual([ids.alert, ids.kept]);
+    expect(await page.evaluate(() => window.__widgetAlerts.widget.alerts.list().map((item) => item.id))).toEqual([ids.alert, ids.kept]);
     await page.screenshot({ path: info.outputPath('drawing-deleted-alert-retained.png'), animations: 'disabled' });
 
     await page.mouse.move(point.x, point.y + 20);
     await page.mouse.move(point.x, point.y);
     await expect.poll(() => page.evaluate(() => window.__widgetAlerts.widget.alerts.hovered())).toBe(ids.alert);
     await page.keyboard.press(key);
-    expect(await page.evaluate(() => window.__widgetAlerts.widget.alerts.list().map(item => item.id))).toEqual([ids.kept]);
+    expect(await page.evaluate(() => window.__widgetAlerts.widget.alerts.list().map((item) => item.id))).toEqual([ids.kept]);
     await page.screenshot({ path: info.outputPath('hovered-alert-deleted.png'), animations: 'disabled' });
     // The fixture must not seed a new drawing if pagehide is skipped on reload.
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('oac-alert-preview:bars') ?? '[]').length)).toBe(100);
     await page.reload();
     await page.waitForFunction(() => !!window.__widgetAlerts);
     expect(await page.evaluate(() => window.__widgetAlerts.widget.draw.drawings())).toEqual([]);
-    expect(await page.evaluate(() => window.__widgetAlerts.widget.alerts.list().map(item => item.id))).toEqual([ids.kept]);
+    expect(await page.evaluate(() => window.__widgetAlerts.widget.alerts.list().map((item) => item.id))).toEqual([ids.kept]);
     expect(errors).toEqual([]);
   });
 }
 
 test('Delete removes a dragged alert without moving the pointer off its line', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.goto('/tests/e2e/widget-alerts-fixture.html');
   await page.waitForFunction(() => !!window.__widgetAlerts);
@@ -79,20 +78,23 @@ test('Delete removes a dragged alert without moving the pointer off its line', a
     widget.draw.clear();
     return widget.alerts.add({ title: 'Drag then delete', source: { kind: 'price', price: 102 } }).id;
   });
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   const points = await page.evaluate(() => {
     const { widget } = window.__widgetAlerts;
     const rect = widget.root.querySelector('.oac-chart')!.getBoundingClientRect();
-    return { x: Math.round(rect.left + rect.width * 0.65),
+    return {
+      x: Math.round(rect.left + rect.width * 0.65),
       from: Math.round(rect.top + widget.chart.priceToCoordinate(102)!),
-      to: Math.round(rect.top + widget.chart.priceToCoordinate(99.5)!) };
+      to: Math.round(rect.top + widget.chart.priceToCoordinate(99.5)!),
+    };
   });
   await page.mouse.move(points.x, points.from);
   await expect.poll(() => page.evaluate(() => window.__widgetAlerts.widget.alerts.hovered())).toBe(id);
   await page.mouse.down();
   await page.mouse.move(points.x, points.to, { steps: 8 });
   await page.mouse.up();
-  await expect.poll(() => page.evaluate(() => window.__widgetAlerts.widget.alerts.list()[0].source))
+  await expect
+    .poll(() => page.evaluate(() => window.__widgetAlerts.widget.alerts.list()[0].source))
     .toMatchObject({ kind: 'price', price: expect.closeTo(99.5, 1) });
   await expect.poll(() => page.evaluate(() => window.__widgetAlerts.widget.alerts.hovered())).toBe(id);
   await page.screenshot({ path: info.outputPath('dragged-alert-hovered.png'), animations: 'disabled' });
@@ -101,12 +103,15 @@ test('Delete removes a dragged alert without moving the pointer off its line', a
   expect(errors).toEqual([]);
 });
 
-for (const viewport of [{ width: 1360, height: 900 }, { width: 390, height: 844 }]) {
+for (const viewport of [
+  { width: 1360, height: 900 },
+  { width: 390, height: 844 },
+]) {
   test(`host form metrics keep controls aligned at ${viewport.width}px`, async ({ page }, info) => {
     await page.setViewportSize(viewport);
     await page.goto('/tests/e2e/widget-alerts-fixture.html');
     await page.waitForFunction(() => !!window.__widgetAlerts);
-    await page.evaluate(narrow => {
+    await page.evaluate((narrow) => {
       const { widget } = window.__widgetAlerts;
       widget.setTheme(narrow ? 'light' : 'dark');
       widget.root.style.setProperty('--oac-ctl-h', '32px');
@@ -114,25 +119,33 @@ for (const viewport of [{ width: 1360, height: 900 }, { width: 390, height: 844 
     }, viewport.width < 720);
     await openAlertEditor(page, viewport.width < 720);
     const editor = page.getByRole('dialog', { name: 'Create alert', exact: true });
-    const geometry = await editor.evaluate(dialog => {
-      const fields = ['kind', 'title', 'price', 'expiresAt'].map(key => {
+    const geometry = await editor.evaluate((dialog) => {
+      const fields = ['kind', 'title', 'price', 'expiresAt'].map((key) => {
         const input = dialog.querySelector<HTMLElement>(`[data-key="${key}"] input, [data-key="${key}"] select`)!;
         const box = input.getBoundingClientRect();
         return { key, left: box.left, right: box.right, height: box.height, radius: getComputedStyle(input).borderRadius };
       });
-      const buttons = [...dialog.querySelectorAll<HTMLButtonElement>('button')].map(button => ({
-        text: button.textContent, height: button.getBoundingClientRect().height, radius: getComputedStyle(button).borderRadius,
+      const buttons = [...dialog.querySelectorAll<HTMLButtonElement>('button')].map((button) => ({
+        text: button.textContent,
+        height: button.getBoundingClientRect().height,
+        radius: getComputedStyle(button).borderRadius,
       }));
-      const arrows = [...dialog.querySelectorAll('.oac-select')].map(wrapper => {
+      const arrows = [...dialog.querySelectorAll('.oac-select')].map((wrapper) => {
         const select = wrapper.querySelector('select')!.getBoundingClientRect();
         const chevron = wrapper.querySelector('.oac-chev')!.getBoundingClientRect();
-        return chevron.left >= select.left && chevron.right <= select.right
-          && chevron.top >= select.top && chevron.bottom <= select.bottom;
+        return chevron.left >= select.left && chevron.right <= select.right && chevron.top >= select.top && chevron.bottom <= select.bottom;
       });
       const box = dialog.getBoundingClientRect();
-      return { fields, buttons, arrows, fits: box.left >= 0 && box.right <= innerWidth
-        && dialog.scrollWidth <= dialog.clientWidth + 1
-        && document.documentElement.scrollWidth <= innerWidth };
+      return {
+        fields,
+        buttons,
+        arrows,
+        fits:
+          box.left >= 0 &&
+          box.right <= innerWidth &&
+          dialog.scrollWidth <= dialog.clientWidth + 1 &&
+          document.documentElement.scrollWidth <= innerWidth,
+      };
     });
     for (const field of geometry.fields) {
       expect(field.height, `${field.key} uses the host control height`).toBeCloseTo(32, 1);
@@ -163,7 +176,7 @@ test.describe('expiry follows the chart timezone', () => {
       await page.setViewportSize({ width: 1360, height: 900 });
       await page.goto('/tests/e2e/widget-alerts-fixture.html');
       await page.waitForFunction(() => !!window.__widgetAlerts);
-      await page.evaluate(zone => window.__widgetAlerts.widget.chart.setTimezone(zone), sample.zone);
+      await page.evaluate((zone) => window.__widgetAlerts.widget.chart.setTimezone(zone), sample.zone);
       await openAlertEditor(page);
       const editor = page.getByRole('dialog', { name: 'Create alert', exact: true });
       const expiry = editor.getByLabel(`Expires (${sample.zone})`);
@@ -186,7 +199,7 @@ test.describe('expiry follows the chart timezone', () => {
       await page.reload();
       await page.waitForFunction(() => !!window.__widgetAlerts);
       expect(await page.evaluate(() => window.__widgetAlerts.widget.alerts.list()[0].expiresAt)).toBe(expected);
-      await page.evaluate(zone => window.__widgetAlerts.widget.chart.setTimezone(zone), sample.zone);
+      await page.evaluate((zone) => window.__widgetAlerts.widget.chart.setTimezone(zone), sample.zone);
       await page.locator('.oac-topbar__alerts').click();
       await list.getByRole('button', { name: 'Edit', exact: true }).click();
       await expect(edit.getByLabel(`Expires (${sample.zone})`)).toHaveValue('2031-07-01T09:15');
@@ -198,7 +211,7 @@ test.describe('expiry follows the chart timezone', () => {
 
 test('creates, triggers, edits and restores a once alert through the widget controls', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.goto('/tests/e2e/widget-alerts-fixture.html');
   await page.waitForFunction(() => !!window.__widgetAlerts);
@@ -239,7 +252,7 @@ test('creates, triggers, edits and restores a once alert through the widget cont
 
 test('keeps the editor usable on a narrow screen and selects a missing OI plot explicitly', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tests/e2e/widget-alerts-fixture.html');
   await page.waitForFunction(() => !!window.__widgetAlerts);
@@ -250,7 +263,9 @@ test('keeps the editor usable on a narrow screen and selects a missing OI plot e
   await editor.getByLabel('Source', { exact: true }).focus();
   await editor.getByLabel('Source', { exact: true }).selectOption('indicator');
   await expect(editor.getByLabel('Source', { exact: true })).toBeFocused();
-  const instanceId = await page.evaluate(() => window.__widgetAlerts.widget.chart.indicators().find(item => item.indicatorId === 'open-interest')!.id);
+  const instanceId = await page.evaluate(
+    () => window.__widgetAlerts.widget.chart.indicators().find((item) => item.indicatorId === 'open-interest')!.id,
+  );
   await editor.getByLabel('Study', { exact: true }).selectOption(instanceId);
   await expect(editor.getByLabel('Threshold', { exact: true })).toHaveValue('');
   await expect(editor).toContainText('current plot value is unavailable');
@@ -259,7 +274,7 @@ test('keeps the editor usable on a narrow screen and selects a missing OI plot e
   const bounds = await editor.boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
-  expect(await editor.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  expect(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.screenshot({ path: info.outputPath('alert-editor-narrow.png'), animations: 'disabled' });
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
   const list = page.getByRole('dialog', { name: 'Alerts', exact: true });

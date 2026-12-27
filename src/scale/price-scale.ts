@@ -29,8 +29,7 @@ export type PriceScaleMode = 'linear' | 'logarithmic' | 'percentage' | 'indexed-
  * restore, the hit prefilter and the settings schema read it, so a fifth mode
  * is added here and in the type above.
  */
-export const PRICE_SCALE_MODES: readonly PriceScaleMode[] =
-  ['linear', 'logarithmic', 'percentage', 'indexed-to-100'];
+export const PRICE_SCALE_MODES: readonly PriceScaleMode[] = ['linear', 'logarithmic', 'percentage', 'indexed-to-100'];
 
 /** Whether a mode rebases prices against a baseline rather than mapping them directly. */
 export function isRebasing(mode: PriceScaleMode): boolean {
@@ -184,7 +183,9 @@ export class PriceScale {
   }
 
   /** Internal renderer projection update, preserving host ownership of the view. */
-  public setComputedRange(range: PriceRange): void { this._writePriceRange(range); }
+  public setComputedRange(range: PriceRange): void {
+    this._writePriceRange(range);
+  }
 
   private _writePriceRange(range: PriceRange): void {
     this._min = range.min;
@@ -308,9 +309,12 @@ export class PriceScale {
 
   /** Whether an unused scale retains configuration beyond a measured automatic range. */
   public hasConfiguration(): boolean {
-    return this._manualRangeOverride || this._fixedRange !== null || this._priceFormatter !== null
-      || (Object.keys(DEFAULT_PRICE_SCALE_OPTIONS) as (keyof PriceScaleOptions)[])
-        .some(key => this._options[key] !== DEFAULT_PRICE_SCALE_OPTIONS[key]);
+    return (
+      this._manualRangeOverride ||
+      this._fixedRange !== null ||
+      this._priceFormatter !== null ||
+      (Object.keys(DEFAULT_PRICE_SCALE_OPTIONS) as (keyof PriceScaleOptions)[]).some((key) => this._options[key] !== DEFAULT_PRICE_SCALE_OPTIONS[key])
+    );
   }
 
   /** The declared range this scale is holding, or null. See `setFixedRange`. */
@@ -423,7 +427,7 @@ export class PriceScale {
     // Interpolate the projection, not the extent. Interpolating a narrow range
     // towards a tall new candle spends most of the screen movement immediately.
     const slope = (1 - fraction) / span + fraction / nextSpan;
-    const min = ((1 - fraction) * lo / span + fraction * nextLo / nextSpan) / slope;
+    const min = (((1 - fraction) * lo) / span + (fraction * nextLo) / nextSpan) / slope;
     this._writePriceRange({ min: this._tInv(min), max: this._tInv(min + 1 / slope) });
     return true;
   }
@@ -511,10 +515,9 @@ export class PriceScale {
       return Math.max(2, precisionForStep((this._t(this._max) - this._t(this._min)) / 100));
     }
     if (this._options.minMove > 0) return tickPrecision(this._options.minMove);
-    const lo = this._min, hi = this._max;
-    const inferred = precisionForStep(this._options.mode === 'logarithmic' && lo > 0
-      ? lo * (Math.pow(hi / lo, 0.01) - 1)
-      : (hi - lo) / 100);
+    const lo = this._min,
+      hi = this._max;
+    const inferred = precisionForStep(this._options.mode === 'logarithmic' && lo > 0 ? lo * (Math.pow(hi / lo, 0.01) - 1) : (hi - lo) / 100);
     // Only where decimals are still information. Past five integer digits they
     // are not: an on-balance-volume of 1,234,567.00 says nothing the integer
     // did not, and the two zeroes cost the axis width that the digits need.

@@ -26,94 +26,109 @@ export const VOLUME: IndicatorDescriptor = {
   ],
   plots: [
     {
-      key: 'volume', type: 'histogram', title: 'Volume', colorKey: 'color', style: { base: 0 },
+      key: 'volume',
+      type: 'histogram',
+      title: 'Volume',
+      colorKey: 'color',
+      style: { base: 0 },
       // `calc` below always writes `direction`.
-      colorBy: ({ index, values, settings }) => settings.colorByDirection === true
-        ? values.direction![index] === -1 ? str(settings, 'downColor', '#ef5350') : str(settings, 'upColor', '#26a69a')
-        : undefined,
+      colorBy: ({ index, values, settings }) =>
+        settings.colorByDirection === true
+          ? values.direction![index] === -1
+            ? str(settings, 'downColor', '#ef5350')
+            : str(settings, 'upColor', '#26a69a')
+          : undefined,
     },
     { key: 'ma', type: 'line', title: 'Volume average', colorKey: 'maColor', style: { lineWidth: 1.5 } },
   ],
   calc: (bars, settings) => {
-    const volume = bars.map(b => b.volume ?? 0);
+    const volume = bars.map((b) => b.volume ?? 0);
     return {
       volume: nulls(volume),
-      direction: bars.map(b => b.close >= b.open ? 1 : -1),
+      direction: bars.map((b) => (b.close >= b.open ? 1 : -1)),
       ma: settings.showMA === true ? nulls(sma(volume, int(settings, 'maPeriod', 20))) : volume.map(() => null),
     };
   },
 };
 
-export const OBV: IndicatorDescriptor = withTail({
-  id: 'obv',
-  name: 'On-Balance Volume',
-  category: 'Volume',
-  placement: 'pane',
-  inputs: [
-    { key: 'color', type: 'color', label: 'Color', default: '#26c6da' },
-    // 9, not the 14 the smoothing block carries elsewhere: the reference
-    // definition of this study fixes its own smoothing length at 9.
-    ...smoothingInputs('OBV', 'None', 9),
-  ],
-  plots: [
-    { key: 'obv', type: 'line', title: 'OBV', colorKey: 'color', style: { lineWidth: 1.5 } },
-    ...smoothingPlots('OBV'),
-  ],
-  fills: [smoothingFill()],
-  calc: (bars, s) => {
-    const n = bars.length;
-    const out = new Array<number>(n).fill(NaN);
-    let acc = 0;
-    for (let i = 0; i < n; i++) {
-      if (i > 0) {
-        const bar = bars[i]!;
-        const prev = bars[i - 1]!;
-        const v = volumeOf(bar);
-        if (bar.close > prev.close) acc += v;
-        else if (bar.close < prev.close) acc -= v;
+export const OBV: IndicatorDescriptor = withTail(
+  {
+    id: 'obv',
+    name: 'On-Balance Volume',
+    category: 'Volume',
+    placement: 'pane',
+    inputs: [
+      { key: 'color', type: 'color', label: 'Color', default: '#26c6da' },
+      // 9, not the 14 the smoothing block carries elsewhere: the reference
+      // definition of this study fixes its own smoothing length at 9.
+      ...smoothingInputs('OBV', 'None', 9),
+    ],
+    plots: [{ key: 'obv', type: 'line', title: 'OBV', colorKey: 'color', style: { lineWidth: 1.5 } }, ...smoothingPlots('OBV')],
+    fills: [smoothingFill()],
+    calc: (bars, s) => {
+      const n = bars.length;
+      const out = new Array<number>(n).fill(NaN);
+      let acc = 0;
+      for (let i = 0; i < n; i++) {
+        if (i > 0) {
+          const bar = bars[i]!;
+          const prev = bars[i - 1]!;
+          const v = volumeOf(bar);
+          if (bar.close > prev.close) acc += v;
+          else if (bar.close < prev.close) acc -= v;
+        }
+        out[i] = acc;
       }
-      out[i] = acc;
-    }
-    return { obv: nulls(out), ...smoothingBlock(out, bars.map(volumeOf), s, 'None', 9) };
-  },
-}, (calc) => (bars, s, from, previous, store) => {
-  // The running total resumes. An exponential or Wilder smoothing resumes with
-  // it; a window over the total reads the held values before the tail, which
-  // are exact wherever finite and absent wherever the total was not, and a
-  // window treats every absent value alike.
-  const maType = str(s, 'maType', 'None');
-  const maLength = int(s, 'maLength', 9);
-  if (!whole(maLength)) return null;
-  const recursive = maType === 'EMA' || maType === 'SMMA (RMA)';
-  const tail = machineTail(calc, `${maType}|${maLength}`, {
-    keys: recursive ? ['obv', 'ma', 'bbUpper', 'bbLower'] : ['obv'],
-    start: () => ({ acc: 0, ma: seeded() }),
-    step: (st, i, row) => {
-      if (i > 0) {
-        const bar = bars[i]!;
-        const prev = bars[i - 1]!;
-        const v = volumeOf(bar);
-        if (bar.close > prev.close) st.acc += v;
-        else if (bar.close < prev.close) st.acc -= v;
-      }
-      row[0] = cell(st.acc);
-      if (!recursive) return;
-      row[1] = cell(smooth(st.ma, st.acc, maLength, maType === 'EMA'));
-      row[2] = null;
-      row[3] = null;
+      return { obv: nulls(out), ...smoothingBlock(out, bars.map(volumeOf), s, 'None', 9) };
     },
-  }, bars, from, previous, store);
-  if (tail === null || recursive) return tail;
-  const held = previous.obv;
-  const claim = claimOf(store, calc, bars, from);
-  if (claim === undefined || held === undefined || held.length < from) return null;
-  const start = Math.max(0, from - maLength);
-  // The machine above writes `obv`.
-  const run: number[] = [];
-  for (let j = start; j < bars.length; j++) run.push((j < from ? held[j] : tail.obv![j - from]) ?? NaN);
-  const smoothed = settle(claim, smoothingBlock(run, bars.slice(start).map(volumeOf), s, 'None', 9), from - start, previous, from);
-  return smoothed === null ? null : { obv: tail.obv!, ...smoothed };
-});
+  },
+  (calc) => (bars, s, from, previous, store) => {
+    // The running total resumes. An exponential or Wilder smoothing resumes with
+    // it; a window over the total reads the held values before the tail, which
+    // are exact wherever finite and absent wherever the total was not, and a
+    // window treats every absent value alike.
+    const maType = str(s, 'maType', 'None');
+    const maLength = int(s, 'maLength', 9);
+    if (!whole(maLength)) return null;
+    const recursive = maType === 'EMA' || maType === 'SMMA (RMA)';
+    const tail = machineTail(
+      calc,
+      `${maType}|${maLength}`,
+      {
+        keys: recursive ? ['obv', 'ma', 'bbUpper', 'bbLower'] : ['obv'],
+        start: () => ({ acc: 0, ma: seeded() }),
+        step: (st, i, row) => {
+          if (i > 0) {
+            const bar = bars[i]!;
+            const prev = bars[i - 1]!;
+            const v = volumeOf(bar);
+            if (bar.close > prev.close) st.acc += v;
+            else if (bar.close < prev.close) st.acc -= v;
+          }
+          row[0] = cell(st.acc);
+          if (!recursive) return;
+          row[1] = cell(smooth(st.ma, st.acc, maLength, maType === 'EMA'));
+          row[2] = null;
+          row[3] = null;
+        },
+      },
+      bars,
+      from,
+      previous,
+      store,
+    );
+    if (tail === null || recursive) return tail;
+    const held = previous.obv;
+    const claim = claimOf(store, calc, bars, from);
+    if (claim === undefined || held === undefined || held.length < from) return null;
+    const start = Math.max(0, from - maLength);
+    // The machine above writes `obv`.
+    const run: number[] = [];
+    for (let j = start; j < bars.length; j++) run.push((j < from ? held[j] : tail.obv![j - from]) ?? NaN);
+    const smoothed = settle(claim, smoothingBlock(run, bars.slice(start).map(volumeOf), s, 'None', 9), from - start, previous, from);
+    return smoothed === null ? null : { obv: tail.obv!, ...smoothed };
+  },
+);
 
 export const ADL: IndicatorDescriptor = {
   id: 'adl',
@@ -137,7 +152,7 @@ export const ADL: IndicatorDescriptor = {
       // A doji bar (high === low) has an undefined money-flow multiplier;
       // the standard treatment is to contribute nothing.
       if (span > 0) {
-        const term = (((b.close - b.low) - (b.high - b.close)) / span) * volumeOf(b);
+        const term = ((b.close - b.low - (b.high - b.close)) / span) * volumeOf(b);
         if (!Number.isFinite(term)) continue;
         acc += term;
       }

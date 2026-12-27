@@ -127,8 +127,7 @@ interface Box {
  * drawing is not under the pointer, a locked or unselectable one cannot be
  * picked, and a read-only one cannot be deleted by the user at all.
  */
-const erasable = (d: Drawing): boolean =>
-  d.visible !== false && d.locked !== true && d.policy?.selectable !== false && !readOnly(d);
+const erasable = (d: Drawing): boolean => d.visible !== false && d.locked !== true && d.policy?.selectable !== false && !readOnly(d);
 
 /** The id of the ruler's preview. It is never a drawing, so it never collides with one. */
 const RULER_ID = '__measure';
@@ -183,15 +182,29 @@ export class DrawingGestures {
   public click(p: GestureClick): boolean {
     this._clicked = readHitId(p.id)?.id ?? null;
     if (this._box !== null) return this._boxClick(p);
-    if (this._swallow && p.viaDrag === true) { this._swallow = false; return true; }
+    if (this._swallow && p.viaDrag === true) {
+      this._swallow = false;
+      return true;
+    }
     this._swallow = false;
     if (this._eraser) return this._eraserClick(p);
     if (this._ruling) return this._rulerClick(p);
     if (this.endMeasure()) return true;
     const { shift, mod, alt } = p.keys;
-    if (!this._host.options().measure || this._host.tool() !== null || p.id !== null || p.viaDrag === true
-      || !shift || mod || alt || p.price === null || !Number.isFinite(p.price) || !Number.isFinite(p.time)
-      || !hasDrawingTool('measure')) return false;
+    if (
+      !this._host.options().measure ||
+      this._host.tool() !== null ||
+      p.id !== null ||
+      p.viaDrag === true ||
+      !shift ||
+      mod ||
+      alt ||
+      p.price === null ||
+      !Number.isFinite(p.price) ||
+      !Number.isFinite(p.time) ||
+      !hasDrawingTool('measure')
+    )
+      return false;
     this._start(p.paneIndex, this._host.aim({ time: p.time, price: p.price }, p.paneIndex));
     return true;
   }
@@ -203,7 +216,7 @@ export class DrawingGestures {
    */
   public doubleClick(e: { handled?: boolean }): void {
     const id = this._clicked;
-    if (this._host.tool() !== null || id === null || !this._host.drawings().some(d => d.id === id)) return;
+    if (this._host.tool() !== null || id === null || !this._host.drawings().some((d) => d.id === id)) return;
     e.handled = true;
     this._host.emit('drawing:dblclick', { id });
   }
@@ -225,7 +238,11 @@ export class DrawingGestures {
     const m = this._measure;
     if (m === null) return null;
     return {
-      id: RULER_ID, tool: 'measure', points: [{ ...m.start }, { ...m.end }], paneIndex: m.pane, zIndex: 0,
+      id: RULER_ID,
+      tool: 'measure',
+      points: [{ ...m.start }, { ...m.end }],
+      paneIndex: m.pane,
+      zIndex: 0,
       style: { ...this._host.style(), ...getDrawingTool('measure').defaultStyle },
     };
   }
@@ -255,7 +272,8 @@ export class DrawingGestures {
   /** Turn ruler mode on or off; off takes a ruler down with it. True when that changed anything. */
   public setRuler(active: boolean): boolean {
     if (active === this._ruling) return false;
-    if (active) this.setEraser(false); else this.endMeasure();
+    if (active) this.setEraser(false);
+    else this.endMeasure();
     this._ruling = active;
     this._host.placement();
     this._host.emit('draw:ruler', { active });
@@ -287,7 +305,10 @@ export class DrawingGestures {
    */
   private _rulerClick(p: GestureClick): boolean {
     const m = this._measure;
-    const at = p.price === null || !Number.isFinite(p.price) || !Number.isFinite(p.time) ? null : this._host.aim({ time: p.time, price: p.price }, m?.pane ?? p.paneIndex);
+    const at =
+      p.price === null || !Number.isFinite(p.price) || !Number.isFinite(p.time)
+        ? null
+        : this._host.aim({ time: p.time, price: p.price }, m?.pane ?? p.paneIndex);
     if (m === null) {
       if (at !== null && p.viaDrag !== true) this._start(p.paneIndex, at);
     } else if (m.held === true) {
@@ -344,12 +365,15 @@ export class DrawingGestures {
   /** A pointer report in eraser mode: the ring follows it, and a pressed one sweeps. */
   private _eraserPointer(p: GesturePointer): void {
     const rect = p.paneIndex === null || p.point === null ? null : this._host.plotRect(p.paneIndex);
-    if (rect === null || p.paneIndex === null || p.point === null) { this._ring(null); return; }
+    if (rect === null || p.paneIndex === null || p.point === null) {
+      this._ring(null);
+      return;
+    }
     const at = { x: p.point.x - rect.left, y: p.point.y - rect.top };
     const reach = p.touch ? REACH * 2 : REACH;
     this._ring(p.paneIndex, at, reach);
     if (!p.pressed) {
-      this._commitSweep();   // the release went unreported
+      this._commitSweep(); // the release went unreported
       this._over = { pane: p.paneIndex, x: p.point.x, y: p.point.y };
       return;
     }
@@ -409,8 +433,16 @@ export class DrawingGestures {
 
   /** Whether a gesture needs the chart's press: a box in hand, or one ready to start. */
   public wantsPlacement(): boolean {
-    this._ready = this._box === null && this._host.options().boxSelect && this._host.tool() === null && !this._eraser
-      && this._measure === null && !this._picking && this._keys.mod && this._hit === null && this._over !== null;
+    this._ready =
+      this._box === null &&
+      this._host.options().boxSelect &&
+      this._host.tool() === null &&
+      !this._eraser &&
+      this._measure === null &&
+      !this._picking &&
+      this._keys.mod &&
+      this._hit === null &&
+      this._over !== null;
     return this._eraser || this._ruling || this._box !== null || this._ready;
   }
 
@@ -418,12 +450,15 @@ export class DrawingGestures {
   public pointer(p: GesturePointer): void {
     this._swallow = false;
     this._keys = p.keys;
-    if (this._eraser) { this._eraserPointer(p); return; }
+    if (this._eraser) {
+      this._eraserPointer(p);
+      return;
+    }
     if (this._box !== null) {
       // Past the plot the chart reports no point; the box waits for the pointer's return.
       if (p.point === null) return;
       if (p.pressed) this._growBox(p.point);
-      else this._finishBox();   // the release went unreported
+      else this._finishBox(); // the release went unreported
       return;
     }
     if (p.pressed) {
@@ -468,11 +503,17 @@ export class DrawingGestures {
    */
   private _boxClick(p: GestureClick): boolean {
     const box = this._box as Box;
-    if (!box.moved) { this._dropBox(); return false; }
+    if (!box.moved) {
+      this._dropBox();
+      return false;
+    }
     if (p.viaDrag !== true && p.point !== undefined) {
       const rect = this._host.plotRect(box.pane);
       // The click's y is pane-local already, which is plot-local.
-      if (rect !== null) { box.x0 = clamp(p.point.x - rect.left, 0, rect.width); box.y0 = clamp(p.point.y, 0, rect.height); }
+      if (rect !== null) {
+        box.x0 = clamp(p.point.x - rect.left, 0, rect.width);
+        box.y0 = clamp(p.point.y, 0, rect.height);
+      }
     }
     this._finishBox();
     this._swallow = p.viaDrag !== true;

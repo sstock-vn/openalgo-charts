@@ -14,19 +14,26 @@ test('horizontal dragging with slight vertical drift keeps the visible prices fi
   await expect.poll(() => page.evaluate(() => (window as any).chart.panes()[0].priceScale.autoScale)).toBe(true);
   await expect.poll(() => page.evaluate(() => (window as any).chart.panes()[0].priceScale.priceRange().max)).toBeCloseTo(24251.25, 2);
   await info.attach('autofit after horizontal drag', {
-    body: await page.screenshot({ path: info.outputPath('autofit-drag.png') }), contentType: 'image/png',
+    body: await page.screenshot({ path: info.outputPath('autofit-drag.png') }),
+    contentType: 'image/png',
   });
 });
 
 test('holding the plot grabs both axes and release stops all mouse movement', async ({ page }, info) => {
   const host = page.locator('#chart');
-  const state = () => page.evaluate(() => {
-    const chart = (window as any).chart;
-    return { offset: chart.timeScale.rightOffset, range: { ...chart.panes()[0].priceScale.priceRange() } };
-  });
+  const state = () =>
+    page.evaluate(() => {
+      const chart = (window as any).chart;
+      return { offset: chart.timeScale.rightOffset, range: { ...chart.panes()[0].priceScale.priceRange() } };
+    });
   await page.mouse.move(500, 280);
   await expect(host).not.toHaveCSS('cursor', 'grabbing');
-  for (const [dx, dy] of [[70, 45], [-70, -45], [70, -45], [-70, 45]]) {
+  for (const [dx, dy] of [
+    [70, 45],
+    [-70, -45],
+    [70, -45],
+    [-70, 45],
+  ]) {
     const before = await state();
     await page.mouse.down();
     await expect(host).toHaveCSS('cursor', 'grabbing');
@@ -46,9 +53,12 @@ test('holding the plot grabs both axes and release stops all mouse movement', as
 
 test('release outside the plot and lost capture cannot leave a mouse pan active', async ({ page }) => {
   const host = page.locator('#chart');
-  await host.evaluate(el => {
-    el.style.width = '900px'; el.style.height = '500px';
-    el.addEventListener('pointerdown', e => { (window as any).heldPointer = (e as PointerEvent).pointerId; });
+  await host.evaluate((el) => {
+    el.style.width = '900px';
+    el.style.height = '500px';
+    el.addEventListener('pointerdown', (e) => {
+      (window as any).heldPointer = (e as PointerEvent).pointerId;
+    });
   });
   await page.waitForFunction(() => (window as any).chart.timeScale.width < 900);
   for (const end of ['outside', 'capture', 'cancel']) {
@@ -81,22 +91,32 @@ test('trackpad magnitude, horizontal pan and price-axis wheel stay independent',
   const result = await page.evaluate(async () => {
     const chart = (window as any).chart;
     const host = document.getElementById('chart')!;
-    const wheel = (x: number, dx: number, dy: number) => host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: 200, deltaX: dx, deltaY: dy }));
+    const wheel = (x: number, dx: number, dy: number) =>
+      host.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: x, clientY: 200, deltaX: dx, deltaY: dy }));
     const before = chart.timeScale.barSpacing;
     wheel(400, 0, -1);
-    await new Promise(r => setTimeout(r, 450));
+    await new Promise((r) => setTimeout(r, 450));
     const tiny = chart.timeScale.barSpacing / before;
     const from = chart.getVisibleLogicalRange().from;
     const spacing = chart.timeScale.barSpacing;
     wheel(400, 80, 0);
-    await new Promise(r => setTimeout(r, 450));
+    await new Promise((r) => setTimeout(r, 450));
     const pan = { spacing: chart.timeScale.barSpacing, from: chart.getVisibleLogicalRange().from };
     const scale = chart.panes()[0].priceScale;
     const span = scale.priceRange().max - scale.priceRange().min;
     const price = scale.yToPrice(200);
     wheel(1190, 0, -100);
-    await new Promise(r => setTimeout(r, 100));
-    return { tiny, from, spacing, pan, axisSpacing: chart.timeScale.barSpacing, axisSpan: scale.priceRange().max - scale.priceRange().min, span, priceY: scale.priceToY(price) };
+    await new Promise((r) => setTimeout(r, 100));
+    return {
+      tiny,
+      from,
+      spacing,
+      pan,
+      axisSpacing: chart.timeScale.barSpacing,
+      axisSpan: scale.priceRange().max - scale.priceRange().min,
+      span,
+      priceY: scale.priceToY(price),
+    };
   });
   expect(result.tiny).toBeCloseTo(1.0009535561, 8);
   expect(result.pan.spacing).toBe(result.spacing);
@@ -107,11 +127,14 @@ test('trackpad magnitude, horizontal pan and price-axis wheel stay independent',
 });
 
 test('a newly visible extreme eases on canvas and settles on the full price range', async ({ page }, info) => {
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   const samples = await page.evaluate(async () => {
     const chart = (window as any).chart;
     const values = [chart.priceToCoordinate(23800)];
-    document.getElementById('chart')!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 1130, clientY: 200, deltaY: 100 }));
+    document
+      .getElementById('chart')!
+      .dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: 1130, clientY: 200, deltaY: 100 }));
     const started = performance.now();
     while (performance.now() - started < 1000) {
       await new Promise(requestAnimationFrame);
@@ -127,14 +150,13 @@ test('a newly visible extreme eases on canvas and settles on the full price rang
   // of the gap, so one frame that arrives 55 ms late on a loaded runner covers
   // half the travel, and a cap on the largest step failed WebKit in 6 of 22
   // runs. A jump shows no frame partway at all.
-  const partway = samples.values.filter(y => {
+  const partway = samples.values.filter((y) => {
     const done = Math.abs(y - samples.values[0]) / travel;
     return done > 0.1 && done < 0.9;
   });
   expect(partway.length).toBeGreaterThan(0);
   // A wall-clock sample can end before the animation's final render frame.
-  await expect.poll(() => page.evaluate(() => (window as any).chart.panes()[0].priceScale.priceRange()))
-    .toEqual({ min: 23738.75, max: 24251.25 });
+  await expect.poll(() => page.evaluate(() => (window as any).chart.panes()[0].priceScale.priceRange())).toEqual({ min: 23738.75, max: 24251.25 });
   expect(errors).toEqual([]);
   await info.attach('settled price transition', { body: await page.screenshot(), contentType: 'image/png' });
 });

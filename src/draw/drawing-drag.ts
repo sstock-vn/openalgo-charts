@@ -95,7 +95,10 @@ export class DrawingDrag {
     d.points.forEach((q, i) => {
       const at = press === null ? null : this._host._screen.toPixel(q, d.paneIndex);
       const dist = at === null || press === null ? i : Math.hypot(at.x - press.x, at.y - press.y);
-      if (dist < bestD) { bestD = dist; best = i; }
+      if (dist < bestD) {
+        bestD = dist;
+        best = i;
+      }
     });
     return best;
   }
@@ -128,15 +131,13 @@ export class DrawingDrag {
       // the selection is what moves, and a drag that moved something other than
       // what it grabbed would be a surprise.
       if (handle === null && !this._host._selection.includes(rawId)) this._host.select(rawId);
-      let moving = handle === null
-        ? this._host._targets(this._host._selection).filter((m) => m.locked !== true && !readOnly(m))
-        : [d];
+      let moving = handle === null ? this._host._targets(this._host._selection).filter((m) => m.locked !== true && !readOnly(m)) : [d];
       // The copy key (Alt, or Ctrl/Cmd under `'mod'`) on a body moves copies instead, and only once the pointer has
       // really travelled: a copy dropped by a jitter would sit unseen under
       // the drawing it copies.
       const how = this._host._opts.gestures.dragCopy;
-      const copy = handle === null && how !== false
-        && (how === 'mod' ? p.modifiers?.ctrl === true || p.modifiers?.meta === true : p.modifiers?.alt === true);
+      const copy =
+        handle === null && how !== false && (how === 'mod' ? p.modifiers?.ctrl === true || p.modifiers?.meta === true : p.modifiers?.alt === true);
       if (copy && !this._travelled(p)) return;
       // Snapshot once per gesture so undo restores the pre-drag position, not
       // an intermediate frame.
@@ -147,15 +148,19 @@ export class DrawingDrag {
       const lead = moving.indexOf(d);
       if (copy) moving = this._copies(moving);
       this._dragStart = {
-        id: rawId, handle,
-        undo, redo,
+        id: rawId,
+        handle,
+        undo,
+        redo,
         from: { time: p.fromTime ?? p.time, price: p.fromPrice ?? p.price },
         origin: this._host._screen.dragOrigin(p),
         anchor: handle === null ? this._grabbedAnchor(d, p) : null,
         lead: moving[lead]?.id ?? rawId,
         ...(copy ? { copy: { ids: moving.map((m) => m.id), sources } } : {}),
         items: moving.map((m) => ({
-          id: m.id, paneIndex: m.paneIndex, points: m.points.map((q) => ({ ...q })),
+          id: m.id,
+          paneIndex: m.paneIndex,
+          points: m.points.map((q) => ({ ...q })),
           ...(m.space === 'viewport' ? { viewportPoints: (m.viewportPoints ?? []).map((q) => ({ ...q })) } : {}),
         })),
       };
@@ -165,7 +170,10 @@ export class DrawingDrag {
       // costs; a drag with nothing to lift never touches it.
       let lifted = false;
       for (const m of moving) {
-        if (!this._host._layerSet._onTop(m)) { this._lifted.add(m.id); lifted = true; }
+        if (!this._host._layerSet._onTop(m)) {
+          this._lifted.add(m.id);
+          lifted = true;
+        }
       }
       this._moveDrag(p, d, handle);
       if (lifted) this._host._sync();
@@ -205,7 +213,7 @@ export class DrawingDrag {
   }
 
   private _emitDragPreview(): void {
-    const drawings = this._dragStart?.items.map(item => this._host.get(item.id)).filter((d): d is Drawing => d !== undefined) ?? [];
+    const drawings = this._dragStart?.items.map((item) => this._host.get(item.id)).filter((d): d is Drawing => d !== undefined) ?? [];
     this._host._chart.emit('draw:preview', { drawings: drawings.map(cloneDrawing) });
   }
 
@@ -228,7 +236,7 @@ export class DrawingDrag {
     this._host._history._pendingHistory = null;
     this._lifted.clear();
     if (sync && this._host._chart.isDestroyed !== true) this._host._sync();
-    this._host._chart.emit('draw:preview-clear', { ids: start.items.map(item => item.id) });
+    this._host._chart.emit('draw:preview-clear', { ids: start.items.map((item) => item.id) });
     return true;
   }
 
@@ -242,7 +250,7 @@ export class DrawingDrag {
       const pull = this._pullShape(start, p.time - start.from.time, p.price - start.from.price);
       let dt = pull?.dt ?? p.time - start.from.time;
       // On bar times: the first data anchor lands on a bar, and the rest keep their distance from it.
-      const lead = start.items.find(item => item.viewportPoints === undefined)?.points[0];
+      const lead = start.items.find((item) => item.viewportPoints === undefined)?.points[0];
       if (this._host._opts.placement?.snapTimeToBars === true && lead !== undefined) dt = this._host._screen.barTime(lead.time + dt) - lead.time;
       const dp = pull?.dp ?? p.price - start.from.price;
       const dy = this._host._screen.pixelDelta(start.from.price, pull === null ? p.price : start.from.price + dp, p.paneIndex);
@@ -279,7 +287,12 @@ export class DrawingDrag {
         // Where the box reaches an edge before the handle does (a label above
         // a box), the handle stops short instead of pushing the other corners
         // away from the edge it was dragged to.
-        placed[handle] = placeViewportAnchors(d, placed.map((q) => ({ x: q.x / width, y: q.y / height })), width, height)[handle]!;
+        placed[handle] = placeViewportAnchors(
+          d,
+          placed.map((q) => ({ x: q.x / width, y: q.y / height })),
+          width,
+          height,
+        )[handle]!;
         d.viewportPoints = this._host._screen.pinPlot(d, placed, frame);
       }
     } else if (handle >= 0 && handle < d.points.length) {
@@ -289,8 +302,10 @@ export class DrawingDrag {
       // Shift on the handle of a two-anchor line locks it to the 45 degree
       // step about the other anchor, the same way placement does, and the
       // lock wins over the magnet there too.
-      const locked = this._host._shift && item.points.length === 2 && hasDrawingTool(d.tool) && getDrawingTool(d.tool).angleLock === true
-        ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex, this._host._opts.placement?.snapTimeToBars === true) : null;
+      const locked =
+        this._host._shift && item.points.length === 2 && hasDrawingTool(d.tool) && getDrawingTool(d.tool).angleLock === true
+          ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex, this._host._opts.placement?.snapTimeToBars === true)
+          : null;
       const landed = this._onBar(locked ?? this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
       const placed = this._host._screen.landAnchor(d.tool, handle, landed, item.points, d.paneIndex);
       const moved = item.points.map((q, i) => (i === handle ? { ...q, ...placed } : { ...q }));
@@ -307,7 +322,12 @@ export class DrawingDrag {
       if (tool?.dragHandle === undefined || first === undefined) return;
       const target: DrawingPoint = { time: p.time, price: p.paneIndex === d.paneIndex ? p.price : first.price };
       const landed = this._onBar(this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
-      d.points = tool.dragHandle(handle, landed, item.points.map(q => ({ ...q })), d);
+      d.points = tool.dragHandle(
+        handle,
+        landed,
+        item.points.map((q) => ({ ...q })),
+        d,
+      );
     }
   }
 
@@ -327,7 +347,7 @@ export class DrawingDrag {
     const moved = this._dragStart.items.map((i) => this._host.get(i.id)).filter((m): m is Drawing => m !== undefined);
     const copied = this._dragStart.copy !== undefined;
     this._dragStart = null;
-    this._host._chart.emit('draw:preview-clear', { ids: moved.map(d => d.id) });
+    this._host._chart.emit('draw:preview-clear', { ids: moved.map((d) => d.id) });
     // Whatever was lifted for the gesture goes back under the series.
     if (this._lifted.size > 0) {
       this._lifted.clear();
@@ -336,7 +356,11 @@ export class DrawingDrag {
     // A copy is new at the drop: announced once, where it landed, so a link
     // or an autosave never sees it at the place it was copied from.
     for (const m of moved) this._host._chart.emit(copied ? 'draw:add' : 'draw:update', { drawing: m });
-    if (moved.length > 0) this._host._emitChange(moved.map((m) => m.id), copied ? 'add' : 'update');
+    if (moved.length > 0)
+      this._host._emitChange(
+        moved.map((m) => m.id),
+        copied ? 'add' : 'update',
+      );
   }
 
   /**
@@ -351,7 +375,10 @@ export class DrawingDrag {
     const start = this._dragStart;
     if (start === null) return;
     // A drawing that paints in every pane is re-listed in every pane.
-    const everywhere = start.items.some((i) => { const d = this._host.get(i.id); return d !== undefined && spansPanes(d); });
+    const everywhere = start.items.some((i) => {
+      const d = this._host.get(i.id);
+      return d !== undefined && spansPanes(d);
+    });
     const panes = everywhere ? new Set(this._host._layerSet._layers.keys()) : new Set(start.items.map((i) => i.paneIndex));
     const shown = this._host._shownFilter();
     for (const pane of panes) {

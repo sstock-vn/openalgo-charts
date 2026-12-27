@@ -15,7 +15,7 @@ const YELLOW = 'yellow';
 
 async function mount(page: Page, width = 1200, height = 760) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width, height });
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__ready);
@@ -31,12 +31,35 @@ async function mount(page: Page, width = 1200, height = 760) {
     chart.addSeries('candlestick').setData(bars);
     chart.setVisibleLogicalRange({ from: 60, to: 160 });
     const draw = new DrawingController(chart);
-    const note = draw.add({ tool: 'text', paneIndex: 0, points: [], space: 'viewport', viewportPoints: [{ x: 0.04, y: 0.05 }],
-      style: {}, text: { value: 'Pinned note', color: '#ffd400', fontSize: 18, bold: true } });
-    const box = draw.add({ tool: 'rectangle', paneIndex: 0, points: [], space: 'viewport',
-      viewportPoints: [{ x: 0.55, y: 0.12 }, { x: 0.8, y: 0.3 }], style: { color: '#ff00ff', lineWidth: 4 } });
-    const moving = draw.add({ tool: 'rectangle', paneIndex: 0,
-      points: [{ time: bars[100].time, price: 23700 }, { time: bars[120].time, price: 23600 }], style: { color: '#00ffff', lineWidth: 4 } });
+    const note = draw.add({
+      tool: 'text',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [{ x: 0.04, y: 0.05 }],
+      style: {},
+      text: { value: 'Pinned note', color: '#ffd400', fontSize: 18, bold: true },
+    });
+    const box = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.55, y: 0.12 },
+        { x: 0.8, y: 0.3 },
+      ],
+      style: { color: '#ff00ff', lineWidth: 4 },
+    });
+    const moving = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      points: [
+        { time: bars[100].time, price: 23700 },
+        { time: bars[120].time, price: 23600 },
+      ],
+      style: { color: '#00ffff', lineWidth: 4 },
+    });
     (window as any).__pin = { chart, draw, note: note.id, box: box.id, moving: moving.id };
   });
   // Park the pointer off the plot so no hover ring is in the pixels.
@@ -46,26 +69,30 @@ async function mount(page: Page, width = 1200, height = 760) {
 
 /** Bounding box, in device px, of the pixels of one colour on the pane's top canvas. */
 async function inkBox(page: Page, color: string, selector = '#c canvas', index = 1): Promise<Box> {
-  return page.locator(selector).nth(index).evaluate((element, which) => {
-    const c = element as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, count: 0 };
-    for (let y = 0; y < c.height; y++) {
-      for (let x = 0; x < c.width; x++) {
-        const i = (y * c.width + x) * 4;
-        const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
-        if (a < 120) continue;
-        const hit = which === 'magenta' ? r > 180 && g < 90 && b > 180
-          : which === 'cyan' ? r < 90 && g > 180 && b > 180
-          : r > 200 && g > 170 && b < 80;
-        if (!hit) continue;
-        box.count++;
-        box.x0 = Math.min(box.x0, x); box.y0 = Math.min(box.y0, y);
-        box.x1 = Math.max(box.x1, x); box.y1 = Math.max(box.y1, y);
+  return page
+    .locator(selector)
+    .nth(index)
+    .evaluate((element, which) => {
+      const c = element as HTMLCanvasElement;
+      const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, count: 0 };
+      for (let y = 0; y < c.height; y++) {
+        for (let x = 0; x < c.width; x++) {
+          const i = (y * c.width + x) * 4;
+          const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
+          if (a < 120) continue;
+          const hit =
+            which === 'magenta' ? r > 180 && g < 90 && b > 180 : which === 'cyan' ? r < 90 && g > 180 && b > 180 : r > 200 && g > 170 && b < 80;
+          if (!hit) continue;
+          box.count++;
+          box.x0 = Math.min(box.x0, x);
+          box.y0 = Math.min(box.y0, y);
+          box.x1 = Math.max(box.x1, x);
+          box.y1 = Math.max(box.y1, y);
+        }
       }
-    }
-    return box;
-  }, color);
+      return box;
+    }, color);
 }
 
 const same = (a: Box, b: Box, tolerance = 1) => {
@@ -103,10 +130,11 @@ test('a pinned note and box hold their pixels through a pan while a data box mov
   await page.mouse.move(500, 500);
   await page.mouse.wheel(0, -400);
   await page.mouse.move(2, 2);
-  const span = () => page.evaluate(() => {
-    const range = (window as any).__pin.chart.getVisibleLogicalRange();
-    return range.to - range.from;
-  });
+  const span = () =>
+    page.evaluate(() => {
+      const range = (window as any).__pin.chart.getVisibleLogicalRange();
+      return range.to - range.from;
+    });
   await expect.poll(async () => Math.abs((await span()) - (range1.to - range1.from))).toBeGreaterThan(2);
   same(await inkBox(page, MAGENTA), before.box);
   same(await inkBox(page, YELLOW), before.note);
@@ -184,7 +212,7 @@ test.describe('at a device pixel ratio of two', () => {
 
 test('the widget pins a drawing from its properties, and a pan leaves it in place', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1100, height: 720 });
   await page.goto('/tests/e2e/drawing-viewport-fixture.html');
   await page.waitForFunction(() => !!(window as any).__viewport);
@@ -202,10 +230,14 @@ test('the widget pins a drawing from its properties, and a pan leaves it in plac
   const anchor = page.locator('.oac-props [data-key="space"] select');
   await expect(anchor).toHaveValue('data');
   await anchor.selectOption('viewport');
-  await expect.poll(() => page.evaluate(() => {
-    const { widget, rectId } = (window as any).__viewport;
-    return widget.draw.get(rectId).space;
-  })).toBe('viewport');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { widget, rectId } = (window as any).__viewport;
+        return widget.draw.get(rectId).space;
+      }),
+    )
+    .toBe('viewport');
   await expect(anchor).toHaveValue('viewport');
   await anchor.scrollIntoViewIfNeeded();
   await page.locator('.oac-props').screenshot({ path: info.outputPath('widget-anchor-row.png') });
@@ -233,26 +265,31 @@ const GREEN = 'green';
 /** Bounding box of one colour's ink, like `inkBox`, with pure green for the table. */
 async function ink(page: Page, color: string): Promise<Box> {
   if (color !== GREEN) return inkBox(page, color);
-  return page.locator('#c canvas').nth(1).evaluate((element) => {
-    const c = element as HTMLCanvasElement;
-    const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, count: 0 };
-    for (let y = 0; y < c.height; y++) {
-      for (let x = 0; x < c.width; x++) {
-        const i = (y * c.width + x) * 4;
-        if (data[i + 3] < 120 || !(data[i] < 90 && data[i + 1] > 200 && data[i + 2] < 90)) continue;
-        box.count++;
-        box.x0 = Math.min(box.x0, x); box.y0 = Math.min(box.y0, y);
-        box.x1 = Math.max(box.x1, x); box.y1 = Math.max(box.y1, y);
+  return page
+    .locator('#c canvas')
+    .nth(1)
+    .evaluate((element) => {
+      const c = element as HTMLCanvasElement;
+      const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, count: 0 };
+      for (let y = 0; y < c.height; y++) {
+        for (let x = 0; x < c.width; x++) {
+          const i = (y * c.width + x) * 4;
+          if (data[i + 3] < 120 || !(data[i] < 90 && data[i + 1] > 200 && data[i + 2] < 90)) continue;
+          box.count++;
+          box.x0 = Math.min(box.x0, x);
+          box.y0 = Math.min(box.y0, y);
+          box.x1 = Math.max(box.x1, x);
+          box.y1 = Math.max(box.y1, y);
+        }
       }
-    }
-    return box;
-  });
+      return box;
+    });
 }
 
 async function mountEdges(page: Page, width = 1200, height = 760) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width, height });
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__ready);
@@ -268,13 +305,43 @@ async function mountEdges(page: Page, width = 1200, height = 760) {
     chart.addSeries('candlestick').setData(bars);
     chart.setVisibleLogicalRange({ from: 60, to: 160 });
     const draw = new DrawingController(chart);
-    const note = draw.add({ tool: 'text', paneIndex: 0, points: [], space: 'viewport', viewportPoints: [{ x: 0.1, y: 0.1 }],
-      style: {}, text: { value: 'Pinned note', color: '#ffd400', fontSize: 18, bold: true } });
-    const table = draw.add({ tool: 'table', paneIndex: 0, points: [], space: 'viewport', viewportPoints: [{ x: 0.4, y: 0.4 }],
-      style: { lineWidth: 2 }, text: { value: 'Level|Price\nEntry|23810\nStop|23640', color: '#00ff00', borderColor: '#00ff00', fontSize: 14 } });
-    const box = draw.add({ tool: 'rectangle', paneIndex: 0, points: [], space: 'viewport',
-      viewportPoints: [{ x: 0.6, y: 0.55 }, { x: 0.8, y: 0.8 }], style: { color: '#ff00ff', lineWidth: 4 } });
-    (window as any).__edge = { chart, draw, ids: { [note.id]: 'yellow', [table.id]: 'green', [box.id]: 'magenta' }, note: note.id, table: table.id, box: box.id };
+    const note = draw.add({
+      tool: 'text',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [{ x: 0.1, y: 0.1 }],
+      style: {},
+      text: { value: 'Pinned note', color: '#ffd400', fontSize: 18, bold: true },
+    });
+    const table = draw.add({
+      tool: 'table',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [{ x: 0.4, y: 0.4 }],
+      style: { lineWidth: 2 },
+      text: { value: 'Level|Price\nEntry|23810\nStop|23640', color: '#00ff00', borderColor: '#00ff00', fontSize: 14 },
+    });
+    const box = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.6, y: 0.55 },
+        { x: 0.8, y: 0.8 },
+      ],
+      style: { color: '#ff00ff', lineWidth: 4 },
+    });
+    (window as any).__edge = {
+      chart,
+      draw,
+      ids: { [note.id]: 'yellow', [table.id]: 'green', [box.id]: 'magenta' },
+      note: note.id,
+      table: table.id,
+      box: box.id,
+    };
   });
   await page.mouse.move(2, 2);
   return errors;
@@ -305,8 +372,8 @@ async function expectWholeAndClickable(page: Page, id: string, color: string, fu
   const { dpr } = await plotSize(page);
   const now = await ink(page, color);
   expect(now.count, `${where}: painted`).toBeGreaterThan(full.count * 0.6 * Math.min(scale.x, scale.y));
-  expect(Math.abs((now.x1 - now.x0) - (full.x1 - full.x0) * scale.x), `${where}: full width`).toBeLessThanOrEqual(4 * dpr);
-  expect(Math.abs((now.y1 - now.y0) - (full.y1 - full.y0) * scale.y), `${where}: full height`).toBeLessThanOrEqual(4 * dpr);
+  expect(Math.abs(now.x1 - now.x0 - (full.x1 - full.x0) * scale.x), `${where}: full width`).toBeLessThanOrEqual(4 * dpr);
+  expect(Math.abs(now.y1 - now.y0 - (full.y1 - full.y0) * scale.y), `${where}: full height`).toBeLessThanOrEqual(4 * dpr);
   await page.evaluate(() => (window as any).__edge.draw.select(null));
   // Near its top-right, clear of the chart's logo mark in the bottom-left.
   await page.mouse.click((now.x1 - 6 * dpr) / dpr, (now.y0 + 6 * dpr) / dpr);
@@ -331,7 +398,11 @@ async function throwTo(page: Page, from: Box, sx: number, sy: number) {
 async function edgesAndResize(page: Page, info: { outputPath(name: string): string }, prefix: string) {
   const ids = await page.evaluate(() => {
     const { note, table, box } = (window as any).__edge;
-    return [[note, 'yellow'], [table, 'green'], [box, 'magenta']] as [string, string][];
+    return [
+      [note, 'yellow'],
+      [table, 'green'],
+      [box, 'magenta'],
+    ] as [string, string][];
   });
   const full = new Map<string, Box>();
   for (const [id, color] of ids) {
@@ -339,7 +410,13 @@ async function edgesAndResize(page: Page, info: { outputPath(name: string): stri
     full.set(id, await ink(page, color));
     expect(full.get(id)!.count).toBeGreaterThan(20);
   }
-  const corners: [number, number, string][] = [[1, 1, 'bottom-right'], [-1, -1, 'top-left'], [1, -1, 'top-right'], [-1, 1, 'bottom-left'], [1, 1, 'bottom-right']];
+  const corners: [number, number, string][] = [
+    [1, 1, 'bottom-right'],
+    [-1, -1, 'top-left'],
+    [1, -1, 'top-right'],
+    [-1, 1, 'bottom-left'],
+    [1, 1, 'bottom-right'],
+  ];
   for (const [id, color] of ids) {
     await only(page, id);
     for (const [sx, sy, name] of corners) {
@@ -347,8 +424,10 @@ async function edgesAndResize(page: Page, info: { outputPath(name: string): stri
       const now = await expectWholeAndClickable(page, id, color, full.get(id)!, `${color} ${name}`);
       // It went all the way into the corner it was thrown at.
       const { w, h, dpr } = await plotSize(page);
-      if (sx > 0) expect(now.x1).toBeGreaterThan(w * dpr - 24 * dpr); else expect(now.x0).toBeLessThan(24 * dpr);
-      if (sy > 0) expect(now.y1).toBeGreaterThan(h * dpr - 24 * dpr); else expect(now.y0).toBeLessThan(24 * dpr);
+      if (sx > 0) expect(now.x1).toBeGreaterThan(w * dpr - 24 * dpr);
+      else expect(now.x0).toBeLessThan(24 * dpr);
+      if (sy > 0) expect(now.y1).toBeGreaterThan(h * dpr - 24 * dpr);
+      else expect(now.y0).toBeLessThan(24 * dpr);
       if (name === 'bottom-right') await page.screenshot({ path: info.outputPath(`${prefix}${color}-${name}.png`) });
     }
   }
@@ -400,7 +479,7 @@ test.describe('the whole drawing at a device pixel ratio of two', () => {
 
 async function mountLabelled(page: Page) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__ready);
@@ -416,9 +495,18 @@ async function mountLabelled(page: Page) {
     chart.addSeries('candlestick').setData(bars);
     chart.setVisibleLogicalRange({ from: 60, to: 160 });
     const draw = new DrawingController(chart);
-    const box = draw.add({ tool: 'rectangle', paneIndex: 0, points: [], space: 'viewport',
-      viewportPoints: [{ x: 0.3, y: 0.4 }, { x: 0.6, y: 0.7 }], style: { color: '#ff00ff', lineWidth: 4 },
-      text: { value: 'Outside label', position: 'outside', color: '#ffd400', fontSize: 18, bold: true } });
+    const box = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.3, y: 0.4 },
+        { x: 0.6, y: 0.7 },
+      ],
+      style: { color: '#ff00ff', lineWidth: 4 },
+      text: { value: 'Outside label', position: 'outside', color: '#ffd400', fontSize: 18, bold: true },
+    });
     (window as any).__label = { chart, draw, box: box.id };
   });
   await page.mouse.move(2, 2);
@@ -436,7 +524,7 @@ async function labelAtTheTop(page: Page, info: { outputPath(name: string): strin
   const top = (18 * 1.35 + 6 - 2) * dpr;
   const whole = (at: { label: Box; box: Box }) => {
     expect(at.label.count).toBeGreaterThan(full.label.count * 0.9);
-    expect(Math.abs((at.label.y1 - at.label.y0) - (full.label.y1 - full.label.y0))).toBeLessThanOrEqual(2 * dpr);
+    expect(Math.abs(at.label.y1 - at.label.y0 - (full.label.y1 - full.label.y0))).toBeLessThanOrEqual(2 * dpr);
     expect(at.label.y0).toBeGreaterThanOrEqual(0);
     expect(at.label.y1).toBeLessThan(at.box.y0);
     expect(Math.abs(at.box.y0 - top)).toBeLessThanOrEqual(2 * dpr);
@@ -460,7 +548,12 @@ async function labelAtTheTop(page: Page, info: { outputPath(name: string): strin
   // The body thrown past the top-right corner keeps the label whole on the plot.
   await page.evaluate(() => {
     const { draw, box } = (window as any).__label;
-    draw.update(box, { viewportPoints: [{ x: 0.3, y: 0.4 }, { x: 0.6, y: 0.7 }] });
+    draw.update(box, {
+      viewportPoints: [
+        { x: 0.3, y: 0.4 },
+        { x: 0.6, y: 0.7 },
+      ],
+    });
   });
   await page.mouse.move(2, 2);
   const from = await inkBox(page, MAGENTA);
@@ -470,7 +563,7 @@ async function labelAtTheTop(page: Page, info: { outputPath(name: string): strin
   await page.mouse.move(2, 2);
   const thrown = { label: await inkBox(page, YELLOW), box: await inkBox(page, MAGENTA) };
   whole(thrown);
-  expect(Math.abs((thrown.box.y1 - thrown.box.y0) - (full.box.y1 - full.box.y0))).toBeLessThanOrEqual(2 * dpr);
+  expect(Math.abs(thrown.box.y1 - thrown.box.y0 - (full.box.y1 - full.box.y0))).toBeLessThanOrEqual(2 * dpr);
   await page.screenshot({ path: info.outputPath(`${prefix}label-thrown-top.png`) });
   // Still clickable where it landed.
   await page.mouse.click((thrown.box.x1 - 6 * dpr) / dpr, (thrown.box.y0 + 6 * dpr) / dpr);
@@ -514,14 +607,20 @@ async function inkAll(page: Page, color: string): Promise<PageBox> {
           const i = (y * c.width + x) * 4;
           const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
           if (a < 120) continue;
-          const hit = which === 'magenta' ? r > 180 && g < 90 && b > 180
-            : which === 'cyan' ? r < 90 && g > 180 && b > 180
-            : which === 'green' ? r < 90 && g > 200 && b < 90
-            : r > 200 && g > 170 && b < 80;
+          const hit =
+            which === 'magenta'
+              ? r > 180 && g < 90 && b > 180
+              : which === 'cyan'
+                ? r < 90 && g > 180 && b > 180
+                : which === 'green'
+                  ? r < 90 && g > 200 && b < 90
+                  : r > 200 && g > 170 && b < 80;
           if (!hit) continue;
           out.count++;
-          out.x0 = Math.min(out.x0, rect.left + x * sx); out.y0 = Math.min(out.y0, rect.top + y * sy);
-          out.x1 = Math.max(out.x1, rect.left + x * sx); out.y1 = Math.max(out.y1, rect.top + y * sy);
+          out.x0 = Math.min(out.x0, rect.left + x * sx);
+          out.y0 = Math.min(out.y0, rect.top + y * sy);
+          out.x1 = Math.max(out.x1, rect.left + x * sx);
+          out.y1 = Math.max(out.y1, rect.top + y * sy);
         }
       }
     }
@@ -537,9 +636,11 @@ const samePage = (a: PageBox, b: PageBox, tolerance = 1.5) => {
   expect(Math.abs(a.y1 - b.y1)).toBeLessThanOrEqual(tolerance);
 };
 
-test('a pinned ellipse and table hold through a pan, a note follows its pane through a move and a fold, and a paste lands at the offset', async ({ page }, info) => {
+test('a pinned ellipse and table hold through a pan, a note follows its pane through a move and a fold, and a paste lands at the offset', async ({
+  page,
+}, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__ready);
@@ -553,29 +654,72 @@ test('a pinned ellipse and table hold through a pan, a note follows its pane thr
       return { time: 1750000000 + i * 86400, open: close - 20, high: close + 35, low: close - 40, close };
     });
     chart.addSeries('candlestick').setData(bars);
-    chart.addSeries('line', { paneIndex: 1, style: { color: '#8080ff' } }).setData(bars.map(b => ({ time: b.time, value: b.close })));
-    chart.addSeries('line', { paneIndex: 2, style: { color: '#8080ff' } }).setData(bars.map(b => ({ time: b.time, value: b.open })));
+    chart.addSeries('line', { paneIndex: 1, style: { color: '#8080ff' } }).setData(bars.map((b) => ({ time: b.time, value: b.close })));
+    chart.addSeries('line', { paneIndex: 2, style: { color: '#8080ff' } }).setData(bars.map((b) => ({ time: b.time, value: b.open })));
     chart.setVisibleLogicalRange({ from: 60, to: 160 });
     let memory = '';
-    const draw = new DrawingController(chart, { clipboard: { writeText: async (t: string) => { memory = t; }, readText: async () => memory } });
-    const ellipse = draw.add({ tool: 'ellipse', paneIndex: 0, points: [], space: 'viewport',
-      viewportPoints: [{ x: 0.55, y: 0.12 }, { x: 0.8, y: 0.45 }], style: { color: '#ff00ff', lineWidth: 4, fill: false } });
-    const table = draw.add({ tool: 'table', paneIndex: 0, points: [], space: 'viewport', viewportPoints: [{ x: 0.08, y: 0.1 }],
-      style: { lineWidth: 2 }, text: { value: 'Level|Price\nEntry|23810\nStop|23640', color: '#00ff00', borderColor: '#00ff00', fontSize: 14 } });
-    const note = draw.add({ tool: 'text', paneIndex: 1, points: [], space: 'viewport', viewportPoints: [{ x: 0.3, y: 0.25 }],
-      style: {}, text: { value: 'Pane note', color: '#ffd400', fontSize: 16, bold: true } });
-    const moving = draw.add({ tool: 'rectangle', paneIndex: 0,
-      points: [{ time: bars[100].time, price: 23700 }, { time: bars[120].time, price: 23600 }], style: { color: '#00ffff', lineWidth: 4 } });
+    const draw = new DrawingController(chart, {
+      clipboard: {
+        writeText: async (t: string) => {
+          memory = t;
+        },
+        readText: async () => memory,
+      },
+    });
+    const ellipse = draw.add({
+      tool: 'ellipse',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.55, y: 0.12 },
+        { x: 0.8, y: 0.45 },
+      ],
+      style: { color: '#ff00ff', lineWidth: 4, fill: false },
+    });
+    const table = draw.add({
+      tool: 'table',
+      paneIndex: 0,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [{ x: 0.08, y: 0.1 }],
+      style: { lineWidth: 2 },
+      text: { value: 'Level|Price\nEntry|23810\nStop|23640', color: '#00ff00', borderColor: '#00ff00', fontSize: 14 },
+    });
+    const note = draw.add({
+      tool: 'text',
+      paneIndex: 1,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [{ x: 0.3, y: 0.25 }],
+      style: {},
+      text: { value: 'Pane note', color: '#ffd400', fontSize: 16, bold: true },
+    });
+    const moving = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      points: [
+        { time: bars[100].time, price: 23700 },
+        { time: bars[120].time, price: 23600 },
+      ],
+      style: { color: '#00ffff', lineWidth: 4 },
+    });
     (window as any).__panes = { chart, draw, ellipse: ellipse.id, table: table.id, note: note.id, moving: moving.id };
   });
   await page.mouse.move(2, 2);
-  const paneFrame = (index: number) => page.evaluate((i) => {
-    const { chart } = (window as any).__panes;
-    const pane = chart.panes()[i];
-    return { top: chart.priceToCoordinate(pane.yToPrice(0), i), h: pane.priceScale.height, w: chart.timeScale.width };
-  }, index);
+  const paneFrame = (index: number) =>
+    page.evaluate((i) => {
+      const { chart } = (window as any).__panes;
+      const pane = chart.panes()[i];
+      return { top: chart.priceToCoordinate(pane.yToPrice(0), i), h: pane.priceScale.height, w: chart.timeScale.width };
+    }, index);
 
-  const before = { ellipse: await inkAll(page, MAGENTA), table: await inkAll(page, GREEN), note: await inkAll(page, YELLOW), moving: await inkAll(page, CYAN) };
+  const before = {
+    ellipse: await inkAll(page, MAGENTA),
+    table: await inkAll(page, GREEN),
+    note: await inkAll(page, YELLOW),
+    moving: await inkAll(page, CYAN),
+  };
   expect(before.note.count).toBeGreaterThan(20);
   await page.screenshot({ path: info.outputPath('panes-before.png') });
   await pan(page, { x: 300, y: 380 }, -260, 0);
@@ -589,14 +733,19 @@ test('a pinned ellipse and table hold through a pan, a note follows its pane thr
   const upper = await paneFrame(1);
   const fraction = { x: before.note.x0 / upper.w, y: (before.note.y0 - upper.top) / upper.h };
   expect(await page.evaluate(() => (window as any).__panes.chart.movePane(1, 1))).toBe(true);
-  expect(await page.evaluate(() => { const { draw, note } = (window as any).__panes; return draw.get(note).paneIndex; })).toBe(2);
+  expect(
+    await page.evaluate(() => {
+      const { draw, note } = (window as any).__panes;
+      return draw.get(note).paneIndex;
+    }),
+  ).toBe(2);
   const lower = await paneFrame(2);
   expect(lower.top).toBeGreaterThan(upper.top + 20);
   await expect.poll(async () => (await inkAll(page, YELLOW)).y0).toBeGreaterThan(lower.top);
   const moved = await inkAll(page, YELLOW);
   expect(Math.abs(moved.x0 / lower.w - fraction.x) * lower.w).toBeLessThanOrEqual(3);
   expect(Math.abs((moved.y0 - lower.top) / lower.h - fraction.y) * lower.h).toBeLessThanOrEqual(3);
-  expect(Math.abs((moved.x1 - moved.x0) - (before.note.x1 - before.note.x0))).toBeLessThanOrEqual(2);
+  expect(Math.abs(moved.x1 - moved.x0 - (before.note.x1 - before.note.x0))).toBeLessThanOrEqual(2);
   await page.screenshot({ path: info.outputPath('panes-after-move.png') });
 
   // Folded to its strip, the pane shows no note; opened again, the note is back where it was.
@@ -636,10 +785,21 @@ test('a pinned box paints inside chart.plotRect, beside a left axis and in a low
     for (const id of [box, note, moving]) draw.remove(id);
     // A left scale gives the plot a left column, and a second pane moves the plot down.
     const bars = chart.primaryBars();
-    chart.addSeries('line', { priceScaleId: 'left' }).setData(bars.map((bar: { time: number; close: number }) => ({ time: bar.time, value: bar.close / 100 })));
+    chart
+      .addSeries('line', { priceScaleId: 'left' })
+      .setData(bars.map((bar: { time: number; close: number }) => ({ time: bar.time, value: bar.close / 100 })));
     chart.addSeries('line', { paneIndex: 1 }).setData(bars.map((bar: { time: number; close: number }) => ({ time: bar.time, value: bar.close })));
-    const pinned = draw.add({ tool: 'rectangle', paneIndex: 1, points: [], space: 'viewport',
-      viewportPoints: [{ x: 0.2, y: 0.25 }, { x: 0.6, y: 0.75 }], style: { color: '#ff00ff', lineWidth: 4 } });
+    const pinned = draw.add({
+      tool: 'rectangle',
+      paneIndex: 1,
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.2, y: 0.25 },
+        { x: 0.6, y: 0.75 },
+      ],
+      style: { color: '#ff00ff', lineWidth: 4 },
+    });
     (window as any).__pin.box = pinned.id;
     return { rect: chart.plotRect(1), top0: chart.plotRect(0), screen: draw.screenPoints(pinned.id), dpr: devicePixelRatio };
   });
@@ -650,11 +810,12 @@ test('a pinned box paints inside chart.plotRect, beside a left axis and in a low
   expect(layout.screen[0].y).toBeCloseTo(layout.rect.top + 0.25 * layout.rect.height, 6);
   expect(layout.screen[1].x).toBeCloseTo(layout.rect.left + 0.6 * layout.rect.width, 6);
   expect(layout.screen[1].y).toBeCloseTo(layout.rect.top + 0.75 * layout.rect.height, 6);
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('pinned-in-lower-pane.png') });
   // Pane 1's top canvas: its pixels sit where the rectangle says, within a stroke.
   const ink = await inkBox(page, MAGENTA, '#c canvas', 3);
-  const { rect, dpr } = layout, stroke = 4 * dpr;
+  const { rect, dpr } = layout,
+    stroke = 4 * dpr;
   expect(Math.abs(ink.x0 - (rect.left + 0.2 * rect.width) * dpr)).toBeLessThanOrEqual(stroke);
   expect(Math.abs(ink.x1 - (rect.left + 0.6 * rect.width) * dpr)).toBeLessThanOrEqual(stroke);
   expect(Math.abs(ink.y0 - 0.25 * rect.height * dpr)).toBeLessThanOrEqual(stroke);

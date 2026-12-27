@@ -23,12 +23,18 @@ import { darkTheme, lightTheme } from '../src/theme';
 import type { Bar } from '../src/model/bar';
 import { fakeDocument } from './helpers/fake-dom';
 
-const bars = (n: number): Bar[] => Array.from({ length: n }, (_, i) => {
-  const c = 100 + Math.sin(i / 4) * 5;
-  return { time: 1_700_000_000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: 10 + i };
-});
+const bars = (n: number): Bar[] =>
+  Array.from({ length: n }, (_, i) => {
+    const c = 100 + Math.sin(i / 4) * 5;
+    return { time: 1_700_000_000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: 10 + i };
+  });
 
-interface FakeQuery { media: string; listeners: Set<() => void>; addEventListener(type: string, fn: () => void): void; removeEventListener(type: string, fn: () => void): void }
+interface FakeQuery {
+  media: string;
+  listeners: Set<() => void>;
+  addEventListener(type: string, fn: () => void): void;
+  removeEventListener(type: string, fn: () => void): void;
+}
 
 /** A window with a ratio, resolution queries whose change the test fires, and a `resize` the test fires. */
 function fakeView(ratio: number) {
@@ -38,19 +44,33 @@ function fakeView(ratio: number) {
     devicePixelRatio: ratio,
     matchMedia(media: string): FakeQuery {
       const query: FakeQuery = {
-        media, listeners: new Set(),
-        addEventListener(type, fn) { if (type === 'change') this.listeners.add(fn); },
-        removeEventListener(type, fn) { if (type === 'change') this.listeners.delete(fn); },
+        media,
+        listeners: new Set(),
+        addEventListener(type, fn) {
+          if (type === 'change') this.listeners.add(fn);
+        },
+        removeEventListener(type, fn) {
+          if (type === 'change') this.listeners.delete(fn);
+        },
       };
       queries.push(query);
       return query;
     },
-    addEventListener(type: string, fn: () => void) { if (type === 'resize') resize.add(fn); },
-    removeEventListener(type: string, fn: () => void) { if (type === 'resize') resize.delete(fn); },
+    addEventListener(type: string, fn: () => void) {
+      if (type === 'resize') resize.add(fn);
+    },
+    removeEventListener(type: string, fn: () => void) {
+      if (type === 'resize') resize.delete(fn);
+    },
   };
   const latest = (): FakeQuery => queries[queries.length - 1];
-  const change = (next: number): void => { view.devicePixelRatio = next; for (const fn of [...latest().listeners]) fn(); };
-  const resized = (): void => { for (const fn of [...resize]) fn(); };
+  const change = (next: number): void => {
+    view.devicePixelRatio = next;
+    for (const fn of [...latest().listeners]) fn();
+  };
+  const resized = (): void => {
+    for (const fn of [...resize]) fn();
+  };
   return { view, queries, resize, latest, change, resized };
 }
 
@@ -58,8 +78,16 @@ function fakeView(ratio: number) {
 function manualFrames() {
   const queue: (() => void)[] = [];
   return {
-    raf: { schedule: (cb: () => void) => { queue.push(cb); return queue.length; }, cancel: () => {} },
-    run: (): void => { while (queue.length) queue.shift()!(); },
+    raf: {
+      schedule: (cb: () => void) => {
+        queue.push(cb);
+        return queue.length;
+      },
+      cancel: () => {},
+    },
+    run: (): void => {
+      while (queue.length) queue.shift()!();
+    },
     queue,
   };
 }
@@ -75,7 +103,9 @@ function browserFrames(): ReturnType<typeof manualFrames> {
   return frames;
 }
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 /**
  * A chart on the browser's frame scheduler, or on one the host injects
@@ -88,14 +118,17 @@ function chartIn(opts: { ratio?: () => number; view?: object; width?: number; he
   el.clientHeight = opts.height ?? 600;
   const frames = opts.injected ? manualFrames() : browserFrames();
   const chart = new Chart(el, {
-    document: doc, pixelRatio: opts.ratio ?? (() => 1), shortcuts: false, ...(opts.injected ? { raf: frames.raf } : {}),
+    document: doc,
+    pixelRatio: opts.ratio ?? (() => 1),
+    shortcuts: false,
+    ...(opts.injected ? { raf: frames.raf } : {}),
   });
   frames.run();
   return { chart, el, frames };
 }
 
 /** The pane heights the DOM boxes are given. */
-const heights = (chart: Chart): number[] => chart.panes().map(pane => parseFloat(pane.element.style.flex.split(' ')[2]));
+const heights = (chart: Chart): number[] => chart.panes().map((pane) => parseFloat(pane.element.style.flex.split(' ')[2]));
 const separator = (chart: Chart, i: number): Record<string, string> =>
   (chart.panes()[i] as unknown as { _separator: { style: Record<string, string> } })._separator.style;
 const whole = (v: number): boolean => Math.abs(v - Math.round(v)) < 1e-9;
@@ -151,7 +184,10 @@ describe('panes on device pixels', () => {
 
   it('recolours the rule with the theme, which a frame alone never did', () => {
     // At a whole ratio the rule is the pane's border; between them, the box over it.
-    for (const [ratio, colour] of [[1, (c: Chart) => c.panes()[1].element.style.borderTopColor], [1.5, (c: Chart) => separator(c, 1).background]] as const) {
+    for (const [ratio, colour] of [
+      [1, (c: Chart) => c.panes()[1].element.style.borderTopColor],
+      [1.5, (c: Chart) => separator(c, 1).background],
+    ] as const) {
       const { chart, frames } = chartIn({ ratio: () => ratio });
       chart.setTheme(darkTheme);
       chart.addSeries('candlestick').setData(bars(40));
@@ -253,7 +289,11 @@ describe('a device pixel ratio that changes', () => {
 });
 
 describe('sizes observed before the browser paints', () => {
-  interface Observer { cb: (entries: unknown[]) => void; observed: Map<unknown, unknown>; disconnected: boolean }
+  interface Observer {
+    cb: (entries: unknown[]) => void;
+    observed: Map<unknown, unknown>;
+    disconnected: boolean;
+  }
   const observers: Observer[] = [];
   const g = globalThis as unknown as { ResizeObserver?: unknown; ResizeObserverEntry?: unknown };
 
@@ -261,10 +301,20 @@ describe('sizes observed before the browser paints', () => {
     observers.length = 0;
     g.ResizeObserver = class {
       private readonly o: Observer;
-      constructor(cb: (entries: unknown[]) => void) { this.o = { cb, observed: new Map(), disconnected: false }; observers.push(this.o); }
-      observe(target: unknown, options?: unknown): void { this.o.observed.set(target, options); }
-      unobserve(target: unknown): void { this.o.observed.delete(target); }
-      disconnect(): void { this.o.disconnected = true; this.o.observed.clear(); }
+      constructor(cb: (entries: unknown[]) => void) {
+        this.o = { cb, observed: new Map(), disconnected: false };
+        observers.push(this.o);
+      }
+      observe(target: unknown, options?: unknown): void {
+        this.o.observed.set(target, options);
+      }
+      unobserve(target: unknown): void {
+        this.o.observed.delete(target);
+      }
+      disconnect(): void {
+        this.o.disconnected = true;
+        this.o.observed.clear();
+      }
     };
     if (devicePixels) {
       const Entry = class {};
@@ -389,11 +439,18 @@ describe('sizes observed before the browser paints', () => {
   });
 
   /** The browser's report for each canvas of each pane: the box it has now, covering media x ratio device pixels. */
-  const reportAll = (chart: Chart, device: Observer): void => device.cb(chart.panes().flatMap(pane => [pane.base, pane.top].map(layer => ({
-    target: layer.element,
-    contentBoxSize: [{ inlineSize: layer.mediaWidth, blockSize: layer.mediaHeight }],
-    devicePixelContentBoxSize: [{ inlineSize: Math.round(layer.mediaWidth * layer.pixelRatio), blockSize: Math.round(layer.mediaHeight * layer.pixelRatio) }],
-  }))));
+  const reportAll = (chart: Chart, device: Observer): void =>
+    device.cb(
+      chart.panes().flatMap((pane) =>
+        [pane.base, pane.top].map((layer) => ({
+          target: layer.element,
+          contentBoxSize: [{ inlineSize: layer.mediaWidth, blockSize: layer.mediaHeight }],
+          devicePixelContentBoxSize: [
+            { inlineSize: Math.round(layer.mediaWidth * layer.pixelRatio), blockSize: Math.round(layer.mediaHeight * layer.pixelRatio) },
+          ],
+        })),
+      ),
+    );
 
   it('paints a one-pixel container step once, the browser report of the new box changing nothing', () => {
     stubObservers(true);
@@ -424,7 +481,7 @@ describe('sizes observed before the browser paints', () => {
     reportAll(chart, device);
     const before = heights(chart);
     expect(before).toEqual([400, 200]);
-    const paints = chart.panes().map(pane => vi.spyOn(pane, 'paintBase'));
+    const paints = chart.panes().map((pane) => vi.spyOn(pane, 'paintBase'));
     // A weight of 201 / 399 against the price pane's 1 moves the boundary up one pixel.
     chart.setPaneWeight(1, 201 / 399);
     expect(heights(chart)).toEqual([399, 201]);

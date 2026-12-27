@@ -19,7 +19,10 @@ const GLYPH: Readonly<Record<RailCursorMode, string>> = { cross: 'crosshair', do
 // Dark ink on a white halo, as the chart's pointer reads, on a light chart and a dark one alike.
 const INK = { color: '#131722', halo: '#fff' } as const;
 const POINTER: Readonly<Record<RailCursorMode, () => string>> = {
-  cross: () => 'crosshair', dot: () => chromeCursor('cursor-dot', { ...INK, size: 16 }), arrow: () => 'default', demo: () => 'crosshair',
+  cross: () => 'crosshair',
+  dot: () => chromeCursor('cursor-dot', { ...INK, size: 16 }),
+  arrow: () => 'default',
+  demo: () => 'crosshair',
 };
 const eraserCursor = (): string => chromeCursor('eraser', { ...INK, size: 20, hotspot: [4, 16], fallback: 'default' });
 
@@ -55,14 +58,20 @@ export function railCursors(d: RailCursorDeps): RailCursors {
   const draw = ctx.draw;
   addWidgetStyles(doc, RAIL_CURSORS_CSS);
   const t = (key: string, fallback: string): string => widgetText(ctx, `schema.rail.cursor.${key}`, {}, fallback);
-  const name = (m: RailCursorMode): string => (m === 'cross' ? t('cross', 'Cross') : m === 'dot' ? t('dot', 'Dot')
-    : m === 'arrow' ? t('arrow', 'Arrow') : t('demo', 'Demonstration'));
+  const name = (m: RailCursorMode): string =>
+    m === 'cross' ? t('cross', 'Cross') : m === 'dot' ? t('dot', 'Dot') : m === 'arrow' ? t('arrow', 'Arrow') : t('demo', 'Demonstration');
   const erasing = (): boolean => draw.erasing();
 
-  const button = splitButton(d, {
-    cls: 'oac-rail__tool oac-rail__btn--cursors', glyphEl: chromeGlyph(doc, GLYPH[d.mode()]),
-    tip: () => ({ title: erasing() ? t('eraser', 'Eraser') : name(d.mode()), chord: 'Esc', side: 'right' }),
-  }, () => toPointer(), () => rows());
+  const button = splitButton(
+    d,
+    {
+      cls: 'oac-rail__tool oac-rail__btn--cursors',
+      glyphEl: chromeGlyph(doc, GLYPH[d.mode()]),
+      tip: () => ({ title: erasing() ? t('eraser', 'Eraser') : name(d.mode()), chord: 'Esc', side: 'right' }),
+    },
+    () => toPointer(),
+    () => rows(),
+  );
   button.dataset.tools = '';
 
   const toPointer = (): void => {
@@ -76,7 +85,15 @@ export function railCursors(d: RailCursorDeps): RailCursors {
   };
   const rows = (): MenuRow[] => [
     ...RAIL_CURSOR_MODES.map((m): MenuRow => ({ label: name(m), icon: GLYPH[m], on: !erasing() && d.mode() === m, onSelect: () => pick(m) })),
-    { label: t('eraser', 'Eraser'), icon: 'eraser', on: erasing(), onSelect: () => { draw.setEraser(true); refresh(); } },
+    {
+      label: t('eraser', 'Eraser'),
+      icon: 'eraser',
+      on: erasing(),
+      onSelect: () => {
+        draw.setEraser(true);
+        refresh();
+      },
+    },
   ];
 
   // ── the presenter's ring ───────────────────────────────────────────────
@@ -102,7 +119,10 @@ export function railCursors(d: RailCursorDeps): RailCursors {
   };
   if (target !== undefined) {
     target.addEventListener('pointerdown', onDown, true);
-    d.cleanups.push(() => { onUp(); target.removeEventListener('pointerdown', onDown, true); });
+    d.cleanups.push(() => {
+      onUp();
+      target.removeEventListener('pointerdown', onDown, true);
+    });
   }
 
   const apply = (): void => {
@@ -117,12 +137,14 @@ export function railCursors(d: RailCursorDeps): RailCursors {
     if (erasing()) target?.style.setProperty('--oac-tool-cursor', eraserCursor());
     ctx.tips.refreshLabel(button);
   };
-  d.cleanups.push(ctx.chart.on('draw:eraser', () => {
-    if (!erasing() && target?.style.getPropertyValue('--oac-tool-cursor').includes('data:image') === true && draw.activeTool() === null) {
-      target.style.removeProperty('--oac-tool-cursor');
-    }
-    refresh();
-  }));
+  d.cleanups.push(
+    ctx.chart.on('draw:eraser', () => {
+      if (!erasing() && target?.style.getPropertyValue('--oac-tool-cursor').includes('data:image') === true && draw.activeTool() === null) {
+        target.style.removeProperty('--oac-tool-cursor');
+      }
+      refresh();
+    }),
+  );
 
   return { button, apply, refresh };
 }

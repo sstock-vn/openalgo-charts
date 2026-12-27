@@ -18,35 +18,72 @@ import { walk } from './widget-grid-harness';
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(async () => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); await settle(); });
+afterEach(async () => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+  await settle();
+});
 
 const bars = walk(120, 100);
-const line = (id: string, price: number): unknown => ({ id, tool: 'horizontal-line', paneIndex: 0, style: {}, zIndex: 0, points: [{ time: 1, price }] });
-const ids = (text: string | undefined): string[] => (JSON.parse(text ?? '{"drawings":[]}') as { drawings: Array<{ id: string }> }).drawings.map(d => d.id).sort();
-const drain = async (store: FakeAsyncStore): Promise<void> => { for (let i = 0; i < 8; i++) { store.release(); await settle(); } };
-const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
-const quiet = async (): Promise<void> => { await settle(); await wait(SAVE_DEBOUNCE_MS + 100); await settle(); };
-const prices = (w: Widget): number[] => w.draw.drawings().map(d => d.points[0].price).sort((a, b) => a - b);
+const line = (id: string, price: number): unknown => ({
+  id,
+  tool: 'horizontal-line',
+  paneIndex: 0,
+  style: {},
+  zIndex: 0,
+  points: [{ time: 1, price }],
+});
+const ids = (text: string | undefined): string[] =>
+  (JSON.parse(text ?? '{"drawings":[]}') as { drawings: Array<{ id: string }> }).drawings.map((d) => d.id).sort();
+const drain = async (store: FakeAsyncStore): Promise<void> => {
+  for (let i = 0; i < 8; i++) {
+    store.release();
+    await settle();
+  }
+};
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const quiet = async (): Promise<void> => {
+  await settle();
+  await wait(SAVE_DEBOUNCE_MS + 100);
+  await settle();
+};
+const prices = (w: Widget): number[] =>
+  w.draw
+    .drawings()
+    .map((d) => d.points[0].price)
+    .sort((a, b) => a - b);
 
 /** Announces landed writes to every listener, the writer's own included, as storage-idb.ts does. */
 class AnnouncingStore extends FakeAsyncStore {
   public override setItem(key: string, value: string): Promise<void> {
-    return super.setItem(key, value).then(() => { for (const l of [...this.listeners]) l(key, value); });
+    return super.setItem(key, value).then(() => {
+      for (const l of [...this.listeners]) l(key, value);
+    });
   }
 }
 
 function merging(namespace: string, store: FakeAsyncStore): WidgetStorage {
   const storage = new WidgetStorage(namespace, store);
-  mergeOnCommit(storage, name => (name.startsWith('drawings:') ? InstrumentDrawings.merge : null));
+  mergeOnCommit(storage, (name) => (name.startsWith('drawings:') ? InstrumentDrawings.merge : null));
   return storage;
 }
 
 function make(opts: WidgetOptions = {}): Widget {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 800, 600) as unknown as HTMLElement, {
-    document: doc as unknown as Document, pixelRatio: () => 1, panels: false, mobile: 'never',
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    symbol: 'AAA', exchange: 'NSE', ...opts,
+    document: doc as unknown as Document,
+    pixelRatio: () => 1,
+    panels: false,
+    mobile: 'never',
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    symbol: 'AAA',
+    exchange: 'NSE',
+    ...opts,
   });
   live.push(w);
   w.chart.applySize(800, 600);
@@ -97,8 +134,10 @@ describe('a merged key changed again while its first write is out', () => {
     await settle();
     storage.set('drawings:NSE:AAA', { version: 2, drawings: [line('a', 100)] });
     // The first commit's read is answered, then its write lands and is announced to this copy.
-    store.release(); await settle();
-    store.release(); await settle();
+    store.release();
+    await settle();
+    store.release();
+    await settle();
     // The second commit waits on its read as the page goes.
     flushLeaving(storage);
     await drain(store);
@@ -109,7 +148,15 @@ describe('a merged key changed again while its first write is out', () => {
   it('the page closes after the first write landed: the next page replays the deletion, not the add', async () => {
     const key = 'oac-widget:reload:drawings:NSE:AAA';
     const journal = new Map<string, string>();
-    const journalStore = { getItem: (k: string) => journal.get(k) ?? null, setItem: (k: string, v: string) => { journal.set(k, v); }, removeItem: (k: string) => { journal.delete(k); } };
+    const journalStore = {
+      getItem: (k: string) => journal.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        journal.set(k, v);
+      },
+      removeItem: (k: string) => {
+        journal.delete(k);
+      },
+    };
     const closing = new FakeAsyncStore();
     closing.journal = journalStore;
     closing.map.set(key, JSON.stringify({ version: 2, drawings: [line('a', 100)] }));
@@ -119,20 +166,26 @@ describe('a merged key changed again while its first write is out', () => {
     a.set('drawings:NSE:AAA', { version: 2, drawings: [line('a', 100), line('b', 111)] });
     await settle();
     a.set('drawings:NSE:AAA', { version: 2, drawings: [line('a', 100)] });
-    closing.release(); await settle();
-    closing.release(); await settle();
+    closing.release();
+    await settle();
+    closing.release();
+    await settle();
     // The add landed; the deletion is still out as the page goes, and never lands.
     expect(ids(closing.map.get(key))).toEqual(['a', 'b']);
     flushLeaving(a);
     a.close();
     const held = closing.map.get(key)!;
     // A closed tab frees its locks: let the old page's held calls go without landing.
-    closing.silent = true; closing.release(); await settle();
+    closing.silent = true;
+    closing.release();
+    await settle();
     const next = new FakeAsyncStore();
     next.journal = journalStore;
     next.map.set(key, held);
     const b = merging('reload', next);
-    await b.load(); await b.flush(); await settle();
+    await b.load();
+    await b.flush();
+    await settle();
     expect(ids(next.map.get(key))).toEqual(['a']);
     b.close();
   });
@@ -140,7 +193,8 @@ describe('a merged key changed again while its first write is out', () => {
   it('a widget line added and deleted before its write lands stays deleted after a reload', async () => {
     const store = new FakeAsyncStore();
     const w = make({ persist: 'resurrect', storage: store });
-    await w.ready; await quiet();
+    await w.ready;
+    await quiet();
     w.series.setData(bars);
     w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: bars[50].time, price: 100 }] });
     await quiet();
@@ -149,14 +203,21 @@ describe('a merged key changed again while its first write is out', () => {
     await settle();
     w.draw.remove(added.id);
     expect(prices(w)).toEqual([100]);
-    for (let i = 0; i < 10; i++) { store.release(); await settle(); }
+    for (let i = 0; i < 10; i++) {
+      store.release();
+      await settle();
+    }
     store.hold = false;
     await quiet();
-    const stored = JSON.parse(store.map.get('oac-widget:resurrect:drawings:NSE:AAA') ?? '{"drawings":[]}') as { drawings: Array<{ points: Array<{ price: number }> }> };
-    const storedPrices = stored.drawings.map(d => d.points[0].price).sort((x, y) => x - y);
-    w.destroy(); await settle();
+    const stored = JSON.parse(store.map.get('oac-widget:resurrect:drawings:NSE:AAA') ?? '{"drawings":[]}') as {
+      drawings: Array<{ points: Array<{ price: number }> }>;
+    };
+    const storedPrices = stored.drawings.map((d) => d.points[0].price).sort((x, y) => x - y);
+    w.destroy();
+    await settle();
     const again = make({ persist: 'resurrect', storage: store });
-    await again.ready; await quiet();
+    await again.ready;
+    await quiet();
     again.series.setData(bars);
     expect({ storedPrices, reloaded: prices(again) }).toEqual({ storedPrices: [100], reloaded: [100] });
   });

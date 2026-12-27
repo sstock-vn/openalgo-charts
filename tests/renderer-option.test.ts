@@ -17,13 +17,15 @@ import { InvalidationLevel } from '../src/core/invalidate-mask';
 import { fakeDocument } from './helpers/fake-dom';
 import type { RecordingContext, Op } from './helpers/fake-ctx';
 import {
-  createRenderBackend, registeredRenderBackends, unregisterRenderBackend,
-  backendDegradation, type IRenderBackend, type RenderBackendKind,
+  createRenderBackend,
+  registeredRenderBackends,
+  unregisterRenderBackend,
+  backendDegradation,
+  type IRenderBackend,
+  type RenderBackendKind,
 } from '../src/index';
 import { Canvas2dBackend } from '../src/render/canvas2d-backend';
-import {
-  GlDevice, WebGL2Backend, createWebGL2Backend, registerWebGL2Backend, type GlSurface,
-} from '../src/render/webgl';
+import { GlDevice, WebGL2Backend, createWebGL2Backend, registerWebGL2Backend, type GlSurface } from '../src/render/webgl';
 import type { DrawItem, RendererEntry, SeriesRenderContext } from '../src/model/chart-type-registry';
 import type { SeriesStyle } from '../src/render/series-style';
 import type { Bar } from '../src/model/bar';
@@ -41,21 +43,24 @@ function fakeGl(state: { lost: boolean; compiles: boolean }): WebGL2RenderingCon
   let next = 0;
   const constants = new Map<string, number>();
   const attribs = ['a_pos', 'a_color', 'a_local', 'a_shape'];
-  return new Proxy({}, {
-    get(_target, key) {
-      if (typeof key !== 'string') return undefined;
-      if (key === 'isContextLost') return () => state.lost;
-      if (key === 'getShaderParameter') return () => state.compiles;
-      if (key === 'getProgramParameter') return () => true;
-      if (key === 'getShaderInfoLog' || key === 'getProgramInfoLog') return () => 'stand-in';
-      if (key === 'getAttribLocation') return (_p: unknown, name: string) => attribs.indexOf(name);
-      if (/^[A-Z][A-Z0-9_]*$/.test(key)) {
-        if (!constants.has(key)) constants.set(key, ++next);
-        return constants.get(key);
-      }
-      return () => ({});
+  return new Proxy(
+    {},
+    {
+      get(_target, key) {
+        if (typeof key !== 'string') return undefined;
+        if (key === 'isContextLost') return () => state.lost;
+        if (key === 'getShaderParameter') return () => state.compiles;
+        if (key === 'getProgramParameter') return () => true;
+        if (key === 'getShaderInfoLog' || key === 'getProgramInfoLog') return () => 'stand-in';
+        if (key === 'getAttribLocation') return (_p: unknown, name: string) => attribs.indexOf(name);
+        if (/^[A-Z][A-Z0-9_]*$/.test(key)) {
+          if (!constants.has(key)) constants.set(key, ++next);
+          return constants.get(key);
+        }
+        return () => ({});
+      },
     },
-  }) as unknown as WebGL2RenderingContext;
+  ) as unknown as WebGL2RenderingContext;
 }
 
 /** A surface with one stand-in context (or none), whose loss the test can stage. */
@@ -76,7 +81,10 @@ class FakeSurface implements GlSurface {
     this._listeners.set(type, list);
   }
   public removeEventListener(type: string, fn: (e: Event) => void): void {
-    this._listeners.set(type, (this._listeners.get(type) ?? []).filter((f) => f !== fn));
+    this._listeners.set(
+      type,
+      (this._listeners.get(type) ?? []).filter((f) => f !== fn),
+    );
   }
   /** What the browser does: flag the context, then tell the listeners. */
   public lose(): void {
@@ -114,7 +122,13 @@ function makeChart(options: ChartOptions = {}): Chart {
     document: fakeDocument(),
     pixelRatio: () => 1,
     shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...options,
   });
   chart.applySize(800, 600);
@@ -126,9 +140,9 @@ function loaded(options: ChartOptions = {}): Chart {
   const chart = makeChart(options);
   const data = bars(120);
   chart.addSeries('candlestick').setData(data);
-  chart.addSeries('histogram', { paneIndex: 1 }).setData(
-    data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })),
-  );
+  chart
+    .addSeries('histogram', { paneIndex: 1 })
+    .setData(data.map((b) => ({ time: b.time, open: 0, high: b.volume ?? 0, low: 0, close: b.volume ?? 0 })));
   chart.fitContent();
   return chart;
 }
@@ -151,15 +165,29 @@ class SpyBackend implements IRenderBackend {
   public mounted: { canvas: HTMLCanvasElement; ctx2d: CanvasRenderingContext2D | null } | null = null;
   public resizes: [number, number, number][] = [];
   public destroyed = 0;
-  public mount(canvas: HTMLCanvasElement, ctx2d: CanvasRenderingContext2D | null): void { this.mounted = { canvas, ctx2d }; }
-  public resize(w: number, h: number, dpr: number): void { this.resizes.push([w, h, dpr]); }
+  public mount(canvas: HTMLCanvasElement, ctx2d: CanvasRenderingContext2D | null): void {
+    this.mounted = { canvas, ctx2d };
+  }
+  public resize(w: number, h: number, dpr: number): void {
+    this.resizes.push([w, h, dpr]);
+  }
   public beginFrame(): void {}
   public drawSeries(
-    _e: RendererEntry, _i: readonly DrawItem[], _y: (p: number) => number, _b: number, _d: number, _s: SeriesStyle, _r: SeriesRenderContext,
+    _e: RendererEntry,
+    _i: readonly DrawItem[],
+    _y: (p: number) => number,
+    _b: number,
+    _d: number,
+    _s: SeriesStyle,
+    _r: SeriesRenderContext,
   ): void {}
   public endFrame(): void {}
-  public overlay2d(): CanvasRenderingContext2D | null { return this.mounted?.ctx2d ?? null; }
-  public destroy(): void { this.destroyed++; }
+  public overlay2d(): CanvasRenderingContext2D | null {
+    return this.mounted?.ctx2d ?? null;
+  }
+  public destroy(): void {
+    this.destroyed++;
+  }
 }
 
 afterEach(() => {
@@ -419,16 +447,19 @@ describe('the tier boundary', () => {
   // glob is resolved at transform time, the way the indicator suites read
   // their siblings, so the walk needs no filesystem access and no Node types.
   type Sources = Record<string, string>;
-  const SOURCES = (import.meta as unknown as {
-    glob(pattern: string, options: { query: string; import: string; eager: true }): Sources;
-  }).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true });
+  const SOURCES = (
+    import.meta as unknown as {
+      glob(pattern: string, options: { query: string; import: string; eager: true }): Sources;
+    }
+  ).glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true });
 
   /** POSIX join of a relative specifier onto the directory of `from`, with '.' and '..' collapsed. */
   function join(from: string, spec: string): string {
     const parts = from.split('/').slice(0, -1);
     for (const seg of spec.split('/')) {
       if (seg === '.' || seg === '') continue;
-      if (seg === '..') parts.pop(); else parts.push(seg);
+      if (seg === '..') parts.pop();
+      else parts.push(seg);
     }
     return parts.join('/');
   }
@@ -455,8 +486,7 @@ describe('the tier boundary', () => {
     return seen;
   }
 
-  const under = (files: Set<string>, dir: string): string[] =>
-    Array.from(files).filter((f) => f.includes(`/src/${dir}/`));
+  const under = (files: Set<string>, dir: string): string[] => Array.from(files).filter((f) => f.includes(`/src/${dir}/`));
 
   it('the glob saw the tree', () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(50);
@@ -466,9 +496,7 @@ describe('the tier boundary', () => {
   it('the base entry never reaches src/render/webgl, so the GPU backend stays out of the base bundle', () => {
     const files = reachable('../src/index.ts');
     // Not vacuous: the walk does see the port and the 2D backend.
-    expect(under(files, 'render')).toEqual(expect.arrayContaining([
-      '../src/render/backend.ts', '../src/render/canvas2d-backend.ts',
-    ]));
+    expect(under(files, 'render')).toEqual(expect.arrayContaining(['../src/render/backend.ts', '../src/render/canvas2d-backend.ts']));
     expect(under(files, 'render/webgl')).toEqual([]);
   });
 

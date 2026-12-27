@@ -151,6 +151,12 @@ marketButton.setAttribute('aria-pressed', 'true');
 return { destroy() { unsubscribe(); widget.destroy(); } };`;
 
 export default function TimelineEventsDemo() {
-  return <RunnableExample code={code} tiers={['widget']} height={560}
-    caption="Simulated stock candles and sample events. Click a count badge near the time axis, then choose a member of its cluster. The chart sends event data to a host-owned detail panel with safe text, sections, key/value facts, and a trusted link. Toggle clustering or either event group to see how the timeline changes." />;
+  return (
+    <RunnableExample
+      code={code}
+      tiers={['widget']}
+      height={560}
+      caption="Simulated stock candles and sample events. Click a count badge near the time axis, then choose a member of its cluster. The chart sends event data to a host-owned detail panel with safe text, sections, key/value facts, and a trusted link. Toggle clustering or either event group to see how the timeline changes."
+    />
+  );
 }

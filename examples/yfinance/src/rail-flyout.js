@@ -132,7 +132,10 @@ export function showRailTip(target) {
   const raw = tipSpecs.get(target);
   if (!raw || !target.isConnected) return;
   const spec = typeof raw === 'function' ? raw() : raw;
-  if (!spec || !spec.title) { hideRailTip(); return; }
+  if (!spec || !spec.title) {
+    hideRailTip();
+    return;
+  }
   if (typeof raw === 'function') target.setAttribute('aria-label', spec.title);
   if (!tipNode) {
     tipNode = document.createElement('div');
@@ -142,11 +145,11 @@ export function showRailTip(target) {
   const host = layerHost();
   if (tipNode.parentNode !== host) host.appendChild(tipNode);
   tipFor = target;
-  tipNode.innerHTML = esc(spec.title)
-    + (spec.chord ? '<kbd class="rail-tip__chord">' + esc(spec.chord) + '</kbd>' : '')
-    + (spec.sub ? '<span class="rail-tip__sub">' + esc(spec.sub) + '</span>' : '');
-  const at = placeTip(target.getBoundingClientRect(), { width: tipNode.offsetWidth, height: tipNode.offsetHeight },
-    viewport(), spec.side || 'right');
+  tipNode.innerHTML =
+    esc(spec.title) +
+    (spec.chord ? '<kbd class="rail-tip__chord">' + esc(spec.chord) + '</kbd>' : '') +
+    (spec.sub ? '<span class="rail-tip__sub">' + esc(spec.sub) + '</span>' : '');
+  const at = placeTip(target.getBoundingClientRect(), { width: tipNode.offsetWidth, height: tipNode.offsetHeight }, viewport(), spec.side || 'right');
   tipNode.style.left = at.left + 'px';
   tipNode.style.top = at.top + 'px';
   tipNode.classList.add('is-on');
@@ -156,7 +159,7 @@ export function showRailTip(target) {
 export const railTipTarget = () => tipFor;
 
 // ── group flyout ───────────────────────────────────────────────────────
-let fly = null;      // { el, anchor, close }
+let fly = null; // { el, anchor, close }
 
 export const flyoutOpen = () => fly !== null;
 export const flyoutEl = () => (fly ? fly.el : null);
@@ -205,16 +208,28 @@ export function openFlyout(opts) {
     row.tabIndex = -1;
     row.dataset.tool = it.tool;
     row.innerHTML =
-      '<span class="fly__glyph">' + toolGlyph(it.tool) + '</span>' +
-      '<span class="fly__name">' + esc(opts.nameOf(it.tool)) + '</span>' +
-      '<button type="button" class="fly__star" tabindex="-1" aria-pressed="' + pinned + '"' +
-        ' aria-label="Pin to rail">' +
-        chromeGlyph(pinned ? 'star-filled' : 'star') + '</button>' +
-      '<kbd class="fly__chord">' + (chord ? esc(chord) : '') + '</kbd>';
+      '<span class="fly__glyph">' +
+      toolGlyph(it.tool) +
+      '</span>' +
+      '<span class="fly__name">' +
+      esc(opts.nameOf(it.tool)) +
+      '</span>' +
+      '<button type="button" class="fly__star" tabindex="-1" aria-pressed="' +
+      pinned +
+      '"' +
+      ' aria-label="Pin to rail">' +
+      chromeGlyph(pinned ? 'star-filled' : 'star') +
+      '</button>' +
+      '<kbd class="fly__chord">' +
+      (chord ? esc(chord) : '') +
+      '</kbd>';
     row.addEventListener('click', (e) => {
       const star = e.target.closest ? e.target.closest('.fly__star') : null;
       e.stopPropagation();
-      if (star) { togglePin(row, it.tool); return; }
+      if (star) {
+        togglePin(row, it.tool);
+        return;
+      }
       closeFlyout();
       opts.onPick(it.tool);
     });
@@ -236,25 +251,53 @@ export function openFlyout(opts) {
     const rows = Array.from(m.querySelectorAll('.fly__row'));
     const cur = e.target.closest ? e.target.closest('.fly__row') : null;
     const at = rows.indexOf(cur);
-    const go = (i) => { rows[(i + rows.length) % rows.length].focus(); };
+    const go = (i) => {
+      rows[(i + rows.length) % rows.length].focus();
+    };
     let handled = true;
     switch (e.key) {
-      case 'ArrowDown': go(at + 1); break;
-      case 'ArrowUp': go(at - 1); break;
-      case 'Home': go(0); break;
-      case 'End': go(rows.length - 1); break;
-      case 'ArrowRight': if (cur) cur.querySelector('.fly__star').focus(); break;
-      case 'ArrowLeft': if (cur) cur.focus(); break;
+      case 'ArrowDown':
+        go(at + 1);
+        break;
+      case 'ArrowUp':
+        go(at - 1);
+        break;
+      case 'Home':
+        go(0);
+        break;
+      case 'End':
+        go(rows.length - 1);
+        break;
+      case 'ArrowRight':
+        if (cur) cur.querySelector('.fly__star').focus();
+        break;
+      case 'ArrowLeft':
+        if (cur) cur.focus();
+        break;
       case 'Enter':
       case ' ':
-        if (!cur) { handled = false; break; }
+        if (!cur) {
+          handled = false;
+          break;
+        }
         if (e.target.closest('.fly__star')) togglePin(cur, cur.dataset.tool);
-        else { closeFlyout(); opts.onPick(cur.dataset.tool); anchor.focus(); }
+        else {
+          closeFlyout();
+          opts.onPick(cur.dataset.tool);
+          anchor.focus();
+        }
         break;
-      case 'Escape': closeFlyout(); anchor.focus(); break;
-      default: handled = false;
+      case 'Escape':
+        closeFlyout();
+        anchor.focus();
+        break;
+      default:
+        handled = false;
     }
-    if (handled) { e.preventDefault(); e.stopPropagation(); }
+    if (handled) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   });
 
   const onOutside = (e) => {
@@ -304,8 +347,8 @@ export function openRailMenu(anchor, rows, at) {
     b.setAttribute('role', 'menuitem');
     b.className = (r.danger ? 'danger' : '') + (r.disabled ? ' is-off' : '');
     b.setAttribute('aria-disabled', String(r.disabled === true));
-    b.innerHTML = (r.tool ? toolGlyph(r.tool) : r.icon ? chromeGlyph(r.icon) : '<span class="rail-menu__gap"></span>')
-      + '<span>' + esc(r.label) + '</span>';
+    b.innerHTML =
+      (r.tool ? toolGlyph(r.tool) : r.icon ? chromeGlyph(r.icon) : '<span class="rail-menu__gap"></span>') + '<span>' + esc(r.label) + '</span>';
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (r.disabled) return;
@@ -315,14 +358,19 @@ export function openRailMenu(anchor, rows, at) {
     m.appendChild(b);
   }
   m.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeRailMenu(); anchor.focus(); e.preventDefault(); e.stopPropagation(); }
+    if (e.key === 'Escape') {
+      closeRailMenu();
+      anchor.focus();
+      e.preventDefault();
+      e.stopPropagation();
+    }
   });
-  const onOutside = (e) => { if (!m.contains(e.target)) closeRailMenu(); };
+  const onOutside = (e) => {
+    if (!m.contains(e.target)) closeRailMenu();
+  };
   document.addEventListener('pointerdown', onOutside, true);
   layerHost().appendChild(m);
-  const box = at
-    ? { left: at.x, right: at.x, top: at.y, bottom: at.y, width: 0, height: 0 }
-    : anchorBox(anchor);
+  const box = at ? { left: at.x, right: at.x, top: at.y, bottom: at.y, width: 0, height: 0 } : anchorBox(anchor);
   const pos = placeBeside(box, { width: m.offsetWidth, height: m.offsetHeight }, viewport());
   m.style.left = pos.left + 'px';
   m.style.top = pos.top + 'px';
@@ -386,7 +434,7 @@ export const RAIL_FLYOUT_CSS = `
 .rail-menu button > svg { width: 16px; height: 16px; flex: none; stroke: currentColor;
   stroke-linecap: round; stroke-linejoin: round; }
 /* A tool glyph at 16px here, so its stroke is scaled to keep the tier's line. */
-.rail-menu button > svg[viewBox="0 0 24 24"] { stroke-width: ${ICON_STROKE * ICON_SIZE / 16}; fill: none; }
+.rail-menu button > svg[viewBox="0 0 24 24"] { stroke-width: ${(ICON_STROKE * ICON_SIZE) / 16}; fill: none; }
 .rail-menu__gap { width: 16px; flex: none; }
 .glyph--text { display: inline-grid; place-items: center; width: ${ICON_SIZE}px; height: ${ICON_SIZE}px; font-size: 12px;
   font-weight: 600; }

@@ -16,8 +16,8 @@ describe('depth demo synthetic market', () => {
       if (i > 0) expect(bar.open).toBe(bars[i - 1].close);
       expect(makeDepth(i, 5).ltp).toBe(bar.close);
     }
-    expect(bars.filter(bar => bar.close > bar.open).length).toBeGreaterThan(10);
-    expect(bars.filter(bar => bar.close < bar.open).length).toBeGreaterThan(10);
-    expect(new Set(bars.map(bar => bar.volume)).size).toBeGreaterThan(50);
+    expect(bars.filter((bar) => bar.close > bar.open).length).toBeGreaterThan(10);
+    expect(bars.filter((bar) => bar.close < bar.open).length).toBeGreaterThan(10);
+    expect(new Set(bars.map((bar) => bar.volume)).size).toBeGreaterThan(50);
   });
 });

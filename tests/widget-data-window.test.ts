@@ -6,12 +6,26 @@ import type { WidgetContext } from '../src/widget/context';
 import { fakeWidgetDocument, fakeContainer, type FakeElement } from './helpers/fake-dom-widget';
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 function rig() {
-  const doc = fakeWidgetDocument(), root = fakeContainer(doc);
-  const chart = new Chart(root as unknown as HTMLElement, { document: doc as unknown as Document,
-    shortcuts: false, pixelRatio: () => 1, raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} } });
-  charts.push(chart); chart.applySize(800, 500);
+  const doc = fakeWidgetDocument(),
+    root = fakeContainer(doc);
+  const chart = new Chart(root as unknown as HTMLElement, {
+    document: doc as unknown as Document,
+    shortcuts: false,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+  });
+  charts.push(chart);
+  chart.applySize(800, 500);
   chart.setDataContext({ symbol: 'TEST', exchange: 'NFO', interval: '1m' });
   const series = chart.addSeries('candlestick');
   series.setData([
@@ -22,7 +36,7 @@ function rig() {
   return { chart, series, ctx, doc, root };
 }
 const value = (snapshot: ReturnType<typeof readDataWindow>, key: string): string | undefined =>
-  snapshot.sections.flatMap(section => section.rows).find(row => row.key === key)?.value;
+  snapshot.sections.flatMap((section) => section.rows).find((row) => row.key === key)?.value;
 
 describe('data window readings', () => {
   it('distinguishes zero volume and OI from absent readings on the live bar', () => {
@@ -48,51 +62,72 @@ describe('data window readings', () => {
   });
   it('uses the primary source formatter for price readings', () => {
     const { chart, series } = rig();
-    series.priceScale().setPriceFormatter(price => `Q${price}`);
+    series.priceScale().setPriceFormatter((price) => `Q${price}`);
     expect(value(readDataWindow(chart), 'close')).toBe('Q12');
   });
   it('uses plot labels and custom formatting, keeps duplicate study instances and never reports NaN', () => {
     const { chart } = rig();
-    registerIndicator({ id: 'window-study', name: 'Window study', placement: 'pane', inputs: [],
-      plots: [{ key: 'a', title: 'Signal', type: 'line', priceFormat: { type: 'custom', formatter: n => `${n} units` } }],
-      calc: () => ({ a: [4, NaN] }) });
-    const a = chart.addIndicator('window-study'), b = chart.addIndicator('window-study');
+    registerIndicator({
+      id: 'window-study',
+      name: 'Window study',
+      placement: 'pane',
+      inputs: [],
+      plots: [{ key: 'a', title: 'Signal', type: 'line', priceFormat: { type: 'custom', formatter: (n) => `${n} units` } }],
+      calc: () => ({ a: [4, NaN] }),
+    });
+    const a = chart.addIndicator('window-study'),
+      b = chart.addIndicator('window-study');
     const snapshot = readDataWindow(chart, 1700000000);
-    expect(snapshot.sections.filter(s => s.id === a.id || s.id === b.id)).toHaveLength(2);
+    expect(snapshot.sections.filter((s) => s.id === a.id || s.id === b.id)).toHaveLength(2);
     expect(value(snapshot, `${a.id}:a`)).toBe('4 units');
     expect(value(readDataWindow(chart), `${a.id}:a`)).toBe('Unavailable');
   });
   it('reads the value painted by a shifted plot and the close column of a candle plot', () => {
     const { chart } = rig();
-    registerIndicator({ id: 'window-shift', name: 'Shifted study', placement: 'pane', inputs: [],
+    registerIndicator({
+      id: 'window-shift',
+      name: 'Shifted study',
+      placement: 'pane',
+      inputs: [],
       plots: [
         { key: 'signal', title: 'Signal', type: 'line', offset: 1 },
         { key: 'candle', title: 'Candle close', type: 'candlestick', ohlc: { open: 'o', high: 'h', low: 'l', close: 'c' } },
-      ], calc: () => ({ signal: [4, 8], o: [1, 2], h: [3, 4], l: [0, 1], c: [2, 3] }) });
+      ],
+      calc: () => ({ signal: [4, 8], o: [1, 2], h: [3, 4], l: [0, 1], c: [2, 3] }),
+    });
     const study = chart.addIndicator('window-shift');
     expect(value(readDataWindow(chart), `${study.id}:signal`)).toBe('4');
     expect(value(readDataWindow(chart), `${study.id}:candle`)).toBe('3');
     expect(value(readDataWindow(chart, 1700000000), `${study.id}:signal`)).toBe('Unavailable');
   });
   it('updates the timestamp on timezone change without recopying history on hover', async () => {
-    const r = rig(), host = r.doc.createElement('div'); r.root.appendChild(host);
+    const r = rig(),
+      host = r.doc.createElement('div');
+    r.root.appendChild(host);
     const getData = vi.spyOn(r.series, 'getData');
     const panel = mountDataWindow(r.ctx, host as unknown as HTMLElement);
     const calls = getData.mock.calls.length;
-    r.chart.setLinkedCrosshairIndex(0); await Promise.resolve();
-    r.chart.setLinkedCrosshairIndex(1); await Promise.resolve();
+    r.chart.setLinkedCrosshairIndex(0);
+    await Promise.resolve();
+    r.chart.setLinkedCrosshairIndex(1);
+    await Promise.resolve();
     expect(getData.mock.calls.length).toBe(calls);
-    r.chart.setTimezone('UTC'); await Promise.resolve();
+    r.chart.setTimezone('UTC');
+    await Promise.resolve();
     expect(host.textContent).toContain('(UTC)');
     panel.destroy();
   });
   it('updates from linked readings, data and context and detaches on destruction', async () => {
-    const r = rig(), host = r.doc.createElement('div'); r.root.appendChild(host);
+    const r = rig(),
+      host = r.doc.createElement('div');
+    r.root.appendChild(host);
     const panel = mountDataWindow(r.ctx, host as unknown as HTMLElement);
-    r.chart.setLinkedCrosshairIndex(0); await Promise.resolve();
+    r.chart.setLinkedCrosshairIndex(0);
+    await Promise.resolve();
     expect((panel.el as unknown as FakeElement).textContent).toContain('10.00');
     r.chart.setDataContext({ symbol: 'NEW', exchange: 'NSE', interval: '1m' });
-    r.series.setData([]); await Promise.resolve();
+    r.series.setData([]);
+    await Promise.resolve();
     expect(host.textContent).toContain('NEW');
     expect(host.textContent).not.toContain('10.00');
     panel.destroy();

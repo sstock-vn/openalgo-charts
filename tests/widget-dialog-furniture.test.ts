@@ -15,12 +15,17 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement
 
 beforeAll(ensureWindowGlobal);
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 const T0 = 1700000100;
 const bars: Bar[] = (() => {
   let seed = 5;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647 - 0.5;
+  };
   let close = 870;
   return Array.from({ length: 60 }, (_, i) => {
     const open = close;
@@ -32,8 +37,17 @@ const bars: Bar[] = (() => {
 function make(): Widget {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, persist: false, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    persist: false,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   w.chart.applySize(900, 560);
   w.series.setData(bars);

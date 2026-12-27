@@ -61,14 +61,19 @@ describe('the pin toggle on the properties bar', () => {
     q('[data-path="space"]').click();
     const back = draw.get(r.id);
     expect(back.space).toBeUndefined();
-    back.points.forEach((p, i) => { expect(p.time).toBeCloseTo(original[i].time, 6); expect(p.price).toBeCloseTo(original[i].price, 9); });
+    back.points.forEach((p, i) => {
+      expect(p.time).toBeCloseTo(original[i].time, 6);
+      expect(p.price).toBeCloseTo(original[i].price, 9);
+    });
   });
 
   it('says why the drawing did not move when its pane has no plot on screen, both ways', () => {
     const toasts = () => document.querySelectorAll('.toast__msg').map((n) => n.textContent);
     const onScreen = chart.panes;
     // A pane folded to its strip, or hidden behind a maximized one, has no height.
-    const fold = () => { chart.panes = () => [{ priceToY, yToPrice: (y) => (500 - y) / 2, priceScale: { height: 0 } }]; };
+    const fold = () => {
+      chart.panes = () => [{ priceToY, yToPrice: (y) => (500 - y) / 2, priceScale: { height: 0 } }];
+    };
     const r = rect(draw);
     draw.select(r.id);
     fold();
@@ -94,20 +99,29 @@ describe('the pin toggle on the properties bar', () => {
     expect(q('[data-path="space"]')).toBeNull();
   });
 
-  it('places the bar by a pinned drawing\'s place on screen', () => {
-    const r = draw.add({ tool: 'rectangle', paneIndex: 0, style: {}, points: [], space: 'viewport',
-      viewportPoints: [{ x: 0.5, y: 0.6 }, { x: 0.7, y: 0.8 }] });
+  it("places the bar by a pinned drawing's place on screen", () => {
+    const r = draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: {},
+      points: [],
+      space: 'viewport',
+      viewportPoints: [
+        { x: 0.5, y: 0.6 },
+        { x: 0.7, y: 0.8 },
+      ],
+    });
     draw.select(r.id);
     expect(bar.el.hidden).toBe(false);
     // Above the drawing's top-left corner, 60% down a 500 px plot, with the
     // chart container 42 px into the stage.
-    expect(bar.el.style.left).toBe((0.5 * PLOT_W + 42) + 'px');
-    expect(bar.el.style.top).toBe((0.6 * PLOT_H - bar.el.offsetHeight - 10) + 'px');
+    expect(bar.el.style.left).toBe(0.5 * PLOT_W + 42 + 'px');
+    expect(bar.el.style.top).toBe(0.6 * PLOT_H - bar.el.offsetHeight - 10 + 'px');
   });
 });
 
 describe('the inline editor over a pinned note', () => {
-  it('opens at the controller\'s place for it, not at a time and price', () => {
+  it("opens at the controller's place for it, not at a time and price", () => {
     const dom = installDom();
     const chart = viewportChart();
     const draw = new DrawingController(chart);

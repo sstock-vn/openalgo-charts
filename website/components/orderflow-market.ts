@@ -82,9 +82,11 @@ const SCRIPTS: readonly BarScript[] = [
 function generator(seed: number): () => number {
   let state = seed >>> 0 || 1;
   return () => {
-    state ^= state << 13; state >>>= 0;
+    state ^= state << 13;
+    state >>>= 0;
     state ^= state >>> 17;
-    state ^= state << 5; state >>>= 0;
+    state ^= state << 5;
+    state >>>= 0;
     return state / 4294967296;
   };
 }
@@ -109,7 +111,8 @@ export function orderFlowTape(bars = OF_HISTORY_BARS, seed = 20261014): OrderFlo
     const at = (offset: number) => OF_BASE + offset * OF_TICK;
     const push = (offset: number, side: 'bid' | 'ask', qty: number) => prints.push({ price: at(offset), qty, side });
     for (let s = 0; s < script.path.length - 1; s++) {
-      const from = script.path[s]!, to = script.path[s + 1]!;
+      const from = script.path[s]!,
+        to = script.path[s + 1]!;
       const step = (script.steps?.[s] ?? 1) * Math.sign(to - from);
       const buy = to > from ? script.buyUp : script.buyDown;
       for (let level = from; step > 0 ? level <= to : level >= to; level += step) {
@@ -129,14 +132,14 @@ export function orderFlowTape(bars = OF_HISTORY_BARS, seed = 20261014): OrderFlo
     }
     const start = OF_START + b * OF_BAR_SECONDS;
     // Spread the bar's prints over its minute, in order, so every print lands inside it.
-    prints.forEach((print, i) => out.push({ ...print, time: start + Math.floor(i * (OF_BAR_SECONDS - 1) / prints.length) }));
+    prints.forEach((print, i) => out.push({ ...print, time: start + Math.floor((i * (OF_BAR_SECONDS - 1)) / prints.length) }));
   }
   return out;
 }
 
 /** The prints with every quantity in raw units of `lot`, as a feed that reports shares would send them. */
 export function inQuantityUnits(prints: readonly OrderFlowPrint[], lot = OF_LOT): OrderFlowPrint[] {
-  return prints.map(print => ({ ...print, qty: print.qty * lot }));
+  return prints.map((print) => ({ ...print, qty: print.qty * lot }));
 }
 
 /**
@@ -151,7 +154,8 @@ export function profileSessions(sessions = 3, seed = 42): ProfileBar[] {
   for (let day = 0; day < sessions; day++) {
     const open = Date.UTC(2026, 8, 7 + day, 3, 45) / 1000;
     const centre = OF_BASE + centres[day % centres.length]!;
-    let price = centre, drift = 0;
+    let price = centre,
+      drift = 0;
     for (let i = 0; i < 75; i++) {
       drift = Math.max(-3, Math.min(3, drift + (random() - 0.5) * 1.4));
       drift -= (price - centre) * 0.012;
@@ -161,8 +165,14 @@ export function profileSessions(sessions = 3, seed = 42): ProfileBar[] {
       const l = Math.min(o, c) - random() * 6;
       price = c;
       const round = (value: number) => Math.round(value * 20) / 20;
-      out.push({ time: open + i * 300, open: round(o), high: round(h), low: round(l), close: round(c),
-        volume: Math.round(2000 + random() ** 2 * 26000) });
+      out.push({
+        time: open + i * 300,
+        open: round(o),
+        high: round(h),
+        low: round(l),
+        close: round(c),
+        volume: Math.round(2000 + random() ** 2 * 26000),
+      });
     }
   }
   return out;

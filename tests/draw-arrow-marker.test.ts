@@ -21,7 +21,15 @@ const bars: Bar[] = Array.from({ length: 100 }, (_, i) => ({ time: T0 + i * STEP
 
 function rig(): { chart: Chart; draw: DrawingController } {
   const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
-    document: fakeDocument(), raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } }, pixelRatio: () => 1, shortcuts: false,
+    document: fakeDocument(),
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
+    pixelRatio: () => 1,
+    shortcuts: false,
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(bars);
@@ -44,7 +52,8 @@ describe('arrow marker', () => {
     const tool = getDrawingTool('arrow-marker');
     const at: DrawingPoint = { time: 1000, price: 500 };
     const px: ExpandContext = {
-      barSeconds: 60, visibleBars: 100,
+      barSeconds: 60,
+      visibleBars: 100,
       toPixel: (p: DrawingPoint): ScreenPoint => ({ x: p.time, y: 1000 - p.price }),
       fromPixel: (s: ScreenPoint): DrawingPoint => ({ time: s.x, price: 1000 - s.y }),
     };

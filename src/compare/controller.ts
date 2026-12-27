@@ -218,10 +218,23 @@ export class ComparisonController {
     let slot = paneIndex;
 
     const state: ItemState = {
-      series, entry, scale: series.priceScale(), savedScaleMode: series.priceScale().options.mode,
-      savedInverted: series.priceScale().options.inverted, appliedInverted: null,
-      scaleId, type: options.type ?? 'line', style, items: [], values: new Map(), suppressed: false,
-      bars: options.bars, ascending: 0, tail: 0, alignment: EMPTY_ALIGNMENT, removed: false,
+      series,
+      entry,
+      scale: series.priceScale(),
+      savedScaleMode: series.priceScale().options.mode,
+      savedInverted: series.priceScale().options.inverted,
+      appliedInverted: null,
+      scaleId,
+      type: options.type ?? 'line',
+      style,
+      items: [],
+      values: new Map(),
+      suppressed: false,
+      bars: options.bars,
+      ascending: 0,
+      tail: 0,
+      alignment: EMPTY_ALIGNMENT,
+      removed: false,
     };
     if (this._mode !== 'none') state.scale.setOptions({ mode: this._mode });
     const handle: ComparisonHandle = {
@@ -245,7 +258,9 @@ export class ComparisonController {
         state.bars = bars;
         this._align(state, this._primaryBars());
       },
-      remove: (): void => { this.remove(handle); },
+      remove: (): void => {
+        this.remove(handle);
+      },
       list: () => this.list(),
     };
     this._items.set(handle, state);
@@ -294,7 +309,9 @@ export class ComparisonController {
         this._applyMode(entry);
       }
       for (const state of this._items.values()) this._setSuppressed(state, false);
-    } finally { this._syncing = false; }
+    } finally {
+      this._syncing = false;
+    }
     this._repaint();
   }
 
@@ -309,11 +326,15 @@ export class ComparisonController {
     this._syncing = true;
     try {
       for (const state of this._items.values()) this._setSuppressed(state, false);
-    } finally { this._syncing = false; }
+    } finally {
+      this._syncing = false;
+    }
     this._repaint();
   }
 
-  public get baseline(): ComparisonBaseline { return this._baseline; }
+  public get baseline(): ComparisonBaseline {
+    return this._baseline;
+  }
 
   /**
    * Shared baseline timestamp, or null for no overlap, no visible sources, or
@@ -323,7 +344,8 @@ export class ComparisonController {
     const pane = this._chart.panes()[paneIndex ?? this._chart.primaryPaneIndex?.() ?? 0];
     const entry = pane === undefined ? undefined : this._panes.get(pane);
     return this._baseline === 'common' && this._mode !== 'none' && entry && entry.primary.options.mode === entry.applied
-      ? this._commonAnchor(entry, this._visiblePrimary())?.time ?? null : null;
+      ? (this._commonAnchor(entry, this._visiblePrimary())?.time ?? null)
+      : null;
   }
 
   /**
@@ -340,7 +362,10 @@ export class ComparisonController {
       const bars = this._primaryBars();
       for (const state of this._items.values()) this._align(state, bars);
       this._rememberAlignment();
-    } finally { this._realigning = false; this._syncing = syncing; }
+    } finally {
+      this._realigning = false;
+      this._syncing = syncing;
+    }
     if (!syncing) this._repaint();
   }
 
@@ -362,7 +387,9 @@ export class ComparisonController {
     try {
       this._follow();
       for (const entry of this._panes.values()) this._mirror(entry);
-    } finally { this._syncing = false; }
+    } finally {
+      this._syncing = false;
+    }
   }
 
   /** Remove every comparison and forget the chart. */
@@ -377,19 +404,30 @@ export class ComparisonController {
     this._destroyed = true;
     for (const off of this._off.splice(0)) off();
     for (const state of this._items.values()) {
-      state.removed = true; state.bars = []; state.items = []; state.values.clear();
+      state.removed = true;
+      state.bars = [];
+      state.items = [];
+      state.values.clear();
     }
-    this._items.clear(); this._panes.clear(); this._alignedPrimary = null;
+    this._items.clear();
+    this._panes.clear();
+    this._alignedPrimary = null;
     controllers.delete(this._chart);
   }
 
   private _needsAlignment(): boolean {
     if (this._destroyed || !this._items.size) return false;
     const primary = this._chart.primaryBars?.();
-    return this._chart.dataLayer.length !== this._alignedAt || Boolean(primary && (
-      primary !== this._alignedPrimary || primary.length !== this._primaryLength
-      || primary[0]?.time !== this._primaryFirst || primary[primary.length - 1]?.time !== this._primaryLast
-    ));
+    return (
+      this._chart.dataLayer.length !== this._alignedAt ||
+      Boolean(
+        primary &&
+        (primary !== this._alignedPrimary ||
+          primary.length !== this._primaryLength ||
+          primary[0]?.time !== this._primaryFirst ||
+          primary[primary.length - 1]?.time !== this._primaryLast),
+      )
+    );
   }
 
   /**
@@ -400,9 +438,17 @@ export class ComparisonController {
    */
   private _follow(): void {
     if (!this._needsAlignment()) return;
-    const primary = this._primaryBars(), from = this._primaryLength;
-    if (this._realigning || replayWindow(this._chart) || primary !== this._alignedPrimary || from < 1 || primary.length < from
-      || primary[0]?.time !== this._primaryFirst || primary[from - 1]?.time !== this._primaryLast) {
+    const primary = this._primaryBars(),
+      from = this._primaryLength;
+    if (
+      this._realigning ||
+      replayWindow(this._chart) ||
+      primary !== this._alignedPrimary ||
+      from < 1 ||
+      primary.length < from ||
+      primary[0]?.time !== this._primaryFirst ||
+      primary[from - 1]?.time !== this._primaryLast
+    ) {
       this.realign();
       return;
     }
@@ -410,28 +456,39 @@ export class ComparisonController {
     const syncing = this._syncing;
     this._syncing = true;
     try {
-      const added = primary.length - from, last = primary[primary.length - 1]!.time;
+      const added = primary.length - from,
+        last = primary[primary.length - 1]!.time;
       for (const state of this._items.values()) {
         // Only prints past the primary's old end can match, read afresh as a
         // full alignment read them.
         const prints = this._later(state, primary[from - 1]!.time);
-        let hits = 0, tail = 0;
+        let hits = 0,
+          tail = 0;
         for (let i = from; i < primary.length; i++) hits += this._append(state, prints, primary[i]!.time);
         for (const time of prints.keys()) if (time > last) tail++;
         // The last alignment dropped every print past the old end that it had,
         // and the instrument's own array may have grown since.
         const { bars, matched, gaps, dropped } = state.alignment;
-        state.alignment = { bars: bars + added, matched: matched + hits, gaps: gaps + added - hits, dropped: dropped - state.tail + prints.size - hits };
+        state.alignment = {
+          bars: bars + added,
+          matched: matched + hits,
+          gaps: gaps + added - hits,
+          dropped: dropped - state.tail + prints.size - hits,
+        };
         state.tail = tail;
       }
       this._rememberAlignment();
-    } finally { this._realigning = false; this._syncing = syncing; }
+    } finally {
+      this._realigning = false;
+      this._syncing = syncing;
+    }
     if (!syncing) this._repaint();
   }
 
   /** One primary bar appended at `time`: its item, as `alignToPrimary` would have made it. Counts 1 for a print there. */
   private _append(state: ItemState, prints: Map<number, Bar>, time: number): number {
-    const hit = prints.get(time), item: SeriesDataItem = hit ?? { time };
+    const hit = prints.get(time),
+      item: SeriesDataItem = hit ?? { time };
     state.items.push(item);
     state.values.set(time, toBar(item));
     state.series.update(state.suppressed ? { time } : item);
@@ -448,7 +505,7 @@ export class ComparisonController {
     const bars = state.bars;
     let n = Math.min(state.ascending || 1, bars.length);
     while (n < bars.length && bars[n]!.time >= bars[n - 1]!.time) n++;
-    let from = state.ascending = n;
+    let from = (state.ascending = n);
     while (from > 0 && bars[from - 1]!.time > after) from--;
     return printsByTime(bars, after, from);
   }
@@ -470,13 +527,15 @@ export class ComparisonController {
    */
   private _scaleIdFor(paneIndex: number): PriceScaleId {
     const pane = this._chart.panes()[paneIndex];
-    const used = (id: string): boolean => pane?.series().some(s => s.scaleId === id) ?? false;
+    const used = (id: string): boolean => pane?.series().some((s) => s.scaleId === id) ?? false;
     if (pane === undefined || !this._panes.has(pane)) {
       if (!used('')) return '';
       if (!used('left')) return 'left';
     }
     let id: PriceScaleId;
-    do { id = `overlay:comparison-${++this._nextScale}`; } while (used(id));
+    do {
+      id = `overlay:comparison-${++this._nextScale}`;
+    } while (used(id));
     return id;
   }
 
@@ -494,7 +553,13 @@ export class ComparisonController {
       // axes are drawn near the top of `paintBase`, well before primitives, so a
       // correction made in `draw` labelled the left ladder from the range of the
       // previous frame, and on a chart that had stopped repainting, never.
-      sync: { zOrder: () => 'bottom', draw: (): void => {}, afterAutoscale: (): void => { this.sync(); } },
+      sync: {
+        zOrder: () => 'bottom',
+        draw: (): void => {},
+        afterAutoscale: (): void => {
+          this.sync();
+        },
+      },
       count: 0,
     };
     this._panes.set(pane, entry);
@@ -572,7 +637,7 @@ export class ComparisonController {
     // to be the same thing only by accident, and a baseline that outlived its
     // mode kept this mirroring a percentage ladder the user had switched off.
     if (entry.applied === null) return;
-    const states = Array.from(this._items.values()).filter(state => state.entry === entry);
+    const states = Array.from(this._items.values()).filter((state) => state.entry === entry);
     if (entry.primary.options.mode !== entry.applied) {
       for (const state of states) this._setSuppressed(state, false);
       return;
@@ -615,25 +680,28 @@ export class ComparisonController {
    * whichever baseline it was measured from.
    */
   private _fit(entry: PaneEntry, states: readonly ItemState[], bars: readonly Bar[], bp: number): void {
-    const range = entry.primary.priceRange(), { mode, marginTop, marginBottom } = entry.primary.options;
+    const range = entry.primary.priceRange(),
+      { mode, marginTop, marginBottom } = entry.primary.options;
     for (const state of states) {
       const bc = state.scale.baseline;
       if (bc === null || !Number.isFinite(bc) || bc <= 0 || !this._visible(state)) continue;
       const renderer = getChartType(state.type);
       const style = this._record(state)?.style ?? state.style;
-      let low = Infinity, high = -Infinity;
+      let low = Infinity,
+        high = -Infinity;
       for (const bar of bars) {
         const own = state.values.get(bar.time);
         if (!own) continue;
         const extents = renderer.extents(own, style);
         if (!Number.isFinite(extents.min) || !Number.isFinite(extents.max)) continue;
-        low = Math.min(low, extents.min); high = Math.max(high, extents.max);
+        low = Math.min(low, extents.min);
+        high = Math.max(high, extents.max);
       }
       if (!(low <= high)) continue;
       // Relative moves, not absolute prices: the comparison's fit in the primary's units.
       const fitted = scaleAutoscaleRange(mode, low, high, marginTop, marginBottom);
-      range.min = Math.min(range.min, fitted.min * bp / bc);
-      range.max = Math.max(range.max, fitted.max * bp / bc);
+      range.min = Math.min(range.min, (fitted.min * bp) / bc);
+      range.max = Math.max(range.max, (fitted.max * bp) / bc);
     }
     entry.primary.setComputedRange(range);
   }
@@ -643,10 +711,12 @@ export class ComparisonController {
   }
 
   private _record(state: ItemState): ReturnType<ComparisonPane['series']>[number] | undefined {
-    return state.entry.pane.series().find(record => record.scaleId === state.scaleId);
+    return state.entry.pane.series().find((record) => record.scaleId === state.scaleId);
   }
 
-  private _visible(state: ItemState): boolean { return this._record(state)?.style?.visible !== false; }
+  private _visible(state: ItemState): boolean {
+    return this._record(state)?.style?.visible !== false;
+  }
 
   private _visiblePrimary(): readonly Bar[] {
     const bars = this._primaryBars();
@@ -659,7 +729,8 @@ export class ComparisonController {
     const to = this._chart.dataLayer.indexToTime?.(hi) ?? bars[hi]?.time;
     if (from === undefined || to === undefined) return [];
     // Both searches read only below `bars.length`.
-    let left = 0, right = bars.length;
+    let left = 0,
+      right = bars.length;
     while (left < right) {
       const mid = (left + right) >>> 1;
       if (bars[mid]!.time < from) left = mid + 1;
@@ -671,12 +742,19 @@ export class ComparisonController {
   }
 
   private _commonAnchor(entry: PaneEntry, bars: readonly Bar[]): Bar | null {
-    const active = Array.from(this._items.values()).filter(state => state.entry === entry && this._visible(state));
+    const active = Array.from(this._items.values()).filter((state) => state.entry === entry && this._visible(state));
     if (!active.length) return null;
-    return bars.find(bar => Number.isFinite(bar.close) && bar.close > 0 && active.every(state => {
-      const value = state.values.get(bar.time)?.close;
-      return value !== undefined && Number.isFinite(value) && value > 0;
-    })) ?? null;
+    return (
+      bars.find(
+        (bar) =>
+          Number.isFinite(bar.close) &&
+          bar.close > 0 &&
+          active.every((state) => {
+            const value = state.values.get(bar.time)?.close;
+            return value !== undefined && Number.isFinite(value) && value > 0;
+          }),
+      ) ?? null
+    );
   }
 
   private _setSuppressed(state: ItemState, suppressed: boolean): void {
@@ -686,17 +764,22 @@ export class ComparisonController {
   }
 
   private _write(state: ItemState): void {
-    state.series.setData(state.suppressed ? state.items.map(item => ({ time: item.time })) : state.items);
+    state.series.setData(state.suppressed ? state.items.map((item) => ({ time: item.time })) : state.items);
   }
 
   private _align(state: ItemState, primary: readonly Bar[]): void {
     const window = replayWindow(this._chart);
-    const shown = window ? primary.filter(bar => bar.time <= window.time) : primary;
-    const source = window?.forming ? state.bars.filter(bar => bar.time !== window.time) : state.bars;
+    const shown = window ? primary.filter((bar) => bar.time <= window.time) : primary;
+    const source = window?.forming ? state.bars.filter((bar) => bar.time !== window.time) : state.bars;
     const result = alignToPrimary(shown, source);
     state.alignment = result.alignment;
     state.items = result.items;
-    state.values = new Map(result.items.map(item => { const bar = toBar(item); return [bar.time, bar]; }));
+    state.values = new Map(
+      result.items.map((item) => {
+        const bar = toBar(item);
+        return [bar.time, bar];
+      }),
+    );
     // Read in full once here, the array being new or replaced, so an append reads only its own end.
     state.ascending = 0;
     state.tail = this._later(state, shown[shown.length - 1]?.time ?? -Infinity).size;
@@ -733,10 +816,7 @@ export function existingComparisonHandles(chart: ComparisonChartHost): readonly 
  * attach helper merges a repeated request this way; a controller that owns
  * state a second owner would fight over (alerts, a replay group) refuses one.
  */
-export function comparisonController(
-  chart: ComparisonChartHost,
-  options?: ComparisonControllerOptions,
-): ComparisonController {
+export function comparisonController(chart: ComparisonChartHost, options?: ComparisonControllerOptions): ComparisonController {
   let controller = controllers.get(chart);
   if (controller === undefined) {
     controller = new ComparisonController(chart, options);

@@ -23,8 +23,8 @@ export const SANDBOX_ACCOUNTS = [
 export const TICKET_DURATIONS = ['DAY', 'IOC', 'GTC', 'GTD'];
 
 /** What a Place click approves: the ticket as previewed, not whatever the form says later. */
-export const fingerprint = (req) => JSON.stringify([req.symbol, req.side, req.type, req.qty, req.price ?? null,
-  req.duration ?? null, req.expiresAt ?? null, req.leverage ?? null]);
+export const fingerprint = (req) =>
+  JSON.stringify([req.symbol, req.side, req.type, req.qty, req.price ?? null, req.duration ?? null, req.expiresAt ?? null, req.leverage ?? null]);
 
 /** The broker, the account view and the engine, wired so the broker's order stream is the authority. */
 export function createDesk(options = {}) {
@@ -33,10 +33,20 @@ export function createDesk(options = {}) {
   let approvedOrder = null;
   let approvedCommand = null;
   const engine = new OrderEngine({
-    feed: broker, mode: 'analyzer', constraints: { tickSize: 0.01 },
+    feed: broker,
+    mode: 'analyzer',
+    constraints: { tickSize: 0.01 },
     selectedAccount: accounts,
-    gate: (req) => { const ok = approvedOrder !== null && approvedOrder === fingerprint(req); approvedOrder = null; return ok; },
-    confirmCommand: (command) => { const ok = approvedCommand === command.kind; approvedCommand = null; return ok; },
+    gate: (req) => {
+      const ok = approvedOrder !== null && approvedOrder === fingerprint(req);
+      approvedOrder = null;
+      return ok;
+    },
+    confirmCommand: (command) => {
+      const ok = approvedCommand === command.kind;
+      approvedCommand = null;
+      return ok;
+    },
     clock: options.now,
   });
   broker.onOrderUpdate((order, info) => engine.onBrokerOrder({ ...order, clientToken: info.clientToken }));
@@ -74,13 +84,23 @@ export function createDesk(options = {}) {
     return accounts.reconnect();
   }
   return {
-    broker, accounts, engine, reconnect,
-    approveOrder: (req) => { approvedOrder = fingerprint(req); },
-    approveCommand: (kind) => { approvedCommand = kind; },
+    broker,
+    accounts,
+    engine,
+    reconnect,
+    approveOrder: (req) => {
+      approvedOrder = fingerprint(req);
+    },
+    approveCommand: (kind) => {
+      approvedCommand = kind;
+    },
     /** Remember a write the panel sent, and its account, so a reconnect can account for both. */
     track: (result) => {
       const account = result.clientId === undefined ? undefined : engine.orderAccount(result.clientId);
-      if (account !== undefined) { sent.push(result.clientId); written.add(account); }
+      if (account !== undefined) {
+        sent.push(result.clientId);
+        written.add(account);
+      }
       return result;
     },
   };
@@ -142,12 +162,17 @@ function segment(label, values, current, onPick) {
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', label);
   const buttons = values.map(([value, text]) => {
-    const b = button(text, () => { onPick(value); sync(value); });
+    const b = button(text, () => {
+      onPick(value);
+      sync(value);
+    });
     b.dataset.value = value;
     group.appendChild(b);
     return b;
   });
-  const sync = (value) => { for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.value === value)); };
+  const sync = (value) => {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.value === value));
+  };
   sync(current);
   return group;
 }
@@ -156,13 +181,21 @@ function segment(label, values, current, onPick) {
 export function openAccountPanel(anchor) {
   const context = app.inspection1?.context;
   if (!context) return false;
-  if (panel) { panel.close(); return true; }
+  if (panel) {
+    panel.close();
+    return true;
+  }
   const { broker, accounts, engine, approveOrder, approveCommand, track, reconnect } = accountDesk();
   const price = lastClose();
   const symbol = symbolNow();
   const ticket = {
-    side: 'BUY', type: 'MARKET', qty: 10, price: price === undefined ? undefined : Number(price.toFixed(2)),
-    duration: 'DAY', expiresAt: undefined, leverage: undefined,
+    side: 'BUY',
+    type: 'MARKET',
+    qty: 10,
+    price: price === undefined ? undefined : Number(price.toFixed(2)),
+    duration: 'DAY',
+    expiresAt: undefined,
+    leverage: undefined,
   };
   let previewed = null;
   let alive = true;
@@ -172,7 +205,10 @@ export function openAccountPanel(anchor) {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', 'Sandbox broker');
   const head = node('div', 'acct-head');
-  head.append(node('span', 'acct-title', 'Sandbox broker'), button('×', () => close(), 'acct-x'));
+  head.append(
+    node('span', 'acct-title', 'Sandbox broker'),
+    button('×', () => close(), 'acct-x'),
+  );
   head.lastChild.setAttribute('aria-label', 'Close panel');
   const summaryHost = node('div', 'acct-summary');
   const note = node('p', 'acct-note', `Analyzer mode against a simulated provider. ${symbol} fills at the last close shown.`);
@@ -189,7 +225,10 @@ export function openAccountPanel(anchor) {
   let marked;
   const mark = () => {
     const close = lastClose();
-    if (close !== undefined && symbol && close !== marked) { marked = close; broker.setMark(symbol, close); }
+    if (close !== undefined && symbol && close !== marked) {
+      marked = close;
+      broker.setMark(symbol, close);
+    }
     return close;
   };
 
@@ -205,9 +244,19 @@ export function openAccountPanel(anchor) {
   const limitField = field('Price', limit);
   const preview = node('div', 'acct-preview');
   preview.setAttribute('role', 'status');
-  const place = button('Place', () => { void placeTicket(); }, 'oac-btn oac-btn--primary');
+  const place = button(
+    'Place',
+    () => {
+      void placeTicket();
+    },
+    'oac-btn oac-btn--primary',
+  );
   place.id = 'acct-place';
-  const invalidate = () => { previewed = null; place.disabled = true; preview.textContent = ''; };
+  const invalidate = () => {
+    previewed = null;
+    place.disabled = true;
+    preview.textContent = '';
+  };
   const read = () => {
     ticket.qty = Number(qty.value);
     ticket.price = limit.value === '' ? undefined : Number(limit.value);
@@ -216,7 +265,10 @@ export function openAccountPanel(anchor) {
     ticket.expiresAt = Number.isFinite(at) ? at : undefined;
     return ticketRequest(ticket, symbol);
   };
-  const showType = () => { limitField.hidden = ticket.type !== 'LIMIT'; expiryField.hidden = ticket.duration !== 'GTD'; };
+  const showType = () => {
+    limitField.hidden = ticket.type !== 'LIMIT';
+    expiryField.hidden = ticket.duration !== 'GTD';
+  };
   for (const input of [qty, limit, leverage, expiry]) input.addEventListener('input', invalidate);
 
   async function previewTicket() {
@@ -224,12 +276,18 @@ export function openAccountPanel(anchor) {
     const req = read();
     const result = await engine.previewOrder(req);
     if (!alive) return;
-    if (!result.ok) { invalidate(); preview.textContent = result.reason; preview.classList.add('is-error'); return; }
+    if (!result.ok) {
+      invalidate();
+      preview.textContent = result.reason;
+      preview.classList.add('is-error');
+      return;
+    }
     const p = result.preview;
     preview.classList.toggle('is-error', p.rejectReason !== undefined);
-    preview.textContent = p.rejectReason !== undefined
-      ? `Would be refused: ${p.rejectReason}`
-      : `Value ${fmt(p.estimatedValue ?? 0)}  Margin ${fmt(p.marginRequired ?? 0)}  Available after ${fmt(p.marginAvailableAfter ?? 0)}`;
+    preview.textContent =
+      p.rejectReason !== undefined
+        ? `Would be refused: ${p.rejectReason}`
+        : `Value ${fmt(p.estimatedValue ?? 0)}  Margin ${fmt(p.marginRequired ?? 0)}  Available after ${fmt(p.marginAvailableAfter ?? 0)}`;
     previewed = p.rejectReason === undefined ? req : null;
     place.disabled = previewed === null;
   }
@@ -241,8 +299,12 @@ export function openAccountPanel(anchor) {
     approveOrder(req);
     const result = track(await engine.placeOrder(req));
     if (!alive) return;
-    say(result.ok ? `${req.side} ${req.qty} ${symbol} ${req.type} ${req.duration}: ${engine.brokerStatus(result.clientId) ?? 'sent'}`
-      : `Not placed: ${result.reason}`, result.ok ? 'info' : 'error');
+    say(
+      result.ok
+        ? `${req.side} ${req.qty} ${symbol} ${req.type} ${req.duration}: ${engine.brokerStatus(result.clientId) ?? 'sent'}`
+        : `Not placed: ${result.reason}`,
+      result.ok ? 'info' : 'error',
+    );
     await refresh();
   }
 
@@ -256,7 +318,10 @@ export function openAccountPanel(anchor) {
       approveCommand(kind);
       const result = track(await run());
       if (!alive) return;
-      say(result.ok ? `${label}: ${engine.brokerStatus(result.clientId) ?? result.intent}` : `${label} refused: ${result.reason}`, result.ok ? 'info' : 'error');
+      say(
+        result.ok ? `${label}: ${engine.brokerStatus(result.clientId) ?? result.intent}` : `${label} refused: ${result.reason}`,
+        result.ok ? 'info' : 'error',
+      );
       await refresh();
     });
     commands.push(b);
@@ -325,16 +390,61 @@ export function openAccountPanel(anchor) {
   }
 
   const group = (text) => node('div', 'acct-group', text);
-  const row = (...children) => { const r = node('div', 'acct-row'); r.append(...children); return r; };
-  const previewButton = button('Preview', () => { void previewTicket(); });
+  const row = (...children) => {
+    const r = node('div', 'acct-row');
+    r.append(...children);
+    return r;
+  };
+  const previewButton = button('Preview', () => {
+    void previewTicket();
+  });
   previewButton.id = 'acct-preview';
   root.append(
-    head, summaryHost, note,
+    head,
+    summaryHost,
+    note,
     group('Order'),
-    row(segment('Side', [['BUY', 'Buy'], ['SELL', 'Sell']], ticket.side, (v) => { ticket.side = v; invalidate(); }),
-      segment('Type', [['MARKET', 'Market'], ['LIMIT', 'Limit']], ticket.type, (v) => { ticket.type = v; invalidate(); showType(); })),
+    row(
+      segment(
+        'Side',
+        [
+          ['BUY', 'Buy'],
+          ['SELL', 'Sell'],
+        ],
+        ticket.side,
+        (v) => {
+          ticket.side = v;
+          invalidate();
+        },
+      ),
+      segment(
+        'Type',
+        [
+          ['MARKET', 'Market'],
+          ['LIMIT', 'Limit'],
+        ],
+        ticket.type,
+        (v) => {
+          ticket.type = v;
+          invalidate();
+          showType();
+        },
+      ),
+    ),
     row(field('Qty', qty), limitField, field('Leverage', leverage)),
-    row(segment('Duration', TICKET_DURATIONS.map((d) => [d, d]), ticket.duration, (v) => { ticket.duration = v; invalidate(); showType(); }), expiryField),
+    row(
+      segment(
+        'Duration',
+        TICKET_DURATIONS.map((d) => [d, d]),
+        ticket.duration,
+        (v) => {
+          ticket.duration = v;
+          invalidate();
+          showType();
+        },
+      ),
+      expiryField,
+    ),
     preview,
     Object.assign(row(previewButton, place), { className: 'acct-row acct-actions' }),
     group('Position'),
@@ -362,10 +472,20 @@ export function openAccountPanel(anchor) {
   // The chart's own pointer capture would take a click that lands on this panel.
   root.addEventListener('pointerdown', (event) => event.stopPropagation());
   const closeOverlay = context.openOverlay(root, {
-    anchor, placement: 'below', dismissOnOutside: false, initialFocus: previewButton,
-    onClose: () => { alive = false; off(); summary.destroy(); panel = null; },
+    anchor,
+    placement: 'below',
+    dismissOnOutside: false,
+    initialFocus: previewButton,
+    onClose: () => {
+      alive = false;
+      off();
+      summary.destroy();
+      panel = null;
+    },
   });
-  function close() { closeOverlay(); }
+  function close() {
+    closeOverlay();
+  }
   panel = { root, close };
   void refresh();
   return true;

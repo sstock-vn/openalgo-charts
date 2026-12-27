@@ -27,9 +27,15 @@ describe('intervalToSeconds', () => {
 // A driveable in-memory socket for the WS feed.
 function fakeSocket(): any {
   const s: any = {
-    sent: [] as string[], readyState: 1,
-    onopen: null, onclose: null, onerror: null, onmessage: null,
-    send(d: string) { s.sent.push(d); },
+    sent: [] as string[],
+    readyState: 1,
+    onopen: null,
+    onclose: null,
+    onerror: null,
+    onmessage: null,
+    send(d: string) {
+      s.sent.push(d);
+    },
     close() {},
   };
   return s;
@@ -41,7 +47,10 @@ function ltpFrame(fields: Record<string, unknown>): { data: string } {
 function makeFeed(volumeMode: 'ltq-sum' | 'day-delta'): { feed: OpenAlgoLiveDataFeed; sock: () => any } {
   let sock: any;
   const feed = new OpenAlgoLiveDataFeed({
-    apiKey: 'k', baseUrl: '', wsUrl: 'ws://test', volumeMode,
+    apiKey: 'k',
+    baseUrl: '',
+    wsUrl: 'ws://test',
+    volumeMode,
     socketFactory: () => (sock = fakeSocket()),
   });
   return { feed, sock: () => sock };
@@ -79,14 +88,18 @@ describe('OpenAlgoLiveDataFeed.subscribeBars', () => {
     // bucket opens on its first trade, because the builder streamed this one.
     const { feed, sock } = makeFeed('ltq-sum');
     const seen: Array<[number, boolean | undefined]> = [];
-    feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '1m', from: 0 },
-      (b, meta) => seen.push([b.time, meta?.provisional]),
-      { seedFrom: { time: 1699999980, open: 1, high: 1, low: 1, close: 1, volume: 1 } });
+    feed.subscribeBars({ symbol: 'X', exchange: 'NSE', interval: '1m', from: 0 }, (b, meta) => seen.push([b.time, meta?.provisional]), {
+      seedFrom: { time: 1699999980, open: 1, high: 1, low: 1, close: 1, volume: 1 },
+    });
     const s = sock();
     s.onmessage(ltpFrame({ symbol: 'X', exchange: 'NSE', ltp: 100, ltq: 1, timestamp: 1700000050 }));
     s.onmessage(ltpFrame({ symbol: 'X', exchange: 'NSE', ltp: 101, ltq: 1, timestamp: 1700000055 }));
     s.onmessage(ltpFrame({ symbol: 'X', exchange: 'NSE', ltp: 102, ltq: 1, timestamp: 1700000100 }));
-    expect(seen).toEqual([[1700000040, true], [1700000040, true], [1700000100, undefined]]);
+    expect(seen).toEqual([
+      [1700000040, true],
+      [1700000040, true],
+      [1700000100, undefined],
+    ]);
   });
 
   it('uses the current time when a tick omits its timestamp (never buckets at the epoch)', () => {

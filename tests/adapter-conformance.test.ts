@@ -95,14 +95,23 @@ describe('broker stream conformance (synthetic transport)', () => {
     await vi.advanceTimersByTimeAsync(10);
     expect(harness.sockets).toHaveLength(2);
     const restored = harness.sockets[1];
-    expect(restored.frames.map(frame => frame.action)).toEqual(['authenticate']);
-    obsoleteDelivery?.({ data: JSON.stringify({ type: 'market_data', mode: 2,
-      data: { symbol: harness.request.symbol, exchange: harness.request.exchange,
-        timestamp: harness.fixtures.initialBars[2].time + 1, ltp: 9999, volume: 1000 },
-    }) });
+    expect(restored.frames.map((frame) => frame.action)).toEqual(['authenticate']);
+    obsoleteDelivery?.({
+      data: JSON.stringify({
+        type: 'market_data',
+        mode: 2,
+        data: {
+          symbol: harness.request.symbol,
+          exchange: harness.request.exchange,
+          timestamp: harness.fixtures.initialBars[2].time + 1,
+          ltp: 9999,
+          volume: 1000,
+        },
+      }),
+    });
     expect(harness.snapshot().bars).toEqual(before);
     restored.authenticate();
-    expect(restored.frames.map(frame => frame.action)).toEqual(['authenticate', 'subscribe']);
+    expect(restored.frames.map((frame) => frame.action)).toEqual(['authenticate', 'subscribe']);
     const repair = await harness.transport.request(1);
     expect(getBars).toHaveBeenCalledWith(expect.objectContaining({ noCache: true, signal: expect.any(AbortSignal) }));
     expect(harness.snapshot().status).toBe('refreshing');
@@ -111,12 +120,15 @@ describe('broker stream conformance (synthetic transport)', () => {
     expect(harness.snapshot().bars).toEqual(before);
     repair.reply(harness.fixtures.repairPayload);
     await vi.advanceTimersByTimeAsync(0);
-    const expected = harness.fixtures.repairedBars.map((bar, index) => index === 2 ? { ...bar, close: tail.close + 2 } : bar);
+    const expected = harness.fixtures.repairedBars.map((bar, index) => (index === 2 ? { ...bar, close: tail.close + 2 } : bar));
     expect(harness.snapshot()).toMatchObject({ status: 'ready', bars: expected });
-    expect(subscribeBars).toHaveBeenLastCalledWith(expect.anything(), expect.any(Function),
-      expect.objectContaining({ seedFrom: expected[2], onResync: expect.any(Function) }));
-    expect(restored.frames.filter(frame => frame.action === 'subscribe')).toHaveLength(1);
-    expect(restored.frames.filter(frame => frame.action === 'unsubscribe')).toHaveLength(0);
+    expect(subscribeBars).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.any(Function),
+      expect.objectContaining({ seedFrom: expected[2], onResync: expect.any(Function) }),
+    );
+    expect(restored.frames.filter((frame) => frame.action === 'subscribe')).toHaveLength(1);
+    expect(restored.frames.filter((frame) => frame.action === 'unsubscribe')).toHaveLength(0);
   });
 
   it('unsubscribes idempotently and stops resync requests once every consumer leaves', async () => {
@@ -129,7 +141,7 @@ describe('broker stream conformance (synthetic transport)', () => {
     const socket = harness.sockets[0];
     release();
     release();
-    expect(socket.frames.filter(frame => frame.action === 'unsubscribe')).toHaveLength(0);
+    expect(socket.frames.filter((frame) => frame.action === 'unsubscribe')).toHaveLength(0);
     const publications = harness.publications.length;
     const tail = harness.fixtures.initialBars[2];
     harness.quote(tail.time + 1, tail.close + 1, 1000);
@@ -137,7 +149,7 @@ describe('broker stream conformance (synthetic transport)', () => {
     expect(harness.publications.length).toBeGreaterThan(publications);
     harness.controller.destroy();
     harness.controller.destroy();
-    expect(socket.frames.filter(frame => frame.action === 'unsubscribe')).toEqual([
+    expect(socket.frames.filter((frame) => frame.action === 'unsubscribe')).toEqual([
       expect.objectContaining({ symbol: harness.request.symbol, exchange: harness.request.exchange, mode: 2 }),
     ]);
     const stoppedPublications = harness.publications.length;
@@ -145,7 +157,7 @@ describe('broker stream conformance (synthetic transport)', () => {
     await vi.advanceTimersByTimeAsync(10);
     harness.sockets[1].authenticate();
     harness.quote(tail.time + 2, tail.close + 2, 1005);
-    expect(harness.sockets[1].frames.map(frame => frame.action)).toEqual(['authenticate']);
+    expect(harness.sockets[1].frames.map((frame) => frame.action)).toEqual(['authenticate']);
     expect(onBar).not.toHaveBeenCalled();
     expect(onResync).not.toHaveBeenCalled();
     expect(harness.transport.requests).toHaveLength(1);
@@ -172,10 +184,12 @@ describe('crypto polling conformance (synthetic transport)', () => {
     active.push(harness);
     await loadInitial(harness);
     const bars = harness.snapshot().bars;
-    expect(bars.map(bar => new Date(bar.time * 1000).toISOString())).toEqual([
-      '2026-09-19T23:45:00.000Z', '2026-09-20T00:00:00.000Z', '2026-09-20T00:15:00.000Z',
+    expect(bars.map((bar) => new Date(bar.time * 1000).toISOString())).toEqual([
+      '2026-09-19T23:45:00.000Z',
+      '2026-09-20T00:00:00.000Z',
+      '2026-09-20T00:15:00.000Z',
     ]);
-    expect(bars.map(bar => bar.volume)).toEqual([0.125, 0.25, 0.375]);
+    expect(bars.map((bar) => bar.volume)).toEqual([0.125, 0.25, 0.375]);
     expect(harness.transport.requests[0].init).toMatchObject({ cache: 'no-store', credentials: 'omit' });
   });
 

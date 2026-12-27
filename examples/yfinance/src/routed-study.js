@@ -18,14 +18,23 @@ const SHADE_DOWN = 'rgba(239, 83, 80, 0.12)';
 
 export function routedSignalDescriptor() {
   return {
-    id: 'routed-signal-sample', name: 'Routed signal sample', category: 'Examples',
+    id: 'routed-signal-sample',
+    name: 'Routed signal sample',
+    category: 'Examples',
     placement: 'pane',
     inputs: [
       { key: 'length', type: 'number', label: 'Length', default: 10, min: 2, max: 100, step: 1 },
       { key: 'onPrice', type: 'boolean', label: 'Signals on price', default: true },
       {
-        key: 'shade', type: 'select', label: 'Momentum shading', default: 'price',
-        options: [{ label: 'On price', value: 'price' }, { label: 'In study pane', value: 'study' }, { label: 'Off', value: 'off' }],
+        key: 'shade',
+        type: 'select',
+        label: 'Momentum shading',
+        default: 'price',
+        options: [
+          { label: 'On price', value: 'price' },
+          { label: 'In study pane', value: 'study' },
+          { label: 'Off', value: 'off' },
+        ],
       },
     ],
     plots: [{ key: 'momentum', type: 'histogram', title: 'Momentum', style: { color: '#64748b' } }],
@@ -36,12 +45,19 @@ export function routedSignalDescriptor() {
     markers({ bars, values, settings }) {
       const out = [];
       for (let i = 1; i < bars.length; i++) {
-        const before = values.momentum[i - 1], now = values.momentum[i];
+        const before = values.momentum[i - 1],
+          now = values.momentum[i];
         if (before == null || now == null || Math.sign(before) === Math.sign(now)) continue;
-        const up = now > 0, color = up ? '#26a69a' : '#ef5350';
+        const up = now > 0,
+          color = up ? '#26a69a' : '#ef5350';
         out.push({
-          time: bars[i].time, position: up ? 'belowBar' : 'aboveBar', shape: up ? 'labelUp' : 'labelDown',
-          size: 'small', color, text: up ? 'Buy' : 'Sell', id: `signal:${bars[i].time}`,
+          time: bars[i].time,
+          position: up ? 'belowBar' : 'aboveBar',
+          shape: up ? 'labelUp' : 'labelDown',
+          size: 'small',
+          color,
+          text: up ? 'Buy' : 'Sell',
+          id: `signal:${bars[i].time}`,
           ...(settings.onPrice === false ? {} : { overlay: true }),
         });
         out.push({ time: bars[i].time, position: 'atPrice', price: now, shape: 'circle', size: 'tiny', color });
@@ -50,7 +66,7 @@ export function routedSignalDescriptor() {
     },
     background({ values, settings }) {
       if (settings.shade === 'off') return [];
-      const colors = values.momentum.map(v => (v == null || v === 0 ? null : v > 0 ? SHADE_UP : SHADE_DOWN));
+      const colors = values.momentum.map((v) => (v == null || v === 0 ? null : v > 0 ? SHADE_UP : SHADE_DOWN));
       return [settings.shade === 'study' ? { colors } : { colors, overlay: true }];
     },
     draws({ bars, values }) {
@@ -59,14 +75,24 @@ export function routedSignalDescriptor() {
       const recent = bars.slice(last - 30);
       return [
         {
-          kind: 'box', overlay: true, color: '#4f8cff', fillColor: '#4f8cff', opacity: 0.08,
-          from: { time: recent[0].time, price: Math.max(...recent.map(bar => bar.high)) },
-          to: { time: bars[last].time, price: Math.min(...recent.map(bar => bar.low)) },
-          text: '30-bar range', verticalAlign: 'top', id: 'routed-range',
+          kind: 'box',
+          overlay: true,
+          color: '#4f8cff',
+          fillColor: '#4f8cff',
+          opacity: 0.08,
+          from: { time: recent[0].time, price: Math.max(...recent.map((bar) => bar.high)) },
+          to: { time: bars[last].time, price: Math.min(...recent.map((bar) => bar.low)) },
+          text: '30-bar range',
+          verticalAlign: 'top',
+          id: 'routed-range',
           tooltip: 'The range the latest signals fired in',
         },
         {
-          kind: 'label', plot: 'momentum', align: 'left', color: '#64748b', text: 'Now',
+          kind: 'label',
+          plot: 'momentum',
+          align: 'left',
+          color: '#64748b',
+          text: 'Now',
           at: { time: bars[last].time, price: values.momentum[last] ?? 0 },
         },
       ];

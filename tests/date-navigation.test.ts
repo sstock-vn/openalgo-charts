@@ -49,12 +49,22 @@ beforeAll(() => {
 });
 
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) if (!chart.isDestroyed) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) if (!chart.isDestroyed) chart.destroy();
+});
 
 function makeChart(bars: readonly Bar[], interval = '1d', timezone?: string): Chart {
   const chart = new Chart(fakeDocument().createElement('div'), {
-    document: fakeDocument(), pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: fakeDocument(),
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...(timezone === undefined ? {} : { timezone }),
   });
   chart.applySize(800, 600);
@@ -64,11 +74,16 @@ function makeChart(bars: readonly Bar[], interval = '1d', timezone?: string): Ch
   return chart;
 }
 
-const centre = (chart: Chart): number => { const view = chart.getVisibleLogicalRange(); return (view.from + view.to) / 2; };
+const centre = (chart: Chart): number => {
+  const view = chart.getVisibleLogicalRange();
+  return (view.from + view.to) / 2;
+};
 const indexOf = (chart: Chart, time: number): number => chart.dataLayer.timeToIndex(time)!;
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>(yes => { resolve = yes; });
+  const promise = new Promise<T>((yes) => {
+    resolve = yes;
+  });
   return { promise, resolve };
 }
 
@@ -79,7 +94,7 @@ describe('date placement on loaded history', () => {
     chart.setVisibleLogicalRange({ from: 40, to: 60 });
     const loadHistory = vi.fn(async (): Promise<HistoryReach> => 'loaded');
     const navigator = new DateNavigator({ chart, loadHistory });
-    const target = bars.find(value => value.time === at(2024, 2, 15, 9, 15))!;
+    const target = bars.find((value) => value.time === at(2024, 2, 15, 9, 15))!;
     const result = await navigator.goTo({ from: at(2024, 2, 15) });
     expect(result).toMatchObject({ status: 'placed', from: target.time, to: target.time });
     expect(centre(chart)).toBeCloseTo(indexOf(chart, target.time), 6);
@@ -104,7 +119,11 @@ describe('date placement on loaded history', () => {
   });
 
   it('finds the intraday bar that contains a time and skips overnight and weekend gaps', async () => {
-    const bars = hourly([[2024, 3, 7], [2024, 3, 8], [2024, 3, 11]]);
+    const bars = hourly([
+      [2024, 3, 7],
+      [2024, 3, 8],
+      [2024, 3, 11],
+    ]);
     const chart = makeChart(bars, '1h');
     chart.setVisibleLogicalRange({ from: 0, to: 10 });
     const navigator = new DateNavigator({ chart });
@@ -163,7 +182,9 @@ describe('date placement on loaded history', () => {
       chart.setDataContext({ symbol: 'NIFTY', exchange: 'NSE', interval: 'T100' });
       const named = new DateNavigator({ chart, interval: () => '1d' });
       expect(await named.goTo({ from: bars[10].time })).toMatchObject({ status: 'placed', from: bars[10].time });
-    } finally { off(); }
+    } finally {
+      off();
+    }
   });
 });
 
@@ -174,15 +195,17 @@ describe('date placement across daylight saving changes', () => {
   const local = (y: number, m: number, d: number, hh = 0, mm = 0): number => zonedWallClockToUtcSeconds(y, m, d, hh, mm, 0, NY);
 
   it('lands a date on its own daily bar on both sides of a change', async () => {
-    const days = (y: number, m: number, d: number, count: number): Bar[] =>
-      Array.from({ length: count }, (_, i) => bar(local(y, m, d + i), 100 + i));
+    const days = (y: number, m: number, d: number, count: number): Bar[] => Array.from({ length: count }, (_, i) => bar(local(y, m, d + i), 100 + i));
     const spring = days(2024, 3, 4, 14);
     const chart = makeChart(spring, '1d', NY);
     const navigator = new DateNavigator({ chart });
     expect(await navigator.goTo({ from: local(2024, 3, 11) })).toMatchObject({ status: 'placed', from: local(2024, 3, 11) });
     expect(await navigator.goTo({ from: local(2024, 3, 10, 23, 30) })).toMatchObject({ status: 'placed', from: local(2024, 3, 10) });
-    expect(await navigator.goTo({ from: local(2024, 3, 11), to: local(2024, 3, 12, 23, 59) }))
-      .toMatchObject({ status: 'placed', from: local(2024, 3, 11), to: local(2024, 3, 12) });
+    expect(await navigator.goTo({ from: local(2024, 3, 11), to: local(2024, 3, 12, 23, 59) })).toMatchObject({
+      status: 'placed',
+      from: local(2024, 3, 11),
+      to: local(2024, 3, 12),
+    });
 
     const autumn = makeChart(days(2024, 10, 28, 14), '1d', NY);
     const back = new DateNavigator({ chart: autumn });
@@ -210,8 +233,11 @@ describe('date placement across daylight saving changes', () => {
     const placed = await navigator.goTo({ from: local(2024, 6, 5) });
     expect(placed).toMatchObject({ status: 'placed', from: Date.UTC(2024, 5, 6) / 1000 });
     expect(formatZonedDate(placed.from!, NY)).toBe('05 Jun');
-    expect(await navigator.goTo({ from: local(2024, 6, 3), to: local(2024, 6, 5, 23, 59) }))
-      .toMatchObject({ status: 'placed', from: Date.UTC(2024, 5, 4) / 1000, to: Date.UTC(2024, 5, 6) / 1000 });
+    expect(await navigator.goTo({ from: local(2024, 6, 3), to: local(2024, 6, 5, 23, 59) })).toMatchObject({
+      status: 'placed',
+      from: Date.UTC(2024, 5, 4) / 1000,
+      to: Date.UTC(2024, 5, 6) / 1000,
+    });
   });
 
   it('keeps a session-stamped daily bar inside a range that ends on its date', async () => {
@@ -219,8 +245,11 @@ describe('date placement across daylight saving changes', () => {
     const chart = makeChart(bars);
     const navigator = new DateNavigator({ chart });
     // A range end before the 09:15 stamp still names that day's bar, as a start does.
-    expect(await navigator.goTo({ from: at(2024, 1, 8), to: at(2024, 1, 12, 8, 0) }))
-      .toMatchObject({ status: 'placed', from: at(2024, 1, 8, 9, 15), to: at(2024, 1, 12, 9, 15) });
+    expect(await navigator.goTo({ from: at(2024, 1, 8), to: at(2024, 1, 12, 8, 0) })).toMatchObject({
+      status: 'placed',
+      from: at(2024, 1, 8, 9, 15),
+      to: at(2024, 1, 12, 9, 15),
+    });
   });
 });
 
@@ -230,11 +259,14 @@ describe('date placement with missing history', () => {
     const chart = makeChart(all.slice(30));
     chart.setVisibleLogicalRange({ from: 20, to: 34 });
     const reached: number[] = [];
-    const navigator = new DateNavigator({ chart, loadHistory: async time => {
-      reached.push(time);
-      chart.primarySeries()!.setData(all.filter(value => value.time >= time - 86400 * 3));
-      return 'loaded';
-    } });
+    const navigator = new DateNavigator({
+      chart,
+      loadHistory: async (time) => {
+        reached.push(time);
+        chart.primarySeries()!.setData(all.filter((value) => value.time >= time - 86400 * 3));
+        return 'loaded';
+      },
+    });
     const target = at(2024, 1, 10, 9, 15);
     const result = await navigator.goTo({ from: at(2024, 1, 10) });
     expect(result).toEqual({ status: 'placed', from: target, to: target });
@@ -271,15 +303,24 @@ describe('date placement with missing history', () => {
   it('navigates loaded history only without a loader', async () => {
     const all = dailySessions(2024, 1, 1, 65);
     const chart = makeChart(all.slice(30));
-    expect(await new DateNavigator({ chart }).goTo({ from: at(2023, 12, 1) }))
-      .toEqual({ status: 'partial', history: 'unavailable', from: all[30].time, to: all[30].time });
+    expect(await new DateNavigator({ chart }).goTo({ from: at(2023, 12, 1) })).toEqual({
+      status: 'partial',
+      history: 'unavailable',
+      from: all[30].time,
+      to: all[30].time,
+    });
   });
 
   it('reports a failed load without placing anything', async () => {
     const all = dailySessions(2024, 1, 1, 65);
     const chart = makeChart(all.slice(30));
     const view = chart.getVisibleLogicalRange();
-    const result = await new DateNavigator({ chart, loadHistory: async () => { throw new Error('offline'); } }).goTo({ from: at(2023, 12, 1) });
+    const result = await new DateNavigator({
+      chart,
+      loadHistory: async () => {
+        throw new Error('offline');
+      },
+    }).goTo({ from: at(2023, 12, 1) });
     expect(result.status).toBe('error');
     expect(result.error?.message).toBe('offline');
     expect(chart.getVisibleLogicalRange()).toEqual(view);
@@ -306,7 +347,10 @@ describe('date navigation lifecycle', () => {
 
   it('abandons a load when the instrument or interval changes', async () => {
     const all = dailySessions(2024, 1, 1, 65);
-    for (const change of [{ symbol: 'BANKNIFTY', exchange: 'NSE', interval: '1d' }, { symbol: 'NIFTY', exchange: 'NSE', interval: '1h' }]) {
+    for (const change of [
+      { symbol: 'BANKNIFTY', exchange: 'NSE', interval: '1d' },
+      { symbol: 'NIFTY', exchange: 'NSE', interval: '1h' },
+    ]) {
       const chart = makeChart(all.slice(30));
       const pending = deferred<HistoryReach>();
       const work = new DateNavigator({ chart, loadHistory: () => pending.promise }).goTo({ from: at(2024, 1, 10) });
@@ -340,12 +384,15 @@ describe('date navigation lifecycle', () => {
   it('follows a host that rebuilds its chart during the load', async () => {
     const all = dailySessions(2024, 1, 1, 65);
     let current = makeChart(all.slice(30));
-    const navigator = new DateNavigator({ chart: () => current, loadHistory: async () => {
-      const previous = current;
-      current = makeChart(all);
-      previous.destroy();
-      return 'loaded';
-    } });
+    const navigator = new DateNavigator({
+      chart: () => current,
+      loadHistory: async () => {
+        const previous = current;
+        current = makeChart(all);
+        previous.destroy();
+        return 'loaded';
+      },
+    });
     const target = at(2024, 1, 10, 9, 15);
     expect(await navigator.goTo({ from: at(2024, 1, 10) })).toMatchObject({ status: 'placed', from: target });
     expect(centre(current)).toBeCloseTo(indexOf(current, target), 6);
@@ -360,19 +407,31 @@ describe('date navigation lifecycle', () => {
     try {
       expect(chart.primaryBars()).toHaveLength(21);
       expect(await navigator.goTo({ from: all[40].time })).toEqual({ status: 'no-data' });
-      expect(await navigator.goTo({ from: at(2023, 12, 1) })).toEqual({ status: 'partial', history: 'unavailable', from: all[10].time, to: all[10].time });
+      expect(await navigator.goTo({ from: at(2023, 12, 1) })).toEqual({
+        status: 'partial',
+        history: 'unavailable',
+        from: all[10].time,
+        to: all[10].time,
+      });
       expect(await navigator.goTo({ from: all[20].time })).toMatchObject({ status: 'placed', from: all[20].time });
       expect(loadHistory).not.toHaveBeenCalled();
-    } finally { replay.stop(); }
+    } finally {
+      replay.stop();
+    }
   });
 
   it('moves linked charts to the placed window by time', async () => {
     const daily = dailySessions(2024, 1, 1, 65);
     const leader = makeChart(daily);
-    const follower = makeChart(hourly(daily.slice(20, 50).map(value => {
-      const date = new Date((value.time + 5.5 * 3600) * 1000);
-      return [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()] as [number, number, number];
-    })), '1h');
+    const follower = makeChart(
+      hourly(
+        daily.slice(20, 50).map((value) => {
+          const date = new Date((value.time + 5.5 * 3600) * 1000);
+          return [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()] as [number, number, number];
+        }),
+      ),
+      '1h',
+    );
     follower.fitContent();
     const group = createLinkGroup();
     group.add(leader);
@@ -390,7 +449,9 @@ describe('date navigation lifecycle', () => {
       const lastVisible = follower.dataLayer.indexToTime(Math.floor(after.to));
       expect(firstVisible).toBe(at(2024, 2, 5, 9, 15));
       expect(lastVisible).toBe(at(2024, 3, 1, 15, 15));
-    } finally { group.destroy(); }
+    } finally {
+      group.destroy();
+    }
   });
 });
 
@@ -403,7 +464,8 @@ describe('history that starts after a gap with no session', () => {
   /** 30 minute bars through each New York weekday from `start` to `end` (local dates, inclusive). */
   function newYork(start: [number, number, number], end: [number, number, number]): Bar[] {
     const out: Bar[] = [];
-    const first = zonedWallClockToUtcSeconds(...start, 12, 0, 0, NY), last = zonedWallClockToUtcSeconds(...end, 12, 0, 0, NY);
+    const first = zonedWallClockToUtcSeconds(...start, 12, 0, 0, NY),
+      last = zonedWallClockToUtcSeconds(...end, 12, 0, 0, NY);
     for (let noon = first; noon <= last; noon += 86400) {
       const day = new Date(noon * 1000);
       if (day.getUTCDay() === 0 || day.getUTCDay() === 6) continue;
@@ -435,21 +497,33 @@ describe('history that starts after a gap with no session', () => {
     // Monday traded and is missing: the history really is short.
     const chart = makeChart(bars.slice(13), '30m', ZONE);
     chart.setSessionCalendar(nyCalendar());
-    expect(await new DateNavigator({ chart }).goTo({ from: sunday, to: bars[bars.length - 1]!.time }))
-      .toEqual({ status: 'partial', history: 'unavailable', from: bars[13]!.time, to: bars[bars.length - 1]!.time });
+    expect(await new DateNavigator({ chart }).goTo({ from: sunday, to: bars[bars.length - 1]!.time })).toEqual({
+      status: 'partial',
+      history: 'unavailable',
+      from: bars[13]!.time,
+      to: bars[bars.length - 1]!.time,
+    });
   });
 
   it('keeps counting the gap as short when the calendar finds no session at all', async () => {
     // A calendar's search has a horizon, so finding nothing does not prove the gap is empty.
     const chart = makeChart(bars, '30m', ZONE);
     chart.setSessionCalendar({ sessionFrom: () => null });
-    expect(await new DateNavigator({ chart }).goTo({ from: sunday, to: bars[bars.length - 1]!.time }))
-      .toEqual({ status: 'partial', history: 'unavailable', from: bars[0]!.time, to: bars[bars.length - 1]!.time });
+    expect(await new DateNavigator({ chart }).goTo({ from: sunday, to: bars[bars.length - 1]!.time })).toEqual({
+      status: 'partial',
+      history: 'unavailable',
+      from: bars[0]!.time,
+      to: bars[bars.length - 1]!.time,
+    });
   });
 
   it('keeps counting any gap as short without a calendar', async () => {
     const chart = makeChart(bars, '30m', ZONE);
-    expect(await new DateNavigator({ chart }).goTo({ from: sunday, to: bars[bars.length - 1]!.time }))
-      .toEqual({ status: 'partial', history: 'unavailable', from: bars[0]!.time, to: bars[bars.length - 1]!.time });
+    expect(await new DateNavigator({ chart }).goTo({ from: sunday, to: bars[bars.length - 1]!.time })).toEqual({
+      status: 'partial',
+      history: 'unavailable',
+      from: bars[0]!.time,
+      to: bars[bars.length - 1]!.time,
+    });
   });
 });

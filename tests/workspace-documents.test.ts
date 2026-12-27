@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  migrateWidgetWorkspace, parseIndicatorTemplate, parseWorkspaceDocument, parseWorkspacePayload,
+  migrateWidgetWorkspace,
+  parseIndicatorTemplate,
+  parseWorkspaceDocument,
+  parseWorkspacePayload,
   WorkspaceDocumentError,
 } from '../src/workspace/index';
 import type { WorkspaceLinkChannels, WorkspaceLinkGroup, WorkspacePayload, WorkspaceSync } from '../src/workspace/documents';
@@ -10,7 +13,12 @@ import { createLinkGroup, type LinkOptions } from '../src/index';
 import { fakeDocument } from './helpers/fake-dom';
 
 const template = () => ({
-  kind: 'indicator-template', version: 1, id: 'study-set', name: 'Trend', createdAt: 1000, updatedAt: 2000,
+  kind: 'indicator-template',
+  version: 1,
+  id: 'study-set',
+  name: 'Trend',
+  createdAt: 1000,
+  updatedAt: 2000,
   indicators: workspaceFixture().panes[0].chart.indicators,
 });
 
@@ -33,14 +41,16 @@ describe('workspace documents', () => {
       const input = workspaceFixture();
       const saved = parseWorkspaceDocument({ ...input, panes: [{ ...input.panes[0], chart: state }, input.panes[1]] });
       expect(saved.panes[0].chart).toEqual(state);
-    } finally { chart.destroy(); }
+    } finally {
+      chart.destroy();
+    }
   });
 
   it('round-trips independent panes, grid, settings, drawings and comparisons', () => {
     const input = workspaceFixture();
     const saved = parseWorkspaceDocument(JSON.stringify(input));
     expect(saved).toEqual(input);
-    expect(saved.panes.map(p => p.interval)).toEqual(['5m', '1h']);
+    expect(saved.panes.map((p) => p.interval)).toEqual(['5m', '1h']);
     input.panes[0].chart.indicators[0].settings.period = 999;
     expect(saved.panes[0].chart.indicators![0].settings.period).toBe(9);
     expect(parseWorkspacePayload(saved).panes).toEqual(saved.panes);
@@ -62,21 +72,27 @@ describe('workspace documents', () => {
   });
 
   it.each([
-    { rowWeights: [] }, { rowWeights: [1, 2] }, { columnWeights: [1] },
-    { columnWeights: [0, 1] }, { columnWeights: [-1, 1] },
-    { columnWeights: [NaN, 1] }, { columnWeights: [Infinity, 1] },
-    { columnWeights: [1001, 1] }, { columnWeights: ['2', 1] },
+    { rowWeights: [] },
+    { rowWeights: [1, 2] },
+    { columnWeights: [1] },
+    { columnWeights: [0, 1] },
+    { columnWeights: [-1, 1] },
+    { columnWeights: [NaN, 1] },
+    { columnWeights: [Infinity, 1] },
+    { columnWeights: [1001, 1] },
+    { columnWeights: ['2', 1] },
   ])('rejects invalid grid track weights: %j', (weights) => {
     const fixture = workspaceFixture();
-    expect(() => parseWorkspaceDocument({ ...fixture, layout: { ...fixture.layout, ...weights } }))
-      .toThrow(WorkspaceDocumentError);
+    expect(() => parseWorkspaceDocument({ ...fixture, layout: { ...fixture.layout, ...weights } })).toThrow(WorkspaceDocumentError);
   });
 
   it('projects configuration and drops nested credentials and execution state', () => {
     const input = workspaceFixture();
     Object.assign(input, { apiKey: 'secret-value', armed: true, orders: [{ id: 'live' }], unknown: 'ignored' });
     Object.assign(input.panes[0].chart.indicators[0].settings, {
-      credentials: { token: 'secret-value' }, 'api_key': 'secret-value', accessToken: 'secret-value',
+      credentials: { token: 'secret-value' },
+      api_key: 'secret-value',
+      accessToken: 'secret-value',
     });
     Object.assign(input.panes[0].chart.drawings.drawings[0], { positions: [{ account: 'secret-value' }] });
     Object.assign(input.panes[0].chart, { data: [{ close: 500 }], accountBalance: 999 });
@@ -109,9 +125,12 @@ describe('workspace documents', () => {
   });
 
   it.each([
-    ['future schema', { version: 99 }], ['wrong kind', { kind: 'orders' }],
-    ['blank name', { name: '   ' }], ['long name', { name: 'x'.repeat(121) }],
-    ['invalid clock', { updatedAt: -1 }], ['missing focused pane', { activePaneId: 'absent' }],
+    ['future schema', { version: 99 }],
+    ['wrong kind', { kind: 'orders' }],
+    ['blank name', { name: '   ' }],
+    ['long name', { name: 'x'.repeat(121) }],
+    ['invalid clock', { updatedAt: -1 }],
+    ['missing focused pane', { activePaneId: 'absent' }],
     ['empty workspace', { panes: [] }],
     ['invalid dimension', { layout: { ...workspaceFixture().layout, rows: 0 } }],
     ['fractional dimension', { layout: { ...workspaceFixture().layout, rows: 1.5 } }],
@@ -124,9 +143,11 @@ describe('workspace documents', () => {
     const input = workspaceFixture();
     const slots = input.layout.slots;
     const badSlots = [
-      [slots[0]], [slots[0], { ...slots[1], column: 0 }],
+      [slots[0]],
+      [slots[0], { ...slots[1], column: 0 }],
       [slots[0], { ...slots[1], columnSpan: 2 }],
-      [slots[0], { ...slots[1], paneId: 'unknown' }], [slots[0], slots[0]],
+      [slots[0], { ...slots[1], paneId: 'unknown' }],
+      [slots[0], slots[0]],
     ];
     for (const next of badSlots) {
       expect(() => parseWorkspaceDocument({ ...input, layout: { ...input.layout, slots: next } })).toThrow();
@@ -136,8 +157,11 @@ describe('workspace documents', () => {
 
   it('rejects unsupported chart versions and malformed indicator/scale state', () => {
     for (const chart of [
-      { version: 99 }, { version: 1, indicators: [{}] }, { version: 1, viewport: { from: 10, to: 1 } },
-      { version: 1, panes: [{ weight: -1 }] }, { version: 1, drawings: 'not a drawing document' },
+      { version: 99 },
+      { version: 1, indicators: [{}] },
+      { version: 1, viewport: { from: 10, to: 1 } },
+      { version: 1, panes: [{ weight: -1 }] },
+      { version: 1, drawings: 'not a drawing document' },
     ]) {
       const input = workspaceFixture();
       expect(() => parseWorkspaceDocument({ ...input, panes: [{ ...input.panes[0], chart }, input.panes[1]] })).toThrow();
@@ -154,9 +178,16 @@ describe('workspace documents', () => {
   });
 
   it('migrates the existing widget envelope without changing or executing its source', () => {
-    const source = { version: 1, symbol: 'BHEL', exchange: 'NSE', interval: '5m', chartType: 'candlestick',
-      theme: 'light', chart: workspaceFixture().panes[0].chart,
-      rail: { favorites: [], magnet: 'strong', stay: true, last: {} }, armed: true,
+    const source = {
+      version: 1,
+      symbol: 'BHEL',
+      exchange: 'NSE',
+      interval: '5m',
+      chartType: 'candlestick',
+      theme: 'light',
+      chart: workspaceFixture().panes[0].chart,
+      rail: { favorites: [], magnet: 'strong', stay: true, last: {} },
+      armed: true,
     };
     const saved = migrateWidgetWorkspace(source, { id: 'migrated', name: 'Previous chart', now: 5000 });
     expect(saved.activePaneId).toBe('p0');
@@ -221,16 +252,27 @@ function groupedDesk() {
   const third = { ...fixture.panes[1], id: 'p2', symbol: 'SBIN' };
   return {
     ...fixture,
-    layout: { rows: 1, columns: 3, slots: [
-      ...fixture.layout.slots, { paneId: 'p2', row: 0, column: 2, rowSpan: 1, columnSpan: 1 },
-    ] },
-    panes: [{ ...fixture.panes[0], linkGroup: 'a' }, { ...fixture.panes[1], linkGroup: 'b' }, third] as
-      Array<(typeof fixture.panes)[number] & { linkGroup?: string }>,
+    layout: { rows: 1, columns: 3, slots: [...fixture.layout.slots, { paneId: 'p2', row: 0, column: 2, rowSpan: 1, columnSpan: 1 }] },
+    panes: [{ ...fixture.panes[0], linkGroup: 'a' }, { ...fixture.panes[1], linkGroup: 'b' }, third] as Array<
+      (typeof fixture.panes)[number] & { linkGroup?: string }
+    >,
     sync: {
-      crosshair: false, viewport: false, symbol: false, interval: false,
+      crosshair: false,
+      viewport: false,
+      symbol: false,
+      interval: false,
       groups: [
-        { id: 'a', name: 'Intraday', crosshair: true, viewport: true, symbol: true, interval: false,
-          chartType: true, drawings: true, whenMissing: 'hide' },
+        {
+          id: 'a',
+          name: 'Intraday',
+          crosshair: true,
+          viewport: true,
+          symbol: true,
+          interval: false,
+          chartType: true,
+          drawings: true,
+          whenMissing: 'hide',
+        },
         { id: 'b', name: 'Swing', crosshair: true, viewport: false, symbol: false, interval: true, appearance: true },
         { id: 'c', name: 'Spare', crosshair: false, viewport: false, symbol: false, interval: false },
       ],
@@ -276,7 +318,7 @@ describe('workspace link channels and groups', () => {
     const input = groupedDesk();
     const parsed = parseWorkspaceDocument(input);
     expect(parsed.sync).toEqual(input.sync);
-    expect(parsed.panes.map(pane => pane.linkGroup)).toEqual(['a', 'b', undefined]);
+    expect(parsed.panes.map((pane) => pane.linkGroup)).toEqual(['a', 'b', undefined]);
     expect(parsed.panes[2]).not.toHaveProperty('linkGroup');
     expect(parseWorkspaceDocument(JSON.stringify(parsed))).toEqual(parsed);
     // Detached: the parsed groups are not the caller's objects.
@@ -285,7 +327,7 @@ describe('workspace link channels and groups', () => {
     expect(parsed.sync.groups?.[0]).toMatchObject({ symbol: true, name: 'Intraday' });
   });
 
-  it('reads a group\'s absent flags as the engine defaults and drops what is not a channel', () => {
+  it("reads a group's absent flags as the engine defaults and drops what is not a channel", () => {
     const input = groupedDesk();
     Object.assign(input.sync.groups[2], { color: '#ff0000' });
     delete (input.sync.groups[2] as Partial<WorkspaceLinkGroup>).crosshair;
@@ -300,8 +342,14 @@ describe('workspace link channels and groups', () => {
     const options: LinkOptions = channels satisfies WorkspaceLinkChannels;
     const group = createLinkGroup(options);
     expect(group.options()).toEqual({
-      crosshair: true, viewport: true, symbol: true, interval: false, chartType: true,
-      appearance: false, drawings: true, whenMissing: 'hide',
+      crosshair: true,
+      viewport: true,
+      symbol: true,
+      interval: false,
+      chartType: true,
+      appearance: false,
+      drawings: true,
+      whenMissing: 'hide',
     });
     group.destroy();
   });
@@ -318,24 +366,66 @@ describe('workspace link channels and groups', () => {
   });
 
   it.each([
-    ['a blank id', (d: ReturnType<typeof groupedDesk>) => { d.sync.groups[0].id = '  '; }],
-    ['an id over 100 characters', (d: ReturnType<typeof groupedDesk>) => { d.sync.groups[2].id = 'x'.repeat(101); }],
-    ['a duplicate id', (d: ReturnType<typeof groupedDesk>) => { d.sync.groups[1].id = 'a'; }],
-    ['a blank name', (d: ReturnType<typeof groupedDesk>) => { d.sync.groups[0].name = ''; }],
-    ['a name over 120 characters', (d: ReturnType<typeof groupedDesk>) => { d.sync.groups[0].name = 'n'.repeat(121); }],
-    ['a channel flag that is not a boolean', (d: ReturnType<typeof groupedDesk>) => {
-      (d.sync.groups[1] as unknown as Record<string, unknown>).interval = 'on';
-    }],
-    ['a group that is not a record', (d: ReturnType<typeof groupedDesk>) => {
-      (d.sync.groups as unknown[])[2] = 'Spare';
-    }],
-    ['a chart naming a group the desk does not declare', (d: ReturnType<typeof groupedDesk>) => { d.panes[1].linkGroup = 'z'; }],
-    ['a chart naming a group while the desk declares none', (d: ReturnType<typeof groupedDesk>) => {
-      delete (d.sync as { groups?: unknown }).groups;
-    }],
-    ['a group reference that is not a string', (d: ReturnType<typeof groupedDesk>) => {
-      (d.panes[0] as unknown as Record<string, unknown>).linkGroup = 1;
-    }],
+    [
+      'a blank id',
+      (d: ReturnType<typeof groupedDesk>) => {
+        d.sync.groups[0].id = '  ';
+      },
+    ],
+    [
+      'an id over 100 characters',
+      (d: ReturnType<typeof groupedDesk>) => {
+        d.sync.groups[2].id = 'x'.repeat(101);
+      },
+    ],
+    [
+      'a duplicate id',
+      (d: ReturnType<typeof groupedDesk>) => {
+        d.sync.groups[1].id = 'a';
+      },
+    ],
+    [
+      'a blank name',
+      (d: ReturnType<typeof groupedDesk>) => {
+        d.sync.groups[0].name = '';
+      },
+    ],
+    [
+      'a name over 120 characters',
+      (d: ReturnType<typeof groupedDesk>) => {
+        d.sync.groups[0].name = 'n'.repeat(121);
+      },
+    ],
+    [
+      'a channel flag that is not a boolean',
+      (d: ReturnType<typeof groupedDesk>) => {
+        (d.sync.groups[1] as unknown as Record<string, unknown>).interval = 'on';
+      },
+    ],
+    [
+      'a group that is not a record',
+      (d: ReturnType<typeof groupedDesk>) => {
+        (d.sync.groups as unknown[])[2] = 'Spare';
+      },
+    ],
+    [
+      'a chart naming a group the desk does not declare',
+      (d: ReturnType<typeof groupedDesk>) => {
+        d.panes[1].linkGroup = 'z';
+      },
+    ],
+    [
+      'a chart naming a group while the desk declares none',
+      (d: ReturnType<typeof groupedDesk>) => {
+        delete (d.sync as { groups?: unknown }).groups;
+      },
+    ],
+    [
+      'a group reference that is not a string',
+      (d: ReturnType<typeof groupedDesk>) => {
+        (d.panes[0] as unknown as Record<string, unknown>).linkGroup = 1;
+      },
+    ],
   ])('rejects %s', (_name, spoil) => {
     const input = groupedDesk();
     spoil(input);
@@ -354,8 +444,10 @@ describe('indicator template documents', () => {
   });
 
   it('accepts an intentionally empty template and trims its name', () => {
-    expect(parseIndicatorTemplate({ ...template(), indicators: [], name: '  Clear studies  ' }))
-      .toMatchObject({ indicators: [], name: 'Clear studies' });
+    expect(parseIndicatorTemplate({ ...template(), indicators: [], name: '  Clear studies  ' })).toMatchObject({
+      indicators: [],
+      name: 'Clear studies',
+    });
   });
 
   it.each([

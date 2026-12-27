@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Chart } from '../src/core/chart';
-import { registerIndicator, type IndicatorAttachContext, type IndicatorBarsProvider, type IndicatorBarsProviderAccess, type IndicatorBarsRequest, type IndicatorSnapshotRequest } from '../src/model/indicator-registry';
+import {
+  registerIndicator,
+  type IndicatorAttachContext,
+  type IndicatorBarsProvider,
+  type IndicatorBarsProviderAccess,
+  type IndicatorBarsRequest,
+  type IndicatorSnapshotRequest,
+} from '../src/model/indicator-registry';
 import { ReplayController } from '../src/replay/controller';
 import { IndicatorInstance, type IndicatorHost } from '../src/model/indicator-instance';
 import type { Bar } from '../src/model/bar';
@@ -8,20 +15,25 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const charts: Chart[] = [];
 let sequence = 0;
-afterEach(() => { charts.splice(0).forEach(chart => chart.destroy()); });
+afterEach(() => {
+  charts.splice(0).forEach((chart) => chart.destroy());
+});
 const bars: Bar[] = [{ time: 60, open: 10, high: 12, low: 9, close: 11 }];
 const request: IndicatorBarsRequest = { symbol: 'SECOND', exchange: 'X', interval: '1m', from: 0, to: 120 };
 
 function pendingProvider() {
   const requests: { request: IndicatorBarsRequest; resolve(value: readonly Bar[]): void; reject(error: unknown): void }[] = [];
-  const provider: IndicatorBarsProvider = request => new Promise((resolve, reject) => requests.push({ request, resolve, reject }));
+  const provider: IndicatorBarsProvider = (request) => new Promise((resolve, reject) => requests.push({ request, resolve, reject }));
   return { requests, provider };
 }
 
 function mount(provider: IndicatorBarsProvider | IndicatorBarsProviderAccess) {
   const document = fakeDocument();
   const chart = new Chart(document.createElement('div'), {
-    document, barsProvider: provider, pixelRatio: () => 1, shortcuts: false,
+    document,
+    barsProvider: provider,
+    pixelRatio: () => 1,
+    shortcuts: false,
     raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
@@ -30,10 +42,16 @@ function mount(provider: IndicatorBarsProvider | IndicatorBarsProviderAccess) {
   chart.addSeries('candlestick').setData(bars);
   let context!: IndicatorAttachContext;
   const id = `request-lifecycle-${sequence++}`;
-  registerIndicator({ id, name: 'Request lifecycle', placement: 'pane', inputs: [],
+  registerIndicator({
+    id,
+    name: 'Request lifecycle',
+    placement: 'pane',
+    inputs: [],
     plots: [{ key: 'value', title: 'Value', type: 'line' }],
-    calc: data => ({ value: data.map(bar => bar.close) }),
-    attach: attached => { context = attached; },
+    calc: (data) => ({ value: data.map((bar) => bar.close) }),
+    attach: (attached) => {
+      context = attached;
+    },
   });
   const indicator = chart.addIndicator(id);
   return { chart, indicator, context: () => context, request: (signal?: AbortSignal) => context.requestBars!({ ...request, signal }) };
@@ -41,8 +59,10 @@ function mount(provider: IndicatorBarsProvider | IndicatorBarsProviderAccess) {
 
 describe('native indicator request cancellation', () => {
   it('combines caller cancellation with removal and fences ignored cancellation', async () => {
-    const p = pendingProvider(), h = mount(p.provider), caller = new AbortController();
-    const outcome = h.request(caller.signal).catch(error => error);
+    const p = pendingProvider(),
+      h = mount(p.provider),
+      caller = new AbortController();
+    const outcome = h.request(caller.signal).catch((error) => error);
     expect(p.requests).toHaveLength(1);
     h.indicator.remove();
     expect(caller.signal.aborted).toBe(false);
@@ -53,9 +73,11 @@ describe('native indicator request cancellation', () => {
   });
 
   it('preserves the caller reason and leaves other requests running', async () => {
-    const p = pendingProvider(), h = mount(p.provider), caller = new AbortController();
+    const p = pendingProvider(),
+      h = mount(p.provider),
+      caller = new AbortController();
     const reason = new Error('caller cancelled');
-    const cancelled = h.request(caller.signal).catch(error => error);
+    const cancelled = h.request(caller.signal).catch((error) => error);
     const retained = h.request();
     caller.abort(reason);
     expect(await cancelled).toBe(reason);
@@ -65,7 +87,9 @@ describe('native indicator request cancellation', () => {
   });
 
   it('does not call the provider for pre-aborted callers or removed instances', async () => {
-    const provider = vi.fn(async () => bars), h = mount(provider), caller = new AbortController();
+    const provider = vi.fn(async () => bars),
+      h = mount(provider),
+      caller = new AbortController();
     caller.abort();
     await expect(h.request(caller.signal)).rejects.toMatchObject({ name: 'AbortError' });
     h.indicator.remove();
@@ -73,9 +97,11 @@ describe('native indicator request cancellation', () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it.each(['replacement', 'removal'] as const)('cancels the old provider on %s and serves only the current provider', async mode => {
-    const p = pendingProvider(), h = mount(p.provider), replacement = vi.fn(async () => bars);
-    const outcome = h.request().catch(error => error);
+  it.each(['replacement', 'removal'] as const)('cancels the old provider on %s and serves only the current provider', async (mode) => {
+    const p = pendingProvider(),
+      h = mount(p.provider),
+      replacement = vi.fn(async () => bars);
+    const outcome = h.request().catch((error) => error);
     h.chart.setBarsProvider(mode === 'replacement' ? replacement : null);
     expect(p.requests[0].request.signal?.aborted).toBe(true);
     expect(await outcome).toMatchObject({ name: 'AbortError' });
@@ -87,7 +113,9 @@ describe('native indicator request cancellation', () => {
   });
 
   it('does not cancel when the same provider is set again', async () => {
-    const p = pendingProvider(), h = mount(p.provider), outcome = h.request();
+    const p = pendingProvider(),
+      h = mount(p.provider),
+      outcome = h.request();
     h.chart.setBarsProvider(p.provider);
     expect(p.requests[0].request.signal?.aborted).toBe(false);
     p.requests[0].resolve(bars);
@@ -99,8 +127,10 @@ describe('native indicator request cancellation', () => {
     { symbol: 'FIRST', exchange: 'Y', interval: '1m' },
     { symbol: 'FIRST', exchange: 'X', interval: '5m' },
     undefined,
-  ])('cancels requests belonging to a replaced chart context: %j', async next => {
-    const p = pendingProvider(), h = mount(p.provider), outcome = h.request().catch(error => error);
+  ])('cancels requests belonging to a replaced chart context: %j', async (next) => {
+    const p = pendingProvider(),
+      h = mount(p.provider),
+      outcome = h.request().catch((error) => error);
     h.chart.setDataContext(next);
     expect(p.requests[0].request.signal?.aborted).toBe(true);
     expect(await outcome).toMatchObject({ name: 'AbortError' });
@@ -110,7 +140,9 @@ describe('native indicator request cancellation', () => {
   });
 
   it('retains requests across capability-only context changes', async () => {
-    const p = pendingProvider(), h = mount(p.provider), outcome = h.request();
+    const p = pendingProvider(),
+      h = mount(p.provider),
+      outcome = h.request();
     h.chart.setDataContext({ symbol: 'FIRST', exchange: 'X', interval: '1m', hasOpenInterest: true });
     expect(p.requests[0].request.signal?.aborted).toBe(false);
     p.requests[0].resolve(bars);
@@ -118,39 +150,53 @@ describe('native indicator request cancellation', () => {
   });
 
   it('aborts pending requests when the chart is destroyed', async () => {
-    const p = pendingProvider(), h = mount(p.provider), caller = new AbortController();
-    const outcome = h.request(caller.signal).catch(error => error);
+    const p = pendingProvider(),
+      h = mount(p.provider),
+      caller = new AbortController();
+    const outcome = h.request(caller.signal).catch((error) => error);
     h.chart.destroy();
     expect(p.requests[0].request.signal?.aborted).toBe(true);
     expect(await outcome).toMatchObject({ name: 'AbortError' });
   });
 
   it('rejects if the provider replaces itself before returning', async () => {
-    const h = mount(() => { chart.setBarsProvider(async () => bars); return Promise.resolve([{ ...bars[0], close: 999 }]); });
+    const h = mount(() => {
+      chart.setBarsProvider(async () => bars);
+      return Promise.resolve([{ ...bars[0], close: 999 }]);
+    });
     const chart = h.chart;
     await expect(h.request()).rejects.toMatchObject({ name: 'AbortError' });
     expect(await h.request()).toEqual(bars);
   });
 
   it('turns synchronous provider throws into rejected requests', async () => {
-    const failure = new Error('provider failed'), h = mount(() => { throw failure; });
+    const failure = new Error('provider failed'),
+      h = mount(() => {
+        throw failure;
+      });
     let result!: Promise<readonly Bar[]>;
-    expect(() => { result = h.request(); }).not.toThrow();
+    expect(() => {
+      result = h.request();
+    }).not.toThrow();
     await expect(result).rejects.toBe(failure);
   });
 
   it('cannot restart a provider from its cancellation callback during chart teardown', async () => {
     const replacement = vi.fn(async () => bars);
     let restarted!: Promise<readonly Bar[]>;
-    const h: ReturnType<typeof mount> = mount(request => {
-      request.signal!.addEventListener('abort', () => {
-        h.chart.setBarsProvider(replacement);
-        restarted = h.request();
-        void restarted.catch(() => {});
-      }, { once: true });
+    const h: ReturnType<typeof mount> = mount((request) => {
+      request.signal!.addEventListener(
+        'abort',
+        () => {
+          h.chart.setBarsProvider(replacement);
+          restarted = h.request();
+          void restarted.catch(() => {});
+        },
+        { once: true },
+      );
       return new Promise(() => {});
     });
-    const pending = h.request().catch(error => error);
+    const pending = h.request().catch((error) => error);
     h.chart.destroy();
     expect(await pending).toMatchObject({ name: 'AbortError' });
     await expect(restarted).rejects.toMatchObject({ name: 'AbortError' });
@@ -164,8 +210,12 @@ describe('native requested snapshot access', () => {
   it('preserves provider method receivers and raw requests', async () => {
     const provider = {
       marker: snapshot,
-      requestBars: async function () { return this.marker.bars; },
-      requestSnapshot: async function () { return this.marker; },
+      requestBars: async function () {
+        return this.marker.bars;
+      },
+      requestSnapshot: async function () {
+        return this.marker;
+      },
     };
     const h = mount(provider);
     expect(h.chart.hasSnapshotProvider()).toBe(true);
@@ -175,7 +225,8 @@ describe('native requested snapshot access', () => {
   });
 
   it('reports unsupported snapshot capability without fabricating metadata', async () => {
-    const provider = vi.fn(async () => bars), h = mount(provider);
+    const provider = vi.fn(async () => bars),
+      h = mount(provider);
     expect(h.chart.hasSnapshotProvider()).toBe(false);
     expect(h.context().requestState!().supportsSnapshots).toBe(false);
     await expect(h.context().requestSnapshot!(request)).rejects.toThrow(/unsupported/);
@@ -184,16 +235,23 @@ describe('native requested snapshot access', () => {
 
   it('cancels pending snapshot requests on provider replacement', async () => {
     let received!: IndicatorSnapshotRequest;
-    const h = mount({ requestBars: async () => bars,
-      requestSnapshot: next => { received = next; return new Promise(() => {}); } });
-    const outcome = h.context().requestSnapshot!(request).catch(error => error);
+    const h = mount({
+      requestBars: async () => bars,
+      requestSnapshot: (next) => {
+        received = next;
+        return new Promise(() => {});
+      },
+    });
+    const outcome = h.context().requestSnapshot!(request).catch((error) => error);
     h.chart.setBarsProvider(async () => bars);
     expect(received.signal?.aborted).toBe(true);
     expect(await outcome).toMatchObject({ name: 'AbortError' });
   });
 
   it('publishes request revisions without inventing source updates', () => {
-    const h = mount(async () => bars), context = h.context(), notify = vi.fn();
+    const h = mount(async () => bars),
+      context = h.context(),
+      notify = vi.fn();
     const stop = context.subscribeRequestChanges!(notify);
     const initial = context.requestState!();
     h.chart.invalidateRequestedData();
@@ -211,11 +269,13 @@ describe('native requested snapshot access', () => {
   });
 
   it('exposes timed replay availability and notifies movement within an unchanged primary observation', () => {
-    const h = mount(async () => bars), context = h.context();
-    const replay = new ReplayController(h.chart, { timing: { barEndTime: bar => bar.time + 60 }, startTime: 130 });
+    const h = mount(async () => bars),
+      context = h.context();
+    const replay = new ReplayController(h.chart, { timing: { barEndTime: (bar) => bar.time + 60 }, startTime: 130 });
     const source = context.requestState!().source;
     expect(context.requestState!().replay).toEqual({ time: 60, asOf: 130, forming: false });
-    const notify = vi.fn(), stop = context.subscribeRequestChanges!(notify);
+    const notify = vi.fn(),
+      stop = context.subscribeRequestChanges!(notify);
     replay.seekTime(140);
     expect(context.requestState!().source).toBe(source);
     expect(context.requestState!().replay?.asOf).toBe(140);
@@ -232,19 +292,26 @@ describe('native requested snapshot access', () => {
 
   it('caps snapshot requests at the replay availability clock and retains stricter cutoffs', async () => {
     const requests: IndicatorSnapshotRequest[] = [];
-    const h = mount({ requestBars: async () => bars, requestSnapshot: async next => { requests.push(next); return snapshot; } });
-    const replay = new ReplayController(h.chart, { timing: { barEndTime: bar => bar.time + 60 }, startTime: 130 });
+    const h = mount({
+      requestBars: async () => bars,
+      requestSnapshot: async (next) => {
+        requests.push(next);
+        return snapshot;
+      },
+    });
+    const replay = new ReplayController(h.chart, { timing: { barEndTime: (bar) => bar.time + 60 }, startTime: 130 });
     await h.context().requestSnapshot!(request);
     await h.context().requestSnapshot!({ ...request, asOf: 999 });
     await h.context().requestSnapshot!({ ...request, asOf: 100 });
-    expect(requests.map(item => item.asOf)).toEqual([130, 130, 100]);
+    expect(requests.map((item) => item.asOf)).toEqual([130, 130, 100]);
     replay.stop();
     await h.context().requestSnapshot!(request);
     expect(requests[3].asOf).toBeUndefined();
   });
 
   it('refuses snapshots during replay without an explicit availability clock', async () => {
-    const provider = vi.fn(async () => snapshot), h = mount({ requestBars: async () => bars, requestSnapshot: provider });
+    const provider = vi.fn(async () => snapshot),
+      h = mount({ requestBars: async () => bars, requestSnapshot: provider });
     const replay = new ReplayController(h.chart, { startIndex: 0 });
     await expect(h.context().requestSnapshot!(request)).rejects.toThrow(/availability clock/);
     expect(provider).not.toHaveBeenCalled();
@@ -252,7 +319,8 @@ describe('native requested snapshot access', () => {
   });
 
   it('rejects invalid snapshot cutoffs before contacting the provider', async () => {
-    const provider = vi.fn(async () => snapshot), h = mount({ requestBars: async () => bars, requestSnapshot: provider });
+    const provider = vi.fn(async () => snapshot),
+      h = mount({ requestBars: async () => bars, requestSnapshot: provider });
     for (const asOf of [NaN, Infinity, -Infinity]) await expect(h.context().requestSnapshot!({ ...request, asOf })).rejects.toThrow(/finite/);
     expect(provider).not.toHaveBeenCalled();
   });
@@ -261,15 +329,39 @@ describe('native requested snapshot access', () => {
     const h = mount(async () => bars);
     const base = (h.chart as unknown as { _indicatorHost(): IndicatorHost })._indicatorHost();
     const requestState = { providerRevision: 1, dataRevision: 2, supportsSnapshots: true };
-    const host = { ...base, snapshot, current: requestState, listeners: new Set<() => void>(),
-      requestBars() { return Promise.resolve(this.snapshot.bars); },
-      requestSnapshot() { return Promise.resolve(this.snapshot); },
-      requestState() { return this.current; },
-      subscribeRequestChanges(listener: () => void) { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; },
+    const host = {
+      ...base,
+      snapshot,
+      current: requestState,
+      listeners: new Set<() => void>(),
+      requestBars() {
+        return Promise.resolve(this.snapshot.bars);
+      },
+      requestSnapshot() {
+        return Promise.resolve(this.snapshot);
+      },
+      requestState() {
+        return this.current;
+      },
+      subscribeRequestChanges(listener: () => void) {
+        this.listeners.add(listener);
+        return () => {
+          this.listeners.delete(listener);
+        };
+      },
     };
     let context!: IndicatorAttachContext;
-    const indicator = new IndicatorInstance(host, { id: 'receiver-probe', name: 'Receiver', placement: 'pane', inputs: [], plots: [],
-      calc: () => ({}), attach: ctx => { context = ctx; } });
+    const indicator = new IndicatorInstance(host, {
+      id: 'receiver-probe',
+      name: 'Receiver',
+      placement: 'pane',
+      inputs: [],
+      plots: [],
+      calc: () => ({}),
+      attach: (ctx) => {
+        context = ctx;
+      },
+    });
     try {
       expect(await context.requestBars!(request)).toEqual(bars);
       expect(await context.requestSnapshot!(request)).toEqual(snapshot);
@@ -278,14 +370,16 @@ describe('native requested snapshot access', () => {
       expect(host.listeners.size).toBe(1);
       stop();
       expect(host.listeners.size).toBe(0);
-    } finally { indicator.remove(); }
+    } finally {
+      indicator.remove();
+    }
   });
 
   it('does not resume an obsolete replay write after a request listener stops replay', () => {
     const h = mount(async () => bars);
     const full = [...bars, { ...bars[0], time: 120 }];
     h.chart.primarySeries()!.setData(full);
-    const replay = new ReplayController(h.chart, { timing: { barEndTime: bar => bar.time + 60 }, startTime: 180 });
+    const replay = new ReplayController(h.chart, { timing: { barEndTime: (bar) => bar.time + 60 }, startTime: 180 });
     let stopped = false;
     const unsubscribe = h.context().subscribeRequestChanges!(() => {
       if (stopped) return;
@@ -304,16 +398,19 @@ describe('native requested snapshot access', () => {
     const replacement = h.chart.addSeries('candlestick');
     const state = h.context().requestState!().source!;
     expect(Object.isFrozen(state)).toBe(true);
-    expect(() => { (state as { sourceId: number }).sourceId = -1; }).toThrow();
+    expect(() => {
+      (state as { sourceId: number }).sourceId = -1;
+    }).toThrow();
     replacement.setData(bars);
     expect(h.context().requestState!().source).toMatchObject({ sourceId: state.sourceId, revision: 1 });
   });
 
-  it.each(['stop after data', 'nested seek', 'restart during stop'] as const)('retains the newest replay transition: %s', mode => {
-    const h = mount(async () => bars), source = h.chart.primarySeries()!;
+  it.each(['stop after data', 'nested seek', 'restart during stop'] as const)('retains the newest replay transition: %s', (mode) => {
+    const h = mount(async () => bars),
+      source = h.chart.primarySeries()!;
     const full = [...bars, { ...bars[0], time: 120 }];
     source.setData(full);
-    const replay = new ReplayController(h.chart, { timing: { barEndTime: bar => bar.time + 60 }, startTime: 180 });
+    const replay = new ReplayController(h.chart, { timing: { barEndTime: (bar) => bar.time + 60 }, startTime: 180 });
     let handled = false;
     const unsubscribe = h.context().subscribeRequestChanges!(() => {
       if (handled) return;

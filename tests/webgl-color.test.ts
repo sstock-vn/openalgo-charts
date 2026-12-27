@@ -4,10 +4,7 @@
  * normaliser for the rest, and the cache in front of both.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  parsePremultiplied, lerpPremultiplied, normaliseWith2d, ColorCache, TRANSPARENT,
-  type PremultipliedRgba,
-} from '../src/render/webgl/color';
+import { parsePremultiplied, lerpPremultiplied, normaliseWith2d, ColorCache, TRANSPARENT, type PremultipliedRgba } from '../src/render/webgl/color';
 
 const close = (got: PremultipliedRgba, want: readonly number[]): void => {
   expect(got).toHaveLength(4);
@@ -26,7 +23,7 @@ describe('parsePremultiplied', () => {
 
   it('reads rgb() and rgba(), premultiplying by the alpha', () => {
     close(parsePremultiplied('rgb(79,140,255)') as PremultipliedRgba, [79 / 255, 140 / 255, 1, 1]);
-    close(parsePremultiplied('rgba(79,140,255,0.40)') as PremultipliedRgba, [79 / 255 * 0.4, 140 / 255 * 0.4, 0.4, 0.4]);
+    close(parsePremultiplied('rgba(79,140,255,0.40)') as PremultipliedRgba, [(79 / 255) * 0.4, (140 / 255) * 0.4, 0.4, 0.4]);
     close(parsePremultiplied('rgba(79, 140, 255, 0.00)') as PremultipliedRgba, [0, 0, 0, 0]);
     close(parsePremultiplied(' rgba(0,0,0,0) ') as PremultipliedRgba, [0, 0, 0, 0]);
   });
@@ -63,7 +60,9 @@ function normalisingCtx(known: Record<string, string>): CanvasRenderingContext2D
   const writes: string[] = [];
   const ctx = {
     writes,
-    get fillStyle(): string { return current; },
+    get fillStyle(): string {
+      return current;
+    },
     set fillStyle(v: string) {
       writes.push(v);
       // A browser normalises a valid string and ignores an invalid one.
@@ -103,7 +102,10 @@ describe('ColorCache', () => {
   it('asks the normaliser only for what the parser cannot read, and only once per string', () => {
     const cache = new ColorCache();
     const asked: string[] = [];
-    const normalise = (css: string): string | null => { asked.push(css); return css === 'red' ? '#ff0000' : null; };
+    const normalise = (css: string): string | null => {
+      asked.push(css);
+      return css === 'red' ? '#ff0000' : null;
+    };
     close(cache.get('#fff', normalise), [1, 1, 1, 1]);
     expect(asked).toEqual([]);
     close(cache.get('red', normalise), [1, 0, 0, 1]);

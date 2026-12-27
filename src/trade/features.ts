@@ -60,8 +60,7 @@ export interface TradingFeatureRequest {
 }
 
 /** A configured provider returning undefined, throwing or answering late declares nothing. */
-export type TradingFeatureSource = TradingFeatures
-  | ((request: Readonly<TradingFeatureRequest>) => TradingFeatures | undefined);
+export type TradingFeatureSource = TradingFeatures | ((request: Readonly<TradingFeatureRequest>) => TradingFeatures | undefined);
 
 const LABEL: Readonly<Record<TradingFeature, string>> = {
   accounts: 'Account data',
@@ -82,10 +81,7 @@ export function tradingFeatureLabel(feature: TradingFeature): string {
 }
 
 /** Shared by host controls, the order engine, the account manager and the simulated broker. */
-export function checkTradingFeature(
-  source: TradingFeatureSource | undefined,
-  request: TradingFeatureRequest,
-): TradingCapabilityResult {
+export function checkTradingFeature(source: TradingFeatureSource | undefined, request: TradingFeatureRequest): TradingCapabilityResult {
   const label = LABEL[request.feature];
   const undeclared = { supported: false, reason: `${label} is not declared by this provider` } as const;
   if (source === undefined) return undeclared;
@@ -98,9 +94,7 @@ export function checkTradingFeature(
       const list = features.durations;
       if (!Array.isArray(list)) return undeclared;
       if (request.duration === undefined) return { supported: false, reason: 'Order duration needs a named duration' };
-      return list.includes(request.duration)
-        ? { supported: true }
-        : { supported: false, reason: `Duration ${request.duration} is not supported` };
+      return list.includes(request.duration) ? { supported: true } : { supported: false, reason: `Duration ${request.duration} is not supported` };
     }
     const support = features[request.feature];
     if (support === true) return { supported: true };

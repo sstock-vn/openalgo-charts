@@ -2,15 +2,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { sampleTimelineEvents, timelineActions } from '../src/timeline.js';
 
 // A short daily walk: enough bars for the sample events to land on.
-const bars = [2841.5, 2856.2, 2838.9, 2861.4, 2874.05, 2869.3, 2880.75, 2866.1, 2891.6, 2903.25]
-  .map((close, i) => ({ time: 1758758400 + i * 86400, open: close - 6.4, high: close + 9.1, low: close - 12.3, close }));
+const bars = [2841.5, 2856.2, 2838.9, 2861.4, 2874.05, 2869.3, 2880.75, 2866.1, 2891.6, 2903.25].map((close, i) => ({
+  time: 1758758400 + i * 86400,
+  open: close - 6.4,
+  high: close + 9.1,
+  low: close - 12.3,
+  close,
+}));
 
 describe('reference host timeline events', () => {
   it('shows rich sample content with a vetted link and markup kept as text', () => {
-    const results = sampleTimelineEvents(bars).find(event => event.id === 'sample-results');
+    const results = sampleTimelineEvents(bars).find((event) => event.id === 'sample-results');
     const blocks = results.details.blocks;
-    expect(blocks.map(block => block.type)).toEqual(['heading', 'paragraph', 'list']);
-    expect(blocks[1].text.find(span => span.href).href).toMatch(/^https:\/\//);
+    expect(blocks.map((block) => block.type)).toEqual(['heading', 'paragraph', 'list']);
+    expect(blocks[1].text.find((span) => span.href).href).toMatch(/^https:\/\//);
     expect(blocks[2].items).toContain('Markup such as <b>this</b> stays text');
   });
 

@@ -43,7 +43,13 @@ function rig(source: Bar[]): Rig {
   const styles: Record<string, unknown>[] = [];
   const legend: string[][] = [];
   const host: IndicatorHost = {
-    addIndicatorLegend: () => ({ setOptions: () => {}, setValues: (v: { text: string }[]) => { legend.push(v.map((x) => x.text)); } }) as never,
+    addIndicatorLegend: () =>
+      ({
+        setOptions: () => {},
+        setValues: (v: { text: string }[]) => {
+          legend.push(v.map((x) => x.text));
+        },
+      }) as never,
     removeIndicatorLegend: () => {},
     legendRowsOn: () => 0,
     addIndicatorSeries: (_t, _pane, style): SeriesApi => {
@@ -51,14 +57,23 @@ function rig(source: Bar[]): Rig {
       data.push([]);
       styles.push(style ?? {});
       return {
-        setData: (items) => { data[slot] = items.slice(); }, prependData: () => {}, update: () => {}, getData: () => [],
-        applyOptions: () => {}, remove: () => {}, priceScale: () => ({}) as never,
+        setData: (items) => {
+          data[slot] = items.slice();
+        },
+        prependData: () => {},
+        update: () => {},
+        getData: () => [],
+        applyOptions: () => {},
+        remove: () => {},
+        priceScale: () => ({}) as never,
         createMarkers: () => ({ setMarkers: () => {} }) as never,
       };
     },
     addIndicatorLevel: () => ({}) as never,
     removeIndicatorLevel: () => {},
-    addIndicatorFill: (_f, paneIndex) => { fills.push(paneIndex); },
+    addIndicatorFill: (_f, paneIndex) => {
+      fills.push(paneIndex);
+    },
     removeIndicatorFill: () => {},
     removeIndicatorMarkers: () => {},
     addIndicatorTable: () => ({ setRows: () => {}, setOptions: () => {} }) as never,
@@ -66,7 +81,9 @@ function rig(source: Bar[]): Rig {
     sourceBars: () => source,
     nextPaneIndex: () => 2,
     setPaneRange: () => {},
-    emit: (event, payload) => { emitted.push({ event, payload }); },
+    emit: (event, payload) => {
+      emitted.push({ event, payload });
+    },
   };
   return { host, fills, emitted, data, styles, legend };
 }
@@ -75,14 +92,20 @@ describe('alert message as a function', () => {
   it('is evaluated with the bar the alert fired on', () => {
     const bars = wave(3);
     const d: IndicatorDescriptor = {
-      id: 'h-alert', name: 'A', placement: 'pane', inputs: [],
+      id: 'h-alert',
+      name: 'A',
+      placement: 'pane',
+      inputs: [],
       plots: [{ key: 'v', type: 'line', title: 'v' }],
       calc: (b) => ({ v: b.map((x) => x.close) }),
-      alerts: [{
-        id: 'every', title: 'Bar',
-        message: ({ bars: b, index }) => `close ${b[index].close} at ${b[index].time}`,
-        when: () => true,
-      }],
+      alerts: [
+        {
+          id: 'every',
+          title: 'Bar',
+          message: ({ bars: b, index }) => `close ${b[index].close} at ${b[index].time}`,
+          when: () => true,
+        },
+      ],
     };
     const r = rig(bars);
     const inst = new IndicatorInstance(r.host, d);
@@ -98,7 +121,10 @@ describe('alert message as a function', () => {
 
 describe('fill overlay', () => {
   const d = (overlay: boolean | undefined): IndicatorDescriptor => ({
-    id: 'h-fill', name: 'F', placement: 'pane', inputs: [],
+    id: 'h-fill',
+    name: 'F',
+    placement: 'pane',
+    inputs: [],
     plots: [
       { key: 'a', type: 'line', title: 'a', overlay: true },
       { key: 'b', type: 'line', title: 'b', overlay: true },
@@ -120,15 +146,26 @@ describe('fill overlay', () => {
 describe('colorBy split into body, wick and border', () => {
   it('reaches the candle plot as three bar colours and a value plot as its body only', () => {
     const d: IndicatorDescriptor = {
-      id: 'h-split', name: 'S', placement: 'pane', inputs: [],
+      id: 'h-split',
+      name: 'S',
+      placement: 'pane',
+      inputs: [],
       plots: [
-        { key: 'c', type: 'candlestick', title: 'c', ohlc: { open: 'o', high: 'h', low: 'l', close: 'x' },
-          colorParts: () => ({ body: '#111111', wick: '#222222', border: '#333333' }) },
+        {
+          key: 'c',
+          type: 'candlestick',
+          title: 'c',
+          ohlc: { open: 'o', high: 'h', low: 'l', close: 'x' },
+          colorParts: () => ({ body: '#111111', wick: '#222222', border: '#333333' }),
+        },
         { key: 'x', type: 'line', title: 'x', colorParts: () => ({ body: '#444444', wick: '#555555' }) },
         { key: 'o', type: 'line', title: 'o', colorBy: () => '#666666' },
       ],
       calc: (b) => ({
-        o: b.map((x) => x.open), h: b.map((x) => x.high), l: b.map((x) => x.low), x: b.map((x) => x.close),
+        o: b.map((x) => x.open),
+        h: b.map((x) => x.high),
+        l: b.map((x) => x.low),
+        x: b.map((x) => x.close),
       }),
     };
     const r = rig(wave(2));
@@ -150,8 +187,14 @@ describe('candle renderer per-bar wick and border colour', () => {
 
   it('paints the wick in its own colour and the body in the bar colour', () => {
     const { ctx, rec } = makeCtx();
-    drawCandles(ctx, [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111', wickColor: '#222222' } }],
-      priceToY, 10, 1, DEFAULT_CANDLE_STYLE);
+    drawCandles(
+      ctx,
+      [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111', wickColor: '#222222' } }],
+      priceToY,
+      10,
+      1,
+      DEFAULT_CANDLE_STYLE,
+    );
     const r = rects(rec.ops);
     expect(r[0].fillStyle).toBe('#222222');
     expect(r[1].fillStyle).toBe('#111111');
@@ -161,20 +204,38 @@ describe('candle renderer per-bar wick and border colour', () => {
 
   it('takes a per-bar border colour over the bar colour', () => {
     const { ctx, rec } = makeCtx();
-    drawCandles(ctx, [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111', borderColor: '#333333' } }],
-      priceToY, 10, 1, DEFAULT_CANDLE_STYLE);
+    drawCandles(
+      ctx,
+      [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111', borderColor: '#333333' } }],
+      priceToY,
+      10,
+      1,
+      DEFAULT_CANDLE_STYLE,
+    );
     expect(rec.ops.find((o) => o.type === 'strokeRect')?.strokeStyle).toBe('#333333');
   });
 
   it('still draws the body at the wick tier when the wick is a different colour', () => {
     // 1.5 px spacing: a 1 px body under a 1 px wick, the tier the body is skipped at.
     const plain = makeCtx();
-    drawCandles(plain.ctx, [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111' } }],
-      priceToY, 1.5, 1, DEFAULT_CANDLE_STYLE);
+    drawCandles(
+      plain.ctx,
+      [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111' } }],
+      priceToY,
+      1.5,
+      1,
+      DEFAULT_CANDLE_STYLE,
+    );
     expect(rects(plain.rec.ops)).toHaveLength(1);
     const split = makeCtx();
-    drawCandles(split.ctx, [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111', wickColor: '#222222' } }],
-      priceToY, 1.5, 1, DEFAULT_CANDLE_STYLE);
+    drawCandles(
+      split.ctx,
+      [{ x: 10, bar: { time: 1, open: 10, high: 12, low: 8, close: 11, color: '#111111', wickColor: '#222222' } }],
+      priceToY,
+      1.5,
+      1,
+      DEFAULT_CANDLE_STYLE,
+    );
     expect(rects(split.rec.ops)).toHaveLength(2);
   });
 });
@@ -225,12 +286,18 @@ describe('marker glyphs and edge positions', () => {
 });
 
 describe('drawing tooltips and hit ids', () => {
-  const rcOf = (hoverId: string | null): PrimitiveRenderContext => ({
-    timeScale: { indexToX: (i: number) => i * 10 },
-    priceScale: { priceToY: (p: number) => 500 - p },
-    dataLayer: { timeToIndexFloat: (t: number) => (t - 1000) / 60 },
-    plotWidth: 400, plotHeight: 300, priceAxisWidth: 60, dpr: 1, theme: darkTheme, hoverId,
-  } as unknown as PrimitiveRenderContext);
+  const rcOf = (hoverId: string | null): PrimitiveRenderContext =>
+    ({
+      timeScale: { indexToX: (i: number) => i * 10 },
+      priceScale: { priceToY: (p: number) => 500 - p },
+      dataLayer: { timeToIndexFloat: (t: number) => (t - 1000) / 60 },
+      plotWidth: 400,
+      plotHeight: 300,
+      priceAxisWidth: 60,
+      dpr: 1,
+      theme: darkTheme,
+      hoverId,
+    }) as unknown as PrimitiveRenderContext;
   const at = (i: number, price: number) => ({ time: 1000 + i * 60, price });
   const texts = (ops: Op[]): (string | undefined)[] => ops.filter((o) => o.type === 'fillText').map((o) => o.text);
 

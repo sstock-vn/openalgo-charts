@@ -4,7 +4,7 @@ test.use({ hasTouch: true });
 
 test('candle density survives desktop and mobile resizing, reset and data changes', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   for (const width of [1200, 390]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto('/tests/e2e/widget-mobile-fixture.html');
@@ -22,14 +22,16 @@ test('candle density survives desktop and mobile resizing, reset and data change
     await page.evaluate(() => (window as any).__widget.setInterval('15m'));
     await expect.poll(spacing).toBe(8);
     await info.attach(`candle density at width ${width}`, {
-      body: await page.screenshot({ path: info.outputPath(`density-${width}.png`) }), contentType: 'image/png',
+      body: await page.screenshot({ path: info.outputPath(`density-${width}.png`) }),
+      contentType: 'image/png',
     });
   }
   expect(errors).toEqual([]);
 });
 
 test('touch drawing controls work in portrait and remain available in landscape', async ({ page }, info) => {
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto('/tests/e2e/widget-mobile-fixture.html');
   await page.waitForFunction(() => (window as any).__loaded > 0);
@@ -88,7 +90,9 @@ test('symbol search keeps the final result reachable in a short embedded widget'
   const last = page.locator('[data-mobile-action=pick-symbol]').last();
   await expect(results).toBeVisible();
   await expect(last).toHaveText(/SYM19/);
-  await list.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await list.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
 
   const panelBox = await results.boundingBox();
   const lastBox = await last.boundingBox();
@@ -101,7 +105,7 @@ test('symbol search keeps the final result reachable in a short embedded widget'
 
 test('drawing discovery supports touch browsing and shared favorites in both phone orientations', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto('/tests/e2e/widget-mobile-fixture.html?persist');
   await page.waitForFunction(() => (window as any).__loaded > 0);
@@ -126,7 +130,10 @@ test('drawing discovery supports touch browsing and shared favorites in both pho
   await expect(page.locator('.oac-mobile__tool')).toHaveCount(2);
   await expect(rectangle).toBeVisible();
 
-  for (const [width, height] of [[390, 740], [740, 390]]) {
+  for (const [width, height] of [
+    [390, 740],
+    [740, 390],
+  ]) {
     await search.blur();
     await page.setViewportSize({ width, height });
     const panel = page.locator('.oac-mobile-sheet');
@@ -141,9 +148,10 @@ test('drawing discovery supports touch browsing and shared favorites in both pho
       expect(targetBox.height).toBeGreaterThanOrEqual(44);
       expect(targetBox.width).toBeGreaterThanOrEqual(44);
     }
-    expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await info.attach(`drawing discovery ${width}x${height}`, {
-      body: await page.screenshot({ path: info.outputPath(`drawing-discovery-${width}.png`) }), contentType: 'image/png',
+      body: await page.screenshot({ path: info.outputPath(`drawing-discovery-${width}.png`) }),
+      contentType: 'image/png',
     });
   }
 
@@ -176,14 +184,16 @@ test('drawing discovery preserves the search field and caret through controller 
     document.querySelector('.oac-mobile-sheet__body')!.scrollTop = 80;
   });
   const body = page.locator('.oac-mobile-sheet__body');
-  const scroll = await body.evaluate(element => element.scrollTop);
+  const scroll = await body.evaluate((element) => element.scrollTop);
   expect(scroll).toBeGreaterThan(0);
   await page.evaluate(() => (window as any).__widget.draw.setTool('trend-line'));
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('line');
-  expect(await search.evaluate(element => element === (window as any).__mobileDrawingSearch)).toBe(true);
-  expect(await search.evaluate(element => [(element as HTMLInputElement).selectionStart, (element as HTMLInputElement).selectionEnd])).toEqual([1, 3]);
-  expect(await body.evaluate(element => element.scrollTop)).toBe(scroll);
+  expect(await search.evaluate((element) => element === (window as any).__mobileDrawingSearch)).toBe(true);
+  expect(await search.evaluate((element) => [(element as HTMLInputElement).selectionStart, (element as HTMLInputElement).selectionEnd])).toEqual([
+    1, 3,
+  ]);
+  expect(await body.evaluate((element) => element.scrollTop)).toBe(scroll);
   await expect(page.locator('.oac-mobile__tool[data-tool=trend-line]')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(page.locator('.oac-mobile-sheet')).toHaveCount(0);
@@ -210,7 +220,10 @@ async function mountRandomWalk(page: Page, theme: 'dark' | 'light'): Promise<voi
   await page.waitForFunction(() => typeof (window as any).__createWidget === 'function');
   await page.evaluate((themeName) => {
     let seed = 20260929;
-    const uniform = (): number => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return (seed + 0.5) / 4294967296; };
+    const uniform = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return (seed + 0.5) / 4294967296;
+    };
     const normal = (): number => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
     const tick = (value: number): number => Math.round(value * 20) / 20;
     const bars: Array<{ time: number; open: number; high: number; low: number; close: number; volume: number }> = [];
@@ -238,9 +251,12 @@ async function mountRandomWalk(page: Page, theme: 'dark' | 'light'): Promise<voi
       const step = interval === '15m' ? 900 : 300;
       const out: typeof bars = [];
       for (const bar of bars) {
-        const start = bar.time - ((bar.time - 13_500) % 86_400) % step;
+        const start = bar.time - (((bar.time - 13_500) % 86_400) % step);
         const last = out[out.length - 1];
-        if (last === undefined || last.time !== start) { out.push({ ...bar, time: start }); continue; }
+        if (last === undefined || last.time !== start) {
+          out.push({ ...bar, time: start });
+          continue;
+        }
         last.high = Math.max(last.high, bar.high);
         last.low = Math.min(last.low, bar.low);
         last.close = bar.close;
@@ -251,10 +267,17 @@ async function mountRandomWalk(page: Page, theme: 'dark' | 'light'): Promise<voi
     (window as any).__widget.destroy();
     (window as any).__loaded = 0;
     const widget = (window as any).__createWidget(document.getElementById('t')!, {
-      mobile: 'auto', symbol: 'INFY', exchange: 'NSE', interval: '5m', theme: themeName, rail: { favorites: ['trend-line'] },
+      mobile: 'auto',
+      symbol: 'INFY',
+      exchange: 'NSE',
+      interval: '5m',
+      theme: themeName,
+      rail: { favorites: ['trend-line'] },
       feed: { getBars: async (request: { interval: string }) => barsFor(request.interval), subscribeBars: () => () => {} },
     });
-    widget.on('data', (event: { bars: number }) => { (window as any).__loaded = event.bars; });
+    widget.on('data', (event: { bars: number }) => {
+      (window as any).__loaded = event.bars;
+    });
     (window as any).__widget = widget;
   }, theme);
   await page.waitForFunction(() => (window as any).__loaded > 0);
@@ -263,19 +286,27 @@ async function mountRandomWalk(page: Page, theme: 'dark' | 'light'): Promise<voi
 const layout = (page: Page): Promise<string | null> => page.locator('.oac-widget').getAttribute('data-mobile');
 
 /** Switch the theme and let the chart repaint its canvas on the next frames before a shot. */
-const setTheme = (page: Page, theme: 'dark' | 'light'): Promise<void> => page.evaluate((name) => new Promise<void>((done) => {
-  (window as any).__widget.setTheme(name);
-  requestAnimationFrame(() => requestAnimationFrame(() => done()));
-}), theme);
+const setTheme = (page: Page, theme: 'dark' | 'light'): Promise<void> =>
+  page.evaluate(
+    (name) =>
+      new Promise<void>((done) => {
+        (window as any).__widget.setTheme(name);
+        requestAnimationFrame(() => requestAnimationFrame(() => done()));
+      }),
+    theme,
+  );
 
 // The chrome fades its colours on a theme change; the shot shows the settled theme.
 const shoot = async (page: Page, info: TestInfo, name: string): Promise<void> => {
-  await info.attach(name, { body: await page.screenshot({ path: info.outputPath(`${name.replace(/ /g, '-')}.png`), animations: 'disabled' }), contentType: 'image/png' });
+  await info.attach(name, {
+    body: await page.screenshot({ path: info.outputPath(`${name.replace(/ /g, '-')}.png`), animations: 'disabled' }),
+    contentType: 'image/png',
+  });
 };
 
 test('a tablet keeps the toolbar and drawing rail in both orientations, and they work by touch', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 820, height: 1180 });
   await mountRandomWalk(page, 'dark');
   // Each engine must emulate a touch screen here, or the test proves nothing about coarse pointers.
@@ -308,9 +339,11 @@ test('a tablet keeps the toolbar and drawing rail in both orientations, and they
       return best;
     };
     const rect = document.querySelector('.oac-chart')!.getBoundingClientRect();
-    return [lowest(from, middle), lowest(middle + 1, to)].map(i => ({
-      time: bars[i].time, price: bars[i].low,
-      x: rect.left + widget.chart.timeToCoordinate(bars[i].time), y: rect.top + widget.chart.priceToCoordinate(bars[i].low),
+    return [lowest(from, middle), lowest(middle + 1, to)].map((i) => ({
+      time: bars[i].time,
+      price: bars[i].low,
+      x: rect.left + widget.chart.timeToCoordinate(bars[i].time),
+      y: rect.top + widget.chart.priceToCoordinate(bars[i].low),
     }));
   });
   for (const anchor of anchors) await page.touchscreen.tap(anchor.x, anchor.y);
@@ -342,7 +375,7 @@ test('a tablet keeps the toolbar and drawing rail in both orientations, and they
 
 test('a tap on a rail group face picks its tool on a tablet, and a mouse on the chevron still opens the list', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 820, height: 1180 });
   await mountRandomWalk(page, 'dark');
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
@@ -367,11 +400,16 @@ test('a tap on a rail group face picks its tool on a tablet, and a mouse on the 
 
 test('a phone keeps the compact controls in both orientations, the widest phones included', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await mountRandomWalk(page, 'light');
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-  for (const [width, height] of [[390, 844], [844, 390], [932, 430], [430, 932]] as const) {
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [932, 430],
+    [430, 932],
+  ] as const) {
     await page.setViewportSize({ width, height });
     await expect(page.locator('.oac-mobile__bar')).toBeVisible();
     expect(await layout(page)).toBe('true');
@@ -387,7 +425,10 @@ test('a phone keeps the compact controls in both orientations, the widest phones
 test('auto mode follows the widget container while the window stays put', async ({ page }) => {
   await page.setViewportSize({ width: 1180, height: 820 });
   await mountRandomWalk(page, 'dark');
-  const size = (css: string): Promise<void> => page.locator('#t').evaluate((element, value) => { (element as HTMLElement).style.cssText = value; }, css);
+  const size = (css: string): Promise<void> =>
+    page.locator('#t').evaluate((element, value) => {
+      (element as HTMLElement).style.cssText = value;
+    }, css);
   expect(await layout(page)).toBe('false');
   // A narrow cell in a wide dashboard.
   await size('position:absolute;left:0;top:0;width:600px;height:820px');

@@ -38,7 +38,11 @@ describe('formatting helpers', () => {
 describe('keyboard helpers', () => {
   it('onEscape fires only for Escape, on the target it was given', () => {
     const listeners = {};
-    const target = { addEventListener: (type, fn) => { listeners[type] = fn; } };
+    const target = {
+      addEventListener: (type, fn) => {
+        listeners[type] = fn;
+      },
+    };
     const fn = vi.fn();
     onEscape(fn, target);
     listeners.keydown({ key: 'a' });
@@ -59,8 +63,16 @@ describe('markOverflow', () => {
   /** A strip `width` wide holding `content` px, with the listeners it was given. */
   const strip = (width, content) => {
     const listeners = {};
-    return { clientWidth: width, scrollWidth: content, scrollLeft: 0, dataset: {}, listeners,
-      addEventListener: (type, fn) => { listeners[type] = fn; } };
+    return {
+      clientWidth: width,
+      scrollWidth: content,
+      scrollLeft: 0,
+      dataset: {},
+      listeners,
+      addEventListener: (type, fn) => {
+        listeners[type] = fn;
+      },
+    };
   };
 
   it('names the ends of a scrolling strip that hold more, and follows the scroll', () => {

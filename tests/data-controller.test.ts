@@ -6,30 +6,54 @@ import type { BarsRequest, BarSubscriptionOptions, DataFeed } from '../src/feed/
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
-const bar = (time: number, close = 23802, volume = 65): Bar =>
-  ({ time, open: 23800, high: Math.max(23804, close), low: Math.min(23798, close), close, volume });
+const bar = (time: number, close = 23802, volume = 65): Bar => ({
+  time,
+  open: 23800,
+  high: Math.max(23804, close),
+  low: Math.min(23798, close),
+  close,
+  volume,
+});
 const req: BarsRequest = { symbol: 'NIFTY', exchange: 'NFO', interval: '1m', from: 100, to: 300 };
 const cleanups: (() => void)[] = [];
-afterEach(() => { cleanups.splice(0).reverse().forEach(fn => fn()); vi.useRealTimers(); });
+afterEach(() => {
+  cleanups
+    .splice(0)
+    .reverse()
+    .forEach((fn) => fn());
+  vi.useRealTimers();
+});
 function make(feed: DataFeed, options = {}) {
   const controller = new DataLoadingController(feed, { now: () => 300, ...options });
   cleanups.push(() => controller.destroy());
   return controller;
 }
-const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+const settle = async () => {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+};
 
 describe('managed chart data loading', () => {
   it('distinguishes a local retention limit from provider exhaustion', async () => {
     let pages = 0;
-    const controller = make({ getBars: async () => [bar(200), bar(300)],
-      getBarsPage: async () => { pages++; return { bars: [bar(50), bar(100)], hasMore: true }; },
-    }, { maxBars: 3 });
+    const controller = make(
+      {
+        getBars: async () => [bar(200), bar(300)],
+        getBarsPage: async () => {
+          pages++;
+          return { bars: [bar(50), bar(100)], hasMore: true };
+        },
+      },
+      { maxBars: 3 },
+    );
     await controller.load(req);
     await controller.loadMore();
-    expect(controller.bars().map(value => value.time)).toEqual([100, 200, 300]);
+    expect(controller.bars().map((value) => value.time)).toEqual([100, 200, 300]);
     expect(controller.getState()).toMatchObject({ historyStatus: 'limited', hasMore: true });
     await controller.loadMore();
     expect(pages).toBe(1);
@@ -58,12 +82,14 @@ describe('managed chart data loading', () => {
   it('does not replace a reentrant context load with obsolete work', async () => {
     const pending = deferred<Bar[]>();
     let calls = 0;
-    const controller = make({ getBars: async request => {
-      calls++;
-      return request.symbol === 'BANKNIFTY' ? pending.promise : [bar(100)];
-    } });
+    const controller = make({
+      getBars: async (request) => {
+        calls++;
+        return request.symbol === 'BANKNIFTY' ? pending.promise : [bar(100)];
+      },
+    });
     let replacement: Promise<readonly Bar[]> | undefined;
-    controller.subscribe(state => {
+    controller.subscribe((state) => {
       if (state.request?.symbol === 'NIFTY') replacement = controller.load({ ...req, symbol: 'BANKNIFTY' });
     });
     await controller.load(req);
@@ -76,8 +102,12 @@ describe('managed chart data loading', () => {
   });
 
   it('keeps context switches usable when a provider cleanup throws', async () => {
-    const controller = make({ getBars: async request => [bar(100, request.symbol === 'NIFTY' ? 23802 : 48000)],
-      subscribeBars: () => () => { throw new Error('provider cleanup'); } });
+    const controller = make({
+      getBars: async (request) => [bar(100, request.symbol === 'NIFTY' ? 23802 : 48000)],
+      subscribeBars: () => () => {
+        throw new Error('provider cleanup');
+      },
+    });
     await controller.load(req);
     await controller.load({ ...req, symbol: 'BANKNIFTY' });
     expect(controller.bars()[0].close).toBe(48000);
@@ -87,27 +117,41 @@ describe('managed chart data loading', () => {
     const first = deferred<Bar[]>();
     const callbacks: ((bar: Bar) => void)[] = [];
     let signal: AbortSignal | undefined;
-    const controller = make({ getBars: request => {
-      if (request.symbol === 'NIFTY') { signal = request.signal; return first.promise; }
-      return Promise.resolve([bar(200, 48000)]);
-    }, subscribeBars: (_req, push) => { callbacks.push(push); return () => {}; } });
+    const controller = make({
+      getBars: (request) => {
+        if (request.symbol === 'NIFTY') {
+          signal = request.signal;
+          return first.promise;
+        }
+        return Promise.resolve([bar(200, 48000)]);
+      },
+      subscribeBars: (_req, push) => {
+        callbacks.push(push);
+        return () => {};
+      },
+    });
     const pending = controller.load(req);
     await controller.load({ ...req, symbol: 'BANKNIFTY' });
     first.resolve([bar(100)]);
     await pending;
     expect(signal?.aborted).toBe(true);
     expect(controller.getState().request?.symbol).toBe('BANKNIFTY');
-    expect(controller.bars().map(value => value.close)).toEqual([48000]);
+    expect(controller.bars().map((value) => value.close)).toEqual([48000]);
     await controller.load({ ...req, symbol: 'OTHER' });
     callbacks[0](bar(300, 1));
-    expect(controller.bars().map(value => value.close)).toEqual([48000]);
+    expect(controller.bars().map((value) => value.close)).toEqual([48000]);
   });
 
   it('paints cached closed bars then replaces them with authoritative history', async () => {
     const fresh = deferred<Bar[]>();
     let requested: BarsRequest | undefined;
-    const controller = make({ getCachedBars: async () => [bar(100), bar(200)],
-      getBars: request => { requested = request; return fresh.promise; } });
+    const controller = make({
+      getCachedBars: async () => [bar(100), bar(200)],
+      getBars: (request) => {
+        requested = request;
+        return fresh.promise;
+      },
+    });
     const pending = controller.load(req);
     await settle();
     expect(controller.getState().reason).toBe('cache');
@@ -117,11 +161,16 @@ describe('managed chart data loading', () => {
     fresh.resolve([bar(100), bar(200, 23810), bar(300)]);
     await pending;
     expect(controller.getState().status).toBe('ready');
-    expect(controller.bars().map(value => value.close)).toEqual([23802, 23810, 23802]);
+    expect(controller.bars().map((value) => value.close)).toEqual([23802, 23810, 23802]);
   });
 
   it('opens the chart even when reading its warm snapshot fails', async () => {
-    const controller = make({ getCachedBars: async () => { throw new Error('storage denied'); }, getBars: async () => [bar(100)] });
+    const controller = make({
+      getCachedBars: async () => {
+        throw new Error('storage denied');
+      },
+      getBars: async () => [bar(100)],
+    });
     await controller.load(req);
     expect(controller.getState().status).toBe('ready');
     expect(controller.bars()).toHaveLength(1);
@@ -132,8 +181,14 @@ describe('managed chart data loading', () => {
     let loads = 0;
     let push!: (value: Bar) => void;
     let options: BarSubscriptionOptions | undefined;
-    const controller = make({ getBars: async () => ++loads === 1 ? [bar(100), bar(200)] : recovery.promise,
-      subscribeBars: (_req, callback, opts) => { push = callback; options = opts; return () => {}; } });
+    const controller = make({
+      getBars: async () => (++loads === 1 ? [bar(100), bar(200)] : recovery.promise),
+      subscribeBars: (_req, callback, opts) => {
+        push = callback;
+        options = opts;
+        return () => {};
+      },
+    });
     await controller.load(req);
     expect(options?.seedFrom).toEqual(bar(200));
     const pending = controller.refresh();
@@ -148,10 +203,12 @@ describe('managed chart data loading', () => {
 
   it('keeps stale history visible after recovery fails, follows live bars, and supports retry', async () => {
     let loads = 0;
-    const controller = make({ getBars: async () => {
-      if (++loads === 2) throw new Error('offline');
-      return [bar(100, loads === 1 ? 23802 : 23810)];
-    } });
+    const controller = make({
+      getBars: async () => {
+        if (++loads === 2) throw new Error('offline');
+        return [bar(100, loads === 1 ? 23802 : 23810)];
+      },
+    });
     await controller.load(req);
     await controller.refresh();
     expect(controller.getState().status).toBe('stale');
@@ -159,7 +216,7 @@ describe('managed chart data loading', () => {
     // A failed refresh holds nothing back: a live bar after it is displayed.
     controller.pushBar(bar(200, 23805));
     expect(controller.getState()).toMatchObject({ status: 'stale', reason: 'live' });
-    expect(controller.getState().bars.map(value => value.time)).toEqual([100, 200]);
+    expect(controller.getState().bars.map((value) => value.time)).toEqual([100, 200]);
     await controller.refresh();
     expect(controller.getState().status).toBe('ready');
     expect(controller.bars()[0].close).toBe(23810);
@@ -182,15 +239,18 @@ describe('managed chart data loading', () => {
 
   it('prepends distinct older bars and respects explicit exhaustion', async () => {
     let pages = 0;
-    const controller = make({ getBars: async () => [bar(200), bar(300)], getBarsPage: async request => {
-      pages++;
-      expect(request.before).toBe(200);
-      return { bars: [bar(100), bar(200, 1)], hasMore: false };
-    } });
+    const controller = make({
+      getBars: async () => [bar(200), bar(300)],
+      getBarsPage: async (request) => {
+        pages++;
+        expect(request.before).toBe(200);
+        return { bars: [bar(100), bar(200, 1)], hasMore: false };
+      },
+    });
     await controller.load(req);
     await controller.loadMore();
     expect(controller.getState().reason).toBe('prepend');
-    expect(controller.bars().map(value => value.time)).toEqual([100, 200, 300]);
+    expect(controller.bars().map((value) => value.time)).toEqual([100, 200, 300]);
     expect(controller.bars()[1].close).toBe(23802);
     expect(controller.getState().hasMore).toBe(false);
     await controller.loadMore();
@@ -199,21 +259,29 @@ describe('managed chart data loading', () => {
 
   it('crosses empty date windows without claiming the provider has exhausted history', async () => {
     const seen: number[] = [];
-    const controller = make({ getBars: async request => {
-      if (!seen.length) { seen.push(request.to!); return [bar(200)]; }
-      seen.push(request.to!);
-      return seen.length < 4 ? [] : [bar(-250)];
-    } }, { pageWindowSec: 200, maxEmptyPages: 4 });
+    const controller = make(
+      {
+        getBars: async (request) => {
+          if (!seen.length) {
+            seen.push(request.to!);
+            return [bar(200)];
+          }
+          seen.push(request.to!);
+          return seen.length < 4 ? [] : [bar(-250)];
+        },
+      },
+      { pageWindowSec: 200, maxEmptyPages: 4 },
+    );
     await controller.load(req);
     await controller.loadMore();
     expect(seen).toHaveLength(4);
-    expect(controller.bars().map(value => value.time)).toEqual([-250, 200]);
+    expect(controller.bars().map((value) => value.time)).toEqual([-250, 200]);
     expect(controller.getState().hasMore).toBeNull();
   });
 
   it('bounds empty-page scanning and leaves later searches possible', async () => {
     let calls = 0;
-    const controller = make({ getBars: async () => ++calls === 1 ? [bar(200)] : [] }, { maxEmptyPages: 2 });
+    const controller = make({ getBars: async () => (++calls === 1 ? [bar(200)] : []) }, { maxEmptyPages: 2 });
     await controller.load(req);
     await controller.loadMore();
     expect(calls).toBe(3);
@@ -225,22 +293,23 @@ describe('managed chart data loading', () => {
 
   it('does not deliver a stale older page into the next instrument', async () => {
     const older = deferred<{ bars: Bar[] }>();
-    const controller = make({ getBars: async request => [bar(200, request.symbol === 'NIFTY' ? 23802 : 48000)],
-      getBarsPage: () => older.promise });
+    const controller = make({ getBars: async (request) => [bar(200, request.symbol === 'NIFTY' ? 23802 : 48000)], getBarsPage: () => older.promise });
     await controller.load(req);
     const pending = controller.loadMore();
     await controller.load({ ...req, symbol: 'BANKNIFTY' });
     older.resolve({ bars: [bar(100)] });
     await pending;
-    expect(controller.bars().map(value => value.close)).toEqual([48000]);
+    expect(controller.bars().map((value) => value.close)).toEqual([48000]);
   });
 
   it('distinguishes empty history, initial failure and pagination failure', async () => {
     let fail = false;
-    const controller = make({ getBars: async () => {
-      if (fail) throw new Error('unavailable');
-      return [];
-    } });
+    const controller = make({
+      getBars: async () => {
+        if (fail) throw new Error('unavailable');
+        return [];
+      },
+    });
     await controller.load(req);
     expect(controller.getState().status).toBe('empty');
     fail = true;
@@ -253,11 +322,17 @@ describe('managed chart data loading', () => {
     let off = 0;
     const pending = deferred<Bar[]>();
     let loads = 0;
-    const controller = make({ getBars: async () => ++loads === 1 ? [bar(100)] : pending.promise,
-      subscribeBars: () => () => { off++; } });
+    const controller = make({
+      getBars: async () => (++loads === 1 ? [bar(100)] : pending.promise),
+      subscribeBars: () => () => {
+        off++;
+      },
+    });
     await controller.load(req);
     let events = 0;
-    controller.subscribe(() => { events++; });
+    controller.subscribe(() => {
+      events++;
+    });
     const refresh = controller.refresh();
     controller.destroy();
     const before = events;
@@ -270,7 +345,15 @@ describe('managed chart data loading', () => {
   it('pauses polling when hidden and refreshes on return', async () => {
     vi.useFakeTimers();
     let calls = 0;
-    const controller = make({ getBars: async () => { calls++; return [bar(100)]; } }, { pollIntervalMs: 100 });
+    const controller = make(
+      {
+        getBars: async () => {
+          calls++;
+          return [bar(100)];
+        },
+      },
+      { pollIntervalMs: 100 },
+    );
     await controller.load(req);
     controller.setVisible(false);
     await vi.advanceTimersByTimeAsync(500);

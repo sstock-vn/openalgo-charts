@@ -19,22 +19,39 @@ function outputs(settings) {
 }
 
 const charts = [];
-beforeAll(() => { globalThis.window ??= {}; });
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+beforeAll(() => {
+  globalThis.window ??= {};
+});
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 /** A real chart from the built library, painted synchronously into a fake canvas. */
 function mounted() {
   const document = fakeDocument();
   const el = document.createElement('div');
   const chart = createChart(el, {
-    document, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, animZoom: false, animAutoscale: false,
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    animZoom: false,
+    animAutoscale: false,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(900, 600);
   chart.addSeries('candlestick').setData(bars);
   const clicks = [];
-  chart.subscribeClick(id => { clicks.push(id); });
+  chart.subscribeClick((id) => {
+    clicks.push(id);
+  });
   initRoutedStudy();
   const study = chart.addIndicator('routed-signal-sample');
   return { chart, el, clicks, study };
@@ -44,18 +61,29 @@ const click = (el, x, y) => {
   el.dispatch('pointerup', pointer('up', x, y));
 };
 /** Where the chart last drew each Buy or Sell plate on one pane. */
-const plates = (chart, paneIndex) => chart.panes()[paneIndex].primitives()
-  .flatMap(layer => layer._lastPositions ?? []).filter(mark => mark.id.startsWith('signal:'));
+const plates = (chart, paneIndex) =>
+  chart
+    .panes()
+    [paneIndex].primitives()
+    .flatMap((layer) => layer._lastPositions ?? [])
+    .filter((mark) => mark.id.startsWith('signal:'));
 /** The drawing layers on one pane that hold a shape matching `test`. */
-const shapesOn = (chart, paneIndex, test) => chart.panes()[paneIndex].primitives()
-  .filter(layer => Array.isArray(layer._items) && layer._items.some(test));
+const shapesOn = (chart, paneIndex, test) =>
+  chart
+    .panes()
+    [paneIndex].primitives()
+    .filter((layer) => Array.isArray(layer._items) && layer._items.some(test));
 /** The colours each shading layer on one pane holds, one list per layer. */
-const shadingOn = (chart, paneIndex) => chart.panes()[paneIndex].primitives()
-  .filter(layer => layer instanceof IndicatorBackground).map(layer => layer._colors);
-const range = shape => shape.id === 'routed-range';
-const now = shape => shape.text === 'Now';
+const shadingOn = (chart, paneIndex) =>
+  chart
+    .panes()
+    [paneIndex].primitives()
+    .filter((layer) => layer instanceof IndicatorBackground)
+    .map((layer) => layer._colors);
+const range = (shape) => shape.id === 'routed-range';
+const now = (shape) => shape.text === 'Now';
 /** A point inside the range box, at a candle's own price on the price pane. */
-const inRange = chart => {
+const inRange = (chart) => {
   const bar = bars[bars.length - 10];
   return [chart.timeToCoordinate(bar.time), chart.priceToCoordinate(bar.close, 0)];
 };
@@ -68,14 +96,16 @@ describe('routed signal sample', () => {
 
   it('sends its plates and range box to the price pane and keeps the rest with the histogram', () => {
     const { marks, shapes } = outputs({ length: 10, onPrice: true });
-    const plateMarks = marks.filter(mark => mark.shape === 'labelUp' || mark.shape === 'labelDown');
-    const dots = marks.filter(mark => mark.shape === 'circle');
+    const plateMarks = marks.filter((mark) => mark.shape === 'labelUp' || mark.shape === 'labelDown');
+    const dots = marks.filter((mark) => mark.shape === 'circle');
     expect(plateMarks.length).toBeGreaterThan(1);
-    expect(plateMarks.every(mark => mark.overlay === true && mark.plot === undefined)).toBe(true);
+    expect(plateMarks.every((mark) => mark.overlay === true && mark.plot === undefined)).toBe(true);
     expect(dots).toHaveLength(plateMarks.length);
-    expect(dots.every(mark => mark.overlay === undefined && mark.plot === undefined)).toBe(true);
-    expect(shapes.map(shape => [shape.kind, shape.overlay ?? null, shape.plot ?? null]))
-      .toEqual([['box', true, null], ['label', null, 'momentum']]);
+    expect(dots.every((mark) => mark.overlay === undefined && mark.plot === undefined)).toBe(true);
+    expect(shapes.map((shape) => [shape.kind, shape.overlay ?? null, shape.plot ?? null])).toEqual([
+      ['box', true, null],
+      ['label', null, 'momentum'],
+    ]);
   });
 
   it('shades the candles by momentum, the histogram pane when asked, and nothing when off', () => {
@@ -84,7 +114,7 @@ describe('routed signal sample', () => {
     expect(onPrice.plot).toBeUndefined();
     expect(onPrice.colors).toHaveLength(bars.length);
     // Null through the warmup, then one of the two regime colours on every bar.
-    expect(onPrice.colors.slice(0, 10).every(color => color === null)).toBe(true);
+    expect(onPrice.colors.slice(0, 10).every((color) => color === null)).toBe(true);
     expect(new Set(onPrice.colors.slice(10))).toEqual(new Set(['rgba(38, 166, 154, 0.12)', 'rgba(239, 83, 80, 0.12)']));
     const [local] = outputs({ length: 10, onPrice: true, shade: 'study' }).shading;
     expect(local).toEqual({ colors: onPrice.colors });
@@ -94,7 +124,7 @@ describe('routed signal sample', () => {
   it('keeps the plates with the histogram when Signals on price is off', () => {
     const { marks } = outputs({ length: 10, onPrice: false });
     expect(marks.length).toBeGreaterThan(0);
-    expect(marks.every(mark => mark.overlay === undefined && mark.plot === undefined)).toBe(true);
+    expect(marks.every((mark) => mark.overlay === undefined && mark.plot === undefined)).toBe(true);
   });
 });
 

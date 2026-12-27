@@ -14,16 +14,30 @@ import { DataLayer } from '../src/model/data-layer';
 import { makeCtx } from './helpers/fake-ctx';
 
 const order = (id: string, o: Partial<Order> = {}): Order => ({
-  id, symbol: 'RELIANCE', side: 'BUY', type: 'LIMIT', qty: 10, filledQty: 0, price: 100, status: 'working', ...o,
+  id,
+  symbol: 'RELIANCE',
+  side: 'BUY',
+  type: 'LIMIT',
+  qty: 10,
+  filledQty: 0,
+  price: 100,
+  status: 'working',
+  ...o,
 });
 const pos = (netQty: number, avg: number): Position => ({ symbol: 'RELIANCE', netQty, avgPrice: avg });
 
 class RecordingHost implements TradeHost {
   public added: IPrimitive[] = [];
   public removed: IPrimitive[] = [];
-  public addPrimitive(p: IPrimitive): void { this.added.push(p); }
-  public removePrimitive(p: IPrimitive): void { this.removed.push(p); }
-  public live(): IPrimitive[] { return this.added.filter((p) => !this.removed.includes(p)); }
+  public addPrimitive(p: IPrimitive): void {
+    this.added.push(p);
+  }
+  public removePrimitive(p: IPrimitive): void {
+    this.removed.push(p);
+  }
+  public live(): IPrimitive[] {
+    return this.added.filter((p) => !this.removed.includes(p));
+  }
 }
 
 describe('P&L math', () => {
@@ -83,8 +97,7 @@ describe('TradeController reconciliation', () => {
     const host = new RecordingHost();
     const tc = new TradeController(host);
     tc.reconcile(
-      [order('sl1', { role: 'sl', side: 'SELL', type: 'SL-M', triggerPrice: 95 }),
-       order('tp1', { role: 'tp', side: 'SELL', price: 110 })],
+      [order('sl1', { role: 'sl', side: 'SELL', type: 'SL-M', triggerPrice: 95 }), order('tp1', { role: 'tp', side: 'SELL', price: 110 })],
       [pos(10, 100)],
     );
     expect(tc.bracketCount()).toBe(1);

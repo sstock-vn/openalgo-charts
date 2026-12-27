@@ -9,7 +9,12 @@ describe('OpenAlgo WS: pure helpers (documented protocol)', () => {
     expect(JSON.parse(formatSubscribe('Depth', 'SBIN', 'NSE', 5))).toMatchObject({ action: 'subscribe', mode: 3, depth_level: 5 });
   });
   it('parses an LTP market_data message (data-nested, ISO timestamp)', () => {
-    const r = parseMessage({ type: 'market_data', mode: 1, topic: 'SBIN.NSE', data: { symbol: 'SBIN', exchange: 'NSE', ltp: 772.5, timestamp: '2025-05-28T10:30:45.000Z' } });
+    const r = parseMessage({
+      type: 'market_data',
+      mode: 1,
+      topic: 'SBIN.NSE',
+      data: { symbol: 'SBIN', exchange: 'NSE', ltp: 772.5, timestamp: '2025-05-28T10:30:45.000Z' },
+    });
     expect(r?.kind).toBe('ltp');
     if (r?.kind === 'ltp') {
       expect(r.event).toMatchObject({ symbol: 'SBIN', exchange: 'NSE', ltp: 772.5 });
@@ -17,7 +22,15 @@ describe('OpenAlgo WS: pure helpers (documented protocol)', () => {
     }
   });
   it('parses a depth market_data message into MarketDepth', () => {
-    const r = parseMessage({ type: 'market_data', mode: 3, data: { symbol: 'SBIN', exchange: 'NSE', depth: { buy: [{ price: 100, quantity: 50, orders: 3 }], sell: [{ price: 100.05, quantity: 40, orders: 2 }] } } });
+    const r = parseMessage({
+      type: 'market_data',
+      mode: 3,
+      data: {
+        symbol: 'SBIN',
+        exchange: 'NSE',
+        depth: { buy: [{ price: 100, quantity: 50, orders: 3 }], sell: [{ price: 100.05, quantity: 40, orders: 2 }] },
+      },
+    });
     expect(r?.kind).toBe('depth');
     if (r?.kind === 'depth') {
       expect(r.depth.bids[0]).toEqual({ price: 100, qty: 50 });
@@ -48,12 +61,32 @@ describe('OpenAlgo WS: feed with injected socket', () => {
     f.emit(JSON.stringify({ type: 'auth', status: 'success' }));
     let ltp = 0;
     let depthRows = 0;
-    feed.onLtp((e) => { ltp = e.ltp; });
-    feed.onDepth((_s, _e, d) => { depthRows = d.bids.length; });
+    feed.onLtp((e) => {
+      ltp = e.ltp;
+    });
+    feed.onDepth((_s, _e, d) => {
+      depthRows = d.bids.length;
+    });
     feed.subscribe('LTP', 'SBIN', 'NSE');
     expect(f.sent).toHaveLength(2); // authenticate + subscribe
     f.emit(JSON.stringify({ type: 'market_data', mode: 1, data: { symbol: 'SBIN', exchange: 'NSE', ltp: 101.2 } }));
-    f.emit(JSON.stringify({ type: 'market_data', mode: 3, data: { symbol: 'SBIN', exchange: 'NSE', depth: { buy: [{ price: 100, quantity: 5 }, { price: 99.95, quantity: 7 }], sell: [] } } }));
+    f.emit(
+      JSON.stringify({
+        type: 'market_data',
+        mode: 3,
+        data: {
+          symbol: 'SBIN',
+          exchange: 'NSE',
+          depth: {
+            buy: [
+              { price: 100, quantity: 5 },
+              { price: 99.95, quantity: 7 },
+            ],
+            sell: [],
+          },
+        },
+      }),
+    );
     expect(ltp).toBe(101.2);
     expect(depthRows).toBe(2);
   });
@@ -73,8 +106,7 @@ describe('OpenAlgoTradeFeed (offline, injected fetch)', () => {
     const fetchImpl = (async (url: string, init?: RequestInit) => {
       capture.url = url;
       capture.body = JSON.parse(String(init?.body));
-      return { ok: true, status: 200,
-        json: async () => String(url).endsWith('/modifyorder') ? { status: 'success' } : json } as Response;
+      return { ok: true, status: 200, json: async () => (String(url).endsWith('/modifyorder') ? { status: 'success' } : json) } as Response;
     }) as unknown as typeof fetch;
     return new OpenAlgoTradeFeed({ baseUrl: 'http://x', apiKey: 'k', fetchImpl });
   }
@@ -111,8 +143,15 @@ describe('OpenAlgoTradeFeed (offline, injected fetch)', () => {
     const feed = feedFor(cap, { orderid: 'OA9' });
     // A stop-limit: it carries BOTH a limit price and a trigger.
     await feed.place({
-      symbol: 'SBIN', exchange: 'NSE', side: 'SELL', type: 'SL', qty: 5,
-      price: 770, triggerPrice: 772, product: 'MIS', mode: 'live',
+      symbol: 'SBIN',
+      exchange: 'NSE',
+      side: 'SELL',
+      type: 'SL',
+      qty: 5,
+      price: 770,
+      triggerPrice: 772,
+      product: 'MIS',
+      mode: 'live',
     });
     // Dragging the line on a stop order sends only the trigger. This is exactly
     // what the OpenAlgo terminal does when a stop-loss line is dragged.
@@ -124,8 +163,14 @@ describe('OpenAlgoTradeFeed (offline, injected fetch)', () => {
     const cap: { url?: string; body?: Record<string, unknown> } = {};
     const feed = feedFor(cap, { orderid: 'OA10' });
     await feed.place({
-      symbol: 'SBIN', exchange: 'NSE', side: 'SELL', type: 'SL', qty: 5,
-      price: 770, triggerPrice: 772, mode: 'live',
+      symbol: 'SBIN',
+      exchange: 'NSE',
+      side: 'SELL',
+      type: 'SL',
+      qty: 5,
+      price: 770,
+      triggerPrice: 772,
+      mode: 'live',
     });
     await feed.modify('OA10', { price: 768 });
     expect(cap.body).toMatchObject({ price: 768, trigger_price: 772 });
@@ -137,10 +182,20 @@ describe('OpenAlgoTradeFeed (offline, injected fetch)', () => {
   it('modify of a book-loaded order keeps the untouched price too', async () => {
     const cap: { url?: string; body?: Record<string, unknown> } = {};
     const feed = feedFor(cap, {
-      data: [{
-        orderid: 'OB1', symbol: 'INFY', exchange: 'NSE', action: 'SELL', pricetype: 'SL',
-        product: 'MIS', quantity: 7, price: 1500, trigger_price: 1505, order_status: 'open',
-      }],
+      data: [
+        {
+          orderid: 'OB1',
+          symbol: 'INFY',
+          exchange: 'NSE',
+          action: 'SELL',
+          pricetype: 'SL',
+          product: 'MIS',
+          quantity: 7,
+          price: 1500,
+          trigger_price: 1505,
+          order_status: 'open',
+        },
+      ],
     });
     await feed.getOrders();
     await feed.modify('OB1', { triggerPrice: 1499 });
@@ -149,28 +204,61 @@ describe('OpenAlgoTradeFeed (offline, injected fetch)', () => {
   });
 
   it('surfaces OpenAlgo error messages on non-OK responses (RMS text, not just a status code)', async () => {
-    const fetchImpl = (async () => ({
-      ok: false, status: 400,
-      json: async () => ({ status: 'error', message: 'MIS orders cannot be placed after square-off time (15:15 IST). Trading resumes at 09:00 AM IST.' }),
-    } as Response)) as unknown as typeof fetch;
+    const fetchImpl = (async () =>
+      ({
+        ok: false,
+        status: 400,
+        json: async () => ({
+          status: 'error',
+          message: 'MIS orders cannot be placed after square-off time (15:15 IST). Trading resumes at 09:00 AM IST.',
+        }),
+      }) as Response) as unknown as typeof fetch;
     const feed = new OpenAlgoTradeFeed({ baseUrl: 'http://x', apiKey: 'k', fetchImpl });
-    await expect(feed.place({ symbol: 'SBIN', exchange: 'NSE', side: 'BUY', type: 'MARKET', qty: 1, mode: 'analyzer' }))
-      .rejects.toThrow(/square-off time/);
+    await expect(feed.place({ symbol: 'SBIN', exchange: 'NSE', side: 'BUY', type: 'MARKET', qty: 1, mode: 'analyzer' })).rejects.toThrow(
+      /square-off time/,
+    );
   });
 
   it('maps an orderbook row to a broker-agnostic Order', () => {
-    const o = mapOrder({ orderid: 'X', symbol: 'SBIN', action: 'SELL', pricetype: 'SL', quantity: 5, filled_quantity: 2, price: 99, order_status: 'open' });
+    const o = mapOrder({
+      orderid: 'X',
+      symbol: 'SBIN',
+      action: 'SELL',
+      pricetype: 'SL',
+      quantity: 5,
+      filled_quantity: 2,
+      price: 99,
+      order_status: 'open',
+    });
     expect(o).toMatchObject({ id: 'X', side: 'SELL', type: 'SL', qty: 5, filledQty: 2, status: 'working' });
   });
 
   it('treats trigger_price 0 as no trigger (so the order line renders at price, not 0)', () => {
     // a plain LIMIT: orderbook returns trigger_price 0, so triggerPrice must be undefined,
     // otherwise `triggerPrice ?? price` would draw the line at 0 (?? ignores 0).
-    const limit = mapOrder({ orderid: 'L', symbol: 'SBIN', action: 'BUY', pricetype: 'LIMIT', quantity: 1, price: 1200, trigger_price: 0, order_status: 'open' });
+    const limit = mapOrder({
+      orderid: 'L',
+      symbol: 'SBIN',
+      action: 'BUY',
+      pricetype: 'LIMIT',
+      quantity: 1,
+      price: 1200,
+      trigger_price: 0,
+      order_status: 'open',
+    });
     expect(limit.triggerPrice).toBeUndefined();
     expect(limit.triggerPrice ?? limit.price).toBe(1200);
     // a real stop keeps its trigger
-    const sl = mapOrder({ orderid: 'S', symbol: 'SBIN', action: 'SELL', pricetype: 'SL', quantity: 1, price: 95, trigger_price: 95.5, order_status: 'open' });
+    const sl = mapOrder({
+      orderid: 'S',
+      symbol: 'SBIN',
+      action: 'SELL',
+      pricetype: 'SL',
+      quantity: 1,
+      price: 95,
+      trigger_price: 95.5,
+      order_status: 'open',
+    });
     expect(sl.triggerPrice).toBe(95.5);
   });
 });
@@ -187,8 +275,12 @@ describe('PriceScale modes (H9)', () => {
   });
 
   it('inverted flips the axis', () => {
-    const lin = new PriceScale(); lin.setHeight(100); lin.setPriceRange({ min: 0, max: 100 });
-    const inv = new PriceScale({ inverted: true }); inv.setHeight(100); inv.setPriceRange({ min: 0, max: 100 });
+    const lin = new PriceScale();
+    lin.setHeight(100);
+    lin.setPriceRange({ min: 0, max: 100 });
+    const inv = new PriceScale({ inverted: true });
+    inv.setHeight(100);
+    inv.setPriceRange({ min: 0, max: 100 });
     expect(lin.priceToY(100)).toBeCloseTo(0);
     expect(inv.priceToY(100)).toBeCloseTo(100); // high price at the bottom
     expect(inv.yToPrice(0)).toBeCloseTo(0);

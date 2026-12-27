@@ -14,20 +14,29 @@ import type * as Engine from '../../src/index';
 test.use({ screenshot: 'only-on-failure', trace: 'retain-on-failure' });
 type Surface = 'widget' | 'demo';
 type DemoWindow = Window & { __oac: { app: { chart: Chart; loading: boolean } } };
-declare global { interface Window { __htf: { chart: Chart; plain: IndicatorApi; folded: IndicatorApi; open(): void } } }
+declare global {
+  interface Window {
+    __htf: { chart: Chart; plain: IndicatorApi; folded: IndicatorApi; open(): void };
+  }
+}
 
 const DEMO = `http://127.0.0.1:${process.env.OAC_E2E_DEMO_PORT || '8124'}/examples/yfinance/index.html?test=1`;
 
 async function paint(page: Page) {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function mount(page: Page, surface: Surface) {
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1200, height: 760 });
   if (surface === 'widget') {
-    await page.route('**/native-higher-timeframe.html', route => route.fulfill({ contentType: 'text/html', body:
-      '<!doctype html><html><head><style>html,body{margin:0;background:#111318}#host{height:740px;width:100%}</style></head><body><div id="host"></div></body></html>' }));
+    await page.route('**/native-higher-timeframe.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><html><head><style>html,body{margin:0;background:#111318}#host{height:740px;width:100%}</style></head><body><div id="host"></div></body></html>',
+      }),
+    );
     await page.goto('/native-higher-timeframe.html');
   } else {
     await page.goto(DEMO);
@@ -38,19 +47,32 @@ async function mount(page: Page, surface: Surface) {
     await loaded();
   }
   await page.evaluate(async (kind) => {
-    const widgets = await import('/dist/openalgo-charts.widget.mjs') as typeof Widgets;
+    const widgets = (await import('/dist/openalgo-charts.widget.mjs')) as typeof Widgets;
     await import('/dist/openalgo-charts.indicators.mjs');
     let chart: Chart, open: (id: string) => void;
     if (kind === 'widget') {
       const widget = widgets.createWidget(document.getElementById('host')!, {
-        persist: false, rail: false, symbol: 'WALK', interval: '1m', intervals: ['1m', '5m', '15m', '1h'],
-        branding: false, timeNavigator: false, animZoom: false, animAutoscale: false, mobile: 'never',
+        persist: false,
+        rail: false,
+        symbol: 'WALK',
+        interval: '1m',
+        intervals: ['1m', '5m', '15m', '1h'],
+        branding: false,
+        timeNavigator: false,
+        animZoom: false,
+        animAutoscale: false,
+        mobile: 'never',
       });
       chart = widget.chart;
-      open = id => { widgets.mountIndicatorSettings(widget.context, undefined, { instanceId: id }); };
+      open = (id) => {
+        widgets.mountIndicatorSettings(widget.context, undefined, { instanceId: id });
+      };
       // Three NSE sessions of one-minute bars, 09:15 to 15:29 IST, as a seeded random walk.
       let seed = 20260930;
-      const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const rnd = (): number => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
       const bars: { time: number; open: number; high: number; low: number; close: number; volume: number }[] = [];
       let close = 1840;
       for (const day of [Date.UTC(2026, 8, 28), Date.UTC(2026, 8, 29), Date.UTC(2026, 8, 30)]) {
@@ -66,8 +88,8 @@ async function mount(page: Page, surface: Surface) {
       chart.primarySeries()!.setData(bars);
     } else {
       chart = (window as DemoWindow).__oac.app.chart;
-      const host = await import('/examples/yfinance/src/indicators.js') as { openSettings(id: string): void };
-      open = id => host.openSettings(id);
+      const host = (await import('/examples/yfinance/src/indicators.js')) as { openSettings(id: string): void };
+      open = (id) => host.openSettings(id);
     }
     for (const study of [...chart.indicators()]) study.remove();
     const plain = chart.addIndicator('ema', { length: 20, color: '#7e8aa2' });
@@ -96,11 +118,14 @@ function dialog(page: Page, surface: Surface) {
  * The standalone fixtures explicitly start each day at their session open.
  */
 async function steps(page: Page, surface: Surface = 'widget'): Promise<number[]> {
-  return page.evaluate(async kind => {
+  return page.evaluate(async (kind) => {
     const { chart, folded } = window.__htf;
     const path = '/examples/yfinance/src/timeframes.js';
     const calendar = kind === 'demo' ? (await import(path)).referenceMarket(chart.getDataContext()).calendar : null;
-    const times = chart.primarySeries()!.getData().map(b => b.time);
+    const times = chart
+      .primarySeries()!
+      .getData()
+      .map((b) => b.time);
     const values = folded.values().ma;
     const at: number[] = [];
     let open = times[0];
@@ -113,16 +138,21 @@ async function steps(page: Page, surface: Surface = 'widget'): Promise<number[]>
 }
 
 test('the website example draws the folded EMA it describes', async ({ page }, info) => {
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   const markdown = await (await page.request.get('/website/pages/examples.mdx')).text();
   let code = markdown.split('### A built-in study on a higher timeframe')[1].split('code={`')[1].split('`} />')[0];
   const market = await (await page.request.get('/website/components/synthetic-market.ts')).text();
   code = code.replace('${STOCK_BARS_SOURCE}', market.split('STOCK_BARS_SOURCE = `')[1].split('`;')[0]);
   await page.setViewportSize({ width: 960, height: 380 });
-  await page.route('**/higher-timeframe-example.html', route => route.fulfill({ contentType: 'text/html', body:
-    '<!doctype html><html><head><style>html,body{margin:0;background:#101010}#example{width:960px;height:360px}</style></head><body><div id="example"></div></body></html>' }));
+  await page.route('**/higher-timeframe-example.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><head><style>html,body{margin:0;background:#101010}#example{width:960px;height:360px}</style></head><body><div id="example"></div></body></html>',
+    }),
+  );
   await page.goto('/higher-timeframe-example.html');
-  await page.evaluate(async sourceCode => {
+  await page.evaluate(async (sourceCode) => {
     const lib = await import('/dist/openalgo-charts.all.mjs');
     const chart = new Function('el', 'lib', sourceCode)(document.getElementById('example'), lib) as Chart;
     const [plain, folded] = chart.indicators();
@@ -151,7 +181,7 @@ for (const surface of ['widget', 'demo'] as const) {
     const d = dialog(page, surface);
     await expect(d.timeframe).toBeVisible();
     await expect(d.timeframe).toHaveValue('15m');
-    const options = await d.timeframe.locator('option').evaluateAll(nodes => nodes.map(n => (n as HTMLOptionElement).value));
+    const options = await d.timeframe.locator('option').evaluateAll((nodes) => nodes.map((n) => (n as HTMLOptionElement).value));
     if (surface === 'widget') expect(options).toEqual(['', '1m', '5m', '15m', '1h']);
     else expect(options).toEqual(['', '5m', '15m', '30m', '1h', '1d', '1wk', '1mo', '1q']);
     expect(await d.timeframe.locator('option').first().textContent()).toBe('Chart');
@@ -176,12 +206,16 @@ for (const surface of ['widget', 'demo'] as const) {
 // toast carry the reason.
 test('demo: a study whose timeframe the chart refuses says why', async ({ page }, info) => {
   const errors = await mount(page, 'demo');
-  await page.evaluate(() => { window.__htf.folded.setSettings({ timeframe: '7x' }); });
+  await page.evaluate(() => {
+    window.__htf.folded.setSettings({ timeframe: '7x' });
+  });
   await expect(page.locator('#status')).toHaveText(/^EMA: "7x" is not a known timeframe/);
   await expect(page.getByText(/^EMA: "7x" is not a known timeframe/).last()).toBeVisible();
   await paint(page);
   await page.screenshot({ path: info.outputPath('demo-refused-study.png') });
-  await page.evaluate(() => { window.__htf.folded.setSettings({ timeframe: '15m' }); });
+  await page.evaluate(() => {
+    window.__htf.folded.setSettings({ timeframe: '15m' });
+  });
   await expect.poll(() => page.evaluate(() => window.__htf.folded.dataStatus()?.state ?? 'ready')).toBe('ready');
   expect(errors).toEqual([]);
 });
@@ -195,7 +229,8 @@ test('widget: a Renko chart refuses a timeframe on its bricks and folds the unde
   await page.evaluate(async () => {
     await import('/dist/openalgo-charts.transform.mjs');
     const { chart, plain, folded } = window.__htf;
-    plain.remove(); folded.remove();
+    plain.remove();
+    folded.remove();
     chart.setSeriesTransform(chart.primarySeries()!, { type: 'renko' });
     window.__htf.folded = chart.addIndicator('ema', { length: 9, color: '#ffb300', 'ma:width': 2.5 });
     const n = chart.primaryBars().length;
@@ -228,7 +263,7 @@ test('widget: a Renko chart refuses a timeframe on its bricks and folds the unde
   await expect(d.root).toBeHidden();
   await expect(page.locator('.oac-data-status')).toBeHidden();
   const check = await page.evaluate(async () => {
-    const base = await import('/dist/openalgo-charts.mjs') as typeof Engine;
+    const base = (await import('/dist/openalgo-charts.mjs')) as typeof Engine;
     const { chart, folded: study } = window.__htf;
     const series = chart.primarySeries()!;
     const bars = series.getData();
@@ -238,16 +273,21 @@ test('widget: a Renko chart refuses a timeframe on its bricks and folds the unde
     const settings = { ...base.indicatorDefaults(d), ...study.settings() };
     const ctx = {
       barState: { isNew: false, isConfirmed: true, isRealtime: false, lastIndex: bars.length - 1 },
-      interval: '1m', timezone: chart.timezone(), now: () => bars[bars.length - 1].time + 60,
+      interval: '1m',
+      timezone: chart.timezone(),
+      now: () => bars[bars.length - 1].time + 60,
     };
     const onBars = d.calc(bars, settings, {}, ctx).ma;
-    const expected = run.sourceIndex()!.map(i => onBars[i] ?? null);
+    const expected = run.sourceIndex()!.map((i) => onBars[i] ?? null);
     const shown = study.values().ma;
     const onBricks = d.calc(chart.primaryBars(), { ...settings, timeframe: '' }, {}).ma;
     return {
-      status: study.dataStatus()?.state ?? null, barSource: study.barSource(), timeframe: study.settings().timeframe,
+      status: study.dataStatus()?.state ?? null,
+      barSource: study.barSource(),
+      timeframe: study.settings().timeframe,
       same: shown.length === expected.length && shown.every((v, i) => Object.is(v ?? null, expected[i])),
-      values: shown.filter(v => v !== null).length, differs: shown.some((v, i) => v !== null && v !== onBricks[i]),
+      values: shown.filter((v) => v !== null).length,
+      differs: shown.some((v, i) => v !== null && v !== onBricks[i]),
     };
   });
   expect(check).toMatchObject({ status: 'ready', barSource: 'underlying', timeframe: '15m', same: true, differs: true });

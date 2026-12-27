@@ -9,8 +9,17 @@
 import { describe, expect, it } from 'vitest';
 import { OpenAlgoTradeFeed } from '../src/feed/openalgo-trade';
 
-const row = { orderid: 'OA1', symbol: 'SBIN', exchange: 'NSE', product: 'MIS', action: 'BUY', pricetype: 'LIMIT',
-  quantity: 10, price: 100, order_status: 'open' };
+const row = {
+  orderid: 'OA1',
+  symbol: 'SBIN',
+  exchange: 'NSE',
+  product: 'MIS',
+  action: 'BUY',
+  pricetype: 'LIMIT',
+  quantity: 10,
+  price: 100,
+  order_status: 'open',
+};
 
 function harness(constraints?: ConstructorParameters<typeof OpenAlgoTradeFeed>[0]['constraints']) {
   const replies: Record<string, unknown> = {
@@ -25,8 +34,7 @@ function harness(constraints?: ConstructorParameters<typeof OpenAlgoTradeFeed>[0
     writes.push({ path, body: JSON.parse(String(init?.body)) as Record<string, unknown> });
     return { ok: true, status: 200, json: async () => replies[path] } as Response;
   }) as unknown as typeof fetch;
-  const feed = new OpenAlgoTradeFeed({ baseUrl: 'http://x', apiKey: 'k', fetchImpl, verifyMode: 'off',
-    ...(constraints ? { constraints } : {}) });
+  const feed = new OpenAlgoTradeFeed({ baseUrl: 'http://x', apiKey: 'k', fetchImpl, verifyMode: 'off', ...(constraints ? { constraints } : {}) });
   return { feed, replies, writes, sent: (path: string) => writes.filter((w) => w.path === path).map((w) => w.body) };
 }
 
@@ -108,9 +116,14 @@ describe('a book read that cannot be read is not an empty book (N11)', () => {
 
 describe('a direct modify checks its numbers before anything is sent (N12)', () => {
   const invalid = [
-    { qty: -1 }, { qty: 0 }, { qty: Number.NaN }, { qty: 2.5 },
-    { price: Number.NaN }, { price: Number.POSITIVE_INFINITY },
-    { triggerPrice: Number.NaN }, { triggerPrice: Number.NEGATIVE_INFINITY },
+    { qty: -1 },
+    { qty: 0 },
+    { qty: Number.NaN },
+    { qty: 2.5 },
+    { price: Number.NaN },
+    { price: Number.POSITIVE_INFINITY },
+    { triggerPrice: Number.NaN },
+    { triggerPrice: Number.NEGATIVE_INFINITY },
     { qty: -1, price: Number.NaN },
   ];
 

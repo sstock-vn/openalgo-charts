@@ -87,14 +87,25 @@ function fakeDocument() {
       tagName: String(tag).toUpperCase(),
       style: {},
       children: [],
-      appendChild(c) { this.children.push(c); return c; },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
       remove() {},
       getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-      addEventListener() {}, removeEventListener() {},
-      setPointerCapture() {}, releasePointerCapture() {},
-      setAttribute() {}, getAttribute: () => null, hasAttribute: () => false,
+      addEventListener() {},
+      removeEventListener() {},
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      setAttribute() {},
+      getAttribute: () => null,
+      hasAttribute: () => false,
     };
-    if (tag === 'canvas') { el.width = 0; el.height = 0; el.getContext = () => noopCtx(); }
+    if (tag === 'canvas') {
+      el.width = 0;
+      el.height = 0;
+      el.getContext = () => noopCtx();
+    }
     return el;
   };
   return { createElement: make };
@@ -121,8 +132,14 @@ const chart = new base.Chart(doc.createElement('div'), {
   pixelRatio: () => 1,
   shortcuts: false,
   raf: {
-    schedule: (cb) => { const h = nextHandle++; pending.set(h, cb); return h; },
-    cancel: (h) => { pending.delete(h); },
+    schedule: (cb) => {
+      const h = nextHandle++;
+      pending.set(h, cb);
+      return h;
+    },
+    cancel: (h) => {
+      pending.delete(h);
+    },
   },
 });
 chart.applySize(1200, 800);
@@ -140,7 +157,10 @@ let rebuilds = 0;
 const layer = chart._dataLayer;
 if (layer && typeof layer._rebuild === 'function') {
   const rebuild = layer._rebuild;
-  layer._rebuild = function counted(...a) { rebuilds++; return rebuild.apply(this, a); };
+  layer._rebuild = function counted(...a) {
+    rebuilds++;
+    return rebuild.apply(this, a);
+  };
 }
 
 let last = { ...data[data.length - 1] };
@@ -163,7 +183,10 @@ function timeTick(tick) {
 }
 
 // Warm the JIT on both paths before anything is recorded.
-for (let i = 0; i < 8; i++) { timeTick(forming); if (i % 4 === 3) timeTick(append); }
+for (let i = 0; i < 8; i++) {
+  timeTick(forming);
+  if (i % 4 === 3) timeTick(append);
+}
 
 const samples = { forming: [], append: [] };
 const rebuildsBy = { forming: 0, append: 0 };
@@ -179,12 +202,17 @@ const pct = (xs, p) => {
   const s = xs.slice().sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.ceil((p / 100) * s.length) - 1)];
 };
-const summary = Object.fromEntries(Object.entries(samples).map(([kind, xs]) => [kind, {
-  p50: +pct(xs, 50).toFixed(2),
-  p95: +pct(xs, 95).toFixed(2),
-  max: +Math.max(...xs).toFixed(2),
-  rebuildsPerTick: +(rebuildsBy[kind] / xs.length).toFixed(2),
-}]));
+const summary = Object.fromEntries(
+  Object.entries(samples).map(([kind, xs]) => [
+    kind,
+    {
+      p50: +pct(xs, 50).toFixed(2),
+      p95: +pct(xs, 95).toFixed(2),
+      max: +Math.max(...xs).toFixed(2),
+      rebuildsPerTick: +(rebuildsBy[kind] / xs.length).toFixed(2),
+    },
+  ]),
+);
 
 const result = { build: dir, version: base.VERSION ?? base.version, bars: BARS, studies: STUDIES.length, ticks: TICKS, ...summary };
 chart.destroy();
@@ -195,6 +223,8 @@ if (JSON_OUT) {
   console.log(`tick cost, ${STUDIES.length} studies on ${BARS} bars, ${TICKS} ticks per kind, build ${dir}\n`);
   console.log('   kind     |   p50 ms |   p95 ms |   max ms | index rebuilds per tick');
   for (const [kind, r] of Object.entries(summary)) {
-    console.log(`   ${kind.padEnd(8)} | ${r.p50.toFixed(2).padStart(8)} | ${r.p95.toFixed(2).padStart(8)} | ${r.max.toFixed(2).padStart(8)} | ${String(r.rebuildsPerTick).padStart(6)}`);
+    console.log(
+      `   ${kind.padEnd(8)} | ${r.p50.toFixed(2).padStart(8)} | ${r.p95.toFixed(2).padStart(8)} | ${r.max.toFixed(2).padStart(8)} | ${String(r.rebuildsPerTick).padStart(6)}`,
+    );
   }
 }

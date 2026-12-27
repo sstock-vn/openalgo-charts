@@ -14,12 +14,12 @@
  *
  * Usage: node scripts/check-skills-coverage.mjs
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, extname, join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const SKILLS = join(ROOT, '.github', 'skills')
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SKILLS = join(ROOT, '.github', 'skills');
 
 const TIERS = {
   base: 'openalgo-charts.mjs',
@@ -31,42 +31,41 @@ const TIERS = {
   webgl: 'openalgo-charts.webgl.mjs',
   widget: 'openalgo-charts.widget.mjs',
   workspace: 'openalgo-charts.workspace.mjs',
-}
+};
 
-const mods = {}
+const mods = {};
 for (const [tier, file] of Object.entries(TIERS)) {
-  const p = join(ROOT, 'dist', file)
+  const p = join(ROOT, 'dist', file);
   try {
-    mods[tier] = await import(pathToFileURL(p).href)
+    mods[tier] = await import(pathToFileURL(p).href);
   } catch (err) {
     if (err?.code === 'ERR_MODULE_NOT_FOUND') {
-      console.error(`cannot read ${p}. Run \`npm run build\` first.`)
+      console.error(`cannot read ${p}. Run \`npm run build\` first.`);
     } else {
       // This is Node, and the widget is the DOM tier: a ReferenceError here
       // means the module reached for `document` or `window` while being
       // evaluated, which would also break every host that imports it on a
       // server. Importing a tier must be free; only its factory may build DOM.
-      console.error(`cannot import ${p}: ${err?.message ?? err}`)
-      console.error('A tier must not touch the DOM at module evaluation time. Build DOM inside the factory (createWidget), not at module scope.')
+      console.error(`cannot import ${p}: ${err?.message ?? err}`);
+      console.error('A tier must not touch the DOM at module evaluation time. Build DOM inside the factory (createWidget), not at module scope.');
     }
-    process.exit(2)
+    process.exit(2);
   }
 }
-mods.draw.registerBuiltinDrawingTools?.()
+mods.draw.registerBuiltinDrawingTools?.();
 
-const files = []
-;(function walk(dir) {
+const files = [];
+(function walk(dir) {
   for (const entry of readdirSync(dir)) {
-    const p = join(dir, entry)
-    if (statSync(p).isDirectory()) walk(p)
-    else if (extname(entry) === '.md') files.push(p)
+    const p = join(dir, entry);
+    if (statSync(p).isDirectory()) walk(p);
+    else if (extname(entry) === '.md') files.push(p);
   }
-})(SKILLS)
-const text = files.map((f) => readFileSync(f, 'utf8')).join('\n')
+})(SKILLS);
+const text = files.map((f) => readFileSync(f, 'utf8')).join('\n');
 
 /** An id counts as named however the prose happens to quote it. */
-const namedId = (id) =>
-  text.includes(`\`${id}\``) || text.includes(`'${id}'`) || text.includes(`| ${id} `)
+const namedId = (id) => text.includes(`\`${id}\``) || text.includes(`'${id}'`) || text.includes(`| ${id} `);
 
 /**
  * The names a tier's declarations export: its public surface. A bundle can
@@ -76,40 +75,44 @@ const namedId = (id) =>
  * names are counted.
  */
 function declared(tier) {
-  const file = tier === 'base' ? 'index.d.ts' : `${tier}/index.d.ts`
-  const names = new Set()
+  const file = tier === 'base' ? 'index.d.ts' : `${tier}/index.d.ts`;
+  const names = new Set();
   for (const clause of readFileSync(join(ROOT, 'dist', file), 'utf8').matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
     for (const part of clause[1].split(',')) {
-      const name = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop()
-      if (name) names.add(name)
+      const name = part
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)
+        .pop();
+      if (name) names.add(name);
     }
   }
-  return names
+  return names;
 }
 
-const groups = []
+const groups = [];
 for (const [tier, m] of Object.entries(mods)) {
-  const surface = declared(tier)
-  groups.push([`exports:${tier}`, Object.keys(m).filter((n) => surface.has(n)), (n) => text.includes(n)])
+  const surface = declared(tier);
+  groups.push([`exports:${tier}`, Object.keys(m).filter((n) => surface.has(n)), (n) => text.includes(n)]);
 }
-groups.push(['indicator ids', mods.base.registeredIndicators().map((d) => d.id), namedId])
-groups.push(['chart types', mods.base.registeredChartTypes(), namedId])
-groups.push(['drawing tools', mods.draw.registeredDrawingTools().map((t) => t.id ?? t), namedId])
+groups.push(['indicator ids', mods.base.registeredIndicators().map((d) => d.id), namedId]);
+groups.push(['chart types', mods.base.registeredChartTypes(), namedId]);
+groups.push(['drawing tools', mods.draw.registeredDrawingTools().map((t) => t.id ?? t), namedId]);
 
-let total = 0
-let missing = 0
+let total = 0;
+let missing = 0;
 for (const [label, items, isNamed] of groups) {
-  const gaps = items.filter((i) => !isNamed(i))
-  total += items.length
-  missing += gaps.length
-  const pct = (((items.length - gaps.length) / items.length) * 100).toFixed(1)
-  console.log(`${label.padEnd(20)} ${String(items.length - gaps.length).padStart(4)}/${String(items.length).padEnd(4)} ${pct}%`)
-  if (gaps.length) console.log('   undocumented: ' + gaps.join(', '))
+  const gaps = items.filter((i) => !isNamed(i));
+  total += items.length;
+  missing += gaps.length;
+  const pct = (((items.length - gaps.length) / items.length) * 100).toFixed(1);
+  console.log(`${label.padEnd(20)} ${String(items.length - gaps.length).padStart(4)}/${String(items.length).padEnd(4)} ${pct}%`);
+  if (gaps.length) console.log('   undocumented: ' + gaps.join(', '));
 }
 
-console.log(`\nTOTAL ${total - missing}/${total} (${(((total - missing) / total) * 100).toFixed(1)}%)`)
+console.log(`\nTOTAL ${total - missing}/${total} (${(((total - missing) / total) * 100).toFixed(1)}%)`);
 if (missing) {
-  console.log(`\n${missing} name(s) exist in the build but appear nowhere in .github/skills.`)
-  console.log('Document them in the matching references/ file, then re-run.')
+  console.log(`\n${missing} name(s) exist in the build but appear nowhere in .github/skills.`);
+  console.log('Document them in the matching references/ file, then re-run.');
 }
-process.exit(missing === 0 ? 0 : 1)
+process.exit(missing === 0 ? 0 : 1);

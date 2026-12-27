@@ -16,19 +16,23 @@ type Marks = { prices: Array<{ price: number } & Mark>; times: Array<{ time: num
 /** The prices and times a drawing names on the axes: its tool's choice, else every anchor's. */
 function axisAnchorsOf(d: Drawing, theme: PrimitiveRenderContext['theme']): ReturnType<NonNullable<DrawingTool['axisAnchors']>> {
   const tool = getDrawingTool(d.tool);
-  return tool.axisAnchors?.(d, theme) ?? { prices: d.points.map(p => p.price), times: d.points.map(p => p.time) };
+  return tool.axisAnchors?.(d, theme) ?? { prices: d.points.map((p) => p.price), times: d.points.map((p) => p.time) };
 }
 
 /** One band over the stretch `values` span, or none for fewer than two distinct values. */
 function band(values: readonly number[], fill: string): { from: number; to: number; fill: string } | undefined {
   if (values.length < 2) return undefined;
-  const from = Math.min(...values), to = Math.max(...values);
+  const from = Math.min(...values),
+    to = Math.max(...values);
   return to > from ? { from, to, fill } : undefined;
 }
 
 /** The marks of `drawings` in one layer, or null when there are none. */
 export function drawingAxisMarks(
-  drawings: readonly Drawing[], selected: readonly string[], look: DrawingSelectionStyle, rc: Pick<PrimitiveRenderContext, 'theme'>,
+  drawings: readonly Drawing[],
+  selected: readonly string[],
+  look: DrawingSelectionStyle,
+  rc: Pick<PrimitiveRenderContext, 'theme'>,
 ): AxisMarks | null {
   const sel = new Set(selected);
   const out: Marks = { prices: [], times: [] };
@@ -39,7 +43,9 @@ export function drawingAxisMarks(
     // A drawing pinned to the screen has no price or time to name.
     if (d.visible === false || d.space === 'viewport' || !hasDrawingTool(d.tool)) continue;
     // Asked before the anchors are built: most drawings mark neither axis, on every frame.
-    const picked = look.axisMarks === true && sel.has(d.id), tagged = d.style.priceTag === 'axis', timed = d.style.showTime === true;
+    const picked = look.axisMarks === true && sel.has(d.id),
+      tagged = d.style.priceTag === 'axis',
+      timed = d.style.showTime === true;
     if (!picked && !tagged && !timed) continue;
     const at = axisAnchorsOf(d, rc.theme);
     if (picked) {
@@ -59,7 +65,8 @@ export function drawingAxisMarks(
   }
   if (out.prices.length === 0 && out.times.length === 0) return null;
   const wash = look.bandFill ?? withAlpha(fill, 0.15);
-  const priceBand = band(spanned.prices, wash), timeBand = band(spanned.times, wash);
+  const priceBand = band(spanned.prices, wash),
+    timeBand = band(spanned.times, wash);
   return {
     ...(out.prices.length > 0 ? { prices: out.prices } : {}),
     ...(out.times.length > 0 ? { times: out.times } : {}),

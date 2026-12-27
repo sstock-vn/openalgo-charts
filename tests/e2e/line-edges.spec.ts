@@ -55,7 +55,9 @@ async function install(page: Page): Promise<void> {
       const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
       const out: unknown[] = [];
       const session = 4_500; // 09:15 to 15:30 in five-second bars
-      let t = 1_758_000_000, p = 24_800, vol = 2;
+      let t = 1_758_000_000,
+        p = 24_800,
+        vol = 2;
       for (let i = 0; i < count; i++) {
         if (i > 0 && i % session === 0) {
           t += 17.75 * 3600; // overnight
@@ -82,77 +84,108 @@ test('a sparse level reaches both edges of the plot with none or one of its bars
   const gl = await webgl2(page);
   await install(page);
 
-  const report = await page.evaluate(async ({ w, h, level, renderers }) => {
-    type Chart = {
-      addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
-      applySize: (w: number, h: number) => void; destroy: () => void; readonly rendererKind: string;
-      timeScale: { setBarSpacing: (n: number) => void; setRightOffset: (n: number) => void; readonly width: number; indexToX: (i: number) => number };
-    };
-    const g = window as unknown as { oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart }; oacBars: (n: number, s: number) => { time: number; close: number }[] };
-    const bars = g.oacBars(20_000, 41);
-    const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    /** A price `at` of the way up the closes of bars `from` to `to`, so the level is on screen. */
-    const within = (from: number, to: number, at: number): number => {
-      let lo = Infinity, hi = -Infinity;
-      for (let i = from; i <= to; i++) { lo = Math.min(lo, bars[i].close); hi = Math.max(hi, bars[i].close); }
-      return lo + (hi - lo) * at;
-    };
-    const out: { label: string; kind: string; covered: number; plot: number; dashes: number; firstCol: number; lastCol: number }[] = [];
-    for (const renderer of renderers) {
-      for (const [label, rightIndex, lineStyle] of [
-        ['no bar in view', 6_000, 'solid'], ['one bar in view', 9_060, 'solid'], ['no bar in view, dashed', 6_000, 'dashed'],
-      ] as const) {
-        const host = document.createElement('div');
-        host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
-        document.body.appendChild(host);
-        const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer });
-        chart.applySize(w, h);
-        chart.addSeries('candlestick').setData(bars);
-        // A position's average price: set at bar 2,000, moved at 9,000 and
-        // again at 16,000, at prices the candles in view reach.
-        const view = [rightIndex - 130, rightIndex] as const;
-        const steps = [[2_000, within(...view, 0.3)], [9_000, within(...view, 0.7)], [16_000, within(...view, 0.5)]];
-        chart.addSeries('step', { style: { color: level, lineWidth: 2, lineStyle } }).setData(
-          steps.map(([i, p]) => ({ time: bars[i].time, open: p, high: p, low: p, close: p })),
-        );
-        chart.timeScale.setBarSpacing(6);
-        chart.timeScale.setRightOffset(rightIndex - (bars.length - 1));
-        await frame();
-        const canvas = host.querySelector('canvas') as HTMLCanvasElement;
-        const ratio = canvas.width / w;
-        const plot = Math.floor(chart.timeScale.width * ratio);
-        const d = (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height).data;
-        const isLevel = (i: number): boolean => d[i] > 200 && d[i + 1] > 160 && d[i + 2] < 90;
-        // Columns of the plot with the level's colour anywhere in them, and
-        // the most on/off changes along any one row (a dashed level's).
-        let covered = 0, firstCol = -1, lastCol = -1;
-        for (let x = 0; x < plot; x++) {
-          for (let y = 0; y < canvas.height; y++) {
-            if (isLevel((y * canvas.width + x) * 4)) {
-              covered++;
-              if (firstCol < 0) firstCol = x;
-              lastCol = x;
-              break;
+  const report = await page.evaluate(
+    async ({ w, h, level, renderers }) => {
+      type Chart = {
+        addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
+        applySize: (w: number, h: number) => void;
+        destroy: () => void;
+        readonly rendererKind: string;
+        timeScale: {
+          setBarSpacing: (n: number) => void;
+          setRightOffset: (n: number) => void;
+          readonly width: number;
+          indexToX: (i: number) => number;
+        };
+      };
+      const g = window as unknown as {
+        oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart };
+        oacBars: (n: number, s: number) => { time: number; close: number }[];
+      };
+      const bars = g.oacBars(20_000, 41);
+      const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      /** A price `at` of the way up the closes of bars `from` to `to`, so the level is on screen. */
+      const within = (from: number, to: number, at: number): number => {
+        let lo = Infinity,
+          hi = -Infinity;
+        for (let i = from; i <= to; i++) {
+          lo = Math.min(lo, bars[i].close);
+          hi = Math.max(hi, bars[i].close);
+        }
+        return lo + (hi - lo) * at;
+      };
+      const out: { label: string; kind: string; covered: number; plot: number; dashes: number; firstCol: number; lastCol: number }[] = [];
+      for (const renderer of renderers) {
+        for (const [label, rightIndex, lineStyle] of [
+          ['no bar in view', 6_000, 'solid'],
+          ['one bar in view', 9_060, 'solid'],
+          ['no bar in view, dashed', 6_000, 'dashed'],
+        ] as const) {
+          const host = document.createElement('div');
+          host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
+          document.body.appendChild(host);
+          const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer });
+          chart.applySize(w, h);
+          chart.addSeries('candlestick').setData(bars);
+          // A position's average price: set at bar 2,000, moved at 9,000 and
+          // again at 16,000, at prices the candles in view reach.
+          const view = [rightIndex - 130, rightIndex] as const;
+          const steps = [
+            [2_000, within(...view, 0.3)],
+            [9_000, within(...view, 0.7)],
+            [16_000, within(...view, 0.5)],
+          ];
+          chart
+            .addSeries('step', { style: { color: level, lineWidth: 2, lineStyle } })
+            .setData(steps.map(([i, p]) => ({ time: bars[i].time, open: p, high: p, low: p, close: p })));
+          chart.timeScale.setBarSpacing(6);
+          chart.timeScale.setRightOffset(rightIndex - (bars.length - 1));
+          await frame();
+          const canvas = host.querySelector('canvas') as HTMLCanvasElement;
+          const ratio = canvas.width / w;
+          const plot = Math.floor(chart.timeScale.width * ratio);
+          const d = (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+          ).data;
+          const isLevel = (i: number): boolean => d[i] > 200 && d[i + 1] > 160 && d[i + 2] < 90;
+          // Columns of the plot with the level's colour anywhere in them, and
+          // the most on/off changes along any one row (a dashed level's).
+          let covered = 0,
+            firstCol = -1,
+            lastCol = -1;
+          for (let x = 0; x < plot; x++) {
+            for (let y = 0; y < canvas.height; y++) {
+              if (isLevel((y * canvas.width + x) * 4)) {
+                covered++;
+                if (firstCol < 0) firstCol = x;
+                lastCol = x;
+                break;
+              }
             }
           }
-        }
-        let dashes = 0;
-        for (let y = 0; y < canvas.height; y++) {
-          let runs = 0, on = false;
-          for (let x = 0; x < plot; x++) {
-            const hit = isLevel((y * canvas.width + x) * 4);
-            if (hit && !on) runs++;
-            on = hit;
+          let dashes = 0;
+          for (let y = 0; y < canvas.height; y++) {
+            let runs = 0,
+              on = false;
+            for (let x = 0; x < plot; x++) {
+              const hit = isLevel((y * canvas.width + x) * 4);
+              if (hit && !on) runs++;
+              on = hit;
+            }
+            dashes = Math.max(dashes, runs);
           }
-          dashes = Math.max(dashes, runs);
+          out.push({ label: `${renderer} ${label}`, kind: chart.rendererKind, covered, plot, dashes, firstCol, lastCol });
+          chart.destroy();
+          host.remove();
         }
-        out.push({ label: `${renderer} ${label}`, kind: chart.rendererKind, covered, plot, dashes, firstCol, lastCol });
-        chart.destroy();
-        host.remove();
       }
-    }
-    return out;
-  }, { w: W, h: H, level: LEVEL, renderers: gl ? ['canvas2d', 'webgl2'] : ['canvas2d'] });
+      return out;
+    },
+    { w: W, h: H, level: LEVEL, renderers: gl ? ['canvas2d', 'webgl2'] : ['canvas2d'] },
+  );
 
   for (const r of report) {
     expect(r.kind, r.label).toBe(r.label.split(' ')[0]);
@@ -181,105 +214,136 @@ for (const dpr of [1, 2]) {
     const gl = await webgl2(page);
     await install(page);
 
-    const report = await page.evaluate(async ({ w, h, renderers }) => {
-      type Chart = {
-        addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
-        applySize: (w: number, h: number) => void; destroy: () => void; readonly rendererKind: string;
-        timeScale: {
-          setBarSpacing: (n: number) => void; setRightOffset: (n: number) => void; readonly width: number;
-          indexToX: (i: number) => number; visibleRange: () => { from: number; to: number };
+    const report = await page.evaluate(
+      async ({ w, h, renderers }) => {
+        type Chart = {
+          addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
+          applySize: (w: number, h: number) => void;
+          destroy: () => void;
+          readonly rendererKind: string;
+          timeScale: {
+            setBarSpacing: (n: number) => void;
+            setRightOffset: (n: number) => void;
+            readonly width: number;
+            indexToX: (i: number) => number;
+            visibleRange: () => { from: number; to: number };
+          };
+          panes: () => { priceScale: { setAutoScale: (on: boolean) => void; setPriceRange: (r: { min: number; max: number }) => void } }[];
         };
-        panes: () => { priceScale: { setAutoScale: (on: boolean) => void; setPriceRange: (r: { min: number; max: number }) => void } }[];
-      };
-      const g = window as unknown as { oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart }; oacBars: (n: number, s: number) => { time: number; close: number }[] };
-      const bars = g.oacBars(3_000, 7);
-      // A one-minute study's dashed line on five-second bars: a point every
-      // twelfth bar, so the segment into the view shows between the plot's
-      // left edge and its first point in view.
-      const EVERY = 12;
-      let ema = bars[0].close;
-      const plot = bars.map((b) => { ema += (b.close - ema) * 0.3; return { time: b.time, open: ema, high: ema + 3, low: ema - 3, close: ema }; });
-      const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      let lo = Infinity, hi = -Infinity;
-      for (let i = 1_500; i < 2_000; i++) { lo = Math.min(lo, plot[i].close); hi = Math.max(hi, plot[i].close); }
-      const shoot = async (renderer: string, type: string, style: Record<string, unknown>, spacing: number, keep: (i: number) => boolean) => {
-        const host = document.createElement('div');
-        host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
-        document.body.appendChild(host);
-        const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer });
-        chart.applySize(w, h);
-        // The full history holds the axis, hidden, so both charts share it.
-        chart.addSeries('line', { style: { visible: false } }).setData(bars);
-        chart.addSeries(type, { style }).setData(plot.filter((_, i) => i % EVERY === 0 && keep(i)));
-        chart.timeScale.setBarSpacing(spacing);
-        chart.timeScale.setRightOffset(1_905 - (bars.length - 1));
-        // One price range for both charts: autoscale reads a bar past the
-        // view that only one of them holds.
-        const scale = chart.panes()[0].priceScale;
-        scale.setAutoScale(false);
-        scale.setPriceRange({ min: lo - 20, max: hi + 20 });
-        await frame();
-        const range = chart.timeScale.visibleRange();
-        // The study's first and last point in view.
-        const first = Math.ceil(Math.floor(range.from) / EVERY) * EVERY;
-        const last = Math.floor(Math.ceil(range.to) / EVERY) * EVERY;
-        const canvas = host.querySelector('canvas') as HTMLCanvasElement;
-        const shot = {
-          kind: chart.rendererKind, first, last,
-          xFirst: chart.timeScale.indexToX(first), xLast: chart.timeScale.indexToX(last),
-          width: canvas.width, height: canvas.height,
-          data: (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height).data,
+        const g = window as unknown as {
+          oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart };
+          oacBars: (n: number, s: number) => { time: number; close: number }[];
         };
-        chart.destroy();
-        host.remove();
-        return shot;
-      };
-      const out: { label: string; kind: string; beyond: number; worst: number; ink: number; edgeInk: number }[] = [];
-      for (const renderer of renderers) {
-        for (const type of ['line', 'step', 'area', 'line-markers']) {
-          for (const lineStyle of ['dashed', 'dotted']) {
-            for (const spacing of [3, 11]) {
-              // No last-value line or tag: the two series end on different bars.
-              // An area's fill goes transparent: it is one polygon either way
-              // (split, a translucent fill would show the seam), and a browser
-              // may round one of its edge pixels a level differently when the
-              // polygon reaches further; the dashes are in its outline.
-              const style = {
-                lineStyle, lineWidth: 2, color: '#40a0ff', priceLineVisible: false, lastValueVisible: false,
-                ...(type === 'area' ? { areaTopColor: 'rgba(0,0,0,0)', areaBottomColor: 'rgba(0,0,0,0)' } : {}),
-              };
-              const full = await shoot(renderer, type, style, spacing, () => true);
-              // The same line with nothing beyond the view: the path 2.5.8 drew.
-              const inView = await shoot(renderer, type, style, spacing, (i) => i >= full.first && i <= full.last);
-              const ratio = full.width / w;
-              // From past the first bar's cap to short of the last bar's.
-              const x0 = Math.ceil((full.xFirst + 6) * ratio);
-              const x1 = Math.floor((full.xLast - 6) * ratio);
-              let beyond = 0, worst = 0, ink = 0, edgeInk = 0;
-              const a = full.data, b = inView.data;
-              for (let y = 0; y < full.height; y++) {
-                for (let x = 0; x < full.width; x++) {
-                  const i = (y * full.width + x) * 4;
-                  const delta = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
-                  if (x >= x0 && x <= x1) {
-                    // The bars' own path is stroked on its own, so its dashes
-                    // stay where they were, anti-aliasing included, up to one
-                    // rasteriser rounding (see the assertion below).
-                    if (delta > 0) beyond++;
-                    if (delta > worst) worst = delta;
-                    if (a[i + 2] > 200 && a[i] < 120) ink++;
-                  } else if (x < x0 && delta > 0) {
-                    edgeInk++;
+        const bars = g.oacBars(3_000, 7);
+        // A one-minute study's dashed line on five-second bars: a point every
+        // twelfth bar, so the segment into the view shows between the plot's
+        // left edge and its first point in view.
+        const EVERY = 12;
+        let ema = bars[0].close;
+        const plot = bars.map((b) => {
+          ema += (b.close - ema) * 0.3;
+          return { time: b.time, open: ema, high: ema + 3, low: ema - 3, close: ema };
+        });
+        const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        let lo = Infinity,
+          hi = -Infinity;
+        for (let i = 1_500; i < 2_000; i++) {
+          lo = Math.min(lo, plot[i].close);
+          hi = Math.max(hi, plot[i].close);
+        }
+        const shoot = async (renderer: string, type: string, style: Record<string, unknown>, spacing: number, keep: (i: number) => boolean) => {
+          const host = document.createElement('div');
+          host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
+          document.body.appendChild(host);
+          const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer });
+          chart.applySize(w, h);
+          // The full history holds the axis, hidden, so both charts share it.
+          chart.addSeries('line', { style: { visible: false } }).setData(bars);
+          chart.addSeries(type, { style }).setData(plot.filter((_, i) => i % EVERY === 0 && keep(i)));
+          chart.timeScale.setBarSpacing(spacing);
+          chart.timeScale.setRightOffset(1_905 - (bars.length - 1));
+          // One price range for both charts: autoscale reads a bar past the
+          // view that only one of them holds.
+          const scale = chart.panes()[0].priceScale;
+          scale.setAutoScale(false);
+          scale.setPriceRange({ min: lo - 20, max: hi + 20 });
+          await frame();
+          const range = chart.timeScale.visibleRange();
+          // The study's first and last point in view.
+          const first = Math.ceil(Math.floor(range.from) / EVERY) * EVERY;
+          const last = Math.floor(Math.ceil(range.to) / EVERY) * EVERY;
+          const canvas = host.querySelector('canvas') as HTMLCanvasElement;
+          const shot = {
+            kind: chart.rendererKind,
+            first,
+            last,
+            xFirst: chart.timeScale.indexToX(first),
+            xLast: chart.timeScale.indexToX(last),
+            width: canvas.width,
+            height: canvas.height,
+            data: (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height)
+              .data,
+          };
+          chart.destroy();
+          host.remove();
+          return shot;
+        };
+        const out: { label: string; kind: string; beyond: number; worst: number; ink: number; edgeInk: number }[] = [];
+        for (const renderer of renderers) {
+          for (const type of ['line', 'step', 'area', 'line-markers']) {
+            for (const lineStyle of ['dashed', 'dotted']) {
+              for (const spacing of [3, 11]) {
+                // No last-value line or tag: the two series end on different bars.
+                // An area's fill goes transparent: it is one polygon either way
+                // (split, a translucent fill would show the seam), and a browser
+                // may round one of its edge pixels a level differently when the
+                // polygon reaches further; the dashes are in its outline.
+                const style = {
+                  lineStyle,
+                  lineWidth: 2,
+                  color: '#40a0ff',
+                  priceLineVisible: false,
+                  lastValueVisible: false,
+                  ...(type === 'area' ? { areaTopColor: 'rgba(0,0,0,0)', areaBottomColor: 'rgba(0,0,0,0)' } : {}),
+                };
+                const full = await shoot(renderer, type, style, spacing, () => true);
+                // The same line with nothing beyond the view: the path 2.5.8 drew.
+                const inView = await shoot(renderer, type, style, spacing, (i) => i >= full.first && i <= full.last);
+                const ratio = full.width / w;
+                // From past the first bar's cap to short of the last bar's.
+                const x0 = Math.ceil((full.xFirst + 6) * ratio);
+                const x1 = Math.floor((full.xLast - 6) * ratio);
+                let beyond = 0,
+                  worst = 0,
+                  ink = 0,
+                  edgeInk = 0;
+                const a = full.data,
+                  b = inView.data;
+                for (let y = 0; y < full.height; y++) {
+                  for (let x = 0; x < full.width; x++) {
+                    const i = (y * full.width + x) * 4;
+                    const delta = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+                    if (x >= x0 && x <= x1) {
+                      // The bars' own path is stroked on its own, so its dashes
+                      // stay where they were, anti-aliasing included, up to one
+                      // rasteriser rounding (see the assertion below).
+                      if (delta > 0) beyond++;
+                      if (delta > worst) worst = delta;
+                      if (a[i + 2] > 200 && a[i] < 120) ink++;
+                    } else if (x < x0 && delta > 0) {
+                      edgeInk++;
+                    }
                   }
                 }
+                out.push({ label: `${renderer} ${type} ${lineStyle} at ${spacing}`, kind: full.kind, beyond, worst, ink, edgeInk });
               }
-              out.push({ label: `${renderer} ${type} ${lineStyle} at ${spacing}`, kind: full.kind, beyond, worst, ink, edgeInk });
             }
           }
         }
-      }
-      return out;
-    }, { w: W, h: H, renderers: gl ? ['canvas2d', 'webgl2'] : ['canvas2d'] });
+        return out;
+      },
+      { w: W, h: H, renderers: gl ? ['canvas2d', 'webgl2'] : ['canvas2d'] },
+    );
 
     for (const r of report) {
       expect(r.kind, r.label).toBe(r.label.split(' ')[0]);
@@ -308,83 +372,111 @@ test('a gap at the edge of the view is never bridged, by a line or by a fill', a
   const gl = await webgl2(page);
   await install(page);
 
-  const report = await page.evaluate(async ({ w, h, renderers }) => {
-    type Chart = {
-      addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
-      applySize: (w: number, h: number) => void; destroy: () => void; readonly rendererKind: string;
-      timeScale: { setBarSpacing: (n: number) => void; setRightOffset: (n: number) => void; visibleRange: () => { from: number; to: number } };
-      panes: () => { priceScale: { setAutoScale: (on: boolean) => void; setPriceRange: (r: { min: number; max: number }) => void } }[];
-    };
-    const g = window as unknown as { oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart }; oacBars: (n: number, s: number) => { time: number; close: number; high: number; low: number }[] };
-    const bars = g.oacBars(3_000, 19);
-    // A one-minute study on five-second bars, a point every twelfth bar, so
-    // the first and last points in view sit well inside the plot and a
-    // bridge from the plot edge would cross open ground.
-    const EVERY = 12;
-    const RIGHT = 1_905;
-    const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    let lo = Infinity, hi = -Infinity;
-    for (let i = 1_500; i < 2_000; i++) { lo = Math.min(lo, bars[i].low); hi = Math.max(hi, bars[i].high); }
-    const shoot = async (renderer: string, type: string, points: unknown[]) => {
-      const host = document.createElement('div');
-      host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
-      document.body.appendChild(host);
-      const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer });
-      chart.applySize(w, h);
-      chart.addSeries('line', { style: { visible: false } }).setData(bars);
-      chart.addSeries(type, {
-        style: { lineWidth: 2, color: '#40a0ff', baseValue: (lo + hi) / 2, priceLineVisible: false, lastValueVisible: false },
-      }).setData(points);
-      chart.timeScale.setBarSpacing(7);
-      chart.timeScale.setRightOffset(RIGHT - (bars.length - 1));
-      const scale = chart.panes()[0].priceScale;
-      scale.setAutoScale(false);
-      scale.setPriceRange({ min: lo - 20, max: hi + 20 });
-      await frame();
-      const range = chart.timeScale.visibleRange();
-      const canvas = host.querySelector('canvas') as HTMLCanvasElement;
-      const shot = {
-        kind: chart.rendererKind, range, width: canvas.width, height: canvas.height,
-        data: (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height).data,
+  const report = await page.evaluate(
+    async ({ w, h, renderers }) => {
+      type Chart = {
+        addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
+        applySize: (w: number, h: number) => void;
+        destroy: () => void;
+        readonly rendererKind: string;
+        timeScale: { setBarSpacing: (n: number) => void; setRightOffset: (n: number) => void; visibleRange: () => { from: number; to: number } };
+        panes: () => { priceScale: { setAutoScale: (on: boolean) => void; setPriceRange: (r: { min: number; max: number }) => void } }[];
       };
-      chart.destroy();
-      host.remove();
-      return shot;
-    };
-    // Where the study's first and last points in view fall at this zoom.
-    const probe = await shoot('canvas2d', 'line', []);
-    const first = Math.ceil(Math.floor(probe.range.from) / EVERY) * EVERY;
-    const last = Math.floor(Math.ceil(probe.range.to) / EVERY) * EVERY;
-    // A point with no value is written the way a study writes one: whitespace, a NaN bar.
-    const point = (i: number, gap: boolean): unknown => (gap ? { time: bars[i].time }
-      : { time: bars[i].time, open: bars[i].close, high: bars[i].high, low: bars[i].low, close: bars[i].close });
-    const out: { label: string; kind: string; moved: number; ink: number }[] = [];
-    for (const renderer of renderers) {
-      // The chart with nothing on it, to tell what the study painted.
-      const empty = (await shoot(renderer, 'line', [])).data;
-      for (const type of ['line', 'area', 'baseline', 'hlc-area']) {
-        for (const [where, gapAt] of [
-          // The neighbours beyond both edges have no value.
-          ['beyond', (i: number) => i === first - EVERY || i === last + EVERY],
-          // The first and last points in view have none; the neighbours do.
-          ['within', (i: number) => i === first || i === last],
-        ] as const) {
-          const points = bars.map((_, i) => i).filter((i) => i % EVERY === 0);
-          const full = await shoot(renderer, type, points.map((i) => point(i, gapAt(i))));
-          // The same study with nothing beyond the view: what 2.5.8 drew.
-          const alone = await shoot(renderer, type, points.filter((i) => i >= first && i <= last).map((i) => point(i, gapAt(i))));
-          let moved = 0, ink = 0;
-          const a = full.data, b = alone.data;
-          for (let i = 0; i < a.length; i += 4) {
-            if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) moved++;
-            if (a[i] !== empty[i] || a[i + 1] !== empty[i + 1] || a[i + 2] !== empty[i + 2]) ink++;
+      const g = window as unknown as {
+        oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart };
+        oacBars: (n: number, s: number) => { time: number; close: number; high: number; low: number }[];
+      };
+      const bars = g.oacBars(3_000, 19);
+      // A one-minute study on five-second bars, a point every twelfth bar, so
+      // the first and last points in view sit well inside the plot and a
+      // bridge from the plot edge would cross open ground.
+      const EVERY = 12;
+      const RIGHT = 1_905;
+      const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      let lo = Infinity,
+        hi = -Infinity;
+      for (let i = 1_500; i < 2_000; i++) {
+        lo = Math.min(lo, bars[i].low);
+        hi = Math.max(hi, bars[i].high);
+      }
+      const shoot = async (renderer: string, type: string, points: unknown[]) => {
+        const host = document.createElement('div');
+        host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
+        document.body.appendChild(host);
+        const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer });
+        chart.applySize(w, h);
+        chart.addSeries('line', { style: { visible: false } }).setData(bars);
+        chart
+          .addSeries(type, {
+            style: { lineWidth: 2, color: '#40a0ff', baseValue: (lo + hi) / 2, priceLineVisible: false, lastValueVisible: false },
+          })
+          .setData(points);
+        chart.timeScale.setBarSpacing(7);
+        chart.timeScale.setRightOffset(RIGHT - (bars.length - 1));
+        const scale = chart.panes()[0].priceScale;
+        scale.setAutoScale(false);
+        scale.setPriceRange({ min: lo - 20, max: hi + 20 });
+        await frame();
+        const range = chart.timeScale.visibleRange();
+        const canvas = host.querySelector('canvas') as HTMLCanvasElement;
+        const shot = {
+          kind: chart.rendererKind,
+          range,
+          width: canvas.width,
+          height: canvas.height,
+          data: (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height)
+            .data,
+        };
+        chart.destroy();
+        host.remove();
+        return shot;
+      };
+      // Where the study's first and last points in view fall at this zoom.
+      const probe = await shoot('canvas2d', 'line', []);
+      const first = Math.ceil(Math.floor(probe.range.from) / EVERY) * EVERY;
+      const last = Math.floor(Math.ceil(probe.range.to) / EVERY) * EVERY;
+      // A point with no value is written the way a study writes one: whitespace, a NaN bar.
+      const point = (i: number, gap: boolean): unknown =>
+        gap ? { time: bars[i].time } : { time: bars[i].time, open: bars[i].close, high: bars[i].high, low: bars[i].low, close: bars[i].close };
+      const out: { label: string; kind: string; moved: number; ink: number }[] = [];
+      for (const renderer of renderers) {
+        // The chart with nothing on it, to tell what the study painted.
+        const empty = (await shoot(renderer, 'line', [])).data;
+        for (const type of ['line', 'area', 'baseline', 'hlc-area']) {
+          for (const [where, gapAt] of [
+            // The neighbours beyond both edges have no value.
+            ['beyond', (i: number) => i === first - EVERY || i === last + EVERY],
+            // The first and last points in view have none; the neighbours do.
+            ['within', (i: number) => i === first || i === last],
+          ] as const) {
+            const points = bars.map((_, i) => i).filter((i) => i % EVERY === 0);
+            const full = await shoot(
+              renderer,
+              type,
+              points.map((i) => point(i, gapAt(i))),
+            );
+            // The same study with nothing beyond the view: what 2.5.8 drew.
+            const alone = await shoot(
+              renderer,
+              type,
+              points.filter((i) => i >= first && i <= last).map((i) => point(i, gapAt(i))),
+            );
+            let moved = 0,
+              ink = 0;
+            const a = full.data,
+              b = alone.data;
+            for (let i = 0; i < a.length; i += 4) {
+              if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) moved++;
+              if (a[i] !== empty[i] || a[i + 1] !== empty[i + 1] || a[i + 2] !== empty[i + 2]) ink++;
+            }
+            out.push({ label: `${renderer} ${type}, gap ${where} the view`, kind: full.kind, moved, ink });
           }
-          out.push({ label: `${renderer} ${type}, gap ${where} the view`, kind: full.kind, moved, ink });
         }
       }
-    }
-    return out;
-  }, { w: W, h: H, renderers: gl ? ['canvas2d', 'webgl2'] : ['canvas2d'] });
+      return out;
+    },
+    { w: W, h: H, renderers: gl ? ['canvas2d', 'webgl2'] : ['canvas2d'] },
+  );
 
   for (const r of report) {
     expect(r.kind, r.label).toBe(r.label.split(' ')[0]);
@@ -400,65 +492,82 @@ test('the GPU backend uploads a bounded batch for a dashed line whose neighbours
   await page.setViewportSize({ width: W + 40, height: H + 40 });
   test.skip(!(await webgl2(page)), 'no WebGL2 context survives in this browser');
   await install(page);
-  const r = await page.evaluate(async ({ w, h, level }) => {
-    type Chart = {
-      addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
-      applySize: (w: number, h: number) => void; destroy: () => void; readonly rendererKind: string;
-      timeScale: { setBarSpacing: (n: number) => void; setRightOffset: (n: number) => void; readonly rightOffset: number };
-    };
-    const g = window as unknown as { oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart }; oacBars: (n: number, s: number) => { time: number; close: number }[] };
-    // Ninety thousand five-second bars, twenty sessions: at 160 px a bar the
-    // level's first and last bars sit over seven million pixels either side.
-    const bars = g.oacBars(90_000, 3);
-    const mid = 45_000;
-    let floats = 0;
-    const proto = WebGL2RenderingContext.prototype;
-    const bufferData = proto.bufferData as (...args: unknown[]) => void;
-    (proto as unknown as { bufferData: (...args: unknown[]) => void }).bufferData = function (this: WebGL2RenderingContext, ...args: unknown[]): void {
-      if (args[0] === this.ARRAY_BUFFER) floats = Math.max(floats, typeof args[4] === 'number' ? args[4] : (args[1] as Float32Array).length);
-      bufferData.apply(this, args);
-    };
-    const frame = (): Promise<void> => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => res())));
-    const host = document.createElement('div');
-    host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
-    document.body.appendChild(host);
-    const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer: 'webgl2', timeScale: { maxBarSpacing: 200 } });
-    chart.applySize(w, h);
-    const price = bars[mid].close;
-    chart.addSeries('line', { style: { color: level, lineWidth: 2, lineStyle: 'dashed' } }).setData(
-      [0, mid - 2, bars.length - 1].map((i) => ({ time: bars[i].time, open: price, high: price, low: price, close: price })),
-    );
-    chart.addSeries('candlestick').setData(bars);
-    chart.timeScale.setBarSpacing(160);
-    chart.timeScale.setRightOffset(mid - (bars.length - 1));
-    await frame();
-    floats = 0;
-    const t0 = performance.now();
-    for (let k = 0; k < 4; k++) {
-      chart.timeScale.setRightOffset(chart.timeScale.rightOffset - 0.25);
+  const r = await page.evaluate(
+    async ({ w, h, level }) => {
+      type Chart = {
+        addSeries: (t: string, o?: unknown) => { setData: (b: unknown[]) => void };
+        applySize: (w: number, h: number) => void;
+        destroy: () => void;
+        readonly rendererKind: string;
+        timeScale: { setBarSpacing: (n: number) => void; setRightOffset: (n: number) => void; readonly rightOffset: number };
+      };
+      const g = window as unknown as {
+        oacBase: { createChart: (el: HTMLElement, o?: unknown) => Chart };
+        oacBars: (n: number, s: number) => { time: number; close: number }[];
+      };
+      // Ninety thousand five-second bars, twenty sessions: at 160 px a bar the
+      // level's first and last bars sit over seven million pixels either side.
+      const bars = g.oacBars(90_000, 3);
+      const mid = 45_000;
+      let floats = 0;
+      const proto = WebGL2RenderingContext.prototype;
+      const bufferData = proto.bufferData as (...args: unknown[]) => void;
+      (proto as unknown as { bufferData: (...args: unknown[]) => void }).bufferData = function (
+        this: WebGL2RenderingContext,
+        ...args: unknown[]
+      ): void {
+        if (args[0] === this.ARRAY_BUFFER) floats = Math.max(floats, typeof args[4] === 'number' ? args[4] : (args[1] as Float32Array).length);
+        bufferData.apply(this, args);
+      };
+      const frame = (): Promise<void> => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => res())));
+      const host = document.createElement('div');
+      host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999`;
+      document.body.appendChild(host);
+      const chart = g.oacBase.createChart(host, { priceAxisWidth: 64, renderer: 'webgl2', timeScale: { maxBarSpacing: 200 } });
+      chart.applySize(w, h);
+      const price = bars[mid].close;
+      chart
+        .addSeries('line', { style: { color: level, lineWidth: 2, lineStyle: 'dashed' } })
+        .setData([0, mid - 2, bars.length - 1].map((i) => ({ time: bars[i].time, open: price, high: price, low: price, close: price })));
+      chart.addSeries('candlestick').setData(bars);
+      chart.timeScale.setBarSpacing(160);
+      chart.timeScale.setRightOffset(mid - (bars.length - 1));
       await frame();
-    }
-    const ms = (performance.now() - t0) / 4;
-    const kind = chart.rendererKind;
-    // And the level is there, dashed, across the plot.
-    const canvas = host.querySelector('canvas') as HTMLCanvasElement;
-    const d = (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(0, 0, canvas.width, canvas.height).data;
-    let dashes = 0;
-    for (let y = 0; y < canvas.height; y++) {
-      let runs = 0, on = false;
-      for (let x = 0; x < canvas.width * 0.9; x++) {
-        const i = (y * canvas.width + x) * 4;
-        const hit = d[i] > 200 && d[i + 1] > 160 && d[i + 2] < 90;
-        if (hit && !on) runs++;
-        on = hit;
+      floats = 0;
+      const t0 = performance.now();
+      for (let k = 0; k < 4; k++) {
+        chart.timeScale.setRightOffset(chart.timeScale.rightOffset - 0.25);
+        await frame();
       }
-      dashes = Math.max(dashes, runs);
-    }
-    chart.destroy();
-    host.remove();
-    (proto as unknown as { bufferData: unknown }).bufferData = bufferData;
-    return { floats, ms, kind, dashes };
-  }, { w: W, h: H, level: LEVEL });
+      const ms = (performance.now() - t0) / 4;
+      const kind = chart.rendererKind;
+      // And the level is there, dashed, across the plot.
+      const canvas = host.querySelector('canvas') as HTMLCanvasElement;
+      const d = (canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D).getImageData(
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+      ).data;
+      let dashes = 0;
+      for (let y = 0; y < canvas.height; y++) {
+        let runs = 0,
+          on = false;
+        for (let x = 0; x < canvas.width * 0.9; x++) {
+          const i = (y * canvas.width + x) * 4;
+          const hit = d[i] > 200 && d[i + 1] > 160 && d[i + 2] < 90;
+          if (hit && !on) runs++;
+          on = hit;
+        }
+        dashes = Math.max(dashes, runs);
+      }
+      chart.destroy();
+      host.remove();
+      (proto as unknown as { bufferData: unknown }).bufferData = bufferData;
+      return { floats, ms, kind, dashes };
+    },
+    { w: W, h: H, level: LEVEL },
+  );
   expect(r.kind).toBe('webgl2');
   // A frame of a few candles and one cut line is a few thousand floats; the
   // uncut line was well over ten million.

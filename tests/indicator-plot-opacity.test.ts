@@ -15,7 +15,12 @@ import { completeSessions } from './helpers/indicator-golden';
 /** A series that keeps what it was last handed whole. */
 function series(): { api: SeriesApi; points: () => { color?: string; wickColor?: string }[] } {
   let points: { color?: string; wickColor?: string }[] = [];
-  const api = { setData: (data: typeof points) => { points = data; }, update: () => {} } as unknown as SeriesApi;
+  const api = {
+    setData: (data: typeof points) => {
+      points = data;
+    },
+    update: () => {},
+  } as unknown as SeriesApi;
   return { api, points: () => points };
 }
 
@@ -32,14 +37,25 @@ describe('plot opacity on per-bar colours', () => {
     const full = series();
     writes.begin(bars);
     writes.writeValues(full.api, plot, values.histogram, bars, values, {});
-    const painted = full.points().map((p) => p.color).filter((c): c is string => c !== undefined);
+    const painted = full
+      .points()
+      .map((p) => p.color)
+      .filter((c): c is string => c !== undefined);
     expect(painted.length).toBeGreaterThan(10);
-    expect(faded.points().map((p) => p.color).filter((c) => c !== undefined)).toEqual(painted.map((c) => withAlpha(c, 0.4)));
+    expect(
+      faded
+        .points()
+        .map((p) => p.color)
+        .filter((c) => c !== undefined),
+    ).toEqual(painted.map((c) => withAlpha(c, 0.4)));
   });
 
   it('fades each part of a colorParts candle plot', () => {
     const plot: IndicatorPlot = {
-      key: 'c', type: 'candlestick', title: 'C', ohlc: { open: 'o', high: 'h', low: 'l', close: 'k' },
+      key: 'c',
+      type: 'candlestick',
+      title: 'C',
+      ohlc: { open: 'o', high: 'h', low: 'l', close: 'k' },
       colorParts: () => ({ body: '#26a69a', wick: '#ef5350' }),
     } as IndicatorPlot;
     const col = bars.map((b) => b.close);
@@ -69,7 +85,12 @@ describe('plot opacity on per-bar colours', () => {
     const s = series();
     writes.begin(oiBars);
     writes.writeValues(s.api, plot, values.change, oiBars, values, { 'change:opacity': 50 });
-    const colors = new Set(s.points().map((p) => p.color).filter((c) => c !== undefined));
+    const colors = new Set(
+      s
+        .points()
+        .map((p) => p.color)
+        .filter((c) => c !== undefined),
+    );
     expect([...colors].sort()).toEqual([withAlpha('#26a69a', 0.5), withAlpha('#ef5350', 0.5)].sort());
   });
 });

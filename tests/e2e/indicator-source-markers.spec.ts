@@ -2,9 +2,21 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import type { Bar, Chart, IndicatorApi } from '../../src/index';
 import type * as Charts from '../../src/index';
 
-interface SourceEvent { instanceId: string; indicatorId: string; paneIndex: number }
-interface Point { x: number; y: number }
-interface Bounds { left: number; right: number; top: number; bottom: number }
+interface SourceEvent {
+  instanceId: string;
+  indicatorId: string;
+  paneIndex: number;
+}
+interface Point {
+  x: number;
+  y: number;
+}
+interface Bounds {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
 
 declare global {
   interface Window {
@@ -19,21 +31,26 @@ declare global {
 }
 
 async function paint(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>(resolve => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-  }));
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
 }
 
 async function fixture(page: Page, mode: 'legend' | 'source' | 'markers'): Promise<void> {
   await page.setViewportSize({ width: 1000, height: 600 });
-  await page.route('**/indicator-source-markers-fixture.html', route => route.fulfill({
-    contentType: 'text/html',
-    body: '<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%;background:#101010}#chart{width:100%;height:100%}</style></head><body><div id="chart"></div></body></html>',
-  }));
+  await page.route('**/indicator-source-markers-fixture.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><head><style>html,body{margin:0;width:100%;height:100%;background:#101010}#chart{width:100%;height:100%}</style></head><body><div id="chart"></div></body></html>',
+    }),
+  );
   await page.goto('/indicator-source-markers-fixture.html');
-  await page.evaluate(async mode => {
+  await page.evaluate(async (mode) => {
     const bundle = '/dist/openalgo-charts.mjs';
-    const { createChart, darkTheme, registerIndicator } = await import(bundle) as typeof Charts;
+    const { createChart, darkTheme, registerIndicator } = (await import(bundle)) as typeof Charts;
     const chart = createChart(document.querySelector<HTMLElement>('#chart')!, {
       branding: false,
       theme: { ...darkTheme, background: '#101010', axisText: '#eeeeee', crosshair: 'transparent', crosshairLabelVisible: false },
@@ -51,52 +68,67 @@ async function fixture(page: Page, mode: 'legend' | 'source' | 'markers'): Promi
     const studies: IndicatorApi[] = [];
     const source: SourceEvent[] = [];
     const settings: SourceEvent[] = [];
-    chart.on('indicatorSource', event => source.push(event as SourceEvent));
-    chart.on('indicatorSettings', event => settings.push(event as SourceEvent));
+    chart.on('indicatorSource', (event) => source.push(event as SourceEvent));
+    chart.on('indicatorSettings', (event) => settings.push(event as SourceEvent));
     window.__indicatorRegression = { chart, bars, studies, source, settings };
 
     if (mode === 'legend') {
       for (const [index, color] of ['transparent', 'rgba(0,0,0,0)', '#0000', '#00000000', undefined].entries()) {
         const id = `invisible-reading-${index}`;
         registerIndicator({
-          id, name: 'Readout', placement: 'onchart', inputs: [],
+          id,
+          name: 'Readout',
+          placement: 'onchart',
+          inputs: [],
           plots: [
             ...(color === undefined ? [] : [{ key: 'mid', type: 'line' as const, title: 'Mid', style: { color } }]),
             { key: 'visible', type: 'line', title: 'Visible', style: { color: '#00ff80' } },
           ],
-          calc: bars => ({ mid: bars.map(() => 100), visible: bars.map(() => 110) }),
+          calc: (bars) => ({ mid: bars.map(() => 100), visible: bars.map(() => 110) }),
         });
         studies.push(chart.addIndicator(id));
       }
     } else if (mode === 'source') {
       for (const hasSource of [true, false]) {
         registerIndicator({
-          id: hasSource ? 'source-study' : 'plain-study', name: 'Readout', placement: 'onchart', inputs: [], hasSource,
+          id: hasSource ? 'source-study' : 'plain-study',
+          name: 'Readout',
+          placement: 'onchart',
+          inputs: [],
+          hasSource,
           plots: [{ key: 'value', type: 'line', title: 'Value', style: { color: '#00ff80' } }],
-          calc: bars => ({ value: bars.map(() => 110) }),
+          calc: (bars) => ({ value: bars.map(() => 110) }),
         });
       }
       studies.push(chart.addIndicator('source-study'), chart.addIndicator('source-study'), chart.addIndicator('plain-study'));
     } else {
       registerIndicator({
-        id: 'price-markers', name: 'Price signals', placement: 'onchart', inputs: [], markerAnchor: 'price',
+        id: 'price-markers',
+        name: 'Price signals',
+        placement: 'onchart',
+        inputs: [],
+        markerAnchor: 'price',
         plots: [
           { key: 'mid', type: 'line', title: 'Mid', style: { color: 'rgba(0,0,0,0)' } },
           { key: 'trend', type: 'line', title: 'Trend', style: { color: '#5378b0' } },
         ],
-        calc: bars => ({
-          mid: bars.map((bar, index) => index === 9 ? null : (bar.open + bar.close) / 2),
-          trend: bars.map((bar, index) => index % 2 === 0 ? bar.close : null),
+        calc: (bars) => ({
+          mid: bars.map((bar, index) => (index === 9 ? null : (bar.open + bar.close) / 2)),
+          trend: bars.map((bar, index) => (index % 2 === 0 ? bar.close : null)),
         }),
-        markers: ({ bars }) => [4, 9].flatMap(index => [
-          { time: bars[index].time, position: 'belowBar', shape: 'labelUp', size: 'medium', color: '#ff00ff', text: 'BUY' },
-          { time: bars[index].time, position: 'aboveBar', shape: 'labelDown', size: 'medium', color: '#00ffff', text: 'SELL' },
-        ]),
+        markers: ({ bars }) =>
+          [4, 9].flatMap((index) => [
+            { time: bars[index].time, position: 'belowBar', shape: 'labelUp', size: 'medium', color: '#ff00ff', text: 'BUY' },
+            { time: bars[index].time, position: 'aboveBar', shape: 'labelDown', size: 'medium', color: '#00ffff', text: 'SELL' },
+          ]),
       });
       registerIndicator({
-        id: 'gap-markers', name: 'Gap signals', placement: 'onchart', inputs: [],
+        id: 'gap-markers',
+        name: 'Gap signals',
+        placement: 'onchart',
+        inputs: [],
         plots: [{ key: 'trend', type: 'line', title: 'Trend', style: { color: '#5378b0' } }],
-        calc: bars => ({ trend: bars.map((bar, index) => index < 12 ? bar.close : null) }),
+        calc: (bars) => ({ trend: bars.map((bar, index) => (index < 12 ? bar.close : null)) }),
         markers: ({ bars }) => [
           { time: bars[14].time, position: 'belowBar', shape: 'labelUp', size: 'medium', color: '#ff8000', text: 'GAP BUY' },
           { time: bars[18].time, position: 'aboveBar', shape: 'labelDown', size: 'medium', color: '#ffff00', text: 'GAP SELL' },
@@ -109,45 +141,58 @@ async function fixture(page: Page, mode: 'legend' | 'source' | 'markers'): Promi
 }
 
 async function ink(page: Page, box: Bounds, color: 'gray' | 'green' | 'magenta' | 'cyan' | 'orange' | 'yellow'): Promise<Point[]> {
-  return page.evaluate(({ box, color }) => {
-    const canvas = window.__indicatorRegression.chart.takeScreenshot();
-    const ratio = canvas.width / document.querySelector('#chart')!.getBoundingClientRect().width;
-    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-    const points: Point[] = [];
-    for (let y = Math.ceil(box.top * ratio); y < box.bottom * ratio; y++) {
-      for (let x = Math.ceil(box.left * ratio); x < box.right * ratio; x++) {
-        const offset = (y * canvas.width + x) * 4;
-        const r = data[offset], g = data[offset + 1], b = data[offset + 2];
-        const match = color === 'gray' ? r > 100 && Math.abs(r - g) < 3 && Math.abs(r - b) < 3
-          : color === 'green' ? r < 60 && g > 90 && g > b && b > 40 && b < 180
-          : color === 'magenta' ? r > 180 && g < 40 && b > 180
-          : color === 'cyan' ? r < 40 && g > 180 && b > 180
-          : color === 'orange' ? r > 180 && g > 70 && g < 170 && b < 40
-          : r > 180 && g > 180 && b < 40;
-        if (match) points.push({ x: x / ratio, y: y / ratio });
+  return page.evaluate(
+    ({ box, color }) => {
+      const canvas = window.__indicatorRegression.chart.takeScreenshot();
+      const ratio = canvas.width / document.querySelector('#chart')!.getBoundingClientRect().width;
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      const points: Point[] = [];
+      for (let y = Math.ceil(box.top * ratio); y < box.bottom * ratio; y++) {
+        for (let x = Math.ceil(box.left * ratio); x < box.right * ratio; x++) {
+          const offset = (y * canvas.width + x) * 4;
+          const r = data[offset],
+            g = data[offset + 1],
+            b = data[offset + 2];
+          const match =
+            color === 'gray'
+              ? r > 100 && Math.abs(r - g) < 3 && Math.abs(r - b) < 3
+              : color === 'green'
+                ? r < 60 && g > 90 && g > b && b > 40 && b < 180
+                : color === 'magenta'
+                  ? r > 180 && g < 40 && b > 180
+                  : color === 'cyan'
+                    ? r < 40 && g > 180 && b > 180
+                    : color === 'orange'
+                      ? r > 180 && g > 70 && g < 170 && b < 40
+                      : r > 180 && g > 180 && b < 40;
+          if (match) points.push({ x: x / ratio, y: y / ratio });
+        }
       }
-    }
-    return points;
-  }, { box, color });
+      return points;
+    },
+    { box, color },
+  );
 }
 
 function bounds(points: Point[]): Bounds {
   expect(points.length, 'Expected visible canvas pixels').toBeGreaterThan(0);
   return {
-    left: Math.min(...points.map(point => point.x)), right: Math.max(...points.map(point => point.x)),
-    top: Math.min(...points.map(point => point.y)), bottom: Math.max(...points.map(point => point.y)),
+    left: Math.min(...points.map((point) => point.x)),
+    right: Math.max(...points.map((point) => point.x)),
+    top: Math.min(...points.map((point) => point.y)),
+    bottom: Math.max(...points.map((point) => point.y)),
   };
 }
 
 function groups(points: Point[]): Bounds[] {
-  const columns = [...new Set(points.map(point => Math.floor(point.x)))].sort((a, b) => a - b);
+  const columns = [...new Set(points.map((point) => Math.floor(point.x)))].sort((a, b) => a - b);
   const ranges: { left: number; right: number }[] = [];
   for (const x of columns) {
     const last = ranges[ranges.length - 1];
     if (!last || x > last.right + 1) ranges.push({ left: x, right: x });
     else last.right = x;
   }
-  return ranges.map(range => bounds(points.filter(point => point.x >= range.left && point.x < range.right + 1)));
+  return ranges.map((range) => bounds(points.filter((point) => point.x >= range.left && point.x < range.right + 1)));
 }
 
 async function screenshot(page: Page, info: TestInfo, name: string): Promise<void> {
@@ -173,17 +218,17 @@ test('transparent plots leave no blank value in the legend', async ({ page }, in
 
 test('source braces, enlarged hitboxes and stacked rows identify the clicked instance', async ({ page }, info) => {
   await fixture(page, 'source');
-  const ids = await page.evaluate(() => window.__indicatorRegression.studies.map(study => study.id));
+  const ids = await page.evaluate(() => window.__indicatorRegression.studies.map((study) => study.id));
   const labelRight = await page.evaluate(() => {
     const svg = new DOMParser().parseFromString(window.__indicatorRegression.chart.exportSVG(), 'image/svg+xml');
-    const title = [...svg.querySelectorAll('text')].find(text => text.textContent === 'Readout')!;
+    const title = [...svg.querySelectorAll('text')].find((text) => text.textContent === 'Readout')!;
     const context = document.createElement('canvas').getContext('2d')!;
     context.font = `${title.getAttribute('font-weight') ?? ''} ${title.getAttribute('font-size')}px ${title.getAttribute('font-family')}`.trim();
     return Number(title.getAttribute('x')) + context.measureText(title.textContent ?? '').width + 6;
   });
   const extents: number[] = [];
   for (const size of [16, 24]) {
-    await page.evaluate(size => window.__indicatorRegression.chart.setLegendIconSize(size), size);
+    await page.evaluate((size) => window.__indicatorRegression.chart.setLegendIconSize(size), size);
     const pitch = size === 16 ? 18 : 26;
     for (let row = 0; row < 2; row++) {
       // The persistent Indicators N control holds the first row at every icon size.
@@ -194,10 +239,10 @@ test('source braces, enlarged hitboxes and stacked rows identify the clicked ins
       const pixels = await ink(page, { left: labelRight, right: value.left - 3, top: cy - size / 2, bottom: cy + size / 2 + 1 }, 'gray');
       const glyphs = groups(pixels);
       expect(glyphs, 'Eye, gear, two braces, and remove must all paint').toHaveLength(5);
-      const source = bounds(pixels.filter(point => point.x >= glyphs[2].left && point.x <= glyphs[3].right));
+      const source = bounds(pixels.filter((point) => point.x >= glyphs[2].left && point.x <= glyphs[3].right));
       const cx = (source.left + source.right) / 2;
-      const middle = pixels.filter(point => Math.abs(point.y - cy) <= 1.5 && point.x >= source.left && point.x <= source.right);
-      const hooks = pixels.filter(point => Math.abs(point.y - cy) >= size * 0.27 && point.x >= source.left && point.x <= source.right);
+      const middle = pixels.filter((point) => Math.abs(point.y - cy) <= 1.5 && point.x >= source.left && point.x <= source.right);
+      const hooks = pixels.filter((point) => Math.abs(point.y - cy) >= size * 0.27 && point.x >= source.left && point.x <= source.right);
       expect(bounds(middle).left, 'Opening brace waist points outward').toBeLessThan(bounds(hooks).left);
       expect(bounds(middle).right, 'Closing brace waist points outward').toBeGreaterThan(bounds(hooks).right);
       if (row === 0) extents.push(source.bottom - source.top);
@@ -210,7 +255,9 @@ test('source braces, enlarged hitboxes and stacked rows identify the clicked ins
       await page.mouse.up();
       await expect.poll(() => page.evaluate(() => window.__indicatorRegression.source.length)).toBe(before + 1);
       expect(await page.evaluate(() => window.__indicatorRegression.source.at(-1))).toEqual({
-        instanceId: ids[row], indicatorId: 'source-study', paneIndex: 0,
+        instanceId: ids[row],
+        indicatorId: 'source-study',
+        paneIndex: 0,
       });
       if (size === 24 && row === 1) await screenshot(page, info, 'source-enlarged-second-row');
     }
@@ -231,9 +278,10 @@ test('price markers clear candle extremes with an invisible mid-body plot and ga
   await fixture(page, 'markers');
   const positions = await page.evaluate(() => {
     const { chart, bars } = window.__indicatorRegression;
-    return [4, 9].map(index => ({
+    return [4, 9].map((index) => ({
       x: chart.timeToCoordinate(bars[index].time),
-      high: chart.priceToCoordinate(bars[index].high)!, low: chart.priceToCoordinate(bars[index].low)!,
+      high: chart.priceToCoordinate(bars[index].high)!,
+      low: chart.priceToCoordinate(bars[index].low)!,
     }));
   });
   for (const point of positions) {
@@ -248,9 +296,10 @@ test('a default plot anchor falls back to candles at null plot gaps', async ({ p
   await fixture(page, 'markers');
   const [buy, sell] = await page.evaluate(() => {
     const { chart, bars } = window.__indicatorRegression;
-    return [14, 18].map(index => ({
+    return [14, 18].map((index) => ({
       x: chart.timeToCoordinate(bars[index].time),
-      high: chart.priceToCoordinate(bars[index].high)!, low: chart.priceToCoordinate(bars[index].low)!,
+      high: chart.priceToCoordinate(bars[index].high)!,
+      low: chart.priceToCoordinate(bars[index].low)!,
     }));
   });
   expect(bounds(await ink(page, { left: buy.x - 40, right: buy.x + 40, top: 130, bottom: 570 }, 'orange')).top).toBeGreaterThan(buy.low);

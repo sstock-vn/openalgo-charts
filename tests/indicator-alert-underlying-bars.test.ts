@@ -9,8 +9,13 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  Chart, generateBars, registerIndicator,
-  type Bar, type IndicatorAlertFrequency, type IndicatorAlertPayload, type IndicatorCalcContext,
+  Chart,
+  generateBars,
+  registerIndicator,
+  type Bar,
+  type IndicatorAlertFrequency,
+  type IndicatorAlertPayload,
+  type IndicatorCalcContext,
   type SeriesTransformSpec,
 } from '../src/index';
 import { registerTransformChartTypes, runTransform, RenkoTransform } from '../src/transform/index';
@@ -24,7 +29,7 @@ const HEIKIN_ASHI: SeriesTransformSpec = { type: 'heikin-ashi' };
 const KAGI: SeriesTransformSpec = { type: 'kagi', options: { reversal: 2 } };
 const charts: Chart[] = [];
 let sequence = 0;
-afterEach(() => charts.splice(0).forEach(chart => chart.destroy()));
+afterEach(() => charts.splice(0).forEach((chart) => chart.destroy()));
 
 /** Five hours of one-minute bars from a seeded random walk. */
 const history = (): Bar[] => generateBars(1_700_000_040, 300, 60);
@@ -34,7 +39,8 @@ const edge = (bars: readonly Bar[]): number => last(runTransform(new RenkoTransf
 
 /** The next minute's bar, opening at the last close and closing `boxes` boxes above the last brick. */
 function rising(bars: readonly Bar[], boxes: number): Bar {
-  const prior = last(bars), close = edge(bars) + boxes * BOX;
+  const prior = last(bars),
+    close = edge(bars) + boxes * BOX;
   return { time: prior.time + 60, open: prior.close, high: Math.max(prior.close, close), low: Math.min(prior.close, close), close };
 }
 
@@ -55,17 +61,24 @@ function flat(bars: readonly Bar[]): Bar {
 function risingStudy(frequency?: IndicatorAlertFrequency, states?: IndicatorCalcContext['barState'][]): string {
   const id = `underlying-bars-${sequence++}`;
   registerIndicator({
-    id, name: 'Rising bar', placement: 'onchart', inputs: [],
+    id,
+    name: 'Rising bar',
+    placement: 'onchart',
+    inputs: [],
     plots: [{ key: 'up', type: 'line', title: 'Rising' }],
     calc: (bars, _settings, _store, ctx) => {
       if (ctx) states?.push(ctx.barState);
-      return { up: bars.map(bar => bar.close > bar.open ? 1 : 0), at: bars.map(bar => bar.time) };
+      return { up: bars.map((bar) => (bar.close > bar.open ? 1 : 0)), at: bars.map((bar) => bar.time) };
     },
-    alerts: [{
-      id: 'rising', title: 'Rising bar', ...(frequency === undefined ? {} : { frequency }),
-      when: ({ values, index }) => values.up![index] === 1,
-      message: ({ values, index }) => `bar ${values.at![index]}`,
-    }],
+    alerts: [
+      {
+        id: 'rising',
+        title: 'Rising bar',
+        ...(frequency === undefined ? {} : { frequency }),
+        when: ({ values, index }) => values.up![index] === 1,
+        message: ({ values, index }) => `bar ${values.at![index]}`,
+      },
+    ],
   });
   return id;
 }
@@ -79,8 +92,12 @@ function mount(spec: SeriesTransformSpec, bars = history()) {
   const document = fakeDocument();
   const clock = { now: last(bars).time + 90 };
   const chart = new Chart(document.createElement('div'), {
-    document, pixelRatio: () => 1, shortcuts: false, timezone: 'Etc/UTC',
-    axisChrome: { clock: () => clock.now }, raf: { schedule: () => 1, cancel: () => {} },
+    document,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timezone: 'Etc/UTC',
+    axisChrome: { clock: () => clock.now },
+    raf: { schedule: () => 1, cancel: () => {} },
   });
   charts.push(chart);
   chart.applySize(800, 600);
@@ -89,12 +106,15 @@ function mount(spec: SeriesTransformSpec, bars = history()) {
   series.setData(bars);
   chart.setSeriesTransform(series, spec);
   const events: IndicatorAlertPayload[] = [];
-  chart.on('indicator:alert', payload => events.push(payload as IndicatorAlertPayload));
-  const feed = (bar: Bar): void => { clock.now = bar.time + 30; series.update(bar); };
+  chart.on('indicator:alert', (payload) => events.push(payload as IndicatorAlertPayload));
+  const feed = (bar: Bar): void => {
+    clock.now = bar.time + 30;
+    series.update(bar);
+  };
   return { chart, bars, events, feed };
 }
 
-const summary = (events: readonly IndicatorAlertPayload[]) => events.map(e => ({ index: e.index, time: e.time, message: e.message }));
+const summary = (events: readonly IndicatorAlertPayload[]) => events.map((e) => ({ index: e.index, time: e.time, message: e.message }));
 
 describe('alerts on the bars under a Renko chart', () => {
   it('judges a source bar that completes two bricks once, at the first brick', () => {
@@ -146,7 +166,7 @@ describe('alerts on the bars under a Renko chart', () => {
     const next = rising(shorter, 2.2);
     h.feed(next);
     study.values();
-    expect(summary(h.events.slice(1)).map(e => e.message)).toEqual([`bar ${next.time}`]);
+    expect(summary(h.events.slice(1)).map((e) => e.message)).toEqual([`bar ${next.time}`]);
   });
 
   it.each([
@@ -168,7 +188,7 @@ describe('alerts on the bars under a Renko chart', () => {
     }
     expect(h.chart.primaryBars()).toHaveLength(before + 3);
     expect(delivered).toEqual(expected);
-    expect(h.events.every(e => e.message === `bar ${next.time}`)).toBe(true);
+    expect(h.events.every((e) => e.message === `bar ${next.time}`)).toBe(true);
     expect(h.events[0]!.index).toBe(before);
   });
 
@@ -205,34 +225,48 @@ describe('alerts on the bars under a Renko chart', () => {
       states.length = 0;
       h.feed(bar);
       study.values();
-      told.push(...states.map(s => [s.isNew, s.isRealtime, s.lastIndex] as [boolean, boolean, number]));
+      told.push(...states.map((s) => [s.isNew, s.isRealtime, s.lastIndex] as [boolean, boolean, number]));
     }
-    expect(told).toEqual([[true, true, h.bars.length], [false, true, h.bars.length]]);
+    expect(told).toEqual([
+      [true, true, h.bars.length],
+      [false, true, h.bars.length],
+    ]);
   });
 
   it.each([undefined, 'oncePerBar', 'everyUpdate'] as (IndicatorAlertFrequency | undefined)[])(
-    'still judges each brick on the chart\'s own bars (frequency %s)', frequency => {
+    "still judges each brick on the chart's own bars (frequency %s)",
+    (frequency) => {
       const h = mount(RENKO);
       const study = h.chart.addIndicator(risingStudy(frequency), {}, { barSource: 'chart' });
       const before = h.chart.primaryBars().length;
       h.feed(rising(h.bars, 2.2));
       study.values();
       const bricks = h.chart.primaryBars();
-      expect(summary(h.events)).toEqual([before, before + 1].map(i => ({ index: i, time: bricks[i]!.time, message: `bar ${bricks[i]!.time}` })));
+      expect(summary(h.events)).toEqual([before, before + 1].map((i) => ({ index: i, time: bricks[i]!.time, message: `bar ${bricks[i]!.time}` })));
     },
   );
 });
 
 describe('alerts on the bars under a Kagi chart', () => {
   /** Minute `i` of the history, opening at `open`, with a small wick either side. */
-  const minute = (i: number, open: number, close: number): Bar =>
-    ({ time: 1_700_000_040 + i * 60, open, close, high: Math.max(open, close) + 0.05, low: Math.min(open, close) - 0.05 });
+  const minute = (i: number, open: number, close: number): Bar => ({
+    time: 1_700_000_040 + i * 60,
+    open,
+    close,
+    high: Math.max(open, close) + 0.05,
+    low: Math.min(open, close) - 0.05,
+  });
   // Reversal 2: the line turns down at 104, up at 100, and is still rising at
   // 105, so its vertices are 104, 100 and 105, the last one forming. The bars
   // fed after it extend that rise three times, each rising, and the fourth
   // turns the line down.
   const closes = [104, 101, 100, 103, 105];
-  const feed = [[105, 106], [106, 107], [107, 107.5], [107.5, 104]].map(([open, close], k) => minute(5 + k, open!, close!));
+  const feed = [
+    [105, 106],
+    [106, 107],
+    [107, 107.5],
+    [107.5, 104],
+  ].map(([open, close], k) => minute(5 + k, open!, close!));
 
   it.each([
     // Each rising bar the forming vertex reads is a bar of the study: one delivery each.
@@ -240,35 +274,40 @@ describe('alerts on the bars under a Kagi chart', () => {
     // An omitted frequency judges a new vertex only, and the rise added none.
     [undefined, []],
   ] as [IndicatorAlertFrequency | undefined, number[]][])('delivers a %s alert once for each bar the forming vertex reads', (frequency, expected) => {
-    const h = mount(KAGI, closes.map((close, i) => minute(i, closes[i - 1] ?? close, close)));
+    const h = mount(
+      KAGI,
+      closes.map((close, i) => minute(i, closes[i - 1] ?? close, close)),
+    );
     const study = h.chart.addIndicator(risingStudy(frequency), {}, { barSource: 'underlying' });
-    expect(h.chart.primaryBars().map(bar => bar.close)).toEqual([104, 100, 105]);
+    expect(h.chart.primaryBars().map((bar) => bar.close)).toEqual([104, 100, 105]);
     for (const bar of feed) {
       h.feed(bar);
       study.values();
     }
-    expect(h.chart.primaryBars().map(bar => bar.close)).toEqual([104, 100, 107.5, 104]);
-    expect(summary(h.events)).toEqual(expected.map(i => ({ index: 2, time: feed[i - 5]!.time, message: `bar ${feed[i - 5]!.time}` })));
+    expect(h.chart.primaryBars().map((bar) => bar.close)).toEqual([104, 100, 107.5, 104]);
+    expect(summary(h.events)).toEqual(expected.map((i) => ({ index: 2, time: feed[i - 5]!.time, message: `bar ${feed[i - 5]!.time}` })));
   });
 });
 
 describe('alerts on the bars under a Heikin Ashi chart', () => {
   it.each([undefined, 'oncePerBar', 'everyUpdate'] as (IndicatorAlertFrequency | undefined)[])(
-    'judges each source bar once, one candle per bar (frequency %s)', frequency => {
+    'judges each source bar once, one candle per bar (frequency %s)',
+    (frequency) => {
       const h = mount(HEIKIN_ASHI);
       const study = h.chart.addIndicator(risingStudy(frequency), {}, { barSource: 'underlying' });
       const bars = [...h.bars];
       const fed: Bar[] = [];
       for (const boxes of [1.4, 0.6, -2, 1.1]) {
-        const prior = last(bars), close = prior.close + boxes * BOX;
+        const prior = last(bars),
+          close = prior.close + boxes * BOX;
         const bar = { time: prior.time + 60, open: prior.close, high: Math.max(prior.close, close), low: Math.min(prior.close, close), close };
         bars.push(bar);
         fed.push(bar);
         h.feed(bar);
         study.values();
       }
-      const up = fed.filter(bar => bar.close > bar.open);
-      expect(h.events.map(e => [e.time, e.message])).toEqual(up.map(bar => [bar.time, `bar ${bar.time}`]));
+      const up = fed.filter((bar) => bar.close > bar.open);
+      expect(h.events.map((e) => [e.time, e.message])).toEqual(up.map((bar) => [bar.time, `bar ${bar.time}`]));
     },
   );
 });

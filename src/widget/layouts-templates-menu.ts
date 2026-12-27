@@ -18,7 +18,7 @@ import { addWidgetStyles } from './styles';
 
 /** Studies a template would hold: the user's, none of the host's. */
 const userStudies = (ctx: Pick<WidgetContext, 'chart'>): number =>
-  ctx.chart.indicators().filter(study => !hostKept((study as Partial<typeof study>).policy?.())).length;
+  ctx.chart.indicators().filter((study) => !hostKept((study as Partial<typeof study>).policy?.())).length;
 
 /**
  * The saved templates, from the indicator picker's footer: each applies in
@@ -60,17 +60,23 @@ export function openTemplatesMenu(ctx: WidgetContext, anchor: HTMLElement, store
   const reason = (error: unknown): string => errorText(ctx, error);
   const disable = (b: HTMLButtonElement, why: string | null): void => {
     b.setAttribute('aria-disabled', String(why !== null));
-    if (why === null) b.removeAttribute('title'); else b.title = why;
+    if (why === null) b.removeAttribute('title');
+    else b.title = why;
   };
 
   function paint(): void {
     const focused = doc.activeElement as HTMLElement | null;
-    const keep = focused !== null && list.contains(focused)
-      ? { id: (focused.closest('[data-template-id]') as HTMLElement | null)?.dataset.templateId, action: focused.dataset.action } : null;
+    const keep =
+      focused !== null && list.contains(focused)
+        ? { id: (focused.closest('[data-template-id]') as HTMLElement | null)?.dataset.templateId, action: focused.dataset.action }
+        : null;
     list.textContent = '';
     const replaying = isReplaying(ctx.chart);
     const templates = catalog?.templates ?? [];
-    if (catalog === null) list.appendChild(el(doc, 'div', 'oac-empty', failed ? text('loadFailed', 'Templates could not be loaded') : text('loading', 'Loading templates')));
+    if (catalog === null)
+      list.appendChild(
+        el(doc, 'div', 'oac-empty', failed ? text('loadFailed', 'Templates could not be loaded') : text('loading', 'Loading templates')),
+      );
     else if (templates.length === 0) list.appendChild(el(doc, 'div', 'oac-empty', text('empty', 'No saved templates yet')));
     for (const template of templates) {
       const row = el(doc, 'div', 'oac-templates__row');
@@ -81,9 +87,21 @@ export function openTemplatesMenu(ctx: WidgetContext, anchor: HTMLElement, store
       const meta = el(doc, 'span', 'oac-templates__meta', count === 1 ? text('one', '1 study') : text('count', '{count} studies', { count }));
       if (asking === template.id) {
         row.classList.add('is-confirm');
-        const keepButton = button(doc, { label: text('keep', 'Keep'), onClick: () => { asking = null; paint(); } });
+        const keepButton = button(doc, {
+          label: text('keep', 'Keep'),
+          onClick: () => {
+            asking = null;
+            paint();
+          },
+        });
         keepButton.dataset.action = 'keep';
-        const drop = button(doc, { label: text('delete', 'Delete'), variant: 'danger', onClick: () => { void remove(template); } });
+        const drop = button(doc, {
+          label: text('delete', 'Delete'),
+          variant: 'danger',
+          onClick: () => {
+            void remove(template);
+          },
+        });
         drop.dataset.action = 'confirm-delete';
         row.append(el(doc, 'span', 'oac-templates__name', text('confirm', 'Delete {name}?', { name: template.name })), keepButton, drop);
         list.appendChild(row);
@@ -98,30 +116,47 @@ export function openTemplatesMenu(ctx: WidgetContext, anchor: HTMLElement, store
       append.setAttribute('aria-label', text('appendNamed', 'Add {name} to the studies', { name: template.name }));
       disable(replace, why);
       disable(append, why);
-      const trash = button(doc, { label: text('deleteNamed', 'Delete {name}', { name: template.name }), icon: 'trash', iconOnly: true,
-        onClick: () => { asking = template.id; paint(); list.querySelector<HTMLElement>(`[data-action="keep"]`)?.focus(); } });
+      const trash = button(doc, {
+        label: text('deleteNamed', 'Delete {name}', { name: template.name }),
+        icon: 'trash',
+        iconOnly: true,
+        onClick: () => {
+          asking = template.id;
+          paint();
+          list.querySelector<HTMLElement>(`[data-action="keep"]`)?.focus();
+        },
+      });
       trash.dataset.action = 'delete';
       row.append(name, meta, replace, append, trash);
       list.appendChild(row);
     }
     disable(save, userStudies(ctx) === 0 ? text('nothing', 'Add a study to save a template') : null);
     if (keep !== null) {
-      const row = Array.from(list.querySelectorAll<HTMLElement>('[data-template-id]')).find(item => item.dataset.templateId === keep.id) ?? null;
+      const row = Array.from(list.querySelectorAll<HTMLElement>('[data-template-id]')).find((item) => item.dataset.templateId === keep.id) ?? null;
       // Keep goes back to the delete button it came from; a row that went, to
       // the next one, or to Save when the list is empty, never to the page.
       const action = keep.action === 'keep' ? 'delete' : keep.action;
-      (row?.querySelector<HTMLElement>(`[data-action="${action}"]`) ?? row?.querySelector<HTMLElement>('button')
-        ?? list.querySelector<HTMLElement>('button') ?? save).focus();
+      (
+        row?.querySelector<HTMLElement>(`[data-action="${action}"]`) ??
+        row?.querySelector<HTMLElement>('button') ??
+        list.querySelector<HTMLElement>('button') ??
+        save
+      ).focus();
     }
   }
 
   function apply(template: IndicatorTemplateDocument, mode: IndicatorTemplateApplyMode): void {
     if (isReplaying(ctx.chart)) return;
     try {
-      const input: IndicatorTemplateInput = template.layout === undefined ? template.indicators : { indicators: template.indicators, layout: template.layout };
+      const input: IndicatorTemplateInput =
+        template.layout === undefined ? template.indicators : { indicators: template.indicators, layout: template.layout };
       const changed = applyIndicatorTemplate(ctx, store, input, mode, widgetText(ctx, 'Apply {name}', { name: template.name }));
-      ctx.toast(changed ? text('applied', 'Applied {name}', { name: template.name }) : text('nothingNew', '{name} added nothing new', { name: template.name }),
-        changed ? 'success' : 'info');
+      ctx.toast(
+        changed
+          ? text('applied', 'Applied {name}', { name: template.name })
+          : text('nothingNew', '{name} added nothing new', { name: template.name }),
+        changed ? 'success' : 'info',
+      );
       handle.close();
     } catch (error) {
       say(text('applyFailed', '{name} could not be applied: {error}', { name: template.name, error: reason(error) }), true);
@@ -143,7 +178,7 @@ export function openTemplatesMenu(ctx: WidgetContext, anchor: HTMLElement, store
   function askName(): void {
     if (save.getAttribute('aria-disabled') === 'true') return;
     prompt?.close();
-    prompt = openTemplateNamePrompt(ctx, save, async name => {
+    prompt = openTemplateNamePrompt(ctx, save, async (name) => {
       const doc = await saveIndicatorTemplate(ctx, store, name);
       say(widgetText(ctx, 'Saved the template {name}', { name: doc.name }));
       // The prompt closes once the store has it; a store that tells no one is read again meanwhile.
@@ -164,17 +199,23 @@ export function openTemplatesMenu(ctx: WidgetContext, anchor: HTMLElement, store
     if (!closed) paint();
   }
 
-  const offStore = store.subscribe(next => {
+  const offStore = store.subscribe((next) => {
     if (catalog !== null && next.revision <= catalog.revision) return;
     catalog = next;
     if (!closed) paint();
   });
-  const offReplay = (['replay:start', 'replay:stop', 'objects:change'] as const).map(event => ctx.chart.on(event, () => { if (!closed) paint(); }));
+  const offReplay = (['replay:start', 'replay:stop', 'objects:change'] as const).map((event) =>
+    ctx.chart.on(event, () => {
+      if (!closed) paint();
+    }),
+  );
   paint();
   void reload();
 
   const close = ctx.openOverlay(card, {
-    anchor, placement: 'below', initialFocus: null,
+    anchor,
+    placement: 'below',
+    initialFocus: null,
     onClose: () => {
       closed = true;
       offStore();
@@ -184,7 +225,13 @@ export function openTemplatesMenu(ctx: WidgetContext, anchor: HTMLElement, store
   });
   // The first control once painted: the list may still be loading.
   (list.querySelector<HTMLElement>('button') ?? save).focus();
-  const handle: PanelHandle = { el: card, isOpen: () => !closed, close: () => { if (!closed) close(); } };
+  const handle: PanelHandle = {
+    el: card,
+    isOpen: () => !closed,
+    close: () => {
+      if (!closed) close();
+    },
+  };
   return handle;
 }
 

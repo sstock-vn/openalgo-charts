@@ -59,9 +59,10 @@ export function parseWallClock(date: string, time: string, zone: string, opts: W
   const probe = new Date(Date.UTC(year, month - 1, day));
   if (probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
   if (t === null) {
-    const out = opts.blank === 'end'
-      ? zonedWallClockToUtcSeconds(year, month, day + 1, 0, 0, 0, zone) - 1
-      : zonedWallClockToUtcSeconds(year, month, day, 0, 0, 0, zone);
+    const out =
+      opts.blank === 'end'
+        ? zonedWallClockToUtcSeconds(year, month, day + 1, 0, 0, 0, zone) - 1
+        : zonedWallClockToUtcSeconds(year, month, day, 0, 0, 0, zone);
     return Number.isFinite(out) ? out : null;
   }
   const [hour, minute] = [Number(t[1]), Number(t[2])];

@@ -48,7 +48,10 @@ export const MA_CROSS: IndicatorDescriptor = {
     // where the averages actually crossed, `na` everywhere else. A line with
     // `markersOnly` is the same picture here: the gaps carry no segment.
     {
-      key: 'cross', type: 'line', title: 'Cross', colorKey: 'crossColor',
+      key: 'cross',
+      type: 'line',
+      title: 'Cross',
+      colorKey: 'crossColor',
       style: { markersOnly: true, markerRadius: 3 },
     },
   ],
@@ -87,10 +90,15 @@ export const MCGINLEY_DYNAMIC: IndicatorDescriptor = withTimeframe({
     { key: 'length', type: 'number', label: 'Length', default: 14, min: 1, max: 1000, step: 1 },
     { key: 'color', type: 'color', label: 'McGinley Dynamic', default: '#2962ff' },
   ],
-  plots: [{
-    key: 'mg', type: 'line', title: 'McGinley Dynamic', colorKey: 'color',
-    style: { color: '#2962ff', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'mg',
+      type: 'line',
+      title: 'McGinley Dynamic',
+      colorKey: 'color',
+      style: { color: '#2962ff', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, 'close');
     const length = int(s, 'length', 14);
@@ -148,12 +156,14 @@ export const MEDIAN: IndicatorDescriptor = {
   // the reference colours this band lime when `median > median_ema` and fuchsia
   // otherwise, at 10 % transparency. The fill spec's up/down split is the same
   // predicate: `median` is the first plot of the pair.
-  fills: [{
-    between: ['median', 'medianEma'],
-    colorUpKey: 'upperColor',
-    colorDownKey: 'lowerColor',
-    opacity: 0.9,
-  }],
+  fills: [
+    {
+      between: ['median', 'medianEma'],
+      colorUpKey: 'upperColor',
+      colorDownKey: 'lowerColor',
+      opacity: 0.9,
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, src(s, 'source', 'hl2'));
     const length = int(s, 'length', 3);
@@ -237,12 +247,7 @@ export const MA_RIBBON: IndicatorDescriptor = {
         continue;
       }
       const values = sourceValues(bars, src(s, `ma${lane}Source`));
-      out[`ma${lane}`] = nulls(smoothingMa(
-        str(s, `ma${lane}Type`, 'SMA'),
-        values,
-        vols,
-        int(s, `ma${lane}Length`, length),
-      ));
+      out[`ma${lane}`] = nulls(smoothingMa(str(s, `ma${lane}Type`, 'SMA'), values, vols, int(s, `ma${lane}Length`, length)));
     }
     return out;
   },
@@ -271,10 +276,15 @@ export const TEMA: IndicatorDescriptor = withTimeframe({
     { key: 'length', type: 'number', label: 'Length', default: 9, min: 1, max: 1000, step: 1 },
     { key: 'color', type: 'color', label: 'TEMA', default: '#2962ff' },
   ],
-  plots: [{
-    key: 'tema', type: 'line', title: 'TEMA', colorKey: 'color',
-    style: { color: '#2962ff', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'tema',
+      type: 'line',
+      title: 'TEMA',
+      colorKey: 'color',
+      style: { color: '#2962ff', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, 'close');
     const length = int(s, 'length', 9);
@@ -305,17 +315,28 @@ export const TWAP: IndicatorDescriptor = {
   placement: 'onchart',
   inputs: [
     {
-      key: 'anchor', type: 'select', label: 'Anchor Period', default: 'session',
-      options: [{ label: 'Session', value: 'session' }, { label: 'Continuous', value: 'continuous' }],
+      key: 'anchor',
+      type: 'select',
+      label: 'Anchor Period',
+      default: 'session',
+      options: [
+        { label: 'Session', value: 'session' },
+        { label: 'Continuous', value: 'continuous' },
+      ],
     },
     { key: 'source', type: 'source', label: 'Source', default: 'ohlc4' },
     { key: 'offset', type: 'number', label: 'Offset', default: 0, min: -500, max: 500, step: 1 },
     { key: 'color', type: 'color', label: 'TWAP', default: '#dd7a28' },
   ],
-  plots: [{
-    key: 'twap', type: 'line', title: 'TWAP', colorKey: 'color',
-    style: { color: '#dd7a28', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'twap',
+      type: 'line',
+      title: 'TWAP',
+      colorKey: 'color',
+      style: { color: '#dd7a28', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, src(s, 'source', 'ohlc4'));
     const perSession = s.anchor !== 'continuous';
@@ -324,12 +345,20 @@ export const TWAP: IndicatorDescriptor = {
     // The zone is only consulted for the fallback the gaps cannot answer: on
     // daily bars, or a market that never closes, a session is a calendar day,
     // and whose calendar that is now follows the chart.
-    const restarts = perSession ? sessionStartFlags(bars.map((b) => b.time), zoneOf(s)) : null;
+    const restarts = perSession
+      ? sessionStartFlags(
+          bars.map((b) => b.time),
+          zoneOf(s),
+        )
+      : null;
     const out = new Array<number>(bars.length).fill(NaN);
     let sum = 0;
     let count = 0;
     for (let i = 0; i < bars.length; i++) {
-      if (restarts !== null && restarts[i]) { sum = 0; count = 0; }
+      if (restarts !== null && restarts[i]) {
+        sum = 0;
+        count = 0;
+      }
       // A bar with no price is a gap: it neither joins the sum nor counts as a
       // bar, so it costs only its own reading instead of the rest of the session.
       const value = values[i]!;
@@ -359,10 +388,15 @@ export const VWMA: IndicatorDescriptor = withTimeframe({
     { key: 'offset', type: 'number', label: 'Offset', default: 0, min: -500, max: 500, step: 1 },
     { key: 'color', type: 'color', label: 'VWMA', default: '#2962ff' },
   ],
-  plots: [{
-    key: 'vwma', type: 'line', title: 'VWMA', colorKey: 'color',
-    style: { color: '#2962ff', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'vwma',
+      type: 'line',
+      title: 'VWMA',
+      colorKey: 'color',
+      style: { color: '#2962ff', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => {
     const ma = vwma(sourceValues(bars, src(s)), bars.map(volumeOf), int(s, 'length', 20));
     return { vwma: nulls(shift(ma, offsetOf(s, 'offset', 0))) };
@@ -441,10 +475,15 @@ export const SMMA: IndicatorDescriptor = withTimeframe({
     { key: 'source', type: 'source', label: 'Source', default: 'close' },
     { key: 'color', type: 'color', label: 'SMMA', default: '#673ab7' },
   ],
-  plots: [{
-    key: 'smma', type: 'line', title: 'SMMA', colorKey: 'color',
-    style: { color: '#673ab7', lineWidth: 1.5 },
-  }],
+  plots: [
+    {
+      key: 'smma',
+      type: 'line',
+      title: 'SMMA',
+      colorKey: 'color',
+      style: { color: '#673ab7', lineWidth: 1.5 },
+    },
+  ],
   calc: (bars, s) => ({ smma: nulls(rma(sourceValues(bars, src(s)), int(s, 'length', 7))) }),
 });
 
@@ -497,24 +536,26 @@ export const T3: IndicatorDescriptor = withTimeframe({
     { key: 'downColor', type: 'color', label: 'Falling', default: '#ff5252' },
     { key: 'neutralColor', type: 'color', label: 'T3', default: '#6d1e7f' },
   ],
-  plots: [{
-    key: 't3',
-    type: 'line',
-    title: 'T3',
-    // `colorKey` is the plain colour a settings UI restyles and the one the line
-    // wears with highlighting off; `colorBy` wins bar by bar when it is on.
-    colorKey: 'neutralColor',
-    style: { color: '#6d1e7f', lineWidth: 2 },
-    colorBy: ({ value, index, values, settings }) => {
-      if (!flag(settings, 'highlightMovements', true)) return str(settings, 'neutralColor', '#6d1e7f');
-      const prev = values.t3?.[index - 1];
-      // Only a genuine rise takes the up colour: an unchanged value and the
-      // first printed bar, which has nothing behind it, both read as falling,
-      // the way a comparison against `na` does.
-      const rising = typeof prev === 'number' && Number.isFinite(prev) && value > prev;
-      return rising ? str(settings, 'upColor', '#26a69a') : str(settings, 'downColor', '#ff5252');
+  plots: [
+    {
+      key: 't3',
+      type: 'line',
+      title: 'T3',
+      // `colorKey` is the plain colour a settings UI restyles and the one the line
+      // wears with highlighting off; `colorBy` wins bar by bar when it is on.
+      colorKey: 'neutralColor',
+      style: { color: '#6d1e7f', lineWidth: 2 },
+      colorBy: ({ value, index, values, settings }) => {
+        if (!flag(settings, 'highlightMovements', true)) return str(settings, 'neutralColor', '#6d1e7f');
+        const prev = values.t3?.[index - 1];
+        // Only a genuine rise takes the up colour: an unchanged value and the
+        // first printed bar, which has nothing behind it, both read as falling,
+        // the way a comparison against `na` does.
+        const rising = typeof prev === 'number' && Number.isFinite(prev) && value > prev;
+        return rising ? str(settings, 'upColor', '#26a69a') : str(settings, 'downColor', '#ff5252');
+      },
     },
-  }],
+  ],
   calc: (bars, s) => {
     const values = sourceValues(bars, src(s));
     const length = int(s, 'length', 5);
@@ -526,5 +567,14 @@ export const T3: IndicatorDescriptor = withTimeframe({
 });
 
 export const AVERAGE_INDICATORS: readonly IndicatorDescriptor[] = [
-  MA_CROSS, MCGINLEY_DYNAMIC, MEDIAN, MA_RIBBON, TEMA, TWAP, VWMA, ALLIGATOR, SMMA, T3,
+  MA_CROSS,
+  MCGINLEY_DYNAMIC,
+  MEDIAN,
+  MA_RIBBON,
+  TEMA,
+  TWAP,
+  VWMA,
+  ALLIGATOR,
+  SMMA,
+  T3,
 ];

@@ -46,8 +46,8 @@ describe('website example data', () => {
     const bars = stockBars(1_789_776_000, 120, 60, 100, 33, 0.0022, 900);
     expect(bars).toEqual(fromSource(1_789_776_000, 120, 60, 100, 33, 0.0022, 900));
     // A walk, not a curve: up and down bars both common, and wicks on both sides.
-    expect(bars.filter(bar => bar.close > bar.open).length).toBeGreaterThan(30);
-    expect(bars.filter(bar => bar.close < bar.open).length).toBeGreaterThan(30);
-    expect(bars.every(bar => bar.high > Math.max(bar.open, bar.close) && bar.low < Math.min(bar.open, bar.close))).toBe(true);
+    expect(bars.filter((bar) => bar.close > bar.open).length).toBeGreaterThan(30);
+    expect(bars.filter((bar) => bar.close < bar.open).length).toBeGreaterThan(30);
+    expect(bars.every((bar) => bar.high > Math.max(bar.open, bar.close) && bar.low < Math.min(bar.open, bar.close))).toBe(true);
   });
 });

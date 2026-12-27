@@ -32,7 +32,14 @@ import { toolbarSpot } from './drawing-toolbar-spot';
 import { templateMenuRows, type DrawingTemplates } from './drawing-templates';
 import { formatColor, parseColor } from './tokens';
 import {
-  DEFAULT_TOOLBAR_ITEMS, fixedSpot, layoutToolbar, moreMenuRows, tidySeparators, toolbarExtras, type DrawingToolbarConfig, type DrawingToolbarItem,
+  DEFAULT_TOOLBAR_ITEMS,
+  fixedSpot,
+  layoutToolbar,
+  moreMenuRows,
+  tidySeparators,
+  toolbarExtras,
+  type DrawingToolbarConfig,
+  type DrawingToolbarItem,
 } from './drawing-toolbar-config';
 
 export interface DrawingToolbarOptions {
@@ -59,7 +66,10 @@ export const TOOLBAR_LINE_WIDTHS: readonly number[] = [1, 1.5, 2, 3, 4];
  * (a solid line over a dashed one). The solid line is `minus`, the same drawing.
  */
 const LINE_STYLE_ICONS: Readonly<Record<string, string>> = {
-  solid: 'minus', dashed: 'line-dashed', dotted: 'line-dotted', mixed: 'line-mixed',
+  solid: 'minus',
+  dashed: 'line-dashed',
+  dotted: 'line-dotted',
+  mixed: 'line-mixed',
 };
 
 /**
@@ -91,7 +101,11 @@ export function valueAcross(drawings: readonly Drawing[], field: SettingsField, 
   for (const d of drawings) {
     const tool = drawingToolOf(d.tool);
     const value = resolvedDrawingValues(d, { fields: [field] }, tool, themeLine)[field.path];
-    if (!seen) { first = value; seen = true; continue; }
+    if (!seen) {
+      first = value;
+      seen = true;
+      continue;
+    }
     if (JSON.stringify(value) !== JSON.stringify(first)) return MIXED;
   }
   return seen ? first : undefined;
@@ -118,9 +132,11 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
   const anchor = container();
   const siblings = Array.from(host.children);
   const at = anchor === null ? -1 : siblings.indexOf(anchor);
-  host.insertBefore(bar, at < 0 ? null : siblings[at + 1] ?? null);
+  host.insertBefore(bar, at < 0 ? null : (siblings[at + 1] ?? null));
 
-  const stop = (event: Event): void => { event.stopPropagation(); };
+  const stop = (event: Event): void => {
+    event.stopPropagation();
+  };
   bar.addEventListener('pointerdown', stop);
   bar.addEventListener('dblclick', stop);
 
@@ -146,14 +162,23 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
       const patch = d === undefined ? {} : applyDrawingSettings(d, { [path]: value }, drawingSettingsSchema(d.tool));
       return Object.keys(patch).length > 0 ? [{ id: target, patch }] : [];
     });
-    historyStep(ctx, path, () => { if (patches.length > 0) draw.updateMany(patches); });
+    historyStep(ctx, path, () => {
+      if (patches.length > 0) draw.updateMany(patches);
+    });
     refresh();
   };
 
   // ── controls ───────────────────────────────────────────────────────────
   const color = createColorPicker(doc, {
-    ...colorPickerLook(ctx), id: `${id}-color`, label: widgetText(ctx, 'Color'), value: '#000000', translate: ctx.translate,
-    openOverlay: ctx.openOverlay, onChange: (value) => { setField('style.color', value); },
+    ...colorPickerLook(ctx),
+    id: `${id}-color`,
+    label: widgetText(ctx, 'Color'),
+    value: '#000000',
+    translate: ctx.translate,
+    openOverlay: ctx.openOverlay,
+    onChange: (value) => {
+      setField('style.color', value);
+    },
   });
   color.el.classList.add('oac-drawbar__color');
   const colorTrigger = color.trigger;
@@ -165,25 +190,70 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
   style.setAttribute('aria-haspopup', 'menu');
   const styleGlyph = el(doc, 'span', 'oac-glyph oac-glyph--chrome');
   style.appendChild(styleGlyph);
-  const lock = button(doc, { label: widgetText(ctx, 'Lock'), icon: 'lock', iconOnly: true, onClick: () => { run('lock'); } });
-  const remove = button(doc, { label: widgetText(ctx, 'Delete'), icon: 'trash', iconOnly: true, variant: 'danger', onClick: () => { run('delete'); } });
+  const lock = button(doc, {
+    label: widgetText(ctx, 'Lock'),
+    icon: 'lock',
+    iconOnly: true,
+    onClick: () => {
+      run('lock');
+    },
+  });
+  const remove = button(doc, {
+    label: widgetText(ctx, 'Delete'),
+    icon: 'trash',
+    iconOnly: true,
+    variant: 'danger',
+    onClick: () => {
+      run('delete');
+    },
+  });
   const more = button(doc, { label: widgetText(ctx, 'More drawing actions'), icon: 'more', iconOnly: true, onClick: () => openMore() });
   more.setAttribute('aria-haspopup', 'menu');
   const cfg = opts.config ?? {};
   const items = cfg.items ?? DEFAULT_TOOLBAR_ITEMS;
-  const extras = toolbarExtras(ctx, id, items, setField, () => { mountDrawingProperties(ctx, undefined, { ids: ids.slice() }); });
+  const extras = toolbarExtras(ctx, id, items, setField, () => {
+    mountDrawingProperties(ctx, undefined, { ids: ids.slice() });
+  });
   bar.append(...layoutToolbar(doc, items, { 'line-color': color.el, width, style, lock, delete: remove, more, ...extras.nodes }));
   // A bar dragged by its grip keeps that spot (relative to the chart frame), in the widget's storage.
-  const spotOf = toolbarSpot({ doc, storage: ctx.storage, grip: extras.nodes.handle, bar,
-    frame: () => { const box = container(); return box === null ? null : boxIn(host, box); }, place: () => { place(); } });
-  for (const [name, node] of [['color', colorTrigger], ['width', width], ['style', style], ['lock', lock], ['delete', remove], ['more', more]] as const) {
+  const spotOf = toolbarSpot({
+    doc,
+    storage: ctx.storage,
+    grip: extras.nodes.handle,
+    bar,
+    frame: () => {
+      const box = container();
+      return box === null ? null : boxIn(host, box);
+    },
+    place: () => {
+      place();
+    },
+  });
+  for (const [name, node] of [
+    ['color', colorTrigger],
+    ['width', width],
+    ['style', style],
+    ['lock', lock],
+    ['delete', remove],
+    ['more', more],
+  ] as const) {
     node.dataset.drawbar = name;
   }
-  const focusables: Partial<Record<DrawingToolbarItem, HTMLElement>> = { 'line-color': colorTrigger, width, style, lock, delete: remove, more, ...extras.focus };
+  const focusables: Partial<Record<DrawingToolbarItem, HTMLElement>> = {
+    'line-color': colorTrigger,
+    width,
+    style,
+    lock,
+    delete: remove,
+    more,
+    ...extras.focus,
+  };
   const order = items.flatMap((item) => focusables[item] ?? []);
   // A colour trigger stands down with its swatch, which is what a missing field hides.
-  const controls = (): HTMLElement[] => order.filter((node) => !(node as HTMLButtonElement).disabled && !node.hidden && bar.contains(node)
-    && !(node.parentElement as HTMLElement | null)?.hidden);
+  const controls = (): HTMLElement[] =>
+    order.filter(
+      (node) => !(node as HTMLButtonElement).disabled && !node.hidden && bar.contains(node) && !(node.parentElement as HTMLElement | null)?.hidden,
+    );
 
   /** One tab stop for the whole bar, on the control last used. */
   let current: HTMLElement = more;
@@ -203,23 +273,95 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     next.focus();
   };
   const position = (): number => controls().indexOf(doc.activeElement as HTMLElement);
-  const scoped = (combo: string, run: () => void, label: string, hidden = false): () => void =>
+  const scoped = (combo: string, run: () => void, label: string, hidden = false): (() => void) =>
     ctx.keymap.register(combo, run, 'drawing-toolbar', { label, group: 'Drawing toolbar', layered: true, hidden });
   const unbind = [
-    scoped('ArrowRight', () => { go(position() + 1); }, 'Next control'),
-    scoped('ArrowLeft', () => { go(position() - 1); }, 'Previous control'),
-    scoped('Home', () => { go(0); }, 'First control'),
-    scoped('End', () => { go(controls().length - 1); }, 'Last control'),
+    scoped(
+      'ArrowRight',
+      () => {
+        go(position() + 1);
+      },
+      'Next control',
+    ),
+    scoped(
+      'ArrowLeft',
+      () => {
+        go(position() - 1);
+      },
+      'Previous control',
+    ),
+    scoped(
+      'Home',
+      () => {
+        go(0);
+      },
+      'First control',
+    ),
+    scoped(
+      'End',
+      () => {
+        go(controls().length - 1);
+      },
+      'Last control',
+    ),
     // Every arrow the widget binds to a nudge is claimed here, so no arrow
     // pressed in the bar moves the drawing it edits.
-    scoped('ArrowDown', () => { go(position() + 1); }, 'Next control', true),
-    scoped('ArrowUp', () => { go(position() - 1); }, 'Previous control', true),
-    scoped('Shift+ArrowRight', () => { go(position() + 1); }, 'Next control', true),
-    scoped('Shift+ArrowDown', () => { go(position() + 1); }, 'Next control', true),
-    scoped('Shift+ArrowLeft', () => { go(position() - 1); }, 'Previous control', true),
-    scoped('Shift+ArrowUp', () => { go(position() - 1); }, 'Previous control', true),
+    scoped(
+      'ArrowDown',
+      () => {
+        go(position() + 1);
+      },
+      'Next control',
+      true,
+    ),
+    scoped(
+      'ArrowUp',
+      () => {
+        go(position() - 1);
+      },
+      'Previous control',
+      true,
+    ),
+    scoped(
+      'Shift+ArrowRight',
+      () => {
+        go(position() + 1);
+      },
+      'Next control',
+      true,
+    ),
+    scoped(
+      'Shift+ArrowDown',
+      () => {
+        go(position() + 1);
+      },
+      'Next control',
+      true,
+    ),
+    scoped(
+      'Shift+ArrowLeft',
+      () => {
+        go(position() - 1);
+      },
+      'Previous control',
+      true,
+    ),
+    scoped(
+      'Shift+ArrowUp',
+      () => {
+        go(position() - 1);
+      },
+      'Previous control',
+      true,
+    ),
     // Back to the chart with the selection kept, where the editing keys act on it.
-    scoped('Escape', () => { container()?.focus(); }, 'Back to the chart'),
+    scoped(
+      'Escape',
+      () => {
+        container()?.focus();
+      },
+      'Back to the chart',
+    ),
   ];
 
   // ── menus ──────────────────────────────────────────────────────────────
@@ -230,25 +372,55 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     const field = fields.get('style.lineWidth');
     if (field === undefined) return;
     const now = valueAcross(live, field, ctx.chartTheme.lineColor);
-    menuOf(width, (cfg.lineWidths ?? TOOLBAR_LINE_WIDTHS).map((w) => ({
-      label: widgetText(ctx, '{value} px', { value: w }), icon: 'minus', iconStroke: w, on: now === w, onSelect: () => setField('style.lineWidth', w),
-    })), widgetText(ctx, 'Line width'));
+    menuOf(
+      width,
+      (cfg.lineWidths ?? TOOLBAR_LINE_WIDTHS).map((w) => ({
+        label: widgetText(ctx, '{value} px', { value: w }),
+        icon: 'minus',
+        iconStroke: w,
+        on: now === w,
+        onSelect: () => setField('style.lineWidth', w),
+      })),
+      widgetText(ctx, 'Line width'),
+    );
   }
   function openStyles(): void {
     const field = fields.get('style.lineStyle');
     if (field === undefined) return;
     const now = valueAcross(live, field, ctx.chartTheme.lineColor);
-    menuOf(style, LINE_STYLE_OPTIONS.map((o) => ({
-      label: styleLabel(o.value), icon: LINE_STYLE_ICONS[o.value], on: now === o.value, onSelect: () => setField('style.lineStyle', o.value),
-    })), widgetText(ctx, 'Line style'));
+    menuOf(
+      style,
+      LINE_STYLE_OPTIONS.map((o) => ({
+        label: styleLabel(o.value),
+        icon: LINE_STYLE_ICONS[o.value],
+        on: now === o.value,
+        onSelect: () => setField('style.lineStyle', o.value),
+      })),
+      widgetText(ctx, 'Line style'),
+    );
   }
-  const styleLabel = (value: string): string => value === 'dashed' ? widgetText(ctx, 'Dashed') : value === 'dotted' ? widgetText(ctx, 'Dotted') : widgetText(ctx, 'Solid');
+  const styleLabel = (value: string): string =>
+    value === 'dashed' ? widgetText(ctx, 'Dashed') : value === 'dotted' ? widgetText(ctx, 'Dotted') : widgetText(ctx, 'Solid');
   function openMore(): void {
     const targets = ids.slice();
     const { hidden, readOnly: why } = drawingActionState(ctx, targets);
-    menuOf(more, moreMenuRows(ctx, cfg.moreItems, targets, { run, hidden, readOnly: why, duplicateKey: commandChord(ctx.keymap, 'duplicate', 'Mod+D'),
-      openProperties: (t) => { mountDrawingProperties(ctx, undefined, { ids: t }); }, copy: (t) => { void draw.copy(t); },
-      templates: () => opts.templates ? templateMenuRows(ctx, opts.templates, targets, more) : [] }), widgetText(ctx, 'More drawing actions'));
+    menuOf(
+      more,
+      moreMenuRows(ctx, cfg.moreItems, targets, {
+        run,
+        hidden,
+        readOnly: why,
+        duplicateKey: commandChord(ctx.keymap, 'duplicate', 'Mod+D'),
+        openProperties: (t) => {
+          mountDrawingProperties(ctx, undefined, { ids: t });
+        },
+        copy: (t) => {
+          void draw.copy(t);
+        },
+        templates: () => (opts.templates ? templateMenuRows(ctx, opts.templates, targets, more) : []),
+      }),
+      widgetText(ctx, 'More drawing actions'),
+    );
   }
 
   // ── state ──────────────────────────────────────────────────────────────
@@ -271,11 +443,18 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
       color.el.classList.toggle('is-mixed', now === MIXED);
       if (now !== MIXED) color.write(now);
       // Two of the colours in use, split corner to corner: mixed, without a word.
-      const [a, b] = [...new Set(live.map((d) => swatchColor(resolvedDrawingValues(d, { fields: [colorField] }, drawingToolOf(d.tool), theme)['style.color'], theme)))];
+      const [a, b] = [
+        ...new Set(
+          live.map((d) => swatchColor(resolvedDrawingValues(d, { fields: [colorField] }, drawingToolOf(d.tool), theme)['style.color'], theme)),
+        ),
+      ];
       colorTrigger.style.backgroundImage = now === MIXED ? `linear-gradient(135deg, ${a} 0 50%, ${b ?? a} 50% 100%)` : '';
-      colorTrigger.setAttribute('aria-label', now === MIXED
-        ? widgetText(ctx, 'Color: {value}', { value: widgetText(ctx, 'mixed') })
-        : widgetText(ctx, 'Color: {value}', { value: String(now ?? '') }));
+      colorTrigger.setAttribute(
+        'aria-label',
+        now === MIXED
+          ? widgetText(ctx, 'Color: {value}', { value: widgetText(ctx, 'mixed') })
+          : widgetText(ctx, 'Color: {value}', { value: String(now ?? '') }),
+      );
       colorTrigger.disabled = why !== null;
       colorTrigger.title = why === null ? widgetText(ctx, 'Color') : `${widgetText(ctx, 'Color')} (${why})`;
     }
@@ -302,7 +481,14 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
       style.disabled = why !== null;
       style.title = why === null ? widgetText(ctx, 'Line style: {style}', { style: said }) : `${widgetText(ctx, 'Line style')} (${why})`;
     }
-    extras.paint(fields, (f) => { const v = valueAcross(live, f, theme); return v === MIXED ? undefined : v; }, why);
+    extras.paint(
+      fields,
+      (f) => {
+        const v = valueAcross(live, f, theme);
+        return v === MIXED ? undefined : v;
+      },
+      why,
+    );
     tidySeparators(bar);
     lock.replaceChildren(chromeGlyph(doc, state.locked ? 'lock' : 'unlock'));
     // One name; the pressed state says locked, and a partly locked selection is neither.
@@ -323,12 +509,17 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     const box = container();
     if (box === null || bar.hidden) return;
     const frame = boxIn(host, box);
-    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    let left = Infinity,
+      right = -Infinity,
+      top = Infinity,
+      bottom = -Infinity;
     for (const target of ids) {
       for (const p of draw.screenPoints(target) ?? []) {
         if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
-        left = Math.min(left, p.x); right = Math.max(right, p.x);
-        top = Math.min(top, p.y); bottom = Math.max(bottom, p.y);
+        left = Math.min(left, p.x);
+        right = Math.max(right, p.x);
+        top = Math.min(top, p.y);
+        bottom = Math.max(bottom, p.y);
       }
     }
     const w = bar.offsetWidth;
@@ -363,27 +554,55 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     if (destroyed) return;
     ids = draw.selection().slice();
     live = ids.map((target) => draw.get(target)).filter((d): d is Drawing => d !== undefined);
-    if (live.length === 0 || draw.activeTool() !== null || dragging) { hide(); return; }
+    if (live.length === 0 || draw.activeTool() !== null || dragging) {
+      hide();
+      return;
+    }
     fields = new Map(commonSchema(live.map((d) => d.tool)).fields.map((f) => [f.path, f]));
     paint();
     bar.hidden = false;
     place();
   }
-  const reposition = (): void => { if (!destroyed && !bar.hidden) place(); };
+  const reposition = (): void => {
+    if (!destroyed && !bar.hidden) place();
+  };
 
   const offs: Array<() => void> = [];
-  for (const event of ['draw:select', 'drawing:select', 'draw:update', 'draw:remove', 'draw:add', 'draw:restore', 'drawing:change', 'draw:tool'] as const) {
+  for (const event of [
+    'draw:select',
+    'drawing:select',
+    'draw:update',
+    'draw:remove',
+    'draw:add',
+    'draw:restore',
+    'drawing:change',
+    'draw:tool',
+  ] as const) {
     offs.push(chart.on(event, refresh));
   }
   // A tick that moves the autoscale, and a scale setter, move the drawing as surely as a pan.
-  for (const event of ['pan', 'zoom', 'resize', 'paneResized', 'paneMoved', 'paneCollapsed', 'paneMaximized', 'paneAdded', 'paneRemoved', 'data:update', 'layout:change'] as const) {
+  for (const event of [
+    'pan',
+    'zoom',
+    'resize',
+    'paneResized',
+    'paneMoved',
+    'paneCollapsed',
+    'paneMaximized',
+    'paneAdded',
+    'paneRemoved',
+    'data:update',
+    'layout:change',
+  ] as const) {
     offs.push(chart.on(event, reposition));
   }
   // Dragging or wheeling a price axis rescales it with no chart event at all.
   // The chart's own listeners on the same element ran first, so the scale has
   // already moved when these read it.
   if (anchor !== null) {
-    const pressed = (event: Event): void => { if ((event as PointerEvent).buttons !== 0) reposition(); };
+    const pressed = (event: Event): void => {
+      if ((event as PointerEvent).buttons !== 0) reposition();
+    };
     const pointerOpts: AddEventListenerOptions = { passive: true };
     anchor.addEventListener('pointermove', pressed, pointerOpts);
     for (const type of ['pointerup', 'wheel', 'dblclick']) anchor.addEventListener(type, reposition, pointerOpts);
@@ -393,9 +612,23 @@ export function mountDrawingToolbar(ctx: WidgetContext, host: HTMLElement, opts:
     });
   }
   // A drag moves the drawing under the bar; it comes back where the drawing lands.
-  offs.push(chart.on('draw:preview', () => { if (!dragging) { dragging = true; hide(); } }));
+  offs.push(
+    chart.on('draw:preview', () => {
+      if (!dragging) {
+        dragging = true;
+        hide();
+      }
+    }),
+  );
   for (const event of ['draw:preview-clear', 'drag:end', 'drag:cancel'] as const) {
-    offs.push(chart.on(event, () => { if (dragging) { dragging = false; refresh(); } }));
+    offs.push(
+      chart.on(event, () => {
+        if (dragging) {
+          dragging = false;
+          refresh();
+        }
+      }),
+    );
   }
   offs.push(ctx.bus.on('theme', refresh));
   if (ctx.history !== undefined) offs.push(ctx.history.subscribe(refresh));

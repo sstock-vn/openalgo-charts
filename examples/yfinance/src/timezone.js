@@ -1,5 +1,7 @@
 let app;
-export function initTimezone(a) { app = a; }
+export function initTimezone(a) {
+  app = a;
+}
 
 // ── chart timezone ─────────────────────────────────────────────────────
 // The zone is the engine's: it is a schema control on the Axes tab and

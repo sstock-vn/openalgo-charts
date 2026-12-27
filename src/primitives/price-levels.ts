@@ -51,9 +51,16 @@ export type PriceLevelKind =
 
 /** Every level, in the order a settings panel should list them. */
 export const PRICE_LEVEL_KINDS: readonly PriceLevelKind[] = [
-  'previousClose', 'sessionHigh', 'sessionLow', 'lastPrice',
-  'preMarketOpen', 'preMarketClose', 'postMarketOpen', 'postMarketClose',
-  'bid', 'ask',
+  'previousClose',
+  'sessionHigh',
+  'sessionLow',
+  'lastPrice',
+  'preMarketOpen',
+  'preMarketClose',
+  'postMarketOpen',
+  'postMarketClose',
+  'bid',
+  'ask',
 ];
 
 /** One level's appearance. `line` and `label` are the two independent toggles. */
@@ -109,9 +116,16 @@ export type PriceLevelValues = Record<PriceLevelKind, number | null>;
 
 function emptyValues(): PriceLevelValues {
   return {
-    previousClose: null, sessionHigh: null, sessionLow: null, lastPrice: null,
-    preMarketOpen: null, preMarketClose: null, postMarketOpen: null, postMarketClose: null,
-    bid: null, ask: null,
+    previousClose: null,
+    sessionHigh: null,
+    sessionLow: null,
+    lastPrice: null,
+    preMarketOpen: null,
+    preMarketClose: null,
+    postMarketOpen: null,
+    postMarketClose: null,
+    bid: null,
+    ask: null,
   };
 }
 
@@ -159,9 +173,16 @@ function finite(v: number | null | undefined): number | null {
  * slot: two charts drawing alternately would thrash a one-entry cache and pay
  * the full cost on every frame of both.
  */
-const boundaryCache = new WeakMap<readonly Bar[], {
-  len: number; first: number; last: number; zone: string; starts: number[];
-}>();
+const boundaryCache = new WeakMap<
+  readonly Bar[],
+  {
+    len: number;
+    first: number;
+    last: number;
+    zone: string;
+    starts: number[];
+  }
+>();
 
 function sessionStarts(bars: readonly Bar[], zone: string): number[] {
   const n = bars.length;
@@ -313,12 +334,18 @@ export function computePriceLevels(input: PriceLevelInput): PriceLevelValues {
  */
 function defaultColor(kind: PriceLevelKind, theme: ChartTheme, up: boolean): string {
   switch (kind) {
-    case 'sessionHigh': return theme.upColor;
-    case 'sessionLow': return theme.downColor;
-    case 'bid': return theme.buy;
-    case 'ask': return theme.sell;
-    case 'lastPrice': return up ? theme.lastPriceUp : theme.lastPriceDown;
-    default: return theme.crosshair;
+    case 'sessionHigh':
+      return theme.upColor;
+    case 'sessionLow':
+      return theme.downColor;
+    case 'bid':
+      return theme.buy;
+    case 'ask':
+      return theme.sell;
+    case 'lastPrice':
+      return up ? theme.lastPriceUp : theme.lastPriceDown;
+    default:
+      return theme.crosshair;
   }
 }
 
@@ -433,7 +460,7 @@ export class PriceLevels implements IPrimitive {
       anchorTime,
       timezone: this._timezone,
       marketPhase: this._phase,
-      quote: typeof this._quote === 'function' ? this._quote() ?? null : this._quote,
+      quote: typeof this._quote === 'function' ? (this._quote() ?? null) : this._quote,
     });
 
     const dpr = rc.dpr;

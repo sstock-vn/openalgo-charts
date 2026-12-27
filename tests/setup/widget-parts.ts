@@ -9,4 +9,6 @@
 import { beforeAll } from 'vitest';
 import { loadWidgetParts } from '../../src/widget/lazy';
 
-beforeAll(async () => { await loadWidgetParts(); });
+beforeAll(async () => {
+  await loadWidgetParts();
+});

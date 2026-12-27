@@ -72,7 +72,10 @@ export class TradeController {
    */
   public reconcile(orders: readonly Order[], positions: readonly Position[], instrument?: InstrumentKey): void {
     if (instrument !== undefined) {
-      this.reconcile(orders.filter((o) => onInstrument(o, instrument)), positions.filter((p) => onInstrument(p, instrument)));
+      this.reconcile(
+        orders.filter((o) => onInstrument(o, instrument)),
+        positions.filter((p) => onInstrument(p, instrument)),
+      );
       return;
     }
     // The rows the markers draw: one per key, the last of a key winning, flat ones dropped.
@@ -145,10 +148,7 @@ export class TradeController {
    * exact orders those brackets account for; every other working order still
    * needs a line of its own.
    */
-  private _planBrackets(
-    orders: readonly Order[],
-    open: ReadonlyMap<string, Position>,
-  ): { states: Map<string, BracketState>; covered: Set<string> } {
+  private _planBrackets(orders: readonly Order[], open: ReadonlyMap<string, Position>): { states: Map<string, BracketState>; covered: Set<string> } {
     // Keyed like the markers, so a bracket pairs with the position of its own
     // exchange and product, not whichever row of its symbol came last.
     const sl = new Map<string, Order>();
@@ -249,7 +249,13 @@ export class TradeController {
   }
 
   /** Test/introspection helpers. */
-  public orderLineCount(): number { return this._orderLines.size; }
-  public positionCount(): number { return this._markers.size; }
-  public bracketCount(): number { return this._brackets.size; }
+  public orderLineCount(): number {
+    return this._orderLines.size;
+  }
+  public positionCount(): number {
+    return this._markers.size;
+  }
+  public bracketCount(): number {
+    return this._brackets.size;
+  }
 }

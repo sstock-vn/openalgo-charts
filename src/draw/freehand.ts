@@ -47,7 +47,10 @@ export function rdpSimplify(points: ReadonlyArray<ScreenPoint>, epsilonPx: numbe
     // where the line distance is zero and the excursion would be thinned away.
     for (let i = first + 1; i < last; i++) {
       const d = distToSegment(points[i]!.x, points[i]!.y, a, b);
-      if (d > maxDist) { maxDist = d; farthest = i; }
+      if (d > maxDist) {
+        maxDist = d;
+        farthest = i;
+      }
     }
     if (farthest < 0) continue;
     keep[farthest] = 1;
@@ -109,11 +112,7 @@ export function catmullRom(
     const p1 = points[i]!;
     const p2 = points[i + 1]!;
     const p3 = points[i + 2 < n ? i + 2 : n - 1]!;
-    ctx.bezierCurveTo(
-      p1.x + (p2.x - p0.x) * k, p1.y + (p2.y - p0.y) * k,
-      p2.x - (p3.x - p1.x) * k, p2.y - (p3.y - p1.y) * k,
-      p2.x, p2.y,
-    );
+    ctx.bezierCurveTo(p1.x + (p2.x - p0.x) * k, p1.y + (p2.y - p0.y) * k, p2.x - (p3.x - p1.x) * k, p2.y - (p3.y - p1.y) * k, p2.x, p2.y);
   }
 }
 
@@ -139,11 +138,7 @@ function centripetalSegment(ctx: CanvasRenderingContext2D, p0: ScreenPoint, p1: 
     const w = 2 * d * d + 3 * d * d2 + d2 * d2;
     return (d * d * near[axis] - d2 * d2 * far[axis] + w * from[axis]) / (3 * d * (d + d2));
   };
-  ctx.bezierCurveTo(
-    blend(d1, p2, p0, p1, 'x'), blend(d1, p2, p0, p1, 'y'),
-    blend(d3, p1, p3, p2, 'x'), blend(d3, p1, p3, p2, 'y'),
-    p2.x, p2.y,
-  );
+  ctx.bezierCurveTo(blend(d1, p2, p0, p1, 'x'), blend(d1, p2, p0, p1, 'y'), blend(d3, p1, p3, p2, 'x'), blend(d3, p1, p3, p2, 'y'), p2.x, p2.y);
 }
 
 /**

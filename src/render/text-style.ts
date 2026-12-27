@@ -23,18 +23,29 @@ export function validateTextStyle(style: TextStyle): void {
 }
 
 export function hasTextStyle(style: TextStyle): boolean {
-  return style.fontSize !== undefined || style.fontFamily !== undefined || style.bold !== undefined
-    || style.italic !== undefined || style.textAlign !== undefined;
+  return (
+    style.fontSize !== undefined ||
+    style.fontFamily !== undefined ||
+    style.bold !== undefined ||
+    style.italic !== undefined ||
+    style.textAlign !== undefined
+  );
 }
 
 /** CSS font sizes use decimal notation, including very small finite inputs. */
 function decimal(value: number): string {
-  const text = String(value), at = text.indexOf('e');
+  const text = String(value),
+    at = text.indexOf('e');
   if (at < 0) return text;
-  const coefficient = text.slice(0, at), exponent = Number(text.slice(at + 1));
-  const digits = coefficient.replace('.', ''), point = (coefficient.indexOf('.') < 0 ? coefficient.length : coefficient.indexOf('.')) + exponent;
-  return point <= 0 ? `0.${'0'.repeat(-point)}${digits}`
-    : point >= digits.length ? digits + '0'.repeat(point - digits.length) : `${digits.slice(0, point)}.${digits.slice(point)}`;
+  const coefficient = text.slice(0, at),
+    exponent = Number(text.slice(at + 1));
+  const digits = coefficient.replace('.', ''),
+    point = (coefficient.indexOf('.') < 0 ? coefficient.length : coefficient.indexOf('.')) + exponent;
+  return point <= 0
+    ? `0.${'0'.repeat(-point)}${digits}`
+    : point >= digits.length
+      ? digits + '0'.repeat(point - digits.length)
+      : `${digits.slice(0, point)}.${digits.slice(point)}`;
 }
 
 export function textFont(style: TextStyle | undefined, sizePx: number, family: string, bold = false): string {

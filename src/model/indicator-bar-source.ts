@@ -35,17 +35,19 @@ export function sampleIndicatorValues(values: IndicatorValues, sourceIndex: read
   const out: Record<string, (number | null)[]> = {};
   for (const key of Object.keys(values)) {
     const column = values[key]!;
-    out[key] = sourceIndex.map(i => column[i] ?? null);
+    out[key] = sourceIndex.map((i) => column[i] ?? null);
   }
   return out;
 }
 
 /** The first index whose value is at least `target` in an ascending list, or its length. */
 function lowerBound(length: number, at: (i: number) => number, target: number): number {
-  let lo = 0, hi = length;
+  let lo = 0,
+    hi = length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (at(mid) < target) lo = mid + 1; else hi = mid;
+    if (at(mid) < target) lo = mid + 1;
+    else hi = mid;
   }
   return lo;
 }
@@ -57,8 +59,8 @@ function lowerBound(length: number, at: (i: number) => number, target: number): 
  * completed nothing yet.
  */
 export function drawnTime(time: number, drawn: readonly Bar[], source: readonly Bar[], sourceIndex: readonly number[]): number | null {
-  const at = lowerBound(drawn.length, i => drawn[i]!.time, time);
+  const at = lowerBound(drawn.length, (i) => drawn[i]!.time, time);
   if (drawn[at]?.time === time) return time;
-  const bar = lowerBound(source.length, i => source[i]!.time, time);
-  return drawn[lowerBound(sourceIndex.length, i => sourceIndex[i]!, bar)]?.time ?? null;
+  const bar = lowerBound(source.length, (i) => source[i]!.time, time);
+  return drawn[lowerBound(sourceIndex.length, (i) => sourceIndex[i]!, bar)]?.time ?? null;
 }

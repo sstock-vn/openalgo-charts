@@ -1,20 +1,20 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Bar } from '../src/index';
 import { createWidget, type Widget, type WidgetOptions } from '../src/widget/index';
-import {
-  MOBILE_MAX_WIDTH, PHONE_LANDSCAPE_MAX_WIDTH, TABLET_MIN_HEIGHT, resolveMobileMode,
-} from '../src/widget/mobile';
-import {
-  ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey,
-  type FakeDocument, type FakeElement,
-} from './helpers/fake-dom-widget';
+import { MOBILE_MAX_WIDTH, PHONE_LANDSCAPE_MAX_WIDTH, TABLET_MIN_HEIGHT, resolveMobileMode } from '../src/widget/mobile';
+import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, fireKey, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
 
 const DAY = 86400;
 const T0 = 1700000000;
 const bars: Bar[] = Array.from({ length: 20 }, (_, i) => ({
-  time: T0 + i * DAY, open: 99, high: 102, low: 98, close: 100, volume: 1000,
+  time: T0 + i * DAY,
+  open: 99,
+  high: 102,
+  low: 98,
+  close: 100,
+  volume: 1000,
 }));
 
 class ResizeObserverDouble {
@@ -28,14 +28,18 @@ class ResizeObserverDouble {
   }
 
   public observe(): void {}
-  public fire(): void { this._callback([], this as unknown as ResizeObserver); }
+  public fire(): void {
+    this._callback([], this as unknown as ResizeObserver);
+  }
 }
 
 class MediaQueryListDouble {
   public static instances: MediaQueryListDouble[] = [];
   public matches: boolean;
   public readonly media: string;
-  public readonly addEventListener = vi.fn((_type: string, listener: () => void) => { this._listener = listener; });
+  public readonly addEventListener = vi.fn((_type: string, listener: () => void) => {
+    this._listener = listener;
+  });
   public readonly removeEventListener = vi.fn((_type: string, listener: () => void) => {
     if (this._listener === listener) this._listener = null;
   });
@@ -70,15 +74,23 @@ afterEach(() => {
 
 function make(opts: WidgetOptions = {}, width = 390, coarsePointer = false, height = 700): Made {
   const doc = fakeWidgetDocument();
-  Object.assign(doc, { defaultView: {
-    ResizeObserver: ResizeObserverDouble,
-    matchMedia: (query: string) => new MediaQueryListDouble(query, query === '(pointer: coarse)' && coarsePointer),
-  } });
+  Object.assign(doc, {
+    defaultView: {
+      ResizeObserver: ResizeObserverDouble,
+      matchMedia: (query: string) => new MediaQueryListDouble(query, query === '(pointer: coarse)' && coarsePointer),
+    },
+  });
   const container = fakeContainer(doc, width, height);
   const w = createWidget(container as unknown as HTMLElement, {
     document: doc as unknown as Document,
     pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...opts,
   });
   w.chart.applySize(width, height);
@@ -87,8 +99,7 @@ function make(opts: WidgetOptions = {}, width = 390, coarsePointer = false, heig
   return { w, doc, container, root: w.root as unknown as FakeElement };
 }
 
-const action = (root: FakeElement, name: string): FakeElement =>
-  root.querySelector(`[data-mobile-action="${name}"]`) as FakeElement;
+const action = (root: FakeElement, name: string): FakeElement => root.querySelector(`[data-mobile-action="${name}"]`) as FakeElement;
 
 const settle = async (): Promise<void> => {
   await Promise.resolve();
@@ -229,7 +240,10 @@ describe('mobile mode', () => {
   it('shows live selection actions that lock, open properties and delete', () => {
     const { w, root } = make({ mobile: 'always' });
     const drawing = w.draw.add({
-      tool: 'horizontal-line', points: [{ time: T0, price: 100 }], style: {}, paneIndex: 0,
+      tool: 'horizontal-line',
+      points: [{ time: T0, price: 100 }],
+      style: {},
+      paneIndex: 0,
     });
     w.draw.select(drawing.id);
     const selected = root.querySelector('.oac-mobile__selection') as FakeElement;
@@ -321,9 +335,20 @@ describe('mobile mode', () => {
     vi.useFakeTimers();
     let resolveFirst!: (matches: Array<{ symbol: string }>) => void;
     let resolveSecond!: (matches: Array<{ symbol: string }>) => void;
-    const search = vi.fn()
-      .mockImplementationOnce(() => new Promise<Array<{ symbol: string }>>((resolve) => { resolveFirst = resolve; }))
-      .mockImplementationOnce(() => new Promise<Array<{ symbol: string }>>((resolve) => { resolveSecond = resolve; }));
+    const search = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<Array<{ symbol: string }>>((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<Array<{ symbol: string }>>((resolve) => {
+            resolveSecond = resolve;
+          }),
+      );
     const { w, root } = make({ mobile: 'always', symbolSearch: search });
     const input = root.querySelector('.oac-mobile__symbol') as FakeElement;
     const before = w.symbol();
@@ -357,7 +382,12 @@ describe('mobile mode', () => {
   it('cancels a pending search when its results surface closes', async () => {
     vi.useFakeTimers();
     let resolveSearch!: (matches: Array<{ symbol: string }>) => void;
-    const search = vi.fn(() => new Promise<Array<{ symbol: string }>>((resolve) => { resolveSearch = resolve; }));
+    const search = vi.fn(
+      () =>
+        new Promise<Array<{ symbol: string }>>((resolve) => {
+          resolveSearch = resolve;
+        }),
+    );
     const { doc, root } = make({ mobile: 'always', symbolSearch: search });
     const input = root.querySelector('.oac-mobile__symbol') as FakeElement;
     input.focus();
@@ -386,7 +416,7 @@ describe('mobile mode', () => {
 
   it('clears previous symbol results when the latest response is empty', async () => {
     vi.useFakeTimers();
-    const search = vi.fn((query: string) => query === 'bbb' ? [{ symbol: 'BBB' }] : []);
+    const search = vi.fn((query: string) => (query === 'bbb' ? [{ symbol: 'BBB' }] : []));
     const { root } = make({ mobile: 'always', symbolSearch: search });
     const input = root.querySelector('.oac-mobile__symbol') as FakeElement;
     input.focus();

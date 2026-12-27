@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('translated desktop controls, late dialogs and keyboard dismissal remain usable', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1100, height: 700 });
   await page.goto('/tests/e2e/widget-localization-fixture.html');
   await expect(page.getByRole('toolbar', { name: 'Herramientas del grafico' })).toBeVisible();
@@ -31,7 +31,7 @@ test('translated desktop controls, late dialogs and keyboard dismissal remain us
 
 test('translated mobile settings fit the viewport and retain their close action', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tests/e2e/widget-localization-fixture.html?mobile');
   await expect(page.getByRole('navigation', { name: 'Controles del grafico' })).toBeVisible();

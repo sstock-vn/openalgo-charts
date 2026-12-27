@@ -5,7 +5,9 @@ const MAX_LABELS = 1024;
 export function withDrawingTextMetrics<T>(ctx: CanvasRenderingContext2D, paint: () => T): T {
   const previous = active.get(ctx);
   active.set(ctx, new Map());
-  try { return paint(); } finally {
+  try {
+    return paint();
+  } finally {
     if (previous) active.set(ctx, previous);
     else active.delete(ctx);
   }

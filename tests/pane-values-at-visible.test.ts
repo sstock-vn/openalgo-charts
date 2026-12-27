@@ -11,7 +11,9 @@ import { fakeDocument } from './helpers/fake-dom';
 import type { RecordingContext } from './helpers/fake-ctx';
 
 const charts: Chart[] = [];
-afterEach(() => { charts.splice(0).forEach((chart) => chart.destroy()); });
+afterEach(() => {
+  charts.splice(0).forEach((chart) => chart.destroy());
+});
 
 // A climb from 100 to 199.5 in steps of half a unit, each bar closing up.
 const BARS = Array.from({ length: 200 }, (_, i) => {
@@ -22,8 +24,18 @@ const BARS = Array.from({ length: 200 }, (_, i) => {
 function mount(): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div') as unknown as HTMLElement, {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false, theme: darkTheme,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    theme: darkTheme,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(900, 640);

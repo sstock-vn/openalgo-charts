@@ -162,11 +162,7 @@ export function bestHit(hits: readonly (PrimitiveHit | null)[]): PrimitiveHit | 
   let best: PrimitiveHit | null = null;
   for (const h of hits) {
     if (h === null) continue;
-    if (
-      best === null ||
-      h.distance < best.distance ||
-      (h.distance === best.distance && order[h.zOrder] > order[best.zOrder])
-    ) {
+    if (best === null || h.distance < best.distance || (h.distance === best.distance && order[h.zOrder] > order[best.zOrder])) {
       best = h;
     }
   }

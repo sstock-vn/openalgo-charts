@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  CHAIKIN_MONEY_FLOW,
-  CHAIKIN_OSCILLATOR,
-  EASE_OF_MOVEMENT,
-  ELDER_FORCE_INDEX,
-  FLOW_INDICATORS,
-} from '../src/indicators/flow';
+import { CHAIKIN_MONEY_FLOW, CHAIKIN_OSCILLATOR, EASE_OF_MOVEMENT, ELDER_FORCE_INDEX, FLOW_INDICATORS } from '../src/indicators/flow';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';
@@ -119,7 +113,11 @@ describe('Ease of Movement', () => {
 
 describe('Elder Force Index', () => {
   it('is 0 on a flat series', () => {
-    const out = ELDER_FORCE_INDEX.calc(bars(40, () => 100), defaults(ELDER_FORCE_INDEX), {});
+    const out = ELDER_FORCE_INDEX.calc(
+      bars(40, () => 100),
+      defaults(ELDER_FORCE_INDEX),
+      {},
+    );
     for (let i = 13; i < 40; i++) expect(out.efi[i]).toBe(0);
   });
 
@@ -189,8 +187,7 @@ describe('flow descriptors', () => {
 const FAMILY = ['overlay', 'oscillators', 'volatility', 'flow'] as const;
 
 type GlobbedModules = Record<string, () => Promise<Record<string, unknown>>>;
-const found = (import.meta as unknown as { glob(pattern: string): GlobbedModules })
-  .glob('../src/indicators/*.ts');
+const found = (import.meta as unknown as { glob(pattern: string): GlobbedModules }).glob('../src/indicators/*.ts');
 
 const present: { name: string; descriptors: readonly IndicatorDescriptor[] }[] = [];
 const absent: string[] = [];

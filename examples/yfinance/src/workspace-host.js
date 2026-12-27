@@ -8,8 +8,19 @@ import { syncComparisons } from './compare.js';
 import { el } from './ui.js';
 
 export function workspaceUnavailable(app) {
-  return !app.chart || app.applyingTemplate || app.replay || app.replayPicking || app.replayLoading || app.loading || app.loadFailed
-    || app.loading2 || app.loadFailed2 || app.restoringSecondary || app.chartSettingsEditing;
+  return (
+    !app.chart ||
+    app.applyingTemplate ||
+    app.replay ||
+    app.replayPicking ||
+    app.replayLoading ||
+    app.loading ||
+    app.loadFailed ||
+    app.loading2 ||
+    app.loadFailed2 ||
+    app.restoringSecondary ||
+    app.chartSettingsEditing
+  );
 }
 
 function snapshot() {
@@ -22,22 +33,44 @@ export function initWorkspaceHost(app, install) {
     capture() {
       if (workspaceUnavailable(app)) throw new Error('Finish loading, replay or settings changes before switching layouts');
       const layout = snapshot();
-      return { layout, bars: [app.currentBars.map(bar => ({ ...bar })), ...(app.chart2 ? [secondaryRawBars()] : [])],
-        charts: [app.chart, app.chart2], fingerprint: JSON.stringify(layout) };
+      return {
+        layout,
+        bars: [app.currentBars.map((bar) => ({ ...bar })), ...(app.chart2 ? [secondaryRawBars()] : [])],
+        charts: [app.chart, app.chart2],
+        fingerprint: JSON.stringify(layout),
+      };
     },
     current(before) {
-      return !workspaceUnavailable(app) && app.chart === before.charts[0] && app.chart2 === before.charts[1]
-        && JSON.stringify(snapshot()) === before.fingerprint;
+      return (
+        !workspaceUnavailable(app) &&
+        app.chart === before.charts[0] &&
+        app.chart2 === before.charts[1] &&
+        JSON.stringify(snapshot()) === before.fingerprint
+      );
     },
     watch(cancel) {
       const disposers = [];
       for (const chart of [app.chart, app.chart2].filter(Boolean)) {
-        for (const event of ['destroy', 'data:context', 'data:update', 'pan', 'zoom', 'draw:add', 'draw:update', 'draw:remove',
-          'indicatorAdded', 'indicatorRemoved', 'indicatorUpdated', 'state:restore:start']) {
+        for (const event of [
+          'destroy',
+          'data:context',
+          'data:update',
+          'pan',
+          'zoom',
+          'draw:add',
+          'draw:update',
+          'draw:remove',
+          'indicatorAdded',
+          'indicatorRemoved',
+          'indicatorUpdated',
+          'state:restore:start',
+        ]) {
           disposers.push(chart.on(event, cancel));
         }
       }
-      return () => { for (const dispose of disposers) dispose(); };
+      return () => {
+        for (const dispose of disposers) dispose();
+      };
     },
     setPending(pending) {
       app.workspaceLoading = pending;
@@ -50,7 +83,8 @@ export function initWorkspaceHost(app, install) {
   app.workspaceTransition = transition;
   app.openWorkspace = async (document, persist) => {
     const prepared = await transition.open(document, persist);
-    const primary = app.chart, secondary = app.chart2;
+    const primary = app.chart,
+      secondary = app.chart2;
     await Promise.all([syncComparisons(1), ...(secondary ? [syncComparisons(2)] : [])]);
     if (primary === app.chart && secondary === app.chart2) autosave();
     return prepared;

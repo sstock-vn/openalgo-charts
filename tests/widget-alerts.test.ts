@@ -8,18 +8,35 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeE
 
 beforeAll(ensureWindowGlobal);
 engine.registerIndicator({
-  id: 'widget-alert-study', name: 'Alert study', placement: 'pane', inputs: [],
-  plots: [{ key: 'close', title: 'Close reading', type: 'line' }, { key: 'oi', title: 'Open interest', type: 'line' }],
-  calc: bars => ({ close: bars.map(bar => bar.close), oi: bars.map(bar => bar.oi ?? null) }),
+  id: 'widget-alert-study',
+  name: 'Alert study',
+  placement: 'pane',
+  inputs: [],
+  plots: [
+    { key: 'close', title: 'Close reading', type: 'line' },
+    { key: 'oi', title: 'Open interest', type: 'line' },
+  ],
+  calc: (bars) => ({ close: bars.map((bar) => bar.close), oi: bars.map((bar) => bar.oi ?? null) }),
 });
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) w.destroy(); vi.useRealTimers(); });
+afterEach(() => {
+  for (const w of live.splice(0)) w.destroy();
+  vi.useRealTimers();
+});
 
 function make(options: widget.WidgetOptions = {}): { w: Widget; root: FakeElement } {
   const doc = fakeWidgetDocument();
   const w = widget.createWidget(fakeContainer(doc) as unknown as HTMLElement, {
-    document: doc as unknown as Document, persist: false, pixelRatio: () => 1,
-    raf: { schedule: cb => { cb(); return 1; }, cancel: () => {} },
+    document: doc as unknown as Document,
+    persist: false,
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
     ...options,
   });
   live.push(w);
@@ -27,7 +44,8 @@ function make(options: widget.WidgetOptions = {}): { w: Widget; root: FakeElemen
   w.series.setData([{ time: 1000, open: 100, high: 101, low: 99, close: 100 }]);
   const root = w.root as unknown as FakeElement;
   root.rect = { left: 0, top: 0, width: 800, height: 600 };
-  root.offsetWidth = 800; root.offsetHeight = 600;
+  root.offsetWidth = 800;
+  root.offsetHeight = 600;
   return { w, root };
 }
 
@@ -51,16 +69,15 @@ function click(root: FakeElement, action: string): void {
 describe('alert settings schema', () => {
   it('offers only conditions evaluable for each source and exposes range bounds', () => {
     const conditions = (source: AlertSource) => {
-      const input = engine.alertSettingsSchema(source).find(input => input.key === 'condition');
-      return input?.type === 'select' ? input.options.map(option => option.value) : [];
+      const input = engine.alertSettingsSchema(source).find((input) => input.key === 'condition');
+      return input?.type === 'select' ? input.options.map((option) => option.value) : [];
     };
     expect(conditions({ kind: 'barCondition', id: 'bullish' })).toEqual(['matches']);
-    expect(conditions({ kind: 'drawing', drawingId: 'channel', level: 'band' }))
-      .toEqual(['enteringRange', 'leavingRange']);
-    expect(conditions({ kind: 'drawing', drawingId: 'line' }))
-      .toEqual(['crossing', 'crossingUp', 'crossingDown', 'greaterThan', 'lessThan']);
-    expect(engine.alertSettingsSchema({ kind: 'price', price: 0 }, 'enteringRange').map(input => input.key))
-      .toEqual(expect.arrayContaining(['price', 'upperPrice', 'policy', 'repeat', 'cooldownSeconds', 'expiresAt', 'enabled']));
+    expect(conditions({ kind: 'drawing', drawingId: 'channel', level: 'band' })).toEqual(['enteringRange', 'leavingRange']);
+    expect(conditions({ kind: 'drawing', drawingId: 'line' })).toEqual(['crossing', 'crossingUp', 'crossingDown', 'greaterThan', 'lessThan']);
+    expect(engine.alertSettingsSchema({ kind: 'price', price: 0 }, 'enteringRange').map((input) => input.key)).toEqual(
+      expect.arrayContaining(['price', 'upperPrice', 'policy', 'repeat', 'cooldownSeconds', 'expiresAt', 'enabled']),
+    );
   });
 });
 
@@ -86,7 +103,7 @@ describe('widget alert editor', () => {
     editor.close();
   });
 
-  it.each([false, true])('pins an existing expiry zone across a chart zone change (rerender: %s)', rerender => {
+  it.each([false, true])('pins an existing expiry zone across a chart zone change (rerender: %s)', (rerender) => {
     const { w, root } = make();
     w.chart.setTimezone('UTC');
     const expiresAt = Date.parse('2040-01-15T12:34:25.500Z') / 1000;
@@ -146,7 +163,7 @@ describe('widget alert editor', () => {
     expect(field(root, 'expiresAt').value).toBe(value);
     change(root, 'title', 'Rename only');
     click(root, 'save-alert');
-    expect(w.alerts.list().find(item => item.id === alert.id)!.expiresAt).toBe(expiresAt);
+    expect(w.alerts.list().find((item) => item.id === alert.id)!.expiresAt).toBe(expiresAt);
   });
 
   it('keeps no expiry on existing alerts and accepts clearing the default on new alerts', () => {
@@ -234,15 +251,30 @@ describe('widget alert editor', () => {
     expect(field(root, 'inputInstanceId').value).toBe(study.id);
     change(root, 'inputPlotKey', 'close');
     click(root, 'save-alert');
-    expect(w.alerts.list()).toMatchObject([{ source: {
-      kind: 'drawing', drawingId: drawing.id, level: 'line', input: { instanceId: study.id, plotKey: 'close' },
-    } }]);
+    expect(w.alerts.list()).toMatchObject([
+      {
+        source: {
+          kind: 'drawing',
+          drawingId: drawing.id,
+          level: 'line',
+          input: { instanceId: study.id, plotKey: 'close' },
+        },
+      },
+    ]);
   });
 
   it('changes a channel band to a line condition when selecting a boundary', () => {
     const { w, root } = make();
-    const drawing = w.draw.add({ tool: 'parallel-channel', paneIndex: 0, style: {},
-      points: [{ time: 900, price: 90 }, { time: 1100, price: 100 }, { time: 1000, price: 110 }] });
+    const drawing = w.draw.add({
+      tool: 'parallel-channel',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 900, price: 90 },
+        { time: 1100, price: 100 },
+        { time: 1000, price: 110 },
+      ],
+    });
     widget.mountAlertEditor(w.context, undefined, { source: { kind: 'drawing', drawingId: drawing.id, level: 'band' } });
     expect(field(root, 'condition').value).toBe('enteringRange');
     change(root, 'level', 'base');
@@ -253,7 +285,15 @@ describe('widget alert editor', () => {
 
   it('disables unsupported or removed drawing anchors with an explanation', () => {
     const { w, root } = make();
-    const unsupported = w.draw.add({ tool: 'rectangle', paneIndex: 0, style: {}, points: [{ time: 900, price: 90 }, { time: 1100, price: 100 }] });
+    const unsupported = w.draw.add({
+      tool: 'rectangle',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 900, price: 90 },
+        { time: 1100, price: 100 },
+      ],
+    });
     const editor = widget.mountAlertEditor(w.context, undefined, { source: { kind: 'drawing', drawingId: unsupported.id } });
     expect(root.querySelector('[data-action="save-alert"]')!.disabled).toBe(true);
     expect(root.querySelector('.oac-alert-error')!.textContent).toContain('numeric');
@@ -311,11 +351,17 @@ describe('widget alert editor', () => {
     // is therefore the wall clock minus the zone's offset.
     const zone = w.context.chart.timezone();
     const wallClockAsUtc = Date.parse('2099-01-02T03:04:00Z') / 1000;
-    expect(w.alerts.list()).toMatchObject([{
-      source: { kind: 'price', price: 0, upperPrice: 10 }, condition: 'enteringRange',
-      policy: 'onTouch', repeat: 'everyTime', cooldownSeconds: 45, state: 'disabled',
-      expiresAt: wallClockAsUtc - zoneOffsetSeconds(wallClockAsUtc, zone),
-    }]);
+    expect(w.alerts.list()).toMatchObject([
+      {
+        source: { kind: 'price', price: 0, upperPrice: 10 },
+        condition: 'enteringRange',
+        policy: 'onTouch',
+        repeat: 'everyTime',
+        cooldownSeconds: 45,
+        state: 'disabled',
+        expiresAt: wallClockAsUtc - zoneOffsetSeconds(wallClockAsUtc, zone),
+      },
+    ]);
     // And the offset is not zero on the default zone, so the line above is
     // asserting something: written against UTC this test passed either way.
     expect(zoneOffsetSeconds(wallClockAsUtc, zone)).not.toBe(0);
@@ -406,15 +452,32 @@ describe('widget alert editor', () => {
     const first = field(one.el as unknown as FakeElement, 'price');
     const second = field(two.el as unknown as FakeElement, 'price');
     expect(first.id).not.toBe(second.id);
-    one.close(); two.close();
+    one.close();
+    two.close();
   });
 });
 
 describe('widget alert list', () => {
   it('names each source the way the editor lists it, and prints a price in the pane format', () => {
     const { w, root } = make();
-    const fib = w.draw.add({ tool: 'fib-retracement', paneIndex: 0, style: {}, points: [{ time: 900, price: 90 }, { time: 1100, price: 110 }] });
-    const line = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 900, price: 90 }, { time: 1100, price: 110 }] });
+    const fib = w.draw.add({
+      tool: 'fib-retracement',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 900, price: 90 },
+        { time: 1100, price: 110 },
+      ],
+    });
+    const line = w.draw.add({
+      tool: 'trend-line',
+      paneIndex: 0,
+      style: {},
+      points: [
+        { time: 900, price: 90 },
+        { time: 1100, price: 110 },
+      ],
+    });
     const study = w.chart.addIndicator('widget-alert-study');
     const onFib = w.alerts.add({ source: { kind: 'drawing', drawingId: fib.id, level: 'ratio:0.618' } });
     const onLine = w.alerts.add({ source: { kind: 'drawing', drawingId: line.id, level: 'line' } });
@@ -432,7 +495,7 @@ describe('widget alert list', () => {
     expect(summary(onPrice.id)).not.toContain('22345.6789');
   });
 
-  it('prints a study value and its upper bound on the study\'s own scale', () => {
+  it("prints a study value and its upper bound on the study's own scale", () => {
     const { w, root } = make();
     const study = w.chart.addIndicator('widget-alert-study');
     const one = w.alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'close', value: 1.23456789 } });
@@ -448,17 +511,29 @@ describe('widget alert list', () => {
 
   it('gives one object one number in Objects and the alert editor, counting only listed drawings', () => {
     const { w, root } = make();
-    const at = [{ time: 900, price: 90 }, { time: 1100, price: 110 }];
-    const add = (tool: string, listed = true) => w.draw.add({ tool, paneIndex: 0, style: {}, points: at, ...(listed ? {} : { policy: { listed: false } }) });
-    const unlisted = add('trend-line', false), first = add('trend-line'), box = add('rectangle'), second = add('trend-line');
+    const at = [
+      { time: 900, price: 90 },
+      { time: 1100, price: 110 },
+    ];
+    const add = (tool: string, listed = true) =>
+      w.draw.add({ tool, paneIndex: 0, style: {}, points: at, ...(listed ? {} : { policy: { listed: false } }) });
+    const unlisted = add('trend-line', false),
+      first = add('trend-line'),
+      box = add('rectangle'),
+      second = add('trend-line');
     // Brought to the front, the first line is now the second of its name, on both surfaces.
-    w.draw.reorder(first.id, 1); w.draw.reorder(first.id, 1);
+    w.draw.reorder(first.id, 1);
+    w.draw.reorder(first.id, 1);
     const panel = widget.createObjectsPanelContent(w.context);
     const tree = panel.element as unknown as FakeElement;
     const row = (id: string): string => tree.querySelector(`[data-object-id="drawing:${id}"] .oac-objects__name`)!.textContent;
     expect([row(first.id), row(box.id), row(second.id)]).toEqual(['Trend Line (2)', 'Rectangle', 'Trend Line (1)']);
     widget.mountAlertEditor(w.context, undefined, { source: { kind: 'drawing', drawingId: second.id } });
-    const options = new Map(field(root, 'drawingId').querySelectorAll('option').map(option => [option.value, option.textContent]));
+    const options = new Map(
+      field(root, 'drawingId')
+        .querySelectorAll('option')
+        .map((option) => [option.value, option.textContent]),
+    );
     expect([options.get(first.id), options.get(box.id), options.get(second.id)]).toEqual(['Trend Line (2)', 'Rectangle', 'Trend Line (1)']);
     expect(options.has(unlisted.id)).toBe(false);
     // An unlisted drawing an alert already names is listed for it, after the listed ones.
@@ -479,7 +554,11 @@ describe('widget alert list', () => {
     expect([row(first.id), row(second.id)]).toEqual(['Alert study (1)', 'Alert study (2)']);
     const onSecond = w.alerts.add({ source: { kind: 'indicator', instanceId: second.id, plotKey: 'close', value: 100 } });
     widget.mountAlertEditor(w.context, undefined, { alertId: onSecond.id });
-    expect(field(root, 'instanceId').querySelectorAll('option').map(option => option.textContent)).toEqual(['Alert study (1)', 'Alert study (2)']);
+    expect(
+      field(root, 'instanceId')
+        .querySelectorAll('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Alert study (1)', 'Alert study (2)']);
     widget.mountAlertsPanel(w.context);
     expect(root.querySelector(`[data-alert-id="${onSecond.id}"] .oac-alerts__summary`)!.textContent).toContain('Alert study (2) / Close reading');
     panel.destroy();
@@ -502,10 +581,18 @@ describe('widget alert list', () => {
   it('saves a consumed touch even when cooldown suppresses its delivery', () => {
     vi.useFakeTimers();
     const store = new Map<string, string>();
-    const { w } = make({ persist: true, storage: {
-      getItem: key => store.get(key) ?? null,
-      setItem: (key, value) => { store.set(key, value); }, removeItem: key => { store.delete(key); },
-    } });
+    const { w } = make({
+      persist: true,
+      storage: {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, value) => {
+          store.set(key, value);
+        },
+        removeItem: (key) => {
+          store.delete(key);
+        },
+      },
+    });
     w.alerts.add({ source: { kind: 'price', price: 105 }, condition: 'greaterThan', policy: 'onTouch', repeat: 'everyTime', cooldownSeconds: 60 });
     w.series.update({ time: 1000, open: 100, high: 110, low: 99, close: 110 });
     vi.advanceTimersByTime(300);
@@ -517,10 +604,18 @@ describe('widget alert list', () => {
   it('updates and saves an expiry on an idle feed', () => {
     vi.useFakeTimers();
     const store = new Map<string, string>();
-    const { w, root } = make({ persist: true, storage: {
-      getItem: key => store.get(key) ?? null,
-      setItem: (key, value) => { store.set(key, value); }, removeItem: key => { store.delete(key); },
-    } });
+    const { w, root } = make({
+      persist: true,
+      storage: {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, value) => {
+          store.set(key, value);
+        },
+        removeItem: (key) => {
+          store.delete(key);
+        },
+      },
+    });
     const record = w.alerts.add({ source: { kind: 'price', price: 105 }, expiresAt: Date.now() / 1000 + 1 });
     w.openAlerts();
     vi.advanceTimersByTime(1300);
@@ -573,12 +668,22 @@ describe('widget alert list', () => {
 
   it('reports a nonportable host payload without aborting widget teardown', () => {
     const store = new Map<string, string>();
-    const { w } = make({ persist: true, storage: {
-      getItem: key => store.get(key) ?? null,
-      setItem: (key, value) => { store.set(key, value); }, removeItem: key => { store.delete(key); },
-    } });
+    const { w } = make({
+      persist: true,
+      storage: {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, value) => {
+          store.set(key, value);
+        },
+        removeItem: (key) => {
+          store.delete(key);
+        },
+      },
+    });
     const errors: string[] = [];
-    w.on('status', event => { if (event.kind === 'error') errors.push(event.text); });
+    w.on('status', (event) => {
+      if (event.kind === 'error') errors.push(event.text);
+    });
     w.alerts.add({ source: { kind: 'price', price: 105 }, payload: { callback: () => {} } });
     expect(() => w.destroy()).not.toThrow();
     expect(w.isDestroyed).toBe(true);
@@ -590,15 +695,21 @@ describe('widget alert list', () => {
 describe('alert context actions', () => {
   it('seeds the clicked plot and bar reading instead of the first plot or latest bar', () => {
     const { w, root } = make();
-    w.series.setData([{ time: 1000, open: 100, high: 101, low: 99, close: 100, oi: 0 },
-      { time: 1060, open: 110, high: 111, low: 109, close: 110, oi: 20 }]);
+    w.series.setData([
+      { time: 1000, open: 100, high: 101, low: 99, close: 100, oi: 0 },
+      { time: 1060, open: 110, high: 111, low: 109, close: 110, oi: 20 },
+    ]);
     const study = w.chart.addIndicator('widget-alert-study');
-    const event: ContextMenuEvent = { paneIndex: study.paneIndex, point: { x: 150, y: 80 },
-      price: 0, time: 1000, index: 0,
+    const event: ContextMenuEvent = {
+      paneIndex: study.paneIndex,
+      point: { x: 150, y: 80 },
+      price: 0,
+      time: 1000,
+      index: 0,
       target: { kind: 'indicator', id: `indicator:${study.id}`, instanceId: study.id, plotKey: 'oi' },
-      preventDefault: () => {} };
-    const action = widget.contextMenuEntries(w.context, event)
-      .find(entry => 'id' in entry && entry.id === 'alert-indicator') as widget.MenuItem;
+      preventDefault: () => {},
+    };
+    const action = widget.contextMenuEntries(w.context, event).find((entry) => 'id' in entry && entry.id === 'alert-indicator') as widget.MenuItem;
     action.run!();
     expect(field(root, 'plotKey').value).toBe('oi');
     expect(field(root, 'value').value).toBe('0');
@@ -606,18 +717,27 @@ describe('alert context actions', () => {
 
   it('seeds a price or drawing alert from its actual target, and keeps study-pane units separate', () => {
     const { w, root } = make();
-    const event: ContextMenuEvent = { paneIndex: 0, point: { x: 150, y: 80 }, price: 107, time: 1000, index: 0,
-      target: { kind: 'empty', id: null }, preventDefault: () => {} };
+    const event: ContextMenuEvent = {
+      paneIndex: 0,
+      point: { x: 150, y: 80 },
+      price: 107,
+      time: 1000,
+      index: 0,
+      target: { kind: 'empty', id: null },
+      preventDefault: () => {},
+    };
     const menu = widget.contextMenuEntries(w.context, event);
-    const action = menu.find(entry => entry.kind !== 'separator' && entry.kind !== 'header' && entry.id === 'alert-create') as widget.MenuItem;
+    const action = menu.find((entry) => entry.kind !== 'separator' && entry.kind !== 'header' && entry.id === 'alert-create') as widget.MenuItem;
     expect(action).toBeDefined();
     action.run!();
     expect(field(root, 'price').value).toBe('107');
     w.context.overlays.closeAll();
-    expect(widget.contextMenuEntries(w.context, { ...event, paneIndex: 1 }).some(entry => 'id' in entry && entry.id === 'alert-create')).toBe(false);
+    expect(widget.contextMenuEntries(w.context, { ...event, paneIndex: 1 }).some((entry) => 'id' in entry && entry.id === 'alert-create')).toBe(
+      false,
+    );
     const line = w.draw.add({ tool: 'horizontal-line', paneIndex: 0, style: {}, points: [{ time: 1000, price: 109 }] });
     const drawingMenu = widget.contextMenuEntries(w.context, { ...event, target: { kind: 'drawing', id: `draw:${line.id}` } });
-    const drawingAction = drawingMenu.find(entry => 'id' in entry && entry.id === 'alert-drawing') as widget.MenuItem;
+    const drawingAction = drawingMenu.find((entry) => 'id' in entry && entry.id === 'alert-drawing') as widget.MenuItem;
     expect(drawingAction).toBeDefined();
     drawingAction.run!();
     click(root, 'save-alert');

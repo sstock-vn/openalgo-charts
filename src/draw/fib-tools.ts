@@ -8,12 +8,31 @@ import { fibAlertValue, fibAlertLevels } from './alert-values';
 import { distToSegment, distToRect, rectOf, extendSegment } from './geometry';
 import {
   type SettingsSchema,
-  LINE_FIELDS, FILL_FIELDS, LEVEL_FIELDS, EXTEND_FIELDS, FONT_FIELDS, LINE_WIDTH_FIELD, LINE_STYLE_FIELD,
-  FIB_LEG_FIELDS, FIB_LABEL_FIELDS, composeSettings,
+  LINE_FIELDS,
+  FILL_FIELDS,
+  LEVEL_FIELDS,
+  EXTEND_FIELDS,
+  FONT_FIELDS,
+  LINE_WIDTH_FIELD,
+  LINE_STYLE_FIELD,
+  FIB_LEG_FIELDS,
+  FIB_LABEL_FIELDS,
+  composeSettings,
 } from './schema';
 import {
-  DEFAULT_FIB, DEFAULT_FIB_FAN, DEFAULT_GANN_FAN, DEFAULT_GANN_BOX, DEFAULT_FIB_TIME_ZONE,
-  activeLevels, cloneLevels, cycleColor, levelColor, formatRatio, gannLabel, fibLevelPrice, fibRatioText,
+  DEFAULT_FIB,
+  DEFAULT_FIB_FAN,
+  DEFAULT_GANN_FAN,
+  DEFAULT_GANN_BOX,
+  DEFAULT_FIB_TIME_ZONE,
+  activeLevels,
+  cloneLevels,
+  cycleColor,
+  levelColor,
+  formatRatio,
+  gannLabel,
+  fibLevelPrice,
+  fibRatioText,
 } from './levels';
 import { applyStroke, withFill, label } from './tool-paint';
 import { dashFor } from '../render/line';
@@ -32,7 +51,15 @@ function fibText(lv: FibLevel): string {
 
 // ── fibonacci ─────────────────────────────────────────────────────────────
 
-const FIB_SETTINGS: SettingsSchema = composeSettings([LINE_FIELDS, FIB_LEG_FIELDS, LEVEL_FIELDS, FIB_LABEL_FIELDS, FILL_FIELDS, EXTEND_FIELDS, FONT_FIELDS]);
+const FIB_SETTINGS: SettingsSchema = composeSettings([
+  LINE_FIELDS,
+  FIB_LEG_FIELDS,
+  LEVEL_FIELDS,
+  FIB_LABEL_FIELDS,
+  FILL_FIELDS,
+  EXTEND_FIELDS,
+  FONT_FIELDS,
+]);
 
 /** A retracement or extension level's label: its text by `levelLabel`, then the price by `levelPrice`. */
 function fibLevelText(c: DrawContext, lv: FibLevel, price: number): string {
@@ -60,8 +87,11 @@ function strokeFibLeg(c: DrawContext, anchors: 2 | 3): void {
 /** Retracement (2 anchors) and extension (3) share the level-drawing body. */
 function fibTool(id: string, name: string, anchors: 2 | 3): DrawingTool {
   return {
-    id, name, points: anchors,
-    alertValue: fibAlertValue(anchors, DEFAULT_FIB), alertLevels: fibAlertLevels(DEFAULT_FIB),
+    id,
+    name,
+    points: anchors,
+    alertValue: fibAlertValue(anchors, DEFAULT_FIB),
+    alertLevels: fibAlertLevels(DEFAULT_FIB),
     defaultStyle: { showLabels: true, levels: cloneLevels(DEFAULT_FIB), fill: true, fillOpacity: 0.06 },
     settings: FIB_SETTINGS,
     draw: (c) => {
@@ -105,8 +135,7 @@ function fibTool(id: string, name: string, anchors: 2 | 3): DrawingTool {
     distance: (x, y, h) => {
       const levels = activeLevels(h.drawing.style.levels, DEFAULT_FIB);
       const x0 = h.drawing.style.extendLeft === true ? 0 : Math.min(h.pts[0].x, h.pts[anchors - 1]!.x);
-      const x1 = h.drawing.style.extendRight === true
-        ? h.rc.plotWidth : Math.max(h.pts[0].x, h.pts[anchors - 1]!.x);
+      const x1 = h.drawing.style.extendRight === true ? h.rc.plotWidth : Math.max(h.pts[0].x, h.pts[anchors - 1]!.x);
       if (x < x0 - 4 || x > x1 + 4) return null;
       let best = Infinity;
       for (const lv of levels) {
@@ -132,8 +161,11 @@ const LADDER_SETTINGS: SettingsSchema = composeSettings([LINE_WIDTH_FIELD, LINE_
 
 /** Fib channel: fib levels spread across a trend leg, parallel to it. */
 export const FIB_CHANNEL: DrawingTool = {
-  id: 'fib-channel', name: 'Fib Channel', points: 3,
-  alertValue: fibAlertValue('channel', DEFAULT_FIB), alertLevels: fibAlertLevels(DEFAULT_FIB),
+  id: 'fib-channel',
+  name: 'Fib Channel',
+  points: 3,
+  alertValue: fibAlertValue('channel', DEFAULT_FIB),
+  alertLevels: fibAlertLevels(DEFAULT_FIB),
   defaultStyle: { showLabels: true, levels: cloneLevels(DEFAULT_FIB) },
   settings: composeSettings([LINE_WIDTH_FIELD, LINE_STYLE_FIELD, LEVEL_FIELDS, EXTEND_FIELDS, FONT_FIELDS]),
   draw: (c) => {
@@ -150,7 +182,9 @@ export const FIB_CHANNEL: DrawingTool = {
       const [s, e] = extendSegment(
         { x: a.x + offX * lv.ratio, y: a.y + offY * lv.ratio },
         { x: b.x + offX * lv.ratio, y: b.y + offY * lv.ratio },
-        c.rc.plotWidth * d, left, right,
+        c.rc.plotWidth * d,
+        left,
+        right,
       );
       const color = fibColor(lv);
       c.ctx.strokeStyle = color;
@@ -174,7 +208,9 @@ export const FIB_CHANNEL: DrawingTool = {
       const [s, e] = extendSegment(
         { x: a.x + (w.x - b.x) * lv.ratio, y: a.y + (w.y - b.y) * lv.ratio },
         { x: b.x + (w.x - b.x) * lv.ratio, y: b.y + (w.y - b.y) * lv.ratio },
-        h.rc.plotWidth, left, right,
+        h.rc.plotWidth,
+        left,
+        right,
       );
       const dd = distToSegment(x, y, s, e);
       if (dd < best) best = dd;
@@ -189,7 +225,9 @@ export const FIB_CHANNEL: DrawingTool = {
  * colour and fall back to the drawing's own.
  */
 export const FIB_TIME_ZONE: DrawingTool = {
-  id: 'fib-time-zone', name: 'Fib Time Zone', points: 2,
+  id: 'fib-time-zone',
+  name: 'Fib Time Zone',
+  points: 2,
   defaultStyle: { showLabels: true, levels: cloneLevels(DEFAULT_FIB_TIME_ZONE) },
   settings: composeSettings([LINE_FIELDS, LEVEL_FIELDS, FONT_FIELDS]),
   draw: (c) => {
@@ -228,7 +266,9 @@ export const FIB_TIME_ZONE: DrawingTool = {
 
 /** Rays from the anchor at fib fractions of the leg: the speed resistance fan. */
 export const FIB_FAN: DrawingTool = {
-  id: 'fib-fan', name: 'Fib Fan', points: 2,
+  id: 'fib-fan',
+  name: 'Fib Fan',
+  points: 2,
   defaultStyle: { showLabels: true, levels: cloneLevels(DEFAULT_FIB_FAN) },
   settings: LADDER_SETTINGS,
   draw: (c) => {
@@ -255,8 +295,7 @@ export const FIB_FAN: DrawingTool = {
     const [a, b] = h.pts;
     let best = Infinity;
     for (const lv of levels) {
-      best = Math.min(best, distToSegment(x, y, a,
-        extendSegment(a, { x: b.x, y: a.y + (b.y - a.y) * lv.ratio }, h.rc.plotWidth, false, true)[1]));
+      best = Math.min(best, distToSegment(x, y, a, extendSegment(a, { x: b.x, y: a.y + (b.y - a.y) * lv.ratio }, h.rc.plotWidth, false, true)[1]));
     }
     return Number.isFinite(best) ? best : null;
   },
@@ -268,7 +307,9 @@ export const FIB_FAN: DrawingTool = {
  * 2x1 is 2; each angle keeps its own colour from the cycle palette.
  */
 export const GANN_FAN: DrawingTool = {
-  id: 'gann-fan', name: 'Gann Fan', points: 2,
+  id: 'gann-fan',
+  name: 'Gann Fan',
+  points: 2,
   defaultStyle: { showLabels: true, levels: cloneLevels(DEFAULT_GANN_FAN) },
   settings: LADDER_SETTINGS,
   draw: (c) => {
@@ -299,8 +340,7 @@ export const GANN_FAN: DrawingTool = {
     if (Math.abs(dx) < 0.5) return null;
     let best = Infinity;
     for (const lv of activeLevels(h.drawing.style.levels, DEFAULT_GANN_FAN)) {
-      best = Math.min(best, distToSegment(x, y, a,
-        extendSegment(a, { x: a.x + dx, y: a.y + dy * lv.ratio }, h.rc.plotWidth, false, true)[1]));
+      best = Math.min(best, distToSegment(x, y, a, extendSegment(a, { x: a.x + dx, y: a.y + dy * lv.ratio }, h.rc.plotWidth, false, true)[1]));
     }
     return Number.isFinite(best) ? best : null;
   },
@@ -312,7 +352,9 @@ export const GANN_FAN: DrawingTool = {
  * second's, so the box reads like a retracement laid over a date range.
  */
 export const GANN_BOX: DrawingTool = {
-  id: 'gann-box', name: 'Gann Box', points: 2,
+  id: 'gann-box',
+  name: 'Gann Box',
+  points: 2,
   defaultStyle: { fill: true, fillOpacity: 0.05, showLabels: true, levels: cloneLevels(DEFAULT_GANN_BOX) },
   settings: composeSettings([LINE_FIELDS, FILL_FIELDS, LEVEL_FIELDS, FONT_FIELDS]),
   draw: (c) => {
@@ -336,8 +378,10 @@ export const GANN_BOX: DrawingTool = {
       const color = fibColor(lv);
       c.ctx.strokeStyle = color;
       c.ctx.beginPath();
-      c.ctx.moveTo(x, r.y0); c.ctx.lineTo(x, r.y1);
-      c.ctx.moveTo(r.x0, y); c.ctx.lineTo(r.x1, y);
+      c.ctx.moveTo(x, r.y0);
+      c.ctx.lineTo(x, r.y1);
+      c.ctx.moveTo(r.x0, y);
+      c.ctx.lineTo(r.x1, y);
       c.ctx.stroke();
       if (c.style.showLabels !== false) label(c, fibText(lv), r.x1 + 4 * d, y, color);
     }

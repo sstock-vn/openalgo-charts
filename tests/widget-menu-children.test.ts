@@ -9,9 +9,17 @@ import { createOverlayStack, type OverlayStack } from '../src/widget/context';
 import { openMenu, type MenuRow } from '../src/widget/menu';
 import { installDom, asDoc, asEl, type FakeElement, type Dom } from './widget-form.test';
 
-interface Rig { dom: Dom; stack: OverlayStack; anchor: FakeElement; q(sel: string): FakeElement | null; qa(sel: string): FakeElement[] }
+interface Rig {
+  dom: Dom;
+  stack: OverlayStack;
+  anchor: FakeElement;
+  q(sel: string): FakeElement | null;
+  qa(sel: string): FakeElement[];
+}
 const stacks: OverlayStack[] = [];
-afterEach(() => { for (const s of stacks.splice(0)) s.destroy(); });
+afterEach(() => {
+  for (const s of stacks.splice(0)) s.destroy();
+});
 
 function rig(): Rig {
   const dom = installDom();
@@ -32,11 +40,32 @@ const rowsOf = (menu: FakeElement): FakeElement[] => menu.querySelectorAll('.oac
 
 describe('menu rows with children', () => {
   const rows = (ran: string[]): MenuRow[] => [
-    { label: 'Clone', onSelect: () => { ran.push('clone'); } },
-    { label: 'Order', onSelect: () => { ran.push('order'); }, children: [
-      { label: 'Bring to front', onSelect: () => { ran.push('front'); } },
-      { label: 'Send to back', onSelect: () => { ran.push('back'); } },
-    ] },
+    {
+      label: 'Clone',
+      onSelect: () => {
+        ran.push('clone');
+      },
+    },
+    {
+      label: 'Order',
+      onSelect: () => {
+        ran.push('order');
+      },
+      children: [
+        {
+          label: 'Bring to front',
+          onSelect: () => {
+            ran.push('front');
+          },
+        },
+        {
+          label: 'Send to back',
+          onSelect: () => {
+            ran.push('back');
+          },
+        },
+      ],
+    },
   ];
 
   it('opens the children beside the row on hover, and a pick runs it once and closes both menus', () => {

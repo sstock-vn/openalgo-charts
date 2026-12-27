@@ -27,5 +27,5 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 
 /** Whether every own string-keyed property holds a value, so reading one runs no getter. */
 export function hasOnlyDataProperties(value: object): boolean {
-  return Object.values(Object.getOwnPropertyDescriptors(value)).every(property => 'value' in property);
+  return Object.values(Object.getOwnPropertyDescriptors(value)).every((property) => 'value' in property);
 }

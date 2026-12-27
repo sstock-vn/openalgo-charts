@@ -11,17 +11,33 @@ const charts: Chart[] = [];
 function makeChart(): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: (t: number) => void) => {
+        cb(0);
+        return 0;
+      },
+    },
   });
   chart.applySize(800, 600);
-  chart.addSeries('candlestick').setData(Array.from({ length: 80 }, (_, i) => ({
-    time: 1700000000 + i * 60, open: 100 + i, high: 102 + i + (i % 3), low: 99 + i - (i % 2), close: 101 + i + (i % 5) - 2, volume: 100,
-  })));
+  chart.addSeries('candlestick').setData(
+    Array.from({ length: 80 }, (_, i) => ({
+      time: 1700000000 + i * 60,
+      open: 100 + i,
+      high: 102 + i + (i % 3),
+      low: 99 + i - (i % 2),
+      close: 101 + i + (i % 5) - 2,
+      volume: 100,
+    })),
+  );
   charts.push(chart);
   return chart;
 }
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 const last = (values: readonly (number | null | undefined)[] | undefined): number | null | undefined =>
   values === undefined ? undefined : values[values.length - 1];
@@ -41,7 +57,7 @@ describe('addIndicator with an instance id', () => {
     const back = chart.addIndicator('rsi', { length: 5 }, { instanceId: 'osc', paneIndex: osc.paneIndex });
     expect(back.id).toBe('osc');
     expect(last(reader.values().ma as (number | null)[])).toBe(before);
-    expect(chart.getState().indicators!.filter(item => item.instanceId === 'osc')).toHaveLength(1);
+    expect(chart.getState().indicators!.filter((item) => item.instanceId === 'osc')).toHaveLength(1);
   });
 
   it('refuses an id a study on the chart holds, and one that is not an id, before adding anything', () => {

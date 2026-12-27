@@ -28,8 +28,10 @@ import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
 type Text = (key: string, fallback: string, values?: Record<string, string | number>) => string;
 
 /** The Layouts menu's messages, under `schema.ui.layouts`. Internal. */
-export const layoutText = (ctx: WidgetContext): Text => (key, fallback, values = {}) =>
-  widgetText(ctx, `schema.ui.layouts.${key}`, values, fallback);
+export const layoutText =
+  (ctx: WidgetContext): Text =>
+  (key, fallback, values = {}) =>
+    widgetText(ctx, `schema.ui.layouts.${key}`, values, fallback);
 
 /**
  * What the held layout's status line says, and what the top bar button's tip
@@ -42,7 +44,8 @@ export function layoutStatusText(ctx: WidgetContext, state: LayoutsState): strin
   if (state.catalog?.autosave) {
     if (state.autosave === 'saving') return text('saving', 'Saving');
     if (state.autosave === 'failed') return text('failed', 'Could not save');
-    if (state.autosave === 'pending') return state.suspended ? text('suspended', 'Autosave waits for the replay to end') : text('pending', 'Waiting to save');
+    if (state.autosave === 'pending')
+      return state.suspended ? text('suspended', 'Autosave waits for the replay to end') : text('pending', 'Waiting to save');
     return text('saved', 'Saved');
   }
   return state.dirty ? text('dirty', 'Unsaved changes') : text('saved', 'Saved');
@@ -56,10 +59,14 @@ export function layoutStatusText(ctx: WidgetContext, state: LayoutsState): strin
  */
 export function sayLayoutFailures(controller: LayoutsController, text: Text, say: (message: string) => void): () => void {
   let failing = false;
-  return controller.subscribe(state => {
+  return controller.subscribe((state) => {
     const failed = state.autosave === 'failed' && !state.conflict;
     if (!failing && (failed || state.conflict)) {
-      say(failed ? text('autosaveStopped', 'Autosave stopped: the layout could not be saved') : text('conflictStatus', 'The layout was changed in another window'));
+      say(
+        failed
+          ? text('autosaveStopped', 'Autosave stopped: the layout could not be saved')
+          : text('conflictStatus', 'The layout was changed in another window'),
+      );
     }
     failing = failed || state.conflict;
   });
@@ -80,7 +87,7 @@ export const layoutsMenuPart = lazyPart(() => import('./layouts-menu'));
  * rejects when it could not load or the widget was destroyed by then.
  */
 export function openLayoutsMenu(ctx: WidgetContext, controller: LayoutsController, anchor?: HTMLElement): Promise<PanelHandle> {
-  return layoutsMenuPart.load().then(module => {
+  return layoutsMenuPart.load().then((module) => {
     // A menu mounted on a destroyed widget would sit off the page, open and still following the controller.
     if (ctx.chart.isDestroyed) throw new Error('The widget was destroyed before its Layouts menu opened');
     return module.mountLayoutsMenu(ctx, controller, anchor);
@@ -88,7 +95,9 @@ export function openLayoutsMenu(ctx: WidgetContext, controller: LayoutsControlle
 }
 
 /** The menu a control of the shell opens, and the request it has on its way (lazy.ts). Internal. */
-export interface LayoutsMenuSlot extends PartSlot { handle: PanelHandle | null }
+export interface LayoutsMenuSlot extends PartSlot {
+  handle: PanelHandle | null;
+}
 
 /**
  * Open the menu for a control of the shell: at once when it has arrived,
@@ -96,11 +105,26 @@ export interface LayoutsMenuSlot extends PartSlot { handle: PanelHandle | null }
  * user has moved on, and once however often the control is pressed
  * meanwhile. Internal.
  */
-export function showLayoutsMenu(ctx: WidgetContext, controller: LayoutsController, anchor: HTMLElement | undefined,
-  menu: LayoutsMenuSlot, live: () => boolean): void {
-  if (menu.handle?.isOpen()) { menu.handle.el.focus(); return; }
-  usePart(layoutsMenuPart, module => { menu.handle = module.mountLayoutsMenu(ctx, controller, anchor); },
-    error => ctx.toast(partFailed(ctx, layoutText(ctx)('title', 'Layouts'), error), 'error'), live, { slot: menu, doc: ctx.document, from: anchor });
+export function showLayoutsMenu(
+  ctx: WidgetContext,
+  controller: LayoutsController,
+  anchor: HTMLElement | undefined,
+  menu: LayoutsMenuSlot,
+  live: () => boolean,
+): void {
+  if (menu.handle?.isOpen()) {
+    menu.handle.el.focus();
+    return;
+  }
+  usePart(
+    layoutsMenuPart,
+    (module) => {
+      menu.handle = module.mountLayoutsMenu(ctx, controller, anchor);
+    },
+    (error) => ctx.toast(partFailed(ctx, layoutText(ctx)('title', 'Layouts'), error), 'error'),
+    live,
+    { slot: menu, doc: ctx.document, from: anchor },
+  );
 }
 
 /** The top bar's Layouts button, which shows before the menu has loaded. */
@@ -132,7 +156,7 @@ interface WidgetLayoutsOptions extends WidgetDialogOptions {
 /** Wire `widget`'s layouts and templates, or null when its host passed neither a store nor a controller. */
 export function attachWidgetLayouts(widget: Widget, options: WidgetLayoutsOptions): WidgetLayouts | null {
   const store = options.workspaces;
-  const given = options.layouts === false ? null : options.layouts ?? null;
+  const given = options.layouts === false ? null : (options.layouts ?? null);
   if (store === undefined && given === null) return null;
   const ctx = widget.context;
   const text = layoutText(ctx);
@@ -142,24 +166,32 @@ export function attachWidgetLayouts(widget: Widget, options: WidgetLayoutsOption
   const controller = given ?? own;
   const menu: LayoutsMenuSlot = { handle: null, waiting: null };
   let destroyed = false;
-  const offState = own === null ? undefined : sayLayoutFailures(own, text, message => ctx.status(message, 'error'));
+  const offState = own === null ? undefined : sayLayoutFailures(own, text, (message) => ctx.status(message, 'error'));
   // A change inside autosave's quiet period is written when the page is hidden:
   // a tab switched away from may be closed without coming back. Best effort on
   // pagehide, since the store's write may not finish before the page goes.
   const doc = ctx.document;
   const win = doc.defaultView;
-  const flushHidden = (): void => { if (doc.visibilityState === 'hidden') void own?.flush(); };
-  const flushGone = (): void => { void own?.flush(); };
+  const flushHidden = (): void => {
+    if (doc.visibilityState === 'hidden') void own?.flush();
+  };
+  const flushGone = (): void => {
+    void own?.flush();
+  };
   if (own !== null) {
     doc.addEventListener('visibilitychange', flushHidden);
     win?.addEventListener('pagehide', flushGone);
-    void own.reload().then(async catalog => {
-      if (destroyed || catalog.activeWorkspaceId === null) return;
-      const report = await own.open(catalog.activeWorkspaceId);
-      if (!report.applied && !destroyed) ctx.status(text('notReopened', 'The last layout could not open here: {error}', { error: report.reason ?? '' }), 'error');
-    }).catch((error: unknown) => {
-      if (!destroyed) ctx.status(text('notLoaded', 'Saved layouts could not be read: {error}', { error: errorText(ctx, error) }), 'error');
-    });
+    void own
+      .reload()
+      .then(async (catalog) => {
+        if (destroyed || catalog.activeWorkspaceId === null) return;
+        const report = await own.open(catalog.activeWorkspaceId);
+        if (!report.applied && !destroyed)
+          ctx.status(text('notReopened', 'The last layout could not open here: {error}', { error: report.reason ?? '' }), 'error');
+      })
+      .catch((error: unknown) => {
+        if (!destroyed) ctx.status(text('notLoaded', 'Saved layouts could not be read: {error}', { error: errorText(ctx, error) }), 'error');
+      });
   }
   return {
     controller,

@@ -59,7 +59,11 @@ describe('PriceLine primitive', () => {
   it('setPrice requests a repaint via the host', () => {
     let updates = 0;
     const pl = new PriceLine({ price: 50, color: '#fff', lineWidth: 1, dashed: false, id: 'x' });
-    pl.attached({ requestUpdate: () => { updates++; } });
+    pl.attached({
+      requestUpdate: () => {
+        updates++;
+      },
+    });
     pl.setPrice(55);
     expect(pl.price).toBe(55);
     expect(updates).toBe(1);
@@ -68,7 +72,11 @@ describe('PriceLine primitive', () => {
   it('setOptions restyles in place and repaints', () => {
     let updates = 0;
     const pl = new PriceLine({ price: 50, color: '#e0b020', lineWidth: 1, dashed: true, id: 'ltp' });
-    pl.attached({ requestUpdate: () => { updates++; } });
+    pl.attached({
+      requestUpdate: () => {
+        updates++;
+      },
+    });
     pl.setOptions({ color: '#26a69a' });
     expect(pl.options().color).toBe('#26a69a');
     expect(updates).toBe(1);
@@ -95,8 +103,10 @@ describe('PriceLine primitive', () => {
     expect(full.rec.ops.find((o) => o.type === 'moveTo')!.args[0]).toBe(0); // full width
 
     const partial = makeCtx();
-    new PriceLine({ price: 50, color: '#fff', lineWidth: 1, dashed: false, id: 'b', extentFromRight: 0.3, leftLabel: 'BUY 100 LIMIT' })
-      .draw(partial.ctx, rc);
+    new PriceLine({ price: 50, color: '#fff', lineWidth: 1, dashed: false, id: 'b', extentFromRight: 0.3, leftLabel: 'BUY 100 LIMIT' }).draw(
+      partial.ctx,
+      rc,
+    );
     expect(partial.rec.ops.find((o) => o.type === 'moveTo')!.args[0]).toBe(420); // 600 * (1 - 0.3)
     expect(partial.rec.count('fillRect')).toBe(1); // right price tag
     expect(partial.rec.count('roundRect')).toBe(2); // group backplate + label segment
@@ -118,7 +128,11 @@ describe('PriceLine primitive', () => {
   it('setLeftLabel updates the tag + repaints', () => {
     let updates = 0;
     const pl = new PriceLine({ price: 50, color: '#fff', lineWidth: 1, dashed: false, id: 'position' });
-    pl.attached({ requestUpdate: () => { updates++; } });
+    pl.attached({
+      requestUpdate: () => {
+        updates++;
+      },
+    });
     pl.setLeftLabel('LONG 100  +1,250');
     expect(pl.options().leftLabel).toBe('LONG 100  +1,250');
     expect(updates).toBe(1);
@@ -136,9 +150,7 @@ describe('SeriesMarkers', () => {
   it('draws one glyph per visible marker and hit-tests it', () => {
     const { rc, seriesId } = makeRc();
     const m = new SeriesMarkers(seriesId);
-    m.setMarkers([
-      { time: 200, position: 'belowBar', shape: 'arrowUp', size: 'medium', color: '#26a69a', text: 'BUY', id: 'sig1' },
-    ]);
+    m.setMarkers([{ time: 200, position: 'belowBar', shape: 'arrowUp', size: 'medium', color: '#26a69a', text: 'BUY', id: 'sig1' }]);
     const { ctx } = makeCtx();
     m.draw(ctx, rc);
     // the marker is at index 1 (time 200), so hit-test near its recorded position

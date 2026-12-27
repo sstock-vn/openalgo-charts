@@ -18,12 +18,24 @@ import { RecordingContext } from './helpers/fake-ctx';
 
 class FontContext extends RecordingContext {
   public override measureText(text: string) {
-    return { width: text.length * Number(this.font.split(' ').find(part => part.endsWith('px'))?.slice(0, -2) ?? 10) * 0.6 };
+    return {
+      width:
+        text.length *
+        Number(
+          this.font
+            .split(' ')
+            .find((part) => part.endsWith('px'))
+            ?.slice(0, -2) ?? 10,
+        ) *
+        0.6,
+    };
   }
 }
 
 function context(patch: Partial<PrimitiveRenderContext> = {}): PrimitiveRenderContext {
-  const dataLayer = new DataLayer(), timeScale = new TimeScale(), priceScale = new PriceScale();
+  const dataLayer = new DataLayer(),
+    timeScale = new TimeScale(),
+    priceScale = new PriceScale();
   timeScale.setWidth(600);
   priceScale.setOptions({ marginTop: 0, marginBottom: 0 });
   priceScale.setHeight(400);
@@ -39,13 +51,15 @@ function tag(kind: 'order' | 'position', rc: PrimitiveRenderContext): { rect?: n
   const rec = new FontContext();
   (kind === 'order' ? new WorkingOrderLine(order) : new PositionMarker(position)).draw(rec as unknown as CanvasRenderingContext2D, rc);
   const label = rc.priceScale.format(25);
-  return { rect: rec.ops.find(op => op.type === 'fillRect')?.args, text: rec.ops.find(op => op.type === 'fillText' && op.text === label)?.args };
+  return { rect: rec.ops.find((op) => op.type === 'fillRect')?.args, text: rec.ops.find((op) => op.type === 'fillText' && op.text === label)?.args };
 }
 
-describe.each(['order', 'position'] as const)('the %s price tag', kind => {
+describe.each(['order', 'position'] as const)('the %s price tag', (kind) => {
   it.each([
-    ['left', -60, -120, -60, 1], ['right', 660, 660, 720, 1],
-    ['left', -60, -180, -90, 1.5], ['right', 660, 990, 1080, 1.5],
+    ['left', -60, -120, -60, 1],
+    ['right', 660, 660, 720, 1],
+    ['left', -60, -180, -90, 1.5],
+    ['right', 660, 990, 1080, 1.5],
   ] as const)('sits in the outer %s column at offset %s, inside [%s, %s] at dpr %s', (side, offset, low, high, dpr) => {
     const { rect, text } = tag(kind, context({ priceAxisSide: side, priceAxisOffset: offset, dpr }));
     expect(rect).toBeDefined();

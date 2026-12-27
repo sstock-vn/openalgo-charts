@@ -11,14 +11,21 @@ beforeEach(() => {
   downloads = [];
   status = { textContent: '' };
   const menu = { hidden: true, offsetWidth: 180, style: {}, contains: () => false };
-  const chart = label => ({ takeScreenshot: vi.fn(() => ({
-    toBlob: callback => conversions.push(() => callback(new Blob([label], { type: 'image/png' }))),
-  })) });
-  app = { chart: chart('primary'), chart2: chart('secondary'), focusPane: 2,
-    req: { symbol: 'AAPL', interval: '1d' }, p2: { symbol: 'MSFT', interval: '1h' } };
+  const chart = (label) => ({
+    takeScreenshot: vi.fn(() => ({
+      toBlob: (callback) => conversions.push(() => callback(new Blob([label], { type: 'image/png' }))),
+    })),
+  });
+  app = {
+    chart: chart('primary'),
+    chart2: chart('secondary'),
+    focusPane: 2,
+    req: { symbol: 'AAPL', interval: '1d' },
+    p2: { symbol: 'MSFT', interval: '1h' },
+  };
   vi.stubGlobal('window', { innerWidth: 1000 });
   vi.stubGlobal('document', {
-    getElementById: id => id === 'snapmenu' ? menu : id === 'status' ? status : null,
+    getElementById: (id) => (id === 'snapmenu' ? menu : id === 'status' ? status : null),
     addEventListener: vi.fn(),
     body: { appendChild: vi.fn() },
     createElement: () => {

@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  AVERAGE_INDICATORS,
-  MA_CROSS, MCGINLEY_DYNAMIC, MEDIAN, MA_RIBBON, TEMA, TWAP, VWMA, ALLIGATOR,
-} from '../src/indicators/averages';
+import { AVERAGE_INDICATORS, MA_CROSS, MCGINLEY_DYNAMIC, MEDIAN, MA_RIBBON, TEMA, TWAP, VWMA, ALLIGATOR } from '../src/indicators/averages';
 import { indicatorDefaults } from '../src/model/indicator-registry';
 import type { IndicatorDescriptor } from '../src/model/indicator-registry';
 import { sma, wma, rma } from '../src/indicators/calc';
@@ -13,11 +10,7 @@ import type { Bar } from '../src/model/bar';
  * `open = close` so does `ohlc4`, so every hand-computed expectation below can
  * be written against the close list whatever source the study defaults to.
  */
-const bars = (
-  n: number,
-  f: (i: number) => number,
-  v: (i: number) => number = (i) => 100 + i,
-): Bar[] =>
+const bars = (n: number, f: (i: number) => number, v: (i: number) => number = (i) => 100 + i): Bar[] =>
   Array.from({ length: n }, (_, i) => {
     const c = f(i);
     return { time: 1700000000 + i * 60, open: c, high: c + 1, low: c - 1, close: c, volume: v(i) };
@@ -37,7 +30,12 @@ const acrossIstMidnight = (): Bar[] => {
   const start = Date.UTC(2024, 0, 2, 16, 30) / 1000;
   const closes = [10, 20, 30, 40];
   return closes.map((c, i) => ({
-    time: start + i * 3600, open: c, high: c + 1, low: c - 1, close: c, volume: 100,
+    time: start + i * 3600,
+    open: c,
+    high: c + 1,
+    low: c - 1,
+    close: c,
+    volume: 100,
   }));
 };
 
@@ -53,10 +51,7 @@ describe('the reference platform averages: descriptor contract', () => {
   it('exports the ten averages with unique ids, all on the price pane', () => {
     expect(AVERAGE_INDICATORS).toHaveLength(10);
     const ids = AVERAGE_INDICATORS.map((d) => d.id);
-    expect(ids).toEqual([
-      'ma-cross', 'mcginley-dynamic', 'median', 'ma-ribbon', 'tema', 'twap', 'vwma', 'alligator',
-      'smma', 't3',
-    ]);
+    expect(ids).toEqual(['ma-cross', 'mcginley-dynamic', 'median', 'ma-ribbon', 'tema', 'twap', 'vwma', 'alligator', 'smma', 't3']);
     expect(new Set(ids).size).toBe(ids.length);
     for (const d of AVERAGE_INDICATORS) expect(d.placement).toBe('onchart');
   });
@@ -110,7 +105,11 @@ describe('the reference platform averages: descriptor contract', () => {
   });
 
   it('survives a feed that reports no volume', () => {
-    const flat = bars(60, (i) => 100 + i, () => 0);
+    const flat = bars(
+      60,
+      (i) => 100 + i,
+      () => 0,
+    );
     for (const d of AVERAGE_INDICATORS) {
       const values = run(d, flat);
       for (const plot of d.plots) {
@@ -157,7 +156,11 @@ describe('McGinley Dynamic', () => {
     // length 1 seeds on close[0], then mg = mg[1] + (src - mg[1]) / (1 * (src / mg[1])^4).
     // With 10 then 20 the ratio is 2, so the divisor is 16 and the line advances
     // 10 / 16: a fraction of the move, which is the whole point of the kernel.
-    const out = run(MCGINLEY_DYNAMIC, bars(2, (i) => [10, 20][i]), { length: 1 });
+    const out = run(
+      MCGINLEY_DYNAMIC,
+      bars(2, (i) => [10, 20][i]),
+      { length: 1 },
+    );
     expect(out.mg[0] as number).toBeCloseTo(10, 10);
     expect(out.mg[1] as number).toBeCloseTo(10.625, 10);
   });
@@ -165,7 +168,10 @@ describe('McGinley Dynamic', () => {
   it('sits still on a constant series', () => {
     // src == mg[1] makes the numerator zero whatever the divisor is, so the
     // recursion is a fixed point and any seeding error would show as drift.
-    const out = run(MCGINLEY_DYNAMIC, bars(40, () => 100));
+    const out = run(
+      MCGINLEY_DYNAMIC,
+      bars(40, () => 100),
+    );
     expect(out.mg[13] as number).toBeCloseTo(100, 10);
     expect(out.mg[39] as number).toBeCloseTo(100, 10);
   });
@@ -192,7 +198,10 @@ describe('Median', () => {
   });
 
   it('returns the constant itself on a constant series', () => {
-    const out = run(MEDIAN, bars(30, () => 42));
+    const out = run(
+      MEDIAN,
+      bars(30, () => 42),
+    );
     expect(out.median[29] as number).toBe(42);
     expect(out.medianEma[29] as number).toBeCloseTo(42, 10);
   });
@@ -229,9 +238,13 @@ describe('Moving Average Ribbon', () => {
     const closes = data.map((b) => b.close);
     const highs = data.map((b) => b.high);
     const out = run(MA_RIBBON, data, {
-      ma1Type: 'WMA', ma1Length: 10,
-      ma2Type: 'SMMA (RMA)', ma2Length: 15,
-      ma3Type: 'SMA', ma3Source: 'high', ma3Length: 8,
+      ma1Type: 'WMA',
+      ma1Length: 10,
+      ma2Type: 'SMMA (RMA)',
+      ma2Length: 15,
+      ma3Type: 'SMA',
+      ma3Source: 'high',
+      ma3Length: 8,
     });
     expect(out.ma1[i] as number).toBeCloseTo(wma(closes, 10)[i], 10);
     expect(out.ma2[i] as number).toBeCloseTo(rma(closes, 15)[i], 10);
@@ -239,7 +252,11 @@ describe('Moving Average Ribbon', () => {
   });
 
   it('reduces its VWMA lane to an SMA when volume is flat', () => {
-    const data = bars(60, (i) => 100 + Math.sin(i) * 5, () => 250);
+    const data = bars(
+      60,
+      (i) => 100 + Math.sin(i) * 5,
+      () => 250,
+    );
     const closes = data.map((b) => b.close);
     const out = run(MA_RIBBON, data, { ma1Type: 'VWMA', ma1Length: 20 });
     const expected = sma(closes, 20);
@@ -283,7 +300,10 @@ describe('TEMA', () => {
   });
 
   it('reproduces a flat series exactly', () => {
-    const out = run(TEMA, bars(40, () => 100));
+    const out = run(
+      TEMA,
+      bars(40, () => 100),
+    );
     expect(out.tema[39] as number).toBeCloseTo(100, 10);
   });
 });
@@ -314,8 +334,15 @@ describe('TWAP', () => {
 
 describe('VWMA', () => {
   it('collapses onto the SMA when volume is constant', () => {
-    const data = bars(50, (i) => 100 + Math.sin(i / 3) * 4, () => 1000);
-    const expected = sma(data.map((b) => b.close), 20);
+    const data = bars(
+      50,
+      (i) => 100 + Math.sin(i / 3) * 4,
+      () => 1000,
+    );
+    const expected = sma(
+      data.map((b) => b.close),
+      20,
+    );
     const out = run(VWMA, data);
     for (let i = 19; i < data.length; i++) expect(out.vwma[i] as number).toBeCloseTo(expected[i], 10);
   });
@@ -323,13 +350,25 @@ describe('VWMA', () => {
   it('leans on the heavy bars', () => {
     // Volumes 1, 1, 8 over closes 10, 10, 20: (10 + 10 + 160) / 10 = 18, well
     // above the 13.33 an unweighted mean would give.
-    const data = bars(3, (i) => [10, 10, 20][i], (i) => [1, 1, 8][i]);
+    const data = bars(
+      3,
+      (i) => [10, 10, 20][i],
+      (i) => [1, 1, 8][i],
+    );
     const out = run(VWMA, data, { length: 3 });
     expect(out.vwma[2] as number).toBeCloseTo(18, 10);
   });
 
   it('goes blank rather than dividing by zero volume', () => {
-    const out = run(VWMA, bars(40, (i) => 100 + i, () => 0), { length: 5 });
+    const out = run(
+      VWMA,
+      bars(
+        40,
+        (i) => 100 + i,
+        () => 0,
+      ),
+      { length: 5 },
+    );
     expect(out.vwma.every((v) => v === null)).toBe(true);
   });
 
@@ -345,7 +384,12 @@ describe('Williams Alligator', () => {
     // hl2 equals close here. rma(2) over 10, 14, 12, 13 seeds at 12 on bar 1,
     // then (12 + 12) / 2 = 12 and (12 + 13) / 2 = 12.5.
     const out = run(ALLIGATOR, jagged(), {
-      jawLength: 2, jawOffset: 0, teethLength: 2, teethOffset: 0, lipsLength: 2, lipsOffset: 0,
+      jawLength: 2,
+      jawOffset: 0,
+      teethLength: 2,
+      teethOffset: 0,
+      lipsLength: 2,
+      lipsOffset: 0,
     });
     expect(out.jaw).toEqual([null, 12, 12, 12.5]);
     expect(out.jaw).toEqual(out.lips);
@@ -360,9 +404,9 @@ describe('Williams Alligator', () => {
 
   it('first prints each line at length - 1 + offset', () => {
     const out = run(ALLIGATOR, wave());
-    expect(firstLive(out.jaw)).toBe(28);   // 21 - 1 + 8
+    expect(firstLive(out.jaw)).toBe(28); // 21 - 1 + 8
     expect(firstLive(out.teeth)).toBe(17); // 13 - 1 + 5
-    expect(firstLive(out.lips)).toBe(10);  //  8 - 1 + 3
+    expect(firstLive(out.lips)).toBe(10); //  8 - 1 + 3
   });
 
   it('matches the RMA composition the reference writes, bar for bar', () => {

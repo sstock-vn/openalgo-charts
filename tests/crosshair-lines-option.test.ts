@@ -9,7 +9,9 @@ import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 import type { RecordingContext } from './helpers/fake-ctx';
 import type { Bar } from '../src/model/bar';
 
-beforeAll(() => { (globalThis as unknown as { window?: unknown }).window ??= {}; });
+beforeAll(() => {
+  (globalThis as unknown as { window?: unknown }).window ??= {};
+});
 
 const BARS: Bar[] = Array.from({ length: 90 }, (_, i) => ({ time: 1735699500 + i * 300, open: 100, high: 103, low: 97, close: 101, volume: 1 }));
 
@@ -17,8 +19,16 @@ function build(): { chart: Chart; el: FakeElement } {
   const doc = fakeDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   chart.addSeries('candlestick').setData(BARS);

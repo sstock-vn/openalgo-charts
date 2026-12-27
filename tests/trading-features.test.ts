@@ -8,10 +8,12 @@ import { checkTradingFeature, ORDER_DURATIONS, type TradingFeatureRequest, type 
 describe('advanced trading feature declarations', () => {
   it('refuses an operation that no source declares', () => {
     expect(checkTradingFeature(undefined, { feature: 'close' })).toEqual({
-      supported: false, reason: 'Closing a position is not declared by this provider',
+      supported: false,
+      reason: 'Closing a position is not declared by this provider',
     });
     expect(checkTradingFeature({}, { feature: 'accounts' })).toEqual({
-      supported: false, reason: 'Account data is not declared by this provider',
+      supported: false,
+      reason: 'Account data is not declared by this provider',
     });
   });
 
@@ -25,10 +27,14 @@ describe('advanced trading feature declarations', () => {
   it('accepts only the durations a provider lists', () => {
     const features: TradingFeatures = { durations: ['DAY', 'GTD'] };
     expect(checkTradingFeature(features, { feature: 'duration', duration: 'GTD' })).toEqual({ supported: true });
-    expect(checkTradingFeature(features, { feature: 'duration', duration: 'IOC' })).toEqual({ supported: false, reason: 'Duration IOC is not supported' });
+    expect(checkTradingFeature(features, { feature: 'duration', duration: 'IOC' })).toEqual({
+      supported: false,
+      reason: 'Duration IOC is not supported',
+    });
     expect(checkTradingFeature(features, { feature: 'duration' }).supported).toBe(false);
     expect(checkTradingFeature({}, { feature: 'duration', duration: 'DAY' })).toEqual({
-      supported: false, reason: 'Order duration is not declared by this provider',
+      supported: false,
+      reason: 'Order duration is not declared by this provider',
     });
     expect(checkTradingFeature({ durations: 'DAY' as unknown as never }, { feature: 'duration', duration: 'DAY' }).supported).toBe(false);
     expect(ORDER_DURATIONS).toEqual(['DAY', 'IOC', 'FOK', 'GTC', 'GTD']);
@@ -37,10 +43,18 @@ describe('advanced trading feature declarations', () => {
   it('treats a provider that cannot answer as unavailable, and hands it a frozen request', () => {
     const provider = vi.fn((_request: Readonly<TradingFeatureRequest>) => undefined);
     expect(checkTradingFeature(provider, { feature: 'preview', symbol: 'SYN', mode: 'analyzer' })).toEqual({
-      supported: false, reason: 'Trading features are unavailable',
+      supported: false,
+      reason: 'Trading features are unavailable',
     });
     expect(Object.isFrozen(provider.mock.calls[0][0])).toBe(true);
-    expect(checkTradingFeature(() => { throw new Error('metadata lost'); }, { feature: 'preview' }).supported).toBe(false);
+    expect(
+      checkTradingFeature(
+        () => {
+          throw new Error('metadata lost');
+        },
+        { feature: 'preview' },
+      ).supported,
+    ).toBe(false);
     expect(checkTradingFeature((() => Promise.resolve({ preview: true })) as never, { feature: 'preview' }).supported).toBe(false);
   });
 });

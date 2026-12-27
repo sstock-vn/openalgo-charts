@@ -17,12 +17,15 @@ import type { DataFeed } from '../src/feed/types';
 const CEILING = 2 ** 31 - 1;
 const WEEKS = 3e9;
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /** The delays every setInterval and setTimeout call was given. */
 function delays(): { interval: number[]; timeout: number[] } {
   const seen = { interval: [] as number[], timeout: [] as number[] };
-  const interval = globalThis.setInterval, timeout = globalThis.setTimeout;
+  const interval = globalThis.setInterval,
+    timeout = globalThis.setTimeout;
   vi.spyOn(globalThis, 'setInterval').mockImplementation(((cb: () => void, ms?: number) => {
     seen.interval.push(ms ?? 0);
     return interval(cb, Math.min(ms ?? 0, CEILING));
@@ -36,8 +39,12 @@ function delays(): { interval: number[]; timeout: number[] } {
 
 /** A seeded random walk, the shape of a traded stock. */
 function walk(n: number): Bar[] {
-  let seed = 7, price = 1480;
-  const next = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  let seed = 7,
+    price = 1480;
+  const next = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647 - 0.5;
+  };
   return Array.from({ length: n }, (_, i) => {
     const open = price;
     price = Math.max(1, price + next() * 12);
@@ -49,7 +56,10 @@ describe('timers held under the platform ceiling', () => {
   it('a very slow replay asks for an interval the platform can hold', () => {
     const seen = delays();
     const chart = new Chart(fakeDocument().createElement('div'), {
-      document: fakeDocument(), raf: { schedule: () => 0 }, pixelRatio: () => 1, shortcuts: false,
+      document: fakeDocument(),
+      raf: { schedule: () => 0 },
+      pixelRatio: () => 1,
+      shortcuts: false,
     });
     chart.applySize(800, 600);
     const series = chart.addSeries('candlestick');
@@ -72,9 +82,9 @@ describe('timers held under the platform ceiling', () => {
   });
 
   it('a history deadline in weeks waits rather than failing at once', async () => {
-    const answer = withHistoryDeadline({ timeoutMs: WEEKS }, () => new Promise<string>(resolve => setTimeout(() => resolve('bars'), 30)));
+    const answer = withHistoryDeadline({ timeoutMs: WEEKS }, () => new Promise<string>((resolve) => setTimeout(() => resolve('bars'), 30)));
     await expect(answer).resolves.toBe('bars');
-    const feed: DataFeed = { getBars: () => new Promise<Bar[]>(resolve => setTimeout(() => resolve(walk(3)), 30)) };
+    const feed: DataFeed = { getBars: () => new Promise<Bar[]>((resolve) => setTimeout(() => resolve(walk(3)), 30)) };
     const pool = new HistoryRequestPool(feed, { timeoutMs: WEEKS });
     await expect(pool.getBars({ symbol: 'SBIN', exchange: 'NSE', interval: '1m' })).resolves.toHaveLength(3);
   });
@@ -82,15 +92,21 @@ describe('timers held under the platform ceiling', () => {
   it('a socket watchdog set in weeks does not probe at once', async () => {
     const sent: string[] = [];
     const socket = {
-      readyState: 1, onopen: null, onclose: null, onerror: null,
+      readyState: 1,
+      onopen: null,
+      onclose: null,
+      onerror: null,
       onmessage: null as ((e: { data: string }) => void) | null,
-      send(frame: string) { sent.push(frame); }, close() {},
+      send(frame: string) {
+        sent.push(frame);
+      },
+      close() {},
     };
     const ws = new OpenAlgoWsFeed({ url: 'ws://x', apiKey: 'k', heartbeat: { timeoutMs: WEEKS }, socketFactory: () => socket });
     ws.connect();
     socket.onmessage?.({ data: JSON.stringify({ type: 'auth', status: 'success' }) });
-    await new Promise(resolve => setTimeout(resolve, 30));
-    expect(sent.some(frame => frame.includes('"ping"'))).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(sent.some((frame) => frame.includes('"ping"'))).toBe(false);
     ws.close();
   });
 });

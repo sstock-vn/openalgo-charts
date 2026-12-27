@@ -151,7 +151,7 @@ function handlesOf(d: Drawing, pts: readonly ScreenPoint[]): Array<DrawingHandle
   if (tool?.handles !== undefined && d.space !== 'viewport' && pts.length >= tool.points) {
     return tool.handles(pts, d).map((h, index) => ({ ...h, index }));
   }
-  return handleIndices(d.tool, pts.length).map(index => ({ at: pts[index]!, index })); // an index from the anchor count
+  return handleIndices(d.tool, pts.length).map((index) => ({ at: pts[index]!, index })); // an index from the anchor count
 }
 
 export class DrawingLayer implements IPrimitive {
@@ -181,13 +181,21 @@ export class DrawingLayer implements IPrimitive {
     this._order = order;
   }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
   // A series layer paints on the base canvas, and over the series while the
   // entry it is placed above is not on its pane.
-  public zOrder(): ZOrder { return this._order === 'series' ? 'normal' : this._order; }
+  public zOrder(): ZOrder {
+    return this._order === 'series' ? 'normal' : this._order;
+  }
   /** Drawings overlay the price range; they never drive it. */
-  public autoscaleInfo(): null { return null; }
+  public autoscaleInfo(): null {
+    return null;
+  }
 
   /**
    * The drawings this layer paints and answers for. The hit boxes kept for
@@ -273,7 +281,8 @@ export class DrawingLayer implements IPrimitive {
   public axisMarks(rc: PrimitiveRenderContext): AxisMarks | null {
     const p = this._preview;
     if (p !== null && this._previewMarks === 'own') return drawingAxisMarks([p], [p.id], { ...this._look, axisMarks: true }, rc);
-    return p === null || this._previewMarks === 'none' ? drawingAxisMarks(this._drawings, this._selected, this._look, rc)
+    return p === null || this._previewMarks === 'none'
+      ? drawingAxisMarks(this._drawings, this._selected, this._look, rc)
       : drawingAxisMarks([...this._drawings, p], [...this._selected, p.id], this._look, rc);
   }
 
@@ -347,12 +356,16 @@ export class DrawingLayer implements IPrimitive {
    * you cannot see is a handle you cannot grab. Pass null to release.
    */
   public setBelow(layer: DrawingLayer | readonly DrawingLayer[] | null): void {
-    const next = layer === null ? [] : Array.isArray(layer) ? [...layer as readonly DrawingLayer[]] : [layer as DrawingLayer];
+    const next = layer === null ? [] : Array.isArray(layer) ? [...(layer as readonly DrawingLayer[])] : [layer as DrawingLayer];
     if (next.length === this._below.length && next.every((item, i) => item === this._below[i])) return;
-    for (const old of this._below) if (!next.includes(old)) { old._above = null; old._host?.requestUpdate(); }
+    for (const old of this._below)
+      if (!next.includes(old)) {
+        old._above = null;
+        old._host?.requestUpdate();
+      }
     this._below = next;
     for (const item of next) {
-      if (item._above !== null && item._above !== this) item._above._below = item._above._below.filter(other => other !== item);
+      if (item._above !== null && item._above !== this) item._above._below = item._above._below.filter((other) => other !== item);
       item._above = this;
       item._host?.requestUpdate();
     }
@@ -413,7 +426,11 @@ export class DrawingLayer implements IPrimitive {
     ctx.beginPath();
     ctx.rect(0, 0, Math.round(rc.plotWidth * rc.dpr), Math.round(rc.plotHeight * rc.dpr));
     ctx.clip();
-    try { withDrawingTextMetrics(ctx, () => this._drawContent(ctx, this._drawingContext(rc))); } finally { ctx.restore(); }
+    try {
+      withDrawingTextMetrics(ctx, () => this._drawContent(ctx, this._drawingContext(rc)));
+    } finally {
+      ctx.restore();
+    }
   }
 
   private _drawingContext(rc: PrimitiveRenderContext): PrimitiveRenderContext {
@@ -450,7 +467,10 @@ export class DrawingLayer implements IPrimitive {
       ctx.save();
       if (d === this._preview) ctx.globalAlpha = clamp(this._placing.previewOpacity ?? 0.7, 0, 1);
       tool.draw({
-        ctx, rc, drawing: d, selected: selected.has(d.id),
+        ctx,
+        rc,
+        drawing: d,
+        selected: selected.has(d.id),
         pts: media.map((p) => ({ x: p.x * dpr, y: p.y * dpr })),
         style: { ...style, color: style.color, lineWidth: style.lineWidth },
         formatPrice: (v) => rc.priceScale.format(v),
@@ -458,7 +478,14 @@ export class DrawingLayer implements IPrimitive {
       });
       ctx.restore();
       if (this._placeholder && tool.labelFrame && selected.has(d.id) && (d.text?.value ?? '') === '') {
-        labelPlaceholder(ctx, dpr, tool.labelFrame(media, { ...d, text: { ...d.text, value: this._placeholder } }), this._placeholder, d, style.color);
+        labelPlaceholder(
+          ctx,
+          dpr,
+          tool.labelFrame(media, { ...d, text: { ...d.text, value: this._placeholder } }),
+          this._placeholder,
+          d,
+          style.color,
+        );
       }
     }
 
@@ -480,9 +507,7 @@ export class DrawingLayer implements IPrimitive {
     if (first !== undefined) this._drawSnapRing(ctx, rc, first);
   }
 
-  private _drawPlacementGuide(
-    ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, points: readonly ScreenPoint[], drawing: Drawing,
-  ): void {
+  private _drawPlacementGuide(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, points: readonly ScreenPoint[], drawing: Drawing): void {
     const dpr = rc.dpr;
     ctx.save();
     ctx.globalAlpha *= 0.7;
@@ -509,14 +534,13 @@ export class DrawingLayer implements IPrimitive {
    * Anchor handles. A hover shows them light (thin, translucent) as a hint
    * that the shape can be grabbed; a selection shows them at full weight.
    */
-  private _drawHandles(
-    ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, pts: readonly ScreenPoint[], d: Drawing, light: boolean,
-  ): void {
-    const dpr = rc.dpr, look = this._look;
+  private _drawHandles(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, pts: readonly ScreenPoint[], d: Drawing, light: boolean): void {
+    const dpr = rc.dpr,
+      look = this._look;
     const radius = (look.handleRadius ?? HANDLE) * dpr;
     ctx.save();
     ctx.setLineDash([]);
-    ctx.lineWidth = Math.max(1, Math.round((light ? 1 : look.handleStrokeWidth ?? 1.5) * dpr));
+    ctx.lineWidth = Math.max(1, Math.round((light ? 1 : (look.handleStrokeWidth ?? 1.5)) * dpr));
     if (light) ctx.globalAlpha = 0.6;
     for (const { at: p, index: i } of handlesOf(d, pts)) {
       // The handle under the pointer, as the hit test named it, gets the halo.
@@ -585,9 +609,13 @@ export class DrawingLayer implements IPrimitive {
    */
   private _selectedPositions(): number[] {
     if (this._selectedAt !== null) return this._selectedAt;
-    const sel = new Set(this._selected), at: number[] = [];
-    if (sel.size > 0) this._drawings.forEach((d, i) => { if (sel.has(d.id) && d.locked !== true && d.visible !== false) at.push(i); });
-    return this._selectedAt = at;
+    const sel = new Set(this._selected),
+      at: number[] = [];
+    if (sel.size > 0)
+      this._drawings.forEach((d, i) => {
+        if (sel.has(d.id) && d.locked !== true && d.visible !== false) at.push(i);
+      });
+    return (this._selectedAt = at);
   }
 
   /**
@@ -608,12 +636,25 @@ export class DrawingLayer implements IPrimitive {
       if (!runnable(sel) || readOnly(sel)) continue;
       const handles = () => handlesOf(sel, this._points(rc, sel));
       // No handle is further out than the box the handles span, which is kept: a pointer outside it projects nothing.
-      if (!inHitBox(this._index.anchors[at] ??= spanOf(handles().map(h => h.at), radius), x, y)) continue;
+      if (
+        !inHitBox(
+          (this._index.anchors[at] ??= spanOf(
+            handles().map((h) => h.at),
+            radius,
+          )),
+          x,
+          y,
+        )
+      )
+        continue;
       for (const h of handles()) {
         if (Math.hypot(x - h.at.x, y - h.at.y) <= radius) {
           return {
             externalId: `draw:${sel.id}#${h.index}`,
-            zOrder: 'top', distance: 0, cursor: h.cursor ?? this._cursors.handle ?? 'grabbing', draggable: true,
+            zOrder: 'top',
+            distance: 0,
+            cursor: h.cursor ?? this._cursors.handle ?? 'grabbing',
+            draggable: true,
             ...(this._cursors.dragging === undefined ? {} : { dragCursor: this._cursors.dragging }),
           };
         }
@@ -628,7 +669,7 @@ export class DrawingLayer implements IPrimitive {
     // Reverse paint order, so the shape painted last wins a tie.
     for (let i = this._drawings.length - 1; i >= 0; i--) {
       const d = this._drawings[i]!; // i is in range
-      if (!inHitBox(this._index.bodies[i] ??= this._measure(d, rc, grab), x, y)) continue;
+      if (!inHitBox((this._index.bodies[i] ??= this._measure(d, rc, grab)), x, y)) continue;
       // An unselectable drawing is not there to the pointer: the click goes
       // through to whatever lies under it.
       if (d.visible === false || this._lockedOut(d) || d.policy?.selectable === false || !runnable(d)) continue;
@@ -655,7 +696,10 @@ export class DrawingLayer implements IPrimitive {
     const fixed = readOnly(best.d) || best.d.locked === true || this._lockedAll;
     return {
       externalId: `draw:${best.d.id}`,
-      zOrder: 'top', distance: best.distance, cursor: fixed ? 'pointer' : this._cursors.body ?? 'move', draggable: !fixed,
+      zOrder: 'top',
+      distance: best.distance,
+      cursor: fixed ? 'pointer' : (this._cursors.body ?? 'move'),
+      draggable: !fixed,
       ...(fixed || this._cursors.dragging === undefined ? {} : { dragCursor: this._cursors.dragging }),
     };
   }

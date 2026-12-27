@@ -9,25 +9,24 @@ const demoUrl = process.argv[2] ?? 'http://127.0.0.1:4173/examples/market-profil
 const output = fileURLToPath(new URL('../website/public/screenshots/market-profile-v2.1.1/', import.meta.url));
 await mkdir(output, { recursive: true });
 const captures = {};
-const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  const paint = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  page.on('pageerror', (error) => errors.push(error.message));
+  const paint = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const capture = async (name, options = {}) => {
     const bytes = await page.screenshot({ path: `${output}/${name}.png`, ...options });
     captures[name] = { file: `${name}.png`, sha256: digest(bytes), width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
   };
   const setSplit = async (split) => {
-    if (await page.evaluate(() => window.__mp().isSessionSplit(5)) === split) return;
+    if ((await page.evaluate(() => window.__mp().isSessionSplit(5))) === split) return;
     await paint();
     const point = await page.evaluate(() => {
       const chart = window.__chart();
       const session = window.__profileResult().sessions[5];
-      return { x: chart.timeScale.indexToX(375) + 30,
-        y: chart.panes()[0].priceScale.priceToY(session.poc) };
+      return { x: chart.timeScale.indexToX(375) + 30, y: chart.panes()[0].priceScale.priceToY(session.poc) };
     });
     await page.locator('#chart').click({ button: 'right', position: point });
     await page.getByRole('menuitem', { name: split ? 'Split this day' : 'Unsplit this day', exact: true }).click();
@@ -49,8 +48,11 @@ try {
   await paint();
   // Fit a full day vertically and give every period room. Crop only the chart;
   // the surrounding gallery supplies theme names and links to the live controls.
-  const chartTop = await page.locator('#chart').evaluate(node => node.getBoundingClientRect().top);
-  await page.locator('#chart').evaluate(node => { node.style.flex = 'none'; node.style.height = '660px'; });
+  const chartTop = await page.locator('#chart').evaluate((node) => node.getBoundingClientRect().top);
+  await page.locator('#chart').evaluate((node) => {
+    node.style.flex = 'none';
+    node.style.height = '660px';
+  });
   await page.setViewportSize({ width: 400, height: Math.ceil(chartTop + 660) });
   const clip = { x: 0, y: Math.ceil(chartTop), width: 400, height: 660 };
   await paint();
@@ -62,7 +64,7 @@ try {
     const chart = window.__chart();
     const scale = chart.panes()[0].priceScale;
     const session = window.__profileResult().sessions.at(-1);
-    const span = scale.height * 2 / 18;
+    const span = (scale.height * 2) / 18;
     const centre = (session.high + session.low) / 2;
     scale.setPriceRange({ min: centre - span / 2, max: centre + span / 2 });
     chart.timeScale.setVisibleLogicalRange({ from: 375, to: 455 });
@@ -88,17 +90,36 @@ try {
     await paint();
     await capture(`${split ? 'split' : 'packed'}-detail`, { clip });
   }
-  assert.equal(await page.evaluate(() => JSON.stringify(window.__profileResult())), before, 'Close-up captures must preserve the original price rows and analytics');
+  assert.equal(
+    await page.evaluate(() => JSON.stringify(window.__profileResult())),
+    before,
+    'Close-up captures must preserve the original price rows and analytics',
+  );
   assert.deepEqual(errors, []);
   const sources = {};
-  for (const path of ['examples/market-profile/index.html', 'examples/market-profile/themes.js', 'src/profile/market-profile-primitive.ts', 'src/profile/market-profile.ts', 'src/profile/compact-text.ts', 'src/primitives/watermark.ts', 'src/primitives/openalgo-glyph.ts']) {
+  for (const path of [
+    'examples/market-profile/index.html',
+    'examples/market-profile/themes.js',
+    'src/profile/market-profile-primitive.ts',
+    'src/profile/market-profile.ts',
+    'src/profile/compact-text.ts',
+    'src/primitives/watermark.ts',
+    'src/primitives/openalgo-glyph.ts',
+  ]) {
     sources[path] = digest(await readFile(new URL(`../${path}`, import.meta.url)));
   }
-  await writeFile(`${output}/captures.json`, JSON.stringify({
-    sources,
-    settings: { deviceScaleFactor: 2, blockDisplay: 'compact', overviewRowHeight: 5, closeupRowHeight: 18, closeupFont: 16 },
-    captures,
-  }, null, 2) + '\n');
+  await writeFile(
+    `${output}/captures.json`,
+    JSON.stringify(
+      {
+        sources,
+        settings: { deviceScaleFactor: 2, blockDisplay: 'compact', overviewRowHeight: 5, closeupRowHeight: 18, closeupFont: 16 },
+        captures,
+      },
+      null,
+      2,
+    ) + '\n',
+  );
 } finally {
   await browser.close();
 }

@@ -72,9 +72,17 @@ describe('dismissOnOutside', () => {
   });
 
   it('hands a listed dialog everything the shell context has: its getters and what the widget keeps beside it', () => {
-    class Shell { public readonly chart = {}; public openOverlay = () => () => {}; public get chartTheme() { return 'live'; } }
+    class Shell {
+      public readonly chart = {};
+      public openOverlay = () => () => {};
+      public get chartTheme() {
+        return 'live';
+      }
+    }
     const ctx = new Shell() as unknown as WidgetContext;
-    const look = { hex: true } as never, layout = { rename: true }, store = {} as never;
+    const look = { hex: true } as never,
+      layout = { rename: true },
+      store = {} as never;
     setColorPickerLook(ctx, look);
     setDrawingPropertiesLayout(ctx, layout);
     bindTemplateStore(ctx, store);

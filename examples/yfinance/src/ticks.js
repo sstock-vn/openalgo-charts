@@ -19,8 +19,12 @@ const { Instrument } = engine;
  */
 export const HOST_INSTRUMENTS = Object.freeze({
   BANDED: Object.freeze({
-    symbol: 'BANDED', exchange: 'DEMO', timezone: 'Asia/Kolkata',
-    priceTick: 0.01, pricePrecision: 2, quantityStep: 1,
+    symbol: 'BANDED',
+    exchange: 'DEMO',
+    timezone: 'Asia/Kolkata',
+    priceTick: 0.01,
+    pricePrecision: 2,
+    quantityStep: 1,
     tickBands: Object.freeze([Object.freeze({ tick: 0.01 }), Object.freeze({ from: 100, tick: 0.05 })]),
     intervals: Object.freeze(['5m', '15m', '30m', '1h', '1d']),
     calendar: Object.freeze({ sessions: Object.freeze(['0915-1530:23456']) }),

@@ -12,13 +12,24 @@ import { fakeDocument } from './helpers/fake-dom';
 
 const T0 = 1700000000;
 const charts: Chart[] = [];
-afterEach(() => { for (const chart of charts.splice(0)) chart.destroy(); });
+afterEach(() => {
+  for (const chart of charts.splice(0)) chart.destroy();
+});
 
 function makeChart(width = 800, height = 600) {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div'), {
-    document: doc, pixelRatio: () => 1, shortcuts: false, timeNavigator: false,
-    raf: { schedule: callback => { callback(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    timeNavigator: false,
+    raf: {
+      schedule: (callback) => {
+        callback();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   charts.push(chart);
   chart.applySize(width, height);
@@ -26,8 +37,14 @@ function makeChart(width = 800, height = 600) {
   series.setData(Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 60, open: 100, high: 102, low: 98, close: 101 })));
   // A left axis column, so the plot does not start at the container's edge.
   chart.addSeries('line', { priceScaleId: 'left' }).setData(Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 60, value: 5 + i })));
-  registerIndicator({ id: 'plot-rect-study', name: 'Reading', placement: 'pane', inputs: [],
-    plots: [{ key: 'v', title: 'Reading', type: 'line' }], calc: bars => ({ v: bars.map(() => 30) }) });
+  registerIndicator({
+    id: 'plot-rect-study',
+    name: 'Reading',
+    placement: 'pane',
+    inputs: [],
+    plots: [{ key: 'v', title: 'Reading', type: 'line' }],
+    calc: (bars) => ({ v: bars.map(() => 30) }),
+  });
   chart.addIndicator('plot-rect-study');
   return chart;
 }
@@ -35,7 +52,12 @@ function makeChart(width = 800, height = 600) {
 /** What a primitive on the pane is handed to paint with. */
 function paintedPlot(chart: Chart, paneIndex: number): { width: number; height: number } {
   let seen: PrimitiveRenderContext | null = null;
-  const probe: IPrimitive = { zOrder: () => 'top', draw: (_ctx, rc) => { seen = rc; } };
+  const probe: IPrimitive = {
+    zOrder: () => 'top',
+    draw: (_ctx, rc) => {
+      seen = rc;
+    },
+  };
   chart.addPrimitive(probe, paneIndex);
   chart.exportSVG();
   chart.removePrimitive(probe);
@@ -53,7 +75,12 @@ describe('chart.plotRect', () => {
       const rect = chart.plotRect(index)!;
       expect(rect).not.toBeNull();
       // The left column is chart wide: a pane with no left scale still starts its plot after it.
-      const left = Math.max(...[0, 1].flatMap(i => chart.priceAxisLayout(i)).filter(slot => slot.side === 'left').map(slot => slot.x + slot.width));
+      const left = Math.max(
+        ...[0, 1]
+          .flatMap((i) => chart.priceAxisLayout(i))
+          .filter((slot) => slot.side === 'left')
+          .map((slot) => slot.x + slot.width),
+      );
       expect(left).toBeGreaterThan(0);
       expect(rect.left).toBe(left);
       // The price a pane maps at its own top is the price the container maps at the rect's top.

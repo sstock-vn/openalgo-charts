@@ -12,7 +12,9 @@ function engine(opts: Partial<OrderEngineOptions> = {}, broker = new FakeBroker(
   return {
     broker,
     eng: new OrderEngine({ feed: broker, constraints: C, armed: true, now: () => clock.t, idGen: () => `c${++n}`, ...opts }),
-    tick: (ms: number) => { clock.t += ms; },
+    tick: (ms: number) => {
+      clock.t += ms;
+    },
   };
 }
 
@@ -88,7 +90,10 @@ describe('OrderEngine place', () => {
   it('carries analyzer mode to the feed', async () => {
     let seenMode = '';
     const feed: OrderFeed = {
-      place: async (req) => { seenMode = req.mode; return { orderId: 'B1' }; },
+      place: async (req) => {
+        seenMode = req.mode;
+        return { orderId: 'B1' };
+      },
       modify: async () => {},
       cancel: async () => {},
     };

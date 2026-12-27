@@ -11,9 +11,18 @@ import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeE
 beforeAll(ensureWindowGlobal);
 
 const T0 = 1700000100;
-const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({ time: T0 + i * 300, open: 100 + i, high: 102 + i, low: 99 + i, close: 101 + i, volume: 1000 }));
+const bars: Bar[] = Array.from({ length: 60 }, (_, i) => ({
+  time: T0 + i * 300,
+  open: 100 + i,
+  high: 102 + i,
+  low: 99 + i,
+  close: 101 + i,
+  volume: 1000,
+}));
 const live: Widget[] = [];
-afterEach(() => { for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy(); });
+afterEach(() => {
+  for (const w of live.splice(0)) if (!w.isDestroyed) w.destroy();
+});
 
 const TABS = [
   { id: 'style', label: 'Style', kind: 'fields' as const },
@@ -23,23 +32,46 @@ const TABS = [
 function open(opts: WidgetOptions = {}, intervals?: Record<string, unknown>) {
   const doc = fakeWidgetDocument();
   const w = createWidget(fakeContainer(doc, 1000, 640) as unknown as HTMLElement, {
-    document: doc as unknown as Document, persist: false, mobile: 'never', pixelRatio: () => 1,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
-    intervals: ['1m', '5m', '15m', '1h', '4h', 'D', 'W'], doubleClickOpensProperties: true,
-    drawingProperties: { tabs: TABS }, ...opts,
+    document: doc as unknown as Document,
+    persist: false,
+    mobile: 'never',
+    pixelRatio: () => 1,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
+    intervals: ['1m', '5m', '15m', '1h', '4h', 'D', 'W'],
+    doubleClickOpensProperties: true,
+    drawingProperties: { tabs: TABS },
+    ...opts,
   });
   w.chart.applySize(900, 560);
   w.series.setData(bars);
   live.push(w);
   const root = w.root as unknown as FakeElement;
-  const d = w.draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: bars[5]!.time, price: 105 }, { time: bars[20]!.time, price: 120 }],
-    ...(intervals === undefined ? {} : { intervals: intervals as never }) });
+  const d = w.draw.add({
+    tool: 'trend-line',
+    paneIndex: 0,
+    style: {},
+    points: [
+      { time: bars[5]!.time, price: 105 },
+      { time: bars[20]!.time, price: 120 },
+    ],
+    ...(intervals === undefined ? {} : { intervals: intervals as never }),
+  });
   w.draw.select(d.id);
   w.chart.emit('drawing:dblclick', { id: d.id });
   (root.querySelectorAll('.oac-props [role="tab"]').find((t) => t.textContent.includes('Visibility')) as FakeElement).click();
   const row = (unit: string): { on: FakeElement; from: FakeElement; to: FakeElement } => {
     const r = root.querySelector(`.oac-props__visibility [data-unit="${unit}"]`) as FakeElement;
-    return { on: r.querySelector('input[type="checkbox"]') as FakeElement, from: r.querySelector('input.oac-vis__from') as FakeElement, to: r.querySelector('input.oac-vis__to') as FakeElement };
+    return {
+      on: r.querySelector('input[type="checkbox"]') as FakeElement,
+      from: r.querySelector('input.oac-vis__from') as FakeElement,
+      to: r.querySelector('input.oac-vis__to') as FakeElement,
+    };
   };
   return { w, root, d, row };
 }
@@ -91,7 +123,8 @@ describe('the Visibility tab', () => {
     expect(kids.findIndex((c) => c.includes('oac-vis__range'))).toBe(kids.findIndex((c) => c.includes('oac-vis__from')) + 1);
     const lo = r.querySelector('.oac-vis__range input.oac-vis__lo') as FakeElement;
     const hi = r.querySelector('.oac-vis__range input.oac-vis__hi') as FakeElement;
-    const from = r.querySelector('input.oac-vis__from') as FakeElement, to = r.querySelector('input.oac-vis__to') as FakeElement;
+    const from = r.querySelector('input.oac-vis__from') as FakeElement,
+      to = r.querySelector('input.oac-vis__to') as FakeElement;
     const bounds = lo as unknown as HTMLInputElement;
     expect([lo.type, bounds.min, bounds.max, lo.value, hi.value]).toEqual(['range', '1', '59', '1', '59']);
     hi.value = '30';
@@ -119,4 +152,3 @@ describe('the Visibility tab', () => {
     expect(r.querySelectorAll('.oac-vis__range input').map((i) => i.disabled)).toEqual([true, true]);
   });
 });
-

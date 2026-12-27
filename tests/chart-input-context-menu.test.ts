@@ -30,12 +30,18 @@ function listeningDocument(): Document & { listeners: Map<string, Set<Listener>>
   (doc as unknown as Record<string, unknown>).removeEventListener = (type: string, fn: Listener): void => {
     doc.listeners.get(type)?.delete(fn);
   };
-  doc.fire = (type) => { for (const fn of [...doc.listeners.get(type) ?? []]) fn({ type, clientX: 900, clientY: 900 }); };
+  doc.fire = (type) => {
+    for (const fn of [...(doc.listeners.get(type) ?? [])]) fn({ type, clientX: 900, clientY: 900 });
+  };
   return doc;
 }
 
 const bars: Bar[] = Array.from({ length: 200 }, (_, i) => ({
-  time: 1_700_000_000 + i * 60, open: 100 + i * 0.1, high: 101 + i * 0.1, low: 99 + i * 0.1, close: 100.05 + i * 0.1,
+  time: 1_700_000_000 + i * 60,
+  open: 100 + i * 0.1,
+  high: 101 + i * 0.1,
+  low: 99 + i * 0.1,
+  close: 100.05 + i * 0.1,
 }));
 
 function mount() {
@@ -43,8 +49,16 @@ function mount() {
   const doc = listeningDocument();
   const el = doc.createElement('div') as unknown as FakeElement;
   const chart = new Chart(el, {
-    document: doc, pixelRatio: () => 1, shortcuts: false,
-    raf: { schedule: (cb: () => void) => { cb(); return 1; }, cancel: () => {} },
+    document: doc,
+    pixelRatio: () => 1,
+    shortcuts: false,
+    raf: {
+      schedule: (cb: () => void) => {
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    },
   });
   chart.applySize(800, 600);
   const series = chart.addSeries('candlestick');
@@ -52,11 +66,17 @@ function mount() {
   const pane = chart.panes()[0]! as unknown as { paintTop: (...a: unknown[]) => void };
   const counts = { top: 0 };
   const paintTop = pane.paintTop.bind(pane);
-  pane.paintTop = (...a: unknown[]) => { counts.top++; paintTop(...a); };
+  pane.paintTop = (...a: unknown[]) => {
+    counts.top++;
+    paintTop(...a);
+  };
   const last = bars[bars.length - 1]!;
   let n = 0;
   /** One live tick on the forming bar. */
-  const tick = (): void => { n++; series.update({ ...last, close: last.close + n, high: last.high + n }); };
+  const tick = (): void => {
+    n++;
+    series.update({ ...last, close: last.close + n, high: last.high + n });
+  };
   /** A right click the chart leaves to the browser, then the pointer leaving for the menu. */
   const rightClick = (): void => {
     el.dispatch('contextmenu', { clientX: 300, clientY: 200, defaultPrevented: false, preventDefault(): void {} });
@@ -65,8 +85,13 @@ function mount() {
   return { chart, doc, counts, tick, rightClick };
 }
 
-beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('the native context menu snapshot', () => {
   it('holds while the menu can still be open, so Save image captures the chart', () => {

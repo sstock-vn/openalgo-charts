@@ -32,13 +32,23 @@ export class PositionMarker implements IPrimitive {
   }
 
   /** What its hit ids name after `position:`: the `hitKey` it was built with, else the symbol. */
-  public get hitKey(): string { return this._hitKey ?? this._position.symbol; }
+  public get hitKey(): string {
+    return this._hitKey ?? this._position.symbol;
+  }
 
-  public attached(host: PrimitiveHost): void { this._host = host; }
-  public detached(): void { this._host = null; }
-  public zOrder(): ZOrder { return 'normal'; }
+  public attached(host: PrimitiveHost): void {
+    this._host = host;
+  }
+  public detached(): void {
+    this._host = null;
+  }
+  public zOrder(): ZOrder {
+    return 'normal';
+  }
 
-  public get position(): Position { return this._position; }
+  public get position(): Position {
+    return this._position;
+  }
 
   public update(position: Position): void {
     this._position = position;
@@ -106,20 +116,30 @@ export class PositionMarker implements IPrimitive {
     const qtyText = String(Math.abs(this._position.netQty));
     const pnlText = `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
 
-    this._group = drawPillGroup(ctx, xStart, entryY, [
-      { text: dir, fill: active ? shade(sideColor, 0.12) : sideColor, textColor: contrastText(sideColor), border: shade(sideColor, -0.25) },
-      { text: qtyText, fill: surface, textColor: surfaceText, border },
-      { text: pnlText, fill: surface, textColor: pnlColor, border: withAlpha(pnlColor, 0.65) },
+    this._group = drawPillGroup(
+      ctx,
+      xStart,
+      entryY,
+      [
+        { text: dir, fill: active ? shade(sideColor, 0.12) : sideColor, textColor: contrastText(sideColor), border: shade(sideColor, -0.25) },
+        { text: qtyText, fill: surface, textColor: surfaceText, border },
+        { text: pnlText, fill: surface, textColor: pnlColor, border: withAlpha(pnlColor, 0.65) },
+        {
+          close: true,
+          fill: closeHovered ? sideColor : surface,
+          textColor: closeHovered ? contrastText(sideColor) : surfaceText,
+          border: closeHovered ? sideColor : border,
+        },
+      ],
       {
-        close: true,
-        fill: closeHovered ? sideColor : surface,
-        textColor: closeHovered ? contrastText(sideColor) : surfaceText,
-        border: closeHovered ? sideColor : border,
+        height: boxH,
+        padX,
+        radius: r,
+        gap: GAP * dpr,
+        backplate: rc.theme.background === 'transparent' ? undefined : rc.theme.background,
+        dpr,
       },
-    ], {
-      height: boxH, padX, radius: r, gap: GAP * dpr,
-      backplate: rc.theme.background === 'transparent' ? undefined : rc.theme.background, dpr,
-    });
+    );
     ctx.restore();
   }
 

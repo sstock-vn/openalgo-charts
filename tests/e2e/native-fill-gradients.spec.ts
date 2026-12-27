@@ -3,17 +3,22 @@ import type { Chart, IndicatorApi } from '../../src/index';
 import type * as Charts from '../../src/index';
 
 declare global {
-  interface Window { __gradientChart: { chart: Chart; indicator: IndicatorApi } }
+  interface Window {
+    __gradientChart: { chart: Chart; indicator: IndicatorApi };
+  }
 }
 
 async function paint(page: Page) {
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 async function samples(page: Page) {
   return page.evaluate(() => {
     const { chart } = window.__gradientChart;
-    return [[5.3, 70], [25.3, 30]].map(([index, price]) => {
+    return [
+      [5.3, 70],
+      [25.3, 30],
+    ].map(([index, price]) => {
       const x = chart.timeScale.indexToX(index);
       const y = chart.priceToCoordinate(price)!;
       for (const canvas of document.querySelectorAll<HTMLCanvasElement>('#chart canvas')) {
@@ -37,31 +42,54 @@ function expectMidpoints(readings: (number[] | null)[]) {
 
 test('per-bar gradients retain their price anchors through pan, inversion and refresh', async ({ page }, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 960, height: 600 });
-  await page.route('**/native-gradient.html', route => route.fulfill({
-    contentType: 'text/html', body: '<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#101010}#chart{height:100%}</style></head><body><div id="chart"></div></body></html>',
-  }));
+  await page.route('**/native-gradient.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#101010}#chart{height:100%}</style></head><body><div id="chart"></div></body></html>',
+    }),
+  );
   await page.goto('/native-gradient.html');
   await page.evaluate(async () => {
     const bundle = '/dist/openalgo-charts.mjs';
-    const lib = await import(bundle) as typeof Charts;
+    const lib = (await import(bundle)) as typeof Charts;
     const chart = lib.createChart(document.getElementById('chart')!, { branding: false, theme: lib.darkTheme });
-    chart.addSeries('line', { style: { color: '#ffffff' } }).setData(Array.from({ length: 40 }, (_, index) => ({
-      time: 1700000000 + index * 60, open: 50, high: 50, low: 50, close: 50,
-    })));
+    chart.addSeries('line', { style: { color: '#ffffff' } }).setData(
+      Array.from({ length: 40 }, (_, index) => ({
+        time: 1700000000 + index * 60,
+        open: 50,
+        high: 50,
+        low: 50,
+        close: 50,
+      })),
+    );
     lib.registerIndicator({
-      id: 'native-gradient', name: 'Gradient anchors', placement: 'onchart',
+      id: 'native-gradient',
+      name: 'Gradient anchors',
+      placement: 'onchart',
       inputs: [{ key: 'vary', type: 'boolean', label: 'Vary', default: true }],
-      plots: [{ key: 'a', type: 'line', title: 'Upper' }, { key: 'b', type: 'line', title: 'Lower' }],
-      calc: bars => ({ a: bars.map(() => 80), b: bars.map(() => 20) }),
-      fills: [{ between: ['a', 'b'], opacity: 1,
-        gradient: { topValue: 80, bottomValue: 20, topColor: '#ff0000', bottomColor: '#0000ff' },
-        gradientBy: ({ index, settings }) => settings.vary ? {
-          topValue: index < 20 ? 80 : 40, bottomValue: index < 20 ? 60 : 20,
-          topColor: '#ff0000', bottomColor: '#0000ff',
-        } : undefined,
-      }],
+      plots: [
+        { key: 'a', type: 'line', title: 'Upper' },
+        { key: 'b', type: 'line', title: 'Lower' },
+      ],
+      calc: (bars) => ({ a: bars.map(() => 80), b: bars.map(() => 20) }),
+      fills: [
+        {
+          between: ['a', 'b'],
+          opacity: 1,
+          gradient: { topValue: 80, bottomValue: 20, topColor: '#ff0000', bottomColor: '#0000ff' },
+          gradientBy: ({ index, settings }) =>
+            settings.vary
+              ? {
+                  topValue: index < 20 ? 80 : 40,
+                  bottomValue: index < 20 ? 60 : 20,
+                  topColor: '#ff0000',
+                  bottomColor: '#0000ff',
+                }
+              : undefined,
+        },
+      ],
     });
     const indicator = chart.addIndicator('native-gradient');
     chart.setVisibleLogicalRange({ from: -2, to: 42 });

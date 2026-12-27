@@ -67,7 +67,7 @@ export class ChartPixels {
     });
     this._resizeObserver.observe(this._host._container);
     if (typeof ResizeObserverEntry !== 'undefined' && 'devicePixelContentBoxSize' in ResizeObserverEntry.prototype) {
-      this._deviceObserver = new ResizeObserver(entries => this._onDevicePixels(entries));
+      this._deviceObserver = new ResizeObserver((entries) => this._onDevicePixels(entries));
       for (const pane of this._host._panes) this._observeCanvases(pane, true);
     }
   }
@@ -106,7 +106,7 @@ export class ChartPixels {
       if (layer.setDeviceSize(device.inlineSize, device.blockSize)) changed = true;
     }
     if (!changed) return;
-    this._host.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+    this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     this._host._paintNow();
   }
 
@@ -168,7 +168,7 @@ export class ChartPixels {
   public _checkPixelRatio(): void {
     if (this._host._destroyed || this._host._destroying || this._host._pixelRatio() === this._host._layoutRatio) return;
     this._host._layout._relayout();
-    this._host.invalidate(m => m.invalidateGlobal(InvalidationLevel.Full));
+    this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     this._host._paintNow();
   }
 }

@@ -39,10 +39,7 @@ async function loadLib(tiers: readonly Tier[]): Promise<Record<string, unknown>>
   const trade = tiers.includes('trade') ? await import('../lib/oac/openalgo-charts.trade.mjs') : null;
   const extra = trade === null ? {} : { AccountManager: trade.AccountManager, FakeBroker: trade.FakeBroker, OrderEngine: trade.OrderEngine };
   if (!tiers.includes('widget')) return { ...lib, ...extra } as unknown as Record<string, unknown>;
-  const [widget] = await Promise.all([
-    import('../lib/oac/openalgo-charts.widget.mjs'),
-    import('../lib/oac/openalgo-charts.indicators.mjs'),
-  ]);
+  const [widget] = await Promise.all([import('../lib/oac/openalgo-charts.widget.mjs'), import('../lib/oac/openalgo-charts.indicators.mjs')]);
   return { ...lib, ...extra, createWidget: widget.createWidget } as unknown as Record<string, unknown>;
 }
 
@@ -74,15 +71,13 @@ export default function RunnableExample({ code, tiers = [], height = 360, hideCo
         const createW = lib.createWidget as ((h: HTMLElement, o: unknown) => unknown) | undefined;
         const themed = {
           ...lib,
-          createChart: (host: HTMLElement, opts?: Record<string, unknown>) =>
-            create(host, { theme: dark ? lib.darkTheme : lib.lightTheme, ...opts }),
+          createChart: (host: HTMLElement, opts?: Record<string, unknown>) => create(host, { theme: dark ? lib.darkTheme : lib.lightTheme, ...opts }),
           // The widget names its palette rather than taking a theme object, and
           // defaults to dark where the engine defaults to light; either way a
           // demo should open in the site's theme.
           ...(createW
             ? {
-                createWidget: (host: HTMLElement, opts?: Record<string, unknown>) =>
-                  createW(host, { theme: dark ? 'dark' : 'light', ...opts }),
+                createWidget: (host: HTMLElement, opts?: Record<string, unknown>) => createW(host, { theme: dark ? 'dark' : 'light', ...opts }),
               }
             : {}),
         };
@@ -96,7 +91,11 @@ export default function RunnableExample({ code, tiers = [], height = 360, hideCo
     })();
     return () => {
       cancelled = true;
-      try { chart?.destroy?.(); } catch { /* ignore */ }
+      try {
+        chart?.destroy?.();
+      } catch {
+        /* ignore */
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, tiers.join(','), dark]);

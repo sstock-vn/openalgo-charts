@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/indicators/index';
-import {
-  AlertController, Chart, registerBarCondition, unregisterBarCondition, registeredBarConditions, registerIndicator,
-} from '../src/index';
+import { AlertController, Chart, registerBarCondition, unregisterBarCondition, registeredBarConditions, registerIndicator } from '../src/index';
 import type { AlertTriggeredPayload, Bar, BarConditionContext } from '../src/index';
 import { fakeDocument } from './helpers/fake-dom';
 
@@ -23,20 +21,29 @@ function setup(initial = [bar(60, 10), bar(120, 10), bar(180, 10), bar(240, 10),
   series.setData(initial);
   const alerts = new AlertController(chart);
   const fired: AlertTriggeredPayload[] = [];
-  chart.on('alert:triggered', event => fired.push(event as AlertTriggeredPayload));
+  chart.on('alert:triggered', (event) => fired.push(event as AlertTriggeredPayload));
   return { chart, series, alerts, fired };
 }
 
 registerIndicator({
-  id: 'alert-source-gapped', name: 'Gapped source', placement: 'pane', inputs: [],
+  id: 'alert-source-gapped',
+  name: 'Gapped source',
+  placement: 'pane',
+  inputs: [],
   plots: [{ key: 'reading', type: 'line', title: 'Reading' }],
-  calc: bars => ({ reading: bars.map(item => item.oi ?? null) }),
+  calc: (bars) => ({ reading: bars.map((item) => item.oi ?? null) }),
 });
 
 registerIndicator({
-  id: 'alert-source-overlay', name: 'Mixed panes', placement: 'pane', inputs: [],
-  plots: [{ key: 'price', type: 'line', title: 'Price reading', overlay: true }, { key: 'reading', type: 'line', title: 'Reading' }],
-  calc: bars => ({ price: bars.map(item => item.close), reading: bars.map(item => item.oi ?? null) }),
+  id: 'alert-source-overlay',
+  name: 'Mixed panes',
+  placement: 'pane',
+  inputs: [],
+  plots: [
+    { key: 'price', type: 'line', title: 'Price reading', overlay: true },
+    { key: 'reading', type: 'line', title: 'Reading' },
+  ],
+  calc: (bars) => ({ price: bars.map((item) => item.close), reading: bars.map((item) => item.oi ?? null) }),
 });
 
 describe('trader alert sources', () => {
@@ -56,9 +63,9 @@ describe('trader alert sources', () => {
     series.update(bar(300, 14));
     expect(fired).toEqual([]);
     series.update(bar(360, 14));
-    expect(fired.map(event => event.alertId)).toEqual([fastAlert.id]);
+    expect(fired.map((event) => event.alertId)).toEqual([fastAlert.id]);
     expect(fired[0]).toMatchObject({ time: 300, index: 4, price: 14 });
-    expect(alerts.list().find(item => item.id === slowAlert.id)?.state).toBe('armed');
+    expect(alerts.list().find((item) => item.id === slowAlert.id)?.state).toBe('armed');
   });
 
   it('observes plot units, never primary high/low, and never bridges a missing value as zero', () => {
@@ -66,7 +73,8 @@ describe('trader alert sources', () => {
     const study = chart.addIndicator('alert-source-gapped');
     const alert = alerts.add({
       source: { kind: 'indicator', instanceId: study.id, plotKey: 'reading', value: 0 },
-      condition: 'crossingDown', policy: 'onTouch',
+      condition: 'crossingDown',
+      policy: 'onTouch',
     });
     series.update({ ...bar(120, 100, 1), low: -50, high: 500 });
     expect(fired).toEqual([]);
@@ -76,7 +84,7 @@ describe('trader alert sources', () => {
     expect(fired).toEqual([]);
     series.update(bar(120, 100, 1));
     series.update(bar(120, 100, -1));
-    expect(fired.map(event => event.price)).toEqual([-1]);
+    expect(fired.map((event) => event.price)).toEqual([-1]);
     expect(alerts.availability(alert.id)).toMatchObject({ available: true, paneIndex: study.paneIndex });
   });
 
@@ -130,19 +138,22 @@ describe('trader alert sources', () => {
   it('starts the next intrabar plot crossing from the latest previous close, even after a consumed touch', () => {
     const { chart, series, alerts, fired } = setup([bar(60, 100, 9), bar(120, 100, 9)]);
     const study = chart.addIndicator('alert-source-gapped');
-    alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'reading', value: 10 },
-      condition: 'crossingUp', policy: 'onTouch', repeat: 'everyTime' });
+    alerts.add({
+      source: { kind: 'indicator', instanceId: study.id, plotKey: 'reading', value: 10 },
+      condition: 'crossingUp',
+      policy: 'onTouch',
+      repeat: 'everyTime',
+    });
     series.update(bar(120, 100, 11));
     series.update(bar(120, 100, 9));
     series.update(bar(180, 100, 11));
-    expect(fired.map(event => event.time)).toEqual([120, 180]);
+    expect(fired.map((event) => event.time)).toEqual([120, 180]);
   });
 
   it('silently reseeds a study edit instead of calling its changed output a market crossing', () => {
     const { chart, series, alerts, fired } = setup([bar(60, 10), bar(120, 20)]);
     const study = chart.addIndicator('ema', { length: 2 });
-    alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'ma', value: 17 },
-      condition: 'crossingUp', policy: 'onTouch' });
+    alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'ma', value: 17 }, condition: 'crossingUp', policy: 'onTouch' });
     study.setSettings({ length: 1 });
     series.update({ ...bar(120, 20), volume: 100 });
     expect(fired).toEqual([]);
@@ -154,8 +165,7 @@ describe('trader alert sources', () => {
   it('keeps study recomputation deferred during a host pause and reseeds once on resume', () => {
     const { chart, series, alerts, fired } = setup();
     const study = chart.addIndicator('ema', { length: 1 });
-    alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'ma', value: 13 },
-      policy: 'onTouch', condition: 'crossingUp' });
+    alerts.add({ source: { kind: 'indicator', instanceId: study.id, plotKey: 'ma', value: 13 }, policy: 'onTouch', condition: 'crossingUp' });
     alerts.setPaused(true);
     const accessor = vi.spyOn(chart, 'indicators');
     series.update(bar(300, 14));
@@ -174,10 +184,14 @@ describe('trader alert sources', () => {
     const { series, alerts, fired } = setup([bar(60, 10), bar(120, 10)]);
     const observations: { length: number; index: number; last: number }[] = [];
     customIds.push('observed-prefix');
-    registerBarCondition({ id: 'observed-prefix', title: 'Observed prefix', when: ({ bars, index }: BarConditionContext) => {
-      observations.push({ length: bars.length, index, last: bars[bars.length - 1].time });
-      return bars[index].close > bars[index].open;
-    } });
+    registerBarCondition({
+      id: 'observed-prefix',
+      title: 'Observed prefix',
+      when: ({ bars, index }: BarConditionContext) => {
+        observations.push({ length: bars.length, index, last: bars[bars.length - 1].time });
+        return bars[index].close > bars[index].open;
+      },
+    });
     const alert = alerts.add({ source: { kind: 'barCondition', id: 'observed-prefix' } });
     expect(alert.condition).toBe('matches');
     expect(observations).toEqual([]);
@@ -201,27 +215,35 @@ describe('trader alert sources', () => {
     series.update({ time: 120, ...values });
     expect(fired).toEqual([]);
     series.update(bar(180, 10));
-    expect(fired.map(event => event.time)).toEqual([120]);
+    expect(fired.map((event) => event.time)).toEqual([120]);
   });
 
   it('supports explicit intrabar predicates and isolates a failing custom predicate', () => {
     const { chart, series, alerts, fired } = setup([bar(60, 10), bar(120, 10)]);
     customIds.push('failing-predicate');
-    registerBarCondition({ id: 'failing-predicate', title: 'Fails', when: () => { throw new Error('Custom failure'); } });
+    registerBarCondition({
+      id: 'failing-predicate',
+      title: 'Fails',
+      when: () => {
+        throw new Error('Custom failure');
+      },
+    });
     const errors: unknown[] = [];
-    chart.on('alert:error', event => errors.push(event));
+    chart.on('alert:error', (event) => errors.push(event));
     alerts.add({ source: { kind: 'barCondition', id: 'failing-predicate' }, policy: 'onTouch' });
     const good = alerts.add({ source: { kind: 'barCondition', id: 'bullish' }, policy: 'onTouch' });
     series.update({ ...bar(120, 12), open: 10 });
     expect(errors).toHaveLength(1);
-    expect(fired.map(event => event.alertId)).toEqual([good.id]);
+    expect(fired.map((event) => event.alertId)).toEqual([good.id]);
     series.update({ ...bar(120, 13), open: 10 });
     expect(errors).toHaveLength(1);
   });
 
   it('validates source-specific conditions and resolves registered predicates without storing functions', () => {
     const { alerts } = setup();
-    expect(registeredBarConditions().map(item => item.id)).toEqual(expect.arrayContaining(['bullish', 'bearish', 'inside', 'outside', 'gap-up', 'gap-down']));
+    expect(registeredBarConditions().map((item) => item.id)).toEqual(
+      expect.arrayContaining(['bullish', 'bearish', 'inside', 'outside', 'gap-up', 'gap-down']),
+    );
     expect(() => alerts.add({ source: { kind: 'barCondition', id: 'bullish' }, condition: 'crossing' })).toThrow(/condition/i);
     expect(() => alerts.add({ source: { kind: 'price', price: 0 }, condition: 'matches' })).toThrow(/condition/i);
     expect(() => alerts.add({ source: { kind: 'indicator', instanceId: 'one', plotKey: 'v', value: NaN } })).toThrow();

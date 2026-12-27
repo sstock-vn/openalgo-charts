@@ -23,8 +23,15 @@ export interface MarkPainters<S> {
   tag(g: CanvasRenderingContext2D, text: string, x: number, y: number, dpr: number, bg: string, fg: string, anchor: 'right', style: S): void;
   tagWidth(g: CanvasRenderingContext2D, text: string, dpr: number, style: S): number;
   tagHeight(dpr: number): number;
-  pill(g: CanvasRenderingContext2D, text: string, x: number, y: number, dpr: number,
-    look: { background: string; textColor: string; backplate: string }, style: S): void;
+  pill(
+    g: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    dpr: number,
+    look: { background: string; textColor: string; backplate: string },
+    style: S,
+  ): void;
 }
 import { reportError } from '../helpers/dispatch';
 
@@ -36,7 +43,9 @@ export function collectAxisMarks<C, P extends { axisMarks?(rc: C): AxisMarks | n
     try {
       const marks = p.axisMarks(rc(p));
       if (marks !== null) out.push(marks);
-    } catch (err) { reportError(err); }
+    } catch (err) {
+      reportError(err);
+    }
   }
   return out;
 }
@@ -46,13 +55,20 @@ export function collectAxisMarks<C, P extends { axisMarks?(rc: C): AxisMarks | n
  * are its device-px edges, `crossY` the crosshair's media y in this pane.
  */
 export function paintPriceMarks<S>(
-  g: CanvasRenderingContext2D, marks: readonly AxisMarks[], scale: PriceScale, paint: MarkPainters<S>,
-  strip: { start: number; end: number; side: 'left' | 'right' }, dpr: number, axisStyle: S, crossY: number | null,
+  g: CanvasRenderingContext2D,
+  marks: readonly AxisMarks[],
+  scale: PriceScale,
+  paint: MarkPainters<S>,
+  strip: { start: number; end: number; side: 'left' | 'right' },
+  dpr: number,
+  axisStyle: S,
+  crossY: number | null,
 ): void {
   const width = strip.end - strip.start;
   for (const m of marks) {
     if (m.priceBand === undefined) continue;
-    const a = scale.priceToY(m.priceBand.from) * dpr, b = scale.priceToY(m.priceBand.to) * dpr;
+    const a = scale.priceToY(m.priceBand.from) * dpr,
+      b = scale.priceToY(m.priceBand.to) * dpr;
     g.fillStyle = m.priceBand.fill;
     g.fillRect(strip.start, Math.min(a, b), width, Math.abs(b - a));
   }
@@ -70,14 +86,20 @@ export function paintPriceMarks<S>(
 
 /** The time marks on the bottom pane's time strip, which starts at `top` (media px). */
 export function paintTimeMarks<S>(
-  g: CanvasRenderingContext2D, marks: readonly AxisMarks[], paint: MarkPainters<S>,
+  g: CanvasRenderingContext2D,
+  marks: readonly AxisMarks[],
+  paint: MarkPainters<S>,
   at: { timeScale: TimeScale; dataLayer: DataLayer; theme: ChartTheme; top: number; height: number; width: number },
-  dpr: number, axisStyle: S, label: ((time: number) => string) | undefined, timezone: string | undefined,
+  dpr: number,
+  axisStyle: S,
+  label: ((time: number) => string) | undefined,
+  timezone: string | undefined,
 ): void {
   const x = (time: number): number => at.timeScale.indexToX(at.dataLayer.timeToIndexFloat(time));
   for (const m of marks) {
     if (m.timeBand === undefined) continue;
-    const a = Math.max(0, x(m.timeBand.from)), b = Math.min(at.width, x(m.timeBand.to));
+    const a = Math.max(0, x(m.timeBand.from)),
+      b = Math.min(at.width, x(m.timeBand.to));
     if (!(b > a)) continue;
     g.fillStyle = m.timeBand.fill;
     g.fillRect(a * dpr, at.top * dpr, (b - a) * dpr, at.height * dpr);

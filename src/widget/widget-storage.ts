@@ -183,39 +183,57 @@ export class WidgetStorage {
     this._ns = STORAGE_PREFIX + namespace + ':';
     this._journalKey = JOURNAL_PREFIX + namespace;
     const isAsync = store !== null && typeof (store as Partial<AsyncStorageLike>).entries === 'function';
-    this._store = isAsync ? null : store as StorageLike | null;
-    this._async = isAsync ? store as AsyncStorageLike : null;
+    this._store = isAsync ? null : (store as StorageLike | null);
+    this._async = isAsync ? (store as AsyncStorageLike) : null;
     this._loaded = !isAsync;
     this._onError = options.onError;
     LEAVING.set(this, () => this._leave());
   }
 
-  public key(name: string): string { return this._ns + name; }
+  public key(name: string): string {
+    return this._ns + name;
+  }
 
   public get(name: string): unknown {
     if (this._async !== null) {
       const text = this._mirror.get(this.key(name));
-      try { return text === undefined ? null : JSON.parse(text); } catch { return null; }
+      try {
+        return text === undefined ? null : JSON.parse(text);
+      } catch {
+        return null;
+      }
     }
     if (this._store === null) return null;
     try {
-      const key = this.key(name), raw = this._store.getItem(key);
+      const key = this.key(name),
+        raw = this._store.getItem(key);
       // What a merged write of the name tells this copy's change from another writer's by.
       if (this._mergeFor(key) !== null) this._base.set(key, raw);
       return raw === null ? null : JSON.parse(raw);
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
 
   /** True when the write landed; over an asynchronous store, when it was taken to be sent. */
   public set(name: string, value: unknown): boolean {
     if (this._async !== null) {
       let text: string | undefined;
-      try { text = JSON.stringify(value); } catch { return false; }
+      try {
+        text = JSON.stringify(value);
+      } catch {
+        return false;
+      }
       this._queue(this.key(name), text ?? null);
       return true;
     }
     if (this._store === null) return false;
-    try { this._write(this._store, this.key(name), JSON.stringify(value)); return true; } catch { return false; }
+    try {
+      this._write(this._store, this.key(name), JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -224,16 +242,28 @@ export class WidgetStorage {
    * does, so the caller can keep what it deleted rather than see it return.
    */
   public remove(name: string): boolean {
-    if (this._async !== null) { this._queue(this.key(name), null); return true; }
+    if (this._async !== null) {
+      this._queue(this.key(name), null);
+      return true;
+    }
     if (this._store === null) return false;
-    try { this._store.removeItem(this.key(name)); return true; } catch { return false; }
+    try {
+      this._store.removeItem(this.key(name));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Whether writes can land at all. */
-  public get enabled(): boolean { return this._store !== null || this._async !== null; }
+  public get enabled(): boolean {
+    return this._store !== null || this._async !== null;
+  }
 
   /** Whether reads answer from what is stored: always over a synchronous store, once `load` has settled over an asynchronous one. */
-  public get loaded(): boolean { return this._loaded; }
+  public get loaded(): boolean {
+    return this._loaded;
+  }
 
   /**
    * Read the namespace from an asynchronous store, once; later calls return
@@ -258,7 +288,11 @@ export class WidgetStorage {
     this._offPage = null;
     const off = this._unsubscribe;
     this._unsubscribe = null;
-    try { off?.(); } catch { /* a store that fails to let go holds only a listener that now does nothing */ }
+    try {
+      off?.();
+    } catch {
+      /* a store that fails to let go holds only a listener that now does nothing */
+    }
   }
 
   /**
@@ -273,8 +307,11 @@ export class WidgetStorage {
    */
   public subscribe(listener: (name: string) => void): () => void {
     this._listeners.add(listener);
-    if (this._store !== null && this._offPage === null && !this._closed) this._offPage = storageEvents(this._store, this._ns, key => this._tell(key));
-    return () => { this._listeners.delete(listener); };
+    if (this._store !== null && this._offPage === null && !this._closed)
+      this._offPage = storageEvents(this._store, this._ns, (key) => this._tell(key));
+    return () => {
+      this._listeners.delete(listener);
+    };
   }
 
   /**
@@ -288,7 +325,8 @@ export class WidgetStorage {
     if (this._async === null) return;
     this._writeJournal(this._async.journal);
     this._requeue();
-    do await this._send(); while (this._pending.size > 0 && !this._memoryOnly);
+    do await this._send();
+    while (this._pending.size > 0 && !this._memoryOnly);
   }
 
   /**
@@ -299,9 +337,13 @@ export class WidgetStorage {
    */
   private _write(store: StorageLike, key: string, text: string): void {
     const merge = this._mergeFor(key);
-    if (merge === null) { store.setItem(key, text); return; }
-    const stored = store.getItem(key), base = this._base.get(key) ?? null;
-    const next = stored === base ? text : merged(merge, base, text, stored) ?? text;
+    if (merge === null) {
+      store.setItem(key, text);
+      return;
+    }
+    const stored = store.getItem(key),
+      base = this._base.get(key) ?? null;
+    const next = stored === base ? text : (merged(merge, base, text, stored) ?? text);
     store.setItem(key, next);
     this._base.set(key, next);
     if (next !== text) this._tell(key);
@@ -316,7 +358,10 @@ export class WidgetStorage {
     this._pending.set(key, text);
     if (this._queued) return;
     this._queued = true;
-    queueMicrotask(() => { this._queued = false; void this._send(); });
+    queueMicrotask(() => {
+      this._queued = false;
+      void this._send();
+    });
   }
 
   private _requeue(): void {
@@ -327,11 +372,18 @@ export class WidgetStorage {
   private async _read(store: AsyncStorageLike): Promise<void> {
     // Before the read goes out, so a change landing while it runs is heard.
     if (!this._closed && typeof store.subscribe === 'function') {
-      try { this._unsubscribe = store.subscribe((key, text) => this._hear(key, text)); } catch { /* the copy then knows what it read */ }
+      try {
+        this._unsubscribe = store.subscribe((key, text) => this._hear(key, text));
+      } catch {
+        /* the copy then knows what it read */
+      }
     }
     let rows: ReadonlyArray<readonly [string, string]> = [];
     try {
-      rows = await within(Promise.resolve().then(() => store.entries(this._ns)), LOAD_TIMEOUT_MS);
+      rows = await within(
+        Promise.resolve().then(() => store.entries(this._ns)),
+        LOAD_TIMEOUT_MS,
+      );
     } catch (error) {
       this._memoryOnly = true;
       this._report('load', this._ns, error);
@@ -426,7 +478,7 @@ export class WidgetStorage {
       const stored = await storedText(store, key);
       // Written at once since, as the page went: this older change would land after it.
       if (this._overtaken.get(key) !== overtaken) return text;
-      const next = stored === base ? text : merged(merge, base, text, stored) ?? text;
+      const next = stored === base ? text : (merged(merge, base, text, stored) ?? text);
       await store.setItem(key, next);
       // A newer change was made from this copy's text, not from the merge or the older base.
       if (this._base.has(key)) this._base.set(key, text);
@@ -445,7 +497,10 @@ export class WidgetStorage {
     results.forEach((result, i) => {
       const [key, text] = batch[i]!; // one settled result per batch entry, in order
       this._out(key, text);
-      if (result.status === 'fulfilled') { this._landed(key, text, result.value); return; }
+      if (result.status === 'fulfilled') {
+        this._landed(key, text, result.value);
+        return;
+      }
       if (!this._pending.has(key)) this._refused.set(key, text);
       this._report(text === null ? 'remove' : 'write', key, result.reason);
     });
@@ -466,10 +521,15 @@ export class WidgetStorage {
     this._requeue();
     if (!this._loaded || this._pending.size === 0) return;
     const batch = [...this._pending].map(([key, text]): [string, string | null] => {
-      const merge = text === null ? null : this._mergeFor(key), theirs = this._theirs.get(key);
-      const next = merge === null || text === null || theirs === undefined ? text : merged(merge, this._base.get(key) ?? null, text, theirs) ?? text;
+      const merge = text === null ? null : this._mergeFor(key),
+        theirs = this._theirs.get(key);
+      const next =
+        merge === null || text === null || theirs === undefined ? text : (merged(merge, this._base.get(key) ?? null, text, theirs) ?? text);
       // A hidden page goes on: its reads answer with what it wrote, theirs included.
-      if (next !== text && next !== null) { this._mirror.set(key, next); this._tell(key); }
+      if (next !== text && next !== null) {
+        this._mirror.set(key, next);
+        this._tell(key);
+      }
       return [key, next];
     });
     this._pending.clear();
@@ -478,10 +538,17 @@ export class WidgetStorage {
       this._overtaken.set(key, (this._overtaken.get(key) ?? 0) + 1);
       // Issued in this call, not on a later turn the page may not reach.
       let sent: Promise<void>;
-      try { sent = text === null ? store.removeItem(key) : store.setItem(key, text); } catch (error) { sent = Promise.reject(error); }
+      try {
+        sent = text === null ? store.removeItem(key) : store.setItem(key, text);
+      } catch (error) {
+        sent = Promise.reject(error);
+      }
       return Promise.resolve(sent).then(() => text);
     });
-    void Promise.allSettled(sends).then(results => { this._settled(batch, results); void this._send(); });
+    void Promise.allSettled(sends).then((results) => {
+      this._settled(batch, results);
+      void this._send();
+    });
   }
 
   /**
@@ -501,7 +568,11 @@ export class WidgetStorage {
   }
 
   private _mergeFor(key: string): WidgetStorageMerge | null {
-    try { return MERGES.get(this)?.(key.slice(this._ns.length)) ?? null; } catch { return null; }
+    try {
+      return MERGES.get(this)?.(key.slice(this._ns.length)) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -527,7 +598,10 @@ export class WidgetStorage {
       if (this._mergeFor(key) !== null) this._theirs.set(key, text);
       return;
     }
-    if (!this._loaded) { this._heard.set(key, text); return; }
+    if (!this._loaded) {
+      this._heard.set(key, text);
+      return;
+    }
     if (text === null) this._mirror.delete(key);
     else this._mirror.set(key, text);
     this._tell(key);
@@ -535,7 +609,11 @@ export class WidgetStorage {
 
   private _tell(key: string): void {
     for (const listener of [...this._listeners]) {
-      try { listener(key.slice(this._ns.length)); } catch { /* one listener's failure is not the copy's */ }
+      try {
+        listener(key.slice(this._ns.length));
+      } catch {
+        /* one listener's failure is not the copy's */
+      }
     }
   }
 
@@ -553,21 +631,28 @@ export class WidgetStorage {
     let any = false;
     // Oldest first, so the newest change to a key is the one kept. A journal
     // the last page left and this one has not read yet is kept under them.
-    for (const [key, text, before] of this._loaded ? [] : readJournal(journal, this._journalKey, this._ns) ?? []) {
+    for (const [key, text, before] of this._loaded ? [] : (readJournal(journal, this._journalKey, this._ns) ?? [])) {
       entries[key] = text;
       if (before !== undefined) was[key] = before;
       any = true;
     }
-    for (const map of [this._refused, this._sending, this._pending]) for (const [key, text] of map) {
-      entries[key] = text;
-      if (this._base.has(key)) was[key] = [this._base.get(key) ?? null, ...[this._refused, this._sending, this._pending].flatMap(out => out.has(key) ? [out.get(key) ?? null] : [])];
-      any = true;
-    }
+    for (const map of [this._refused, this._sending, this._pending])
+      for (const [key, text] of map) {
+        entries[key] = text;
+        if (this._base.has(key))
+          was[key] = [
+            this._base.get(key) ?? null,
+            ...[this._refused, this._sending, this._pending].flatMap((out) => (out.has(key) ? [out.get(key) ?? null] : [])),
+          ];
+        any = true;
+      }
     if (!any) return;
     try {
       journal.setItem(this._journalKey, JSON.stringify({ version: 1, entries, was }));
       this._journaled = true;
-    } catch { /* a full or blocked journal leaves the writes to land or not */ }
+    } catch {
+      /* a full or blocked journal leaves the writes to land or not */
+    }
   }
 
   /**
@@ -577,29 +662,47 @@ export class WidgetStorage {
    * again when the next send settles.
    */
   private _dropJournal(journal: StorageLike | null | undefined): void {
-    try { journal?.removeItem(this._journalKey); } catch {
-      try { journal?.setItem(this._journalKey, JSON.stringify({ version: 1, entries: {} })); } catch { return; }
+    try {
+      journal?.removeItem(this._journalKey);
+    } catch {
+      try {
+        journal?.setItem(this._journalKey, JSON.stringify({ version: 1, entries: {} }));
+      } catch {
+        return;
+      }
     }
     this._journaled = false;
   }
 
   private _report(operation: WidgetStorageError['operation'], key: string, error: unknown): void {
-    try { this._onError?.({ operation, key, error }); } catch { /* a host's report cannot stop the storage */ }
+    try {
+      this._onError?.({ operation, key, error });
+    } catch {
+      /* a host's report cannot stop the storage */
+    }
   }
 }
 
 /** A text or null, as a journal and a store hold values; anything else is undefined. */
-const textOrNull = (value: unknown): string | null | undefined => typeof value === 'string' || value === null ? value : undefined;
+const textOrNull = (value: unknown): string | null | undefined => (typeof value === 'string' || value === null ? value : undefined);
 
 /**
  * The changes a journal holds for the namespace `prefix`, each with what the
  * store held before it when the journal says (2.7.3 on), or null when there
  * is no journal.
  */
-function readJournal(journal: StorageLike | null | undefined, key: string, prefix: string): Array<[string, string | null, Array<string | null> | undefined]> | null {
+function readJournal(
+  journal: StorageLike | null | undefined,
+  key: string,
+  prefix: string,
+): Array<[string, string | null, Array<string | null> | undefined]> | null {
   if (journal === null || journal === undefined) return null;
   let raw: string | null;
-  try { raw = journal.getItem(key); } catch { return null; }
+  try {
+    raw = journal.getItem(key);
+  } catch {
+    return null;
+  }
   if (raw === null) return null;
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -607,26 +710,38 @@ function readJournal(journal: StorageLike | null | undefined, key: string, prefi
     const was = isRecord(parsed.was) ? parsed.was : {};
     const before = (value: unknown): Array<string | null> | undefined => {
       const texts = Array.isArray(value) ? value.map(textOrNull) : [];
-      return texts.length > 0 && texts.every(text => text !== undefined) ? texts as Array<string | null> : undefined;
+      return texts.length > 0 && texts.every((text) => text !== undefined) ? (texts as Array<string | null>) : undefined;
     };
     return Object.entries(parsed.entries).flatMap(([name, value]) => {
       const text = textOrNull(value);
       return name.startsWith(prefix) && text !== undefined ? [[name, text, before(was[name])]] : [];
     });
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 /** `merge` over three stored texts, as a text; undefined when it fails or gives nothing to store. */
 function merged(merge: WidgetStorageMerge, base: string | null, ours: string, theirs: string | null): string | undefined {
-  const parse = (text: string | null): unknown => { try { return text === null ? null : JSON.parse(text); } catch { return null; } };
-  try { return JSON.stringify(merge(parse(base), parse(ours), parse(theirs))); } catch { return undefined; }
+  const parse = (text: string | null): unknown => {
+    try {
+      return text === null ? null : JSON.parse(text);
+    } catch {
+      return null;
+    }
+  };
+  try {
+    return JSON.stringify(merge(parse(base), parse(ours), parse(theirs)));
+  } catch {
+    return undefined;
+  }
 }
 
 /** What `store` holds under `key` now, past any copy of it: null for nothing. */
 async function storedText(store: AsyncStorageLike, key: string): Promise<string | null> {
   if (typeof store.getItem === 'function') return textOrNull(await store.getItem(key)) ?? null;
   const rows = await store.entries(key);
-  const row = (Array.isArray(rows) ? rows : []).find(entry => entry?.[0] === key);
+  const row = (Array.isArray(rows) ? rows : []).find((entry) => entry?.[0] === key);
   return typeof row?.[1] === 'string' ? row[1] : null;
 }
 
@@ -645,7 +760,9 @@ function exclusive<T>(name: string, work: () => Promise<T>): Promise<T> {
   const onPage = (): Promise<T> => {
     const turn = (turns.get(name) ?? Promise.resolve()).then(bounded, bounded);
     turns.set(name, turn);
-    const done = (): void => { if (turns.get(name) === turn) turns.delete(name); };
+    const done = (): void => {
+      if (turns.get(name) === turn) turns.delete(name);
+    };
     turn.then(done, done);
     return turn;
   };
@@ -656,11 +773,18 @@ function exclusive<T>(name: string, work: () => Promise<T>): Promise<T> {
     if (typeof locks?.request !== 'function') return onPage();
     // A lock another tab never lets go of (one frozen holding it) is given up on.
     const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(LOAD_TIMEOUT_MS) : undefined;
-    return locks.request(name, signal === undefined ? {} : { signal }, () => { ran = true; return bounded(); }).catch((error: unknown) => {
-      if (ran) throw error;
-      return onPage();
-    });
-  } catch { return onPage(); }
+    return locks
+      .request(name, signal === undefined ? {} : { signal }, () => {
+        ran = true;
+        return bounded();
+      })
+      .catch((error: unknown) => {
+        if (ran) throw error;
+        return onPage();
+      });
+  } catch {
+    return onPage();
+  }
 }
 
 /**
@@ -674,9 +798,17 @@ export function storageEvents(storage: StorageLike, prefix: string, heard: (key:
   const changed = (event: StorageEvent): void => {
     if (event.storageArea === storage && event.key?.startsWith(prefix) === true) heard(event.key, event.newValue);
   };
-  try { win.addEventListener?.('storage', changed); } catch { /* no other tab to hear from */ }
+  try {
+    win.addEventListener?.('storage', changed);
+  } catch {
+    /* no other tab to hear from */
+  }
   return () => {
-    try { win.removeEventListener?.('storage', changed); } catch { /* never added */ }
+    try {
+      win.removeEventListener?.('storage', changed);
+    } catch {
+      /* never added */
+    }
   };
 }
 
@@ -684,7 +816,16 @@ export function storageEvents(storage: StorageLike, prefix: string, heard: (key:
 function within<T>(work: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`no answer within ${ms} ms`)), ms);
-    work.then(value => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
   });
 }
 
@@ -693,5 +834,7 @@ export function defaultStorage(): StorageLike | null {
   try {
     const g = globalThis as { localStorage?: StorageLike };
     return g.localStorage !== undefined && typeof g.localStorage.getItem === 'function' ? g.localStorage : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }

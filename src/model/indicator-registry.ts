@@ -106,52 +106,82 @@ export interface IndicatorInputPresentation {
  * Every variant also takes the presentation fields of
  * {@link IndicatorInputPresentation}: `activeWhen`, `visibleWhen` and `inline`.
  */
-export type IndicatorInput = IndicatorInputPresentation & (
-  | { key: string; type: 'number'; label: string; default: number; min?: number; max?: number; step?: number; group?: string; tooltip?: string }
-  | { key: string; type: 'boolean'; label: string; default: boolean; group?: string; tooltip?: string }
-  | { key: string; type: 'color'; label: string; default: string; group?: string; tooltip?: string }
-  | { key: string; type: 'text'; label: string; default: string; group?: string; tooltip?: string }
-  | { key: string; type: 'symbol'; label: string; default: string; exchangeKey?: string; group?: string; tooltip?: string }
-  | { key: string; type: 'session'; label: string; default: string; group?: string; tooltip?: string }
-  | { key: string; type: 'multiline'; label: string; default: string; group?: string; tooltip?: string }
-  | { key: string; type: 'price'; label: string; default: number; min?: number; max?: number; step?: number;
-      pick?: boolean | { paneIndex?: number; priceScaleId?: PriceScaleId }; group?: string; tooltip?: string;
-      /**
-       * Key of a declared `timestamp` input this price pairs with: together
-       * they name one point, a bar time and a price. A host picks both from
-       * one click (`Chart.beginPick('point')`) and writes them in one settings
-       * patch, so the study never computes on the time of one pick and the
-       * price of another. A timestamp pairs with one price at most.
-       */
-      timeKey?: string;
-      /**
-       * With `timeKey`: a handle on the chart at the point, on the same pane
-       * and scale a pick of this price uses, that drags the time and the price
-       * together as one settings change and one undo step. The drawing tier's
-       * controller draws it; a study the user may not configure keeps it still.
-       */
-      anchor?: boolean }
-  /** Absolute UTC seconds. Independent of the chart timezone and legacy wall-clock `time` inputs. */
-  | { key: string; type: 'timestamp'; label: string; default: number; min?: number; max?: number; step?: number;
-      pick?: boolean; group?: string; tooltip?: string }
-  | { key: string; type: 'select'; label: string; default: string; options: readonly { label: string; value: string }[]; group?: string; tooltip?: string }
-  | { key: string; type: 'source'; label: string; default: IndicatorSource; allowStudyOutputs?: boolean; group?: string; tooltip?: string }
-  /**
-   * A timeframe code (`'5m'`, `'1d'`), for a study that folds the chart's bars
-   * up to a coarser interval. A settings UI renders it as a select over the
-   * registered intervals, so the value is always one the engine can bucket by;
-   * a free text box would accept `'5min'` and leave the study computing on a
-   * code it cannot resolve. An empty default means "the chart's own interval".
-   */
-  | { key: string; type: 'interval'; label: string; default: string; group?: string; tooltip?: string }
-  /**
-   * A wall-clock instant in the chart's zone, written `YYYY-MM-DD HH:MM` (the
-   * time part optional), for an anchor a user picks by date: the start of an
-   * anchored VWAP, an event to measure from. It is carried as that string, not
-   * as UTC seconds, so a layout saved in one zone restores to the same wall
-   * clock in another, and `zonedStringToUtcSeconds` turns it into a bar time.
-   */
-  | { key: string; type: 'time'; label: string; default: string; group?: string; tooltip?: string });
+export type IndicatorInput = IndicatorInputPresentation &
+  (
+    | { key: string; type: 'number'; label: string; default: number; min?: number; max?: number; step?: number; group?: string; tooltip?: string }
+    | { key: string; type: 'boolean'; label: string; default: boolean; group?: string; tooltip?: string }
+    | { key: string; type: 'color'; label: string; default: string; group?: string; tooltip?: string }
+    | { key: string; type: 'text'; label: string; default: string; group?: string; tooltip?: string }
+    | { key: string; type: 'symbol'; label: string; default: string; exchangeKey?: string; group?: string; tooltip?: string }
+    | { key: string; type: 'session'; label: string; default: string; group?: string; tooltip?: string }
+    | { key: string; type: 'multiline'; label: string; default: string; group?: string; tooltip?: string }
+    | {
+        key: string;
+        type: 'price';
+        label: string;
+        default: number;
+        min?: number;
+        max?: number;
+        step?: number;
+        pick?: boolean | { paneIndex?: number; priceScaleId?: PriceScaleId };
+        group?: string;
+        tooltip?: string;
+        /**
+         * Key of a declared `timestamp` input this price pairs with: together
+         * they name one point, a bar time and a price. A host picks both from
+         * one click (`Chart.beginPick('point')`) and writes them in one settings
+         * patch, so the study never computes on the time of one pick and the
+         * price of another. A timestamp pairs with one price at most.
+         */
+        timeKey?: string;
+        /**
+         * With `timeKey`: a handle on the chart at the point, on the same pane
+         * and scale a pick of this price uses, that drags the time and the price
+         * together as one settings change and one undo step. The drawing tier's
+         * controller draws it; a study the user may not configure keeps it still.
+         */
+        anchor?: boolean;
+      }
+    /** Absolute UTC seconds. Independent of the chart timezone and legacy wall-clock `time` inputs. */
+    | {
+        key: string;
+        type: 'timestamp';
+        label: string;
+        default: number;
+        min?: number;
+        max?: number;
+        step?: number;
+        pick?: boolean;
+        group?: string;
+        tooltip?: string;
+      }
+    | {
+        key: string;
+        type: 'select';
+        label: string;
+        default: string;
+        options: readonly { label: string; value: string }[];
+        group?: string;
+        tooltip?: string;
+      }
+    | { key: string; type: 'source'; label: string; default: IndicatorSource; allowStudyOutputs?: boolean; group?: string; tooltip?: string }
+    /**
+     * A timeframe code (`'5m'`, `'1d'`), for a study that folds the chart's bars
+     * up to a coarser interval. A settings UI renders it as a select over the
+     * registered intervals, so the value is always one the engine can bucket by;
+     * a free text box would accept `'5min'` and leave the study computing on a
+     * code it cannot resolve. An empty default means "the chart's own interval".
+     */
+    | { key: string; type: 'interval'; label: string; default: string; group?: string; tooltip?: string }
+    /**
+     * A wall-clock instant in the chart's zone, written `YYYY-MM-DD HH:MM` (the
+     * time part optional), for an anchor a user picks by date: the start of an
+     * anchored VWAP, an event to measure from. It is carried as that string, not
+     * as UTC seconds, so a layout saved in one zone restores to the same wall
+     * clock in another, and `zonedStringToUtcSeconds` turns it into a bar time.
+     */
+    | { key: string; type: 'time'; label: string; default: string; group?: string; tooltip?: string }
+  );
 
 /** Dash pattern for a level, a drawing, or a plot. */
 export type IndicatorLineStyle = 'solid' | 'dashed' | 'dotted';
@@ -165,7 +195,11 @@ export const INDICATOR_LINE_STYLES: readonly { label: string; value: string }[] 
 
 /** Settings keys the runtime derives for a plot's appearance. */
 export function plotStyleKeys(plot: IndicatorPlot): {
-  color: string; width: string; lineStyle: string; opacity: string; type: string;
+  color: string;
+  width: string;
+  lineStyle: string;
+  opacity: string;
+  type: string;
 } {
   return {
     // A descriptor that already declares a colour input owns that key: a
@@ -193,27 +227,43 @@ export function indicatorStyleInputs(descriptor: IndicatorDescriptor): Indicator
   for (const plot of descriptor.plots) {
     const k = plotStyleKeys(plot);
     const declared = descriptor.inputs.find((i) => i.key === plot.colorKey);
-    const color = typeof declared?.default === 'string'
-      ? declared.default
-      : (plot.style?.color ?? '#4f8cff');
+    const color = typeof declared?.default === 'string' ? declared.default : (plot.style?.color ?? '#4f8cff');
     out.push({ key: k.color, type: 'color', label: plot.title, default: color, group: plot.title });
     out.push({
-      key: k.opacity, type: 'number', label: 'Opacity', default: 100,
-      min: 0, max: 100, step: 1, group: plot.title,
+      key: k.opacity,
+      type: 'number',
+      label: 'Opacity',
+      default: 100,
+      min: 0,
+      max: 100,
+      step: 1,
+      group: plot.title,
     });
     out.push({
-      key: k.width, type: 'number', label: 'Thickness', default: plot.style?.lineWidth ?? 1.5,
-      min: 0.5, max: 8, step: 0.5, group: plot.title,
+      key: k.width,
+      type: 'number',
+      label: 'Thickness',
+      default: plot.style?.lineWidth ?? 1.5,
+      min: 0.5,
+      max: 8,
+      step: 0.5,
+      group: plot.title,
     });
     out.push({
-      key: k.lineStyle, type: 'select', label: 'Line style',
+      key: k.lineStyle,
+      type: 'select',
+      label: 'Line style',
       default: plot.style?.lineStyle ?? 'solid',
-      options: INDICATOR_LINE_STYLES, group: plot.title,
+      options: INDICATOR_LINE_STYLES,
+      group: plot.title,
     });
     out.push({
-      key: k.type, type: 'select', label: 'Plot style',
+      key: k.type,
+      type: 'select',
+      label: 'Plot style',
       default: plot.type,
-      options: INDICATOR_PLOT_STYLES, group: plot.title,
+      options: INDICATOR_PLOT_STYLES,
+      group: plot.title,
     });
   }
   return out;
@@ -261,11 +311,9 @@ export interface IndicatorFillSpec {
   /** 0..1. Defaults to 0.12. */
   opacity?: number;
   /** A price-anchored gradient for the whole band, resolved after each calculation. */
-  gradient?: FillGradient | ((ctx: {
-    bars: readonly Bar[];
-    values: IndicatorValues;
-    settings: Readonly<IndicatorSettings>;
-  }) => FillGradient | undefined);
+  gradient?:
+    | FillGradient
+    | ((ctx: { bars: readonly Bar[]; values: IndicatorValues; settings: Readonly<IndicatorSettings> }) => FillGradient | undefined);
   /** Per-bar gradient takes precedence over the whole-band gradient. Undefined uses the band default. */
   gradientBy?(ctx: {
     index: number;
@@ -387,12 +435,7 @@ export interface IndicatorPlot {
    * Reaches the renderer as `Bar.color`, so every Family-A plot type honours
    * it: histogram, column, candles, OHLC bars, line, step and area.
    */
-  colorBy?(ctx: {
-    value: number;
-    index: number;
-    values: IndicatorValues;
-    settings: IndicatorSettings;
-  }): string | undefined;
+  colorBy?(ctx: { value: number; index: number; values: IndicatorValues; settings: IndicatorSettings }): string | undefined;
   /**
    * Per-bar colour split three ways, for a candle plot whose wick or border
    * should not follow its body: a solid wick over a translucent body, a
@@ -400,12 +443,7 @@ export interface IndicatorPlot {
    * it names; a part it leaves undefined falls back to `colorBy`, then to the
    * plot's own colour. A value plot (line, histogram, column) reads `body` only.
    */
-  colorParts?(ctx: {
-    value: number;
-    index: number;
-    values: IndicatorValues;
-    settings: IndicatorSettings;
-  }): PlotBarColor | undefined;
+  colorParts?(ctx: { value: number; index: number; values: IndicatorValues; settings: IndicatorSettings }): PlotBarColor | undefined;
 }
 
 /** A horizontal reference level (RSI 70/30, Stochastic 80/20, a zero line). */
@@ -503,95 +541,97 @@ export type IndicatorMarker = SeriesMarker & IndicatorOutputTarget;
  * so a shape stays put when history is paged in and every logical index shifts.
  * Any shape can name an {@link IndicatorOutputTarget} to be drawn elsewhere.
  */
-export type IndicatorDrawing = IndicatorOutputTarget & (
-  | {
-      kind: 'line';
-      from: DrawAnchor;
-      to: DrawAnchor;
-      color?: string;
-      lineWidth?: number;
-      lineStyle?: IndicatorLineStyle;
-      /** Continue the line past its anchor to the pane edge. */
-      extendLeft?: boolean;
-      extendRight?: boolean;
-    }
-  | {
-      kind: 'box';
-      from: DrawAnchor;
-      to: DrawAnchor;
-      /** Border colour. Omit `fillColor` to draw an outline only. */
-      color?: string;
-      fillColor?: string;
-      /** Fill alpha, 0..1. Defaults to 0.12. */
-      opacity?: number;
-      lineWidth?: number;
-      /** Caption drawn on a plate at the centre of the box; `\n` splits lines. */
-      text?: string;
-      textColor?: string;
-      /** Positive finite CSS pixels. Defaults to 11. */
-      fontSize?: number;
-      /** CSS font-family list. Defaults to ui-sans-serif, system-ui, sans-serif. */
-      fontFamily?: string;
-      bold?: boolean;
-      italic?: boolean;
-      /** Multiline row alignment inside the plate. Defaults to left. */
-      textAlign?: 'left' | 'center' | 'right';
-      /** Plate placement inside the box. Defaults to center and middle. */
-      align?: 'left' | 'center' | 'right';
-      verticalAlign?: 'top' | 'middle' | 'bottom';
-      /**
-       * Detail shown on a plate while the pointer rests on the box, and gone
-       * when it leaves; `\n` splits lines. A zone that carries its size, its
-       * age and what formed it cannot print all of that on the box without
-       * hiding the candles under it, so the caption names it and this explains
-       * it. The box becomes hit-testable, and `id` (or the tooltip text) is
-       * what `subscribeClick` reports for it.
-       */
-      tooltip?: string;
-      /** Hit id, for `subscribeClick`. Defaults to the tooltip text. */
-      id?: string;
-    }
-  | {
-      kind: 'label';
-      at: DrawAnchor;
-      /** `\n` splits lines. */
-      text: string;
-      /** Plate fill. */
-      color?: string;
-      textColor?: string;
-      /** Positive finite CSS pixels. Defaults to 11. */
-      fontSize?: number;
-      /** CSS font-family list. Defaults to ui-sans-serif, system-ui, sans-serif. */
-      fontFamily?: string;
-      bold?: boolean;
-      italic?: boolean;
-      /** Multiline row alignment inside the plate. Defaults to left. */
-      textAlign?: 'left' | 'center' | 'right';
-      /** Which edge of the plate sits on the anchor. Defaults to 'center'. */
-      align?: 'left' | 'center' | 'right';
-      /** Which vertical plate edge sits on the anchor. Defaults to middle. */
-      verticalAlign?: 'top' | 'middle' | 'bottom';
-      /** Hover detail, as on a box. */
-      tooltip?: string;
-      /** Hit id, for `subscribeClick`. Defaults to the tooltip text. */
-      id?: string;
-    }
-  | {
-      kind: 'polyline';
-      points: readonly DrawAnchor[];
-      /**
-       * Straight segments by default. Smooth interpolates anchors in screen
-       * space with half-chord tangents and can overshoot their price range.
-       */
-      curve?: 'linear' | 'smooth';
-      color?: string;
-      lineWidth?: number;
-      /** Close the path back to the first point (a triangle, a wedge). */
-      closed?: boolean;
-      fillColor?: string;
-      /** Fill alpha, 0..1. Defaults to 0.12. */
-      opacity?: number;
-    });
+export type IndicatorDrawing = IndicatorOutputTarget &
+  (
+    | {
+        kind: 'line';
+        from: DrawAnchor;
+        to: DrawAnchor;
+        color?: string;
+        lineWidth?: number;
+        lineStyle?: IndicatorLineStyle;
+        /** Continue the line past its anchor to the pane edge. */
+        extendLeft?: boolean;
+        extendRight?: boolean;
+      }
+    | {
+        kind: 'box';
+        from: DrawAnchor;
+        to: DrawAnchor;
+        /** Border colour. Omit `fillColor` to draw an outline only. */
+        color?: string;
+        fillColor?: string;
+        /** Fill alpha, 0..1. Defaults to 0.12. */
+        opacity?: number;
+        lineWidth?: number;
+        /** Caption drawn on a plate at the centre of the box; `\n` splits lines. */
+        text?: string;
+        textColor?: string;
+        /** Positive finite CSS pixels. Defaults to 11. */
+        fontSize?: number;
+        /** CSS font-family list. Defaults to ui-sans-serif, system-ui, sans-serif. */
+        fontFamily?: string;
+        bold?: boolean;
+        italic?: boolean;
+        /** Multiline row alignment inside the plate. Defaults to left. */
+        textAlign?: 'left' | 'center' | 'right';
+        /** Plate placement inside the box. Defaults to center and middle. */
+        align?: 'left' | 'center' | 'right';
+        verticalAlign?: 'top' | 'middle' | 'bottom';
+        /**
+         * Detail shown on a plate while the pointer rests on the box, and gone
+         * when it leaves; `\n` splits lines. A zone that carries its size, its
+         * age and what formed it cannot print all of that on the box without
+         * hiding the candles under it, so the caption names it and this explains
+         * it. The box becomes hit-testable, and `id` (or the tooltip text) is
+         * what `subscribeClick` reports for it.
+         */
+        tooltip?: string;
+        /** Hit id, for `subscribeClick`. Defaults to the tooltip text. */
+        id?: string;
+      }
+    | {
+        kind: 'label';
+        at: DrawAnchor;
+        /** `\n` splits lines. */
+        text: string;
+        /** Plate fill. */
+        color?: string;
+        textColor?: string;
+        /** Positive finite CSS pixels. Defaults to 11. */
+        fontSize?: number;
+        /** CSS font-family list. Defaults to ui-sans-serif, system-ui, sans-serif. */
+        fontFamily?: string;
+        bold?: boolean;
+        italic?: boolean;
+        /** Multiline row alignment inside the plate. Defaults to left. */
+        textAlign?: 'left' | 'center' | 'right';
+        /** Which edge of the plate sits on the anchor. Defaults to 'center'. */
+        align?: 'left' | 'center' | 'right';
+        /** Which vertical plate edge sits on the anchor. Defaults to middle. */
+        verticalAlign?: 'top' | 'middle' | 'bottom';
+        /** Hover detail, as on a box. */
+        tooltip?: string;
+        /** Hit id, for `subscribeClick`. Defaults to the tooltip text. */
+        id?: string;
+      }
+    | {
+        kind: 'polyline';
+        points: readonly DrawAnchor[];
+        /**
+         * Straight segments by default. Smooth interpolates anchors in screen
+         * space with half-chord tangents and can overshoot their price range.
+         */
+        curve?: 'linear' | 'smooth';
+        color?: string;
+        lineWidth?: number;
+        /** Close the path back to the first point (a triangle, a wedge). */
+        closed?: boolean;
+        fillColor?: string;
+        /** Fill alpha, 0..1. Defaults to 0.12. */
+        opacity?: number;
+      }
+  );
 
 /** `calc` output: one array per plot key, aligned 1:1 with the input bars. */
 export type IndicatorValues = Record<string, readonly (number | null)[]>;
@@ -800,9 +840,7 @@ export interface ChartDataContext {
 export type IndicatorDataChange = 'context' | 'range';
 
 /** Observable state of an indicator's external data lifecycle. */
-export type IndicatorDataStatus =
-  | { state: 'loading' | 'ready' | 'empty' | 'unsupported' }
-  | { state: 'error'; error: unknown };
+export type IndicatorDataStatus = { state: 'loading' | 'ready' | 'empty' | 'unsupported' } | { state: 'error'; error: unknown };
 
 /** What an indicator's `attach` lifecycle can reach. */
 export interface IndicatorAttachContext {
@@ -935,12 +973,7 @@ export interface IndicatorDescriptor {
    * `store`. Tier-2 indicators (the ones with their own data) read the
    * external series their `attach` lifecycle put in `store`.
    */
-  calc(
-    bars: readonly Bar[],
-    settings: Readonly<IndicatorSettings>,
-    store: IndicatorStore,
-    ctx?: IndicatorCalcContext,
-  ): IndicatorValues;
+  calc(bars: readonly Bar[], settings: Readonly<IndicatorSettings>, store: IndicatorStore, ctx?: IndicatorCalcContext): IndicatorValues;
   /**
    * Optional per-instance lifecycle, for indicators whose data is not derived
    * from the chart's bars (CVD, PCR, an external feed). Called once
@@ -979,11 +1012,7 @@ export interface IndicatorDescriptor {
    * can name the price pane or a plot to anchor to instead of the default
    * (see {@link IndicatorOutputTarget}).
    */
-  markers?(ctx: {
-    bars: readonly Bar[];
-    values: IndicatorValues;
-    settings: Readonly<IndicatorSettings>;
-  }): readonly IndicatorMarker[];
+  markers?(ctx: { bars: readonly Bar[]; values: IndicatorValues; settings: Readonly<IndicatorSettings> }): readonly IndicatorMarker[];
   /**
    * What `aboveBar` and `belowBar` are measured against.
    *
@@ -1025,11 +1054,7 @@ export interface IndicatorDescriptor {
    * their grid; omitted IDs are removed. Return [] to remove all grids.
    * When provided, this hook takes precedence over the single `table` hook.
    */
-  tables?(ctx: {
-    bars: readonly Bar[];
-    values: IndicatorValues;
-    settings: Readonly<IndicatorSettings>;
-  }): readonly IndicatorTableSpec[];
+  tables?(ctx: { bars: readonly Bar[]; values: IndicatorValues; settings: Readonly<IndicatorSettings> }): readonly IndicatorTableSpec[];
   /**
    * Optional free-standing shapes: trendlines between pivots, supply and
    * demand boxes, projection labels. Drawn in the indicator's pane unless a
@@ -1037,11 +1062,7 @@ export interface IndicatorDescriptor {
    * after every `calc`, like `markers` and `table`, and the returned list
    * replaces the previous one wholesale, so returning `[]` clears every layer.
    */
-  draws?(ctx: {
-    bars: readonly Bar[];
-    values: IndicatorValues;
-    settings: Readonly<IndicatorSettings>;
-  }): readonly IndicatorDrawing[];
+  draws?(ctx: { bars: readonly Bar[]; values: IndicatorValues; settings: Readonly<IndicatorSettings> }): readonly IndicatorDrawing[];
   /**
    * Optional per-bar shading behind everything else in the indicator's pane: a
    * full-height column per bar, `null` where nothing should be shaded.
@@ -1078,11 +1099,7 @@ export interface IndicatorDescriptor {
    * winner is the same one from frame to frame. Removing it, or hiding it,
    * restores the bars' own colours.
    */
-  barColors?(ctx: {
-    bars: readonly Bar[];
-    values: IndicatorValues;
-    settings: Readonly<IndicatorSettings>;
-  }): readonly (string | null)[];
+  barColors?(ctx: { bars: readonly Bar[]; values: IndicatorValues; settings: Readonly<IndicatorSettings> }): readonly (string | null)[];
   /**
    * Optional conditions the runtime watches on the descriptor's behalf, emitted
    * as `'indicator:alert'` on the chart's event bus with an
@@ -1115,9 +1132,7 @@ export function registerIndicator(descriptor: IndicatorDescriptor): void {
 export function getIndicator(id: string): IndicatorDescriptor {
   const d = registry.get(id);
   if (d === undefined) {
-    throw new Error(
-      `openalgo-charts: unknown indicator "${id}", did you import '@sstock/charts/indicators'?`,
-    );
+    throw new Error(`openalgo-charts: unknown indicator "${id}", did you import '@sstock/charts/indicators'?`);
   }
   return d;
 }
@@ -1133,7 +1148,7 @@ export function registeredIndicators(): IndicatorDescriptor[] {
 /** The descriptor's declared defaults as a settings object. */
 export function indicatorDefaults(descriptor: IndicatorDescriptor): IndicatorSettings {
   validateIndicatorInputs(descriptor.inputs, {});
-  const out: IndicatorSettings = Object.fromEntries(descriptor.inputs.map(input => [input.key, input.default]));
+  const out: IndicatorSettings = Object.fromEntries(descriptor.inputs.map((input) => [input.key, input.default]));
   for (const input of descriptor.inputs) {
     if (input.type === 'symbol' && input.exchangeKey !== undefined && !Object.prototype.hasOwnProperty.call(out, input.exchangeKey)) {
       Object.defineProperty(out, input.exchangeKey, { value: '', enumerable: true, writable: true, configurable: true });
@@ -1145,31 +1160,50 @@ export function indicatorDefaults(descriptor: IndicatorDescriptor): IndicatorSet
 /** Read one bar's value for a price source. */
 export function sourceValue(bar: Bar, source: IndicatorSource): number {
   switch (source) {
-    case 'open': return bar.open;
-    case 'high': return bar.high;
-    case 'low': return bar.low;
-    case 'hl2': return (bar.high + bar.low) / 2;
-    case 'hlc3': return (bar.high + bar.low + bar.close) / 3;
-    case 'ohlc4': return (bar.open + bar.high + bar.low + bar.close) / 4;
-    case 'volume': return bar.volume ?? 0;
-    default: return bar.close;
+    case 'open':
+      return bar.open;
+    case 'high':
+      return bar.high;
+    case 'low':
+      return bar.low;
+    case 'hl2':
+      return (bar.high + bar.low) / 2;
+    case 'hlc3':
+      return (bar.high + bar.low + bar.close) / 3;
+    case 'ohlc4':
+      return (bar.open + bar.high + bar.low + bar.close) / 4;
+    case 'volume':
+      return bar.volume ?? 0;
+    default:
+      return bar.close;
   }
 }
 
 /** Read a price source or an explicitly resolved scalar study output. */
 export function sourceValues(bars: readonly Bar[], source: IndicatorSource): number[];
-export function sourceValues(bars: readonly Bar[], source: IndicatorSource | IndicatorStudySource,
-  context?: Pick<IndicatorCalcContext, 'resolveSource'>): (number | null)[];
-export function sourceValues(bars: readonly Bar[], source: IndicatorSource | IndicatorStudySource,
-  context?: Pick<IndicatorCalcContext, 'resolveSource'>): (number | null)[] {
+export function sourceValues(
+  bars: readonly Bar[],
+  source: IndicatorSource | IndicatorStudySource,
+  context?: Pick<IndicatorCalcContext, 'resolveSource'>,
+): (number | null)[];
+export function sourceValues(
+  bars: readonly Bar[],
+  source: IndicatorSource | IndicatorStudySource,
+  context?: Pick<IndicatorCalcContext, 'resolveSource'>,
+): (number | null)[] {
   if (typeof source !== 'string') {
     if (!isPlainObject(source)) {
       throw new IndicatorInputError('Invalid study source reference');
     }
     const fields = Object.getOwnPropertyDescriptors(source);
-    if (Reflect.ownKeys(fields).length !== 3 || fields.kind?.value !== 'indicator' ||
-      typeof fields.instanceId?.value !== 'string' || !fields.instanceId.value.trim() ||
-      typeof fields.plotKey?.value !== 'string' || !fields.plotKey.value.trim()) {
+    if (
+      Reflect.ownKeys(fields).length !== 3 ||
+      fields.kind?.value !== 'indicator' ||
+      typeof fields.instanceId?.value !== 'string' ||
+      !fields.instanceId.value.trim() ||
+      typeof fields.plotKey?.value !== 'string' ||
+      !fields.plotKey.value.trim()
+    ) {
       throw new IndicatorInputError('Invalid study source reference');
     }
     if (!context?.resolveSource) throw new IndicatorInputError('Study source requires a calculation resolver');

@@ -63,6 +63,14 @@ return { destroy() { drawings.destroy(); views.destroy(); charts.forEach(widget 
   controls.remove(); grid.remove(); note.remove(); } };`;
 
 export default function LinkedAnalysisDemo() {
-  return <div className="oac-linked-analysis"><RunnableExample code={code} tiers={['widget', 'draw']} height={540}
-    caption="Click Anchor VWAP or Range profile, then place anchors on the left chart. Drag a drawing to move it on both charts; crosshair and viewport are linked too. Turn drawing sync off to compare independent edits." /></div>;
+  return (
+    <div className="oac-linked-analysis">
+      <RunnableExample
+        code={code}
+        tiers={['widget', 'draw']}
+        height={540}
+        caption="Click Anchor VWAP or Range profile, then place anchors on the left chart. Drag a drawing to move it on both charts; crosshair and viewport are linked too. Turn drawing sync off to compare independent edits."
+      />
+    </div>
+  );
 }

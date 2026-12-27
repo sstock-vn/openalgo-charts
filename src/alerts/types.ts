@@ -56,8 +56,7 @@ export interface AlertChartHost {
   primaryPaneIndex?(): number;
 }
 
-export type AlertCondition = 'crossing' | 'crossingUp' | 'crossingDown'
-  | 'greaterThan' | 'lessThan' | 'enteringRange' | 'leavingRange' | 'matches';
+export type AlertCondition = 'crossing' | 'crossingUp' | 'crossingDown' | 'greaterThan' | 'lessThan' | 'enteringRange' | 'leavingRange' | 'matches';
 export type AlertPolicy = 'onBarClose' | 'onTouch';
 export type AlertRepeat = 'once' | 'everyTime';
 export type AlertState = 'armed' | 'triggered' | 'expired' | 'disabled';

@@ -4,7 +4,11 @@ import { isPriceScaleId } from '../model/price-axis-layout';
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 /** What one read may hold: UTF-8 bytes, JSON values, and nesting. */
-interface JsonLimits { bytes: number; nodes: number; depth: number }
+interface JsonLimits {
+  bytes: number;
+  nodes: number;
+  depth: number;
+}
 /** One document: a workspace, a template, a set of options. */
 const DOCUMENT: JsonLimits = { bytes: 5 * 1024 * 1024, nodes: 100000, depth: 32 };
 /**
@@ -16,14 +20,39 @@ const DOCUMENT: JsonLimits = { bytes: 5 * 1024 * 1024, nodes: 100000, depth: 32 
 export const CATALOG: JsonLimits = { bytes: 10 * DOCUMENT.bytes, nodes: 10 * DOCUMENT.nodes, depth: DOCUMENT.depth + 2 };
 
 export class WorkspaceDocumentError extends Error {
-  constructor(message: string) { super(message); this.name = 'WorkspaceDocumentError'; }
+  constructor(message: string) {
+    super(message);
+    this.name = 'WorkspaceDocumentError';
+  }
 }
 
 const privateKeys = new Set([
-  '__proto__', 'prototype', 'constructor', 'apikey', 'secret', 'clientsecret', 'apisecret',
-  'password', 'passwordhash', 'token', 'accesstoken', 'refreshtoken', 'authtoken', 'authorization',
-  'credentials', 'credential', 'auth', 'armed', 'oneclick', 'orders', 'positions', 'balances',
-  'balance', 'accountbalance', 'accountid', 'account',
+  '__proto__',
+  'prototype',
+  'constructor',
+  'apikey',
+  'secret',
+  'clientsecret',
+  'apisecret',
+  'password',
+  'passwordhash',
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'authtoken',
+  'authorization',
+  'credentials',
+  'credential',
+  'auth',
+  'armed',
+  'oneclick',
+  'orders',
+  'positions',
+  'balances',
+  'balance',
+  'accountbalance',
+  'accountid',
+  'account',
 ]);
 
 export function readJson(input: unknown, limits: JsonLimits = DOCUMENT): Json {
@@ -31,8 +60,11 @@ export function readJson(input: unknown, limits: JsonLimits = DOCUMENT): Json {
     if (input.length > limits.bytes || new TextEncoder().encode(input).length > limits.bytes) {
       throw new WorkspaceDocumentError('Document size limit exceeded');
     }
-    try { input = JSON.parse(input); }
-    catch { throw new WorkspaceDocumentError('Invalid document JSON'); }
+    try {
+      input = JSON.parse(input);
+    } catch {
+      throw new WorkspaceDocumentError('Invalid document JSON');
+    }
   }
   let nodes = 0;
   let characters = 0;
@@ -56,8 +88,11 @@ export function readJson(input: unknown, limits: JsonLimits = DOCUMENT): Json {
       for (const key of Reflect.ownKeys(value)) {
         if (Array.isArray(value) && key === 'length') continue;
         const property = Object.getOwnPropertyDescriptor(value, key)!;
-        if (typeof key !== 'string' || !property.enumerable
-          || (Array.isArray(value) && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))) {
+        if (
+          typeof key !== 'string' ||
+          !property.enumerable ||
+          (Array.isArray(value) && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))
+        ) {
           throw new WorkspaceDocumentError(`${plotScales ? 'Plot scale map' : 'Opaque payload'} properties must survive JSON`);
         }
       }
@@ -76,11 +111,18 @@ export function readJson(input: unknown, limits: JsonLimits = DOCUMENT): Json {
     } else {
       const out: Record<string, Json> = {};
       const settings = Object.getOwnPropertyDescriptor(value, 'settings')?.value;
-      const indicator = !opaque && typeof Object.getOwnPropertyDescriptor(value, 'indicatorId')?.value === 'string'
-        && typeof Object.getOwnPropertyDescriptor(value, 'paneIndex')?.value === 'number'
-        && settings !== null && typeof settings === 'object' && !Array.isArray(settings);
+      const indicator =
+        !opaque &&
+        typeof Object.getOwnPropertyDescriptor(value, 'indicatorId')?.value === 'string' &&
+        typeof Object.getOwnPropertyDescriptor(value, 'paneIndex')?.value === 'number' &&
+        settings !== null &&
+        typeof settings === 'object' &&
+        !Array.isArray(settings);
       for (const key of Object.keys(value)) {
-        const normalized = key.toLowerCase().replace(/[^a-z0-9_]/g, '').replace(/_/g, '');
+        const normalized = key
+          .toLowerCase()
+          .replace(/[^a-z0-9_]/g, '')
+          .replace(/_/g, '');
         if (!plotScales && (privateKeys.has(key) || privateKeys.has(normalized))) {
           if (opaque) throw new WorkspaceDocumentError('Opaque payload contains a private workspace field');
           continue;
@@ -121,7 +163,12 @@ export function list(input: Json | undefined, label: string, max: number): Json[
 }
 
 export function string(input: Json | undefined, label: string, max = 200, empty = false): string {
-  if (typeof input !== 'string' || (!empty && input.trim().length === 0) || input.length > max || Array.from(input).some(char => char.charCodeAt(0) < 32)) {
+  if (
+    typeof input !== 'string' ||
+    (!empty && input.trim().length === 0) ||
+    input.length > max ||
+    Array.from(input).some((char) => char.charCodeAt(0) < 32)
+  ) {
     throw new WorkspaceDocumentError(`${label} must be ${empty ? '0' : '1'}-${max} characters`);
   }
   return input.trim();

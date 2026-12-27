@@ -81,6 +81,12 @@ button('Save layout', () => {
 return { destroy() { unregister(); widget.destroy(); } };`;
 
 export default function ObjectsDemo() {
-  return <RunnableExample height={500} tiers={['widget', 'profile']} code={code}
-    caption="Simulated stock candles with irregular moves, pullbacks and changing volume. Open Data to inspect the dock as you move across the chart. In Objects, select drawings to create a named group, use Earlier/Later to change their order, or move an object to another pane. The rectangle sits beyond the newest bar. Try the 350 px width, then save and restore the layout. The profile offers show/hide and removal; its host-owned state is separate from the saved chart layout." />;
+  return (
+    <RunnableExample
+      height={500}
+      tiers={['widget', 'profile']}
+      code={code}
+      caption="Simulated stock candles with irregular moves, pullbacks and changing volume. Open Data to inspect the dock as you move across the chart. In Objects, select drawings to create a named group, use Earlier/Later to change their order, or move an object to another pane. The rectangle sits beyond the newest bar. Try the 350 px width, then save and restore the layout. The profile offers show/hide and removal; its host-owned state is separate from the saved chart layout."
+    />
+  );
 }

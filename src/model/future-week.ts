@@ -29,7 +29,7 @@ export function weekPatternSlots(tail: readonly number[], median: number): (() =
   const last = tail[tail.length - 1]!;
   if ((last - tail[0]!) / DAY < MIN_WEEKS * 7) return null;
   const trades = new Array<boolean>(7).fill(false);
-  for (const t of tail) trades[(((Math.round((t - last) / DAY)) % 7) + 7) % 7] = true;
+  for (const t of tail) trades[((Math.round((t - last) / DAY) % 7) + 7) % 7] = true;
   const open = trades.filter(Boolean).length;
   if (open === 7 || open === 0) return null;
   let day = 0;

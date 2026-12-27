@@ -10,16 +10,27 @@ import { toBar, type Bar, type SeriesDataItem } from '../src/model/bar';
 import type { SeriesApi } from '../src/model/series';
 import type { IndicatorPlot, IndicatorValues } from '../src/model/indicator-registry';
 
-interface Probe { api: SeriesApi; wholes: number; points: number }
+interface Probe {
+  api: SeriesApi;
+  wholes: number;
+  points: number;
+}
 
 /** The data half of a chart series handle: the same data-layer calls, counted. */
 function probe(layer: DataLayer): Probe {
   const id = layer.createSeries();
   const p: Probe = {
-    wholes: 0, points: 0,
+    wholes: 0,
+    points: 0,
     api: {
-      setData: (items: readonly SeriesDataItem[]) => { p.wholes++; layer.setSeriesData(id, items.map(toBar)); },
-      update: (item: SeriesDataItem) => { p.points++; layer.update(id, toBar(item)); },
+      setData: (items: readonly SeriesDataItem[]) => {
+        p.wholes++;
+        layer.setSeriesData(id, items.map(toBar));
+      },
+      update: (item: SeriesDataItem) => {
+        p.points++;
+        layer.update(id, toBar(item));
+      },
       getData: () => layer.indexedBars(id).map((ib) => ib.bar),
     } as unknown as SeriesApi,
   };
@@ -29,7 +40,9 @@ function probe(layer: DataLayer): Probe {
 const bars = (times: readonly number[]): Bar[] => times.map((time) => ({ time, open: 1, high: 1, low: 1, close: 1 }));
 const line: IndicatorPlot = { key: 'v', type: 'line', title: 'v' };
 const tinted: IndicatorPlot = {
-  key: 'v', type: 'histogram', title: 'v',
+  key: 'v',
+  type: 'histogram',
+  title: 'v',
   colorBy: ({ value, index }) => (value < 0 ? '#f00' : index % 3 === 0 ? undefined : '#0f0'),
 };
 
@@ -53,12 +66,18 @@ describe('PlotWrites', () => {
     expect([p.wholes, p.points]).toEqual([1, 4]);
     pass([1, 9, 3, 5, 6], [...times, 300]); // appended
     expect([p.wholes, p.points]).toEqual([1, 5]);
-    expect(p.api.getData().map((b) => [b.time, b.close])).toEqual([[60, 1], [120, 9], [180, 3], [240, 5], [300, 6]]);
+    expect(p.api.getData().map((b) => [b.time, b.close])).toEqual([
+      [60, 1],
+      [120, 9],
+      [180, 3],
+      [240, 5],
+      [300, 6],
+    ]);
     pass([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660]);
     expect([p.wholes, p.points]).toEqual([2, 5]); // more than a few points: whole
   });
 
-  it('writes whole when the times do not begin with the last pass\'s', () => {
+  it("writes whole when the times do not begin with the last pass's", () => {
     const layer = new DataLayer();
     const p = probe(layer);
     const w = new PlotWrites();
@@ -110,7 +129,13 @@ describe('PlotWrites', () => {
     const w = new PlotWrites();
     const at = [60, 120, 180, 240];
     let fail = false;
-    const plot: IndicatorPlot = { ...tinted, colorBy: ({ value, index }) => { if (fail && index === 2) throw new Error('no'); return value > 2 ? '#0f0' : undefined; } };
+    const plot: IndicatorPlot = {
+      ...tinted,
+      colorBy: ({ value, index }) => {
+        if (fail && index === 2) throw new Error('no');
+        return value > 2 ? '#0f0' : undefined;
+      },
+    };
     const pass = (col: number[]): void => {
       w.begin(bars(at));
       w.writeValues(p.api, plot, col, bars(at), { v: col }, {});
@@ -121,7 +146,12 @@ describe('PlotWrites', () => {
     fail = false;
     pass([1, 2, 5, 6]);
     expect(p.wholes).toBe(2);
-    expect(p.api.getData().map((b) => [b.close, b.color])).toEqual([[1, undefined], [2, undefined], [5, '#0f0'], [6, '#0f0']]);
+    expect(p.api.getData().map((b) => [b.close, b.color])).toEqual([
+      [1, undefined],
+      [2, undefined],
+      [5, '#0f0'],
+      [6, '#0f0'],
+    ]);
   });
 
   it('holds what a whole write holds through any sequence of passes', () => {
@@ -129,21 +159,33 @@ describe('PlotWrites', () => {
     const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0), s / 4294967296);
     // Colours read other columns, so a colour can move while the value stays.
     const shaded: IndicatorPlot = {
-      key: 'v', type: 'histogram', title: 'v',
+      key: 'v',
+      type: 'histogram',
+      title: 'v',
       colorBy: ({ index, values }) => {
         const x = values.x[index];
         return x === null || Number.isNaN(x) ? undefined : x > 0.3 ? '#0f0' : x < 0 ? '#f00' : undefined;
       },
     };
     const candle: IndicatorPlot = {
-      key: 'c', type: 'candlestick', title: 'c', ohlc: { open: 'o', high: 'h', low: 'l', close: 'x' },
+      key: 'c',
+      type: 'candlestick',
+      title: 'c',
+      ohlc: { open: 'o', high: 'h', low: 'l', close: 'x' },
       colorBy: ({ index, values }) => ((values.o[index] ?? 0) > 0.5 ? '#0a0' : undefined),
       colorParts: ({ index, values }) => {
         const v = values.v[index];
-        return v === null || Number.isNaN(v) ? undefined : v > 0.25 ? { wick: '#111' } : v < 0 ? { body: '#222', border: '#333' } : { border: '#444' };
+        return v === null || Number.isNaN(v)
+          ? undefined
+          : v > 0.25
+            ? { wick: '#111' }
+            : v < 0
+              ? { body: '#222', border: '#333' }
+              : { border: '#444' };
       },
     };
-    const layer = new DataLayer(), reference = new DataLayer();
+    const layer = new DataLayer(),
+      reference = new DataLayer();
     const [valuePlot, candlePlot] = [probe(layer), probe(layer)];
     const [valueRef, candleRef] = [probe(reference), probe(reference)];
     const w = new PlotWrites();
@@ -185,7 +227,10 @@ describe('PlotWrites', () => {
       whole.begin(b);
       whole.writeValues(valueRef.api, shaded, cols.v, b, values, {});
       whole.writeCandles(candleRef.api, candle, candle.ohlc!, b, values, {}, 'model');
-      for (const [ours, theirs] of [[valuePlot, valueRef], [candlePlot, candleRef]]) {
+      for (const [ours, theirs] of [
+        [valuePlot, valueRef],
+        [candlePlot, candleRef],
+      ]) {
         expect(ours.api.getData(), `step ${step}`).toStrictEqual(theirs.api.getData());
         expect(JSON.stringify(ours.api.getData())).toBe(JSON.stringify(theirs.api.getData()));
       }

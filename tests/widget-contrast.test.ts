@@ -9,9 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { darkTheme, lightTheme, type ChartTheme } from '../src/index';
-import {
-  contrastRatio, readableOn, widgetTokens, TEXT_CONTRAST, WATCHLIST_PANEL_CSS, WIDGET_CSS, DIALOG_CSS,
-} from '../src/widget/index';
+import { contrastRatio, readableOn, widgetTokens, TEXT_CONTRAST, WATCHLIST_PANEL_CSS, WIDGET_CSS, DIALOG_CSS } from '../src/widget/index';
 
 const THEMES: Array<[string, ChartTheme]> = [
   ['dark', darkTheme],
@@ -65,7 +63,9 @@ describe('widget text contrast', () => {
     const t = widgetTokens(darkTheme);
     expect(contrastRatio(token(t, 'faint'), token(t, 'elev-2'))).toBeLessThan(TEXT_CONTRAST);
     expect(WIDGET_CSS).toMatch(/\.oac-tip__sub \{[^}]*color: var\(--oac-mut\)/);
-    expect(WIDGET_CSS).toMatch(/\.oac-menu__row:is\(:hover, :focus-visible, \.is-active\) :is\(\.oac-menu__sub, \.oac-menu__key\),\n[^{]*\{ color: var\(--oac-mut\)/);
+    expect(WIDGET_CSS).toMatch(
+      /\.oac-menu__row:is\(:hover, :focus-visible, \.is-active\) :is\(\.oac-menu__sub, \.oac-menu__key\),\n[^{]*\{ color: var\(--oac-mut\)/,
+    );
     expect(DIALOG_CSS).toMatch(/\.oac-ctx__row:is\(:hover, :focus-visible\) :is\(\.oac-ctx__note, \.oac-ctx__key\) \{ color: var\(--oac-mut\)/);
   });
 
