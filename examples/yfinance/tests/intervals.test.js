@@ -15,8 +15,9 @@ import {
   resolvePickerInterval,
   UnknownIntervalError,
   rangeLoad,
+  rangeReach,
 } from '../src/intervals.js';
-import { DEFAULT_RANGES, rangeInterval } from '/dist/openalgo-charts.widget.mjs';
+import { DEFAULT_RANGES, rangeInterval, rangeWindow } from '/dist/openalgo-charts.widget.mjs';
 import { fakeDom } from './helpers.js';
 
 describe('interval registry', () => {
@@ -90,6 +91,46 @@ describe('ranges an interval can serve', () => {
     expect(load('1Y', 366)).toEqual({ interval: '1d', period: '5y' });
     expect(load('5Y', 1827)).toEqual({ interval: '1wk', period: '5y' });
     expect(load('ALL', 30 * 366)).toEqual({ interval: '1wk', period: 'max' });
+  });
+});
+
+describe('rangeReach', () => {
+  const zone = 'Asia/Kolkata';
+  const at = (iso) => Date.parse(iso) / 1000;
+  const reach = (id, now) =>
+    rangeReach(
+      DEFAULT_RANGES.find((r) => r.id === id),
+      at(now),
+      { zone },
+      rangeWindow,
+    );
+
+  it('measures a month from the latest session, which on a Sunday is two days back', () => {
+    // The month placed on Friday's bar starts on 25 November, more than 31 days before this Sunday.
+    const sunday = reach('1M', '2026-12-27T12:45:00+05:30');
+    expect(at('2026-12-27T12:45:00+05:30') - sunday).toBe(at('2026-11-25T00:00:00+05:30'));
+    expect(
+      rangeLoad(
+        DEFAULT_RANGES.find((r) => r.id === '1M'),
+        sunday,
+        rangeInterval,
+      ),
+    ).toEqual({ interval: '1h', period: '6mo' });
+  });
+
+  it('measures the year to date from the year of the latest session', () => {
+    // Sunday 3 January 2027: the latest session is Friday 1 January.
+    expect(at('2027-01-03T12:00:00+05:30') - reach('YTD', '2027-01-03T12:00:00+05:30')).toBe(at('2027-01-01T00:00:00+05:30'));
+  });
+
+  it('leaves a range counted in sessions to end now', () => {
+    const now = '2026-12-23T12:00:00+05:30';
+    expect(at(now) - reach('1D', now)).toBe(
+      rangeWindow(
+        DEFAULT_RANGES.find((r) => r.id === '1D'),
+        { end: at(now), zone },
+      ).from,
+    );
   });
 });
 

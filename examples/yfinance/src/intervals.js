@@ -168,6 +168,17 @@ export function clampPeriod(interval, wanted) {
 }
 
 /**
+ * How many seconds back from `now` a preset range starts, `window` being the
+ * widget tier's `rangeWindow`. The range is placed ending at the latest bar,
+ * which on a weekend is days old, so a month or a year is measured from the
+ * latest session: measured from today, it would load a day or two too little.
+ */
+export function rangeReach(range, now, { zone, calendar }, window) {
+  const latest = range.unit === 'session' ? now : window({ unit: 'session', count: 1 }, { end: now, zone, calendar }).from;
+  return now - window(range, { end: latest, zone, calendar }).from;
+}
+
+/**
  * The interval and period a preset range loads, for a range reaching
  * `reachSec` back from now: `nearest` (the widget tier's `rangeInterval`)
  * picks among the intervals with a period that reaches that far, and the

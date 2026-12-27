@@ -14,7 +14,7 @@ import '/dist/openalgo-charts.indicators.mjs';
 import * as widgetTier from '/dist/openalgo-charts.widget.mjs';
 import { el, initShell, chartTheme, chartMotionOptions, setChartState, currentTheme } from './ui.js';
 import { initHover } from './hover.js';
-import { fillIntervalSelect, clampPeriod, rangeLoad, ensureIntervalOption } from './intervals.js';
+import { fillIntervalSelect, clampPeriod, rangeLoad, rangeReach, ensureIntervalOption } from './intervals.js';
 import { initFeed, fetchBars, fetchNote, feedErrorState } from './feed.js';
 import { attachReferenceTimeframes, referenceTimeframePreferences } from './timeframes.js';
 import { chartTypeSeries, inChartTransforms, keepsView, showsVolume } from './transforms.js';
@@ -695,7 +695,7 @@ async function applyRange(id) {
   const mine = ++rangeRequest;
   const now = Date.now() / 1000;
   const calendar = sessionCalendarFor(target.request.symbol);
-  const reach = now - rangeWindow(range, { end: now, zone: target.chart.timezone(), calendar }).from;
+  const reach = rangeReach(range, now, { zone: target.chart.timezone(), calendar }, rangeWindow);
   const { interval, period } = rangeLoad(range, reach, rangeInterval);
   paneRanges.delete(target.pane);
   const request = { ...target.request, interval, period };
