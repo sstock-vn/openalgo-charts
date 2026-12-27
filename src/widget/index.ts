@@ -1,5 +1,5 @@
 /**
- * Widget tier (opt-in: "openalgo-charts/widget").
+ * Widget tier (opt-in: "@sstock/charts/widget").
  *
  * The chart with its chrome: a top bar (symbol, intervals, chart type,
  * indicators, capture, settings, theme), the drawing rail, a status line, a
@@ -8,7 +8,7 @@
  * `createChartGrid` lays several widgets out as one linked workspace.
  *
  * ```ts
- * import { createWidget } from 'openalgo-charts/widget';
+ * import { createWidget } from '@sstock/charts/widget';
  *
  * const widget = createWidget('#chart', {
  *   feed, symbol: 'RELIANCE', exchange: 'NSE', interval: '5m',

@@ -16,8 +16,8 @@
  * the renderer paints.
  */
 import { colorPickerLook } from './color-picker';
-import { applyChartSettings, chartSettingsSchema, getSeriesTransform, readChartSettings } from 'openalgo-charts';
-import type { ChartSettingsValues, SeriesTransformSpec } from 'openalgo-charts';
+import { applyChartSettings, chartSettingsSchema, getSeriesTransform, readChartSettings } from '@sstock/charts';
+import type { ChartSettingsValues, SeriesTransformSpec } from '@sstock/charts';
 import { historyStep, type WidgetContext } from './context';
 import { boxChartType } from './chart-type-choice';
 import {

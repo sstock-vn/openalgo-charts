@@ -515,7 +515,7 @@ a volume readout. Rows added to the same pane stack automatically in insertion o
 removing one closes the gap.
 
 ```ts
-import { PaneLegend } from 'openalgo-charts';
+import { PaneLegend } from '@sstock/charts';
 
 const symbol = new PaneLegend({ id: 'symbol', title: 'AAPL', params: '1D · NSE', actions: [] });
 chart.addPrimitive(symbol);   // no pane: the price pane, wherever it sits
@@ -895,7 +895,7 @@ Each pane has an independent `PriceScale`. The options that control it are typed
 construction; missing keys fall back to `DEFAULT_PRICE_SCALE_OPTIONS`:
 
 ```ts
-import { DEFAULT_PRICE_SCALE_OPTIONS } from 'openalgo-charts';
+import { DEFAULT_PRICE_SCALE_OPTIONS } from '@sstock/charts';
 // { marginTop: 0.1, marginBottom: 0.1, minMove: 0, mode: 'linear', inverted: false }
 ```
 
@@ -992,7 +992,7 @@ to pixel x-coordinates (not timestamps), so non-trading gaps such as weekends an
 holidays collapse automatically. Initial options fall back to `DEFAULT_TIME_SCALE_OPTIONS`:
 
 ```ts
-import { DEFAULT_TIME_SCALE_OPTIONS } from 'openalgo-charts';
+import { DEFAULT_TIME_SCALE_OPTIONS } from '@sstock/charts';
 // { barSpacing: 8, minBarSpacing: 1, maxBarSpacing: 80, rightOffset: 4 }
 ```
 

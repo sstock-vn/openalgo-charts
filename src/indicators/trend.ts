@@ -1,16 +1,16 @@
 /**
  * Tier-1 trend indicators: computed from the chart's own OHLCV, no extra data.
- * Part of the lazy `openalgo-charts/indicators` tier.
+ * Part of the lazy `@sstock/charts/indicators` tier.
  *
  * `supertrend`, `atr` and the `sourceValues` helper come from the base bundle
- * through the `'openalgo-charts'` specifier, not relative paths; see the note
+ * through the `'@sstock/charts'` specifier, not relative paths; see the note
  * in `src/indicators/index.ts`.
  */
 import {
   supertrend, atr, sourceValues, sourceValue,
   sessionStartFlags, calendarPeriodFlags, isNewIstDay, isNewZonedDay, DEFAULT_TIMEZONE,
-} from 'openalgo-charts';
-import type { Bar, IndicatorDescriptor, IndicatorSource, IndicatorStudySource } from 'openalgo-charts';
+} from '@sstock/charts';
+import type { Bar, IndicatorDescriptor, IndicatorSource, IndicatorStudySource } from '@sstock/charts';
 import { sma, wma, stdev, highest, lowest, nulls, smaSeededEma } from './calc';
 import type { NumericalWindowOptions } from './statistics';
 import { withTail, whole, cell, claimOf, settle, windowTail, machineTail, type Tail } from './tail';

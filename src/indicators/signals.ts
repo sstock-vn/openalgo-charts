@@ -2,7 +2,7 @@
  * Signal-bearing trend studies: two paired-line studies, a correlation study,
  * two whose whole output is named events rather than a curve, and a state
  * machine over the bars themselves. Part of the lazy
- * `openalgo-charts/indicators` tier.
+ * `@sstock/charts/indicators` tier.
  *
  * These are reproductions of published formulas, faithful down to the warmup
  * gap: someone comparing one of these against the same study elsewhere has to
@@ -19,8 +19,8 @@
  * range. Those go through the descriptor's `markers` hook, because a plot is a
  * column of prices and a signal is a named event at one bar.
  */
-import { rsi, atr, trueRange, sourceValues } from 'openalgo-charts';
-import type { IndicatorDescriptor, SeriesMarker } from 'openalgo-charts';
+import { rsi, atr, trueRange, sourceValues } from '@sstock/charts';
+import type { IndicatorDescriptor, SeriesMarker } from '@sstock/charts';
 import {
   nulls, rollingSum, correlation, pivotHigh, pivotLow, barsSince, valueWhen,
 } from './calc';

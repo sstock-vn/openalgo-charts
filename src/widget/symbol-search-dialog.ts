@@ -1,4 +1,4 @@
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { h, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import { addWidgetStyles } from './styles';

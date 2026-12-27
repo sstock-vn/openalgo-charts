@@ -73,7 +73,7 @@ selection should be restored. An interval supplied by the host continues to take
 precedence over saved state.
 
 React and other hosts can use `createTimeframePreferences` and
-`customTimeframeCode` from `openalgo-charts/widget` with their own controls. The
+`customTimeframeCode` from `@sstock/charts/widget` with their own controls. The
 store handles validation, equivalent-code deduplication, persistence failures and
 subscriptions. Supply capability validation from the data source. Adding a
 favorite does not make unavailable history available.
@@ -97,7 +97,7 @@ last three modes are exactly the ones
 vocabulary widened by one case rather than a second system.
 
 ```ts
-import { registerInterval, resolveInterval, bucketStartOf } from 'openalgo-charts';
+import { registerInterval, resolveInterval, bucketStartOf } from '@sstock/charts';
 
 const off = registerInterval({ code: '1MO', bucketing: { mode: 'calendar', unit: 'month' } });
 registerInterval({ code: '1Q', bucketing: { mode: 'calendar', unit: 'quarter' } });
@@ -126,7 +126,7 @@ at subscribe time, rather than mis-bucketing every tick for the life of the subs
 Use the non-throwing probes wherever the input is a user's:
 
 ```ts
-import { tryResolveInterval, isKnownInterval, UnknownIntervalError } from 'openalgo-charts';
+import { tryResolveInterval, isKnownInterval, UnknownIntervalError } from '@sstock/charts';
 
 if (!isKnownInterval(typed)) showPickerError(typed);
 
@@ -174,7 +174,7 @@ zero rather than from the epoch is what makes quarters land on January, April, J
 October in every year.
 
 ```ts
-import { bucketStartOf, nextBucketStart } from 'openalgo-charts';
+import { bucketStartOf, nextBucketStart } from '@sstock/charts';
 
 const monthly = { mode: 'calendar', unit: 'month' } as const;
 
@@ -232,7 +232,7 @@ These five read the answer off the **bucketing rule**, so they answer for any re
 code, not only for the built-in grammar:
 
 ```ts
-import { intervalParts, isIntradayInterval, isDailyInterval } from 'openalgo-charts';
+import { intervalParts, isIntradayInterval, isDailyInterval } from '@sstock/charts';
 
 intervalParts('2h');      // { multiplier: 2, unit: 'h' }
 intervalParts('120m');    // { multiplier: 2, unit: 'h' }   the same bar, the same answer
@@ -281,7 +281,7 @@ Four decisions worth knowing before you branch on any of them:
 resolve in when the rule did not pin its own:
 
 ```ts
-import { TickBarAggregator, resolveInterval } from 'openalgo-charts';
+import { TickBarAggregator, resolveInterval } from '@sstock/charts';
 
 const { bucketing } = resolveInterval('1MO');
 const agg = new TickBarAggregator(bucketing, { timezone: 'Asia/Kolkata' });
@@ -304,7 +304,7 @@ rule the live aggregator uses. That guarantees the historical bars and the formi
 a boundary:
 
 ```ts
-import { resolveInterval, bucketStartOf } from 'openalgo-charts';
+import { resolveInterval, bucketStartOf } from '@sstock/charts';
 
 function fold(daily, code, zone) {
   const { bucketing } = resolveInterval(code);

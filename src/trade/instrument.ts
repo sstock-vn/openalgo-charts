@@ -1,4 +1,4 @@
-import type { Instrument } from 'openalgo-charts';
+import type { Instrument } from '@sstock/charts';
 import type { OrderConstraints } from './validation';
 
 /** Use the adapter's quantity grid directly; this function never converts units or places orders. */

@@ -14,7 +14,7 @@
  * the shell, where the parameter form measurably grew the widget bundle.
  * The tier entry exports none of it.
  */
-import { drawingShortcuts, keyToDrawingAction, type DrawingKeyContext } from 'openalgo-charts/draw';
+import { drawingShortcuts, keyToDrawingAction, type DrawingKeyContext } from '@sstock/charts/draw';
 import { historyPress } from './context';
 import { drawingActionState, runDrawingAction } from './drawing-actions';
 import { KEYMAP_KEY, markListOnly, openShortcutsPanel, type KeyEventLike, type KeyScope } from './keymap';

@@ -33,7 +33,7 @@
 import { transition, isTerminal, type ClientOrderState, type OrderEvent } from './order-state-machine';
 import { validateOrder, validatePrice, validateQuantity, type OrderConstraints, type ValidationResult } from './validation';
 import type { OrderSide, OrderStatus, OrderType } from './types';
-import { checkTradingCapability, type TradingCapabilities, type TradingCapabilityRequest, type TradingCapabilityResult, type TradingCapabilitySource } from 'openalgo-charts';
+import { checkTradingCapability, type TradingCapabilities, type TradingCapabilityRequest, type TradingCapabilityResult, type TradingCapabilitySource } from '@sstock/charts';
 import { checkTradingFeature, ORDER_DURATIONS, type OrderDuration, type TradingFeature, type TradingFeatureRequest, type TradingFeatureSource } from './features';
 import { errorText, nonEmpty } from './text';
 import {

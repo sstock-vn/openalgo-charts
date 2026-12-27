@@ -1,5 +1,5 @@
-import { IndicatorInputError } from 'openalgo-charts';
-import type { IndicatorAttachContext, IndicatorCalcContext, IndicatorDescriptor, IndicatorSettings, IndicatorStore } from 'openalgo-charts';
+import { IndicatorInputError } from '@sstock/charts';
+import type { IndicatorAttachContext, IndicatorCalcContext, IndicatorDescriptor, IndicatorSettings, IndicatorStore } from '@sstock/charts';
 import { createRequestedIndicator } from './requested-indicator';
 
 type Select = (settings: Readonly<IndicatorSettings>, context?: IndicatorCalcContext) => string | null;

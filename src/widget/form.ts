@@ -21,10 +21,10 @@
  * written: the dialog hands in the values and gets `onChange(key, value)` back
  * with the value already in the type the schema declared.
  */
-import { INDICATOR_SOURCES, registeredIntervals, parseSessionSpec } from 'openalgo-charts';
-import type { ChartSettingsInput, IndicatorInputPresentation } from 'openalgo-charts';
-import { chromeIconSvg, CHROME_ICON_STROKE } from 'openalgo-charts/draw';
-import type { SettingsField } from 'openalgo-charts/draw';
+import { INDICATOR_SOURCES, registeredIntervals, parseSessionSpec } from '@sstock/charts';
+import type { ChartSettingsInput, IndicatorInputPresentation } from '@sstock/charts';
+import { chromeIconSvg, CHROME_ICON_STROKE } from '@sstock/charts/draw';
+import type { SettingsField } from '@sstock/charts/draw';
 import { boxIn, glyph, h, type OverlayOptions } from './context';
 import { widgetText, type WidgetTranslationOptions } from './localization';
 import { createColorPicker, type ColorPickerLook, type ColorPickerOptions } from './color-picker';

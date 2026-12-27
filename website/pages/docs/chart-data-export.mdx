@@ -18,7 +18,7 @@ has finished loading. It uses the chart passed to the function rather than
 looking up whichever chart becomes focused later.
 
 ```ts
-import { exportChartDataCsv, type Chart } from 'openalgo-charts';
+import { exportChartDataCsv, type Chart } from '@sstock/charts';
 
 export function downloadChartData(chart: Chart, filename = 'chart-data.csv') {
   const csv = exportChartDataCsv(chart);
@@ -63,7 +63,7 @@ Use `{ indicators: false }` to omit study columns. Comparisons created through
 explicitly owned controller, pass its list through the `comparisons` option:
 
 ```ts
-import { exportChartDataCsv, type Chart, type ComparisonController } from 'openalgo-charts';
+import { exportChartDataCsv, type Chart, type ComparisonController } from '@sstock/charts';
 
 export function exportComparisons(chart: Chart, comparisons: ComparisonController) {
   return exportChartDataCsv(chart, { indicators: false, comparisons: comparisons.list() });

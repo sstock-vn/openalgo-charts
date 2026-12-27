@@ -413,7 +413,7 @@ describe('public export surface', () => {
       isTimeBucketed, UnknownIntervalError,
     };
     for (const [name, value] of Object.entries(values)) {
-      expect(value, `${name} is not exported from 'openalgo-charts'`).toBeDefined();
+      expect(value, `${name} is not exported from '@sstock/charts'`).toBeDefined();
     }
     // Reachable is not the same as working: call one from each module through
     // the barrel, since a re-export of the wrong binding is still "defined".

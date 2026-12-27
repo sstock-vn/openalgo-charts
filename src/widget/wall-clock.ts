@@ -7,7 +7,7 @@
  * meant. One reader, so every field refuses the same malformed input; each
  * keeps its own policy (a blank time, a skipped one) through the options.
  */
-import { utcSecondsToZonedParts, zonedWallClockToUtcSeconds } from 'openalgo-charts';
+import { utcSecondsToZonedParts, zonedWallClockToUtcSeconds } from '@sstock/charts';
 
 /** A date and a time as the fields show them: `YYYY-MM-DD` and `HH:MM`, or `HH:MM:SS` when `seconds`. */
 interface WallClock {

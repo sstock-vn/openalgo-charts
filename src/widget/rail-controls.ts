@@ -7,8 +7,8 @@
  * (`'magnet-toggle'`, `'lock-all'`, `'hide-all'`, `'remove-all'`); the
  * built-in controls keep their own behaviour.
  */
-import type { MagnetMode } from 'openalgo-charts/draw';
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import type { MagnetMode } from '@sstock/charts/draw';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { h, type TipSpec, type WidgetContext } from './context';
 import { readSpot, type ToolbarSpot } from './drawing-toolbar-spot';
 import { chromeGlyph } from './form';

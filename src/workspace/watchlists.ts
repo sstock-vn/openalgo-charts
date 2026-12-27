@@ -1,4 +1,4 @@
-import type { InstrumentKey } from 'openalgo-charts';
+import type { InstrumentKey } from '@sstock/charts';
 import { CatalogQueue, createMemoryCatalogStorage, randomId, type CatalogKind } from './catalog';
 import { CATALOG, list, number, readJson, record, string, WorkspaceDocumentError, type Json } from './json';
 import { createIndexedDbCatalogStorage, type IndexedDbCatalogStorage } from './indexed-db';

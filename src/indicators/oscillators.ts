@@ -1,6 +1,6 @@
 /**
  * Built-in momentum studies, ported from their published
- * sources. Part of the lazy `openalgo-charts/indicators` tier.
+ * sources. Part of the lazy `@sstock/charts/indicators` tier.
  *
  * These are reproductions, not inspirations: a user who overlays one of these
  * on the same symbol in the reference platform has to see the same numbers, including the
@@ -16,8 +16,8 @@
  *   - `nz(x)` reads `na` as `0`, which is how the recursive studies (Fisher,
  *     the Connors streak) get their first term.
  */
-import { rsi, sourceValues } from 'openalgo-charts';
-import type { Bar, IndicatorDescriptor } from 'openalgo-charts';
+import { rsi, sourceValues } from '@sstock/charts';
+import type { Bar, IndicatorDescriptor } from '@sstock/charts';
 import {
   sma, wma, highest, lowest, nulls,
   change, roc, percentRank, highestBars, lowestBars, rollingSum,

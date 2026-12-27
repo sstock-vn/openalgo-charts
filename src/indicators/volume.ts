@@ -1,8 +1,8 @@
 /**
  * Tier-1 volume indicators, computed from the chart's own OHLCV.
- * Part of the lazy `openalgo-charts/indicators` tier.
+ * Part of the lazy `@sstock/charts/indicators` tier.
  */
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import { nulls, sma } from './calc';
 import { smoothingBlock, smoothingInputs, smoothingPlots, smoothingFill } from './smoothing';
 import { withTail, machineTail, claimOf, settle, whole, cell } from './tail';

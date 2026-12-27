@@ -8,14 +8,14 @@ import { Callout } from 'nextra/components'
 
 # Transforms
 
-The **transform tier** (`openalgo-charts/transform`) turns time-based OHLC into
+The **transform tier** (`@sstock/charts/transform`) turns time-based OHLC into
 movement-driven series. The chart can apply a transform itself, live, to the bars you feed it
 (see [In-chart transforms](#in-chart-transforms)), or you can run a transform and plot the
 result. Heikin Ashi, Renko, Range, and Line Break render as a `candlestick` series; Point &amp;
 Figure and Kagi have dedicated renderers.
 
 ```ts
-import { runTransform, RenkoTransform } from 'openalgo-charts/transform';
+import { runTransform, RenkoTransform } from '@sstock/charts/transform';
 const bricks = runTransform(new RenkoTransform({ boxSize: 5 }), bars);
 chart.addSeries('candlestick').setData(bricks); // Renko renders as candles
 ```
@@ -57,7 +57,7 @@ chart.on('destroy', () => clearInterval(id));
 return chart;`} />
 
 ```ts
-import 'openalgo-charts/transform'; // registers the six transforms
+import '@sstock/charts/transform'; // registers the six transforms
 
 const series = chart.addSeries('candlestick', { transform: { type: 'renko' } });
 series.setData(bars);
@@ -200,7 +200,7 @@ chart.timeScale.fitContent(cols.length);
 return chart;`} />
 
 ```ts
-import { runTransform, PointFigureTransform } from 'openalgo-charts/transform';
+import { runTransform, PointFigureTransform } from '@sstock/charts/transform';
 const cols = runTransform(new PointFigureTransform({ boxSize: 1, reversal: 3 }), bars);
 chart.addSeries('point-figure').setData(cols);
 ```
@@ -266,7 +266,7 @@ chart.timeScale.fitContent(kagi.length);
 return chart;`} />
 
 ```ts
-import { runTransform, KagiTransform } from 'openalgo-charts/transform';
+import { runTransform, KagiTransform } from '@sstock/charts/transform';
 const kagi = runTransform(new KagiTransform({ reversal: 4 }), bars);
 chart.addSeries('kagi').setData(kagi);
 ```
@@ -296,7 +296,7 @@ Registers the custom renderers for `'point-figure'` and `'kagi'` into the chart-
 This happens automatically as a side effect when you import the tier:
 
 ```ts
-import 'openalgo-charts/transform'; // side effect registers the renderers
+import '@sstock/charts/transform'; // side effect registers the renderers
 ```
 
 Bundlers that aggressively tree-shake a bare side-effect import may skip the call. In that case,
@@ -304,7 +304,7 @@ call `registerTransformChartTypes()` explicitly before adding either series type
 idempotent and safe to call more than once.
 
 ```ts
-import { registerTransformChartTypes } from 'openalgo-charts/transform';
+import { registerTransformChartTypes } from '@sstock/charts/transform';
 
 registerTransformChartTypes(); // no-op if already registered
 chart.addSeries('point-figure').setData(cols);
@@ -334,8 +334,8 @@ current partial range bar). `runTransform` calls all three in sequence. The opti
 forming bar on every tick without committing it; every built-in transform has one.
 
 ```ts
-import type { ISeriesTransform } from 'openalgo-charts/transform';
-import type { Bar } from 'openalgo-charts';
+import type { ISeriesTransform } from '@sstock/charts/transform';
+import type { Bar } from '@sstock/charts';
 
 class MyTransform implements ISeriesTransform {
   reset(): void { /* ... */ }
@@ -359,7 +359,7 @@ seconds of the real formation time.
 it directly when assembling batches without `runTransform`:
 
 ```ts
-import { ensureIncreasingTimes } from 'openalgo-charts/transform';
+import { ensureIncreasingTimes } from '@sstock/charts/transform';
 
 const raw: Bar[] = myTransform.flush();
 const adjusted = ensureIncreasingTimes(raw);

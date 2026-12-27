@@ -1,5 +1,5 @@
-import { intervalParts } from 'openalgo-charts';
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import { intervalParts } from '@sstock/charts';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { h, glyph, type WidgetContext } from './context';
 import { widgetText, type WidgetBuiltinMessage } from './localization';
 import { customTimeframeCode, timeframeIdentity, type TimeframePreferences, type TimeframeUnit } from './timeframe-preferences';

@@ -63,7 +63,7 @@ return chart;`} caption="Position, resting order, TP/SL brackets and fill marker
 ## Quick start
 
 ```ts
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 const chart = createChart(el);
 chart.addSeries('candlestick').setData(bars);
@@ -159,7 +159,7 @@ chart the instrument's ticks and the dragged line previews, and both modify even
 carry, the nearest price the instrument can trade at, on the band the price is in:
 
 ```ts
-import { TickSchedule } from 'openalgo-charts';
+import { TickSchedule } from '@sstock/charts';
 
 // Host-supplied rules for this instrument (synthetic here): 0.01 below 100, 0.05 from 100.
 chart.setTickSchedule(new TickSchedule([{ tick: 0.01 }, { from: 100, tick: 0.05 }]));

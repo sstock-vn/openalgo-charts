@@ -13,8 +13,8 @@
  * they render disabled, with their state visible, rather than dead.
  */
 import { errorText, widgetText, type WidgetTranslationOptions } from './localization';
-import { registeredChartTypes, getChartType, exportChartDataCsv, getSeriesTransform, registeredSeriesTransforms } from 'openalgo-charts';
-import { chartTypeIcon, chromeIconSvg } from 'openalgo-charts/draw';
+import { registeredChartTypes, getChartType, exportChartDataCsv, getSeriesTransform, registeredSeriesTransforms } from '@sstock/charts';
+import { chartTypeIcon, chromeIconSvg } from '@sstock/charts/draw';
 import { h, glyph, type WidgetContext } from './context';
 import type { WidgetThemeName } from './tokens';
 import { mountSymbolPicker, type SymbolPickerHandle } from './symbol-picker';

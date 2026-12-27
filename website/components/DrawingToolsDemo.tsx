@@ -5,8 +5,8 @@ import { STOCK_BARS_SOURCE } from './synthetic-market';
 
 // RunnableExample executes this same string; the source panel never has a separate demo implementation.
 const code = `${STOCK_BARS_SOURCE}
-// In your app: import { createChart } from 'openalgo-charts';
-// import { DrawingController, getDrawingTool } from 'openalgo-charts/draw';
+// In your app: import { createChart } from '@sstock/charts';
+// import { DrawingController, getDrawingTool } from '@sstock/charts/draw';
 // The website supplies these exports as lib and a sized container as el.
 const root = document.createElement('div');
 root.className = 'oac-draw-playground';

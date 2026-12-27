@@ -7,8 +7,8 @@ Source of truth: `src/draw/analysis.ts`, `src/draw/analysis-tools.ts`, `src/draw
 ## Setup
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import { DrawingController } from 'openalgo-charts/draw';
+import { createChart } from '@sstock/charts';
+import { DrawingController } from '@sstock/charts/draw';
 
 const chart = createChart(el);
 chart.addSeries('candlestick').setData(bars);
@@ -17,7 +17,7 @@ const draw = new DrawingController(chart, { magnet: 'weak' });   // or 'strong',
 draw.setTool('trend-line');   // the next two clicks place it
 ```
 
-Importing `openalgo-charts/draw` calls `registerBuiltinDrawingTools()` as a side effect, registering all 90 tools into the tier's own tool registry. No separate registration call is needed.
+Importing `@sstock/charts/draw` calls `registerBuiltinDrawingTools()` as a side effect, registering all 90 tools into the tier's own tool registry. No separate registration call is needed.
 
 **The controller is headless: it ships no toolbar, no dialogs, no key listener.** It owns the model (`Drawing[]`), placement, selection, dragging, undo, and serialisation. Every button, flyout, colour picker, and text prompt is the host's.
 
@@ -134,7 +134,7 @@ obtain a complete calculation; the original anchor timestamps remain unchanged.
 import {
   anchoredVwapAnalysis, fixedRangeVolumeProfileAnalysis,
   ANCHORED_VWAP, FIXED_RANGE_VOLUME_PROFILE,
-} from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
 
 const vwap = anchoredVwapAnalysis(bars, anchorTime, { source: 'close' });
 const profile = fixedRangeVolumeProfileAnalysis(bars, fromTime, toTime, {
@@ -192,7 +192,7 @@ Everything else comes from the shared text block, `drawing.text`: `value`,
 The tier ships a glyph for every tool, as path data:
 
 ```ts
-import { drawingToolIcon, drawingToolAccent, ICON_ATTRS } from 'openalgo-charts/draw';
+import { drawingToolIcon, drawingToolAccent, ICON_ATTRS } from '@sstock/charts/draw';
 
 const accent = drawingToolAccent('magnet');   // the two poles, for a fill; undefined for most tools
 <svg {...ICON_ATTRS} width={24} height={24}>
@@ -255,7 +255,7 @@ The chrome ids a host may code against, besides the chart types, are
 | Chart types (read with `chartTypeIcon`) | `chart-candlestick` `chart-hollow-candle` `chart-volume-candle` `chart-heikin-ashi` `chart-bar` `chart-high-low` `chart-line` `chart-line-markers` `chart-step` `chart-area` `chart-hlc-area` `chart-baseline` `chart-column` `chart-histogram` `chart-point-figure` `chart-kagi` `chart-renko` `chart-range-bars` `chart-line-break` |
 
 ```ts
-import { chartTypeIcon, chromeIconSvg, layoutIconPath, CHROME_ICON_ATTRS } from 'openalgo-charts/draw';
+import { chartTypeIcon, chromeIconSvg, layoutIconPath, CHROME_ICON_ATTRS } from '@sstock/charts/draw';
 
 // A chart-type menu row: the glyph when the type has one, an empty slot otherwise.
 const glyph = chartTypeIcon(type) !== undefined ? chromeIconSvg(`chart-${type}`) : '';
@@ -402,7 +402,7 @@ Tool-specific `defaultStyle` values that change behaviour, not just colour:
 Every tool declares which of its fields a host may show, as dot paths with a control kind, and **only fields its `draw` reads**: a control with nothing behind it is a bug, not a style choice.
 
 ```ts
-import { drawingSettingsSchema, readDrawingSettings, applyDrawingSettings } from 'openalgo-charts/draw';
+import { drawingSettingsSchema, readDrawingSettings, applyDrawingSettings } from '@sstock/charts/draw';
 
 const schema = drawingSettingsSchema(d.tool);          // { fields, textIsContent? }
 const values = readDrawingSettings(d, schema);         // { 'style.color': '#..', 'text.value': 'Hi', ... }
@@ -639,7 +639,7 @@ The clipboard is shared with everything else on the machine, so a paste can arri
 1. **One namespaced top-level key**, `openalgo-charts/drawings`, carrying a `version`. Anything else is recognised as not ours by looking at one property, and pastes nothing. A Ctrl+V handler must not throw at the user because the last thing they copied was a spreadsheet cell.
 2. **Field-by-field validation**, all-or-nothing. The tool must be registered (`hasDrawingTool`), every anchor must be finite, `paneIndex` must be a non-negative integer, style values must be renderable primitives or a short array of numbers, and there are caps on counts and string length. One corrupt entry rejects the whole payload, because pasting the other nine silently is worse than pasting none.
 
-`encodeClipboardPayload`, `decodeClipboardPayload` and `sanitizeDrawing` are exported from `openalgo-charts/draw` if you want to move drawings through your own transport (a websocket, a saved template). `decodeClipboardPayload` validates exactly as a paste does. `sanitizeDrawing` is the per-entry gate alone, without the migration a paste runs after it: it keeps a style key this build does not declare, where a paste drops it.
+`encodeClipboardPayload`, `decodeClipboardPayload` and `sanitizeDrawing` are exported from `@sstock/charts/draw` if you want to move drawings through your own transport (a websocket, a saved template). `decodeClipboardPayload` validates exactly as a paste does. `sanitizeDrawing` is the per-entry gate alone, without the migration a paste runs after it: it keeps a style key this build does not declare, where a paste drops it.
 
 ### Degrading instead of breaking
 
@@ -690,7 +690,7 @@ screen whatever symbol is loaded.
 ## Keyboard
 
 ```ts
-import { matchDrawingShortcut, drawingShortcuts } from 'openalgo-charts/draw';
+import { matchDrawingShortcut, drawingShortcuts } from '@sstock/charts/draw';
 
 drawingShortcuts();      // { 'trend-line': 'Alt+T', 'horizontal-line': 'Alt+H', ... }
 matchDrawingShortcut(e); // tool id, or null
@@ -712,7 +712,7 @@ Matching rules, all verified in `tests/draw-tier.test.ts`:
 A tool is a descriptor. `draw` receives anchors in **device** px (already multiplied by `rc.dpr`); `distance` receives them in **media** px, the same space as the cursor. The hit-test field is named `distance`, not `hitTest`.
 
 ```ts
-import { registerDrawingTool, distToSegment } from 'openalgo-charts/draw';
+import { registerDrawingTool, distToSegment } from '@sstock/charts/draw';
 
 registerDrawingTool({
   id: 'vwap-band',
@@ -766,7 +766,7 @@ The pattern the OpenAlgo terminal uses (`D:\testing\openalgo\frontend\src\lib\tr
 ```ts
 // Lazy-load the tier the first time a drawing control is touched.
 const { DrawingController, drawingShortcuts, matchDrawingShortcut, drawingSettingsSchema } =
-  await import('openalgo-charts/draw');
+  await import('@sstock/charts/draw');
 
 const draw = new DrawingController(chart, { magnet, stayInDrawingMode: false });
 draw.fromJSON(savedDrawings);           // survive a chart rebuild
@@ -825,12 +825,12 @@ Individual tools are exported too, under the UPPER_SNAKE form of the id:
 `NOTE`, `BALLOON`, `COMMENT`, `SIGNPOST`, `PRICE_NOTE`, `TABLE`, `CALLOUT`,
 `FLAG_MARK`, `ARROW_UP`, `ARROW_DOWN`, `ARROW_LEFT`, `ARROW_RIGHT`.
 
-As with the indicator tier, importing `openalgo-charts/draw` registers all 90 tools,
+As with the indicator tier, importing `@sstock/charts/draw` registers all 90 tools,
 but each descriptor is also exported by name for selective registration:
 
 ```ts
-import { registerDrawingTool } from 'openalgo-charts/draw';
-import { TREND_LINE, FIB_RETRACEMENT, RECTANGLE } from 'openalgo-charts/draw';
+import { registerDrawingTool } from '@sstock/charts/draw';
+import { TREND_LINE, FIB_RETRACEMENT, RECTANGLE } from '@sstock/charts/draw';
 
 for (const t of [TREND_LINE, FIB_RETRACEMENT, RECTANGLE]) registerDrawingTool(t);
 ```
@@ -917,7 +917,7 @@ primitives; `priceScale` retains the existing right-scale contract.
 ## Advanced descriptor families (2.2.0)
 
 `ADVANCED_LINE_TOOLS`, `ADVANCED_GEOMETRY_TOOLS` and `PATTERN_DRAWING_TOOLS` are
-readonly arrays of `DrawingTool` descriptors exported by `openalgo-charts/draw`.
+readonly arrays of `DrawingTool` descriptors exported by `@sstock/charts/draw`.
 They also appear in `BUILTIN_DRAWING_TOOLS`; importing the tier registers every
 family. Hosts should enumerate `registeredDrawingTools()` and inspect
 `drawingSettingsSchema(id)` rather than maintain a second catalogue.
@@ -1155,7 +1155,7 @@ ships in the draw tier; the widget uses it by default (see widget.md,
 import {
   DrawingController, InstrumentDrawings, createInstrumentDrawings, instrumentDrawingsKey,
   memoryDrawingStore, webStorageDrawingStore, migrateUnscopedDrawings,
-} from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
 
 const draw = new DrawingController(chart);
 // localStorage only because the host hands it over; the default is memoryDrawingStore().
@@ -1429,7 +1429,7 @@ is often noise on the one minute chart and too fine to matter on the weekly
 one, so `{ from: '1m', to: '1h' }` keeps it to those.
 
 ```ts
-import { DrawingController, drawingShownOnInterval, INTERVAL_FIELDS, composeSettings } from 'openalgo-charts/draw';
+import { DrawingController, drawingShownOnInterval, INTERVAL_FIELDS, composeSettings } from '@sstock/charts/draw';
 
 chart.setDataContext({ symbol: 'INFY', exchange: 'NSE', interval: '15m' });
 const draw = new DrawingController(chart);

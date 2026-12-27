@@ -26,7 +26,7 @@ interface Output {
 }
 interface Config { input: string; external?: (id: string) => boolean; output: Output }
 
-const PKG = 'openalgo-charts';
+const PKG = '@sstock/charts';
 const configs = rollupConfig as unknown as Config[];
 // The ESM tiers: one .mjs file each, or a directory for the widget and its parts; not the docs bundle.
 const esTiers = configs.filter((c) => c.output.format === 'es' && !c.input.endsWith('all.ts')
@@ -64,7 +64,7 @@ describe('a tier file uses the page\'s base, never a private copy', () => {
   it('leaves the same specifiers external as its ESM build', () => {
     for (const c of scripts.filter((s) => s.input !== 'src/index.ts')) {
       const es = esTiers.find((e) => e.input === c.input)!;
-      for (const id of [PKG, `${PKG}/draw`, `${PKG}/workspace`, `${PKG}/trade`, './styles', 'openalgo-charts-other']) {
+      for (const id of [PKG, `${PKG}/draw`, `${PKG}/workspace`, `${PKG}/trade`, './styles', '@sstock/charts-other']) {
         expect(c.external?.(id), `${c.input} ${id}`).toBe(es.external?.(id));
       }
     }

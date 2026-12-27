@@ -7,7 +7,7 @@
  * stream reconnects, or one that outlived its row's visibility, is stale until
  * a fresh answer replaces it. It never derives a quote from bars.
  */
-import type { InstrumentKey, QuoteFeed, QuoteSnapshot, QuoteStreamStatus, UnsubscribeFn } from 'openalgo-charts';
+import type { InstrumentKey, QuoteFeed, QuoteSnapshot, QuoteStreamStatus, UnsubscribeFn } from '@sstock/charts';
 import { errorText } from './localization';
 import { MAX_DELAY } from '../helpers/timers';
 

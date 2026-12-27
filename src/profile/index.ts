@@ -1,4 +1,4 @@
-// Profile tier (opt-in: "openalgo-charts/profile").
+// Profile tier (opt-in: "@sstock/charts/profile").
 // Family C: Volume Profile + TPO (from OHLCV) and Footprint + Orderflow (which
 // need classified trade data: see footprint.ts data-dependency note).
 

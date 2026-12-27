@@ -150,7 +150,7 @@ Written 2026-08-28 against openalgo-charts 1.8.2.
 > The current diagram and measurements are documented above.
 
 Build brief for the replacement of `docs/architecture-diagram.png` in
-`openalgo-charts`, shown in `README.md` at 920 px wide.
+`@sstock/charts`, shown in `README.md` at 920 px wide.
 
 Every number below is measured, not quoted. Sizes come from `npx size-limit` on
 the current build; the indicator and tool counts come from the registry at
@@ -467,7 +467,7 @@ were checked by eye against section 6 rather than remeasured.
 
 ## 2.0.0: a seventh tier chip
 
-The WebGL2 render backend ships as its own tier, `openalgo-charts/webgl`, so the
+The WebGL2 render backend ships as its own tier, `@sstock/charts/webgl`, so the
 legend row gained a chip. Seven tier chips plus "Everything" do not fit at the
 170 px width the six were drawn at, so the row was re-spaced rather than
 extended past the frame: every tier chip is 146 px wide on a 162 px pitch from
@@ -485,7 +485,7 @@ in the same pass, which is the drift this file exists to record.
 
 ## 2.0.0: an eighth tier chip
 
-The widget tier, `openalgo-charts/widget`, is the eighth bundle and the first
+The widget tier, `@sstock/charts/widget`, is the eighth bundle and the first
 that is not an engine feature: it is the chrome (rail, top bar, status line,
 dialogs, keymap) as a package. Eight tier chips plus "Everything" on the 162 px
 pitch would run 144 px past the frame, so the row was re-spaced once more:

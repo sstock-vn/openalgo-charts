@@ -40,7 +40,7 @@ sub-bars contribute a level; the completed bar's value appears when it closes.
 
 ## Studies
 
-Import `openalgo-charts/indicators`, then add any of these studies:
+Import `@sstock/charts/indicators`, then add any of these studies:
 
 | ID | Output | Behavior |
 | --- | --- | --- |

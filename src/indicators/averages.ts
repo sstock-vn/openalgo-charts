@@ -1,7 +1,7 @@
 /**
  * Built-in averages: the ten price-pane studies whose behaviour
  * is specified against the published reference definitions rather than this library's own.
- * Part of the lazy `openalgo-charts/indicators` tier.
+ * Part of the lazy `@sstock/charts/indicators` tier.
  *
  * Parity note, and the reason `ema` is absent from the imports: the reference `ema`
  * seeds from the SMA of the first `length` values and is `na` before that, while
@@ -10,11 +10,11 @@
  * to land on the same pixels as a reference platform plot uses `smaSeededEma` from `./calc`.
  *
  * `atr`, `sessionStartFlags`, and the `sourceValues` helper come from the base
- * bundle (`openalgo-charts`), not deep paths: see the note in
+ * bundle (`@sstock/charts`), not deep paths: see the note in
  * `src/indicators/index.ts`.
  */
-import { atr, sourceValues, sessionStartFlags } from 'openalgo-charts';
-import type { IndicatorDescriptor, IndicatorInput } from 'openalgo-charts';
+import { atr, sourceValues, sessionStartFlags } from '@sstock/charts';
+import type { IndicatorDescriptor, IndicatorInput } from '@sstock/charts';
 import { sma, rma, nulls, smaSeededEma, vwma, percentileNearestRank } from './calc';
 import { emaOfGapped, smoothingMa } from './smoothing';
 import { withTimeframe } from './timeframe';

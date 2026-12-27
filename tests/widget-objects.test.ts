@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ChartObjects, ChartObjectSnapshot } from 'openalgo-charts';
+import type { ChartObjects, ChartObjectSnapshot } from '@sstock/charts';
 import { createOverlayStack, type WidgetContext } from '../src/widget/context';
 import { mountObjectsPanel } from '../src/widget/objects-panel';
 import {

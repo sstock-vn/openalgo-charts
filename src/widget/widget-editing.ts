@@ -4,8 +4,8 @@
  * so the shell's option list stays one line per family. Every option defaults
  * to the widget's behaviour before it existed.
  */
-import type { ContextMenuEvent } from 'openalgo-charts';
-import type { DrawingControllerOptions, DrawingEvent } from 'openalgo-charts/draw';
+import type { ContextMenuEvent } from '@sstock/charts';
+import type { DrawingControllerOptions, DrawingEvent } from '@sstock/charts/draw';
 import { readHitId } from '../helpers/hit-id';
 import { drawingToolOf, type WidgetContext } from './context';
 import { widgetText } from './localization';

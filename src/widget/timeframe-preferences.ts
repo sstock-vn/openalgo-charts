@@ -1,4 +1,4 @@
-import { intervalParts, registerInterval, resolveInterval, tryResolveInterval } from 'openalgo-charts';
+import { intervalParts, registerInterval, resolveInterval, tryResolveInterval } from '@sstock/charts';
 import type { StorageLike, WidgetStorage } from './widget-storage';
 
 /** Clock and calendar units accepted by the custom interval dialog. */

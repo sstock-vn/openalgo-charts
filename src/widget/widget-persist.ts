@@ -28,11 +28,11 @@
 import {
   dataVariantKey, hasIndicator, isKnownInterval, normalizeDataVariant,
   type DataVariant, type RestoreReport,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import {
   InstrumentDrawings, instrumentDrawingsKey, memoryDrawingStore, migrateUnscopedDrawings,
   type DrawingDocumentStore, type DrawingInstrument,
-} from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
 import {
   WidgetBus, WidgetStorage, type AsyncStorageLike, type StorageLike, type WidgetBusEvents, type WidgetStorageError,
 } from './context';

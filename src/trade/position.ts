@@ -7,7 +7,7 @@
  * `hitKey` in place of the symbol: `TradeController` gives one to each row of a
  * symbol it draws more than once, so a click names one product.
  */
-import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
+import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from '@sstock/charts';
 import type { Position } from './types';
 import { unrealizedPnl, unrealizedPnlPercent } from './pnl';
 import { withAlpha, shade, contrastText, drawPillGroup } from '../render/pill';

@@ -17,8 +17,8 @@
  * transaction on the chart history), so one click is one undo step, and a
  * selection the user may not edit shows its controls greyed with the reason.
  */
-import { applyDrawingSettings, chromeIconSvg, drawingSettingsSchema, LINE_STYLE_OPTIONS } from 'openalgo-charts/draw';
-import type { Drawing, SettingsField } from 'openalgo-charts/draw';
+import { applyDrawingSettings, chromeIconSvg, drawingSettingsSchema, LINE_STYLE_OPTIONS } from '@sstock/charts/draw';
+import type { Drawing, SettingsField } from '@sstock/charts/draw';
 import { boxIn, drawingToolOf, editableIds, historyStep, type WidgetContext } from './context';
 import { drawingActionState, runDrawingAction, type DrawingAction } from './drawing-actions';
 import { commandChord } from './keymap';

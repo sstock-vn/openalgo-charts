@@ -26,7 +26,7 @@ host ownership of loading. The trade helper keeps quantity units unchanged.
 ## Workspaces and replay
 
 Import portable documents and `WorkspaceRepository` from
-`openalgo-charts/workspace`. Implement the asynchronous store at your existing
+`@sstock/charts/workspace`. Implement the asynchronous store at your existing
 account boundary and choose a namespace that changes when the account changes.
 Treat save failures and revision conflicts as visible states. Never serialize
 credentials, armed state, live orders, positions or account balances.

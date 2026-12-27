@@ -6,7 +6,7 @@
  * shows the markup rather than running it, and an article opens only through
  * an http or https link that cannot reach back into this page.
  */
-import { DEFAULT_TIMEZONE, type InstrumentKey, type NewsFeed, type NewsItem } from 'openalgo-charts';
+import { DEFAULT_TIMEZONE, type InstrumentKey, type NewsFeed, type NewsItem } from '@sstock/charts';
 import type { WidgetContext } from './context';
 import { button, el } from './form';
 import { widgetText } from './localization';

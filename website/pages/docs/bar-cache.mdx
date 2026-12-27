@@ -12,7 +12,7 @@ cache, so a custom adapter gets the same behaviour as the bundled `OpenAlgoDataF
 a `DataFeed` in and a `DataFeed` out: nothing downstream of it changes.
 
 ```ts
-import { withBarCache, OpenAlgoDataFeed } from 'openalgo-charts';
+import { withBarCache, OpenAlgoDataFeed } from '@sstock/charts';
 
 const feed = withBarCache(new OpenAlgoDataFeed(config), { ttlMs: 60_000 });
 
@@ -171,7 +171,7 @@ when your feed has a non-registered interval whose close time you can state
 exactly:
 
 ```ts
-import { barCloseSec, withBarCache } from 'openalgo-charts';
+import { barCloseSec, withBarCache } from '@sstock/charts';
 
 const feed = withBarCache(source, {
   barCloses: (code, start) => {
@@ -226,7 +226,7 @@ method may return a promise, and `CachedBars` is plain JSON, so it round-trips t
 `JSON.stringify` unchanged:
 
 ```ts
-import { withBarCache, type BarCacheStore, type CachedBars } from 'openalgo-charts';
+import { withBarCache, type BarCacheStore, type CachedBars } from '@sstock/charts';
 
 const store: BarCacheStore = {
   get(key) {

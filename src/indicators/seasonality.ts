@@ -1,7 +1,7 @@
 /**
  * Seasonality: a heatmap of monthly percentage changes, one row per calendar
  * year, pinned to a corner of its own pane. Part of the lazy
- * `openalgo-charts/indicators` tier.
+ * `@sstock/charts/indicators` tier.
  *
  * The study answers something a curve cannot: "how has this symbol behaved in
  * October, historically?" That is a matrix keyed by month and year, not a value
@@ -41,8 +41,8 @@
  * Original implementation written from the described behaviour, per
  * ARCHITECTURE.md §0.1, not ported from any third-party source.
  */
-import { utcSecondsToZonedParts, zonedWallClockToUtcSeconds } from 'openalgo-charts';
-import type { Bar, IndicatorDescriptor, TableCell, TablePosition } from 'openalgo-charts';
+import { utcSecondsToZonedParts, zonedWallClockToUtcSeconds } from '@sstock/charts';
+import type { Bar, IndicatorDescriptor, TableCell, TablePosition } from '@sstock/charts';
 import { num, str, flag, zoneOf } from './settings';
 
 const POS_DEFAULT = '#089981';

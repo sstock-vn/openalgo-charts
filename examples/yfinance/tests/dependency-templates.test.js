@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('/dist/openalgo-charts.mjs', () => import('../../../src/index.ts'));
 vi.mock('/dist/openalgo-charts.workspace.mjs', () => import('../../../src/workspace/index.ts'));
-vi.mock('openalgo-charts', () => import('../../../src/index.ts'));
+vi.mock('@sstock/charts', () => import('../../../src/index.ts'));
 import { Chart, registerIndicator, sourceValues } from '../../../src/index.ts';
 import { fakeDocument } from '../../../tests/helpers/fake-dom';
 import { captureIndicatorTemplate, applyIndicatorTemplate } from '../src/indicator-templates.js';

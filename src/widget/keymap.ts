@@ -27,7 +27,7 @@
  * The class touches no DOM until `attach`, and `handle` takes any object
  * with the key fields, so every rule is testable without a browser.
  */
-import { isReservedCombo, normalizeCombo, type ShortcutListItem } from 'openalgo-charts';
+import { isReservedCombo, normalizeCombo, type ShortcutListItem } from '@sstock/charts';
 // The engine's own platform test, so its key hints and the widget's never
 // disagree on Cmd or Ctrl. A pure helper, so the path inlines just it.
 import { detectMac } from '../input/shortcuts';

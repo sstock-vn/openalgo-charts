@@ -14,7 +14,7 @@
  * top bar and the grid bar show before anyone opens it, the held layout's
  * status and its button, is here.
  */
-import type { WorkspaceStore } from 'openalgo-charts/workspace';
+import type { WorkspaceStore } from '@sstock/charts/workspace';
 import type { WidgetContext } from './context';
 import type { PanelHandle } from './form';
 import { createLayoutsController, type LayoutsController, type LayoutsState } from './layouts';

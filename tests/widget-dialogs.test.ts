@@ -11,9 +11,9 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import {
   Chart, darkTheme, readChartSettings, registerIndicator, chartSettingsSchema,
-} from 'openalgo-charts';
-import type { Bar, ContextMenuEvent, ContextMenuTarget, IndicatorDescriptor } from 'openalgo-charts';
-import { DrawingController, registerBuiltinDrawingTools, DEFAULT_FIB, formatRatio, type FibLevel } from 'openalgo-charts/draw';
+} from '@sstock/charts';
+import type { Bar, ContextMenuEvent, ContextMenuTarget, IndicatorDescriptor } from '@sstock/charts';
+import { DrawingController, registerBuiltinDrawingTools, DEFAULT_FIB, formatRatio, type FibLevel } from '@sstock/charts/draw';
 import { createOverlayStack, WidgetBus, WidgetStorage, type OverlayStack, type WidgetContext } from '../src/widget/context';
 import {
   mountSettingsDialog, mountIndicatorPicker, mountIndicatorSettings, mountDrawingProperties, mountLevelEditor, mountTextEditor,

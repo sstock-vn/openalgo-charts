@@ -1,5 +1,5 @@
-import type { IndicatorApi, IndicatorInput, IndicatorSettings, PickHandle, PickPoint } from 'openalgo-charts';
-import { studyInputTarget } from 'openalgo-charts/draw';
+import type { IndicatorApi, IndicatorInput, IndicatorSettings, PickHandle, PickPoint } from '@sstock/charts';
+import { studyInputTarget } from '@sstock/charts/draw';
 import type { WidgetContext } from './context';
 import { button, el } from './form';
 import { widgetText } from './localization';

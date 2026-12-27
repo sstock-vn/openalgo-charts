@@ -422,7 +422,7 @@ const buildTheme: BuildFn = (el, lib, tab) => {
   chart.timeScale.fitContent(bars.length);
   return chart;
 };
-const THEME_CODE = `import { createChart, darkTheme, lightTheme } from 'openalgo-charts';
+const THEME_CODE = `import { createChart, darkTheme, lightTheme } from '@sstock/charts';
 
 // A theme drives chrome + series defaults. Override any tokens you like.
 const colorful = { ...darkTheme, background: '#0b0710', lineColor: '#8b5cf6',

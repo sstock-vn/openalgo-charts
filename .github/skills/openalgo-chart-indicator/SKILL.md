@@ -15,13 +15,13 @@ Add or author an indicator. Read [indicators](../openalgo-charts/references/indi
 ## Step 0 - the tier must be imported
 
 ```ts
-import 'openalgo-charts/indicators';   // side effect: registers the 113 built-ins
+import '@sstock/charts/indicators';   // side effect: registers the 113 built-ins
 ```
 
 Without it `chart.addIndicator` throws. Add this import once, at the app entry, not in every module. Verify it is present before adding an indicator:
 
 ```sh
-rg -n "openalgo-charts/indicators" src app
+rg -n "@sstock/charts/indicators" src app
 ```
 
 If loading custom indicator modules asynchronously, await registration before adding ids
@@ -39,7 +39,7 @@ const macd = chart.addIndicator('macd', { fastPeriod: 8 }); // gets its own pane
 Resolve the id against the source, not from memory. The catalogue is one array, so read it rather than grepping descriptor files:
 
 ```sh
-node --input-type=module -e "import * as i from 'openalgo-charts/indicators'; for (const d of i.BUILTIN_INDICATORS) console.log(d.id, '|', d.name, '|', d.category, '|', d.placement)"
+node --input-type=module -e "import * as i from '@sstock/charts/indicators'; for (const d of i.BUILTIN_INDICATORS) console.log(d.id, '|', d.name, '|', d.category, '|', d.placement)"
 # upstream checkout: the tier bundle resolves as a relative path
 node --input-type=module -e "import * as i from './dist/openalgo-charts.indicators.mjs'; for (const d of i.BUILTIN_INDICATORS) console.log(d.id, '|', d.name, '|', d.inputs.map(x => x.key + '=' + x.default).join(' '))"
 ```
@@ -78,7 +78,7 @@ Since 1.8.1, and the reason to reach past a plot before hand-rolling something:
 
 Since 2.4.0, for the constructs a ported study most often could not express (every one optional, nothing older changes):
 
-- **`securitySeries(bars, interval, opts)`** from `openalgo-charts/indicators` folds the chart's bars to a higher timeframe, one value per bar. The default reads the bucket as it stood at that bar and never repaints; `offset: k` reads the last completed bucket; `lookahead: true` reads final values and repaints. `session: '0915-1530'` anchors sub-day buckets to the session open. This replaces every hand-rolled fold.
+- **`securitySeries(bars, interval, opts)`** from `@sstock/charts/indicators` folds the chart's bars to a higher timeframe, one value per bar. The default reads the bucket as it stood at that bar and never repaints; `offset: k` reads the last completed bucket; `lookahead: true` reads final values and repaints. `session: '0915-1530'` anchors sub-day buckets to the session open. This replaces every hand-rolled fold.
 - **`plot.offset`** paints a column that many bars to the right, the tail landing in the right margin (a displaced cloud). Fills follow the first plot's offset; the legend reads what is drawn under the cursor. `SeriesStyle.barOffset` is the same thing on any series.
 - **A thrown `calc` no longer takes the frame down**: it is published as `{ state: 'error' }` on the instance data status and `indicator:data-status`, the previous plots stay up, and the next good pass publishes `ready`. Throw `IndicatorInputError` for a condition the user can fix. `addIndicator` still refuses a descriptor whose first pass throws.
 - **`alerts[].message`** may be a function of the firing bar's context.
@@ -104,7 +104,7 @@ parameter as always editable. See
 Full semantics for every one of these, including the firing rules and the known gaps, are in [indicators](../openalgo-charts/references/indicators.md). Read them before using `barColors` or `alerts`: both have behaviour that is deliberate and surprising.
 
 ```ts
-import { registerIndicator, sourceValues } from 'openalgo-charts';
+import { registerIndicator, sourceValues } from '@sstock/charts';
 
 registerIndicator({
   id: 'my-ma',
@@ -132,7 +132,7 @@ Two optional hooks are worth knowing before you reach for a plot that cannot exp
 Open interest, cumulative volume delta, PCR, any external analytics feed. Use `createTier2Indicator`, which wraps a fetch/subscribe lifecycle into an ordinary descriptor so panes, settings, levels and removal all work identically.
 
 ```ts
-import { createTier2Indicator } from 'openalgo-charts/indicators';
+import { createTier2Indicator } from '@sstock/charts/indicators';
 ```
 
 The alignment rule matters and is not negotiable: each bar takes the most recent external point **at or before** that bar's time. Never interpolated, never forward-looking. Bars before the first point are `null`.

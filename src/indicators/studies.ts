@@ -1,14 +1,14 @@
 /**
  * Study overlays and panes that sit outside the trend / momentum / volatility
  * buckets: a period pivot frame, a money-flow-gated trailing band, and a plain
- * bar-range pane. Part of the lazy `openalgo-charts/indicators` tier.
+ * bar-range pane. Part of the lazy `@sstock/charts/indicators` tier.
  *
  * Written from the published formulas rather than transcribed, per
  * ARCHITECTURE.md 0.1. Warmup slots return `null`, never a guessed value, so a
  * plot that starts one bar early reads as the bug it is.
  */
-import { trueRange, rsi, sourceValues, sessionStartFlags, calendarPeriodFlags } from 'openalgo-charts';
-import type { Bar, IndicatorDescriptor, IndicatorInput, IndicatorPlot } from 'openalgo-charts';
+import { trueRange, rsi, sourceValues, sessionStartFlags, calendarPeriodFlags } from '@sstock/charts';
+import type { Bar, IndicatorDescriptor, IndicatorInput, IndicatorPlot } from '@sstock/charts';
 import { sma, nulls, barsSince, mfiFromFlows } from './calc';
 import { windowMean } from './window-mean';
 import { num, int, str, flag, src, zoneOf } from './settings';

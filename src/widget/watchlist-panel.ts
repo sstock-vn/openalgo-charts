@@ -15,8 +15,8 @@
  *   over the rows, or focus is in them, prices update in place but rows do not
  *   move, so a click cannot land on a row that jumped there a moment before.
  */
-import type { InstrumentKey, QuoteFeed } from 'openalgo-charts';
-import type { Watchlist, WatchlistCatalog, WatchlistEntry, WatchlistStore } from 'openalgo-charts/workspace';
+import type { InstrumentKey, QuoteFeed } from '@sstock/charts';
+import type { Watchlist, WatchlistCatalog, WatchlistEntry, WatchlistStore } from '@sstock/charts/workspace';
 import type { WidgetContext } from './context';
 import { button, el, selectBox } from './form';
 import { errorText, widgetText } from './localization';
@@ -28,7 +28,7 @@ export type WatchlistSortKey = 'list' | 'symbol' | 'last' | 'change' | 'percent'
 export interface WatchlistSort { key: WatchlistSortKey; direction: 'ascending' | 'descending' }
 
 export interface WatchlistPanelOptions {
-  /** Named lists: a `WatchlistRepository` from `openalgo-charts/workspace`, or any implementation of its store contract. */
+  /** Named lists: a `WatchlistRepository` from `@sstock/charts/workspace`, or any implementation of its store contract. */
   store: WatchlistStore;
   /** Quotes for the rows on screen. Without one, rows show symbols only. */
   quotes?: QuoteFeed;

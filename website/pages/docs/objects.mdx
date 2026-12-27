@@ -20,8 +20,8 @@ The widget's text-labelled **Objects** control opens the panel. A custom toolbar
 call `widget.openObjects()`. Both use `widget.objects`, the shared inventory.
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';
+import { createWidget } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';
 
 const widget = createWidget(container, { symbol: 'EXAMPLE', interval: '1m' });
 widget.series.setData(bars);
@@ -47,8 +47,8 @@ structural; pass a `DrawingController` from the draw tier when drawings are pres
 The inventory observes the existing chart and drawing state.
 
 ```ts
-import { ChartObjects } from 'openalgo-charts';
-import { DrawingController } from 'openalgo-charts/draw';
+import { ChartObjects } from '@sstock/charts';
+import { DrawingController } from '@sstock/charts/draw';
 
 const draw = new DrawingController(chart);
 const objects = new ChartObjects(chart, {
@@ -154,7 +154,7 @@ profile as appropriate and call `unregister()`.
 ## Reuse the panel in a custom host
 
 ```ts
-import { mountObjectsPanel } from 'openalgo-charts/widget';
+import { mountObjectsPanel } from '@sstock/charts/widget';
 
 const panel = mountObjectsPanel(widget.context, openButton, {
   objects,

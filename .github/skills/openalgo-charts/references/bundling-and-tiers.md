@@ -10,23 +10,23 @@ Source of truth: `package.json` (`exports`, `sideEffects`, `files`), `rollup.con
 
 **No CommonJS build, and `require()` gets the ESM files.** A CommonJS copy of the code would carry a second set of registries, so a descriptor registered through one copy would be unknown to a chart created by the other (the same failure as a deep import, below). The `default` condition points `require()` at the ESM files themselves instead:
 
-- Node 20.19 or later, 22.12 or later, and every later release line load them synchronously: `require('openalgo-charts')` and `require('openalgo-charts/indicators')` return the very modules `import` returns, one registry between them.
-- An older Node throws `ERR_REQUIRE_ESM`, whose message says to use `import()`. A CommonJS module can always do that: `const { createChart } = await import('openalgo-charts');`.
+- Node 20.19 or later, 22.12 or later, and every later release line load them synchronously: `require('@sstock/charts')` and `require('@sstock/charts/indicators')` return the very modules `import` returns, one registry between them.
+- An older Node throws `ERR_REQUIRE_ESM`, whose message says to use `import()`. A CommonJS module can always do that: `const { createChart } = await import('@sstock/charts');`.
 - TypeScript compiling to CommonJS accepts the `require` from 5.8, with `module: "nodenext"`. A test runner working in CommonJS mode has to load this package as ESM (its ESM mode, or a transform for it).
 
 `npm run check:exports` (in `verify`, after the build) requires every specifier under the running Node and fails if `require()` and `import` disagree.
 
 | Specifier | Emitted file | Contents | Brotli measured / limit | Import has side effects |
 |---|---|---|---|---|
-| `openalgo-charts` | `dist/openalgo-charts.mjs` | engine, 13 chart types, indicator + chart-type registries, primitives, feeds, trading controller, shortcuts, TimeNavigator, `ReplayController`, comparison controller, appearance links, grouped timeline events, settings schema, chart timezone | 141.95 kB / 141.95 kB | no |
-| `openalgo-charts/trade` | `dist/openalgo-charts.trade.mjs` | order/position/bracket primitives, DOM ladder, `OrderEngine`, `TradeController`, `FakeBroker` | 17.29 kB standalone; 159.24 kB limit for base + trade | no |
-| `openalgo-charts/transform` | `dist/openalgo-charts.transform.mjs` | Renko, Range, Point & Figure, Kagi, Line Break, Heikin Ashi, `runTransform`, symbol arithmetic (`parseExpression`, `evaluateExpression`) | 6.55 kB / 6.56 kB | **yes**, registers the `point-figure` and `kagi` chart types and the six series transforms |
-| `openalgo-charts/profile` | `dist/openalgo-charts.profile.mjs` | Volume Profile, TPO / Market Profile, Footprint, orderflow | 20.96 kB / 20.97 kB | no |
-| `openalgo-charts/indicators` | `dist/openalgo-charts.indicators.mjs` | 113 Tier-1 built-ins plus the Tier-2 contract | 46.00 kB / 46.01 kB | **yes**, registers all 113 descriptors |
-| `openalgo-charts/draw` | `dist/openalgo-charts.draw.mjs` | 90 drawing tools including Anchored VWAP and fixed-range Volume Profile, `DrawingController`, `DrawingLinkGroup`, `DrawingLayer` | 61.86 kB / 61.86 kB | **yes**, registers every built-in tool |
-| `openalgo-charts/webgl` | `dist/openalgo-charts.webgl.mjs` | the WebGL2 series backend, `createWebGL2Backend`, `isWebGL2Supported`, `WebGL2Backend`, `GlDevice` | 6.99 kB / 6.99 kB | **yes**, registers the `webgl2` render backend |
-| `openalgo-charts/widget` | `dist/openalgo-charts.widget.mjs` | `createWidget`, the chrome (top bar, rail, status line, toasts), the dialogs, event details, the keymap, the tokens and stylesheet; the only tier that ships DOM. Imports `openalgo-charts/draw` itself | 132.91 kB / 132.91 kB; first-use parts 21.04 kB / 21.05 kB | **yes**, registers the nine dialog mounts with the shell |
-| `openalgo-charts/workspace` | `dist/openalgo-charts.workspace.mjs` | Validated workspace and template documents, `WorkspaceRepository`, revision conflicts and an IndexedDB adapter | 11.89 kB / 11.89 kB | no |
+| `@sstock/charts` | `dist/openalgo-charts.mjs` | engine, 13 chart types, indicator + chart-type registries, primitives, feeds, trading controller, shortcuts, TimeNavigator, `ReplayController`, comparison controller, appearance links, grouped timeline events, settings schema, chart timezone | 141.95 kB / 141.95 kB | no |
+| `@sstock/charts/trade` | `dist/openalgo-charts.trade.mjs` | order/position/bracket primitives, DOM ladder, `OrderEngine`, `TradeController`, `FakeBroker` | 17.29 kB standalone; 159.24 kB limit for base + trade | no |
+| `@sstock/charts/transform` | `dist/openalgo-charts.transform.mjs` | Renko, Range, Point & Figure, Kagi, Line Break, Heikin Ashi, `runTransform`, symbol arithmetic (`parseExpression`, `evaluateExpression`) | 6.55 kB / 6.56 kB | **yes**, registers the `point-figure` and `kagi` chart types and the six series transforms |
+| `@sstock/charts/profile` | `dist/openalgo-charts.profile.mjs` | Volume Profile, TPO / Market Profile, Footprint, orderflow | 20.96 kB / 20.97 kB | no |
+| `@sstock/charts/indicators` | `dist/openalgo-charts.indicators.mjs` | 113 Tier-1 built-ins plus the Tier-2 contract | 46.00 kB / 46.01 kB | **yes**, registers all 113 descriptors |
+| `@sstock/charts/draw` | `dist/openalgo-charts.draw.mjs` | 90 drawing tools including Anchored VWAP and fixed-range Volume Profile, `DrawingController`, `DrawingLinkGroup`, `DrawingLayer` | 61.86 kB / 61.86 kB | **yes**, registers every built-in tool |
+| `@sstock/charts/webgl` | `dist/openalgo-charts.webgl.mjs` | the WebGL2 series backend, `createWebGL2Backend`, `isWebGL2Supported`, `WebGL2Backend`, `GlDevice` | 6.99 kB / 6.99 kB | **yes**, registers the `webgl2` render backend |
+| `@sstock/charts/widget` | `dist/openalgo-charts.widget.mjs` | `createWidget`, the chrome (top bar, rail, status line, toasts), the dialogs, event details, the keymap, the tokens and stylesheet; the only tier that ships DOM. Imports `@sstock/charts/draw` itself | 132.91 kB / 132.91 kB; first-use parts 21.04 kB / 21.05 kB | **yes**, registers the nine dialog mounts with the shell |
+| `@sstock/charts/workspace` | `dist/openalgo-charts.workspace.mjs` | Validated workspace and template documents, `WorkspaceRepository`, revision conflicts and an IndexedDB adapter | 11.89 kB / 11.89 kB | no |
 
 Types resolve per tier: `dist/index.d.ts`, `dist/trade/index.d.ts`, `dist/transform/index.d.ts`, `dist/profile/index.d.ts`, `dist/indicators/index.d.ts`, `dist/draw/index.d.ts`, `dist/webgl/index.d.ts`, `dist/widget/index.d.ts`, `dist/workspace/index.d.ts`.
 
@@ -37,28 +37,28 @@ Types resolve per tier: `dist/index.d.ts`, `dist/trade/index.d.ts`, `dist/transf
 The reason is registry identity, and it is a correctness bug, not a size problem. `rollup.config.js` builds each tier as its own bundle with the base marked external, so a tier's runtime imports of shared state survive as a real import rather than being inlined:
 
 ```js
-const PKG = 'openalgo-charts';
+const PKG = '@sstock/charts';
 const tierExternal = (id) => id === PKG || id.startsWith(`${PKG}/`);
 ```
 
-Every `openalgo-charts/<tier>` specifier is external too, and `output.paths` maps each to its sibling file, because the widget tier builds on the draw tier and would otherwise inline a second `DrawingController`.
+Every `@sstock/charts/<tier>` specifier is external too, and `output.paths` maps each to its sibling file, because the widget tier builds on the draw tier and would otherwise inline a second `DrawingController`.
 
 Every registry (chart types, indicators, drawing tools) is a module-level `Map` inside exactly one module instance. `createChart` reads the base bundle's copy. A deep import creates a second module instance with a second, empty `Map`:
 
-- `import 'openalgo-charts/dist/openalgo-charts.indicators.mjs'` alongside `import { createChart } from 'openalgo-charts'` in a bundler that resolves the two to different graph nodes registers 112 descriptors into a Map nobody reads. `chart.addIndicator('macd')` then throws as if the tier were never loaded.
-- The same failure for `openalgo-charts/transform` shows up as `series type "point-figure" needs the transform tier, import 'openalgo-charts/transform' first`, on a page that plainly did import it.
-- For `openalgo-charts/draw` you get two `DrawingController` classes and two tool tables; `instanceof` checks and tool ids stop lining up across them.
+- `import 'openalgo-charts/dist/openalgo-charts.indicators.mjs'` alongside `import { createChart } from '@sstock/charts'` in a bundler that resolves the two to different graph nodes registers 112 descriptors into a Map nobody reads. `chart.addIndicator('macd')` then throws as if the tier were never loaded.
+- The same failure for `@sstock/charts/transform` shows up as `series type "point-figure" needs the transform tier, import '@sstock/charts/transform' first`, on a page that plainly did import it.
+- For `@sstock/charts/draw` you get two `DrawingController` classes and two tool tables; `instanceof` checks and tool ids stop lining up across them.
 
 Node and any bundler honouring `exports` will refuse a deep specifier outright, which is the good outcome. The failure mode appears when a bundler is configured to ignore `exports`, when a monorepo alias points at `dist/`, or when someone hand-writes a relative path.
 
-`src/transform/index.ts`, `src/indicators/index.ts` and `src/draw/index.ts` all carry this rule in their header comments. Follow it in tier code too: import shared runtime values from `'openalgo-charts'`, never `'../index'` by path.
+`src/transform/index.ts`, `src/indicators/index.ts` and `src/draw/index.ts` all carry this rule in their header comments. Follow it in tier code too: import shared runtime values from `'@sstock/charts'`, never `'../index'` by path.
 
 ## What the tier bundles actually import
 
 `npm run shake` checks this list against the built output (`TIER_IMPORTS` in `scripts/check-shake.mjs`), so a tier that starts or stops importing the base fails the build until this page says so:
 
-- `dist/openalgo-charts.indicators.mjs`, `.transform.mjs`, `.trade.mjs`, `.draw.mjs`, `.webgl.mjs` and `.workspace.mjs` import from `"./openalgo-charts.mjs"`, a **relative** specifier, not the bare package name. Rollup rewrites it via `output.paths: { 'openalgo-charts': './openalgo-charts.mjs' }`. The draw tier takes the interval resolver and the indicator registry from the base at run time, so it cannot be loaded without it. The widget imports `./openalgo-charts.mjs` and `./openalgo-charts.draw.mjs`, and its parts that load on first use (`openalgo-charts.widget.<part>-<hash>.mjs`) import the same two, the widget file and, where they share code, each other.
-- `dist/openalgo-charts.profile.mjs` emits no base import at all: it takes only *types* from `openalgo-charts`, which erase at compile time. The base `dist/openalgo-charts.mjs` imports nothing.
+- `dist/openalgo-charts.indicators.mjs`, `.transform.mjs`, `.trade.mjs`, `.draw.mjs`, `.webgl.mjs` and `.workspace.mjs` import from `"./openalgo-charts.mjs"`, a **relative** specifier, not the bare package name. Rollup rewrites it via `output.paths: { '@sstock/charts': './openalgo-charts.mjs' }`. The draw tier takes the interval resolver and the indicator registry from the base at run time, so it cannot be loaded without it. The widget imports `./openalgo-charts.mjs` and `./openalgo-charts.draw.mjs`, and its parts that load on first use (`openalgo-charts.widget.<part>-<hash>.mjs`) import the same two, the widget file and, where they share code, each other.
+- `dist/openalgo-charts.profile.mjs` emits no base import at all: it takes only *types* from `@sstock/charts`, which erase at compile time. The base `dist/openalgo-charts.mjs` imports nothing.
 
 **Serving `dist/` directly over HTTP works with no import map.** A `<script type="module">` that loads `/dist/openalgo-charts.indicators.mjs` resolves `./openalgo-charts.mjs` as a sibling URL. Every example in `examples/` relies on this; none declares an import map. The `.d.ts` builds keep the bare specifier, which TypeScript resolves through `exports`.
 
@@ -75,41 +75,41 @@ Node and any bundler honouring `exports` will refuse a deep specifier outright, 
 ]
 ```
 
-An array, not `false`: the base, trade, profile and workspace bundles are declared side-effect-free and tree-shake normally; the five registering tiers are marked as having side effects so a bare `import 'openalgo-charts/indicators'` (or `'openalgo-charts/webgl'`, or the widget, whose import registers its dialogs) is never dropped.
+An array, not `false`: the base, trade, profile and workspace bundles are declared side-effect-free and tree-shake normally; the five registering tiers are marked as having side effects so a bare `import '@sstock/charts/indicators'` (or `'@sstock/charts/webgl'`, or the widget, whose import registers its dialogs) is never dropped.
 
 Tree-shaking will remove unused named exports from any tier. It will **not** remove a registration that a bundler can see is reachable, the registration runs at module scope in the tier's `index.ts`.
 
 If a bundler still eliminates a bare side-effect import (an aggressive config, an older `sideEffects` implementation, a re-export barrel that loses the marking), call the registrar explicitly. All three are idempotent and exported for exactly this case:
 
 ```ts
-import { registerBuiltinIndicators } from 'openalgo-charts/indicators';
-import { registerBuiltinDrawingTools } from 'openalgo-charts/draw';
-import { registerTransformChartTypes } from 'openalgo-charts/transform';
+import { registerBuiltinIndicators } from '@sstock/charts/indicators';
+import { registerBuiltinDrawingTools } from '@sstock/charts/draw';
+import { registerTransformChartTypes } from '@sstock/charts/transform';
 
 registerBuiltinIndicators();
 registerBuiltinDrawingTools();
 registerTransformChartTypes();
 ```
 
-**A named import from a tier already runs its registration.** `import { RenkoTransform } from 'openalgo-charts/transform'` executes the module, so P&F and Kagi are registered too. The explicit call is only for the bare-import case.
+**A named import from a tier already runs its registration.** `import { RenkoTransform } from '@sstock/charts/transform'` executes the module, so P&F and Kagi are registered too. The explicit call is only for the bare-import case.
 
 ## Loading shapes
 
 **Bundler (Vite, webpack, Rollup, Next.js), bare specifier.**
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import 'openalgo-charts/indicators';
-import { DrawingController } from 'openalgo-charts/draw';
+import { createChart } from '@sstock/charts';
+import '@sstock/charts/indicators';
+import { DrawingController } from '@sstock/charts/draw';
 ```
 
 Lazy-load a tier the user may never touch:
 
 ```ts
-const { DrawingController } = await import('openalgo-charts/draw');
+const { DrawingController } = await import('@sstock/charts/draw');
 ```
 
-**Plain `<script>`, the script-tag build.** Every tier also ships as a classic script (`format: 'iife'`) that needs no module support. `dist/openalgo-charts.standalone.js` is the base, built with `name: 'OpenAlgoCharts'` and nothing external; it defines the `window.OpenAlgoCharts` global. Each tier's `dist/openalgo-charts.<tier>.standalone.js` adds itself to that global under the tier's name, so `import { X } from 'openalgo-charts/draw'` becomes `OpenAlgoCharts.draw.X`:
+**Plain `<script>`, the script-tag build.** Every tier also ships as a classic script (`format: 'iife'`) that needs no module support. `dist/openalgo-charts.standalone.js` is the base, built with `name: 'OpenAlgoCharts'` and nothing external; it defines the `window.OpenAlgoCharts` global. Each tier's `dist/openalgo-charts.<tier>.standalone.js` adds itself to that global under the tier's name, so `import { X } from '@sstock/charts/draw'` becomes `OpenAlgoCharts.draw.X`:
 
 ```html
 <script src="/dist/openalgo-charts.standalone.js"></script>
@@ -144,11 +144,11 @@ Prefer native ESM where the page allows it: modules fetch the widget's parts onl
 </script>
 ```
 
-**A bare specifier does not resolve in a browser.** `import { createChart } from 'openalgo-charts'` in a `<script type="module">` is a resolution error: the browser has no `node_modules` lookup and no `exports` map. Either use a path/URL, or declare an import map:
+**A bare specifier does not resolve in a browser.** `import { createChart } from '@sstock/charts'` in a `<script type="module">` is a resolution error: the browser has no `node_modules` lookup and no `exports` map. Either use a path/URL, or declare an import map:
 
 ```html
 <script type="importmap">
-{ "imports": { "openalgo-charts": "/dist/openalgo-charts.mjs" } }
+{ "imports": { "@sstock/charts": "/dist/openalgo-charts.mjs" } }
 </script>
 ```
 
@@ -194,7 +194,7 @@ The chart-only tree-shaking ceiling is 46 KiB; widget controls remain excluded.
 
 ## `src/all.ts` is not an entry point
 
-`src/all.ts` re-exports the base plus transform, profile, indicators, draw, webgl and workspace into one module, built by the `allBundle` config with the `aliasSelf` plugin resolving `openalgo-charts` back to `src/index.ts`. Nothing is external, so every tier shares one registry instance.
+`src/all.ts` re-exports the base plus transform, profile, indicators, draw, webgl and workspace into one module, built by the `allBundle` config with the `aliasSelf` plugin resolving `@sstock/charts` back to `src/index.ts`. Nothing is external, so every tier shares one registry instance.
 
 It exists so the documentation site's live demos can run every tier from a single module. It is **not** published: `files` excludes it explicitly.
 
@@ -215,13 +215,13 @@ not depend on a bare string literal that a rename would silently break:
 
 | Export | Value | From |
 |---|---|---|
-| `INDICATORS_TIER` | `'indicators'` | `openalgo-charts/indicators` |
-| `DRAW_TIER` | `'draw'` | `openalgo-charts/draw` |
-| `TRANSFORM_TIER` | `'transform'` | `openalgo-charts/transform` |
-| `PROFILE_TIER` | `'profile'` | `openalgo-charts/profile` |
-| `TRADE_TIER` | `'trade'` | `openalgo-charts/trade` |
-| `WEBGL_TIER` | `'webgl'` | `openalgo-charts/webgl` |
-| `WIDGET_TIER` | `'widget'` | `openalgo-charts/widget` |
+| `INDICATORS_TIER` | `'indicators'` | `@sstock/charts/indicators` |
+| `DRAW_TIER` | `'draw'` | `@sstock/charts/draw` |
+| `TRANSFORM_TIER` | `'transform'` | `@sstock/charts/transform` |
+| `PROFILE_TIER` | `'profile'` | `@sstock/charts/profile` |
+| `TRADE_TIER` | `'trade'` | `@sstock/charts/trade` |
+| `WEBGL_TIER` | `'webgl'` | `@sstock/charts/webgl` |
+| `WIDGET_TIER` | `'widget'` | `@sstock/charts/widget` |
 
 Workspace instead exports `WORKSPACE_VERSION`, the document schema version, not a tier identity constant.
 
@@ -252,7 +252,7 @@ bars-provider threading, and the widget terminal from 183 KB to 185 KB
 and the Tier-2 combiner, within its unchanged 30 KB budget. Every other budget
 is unchanged.
 
-Version 2.4.5 ships `openalgo-charts/workspace` as a non-registering tier.
+Version 2.4.5 ships `@sstock/charts/workspace` as a non-registering tier.
 Base-only and widget imports do not include workspace persistence. The current
 measurements and budgets are listed above. The chart-only import measures
 52.34 KiB against a 52.50 KiB tree-shaking ceiling (binary units). See [workspaces](workspaces.md) for the

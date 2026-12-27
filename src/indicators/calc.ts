@@ -1,6 +1,6 @@
 /**
  * Pure calculation helpers shared by the Tier-1 indicator descriptors
- * (`openalgo-charts/indicators`). Every function returns an array the same
+ * (`@sstock/charts/indicators`). Every function returns an array the same
  * length as its input, with `NaN` in warmup slots: the line renderer breaks
  * across non-finite points and autoscale skips them, so a warmup gap draws as
  * nothing rather than as a spike to zero.

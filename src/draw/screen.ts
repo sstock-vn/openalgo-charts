@@ -7,7 +7,7 @@
  * they share, all of it reading the chart through the same optional methods
  * of `DrawingChartHost`, each of which a host may lack.
  */
-import type { PlotRect } from 'openalgo-charts';
+import type { PlotRect } from '@sstock/charts';
 import type { Drawing, DrawingPatch, DrawingPoint, DrawingSpace, DrawingTool, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingChartHost } from './controller-types';
 import type { DataLayer } from '../model/data-layer';

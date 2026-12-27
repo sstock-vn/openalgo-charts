@@ -13,7 +13,7 @@
  * Pure: strings in, strings out. `applyTokens` is the one function that
  * touches an element, and it only writes `style.setProperty`.
  */
-import type { ChartTheme } from 'openalgo-charts';
+import type { ChartTheme } from '@sstock/charts';
 // A pure helper, so importing it by path inlines the one function and nothing
 // else. It reads the canvas module's `Rgba`, which the widget's own `Rgba` below
 // matches field for field. The widget keeps its own declaration because it is

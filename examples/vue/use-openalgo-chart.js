@@ -3,7 +3,7 @@
 // composables/useOpenAlgoChart.ts; the typed form is in the Vue 3 section of
 // the website's framework guide (/docs/frameworks#vue-3).
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue';
-import { createChart } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
 
 /**
  * @param {import('vue').Ref<HTMLElement | null>} container
@@ -32,7 +32,7 @@ export function useOpenAlgoChart(container, options = () => ({})) {
     if (opts.widget) {
       // Loaded on first use, so a page that shows only bare charts never
       // downloads the widget tier.
-      const { createWidget } = await import('openalgo-charts/widget');
+      const { createWidget } = await import('@sstock/charts/widget');
       // The component can unmount while the tier loads; building a widget
       // into a container Vue has already thrown away would leak it.
       if (disposed) return;

@@ -16,7 +16,7 @@
  * A step that takes `bars` and `i` is driven by a machine (./tail), which
  * hands it the index of a bar it holds.
  */
-import type { Bar } from 'openalgo-charts';
+import type { Bar } from '@sstock/charts';
 import { finiteAverage } from './calc';
 
 /** `seededSmoothing` in ./calc: an EMA or Wilder average seeded on the first complete finite window. */

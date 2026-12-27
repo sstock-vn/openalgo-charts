@@ -28,7 +28,7 @@ and be wrong in ways nobody could see.
 ## The variant
 
 ```ts
-import type { DataVariant } from 'openalgo-charts';
+import type { DataVariant } from '@sstock/charts';
 
 const variant: DataVariant = {
   session: 'extended',     // 'regular' | 'extended'
@@ -56,7 +56,7 @@ A `DataFeed` lists the variants it can serve for an instrument and interval.
 Without `dataVariants` a feed serves only its default series.
 
 ```ts
-import type { DataFeed } from 'openalgo-charts';
+import type { DataFeed } from '@sstock/charts';
 
 const feed: DataFeed = {
   // Extended hours for intraday bars of US listed stocks, and nothing else.
@@ -88,7 +88,7 @@ its one series.
 Put the variant on the request. `BarsRequest.variant` reaches the feed as it is.
 
 ```ts
-import { DataLoadingController, withBarCache } from 'openalgo-charts';
+import { DataLoadingController, withBarCache } from '@sstock/charts';
 
 const data = new DataLoadingController(withBarCache(feed));
 await data.load({ symbol: 'AAPL', exchange: 'US', interval: '5m', from, to,
@@ -135,7 +135,7 @@ never lets two variants share a request in flight. See [Bar Cache](/docs/bar-cac
 series the chart shows. Set it with `publishDataContext`:
 
 ```ts
-import { publishDataContext } from 'openalgo-charts';
+import { publishDataContext } from '@sstock/charts';
 
 publishDataContext(chart, { symbol: 'AAPL', exchange: 'US', interval: '5m',
   variant: { session: 'extended' } });
@@ -170,7 +170,7 @@ number is a different price. See [Alerts](/docs/alerts).
 A study that asks for another instrument's bars asks in the chart's session and
 adjustment, so a benchmark lines up with extended-hours bars bar for bar. The
 currency and the unit stay behind: they belong to the instrument asked for.
-`inheritedDataVariant(variant)` from `openalgo-charts/indicators` is that rule.
+`inheritedDataVariant(variant)` from `@sstock/charts/indicators` is that rule.
 
 `createRequestedIndicator` and a Tier 2 study's `ctx.requestBars` apply it to
 every request that names no `variant`; a request that names one, `{}` included,

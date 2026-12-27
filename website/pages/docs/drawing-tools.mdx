@@ -8,7 +8,7 @@ import DrawingToolsDemo from '../../components/DrawingToolsDemo'
 
 # Drawing Tools
 
-`openalgo-charts/draw` is a lazy tier (**61.86 kB** Brotli in 2.7.3) with 90 tools and a headless
+`@sstock/charts/draw` is a lazy tier (**61.86 kB** Brotli in 2.7.3) with 90 tools and a headless
 controller. It ships **no UI**: no toolbar, no dialogs. It owns the model and the
 interactions; your app supplies the buttons.
 
@@ -30,8 +30,8 @@ sample of every tool, phone controls and simulated NIFTY prices near 23800.
 ## Start with the controller
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import { DrawingController } from 'openalgo-charts/draw';
+import { createChart } from '@sstock/charts';
+import { DrawingController } from '@sstock/charts/draw';
 
 const chart = createChart(el);
 chart.addSeries('candlestick').setData(bars);
@@ -205,7 +205,7 @@ The draw tier also exports the DOM-free calculators and descriptors:
 import {
   anchoredVwapAnalysis, fixedRangeVolumeProfileAnalysis,
   ANCHORED_VWAP, FIXED_RANGE_VOLUME_PROFILE,
-} from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
 
 const vwap = anchoredVwapAnalysis(bars, anchorTime, { source: 'hlc3' });
 const histogram = fixedRangeVolumeProfileAnalysis(bars, startTime, endTime, {
@@ -295,8 +295,8 @@ of its pane's plot, kept in a field of their own; see [Pinned to the screen](#pi
 the members it uses, which the chart from `createChart()` satisfies directly:
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import { DrawingController } from 'openalgo-charts/draw';
+import { createChart } from '@sstock/charts';
+import { DrawingController } from '@sstock/charts/draw';
 
 const chart = createChart(el);
 const draw = new DrawingController(chart);   // no cast needed
@@ -407,7 +407,7 @@ The two families are two granularities of one model, and both stay: `draw:add`,
 fires once per mutation with the ids; `draw:select` names the primary selection and
 `drawing:select` the whole of it. Importing the tier adds all of these names to
 `ChartEventMap`, so a listener's payload is typed (`DrawingEvent`, `DrawingIdsEvent` and
-the rest, exported from `openalgo-charts/draw`). See [Events](/docs/events#typed-payloads).
+the rest, exported from `@sstock/charts/draw`). See [Events](/docs/events#typed-payloads).
 (`{ id }`) when the unselected drawing under the pointer changes. A `drawing:change` that
 closes a recorded undo step carries that step's number as `step`; a host's forced edit, a
 linked chart's commit, a restore and a move along the branches carry none
@@ -750,7 +750,7 @@ Each tool can declare a `shortcut`. The built-in line tools ship the standard ch
 each tool's name. `matchDrawingShortcut(event)` resolves a key event to a tool id:
 
 ```ts
-import { matchDrawingShortcut } from 'openalgo-charts/draw';
+import { matchDrawingShortcut } from '@sstock/charts/draw';
 
 window.addEventListener('keydown', (e) => {
   // Your call, not the library's: skip while typing or with a dialog open.
@@ -892,7 +892,7 @@ data context moves. The [widget](/docs/widget) does this by default.
 import {
   DrawingController, InstrumentDrawings, instrumentDrawingsKey,
   webStorageDrawingStore, migrateUnscopedDrawings,
-} from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
 
 const draw = new DrawingController(chart);
 // Where the documents live is your choice; the default is memory for the page's life.
@@ -942,7 +942,7 @@ on the weekly one. A drawing can carry the range of chart intervals it is shown 
 interval lies inside it.
 
 ```ts
-import { DrawingController, drawingShownOnInterval } from 'openalgo-charts/draw';
+import { DrawingController, drawingShownOnInterval } from '@sstock/charts/draw';
 
 chart.setDataContext({ symbol: 'INFY', exchange: 'NSE', interval: '15m' });
 const draw = new DrawingController(chart);
@@ -1002,7 +1002,7 @@ intervals it offers. Add them to a tool's schema and render your own interval li
 empty choice for no limit:
 
 ```ts
-import { composeSettings, drawingSettingsSchema, readDrawingSettings, applyDrawingSettings, INTERVAL_FIELDS } from 'openalgo-charts/draw';
+import { composeSettings, drawingSettingsSchema, readDrawingSettings, applyDrawingSettings, INTERVAL_FIELDS } from '@sstock/charts/draw';
 
 const schema = composeSettings([drawingSettingsSchema(d.tool).fields, INTERVAL_FIELDS]);
 readDrawingSettings(d, schema);   // { ..., 'intervals.from': '1m', 'intervals.to': '1h' }
@@ -1036,7 +1036,7 @@ A tool is a descriptor, like a chart type or an indicator. `draw` receives ancho
 in **device** px; `distance` receives them in **media** px, the same space as the cursor.
 
 ```ts
-import { registerDrawingTool, distToSegment } from 'openalgo-charts/draw';
+import { registerDrawingTool, distToSegment } from '@sstock/charts/draw';
 
 registerDrawingTool({
   id: 'zigzag',
@@ -1129,7 +1129,7 @@ tier's stroke (`ICON_STROKE` 1.6, `CHROME_ICON_STROKE` 1.3) puts about a 1.3px l
 at that size, so a rail of tools and the chrome under it read as one fine set.
 
 ```ts
-import { iconSvg, chromeIconSvg, iconSprite, iconUse, toolCursor } from 'openalgo-charts/draw';
+import { iconSvg, chromeIconSvg, iconSprite, iconUse, toolCursor } from '@sstock/charts/draw';
 
 button.innerHTML = iconSvg('trend-line');       // 20px, currentColor
 lockButton.innerHTML = chromeIconSvg('lock');   // 16px
@@ -1147,7 +1147,7 @@ magnet's poles, again, for a fill on top. The builders always draw it, as a seco
 same:
 
 ```ts
-import { drawingToolIcon, drawingToolAccent, ICON_ATTRS } from 'openalgo-charts/draw';
+import { drawingToolIcon, drawingToolAccent, ICON_ATTRS } from '@sstock/charts/draw';
 
 const accent = drawingToolAccent('magnet');      // undefined when the glyph has none
 svg.innerHTML = `<path d="${drawingToolIcon('magnet')}"/>`
@@ -1159,7 +1159,7 @@ svg.innerHTML = `<path d="${drawingToolIcon('magnet')}"/>`
 The chrome set covers the controls around a chart: the grid of charts, replay, alerts, the market session, scale modes, layouts and files, trading actions and the settings tabs (`chromeIconIds()` lists every id). It also holds a glyph for each chart type and transform under `chart-<id>`, which `chartTypeIcon(type)` reads. A layout picker builds its tiles with `layoutIconPath(rows, columns, slots?)`: one to four rows and columns, where a slot that spans cells is drawn as one pane. A chart grid takes up to eight a side, so a button that shows the current layout draws `layout` past four.
 
 ```ts
-import { chartTypeIcon, chromeIconSvg, layoutIconPath, CHROME_ICON_ATTRS } from 'openalgo-charts/draw';
+import { chartTypeIcon, chromeIconSvg, layoutIconPath, CHROME_ICON_ATTRS } from '@sstock/charts/draw';
 
 // A chart-type menu row: the glyph when the type has one, an empty slot otherwise.
 const glyph = chartTypeIcon(type) !== undefined ? chromeIconSvg(`chart-${type}`) : '';

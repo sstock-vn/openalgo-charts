@@ -1,6 +1,6 @@
 /**
  * Built-in volume studies, ported to descriptor form.
- * Part of the lazy `openalgo-charts/indicators` tier.
+ * Part of the lazy `@sstock/charts/indicators` tier.
  *
  * Each `calc` reproduces the published reference definition numerically, warmup gaps
  * included, so a plot here lines up bar for bar with the same study on
@@ -9,7 +9,7 @@
  * base bundle's `ema`, because the two seed from different windows and would
  * disagree for the first `length` bars of every plot that touches them.
  */
-import type { Bar, IndicatorDescriptor } from 'openalgo-charts';
+import type { Bar, IndicatorDescriptor } from '@sstock/charts';
 import { change, cumulative, nulls, rollingSum, sma } from './calc';
 // A `change` series has no value on bar 0, so its smoothing starts later too:
 // the shared gapped EMA aligns it with the first finite input.

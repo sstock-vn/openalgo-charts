@@ -26,7 +26,7 @@ the compact renderer; the library default remains `'auto'`.
 <ProfileOverviewScreenshot />
 
 ```ts
-import { computeMarketProfile, MarketProfile } from 'openalgo-charts/profile';
+import { computeMarketProfile, MarketProfile } from '@sstock/charts/profile';
 
 const result = computeMarketProfile(bars, { tickSize: 0.05, session: 'day', blockMinutes: 30 });
 chart.addPrimitive(new MarketProfile(result, { blockDisplay: 'compact' }));
@@ -188,7 +188,7 @@ not to whatever bar happened to arrive first, which otherwise shifts every lette
 that cross midnight are handled as one session, not two halves.
 
 ```ts
-import { computeMarketProfile, TRADING_HOURS } from 'openalgo-charts/profile';
+import { computeMarketProfile, TRADING_HOURS } from '@sstock/charts/profile';
 
 computeMarketProfile(bars, { window: TRADING_HOURS['india'] });       // 09:15-15:30 Asia/Kolkata
 computeMarketProfile(bars, { window: TRADING_HOURS['us-regular'] });  // 09:30-16:00 America/New_York

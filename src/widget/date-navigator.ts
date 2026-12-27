@@ -23,7 +23,7 @@
 import {
   bucketStartOf, isReplaying, isTimeBucketed, nextBucketStart, startOfZonedDay, tryResolveInterval,
   type Bucketing, type Chart,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 
 /** A date to show, or an explicit range. UTC seconds throughout. */
 export interface DateNavigationTarget {

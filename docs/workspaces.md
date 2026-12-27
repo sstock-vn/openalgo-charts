@@ -1,6 +1,6 @@
 # Named workspaces and indicator templates
 
-The optional `openalgo-charts/workspace` entry point provides portable configuration
+The optional `@sstock/charts/workspace` entry point provides portable configuration
 documents, a catalog repository and an IndexedDB storage adapter. It creates no UI,
 chart or market-data subscription. Hosts own their layout controls, data loading,
 template application and save notifications. The widget tier's `createChartGrid` is
@@ -11,7 +11,7 @@ one such host: `grid.getWorkspace()` writes a payload this tier accepts, and
 import {
   WorkspaceRepository, createIndexedDbWorkspaceStorage,
   parseWorkspacePayload, parseWorkspaceDocument, captureIndicatorTemplate,
-} from 'openalgo-charts/workspace';
+} from '@sstock/charts/workspace';
 
 // Browser initialization. Use an opaque namespace for the authenticated user.
 const storage = createIndexedDbWorkspaceStorage(window.indexedDB);
@@ -278,7 +278,7 @@ view, reads it. Added in 2.5.5.
 ```ts
 import {
   WatchlistRepository, WatchlistConflictError, createIndexedDbWatchlistStorage, watchlistKey,
-} from 'openalgo-charts/workspace';
+} from '@sstock/charts/workspace';
 
 const lists = new WatchlistRepository(createIndexedDbWatchlistStorage(window.indexedDB), 'user-42');
 const tech = await lists.createList('Tech', [{ symbol: 'INFY', exchange: 'NSE' }]);

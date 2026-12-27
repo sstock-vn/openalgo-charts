@@ -9,7 +9,7 @@ import { OrderflowDemo } from '../../components/ProfileShowcase'
 
 # Profiles & order flow
 
-The **profile tier** (`openalgo-charts/profile`) adds market-structure studies: Volume
+The **profile tier** (`@sstock/charts/profile`) adds market-structure studies: Volume
 Profile, Market Profile (TPO), Footprint, and cumulative delta.
 
 ## Volume Profile
@@ -146,8 +146,8 @@ for a light presentation. Hover a price row or a stats card to inspect exact val
 OHLC metadata uses actual execution prices, even when several ticks share a grouped row.
 
 ```ts
-import { createChart, darkTheme } from 'openalgo-charts';
-import { computeFootprint, Footprint } from 'openalgo-charts/profile';
+import { createChart, darkTheme } from '@sstock/charts';
+import { computeFootprint, Footprint } from '@sstock/charts/profile';
 
 const chart = createChart(container, {
   theme: darkTheme,
@@ -246,7 +246,7 @@ and `monochrome` for dark charts, `daylight` for light ones. Each is a plain opt
 spread it under your own choices:
 
 ```ts
-import { Footprint, FOOTPRINT_THEMES } from 'openalgo-charts/profile';
+import { Footprint, FOOTPRINT_THEMES } from '@sstock/charts/profile';
 
 const footprint = new Footprint({ ...FOOTPRINT_THEMES.ocean, displayMode: 'bidask' });
 footprint.setOptions({ ...FOOTPRINT_THEMES.daylight }); // switch with the chart theme
@@ -339,7 +339,7 @@ Sessions open at `sessionWindow` (a `SessionWindow`, such as `TRADING_HOURS.indi
 market profile counts its periods, so a footprint and a profile of the same day agree.
 
 ```ts
-import { Footprint, TRADING_HOURS } from 'openalgo-charts/profile';
+import { Footprint, TRADING_HOURS } from '@sstock/charts/profile';
 
 const footprint = new Footprint({
   sessionWindow: TRADING_HOURS.india, tpoMinutes: 30, cvdReset: 'session',
@@ -362,7 +362,7 @@ options cannot recreate the original executions from aggregated cells. Rebuild t
 aggregator with the new `rowTicks` and replay those retained ticks. The demo follows this path.
 
 ```ts
-import { FootprintAggregator } from 'openalgo-charts/profile';
+import { FootprintAggregator } from '@sstock/charts/profile';
 
 const aggregator = new FootprintAggregator(
   { mode: 'interval', seconds: 60 },
@@ -407,7 +407,7 @@ ask first and falls back to the tick rule inside the spread. Keep one classifier
 and feed it prints in time order.
 
 ```ts
-import { createTradeClassifier, FootprintAggregator } from 'openalgo-charts/profile';
+import { createTradeClassifier, FootprintAggregator } from '@sstock/charts/profile';
 
 const side = createTradeClassifier('quote'); // or 'tickRule'
 const aggregator = new FootprintAggregator(
@@ -514,7 +514,7 @@ import {
   diagonalImbalances,
   cumulativeDelta,
   stackedImbalances,
-} from 'openalgo-charts/profile';
+} from '@sstock/charts/profile';
 ```
 
 ### diagonalImbalances
@@ -588,7 +588,7 @@ once `zoneActiveAfter` whole bars have traded completely beyond it. `footprint.s
 returns the same result for the bars and options a primitive holds.
 
 ```ts
-import { footprintSignals } from 'openalgo-charts/profile';
+import { footprintSignals } from '@sstock/charts/profile';
 
 // On a server or in a scanner, without a Footprint: raise an alert the first time price
 // trades into an active zone that has not ended. A chart uses footprint.onZoneAlert instead.
@@ -616,7 +616,7 @@ grid.
 to 8 decimal places to avoid floating-point drift across repeated additions.
 
 ```ts
-import { bucketPrice } from 'openalgo-charts/profile';
+import { bucketPrice } from '@sstock/charts/profile';
 
 bucketPrice(100.003, 0.05); // -> 100.0
 bucketPrice(99.978,  0.05); // -> 100.0
@@ -630,7 +630,7 @@ bucketPrice(22349.7, 0.5);  // -> 22349.5
 `bucketPrice(high, step)`.
 
 ```ts
-import { priceBuckets } from 'openalgo-charts/profile';
+import { priceBuckets } from '@sstock/charts/profile';
 
 priceBuckets(99.9, 100.2, 0.1);
 // -> [99.9, 100.0, 100.1, 100.2]
@@ -673,7 +673,7 @@ the bar array into calendar sessions before building one profile per session. Op
 their defaults:
 
 ```ts
-import { computeMarketProfile } from 'openalgo-charts/profile';
+import { computeMarketProfile } from '@sstock/charts/profile';
 
 const result = computeMarketProfile(intradayBars, {
   tickSize:              0.5,
@@ -720,7 +720,7 @@ The `MarketProfile` canvas primitive exported from the profile tier consumes
 display. Periods 0-25 map to `A`-`Z` and 26-51 map to `a`-`z`, then the cycle repeats.
 
 ```ts
-import { tpoLetter } from 'openalgo-charts/profile';
+import { tpoLetter } from '@sstock/charts/profile';
 
 tpoLetter(0);  // -> 'A'
 tpoLetter(25); // -> 'Z'

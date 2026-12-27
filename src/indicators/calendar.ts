@@ -12,7 +12,7 @@
  * a study returns. The foundation's own `sessionStartFlags` splits on the same
  * line for the same reason.
  */
-import { DEFAULT_TIMEZONE, IST_OFFSET_SECONDS, isNewZonedPeriod, utcSecondsToIstParts } from 'openalgo-charts';
+import { DEFAULT_TIMEZONE, IST_OFFSET_SECONDS, isNewZonedPeriod, utcSecondsToIstParts } from '@sstock/charts';
 
 type CalendarPeriod = 'week' | 'month' | 'quarter' | 'year';
 

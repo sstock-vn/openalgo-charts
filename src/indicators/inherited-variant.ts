@@ -1,4 +1,4 @@
-import { normalizeDataVariant, type ChartDataContext, type DataVariant } from 'openalgo-charts';
+import { normalizeDataVariant, type ChartDataContext, type DataVariant } from '@sstock/charts';
 
 /**
  * Whether the chart's context is the one `publishDataContext` passes through

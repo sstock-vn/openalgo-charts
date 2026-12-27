@@ -1,7 +1,7 @@
 /**
  * Chart linking: a grid of charts driven as one workspace. Part of the base
  * tier (it is a few hundred bytes and every multi-chart layout wants it), so
- * these names are re-exported from 'openalgo-charts'.
+ * these names are re-exported from '@sstock/charts'.
  */
 export { LinkGroup, createLinkGroup } from './group';
 export type { LinkChart, LinkOptions, LinkMemberOptions, ResolvedLinkOptions } from './group';

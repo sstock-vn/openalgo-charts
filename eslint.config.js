@@ -112,7 +112,7 @@ export default tseslint.config(
   // `../draw/index` is inlined into the widget bundle as a second, private copy:
   // a second `Chart` class the base never constructs, a second tool registry
   // `createChart` never reads, and `.d.ts` output that check-dts.mjs rejects.
-  // `openalgo-charts` and `openalgo-charts/<tier>` are external in
+  // `@sstock/charts` and `@sstock/charts/<tier>` are external in
   // rollup.config.js and resolve to src/ through tsconfig `paths`, so the
   // package form costs nothing in development. Pure helpers (`../helpers/*`,
   // `../render/pill`) stay importable by path, as they are from every tier.
@@ -125,11 +125,11 @@ export default tseslint.config(
           patterns: [
             ...LAZY_TIERS.filter((t) => t !== 'widget').map((t) => ({
               group: [`**/${t}/**`, `../${t}/*`, `../../${t}/*`],
-              message: `Import the ${t} tier as 'openalgo-charts/${t}': a relative path inlines a second copy of it into the widget bundle.`,
+              message: `Import the ${t} tier as '@sstock/charts/${t}': a relative path inlines a second copy of it into the widget bundle.`,
             })),
             {
               group: ['**/core/**', '../core/*', '../../core/*', '../index', '../index.ts', '../all', '../all.ts'],
-              message: "Import Chart, createChart and the option types from 'openalgo-charts': a relative path inlines a second Chart class into the widget bundle.",
+              message: "Import Chart, createChart and the option types from '@sstock/charts': a relative path inlines a second Chart class into the widget bundle.",
             },
           ],
         },

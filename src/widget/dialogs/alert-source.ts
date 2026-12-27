@@ -1,5 +1,5 @@
 import { widgetText } from '../localization';
-import { getIndicator, registeredBarConditions, type AlertSource, type IndicatorApi } from 'openalgo-charts';
+import { getIndicator, registeredBarConditions, type AlertSource, type IndicatorApi } from '@sstock/charts';
 import type { WidgetContext } from '../context';
 import { toolName } from '../rail';
 import { numberedNames, studyNames } from '../objects-panel';

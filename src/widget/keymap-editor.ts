@@ -14,8 +14,8 @@
  * capture, which has to see a key before the dialog's own Escape does, lives
  * next to the only control that needs it.
  */
-import { eventToCombo } from 'openalgo-charts';
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import { eventToCombo } from '@sstock/charts';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { h, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import { eventKeyCombo, type KeyChordUse, type KeyEventLike, type KeyRebindResult, type KeymapRow } from './keymap';

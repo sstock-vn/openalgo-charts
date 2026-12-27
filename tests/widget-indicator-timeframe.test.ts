@@ -4,10 +4,10 @@
  * the intervals the host serves, when it named them.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import 'openalgo-charts/indicators';
-import { Chart, darkTheme } from 'openalgo-charts';
-import type { Bar } from 'openalgo-charts';
-import { DrawingController } from 'openalgo-charts/draw';
+import '@sstock/charts/indicators';
+import { Chart, darkTheme } from '@sstock/charts';
+import type { Bar } from '@sstock/charts';
+import { DrawingController } from '@sstock/charts/draw';
 import { createOverlayStack, WidgetBus, WidgetStorage, type OverlayStack, type WidgetContext } from '../src/widget/context';
 import { mountIndicatorSettings } from '../src/widget/dialogs/index';
 import { controlsFromInputs } from '../src/widget/form';

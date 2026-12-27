@@ -7,8 +7,8 @@
  * fetches it. Applying and saving are layouts-templates.ts's, which a host
  * can call without it.
  */
-import { isReplaying } from 'openalgo-charts';
-import type { IndicatorTemplateDocument, IndicatorTemplateInput, WorkspaceCatalog, WorkspaceStore } from 'openalgo-charts/workspace';
+import { isReplaying } from '@sstock/charts';
+import type { IndicatorTemplateDocument, IndicatorTemplateInput, WorkspaceCatalog, WorkspaceStore } from '@sstock/charts/workspace';
 import type { WidgetContext } from './context';
 import { openTemplateNamePrompt } from './drawing-templates';
 import { button, el, stopOwnKeys, type PanelHandle } from './form';

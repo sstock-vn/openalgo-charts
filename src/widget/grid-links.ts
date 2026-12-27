@@ -28,9 +28,9 @@
 import {
   applyChartSettings, createLinkGroup, isKnownInterval, readChartSettings,
   type Chart, type ChartEventMap, type LinkChart, type LinkGroup, type LinkMemberOptions, type LinkOptions, type ResolvedLinkOptions,
-} from 'openalgo-charts';
-import { DrawingLinkGroup } from 'openalgo-charts/draw';
-import type { WorkspaceLinkChannels, WorkspaceLinkGroup, WorkspacePayload, WorkspaceSync } from 'openalgo-charts/workspace';
+} from '@sstock/charts';
+import { DrawingLinkGroup } from '@sstock/charts/draw';
+import type { WorkspaceLinkChannels, WorkspaceLinkGroup, WorkspacePayload, WorkspaceSync } from '@sstock/charts/workspace';
 import type { Widget } from './widget';
 import { isChartTypeChoice } from './chart-type-choice';
 

@@ -1,13 +1,13 @@
 # Chart data download
 
-`exportChartDataCsv(chart, options?)` from `openalgo-charts` returns a CSV string.
+`exportChartDataCsv(chart, options?)` from `@sstock/charts` returns a CSV string.
 By default it reads all currently installed primary bars, including the revealed
 replay prefix. An explicit range can select rows; it does not fetch history or
 infer a selection from the viewport. The host owns
 authentication, source selection, the download filename and browser file delivery.
 
 ```ts
-import { exportChartDataCsv } from 'openalgo-charts';
+import { exportChartDataCsv } from '@sstock/charts';
 
 const csv = exportChartDataCsv(chart);
 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });

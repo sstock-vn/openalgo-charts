@@ -5,9 +5,9 @@
  * must draw it disabled, with the reason, or leave it out.
  */
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import { Chart, darkTheme, registerIndicator } from 'openalgo-charts';
-import type { Bar, ContextMenuEvent, ContextMenuTarget } from 'openalgo-charts';
-import { DrawingController, registerBuiltinDrawingTools, type DrawingInput, type DrawingPolicy } from 'openalgo-charts/draw';
+import { Chart, darkTheme, registerIndicator } from '@sstock/charts';
+import type { Bar, ContextMenuEvent, ContextMenuTarget } from '@sstock/charts';
+import { DrawingController, registerBuiltinDrawingTools, type DrawingInput, type DrawingPolicy } from '@sstock/charts/draw';
 import { createOverlayStack, WidgetBus, WidgetStorage, type OverlayStack, type WidgetContext } from '../src/widget/context';
 import {
   mountDrawingProperties, mountLevelEditor, mountTextEditor, contextMenuEntries, type MenuEntry, type MenuItem,

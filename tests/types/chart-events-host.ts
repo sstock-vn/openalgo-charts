@@ -15,10 +15,10 @@
 import {
   AlertController, ReplayController, createChart, createLinkGroup,
   type ChartClickEvent, type ChartViewportEvent, type ContextMenuEvent, type CrosshairMoveEvent, type EmptyEvent,
-} from 'openalgo-charts';
-import { DrawingController, type DrawingEvent, type DrawingIdsEvent } from 'openalgo-charts/draw';
+} from '@sstock/charts';
+import { DrawingController, type DrawingEvent, type DrawingIdsEvent } from '@sstock/charts/draw';
 
-declare module 'openalgo-charts' {
+declare module '@sstock/charts' {
   interface ChartEventMap {
     'probe:signal': { price: number };
   }

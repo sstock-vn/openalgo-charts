@@ -5,12 +5,12 @@ description: Several widget charts in one layout with layouts from one to sixtee
 
 # Chart grid
 
-`createChartGrid` from `openalgo-charts/widget` places one complete widget in each
+`createChartGrid` from `@sstock/charts/widget` places one complete widget in each
 cell of a rows by columns grid. It adds the pieces a multi-chart desk needs around
 them: layouts from one chart to sixteen, draggable splitters, one active chart that
 owns the keyboard, maximize and swap, link groups over the engine's `LinkGroup`, one
 picture of every chart, a compact view for narrow screens, and the same portable
-workspace payload that `openalgo-charts/workspace` validates and stores. An optional
+workspace payload that `@sstock/charts/workspace` validates and stores. An optional
 grid bar puts the layouts, maximize, the links, the capture and the saved desks on
 screen, and an optional bar under the charts sets the active chart's range, date, zone
 and scale.
@@ -20,8 +20,8 @@ It is part of the widget tier. The base engine and the other tiers still ship no
 ## Create a grid
 
 ```ts
-import { createChartGrid } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';
+import { createChartGrid } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';
 
 const grid = createChartGrid('#desk', {
   feed,                          // one DataFeed; every chart loads through its own controller
@@ -268,7 +268,7 @@ it already received.
 ## Workspaces
 
 ```ts
-import { parseWorkspacePayload } from 'openalgo-charts/workspace';
+import { parseWorkspacePayload } from '@sstock/charts/workspace';
 
 const text = JSON.stringify(grid.getWorkspace());      // portable, validated by the tier
 const report = grid.applyWorkspace(parseWorkspacePayload(text));
@@ -333,14 +333,14 @@ happened: `null` when nothing was stored, and until `ready` settles, otherwise t
 ## Saved desks
 
 With the grid bar and `workspaces` (since 2.5.10), usually a `WorkspaceRepository` from
-`openalgo-charts/workspace`, the grid keeps a layouts controller over the whole desk and
+`@sstock/charts/workspace`, the grid keeps a layouts controller over the whole desk and
 the bar's Layouts control opens the widget's own Layouts menu on it: save, save as,
 rename, delete, recent layouts, autosave and the choice when another window changed the
 layout. The control names the layout held, with a mark while it has unsaved changes,
 which its accessible name says in words.
 
 ```ts
-import { WorkspaceRepository, createIndexedDbWorkspaceStorage } from 'openalgo-charts/workspace';
+import { WorkspaceRepository, createIndexedDbWorkspaceStorage } from '@sstock/charts/workspace';
 
 const grid = createChartGrid('#desk', {
   feed, toolbar: true, persist: 'desk',

@@ -15,7 +15,7 @@
  * it and places it again on the new instrument; an interval changed by any
  * other means leaves it, and loads go back to the ordinary lookback.
  */
-import { attachSessionShading, type DataSession, type SessionCalendarSource } from 'openalgo-charts';
+import { attachSessionShading, type DataSession, type SessionCalendarSource } from '@sstock/charts';
 import { h } from './context';
 import type { DateNavigationResult } from './date-navigator';
 import { mountBottombar, type BottombarControls, type BottombarSession, type BottombarTarget } from './bottombar';

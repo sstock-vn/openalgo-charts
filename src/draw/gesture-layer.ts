@@ -11,7 +11,7 @@
  * the readout scale a moved axis leaves. Its scales are the chart's live
  * objects, so one kept from an earlier frame maps as the chart maps now.
  */
-import type { PrimitiveHit, PrimitiveHost, PrimitiveRenderContext } from 'openalgo-charts';
+import type { PrimitiveHit, PrimitiveHost, PrimitiveRenderContext } from '@sstock/charts';
 import type { ScreenPoint } from './types';
 import { DrawingLayer } from './layer';
 

@@ -40,7 +40,7 @@ Create the chart in the browser, once, after its element exists. Feed it by call
 methods on it. Destroy it on the way out. Never build a new chart to show new data.
 </Callout>
 
-- **Importing is safe anywhere; creating is not.** Evaluating `openalgo-charts` or any of
+- **Importing is safe anywhere; creating is not.** Evaluating `@sstock/charts` or any of
   its tiers touches no DOM, so a top-level import works in a module that a server also
   evaluates. CI holds this: `npm run skills:coverage` imports every built tier in Node.
   Only `createChart` and `createWidget` need the browser and a real element.
@@ -48,8 +48,8 @@ methods on it. Destroy it on the way out. Never build a new chart to show new da
   second copy of the code would carry a second set of registries, and an indicator
   registered through one copy would be unknown to a chart made by the other. Each export
   points `require()` at the ESM file itself, so on Node 20.19 or later, 22.12 or later, and
-  every later release line, `require('openalgo-charts')` returns the module `import`
-  returns. An older Node throws `ERR_REQUIRE_ESM`; use `await import('openalgo-charts')`
+  every later release line, `require('@sstock/charts')` returns the module `import`
+  returns. An older Node throws `ERR_REQUIRE_ESM`; use `await import('@sstock/charts')`
   there. TypeScript compiling to CommonJS accepts the `require` from 5.8 with
   `module: "nodenext"`, and a test runner working in CommonJS mode has to load the package
   as ESM.
@@ -96,7 +96,7 @@ methods on it. Destroy it on the way out. Never build a new chart to show new da
   its own changes through `widget.on('symbol' | 'interval' | 'theme', ...)`. `setSymbol`
   upper-cases the symbol. `setTheme` reports `theme` on every call, so compare with
   `widget.theme()` first.
-- **Some tiers register on import.** `import 'openalgo-charts/indicators'` once, anywhere
+- **Some tiers register on import.** `import '@sstock/charts/indicators'` once, anywhere
   in the client bundle, if the widget's indicator picker should list the built-in studies.
 
 ## Plain JavaScript [#plain-javascript]
@@ -104,11 +104,11 @@ methods on it. Destroy it on the way out. Never build a new chart to show new da
 ### Install and import [#plain-install]
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 ```js
-import { createChart, darkTheme, lightTheme } from 'openalgo-charts';
+import { createChart, darkTheme, lightTheme } from '@sstock/charts';
 ```
 
 With no bundler, import the same modules from a CDN. A tier such as the widget loads from
@@ -134,7 +134,7 @@ pin the version.
 A module script runs after the document is parsed, so its element already exists:
 
 ```js
-import { createChart, darkTheme, generateBars } from 'openalgo-charts';
+import { createChart, darkTheme, generateBars } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart'), { theme: darkTheme });
 const series = chart.addSeries('candlestick');
@@ -194,7 +194,7 @@ document.getElementById('theme').addEventListener('click', () => {
 A ticket counter drops an answer that a newer request has overtaken:
 
 ```js
-import { OpenAlgoLiveDataFeed, intervalToSeconds } from 'openalgo-charts';
+import { OpenAlgoLiveDataFeed, intervalToSeconds } from '@sstock/charts';
 
 const feed = new OpenAlgoLiveDataFeed({ baseUrl: 'http://127.0.0.1:5000', wsUrl: 'ws://127.0.0.1:8765', apiKey });
 let ticket = 0;
@@ -231,8 +231,8 @@ JavaScript is readable by anyone who loads the page; see [Live Data](/docs/live-
 A `<select>` on the page and the widget's own symbol box stay in step:
 
 ```js
-import { createWidget } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';
+import { createWidget } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';
 
 const picker = document.getElementById('symbol');
 const widget = createWidget(document.getElementById('terminal'), {
@@ -267,11 +267,11 @@ no DOM; keep `createChart` and `createWidget` for the browser.
 ### Install and import [#react-install]
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 ```tsx
-import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from 'openalgo-charts';
+import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from '@sstock/charts';
 ```
 
 Types ship with the package. There is no provider, context or hook to install.
@@ -280,7 +280,7 @@ Types ship with the package. There is no provider, context or hook to install.
 
 ```tsx
 import { useEffect, useRef } from 'react';
-import { createChart, darkTheme, type Bar, type Chart, type SeriesApi } from 'openalgo-charts';
+import { createChart, darkTheme, type Bar, type Chart, type SeriesApi } from '@sstock/charts';
 
 export function PriceChart({ bars }: { bars: Bar[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -386,8 +386,8 @@ A controlled prop and a change callback are React's two-way binding:
 
 ```tsx
 import { useEffect, useRef } from 'react';
-import type { DataFeed } from 'openalgo-charts';
-import { createWidget, type Widget } from 'openalgo-charts/widget';
+import type { DataFeed } from '@sstock/charts';
+import { createWidget, type Widget } from '@sstock/charts/widget';
 
 export function Terminal({ feed, symbol, onSymbolChange }: {
   feed: DataFeed; symbol: string; onSymbolChange: (symbol: string) => void;
@@ -422,7 +422,7 @@ The parent holds `const [symbol, setSymbol] = useState('NIFTY')` and renders
 `<Terminal feed={feed} symbol={symbol} onSymbolChange={setSymbol} />`. The interval and the
 theme take the same pair (`setInterval` and the `interval` event; `setTheme` after checking
 `widget.theme()`, and the `theme` event). To keep the widget tier out of the main bundle,
-load it with `await import('openalgo-charts/widget')` inside the effect and check a
+load it with `await import('@sstock/charts/widget')` inside the effect and check a
 cancelled flag after the await, as [the Vue composable](#vue-lifecycle) does.
 
 ### Cached and reused views [#react-cached-views]
@@ -447,7 +447,7 @@ when the chart arrives. [Next.js](#nextjs) covers the framework specifics.
 ### Install and import [#nextjs-install]
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 In the App Router, a component that uses effects and refs is a Client Component, so the
@@ -457,7 +457,7 @@ needs no directive.
 
 ```tsx
 'use client';
-import { createChart, darkTheme, lightTheme, type Chart } from 'openalgo-charts';
+import { createChart, darkTheme, lightTheme, type Chart } from '@sstock/charts';
 ```
 
 ### Mount and clean up [#nextjs-lifecycle]
@@ -512,7 +512,7 @@ on the server, and give the chart a `DataFeed` that calls it:
 
 ```ts
 // app/api/bars/route.ts: server only, the key never reaches the browser
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const history = new OpenAlgoDataFeed({ baseUrl: process.env.OPENALGO_URL!, apiKey: process.env.OPENALGO_API_KEY! });
 
@@ -528,7 +528,7 @@ export async function GET(request: Request) {
 
 ```ts
 // lib/bars-feed.ts: used by the client component
-import type { DataFeed } from 'openalgo-charts';
+import type { DataFeed } from '@sstock/charts';
 
 export const barsFeed: DataFeed = {
   async getBars({ symbol, exchange, interval, from, to, signal }) {
@@ -604,13 +604,13 @@ open `http://127.0.0.1:4173/examples/vue/index.html`.
 ### Install and import [#vue-install]
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 There is no plugin and no `app.use()`. Import where the chart is created:
 
 ```ts
-import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from 'openalgo-charts';
+import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from '@sstock/charts';
 ```
 
 ### Mount and clean up [#vue-lifecycle]
@@ -620,8 +620,8 @@ A composable owns one chart, or one widget, for the life of the component that c
 ```ts
 // composables/useOpenAlgoChart.ts
 import { onBeforeUnmount, onMounted, shallowRef, type Ref } from 'vue';
-import { createChart, type Chart, type ChartOptions, type SeriesApi } from 'openalgo-charts';
-import type { Widget, WidgetOptions } from 'openalgo-charts/widget';
+import { createChart, type Chart, type ChartOptions, type SeriesApi } from '@sstock/charts';
+import type { Widget, WidgetOptions } from '@sstock/charts/widget';
 
 type Setup = { chart?: ChartOptions; widget?: WidgetOptions };
 
@@ -637,7 +637,7 @@ export function useOpenAlgoChart(container: Readonly<Ref<HTMLElement | null>>, s
     if (el === null) return;
     if (options.widget) {
       // Loaded on first use: a page with only bare charts never downloads it.
-      const { createWidget } = await import('openalgo-charts/widget');
+      const { createWidget } = await import('@sstock/charts/widget');
       if (disposed) return; // unmounted while the tier loaded
       const w = createWidget(el, options.widget);
       widget.value = w; chart.value = w.chart; series.value = w.series;
@@ -789,7 +789,7 @@ a component is safe. In Nuxt:
   server render when the chart is the whole page or the empty container would shift the
   layout.
 - Give the server-rendered container its height in CSS.
-- Import tiers with side effects (`openalgo-charts/indicators`, `openalgo-charts/draw`) at
+- Import tiers with side effects (`@sstock/charts/indicators`, `@sstock/charts/draw`) at
   the top of a client-only module, or with `await import(...)` inside `onMounted`.
 
 ## Angular [#angular]
@@ -797,7 +797,7 @@ a component is safe. In Nuxt:
 ### Install and import [#angular-install]
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 There is no NgModule and no provider: a component imports the functions it calls. The
@@ -805,14 +805,14 @@ package is ES modules with type declarations, so the Angular CLI needs no config
 for it.
 
 ```ts
-import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from 'openalgo-charts';
+import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from '@sstock/charts';
 ```
 
 ### Mount and clean up [#angular-lifecycle]
 
 ```ts
 import { AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
-import { createChart, darkTheme, type Chart, type SeriesApi } from 'openalgo-charts';
+import { createChart, darkTheme, type Chart, type SeriesApi } from '@sstock/charts';
 
 @Component({
   selector: 'app-price-chart',
@@ -891,7 +891,7 @@ the application is destroyed:
 ```ts
 // market-feed.ts
 import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
-import { OpenAlgoLiveDataFeed } from 'openalgo-charts';
+import { OpenAlgoLiveDataFeed } from '@sstock/charts';
 
 @Injectable({ providedIn: 'root' })
 export class MarketFeed implements OnDestroy {
@@ -950,7 +950,7 @@ binding, `[(symbol)]`:
 ```ts
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy,
   Output, SimpleChanges, ViewChild, inject } from '@angular/core';
-import { createWidget, type Widget } from 'openalgo-charts/widget';
+import { createWidget, type Widget } from '@sstock/charts/widget';
 import { MarketFeed } from './market-feed';
 
 @Component({ selector: 'app-terminal', standalone: true, template: '<div #host class="terminal"></div>',
@@ -1027,13 +1027,13 @@ The code is Svelte 5. Each part notes where Svelte 4 differs.
 ### Install and import [#svelte-install]
 
 ```bash
-npm install openalgo-charts
+npm install github:sstock-vn/sstock-charts#v0.2.0
 ```
 
 There is no action or plugin to register; import in the component's script:
 
 ```ts
-import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from 'openalgo-charts';
+import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from '@sstock/charts';
 ```
 
 ### Mount and clean up [#svelte-lifecycle]
@@ -1041,7 +1041,7 @@ import { createChart, darkTheme, lightTheme, type Chart, type SeriesApi } from '
 ```svelte
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { createChart, darkTheme, type Bar, type Chart, type SeriesApi } from 'openalgo-charts';
+  import { createChart, darkTheme, type Bar, type Chart, type SeriesApi } from '@sstock/charts';
 
   let { bars }: { bars: Bar[] } = $props();
 
@@ -1148,8 +1148,8 @@ ticket as in [plain JavaScript](#plain-live-data), call the loader from
 ```svelte
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { DataFeed } from 'openalgo-charts';
-  import { createWidget, type Widget } from 'openalgo-charts/widget';
+  import type { DataFeed } from '@sstock/charts';
+  import { createWidget, type Widget } from '@sstock/charts/widget';
 
   let { feed, symbol = $bindable('NIFTY') }: { feed: DataFeed; symbol?: string } = $props();
 

@@ -1,7 +1,7 @@
 /**
  * Drawing style templates in the widget: the look of a drawing saved by name
  * or as its tool's default, from a `DrawingTemplateStore` the host hands over
- * (`openalgo-charts/workspace` ships `DrawingTemplateRepository`).
+ * (`@sstock/charts/workspace` ships `DrawingTemplateRepository`).
  *
  * The store is asynchronous and the chart is not, so the catalog is held here
  * as last loaded or committed, and every decision a placement needs is made
@@ -15,9 +15,9 @@
  * into the placement's own undo step (the controller's `untracked`), so
  * placing a drawing stays one step and its redo brings the default back too.
  */
-import { applyDrawingSettings, drawingSettingsSchema, readDrawingSettings } from 'openalgo-charts/draw';
-import type { Drawing, DrawingChangeEvent } from 'openalgo-charts/draw';
-import type { DrawingTemplate, DrawingTemplateCatalog, DrawingTemplateStore, DrawingTemplateValues } from 'openalgo-charts/workspace';
+import { applyDrawingSettings, drawingSettingsSchema, readDrawingSettings } from '@sstock/charts/draw';
+import type { Drawing, DrawingChangeEvent } from '@sstock/charts/draw';
+import type { DrawingTemplate, DrawingTemplateCatalog, DrawingTemplateStore, DrawingTemplateValues } from '@sstock/charts/workspace';
 import { drawingToolOf, editableIds, historyStep, type WidgetContext } from './context';
 import { button, dialogFrame, el, openPanel, type PanelHandle } from './form';
 import { errorText, widgetText } from './localization';

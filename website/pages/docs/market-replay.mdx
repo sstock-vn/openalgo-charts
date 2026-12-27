@@ -15,7 +15,7 @@ yourself from `replay.state()` and the `replay:*` events, the same way
 [`DrawingController`](/docs/drawing-tools) leaves the toolbar to you.
 
 ```ts
-import { createChart, ReplayController } from 'openalgo-charts';
+import { createChart, ReplayController } from '@sstock/charts';
 
 const chart = createChart(el);
 const series = chart.addSeries('candlestick');
@@ -153,7 +153,7 @@ observation remains empty; a coarse candle waits for its final data or forms fro
 known finer observations.
 
 ```ts
-import { ReplayGroup } from 'openalgo-charts';
+import { ReplayGroup } from '@sstock/charts';
 
 const replay = new ReplayGroup([
   { id: 'left', chart: leftChart, options: {

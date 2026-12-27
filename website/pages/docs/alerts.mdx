@@ -8,7 +8,7 @@ import AlertLifecycleDemo from '../../components/AlertLifecycleDemo'
 
 # Trader alerts
 
-`AlertController` is part of the base `openalgo-charts` package. It evaluates
+`AlertController` is part of the base `@sstock/charts` package. It evaluates
 conditions and manages their lifecycle. Your application handles notification,
 sound or webhook delivery. An alert never sends an order.
 
@@ -18,7 +18,7 @@ Provide a container with `id="chart"`. Set the instrument context before creatin
 alerts so each record belongs to the correct symbol, exchange and interval.
 
 ```ts
-import { createChart, AlertController, type AlertTriggeredPayload } from 'openalgo-charts';
+import { createChart, AlertController, type AlertTriggeredPayload } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart')!);
 chart.setDataContext({ symbol: 'SAMPLE', exchange: 'DEMO', interval: '1m' });

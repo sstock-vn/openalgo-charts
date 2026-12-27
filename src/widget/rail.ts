@@ -16,12 +16,12 @@
  * persist through the widget storage.
  */
 import { widgetText } from './localization';
-import type { Chart } from 'openalgo-charts';
+import type { Chart } from '@sstock/charts';
 import {
   hasDrawingTool, drawingShortcuts,
   iconSprite, iconUse, chromeIconSvg, toolCursor, DRAWING_TOOL_ICONS,
   type MagnetMode,
-} from 'openalgo-charts/draw';
+} from '@sstock/charts/draw';
 import { h, glyph, drawingToolOf, editableIds, historyPress, historyReady, TIP_DWELL_MS, type TipSpec, type WidgetContext } from './context';
 import { commandChord } from './keymap';
 import { chromeGlyph } from './form';

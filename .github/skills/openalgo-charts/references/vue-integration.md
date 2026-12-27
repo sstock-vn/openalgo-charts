@@ -43,7 +43,7 @@ export function useOpenAlgoChart(container: Readonly<Ref<HTMLElement | null>>, s
     if (el === null) return;
     const options = setup();
     if (options.widget) {
-      const { createWidget } = await import('openalgo-charts/widget'); // lazy tier
+      const { createWidget } = await import('@sstock/charts/widget'); // lazy tier
       if (disposed) return;                                           // unmounted while loading
       const w = createWidget(el, options.widget);
       widget.value = w; chart.value = w.chart; series.value = w.series;

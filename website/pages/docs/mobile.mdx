@@ -11,7 +11,7 @@ import NavigationMobileDemo from '../../components/NavigationMobileDemo'
 All input handling is built on the [Pointer Events API](https://www.w3.org/TR/pointerevents/), so the same input system serves mouse, touch, and stylus input. Touch retains two-axis panning; mouse and pen also pan both axes by default, with optional time-only movement through `navigation.mousePan: 'horizontal'`.
 
 The engine gestures below work in every host. The optional
-[`openalgo-charts/widget`](/docs/widget#mobile-widget-controls) tier also supplies a
+[`@sstock/charts/widget`](/docs/widget#mobile-widget-controls) tier also supplies a
 responsive header, bottom controls and drawing sheets.
 
 ## Navigation demo
@@ -120,7 +120,7 @@ an input in a dialog), a switch waits until focus leaves it, so an on-screen key
 that shortens the container never hides the field being typed in.
 
 ```ts
-import { createWidget } from 'openalgo-charts/widget';
+import { createWidget } from '@sstock/charts/widget';
 
 const widget = createWidget('#terminal', {
   mobile: 'auto',

@@ -3,7 +3,7 @@
  * readout plates and chips, number formats, the direction tints, and the text
  * layout a shape label and the text tool share. Internal to the tier.
  */
-import type { PrimitiveRenderContext } from 'openalgo-charts';
+import type { PrimitiveRenderContext } from '@sstock/charts';
 import type { AnchoredTool, DrawContext, Drawing, DrawingText, ScreenPoint } from './types';
 import { rectOf } from './geometry';
 import { roundRectPath, contrastText } from '../render/pill';

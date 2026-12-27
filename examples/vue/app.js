@@ -2,10 +2,10 @@
 // state, a bare chart and a widget kept alive side by side, and a switch that
 // unmounts both. The bars are synthetic and need no network.
 import { createApp, defineComponent, markRaw, reactive, watchEffect } from 'vue';
-import { intervalToSeconds } from 'openalgo-charts';
+import { intervalToSeconds } from '@sstock/charts';
 // Registers the built-in studies the widget's indicator picker lists. A page
 // that shows only bare charts can leave this out.
-import 'openalgo-charts/indicators';
+import '@sstock/charts/indicators';
 import { OpenAlgoChart } from './openalgo-chart.js';
 
 const SYMBOLS = { NIFTY: 24100, BANKNIFTY: 51800, RELIANCE: 2930 };

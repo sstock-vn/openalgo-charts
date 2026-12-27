@@ -15,7 +15,7 @@ OpenAlgo adapters are included.
 ## Historical bars (REST)
 
 ```ts
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const feed = new OpenAlgoDataFeed({ baseUrl: 'http://127.0.0.1:5000', apiKey: 'YOUR_KEY' });
 
@@ -78,7 +78,7 @@ LTP / Quote / Depth come from the WS adapter. Feed its LTP ticks through a `Cand
 and call `series.update()`:
 
 ```ts
-import { OpenAlgoWsFeed, CandleBuilder } from 'openalgo-charts';
+import { OpenAlgoWsFeed, CandleBuilder } from '@sstock/charts';
 
 const ws = new OpenAlgoWsFeed({ url: 'ws://127.0.0.1:8765', apiKey: 'YOUR_KEY' });
 const builder = new CandleBuilder({ intervalSec: 60, volumeMode: 'ltq-sum' });
@@ -170,7 +170,7 @@ new OpenAlgoWsFeed({
 history that joins live data without a seam, from a single object:
 
 ```ts
-import { OpenAlgoLiveDataFeed } from 'openalgo-charts';
+import { OpenAlgoLiveDataFeed } from '@sstock/charts';
 
 const live = new OpenAlgoLiveDataFeed({
   baseUrl: 'http://127.0.0.1:5000', wsUrl: 'ws://127.0.0.1:8765', apiKey: 'YOUR_KEY',

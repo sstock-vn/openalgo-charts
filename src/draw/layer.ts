@@ -35,7 +35,7 @@
  * it costs four comparisons. The answer is the one a test of every drawing
  * gives, because a box covers every point its tool would report as a hit.
  */
-import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from 'openalgo-charts';
+import type { AxisMarks, IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from '@sstock/charts';
 import type { DrawContext, Drawing, DrawingCursors, DrawingHandle, DrawingPoint, DrawingSelectionStyle, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingPlacementStyle } from './controller-types';
 import { drawingAxisMarks } from './axis-marks';

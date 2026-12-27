@@ -14,7 +14,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { registerChartType, registeredChartTypes, getChartType, type Bar } from '../src/index';
 import '../src/transform/index';
-import { chartTypeIcon, chromeIconIds, chromeIconSvg } from 'openalgo-charts/draw';
+import { chartTypeIcon, chromeIconIds, chromeIconSvg } from '@sstock/charts/draw';
 import { createWidget, openMenu, chartTypeChoices, mountContextMenu, type Widget, type WidgetOptions } from '../src/widget/index';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement } from './helpers/fake-dom-widget';
 

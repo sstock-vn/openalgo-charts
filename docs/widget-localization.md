@@ -7,7 +7,7 @@ dismissal. `locale` continues to control status-line number formatting separatel
 No translation package or backend connection is installed by the widget.
 
 ```ts
-import { createWidget, type WidgetMessageKey, type WidgetTranslator } from 'openalgo-charts/widget';
+import { createWidget, type WidgetMessageKey, type WidgetTranslator } from '@sstock/charts/widget';
 
 const messages: Partial<Record<WidgetMessageKey, string>> = {
   'Chart settings': 'Configuracion del grafico',
@@ -91,7 +91,7 @@ in chart or workspace state.
 ## Async persistence and account changes
 
 Use the existing `WorkspaceRepository` and `WorkspaceStorage` contracts from
-`openalgo-charts/workspace` for host-owned asynchronous persistence. The repository
+`@sstock/charts/workspace` for host-owned asynchronous persistence. The repository
 awaits adapter writes, rejects failures and conflicts, and preserves its mutation
 queue for a later retry. Its namespace is fixed at construction: create a new
 repository for another account and fence any old UI restore before applying it.

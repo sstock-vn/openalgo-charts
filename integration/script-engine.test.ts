@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DiagnosticBag, VERSION as ENGINE_VERSION, check, emit, isError, parse, sourceFile } from 'script-engine-under-test';
 import { descriptorFor } from 'script-engine-under-test/adapters/charts';
-import { Chart as PublicChart, registerIndicator as registerPublicIndicator } from 'openalgo-charts';
-import { captureIndicatorTemplate, planIndicatorTemplateState } from 'openalgo-charts/workspace';
-import 'openalgo-charts/transform';
+import { Chart as PublicChart, registerIndicator as registerPublicIndicator } from '@sstock/charts';
+import { captureIndicatorTemplate, planIndicatorTemplateState } from '@sstock/charts/workspace';
+import '@sstock/charts/transform';
 import { Chart } from '../src/core/chart';
 import { registerIndicator, type IndicatorDescriptor } from '../src/model/indicator-registry';
 import type { Bar } from '../src/model/bar';

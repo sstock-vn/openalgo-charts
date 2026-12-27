@@ -8,8 +8,8 @@
  * takes the grid's state (`GridState`, grid.ts) and reads or writes only its
  * persistence fields besides what it names.
  */
-import type { WorkspacePayload } from 'openalgo-charts/workspace';
-import { InstrumentDrawings, type DrawingsDocument } from 'openalgo-charts/draw';
+import type { WorkspacePayload } from '@sstock/charts/workspace';
+import { InstrumentDrawings, type DrawingsDocument } from '@sstock/charts/draw';
 import { WidgetStorage } from './context';
 import { flushLeaving, mergeOnCommit } from './widget-storage';
 import { defaultWidgetStore } from './storage';

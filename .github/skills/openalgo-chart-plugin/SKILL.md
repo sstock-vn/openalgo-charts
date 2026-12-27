@@ -30,7 +30,7 @@ Confirm the interface shape against local typings before writing an implementati
 
 ```sh
 rg -n "interface IPrimitive|interface RendererEntry|interface DrawingTool|interface IndicatorDescriptor" \
-  node_modules/openalgo-charts/dist/index.d.ts node_modules/openalgo-charts/dist/draw/index.d.ts
+  node_modules/@sstock/charts/dist/index.d.ts node_modules/@sstock/charts/dist/draw/index.d.ts
 ```
 
 ## Step 3 - the rules that make it correct
@@ -48,7 +48,7 @@ rg -n "interface IPrimitive|interface RendererEntry|interface DrawingTool|interf
 ## Step 4 - minimum viable primitive
 
 ```ts
-import type { IPrimitive, PrimitiveRenderContext } from 'openalgo-charts';
+import type { IPrimitive, PrimitiveRenderContext } from '@sstock/charts';
 
 class Band implements IPrimitive {
   constructor(private lo: number, private hi: number) {}

@@ -34,7 +34,7 @@ import {
   type Bar,
   type Bucketing,
   type IndicatorValues,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 
 export interface SecurityExpressionOptions {
   timezone?: string;

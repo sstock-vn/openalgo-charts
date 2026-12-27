@@ -1,6 +1,6 @@
 # OpenAlgo Charts agent skills
 
-Agent Skills that teach an AI coding assistant how to use `openalgo-charts` correctly - the real API surface, the eight-tier bundle model, and the foot-guns that are not obvious from the type signatures.
+Agent Skills that teach an AI coding assistant how to use `@sstock/charts` correctly - the real API surface, the eight-tier bundle model, and the foot-guns that are not obvious from the type signatures.
 
 ## Install
 
@@ -20,7 +20,7 @@ Works with Claude Code, Cursor, Codex, Copilot, Gemini CLI, Windsurf, Zed and th
 
 | Skill | Kind | Use it for |
 |---|---|---|
-| `openalgo-charts` | Reference hub | Mental model, tiers, core API, triage table, and 23 deep reference files under `references/`. |
+| `@sstock/charts` | Reference hub | Mental model, tiers, core API, triage table, and 23 deep reference files under `references/`. |
 | `openalgo-chart-setup` | Task | Scaffold a first chart into an existing project, host detection included. |
 | `openalgo-chart-indicator` | Task | Add one of the 113 built-in indicators, restyle it, or author a custom or Tier-2 one. |
 | `openalgo-chart-terminal` | Task | Build a full trading terminal: live data, indicators, drawings, order lines, depth, layout persistence. |

@@ -1,6 +1,6 @@
 /**
  * the reference platform's built-in volatility studies, reproduced from their published
- * the reference sources. Part of the lazy `openalgo-charts/indicators` tier.
+ * the reference sources. Part of the lazy `@sstock/charts/indicators` tier.
  *
  * These are read side by side with a reference platform chart, so warmup is part of
  * the contract: a plot that starts one bar early is as wrong as one that
@@ -9,8 +9,8 @@
  * bundle's `ema` seeds from the first bar) and returns `null`, not a guessed
  * value, wherever the reference would return `na`.
  */
-import { trueRange, sourceValues } from 'openalgo-charts';
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import { trueRange, sourceValues } from '@sstock/charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import { sma, stdev, highest, lowest, nulls, smaSeededEma, rollingSum, roc, linreg, standardError } from './calc';
 import { withTail, windowTail } from './tail';
 import { num, int, offsetOf, str, src } from './settings';

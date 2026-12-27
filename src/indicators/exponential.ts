@@ -3,15 +3,15 @@
  * take back the lag an EMA carries (ZLEMA by extrapolating the source, VIDYA
  * by letting momentum set its weight), Elder-Ray's reach of the high and the
  * low from one, and the Schaff Trend Cycle, a double stochastic of the spread
- * between two. Part of the lazy `openalgo-charts/indicators` tier.
+ * between two. Part of the lazy `@sstock/charts/indicators` tier.
  *
  * Every EMA here opens where the standard definition opens it, on the simple
  * mean of its first `length` values (`smaSeededEma` in the batch form, `smooth`
  * in ./steppers for a tail). Each study resumes from its state on a live tick
  * (see ./tail), so a tick costs a step, not a pass over the history.
  */
-import { sourceValues, sourceValue } from 'openalgo-charts';
-import type { Bar, IndicatorDescriptor } from 'openalgo-charts';
+import { sourceValues, sourceValue } from '@sstock/charts';
+import type { Bar, IndicatorDescriptor } from '@sstock/charts';
 import { nulls, smaSeededEma } from './calc';
 import { withTail, machineTail, stepAll, cell, type Machine } from './tail';
 import { seeded, smooth, type Seeded } from './steppers';

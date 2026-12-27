@@ -100,7 +100,7 @@ return chart;`} caption="5-second candles aggregated from a per-second tick stre
 **tick count**, or **traded volume**:
 
 ```ts
-import { TickBarAggregator } from 'openalgo-charts';
+import { TickBarAggregator } from '@sstock/charts';
 
 const agg = new TickBarAggregator({ mode: 'ticks', count: 100 });   // 100-tick bars
 // or { mode: 'volume', perBar: 5000 }   - constant-volume bars

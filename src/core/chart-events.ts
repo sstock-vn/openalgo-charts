@@ -10,7 +10,7 @@
  * also how a host types an event of its own:
  *
  * ```ts
- * declare module 'openalgo-charts' {
+ * declare module '@sstock/charts' {
  *   interface ChartEventMap { 'myapp:signal': { price: number } }
  * }
  * ```

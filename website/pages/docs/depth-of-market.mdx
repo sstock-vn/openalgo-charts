@@ -45,9 +45,9 @@ The following example uses the existing 2.1.0 API. Give `chart` a height and put
 column headings:
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import { buildRows } from 'openalgo-charts/trade';
-import type { Bar, MarketDepth } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
+import { buildRows } from '@sstock/charts/trade';
+import type { Bar, MarketDepth } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart')!);
 const candles = chart.addSeries('candlestick');
@@ -134,9 +134,9 @@ and price scale** as its chart. It is available in the trade tier. The following
 code uses the published 2.1.0 API:
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import { DomLadder } from 'openalgo-charts/trade';
-import type { MarketDepth } from 'openalgo-charts';
+import { createChart } from '@sstock/charts';
+import { DomLadder } from '@sstock/charts/trade';
+import type { MarketDepth } from '@sstock/charts';
 
 const chart = createChart(document.getElementById('chart')!);
 const prices = chart.addSeries('line', {
@@ -197,7 +197,7 @@ groupedLadder.setDepth(depth);
 The independent demo uses the same public helper without attaching a primitive:
 
 ```ts
-import { buildRows } from 'openalgo-charts/trade';
+import { buildRows } from '@sstock/charts/trade';
 
 const rows = buildRows(depth, 0.05, 10);
 // [{ price, bidQty, askQty }, ...], sorted high to low.
@@ -216,8 +216,8 @@ constant path multiplies instead, so there 2.5 makes rows 2.5 ticks apart, betwe
 the prices the instrument trades at.
 
 ```ts
-import { TickSchedule } from 'openalgo-charts';
-import { DomLadder, buildRows } from 'openalgo-charts/trade';
+import { TickSchedule } from '@sstock/charts';
+import { DomLadder, buildRows } from '@sstock/charts/trade';
 
 // Synthetic rules for illustration: 0.01 below 100 and 0.05 from 100.
 const ticks = new TickSchedule([{ tick: 0.01 }, { from: 100, tick: 0.05 }]);

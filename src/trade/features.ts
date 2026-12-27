@@ -11,7 +11,7 @@
  * and send the order somewhere the user did not choose, or dress an opposite
  * order up as a native close.
  */
-import type { TradingCapabilityResult } from 'openalgo-charts';
+import type { TradingCapabilityResult } from '@sstock/charts';
 import type { OrderType } from './types';
 
 /** Time in force for a new order. `GTD` needs an expiry. */

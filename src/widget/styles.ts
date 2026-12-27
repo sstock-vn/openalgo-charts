@@ -14,7 +14,7 @@
  */
 
 import { token as v } from './tokens';
-import { ICON_SIZE, ICON_STROKE, CHROME_ICON_SIZE, CHROME_ICON_STROKE } from 'openalgo-charts/draw';
+import { ICON_SIZE, ICON_STROKE, CHROME_ICON_SIZE, CHROME_ICON_STROKE } from '@sstock/charts/draw';
 
 /** Id of the injected `<style>`; one per document. */
 export const WIDGET_STYLE_ID = 'oac-widget-css';

@@ -1,4 +1,4 @@
-import type { IndicatorState } from 'openalgo-charts';
+import type { IndicatorState } from '@sstock/charts';
 import { hostOwnedStudy, MAX_PANE_SLOT, MAX_STUDIES, parseIndicatorStates, parseTemplateIndicatorStates } from './documents';
 import { WorkspaceDocumentError } from './json';
 

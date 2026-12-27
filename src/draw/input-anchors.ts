@@ -16,10 +16,10 @@
  */
 // Runtime and types both come from the package entry: the registry is one Map
 // the chart reads, and a second copy inlined here would be empty.
-import { getIndicator, plotStyleKeys } from 'openalgo-charts';
+import { getIndicator, plotStyleKeys } from '@sstock/charts';
 import type {
   IndicatorApi, IPrimitive, PriceScale, PriceScaleId, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import type { DrawingChartHost } from './controller-types';
 
 /** Where a study's price input is picked and anchored: a pane, and a scale on it. */

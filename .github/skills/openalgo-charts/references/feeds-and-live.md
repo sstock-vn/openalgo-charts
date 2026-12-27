@@ -84,14 +84,14 @@ Install the newly seeded subscription before releasing the previous one, so a sh
 
 Supporting types: `MarketDepth { bids: DepthLevel[]; asks: DepthLevel[]; ltp: number; ltq?: number; timeSec?: UTCSeconds }`, `DepthLevel { price, qty, orders? }`, variable depth, whatever the broker streams. `UnsubscribeFn = () => void`.
 
-`TradeFeed` (`placeOrder` / `modifyOrder` / `cancelOrder` / `subscribeOrders` / `subscribePositions`, taking `PlaceOrder`) is deprecated, removed in 3.0.0 (both types): nothing in the library takes or implements it. The trade tier's `OrderEngine` uses the smaller `OrderFeed` (`place` / `modify` / `cancel`, taking `PlaceRequest`) from `openalgo-charts/trade`, which is what `OpenAlgoTradeFeed` implements, and the chart draws the book a host hands it with `chart.trading.syncState`. `OrderSide` and `OrderType` are one type each: the trade tier's are the base's, re-exported. See [trading](trading.md).
+`TradeFeed` (`placeOrder` / `modifyOrder` / `cancelOrder` / `subscribeOrders` / `subscribePositions`, taking `PlaceOrder`) is deprecated, removed in 3.0.0 (both types): nothing in the library takes or implements it. The trade tier's `OrderEngine` uses the smaller `OrderFeed` (`place` / `modify` / `cancel`, taking `PlaceRequest`) from `@sstock/charts/trade`, which is what `OpenAlgoTradeFeed` implements, and the chart draws the book a host hands it with `chart.trading.syncState`. `OrderSide` and `OrderType` are one type each: the trade tier's are the base's, re-exported. See [trading](trading.md).
 
 **Verify every OpenAlgo wire field against your running OpenAlgo build.** The adapters below encode the documented REST paths and WS message shapes, and the parsers are deliberately tolerant, but field names have moved between OpenAlgo releases. Pin them for your deployment before production.
 
 ## OpenAlgoDataFeed: REST history
 
 ```ts
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const feed = new OpenAlgoDataFeed({
   baseUrl: 'http://127.0.0.1:5000',
@@ -143,7 +143,7 @@ Two pure helpers are exported for reuse and testing:
 ## OpenAlgoWsFeed: realtime
 
 ```ts
-import { OpenAlgoWsFeed } from 'openalgo-charts';
+import { OpenAlgoWsFeed } from '@sstock/charts';
 
 const ws = new OpenAlgoWsFeed({
   url: 'ws://127.0.0.1:8765',
@@ -191,7 +191,7 @@ Reconnect and resubscribe:
 The composed feed that actually satisfies the full `DataFeed` contract.
 
 ```ts
-import { OpenAlgoLiveDataFeed } from 'openalgo-charts';
+import { OpenAlgoLiveDataFeed } from '@sstock/charts';
 
 const live = new OpenAlgoLiveDataFeed({
   baseUrl: 'http://127.0.0.1:5000',
@@ -249,7 +249,7 @@ Only buffered timestamps are merged; other bars retain authoritative history. Wh
 **Set `sessionAnchorSec` for any interval that does not divide the trading day evenly.** (`OpenAlgoLiveDataFeed.subscribeBars` derives it from `seedFrom` when the interval declares none; a builder used directly does not.) The default anchors buckets to the epoch, so 5-minute bars start at :00/:05 rather than at the session open: 09:15 in Mumbai, 09:30 in New York. The anchor is UTC seconds and knows nothing about the chart's `timezone`, so compute it from the session open you actually want. `zonedWallClockToUtcSeconds(y, m, d, 9, 30, 0, 'America/New_York')` resolves one on a changeover day without an offset table.
 
 ```ts
-import { CandleBuilder } from 'openalgo-charts';
+import { CandleBuilder } from '@sstock/charts';
 
 const builder = new CandleBuilder({ intervalSec: 300, volumeMode: 'ltq-sum', sessionAnchorSec: sessionOpenUtc });
 builder.seed(bars[bars.length - 1]);
@@ -357,7 +357,7 @@ ws.onLtp((e) => {
 `src/feed/intervals.ts`, base bundle. An interval code resolves to a **bucketing rule, not a duration**, because three of the four kinds have no duration to state.
 
 ```ts
-import { registerInterval, resolveInterval, bucketStartOf, isKnownInterval } from 'openalgo-charts';
+import { registerInterval, resolveInterval, bucketStartOf, isKnownInterval } from '@sstock/charts';
 
 registerInterval({ code: '1MO', bucketing: { mode: 'calendar', unit: 'month', count: 1 } });
 registerInterval({ code: 'T500', bucketing: { mode: 'ticks', count: 500 } });
@@ -398,7 +398,7 @@ Codes are matched case-insensitively (`D` and `d` are one interval), because the
 `src/feed/cache.ts`, base bundle. `withBarCache` is a `DataFeed` to `DataFeed` wrapper, so **any** feed gets warm loading, not just `OpenAlgoDataFeed`. A hit ends at the last closed bar and a live subscription supplies the forming one; a host with no subscription asks again with `noCache: true` when a hit ends before a bar it has already shown.
 
 ```ts
-import { withBarCache, OpenAlgoDataFeed } from 'openalgo-charts';
+import { withBarCache, OpenAlgoDataFeed } from '@sstock/charts';
 
 const feed = withBarCache(new OpenAlgoDataFeed(cfg), { ttlMs: 60_000, max: 24 });
 
@@ -443,7 +443,7 @@ Other behaviour worth knowing:
 `src/feed/openalgo-trade.ts` implements the trade tier's `OrderFeed` over OpenAlgo REST.
 
 ```ts
-import { OpenAlgoTradeFeed } from 'openalgo-charts';
+import { OpenAlgoTradeFeed } from '@sstock/charts';
 
 const trade = new OpenAlgoTradeFeed({
   baseUrl: 'http://127.0.0.1:5000',
@@ -474,7 +474,7 @@ Since 2.7.3 orders and positions keep `exchange` and `product`, and `mapPosition
 Complete and sufficient, history plus live bars, no library internals:
 
 ```ts
-import type { Bar, BarsRequest, DataFeed, UnsubscribeFn } from 'openalgo-charts';
+import type { Bar, BarsRequest, DataFeed, UnsubscribeFn } from '@sstock/charts';
 
 export class MyFeed implements DataFeed {
   async getBars(req: BarsRequest): Promise<Bar[]> {
@@ -500,7 +500,7 @@ Rules for any adapter: convert to UTC seconds at the edge, sort ascending, keep 
 Deterministic, network-free, seeded xorshift32, safe for pixel-diff tests.
 
 ```ts
-import { FakeDataFeed, generateBars } from 'openalgo-charts';
+import { FakeDataFeed, generateBars } from '@sstock/charts';
 
 const bars = generateBars(1700000000, 500, 3600);   // startTime, count, intervalSec
 series.setData(bars);

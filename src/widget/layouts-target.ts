@@ -25,9 +25,9 @@
  *   moment in the past; autosave waits for the replay to end, and a layout is
  *   not opened under it.
  */
-import { isKnownInterval, isReplaying } from 'openalgo-charts';
+import { isKnownInterval, isReplaying } from '@sstock/charts';
 import { isChartTypeChoice } from './chart-type-choice';
-import type { WorkspaceChartState, WorkspacePane, WorkspacePayload } from 'openalgo-charts/workspace';
+import type { WorkspaceChartState, WorkspacePane, WorkspacePayload } from '@sstock/charts/workspace';
 import type { LayoutApplyReport, LayoutTarget } from './layouts';
 import type { Widget, WidgetChartState, WidgetRestoreReport, WidgetState } from './widget';
 import { stripView, unavailableStudy } from './widget-persist';

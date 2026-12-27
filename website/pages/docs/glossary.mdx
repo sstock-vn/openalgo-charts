@@ -144,7 +144,7 @@ A map from `SeriesType` string to a `RendererEntry` descriptor. Each descriptor 
 a draw function, an extents function (min/max price for autoscale), a default style, and
 an `isPriceSeries` flag. The base bundle registers all time-indexed types
 (`candlestick`, `bar`, `line`, `area`, etc.). Transform-tier types (`point-figure`,
-`kagi`) are registered when `openalgo-charts/transform` is imported. You can add custom
+`kagi`) are registered when `@sstock/charts/transform` is imported. You can add custom
 types with `registerChartType`.
 
 See also: [Chart Types](/docs/chart-types), [Primitives and Plugins](/docs/primitives-and-plugins)
@@ -408,7 +408,7 @@ See also: [Data Loading](/docs/data-loading)
 ## Transform tier
 
 <Callout type="info">
-The transforms below live in the `openalgo-charts/transform` entry point. Import that
+The transforms below live in the `@sstock/charts/transform` entry point. Import that
 module before using them -- it also registers the `point-figure` and `kagi` series types
 with the chart-type registry.
 </Callout>
@@ -476,7 +476,7 @@ See also: [Transforms](/docs/transforms)
 ## Profile tier
 
 <Callout type="info">
-The profiles below live in the `openalgo-charts/profile` entry point. Import that module
+The profiles below live in the `@sstock/charts/profile` entry point. Import that module
 to access the computation functions and primitive classes.
 </Callout>
 
@@ -678,7 +678,7 @@ See also: [Data Feeds](/docs/data-feeds)
 A broker-agnostic interface for order management: `placeOrder`, `modifyOrder`,
 `cancelOrder`, `subscribeOrders`, and `subscribePositions`. Deprecated, removed in 3.0.0:
 nothing in the library takes or implements it. Implement `OrderFeed` from
-`openalgo-charts/trade` for the order engine, and push the book back with
+`@sstock/charts/trade` for the order engine, and push the book back with
 `chart.trading.syncState`.
 
 See also: [Trading API](/docs/trading-api), [Data Feeds](/docs/data-feeds)

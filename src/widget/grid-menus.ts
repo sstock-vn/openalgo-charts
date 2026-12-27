@@ -6,7 +6,7 @@
  * every widget outside a grid, never fetches them. The bar and the link
  * chips open them through the grid (`GridBarHost.openMenu`).
  */
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { h } from './context';
 import { chrome, layoutTileSvg, type GridBarHost } from './grid-bar';
 import { groupMark } from './grid-cells';

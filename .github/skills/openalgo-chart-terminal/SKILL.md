@@ -31,7 +31,7 @@ rows immediately when its focused chart changes. Packaged hosts can use
 ### 1. Chart and data
 
 ```ts
-import { createChart, darkTheme, OpenAlgoLiveDataFeed } from 'openalgo-charts';
+import { createChart, darkTheme, OpenAlgoLiveDataFeed } from '@sstock/charts';
 
 const chart = createChart(el, { theme: darkTheme, crosshairMode: 'magnet' });
 const price = chart.addSeries('candlestick');
@@ -71,16 +71,16 @@ old response or `finally` cannot alter a replacement chart or a newer request.
 
 ### 4. Chart type and transforms
 
-The picker maps a label to a `SeriesType`. Renko, Range, Line Break and Heikin Ashi transform the bars you pass to an ordinary series; Point and Figure and Kagi need `import 'openalgo-charts/transform'` for their renderers. See [transforms](../openalgo-charts/references/transforms.md).
+The picker maps a label to a `SeriesType`. Renko, Range, Line Break and Heikin Ashi transform the bars you pass to an ordinary series; Point and Figure and Kagi need `import '@sstock/charts/transform'` for their renderers. See [transforms](../openalgo-charts/references/transforms.md).
 
 ### 5. Indicators
 
-`import 'openalgo-charts/indicators'`, then a menu built from `registeredIndicators()`. The gear on a pane legend emits `indicatorSettings` - open your own dialog generated from the descriptor. See [indicators](../openalgo-charts/references/indicators.md).
+`import '@sstock/charts/indicators'`, then a menu built from `registeredIndicators()`. The gear on a pane legend emits `indicatorSettings` - open your own dialog generated from the descriptor. See [indicators](../openalgo-charts/references/indicators.md).
 
 ### 6. Drawing rail
 
 ```ts
-import { DrawingController } from 'openalgo-charts/draw';
+import { DrawingController } from '@sstock/charts/draw';
 const draw = new DrawingController(chart, { magnet: true });
 draw.setTool('trend-line');
 ```
@@ -96,7 +96,7 @@ Two distinct layers. Get this right or you will build the wrong one.
 | Need | Layer |
 |---|---|
 | Draw positions, working orders, brackets, fills; let the user drag them | `chart.trading` in the base bundle |
-| Actually place, modify and cancel with a broker | `OrderEngine` from `openalgo-charts/trade` |
+| Actually place, modify and cancel with a broker | `OrderEngine` from `@sstock/charts/trade` |
 
 The loop is: push exchange state into `chart.trading`, the user drags a line, the chart emits a `trading:*` event, your handler calls the broker, the broker's response comes back as new exchange state which you push in again. The chart is never the source of truth. See [trading](../openalgo-charts/references/trading.md) and [trade-tier](../openalgo-charts/references/trade-tier.md).
 

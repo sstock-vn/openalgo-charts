@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('/dist/openalgo-charts.mjs', () => import('../../../src/index.ts'));
 vi.mock('/dist/openalgo-charts.workspace.mjs', () => import('../../../src/workspace/index.ts'));
-vi.mock('openalgo-charts', () => import('../../../src/index.ts'));
+vi.mock('@sstock/charts', () => import('../../../src/index.ts'));
 import { Chart } from '../../../src/index.ts';
 import '../../../src/indicators/index.ts';
 import { DrawingController } from '../../../src/draw/index.ts';

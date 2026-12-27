@@ -11,7 +11,7 @@
  * sample, which makes the test exact to that reach: any part of a drawing
  * inside the box is found. A path is sampled along its length.
  */
-import type { PrimitiveRenderContext } from 'openalgo-charts';
+import type { PrimitiveRenderContext } from '@sstock/charts';
 import type { Drawing, DrawingTool, HitContext, ScreenPoint } from './types';
 import { getDrawingTool, hasDrawingTool } from './registry';
 import { projectAnchors } from './layer';

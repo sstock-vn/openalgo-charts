@@ -1,7 +1,7 @@
 /**
  * Built-ins that read where price turned and how far it has ranged: the
  * percent-reversal ZigZag and the 52 week high and low. Part of the lazy
- * `openalgo-charts/indicators` tier.
+ * `@sstock/charts/indicators` tier.
  *
  * Neither is a value per bar in the usual sense. A ZigZag swing point is only
  * known once price has turned away from it, so the study writes it back onto
@@ -10,10 +10,10 @@
  * bars that changed (see ./tail): the ZigZag by resuming its walk, the 52 week
  * range by rerunning its window from the bar before the tick.
  */
-import { plotStyleKeys, withAlpha, zonedDayIndex } from 'openalgo-charts';
+import { plotStyleKeys, withAlpha, zonedDayIndex } from '@sstock/charts';
 import type {
   Bar, DrawAnchor, IndicatorDescriptor, IndicatorDrawing, IndicatorLineStyle, IndicatorPlot,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import { withTail, claimOf, resumable, settle, type Cell, type Tail } from './tail';
 import { type Settings, num, str, zoneOf } from './settings';
 

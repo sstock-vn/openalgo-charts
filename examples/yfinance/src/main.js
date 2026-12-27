@@ -312,7 +312,7 @@ function render({ keepView = true, state } = {}) {
     app.markersApi = null;
   }
 
-  // Indicators come from the lazy 'openalgo-charts/indicators' tier. The chart
+  // Indicators come from the lazy '@sstock/charts/indicators' tier. The chart
   // owns the whole lifecycle: it creates one series per plot, picks the pane,
   // draws declared reference levels (RSI 70/30), pins a declared fixed range
   // (RSI 0..100), and recomputes on every data change. On a transformed chart

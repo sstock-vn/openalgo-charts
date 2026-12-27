@@ -14,7 +14,7 @@ Both are headless in the same sense as `DrawingController`: they own state and t
 ## Market replay
 
 ```ts
-import { ReplayController, type ReplayState } from 'openalgo-charts';
+import { ReplayController, type ReplayState } from '@sstock/charts';
 
 const replay = new ReplayController(chart, { bars: session, startIndex: 200, barMs: 500 });
 chart.on('replay:frame', (p) => renderTransport(p as ReplayState));
@@ -216,7 +216,7 @@ Every transition funnels through one private `_apply(index)` that hands the driv
 ## Symbol comparison
 
 ```ts
-import { addComparison, comparisonController } from 'openalgo-charts';
+import { addComparison, comparisonController } from '@sstock/charts';
 
 const bn = addComparison(chart, { symbol: 'BANKNIFTY', bars, color: '#f0a020' });
 bn.alignment();                                   // { bars, matched, gaps, dropped }

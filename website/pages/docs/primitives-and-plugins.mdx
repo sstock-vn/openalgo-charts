@@ -129,7 +129,7 @@ automatically. `SeriesMarkers` is also exported for direct import, which is usef
 testing primitives in isolation or for subclassing:
 
 ```ts
-import { SeriesMarkers } from 'openalgo-charts';
+import { SeriesMarkers } from '@sstock/charts';
 ```
 
 The key method on any `SeriesMarkers` instance is `setMarkers`, which replaces the full
@@ -164,7 +164,7 @@ stop-loss or a real-time VWAP level), construct `PriceLine` directly, keep a ref
 mutate it without going through the chart API:
 
 ```ts
-import { PriceLine } from 'openalgo-charts';
+import { PriceLine } from '@sstock/charts';
 
 const sl = new PriceLine({
   id: 'stop-loss', price: 19750, color: '#ef5350',
@@ -444,7 +444,7 @@ the logo's top-left pixel offset. Call it directly inside a custom primitive tha
 corner-aligned or centered layout at the same snap grid:
 
 ```ts
-import { watermarkRect } from 'openalgo-charts';
+import { watermarkRect } from '@sstock/charts';
 
 // inside a primitive's draw():
 const { x, y, w, h } = watermarkRect(
@@ -478,7 +478,7 @@ device-pixel canvas.
 Register a renderer once and use it like any built-in type:
 
 ```ts
-import { registerChartType } from 'openalgo-charts';
+import { registerChartType } from '@sstock/charts';
 
 registerChartType('my-style', {
   defaultStyle: { color: '#fff' },
@@ -543,7 +543,7 @@ Implement `IPrimitive` and attach it - the same contract markers, profiles, and 
 layer are built on:
 
 ```ts
-import type { IPrimitive } from 'openalgo-charts';
+import type { IPrimitive } from '@sstock/charts';
 
 const watermark: IPrimitive = {
   zOrder: () => 'bottom' as const,   // a method, not a property
@@ -672,8 +672,8 @@ collects all their results and calls `bestHit` to pick the winner. The rule is: 
 Use it directly inside a composite primitive that delegates hit-testing to multiple sub-objects:
 
 ```ts
-import { bestHit } from 'openalgo-charts';
-import type { PrimitiveHit, PrimitiveRenderContext } from 'openalgo-charts';
+import { bestHit } from '@sstock/charts';
+import type { PrimitiveHit, PrimitiveRenderContext } from '@sstock/charts';
 
 const composite = {
   zOrder: () => 'normal' as const,
@@ -734,8 +734,8 @@ passing constants to internal helpers that accept a level directly.
 A single named import gives you both the value object and the companion type:
 
 ```ts
-import { InvalidationLevel } from 'openalgo-charts';
-import type { InvalidationLevel as Level } from 'openalgo-charts';
+import { InvalidationLevel } from '@sstock/charts';
+import type { InvalidationLevel as Level } from '@sstock/charts';
 
 // compare numeric levels returned by PaneInvalidation.level
 if (paneInval.level >= InvalidationLevel.Full) {

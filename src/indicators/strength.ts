@@ -1,7 +1,7 @@
 /**
  * A third batch of built-in momentum studies, ported from the published v6
  * sources of the upstream charting platform. Part of the lazy
- * `openalgo-charts/indicators` tier.
+ * `@sstock/charts/indicators` tier.
  *
  * These are reproductions, not inspirations: overlaying one of these on the same
  * symbol upstream has to give the same numbers, including the warmup gap.
@@ -16,8 +16,8 @@
  * definition over the first `length` bars, which is exactly the region these
  * studies are judged on.
  */
-import { sourceValues } from 'openalgo-charts';
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import { sourceValues } from '@sstock/charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import { sma, nulls, change, roc, highest, lowest } from './calc';
 import { emaOfGapped } from './smoothing';
 import { int, str, src } from './settings';

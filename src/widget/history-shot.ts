@@ -12,8 +12,8 @@
  */
 import type {
   ChartSettingsValues, IndicatorPolicy, IndicatorSettings, PriceAxisSide, PriceScaleId, PriceScaleMode, PriceScaleOptions,
-} from 'openalgo-charts';
-import type { Drawing, DrawingsDocument } from 'openalgo-charts/draw';
+} from '@sstock/charts';
+import type { Drawing, DrawingsDocument } from '@sstock/charts/draw';
 import { same } from './history-values';
 
 /** What a step changes, for a label or a test. */

@@ -30,8 +30,8 @@ import {
   dataVariantKey, normalizeDataVariant, publishDataContext, getSeriesTransform, registeredSeriesTransforms, VERSION,
   type Chart, type ChartOptions, type ChartTheme, type DataFeed, type Bar, type SeriesApi, type SeriesType, type DataVariant, type SeriesTransformSpec,
   type RestoreReport, type ChartSettingsValues, type BarsRequest, type ContextMenuEvent, type DataLoadingOptions, type DataLoadingSnapshot, type AlertTriggeredPayload, type TradingCapabilityRequest, type TradingCapabilitySource,
-} from 'openalgo-charts';
-import { DrawingController, type DrawingDocumentStore, type InstrumentDrawings } from 'openalgo-charts/draw';
+} from '@sstock/charts';
+import { DrawingController, type DrawingDocumentStore, type InstrumentDrawings } from '@sstock/charts/draw';
 import {
   createOverlayStack, createTipController, h, widgetDialog, type WidgetStorage,
   type AsyncStorageLike, type OverlayOptions, type OverlayStack, type TipController, type StorageLike, type WidgetBus, type WidgetBusEvents, type WidgetContext, type WidgetDialogName,
@@ -56,10 +56,10 @@ import { mountMobile, type MobileHandle, type MobileMode } from './mobile';
 import { mountDrawingToolbar, type DrawingToolbarHandle } from './drawing-toolbar';
 import type { DrawingToolbarConfig } from './drawing-toolbar-config';
 import { createDrawingTemplates, type DrawingTemplates } from './drawing-templates';
-import type { DrawingTemplateStore } from 'openalgo-charts/workspace';
+import type { DrawingTemplateStore } from '@sstock/charts/workspace';
 import { errorText, widgetText, type WidgetTranslator } from './localization';
 import { EventDetailsPopup, eventDetailsLabels, type EventDetailsPopupOptions } from './event-details';
-import type { ChartEventClick } from 'openalgo-charts';
+import type { ChartEventClick } from '@sstock/charts';
 import { mountDataWindow } from './data-window';
 import { mountPanelDock, type PanelDockHandle, type PanelDockState } from './panel-dock';
 import { mountQuickEntry, type QuickEntryHandle } from './quick-entry';
@@ -69,7 +69,7 @@ import { openDateNavigation } from './date-navigation-dialog';
 import { mountWatchlistPanel, type WatchlistPanelOptions } from './watchlist-panel';
 import { mountNewsPanel, type NewsPanelOptions } from './news-panel';
 import { mountAccountSummary } from './account-summary';
-import type { AccountStateSource } from 'openalgo-charts/trade';
+import type { AccountStateSource } from '@sstock/charts/trade';
 import { dataVariantLabel } from './data-status';
 import { installKeys, keyScopes, trackPointer, type KeysHost } from './widget-keys';
 import {
@@ -79,7 +79,7 @@ import {
 // The bar, the ranges, the session calendar and the shading live in bottombar-shell.ts.
 import { attachBottombar, BOTTOMBAR_OPTION_KEYS, type BottombarHost, type ShellBottombar, type WidgetBottombarOptions } from './bottombar-shell';
 // Layouts: the store, the menu and the templates live in layouts-widget.ts.
-import type { WorkspaceStore } from 'openalgo-charts/workspace';
+import type { WorkspaceStore } from '@sstock/charts/workspace';
 import type { LayoutsController } from './layouts';
 import { attachWidgetLayouts, type WidgetLayouts } from './layouts-widget';
 
@@ -122,7 +122,7 @@ export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottom
   shortcutsEditor?: boolean;
   /**
    * A docked watchlist: named lists from a store (a `WatchlistRepository` from
-   * `openalgo-charts/workspace`), with prices only from `quotes`. Needs `panels`.
+   * `@sstock/charts/workspace`), with prices only from `quotes`. Needs `panels`.
    */
   watchlist?: WidgetWatchlistOptions;
   /** A docked reader for the chart instrument's news. Needs `panels`. */
@@ -202,11 +202,11 @@ export interface WidgetOptions extends Omit<ChartOptions, 'theme'>, WidgetBottom
    * (`DRAWINGS_KEY_PREFIX`), else in memory for the life of the widget.
    */
   drawingStore?: DrawingDocumentStore;
-  /** Saved drawing looks, a tool's default and named templates: a `DrawingTemplateRepository` from `openalgo-charts/workspace`. */
+  /** Saved drawing looks, a tool's default and named templates: a `DrawingTemplateRepository` from `@sstock/charts/workspace`. */
   drawingTemplates?: DrawingTemplateStore;
   /**
    * Saved layouts and indicator templates: a `WorkspaceRepository` from
-   * `openalgo-charts/workspace`, or a host's own `WorkspaceStore`. It adds the
+   * `@sstock/charts/workspace`, or a host's own `WorkspaceStore`. It adds the
    * Layouts menu (top bar, and the More sheet on a phone) and templates in the
    * indicator picker, and reopens the layout that was active when the page
    * last closed. Taken as a type only: the workspace tier loads with the store.

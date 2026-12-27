@@ -327,9 +327,9 @@ const FRAMEWORKS = [
   ['Vue 3', 'vue-3'], ['Angular', 'angular'], ['Svelte', 'svelte'],
 ] as const;
 
-const WIDGET_SAMPLE = `import { createWidget } from 'openalgo-charts/widget';
-import 'openalgo-charts/indicators';
-import { OpenAlgoDataFeed } from 'openalgo-charts';
+const WIDGET_SAMPLE = `import { createWidget } from '@sstock/charts/widget';
+import '@sstock/charts/indicators';
+import { OpenAlgoDataFeed } from '@sstock/charts';
 
 const widget = createWidget('#terminal', {
   feed: new OpenAlgoDataFeed({ baseUrl, apiKey }),

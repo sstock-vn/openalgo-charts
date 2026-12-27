@@ -1,5 +1,5 @@
-import { formatZonedCrosshairLabel, getIndicator } from 'openalgo-charts';
-import type { Bar, Chart, CrosshairMoveEvent, PriceFormat } from 'openalgo-charts';
+import { formatZonedCrosshairLabel, getIndicator } from '@sstock/charts';
+import type { Bar, Chart, CrosshairMoveEvent, PriceFormat } from '@sstock/charts';
 import type { WidgetContext } from './context';
 import { el } from './form';
 import { widgetText, type WidgetTranslationOptions } from './localization';

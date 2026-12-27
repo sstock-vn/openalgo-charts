@@ -30,7 +30,7 @@
  * it: its migration drops the field, and the drawing would show on every
  * interval there and lose its range on the next save.
  */
-import type { PrimitiveRenderContext, AlertDrawingValue, AlertDrawingLevel } from 'openalgo-charts';
+import type { PrimitiveRenderContext, AlertDrawingValue, AlertDrawingLevel } from '@sstock/charts';
 
 /** One anchor, in data space. */
 export interface DrawingPoint {

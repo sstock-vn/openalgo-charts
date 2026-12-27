@@ -19,7 +19,7 @@
  * freehand stroke has a point per sample, so neither lists its anchors.
  */
 import { drawingPropertiesLayout } from './drawing-properties-layout';
-import type { Drawing, DrawingPoint } from 'openalgo-charts/draw';
+import type { Drawing, DrawingPoint } from '@sstock/charts/draw';
 import { drawingToolOf, editableIds, type WidgetContext } from '../context';
 import { el } from '../form';
 import { widgetText } from '../localization';

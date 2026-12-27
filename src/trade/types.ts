@@ -3,7 +3,7 @@
  * adapter produces; the chart depends only on these, not on OpenAlgo's REST.
  */
 // Declared once, in the base's feed types, and named here too so the tier
-// exports them. Imported by path, not from 'openalgo-charts': the base's
+// exports them. Imported by path, not from '@sstock/charts': the base's
 // OpenAlgo adapter imports this module, and going through the entry would
 // close an import loop.
 import type { OrderSide, OrderType } from '../feed/types';

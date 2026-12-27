@@ -16,8 +16,8 @@
  * on one bar, exactly as `runTransform` does, so a run's elements are always
  * the batch transform of its source bars.
  */
-import { registerSeriesTransform } from 'openalgo-charts';
-import type { Bar, IndicatorInput, SeriesTransformRun, SeriesType } from 'openalgo-charts';
+import { registerSeriesTransform } from '@sstock/charts';
+import type { Bar, IndicatorInput, SeriesTransformRun, SeriesType } from '@sstock/charts';
 import type { ISeriesTransform } from './transform';
 import { HeikinAshiTransform } from './heikin-ashi';
 import { RenkoTransform } from './renko';

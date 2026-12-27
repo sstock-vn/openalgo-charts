@@ -9,7 +9,7 @@
 // note in controller.ts.
 import type {
   IPrimitive, DataLayer, PlotRect, Bar, IndicatorApi, SeriesApi,
-} from 'openalgo-charts';
+} from '@sstock/charts';
 import type { Drawing, DrawingCursors, DrawingSelectionStyle, DrawingStyle, DrawingTextKey, DrawingSpace, MagnetMode, MagnetRadius } from './types';
 import type { ClipboardPort } from './clipboard';
 

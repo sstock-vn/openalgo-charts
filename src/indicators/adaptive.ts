@@ -1,7 +1,7 @@
 /**
  * Built-ins: two adaptive averages, a volatility channel, and two
  * oscillators, all specified against the published reference definitions rather than this
- * library's own. Part of the lazy `openalgo-charts/indicators` tier.
+ * library's own. Part of the lazy `@sstock/charts/indicators` tier.
  *
  * Parity note, and the reason `ema` is absent from the imports: the reference `ema`
  * seeds from the SMA of the first `length` values and is `na` before that, while
@@ -10,10 +10,10 @@
  * to land on the same pixels as a reference platform plot uses `smaSeededEma` from `./calc`.
  *
  * `atr`, `trueRange`, and the `sourceValues` helper come from the base bundle
- * (`openalgo-charts`), not deep paths. See the note in `src/indicators/index.ts`.
+ * (`@sstock/charts`), not deep paths. See the note in `src/indicators/index.ts`.
  */
-import { atr, trueRange, sourceValues, sourceValue } from 'openalgo-charts';
-import type { IndicatorDescriptor } from 'openalgo-charts';
+import { atr, trueRange, sourceValues, sourceValue } from '@sstock/charts';
+import type { IndicatorDescriptor } from '@sstock/charts';
 import { sma, rma, nulls, smaSeededEma, change, roc, rollingSum, linreg } from './calc';
 import { emaOfGapped } from './smoothing';
 import { withTail, machineTail, whole, cell } from './tail';

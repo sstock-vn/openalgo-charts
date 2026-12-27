@@ -5,7 +5,7 @@ description: Persist portable chart layouts and study templates with revision-ch
 
 # Workspaces and indicator templates
 
-The optional `openalgo-charts/workspace` entry provides validated configuration
+The optional `@sstock/charts/workspace` entry provides validated configuration
 documents, a catalog repository and an IndexedDB adapter. It creates no chart,
 grid interface or market-data subscription. Your host prepares data, activates
 layouts and applies templates to the intended chart. For a ready-made host, the
@@ -20,8 +20,8 @@ itself. The widget tier imports the workspace tier as types only: the workspace 
 loads with the store the host passes, never on its own.
 
 ```ts
-import { WorkspaceRepository, createIndexedDbWorkspaceStorage } from 'openalgo-charts/workspace';
-import { createWidget } from 'openalgo-charts/widget';
+import { WorkspaceRepository, createIndexedDbWorkspaceStorage } from '@sstock/charts/workspace';
+import { createWidget } from '@sstock/charts/widget';
 
 const workspaces = new WorkspaceRepository(createIndexedDbWorkspaceStorage(indexedDB), 'account-7');
 const widget = createWidget('#chart', { feed, symbol: 'INFY', exchange: 'NSE', interval: '5m', workspaces });
@@ -103,10 +103,10 @@ storage namespace. Keep the returned repository for subsequent saves and close
 its storage adapter when the host is disposed.
 
 ```ts
-import type { Chart } from 'openalgo-charts';
+import type { Chart } from '@sstock/charts';
 import {
   WorkspaceRepository, createIndexedDbWorkspaceStorage, parseWorkspacePayload,
-} from 'openalgo-charts/workspace';
+} from '@sstock/charts/workspace';
 
 export async function saveWorkspace(
   chart: Chart,
@@ -225,11 +225,11 @@ The native planner checks descriptors and layout relationships before returning
 a detached chart-state patch. It neither applies the patch nor reloads data:
 
 ```ts
-import type { Chart } from 'openalgo-charts';
+import type { Chart } from '@sstock/charts';
 import {
   captureIndicatorTemplate, planIndicatorTemplateState,
   type IndicatorTemplateInput, type IndicatorTemplateMode,
-} from 'openalgo-charts/workspace';
+} from '@sstock/charts/workspace';
 
 export const captureStudies = (chart: Chart) => captureIndicatorTemplate(chart);
 
@@ -343,8 +343,8 @@ loads that tier only when it passes a store. The target adapter captures and app
 workspace payloads:
 
 ```ts
-import { WorkspaceRepository, createIndexedDbWorkspaceStorage } from 'openalgo-charts/workspace';
-import { createChartGrid, createLayoutsController } from 'openalgo-charts/widget';
+import { WorkspaceRepository, createIndexedDbWorkspaceStorage } from '@sstock/charts/workspace';
+import { createChartGrid, createLayoutsController } from '@sstock/charts/widget';
 
 const grid = createChartGrid('#desk', { feed, symbol: 'INFY', exchange: 'NSE', interval: '5m' });
 const store = new WorkspaceRepository(createIndexedDbWorkspaceStorage(indexedDB), 'account-7');
@@ -372,7 +372,7 @@ or a study this page cannot show. A widget given `workspaces` builds its control
 it:
 
 ```ts
-import { createLayoutsController, widgetLayoutTarget } from 'openalgo-charts/widget';
+import { createLayoutsController, widgetLayoutTarget } from '@sstock/charts/widget';
 
 const layouts = createLayoutsController(store, widgetLayoutTarget(widget));
 ```
@@ -427,7 +427,7 @@ keeps both in one revision-checked catalog per namespace, with the same storage 
 workspaces. The widget takes it as `drawingTemplates` and offers the controls itself.
 
 ```ts
-import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from 'openalgo-charts/workspace';
+import { DrawingTemplateRepository, createIndexedDbDrawingTemplateStorage } from '@sstock/charts/workspace';
 
 const templates = new DrawingTemplateRepository(createIndexedDbDrawingTemplateStorage(indexedDB), 'account-7');
 await templates.saveTemplate('Swing low support', 'trend-line', { 'style.color': '#f0a020', 'style.lineWidth': 2 });

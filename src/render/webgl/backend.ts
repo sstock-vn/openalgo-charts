@@ -35,12 +35,12 @@
 import type { DrawItem, RendererEntry, SeriesRenderContext, SeriesType } from '../../model/chart-type-registry';
 // The two registries come from the package entry, not a deep path. This file
 // ships in the webgl tier, which rollup builds as its own bundle with only
-// 'openalgo-charts' external: a relative import of the chart-type registry
+// '@sstock/charts' external: a relative import of the chart-type registry
 // would inline a private Map whose entry objects `nativeKind` could never
 // match against the base's, and every series would silently take the 2D
 // fallback while `chart.rendererKind` still said 'webgl2'. The same rule
 // as src/transform/index.ts.
-import { getChartType, registeredChartTypes, registerRenderBackend } from 'openalgo-charts';
+import { getChartType, registeredChartTypes, registerRenderBackend } from '@sstock/charts';
 import type { Bar } from '../../model/bar';
 import {
   withAreaColors, withBaselineColors, withHlcAreaColors, withLineColor, withUpDown, type SeriesStyle,

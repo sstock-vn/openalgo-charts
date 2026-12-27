@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ContextMenuEvent } from 'openalgo-charts';
+import type { ContextMenuEvent } from '@sstock/charts';
 import type { WidgetContext } from '../src/widget/context';
 import { contextMenuEntries, type MenuItem } from '../src/widget/dialogs/context-menu';
 

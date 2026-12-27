@@ -239,7 +239,7 @@ export type OrderType = 'MARKET' | 'LIMIT' | 'SL' | 'SL-M';
  * The order `TradeFeed.placeOrder` takes.
  *
  * @deprecated Removed in 3.0.0. Only `TradeFeed` takes it. Use `PlaceRequest` from
- * `openalgo-charts/trade` (since 1.0.0), the order `OrderEngine` and `OrderFeed.place` take.
+ * `@sstock/charts/trade` (since 1.0.0), the order `OrderEngine` and `OrderFeed.place` take.
  */
 export interface PlaceOrder {
   symbol: string;
@@ -258,7 +258,7 @@ export interface PlaceOrder {
  * subscriptions. Nothing in the library takes or implements it: the trading
  * layer never calls one.
  *
- * @deprecated Removed in 3.0.0. Implement `OrderFeed` from `openalgo-charts/trade`
+ * @deprecated Removed in 3.0.0. Implement `OrderFeed` from `@sstock/charts/trade`
  * (since 1.0.0), which `OrderEngine` writes through and `OpenAlgoTradeFeed`
  * implements, and hand the book to the chart with `chart.trading.syncState`.
  */

@@ -3,7 +3,7 @@
 // with no compile step; in a project it is a single-file component, shown in
 // the Vue 3 section of the website's framework guide (/docs/frameworks#vue-3).
 import { defineComponent, ref, watch } from 'vue';
-import { darkTheme, lightTheme, intervalToSeconds } from 'openalgo-charts';
+import { darkTheme, lightTheme, intervalToSeconds } from '@sstock/charts';
 import { useOpenAlgoChart } from './use-openalgo-chart.js';
 
 export const OpenAlgoChart = defineComponent({

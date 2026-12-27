@@ -19,7 +19,7 @@
  * and the hover report says whether anything is under the pointer; the chart
  * gets its pan back on the first report that no longer holds.
  */
-import type { PlotRect } from 'openalgo-charts';
+import type { PlotRect } from '@sstock/charts';
 import type { Drawing, DrawingPoint, DrawingStyle } from './types';
 import { getDrawingTool, hasDrawingTool } from './registry';
 import type { DrawingGestureOptions } from './controller-types';

@@ -9,7 +9,7 @@
  * block, some under other names and one written inline, sat across the study
  * modules, where one copy could be corrected and its siblings left behind.
  */
-import type { IndicatorFillSpec, IndicatorInput, IndicatorPlot } from 'openalgo-charts';
+import type { IndicatorFillSpec, IndicatorInput, IndicatorPlot } from '@sstock/charts';
 import { sma, wma, rma, vwma, smaSeededEma, stdev, nulls } from './calc';
 import { zip } from './series';
 import { num, int, str, type Settings } from './settings';

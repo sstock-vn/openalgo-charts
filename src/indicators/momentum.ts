@@ -1,9 +1,9 @@
 /**
  * Tier-1 momentum / volatility indicators, computed from the chart's own OHLCV.
- * Part of the lazy `openalgo-charts/indicators` tier.
+ * Part of the lazy `@sstock/charts/indicators` tier.
  */
-import { rsi, atr, trueRange, sourceValues, sourceValue } from 'openalgo-charts';
-import type { Bar, IndicatorDescriptor } from 'openalgo-charts';
+import { rsi, atr, trueRange, sourceValues, sourceValue } from '@sstock/charts';
+import type { Bar, IndicatorDescriptor } from '@sstock/charts';
 import { sma, rma, smaSeededEma, stdev, highest, lowest, nulls, mfiFromFlows } from './calc';
 import { fromFirstValue, smoothingBlock, smoothingInputs, smoothingPlots, smoothingFill } from './smoothing';
 import { withTail, windowTail, machineTail, whole, cell, type Tail } from './tail';

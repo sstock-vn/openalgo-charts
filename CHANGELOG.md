@@ -4,6 +4,14 @@ All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
 
 ## Unreleased
 
+### Changed
+
+- **Breaking: the import paths are `@sstock/charts` and `@sstock/charts/<tier>`**, the package's own name, where they
+  were `openalgo-charts` and `openalgo-charts/<tier>`. Replace the specifier in imports, in `declare module` blocks and
+  in the host's dependency key. The declarations in `dist` import each other by the new name too, so a dependency
+  installed under the old key loses its types. Unchanged: the `OpenAlgoCharts` global, the `--oac-` CSS prefix, the
+  file names in `dist`, and every key saved data is stored under.
+
 ## 0.1.0 (Sstock Chart)
 
 First release under the new name: the package is `@sstock/charts` 0.1.0, maintained by SStock, forked from

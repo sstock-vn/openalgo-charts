@@ -296,7 +296,7 @@ export function ThemesExample() {
   }, { theme });
   return (
     <ChartFrame chart={chart} height={420} label="Footprint colour themes"
-      code={`import { Footprint, FOOTPRINT_THEMES } from 'openalgo-charts/profile';
+      code={`import { Footprint, FOOTPRINT_THEMES } from '@sstock/charts/profile';
 
 const footprint = new Footprint({ ...FOOTPRINT_THEMES.${theme}, displayMode: 'bidask' });
 footprint.setOptions(FOOTPRINT_THEMES.${theme === 'ocean' ? 'daylight' : 'ocean'});   // switch later without rebuilding`}

@@ -4,7 +4,7 @@
  * arrow marks. Every one of them puts a human sentence, or a mark pointing at
  * a bar, on the chart.
  */
-import type { PrimitiveRenderContext } from 'openalgo-charts';
+import type { PrimitiveRenderContext } from '@sstock/charts';
 import type { AnchoredTool, DrawContext, Drawing, DrawingText, DrawingTool, ScreenPoint } from './types';
 import { distToSegment } from './geometry';
 import { roundRectPath, contrastText } from '../render/pill';

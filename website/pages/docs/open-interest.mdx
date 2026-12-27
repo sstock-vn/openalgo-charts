@@ -15,8 +15,8 @@ Provide a container with `id="chart"`. Import the indicator tier to register
 the built-in OI studies; custom feeds can supply `oi` through the same series API.
 
 ```ts
-import { createChart } from 'openalgo-charts';
-import 'openalgo-charts/indicators';
+import { createChart } from '@sstock/charts';
+import '@sstock/charts/indicators';
 
 const chart = createChart(document.getElementById('chart')!);
 chart.setDataContext({

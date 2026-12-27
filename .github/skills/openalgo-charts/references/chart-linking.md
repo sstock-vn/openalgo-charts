@@ -2,12 +2,12 @@
 
 *When to read this: driving a grid of charts as one workspace, so hovering, panning or changing the symbol, interval or chart type on one moves the others, and drawings made on one appear on the others; and saving those links, in named groups, in a workspace.*
 
-Source of truth: `src/link/group.ts`, `src/link/appearance.ts`, `src/link/drawings.ts`, `src/link/align.ts`, `src/link/crosshair.ts`, `src/draw/drawing-link.ts`, and for the saved form `src/workspace/documents.ts`. General linking ships in the **base** bundle: `import { createLinkGroup } from 'openalgo-charts'`. The drawings channel's switch and membership are in the base group; the drawing synchronization itself is in `openalgo-charts/draw`.
+Source of truth: `src/link/group.ts`, `src/link/appearance.ts`, `src/link/drawings.ts`, `src/link/align.ts`, `src/link/crosshair.ts`, `src/draw/drawing-link.ts`, and for the saved form `src/workspace/documents.ts`. General linking ships in the **base** bundle: `import { createLinkGroup } from '@sstock/charts'`. The drawings channel's switch and membership are in the base group; the drawing synchronization itself is in `@sstock/charts/draw`.
 
 Headless in the same sense as `ReplayController` and `DrawingController`. The group owns the sync; the link badge, the colour chips and the menu of switches are the host's UI.
 
 ```ts
-import { createLinkGroup } from 'openalgo-charts';
+import { createLinkGroup } from '@sstock/charts';
 
 const group = createLinkGroup({ crosshair: true, viewport: true, symbol: false });
 group.add(daily);
@@ -200,7 +200,7 @@ report changes with `group.setChartType(chart, id)` or
 The core never emits `'chartType'`; the host reports it, as it does an interval.
 
 ```ts
-import { createLinkGroup, registeredChartTypes, type SeriesType } from 'openalgo-charts';
+import { createLinkGroup, registeredChartTypes, type SeriesType } from '@sstock/charts';
 
 const group = createLinkGroup({ chartType: true });
 for (const { chart, series } of cells) {
@@ -228,7 +228,7 @@ accepts a synchronous `LinkAppearanceAdapter` with `read()` and `apply(values)`.
 `LinkAppearanceValues` is `Record<string, string | number | boolean>`.
 
 ```ts
-import { createLinkGroup, readChartSettings, applyChartSettings } from 'openalgo-charts';
+import { createLinkGroup, readChartSettings, applyChartSettings } from '@sstock/charts';
 
 const group = createLinkGroup({ appearance: true });
 for (const chart of [chartA, chartB]) {
@@ -262,8 +262,8 @@ shares: the members of this group, while the switch is on. The draw tier's
 code enters the base bundle. Use one `DrawingLinkGroup` per link group:
 
 ```ts
-import { createLinkGroup } from 'openalgo-charts';
-import { createDrawingLinkGroup } from 'openalgo-charts/draw';
+import { createLinkGroup } from '@sstock/charts';
+import { createDrawingLinkGroup } from '@sstock/charts/draw';
 
 const group = createLinkGroup({ symbol: true, drawings: true });
 const sharing = createDrawingLinkGroup({ enabled: true });   // the group's switch rules
@@ -292,7 +292,7 @@ The rule, which a host can state to its users as is:
 ## Drawing linking (draw tier)
 
 ```ts
-import { DrawingController, createDrawingLinkGroup } from 'openalgo-charts/draw';
+import { DrawingController, createDrawingLinkGroup } from '@sstock/charts/draw';
 const group = createDrawingLinkGroup({ enabled: true });
 const a = new DrawingController(chartA);
 const b = new DrawingController(chartB);
@@ -367,7 +367,7 @@ primitives, and importing the base link group never imports the draw tier.
 
 The chart type, drawings and missing-bar flags, named groups and `linkGroup` are since 2.5.10.
 
-The workspace tier (`openalgo-charts/workspace`) saves the links as
+The workspace tier (`@sstock/charts/workspace`) saves the links as
 `WorkspacePayload.sync`, a `WorkspaceSync`. Every field added since the first
 release is optional, so every document saved before reads, and writes back,
 unchanged, and a host that builds `sync` itself keeps compiling.

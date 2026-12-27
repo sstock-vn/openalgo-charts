@@ -744,7 +744,7 @@ export class Chart {
 
   /**
    * Have the chart apply a price-driven transform (Heikin Ashi, Renko, range
-   * bars, line break, point and figure or Kagi, once `openalgo-charts/transform`
+   * bars, line break, point and figure or Kagi, once `@sstock/charts/transform`
    * is imported) to a series, or draw its bars as given again with null. The
    * series keeps taking the host's own bars through `setData`, `update` and
    * `prependData`, and `getData` hands those back; the chart draws the elements
@@ -840,7 +840,7 @@ export class Chart {
 
   /**
    * Add a registered indicator. Built-in descriptors live in the lazy
-   * `openalgo-charts/indicators` tier: import it (or register your own with
+   * `@sstock/charts/indicators` tier: import it (or register your own with
    * `registerIndicator`) before calling this.
    *
    * `'onchart'` indicators overlay the price pane; `'pane'` indicators get a new
@@ -848,7 +848,7 @@ export class Chart {
    * recomputes automatically whenever the source data changes.
    *
    * ```ts
-   * import 'openalgo-charts/indicators';
+   * import '@sstock/charts/indicators';
    * const macd = chart.addIndicator('macd', { fastPeriod: 8 });
    * macd.setSettings({ fastPeriod: 12 });
    * macd.remove();

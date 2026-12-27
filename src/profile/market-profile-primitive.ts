@@ -15,7 +15,7 @@
  * `minLetterHeight`, so zooming through the threshold reads as one continuous
  * change instead of a jump.
  */
-import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from 'openalgo-charts';
+import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '@sstock/charts';
 import type { MarketProfileResult, MarketProfileSessionResult, MarketProfileLevel } from './market-profile';
 import { nakedLevels, profileSessionIdentity, rowOf } from './market-profile';
 import { drawCompactText } from './compact-text';

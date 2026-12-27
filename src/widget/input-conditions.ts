@@ -6,7 +6,7 @@
  * should not carry the reader. A host with its own form imports it from here,
  * which is what the reference host does, so both forms answer alike.
  */
-import type { IndicatorInputCondition, IndicatorInputPresentation } from 'openalgo-charts';
+import type { IndicatorInputCondition, IndicatorInputPresentation } from '@sstock/charts';
 
 /** Whether one input is shown and can be edited, given the current settings. */
 export interface InputState {

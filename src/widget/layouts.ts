@@ -8,7 +8,7 @@
  * a host's own) and imports that tier as types only, so a widget host loads
  * the workspace bundle only when it hands a store over.
  */
-import type { WorkspaceCatalog, WorkspaceDocument, WorkspacePayload, WorkspaceStore } from 'openalgo-charts/workspace';
+import type { WorkspaceCatalog, WorkspaceDocument, WorkspacePayload, WorkspaceStore } from '@sstock/charts/workspace';
 
 /** What showing a layout did: `reason` says why nothing changed. */
 export interface LayoutApplyReport {

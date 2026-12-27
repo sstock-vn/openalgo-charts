@@ -27,8 +27,8 @@
 import {
   chartSettingsSchema,
   type Chart, type DataSession, type PriceAxisState, type PriceScaleId,
-} from 'openalgo-charts';
-import { chromeIconSvg } from 'openalgo-charts/draw';
+} from '@sstock/charts';
+import { chromeIconSvg } from '@sstock/charts/draw';
 import { glyph, h, type OverlayOptions, type TipController } from './context';
 import { timeBuckets, type DateNavigationResult } from './date-navigator';
 import { describeNavigation } from './date-navigation-dialog';
