@@ -37,6 +37,19 @@ describe('drawing row names', () => {
     plain.destroy();
     draw.destroy();
   });
+
+  it('a drawing renamed in its dialog (props.name) is listed by that name', () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart);
+    const line = draw.add({ tool: 'trend-line', paneIndex: 0, style: {}, points: [{ time: 1700000000, price: 23800 }, { time: 1700000600, price: 23810 }] });
+    const objects = new ChartObjects(chart, { drawings: draw, drawingName: () => 'Trend Line' });
+    draw.update(line.id, { props: { name: 'Support' } });
+    expect(objects.get('drawing:' + line.id)?.name).toBe('Support');
+    draw.update(line.id, { props: { name: undefined } });
+    expect(objects.get('drawing:' + line.id)?.name).toBe('Trend Line');
+    objects.destroy();
+    draw.destroy();
+  });
 });
 
 describe('object lifecycle and persistence', () => {

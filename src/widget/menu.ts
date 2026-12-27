@@ -19,13 +19,26 @@ export interface MenuRow {
    * registry does not carry leaves its slot empty. Since 2.5.10.
    */
   icon?: string | undefined;
+  /** The glyph's stroke width in viewBox units (`IconSvgOptions.stroke`), for a row that pictures a width. Since 2.7.5. */
+  iconStroke?: number | undefined;
   sub?: string | undefined;
   /** Shown at the right edge, for a chord. */
   key?: string | undefined;
   /** Makes the row one of a set of choices, true for the current one; a row without it is an action. */
   on?: boolean;
+  /**
+   * `'switch'`: an on/off row with a switch at its right edge, for a
+   * standing preference ("Always..."); `on` is its state. A pick flips it in
+   * place and the menu stays open. Since 2.7.5.
+   */
+  mark?: 'switch' | undefined;
   disabled?: boolean;
   danger?: boolean;
+  /**
+   * A second level, opened beside the row on hover, a click or ArrowRight; the
+   * row's own `onSelect` then never runs. A pick closes both levels. Since 2.7.5.
+   */
+  children?: ReadonlyArray<MenuRow | string>;
   onSelect: () => void;
 }
 
@@ -37,11 +50,16 @@ export interface MenuOptions {
   placement?: 'below' | 'beside';
   /** Beside only: a wider element the menu clears as well as the anchor (the rail, not one button in it). Since 2.6.0. */
   edge?: HTMLElement | undefined;
+  /** False leaves focus where it is, as a submenu opened by hover wants. Default true. Since 2.7.5. */
+  focus?: boolean;
 }
 
 /** A menu row's glyph: the registry's, or an empty slot the stylesheet sizes like one. */
-const rowGlyph = (id: string | undefined): string =>
-  id !== undefined && chromeIcon(id) !== undefined ? chromeIconSvg(id) : '<svg aria-hidden="true"></svg>';
+const rowGlyph = (id: string | undefined, stroke?: number): string =>
+  id !== undefined && chromeIcon(id) !== undefined ? chromeIconSvg(id, stroke === undefined ? {} : { stroke }) : '<svg aria-hidden="true"></svg>';
+
+/** Rows whose children a menu opened beside them; a menu anchored on one is a submenu. */
+const SUBMENU_ROWS = new WeakSet<HTMLElement>();
 
 /**
  * A popup menu under `anchor`, or beside it. Rows are buttons; a `{ head }` string starts a
@@ -65,6 +83,27 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
   m.appendChild(body);
   let close: () => void = () => {};
   const glyphs = rows.some((r) => typeof r !== 'string' && r.icon !== undefined);
+  // The row whose children are open beside this menu, and their closer.
+  let child: { row: HTMLElement; close: () => void } | null = null;
+  const closeChild = (): void => {
+    const open = child;
+    if (open === null) return;
+    child = null;
+    open.row.setAttribute('aria-expanded', 'false');
+    open.close();
+  };
+  const kids = new Map<HTMLElement, MenuRow>();
+  const openChild = (r: MenuRow, b: HTMLElement, focus: boolean): void => {
+    // Still open (the stack marks a closed anchor collapsed): hovering it again keeps it.
+    if (child?.row === b && b.getAttribute('aria-expanded') === 'true' && !focus) return;
+    closeChild();
+    SUBMENU_ROWS.add(b);
+    // A pick below runs, then closes this level too: the child closes itself first.
+    const rowsBelow = (r.children ?? []).map((c) => typeof c === 'string' ? c : { ...c, onSelect: () => { child = null; close(); c.onSelect(); } });
+    const closer = openMenu(ctx, b, rowsBelow, { placement: 'beside', focus, ariaLabel: r.label });
+    b.setAttribute('aria-expanded', 'true');
+    child = { row: b, close: closer };
+  };
 
   const paint = (q: string): void => {
     const needle = q.trim().toLowerCase();
@@ -74,6 +113,12 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
     // the filter, so it is held back until the first matching row appears.
     let pending: string | null = null;
     for (const r of rows) {
+      // An empty heading is a rule between groups, drawn only while nothing filters.
+      if (r === '') {
+        if (needle === '' && shown > 0) body.appendChild(h(doc, 'div', 'oac-menu__sep', { role: 'separator' }));
+        pending = null;
+        continue;
+      }
       if (typeof r === 'string') { pending = r; continue; }
       if (needle !== '' && !r.label.toLowerCase().includes(needle) && !(r.sub ?? '').toLowerCase().includes(needle)) continue;
       if (pending !== null) {
@@ -84,10 +129,11 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
       }
       // A row with an `on` is one of a set of choices; any other is an action, which has no checked state.
       const b = h(doc, 'button', 'oac-menu__row' + (r.danger ? ' is-danger' : ''), {
-        type: 'button', role: r.on === undefined ? 'menuitem' : 'menuitemradio', 'aria-disabled': String(r.disabled === true),
+        type: 'button', role: r.mark === 'switch' ? 'menuitemcheckbox' : r.on === undefined ? 'menuitem' : 'menuitemradio',
+        'aria-disabled': String(r.disabled === true),
       });
       if (r.on !== undefined) b.setAttribute('aria-checked', String(r.on));
-      if (glyphs) b.appendChild(glyph(doc, rowGlyph(r.icon), 'chrome'));
+      if (glyphs) b.appendChild(glyph(doc, rowGlyph(r.icon, r.iconStroke), 'chrome'));
       const label = h(doc, 'span', 'oac-menu__label');
       label.textContent = r.label;
       b.appendChild(label);
@@ -103,9 +149,30 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
         b.appendChild(k);
         b.setAttribute('aria-keyshortcuts', ariaKeys(r.key));
       }
+      if (r.mark === 'switch') {
+        b.setAttribute('aria-checked', String(r.on === true));
+        b.appendChild(h(doc, 'span', 'oac-menu__switch', { 'aria-hidden': 'true' }));
+      }
+      if (r.children) {
+        kids.set(b, r);
+        b.setAttribute('aria-haspopup', 'menu');
+        b.setAttribute('aria-expanded', 'false');
+        b.appendChild(glyph(doc, chromeIconSvg('chevron-right'), 'chrome')).classList.add('oac-menu__more');
+      }
+      b.addEventListener('pointerenter', () => {
+        if (r.children && !r.disabled) openChild(r, b, false);
+        else closeChild();
+      });
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         if (r.disabled) return;
+        if (r.children) { openChild(r, b, true); return; }
+        if (r.mark === 'switch') {
+          r.onSelect();
+          b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
+          return;
+        }
+        closeChild();
         close();
         r.onSelect();
       });
@@ -136,10 +203,19 @@ export function openMenu(ctx: WidgetContext | Pick<WidgetContext, 'document' | '
     const ke = e as KeyboardEvent;
     const items = Array.from(body.querySelectorAll('.oac-menu__row')) as HTMLElement[];
     const at = items.indexOf(doc.activeElement as HTMLElement);
-    if (ke.key === 'ArrowDown') { items[(at + 1) % items.length]?.focus(); ke.preventDefault(); ke.stopPropagation(); }
-    else if (ke.key === 'ArrowUp') { items[(at - 1 + items.length) % items.length]?.focus(); ke.preventDefault(); ke.stopPropagation(); }
+    const row = items[at], child = row === undefined ? undefined : kids.get(row);
+    if (ke.key === 'ArrowDown') items[(at + 1) % items.length]?.focus();
+    else if (ke.key === 'ArrowUp') items[(at - 1 + items.length) % items.length]?.focus();
+    else if (ke.key === 'ArrowRight' && row !== undefined && child !== undefined) openChild(child, row, true);
+    // A submenu: back to the row it hangs from, which closes it.
+    else if (ke.key === 'ArrowLeft' && SUBMENU_ROWS.has(anchor)) { anchor.focus(); close(); }
+    else return;
+    ke.preventDefault(); ke.stopPropagation();
   });
-  close = ctx.openOverlay(m, { anchor, placement: opts.placement ?? 'below', edge: opts.edge, initialFocus: find ?? (body.querySelector('.oac-menu__row[aria-checked="true"]') as HTMLElement | null) ?? undefined });
+  const shut = ctx.openOverlay(m, { anchor, placement: opts.placement ?? 'below', edge: opts.edge,
+    initialFocus: opts.focus === false ? null : find ?? (body.querySelector('.oac-menu__row[aria-checked="true"]') as HTMLElement | null) ?? undefined,
+    onClose: closeChild });
+  close = shut;
   return close;
 }
 

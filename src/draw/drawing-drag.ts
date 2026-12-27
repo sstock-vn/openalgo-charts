@@ -13,8 +13,9 @@
 import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingController, DragPayload } from './controller';
 import type { DrawingHistoryEntry } from './drawing-history';
+import { readHitId } from '../helpers/hit-id';
 import { placeViewportAnchors, readOnly } from './layer';
-import { getDrawingTool, hasDrawingTool } from './registry';
+import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { cloneDrawing, freshCopy } from './clipboard';
 import { clamp } from '../helpers/math';
 import { barAt } from './snap';
@@ -114,11 +115,11 @@ export class DrawingDrag {
   }
 
   public _onDrag(p: DragPayload): void {
-    if (!p.id.startsWith('draw:')) return;
-    const [rawId, handleStr] = p.id.slice('draw:'.length).split('#') as [string, ...string[]]; // a split has a first part
+    const hit = readHitId(p.id);
+    if (hit === null) return;
+    const { id: rawId, handle } = hit;
     const d = this._host.get(rawId);
-    if (d === undefined || d.locked === true || readOnly(d) || !this._host._selectable(rawId)) return;
-    const handle = handleStr === undefined ? null : Number(handleStr);
+    if (d === undefined || d.locked === true || this._host._layerSet._lockedAll || readOnly(d) || !this._host._selectable(rawId)) return;
 
     this._host._notePointer(p);
     this._host._noteKeys(p);
@@ -130,10 +131,12 @@ export class DrawingDrag {
       let moving = handle === null
         ? this._host._targets(this._host._selection).filter((m) => m.locked !== true && !readOnly(m))
         : [d];
-      // Alt on a body moves copies instead, and only once the pointer has
+      // The copy key (Alt, or Ctrl/Cmd under `'mod'`) on a body moves copies instead, and only once the pointer has
       // really travelled: a copy dropped by a jitter would sit unseen under
       // the drawing it copies.
-      const copy = handle === null && this._host._opts.gestures.dragCopy && p.modifiers?.alt === true;
+      const how = this._host._opts.gestures.dragCopy;
+      const copy = handle === null && how !== false
+        && (how === 'mod' ? p.modifiers?.ctrl === true || p.modifiers?.meta === true : p.modifiers?.alt === true);
       if (copy && !this._travelled(p)) return;
       // Snapshot once per gesture so undo restores the pre-drag position, not
       // an intermediate frame.
@@ -237,7 +240,10 @@ export class DrawingDrag {
       // cursor delta. A shape on another pane cannot take the price delta (its
       // scale is a different quantity), so it takes the same screen distance.
       const pull = this._pullShape(start, p.time - start.from.time, p.price - start.from.price);
-      const dt = pull?.dt ?? p.time - start.from.time;
+      let dt = pull?.dt ?? p.time - start.from.time;
+      // On bar times: the first data anchor lands on a bar, and the rest keep their distance from it.
+      const lead = start.items.find(item => item.viewportPoints === undefined)?.points[0];
+      if (this._host._opts.placement?.snapTimeToBars === true && lead !== undefined) dt = this._host._screen.barTime(lead.time + dt) - lead.time;
       const dp = pull?.dp ?? p.price - start.from.price;
       const dy = this._host._screen.pixelDelta(start.from.price, pull === null ? p.price : start.from.price + dp, p.paneIndex);
       // A pinned shape takes the pointer's travel on screen, as a fraction of
@@ -278,20 +284,36 @@ export class DrawingDrag {
       }
     } else if (handle >= 0 && handle < d.points.length) {
       const item = start.items[0]!; // a handle drag carries its one drawing, and handle is one of its anchors
-      const target: DrawingPoint = { time: p.time, price: p.price };
+      // From another pane only the time is read: a price there is on that pane's scale.
+      const target: DrawingPoint = { time: p.time, price: p.paneIndex === d.paneIndex ? p.price : item.points[handle]!.price };
       // Shift on the handle of a two-anchor line locks it to the 45 degree
       // step about the other anchor, the same way placement does, and the
       // lock wins over the magnet there too.
       const locked = this._host._shift && item.points.length === 2 && hasDrawingTool(d.tool) && getDrawingTool(d.tool).angleLock === true
-        ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex) : null;
-      const landed = locked ?? this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target;
-      const moved = item.points.map((q, i) => (i === handle ? { ...q, ...landed } : { ...q }));
+        ? this._host._screen.lockAngle(item.points[1 - handle]!, target, d.paneIndex, this._host._opts.placement?.snapTimeToBars === true) : null;
+      const landed = this._onBar(locked ?? this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
+      const placed = this._host._screen.landAnchor(d.tool, handle, landed, item.points, d.paneIndex);
+      const moved = item.points.map((q, i) => (i === handle ? { ...q, ...placed } : { ...q }));
       // A tool with a constraint reads the whole set after the one anchor
       // moved, from the gesture's snapshot every frame: constraining the
       // already-constrained previous frame would let a flip feed on itself.
       const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
       d.points = tool?.constrain === undefined ? moved : tool.constrain(moved, handle);
+    } else {
+      // A virtual handle (a box's mid-edge): the tool turns it into anchors, from the gesture's snapshot.
+      const tool = hasDrawingTool(d.tool) ? getDrawingTool(d.tool) : undefined;
+      const item = start.items[0]!; // a handle drag carries its one drawing
+      const first = item.points[0];
+      if (tool?.dragHandle === undefined || first === undefined) return;
+      const target: DrawingPoint = { time: p.time, price: p.paneIndex === d.paneIndex ? p.price : first.price };
+      const landed = this._onBar(this._host._snapPoint(target, d.paneIndex, barAt(this._host._chart, target.time)) ?? target);
+      d.points = tool.dragHandle(handle, landed, item.points.map(q => ({ ...q })), d);
     }
+  }
+
+  /** A dragged anchor on the nearest bar's time, when the placement asks for it. */
+  private _onBar(p: DrawingPoint): DrawingPoint {
+    return this._host._opts.placement?.snapTimeToBars === true ? { ...p, time: this._host._screen.barTime(p.time) } : p;
   }
 
   /** Put a drawing's anchors back as a gesture found them. */
@@ -328,12 +350,14 @@ export class DrawingDrag {
   private _syncDrag(): void {
     const start = this._dragStart;
     if (start === null) return;
-    const panes = new Set(start.items.map((i) => i.paneIndex));
+    // A drawing that paints in every pane is re-listed in every pane.
+    const everywhere = start.items.some((i) => { const d = this._host.get(i.id); return d !== undefined && spansPanes(d); });
+    const panes = everywhere ? new Set(this._host._layerSet._layers.keys()) : new Set(start.items.map((i) => i.paneIndex));
     const shown = this._host._shownFilter();
     for (const pane of panes) {
       const l = this._host._layerSet._layers.get(pane);
       if (l === undefined) continue;
-      l.top.setDrawings(this._host._drawings.filter((d) => d.paneIndex === pane && this._host._layerSet._onTop(d) && shown(d)));
+      l.top.setDrawings(this._host._drawings.filter((d) => (d.paneIndex === pane || spansPanes(d)) && this._host._layerSet._onTop(d) && shown(d)));
     }
     this._host._chart.setDrawingState(this._host.toJSON());
   }

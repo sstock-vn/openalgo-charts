@@ -23,6 +23,7 @@ import { bindTemplateStore } from './layouts-templates';
 import { lazyPart, partFailed, usePart, type PartSlot } from './lazy';
 import { errorText, widgetText } from './localization';
 import type { Widget } from './widget';
+import { surfaceContext, type WidgetDialogOptions } from './dialog-dismiss';
 
 type Text = (key: string, fallback: string, values?: Record<string, string | number>) => string;
 
@@ -123,7 +124,7 @@ export interface WidgetLayouts {
   destroy(): void;
 }
 
-interface WidgetLayoutsOptions {
+interface WidgetLayoutsOptions extends WidgetDialogOptions {
   workspaces?: WorkspaceStore;
   layouts?: LayoutsController | false;
 }
@@ -164,7 +165,7 @@ export function attachWidgetLayouts(widget: Widget, options: WidgetLayoutsOption
     controller,
     open(anchor) {
       if (destroyed || controller === null) return false;
-      showLayoutsMenu(ctx, controller, anchor, menu, () => !destroyed);
+      showLayoutsMenu(surfaceContext(ctx, options.dismissOnOutside, 'layouts'), controller, anchor, menu, () => !destroyed);
       return true;
     },
     destroy() {

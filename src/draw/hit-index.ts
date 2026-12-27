@@ -43,6 +43,7 @@ import {
   ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, NOTE, BALLOON, COMMENT, SIGNPOST, PRICE_NOTE,
 } from './annotation-tools';
 import { PATTERN_DRAWING_TOOLS } from './pattern-tools';
+import { ANCHORED_TEXT, THREE_DRIVES } from './extra-tools';
 
 /** A hit box in media px relative to the plot, edges inclusive. */
 export interface HitBox { x0: number; y0: number; x1: number; y1: number }
@@ -252,6 +253,9 @@ const BOXES = new Map<DrawingTool, BoxOf>([
 ]);
 // Legs, necklines and filled triangles, all between the pattern's own anchors.
 for (const tool of PATTERN_DRAWING_TOOLS) BOXES.set(tool, around);
+// The three drives are legs between their own anchors; pinned text is a text box.
+BOXES.set(THREE_DRIVES, around);
+BOXES.set(ANCHORED_TEXT, bounded(ANCHORED_TEXT, 3));
 
 /**
  * The box outside which `tool` reports no hit within `grab` of the pointer,

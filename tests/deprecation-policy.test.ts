@@ -343,9 +343,12 @@ describe('the compatibility shims', () => {
     const rowOf = (text: string, name: string): string | undefined =>
       text.split('\n').find(line => line.startsWith(`| \`${name}\` |`));
     for (const name of onlyDeprecated) {
-      expect(rows.some(row => namesIn(row[0] ?? '').includes(name) && /an event name/.test(row[1] ?? '') && row[3] === NEXT), name).toBe(true);
+      // The release the table names, a later major than this one: the pages say the same.
+      const row = rows.find(r => namesIn(r[0] ?? '').includes(name) && /an event name/.test(r[1] ?? ''));
+      expect(row, name).toBeDefined();
+      expect(Number((row![3] ?? '').split('.')[0]), name).toBeGreaterThan(MAJOR);
       for (const [page, text] of [['events-and-state.md', skillEvents], ['events.mdx', siteEvents]] as const) {
-        expect(rowOf(text, name), `${name} in ${page}`).toContain(`Deprecated, removed in ${NEXT}`);
+        expect(rowOf(text, name), `${name} in ${page}`).toContain(`Deprecated, removed in ${row![3]}`);
       }
     }
   });

@@ -5,6 +5,12 @@
  * version bump is the commit that must carry the entry, so this fails a
  * package version that has none, the way a release without its changelog
  * entry would be caught in review.
+ *
+ * The package was renamed at 0.1.0 and its versions restarted, so an entry
+ * names its `package` (absent: the one it grew from, `openalgo-charts`) and
+ * the release it was measured against may be one of the earlier name
+ * (`comparedWithPackage`). Versions order within one package; across the two
+ * the file is newest first by date.
  */
 import { describe, expect, it } from 'vitest';
 import pkg from '../package.json';
@@ -16,13 +22,15 @@ const METRICS = ['pan', 'zoomOut', 'tick'];
 
 type Cell = { renderer: string; bars: number; metric: string; releaseP95: number[]; previousP95: number[] };
 type Release = {
-  version: string; date: string; comparedWith: string;
+  version: string; date: string; comparedWith: string; package?: string; comparedWithPackage?: string;
   runs: { release: number; previous: number };
   machine: { cpu: string; logicalCpus: number; os: string; browser: string; gl: string; dpr: number };
   cells: Cell[];
 };
 
 const releases = data.releases as Release[];
+const LEGACY = 'openalgo-charts';
+const packageOf = (r: Release): string => r.package ?? LEGACY;
 const semver = (v: string): number[] => v.split('.').map(Number);
 const newer = (a: string, b: string): boolean => {
   const [x, y] = [semver(a), semver(b)];
@@ -32,15 +40,21 @@ const newer = (a: string, b: string): boolean => {
 
 describe('release benchmarks', () => {
   it('has an entry for the package version', () => {
-    expect(releases.map((r) => r.version), `run npm run bench:release for ${pkg.version}`).toContain(pkg.version);
+    expect(releases.filter((r) => packageOf(r) === pkg.name).map((r) => r.version), `run bun run bench:release for ${pkg.version}`).toContain(pkg.version);
   });
 
   it('lists each version once, newest first, each against an older release', () => {
-    const versions = releases.map((r) => r.version);
-    expect(new Set(versions).size).toBe(versions.length);
-    for (let i = 1; i < releases.length; i++) expect(newer(releases[i - 1].version, releases[i].version)).toBe(true);
+    const keys = releases.map((r) => `${packageOf(r)}@${r.version}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (let i = 1; i < releases.length; i++) {
+      const [a, b] = [releases[i - 1], releases[i]];
+      expect(a.date >= b.date, `${keys[i - 1]} is listed before ${keys[i]}`).toBe(true);
+      if (packageOf(a) === packageOf(b)) expect(newer(a.version, b.version), `${keys[i - 1]} after ${keys[i]}`).toBe(true);
+    }
     for (const r of releases) {
-      expect(newer(r.version, r.comparedWith), `${r.version} is compared with ${r.comparedWith}`).toBe(true);
+      const against = r.comparedWithPackage ?? packageOf(r);
+      if (against === packageOf(r)) expect(newer(r.version, r.comparedWith), `${r.version} is compared with ${r.comparedWith}`).toBe(true);
+      else expect(against, `${r.version} is compared with a release of ${against}`).toBe(LEGACY);
       expect(r.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(r.machine.cpu.length).toBeGreaterThan(0);
       expect(r.machine.logicalCpus).toBeGreaterThan(0);

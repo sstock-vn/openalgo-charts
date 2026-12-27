@@ -70,7 +70,8 @@ test('the widget searches through the OpenAlgo feed with no host lookup', async 
 
   // Index, future and one row per option expiry, with each expiry opening onto its strikes.
   await expect(results.locator('.oac-symbol-picker__row')).toHaveCount(4);
-  await expect(results.locator('.oac-symbol-picker__row .oac-menu__label')).toHaveText(['NSE_INDEX:NIFTY', 'NFO:NIFTY28OCT26FUT', 'NFO:NIFTY 28-OCT-26', 'NFO:NIFTY25NOV2625000CE']);
+  await expect(results.locator('.oac-symbol-picker__row .oac-menu__label')).toHaveText(['NIFTY', 'NIFTY28OCT26FUT', 'NIFTY 28-OCT-26', 'NIFTY25NOV2625000CE']);
+  await expect(results.locator('.oac-symbol-picker__row .oac-symbol-picker__exchange')).toHaveText(['NSE_INDEX', 'NFO', 'NFO', 'NFO']);
   await expect(results.getByRole('button', { name: 'Options', exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('symbol-search-results.png') });
   await results.locator('.oac-symbol-picker__row').nth(2).click();

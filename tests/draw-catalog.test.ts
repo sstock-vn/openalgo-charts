@@ -20,8 +20,8 @@ describe('complete drawing catalog', () => {
     const tools = registeredDrawingTools();
     const ids = tools.map(tool => tool.id);
     for (const id of addedIds) expect(ids, id).toContain(id);
-    expect(new Set(ids).size).toBe(90);
-    expect(ids.length).toBe(90);
+    expect(new Set(ids).size).toBe(97);
+    expect(ids.length).toBe(97);
     expect(ids).toContain('fib-fan');
     expect(ids).toContain('fib-extension');
   });

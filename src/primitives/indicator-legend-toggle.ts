@@ -9,6 +9,8 @@ interface ToggleOptions {
   left: number;
   top: number;
   height: number;
+  /** The host's wording of the row; the default is used when absent. */
+  label?: ((count: number) => string) | undefined;
 }
 
 /** Internal chart control. Its label and hit area never depend on hover or readout switches. */
@@ -33,7 +35,7 @@ export class IndicatorLegendToggle implements IPrimitive {
     if (o.count === 0 || rc.plotWidth < 18 || o.top < 0 || o.top + height > rc.plotHeight) return;
     ctx.save();
     ctx.font = `500 ${11 * dpr}px ui-sans-serif, system-ui, sans-serif`;
-    let label = `Indicators ${o.count}`;
+    let label = o.label?.(o.count) ?? `Indicators ${o.count}`;
     if (ctx.measureText(label).width / dpr + 24 > rc.plotWidth) label = String(o.count);
     const width = Math.min(rc.plotWidth, ctx.measureText(label).width / dpr + 24);
     const x = Math.max(0, Math.min(o.left, rc.plotWidth - width)), y = o.top;

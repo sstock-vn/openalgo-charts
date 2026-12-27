@@ -8,10 +8,13 @@
  * of `DrawingChartHost`, each of which a host may lack.
  */
 import type { PlotRect } from 'openalgo-charts';
-import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
+import type { Drawing, DrawingPatch, DrawingPoint, DrawingSpace, DrawingTool, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingChartHost } from './controller-types';
+import type { DataLayer } from '../model/data-layer';
 import { placeViewportAnchors, toolBounds } from './layer';
 import { boundsOf } from './geometry';
+import { getDrawingTool, hasDrawingTool, viewportDrawingTool } from './registry';
+import { readViewportPoints } from './viewport';
 import { rdpSimplify } from './freehand';
 import { clamp } from '../helpers/math';
 
@@ -103,6 +106,64 @@ export class DrawingScreen {
     return moved;
   }
 
+  /** The time `by` bars along from the bar nearest `time`, or NaN when the host's data layer cannot project. */
+  private _barTimeAt(time: number, by: number): number {
+    const dl = this._chart.dataLayer as Partial<Pick<DataLayer, 'timeToIndexFloat' | 'indexToTimeFloat'>>;
+    return typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function' ? NaN
+      : dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(time)) + by);
+  }
+
+  /**
+   * The time of the bar nearest `time`, or past the last bar the nearest
+   * projected slot. A host whose data layer cannot project answers `time`.
+   */
+  public barTime(time: number): number {
+    const at = this._barTimeAt(time, 0);
+    return Number.isFinite(at) ? at : time;
+  }
+
+  /**
+   * Anchor `index` of a `toolId` drawing where its tool lands it
+   * (`DrawingTool.landAnchor`), given the anchors before it; `point` as it
+   * is when the tool has no hook or a point cannot be mapped.
+   */
+  public landAnchor(toolId: string, index: number, point: DrawingPoint, before: readonly DrawingPoint[], paneIndex: number): DrawingPoint {
+    const land = hasDrawingTool(toolId) ? getDrawingTool(toolId).landAnchor : undefined;
+    if (land === undefined) return point;
+    const at = this.toPixel(point, paneIndex);
+    const pts = before.slice(0, index).map(p => this.toPixel(p, paneIndex));
+    if (at === null || pts.some(p => p === null)) return point;
+    const landed = this.fromPixel(land(index, at, pts as ScreenPoint[]), paneIndex);
+    return landed === null ? point : { ...point, ...landed };
+  }
+
+  /** The pane's price step (its readout scale's `minMove`), or undefined when it declares none or the host shows no panes. */
+  public tickSize(paneIndex: number): number | undefined {
+    type PaneLike = { readonly priceScale: { readonly options: { minMove?: number } }; series?(): ReadonlyArray<{ readonly style: { readonly precision?: number } }> };
+    const panes = (this._chart as { panes?(): ReadonlyArray<PaneLike> }).panes;
+    const pane = typeof panes === 'function' ? panes.call(this._chart)[paneIndex] : undefined;
+    const step = pane?.priceScale.options.minMove;
+    if (step !== undefined && step > 0) return step;
+    // No declared tick (the axis infers its labels): the step a series quotes in, from its `precision`, so a
+    // nudge moves one price-scale unit. The first series on the pane that sets one decides.
+    const precision = pane?.series?.().find((record) => Number.isFinite(record.style.precision))?.style.precision;
+    return precision !== undefined ? Math.pow(10, -Math.max(0, Math.min(8, Math.round(precision)))) : undefined;
+  }
+
+  /**
+   * One nudge of an anchor: `dx` right and `dy` down in px, or with `byTick`
+   * one bar along and one price step up or down in the direction they give.
+   */
+  public nudgePoint(p: DrawingPoint, paneIndex: number, dx: number, dy: number, byTick: boolean): DrawingPoint {
+    if (!byTick) return { time: this.offsetTime(p.time, dx), price: this.offsetPrice(p.price, paneIndex, dy) };
+    const along = dx === 0 ? NaN : this._barTimeAt(p.time, Math.sign(dx));
+    const tick = this.tickSize(paneIndex);
+    return {
+      time: dx === 0 ? p.time : Number.isFinite(along) ? along : this.offsetTime(p.time, dx),
+      price: dy === 0 ? p.price : tick !== undefined ? p.price - Math.sign(dy) * tick : this.offsetPrice(p.price, paneIndex, Math.sign(dy)),
+    };
+  }
+
   /** Move a time right along the screen by `px`. */
   public offsetTime(time: number, px: number): number {
     if (px === 0) return time;
@@ -154,8 +215,13 @@ export class DrawingScreen {
    * projection rather than a rotation, so a level line still ends under the
    * pointer's x and a vertical one under its y; only the stray axis is
    * dropped. Null when the host cannot map pixels, or the two coincide.
+   *
+   * With `onBars` the end's time lands on the nearest bar and its price is
+   * read off the same ray at that bar's x, so the angle stays exact: snapping
+   * the time after the lock moved the end sideways and bent it by a degree.
+   * Since 2.7.5.
    */
-  public lockAngle(anchor: DrawingPoint, free: DrawingPoint, paneIndex: number): DrawingPoint | null {
+  public lockAngle(anchor: DrawingPoint, free: DrawingPoint, paneIndex: number, onBars = false): DrawingPoint | null {
     const a = this.toPixel(anchor, paneIndex);
     const b = this.toPixel(free, paneIndex);
     if (a === null || b === null) return null;
@@ -166,7 +232,19 @@ export class DrawingScreen {
     const ux = Math.cos(angle);
     const uy = Math.sin(angle);
     const along = dx * ux + dy * uy;
-    return this.fromPixel({ x: a.x + along * ux, y: a.y + along * uy }, paneIndex);
+    const end = this.fromPixel({ x: a.x + along * ux, y: a.y + along * uy }, paneIndex);
+    return end === null || !onBars ? end : this._onRay(a, ux, uy, end, paneIndex);
+  }
+
+  /** `end` moved to the nearest bar's time and back onto the ray from `a` along (ux, uy). */
+  private _onRay(a: ScreenPoint, ux: number, uy: number, end: DrawingPoint, paneIndex: number): DrawingPoint {
+    const time = this.barTime(end.time);
+    // A vertical ray has no slope to follow: its time is the anchor's.
+    if (Math.abs(ux) < 1e-9) return { ...end, time };
+    const x = this._chart.timeToCoordinate?.call(this._chart, time);
+    if (x === undefined || !Number.isFinite(x)) return end;
+    const price = this._chart.coordinateToPrice?.call(this._chart, a.y + (x - a.x) * uy / ux, paneIndex);
+    return price === null || price === undefined || !Number.isFinite(price) ? end : { time, price };
   }
 
   // ── freehand samples ────────────────────────────────────────────────────
@@ -359,5 +437,51 @@ export class DrawingScreen {
   public shiftPinned(d: Drawing, points: readonly ViewportPoint[], dxPx: number, dyPx: number, frame: PlotRect): ViewportPoint[] {
     const at = placeViewportAnchors(d, points, frame.width, frame.height);
     return this.pinPlot(d, at.map((p) => ({ x: p.x + dxPx, y: p.y + dyPx })), frame);
+  }
+
+  /**
+   * Let a tool turn the clicked anchors into its full set (the position tools
+   * build a 1:1 box off one click) on `pane`. Identity for tools without the hook.
+   */
+  public expand(tool: DrawingTool, clicked: DrawingPoint[], pane: number): DrawingPoint[] {
+    if (tool.expand === undefined) return clicked;
+    const range = this._chart.getVisibleLogicalRange();
+    const visibleBars = range === null ? 60 : Math.max(1, range.to - range.from);
+    // The pixel mapping is offered only when the host has one, so a tool can
+    // tell "cannot map" from "mapped to nothing" and size in chart units.
+    const mapped = this._chart.timeToCoordinate !== undefined && this._chart.priceToCoordinate !== undefined
+      && this._chart.coordinateToTime !== undefined && this._chart.coordinateToPrice !== undefined;
+    const expanded = tool.expand(clicked, {
+      barSeconds: this.barSeconds(),
+      visibleBars, tickSize: this.tickSize(pane),
+      ...(mapped ? {
+        toPixel: (p: DrawingPoint) => this.toPixel(p, pane),
+        fromPixel: (at: ScreenPoint) => this.fromPixel(at, pane),
+      } : {}),
+    });
+    return tool.constrain === undefined ? expanded : tool.constrain(expanded, null);
+  }
+
+  /**
+   * A patch as it applies to `d`. A change of space comes out complete, with
+   * the anchors of the new space (converted at the view on screen unless the
+   * patch gives them), or is left out when it cannot be made; anchors of the
+   * space the drawing will not be in are left out too, so one drawing never
+   * carries two positions.
+   */
+  public spacePatch(d: Drawing, patch: DrawingPatch): DrawingPatch {
+    const { space, points, viewportPoints, ...rest } = patch;
+    const from: DrawingSpace = d.space === 'viewport' ? 'viewport' : 'data';
+    let to: DrawingSpace = space === undefined ? from : space === 'viewport' ? 'viewport' : 'data';
+    if (to === 'viewport' && from === 'data' && !viewportDrawingTool(d.tool)) to = 'data';
+    if (to === 'viewport') {
+      const given = viewportPoints === undefined ? null : readViewportPoints(viewportPoints);
+      if (to === from) return given === null ? rest : { ...rest, viewportPoints: given };
+      const anchors = given ?? this.toViewport(points ?? d.points, d.paneIndex, d);
+      return anchors === null ? rest : { ...rest, space: 'viewport', points: [], viewportPoints: anchors };
+    }
+    if (to === from) return points === undefined ? rest : { ...rest, points };
+    const anchors = points ?? this.fromViewport(readViewportPoints(viewportPoints) ?? d.viewportPoints ?? [], d.paneIndex, d);
+    return anchors === null ? rest : { ...rest, space: 'data', points: anchors };
   }
 }

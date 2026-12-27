@@ -233,6 +233,7 @@ raw path data may do the same, and loses only the fill if it does not.
 | `iconSvg(id, opts?)` / `chromeIconSvg(id, opts?)` | A complete inline `<svg>` string in `currentColor`, the accent included; `size` in px or `'1em'` (an `IconSvgOptions`). Throws on an unknown id |
 | `iconSprite(ids?)` / `iconUse(id, opts?)` | One hidden symbol sheet (ids `oac-icon-<id>`, `ICON_SYMBOL_PREFIX`) and the per-glyph `<use>`; symbols carry no stroke weight, so it inherits from the frame, and an accent carries only `fill="currentColor" stroke="none"` |
 | `toolCursor(id, opts?)` | A CSS `cursor` value carrying the glyph over a contrasting halo, its accent filled; `size` 1..128 (default 20), `hotspot` (default the centre), `color`, `halo`, `fallback` (a `ToolCursorOptions`) |
+| `chromeCursor(id, opts?)` | The same kind of cursor from a chrome glyph (`CHROME_ICONS`), for a mode of the pointer rather than a tool: the eraser, the dot cursor. Same options |
 
 The chrome ids a host may code against, besides the chart types, are
 (the 29 of the first row since 2.5.9, the rest since 2.5.10):
@@ -359,6 +360,13 @@ list in the unit test, since hosts name these ids in their own code.
 | Patterns | `head-shoulders` | 7 | 7 | |
 | Analysis | `anchored-vwap` | 1 | 1 | |
 | Analysis | `fixed-range-volume-profile` | 2 | 2 | |
+| Arrows | `arrow-marker`: a filled arrow, a fine tail widening to a broad head; one click is the tail, the head lands 60 px up and right (since 2.7.5) | 1 | 2 (via `expand`) | |
+| Text / notes | `anchored-text`: the text tool pinned to the screen (`placeIn: 'viewport'`) | 1 | 1 | |
+| Patterns | `triangle-pattern`: A to D, the sides A to C and B to D run on, dotted, to their apex, the triangle shaded | 4 | 4 | |
+| Patterns | `three-drives`: three drives and two corrections, each drive's dotted join labelled with its run over the correction | 7 | 7 | |
+| Forecasting | `projection`: a sector about the first anchor, its radius to the second, swept towards the third | 3 | 3 | |
+| Pitchforks | `pitchfan`: the pitchfork's levels as rays from the pivot, each band shaded in its level's colour | 3 | 3 | |
+| Gann | `gann-square-fixed`: a square of fixed proportions about the first anchor, the second on its first arc | 2 | 2 | |
 
 Those five are the only shortcuts. `registeredDrawingTools()` returns every descriptor (`id`, `name`, `points`, `shortcut`, `defaultStyle`); `BUILTIN_DRAWING_TOOLS` is the same list in toolbar order.
 
@@ -386,7 +394,7 @@ Tool-specific `defaultStyle` values that change behaviour, not just colour:
 - **`zIndex` is paint order.** Below zero paints under the series, at or above zero over it; ties break by list order, so `drawings()` is the paint order. `sortByZIndex(list)` is the stable sort the layer uses, and `DrawingLayerOrder` (`'bottom' | 'series' | 'top'`) is which layer a pane primitive is. A default of 0 paints exactly where 1.9.2 painted.
 - **`stackAbove` places a drawing in the series band.** It names an entry of `chart.seriesStack(paneIndex)` (`'source:primary'` or `'indicator:<id>'`); the drawing paints right after that entry's series and before the next entry's, and `zIndex` orders the drawings on the same entry. The controller keeps a `'series'` layer per used entry, placed with `chart.setPrimitiveStackAbove`, and the front layer answers hits for every layer of the pane, front to back (body hits from a lower layer carry `paintedBy`). While the entry plots no series on the drawing's pane it paints in front by `zIndex`; `stackAbove` is kept, saved, migrated (a non-string is dropped) and carried by duplicate and the clipboard. `DrawingPatch.stackAbove` sets it or, with `null`, clears it. A host without `seriesStack` / `setPrimitiveStackAbove` (both optional on `DrawingChartHost`) paints every drawing by `zIndex`.
 - **`props`** is a JSON-safe bag for a tool's extras (a table's cells, a callout's tail side), persisted verbatim.
-- **`intervals`** (`DrawingIntervalRange`, `{ from?, to? }`) is the range of chart intervals the drawing is shown on; absent means every interval. See the Visibility per interval section below.
+- **`intervals`** (`DrawingIntervalRange`, `{ from?, to? }`, or since 2.7.5 `DrawingIntervalUnits`, `{ units }`) is the chart intervals the drawing is shown on; absent means every interval. See the Visibility per interval section below.
 - **`DRAWING_STATE_VERSION`** (`3`) is the newest document version this build reads and writes. A document is written as the lowest version that holds it: `3` when a drawing carries an interval range, else `2`, so a save without one is byte for byte what 2.5.8 wrote.
 
 ### Settings schema
@@ -401,7 +409,7 @@ const values = readDrawingSettings(d, schema);         // { 'style.color': '#..'
 draw.update(d.id, applyDrawingSettings(d, formState, schema));
 ```
 
-`SettingsField` is `{ path, label, kind, min?, max?, step?, options?, group? }`; `FieldKind` is `'color' | 'number' | 'select' | 'lineStyle' | 'boolean' | 'text' | 'opacity' | 'levels' | 'interval'` and `FieldGroup` is `'line' | 'fill' | 'text' | 'levels' | 'behavior' | 'visibility'`. A path is two segments under `style`, `text`, `props` or `intervals`, or one of `locked`, `visible`, `zIndex`, `space`. `textIsContent` is true for `text`, `callout`, `note`, `balloon`, `comment`, `signpost`, `price-note` and `table`: ask for the text the moment the tool is placed. `readDrawingSetting(d, path)` reads one value (`levels` comes back as a copy). `coerceSettingValue(field, raw)` turns a form string into what the kind stores. `applyDrawingSettings` returns whole `style` / `text` bags; with a schema it coerces and drops undeclared paths, and a value of `undefined` deletes the key (the host's "reset to default"). A custom tool builds its own with `composeSettings([LINE_FIELDS, FILL_FIELDS], { textIsContent })`, from the shared lists `LINE_FIELDS`, `FILL_FIELDS`, `EXTEND_FIELDS`, `LEVEL_FIELDS`, `TEXT_FIELDS`, `FONT_FIELDS`, `SHAPE_TEXT_FIELDS`, `PLATE_TEXT_FIELDS`, the single fields `COLOR_FIELD`, `LINE_WIDTH_FIELD`, `LINE_STYLE_FIELD`, `SHOW_LABELS_FIELD`, `TEXT_VALUE_FIELD`, the interval pair `INTERVAL_FIELDS` (no tool declares it; a host that lists intervals adds it, see the Visibility per interval section below), and the option lists `LINE_STYLE_OPTIONS`, `ALIGN_OPTIONS`, `VALIGN_OPTIONS`, `TEXT_POSITION_OPTIONS`, `FONT_OPTIONS`. `drawingSettingsSchema` is a registry lookup (a tool without a declaration gets the line fields), which is why it lives in registry.ts rather than with the pure schema helpers.
+`SettingsField` is `{ path, label, kind, min?, max?, step?, options?, group? }`; `FieldKind` is `'color' | 'number' | 'select' | 'lineStyle' | 'boolean' | 'text' | 'opacity' | 'levels' | 'interval'` and `FieldGroup` is `'line' | 'fill' | 'text' | 'levels' | 'behavior' | 'visibility'`. A path is two segments under `style`, `text`, `props` or `intervals`, or one of `locked`, `visible`, `zIndex`, `space`. `textIsContent` is true for `text`, `callout`, `note`, `balloon`, `comment`, `signpost`, `price-note` and `table`: ask for the text the moment the tool is placed. `readDrawingSetting(d, path)` reads one value (`levels` comes back as a copy). `coerceSettingValue(field, raw)` turns a form string into what the kind stores. `applyDrawingSettings` returns whole `style` / `text` bags; with a schema it coerces and drops undeclared paths, and a value of `undefined` deletes the key (the host's "reset to default"). A custom tool builds its own with `composeSettings([LINE_FIELDS, FILL_FIELDS], { textIsContent })`, from the shared lists `LINE_FIELDS`, `FILL_FIELDS`, `EXTEND_FIELDS`, `LEVEL_FIELDS`, `TEXT_FIELDS`, `FONT_FIELDS`, `SHAPE_TEXT_FIELDS`, `PLATE_TEXT_FIELDS`, `LINE_TEXT_FIELDS` (since 2.7.5: a line's label, `text.valign` `top` / `middle` / `bottom` reading above, on or below the stroke), the single fields `COLOR_FIELD`, `LINE_WIDTH_FIELD`, `LINE_STYLE_FIELD`, `SHOW_LABELS_FIELD`, `TEXT_VALUE_FIELD`, the interval pair `INTERVAL_FIELDS` (no tool declares it; a host that lists intervals adds it, see the Visibility per interval section below), and the option lists `LINE_STYLE_OPTIONS`, `ALIGN_OPTIONS`, `VALIGN_OPTIONS`, `TEXT_POSITION_OPTIONS`, `FONT_OPTIONS`. `drawingSettingsSchema` is a registry lookup (a tool without a declaration gets the line fields), which is why it lives in registry.ts rather than with the pure schema helpers.
 
 ## DrawingController API
 
@@ -483,6 +491,7 @@ step nowhere. See
 | `cancel()` | Drop the anchors placed so far; disarms the tool unless `stayInDrawingMode` keeps it (a second call then disarms). Also ends a drag in hand or a temporary measure first. Returns whether anything changed. |
 | `measuring()` | Whether a temporary measure (Shift+click on empty space) is on the chart; `draw:measure` (`{ active }`) fires as one starts and goes. (since 2.5.9) |
 | `setEraser(active)` / `erasing()` | Eraser mode: a click on a drawing deletes it, a drag deletes what it crosses, one undo step each; read-only, locked, unselectable and hidden drawings stay. Turning it on disarms any tool; `setTool`, `cancel()` and `setEraser(false)` turn it off. `draw:eraser` (`{ active }`) fires on each change. (since 2.5.9) |
+| `setRuler(active)` / `ruling()` | Ruler mode, a measure that is never a drawing: the next click, or a press-drag, puts down a temporary ruler that reads as a Shift+click one (labels, `measureBands`); a second click, or the drag's release, holds it still, and the click after takes it away and ends the mode. Nothing enters the model, undo or a save. Turning it on disarms any tool and the eraser; `setTool`, `cancel()` and `setRuler(false)` end it. `draw:ruler` (`{ active }`) fires on each change. (since 2.7.5) |
 | `popAnchor()` | Remove the last anchor of a `points: 0` tool still being placed (the Backspace of placement). Fixed-anchor and freehand tools have nothing to pop. |
 | `hovered()` | Id of the unselected drawing under the pointer, or `null`. Fed by the chart's `hover` event; `drawing:hover { id }` fires when it changes. |
 | `magnetMode()` | The resolved `MagnetMode` (`'off' | 'weak' | 'strong'`), after the boolean shorthand is mapped. |
@@ -504,9 +513,9 @@ step nowhere. See
 | `interval()` / `shownOnInterval(id)` / `hiddenOnInterval()` | The chart interval drawings are shown for (the data context's `interval`, or `null`), whether a drawing's `intervals` range admits it, and the ids of every drawing it hides, in model order. See the Visibility per interval section below. |
 | `destroy()` | Unhooks listeners, removes every pane layer, releases placement mode. |
 
-Events on the chart bus: `draw:tool`, `draw:add`, `draw:update`, `draw:remove`, `draw:select` (the primary id), `draw:copy`, `draw:cut`, `draw:paste`, plus the 2.0 pair `drawing:select` (`{ ids }`, the whole selection) and `drawing:change` (`{ ids, kind: 'add' | 'update' | 'remove' | 'reorder' }`, one per mutation, after the per-drawing `draw:*` events; `ids` is empty for a history step that changed no drawing, a study anchor's drag and its undo or redo), and `drawing:hover` (`{ id: string | null }`, when the unselected drawing under the pointer changes). `DrawingChangeKind` names the `kind` union. `DrawingChangeEvent` names the whole payload: `linked: true` on a linked chart's commit, and `step` (2.5.6) on the change that closes a recorded undo step, the number `historySteps()` lists it under; a forced edit, a linked commit, a restore and an `undo`/`redo` carry none.
-The modifier gestures (since 2.5.9) add `draw:measure` (`{ active }`), as a temporary measure starts and goes, and `draw:eraser` (`{ active }`), as eraser mode turns on and off; see Modifier gestures.
-Since 2.6.0 importing the tier adds every one of these names to `ChartEventMap`, so `chart.on('draw:add', (e) => e.drawing)` is typed; the payload types `DrawingEvent`, `DrawingListEvent`, `DrawingIdsEvent`, `DrawingIdEvent`, `DrawingToolEvent` and `DrawingModeEvent` are exported beside `DrawingChangeEvent`. The two families are two granularities and both stay: `draw:*` per drawing (carrying it) and per tool, `drawing:*` per mutation and per selection change. See [events-and-state](events-and-state.md).
+Events on the chart bus: `draw:tool`, `draw:add`, `draw:update`, `draw:remove`, `draw:select` (the primary id), `draw:copy`, `draw:cut`, `draw:paste`, plus the 2.0 pair `drawing:select` (`{ ids }`, the whole selection) and `drawing:change` (`{ ids, kind: 'add' | 'update' | 'remove' | 'reorder' }`, one per mutation, after the per-drawing `draw:*` events; `ids` is empty for a history step that changed no drawing, a study anchor's drag and its undo or redo), and `drawing:hover` (`{ id: string | null }`, when the unselected drawing under the pointer changes), and since 2.7.5 `drawing:dblclick` (`{ id }`, a double-click on a drawing with no tool armed; it marks the chart's `dblclick` handled, so the view does not reset). `DrawingChangeKind` names the `kind` union. `DrawingChangeEvent` names the whole payload: `linked: true` on a linked chart's commit, and `step` (2.5.6) on the change that closes a recorded undo step, the number `historySteps()` lists it under; a forced edit, a linked commit, a restore and an `undo`/`redo` carry none.
+The modifier gestures (since 2.5.9) add `draw:measure` (`{ active }`), as a temporary measure starts and goes, and `draw:eraser` (`{ active }`), as eraser mode turns on and off; see Modifier gestures. Since 2.7.5 `draw:ruler` (`{ active }`) fires as ruler mode (`setRuler`) turns on and off.
+Since 2.6.0 importing the tier adds every one of these names to `ChartEventMap`, so `chart.on('draw:add', (e) => e.drawing)` is typed; the payload types `DrawingEvent`, `DrawingListEvent`, `DrawingIdsEvent`, `DrawingIdEvent`, `DrawingToolEvent` and `DrawingModeEvent` are exported beside `DrawingChangeEvent`. The two families are two granularities and both stay: `draw:*` per drawing (carrying it) and per tool, `drawing:*` per mutation and per selection change. See [events-and-state](events-and-state.md). Since 2.7.5 `DrawingEvent.placed` is `true` on the `draw:add` of a drawing the user completed with a tool; a paste, a duplicate, an undo or redo and a host `add` leave it out.
 
 **The controller listens on `chart.on(...)`, not `subscribeClick` / `subscribeDrag`.** A drag subscription is what makes an `ns-resize` order line draggable, and drawings do not need one; the host keeps either surface for its own order lines.
 
@@ -741,6 +750,8 @@ Five optional descriptor fields change *placement*; `progressive` also changes w
 | `freehand: true` | Sample the cursor while held, commit on release. Requires `points: 0`. Only the end anchors get handles. |
 | `progressive: true` | Paint the tool itself while it is placed, from its second anchor on, in place of the dashed guide. Only for a `draw` that paints whatever anchors it is given, from two up to `points`; the finished tool may take any number. The Elliott counts set it. |
 | `angleLock: true` | Shift snaps the free end of a two-anchor tool to 45 degree steps on screen, while placing and while dragging a handle. The line family sets it; a rectangle's opposite corner is not a line end, so shapes leave it off. |
+| `spansPanes: true` | Placed by time alone, so the drawing paints, and is grabbed, in every pane, while its anchor's price stays in the pane it was placed in (a drag or handle from another pane moves only the time). Since 2.7.5 its handle sits in the middle of each pane, one per pane. The vertical line sets it; a tool whose geometry reads an anchor's height must not. |
+| `placeIn: 'viewport'` | A pick places the drawing pinned to the screen when the caller names no space (`setTool(id)` alone); the tool must allow `viewport`. `anchored-text` sets it |
 | `expand(clicked, { barSeconds, visibleBars, toPixel?, fromPixel? })` | Turn the clicked anchors into the full anchor set, so fewer clicks can drop a complete editable default. Every returned point stays a draggable handle. `toPixel` / `fromPixel` are present only when the host can map coordinates; a tool that sizes in pixels falls back to chart units without them. |
 | `constrain(points, handle)` | The anchors to keep after one moved: `handle` is the dragged index, or `null` for a `points` patch. Pure. The position tools reflect the level that was NOT moved across the entry when both land on one side, so the one under the hand stays put. |
 
@@ -840,6 +851,23 @@ The 2.0 entry also names the measurement, shape, freehand, fib and cycle familie
 `SINE_LINE`. The remaining tools are registered by `registerBuiltinDrawingTools()` and reachable
 through `getDrawingTool(id)` / `hasDrawingTool(id)` / `registeredDrawingTools()`.
 
+`createMeasureTool(MeasureToolOptions)` builds the `measure` tool with a host label:
+`labels(facts: MeasureFacts, format)` returns the lines (`facts` holds `change`,
+`percent`, `bars`, `seconds` and, when the pane has volume, `volume`). Register the
+result under `measure` with `registerDrawingTool` to translate or reword the label;
+`MEASURE` is `createMeasureTool()`.
+
+Since 2.7.5 `createPositionTool(id, name, long, PositionToolOptions)` builds a long or short
+position tool sized the host's way when dropped with one click: `PositionToolOptions` is
+`{ ratio?: number (2, reward over risk), riskPx?: number (64), widthPx?: number (150), ticks?: number }`;
+`ticks` sizes the stop in the pane's price step (`ExpandContext.tickSize`, the scale's
+`minMove`, also new) and the target `ratio` times that, falling back to `riskPx` on a pane
+without a step. Register it under `long-position` / `short-position` to replace the built-in;
+with no options it is the built-in. `DrawingTool.landAnchor(index, at, pts)` (since 2.7.5)
+places anchor `index` where the tool means it, in screen px, on placement and on its handle's
+drag: the parallel channel's third anchor lands on the base's midpoint column with the
+parallel through the pointer, so a channel on a sloped base no longer misses the click.
+
 Clipboard persistence uses `DRAWING_CLIPBOARD_KEY` (`'openalgo-charts/drawings'`)
 and `DRAWING_CLIPBOARD_VERSION` (`3`, tracking `DRAWING_STATE_VERSION`: the newest payload version
 read. A payload is written as the lowest version that holds it, 3 only when a drawing carries an
@@ -853,6 +881,21 @@ copy or a `duplicate` makes. `DRAW_TIER` is the tier constant.
 |---|---|
 | `DrawingChartHost` | What `new DrawingController(chart)` accepts. Wire the controller to something other than a `Chart` by satisfying this |
 | `ExpandContext` | The argument to `DrawingTool.expand`, so a custom tool can type its own implementation |
+| `DrawingSelectionStyle` | Since 2.7.5, `DrawingControllerOptions.selection`: `{ axisMarks?, markFill?, markInk?, bandFill?, handleRadius?, handleFill?, handleStroke?, handleStrokeWidth?, hoverHalo? }`. `axisMarks: true` puts a selected drawing's anchor prices and times on the axes (through `IPrimitive.axisMarks`) with a band between; `DrawingTool.axisAnchors(d, theme)` returns the `{ prices, times }` a tool names (horizontal line and ray: price; vertical line: time; viewport drawings none), and may add `priceColors` beside `prices` to fill a tag in its own colour (the long and short positions: the target in `props.profitColor` or the theme's up colour, the entry in the drawing's colour, the stop in `props.lossColor` or the down colour; their times are the box's two edges). `DrawingStyle.priceTag` (`'pane'` default, `'axis'`, `'none'`) on a horizontal line or ray and `DrawingStyle.showTime` on a vertical line keep a mark in the drawing's colour whether selected or not |
+| `DrawingControllerOptions.text` | Since 2.7.5, `(key: DrawingTextKey, vars) => string \| undefined` rewords the texts tools print, passed to each tool as `DrawContext.text`. Keys: `position.header` (`direction`, `rr`), `position.target` and `position.stop` (`amount`, `percent`, `price`, `rr`), `position.footer` (`money`, `qty`, `rr`), and the measure's `measure.change` (`change`, `percent`, `ticks`: the change in the pane's price steps, empty without one), `measure.span` (`bars`, `span`, `days`, `hours`, `minutes`) and `measure.volume` (`volume`); a `createMeasureTool({ labels })` host label still wins. A line break starts a new line of the label; undefined keeps the tool's English. |
+| `DrawingStyle.midline` | Since 2.7.5, the parallel channel paints a line halfway between its two lines when `midline` is true (default false), in the line colour, `midlineStyle` (default `'dashed'`) and `midlineWidth` (default 1); the channel's schema lists the three. Hit testing is unchanged. |
+| `DrawingStyle.curve` | Since 2.7.5, on the brush and highlighter: `'uniform'` (default, the spline as before) or `'centripetal'` (alpha 0.5), which cannot overshoot inside a segment, so a drag that pauses and then flicks stays on its line. Not in the schema: a host sets it as a tool default. `catmullRom(ctx, points, tension, curve)` takes the same choice; centripetal ignores `tension`. |
+| `DrawingStyle.levelsFrom` and the fib label options | Since 2.7.5, on the fib retracement and extension: `levelsFrom` (`'start'` default, `'end'` puts ratio 0 on the leg's end), `levelLabel` (`'percent'` default, `'ratio'` prints 0.236), `levelPrice` (`'after'` default, `'parens'`, `'none'`), `levelLabelSide` (`'inside'` default, `'left'` right-aligns each label just left of the ladder), `legStyle` and `legColor` for the trend leg (default the drawing's). Drawing, hit testing and the alert value read one helper, so an alert on a level follows `levelsFrom`. All are in the two tools' schema; the defaults paint as before. |
+| `DrawingHandle` | Since 2.7.5, an entry of `DrawingTool.handles(pts, drawing)`: `{ at, cursor? }`. The list starts with the anchors (index `i < points.length` is anchor `i`) and goes on with virtual handles, which `DrawingTool.dragHandle(index, to, points, drawing)` turns into new anchors; hit ids stay `draw:<id>#<index>`. The rectangle offers 8 (anchors, the other corners, then the mid-edges on the first anchor's row, the second's column, the second's row, the first's column); the parallel channel 6 (its anchors, the second line's two ends, then the base's middle: an end of the second line moves that end of the channel with the width kept, the base's middle moves the base alone). Data-space drawings only |
+| `measureBands` option | Since 2.7.5, `DrawingControllerOptions.measureBands?: boolean` (default false): the Shift+click ruler tags its two prices and times on the axes with a band between, in the selection look's colours (`selection.markFill`, `markInk`, `bandFill`), whatever `selection.axisMarks` says; off, the ruler puts nothing on the axes. `DrawingLayer.setPreview(drawing, marks?)` takes `'selected'` (default), `'own'` or `'none'`. The measure's label stays inside the pane: below the box unless that would leave the pane, then above it, clamped to the plot. |
+| `magnetIndicators` option | Since 2.7.5, `DrawingControllerOptions.magnetIndicators?: boolean` (default false): on the price pane the magnet also offers the values the visible overlay studies plot at the bar (an EMA, a band); hidden studies and transparent helper plots are skipped. A study pane always snaps to its plots. `magnetPoint` takes it as its last argument. |
+| `magnetRadius` option | Since 2.7.5, `DrawingControllerOptions.magnetRadius?: MagnetRadius` (`{ weak?: number; strong?: number }`, media px): how far the weak magnet reaches (default 8) and the strong one (default no limit, the nearest O/H/L/C always wins) |
+| `selectAdditive` option | Since 2.7.5, `DrawingControllerOptions.selectAdditive?: 'shift-or-mod' \| 'mod'` (default `'shift-or-mod'`): which keys add a clicked drawing to the selection; under `'mod'` a Shift click replaces it |
+| Hit options | Since 2.7.5, `DrawingControllerOptions.hitInteriors?: boolean` (default true; false leaves a filled shape pickable by its outline only, unless its tool sets `DrawingTool.hitInterior: true`), `hitTolerance?: number` (body grab radius in media px, default 6, scaled for touch) and `lockedSelectable?: boolean` (default false; true lets a click select a locked drawing, which still shows no handles and does not drag, nudge, delete or erase) |
+| `cursors` option | Since 2.7.5, `DrawingControllerOptions.cursors?: DrawingCursors` (`{ body?; handle?; dragging? }`, CSS cursor names): over a body (default `'move'`), over a handle (default `'grabbing'`; a tool's own handle cursor, such as a rectangle's resize cursors, wins) and while a drawing is held (default the cursor it was grabbed with), carried by `PrimitiveHit.dragCursor` |
+| `nudge` option | Since 2.7.5, `DrawingControllerOptions.nudge?: 'pixel' \| 'tick'` (default `'pixel'`): with `'tick'`, `nudge(ids, dx, dy)` reads only the signs, one bar index along (across data gaps, into projected slots) and one `minMove` of the pane up or down (a pixel on a pane without a step); pinned drawings move in pixels |
+| `DrawingPlacementStyle` | Since 2.7.5, `DrawingControllerOptions.placement`: `{ dragCommits?: boolean (true), previewOpacity?: number (0.7), anchorRing?: boolean (false), snapTimeToBars?: boolean (false) }`. `dragCommits: false` ignores the release half of a drag (`viaDrag`) as an anchor; `snapTimeToBars` puts every placed, body-dragged or handle-dragged anchor on the nearest bar time (`indexToTimeFloat` of the rounded index, so a projected slot past the last bar) |
+| `LabelFrame` | Since 2.7.5 (with `DrawingControllerOptions.labelPlaceholder?: string`, a dimmed hint painted in the frame of a selected drawing whose label is empty; unset paints nothing), what `DrawingTool.labelFrame(pts, drawing)` returns: `{ x, y, width, height, angle, align }`, the label's centre, size and turn in media px. The trend line, ray, extended line and arrow label along the segment (kept upright, above by default); the rectangle and the ellipse report their level label. An editor lies over it |
 | `DrawingInput` / `DrawingPatch` / `DrawingsDocument` | What `add` accepts, what `update` accepts, what `toJSON` returns |
 | `DrawingText` / `FibLevel` | The text block and one level of a ladder (see the 2.0 model above) |
 | `MagnetMode` | `'off' | 'weak' | 'strong'`, what `magnet` resolves to and `magnetMode()` returns |
@@ -1250,7 +1293,7 @@ it flag by flag.
 | Ctrl held | placing an anchor, dragging a handle or a shape: the strong magnet while held | `snapModifier` |
 | Shift+click | empty chart space, no tool armed: a temporary measure | `measure` |
 | Ctrl+drag | empty chart space, no tool armed: box select (Ctrl+Shift+drag adds to the selection) | `boxSelect` |
-| Alt+drag | a drawing's body: drag a copy, leaving the drawing | `dragCopy` |
+| Alt+drag | a drawing's body: drag a copy, leaving the drawing | `dragCopy` (`true` = `'alt'`; since 2.7.5 `'mod'` copies on Ctrl/Cmd+drag and Alt+drag moves) |
 
 ### The magnet everywhere (since 2.5.9)
 
@@ -1415,6 +1458,36 @@ How intervals compare:
 - A stored or requested range keeps only ends that are non-blank strings, and
   one naming neither end is no range.
 
+### Visibility per interval unit (since 2.7.5)
+
+`Drawing.intervals` may instead be a `DrawingIntervalUnits`, the form the
+Visibility rows write: `{ units: { minute: { from: 1, to: 15 }, hour: false } }`.
+Per `IntervalUnit` (`'tick' | 'second' | 'minute' | 'hour' | 'day' | 'week' |
+'month'`), `false` hides the drawing at every count, a range shows it at the
+counts inside (ends included), and an absent unit shows it at every count. A
+range cannot say "minutes 1 to 15 and days, but no hours"; this form can.
+`INTERVAL_UNITS` lists every `IntervalUnit` shortest first (ticks, which
+have no length, before seconds): the order the Visibility rows come in.
+
+- `intervalUnitOf(code)` reads the chart interval as a unit and a count: a
+  fixed length to the largest of week, day, hour, minute and second dividing
+  it (`60m` is hour 1), a calendar interval to months (a quarter is month 3,
+  a year month 12), a tick interval to ticks. A volume interval, or a code
+  nothing resolves, is no unit and never hides a drawing.
+- `INTERVAL_UNIT_BOUNDS` are the counts each unit offers (seconds and minutes
+  1 to 59, hours 1 to 24, days 1 to 366, weeks 1 to 52, months 1 to 12, ticks
+  1 to 1000). A stored count that is not a whole number inside them is
+  dropped, so is an unknown unit, and a form left limiting nothing is none.
+- `visibilityPreset('current-and-above' | 'current-and-below' | 'current-only'
+  | 'all', interval)` is what the Visibility submenu writes; `'all'` is null.
+- `rangeToUnits(range)` shows a version 3 range as units, for a tab that
+  edits it in rows. A range is never rewritten on load: it filters as before.
+- **Documents:** `toJSON()`, the clipboard and `migrateDrawings` write version
+  4 only while a drawing carries `units`, so a document without one stays the
+  version 2 or 3 an earlier build reads. `DRAWING_STATE_VERSION` is 4. An
+  earlier build reading a version 4 document drops the units it cannot read
+  and shows the drawing everywhere; its clipboard refuses the payload.
+
 **The chart's interval is its data context's.** The controller reads
 `chart.getDataContext()?.interval` (optional on `DrawingChartHost`) when it is
 built, and follows every `data:context`; a host with no `getDataContext` is
@@ -1495,3 +1568,7 @@ history like any other forced patch.
   what it knows is kept and the rest dropped, since refusing it would empty
   the chart on load. The clipboard, which can refuse without losing anything,
   refuses a payload newer than `DRAWING_CLIPBOARD_VERSION`.
+
+### Every drawing at once
+
+`DrawingController.setOptions({ hidden })` takes every drawing off the chart and `setOptions({ locked })` holds every one where it is, each drawing's own `visible` and `locked` untouched: hidden, nothing paints and nothing can be picked or erased; locked, nothing can be picked, dragged, reshaped or erased, while a new drawing can still be made. Either one turning on empties the selection; off again, every drawing is as it was.

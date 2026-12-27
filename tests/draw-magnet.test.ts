@@ -94,6 +94,29 @@ describe('the magnet pulls a handle in hand', () => {
     expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time + 5, price: far });
   });
 
+  it('weak radius from options', () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { magnet: 'weak', magnetRadius: { weak: 48 } });
+    const d = trendLine(draw);
+    const lowest = Math.min(BARS[30].open, BARS[30].close, BARS[30].low);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time, price: below(chart, lowest, 40) });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time, price: BARS[30].low });
+    const far = below(chart, lowest, 60);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time + 5, price: far });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time + 5, price: far });
+  });
+
+  it('a strong radius lets go past it', () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { magnet: 'strong', magnetRadius: { strong: 20 } });
+    const d = trendLine(draw);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time, price: below(chart, BARS[30].low, 10) });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time, price: BARS[30].low });
+    const far = below(chart, BARS[30].low, 30);
+    dragHandle(chart, d.id, 1, { time: BARS[30].time + 5, price: far });
+    expect(draw.get(d.id)!.points[1]).toEqual({ time: BARS[30].time + 5, price: far });
+  });
+
   it('off: a handle follows the pointer exactly, as it always has', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);
@@ -276,5 +299,44 @@ describe('barAt', () => {
     expect(barAt(chart, BARS[12].time + 25)).toEqual(bar(12));
     expect(barAt(chart, BARS[12].time + 35)).toEqual(bar(13));
     expect(barAt(chart, BARS[BARS.length - 1].time + 50 * STEP)).toBeNull();
+  });
+});
+
+describe('magnetIndicators: the price pane also snaps to overlay studies (I5.5)', () => {
+  const setup = (magnetIndicators?: boolean) => {
+    const chart = makeChart();
+    const ema = chart.addIndicator('ema');
+    const draw = new DrawingController(chart, { magnet: 'strong', ...(magnetIndicators === undefined ? {} : { magnetIndicators }) });
+    const plot = Object.keys(ema.values())[0]!;
+    const value = (i: number): number => ema.values()[plot]![i] as number;
+    return { chart, ema, draw, value };
+  };
+
+  it('magnetIndicators snaps to an EMA value on the price pane', () => {
+    const { chart, draw, value } = setup(true);
+    const b = bar(60);
+    expect(Number.isFinite(value(60))).toBe(true);
+    expect([b.open, b.high, b.low, b.close]).not.toContain(value(60));
+    draw.setTool('horizontal-line');
+    chart.emit('crosshair:move', { time: b.time, price: value(60), paneIndex: 0, bar: b });
+    chart.emit('click', { id: null, time: b.time + 9, price: value(60), paneIndex: 0, point: { x: 0, y: 0 } });
+    expect(draw.drawings()[0]!.points[0]).toEqual({ time: b.time, price: value(60) });
+    expect(magnetPoint(chart, { time: b.time, price: value(60) }, 0, 'weak', 0, b, {}, true)).toEqual({ time: b.time, price: value(60) });
+  });
+
+  it('off: O/H/L/C only', () => {
+    const { chart, draw, value } = setup();
+    const b = bar(60);
+    draw.setTool('horizontal-line');
+    chart.emit('crosshair:move', { time: b.time, price: value(60), paneIndex: 0, bar: b });
+    chart.emit('click', { id: null, time: b.time + 9, price: value(60), paneIndex: 0, point: { x: 0, y: 0 } });
+    expect([b.open, b.high, b.low, b.close]).toContain(draw.drawings()[0]!.points[0]!.price);
+  });
+
+  it('a hidden overlay is not offered', () => {
+    const { chart, ema, value } = setup(true);
+    ema.setVisible(false);
+    const b = bar(60);
+    expect([b.open, b.high, b.low, b.close]).toContain(magnetPoint(chart, { time: b.time, price: value(60) }, 0, 'strong', 0, b, {}, true)!.price);
   });
 });

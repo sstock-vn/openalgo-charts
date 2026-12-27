@@ -42,7 +42,7 @@ const CHROME_ID_LIST = [
   // Shipped through 2.5.9.
   'cursor', 'magnet', 'lock', 'unlock', 'eye', 'eye-off', 'star', 'star-filled', 'trash', 'settings',
   'undo', 'redo', 'copy', 'paste', 'duplicate', 'front', 'back', 'text', 'chevron-down', 'chevron-right',
-  'close', 'plus', 'minus', 'search', 'grid', 'link', 'unlink', 'camera', 'download',
+  'close', 'plus', 'minus', 'search', 'zoom-in', 'zoom-out', 'cursor-dot', 'cursor-demo', 'grid', 'link', 'unlink', 'camera', 'download',
   // Capture, navigation and the grid of charts.
   'capture-grid', 'chevron-up', 'chevron-left', 'chevrons-left', 'chevrons-right', 'check', 'more', 'grip', 'refresh', 'swap',
   'layout', 'maximize', 'restore', 'fullscreen', 'fullscreen-exit',
@@ -60,7 +60,7 @@ const CHROME_ID_LIST = [
   'buy', 'sell', 'close-position', 'reverse', 'bracket', 'dom-ladder',
   // Settings tabs and menu marks.
   'legend', 'axes', 'panels', 'trading', 'brush', 'above-series', 'behind-series', 'fit', 'coordinates',
-  'line-dashed', 'line-dotted', 'line-mixed',
+  'line-dashed', 'line-dotted', 'line-mixed', 'pencil',
 ];
 
 /** The transforms, by the id a host names each by; two of them are chart types as well. */

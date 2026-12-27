@@ -97,3 +97,39 @@ describe('doubleClick option', () => {
     expect(panes).toEqual([0, 1]);
   });
 });
+
+describe('doubleClick axes', () => {
+  const priceAxisX = W - 5;
+  const timeAxisY = H - 3;
+
+  it("axes 'chart' runs the plot action on an axis, as before", () => {
+    const { chart, el } = twoPanes({ doubleClick: { plot: 'reset', axes: 'chart' } });
+    dblclick(el, priceAxisX, 100);
+    expect(chart.getVisibleLogicalRange().from).toBeLessThan(10);
+  });
+
+  it("axes 'axis' on the price axis turns that axis to auto and keeps the time range", () => {
+    const { chart, el } = twoPanes({ doubleClick: { plot: 'none', axes: 'axis' } });
+    chart.setPriceAxisAutoFit(0, 'right', false);
+    expect(chart.priceAxisState(0)!.autoFit).toBe(false);
+    const before = chart.getVisibleLogicalRange();
+    dblclick(el, priceAxisX, 100);
+    expect(chart.priceAxisState(0)!.autoFit).toBe(true);
+    expect(chart.getVisibleLogicalRange()).toEqual(before);
+  });
+
+  it("axes 'axis' on the time axis resets time and leaves a manual price axis manual", () => {
+    const { chart, el } = twoPanes({ doubleClick: { plot: 'none', axes: 'axis' } });
+    chart.setPriceAxisAutoFit(0, 'right', false);
+    dblclick(el, 400, timeAxisY);
+    expect(chart.getVisibleLogicalRange().from).toBeLessThan(10);
+    expect(chart.priceAxisState(0)!.autoFit).toBe(false);
+  });
+
+  it("plot 'none' with axes 'axis' keeps the plot still", () => {
+    const { chart, el } = twoPanes({ doubleClick: { plot: 'none', axes: 'axis' } });
+    const before = chart.getVisibleLogicalRange();
+    dblclick(el, 400, 100);
+    expect(chart.getVisibleLogicalRange()).toEqual(before);
+  });
+});

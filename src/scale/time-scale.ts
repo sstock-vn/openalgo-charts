@@ -17,6 +17,13 @@ export interface TimeScaleOptions {
   maxBarSpacing: number;
   /** Empty bars of space kept to the right of the latest bar. */
   rightOffset: number;
+  /**
+   * Bars of the data a pan, a zoom or an explicit range keeps in view. With 0
+   * (the default) the view may leave the data altogether, which reads as an
+   * empty chart with no dates, no prices and no way back but a reset; a saved
+   * view taken there comes back empty after a reload too.
+   */
+  minVisibleBars: number;
 }
 
 export const DEFAULT_TIME_SCALE_OPTIONS: TimeScaleOptions = {
@@ -24,6 +31,7 @@ export const DEFAULT_TIME_SCALE_OPTIONS: TimeScaleOptions = {
   minBarSpacing: 1,
   maxBarSpacing: 80,
   rightOffset: 4,
+  minVisibleBars: 0,
 };
 
 export class TimeScale {
@@ -33,6 +41,7 @@ export class TimeScale {
   private readonly _fitRightOffset: number;
   private readonly _minBarSpacing: number;
   private readonly _maxBarSpacing: number;
+  private readonly _minVisibleBars: number;
   private _width = 0;
   private _baseIndex = 0;
 
@@ -45,6 +54,7 @@ export class TimeScale {
     this._fitRightOffset = Number.isFinite(o.rightOffset) ? o.rightOffset : DEFAULT_TIME_SCALE_OPTIONS.rightOffset;
     this._minBarSpacing = o.minBarSpacing;
     this._maxBarSpacing = o.maxBarSpacing;
+    this._minVisibleBars = o.minVisibleBars;
   }
 
   public setWidth(width: number): void {
@@ -76,8 +86,21 @@ export class TimeScale {
 
   public setRightOffset(value: number): void {
     const before = this.visibleRange();
-    this._rightOffset = value;
+    this._rightOffset = this._held(value);
     this._notifyChange(before);
+  }
+
+  /**
+   * `offset` moved just enough that `minVisibleBars` of the data stay in view:
+   * the newest ones inside the left edge, the oldest inside the right. When
+   * both cannot hold (fewer bars than that), the newest win.
+   */
+  private _held(offset: number): number {
+    const shown = Math.min(this._minVisibleBars, this._baseIndex + 1);
+    if (shown <= 0 || this._width <= 0) return offset;
+    const newest = this._width / this._barSpacing - shown + 0.5;
+    const oldest = shown - 0.5 - this._baseIndex;
+    return Math.min(Math.max(offset, oldest), newest);
   }
 
   /** Logical index of the latest bar; the right edge anchors to baseIndex+rightOffset. */
@@ -123,7 +146,7 @@ export class TimeScale {
     if (!(span > 0)) return;
     const before = this.visibleRange();
     this._barSpacing = this.constrainBarSpacing(this._width / span);
-    this._rightOffset = range.to - this._baseIndex;
+    this._rightOffset = this._held(range.to - this._baseIndex);
     // An explicit replacement also cancels host navigation that has not settled yet.
     this._onChange?.(before);
   }
@@ -161,7 +184,7 @@ export class TimeScale {
     // Re-anchor: indexToX(focusIndex) must still equal focusX.
     // width - (rightEdge - focusIndex) * bs = focusX
     const rightEdge = focusIndex + (this._width - focusX) / this._barSpacing;
-    this._rightOffset = rightEdge - this._baseIndex;
+    this._rightOffset = this._held(rightEdge - this._baseIndex);
     this._notifyChange(range);
   }
 

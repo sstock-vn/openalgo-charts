@@ -15,6 +15,10 @@ export interface OverlayOptions {
   placement?: 'below' | 'beside' | 'center';
   /** A second element the panel should clear when placed beside (the rail, not just the button in it). */
   edge?: HTMLElement | undefined;
+  /** Space between a panel placed beside and what it clears. Default 6. Since 2.7.5. */
+  gap?: number | undefined;
+  /** A panel placed beside starts this far below its anchor's top (negative: above), then is held inside. Default 0. Since 2.7.5. */
+  offsetY?: number | undefined;
   /** Draw a scrim and refuse outside dismissal. Default false; `center` placement implies it. */
   modal?: boolean;
   /** Where focus lands: an element, `null` to leave focus where it is, or the first control (default). */
@@ -53,6 +57,19 @@ export interface OverlayStack {
 }
 
 /**
+ * Take an overlay out once. A browser blurs a focused field while it removes
+ * it, and a blur handler that takes the node out itself (an inline editor's
+ * commit closing its panel) made that removal throw NotFoundError. So the
+ * field is blurred first, on an intact tree, and only what is still attached
+ * is removed.
+ */
+function detach(entry: OverlayEntry, focused: HTMLElement | null): void {
+  focused?.blur();
+  if (entry.el.parentNode !== null) entry.el.remove();
+  if (entry.scrim?.parentNode != null) entry.scrim.remove();
+}
+
+/**
  * One stack per widget. Each module opens and closes its own panel; what none
  * of them can know is what else is open. The stack knows: Escape closes only
  * the newest thing, Tab stays inside it, a press outside closes a popover but
@@ -71,8 +88,7 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
     if (i >= 0) stack.splice(i, 1);
     const active = doc.activeElement as HTMLElement | null;
     const inside = active !== null && entry.el.contains(active);
-    entry.el.remove();
-    entry.scrim?.remove();
+    detach(entry, inside ? active : null);
     entry.opts.anchor?.setAttribute('aria-expanded', 'false');
     // Only when focus was still in the overlay, or was lost with it: a click
     // that opened something else has already decided where focus goes next.
@@ -162,7 +178,7 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     layer.appendChild(el);
     if (placement === 'center') dragDialog(root, el);
-    else if (opts.anchor) placeAtAnchor(root, el, opts.anchor, placement, opts.edge);
+    else if (opts.anchor) placeAtAnchor(root, el, opts.anchor, placement, opts);
     stack.push(entry);
     listen();
     if (opts.initialFocus !== null) {
@@ -214,16 +230,17 @@ export function createOverlayStack(root: HTMLElement, doc: Document): OverlaySta
 }
 
 /** Put a popover below or beside the control it opened from, inside the widget. */
-function placeAtAnchor(root: HTMLElement, el: HTMLElement, anchor: HTMLElement, placement: 'below' | 'beside', edge: HTMLElement | undefined): void {
+function placeAtAnchor(root: HTMLElement, el: HTMLElement, anchor: HTMLElement, placement: 'below' | 'beside', o: OverlayOptions): void {
   const bounds = root.getBoundingClientRect();
   let anchorBox = boxIn(root, anchor);
-  if (placement === 'beside' && edge) {
-    const far = boxIn(root, edge);
+  if (placement === 'beside' && o.edge) {
+    const far = boxIn(root, o.edge);
     const right = Math.max(anchorBox.right, far.right);
     anchorBox = { ...anchorBox, right, width: right - anchorBox.left };
   }
+  const dy = o.offsetY ?? 0;
   const size = { width: el.offsetWidth, height: el.offsetHeight };
-  const at = placement === 'beside' ? placeBeside(anchorBox, size, bounds) : placeBelow(anchorBox, size, bounds);
+  const at = placement === 'beside' ? placeBeside({ ...anchorBox, top: anchorBox.top + dy }, size, bounds, o.gap) : placeBelow(anchorBox, size, bounds);
   el.style.left = at.left + 'px';
   el.style.top = at.top + 'px';
   anchor.setAttribute('aria-expanded', 'true');
@@ -250,6 +267,8 @@ export interface TipSpec {
   /** A second, muted line. */
   sub?: string | undefined;
   side?: TipSide;
+  /** `'inline'` puts `sub` on the title's line, for a compact rail tip. Default `'stacked'`. Since 2.7.5. */
+  layout?: 'stacked' | 'inline' | undefined;
 }
 
 /** A spec, or a function read at show time for a control whose label follows its state. */
@@ -302,6 +321,7 @@ export function createTipController(root: HTMLElement, layer: HTMLElement, doc: 
     }
     if (node.parentNode !== layer) layer.appendChild(node);
     tipFor = target;
+    node.classList.toggle('oac-tip--inline', spec.layout === 'inline');
     node.textContent = '';
     node.appendChild(doc.createTextNode(spec.title));
     if (spec.chord) {

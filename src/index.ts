@@ -8,7 +8,7 @@ export type {
   ChartOptions, ChartNavigationOptions, ChartWatermarkOptions, BrandingChangedEvent, PlotRect, AddSeriesOptions, CrosshairMoveEvent, ChartEventOptions,
   AddIndicatorOptions, ChartApplyOptions,
   ContextMenuEvent, ContextMenuTarget, ContextMenuTargetKind, PriceAxisState, LayoutChangeEvent, LayoutSetter,
-  AxisChromeOptions, ZoomAnchor, DoubleClickAction, DoubleClickEvent, ExportSvgOptions,
+  AxisChromeOptions, ZoomAnchor, DoubleClickAction, DoubleClickOptions, DoubleClickEvent, ExportSvgOptions,
   PointerModifiers, PointerKind, PointerSample, PointerInfo,
   ChartClickEvent, ChartEventClick, ChartDragEvent, ChartDragEndEvent, RendererFallbackEvent,
 } from './core/chart';
@@ -203,7 +203,7 @@ export type { SeriesApi, PriceScaleId, PriceFormat, BarConfirmationOptions, Seri
 
 // primitives / plugin API
 export { bestHit } from './primitives/primitive';
-export type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, PrimitiveAnchor, PrimitivePlacement, ZOrder } from './primitives/primitive';
+export type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, PrimitiveAnchor, PrimitivePlacement, ZOrder } from './primitives/primitive';
 export { IndicatorFill } from './primitives/indicator-fill';
 export type { IndicatorFillOptions, FillPoint, FillGradient } from './primitives/indicator-fill';
 export { IndicatorDrawings } from './primitives/indicator-draws';
@@ -293,7 +293,7 @@ export {
 export type {
   DataVariant, DataSession, DataAdjustment, DataVariantDimension, DataVariantCapabilities, DataVariantQuery, DataContextTarget,
 } from './feed/data-variant';
-export type { DataLoadingOptions, DataLoadingSnapshot, DataLoadingStatus, HistoryLoadingStatus, DataUpdateReason } from './feed/data-controller';
+export type { DataLoadingOptions, DataLoadingSnapshot, DataLoadingStatus, HistoryLoadingStatus, DataUpdateReason, InvalidBarsMode, InvalidBarsReport } from './feed/data-controller';
 export type { ChartDataContext, IndicatorDataChange, IndicatorDataStatus } from './model/indicator-registry';
 export { OpenAlgoDataFeed, mapHistoryResponse, rowTimeToUtcSeconds } from './feed/openalgo-rest';
 export type { OpenAlgoConfig } from './feed/openalgo-rest';

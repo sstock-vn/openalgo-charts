@@ -29,15 +29,16 @@
  * its price pane below its studies. On a chart with the price pane on top,
  * the default, that is the chart's own slot, as it always was.
  */
-import type { Drawing, DrawingIntervalRange, DrawingPoint, DrawingStyle, DrawingText, FibLevel } from './types';
+import type { Drawing, DrawingIntervalRange, DrawingIntervalUnits, DrawingPoint, DrawingStyle, DrawingText, FibLevel } from './types';
 import { DRAWING_STATE_VERSION } from './types';
 import { hasDrawingTool, viewportDrawingTool } from './registry';
 import { isColor, migrateDrawings } from './migrate';
 import { readViewportPoints } from './viewport';
-import { drawingsDocumentVersion, readIntervalRange } from './intervals';
+import { drawingsDocumentVersion } from './intervals';
+import { cloneIntervals, readIntervalVisibility } from './interval-units';
 import {
   isNum, isRecord, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
-  LINE_STYLES, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
+  isStyleWord, STYLE_COLORS, STYLE_ENUM_KEYS, STYLE_FLAGS, STYLE_NUMBERS,
 } from './drawing-fields';
 
 /**
@@ -97,6 +98,28 @@ export function systemClipboard(): ClipboardPort | null {
 }
 
 /**
+ * Drawings as the clipboard carries them: panes counted price pane first,
+ * the study panes after it in their order, the way a portable template
+ * counts them. A price pane at the top, where every build before the move
+ * kept it, is written exactly as before, and a drawing copied beside the
+ * candles pastes beside the candles on any chart in any arrangement.
+ */
+export function portablePanes(list: readonly Drawing[], price: number): Drawing[] {
+  return list.map((d) => ({ ...d, paneIndex: d.paneIndex === price ? 0 : d.paneIndex < price ? d.paneIndex + 1 : d.paneIndex }));
+}
+
+/**
+ * Fold a clipboard pane onto a pane a chart of `count` panes with its price
+ * pane at `price` actually has: clamped to the pane count in clipboard order,
+ * so a study drawing from a taller stack lands on the last study pane rather
+ * than on the price pane, then put in the chart's own slots around its price pane.
+ */
+export function clampClipboardPane(paneIndex: number, count: number, price: number): number {
+  const slot = count === 0 ? 0 : Math.min(paneIndex, count - 1);
+  return slot === 0 ? price : slot <= price ? slot - 1 : slot;
+}
+
+/**
  * A deep copy of `d` to insert as the user's own new drawing: no id, no
  * creation time and no policy, as a duplicate or a drag that copies makes.
  */
@@ -117,7 +140,7 @@ export function cloneDrawing(d: Drawing): Drawing {
   if (d.text !== undefined) out.text = { ...d.text };
   if (d.props !== undefined) out.props = JSON.parse(JSON.stringify(d.props)) as Record<string, unknown>;
   if (d.policy !== undefined) out.policy = { ...d.policy };
-  if (d.intervals !== undefined) out.intervals = { ...d.intervals };
+  if (d.intervals !== undefined) out.intervals = cloneIntervals(d.intervals);
   return out;
 }
 
@@ -156,7 +179,7 @@ export function encodeClipboardPayload(drawings: readonly Drawing[]): string {
         ...(d.stackAbove === undefined ? {} : { stackAbove: d.stackAbove }),
         ...(d.locked === undefined ? {} : { locked: d.locked }),
         ...(d.visible === undefined ? {} : { visible: d.visible }),
-        ...(d.intervals === undefined ? {} : { intervals: { ...d.intervals } }),
+        ...(d.intervals === undefined ? {} : { intervals: cloneIntervals(d.intervals) }),
         // No `policy`: it binds the drawing the host placed, and a paste is
         // the user's own drawing.
       })),
@@ -226,15 +249,15 @@ function sanitizeStyle(value: unknown): DrawingStyle | null {
     if (isUnsafeKey(key)) continue;
     if (++n > MAX_KEYS) return null;
     if ((LEGACY_TEXT_KEYS as readonly string[]).includes(key)) continue;
-    if (oneOf(key, STYLE_STRINGS)) {
-      // Both are colours, checked as the migration checks them (see `isColor`).
+    if (oneOf(key, STYLE_COLORS)) {
+      // Checked as the migration checks them (see `isColor`).
       if (isShortString(v) && isColor(v)) out[key] = v;
     } else if (oneOf(key, STYLE_NUMBERS)) {
       if (isNum(v)) out[key] = v;
     } else if (oneOf(key, STYLE_FLAGS)) {
       if (typeof v === 'boolean') out[key] = v;
-    } else if (key === 'lineStyle') {
-      if (oneOf(v, LINE_STYLES)) out[key] = v;
+    } else if (STYLE_ENUM_KEYS.includes(key)) {
+      if (isStyleWord(key, v)) out[key] = v;
     } else if (key === 'levels') {
       const levels = sanitizeLevels(v);
       if (levels !== null) out[key] = levels;
@@ -299,11 +322,13 @@ function sanitizePropValue(v: unknown, depth: number): unknown {
  * The interval range, all or nothing like the rest of an entry: a bound that
  * was written and cannot be read, or a range naming none, refuses the paste.
  */
-function sanitizeIntervals(value: unknown): DrawingIntervalRange | null {
-  const range = readIntervalRange(value);
-  if (range === null || !isRecord(value)) return null;
-  const kept = (key: 'from' | 'to'): boolean => (value[key] === undefined) === (range[key] === undefined);
-  return kept('from') && kept('to') ? range : null;
+function sanitizeIntervals(value: unknown): DrawingIntervalRange | DrawingIntervalUnits | null {
+  const read = readIntervalVisibility(value);
+  if (read === null || !isRecord(value)) return null;
+  // The units form: every unit written must read back as written.
+  if (read.units !== undefined) return JSON.stringify(read.units) === JSON.stringify(value.units) ? read : null;
+  const kept = (key: 'from' | 'to'): boolean => (value[key] === undefined) === (read[key] === undefined);
+  return kept('from') && kept('to') ? read : null;
 }
 
 /**

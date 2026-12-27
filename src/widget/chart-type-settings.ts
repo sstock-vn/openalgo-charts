@@ -15,6 +15,7 @@
  * schema rather than named here, so the dialog offers exactly the colours
  * the renderer paints.
  */
+import { colorPickerLook } from './color-picker';
 import { applyChartSettings, chartSettingsSchema, getSeriesTransform, readChartSettings } from 'openalgo-charts';
 import type { ChartSettingsValues, SeriesTransformSpec } from 'openalgo-charts';
 import { historyStep, type WidgetContext } from './context';
@@ -275,7 +276,7 @@ export function openChartTypeSettings(ctx: WidgetContext, anchor?: HTMLElement):
   const formHost = el(doc, 'div', 'oac-ctset__form');
   frame.body.appendChild(formHost);
   const form = renderForm(formHost, controls, {
-    idPrefix: id, translate: ctx.translate, openOverlay: ctx.openOverlay,
+    idPrefix: id, translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
     values: { ...readChartSettings(chart), mode: draft.mode, reversal: String(draft.reversal ?? 3) },
     onChange: (key, value) => {
       if (key === 'reversal') draft.reversal = Number(value);

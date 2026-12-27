@@ -201,3 +201,59 @@ describe('Alt+drag on a body moves a copy and leaves the drawing', () => {
     peerDraw.destroy();
   });
 });
+
+describe("dragCopy: 'mod'", () => {
+  const dragWith = (chart: Chart, id: string, from: DrawingPoint, modifiers: Record<string, boolean>): void => {
+    for (let i = 1; i <= 3; i++) {
+      chart.emit('drag', { id: `draw:${id}`, time: from.time + 600 * i, price: from.price + 3 * i, paneIndex: 0, fromTime: from.time, fromPrice: from.price, modifiers });
+    }
+    chart.emit('drag:end', {});
+  };
+
+  it('mod copies on Ctrl/Cmd drag', () => {
+    for (const key of ['ctrl', 'meta']) {
+      const chart = makeChart();
+      const draw = new DrawingController(chart, { gestures: { dragCopy: 'mod' } });
+      const d = line(draw);
+      const before = draw.get(d.id)!.points.map((p) => ({ ...p }));
+      dragWith(chart, d.id, grab(draw, d.id), { [key]: true });
+      expect(draw.drawings()).toHaveLength(2);
+      expect(draw.get(d.id)!.points).toEqual(before);
+    }
+  });
+
+  it('mod: Alt drag moves', () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { gestures: { dragCopy: 'mod' } });
+    const d = line(draw);
+    const before = draw.get(d.id)!.points.map((p) => ({ ...p }));
+    dragWith(chart, d.id, grab(draw, d.id), { alt: true });
+    expect(draw.drawings()).toHaveLength(1);
+    expect(draw.get(d.id)!.points).not.toEqual(before);
+  });
+
+  it("alt still copies when 'alt', and Ctrl drag moves", () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { gestures: { dragCopy: 'alt' } });
+    const d = line(draw);
+    dragWith(chart, d.id, grab(draw, d.id), { ctrl: true });
+    expect(draw.drawings()).toHaveLength(1);
+    dragWith(chart, d.id, grab(draw, d.id), { alt: true });
+    expect(draw.drawings()).toHaveLength(2);
+  });
+});
+
+describe('paste offset from options', () => {
+  it('pasteOffsetBars 0 and pasteOffsetPixels -20 put a copy at the same times, 20 px up', () => {
+    const chart = makeChart();
+    const draw = new DrawingController(chart, { pasteOffsetBars: 0, pasteOffsetPixels: -20 });
+    const d = line(draw);
+    const [copy] = draw.duplicate([d.id]);
+    const src = draw.get(d.id)!.points;
+    copy!.points.forEach((p, i) => {
+      expect(p.time).toBe(src[i]!.time);
+      const dy = (chart.priceToCoordinate(p.price, 0) as number) - (chart.priceToCoordinate(src[i]!.price, 0) as number);
+      expect(dy).toBeCloseTo(-20, 6);
+    });
+  });
+});

@@ -1,4 +1,5 @@
 import { widgetText } from '../localization';
+import { colorPickerLook } from '../color-picker';
 import { alertSettingsSchema, dataVariantKey, getBarCondition, utcSecondsToZonedParts, zoneOffsetSeconds, type Alert, type AlertCondition, type AlertInput, type AlertPatch, type AlertPolicy, type AlertRepeat, type AlertSource, type DataVariant } from 'openalgo-charts';
 import { dataVariantLabel } from '../data-status';
 import type { WidgetContext } from '../context';
@@ -158,7 +159,7 @@ export function mountAlertEditor(ctx: WidgetContext, anchor?: HTMLElement, opts:
     // Keep the host's schema translation and help while naming the draft's zone.
     if (expiryControl) expiryControl.label += ` (${expiryZone})`;
     form = renderForm(fields, [...selection.controls, ...controls], {
-      idPrefix: formId, values: draft, translate: ctx.translate, openOverlay: ctx.openOverlay, preserveInvalidNumbers: true,
+      idPrefix: formId, values: draft, translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx), preserveInvalidNumbers: true,
       onChange: (key, value) => {
         draft = { ...draft, ...form.values(), [key]: value };
         if (key === 'enabled') enabledChanged = true;

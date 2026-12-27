@@ -423,6 +423,16 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   'fib-speed-resistance-arcs': link(10, 14, 20, 4, 2, 2) + 'M3.5 7.5a9 9 0 0 1 13 13M6.5 10.5a4 4 0 0 1 7 7' + ring(10, 14) + ring(20, 4),
   'gann-square': 'M17.5 4.5h-13v13M6.5 19.5h13v-13M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15'
     + link(4.5, 19.5, 19.5, 4.5, 2, 2) + ring(4.5, 19.5) + ring(19.5, 4.5),
+  // About its corner: the frame's two sides and its two arcs.
+  'gann-square-fixed': 'M4.5 17.5v-13M6.5 19.5h13M4.5 9.5a10 10 0 0 1 10 10M4.5 4.5a15 15 0 0 1 15 15' + ring(4.5, 19.5),
+  // Rays out of the pivot through the handle's ends and middle.
+  pitchfan: link(4.5, 12, 19.5, 12, 4) + link(4.5, 12, 19.5, 3.5, 4) + link(4.5, 12, 19.5, 20.5, 4) + 'M16.5 5.5v13' + ring(4.5, 12),
+  // A sector swept about its centre.
+  projection: 'M4.5 19.5L8.5 5a15 15 0 0 1 9.5 8z',
+  // A broad head on a tapering shaft.
+  'arrow-marker': 'M4 20l9-8.5-1.5-1.5L19.5 4.5l-3.5 9-1.5-1.5L4.5 20.5z',
+  // Text with a pin: it keeps its place on the screen.
+  'anchored-text': 'M5 7V4.5h11V7M10.5 4.5v15M8 19.5h5M17.5 13.5v6M15.5 13.5h4',
   // The tool's own figure: a square as tall as the unit arcs, which stand on
   // its bottom corners, arcs a third as high on the same base, and the wall
   // at half. The half rings under a pole it replaced read as an umbrella.
@@ -468,6 +478,10 @@ export const DRAWING_TOOL_ICONS: Readonly<Record<string, string>> = {
   'xabcd-pattern': harmonic(18.5, 3.5, 16.5, 6.5, 20.5) + link(7.75, 3.5, 16.25, 6.5, PIVOT, PIVOT),
   'abcd-pattern': zigzag([[3.5, 4], [9, 15], [15, 8], [20.5, 20]])
     + link(3.5, 4, 15, 8, PIVOT, PIVOT) + link(9, 15, 20.5, 20, PIVOT, PIVOT),
+  // Four turns, and the two sides run on from C and D to where they meet.
+  'triangle-pattern': zigzag([[3.5, 4.5], [8, 19.5], [13, 9], [16, 15]]) + link(13, 9, 20.4, 12.5, PIVOT) + link(16, 15, 20.4, 12.5, PIVOT),
+  // Three rising drives, the dotted joins between their ends left out at this size.
+  'three-drives': zigzag([[3.5, 20.5], [7, 13], [9.5, 17], [13, 9], [15.5, 13], [20.5, 3.5]]),
   'elliott-impulse': count([[3.5, 20.5], [7, 16], [10.5, 19], [13.5, 12], [17, 15.5], [20.5, 11.5]], '1', '5'),
   'elliott-correction': count([[3.5, 11.5], [9, 18], [15, 14], [20.5, 20.5]], 'A', 'C'),
   'elliott-triangle': count([[3.5, 11.5], [7, 20.5], [10.5, 13], [13.5, 19], [17, 14.5], [20.5, 17.5]], 'A', 'E'),
@@ -726,6 +740,10 @@ export const CHROME_ICONS: Readonly<Record<string, string>> = {
   plus: 'M8 2v12M2 8h12',
   minus: 'M2 8h12',
   search: 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3',
+  'zoom-in': 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3M5 7h4M7 5v4',
+  'zoom-out': 'M7 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 11l3 3M5 7h4',
+  'cursor-dot': 'M7 8h2M8 7v2M8 3v2M8 11v2M3 8h2M11 8h2',
+  'cursor-demo': 'M8 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM6 5l5 3-2 1-1 3z',
   grid: 'M2 2h12v12H2zM2 8h12M8 2v12',
   // Two half links and the bar between them; unlinked drops the bar and
   // marks the break.
@@ -895,6 +913,7 @@ export const CHROME_ICONS: Readonly<Record<string, string>> = {
   'line-dashed': 'M3 8h2M11 8h2',
   'line-dotted': pip(2, 8) + pip(6, 8) + pip(10, 8) + pip(14, 8),
   'line-mixed': 'M2 5h12M3 11h2M11 11h2',
+  pencil: 'M3 13l1-3 7-7 2 2-7 7zM9 5l2 2',
 
   // ── chart types and transforms ──────────────────────────────────────────
   // One per registered chart type and per transform, read through

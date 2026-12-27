@@ -39,7 +39,6 @@ import type { PriceScaleState } from '../model/chart-state';
 import { PriceAxisLayout, isPriceScaleId, type PriceAxisPlacement, type PriceAxisSide, type PriceAxisSlot } from '../model/price-axis-layout';
 import { computeGridLines, drawGrid, resolveGridStyle, resolveScaleStyle, type CanvasOptions } from '../render/grid';
 import { getChartType, registeredChartTypes, type SeriesRenderContext } from '../model/chart-type-registry';
-import type { SeriesStyle } from '../render/series-style';
 import { lodActive, lodColumnWidth, lodKind } from '../model/conflation';
 import { createSeriesDrawItems, type LodRequest, type SeriesDrawItems } from '../render/draw-items';
 import { announcingHost, createHitBoxes, inHitBox } from '../render/hit-boxes';
@@ -51,15 +50,19 @@ import {
   type SessionClockOptions, type BarCountdownOptions, type AxisStyle,
 } from '../render/axis';
 import { crosshairTagWidth, drawCrosshair, drawCrosshairTag, resolveCrosshairStyle } from '../render/crosshair';
-import { isInvisible } from '../render/pill';
-import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
-import { PaneLegend } from '../primitives/pane-legend';
+import { seriesValueTags, type LastPriceEntry, type ValueTag } from './pane-value-tags';
+import type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
+import { collectAxisMarks, paintPriceMarks, paintTimeMarks, type MarkPainters } from './axis-marks';
+import { paneLivePrimitives } from '../primitives/pane-legend';
 import { backendDegradation, type IRenderBackend, type RendererFallbackReason } from '../render/backend';
 import { Canvas2dBackend } from '../render/canvas2d-backend';
 import type { ChartTheme } from '../theme';
 import { DEFAULT_TIMEZONE, formatZonedCrosshairLabel } from '../feed/time';
 import type { LooseOptional } from '../helpers/types';
 import { reportError } from '../helpers/dispatch';
+
+/** The crosshair's tag and pill, which axis marks paint with (axis-marks.ts says why they are handed over). */
+const MARK_PAINTERS: MarkPainters<AxisStyle> = { tag: drawCrosshairTag, tagWidth: crosshairTagWidth, tagHeight: lastPriceTagHeight, pill: drawTimeAxisPill };
 
 export interface PaneRenderContext {
   timeScale: TimeScale;
@@ -76,6 +79,8 @@ export interface PaneRenderContext {
   /** Empty panes show the default column only when the whole chart has no scale users. */
   emptyPriceAxis?: boolean;
   timeAxisHeight: number;
+  /** Every pane's axis marks, read by the bottom pane for the time strip it paints. */
+  axisTimeMarks?: (own: AxisMarks[]) => AxisMarks[];
   /** Only the bottom pane draws the time axis. */
   showTimeAxis: boolean;
   /**
@@ -85,6 +90,8 @@ export interface PaneRenderContext {
    * neither paint nor hit-test until it opens again.
    */
   collapsed?: boolean;
+  /** No legend row paints or answers the pointer (`ChartOptions.legendHiddenWhileMeasuring`). */
+  legendsHidden?: boolean;
   /**
    * Draw one OHLC-preserving stick per device-pixel column once bars are
    * narrower than a column (§4.4); false draws every bar at every zoom.
@@ -141,21 +148,6 @@ export interface PaneRenderContext {
   stackSlot?(entry: string): SeriesRecord | undefined;
 }
 
-/**
- * The one colour that stands for a series, for a tag that is too small to carry
- * more than one. Line-family series say it outright; a candle or bar family says
- * it per direction, so the current bar picks the side.
- *
- * Undefined means the series has no colour of its own to borrow, and no tag is
- * worth inventing one for.
- */
-function seriesTagColor(style: SeriesStyle, up: boolean): string | undefined {
-  if (typeof style.color === 'string') return style.color;
-  const directional = up ? style.upColor : style.downColor;
-  if (typeof directional === 'string') return directional;
-  if (typeof style.closeColor === 'string') return style.closeColor;
-  return undefined;
-}
 
 /** Where a z-order band paints, back to front; the series band sits between 1 and 2. */
 const HIT_RANK: Record<ZOrder, number> = { bottom: 0, normal: 2, top: 3 };
@@ -203,11 +195,6 @@ function drawPrimitive(p: IPrimitive, g: CanvasRenderingContext2D, rc: Primitive
 const SPAN: VisibleSpan = { start: 0, lastTime: 0 };
 const LOD: LodRequest = { kind: 'ohlc', dpr: 1, factor: 1 };
 
-/** The instrument's last bar, for the last-price line and its axis tag. */
-interface LastPriceEntry { close: number; up: boolean; showLine: boolean; showTag: boolean }
-
-/** Another series' last value, tagged on the strip its scale is drawn in. */
-interface ValueTag { price: number; color: string; scaleId: PriceScaleId }
 
 /**
  * The renderers the level of detail may hand merged bars to: the built-in ones,
@@ -799,7 +786,7 @@ export class Pane {
 
   /** What a frame draws and the pointer can reach: only the legend rows of a collapsed pane. */
   private _live(ctx: PaneRenderContext): readonly IPrimitive[] {
-    return ctx.collapsed === true ? this._primitives.filter(p => p instanceof PaneLegend) : this._primitives;
+    return paneLivePrimitives(this._primitives, ctx.collapsed === true, ctx.legendsHidden === true);
   }
 
   /**
@@ -1234,7 +1221,7 @@ export class Pane {
    */
   private _paintSeriesPass(g: CanvasRenderingContext2D, ctx: PaneRenderContext, layout: PlotLayout, open: boolean,
     prc: PrimitiveRenderContext, slotted: Map<IPrimitive, SeriesRecord> | null, target: CanvasRenderingContext2D | undefined,
-  ): { readout: PriceScale; lastEntry: LastPriceEntry | null; valueTags: ValueTag[] } {
+  ): { readout: PriceScale; lastEntry: LastPriceEntry | null; valueTags: ValueTag<PriceScaleId>[] } {
     const dpr = ctx.dpr;
     // series (registry-driven: the core never switches on type)
     const range = ctx.timeScale.visibleRange();
@@ -1249,7 +1236,7 @@ export class Pane {
     let lastEntry: LastPriceEntry | null = null;
     // Every visible axis describes its own sources, even when the pane's main
     // readout belongs to the other side or a hidden scale.
-    const valueTags: ValueTag[] = [];
+    const valueTags: ValueTag<PriceScaleId>[] = [];
     // The level of detail is decided once for the frame: every series shares
     // the time scale, so they all cross the threshold together.
     const spacing = ctx.timeScale.barSpacing;
@@ -1293,28 +1280,15 @@ export class Pane {
       const rc: SeriesRenderContext = { plotHeight: layout.plotHeight, maxVolume, theme: ctx.theme };
       if (target === undefined) this._backend.drawSeries(entry, items, priceToY, drawSpacing, dpr, s.style, rc);
       else entry.draw(g, items, priceToY, drawSpacing, dpr, s.style, rc);
-      const last = ctx.dataLayer.lastIndexedBar(s.dataId);
-      if (last !== null) {
-        const color = seriesTagColor(s.style, last.bar.close >= last.bar.open);
-        if (s === instrument && lastEntry === null) {
-          // The first price series on the readout scale is the instrument, and
-          // it owns the last-price line and the countdown tag.
-          lastEntry = {
-            close: last.bar.close,
-            up: last.bar.close >= last.bar.open,
-            showLine: s.style.priceLineVisible !== false,
-            showTag: s.style.lastValueVisible !== false && (color === undefined || !isInvisible(color)),
-          };
-        } else if (s.style.lastValueVisible !== false) {
-          // A plot that is currently `na` writes NaN rather than dropping the
-          // point, and a tag for it would either be blank or, worse, the stale
-          // value from whenever the line last had one. A flipped Supertrend's
-          // dormant half shows no tag, which is the honest answer.
-          if (color !== undefined && !isInvisible(color) && Number.isFinite(last.bar.close)) {
-            valueTags.push({ price: last.bar.close, color, scaleId: s.scaleId });
-          }
-        }
-      }
+      // The first price series on the readout scale is the instrument, and it
+      // owns the last-price line and the countdown tag.
+      const onScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' ? items[items.length - 1]?.bar : undefined;
+      // Reading the bar on screen, only the price source or a series of bars (a compared symbol) keeps a line at
+      // its latest price; a study's line or histogram (a volume and its average) is a value like any other.
+      const owns: boolean = s === instrument && lastEntry === null
+        && (onScreen === undefined || s === source || (getChartType(s.type).connectsBars !== true && s.type !== 'histogram'));
+      lastEntry = seriesValueTags(s, owns, ctx.dataLayer.lastIndexedBar(s.dataId), onScreen, valueTags,
+        { up: ctx.theme.lastPriceUp, down: ctx.theme.lastPriceDown }) ?? lastEntry;
       this._paintSlot(slotted, s, g, prc, ctx, target);
     }
     return { readout, lastEntry, valueTags };
@@ -1322,7 +1296,7 @@ export class Pane {
 
   /** The tick ladder of each axis strip, with the value tags that fit beside the readout tag. */
   private _paintAxisLadders(g: CanvasRenderingContext2D, layout: PlotLayout, dpr: number, slots: readonly PriceAxisSlot[],
-    valueTags: readonly ValueTag[], last: LastPriceEntry | null, lastTagOn: (scale: PriceScale) => boolean,
+    valueTags: readonly ValueTag<PriceScaleId>[], last: LastPriceEntry | null, lastTagOn: (scale: PriceScale) => boolean,
     countdown: BarCountdownOptions | undefined, axisStyle: AxisStyle): void {
     // Resolve each strip independently: equal prices on opposite scales do not
     // overlap. The readout tag outranks series tags, which outrank axis ticks.
@@ -1412,10 +1386,11 @@ export class Pane {
     // every pointer move, and a drawing's series layers are not top primitives.
     const slotted = this._stackAbove.size === 0 ? null : this._slotted(live.filter(p => p.zOrder() === 'top' && this._stackAbove.has(p)), ctx);
     for (const p of live) if (p.zOrder() === 'top' && !slotted?.has(p)) drawPrimitive(p, g, this._boundPrimitiveContext(p, prc, ctx));
+    this._paintAxisMarks(g, ctx, layout, cross?.yLocal ?? null);
     if (cross !== null) {
       const style = resolveCrosshairStyle(ctx.theme, ctx.canvasOptions?.crosshair, dpr);
       // A strip has no plot to cross; its time tag below still follows the pointer.
-      if (ctx.collapsed !== true) drawCrosshair(g, cross.x, cross.yLocal, layout.plotWidth, layout.plotHeight, dpr,
+      if (ctx.collapsed !== true && ctx.canvasOptions?.crosshair?.lines !== false) drawCrosshair(g, cross.x, cross.yLocal, layout.plotWidth, layout.plotHeight, dpr,
         style.color, style.width, style.dash);
 
       // An overridden crosshair colour tints its value tags too, the way the
@@ -1460,6 +1435,30 @@ export class Pane {
     }
     g.restore();
     if (target === undefined) this._paintedHitBoxes(ctx);
+  }
+
+  /** What this pane's primitives put on the axes (`IPrimitive.axisMarks`). */
+  public axisMarks(ctx: PaneRenderContext): AxisMarks[] {
+    const prc = this._primitiveContext(ctx);
+    return collectAxisMarks(this._live(ctx), p => this._boundPrimitiveContext(p, prc, ctx));
+  }
+
+  /** Axis marks under the crosshair's tags: this pane's prices, and every pane's times on the bottom one. */
+  private _paintAxisMarks(g: CanvasRenderingContext2D, ctx: PaneRenderContext, layout: PlotLayout, crossY: number | null): void {
+    const own = this.axisMarks(ctx), dpr = ctx.dpr;
+    const axisStyle = resolveScaleStyle(ctx.theme, ctx.canvasOptions?.scales);
+    const scale = this._readoutScale();
+    const slot = own.length === 0 ? undefined : this.axisSlots(ctx).find(s => this._scaleFor(s.scaleId) === scale);
+    if (slot !== undefined) {
+      const start = Math.round(slot.x * dpr), end = Math.round((slot.x + slot.width) * dpr);
+      g.save(); g.beginPath(); g.rect(start, 0, end - start, Math.round(layout.plotHeight * dpr)); g.clip();
+      paintPriceMarks(g, own, scale, MARK_PAINTERS, { start, end, side: slot.side }, dpr, axisStyle, crossY);
+      g.restore();
+    }
+    const times = ctx.showTimeAxis ? ctx.axisTimeMarks?.(own) ?? own : [];
+    if (times.length === 0) return;
+    const strip = { timeScale: ctx.timeScale, dataLayer: ctx.dataLayer, theme: ctx.theme, top: layout.plotHeight, height: ctx.timeAxisHeight };
+    paintTimeMarks(g, times, MARK_PAINTERS, { ...strip, width: layout.plotWidth }, dpr, axisStyle, ctx.timeFormatter, ctx.timezone);
   }
 
   /**

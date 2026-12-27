@@ -10,9 +10,11 @@
  * `LayerSetHost`. Members the controller calls are public on this internal
  * class; the tier entry does not export it.
  */
-import type { Drawing, DrawingPoint } from './types';
+import type { Drawing, DrawingPoint, DrawingSelectionStyle, DrawingCursors } from './types';
+import type { DrawingPlacementStyle } from './controller-types';
 import type { DrawingController } from './controller';
 import { DrawingLayer } from './layer';
+import { getDrawingTool, spansPanes } from './registry';
 import { GestureLayer } from './gesture-layer';
 
 /**
@@ -33,10 +35,14 @@ export function slotOf(d: Drawing, entries: readonly string[]): string {
   return d.stackAbove !== undefined && entries.includes(d.stackAbove) ? 'entry:' + d.stackAbove : d.zIndex < 0 ? 'below' : 'above';
 }
 
+/** A selection look with every key at its default; one object, so an unchanged look is not a change. */
+const NO_LOOK: DrawingSelectionStyle & DrawingPlacementStyle & DrawingCursors = Object.freeze({});
+
 /**
  * The slice of the controller the layers read, typed from the controller's
  * own members as `HistoryHost` is.
  */
+
 export interface LayerSetHost {
   readonly _chart: DrawingController['_chart'];
   readonly _opts: DrawingController['_opts'];
@@ -57,6 +63,8 @@ export interface LayerSetHost {
   _isFreehand: DrawingController['_isFreehand'];
   _lockedPoint: DrawingController['_lockedPoint'];
   _snapPoint: DrawingController['_snapPoint'];
+  cancelDrag: DrawingController['cancelDrag'];
+  select: DrawingController['select'];
 }
 
 export class PaneLayerSet {
@@ -137,7 +145,7 @@ export class PaneLayerSet {
     const off: string[] = [];
     for (const committed of this._host._drawings) {
       if (!shown(committed)) { off.push(committed.id); continue; }
-      if (this._hidden.has(committed.id)) continue;
+      if (this._hidden.has(committed.id) || this._hiddenAll) continue;
       const d = this._host._linkedPreviews.get(committed.id) ?? committed;
       let lists = byPane.get(d.paneIndex);
       if (lists === undefined) {
@@ -159,6 +167,21 @@ export class PaneLayerSet {
     // layout with more panes) gets no layer: it would conjure an empty pane,
     // which the next save writes into the layout.
     const panes = this._paneCount();
+    // A drawing placed by time alone paints in every pane: in the others it
+    // keeps its side of the series (under or over), not a band it has no entry in.
+    if (Number.isFinite(panes)) {
+      for (const lists of [...byPane.values()]) {
+        const across = [...lists.below, ...lists.above, ...[...lists.series.values()].flat()].filter(spansPanes);
+        for (const d of across) {
+          for (let pane = 0; pane < panes; pane++) {
+            if (pane === d.paneIndex) continue;
+            let other = byPane.get(pane);
+            if (other === undefined) byPane.set(pane, other = { below: [], above: [], series: new Map() });
+            (lists.below.includes(d) ? other.below : other.above).push(d);
+          }
+        }
+      }
+    }
     for (const [pane, lists] of byPane) {
       if (pane >= panes) { byPane.delete(pane); continue; }
       const l = this._layerFor(pane);
@@ -173,7 +196,16 @@ export class PaneLayerSet {
         l.top.setDrawings([]);
         this._syncSeriesLayers(pane, l, new Map(), []);
       }
-      for (const layer of [l.bottom, l.top, ...l.series.values()]) layer.setSelected(this._host._selection);
+      for (const layer of [l.bottom, l.top, ...l.series.values()]) {
+        layer.setSelected(this._host._selection);
+        layer.setLockedAll(this._lockedAll);
+        layer.setLabelPlaceholder(this._host._opts.labelPlaceholder);
+        layer.setSelectionStyle(this._host._opts.selection ?? NO_LOOK);
+        layer.setText(this._host._opts.text);
+        layer.setPlacementStyle(this._host._opts.placement ?? NO_LOOK);
+        layer.setCursors(this._host._opts.cursors ?? NO_LOOK);
+        layer.setHitOptions(this._host._opts.hitInteriors !== false, this._host._opts.hitTolerance, this._host._opts.lockedSelectable === true);
+      }
     }
     this._offInterval = off.join('\u0000');
   }
@@ -213,16 +245,37 @@ export class PaneLayerSet {
   public _syncPreview(): void {
     for (const l of this._layers.values()) l.top.setPreview(null);
     const ruler = this._host._gestures.ruler();
-    if (ruler !== null) this._layerFor(ruler.paneIndex).top.setPreview(ruler);
+    if (ruler !== null) this._layerFor(ruler.paneIndex).top.setPreview(ruler, this._host._opts.measureBands ? 'own' : 'none');
     if (this._host._tool === null || this._host._pending.length === 0) return;
     const cursor = this._host._lastCursor;
     const points = cursor === null || cursor.paneIndex !== this._host._pendingPane
       ? this._host._pending
       : [...this._host._pending, this._host._aimPoint({ time: cursor.time, price: cursor.price }, cursor.paneIndex)];
     this._layerFor(this._host._pendingPane).top.setPreview({
-      id: '__preview', tool: this._host._tool, points, style: this._host._opts.defaultStyle,
+      // Composed as `drawingFromInput` composes a placed drawing, so the shape does not change look on its last click.
+      id: '__preview', tool: this._host._tool, points, style: { ...this._host._opts.defaultStyle, ...getDrawingTool(this._host._tool).defaultStyle },
       paneIndex: this._host._pendingPane, zIndex: 0,
     });
+  }
+
+  /** Every drawing off the chart (`hidden`) or held (`locked`), as `setOptions` last set them. */
+  public _hiddenAll = false;
+  public _lockedAll = false;
+
+  /**
+   * Take `setOptions`'s `hidden` and `locked` (undefined leaves one as it is).
+   * Either one turning on drops a drag in progress and the selection, since
+   * neither may stay in the user's hands; a change lists the layers again.
+   */
+  public _syncOptions(hidden: boolean | undefined, locked: boolean | undefined): void {
+    const wasHidden = this._hiddenAll, wasLocked = this._lockedAll;
+    if (hidden !== undefined) this._hiddenAll = hidden === true;
+    if (locked !== undefined) this._lockedAll = locked === true;
+    const changed = this._hiddenAll !== wasHidden || this._lockedAll !== wasLocked;
+    if (changed && (this._hiddenAll || this._lockedAll)) { this._host.cancelDrag(); this._host.select(null); }
+    // Every option a layer paints from goes over on each change; a layer that did not change asks for no repaint.
+    this._syncLayers();
+    this._syncSnapRing();
   }
 
   /**

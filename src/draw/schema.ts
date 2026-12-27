@@ -82,6 +82,31 @@ export const FILL_FIELDS: readonly SettingsField[] = [
   { path: 'style.fillOpacity', label: 'Fill opacity', kind: 'opacity', min: 0, max: 1, step: 0.01, group: 'fill' },
 ];
 
+/** The parallel channel's midline: on, its dash and width. Since 2.7.5. */
+export const MIDLINE_FIELDS: readonly SettingsField[] = [
+  { path: 'style.midline', label: 'Middle line', kind: 'boolean', group: 'line' },
+  { path: 'style.midlineStyle', label: 'Middle line style', kind: 'lineStyle', options: LINE_STYLE_OPTIONS, group: 'line', defaultValue: 'dashed' },
+  { path: 'style.midlineWidth', label: 'Middle line width', kind: 'number', min: 1, max: 12, step: 0.5, group: 'line', defaultValue: 1 },
+];
+
+/** The fib retracement's and extension's trend leg: its dash and colour over the drawing's. Since 2.7.5. */
+export const FIB_LEG_FIELDS: readonly SettingsField[] = [
+  { path: 'style.legStyle', label: 'Trend line style', kind: 'lineStyle', options: LINE_STYLE_OPTIONS, group: 'line' },
+  { path: 'style.legColor', label: 'Trend line color', kind: 'color', group: 'line' },
+];
+
+/** How the fib retracement and extension read their levels: from which end, and how each label prints. Since 2.7.5. */
+export const FIB_LABEL_FIELDS: readonly SettingsField[] = [
+  { path: 'style.levelsFrom', label: 'Levels from', kind: 'select', group: 'levels', defaultValue: 'start',
+    options: [{ value: 'start', label: 'Start' }, { value: 'end', label: 'End' }] },
+  { path: 'style.levelLabel', label: 'Level text', kind: 'select', group: 'levels', defaultValue: 'percent',
+    options: [{ value: 'percent', label: 'Percent' }, { value: 'ratio', label: 'Ratio' }] },
+  { path: 'style.levelPrice', label: 'Level price', kind: 'select', group: 'levels', defaultValue: 'after',
+    options: [{ value: 'after', label: 'After' }, { value: 'parens', label: 'In parentheses' }, { value: 'none', label: 'None' }] },
+  { path: 'style.levelLabelSide', label: 'Labels', kind: 'select', group: 'levels', defaultValue: 'inside',
+    options: [{ value: 'inside', label: 'Inside' }, { value: 'left', label: 'Left' }] },
+];
+
 export const EXTEND_FIELDS: readonly SettingsField[] = [
   { path: 'style.extendLeft', label: 'Extend left', kind: 'boolean', group: 'behavior' },
   { path: 'style.extendRight', label: 'Extend right', kind: 'boolean', group: 'behavior' },
@@ -133,6 +158,21 @@ export const FONT_FIELDS: readonly SettingsField[] = [
 ];
 
 export const TEXT_VALUE_FIELD: SettingsField = { path: 'text.value', label: 'Text', kind: 'text', group: 'text' };
+
+/** Where a line's label sits against the stroke. */
+const LINE_VALIGN_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'top', label: 'Above' },
+  { value: 'middle', label: 'On the line' },
+  { value: 'bottom', label: 'Below' },
+];
+
+/** A line's label: its text, face, and which side of the stroke it reads on. */
+export const LINE_TEXT_FIELDS: readonly SettingsField[] = [
+  TEXT_VALUE_FIELD,
+  ...FONT_FIELDS,
+  { path: 'text.align', label: 'Align', kind: 'select', options: ALIGN_OPTIONS, group: 'text' },
+  { path: 'text.valign', label: 'Label position', kind: 'select', options: LINE_VALIGN_OPTIONS, group: 'text' },
+];
 
 /** The full surface of the text tool: content, face, layout, plate. */
 export const TEXT_FIELDS: readonly SettingsField[] = [

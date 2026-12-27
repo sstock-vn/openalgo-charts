@@ -7,7 +7,7 @@
  * keeps its own policy: the clipboard's caps and its all-or-nothing gate,
  * the migration's one-field-at-a-time leniency. Pure: no registry, no chart.
  */
-import type { DrawingPoint, DrawingText } from './types';
+import type { DrawingPoint, DrawingStyle, DrawingText } from './types';
 import { isRecord } from '../helpers/validate';
 
 // The readers here take keyed fields from any object that is not an array:
@@ -26,15 +26,31 @@ export const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): v is
 export const isUnsafeKey = (key: string): boolean =>
   key === '__proto__' || key === 'constructor' || key === 'prototype';
 
-export const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
+const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const;
 const ALIGNS = ['left', 'center', 'right'] as const;
 const VALIGNS = ['top', 'middle', 'bottom'] as const;
 const POSITIONS = ['inside', 'outside'] as const;
 
-/** The style keys by the type they hold; `lineStyle` and `levels` are read on their own. */
-export const STYLE_STRINGS = ['color', 'fillColor'] as const;
-export const STYLE_NUMBERS = ['lineWidth', 'fillOpacity', 'accountSize', 'risk'] as const;
-export const STYLE_FLAGS = ['fill', 'extendLeft', 'extendRight', 'showLabels', 'showStats', 'pressure'] as const;
+/** The style keys by the type they hold, every string one a colour; `levels` is read on its own. */
+export const STYLE_COLORS = ['color', 'fillColor', 'legColor'] as const;
+export const STYLE_NUMBERS = ['lineWidth', 'fillOpacity', 'accountSize', 'risk', 'midlineWidth'] as const;
+export const STYLE_FLAGS = ['fill', 'extendLeft', 'extendRight', 'showLabels', 'showStats', 'pressure', 'showTime', 'midline'] as const;
+type Listed = (typeof STYLE_COLORS | typeof STYLE_NUMBERS | typeof STYLE_FLAGS)[number] | 'levels';
+/**
+ * The style keys that take one of a few words, with the words. Every key the
+ * tables above do not list has to be here, so a new one that no reader knows,
+ * and a load would drop, does not compile.
+ */
+const STYLE_ENUMS: Readonly<Record<string, readonly string[]>> = {
+  lineStyle: LINE_STYLES, midlineStyle: LINE_STYLES, legStyle: LINE_STYLES,
+  priceTag: ['pane', 'axis', 'none'],
+  levelsFrom: ['start', 'end'], levelLabel: ['percent', 'ratio'], levelPrice: ['after', 'parens', 'none'], levelLabelSide: ['inside', 'left'],
+  curve: ['uniform', 'centripetal'],
+} satisfies { [K in Exclude<keyof DrawingStyle, Listed>]-?: readonly NonNullable<DrawingStyle[K]>[] };
+export const STYLE_ENUM_KEYS = Object.keys(STYLE_ENUMS);
+
+/** Whether `v` is one of the words the style key `key` takes. */
+export const isStyleWord = (key: string, v: unknown): v is string => oneOf(v, STYLE_ENUMS[key] ?? []);
 
 const TEXT_STRINGS = ['color', 'fontFamily', 'backgroundColor', 'borderColor'] as const;
 const TEXT_NUMBERS = ['fontSize', 'wrapWidth', 'backgroundOpacity'] as const;

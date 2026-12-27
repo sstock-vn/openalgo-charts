@@ -10,6 +10,7 @@
  * only those, so an axis the user dragged while the dialog was open stays
  * where they left it.
  */
+import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
 import { applyChartSettings, chartSettingsSchema, readChartSettings } from 'openalgo-charts';
 import type { ChartSettingsTab, ChartSettingsTabId, ChartSettingsValues } from 'openalgo-charts';
@@ -109,7 +110,7 @@ export function mountSettingsDialog(
     // Re-read on every paint: edits apply live, so a tab left and returned to
     // has to show what the chart is drawing now, not what it drew when opened.
     form = renderForm(pane, controlsFromInputs(tab.inputs, { translate: ctx.translate, scope: 'settings' }), {
-      values: readChartSettings(chart), translate: ctx.translate, openOverlay: ctx.openOverlay,
+      values: readChartSettings(chart), translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
       idPrefix: 'oac-cset',
       live: true,
       unavailable: (key, option) => key === 'statusLine.openInterest' && chart.hasOpenInterest === false

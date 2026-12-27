@@ -448,6 +448,11 @@ Nonfinite chart values are ignored. `PaneLegendOptions.iconSize` defaults to 16 
 pixels and is held to 12..28 when drawn; the row grows to fit it. Prefer the chart
 setting when several legends share a pane, since their row heights must agree.
 
+`ChartOptions.legendHiddenWhileMeasuring` (since 2.7.5, default false, read at
+construction): while a drawing measure is live (`draw:measure` active) no legend row
+paints or answers the pointer, the studies', the fold row and any `PaneLegend` a host
+added; they come back when it ends.
+
 A fully transparent plot color contributes no legend reading: this covers
 `transparent`, zero-alpha hex and supported comma-separated `rgba()` syntax.
 Unknown color syntax is retained. The plot's data and marker anchors remain intact.

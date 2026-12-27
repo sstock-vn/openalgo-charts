@@ -16,7 +16,8 @@ import { describe, it, expect } from 'vitest';
 import { makeCtx } from './helpers/fake-ctx';
 import { INDICATOR_SOURCES } from 'openalgo-charts';
 import type { ChartSettingsInput } from 'openalgo-charts';
-import { chromeIconSvg, LINE_STYLE_OPTIONS, FONT_OPTIONS, type SettingsField } from 'openalgo-charts/draw';
+import { chromeIconSvg, LINE_STYLE_OPTIONS, FONT_OPTIONS, FONT_FIELDS, type SettingsField } from 'openalgo-charts/draw';
+import { DIALOG_CSS } from '../src/widget/dialogs/index';
 import {
   controlsFromInputs, controlsFromFields, renderForm, formatNumber, placePanel, openPanel,
   dialogFrame, tabList, button, selectionPoint, type FormControl,
@@ -465,6 +466,51 @@ suite('controlsFromFields', () => {
     expect(c[1].options).toBe(LINE_STYLE_OPTIONS);
     expect(c[3].custom).toBe('levels');
     expect(c.map((x) => x.group)).toEqual(['Line', 'Line', 'Fill', 'Levels', 'Text', 'Text', 'Behavior', 'Behavior']);
+  });
+});
+
+suite('bold and italic toggles (H6.6)', () => {
+  it('put the text size, bold and italic on one row, bold and italic as pressed buttons', () => {
+    const fields: SettingsField[] = [
+      { path: 'text.fontSize', label: 'Font size', kind: 'number', min: 6, max: 96, step: 1, group: 'text' },
+      { path: 'text.bold', label: 'Bold', kind: 'boolean', group: 'text' },
+      { path: 'text.italic', label: 'Italic', kind: 'boolean', group: 'text' },
+    ];
+    const c = controlsFromFields(fields);
+    expect(c.map((x) => x.toggle)).toEqual([undefined, 'B', 'I']);
+    expect(new Set(c.map((x) => x.inline)).size).toBe(1);
+    const d = doc();
+    const host = d.createElement('div');
+    const changes: Array<[string, unknown]> = [];
+    renderForm(host, c, { values: { 'text.fontSize': 12, 'text.bold': true }, idPrefix: 't', onChange: (k, v) => changes.push([k, v]) });
+    const root = host as unknown as FakeElement;
+    expect(root.querySelectorAll('.oac-row').length).toBe(1);
+    const [bold, italic] = root.querySelectorAll('button.oac-toggle');
+    expect([bold!.textContent, italic!.textContent]).toEqual(['B', 'I']);
+    expect([bold!.getAttribute('aria-pressed'), italic!.getAttribute('aria-pressed')]).toEqual(['true', 'false']);
+    expect(italic!.getAttribute('aria-label')).toBe('Italic');
+    italic!.click();
+    expect(changes).toEqual([['text.italic', true]]);
+    expect(italic!.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+suite('the text style row', () => {
+  it('puts the text colour, size, font, bold and italic on one row, the font on a line of its own', () => {
+    const c = controlsFromFields(FONT_FIELDS);
+    expect(new Set(c.map((x) => x.inline)).size).toBe(1);
+    const d = doc();
+    const host = d.createElement('div');
+    renderForm(host, c, { values: {}, idPrefix: 't', onChange: () => {} });
+    const root = host as unknown as FakeElement;
+    const rows = root.querySelectorAll('.oac-row');
+    expect(rows.length).toBe(1);
+    expect(rows[0]!.dataset.inline).toBe('text-font');
+    expect(root.querySelectorAll('.oac-inline__item').map((i) => i.dataset.key))
+      .toEqual(['text.color', 'text.fontSize', 'text.fontFamily', 'text.bold', 'text.italic']);
+    // The size names itself to a screen reader only; the font keeps its words, below the swatch, size, B and I.
+    expect(DIALOG_CSS).toMatch(/\[data-inline="text-font"\] \.oac-inline__item\[data-key="text\.fontSize"\] > \.oac-inline__label \{[^}]*clip-path: inset\(50%\)/);
+    expect(DIALOG_CSS).toMatch(/\[data-inline="text-font"\] \.oac-inline__item\[data-key="text\.fontFamily"\] \{[^}]*order: 1;[^}]*flex-basis: 100%/);
   });
 });
 

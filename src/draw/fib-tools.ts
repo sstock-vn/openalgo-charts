@@ -3,19 +3,20 @@
  * zone and fan, the gann fan and box. Ladders read `FibLevel[]` and stroke each
  * level in its own colour, taken from the shared palette in levels.ts.
  */
-import type { AnchoredTool, DrawingTool, FibLevel } from './types';
+import type { AnchoredTool, DrawContext, DrawingTool, FibLevel } from './types';
 import { fibAlertValue, fibAlertLevels } from './alert-values';
 import { distToSegment, distToRect, rectOf, extendSegment } from './geometry';
 import {
   type SettingsSchema,
   LINE_FIELDS, FILL_FIELDS, LEVEL_FIELDS, EXTEND_FIELDS, FONT_FIELDS, LINE_WIDTH_FIELD, LINE_STYLE_FIELD,
-  composeSettings,
+  FIB_LEG_FIELDS, FIB_LABEL_FIELDS, composeSettings,
 } from './schema';
 import {
   DEFAULT_FIB, DEFAULT_FIB_FAN, DEFAULT_GANN_FAN, DEFAULT_GANN_BOX, DEFAULT_FIB_TIME_ZONE,
-  activeLevels, cloneLevels, cycleColor, levelColor, formatRatio, gannLabel,
+  activeLevels, cloneLevels, cycleColor, levelColor, formatRatio, gannLabel, fibLevelPrice, fibRatioText,
 } from './levels';
 import { applyStroke, withFill, label } from './tool-paint';
+import { dashFor } from '../render/line';
 
 // ── levels ────────────────────────────────────────────────────────────────
 
@@ -31,7 +32,30 @@ function fibText(lv: FibLevel): string {
 
 // ── fibonacci ─────────────────────────────────────────────────────────────
 
-const FIB_SETTINGS: SettingsSchema = composeSettings([LINE_FIELDS, LEVEL_FIELDS, FILL_FIELDS, EXTEND_FIELDS, FONT_FIELDS]);
+const FIB_SETTINGS: SettingsSchema = composeSettings([LINE_FIELDS, FIB_LEG_FIELDS, LEVEL_FIELDS, FIB_LABEL_FIELDS, FILL_FIELDS, EXTEND_FIELDS, FONT_FIELDS]);
+
+/** A retracement or extension level's label: its text by `levelLabel`, then the price by `levelPrice`. */
+function fibLevelText(c: DrawContext, lv: FibLevel, price: number): string {
+  const text = lv.label ?? fibRatioText(lv.ratio, c.style.levelLabel);
+  const where = c.style.levelPrice ?? 'after';
+  return where === 'none' ? text : where === 'parens' ? `${text} (${c.formatPrice(price)})` : `${text}  ${c.formatPrice(price)}`;
+}
+
+/** The trend leg the ratios are ratios of: the drawing's stroke, with `legStyle` and `legColor` over it. */
+function strokeFibLeg(c: DrawContext, anchors: 2 | 3): void {
+  applyStroke(c);
+  if (c.style.legColor !== undefined) c.ctx.strokeStyle = c.style.legColor;
+  if (c.style.legStyle !== undefined) c.ctx.setLineDash(dashFor(c.style.legStyle, c.rc.dpr));
+  const [a, b, t] = c.pts;
+  if (a === undefined || b === undefined) return;
+  c.ctx.beginPath();
+  c.ctx.moveTo(a.x, a.y);
+  c.ctx.lineTo(b.x, b.y);
+  if (anchors === 3 && t !== undefined) c.ctx.lineTo(t.x, t.y);
+  c.ctx.stroke();
+  // The rungs keep the drawing's own dash.
+  c.ctx.setLineDash(dashFor(c.style.lineStyle, c.rc.dpr));
+}
 
 /** Retracement (2 anchors) and extension (3) share the level-drawing body. */
 function fibTool(id: string, name: string, anchors: 2 | 3): DrawingTool {
@@ -42,26 +66,18 @@ function fibTool(id: string, name: string, anchors: 2 | 3): DrawingTool {
     settings: FIB_SETTINGS,
     draw: (c) => {
       const levels = activeLevels(c.style.levels, DEFAULT_FIB);
-      const p = c.drawing.points;
       const d = c.rc.dpr;
-      // Retracement measures p0 to p1; extension projects that leg from p2.
-      const from = anchors === 2 ? p[0].price : p[2]!.price; // an extension declares three anchors
-      const span = p[1].price - p[0].price;
       const xa = Math.min(c.pts[0].x, c.pts[anchors - 1]!.x); // the last anchor it declares
       const xb = Math.max(c.pts[0].x, c.pts[anchors - 1]!.x);
       const x0 = c.style.extendLeft === true ? 0 : xa;
       const x1 = c.style.extendRight === true ? c.rc.plotWidth * d : xb;
-      // The leg the ratios are ratios of, in the drawing's own colour. The
-      // levels are horizontal, so nothing else shows where the swing ran.
-      applyStroke(c);
-      c.ctx.beginPath();
-      c.ctx.moveTo(c.pts[0].x, c.pts[0].y);
-      c.ctx.lineTo(c.pts[1].x, c.pts[1].y);
-      if (anchors === 3) c.ctx.lineTo(c.pts[2]!.x, c.pts[2]!.y);
-      c.ctx.stroke();
+      // The leg the ratios are ratios of. The levels are horizontal, so
+      // nothing else shows where the swing ran. Retracement measures p0 to
+      // p1; extension projects that leg from p2.
+      strokeFibLeg(c, anchors);
       let prevY: number | null = null;
       for (const lv of levels) {
-        const price = from + span * lv.ratio;
+        const price = fibLevelPrice(c.drawing.points, anchors, lv.ratio, c.style.levelsFrom);
         const y = Math.round(c.rc.priceScale.priceToY(price) * d) + 0.5;
         const color = fibColor(lv);
         // Each band is tinted by the level that closes it, so the fill reads
@@ -80,23 +96,21 @@ function fibTool(id: string, name: string, anchors: 2 | 3): DrawingTool {
         c.ctx.lineTo(x1, y);
         c.ctx.stroke();
         if (c.style.showLabels !== false) {
-          label(c, `${fibText(lv)}  ${c.formatPrice(price)}`, x0 + 4 * d, y - 8 * d, color);
+          if (c.style.levelLabelSide === 'left') label(c, fibLevelText(c, lv, price), x0 - 4 * d, y, color, { right: true });
+          else label(c, fibLevelText(c, lv, price), x0 + 4 * d, y - 8 * d, color);
         }
       }
       c.ctx.setLineDash([]);
     },
     distance: (x, y, h) => {
       const levels = activeLevels(h.drawing.style.levels, DEFAULT_FIB);
-      const p = h.drawing.points;
-      const from = anchors === 2 ? p[0].price : p[2]!.price; // p2 and anchors - 1: anchors the tool declares
-      const span = p[1].price - p[0].price;
       const x0 = h.drawing.style.extendLeft === true ? 0 : Math.min(h.pts[0].x, h.pts[anchors - 1]!.x);
       const x1 = h.drawing.style.extendRight === true
         ? h.rc.plotWidth : Math.max(h.pts[0].x, h.pts[anchors - 1]!.x);
       if (x < x0 - 4 || x > x1 + 4) return null;
       let best = Infinity;
       for (const lv of levels) {
-        const dd = Math.abs(y - h.rc.priceScale.priceToY(from + span * lv.ratio));
+        const dd = Math.abs(y - h.rc.priceScale.priceToY(fibLevelPrice(h.drawing.points, anchors, lv.ratio, h.drawing.style.levelsFrom)));
         if (dd < best) best = dd;
       }
       return best;

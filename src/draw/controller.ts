@@ -20,7 +20,7 @@
 // so this survives as `from 'openalgo-charts'` and stays one identity.
 import type { AlertDrawingValue, AlertDrawingInfo } from 'openalgo-charts';
 import type {
-  Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingStyle, DrawingTool, DrawingsDocument,
+  Drawing, DrawingInput, DrawingPatch, DrawingPoint, DrawingPolicy, DrawingsDocument,
   MagnetMode, ScreenPoint, DrawingGroup, DrawingSpace, DrawingStackTarget,
 } from './types';
 import type {
@@ -30,13 +30,15 @@ import type {
 import { placeViewportAnchors, readOnly, sortByZIndex, type DrawingPointerKind } from './layer';
 import { getDrawingTool, hasDrawingTool, viewportDrawingTool } from './registry';
 import { readViewportPoints } from './viewport';
-import { DrawingClipboard, cloneDrawing, freshCopy } from './clipboard';
-import { migrateDrawings, migrateGroups } from './migrate';
+import { DrawingClipboard, clampClipboardPane, cloneDrawing, freshCopy, portablePanes } from './clipboard';
+import { migrateDrawings, migrateGroups, remapDocumentPanes } from './migrate';
 import { InputAnchors, type InputAnchorStep } from './input-anchors';
+import { readHitId } from '../helpers/hit-id';
 import { DrawingScreen, type PaneProjection, type PointerSample } from './screen';
 import { magnetModeOf, magnetPoint, type SnapBar } from './snap';
 import { DrawingGestures, type GestureKeys } from './gestures';
-import { contextInterval, drawingsDocumentVersion, intervalFilter, passingContext, readIntervalRange } from './intervals';
+import { contextInterval, drawingsDocumentVersion, intervalFilter, passingContext } from './intervals';
+import { cloneIntervals, readIntervalVisibility } from './interval-units';
 import { changedAnchor } from './patches';
 import { drawingFromInput } from './drawing-input';
 import { DrawingHistory, type DrawingHistoryEntry, type HistoryHost } from './drawing-history';
@@ -44,7 +46,7 @@ import { DrawingDrag, type DragHost } from './drawing-drag';
 import { PaneLayerSet, slotOf, type LayerSetHost } from './pane-layers';
 
 export type {
-  DrawingChartHost, DrawingControllerOptions, DrawingGestureOptions, DrawingPlacementOptions,
+  DrawingChartHost, DrawingControllerOptions, DrawingGestureOptions, DrawingPlacementOptions, DrawingPlacementStyle,
   DrawingChangeKind, DrawingChangeEvent, DrawingEditOptions,
 } from './controller-types';
 
@@ -107,8 +109,7 @@ interface CrosshairPayload extends PointerFacts {
 
 /** Minted ids go on from a random point per page: two tabs adding to one instrument's stored drawings mint different ids, and their writes merge keeping both. */
 let nextId = 1 + Math.floor(Math.random() * 1e9) * 1000;
-const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((id, i) => id === b[i]);
+const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id, i) => id === b[i]);
 
 /**
  * Whether a key is held, from either form the payload carries it in. The flat
@@ -126,12 +127,14 @@ const keysOf = (p: PointerFacts & { shiftKey?: boolean; ctrlKey?: boolean; metaK
 const pointerKindOf = (p: PointerFacts): DrawingPointerKind =>
   p.pointerType === 'touch' || p.pointerType === 'pen' ? p.pointerType : 'mouse';
 
-type ControllerOptions = Required<Omit<DrawingControllerOptions, 'defaultStyle' | 'clipboard' | 'clipboardFallbackToMemory' | 'magnet' | 'inputAnchors' | 'gestures'>>
-  & { defaultStyle: DrawingStyle; magnet: MagnetMode; gestures: Required<DrawingGestureOptions> };
+/** The options as kept: the ones applied elsewhere left out, and a value for each that has a default. */
+type ControllerOptions = Omit<DrawingControllerOptions, 'clipboard' | 'clipboardFallbackToMemory' | 'inputAnchors' | 'hidden' | 'locked' | 'magnet' | 'gestures'>
+  & Required<Pick<DrawingControllerOptions, 'stayInDrawingMode' | 'historyLimit' | 'pasteOffsetBars' | 'pasteOffsetPixels' | 'magnetIndicators' | 'measureBands' | 'defaultStyle'>>
+  & { magnet: MagnetMode; gestures: Required<DrawingGestureOptions> };
 
 /** Every gesture on, and a host's choice over it. */
 const gesturesOf = (base: Required<DrawingGestureOptions>, patch: DrawingGestureOptions = {}): Required<DrawingGestureOptions> =>
-  ({ ...base, ...Object.fromEntries(Object.entries(patch).filter(([key, on]) => key in base && typeof on === 'boolean')) });
+  ({ ...base, ...Object.fromEntries(Object.entries(patch).filter(([key, on]) => key in base && (typeof on === 'boolean' || (key === 'dragCopy' && (on === 'alt' || on === 'mod'))))) });
 const ALL_GESTURES: Required<DrawingGestureOptions> = { snapModifier: true, measure: true, boxSelect: true, dragCopy: true };
 
 export class DrawingController {
@@ -154,6 +157,9 @@ export class DrawingController {
   private _toolSpace: DrawingSpace = 'data';
   private _pending: DrawingPoint[] = [];
   private _pendingPane = 0;
+  /** The first anchor a press put down before its click arrived (see `_pressPlace`), and whether the pointer was down at the last move. */
+  private _pressAnchor: DrawingPoint | null = null;
+  private _held = false;
   /** Selected ids, in the order they were picked. The first is the primary. */
   private _selection: string[] = [];
   /** The drawing under the pointer, from the chart's own hit-test. */
@@ -195,7 +201,7 @@ export class DrawingController {
       preview: () => this._layerSet._syncPreview(),
       emit: (event, payload) => this._chart.emit(event, payload),
       // What the interval hides is not on the chart, so no box or sweep reaches it.
-      drawings: () => this._drawings.filter(this._shownFilter()),
+      drawings: () => (this._layerSet._hiddenAll || this._layerSet._lockedAll ? [] : this._drawings.filter(this._shownFilter())),
       selection: () => this._selection,
       select: (ids) => this.select(ids),
       layer: (pane, make) => make === true ? this._layerSet._layerFor(pane).top : this._layerSet._layers.get(pane)?.top,
@@ -204,20 +210,23 @@ export class DrawingController {
       plotRect: (pane) => this._chart.plotRect?.(pane) ?? null,
       placement: () => { if (!this._destroyed && this._placementWanted() !== this._placing) this._setPlacementMode(!this._placing); },
     });
+    const { clipboard, clipboardFallbackToMemory, inputAnchors: _anchors, hidden: _hidden, locked: _locked, magnet, gestures, ...rest } = options;
+    void [_anchors, _hidden, _locked];   // applied at the end, once there are layers
     this._opts = {
-      magnet: magnetModeOf(options.magnet),
-      gestures: gesturesOf(ALL_GESTURES, options.gestures),
-      stayInDrawingMode: options.stayInDrawingMode ?? false,
-      historyLimit: options.historyLimit ?? 50,
-      pasteOffsetBars: options.pasteOffsetBars ?? 2,
-      pasteOffsetPixels: options.pasteOffsetPixels ?? 16,
-      defaultStyle: options.defaultStyle ?? {},
+      ...rest,
+      magnet: magnetModeOf(magnet),
+      gestures: gesturesOf(ALL_GESTURES, gestures),
+      stayInDrawingMode: rest.stayInDrawingMode ?? false,
+      historyLimit: rest.historyLimit ?? 50,
+      pasteOffsetBars: rest.pasteOffsetBars ?? 2,
+      pasteOffsetPixels: rest.pasteOffsetPixels ?? 16,
+      magnetIndicators: rest.magnetIndicators ?? false,
+      measureBands: rest.measureBands ?? false,
+      defaultStyle: rest.defaultStyle ?? {},
     };
     this._clipboard = new DrawingClipboard({
-      ...(options.clipboard === undefined ? {} : { port: options.clipboard }),
-      ...(options.clipboardFallbackToMemory === undefined
-        ? {}
-        : { fallbackToMemory: options.clipboardFallbackToMemory }),
+      ...(clipboard === undefined ? {} : { port: clipboard }),
+      ...(clipboardFallbackToMemory === undefined ? {} : { fallbackToMemory: clipboardFallbackToMemory }),
     });
     this._off.push(chart.on('click', (p) => this._onClick(p as ClickPayload)));
     this._off.push(chart.on('crosshair:move', (p) => this._onCrosshair(p as CrosshairPayload)));
@@ -226,7 +235,7 @@ export class DrawingController {
     this._off.push(chart.on('drag:end', () => this._drag._onDragEnd()));
     this._off.push(chart.on('drag:cancel', () => { this.cancelDrag(); }));
     this._off.push(chart.on('data:context', context => { this.cancelDrag(); this._gestures.reset(); this._followInterval(context); }));
-    this._off.push(chart.on('dblclick', () => { this.finish(); }));
+    this._off.push(chart.on('dblclick', (e) => { if (!this.finish()) this._gestures.doubleClick(e as { handled?: boolean }); }));
     this._off.push(chart.on('drawings:restore', document => this.fromJSON(document)));
     this._off.push(chart.on('pick:start', () => this._gestures.picking(true)));
     this._off.push(chart.on('pick:end', () => this._gestures.picking(false)));
@@ -274,13 +283,13 @@ export class DrawingController {
     if (toolId !== null && !hasDrawingTool(toolId)) {
       throw new Error(`openalgo-charts: unknown drawing tool "${toolId}"`);
     }
-    const space: DrawingSpace = toolId !== null && options.space === 'viewport' ? 'viewport' : 'data';
+    const space: DrawingSpace = toolId === null ? 'data' : options.space ?? getDrawingTool(toolId).placeIn ?? 'data';
     if (space === 'viewport' && !viewportDrawingTool(toolId as string)) {
       throw new Error(`openalgo-charts: drawing tool "${toolId}" cannot be anchored to the viewport`);
     }
     this.cancelDrag();
     this._gestures.reset();
-    this._gestures.setEraser(false);
+    this._gestures.setEraser(false); this._gestures.setRuler(false);
     this._tool = toolId;
     this._toolSpace = space;
     this._pending = [];
@@ -327,7 +336,7 @@ export class DrawingController {
     // clipboard so a host can hand one over after the user grants permission,
     // and the memory fallback goes to the same place. `inputAnchors` is read
     // once, when the controller is built.
-    const { clipboard, clipboardFallbackToMemory, inputAnchors: _built, magnet, gestures, ...rest } = patch;
+    const { clipboard, clipboardFallbackToMemory, inputAnchors: _built, magnet, gestures, hidden, locked, ...rest } = patch;
     void _built;
     this._opts = {
       ...this._opts, ...rest,
@@ -337,13 +346,16 @@ export class DrawingController {
     };
     if (clipboard !== undefined) this._clipboard.setPort(clipboard);
     if (clipboardFallbackToMemory !== undefined) this._clipboard.setFallbackToMemory(clipboardFallbackToMemory);
-    this._layerSet._syncSnapRing();
+    this._layerSet._syncOptions(hidden, locked);
   }
 
   /** The snap mode in force, after the boolean form has been folded. */
   public magnetMode(): MagnetMode {
     return this._opts.magnet;
   }
+
+  /** Whether the magnet also snaps to the overlay studies (`magnetIndicators`). Since 2.7.5. */
+  public magnetIndicators(): boolean { return this._opts.magnetIndicators; }
 
   /**
    * Whether a temporary measure (Shift+click on empty space) is on the chart.
@@ -365,19 +377,41 @@ export class DrawingController {
    */
   public setEraser(active: boolean): void {
     if (this._destroyed || active === this._gestures.erasing()) return;
-    if (active) {
-      this.cancelDrag();
-      this._gestures.reset();
-      if (this._tool !== null) {
-        this._tool = null;
-        this._toolSpace = 'data';
-        this._pending = [];
-        this._layerSet._syncPreview();
-        this._layerSet._syncSnapRing();
-        this._emitTool();
-      }
-    }
+    if (active) this._disarm();
     this._gestures.setEraser(active);
+  }
+
+  /**
+   * Ruler mode, a measure that is not a drawing: the next click, or a
+   * press-drag, puts down a temporary ruler that reads as a Shift+click one
+   * does; a second click, or the drag's release, holds it still, and the
+   * click after takes it away and ends the mode. Nothing enters the model,
+   * the undo history or a save. Turning it on disarms any tool and the
+   * eraser; arming a tool, `cancel()` and `setRuler(false)` end it.
+   * `draw:ruler` (`{ active }`) fires on each change. Since 2.7.5.
+   */
+  public setRuler(active: boolean): void {
+    if (this._destroyed || active === this._gestures.ruling()) return;
+    if (active) this._disarm();
+    this._gestures.setRuler(active);
+  }
+
+  /** Whether ruler mode is on. Since 2.7.5. */
+  public ruling(): boolean {
+    return this._gestures.ruling();
+  }
+
+  /** Drop what is in hand and disarm any tool, for a mode that takes the pointer (eraser, ruler). */
+  private _disarm(): void {
+    this.cancelDrag();
+    this._gestures.reset();
+    if (this._tool === null) return;
+    this._tool = null;
+    this._toolSpace = 'data';
+    this._pending = [];
+    this._layerSet._syncPreview();
+    this._layerSet._syncSnapRing();
+    this._emitTool();
   }
 
   /** Whether eraser mode is on. */
@@ -550,20 +584,9 @@ export class DrawingController {
     this._lastCursor = null;
     this._gestures.reset();
     this._linkedPreviews.clear();
-    const remapSnapshot = (value: string): string => {
-      const document = migrateDrawings(JSON.parse(value));
-      document.drawings = document.drawings.filter(drawing => {
-        const pane = map(drawing.paneIndex);
-        if (pane === null) return false;
-        drawing.paneIndex = pane;
-        return true;
-      });
-      document.groups = migrateGroups(document.groups, document.drawings);
-      return JSON.stringify(document);
-    };
     for (const entry of new Set([...this._history._undo, ...this._history._redo])) {
-      entry.before = remapSnapshot(entry.before);
-      entry.after = remapSnapshot(entry.after);
+      entry.before = remapDocumentPanes(entry.before, map);
+      entry.after = remapDocumentPanes(entry.after, map);
     }
     const removed: Drawing[] = [];
     this._drawings = this._drawings.filter(drawing => {
@@ -749,6 +772,11 @@ export class DrawingController {
    * user can take back, so it is not recorded.
    */
   public add(drawing: DrawingInput): Drawing {
+    return this._add(drawing, false);
+  }
+
+  /** `add`, with `placed` saying in `draw:add` that it completes a placement. */
+  private _add(drawing: DrawingInput, placed: boolean): Drawing {
     // Refused before anything is recorded: a bad viewport drawing is the
     // caller's mistake, and leaves no undo step behind.
     if (drawing.space === 'viewport' && (!viewportDrawingTool(drawing.tool) || readViewportPoints(drawing.viewportPoints) === null)) {
@@ -757,7 +785,7 @@ export class DrawingController {
     this._history._begin(!Object.values(drawing.policy ?? {}).includes(false));
     const created = this._insert(drawing);
     this._sync();
-    this._chart.emit('draw:add', { drawing: created });
+    this._chart.emit('draw:add', placed ? { drawing: created, placed } : { drawing: created });
     this._emitChange([created.id], 'add');
     return created;
   }
@@ -811,7 +839,7 @@ export class DrawingController {
       .filter((p): p is { d: Drawing; patch: DrawingPatch } => p.d !== undefined && (options.force === true || !readOnly(p.d)))
       // A change of space the controller cannot make leaves nothing for that
       // drawing to do, and it is not an edit to record.
-      .map(({ d, patch }) => ({ d, patch: this._spacePatch(d, patch), asked: Object.keys(patch).length }))
+      .map(({ d, patch }) => ({ d, patch: this._screen.spacePatch(d, patch), asked: Object.keys(patch).length }))
       .filter(({ patch, asked }) => asked === 0 || Object.keys(patch).length > 0);
     if (live.length === 0) return;
     this._history._begin(!options.force && live.some(({ patch }) => !patch.policy));
@@ -828,7 +856,7 @@ export class DrawingController {
       // Likewise a drawing taken out of the series band.
       if (rest.stackAbove !== undefined) (held as DrawingPatch).stackAbove = rest.stackAbove;
       // And a range, cleared or set, as the drawing now holds it.
-      if (rest.intervals !== undefined) (held as DrawingPatch).intervals = d.intervals === undefined ? null : { ...d.intervals };
+      if (rest.intervals !== undefined) (held as DrawingPatch).intervals = d.intervals === undefined ? null : cloneIntervals(d.intervals);
       if (points) held.points = d.points;
       this._history._hostPatches.set(d.id, held);
       // History cannot reach a read-only drawing's content until its policy
@@ -841,29 +869,6 @@ export class DrawingController {
     this._sync();
     for (const { d } of live) this._chart.emit('draw:update', { drawing: d });
     this._emitChange(live.map((p) => p.d.id), 'update');
-  }
-
-  /**
-   * A patch as it applies to `d`. A change of space comes out complete, with
-   * the anchors of the new space (converted at the view on screen unless the
-   * patch gives them), or is left out when it cannot be made; anchors of the
-   * space the drawing will not be in are left out too, so one drawing never
-   * carries two positions.
-   */
-  private _spacePatch(d: Drawing, patch: DrawingPatch): DrawingPatch {
-    const { space, points, viewportPoints, ...rest } = patch;
-    const from: DrawingSpace = d.space === 'viewport' ? 'viewport' : 'data';
-    let to: DrawingSpace = space === undefined ? from : space === 'viewport' ? 'viewport' : 'data';
-    if (to === 'viewport' && from === 'data' && !viewportDrawingTool(d.tool)) to = 'data';
-    if (to === 'viewport') {
-      const given = viewportPoints === undefined ? null : readViewportPoints(viewportPoints);
-      if (to === from) return given === null ? rest : { ...rest, viewportPoints: given };
-      const anchors = given ?? this._screen.toViewport(points ?? d.points, d.paneIndex, d);
-      return anchors === null ? rest : { ...rest, space: 'viewport', points: [], viewportPoints: anchors };
-    }
-    if (to === from) return points === undefined ? rest : { ...rest, points };
-    const anchors = points ?? this._screen.fromViewport(readViewportPoints(viewportPoints) ?? d.viewportPoints ?? [], d.paneIndex, d);
-    return anchors === null ? rest : { ...rest, space: 'data', points: anchors };
   }
 
   private _applyPatch(d: Drawing, patch: DrawingPatch): void {
@@ -887,7 +892,7 @@ export class DrawingController {
     if (patch.locked !== undefined) d.locked = patch.locked;
     if (patch.visible !== undefined) d.visible = patch.visible;
     if (patch.intervals !== undefined) {
-      const range = patch.intervals === null ? null : readIntervalRange(patch.intervals);
+      const range = patch.intervals === null ? null : readIntervalVisibility(patch.intervals);
       if (range === null) delete d.intervals;
       else d.intervals = range;
     }
@@ -1090,7 +1095,8 @@ export class DrawingController {
   /**
    * Move drawings by a screen distance, `dx` right and `dy` down in media px,
    * as one undo entry. Pixels rather than data units so an arrow key moves a
-   * shape the same visible amount on every pane and scale. Locked and
+   * shape the same visible amount on every pane and scale; with `nudge:
+   * 'tick'` only the direction counts (a bar, a price step). Locked and
    * read-only drawings stay put.
    */
   public nudge(ids: readonly string[], dxPx: number, dyPx: number): void {
@@ -1104,10 +1110,7 @@ export class DrawingController {
         if (frame !== null) d.viewportPoints = this._screen.shiftPinned(d, d.viewportPoints ?? [], dxPx, dyPx, frame);
         continue;
       }
-      d.points = d.points.map((p) => ({
-        time: this._screen.offsetTime(p.time, dxPx),
-        price: this._screen.offsetPrice(p.price, d.paneIndex, dyPx),
-      }));
+      d.points = d.points.map((p) => this._screen.nudgePoint(p, d.paneIndex, dxPx, dyPx, this._opts.nudge === 'tick'));
     }
     this._sync();
     for (const d of list) this._chart.emit('draw:update', { drawing: d });
@@ -1145,7 +1148,7 @@ export class DrawingController {
   public async copy(target?: string | readonly string[] | null): Promise<boolean> {
     const list = this._targets(target);
     if (list.length === 0) return false;
-    const ok = await this._clipboard.write(this._portable(list));
+    const ok = await this._clipboard.write(portablePanes(list, this._pricePane()));
     if (ok) this._chart.emit('draw:copy', { drawings: list.map(cloneDrawing) });
     return ok;
   }
@@ -1159,7 +1162,7 @@ export class DrawingController {
   public async cut(target?: string | readonly string[] | null): Promise<boolean> {
     const list = this._targets(target).filter((d) => !readOnly(d));
     if (list.length === 0) return false;
-    const ok = await this._clipboard.write(this._portable(list));
+    const ok = await this._clipboard.write(portablePanes(list, this._pricePane()));
     if (!ok) return false;
     // One undo step for the whole cut, and the drawings are re-read here
     // because the await above gave other code a chance to change the model.
@@ -1192,7 +1195,7 @@ export class DrawingController {
     }
     const shown = this._shownFilter();
     const prepared = entries.map((e) => {
-      const paneIndex = this._clampPane(e.paneIndex);
+      const paneIndex = clampClipboardPane(e.paneIndex, this._chart.panes?.call(this._chart).length ?? e.paneIndex + 1, this._pricePane());
       // A paste never lands hidden: a range leaving out this chart's interval
       // would make the paste look like it did nothing, so it is not carried.
       return { ...e, paneIndex, ...this._offsetAnchors(e, paneIndex), ...(shown(e) ? {} : { intervals: undefined }) } as DrawingInput; // `_insert` reads no range there
@@ -1222,31 +1225,6 @@ export class DrawingController {
   /** The slot this chart keeps its price pane in, read at each use because a host can move it. */
   private _pricePane(): number {
     return this._chart.primaryPaneIndex?.() ?? 0;
-  }
-
-  /**
-   * Drawings as the clipboard carries them: panes counted price pane first,
-   * the study panes after it in their order, the way a portable template
-   * counts them. A price pane at the top, where every build before the move
-   * kept it, is written exactly as before, and a drawing copied beside the
-   * candles pastes beside the candles on any chart in any arrangement.
-   */
-  private _portable(list: readonly Drawing[]): Drawing[] {
-    const price = this._pricePane();
-    return list.map((d) => ({ ...d, paneIndex: d.paneIndex === price ? 0 : d.paneIndex < price ? d.paneIndex + 1 : d.paneIndex }));
-  }
-
-  /**
-   * Fold a clipboard pane onto a pane this chart actually has: clamped to the
-   * pane count in clipboard order, so a study drawing from a taller stack
-   * lands on the last study pane rather than on the price pane, then put in
-   * this chart's own slots around its price pane.
-   */
-  private _clampPane(paneIndex: number): number {
-    const panes = this._chart.panes;
-    const n = panes === undefined ? paneIndex + 1 : panes.call(this._chart).length;
-    const slot = n === 0 ? 0 : Math.min(paneIndex, n - 1), price = this._pricePane();
-    return slot === 0 ? price : slot <= price ? slot - 1 : slot;
   }
 
   /**
@@ -1401,7 +1379,7 @@ export class DrawingController {
     if (this._destroyed) return;
     this.cancelDrag();
     this._gestures.reset();
-    this._gestures.setEraser(false);
+    this._gestures.setEraser(false); this._gestures.setRuler(false);
     this._destroyed = true;
     this._linkedPreviews.clear();
     this._chart.emit('draw:destroy', { controller: this });
@@ -1421,6 +1399,8 @@ export class DrawingController {
   // ── interaction ─────────────────────────────────────────────────────────
 
   private _onCrosshair(p: CrosshairPayload): void {
+    if (p.pressed === true && !this._held) this._pressPlace();
+    this._held = p.pressed === true;
     const barTime = p.time ?? null;
     // No hovered bar does not mean the pointer left the plot. Empty time-axis
     // space still has a drawable position, while legends retain their null bar.
@@ -1452,7 +1432,7 @@ export class DrawingController {
   private _onHover(p: { id?: string | null }): void {
     const id = p.id ?? null;
     this._gestures.hover(id);
-    const hit = id !== null && id.startsWith('draw:') ? id.slice('draw:'.length).split('#')[0]! : null; // a split has a first part
+    const hit = readHitId(id)?.id ?? null;
     // What cannot be selected is not a target for the keys either.
     this._setHovered(hit !== null && this._selectable(hit) ? hit : null);
   }
@@ -1470,30 +1450,6 @@ export class DrawingController {
     if (kind === this._pointerKind) return;
     this._pointerKind = kind;
     for (const layer of this._layerSet._allLayers()) layer.setPointerType(kind);
-  }
-
-  /**
-   * Let a tool turn the clicked anchors into its full set (the position tools
-   * build a 1:1 box off one click). Identity for tools without the hook.
-   */
-  private _expand(tool: DrawingTool, clicked: DrawingPoint[]): DrawingPoint[] {
-    if (tool.expand === undefined) return clicked;
-    const range = this._chart.getVisibleLogicalRange();
-    const visibleBars = range === null ? 60 : Math.max(1, range.to - range.from);
-    const pane = this._pendingPane;
-    // The pixel mapping is offered only when the host has one, so a tool can
-    // tell "cannot map" from "mapped to nothing" and size in chart units.
-    const mapped = this._chart.timeToCoordinate !== undefined && this._chart.priceToCoordinate !== undefined
-      && this._chart.coordinateToTime !== undefined && this._chart.coordinateToPrice !== undefined;
-    const expanded = tool.expand(clicked, {
-      barSeconds: this._screen.barSeconds(),
-      visibleBars,
-      ...(mapped ? {
-        toPixel: (p: DrawingPoint) => this._screen.toPixel(p, pane),
-        fromPixel: (at: ScreenPoint) => this._screen.fromPixel(at, pane),
-      } : {}),
-    });
-    return tool.constrain === undefined ? expanded : tool.constrain(expanded, null);
   }
 
   private _isFreehand(): boolean {
@@ -1531,9 +1487,9 @@ export class DrawingController {
     const viewportAnchors = this._toolSpace === 'viewport'
       ? this._screen.toViewport(pts, pane, { id: '', tool: tool.id, points: [], style: {}, paneIndex: pane, zIndex: 0, ...text })
       : null;
-    const created = this.add(viewportAnchors === null
+    const created = this._add(viewportAnchors === null
       ? { tool: tool.id, points: pts, style: {}, paneIndex: pane }
-      : { tool: tool.id, points: [], space: 'viewport', viewportPoints: viewportAnchors, style: {}, paneIndex: pane });
+      : { tool: tool.id, points: [], space: 'viewport', viewportPoints: viewportAnchors, style: {}, paneIndex: pane }, true);
     this._pending = [];
     if (!this._opts.stayInDrawingMode) {
       this._tool = null;
@@ -1594,7 +1550,7 @@ export class DrawingController {
    * did nothing.
    */
   public cancel(): boolean {
-    if (this.cancelDrag() || this._gestures.endMeasure() || this._gestures.setEraser(false)) return true;
+    if (this.cancelDrag() || this._gestures.setRuler(false) || this._gestures.endMeasure() || this._gestures.setEraser(false)) return true;
     if (this._tool === null) return false;
     const hadPending = this._pending.length > 0;
     this._pending = [];
@@ -1638,11 +1594,18 @@ export class DrawingController {
         if (p.viaDrag === true) this._finishFreehand();
         return;
       }
+      // The press half of a replayed drag (or a jittered click): the press's anchor moves to the exact press, no second one.
+      if (p.viaDrag !== true && this._pressAnchor !== null && this._pending.length === 1 && this._pending[0] === this._pressAnchor) {
+        if (p.price !== null && Number.isFinite(p.price) && Number.isFinite(p.time)) this._pending[0] = this._aimPoint({ time: p.time, price: p.price }, p.paneIndex);
+        this._pressAnchor = null;
+        this._layerSet._syncPreview();
+        return;
+      }
       // The release half of a drag only means something while a shape is part
       // way through. A single-anchor tool (text, horizontal line) is already
       // finished by the press, so treating the release as another anchor would
       // drop a second drawing wherever the user let go.
-      if (p.viaDrag === true && this._pending.length === 0) return;
+      if (p.viaDrag === true && (this._pending.length === 0 || this._opts.placement?.dragCommits === false)) return;
       // Reject an unmappable click outright: a NaN anchor serialises as null
       // and produces a drawing that can never be rendered or hit-tested.
       if (p.price === null || !Number.isFinite(p.price) || !Number.isFinite(p.time)) return;
@@ -1650,10 +1613,11 @@ export class DrawingController {
       this._placePoint(this._aimPoint({ time: p.time, price: p.price }, p.paneIndex), p.paneIndex);
       return;
     }
-    // Shift, Ctrl or Cmd adds to the selection.
-    const additive = (['shift', 'ctrl', 'meta'] as const).some(key => held(p, key));
-    if (p.id !== null && p.id.startsWith('draw:')) {
-      this.select(p.id.slice('draw:'.length).split('#')[0]!, additive); // a split has a first part
+    // Shift, Ctrl or Cmd adds to the selection; Ctrl or Cmd only under `selectAdditive: 'mod'`.
+    const additive = (this._opts.selectAdditive === 'mod' ? ['ctrl', 'meta'] as const : ['shift', 'ctrl', 'meta'] as const).some(key => held(p, key));
+    const hit = readHitId(p.id);
+    if (hit !== null) {
+      this.select(hit.id, additive);
       return;
     }
     // A click on empty space clears, unless it is the additive gesture, which
@@ -1661,12 +1625,26 @@ export class DrawingController {
     if (p.id === null && !additive) this.select(null);
   }
 
+  /**
+   * A press puts a shape's first anchor down where the pointer went down (its last hover), so a press-drag
+   * previews while held: the chart replays the clicks only on release. Not one-anchor, freehand or `dragCommits: false`.
+   */
+  private _pressPlace(): void {
+    const at = this._lastCursor, tool = this._tool;
+    if (at !== null && this._gestures.press(at)) return;
+    if (tool === null || at === null || this._pending.length > 0 || this._isFreehand() || this._opts.placement?.dragCommits === false) return;
+    if (getDrawingTool(tool).points === 1) return;
+    this._pendingPane = at.paneIndex;
+    this._pressAnchor = this._aimPoint({ time: at.time, price: at.price }, at.paneIndex);
+    this._pending.push(this._pressAnchor);
+  }
+
   private _placePoint(point: DrawingPoint, paneIndex: number): void {
     if (this._pending.length === 0) this._pendingPane = paneIndex;
     this._pending.push(point);
     const tool = getDrawingTool(this._tool as string);
     if (tool.points > 0 && this._pending.length >= tool.points) {
-      this._commit(this._expand(tool, this._pending));
+      this._commit(this._screen.expand(tool, this._pending, this._pendingPane));
     } else {
       this._layerSet._syncPreview();
     }
@@ -1679,9 +1657,9 @@ export class DrawingController {
    * snapped price would bend the exact angle the lock exists to give.
    */
   private _aimPoint(point: DrawingPoint, paneIndex: number): DrawingPoint {
-    const locked = this._lockedPoint(point, paneIndex);
-    if (locked !== null) return locked;
-    return this._snapPoint(point, paneIndex) ?? point;
+    const aimed = this._lockedPoint(point, paneIndex) ?? this._snapPoint(point, paneIndex) ?? point;
+    const timed = this._opts.placement?.snapTimeToBars === true ? { ...aimed, time: this._screen.barTime(aimed.time) } : aimed;
+    return this._tool === null ? timed : this._screen.landAnchor(this._tool, this._pending.length, timed, this._pending, paneIndex);
   }
 
   /**
@@ -1693,7 +1671,7 @@ export class DrawingController {
   private _lockedPoint(point: DrawingPoint, paneIndex: number): DrawingPoint | null {
     if (!this._shift || this._tool === null || this._pending.length !== 1) return null;
     if (getDrawingTool(this._tool).angleLock !== true || paneIndex !== this._pendingPane) return null;
-    return this._screen.lockAngle(this._pending[0]!, point, paneIndex); // exactly one, checked above
+    return this._screen.lockAngle(this._pending[0]!, point, paneIndex, this._opts.placement?.snapTimeToBars === true); // one, checked above
   }
 
   /**
@@ -1708,7 +1686,7 @@ export class DrawingController {
     // A drawing pinned to the screen lands where it is clicked: a bar's price
     // is no reference for something that will not follow the bars.
     if (mode === 'off' || this._toolSpace === 'viewport') return null;
-    return magnetPoint(this._chart, point, paneIndex, mode, this._pricePane(), bar);
+    return magnetPoint(this._chart, point, paneIndex, mode, this._pricePane(), bar, this._opts.magnetRadius, this._opts.magnetIndicators === true);
   }
 
   /** Shift and Ctrl (Cmd) as the last pointer report carried them: the angle lock and the strong magnet. */

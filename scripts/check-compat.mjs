@@ -622,6 +622,12 @@ function main() {
   const flag = (name) => { const i = args.indexOf(name); return i === -1 ? undefined : args[i + 1]; };
   const verbose = args.includes('--verbose');
   const against = flag('--against')?.split(',') ?? BASELINES.map((b) => b.version);
+  if (against.length === 0) {
+    // The first release under this name: nothing published to hold it to. BASELINES gains the previous
+    // release from the next one on (COMPATIBILITY.md, Versioning); the saved-document half still runs.
+    console.log(`check-compat: ${PKG.name} ${PKG.version} has no earlier release in BASELINES to compare against; nothing to check`);
+    return;
+  }
   const release = flag('--current');
   const started = Date.now();
   const rows = deprecations();

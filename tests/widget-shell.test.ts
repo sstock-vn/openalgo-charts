@@ -13,6 +13,7 @@ import {
   type Widget, type WidgetOptions, type WidgetContext, type StorageLike,
 } from '../src/widget/index';
 import { fakeWidgetDocument, fakeContainer, fireKey, fire, ensureWindowGlobal, type FakeDocument, type FakeElement } from './helpers/fake-dom-widget';
+import { FakeAsyncStore, settle } from './helpers/fake-async-store';
 import { chromeIconSvg } from 'openalgo-charts/draw';
 import 'openalgo-charts/indicators';
 
@@ -561,6 +562,26 @@ describe('state and persistence', () => {
     expect(state.panes[0].priceScale).toEqual(pinned);
   });
 
+  it('defaultInterval opens a first visit and a saved interval wins over it', () => {
+    const store = new MemoryStorage();
+    expect(make({ persist: true, storage: store, defaultInterval: 'D' }).w.interval()).toBe('D');
+    store.setItem(`${STORAGE_PREFIX}default:${STATE_KEY}`, JSON.stringify({ version: 1, symbol: 'A', interval: 'W' }));
+    expect(make({ persist: true, storage: store, defaultInterval: 'D' }).w.interval()).toBe('W');
+    // interval still outranks both.
+    expect(make({ persist: true, storage: store, defaultInterval: 'D', interval: '5m' }).w.interval()).toBe('5m');
+    expect(() => make({ defaultInterval: '1wk' })).toThrow(/unknown interval "1wk"/);
+  });
+
+  it('a saved interval wins over defaultInterval with an async store', async () => {
+    const store = new FakeAsyncStore();
+    store.map.set(`${STORAGE_PREFIX}default:${STATE_KEY}`, JSON.stringify({ version: 1, symbol: 'A', interval: 'W', chartType: 'line' }));
+    const { w } = make({ persist: true, storage: store, defaultInterval: 'D' });
+    for (let i = 0; i < 8; i++) { store.release(); await settle(); }
+    expect(w.interval()).toBe('W');
+    // A saved chart type comes back when the host names none.
+    expect(w.chartType()).toBe('line');
+  });
+
   it('persists the layout under a namespaced key after a debounce, and a new widget picks it up', async () => {
     vi.useFakeTimers();
     try {
@@ -861,7 +882,7 @@ describe('dialogs and the toolbar', () => {
       return Promise.resolve().then(() => {
         const rows = root.querySelectorAll('.oac-sym__results .oac-menu__row');
         expect(rows).toHaveLength(2);
-        expect(rows[0].textContent).toBe('NSE:HDFCBANKA bank');
+        expect(rows[0].textContent).toBe('HDFCBANKA bankNSE');
         // The caret stays in the box; the arrows move the highlight.
         expect(doc.activeElement).toBe(input);
         fireKey(input, 'ArrowDown');

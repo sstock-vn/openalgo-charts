@@ -25,6 +25,7 @@ import { getDrawingTool, hasDrawingTool } from './registry';
 import type { DrawingGestureOptions } from './controller-types';
 import type { GestureLayer } from './gesture-layer';
 import { boxSamples, normalizeBox, touchesBox, touchesPath } from './hit-geometry';
+import { readHitId } from '../helpers/hit-id';
 import { readOnly } from './layer';
 import { clamp } from '../helpers/math';
 
@@ -134,7 +135,13 @@ const RULER_ID = '__measure';
 
 export class DrawingGestures {
   private readonly _host: GestureHost;
-  private _measure: { pane: number; start: DrawingPoint; end: DrawingPoint } | null = null;
+  /**
+   * The temporary ruler: `held` once a ruler-mode one is set down (it stops
+   * following), `pressed` while its start is the press a drag began with.
+   */
+  private _measure: { pane: number; start: DrawingPoint; end: DrawingPoint; held?: boolean; pressed?: boolean } | null = null;
+  /** Ruler mode (`DrawingController.setRuler`): the next click or press puts a ruler down. */
+  private _ruling = false;
   private _box: Box | null = null;
   /** The keys held as of the last pointer report. */
   private _keys: GestureKeys = { shift: false, mod: false, alt: false };
@@ -148,6 +155,8 @@ export class DrawingGestures {
   private _ready = false;
   /** Swallow the release half of the gesture just finished. */
   private _swallow = false;
+  /** The drawing the last click landed on, which a double-click that follows is on. */
+  private _clicked: string | null = null;
   private _eraser = false;
   /** An eraser drag: where it last was on its pane, in plot px, and what it has touched. */
   private _sweep: { pane: number; last: { x: number; y: number }; ids: Set<string> } | null = null;
@@ -172,20 +181,31 @@ export class DrawingGestures {
    * to the selection.
    */
   public click(p: GestureClick): boolean {
+    this._clicked = readHitId(p.id)?.id ?? null;
     if (this._box !== null) return this._boxClick(p);
     if (this._swallow && p.viaDrag === true) { this._swallow = false; return true; }
     this._swallow = false;
     if (this._eraser) return this._eraserClick(p);
+    if (this._ruling) return this._rulerClick(p);
     if (this.endMeasure()) return true;
     const { shift, mod, alt } = p.keys;
     if (!this._host.options().measure || this._host.tool() !== null || p.id !== null || p.viaDrag === true
       || !shift || mod || alt || p.price === null || !Number.isFinite(p.price) || !Number.isFinite(p.time)
       || !hasDrawingTool('measure')) return false;
-    const start = this._host.aim({ time: p.time, price: p.price }, p.paneIndex);
-    this._measure = { pane: p.paneIndex, start, end: start };
-    this._host.preview();
-    this._host.emit('draw:measure', { active: true });
+    this._start(p.paneIndex, this._host.aim({ time: p.time, price: p.price }, p.paneIndex));
     return true;
+  }
+
+  /**
+   * A double-click with no tool armed, on the drawing its clicks landed on:
+   * `drawing:dblclick` (`{ id }`), and the chart's own double-click action
+   * (a view reset) is left out, as for any listener that took the press.
+   */
+  public doubleClick(e: { handled?: boolean }): void {
+    const id = this._clicked;
+    if (this._host.tool() !== null || id === null || !this._host.drawings().some(d => d.id === id)) return;
+    e.handled = true;
+    this._host.emit('drawing:dblclick', { id });
   }
 
   /**
@@ -195,7 +215,7 @@ export class DrawingGestures {
    */
   public follow(cursor: GestureCursor | null): boolean {
     const m = this._measure;
-    if (m === null || cursor === null || cursor.paneIndex !== m.pane) return false;
+    if (m === null || m.held === true || cursor === null || cursor.paneIndex !== m.pane) return false;
     m.end = this._host.aim({ time: cursor.time, price: cursor.price }, m.pane);
     return true;
   }
@@ -226,6 +246,64 @@ export class DrawingGestures {
     this._dropSweep();
   }
 
+  // ── ruler mode ──────────────────────────────────────────────────────────
+
+  public ruling(): boolean {
+    return this._ruling;
+  }
+
+  /** Turn ruler mode on or off; off takes a ruler down with it. True when that changed anything. */
+  public setRuler(active: boolean): boolean {
+    if (active === this._ruling) return false;
+    if (active) this.setEraser(false); else this.endMeasure();
+    this._ruling = active;
+    this._host.placement();
+    this._host.emit('draw:ruler', { active });
+    return true;
+  }
+
+  /**
+   * A press in ruler mode with no ruler down starts one where the pointer
+   * went down (its last hover: the chart reports no press), so a drag reads
+   * as it goes. True when it did.
+   */
+  public press(at: GestureCursor): boolean {
+    if (!this._ruling || this._measure !== null) return false;
+    this._start(at.paneIndex, this._host.aim({ time: at.time, price: at.price }, at.paneIndex), true);
+    return true;
+  }
+
+  private _start(pane: number, start: DrawingPoint, pressed = false): void {
+    this._measure = { pane, start, end: start, pressed };
+    this._host.preview();
+    this._host.emit('draw:measure', { active: true });
+  }
+
+  /**
+   * A click in ruler mode is the ruler's. The first starts it (the press half
+   * of a drag only moves the start a press put down to the exact press); the
+   * next, or a drag's release, holds it still; the one after takes it away
+   * and ends the mode.
+   */
+  private _rulerClick(p: GestureClick): boolean {
+    const m = this._measure;
+    const at = p.price === null || !Number.isFinite(p.price) || !Number.isFinite(p.time) ? null : this._host.aim({ time: p.time, price: p.price }, m?.pane ?? p.paneIndex);
+    if (m === null) {
+      if (at !== null && p.viaDrag !== true) this._start(p.paneIndex, at);
+    } else if (m.held === true) {
+      this.setRuler(false);
+    } else if (m.pressed === true && p.viaDrag !== true) {
+      if (at !== null) m.start = at;
+      m.pressed = false;
+      this._host.preview();
+    } else {
+      if (at !== null && p.paneIndex === m.pane) m.end = at;
+      m.held = true;
+      this._host.preview();
+    }
+    return true;
+  }
+
   // ── eraser ──────────────────────────────────────────────────────────────
 
   public erasing(): boolean {
@@ -235,6 +313,7 @@ export class DrawingGestures {
   /** Turn eraser mode on or off. True when that changed anything. */
   public setEraser(active: boolean): boolean {
     if (active === this._eraser) return false;
+    if (active) this.setRuler(false);
     this._dropSweep();
     this._eraser = active;
     if (!active) this._ring(null);
@@ -254,10 +333,10 @@ export class DrawingGestures {
       this._swallow = p.viaDrag !== true;
       return true;
     }
-    if (p.viaDrag !== true && p.id !== null && p.id.startsWith('draw:')) {
-      const id = p.id.slice('draw:'.length).split('#')[0]!; // a split has a first part
-      const d = this._host.drawings().find((x) => x.id === id);
-      if (d !== undefined && erasable(d)) this._host.erase([id]);
+    const hit = readHitId(p.id);
+    if (p.viaDrag !== true && hit !== null) {
+      const d = this._host.drawings().find((x) => x.id === hit.id);
+      if (d !== undefined && erasable(d)) this._host.erase([hit.id]);
     }
     return true;
   }
@@ -332,7 +411,7 @@ export class DrawingGestures {
   public wantsPlacement(): boolean {
     this._ready = this._box === null && this._host.options().boxSelect && this._host.tool() === null && !this._eraser
       && this._measure === null && !this._picking && this._keys.mod && this._hit === null && this._over !== null;
-    return this._eraser || this._box !== null || this._ready;
+    return this._eraser || this._ruling || this._box !== null || this._ready;
   }
 
   /** A crosshair report: follow the keys and the hover position, and grow a box in hand. */

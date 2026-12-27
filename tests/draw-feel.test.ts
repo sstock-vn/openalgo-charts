@@ -218,6 +218,33 @@ describe('Shift locks the free end of a line to 45 degree steps on screen', () =
     expect(px(chart, draw.get(d.id)?.points[1] as DrawingPoint).y).toBeCloseTo(310, 3);
   });
 
+  it('keeps the exact 45 degrees when the free end lands on a bar time', () => {
+    // Wide bars, so snapping the time moves the end by pixels: the price is
+    // then read off the ray at the snapped x, not left where it was.
+    const chart = new Chart(fakeDocument().createElement('div') as unknown as HTMLElement, {
+      document: fakeDocument(), raf: { schedule: (cb: (t: number) => void) => { cb(0); return 0; } }, pixelRatio: () => 1, shortcuts: false,
+    });
+    chart.applySize(W, H);
+    chart.addSeries('candlestick').setData(bars(12));
+    const draw = new DrawingController(chart, { placement: { snapTimeToBars: true } });
+    const angle = (): number => {
+      const list = draw.drawings();
+      const [a, b] = list[list.length - 1]!.points.map((p) => px(chart, p));
+      return Math.atan2(a!.y - b!.y, b!.x - a!.x) * 180 / Math.PI;
+    };
+    draw.setTool('trend-line');
+    const start = px(chart, { time: 1700000000 + 2 * 60, price: 100 });
+    click(chart, at(chart, start.x, start.y));
+    click(chart, at(chart, start.x + 300, start.y - 170), { modifiers: { shift: true } });
+    expect(angle()).toBeCloseTo(45, 6);
+    expect((draw.drawings()[0]!.points[1]!.time - 1700000000) % 60).toBe(0);
+    // A handle drag under the lock, the same.
+    const d = draw.drawings()[0]!;
+    chart.emit('drag', { id: `draw:${d.id}#1`, ...at(chart, start.x + 230, start.y - 200), paneIndex: 0, modifiers: { shift: true } });
+    chart.emit('drag:end', {});
+    expect(angle()).toBeCloseTo(45, 6);
+  });
+
   it('shows the locked end in the preview while Shift is held', () => {
     const chart = makeChart();
     const draw = new DrawingController(chart);

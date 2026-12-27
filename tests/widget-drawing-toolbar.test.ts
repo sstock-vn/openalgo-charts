@@ -386,3 +386,160 @@ describe('drawing toolbar', () => {
     fire(root, 'pointerdown');
   });
 });
+
+describe('toolbar layout from the host (DrawingToolbarConfig)', () => {
+  const names = (root: FakeElement): string[] => bar(root).children
+    .filter((c) => !c.hidden && !c.classList.contains('oac-sep'))
+    .map((c) => c.dataset.drawbar ?? c.querySelector('[data-drawbar]')?.dataset.drawbar ?? '?');
+  const rect = (w: Widget) => w.draw.add({ tool: 'rectangle', paneIndex: 0, style: {},
+    points: [{ time: bars[20].time, price: bars[20].low }, { time: bars[50].time, price: bars[50].high }] });
+
+  it('default layout unchanged', () => {
+    const { w, root } = make();
+    w.draw.select(line(w).id);
+    expect(names(root)).toEqual(['color', 'width', 'style', 'lock', 'delete', 'more']);
+  });
+
+  it('rectangle shows fill; a line does not', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['line-color', 'fill', 'width', '|', 'settings', 'lock', 'delete'] } });
+    w.draw.select(rect(w).id);
+    expect(names(root)).toEqual(['color', 'fill', 'width', 'settings', 'lock', 'delete']);
+    w.draw.select(line(w).id);
+    expect(names(root)).toEqual(['color', 'width', 'settings', 'lock', 'delete']);
+  });
+
+  it('text tool shows text colour', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['line-color', 'text-color', 'lock'] } });
+    const t = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { content: 'hi' }, points: [{ time: bars[20].time, price: bars[20].low }] } as never);
+    w.draw.select(t.id);
+    expect(names(root)).toContain('text-color');
+  });
+
+  it('gear opens properties', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['settings'] } });
+    w.draw.select(line(w).id);
+    control(root, 'settings').click();
+    expect(root.querySelector('.oac-props')).not.toBeNull();
+  });
+
+  it('line widths from the host', () => {
+    const { w, root } = make({ drawingToolbar: { lineWidths: [1, 2, 3, 4] } });
+    w.draw.select(line(w).id);
+    control(root, 'width').click();
+    expect(root.querySelectorAll('.oac-menu__row').length).toBe(4);
+  });
+
+  it('each width in the menu is pictured at that width', () => {
+    const { w, root } = make({ drawingToolbar: { lineWidths: [1, 2, 4] } });
+    w.draw.select(line(w).id);
+    control(root, 'width').click();
+    const strokes = root.querySelectorAll('.oac-menu__row').map((r) => /stroke-width="([\d.]+)"/.exec(r.querySelector('.oac-glyph')?.innerHTML ?? '')?.[1]);
+    expect(strokes).toEqual(['1', '2', '4']);
+  });
+
+  it('moreItems order, and the order submenu runs a reorder', () => {
+    const { w, root } = make({ drawingToolbar: { moreItems: ['order', 'clone', 'hide'] } });
+    const a = line(w);
+    line(w, {}, 30, 60);
+    w.draw.select(a.id);
+    control(root, 'more').click();
+    const rows = root.querySelectorAll('.oac-menu__row').map((r) => r.textContent);
+    expect(rows[0]).toMatch(/^Order/);
+    expect(rows[1]).toMatch(/^Duplicate/);
+    menuRow(root, 'Order').click();
+    menuRow(root, 'Bring to front').click();
+    const all = w.draw.drawings();
+    expect(all[all.length - 1]!.id).toBe(a.id);
+  });
+
+  it('text tool shows its font size, and a size from the menu writes text.fontSize', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['text-color', 'font-size', 'lock'] } });
+    const t = w.draw.add({ tool: 'text', paneIndex: 0, style: {}, text: { content: 'hi' }, points: [{ time: bars[20].time, price: bars[20].low }] } as never);
+    w.draw.select(t.id);
+    expect(names(root)).toContain('font-size');
+    control(root, 'font-size').click();
+    menuRow(root, '20').click();
+    expect((w.draw.get(t.id)!.text as { fontSize?: number }).fontSize).toBe(20);
+    // A rectangle's text sits in its schema too; a brush stroke has none, so the item stands down.
+    const stroke = w.draw.add({ tool: 'brush', paneIndex: 0, style: {},
+      points: [{ time: bars[20].time, price: bars[20].low }, { time: bars[22].time, price: bars[22].high }, { time: bars[24].time, price: bars[24].low }] });
+    w.draw.select(stroke.id);
+    expect(names(root)).not.toContain('font-size');
+  });
+
+  it('drag handle moves a fixed toolbar and the spot persists', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+    const layout = { drawingToolbar: { position: 'fixed', items: ['handle', 'line-color', 'lock'] }, persist: 'spot-test', storage } as const;
+    const first = make(layout as unknown as WidgetOptions);
+    const chartEl = first.root.querySelector('.oac-chart') as FakeElement;
+    chartEl.parentElement!.rect = { left: 0, top: 40, width: 1000, height: 576 };
+    chartEl.rect = { left: 42, top: 40, width: 900, height: 560 };
+    bar(first.root).offsetWidth = 120;
+    bar(first.root).offsetHeight = 36;
+    first.w.draw.select(line(first.w).id);
+    const grip = control(first.root, 'handle');
+    expect(grip).not.toBeNull();
+    const at = [parseFloat(String(bar(first.root).style.left)), parseFloat(String(bar(first.root).style.top))];
+    fire(grip, 'pointerdown', { clientX: 500, clientY: 20, button: 0, buttons: 1 });
+    fire(first.doc as never, 'pointermove', { clientX: 400, clientY: 120, buttons: 1 });
+    fire(first.doc as never, 'pointerup', { clientX: 400, clientY: 120 });
+    const moved = [parseFloat(String(bar(first.root).style.left)), parseFloat(String(bar(first.root).style.top))];
+    expect(moved).toEqual([at[0]! - 100, at[1]! + 100]);
+    // Another selection keeps the spot.
+    first.w.draw.select(line(first.w, {}, 30, 60).id);
+    expect([parseFloat(String(bar(first.root).style.left)), parseFloat(String(bar(first.root).style.top))]).toEqual(moved);
+    // And the widget's storage brings it back for the next widget on the same store.
+    first.w.destroy();
+    const second = make(layout as unknown as WidgetOptions);
+    const el2 = second.root.querySelector('.oac-chart') as FakeElement;
+    el2.parentElement!.rect = { left: 0, top: 40, width: 1000, height: 576 };
+    el2.rect = { left: 42, top: 40, width: 900, height: 560 };
+    bar(second.root).offsetWidth = 120;
+    bar(second.root).offsetHeight = 36;
+    second.w.draw.select(line(second.w).id);
+    expect([parseFloat(String(bar(second.root).style.left)), parseFloat(String(bar(second.root).style.top))]).toEqual(moved);
+  });
+
+  it('dragging the grip of a following bar pins it there', () => {
+    const { w, root } = make({ drawingToolbar: { items: ['handle', 'line-color', 'lock'] } });
+    const chartEl = root.querySelector('.oac-chart') as FakeElement;
+    chartEl.parentElement!.rect = { left: 0, top: 40, width: 1000, height: 576 };
+    chartEl.rect = { left: 42, top: 40, width: 900, height: 560 };
+    bar(root).offsetWidth = 120;
+    bar(root).offsetHeight = 36;
+    w.draw.select(line(w).id);
+    const spot = (): number[] => [parseFloat(String(bar(root).style.left)), parseFloat(String(bar(root).style.top))];
+    const at = spot();
+    fire(control(root, 'handle'), 'pointerdown', { clientX: 300, clientY: 300, button: 0, buttons: 1 });
+    fire(root.ownerDocument as never, 'pointermove', { clientX: 280, clientY: 330, buttons: 1 });
+    fire(root.ownerDocument as never, 'pointerup', { clientX: 280, clientY: 330 });
+    const moved = spot();
+    expect(moved).toEqual([at[0]! - 20, at[1]! + 30]);
+    // A selection elsewhere no longer pulls the bar after it, and neither does a pan.
+    w.draw.select(line(w, {}, 60, 75).id);
+    w.chart.timeScale.scrollByPixels(-120);
+    w.chart.emit('pan', {});
+    expect(spot()).toEqual(moved);
+  });
+
+  it('the visibility submenu of the more menu runs a preset', () => {
+    const { w, root } = make({ drawingToolbar: { moreItems: ['visibility', 'clone'] } });
+    w.chart.setDataContext({ symbol: 'X', interval: '5m' });
+    const d = line(w);
+    w.draw.select(d.id);
+    control(root, 'more').click();
+    menuRow(root, 'Visibility').click();
+    menuRow(root, 'Current interval only').click();
+    expect(w.draw.get(d.id)!.intervals?.units?.minute).toEqual({ from: 5, to: 5 });
+  });
+
+  it('fixed toolbar stays put while the drawing pans', () => {
+    const { w, root } = make({ drawingToolbar: { position: 'fixed' } });
+    w.draw.select(line(w).id);
+    const before = [bar(root).style.left, bar(root).style.top];
+    w.chart.timeScale.scrollByPixels(-120);
+    w.chart.emit('pan', {});
+    expect([bar(root).style.left, bar(root).style.top]).toEqual(before);
+  });
+});

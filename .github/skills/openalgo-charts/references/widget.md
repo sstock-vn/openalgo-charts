@@ -107,6 +107,68 @@ routes are hidden; replay and host selection locks disable placement. Callbacks
 recheck capabilities, replay and chart context immediately before `onOrder`.
 Throwing capability/lock providers refuse the action. Execution remains host-owned.
 
+Since 2.7.5 `WidgetOptions.contextMenuArrange?: (entries: MenuEntry[], event:
+ContextMenuEvent) => MenuEntry[]` (`ContextMenuHooks.arrange`) receives every row of the
+right-click menu, the host's `contextMenuItems` included, and returns the rows to show:
+reorder, relabel or drop rows by their stable `id`, or group them under a row with
+`submenu: MenuEntry[]`, which opens beside its row on hover, a click or ArrowRight
+(ArrowLeft and Escape close only the submenu; a pick runs once and closes every level).
+Separators a filter leaves at an end or doubled are dropped; a hook that throws or returns
+no array leaves the built menu. Two drawing rows are built for the hook only, so a menu without
+one stays as it was: `draw-visibility`, the Visibility submenu (`draw-visibility-<preset>`
+rows writing `visibilityPreset` from the chart's interval, one undo step), and `draw-objects`,
+which opens the objects list when the widget has one. The shared popup menu takes the same second level as
+`MenuRow.children`. `MenuRow.mark: 'switch'` (since 2.7.5) makes a row an on/off switch
+(`menuitemcheckbox`, `on` its state) that flips in place and keeps the menu open, and an empty
+string among the rows draws a rule between groups.
+
+Since 2.7.5 `WidgetOptions.drawingProperties?: DrawingPropertiesLayout` lays out the drawing
+properties dialog: `{ placement?: 'anchored' | 'center'; actionsRow?: boolean (true); footer?:
+'done' | 'ok-cancel'; rememberTab?: boolean; coordinates?: 'time' | 'bar' }`. `coordinates: 'bar'`
+lists each anchor's bar index from the first loaded bar instead of its date and time, and a typed
+index moves the anchor to that bar (a future slot past the last). Under `'ok-cancel'` edits preview live inside one
+`ChartHistory.group`; OK keeps them as one undo step, and Cancel, Escape, the close button or a
+click outside puts every drawing back and leaves no step. A `'center'` dialog moves by its title
+bar. `tabs?: DrawingPropertiesTab[]` lays out the tabs, each `{ id; label; kind: 'fields' |
+'coordinates'; groups?: string[]; icon? }`: a fields tab shows the schema groups it names (`line`,
+`fill`, `text`, `levels`, `behavior`...), one without `groups` every field no other tab names, and a
+tab with groups and no field for the selection is left out (default: Style and Coordinates). A
+`'visibility'` tab lists the Visibility rows, one per interval unit (`visibilityUnits?:
+IntervalUnit[]`, default the units the host's `intervals` fall in), each a switch and the lowest and
+highest count with a two-ended slider between them (`.oac-vis__range`, a handle writes on release); an edit writes `Drawing.intervals` `{ units }` (a row on over its whole span writes
+nothing), and a version 3 range opens as the rows it amounts to.
+`rename?: boolean` (false) puts a pencil by the title that writes `props.name`; the title then
+shows the name.
+
+Since 2.7.5 `WidgetOptions.rightClickCancelsPlacement?: boolean` (default false; the
+`ContextMenuHooks.cancelsPlacement` it sets) makes a right-click while a drawing tool is armed
+cancel the placement, as Escape does, and open no menu.
+
+Since 2.7.5 `WidgetOptions.doubleClickOpensProperties?: boolean` (default false) opens the
+properties dialog on `drawing:dblclick`.
+
+Since 2.7.5 `WidgetOptions.editTextOnPlace?: boolean | { emptyCommit?: 'keep' | 'remove' }`
+opens the inline text editor on a drawing whose text is its content (text, notes) the moment
+the user places it (`draw:add` with `placed: true`), empty, with a translatable "Add text"
+placeholder. A commit with nothing typed keeps the drawing with its tool's text, or with
+`emptyCommit: 'remove'` deletes it; Escape on the fresh box counts as an empty commit. A paste,
+a duplicate or a host `add` opens nothing. Default false.
+`WidgetOptions.drawing?: Omit<DrawingControllerOptions, 'clipboard'>` builds `widget.draw`
+with those options (change them later with `widget.draw.setOptions`); the rail keeps owning
+`magnet` and `stayInDrawingMode`, so the user's saved choice wins over these.
+`RailOptions.armedCursor?: 'tool' | 'crosshair'` (since 2.7.5, default `'tool'`) picks the cursor over the chart while a tool is armed.
+`RailOptions.favoritesBar?: boolean` (since 2.7.5, default false): the starred tools leave the rail for a floating bar over the chart (`.oac-favbar`, centred at the top until dragged by its grip, clamped inside the chart). The `'favorites-bar'` control shows and hides it; the spot and the hidden state are kept in the rail's preferences (`favoritesBarSpot`, `favoritesBarHidden`). The list star reads "Add to favorites" and a bar button's right-click "Remove from favorites".
+`RailOptions.tips?: RailTipOptions` (since 2.7.5): `layout: 'inline'` puts a tip's second line beside the name (`TipSpec.layout`, default `'stacked'`), `chord: false` leaves the chord out, and `hint(tool)` words the second line for a tool button, a group (for the tool it shows) or a pin; undefined keeps the rail's own line.
+`RailOptions.modeMarks?: boolean` (since 2.7.5, default true): false drops the dot that marks the magnet's mode on its button.
+`RailOptions.look?: RailLook` (since 2.7.5) colours the rail (`background`) and an armed or switched-on button (`activeBackground`, `activeColor`, `activeBorder`) through `--oac-rail-bg` and `--oac-rail-on-*`, and a button under the pointer (`hoverBackground`, `--oac-rail-hover-bg`); `cursorSeparator: false` drops the rule under the cursor button.
+`RailOptions.flyoutArrow?: 'corner' | 'hover-strip'` (since 2.7.5, default `'corner'`): `'hover-strip'` drops the corner notch and shows an 11 by 34 px strip down a group button's right edge on hover, its chevron turned while the list is open.
+`RailFlyoutStyle` (since 2.7.5) also takes `offset` (space to the rail, default 6), `offsetY` (the list's top relative to its button's, default 0, then held inside the widget), `radius`, and the CSS values `shadow`, `border` and `background`; `RailGroup.width` sets one group's list width (outer, over `maxWidth`). `OverlayOptions.gap` and `offsetY` place any panel opened beside its anchor the same way.
+The `magnet-toggle` list ends with a "Snap to indicators" switch (`DrawingControllerOptions.magnetIndicators`, kept in the rail's preferences once the user flips it) and the `remove-all` list's "Always remove locked drawings" is a switch after a rule.
+`WidgetOptions.clickSelectedEditsText?: boolean` (default false): a click on the one drawing
+already selected opens its text in place, a note's content or the label of a tool with
+`labelFrame` (the box turned along a line, "Add text" placeholder); the selecting click only
+selects. The inline editor's `TextEditorOptions.target?: 'content' | 'label'` is the same switch.
+
 Since 2.7.4 `WidgetOptions.contextMenuItems?: (event: ContextMenuEvent) => MenuEntry[]`
 appends host rows to the right-click menu (it is `ContextMenuHooks.items`, forwarded); a
 hook that throws adds none. `WidgetOptions.fullscreen?: boolean | HTMLElement` (default
@@ -119,6 +181,9 @@ or full screen hides it. The same release adds, with no option, placement rows o
 `chart.moveIndicator` and `chart.reorderIndicator`. A study whose descriptor is not
 `onchart` is never offered the price pane, and `policy.movable === false` withholds all
 four. `ind-remove` stays the last of a study's rows.
+`ind-merge-up` and `ind-merge-down` move a study into the pane above or below it, to read on one
+scale with the studies there; they follow the same rules (no price pane for a study that is not
+`onchart`, none at all from the price pane or under `policy.movable === false`).
 
 Since 2.7.5 the right-click menu has a `chart-reset` row ("Reset view") after `chart-fit`,
 which runs `chart.resetScale()` and is disabled with `zoomEnabled: false`. A host that
@@ -202,7 +267,7 @@ Scopes resolve narrowest first: `['overlay']` alone while any overlay is open (n
 | `toolGlyph(doc, id)` | function | A tool's glyph from the draw tier's sprite; a tool without an icon still gets its name. |
 | `toolName(id)` | function | A tool's display name from the registry, or the id itself. |
 | `sanitizeRailPrefs(raw, groups, toolsOf)` | function | Validate a stored preference object field by field, dropping what this build cannot honour. |
-| `RailOptions`, `RailHandle`, `RailPrefs`, `RailGroup`, `RailGroupItem` | types | |
+| `RailOptions`, `RailHandle`, `RailPrefs`, `RailGroup`, `RailGroupItem`, `RailControl`, `RailMetrics`, `RailFlyoutStyle`, `RailLook` | types | `RailFlyoutStyle` sizes a group's list (`rowHeight`, `fontSize`, `padding`, `rowPadding`, `rowRadius`, `glyph`, `maxWidth`, CSS pixels), adds `headRules` between its sections and colours the armed row (`activeBackground`, `activeColor`). `RailControl` is one entry of `RailOptions.controls`: a built-in control by name (`magnet`, `stay`, `lock`, `hide`, `delete`, `undo`, `redo`, `collapse`, `objects`), or one that acts on every drawing at once with its other choices behind a chevron or a right-click (`magnet-toggle`: on at the last strength picked, off; `lock-all` and `hide-all`: the controller's `locked` and `hidden`, the eye also hiding studies in its `indicators` or `all` mode and toggled by Mod+Alt+H; `remove-all`: the drawings, the studies or both, locked drawings only when its switch says so; `zoom`: a drag across the chart fits that span to the plot and ends the mode, its prices too with `RailOptions.zoomPrice` (since 2.7.5, a rectangle whose release turns the price axis' auto-fit off), and `zoom-out`, shown only after a zoom, goes back one view, price axis included), `{ tool }` for a tool's own button, `'|'` for a separator, `'~'` for a spacer. `RailMetrics` sizes the rail (`width`, `buttonWidth`, `buttonHeight`, `glyph`, CSS pixels). |
 
 The sprite is injected once per document on the body (`id="oac-rail-sprite"`), so it outlives any one widget.
 
@@ -382,7 +447,8 @@ Color swatches stay compact. Theme overrides should target these tokens.
 | `chartType` | `string` | `'candlestick'` | The primary chart type: a registered renderer or a transform the chart applies (`heikin-ashi`, `renko`, `range-bars`, `line-break`, `point-figure`, `kagi`). |
 | `theme` | `'dark' \| 'light' \| ChartTheme` | `'dark'` | Drives the canvas and the chrome tokens. Note the engine's own default is light; the widget's is dark. |
 | `navigation`, `zoomAnchor` | engine options | `{ mousePan: 'horizontal' }`, `'right'` | (since 2.6.3) The widget's own defaults for the engine's navigation: a drag pans time alone, so the price scale keeps fitting what is in view, and the wheel zooms about the latest bar (Ctrl or Cmd: the cursor). A host's own values win; the engine defaults stay `'both'` and `'cursor'`. |
-| `rail` | `boolean \| RailOptions` | on | `false` hides it. `RailOptions.tools` restricts which ids appear (order still follows `RAIL_GROUPS`); `favorites` seeds the pins when nothing is stored. |
+| `chordStyle` | `ChordStyle` | `'plus'` | How tips, lists and the shortcuts panel write a chord: `'plus'` (`Ctrl+Shift+Z`, `Opt+T` on a Mac) or `'symbols'` (`⌥ T`, `⌥ ⇧ R` on a Mac, `Alt + T` elsewhere). Also `formatKeyCombo(combo, isMac, style)`. Types `ChordStyle`, `WidgetKeyOptions`. |
+| `rail` | `boolean \| RailOptions` | on | `false` hides it. `RailOptions.tools` restricts which ids appear (order still follows `RAIL_GROUPS`); `favorites` seeds the pins when nothing is stored. `groups` replaces `RAIL_GROUPS` (same shape, same filtering of unregistered tools). `controls` replaces the block under the groups, in order; given, it follows the groups instead of sitting at the rail's foot, and a `'~'` spacer sends what follows to the foot. A `{ tool }` entry is that tool's own button; its `label` (since 2.7.5) names that one button in its tip and `aria-label`, while the group lists keep the tool's name. `{ tool: 'measure', ruler: true }` (since 2.7.5) arms the controller's ruler mode (`setRuler`), a temporary measure that is never a drawing, instead of the measure shape; the button shows pressed while the mode is on. `RailToolControl` is the type of that entry. `onObjects` is what the `objects` control opens (the widget passes its objects list). `metrics` sets the sizes through the `--oac-rail-*` custom properties on the rail. `flyout` styles a group's list the same way (`--oac-fly-*`, on the list, which lives in the overlay). `chords` names, by tool id, the chord a tip and a list row show in place of the tool's own: for a host whose key for that tool does something else. `cursors: true` makes the cursor button a group whose list picks a cross, a dot, a plain arrow (crosshair `lines: false`), the presenter's ring (a ring under the pressed pointer) or the controller's eraser; the pick is kept in the rail's preferences (`cursorMode`, type `RailCursorMode`). |
 | `topbar` | `boolean` | on | |
 | `statusline` | `boolean` | on | With `bottombar: false` it also shows the market status from the chart's calendar (since 2.5.10). |
 | `bottombar` | `boolean` | on | (since 2.5.10) The strip under the chart (see The bottom bar). `false` leaves it out and puts Go to back in the top bar. |
@@ -395,7 +461,7 @@ Color swatches stay compact. Theme overrides should target these tokens.
 | `storage` | `StorageLike \| AsyncStorageLike \| null` | IndexedDB (since 2.5.10), else the page's `localStorage` | The store behind `persist`. A synchronous one (`localStorage`) restores before `createWidget` returns, as before 2.5.10; an asynchronous one restores when `ready` settles. |
 | `drawingScope` | `'instrument' \| 'chart'` | `'instrument'` | (since 2.5.9) Whose drawings the chart shows. `'instrument'`: each symbol and exchange keeps its own, swapped by `setSymbol`, a restored layout or a watchlist pick. `'chart'`: one set that stays whatever symbol is loaded, as before; `widget.instrumentDrawings` is then null. See Drawings per instrument, below. |
 | `drawingTemplates` | `DrawingTemplateStore` | none | (since 2.5.9) Saved drawing looks: a tool's default and named templates, from `openalgo-charts/workspace` (`DrawingTemplateRepository`). Without one no template control is shown. See Drawing toolbar, style templates and coordinates, below. |
-| `drawingToolbar` | `boolean` | on with the rail | (since 2.5.9) The floating toolbar over the selected drawings on a desktop layout. |
+| `drawingToolbar` | `boolean \| DrawingToolbarConfig` | on with the rail | (since 2.5.9) The floating toolbar over the selected drawings on a desktop layout. Since 2.7.5 an object lays it out: `{ position?: 'follow' \| 'fixed'; items?: DrawingToolbarItem[]; lineWidths?: number[]; moreItems?: DrawingToolbarMoreItem[] }`. `DrawingToolbarItem` is `'handle' \| 'line-color' \| 'text-color' \| 'fill' \| 'width' \| 'style' \| 'font-size' \| 'settings' \| 'lock' \| 'delete' \| 'more' \| '\|'` (default `DEFAULT_TOOLBAR_ITEMS`, today's bar); `'font-size'` offers `TOOLBAR_FONT_SIZES` for `text.fontSize`; `'handle'` is a grip that drags the bar (a following bar stops following), which then keeps that spot (relative to the chart, clamped inside it) across selections and, in the widget's storage under `drawbar-spot`, across reloads; each control still shows only where every selected schema has its field, and a separator with nothing shown on one side hides. `DrawingToolbarMoreItem` is `'properties' \| 'clone' \| 'copy' \| 'hide' \| 'order' \| 'visibility' \| 'templates'`, `order` and `visibility` submenus; `visibility` offers the Visibility presets (current interval and above, and below, only, all), each one undo step. |
 | `workspaces` | `WorkspaceStore` | none | (since 2.5.10) Saved layouts and indicator templates: a `WorkspaceRepository` from `openalgo-charts/workspace`, or a host's own store, taken as a type only. Adds the Layouts menu (a top bar button, and a More sheet row on a phone) and templates in the indicator picker, and reopens the layout that was active when the page last closed. See Layouts menu and indicator templates, below. |
 | `layouts` | `LayoutsController \| false` | a controller over this widget | (since 2.5.10) What the Layouts menu drives. A chart grid gives its charts `false` (no chart saves a layout of its own there) unless the host passes one controller for the whole grid, which every chart's menu then drives. `false` keeps `workspaces` for templates only. |
 | `drawingStore` | `DrawingDocumentStore` | beside the layout with `persist`, else in memory | (since 2.5.9) Where each instrument's drawings are kept in `'instrument'` scope. Not a `ChartGridOptions` field: the grid gives each cell its own. |
@@ -409,6 +475,7 @@ Color swatches stay compact. Theme overrides should target these tokens.
 | `styleNonce` | `string` | none | Response CSP nonce for the shared widget and dialog stylesheet. Style-attribute policy remains the host's responsibility. |
 | `keyboardRoute` | `() => boolean \| undefined` | none | For hosts with several widgets: false silences this widget's chords and chart shortcuts, true sends them here, undefined keeps the usual rule (pointer or focus, or always for a `shortcuts` scope of `global`). Applies to a `ShortcutManager` instance too, shared or not. The chart grid sets it per cell. |
 | `shortcutsEditor` | `boolean` | true | (since 2.5.10) The `?` panel lets the user change the widget's and the chart's chords, saved under `KEYMAP_KEY` when `persist` is on and applied at mount (over an asynchronous store, once it has answered). False lists them only and applies no saved chords. Leave the engine's `shortcuts.persist` off on a widget. |
+| `keyDefaults` | `KeymapOverrides` | `{}` | (since 2.7.5) The host's default chords by widget command, in place of the built-in ones: `{ redo: 'Mod+Y', 'redo-alt': null }` leaves Cmd+Shift+Z unbound and lists Redo on Cmd+Y. `reset` returns to them, the panel does not mark them changed and nothing is saved for them; a saved user chord still wins. Engine commands keep the chart's `shortcuts` option. Also `KeymapOptions.defaults`. |
 | `captureRows` | `() => ReadonlyArray<MenuRow \| string>` | none | (since 2.5.10) More rows at the end of the capture menu, read each time it opens; a string starts a group. The chart grid fills it with Every chart rows; not a `ChartGridOptions` field. |
 
 Confirm defaults against `WidgetOptions` in the typings rather than assuming.
@@ -502,6 +569,14 @@ ChartObjects` and `onClose`. The explicit model overrides optional
 `WidgetContext.objects`; one must be provided, otherwise the mount throws a clear
 missing-model error. Closing the panel releases only its subscription, and calls
 `onClose` once. The host retains ownership of the model.
+
+Since 2.7.5, `WidgetOptions.objectsList?: ObjectsListLook` (`{ form?: 'panel' | 'dialog'; rows?: 'cards' | 'compact' }`)
+shapes the objects list, and `ObjectsPanelOptions` takes the same two fields. `form: 'dialog'` opens a
+floating dialog centred on the widget, moved by its title bar, not modal, with create group (the selected drawings
+under a numbered "Group", `ObjectsPanelContent.groupSelected(name?)`) and close in its head and no footer; the widget
+opens it even when the dock is on. `rows: 'compact'` lists each object on one line, the tool's glyph and its name
+(`props.name` once renamed), with lock, show/hide and delete as icons on hover or focus; a click selects and a
+double-click opens the drawing's settings. The defaults are the panel and the card rows, as before.
 
 ```ts
 import { mountObjectsPanel } from 'openalgo-charts/widget';
@@ -695,14 +770,37 @@ view and width; old records stay valid. No saved-state version bump is needed.
   with explicit contract SymbolMatch records. `SymbolSearch` stays query-only.
   `safeSymbolIconUrl` accepts HTTPS and root-relative URLs, rejects credentials.
   Async queries are fenced by query, chart context and mounted lifetime.
+- `openSymbolSearchDialog(ctx, SymbolSearchDialogOptions)` opens the symbol search
+  as a centred dialog (title, field, results listed inside it under column labels;
+  a pick, Escape, the close button or a press outside closes it) and returns the
+  closer. `mountSymbolPicker`'s `container` option is what lists the results inline.
+  `symbolSearchDialog: true` on the widget (or `dialog: true` on `mountQuickEntry`)
+  makes a letter typed on the chart open it instead of the small entry box.
+  The `initial` text is selected so the first key replaces it; `selectInitial: false`
+  puts the caret after it instead, which is what the typed-letter path uses.
 - `mountQuickEntry` uses `QuickEntryOptions` and returns `QuickEntryHandle`. The
   host's enabled() decides chart ownership. `typingNavigation: false` opts a widget
   out. Existing shortcuts, overlays, drawing placement, editors, modifiers and IME
   retain precedence. Bare numeric input means minutes; invalid intervals stay open.
+  `typedInterval: 'listed'` on the widget (`match: 'listed'` with `intervals` and
+  `canSelect` on `mountQuickEntry`) commits the offered code that bars the same way
+  (`1d` is `D`, `60` is `1h`) instead of the parser's code. `typingSymbolKeys`
+  (`symbolKeys`) lists digits that open symbol entry instead of interval entry.
+- `WidgetStartOptions.defaultInterval` (on `WidgetOptions`) is the interval a first
+  visit opens with: a saved interval wins over it, and `interval` wins over both.
+  A host that passed `interval` only to seed a first visit should pass this instead,
+  or every reload resets the user's interval.
 - `createColorPicker` uses `ColorPickerOptions`, returns `ColorPickerHandle`, and
   preserves existing alpha. Pass openOverlay from the context inside a dialog.
   `FormOptions.openOverlay` threads the same opener through generated forms;
   `FormHandle.destroy()` disposes child controls. Destroy before removing a form.
+  Since 2.7.5 `ColorPickerOptions` extends `ColorPickerLook`: `palette?: string[]`,
+  `columns?: number` (5; past five the swatches shrink to 18 px), `opacity?: 'auto' | 'always'`
+  (`'always'` shows the slider for a hex too and writes rgba under 100%), `custom?: 'native' |
+  'add' | false` (the full-width button, a plus swatch after the palette, or none) and
+  `markCurrent?: boolean` (rings the current colour's swatch). `WidgetOptions.colorPicker` sets
+  one look for every picker of the widget (toolbar, properties, settings, levels, alerts), and
+  `FormOptions.colorPicker` for a generated form.
 - The indicator picker lists running instances and removes only the chosen ID.
 - `AlertUi.context` exposes the context for hosts reusing other widget controls.
 
@@ -1396,7 +1494,7 @@ while a tool is placing, while a drawing is dragged (`draw:preview`), in the nar
   `More drawing actions`, `Color: {value}`, `Line width`, `Line width: {value}`,
   `Line style`, `Line style: {style}`, `{value} px`, `Solid`, `Dashed`, `Dotted`, `mixed`,
   `Mixed`.
-- `mountDrawingToolbar(ctx, host, { chart?, templates? })` mounts one in a custom host,
+- `mountDrawingToolbar(ctx, host, { chart?, templates?, config? })` mounts one in a custom host,
   after the chart element in `host`, and returns a `DrawingToolbarHandle` (`el`, `refresh()`,
   `destroy()`). `TOOLBAR_LINE_WIDTHS` is `[1, 1.5, 2, 3, 4]`, and `DRAWING_TOOLBAR_CSS` holds
   its rules (part of `WIDGET_COMPONENT_CSS`). Types `DrawingToolbarOptions`,
@@ -1439,7 +1537,7 @@ widget.drawingTemplates?.templatesFor('trend-line');   // saved looks for one to
 **Coordinates.** The properties dialog's Coordinates tab lists each anchor as a date, a
 time and a price. Times are on the chart's clock (`chart.timezone()`, IST unless the chart
 says otherwise), with seconds only when the anchor has them. Prices show at the pane's
-precision (two decimals at least) when that is exact, and in full when it is not. A row is
+precision (two decimals at least), rounded since 2.7.5 even off that grid. A row is
 written on Enter or when the focus leaves the row, after it validates, as one `draw.update`
 and so one undo step; a field left as shown keeps its exact value. Not on `change`: a date
 or time field reports one for each segment typed, and each would be a step of its own. A

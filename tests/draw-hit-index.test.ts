@@ -114,11 +114,11 @@ describe('a tool box covers every point the tool calls a hit', () => {
     // Rays out of the anchors in every direction, or geometry read off the
     // bars: nothing a box short of the whole plot can hold.
     expect(left).toEqual([
-      'anchored-vwap', 'cross-line', 'dedekind-tessellation', 'disjoint-channel', 'fib-circles', 'fib-extension-two-point',
+      'anchored-vwap', 'arrow-marker', 'cross-line', 'dedekind-tessellation', 'disjoint-channel', 'fib-circles', 'fib-extension-two-point',
       'fib-speed-resistance-arcs', 'fib-speed-resistance-fan', 'fib-spiral', 'fib-wedge', 'fixed-range-volume-profile',
-      'flat-top-bottom', 'gann-square', 'golden-sonic', 'golden-supersonic', 'icon-stamp', 'info-line',
-      'inside-pitchfork', 'modified-schiff-pitchfork', 'pitchfork', 'regression-channel', 'schiff-pitchfork', 'sonic',
-      'supersonic', 'trend-angle', 'trend-fib-time',
+      'flat-top-bottom', 'gann-square', 'gann-square-fixed', 'golden-sonic', 'golden-supersonic', 'icon-stamp', 'info-line',
+      'inside-pitchfork', 'modified-schiff-pitchfork', 'pitchfan', 'pitchfork', 'projection', 'regression-channel', 'schiff-pitchfork', 'sonic',
+      'supersonic', 'trend-angle', 'trend-fib-time', 'triangle-pattern',
     ]);
     expect(covered.length).toBe(BUILTIN_DRAWING_TOOLS.length - left.length);
   });
@@ -212,7 +212,17 @@ function answerWithoutPrefilter(
     for (const d of sortByZIndex(drawings)) {
       if (!sel.has(d.id) || d.locked === true || d.visible === false || !runnable(d) || readOnly(d)) continue;
       const pts = projectAnchors(rc, d);
-      const freehand = getDrawingTool(d.tool).freehand === true && pts.length > 2;
+      const tool = getDrawingTool(d.tool);
+      // A tool's own handle set (a box's mid-edges, a channel's six) since 2.7.5, else its anchors.
+      if (tool.handles !== undefined && d.space !== 'viewport' && pts.length >= tool.points) {
+        for (const [i, h] of tool.handles(pts, d).entries()) {
+          if (Math.hypot(x - h.at.x, y - h.at.y) <= radius) {
+            return { externalId: `draw:${d.id}#${i}`, zOrder: 'top', distance: 0, cursor: h.cursor ?? 'grabbing', draggable: true };
+          }
+        }
+        continue;
+      }
+      const freehand = tool.freehand === true && pts.length > 2;
       for (const i of freehand ? [0, pts.length - 1] : pts.map((_, k) => k)) {
         if (Math.hypot(x - pts[i].x, y - pts[i].y) <= radius) {
           return { externalId: `draw:${d.id}#${i}`, zOrder: 'top', distance: 0, cursor: 'grabbing', draggable: true };

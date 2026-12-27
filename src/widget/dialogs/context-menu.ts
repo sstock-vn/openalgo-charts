@@ -25,6 +25,7 @@ import { checkTradingCapability, getIndicator, isReplaying, PRICE_SCALE_MODES } 
 import type { Chart, ContextMenuEvent, ContextMenuTarget, PriceScaleId, PriceScaleMode, TradingCapabilityRequest, TradingCapabilitySource } from 'openalgo-charts';
 import { drawingSettingsSchema } from 'openalgo-charts/draw';
 import type { Drawing } from 'openalgo-charts/draw';
+import { readHitId } from '../../helpers/hit-id';
 import { boxIn, historyStep, type WidgetContext } from '../context';
 import { drawingActionState, runDrawingAction } from '../drawing-actions';
 import { ariaKeys, commandChord } from '../keymap';
@@ -36,6 +37,8 @@ import { mountLevelEditor } from './level-editor';
 import { mountSettingsDialog } from './settings';
 import { chartContainer, isTextContent, mountTextEditor } from './text-editor';
 import { mountAlertEditor, mountAlertsPanel } from './alerts';
+import { mountObjectsPanel } from '../objects-panel';
+import { applyVisibilityPreset, presetAvailable, VISIBILITY_PRESETS } from '../visibility-presets';
 
 /** What the menu asks a host to do when an order row is picked. */
 export interface OrderRequest {
@@ -68,6 +71,12 @@ export interface MenuItem {
   keepOpen?: boolean;
   /** Stable id, for tests and for a host that wants to find a row. */
   id?: string;
+  /**
+   * Rows of a second level, opened beside this row on hover, a click or
+   * ArrowRight. The row itself runs nothing; a pick in the submenu runs that
+   * row and closes every level. One level deep. Since 2.7.5.
+   */
+  submenu?: MenuEntry[];
   run?(): void;
 }
 
@@ -84,6 +93,18 @@ export interface ContextMenuHooks {
   tradingLocked?(): boolean;
   /** Extra rows a host appends, built per event. A hook that throws adds none. */
   items?: ((e: ContextMenuEvent) => MenuEntry[]) | undefined;
+  /**
+   * The last word on the menu: receives every row, the host's included, and
+   * returns the rows to show, reordered, relabelled, filtered or grouped into
+   * submenus. Separators left at an end or doubled by a filter are dropped. A
+   * hook that throws or returns no array leaves the rows as built. Since 2.7.5.
+   */
+  arrange?: ((entries: MenuEntry[], e: ContextMenuEvent) => MenuEntry[]) | undefined;
+  /**
+   * A right-click while a drawing tool is armed cancels the placement (as
+   * Escape does) and opens no menu. Default false. Since 2.7.5.
+   */
+  cancelsPlacement?: boolean | undefined;
 }
 
 export interface ContextMenuOptions {
@@ -105,10 +126,7 @@ const SCALE_MODE_LABELS: Readonly<Record<PriceScaleMode, string>> = {
 
 /** The drawing id behind a `drawing` target: `draw:<id>` for the body, `draw:<id>#<n>` for an anchor. */
 export function drawingIdOf(target: ContextMenuTarget): string | null {
-  if (target.kind !== 'drawing' || target.id === null || !target.id.startsWith('draw:')) return null;
-  const rest = target.id.slice('draw:'.length);
-  const hash = rest.indexOf('#');
-  return hash < 0 ? rest : rest.slice(0, hash);
+  return target.kind === 'drawing' ? readHitId(target.id)?.id ?? null : null;
 }
 
 /** A price the way the pane's own axis prints it. */
@@ -117,8 +135,12 @@ function priceText(chart: Chart, paneIndex: number, price: number): string {
   return pane === undefined ? String(price) : pane.readoutScale().format(price);
 }
 
-/** The rows for a drawing under the pointer, acting on the whole selection it belongs to. */
-function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly string[]): MenuEntry[] {
+/**
+ * The rows for a drawing under the pointer, acting on the whole selection it
+ * belongs to. `arranged` adds the rows only a host's arrange hook places, so a
+ * menu without one stays as it was.
+ */
+function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly string[], arranged: boolean): MenuEntry[] {
   const { draw } = ctx;
   const schema = drawingSettingsSchema(primary.tool);
   const out: MenuEntry[] = [];
@@ -152,6 +174,12 @@ function drawingEntries(ctx: WidgetContext, primary: Drawing, ids: readonly stri
   // Checkbox rows keep their names; the check says locked or hidden.
   out.push({ id: 'draw-lock', label: widgetText(ctx, 'Lock'), icon: state.locked ? 'lock' : 'unlock', mark: 'check', on: state.locked, disabled: fixed, note: why, run: act('lock') });
   out.push({ id: 'draw-hide', label: widgetText(ctx, 'Hide'), icon: state.hidden ? 'eye-off' : 'eye', mark: 'check', on: state.hidden, disabled: fixed, note: why, run: act('visible') });
+  if (arranged) {
+    out.push({ id: 'draw-visibility', label: widgetText(ctx, 'Visibility'), disabled: fixed, note: why, run: () => {},
+      submenu: VISIBILITY_PRESETS.map(({ preset, label }) => ({ id: `draw-visibility-${preset}`, label: widgetText(ctx, label), disabled: !presetAvailable(ctx, preset),
+        run: () => { applyVisibilityPreset(ctx, preset, ids); } })) });
+  }
+  if (arranged && ctx.objects !== undefined) out.push({ id: 'draw-objects', label: widgetText(ctx, 'Object tree...'), run: () => { mountObjectsPanel(ctx); } });
   out.push(SEP);
   out.push(header(widgetText(ctx, 'Order')));
   out.push({ id: 'draw-front', label: widgetText(ctx, 'Bring to front'), icon: 'front', run: act('front') });
@@ -234,11 +262,31 @@ function axisEntries(ctx: WidgetContext, paneIndex: number, scaleId: PriceScaleI
 }
 
 /**
- * Every row the menu shows for `e`, in order. Pure apart from the closures:
- * nothing is rendered, so a test (or a host building its own menu) can read
- * the list.
+ * Every row the menu shows for `e`, in order, after the host's `arrange`.
+ * Pure apart from the closures: nothing is rendered, so a test (or a host
+ * building its own menu) can read the list.
  */
 export function contextMenuEntries(ctx: WidgetContext, e: ContextMenuEvent, hooks: ContextMenuHooks = {}): MenuEntry[] {
+  const built = builtEntries(ctx, e, hooks);
+  if (hooks.arrange === undefined) return tidySeparators(built);
+  let arranged: unknown;
+  try { arranged = hooks.arrange(built.slice(), e); } catch { return built; }
+  return Array.isArray(arranged) ? tidySeparators(arranged as MenuEntry[]) : built;
+}
+
+/** No separator at either end and none twice in a row, whatever a filter left behind. */
+function tidySeparators(entries: readonly MenuEntry[]): MenuEntry[] {
+  const out: MenuEntry[] = [];
+  for (const entry of entries) {
+    if (entry.kind === 'separator' && (out.length === 0 || out[out.length - 1]!.kind === 'separator')) continue; // length checked first
+    out.push(entry);
+  }
+  while (out.length > 0 && out[out.length - 1]!.kind === 'separator') out.pop(); // length checked first
+  return out;
+}
+
+/** The rows the widget builds for `e`, the host's `items` last. */
+function builtEntries(ctx: WidgetContext, e: ContextMenuEvent, hooks: ContextMenuHooks): MenuEntry[] {
   const { chart, draw } = ctx;
   const target = e.target;
   const out: MenuEntry[] = [];
@@ -336,7 +384,7 @@ export function contextMenuEntries(ctx: WidgetContext, e: ContextMenuEvent, hook
     if (!draw.selection().includes(hit.id)) draw.select(hit.id);
     const ids = draw.selection().includes(hit.id) ? draw.selection().slice() : [hit.id];
     sep();
-    out.push(...drawingEntries(ctx, hit, ids));
+    out.push(...drawingEntries(ctx, hit, ids, hooks.arrange !== undefined));
   }
 
   if (target.kind === 'indicator' && target.instanceId !== undefined) {
@@ -447,6 +495,16 @@ function indicatorEntries(ctx: WidgetContext, inst: ReturnType<Chart['indicators
       rows.push({ id: 'ind-price-pane', label: widgetText(ctx, 'Move {name} to the price pane', name),
         run: () => { if (!chart.moveIndicator(inst.id, chart.primaryPaneIndex())) failed(); } });
     }
+    // Into a neighbouring study pane, to read on one scale with its studies.
+    // The price pane is offered only to an overlay, for the reason above.
+    const overlay = getIndicator(inst.indicatorId)?.placement === 'onchart';
+    for (const [id, to, label, fallback] of [
+      ['ind-merge-up', inst.paneIndex - 1, 'schema.ui.mergeUp', 'Merge {name} into the pane above'],
+      ['ind-merge-down', inst.paneIndex + 1, 'schema.ui.mergeDown', 'Merge {name} into the pane below'],
+    ] as const) {
+      if (inst.paneIndex === pricePane || to < 0 || to >= chart.panes().length || (to === pricePane && !overlay)) continue;
+      rows.push({ id, label: widgetText(ctx, label, name, fallback), run: () => { if (!chart.moveIndicator(inst.id, to)) failed(); } });
+    }
     // Later in the list paints on top.
     const at = peers.indexOf(inst);
     if (at < peers.length - 1) rows.push({ id: 'ind-forward', label: widgetText(ctx, 'Bring {name} forward', name),
@@ -476,6 +534,94 @@ function syntheticEvent(chart: Chart): ContextMenuEvent {
 /** One menu per widget; a second right-click replaces the first. */
 const OPEN = new WeakMap<HTMLElement, PanelHandle>();
 
+/** What one menu level does with its rows: run a pick, open a row's submenu. */
+interface LevelActions {
+  pick(item: MenuItem, row: HTMLButtonElement): void;
+  /** Opens `item`'s submenu beside `row`, focusing its first row when asked. */
+  open?(item: MenuItem, row: HTMLButtonElement, focus: boolean): void;
+  /** The pointer reached a row without a submenu. */
+  enter?(row: HTMLButtonElement): void;
+}
+
+/** One row of a menu level: its mark column, label, note and chord, and its submenu cue. */
+function menuRow(ctx: WidgetContext, item: MenuItem): HTMLButtonElement {
+  const doc = ctx.document;
+  const row = el(doc, 'button', 'oac-ctx__row' + (item.danger === true ? ' is-danger' : ''));
+  row.type = 'button';
+  row.setAttribute('role', item.mark === 'check' ? 'menuitemcheckbox' : item.mark === 'radio' ? 'menuitemradio' : 'menuitem');
+  if (item.mark !== undefined) row.setAttribute('aria-checked', item.on === true ? 'true' : 'false');
+  if (item.id !== undefined) row.dataset.act = item.id;
+  row.tabIndex = -1;
+  // The marker column is drawn either way, so the labels keep one left
+  // edge whether anything is set or not.
+  const mark = el(doc, 'span', 'oac-ctx__mark');
+  if (item.mark === 'radio' && item.on === true) mark.appendChild(el(doc, 'span', 'oac-ctx__dot'));
+  else if (item.mark === 'check' && item.on === true) mark.appendChild(chromeGlyph(doc, 'check'));
+  else if (item.icon !== undefined) {
+    if (item.icon.startsWith('<svg')) { const g = el(doc, 'span', 'oac-glyph oac-glyph--chrome'); g.innerHTML = item.icon; mark.appendChild(g); }
+    else mark.appendChild(chromeGlyph(doc, item.icon));
+  }
+  row.appendChild(mark);
+  row.appendChild(el(doc, 'span', 'oac-ctx__label', item.label));
+  if (item.note !== undefined && item.note !== '') row.appendChild(el(doc, 'span', 'oac-ctx__note', item.note));
+  if (item.chord !== undefined) {
+    // Shown beside the name, said as the row's shortcut rather than read into its name.
+    const key = row.appendChild(el(doc, 'kbd', 'oac-ctx__key', item.chord));
+    key.setAttribute('aria-hidden', 'true');
+    row.setAttribute('aria-keyshortcuts', ariaKeys(item.chord));
+  }
+  if (item.submenu !== undefined) {
+    row.setAttribute('aria-haspopup', 'menu');
+    row.setAttribute('aria-expanded', 'false');
+    row.appendChild(el(doc, 'span', 'oac-ctx__more')).appendChild(chromeGlyph(doc, 'chevron-right'));
+  }
+  if (item.disabled === true) row.setAttribute('aria-disabled', 'true');
+  return row;
+}
+
+/** Paints `entries` into `menu` as one level; returns its rows, each paired with its item. */
+function paintLevel(ctx: WidgetContext, menu: HTMLElement, entries: readonly MenuEntry[], act: LevelActions): Array<[HTMLButtonElement, MenuItem]> {
+  const doc = ctx.document;
+  const rows: Array<[HTMLButtonElement, MenuItem]> = [];
+  for (const entry of entries) {
+    if (entry.kind === 'separator') { menu.appendChild(el(doc, 'div', 'oac-ctx__hr')); continue; }
+    if (entry.kind === 'header') { menu.appendChild(el(doc, 'div', 'oac-head', entry.label)); continue; }
+    const item = entry;
+    const row = menuRow(ctx, item);
+    const sub = item.submenu !== undefined && act.open !== undefined;
+    row.addEventListener('pointerenter', () => {
+      if (item.disabled === true) act.enter?.(row);
+      else if (sub) act.open!(item, row, false);
+      else act.enter?.(row);
+    });
+    if (item.disabled !== true) {
+      row.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (sub) act.open!(item, row, true);
+        else act.pick(item, row);
+      });
+    }
+    menu.appendChild(row);
+    rows.push([row, item]);
+  }
+  return rows;
+}
+
+/** Arrow, Home and End keys over the enabled rows of one level. */
+function levelKeys(doc: Document, menu: HTMLElement, rows: () => HTMLButtonElement[], more: (key: string, row: HTMLButtonElement | undefined) => boolean): void {
+  menu.addEventListener('keydown', (ev) => {
+    const k = (ev as KeyboardEvent).key;
+    const live = rows().filter((r) => r.getAttribute('aria-disabled') !== 'true');
+    const at = live.indexOf(doc.activeElement as HTMLButtonElement);
+    const focus = (i: number): void => { if (live.length > 0) live[((i % live.length) + live.length) % live.length]!.focus(); }; // index wrapped into a non-empty list
+    if (k === 'ArrowDown') { ev.preventDefault(); focus(at + 1); }
+    else if (k === 'ArrowUp') { ev.preventDefault(); focus(at <= 0 ? live.length - 1 : at - 1); }
+    else if (k === 'Home') { ev.preventDefault(); focus(0); }
+    else if (k === 'End') { ev.preventDefault(); focus(live.length - 1); }
+    else if (more(k, live[at])) ev.preventDefault();
+  });
+}
+
 /**
  * Show the menu for `opts.event` at the pointer, or the chart-level menu below
  * `anchor` when no event is given.
@@ -492,83 +638,82 @@ export function mountContextMenu(ctx: WidgetContext, anchor?: HTMLElement, opts:
   menu.tabIndex = -1;
   stopOwnKeys(menu);
 
-  let rows: HTMLButtonElement[] = [];
+  let rows: Array<[HTMLButtonElement, MenuItem]> = [];
+  // The open submenu, if any: the row it hangs from and its panel.
+  let sub: { row: HTMLButtonElement; handle: PanelHandle; rows: HTMLButtonElement[] } | null = null;
 
-  const focusRow = (i: number): void => {
-    const live = rows.filter((r) => r.getAttribute('aria-disabled') !== 'true');
-    if (live.length === 0) return;
-    live[((i % live.length) + live.length) % live.length]!.focus(); // a non-empty list, index wrapped into it
+  const closeSub = (): void => {
+    const open = sub;
+    if (open === null) return;
+    sub = null;
+    open.row.setAttribute('aria-expanded', 'false');
+    open.handle.close();
+  };
+
+  // One row is one step, including what the chart does not announce (an axis
+  // mode, an auto-fit switch). A row that changes nothing (fit, copy, an
+  // order) records nothing.
+  const run = (item: MenuItem): void => { if (item.run !== undefined) historyStep(ctx, item.id, item.run); };
+
+  const openSub = (item: MenuItem, row: HTMLButtonElement, focus: boolean): void => {
+    if (sub !== null && sub.row === row) {
+      if (focus) sub.rows.find((r) => r.getAttribute('aria-disabled') !== 'true')?.focus();
+      return;
+    }
+    closeSub();
+    const panel = el(doc, 'div', 'oac-panel oac-ctx oac-ctx--sub');
+    panel.setAttribute('role', 'menu');
+    panel.setAttribute('aria-label', item.label);
+    panel.tabIndex = -1;
+    stopOwnKeys(panel);
+    const level = paintLevel(ctx, panel, item.submenu ?? [], {
+      pick: (picked) => { run(picked); closeSub(); handle.close(); },
+    }).map(([r]) => r);
+    levelKeys(doc, panel, () => level, (k) => {
+      if (k !== 'ArrowLeft') return false;
+      closeSub();
+      row.focus();
+      return true;
+    });
+    const first = level.find((r) => r.getAttribute('aria-disabled') !== 'true');
+    const opened: { row: HTMLButtonElement; handle: PanelHandle; rows: HTMLButtonElement[] } = { row, rows: level, handle: undefined as unknown as PanelHandle };
+    opened.handle = openPanel(ctx, panel, { anchor: row, placement: 'beside', modal: false, dismissOnOutside: true, initialFocus: focus ? first ?? panel : null },
+      // Escape or a press outside closed it; the row says so too.
+      () => { if (sub === opened) { sub = null; row.setAttribute('aria-expanded', 'false'); } });
+    row.setAttribute('aria-expanded', 'true');
+    sub = opened;
   };
 
   function paint(focusIndex = -1): void {
+    closeSub();
     menu.innerHTML = '';
-    rows = [];
-    const entries = contextMenuEntries(ctx, e, hooks);
-    for (const entry of entries) {
-      if (entry.kind === 'separator') { menu.appendChild(el(doc, 'div', 'oac-ctx__hr')); continue; }
-      if (entry.kind === 'header') { menu.appendChild(el(doc, 'div', 'oac-head', entry.label)); continue; }
-      const item = entry;
-      const row = el(doc, 'button', 'oac-ctx__row' + (item.danger === true ? ' is-danger' : ''));
-      row.type = 'button';
-      row.setAttribute('role', item.mark === 'check' ? 'menuitemcheckbox' : item.mark === 'radio' ? 'menuitemradio' : 'menuitem');
-      if (item.mark !== undefined) row.setAttribute('aria-checked', item.on === true ? 'true' : 'false');
-      if (item.id !== undefined) row.dataset.act = item.id;
-      row.tabIndex = -1;
-      // The marker column is drawn either way, so the labels keep one left
-      // edge whether anything is set or not.
-      const mark = el(doc, 'span', 'oac-ctx__mark');
-      if (item.mark === 'radio' && item.on === true) mark.appendChild(el(doc, 'span', 'oac-ctx__dot'));
-      else if (item.mark === 'check' && item.on === true) mark.appendChild(chromeGlyph(doc, 'check'));
-      else if (item.icon !== undefined) {
-        if (item.icon.startsWith('<svg')) { const g = el(doc, 'span', 'oac-glyph oac-glyph--chrome'); g.innerHTML = item.icon; mark.appendChild(g); }
-        else mark.appendChild(chromeGlyph(doc, item.icon));
-      }
-      row.appendChild(mark);
-      row.appendChild(el(doc, 'span', 'oac-ctx__label', item.label));
-      if (item.note !== undefined && item.note !== '') row.appendChild(el(doc, 'span', 'oac-ctx__note', item.note));
-      if (item.chord !== undefined) {
-        // Shown beside the name, said as the row's shortcut rather than read into its name.
-        const key = row.appendChild(el(doc, 'kbd', 'oac-ctx__key', item.chord));
-        key.setAttribute('aria-hidden', 'true');
-        row.setAttribute('aria-keyshortcuts', ariaKeys(item.chord));
-      }
-      if (item.disabled === true) {
-        row.setAttribute('aria-disabled', 'true');
-      } else {
-        row.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          // One row is one step, including what the chart does not announce
-          // (an axis mode, an auto-fit switch). A row that changes nothing
-          // (fit, copy, an order) records nothing.
-          if (item.run !== undefined) historyStep(ctx, item.id, item.run);
-          if (item.keepOpen === true) paint(rows.indexOf(row));
-          else handle.close();
-        });
-      }
-      menu.appendChild(row);
-      rows.push(row);
-    }
-    if (focusIndex >= 0 && rows[focusIndex] !== undefined) rows[focusIndex].focus();
+    rows = paintLevel(ctx, menu, contextMenuEntries(ctx, e, hooks), {
+      pick: (item, row) => {
+        run(item);
+        if (item.keepOpen === true) paint(rows.findIndex(([r]) => r === row));
+        else { closeSub(); handle.close(); }
+      },
+      open: openSub,
+      enter: closeSub,
+    });
+    if (focusIndex >= 0 && rows[focusIndex] !== undefined) rows[focusIndex][0].focus();
   }
   paint();
 
-  menu.addEventListener('keydown', (ev) => {
-    const k = (ev as KeyboardEvent).key;
-    const live = rows.filter((r) => r.getAttribute('aria-disabled') !== 'true');
-    const at = live.indexOf(doc.activeElement as HTMLButtonElement);
-    if (k === 'ArrowDown') { ev.preventDefault(); focusRow(at + 1); }
-    else if (k === 'ArrowUp') { ev.preventDefault(); focusRow(at <= 0 ? live.length - 1 : at - 1); }
-    else if (k === 'Home') { ev.preventDefault(); focusRow(0); }
-    else if (k === 'End') { ev.preventDefault(); focusRow(live.length - 1); }
+  levelKeys(doc, menu, () => rows.map(([r]) => r), (k, row) => {
+    const item = rows.find(([r]) => r === row)?.[1];
+    if (k !== 'ArrowRight' || row === undefined || item?.submenu === undefined) return false;
+    openSub(item, row, true);
+    return true;
   });
 
-  const first = rows.find((r) => r.getAttribute('aria-disabled') !== 'true') ?? menu;
+  const first = rows.find(([r]) => r.getAttribute('aria-disabled') !== 'true')?.[0] ?? menu;
   const handle = openPanel(
     ctx, menu,
     anchor !== undefined && opts.event === undefined
       ? { anchor, placement: 'below', initialFocus: first }
       : { placement: 'below', modal: false, dismissOnOutside: true, initialFocus: first },
-    () => {},
+    closeSub,
   );
   if (anchor === undefined || opts.event !== undefined) {
     const container = chartContainer(ctx.chart);
@@ -588,6 +733,7 @@ export function attachContextMenu(ctx: WidgetContext, hooks: ContextMenuHooks = 
   return ctx.chart.on('contextmenu', (payload) => {
     const e = payload as ContextMenuEvent;
     e.preventDefault();
+    if (hooks.cancelsPlacement === true && ctx.draw.activeTool() !== null) { ctx.draw.cancel(); return; }
     mountContextMenu(ctx, undefined, { event: e, hooks });
   });
 }

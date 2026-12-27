@@ -1,4 +1,5 @@
 import type { ChartDataCsvOptions } from 'openalgo-charts';
+import { colorPickerLook } from './color-picker';
 import type { WidgetContext } from './context';
 import { button, dialogFrame, el, openPanel, renderForm, type FormControl, type PanelHandle } from './form';
 import { errorText, widgetText } from './localization';
@@ -54,7 +55,7 @@ export function openChartDataExportDialog(
     })),
   ];
   const form = renderForm(formHost, controls, {
-    idPrefix: `oac-csv-${++sequence}`, translate: ctx.translate, openOverlay: ctx.openOverlay,
+    idPrefix: `oac-csv-${++sequence}`, translate: ctx.translate, openOverlay: ctx.openOverlay, colorPicker: colorPickerLook(ctx),
     values: { from: '', to: '', alignment: 'source', ...Object.fromEntries(studies.map((_, index) => [`study-${index}`, true])) },
     onChange: key => { form.setError(key, null); error.textContent = ''; },
   });

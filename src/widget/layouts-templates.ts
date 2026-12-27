@@ -24,18 +24,18 @@ import { hostOwnedStudy } from '../model/indicator-policy';
 
 export type IndicatorTemplateApplyMode = 'replace' | 'append';
 
-/** The store each widget was given, for the picker the dialog registry mounts with the context alone. */
+/** The store each widget was given, by its chart, for the picker the dialog registry mounts with the context alone. */
 const stores = new WeakMap<object, WorkspaceStore>();
 
 /** Internal: give the widget in `ctx` its template store, or take it away. */
 export function bindTemplateStore(ctx: WidgetContext, store: WorkspaceStore | undefined): void {
-  if (store === undefined) stores.delete(ctx);
-  else stores.set(ctx, store);
+  if (store === undefined) stores.delete(ctx.chart);
+  else stores.set(ctx.chart, store);
 }
 
 /** Internal: the store the widget in `ctx` was given, if any. */
 export function templateStoreOf(ctx: WidgetContext): WorkspaceStore | undefined {
-  return stores.get(ctx);
+  return stores.get(ctx.chart);
 }
 
 /** The price pane's slot as a chart state names it: version 2 carries one below the top. */

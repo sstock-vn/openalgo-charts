@@ -1,6 +1,504 @@
 # Changelog
 
-All notable changes to OpenAlgo Charts.
+All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
+
+## Unreleased
+
+## 0.1.0 (Sstock Chart)
+
+First release under the new name: the package is `@sstock/charts` 0.1.0, maintained by SStock, forked from
+OpenAlgo Charts 2.7.5. Import paths (`openalgo-charts`, `openalgo-charts/widget`, …) and the `OpenAlgoCharts`
+global are unchanged. The entries below, written as 2.7.5 work, are what this release adds over upstream 2.7.5.
+
+The version line follows semver from 0.1.0: a 0.x patch is additive, a 0.x minor may break and says so
+([COMPATIBILITY.md, Versioning](COMPATIBILITY.md#versioning)). `check:compat` compares declarations only with
+releases of `@sstock/charts`, none yet; the saved-document test still loads what `openalgo-charts` 2.5.1 to
+2.7.4 saved. The 0.1.0 benchmark entry is the 2.7.5 measurement, copied, not re-run.
+
+### Added
+
+- **Ruler mode, `DrawingController.setRuler` / `ruling()`**: a measure
+  that is never a drawing. The next click or a
+  press-drag puts down a temporary ruler that reads like the Shift+click
+  one; a second click or the release holds it, and the click after takes
+  it away and ends the mode. Nothing is saved or undoable. `draw:ruler`
+  fires on each change. The rail's `{ tool: 'measure', ruler: true }`
+  control arms it (type `RailToolControl`); without `ruler` the button
+  still arms the measure shape.
+
+- **`RailOptions.zoomPrice`**: the rail's zoom box becomes a rectangle
+  that fits its prices to the plot as well as its bars, turning the price axis' auto-fit off; a zoom out puts the axis
+  back as it was. Off by default: the box zooms time only, as before.
+
+- **`RailControl` `{ tool, label }`**: a tool button in the rail's
+  controls block can carry its own name (`label`) for its tip and
+  accessible name, while the same tool in a group list keeps the tool's
+  name.
+
+- **`ChartOptions.legendHiddenWhileMeasuring`**: no legend row paints
+  while a drawing measure is live (`draw:measure`), the studies', the fold
+  row and a host's own `PaneLegend` alike, so the ruler reads alone.
+  Off by default.
+
+- **A selected long or short position tags its levels on the price axis in
+  their colours**: the target in the profit colour, the
+  entry in its line's, the stop in the loss colour, with the box's two
+  edges on the time axis (`selection.axisMarks`). `DrawingTool.axisAnchors`
+  takes the chart theme and may return `priceColors` for any tool.
+
+- **The rail's look:** `RailOptions.look` colours the
+  rail, its armed button and a button under the pointer
+  (`hoverBackground`) and can drop the rule under the cursor
+  (`cursorSeparator: false`); `flyoutArrow: 'hover-strip'` shows a strip
+  down a group button's edge on hover instead of the corner notch;
+  `RailFlyoutStyle` gains `offset`, `offsetY`, `radius`, `shadow`, `border`
+  and `background`, and `RailGroup.width` sizes one group's list
+  (`OverlayOptions.gap` and `offsetY` underneath). Defaults unchanged.
+
+- **`WidgetOptions.keyDefaults`** (`KeymapOptions.defaults`): the host's
+  default chords by widget command, for a keymap where Cmd+Y
+  redoes and Cmd+Shift+Z does not (`{ redo: 'Mod+Y', 'redo-alt': null }`).
+  Reset returns to them and nothing is saved for them; a saved user chord
+  still wins.
+
+- **The measure reads on the axes:** `DrawingControllerOptions.measureBands`
+  tags the Shift+click ruler's prices and times on the axes with a band
+  between, and the measure's lines go through the text hook
+  (`measure.change`, `measure.span`, `measure.volume`).
+
+- **`WidgetOptions.objectsList`**: the objects list as a floating
+  draggable dialog (`form: 'dialog'`) with create group and
+  close in its head, and one-line rows (`rows: 'compact'`) with lock, eye and
+  delete on hover. The panel with card rows stays the default.
+
+- **`RailOptions.favoritesBar`**: the starred tools in a floating,
+  draggable bar over the chart, with a
+  `'favorites-bar'` rail control; the spot and shown state are kept in the
+  rail's preferences. Off by default: pins stay in the rail.
+
+- **`RailOptions.tips`**: inline rail tips (`TipSpec.layout`), no chord,
+  and a host hint per tool; the default tips are
+  unchanged.
+
+- **Switch rows in menus** (`MenuRow.mark: 'switch'`, and an empty string
+  for a rule): the rail's "Always remove locked drawings" is one, and the
+  magnet list gains "Snap to indicators". `RailOptions.modeMarks: false`
+  drops the magnet's mode dot.
+
+- **`DrawingControllerOptions.magnetIndicators`**: on the price pane the
+  magnet also snaps to the visible overlay studies' values at the bar.
+  Off by default.
+
+- **`DrawingStyle.curve`** on the brush and highlighter: `'centripetal'`
+  strokes the ink with a centripetal Catmull-Rom spline, which cannot
+  overshoot, so a straight drag stays straight; `'uniform'` (default) is
+  the spline as before. `catmullRom` takes the same choice.
+
+- **`DrawingControllerOptions.text`** rewords the position tools' labels
+  (`DrawingTextKey`: header, target, stop, footer, with their values); no
+  hook keeps the English.
+
+- **Fib retracement and extension take more level options:**
+  `levelsFrom`, `levelLabel`, `levelPrice`, `levelLabelSide`, `legStyle`
+  and `legColor`, in their schema; an alert on a level follows
+  `levelsFrom`. The defaults paint as before.
+
+- **The parallel channel's midline** (`DrawingStyle.midline`,
+  `midlineStyle`, `midlineWidth`), off by default, dashed when on.
+
+- **The Visibility presets submenu** (current interval and above, and
+  below, only, all) in the drawing toolbar's more menu (`'visibility'`)
+  and, for a `contextMenuArrange` hook, in the right-click menu
+  (`draw-visibility`), with an objects list row (`draw-objects`); a menu
+  without a hook stays as it was.
+
+- **A Visibility tab** (`DrawingPropertiesTab.kind: 'visibility'`): a row
+  per interval unit with a switch, the counts it shows at and a two-ended
+  slider between them, written as visibility per unit;
+  `DrawingPropertiesLayout.visibilityUnits` names the rows (default: the
+  units of the host's intervals).
+
+- **Visibility per interval unit (document version 4).** `Drawing.intervals`
+  may be `{ units }`: per unit (ticks to months) a switch and a range of
+  counts, so minutes 1 to 15 and days but
+  no hours can be said. `intervalUnitOf`, `INTERVAL_UNIT_BOUNDS`,
+  `visibilityPreset` and `rangeToUnits` come with it. `DRAWING_STATE_VERSION`
+  is 4, written only while a drawing carries units: version 2 and 3
+  documents stay byte for byte as they were, and a range filters as before.
+
+- **The drawing properties dialog takes the host's tabs and a rename.**
+  `DrawingPropertiesLayout.tabs` splits the fields by schema group into
+  tabs (Style, Text, Coordinates, say); `rename` writes
+  `props.name` from a pencil by the title, which then shows it, as does the
+  drawing's row in the objects list; a centred
+  dialog moves by its title bar. `DrawingPropertiesOptions.tab` takes any
+  tab id.
+
+- **The vertical line has a handle in the middle of every pane**;
+  before, the handle sat where the anchor's price landed,
+  clamped to an edge in the other panes.
+
+- **The drawing toolbar takes a grip and a font size.** `DrawingToolbarItem`
+  gains `'handle'` (drag the bar, following or fixed; it keeps that spot across
+  selections and reloads, in the widget's storage) and `'font-size'`
+  (`TOOLBAR_FONT_SIZES` for drawings whose schema has `text.fontSize`).
+  Each row of the width menu pictures its width (`MenuRow.iconStroke`).
+- **Bold and italic are B and I buttons** on the text size's row of the
+  drawing properties dialog (`FormControl.toggle`).
+
+- **The parallel channel has six handles.** Both ends of both
+  lines and both middles: an end of the second line moves that end of the
+  channel with the width kept; the base's middle moves the base alone,
+  parallel, and the width anchor still moves the second line.
+
+- **A tick nudge without a tick size uses the series' precision.** With
+  `nudge: 'tick'` and no `minMove` on the pane's scale, one arrow press moves
+  a drawing one unit of the first series' `precision` (2 gives 0.01) instead of a
+  pixel: one price-scale unit.
+
+- **Future slots follow a daily feed's own week.** Without a session
+  calendar, a daily feed whose recent bars never trade on some days of the
+  week leaves those days out of the time axis past the last bar: three slots
+  after a Friday are Wednesday, not Monday. Intraday, weekly and seven-day
+  feeds keep the median spacing; a host calendar still decides first.
+
+- **Anchors can be typed as bar numbers.** `drawingProperties.coordinates:
+  'bar'` lists and takes each anchor's bar index in the Coordinates tab.
+- **The drawing properties dialog takes a host layout.** `WidgetOptions.
+  drawingProperties` (`DrawingPropertiesLayout`): `placement: 'center'`,
+  `actionsRow: false`, `rememberTab`, and `footer: 'ok-cancel'`, where OK is
+  one undo step and Cancel or Escape takes every edit back. Defaults as
+  before.
+- **The floating drawing toolbar takes a host layout.** `WidgetOptions.
+  drawingToolbar` as a `DrawingToolbarConfig`: `items` (adds text colour,
+  fill and a properties gear to today's controls), `position: 'fixed'`,
+  `lineWidths` and `moreItems` (with an `order` submenu). Defaults as before.
+- **The colour picker takes a host look.** `WidgetOptions.colorPicker`
+  (`ColorPickerLook`: `palette`, `columns`, `opacity: 'always'`, `custom:
+  'add' | false`, `markCurrent`) reaches every picker the widget opens;
+  `FormOptions.colorPicker` does the same for a generated form. Defaults as
+  before.
+- **A right-click can cancel a placement.** `WidgetOptions.
+  rightClickCancelsPlacement` (`ContextMenuHooks.cancelsPlacement`) cancels
+  the shape being placed and opens no menu. Default off.
+- **Drawing cursors are an option.** `DrawingControllerOptions.cursors:
+  { body, handle, dragging }`; defaults as before. A primitive's hit can name
+  the cursor it shows while held: `PrimitiveHit.dragCursor`.
+- **How the pointer finds drawings is configurable.**
+  `DrawingControllerOptions.hitInteriors: false` picks a filled shape by its
+  outline only (a tool opts back in with `DrawingTool.hitInterior`),
+  `hitTolerance` sets the line grab radius, and `lockedSelectable` lets a
+  click select a locked drawing that still does not move or delete.
+  Defaults as before.
+- **Copy and add-to-selection keys are options.** `gestures.dragCopy: 'mod'`
+  copies a dragged drawing on Ctrl or Cmd instead of Alt;
+  `DrawingControllerOptions.selectAdditive: 'mod'` adds to the selection on
+  Ctrl or Cmd only, so a Shift click replaces it. Defaults as before.
+- **The magnets' reach is an option.** `DrawingControllerOptions.
+  magnetRadius: { weak, strong }` in media px; defaults 8 and no limit, as
+  before. `MagnetRadius` names the shape.
+- **A double-click on a drawing is an event.** `drawing:dblclick` (`{ id }`)
+  fires with no tool armed and keeps the view where it is;
+  `WidgetOptions.doubleClickOpensProperties` opens the drawing's properties
+  on it. Default off.
+- **Arrow keys can move a drawing by a tick and a bar.**
+  `DrawingControllerOptions.nudge: 'tick'` moves a selected data-space
+  drawing one price step (the pane's `minMove`) up or down and one bar left
+  or right, across gaps in the data, with or without Shift. A pinned drawing
+  still moves in pixels. Default `'pixel'`, as before.
+- **Position tools can be sized by the host.** `createPositionTool(id, name,
+  long, { ratio, riskPx, widthPx, ticks })` builds a long or short position
+  dropped with one click at that reward to risk, its stop in px or in ticks
+  of the pane's price step (`ExpandContext.tickSize`, new).
+
+- **Placement can be tuned.** `DrawingControllerOptions.placement`
+  (`DrawingPlacementStyle`): `dragCommits: false` places a shape's next
+  anchor only on a click, never on the release of a drag; `previewOpacity`
+  sets the opacity of the shape being placed; `anchorRing` rings its first
+  anchor; `snapTimeToBars` lands every placed or dragged anchor on the
+  nearest bar's time, or the nearest projected slot past the last bar, so a
+  dragged shape no longer ends between bars. The shape being placed gives
+  axis marks when `selection.axisMarks` is on. `RailOptions.armedCursor:
+  'crosshair'` shows the plain cross while a tool is armed.
+- **A rectangle has eight handles.** Its other two corners and its four
+  mid-edges are handles now, each with a resize cursor: a mid-edge moves one
+  side, a corner keeps the opposite one. `DrawingTool.handles` and
+  `DrawingTool.dragHandle` let any tool offer handles beyond its anchors;
+  without them a tool keeps one handle per anchor. A pinned rectangle keeps
+  its two.
+- **Handles take the selection look.** `selection.handleRadius`,
+  `handleFill`, `handleStroke` and `handleStrokeWidth` size and colour the
+  anchor handles (a larger handle is grabbable to its edge), and
+  `hoverHalo` paints a ring behind the handle under the pointer.
+- **A selection can show on the axes.** `DrawingControllerOptions.selection`
+  (`DrawingSelectionStyle`) with `axisMarks: true` tags each anchor's price
+  and time of a selected drawing on the axes, with a band between them, in
+  `markFill` / `markInk` / `bandFill`; `DrawingTool.axisAnchors` says which
+  values a tool names (a horizontal line its price, a vertical line its
+  time). A horizontal line or ray with `style.priceTag: 'axis'` keeps its
+  price as an axis tag in its own colour (`'none'` shows it nowhere), and a
+  vertical line with `style.showTime` keeps a date pill. Off by default.
+- **Primitives can mark the axes.** `IPrimitive.axisMarks(rc)` returns price
+  tags for its pane's price strip, date pills for the time strip and a band
+  over either (`AxisMarks`). They paint on the overlay, under the crosshair's
+  own tags, which win where they meet. A chart without them paints as before.
+- **The widget passes drawing options through.** It built its drawing
+  controller with none. `WidgetOptions.drawing` hands the controller its
+  options at construction; `widget.draw.setOptions` changes them later. The
+  magnet and stay-in-drawing-mode switches remain the rail's.
+- **A label is edited where it is painted.** `clickSelectedEditsText` makes a
+  click on the one selected drawing open its text in place: a note's content,
+  or the label of a line or shape, the box turned along a line. The inline
+  editor takes `target: 'label'` for the same. `DrawingControllerOptions.
+  labelPlaceholder` paints a dimmed hint where a selected shape's empty label
+  would go. All off by default.
+- **Lines carry a label.** The trend line, ray, extended line and arrow take
+  `text` like the shapes do (`LINE_TEXT_FIELDS`): it reads along the segment,
+  kept upright, above, on or below the stroke by `text.valign`, and aligned
+  toward either end. `DrawingTool.labelFrame(pts, drawing)` reports where a
+  tool's label sits (`LabelFrame`), for an editor to lie over it. A line
+  without text paints exactly as before.
+- **A placed text drawing can open its editor at once.** Placing the text
+  tool or a note left the tool's stand-in word on the chart until the user
+  found the settings dialog. `editTextOnPlace` opens the inline editor on the
+  fresh drawing, empty, with an "Add text" placeholder; `{ emptyCommit:
+  'remove' }` deletes a drawing left empty. `draw:add` carries `placed: true`
+  when the user completed the drawing with a tool, so a host can tell a
+  placement from a paste, a duplicate, an undo or its own `add`.
+- **A host can arrange the right-click menu and group rows in submenus.**
+  `contextMenuItems` could only append rows. `contextMenuArrange(entries,
+  event)` gets every row, the host's included, and returns the menu to show:
+  rows keep stable ids, so a host reorders, relabels or drops them, and a row
+  with `submenu` opens a second level beside it on hover, a click or
+  ArrowRight. `MenuRow.children` gives the popup menus the same second level.
+  Absent, the menu is unchanged.
+- **The measure label can be the host's.** Its lines were built in English on
+  the canvas, out of reach of the widget's translator. `createMeasureTool({
+  labels })` returns the tool with a host label over the measured facts
+  (change, percent, bars, seconds, volume); registered as `measure` it
+  replaces the default. `MEASURE` is unchanged.
+- **A double-click on an axis can reset that axis alone.** `doubleClick` also
+  takes `{ plot, axes }`: `plot` is the action on a plot, and `axes: 'axis'`
+  turns a price axis back to auto-fit, or the time axis back to the default
+  view, without touching the rest. A plain action string keeps its meaning.
+- **A first-visit interval that does not outrank the saved one.** `interval`
+  always wins over the saved interval, so a host passing it to seed a first
+  visit reset the user's choice on every reload. `defaultInterval` opens a
+  first visit only; a saved interval wins over it and `interval` over both.
+- **A first load can fill the view.** A sparse listing opened with the handful
+  of bars its first window held, and older history loaded only on a gesture.
+  `DataLoadingOptions.minLoadBars` pages older history before the first
+  snapshot until it holds that many bars, the provider has no more, `maxBars`
+  or `maxEmptyPages` empty pages in a row. Unset loads one window, as before.
+- **Typed intervals commit a code the host offers.** Typing `1d` or `60` on the
+  chart committed `1d` or `60m`, codes a host listing `D` and `1h` may not
+  serve. `typedInterval: 'listed'` commits the listed code that bars the same
+  way, then an unlisted one `canSelectInterval` accepts, else keeps the box
+  open with its message. `typingSymbolKeys` sends chosen digits to symbol
+  entry. Both default to the existing behaviour.
+- **One bad bar no longer fails the history.** A provider that sent a single
+  bar with its high under the body made the whole load fail with `History
+  contains an invalid candle`. `DataLoadingOptions.invalidBars` chooses
+  `'reject'` (default, as before), `'repair'` (widen high and low to the body,
+  drop a negative volume, remove only non-finite bars) or `'drop'`; live bars
+  follow it, and `onInvalidBars` reports the counts once per batch.
+- **The study fold row can be left out or worded by the host.** The row that
+  counts the studies and folds their legends is painted on the canvas, so a
+  host translating its chrome could not reach its `Indicators N` text, and a
+  host offering folding elsewhere could not drop it. `indicatorLegendToggle:
+  false` leaves the row out and starts the study rows at `legendOffset`;
+  `setIndicatorLegendCollapsed` still folds them. `indicatorLegendLabel`
+  returns the row's text for a count. Both default to the existing behaviour.
+  Base engine +90 B Brotli, chart-only import +50 B.
+- **Picking dialogs can close on a press outside.** A dialog opens modal and
+  closes only by Escape or its own buttons, which suits one that edits and
+  would revert on a stray press, but not one that only picks from a list.
+  `dismissOnOutside` on the widget (and on `createLayoutsWidget`) lists the
+  surfaces a press on the scrim closes, for example
+  `['indicatorPicker', 'alerts', 'layouts']`. Only the surface itself takes it: a
+  confirmation it opens stays modal, and so does a dialog that set
+  `dismissOnOutside` itself. Default none.
+- **Symbol search rows read as ticker, name and exchange.** The ticker is
+  bold, the name follows it, the exchange sits muted at the row's right edge,
+  and the typed text is marked in the accent colour in the ticker and the
+  name whatever its case. Rows used to repeat the exchange in
+  the label (`NSE:INFY`). With the entry above, widget tier +349 B Brotli,
+  chart-only import unchanged.
+
+- **The symbol search as a dialog of its own.** `openSymbolSearchDialog`
+  opens a centred dialog with a title, the field and the results listed
+  inside it under Symbol, Description and Exchange labels; a pick, Escape,
+  its close button or a press outside closes it. `mountSymbolPicker` takes a
+  `container` to list its results there instead of under the field, and
+  then says when nothing matches rather than closing. With
+  `symbolSearchDialog: true` on the widget (`dialog: true` on
+  `mountQuickEntry`) a letter typed on the chart opens the dialog instead
+  of the small entry box. An empty field lists what the search returns for
+  no text, under a Search placeholder. Default unchanged. Widget tier
+  +800 B Brotli, chart-only import unchanged.
+
+- **The view can be kept on the data.** `timeScale.minVisibleBars` keeps that
+  many bars in view through a pan, inertia, a zoom and an explicit range,
+  so a drag past the newest bar (or a saved view taken there and restored
+  after a reload) no longer leaves an empty chart with no time or price
+  labels. Default 0, unchanged. Base engine +23 B Brotli, chart-only import +93 B.
+
+- **A host lays the drawing rail out.** `rail.groups` replaces the built-in
+  groups, `rail.controls` orders the block under them (built-in controls by
+  name, a tool's own button, separators, a spacer that sends the rest to the
+  foot, and an `objects` button that opens the objects list), and
+  `rail.metrics` sizes the rail, its buttons and its tool glyphs. Left out,
+  the rail is the built-in one. Widget tier +421 B Brotli, chart-only import unchanged.
+
+- **A vertical line runs through every pane.** A tool descriptor's
+  `spansPanes` paints the drawing, and lets it be selected and dragged, in
+  all panes, while its anchor stays in the pane it was placed in; the
+  vertical line sets it, so one drawn in a study pane marks the same time on
+  the price pane too. Draw tier +267 B Brotli (61.86 kB to 62.13 kB).
+
+- **A group's list and its chords take the host's look.** `rail.flyout`
+  sizes the list (row height, font, padding, glyph, widest), rules its
+  sections and colours the armed row; `rail.chords` names the chord a row
+  shows for a tool whose key does something else than arm it; and
+  `chordStyle: 'symbols'` writes chords as key symbols (`⌥ T`, `⌥ ⇧ R` on a
+  Mac, `Alt + T` elsewhere) in tips, lists and the shortcuts panel. Without
+  them nothing changes. Widget tier +290 B Brotli, chart-only import unchanged.
+
+- **Hide or lock every drawing at once.** `DrawingController.setOptions`
+  takes `hidden` and `locked`, which act on all drawings without touching
+  each one's own switches. The rail's new controls use them:
+  `magnet-toggle`, `lock-all`, `hide-all` (drawings, studies or both, also
+  on Mod+Alt+H) and `remove-all` (drawings, studies or both, locked
+  drawings on request), each with its other choices behind a chevron.
+  Widget tier +1.31 kB Brotli, draw tier +49 B, chart-only import unchanged.
+
+- **Zoom to a box from the rail.** The `zoom` control arms a drag across the
+  chart that fits its span of time to the plot, then ends; `zoom-out`, shown
+  once there is a view to go back to, walks back one view at a time.
+  Escape or picking a drawing tool ends the mode. Widget tier +633 B Brotli,
+  draw tier +59 B (two glyphs), chart-only import unchanged.
+
+- **Cursor modes and the eraser on the rail.** `rail.cursors` makes the
+  cursor button a group: a cross, a dot, a plain arrow with no crosshair
+  lines, a presenter's ring under the pressed pointer, and the drawing
+  controller's eraser. The crosshair's new `lines` canvas option (default
+  true) is what the arrow turns off; its axis tags still follow the pointer.
+  `chromeCursor(id)` makes a CSS cursor from a chrome glyph, as `toolCursor`
+  does from a tool's. Base engine +70 B Brotli, draw tier +37 B, widget tier
+  +863 B; chart-only import 70 B smaller.
+
+- **Seven more drawing tools.** `arrow-marker`, `anchored-text` (text pinned to
+  the screen, through a descriptor's new `placeIn: 'viewport'`),
+  `triangle-pattern`, `three-drives`, `projection`, `pitchfan` and
+  `gann-square-fixed`, 97 tools in all. Geometry paths can now carry their own
+  fill colour, a gradient fill and their own dash, and a label can sit on a
+  box in its colour. Draw tier +1.67 kB Brotli, chart-only import unchanged.
+
+- **Merge a study into a neighbouring pane.** A study's right-click menu has
+  `ind-merge-up` and `ind-merge-down`, which move it into the pane above or
+  below, so two studies read on one scale; with `movablePrimaryPane` the
+  merged pane can then go above the candles.
+
+- **Axis tags can read the last bar on screen.** `setCanvasOptions({ scales:
+  { valuesAt: 'visible' } })` tags each series' value at the last bar on
+  screen, coloured by that bar, so a chart scrolled back into history labels
+  what it shows; the last-price line and its tag stay on the latest price,
+  and only the price source or a series of bars keeps a last-price line
+  then (a study's line or histogram is a value like any other). Default
+  `'latest'`, unchanged. Base engine about +0.2 kB Brotli, chart-only import +245 B.
+
+### Changed
+
+- **The zoom box shows the bars it ends on whole.** It fitted the box's own
+  edges, which put the end bars' centres on the plot's edges and cut the
+  last bar in half; the range now runs from half a bar before the first bar
+  the box took to half a bar after the last.
+
+- **The measure's label stays inside the pane**: it goes above the box when
+  below would leave the pane, and is clamped to the plot. The Shift+click
+  ruler no longer tags the axes under `selection.axisMarks` alone; that is
+  `measureBands` now.
+
+- **The arrow marker places in one click**: the click is
+  the tail and the head lands 60 px up and to the right; both ends stay
+  handles. A saved arrow keeps its two anchors.
+
+### Fixed
+
+- **A drawing keeps its whole style through a save, a paste and an undo.**
+  The readers of saved drawings were not told of the parallel channel's
+  midline, the fib levels' labels, side and leg, or the brush's curve, so
+  a reload drew those shapes without them.
+
+- **A dialog listed in `dismissOnOutside` opens with the widget's theme and
+  options.** It was handed a copy of the context without them, so the
+  drawing properties failed to open and a dialog lost the host's colour
+  picker, properties layout and indicator templates.
+
+- **The text style row holds together in a narrow properties dialog.**
+  At about 340px the size field sat on a line of its own, the font select
+  pushed in between and bold and italic stacked. The text colour now leads
+  the row with the size, B and I beside it on one line; the size names
+  itself to a screen reader only, and the font with its label takes the
+  line below.
+
+- **The Coordinates tab shows a price rounded to the series precision.**
+  An off-grid anchor printed in full (30.8725247); it now reads at the
+  precision the price axis and the status line use (30.87). A field is
+  written only when its text changed, so the anchor keeps its full value,
+  and typing still takes any number.
+
+- **Closing an inline text editor no longer throws.** A browser blurs a
+  focused field while it removes it; the editor's blur commits and closes
+  its own panel, so the overlay's removal threw NotFoundError, and Escape
+  committed the edit instead of cancelling it. The overlay stack now blurs
+  the field before taking its node out and removes only what is still
+  attached, and the editor's own Escape cancels before the panel closes.
+
+- **A press-drag placement previews while the pointer is held.** The chart
+  replays a press-drag-release as two clicks only on release, so nothing
+  showed until then. A press with a shape's tool armed now puts its first
+  anchor down where the pointer went down and the shape follows the
+  pointer; the release lands the last anchor, with no duplicate first one.
+  A press released in place still starts click, move, click; one-anchor
+  and freehand tools and `placement.dragCommits: false` are unchanged.
+
+- **Shift's 45 degree lock stays exact when anchors land on bar times.**
+  With `placement.snapTimeToBars` the end's time was snapped after the
+  lock, which moved it sideways and bent the line by up to a degree. The
+  end now lands on the bar and its price is read off the locked ray there,
+  on placement and on a handle drag.
+
+- **A parallel channel's third click lands under the pointer on a sloped
+  base.** The width was read as the click's height over the base at its
+  midpoint, so a click away from the midpoint put the parallel elsewhere.
+  `DrawingTool.landAnchor` now lands the anchor on the midpoint column with
+  the parallel through the click, on placement and when its handle is
+  dragged. Saved channels paint as before.
+
+- **A search opened by typing on the chart keeps the first letter.** The dialog
+  selected the letter it opened with, so the second key replaced it and `hpg`
+  searched for `pg`. `SymbolSearchDialogOptions.selectInitial: false` puts the
+  caret after the initial text; quick entry uses it. Default true, as before.
+
+### Size
+
+Budgets move only to the measured build. The base engine is 143.37 kB
+Brotli, 528 bytes more, for primitive axis marks and the held-drag cursor
+(base + trade 160.66 kB; base classic script 143.50 kB). The draw tier is
+66.83 kB, 2.75 kB more, for the selection marks, virtual handles, placement
+modes, tick nudge and the new controller options. The widget tier is
+140.99 kB, 3.14 kB more, for the toolbar layout, the colour picker look, the
+properties layout and Ok/Cancel, text on placement and the label editor;
+its first-use parts are 21.07 kB. The widget terminal is 397.19 kB, all tiers
+460.86 kB, the nine classic scripts 474.10 kB and the widget classic script
+154.09 kB. The chart-only import is 91,435 bytes, 700 more.
+
+### Fixed
+
+- **Inline text keeps one newline for one Enter at the end.** Chrome's
+  plaintext-only editing types it as two newlines (the second holds the
+  caret); the editor now reads it back as one.
 
 ## 2.7.5
 

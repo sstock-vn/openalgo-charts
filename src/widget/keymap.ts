@@ -270,15 +270,44 @@ const DISPLAY_KEYS: Readonly<Record<string, string>> = {
   Escape: 'Esc', Delete: 'Del', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down',
 };
 
-/** A chord as a user reads it: `Ctrl+Shift+Z`, or `Cmd+Shift+Z` on a Mac. */
-export function formatKeyCombo(combo: string, isMac: boolean = detectMac()): string {
+/**
+ * How a chord is written: `'plus'` (`Ctrl+Shift+Z`, `Opt+T` on a Mac) or
+ * `'symbols'`, as a Mac's own menus write it (`⌥ T`, `⌥ ⇧ R`), and with spaced
+ * plus signs elsewhere (`Alt + T`).
+ */
+export type ChordStyle = 'plus' | 'symbols';
+
+/** The widget option that picks the style its tips, lists and panels write chords in. */
+export interface WidgetKeyOptions {
+  /** Default `'plus'`. */
+  chordStyle?: ChordStyle;
+  /** The host's default chords by widget command (`{ redo: null }`); see `KeymapOptions.defaults`. Since 2.7.5. */
+  keyDefaults?: KeymapOverrides;
+  /** Unclaimed letters and digits open symbol and interval entry on the focused chart. Default true. */
+  typingNavigation?: boolean;
+  /**
+   * What a typed interval commits. `'parsed'` keeps the parser's code (`1d`).
+   * `'listed'` commits the code from `intervals` that bars the same way (`D`
+   * for `1d`, `1h` for `60`), then an unlisted one `canSelectInterval`
+   * accepts. Default `'parsed'`.
+   */
+  typedInterval?: 'parsed' | 'listed';
+  /** Digits that open symbol entry instead of interval entry when typed on the chart. Default none. */
+  typingSymbolKeys?: string;
+}
+
+const MAC_SYMBOLS: Readonly<Record<string, string>> = { Mod: '⌘', Alt: '⌥', Shift: '⇧' };
+
+/** A chord as a user reads it: `Ctrl+Shift+Z`, or `Cmd+Shift+Z` on a Mac; see `ChordStyle` for the other style. */
+export function formatKeyCombo(combo: string, isMac: boolean = detectMac(), style: ChordStyle = 'plus'): string {
   const c = parseKeyCombo(combo);
   if (c === '') return '';
   const parts = c.split('+');
   const key = parts[parts.length - 1]!; // a split always returns at least one part
-  const mods = parts.slice(0, -1).map((m) => (m === 'Mod' ? (isMac ? 'Cmd' : 'Ctrl') : m === 'Alt' ? (isMac ? 'Opt' : 'Alt') : 'Shift'));
   const shown = DISPLAY_KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key);
-  return [...mods, shown].join('+');
+  if (style === 'symbols' && isMac) return [...parts.slice(0, -1).map((m) => MAC_SYMBOLS[m] ?? m), shown].join(' ');
+  const mods = parts.slice(0, -1).map((m) => (m === 'Mod' ? (isMac ? 'Cmd' : 'Ctrl') : m === 'Alt' ? (isMac ? 'Opt' : 'Alt') : 'Shift'));
+  return [...mods, shown].join(style === 'symbols' ? ' + ' : '+');
 }
 
 /**
@@ -344,6 +373,15 @@ export interface KeymapOptions {
   chart?: ChartShortcutSource | null;
   /** Which scopes are active right now, narrowest first. Default: `['global']`. */
   scopes?: () => readonly KeyScope[];
+  chordStyle?: ChordStyle | undefined;
+  /**
+   * The host's own chords by widget command, put in place of the built-in
+   * ones as their defaults: `reset` returns to them, the panel does not mark
+   * them changed and nothing is saved for them. Null unbinds. A saved user
+   * chord still wins. Engine commands keep the chart's `shortcuts` option.
+   * Since 2.7.5.
+   */
+  defaults?: KeymapOverrides | undefined;
 }
 
 /** One row of the shortcuts panel. */
@@ -385,8 +423,10 @@ const sameList = (a: readonly string[] | null, b: readonly string[] | null): boo
 
 export class Keymap {
   private readonly _isMac: boolean;
+  private readonly _chordStyle: ChordStyle;
   private readonly _chart: ChartShortcutSource | null;
   private _scopes: () => readonly KeyScope[];
+  private readonly _defaults: KeymapOverrides;
   private readonly _bindings: Entry[] = [];
   private readonly _byCombo = new Map<string, Entry[]>();
   private readonly _conflictListeners = new Set<(c: KeyConflict) => void>();
@@ -405,8 +445,10 @@ export class Keymap {
 
   public constructor(opts: KeymapOptions = {}) {
     this._isMac = opts.isMac ?? detectMac();
+    this._chordStyle = opts.chordStyle ?? 'plus';
     this._chart = opts.chart ?? null;
     this._scopes = opts.scopes ?? (() => ['global']);
+    this._defaults = opts.defaults ?? {};
   }
 
   public get isMac(): boolean { return this._isMac; }
@@ -431,14 +473,15 @@ export class Keymap {
     }
     const rebindable = command !== null && opts.rebindable !== false;
     const saved = command !== null && rebindable ? this._overrides.get(command) : undefined;
+    const base = rebindable ? this._hostDefault(command as string, combo) : combo; // a rebindable binding has a command
     const entry: Entry = {
       id: this._nextId++,
-      combo: saved === undefined ? combo : saved ?? '',
-      defaultCombo: combo,
+      combo: saved === undefined ? base : saved ?? '',
+      defaultCombo: base,
       command,
       rebindable,
       scope,
-      label: opts.label ?? formatKeyCombo(combo, this._isMac),
+      label: opts.label ?? formatKeyCombo(combo, this._isMac, this._chordStyle),
       group: opts.group ?? 'Widget',
       hidden: opts.hidden === true,
       inText: opts.inText === true,
@@ -451,6 +494,15 @@ export class Keymap {
     this._index(entry);
     if (before !== null) this._announce(before);
     return () => this._unregister(entry);
+  }
+
+  /** The host's default for a widget command, else `combo`; a chord the grammar cannot read is ignored. */
+  private _hostDefault(command: string, combo: string): string {
+    if (!Object.prototype.hasOwnProperty.call(this._defaults, command)) return combo;
+    const chord = this._defaults[command];
+    if (chord === null) return '';
+    const parsed = typeof chord === 'string' ? parseKeyCombo(chord) : '';
+    return parsed === '' ? combo : parsed;
   }
 
   private _index(entry: Entry): void {
@@ -609,7 +661,7 @@ export class Keymap {
     return out;
   }
 
-  public format(combo: string): string { return formatKeyCombo(combo, this._isMac); }
+  public format(combo: string): string { return formatKeyCombo(combo, this._isMac, this._chordStyle); }
 
   // ── rebinding ────────────────────────────────────────────────────────
 

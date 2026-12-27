@@ -27,47 +27,10 @@
  * migration that calls it stays pure: a host may register its intervals after
  * a layout is restored, as it may register a plugin tool.
  */
-import { tryResolveInterval } from 'openalgo-charts';
-import type { Drawing, DrawingIntervalRange } from './types';
-import { isRecord } from './drawing-fields';
+import type { Drawing } from './types';
+import { intervalLength, intervalUnitOf, rangeBounds, unitsShow } from './interval-units';
 
-/** A mean Gregorian month, in seconds: 365.2425 days over 12. Only ever compared, never counted. */
-const MONTH_SECONDS = 2629746;
-const CALENDAR_MONTHS = { month: 1, quarter: 3, year: 12 } as const;
-
-/** Longest code a range keeps. Interval codes are a few characters; this only stops a runaway string. */
-const MAX_CODE = 64;
-
-const readCode = (v: unknown): string | undefined =>
-  typeof v === 'string' && v.trim() !== '' && v.length <= MAX_CODE ? v.trim() : undefined;
-
-/**
- * A stored or requested range as a fresh record, or null when it names no
- * bound at all: an empty range limits nothing, so it is the same as none and
- * is not kept. A bound that is not a non-blank string is dropped on its own.
- */
-export function readIntervalRange(value: unknown): DrawingIntervalRange | null {
-  if (!isRecord(value)) return null;
-  const from = readCode(value.from);
-  const to = readCode(value.to);
-  if (from === undefined && to === undefined) return null;
-  return { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
-}
-
-/**
- * The length of an interval's bars in seconds, for comparison only, or null
- * when it has none: an unknown code, a blank one, or bars that close on trade
- * flow rather than on the clock.
- */
-export function intervalLength(code: string | null | undefined): number | null {
-  if (typeof code !== 'string' || code.trim() === '') return null;
-  const found = tryResolveInterval(code);
-  if (found === null) return null;
-  const b = found.bucketing;
-  if (b.mode === 'interval') return b.seconds;
-  if (b.mode === 'calendar') return CALENDAR_MONTHS[b.unit] * Math.max(1, Math.floor(b.count ?? 1)) * MONTH_SECONDS;
-  return null;
-}
+export { intervalLength, readIntervalRange } from './interval-units';
 
 /**
  * The interval a data context names, or null when it names none: no context,
@@ -99,15 +62,16 @@ export const passingContext = (context: unknown): boolean =>
  */
 export function intervalFilter(interval: string | null | undefined): (drawing: Pick<Drawing, 'intervals'>) => boolean {
   const length = intervalLength(interval);
-  if (length === null) return () => true;
+  const at = intervalUnitOf(interval);
+  if (length === null && at === null) return () => true;
   return (drawing) => {
     const range = drawing.intervals;
     if (range === undefined) return true;
-    const a = intervalLength(range.from);
-    const b = intervalLength(range.to);
-    const lo = a !== null && b !== null ? Math.min(a, b) : a;
-    const hi = a !== null && b !== null ? Math.max(a, b) : b;
-    return (lo === null || length >= lo) && (hi === null || length <= hi);
+    // The units form (version 4) reads the chart as a unit and a count.
+    if (range.units !== undefined) return unitsShow(range.units, at);
+    if (length === null) return true;
+    const [lo, hi] = rangeBounds(range);
+    return length >= lo && length <= hi;
   };
 }
 
@@ -123,12 +87,13 @@ export function drawingShownOnInterval(drawing: Pick<Drawing, 'intervals'>, inte
 }
 
 /**
- * The document version that describes `drawings`: 3 when any carries an
- * interval range, the one field version 3 added, else 2. Writing the lowest
- * version that holds the content keeps every document without a range byte
- * for byte what an earlier build wrote and reads, and an earlier build's
- * clipboard, which refuses a newer payload, still takes a copy of one.
+ * The document version that describes `drawings`: 4 when any carries the
+ * units form, 3 when any carries an interval range, else 2. Writing the
+ * lowest version that holds the content keeps every document without them
+ * byte for byte what an earlier build wrote and reads, and an earlier
+ * build's clipboard, which refuses a newer payload, still takes a copy of one.
  */
-export function drawingsDocumentVersion(drawings: readonly Pick<Drawing, 'intervals'>[]): 2 | 3 {
+export function drawingsDocumentVersion(drawings: readonly Pick<Drawing, 'intervals'>[]): 2 | 3 | 4 {
+  if (drawings.some((d) => d.intervals?.units !== undefined)) return 4;
   return drawings.some((d) => d.intervals !== undefined) ? 3 : 2;
 }

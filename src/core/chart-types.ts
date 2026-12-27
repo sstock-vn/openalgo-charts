@@ -40,6 +40,13 @@ export type ZoomAnchor = 'cursor' | 'right';
 /** What a double-click on a pane does. See {@link ChartOptions.doubleClick}. */
 export type DoubleClickAction = 'reset' | 'maximize' | 'none';
 /**
+ * A double-click split by where it lands. `plot` is what a press on a plot
+ * does (default `'reset'`). `axes: 'chart'` (default) runs that same action on
+ * an axis; `'axis'` scopes it to the axis: a price axis goes back to auto-fit,
+ * the time axis back to the default view, and nothing else moves.
+ */
+export interface DoubleClickOptions { plot?: DoubleClickAction; axes?: 'chart' | 'axis' }
+/**
  * The `dblclick` event. `paneIndex` is the pane under the pointer. A listener
  * that acts on the double-click itself (opening a text editor for the selected
  * drawing, say) sets `handled` to true, and the chart's own action is skipped
@@ -194,6 +201,19 @@ export interface ChartOptions {
   /** Collapse study legend rows into a count without hiding their plots or stopping calculations. Default false. */
   indicatorLegendCollapsed?: boolean;
   /**
+   * Draw the row that counts the studies and folds their legends. Default true.
+   * False leaves it out, so the study rows start at `legendOffset`: for a host
+   * that offers folding elsewhere, or not at all. `setIndicatorLegendCollapsed`
+   * still folds the rows either way.
+   */
+  indicatorLegendToggle?: boolean;
+  /**
+   * The fold row's text for `count` studies. Default `Indicators ${count}`.
+   * The row is painted on the canvas, out of reach of a host's DOM
+   * translation, so a host showing the chart in another language words it here.
+   */
+  indicatorLegendLabel?: (count: number) => string;
+  /**
    * Optional chrome on the axis strips: the corner clock and the bar-close
    * countdown. Both are off unless asked for, so a chart that omits this block
    * draws the axes it always drew.
@@ -230,7 +250,7 @@ export interface ChartOptions {
    * usually wants from the gesture. `'none'` only emits the event. While a
    * tool is being placed a double-click finishes the shape whatever this says.
    */
-  doubleClick?: DoubleClickAction;
+  doubleClick?: DoubleClickAction | DoubleClickOptions;
   /**
    * Level of detail for a zoomed-out chart (§4.4). Default true: once bars are
    * narrower than the stick a candle is drawn with (about one CSS px; exactly
@@ -290,6 +310,12 @@ export interface ChartOptions {
    * 12..28. Applied to every pane legend, because the rows stack against it.
    */
   legendIconSize?: number;
+  /**
+   * While a drawing measure is live (`draw:measure` active), paint no legend
+   * row: the studies', the fold row and any `PaneLegend` a host added. They
+   * come back when it ends. Read at construction. Default false. Since 2.7.5.
+   */
+  legendHiddenWhileMeasuring?: boolean;
   /** Accessible label for the chart container (screen readers). */
   ariaLabel?: string;
   /**

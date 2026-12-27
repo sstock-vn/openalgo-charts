@@ -220,6 +220,21 @@ describe('the user\'s chords persist', () => {
     expect(again.w.chart.shortcuts?.handleKey('Alt+KeyF')).toBe('fitContent');
   });
 
+  it('keyDefaults move the shell\'s chords without writing a record', () => {
+    const store = new MemoryStorage();
+    const { w } = make({ persist: true, storage: store, keyDefaults: { redo: null, 'redo-alt': 'Mod+Y' } });
+    const km = w.context.keymap;
+    expect(km.chord('redo')).toBe('');
+    expect(km.chord('redo-alt')).toBe('Mod+y');
+    expect(km.chord('undo')).toBe('Mod+z');
+    const mod = km.isMac ? 'metaKey' : 'ctrlKey';
+    expect(km.handle({ key: 'Z', [mod]: true, shiftKey: true })).toBe(false);
+    expect(km.handle({ key: 'y', [mod]: true })).toBe(true);
+    expect(store.map.size).toBe(0);
+    km.resetAll();
+    expect(km.chord('redo')).toBe('');
+  });
+
   it('a widget that does not persist still rebinds for the session and writes nothing', () => {
     const store = new MemoryStorage();
     const { w } = make({ persist: false, storage: store });

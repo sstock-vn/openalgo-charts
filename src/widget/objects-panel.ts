@@ -1,10 +1,33 @@
 import { widgetText } from './localization';
 import type { Chart, ChartObjects, ChartObjectSnapshot } from 'openalgo-charts';
-import type { WidgetContext } from './context';
-import { chromeIconSvg } from 'openalgo-charts/draw';
+import { glyph, type WidgetContext } from './context';
+import { chromeIconSvg, iconSvg } from 'openalgo-charts/draw';
 import { button, dialogFrame, el, openPanel, type PanelHandle } from './form';
 
-export interface ObjectsPanelOptions {
+/** How the objects list looks (`WidgetOptions.objectsList`). Since 2.7.5. */
+export interface ObjectsListLook {
+  /**
+   * `'panel'` (default): the dock's panel, or a modal card with Done when
+   * there is no dock. `'dialog'`: a floating, draggable dialog with create
+   * group and close in its head, opened even when the dock is on.
+   */
+  form?: 'panel' | 'dialog';
+  /**
+   * `'cards'` (default): each row a card with its kind, pane and every
+   * action. `'compact'`: the tool's glyph and the name on one line, with
+   * lock, show/hide and delete on hover; a click selects, a double-click
+   * opens the drawing's settings.
+   */
+  rows?: 'cards' | 'compact';
+}
+
+/** {@link ObjectsListLook} on the widget's options. */
+export interface WidgetObjectsOptions {
+  /** How the objects list looks. Default: the panel with card rows, as before. Since 2.7.5. */
+  objectsList?: ObjectsListLook;
+}
+
+export interface ObjectsPanelOptions extends ObjectsListLook {
   /** Overrides the widget's inventory for a custom host. The caller owns it. */
   objects?: ChartObjects;
   /** Runs once for either programmatic or overlay dismissal. */
@@ -27,6 +50,8 @@ interface ObjectRow {
 
 const KINDS = { source: 'Source', indicator: 'Indicator', drawing: 'Drawing', profile: 'Profile', group: 'Group' };
 const ACTIONS = ['visibility', 'lock', 'settings', 'focus', 'remove'] as const;
+/** A compact row's actions, lock first and remove last, each an icon. */
+const COMPACT_ACTIONS = ['lock', 'visibility', 'remove'] as const;
 const STATUS = { loading: 'Loading', ready: 'Ready', empty: 'No data', unsupported: 'Unsupported', error: 'Could not load' };
 const FAILURES = { select: 'Could not select {name}', visibility: 'Could not change visibility for {name}', lock: 'Could not change lock for {name}', settings: 'Could not open settings for {name}', focus: 'Could not focus {name}', remove: 'Could not remove {name}' } as const;
 
@@ -64,7 +89,80 @@ export const studyNames = (chart: Chart): Map<string, string> => numberedNames(c
 export interface ObjectsPanelContent {
   element: HTMLElement;
   initialFocus: HTMLElement;
+  /** Group the selected drawings under `name` (a numbered "Group" without one). False when nothing was grouped. Since 2.7.5. */
+  groupSelected(name?: string): boolean;
   destroy(): void;
+}
+
+/**
+ * One step through the pane's draw order, as `place` would take it: a
+ * drawing over or under the row next to it, a source or study over the
+ * next slot or under the previous one, taking what is placed on it along.
+ */
+function stepIn(objects: ChartObjects, item: ChartObjectSnapshot, direction: -1 | 1): { target: string; where: 'above' | 'below' } | null {
+  const stack = objects.stack(item.paneIndex);
+  const at = stack.findIndex(row => row.id === item.id);
+  if (at < 0) return null;
+  if (item.kind === 'drawing') {
+    const next = stack[at + direction];
+    return next ? { target: next.id, where: direction === 1 ? 'above' : 'below' } : null;
+  }
+  const entry = (row: ChartObjectSnapshot | undefined): boolean => row !== undefined && row.kind !== 'drawing';
+  // Each `!` below reads an index the loop bounds or `entry` has just found a row at.
+  if (direction === -1) {
+    let i = at - 1;
+    while (i >= 0 && !entry(stack[i]) && stack[i]!.band === 'series') i--;
+    return entry(stack[i]) ? { target: stack[i]!.id, where: 'below' } : null;
+  }
+  let i = at + 1;
+  while (i < stack.length && stack[i]!.band === 'series' && !entry(stack[i])) i++;
+  if (!entry(stack[i])) return null;
+  let top = i;
+  while (stack[top + 1]?.band === 'series' && !entry(stack[top + 1])) top++;
+  return { target: stack[top]!.id, where: 'above' };
+}
+
+/** What a row's button does, naming the object. A drawing is deleted, as its menu and toolbar say; a study is removed from the chart. */
+function actionLabel(ctx: WidgetContext, action: Action, item: ChartObjectSnapshot): string {
+  const key = action === 'visibility' ? (item.visible ? 'Hide {name}' : 'Show {name}')
+    : action === 'lock' ? (item.locked ? 'Unlock {name}' : 'Lock {name}')
+      : action === 'settings' ? 'Settings for {name}' : action === 'focus' ? 'Focus {name}'
+        : item.kind === 'drawing' ? 'Delete {name}' : 'Remove {name}';
+  return widgetText(ctx, key, { name: item.name });
+}
+
+/** A compact row's lock, eye and delete, each an icon named for what it does. */
+function compactActions(ctx: WidgetContext, row: ObjectRow, item: ChartObjectSnapshot, act: (action: Action, id: string) => void): void {
+  let index = 0;
+  for (const action of COMPACT_ACTIONS) {
+    if (!item.capabilities[action]) {
+      row.buttons.get(action)?.remove();
+      row.buttons.delete(action);
+      continue;
+    }
+    const icon = action === 'lock' ? (item.locked ? 'lock' : 'unlock') : action === 'visibility' ? (item.visible ? 'eye' : 'eye-off') : 'trash';
+    const label = actionLabel(ctx, action, item);
+    // Kept while it reads the same: rebuilding it would drop the focus on every change of the chart.
+    const face = icon + '\u0000' + label;
+    let control = row.buttons.get(action);
+    if (control?.dataset.face !== face) {
+      const next = button(ctx.document, { label, icon, iconOnly: true, variant: 'ghost', onClick: () => act(action, item.id) });
+      next.dataset.action = action;
+      next.dataset.face = face;
+      control?.remove();
+      row.buttons.set(action, control = next);
+    }
+    if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
+    index++;
+  }
+  row.actions.hidden = index === 0;
+}
+
+/** A compact row's lead: the tool's own glyph (an empty slot for a study or a source), and a double-click for its settings. */
+function compactLead(ctx: WidgetContext, node: HTMLElement, item: ChartObjectSnapshot, settings: () => void): void {
+  const tool = item.kind === 'drawing' ? ctx.draw?.get(item.sourceId)?.tool : undefined;
+  node.appendChild(glyph(ctx.document, tool === undefined ? '<svg aria-hidden="true"></svg>' : iconSvg(tool), 'tool')).classList.add('oac-objects__glyph');
+  node.addEventListener('dblclick', event => { event.stopPropagation(); settings(); });
 }
 
 /** Searchable object tree for a host-owned dock or sheet. */
@@ -83,7 +181,8 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
   let all: readonly ChartObjectSnapshot[] = [];
   const rows = new Map<string, ObjectRow>();
 
-  const content = el(doc, 'div', 'oac-objects-content');
+  const compact = opts.rows === 'compact';
+  const content = el(doc, 'div', compact ? 'oac-objects-content oac-objects-content--compact' : 'oac-objects-content');
   const stopPointer = (event: Event): void => event.stopPropagation();
   content.addEventListener('pointerdown', stopPointer);
   const sections = new Map<number, { element: HTMLElement; rows: HTMLElement; heading: HTMLElement }>();
@@ -110,12 +209,13 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
   groupName.dataset.action = 'group-name';
   groupName.placeholder = text('groupName', 'Group name');
   groupName.setAttribute('aria-label', text('groupName', 'Group name'));
-  const groupButton = button(doc, { label: text('group', 'Group selected'), onClick: () => {
-    if (closed) return;
-    const ids = all.filter(item => item.kind === 'drawing' && item.selected).map(item => item.id);
-    if (objects.createGroup(groupName.value, ids)) groupName.value = '';
+  const groupSelected = (name: string): boolean => {
+    const ids = closed ? [] : all.filter(item => item.kind === 'drawing' && item.selected).map(item => item.id);
+    const made = ids.length > 0 && Boolean(objects.createGroup(name, ids));
     paint();
-  } });
+    return made;
+  };
+  const groupButton = button(doc, { label: text('group', 'Group selected'), onClick: () => { if (groupSelected(groupName.value)) groupName.value = ''; } });
   groupButton.dataset.action = 'group';
   if (objects.canGroup()) {
     const grouping = el(doc, 'div', 'oac-objects__grouping');
@@ -174,34 +274,6 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
       if (from < 0 || to < 0 || from === to || !objects.reorder(source.id, from < to ? 1 : -1)) break;
       if (Math.abs(from - to) === 1) break;
     }
-  }
-
-  /**
-   * One step through the pane's draw order, as `place` would take it: a
-   * drawing over or under the row next to it, a source or study over the
-   * next slot or under the previous one, taking what is placed on it along.
-   */
-  function step(item: ChartObjectSnapshot, direction: -1 | 1): { target: string; where: 'above' | 'below' } | null {
-    const stack = objects.stack(item.paneIndex);
-    const at = stack.findIndex(row => row.id === item.id);
-    if (at < 0) return null;
-    if (item.kind === 'drawing') {
-      const next = stack[at + direction];
-      return next ? { target: next.id, where: direction === 1 ? 'above' : 'below' } : null;
-    }
-    const entry = (row: ChartObjectSnapshot | undefined): boolean => row !== undefined && row.kind !== 'drawing';
-    // Each `!` below reads an index the loop bounds or `entry` has just found a row at.
-    if (direction === -1) {
-      let i = at - 1;
-      while (i >= 0 && !entry(stack[i]) && stack[i]!.band === 'series') i--;
-      return entry(stack[i]) ? { target: stack[i]!.id, where: 'below' } : null;
-    }
-    let i = at + 1;
-    while (i < stack.length && stack[i]!.band === 'series' && !entry(stack[i])) i++;
-    if (!entry(stack[i])) return null;
-    let top = i;
-    while (stack[top + 1]?.band === 'series' && !entry(stack[top + 1])) top++;
-    return { target: stack[top]!.id, where: 'above' };
   }
 
   function act(action: Action, id: string, event?: MouseEvent): void {
@@ -269,6 +341,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     grip.setAttribute('aria-hidden', 'true');
     grip.innerHTML = chromeIconSvg('grip');
     node.appendChild(grip);
+    if (compact) compactLead(ctx, node, item, () => { if (objects.get(item.id)?.capabilities.settings) act('settings', item.id); });
     const summary = item.capabilities.select
       ? button(doc, { label: '', onClick: event => act('select', item.id, event) })
       : el(doc, 'div');
@@ -315,6 +388,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     row.status.dataset.state = item.dataStatus?.state ?? '';
 
     let index = 0;
+    if (compact) { compactActions(ctx, row, item, act); return; }
     for (const action of ACTIONS) {
       let control = row.buttons.get(action);
       if (!item.capabilities[action]) {
@@ -333,7 +407,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
             // A drawing is deleted, as its menu and toolbar say; a study is removed from the chart.
             : item.kind === 'drawing' ? widgetText(ctx, 'Delete') : widgetText(ctx, 'Remove');
       control.textContent = label;
-      control.setAttribute('aria-label', widgetText(ctx, action === 'visibility' ? (item.visible ? 'Hide {name}' : 'Show {name}') : action === 'lock' ? (item.locked ? 'Unlock {name}' : 'Lock {name}') : action === 'settings' ? 'Settings for {name}' : action === 'focus' ? 'Focus {name}' : item.kind === 'drawing' ? 'Delete {name}' : 'Remove {name}', { name: item.name }));
+      control.setAttribute('aria-label', actionLabel(ctx, action, item));
       if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
       index++;
     }
@@ -361,7 +435,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
           // A row in its pane's stack steps through the draw order the panel
           // shows; any other keeps stepping among its own kind.
           const current = objects.get(item.id);
-          const move = current?.band !== undefined ? step(current, direction) : null;
+          const move = current?.band !== undefined ? stepIn(objects, current, direction) : null;
           const done = current?.band !== undefined
             ? move !== null && objects.place(item.id, move.target, move.where)
             : objects.reorder(item.id, direction);
@@ -372,7 +446,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
       }
       control.textContent = text(action, direction === -1 ? 'Earlier' : 'Later');
       control.setAttribute('aria-label', text(action + 'Label', direction === -1 ? 'Move {name} earlier' : 'Move {name} later', { name: item.name }));
-      const move = item.band !== undefined ? step(item, direction) : null;
+      const move = item.band !== undefined ? stepIn(objects, item, direction) : null;
       control.disabled = item.band !== undefined ? move === null || !objects.canPlace(item.id, move.target, move.where)
         : !objects.canReorder(item.id, direction);
       if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
@@ -511,11 +585,17 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
     all = [];
     opts.onClose?.();
   };
-  return { element: content, initialFocus: search, destroy: dispose };
+  const numbered = (): string => widgetText(ctx, 'Group {number}', { number: all.filter(item => item.kind === 'group').length + 1 });
+  return { element: content, initialFocus: search, destroy: dispose, groupSelected: (name) => groupSelected(name?.trim() || numbered()) };
 }
 
-/** Open the object tree in the existing popup interface. */
+/**
+ * Open the object tree in the existing popup interface, or with `form:
+ * 'dialog'` as a floating dialog that moves by its title bar and leaves the
+ * chart usable around it.
+ */
 export function mountObjectsPanel(ctx: WidgetContext, anchor?: HTMLElement, opts: ObjectsPanelOptions = {}): PanelHandle {
+  if (opts.form === 'dialog') return mountObjectsDialog(ctx, opts);
   const content = createObjectsPanelContent(ctx, opts);
   const frame = dialogFrame(ctx.document, { translate: ctx.translate, title: widgetText(ctx, 'Objects'), className: 'oac-objects', onClose: () => handle.close(), closeText: true });
   frame.body.appendChild(content.element);
@@ -524,6 +604,22 @@ export function mountObjectsPanel(ctx: WidgetContext, anchor?: HTMLElement, opts
     ...(anchor === undefined ? { placement: 'center' as const, modal: true } : { anchor, placement: 'below' as const }),
     initialFocus: content.initialFocus, onClose: () => content.destroy(),
   }, () => {});
+  return handle;
+}
+
+/** The dialog form: create group and close in the head, no footer, centred and not modal. */
+function mountObjectsDialog(ctx: WidgetContext, opts: ObjectsPanelOptions): PanelHandle {
+  const doc = ctx.document;
+  const content = createObjectsPanelContent(ctx, opts);
+  const frame = dialogFrame(doc, { translate: ctx.translate, title: widgetText(ctx, 'Objects'), className: 'oac-objects oac-objects--dialog', onClose: () => handle.close() });
+  const group = button(doc, { label: widgetText(ctx, 'Create group of drawings'), icon: 'plus', iconOnly: true, variant: 'ghost', onClick: () => { content.groupSelected(); } });
+  group.dataset.action = 'create-group';
+  frame.head.insertBefore(group, frame.closeButton);
+  frame.body.appendChild(content.element);
+  frame.foot.hidden = true;
+  // Centred moves by its head (overlays' dragDialog); not modal, so the chart stays live beside it.
+  const handle = openPanel(ctx, frame.el, { placement: 'center', modal: false, dismissOnOutside: false, initialFocus: content.initialFocus, onClose: () => content.destroy() }, () => {});
+  frame.el.removeAttribute('aria-modal');
   return handle;
 }
 
@@ -564,4 +660,17 @@ export const OBJECTS_PANEL_CSS = `
 .oac-widget .oac-objects__actions { display: flex; flex-wrap: wrap; gap: 3px; }
 .oac-widget .oac-objects__actions .oac-btn { height: 26px; padding: 0 6px; font-size: 11px; }
 .oac-widget .oac-objects__count { color: var(--oac-mut); font-size: 11px; }
+.oac-widget .oac-objects--dialog { width: 360px; }
+.oac-widget .oac-objects--dialog .oac-objects__grouping, .oac-widget .oac-objects--dialog .oac-objects__hint { display: none; }
+.oac-widget .oac-objects-content--compact .oac-objects__row { flex-direction: row; align-items: center; gap: 6px; padding: 2px 6px; margin: 0;
+  border: 0; border-radius: 4px; }
+.oac-widget .oac-objects-content--compact .oac-objects__row:hover { background: var(--oac-elev); }
+.oac-widget .oac-objects-content--compact .oac-objects__row.is-selected { background: var(--oac-elev-2); }
+.oac-widget .oac-objects-content--compact .oac-objects__row > .oac-objects__grip { display: none; }
+.oac-widget .oac-objects-content--compact .oac-objects__summary { flex-direction: row; padding: 4px 0; }
+.oac-widget .oac-objects-content--compact .oac-objects__name { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oac-widget .oac-objects-content--compact .oac-objects__meta, .oac-widget .oac-objects-content--compact .oac-objects__status { display: none; }
+.oac-widget .oac-objects-content--compact .oac-objects__actions { flex-wrap: nowrap; visibility: hidden; }
+.oac-widget .oac-objects-content--compact .oac-objects__row:is(:hover, :focus-within) > .oac-objects__actions { visibility: visible; }
+.oac-widget .oac-objects-content--compact .oac-objects__actions .oac-btn { width: 26px; padding: 0; }
 `;
