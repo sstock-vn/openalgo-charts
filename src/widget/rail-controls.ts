@@ -9,7 +9,8 @@
  */
 import type { MagnetMode } from 'openalgo-charts/draw';
 import { chromeIconSvg } from 'openalgo-charts/draw';
-import { h, editableIds, type TipSpec, type WidgetContext } from './context';
+import { h, type TipSpec, type WidgetContext } from './context';
+import { readSpot, type ToolbarSpot } from './drawing-toolbar-spot';
 import { chromeGlyph } from './form';
 import { widgetText } from './localization';
 import type { MenuRow } from './menu';
@@ -46,10 +47,13 @@ export interface RailModePrefs {
   /** The favourites bar (`RailOptions.favoritesBar`) was hidden by its control. */
   favoritesBarHidden?: boolean;
   /** Where the favourites bar was dragged to, from the chart's top left, in px. */
-  favoritesBarSpot?: { x: number; y: number };
+  favoritesBarSpot?: ToolbarSpot;
   /** How the pointer reads on the chart (`RailOptions.cursors`). */
-  cursorMode?: 'cross' | 'dot' | 'arrow' | 'demo';
+  cursorMode?: RailCursorMode;
 }
+
+export type RailCursorMode = 'cross' | 'dot' | 'arrow' | 'demo';
+export const RAIL_CURSOR_MODES: readonly RailCursorMode[] = ['cross', 'dot', 'arrow', 'demo'];
 
 /** Read the stored fields, dropping what is not of the right kind. */
 export function sanitizeModePrefs(r: Record<string, unknown>, out: RailModePrefs): void {
@@ -61,9 +65,10 @@ export function sanitizeModePrefs(r: Record<string, unknown>, out: RailModePrefs
   if (r.removeLocked === true) out.removeLocked = true;
   if (typeof r.magnetIndicators === 'boolean') out.magnetIndicators = r.magnetIndicators;
   if (r.favoritesBarHidden === true) out.favoritesBarHidden = true;
-  const spot = r.favoritesBarSpot as { x?: unknown; y?: unknown } | null | undefined;
-  if (spot !== null && typeof spot === 'object' && Number.isFinite(spot.x) && Number.isFinite(spot.y)) out.favoritesBarSpot = { x: spot.x as number, y: spot.y as number };
-  if (r.cursorMode === 'cross' || r.cursorMode === 'dot' || r.cursorMode === 'arrow' || r.cursorMode === 'demo') out.cursorMode = r.cursorMode;
+  const spot = readSpot(r.favoritesBarSpot);
+  if (spot !== null) out.favoritesBarSpot = spot;
+  const cursor = RAIL_CURSOR_MODES.find((m) => m === r.cursorMode);
+  if (cursor !== undefined) out.cursorMode = cursor;
 }
 
 /** The stored fields of `p`, for the handle's copy of the preferences. */
@@ -98,20 +103,42 @@ export interface RailModeControls {
   refresh(): void;
 }
 
-const NAMES = ['magnet-toggle', 'lock-all', 'hide-all', 'remove-all', 'zoom', 'zoom-out'] as const;
-
 type Say = (key: string, fallback: string, values?: Record<string, string | number>) => string;
 
-/** A control's pressed state, and its glyph when that says the state too (a shut eye, a closed lock). */
-function pressState(ctx: WidgetContext, b: HTMLButtonElement | undefined, on: boolean, glyph?: string): void {
-  if (b === undefined) return;
+/** Show a button pressed or not. */
+export function setPressed(b: HTMLElement, on: boolean): void {
   b.classList.toggle('is-on', on);
   b.setAttribute('aria-pressed', String(on));
-  if (glyph !== undefined && b.dataset.glyph !== glyph) {
-    b.dataset.glyph = glyph;
-    b.querySelector('.oac-glyph')?.replaceWith(chromeGlyph(ctx.document, glyph));
-  }
-  ctx.tips.refreshLabel(b);
+}
+
+/** Put a chrome glyph on a button's face, when it is not the one it shows. A chevron's own comes after the face's. */
+export function setFace(b: HTMLElement, glyph: string): void {
+  if (b.dataset.glyph === glyph) return;
+  b.dataset.glyph = glyph;
+  b.querySelector('.oac-glyph')?.replaceWith(chromeGlyph(b.ownerDocument, glyph));
+}
+
+/** The chevron that says a button holds a list. */
+export function railChevron(doc: Document): HTMLElement {
+  const chev = h(doc, 'span', 'oac-rail__chev', { 'aria-hidden': 'true' });
+  chev.innerHTML = chromeIconSvg('chevron-right');
+  return chev;
+}
+
+/** A button whose face does `act`, and whose chevron (or a right-click) lists `rows`. */
+export function splitButton(
+  d: Pick<RailModeDeps, 'makeBtn' | 'openMenu'>, spec: Pick<RailBtnSpec, 'cls' | 'glyphEl' | 'tip'>, act: () => void, rows: () => ReadonlyArray<MenuRow | string>,
+): HTMLButtonElement {
+  const open = (): void => { d.openMenu(b, rows()); };
+  const b = d.makeBtn({
+    ...spec,
+    // A click from the keyboard (detail 0) is the face's.
+    onClick: (e) => { if (e.detail !== 0 && (e.target as Element | null)?.closest?.('.oac-rail__chev') != null) open(); else act(); },
+    onContext: open,
+  });
+  b.appendChild(railChevron(b.ownerDocument));
+  b.setAttribute('aria-haspopup', 'menu');
+  return b;
 }
 
 /** Zoom in (arm a box) and zoom out (back one view), which shows only when there is a view to go back to. */
@@ -132,15 +159,14 @@ function zoomControls(d: RailModeDeps, target: HTMLElement, t: Say, refresh: () 
   return {
     button: (name) => (name === 'zoom' ? inBtn : outBtn),
     refresh: () => {
-      inBtn.classList.toggle('is-on', zoom.armed());
-      inBtn.setAttribute('aria-pressed', String(zoom.armed()));
+      setPressed(inBtn, zoom.armed());
       outBtn.hidden = !zoom.canZoomOut();
     },
   };
 }
 
 interface TrashKit {
-  t(key: string, fallback: string, values?: Record<string, string | number>): string;
+  t: Say;
   drawings: number;
   studies: number;
   removeDrawings(): void;
@@ -198,30 +224,15 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
     (zooms ??= d.target === undefined ? null : zoomControls(d, d.target, t, () => refresh()));
 
   /** A face that does `act`, and a chevron (or a right-click) that lists `rows`. */
-  const split = (cls: string, glyph: string, tip: () => TipSpec, act: () => void, rows: () => ReadonlyArray<MenuRow | string>): HTMLButtonElement => {
-    const b = d.makeBtn({
-      cls: `oac-rail__btn--chrome ${cls}`, glyphEl: chromeGlyph(doc, glyph), tip,
-      onClick: (e) => {
-        const onChevron = e.detail !== 0 && (e.target as Element | null)?.closest?.('.oac-rail__chev') != null;
-        if (onChevron) d.openMenu(b, rows()); else act();
-        refresh();
-      },
-      onContext: () => d.openMenu(b, rows()),
-    });
-    const chev = h(doc, 'span', 'oac-rail__chev', { 'aria-hidden': 'true' });
-    chev.innerHTML = chromeIconSvg('chevron-right');
-    b.appendChild(chev);
-    b.setAttribute('aria-haspopup', 'menu');
-    return b;
-  };
+  const split = (cls: string, glyph: string, tip: () => TipSpec, act: () => void, rows: () => ReadonlyArray<MenuRow | string>): HTMLButtonElement =>
+    splitButton(d, { cls: `oac-rail__btn--chrome ${cls}`, glyphEl: chromeGlyph(doc, glyph), tip }, () => { act(); refresh(); }, rows);
 
   // ── the magnet: on at the last strength, off ───────────────────────────
   const strength = (): 'weak' | 'strong' => d.prefs().magnetStrength ?? 'weak';
 
   // ── the eye: drawings, studies or both ─────────────────────────────────
   const mode = (): RailHideMode => d.prefs().hideMode ?? 'drawings';
-  const studies = (): Array<{ id: string; visible(): boolean; setVisible(on: boolean): void }> =>
-    (ctx.chart.indicators?.() ?? []) as unknown as Array<{ id: string; visible(): boolean; setVisible(on: boolean): void }>;
+  const studies = () => ctx.chart.indicators?.() ?? [];
   const hide = (on: boolean): void => {
     const p = d.prefs();
     draw.setOptions({ hidden: on && mode() !== 'indicators' });
@@ -255,8 +266,8 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
 
   // ── the trash: drawings, studies or both ───────────────────────────────
   const removable = (): string[] => {
-    const all = draw.drawings().filter((x) => d.prefs().removeLocked === true || x.locked !== true);
-    return editableIds(draw, all.map((x) => x.id));
+    const locked = d.prefs().removeLocked === true;
+    return draw.drawings().filter((x) => (locked || x.locked !== true) && x.policy?.editable !== false).map((x) => x.id);
   };
   const removeDrawings = (): void => {
     const ids = removable();
@@ -298,7 +309,13 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
   };
 
   const refresh = (): void => {
-    const set = (name: string, on: boolean, glyph?: string): void => { pressState(ctx, built.get(name), on, glyph); };
+    const set = (name: string, on: boolean, glyph?: string): void => {
+      const b = built.get(name);
+      if (b === undefined) return;
+      setPressed(b, on);
+      if (glyph !== undefined) setFace(b, glyph);
+      ctx.tips.refreshLabel(b);
+    };
     zooms?.refresh();
     set('magnet-toggle', d.magnet() !== 'off');
     built.get('magnet-toggle')?.setAttribute('data-mode', d.magnet());
@@ -311,7 +328,6 @@ export function railModeControls(d: RailModeDeps): RailModeControls {
 
   return {
     button: (name) => {
-      if (!(NAMES as readonly string[]).includes(name)) return undefined;
       const b = built.get(name) ?? make(name);
       if (b === undefined) return undefined;
       if (!built.has(name) && name === 'hide-all') {

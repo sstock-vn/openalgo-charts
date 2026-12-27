@@ -234,11 +234,12 @@ describe('drawingProperties layout', () => {
     const { root } = open({ doubleClickOpensProperties: true, drawingProperties: { placement: 'center' } });
     const panel = root.querySelector('.oac-props') as FakeElement;
     const head = panel.querySelector('.oac-dialog__head') as FakeElement;
-    const at = [parseFloat(String(panel.style.left)), parseFloat(String(panel.style.top))];
+    root.rect = { left: 0, top: 0, width: 1000, height: 640 };
     fire(head, 'pointerdown', { clientX: 400, clientY: 100, button: 0, buttons: 1 });
-    fire(root.ownerDocument as never, 'pointermove', { clientX: 350, clientY: 140, buttons: 1 });
-    fire(root.ownerDocument as never, 'pointerup', { clientX: 350, clientY: 140 });
-    expect([parseFloat(String(panel.style.left)), parseFloat(String(panel.style.top))]).toEqual([at[0]! - 50, at[1]! + 40]);
+    fire(head, 'pointermove', { clientX: 450, clientY: 140, buttons: 1 });
+    fire(head, 'pointerup', { clientX: 450, clientY: 140 });
+    // As every centred dialog moves: an offset on the spot it was placed at.
+    expect(panel.style.translate).toBe('50px 40px');
   });
 
   it('rename writes props.name and the title follows', () => {

@@ -7,6 +7,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createOverlayStack, type WidgetContext } from '../src/widget/context';
 import { surfaceContext } from '../src/widget/dialog-dismiss';
+import { colorPickerLook, setColorPickerLook } from '../src/widget/color-picker';
+import { drawingPropertiesLayout, setDrawingPropertiesLayout } from '../src/widget/dialogs/drawing-properties-layout';
+import { bindTemplateStore, templateStoreOf } from '../src/widget/layouts-templates';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, fire, type FakeElement } from './helpers/fake-dom-widget';
 
 beforeAll(ensureWindowGlobal);
@@ -66,5 +69,19 @@ describe('dismissOnOutside', () => {
     surfaceContext(ctx, ['indicatorPicker'], 'indicatorPicker').openOverlay(panel(), { placement: 'center', dismissOnOutside: false });
     fire(scrim(), 'pointerdown', { button: 0 });
     expect(stack.size()).toBe(1);
+  });
+
+  it('hands a listed dialog everything the shell context has: its getters and what the widget keeps beside it', () => {
+    class Shell { public readonly chart = {}; public openOverlay = () => () => {}; public get chartTheme() { return 'live'; } }
+    const ctx = new Shell() as unknown as WidgetContext;
+    const look = { hex: true } as never, layout = { rename: true }, store = {} as never;
+    setColorPickerLook(ctx, look);
+    setDrawingPropertiesLayout(ctx, layout);
+    bindTemplateStore(ctx, store);
+    const surface = surfaceContext(ctx, ['drawingProperties'], 'drawingProperties');
+    expect(surface.chartTheme).toBe('live');
+    expect(colorPickerLook(surface)).toBe(look);
+    expect(drawingPropertiesLayout(surface)).toBe(layout);
+    expect(templateStoreOf(surface)).toBe(store);
   });
 });

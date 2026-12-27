@@ -350,3 +350,17 @@ export function geometryTool<N extends number>(descriptor: Omit<AnchoredTool<N>,
     },
   } satisfies AnchoredTool<N>;
 }
+
+/** Whether point `i` sits above the middle of its neighbours on screen, so its label goes above it. */
+export function isPeak(points: readonly ScreenPoint[], i: number): boolean {
+  const y = points[i]!.y; // the caller names a point it holds
+  return y <= ((points[i - 1]?.y ?? y) + (points[i + 1]?.y ?? y)) / 2;
+}
+
+/** How far along a to b, as a fraction, the infinite line through c and d crosses it, or null when they run parallel. */
+export function crossingAt(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: ScreenPoint): number | null {
+  const rx = b.x - a.x, ry = b.y - a.y, sx = d.x - c.x, sy = d.y - c.y;
+  const den = rx * sy - ry * sx;
+  const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / den;
+  return Number.isFinite(t) && Math.abs(den) >= 1e-9 ? t : null;
+}

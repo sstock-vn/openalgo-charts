@@ -8,7 +8,7 @@ import type { DrawingPoint, DrawingTool, ExpandContext, FibLevel, ScreenPoint } 
 import { composeSettings, FILL_FIELDS, FONT_FIELDS, LEVEL_FIELDS, LINE_FIELDS, SHOW_LABELS_FIELD } from './schema';
 import { activeLevels, cloneLevels } from './levels';
 import {
-  clippedLine, clipPolygon, finitePoint, geometryTool, interpolate, midpoint,
+  clippedLine, clipPolygon, crossingAt, finitePoint, geometryTool, interpolate, isPeak, midpoint,
   type DrawingGeometry, type GeometryLabel, type GeometryPath,
 } from './advanced-shared';
 import { TEXT } from './annotation-tools';
@@ -24,18 +24,14 @@ function pointLetters(names: readonly string[], pts: readonly ScreenPoint[], col
   return pts.flatMap((p, i) => {
     const text = names[i];
     if (!text || !finitePoint(p)) return [];
-    const before = pts[i - 1]?.y ?? p.y, after = pts[i + 1]?.y ?? p.y;
-    return [{ at: p, side: p.y <= (before + after) / 2 ? 'above' : 'below', gap: 8, text, box: true, color } satisfies GeometryLabel];
+    return [{ at: p, side: isPeak(pts, i) ? 'above' : 'below', gap: 8, text, box: true, color } satisfies GeometryLabel];
   });
 }
 
 /** Where the infinite lines through a, b and through c, d cross, or null when they run parallel. */
 function crossing(a: ScreenPoint, b: ScreenPoint, c: ScreenPoint, d: ScreenPoint): ScreenPoint | null {
-  const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: d.x - c.x, y: d.y - c.y };
-  const den = r.x * s.y - r.y * s.x;
-  if (Math.abs(den) < 1e-9) return null;
-  const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den;
-  return { x: a.x + r.x * t, y: a.y + r.y * t };
+  const t = crossingAt(a, b, c, d);
+  return t === null ? null : interpolate(a, b, t);
 }
 
 /** The arrow marker's head from a one-click tail: this many px right and up. */
@@ -78,7 +74,7 @@ const arrowMarker = geometryTool({
 });
 
 /** Text that keeps its place on the screen while the chart scrolls under it. */
-const anchoredText: DrawingTool = { ...TEXT, id: 'anchored-text', name: 'Anchored Text', placeIn: 'viewport' };
+export const ANCHORED_TEXT: DrawingTool = { ...TEXT, id: 'anchored-text', name: 'Anchored Text', placeIn: 'viewport' };
 
 /**
  * Four turns, A to D, inside two converging sides: A to C and B to D run on,
@@ -114,7 +110,7 @@ const trianglePattern = geometryTool({
  * dotted line joins each drive's end to the next, labelled with how far that
  * drive ran against the correction before it.
  */
-const threeDrives = geometryTool({
+export const THREE_DRIVES = geometryTool({
   id: 'three-drives', name: 'Three Drives Pattern', points: 7,
   defaultStyle: { showLabels: true }, settings: composeSettings([LINE_FIELDS, SHOW_LABELS_FIELD, FONT_FIELDS]),
 }, c => {
@@ -241,5 +237,5 @@ const gannFixed = geometryTool({
 
 /** The seven, in the order the catalog lists them. Registration is owned by the built-in tool list. */
 export const EXTRA_DRAWING_TOOLS: readonly DrawingTool[] = [
-  arrowMarker, anchoredText, trianglePattern, threeDrives, projection, pitchfan, gannFixed,
+  arrowMarker, ANCHORED_TEXT, trianglePattern, THREE_DRIVES, projection, pitchfan, gannFixed,
 ];

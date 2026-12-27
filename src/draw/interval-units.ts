@@ -31,23 +31,48 @@ export const INTERVAL_UNIT_BOUNDS: Readonly<Record<IntervalUnit, readonly [numbe
   tick: [1, 1000], second: [1, 59], minute: [1, 59], hour: [1, 24], day: [1, 366], week: [1, 52], month: [1, 12],
 };
 
-/** A unit's length in seconds, for comparing with a range's bar lengths; ticks have none. A month is a mean one. */
-const UNIT_SECONDS: Readonly<Record<IntervalUnit, number | null>> = {
+/**
+ * A unit's length in seconds, only ever compared, never counted; ticks have
+ * none. A month is a mean Gregorian one: 365.2425 days over 12.
+ */
+const UNIT_SECONDS = {
   tick: null, second: 1, minute: 60, hour: 3600, day: 86400, week: 604800, month: 2629746,
-};
+} as const satisfies Record<IntervalUnit, number | null>;
 const CALENDAR_MONTHS = { month: 1, quarter: 3, year: 12 } as const;
+
+/** How an interval closes its bars, or null for an unknown or a blank code. */
+const bucketingOf = (code: string | null | undefined) =>
+  typeof code !== 'string' || code.trim() === '' ? null : tryResolveInterval(code)?.bucketing ?? null;
+
+/** The months a calendar bar spans. */
+const monthsOf = (b: { unit: keyof typeof CALENDAR_MONTHS; count?: number | undefined }): number =>
+  CALENDAR_MONTHS[b.unit] * Math.max(1, Math.floor(b.count ?? 1));
+
+/**
+ * The length of an interval's bars in seconds, for comparison only, or null
+ * when it has none: an unknown code, a blank one, or bars that close on trade
+ * flow rather than on the clock.
+ */
+export function intervalLength(code: string | null | undefined): number | null {
+  const b = bucketingOf(code);
+  return b?.mode === 'interval' ? b.seconds : b?.mode === 'calendar' ? monthsOf(b) * UNIT_SECONDS.month : null;
+}
+
+/** The bar lengths a range spans, whichever way round it is written; a bound without a length is no limit on its side. */
+export function rangeBounds(range: DrawingIntervalRange): readonly [lo: number, hi: number] {
+  const a = intervalLength(range.from), b = intervalLength(range.to);
+  return a !== null && b !== null ? [Math.min(a, b), Math.max(a, b)] : [a ?? -Infinity, b ?? Infinity];
+}
 
 /** The chart interval as a unit and a count, or null when it is none (volume, unknown, blank). */
 export function intervalUnitOf(code: string | null | undefined): { unit: IntervalUnit; count: number } | null {
-  if (typeof code !== 'string' || code.trim() === '') return null;
-  const found = tryResolveInterval(code);
-  if (found === null) return null;
-  const b = found.bucketing;
+  const b = bucketingOf(code);
+  if (b === null) return null;
   if (b.mode === 'ticks') return { unit: 'tick', count: b.count };
-  if (b.mode === 'calendar') return { unit: 'month', count: CALENDAR_MONTHS[b.unit] * Math.max(1, Math.floor(b.count ?? 1)) };
+  if (b.mode === 'calendar') return { unit: 'month', count: monthsOf(b) };
   if (b.mode !== 'interval' || !(b.seconds > 0)) return null;
   for (const unit of ['week', 'day', 'hour', 'minute', 'second'] as const) {
-    const size = UNIT_SECONDS[unit]!;
+    const size = UNIT_SECONDS[unit];
     if (b.seconds % size === 0) return { unit, count: b.seconds / size };
   }
   return null;
@@ -120,10 +145,8 @@ export function cloneIntervals<T extends DrawingIntervalRange | DrawingIntervalU
  * length lies inside it, absent when every count does, `false` when none
  * does. Ticks have no length, so a range never limits them.
  */
-export function rangeToUnits(range: DrawingIntervalRange, length: (code: string | undefined) => number | null = rangeLength): DrawingIntervalUnits {
-  const a = length(range.from), b = length(range.to);
-  const lo = a !== null && b !== null ? Math.min(a, b) : a ?? -Infinity;
-  const hi = a !== null && b !== null ? Math.max(a, b) : b ?? Infinity;
+export function rangeToUnits(range: DrawingIntervalRange): DrawingIntervalUnits {
+  const [lo, hi] = rangeBounds(range);
   const units: DrawingIntervalUnits['units'] = {};
   for (const unit of INTERVAL_UNITS) {
     const size = UNIT_SECONDS[unit];
@@ -134,12 +157,6 @@ export function rangeToUnits(range: DrawingIntervalRange, length: (code: string 
     else if (from > first || to < last) units[unit] = { from, to };
   }
   return { units };
-}
-
-function rangeLength(code: string | undefined): number | null {
-  const at = intervalUnitOf(code);
-  const size = at === null ? null : UNIT_SECONDS[at.unit];
-  return at === null || size === null ? null : at.count * size;
 }
 
 /** The presets of the Visibility submenu. */

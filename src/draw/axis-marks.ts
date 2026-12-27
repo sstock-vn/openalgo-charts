@@ -38,8 +38,11 @@ export function drawingAxisMarks(
   for (const d of drawings) {
     // A drawing pinned to the screen has no price or time to name.
     if (d.visible === false || d.space === 'viewport' || !hasDrawingTool(d.tool)) continue;
+    // Asked before the anchors are built: most drawings mark neither axis, on every frame.
+    const picked = look.axisMarks === true && sel.has(d.id), tagged = d.style.priceTag === 'axis', timed = d.style.showTime === true;
+    if (!picked && !tagged && !timed) continue;
     const at = axisAnchorsOf(d, rc.theme);
-    if (look.axisMarks === true && sel.has(d.id)) {
+    if (picked) {
       at.prices.forEach((price, i) => {
         const own = at.priceColors?.[i];
         out.prices.push({ price, ...(own === undefined ? chosen : { fill: own, ink: contrastText(own) }) });
@@ -51,8 +54,8 @@ export function drawingAxisMarks(
     }
     const own = d.style.color ?? rc.theme.lineColor;
     const kept: Mark = { fill: own, ink: contrastText(own) };
-    if (d.style.priceTag === 'axis') for (const price of at.prices) out.prices.push({ price, ...kept });
-    if (d.style.showTime === true) for (const time of at.times) out.times.push({ time, ...kept });
+    if (tagged) for (const price of at.prices) out.prices.push({ price, ...kept });
+    if (timed) for (const time of at.times) out.times.push({ time, ...kept });
   }
   if (out.prices.length === 0 && out.times.length === 0) return null;
   const wash = look.bandFill ?? withAlpha(fill, 0.15);

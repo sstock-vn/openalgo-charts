@@ -13,6 +13,7 @@
 import type { Drawing, DrawingPoint, ScreenPoint, ViewportPoint } from './types';
 import type { DrawingController, DragPayload } from './controller';
 import type { DrawingHistoryEntry } from './drawing-history';
+import { readHitId } from '../helpers/hit-id';
 import { placeViewportAnchors, readOnly } from './layer';
 import { getDrawingTool, hasDrawingTool, spansPanes } from './registry';
 import { cloneDrawing, freshCopy } from './clipboard';
@@ -114,11 +115,11 @@ export class DrawingDrag {
   }
 
   public _onDrag(p: DragPayload): void {
-    if (!p.id.startsWith('draw:')) return;
-    const [rawId, handleStr] = p.id.slice('draw:'.length).split('#') as [string, ...string[]]; // a split has a first part
+    const hit = readHitId(p.id);
+    if (hit === null) return;
+    const { id: rawId, handle } = hit;
     const d = this._host.get(rawId);
     if (d === undefined || d.locked === true || this._host._layerSet._lockedAll || readOnly(d) || !this._host._selectable(rawId)) return;
-    const handle = handleStr === undefined ? null : Number(handleStr);
 
     this._host._notePointer(p);
     this._host._noteKeys(p);

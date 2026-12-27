@@ -9,7 +9,7 @@ import { h, type WidgetContext } from './context';
 import { attachToolbarGrip } from './drawing-toolbar-spot';
 import { chromeGlyph } from './form';
 import { widgetText } from './localization';
-import type { RailBtnSpec, RailModePrefs } from './rail-controls';
+import { setPressed, type RailBtnSpec, type RailModePrefs } from './rail-controls';
 import { addWidgetStyles } from './styles';
 
 /** The bar's gap from the chart's top edge before it is first dragged, in px. */
@@ -37,8 +37,8 @@ export interface FavoritesBarDeps {
 }
 
 export interface FavoritesBar {
-  /** Put `buttons` (one per starred tool) in the bar. False when there is no bar and the rail keeps them. */
-  render(buttons: HTMLElement[]): boolean;
+  /** Put the buttons `make` builds (one per starred tool) in the bar. False, building none, when there is no bar and the rail keeps them. */
+  render(make: () => HTMLElement[]): boolean;
   /** The tool buttons in the bar, for the rail's armed state. */
   buttons(): HTMLElement[];
   /** The rail control that shows and hides the bar, or undefined without a bar. */
@@ -81,8 +81,7 @@ export function mountFavoritesBar(ctx: WidgetContext, deps: FavoritesBarDeps): F
   };
   const paint = (): void => {
     bar.hidden = !shown() || row.childNodes.length === 0;
-    toggle?.classList.toggle('is-on', shown());
-    toggle?.setAttribute('aria-pressed', String(shown()));
+    if (toggle !== undefined) setPressed(toggle, shown());
     if (!bar.hidden) place();
   };
   const detach = attachToolbarGrip(doc, grip, (dx, dy) => {
@@ -93,9 +92,9 @@ export function mountFavoritesBar(ctx: WidgetContext, deps: FavoritesBarDeps): F
   }, () => { deps.save(); });
 
   return {
-    render: (buttons) => {
+    render: (make) => {
       row.textContent = '';
-      row.append(...buttons);
+      row.append(...make());
       paint();
       return true;
     },

@@ -56,8 +56,8 @@ import { drawingsDocumentVersion } from './intervals';
 import { readIntervalVisibility } from './interval-units';
 import { withWaveOrigin } from './elliott';
 import {
-  isNum, isRecord, isString, isUnsafeKey, legacyTextFields, oneOf, readPoints, readText,
-  LINE_STYLES, PRICE_TAGS, STYLE_FLAGS, STYLE_NUMBERS, STYLE_STRINGS,
+  isNum, isRecord, isString, isUnsafeKey, legacyTextFields, readPoints, readText,
+  isStyleWord, STYLE_COLORS, STYLE_ENUM_KEYS, STYLE_FLAGS, STYLE_NUMBERS,
 } from './drawing-fields';
 
 const POLICY_FLAGS = ['selectable', 'editable', 'persistent', 'listed'] as const;
@@ -208,8 +208,8 @@ function migrateEntry(raw: unknown): Drawing | null {
  */
 function migrateStyle(value: Record<string, unknown>, tool: string): DrawingStyle {
   const out: DrawingStyle = {};
-  // Both string keys are colours, and a colour that is not one goes like any mistyped field.
-  for (const key of STYLE_STRINGS) {
+  // A colour that is not one goes like any mistyped field.
+  for (const key of STYLE_COLORS) {
     const v = value[key];
     if (isColor(v)) out[key] = v;
   }
@@ -221,8 +221,9 @@ function migrateStyle(value: Record<string, unknown>, tool: string): DrawingStyl
     const v = value[key];
     if (typeof v === 'boolean') out[key] = v;
   }
-  if (oneOf(value.lineStyle, LINE_STYLES)) out.lineStyle = value.lineStyle;
-  if (oneOf(value.priceTag, PRICE_TAGS)) out.priceTag = value.priceTag;
+  for (const key of STYLE_ENUM_KEYS) {
+    if (isStyleWord(key, value[key])) Object.assign(out, { [key]: value[key] });
+  }
   const levels = migrateLevels(value.levels, tool);
   if (levels !== null) out.levels = levels;
   return out;

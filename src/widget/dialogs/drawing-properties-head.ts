@@ -1,22 +1,10 @@
 /**
- * The title bar of the drawing properties dialog: what moves a centred
- * dialog (its title bar), and the pencil that renames the
- * drawing (`DrawingPropertiesLayout.rename`, written to `props.name`).
+ * The pencil in the title bar of the drawing properties dialog, which renames
+ * the drawing (`DrawingPropertiesLayout.rename`, written to `props.name`).
  */
 import type { WidgetContext } from '../context';
-import { attachToolbarGrip } from '../drawing-toolbar-spot';
 import { button, el } from '../form';
 import { widgetText } from '../localization';
-
-/** Drag `panel` by `head`; a press on a control in the head stays that control's. Returns the detach. */
-export function attachDialogDrag(doc: Document, head: HTMLElement, panel: HTMLElement): () => void {
-  const onControl = (target: EventTarget | null): boolean =>
-    (target as { closest?(selector: string): unknown } | null)?.closest?.('button, input') != null;
-  return attachToolbarGrip(doc, head, (dx, dy) => {
-    panel.style.left = `${(parseFloat(panel.style.left) || 0) + dx}px`;
-    panel.style.top = `${(parseFloat(panel.style.top) || 0) + dy}px`;
-  }, () => {}, onControl);
-}
 
 /**
  * The pencil that turns the title into a name box: Enter or leaving the box

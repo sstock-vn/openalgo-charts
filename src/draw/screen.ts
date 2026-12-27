@@ -106,14 +106,19 @@ export class DrawingScreen {
     return moved;
   }
 
+  /** The time `by` bars along from the bar nearest `time`, or NaN when the host's data layer cannot project. */
+  private _barTimeAt(time: number, by: number): number {
+    const dl = this._chart.dataLayer as Partial<Pick<DataLayer, 'timeToIndexFloat' | 'indexToTimeFloat'>>;
+    return typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function' ? NaN
+      : dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(time)) + by);
+  }
+
   /**
    * The time of the bar nearest `time`, or past the last bar the nearest
    * projected slot. A host whose data layer cannot project answers `time`.
    */
   public barTime(time: number): number {
-    const dl = this._chart.dataLayer as Partial<Pick<DataLayer, 'timeToIndexFloat' | 'indexToTimeFloat'>>;
-    if (typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function') return time;
-    const at = dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(time)));
+    const at = this._barTimeAt(time, 0);
     return Number.isFinite(at) ? at : time;
   }
 
@@ -151,9 +156,7 @@ export class DrawingScreen {
    */
   public nudgePoint(p: DrawingPoint, paneIndex: number, dx: number, dy: number, byTick: boolean): DrawingPoint {
     if (!byTick) return { time: this.offsetTime(p.time, dx), price: this.offsetPrice(p.price, paneIndex, dy) };
-    const dl = this._chart.dataLayer as Partial<Pick<DataLayer, 'timeToIndexFloat' | 'indexToTimeFloat'>>;
-    const along = dx === 0 || typeof dl.timeToIndexFloat !== 'function' || typeof dl.indexToTimeFloat !== 'function' ? NaN
-      : dl.indexToTimeFloat(Math.round(dl.timeToIndexFloat(p.time)) + Math.sign(dx));
+    const along = dx === 0 ? NaN : this._barTimeAt(p.time, Math.sign(dx));
     const tick = this.tickSize(paneIndex);
     return {
       time: dx === 0 ? p.time : Number.isFinite(along) ? along : this.offsetTime(p.time, dx),

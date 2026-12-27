@@ -5,7 +5,7 @@
  * inline editor laid over the frame covers exactly the painted text.
  */
 import type { DrawContext, Drawing, LabelFrame, ScreenPoint } from './types';
-import { fontOf, LINE_GAP, measureContext, TEXT_SIZE, textOf } from './tool-paint';
+import { blockWidth, fontOf, LINE_GAP, measureContext, TEXT_SIZE, textOf } from './tool-paint';
 
 /** Clearance between the stroke's edge and the text, in media px. */
 const GAP = 4;
@@ -27,8 +27,7 @@ export function lineLabelFrame(
   const lines = t.value.split('\n');
   const probe = measure === undefined ? measureContext() : measure;
   if (probe !== null) probe.font = fontOf(t, size);
-  let width = 0;
-  for (const l of lines) width = Math.max(width, probe === null ? l.length * size * 0.6 : probe.measureText(l).width);
+  const width = blockWidth(probe, lines, size);
   const height = lines.length * size * LINE_GAP;
   // Upright: a segment drawn right to left reads the same way as one drawn left to right.
   let angle = Math.atan2(b.y - a.y, b.x - a.x);

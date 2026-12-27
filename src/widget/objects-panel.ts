@@ -122,20 +122,37 @@ function stepIn(objects: ChartObjects, item: ChartObjectSnapshot, direction: -1 
   return { target: stack[top]!.id, where: 'above' };
 }
 
+/** What a row's button does, naming the object. A drawing is deleted, as its menu and toolbar say; a study is removed from the chart. */
+function actionLabel(ctx: WidgetContext, action: Action, item: ChartObjectSnapshot): string {
+  const key = action === 'visibility' ? (item.visible ? 'Hide {name}' : 'Show {name}')
+    : action === 'lock' ? (item.locked ? 'Unlock {name}' : 'Lock {name}')
+      : action === 'settings' ? 'Settings for {name}' : action === 'focus' ? 'Focus {name}'
+        : item.kind === 'drawing' ? 'Delete {name}' : 'Remove {name}';
+  return widgetText(ctx, key, { name: item.name });
+}
+
 /** A compact row's lock, eye and delete, each an icon named for what it does. */
 function compactActions(ctx: WidgetContext, row: ObjectRow, item: ChartObjectSnapshot, act: (action: Action, id: string) => void): void {
   let index = 0;
   for (const action of COMPACT_ACTIONS) {
-    row.buttons.get(action)?.remove();
-    row.buttons.delete(action);
-    if (!item.capabilities[action]) continue;
+    if (!item.capabilities[action]) {
+      row.buttons.get(action)?.remove();
+      row.buttons.delete(action);
+      continue;
+    }
     const icon = action === 'lock' ? (item.locked ? 'lock' : 'unlock') : action === 'visibility' ? (item.visible ? 'eye' : 'eye-off') : 'trash';
-    const label = widgetText(ctx, action === 'visibility' ? (item.visible ? 'Hide {name}' : 'Show {name}') : action === 'lock' ? (item.locked ? 'Unlock {name}' : 'Lock {name}')
-      : item.kind === 'drawing' ? 'Delete {name}' : 'Remove {name}', { name: item.name });
-    const control = button(ctx.document, { label, icon, iconOnly: true, variant: 'ghost', onClick: () => act(action, item.id) });
-    control.dataset.action = action;
-    row.buttons.set(action, control);
-    row.actions.insertBefore(control, row.actions.children[index] ?? null);
+    const label = actionLabel(ctx, action, item);
+    // Kept while it reads the same: rebuilding it would drop the focus on every change of the chart.
+    const face = icon + '\u0000' + label;
+    let control = row.buttons.get(action);
+    if (control?.dataset.face !== face) {
+      const next = button(ctx.document, { label, icon, iconOnly: true, variant: 'ghost', onClick: () => act(action, item.id) });
+      next.dataset.action = action;
+      next.dataset.face = face;
+      control?.remove();
+      row.buttons.set(action, control = next);
+    }
+    if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
     index++;
   }
   row.actions.hidden = index === 0;
@@ -390,7 +407,7 @@ export function createObjectsPanelContent(ctx: WidgetContext, opts: ObjectsPanel
             // A drawing is deleted, as its menu and toolbar say; a study is removed from the chart.
             : item.kind === 'drawing' ? widgetText(ctx, 'Delete') : widgetText(ctx, 'Remove');
       control.textContent = label;
-      control.setAttribute('aria-label', widgetText(ctx, action === 'visibility' ? (item.visible ? 'Hide {name}' : 'Show {name}') : action === 'lock' ? (item.locked ? 'Unlock {name}' : 'Lock {name}') : action === 'settings' ? 'Settings for {name}' : action === 'focus' ? 'Focus {name}' : item.kind === 'drawing' ? 'Delete {name}' : 'Remove {name}', { name: item.name }));
+      control.setAttribute('aria-label', actionLabel(ctx, action, item));
       if (row.actions.children[index] !== control) row.actions.insertBefore(control, row.actions.children[index] ?? null);
       index++;
     }
@@ -644,7 +661,6 @@ export const OBJECTS_PANEL_CSS = `
 .oac-widget .oac-objects__actions .oac-btn { height: 26px; padding: 0 6px; font-size: 11px; }
 .oac-widget .oac-objects__count { color: var(--oac-mut); font-size: 11px; }
 .oac-widget .oac-objects--dialog { width: 360px; }
-.oac-widget .oac-objects--dialog .oac-dialog__head { cursor: move; }
 .oac-widget .oac-objects--dialog .oac-objects__grouping, .oac-widget .oac-objects--dialog .oac-objects__hint { display: none; }
 .oac-widget .oac-objects-content--compact .oac-objects__row { flex-direction: row; align-items: center; gap: 6px; padding: 2px 6px; margin: 0;
   border: 0; border-radius: 4px; }

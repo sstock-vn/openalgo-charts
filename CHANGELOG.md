@@ -425,6 +425,16 @@ releases of `@sstock/charts`, none yet; the saved-document test still loads what
 
 ### Fixed
 
+- **A drawing keeps its whole style through a save, a paste and an undo.**
+  The readers of saved drawings were not told of the parallel channel's
+  midline, the fib levels' labels, side and leg, or the brush's curve, so
+  a reload drew those shapes without them.
+
+- **A dialog listed in `dismissOnOutside` opens with the widget's theme and
+  options.** It was handed a copy of the context without them, so the
+  drawing properties failed to open and a dialog lost the host's colour
+  picker, properties layout and indicator templates.
+
 - **The text style row holds together in a narrow properties dialog.**
   At about 340px the size field sat on a line of its own, the font select
   pushed in between and bold and italic stacked. The text colour now leads

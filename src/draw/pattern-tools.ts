@@ -3,7 +3,7 @@ import type { AtLeast, DrawingPoint, DrawingTool, HitContext, ScreenPoint } from
 import { composeSettings, FILL_FIELDS, FONT_FIELDS, LINE_FIELDS, SHOW_LABELS_FIELD } from './schema';
 import { VALID_COLOR, INVALID_COLOR } from './tool-paint';
 import {
-  clippedLine, clipPolygon, finitePoint, geometryTool, midpoint,
+  clippedLine, clipPolygon, crossingAt, finitePoint, geometryTool, interpolate, isPeak, midpoint,
   type DrawingGeometry, type GeometryLabel, type GeometryPath,
 } from './advanced-shared';
 import { ELLIOTT_FIELDS, upgradedOrigin, elliottLabels, type ElliottLabel } from './elliott';
@@ -135,9 +135,7 @@ function vertexLabels(names: readonly ElliottLabel[], points: readonly ScreenPoi
   return points.flatMap((point, index) => {
     const name = names[index];
     if (!name?.text || !finitePoint(point)) return [];
-    const before = points[index - 1]?.y ?? point.y;
-    const after = points[index + 1]?.y ?? point.y;
-    const above = point.y <= (before + after) / 2;
+    const above = isPeak(points, index);
     if (!wave) return [{ at: { x: point.x + 4, y: point.y + (above ? -6 : 14) }, text: name.text }];
     // A wave label names its pivot: centred on it and clear of its handle,
     // ring and all, which the painter measures.
@@ -170,13 +168,8 @@ function ratioLabels(rules: readonly RatioRule[], points: readonly ScreenPoint[]
 
 /** Intersect an infinite line with a bounded segment. */
 function lineSegmentIntersection(lineA: ScreenPoint, lineB: ScreenPoint, a: ScreenPoint, b: ScreenPoint): ScreenPoint | null {
-  const dx = lineB.x - lineA.x, dy = lineB.y - lineA.y;
-  const ex = b.x - a.x, ey = b.y - a.y;
-  const denominator = ex * dy - ey * dx;
-  if (!Number.isFinite(denominator) || Math.abs(denominator) < 1e-9) return null;
-  const s = ((a.y - lineA.y) * dx - (a.x - lineA.x) * dy) / denominator;
-  if (!Number.isFinite(s) || s < 0 || s > 1) return null;
-  return { x: a.x + s * ex, y: a.y + s * ey };
+  const s = crossingAt(a, b, lineA, lineB);
+  return s === null || s < 0 || s > 1 ? null : interpolate(a, b, s);
 }
 
 function patternGeometry(spec: PatternSpec, c: HitContext): DrawingGeometry {

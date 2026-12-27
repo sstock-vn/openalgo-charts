@@ -606,10 +606,10 @@ export class DrawingLayer implements IPrimitive {
     for (const at of this._selectedPositions()) {
       const sel = this._drawings[at]!; // a paint position in this list
       if (!runnable(sel) || readOnly(sel)) continue;
-      const handles = handlesOf(sel, this._points(rc, sel));
-      // No handle is further out than the box the handles span.
-      if (!inHitBox(this._index.anchors[at] ??= spanOf(handles.map(h => h.at), radius), x, y)) continue;
-      for (const h of handles) {
+      const handles = () => handlesOf(sel, this._points(rc, sel));
+      // No handle is further out than the box the handles span, which is kept: a pointer outside it projects nothing.
+      if (!inHitBox(this._index.anchors[at] ??= spanOf(handles().map(h => h.at), radius), x, y)) continue;
+      for (const h of handles()) {
         if (Math.hypot(x - h.at.x, y - h.at.y) <= radius) {
           return {
             externalId: `draw:${sel.id}#${h.index}`,

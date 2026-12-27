@@ -268,12 +268,11 @@ export class PaneLayerSet {
    * neither may stay in the user's hands; a change lists the layers again.
    */
   public _syncOptions(hidden: boolean | undefined, locked: boolean | undefined): void {
-    const was = `${this._hiddenAll}${this._lockedAll}`;
+    const wasHidden = this._hiddenAll, wasLocked = this._lockedAll;
     if (hidden !== undefined) this._hiddenAll = hidden === true;
     if (locked !== undefined) this._lockedAll = locked === true;
-    if (`${this._hiddenAll}${this._lockedAll}` !== was) {
-      if (this._hiddenAll || this._lockedAll) { this._host.cancelDrag(); this._host.select(null); }
-    }
+    const changed = this._hiddenAll !== wasHidden || this._lockedAll !== wasLocked;
+    if (changed && (this._hiddenAll || this._lockedAll)) { this._host.cancelDrag(); this._host.select(null); }
     // Every option a layer paints from goes over on each change; a layer that did not change asks for no repaint.
     this._syncLayers();
     this._syncSnapRing();

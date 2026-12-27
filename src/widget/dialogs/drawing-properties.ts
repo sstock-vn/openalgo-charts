@@ -18,9 +18,10 @@
  * look as the tool's default or by name, and applies a saved one, when the
  * widget was given a template store.
  */
+import { dragDialog } from '../dialog-drag';
 import { centredPoint, drawingPropertiesLayout, propertiesFooter } from './drawing-properties-layout';
 import { mountPropertiesTabs } from './drawing-properties-tabs';
-import { attachDialogDrag, renameControl } from './drawing-properties-head';
+import { renameControl } from './drawing-properties-head';
 import { colorPickerLook } from '../color-picker';
 import { widgetText } from '../localization';
 import { applyDrawingSettings, drawingSettingsSchema, readDrawingSettings } from 'openalgo-charts/draw';
@@ -306,7 +307,7 @@ export function mountDrawingProperties(ctx: WidgetContext, anchor?: HTMLElement,
   const centre = drawingPropertiesLayout(ctx).placement === 'center';
   if (anchor === undefined) placePanel(ctx.root, frame.el, centre ? centredPoint(ctx.root, frame.el) : { point: selectionPoint(ctx.root, chart, live, (id) => draw.screenPoints(id)) });
   // A centred dialog moves by its title bar.
-  if (centre) off.push(attachDialogDrag(doc, frame.head, frame.el));
+  if (centre) dragDialog(ctx.root, frame.el);
   const handle: PanelHandle = {
     el: frame.el,
     isOpen: session.isOpen,
