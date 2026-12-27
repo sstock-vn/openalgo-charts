@@ -102,7 +102,7 @@
       "dist/openalgo-charts.widget.standalone.js",
       "dist/openalgo-charts.workspace.standalone.js"
     ],
-    "limit": "482631 B",
+    "limit": "482690 B",
     "brotli": true
   },
   {
@@ -114,7 +114,7 @@
   {
     "name": "Widget classic script (widget first-use parts inlined)",
     "path": "dist/openalgo-charts.widget.standalone.js",
-    "limit": "159656 B",
+    "limit": "159715 B",
     "brotli": true
   }
 ]

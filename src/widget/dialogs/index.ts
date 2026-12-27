@@ -122,6 +122,12 @@ export const DIALOG_CSS = `
 .oac-widget .oac-inline__item--off > .oac-inline__label { color: ${v('faint')}; cursor: not-allowed; }
 .oac-widget .oac-row--inline .oac-select, .oac-widget .oac-row--inline select { width: auto; }
 .oac-widget .oac-row--inline input[type=text] { width: 96px; }
+.oac-widget [data-inline="text-font"] > .oac-row__ctl { flex-wrap: wrap; justify-content: flex-end; }
+.oac-widget [data-inline="text-font"] > .oac-row__label { align-self: flex-start; padding-top: 6px; }
+.oac-widget [data-inline="text-font"] .oac-inline__item[data-key="text.fontSize"] > .oac-inline__label { position: absolute; width: 1px; height: 1px;
+  margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.oac-widget [data-inline="text-font"] .oac-inline__item[data-key="text.fontSize"] input[type=number] { width: 56px; }
+.oac-widget [data-inline="text-font"] .oac-inline__item[data-key="text.fontFamily"] { order: 1; flex-basis: 100%; justify-content: flex-end; }
 .oac-widget .oac-vis { gap: 8px; }
 .oac-widget .oac-vis > .oac-row__label { flex: 0 0 auto; min-width: 64px; white-space: nowrap; }
 .oac-widget .oac-vis > .oac-input--num { width: 64px; }

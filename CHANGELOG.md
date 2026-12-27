@@ -415,6 +415,13 @@ All notable changes to OpenAlgo Charts.
 
 ### Fixed
 
+- **The text style row holds together in a narrow properties dialog.**
+  At about 340px the size field sat on a line of its own, the font select
+  pushed in between and bold and italic stacked. The text colour now leads
+  the row with the size, B and I beside it on one line; the size names
+  itself to a screen reader only, and the font with its label takes the
+  line below.
+
 - **The Coordinates tab shows a price rounded to the series precision.**
   An off-grid anchor printed in full (30.8725247); it now reads at the
   precision the price axis and the status line use (30.87). A field is

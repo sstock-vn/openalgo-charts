@@ -248,7 +248,7 @@ const DRAWING_GROUP_LABELS: Readonly<Record<string, string>> = {
   line: 'Line', fill: 'Fill', text: 'Text', levels: 'Levels', behavior: 'Behavior',
 };
 
-/** The row the text size and font share with bold and italic, as TradingView's text settings lay them out. */
+/** The row the text colour, size and font share with bold and italic. */
 const TEXT_FONT_ROW = 'text-font';
 const TEXT_TOGGLES: Readonly<Record<string, { toggle: string; inline: string }>> = {
   'text.bold': { toggle: 'B', inline: TEXT_FONT_ROW },
@@ -268,7 +268,7 @@ export function controlsFromFields(fields: readonly SettingsField[], translation
     const base = { key: f.path, label: f.label, group };
     switch (f.kind) {
       case 'color':
-        out.push({ ...base, kind: 'color' });
+        out.push({ ...base, kind: 'color', ...(f.path === 'text.color' ? { inline: TEXT_FONT_ROW } : {}) });
         break;
       case 'number':
         out.push({ ...base, kind: 'number', min: f.min, max: f.max, step: f.step, ...(f.path === 'text.fontSize' ? { inline: TEXT_FONT_ROW } : {}) });

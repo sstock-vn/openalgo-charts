@@ -16,7 +16,8 @@ import { describe, it, expect } from 'vitest';
 import { makeCtx } from './helpers/fake-ctx';
 import { INDICATOR_SOURCES } from 'openalgo-charts';
 import type { ChartSettingsInput } from 'openalgo-charts';
-import { chromeIconSvg, LINE_STYLE_OPTIONS, FONT_OPTIONS, type SettingsField } from 'openalgo-charts/draw';
+import { chromeIconSvg, LINE_STYLE_OPTIONS, FONT_OPTIONS, FONT_FIELDS, type SettingsField } from 'openalgo-charts/draw';
+import { DIALOG_CSS } from '../src/widget/dialogs/index';
 import {
   controlsFromInputs, controlsFromFields, renderForm, formatNumber, placePanel, openPanel,
   dialogFrame, tabList, button, selectionPoint, type FormControl,
@@ -491,6 +492,25 @@ suite('bold and italic toggles (H6.6)', () => {
     italic!.click();
     expect(changes).toEqual([['text.italic', true]]);
     expect(italic!.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+suite('the text style row', () => {
+  it('puts the text colour, size, font, bold and italic on one row, the font on a line of its own', () => {
+    const c = controlsFromFields(FONT_FIELDS);
+    expect(new Set(c.map((x) => x.inline)).size).toBe(1);
+    const d = doc();
+    const host = d.createElement('div');
+    renderForm(host, c, { values: {}, idPrefix: 't', onChange: () => {} });
+    const root = host as unknown as FakeElement;
+    const rows = root.querySelectorAll('.oac-row');
+    expect(rows.length).toBe(1);
+    expect(rows[0]!.dataset.inline).toBe('text-font');
+    expect(root.querySelectorAll('.oac-inline__item').map((i) => i.dataset.key))
+      .toEqual(['text.color', 'text.fontSize', 'text.fontFamily', 'text.bold', 'text.italic']);
+    // The size names itself to a screen reader only; the font keeps its words, below the swatch, size, B and I.
+    expect(DIALOG_CSS).toMatch(/\[data-inline="text-font"\] \.oac-inline__item\[data-key="text\.fontSize"\] > \.oac-inline__label \{[^}]*clip-path: inset\(50%\)/);
+    expect(DIALOG_CSS).toMatch(/\[data-inline="text-font"\] \.oac-inline__item\[data-key="text\.fontFamily"\] \{[^}]*order: 1;[^}]*flex-basis: 100%/);
   });
 });
 
