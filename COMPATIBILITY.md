@@ -22,7 +22,7 @@ a defect. Experimental or host-specific examples do not imply a permanent API.
 
 ### Versioning
 
-SStock Charts restarted its version line at 0.1.0 when the package was renamed
+Sstock Chart restarted its version line at 0.1.0 when the package was renamed
 from `openalgo-charts` (last release 2.7.5); 0.1.0 is that code under the new
 name, with the import paths, the `OpenAlgoCharts` global and the CSS prefixes
 unchanged. The line follows semver: while it is 0.x, a patch release (0.1.x) is
