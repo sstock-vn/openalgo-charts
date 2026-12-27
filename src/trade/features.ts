@@ -21,16 +21,7 @@ export type OrderDuration = 'DAY' | 'IOC' | 'FOK' | 'GTC' | 'GTD';
 export const ORDER_DURATIONS: readonly OrderDuration[] = ['DAY', 'IOC', 'FOK', 'GTC', 'GTD'];
 
 export type TradingFeature =
-  | 'accounts'
-  | 'executions'
-  | 'orderHistory'
-  | 'preview'
-  | 'duration'
-  | 'leverage'
-  | 'close'
-  | 'partialClose'
-  | 'reverse'
-  | 'brackets';
+  'accounts' | 'executions' | 'orderHistory' | 'preview' | 'duration' | 'leverage' | 'close' | 'partialClose' | 'reverse' | 'brackets';
 
 /** What a provider declares. Omitted, false and `'unknown'` all refuse. */
 export interface TradingFeatures {

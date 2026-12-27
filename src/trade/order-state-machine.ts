@@ -10,15 +10,7 @@
  *   any non-terminal -reconnectAbsent-> stale
  */
 export type ClientOrderState =
-  | 'pending_place'
-  | 'working'
-  | 'partial'
-  | 'filled'
-  | 'modify_pending'
-  | 'cancel_pending'
-  | 'rejected'
-  | 'cancelled'
-  | 'stale';
+  'pending_place' | 'working' | 'partial' | 'filled' | 'modify_pending' | 'cancel_pending' | 'rejected' | 'cancelled' | 'stale';
 
 export type OrderEvent = 'ack' | 'partialFill' | 'fill' | 'reject' | 'submitModify' | 'submitCancel' | 'cancelled' | 'reconnectAbsent';
 

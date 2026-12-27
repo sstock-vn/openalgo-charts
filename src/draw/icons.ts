@@ -1213,20 +1213,18 @@ export function layoutIconPath(rows: number, columns: number, slots?: readonly L
   (slots ?? []).forEach((s, k) => {
     const rs = s.rowSpan ?? 1;
     const cs = s.columnSpan ?? 1;
-    if (
-      !(
-        Number.isInteger(s.row) &&
-        Number.isInteger(s.column) &&
-        Number.isInteger(rs) &&
-        Number.isInteger(cs) &&
-        s.row >= 0 &&
-        s.column >= 0 &&
-        rs >= 1 &&
-        cs >= 1 &&
-        s.row + rs <= rows &&
-        s.column + cs <= columns
-      )
-    ) {
+    if (!(
+      Number.isInteger(s.row) &&
+      Number.isInteger(s.column) &&
+      Number.isInteger(rs) &&
+      Number.isInteger(cs) &&
+      s.row >= 0 &&
+      s.column >= 0 &&
+      rs >= 1 &&
+      cs >= 1 &&
+      s.row + rs <= rows &&
+      s.column + cs <= columns
+    )) {
       throw new RangeError(`openalgo-charts: layout slot ${k} is outside a ${rows}x${columns} grid`);
     }
     for (let r = s.row; r < s.row + rs; r++) {

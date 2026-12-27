@@ -312,8 +312,7 @@ export interface IndicatorFillSpec {
   opacity?: number;
   /** A price-anchored gradient for the whole band, resolved after each calculation. */
   gradient?:
-    | FillGradient
-    | ((ctx: { bars: readonly Bar[]; values: IndicatorValues; settings: Readonly<IndicatorSettings> }) => FillGradient | undefined);
+    FillGradient | ((ctx: { bars: readonly Bar[]; values: IndicatorValues; settings: Readonly<IndicatorSettings> }) => FillGradient | undefined);
   /** Per-bar gradient takes precedence over the whole-band gradient. Undefined uses the band default. */
   gradientBy?(ctx: {
     index: number;

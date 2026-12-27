@@ -110,7 +110,8 @@ export class ReplayTimeline {
       to = this.points.length;
     while (from < to) {
       const mid = (from + to) >>> 1;
-      if (this.points[mid]!.time <= time) from = mid + 1; // from <= mid < to <= length
+      if (this.points[mid]!.time <= time)
+        from = mid + 1; // from <= mid < to <= length
       else to = mid;
     }
     return from - 1;

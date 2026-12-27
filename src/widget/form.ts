@@ -1162,7 +1162,8 @@ export function renderForm(host: HTMLElement, controls: readonly FormControl[], 
       bound.push(f.b);
       const item = el(doc, 'span', 'oac-inline__item');
       item.dataset.key = c.key;
-      if (c.kind === 'boolean') item.append(...(c.toggle === undefined ? [f.ctl, label] : [f.ctl])); // a B or I names itself
+      if (c.kind === 'boolean')
+        item.append(...(c.toggle === undefined ? [f.ctl, label] : [f.ctl])); // a B or I names itself
       else {
         item.appendChild(label);
         item.appendChild(f.ctl);

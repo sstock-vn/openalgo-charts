@@ -119,8 +119,7 @@ export interface AccountState {
 export type AccountSelectResult = { ok: true; snapshot: AccountSnapshot } | { ok: false; reason: string; cancelled?: boolean };
 
 export type AccountReadResult<T> =
-  | { ok: true; accountId: string; rows: readonly T[]; dropped: number }
-  | { ok: false; reason: string; cancelled?: boolean; unsupported?: boolean };
+  { ok: true; accountId: string; rows: readonly T[]; dropped: number } | { ok: false; reason: string; cancelled?: boolean; unsupported?: boolean };
 
 /** What a host control needs to show and switch accounts. `AccountManager` implements it. */
 export interface AccountStateSource {

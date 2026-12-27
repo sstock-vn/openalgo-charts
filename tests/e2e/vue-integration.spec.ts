@@ -96,8 +96,7 @@ function installLedger(): void {
     return remove.call(this, type, listener as EventListener, options as EventListenerOptions);
   };
   const mql = window.MediaQueryList?.prototype as
-    | (MediaQueryList & { addListener?: (l: unknown) => void; removeListener?: (l: unknown) => void })
-    | undefined;
+    (MediaQueryList & { addListener?: (l: unknown) => void; removeListener?: (l: unknown) => void }) | undefined;
   // The legacy media query calls do not go through addEventListener, so they
   // are routed there, which is what they are equivalent to.
   if (mql?.addListener) {

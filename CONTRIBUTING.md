@@ -41,7 +41,7 @@ and tree-shaking checks. Run a focused test while developing, for example
 `bunx vitest run tests/navigation-settings.test.ts`.
 
 The type check and the formatter are Bun's own (`bun check`, `bun fmt`). `bun run format` writes the TypeScript and JavaScript files as
-`.oxfmtrc.json` says, and `format:check` fails on one that differs. Run
+the `[fmt]` section of `bunfig.toml` says, and `format:check` fails on one that differs. Run
 `git config blame.ignoreRevsFile .git-blame-ignore-revs` once, so `git blame` skips the
 commit that first formatted them.
 

@@ -224,7 +224,8 @@ export function visibleSpan(layer: DataLayer, bars: readonly Bar[], from: number
   let end = bars.length;
   while (start < end) {
     const mid = (start + end) >> 1;
-    if (bars[mid]!.time < loTime) start = mid + 1; // start <= mid < end <= bars.length
+    if (bars[mid]!.time < loTime)
+      start = mid + 1; // start <= mid < end <= bars.length
     else end = mid;
   }
   out.start = start;

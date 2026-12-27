@@ -460,13 +460,7 @@ export interface DrawContext {
  * break in the host's text starts a new line of the label. Since 2.7.5.
  */
 export type DrawingTextKey =
-  | 'position.header'
-  | 'position.target'
-  | 'position.stop'
-  | 'position.footer'
-  | 'measure.change'
-  | 'measure.span'
-  | 'measure.volume';
+  'position.header' | 'position.target' | 'position.stop' | 'position.footer' | 'measure.change' | 'measure.span' | 'measure.volume';
 
 /** One handle a tool offers (`DrawingTool.handles`). Since 2.7.5. */
 export interface DrawingHandle {

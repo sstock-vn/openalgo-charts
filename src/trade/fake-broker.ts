@@ -65,18 +65,7 @@ export interface FakeAccountSeed {
 
 /** Each call a test can hold with `latency` or fail with `failNext`. */
 export type FakeBrokerOperation =
-  | 'place'
-  | 'modify'
-  | 'cancel'
-  | 'preview'
-  | 'close'
-  | 'reverse'
-  | 'bracket'
-  | 'accounts'
-  | 'snapshot'
-  | 'positions'
-  | 'executions'
-  | 'history';
+  'place' | 'modify' | 'cancel' | 'preview' | 'close' | 'reverse' | 'bracket' | 'accounts' | 'snapshot' | 'positions' | 'executions' | 'history';
 
 /**
  * `reject`: the server refuses (authoritative). `timeout`: the request is lost

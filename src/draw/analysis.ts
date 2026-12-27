@@ -63,7 +63,8 @@ export function timeBound(bars: readonly { time: number }[], time: number, upper
     hi = bars.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (upper ? bars[mid]!.time <= time : bars[mid]!.time < time) lo = mid + 1; // mid < hi <= length
+    if (upper ? bars[mid]!.time <= time : bars[mid]!.time < time)
+      lo = mid + 1; // mid < hi <= length
     else hi = mid;
   }
   return lo;

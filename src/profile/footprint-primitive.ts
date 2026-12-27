@@ -10,18 +10,7 @@ import { DEFAULT_TIMEZONE } from '../feed/time';
 import { parseColor, withAlpha } from '../render/pill';
 
 export type FootprintStatRow =
-  | 'volume'
-  | 'bidVolume'
-  | 'askVolume'
-  | 'delta'
-  | 'minDelta'
-  | 'maxDelta'
-  | 'deltaPct'
-  | 'cvd'
-  | 'trades'
-  | 'cumVolume'
-  | 'cvdRatio'
-  | 'session';
+  'volume' | 'bidVolume' | 'askVolume' | 'delta' | 'minDelta' | 'maxDelta' | 'deltaPct' | 'cvd' | 'trades' | 'cumVolume' | 'cvdRatio' | 'session';
 /**
  * `bidask` shades both sides by volume; `imbalance` leaves cells plain and fills
  * only diagonal imbalances, shading the candle body's rows; `delta`, `deltaPct`,

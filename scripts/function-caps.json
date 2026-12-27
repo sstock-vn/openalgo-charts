@@ -79,7 +79,7 @@
     },
     "src/widget/form.ts": {
       "field": 173,
-      "renderForm": 597
+      "renderForm": 598
     },
     "src/widget/indicator-input-controls.ts": {
       "mountIndicatorInputControls": 239

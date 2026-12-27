@@ -1,0 +1,22 @@
+# `bun fmt` formats the TypeScript and JavaScript files only. Markdown, JSON, HTML and CSS are written by hand, and
+# fixtures are compared byte for byte.
+[fmt]
+printWidth = 150
+singleQuote = true
+ignorePatterns = [
+  "website/public/",
+  "tests/fixtures/",
+  "scripts/fixtures/",
+  "docs/",
+  "assets/",
+  ".agents/",
+  ".claude/",
+  ".github/",
+  "*.json",
+  "*.md",
+  "*.mdx",
+  "*.html",
+  "*.css",
+  "*.toml",
+  "*.yml",
+]

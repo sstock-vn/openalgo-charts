@@ -90,7 +90,8 @@ function floorIndex(times: readonly number[], time: number | null): number {
     to = times.length;
   while (from < to) {
     const mid = (from + to) >>> 1;
-    if (times[mid]! <= time) from = mid + 1; // from <= mid < to <= length
+    if (times[mid]! <= time)
+      from = mid + 1; // from <= mid < to <= length
     else to = mid;
   }
   return from - 1;

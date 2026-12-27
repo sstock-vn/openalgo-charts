@@ -28,9 +28,7 @@ import type { WidgetImpl } from './widget';
  * `Instrument` is one; null means none.
  */
 export type WidgetSessionCalendar =
-  | SessionCalendarSource
-  | null
-  | ((instrument: { readonly symbol: string; readonly exchange: string }) => SessionCalendarSource | null | undefined);
+  SessionCalendarSource | null | ((instrument: { readonly symbol: string; readonly exchange: string }) => SessionCalendarSource | null | undefined);
 
 /** The widget options the bottom bar and the session calendar read. */
 export interface WidgetBottombarOptions {

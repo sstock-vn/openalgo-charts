@@ -11,15 +11,7 @@ import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, Z
 import { contrastText, roundRectPath } from '../render/pill';
 
 export type TablePosition =
-  | 'top-left'
-  | 'top-center'
-  | 'top-right'
-  | 'middle-left'
-  | 'middle-center'
-  | 'middle-right'
-  | 'bottom-left'
-  | 'bottom-center'
-  | 'bottom-right';
+  'top-left' | 'top-center' | 'top-right' | 'middle-left' | 'middle-center' | 'middle-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
 
 export interface TableCell {
   /** Explicit newlines form a block with 1.2em line spacing. */

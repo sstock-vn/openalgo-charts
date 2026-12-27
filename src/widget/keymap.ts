@@ -403,7 +403,8 @@ export function fromChartCombo(combo: string): string {
   const pad = /^Numpad([0-9])$/.exec(code);
   if (letter !== null) key = letter[1]!.toLowerCase();
   else if (pad !== null) key = pad[1]!;
-  else if (US_CODES[code] !== undefined) key = US_CODES[code][mods.includes('Shift') ? 1 : 0]!; // every entry is two characters
+  else if (US_CODES[code] !== undefined)
+    key = US_CODES[code][mods.includes('Shift') ? 1 : 0]!; // every entry is two characters
   else if (code === 'NumpadEnter') key = 'Enter';
   else key = code;
   return parseKeyCombo([...mods, key].join('+'));

@@ -214,7 +214,8 @@ function anchorIndex(bars: readonly Bar[], time: number | undefined): number {
   let hi = n - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (bars[mid]!.time <= time) lo = mid; // mid stays inside [lo, hi]
+    if (bars[mid]!.time <= time)
+      lo = mid; // mid stays inside [lo, hi]
     else hi = mid - 1;
   }
   return lo;
@@ -226,7 +227,8 @@ function sessionOf(starts: readonly number[], bar: number): number {
   let hi = starts.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (starts[mid]! <= bar) lo = mid; // mid stays inside [lo, hi]
+    if (starts[mid]! <= bar)
+      lo = mid; // mid stays inside [lo, hi]
     else hi = mid - 1;
   }
   return lo;

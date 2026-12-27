@@ -16,18 +16,7 @@ import { applyVisibilityPreset, presetAvailable, VISIBILITY_PRESETS } from './vi
 
 /** A control of the toolbar, or `'|'` for a separator. Since 2.7.5. */
 export type DrawingToolbarItem =
-  | 'handle'
-  | 'line-color'
-  | 'text-color'
-  | 'fill'
-  | 'width'
-  | 'style'
-  | 'font-size'
-  | 'settings'
-  | 'lock'
-  | 'delete'
-  | 'more'
-  | '|';
+  'handle' | 'line-color' | 'text-color' | 'fill' | 'width' | 'style' | 'font-size' | 'settings' | 'lock' | 'delete' | 'more' | '|';
 
 /** A row of the toolbar's "more" menu; `order` and `visibility` are submenus. Since 2.7.5. */
 export type DrawingToolbarMoreItem = 'properties' | 'clone' | 'copy' | 'hide' | 'order' | 'visibility' | 'templates';

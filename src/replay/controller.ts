@@ -188,7 +188,8 @@ function countUpTo(bars: readonly Bar[], cutoff: number): number {
   let hi = bars.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (bars[mid]!.time <= cutoff) lo = mid + 1; // lo <= mid < hi <= length
+    if (bars[mid]!.time <= cutoff)
+      lo = mid + 1; // lo <= mid < hi <= length
     else hi = mid;
   }
   return lo;
