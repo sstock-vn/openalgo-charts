@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to SStock Charts, and before it to OpenAlgo Charts.
+All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
 
 ## Unreleased
 
-## 0.1.0 (SStock Charts)
+## 0.1.0 (Sstock Chart)
 
 First release under the new name: the package is `@sstock/charts` 0.1.0, maintained by SStock, forked from
 OpenAlgo Charts 2.7.5. Import paths (`openalgo-charts`, `openalgo-charts/widget`, …) and the `OpenAlgoCharts`
