@@ -485,7 +485,7 @@ screen instead of the latest one (default `'latest'`); the instrument's last-pri
 price, with the on-screen value tagged beside them; in that mode only the price source, or a series of bars that has not
 set `priceLineVisible: false`, keeps a last-price line and a tag at its latest price, and a study's line or histogram is tagged like any other value. `scales.percentSign: 'negative'` signs
 only the losses on a percent axis (default `'always'`; tags are always signed), `grid.placement: 'ticks'` draws the grid
-on the axes' own ticks, and `grid.baselineColor` gives the zero line of a percent axis a colour of its own.
+on the axes' own ticks (its vertical lines only with `axisChrome.timeLabels.mode: 'weighted'`; strided labels keep the even ones), and `grid.baselineColor` gives the zero line of a percent axis a colour of its own.
 
 `chart.scrollToLatest()` brings the latest bar back to the gap the chart opens with, at the zoom in force. It is a pan:
 `navigation.panEnabled: false` refuses it.
