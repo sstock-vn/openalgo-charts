@@ -22,7 +22,6 @@
  */
 import type { IPrimitive, PrimitiveHost, PrimitiveRenderContext, PrimitiveHit, ZOrder } from './primitive';
 import { withAlpha } from '../render/pill';
-import { IndicatorLegendToggle } from './indicator-legend-toggle';
 import type { LooseOptional } from '../helpers/types';
 
 export type PaneLegendAction = 'hide' | 'settings' | 'source' | 'up' | 'down' | 'collapse' | 'maximize' | 'close';
@@ -316,14 +315,14 @@ const DEFAULT_ACTIONS: readonly PaneLegendAction[] = ['hide', 'settings', 'close
  * the trash can and the arrows render inconsistently (or as emoji) across
  * platforms and font stacks, and a stroked path stays crisp at any DPR.
  */
-function drawGlyph(
+export function drawGlyph(
   ctx: CanvasRenderingContext2D,
   action: PaneLegendAction,
   cx: number,
   cy: number,
   btn: number,
   dpr: number,
-  o: PaneLegendOptions,
+  o: Pick<PaneLegendOptions, 'hidden' | 'collapsed' | 'maximized'>,
 ): void {
   const r = btn * GLYPH * dpr; // half-extent of the icon box
   // The stroke thickens with the button, or a larger icon reads as a fainter
@@ -713,14 +712,4 @@ export class PaneLegend implements IPrimitive {
     }
     return null;
   }
-}
-
-/**
- * @internal What a pane's frame draws and the pointer can reach: a folded
- * pane only its legend rows, and with `legendsHidden` no legend row and no
- * fold row at all (`ChartOptions.legendHiddenWhileMeasuring`).
- */
-export function paneLivePrimitives(all: readonly IPrimitive[], collapsed: boolean, legendsHidden: boolean): readonly IPrimitive[] {
-  const live = collapsed ? all.filter((p) => p instanceof PaneLegend) : all;
-  return legendsHidden ? live.filter((p) => !(p instanceof PaneLegend) && !(p instanceof IndicatorLegendToggle)) : live;
 }

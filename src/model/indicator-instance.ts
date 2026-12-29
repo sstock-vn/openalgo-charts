@@ -34,6 +34,7 @@ import { DEFAULT_TIMEZONE } from '../feed/time';
 import { nextBucketStart, tryResolveInterval } from '../feed/intervals';
 import { tickPrecision } from '../scale/ticks';
 import {
+  declaredPlotStyle,
   indicatorDefaults,
   indicatorStyleInputs,
   plotStyleKeys,
@@ -1605,8 +1606,7 @@ export class IndicatorInstance implements IndicatorApi {
   private _plotStyle(plot: IndicatorPlot): Record<string, unknown> {
     const k = plotStyleKeys(plot);
     const style: Record<string, unknown> = {
-      ...(plot.style ?? {}),
-      title: plot.title,
+      ...declaredPlotStyle(plot, this._settings),
       visible: this._visible && plot.style?.visible !== false,
     };
     const color = this._plotColor(plot);

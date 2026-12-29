@@ -18,7 +18,7 @@
 import { attachSessionShading, type DataSession, type SessionCalendarSource } from '@sstock/charts';
 import { h } from './context';
 import type { DateNavigationResult } from './date-navigator';
-import { mountBottombar, type BottombarControls, type BottombarSession, type BottombarTarget } from './bottombar';
+import { mountBottombar, type BottombarControls, type BottombarScaleToggle, type BottombarSession, type BottombarTarget } from './bottombar';
 import { DEFAULT_RANGES, rangeInterval, rangeWindow, type WidgetRange, type WidgetRangeWindow } from './ranges';
 import type { WidgetImpl } from './widget';
 
@@ -30,15 +30,31 @@ import type { WidgetImpl } from './widget';
 export type WidgetSessionCalendar =
   SessionCalendarSource | null | ((instrument: { readonly symbol: string; readonly exchange: string }) => SessionCalendarSource | null | undefined);
 
+/** How the bar's ranges and scale toggles behave. Every field unset is the bar as it always was. */
+export interface WidgetBottombarBehaviour {
+  /** Bars of room a range leaves after the latest bar. Default 0, the bar against the axis. */
+  rangeOffset?: number;
+  /**
+   * Whether a range stays the one in force once the reader pans or zooms away
+   * from it. Default true. `false` lets go of it: its button is released, and
+   * the next symbol opens on the ordinary view.
+   */
+  rangeSticky?: boolean;
+  /** The scale toggles to show, in this order. Default all three: auto, log, percent. */
+  scaleToggles?: readonly BottombarScaleToggle[];
+  /** Words on a scale toggle in place of its glyph. Its accessible name stays. */
+  scaleText?: Partial<Record<BottombarScaleToggle, string>>;
+}
+
 /** The widget options the bottom bar and the session calendar read. */
 export interface WidgetBottombarOptions {
   /**
    * The strip under the chart: preset ranges and Go to on the left, the
    * market status, a clock that opens the timezone choice and the price
    * scale toggles on the right. The phone layout hides it and lists its
-   * controls in the More sheet. Default true.
+   * controls in the More sheet. Default true. An object keeps it and sets how it behaves.
    */
-  bottombar?: boolean;
+  bottombar?: boolean | WidgetBottombarBehaviour;
   /** Preset ranges for the bar and `setRange`. `[]` leaves the range buttons out. Default `DEFAULT_RANGES`. */
   ranges?: readonly WidgetRange[];
   /**
@@ -170,6 +186,7 @@ function mountBar(host: BottombarHost, before: HTMLElement, ranges: readonly Wid
     ranges,
     onGoTo: (anchor) => host._openGoTo(anchor),
     now: () => (opts.now ?? Date.now)(),
+    ...(typeof opts.bottombar === 'object' && { scaleToggles: opts.bottombar.scaleToggles, scaleText: opts.bottombar.scaleText }),
   });
   hours.follow(bar.refresh);
   host._cleanups.push(() => {
@@ -180,12 +197,14 @@ function mountBar(host: BottombarHost, before: HTMLElement, ranges: readonly Wid
   return bar.controls;
 }
 
-function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
+/**
+ * The instrument's hours: its calendar put on the chart and kept with the
+ * symbol, the shading of closed hours, and the zone's place in the saved
+ * layout. Returns the calendar in force.
+ */
+function wireHours(host: BottombarHost): () => SessionCalendarSource | null {
   const opts = host._opts;
   const chart = host.chart;
-  const ranges = opts.ranges ?? DEFAULT_RANGES;
-
-  // ── the instrument's hours ───────────────────────────────────────────
   // Resolved from the widget's own symbol rather than read back from the
   // chart: a load starts before the symbol is announced, and its window has
   // to be sized in the new instrument's sessions, not the last one's.
@@ -231,10 +250,21 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
       host._bus.emit('layout', { reason: 'timezone' });
     }),
   );
+  return calendar;
+}
+
+function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
+  const opts = host._opts;
+  const chart = host.chart;
+  const ranges = opts.ranges ?? DEFAULT_RANGES;
+  const calendar = wireHours(host);
+  const { rangeOffset = 0, rangeSticky = true } = typeof opts.bottombar === 'object' ? opts.bottombar : {};
 
   // ── ranges ───────────────────────────────────────────────────────────
   let applied: { id: string; interval: string } | null = null;
   let applying = false;
+  /** While a range is being placed the view moves by its own hand, not the reader's. */
+  let placing = false;
   /** Bumped by every range and every change that ends one, so a placement waiting on a load knows it lost. */
   let request = 0;
   const current = (): WidgetRange | null => {
@@ -258,8 +288,26 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
     return { ...result, from: chart.dataLayer.indexToTime(Math.ceil(from + 0.5)) ?? result.from, to: lastBar.time };
   };
 
-  /** Place `range` on the bars once the load in flight has landed. */
+  /** Room after the latest bar: the range keeps its start, and its bars narrow for it. */
+  const leaveRoom = (result: DateNavigationResult): DateNavigationResult => {
+    if (rangeOffset > 0 && (result.status === 'placed' || result.status === 'partial')) {
+      const { from, to } = chart.getVisibleLogicalRange();
+      chart.setVisibleLogicalRange({ from, to: to + rangeOffset });
+    }
+    return result;
+  };
+
   const place = async (range: WidgetRange, mine: number): Promise<DateNavigationResult> => {
+    placing = true;
+    try {
+      return leaveRoom(await placeRange(range, mine));
+    } finally {
+      if (mine === request) placing = false;
+    }
+  };
+
+  /** Place `range` on the bars once the load in flight has landed. */
+  const placeRange = async (range: WidgetRange, mine: number): Promise<DateNavigationResult> => {
     for (let i = 0; i < 4 && host._loading !== null; i++) {
       try {
         await host._loading;
@@ -321,6 +369,13 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
       request++;
     }),
   );
+  if (!rangeSticky) {
+    const moved = (): void => {
+      if (!placing && applied !== null) applied = null;
+    };
+    // Before the bar is mounted below, so its own look at the range on these events finds it gone.
+    host._cleanups.push(chart.on('pan', moved), chart.on('zoom', moved));
+  }
   // The same span on the next instrument, or on the source's other series.
   const again = (): void => {
     const range = current();

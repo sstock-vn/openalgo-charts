@@ -12,7 +12,7 @@ Everything is built on Pointer Events, so mouse, touch and pen share one code pa
 |---|---|---|
 | Drag the plot | mouse, pen and touch pan time and price by default | `navigation.mousePan: 'horizontal'` limits mouse and pen to time; panning price switches the pressed pane to manual scaling, while horizontal-only panning preserves autoscale |
 | Vertical wheel over the plot | zoom the time axis | proportional to normalized CSS-pixel distance, eased by default (each event moves one target, the frames chase it by real frame time, so a fast wheel or a trackpad zooms in one smooth motion); `animZoom: false` applies instantly. `zoomAnchor` selects cursor x or right edge |
-| Horizontal wheel, dominant x delta or Shift-wheel | pan time | Shift maps a vertical-only delta onto x; Ctrl-wheel and Meta-wheel remain pinch-style zoom input |
+| Horizontal wheel, dominant x delta or Shift-wheel | pan time | Shift maps a vertical-only delta onto x; Ctrl-wheel and Meta-wheel remain pinch-style zoom input. `wheel: { shift: 'zoom' }` makes Shift-wheel zoom, and `wheel: { ctrl: 'anchor' }` makes Ctrl and Meta zoom about `zoomAnchor` instead of the pointer (`WheelKeyOptions`) |
 | Wheel over a price axis | scale that left or right price range | pointer price stays anchored and that one scale becomes manual |
 | Drag either price axis | rescale price | `exp(dy * 0.005)` about the range centre, then `setAutoScale(false)` |
 | Drag the time axis (bottom strip of the last pane) | left expands bar spacing; right compresses it | `barSpacing * exp(-dx * 0.005)`, preserving the logical right edge |
@@ -124,7 +124,7 @@ On by default. `chart.shortcuts` is the `ShortcutManager`, or `null` when disabl
 | `toggleGridHorz` | Toggle horizontal grid | `Alt+KeyH` | flips `grid.horzLines` |
 | `toggleCrosshairMagnet` | Toggle crosshair magnet | `Alt+KeyM` | swaps `normal` / `magnet` |
 
-`panLeftBar` and `panRightBar` (`rightOffset ∓ 1`) are executable commands with **no default binding**: they exist for the TimeNavigator buttons and for hosts that want a one-bar step. `BUILTIN_COMMANDS` is the set built from `DEFAULT_KEYMAP`, so it does not contain them.
+`panLeftBar`, `panRightBar` (`rightOffset ∓ 1`) and `scrollToLatest` (`chart.scrollToLatest()`) are in the keymap with **no default binding**: they serve the TimeNavigator buttons, and a host or a user can give them keys, `overrides: { panLeft: null, panLeftBar: 'ArrowLeft' }`. `BUILTIN_COMMANDS` is the set of ids in `DEFAULT_KEYMAP`, these three included.
 
 `ALT_PRESET` overlays three: `panLeftFast: Alt+ArrowLeft`, `panRightFast: Alt+ArrowRight`, `screenshot: Mod+Shift+KeyS`. Select it with `preset: 'alt'` or `setPreset('alt')`; user rebinds still win.
 
@@ -234,8 +234,10 @@ createChart(el, { timeNavigator: { size: 30, revealHeight: 90, fadeSeconds: 0.2,
 | `bottomMargin` / `revealHeight` | `10` / `64` |
 | `fadeSeconds` | `0.12` (`0` disables the fade) |
 | `showTooltip` / `id` | `true` / `'timenav'` |
+| `latestButton` | `false`. A `>>` button at the bottom right while the latest bar is off screen, wherever the pointer is; it runs `scrollToLatest` |
+| `buttonStyle` | none: plates mixed from the theme. `TimeNavigatorButtonStyle` sets `background`, `hoverBackground`, `border`, `icon` and `shadow` |
 
-Buttons run the same command ids the keyboard does, through `_runShortcut`, so the two paths cannot drift. Tooltip hints are read from the live keymap at construction, so a rebind of `zoomIn` shows in the tooltip; the one-bar step buttons have no default binding and therefore no hint.
+Buttons run the same command ids the keyboard does, through `_runShortcut`, so the two paths cannot drift. Tooltip hints are read from the live keymap at construction, so a rebind of `zoomIn` shows in the tooltip; the one-bar steps and `scrollToLatest` have no default binding, so they show a hint only once bound.
 
 `TimeNavigatorAction` includes `'resetScale'`. The centre button's default tooltip is
 **Reset view**, with the `Home` keyboard hint. It restores `navigation.defaultVisibleBars`

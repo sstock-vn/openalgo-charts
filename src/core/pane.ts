@@ -37,7 +37,8 @@ import { barAtIndex, visibleSpan, type DataLayer, type VisibleSpan } from '../mo
 import type { SeriesRecord, PriceScaleId } from '../model/series';
 import type { PriceScaleState } from '../model/chart-state';
 import { PriceAxisLayout, isPriceScaleId, type PriceAxisPlacement, type PriceAxisSide, type PriceAxisSlot } from '../model/price-axis-layout';
-import { computeGridLines, drawGrid, resolveGridStyle, resolveScaleStyle, type CanvasOptions } from '../render/grid';
+import { paintGrid, resolveScaleStyle, type CanvasOptions } from '../render/grid';
+import type { TimeLabelFrame } from '../scale/time-marks';
 import { getChartType, registeredChartTypes, type SeriesRenderContext } from '../model/chart-type-registry';
 import { lodActive, lodColumnWidth, lodKind } from '../model/conflation';
 import { createSeriesDrawItems, type LodRequest, type SeriesDrawItems } from '../render/draw-items';
@@ -50,22 +51,19 @@ import {
   drawSessionClock,
   drawTimeAxisPill,
   lastPriceTagHeight,
-  AXIS_LABEL_PRIORITY,
-  resolveAxisLabels,
+  placeValueTags,
   drawSeriesValueTag,
-  axisTagY,
   type PlotLayout,
   type TickMarkType,
-  type AxisLabelBand,
   type SessionClockOptions,
   type BarCountdownOptions,
   type AxisStyle,
 } from '../render/axis';
 import { crosshairTagWidth, drawCrosshair, drawCrosshairTag, resolveCrosshairStyle } from '../render/crosshair';
-import { seriesValueTags, type LastPriceEntry, type ValueTag } from './pane-value-tags';
+import { lastOnScreen, seriesValueTags, type LastPriceEntry, type ValueTag, type ValueTagOptions } from './pane-value-tags';
 import type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
 import { collectAxisMarks, paintPriceMarks, paintTimeMarks, type MarkPainters } from './axis-marks';
-import { paneLivePrimitives } from '../primitives/pane-legend';
+import { paneLivePrimitives } from '../primitives/pane-controls';
 import { backendDegradation, type IRenderBackend, type RendererFallbackReason } from '../render/backend';
 import { Canvas2dBackend } from '../render/canvas2d-backend';
 import type { ChartTheme } from '../theme';
@@ -146,6 +144,12 @@ export interface PaneRenderContext {
    * line it has always been.
    */
   barCountdown?: BarCountdownOptions | undefined;
+  /** The time axis's ranked labels; absent, the strided ones. */
+  timeLabels?: TimeLabelFrame | undefined;
+  /** How the other series' value tags are coloured and what happens where they meet. */
+  valueTags?: ValueTagOptions | undefined;
+  /** The charted symbol, when the host published one. */
+  symbol?: string | undefined;
   /** externalId of the primitive under the pointer (hover visual state). */
   hoverId?: string | null;
   hoverKey?: string | null;
@@ -1210,19 +1214,7 @@ export class Pane {
     g.save();
     if (layout.plotLeft > 0) g.translate(Math.round(layout.plotLeft * dpr), 0);
 
-    // Grid within the plot area. Visibility still comes from the render context
-    // (setGridOptions is the long-standing switch); colour, dash, width and
-    // spacing come from the canvas block, per axis.
-    const gridOpts = ctx.canvasOptions?.grid;
-    const lines = computeGridLines(layout.plotWidth, layout.plotHeight, {
-      ...gridOpts,
-      spacing: gridOpts?.spacing ?? 60,
-      vertLines: ctx.showVertGrid && open,
-      horzLines: ctx.showHorzGrid && open,
-    });
-    if (lines.verticals.length > 0 || lines.horizontals.length > 0) {
-      drawGrid(g, lines, layout.plotWidth, layout.plotHeight, dpr, resolveGridStyle(ctx.theme, gridOpts, dpr));
-    }
+    paintGrid(g, ctx, layout, this._readoutScale());
 
     // Everything that draws *in* the plot is clipped to it.
     //
@@ -1261,9 +1253,11 @@ export class Pane {
     // on the tag of the pane that shows the price source. A study pane's tag
     // is the study's value: a clock under it named a bar the pane does not
     // draw, and doubled the tag's height into the study's level tags.
-    const countdown = this._source !== null && this._series.includes(this._source) ? ctx.barCountdown : undefined;
+    const showsSource = this._source !== null && this._series.includes(this._source);
+    const countdown = showsSource ? ctx.barCountdown : undefined;
+    const name = showsSource && ctx.valueTags?.symbol === true ? ctx.symbol : undefined;
     const lastTagOn = (scale: PriceScale): boolean => last !== null && last.showTag && readout === scale;
-    this._paintAxisLadders(g, layout, dpr, slots, valueTags, last, lastTagOn, countdown, axisStyle);
+    this._paintAxisLadders(g, layout, dpr, slots, valueTags, last, lastTagOn, countdown, axisStyle, ctx);
 
     // normal-layer primitives (price lines, markers, events) draw over series
     for (const p of live) if (p.zOrder() === 'normal' && !slotted?.has(p)) drawPrimitive(p, g, this._boundPrimitiveContext(p, prc, ctx));
@@ -1276,8 +1270,8 @@ export class Pane {
     // strip on each side, or with its tag turned off, pays for no second pass.
     for (const slot of slots) {
       if (last === null || !lastTagOn(this._scaleFor(slot.scaleId))) continue;
-      this._inAxisSlot(g, slot, layout, dpr, (scale, columnLayout) =>
-        drawLastPriceTag(g, scale, last.close, last.up, columnLayout, dpr, axisStyle, { colors, countdown, side: slot.side }),
+      this._inAxisSlot(g, slot, layout, dpr, name !== undefined, (scale, columnLayout) =>
+        drawLastPriceTag(g, scale, last.close, last.up, columnLayout, dpr, axisStyle, { colors, countdown, side: slot.side, name }),
       );
     }
 
@@ -1286,7 +1280,9 @@ export class Pane {
       // here: the axis is what decides date-versus-clock and what computes the
       // `tickMark` hint, so a host formatter and the default one only agree on
       // where the day turns over if both are decided on the same calendar.
-      drawTimeAxis(g, ctx.timeScale, ctx.dataLayer, layout, dpr, axisStyle, ctx.timeFormatter, ctx.timezone);
+      const labels = ctx.timeLabels;
+      const ranked = labels?.marks && { marks: labels.marks, boldYear: labels.boldYear };
+      drawTimeAxis(g, ctx.timeScale, ctx.dataLayer, layout, dpr, axisStyle, ctx.timeFormatter, ctx.timezone, ranked);
       // The corner the two strips meet in, which no tick, tag or series ever
       // occupies. Drawn last so it sits over the time axis's own row.
       if (ctx.sessionClock !== undefined)
@@ -1390,18 +1386,23 @@ export class Pane {
       else entry.draw(g, items, priceToY, drawSpacing, dpr, s.style, rc);
       // The first price series on the readout scale is the instrument, and it
       // owns the last-price line and the countdown tag.
-      const onScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' ? items[items.length - 1]?.bar : undefined;
-      // Reading the bar on screen, only the price source or a series of bars (a compared symbol) keeps a line at
-      // its latest price; a study's line or histogram (a volume and its average) is a value like any other.
+      const onScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' ? lastOnScreen(items, layout.plotWidth) : undefined;
+      // Reading the bar on screen, only the price source or a series of bars (a compared symbol) that draws one
+      // keeps a line at its latest price; a study's line or histogram (a volume and its average) is a value like any other.
       const owns: boolean =
         s === instrument &&
         lastEntry === null &&
-        (onScreen === undefined || s === source || (getChartType(s.type).connectsBars !== true && s.type !== 'histogram'));
+        (onScreen === undefined || s === source || (s.style.priceLineVisible !== false && entry.connectsBars !== true && s.type !== 'histogram'));
       lastEntry =
-        seriesValueTags(s, owns, ctx.dataLayer.lastIndexedBar(s.dataId), onScreen, valueTags, {
-          up: ctx.theme.lastPriceUp,
-          down: ctx.theme.lastPriceDown,
-        }) ?? lastEntry;
+        seriesValueTags(
+          s,
+          owns,
+          ctx.dataLayer.lastIndexedBar(s.dataId),
+          onScreen,
+          valueTags,
+          s === instrument ? { up: ctx.theme.lastPriceUp, down: ctx.theme.lastPriceDown } : undefined,
+          ctx.valueTags?.pointColor,
+        ) ?? lastEntry;
       this._paintSlot(slotted, s, g, prc, ctx, target);
     }
     return { readout, lastEntry, valueTags };
@@ -1418,27 +1419,19 @@ export class Pane {
     lastTagOn: (scale: PriceScale) => boolean,
     countdown: BarCountdownOptions | undefined,
     axisStyle: AxisStyle,
+    ctx: PaneRenderContext,
   ): void {
+    const { stack = false, outlinePast } = ctx.valueTags ?? {},
+      named = valueTags.some((tag) => tag.name !== undefined);
     // Resolve each strip independently: equal prices on opposite scales do not
     // overlap. The readout tag outranks series tags, which outrank axis ticks.
     for (const slot of slots)
-      this._inAxisSlot(g, slot, layout, dpr, (scale, columnLayout) => {
+      this._inAxisSlot(g, slot, layout, dpr, named, (scale, columnLayout) => {
         const { side, width, scaleId } = slot;
         const tags = valueTags.filter((tag) => tag.scaleId === scaleId);
-        const bands: AxisLabelBand[] = [];
-        if (last !== null && lastTagOn(scale)) {
-          const height = lastPriceTagHeight(dpr, countdown?.visible === true);
-          const y = axisTagY(Math.round(scale.priceToY(last.close) * dpr), layout.plotHeight * dpr, height, side);
-          if (y !== null) bands.push({ y, height, priority: AXIS_LABEL_PRIORITY.lastPrice });
-        }
-        const tagBase = bands.length;
-        for (const tag of tags) {
-          const height = lastPriceTagHeight(dpr);
-          const y = axisTagY(Math.round(scale.priceToY(tag.price) * dpr), layout.plotHeight * dpr, height, side);
-          bands.push({ y: y ?? NaN, height, priority: AXIS_LABEL_PRIORITY.seriesValue });
-        }
-        const allowed = bands.length > 0 ? resolveAxisLabels(bands, 2 * dpr) : [];
-        const reserved = bands.length > 0 ? bands.filter((_, index) => allowed[index]) : undefined;
+        const lastTag = last !== null && lastTagOn(scale) ? { price: last.close, countdown: countdown?.visible === true } : null;
+        const prices = tags.map((tag) => tag.price);
+        const { at, reserved } = placeValueTags(scale, lastTag, prices, layout.plotHeight * dpr, dpr, side, stack);
         if (side === 'left') {
           // The left tick renderer uses absolute pane coordinates; tags use the
           // same plot-relative coordinates as their source series.
@@ -1447,9 +1440,11 @@ export class Pane {
           drawPriceAxis(g, scale, columnLayout, dpr, axisStyle, reserved, 'left');
           g.restore();
         } else drawPriceAxis(g, scale, columnLayout, dpr, axisStyle, reserved);
-        for (let i = 0; i < tags.length; i++) {
-          if (allowed[tagBase + i]) drawSeriesValueTag(g, scale, tags[i]!.price, tags[i]!.color, columnLayout, dpr, axisStyle, side);
-        }
+        tags.forEach((tag, i) => {
+          const outline = outlinePast === true && !tag.latest ? ctx.theme.background : undefined;
+          const look = { at: at[i], name: tag.name, outline };
+          if (Number.isFinite(at[i])) drawSeriesValueTag(g, scale, tag.price, tag.color, columnLayout, dpr, axisStyle, side, look);
+        });
       });
   }
 
@@ -1459,6 +1454,7 @@ export class Pane {
     slot: PriceAxisSlot,
     layout: PlotLayout,
     dpr: number,
+    named: boolean,
     paint: (scale: PriceScale, columnLayout: PlotLayout) => void,
   ): void {
     const { side, width } = slot,
@@ -1468,7 +1464,10 @@ export class Pane {
     const outer = Math.round(slot.x * dpr),
       end = Math.round((slot.x + width) * dpr);
     g.beginPath();
-    g.rect(outer, 0, end - outer, Math.round(layout.plotHeight * dpr));
+    // A tag's name stands on the plot, beside the strip next to it.
+    const plotEnd = Math.round(layout.plotWidth * dpr);
+    const from = named && outer === plotEnd ? 0 : outer;
+    g.rect(from, 0, (named && end === 0 ? plotEnd : end) - from, Math.round(layout.plotHeight * dpr));
     g.clip();
     g.translate(side === 'left' ? end : outer - Math.round(layout.plotWidth * dpr), 0);
     paint(scale, { ...layout, priceAxisWidth: width, plotLeft: width });
@@ -1562,7 +1561,8 @@ export class Pane {
       // date/time tag on the bottom pane's axis strip (cross.x is plot-relative)
       if (showTags && cross.showTimeTag && cross.x >= 0 && cross.x <= layout.plotWidth) {
         const idx = Math.round(ctx.timeScale.xToIndex(cross.x));
-        const t = ctx.dataLayer.indexToTime(idx);
+        const ahead = ctx.timeLabels?.future === true && idx > ctx.dataLayer.baseIndex && ctx.dataLayer.baseIndex >= 0;
+        const t = ahead ? ctx.dataLayer.indexToTimeFloat(idx) : ctx.dataLayer.indexToTime(idx);
         if (t !== undefined) {
           const label = ctx.timeFormatter ? ctx.timeFormatter(t) : formatZonedCrosshairLabel(t, ctx.timezone ?? DEFAULT_TIMEZONE);
           // A pill rather than a plain tag: this one lands on the time strip,

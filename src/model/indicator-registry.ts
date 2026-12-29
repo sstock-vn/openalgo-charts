@@ -193,6 +193,11 @@ export const INDICATOR_LINE_STYLES: readonly { label: string; value: string }[] 
   { label: 'Dotted', value: 'dotted' },
 ];
 
+/** What a plot declares of its series' style: the overrides, its title, and the name its tag shows for these settings. */
+export function declaredPlotStyle(plot: IndicatorPlot, settings: Readonly<IndicatorSettings>): Record<string, unknown> {
+  return { ...plot.style, ...(plot.tagName && { tagName: plot.tagName(settings) }), title: plot.title };
+}
+
 /** Settings keys the runtime derives for a plot's appearance. */
 export function plotStyleKeys(plot: IndicatorPlot): {
   color: string;
@@ -367,6 +372,8 @@ export interface IndicatorPlot {
   title: string;
   /** Style overrides merged onto the chart type's defaults. */
   style?: SeriesStyle;
+  /** The name in a tag beside this plot's value tag, read from the settings: a compared symbol, say. */
+  tagName?: (settings: Readonly<IndicatorSettings>) => string | undefined;
   /** Price axis for this plot. Defaults to 'right'. */
   priceScaleId?: PriceScaleId;
   /**

@@ -455,6 +455,11 @@ export class DataLayer {
     return this._sortedTimes.length - 1;
   }
 
+  /** Changes whenever a time joins or leaves the axis, so what is derived from the times can be kept until it does. */
+  public get timeVersion(): number {
+    return this._version;
+  }
+
   public indexToTime(index: number): number | undefined {
     return this._sortedTimes[index];
   }

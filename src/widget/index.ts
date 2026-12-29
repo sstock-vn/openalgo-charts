@@ -256,7 +256,9 @@ export type {
 export type { MarketStatusReading } from './bottombar-status';
 export { DEFAULT_RANGES, rangeWindow, rangeInterval } from './ranges';
 export type { WidgetRange, WidgetRangeUnit, WidgetRangeWindow, RangeWindowOptions } from './ranges';
-export type { WidgetBottombarOptions, WidgetSessionCalendar } from './bottombar-shell';
+export type { WidgetDataStatusOptions } from './data-status';
+export type { WidgetEmptyState } from './empty-panes';
+export type { WidgetBottombarBehaviour, WidgetBottombarOptions, WidgetSessionCalendar } from './bottombar-shell';
 export type { MobileMode, MobileOptions, MobileHandle } from './mobile';
 export { mountDrawingToolbar, TOOLBAR_LINE_WIDTHS, DRAWING_TOOLBAR_CSS } from './drawing-toolbar';
 export {

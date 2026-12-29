@@ -291,6 +291,17 @@ function resolveParts(utcSeconds: number, zone: string): CachedParts {
   return parts;
 }
 
+/**
+ * The zone to read a frame's labels in. The chart rejects an unknown zone where
+ * the caller set it, but this runs on every pan frame and a throw here would
+ * take the render loop down with it: a name that got past validation anyway (a
+ * hand-built render context, a saved layout from a richer ICU build) costs a
+ * wrong-zone axis, never the chart.
+ */
+export function usableZone(timezone: string | undefined): string {
+  return timezone === undefined || timezone === DEFAULT_TIMEZONE || !isValidTimezone(timezone) ? DEFAULT_TIMEZONE : timezone;
+}
+
 /** UTC seconds to calendar parts in `zone` (for axis labels / tick decisions). */
 export function utcSecondsToZonedParts(utcSeconds: number, zone: string = DEFAULT_TIMEZONE): ZonedParts {
   const p = resolveParts(utcSeconds, zone);

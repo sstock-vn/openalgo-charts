@@ -50,6 +50,8 @@ export interface SeriesStyle {
    * now says nothing rather than showing a stale reading.
    */
   lastValueVisible?: boolean;
+  /** Name drawn in a tag beside the value tag, on the plot's side of the axis. Default none. */
+  tagName?: string;
   /**
    * Decimal places for every price the scale this series maps to formats: the
    * axis ticks, the last-value tag, the crosshair label and the drawing-tool

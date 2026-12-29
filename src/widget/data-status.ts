@@ -2,6 +2,7 @@ import { IndicatorInputError } from '@sstock/charts';
 import type { DataAdjustment, DataLoadingController, DataLoadingSnapshot, DataSession, DataVariant, DataVariantDimension } from '@sstock/charts';
 import { errorText, widgetText, type WidgetTranslationOptions } from './localization';
 import { h, type WidgetContext } from './context';
+import { mountEmptyPanes, type WidgetEmptyState } from './empty-panes';
 
 /**
  * A variant in words: the session and the adjustment in the host's language,
@@ -26,6 +27,17 @@ export function dataVariantLabel(ctx: WidgetTranslationOptions, variant: Readonl
   return parts.join(' ');
 }
 
+/** How the widget says that there is nothing to draw. */
+export interface WidgetDataStatusOptions {
+  /**
+   * Where an instrument or an interval with no bars is said: `'status'` (the
+   * default), the box at the top right with its Retry; `'panes'`, centred in
+   * every pane with the price axes blank; or `{ picture }`, the same under a
+   * picture of the host's. Failures keep the box either way.
+   */
+  emptyState?: WidgetEmptyState;
+}
+
 export interface DataStatusHandle {
   readonly el: HTMLElement;
   update(state: DataLoadingSnapshot): void;
@@ -38,6 +50,7 @@ export function mountDataStatus(
   stage: HTMLElement,
   controller: DataLoadingController | null,
   retry: () => void,
+  emptyState: WidgetEmptyState = 'status',
 ): DataStatusHandle {
   const el = h(ctx.document, 'div', 'oac-data-status');
   el.setAttribute('role', 'status');
@@ -45,6 +58,7 @@ export function mountDataStatus(
   el.setAttribute('aria-atomic', 'true');
   el.hidden = true;
   stage.appendChild(el);
+  const emptyPanes = emptyState === 'status' ? null : mountEmptyPanes(ctx, stage, emptyState);
   let state = controller?.getState() ?? null;
   let signature = '';
   let destroyed = false;
@@ -52,6 +66,9 @@ export function mountDataStatus(
   for (const event of ['pointerdown', 'wheel', 'keydown']) el.addEventListener(event, stop);
   const render = (): void => {
     if (destroyed) return;
+    // Said in the panes, it is said there for the studies too: they have no bars to read either.
+    const inPanes = emptyPanes !== null && state?.status === 'empty';
+    emptyPanes?.show(inPanes);
     const rows: { text: string; label?: string; retry?: (() => void) | undefined }[] = [];
     if (state !== null) {
       const symbol = state.request?.symbol ?? '';
@@ -64,6 +81,7 @@ export function mountDataStatus(
           rows.push({ text: widgetText(ctx, 'Refreshing {symbol} {interval}', { symbol, interval }) });
           break;
         case 'empty':
+          if (inPanes) break;
           rows.push({
             text: widgetText(ctx, 'No bars for {symbol} {interval}', { symbol, interval }),
             label: widgetText(ctx, 'Retry chart data'),
@@ -111,7 +129,7 @@ export function mountDataStatus(
     }
     for (const indicator of ctx.chart.indicators()) {
       const status = indicator.dataStatus();
-      if (status === null || status.state === 'ready') continue;
+      if (status === null || status.state === 'ready' || (inPanes && status.state !== 'error')) continue;
       // A study its inputs refuse (a timeframe on transformed bars) says why and
       // offers no retry: the same inputs are refused the same way.
       if (status.state === 'error' && status.error instanceof IndicatorInputError) {
@@ -168,6 +186,7 @@ export function mountDataStatus(
     },
     destroy: () => {
       destroyed = true;
+      emptyPanes?.destroy();
       for (const cleanup of cleanups) cleanup();
       for (const event of ['pointerdown', 'wheel', 'keydown']) el.removeEventListener(event, stop);
       el.remove();

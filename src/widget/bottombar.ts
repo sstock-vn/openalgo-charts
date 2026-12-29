@@ -109,6 +109,10 @@ export interface BottombarOptions {
   now?: (() => number) | undefined;
   /** Zones the timezone menu lists first. Default: those the settings dialog offers. */
   timezones?: readonly string[];
+  /** The scale toggles to show, in this order. Default: all of them, `SCALE_TOGGLES`. */
+  scaleToggles?: readonly BottombarScaleToggle[] | undefined;
+  /** Words on a toggle in place of its glyph. */
+  scaleText?: Partial<Record<BottombarScaleToggle, string>> | undefined;
   /** Called after the bar moves the chart to another zone, for a host that keeps its own copy. */
   onTimezone?(zone: string): void;
 }
@@ -345,6 +349,50 @@ function mountSessionControl(ctx: BottombarContext, host: HTMLElement, controls:
       close?.();
     },
   };
+}
+
+/** The toggles a host asked for, in its order; all of them otherwise. */
+function togglesShown(ids: readonly BottombarScaleToggle[] | undefined): readonly (typeof SCALE_TOGGLES)[number][] {
+  return ids?.flatMap((id) => SCALE_TOGGLES.filter((toggle) => toggle.id === id)) ?? SCALE_TOGGLES;
+}
+
+/** The price scale's toggles, each pressing through `controls`. */
+function scaleToggles(
+  ctx: BottombarContext,
+  opts: BottombarOptions,
+  controls: BottombarControls,
+): { group: HTMLElement; buttons: Map<BottombarScaleToggle, HTMLButtonElement> } {
+  const group = h(ctx.document, 'div', 'oac-bottombar__group oac-bottombar__scale', {
+    role: 'group',
+    'aria-label': widgetText(ctx, 'schema.ui.bottombar.scale', {}, 'Price scale'),
+  });
+  const buttons = new Map<BottombarScaleToggle, HTMLButtonElement>();
+  for (const toggle of togglesShown(opts.scaleToggles)) {
+    const label = widgetText(ctx, toggle.key, {}, toggle.label);
+    const b = h(ctx.document, 'button', 'oac-bottombar__icon', { type: 'button', 'aria-label': label, 'aria-pressed': 'false' });
+    b.dataset.scale = toggle.id;
+    faceOf(b, toggle, opts.scaleText?.[toggle.id]);
+    ctx.tips.attach(b, () => ({
+      title: label,
+      sub: controls.scale() === null ? widgetText(ctx, 'schema.ui.bottombar.noScale', {}, 'Nothing is plotted on the price scale yet') : undefined,
+      side: 'top',
+    }));
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') !== 'true') controls.toggleScale(toggle.id);
+    });
+    group.appendChild(b);
+    buttons.set(toggle.id, b);
+  }
+  return { group, buttons };
+}
+
+/** A toggle's face: the host's words, or its glyph. */
+function faceOf(b: HTMLButtonElement, toggle: (typeof SCALE_TOGGLES)[number], text: string | undefined): void {
+  if (text === undefined) b.appendChild(glyph(b.ownerDocument, chromeIconSvg(toggle.icon), 'chrome'));
+  else {
+    b.classList.add('is-text');
+    b.textContent = text;
+  }
 }
 
 /** Mount the bottom bar into `host`. */
@@ -584,28 +632,7 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
   host.appendChild(clock);
   host.appendChild(h(doc, 'span', 'oac-sep', { role: 'separator' }));
 
-  const scaleGroup = h(doc, 'div', 'oac-bottombar__group oac-bottombar__scale', {
-    role: 'group',
-    'aria-label': widgetText(ctx, 'schema.ui.bottombar.scale', {}, 'Price scale'),
-  });
-  const scaleButtons = new Map<BottombarScaleToggle, HTMLButtonElement>();
-  for (const toggle of SCALE_TOGGLES) {
-    const label = widgetText(ctx, toggle.key, {}, toggle.label);
-    const b = button('oac-bottombar__icon', label);
-    b.dataset.scale = toggle.id;
-    b.setAttribute('aria-pressed', 'false');
-    b.appendChild(glyph(doc, chromeIconSvg(toggle.icon), 'chrome'));
-    ctx.tips.attach(b, () => ({
-      title: label,
-      sub: controls.scale() === null ? widgetText(ctx, 'schema.ui.bottombar.noScale', {}, 'Nothing is plotted on the price scale yet') : undefined,
-      side: 'top',
-    }));
-    b.addEventListener('click', () => {
-      if (b.getAttribute('aria-disabled') !== 'true') controls.toggleScale(toggle.id);
-    });
-    scaleGroup.appendChild(b);
-    scaleButtons.set(toggle.id, b);
-  }
+  const { group: scaleGroup, buttons: scaleButtons } = scaleToggles(ctx, opts, controls);
   host.appendChild(scaleGroup);
 
   function intervalOf(): string | undefined {
@@ -697,6 +724,11 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     const repaintScale = (): void => {
       if (!destroyed) paintScale();
     };
+    // A move of the view can also let go of the range (`rangeSticky: false`).
+    const repaintView = (): void => {
+      repaintScale();
+      if (!destroyed) paintRanges();
+    };
     const repaintAll = (): void => {
       if (!destroyed) {
         paint();
@@ -716,8 +748,8 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
           paintStatus();
         }
       }),
-      chart.on('zoom', repaintScale),
-      chart.on('pan', repaintScale),
+      chart.on('zoom', repaintView),
+      chart.on('pan', repaintView),
       chart.on('dblclick', repaintScale),
       chart.on('destroy', () => {
         if (!destroyed) queueMicrotask(paint);
@@ -816,6 +848,7 @@ export const BOTTOMBAR_CSS = `
 .oac-widget .oac-bottombar button:focus-visible { outline-offset: -1px; }
 .oac-widget .oac-bottombar .oac-glyph > svg { width: 14px; height: 14px; }
 .oac-widget .oac-bottombar__icon { width: 24px; padding: 0; justify-content: center; }
+.oac-widget .oac-bottombar__icon.is-text { width: auto; padding: 0 6px; }
 .oac-widget .oac-bottombar__spacer { flex: 1 1 auto; min-width: 6px; }
 .oac-widget .oac-bottombar__status { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 0 5px; }
 .oac-widget .oac-bottombar__status > b { flex: none; color: ${v('tx')}; font-weight: 600; }

@@ -98,6 +98,8 @@ does not need to be loaded again.
 | `timeFormatter` | `(utcSeconds, tickMark?) => string` | built-in labels in `timezone` | Time axis and crosshair time tag. Outranks `timezone` for labels. |
 | `timezone` | `string` (IANA name) | `'Asia/Kolkata'` | Zone the axis, crosshair tag and calendar-anchored indicators resolve in. **Throws** on a name the runtime does not recognise. See [data-and-time](data-and-time.md). |
 | `timeNavigator` | `boolean \| Partial<TimeNavigatorOptions>` | `true` | Hover-revealed zoom, reset and step controls above the time axis. |
+| `wheel` | `WheelKeyOptions` | `{ shift: 'pan', ctrl: 'cursor' }` | What Shift and Ctrl or Meta make of the wheel. See [interactions](interactions.md). |
+| `paneControls` | `'legend' \| 'corner'` | `'legend'` | Where a pane's own buttons are. See [scales-and-panes](scales-and-panes.md). |
 | `axisChrome` | `AxisChromeOptions` | `{}` (nothing drawn) | `sessionClock` (corner clock in the chart's zone), `barCountdown` (second row in the last-price tag), and `clock`, a **wall-clock UTC seconds** source defaulting to the system clock. Not re-appliable through `applyOptions`; use `setAxisChromeOptions`. See [scales-and-panes](scales-and-panes.md). |
 
 **`DEFAULT_THEME` is `lightTheme`, not `darkTheme`.** A dark shell must pass `{ theme: darkTheme }` explicitly even though the `theme` JSDoc says otherwise.
@@ -481,7 +483,12 @@ widget's ordinary load views use the configured count.
 `setCanvasOptions({ scales: { valuesAt: 'visible' } })` makes the price-axis value tags read the last bar on
 screen instead of the latest one (default `'latest'`); the instrument's last-price line and tag stay on the latest
 price, with the on-screen value tagged beside them; in that mode only the price source or a series of bars keeps a
-last-price line, and a study's line or histogram is tagged like any other value.
+last-price line, and a study's line or histogram is tagged like any other value. `scales.percentSign: 'negative'` signs
+only the losses on a percent axis (default `'always'`; tags are always signed), `grid.placement: 'ticks'` draws the grid
+on the axes' own ticks, and `grid.baselineColor` gives the zero line of a percent axis a colour of its own.
+
+`chart.scrollToLatest()` brings the latest bar back to the gap the chart opens with, at the zoom in force. It is a pan:
+`navigation.panEnabled: false` refuses it.
 
 `timeScale.minVisibleBars` (default `0`, off) keeps that many bars of the data in view
 through a pan, inertia, a zoom and `setVisibleLogicalRange`, the newest ones against

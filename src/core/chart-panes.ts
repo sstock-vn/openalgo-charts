@@ -16,6 +16,7 @@
  * point exports the class and the chart holds it in a private field, so none
  * of it reaches the published declarations.
  */
+import { PaneControls } from '../primitives/pane-controls';
 import { InvalidationLevel } from './invalidate-mask';
 import type { Chart } from './chart';
 import { Pane } from './pane';
@@ -517,7 +518,14 @@ export class ChartPanes {
     return (
       pane !== this._host._primaryPane &&
       pane.series().length === 0 &&
-      pane.primitives().every((primitive) => primitive === this._host._timeNav || this._host._anchored.some((entry) => entry.primitive === primitive))
+      pane
+        .primitives()
+        .every(
+          (primitive) =>
+            primitive === this._host._timeNav ||
+            primitive instanceof PaneControls ||
+            this._host._anchored.some((entry) => entry.primitive === primitive),
+        )
     );
   }
 

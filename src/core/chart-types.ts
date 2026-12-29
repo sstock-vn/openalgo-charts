@@ -14,7 +14,8 @@ import type { RafScheduler, RafCanceller } from './render-loop';
 import type { ChartTheme } from '../theme';
 import type { TimeScaleOptions } from '../scale/time-scale';
 import type { PriceScaleOptions } from '../scale/price-scale';
-import type { TickMarkType } from '../render/axis';
+import type { TickMarkType, TimeLabelOptions } from '../scale/time-marks';
+import type { ValueTagOptions } from './pane-value-tags';
 import type { CanvasOptions, GridOptions } from '../render/grid';
 import type { RenderBackendFactory, RenderBackendKind, RendererChoice, RendererFallbackReason } from '../render/backend';
 import type { PriceScaleId, PriceFormat } from '../model/series';
@@ -27,11 +28,14 @@ import type { CrosshairMode } from '../input/crosshair';
 import type { ShortcutManager, ShortcutManagerOptions } from '../input/shortcuts';
 import type { EventMarkerDetails } from '../primitives/event-markers';
 import type { LegendStatusLineOptions } from '../primitives/pane-legend';
+import type { WheelKeyOptions } from '../input/wheel';
 import type { TimeNavigatorOptions } from '../primitives/time-navigator';
 import type { LogoWatermarkOptions } from '../primitives/watermark';
 import type { TextWatermarkOptions } from '../primitives/text-watermark';
 import type { IndicatorPolicy } from '../model/indicator-policy';
 import type { IndicatorBarSource } from '../model/indicator-bar-source';
+
+export type { WheelKeyOptions } from '../input/wheel';
 
 /** What a wheel zoom holds still. */
 export type ZoomAnchor = 'cursor' | 'right';
@@ -59,6 +63,9 @@ export interface DoubleClickEvent {
   y: number;
   handled: boolean;
 }
+
+export type { TimeLabelOptions } from '../scale/time-marks';
+export type { ValueTagOptions } from './pane-value-tags';
 
 /** Optional background text. Blank text follows the chart's symbol and interval. */
 export interface ChartWatermarkOptions extends Partial<TextWatermarkOptions> {
@@ -112,6 +119,16 @@ export interface AxisChromeOptions {
    * honest about what time its data thinks it is.
    */
   clock?: () => number;
+  /** How the time axis chooses and writes its labels. Chrome, so a saved layout does not carry it. */
+  timeLabels?: TimeLabelOptions;
+  /** Value tags of the series other than the instrument. Chrome, so a saved layout does not carry it. */
+  valueTags?: ValueTagOptions;
+  /**
+   * `A` (fit to the data) and `L` (logarithmic) at the foot of the price axis
+   * the pointer is on, for that axis alone. Default false. Not shown while the
+   * user may not zoom.
+   */
+  priceButtons?: boolean;
 }
 
 /** Options for `Chart.exportSVG`. */
@@ -199,6 +216,13 @@ export interface ChartOptions {
   crosshairSnapToBar?: boolean;
   /** Fit the primary series' scale to that series only. Does not enable auto-fit. Default false. */
   priceOnlyAutoScale?: boolean;
+  /**
+   * Where the buttons for a pane itself are (move, fold, maximize). `'legend'`,
+   * the default, puts them on the first study row of a lower pane; `'corner'`,
+   * at the top right of whichever pane the pointer is on, with one that removes
+   * the pane, and the rows keep only what acts on their study.
+   */
+  paneControls?: 'legend' | 'corner';
   /** Collapse study legend rows into a count without hiding their plots or stopping calculations. Default false. */
   indicatorLegendCollapsed?: boolean;
   /**
@@ -242,6 +266,8 @@ export interface ChartOptions {
    * away from it, which is what a live chart usually wants.
    */
   zoomAnchor?: ZoomAnchor;
+  /** What Shift and Ctrl or Cmd make of the wheel over the plot. Default: Shift pans, Ctrl zooms about the cursor. */
+  wheel?: WheelKeyOptions;
   /**
    * What a double-click on a pane does. `'reset'` (the default, and what the
    * chart has always done) fits every loaded bar on screen and autoscales,

@@ -611,3 +611,53 @@ describe("a bar over a host's own chart", () => {
     expect((host as unknown as FakeElement).children).toHaveLength(0);
   });
 });
+
+describe('the bar as a host sets it', () => {
+  const daily = (): Partial<WidgetOptions> => ({ feed: recordingFeed([]), sessionCalendar: NSE });
+
+  it('leaves room after the latest bar of a range when asked, and none by default', async () => {
+    for (const [bottombar, room] of [
+      [true, 0],
+      [{ rangeOffset: 10 }, 10],
+    ] as const) {
+      const { w, root } = make({ ...daily(), bottombar });
+      await flush();
+      rangeButton(root, '1M').click();
+      await flush();
+      const bars = w.series.getData().length;
+      const view = w.chart.getVisibleLogicalRange();
+      expect(view.to).toBeCloseTo(bars - 0.5 + room, 6);
+      expect(w.range()).toBe('1M');
+    }
+  });
+
+  it('lets go of the range once the reader moves the view, when asked', async () => {
+    for (const [bottombar, kept] of [
+      [true, '1M'],
+      [{ rangeSticky: false }, null],
+    ] as const) {
+      const { w, root } = make({ ...daily(), bottombar });
+      await flush();
+      rangeButton(root, '1M').click();
+      await flush();
+      expect(w.range()).toBe('1M');
+      w.chart.emit('pan', w.chart.getVisibleLogicalRange());
+      expect(w.range()).toBe(kept);
+      expect(rangeButton(root, '1M').getAttribute('aria-pressed')).toBe(String(kept !== null));
+    }
+  });
+
+  it('writes the scale toggles as words, in the order given', async () => {
+    const { w, root } = make({
+      ...daily(),
+      bottombar: { scaleToggles: ['percent', 'log', 'auto'], scaleText: { percent: '%', log: 'log', auto: 'auto' } },
+    });
+    await flush();
+    const buttons = root.querySelectorAll('.oac-bottombar__scale button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['%', 'log', 'auto']);
+    expect(scaleButton(root, 'percent').getAttribute('aria-label')).toBe('Percent scale');
+    scaleButton(root, 'percent').click();
+    // Both are on: a percent axis still fits its data.
+    expect(axis(w)).toMatchObject({ mode: 'percentage', autoFit: true });
+  });
+});

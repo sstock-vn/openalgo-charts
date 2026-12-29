@@ -95,7 +95,8 @@ import { feedSymbolSearch } from './symbol-picker';
 import { mountToasts, type ToastHandle, type ToastKind, type Toaster } from './toast';
 import { applyTokens, themeMode, widgetTokens, type WidgetThemeName } from './tokens';
 import { injectWidgetStyles } from './styles';
-import { mountDataStatus, type DataStatusHandle } from './data-status';
+import { canvasButtonTips } from './canvas-button-tips';
+import { mountDataStatus, type DataStatusHandle, type WidgetDataStatusOptions } from './data-status';
 import {
   attachContextMenu,
   mountIndicatorSettings,
@@ -185,7 +186,8 @@ export interface WidgetOptions
     WidgetKeyOptions,
     WidgetStartOptions,
     WidgetEditingOptions,
-    WidgetObjectsOptions {
+    WidgetObjectsOptions,
+    WidgetDataStatusOptions {
   /** Docked Data and Objects panels. False retains the original Objects dialog. Default true. */
   panels?: boolean;
   /**
@@ -539,6 +541,7 @@ const OWN_OPTIONS = {
   chordStyle: true,
   keyDefaults: true,
   objectsList: true,
+  emptyState: true,
 } satisfies Partial<Record<keyof WidgetOptions, true>> &
   Record<Exclude<keyof WidgetOptions, keyof ChartOptions | (typeof BOTTOMBAR_OPTION_KEYS | typeof EDITING_OPTION_KEYS)[number]>, true>;
 const WIDGET_ONLY_KEYS: readonly string[] = [...Object.keys(OWN_OPTIONS), ...BOTTOMBAR_OPTION_KEYS, ...EDITING_OPTION_KEYS];
@@ -739,55 +742,6 @@ function eventDetailsPopup(ctx: WidgetContext, chartEl: HTMLElement, options: Wi
   return () => {
     for (const off of offs) off();
     eventDetails.destroy();
-  };
-}
-
-/**
- * A study legend's eye, gear and cross and the cross on an order or position
- * line are painted on the canvas, with no element to carry a name, so the
- * chart's hover id raises the widget's tip at the pointer saying what a press
- * does. Returns the teardown.
- */
-function canvasButtonTips(ctx: WidgetContext, chartEl: HTMLElement): () => void {
-  const spot = h(ctx.document, 'span', 'oac-tip-spot', { 'aria-hidden': 'true' });
-  ctx.root.appendChild(spot);
-  let said: string | null = null;
-  const words = (id: string): string | null => {
-    const sep = id.lastIndexOf('::');
-    if (sep < 0) return null;
-    const owner = id.slice(0, sep),
-      action = id.slice(sep + 2);
-    // The trade tier's lines hit-test as order: and position:, the chart's own trading layer as ord: and pos:.
-    if (/^(?:ord|order):/.test(owner)) return action === 'close' ? widgetText(ctx, 'Cancel order') : null;
-    if (/^(?:pos|position):/.test(owner)) return action === 'close' ? widgetText(ctx, 'Close position') : null;
-    const study = owner.startsWith('indicator:') ? ctx.chart.indicators().find((item) => item.id === owner.slice('indicator:'.length)) : undefined;
-    if (study === undefined) return null;
-    const name = study.name;
-    return action === 'hide'
-      ? widgetText(ctx, study.visible() ? 'Hide {name}' : 'Show {name}', { name })
-      : action === 'settings'
-        ? widgetText(ctx, 'Settings for {name}', { name })
-        : action === 'close'
-          ? widgetText(ctx, 'Remove {name}', { name })
-          : null;
-  };
-  ctx.tips.attach(spot, () => (said === null ? null : { title: said, side: 'bottom' }));
-  const move = (e: PointerEvent): void => {
-    const root = ctx.root.getBoundingClientRect();
-    spot.style.left = `${e.clientX - root.left}px`;
-    spot.style.top = `${e.clientY - root.top}px`;
-  };
-  chartEl.addEventListener('pointermove', move);
-  const off = ctx.chart.on('hover', (payload) => {
-    const id = (payload as { id: string | null }).id;
-    said = id === null ? null : words(id);
-    if (said !== null) ctx.tips.show(spot);
-    else if (ctx.tips.target() === spot) ctx.tips.hide();
-  });
-  return () => {
-    off();
-    chartEl.removeEventListener('pointermove', move);
-    spot.remove();
   };
 }
 
@@ -1030,9 +984,7 @@ class WidgetImpl implements Widget {
     });
     this._cleanups.push(canvasButtonTips(this.context, chartEl));
     if (options.eventDetails !== false) this._cleanups.push(eventDetailsPopup(this.context, chartEl, options));
-    this._dataStatus = mountDataStatus(this.context, stage, this.dataController, () => {
-      void this.reload();
-    });
+    this._dataStatus = mountDataStatus(this.context, stage, this.dataController, () => void this.reload(), options.emptyState);
     if (options.panels !== false) {
       this._dock = mountPanelDock(this.context, stage, {
         data: (host) => mountDataWindow(this.context, host),

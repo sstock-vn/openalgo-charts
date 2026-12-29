@@ -22,6 +22,9 @@ export type {
   LayoutChangeEvent,
   LayoutSetter,
   AxisChromeOptions,
+  TimeLabelOptions,
+  ValueTagOptions,
+  WheelKeyOptions,
   ZoomAnchor,
   DoubleClickAction,
   DoubleClickOptions,
@@ -325,7 +328,7 @@ export type {
   LegendStatusLineOptions,
 } from './primitives/pane-legend';
 export { TimeNavigator, DEFAULT_TIME_NAVIGATOR_OPTIONS } from './primitives/time-navigator';
-export type { TimeNavigatorOptions, TimeNavigatorAction } from './primitives/time-navigator';
+export type { TimeNavigatorOptions, TimeNavigatorAction, TimeNavigatorButtonStyle } from './primitives/time-navigator';
 export { EventMarkers } from './primitives/event-markers';
 export type {
   ChartEvent,

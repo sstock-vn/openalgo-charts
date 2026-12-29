@@ -66,6 +66,9 @@ describe('axis tags read the last bar on screen', () => {
     chart.setCanvasOptions({ scales: { valuesAt: 'visible' } });
     chart.setVisibleLogicalRange({ from: 20, to: 81 });
     expect(texts(chart)).toContain('140.5');
+    // Half a bar further on, bar 82 is still past the edge: only its slot begins there.
+    chart.setVisibleLogicalRange({ from: 20, to: 81.4 });
+    expect(texts(chart)).toContain('140.5');
     chart.setVisibleLogicalRange({ from: 140, to: 199 });
     // Back at the latest bar the two are one tag, not two.
     expect(texts(chart).filter((t) => t === '199.5')).toHaveLength(1);

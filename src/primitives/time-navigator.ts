@@ -16,7 +16,18 @@ import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, Z
 import { parseColor, withAlpha } from '../render/pill';
 
 /** Command each button runs. These are `Chart` shortcut command ids. */
-export type TimeNavigatorAction = 'zoomOut' | 'zoomIn' | 'resetScale' | 'panLeftBar' | 'panRightBar';
+export type TimeNavigatorAction = 'zoomOut' | 'zoomIn' | 'resetScale' | 'panLeftBar' | 'panRightBar' | 'scrollToLatest';
+
+/** Colours of the button plates, where the theme's own mix is not the look wanted. */
+export interface TimeNavigatorButtonStyle {
+  background?: string;
+  hoverBackground?: string;
+  /** Outline. `'transparent'` leaves it out. */
+  border?: string;
+  icon?: string;
+  /** A soft shadow under the plate in this colour. Default none. */
+  shadow?: string;
+}
 
 export interface TimeNavigatorOptions {
   /** Prefix for hit ids. Lets a host run more than one. */
@@ -43,6 +54,13 @@ export interface TimeNavigatorOptions {
   hints: Partial<Record<TimeNavigatorAction, string>>;
   /** Show the tooltip above the hovered button. */
   showTooltip: boolean;
+  /**
+   * A button at the bottom right of the plot that scrolls back to the latest
+   * bar, there for as long as that bar is off screen to the right. Default false.
+   */
+  latestButton: boolean;
+  /** Plate colours. Unset fields keep the ones mixed from the theme. */
+  buttonStyle: TimeNavigatorButtonStyle;
   font: number;
   radius: number;
   zOrder: ZOrder;
@@ -54,6 +72,7 @@ const DEFAULT_LABELS: Record<TimeNavigatorAction, string> = {
   resetScale: 'Reset view',
   panLeftBar: 'Move left',
   panRightBar: 'Move right',
+  scrollToLatest: 'Scroll to the latest bar',
 };
 
 export const DEFAULT_TIME_NAVIGATOR_OPTIONS: TimeNavigatorOptions = {
@@ -68,6 +87,8 @@ export const DEFAULT_TIME_NAVIGATOR_OPTIONS: TimeNavigatorOptions = {
   labels: DEFAULT_LABELS,
   hints: {},
   showTooltip: true,
+  latestButton: false,
+  buttonStyle: {},
   font: 11,
   radius: 6,
   zOrder: 'top',
@@ -86,6 +107,8 @@ export class TimeNavigator implements IPrimitive {
   private _host: PrimitiveHost | null = null;
   /** Button geometry from the last paint, in media px relative to the plot. */
   private _boxes: Box[] = [];
+  /** The way back to the latest bar, while it is offered. */
+  private _latest: Box | null = null;
   /** Pointer in plot-local media px, or null when it left the pane. */
   private _pointer: { x: number; y: number } | null = null;
   /** 0 hidden, 1 fully shown. Eased toward the target each frame. */
@@ -131,11 +154,12 @@ export class TimeNavigator implements IPrimitive {
    * should too.
    */
   public setPointer(p: { x: number; y: number } | null): void {
-    const was = this._pointer;
+    const was = this._pointer,
+      wasOver = this._hoveredAction();
     this._pointer = p;
     // Only repaint when the reveal state could actually change, so ordinary
     // crosshair movement across the chart body costs nothing.
-    if ((was === null) !== (p === null) || this._opacity > 0 || this._targetOpacity() > 0) {
+    if ((was === null) !== (p === null) || this._opacity > 0 || this._targetOpacity() > 0 || wasOver !== this._hoveredAction()) {
       this._host?.requestUpdate();
     }
   }
@@ -174,8 +198,19 @@ export class TimeNavigator implements IPrimitive {
       const step = dt / o.fadeSeconds;
       this._opacity += Math.sign(target - this._opacity) * Math.min(step, Math.abs(target - this._opacity));
     }
+    this._boxes = [];
+    this._latest = null;
+    // Not part of the fade: it says where the view is, so it stands without a pointer near.
+    if (o.latestButton && rc.timeScale.rightOffset < 0) {
+      const at = { x: rc.plotWidth - o.size - o.bottomMargin, y: rc.plotHeight - o.bottomMargin - o.size };
+      this._latest = { action: 'scrollToLatest', ...at, w: o.size, h: o.size };
+      const hot = this._hoveredAction() === 'scrollToLatest';
+      ctx.save();
+      this._button(ctx, this._latest, hot, rc, dpr);
+      if (o.showTooltip && hot) this._tooltip(ctx, this._latest, rc, dpr);
+      ctx.restore();
+    }
     if (this._opacity <= 0.001) {
-      this._boxes = [];
       this._opacity = 0;
       return;
     }
@@ -196,7 +231,6 @@ export class TimeNavigator implements IPrimitive {
     const startX = (rc.plotWidth - total) / 2;
     const y = rc.plotHeight - o.bottomMargin - size;
 
-    this._boxes = [];
     let x = startX;
     for (let i = 0; i < o.buttons.length; i++) {
       const action = o.buttons[i] as TimeNavigatorAction | null; // i is inside the list
@@ -213,18 +247,21 @@ export class TimeNavigator implements IPrimitive {
     ctx.save();
     ctx.globalAlpha = this._opacity;
     for (const b of this._boxes) this._button(ctx, b, b.action === hovered, rc, dpr);
-    if (o.showTooltip && hovered !== null) this._tooltip(ctx, hovered, rc, dpr);
+    const over = this._boxes.find((b) => b.action === hovered);
+    if (o.showTooltip && over !== undefined) this._tooltip(ctx, over, rc, dpr);
     ctx.restore();
+  }
+
+  private _boxAt(x: number, y: number): Box | undefined {
+    const shown = this._latest === null ? this._boxes : [...this._boxes, this._latest];
+    return shown.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
   }
 
   /** Which button the pointer is over, or null. */
   private _hoveredAction(): TimeNavigatorAction | null {
     const p = this._pointer;
     if (p === null) return null;
-    for (const b of this._boxes) {
-      if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b.action;
-    }
-    return null;
+    return this._boxAt(p.x, p.y)?.action ?? null;
   }
 
   private _button(ctx: CanvasRenderingContext2D, b: Box, hot: boolean, rc: PrimitiveRenderContext, dpr: number): void {
@@ -239,14 +276,24 @@ export class TimeNavigator implements IPrimitive {
     ctx.roundRect(x, y, w, h, r);
     // An opaque plate: these sit over candles, and a translucent one leaves the
     // series showing through the glyph, which reads as a rendering fault.
-    ctx.fillStyle = hot ? mix(rc.theme.background, rc.theme.axisText, 0.28) : mix(rc.theme.background, rc.theme.axisText, 0.12);
+    const look = o.buttonStyle;
+    const plate = look.background ?? mix(rc.theme.background, rc.theme.axisText, 0.12);
+    ctx.fillStyle = hot ? (look.hoverBackground ?? look.background ?? mix(rc.theme.background, rc.theme.axisText, 0.28)) : plate;
+    if (look.shadow !== undefined) {
+      ctx.shadowColor = look.shadow;
+      ctx.shadowBlur = 4 * dpr;
+      ctx.shadowOffsetY = 2 * dpr;
+    }
     ctx.fill();
-    ctx.strokeStyle = withAlpha(rc.theme.axisLine, hot ? 1 : 0.8);
+    if (look.shadow !== undefined) {
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = ctx.shadowOffsetY = 0;
+    }
+    ctx.strokeStyle = look.border ?? withAlpha(rc.theme.axisLine, hot ? 1 : 0.8);
     ctx.lineWidth = Math.max(1, Math.round(dpr));
     ctx.stroke();
 
-    ctx.strokeStyle = rc.theme.axisText;
-    ctx.fillStyle = rc.theme.axisText;
+    ctx.strokeStyle = look.icon ?? rc.theme.axisText;
     ctx.lineWidth = Math.max(1, Math.round(1.5 * dpr));
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -283,16 +330,21 @@ export class TimeNavigator implements IPrimitive {
         ctx.lineTo(cx + g * 0.5, cy);
         ctx.lineTo(cx - g * 0.55, cy + g);
         break;
+      case 'scrollToLatest':
+        for (const dx of [-g * 0.5, g * 0.6]) {
+          ctx.moveTo(cx + dx - g * 0.5, cy - g * 0.9);
+          ctx.lineTo(cx + dx + g * 0.4, cy);
+          ctx.lineTo(cx + dx - g * 0.5, cy + g * 0.9);
+        }
+        break;
     }
     ctx.stroke();
   }
 
-  private _tooltip(ctx: CanvasRenderingContext2D, action: TimeNavigatorAction, rc: PrimitiveRenderContext, dpr: number): void {
+  private _tooltip(ctx: CanvasRenderingContext2D, box: Box, rc: PrimitiveRenderContext, dpr: number): void {
     const o = this._opts;
-    const box = this._boxes.find((b) => b.action === action);
-    if (box === undefined) return;
-    const label = o.labels[action] ?? DEFAULT_LABELS[action];
-    const hint = o.hints[action];
+    const label = o.labels[box.action] ?? DEFAULT_LABELS[box.action];
+    const hint = o.hints[box.action];
 
     ctx.font = `${o.font * dpr}px ui-sans-serif, system-ui, sans-serif`;
     ctx.textBaseline = 'middle';
@@ -335,23 +387,14 @@ export class TimeNavigator implements IPrimitive {
    * click from the chart body underneath it.
    */
   public hitTest(x: number, y: number): PrimitiveHit | null {
-    if (this._opacity < 0.5) return null;
-    for (const b of this._boxes) {
-      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-        return {
-          externalId: `${this._opts.id}::${b.action}`,
-          zOrder: 'top',
-          distance: 0,
-          cursor: 'pointer',
-        };
-      }
-    }
-    return null;
+    const box = this._boxAt(x, y);
+    if (box === undefined || (box !== this._latest && this._opacity < 0.5)) return null;
+    return { externalId: `${this._opts.id}::${box.action}`, zOrder: 'top', distance: 0, cursor: 'pointer' };
   }
 }
 
 /** Blend two colours; `t` 0 -> a, 1 -> b. Used for opaque plates over the series. */
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const ca = parseColor(a);
   const cb = parseColor(b);
   if (ca === null || cb === null) return a;
