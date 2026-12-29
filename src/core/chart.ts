@@ -657,6 +657,11 @@ export class Chart {
     return id === null ? [] : this._dataLayer.seriesBars(id);
   }
 
+  /** Whether the price axes quote nothing: asked for, and the primary series has no bar. What they hold is an earlier range. */
+  public _axesBlank(): boolean {
+    return this._axisChrome.blankWhenEmpty === true && this.primaryBars().length === 0;
+  }
+
   public get timeScale(): TimeScale {
     return this._timeScale;
   }
@@ -1374,11 +1379,12 @@ export class Chart {
 
   /**
    * Map a container-relative media-px Y back to a price on a pane (inverse of
-   * priceToCoordinate). Null where that is, for the same panes. Both default
-   * to the primary price pane wherever it sits.
+   * priceToCoordinate). Null where that is, for the same panes, and while the
+   * axes are blank (`AxisChromeOptions.blankWhenEmpty`). Both default to the
+   * primary price pane wherever it sits.
    */
   public coordinateToPrice(y: number, paneIndex = this._primaryIndex()): number | null {
-    const pane = this._layout._mappedPane(paneIndex);
+    const pane = this._axesBlank() ? null : this._layout._mappedPane(paneIndex);
     return pane && pane.yToPrice(y - this._paneLayout()[paneIndex]!.top);
   }
 
@@ -1981,7 +1987,7 @@ export class Chart {
       const price =
         priceScaleId === undefined
           ? (click.price ?? null)
-          : Object.prototype.hasOwnProperty.call(pane.scaleStates(), priceScaleId)
+          : !this._axesBlank() && Object.prototype.hasOwnProperty.call(pane.scaleStates(), priceScaleId)
             ? pane.scaleFor(priceScaleId).yToPrice(point.y)
             : null;
       return kind === 'price' || price === null ? price : { time: click.time ?? Number.NaN, price };
@@ -2357,7 +2363,7 @@ export class Chart {
       dragId: this._input._dragId,
       sessionClock: this._sessionClockOptions(),
       barCountdown: this._barCountdownOptions(),
-      blankAxes: this._axisChrome.blankWhenEmpty === true && this._dataLayer.baseIndex < 0,
+      blankAxes: this._axesBlank(),
       valueTags: this._axisChrome.valueTags,
       symbol: this._dataContext?.symbol,
       timeLabels: timeLabelFrame(this._axisChrome.timeLabels, this._timeMarks, this._timeScale, this._dataLayer, this._timezone),

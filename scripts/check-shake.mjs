@@ -309,9 +309,9 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 // back to the latest bar are options every chart reads as it paints or takes input, so they ship here, off by
 // default. 96971 bytes (94.70 KiB), up 4027; allow 94.70 KiB.
 //
-// Blank price axes for a chart without bars, and navigator hints written by `formatCombo`. 97152 bytes (94.88 KiB),
-// up 181; allow 94.88 KiB.
-const LIMIT_BYTES = 97152;
+// Blank price axes, on the canvas and in pointer events, for a chart without bars, and navigator hints written by
+// `formatCombo`. 97195 bytes (94.92 KiB), up 224; allow 94.92 KiB.
+const LIMIT_BYTES = 97195;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.

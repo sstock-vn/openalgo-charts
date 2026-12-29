@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Bar, DataFeed } from '../src/index';
 import '../src/indicators/index';
+import { contextMenuEntries } from '../src/widget/dialogs/context-menu';
 import { createWidget, type Widget, type WidgetOptions } from '../src/widget/widget';
 import { ensureWindowGlobal, fakeContainer, fakeWidgetDocument, type FakeElement } from './helpers/fake-dom-widget';
 
@@ -43,6 +44,7 @@ async function make(options: WidgetOptions = {}): Promise<{ widget: Widget; root
   return { widget, root: widget.root as unknown as FakeElement };
 }
 const notices = (root: FakeElement): FakeElement[] => root.querySelectorAll('.oac-empty-pane');
+const axisColumns = (widget: Widget): number[] => widget.chart.panes().map((_, i) => widget.chart.priceAxisLayout(i).length);
 const box = (root: FakeElement): FakeElement => root.querySelector('.oac-data-status')!;
 
 describe('an interval with no bars', () => {
@@ -62,7 +64,7 @@ describe('an interval with no bars', () => {
     await flush();
     expect(notices(root).map((n) => n.textContent)).toEqual(['No data', 'No data']);
     expect(box(root).hidden).toBe(true);
-    expect(widget.chart.axisChromeOptions().blankWhenEmpty).toBe(true);
+    expect(axisColumns(widget)).toEqual([0, 0]);
     // One announcement, not one per pane.
     expect(notices(root).filter((n) => n.getAttribute('aria-hidden') === 'true')).toHaveLength(1);
   });
@@ -95,5 +97,31 @@ describe('an interval with no bars', () => {
     expect(ghosts()).toEqual([0]);
     widget.chart.maximizePane(1);
     expect(ghosts()).toEqual([1, 0]);
+  });
+
+  it('blanks the axes while another series has bars', async () => {
+    const { widget, root } = await make({ emptyState: 'panes' });
+    widget.chart.addIndicator('rsi');
+    widget.chart.addSeries('line').setData(BARS);
+    expect(axisColumns(widget)).toEqual([1, 1, 1]);
+    widget.setInterval('1h');
+    await flush();
+    expect(notices(root)).toHaveLength(3);
+    expect(axisColumns(widget)).toEqual([0, 0, 0]);
+  });
+
+  it('offers no order and no alert at the price the last instrument had there', async () => {
+    const feedOfOne: DataFeed = { getBars: async ({ symbol }) => (symbol === 'AAA' ? BARS : []) };
+    const { widget } = await make({ emptyState: 'panes', feed: feedOfOne });
+    const priced = (): string[] => {
+      const input = (widget.chart as unknown as { _input: { _contextMenuEvent(e: unknown, target: unknown): never } })._input;
+      const event = input._contextMenuEvent({ preventDefault() {} }, { x: 300, y: 100, pane: 0, localY: 100, paneHeight: 400 });
+      const entries = contextMenuEntries(widget.context, event, { onOrder: () => {} }) as { label?: string }[];
+      return entries.map((entry) => entry.label ?? '').filter((label) => / at \d/.test(label));
+    };
+    expect(priced().length).toBeGreaterThan(0);
+    widget.setSymbol('BBB', 'X');
+    await flush();
+    expect(priced()).toEqual([]);
   });
 });

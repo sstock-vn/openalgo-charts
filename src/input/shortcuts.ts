@@ -297,7 +297,7 @@ export class ShortcutManager {
   /** The first chord of each bound command, as `formatCombo` writes it, but that the `=` key reads "+": it zooms in. */
   public hints(): Record<string, string> {
     const bound = this.list().filter((e) => e.combos.length > 0);
-    return Object.fromEntries(bound.map((e) => [e.command, formatCombo(e.combos[0]!.replace(/Equal$/, 'NumpadAdd'))]));
+    return Object.fromEntries(bound.map((e) => [e.command, formatCombo(e.combos[0]!.replace(/\bEqual$/, 'NumpadAdd'))]));
   }
 
   /** Resolve a keyboard event to a command id (or null). */

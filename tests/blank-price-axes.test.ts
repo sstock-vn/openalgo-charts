@@ -92,6 +92,19 @@ describe('price axes of a chart with no bars', () => {
     expect(strokes()).toBeGreaterThan(blank);
   });
 
+  it('give the pointer no price', () => {
+    const { chart, series, el } = mount(true);
+    const prices: (number | null)[] = [];
+    chart.on('crosshair:move', (event) => prices.push(event.price));
+    numbers(chart, el, 0);
+    expect(prices[prices.length - 1]).toBeGreaterThan(0);
+    expect(chart.coordinateToPrice(60)).toBeGreaterThan(0);
+    series.setData([]);
+    numbers(chart, el, 0);
+    expect(prices[prices.length - 1]).toBeNull();
+    expect(chart.coordinateToPrice(60)).toBeNull();
+  });
+
   it('keep what they held by default', () => {
     const { chart, series, el } = mount(undefined);
     chart.setPriceAxisAutoFit(0, 'right', false);

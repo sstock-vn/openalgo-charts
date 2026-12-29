@@ -174,6 +174,7 @@ export interface InputHost {
   _now: Chart['_now'];
   _pixelRatio: Chart['_pixelRatio'];
   _renderContext: Chart['_renderContext'];
+  _axesBlank: Chart['_axesBlank'];
   _paneLayout: Chart['_paneLayout'];
   _bottomPaneIndex: Chart['_bottomPaneIndex'];
   _ensureScaled: Chart['_ensureScaled'];
@@ -492,12 +493,12 @@ export class ChartInput {
   }
 
   /**
-   * The price under a pane-local y, for an event payload. Null on a strip: it
-   * plots nothing, so a price read off it would place a drawing, an alert or a
-   * pick somewhere nobody can see.
+   * The price under a pane-local y, for an event payload. Null on a strip or by
+   * a blank axis: a drawing, alert or order placed there is one nobody can see.
    */
   private _priceAt(paneIndex: number, y: number): number | null {
-    return this._host._layout._collapsedShown(paneIndex) ? null : (this._host._panes[paneIndex]?.yToPrice(y) ?? null);
+    if (this._host._axesBlank() || this._host._layout._collapsedShown(paneIndex)) return null;
+    return this._host._panes[paneIndex]?.yToPrice(y) ?? null;
   }
 
   /** Resume overlay repaints after the native context menu closes. */

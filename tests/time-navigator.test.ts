@@ -312,6 +312,8 @@ describe('chart time navigator', () => {
     expect(manager.hints()).toMatchObject({ zoomIn: '+', zoomOut: '-', panLeftBar: '\u2190', resetScale: formatCombo('Alt+KeyR') });
     manager.setBinding('panLeftBar', 'KeyJ');
     expect(manager.hints().panLeftBar).toBe('J');
+    manager.setBinding('zoomIn', 'NumpadEqual');
+    expect(manager.hints().zoomIn).toBe(formatCombo('NumpadEqual'));
   });
 
   it('keeps the navigator on the bottom pane when panes are added', () => {

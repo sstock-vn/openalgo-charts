@@ -130,10 +130,11 @@ export interface AxisChromeOptions {
    */
   priceButtons?: boolean;
   /**
-   * Leave the price axes blank while the chart has no bar: no ladder, no tag
-   * and no price under the crosshair, whatever range they hold. Default false,
-   * an axis keeps quoting the range it last had. Chrome, so a saved layout does
-   * not carry it.
+   * Leave every price axis blank while the primary series has no bar, whatever
+   * range it holds and whatever other series have: no ladder, no tag, no price
+   * under the crosshair, and none in a pointer event, so a menu has no price to
+   * order at. Default false, an axis keeps quoting the range it last had.
+   * Chrome, so a saved layout does not carry it.
    */
   blankWhenEmpty?: boolean;
 }
