@@ -1728,6 +1728,7 @@ export class Chart {
     }
     if (patch.timeLabels !== undefined) this._axisChrome.timeLabels = { ...this._axisChrome.timeLabels, ...patch.timeLabels };
     if (patch.priceButtons !== undefined) this._axisChrome.priceButtons = patch.priceButtons;
+    if (patch.blankWhenEmpty !== undefined) this._axisChrome.blankWhenEmpty = patch.blankWhenEmpty;
     if (patch.valueTags !== undefined) this._axisChrome.valueTags = { ...this._axisChrome.valueTags, ...patch.valueTags };
     this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     this._layoutChanged('setAxisChromeOptions');
@@ -2356,6 +2357,7 @@ export class Chart {
       dragId: this._input._dragId,
       sessionClock: this._sessionClockOptions(),
       barCountdown: this._barCountdownOptions(),
+      blankAxes: this._axisChrome.blankWhenEmpty === true && this._dataLayer.baseIndex < 0,
       valueTags: this._axisChrome.valueTags,
       symbol: this._dataContext?.symbol,
       timeLabels: timeLabelFrame(this._axisChrome.timeLabels, this._timeMarks, this._timeScale, this._dataLayer, this._timezone),

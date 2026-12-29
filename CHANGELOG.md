@@ -2,6 +2,22 @@
 
 All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
 
+## Unreleased
+
+### Added
+
+- **`axisChrome.blankWhenEmpty`**: a chart with no bar leaves its price axes blank: no ladder, no tag and no price under
+  the crosshair. Off by default; the widget sets it with an `emptyState` said in the panes.
+
+### Fixed
+
+- **`emptyState: 'panes'` left the ladder on an axis scaled by hand or held to a declared range** (an RSI's 0 to 100),
+  and the crosshair read a price off an axis that had none.
+- **The time navigator's own key hints are written as `formatCombo` writes them**: arrows as arrows, where they were `<`
+  and `>`, and a Mac's own signs (`⌘`, `⌥`), where they were `Cmd` and `Alt`.
+
+Chart-only import +181 bytes Brotli.
+
 ## 0.2.1
 
 Every option below defaults to what the chart did before.

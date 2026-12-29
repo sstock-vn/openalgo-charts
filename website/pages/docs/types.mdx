@@ -155,6 +155,8 @@ interface AxisChromeOptions {
   valueTags?: ValueTagOptions;
   /** `A` (fit) and `L` (logarithmic) at the foot of the price axis under the pointer (since 0.2.1). Default false. */
   priceButtons?: boolean;
+  /** Leave the price axes blank while the chart has no bar (unreleased). Default false. */
+  blankWhenEmpty?: boolean;
   /**
    * Wall-clock UTC seconds. Both readings are times of day, so neither can use
    * `now`, which is a monotonic animation clock and not a calendar. Defaults to

@@ -340,6 +340,13 @@ Since 0.2.1, `priceButtons: true` draws `A` (fit to the data) and `L` (logarithm
 the price axis under the pointer, for that axis alone. They are not drawn while
 `navigation.zoomEnabled` is false.
 
+### Blank axes without bars
+
+`blankWhenEmpty: true` (unreleased) leaves the price axes blank while the chart has no bar: no
+ladder, no tag and no price under the crosshair. By default an axis keeps quoting the range it last
+had. A range set by hand is kept, and shows again with the next bars. The widget sets it when
+`emptyState` is said in the panes.
+
 ## Axis label priority
 
 The price axis is a narrow strip that several things want to write in at once, and two tags

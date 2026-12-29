@@ -167,6 +167,7 @@ interface GridContext {
   showVertGrid: boolean;
   showHorzGrid: boolean;
   collapsed?: boolean | undefined;
+  blankAxes?: boolean | undefined;
 }
 
 /**
@@ -179,6 +180,7 @@ export function paintGrid(g: CanvasRenderingContext2D, ctx: GridContext, layout:
   const opts = ctx.canvasOptions?.grid,
     open = ctx.collapsed !== true;
   const { plotWidth, plotHeight } = layout;
+  const priced = scale.scaled && ctx.blankAxes !== true;
   const frame = { ...opts, spacing: opts?.spacing ?? 60, vertLines: ctx.showVertGrid && open, horzLines: ctx.showHorzGrid && open };
   const inside = (at: number[], end: number): number[] => at.filter((p) => p > 0 && p < end);
   const lines = computeGridLines(plotWidth, plotHeight, frame);
@@ -191,7 +193,7 @@ export function paintGrid(g: CanvasRenderingContext2D, ctx: GridContext, layout:
         plotWidth,
       );
     if (frame.horzLines)
-      lines.horizontals = scale.scaled
+      lines.horizontals = priced
         ? inside(
             priceLadder(scale, plotHeight).map((price) => scale.priceToY(price)),
             plotHeight,
@@ -201,7 +203,7 @@ export function paintGrid(g: CanvasRenderingContext2D, ctx: GridContext, layout:
   if (lines.verticals.length > 0 || lines.horizontals.length > 0)
     drawGrid(g, lines, plotWidth, plotHeight, ctx.dpr, resolveGridStyle(ctx.theme, opts, ctx.dpr));
   const color = opts?.baselineColor;
-  if (color === undefined || scale.baseline === null || !scale.scaled || !open) return;
+  if (color === undefined || scale.baseline === null || !priced || !open) return;
   const zero = { verticals: [], horizontals: inside([scale.priceToY(scale.baseline)], plotHeight) };
   drawGrid(g, zero, plotWidth, plotHeight, ctx.dpr, { color, lineWidth: 1, crisp: true });
 }

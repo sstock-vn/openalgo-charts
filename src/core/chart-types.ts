@@ -129,6 +129,13 @@ export interface AxisChromeOptions {
    * user may not zoom.
    */
   priceButtons?: boolean;
+  /**
+   * Leave the price axes blank while the chart has no bar: no ladder, no tag
+   * and no price under the crosshair, whatever range they hold. Default false,
+   * an axis keeps quoting the range it last had. Chrome, so a saved layout does
+   * not carry it.
+   */
+  blankWhenEmpty?: boolean;
 }
 
 /** Options for `Chart.exportSVG`. */

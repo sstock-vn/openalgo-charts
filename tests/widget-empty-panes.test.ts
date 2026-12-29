@@ -62,7 +62,7 @@ describe('an interval with no bars', () => {
     await flush();
     expect(notices(root).map((n) => n.textContent)).toEqual(['No data', 'No data']);
     expect(box(root).hidden).toBe(true);
-    expect(widget.chart.panes().map((pane) => pane.priceScale.scaled)).toEqual([false, false]);
+    expect(widget.chart.axisChromeOptions().blankWhenEmpty).toBe(true);
     // One announcement, not one per pane.
     expect(notices(root).filter((n) => n.getAttribute('aria-hidden') === 'true')).toHaveLength(1);
   });
