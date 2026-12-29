@@ -668,6 +668,47 @@ describe('the bar as a host sets it', () => {
     expect(w.range()).toBe('1M');
   });
 
+  it('lets go of a range the reader pans away from while its history loads', async () => {
+    const options = daily();
+    let release: (() => void) | null = null;
+    let hold = false;
+    const { w, root } = make({
+      ...options,
+      lookbackBars: 5,
+      // On the interval in force, so only older history is waited for.
+      ranges: [{ id: '1M', label: '1M', interval: '1d', unit: 'month', count: 1 }],
+      bottombar: { rangeSticky: false },
+      feed: {
+        getBars: async (req) => {
+          if (hold) await new Promise<void>((resolve) => (release = resolve));
+          return options.feed!.getBars(req);
+        },
+      },
+    });
+    await flush();
+    hold = true;
+    const placed = w.setRange('1M');
+    await flush();
+    expect(release).not.toBeNull();
+    w.chart.setVisibleLogicalRange({ from: -3, to: 3 });
+    hold = false;
+    release!();
+    expect((await placed).status).toBe('cancelled');
+    expect(w.range()).toBeNull();
+    expect(rangeButton(root, '1M').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('gives the phone sheet the same scale toggles', async () => {
+    const shown = async (scaleToggles?: readonly ('auto' | 'log' | 'percent')[]): Promise<(string | undefined)[]> => {
+      const { root } = make({ ...daily(), mobile: 'always', bottombar: scaleToggles === undefined ? true : { scaleToggles } });
+      await flush();
+      root.querySelector('[data-mobile-action="more"]')!.click();
+      return root.querySelectorAll('[data-mobile-action="scale"]').map((b) => b.dataset.scale);
+    };
+    expect(await shown()).toEqual(['auto', 'log', 'percent']);
+    expect(await shown(['percent', 'log'])).toEqual(['percent', 'log']);
+  });
+
   it('writes the scale toggles as words, in the order given', async () => {
     const { w, root } = make({
       ...daily(),

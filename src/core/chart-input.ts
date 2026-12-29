@@ -39,7 +39,7 @@ import { barAtIndex } from '../model/data-layer';
 import { KineticAnimation } from '../input/kinetic';
 import { routeWheel, wheelPixels, wheelLogFactor, type WheelKeyOptions } from '../input/wheel';
 import { magnetSnapPrice } from '../input/crosshair';
-import { ShortcutManager } from '../input/shortcuts';
+import { BUILTIN_COMMANDS, ShortcutManager } from '../input/shortcuts';
 import { pinchState, pinchDelta, type PinchState } from '../input/touch';
 import type { PrimitiveHit } from '../primitives/primitive';
 import { dispatch } from '../helpers/dispatch';
@@ -1620,8 +1620,8 @@ export class ChartInput {
 
   /** Whether the navigation policy lets a shortcut or navigator command run. */
   public _navigationAllowed(command: string): boolean {
-    // Every command that moves the view without resizing it is named for it.
-    if (/^(pan|scroll)/.test(command)) return this._host._navigation.panEnabled !== false;
+    // Every built-in that moves the view without resizing it is named for it; a host's own command may be named anything.
+    if (BUILTIN_COMMANDS.has(command) && /^(pan|scroll)/.test(command)) return this._host._navigation.panEnabled !== false;
     switch (command) {
       case 'zoomIn':
       case 'zoomOut':

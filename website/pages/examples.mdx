@@ -205,6 +205,46 @@ chart.setPrimaryPaneIndex(chart.panes().length - 1);
 show();
 return chart;`} />
 
+## Axis labels, value tags and pane buttons
+
+The time axis names what each label starts, a month from afar and a day close up, and goes on
+past the last bar. The value tags stack instead of dropping one, take the colour of their bar
+and carry a name: the average names itself through its plot's `tagName`. Put the pointer on a
+pane for its buttons, and on the price axis for `A` and `L`. Scroll back, and the tags read the
+last bar on screen while `>>` offers the way to the latest one. All of it is opt-in. See
+[Axis chrome](/docs/price-levels#axis-chrome).
+
+<RunnableExample height={480} tiers={['indicators']} caption="Simulated daily prices, scrolled back a few bars." code={`lib.registerIndicator({
+  id: 'example-named-average',
+  name: 'Named average',
+  placement: 'onchart',
+  inputs: [{ key: 'length', type: 'number', label: 'Length', default: 20, min: 1, max: 200, step: 1 }],
+  plots: [{
+    key: 'avg', type: 'line', title: 'Average', style: { color: '#f0a020', lineWidth: 1.5 },
+    tagName: (settings) => 'AVG ' + settings.length,
+  }],
+  calc: (bars, settings) => ({ avg: lib.sma(bars.map((bar) => bar.close), settings.length) }),
+});
+const chart = lib.createChart(el, {
+  timezone: 'UTC',
+  paneControls: 'corner',
+  wheel: { shift: 'zoom' },
+  timeNavigator: { latestButton: true },
+  axisChrome: {
+    timeLabels: { mode: 'weighted', future: true, boldYear: true },
+    valueTags: { stack: true, pointColor: true, outlinePast: true },
+    priceButtons: true,
+  },
+});
+chart.setCanvasOptions({ grid: { placement: 'ticks' }, scales: { valuesAt: 'visible' } });
+const bars = lib.generateBars(1700006400, 260, 86400);
+chart.addSeries('candlestick').setData(bars);
+chart.addIndicator('example-named-average');
+chart.addIndicator('volume');
+chart.addIndicator('rsi');
+chart.setVisibleLogicalRange({ from: 120, to: 245 });
+return chart;`} />
+
 ## Typed study inputs
 
 Open the study inputs to edit a session and notes, select a watch instrument,

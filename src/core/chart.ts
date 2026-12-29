@@ -2531,7 +2531,7 @@ export class Chart {
 
   /** Bring the latest bar back on screen, at the gap the chart opens with and the zoom it has. */
   public scrollToLatest(): void {
-    this._input._runShortcut('scrollToLatest');
+    if (this._input._runShortcut('scrollToLatest')) this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
   }
 
   /**

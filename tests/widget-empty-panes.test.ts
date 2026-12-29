@@ -88,6 +88,12 @@ describe('an interval with no bars', () => {
     const { widget, root } = await make({ emptyState: { picture } });
     widget.setInterval('1h');
     await flush();
-    expect(notices(root).map((n) => n.querySelectorAll('.ghost').length)).toEqual([1, 0]);
+    const ghosts = (): number[] => notices(root).map((n) => n.querySelectorAll('.ghost').length);
+    expect(ghosts()).toEqual([1, 0]);
+    // A study's pane filling the chart is not the price pane, and the picture is back with that one.
+    widget.chart.maximizePane(1);
+    expect(ghosts()).toEqual([0]);
+    widget.chart.maximizePane(1);
+    expect(ghosts()).toEqual([1, 0]);
   });
 });

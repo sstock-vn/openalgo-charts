@@ -29,6 +29,7 @@ export interface TimeLabelOptions {
    * day. `'weighted'` ranks the bars by what they start, a year before a month,
    * a week, a day and a round clock time, and labels the highest that fit
    * `spacing` apart, so a daily chart reads months from afar and days close up.
+   * Without a `timeFormatter` a year reads `2026`, a month `Feb`, a day `05 Feb`.
    */
   mode?: 'stride' | 'weighted';
   /** Least distance between two `'weighted'` labels, centre to centre, in media px. Default 80. */

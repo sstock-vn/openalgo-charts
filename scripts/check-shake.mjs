@@ -307,8 +307,8 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 //
 // Weighted time labels, stacked value tags, the pane and axis buttons, the wheel's modifier keys and the button
 // back to the latest bar are options every chart reads as it paints or takes input, so they ship here, off by
-// default. 96886 bytes (94.62 KiB), up 3942; allow 94.62 KiB.
-const LIMIT_BYTES = 96886;
+// default. 96971 bytes (94.70 KiB), up 4027; allow 94.70 KiB.
+const LIMIT_BYTES = 96971;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.

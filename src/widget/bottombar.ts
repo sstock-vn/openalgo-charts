@@ -153,6 +153,8 @@ export interface BottombarControls {
   /** Null when the chart has no price scale to act on yet. */
   scale(): BottombarScaleState | null;
   toggleScale(which: BottombarScaleToggle): void;
+  /** The scale toggles to show, in this order. Unset, as in controls built before 0.2.1: all of them. */
+  scaleToggles?: readonly BottombarScaleToggle[] | undefined;
   /** Called when a range, the zone, the scale or the status changes; returns the unsubscribe. */
   subscribe(listener: () => void): () => void;
 }
@@ -352,7 +354,7 @@ function mountSessionControl(ctx: BottombarContext, host: HTMLElement, controls:
 }
 
 /** The toggles a host asked for, in its order; all of them otherwise. */
-function togglesShown(ids: readonly BottombarScaleToggle[] | undefined): readonly (typeof SCALE_TOGGLES)[number][] {
+export function togglesShown(ids: readonly BottombarScaleToggle[] | undefined): readonly (typeof SCALE_TOGGLES)[number][] {
   return ids?.flatMap((id) => SCALE_TOGGLES.filter((toggle) => toggle.id === id)) ?? SCALE_TOGGLES;
 }
 
@@ -367,7 +369,7 @@ function scaleToggles(
     'aria-label': widgetText(ctx, 'schema.ui.bottombar.scale', {}, 'Price scale'),
   });
   const buttons = new Map<BottombarScaleToggle, HTMLButtonElement>();
-  for (const toggle of togglesShown(opts.scaleToggles)) {
+  for (const toggle of togglesShown(controls.scaleToggles)) {
     const label = widgetText(ctx, toggle.key, {}, toggle.label);
     const b = h(ctx.document, 'button', 'oac-bottombar__icon', { type: 'button', 'aria-label': label, 'aria-pressed': 'false' });
     b.dataset.scale = toggle.id;
@@ -431,6 +433,7 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
 
   // ── controls ─────────────────────────────────────────────────────────
   const controls: BottombarControls = {
+    scaleToggles: opts.scaleToggles,
     ranges: () => (target()?.setRange ? ranges : []),
     range: () => target()?.range?.() ?? null,
     setRange: (id) => {

@@ -100,7 +100,7 @@ does not need to be loaded again.
 | `timeNavigator` | `boolean \| Partial<TimeNavigatorOptions>` | `true` | Hover-revealed zoom, reset and step controls above the time axis. |
 | `wheel` | `WheelKeyOptions` | `{ shift: 'pan', ctrl: 'cursor' }` | What Shift and Ctrl or Meta make of the wheel. See [interactions](interactions.md). |
 | `paneControls` | `'legend' \| 'corner'` | `'legend'` | Where a pane's own buttons are. See [scales-and-panes](scales-and-panes.md). |
-| `axisChrome` | `AxisChromeOptions` | `{}` (nothing drawn) | `sessionClock` (corner clock in the chart's zone), `barCountdown` (second row in the last-price tag), and `clock`, a **wall-clock UTC seconds** source defaulting to the system clock. Not re-appliable through `applyOptions`; use `setAxisChromeOptions`. See [scales-and-panes](scales-and-panes.md). |
+| `axisChrome` | `AxisChromeOptions` | `{}` (nothing drawn) | `sessionClock` (corner clock in the chart's zone), `barCountdown` (second row in the last-price tag), `timeLabels`, `valueTags`, `priceButtons`, and `clock`, a **wall-clock UTC seconds** source defaulting to the system clock. Not re-appliable through `applyOptions`; use `setAxisChromeOptions`. See [scales-and-panes](scales-and-panes.md). |
 
 **`DEFAULT_THEME` is `lightTheme`, not `darkTheme`.** A dark shell must pass `{ theme: darkTheme }` explicitly even though the `theme` JSDoc says otherwise.
 
@@ -482,8 +482,8 @@ widget's ordinary load views use the configured count.
 
 `setCanvasOptions({ scales: { valuesAt: 'visible' } })` makes the price-axis value tags read the last bar on
 screen instead of the latest one (default `'latest'`); the instrument's last-price line and tag stay on the latest
-price, with the on-screen value tagged beside them; in that mode only the price source or a series of bars keeps a
-last-price line, and a study's line or histogram is tagged like any other value. `scales.percentSign: 'negative'` signs
+price, with the on-screen value tagged beside them; in that mode only the price source, or a series of bars that has not
+set `priceLineVisible: false`, keeps a last-price line and a tag at its latest price, and a study's line or histogram is tagged like any other value. `scales.percentSign: 'negative'` signs
 only the losses on a percent axis (default `'always'`; tags are always signed), `grid.placement: 'ticks'` draws the grid
 on the axes' own ticks, and `grid.baselineColor` gives the zero line of a percent axis a colour of its own.
 

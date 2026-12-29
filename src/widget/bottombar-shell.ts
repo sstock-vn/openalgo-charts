@@ -47,9 +47,9 @@ export interface WidgetBottombarBehaviour {
    * the next symbol opens on the ordinary view.
    */
   rangeSticky?: boolean;
-  /** The scale toggles to show, in this order. Default all three: auto, log, percent. */
+  /** The scale toggles to show, in this order, on the phone layout's sheet too. Default all three: auto, log, percent. */
   scaleToggles?: readonly BottombarScaleToggle[];
-  /** Words on a scale toggle in place of its glyph. Its accessible name stays. */
+  /** Words on a scale toggle in place of its glyph. Its accessible name stays, and is what the phone layout's sheet writes. */
   scaleText?: Partial<Record<BottombarScaleToggle, string>>;
 }
 
@@ -308,7 +308,13 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
   const place = async (range: WidgetRange, mine: number): Promise<DateNavigationResult> => {
     placing = true;
     try {
-      return leaveRoom(await placeRange(range, mine));
+      const result = leaveRoom(await placeRange(range, mine));
+      // The reader moved the view while older history loaded, so this range was never placed.
+      if (!rangeSticky && result.status === 'cancelled' && mine === request && !host._destroyed) {
+        applied = null;
+        bar?.refresh();
+      }
+      return result;
     } finally {
       if (mine === request) placing = false;
     }

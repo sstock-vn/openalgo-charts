@@ -43,8 +43,11 @@ export function mountEmptyPanes(ctx: WidgetContext, stage: HTMLElement, state: E
     }
     shown.forEach(({ rect, main: pictured }, i) => {
       const notice = layer!.children[i] as HTMLElement;
-      // One picture, over the price pane, and it follows that pane when it moves.
-      if (picture !== null && pictured && picture.parentElement !== notice) notice.insertBefore(picture, notice.firstChild);
+      // One picture, over the price pane: it follows that pane when it moves, and goes while a study's fills the chart.
+      if (picture !== null && pictured !== (picture.parentElement === notice)) {
+        if (pictured) notice.insertBefore(picture, notice.firstChild);
+        else picture.remove();
+      }
       const { style } = notice;
       style.left = `${rect.left}px`;
       style.top = `${rect.top}px`;

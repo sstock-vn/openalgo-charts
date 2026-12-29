@@ -126,9 +126,9 @@ a silent no-op for everything the dialog had touched.
 
 | Block | Fields |
 |---|---|
-| `grid` | `vertLines` / `horzLines` (visibility), `vertColor` / `horzColor`, `vertStyle` / `horzStyle` (`'solid' \| 'dashed' \| 'dotted'`), `lineWidth`, `spacing` |
+| `grid` | `vertLines` / `horzLines` (visibility), `vertColor` / `horzColor`, `vertStyle` / `horzStyle` (`'solid' \| 'dashed' \| 'dotted'`), `lineWidth`, `spacing`; unreleased: `placement` (`'spacing'`, or `'ticks'` for lines on the axes' own ticks), `baselineColor` (the zero line of a percent axis) |
 | `crosshair` | `color`, `style`, `width` |
-| `scales` | `textColor`, `fontSize` (clamped to 10..14), `lineColor` |
+| `scales` | `textColor`, `fontSize` (clamped to 10..14), `lineColor`, `valuesAt` (`'latest'`, or `'visible'` for tags that read the last bar on screen); unreleased: `percentSign` (`'always'`, or `'negative'` to sign only the losses on a percent axis) |
 | `margins` | `top`, `bottom`, in **percent** of pane height, each capped at 49 |
 
 The two axes of the grid stroke separately, so each carries its own colour and dash, and an

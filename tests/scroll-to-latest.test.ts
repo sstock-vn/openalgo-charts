@@ -75,6 +75,23 @@ describe('scrolling to the latest bar', () => {
     expect(moves).toHaveLength(1);
   });
 
+  it('paints the frame it moved to', () => {
+    let frames = 0;
+    const raf = {
+      schedule: (cb: () => void) => {
+        frames++;
+        cb();
+        return 1;
+      },
+      cancel: () => {},
+    };
+    const { chart } = mount({ raf });
+    chart.timeScale.setRightOffset(-120);
+    const before = frames;
+    chart.scrollToLatest();
+    expect(frames).toBeGreaterThan(before);
+  });
+
   it('is a pan, so a chart that may not be panned stays put', () => {
     const { chart } = mount({ navigation: { panEnabled: false } });
     chart.timeScale.setRightOffset(-120);
@@ -107,6 +124,32 @@ describe('the keys for a step and for the latest bar', () => {
     expect(bound.shortcuts!.handleKey('ArrowLeft')).toBe('panLeftBar');
     expect(bound.shortcuts!.handleKey('Alt+Shift+ArrowRight')).toBe('scrollToLatest');
     expect(navigator(bound).options().hints.panLeftBar).toBeTruthy();
+  });
+});
+
+describe('a chart that may not be panned', () => {
+  it('still runs a command of the host named like a pan', () => {
+    const { chart, el } = mount({ shortcuts: { scope: 'global', isMac: false }, navigation: { panEnabled: false } });
+    const ran: string[] = [];
+    for (const [command, combos] of [
+      ['panelToggle', 'KeyP'],
+      ['scrollNews', 'KeyN'],
+    ] as const)
+      chart.shortcuts!.addCustom({ command, combos, onTrigger: () => ran.push(command) });
+    const { rightOffset } = chart.timeScale;
+    for (const code of ['KeyP', 'KeyN', 'ArrowLeft'])
+      el.dispatch('keydown', {
+        code,
+        key: '',
+        target: null,
+        preventDefault: () => {},
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+      });
+    expect(ran).toEqual(['panelToggle', 'scrollNews']);
+    expect(chart.timeScale.rightOffset).toBe(rightOffset);
   });
 });
 

@@ -23,8 +23,10 @@ Every option below defaults to what the chart did before.
 ### Fixed
 
 - **`scales.valuesAt: 'visible'` reads the last bar on screen**, not the one just past the right edge.
+  In that mode a compared series of bars with `priceLineVisible: false` is now tagged at the bar on screen, where it
+  was tagged at its latest price.
 
-Chart-only import +3.85 KiB, base engine +4.06 kB, widget tier +1.03 kB Brotli.
+Chart-only import +3.93 KiB, base engine +4.16 kB, widget tier +1.04 kB Brotli.
 
 ## 0.2.0
 

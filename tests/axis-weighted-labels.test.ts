@@ -121,6 +121,14 @@ describe('ranked time labels', () => {
     expect(texts).toContain('m:20251001');
   });
 
+  it('says which year and which month begins, without a formatter of the host', () => {
+    const ops = frame(mount({ timeFormatter: undefined }, { barSpacing: 4.4 }), 1);
+    const texts = ops.filter((op) => op.type === 'fillText').map((op) => op.text);
+    expect(texts).toContain('2026');
+    expect(texts).toContain('Oct');
+    expect(texts).not.toContain('01 Jan');
+  });
+
   it('writes the year in bold when asked, and only the year', () => {
     const chart = mount({ axisChrome: { timeLabels: { mode: 'weighted', boldYear: true } } }, { barSpacing: 4.4 });
     for (const op of timeLabels(frame(chart, 1))) expect(op.font?.startsWith('600 '), op.text).toBe(op.text!.startsWith('y'));

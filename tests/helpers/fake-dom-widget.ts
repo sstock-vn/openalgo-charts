@@ -232,6 +232,10 @@ export class FakeNode {
   public get firstElementChild(): FakeElement | null {
     return this.children[0] ?? null;
   }
+  public get lastElementChild(): FakeElement | null {
+    const { children } = this;
+    return children[children.length - 1] ?? null;
+  }
 
   public appendChild<T extends FakeNode>(child: T): T {
     child.parentNode?.removeChild(child);

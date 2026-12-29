@@ -29,6 +29,7 @@ import {
   isValidTimezone,
   usableZone,
   utcSecondsToIstParts,
+  utcSecondsToZonedDateString,
   zoneOffsetSeconds,
 } from '../feed/time';
 import { roundRectPath } from './pill';
@@ -597,8 +598,11 @@ function drawRankedLabels(
   timeFormatter: ((utcSeconds: number, tickMark?: TickMarkType) => string) | undefined,
   timezone: string | undefined,
 ): void {
-  const { dateLabel, timeLabel, secondsLabel } = labelsIn(usableZone(timezone));
-  const wordings = { year: dateLabel, month: dateLabel, day: dateLabel, time: timeLabel, timeWithSeconds: secondsLabel };
+  const zone = usableZone(timezone);
+  const { dateLabel, timeLabel, secondsLabel } = labelsIn(zone);
+  const year = (t: number): string => utcSecondsToZonedDateString(t, zone).slice(0, 4);
+  const month = (t: number): string => dateLabel(t).slice(3); // of `02 Feb`
+  const wordings = { year, month, day: dateLabel, time: timeLabel, timeWithSeconds: secondsLabel };
   ctx.save();
   beginTimeStrip(ctx, layout, dpr, style);
   const plain = ctx.font;

@@ -126,6 +126,10 @@ interface ChartOptions {
   shortcuts?: ShortcutManager | Partial<ShortcutManagerOptions> | false;
   /** Hover-revealed zoom, reset and step controls above the time axis. Default true. */
   timeNavigator?: boolean | Partial<TimeNavigatorOptions>;
+  /** What Shift, and Ctrl or Cmd, make of the wheel (unreleased). Default `{ shift: 'pan', ctrl: 'cursor' }`. */
+  wheel?: WheelKeyOptions;
+  /** Where the buttons for a pane itself are (unreleased): the first study row, or the pane's top right corner. Default 'legend'. */
+  paneControls?: 'legend' | 'corner';
   /**
    * Where indicator legend rows start in the pane at the chart's top, in media px.
    * Default `{ top: 6, left: 8 }`.
@@ -145,6 +149,12 @@ interface AxisChromeOptions {
   sessionClock?: boolean | { showOffset?: boolean };
   /** Second row in the last-price tag counting down to the bar's close. */
   barCountdown?: boolean;
+  /** Which bars the time axis labels, and whether it goes on past the last one (unreleased). */
+  timeLabels?: TimeLabelOptions;
+  /** How the value tags of the price axis look and share its room (unreleased). */
+  valueTags?: ValueTagOptions;
+  /** `A` (fit) and `L` (logarithmic) at the foot of the price axis under the pointer (unreleased). Default false. */
+  priceButtons?: boolean;
   /**
    * Wall-clock UTC seconds. Both readings are times of day, so neither can use
    * `now`, which is a monotonic animation clock and not a calendar. Defaults to
@@ -152,6 +162,33 @@ interface AxisChromeOptions {
    * honest about what time its data thinks it is.
    */
   clock?: () => number;
+}
+
+interface TimeLabelOptions {
+  /** Default 'stride': every so many bars. 'weighted' puts a year before a month, a week, a day and a round time. */
+  mode?: 'stride' | 'weighted';
+  /** Least px between two 'weighted' labels. Default 80. */
+  spacing?: number;
+  /** Go on past the last bar. Default false. */
+  future?: boolean;
+  /** Write the first bar of a year in bold. Default false. */
+  boldYear?: boolean;
+}
+
+interface ValueTagOptions {
+  /** Move tags that would overlap apart instead of dropping one. Default false. */
+  stack?: boolean;
+  /** Outline a tag whose value is not the latest. Default false. */
+  outlinePast?: boolean;
+  /** Name the instrument's symbol beside its last-price tag. Default false. */
+  symbol?: boolean;
+  /** Colour a tag as its bar is painted. Default false: the series' colour. */
+  pointColor?: boolean;
+}
+
+interface WheelKeyOptions {
+  shift?: 'pan' | 'zoom';
+  ctrl?: 'cursor' | 'anchor';
 }
 ```
 
@@ -475,6 +512,9 @@ interface SeriesStyle {
 
   // histogram / column family
   base?: number;
+
+  /** A name in a tag beside the series' value tag, such as a compared symbol (unreleased). */
+  tagName?: string;
 
   // point & figure / kagi family
   /** Fallback box size for P&F glyphs; a column's own `boxSize` wins. */
