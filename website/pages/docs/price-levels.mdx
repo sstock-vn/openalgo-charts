@@ -238,7 +238,7 @@ constructor's `levels` option when you rebuild, the way the yfinance demo does.
 
 ## Axis chrome
 
-Two optional readings on the axis strips. Both are **off** unless asked for: neither is
+Optional readings, labels and buttons on the axis strips. All are **off** unless asked for: none is
 something a chart should start showing because it upgraded, and a chart that configures
 none of this draws exactly the axes it always drew.
 
@@ -306,6 +306,39 @@ chart.setAxisChromeOptions({ clock: () => exchangeTimeUtcSeconds() });
 Pass the feed's clock to keep a delayed or replayed chart honest about what time its data
 thinks it is. A renderer that reached for `Date.now()` itself could serve neither that case
 nor a test that has to hold time still.
+
+### Time labels by what they mark
+
+Unreleased. `timeLabels: { mode: 'weighted' }` ranks the bars by what they start, a year before
+a month, a week, a day and a round clock time, and labels the highest that fit `spacing` apart
+(80 px by default). A daily chart then reads months from afar and days close up. Without a
+`timeFormatter` a year reads `2026`, a month `Feb` and a day `05 Feb`; a formatter is handed the
+kind as its second argument. `boldYear` prints years in bold, and `future` goes on past the last
+bar and lets the crosshair read dates there.
+
+To stand the grid on those labels and on the price ticks, set
+`chart.setCanvasOptions({ grid: { placement: 'ticks' } })`.
+
+### Value tags
+
+Unreleased. `valueTags` sets how the tags of the series share the price axis:
+
+| Field | Effect |
+|---|---|
+| `stack` | Tags that would overlap move apart; without it the later one is dropped. The last-price tag never moves. |
+| `pointColor` | A tag takes the colour its bar is painted in. |
+| `outlinePast` | A value read off an earlier bar is outlined, not filled. Pairs with `setCanvasOptions({ scales: { valuesAt: 'visible' } })`. |
+| `symbol` | The instrument's symbol stands beside its last-price tag. |
+
+Another series carries a name of its own through `SeriesStyle.tagName`, and a study's plot through
+`IndicatorPlot.tagName`. See the
+[live example](/examples#axis-labels-value-tags-and-pane-buttons).
+
+### Fit and logarithmic buttons
+
+Unreleased. `priceButtons: true` draws `A` (fit to the data) and `L` (logarithmic) at the foot of
+the price axis under the pointer, for that axis alone. They are not drawn while
+`navigation.zoomEnabled` is false.
 
 ## Axis label priority
 

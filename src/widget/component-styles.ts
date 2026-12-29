@@ -17,6 +17,7 @@ import { DRAWING_TEMPLATES_CSS } from './drawing-templates';
 import { DRAWING_COORDINATES_CSS } from './dialogs/drawing-coordinates';
 // The bottom bar's rules ride the shared sheet, so a custom host's bar is styled under CSP too.
 import { BOTTOMBAR_CSS } from './bottombar';
+import { EMPTY_PANES_CSS } from './empty-panes';
 import { LAYOUTS_BUTTON_CSS } from './layouts-widget';
 import { MOBILE_DRAWINGS_CSS } from './mobile-drawings';
 import { TIMEFRAME_MENU_CSS } from './timeframe-menu';
@@ -41,6 +42,7 @@ export const WIDGET_COMPONENT_CSS =
   DRAWING_TEMPLATES_CSS +
   DRAWING_COORDINATES_CSS +
   BOTTOMBAR_CSS +
+  EMPTY_PANES_CSS +
   LAYOUTS_BUTTON_CSS +
   MOBILE_DRAWINGS_CSS +
   TIMEFRAME_MENU_CSS;

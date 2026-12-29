@@ -243,6 +243,9 @@ rebinding and custom commands.
 |---|---|---|
 | `panLeft` | Pan left | `ArrowLeft` |
 | `panRight` | Pan right | `ArrowRight` |
+| `panLeftBar` | Pan left one bar | *unbound* |
+| `panRightBar` | Pan right one bar | *unbound* |
+| `scrollToLatest` | Scroll to the latest bar | *unbound* |
 | `panLeftFast` | Pan left (fast) | `Mod+ArrowLeft` |
 | `panRightFast` | Pan right (fast) | `Mod+ArrowRight` |
 | `panUp` | Pan up | `ArrowUp` |
@@ -267,7 +270,7 @@ export const ALT_PRESET: Record<string, string[]> = {
 };
 ```
 
-`BUILTIN_COMMANDS` is a `ReadonlySet<string>` containing all 14 command ids listed in the table.
+`BUILTIN_COMMANDS` is a `ReadonlySet<string>` containing all 17 command ids listed in the table.
 Use it to check whether a command string is built-in before registering a custom one with the
 same name.
 

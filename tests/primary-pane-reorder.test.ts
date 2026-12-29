@@ -28,7 +28,7 @@ import { DrawingLayer } from '../src/draw/layer';
 import { TimeNavigator } from '../src/primitives/time-navigator';
 import { LogoWatermark } from '../src/primitives/watermark';
 import { TextWatermark } from '../src/primitives/text-watermark';
-import { IndicatorLegendToggle } from '../src/primitives/indicator-legend-toggle';
+import { IndicatorLegendToggle } from '../src/primitives/pane-controls';
 import { PriceLine } from '../src/primitives/price-line';
 import { SeriesMarkers } from '../src/primitives/markers';
 import type { IPrimitive } from '../src/primitives/primitive';

@@ -237,3 +237,36 @@ describe('wheel navigation', () => {
     expect(scale.priceRange()).toEqual({ min: 23738.75, max: 24251.25 });
   });
 });
+
+describe('what a held key makes of the wheel', () => {
+  const right = (chart: Chart): number => chart.getVisibleLogicalRange().to;
+
+  it('pans with Shift by default, and zooms when told to, from the axis a browser may turn it to', () => {
+    const pans = fixture({ animZoom: false, zoomAnchor: 'right' });
+    const spacing = pans.chart.timeScale.barSpacing;
+    pans.wheel(-100, { shiftKey: true });
+    expect(pans.chart.timeScale.barSpacing).toBe(spacing);
+    for (const turned of [false, true]) {
+      const zooms = fixture({ animZoom: false, zoomAnchor: 'right', wheel: { shift: 'zoom' } });
+      zooms.wheel(turned ? 0 : -100, { shiftKey: true, deltaX: turned ? -100 : 0 });
+      expect(zooms.chart.timeScale.barSpacing / spacing).toBeCloseTo(1.1, 9);
+    }
+  });
+
+  it('zooms about the cursor with Ctrl by default, and about the anchor when told to', () => {
+    const cursor = fixture({ animZoom: false, zoomAnchor: 'right' });
+    cursor.wheel(-100, { ctrlKey: true });
+    expect(right(cursor.chart)).toBeLessThan(499 - 1);
+    const anchor = fixture({ animZoom: false, zoomAnchor: 'right', wheel: { ctrl: 'anchor' } });
+    anchor.wheel(-100, { ctrlKey: true });
+    expect(right(anchor.chart)).toBeCloseTo(499, 6);
+  });
+
+  it('leaves a sideways swipe a pan whatever the keys do', () => {
+    const { chart, wheel } = fixture({ animZoom: false, wheel: { shift: 'zoom', ctrl: 'anchor' } });
+    const spacing = chart.timeScale.barSpacing;
+    wheel(0, { deltaX: 60 });
+    expect(chart.timeScale.barSpacing).toBe(spacing);
+    expect(right(chart)).not.toBe(499);
+  });
+});

@@ -323,6 +323,17 @@ export class PriceScale {
   }
 
   /**
+   * Whether the axis is where a fit would put it. An oscillator's declared range
+   * (0 to 100) is its fit and is held rather than measured, so `autoScale` alone
+   * would answer no on a pane nobody has touched.
+   */
+  public get fitted(): boolean {
+    const fixed = this._fixedRange,
+      now = this.priceRange();
+    return this.autoScale || (fixed !== null && fixed.min === now.min && fixed.max === now.max);
+  }
+
+  /**
    * Forget the measured range and go back to the placeholder.
    *
    * Called when a scale loses its last series: the range it holds described
@@ -564,8 +575,9 @@ export class PriceScale {
    * label is the rebased value, "+3.42%" or "103.42", and it outranks a custom
    * price formatter: a currency prefix on a percent change would read as money
    * that is not there. The formatter takes over again the moment the mode does.
+   * `signGains` false leaves the "+" off a percent change.
    */
-  public format(price: number): string {
+  public format(price: number, signGains = true): string {
     if (this._rebase() !== null) {
       const digits = this.precision();
       const v = this._t(price);
@@ -574,7 +586,7 @@ export class PriceScale {
       // A value that rounds to zero drops it, including the hair-below-zero
       // one that toFixed would otherwise render as "-0.00".
       const rounded = Number(v.toFixed(digits));
-      return `${rounded > 0 ? '+' : ''}${(rounded === 0 ? 0 : v).toFixed(digits)}%`;
+      return `${rounded > 0 && signGains ? '+' : ''}${(rounded === 0 ? 0 : v).toFixed(digits)}%`;
     }
     if (this._priceFormatter !== null) return this._priceFormatter(price);
     return price.toFixed(this.precision());

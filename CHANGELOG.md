@@ -2,6 +2,32 @@
 
 All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
 
+## Unreleased
+
+Every option below defaults to what the chart did before.
+
+### Added
+
+- **`axisChrome.timeLabels`**: time labels weighted by what a bar starts (a year, a month, a day), past the last bar too.
+- **`axisChrome.valueTags`** and `SeriesStyle.tagName`, `IndicatorPlot.tagName`: value tags that stack instead of
+  dropping out, take their bar's colour, are outlined for an earlier bar and carry a name.
+- **`axisChrome.priceButtons`**: `A` and `L` at the foot of the price axis under the pointer.
+- **`paneControls: 'corner'`**: a pane's buttons at its top right, with one that removes it.
+- **`grid.placement: 'ticks'`, `grid.baselineColor` and `scales.percentSign`** in `setCanvasOptions`.
+- **`wheel`**: what Shift and Ctrl or Cmd make of the wheel.
+- **`chart.scrollToLatest()`** and the commands `panLeftBar`, `panRightBar` and `scrollToLatest` in the keymap, unbound;
+  `timeNavigator.latestButton` and `timeNavigator.buttonStyle`.
+- **Widget: `bottombar` takes an object** (`rangeOffset`, `rangeSticky`, `scaleToggles`, `scaleText`), and `emptyState`
+  says an interval without bars in the panes. Pane and axis buttons have tips.
+
+### Fixed
+
+- **`scales.valuesAt: 'visible'` reads the last bar on screen**, not the one just past the right edge.
+  In that mode a compared series of bars with `priceLineVisible: false` is now tagged at the bar on screen, where it
+  was tagged at its latest price.
+
+Chart-only import +3.93 KiB, base engine +4.16 kB, widget tier +1.04 kB Brotli.
+
 ## 0.2.0
 
 ### Changed

@@ -174,6 +174,10 @@ export function isReservedCombo(combo: string): boolean {
 export const DEFAULT_KEYMAP: KeymapEntry[] = [
   { command: 'panLeft', label: 'Pan left', combos: ['ArrowLeft'] },
   { command: 'panRight', label: 'Pan right', combos: ['ArrowRight'] },
+  // The time navigator's own steps. No keys by default: the arrows pan by two bars.
+  { command: 'panLeftBar', label: 'Pan left one bar', combos: [] },
+  { command: 'panRightBar', label: 'Pan right one bar', combos: [] },
+  { command: 'scrollToLatest', label: 'Scroll to the latest bar', combos: [] },
   { command: 'panLeftFast', label: 'Pan left (fast)', combos: ['Mod+ArrowLeft'] },
   { command: 'panRightFast', label: 'Pan right (fast)', combos: ['Mod+ArrowRight'] },
   { command: 'panUp', label: 'Pan up', combos: ['ArrowUp'] },
@@ -206,6 +210,28 @@ export interface ShortcutListItem {
   combos: string[];
   isCustom: boolean;
   isDisabled: boolean;
+}
+
+/**
+ * Render a shortcut combo for a tooltip: physical key codes turned into the
+ * symbols a user recognises (`Equal` -> `+`, `Mod` -> `Cmd` on a Mac).
+ */
+function prettyCombo(combo: string): string {
+  const KEYS: Record<string, string> = {
+    Equal: '+',
+    Minus: '-',
+    NumpadAdd: '+',
+    NumpadSubtract: '-',
+    ArrowLeft: '<',
+    ArrowRight: '>',
+    ArrowUp: '^',
+    ArrowDown: 'v',
+  };
+  return combo
+    .split('+')
+    .map((p) => p.trim())
+    .map((p) => (p === 'Mod' ? (detectMac() ? 'Cmd' : 'Ctrl') : (KEYS[p] ?? p.replace(/^(Key|Digit)/, ''))))
+    .join(' + ');
 }
 
 export class ShortcutManager {
@@ -288,6 +314,12 @@ export class ShortcutManager {
         if (!this._reverse.has(combo)) this._reverse.set(combo, entry.command);
       }
     }
+  }
+
+  /** The first chord of each bound command, as a tooltip writes it. */
+  public hints(): Record<string, string> {
+    const bound = this.list().filter((e) => e.combos.length > 0);
+    return Object.fromEntries(bound.map((e) => [e.command, prettyCombo(e.combos[0]!)]));
   }
 
   /** Resolve a keyboard event to a command id (or null). */

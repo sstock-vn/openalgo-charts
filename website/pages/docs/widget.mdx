@@ -564,6 +564,20 @@ the scale the primary series reads from, and show what it is doing, including af
 drag of the price axis, an undo or a double-click reset. A mode change is a step on the
 chart's undo timeline.
 
+**An object in place of `true` sets how the bar behaves** (unreleased):
+
+```ts
+createWidget('#terminal', {
+  feed,
+  bottombar: {
+    rangeOffset: 10,                    // empty bars after the latest one of a range
+    rangeSticky: false,                 // a pan or a zoom lets go of the range
+    scaleToggles: ['percent', 'log'],   // which toggles, in this order; the More sheet follows
+    scaleText: { percent: '%', log: 'log' },   // words in place of the glyphs
+  },
+});
+```
+
 **Session shading is on by default.** `sessionShading` attaches `attachSessionShading`
 to the chart: a faint wash behind pre-open, post-close and extended-hours bars, read from
 the chart's calendar. A calendar without those hours, or no calendar, shades nothing, so
@@ -618,7 +632,8 @@ passes through to `createChart` unchanged.
 | `rail` | `boolean` \| `RailOptions` | The drawing rail. `false` hides it; `tools` restricts which registered tool ids appear (the order follows the rail's own groups); `favorites` seeds the pins when nothing is stored. |
 | `topbar` | `boolean` | The symbol, interval, chart type, indicators, capture, settings and theme controls. |
 | `statusline` | `boolean` | The status line under the chart: the readings of the bar under the pointer, and of the latest bar, updated live, while the pointer is away. With the bottom bar off it also shows the market status. |
-| `bottombar` | `boolean` | The strip under the chart with preset ranges, Go to, the market status, the clock and the price scale toggles (since 2.5.10). Default on. See [Bottom bar](#bottom-bar). |
+| `bottombar` | `boolean` \| `WidgetBottombarBehaviour` | The strip under the chart with preset ranges, Go to, the market status, the clock and the price scale toggles (since 2.5.10). Default on. An object keeps it and sets how it behaves (unreleased). See [Bottom bar](#bottom-bar). |
+| `emptyState` | `'status'` \| `'panes'` \| `{ picture(document) }` | Where an interval with no bars is said (unreleased). Default `'status'`, the status box with its Retry. `'panes'` centres it in every pane over blank price axes, and an object does so with a picture of yours over the price pane. A failed load keeps the box. |
 | `ranges` | `WidgetRange[]` | The preset ranges for the bottom bar and `setRange` (since 2.5.10). Default `DEFAULT_RANGES`; `[]` leaves the buttons out. |
 | `sessionCalendar` | `SessionCalendarSource` \| `(instrument) => SessionCalendarSource \| null` | Trading hours, applied to the chart for the first symbol and on every symbol change (since 2.5.10). They size ranges in sessions and give the market status and the shading their hours. Default: the chart's calendar is left to the host. |
 | `sessionShading` | `boolean` | Shade pre-open, post-close and extended-hours bars from the chart's calendar (since 2.5.10). Default on; nothing is shaded without such hours. |

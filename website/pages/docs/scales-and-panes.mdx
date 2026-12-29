@@ -282,6 +282,11 @@ untouched and neither side can collapse.
 | `chart.paneCollapsed(index)` | Whether a pane is folded. Always `false` for the price pane. |
 | `chart.removePane(index)` | Remove a pane with its series and indicators. |
 
+The buttons for these are on the first study row of a pane. `paneControls: 'corner'`
+(unreleased) puts them at the top right of whichever pane the pointer is on instead, with one
+that removes the pane, and the rows keep only what acts on their study. Only what can be done
+is offered.
+
 <Callout type="info">
 **Pane 0 is pinned by default.** It owns the primary price series and the shared price
 context, so `removePane(0)` and any `movePane` that would displace it return `false` rather

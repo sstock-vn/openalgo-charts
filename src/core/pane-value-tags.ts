@@ -3,7 +3,7 @@
  * last price (its line and its tag) and every other series' value.
  */
 import type { Bar } from '../model/bar';
-import { isInvisible } from '../render/pill';
+import { isInvisible, withAlpha } from '../render/pill';
 
 /**
  * The fields of a series' style a tag reads. Spelled out here rather than
@@ -16,6 +16,7 @@ interface TagStyle {
   downColor?: unknown;
   closeColor?: unknown;
   lastValueVisible?: boolean;
+  tagName?: string;
   priceLineVisible?: boolean;
 }
 interface TagSeries<S> {
@@ -36,6 +37,26 @@ export interface ValueTag<S = string> {
   price: number;
   color: string;
   scaleId: S;
+  /** Whose value it is (`SeriesStyle.tagName`). */
+  name: string | undefined;
+  /** Whether it is the series' latest value, rather than the one of an earlier bar on screen. */
+  latest: boolean;
+}
+
+/** How value tags other than the last price behave (`AxisChromeOptions.valueTags`). */
+export interface ValueTagOptions {
+  /**
+   * Move tags whose values meet apart, so each study keeps its reading on the
+   * axis, a little off its value where it has to be. Default false: the later
+   * one is dropped. The last-price tag never moves.
+   */
+  stack?: boolean;
+  /** Outline a tag whose value is not the latest (`scales.valuesAt: 'visible'`, scrolled back). Default false: filled. */
+  outlinePast?: boolean;
+  /** Name the instrument's symbol beside its last-price tag. Default false. Another series names its own (`tagName`). */
+  symbol?: boolean;
+  /** Colour a tag as its bar is painted (`Bar.color`, else its direction's colour). Default false: the series' colour. */
+  pointColor?: boolean;
 }
 
 /**
@@ -61,11 +82,24 @@ function seriesTagColor(style: TagStyle, up: boolean): string | undefined {
  * worse, the stale value from whenever the line last had one. A flipped
  * Supertrend's dormant half shows no tag, which is the honest answer.
  */
-function pushTag<S>(s: TagSeries<S>, bar: Bar, valueTags: ValueTag<S>[], fallback?: { up: string; down: string }): void {
+function pushTag<S>(
+  s: TagSeries<S>,
+  bar: Bar,
+  latest: boolean,
+  valueTags: ValueTag<S>[],
+  pointColor: boolean,
+  fallback?: { up: string; down: string },
+): void {
   const up = bar.close >= bar.open;
-  const color = seriesTagColor(s.style, up) ?? (fallback === undefined ? undefined : up ? fallback.up : fallback.down);
+  const own = pointColor ? bar.color : undefined;
+  const painted = pointColor ? (up ? s.style.upColor : s.style.downColor) : undefined;
+  const color =
+    own ??
+    (typeof painted === 'string' ? painted : seriesTagColor(s.style, up)) ??
+    (fallback === undefined ? undefined : up ? fallback.up : fallback.down);
   if (s.style.lastValueVisible !== false && color !== undefined && !isInvisible(color) && Number.isFinite(bar.close)) {
-    valueTags.push({ price: bar.close, color, scaleId: s.scaleId });
+    // A bar may be painted see-through; a tag has the axis's own labels under it.
+    valueTags.push({ price: bar.close, color: own === undefined ? color : withAlpha(own, 1), scaleId: s.scaleId, name: s.style.tagName, latest });
   }
 }
 
@@ -75,8 +109,9 @@ function pushTag<S>(s: TagSeries<S>, bar: Bar, valueTags: ValueTag<S>[], fallbac
  * the scales read values there (`scales.valuesAt: 'visible'`): every other
  * series then tags that bar, coloured by it, as a reader scrolled back into
  * history reads the axis; the instrument keeps its line and tag at the latest
- * price and tags the bar on screen beside them, in the last-price colours
- * (`colors`) when its style names none, as its own tag does.
+ * price and tags the bar on screen beside them. `colors` stand in where a
+ * style names none: the last-price ones, given for a pane's main series only. `pointColor` tags
+ * a series in the colour of the bar read, where the bar carries one.
  */
 export function seriesValueTags<S>(
   s: TagSeries<S>,
@@ -84,15 +119,14 @@ export function seriesValueTags<S>(
   latest: { bar: Bar } | null,
   onScreen: Bar | undefined,
   valueTags: ValueTag<S>[],
-  colors: { up: string; down: string },
+  colors: { up: string; down: string } | undefined,
+  pointColor = false,
 ): LastPriceEntry | null {
   if (latest === null) return null;
   const shown = onScreen ?? latest.bar;
-  if (!instrument) {
-    pushTag(s, shown, valueTags);
-    return null;
-  }
-  if (shown.time !== latest.bar.time) pushTag(s, shown, valueTags, colors);
+  const atLatest = shown.time === latest.bar.time;
+  if (!instrument || !atLatest) pushTag(s, shown, atLatest, valueTags, pointColor, colors);
+  if (!instrument) return null;
   const color = seriesTagColor(s.style, latest.bar.close >= latest.bar.open);
   return {
     close: latest.bar.close,

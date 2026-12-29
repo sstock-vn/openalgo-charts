@@ -37,12 +37,11 @@ import type { PriceAxisSlot } from '../model/price-axis-layout';
 import type { Bar } from '../model/bar';
 import { barAtIndex } from '../model/data-layer';
 import { KineticAnimation } from '../input/kinetic';
-import { wheelPixels, wheelLogFactor } from '../input/wheel';
+import { routeWheel, wheelPixels, wheelLogFactor, type WheelKeyOptions } from '../input/wheel';
 import { magnetSnapPrice } from '../input/crosshair';
-import { ShortcutManager } from '../input/shortcuts';
+import { BUILTIN_COMMANDS, ShortcutManager } from '../input/shortcuts';
 import { pinchState, pinchDelta, type PinchState } from '../input/touch';
 import type { PrimitiveHit } from '../primitives/primitive';
-import { INDICATOR_LEGEND_TOGGLE } from '../primitives/indicator-legend-toggle';
 import { dispatch } from '../helpers/dispatch';
 import type { LogoWatermark } from '../primitives/watermark';
 import type { TimeNavigatorOptions } from '../primitives/time-navigator';
@@ -220,7 +219,7 @@ export class ChartInput {
   public _pinch: PinchState | null = null;
   private _pinchPane = 0;
   private _dragStartOffset = 0;
-  private _indicatorTogglePress: { pointerId: number; moved: boolean } | null = null;
+  private _indicatorTogglePress: { pointerId: number; moved: boolean; id: string } | null = null;
   /** Native double clicks can join a consumed count press to a newly empty plot row. */
   private _lastPressOnIndicatorToggle = false;
   private _previousPressOnIndicatorToggle = false;
@@ -247,7 +246,8 @@ export class ChartInput {
   /** Takes down the timer and page listeners that end the snapshot (`_holdSnapshot`). */
   private _snapshotRelease: (() => void) | null = null;
   /** The navigator's buttons as configured, before the navigation policy withholds any. */
-  public _timeNavButtons: TimeNavigatorOptions['buttons'] = [];
+  public _timeNavOwn: Pick<TimeNavigatorOptions, 'buttons' | 'latestButton'> = { buttons: [], latestButton: false };
+  public _wheelKeys: WheelKeyOptions = {};
   /** `subscribeDrag` subscribers. While there is one, an `ns-resize` price line drags. */
   public readonly _dragCbs = new Set<(drag: SubscribedDrag) => void>();
   // axis-drag rescale (price axis = vertical, time axis = horizontal)
@@ -602,6 +602,15 @@ export class ChartInput {
       return;
     }
 
+    const chrome = this._host._legendStack._chromeHit(p.pane, p.x, p.localY);
+    if (chrome !== null) {
+      this._lastPressOnIndicatorToggle = true;
+      this._indicatorTogglePress = { pointerId: e.pointerId, moved: false, id: chrome };
+      this._dragging = false;
+      this._pointerMoved = false;
+      return;
+    }
+
     // Axis-drag rescale: dragging the price axis (right strip) rescales Y;
     // dragging the time axis (bottom strip of the last pane) rescales X.
     const plotWidth = Math.max(0, this._host._width - this._host._rightAxisWidth);
@@ -624,14 +633,6 @@ export class ChartInput {
       this._axisStartCoord = p.x;
       this._axisStartSpacing = this._host._timeScale.barSpacing;
       this._dragging = false;
-      return;
-    }
-
-    if (this._host._legendStack._indicatorLegendHit(p.pane, p.x, p.localY)) {
-      this._lastPressOnIndicatorToggle = true;
-      this._indicatorTogglePress = { pointerId: e.pointerId, moved: false };
-      this._dragging = false;
-      this._pointerMoved = false;
       return;
     }
 
@@ -815,9 +816,9 @@ export class ChartInput {
         p.pane === this._downPane &&
         Math.abs(p.x - this._downX) <= CLICK_SLOP_PX &&
         Math.abs(p.localY - this._downLocalY) <= CLICK_SLOP_PX &&
-        this._host._legendStack._indicatorLegendHit(p.pane, p.x, p.localY)
+        this._host._legendStack._chromeHit(p.pane, p.x, p.localY) === togglePress.id
       ) {
-        this._host._handleLegendAction(INDICATOR_LEGEND_TOGGLE);
+        this._host._handleLegendAction(togglePress.id);
       }
       return;
     }
@@ -1196,9 +1197,15 @@ export class ChartInput {
   }
 
   public _onPointerLeave(): void {
+    this._host._legendStack._point(null);
+    this._leavePlot(null);
+  }
+
+  /** The pointer left the plots, for the page or for a price axis, whose button under it is `hover`. */
+  private _leavePlot(hover: PrimitiveHit | null): void {
     this._pointerInside = false;
     this._host._feedTimeNav(null);
-    if (this._dragId === null) this._setHover(null); // keep the active state while dragging
+    if (this._dragId === null) this._setHover(hover); // keep the active state while dragging
     if (this._cursor !== null) {
       this._cursor = null;
       this._cursorPane = null;
@@ -1219,48 +1226,46 @@ export class ChartInput {
     const p = this._localPoint(e);
     const onLeft = this._host._leftAxisWidth > 0 && p.x < this._host._leftAxisWidth;
     const onRight = this._host._rightAxisWidth > 0 && p.x >= this._host._width - this._host._rightAxisWidth;
-    const horizontal = !onLeft && !onRight && !e.ctrlKey && !e.metaKey && (e.shiftKey || Math.abs(delta.x) > Math.abs(delta.y));
-    if (horizontal ? this._host._navigation.panEnabled === false : this._host._navigation.zoomEnabled === false) return;
-    if (!horizontal && delta.y === 0) return;
+    const { pan, zoom, aboutCursor } = routeWheel(e, delta, onLeft || onRight, this._wheelKeys);
+    if (pan !== null ? this._host._navigation.panEnabled === false : this._host._navigation.zoomEnabled === false) return;
+    if (pan === null && zoom === 0) return;
     this._unfreezeOverlay();
     e.preventDefault();
     this._host._motion._stopKinetic();
     if (onLeft || onRight) {
-      if (delta.y === 0) return;
       const slot = this._axisAt(p.pane, p.x);
       if (!slot) return;
       this._host._motion._stopZoomGlide();
       const pane = this._host._panes[p.pane]!; // a projected point is on a pane
       const scale = pane.scaleFor(slot.scaleId);
-      scale.scaleAtY(p.localY, Math.exp(-wheelLogFactor(delta.y)));
+      scale.scaleAtY(p.localY, Math.exp(-wheelLogFactor(zoom)));
       this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
       return;
     }
-    if (horizontal) {
+    if (pan !== null) {
       this._host._motion._stopZoomGlide();
       this._host._motion._beginAutoscaleMotion();
-      this._host._mutateTimeScale(() => this._host._timeScale.scrollByPixels(-(e.shiftKey && delta.x === 0 ? delta.y : delta.x)));
+      this._host._mutateTimeScale(() => this._host._timeScale.scrollByPixels(-pan));
       this._host._maybeLoadHistory();
       this._host.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
       this._host._emitViewport('pan');
       return;
     }
-    if (delta.y === 0) return;
     const focusX =
-      this._host._zoomAnchor === 'right' && !e.ctrlKey && !e.metaKey
+      this._host._zoomAnchor === 'right' && !aboutCursor
         ? this._host._timeScale.width
         : Math.max(0, Math.min(this._host._timeScale.width, p.x - this._host._leftAxisWidth));
     if (this._host._animZoom) {
       // Every step eases, a trackpad's smallest included: applied at once, a
       // stream of tiny steps tracked the raw event jitter.
-      this._host._motion._retargetZoom(focusX, wheelLogFactor(delta.y));
+      this._host._motion._retargetZoom(focusX, wheelLogFactor(zoom));
       return;
     }
     // Carry the unpainted distance across a switch to instant zoom, and bound
     // the step now so input at a limit cannot accumulate invisible debt.
     const remaining = this._host._motion._remainingZoom();
     const spacing = this._host._timeScale.barSpacing;
-    const target = this._host._timeScale.constrainBarSpacing(spacing * Math.exp(remaining + wheelLogFactor(delta.y)));
+    const target = this._host._timeScale.constrainBarSpacing(spacing * Math.exp(remaining + wheelLogFactor(zoom)));
     this._host._motion._stopZoomGlide();
     const logFactor = Math.log(target / spacing);
     if (logFactor !== 0) this._host._motion._applyZoom(focusX, logFactor);
@@ -1272,7 +1277,7 @@ export class ChartInput {
     // two later plot or axis presses retain the normal double-click action.
     if (this._lastPressOnIndicatorToggle || this._previousPressOnIndicatorToggle) return;
     const p = this._localPoint(e);
-    if (this._host._legendStack._indicatorLegendHit(p.pane, p.x, p.localY)) return;
+    if (this._host._legendStack._chromeHit(p.pane, p.x, p.localY) !== null) return;
     // The mark's own double click does nothing; one on a drawing over it is the drawing's.
     if (
       this._brandingHit(p.pane, p.x, p.localY) &&
@@ -1436,6 +1441,8 @@ export class ChartInput {
         return pan(-10);
       case 'panRightFast':
         return pan(10);
+      case 'scrollToLatest':
+        return pan(ts.fitRightOffset - ts.rightOffset);
       case 'panUp':
         this._host._primaryPane.priceScale.panByPixels(20);
         return true;
@@ -1503,9 +1510,10 @@ export class ChartInput {
     const plotX = x - this._host._leftAxisWidth;
     const plotWidth = Math.max(0, rightEdge - this._host._leftAxisWidth);
     if (plotX < 0 || plotX > plotWidth) {
-      this._host._onPointerLeave();
+      this._leavePlot(this._host._legendStack._point({ paneIndex, axis: this._axisAt(paneIndex, x), plotX, y: localY }));
       return;
     }
+    this._host._legendStack._point({ paneIndex, axis: null, plotX, y: localY });
     const pane = this._host._panes[paneIndex]!; // the pane the pointer was projected onto
     const hit = this._hitAt(paneIndex, x, localY);
     // A pane boundary beats a primitive hit: the divider is a thin target and
@@ -1612,16 +1620,9 @@ export class ChartInput {
 
   /** Whether the navigation policy lets a shortcut or navigator command run. */
   public _navigationAllowed(command: string): boolean {
+    // Every built-in that moves the view without resizing it is named for it; a host's own command may be named anything.
+    if (BUILTIN_COMMANDS.has(command) && /^(pan|scroll)/.test(command)) return this._host._navigation.panEnabled !== false;
     switch (command) {
-      case 'panLeftBar':
-      case 'panRightBar':
-      case 'panLeft':
-      case 'panRight':
-      case 'panLeftFast':
-      case 'panRightFast':
-      case 'panUp':
-      case 'panDown':
-        return this._host._navigation.panEnabled !== false;
       case 'zoomIn':
       case 'zoomOut':
       case 'resetScale':
@@ -1635,22 +1636,20 @@ export class ChartInput {
   /** Show only the navigator buttons the policy allows, closing the gap a withheld group leaves. */
   public _syncNavigatorPolicy(): void {
     if (this._host._timeNav === null) return;
-    if (this._timeNavButtons.every((action) => action === null || this._navigationAllowed(action))) {
-      this._host._timeNav.setOptions({ buttons: [...this._timeNavButtons] });
-      return;
-    }
-    const buttons: TimeNavigatorOptions['buttons'][number][] = [];
-    let gap = false;
-    for (const action of this._timeNavButtons) {
-      if (action === null) {
-        gap = true;
-        continue;
+    const own = this._timeNavOwn;
+    let buttons = [...own.buttons];
+    if (!buttons.every((action) => action === null || this._navigationAllowed(action))) {
+      buttons = [];
+      let gap = false;
+      for (const action of own.buttons) {
+        if (action === null) gap = true;
+        else if (this._navigationAllowed(action)) {
+          if (gap && buttons.length > 0) buttons.push(null);
+          buttons.push(action);
+          gap = false;
+        }
       }
-      if (!this._navigationAllowed(action)) continue;
-      if (gap && buttons.length > 0) buttons.push(null);
-      buttons.push(action);
-      gap = false;
     }
-    this._host._timeNav.setOptions({ buttons });
+    this._host._timeNav.setOptions({ buttons, latestButton: own.latestButton && this._navigationAllowed('scrollToLatest') });
   }
 }

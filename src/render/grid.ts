@@ -1,7 +1,8 @@
 /**
  * Background grid (ARCHITECTURE.md §6) and the shared "Canvas" option block the
  * settings dialog drives. The grid is evenly spaced (`spacing`, 60 px unless
- * the canvas block sets it), independent of the axis tick marks.
+ * the canvas block sets it), independent of the axis tick marks, unless
+ * `placement` stands it on them.
  *
  * WHY the options live next to the grid: the grid is the largest of the canvas
  * controls and already owned the line-style vocabulary, so the sibling
@@ -18,7 +19,10 @@
  */
 import { clamp, snapToDevicePixel } from '../helpers/math';
 import type { ChartTheme } from '../theme';
-import type { AxisStyle } from './axis';
+import type { PriceScale } from '../scale/price-scale';
+import type { TimeLabelFrame } from '../scale/time-marks';
+import type { TimeScale } from '../scale/time-scale';
+import { priceLadder, type AxisStyle, type PlotLayout } from './axis';
 import type { CrosshairOptions } from './crosshair';
 
 interface GridLines {
@@ -44,6 +48,16 @@ export function dashPattern(style: CanvasLineStyle | undefined, dpr: number): nu
 export interface GridOptions {
   /** Target spacing between grid lines, in media px. */
   spacing: number;
+  /**
+   * Where the lines stand. `'spacing'` (the default) lays an even lattice that
+   * takes no notice of the axes. `'ticks'` puts a horizontal line on every price
+   * the axis can label and a vertical one under every time label, so a level or
+   * a date can be followed across the plot; those lines are also centred on
+   * their device pixels, where the lattice straddles two and blurs. The time
+   * labels it follows are the ranked ones (`axisChrome.timeLabels.mode`
+   * `'weighted'`); without them the vertical lines keep the lattice.
+   */
+  placement?: 'spacing' | 'ticks';
   /** Draw the vertical (time) lines. Default true. */
   vertLines?: boolean;
   /** Draw the horizontal (price) lines. Default true. */
@@ -58,6 +72,8 @@ export interface GridOptions {
   horzStyle?: CanvasLineStyle;
   /** Line width in media px. Default 1. */
   lineWidth?: number;
+  /** Colour of a solid line at 0% while the price axis reads in percent (100 when indexed). Unset draws none. */
+  baselineColor?: string;
 }
 
 /**
@@ -91,6 +107,8 @@ export interface GridStyle {
   vert?: GridAxisStyle;
   /** Horizontal-line overrides; each field falls back to the flat pair above. */
   horz?: GridAxisStyle;
+  /** Stroke an odd device width on the pixel's centre, where it fills that pixel alone. */
+  crisp?: boolean;
 }
 
 /**
@@ -103,6 +121,7 @@ export function resolveGridStyle(theme: Pick<ChartTheme, 'grid' | 'gridStyle'>, 
   return {
     color: theme.grid,
     lineWidth: opts?.lineWidth ?? 1,
+    ...(opts?.placement === 'ticks' && { crisp: true }),
     dash: themeDash,
     vert: {
       color: opts?.vertColor ?? theme.grid,
@@ -138,6 +157,55 @@ export function drawGrid(
   ctx.restore();
 }
 
+/** The part of a pane's render context the grid reads. */
+interface GridContext {
+  dpr: number;
+  theme: ChartTheme;
+  timeScale: TimeScale;
+  canvasOptions?: CanvasOptions | undefined;
+  timeLabels?: TimeLabelFrame | undefined;
+  showVertGrid: boolean;
+  showHorzGrid: boolean;
+  collapsed?: boolean | undefined;
+}
+
+/**
+ * Paint one pane's grid within its plot area. Visibility comes from the render context
+ * (`setGridOptions` is the long-standing switch); placement, colour, dash, width
+ * and spacing come from the canvas block, per axis. `scale` is the one the pane
+ * reads out on, whose ladder a grid on the ticks follows.
+ */
+export function paintGrid(g: CanvasRenderingContext2D, ctx: GridContext, layout: PlotLayout, scale: PriceScale): void {
+  const opts = ctx.canvasOptions?.grid,
+    open = ctx.collapsed !== true;
+  const { plotWidth, plotHeight } = layout;
+  const frame = { ...opts, spacing: opts?.spacing ?? 60, vertLines: ctx.showVertGrid && open, horzLines: ctx.showHorzGrid && open };
+  const inside = (at: number[], end: number): number[] => at.filter((p) => p > 0 && p < end);
+  const lines = computeGridLines(plotWidth, plotHeight, frame);
+  if (opts?.placement === 'ticks') {
+    // Strided time labels have no fixed places to stand on, so the vertical lines stay evenly spaced under them.
+    const marks = ctx.timeLabels?.marks;
+    if (marks !== undefined && frame.vertLines)
+      lines.verticals = inside(
+        marks.map((mark) => ctx.timeScale.indexToX(mark.index)),
+        plotWidth,
+      );
+    if (frame.horzLines)
+      lines.horizontals = scale.scaled
+        ? inside(
+            priceLadder(scale, plotHeight).map((price) => scale.priceToY(price)),
+            plotHeight,
+          )
+        : [];
+  }
+  if (lines.verticals.length > 0 || lines.horizontals.length > 0)
+    drawGrid(g, lines, plotWidth, plotHeight, ctx.dpr, resolveGridStyle(ctx.theme, opts, ctx.dpr));
+  const color = opts?.baselineColor;
+  if (color === undefined || scale.baseline === null || !scale.scaled || !open) return;
+  const zero = { verticals: [], horizontals: inside([scale.priceToY(scale.baseline)], plotHeight) };
+  drawGrid(g, zero, plotWidth, plotHeight, ctx.dpr, { color, lineWidth: 1, crisp: true });
+}
+
 function strokeAxis(
   ctx: CanvasRenderingContext2D,
   positions: number[],
@@ -152,8 +220,9 @@ function strokeAxis(
   ctx.strokeStyle = axis?.color ?? style.color;
   ctx.setLineDash(axis?.dash ?? style.dash ?? []);
   ctx.beginPath();
+  const centre = style.crisp && ctx.lineWidth % 2 === 1 ? 0.5 : 0;
   for (const p of positions) {
-    const q = Math.round(snapToDevicePixel(p, dpr) * dpr);
+    const q = Math.round(snapToDevicePixel(p, dpr) * dpr) + centre;
     if (vertical) {
       ctx.moveTo(q, 0);
       ctx.lineTo(q, h);
@@ -179,6 +248,8 @@ export interface ScaleCanvasOptions {
    * values it shows. The last-price line and its tag stay on the latest price.
    */
   valuesAt?: 'latest' | 'visible';
+  /** Which ticks of a percent axis carry a sign: every one (`'always'`, the default) or losses only. Tags always do. */
+  percentSign?: 'always' | 'negative';
 }
 
 /** Bounds of the "Scales: Text" size control. */
@@ -200,6 +271,7 @@ export function resolveScaleStyle(
     textColor: opts?.textColor ?? theme.axisText,
     lineColor: opts?.lineColor ?? theme.axisLine,
     font: `${size}px system-ui, sans-serif`,
+    percentSign: opts?.percentSign,
   };
 }
 

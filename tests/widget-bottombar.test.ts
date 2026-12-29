@@ -611,3 +611,115 @@ describe("a bar over a host's own chart", () => {
     expect((host as unknown as FakeElement).children).toHaveLength(0);
   });
 });
+
+describe('the bar as a host sets it', () => {
+  const daily = (): Partial<WidgetOptions> => ({ feed: recordingFeed([]), sessionCalendar: NSE });
+
+  it('leaves room after the latest bar of a range when asked, and none by default', async () => {
+    for (const [bottombar, room] of [
+      [true, 0],
+      [{ rangeOffset: 10 }, 10],
+    ] as const) {
+      const { w, root } = make({ ...daily(), bottombar });
+      await flush();
+      rangeButton(root, '1M').click();
+      await flush();
+      const bars = w.series.getData().length;
+      const view = w.chart.getVisibleLogicalRange();
+      expect(view.to).toBeCloseTo(bars - 0.5 + room, 6);
+      expect(w.range()).toBe('1M');
+    }
+  });
+
+  it('lets go of the range once the reader moves the view, when asked', async () => {
+    for (const [bottombar, kept] of [
+      [true, '1M'],
+      [{ rangeSticky: false }, null],
+    ] as const) {
+      const { w, root } = make({ ...daily(), bottombar });
+      await flush();
+      rangeButton(root, '1M').click();
+      await flush();
+      expect(w.range()).toBe('1M');
+      w.chart.emit('pan', w.chart.getVisibleLogicalRange());
+      expect(w.range()).toBe(kept);
+      expect(rangeButton(root, '1M').getAttribute('aria-pressed')).toBe(String(kept !== null));
+    }
+  });
+
+  it('keeps the range when new bars move the view to hold it still', async () => {
+    let extra = 0;
+    const options = daily();
+    const { w } = make({
+      ...options,
+      bottombar: { rangeSticky: false },
+      feed: {
+        getBars: async (req) => {
+          const bars = await options.feed!.getBars(req);
+          return bars.slice(extra);
+        },
+      },
+    });
+    await flush();
+    await w.setRange('1M');
+    extra = 3;
+    await w.dataController!.refresh();
+    await flush();
+    expect(w.range()).toBe('1M');
+  });
+
+  it('lets go of a range the reader pans away from while its history loads', async () => {
+    const options = daily();
+    let release: (() => void) | null = null;
+    let hold = false;
+    const { w, root } = make({
+      ...options,
+      lookbackBars: 5,
+      // On the interval in force, so only older history is waited for.
+      ranges: [{ id: '1M', label: '1M', interval: '1d', unit: 'month', count: 1 }],
+      bottombar: { rangeSticky: false },
+      feed: {
+        getBars: async (req) => {
+          if (hold) await new Promise<void>((resolve) => (release = resolve));
+          return options.feed!.getBars(req);
+        },
+      },
+    });
+    await flush();
+    hold = true;
+    const placed = w.setRange('1M');
+    await flush();
+    expect(release).not.toBeNull();
+    w.chart.setVisibleLogicalRange({ from: -3, to: 3 });
+    hold = false;
+    release!();
+    expect((await placed).status).toBe('cancelled');
+    expect(w.range()).toBeNull();
+    expect(rangeButton(root, '1M').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('gives the phone sheet the same scale toggles', async () => {
+    const shown = async (scaleToggles?: readonly ('auto' | 'log' | 'percent')[]): Promise<(string | undefined)[]> => {
+      const { root } = make({ ...daily(), mobile: 'always', bottombar: scaleToggles === undefined ? true : { scaleToggles } });
+      await flush();
+      root.querySelector('[data-mobile-action="more"]')!.click();
+      return root.querySelectorAll('[data-mobile-action="scale"]').map((b) => b.dataset.scale);
+    };
+    expect(await shown()).toEqual(['auto', 'log', 'percent']);
+    expect(await shown(['percent', 'log'])).toEqual(['percent', 'log']);
+  });
+
+  it('writes the scale toggles as words, in the order given', async () => {
+    const { w, root } = make({
+      ...daily(),
+      bottombar: { scaleToggles: ['percent', 'log', 'auto'], scaleText: { percent: '%', log: 'log', auto: 'auto' } },
+    });
+    await flush();
+    const buttons = root.querySelectorAll('.oac-bottombar__scale button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['%', 'log', 'auto']);
+    expect(scaleButton(root, 'percent').getAttribute('aria-label')).toBe('Percent scale');
+    scaleButton(root, 'percent').click();
+    // Both are on: a percent axis still fits its data.
+    expect(axis(w)).toMatchObject({ mode: 'percentage', autoFit: true });
+  });
+});

@@ -6,7 +6,7 @@ import type { RailHandle } from './rail';
 import { chartTypeChoices, chartTypeLabel, intervalLabel, brandingLink, type SymbolSearch, type TopbarState } from './topbar';
 import { mountSymbolPicker, type SymbolPickerHandle } from './symbol-picker';
 import { timeBuckets } from './date-navigator';
-import { SCALE_TOGGLES, sessionRows, type BottombarControls } from './bottombar';
+import { sessionRows, togglesShown, type BottombarControls } from './bottombar';
 import { mountMobileDrawings } from './mobile-drawings';
 import { openTimeframeMenu } from './timeframe-menu';
 import type { TimeframePreferences } from './timeframe-preferences';
@@ -144,7 +144,7 @@ function scaleAndSessionRows(
   const scales = row('oac-mobile-sheet__scales', widgetText(ctx, 'schema.ui.bottombar.scale', {}, 'Price scale'));
   const scale = controls.scale();
   // Words, not the bar's glyphs: a phone has no hover to explain a glyph.
-  for (const toggle of SCALE_TOGGLES) {
+  for (const toggle of togglesShown(controls.scaleToggles)) {
     const button = makeAction('scale', widgetText(ctx, toggle.key, {}, toggle.label), () => {
       controls.toggleScale(toggle.id);
       refresh();

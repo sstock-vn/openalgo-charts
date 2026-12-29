@@ -304,7 +304,11 @@ const BUNDLE = new URL('../dist/openalgo-charts.mjs', import.meta.url).pathname.
 //
 // Bun replaced rollup and terser as the bundler, here and for dist/. The same source measures 92944 bytes
 // (90.77 KiB), 1201 more; the script now minifies what it shook, as a host's build does. Allow 90.77 KiB.
-const LIMIT_BYTES = 92944;
+//
+// Weighted time labels, stacked value tags, the pane and axis buttons, the wheel's modifier keys and the button
+// back to the latest bar are options every chart reads as it paints or takes input, so they ship here, off by
+// default. 96971 bytes (94.70 KiB), up 4027; allow 94.70 KiB.
+const LIMIT_BYTES = 96971;
 
 // Absent from a chart-only build. Each is a string that appears in the adapter
 // source and nowhere in the rendering core.

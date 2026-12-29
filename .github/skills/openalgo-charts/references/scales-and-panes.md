@@ -469,7 +469,7 @@ See [settings-and-menus](settings-and-menus.md) for the menu around these.
 
 ## Axis chrome
 
-Two optional readings on the axis strips, both **off** unless a chart asks for them, so a chart that omits the block draws the axes it always drew.
+Optional readings and controls on the axis strips, all **off** unless a chart asks for them, so a chart that omits the block draws the axes it always drew.
 
 ```ts
 const chart = createChart(el, {
@@ -489,6 +489,11 @@ chart.axisChromeOptions();
 | `sessionClock` | A live clock in the corner where the price and time strips meet, formatted in the **chart's** timezone with that zone's offset from UTC on a second row. `{ showOffset: false }` drops the row, and it drops itself in a strip too short to carry it. Nothing is drawn when either strip is hidden. |
 | `barCountdown` | A second row inside the last-price tag counting down to the current bar's close. The tag grows from 16 to 28 media px and its width follows the wider row. Only the pane showing the chart's price source carries it (since 2.5.9): it counts that bar, and a study pane's tag stays one row. |
 | `clock` | Wall-clock **UTC seconds**, not a monotonic animation clock. Pass the feed's clock to keep a delayed or replayed chart honest about the time its data thinks it is. |
+| `timeLabels` | (`TimeLabelOptions`) `mode: 'weighted'` labels the bar that starts a year, a month or a day by what it starts, the heavier label winning the room; `spacing` is the least px between two labels, `future` goes on past the last bar and `boldYear` prints years in bold. Without a `timeFormatter` a year reads `2026`, a month `Feb` and a day `05 Feb`; a formatter is handed the kind as its second argument. |
+| `valueTags` | (`ValueTagOptions`) The value tags of the series other than the instrument. `stack` moves tags that would overlap apart instead of dropping one, `pointColor` colours a tag as its bar is drawn, `outlinePast` outlines a value read off an earlier bar (with `scales.valuesAt: 'visible'`), and `symbol` puts the instrument's symbol, or a plot's `tagName`, beside its tag. |
+| `priceButtons` | `A` (fit to the data) and `L` (logarithmic) at the foot of the price axis under the pointer, for that axis alone. An oscillator's declared range is its fit, so `A` puts it back. Not shown while `navigation.zoomEnabled` is false. |
+
+`timeLabels` and `valueTags` are merged field by field too. None of this is saved with a layout.
 
 **The bar interval is read back off the bars**, as a median of the recent gaps, not configured: the chart is never told its own timeframe, and one that switches mid-session has to follow. A median rather than a minimum, so a backfilled duplicate two seconds apart cannot halve the cadence; and only the tail is sampled, so a year of daily history does not outvote the intraday feed running now. Past a bar's close the count rolls into the next bar's cycle instead of stalling at `00:00:00`, because a feed a second late with the new bar should still show a running clock. With no readable cadence the row reads `--:--:--` rather than vanishing.
 
@@ -581,6 +586,15 @@ Panes with no series left are pruned automatically: `removeIndicator` drops an e
 The price pane never collapses, in whatever slot it sits, so a chart always keeps one open pane. A collapsed bottom pane keeps the time axis under its strip, at the foot of the chart; the time navigator and chart-bottom furniture (the brand mark) move to the lowest open pane. Maximizing a collapsed pane shows it whole, and un-maximizing folds it again. Collapsing the maximized pane ends the maximize (`paneMaximized` with `null`). The fold follows its pane through `movePane` and through removals above it, and `getState` writes `collapsed: true` on it. A `restoreState` that lists panes or rebuilds studies opens every pane its layout does not fold, including a pane it does not list, so a study rebuilt onto an existing pane never opens inside a stale strip; a restore that touches neither leaves folds alone.
 
 The first study row of a study pane, above or below the price pane, carries a `collapse` action (`PaneLegendAction`) between `down` and `maximize`, open or folded; its glyph is a header bar over a chevron that points up while the pane is open and down once it is folded (`PaneLegendOptions.collapsed`). This is separate from `setIndicatorLegendCollapsed`, which hides study legend rows behind a count and never changes a pane. With both on, a strip keeps its first study row, because its collapse control is the only way back on the canvas; the row folds behind the count again once the pane opens.
+
+### Pane buttons in the corner
+
+`paneControls: 'corner'` puts the buttons for a pane itself (up, down, remove, fold, maximize) at the top right of
+whichever pane the pointer is on, a folded one included, and study rows keep only what acts on their study. The default
+`'legend'` leaves them on the first study row. Only what can be done is offered: the price pane is never removed or
+folded, a pane holding a study whose policy forbids removal has no remove button, and a move past the price pane needs
+`movablePrimaryPane`. Their hover ids are `pane:<index>::<action>`, those of the axis buttons `axis:<index>::autoFit` and
+`axis:<index>::log`; the widget turns both into tips.
 
 ### Divider dragging
 

@@ -84,6 +84,11 @@ export class TimeScale {
     return this._rightOffset;
   }
 
+  /** The gap after the latest bar the chart opens with, in bars. */
+  public get fitRightOffset(): number {
+    return this._fitRightOffset;
+  }
+
   public setRightOffset(value: number): void {
     const before = this.visibleRange();
     this._rightOffset = this._held(value);

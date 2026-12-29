@@ -1558,6 +1558,10 @@ type honours it: histogram, column, line, step, area, candles and OHLC bars.
 MACD compares against the previous bar, and Williams VIX Fix reads its band even
 when the band is hidden.
 
+`tagName: (settings) => string | undefined` on a plot (unreleased) names it in a tag beside its value
+tag on the price axis, for a study that shows something with a name of its own, such as a compared
+symbol. See [Value tags](/docs/price-levels#value-tags).
+
 `calc` must return an array for every plot key, the same length as `bars`, plus any extra
 columns a `fill` or a `colorBy` needs. Use `null` for warmup slots: the line renderer
 breaks across them and autoscale skips them, so a gap draws as nothing rather than a spike

@@ -45,6 +45,9 @@ export type {
   BrandingChangedEvent,
   ChartEventOptions,
   AxisChromeOptions,
+  TimeLabelOptions,
+  ValueTagOptions,
+  WheelKeyOptions,
   ExportSvgOptions,
   ChartNavigationOptions,
   ChartOptions,
@@ -71,7 +74,8 @@ import { type ChartTheme, DEFAULT_THEME } from '../theme';
 import { TimeScale } from '../scale/time-scale';
 import type { LogicalRange } from '../scale/time-scale';
 import type { PriceScaleOptions, PriceScaleMode, PriceScale } from '../scale/price-scale';
-import { medianBarInterval, type BarTimeSource, type TickMarkType, type SessionClockOptions, type BarCountdownOptions } from '../render/axis';
+import { barCountdownFrame, type BarTimeSource, type TickMarkType, type SessionClockOptions, type BarCountdownOptions } from '../render/axis';
+import { TimeMarkPicker, timeLabelFrame } from '../scale/time-marks';
 import { resolvePlotMargins, type CanvasOptions, type GridOptions } from '../render/grid';
 import {
   resolveRenderBackend,
@@ -97,7 +101,7 @@ import type { ChartState, RestoreReport, ChartRestoreOptions } from '../model/ch
 import type { SeriesStyle } from '../render/series-style';
 import type { Bar } from '../model/bar';
 import type { CrosshairMode } from '../input/crosshair';
-import { ShortcutManager, detectMac } from '../input/shortcuts';
+import { ShortcutManager } from '../input/shortcuts';
 import { TradingController, DEFAULT_TRADING_COLORS, type TradingColors, type TradingSettings } from './trading-controller';
 import { beginPickResolved, cancelPick, type PickKind, type PickOptions, type PickHandle, type PickPoint } from '../input/pick';
 import type { IPrimitive, PrimitiveAnchor, PrimitivePlacement } from '../primitives/primitive';
@@ -418,6 +422,7 @@ export class Chart {
   private readonly _scales = new ChartScales(this as unknown as ScalesHost);
   private _timeFormatter: ((utcSeconds: number, tickMark?: TickMarkType) => string) | undefined = undefined;
   private _timezone: string = DEFAULT_TIMEZONE;
+  private readonly _timeMarks = new TimeMarkPicker();
   private _leftAxisWidth = 0; // chart-wide reserved left-axis column (0 = none)
   private _rightAxisWidth = 0; // chart-wide reserved right-axis column (0 = none)
   private _axisColumnWidth = 0;
@@ -506,6 +511,7 @@ export class Chart {
     this._barsProvider = options.barsProvider ?? null;
     this._motion = new ChartMotion(this as unknown as MotionHost, options.animAutoscale ?? this._animZoom);
     this._zoomAnchor = options.zoomAnchor ?? 'cursor';
+    this._input._wheelKeys = options.wheel ?? {};
     this._doubleClick = options.doubleClick ?? 'reset';
     this._movablePrimaryPane = options.movablePrimaryPane === true;
     this._conflate = options.conflate ?? true;
@@ -538,7 +544,7 @@ export class Chart {
     if (nav !== false) {
       const own = nav === true ? undefined : nav;
       this._timeNav = new TimeNavigator({ ...own, hints: this._navHints(own) }, this._now);
-      this._input._timeNavButtons = [...this._timeNav.options().buttons];
+      this._input._timeNavOwn = { ...this._timeNav.options() };
       this._input._syncNavigatorPolicy();
       // Hints read from the keymap follow a rebind; hints the host passed stay. A shared manager is let go on destroy.
       if (own?.hints === undefined && this._shortcuts !== null)
@@ -1720,6 +1726,9 @@ export class Chart {
       this._axisChrome.clock = patch.clock;
       this._wallClock = patch.clock;
     }
+    if (patch.timeLabels !== undefined) this._axisChrome.timeLabels = { ...this._axisChrome.timeLabels, ...patch.timeLabels };
+    if (patch.priceButtons !== undefined) this._axisChrome.priceButtons = patch.priceButtons;
+    if (patch.valueTags !== undefined) this._axisChrome.valueTags = { ...this._axisChrome.valueTags, ...patch.valueTags };
     this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     this._layoutChanged('setAxisChromeOptions');
   }
@@ -2282,18 +2291,11 @@ export class Chart {
   /**
    * Keyboard hints for the navigator tooltips, read from the live keymap so a
    * rebind shows up in the tooltip instead of a stale hardcoded string. The
-   * one-bar step buttons have no default binding, so they get no hint.
+   * one-bar steps have no default binding, so they get no hint until bound.
    */
   private _navHints(opts?: Partial<TimeNavigatorOptions>): Partial<Record<string, string>> {
     if (opts?.hints !== undefined) return opts.hints;
-    if (this._shortcuts === null) return {};
-    const out: Record<string, string> = {};
-    for (const e of this._shortcuts.list()) {
-      if (e.command !== 'zoomIn' && e.command !== 'zoomOut' && e.command !== 'resetScale') continue;
-      const combo = e.combos[0];
-      if (combo !== undefined) out[e.command] = prettyCombo(combo);
-    }
-    return out;
+    return this._shortcuts?.hints() ?? {};
   }
 
   /**
@@ -2354,6 +2356,9 @@ export class Chart {
       dragId: this._input._dragId,
       sessionClock: this._sessionClockOptions(),
       barCountdown: this._barCountdownOptions(),
+      valueTags: this._axisChrome.valueTags,
+      symbol: this._dataContext?.symbol,
+      timeLabels: timeLabelFrame(this._axisChrome.timeLabels, this._timeMarks, this._timeScale, this._dataLayer, this._timezone),
       stackSlot: (entry: string) => this._primitives._stackSlot(paneIndex, entry),
       axisTimeMarks: (own) => this._panes.flatMap((pane, i) => (i === paneIndex ? own : pane.axisMarks(this._renderContext(i)))),
     };
@@ -2374,25 +2379,13 @@ export class Chart {
     };
   }
 
-  /**
-   * The countdown row's options, or undefined when it is off or there is
-   * nothing to count. The interval is read back from the bars rather than
-   * configured: the chart is never told its own timeframe, and a chart that
-   * switched timeframe mid-session has to follow within a screen of bars.
-   */
+  /** The countdown row's options, or undefined when it is off or there is nothing to count. */
   private _barCountdownOptions(): BarCountdownOptions | undefined {
     if (this._axisChrome.barCountdown !== true) return undefined;
     // A transformed series counts down its forming source bar, not the elements drawn from it.
     const source = this._series._underlying(this._firstDataId.value)?.bars;
     const bars: BarTimeSource = source === undefined ? this._dataLayer : { baseIndex: source.length - 1, indexToTime: (i) => source[i]?.time };
-    const last = bars.indexToTime(bars.baseIndex);
-    if (last === undefined) return undefined;
-    return {
-      visible: true,
-      now: this._wallClock,
-      lastBarTime: last,
-      intervalSec: medianBarInterval(bars),
-    };
+    return barCountdownFrame(bars, this._wallClock);
   }
 
   // Arrow fields on the chart, like its other listeners, so each keeps one
@@ -2536,6 +2529,11 @@ export class Chart {
     return this._input._cursor;
   }
 
+  /** Bring the latest bar back on screen, at the gap the chart opens with and the zoom it has. */
+  public scrollToLatest(): void {
+    if (this._input._runShortcut('scrollToLatest')) this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
+  }
+
   /**
    * Restore the preferred visible bar count and re-enable
    * auto-scaling on every price axis (undoing any pan/zoom or manual axis drag).
@@ -2655,26 +2653,4 @@ export class Chart {
 /** Create a chart inside the given container element. */
 export function createChart(container: HTMLElement, options: ChartOptions = {}): Chart {
   return new Chart(container, options);
-}
-
-/**
- * Render a shortcut combo for a tooltip: physical key codes turned into the
- * symbols a user recognises (`Equal` -> `+`, `Mod` -> `Cmd` on a Mac).
- */
-function prettyCombo(combo: string): string {
-  const KEYS: Record<string, string> = {
-    Equal: '+',
-    Minus: '-',
-    NumpadAdd: '+',
-    NumpadSubtract: '-',
-    ArrowLeft: '<',
-    ArrowRight: '>',
-    ArrowUp: '^',
-    ArrowDown: 'v',
-  };
-  return combo
-    .split('+')
-    .map((p) => p.trim())
-    .map((p) => (p === 'Mod' ? (detectMac() ? 'Cmd' : 'Ctrl') : (KEYS[p] ?? p.replace(/^(Key|Digit)/, ''))))
-    .join(' + ');
 }

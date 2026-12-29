@@ -27,23 +27,22 @@ import {
   isNewZonedMonth,
   isNewZonedYear,
   isValidTimezone,
+  usableZone,
   utcSecondsToIstParts,
+  utcSecondsToZonedDateString,
   zoneOffsetSeconds,
 } from '../feed/time';
 import { roundRectPath } from './pill';
+import type { TickMarkType, TimeMark, TimeLabelFrame } from '../scale/time-marks';
 
-/**
- * Boundary class of a time-axis label, passed to a custom `timeFormatter` as a
- * hint so a host can render adaptive labels (year at year boundaries, month at
- * month boundaries, day otherwise, clock intraday): parity with common
- * `tickMarkFormatter(time, tickMarkType)` APIs.
- */
-export type TickMarkType = 'year' | 'month' | 'day' | 'time' | 'timeWithSeconds';
+export type { TickMarkType } from '../scale/time-marks';
 
 export interface AxisStyle {
   textColor: string;
   lineColor: string;
   font: string; // CSS font at dpr=1; scaled by dpr at draw time
+  /** Which percent ticks carry a sign. Default 'always'. */
+  percentSign?: 'always' | 'negative' | undefined;
 }
 
 export const DEFAULT_AXIS_STYLE: AxisStyle = {
@@ -112,6 +111,17 @@ const PRICE_LABEL_SPACING = 32;
 export function priceTickCount(plotHeight: number): number {
   if (!Number.isFinite(plotHeight) || plotHeight <= 0) return 2;
   return Math.max(2, Math.min(30, Math.round(plotHeight / PRICE_LABEL_SPACING)));
+}
+
+/**
+ * The prices an axis of this height can label, before any tag claims a slot:
+ * the one ladder the labels and a grid standing on them both read.
+ */
+export function priceLadder(priceScale: PriceScale, plotHeight: number): number[] {
+  // The scale owns the ladder: in the rebasing modes a nice price is an ugly
+  // percentage, so the values have to be chosen in label space (see
+  // `PriceScale.ticks`). Linear and log get the same ladder as before.
+  return priceScale.ticks(priceTickCount(plotHeight));
 }
 
 /** Height of the last-price tag once the countdown adds its second row. */
@@ -201,6 +211,56 @@ export function resolveAxisLabels(bands: readonly AxisLabelBand[], minGap = 0): 
   return allowed;
 }
 
+/** Labels whose order is settled, set `step` apart as near their own places as [lo, hi] lets them be. */
+function spread(ys: readonly number[], step: number, lo: number, hi: number): number[] {
+  // Taking `i * step` off turns "at least a step apart" into "never falling",
+  // whose least-squares answer is the mean of each run that would fall.
+  const runs: { mean: number; size: number }[] = [];
+  ys.forEach((y, i) => {
+    let run = { mean: y - i * step, size: 1 };
+    for (let last = runs[runs.length - 1]; last !== undefined && last.mean > run.mean; last = runs[runs.length - 1]) {
+      const size = last.size + run.size;
+      run = { mean: (last.mean * last.size + run.mean * run.size) / size, size };
+      runs.pop();
+    }
+    runs.push(run);
+  });
+  const first = lo + step / 2,
+    last = hi - step / 2 - (ys.length - 1) * step;
+  return runs.flatMap(({ mean, size }) => new Array<number>(size).fill(Math.max(first, Math.min(last, mean)))).map((z, i) => z + i * step);
+}
+
+/**
+ * Where labels go when none may be dropped: moved apart until `step` separates
+ * each two, in the order of their values and as near them as that allows. One
+ * label may be `fixed` (the last price, whose tag has to sit on its line); the
+ * rest go above or below it. Answers in input order, NaN for a label with no
+ * place of its own, and null when the strip cannot hold them all.
+ */
+export function stackAxisLabels(
+  ys: readonly number[],
+  step: number,
+  bounds: { top: number; bottom: number },
+  fixed?: { y: number; height: number },
+): number[] | null {
+  const order = ys.map((_, i) => i).filter((i) => Number.isFinite(ys[i]));
+  order.sort((a, b) => ys[a]! - ys[b]! || a - b);
+  const { top, bottom } = bounds;
+  const upTo = fixed === undefined ? bottom : fixed.y - fixed.height / 2,
+    from = fixed === undefined ? bottom : fixed.y + fixed.height / 2;
+  const above = Math.max(0, Math.floor((upTo - top) / step)),
+    below = Math.max(0, Math.floor((bottom - from) / step));
+  if (order.length > above + below) return null;
+  // A side with no room passes the labels nearest the fixed one across it.
+  const own = fixed === undefined ? order.length : order.filter((i) => ys[i]! < fixed.y).length;
+  const split = Math.min(above, Math.max(own, order.length - below));
+  const sorted = order.map((i) => ys[i]!);
+  const placed = [...spread(sorted.slice(0, split), step, top, upTo), ...spread(sorted.slice(split), step, from, bottom)];
+  const out = new Array<number>(ys.length).fill(NaN);
+  order.forEach((i, at) => (out[i] = placed[at]!));
+  return out;
+}
+
 /**
  * Which ticks of the ladder survive the labels the caller has reserved. Null
  * means "no reservations, draw them all", which is the path every existing
@@ -259,10 +319,7 @@ export function drawPriceAxis(
   reserved?: readonly AxisLabelBand[],
   side: 'left' | 'right' = 'right',
 ): void {
-  // The scale owns the ladder: in the rebasing modes a nice price is an ugly
-  // percentage, so the values have to be chosen in label space (see
-  // `PriceScale.ticks`). Linear and log get the same ladder as before.
-  const ticks = priceScale.ticks(priceTickCount(layout.plotHeight));
+  const ticks = priceLadder(priceScale, layout.plotHeight);
   const keep = survivingTicks(ticks, priceScale, dpr, reserved);
   const left = side === 'left';
   const edge = Math.round((left ? layout.plotLeft : layout.plotWidth) * dpr);
@@ -288,7 +345,7 @@ export function drawPriceAxis(
     const price = ticks[i]!;
     const y = Math.round(priceScale.priceToY(price) * dpr);
     if (!tickFits(y, layout.plotHeight * dpr, dpr)) continue;
-    ctx.fillText(priceScale.format(price), textX, y);
+    ctx.fillText(priceScale.format(price, style.percentSign !== 'negative'), textX, y);
   }
   ctx.restore();
 }
@@ -345,6 +402,10 @@ function istDayCount(utcSeconds: number): number {
  * default. A custom `timeFormatter` still owns the label text, but it is handed
  * a `tickMark` hint computed on the same zone, so a host formatter and a default
  * one agree on where the day turns over.
+ *
+ * `labels` with `marks` hands over labels already chosen by what they mark
+ * (`TimeMarkPicker`) in place of the strided grid; `boldYear` writes the first
+ * bar of a year bold.
  */
 export function drawTimeAxis(
   ctx: CanvasRenderingContext2D,
@@ -355,7 +416,12 @@ export function drawTimeAxis(
   style: AxisStyle = DEFAULT_AXIS_STYLE,
   timeFormatter?: (utcSeconds: number, tickMark?: TickMarkType) => string,
   timezone?: string,
+  labels?: TimeLabelFrame,
 ): void {
+  if (labels?.marks !== undefined) {
+    drawRankedLabels(ctx, timeScale, layout, dpr, style, labels.marks, labels.boldYear === true, timeFormatter, timezone);
+    return;
+  }
   const range = timeScale.visibleRange();
   const from = Math.max(0, Math.floor(range.from));
   const to = Math.min(dataLayer.baseIndex, Math.ceil(range.to));
@@ -391,32 +457,12 @@ export function drawTimeAxis(
   const labelStepSec = barIntervalSec * stride;
   const subMinute = Number.isFinite(labelStepSec) && labelStepSec < 60;
 
-  // The chart rejects an unknown zone where the caller set it, but this runs on
-  // every pan frame and a throw here would take the render loop down with it: a
-  // name that got past validation anyway (a hand-built render context, a saved
-  // layout from a richer ICU build) costs a wrong-zone axis, never the chart.
-  const zone = timezone === undefined || timezone === DEFAULT_TIMEZONE || !isValidTimezone(timezone) ? DEFAULT_TIMEZONE : timezone;
-  // The default zone keeps the offset arithmetic it has always used. The two
-  // paths agree (pinned in tests/axis-timezone.test.ts), so this buys no answer
-  // the zoned path would not give; it buys that an existing chart's labels
-  // cannot move, and that they never depend on the host's ICU build.
-  const defaultZone = zone === DEFAULT_TIMEZONE;
-  const isNewDay = defaultZone ? isNewIstDayCount : (prev: number, t: number): boolean => isNewZonedDay(prev, t, zone);
-  const dateLabel = defaultZone ? formatIstDate : (t: number): string => formatZonedDate(t, zone);
-  const timeLabel = defaultZone ? formatIstTime : (t: number): string => formatZonedTime(t, zone);
-  const secondsLabel = defaultZone ? formatIstTimeSeconds : (t: number): string => formatZonedTimeSeconds(t, zone);
+  const zone = usableZone(timezone);
+  const isNewDay = zone === DEFAULT_TIMEZONE ? isNewIstDayCount : (prev: number, t: number): boolean => isNewZonedDay(prev, t, zone);
+  const { dateLabel, timeLabel, secondsLabel } = labelsIn(zone);
 
   ctx.save();
-  ctx.fillStyle = style.textColor;
-  ctx.strokeStyle = style.lineColor;
-  ctx.font = scaleFont(style.font, dpr);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, yBase + 0.5);
-  ctx.lineTo(Math.round(layout.plotWidth * dpr), yBase + 0.5);
-  ctx.stroke();
+  beginTimeStrip(ctx, layout, dpr, style);
 
   // Where to put a label: the regular grid, plus the first bar of every new day.
   //
@@ -443,12 +489,6 @@ export function drawTimeAxis(
   // reading depends on the previous label, then placed in a second pass. The two
   // cannot be one loop: a boundary has to be able to displace a grid tick drawn
   // before it, and by then that tick is already on the canvas.
-  interface TimeLabel {
-    x: number;
-    text: string;
-    half: number;
-    boundary: boolean;
-  }
   const placed: TimeLabel[] = [];
   let prevTime: number | undefined;
   for (const i of marks) {
@@ -470,7 +510,7 @@ export function drawTimeAxis(
       x,
       text: label,
       half: ctx.measureText(label).width / 2,
-      boundary: boundaries.has(i),
+      rank: boundaries.has(i) ? 0 : 1,
     });
     prevTime = time;
   }
@@ -478,18 +518,103 @@ export function drawTimeAxis(
   // Boundaries claim their space first, so a date always survives and the grid
   // tick beside it yields. The other way round loses "Sep" to a 10:00 that its
   // neighbours already imply, which is the whole point of forcing the mark.
+  drawTimeLabels(ctx, placed, 2, yBase, dpr);
+  ctx.restore();
+}
+
+/** The date and clock wordings of a zone. */
+function labelsIn(zone: string): Record<'dateLabel' | 'timeLabel' | 'secondsLabel', (utcSeconds: number) => string> {
+  // The default zone keeps the offset arithmetic it has always used. The two
+  // paths agree (pinned in tests/axis-timezone.test.ts), so this buys no answer
+  // the zoned path would not give; it buys that an existing chart's labels
+  // cannot move, and that they never depend on the host's ICU build.
+  if (zone === DEFAULT_TIMEZONE) return { dateLabel: formatIstDate, timeLabel: formatIstTime, secondsLabel: formatIstTimeSeconds };
+  return {
+    dateLabel: (t) => formatZonedDate(t, zone),
+    timeLabel: (t) => formatZonedTime(t, zone),
+    secondsLabel: (t) => formatZonedTimeSeconds(t, zone),
+  };
+}
+
+/** A time label measured and ready to place. */
+interface TimeLabel {
+  x: number;
+  text: string;
+  half: number;
+  /** Its claim to the space: 0 is placed first. */
+  rank: number;
+  /** A font of its own. Unset, the strip's. */
+  font?: string;
+}
+
+/** Draw the labels that have room, those of a lower rank claiming theirs first. */
+function drawTimeLabels(ctx: CanvasRenderingContext2D, labels: readonly TimeLabel[], ranks: number, yBase: number, dpr: number): void {
   const gap = 4 * dpr;
   const taken: TimeLabel[] = [];
   const fits = (l: TimeLabel): boolean => taken.every((t) => l.x + l.half + gap <= t.x - t.half || l.x - l.half - gap >= t.x + t.half);
-  // Boundaries still check each other: zoomed far out, two day changes can land
-  // within a label's width and would otherwise print through one another.
-  for (const l of placed) if (l.boundary && fits(l)) taken.push(l);
-  for (const l of placed) if (!l.boundary && fits(l)) taken.push(l);
-
+  // Labels of one rank still check each other: zoomed far out, two day changes can
+  // land within a label's width and would otherwise print through one another.
+  for (let rank = 0; rank < ranks; rank++) for (const l of labels) if (l.rank === rank && fits(l)) taken.push(l);
   // Resolved by priority, drawn left to right: the order labels are chosen in is
   // not the order they belong on the axis.
   taken.sort((a, b) => a.x - b.x);
-  for (const l of taken) ctx.fillText(l.text, l.x, yBase + 4 * dpr);
+  for (const l of taken) {
+    if (l.font !== undefined) ctx.font = l.font;
+    ctx.fillText(l.text, l.x, yBase + 4 * dpr);
+  }
+}
+
+/** The time strip's label style and the rule along its top. The caller saves and restores. */
+function beginTimeStrip(ctx: CanvasRenderingContext2D, layout: PlotLayout, dpr: number, style: AxisStyle): void {
+  const yBase = Math.round(layout.plotHeight * dpr);
+  ctx.fillStyle = style.textColor;
+  ctx.strokeStyle = style.lineColor;
+  ctx.font = scaleFont(style.font, dpr);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, yBase + 0.5);
+  ctx.lineTo(Math.round(layout.plotWidth * dpr), yBase + 0.5);
+  ctx.stroke();
+}
+
+/** How much a label is worth keeping when its text would touch another's: the coarser mark wins. */
+const MARK_ORDER: readonly TickMarkType[] = ['year', 'month', 'day', 'time', 'timeWithSeconds'];
+
+/**
+ * Labels chosen by `TimeMarkPicker`. Their spacing already keeps them apart; the
+ * width test is for a host's formatter that writes a longer text than that
+ * spacing allows for, and there the label marking less gives way.
+ */
+function drawRankedLabels(
+  ctx: CanvasRenderingContext2D,
+  timeScale: TimeScale,
+  layout: PlotLayout,
+  dpr: number,
+  style: AxisStyle,
+  marks: readonly TimeMark[],
+  boldYear: boolean,
+  timeFormatter: ((utcSeconds: number, tickMark?: TickMarkType) => string) | undefined,
+  timezone: string | undefined,
+): void {
+  const zone = usableZone(timezone);
+  const { dateLabel, timeLabel, secondsLabel } = labelsIn(zone);
+  const year = (t: number): string => utcSecondsToZonedDateString(t, zone).slice(0, 4);
+  const month = (t: number): string => dateLabel(t).slice(3); // of `02 Feb`
+  const wordings = { year, month, day: dateLabel, time: timeLabel, timeWithSeconds: secondsLabel };
+  ctx.save();
+  beginTimeStrip(ctx, layout, dpr, style);
+  const plain = ctx.font;
+  const shown: TimeLabel[] = [];
+  for (const { index, time, type } of marks) {
+    const x = Math.round(timeScale.indexToX(index) * dpr);
+    if (x < 0 || x > layout.plotWidth * dpr) continue;
+    const text = timeFormatter ? timeFormatter(time, type) : wordings[type](time);
+    const font = (ctx.font = boldYear && type === 'year' ? `600 ${plain}` : plain);
+    shown.push({ x, text, half: ctx.measureText(text).width / 2, rank: MARK_ORDER.indexOf(type), font });
+  }
+  drawTimeLabels(ctx, shown, MARK_ORDER.length, Math.round(layout.plotHeight * dpr), dpr);
   ctx.restore();
 }
 
@@ -612,6 +737,42 @@ export function axisTagY(y: number, plotHeight: number, tagHeight: number, side:
   return Math.max(tagHeight / 2, Math.min(plotHeight - tagHeight / 2, y));
 }
 
+/**
+ * Where a strip's value tags go, in device px. The last-price tag keeps its
+ * place and outranks the rest; those are dropped where they collide, or moved
+ * apart with `stack` while the strip has room. `at` answers per price, NaN for
+ * a tag that does not draw; `reserved` is what the tick labels must avoid.
+ */
+export function placeValueTags(
+  scale: PriceScale,
+  last: { price: number; countdown: boolean } | null,
+  prices: readonly number[],
+  plotHeight: number,
+  dpr: number,
+  side: 'left' | 'right',
+  stack: boolean,
+): { at: number[]; reserved: AxisLabelBand[] | undefined } {
+  const band = (price: number, height: number, priority: number): AxisLabelBand => ({
+    y: axisTagY(Math.round(scale.priceToY(price) * dpr), plotHeight, height, side) ?? NaN,
+    height,
+    priority,
+  });
+  const height = lastPriceTagHeight(dpr);
+  const lastBand = last === null ? null : band(last.price, lastPriceTagHeight(dpr, last.countdown), AXIS_LABEL_PRIORITY.lastPrice);
+  const held = lastBand !== null && Number.isFinite(lastBand.y) ? [lastBand] : [];
+  const tags = prices.map((price) => band(price, height, AXIS_LABEL_PRIORITY.seriesValue));
+  const bands = [...held, ...tags];
+  if (bands.length === 0) return { at: [], reserved: undefined };
+  const ys = tags.map((tag) => tag.y);
+  const moved = stack ? stackAxisLabels(ys, height + dpr, { top: 0, bottom: plotHeight }, held[0]) : null;
+  if (moved === null) {
+    const allowed = resolveAxisLabels(bands, 2 * dpr);
+    return { at: ys.map((y, i) => (allowed[held.length + i] ? y : NaN)), reserved: bands.filter((_, i) => allowed[i]) };
+  }
+  const at = moved.map(Math.round);
+  return { at, reserved: [...held, ...tags.map((tag, i) => ({ ...tag, y: at[i]! })).filter((tag) => Number.isFinite(tag.y))] };
+}
+
 /** Fit left labels inside their existing column without changing right-axis geometry. */
 function fillLeftTag(
   ctx: CanvasRenderingContext2D,
@@ -622,6 +783,7 @@ function fillLeftTag(
   dpr: number,
   fill: string,
   text: string,
+  outline?: string,
 ): void {
   const available = Math.round(layout.plotLeft * dpr) - 1;
   if (!(available > 0)) return;
@@ -632,9 +794,7 @@ function fillLeftTag(
   });
   const width = Math.min(available, Math.max(...widths) + pad * 2);
   const x = -1 - width;
-  ctx.fillStyle = fill;
-  ctx.fillRect(x, y - height / 2, width, height);
-  ctx.fillStyle = text;
+  tagBox(ctx, [x, y - height / 2, width, height], fill, text, dpr, outline);
   // widths maps rows, so both hold every i of the loop.
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!;
@@ -644,6 +804,56 @@ function fillLeftTag(
     ctx.font = scaleFont(row.font, Math.min(1, widthFactor, heightFactor));
     ctx.fillText(row.text, x + pad, y + row.offset);
   }
+}
+
+/** What a value tag shows besides its number. */
+export interface ValueTagLook {
+  /** Whose value it is, in a tag of its own on the plot's side of the axis. */
+  name?: string | undefined;
+  /** Drawn as an outline on this background instead of filled: a value that is not the latest. */
+  outline?: string | undefined;
+  /** Its centre in device px, when it was moved off its value to stand clear of another. */
+  at?: number | undefined;
+}
+
+/** A tag's box, filled or outlined on `outline`, leaving `fillStyle` at the colour its text takes. */
+function tagBox(
+  ctx: CanvasRenderingContext2D,
+  [x, y, w, h]: readonly [number, number, number, number],
+  fill: string,
+  text: string,
+  dpr: number,
+  outline?: string,
+): void {
+  ctx.fillStyle = outline ?? fill;
+  ctx.fillRect(x, y, w, h);
+  if (outline !== undefined) {
+    const line = Math.max(1, Math.round(dpr));
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = line;
+    ctx.strokeRect(x + line / 2, y + line / 2, w - line, h - line);
+  }
+  ctx.fillStyle = outline === undefined ? text : fill;
+}
+
+/** The name tag beside a value tag: the value's row and look, standing on the plot. */
+function drawTagName(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  fill: string,
+  text: string,
+  layout: PlotLayout,
+  dpr: number,
+  side: 'left' | 'right',
+  { name, outline }: ValueTagLook,
+): void {
+  if (name === undefined || name === '') return;
+  const pad = 4 * dpr,
+    height = lastPriceTagHeight(dpr);
+  const width = Math.ceil(ctx.measureText(name).width + pad * 2);
+  const x = side === 'left' ? dpr : Math.round(layout.plotWidth * dpr) - dpr - width;
+  tagBox(ctx, [x, y - height / 2, width, height], fill, text, dpr, outline);
+  ctx.fillText(name, x + pad, y);
 }
 
 /**
@@ -656,15 +866,15 @@ function fillTag(
   xStart: number,
   y: number,
   boxH: number,
-  padX: number,
+  dpr: number,
   label: string,
   fill: string,
   text: string,
+  outline?: string,
 ): void {
-  const textW = ctx.measureText(label).width;
-  ctx.fillStyle = fill;
-  ctx.fillRect(xStart + 1, y - boxH / 2, textW + padX * 2, boxH);
-  ctx.fillStyle = text;
+  const padX = 6 * dpr,
+    textW = ctx.measureText(label).width;
+  tagBox(ctx, [xStart + 1, y - boxH / 2, textW + padX * 2, boxH], fill, text, dpr, outline);
   ctx.fillText(label, xStart + 1 + padX, y);
 }
 
@@ -689,10 +899,12 @@ export function drawSeriesValueTag(
   dpr: number,
   style: AxisStyle = DEFAULT_AXIS_STYLE,
   side: 'left' | 'right' = 'right',
+  look: ValueTagLook = {},
 ): void {
   if (!Number.isFinite(price)) return;
-  const y = axisTagY(Math.round(priceScale.priceToY(price) * dpr), layout.plotHeight * dpr, lastPriceTagHeight(dpr), side);
+  const y = look.at ?? axisTagY(Math.round(priceScale.priceToY(price) * dpr), layout.plotHeight * dpr, lastPriceTagHeight(dpr), side);
   if (y === null) return;
+  const text = contrastText(fill);
   ctx.save();
   ctx.font = scaleFont(style.font, dpr);
   ctx.textAlign = 'left';
@@ -706,11 +918,14 @@ export function drawSeriesValueTag(
       layout,
       dpr,
       fill,
-      contrastText(fill),
+      text,
+      look.outline,
     );
   } else {
-    fillTag(ctx, Math.round(layout.plotWidth * dpr), y, lastPriceTagHeight(dpr), 6 * dpr, priceScale.format(price), fill, contrastText(fill));
+    fillTag(ctx, Math.round(layout.plotWidth * dpr), y, lastPriceTagHeight(dpr), dpr, priceScale.format(price), fill, text, look.outline);
   }
+  ctx.font = scaleFont(style.font, dpr);
+  drawTagName(ctx, y, fill, text, layout, dpr, side, look);
   ctx.restore();
 }
 
@@ -750,6 +965,8 @@ export interface LastPriceTagOptions {
   countdown?: BarCountdownOptions | undefined;
   /** The strip the tag sits in. Default 'right'. */
   side?: 'left' | 'right';
+  /** The instrument's name, in a tag beside the price. */
+  name?: string | undefined;
 }
 
 /**
@@ -766,7 +983,7 @@ export function drawLastPriceTag(
   layout: PlotLayout,
   dpr: number,
   style: AxisStyle = DEFAULT_AXIS_STYLE,
-  { colors = DEFAULT_LAST_PRICE_COLORS, countdown, side = 'right' }: LastPriceTagOptions = {},
+  { colors = DEFAULT_LAST_PRICE_COLORS, countdown, side = 'right', name }: LastPriceTagOptions = {},
 ): void {
   const y = Math.round(priceScale.priceToY(price) * dpr);
   if (!Number.isFinite(y) || y < 0 || y > layout.plotHeight * dpr) return;
@@ -796,7 +1013,7 @@ export function drawLastPriceTag(
       fillLeftTag(ctx, tagY, boxH, rows, layout, dpr, color, colors.text);
     }
   } else if (!withCountdown) {
-    fillTag(ctx, xStart, y, boxH, padX, label, color, colors.text);
+    fillTag(ctx, xStart, y, boxH, dpr, label, color, colors.text);
   } else {
     const clock = formatCountdown(barCountdownSeconds(countdown.lastBarTime, countdown.intervalSec, countdown.now()));
     // A size down, so the price stays the headline and the countdown reads as
@@ -816,6 +1033,10 @@ export function drawLastPriceTag(
     ctx.font = clockFont;
     ctx.fillText(clock, xStart + 1 + padX, y + boxH / 4);
   }
+  ctx.font = priceFont;
+  // Level with the price row, which a countdown lifts off the tag's centre.
+  const nameY = (axisTagY(y, layout.plotHeight * dpr, boxH, side) ?? y) - (withCountdown ? boxH / 4 : 0);
+  drawTagName(ctx, nameY, color, colors.text, layout, dpr, side, { name });
   ctx.restore();
 }
 
@@ -985,4 +1206,16 @@ export function scaleFont(font: string, dpr: number): string {
   // own text. Five integer digits and four decimals covers every real font size
   // and makes the work linear.
   return font.replace(/(^|[^\d.])(\d{1,5}(?:\.\d{1,4})?)px/, (_, pre: string, px: string) => `${pre}${Number(px) * dpr}px`);
+}
+
+/**
+ * The countdown row's options, or undefined when there is nothing to count. The
+ * interval is read back from the bars rather than configured: the chart is
+ * never told its own timeframe, and a chart that switched timeframe mid-session
+ * has to follow within a screen of bars.
+ */
+export function barCountdownFrame(bars: BarTimeSource, now: () => number): BarCountdownOptions | undefined {
+  const last = bars.indexToTime(bars.baseIndex);
+  if (last === undefined) return undefined;
+  return { visible: true, now, lastBarTime: last, intervalSec: medianBarInterval(bars) };
 }
