@@ -91,25 +91,6 @@ export function computeGridLines(width: number, height: number, opts: GridOption
   return { verticals, horizontals };
 }
 
-/** The positions an axis has a tick at, media px; an axis without any is left to the lattice. */
-export interface GridTicks {
-  verticals?: readonly number[] | undefined;
-  horizontals?: readonly number[] | undefined;
-}
-
-/**
- * Pure: the grid on the axis ticks (`placement: 'ticks'`), clipped to the pane.
- * An axis with no ticks given falls back to the lattice of `computeGridLines`.
- */
-export function gridLinesOnTicks(width: number, height: number, opts: GridOptions, ticks: GridTicks): GridLines {
-  const lattice = computeGridLines(width, height, opts);
-  const inside = (at: readonly number[], end: number): number[] => at.filter((p) => p > 0 && p < end);
-  return {
-    verticals: ticks.verticals && opts.vertLines !== false ? inside(ticks.verticals, width) : lattice.verticals,
-    horizontals: ticks.horizontals && opts.horzLines !== false ? inside(ticks.horizontals, height) : lattice.horizontals,
-  };
-}
-
 /** Colour + dash for one axis of the grid. */
 export interface GridAxisStyle {
   color?: string;
@@ -199,18 +180,29 @@ export function paintGrid(g: CanvasRenderingContext2D, ctx: GridContext, layout:
     open = ctx.collapsed !== true;
   const { plotWidth, plotHeight } = layout;
   const frame = { ...opts, spacing: opts?.spacing ?? 60, vertLines: ctx.showVertGrid && open, horzLines: ctx.showHorzGrid && open };
-  const lines =
-    opts?.placement === 'ticks'
-      ? gridLinesOnTicks(plotWidth, plotHeight, frame, {
-          verticals: ctx.timeLabels?.marks?.map((mark) => ctx.timeScale.indexToX(mark.index)),
-          horizontals: scale.scaled ? priceLadder(scale, plotHeight).map((price) => scale.priceToY(price)) : [],
-        })
-      : computeGridLines(plotWidth, plotHeight, frame);
+  const inside = (at: number[], end: number): number[] => at.filter((p) => p > 0 && p < end);
+  const lines = computeGridLines(plotWidth, plotHeight, frame);
+  if (opts?.placement === 'ticks') {
+    // Strided time labels have no fixed places to stand on, so the vertical lines stay evenly spaced under them.
+    const marks = ctx.timeLabels?.marks;
+    if (marks !== undefined && frame.vertLines)
+      lines.verticals = inside(
+        marks.map((mark) => ctx.timeScale.indexToX(mark.index)),
+        plotWidth,
+      );
+    if (frame.horzLines)
+      lines.horizontals = scale.scaled
+        ? inside(
+            priceLadder(scale, plotHeight).map((price) => scale.priceToY(price)),
+            plotHeight,
+          )
+        : [];
+  }
   if (lines.verticals.length > 0 || lines.horizontals.length > 0)
     drawGrid(g, lines, plotWidth, plotHeight, ctx.dpr, resolveGridStyle(ctx.theme, opts, ctx.dpr));
   const color = opts?.baselineColor;
   if (color === undefined || scale.baseline === null || !scale.scaled || !open) return;
-  const zero = { verticals: [], horizontals: [scale.priceToY(scale.baseline)].filter((y) => y > 0 && y < plotHeight) };
+  const zero = { verticals: [], horizontals: inside([scale.priceToY(scale.baseline)], plotHeight) };
   drawGrid(g, zero, plotWidth, plotHeight, ctx.dpr, { color, lineWidth: 1, crisp: true });
 }
 

@@ -6,7 +6,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DataLayer } from '../src/model/data-layer';
-import { TimeMarkPicker, type TimeMark } from '../src/scale/time-marks';
+import { TimeMarkPicker, timeLabelFrame, type TimeMark } from '../src/scale/time-marks';
+import { TimeScale } from '../src/scale/time-scale';
 
 const ZONE = 'Asia/Ho_Chi_Minh';
 const DAY = 86_400;
@@ -144,5 +145,28 @@ describe('weighted time marks', () => {
 
   it('answers nothing for an empty axis', () => {
     expect(pick(new DataLayer(), 9, 0)).toEqual([]);
+  });
+
+  it('reads the clock on both sides of a change of offset', () => {
+    // New York moves from UTC-5 to UTC-4 on Sunday 2026-03-08: local midnight is 05:00 UTC, then 04:00.
+    const from = Date.UTC(2026, 2, 6) / 1000;
+    const hours = layerOf(Array.from({ length: 96 }, (_, i) => from + i * 3600));
+    const days = new TimeMarkPicker()
+      .marks(hours, { zone: 'America/New_York', barSpacing: 80, spacing: 80, to: hours.baseIndex, future: false })
+      .filter((m, i) => i > 0 && m.type === 'day');
+    expect(days.map((m) => new Date(m.time * 1000).toISOString().slice(5, 13))).toEqual(['03-06T05', '03-07T05', '03-08T05', '03-09T04']);
+  });
+
+  it('hands a frame the labels in view alone', () => {
+    const long = layerOf(sessions('2006-01-02', 5000));
+    const scale = new TimeScale();
+    scale.setWidth(800);
+    scale.setBaseIndex(long.baseIndex);
+    scale.setBarSpacing(8);
+    const { from, to } = scale.visibleRange();
+    const all = pick(long, 8);
+    const marks = timeLabelFrame({ mode: 'weighted' }, new TimeMarkPicker(), scale, long, ZONE)!.marks!;
+    expect(marks.length).toBeLessThan(15);
+    expect(marks.filter((m) => m.index >= from && m.index <= to)).toEqual(all.filter((m) => m.index >= from && m.index <= to));
   });
 });

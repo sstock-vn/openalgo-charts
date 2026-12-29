@@ -56,6 +56,13 @@ function plates(chart: Chart): Op[] {
   return ops.filter((op) => op.type === 'fill' && op.fillStyle === PLATE);
 }
 
+/** The navigator strip of a one-pane chart. */
+const navigator = (chart: Chart): TimeNavigator =>
+  chart
+    .panes()[0]!
+    .primitives()
+    .find((p) => p instanceof TimeNavigator) as TimeNavigator;
+
 describe('scrolling to the latest bar', () => {
   it('comes back to the gap the chart opens with, at the zoom the reader has', () => {
     const { chart } = mount();
@@ -74,6 +81,15 @@ describe('scrolling to the latest bar', () => {
     chart.scrollToLatest();
     expect(chart.timeScale.rightOffset).toBe(-120);
   });
+
+  it('offers no button for it on such a chart', () => {
+    const { chart } = mount({ timeNavigator: { latestButton: true } });
+    expect(navigator(chart).options().latestButton).toBe(true);
+    chart.setNavigationOptions({ panEnabled: false });
+    expect(navigator(chart).options().latestButton).toBe(false);
+    chart.setNavigationOptions({ panEnabled: true });
+    expect(navigator(chart).options().latestButton).toBe(true);
+  });
 });
 
 describe('the keys for a step and for the latest bar', () => {
@@ -90,11 +106,7 @@ describe('the keys for a step and for the latest bar', () => {
     }).chart;
     expect(bound.shortcuts!.handleKey('ArrowLeft')).toBe('panLeftBar');
     expect(bound.shortcuts!.handleKey('Alt+Shift+ArrowRight')).toBe('scrollToLatest');
-    const nav = bound
-      .panes()[0]!
-      .primitives()
-      .find((p) => p instanceof TimeNavigator) as TimeNavigator;
-    expect(nav.options().hints.panLeftBar).toBeTruthy();
+    expect(navigator(bound).options().hints.panLeftBar).toBeTruthy();
   });
 });
 

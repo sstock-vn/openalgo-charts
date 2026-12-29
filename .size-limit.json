@@ -2,7 +2,7 @@
   {
     "name": "Base engine (chart types + indicator registry + watermark + shortcuts + trading API + alerts)",
     "path": "dist/openalgo-charts.mjs",
-    "limit": "150239 B",
+    "limit": "150204 B",
     "brotli": true
   },
   {
@@ -11,7 +11,7 @@
       "dist/openalgo-charts.mjs",
       "dist/openalgo-charts.trade.mjs"
     ],
-    "limit": "167645 B",
+    "limit": "167610 B",
     "brotli": true
   },
   {
@@ -50,7 +50,7 @@
       "dist/openalgo-charts.widget.mjs",
       "dist/openalgo-charts.widget.index-*.mjs"
     ],
-    "limit": "166337 B",
+    "limit": "166335 B",
     "brotli": true
   },
   {
@@ -68,7 +68,7 @@
       "dist/openalgo-charts.widget.mjs",
       "dist/openalgo-charts.widget.index-*.mjs"
     ],
-    "limit": "435785 B",
+    "limit": "435748 B",
     "brotli": true
   },
   {
@@ -91,7 +91,7 @@
       "dist/openalgo-charts.widget.index-*.mjs",
       "dist/openalgo-charts.workspace.mjs"
     ],
-    "limit": "500542 B",
+    "limit": "500505 B",
     "brotli": true
   },
   {
@@ -107,19 +107,19 @@
       "dist/openalgo-charts.widget.standalone.js",
       "dist/openalgo-charts.workspace.standalone.js"
     ],
-    "limit": "505225 B",
+    "limit": "505203 B",
     "brotli": true
   },
   {
     "name": "Base classic script (openalgo-charts.standalone.js)",
     "path": "dist/openalgo-charts.standalone.js",
-    "limit": "150155 B",
+    "limit": "150194 B",
     "brotli": true
   },
   {
     "name": "Widget classic script (widget first-use parts inlined)",
     "path": "dist/openalgo-charts.widget.standalone.js",
-    "limit": "169276 B",
+    "limit": "169215 B",
     "brotli": true
   }
 ]

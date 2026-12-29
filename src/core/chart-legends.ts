@@ -18,7 +18,7 @@ import { InvalidationLevel } from './invalidate-mask';
 import type { Chart } from './chart';
 import type { ChartOptions } from './chart-types';
 import { paneLegendRowHeight, type PaneLegend, type PaneLegendAction } from '../primitives/pane-legend';
-import { axisFitted, IndicatorLegendToggle, INDICATOR_LEGEND_TOGGLE, PaneControls, type PaneControlsState } from '../primitives/pane-controls';
+import { IndicatorLegendToggle, INDICATOR_LEGEND_TOGGLE, PaneControls, type PaneControlsState } from '../primitives/pane-controls';
 import type { PriceAxisSlot } from '../model/price-axis-layout';
 import type { PrimitiveHit } from '../primitives/primitive';
 
@@ -285,18 +285,6 @@ export class ChartLegends {
       case 'hide':
         indicator.setVisible(!indicator.visible());
         return true;
-      case 'up':
-        this._host.movePane(paneIndex, -1);
-        return true;
-      case 'down':
-        this._host.movePane(paneIndex, 1);
-        return true;
-      case 'collapse':
-        this._host.setPaneCollapsed(paneIndex, !this._host.paneCollapsed(paneIndex));
-        return true;
-      case 'maximize':
-        this._host.maximizePane(paneIndex);
-        return true;
       // The engine is canvas-only and ships no DOM, so the settings form is the
       // host's. Everything it needs to *generate* one is on the descriptor
       // (`inputs`), and applying it is `indicator.setSettings(patch)`.
@@ -311,8 +299,18 @@ export class ChartLegends {
         this._host._emit('indicatorSource', { instanceId, indicatorId: indicator.indicatorId, paneIndex });
         return true;
       default:
-        return false;
+        return this._paneAction(paneIndex, action);
     }
+  }
+
+  /** What a pane's button does, on a study's row and in the pane's corner alike; false for any other action. */
+  private _paneAction(paneIndex: number, action: string): boolean {
+    if (action === 'up') this._host.movePane(paneIndex, -1);
+    else if (action === 'down') this._host.movePane(paneIndex, 1);
+    else if (action === 'collapse') this._host.setPaneCollapsed(paneIndex, !this._host.paneCollapsed(paneIndex));
+    else if (action === 'maximize') this._host.maximizePane(paneIndex);
+    else return false;
+    return true;
   }
 
   /**
@@ -367,14 +365,10 @@ export class ChartLegends {
     return at.axis === null ? null : this._controlHit(at.paneIndex, at.plotX, at.y);
   }
 
-  /** The pane the buttons are on. By identity: it may have moved since they were drawn. */
-  private _controlsPane(): number {
-    const controls = this._controls;
-    return controls === null ? -1 : this._host._panes.findIndex((pane) => pane.hasPrimitive(controls));
-  }
-
   private _controlsState(): PaneControlsState | null {
-    const paneIndex = this._controlsPane();
+    const controls = this._controls;
+    // Found by identity: the pane may have moved since the buttons were drawn.
+    const paneIndex = controls === null ? -1 : this._host._panes.findIndex((candidate) => candidate.hasPrimitive(controls));
     const pane = this._host._panes[paneIndex];
     if (!this._pointed || pane === undefined) return null;
     const { _layout: layout, _panes: panes, _primaryPane: primary } = this._host;
@@ -383,19 +377,15 @@ export class ChartLegends {
     const state = { paneIndex, collapsed: layout._collapsedShown(paneIndex), maximized };
     if (slot !== null) {
       // The left strip starts left of the plot, whose edge is the origin here.
-      const axis = { x: slot.x - this._host._leftAxisWidth, width: slot.width, scale: pane.scaleFor(slot.scaleId) };
+      const axis = { x: slot.x - this._host._leftAxisWidth, width: slot.width, scaleId: slot.scaleId, scale: pane.scaleFor(slot.scaleId) };
       return state.collapsed ? null : { ...state, actions: [], axis };
     }
     const actions: PaneLegendAction[] = [];
     if (panes.length > 1 && !maximized) {
-      const movable = (to: number): boolean =>
-        panes[to] !== undefined && (this._host._movablePrimaryPane || (pane !== primary && panes[to] !== primary));
-      if (movable(paneIndex - 1)) actions.push('up');
-      if (movable(paneIndex + 1)) actions.push('down');
-      if (pane !== primary) {
-        if (this._host._indicators.every((study) => study.paneIndex !== paneIndex || study.policy().removable !== false)) actions.push('close');
-        actions.push('collapse');
-      }
+      if (layout._canMove(paneIndex, -1)) actions.push('up');
+      if (layout._canMove(paneIndex, 1)) actions.push('down');
+      if (layout._canRemove(paneIndex)) actions.push('close');
+      if (pane !== primary) actions.push('collapse');
     }
     if (panes.length > 1 && !state.collapsed) actions.push('maximize');
     return { ...state, actions, axis: null };
@@ -403,19 +393,15 @@ export class ChartLegends {
 
   /** One of those buttons, pressed. */
   private _runControl(action: string): void {
-    const paneIndex = this._controlsPane();
     const state = this._controlsState();
     if (state === null) return;
-    const scaleId = this._pointedAxis?.scaleId;
-    if (state.axis !== null && scaleId !== undefined) {
-      const { scale } = state.axis;
-      if (action === 'autoFit') this._host.setPriceAxisAutoFit(paneIndex, scaleId, !axisFitted(scale));
+    const { paneIndex, axis } = state;
+    if (axis !== null) {
+      const { scaleId, scale } = axis;
+      if (action === 'autoFit') this._host.setPriceAxisAutoFit(paneIndex, scaleId, !scale.fitted);
       else if (action === 'log')
         this._host.setPriceAxisOptions(paneIndex, scaleId, { mode: scale.options.mode === 'logarithmic' ? 'linear' : 'logarithmic' });
-    } else if (action === 'up') this._host.movePane(paneIndex, -1);
-    else if (action === 'down') this._host.movePane(paneIndex, 1);
-    else if (action === 'close') this._host.removePane(paneIndex);
-    else if (action === 'collapse') this._host.setPaneCollapsed(paneIndex, !state.collapsed);
-    else if (action === 'maximize') this._host.maximizePane(paneIndex);
+    } else if (action === 'close') this._host.removePane(paneIndex);
+    else this._paneAction(paneIndex, action);
   }
 }

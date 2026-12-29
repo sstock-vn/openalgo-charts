@@ -90,18 +90,23 @@ const typeOf = (rank: number): TickMarkType =>
   rank === RANK_YEAR ? 'year' : rank === RANK_MONTH ? 'month' : rank >= RANK_DAY ? 'day' : rank > 0 ? 'time' : 'timeWithSeconds';
 
 /**
- * Wall-clock seconds in a zone. The offset is asked for once per half hour of
- * absolute time, the finest step any zone changes on, because the answer comes
- * from `Intl` and an intraday history runs to tens of thousands of bars.
+ * Wall-clock seconds in a zone. The answer comes from `Intl`, and an intraday
+ * history runs to tens of thousands of bars, so a week whose two ends share an
+ * offset is asked for once. The rare week a zone changes in falls back to half
+ * hours, the finest step any zone changes on.
  */
 function wallClock(zone: string): (utcSeconds: number) => number {
-  let block = NaN,
+  let from = NaN,
+    to = NaN,
     offset = 0;
   return (t) => {
-    const at = Math.floor(t / 1800);
-    if (at !== block) {
-      block = at;
-      offset = zoneOffsetSeconds(t, zone);
+    if (!(t >= from && t < to)) {
+      for (const span of [7 * DAY, 1800]) {
+        from = Math.floor(t / span) * span;
+        to = from + span;
+        offset = zoneOffsetSeconds(from, zone);
+        if (zoneOffsetSeconds(to, zone) === offset) break;
+      }
     }
     return t + offset;
   };
@@ -231,7 +236,23 @@ export interface TimeLabelFrame {
   /** Dates run on past the last bar. */
   future: boolean;
   boldYear?: boolean | undefined;
+  /** Those in view, left to right. */
   marks?: readonly TimeMark[];
+}
+
+/** The labels standing on indices `from` to `to`. A long history has thousands, and each is read every frame. */
+function marksIn(marks: readonly TimeMark[], from: number, to: number): readonly TimeMark[] {
+  const at = (index: number): number => {
+    let lo = 0,
+      hi = marks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (marks[mid]!.index < index) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  return marks.slice(at(from), at(to + 1));
 }
 
 /** One frame's time labels, or undefined when the option was never set. */
@@ -245,6 +266,8 @@ export function timeLabelFrame(
   if (options === undefined) return undefined;
   const { mode, spacing = 80, future = false, boldYear } = options;
   if (mode !== 'weighted') return { future };
-  const request = { zone: usableZone(timezone), barSpacing: timeScale.barSpacing, spacing, to: timeScale.visibleRange().to, future };
-  return { future, boldYear, marks: picker.marks(dataLayer, request) };
+  const { from, to } = timeScale.visibleRange();
+  const marks = picker.marks(dataLayer, { zone: usableZone(timezone), barSpacing: timeScale.barSpacing, spacing, to, future });
+  // A bar either side: a label is kept by its rounded pixel, which can fall on the edge.
+  return { future, boldYear, marks: marksIn(marks, Math.floor(from) - 1, Math.ceil(to) + 1) };
 }

@@ -354,11 +354,16 @@ export class ChartPanes {
     return null;
   }
 
+  /** Whether a pane may go: never the price pane, nor one holding a study whose policy keeps it. */
+  public _canRemove(index: number, options: IndicatorEditOptions = {}): boolean {
+    const pane = this._host._panes[index];
+    if (pane === undefined || pane === this._host._primaryPane) return false;
+    return this._host._indicators.every((study) => study.paneIndex !== index || this._host._policyAllows(study, 'removable', options));
+  }
+
   /** The work of `Chart.removePane`, which carries the documented contract. */
   public removePane(index: number, options: IndicatorEditOptions): boolean {
-    if (!Number.isInteger(index) || index < 0 || index >= this._host._panes.length || this._host._panes[index] === this._host._primaryPane)
-      return false;
-    if (this._host._indicators.some((study) => study.paneIndex === index && !this._host._policyAllows(study, 'removable', options))) return false;
+    if (!this._canRemove(index, options)) return false;
     if (this._host._eventPane === index) {
       // The strip goes home to the price pane, before the slots shift.
       const home = this._host._primaryIndex();
@@ -434,20 +439,20 @@ export class ChartPanes {
     this._host._drawingState = Array.isArray(saved) ? next : { ...saved, drawings: next };
   }
 
+  /** Whether a pane may swap with its neighbour: there is one, and neither is a price pane that stays put. */
+  public _canMove(index: number, direction: -1 | 1): boolean {
+    const { _panes: panes, _primaryPane: primary } = this._host;
+    const pane = panes[index],
+      other = panes[index + direction];
+    if ((direction !== -1 && direction !== 1) || pane === undefined || other === undefined) return false;
+    return this._host._movablePrimaryPane || (pane !== primary && other !== primary);
+  }
+
   /** The work of `Chart.movePane`, which carries the documented contract. */
   public movePane(index: number, direction: -1 | 1): boolean {
+    if (!this._canMove(index, direction)) return false;
     const target = index + direction;
-    if (
-      (direction !== -1 && direction !== 1) ||
-      !Number.isInteger(index) ||
-      index < 0 ||
-      target < 0 ||
-      index >= this._host._panes.length ||
-      target >= this._host._panes.length
-    )
-      return false;
     const panes = this._host._panes;
-    if (!this._host._movablePrimaryPane && (panes[index] === this._host._primaryPane || panes[target] === this._host._primaryPane)) return false;
     // Before the event, so a drawing tier listening to it writes over this with its own.
     this._remapSavedDrawings((slot) => (slot === index ? target : slot === target ? index : slot));
     [panes[index], panes[target]] = [panes[target]!, panes[index]!]; // both in range, checked on entry

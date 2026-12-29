@@ -10,6 +10,7 @@
  * pane of every chart for something seen on one. It asks for its state at each
  * paint, so a pane folded or moved from elsewhere never leaves it stale.
  */
+import type { PriceScaleId } from '../model/series';
 import type { PriceScale } from '../scale/price-scale';
 import type { IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext } from './primitive';
 import { withAlpha } from '../render/pill';
@@ -23,18 +24,7 @@ export interface PaneControlsState {
   collapsed: boolean;
   maximized: boolean;
   /** The price axis the pointer is on, in place of the pane's own buttons. */
-  axis: { x: number; width: number; scale: PriceScale } | null;
-}
-
-/**
- * Whether an axis is where a fit would put it. An oscillator's declared range
- * (0 to 100) is its fit and is held rather than measured, so `autoScale` alone
- * would show the button off on a pane nobody has touched.
- */
-export function axisFitted(scale: PriceScale): boolean {
-  const fixed = scale.fixedRange,
-    now = scale.priceRange();
-  return scale.autoScale || (fixed !== null && fixed.min === now.min && fixed.max === now.max);
+  axis: { x: number; width: number; scaleId: PriceScaleId; scale: PriceScale } | null;
 }
 
 /** Square side of a pane button, and of an axis button, in media px. */
@@ -108,7 +98,7 @@ export class PaneControls implements IPrimitive {
     const { dpr } = rc;
     if (axis.width < AXIS_BTN * 2 + GAP || rc.plotHeight < AXIS_BTN + EDGE * 2) return;
     const buttons = [
-      { action: 'autoFit', text: 'A', on: axisFitted(axis.scale) },
+      { action: 'autoFit', text: 'A', on: axis.scale.fitted },
       { action: 'log', text: 'L', on: axis.scale.options.mode === 'logarithmic' },
     ];
     const left = axis.x + (axis.width - AXIS_BTN * 2 - GAP) / 2;
@@ -132,11 +122,10 @@ export class PaneControls implements IPrimitive {
   private _plate(ctx: CanvasRenderingContext2D, rc: PrimitiveRenderContext, box: Box, on: boolean): void {
     this._boxes.push(box);
     const { dpr, theme } = rc;
-    const tint = rc.hoverId === box.id ? 0.1 : 0;
     const [plate, ink] = on ? [theme.axisText, theme.background] : [theme.background, theme.axisText];
     ctx.beginPath();
     ctx.roundRect(box.x * dpr, box.y * dpr, box.size * dpr, box.size * dpr, 4 * dpr);
-    ctx.fillStyle = tint === 0 ? plate : mix(plate, ink, tint);
+    ctx.fillStyle = rc.hoverId === box.id ? mix(plate, ink, 0.1) : plate;
     ctx.fill();
     ctx.strokeStyle = theme.axisLine;
     ctx.lineWidth = Math.max(1, Math.round(dpr));

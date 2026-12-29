@@ -222,8 +222,6 @@ export class ChartInput {
   private _indicatorTogglePress: { pointerId: number; moved: boolean; id: string } | null = null;
   /** Native double clicks can join a consumed count press to a newly empty plot row. */
   private _lastPressOnIndicatorToggle = false;
-  /** The price axis button under the pointer, while leaving the plot for that axis; undefined when it leaves altogether. */
-  private _axisHover: PrimitiveHit | null | undefined = undefined;
   private _previousPressOnIndicatorToggle = false;
   /** `subscribeClick` and `subscribeCrosshairMove` subscribers: the host's and the trade layer's alike. */
   public readonly _clickCbs = new Set<(externalId: string) => void>();
@@ -248,7 +246,7 @@ export class ChartInput {
   /** Takes down the timer and page listeners that end the snapshot (`_holdSnapshot`). */
   private _snapshotRelease: (() => void) | null = null;
   /** The navigator's buttons as configured, before the navigation policy withholds any. */
-  public _timeNavButtons: TimeNavigatorOptions['buttons'] = [];
+  public _timeNavOwn: Pick<TimeNavigatorOptions, 'buttons' | 'latestButton'> = { buttons: [], latestButton: false };
   public _wheelKeys: WheelKeyOptions = {};
   /** `subscribeDrag` subscribers. While there is one, an `ns-resize` price line drags. */
   public readonly _dragCbs = new Set<(drag: SubscribedDrag) => void>();
@@ -1199,10 +1197,15 @@ export class ChartInput {
   }
 
   public _onPointerLeave(): void {
+    this._host._legendStack._point(null);
+    this._leavePlot(null);
+  }
+
+  /** The pointer left the plots, for the page or for a price axis, whose button under it is `hover`. */
+  private _leavePlot(hover: PrimitiveHit | null): void {
     this._pointerInside = false;
     this._host._feedTimeNav(null);
-    if (this._axisHover === undefined) this._host._legendStack._point(null);
-    if (this._dragId === null) this._setHover(this._axisHover ?? null); // keep the active state while dragging
+    if (this._dragId === null) this._setHover(hover); // keep the active state while dragging
     if (this._cursor !== null) {
       this._cursor = null;
       this._cursorPane = null;
@@ -1507,9 +1510,7 @@ export class ChartInput {
     const plotX = x - this._host._leftAxisWidth;
     const plotWidth = Math.max(0, rightEdge - this._host._leftAxisWidth);
     if (plotX < 0 || plotX > plotWidth) {
-      this._axisHover = this._host._legendStack._point({ paneIndex, axis: this._axisAt(paneIndex, x), plotX, y: localY });
-      this._host._onPointerLeave();
-      this._axisHover = undefined;
+      this._leavePlot(this._host._legendStack._point({ paneIndex, axis: this._axisAt(paneIndex, x), plotX, y: localY }));
       return;
     }
     this._host._legendStack._point({ paneIndex, axis: null, plotX, y: localY });
@@ -1635,22 +1636,20 @@ export class ChartInput {
   /** Show only the navigator buttons the policy allows, closing the gap a withheld group leaves. */
   public _syncNavigatorPolicy(): void {
     if (this._host._timeNav === null) return;
-    if (this._timeNavButtons.every((action) => action === null || this._navigationAllowed(action))) {
-      this._host._timeNav.setOptions({ buttons: [...this._timeNavButtons] });
-      return;
-    }
-    const buttons: TimeNavigatorOptions['buttons'][number][] = [];
-    let gap = false;
-    for (const action of this._timeNavButtons) {
-      if (action === null) {
-        gap = true;
-        continue;
+    const own = this._timeNavOwn;
+    let buttons = [...own.buttons];
+    if (!buttons.every((action) => action === null || this._navigationAllowed(action))) {
+      buttons = [];
+      let gap = false;
+      for (const action of own.buttons) {
+        if (action === null) gap = true;
+        else if (this._navigationAllowed(action)) {
+          if (gap && buttons.length > 0) buttons.push(null);
+          buttons.push(action);
+          gap = false;
+        }
       }
-      if (!this._navigationAllowed(action)) continue;
-      if (gap && buttons.length > 0) buttons.push(null);
-      buttons.push(action);
-      gap = false;
     }
-    this._host._timeNav.setOptions({ buttons });
+    this._host._timeNav.setOptions({ buttons, latestButton: own.latestButton && this._navigationAllowed('scrollToLatest') });
   }
 }

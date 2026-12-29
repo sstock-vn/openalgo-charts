@@ -647,6 +647,27 @@ describe('the bar as a host sets it', () => {
     }
   });
 
+  it('keeps the range when new bars move the view to hold it still', async () => {
+    let extra = 0;
+    const options = daily();
+    const { w } = make({
+      ...options,
+      bottombar: { rangeSticky: false },
+      feed: {
+        getBars: async (req) => {
+          const bars = await options.feed!.getBars(req);
+          return bars.slice(extra);
+        },
+      },
+    });
+    await flush();
+    await w.setRange('1M');
+    extra = 3;
+    await w.dataController!.refresh();
+    await flush();
+    expect(w.range()).toBe('1M');
+  });
+
   it('writes the scale toggles as words, in the order given', async () => {
     const { w, root } = make({
       ...daily(),

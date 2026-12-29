@@ -24,7 +24,7 @@ Every option below defaults to what the chart did before.
 
 - **`scales.valuesAt: 'visible'` reads the last bar on screen**, not the one just past the right edge.
 
-Chart-only import +3.91 KiB, base engine +4.10 kB, widget tier +1.03 kB Brotli.
+Chart-only import +3.85 KiB, base engine +4.06 kB, widget tier +1.03 kB Brotli.
 
 ## 0.2.0
 

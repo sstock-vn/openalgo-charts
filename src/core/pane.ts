@@ -33,7 +33,7 @@
 import { CanvasLayer, hairlineHeight, separatorIsBorder } from './canvas';
 import { PriceScale } from '../scale/price-scale';
 import { type TimeScale } from '../scale/time-scale';
-import { barAtIndex, visibleSpan, type DataLayer, type VisibleSpan } from '../model/data-layer';
+import { barAtIndex, barUpTo, visibleSpan, type DataLayer, type VisibleSpan } from '../model/data-layer';
 import type { SeriesRecord, PriceScaleId } from '../model/series';
 import type { PriceScaleState } from '../model/chart-state';
 import { PriceAxisLayout, isPriceScaleId, type PriceAxisPlacement, type PriceAxisSide, type PriceAxisSlot } from '../model/price-axis-layout';
@@ -60,7 +60,7 @@ import {
   type AxisStyle,
 } from '../render/axis';
 import { crosshairTagWidth, drawCrosshair, drawCrosshairTag, resolveCrosshairStyle } from '../render/crosshair';
-import { lastOnScreen, seriesValueTags, type LastPriceEntry, type ValueTag, type ValueTagOptions } from './pane-value-tags';
+import { seriesValueTags, type LastPriceEntry, type ValueTag, type ValueTagOptions } from './pane-value-tags';
 import type { AxisMarks, IPrimitive, PrimitiveHit, PrimitiveHost, PrimitiveRenderContext, ZOrder } from '../primitives/primitive';
 import { collectAxisMarks, paintPriceMarks, paintTimeMarks, type MarkPainters } from './axis-marks';
 import { paneLivePrimitives } from '../primitives/pane-controls';
@@ -1280,9 +1280,7 @@ export class Pane {
       // here: the axis is what decides date-versus-clock and what computes the
       // `tickMark` hint, so a host formatter and the default one only agree on
       // where the day turns over if both are decided on the same calendar.
-      const labels = ctx.timeLabels;
-      const ranked = labels?.marks && { marks: labels.marks, boldYear: labels.boldYear };
-      drawTimeAxis(g, ctx.timeScale, ctx.dataLayer, layout, dpr, axisStyle, ctx.timeFormatter, ctx.timezone, ranked);
+      drawTimeAxis(g, ctx.timeScale, ctx.dataLayer, layout, dpr, axisStyle, ctx.timeFormatter, ctx.timezone, ctx.timeLabels);
       // The corner the two strips meet in, which no tick, tag or series ever
       // occupies. Drawn last so it sits over the time axis's own row.
       if (ctx.sessionClock !== undefined)
@@ -1386,7 +1384,9 @@ export class Pane {
       else entry.draw(g, items, priceToY, drawSpacing, dpr, s.style, rc);
       // The first price series on the readout scale is the instrument, and it
       // owns the last-price line and the countdown tag.
-      const onScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' ? lastOnScreen(items, layout.plotWidth) : undefined;
+      // Read from the data: the items run one bar past the edge, and may be merged columns.
+      const readsScreen = ctx.canvasOptions?.scales?.valuesAt === 'visible' && items.length > 0;
+      const onScreen = readsScreen ? barUpTo(ctx.dataLayer, s.dataId, ctx.timeScale.xToIndex(layout.plotWidth + 0.5) - shift) : undefined;
       // Reading the bar on screen, only the price source or a series of bars (a compared symbol) that draws one
       // keeps a line at its latest price; a study's line or histogram (a volume and its average) is a value like any other.
       const owns: boolean =

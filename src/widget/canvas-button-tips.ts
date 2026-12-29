@@ -1,3 +1,4 @@
+import { SCALE_TOGGLES } from './bottombar';
 import { h, type WidgetContext } from './context';
 import { widgetText } from './localization';
 
@@ -40,7 +41,10 @@ export function canvasButtonTips(ctx: WidgetContext, chartEl: HTMLElement): () =
     if (/^(?:pos|position):/.test(owner)) return action === 'close' ? widgetText(ctx, 'Close position') : null;
     const paneAt = /^pane:(\d+)$/.exec(owner);
     if (paneAt !== null) return paneWords(ctx, Number(paneAt[1]), action);
-    if (owner.startsWith('axis:')) return widgetText(ctx, action === 'log' ? 'Logarithmic scale' : 'Auto-fit to the data');
+    if (owner.startsWith('axis:')) {
+      const toggle = SCALE_TOGGLES.find((t) => t.id === (action === 'log' ? 'log' : 'auto'))!; // the table holds both
+      return widgetText(ctx, toggle.key, {}, toggle.label);
+    }
     const study = owner.startsWith('indicator:') ? ctx.chart.indicators().find((item) => item.id === owner.slice('indicator:'.length)) : undefined;
     if (study === undefined) return null;
     const name = study.name;

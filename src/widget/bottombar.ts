@@ -724,11 +724,6 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
     const repaintScale = (): void => {
       if (!destroyed) paintScale();
     };
-    // A move of the view can also let go of the range (`rangeSticky: false`).
-    const repaintView = (): void => {
-      repaintScale();
-      if (!destroyed) paintRanges();
-    };
     const repaintAll = (): void => {
       if (!destroyed) {
         paint();
@@ -748,8 +743,8 @@ export function mountBottombar(ctx: BottombarContext, host: HTMLElement, opts: B
           paintStatus();
         }
       }),
-      chart.on('zoom', repaintView),
-      chart.on('pan', repaintView),
+      chart.on('zoom', repaintScale),
+      chart.on('pan', repaintScale),
       chart.on('dblclick', repaintScale),
       chart.on('destroy', () => {
         if (!destroyed) queueMicrotask(paint);

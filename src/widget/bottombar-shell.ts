@@ -18,7 +18,14 @@
 import { attachSessionShading, type DataSession, type SessionCalendarSource } from '@sstock/charts';
 import { h } from './context';
 import type { DateNavigationResult } from './date-navigator';
-import { mountBottombar, type BottombarControls, type BottombarScaleToggle, type BottombarSession, type BottombarTarget } from './bottombar';
+import {
+  mountBottombar,
+  type BottombarControls,
+  type BottombarHandle,
+  type BottombarScaleToggle,
+  type BottombarSession,
+  type BottombarTarget,
+} from './bottombar';
 import { DEFAULT_RANGES, rangeInterval, rangeWindow, type WidgetRange, type WidgetRangeWindow } from './ranges';
 import type { WidgetImpl } from './widget';
 
@@ -87,6 +94,7 @@ export interface BottombarHost {
   readonly _cleanups: WidgetImpl['_cleanups'];
   readonly _destroyed: WidgetImpl['_destroyed'];
   readonly _loading: WidgetImpl['_loading'];
+  readonly _anchoring: WidgetImpl['_anchoring'];
   readonly _symbol: WidgetImpl['_symbol'];
   readonly _exchange: WidgetImpl['_exchange'];
   readonly _interval: WidgetImpl['_interval'];
@@ -171,8 +179,8 @@ function sessionChoice(host: BottombarHost): {
   };
 }
 
-/** Insert the bar before `before`, on `target` and the instrument's session choice, and hand back its controls. */
-function mountBar(host: BottombarHost, before: HTMLElement, ranges: readonly WidgetRange[], target: BottombarTarget): BottombarControls {
+/** Insert the bar before `before`, on `target` and the instrument's session choice, and hand back its handle. */
+function mountBar(host: BottombarHost, before: HTMLElement, ranges: readonly WidgetRange[], target: BottombarTarget): BottombarHandle {
   const opts = host._opts;
   const el = h(host.context.document, 'div', 'oac-bottombar');
   // Without a top bar the phone layout has no More sheet to take the bar's
@@ -194,7 +202,7 @@ function mountBar(host: BottombarHost, before: HTMLElement, ranges: readonly Wid
     el.remove();
     host.root.classList.remove('has-bottombar');
   });
-  return bar.controls;
+  return bar;
 }
 
 /**
@@ -369,13 +377,6 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
       request++;
     }),
   );
-  if (!rangeSticky) {
-    const moved = (): void => {
-      if (!placing && applied !== null) applied = null;
-    };
-    // Before the bar is mounted below, so its own look at the range on these events finds it gone.
-    host._cleanups.push(chart.on('pan', moved), chart.on('zoom', moved));
-  }
   // The same span on the next instrument, or on the source's other series.
   const again = (): void => {
     const range = current();
@@ -393,7 +394,7 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
     return { from: Math.min(w.from, fallback.from), to: fallback.to };
   };
 
-  const controls =
+  const bar =
     opts.bottombar === false
       ? undefined
       : mountBar(host, before, ranges, {
@@ -403,5 +404,15 @@ function wire(host: BottombarHost, before: HTMLElement): ShellBottombar {
           setRange,
         });
 
-  return { setRange, range: () => current()?.id ?? null, fetchWindow, controls };
+  if (!rangeSticky) {
+    // New bars keep the view by moving it (`_anchoring`), and a range moves it into place: neither is the reader.
+    const moved = (): void => {
+      if (placing || host._anchoring || applied === null) return;
+      applied = null;
+      bar?.refresh();
+    };
+    host._cleanups.push(chart.on('pan', moved), chart.on('zoom', moved));
+  }
+
+  return { setRange, range: () => current()?.id ?? null, fetchWindow, controls: bar?.controls };
 }

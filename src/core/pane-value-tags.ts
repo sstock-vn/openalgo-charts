@@ -104,16 +104,6 @@ function pushTag<S>(
 }
 
 /**
- * The bar the tags read under `scales.valuesAt: 'visible'`: the last one whose
- * middle is on the plot. The items a frame draws go one past each edge, so a
- * line runs off the plot rather than stopping short of it.
- */
-export function lastOnScreen(items: readonly { readonly x: number; readonly bar: Bar }[], plotWidth: number): Bar | undefined {
-  for (let i = items.length - 1; i >= 0; i--) if (items[i]!.x <= plotWidth + 0.5) return items[i]!.bar;
-  return undefined;
-}
-
-/**
  * The tags one series contributes, and the instrument's last-price entry when
  * it is the instrument (else null). `onScreen` is the last bar on screen when
  * the scales read values there (`scales.valuesAt: 'visible'`): every other
@@ -134,11 +124,9 @@ export function seriesValueTags<S>(
 ): LastPriceEntry | null {
   if (latest === null) return null;
   const shown = onScreen ?? latest.bar;
-  if (!instrument) {
-    pushTag(s, shown, shown.time === latest.bar.time, valueTags, pointColor, colors);
-    return null;
-  }
-  if (shown.time !== latest.bar.time) pushTag(s, shown, false, valueTags, pointColor, colors);
+  const atLatest = shown.time === latest.bar.time;
+  if (!instrument || !atLatest) pushTag(s, shown, atLatest, valueTags, pointColor, colors);
+  if (!instrument) return null;
   const color = seriesTagColor(s.style, latest.bar.close >= latest.bar.open);
   return {
     close: latest.bar.close,

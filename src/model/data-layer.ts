@@ -236,6 +236,15 @@ export function visibleSpan(layer: DataLayer, bars: readonly Bar[], from: number
 /** Scratch for the walks below, which run start to end without yielding. */
 const SPAN: VisibleSpan = { start: 0, lastTime: 0 };
 
+/** The last bar of series `id` at or before a logical index, which may be fractional or past the data. */
+export function barUpTo(layer: DataLayer, id: SeriesId, index: number): Bar | undefined {
+  const at = Math.min(layer.baseIndex, Math.floor(index));
+  const bars = layer.seriesBars(id);
+  if (!visibleSpan(layer, bars, at, at, SPAN)) return undefined;
+  const bar = bars[SPAN.start];
+  return bar?.time === SPAN.lastTime ? bar : bars[SPAN.start - 1];
+}
+
 /**
  * The bar of series `id` at a logical index, as `visibleBars(id, index, index)[0]`
  * answers it, without building a list: the crosshair, the readout and the

@@ -544,7 +544,7 @@ export class Chart {
     if (nav !== false) {
       const own = nav === true ? undefined : nav;
       this._timeNav = new TimeNavigator({ ...own, hints: this._navHints(own) }, this._now);
-      this._input._timeNavButtons = [...this._timeNav.options().buttons];
+      this._input._timeNavOwn = { ...this._timeNav.options() };
       this._input._syncNavigatorPolicy();
       // Hints read from the keymap follow a rebind; hints the host passed stay. A shared manager is let go on destroy.
       if (own?.hints === undefined && this._shortcuts !== null)
@@ -2295,7 +2295,7 @@ export class Chart {
    */
   private _navHints(opts?: Partial<TimeNavigatorOptions>): Partial<Record<string, string>> {
     if (opts?.hints !== undefined) return opts.hints;
-    return this._shortcuts?.hints(/^(zoomIn|zoomOut|resetScale|pan(Left|Right)Bar|scrollToLatest)$/) ?? {};
+    return this._shortcuts?.hints() ?? {};
   }
 
   /**

@@ -141,7 +141,6 @@ export type WidgetBuiltinMessage =
   | 'Remove pane'
   | 'Maximize pane'
   | 'Restore panes'
-  | 'Logarithmic scale'
   | 'at the top'
   | 'at the bottom'
   | 'price pane stays on top'

@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import '../src/indicators/index';
-import { Chart } from '../src/core/chart';
+import { Chart, type ChartOptions } from '../src/core/chart';
 import { darkTheme } from '../src/theme';
 import { fakeDocument } from './helpers/fake-dom';
 import type { RecordingContext } from './helpers/fake-ctx';
@@ -21,7 +21,7 @@ const BARS = Array.from({ length: 200 }, (_, i) => {
   return { time: 1_758_000_000 + i * 300, open: close - 0.25, high: close + 0.5, low: close - 0.75, close };
 });
 
-function mount(): Chart {
+function mount(options: Partial<ChartOptions> = {}): Chart {
   const doc = fakeDocument();
   const chart = new Chart(doc.createElement('div') as unknown as HTMLElement, {
     document: doc,
@@ -36,6 +36,7 @@ function mount(): Chart {
       },
       cancel: () => {},
     },
+    ...options,
   });
   charts.push(chart);
   chart.applySize(900, 640);
@@ -72,5 +73,14 @@ describe('axis tags read the last bar on screen', () => {
     chart.setVisibleLogicalRange({ from: 140, to: 199 });
     // Back at the latest bar the two are one tag, not two.
     expect(texts(chart).filter((t) => t === '199.5')).toHaveLength(1);
+  });
+
+  it('reads the bar itself where several share a pixel column', () => {
+    const chart = mount({ timeScale: { minBarSpacing: 0.05 }, axisChrome: { valueTags: { stack: true } } });
+    chart.primarySeries()!.setData(Array.from({ length: 4000 }, (_, i) => ({ ...BARS[i % 200]!, time: BARS[0]!.time + i * 300 })));
+    chart.setCanvasOptions({ scales: { valuesAt: 'visible' } });
+    chart.setVisibleLogicalRange({ from: 0, to: 3999 });
+    // The column at the edge opens on an earlier bar, but the latest is the one on screen: no second tag for a past one.
+    expect(texts(chart).filter((t) => t === '200')).toHaveLength(1);
   });
 });

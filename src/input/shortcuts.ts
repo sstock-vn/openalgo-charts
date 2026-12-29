@@ -316,9 +316,9 @@ export class ShortcutManager {
     }
   }
 
-  /** The first chord of each bound command `commands` matches, as a tooltip writes it. */
-  public hints(commands: RegExp): Record<string, string> {
-    const bound = this.list().filter((e) => commands.test(e.command) && e.combos.length > 0);
+  /** The first chord of each bound command, as a tooltip writes it. */
+  public hints(): Record<string, string> {
+    const bound = this.list().filter((e) => e.combos.length > 0);
     return Object.fromEntries(bound.map((e) => [e.command, prettyCombo(e.combos[0]!)]));
   }
 
