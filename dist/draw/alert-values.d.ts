@@ -1,0 +1,10 @@
+import type { AlertDrawingLevel, AlertDrawingValue } from '../index.js';
+import type { Drawing, DrawingValueContext, FibLevel } from './types.js';
+type Value = Omit<AlertDrawingValue, 'paneIndex'>;
+export declare function lineAlertValue(left?: boolean, right?: boolean): (c: DrawingValueContext, level?: string) => Value | undefined;
+export declare function horizontalAlertValue(ray?: boolean): (c: DrawingValueContext, level?: string) => Value | undefined;
+export declare function channelAlertLevels(): readonly AlertDrawingLevel[];
+export declare function channelAlertValue(kind: 'parallel' | 'disjoint' | 'flat'): (c: DrawingValueContext, level?: string) => Value | undefined;
+export declare function fibAlertLevels(fallback: readonly FibLevel[]): (drawing: Drawing) => readonly AlertDrawingLevel[];
+export declare function fibAlertValue(anchors: 2 | 3 | 'channel', fallback: readonly FibLevel[]): (c: DrawingValueContext, level?: string) => Value | undefined;
+export {};
