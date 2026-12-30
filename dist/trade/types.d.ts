@@ -1,0 +1,43 @@
+/**
+ * Trade-layer data model (ARCHITECTURE.md §9). Broker-agnostic shapes a broker
+ * adapter produces; the chart depends only on these, not on OpenAlgo's REST.
+ */
+import type { OrderSide, OrderType } from '../feed/types.js';
+export type { OrderSide, OrderType };
+/** Lifecycle states (§9.5): the trade controller reconciles them from book snapshots, and the order engine moves them as it writes. */
+export type OrderStatus = 'pending' | 'working' | 'partial' | 'filled' | 'cancelled' | 'rejected';
+export type OrderRole = 'entry' | 'sl' | 'tp';
+export interface Order {
+    id: string;
+    symbol: string;
+    /**
+     * The venue, when the provider says. Symbol and exchange together name a
+     * contract: one symbol on two exchanges is two instruments.
+     */
+    exchange?: string | undefined;
+    /** The product (`CNC`, `MIS`, `NRML` on OpenAlgo), when the provider says. */
+    product?: string | undefined;
+    side: OrderSide;
+    type: OrderType;
+    qty: number;
+    filledQty: number;
+    price: number;
+    triggerPrice?: number | undefined;
+    status: OrderStatus;
+    /** Links SL/TP child orders to their position/entry. */
+    parentId?: string;
+    role?: OrderRole | undefined;
+}
+export interface Position {
+    symbol: string;
+    /** As on `Order`. A book holds one row per symbol, exchange and product, and each is its own position. */
+    exchange?: string | undefined;
+    product?: string | undefined;
+    /** Net signed quantity: positive = long, negative = short, 0 = flat. */
+    netQty: number;
+    avgPrice: number;
+    /** The account holding it, when the provider says. `AccountManager.positions()` drops a row naming another account. */
+    accountId?: string;
+}
+/** A working order is one still live in the book (not terminal). */
+export declare function isWorking(o: Order): boolean;
