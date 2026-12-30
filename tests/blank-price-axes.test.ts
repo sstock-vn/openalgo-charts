@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/indicators/index';
 import { Chart } from '../src/core/chart';
 import type { ChartOptions } from '../src/core/chart-types';
+import { DrawingController } from '../src/draw/index';
 import type { RecordingContext } from './helpers/fake-ctx';
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 
@@ -98,11 +99,43 @@ describe('price axes of a chart with no bars', () => {
     chart.on('crosshair:move', (event) => prices.push(event.price));
     numbers(chart, el, 0);
     expect(prices[prices.length - 1]).toBeGreaterThan(0);
-    expect(chart.coordinateToPrice(60)).toBeGreaterThan(0);
     series.setData([]);
     numbers(chart, el, 0);
     expect(prices[prices.length - 1]).toBeNull();
-    expect(chart.coordinateToPrice(60)).toBeNull();
+  });
+
+  it('give a pick on a named scale no price', () => {
+    const { chart, series, el } = mount(true);
+    const picked: number[] = [];
+    const pick = (): void => {
+      chart.beginPick('price', (value) => picked.push(value), { priceScaleId: 'right' });
+      el.dispatch('pointerdown', pointer('down', 300, 60));
+      el.dispatch('pointerup', pointer('up', 300, 60));
+    };
+    pick();
+    expect(picked).toHaveLength(1);
+    chart.addSeries('line').setData(BARS); // the scale is still there to read
+    series.setData([]);
+    pick();
+    expect(picked).toHaveLength(1);
+  });
+
+  it('leave the drawings another series keeps on screen their place, their moves and their alert value', () => {
+    const { chart, series } = mount(true);
+    const draw = new DrawingController(chart);
+    chart.addSeries('line').setData(BARS);
+    const points = [
+      { time: 600, price: 15 },
+      { time: 1200, price: 16 },
+    ];
+    const { id } = draw.add({ tool: 'trend-line', paneIndex: 0, points, style: {} });
+    series.setData([]);
+    expect(draw.valueAt(id, 900)?.price).toBeCloseTo(15.5, 6);
+    expect(chart.coordinateToPrice(chart.priceToCoordinate(15)!)).toBeCloseTo(15, 6);
+    draw.nudge([id], 0, 10);
+    const moved = draw.get(id)!.points[0]!.price;
+    expect(moved).toBeLessThan(15);
+    expect(draw.duplicate([id])[0]!.points[0]!.price).toBeLessThan(moved);
   });
 
   it('keep what they held by default', () => {

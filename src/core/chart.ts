@@ -144,7 +144,7 @@ function checkedTimezone(zone: string): string {
 export interface ChartClickEvent extends PointerInfo {
   /** `externalId` of the hit primitive, or null on empty plot. */
   id: string | null;
-  /** Price under the press on that pane, or null off the plot. */
+  /** Price under the press on that pane, or null off the plot and beside a blank axis. */
   price: number | null;
   /** UTC seconds under the press, interpolated between bars and past the right edge. */
   time: number;
@@ -658,7 +658,7 @@ export class Chart {
   }
 
   /** Whether the price axes quote nothing: asked for, and the primary series has no bar. What they hold is an earlier range. */
-  public _axesBlank(): boolean {
+  private _axesBlank(): boolean {
     return this._axisChrome.blankWhenEmpty === true && this.primaryBars().length === 0;
   }
 
@@ -1379,12 +1379,12 @@ export class Chart {
 
   /**
    * Map a container-relative media-px Y back to a price on a pane (inverse of
-   * priceToCoordinate). Null where that is, for the same panes, and while the
-   * axes are blank (`AxisChromeOptions.blankWhenEmpty`). Both default to the
-   * primary price pane wherever it sits.
+   * priceToCoordinate). Null where that is, for the same panes. Both default
+   * to the primary price pane wherever it sits. A conversion, not a quote: it
+   * answers beside a blank axis too, where drawings still have their place.
    */
   public coordinateToPrice(y: number, paneIndex = this._primaryIndex()): number | null {
-    const pane = this._axesBlank() ? null : this._layout._mappedPane(paneIndex);
+    const pane = this._layout._mappedPane(paneIndex);
     return pane && pane.yToPrice(y - this._paneLayout()[paneIndex]!.top);
   }
 

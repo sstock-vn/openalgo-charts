@@ -132,9 +132,11 @@ export interface AxisChromeOptions {
   /**
    * Leave every price axis blank while the primary series has no bar, whatever
    * range it holds and whatever other series have: no ladder, no tag, no price
-   * under the crosshair, and none in a pointer event, so a menu has no price to
-   * order at. Default false, an axis keeps quoting the range it last had.
-   * Chrome, so a saved layout does not carry it.
+   * under the crosshair, and none in a move, click or context menu event or a
+   * price pick, so a menu has no price to order at. A drag of a line already
+   * there still has one, and `coordinateToPrice` still converts. Default false,
+   * an axis keeps quoting the range it last had. Chrome, so a saved layout does
+   * not carry it.
    */
   blankWhenEmpty?: boolean;
 }
@@ -692,7 +694,7 @@ export interface ContextMenuEvent {
   paneIndex: number;
   /** Cursor position in container media px, for placing the menu. */
   point: { x: number; y: number };
-  /** Price under the pointer on that pane, or null off the plot. */
+  /** Price under the pointer on that pane, or null off the plot and beside a blank axis (`AxisChromeOptions.blankWhenEmpty`). */
   price: number | null;
   /** UTC seconds under the pointer, or null when there is no data. */
   time: number | null;

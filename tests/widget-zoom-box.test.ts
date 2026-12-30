@@ -120,6 +120,16 @@ describe('zoom box', () => {
     expect(scale.autoScale).toBe(true);
   });
 
+  it('leaves the price axis on auto-fit while the chart has no bars', () => {
+    const { w, doc, chartEl, btn } = make({ zoomPrice: true });
+    w.chart.addSeries('line').setData(bars());
+    w.series.setData([]);
+    fire(btn('zoom'), 'click');
+    drag(doc, chartEl, 200, 400, 150, 300);
+    expect(btn('zoom-out').hidden).toBe(false);
+    expect(w.series.priceScale().autoScale).toBe(true);
+  });
+
   it('keeps the price range without zoomPrice', () => {
     const { w, doc, chartEl, btn } = make();
     const range = w.series.priceScale().priceRange();

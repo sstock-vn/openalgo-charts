@@ -50,7 +50,7 @@
       "dist/openalgo-charts.widget.mjs",
       "dist/openalgo-charts.widget.index-*.mjs"
     ],
-    "limit": "166352 B",
+    "limit": "166363 B",
     "brotli": true
   },
   {

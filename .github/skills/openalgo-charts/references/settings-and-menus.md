@@ -201,7 +201,7 @@ chart.on('contextmenu', (e) => {
 |---|---|---|
 | `paneIndex` | `number` | Pane under the pointer. |
 | `point` | `{ x, y }` | Container media px, for placing the menu. |
-| `price` | `number \| null` | `null` off the plot. |
+| `price` | `number \| null` | `null` off the plot, and beside an axis `axisChrome.blankWhenEmpty` (unreleased) leaves blank. |
 | `time` | `number \| null` | UTC seconds; `null` when there is no data. |
 | `index` | `number \| null` | Logical bar index. |
 | `target` | `ContextMenuTarget` | `{ kind, id, instanceId?, plotKey?, seriesType?, side?, scaleId? }`. |
