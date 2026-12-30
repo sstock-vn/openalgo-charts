@@ -35,7 +35,7 @@ Read [react-integration](../openalgo-charts/references/react-integration.md) for
 ## Step 2 - install
 
 ```sh
-npm install github:sstock-vn/sstock-charts#v0.2.1
+npm install github:sstock-vn/sstock-charts#v0.2.2
 ```
 
 Add tier imports only for what the user actually asked for. Each unused tier is bytes for nothing.

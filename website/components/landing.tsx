@@ -618,8 +618,8 @@ const widget = createWidget('#terminal', {
 // Brotli sizes and release-bench frame times shown on the home page. They change
 // with every release: CLAUDE.md lists them among the files a size change or a
 // release benchmark updates.
-const STATS = { release: '0.2.1', base: '150.22 kB', terminal: '435.77 kB' } as const;
-const BENCH = { release: '0.2.1', pan: '8.1 ms', zoomOut: '131.2 ms', tick: '138.4 ms' } as const;
+const STATS = { release: '0.2.2', base: '150.15 kB', terminal: '435.72 kB' } as const;
+const BENCH = { release: '0.2.2', pan: '6.7 ms', zoomOut: '117.6 ms', tick: '117 ms' } as const;
 
 export function Integrate() {
   return (
