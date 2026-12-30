@@ -51,24 +51,24 @@ Eight layers, in dependency order. Most bugs come from confusing one for another
 ## Install and tiers
 
 ```bash
-npm install github:sstock-vn/sstock-charts#v0.2.0
+npm install github:sstock-vn/sstock-charts#v0.2.1
 ```
 
 Import only what you use. Each tier is a separate entry point, so a feature you do not load costs zero bytes. The workspace tier is pure configuration and persistence; it registers nothing.
 
 | Import | Contents | Brotli limit |
 |---|---|---|
-| `@sstock/charts` | Engine, 13 chart types, panes and scales, primitives, registries, chart state and settings schema, market replay, symbol comparison, chart linking with appearance adapters, grouped timeline events, shared loading controller, request pool, warm-load bar cache, interval registry, chart timezone, trading visualization, OpenAlgo feeds, EMA/RSI/ATR/Supertrend calculators, vector SVG export, the render backend port | 146.12 kB |
+| `@sstock/charts` | Engine, 13 chart types, panes and scales, primitives, registries, chart state and settings schema, market replay, symbol comparison, chart linking with appearance adapters, grouped timeline events, shared loading controller, request pool, warm-load bar cache, interval registry, chart timezone, trading visualization, OpenAlgo feeds, EMA/RSI/ATR/Supertrend calculators, vector SVG export, the render backend port | 150.22 kB |
 | `@sstock/charts/indicators` | 113 built-in indicators + the Tier-2 external-data contract | 48.02 kB |
 | `@sstock/charts/draw` | 97 drawing tools, including Anchored VWAP and fixed-range Volume Profile, opt-in drawing links and a headless `DrawingController` with multi-select, z-order, a per-tool settings schema, the 1.9.x migration, the clipboard and the icon builders | 71.19 kB |
 | `@sstock/charts/transform` | Heikin Ashi, Renko, Range bars, Line Break, Point and Figure, Kagi | 6.48 kB |
-| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow | 21.32 kB |
-| `@sstock/charts/trade` | Order engine, state machine, order/position/bracket lines, DOM ladder | 163.52 kB with base |
+| `@sstock/charts/profile` | Volume Profile, Market Profile (TPO), Footprint, order flow | 21.30 kB |
+| `@sstock/charts/trade` | Order engine, state machine, order/position/bracket lines, DOM ladder | 167.62 kB with base |
 | `@sstock/charts/webgl` | The WebGL2 series backend behind `renderer: 'auto' \| 'webgl2'`; composites into the pane's canvas, falls back to 2D for the session on context loss | 7.03 kB |
-| `@sstock/charts/widget` | `createWidget`: the chart with a top bar, drawing rail, responsive mobile controls with drawing search, tool groups and shared Favorites, status line, settings and indicator dialogs with Running studies first, drawing properties, event details, right-click menu, keymap and optional persistence. The only tier that ships DOM; imports the draw tier itself | 165.31 kB |
+| `@sstock/charts/widget` | `createWidget`: the chart with a top bar, drawing rail, responsive mobile controls with drawing search, tool groups and shared Favorites, status line, settings and indicator dialogs with Running studies first, drawing properties, event details, right-click menu, keymap and optional persistence. The only tier that ships DOM; imports the draw tier itself | 166.35 kB |
 | `@sstock/charts/workspace` | Portable workspace/template documents, asynchronous catalog repository and atomic IndexedDB adapter; no UI or market data | 12.54 kB |
 
-Limits are the CI-enforced budgets in `.size-limit.json`. This reference targets 0.2.0.
+Limits are the CI-enforced budgets in `.size-limit.json`. This reference targets 0.2.1.
 In a source checkout, run `bun run size` before quoting byte counts. In a consumer app,
 check the installed version and measure its actual imports with the app's bundler.
 Reference measurements and every budget row live in [bundling-and-tiers](references/bundling-and-tiers.md).

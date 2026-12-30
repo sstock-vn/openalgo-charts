@@ -125,6 +125,8 @@ Rechecked on 2.7.5 with `npx size-limit` on the final versioned release build: b
 
 Rechecked on 0.2.0 with `bun run size` on the release build: base 146.12 kB, indicators 48.02 kB, draw 71.19 kB, profile 21.32 kB, transform 6.48 kB, trade 17.41 kB on its own (base + trade 163.52 kB), workspace 12.54 kB, WebGL2 7.03 kB, widget 165.31 kB, and 495.40 kB for all tiers. Registry counts: 113 indicators, 97 drawing tools and 13 base chart types. The diagram shows the Sstock Chart 0.2.0 title, version label, the 97 drawing tools and every tier size. The release adds no box or arrow.
 
+Rechecked on 0.2.1 with `bun run size` on the release build: base 150.22 kB, indicators 48.02 kB, draw 71.19 kB, profile 21.30 kB, transform 6.48 kB, trade 17.41 kB on its own (base + trade 167.62 kB), workspace 12.54 kB, WebGL2 7.03 kB, widget 166.35 kB, and 500.53 kB for all tiers. Registry counts: 113 indicators, 97 drawing tools and 13 base chart types. The diagram shows the Sstock Chart 0.2.1 title, version label, the 97 drawing tools and every tier size. The release adds no box or arrow.
+
 Source references: `src/index.ts`, `src/feed/data-controller.ts`,
 `src/feed/instrument.ts`, `src/model/bar.ts`, `src/core/pane.ts`,
 `src/alerts/controller.ts`, `src/replay/group.ts`, `src/link/group.ts`,

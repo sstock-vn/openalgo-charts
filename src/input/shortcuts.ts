@@ -212,28 +212,6 @@ export interface ShortcutListItem {
   isDisabled: boolean;
 }
 
-/**
- * Render a shortcut combo for a tooltip: physical key codes turned into the
- * symbols a user recognises (`Equal` -> `+`, `Mod` -> `Cmd` on a Mac).
- */
-function prettyCombo(combo: string): string {
-  const KEYS: Record<string, string> = {
-    Equal: '+',
-    Minus: '-',
-    NumpadAdd: '+',
-    NumpadSubtract: '-',
-    ArrowLeft: '<',
-    ArrowRight: '>',
-    ArrowUp: '^',
-    ArrowDown: 'v',
-  };
-  return combo
-    .split('+')
-    .map((p) => p.trim())
-    .map((p) => (p === 'Mod' ? (detectMac() ? 'Cmd' : 'Ctrl') : (KEYS[p] ?? p.replace(/^(Key|Digit)/, ''))))
-    .join(' + ');
-}
-
 export class ShortcutManager {
   public scope: ShortcutScope;
   private readonly _isMac: boolean;
@@ -316,10 +294,10 @@ export class ShortcutManager {
     }
   }
 
-  /** The first chord of each bound command, as a tooltip writes it. */
+  /** The first chord of each bound command, as `formatCombo` writes it, but that the `=` key reads "+": it zooms in. */
   public hints(): Record<string, string> {
     const bound = this.list().filter((e) => e.combos.length > 0);
-    return Object.fromEntries(bound.map((e) => [e.command, prettyCombo(e.combos[0]!)]));
+    return Object.fromEntries(bound.map((e) => [e.command, formatCombo(e.combos[0]!.replace(/\bEqual$/, 'NumpadAdd'))]));
   }
 
   /** Resolve a keyboard event to a command id (or null). */

@@ -134,10 +134,7 @@ export interface PaneRenderContext {
    * host that formats its own labels has already decided the question.
    */
   timezone?: string;
-  /**
-   * The corner clock between the two axis strips. Absent draws nothing, which
-   * is the shipped chart: it is chrome a host asks for.
-   */
+  /** The corner clock between the two axis strips. Absent draws nothing. */
   sessionClock?: SessionClockOptions | undefined;
   /**
    * The countdown row inside the last-price tag. Absent leaves the tag the one
@@ -146,6 +143,8 @@ export interface PaneRenderContext {
   barCountdown?: BarCountdownOptions | undefined;
   /** The time axis's ranked labels; absent, the strided ones. */
   timeLabels?: TimeLabelFrame | undefined;
+  /** The price axes are blank: there is no bar to quote (`AxisChromeOptions.blankWhenEmpty`). */
+  blankAxes?: boolean;
   /** How the other series' value tags are coloured and what happens where they meet. */
   valueTags?: ValueTagOptions | undefined;
   /** The charted symbol, when the host published one. */
@@ -446,10 +445,10 @@ export class Pane {
 
   /**
    * Column x positions relative to the plot, shared by rendering and chart input.
-   * A collapsed pane has none: it draws no ladder, so no axis gesture may land on it.
+   * A collapsed pane and a blank axis have none: no ladder is drawn, so no axis gesture may land on it.
    */
   public axisSlots(ctx: PaneRenderContext): readonly PriceAxisSlot[] {
-    if (ctx.collapsed === true) return [];
+    if (ctx.collapsed === true || ctx.blankAxes === true) return [];
     const layout = this._layout(ctx),
       counts = { left: 0, right: 0 };
     return this.visibleAxes(ctx.emptyPriceAxis)

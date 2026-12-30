@@ -680,6 +680,7 @@ function engineOptions(options: WidgetOptions, doc: Document, inChart: () => boo
   // set. The widget's own chrome follows the price pane wherever it sits,
   // but a host's code on `widget.chart` may still pass 0 for the price, and
   // only the host knows whether it does.
+  if (options.emptyState !== undefined && options.emptyState !== 'status') chartOpts.axisChrome = { blankWhenEmpty: true, ...options.axisChrome };
   const reducedMotion = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   if (reducedMotion && chartOpts.animZoom === undefined) chartOpts.animZoom = false;
   if (reducedMotion && chartOpts.animAutoscale === undefined) chartOpts.animAutoscale = false;

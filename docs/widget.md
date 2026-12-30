@@ -35,7 +35,7 @@ module-scope DOM access ever creeps in.
 ## Install
 
 ```bash
-npm install github:sstock-vn/sstock-charts#v0.2.0
+npm install github:sstock-vn/sstock-charts#v0.2.1
 ```
 
 The widget entry imports `@sstock/charts` and `@sstock/charts/draw` itself. The
@@ -468,14 +468,14 @@ cannot name a part either: allow the origin, or the directory as a path ending i
 
 ## Size
 
-Budgets from `.size-limit.json` and measurements from the 0.2.0 build, decimal Brotli kB, enforced by
+Budgets from `.size-limit.json` and measurements from the 0.2.1 build, decimal Brotli kB, enforced by
 `bun run size`:
 
 | Row | Files | Budget | Actual |
 |---|---|---|---|
-| Widget tier | `openalgo-charts.widget.mjs`, `openalgo-charts.widget.index-<hash>.mjs` | 165.31 kB | 165.31 kB |
-| Widget first-use parts | `openalgo-charts.widget.<part>-<hash>.mjs`, eight files | 19.20 kB | 19.20 kB |
-| Widget terminal | base + draw + indicators + widget | 430.66 kB | 430.63 kB |
+| Widget tier | `openalgo-charts.widget.mjs`, `openalgo-charts.widget.index-<hash>.mjs` | 166.35 kB | 166.35 kB |
+| Widget first-use parts | `openalgo-charts.widget.<part>-<hash>.mjs`, eight files | 19.19 kB | 19.19 kB |
+| Widget terminal | base + draw + indicators + widget | 435.86 kB | 435.77 kB |
 
 The widget is a tier because of these rows. A host that never calls `createWidget`
 downloads none of it, and the base engine's own budget is unchanged. Measure, do not

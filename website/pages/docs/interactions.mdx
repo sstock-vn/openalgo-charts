@@ -18,7 +18,7 @@ Every live demo on this site is fully interactive. The points below apply to all
   holds the latest bar still for ordinary wheel input.
 - **Horizontal or Shift-wheel**: pan time. A dominant horizontal delta pans directly;
   Shift maps a vertical-only wheel delta onto the horizontal axis. `wheel: { shift: 'zoom' }`
-  makes Shift-wheel zoom like a plain turn instead (unreleased).
+  makes Shift-wheel zoom like a plain turn instead (since 0.2.1).
 - **Wheel over a price axis**: scale the left or right price range under the pointer,
   anchored at that pointer price. This puts that one scale in manual mode.
 - **Drag the plot**: press and hold to show a grabbing hand, then move in any direction.
@@ -59,7 +59,7 @@ and pages to the current chart dimension, then maps the resulting distance propo
 A 100 px vertical movement retains the established 1.1 zoom step, while fine trackpad input
 produces a correspondingly smaller change. Browser pinch gestures reported as Ctrl-wheel or
 Meta-wheel zoom at the pointer even when `zoomAnchor: 'right'` is configured, unless
-`wheel: { ctrl: 'anchor' }` asks for the anchor there too (unreleased).
+`wheel: { ctrl: 'anchor' }` asks for the anchor there too (since 0.2.1).
 
 `animAutoscale` smooths an autoscaled price range while navigation reveals new highs or lows.
 It defaults to the value of `animZoom`, so `animZoom: false` makes both transitions immediate
@@ -109,8 +109,8 @@ createChart(el, {                             // or restyle
 | `fadeSeconds` | `0.12` | fade duration; `0` disables the animation |
 | `labels` / `hints` | built-in | tooltip text and keyboard hint per action |
 | `showTooltip` | `true` | show the tooltip above the hovered button |
-| `latestButton` | `false` | a `>>` button at the bottom right while the latest bar is off screen, wherever the pointer is (unreleased) |
-| `buttonStyle` | from the theme | `background`, `hoverBackground`, `border`, `icon` and `shadow` of the buttons (unreleased) |
+| `latestButton` | `false` | a `>>` button at the bottom right while the latest bar is off screen, wherever the pointer is (since 0.2.1) |
+| `buttonStyle` | from the theme | `background`, `hoverBackground`, `border`, `icon` and `shadow` of the buttons (since 0.2.1) |
 
 The `>>` button runs `scrollToLatest`, which is also `chart.scrollToLatest()` for a button of
 your own: it brings the latest bar back to the gap the chart opens with and keeps the zoom.

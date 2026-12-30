@@ -75,7 +75,8 @@ export function createZoomBox(ctx: WidgetContext, target: HTMLElement, onChange:
   };
   /** Fit the prices between two container ys to the plot, keeping the axis as it was for a zoom out. */
   const zoomPrices = (y0: number, y1: number): View['price'] => {
-    const scale = chart.primarySeries()?.priceScale();
+    // Without bars the axis holds an earlier range: a zoom there would pin the next bars to it.
+    const scale = chart.primaryBars().length > 0 ? chart.primarySeries()?.priceScale() : undefined;
     const a = chart.coordinateToPrice(y0),
       b = chart.coordinateToPrice(y1);
     if (scale === undefined || a === null || b === null || a === b) return undefined;

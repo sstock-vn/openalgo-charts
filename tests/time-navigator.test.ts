@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { TimeNavigator } from '../src/primitives/time-navigator';
 import { Chart } from '../src/core/chart';
+import { formatCombo, ShortcutManager } from '../src/input/shortcuts';
 import { fakeDocument, pointer, type FakeElement } from './helpers/fake-dom';
 import type { PrimitiveRenderContext } from '../src/primitives/primitive';
 
@@ -304,6 +305,15 @@ describe('chart time navigator', () => {
       chart.destroy();
       vi.unstubAllGlobals();
     }
+  });
+
+  it('writes the keys of its hints as the shortcut editor does', () => {
+    const manager = new ShortcutManager({ overrides: { panLeftBar: ['ArrowLeft'], resetScale: ['Alt+KeyR'] } });
+    expect(manager.hints()).toMatchObject({ zoomIn: '+', zoomOut: '-', panLeftBar: '\u2190', resetScale: formatCombo('Alt+KeyR') });
+    manager.setBinding('panLeftBar', 'KeyJ');
+    expect(manager.hints().panLeftBar).toBe('J');
+    manager.setBinding('zoomIn', 'NumpadEqual');
+    expect(manager.hints().zoomIn).toBe(formatCombo('NumpadEqual'));
   });
 
   it('keeps the navigator on the bottom pane when panes are added', () => {

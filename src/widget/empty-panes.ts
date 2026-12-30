@@ -1,10 +1,10 @@
 /**
  * "No data", centred in every pane, for an instrument or an interval that has
  * no bars (`emptyState: 'panes'`). The words sit where the reader is looking
- * for the series, and the axes beside them stop quoting the prices of what was
- * charted before: a ladder over an empty plot reads as data that failed to draw.
+ * for the series, and the axes beside them go blank (`axisChrome.blankWhenEmpty`,
+ * which the widget sets with it): a ladder over an empty plot reads as data that
+ * failed to draw.
  */
-import { InvalidationLevel } from '@sstock/charts';
 import { h, type WidgetContext } from './context';
 import { widgetText } from './localization';
 import { token as v } from './tokens';
@@ -55,11 +55,6 @@ export function mountEmptyPanes(ctx: WidgetContext, stage: HTMLElement, state: E
       style.height = `${rect.height}px`;
     });
   };
-  // An axis the user scaled by hand keeps its range (`PriceScale.reset`).
-  const clearAxes = (): void => {
-    for (const pane of chart.panes()) for (const scale of pane.scales()) scale.reset();
-    chart.invalidate((mask) => mask.invalidateGlobal(InvalidationLevel.Full));
-  };
   // `objects:change` is a study arriving with a pane of its own.
   const follow = (
     ['resize', 'layout:change', 'objects:change', 'paneAdded', 'paneRemoved', 'paneMoved', 'paneResized', 'paneCollapsed', 'paneMaximized'] as const
@@ -76,7 +71,6 @@ export function mountEmptyPanes(ctx: WidgetContext, stage: HTMLElement, state: E
         layer = h(document, 'div', 'oac-empty-panes');
         stage.appendChild(layer);
       }
-      clearAxes();
       place();
     },
     destroy: () => {

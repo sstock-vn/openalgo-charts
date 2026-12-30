@@ -309,7 +309,7 @@ nor a test that has to hold time still.
 
 ### Time labels by what they mark
 
-Unreleased. `timeLabels: { mode: 'weighted' }` ranks the bars by what they start, a year before
+Since 0.2.1, `timeLabels: { mode: 'weighted' }` ranks the bars by what they start, a year before
 a month, a week, a day and a round clock time, and labels the highest that fit `spacing` apart
 (80 px by default). A daily chart then reads months from afar and days close up. Without a
 `timeFormatter` a year reads `2026`, a month `Feb` and a day `05 Feb`; a formatter is handed the
@@ -321,7 +321,7 @@ To stand the grid on those labels and on the price ticks, set
 
 ### Value tags
 
-Unreleased. `valueTags` sets how the tags of the series share the price axis:
+Since 0.2.1, `valueTags` sets how the tags of the series share the price axis:
 
 | Field | Effect |
 |---|---|
@@ -336,9 +336,19 @@ Another series carries a name of its own through `SeriesStyle.tagName`, and a st
 
 ### Fit and logarithmic buttons
 
-Unreleased. `priceButtons: true` draws `A` (fit to the data) and `L` (logarithmic) at the foot of
+Since 0.2.1, `priceButtons: true` draws `A` (fit to the data) and `L` (logarithmic) at the foot of
 the price axis under the pointer, for that axis alone. They are not drawn while
 `navigation.zoomEnabled` is false.
+
+### Blank axes without bars
+
+`blankWhenEmpty: true` (unreleased) leaves every price axis blank while the primary series has no
+bar, whether or not another series has: no ladder, no tag and no price under the crosshair. Move,
+click and `contextmenu` events then carry a `null` price and a price pick takes none, so a menu has
+no price to place an order at. A drag of a line already there still reports one, and
+`coordinateToPrice` still converts. By default an axis keeps quoting the range it last had. A range
+set by hand is kept, and shows again with the next bars. The widget sets it when `emptyState` is said
+in the panes.
 
 ## Axis label priority
 

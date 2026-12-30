@@ -144,7 +144,7 @@ function checkedTimezone(zone: string): string {
 export interface ChartClickEvent extends PointerInfo {
   /** `externalId` of the hit primitive, or null on empty plot. */
   id: string | null;
-  /** Price under the press on that pane, or null off the plot. */
+  /** Price under the press on that pane, or null off the plot and beside a blank axis. */
   price: number | null;
   /** UTC seconds under the press, interpolated between bars and past the right edge. */
   time: number;
@@ -655,6 +655,11 @@ export class Chart {
   public primaryBars(): readonly Bar[] {
     const id = this._firstDataId.value;
     return id === null ? [] : this._dataLayer.seriesBars(id);
+  }
+
+  /** Whether the price axes quote nothing: asked for, and the primary series has no bar. What they hold is an earlier range. */
+  private _axesBlank(): boolean {
+    return this._axisChrome.blankWhenEmpty === true && this.primaryBars().length === 0;
   }
 
   public get timeScale(): TimeScale {
@@ -1375,7 +1380,8 @@ export class Chart {
   /**
    * Map a container-relative media-px Y back to a price on a pane (inverse of
    * priceToCoordinate). Null where that is, for the same panes. Both default
-   * to the primary price pane wherever it sits.
+   * to the primary price pane wherever it sits. A conversion, not a quote: it
+   * answers beside a blank axis too, where drawings still have their place.
    */
   public coordinateToPrice(y: number, paneIndex = this._primaryIndex()): number | null {
     const pane = this._layout._mappedPane(paneIndex);
@@ -1728,6 +1734,7 @@ export class Chart {
     }
     if (patch.timeLabels !== undefined) this._axisChrome.timeLabels = { ...this._axisChrome.timeLabels, ...patch.timeLabels };
     if (patch.priceButtons !== undefined) this._axisChrome.priceButtons = patch.priceButtons;
+    if (patch.blankWhenEmpty !== undefined) this._axisChrome.blankWhenEmpty = patch.blankWhenEmpty;
     if (patch.valueTags !== undefined) this._axisChrome.valueTags = { ...this._axisChrome.valueTags, ...patch.valueTags };
     this.invalidate((m) => m.invalidateGlobal(InvalidationLevel.Full));
     this._layoutChanged('setAxisChromeOptions');
@@ -1980,7 +1987,7 @@ export class Chart {
       const price =
         priceScaleId === undefined
           ? (click.price ?? null)
-          : Object.prototype.hasOwnProperty.call(pane.scaleStates(), priceScaleId)
+          : !this._axesBlank() && Object.prototype.hasOwnProperty.call(pane.scaleStates(), priceScaleId)
             ? pane.scaleFor(priceScaleId).yToPrice(point.y)
             : null;
       return kind === 'price' || price === null ? price : { time: click.time ?? Number.NaN, price };
@@ -2356,6 +2363,7 @@ export class Chart {
       dragId: this._input._dragId,
       sessionClock: this._sessionClockOptions(),
       barCountdown: this._barCountdownOptions(),
+      blankAxes: this._axesBlank(),
       valueTags: this._axisChrome.valueTags,
       symbol: this._dataContext?.symbol,
       timeLabels: timeLabelFrame(this._axisChrome.timeLabels, this._timeMarks, this._timeScale, this._dataLayer, this._timezone),

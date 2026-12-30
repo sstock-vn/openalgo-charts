@@ -141,9 +141,9 @@ chart.setCanvasOptions({
 
 | Group | Type | Keys |
 |---|---|---|
-| `grid` | `Partial<GridOptions>` | `spacing`, `vertLines`, `horzLines`, `vertColor`, `horzColor`, `vertStyle`, `horzStyle`, `lineWidth` |
+| `grid` | `Partial<GridOptions>` | `spacing`, `vertLines`, `horzLines`, `vertColor`, `horzColor`, `vertStyle`, `horzStyle`, `lineWidth`, `placement` (`'spacing'` or `'ticks'`), `baselineColor` |
 | `crosshair` | `CrosshairOptions` | `color`, `style`, `width` |
-| `scales` | `ScaleCanvasOptions` | `textColor`, `fontSize` (clamped to `SCALE_FONT_MIN`..`SCALE_FONT_MAX`, 10 to 14), `lineColor` |
+| `scales` | `ScaleCanvasOptions` | `textColor`, `fontSize` (clamped to `SCALE_FONT_MIN`..`SCALE_FONT_MAX`, 10 to 14), `lineColor`, `valuesAt` (`'latest'` or `'visible'`), `percentSign` (`'always'` or `'negative'`) |
 | `margins` | `PlotMarginOptions` | `top`, `bottom`, in **percent** of pane height, each capped at 49 |
 
 `CanvasLineStyle` is `'solid' | 'dashed' | 'dotted'`.
@@ -201,7 +201,7 @@ chart.on('contextmenu', (e) => {
 |---|---|---|
 | `paneIndex` | `number` | Pane under the pointer. |
 | `point` | `{ x, y }` | Container media px, for placing the menu. |
-| `price` | `number \| null` | `null` off the plot. |
+| `price` | `number \| null` | `null` off the plot, and beside an axis `axisChrome.blankWhenEmpty` (unreleased) leaves blank. |
 | `time` | `number \| null` | UTC seconds; `null` when there is no data. |
 | `index` | `number \| null` | Logical bar index. |
 | `target` | `ContextMenuTarget` | `{ kind, id, instanceId?, plotKey?, seriesType?, side?, scaleId? }`. |

@@ -100,7 +100,7 @@ does not need to be loaded again.
 | `timeNavigator` | `boolean \| Partial<TimeNavigatorOptions>` | `true` | Hover-revealed zoom, reset and step controls above the time axis. |
 | `wheel` | `WheelKeyOptions` | `{ shift: 'pan', ctrl: 'cursor' }` | What Shift and Ctrl or Meta make of the wheel. See [interactions](interactions.md). |
 | `paneControls` | `'legend' \| 'corner'` | `'legend'` | Where a pane's own buttons are. See [scales-and-panes](scales-and-panes.md). |
-| `axisChrome` | `AxisChromeOptions` | `{}` (nothing drawn) | `sessionClock` (corner clock in the chart's zone), `barCountdown` (second row in the last-price tag), `timeLabels`, `valueTags`, `priceButtons`, and `clock`, a **wall-clock UTC seconds** source defaulting to the system clock. Not re-appliable through `applyOptions`; use `setAxisChromeOptions`. See [scales-and-panes](scales-and-panes.md). |
+| `axisChrome` | `AxisChromeOptions` | `{}` (nothing drawn) | `sessionClock` (corner clock in the chart's zone), `barCountdown` (second row in the last-price tag), `timeLabels`, `valueTags`, `priceButtons`, `blankWhenEmpty` (unreleased), and `clock`, a **wall-clock UTC seconds** source defaulting to the system clock. Not re-appliable through `applyOptions`; use `setAxisChromeOptions`. See [scales-and-panes](scales-and-panes.md). |
 
 **`DEFAULT_THEME` is `lightTheme`, not `darkTheme`.** A dark shell must pass `{ theme: darkTheme }` explicitly even though the `theme` JSDoc says otherwise.
 
@@ -485,7 +485,7 @@ screen instead of the latest one (default `'latest'`); the instrument's last-pri
 price, with the on-screen value tagged beside them; in that mode only the price source, or a series of bars that has not
 set `priceLineVisible: false`, keeps a last-price line and a tag at its latest price, and a study's line or histogram is tagged like any other value. `scales.percentSign: 'negative'` signs
 only the losses on a percent axis (default `'always'`; tags are always signed), `grid.placement: 'ticks'` draws the grid
-on the axes' own ticks, and `grid.baselineColor` gives the zero line of a percent axis a colour of its own.
+on the axes' own ticks (its vertical lines only with `axisChrome.timeLabels.mode: 'weighted'`; strided labels keep the even ones), and `grid.baselineColor` gives the zero line of a percent axis a colour of its own.
 
 `chart.scrollToLatest()` brings the latest bar back to the gap the chart opens with, at the zoom in force. It is a pan:
 `navigation.panEnabled: false` refuses it.
@@ -514,7 +514,7 @@ The widget defaults to 8 CSS pixels per bar unless a count or spacing is supplie
 | `timeToCoordinate(time)` | UTC seconds -> container x, media px | Interpolates and extrapolates past the right edge. |
 | `coordinateToTime(x)` | container x -> UTC seconds | |
 | `priceToCoordinate(price, paneIndex = primaryPaneIndex())` | price -> container y, media px \| `null` | `null` when the pane does not exist or is collapsed to its header strip (`setPaneCollapsed`), which plots no price. Uses the pane's **readout** scale, which is the one its first visible price series maps to, so it is right on a pane whose axis was moved to the left strip. |
-| `coordinateToPrice(y, paneIndex = primaryPaneIndex())` | container y -> price \| `null` | Same scale, and `null` on the same panes. |
+| `coordinateToPrice(y, paneIndex = primaryPaneIndex())` | container y -> price \| `null` | Same scale, and `null` on the same panes. A conversion, not a quote: it answers on a chart with no bars, `axisChrome.blankWhenEmpty` or not. |
 
 Both price conversions force an autoscale pass first, so they are correct before the first paint.
 

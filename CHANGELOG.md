@@ -4,6 +4,26 @@ All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
 
 ## Unreleased
 
+### Added
+
+- **`axisChrome.blankWhenEmpty`**: a chart whose primary series has no bar leaves its price axes blank: no ladder, no tag
+  and no price under the crosshair, in a move, click or `contextmenu` event or for a price pick. A drag of a line already
+  there still reports one, and `coordinateToPrice` still converts. Off by default; the widget sets it with an
+  `emptyState` said in the panes, so its menu offers no order at a price the last instrument had.
+
+### Fixed
+
+- **`emptyState: 'panes'` left the ladder on an axis scaled by hand or held to a declared range** (an RSI's 0 to 100),
+  and the crosshair read a price off an axis that had none.
+- **The time navigator's own key hints are written as `formatCombo` writes them**: arrows as arrows, where they were `<`
+  and `>`, and a Mac's own signs (`⌘`, `⌥`), where they were `Cmd` and `Alt`.
+- **The rail's zoom with `zoomPrice` on a chart with no bars** no longer takes the price axis off auto-fit at a range the
+  last instrument had.
+
+Chart-only import +171 bytes Brotli, widget tier +16 bytes.
+
+## 0.2.1
+
 Every option below defaults to what the chart did before.
 
 ### Added
@@ -26,7 +46,7 @@ Every option below defaults to what the chart did before.
   In that mode a compared series of bars with `priceLineVisible: false` is now tagged at the bar on screen, where it
   was tagged at its latest price.
 
-Chart-only import +3.93 KiB, base engine +4.16 kB, widget tier +1.04 kB Brotli.
+Chart-only import +3.93 KiB, base engine +4.10 kB, widget tier +1.04 kB Brotli.
 
 ## 0.2.0
 

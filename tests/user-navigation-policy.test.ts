@@ -535,7 +535,7 @@ describe('independent user navigation', () => {
     expect(f.chart.navigationOptions()).toMatchObject({ panEnabled: false, zoomEnabled: false, mousePan: 'horizontal' });
   });
 
-  it('names the Mod key Cmd in a navigator hint on a Mac', () => {
+  it('names the Mod key by the Command sign in a navigator hint on a Mac', () => {
     const f = mount({ timeNavigator: true });
     vi.stubGlobal('navigator', { platform: 'MacIntel', userAgent: '' });
     expect(f.chart.shortcuts!.setBinding('zoomIn', 'Mod+Equal')).toBe(true);
@@ -543,7 +543,7 @@ describe('independent user navigation', () => {
       .panes()[0]
       .primitives()
       .find((p) => p instanceof TimeNavigator) as TimeNavigator;
-    expect(nav.options().hints.zoomIn).toBe('Cmd + +');
+    expect(nav.options().hints.zoomIn).toBe('\u2318 +');
   });
 
   it('keeps the navigator hints on the chords in force after a rebind, unless the host fixed them', () => {
