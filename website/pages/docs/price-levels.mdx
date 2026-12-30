@@ -342,7 +342,7 @@ the price axis under the pointer, for that axis alone. They are not drawn while
 
 ### Blank axes without bars
 
-`blankWhenEmpty: true` (unreleased) leaves every price axis blank while the primary series has no
+`blankWhenEmpty: true` (since 0.2.2) leaves every price axis blank while the primary series has no
 bar, whether or not another series has: no ladder, no tag and no price under the crosshair. Move,
 click and `contextmenu` events then carry a `null` price and a price pick takes none, so a menu has
 no price to place an order at. A drag of a line already there still reports one, and

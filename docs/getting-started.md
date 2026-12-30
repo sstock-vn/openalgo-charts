@@ -1,13 +1,13 @@
 # Getting started
 
 OpenAlgo Charts is a dependency-free, canvas-based financial charting engine.
-The base engine is **150.22 kB Brotli**; all nine tiers total **500.53 kB Brotli**,
-measured with `size-limit` on the 0.2.1 build. Optional tiers are separate imports.
+The base engine is **150.15 kB Brotli**; all nine tiers total **500.47 kB Brotli**,
+measured with `size-limit` on the 0.2.2 build. Optional tiers are separate imports.
 
 ## Install
 
 ```bash
-npm install github:sstock-vn/sstock-charts#v0.2.1
+npm install github:sstock-vn/sstock-charts#v0.2.2
 ```
 
 ## Your first chart

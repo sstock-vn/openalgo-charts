@@ -8,6 +8,30 @@ description: Version history for OpenAlgo Charts.
 The full, authoritative changelog lives in
 [`CHANGELOG.md`](https://github.com/marketcalls/openalgo-charts/blob/master/CHANGELOG.md).
 
+## 0.2.2
+
+2026-12-30
+
+### Added
+
+- **`axisChrome.blankWhenEmpty`**: a chart whose primary series has no bar leaves its price axes blank: no ladder, no tag
+  and no price under the crosshair, in a move, click or `contextmenu` event or for a price pick. A drag of a line already
+  there still reports one, and `coordinateToPrice` still converts. Off by default; the widget sets it with an
+  `emptyState` said in the panes, so its menu offers no order at a price the last instrument had.
+
+### Fixed
+
+- **`emptyState: 'panes'` left the ladder on an axis scaled by hand or held to a declared range** (an RSI's 0 to 100),
+  and the crosshair read a price off an axis that had none.
+- **The time navigator's own key hints are written as `formatCombo` writes them**: arrows as arrows, where they were `<`
+  and `>`, and a Mac's own signs (`⌘`, `⌥`), where they were `Cmd` and `Alt`.
+- **The rail's zoom with `zoomPrice` on a chart with no bars** no longer takes the price axis off auto-fit at a range the
+  last instrument had.
+
+Chart-only import +171 bytes Brotli, widget tier +16 bytes.
+
+Measured against 0.2.1: [the 0.2.2 benchmark](/benchmarks#022).
+
 ## 0.2.1
 
 2026-12-29

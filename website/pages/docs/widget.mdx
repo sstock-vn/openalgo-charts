@@ -339,7 +339,7 @@ popovers anchored to a control do not move.
 ## Install
 
 ```bash
-npm install github:sstock-vn/sstock-charts#v0.2.1
+npm install github:sstock-vn/sstock-charts#v0.2.2
 ```
 
 The widget entry imports `@sstock/charts` and `@sstock/charts/draw` itself. The
@@ -1011,14 +1011,14 @@ exact version, never a range or no version at all (see
 
 ## Size
 
-Budgets from `.size-limit.json` and measurements from the 0.2.1 build, decimal
+Budgets from `.size-limit.json` and measurements from the 0.2.2 build, decimal
 Brotli kB, enforced by `bun run size`:
 
 | Row | Files | Budget | Measured |
 |---|---|--:|--:|
-| Widget tier | `openalgo-charts.widget.mjs`, `openalgo-charts.widget.index-<hash>.mjs` | 166.35 kB | 166.35 kB |
-| Widget first-use parts | `openalgo-charts.widget.<part>-<hash>.mjs`, eight files | 19.19 kB | 19.19 kB |
-| Widget terminal | base + draw + indicators + widget | 435.86 kB | 435.77 kB |
+| Widget tier | `openalgo-charts.widget.mjs`, `openalgo-charts.widget.index-<hash>.mjs` | 166.36 kB | 166.36 kB |
+| Widget first-use parts | `openalgo-charts.widget.<part>-<hash>.mjs`, eight files | 19.20 kB | 19.20 kB |
+| Widget terminal | base + draw + indicators + widget | 435.86 kB | 435.72 kB |
 
 The widget is a tier because of these rows. A host that never calls `createWidget`
 downloads none of it, and the base engine's own budget is unchanged.

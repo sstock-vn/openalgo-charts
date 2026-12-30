@@ -100,7 +100,7 @@ does not need to be loaded again.
 | `timeNavigator` | `boolean \| Partial<TimeNavigatorOptions>` | `true` | Hover-revealed zoom, reset and step controls above the time axis. |
 | `wheel` | `WheelKeyOptions` | `{ shift: 'pan', ctrl: 'cursor' }` | What Shift and Ctrl or Meta make of the wheel. See [interactions](interactions.md). |
 | `paneControls` | `'legend' \| 'corner'` | `'legend'` | Where a pane's own buttons are. See [scales-and-panes](scales-and-panes.md). |
-| `axisChrome` | `AxisChromeOptions` | `{}` (nothing drawn) | `sessionClock` (corner clock in the chart's zone), `barCountdown` (second row in the last-price tag), `timeLabels`, `valueTags`, `priceButtons`, `blankWhenEmpty` (unreleased), and `clock`, a **wall-clock UTC seconds** source defaulting to the system clock. Not re-appliable through `applyOptions`; use `setAxisChromeOptions`. See [scales-and-panes](scales-and-panes.md). |
+| `axisChrome` | `AxisChromeOptions` | `{}` (nothing drawn) | `sessionClock` (corner clock in the chart's zone), `barCountdown` (second row in the last-price tag), `timeLabels`, `valueTags`, `priceButtons`, `blankWhenEmpty` (since 0.2.2), and `clock`, a **wall-clock UTC seconds** source defaulting to the system clock. Not re-appliable through `applyOptions`; use `setAxisChromeOptions`. See [scales-and-panes](scales-and-panes.md). |
 
 **`DEFAULT_THEME` is `lightTheme`, not `darkTheme`.** A dark shell must pass `{ theme: darkTheme }` explicitly even though the `theme` JSDoc says otherwise.
 

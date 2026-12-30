@@ -238,7 +238,7 @@ chartEl.addEventListener('contextmenu', (e) => {
 window.addEventListener('click', () => hideMenu());
 ```
 
-`chart.coordinateToPrice(y, paneIndex)` takes a **container-relative** Y in media px and returns `null` for a missing pane or one collapsed to its header strip. It converts by the range the axis holds, which on a chart with no bars is an earlier one, so check `chart.primaryBars()` as above, or read `price` off the chart's `contextmenu` event, which is `null` there with `axisChrome.blankWhenEmpty` (unreleased). `chart.priceToCoordinate(price, paneIndex)` is the inverse for positioning DOM panels over a line. Both default to the price pane. Offer order rows only when the right-click landed on it (`event.paneIndex === chart.primaryPaneIndex()` on the chart's `contextmenu` event): a price read off a study pane is in the study's units.
+`chart.coordinateToPrice(y, paneIndex)` takes a **container-relative** Y in media px and returns `null` for a missing pane or one collapsed to its header strip. It converts by the range the axis holds, which on a chart with no bars is an earlier one, so check `chart.primaryBars()` as above, or read `price` off the chart's `contextmenu` event, which is `null` there with `axisChrome.blankWhenEmpty` (since 0.2.2). `chart.priceToCoordinate(price, paneIndex)` is the inverse for positioning DOM panels over a line. Both default to the price pane. Offer order rows only when the right-click landed on it (`event.paneIndex === chart.primaryPaneIndex()` on the chart's `contextmenu` event): a price read off a study pane is in the study's units.
 
 ## Foot-guns
 
