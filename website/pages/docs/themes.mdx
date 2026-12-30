@@ -240,7 +240,7 @@ chart.on('contextmenu', (e) => {
 |---|---|
 | `paneIndex` | Which pane was clicked. |
 | `point` | Cursor position in container media px, for placing the menu. |
-| `price` / `time` / `index` | Price under the pointer, UTC seconds, and logical bar index. Null off the plot. |
+| `price` / `time` / `index` | Price under the pointer, UTC seconds, and logical bar index. Null off the plot; `price` also beside an axis `axisChrome.blankWhenEmpty` (unreleased) leaves blank. |
 | `target` | What was hit: `kind` plus the hit-test `id`, an `instanceId` for an indicator, a `seriesType` for a series, and `side` / `scaleId` for a price scale. |
 | `preventDefault()` | Call it to show your own menu. |
 

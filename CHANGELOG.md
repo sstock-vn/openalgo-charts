@@ -20,7 +20,7 @@ All notable changes to Sstock Chart, and before it to OpenAlgo Charts.
 - **The rail's zoom with `zoomPrice` on a chart with no bars** no longer takes the price axis off auto-fit at a range the
   last instrument had.
 
-Chart-only import +171 bytes Brotli, widget tier +11 bytes.
+Chart-only import +171 bytes Brotli, widget tier +16 bytes.
 
 ## 0.2.1
 
